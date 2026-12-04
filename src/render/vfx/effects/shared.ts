@@ -104,10 +104,8 @@ export const bossHitFlashSeconds = 0.18,
 export const hitFlashPeak = 0.45,
   hitFlashRepeat = 0.25,
   hitFlashStreak = hitFlashRest * 3;
-export function telegraphKind(event: TelegraphEvent, source: EntitySnapshot | undefined): TelegraphKind {
-  return source?.infected?.pursuit && 'move' in event && event.move === 'alpha.grab-throw'
-    ? 'splash'
-    : 'kind' in event
+export function telegraphKind(event: TelegraphEvent): TelegraphKind {
+  return 'kind' in event
       ? event.kind
       : event.special === 'explode'
         ? 'bloated'

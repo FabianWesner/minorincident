@@ -87,11 +87,13 @@ Examples of numeric and table data:
 | `Outbreak.selfRescueWindows`                  | Actor IDs, earliest recovery tick and minimum hold duration             | Empty map                     |
 | `vehicles.surfaceCaps`                        | Speed caps and exempt surfaces by district                              | `[]`                          |
 | `respawn.mercy`                               | Retry clear radius, pursuit radius and delay by checkpoint              | `{}`                          |
-| `mega.trailGaps`                              | Pursuit fairness distances by mission state                             | `[]`                          |
 
-The same data rule applies inside imported profiles. `mega.profile` carries armour phase/multiplier/cone values,
-a raw-damage stagger threshold, cruise speed multipliers and limits, an entry distance, and support move rosters by
-combat phase. Numeric data describes physical distances, times, budgets and scale factors. A numeric extreme does not
+L10 owns its persistent Mega pursuit, arena, combat profiles, introduction and respawn policy in `L10/mega`.
+The shared world has no pursuit slot. L10 services supply its snapshot and checkpoint seam, while shared simulation
+steps invoke the named observations and commands in `src/sim/level/seams.ts`. Numeric Alpha corpse measurements live
+with every Alpha look in `src/data/alphaLooks.ts`; shared collision code consumes those physical radii as data.
+
+Numeric data describes physical distances, times, budgets and scale factors. A numeric extreme does not
 justify selecting a different shared algorithm. Guard engagement uses `allies.civilianGuardM`; infected retirement and
 pursuit release use `infected.retirementDistanceM` and `outrunGapM`. L4 releases its completed fallback runs from the NPC
 travel observation, while L7's target-order strategy owns close-threat priority.
@@ -214,8 +216,6 @@ infected sensing. A sensory strategy supplies both hearing and ongoing tracking;
 
 Exceptions are explicit in `tests/shared/architecture.test.ts`:
 
-- `mega.profile.entryBehindM`: offscreen entry is the armoured-trail profile's choice; roaming introductions keep their
-  authored graph point.
 - `layout.finalizeDistrict`: L10 farm landscape and solid marking must run after decor joins and before decay/baking.
 - `layout.decor.placements(districtId)`: district keys select authored placement data rather than runtime behavior.
 

@@ -1,3 +1,5 @@
+import { megaProfiles } from './mega/profile';
+import { l10PursuitOf } from './services';
 import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools } from './labApi';
@@ -15,7 +17,7 @@ import { publishEncounterResidency } from './encounters/residency';
 import { cureRackCapacity, cureRackPickups } from './data/story';
 import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { level10Preset } from './preset';
-import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/level/level';
+import type { LevelController, LevelInteraction, LevelPackage, SnapshotSeam } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
 import type { Anchor } from '../../sim/missions/types';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
@@ -25,7 +27,7 @@ import { level10Rules } from './rules';
 import { level10Hooks } from './hooks';
 import { LevelTenFinale } from './LevelTenFinale';
 import { LevelTenEncounters } from './LevelTenEncounters';
-import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
+import { installMegaPursuit } from './mega/install';
 import { finaleGunPlacement } from './data/finale';
 import { TickSlot } from '../../core/SimPhase';
 import { curePursuitRoute } from './district';
@@ -58,7 +60,8 @@ function installWorld(world: SimWorld): void {
   const services = l10Services(world);
   applyPopulationPolicy(world.systems.infected!.population, { strict: true });
   if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
-  const pursuit = installMegaPursuit(world, { route: curePursuitRoute });
+  const pursuit = installMegaPursuit(world, { route: curePursuitRoute, profile: megaProfiles.armouredTrail });
+  services.pursuitSystem = pursuit;
   services.pursuit = {
     snapshot: () => pursuit.snapshot(),
     ticks: pursuit.ticks,
@@ -98,7 +101,13 @@ export class L10Controller implements LevelController {
   constructor(
     readonly level: LevelTenFinale,
     private readonly mission: Mission,
-  ) {}
+  ) {
+    l10Services(mission.world!).controllerOwnsPursuit = true;
+  }
+  seams(): Record<string, SnapshotSeam> {
+    const pursuit = l10Services(this.mission.world!).pursuit;
+    return pursuit ? { megaPursuit: pursuit } : {};
+  }
   /** From 8 s into the cure front the epilogue holds the courier's input (credits skip through it) until it is done. */
   story(): StoryShot | null {
     const { cureFront, epilogue } = this.mission.state;
@@ -175,7 +184,7 @@ export class L10Controller implements LevelController {
   }
   retainOnRetry(): L10Retained {
     const { world, state } = this.mission;
-    const liveMega = world.systems.megaPursuit?.alive() ? world.systems.megaPursuit.entity() : null;
+    const liveMega = l10PursuitOf(world)?.alive() ? l10PursuitOf(world)!.entity() : null;
     return {
       megaPosition: liveMega && { id: liveMega.id, transform: { ...liveMega.transform } },
       charge: state.states['cure-installed'] ? state.counters['charge-ticks'] : null,

@@ -1,3 +1,4 @@
+import { l10PursuitOf } from './services';
 /**
  * The sealed cure hangar doorway (the `drivesInfected` hook): while the courier, the body or the human it hunts is inside
  * the hangar, an infected within 65 m walks to the exterior instead of running its brain, and resumes once she leaves.
@@ -26,7 +27,7 @@ export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: Enti
     return false;
   const at = { x: cureHangar.outside.x + (phaseOf(keyed(e), 5) - 2) * 2, z: cureHangar.outside.z };
   b.hidden = false;
-  if (b.pursuit && world.systems.megaPursuit) world.systems.megaPursuit.setMode('detailed');
+  if (b.pursuit && l10PursuitOf(world)) l10PursuitOf(world)!.setMode('detailed');
   if (b.specialAttack) cancelSpecial(sys, e.id);
   b.state = 'wander';
   b.grabUntil = 0;

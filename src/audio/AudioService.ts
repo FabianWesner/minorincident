@@ -211,7 +211,7 @@ export class AudioService implements Lifecycle {
     // demand can hitch that action or drop the tell while the background bank queue still runs.
     const audio = this.audio;
     if (audio.levelBanks.length) await Promise.all(audio.levelBanks.map(bank => this.registry.load(bank)));
-    if (!this.levelScore?.pursuit && this.world.systems.megaPursuit)
+    if (!this.levelScore?.pursuit && levelMusic(this.world.level?.id)?.pursuit?.band?.(this.world))
       await Promise.all(['telegraph', 'music-L6'].map(bank => this.registry.load(bank)));
     // reset() or dispose() ran while the banks were loading: this world is gone, bind nothing.
     if (generation !== this.generation || this.disposed || !this.world.entities.get(1)) return;
@@ -515,7 +515,7 @@ export class AudioService implements Lifecycle {
     const hunt = score?.pursuit,
       hunter = !!hunt && !!story.hunted;
     const sanctuary = !!hunt?.sanctuary?.(this.world);
-    const band = sanctuary ? null : this.world.systems.megaPursuit?.band();
+    const band = sanctuary ? null : levelMusic(this.world.level?.id)?.pursuit?.band?.(this.world);
     if (hunt) {
       if (this.score.setFinale(!!story.finale)) this.scheduledTransition = null;
       if (hunt.heartbeat && !sanctuary && !story.over && (input.danger || band === 'near' || band === 'approaching'))

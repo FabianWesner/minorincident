@@ -652,7 +652,7 @@ export class GameView implements Lifecycle {
     this.probes?.setHidden(hide);
     this.update(1);
     const player = this.world.entities.get(1);
-    return player ? this.revealState.megaDistance(player.transform) : Infinity;
+    return player ? this.revealState.threatDistance(player.transform) : Infinity;
   }
   /** Scene Lab: depth-tested CrowdView silhouette (including retained bodies), preserving the submitted instance/pose and accessory masks. */
   probeCrowdMask(enabled: boolean, species?: string): void {

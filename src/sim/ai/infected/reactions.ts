@@ -37,7 +37,7 @@ export type ReactionsContext = Pick<
 export function provoke(sys: ReactionsContext, target: EntitySnapshot, sourceId: number): void {
   const b = target.infected!,
     source = sys.world.entities.get(sourceId);
-  if (!source || target.health.current <= 0 || b.pursuit || source.infected || !partyMember(source)) return;
+  if (!source || target.health.current <= 0 || sys.world.systems.infected!.holdsTargeting(target.id, 'hit') || source.infected || !partyMember(source)) return;
   // A hit from the courier outranks a director assignment and whoever the infected was chasing. Bites already break off through grabHits.
   if (sourceId === 1) delete b.pressureTarget;
   if (b.pressureTarget && sys.world.tick < b.pressureTarget.until && sourceId !== b.pressureTarget.id) return;
@@ -267,8 +267,9 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
 /** Phase 5: provocation by hits, the Alpha's sight/hearing acquisition and its territory leash. */
 export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: InfectedState): boolean {
   sys.world.systems.infected!.events.emit({ type: 'actor.perceiving', tick: sys.world.tick, actorId: e.id });
+  const heldTarget = sys.world.systems.infected!.holdsTargeting(e.id, 'notice');
   const provoker = provokerOf(sys, b);
-  if (provoker && !b.human && !b.pursuit && !b.specialAttack && !e.emerging && !Status.stunned(e, sys.world.tick)) {
+  if (provoker && !b.human && !heldTarget && !b.specialAttack && !e.emerging && !Status.stunned(e, sys.world.tick)) {
     b.heardTargetId = provoker.id;
     delete b.investigate;
     if (b.state === 'idle' || b.state === 'wander' || b.state === 'alerted' || b.state === 'attracted') {
@@ -277,7 +278,7 @@ export function perceiveTargets(sys: ReactionsContext, e: EntitySnapshot, b: Inf
       b.grabUntil = 0;
     }
   }
-  if (!!infectedTraits(e.archetype)?.alpha && !b.specialAttack && !b.pursuit && !(provoker && !b.human) && alphaAcquire(sys, e, b))
+  if (!!infectedTraits(e.archetype)?.alpha && !b.specialAttack && !heldTarget && !(provoker && !b.human) && alphaAcquire(sys, e, b))
     return true;
   const territory = provoker ? undefined : b.territory;
   return !!territory && leashToTerritory(sys, e, b, territory);

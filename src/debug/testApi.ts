@@ -99,7 +99,7 @@ export interface SSTestApi {
   /** Additive E01 harness hook: unload all scenario-owned sim and GPU resources. */
   unloadScenario(): Promise<void>;
   crowdFigures(): ReturnType<Game['view']['crowdFigures']>;
-  actorPresentation(id: number): ReturnType<ActorPresentation['traits']>;
+  actorPresentation(id: number): ReturnType<NonNullable<ActorPresentation['traits']>>;
   getState(): GameStateSnapshot & {
     districts?: ReturnType<import('../sim/world/DistrictWorld').DistrictWorld['getState']> | null;
     render: ReturnType<Game['view']['getState']>;
@@ -770,7 +770,7 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
     crowdFigures: () => game.view.crowdFigures(),
     actorPresentation: id => {
       const entity = game.world.entities.get(id);
-      return entity ? presentationOf(game.world).actor?.traits(entity) : undefined;
+      return entity ? presentationOf(game.world).actor?.traits?.(entity) : undefined;
     },
     getState: () => ({
       ...game.world.getState(),

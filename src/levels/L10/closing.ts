@@ -1,3 +1,4 @@
+import { l10PursuitOf } from './services';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { finale } from './data/finale';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -39,7 +40,7 @@ export const l10Closing = {
   },
   /** Mega Alpha body, which the closing group must never stand in. */
   megaBody(world: SimWorld): Point | undefined {
-    const id = world.systems.megaPursuit?.state.id,
+    const id = l10PursuitOf(world)?.state.id,
       e = id ? world.entities.get(id) : undefined;
     return e && e.health.current <= 0 ? e.transform : undefined;
   },

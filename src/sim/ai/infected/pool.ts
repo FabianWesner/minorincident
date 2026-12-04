@@ -8,7 +8,6 @@ import { spawnAdmission } from '../../population/spawnQuotas';
 import { cloneData } from '../../../core/clone';
 import { solidLargeCorpse } from '../../world/SolidRegistry';
 import { dogModel } from '../../../data/dogAppearance';
-import { megaAlpha } from '../../../data/megaAlpha';
 import { leastCrowdedModel, regularInfectedModels } from '../../../data/crowdAppearance';
 import { isCorgiModel } from '../../targeting/storyProtection';
 import { motionResponse } from '../../../core/MotionResponse';
@@ -276,7 +275,7 @@ function initRecord(
 function assignLook(sys: PoolContext, entity: EntitySnapshot, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
   const alphaMix = sys.world.rules.infected.alphaMix;
   const traits = infectedTraits(id);
-  if (traits?.alpha && opts.variant !== megaAlpha.asset && (opts.alphaType || alphaMix)) {
+  if (traits?.alpha && (opts.alphaType || alphaMix)) {
     const alphaType = opts.alphaType ?? alphaTypeFor(alphaMix, entity.id);
     entity.infected!.alphaType = alphaType;
     if (!opts.variant) entity.infected!.variant = alphaTypes[alphaType].look;
@@ -328,7 +327,7 @@ export function settle(sys: PoolContext, entity: EntitySnapshot): void {
   sys.world.entities.replace(body);
   // Only the explicitly solid large bodies enter actor occupancy queries;
   // small human corpses remain visual debris and walkable as before.
-  if (solidLargeCorpse(body)) {
+  if (solidLargeCorpse(body, sys.world)) {
     sys.world.spatial.set(body.id, body.transform.x, body.transform.z);
   }
 }

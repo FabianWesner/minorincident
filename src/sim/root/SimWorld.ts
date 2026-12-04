@@ -98,7 +98,6 @@ export class SimWorld implements Lifecycle {
     missions: null as Mission | null,
     vehicles: null as Vehicles | null,
     progression: null as GameStateSnapshot['progression'],
-    megaPursuit: null as import('../ai/MegaPursuit').MegaPursuit | null,
     aftermath: null as TownAftermath | null,
     toys: null as Toys | null,
     lightPower: null as LightPower | null,
@@ -117,7 +116,6 @@ export class SimWorld implements Lifecycle {
   carriedSurvivors: readonly EntitySnapshot[] | undefined;
   /** World services a level installs before its Mission (encounters/departure, finale encounters); see LevelPackage.installWorld. */
   levelServices: Partial<Record<LevelId, LevelWorldServices>> = {};
-  /** E32 Mega Alpha global pursuit (one persistent boss); null outside and its fixtures. */
   /** Scenario setup boundary for systems that are required by a fixture. */
   requireCombat(): Combat {
     if (!this.systems.combat) throw new Error('This scenario needs combat');
@@ -689,7 +687,6 @@ export class SimWorld implements Lifecycle {
       ...(this.systems.chunks ? { chunks: this.systems.chunks.snapshot(), chunkResidency: this.systems.chunks.stats() } : {}),
       ...this.systems.missions?.controller?.stateSnapshot?.(),
       ...Object.assign({}, ...Object.values(this.levelServices).map(services => services.stateSnapshot())),
-      ...(this.systems.megaPursuit ? { megaPursuit: this.systems.megaPursuit.snapshot() } : {}),
       weather: this.systems.weather?.snapshot() ?? null,
       ...(controls ? { controls } : {}),
       ...(this.systems.infected ? { ai: structuredClone(this.systems.infected.snapshot()) } : {}),
@@ -740,9 +737,8 @@ export class SimWorld implements Lifecycle {
     this.systems.vehicles?.dispose();
     this.systems.vehicles = null;
     this.carriedSurvivors = undefined;
+    for (const service of Object.values(this.levelServices)) service.dispose?.();
     this.levelServices = {};
-    this.systems.megaPursuit?.dispose();
-    this.systems.megaPursuit = null;
     this.systems.mountedGun = null;
     this.storyLock = null;
     this.systems.missions?.dispose();

@@ -1,3 +1,20 @@
+import {
+  pursuitTelegraphSound,
+  pursuitUsesAlphaMoves,
+  pursuitTelegraphKind,
+  pursuitLandingRing,
+  pursuitTelegraphShape,
+  pursuitTelegraphLength,
+  pursuitAttackCue,
+} from './mega/presentation';
+import {
+  pursuitMandatoryBar,
+  pursuitBarDimensions,
+  pursuitPhysicalAttack,
+  pursuitOcclusionRadius,
+  pursuitCourierOcclusion,
+  pursuitThreatDistance,
+} from './mega/presentation';
 /**
  * Level 10 presentation: the wider road framing, the cure canister and its dispersal, the district set pieces
  * (billboard, hospital), the road dust, the quarantine gantry / zoo tunnel kept whole and the rifle torch.
@@ -23,6 +40,21 @@ const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
 };
 
 export const levelTenPresentation: LevelPresentation = {
+  actor: {
+    telegraphSound: pursuitTelegraphSound,
+    usesAlphaMoves: pursuitUsesAlphaMoves,
+    telegraphKind: pursuitTelegraphKind,
+    landingRing: pursuitLandingRing,
+    telegraphShape: pursuitTelegraphShape,
+    telegraphLength: pursuitTelegraphLength,
+    attackCue: pursuitAttackCue,
+    physicalAttack: pursuitPhysicalAttack,
+    mandatoryBar: pursuitMandatoryBar,
+    barDimensions: pursuitBarDimensions,
+    occlusionRadius: pursuitOcclusionRadius,
+    occludesCourier: pursuitCourierOcclusion,
+    threatDistance: pursuitThreatDistance,
+  },
   config: {
     loading: {
       openingPickup: 'weapon.machete',

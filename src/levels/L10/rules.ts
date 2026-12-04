@@ -1,9 +1,8 @@
 /** Level 10 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
 import { levelRules } from '../../sim/level/levelRules';
 import { cureAlphaCounts } from './alphaContracts';
-import { megaAlpha } from '../../data/megaAlpha';
+import { megaAlpha } from './mega/constants';
 import { campaignTuning } from '../../data/campaignTuning';
-import { megaProfiles } from '../../data/megaAlpha';
 import { finale } from './data/finale';
 import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';
 
@@ -13,7 +12,7 @@ const mercy = Object.fromEntries(
   ['l10-quarantine-gate', 'l10-convoy-7', 'cure-complex', 'cure-disperse-ready'].map(checkpoint => [checkpoint, retryMercy]),
 );
 
-/** The finale arena round the cure console that holds the Mega (`hooks.mega.arena`). */
+/** The finale arena round the cure console that holds the Mega (owned by `mega/arena.ts`). */
 export const l10MegaArena = { anchor: 'cure-console', radiusM: finale.leashRadius, enteredState: 'mega-in-arena' };
 
 export const level10Rules = levelRules({
@@ -32,11 +31,6 @@ export const level10Rules = levelRules({
         ]),
       ),
     },
-  },
-  mega: {
-    arena: l10MegaArena,
-    profile: megaProfiles.armouredTrail,
-    trailGaps: [{ state: 'cure-installed', gapM: 300 }],
   },
   respawn: { mercy },
   infected: { focusRetention: 'never',

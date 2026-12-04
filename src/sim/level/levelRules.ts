@@ -5,9 +5,8 @@ import type { GameEvent } from '../world/types';
  * `defaultLevelRules` (the behaviour of a world without a level). Shared code reads them through the world's one level
  * binding, `world.rules` (SimWorld.level), or `rulesOf(districts.level)` while the world assembles.
  */
-import type { LevelPackage, LevelSimHooks, MegaArena } from './level';
+import type { LevelPackage, LevelSimHooks } from './level';
 import type { CoverWall } from '../combat/HitQuery';
-import { megaProfiles, type MegaProfile } from '../../data/megaAlpha';
 import type { AlphaType } from '../../data/alphaTypes';
 import type { WeatherKey } from '../../data/weather';
 import type { PlacementExclusion } from '../district/placementExclusions';
@@ -159,15 +158,6 @@ export interface LevelRules {
     /** The courier may build barricades (worlds without a level always may). */
     readonly playerBarricades: boolean;
   };
-  /** The campaign Mega Alpha (MegaPursuit, AlphaSupportMoves). */
-  readonly mega: {
-    /** Arena disc and mission-state binding for the campaign pursuer; null means no arena. */
-    readonly arena: MegaArena | null;
-    /** How this level's Mega fights and pursues (`megaProfiles` in src/data/megaAlpha.ts). */
-    readonly profile: MegaProfile;
-    /** Fairness gaps (m) activated by mission states, in priority order; empty uses the profile gap. */
-    readonly trailGaps: readonly { readonly state: string; readonly gapM: number }[];
-  };
   /** Infected navigation and brains (InfectedSystem and src/sim/ai/infected). */
   readonly infected: {
     /** Native archetypes sharing outbreak contact holds, rescue and conversion rules; empty means none. */
@@ -279,7 +269,6 @@ export const defaultLevelRules: LevelRules = {
     raisedSlots: {},
     playerBarricades: false,
   },
-  mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [] },
   infected: {
     nativeContactArchetypes: [],
     pressInterruptM: Infinity,

@@ -1,8 +1,9 @@
+import { EventBus } from '../../core/EventBus';
+import { ClaimPoint } from '../core/ClaimPoint';
 import { vehicleTraits } from '../../data/vehicles';
 import { phaseOf } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
 import { ticksCeil, type Vec2 } from '../../core/maths';
-import { megaAlpha } from '../../data/megaAlpha';
 import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse, specialMoveOfAction } from '../../data/infected';
 import { actionTraits, environmentalFireIds } from '../../data/actions/catalog';
 import { storyProtected } from '../targeting/storyProtection';
@@ -44,8 +45,6 @@ export interface DamageEvent {
   permanent?: boolean;
   /** Fire damage leaves ash; permanence alone also applies to bosses and explosives. */
   fire?: boolean;
-  /** A living infected the mega alpha threw lands: it hurts the infected it lands on despite the shared faction. */
-  thrownFall?: boolean;
   /** Arena scenery the boss runs into: takes no arena boss scaling. */
   arenaScenery?: boolean;
 }
@@ -60,45 +59,11 @@ export function damageAmount(
   target: EntitySnapshot,
   shieldOpen = false,
   shieldFaceDot = 0.5,
-  megaVulnerable = false,
   hardFullExplosive = false,
   levelDirectScale = false,
 ): number {
-  let amount = hit.base * hit.multiplier;
-  const act = actionTraits(hit.actionId),
-    traits = infectedTraits(target.archetype);
-  // Preserve the old 4.5 direct tick against the campaign Mega and arena bosses.
-  if (act?.bossDirectScale !== undefined && hit.type === 'bullet' && (target.infected?.pursuit || levelDirectScale))
-    amount *= act.bossDirectScale;
-  const fireScale = traits?.fireScale;
-  if (fireScale && (hit.fire || !!act?.fire || (!!fireScale.environmental && environmentalFireIds.has(hit.actionId))))
-    amount *= fireScale.factor;
-  // E11 environmental blasts retain 30% player damage; E07 enemy bursts keep their authored damage.
-  // s178 Hard: friendly fire hurts me — the courier's own explosives and allied fire deal their normal damage.
-  if (
-    hit.type === 'explosive' &&
-    target.kind === 'player' &&
-    !hardFullExplosive &&
-    (target.id === hit.sourceId || !hit.actionId.startsWith('infected.'))
-  )
-    amount *= 0.3;
-  if (hit.type === 'bullet' && target.combat?.shield && !shieldOpen) {
-    const dx = hit.origin.x - target.transform.x,
-      dz = hit.origin.z - target.transform.z,
-      distance = dHypot(dx, dz);
-    const dot = distance ? (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / distance : 1;
-    if (dot >= shieldFaceDot - 1e-8) return 0;
-  }
-  if (target.infected?.pursuit) {
-    if (act?.rocket && hit.type === 'explosive')
-      amount = target.health.max * (hit.direct ? megaAlpha.directRocketFraction : megaAlpha.splashRocketFraction);
-    if (megaVulnerable) return Math.max(0, amount);
-    // PO 2026-11-12/11-20: before the cure every hit hurts but less the lower it is (headroom² above the floor),
-    // so the Mega can never be brought down; MegaPursuit regenerates it.
-    const floor = target.health.max * megaAlpha.conventionalFloor,
-      headroom = Math.max(0, Math.min(1, (target.health.current - floor) / Math.max(1e-6, target.health.max - floor)));
-    return Math.min(Math.max(0, amount) * headroom * headroom, Math.max(0, target.health.current - floor));
-  }
+  let amount = baseDamageAmount(hit, target, shieldOpen, shieldFaceDot, hardFullExplosive, levelDirectScale);
+  const act = actionTraits(hit.actionId), traits = infectedTraits(target.archetype);
   if (traits?.alpha) {
     let multiplier = alphaDamageMultiplier(act?.vsAlpha, hit.type);
     if (target.infected?.alphaType === 'armoured' && hit.type === 'bullet') {
@@ -125,7 +90,108 @@ export function damageAmount(
   if (hit.type !== 'status') amount *= 1 - (target.combat?.armor ?? 0);
   return Math.max(0, amount);
 }
+/** Common base, environmental scaling and directional shield calculation before archetype resistance. */
+export function baseDamageAmount(hit: DamageEvent, target: EntitySnapshot, shieldOpen = false, shieldFaceDot = 0.5,
+  hardFullExplosive = false, levelDirectScale = false): number {
+  let amount = hit.base * hit.multiplier;
+  const act = actionTraits(hit.actionId),
+    traits = infectedTraits(target.archetype);
+  // Preserve the old 4.5 direct tick against the campaign Mega and arena bosses.
+  if (act?.bossDirectScale !== undefined && hit.type === 'bullet' && levelDirectScale)
+    amount *= act.bossDirectScale;
+  const fireScale = traits?.fireScale;
+  if (fireScale && (hit.fire || !!act?.fire || (!!fireScale.environmental && environmentalFireIds.has(hit.actionId))))
+    amount *= fireScale.factor;
+  // E11 environmental blasts retain 30% player damage; E07 enemy bursts keep their authored damage.
+  // s178 Hard: friendly fire hurts me — the courier's own explosives and allied fire deal their normal damage.
+  if (
+    hit.type === 'explosive' &&
+    target.kind === 'player' &&
+    !hardFullExplosive &&
+    (target.id === hit.sourceId || !hit.actionId.startsWith('infected.'))
+  )
+    amount *= 0.3;
+  if (hit.type === 'bullet' && target.combat?.shield && !shieldOpen) {
+    const dx = hit.origin.x - target.transform.x,
+      dz = hit.origin.z - target.transform.z,
+      distance = dHypot(dx, dz);
+    const dot = distance ? (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / distance : 1;
+    if (dot >= shieldFaceDot - 1e-8) return 0;
+  }
+  return amount;
+}
 export class Damage {
+  readonly observations = new EventBus<
+    | { type: 'damage.interrupting'; tick: number; hit: DamageEvent; targetId: number; protectedWindup: boolean }
+    | { type: 'damage.stagger.preparing'; tick: number; hit: DamageEvent; targetId: number; stagger: number }
+    | { type: 'damage.reaction.considering' | 'damage.flinch.considering' | 'damage.heavy.considering'; tick: number; hit: DamageEvent; targetId: number }
+    | { type: 'damage.floor.considering'; tick: number; hit: DamageEvent; targetId: number }
+    | { type: 'damage.flooring'; tick: number; hit: DamageEvent; targetId: number; until: number }
+    | { type: 'damage.faction.considering' | 'damage.poise.preparing' | 'damage.knockdown.preparing'; tick: number; hit: DamageEvent; targetId: number; sourceId: number }
+    | { type: 'damage.kick.sweeping'; tick: number; hit: DamageEvent; targetId: number; bodyId: number; from: Vec2 }
+    | { type: 'damage.screening' | 'damage.admitting'; tick: number; hit: DamageEvent; targetId: number }
+  >(event => ({ ...event }));
+  private readonly interruption = new ClaimPoint<number, DamageEvent>();
+  private readonly staggerRequest = new ClaimPoint<number, number>();
+  private readonly forcedReaction = new ClaimPoint<number>();
+  private readonly flinchRequest = new ClaimPoint<number>();
+  private readonly heavyRequest = new ClaimPoint<number>();
+  replaceInterruptedHit(targetId: number, hit: DamageEvent): void { this.interruption.claim(targetId, hit); }
+  overrideStagger(targetId: number, stagger: number): void { this.staggerRequest.claim(targetId, stagger); }
+  forceReaction(targetId: number): void { this.forcedReaction.claim(targetId); }
+  suppressFlinch(targetId: number): void { this.flinchRequest.claim(targetId); }
+  suppressHeavy(targetId: number): void { this.heavyRequest.claim(targetId); }
+  private interruptHit(hit: DamageEvent, targetId: number, protectedWindup: boolean): DamageEvent {
+    return this.interruption.ask(targetId, () => this.observations.emit({ type: 'damage.interrupting', tick: this.world.tick, hit, targetId, protectedWindup })) ?? hit;
+  }
+  private adjustedStagger(hit: DamageEvent, targetId: number, stagger: number): number {
+    return this.staggerRequest.ask(targetId, () => this.observations.emit({ type: 'damage.stagger.preparing', tick: this.world.tick, hit, targetId, stagger })) ?? stagger;
+  }
+  private reactionForced(hit: DamageEvent, targetId: number): boolean {
+    return this.forcedReaction.ask(targetId, () => this.observations.emit({ type: 'damage.reaction.considering', tick: this.world.tick, hit, targetId })) === true;
+  }
+  private flinchSuppressed(hit: DamageEvent, targetId: number): boolean {
+    return this.flinchRequest.ask(targetId, () => this.observations.emit({ type: 'damage.flinch.considering', tick: this.world.tick, hit, targetId })) === true;
+  }
+  private heavySuppressed(hit: DamageEvent, targetId: number): boolean {
+    return this.heavyRequest.ask(targetId, () => this.observations.emit({ type: 'damage.heavy.considering', tick: this.world.tick, hit, targetId })) === true;
+  }
+  private readonly floorRequest = new ClaimPoint<number>();
+  holdFlooring(targetId: number): void { this.floorRequest.claim(targetId); }
+  private flooringHeld(hit: DamageEvent, targetId: number): boolean {
+    return this.floorRequest.ask(targetId, () => this.observations.emit({ type: 'damage.floor.considering', tick: this.world.tick, hit, targetId })) === true;
+  }
+  private readonly factionHit = new ClaimPoint<number>();
+  private readonly poise = new ClaimPoint<number>();
+  private readonly knockdown = new ClaimPoint<number>();
+  private readonly kickSweep = new ClaimPoint<number>();
+  allowFactionHit(targetId: number): void { this.factionHit.claim(targetId); }
+  holdPoise(targetId: number): void { this.poise.claim(targetId); }
+  holdKnockdown(targetId: number): void { this.knockdown.claim(targetId); }
+  completeKickSweep(targetId: number): void { this.kickSweep.claim(targetId); }
+  private factionAllowed(hit: DamageEvent, targetId: number, sourceId: number): boolean {
+    return this.factionHit.ask(targetId, () => this.observations.emit({ type: 'damage.faction.considering', tick: this.world.tick, hit, targetId, sourceId })) === true;
+  }
+  private poiseHeld(hit: DamageEvent, targetId: number, sourceId: number): boolean {
+    return this.poise.ask(targetId, () => this.observations.emit({ type: 'damage.poise.preparing', tick: this.world.tick, hit, targetId, sourceId })) === true;
+  }
+  private knockdownHeld(hit: DamageEvent, targetId: number, sourceId: number): boolean {
+    return this.knockdown.ask(targetId, () => this.observations.emit({ type: 'damage.knockdown.preparing', tick: this.world.tick, hit, targetId, sourceId })) === true;
+  }
+  private completeAuthoredKick(hit: DamageEvent, targetId: number, bodyId: number, from: Vec2): boolean {
+    return this.kickSweep.ask(targetId, () => this.observations.emit({ type: 'damage.kick.sweeping', tick: this.world.tick, hit, targetId, bodyId, from })) === true;
+  }
+  private readonly screenedHit = new ClaimPoint<number, DamageEvent>();
+  private readonly admission = new ClaimPoint<number>();
+  replaceScreenHit(targetId: number, hit: DamageEvent): void { this.screenedHit.claim(targetId, hit); }
+  rejectHit(targetId: number): void { this.admission.claim(targetId); }
+  private screenAuthoredHit(hit: DamageEvent, targetId: number): DamageEvent {
+    return this.screenedHit.ask(targetId, () => this.observations.emit({ type: 'damage.screening', tick: this.world.tick, hit, targetId })) ?? hit;
+  }
+  private admitsHit(hit: DamageEvent, targetId: number): boolean {
+    return this.admission.ask(targetId, () => this.observations.emit({ type: 'damage.admitting', tick: this.world.tick, hit, targetId })) !== true;
+  }
+
   get god(): boolean {
     return this.world.debug.god;
   }
@@ -148,23 +214,9 @@ export class Damage {
         dHypot(origin.x - target.transform.x, origin.z - target.transform.z) <= target.combat.radius + 0.8);
     const faceDot = infectedTraits(target.archetype)?.riotShield ? dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) : 0.5;
     const directionalHit = target.combat?.shield && hit.shotOrigin ? { ...hit, origin } : hit;
-    let amount = damageAmount(directionalHit, target, open, faceDot, worldFlag(this.world, 'bossVulnerable'), hardFullExplosive,
+    let amount = this.world.systems.combat!.authoredDamageAmount(directionalHit, target.id, open, faceDot, hardFullExplosive) ??
+      damageAmount(directionalHit, target, open, faceDot, hardFullExplosive,
       this.world.hooks.actorCombat?.(this.world, target)?.directScale);
-    const armour = this.world.rules.mega.profile.armour;
-    if (
-      armour &&
-      target.infected?.pursuit &&
-      target.infected.megaPhase === armour.phase &&
-      !this.world.hooks.armourBroken?.(this.world, target) &&
-      !hit.actionId.includes('flamethrower') &&
-      !hit.actionId.startsWith('environment.')
-    ) {
-      const dx = origin.x - target.transform.x,
-        dz = origin.z - target.transform.z,
-        d = dHypot(dx, dz) || 1;
-      const back = (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / d < armour.rearDot;
-      if (!(back && (target.infected.megaWeakTicks ?? 0) > 0)) amount *= armour.multiplier;
-    }
     const levelScale = this.world.hooks.damageScale?.(this.world, target, hit);
     if (levelScale !== undefined) amount *= levelScale;
     return glance ? amount * riotShieldResponse.chipFraction : amount;
@@ -206,7 +258,7 @@ export class Damage {
     const armour = this.armourHit(routed.hit, target, act);
     if (!armour) return 0;
     hit = armour.hit;
-    const { megaReact, shieldGlance, shieldBreak } = armour;
+    const { shieldGlance, shieldBreak } = armour;
     const wasAlive = target.health.current > 0;
     const amount = this.dealtAmount(hit, target, source, traits, hardHit);
     const shieldBlocked = amount.shieldBlocked;
@@ -215,7 +267,7 @@ export class Damage {
     const special = hit.knockdown || !!act?.shove;
     const normal = source.id === 1 && hit.type === 'melee' && !special && !hit.sweep;
     const knockback = normal ? Math.min(0.4, hit.knockback) : hit.knockback;
-    const stagger = megaReact ? (target.combat!.staggerUntil - this.world.tick) / 60 : normal ? Math.min(0.25, hit.stagger) : hit.stagger;
+    const stagger = this.adjustedStagger(hit, target.id, normal ? Math.min(0.25, hit.stagger) : hit.stagger);
     const event = {
       tick: this.world.tick,
       attackId: hit.attackId,
@@ -236,7 +288,7 @@ export class Damage {
       ...(shieldGlance ? { shieldGlance: true } : {}),
       ...(shieldBreak ? { shieldBreak: true } : {}),
     });
-    if (amount.dealt > 0 || megaReact) {
+    if (amount.dealt > 0 || this.reactionForced(hit, target.id)) {
       const reaction = {
         ...armour,
         target,
@@ -321,8 +373,7 @@ export class Damage {
       !this.world.systems.combat!.query.visible(hit.origin, target.transform)
     )
       return null;
-    // The installed cure makes the final Mega mortal with every returned weapon.
-    if (target.infected?.pursuit && worldFlag(this.world, 'bossVulnerable')) hit = { ...hit, permanent: true };
+    hit = this.screenAuthoredHit(hit, target.id);
     if (target.health.current <= 0) {
       // Explosives and lethal fire finish a downed infected in every level.
       if (downed(target) && this.amount(hit, target) > 0) {
@@ -366,8 +417,7 @@ export class Damage {
     traits: ReturnType<typeof infectedTraits>,
     hardHit: boolean,
   ): { hit: DamageEvent; alphaSoldierHit: boolean } | null {
-    const megaThrownFall = !!hit.thrownFall && !!source.infected?.pursuit && !!target.infected;
-    if (hit.type !== 'explosive' && hit.type !== 'status' && target.faction === source.faction && !hardHit && !megaThrownFall) return null;
+    if (hit.type !== 'explosive' && hit.type !== 'status' && target.faction === source.faction && !hardHit && !this.factionAllowed(hit, target.id, source.id)) return null;
     // In Simple, friendly-capable bullets never damage the courier. No path produces such a hit today
     // (allies only ever aim at infected and hold fire through humans, HitQuery.alliedShotClear); the guard
     // makes the no-friendly-fire rule explicit at the damage seam. Hard removes it.
@@ -378,7 +428,7 @@ export class Damage {
     // every 0.8 s. Their final half-windup is committed even on the first hit.
     const brain = target.infected;
     const lightFirearmHit = (hit.type === 'bullet' || hit.type === 'projectile') && !act?.heavyFirearm;
-    if (brain && lightFirearmHit && hit.stagger > 0 && !brain.pursuit) {
+    if (brain && lightFirearmHit && hit.stagger > 0 && !this.poiseHeld(hit, target.id, source.id)) {
       const heavy = !!this.world.hooks.actorCombat?.(this.world, target)?.heavyPoise || !!traits?.heavyPoise;
       const attack = brain.state === 'attack' || (!!brain.specialAttack && brain.specialAttack.stage === 'telegraph');
       const committed =
@@ -416,20 +466,14 @@ export class Damage {
   }
   /** Mega rocket dedupe, the riot shield glance/break and the Mega stagger reaction. Null means no damage. */
   private armourHit(hit: DamageEvent, target: EntitySnapshot, act: ReturnType<typeof actionTraits>): ArmourResult | null {
-    const mega = target.infected?.pursuit;
     const floors = act?.floors;
     const pipeDown =
       !!floors &&
       hit.type === 'explosive' &&
       !!target.infected &&
       target.health.current > 0 &&
-      (!mega || this.world.tick >= (target.infected.pipeBombReady ?? 0));
-    if (mega && act?.rocket && hit.type === 'explosive') {
-      const ids = (target.infected!.megaRocketIds ??= []);
-      if (ids.includes(hit.attackId)) return null;
-      ids.push(hit.attackId);
-      if (ids.length > 64) ids.shift();
-    }
+      !this.flooringHeld(hit, target.id);
+    if (!this.admitsHit(hit, target.id)) return null;
     let shieldGlance = false,
       shieldBreak = false;
     if (this.shieldGlance(hit, target)) {
@@ -448,43 +492,11 @@ export class Damage {
         hit = { ...hit, knockback: Math.max(hit.knockback, riotShieldResponse.recoilM), stagger: Math.max(hit.stagger, 0.08) };
       }
     }
-    let megaReact = false;
     const committedAttack = target.infected?.specialAttack;
     const protectedWindup =
       !!committedAttack && committedAttack.stage !== 'recovery' && this.world.systems.infected!.protectsAttack(committedAttack.attackId);
-    if (
-      !protectedWindup &&
-      mega &&
-      hit.base * hit.multiplier > 0 &&
-      (hit.stagger > 0 ||
-        hit.knockback > 0 ||
-        hit.knockdown ||
-        hit.knockdownTicks ||
-        hit.base * hit.multiplier > this.world.rules.mega.profile.damageStaggerThreshold) &&
-      this.world.tick >= (target.infected!.megaStaggerReady ?? 0)
-    ) {
-      megaReact = true;
-      target.infected!.megaStaggerReady = this.world.tick + megaAlpha.staggerCooldownTicks;
-      const recovery = target.infected!.specialRecoveryUntil ?? 0;
-      this.world.systems.infected?.cancelSpecial(target.id);
-      // An interrupt must not turn a 0.5 s stagger into the completed move's 1.2 s immobilization.
-      target.infected!.specialRecoveryUntil = Math.max(recovery, this.world.tick + megaAlpha.staggerTicks);
-      target.combat!.staggerUntil = Math.max(
-        target.combat!.staggerUntil,
-        this.world.tick +
-          Math.min(megaAlpha.staggerTicks, Math.max(this.world.rules.mega.profile.staggerFloorTicks, ticksCeil(hit.stagger))),
-      );
-    }
-    if (mega)
-      hit = {
-        ...hit,
-        knockback: megaReact ? Math.min(0.4, hit.knockback) : 0,
-        stagger: 0,
-        knockdown: false,
-        knockdownTicks: 0,
-        part: undefined,
-      };
-    return { hit, mega, floors, pipeDown, shieldGlance, shieldBreak, megaReact, protectedWindup };
+    hit = this.interruptHit(hit, target.id, protectedWindup);
+    return { hit, floors, pipeDown, shieldGlance, shieldBreak, protectedWindup };
   }
   /** The health a hit takes (after ally resistance, flocks, shields and god mode) and whether a riot shield blocked a bullet. */
   private dealtAmount(
@@ -522,18 +534,18 @@ export class Damage {
   }
   /** The body's reaction to a landed hit: knockdowns, stagger, knockback, the infected flinch/heavy reaction, the pipe-bomb floor and hit-stop. */
   private react(r: HitReaction): void {
-    const { hit, target, source, act, knockback, stagger, alphaSoldierHit, mega, megaReact, pipeDown, floors, protectedWindup } = r;
+    const { hit, target, source, act, knockback, stagger, alphaSoldierHit, pipeDown, floors, protectedWindup } = r;
     // PO 11-29: a human an infected hits to 0 HP turns (same entity, ~3 s) instead of dying; fatalByInfected
     // leaves it at 1 HP, so none of the 'finished' branches below apply.
     if (target.civilian && target.health.current === 0 && source.infected)
       this.world.systems.npcs?.civilians.outbreak?.fatalByInfected(target, source.id);
-    const megaDowned = !!source.infected?.pursuit && (target.survivor?.knockdown?.until ?? 0) > this.world.tick;
-    if (hit.knockdownTicks && target.survivor && !megaDowned)
+    const heldKnockdown = this.knockdownHeld(hit, target.id, source.id);
+    if (hit.knockdownTicks && target.survivor && !heldKnockdown)
       target.survivor.knockdown = {
         started: this.world.tick,
         until: Math.max(target.survivor.knockdown?.until ?? 0, this.world.tick + hit.knockdownTicks),
       };
-    if ((hit.knockdownTicks || hit.knockdown) && target.combat && !megaDowned)
+    if ((hit.knockdownTicks || hit.knockdown) && target.combat && !heldKnockdown)
       target.combat.staggerUntil = Math.max(target.combat.staggerUntil, this.world.tick + (hit.knockdownTicks ?? 90));
     if (hit.knockdownTicks && target.escort)
       target.escort.knockedUntil = Math.max(target.escort.knockedUntil ?? 0, this.world.tick + hit.knockdownTicks);
@@ -559,13 +571,13 @@ export class Damage {
     const from = { x: target.transform.x, z: target.transform.z };
     if (knockback > 0 && target.faction !== 'environment')
       this.world.knockback.apply(target, hit.direction, knockback, act?.knockbackTicks ?? 1);
-    if (target.combat && target.faction === 'infected' && (!mega || megaReact || target.health.current === 0)) {
+    if (target.combat && target.faction === 'infected' && !this.flinchSuppressed(hit, target.id)) {
       this.reactInfected(r, from);
     }
     if (pipeDown && !protectedWindup && target.health.current > 0 && target.combat && target.infected) {
       const until = this.world.tick + floors!.ticks,
         from = { x: target.transform.x, z: target.transform.z };
-      if (mega) target.infected.pipeBombReady = until + floors!.megaRearmTicks;
+      this.observations.emit({ type: 'damage.flooring', tick: this.world.tick, hit, targetId: target.id, until });
       this.world.systems.infected?.cancelSpecial(target.id);
       target.infected.specialRecoveryUntil = Math.max(target.infected.specialRecoveryUntil ?? 0, until);
       target.combat.staggerUntil = Math.max(target.combat.staggerUntil, until);
@@ -586,12 +598,12 @@ export class Damage {
   }
   /** The infected flinch or heavy reaction; a heavy melee kick also sweeps its knockback corridor. */
   private reactInfected(r: HitReaction, from: Vec2): void {
-    const { hit, target, act, traits, knockback, stagger, special, normal, mega } = r;
+    const { hit, target, act, traits, knockback, stagger, special, normal } = r;
     const combat = target.combat!;
     const heavy =
       target.health.current === 0 ||
       (!this.world.hooks.actorCombat?.(this.world, target)?.avoidHeavyReaction &&
-        !mega &&
+        !this.heavySuppressed(hit, target.id) &&
         ((!!special && !traits?.alpha) || (!normal && ((hit.type === 'explosive' && !act?.lightBlast) || hit.type === 'vehicle'))));
     const downed = combat.reaction?.heavy && combat.reaction.until > this.world.tick;
     const previous = combat.reaction?.index ?? phaseOf(keyed(target), 3);
@@ -622,23 +634,7 @@ export class Damage {
       const along = dx * hit.direction.x + dz * hit.direction.z,
         cross = Math.abs(dx * hit.direction.z - dz * hit.direction.x);
       if (along <= 0 || along > knockback + 0.6 || cross > target.combat!.radius + other.combat.radius) continue;
-      if (other.infected?.pursuit) {
-        // Crowd impacts obey the same boss stagger cap as the original kick.
-        this.apply({
-          ...hit,
-          sourceId: target.id,
-          targetId: other.id,
-          origin: from,
-          base: 1,
-          multiplier: 1,
-          type: 'status',
-          knockback: 0.4,
-          stagger: 0.5,
-          knockdown: false,
-          knockdownTicks: 0,
-        });
-        continue;
-      }
+      if (this.completeAuthoredKick(hit, other.id, target.id, from)) continue;
       const otherFrom = { x: other.transform.x, z: other.transform.z };
       this.world.knockback.apply(other, hit.direction, 0.5);
       other.combat.staggerUntil = Math.max(other.combat.staggerUntil, this.world.tick + 54);
@@ -659,12 +655,10 @@ export class Damage {
 /** What `armourHit` leaves for the rest of `Damage.apply`: the adjusted hit and the Mega/shield/pipe-bomb flags. */
 interface ArmourResult {
   hit: DamageEvent;
-  mega: NonNullable<EntitySnapshot['infected']>['pursuit'];
   floors: NonNullable<ReturnType<typeof actionTraits>>['floors'];
   pipeDown: boolean;
   shieldGlance: boolean;
   shieldBreak: boolean;
-  megaReact: boolean;
   protectedWindup: boolean;
 }
 /** A landed hit for `Damage.react`: the armour result plus the bodies, the action and the final knockback/stagger. */

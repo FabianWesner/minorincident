@@ -1,3 +1,4 @@
+import { levelTen } from '../../../src/levels/L10';
 import { setArenaBoss } from '../../../src/levels/L8/actorState';
 import { levelEightPresentation } from '../../../src/levels/L8/presentation';
 /** Provides reusable health-bar fixture setup for acceptance probes. */
@@ -39,7 +40,7 @@ function enemyBarCells(specimen: EntitySnapshot) {
       archetype,
       distance: Math.hypot(e.transform.x, e.transform.z),
       expected,
-      eligible: barEligible(e, { x: 0, z: 0 }, flag, undefined, levelEightPresentation.actor?.traits(e)?.healthBarHidden, levelEightPresentation.actor?.traits(e)?.healthBarMandatory),
+      eligible: barEligible(e, { x: 0, z: 0 }, flag, undefined, levelEightPresentation.actor?.traits?.(e)?.healthBarHidden, levelEightPresentation.actor?.traits?.(e)?.healthBarMandatory),
     };
   };
   const mandatory: [string, string, (e: EntitySnapshot) => void][] = [
@@ -121,8 +122,8 @@ function megaBarCells(specimen: EntitySnapshot) {
   mega.archetype = 'infected.alpha';
   mega.transform.x = 40;
   mega.infected!.pursuit = true;
-  const megaBefore = barEligible(mega, { x: 0, z: 0 }, true, new Set([mega.id]));
-  const megaAfter = barEligible(mega, { x: 0, z: 0 }, true);
+  const megaBefore = barEligible(mega, { x: 0, z: 0 }, true, new Set([mega.id]), false, false, { level: levelTen });
+  const megaAfter = barEligible(mega, { x: 0, z: 0 }, true, undefined, false, false, { level: levelTen });
   cells.push({
     label: 'pursuing Mega before cure installation',
     archetype: mega.archetype,

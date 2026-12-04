@@ -14,7 +14,7 @@ export type AudioSystemEvent =
       tick: number;
       sourceId: number;
       kind: 'roar' | 'impact' | 'step';
-      band: import('../sim/ai/MegaPursuit').PursuitBand;
+      band: import('./megaPresentation').PursuitBand;
     }
   | {
       type: 'footstep';

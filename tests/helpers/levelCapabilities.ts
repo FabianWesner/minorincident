@@ -2,6 +2,10 @@
  * they have no owning level, may gain callers freely, and must not hide a shared branch selected for one level.
  * Discovery still uses checker symbols; unknown one-caller members fail until their behavior is reviewed. */
 export const sharedLevelCapabilities: Readonly<Record<string, string>> = {
+  'infected.nav.move': 'Resolves a supplied displacement against the ordinary navigation grid.',
+  'infected.nav.recenter': 'Moves a bounded navigation workspace to supplied world coordinates.',
+  'solids.forget': 'Removes a supplied actor from the ordinary collision placement ledger.',
+
   'ActionView.prewarmActions': 'Prewarms supplied ordinary action programs for later use.',
   'CharacterView.showHeadAccessory': 'Shows or hides the supplied courier head accessory.',
   'HealthBars.setAlliedEntities': 'Supplies the ordinary allied actors whose health bars are visible.',
@@ -51,7 +55,6 @@ export const sharedLevelCapabilities: Readonly<Record<string, string>> = {
   'npcs.restore': 'Rebuilds ordinary NPC services from the current restored entity store.',
   'missions.restore': 'Restores the ordinary checkpoint using the shared mission restore pipeline.',
   'missions.loadCheckpoint': 'Loads the requested ordinary checkpoint through the shared mission pipeline.',
-  'megaPursuit.restore': 'Rebuilds the ordinary pursuit graph after restoring its state.',
   'player.resetPose': 'Resets the common courier pose and input history after an authored placement.',
   'solids.remember': 'Records the supplied actor position in the ordinary collision placement ledger.',
   'vehicles.obstacles.launch': 'Launches a supplied obstacle body with the ordinary impulse operation.',
@@ -114,6 +117,21 @@ export const sharedLevelData: Readonly<Record<string, string>> = {
 
 /** Reviewed neutral geometry, numeric tuning, serialized state and measurements. Each field is named explicitly; new fields gain no exemption from their type alone. */
 export const sharedRuntimeData: Readonly<Record<string, string>> = {
+  'src/sim/ai/types.ts:InfectedSpecialAttack.projectile.radius': 'Physical collision radius carried by every common and arena projectile and used arithmetically for swept contact.',
+  'src/sim/ai/types.ts:InfectedSpecialAttack.projectile.range': 'Travel distance carried by every common and arena projectile and used arithmetically for motion and expiry.',
+
+  'src/data/infected.ts:InfectedAreaStrike.damage': 'Damage magnitude supplied for every area-strike move and applied arithmetically by common hit resolution.',
+  'src/sim/ai/infected/specials.ts:SpecialArea.dx': 'Unit x component of the attack direction, supplied by ordinary attack aiming.',
+  'src/sim/ai/infected/specials.ts:SpecialArea.dz': 'Unit z component of the attack direction, supplied by ordinary attack aiming.',
+  'src/sim/ai/infected/specials.ts:SpecialArea.radius': 'Physical attack radius used arithmetically by the common collision resolver.',
+
+  'src/sim/nav/NavGrid.ts:NavGrid.center.x': 'World x coordinate of the common bounded navigation workspace.',
+  'src/sim/nav/NavGrid.ts:NavGrid.center.z': 'World z coordinate of the common bounded navigation workspace.',
+  'src/sim/nav/NavGrid.ts:NavGrid.ground.depth': 'Physical depth in cells of a common navigation ground grid.',
+  'src/sim/nav/NavGrid.ts:NavGrid.ground.width': 'Physical width in cells of a common navigation ground grid.',
+  'src/sim/steering/Unstick.ts:EscapeQuery.radius': 'Physical clearance radius consumed arithmetically by the common escape search.',
+  'src/sim/steering/route.ts:StallMark.at': 'Tick timestamp used arithmetically by the common stall detector.',
+
   'src/data/barricades.ts:BarricadeTraits.vault':
     'Physical vault geometry and eligible climbers describe whether a barricade can be traversed by the common vault calculation.',
   'src/core/MotionResponse.ts:respond.limits.acceleration':
@@ -343,17 +361,11 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/data/audioCues.ts:AudioCue.category': 'Audio routing category consumed by the common cue mixer.',
   'src/data/audioCues.ts:AudioCue.initial': 'Initial cue-playback data consumed by the common audio cue player.',
   'src/data/lights.ts:LightAnchor.angle': 'Cone angle used by common authored-light placement and rendering.',
-  'src/sim/ai/pursuitTypes.ts:PursuitRoute.links': 'Connections between authored positions supplied to the common pursuit graph.',
-  'src/sim/ai/pursuitTypes.ts:PursuitRoute.nodes': 'Reachable world positions supplied to the common pursuit graph.',
-  'src/sim/ai/pursuitTypes.ts:PursuitRoute.pressure.from': 'Graph-node identity from which the declared final approach is measured.',
-  'src/sim/ai/pursuitTypes.ts:PursuitRoute.pressure.trailM': 'Route-metres used by the declared final approach distance calculation.',
   'src/sim/district/decor.ts:DecorSpot.id': 'Authored placement identity used by the common decor registry.',
   'src/sim/interact/fireGeometry.ts:FireGeometry.layouts':
     'Authored district geometry used by the common segment-footprint fire barrier test.',
   'src/sim/interact/fireGeometry.ts:FireGeometry.lines': 'Authored line segments used by the common fire barrier intersection test.',
   'src/sim/level/level.ts:LevelCampaign.saveRecord.key': 'Named campaign record slot used by the common level-owned save codec registry.',
-  'src/sim/level/level.ts:MegaArena.anchor': 'Authored arena position resolved through the common mission-anchor lookup.',
-  'src/sim/level/level.ts:MegaArena.radiusM': 'Physical arena radius used by common pursuit containment geometry.',
   'src/sim/level/levelRules.ts:LevelRules.allies.restingDeck':
     'Authored deck bounds and resting positions used by the common squad-slot geometry.',
   'src/sim/level/levelRules.ts:LevelRules.allies.restingDeck.spots':

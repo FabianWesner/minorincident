@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 /** Owns read-only physical-input ledger evidence and browser event subscriptions for this level. */
 import type { LedgerContext, LedgerExtension } from '../../../../playtest/ledger-policy';
 import type { L10Services } from '../../../../../src/levels/L10/services';
@@ -32,14 +33,14 @@ export function createLedger(context: LedgerContext): LedgerExtension {
         finale: {
           charge: mission.state.counters['charge-ticks'],
           active: !!mission.state.states['charge-active'],
-          mega: world.systems.megaPursuit?.entity()
+          mega: l10PursuitOf(world)?.entity()
             ? {
-                id: world.systems.megaPursuit.state.id,
-                mode: world.systems.megaPursuit.state.mode,
-                ...world.systems.megaPursuit.entity()!.transform,
+                id: l10PursuitOf(world)!.state.id,
+                mode: l10PursuitOf(world)!.state.mode,
+                ...l10PursuitOf(world)!.entity()!.transform,
                 arenaDistance: Math.hypot(
-                  world.systems.megaPursuit.entity()!.transform.x - mission.def.anchors['cure-console'].x,
-                  world.systems.megaPursuit.entity()!.transform.z - mission.def.anchors['cure-console'].z,
+                  l10PursuitOf(world)!.entity()!.transform.x - mission.def.anchors['cure-console'].x,
+                  l10PursuitOf(world)!.entity()!.transform.z - mission.def.anchors['cure-console'].z,
                 ),
               }
             : null,

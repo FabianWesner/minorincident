@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../levels/L10/services';
 import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 
 import { propFootprint } from '../../sim/interact/PropSystem';
@@ -7,7 +8,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 
 import { inDoorway } from '../../data/buildingDoors';
-import { megaAlpha } from '../../data/megaAlpha';
+import { megaAlpha } from '../../levels/L10/mega/constants';
 import { bodyOverlap, boneClipping, boxOf, staticClipping, type Bone, type TriangleSet, type Vec3 } from './geometry';
 import { torsoPitch, unplantedClips } from './motion';
 import { Status } from '../../sim/status/Status';
@@ -226,7 +227,7 @@ export class LabSampling {
   }
   sampleMega(): void {
     const m = this.fixtures.mega,
-      pursuit = this.world.systems.megaPursuit,
+      pursuit = l10PursuitOf(this.world),
       e = pursuit?.entity();
     if (!m || !pursuit || !e) return;
     const s = pursuit.state,
@@ -261,7 +262,7 @@ export class LabSampling {
       stuckLevelMax: m.stuckLevelMax,
       distanceMinM: +m.distanceMinM.toFixed(2),
       samples: m.samples,
-      state: structuredClone(this.world.systems.megaPursuit?.state ?? null),
+      state: structuredClone(l10PursuitOf(this.world)?.state ?? null),
     };
   }
   sample(): void {

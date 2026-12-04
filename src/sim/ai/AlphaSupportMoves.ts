@@ -1,6 +1,5 @@
 import { humanInfected, infectedSpecialMoves, infectedTraits, type InfectedSpecialMove } from '../../data/infected';
-import { alphaTypes, megaSupportMoves, untypedAlphaSupportMoves } from '../../data/alphaTypes';
-import { megaAlpha } from '../../data/megaAlpha';
+import { alphaTypes, untypedAlphaSupportMoves } from '../../data/alphaTypes';
 import type { EntitySnapshot } from '../world/types';
 import type { InfectedSystem } from './infected/InfectedSystem';
 import { dHypot } from '../../core/deterministicMath';
@@ -14,82 +13,41 @@ export class AlphaSupportMoves {
     return !!e.infected && this.regularTypes.has(e.archetype);
   }
   tryStart(e: EntitySnapshot, target: EntitySnapshot): boolean {
+    const authored = this.ai.prepareSupport(e.id, target.id);
+    if (authored !== undefined) return authored;
     const b = e.infected!,
       tick = this.ai.world.tick;
-    const mega = !!b.pursuit;
     if (
       !infectedTraits(e.archetype)?.alpha ||
-      (b.pursuit && !mega) ||
       b.specialAttack ||
       tick < b.cooldown ||
       tick < (b.specialRecoveryUntil ?? 0)
     )
       return false;
-    const moves: readonly InfectedSpecialMove[] = mega
-      ? [...megaSupportMoves, ...(this.ai.world.rules.mega.profile.supportMovesByPhase[b.megaPhase ?? 0] ?? [])]
-      : b.alphaType
-        ? alphaTypes[b.alphaType].moves
-        : untypedAlphaSupportMoves;
-    const p = e.transform,
-      t = target.transform,
-      dx = t.x - p.x,
-      dz = t.z - p.z,
-      distance = dHypot(dx, dz);
-    const ready = (move: (typeof moves)[number]) =>
-      moves.includes(move) &&
-      tick +
-        (mega
-          ? (megaAlpha.moves[move as keyof typeof megaAlpha.moves]?.windup ?? infectedSpecialMoves[move].windup)
-          : infectedSpecialMoves[move].windup) >=
-        (b.specialCooldowns?.[move] ?? 0);
-    const start = (move: (typeof moves)[number], radius = 1) =>
-      this.ai.startSpecial(
-        e.id,
-        move,
-        { id: target.id, x: t.x, z: t.z },
-        { x: p.x, z: p.z, radius, dx: dx / (distance || 1), dz: dz / (distance || 1) },
-      );
-    if (mega && ready('alpha.roar') && start('alpha.roar', 30)) return true;
+    const moves: readonly InfectedSpecialMove[] = b.alphaType ? alphaTypes[b.alphaType].moves : untypedAlphaSupportMoves;
+    const { p, t, distance, ready, start } = supportAttack(this.ai, e, target, moves, move => infectedSpecialMoves[move].windup);
     if (
-      distance > (mega ? 35 : 25) ||
-      !(mega || b.alphaType === 'thrower' ? this.ai.hearing.lineOfSight(e.transform, t) : this.ai.hearing.sees(e, t))
+      distance > 25 ||
+      !(b.alphaType === 'thrower' ? this.ai.hearing.lineOfSight(e.transform, t) : this.ai.hearing.sees(e, t))
     )
       return false;
-    if (b.alphaType === 'thrower' || mega) {
+    if (b.alphaType === 'thrower') {
       if (distance <= 8 && ready('alpha.barrage') && this.ai.props.nearestLight(e, 2) && start('alpha.barrage')) return true;
       if (
-        distance >= (mega ? 8 : 4) &&
+        distance >= 4 &&
         distance <= 30 &&
         ready('alpha.living-missile') &&
-        this.ai.props.nearestLiving(e, mega ? 3 : 2) &&
+        this.ai.props.nearestLiving(e, 2) &&
         start('alpha.living-missile')
       )
         return true;
     }
     if (
-      distance >= (mega ? 10 : 0) &&
-      distance <= (mega ? 35 : 25) &&
-      ready('alpha.grab-throw') &&
-      ((mega && !!this.ai.world.systems.hazards) || this.ai.props.nearestObject(e, mega ? 3 : 2)) &&
-      start('alpha.grab-throw')
-    )
-      return true;
-    // Pursuit owns movement outside the close-range brain, so select the
-    // long-range physical moves here as well as in that brain.
-    if (
-      mega &&
-      distance >= 12 &&
+      distance >= 0 &&
       distance <= 25 &&
-      tick + megaAlpha.moves['alpha.pounce'].windup >= (b.specialCooldowns?.['alpha.pounce'] ?? 0) &&
-      start('alpha.pounce')
-    )
-      return true;
-    if (
-      mega &&
-      distance > 12 &&
-      distance <= 20 &&
-      tick + megaAlpha.moves['alpha.charge'].windup >= (b.specialCooldowns?.['alpha.charge'] ?? 0) &&
-      start('alpha.charge')
+      ready('alpha.grab-throw') &&
+      this.ai.props.nearestObject(e, 2) &&
+      start('alpha.grab-throw')
     )
       return true;
     // Within melee range the ordinary contact attack takes priority over scavenging.
@@ -139,9 +97,8 @@ export class AlphaSupportMoves {
   ): void {
     const roar = spec.roar!;
     this.ai.events.emit({ type: 'alpha.roar', tick: this.ai.world.tick, actorId: e.id });
-    const mega = !!e.infected!.pursuit,
-      screamer = e.infected!.alphaType === 'screamer',
-      radius = mega ? 30 : roar.callM;
+    const screamer = e.infected!.alphaType === 'screamer',
+      radius = roar.callM;
     if (screamer) {
       for (const human of this.ai.hearing.humans.within(a.area, 8)) {
         const target = this.ai.world.entities.get(human.id);
@@ -167,54 +124,13 @@ export class AlphaSupportMoves {
     let called = 0;
     const limit = screamer ? 6 + ((e.id + a.attackId) % 5) : Infinity;
     for (const other of this.ai.active) {
-      const eligible = mega ? !!other.infected && !other.infected.pursuit && !this.ai.world.hooks.infected?.excludeSupportActor?.(this.ai.world, other) : this.regular(other);
-      if (
-        !eligible ||
-        other.health.current <= 0 ||
-        other.attachedTo !== undefined ||
-        other.infected!.specialAttack ||
-        (other.transform.x - a.area.x) ** 2 + (other.transform.z - a.area.z) ** 2 > radius * radius ||
-        called >= limit ||
-        !this.ai.specialHit(e.id, other.id)
-      )
-        continue;
+      const eligible = this.regular(other);
+      if (!eligible || called >= limit || !roarTargetReady(this.ai, e, other, a, radius)) continue;
       called++;
       // Screamer calls the group to the telegraphed player position; legacy/zoo roars converge on their caller.
-      const goal = screamer || mega ? a.target : a.area;
-      const duration = mega ? 240 : 300;
-      other.infected!.roar = {
-        sourceId: e.id,
-        attackId: a.attackId,
-        x: goal.x,
-        z: goal.z,
-        until: this.ai.world.tick + duration,
-        speedScale: Math.max(other.infected!.roar?.speedScale ?? 1, roar.speedScale ?? 1),
-        speedUntil:
-          roar.speedScale !== undefined
-            ? this.ai.world.tick + duration
-            : (other.infected!.roar?.speedUntil ?? other.infected!.roar?.until ?? this.ai.world.tick),
-      };
-      other.infected!.state = 'idle';
-      other.infected!.heardTargetId = 0;
-      other.infected!.targetId = 0;
-      other.infected!.grabUntil = 0;
-      if (other.infected!.human) {
-        other.infected!.human.targetId = 0;
-        other.infected!.human.mode = 'wander';
-        other.infected!.human.hasGoal = false;
-        other.infected!.human.biteTargetId = 0;
-      }
-      delete other.infected!.escape;
-      dropPath(other.infected!);
-      this.ai.world.events.emit({
-        type: 'infected.roar-buff',
-        tick: this.ai.world.tick,
-        sourceId: e.id,
-        targetId: other.id,
-        attackId: a.attackId,
-        stage: 'active',
-        until: this.ai.world.tick + duration,
-      });
+      const goal = screamer ? a.target : a.area;
+      const duration = 300;
+      applyRoarBuff(this.ai, e, other, a, roar, goal, duration);
     }
     this.ai.finishSpecial(e.id);
   }
@@ -270,4 +186,75 @@ export class AlphaSupportMoves {
     });
     a.barrageRemaining--;
   }
+}
+
+export function supportReady(ai: InfectedSystem, e: EntitySnapshot): boolean {
+  const b = e.infected!, tick = ai.world.tick;
+  return !!infectedTraits(e.archetype)?.alpha && !b.specialAttack && tick >= b.cooldown && tick >= (b.specialRecoveryUntil ?? 0);
+}
+export function supportAttack(ai: InfectedSystem, e: EntitySnapshot, target: EntitySnapshot,
+  moves: readonly InfectedSpecialMove[], timing: (move: InfectedSpecialMove) => number) {
+  const b = e.infected!, tick = ai.world.tick;
+  const p = e.transform,
+      t = target.transform,
+      dx = t.x - p.x,
+      dz = t.z - p.z,
+      distance = dHypot(dx, dz);
+    const ready = (move: (typeof moves)[number]) =>
+      moves.includes(move) &&
+      tick +
+        timing(move) >=
+        (b.specialCooldowns?.[move] ?? 0);
+    const start = (move: (typeof moves)[number], radius = 1) =>
+      ai.startSpecial(
+        e.id,
+        move,
+        { id: target.id, x: t.x, z: t.z },
+        { x: p.x, z: p.z, radius, dx: dx / (distance || 1), dz: dz / (distance || 1) },
+      );
+  return { p, t, distance, ready, start };
+}
+
+export function roarTargetReady(ai: InfectedSystem, source: EntitySnapshot, target: EntitySnapshot,
+  a: NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>, radius: number): boolean {
+  return target.health.current > 0 && target.attachedTo === undefined && !target.infected!.specialAttack &&
+    (target.transform.x - a.area.x) ** 2 + (target.transform.z - a.area.z) ** 2 <= radius * radius && ai.specialHit(source.id, target.id);
+}
+export function applyRoarBuff(ai: InfectedSystem, e: EntitySnapshot, other: EntitySnapshot,
+  a: NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>,
+  roar: NonNullable<(typeof infectedSpecialMoves)[keyof typeof infectedSpecialMoves]['roar']>,
+  goal: { x: number; z: number }, duration: number): void {
+      other.infected!.roar = {
+        sourceId: e.id,
+        attackId: a.attackId,
+        x: goal.x,
+        z: goal.z,
+        until: ai.world.tick + duration,
+        speedScale: Math.max(other.infected!.roar?.speedScale ?? 1, roar.speedScale ?? 1),
+        speedUntil:
+          roar.speedScale !== undefined
+            ? ai.world.tick + duration
+            : (other.infected!.roar?.speedUntil ?? other.infected!.roar?.until ?? ai.world.tick),
+      };
+      other.infected!.state = 'idle';
+      other.infected!.heardTargetId = 0;
+      other.infected!.targetId = 0;
+      other.infected!.grabUntil = 0;
+      if (other.infected!.human) {
+        other.infected!.human.targetId = 0;
+        other.infected!.human.mode = 'wander';
+        other.infected!.human.hasGoal = false;
+        other.infected!.human.biteTargetId = 0;
+      }
+      delete other.infected!.escape;
+      dropPath(other.infected!);
+      ai.world.events.emit({
+        type: 'infected.roar-buff',
+        tick: ai.world.tick,
+        sourceId: e.id,
+        targetId: other.id,
+        attackId: a.attackId,
+        stage: 'active',
+        until: ai.world.tick + duration,
+      });
 }

@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 import { edgeFixtures } from './edgeFixtures';
 /** Owns controlled fixture cases and their stable receipt clauses. */
 import { Minigun } from '../../../../../src/sim/combat/Minigun';
@@ -115,13 +116,13 @@ function finaleMegaTask(context: FixtureContext): FixtureTasks[string] {
       await fixture('Mega damage thresholds', async () => {
         const world = await loadLevel('L10', 1, undefined, 0, { quality: tier });
         try {
-          const boss = world.systems.megaPursuit!,
+          const boss = l10PursuitOf(world)!,
             id = boss.introduce({ x: 580, z: -12.5 }),
             entity = world.entities.get(id)!;
           const hp = entity.health.max,
             rockets: number[] = [];
           const courier = world.entities.get(1)!.transform;
-          const barBeforeCure = barEligible(entity, courier, true, new Set(world.systems.missions!.state.states['cure-installed'] ? [] : [entity.id]));
+          const barBeforeCure = barEligible(entity, courier, true, new Set(world.systems.missions!.state.states['cure-installed'] ? [] : [entity.id]), false, false, world);
           add(
             'L10-02',
             'Mega world bar hidden before cure installation',
@@ -163,7 +164,7 @@ function finaleMegaTask(context: FixtureContext): FixtureTasks[string] {
           );
           entity.health.current = hp;
           world.systems.missions!.state.states['cure-installed'] = true;
-          const barAfterCure = barEligible(entity, courier, true, new Set(world.systems.missions!.state.states['cure-installed'] ? [] : [entity.id]));
+          const barAfterCure = barEligible(entity, courier, true, new Set(world.systems.missions!.state.states['cure-installed'] ? [] : [entity.id]), false, false, world);
           add('L10-12', 'Mega world bar shown after cure installation', barAfterCure, 'pursuing Mega bar shown after cure', barAfterCure);
           const damage = cureHangarWeapons
             .filter(id => catalog[id].damage > 0)

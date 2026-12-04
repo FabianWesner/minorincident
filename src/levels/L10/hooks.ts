@@ -1,3 +1,5 @@
+import { pursuitProfile } from './mega/profile';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 /** Level 10 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
 import { insideCureHangar } from './data/story';
@@ -7,8 +9,8 @@ import type { Placement } from '../../content/districts/types';
 import { applyFarmLandscape } from './farmLayout';
 import { cureDistrictDecor } from './decor';
 
-import { megaIntroduction, megaRespawnPolicy } from './megaIntroduction';
 import { hangarBoundary } from './hangarBoundary';
+import { drivePursuer } from './mega/driveActor';
 
 /** The cure site's parked stock, ruins, guard posts and the dispersal plant are destructible. */
 function cureStock(p: Placement): void {
@@ -25,8 +27,25 @@ function cureStock(p: Placement): void {
 }
 
 export const level10Hooks: LevelSimHooks = {
-  armourBroken: (_world, entity) => !!entity.levelActor?.l10Finale?.armourBroken,
-  mega: { introduction: megaIntroduction, respawnPolicy: megaRespawnPolicy },
+  damageScale(world, target, hit) {
+    const origin = hit.shotOrigin ?? hit.origin;
+    const armour = pursuitProfile(world).armour;
+    if (
+      armour &&
+      target.infected?.pursuit &&
+      target.infected.megaPhase === armour.phase &&
+      !target.levelActor?.l10Finale?.armourBroken &&
+      !hit.actionId.includes('flamethrower') &&
+      !hit.actionId.startsWith('environment.')
+    ) {
+      const dx = origin.x - target.transform.x,
+        dz = origin.z - target.transform.z,
+        d = dHypot(dx, dz) || 1;
+      const back = (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / d < armour.rearDot;
+      if (!(back && (target.infected.megaWeakTicks ?? 0) > 0)) return armour.multiplier;
+    }
+    return 1;
+  },
   layout: {
     geometry: {
       prepare: layouts => markDestructible(levelTenLayouts(layouts), cureStock, district => district === 'D-CURE'),
@@ -51,7 +70,9 @@ export const level10Hooks: LevelSimHooks = {
       Object.entries(s.actors).some(([key, actor]) => key.startsWith('hangar-') && actor === e.id)
     );
   },
-  infected: { driveActor: (world, e) => hangarBoundary(world, e, world.entities.get(1)!) },
+  actorPursuit: drivePursuer,
+  infected: {
+    driveActor: (world, e) => hangarBoundary(world, e, world.entities.get(1)!) },
   damage: {
     /** Nothing hurts the courier inside the cure hangar. */
     immune: (_world, _hit, _source, target) => target.id === 1 && insideCureHangar(target.transform),

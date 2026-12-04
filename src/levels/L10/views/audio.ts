@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../services';
 /**
  * Level 10's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the farm-scare and pursuit-heartbeat bank and the research recording.
  */
@@ -93,7 +94,7 @@ export const levelTenAudio: LevelAudio = {
       };
     },
     released,
-    pursuit: { heartbeat: 'l10.heartbeat', sanctuary: world => insideCureHangar(world.entities.get(1)!.transform) },
+    pursuit: { band: world => l10PursuitOf(world)?.band(), heartbeat: 'l10.heartbeat', sanctuary: world => insideCureHangar(world.entities.get(1)!.transform) },
   },
   event: (event, host, t) => {
     if (event.type !== 'dialogue.line' || event.id !== 'L10.research') return false;

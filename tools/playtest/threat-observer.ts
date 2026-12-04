@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../src/levels/L10/services';
 import type { Game } from '../../src/game/Game';
 import type { ThreatSample, ThreatObserverFactory } from './threat-observer-policy';
 
@@ -158,8 +159,8 @@ export function installThreatObserver(
       step,
       ...extra,
       player: { ...p.transform },
-      mega: w.systems.megaPursuit
-        ? structuredClone({ ...w.systems.megaPursuit.state, entity: w.systems.megaPursuit.entity()?.transform })
+      mega: l10PursuitOf(w)
+        ? structuredClone({ ...l10PursuitOf(w)!.state, entity: l10PursuitOf(w)!.entity()?.transform })
         : null,
       followerAlarm: (w.levelServices.L7 as unknown as { encounters?: { state?: { alarm?: unknown } } } | undefined)?.encounters?.state
         ?.alarm,

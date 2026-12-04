@@ -1,5 +1,5 @@
 /** Reset the shared Mega actor state at a scripted phase boundary. */
-import type { SimWorld } from '../root/SimWorld';
+import type { SimWorld } from '../../../sim/root/SimWorld';
 
 export function resetMegaPhase(world: SimWorld, actorId: number, phase: 1 | 2 | 3): void {
   const e = world.entities.get(actorId),

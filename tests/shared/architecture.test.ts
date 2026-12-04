@@ -232,11 +232,6 @@ const singleLevelAllowlist = Object.fromEntries(Object.entries(levelSeams.hooks)
 
 /** Rule-data sentinel shapes the scanner cannot distinguish from a level switch; kept local to the scanner assertion. */
 const scannerExemptions = new Map<string, number>([
-  ['src/sim/ai/MegaPursuit.ts:mega.profile.entryBehindM:this.world.rules.mega.profile.entryBehindM > 0', 1],
-  ['src/sim/ai/MegaPursuit.ts:mega.arena:this.world.rules.mega.arena ?? undefined', 1],
-  ['src/sim/ai/MegaPursuit.ts:mega.arena:rule', 13],
-  ['src/sim/ai/MegaPursuit.ts:mega.arena.radiusM:leash !== null', 2],
-  ['src/sim/combat/Damage.ts:mega.profile.armour:armour', 6],
   ['src/sim/outbreak/AllyTactics.ts:allies.restingDeck:!deck', 1],
   ['src/sim/ai/SpawnDirector.ts:director.frameRadiusM:dilation > 0', 4],
   ['src/sim/ai/SpawnDirector.ts:director.fallbackFrameScale:dilation > 0', 4],

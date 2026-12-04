@@ -1,9 +1,11 @@
+import { pursuitProfile, megaProfiles } from './profile';
+import { megaIntroduction } from '../megaIntroduction';
 /** Authored Mega pursuit graph planning, link costs and introduction placement, preserving insertion-order ties. */
 import type { MegaPursuit } from './MegaPursuit';
-import { megaAlpha } from '../../data/megaAlpha';
-import { findClear } from '../../core/findClear';
-import { dist } from '../../core/maths';
-import { dCos, dSin } from '../../core/deterministicMath';
+import { megaAlpha } from './constants';
+import { findClear } from '../../../core/findClear';
+import { dist } from '../../../core/maths';
+import { dCos, dSin } from '../../../core/deterministicMath';
 export interface PursuitNode {
   id: string;
   x: number;
@@ -27,8 +29,8 @@ export class PursuitGraph {
       findClear(
         player,
         {
-          from: world.rules.mega.profile.entryBehindM,
-          to: world.rules.mega.profile.entryBehindM,
+          from: pursuitProfile(world).entryBehindM,
+          to: pursuitProfile(world).entryBehindM,
           step: 1,
           startAngle: player.yaw + Math.PI,
         },
@@ -143,8 +145,11 @@ export class PursuitGraph {
   /** Introduction point: the route node closest to `startBehindM` route-metres from the player's node; else straight behind her. */
   behind(): { x: number; z: number } {
     const player = this.pursuit.world.entities.get(1)!.transform,
-      want = this.pursuit.world.rules.mega.profile.startBehindM;
-    const authored = this.pursuit.world.hooks.mega?.introduction?.(player, [...this.nodes.values()], want);
+      want = pursuitProfile(this.pursuit.world).startBehindM;
+    const authored =
+      pursuitProfile(this.pursuit.world) === megaProfiles.armouredTrail
+        ? megaIntroduction(player, [...this.nodes.values()], want)
+        : undefined;
     if (authored) return authored;
     if (this.nodes.size) {
       const costs = this.costs(this.nearestNode(player).id);

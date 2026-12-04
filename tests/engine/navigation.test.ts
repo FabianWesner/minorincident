@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../src/levels/L10/services';
 // Navigation core: one NavGrid (collider-baked, dynamic blockers, budgeted A*) moves every infected, ally and pet in all levels.
 import { afterEach, expect, test } from 'vitest';
 import { PathSearch } from '../../src/sim/nav/SearchState';
@@ -439,7 +440,7 @@ test('dynamic blockers: a rebake after doors and carts open and close matches a 
       ai.navigation.districts.forEach((d, i) => {
         grids[`district${i}`] = d.grid;
       });
-      if (world.systems.megaPursuit) grids.mega = world.systems.megaPursuit.grid;
+      if (l10PursuitOf(world)) grids.mega = l10PursuitOf(world)!.grid;
       states.push(
         Object.fromEntries(
           Object.entries(grids).map(([k, g]) => [

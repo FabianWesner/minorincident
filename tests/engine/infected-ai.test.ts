@@ -1,3 +1,5 @@
+import { installPursuitSpecials } from '../../src/levels/L10/mega/startSpecial';
+import { l10PursuitOf } from '../../src/levels/L10/services';
 import { setArenaBoss } from '../../src/levels/L8/actorState';
 import { level8Hooks } from '../../src/levels/L8/hooks';
 import { chargeArrival } from '../../src/levels/L10/encounters/assault';
@@ -22,8 +24,8 @@ import type { CoverWall } from '../../src/sim/combat/HitQuery';
 import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
 import { clickable } from '../../src/input/ClickPick';
 import { campaignTuning } from '../../src/data/campaignTuning';
-import { megaAlpha } from '../../src/data/megaAlpha';
-import { installMegaPursuit } from '../../src/sim/ai/MegaPursuit';
+import { megaAlpha } from '../../src/levels/L10/mega/constants';
+import { installMegaPursuit } from '../../src/levels/L10/mega/install';
 import { alphaTypeFor, alphaTypes, type AlphaType } from '../../src/data/alphaTypes';
 import { levelPackages } from '../../src/levels/registry';
 import { l3 } from '../../src/levels/L3/data';
@@ -950,6 +952,7 @@ test('every human and animal role validates and spawns with its catalog health a
     attacker.infected!.hidden = false;
     attacker.infected!.perched = false;
     if (role === 'mega-alpha') {
+      installPursuitSpecials(w);
       attacker.infected!.pursuit = true;
       attacker.infected!.speed = megaAlpha.cruiseMs;
     }
@@ -1153,7 +1156,7 @@ test('every human and animal role validates and spawns with its catalog health a
     w.spatial.set(courier.id, 4002, -30);
     w.systems.chunks!.update();
     w.systems.player!.locomotion.reset();
-    const pursuit = w.systems.megaPursuit!,
+    const pursuit = l10PursuitOf(w)!,
       mega = w.entities.get(pursuit.introduce({ x: 2179.9, z: -98.285 }))!;
     expect(w.systems.chunks!.resident(mega.transform.x, mega.transform.z)).toBe(false);
     Object.assign(pursuit.state, { passed: 'cure-route-23', route: ['cure-route-24', 'cure-route-25'], routeAt: -Infinity });
@@ -1175,7 +1178,7 @@ test('every human and animal role validates and spawns with its catalog health a
     Object.assign(courier.transform, { x: 3998, z: -20 });
     w.physics.playerBody!.setTranslation({ x: 3998, y: courier.transform.y, z: -20 }, true);
     w.systems.combat!.damage.god = true;
-    const pursuit = w.systems.megaPursuit!,
+    const pursuit = l10PursuitOf(w)!,
       mega = w.entities.get(pursuit.introduce({ x: 3314, z: 43 }))!;
     const barricades = w.systems.districts!.districts.flatMap(d =>
       d.decay.colliders

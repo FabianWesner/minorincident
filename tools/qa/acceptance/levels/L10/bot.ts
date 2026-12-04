@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 /** Owns the level's QA input policy, built from the shared walker and combat helpers. */
 import type { BotFactory } from '../botContract';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
@@ -395,7 +396,7 @@ export class LevelTenBot {
       'weapon.fire-axe',
     ].find(id => rack.some(slot => slot.id === id));
     const targetDistance = target ? distance(target.transform) : 0;
-    const mega = w.systems.megaPursuit?.entity();
+    const mega = l10PursuitOf(w)?.entity();
     const rocket =
       target &&
       ((isMega(target) && targetDistance >= 18) || (roadblockFight && targetDistance >= 14)) &&

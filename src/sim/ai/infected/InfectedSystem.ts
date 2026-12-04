@@ -34,7 +34,7 @@ import type { ContactDamageProfile, InfectedState } from '../types';
 import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
 import { alert, partyMember } from './awareness';
 import { provoke, hearNoise, pursueTarget, noticeDuringApproach, perceiveTargets } from './reactions';
-import { heldOrDead, pursuitOrVault, farCrowdSlot, followScript, roarOrPinHold } from './gates';
+import { heldOrDead, authoredOrVault, farCrowdSlot, followScript, roarOrPinHold } from './gates';
 import { updateArchetype, attackObstacle } from './archetypeBrain';
 import { depenetrate, down, loseLeg, hitFlock } from './bodies';
 import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
@@ -95,6 +95,27 @@ export class InfectedSystem {
   }
   /** Synchronous observations: owners issue commands before brains move or when an Alpha roars. */
   readonly events = new EventBus<
+    | { type: 'special.starting'; tick: number; actorId: number; move: InfectedSpecialMove;
+        target: import('./specials').SpecialTarget; area: import('./specials').SpecialArea; follower: boolean }
+
+    | { type: 'corpse.solidity.considering'; tick: number; actor: EntitySnapshot }
+    | { type: 'solid.repairing'; tick: number; actor: EntitySnapshot; proposed: EntitySnapshot['transform'] }
+    | { type: 'respawn.threat.considering'; tick: number; actorId: number }
+    | { type: 'status.applying'; tick: number; actorId: number; def: import('../../../data/actions/schema').StatusDef; sourceId: number; actionId: string; attackId: number }
+    | { type: 'residency.considering'; tick: number; actor: EntitySnapshot }
+    | { type: 'projectile.launching'; tick: number; actorId: number; attack: import('../types').InfectedSpecialAttack; distance: number }
+    | { type: 'projectile.hitting'; tick: number; actorId: number; attack: import('../types').InfectedSpecialAttack; hit: import('../../combat/Damage').DamageEvent }
+    | { type: 'projectile.contact.considering'; tick: number; actorId: number; targetId: number; height: number }
+    | { type: 'projectile.pickup.considering'; tick: number; actorId: number; move: InfectedSpecialMove }
+    | { type: 'projectile.impacted'; tick: number; actorId: number; position: { x: number; z: number } }
+    | { type: 'projectile.settling'; tick: number; actorId: number; targetId: number; attack: import('../types').InfectedSpecialAttack }
+    | { type: 'alpha.special.considering'; tick: number; actorId: number; targetId: number }
+    | { type: 'targeting.considering'; tick: number; actorId: number; reason: 'hit' | 'notice' | 'outrun' | 'smoke' | 'throwable' }
+    | { type: 'separation.pose.considering'; tick: number; actorId: number }
+    | { type: 'separation.shift.considering'; tick: number; actorId: number; shift: number }
+    | { type: 'support.considering'; tick: number; actorId: number; targetId: number }
+    | { type: 'special.recovering'; tick: number; actorId: number; cancelled: boolean }
+    | { type: 'special.updating'; tick: number; actorId: number }
     | { type: 'brains.ready'; tick: number }
     | { type: 'order.interrupted'; tick: number; actorId: number }
     | { type: 'order.advanced'; tick: number; actorId: number; leg: string }
@@ -107,6 +128,76 @@ export class InfectedSystem {
   >(event => ({
     ...event,
   }));
+  private readonly corpseSolidity = new ClaimPoint<number, boolean>();
+  overrideCorpseSolidity(actorId: number, solid: boolean): void { this.corpseSolidity.claim(actorId, solid); }
+  prepareCorpseSolidity(actor: EntitySnapshot): boolean | undefined {
+    return this.corpseSolidity.ask(actor.id, () => this.events.emit({ type: 'corpse.solidity.considering', tick: this.world.tick, actor }));
+  }
+  private readonly solidRepair = new ClaimPoint<number>();
+  completeSolidRepair(actorId: number): void { this.solidRepair.claim(actorId); }
+  prepareSolidRepair(actor: EntitySnapshot, proposed: EntitySnapshot['transform']): boolean {
+    return this.solidRepair.ask(actor.id, () => this.events.emit({ type: 'solid.repairing', tick: this.world.tick, actor, proposed })) === true;
+  }
+  private readonly respawnThreat = new ClaimPoint<number>();
+  holdRespawnThreat(actorId: number): void { this.respawnThreat.claim(actorId); }
+  respawnThreatHeld(actorId: number): boolean {
+    return this.respawnThreat.ask(actorId, () => this.events.emit({ type: 'respawn.threat.considering', tick: this.world.tick, actorId })) === true;
+  }
+  private readonly statusApplication = new ClaimPoint<number>();
+  private readonly residencyOwnership = new ClaimPoint<number>();
+  completeStatusApplication(actorId: number): void { this.statusApplication.claim(actorId); }
+  holdResidency(actorId: number): void { this.residencyOwnership.claim(actorId); }
+  holdsResidency(actor: EntitySnapshot): boolean {
+    return this.residencyOwnership.ask(actor.id, () => this.events.emit({ type: 'residency.considering', tick: this.world.tick, actor })) === true;
+  }
+  prepareStatusApplication(actorId: number, def: import('../../../data/actions/schema').StatusDef,
+    sourceId: number, actionId: string, attackId: number): boolean {
+    return this.statusApplication.ask(actorId, () => this.events.emit({ type: 'status.applying', tick: this.world.tick, actorId, def, sourceId, actionId, attackId })) === true;
+  }
+  private readonly projectileContact = new ClaimPoint<number, boolean>();
+  rejectProjectileContact(actorId: number): void { this.projectileContact.claim(actorId, false); }
+  prepareProjectileContact(actorId: number, targetId: number, height: number): boolean {
+    return this.projectileContact.ask(actorId, () => this.events.emit({ type: 'projectile.contact.considering', tick: this.world.tick, actorId, targetId, height })) !== false;
+  }
+  private readonly projectilePickup = new ClaimPoint<number, { id: number; corpse: boolean; living: boolean }>();
+  completeProjectilePickup(actorId: number, object: { id: number; corpse: boolean; living: boolean }): void { this.projectilePickup.claim(actorId, object); }
+  prepareProjectilePickup(actorId: number, move: InfectedSpecialMove): { id: number; corpse: boolean; living: boolean } | undefined {
+    return this.projectilePickup.ask(actorId, () => this.events.emit({ type: 'projectile.pickup.considering', tick: this.world.tick, actorId, move }));
+  }
+  private readonly targetOwnership = new ClaimPoint<number>();
+  holdTargeting(actorId: number): void { this.targetOwnership.claim(actorId); }
+  holdsTargeting(actorId: number, reason: 'hit' | 'notice' | 'outrun' | 'smoke' | 'throwable'): boolean {
+    return this.targetOwnership.ask(actorId, () => this.events.emit({ type: 'targeting.considering', tick: this.world.tick, actorId, reason })) === true;
+  }
+  private readonly separationPose = new ClaimPoint<number>();
+  private readonly separationShift = new ClaimPoint<number, number>();
+  completeSeparationPose(actorId: number): void { this.separationPose.claim(actorId); }
+  completeSeparationShift(actorId: number, shift: number): void { this.separationShift.claim(actorId, shift); }
+  prepareSeparationPose(actorId: number): boolean | undefined {
+    return this.separationPose.ask(actorId, () => this.events.emit({ type: 'separation.pose.considering', tick: this.world.tick, actorId }));
+  }
+  prepareSeparationShift(actorId: number, shift: number): number | undefined {
+    return this.separationShift.ask(actorId, () => this.events.emit({ type: 'separation.shift.considering', tick: this.world.tick, actorId, shift }));
+  }
+  private readonly supportStart = new ClaimPoint<number, boolean>();
+  prepareAlphaSpecial(actorId: number, targetId: number): boolean | undefined {
+    return this.supportStart.ask(actorId, () => this.events.emit({ type: 'alpha.special.considering', tick: this.world.tick, actorId, targetId }));
+  }
+  completeSupport(actorId: number, result: boolean): void { this.supportStart.claim(actorId, result); }
+  prepareSupport(actorId: number, targetId: number): boolean | undefined {
+    return this.supportStart.ask(actorId, () => this.events.emit({ type: 'support.considering', tick: this.world.tick, actorId, targetId }));
+  }
+  private readonly specialUpdate = new ClaimPoint<number, boolean>();
+  completeSpecialUpdate(actorId: number, result: boolean): void { this.specialUpdate.claim(actorId, result); }
+  prepareSpecialUpdate(actorId: number): boolean | undefined {
+    return this.specialUpdate.ask(actorId, () => this.events.emit({ type: 'special.updating', tick: this.world.tick, actorId }));
+  }
+  private readonly specialStart = new ClaimPoint<number, boolean>();
+  completeSpecialStart(actorId: number, result: boolean): void { this.specialStart.claim(actorId, result); }
+  prepareSpecialStart(actorId: number, move: InfectedSpecialMove, target: import('./specials').SpecialTarget,
+    area: import('./specials').SpecialArea, follower: boolean): boolean | undefined {
+    return this.specialStart.ask(actorId, () => this.events.emit({ type: 'special.starting', tick: this.world.tick, actorId, move, target, area, follower }));
+  }
   private readonly humanStep = new ClaimPoint<number>();
   private readonly orderInterruption = new ClaimPoint<number>();
   private readonly scriptedFlow = new ClaimPoint<number>();
@@ -461,7 +552,7 @@ export class InfectedSystem {
     if (heldOrDead(this, e, b, courier)) return;
     if (this.hooks.infected?.driveActor?.(this.world, e)) return;
     if (this.humanStep.ask(e.id, () => this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id })) === true) return;
-    if (pursuitOrVault(this, e, b)) return;
+    if (authoredOrVault(this, e)) return;
     if (farCrowdSlot(this, e, b, courier)) return;
     if (
       !b.specialAttack &&

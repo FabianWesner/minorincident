@@ -19,7 +19,7 @@ import { ticks } from '../../../core/maths';
 import { Status } from '../../status/Status';
 import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
-import { alphaTypes, megaAlphaMoves, untypedAlphaMoves } from '../../../data/alphaTypes';
+import { alphaTypes, untypedAlphaMoves } from '../../../data/alphaTypes';
 import { updateFlock } from '../Flock';
 import type { InfectedState } from '../types';
 import { alert, alerted, seesPlayer, type AwarenessContext } from './awareness';
@@ -122,7 +122,7 @@ function investigateNoise(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infe
 function releaseOutrunChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   if (
     b.encounterRegion &&
-    !b.pursuit &&
+    !sys.world.systems.infected!.holdsTargeting(e.id, 'outrun') &&
     b.state === 'chase' &&
     player.id === 1 &&
     !(b.pressureTarget?.id === 1 && sys.world.tick < b.pressureTarget.until) &&
@@ -142,7 +142,7 @@ function releaseOutrunChaser(sys: ArchetypeBrainContext, e: EntitySnapshot, b: I
 /** Smoke between body and victim drops the target; otherwise an idle body reacts to the closest heard human. */
 function senseSmokeAndHearing(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
   // Smoke also cancels a windup or hearing reaction already in progress.
-  const smoked = !b.pursuit && sys.world.systems.combat!.effects.smokeBlocks(e.transform, player.transform);
+  const smoked = !sys.world.systems.infected!.holdsTargeting(e.id, 'smoke') && sys.world.systems.combat!.effects.smokeBlocks(e.transform, player.transform);
   if (smoked && (b.state === 'chase' || b.state === 'attack' || b.state === 'alerted')) {
     b.state = 'wander';
     b.until = sys.world.tick + 90;
@@ -311,8 +311,14 @@ function tryAlphaSpecial(
   dz: number,
   distance: number,
 ): boolean {
-  const moves = b.pursuit ? megaAlphaMoves : b.alphaType ? alphaTypes[b.alphaType].moves : untypedAlphaMoves;
+  const authored = sys.world.systems.infected!.prepareAlphaSpecial(e.id, player.id);
+  if (authored !== undefined) return authored;
+  const moves = b.alphaType ? alphaTypes[b.alphaType].moves : untypedAlphaMoves;
   const eligible = moves.filter(move => alphaMoveFits(sys, e, b, move, distance));
+  return startAlphaMoves(sys, e, player, dx, dz, distance, eligible);
+}
+export function startAlphaMoves(sys: ArchetypeBrainContext, e: EntitySnapshot, player: EntitySnapshot,
+  dx: number, dz: number, distance: number, eligible: readonly InfectedSpecialMove[]): boolean {
   // Rotate through the available set so a ready special does not starve every other move.
   const offset = Math.floor(sys.world.tick / 120) % Math.max(1, eligible.length);
   const ordered = eligible.length ? [...eligible.slice(offset), ...eligible.slice(0, offset)] : [];
@@ -339,16 +345,16 @@ function tryAlphaSpecial(
 }
 
 /** Off cooldown and in this move's distance band (throws also need an object to throw). */
-function alphaMoveFits(
+export function alphaMoveFits(
   sys: ArchetypeBrainContext,
   e: EntitySnapshot,
   b: InfectedState,
   move: InfectedSpecialMove,
   distance: number,
+  band = infectedSpecialMoves[move].alphaBand,
 ): boolean {
   const spec = infectedSpecialMoves[move];
   if (sys.world.tick + spec.windup < (b.specialCooldowns?.[move] ?? 0)) return false;
-  const band = (b.pursuit && spec.alphaBand?.mega) || spec.alphaBand;
   return (
     !!band &&
     (band.above === undefined || distance > band.above) &&

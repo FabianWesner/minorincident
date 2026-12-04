@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 import { cure } from '../../../../../src/levels/L10/district';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import { LevelTenBot } from './bot';
@@ -87,7 +88,7 @@ export function runTen(world: SimWorld, policy: CompletionPolicy, maxSeconds: nu
     regions: timings,
     maxConcurrentInfected: peak,
     ticks: world.tick,
-    bossId: world.systems.megaPursuit!.state.id,
+    bossId: l10PursuitOf(world)!.state.id,
     released: !!mission.state.states['cure-released'],
   };
 }

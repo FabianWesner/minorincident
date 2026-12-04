@@ -833,7 +833,7 @@ export class Mission {
   /** Re-applies the checkpoint's weapon racks (combat sequence, rack capacity, no companion slot selected; timers already rebased). */
   private restoreLoadout(saved: NonNullable<EntitySnapshot['weapons']>, entities: EntitySnapshot[], checkpoint: MissionCheckpoint): void {
     const combat = this.world.systems.combat!;
-    const sequence = Math.max(checkpoint.combatSequence ?? 0, ...(entities.find(e => e.infected?.pursuit)?.infected?.megaRocketIds ?? []));
+    const sequence = combat.loadoutRestoreSequence(entities, checkpoint.combatSequence ?? 0);
     // A rack grown past the campaign size (rocket: five right-hand weapons) must fit when the retry record is applied to a fresh load (Continue).
     combat.rackCapacity = Math.max(combat.rackCapacity, saved.LEFT.rack.length, saved.RIGHT.rack.length);
     combat.setLoadout(

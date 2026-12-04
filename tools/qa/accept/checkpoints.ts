@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../../src/levels/L10/services';
 import { levelQa } from '../acceptance/levels/registry';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { startCampaign } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import type { MissionCheckpoint } from '../../../src/sim/missions/types';
 import { respawnRule } from '../../../src/sim/missions/Respawn';
-import type { MegaPursuitState } from '../../../src/sim/ai/MegaPursuit';
+import type { MegaPursuitState } from '../../../src/levels/L10/mega/MegaPursuit';
 import { runLevel, type RunnerLevel } from '../../sim-runner/levels';
 import { loadLevel } from '../../sim-runner/load';
 import type { NativeReceipt, Tier } from './probe';
@@ -138,8 +139,8 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
             missingPickups: expectedPickups.filter(e => !world.entities.get(e.id)?.pickup).map(e => e.id),
             unexpectedPickups: removedPickups.filter(id => !!world.entities.get(id)?.pickup),
             cure: !!mission.state.states['cure-carried'],
-            bossMode: world.systems.megaPursuit?.state.mode ?? null,
-            bossHp: world.systems.megaPursuit?.state.hp ?? null,
+            bossMode: l10PursuitOf(world)?.state.mode ?? null,
+            bossHp: l10PursuitOf(world)?.state.hp ?? null,
           };
         },
         SimPhase.cleanup,

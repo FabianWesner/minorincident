@@ -2,7 +2,6 @@ import { dropPath } from '../steering/route';
 import { ticksCeil } from '../../core/maths';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
 import type { SimWorld } from '../root/SimWorld';
-import { megaAlpha } from '../../data/megaAlpha';
 import { infectedSpecialMoves, infectedTraits } from '../../data/infected';
 import { storyProtected } from '../targeting/storyProtection';
 import type { InfectedSpecialAttack } from './types';
@@ -120,7 +119,7 @@ export class PropThrows {
           e.id !== source.id &&
           e.health.current > 0 &&
           !this.world.hooks.infected?.projectileSelection?.(this.world, e) &&
-          !e.infected!.pursuit &&
+          !this.world.systems.infected!.holdsTargeting(e.id, 'throwable') &&
           !e.infected!.thrownBy &&
           !e.emerging &&
           !e.hidden &&
@@ -162,7 +161,7 @@ export class PropThrows {
         e.corpse ||
         e.infected.hidden ||
         e.infected.specialAttack ||
-        e.infected.pursuit ||
+        this.world.systems.infected!.holdsTargeting(e.id, 'throwable') ||
         e.infectionRise
       )
         continue;
@@ -203,10 +202,7 @@ export class PropThrows {
         : kind !== 'object'
           ? undefined
           : this.nearestObject(source, radius);
-    if (!object && source.infected?.pursuit && prop?.megaRubble) {
-      const index = this.world.systems.hazards?.debris.spawnRubble(source.transform, source.transform.y + 0.3, this.world.tick);
-      if (index !== undefined) object = { id: -index - 1, corpse: false, living: false };
-    }
+    if (!object) object = this.world.systems.infected!.prepareProjectilePickup(source.id, a.move);
     if (!object) return false;
     a.pickup = { objectId: object.id, corpse: object.corpse, ...('living' in object && object.living ? { living: true } : {}) };
     const entity = this.world.entities.get(object.id);
@@ -277,23 +273,15 @@ export class PropThrows {
       dz = a.target.z - source.transform.z,
       distance = dHypot(dx, dz);
     if (distance < 0.01) return false;
-    const rangeCap = source.infected?.pursuit ? 35 : 25;
-    const range = object.living ? Math.max(0.1, Math.min(rangeCap, distance - 1.8)) : Math.min(rangeCap, distance);
+    const rangeCap = 25;
+    const initialRange = object.living ? Math.max(0.1, Math.min(rangeCap, distance - 1.8)) : Math.min(rangeCap, distance);
     const body = !object.corpse && !object.living ? this.body(object.objectId) : undefined;
     a.projectile = {
       ...object,
       sourceId: source.id,
       physics: !!body,
-      radius: source.infected?.pursuit
-        ? Math.max(
-            2,
-            this.world.systems.props?.items.find(p => p.entityId === object.objectId)?.radius ??
-              this.props.find(p => p.id === object.objectId)?.radius ??
-              1,
-          )
-        : (this.world.systems.props?.items.find(p => p.entityId === object.objectId)?.radius ??
-          this.props.find(p => p.id === object.objectId)?.radius ??
-          1),
+      radius: this.world.systems.props?.items.find(p => p.entityId === object.objectId)?.radius ??
+        this.props.find(p => p.id === object.objectId)?.radius ?? 1,
       y: source.transform.y + 1.8,
       ...(body ? { damping: body.linearDamping() } : {}),
       started: this.world.tick,
@@ -302,8 +290,10 @@ export class PropThrows {
       dx: dx / distance,
       dz: dz / distance,
       distance: 0,
-      range,
+      range: initialRange,
     };
+    this.world.systems.infected!.events.emit({ type: 'projectile.launching', tick: this.world.tick, actorId: source.id, attack: a, distance });
+    const range = a.projectile.range;
     if (body) {
       body.setLinearDamping(0);
       const time = Math.max(0.25, range / 12),
@@ -375,11 +365,9 @@ export class PropThrows {
     for (const human of this.world.systems.infected!.hearing.humans.within(p, hitRadius + 0.2)) {
       const e = this.world.entities.get(human.id);
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
-      if (source.infected?.pursuit) {
-        const floor = this.world.systems.districts?.groundHeight(p.x, p.z) ?? 0;
-        const height = body ? body.translation().y : floor + 0.7 + 1.3 * (1 - next / f.range) + dSin((Math.PI * next) / f.range) * 0.6;
-        if (Math.abs(height - e.transform.y) > 1.4) continue;
-      }
+      const floor = this.world.systems.districts?.groundHeight(p.x, p.z) ?? 0;
+      const height = body ? body.translation().y : floor + 0.7 + 1.3 * (1 - next / f.range) + dSin((Math.PI * next) / f.range) * 0.6;
+      if (!this.world.systems.infected!.prepareProjectileContact(source.id, e.id, height)) continue;
       const vx = e.transform.x - old.x,
         vz = e.transform.z - old.z,
         t = Math.max(0, Math.min(dHypot(p.x - old.x, p.z - old.z), vx * f.dx + vz * f.dz));
@@ -394,20 +382,22 @@ export class PropThrows {
       }
     }
     if (victim && this.world.systems.infected!.specialHit(source.id, victim.id)) {
-      const amount = this.world.systems.combat!.damage.apply({
+      const hit: import('../combat/Damage').DamageEvent = {
         sourceId: source.id,
         targetId: victim.id,
         attackId: a.attackId,
         actionId: `infected.${a.move}`,
         origin: old,
         direction: { x: f.dx, z: f.dz },
-        base: source.infected?.pursuit ? (f.living ? megaAlpha.moves['alpha.living-missile'].damage : 25) : 30,
+        base: 30,
         multiplier: 1,
         type: 'projectile',
         knockback: 0,
         stagger: 0.8,
         knockdownTicks: 48,
-      });
+      };
+      this.world.systems.infected!.events.emit({ type: 'projectile.hitting', tick: this.world.tick, actorId: source.id, attack: a, hit });
+      const amount = this.world.systems.combat!.damage.apply(hit);
       this.world.events.emit({
         type: 'infected.attack',
         tick: this.world.tick,
@@ -429,8 +419,7 @@ export class PropThrows {
     return false;
   }
   private impact(source: EntitySnapshot, p: { x: number; z: number }): void {
-    if (source.infected?.pursuit)
-      this.world.events.emit({ type: 'mega.move-impact', tick: this.world.tick, sourceId: source.id, position: { x: p.x, z: p.z } });
+    this.world.systems.infected!.events.emit({ type: 'projectile.impacted', tick: this.world.tick, actorId: source.id, position: { x: p.x, z: p.z } });
   }
   positionProjectile(a: InfectedSpecialAttack, settled: boolean): void {
     if (a.projectile?.fromY !== undefined) {
@@ -462,21 +451,7 @@ export class PropThrows {
       }
       if (e) Object.assign(e.transform, { x, y: floor + 0.7 + height, z });
       if (f.living && settled && e?.infected) {
-        if (this.world.entities.get(f.sourceId ?? -1)?.infected?.pursuit)
-          this.world.systems.combat!.damage.apply({
-            sourceId: f.sourceId!,
-            targetId: e.id,
-            attackId: a.attackId,
-            actionId: 'infected.throw-fall',
-            thrownFall: true,
-            origin: { x, z },
-            direction: { x: f.dx, z: f.dz },
-            base: 15,
-            multiplier: 1,
-            type: 'projectile',
-            knockback: 0,
-            stagger: 0.3,
-          });
+        this.world.systems.infected!.events.emit({ type: 'projectile.settling', tick: this.world.tick, actorId: f.sourceId ?? -1, targetId: e.id, attack: a });
         delete e.attachedTo;
         e.transform.y = floor + 0.7;
         if (e.health.current > 0) {

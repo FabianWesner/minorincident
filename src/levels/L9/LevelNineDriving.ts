@@ -259,6 +259,7 @@ export class LevelNineDriving {
     const mega = w.entities.get(s.megaId)!;
     mega.hidden = true;
     mega.infected!.hidden = true;
+    delete mega.infected!.alphaType;
     mega.attachedTo = this.car.entity.id;
     mega.health.current = mega.health.max = 3000;
     w.spatial.delete(mega.id);

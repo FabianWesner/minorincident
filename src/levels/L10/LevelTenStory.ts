@@ -1,6 +1,7 @@
+import { l10PursuitOf } from './services';
 import { publishCombatStaging } from './combatStaging';
 import { cureEscapeGaps, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
-import { megaAlpha } from '../../data/megaAlpha';
+import { megaAlpha } from './mega/constants';
 import { cure } from './district';
 import { allyState } from '../../sim/npc/types';
 import { armyAllies } from '../../data/allyRoster';
@@ -51,7 +52,7 @@ export class LevelTenStory {
     }
     const sameTick = this.lastUpdateTick === world.tick;
     this.lastUpdateTick = world.tick;
-    const mega = world.systems.megaPursuit?.entity();
+    const mega = l10PursuitOf(world)?.entity();
     // The reveal is keyed to the first actual camera sighting, not the offscreen spawn.
     // Its complete/duration flags live in MissionState, so later checkpoint restores cannot replay it.
     if (
@@ -66,7 +67,7 @@ export class LevelTenStory {
       state.states['mega-reveal-active'] = true;
       state.counters['mega-reveal-ticks'] = 0;
       this.say('L10.mega-roar', 120);
-      world.events.emit({ type: 'mega.cue', tick: world.tick, sourceId: mega.id, kind: 'roar', band: world.systems.megaPursuit!.band()! });
+      world.events.emit({ type: 'mega.cue', tick: world.tick, sourceId: mega.id, kind: 'roar', band: l10PursuitOf(world)!.band()! });
     }
     if (state.states['mega-reveal-active']) {
       const elapsed = ++state.counters['mega-reveal-ticks'];
@@ -222,7 +223,7 @@ export class LevelTenStory {
   /** The overpass spectacle: the Mega is introduced and throws from the underpass until the authored throw starts (true ends the tick). */
   private overpassThrow(p: EntitySnapshot): boolean {
     const { state, world } = this.mission;
-    const pursuit = world.systems.megaPursuit;
+    const pursuit = l10PursuitOf(world);
     const id = pursuit?.state.id ? pursuit.state.id : pursuit?.introduce({ x: 3330, z: 111 });
     const pursuer = id ? world.entities.get(id) : undefined;
     let alpha = pursuer;
@@ -253,9 +254,9 @@ export class LevelTenStory {
           const stuntId = world.systems.infected!.spawn('infected.alpha', spawn, {
             state: 'chase',
             variant: megaAlpha.asset,
-            alphaType: 'thrower',
           });
           alpha = world.entities.get(stuntId)!;
+          delete alpha.infected!.alphaType;
           alpha.infected!.pursuit = true;
           state.actors['l10-overpass-stunt'] = stuntId;
           state.counters['l10-overpass-stunt-cleanup'] = world.tick + 2400;
@@ -270,7 +271,7 @@ export class LevelTenStory {
         dz = p.transform.z - alpha.transform.z;
       if (!staged && dHypot(dx, dz) > 4) return true;
       if (!state.states['l10-overpass-mega-staged']) {
-        world.systems.megaPursuit?.resetPhase(alpha.id, 2);
+        l10PursuitOf(world)?.resetPhase(alpha.id, 2);
       }
       const distance = dHypot(dx, dz) || 1;
       const thrown = world.systems.infected!.startSpecial(

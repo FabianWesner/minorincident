@@ -1,6 +1,6 @@
 /** Authored pursuit route, construction options and serialized state. */
 import type { PursuitNode } from './PursuitGraph';
-import type { StallMark } from '../steering/route';
+import type { StallMark } from '../../../sim/steering/route';
 
 /** Authored reachable waypoints (street centre lines, region seams); links are walkable both ways. */
 export interface PursuitRoute {
@@ -10,6 +10,7 @@ export interface PursuitRoute {
   pressure?: { from: string; trailM: number };
 }
 export interface PursuitOptions {
+  profile?: import('./profile').MegaProfile;
   route?: PursuitRoute;
   /** Seam: true where detailed collision/nav is loaded. Default: inside the AI nav grid and its active-district mask. */
   resident?: (x: number, z: number) => boolean;

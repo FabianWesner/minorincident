@@ -32,7 +32,6 @@ export function spawnAdmission(
   const count = (e: EntitySnapshot) => {
     if (
       !quotas.archetypes.includes(e.archetype) ||
-      e.infected?.pursuit ||
       quotas.exemptVariants.includes(e.infected?.variant ?? '') ||
       e.infected?.encounterRegion !== region
     )

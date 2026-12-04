@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../src/levels/L10/services';
 import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/load';
 import { emptyInput } from '../../src/core/InputFrame';
@@ -46,7 +47,7 @@ export async function l10MegaFightCheck(): Promise<MegaFightReport> {
       fr.interact = t % 60 < 45 && Math.hypot(c.x - player.transform.x, c.z - player.transform.z) <= c.radius;
       world.applyInput(fr, 'keyboard');
       world.update();
-      const e = world.systems.megaPursuit!.entity()!;
+      const e = l10PursuitOf(world)!.entity()!;
       if (e.health.current <= 0) break;
       out.maxMegaM = Math.max(out.maxMegaM, Math.hypot(e.transform.x - c.x, e.transform.z - c.z));
       out.maxCourierM = Math.max(out.maxCourierM, Math.hypot(player.transform.x - c.x, player.transform.z - c.z));
@@ -81,7 +82,7 @@ export async function l10MegaFightCheck(): Promise<MegaFightReport> {
       w2.update();
     }
     out.switchDone = !!sw.interactable?.completed;
-    const mega = w2.systems.megaPursuit!.entity()!,
+    const mega = l10PursuitOf(w2)!.entity()!,
       tank = w2.entities.get(m.state.actors['arena-fuel-0'])!;
     mega.transform.x = tank.transform.x + 2.5;
     mega.transform.z = tank.transform.z;

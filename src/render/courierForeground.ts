@@ -1,3 +1,5 @@
+import { presentationOf } from '../presentation/levelPresentation';
+import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import { infectedTraits } from '../data/infected';
 
@@ -18,45 +20,16 @@ export function crowdSurroundsCourier(at: { x: number; z: number }, figures: Ite
  * including nearer people, the corgi and props. Boss contact, a packed following group and corpse piles use this treatment.
  * Building and roof blockers are handled by the placement cut (SeeThrough), which keeps nearer actors in front of her.
  */
-/** A nearby Mega only triggers the foreground slice when its body actually crosses the camera-to-courier view segment. */
-export function megaOccludesCourier(
-  camera: { x: number; y: number; z: number },
-  courier: { x: number; y: number; z: number },
-  figures: Iterable<EntitySnapshot>,
-  radiusM = 2.4,
-): boolean {
-  const ax = camera.x,
-    ay = camera.y,
-    az = camera.z,
-    bx = courier.x,
-    by = courier.y + 0.85,
-    bz = courier.z;
-  const dx = bx - ax,
-    dy = by - ay,
-    dz = bz - az,
-    lengthSq = dx * dx + dy * dy + dz * dz;
-  if (lengthSq < 1e-6) return false;
-  for (const e of figures) {
-    if (!e.infected?.pursuit || e.hidden || e.infected.hidden || e.health.current <= 0) continue;
-    const t = ((e.transform.x - ax) * dx + (e.transform.y + 1.2 - ay) * dy + (e.transform.z - az) * dz) / lengthSq;
-    if (t <= 0 || t >= 1) continue;
-    const x = ax + dx * t,
-      y = ay + dy * t,
-      z = az + dz * t;
-    if ((e.transform.x - x) ** 2 + (e.transform.y + 1.2 - y) ** 2 + (e.transform.z - z) ** 2 <= radiusM * radiusM) return true;
-  }
-  return false;
-}
-
 /** Conservative camera-to-body capsule samples, covering head and torso overlaps without a crowd-count trigger. */
 export function bodiesOccludeCourier(
   camera: { x: number; y: number; z: number },
   courier: { x: number; y: number; z: number },
   figures: Iterable<EntitySnapshot>,
+  world?: SimWorld,
 ): boolean {
   for (const e of figures) {
     if (e.id === 1 || e.hidden || e.infected?.hidden || e.health.current <= 0 || !(e.infected || e.civilian || e.escort)) continue;
-    const radius = e.infected?.pursuit ? 2.4 : infectedTraits(e.archetype)?.alpha ? 1.4 : 0.8;
+    const radius = presentationOf(world).actor?.occlusionRadius?.(e) ?? (infectedTraits(e.archetype)?.alpha ? 1.4 : 0.8);
     for (const targetHeight of [0, 0.8]) {
       const dx = courier.x - camera.x,
         dy = courier.y + targetHeight - camera.y,

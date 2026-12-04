@@ -1,9 +1,14 @@
+import { drivePursuer } from './mega/driveActor';
+import { megaProfiles } from './mega/profile';
+import { l10Services } from './services';
+import { levelTen } from './index';
+import { levelTenPresentation } from './presentation';
 /** Owns this level's Scene Lab finale fixtures: the mounted minigun, the Mega pursuit and the cure progression. */
 import { startCampaign } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
-import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
-import type { PursuitRoute } from '../../sim/ai/MegaPursuit';
-import { megaAlpha } from '../../data/megaAlpha';
+import { installMegaPursuit } from './mega/install';
+import type { PursuitRoute } from './mega/MegaPursuit';
+import { megaAlpha } from './mega/constants';
 import type { Point } from '../../content/districts/types';
 import type { LabCureProbe, LabFixtureHost, LabFixtureSpec, LabGunProbe, LevelSceneSpec } from '../../sim/level/labFixture';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -44,8 +49,16 @@ function setupMinigun(world: SimWorld, minigun: NonNullable<LevelSceneSpec['mini
 }
 
 function setupMegaAlpha(world: SimWorld, m: NonNullable<LevelSceneSpec['megaAlpha']>, host: LabFixtureHost): void {
+  // Keep the lab's other rules/hooks; install the owner's movement and actor presentation.
+  world.level = {
+    ...levelTen,
+    rules: world.rules,
+    hooks: { ...world.hooks, actorPursuit: drivePursuer },
+    presentation: { ...world.level?.presentation, actor: levelTenPresentation.actor },
+  };
   const box = m.resident;
   const pursuit = installMegaPursuit(world, {
+    profile: l10Services(world).profile ?? megaProfiles.roaming,
     introduceTick: null,
     route: m.route === 'cure' ? curePursuitRoute : m.route,
     ...(box
@@ -80,6 +93,7 @@ function setupCureProgression(
   host: LabFixtureHost,
 ): void {
   world.scenario = 'L10';
+  l10Services(world).profile = megaProfiles.armouredTrail;
   const stats: LabCureProbe = {
     mistPuffs: 0,
     smokeOverBudget: 0,
@@ -234,8 +248,7 @@ export function sampleCure(world: SimWorld, stats: LabCureProbe, host: LabCureSa
     host.campaignRoot.querySelector('[data-testid=epilogue-title]')?.textContent === 'Minor Incident'
   )
     stats.titleFrames++;
-  if (phase === 'credits' && !host.campaignRoot.hidden && host.campaignRoot.querySelector('.credits-roll'))
-    stats.creditsFrames++;
+  if (phase === 'credits' && !host.campaignRoot.hidden && host.campaignRoot.querySelector('.credits-roll')) stats.creditsFrames++;
   if (phase === 'playable' && stats.last)
     stats.playableTravel += dHypot(player.transform.x - stats.last.x, player.transform.z - stats.last.z);
   const puffs = host.puffs();

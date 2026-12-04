@@ -167,8 +167,6 @@ export interface InfectedSpecialAttack {
   obstructionUntil?: number;
   grabbedId?: number;
   grabReleaseTick?: number;
-  /** Mega's close courier grab shares the Alpha move id with its ranged prop throw. */
-  megaCloseGrab?: true;
   destination?: { x: number; z: number };
   bait?: { x: number; z: number };
   projectile?: {

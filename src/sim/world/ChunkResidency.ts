@@ -34,7 +34,7 @@ interface OwnedCollider {
  * inactive actors are JSON records, not pooled brains or live render/physics objects. */
 export class ChunkResidency {
   /** Owners refresh moving support points and actor rosters before residency selects, saves or restores actors. */
-  readonly events = new EventBus<{ type: 'preparing'; tick: number }>(event => ({ ...event }));
+  readonly events = new EventBus<{ type: 'preparing' | 'navigation.changed'; tick: number }>(event => ({ ...event }));
   readonly supportPoints = new Map<string, { x: number; z: number }>();
   /** Living/recovering actors that must remain awake, and admitted actors exempt from population trimming. */
   readonly heldActors = new Set<number>();
@@ -234,13 +234,13 @@ export class ChunkResidency {
         brain.goal = -1;
       }
     }
-    w.systems.megaPursuit?.invalidateNavigation();
+    this.events.emit({ type: 'navigation.changed', tick: w.tick });
   }
   private managed(e: EntitySnapshot): boolean {
     return (
       e.id !== 1 &&
       !((e.health.current > 0 || (e.infected?.recoverAt ?? -1) >= 0) && this.heldActors.has(e.id)) &&
-      !e.infected?.pursuit &&
+      !this.world.systems.infected?.holdsResidency(e) &&
       !e.companion &&
       e.attachedTo === undefined &&
       e.passengerOf === undefined &&
@@ -434,7 +434,7 @@ export class ChunkResidency {
     this.inactiveCounts.set(id, records.length);
     let living = 0;
     for (const { entity: e } of records)
-      if (e.infected && !e.corpse && !e.infected.pursuit && (e.health.current > 0 || (e.infected.recoverAt ?? -1) >= 0)) living++;
+      if (e.infected && !e.corpse && !this.world.systems.infected?.holdsResidency(e) && (e.health.current > 0 || (e.infected.recoverAt ?? -1) >= 0)) living++;
     if (living) this.inactiveLiving.set(id, living);
     else this.inactiveLiving.delete(id);
   }

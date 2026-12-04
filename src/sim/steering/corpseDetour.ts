@@ -14,7 +14,7 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
   if ((goal.x - e.transform.x) ** 2 + (goal.z - e.transform.z) ** 2 < 0.01) return;
   const distance = (a: Point, b: Point) => dHypot(a.x - b.x, a.z - b.z);
   const bodies = [...world.entities.iterate()].filter(
-    body => solidLargeCorpse(body) && !body.hidden && Math.abs(body.transform.y - e.transform.y) <= 1.2,
+    body => solidLargeCorpse(body, world) && !body.hidden && Math.abs(body.transform.y - e.transform.y) <= 1.2,
   );
   const clearOfCorpses = (from: Point, to: Point) =>
     bodies.every(body => {

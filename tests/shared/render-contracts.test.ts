@@ -1,3 +1,4 @@
+import { pursuitOccludesCourier as megaOccludesCourier } from '../../src/levels/L10/mega/presentation';
 import { VfxTelegraphs } from '../../src/render/vfx/effects/VfxTelegraphs';
 import type { VfxState } from '../../src/render/vfx/effects/VfxState';
 import type { VfxServices } from '../../src/render/vfx/effects/VfxServices';
@@ -91,7 +92,6 @@ import {
   courierForegroundWanted,
   courierPinWanted,
   crowdSurroundsCourier,
-  megaOccludesCourier,
   bodiesOccludeCourier,
 } from '../../src/render/courierForeground';
 import { DistrictOcclusion } from '../../src/render/district/DistrictOcclusion';

@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../services';
 /**
  * Level 10 views: the finale perimeter, the ending montage (staged with the district panorama near the console,
  * built once the cure is installed), the epilogue panorama (dust column, overview model, cure tide and mist, panorama light),
@@ -357,7 +358,7 @@ class LevelTenCamera implements LevelView {
       view.epilogueScale = 1 + 1.3 * k * k * (3 - 2 * k);
     }
     const reveal =
-      world.systems.missions?.state.states['mega-reveal-active'] ? world.systems.megaPursuit?.entity() : null;
+      world.systems.missions?.state.states['mega-reveal-active'] ? l10PursuitOf(world)?.entity() : null;
     if (reveal && !view.spot) {
       const at = player.transform;
       // Lean toward the Mega but keep the courier near the centre (she was pushed off screen while being attacked).

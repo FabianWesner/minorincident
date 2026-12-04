@@ -1,4 +1,4 @@
-/** A level-owned checkpoint seam replaces the default system restore while retaining system restore order. */
+/** Controller-owned checkpoint adapters restore after world-service state with retry/resume context. */
 import { expect, test } from 'vitest';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { SnapshotSeam } from '../../src/sim/level/level';
@@ -15,12 +15,11 @@ test('owned system seams restore once, after mission state, with retry/resume co
   });
   const world = {
     systems: {
-      megaPursuit: seam('default-pursuit'),
       mountedGun: seam('mounted-gun'),
-      missions: { controller: { seams: () => ({ mission: seam('mission') }) } },
+      missions: { controller: { seams: () => ({ mission: seam('mission'), megaPursuit: seam('owned-pursuit') }) } },
     },
     levelServices: {
-      L10: { seams: () => ({ megaPursuit: seam('owned-pursuit'), encounters: seam('encounters') }) },
+      L10: { seams: () => ({ encounters: seam('encounters') }) },
     },
   } as unknown as SimWorld;
   expect(checkpointSeams(world).map(([name]) => name)).toEqual(['encounters', 'mission', 'megaPursuit', 'mountedGun']);
