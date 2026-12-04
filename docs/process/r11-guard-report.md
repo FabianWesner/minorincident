@@ -45,3 +45,5 @@ Combining default discovery with the main AST walk reduced the warmed scan to 53
 
 Caching the shared record inventory per immutable TypeScript program avoids rebuilding it for repeated scans and the architecture test's subsequent inventory lookup. Five warmed scans measured 418–424 ms versus 443–454 ms for the baseline (median 420 vs 445 ms). The architecture suite passed 20/20, application typecheck passed, and the lint ratchet remained at 0 errors and 118 warnings after this change.
 
+Final verification on `85bf7541`: both TypeScript configurations, lint ratchet and architecture suite passed; the remote engine/shared suite passed 66 files and 336 tests. The last sequential 60/60 fingerprint comparison was on the same merged simulation sources; the subsequent commits change test helpers, fixtures and this report only.
+
