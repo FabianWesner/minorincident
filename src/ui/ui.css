@@ -36,7 +36,7 @@ body.full-ui:not([data-ui-screen=game]) [data-touch-controls],body.full-ui:not([
 .full-ui .mission-panel h1{font-size:calc(28px * var(--text-scale))}
 .full-ui .mission-panel button{min-height:56px}
 .full-ui .mission-subtitle{font-size:calc(18px * var(--text-scale));bottom:calc(190px * var(--text-scale))}
-.full-ui .full-ui .mission-minimap,.full-ui .mission-toast{display:none!important}
+.full-ui .mission-minimap,.full-ui .mission-toast{display:none!important}
 .full-ui [data-touch-controls]{z-index:26;bottom:max(16px,env(safe-area-inset-bottom))!important;right:max(16px,env(safe-area-inset-right))!important}
 .full-ui [data-touch-action]{width:64px;height:64px;font-size:14px;border-color:#f8bf70!important}
 .hud{position:fixed;inset:0;z-index:20;pointer-events:none;color:var(--ui-ink);font-size:calc(14px * var(--text-scale));font-weight:700}
@@ -384,3 +384,5 @@ body.debug-tools .hud-navigation{margin-top:var(--debug-row)}
 .hud-pin-threat[data-kind=alpha][data-mega=false]{background:#ff9b32;width:7px;height:7px}
 .hud-pin-threat[data-kind=dog]{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);width:7px;height:7px}
 .hud-pin-discovery{background:transparent;color:#ffe0a0;font-size:13px;width:14px;height:14px;line-height:14px;text-align:center}
+
+body:not(.full-ui) > #game > .hud-tracker{position:fixed;left:24px;right:auto;top:104px;z-index:20;color:#fff}

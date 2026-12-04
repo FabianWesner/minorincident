@@ -65,7 +65,7 @@ export class GameUI {
   init(force = false): void {
     if (this.started) return;
     if (force) this.enabled = true;
-    if (!this.enabled) return;
+    if (!this.enabled) { this.hud.initCompact(); return; }
     document.body.classList.add('full-ui');
     document.body.classList.toggle('debug-ui', !!this.game.view.qa?.ui.debugClass);
     document.body.classList.toggle('touch-ui', navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches);
@@ -656,7 +656,7 @@ export class GameUI {
     this.game.clock.resume();
   }
   reset(): void {
-    if (this.enabled) this.hud.clear();
+    this.hud.clear();
   }
   /** Called only after a world load completes; UI itself never mutates sim snapshots. */
   loaded(): void {
@@ -678,7 +678,7 @@ export class GameUI {
     this.pauseButton.style.visibility = '';
   }
   update(): void {
-    if (!this.enabled) return;
+    if (!this.enabled) { this.hud.updateCompact(); return; }
     const start = performance.now();
     const mission = this.game.world.systems.missions;
     if (mission?.state.phase !== this.missionPhase) {

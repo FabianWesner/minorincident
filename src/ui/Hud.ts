@@ -4,7 +4,7 @@ import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
 import { HudWeapons } from './hud/HudWeapons';
 import { interactionPromptPosition, type PromptRect } from './promptPosition';
 import { survivorName } from '../sim/missions/survivorName';
-import { objectiveView } from '../presentation/objectiveView';
+import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
 import { presentationOf } from '../presentation/levelPresentation';
 import { devicePrompt } from './devicePrompt';
 import { isMega } from '../data/megaPresentation';
@@ -308,7 +308,20 @@ export class Hud {
   }
   /** One small icon for the active weapon in the vitals panel; ring = cooldown/reload progress, name as tooltip and brief hint on change. */
   init(): void {
+    this.root.querySelector('.hud-navigation')!.append(this.tracker);
     document.querySelector('#game')!.append(this.root);
+  }
+  initCompact(): void { document.querySelector('#game')!.append(this.tracker); }
+  updateCompact(): void {
+    const world = this.game.world, player = world.entities.get(1), mission = world.systems.missions;
+    if (!player || !mission || !['playing', 'cinematic'].includes(mission.state.phase) || storyHidesHud(world)) {
+      this.tracker.hidden = true;
+      return;
+    }
+    if (this.loadedScenario !== world.scenario) this.loaded();
+    this.prepareLevelWidget();
+    this.updateTracker(mission, objectiveView(mission, player.transform));
+    this.levelWidget?.update();
   }
   /** Reset subscriptions after EventBus.reset; old-level feedback cannot survive a load. */
   clear(): void {

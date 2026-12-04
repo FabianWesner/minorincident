@@ -1,6 +1,6 @@
 # R9 view lane report
 
-Status: **implementation and code checks complete; lane remains open for required visual and remote evidence.**
+Status: **implementation and code checks complete; browser QA is deferred to the orchestrator after merge.**
 
 ## Changes
 
@@ -24,16 +24,18 @@ Status: **implementation and code checks complete; lane remains open for require
 - `npx vitest run tests/shared/architecture.test.ts` — 17/17 pass.
 - Strict fingerprints against the unchanged base: L1–L5 30/30 identical; L6–L10 30/30 identical; **60/60 total**.
 - Local `npx vitest run tests/engine tests/shared --maxWorkers=2` — 66 files, 331 tests pass.
-- Required `sh tools/remote/run.sh ... -- npx vitest run tests/engine tests/shared --maxWorkers=2` was attempted. It exited 69 because
-  there is no healthy/provisioned Hetzner runner and this suite is ineligible for the local fallback.
+- Remote `sh tools/remote/run.sh ... -- npx vitest run tests/engine tests/shared --maxWorkers=2` — 66 files, 331 tests pass (exit 0). This run preceded the final compact HUD lifecycle adjustment, which changes view code only.
 
-## Visual evidence pending
+## Browser QA needed
 
-No before/after captures were produced or reviewed. The required headless capture command could not start in this sandbox:
-the shared browser-pool daemon failed to bind `127.0.0.1:4329` (`EPERM`), and the legacy e2e-lock path failed its GPU guard
-because the sandbox denied `ps` (`EPERM`). I stopped there without bypassing the guards. The baseline source snapshot is at
-`/private/tmp/r9-view-before`; the capture script is `/private/tmp/r9-view-capture.mts`.
+The orchestrator requested that final captures be run after merge. Earlier exploratory captures exposed a compact-mode lifecycle gap, which was corrected after those images; they do not verify the final result. The following fixture uses headless WebGL2/Metal, one browser at a time through the pool and lock. The script is `tools/qa/r9-view-capture.mts`. Create a clean baseline worktree at the pre-lane parent `1d14bd0c4f039b04a459ea453623a6268df3c804`, run `sh tools/worktree-setup.sh <baseline>`, and copy that script into its `tools/qa/` directory. From each checkout run sequentially:
 
-Required to close this lane: run one before/after capture for L1 in each UI layout and one before/after L10 boss-overlay
-capture through `tools/e2e-lock.sh`, inspect all six images, record the visual findings here, then commit the final report
-and source paths.
+```sh
+CAPTURE_MODE=compact CAPTURE_OUT=/private/tmp/r9-view-<before-or-after>-compact E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/qa/r9-view-capture.mts
+CAPTURE_MODE=full CAPTURE_OUT=/private/tmp/r9-view-<before-or-after>-full E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/qa/r9-view-capture.mts
+```
+
+- L1: seed 1, start at the courier depot, begin the mission and step one tick. Compare `l1-compact.png` and `l1-full.png` before/after: one visible tracker, “Pick up the package at the courier depot · 55 m”, readable placement and no overlap. Compact uses `ui=0`; full uses `ui=1`. The full-mode capture should retain its existing position; compact should retain the lightweight position.
+- L10: in the full-mode run load `cure-complex`, set `l10-finale-beat-6`, teleport the player to (3350, 111), step one tick to introduce the Mega, set `cure-installed`, teleport beside the pursuer at approximately (3333, 111), and step one tick. Compare `l10-boss.png` before/after: the phase 1/3 Mega Alpha label, full red health bar, and actor visibility. The script writes `proof.json` with the boss visibility, text, checkpoint and console errors.
+
+Inspect all six relevant images (L1 compact/full and L10 full, before and after), and record the result after merge. The script also emits an unused L10 image during compact runs.
