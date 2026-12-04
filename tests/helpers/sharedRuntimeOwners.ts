@@ -38,20 +38,6 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
   const inventory = { checker, fields, writers, values };
   const defaultObjects = new Set<ts.Symbol>();
   for (const source of program.getSourceFiles()) {
-    if (!source.fileName.includes('/src/') || source.fileName.includes('/src/levels/')) continue;
-    function findDefaults(node: ts.Node): void {
-      const candidate = ts.isSpreadAssignment(node) ? node.expression :
-        ts.isBinaryExpression(node) && (node.operatorToken.kind === ts.SyntaxKind.BarBarToken || node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) ? node.right :
-        ts.isPropertyDeclaration(node) ? node.initializer : undefined;
-      if (candidate && ts.isIdentifier(candidate)) {
-        const symbol = architectureSymbol(checker, candidate);
-        if (symbol) defaultObjects.add(symbol);
-      }
-      ts.forEachChild(node, findDefaults);
-    }
-    findDefaults(source);
-  }
-  for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/')) continue;
     const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
     function visit(node: ts.Node): void {
@@ -74,8 +60,20 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
       }
       if (ts.isObjectLiteralExpression(node)) {
         if (level) recordLiteral(inventory, node, level);
-        else if (ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name) && defaultObjects.has(architectureSymbol(checker, node.parent.name)!))
-          recordDefaultLiteral(inventory, node, defaults);
+      }
+      if (!level) {
+        const candidate = ts.isSpreadAssignment(node) ? node.expression :
+          ts.isBinaryExpression(node) && (node.operatorToken.kind === ts.SyntaxKind.BarBarToken || node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) ? node.right :
+          ts.isPropertyDeclaration(node) ? node.initializer : undefined;
+        if (candidate && ts.isIdentifier(candidate)) {
+          const symbol = architectureSymbol(checker, candidate);
+          if (symbol && !defaultObjects.has(symbol)) {
+            defaultObjects.add(symbol);
+            const declaration = symbol.valueDeclaration;
+            if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer && ts.isObjectLiteralExpression(declaration.initializer))
+              recordDefaultLiteral(inventory, declaration.initializer, defaults);
+          }
+        }
       }
       if (!level && ts.isPropertyDeclaration(node) && node.initializer) {
         const symbol = architectureSymbol(checker, node.name);
@@ -133,7 +131,7 @@ function recordUnattributableWrites(
   output: Set<string>,
 ): void {
   if (!ts.isCallExpression(node)) return;
-  if (ts.isPropertyAccessExpression(node.expression) && node.expression.expression.getText() === 'Reflect' &&
+  if (ts.isPropertyAccessExpression(node.expression) && ts.isIdentifier(node.expression.expression) && node.expression.expression.text === 'Reflect' &&
     /^(set|deleteProperty|defineProperty|defineProperties|setPrototypeOf|preventExtensions)$/.test(node.expression.name.text)) {
     const receiver = node.arguments[0];
     if (receiver) for (const property of checker.getPropertiesOfType(checker.getNonNullableType(checker.getTypeAtLocation(receiver)))) {
@@ -175,6 +173,7 @@ function recordUntypedArrayAlias(
   output: Set<string>,
 ): void {
   if (!ts.isPropertyAccessExpression(node.expression) || node.expression.name.text !== 'push') return;
+  if (!node.arguments.some(ts.isIdentifier)) return;
   const receiverNode = node.expression.expression,
     receiver = checker.getTypeAtLocation(receiverNode),
     element = checker.isArrayType(receiver) ? checker.getTypeArguments(receiver as ts.TypeReference)[0] : undefined;

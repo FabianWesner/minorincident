@@ -41,3 +41,5 @@ Final remote gate at `fee1ad49`: 66/66 files and 336/336 tests passed with one w
 
 Performance audit remains open: five warmed scans in the same process on this Mac took 436–447 ms for the 6b81d8da helper and 575–580 ms for the extended helper, approximately 31% slower, exceeding the 20% limit. The benchmark invoked both helpers against the same cached TypeScript program. Further optimization and a repeat measurement are required.
 
+Combining default discovery with the main AST walk reduced the warmed scan to 533–539 ms against 440–444 ms for the baseline (median 537 vs 442 ms, about 21.5% slower). This is close but still exceeds the limit; the performance gate remains open.
+
