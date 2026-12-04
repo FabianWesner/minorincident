@@ -95,7 +95,7 @@ export function sharedRuntimeOwners(program = architectureProgram()): Map<string
   return new Map([...writers].filter(([symbol]) => readers.has(symbol)).map(([symbol, owners]) => [fields.get(symbol)!, owners]));
 }
 
-function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker): Map<ts.Symbol, string> {
+export function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker): Map<ts.Symbol, string> {
   const fields = new Map<ts.Symbol, string>();
   const visited = new Set<ts.Type>();
   function collect(raw: ts.Type, path: string): void {
@@ -135,4 +135,18 @@ function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker): Map<t
     declarations(source);
   }
   return fields;
+}
+
+/** Reject uncatalogued singleton fields and false owner declarations on any catalogued field. */
+export function undeclaredSharedRuntimeFields(
+  owners: ReadonlyMap<string, ReadonlySet<string>>,
+  declarations: Readonly<Record<string, { readonly levels: readonly number[] }>>,
+): string[] {
+  const failures = new Set<string>();
+  for (const [field, levels] of owners) {
+    const declared = declarations[field]?.levels.map(level => `L${level}`).sort();
+    if ((levels.size === 1 || declared) && declared?.join(',') !== [...levels].sort().join(',')) failures.add(field);
+  }
+  for (const field of Object.keys(declarations)) if (!owners.has(field)) failures.add(field);
+  return [...failures].sort();
 }

@@ -1,3 +1,4 @@
+import { sharedRuntimeOwners, sharedRecordFields, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
 import { controllerSurfaces } from '../helpers/controllerSurfaces';
 import { sharedLevelCapabilities, hudCapabilities, sharedLevelData } from '../helpers/levelCapabilities';
 // Architecture contract: the deterministic sim (src/sim) is shared by the browser, bots, replays and every test.
@@ -34,7 +35,7 @@ import {
   registrySearchViolations,
 } from '../helpers/levelSeamScanner';
 import { ruleSentinels } from '../helpers/ruleSentinels';
-import { entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
+import { entityFieldSymbols, entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
 import { architectureProgram, architectureSourceFile } from '../helpers/architectureProgram';
 import { levelSeams } from '../../src/sim/level/seams';
 import { describeCycle, forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
@@ -456,6 +457,32 @@ test('LevelPackage singleton members are inventoried with exact type-discovered 
 });
 
 test('single-level writers of public world systems fields stay on the shared allowlist', () => {
+  const runtimeOwners = sharedRuntimeOwners();
+  const program = architectureProgram();
+  const recordFields = sharedRecordFields(program, program.getTypeChecker());
+  const declarations: Record<string, { readonly levels: readonly number[] }> = { ...levelSeams.runtimeFields };
+  for (const [symbol, name] of entityFieldSymbols(program)) {
+    const seam = (levelSeams.entityFields as Readonly<Record<string, { readonly levels: readonly number[] }>>)[name];
+    const field = recordFields.get(symbol);
+    if (seam && field && runtimeOwners.has(field)) declarations[field] = seam;
+  }
+  for (const [field] of runtimeOwners) {
+    const member = field.split(':')[1];
+    const packageMember = member?.startsWith('LevelPackage.') ? member.slice('LevelPackage.'.length) : undefined;
+    if (packageMember) {
+      const seam = (levelSeams.packageMembers as Readonly<Record<string, { readonly levels: readonly number[] }>>)[packageMember];
+      if (seam) declarations[field] = seam;
+    }
+    if (member?.startsWith('Car.')) {
+      const seam = (levelSeams.fields as Readonly<Record<string, { readonly levels: readonly number[] }>>)[`vehicle.${member.slice(4)}`];
+      if (seam) declarations[field] = seam;
+    }
+    if (member?.startsWith('LevelCampaign.')) {
+      const seam = (levelSeams.controllerContracts.LevelCampaign.memberOwners as Readonly<Record<string, { readonly levels: readonly number[] }>>)[member.slice('LevelCampaign.'.length)];
+      if (seam) declarations[field] = seam;
+    }
+  }
+  expect(undeclaredSharedRuntimeFields(runtimeOwners, declarations), 'shared typed field owners require explicit declarations').toEqual([]);
   const writers = typedLevelFieldWriters();
   for (const field of ['vehicle.stagedTiltCapRadians', 'vehicle.engineSoundCadence', 'vehicle.passengerExitSearchDepth'])
     expect([...(writers.get(field) ?? [])], `${field} written through the vehicle collection`).toEqual(['L9']);

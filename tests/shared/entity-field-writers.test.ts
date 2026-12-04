@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import ts from 'typescript';
-import { sharedRuntimeOwners } from '../helpers/sharedRuntimeOwners';
+import { sharedRuntimeOwners, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
 import { entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
 
 test('detects a field written by one level including one with no shared reader', () => {
@@ -25,6 +25,11 @@ test('detects a field written by one level including one with no shared reader',
   host.directoryExists = path => Object.keys(files).some(file => file.startsWith(`${path}/`)) || !!originalDirectoryExists?.(path);
   const program = ts.createProgram(Object.keys(files), options, host);
   const census = sharedRuntimeOwners(program);
+  const created = 'src/sim/world/types.ts:Brain.created';
+  expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), {})).toEqual([created]);
+  expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: [1,2,3,4,5,6,7,8,9,10] } })).toEqual([created]);
+  expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: [8] } })).toEqual([]);
+
   expect([...(census.get('src/data/state.ts:Survivor.profile.armed') ?? [])]).toEqual(['L8']);
   expect([...(census.get('src/sim/world/types.ts:Brain.created') ?? [])]).toEqual(['L8']);
   expect([...(census.get('src/sim/world/types.ts:Brain.assigned') ?? [])]).toEqual(['L8']);

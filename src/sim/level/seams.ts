@@ -1,5 +1,6 @@
 /** Declared level-owned behavior seams that shared simulation code invokes through events or public commands. */
 export const levelSeams = {
+  runtimeFields: {},
   entityFields: {
     'entity.droppedProp': {
       levels: [4],

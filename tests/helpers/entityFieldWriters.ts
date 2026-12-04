@@ -20,21 +20,7 @@ const {
 /** Find shared entity component fields written by exactly one level. */
 export function entityFieldWriters(program: ts.Program): Map<string, Set<string>> {
   const checker = program.getTypeChecker();
-  const source = program.getSourceFiles().find(file => file.fileName.replaceAll('\\', '/').endsWith('src/sim/world/types.ts'));
-  const entity = source?.statements.find(node => isInterfaceDeclaration(node) && node.name.text === 'EntitySnapshot');
-  if (!entity) throw new Error('EntitySnapshot is missing');
-  const fields = new Map<ts.Symbol, string>();
-  for (const component of checker.getPropertiesOfType(checker.getTypeAtLocation(entity))) {
-    const componentDeclaration = component.valueDeclaration ?? component.declarations?.[0];
-    if (componentDeclaration?.getSourceFile() === source)
-      fields.set(architectureRootSymbol(checker, component), `entity.${component.name}`);
-    const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(component, entity));
-    for (const field of checker.getPropertiesOfType(type)) {
-      const decl = field.valueDeclaration ?? field.declarations?.[0];
-      if (decl && /(?:^|\/)src\/(?:sim|core|data|content|physics)\//.test(decl.getSourceFile().fileName.replaceAll('\\', '/')))
-        fields.set(architectureRootSymbol(checker, field), `${component.name}.${field.name}`);
-    }
-  }
+  const fields = entityFieldSymbols(program);
   const fieldNames = new Set([...fields.keys()].map(symbol => symbol.name));
   const writers = new Map<string, Set<string>>();
   for (const file of program.getSourceFiles()) {
@@ -108,4 +94,25 @@ export function undeclaredEntityFields(
       return declared?.join(',') === [...owners].sort().join(',') ? [] : [field];
     })
     .sort();
+}
+
+/** Canonical symbols for the existing entity-component seam names. */
+export function entityFieldSymbols(program: ts.Program): Map<ts.Symbol, string> {
+  const checker = program.getTypeChecker();
+  const source = program.getSourceFiles().find(file => file.fileName.replaceAll('\\', '/').endsWith('src/sim/world/types.ts'));
+  const entity = source?.statements.find(node => isInterfaceDeclaration(node) && node.name.text === 'EntitySnapshot');
+  if (!entity) throw new Error('EntitySnapshot is missing');
+  const fields = new Map<ts.Symbol, string>();
+  for (const component of checker.getPropertiesOfType(checker.getTypeAtLocation(entity))) {
+    const componentDeclaration = component.valueDeclaration ?? component.declarations?.[0];
+    if (componentDeclaration?.getSourceFile() === source)
+      fields.set(architectureRootSymbol(checker, component), `entity.${component.name}`);
+    const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(component, entity));
+    for (const field of checker.getPropertiesOfType(type)) {
+      const decl = field.valueDeclaration ?? field.declarations?.[0];
+      if (decl && /(?:^|\/)src\/(?:sim|core|data|content|physics)\//.test(decl.getSourceFile().fileName.replaceAll('\\', '/')))
+        fields.set(architectureRootSymbol(checker, field), `${component.name}.${field.name}`);
+    }
+  }
+  return fields;
 }

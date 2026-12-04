@@ -36,3 +36,10 @@
 - The existing field-writer fixture now proves contextual creation, assignment, destructured reads, multiple owners and an anonymous nested field are discovered. Local architecture/scanner/field fixtures: 34/34 passed; both TypeScript projects passed.
 - Each timed-out remote file passed alone at the existing timeouts: navigation 4/4, save-progression 12/12, L4 contact 11/11 (outside-wire 214715 ms). Remote render-contracts is being retried with the tracked sparse asset present.
 - Remote render-contracts passed 45/45 with the tracked sparse asset present. Every file that failed in the full remote run has now passed its isolated rerun, with unchanged timeouts. This is aggregate rerun evidence, not a new all-green full-suite invocation.
+
+### Ownership enforcement in progress
+
+- The general shared-record census is now enforced from the architecture test. It rejects missing singleton declarations, false owner lists on declared members, and stale declarations.
+- Existing entity declarations are reused by canonical checker symbol. Existing Car-field, package-member and campaign declarations are also checked against the new census. This avoids copying known seams into a second catalogue.
+- Negative fixtures prove a missing singleton fails, a false `[1..10]` list fails, and the exact owner succeeds. Both TypeScript projects and lint on changed files pass.
+- Current architecture result is intentionally incomplete: 447 shared fields remain undeclared or have owner differences under the broader census. The architecture suite has 18/19 passing; field-writer fixtures pass. The diagnostic is `/private/tmp/r10-guard-ownership-enforcement.log`. These findings require classification and exact declarations or neutral-data justification; no blanket exemptions were added. The goal and final green gate remain outstanding.
