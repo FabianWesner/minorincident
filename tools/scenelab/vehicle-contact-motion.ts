@@ -22,7 +22,7 @@ try {
           const game = (window.__SCENE__ as unknown as { game: Game }).game,
             w = game.world;
           if (forceCheap) {
-            const footwork = (game.view as unknown as { crowd: { footwork: CrowdFootwork } | null }).crowd?.footwork;
+            const footwork = (game.view as unknown as { actors: { crowd: { footwork: CrowdFootwork } | null } }).actors.crowd?.footwork;
             if (!footwork) throw new Error('Missing crowd footwork');
             // Exhaust the presentation budget, never actor stats or physics.
             footwork.cap = 0;
@@ -124,7 +124,7 @@ try {
             cheapFrames.push(
               await session.page.evaluate(() => {
                 const game = (window.__SCENE__ as unknown as { game: Game }).game;
-                const footwork = (game.view as unknown as { crowd: { footwork: CrowdFootwork } | null }).crowd?.footwork;
+                const footwork = (game.view as unknown as { actors: { crowd: { footwork: CrowdFootwork } | null } }).actors.crowd?.footwork;
                 return footwork?.cap === 0 ? [...footwork.far.keys()].filter(id => game.world.entities.get(id)?.infected).length : 0;
               }),
             );

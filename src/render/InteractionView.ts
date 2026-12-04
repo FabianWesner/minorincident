@@ -23,12 +23,13 @@ import {
   type BufferGeometry,
   type Material,
 } from 'three/webgpu';
-import { fract, normalWorld, positionWorld, uv, vec2, vec4 } from 'three/tsl';
+import { uv, vec4 } from 'three/tsl';
 import type { View } from './View';
 import type { AssetQuality } from '../assets/types';
 import { staticBatch } from './assets/staticBatch';
 import { AssetRegistry } from './assets/registry';
 import type { SimWorld } from '../sim/root/SimWorld';
+import type { InteractionObjectFactory } from './levelView';
 
 import { isDoor } from '../sim/interact/Interactables';
 import type { EntitySnapshot } from '../sim/world/types';
@@ -135,6 +136,7 @@ export class InteractionView extends Group {
     private readonly materials: Materials,
     private readonly view: View,
     private readonly low = false,
+    private readonly levelObjectFactory?: InteractionObjectFactory,
   ) {
     super();
     this.registry = new AssetRegistry(() => {}, { materials: materials });
@@ -198,19 +200,6 @@ export class InteractionView extends Group {
       for (const mesh of meshes) mesh.removeFromParent();
     };
   }
-  /** Warm every service-gate detail tier before the level begins; later swaps use the registry's cached prototypes. */
-  async prewarmGates(): Promise<() => void> {
-    const lods: AssetQuality[] = this.low ? ['lod1', 'lod2'] : ['lod0', 'lod1', 'lod2'];
-    const models = await Promise.all(lods.map(lod => this.registry.loadAsset('prop.service-gate', lod)));
-    for (const model of models) {
-      this.prepareGate(model);
-      model.visible = false;
-      this.add(model);
-    }
-    return () => {
-      for (const model of models) model.removeFromParent();
-    };
-  }
   /** Bus-side and roadside medkits change detail on approach. Warm the
    * actual cached prototypes and cover pixels, so Metal finishes their first draw at load. */
   async prewarmMedkits(at: Vector3): Promise<() => void> {
@@ -227,6 +216,10 @@ export class InteractionView extends Group {
     return () => {
       for (const model of models) model.removeFromParent();
     };
+  }
+  /** Prewarm every model owned by the loaded level's interaction-object factory. */
+  async prewarmLevelObjects(): Promise<() => void> {
+    return (await this.levelObjectFactory?.prewarm?.(this.registry, this.low, this)) ?? (() => {});
   }
   /** Asset readiness barrier used at load and screenshotReady, including dynamically spawned objects. */
   async synchronize(): Promise<void> {
@@ -251,25 +244,26 @@ export class InteractionView extends Group {
     const owner = this.objectOwner(e);
     const held = this.objects.get(e.id, owner);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
-    // Military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
-    const barricade = barricadeTraitsOf(e.archetype);
-    if (e.barricade && barricade.render.skip) return;
+    const levelObject = this.levelObject(e);
+    // Wire wall slots are drawn (with their damage stages) by their level view.
+    const barricade = e.barricade ? barricadeTraitsOf(e.archetype) : undefined;
+    if (barricade?.render.skip) return;
     const distance = Math.hypot(e.transform.x - this.view.cameraTarget.x, e.transform.z - this.view.cameraTarget.z);
     const heldLod = held?.userData.lod as AssetQuality | undefined;
-    const lod = !this.assetId(e) ? 'lod0' : modelLod(distance, heldLod, this.low);
+    const lod = !(levelObject?.assetId ?? this.assetId(e)) ? 'lod0' : modelLod(distance, heldLod, this.low);
     if (held && heldLod === lod) return;
-    const load: Promise<void> = this.create(e, lod).then(object => {
+    const load: Promise<void> = this.create(e, lod, levelObject).then(object => {
       if (!this.disposed && this.world.entities.get(e.id) === e && this.objectOwner(e) === owner) {
-        // Moving gate leaves are loaded outside DistrictAssets' static occluder batches.
-        // Give their palette materials the same bounded cut, without changing shared pickup/ground materials.
-        // The service gate keeps its own undissolved steel-mesh copies (prepareGate, #30).
-        if (
+        if (levelObject) levelObject.prepare?.(object);
+        // Moving interaction objects are loaded outside DistrictAssets' static occluder batches.
+        // Give ordinary interactive objects the same bounded cut without changing shared pickup/ground materials.
+        if (!levelObject && (
           this.world.systems.toys?.gateIds.includes(e.id) ||
-          (!this.serviceGateArchetype(e) && e.interactable?.kind === 'gate') ||
+          e.interactable?.kind === 'gate' ||
           e.interactable?.kind === 'door' ||
           e.interactable?.kind === 'car-door' ||
           !!assetView(e.archetype)?.gateCut
-        ) {
+        )) {
           const copies = new Map<PaletteMaterial, PaletteMaterial>();
           object.traverse(node => {
             if (!(node instanceof Mesh)) return;
@@ -304,16 +298,7 @@ export class InteractionView extends Group {
         }
         object.userData.lod = lod;
         this.objects.set(e.id, object, owner);
-        object.position.set(
-          e.transform.x,
-          e.barricade ? e.transform.y * barricade.render.yScale : e.pickup && 'kind' in e.pickup ? e.transform.y - 0.3 : 0,
-          e.transform.z,
-        );
-        object.rotation.y = e.transform.yaw;
-        if (barricade.render.hinge) {
-          const leaf = object.getObjectByName(barricade.render.hinge);
-          if (leaf) leaf.rotation.y = e.barricade?.intact ? 0 : -Math.PI / 2;
-        }
+        this.placeObject(e, object, undefined, levelObject);
         this.add(object);
       }
       if (this.pending.get(e.id) === load) this.pending.delete(e.id);
@@ -429,6 +414,7 @@ export class InteractionView extends Group {
     }
   }
   private animateToy(e: EntitySnapshot, object: Object3D): void {
+    if (this.levelObject(e)) return;
     const tick = this.world.tick;
     if (e.toy?.kind === 'car-alarm') {
       const active = tick < e.toy.until,
@@ -458,7 +444,7 @@ export class InteractionView extends Group {
         foam.traverse(c => {
           if (c.name === 'brush') c.rotation.y += 0.3;
         });
-    } else if (!e.toy && e.interactable && !this.serviceGateArchetype(e)) {
+    } else if (!e.toy && e.interactable) {
       const hinge = object.getObjectByName('gate');
       if (hinge) hinge.rotation.y += ((e.interactable.open ? -Math.PI / 2 : 0) - hinge.rotation.y) * 0.25;
     }
@@ -486,15 +472,14 @@ export class InteractionView extends Group {
       );
     return (await this.prototypes.get(key)!).clone(true);
   }
-  private serviceGateArchetype(e: EntitySnapshot): boolean {
-    return !!e.barricade && barricadeTraitsOf(e.archetype).render.hinge !== null;
+  private objectFactory(archetype: string | undefined) {
+    return this.levelObjectFactory?.forArchetype(archetype);
   }
-  private async create(e: EntitySnapshot, lod: AssetQuality): Promise<Object3D> {
-    if (this.serviceGateArchetype(e)) {
-      const model = await this.registry.loadAsset(barricadeTraitsOf(e.archetype).render.asset, lod);
-      this.prepareGate(model);
-      return model;
-    }
+  private levelObject(e: EntitySnapshot) {
+    return this.objectFactory(e.archetype);
+  }
+  private async create(e: EntitySnapshot, lod: AssetQuality, levelObject = this.levelObject(e)): Promise<Object3D> {
+    if (levelObject) return levelObject.create(e, lod, this.registry);
     if (e.archetype && viewConfigOf(this.world).actors.bodilessArchetypes.includes(e.archetype)) return new Group();
     if (e.barricade) {
       const object = this.barricadeObject(e);
@@ -602,39 +587,6 @@ export class InteractionView extends Group {
     }
     return out;
   }
-  /** #30 (13c2: "It reads as semi-transparent glass"): a 35% dither over the whole leaf read as a glass pane. The gate draws with
-   * its own material copies, none dissolved: steel frame, X-brace and fittings stay solid, and the pale infill sheet is a steel
-   * mesh, so she and the corgi show through a physical gate. */
-  private prepareGate(model: Object3D): void {
-    model.traverse(node => {
-      if (!(node instanceof Mesh)) return;
-      const swap = (material: Material) => (material instanceof PaletteMaterial ? this.gateMaterial(material) : material);
-      node.material = Array.isArray(node.material) ? node.material.map(swap) : swap(node.material);
-    });
-  }
-  private readonly gateMaterials = new Map<PaletteMaterial, PaletteMaterial>();
-  private readonly gateCopies = new Set<PaletteMaterial>();
-  private gateMaterial(material: PaletteMaterial): PaletteMaterial {
-    if (this.gateCopies.has(material)) return material;
-    let copy = this.gateMaterials.get(material);
-    if (!copy) {
-      copy = material.frozenCopy().seeThrough(false);
-      if (material.name === 'pal_picketWhite') {
-        // 20 cm cells, 4 cm wires in the leaf's own plane; thin top/bottom edges stay whole. The open cells show whoever is
-        // behind it, so the mesh needs no dissolve.
-        const along = positionWorld.xz.dot(vec2(normalWorld.z.negate(), normalWorld.x)),
-          cell = 5,
-          wire = 0.2;
-        copy.maskNode = fract(along.mul(cell))
-          .lessThan(wire)
-          .or(fract(positionWorld.y.mul(cell)).lessThan(wire))
-          .or(normalWorld.y.abs().greaterThan(0.7));
-      }
-      this.gateMaterials.set(material, copy);
-      this.gateCopies.add(copy);
-    }
-    return copy;
-  }
   update(camera: Camera): void {
     let selected: EntitySnapshot | null = null,
       nearest = 64,
@@ -689,19 +641,21 @@ export class InteractionView extends Group {
     this.updateDebris();
   }
   /** Pose a device/pickup/barricade object from its entity (gate leaf, open doors, barricade slot dressing and hit shake). */
-  private placeObject(e: EntitySnapshot, object: Object3D, player: EntitySnapshot | undefined): void {
+  private placeObject(e: EntitySnapshot, object: Object3D, player: EntitySnapshot | undefined, levelObject = this.levelObject(e)): void {
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
-    object.position.set(e.transform.x, e.barricade ? e.transform.y * barricadeTraitsOf(e.archetype).render.yScale : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
-    object.rotation.y = e.transform.yaw;
-    if (this.serviceGateArchetype(e)) {
-      const leaf = object.getObjectByName(barricadeTraitsOf(e.archetype).render.hinge!);
-      if (leaf) leaf.rotation.y = e.barricade?.intact ? 0 : -Math.PI / 2;
+    if (levelObject) levelObject.pose(e, object);
+    else object.position.set(e.transform.x, e.barricade ? 0 : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
+    if (levelObject) {
+      object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;
+      if (e.hazard?.kind === 'toxic') object.visible &&= this.world.tick < e.hazard.activeUntil;
+      return;
     }
+    object.rotation.y = e.transform.yaw;
     object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;
     if (e.hazard?.kind === 'toxic') object.visible &&= this.world.tick < e.hazard.activeUntil;
     if (e.interactable?.open && !this.world.systems.toys?.gateIds.includes(e.id)) object.rotation.y += Math.PI / 2;
     this.animateToy(e, object);
-    if (e.barricade && !this.serviceGateArchetype(e)) {
+    if (e.barricade) {
       const b = e.barricade,
         s = b.slot;
       object.rotation.y = -Math.atan2(s.b.z - s.a.z, s.b.x - s.a.x);

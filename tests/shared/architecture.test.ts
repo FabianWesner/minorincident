@@ -310,6 +310,63 @@ export function write(world: SimWorld): void { world.systems.vehicles.cars.get('
   }
 }
 
+function assertRuntimeValueAndWriteShapeFixture(): void {
+  const root = mkdtempSync(resolve(tmpdir(), 'r11-runtime-values-'));
+  try {
+    mkdirSync(resolve(root, 'src/shared'), { recursive: true });
+    mkdirSync(resolve(root, 'src/levels/L1'), { recursive: true });
+    mkdirSync(resolve(root, 'src/levels/L2'), { recursive: true });
+    writeFileSync(resolve(root, 'src/shared/types.ts'), `
+export interface Item { paddedNull: string | null | undefined; multiplier: 0 | 1 | 2; mode: 'plain' | 'gate' }
+export const baselineTraits: Item = { paddedNull: null, multiplier: 0, mode: 'plain' };
+export class Registry { item: Item = baselineTraits; items: Item[] = []; read() { return [this.item.paddedNull, this.item.multiplier, this.item.mode]; } }
+export const knobs: Item[] = [];
+export function register(_value: Partial<Item>): void {}
+export function makeItem(multiplier: number, mode: 'plain' | 'gate'): Item { return { ...baselineTraits, multiplier, mode }; }
+`);
+    writeFileSync(resolve(root, 'src/levels/L1/write.ts'), `
+import { register, type Item } from '../../shared/types';
+const padded: Partial<Item> = { paddedNull: undefined, multiplier: 0, mode: 'plain' };
+register(padded);
+`);
+    writeFileSync(resolve(root, 'src/levels/L2/write.ts'), `
+import { Registry, knobs, makeItem, register, type Item } from '../../shared/types';
+const registry = new Registry();
+const suppliedName = (): string => 'gate';
+register({ paddedNull: suppliedName(), multiplier: 1, mode: 'gate' });
+const alias = { paddedNull: null, multiplier: 2, mode: 'plain' };
+registry.items.push(alias);
+knobs.push(alias);
+registry.items.push(makeItem(1, 'gate'));
+Reflect.set(registry.item, 'mode', 'gate');
+Reflect.deleteProperty(registry.item, 'mode');
+`);
+    const program = architectureProgram(root, [
+      'src/shared/types.ts', 'src/levels/L1/write.ts', 'src/levels/L2/write.ts',
+    ]);
+    const owners = sharedRuntimeOwners(program);
+    for (const field of ['paddedNull', 'multiplier', 'mode']) {
+      const path = `src/shared/types.ts:Item.${field}`;
+      expect([... (owners.get(path) ?? [])], `${field} excludes the shared default supplier`).toEqual(['L2']);
+      expect(owners.singleValueFields.has(path), `${field} detects a one-level non-default value`).toBe(true);
+      expect(undeclaredSharedRuntimeFields(new Map([[path, owners.get(path)!]]), {}, owners.singleValueFields),
+        `${field} requires an owner declaration`).toEqual([path]);
+      expect(undeclaredSharedRuntimeFields(new Map([[path, owners.get(path)!]]), { [path]: { levels: [2] } }, owners.singleValueFields)).toEqual([]);
+    }
+    expect([...owners.unattributableWrites].some(write => write.includes('positional arguments to shared factory'))).toBe(true);
+    expect([...owners.unattributableWrites].some(write => write.includes('untyped alias pushed into shared array'))).toBe(true);
+    expect([...owners.unattributableWrites].filter(write => write.includes('untyped alias pushed into shared array')).length).toBe(2);
+    expect([...owners.unattributableWrites].some(write => write.includes('Reflect.set on shared'))).toBe(true);
+    expect([...owners.unattributableWrites].some(write => write.includes('Reflect.deleteProperty on shared'))).toBe(true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('runtime owner value defaults and unattributable write shapes have negative fixtures', () => {
+  assertRuntimeValueAndWriteShapeFixture();
+});
+
 function levelSeamOwners(): { events: Map<string, Set<string>>; commands: Map<string, Set<string>>; preparationClaims: Set<string> } {
   const subscriptions = typedLevelEvents();
   expect(subscriptions.unresolved, 'event subscription names must resolve to literal values').toEqual([]);
@@ -624,6 +681,10 @@ function bindContractSeams(
 
 test('single-level writers of public world systems fields stay on the shared allowlist', () => {
   const runtimeOwners = sharedRuntimeOwners();
+  expect([...runtimeOwners.unattributableWrites], 'level code must not write shared records through unattributable shapes').toEqual([]);
+  const attackCooldown = 'src/data/barricades.ts:BarricadeTraits.attackCooldownTicks';
+  expect([... (runtimeOwners.get(attackCooldown) ?? [])], 'attackCooldownTicks has one non-default supplier').toEqual(['L6']);
+  expect(runtimeOwners.singleValueFields.has(attackCooldown)).toBe(true);
   const program = architectureProgram();
   const recordFields = sharedRecordFields(program, program.getTypeChecker());
   const knownFields = new Set(recordFields.values());

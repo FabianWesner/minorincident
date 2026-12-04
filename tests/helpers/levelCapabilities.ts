@@ -132,6 +132,28 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/steering/Unstick.ts:EscapeQuery.radius': 'Physical clearance radius consumed arithmetically by the common escape search.',
   'src/sim/steering/route.ts:StallMark.at': 'Tick timestamp used arithmetically by the common stall detector.',
 
+  'src/data/barricades.ts:BarricadeTraits.vault':
+    'Physical vault geometry and eligible climbers describe whether a barricade can be traversed by the common vault calculation.',
+  'src/core/MotionResponse.ts:respond.limits.acceleration':
+    'Acceleration magnitude bounds the common motion response vector; authored motion profiles supply physical rates.',
+  'src/core/MotionResponse.ts:respond.limits.jerk':
+    'Jerk magnitude bounds the change in acceleration in the common motion response for each authored motion profile.',
+  'src/sim/vehicles/Boarding.ts:BoardingConfig.approachMs':
+    'Passenger approach speed sets travel distance per tick in the common boarding movement calculation.',
+  'src/sim/vehicles/Boarding.ts:BoardingConfig.enterTicks':
+    'Passenger entry duration divides elapsed ticks to interpolate the common entry movement.',
+  'src/sim/vehicles/Boarding.ts:BoardingConfig.gapTicks':
+    'Passenger admission interval is compared with elapsed ticks to pace the common boarding queue.',
+  'src/sim/level/levelRules.ts:LevelRules.followers.startDelayScale':
+    'Follower start delay multiplier scales the common distance-based delay; L5 and L7 tune departure pacing.',
+  'src/sim/level/levelRules.ts:LevelRules.followers.swayM':
+    'Follower sway amplitude scales the common lateral offset; L5 and L7 tune movement on their routes.',
+  'src/sim/level/levelRules.ts:LevelRules.followers.trail.stepM':
+    'Trail spacing determines the number of recorded points used to look ahead along the common follower path.',
+  'src/data/barricades.ts:BarricadeTraits.attackCooldownTicks':
+    'Physical cooldown offset added arithmetically to the shared infected attack cycle; L6 lengthens a barricade attack to match its 60-tick gate animation.',
+  'src/data/barricades.ts:BarricadeTraits.braceHeightFactor':
+    'Physical threshold multiplier used in the shared height comparison for barricade bracing; L4 and L6 tune the geometry of their distinct structures.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.speed':
     'Travel speed the follower strategy supplies to the shared steering and arrival calculation.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.flowFromM':

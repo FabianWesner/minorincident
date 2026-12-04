@@ -846,10 +846,8 @@ export default tseslint.config(
     rules: { 'level/no-mission-id-literal': 'error' },
   },
   {
-    // A level package never needs to test its own level id (the rule reads the directory). L6 keeps its tests with
-    // the gate-view lane; extend this block when that conversion lands.
+    // A level package never needs to test its own level id (the rule reads the directory).
     files: ['src/levels/**/*.ts'],
-    ignores: ['src/levels/L6/**'],
     plugins: { level: levelIds },
     rules: { 'level/no-self-id': 'error' },
   },

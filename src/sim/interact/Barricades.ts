@@ -248,7 +248,7 @@ export class Barricades {
       if (!c.enabled) c.progress = 0;
     }
   }
-  /** E24 service leaf uses the same HP, blocker, attack and checkpoint lifecycle as a brace. */
+  /** A leaf barrier uses the same HP, blocker, attack and checkpoint lifecycle as a brace. */
   closeGate(id: number, hp: number): void {
     const e = this.world.entities.get(id);
     if (!e?.barricade || e.barricade.intact) return;
@@ -426,7 +426,7 @@ export class Barricades {
       if (attack) return e;
     }
   }
-  /** Fixed tick vault over low sandbags and military wire; crawlers and Alphas keep attacking. */
+  /** Fixed tick vault over low sandbags and wire barriers; crawlers and Alphas keep attacking. */
   vault(attacker: EntitySnapshot, target?: EntitySnapshot): boolean {
     const brain = attacker.infected!;
     // A nail fixes the body in place even if it lands during a vault. Pause
@@ -440,15 +440,15 @@ export class Barricades {
       delete brain.vault.pausedAt;
     }
     const slot = target?.barricade?.slot,
-      vaultRule = barricadeTraitsOf(target?.archetype).vault,
-      militaryWire = !!vaultRule && !!slot && slot.height <= vaultRule.maxHeight;
+      vaultRule = target?.barricade ? barricadeTraitsOf(target.archetype).vault : null,
+      wireVault = !!vaultRule && !!slot && slot.height <= vaultRule.maxHeight;
     const traits = infectedTraits(attacker.archetype);
     const leaperClimb = !!traits?.alpha && brain.alphaType === 'leaper' && !!slot && slot.height <= 1.2;
     if (
       !brain.vault &&
       slot &&
-      ((slot.sandbag && slot.height < 0.9) || militaryWire || leaperClimb) &&
-      (!!traits?.vaultsSandbags || leaperClimb || (militaryWire && !traits?.neverClimbs && vaultRule!.climbers.includes(attacker.archetype))) &&
+      ((slot.sandbag && slot.height < 0.9) || wireVault || leaperClimb) &&
+      (!!traits?.vaultsSandbags || leaperClimb || (wireVault && !traits?.neverClimbs && vaultRule!.climbers.includes(attacker.archetype))) &&
       this.withinReach(attacker, target!)
     ) {
       const wall = this.wall(target),
@@ -456,9 +456,9 @@ export class Barricades {
       const alongX = wall.halfZ > wall.halfX;
       const sign = alongX ? Math.sign(wall.x - from.x) || 1 : Math.sign(wall.z - from.z) || 1;
       const to = { x: alongX ? wall.x + sign * (wall.halfX + 0.7) : from.x, z: alongX ? from.z : wall.z + sign * (wall.halfZ + 0.7) };
-      // Parked convoy hulls occupy some of the far rail faces. A vault must
-      // land on clear ground; otherwise the existing breach approach owns it.
-      if (militaryWire && !this.world.systems.infected!.infectedNav.clear(to.x, to.z, attacker.combat!.radius)) return false;
+      // Nearby vehicles may occupy a far barrier face. A vault must land on clear ground;
+      // otherwise the existing breach approach owns it.
+      if (wireVault && !this.world.systems.infected!.infectedNav.clear(to.x, to.z, attacker.combat!.radius)) return false;
       brain.vault = { started: this.world.tick, from, to, height: slot.height };
     }
     const vault = brain.vault;

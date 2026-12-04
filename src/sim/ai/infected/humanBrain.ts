@@ -172,7 +172,7 @@ export function updateHuman(sys: HumanBrainContext, e: EntitySnapshot, b: Infect
   if (sys.world.systems.infected!.beginHumanTick(e.id)) return;
   if (b.state === 'attack') return updateHumanAttack(sys, e, b, brain);
   if (brain.mode === 'attack') resumeAfterAttack(brain);
-  if (attackServiceGate(sys, e, b, brain)) return;
+  if (attackPursuitObstacle(sys, e, b, brain)) return;
   if (brain.mode === 'bite') {
     updateBite(sys, e, b, brain);
     return;
@@ -203,13 +203,13 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
     }
   }
   const attackTarget = sys.world.entities.get(b.targetId),
-    gateTraits = barricadeTraitsOf(attackTarget?.archetype);
+    attackCooldownTicks = attackTarget?.barricade ? barricadeTraitsOf(attackTarget.archetype).attackCooldownTicks : 0;
   if (!(tick >= b.until && (clearLastAttacker(), resolve(sys, e)))) return;
   // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
   // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
   if ((sys.world.level?.hooks?.infected?.lungeRecovery?.(sys.world, attackTarget) ?? true) && b.special === 'lunge' && !lastAttackerWas(e.id) && brain.targetId === 1) {
     const p = sys.world.entities.get(1)!.transform;
-    brain.pauseUntil = tick + gateTraits.lungeRecoveryTicks;
+    brain.pauseUntil = tick + campaignTuning.infected.lungeRecoveryTicks;
     brain.looking = true;
     brain.lookYaw = -dAtan2(p.z - e.transform.z, p.x - e.transform.x);
   }
@@ -217,7 +217,7 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   resumeAfterAttack(brain);
   b.cooldown = Math.max(
     b.cooldown,
-    tick + Math.max(gateTraits.attackCooldownTicks, Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
+    tick + Math.max(attackCooldownTicks, Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
   );
   e.combat!.attacking = false;
   // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
@@ -237,17 +237,19 @@ function resumeAfterAttack(brain: HumanBrain): void {
 }
 
 /**
- * Metro gates stop a remembered pursuit or an assigned entrance approach. Use the last sighting/assigned point, never
- * a hidden human's live position. True when the gate owns this tick.
+ * A declared pursuit obstacle can stop a remembered pursuit or assigned approach. Use the last sighting/assigned point,
+ * never a hidden human's live position. True when the obstacle owns this tick.
  */
-function attackServiceGate(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
+function attackPursuitObstacle(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
+  const pursuitObstacle = sys.world.level?.hooks?.infected?.pursuitObstacle;
+  if (!pursuitObstacle) return false;
   const assignedApproach = brain.mode === 'attracted' && brain.hasGoal;
   if (!((brain.seenTick > 0 || assignedApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
     return false;
   const obstacle = sys.world.systems.barricades!.attackTarget(
     e,
     assignedApproach ? { x: brain.search.originX, z: brain.search.originZ } : { x: brain.seenX, z: brain.seenZ },
-    target => sys.world.level?.hooks?.infected?.pursuitObstacle?.(sys.world, target) ?? false,
+    target => pursuitObstacle(sys.world, target),
   );
   if (!obstacle) return false;
   if (!sys.world.systems.barricades!.withinReach(e, obstacle))
