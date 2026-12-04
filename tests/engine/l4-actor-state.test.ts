@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { armyApproach, breachLeg, clearingStreet, setArmyApproach, setBreachLeg, setClearingStreet } from '../../src/levels/L4/actorState';
+import { armyApproach, breachLeg, clearingStreet, prepareActorRestore, setArmyApproach, setBreachLeg, setClearingStreet } from '../../src/levels/L4/actorState';
 import { pooledInfected, resetInfectedState } from '../../src/sim/ai/infected/pool';
 
 test('L4 retreat state migrates old actors, survives cloning and resets with the pool', () => {
@@ -36,4 +36,17 @@ test('legacy false assignment does not create level state', () => {
   expect(armyApproach(actor)).toBe(false);
   expect(legacy).not.toHaveProperty('armyApproach');
   expect(actor.levelActor).toBeUndefined();
+
+  // Old wall saves used the ordinary barricade archetype. Only that group is upgraded.
+  const wall = pooledInfected();
+  wall.archetype = 'device.barricade';
+  wall.barricade = { slot: { id: 'wall', groupId: 'l4-wall', a: { x: 0, z: 0 }, b: { x: 1, z: 0 }, height: 1 }, coverage: 1, props: [], intact: true, hitTick: 0, breaks: 0 };
+  prepareActorRestore(wall);
+  expect(wall.archetype).toBe('l4.wire-wall');
+  prepareActorRestore(wall);
+  expect(wall.archetype).toBe('l4.wire-wall');
+  wall.archetype = 'device.barricade';
+  wall.barricade.slot.groupId = 'l4-line';
+  prepareActorRestore(wall);
+  expect(wall.archetype).toBe('device.barricade');
 });
