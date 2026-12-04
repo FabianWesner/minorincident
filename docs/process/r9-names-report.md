@@ -55,3 +55,5 @@ Against origin/main 1d14bd0c, strict fingerprints matched 54/60: all L1–L7 and
 L8 high acceptance: one fresh failing row, L8-02; the same command on a clean origin/main worktree also reports L8-02 and no other failing rows. All 15 checkpoint controls pass in both. Generated acceptance files were restored.
 
 Application and sim TypeScript checks pass. Lint: 0 errors, 118 warnings; ratchet passes (1 max-lines, 117 max-lines-per-function). Architecture: 17/17. Remote engine/shared: 66 files, 331/331 tests. The first remote run lacked tracked `assets/inf.flamingo/model.skin.glb` in this sparse checkout (330 passed, one ENOENT); restoring the file from HEAD and rerunning produced the green result. No timeout increases.
+
+After the separate baseline commit, strict comparison was repeated sequentially: L1–L5 30/30 and L6–L10 30/30 identical (60/60 total).
