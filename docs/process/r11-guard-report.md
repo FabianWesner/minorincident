@@ -43,3 +43,5 @@ Performance audit remains open: five warmed scans in the same process on this Ma
 
 Combining default discovery with the main AST walk reduced the warmed scan to 533–539 ms against 440–444 ms for the baseline (median 537 vs 442 ms, about 21.5% slower). This is close but still exceeds the limit; the performance gate remains open.
 
+Caching the shared record inventory per immutable TypeScript program avoids rebuilding it for repeated scans and the architecture test's subsequent inventory lookup. Five warmed scans measured 418–424 ms versus 443–454 ms for the baseline (median 420 vs 445 ms). The architecture suite passed 20/20, application typecheck passed, and the lint ratchet remained at 0 errors and 118 warnings after this change.
+

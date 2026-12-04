@@ -173,19 +173,19 @@ function recordUntypedArrayAlias(
   output: Set<string>,
 ): void {
   if (!ts.isPropertyAccessExpression(node.expression) || node.expression.name.text !== 'push') return;
-  if (!node.arguments.some(ts.isIdentifier)) return;
+  const aliases = node.arguments.filter(ts.isIdentifier).filter(argument => {
+    const declaration = checker.getSymbolAtLocation(argument)?.valueDeclaration;
+    return !!declaration && ts.isVariableDeclaration(declaration) && !!declaration.initializer &&
+      ts.isObjectLiteralExpression(declaration.initializer) && !checker.getContextualType(declaration.initializer);
+  });
+  if (!aliases.length) return;
   const receiverNode = node.expression.expression,
     receiver = checker.getTypeAtLocation(receiverNode),
     element = checker.isArrayType(receiver) ? checker.getTypeArguments(receiver as ts.TypeReference)[0] : undefined;
   if (!element || !hasSharedRecord(element, checker, fields) || !isSharedArrayReceiver(receiverNode, checker, fields)) return;
-  for (const argument of node.arguments) {
-    if (!ts.isIdentifier(argument)) continue;
-    const declaration = checker.getSymbolAtLocation(argument)?.valueDeclaration;
-    if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer || !ts.isObjectLiteralExpression(declaration.initializer)) continue;
-    if (!checker.getContextualType(declaration.initializer)) {
-      const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
-      output.add(`${source.fileName}:${line}: untyped alias pushed into shared array ${argument.text}`);
-    }
+  for (const argument of aliases) {
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    output.add(`${source.fileName}:${line}: untyped alias pushed into shared array ${argument.text}`);
   }
 }
 
@@ -247,7 +247,11 @@ function resolveOwners(
   return Object.assign(result, { singleValueFields, unattributableWrites: new Set<string>() });
 }
 
+const sharedFieldCache = new WeakMap<ts.Program, Map<ts.Symbol, string>>();
+
 export function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker): Map<ts.Symbol, string> {
+  const cached = sharedFieldCache.get(program);
+  if (cached) return cached;
   const fields = new Map<ts.Symbol, string>();
   const visited = new Set<ts.Type>();
   function collect(raw: ts.Type, path: string): void {
@@ -294,6 +298,7 @@ export function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker)
     }
     declarations(source);
   }
+  sharedFieldCache.set(program, fields);
   return fields;
 }
 
