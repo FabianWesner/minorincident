@@ -71,7 +71,7 @@ const noLevelCodeInContent = noLevelLogic.filter(r => !r.selector.startsWith('Li
 // cannot see. Its own rule id gives it its own ratchet count (tools/qa/lint-baseline.json).
 const LEVEL_ID = /^l(?:(?:[1-9]|10)[.-]|\d+\/)/i;
 const DISTRICT_ID = /^D-[A-Z]+$/;
-const LEVEL_KEY = /^L\d+$/;
+const LEVEL_KEY = /^L\d+$/i;
 const LEVEL_MEMBER = /^l\d+[A-Z_]?/;
 const levelMissionIds = new Map();
 const levelMissionDeclarations = new Map();
@@ -226,7 +226,7 @@ const levelIds = {
       create: context => {
         const report = (node, what) =>
           context.report({ node, message: `${what} in shared code: move it into the level package (data, rules or a hook).` });
-        const memberName = node => node && !node.computed && node.key?.type === 'Identifier' && LEVEL_MEMBER.test(node.key.name);
+        const memberName = node => node && !node.computed && node.key?.type === 'Identifier' && (LEVEL_MEMBER.test(node.key.name) || LEVEL_KEY.test(node.key.name));
         const levelKey = key =>
           (key.type === 'Identifier' && LEVEL_KEY.test(key.name)) || (key.type === 'Literal' && LEVEL_KEY.test(String(key.value)));
         return {
@@ -246,10 +246,10 @@ const levelIds = {
             else if (memberName(node)) report(node, `Member named after a level '${node.key.name}'`);
           },
           MemberExpression: node =>
-            !node.computed &&
-            node.property.type === 'Identifier' &&
-            LEVEL_MEMBER.test(node.property.name) &&
-            report(node, `Member named after a level '${node.property.name}'`),
+            ((!node.computed && node.property.type === 'Identifier' && LEVEL_MEMBER.test(node.property.name)) ||
+              ((node.computed && node.property.type === 'Literal' && LEVEL_KEY.test(String(node.property.value))) ||
+                (!node.computed && node.property.type === 'Identifier' && LEVEL_KEY.test(node.property.name)))) &&
+            report(node, `Member named after a level '${node.property.name ?? node.property.value}'`),
           TSPropertySignature: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
           PropertyDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),
           MethodDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name}'`),

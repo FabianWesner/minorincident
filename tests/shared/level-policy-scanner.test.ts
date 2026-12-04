@@ -11,18 +11,10 @@ import {
   singleLevelBooleans,
   singleLevelLiterals,
 } from '../helpers/levelPolicyImplementations';
-import {
-  handRolledClaimSlots,
-  typedPreparationEvents,
-  typedHostServiceCommands,
-  typedInterfaceImplementers,
-  typedLevelMethodCalls,
-  typedLevelFieldWriters,
-  typedHostMembers,
-  typedLevelEvents,
-  typedPreparationEventClaims,
-  registrySearchViolations,
-} from '../helpers/levelSeamScanner';
+import { handRolledClaimSlots, typedPreparationEvents, typedPreparationEventClaims } from '../helpers/levelSeamClaimScanner';
+import { typedHostServiceCommands } from '../helpers/levelSeamViewScanner';
+import { typedInterfaceImplementers } from '../helpers/levelSeamContractScanner';
+import { typedLevelMethodCalls, typedLevelFieldWriters, typedHostMembers, typedLevelEvents, registrySearchViolations } from '../helpers/levelSeamSurfaceScanner';
 import { ruleSentinels } from '../helpers/ruleSentinels';
 import { architectureProgram } from '../helpers/architectureProgram';
 import { forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges } from '../helpers/packageGraph';

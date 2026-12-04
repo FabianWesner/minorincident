@@ -331,9 +331,10 @@ export function debugCampaign(level: LevelId, current: CampaignSave | null): Cam
 
 /** A package may account for an authored handover before credits use the ordinary result roster. */
 export function creditsSurvivors(save: CampaignSave): string[] | undefined {
-  for (const pkg of levelPackages()) {
+  // Later registered levels override a prior roster only when their declared seam contributes one.
+  for (const pkg of [...levelPackages()].reverse()) {
     const roster = pkg.campaign.creditsSurvivors?.(save);
     if (roster !== undefined) return roster;
   }
-  return save.results?.L8?.survivors;
+  return undefined;
 }

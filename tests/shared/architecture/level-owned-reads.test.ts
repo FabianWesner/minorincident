@@ -16,14 +16,14 @@ test('shared simulation cannot read fields declared by a level package', () => {
   expect(sharedLevelReads(architectureProgram())).toEqual([]);
 });
 
-test('level-owned read guard catches augmented, optional, destructured, mapped and indexed reads', () => {
+test('level-owned read guard catches augmented, optional, every destructuring shape, mapped and indexed reads', () => {
   const root = mkdtempSync(resolve(tmpdir(), 'level-read-'));
   try {
     mkdirSync(resolve(root, 'src/levels/L10'), { recursive: true }); mkdirSync(resolve(root, 'src/shared'), { recursive: true });
     writeFileSync(resolve(root, 'src/types.ts'), 'export interface Actor { ordinary?: boolean }');
     writeFileSync(resolve(root, 'src/levels/L10/augment.ts'), "import '../../types'; declare module '../../types' { interface Actor { mega?: boolean } }");
-    writeFileSync(resolve(root, 'src/shared/read.ts'), "import '../levels/L10/augment'; import type { Actor } from '../types'; export const a=(x:Actor)=>x.mega; export const b=(x:Actor)=>x?.mega; export const c=({mega}:Actor)=>mega; export const d=(x:Actor)=>'mega' in x; export const e=(x:Readonly<Actor>)=>x.mega; export const f=(x:Actor)=>{const {'mega':renamed}=x; return renamed}; export const g=(x:Actor)=>{const key='mega' as const; return x[key]};");
-    expect(sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']))).toHaveLength(7);
+    writeFileSync(resolve(root, 'src/shared/read.ts'), "import '../levels/L10/augment'; import type { Actor } from '../types'; export const a=(x:Actor)=>x.mega; export const b=(x:Actor)=>x?.mega; export const c=({mega}:Actor)=>mega; export const d=(x:Actor)=>'mega' in x; export const e=(x:Readonly<Actor>)=>x.mega; export const f=(x:Actor)=>{const {'mega':renamed}=x; return renamed}; export const g=(x:Actor)=>{const key='mega' as const; return x[key]}; export function h(xs: Actor[]) { for (const { mega } of xs) void mega; } export const i=(x:Actor)=>{const { infected: { mega } } = {infected:x}; return mega}; export const j=(x:Actor)=>{let mega=0; ({mega}=x); return mega}; export const k=(x:Actor)=>{const {...rest}=x; return rest.mega}; export const l=(x:Actor)=>({...x});");
+    expect(sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']))).toHaveLength(10);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

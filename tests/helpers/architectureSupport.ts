@@ -3,13 +3,15 @@ import {
   sharedRecordFields,
   stateRecordDeclarations,
   undeclaredSharedRuntimeFields,
-} from '../helpers/sharedRuntimeOwners';
+} from './sharedRuntimeOwners';
 export { sharedRuntimeOwners, sharedRecordFields, stateRecordDeclarations, undeclaredSharedRuntimeFields };
 
-import { controllerSurfaces } from '../helpers/controllerSurfaces';
+import { controllerSurfaces } from './controllerSurfaces';
 export { controllerSurfaces };
 
-import { sharedLevelCapabilities, hudCapabilities, sharedLevelData, sharedRuntimeData } from '../helpers/levelCapabilities';
+import { sharedLevelCapabilities, hudCapabilities } from './levelCapabilityCatalog';
+import { sharedLevelData } from './levelDataCatalog';
+import { sharedRuntimeData } from './runtimeFieldCatalog';
 export { sharedLevelCapabilities, hudCapabilities, sharedLevelData, sharedRuntimeData };
 
 // Architecture contract: the deterministic sim (src/sim) is shared by the browser, bots, replays and every test.
@@ -26,8 +28,8 @@ export { ts };
 import { ESLint } from 'eslint';
 export { ESLint };
 
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-export { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync };
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+export { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync };
 
 import { dirname, resolve } from 'node:path';
 export { dirname, resolve };
@@ -41,42 +43,35 @@ import {
   literalRulePaths,
   singleLevelBooleans,
   singleLevelLiterals,
-} from '../helpers/levelPolicyImplementations';
+} from './levelPolicyImplementations';
 export { booleanRulePaths, levelHookImplementations, literalRulePaths, singleLevelBooleans, singleLevelLiterals };
 
 import {
-  handRolledClaimSlots,
-  typedPreparationEventClaims,
-  typedPreparationEvents,
-  typedPreparationHooks,
-  typedHostServiceCommands,
   typedLevelMethodCalls,
   typedLevelFieldWriters,
-  typedServiceFieldSymbols,
-  typedLevelPackageMemberOwners,
-  typedLevelCampaignMemberOwners,
-  typedInterfaceMemberOwners,
-  typedNestedPolicyMemberOwners,
-  typedWorldFlagOwners,
   typedLevelEvents,
   typedHostMembers,
   registrySearchViolations,
-} from '../helpers/levelSeamScanner';
+} from './levelSeamSurfaceScanner';
+import { handRolledClaimSlots, typedPreparationEventClaims, typedPreparationEvents, typedPreparationHooks } from './levelSeamClaimScanner';
+import { typedInterfaceMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners, typedLevelPackageMemberOwners, typedLevelCampaignMemberOwners } from './levelSeamContractScanner';
+import { typedHostServiceCommands, typedServiceFieldSymbols } from './levelSeamViewScanner';
 export { handRolledClaimSlots, typedPreparationEventClaims, typedPreparationEvents, typedPreparationHooks, typedHostServiceCommands, typedLevelMethodCalls, typedLevelFieldWriters, typedServiceFieldSymbols, typedLevelPackageMemberOwners, typedLevelCampaignMemberOwners, typedInterfaceMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners, typedLevelEvents, typedHostMembers, registrySearchViolations };
 
-import { ruleSentinels } from '../helpers/ruleSentinels';
+import { ruleSentinels } from './ruleSentinels';
 export { ruleSentinels };
 
-import { entityFieldSymbols, entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
+import { entityFieldSymbols, entityFieldWriters, undeclaredEntityFields } from './entityFieldWriters';
 export { entityFieldSymbols, entityFieldWriters, undeclaredEntityFields };
 
-import { architectureProgram, architectureSourceFile, architectureRootSymbol } from '../helpers/architectureProgram';
+import { architectureProgram, architectureSourceFile, architectureRootSymbol } from './architectureProgram';
 export { architectureProgram, architectureSourceFile, architectureRootSymbol };
 
 import { levelSeams } from '../../src/sim/level/seams';
 export { levelSeams };
 
-import { describeCycle, forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
+import { describeCycle, forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges, type ImportEdge } from './packageGraph';
+import { walkFiles } from './walkFiles';
 export { describeCycle, forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges, ImportEdge };
 
 
@@ -212,9 +207,7 @@ export const fileLists = new Map<string, string[]>();
 export function files(dir: string): string[] {
   const cached = fileLists.get(dir);
   if (cached) return cached;
-  const found = readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
-    entry.isDirectory() ? files(`${dir}/${entry.name}`) : entry.name.endsWith('.ts') ? [`${dir}/${entry.name}`] : [],
-  );
+  const found = walkFiles(dir, ['.ts']);
   fileLists.set(dir, found);
   return found;
 }

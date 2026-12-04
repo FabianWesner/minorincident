@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import ts from 'typescript';
-import * as support from '../architectureSupport';
+import * as support from '../../helpers/architectureSupport';
 const { architectureProgram, architectureSourceFile, assertCarCollectionWriterFixture, assertLiteralHooks, assertOwnerSet, assertPolicyAllowlist, assertPolicyFactoriesFixture, assertRuntimeValueAndWriteShapeFixture, assertStrategyContract, controllerSurfaces, expect, files, handRolledClaimSlots, isFunctionTypeNode, isIdentifier, isInterfaceDeclaration, isMethodSignature, isPropertySignature, isTypeLiteralNode, isTypeReferenceNode, levelHookImplementations, levelSeamOwners, levelSeams, readFileSync, resolve, seamLevelLabels, sharedLevelCapabilities, singleLevelAllowlist, templateReasons, typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelMethodCalls, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedPreparationEvents, typedPreparationHooks, typedWorldFlagOwners } = support;
 
 test('runtime owner value defaults and unattributable write shapes have negative fixtures', () => {

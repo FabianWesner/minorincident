@@ -1,6 +1,9 @@
 import { test } from 'vitest';
-import * as support from '../architectureSupport';
+import * as support from '../../helpers/architectureSupport';
 const { architectureProgram, bindContractSeams, entityFieldSymbols, expect, levelSeams, levelViewSeams, sharedLevelData, sharedRecordFields, sharedRuntimeData, sharedRuntimeOwners, stateRecordDeclarations, templateReasons, typedLevelFieldWriters, typedServiceFieldSymbols, undeclaredSharedRuntimeFields } = support;
+import { runtimeFieldSeams } from '../../../src/sim/level/runtimeFieldSeams';
+import ts from 'typescript';
+import { resolve } from 'node:path';
 
 test('single-level writers of public world systems fields stay on the shared allowlist', () => {
   const runtimeOwners = sharedRuntimeOwners();
@@ -60,4 +63,24 @@ test('single-level writers of public world systems fields stay on the shared all
     singleWriter.filter(field => !sharedLevelData[field]),
     `single-level world system writers: ${singleWriter.map(field => `${field} (${[...(writers.get(field) ?? [])].join()})`).join(', ')}`,
   ).toEqual([]);
+  const checker = program.getTypeChecker();
+  for (const key of Object.keys(runtimeFieldSeams).filter(name => name.startsWith('src/levels/'))) {
+    const [file, qualified] = key.split(':');
+    const [typeName, ...members] = qualified.split('.');
+    const source = program.getSourceFile(resolve(process.cwd(), file));
+    expect(source, `${key} source file remains present`).toBeDefined();
+    let declaration: ts.InterfaceDeclaration | ts.TypeAliasDeclaration | ts.ClassDeclaration | undefined;
+    const visit = (node: ts.Node): void => {
+      if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isClassDeclaration(node)) && node.name?.text === typeName) declaration = node;
+      ts.forEachChild(node, visit);
+    };
+    if (source) visit(source);
+    expect(declaration, `${key} type declaration remains present`).toBeDefined();
+    let type = declaration && checker.getTypeAtLocation(declaration);
+    for (const member of members) {
+      const property = type && checker.getPropertyOfType(checker.getNonNullableType(type), member);
+      expect(property, `${key} member ${member} remains present`).toBeDefined();
+      type = property && checker.getTypeOfSymbolAtLocation(property, property.valueDeclaration ?? property.declarations?.[0] ?? declaration!);
+    }
+  }
 });

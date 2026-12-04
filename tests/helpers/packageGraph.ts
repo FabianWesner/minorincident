@@ -5,9 +5,10 @@
 // do not count. Used by tests/shared/architecture/ and for manual inspection (`npx tsx tests/helpers/packageGraph.ts`).
 import ts from 'typescript';
 
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { architectureProgram } from './architectureProgram';
+import { walkFiles } from './walkFiles';
 
 // Resolve TypeScript's predicates once for the hot tree walks.
 const {
@@ -29,16 +30,6 @@ export interface ImportEdge {
   line: number;
   /** Erased by the compiler: `import type`, all-`type` specifiers, `export type` or an `import('…').T` type. */
   typeOnly: boolean;
-}
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
-    entry.isDirectory()
-      ? sourceFiles(`${dir}/${entry.name}`)
-      : /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')
-        ? [`${dir}/${entry.name}`]
-        : [],
-  );
 }
 
 /** Package of a repo-relative path, e.g. `src/sim/nav/NavGrid.ts` → `sim/nav`, `src/render/x.ts` → `render`, `tests/a.ts` → `tests`. */
@@ -98,7 +89,7 @@ function fileImports(root: string, file: string, program: ts.Program): ImportEdg
 
 /** Every import edge from a file under src/ (targets may lie outside src, e.g. tests/); type-only edges on request. */
 export function srcImportEdges(root = process.cwd(), types = false): ImportEdge[] {
-  const files = sourceFiles(resolve(root, 'src'));
+  const files = walkFiles(resolve(root, 'src'), ['.ts', '.tsx'], true);
   const program = architectureProgram(root, files);
   return files.flatMap(file => fileImports(root, file, program)).filter(edge => types || !edge.typeOnly);
 }

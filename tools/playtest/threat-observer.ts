@@ -1,4 +1,3 @@
-import { l10PursuitOf } from '../../src/levels/L10/services';
 import type { Game } from '../../src/game/Game';
 import type { ThreatSample, ThreatObserverFactory } from './threat-observer-policy';
 
@@ -159,14 +158,6 @@ export function installThreatObserver(
       step,
       ...extra,
       player: { ...p.transform },
-      mega: l10PursuitOf(w)
-        ? structuredClone({ ...l10PursuitOf(w)!.state, entity: l10PursuitOf(w)!.entity()?.transform })
-        : null,
-      followerAlarm: (w.levelServices.L7 as unknown as { encounters?: { state?: { alarm?: unknown } } } | undefined)?.encounters?.state
-        ?.alarm,
-      group: (
-        w.levelServices.L7 as unknown as { encounters?: { corridorGroup?: () => unknown } } | undefined
-      )?.encounters?.corridorGroup?.(),
       followerAlarmVisible: visible('survivor-world-cue'),
       followerAlarmArrowVisible: visible('survivor-cue-arrow'),
       hp: p.health.current,

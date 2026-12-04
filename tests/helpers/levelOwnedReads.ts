@@ -20,6 +20,13 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     function property(receiver: ts.Node, name: string): ts.Symbol | undefined {
       return checker.getNonNullableType(checker.getTypeAtLocation(receiver)).getProperty(name);
     }
+    function assignmentRoot(node: ts.Node): ts.Expression | undefined {
+      for (let parent = node.parent; parent; parent = parent.parent) {
+        if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && parent.left === node) return parent.right;
+        if (!ts.isObjectLiteralExpression(parent) && !ts.isArrayLiteralExpression(parent) && !ts.isPropertyAssignment(parent) && !ts.isShorthandPropertyAssignment(parent)) break;
+      }
+      return undefined;
+    }
     function visit(node: ts.Node): void {
       if (ts.isPropertyAccessExpression(node)) check(node, checker.getSymbolAtLocation(node.name));
       if (ts.isElementAccessExpression(node)) {
@@ -27,10 +34,17 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
         if (key.isStringLiteral()) check(node, property(node.expression, key.value));
       }
       if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-        const owner = node.parent.parent;
-        const receiver = ts.isVariableDeclaration(owner) ? owner.initializer : ts.isParameter(owner) ? owner : undefined;
         const key = node.propertyName ?? node.name;
-        if (receiver && (ts.isIdentifier(key) || ts.isStringLiteral(key))) check(node, property(receiver, key.text));
+        if (!node.dotDotDotToken && (ts.isIdentifier(key) || ts.isStringLiteral(key)))
+          check(node, checker.getPropertyOfType(checker.getNonNullableType(checker.getTypeAtLocation(node.parent)), key.text));
+      }
+      if ((ts.isShorthandPropertyAssignment(node) || ts.isPropertyAssignment(node)) && node.parent && ts.isObjectLiteralExpression(node.parent)) {
+        const rhs = assignmentRoot(node);
+        if (rhs) {
+          const name = ts.isShorthandPropertyAssignment(node) ? node.name.text :
+            ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : undefined;
+          if (name) check(node, property(rhs, name));
+        }
       }
       if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword) {
         const key = checker.getTypeAtLocation(node.left);

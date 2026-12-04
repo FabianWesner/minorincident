@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import { architectureProgram, architectureRootSymbol, architectureSymbol } from './architectureProgram';
+import { literalValues as typeLiteralValues } from './typescriptLiteralValues';
 
 function fieldName(declaration: ts.Declaration, name: string, fallback: string): string {
   const parts = [name];
@@ -410,7 +411,7 @@ function recordMemberWrite(
   const variants = actual?.isUnion() ? actual.types : actual ? [actual] : [];
   let nullable: boolean | undefined;
   const literals = value === 'undefined' ? ['undefined'] : variants.flatMap(type => {
-    const literal = literalValues(inventory.checker, type);
+    const literal = fieldLiteralValues(inventory.checker, type);
     if (literal.length) return literal;
     if (nullable === undefined) {
       const expected = inventory.checker.getTypeOfSymbolAtLocation(symbol, declaration);
@@ -425,19 +426,13 @@ function recordMemberWrite(
   }
 }
 
-function literalValues(checker: ts.TypeChecker, type: ts.Type): string[] {
-  if (type.isUnion() && type.types.some(variant => !literalValues(checker, variant).length)) return [];
-  if (type.flags & ts.TypeFlags.BooleanLiteral) return [checker.typeToString(type)];
-  if (type.flags & ts.TypeFlags.Null) return ['null'];
-  if (type.flags & ts.TypeFlags.Undefined) return ['undefined'];
-  if (type.flags & ts.TypeFlags.NumberLiteral) return [`number:${(type as ts.NumberLiteralType).value}`];
-  if (type.flags & ts.TypeFlags.StringLiteral) return [`string:${(type as ts.StringLiteralType).value}`];
-  return [];
+function fieldLiteralValues(checker: ts.TypeChecker, type: ts.Type): string[] {
+  return [...(typeLiteralValues(type, checker, 'plain') ?? [])];
 }
 
 /** Record defaults declared in shared initializers, including nested registry objects. */
 function recordDefault(inventory: WriteInventory, defaults: Map<ts.Symbol, Set<string>>, symbol: ts.Symbol, expression: ts.Expression): void {
-  const literals = literalValues(inventory.checker, inventory.checker.getTypeAtLocation(expression));
+  const literals = fieldLiteralValues(inventory.checker, inventory.checker.getTypeAtLocation(expression));
   if (!literals.length) return;
   const values = defaults.get(symbol) ?? new Set<string>();
   for (const literal of literals) values.add(literal);

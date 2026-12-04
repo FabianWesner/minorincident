@@ -178,6 +178,7 @@ export const levelEight: LevelPackage = {
   /** The zoo is the heaviest district: assembled while L7 loads, loaded behind a frozen picture. */
   shell: { heavyLoad: true },
   campaign: {
+    creditsSurvivors: save => save.results?.L8?.survivors,
     saveRecord: { migrate: migrateL8SaveRecord, valid: () => true },
     rackSize: 4,
     /** The rocket launcher stays a limited special (L7/L8 only). */
