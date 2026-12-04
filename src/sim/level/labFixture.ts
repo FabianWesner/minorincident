@@ -121,3 +121,22 @@ export function sceneLayoutRules(spec: LevelSceneSpec): LabLayoutRules {
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelVehicleSpec {}
+
+/** Actor equipment contributed by level packages to Scene Lab. */
+export interface LabAllySpec {
+  role?: 'officer' | 'soldier' | 'civilian' | 'firefighter';
+  follow?: string;
+  slot?: number;
+  weapon?: 'rifle' | 'hmg' | 'pistol' | 'hunting-rifle' | 'pipe' | 'bat' | 'crowbar';
+}
+export type LabAllySetup = (
+  entity: EntitySnapshot,
+  civilian: NonNullable<EntitySnapshot['civilian']>,
+  spec: LabAllySpec,
+  leaderId?: number,
+) => void;
+declare module './levelTools' {
+  interface LevelTools {
+    'scene-ally': LabAllySetup;
+  }
+}

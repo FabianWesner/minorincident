@@ -1,7 +1,7 @@
 import { civicAllies } from '../../data/allyRoster';
 import type { RouteState } from '../steering/route';
 
-export type ZooSpecies = 'lion' | 'gorilla' | 'elephant' | 'zebra' | 'flamingo' | 'monkey' | 'lioness';
+export type EnclosureSpecies = 'lion' | 'gorilla' | 'elephant' | 'zebra' | 'flamingo' | 'monkey' | 'lioness';
 export interface Point {
   x: number;
   z: number;
@@ -55,7 +55,7 @@ export interface Civilian extends RouteState {
   floorY?: number;
   /** Stair entry: support the body on the higher tread under either walking foot. */
   supportFeet?: boolean;
-  enclosureAnimal?: ZooSpecies;
+  enclosureAnimal?: EnclosureSpecies;
   state: CivilianState;
   ambient: boolean;
   adult: boolean;

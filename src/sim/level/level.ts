@@ -91,6 +91,7 @@ export interface LevelCarryIn {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelPackageViews {}
 export interface LevelPackage extends LevelPackageViews {
+  readonly barricadeArchetypes?: Readonly<Record<string, { readonly serviceGate?: true }>>;
   /** Upgrade a restored actor before its level-owned tick fields are rebased. */
   prepareActorRestore?(entity: EntitySnapshot): void;
   /** Tick fields of the level-owned actor component. */

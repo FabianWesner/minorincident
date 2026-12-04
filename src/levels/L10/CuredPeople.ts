@@ -51,7 +51,7 @@ export function curedPerson(source: EntitySnapshot, tick: number): EntitySnapsho
     owner: null,
     model,
     variant: model,
-    routine: animal ? (kind === 'dog' || kind === 'cat' ? 'pet' : 'zoo') : 'resident',
+    routine: animal ? (kind === 'dog' || kind === 'cat' ? 'pet' : 'enclosure') : 'resident',
     waypoints: [at],
     waypoint: 0,
     pauseUntil: tick + 120,

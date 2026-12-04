@@ -161,7 +161,7 @@ export interface ActorSpec {
   supportFeet?: boolean;
   id?: string;
   kind: ActorKind;
-  species?: import('../../sim/npc/types').ZooSpecies;
+  species?: import('../../sim/npc/types').EnclosureSpecies;
   at?: [number, number];
   yaw?: number;
   /** Pedestrian look (model npc.civilian-*, tint #rrggbb, accessories, handProp); courier: `model: 'female'|'male'` defaults to the URL selection (female), gearTier defaults to 0 independently of previous scenes. */

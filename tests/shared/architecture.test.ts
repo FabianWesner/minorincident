@@ -218,20 +218,28 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
 const singleLevelAllowlist = Object.fromEntries(Object.entries(levelSeams.hooks).map(([key, seam]) => [key, seam.reason]));
 
 /** Rule-data sentinel shapes the scanner cannot distinguish from a level switch; kept local to the scanner assertion. */
-const scannerExemptions = new Set([
-  'src/render/InteractionView.ts:props.wire',
-  'src/sim/interact/Barricades.ts:props.wire',
-  'src/sim/ai/MegaPursuit.ts:mega.arena',
-  'src/sim/ai/MegaPursuit.ts:mega.arena.radiusM',
-  'src/sim/outbreak/AllyTactics.ts:allies.restingDeck',
-  'src/sim/outbreak/Outbreak.ts:civilians.enclosureActivity',
-  'src/sim/population/spawnQuotas.ts:director.spawnQuotas',
-  'src/sim/ai/infected/humanBrain.ts:props.serviceGate',
-  'src/sim/interact/Barricades.ts:props.serviceGate',
-  'src/render/InteractionView.ts:props.serviceGate',
-  'src/sim/combat/Damage.ts:mega.profile.armour',
-  'src/sim/ai/MegaPursuit.ts:mega.profile.entryBehindM',
+const scannerExemptions = new Map<string, number>([
+  ['src/render/InteractionView.ts:props.wire:wire', 2],
+  ['src/sim/ai/MegaPursuit.ts:mega.profile.entryBehindM:this.world.rules.mega.profile.entryBehindM > 0', 1],
+  ['src/sim/ai/MegaPursuit.ts:mega.arena:this.world.rules.mega.arena ?? undefined', 1],
+  ['src/sim/ai/MegaPursuit.ts:mega.arena:rule', 13],
+  ['src/sim/ai/MegaPursuit.ts:mega.arena.radiusM:leash !== null', 2],
+  ['src/sim/combat/Damage.ts:mega.profile.armour:armour', 6],
+  ['src/sim/interact/Barricades.ts:props.wire:!wire', 1],
+  ['src/sim/outbreak/AllyTactics.ts:allies.restingDeck:!deck', 1],
+  ['src/sim/population/spawnQuotas.ts:director.spawnQuotas:!quotas', 1],
 ]);
+
+function unexemptSentinels<T extends { file: string; path: string; code: string }>(items: T[]): T[] {
+  const remaining = new Map(scannerExemptions);
+  return items.filter(item => {
+    const key = `${item.file}:${item.path}:${item.code}`;
+    const count = remaining.get(key) ?? 0;
+    if (!count) return true;
+    remaining.set(key, count - 1);
+    return false;
+  });
+}
 
 /** Remaining view exceptions share one ratchet across flags and methods. */
 const singleViewAllowlist: Record<string, string> = Object.fromEntries(
@@ -727,9 +735,10 @@ function assertSentinelRules(): void {
     process.cwd(),
     singleLevelNullableObjectPaths(),
   );
-  const offenders = found.filter(item => {
-    return !scannerExemptions.has(`${item.file}:${item.path}`);
-  });
+  const offenders = unexemptSentinels(found);
+  const fixture = { file: 'src/sim/interact/Barricades.ts', path: 'props.wire', code: '!wire' };
+  expect(unexemptSentinels([fixture, fixture])).toEqual([fixture]);
+  expect(unexemptSentinels([{ ...fixture, code: 'wire === null' }])).toHaveLength(1);
   expect.soft(offenders, 'sentinel branches on rule leaves are switches; scanner exemptions stay test-local').toEqual([]);
 }
 

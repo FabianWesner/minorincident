@@ -162,8 +162,6 @@ export interface LevelRules {
     readonly wire: { readonly group: string; readonly climbers: readonly string[] } | null;
     /** World heights (m) of barricade slots on raised ground, keyed by slot id. */
     readonly raisedSlots: Readonly<Record<string, number>>;
-    /** Archetype of a service gate attacked and braced by shared gate mechanics; null = none. */
-    readonly serviceGate: string | null;
     /** The courier may build barricades (worlds without a level always may). */
     readonly playerBarricades: boolean;
   };
@@ -288,7 +286,6 @@ export const defaultLevelRules: LevelRules = {
     alarmsArmOn: null,
     wire: null,
     raisedSlots: {},
-    serviceGate: null,
     playerBarricades: false,
   },
   mega: { arena: null, profile: megaProfiles.roaming, trailGaps: [] },

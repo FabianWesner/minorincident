@@ -1,4 +1,4 @@
-import { levelTool } from '../../sim/level/levelTools';
+import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 /** Authored Scene Lab actor creation, emergence, vehicle routes and scripted actor commands. */
 import { ticks } from '../../core/maths';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
@@ -10,7 +10,6 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import { doorExit, emergeResident, layoutHouseDoors, walkResidents } from '../../sim/outbreak/HouseEmergence';
 import { standNear } from '../../sim/district/gardening';
 import { seatAnchor } from '../../sim/district/seats';
-import { allyState } from '../../sim/npc/types';
 import { doorwayOf } from '../../data/buildingDoors';
 import { alphaLooks } from '../../data/alphaLooks';
 import { type Action, type ActorSpec, type PropSpec, type SceneSpec } from './spec';
@@ -510,71 +509,8 @@ export class LabActors {
     c: NonNullable<EntitySnapshot['civilian']>,
     ally: Extract<Exclude<Action, string>, { ally: unknown }>['ally'],
   ): void {
-    if (ally.role === 'firefighter') {
-      // The L1/L2 allied firefighter (axe swing, l2.allies.firefighter numbers), engaged where he stands.
-      c.ally = { ...allyState('firefighter', { x: e.transform.x, z: e.transform.z }), engaged: true };
-      e.health = { current: levelTool('rescue-data').allies.firefighter.hp, max: levelTool('rescue-data').allies.firefighter.hp };
-    } else if (ally.weapon || ally.role === 'civilian') {
-      // The L4 allied fighter v3 setup (LevelFourWar.spawnSoldiers / engageAll): soldier rifle, HMG crew, armed civilians.
-      const w = ally.weapon ?? 'rifle',
-        role = ally.role ?? 'soldier',
-        post = { x: e.transform.x, z: e.transform.z };
-      const gun =
-        w === 'hmg'
-          ? levelTool('convoy-data').soldiers.hmg
-          : w === 'rifle'
-            ? levelTool('convoy-data').soldiers.rifle
-            : w === 'pistol'
-              ? levelTool('convoy-data').civilians.pistol
-              : w === 'hunting-rifle'
-                ? levelTool('convoy-data').civilians.rifle
-                : null;
-      c.ally = {
-        ...allyState(role, gun ? post : null, !!gun),
-        engaged: true,
-        runSpeed: 3.4,
-        ...(gun
-          ? {
-              gun: { ...gun },
-              weapon: (w === 'rifle' || w === 'hmg' || w === 'pistol' || w === 'hunting-rifle' ? w : 'rifle') as 'rifle',
-              range: gun.rangeM,
-            }
-          : { melee: { ...levelTool('convoy-data').civilians.melee }, range: 8 }),
-      };
-      e.health = {
-        current: role === 'soldier' ? levelTool('convoy-data').soldiers.hp : levelTool('convoy-data').civilians.hp,
-        max: role === 'soldier' ? levelTool('convoy-data').soldiers.hp : levelTool('convoy-data').civilians.hp,
-      };
-      if (e.appearance) e.appearance.handProp = w === 'hmg' ? 'rifle' : w;
-    } else {
-      // The L3 allied fighter v2 setup (LevelThreeCollapse.officer/fallback): a gun, engaged, a post or a squad slot.
-      const role = ally.role ?? 'officer',
-        leader = ally.follow ? this.state.actors.get(ally.follow)?.entity : undefined,
-        f = levelTool('collapse-data').officers.squad,
-        slot = ally.slot ?? 0;
-      c.ally = {
-        ...allyState(role, leader ? null : { x: e.transform.x, z: e.transform.z }, !leader),
-        gun: {
-          ...(role === 'soldier' ? levelTool('collapse-data').soldiers.gun : leader ? f.gun : levelTool('collapse-data').officers.gun),
-        },
-        engaged: true,
-        runSpeed: f.moveMs,
-      };
-      if (leader)
-        c.ally.follow = {
-          targetId: leader,
-          slot,
-          minM: f.minFollowM,
-          maxM: f.maxFollowM,
-          engageM: f.engageM,
-          leashM: f.leashM,
-          moveMs: f.moveMs - slot * f.slowerMs,
-        };
-      e.health = {
-        current: role === 'soldier' ? levelTool('collapse-data').soldiers.hp : levelTool('collapse-data').officers.hp,
-        max: role === 'soldier' ? levelTool('collapse-data').soldiers.hp : levelTool('collapse-data').officers.hp,
-      };
-    }
+    const leaderId = ally.follow ? this.state.actors.get(ally.follow)?.entity : undefined;
+    for (const setup of levelToolValues('scene-ally')) setup(e, c, ally, leaderId);
   }
   /** Infected fixtures: specials, idle/chase/grab/attack, turns, hits, a real wander walk or a noise lure. */
   commandInfected(e: EntitySnapshot, a: Exclude<Action, string>): void {

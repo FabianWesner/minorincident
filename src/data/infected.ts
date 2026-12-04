@@ -11,7 +11,7 @@ export interface InfectedDef {
   /** Shared world-space health bar; healthy animals never qualify. */
   bar?: boolean;
   /** A zoo animal (view): its own night coat fill and the shared zoo surface graph, healthy or infected. */
-  zoo?: true;
+  enclosureAnimal?: true;
   id: string;
   hp: number;
   speed: number;
@@ -28,7 +28,7 @@ export interface InfectedDef {
    * flat barricade damage without the horde share, no living-missile pick-up. */
   alpha?: true;
   /** Zoo special pick: the first band within `maxM` metres (and behind the body when `rear`) offers its moves in order. */
-  zooMoves?: readonly { maxM: number; rear?: true; moves: readonly InfectedSpecialMove[] }[];
+  animalMoves?: readonly { maxM: number; rear?: true; moves: readonly InfectedSpecialMove[] }[];
   /** Pins only through its special moves, never through the plain strike. */
   pinsBySpecial?: true;
   /** Fire damage factor; `environmental` also counts hazard/environment fire. */
@@ -224,26 +224,26 @@ export const animalInfected: readonly InfectedDef[] = [
       vehicleBoarder: true,
       solidCorpse: true,
       pinsBySpecial: true,
-      zooMoves: [
+      animalMoves: [
         { maxM: 8, moves: ['lion.pounce', 'lion.flank'] },
         { maxM: 14, moves: ['lion.flank'] },
       ],
     }),
     bar: true,
-    zoo: true,
+    enclosureAnimal: true,
   },
-  { ...role('lioness', 400, 7.5, 'pin', 0.55, 0.6), asset: 'inf.lioness', bar: true, zoo: true },
+  { ...role('lioness', 400, 7.5, 'pin', 0.55, 0.6), asset: 'inf.lioness', bar: true, enclosureAnimal: true },
   {
     ...role('gorilla', 1200, 4.5, 'prop-throw', 0.7, 0.8, {
       solidCorpse: true,
       barricadeFactor: 6,
-      zooMoves: [
+      animalMoves: [
         { maxM: 5, moves: ['gorilla.grab-throw', 'gorilla.pound', 'gorilla.roar'] },
         { maxM: 15, moves: ['gorilla.grab-throw', 'gorilla.roar'] },
       ],
     }),
     bar: true,
-    zoo: true,
+    enclosureAnimal: true,
   },
   {
     ...role('elephant', 800, 3.5, 'elephant', 1.2, 0.7, {
@@ -251,36 +251,36 @@ export const animalInfected: readonly InfectedDef[] = [
       vehicleResistant: true,
       unseatsRider: true,
       hullImpact: 'elephant',
-      zooMoves: [
+      animalMoves: [
         { maxM: 3, moves: ['elephant.swipe', 'elephant.charge'] },
         { maxM: 16, moves: ['elephant.charge'] },
       ],
     }),
     bar: true,
-    zoo: true,
+    enclosureAnimal: true,
   },
   {
     ...role('zebra', 120, 6, 'zebra', 0.45, 0.6, {
       solidCorpse: true,
       view: { corpseRadiusM: 1.4 },
-      zooMoves: [
+      animalMoves: [
         { maxM: 2, rear: true, moves: ['zebra.kick', 'zebra.stampede'] },
         { maxM: 15, moves: ['zebra.stampede'] },
       ],
     }),
     bar: true,
-    zoo: true,
+    enclosureAnimal: true,
   },
   {
     ...role('flamingo', 10, 5, 'peck', 0.25, 0.35, {
       smallCorpse: true,
-      zooMoves: [{ maxM: 12, moves: ['flamingo.dive'] }],
+      animalMoves: [{ maxM: 12, moves: ['flamingo.dive'] }],
       view: { aerial: true },
     }),
     bar: true,
-    zoo: true,
+    enclosureAnimal: true,
   },
-  { ...role('monkey', 45, 6, 'cling', 0.3, 0.6), asset: 'inf.monkey', bar: true, zoo: true },
+  { ...role('monkey', 45, 6, 'cling', 0.3, 0.6), asset: 'inf.monkey', bar: true, enclosureAnimal: true },
 ];
 export const infectedDefinitions = [...humanInfected, ...animalInfected];
 const infectedById = new Map(infectedDefinitions.map(def => [def.id, def]));

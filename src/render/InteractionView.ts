@@ -1,3 +1,4 @@
+import { isServiceGate } from '../sim/level/barricadeTraits';
 import { groundDepth, groundLayers } from './GroundLayers';
 import { interactionPromptPosition, type PromptRect } from '../ui/promptPosition';
 export { interactionPromptPosition } from '../ui/promptPosition';
@@ -485,10 +486,8 @@ export class InteractionView extends Group {
       );
     return (await this.prototypes.get(key)!).clone(true);
   }
-  /** The level's service-gate leaf (`LevelRules.props.serviceGate`). */
   private serviceGateArchetype(e: EntitySnapshot): boolean {
-    const gate = this.world.rules.props.serviceGate;
-    return gate !== null && e.archetype === gate;
+    return isServiceGate(this.world, e);
   }
   private async create(e: EntitySnapshot, lod: AssetQuality): Promise<Object3D> {
     if (this.serviceGateArchetype(e)) {

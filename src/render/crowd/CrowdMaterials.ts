@@ -265,7 +265,7 @@ export class CrowdMaterials {
     const animalFill = animal === 'lion' || animal === 'lioness' ? 0.1 : animal === 'zebra' ? 0.025 : animal === 'gorilla' ? 0.015 : 0.12;
     const atlasFill = zooBoss
       ? animalHue.mul(animalFill).mul(eye.oneMinus())
-      : healthy && def.zoo
+      : healthy && def.enclosureAnimal
         ? animalHue.mul(0.12)
         : infectedAtlas
           ? albedo.mul(regularAlpha ? 0.04 : 0.18).mul(eye.oneMinus())

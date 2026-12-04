@@ -1276,7 +1276,7 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
           { id: 7, infected: { state: 'chase', l1: brain }, civilian: { l1: { walkSpeed: 1 } } },
           { id: 8, infected: legacy },
           { id: 9, civilian: { state: 'flee', panic: { walkSpeed: 2 }, l1: { walkSpeed: 3 } } },
-          { id: 10, infected: { state: 'chase', cureRegion: 'dispersal-complex' }, civilian: { zooAnimal: 'lion' } },
+          { id: 10, infected: { state: 'chase', cureRegion: 'dispersal-complex' }, civilian: { zooAnimal: 'lion', routine: 'zoo' } },
         ],
       },
     },
@@ -1299,7 +1299,7 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
   expect(entities[3]).toEqual({
     id: 10,
     infected: { state: 'chase', encounterRegion: 'dispersal-complex' },
-    civilian: { enclosureAnimal: 'lion' },
+    civilian: { enclosureAnimal: 'lion', routine: 'enclosure' },
   });
 });
 

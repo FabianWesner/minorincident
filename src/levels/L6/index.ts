@@ -54,6 +54,7 @@ export class L6Controller implements LevelController {
 }
 
 export const levelSix: LevelPackage = {
+  barricadeArchetypes: { 'l6.service-gate': { serviceGate: true } },
   districtGameplay,
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,

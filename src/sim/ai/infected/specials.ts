@@ -347,9 +347,9 @@ function startHerdFollowers(
     member.transform.yaw = -dAtan2(area.dz, area.dx);
   }
 }
-/** Zoo animals pick their special from the archetype's `zooMoves` distance bands (InfectedDef). */
+/** Zoo animals pick their special from the archetype's `animalMoves` distance bands (InfectedDef). */
 export function tryAnimalSpecial(sys: SpecialsContext, e: EntitySnapshot, target: EntitySnapshot): boolean {
-  const bands = infectedTraits(e.archetype)?.zooMoves;
+  const bands = infectedTraits(e.archetype)?.animalMoves;
   if (!bands) return false;
   const distance = dHypot(target.transform.x - e.transform.x, target.transform.z - e.transform.z);
   if (!sys.hearing.tracks(e, target.transform)) return false;
