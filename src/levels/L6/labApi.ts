@@ -1,4 +1,5 @@
-const twistAccents = (level: string) => (level === 'L6' ? [{ cue: 'stinger.dawn', time: 2.8 }] : []);
+import type { TimedAudioCue } from '../../data/audioCues';
+const twistAccents = (level: string): TimedAudioCue[] => (level === 'L6' ? [{ cue: 'stinger.dawn', time: 2.8 }] : []);
 import { performanceScenes } from './performanceFixture';
 import type { LevelSceneSpec, LabLayoutRules } from '../../sim/level/labFixture';
 import { setupFixture } from './labFixtures';

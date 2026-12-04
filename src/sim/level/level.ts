@@ -280,6 +280,8 @@ export interface LevelAllyHooks {
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
+  /** Optional authored survivor roster for campaign credits; undefined retains the ordinary result roster. */
+  creditsSurvivors?(save: CampaignSave): string[] | undefined;
   /** Racks per side at this level's start. */
   readonly rackSize: number;
   /** The authored weapons each rack starts with (empty = the fists / the kick). Carried saves and pickups never expand a

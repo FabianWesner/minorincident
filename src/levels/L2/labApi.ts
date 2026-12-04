@@ -1,5 +1,5 @@
 import { setupLabAlly } from './labAlly';
-import { ridePose, installRide } from './labRide';
+import { ridePose, installRide, rideRemaining } from './labRide';
 import type { LevelSceneSpec, LabLayoutRules } from '../../sim/level/labFixture';
 import { setupFixture } from './labFixtures';
 /** Exposes the authored geometry and controllers needed by Scene Lab through the level package. */
@@ -11,6 +11,7 @@ import { L2TruckDrive } from './L2TruckDrive';
 import { truckPoseAt } from './L2TruckDrive';
 import { l2Of } from './access';
 export const labTools = {
+  'truck-ride-remaining': rideRemaining,
   'scene-ally': setupLabAlly,
   'truck-ride-pose': ridePose,
   'truck-ride-install': installRide,
@@ -24,6 +25,7 @@ export const labTools = {
 };
 declare module '../../sim/level/levelTools' {
   interface LevelTools {
+    'truck-ride-remaining': typeof rideRemaining;
     'truck-ride-pose': typeof ridePose;
     'truck-ride-install': typeof installRide;
     'fixture-rescue': typeof setupFixture;

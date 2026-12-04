@@ -1,7 +1,7 @@
 import { levelTool } from '../sim/level/levelTools';
 import { AudioGraph } from '../audio/AudioGraph';
 import { AudioRegistry } from '../audio/AudioRegistry';
-import { type AudioBus, audioCues, resolvedAudioCue, ambienceTiers, explosionBeats, musicLayers } from '../data/audioCues';
+import { type TimedAudioCue, type AudioBus, audioCues, resolvedAudioCue, ambienceTiers, explosionBeats, musicLayers } from '../data/audioCues';
 import { dbGain, reverbPresets, type ReverbPreset } from '../audio/acoustics';
 import { wave } from '../audio/synthesis';
 import { MusicDirector } from '../audio/MusicDirector';
@@ -56,10 +56,7 @@ export interface AudioRenderResult {
   duration: number;
   sampleRate: number;
   voices: number;
-  events: {
-    cue: string;
-    time: number;
-  }[];
+  events: TimedAudioCue[];
   transitions?: {
     time: number;
     layers: string[];
@@ -86,10 +83,7 @@ export async function renderAudio(request: AudioRenderRequest): Promise<AudioRen
     context = new OfflineAudioContext(2, Math.ceil(duration * rate), rate),
     graph = new AudioGraph(context),
     registry = new AudioRegistry(context);
-  const events: {
-    cue: string;
-    time: number;
-  }[] = [];
+  const events: TimedAudioCue[] = [];
   graph.setWeather(request.weather ?? 'clear');
   const stats = { maxVoices: 0, scoreVoices: 0 };
   let rendering: Promise<AudioBuffer> | undefined;

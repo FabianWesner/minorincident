@@ -120,6 +120,7 @@ export const runtimeFieldSeams = {
   'src/levels/L3/labApi.ts:LevelTools.fixture-army-boom': { levels: [3], reason: 'L3 stages its scene boom and owns admission and bystander clearance before closing.' },
   'src/levels/L10/labApi.ts:LevelTools.scene-fixture-camera': { levels: [10], reason: 'L10 applies production follow framing for its finale and pursuer scene fixtures.' },
   'src/levels/L10/labApi.ts:LevelTools.scene-fixture-campaign': { levels: [10], reason: 'L10 updates the campaign overlay during its finale fixture frames.' },
+  'src/levels/L2/labApi.ts:LevelTools.truck-ride-remaining': { levels: [2], reason: 'L2 reports remaining authored ride distance from its owned truck driver state.' },
   'src/levels/L10/labApi.ts:LevelTools.scene-mega-sample': { levels: [10], reason: 'L10 samples pursuit movement and residency for the scene probe.' },
   'src/levels/L10/labApi.ts:LevelTools.scene-mega-report': { levels: [10], reason: 'L10 formats pursuit measurements and snapshots for scene reports.' },
   'src/levels/L10/labApi.ts:LevelTools.scene-mega-reference': { levels: [10], reason: 'L10 owns temporary pursuit actor models used by reference captures.' },

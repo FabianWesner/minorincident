@@ -63,6 +63,15 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - Strict declaration-read violations reduced from 38 to 20. Current output: `/private/tmp/r12-level-read-metadata.log`.
 - App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. Earlier fingerprints predate these changes; the final gate remains outstanding.
 
+## Truck, audio schedule and credits ownership follow-up
+
+- L1 door-route points now explicitly use shared `Vec2`; the obsolete level-local point-field declarations were removed. The algorithm and point values are unchanged neutral geometry.
+- The L2 ride-pose capability exposes shared transform coordinates/yaw, without exposing truck policy members. L2 computes remaining authored ride distance through a declared tool callback; shared reports no longer read its driver state or path internals.
+- Offline cue/time pairs use the shared `TimedAudioCue` record in both fixture scheduling and audio-render results. Both fields are neutral scheduling data interpreted uniformly by the graph; no level switch or sentinel was introduced.
+- L9 owns crossing credits survivor selection through the declared `LevelCampaign.creditsSurvivors` callback. Shared credits use the first supplied roster, including an empty roster, then fall back to ordinary results. Regression tests cover legacy fallback, living sheltered passengers and empty-roster preservation (2/2 pass).
+- Strict declaration-read violations reduced from 20 to 8, all shared readers of L9's vehicle floor. Current output: `/private/tmp/r12-level-read-credits.log`.
+- App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. Final full gates remain outstanding.
+
 ## Outstanding
 
 Resolve strict guard live violations; wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.

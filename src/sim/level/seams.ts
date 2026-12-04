@@ -321,6 +321,7 @@ export const levelSeams = {
   controllerContracts: {
     LevelCampaign: {
       memberOwners: {
+        creditsSurvivors: { levels: [9], reason: 'L9 accounts for living sheltered passengers in its committed crossing transaction before credits show the survivor roster.' },
         rackSize: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Rack capacity per side the level's campaign starts with; the shared rack builder reads it." },
         startRack: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "The authored weapons each rack starts with; the shared rack builder reads it for a fresh or reset rack." },
         rackPickups: { levels: [1, 2, 3, 4, 5, 7, 10], reason: "Weapons placed in this level that can join its racks; the shared pickup flow adds them." },

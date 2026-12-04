@@ -3,7 +3,7 @@ import type { NavGrid } from '../../sim/nav/NavGrid';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
 
-type P = { x: number; z: number };
+import type { Vec2 as P } from '../../core/maths';
 /** Body radius the routes keep from colliders (civilian capsule). */
 export const routeRadius = 0.3;
 

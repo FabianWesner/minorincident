@@ -96,3 +96,11 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
   }
   player.health.current = player.health.max;
 }
+
+/** Credits count living sheltered passengers after the committed crash transaction. */
+export function crossingCreditSurvivors(save: CampaignSave): string[] | undefined {
+  if (!save.crossingHandover || save.results?.L8?.survivors === undefined) return undefined;
+  return save.crossingHandover.shelteredPassengers
+    .filter(e => e.health.current > 0 && !e.infected && !e.infection)
+    .flatMap(e => (e.civilian?.survivor?.key ? [e.civilian.survivor.key] : []));
+}

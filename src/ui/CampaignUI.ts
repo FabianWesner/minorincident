@@ -1,7 +1,7 @@
 import { nextLevel } from '../sim/level/level';
 import { isLevelId } from '../sim/level/levelRegistry';
 import type { Game } from '../game/Game';
-import { revealCards, pickUpgrades, finishRewards, rackSize, powerScore, type CampaignSave } from '../sim/progression/Campaign';
+import { creditsSurvivors, revealCards, pickUpgrades, finishRewards, rackSize, powerScore, type CampaignSave } from '../sim/progression/Campaign';
 import { SAVE_ERROR, type SaveResult } from '../sim/progression/Save';
 import { upgrades } from '../data/upgrades';
 import { codeCredits, technologyCredits, toolchainCredits, originalCredit } from '../data/credits';
@@ -150,12 +150,7 @@ export class CampaignUI {
     const credits = document.createElement('div');
     credits.className = 'credits-roll';
     this.content.append(credits);
-    const survivors =
-      save.crossingHandover && save.results?.L8?.survivors !== undefined
-        ? save.crossingHandover.shelteredPassengers
-            .filter(e => e.health.current > 0 && !e.infected && !e.infection)
-            .flatMap(e => (e.civilian?.survivor?.key ? [e.civilian.survivor.key] : []))
-        : save.results?.L8?.survivors;
+    const survivors = creditsSurvivors(save);
     for (const line of [
       'Minor Incident',
       ...(ending ? epilogueSurvivorLines(survivors) : []),

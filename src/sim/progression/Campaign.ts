@@ -328,3 +328,12 @@ export function debugCampaign(level: LevelId, current: CampaignSave | null): Cam
   }
   return save;
 }
+
+/** A package may account for an authored handover before credits use the ordinary result roster. */
+export function creditsSurvivors(save: CampaignSave): string[] | undefined {
+  for (const pkg of levelPackages()) {
+    const roster = pkg.campaign.creditsSurvivors?.(save);
+    if (roster !== undefined) return roster;
+  }
+  return save.results?.L8?.survivors;
+}

@@ -1,3 +1,5 @@
+import type { EntitySnapshot } from '../../sim/world/types';
+import { l2TruckPath } from './data';
 /** Owns Scene Lab passenger-ride setup through the shipped truck driver. */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { LevelVehicleSpec } from '../../sim/level/labFixture';
@@ -12,7 +14,7 @@ declare module '../../sim/level/labFixture' {
   }
 }
 type RideMotion = { yaw: number; yawRateMaxDegS: number; overlaps: number; ride: TruckRideState };
-export const ridePose = (v: LevelVehicleSpec) => (v.l2Ride ? truckPoseAt(v.l2Ride.distanceM ?? 0) : null);
+export const ridePose = (v: LevelVehicleSpec): Pick<EntitySnapshot['transform'], 'x' | 'z' | 'yaw'> | null => (v.l2Ride ? truckPoseAt(v.l2Ride.distanceM ?? 0) : null);
 export function installRide(
   world: SimWorld,
   v: LevelVehicleSpec,
@@ -35,3 +37,7 @@ export function installRide(
   );
   return true;
 }
+
+/** Remaining distance on the authored passenger-ride path, for the Scene Lab report. */
+export const rideRemaining = (state: TruckRideState | undefined): number | null =>
+  state ? l2TruckPath.at(-1)!.s - state.rideS : null;
