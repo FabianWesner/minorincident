@@ -1,11 +1,17 @@
 import { expect, test } from 'vitest';
 import ts from 'typescript';
-import { sharedRuntimeOwners, sharedRecordFields, stateRecordDeclarations, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
+import {
+  sharedRuntimeOwners,
+  sharedRecordFields,
+  stateRecordDeclarations,
+  undeclaredSharedRuntimeFields,
+} from '../helpers/sharedRuntimeOwners';
 import { entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
 
 test('detects a field written by one level including one with no shared reader', () => {
   const files: Record<string, string> = {
-    '/virtual/src/data/state.ts': 'export class Settings { left: { flag: boolean } = { flag: false }; right: { flag: boolean } = { flag: false } } export interface Survivor { resolve?: number; profile?: { armed: boolean }; settings?: Settings }',
+    '/virtual/src/data/state.ts':
+      'export class Settings { left: { flag: boolean } = { flag: false }; right: { flag: boolean } = { flag: false } } export interface Survivor { resolve?: number; profile?: { armed: boolean }; settings?: Settings }',
     '/virtual/src/sim/world/types.ts':
       "import type { Survivor } from '../../data/state'; export interface Brain { flag?: boolean; count: number; common: number; created?: number; assigned?: number; privateFlag?: boolean; projected?: boolean }; export interface EntitySnapshot { infected?: Brain; survivor?: Survivor; marker?: number }",
     '/virtual/src/levels/L8/writer.ts':
@@ -15,9 +21,7 @@ test('detects a field written by one level including one with no shared reader',
     '/virtual/src/sim/reader.ts':
       "import type { EntitySnapshot } from './world/types'; export function read(e: EntitySnapshot) { const { created } = e.infected!; e.infected!.count += 1; return e.survivor?.profile?.armed || e.marker || e.survivor?.resolve || e.infected?.flag || e.infected?.common || created || e.infected?.assigned; }",
   };
-  files['/virtual/src/sim/world/types.ts'] += ' export interface Snapshot { ticks: object }';
-  files['/virtual/src/levels/L8/writer.ts'] += " import type { Snapshot } from '../../sim/world/types'; class Clock { readonly ticks = { age: 1 }; } export function snapshots(): { [key: string]: Snapshot } { return { clock: new Clock() }; }";
-  files['/virtual/src/sim/reader.ts'] += " import type { Snapshot } from './world/types'; export function readTicks(s: Snapshot) { return s.ticks; }";
+  extendRuntimeFixtures(files);
   const options: ts.CompilerOptions = { strict: true, noLib: true, moduleResolution: ts.ModuleResolutionKind.Node10 };
   const host = ts.createCompilerHost(options);
   const originalRead = host.readFile.bind(host),
@@ -32,12 +36,26 @@ test('detects a field written by one level including one with no shared reader',
   expect(declaredFields.has('src/data/state.ts:Settings.right.flag')).toBe(true);
   const census = sharedRuntimeOwners(program);
   expect([...(census.get('src/sim/world/types.ts:Snapshot.ticks') ?? [])]).toEqual(['L8']);
-  const nestedOwners = new Map([['State.record', new Set(['L8'])], ['State.record.flag', new Set(['L9'])]]);
+  const flag = 'src/data/state.ts:RuntimeFlag.flag';
+  expect([...(census.get(flag) ?? [])]).toEqual(['L9']);
+  expect(undeclaredSharedRuntimeFields(new Map([[flag, census.get(flag)!]]), {})).toEqual([flag]);
+  expect(undeclaredSharedRuntimeFields(new Map([[flag, census.get(flag)!]]), { [flag]: { levels: [7, 8, 9] } })).toEqual([flag]);
+  expect(undeclaredSharedRuntimeFields(new Map([[flag, census.get(flag)!]]), { [flag]: { levels: [9] } })).toEqual([]);
+  expect([...(census.get('src/data/state.ts:Producer.options.stop') ?? [])]).toEqual(['L9']);
+  const callback = 'src/levels/L9/writer.ts:Tools.one';
+  expect([...(census.get(callback) ?? [])]).toEqual(['L9']);
+  expect(undeclaredSharedRuntimeFields(new Map([[callback, census.get(callback)!]]), {})).toEqual([callback]);
+  const nestedOwners = new Map([
+    ['State.record', new Set(['L8'])],
+    ['State.record.flag', new Set(['L9'])],
+  ]);
   const inherited = stateRecordDeclarations(nestedOwners, { 'State.record': { levels: [8] } });
   expect(undeclaredSharedRuntimeFields(nestedOwners, inherited)).toEqual(['State.record.flag']);
   const created = 'src/sim/world/types.ts:Brain.created';
   expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), {})).toEqual([created]);
-  expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: [1,2,3,4,5,6,7,8,9,10] } })).toEqual([created]);
+  expect(
+    undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] } }),
+  ).toEqual([created]);
   expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: [8] } })).toEqual([]);
 
   expect([...(census.get('src/data/state.ts:Survivor.profile.armed') ?? [])]).toEqual(['L8']);
@@ -78,3 +96,33 @@ test('detects a field written by one level including one with no shared reader',
   ]);
   expect(undeclaredEntityFields(writers, { ...declared, 'infected.flag': { levels: [8] } })).toEqual([]);
 });
+
+function extendRuntimeFixtures(files: Record<string, string>): void {
+  files['/virtual/src/sim/world/types.ts'] += ' export interface Snapshot { ticks: object }';
+  files['/virtual/src/levels/L8/writer.ts'] +=
+    " import type { Snapshot } from '../../sim/world/types'; class Clock { readonly ticks = { age: 1 }; } export function snapshots(): { [key: string]: Snapshot } { return { clock: new Clock() }; }";
+  files['/virtual/src/sim/reader.ts'] +=
+    " import type { Snapshot } from './world/types'; export function readTicks(s: Snapshot) { return s.ticks; }";
+  files['/virtual/src/data/state.ts'] += ' export class RuntimeFlag { flag = false; }';
+  for (const [level, value] of [
+    [7, false],
+    [8, false],
+    [9, true],
+  ] as const) {
+    const path = `/virtual/src/levels/L${level}/writer.ts`;
+    files[path] =
+      (files[path] ?? '') + ` import type { RuntimeFlag } from '../../data/state'; export const option: RuntimeFlag = { flag: ${value} };`;
+  }
+  files['/virtual/src/sim/reader.ts'] +=
+    " import type { RuntimeFlag } from '../data/state'; export const enabled = (value: RuntimeFlag) => value.flag;";
+  files['/virtual/src/data/state.ts'] += ' export interface Producer { options(): { stop: boolean } }';
+  files['/virtual/src/levels/L9/writer.ts'] +=
+    " import type { Producer } from '../../data/state'; export class ProducerImpl implements Producer { options() { return { stop: true }; } }";
+  files['/virtual/src/sim/reader.ts'] +=
+    " import type { Producer } from '../data/state'; export const stop = (value: Producer) => value.options().stop;";
+  files['/virtual/src/data/state.ts'] += ' export interface Tools {}';
+  files['/virtual/src/levels/L9/writer.ts'] +=
+    " import type { Tools } from '../../data/state'; declare module '../../data/state' { interface Tools { one: () => boolean } } export const tools: Tools = { one: () => true };";
+  files['/virtual/src/sim/reader.ts'] +=
+    " import type { Tools } from '../data/state'; export function call<K extends keyof Tools>(tools: Tools, name: K) { return tools[name]; }";
+}

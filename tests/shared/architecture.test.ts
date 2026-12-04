@@ -1,4 +1,9 @@
-import { sharedRuntimeOwners, sharedRecordFields, stateRecordDeclarations, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
+import {
+  sharedRuntimeOwners,
+  sharedRecordFields,
+  stateRecordDeclarations,
+  undeclaredSharedRuntimeFields,
+} from '../helpers/sharedRuntimeOwners';
 import { controllerSurfaces } from '../helpers/controllerSurfaces';
 import { sharedLevelCapabilities, hudCapabilities, sharedLevelData, sharedRuntimeData } from '../helpers/levelCapabilities';
 // Architecture contract: the deterministic sim (src/sim) is shared by the browser, bots, replays and every test.
@@ -37,7 +42,7 @@ import {
 } from '../helpers/levelSeamScanner';
 import { ruleSentinels } from '../helpers/ruleSentinels';
 import { entityFieldSymbols, entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
-import { architectureProgram, architectureSourceFile } from '../helpers/architectureProgram';
+import { architectureProgram, architectureSourceFile, architectureRootSymbol } from '../helpers/architectureProgram';
 import { levelSeams } from '../../src/sim/level/seams';
 import { describeCycle, forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges, type ImportEdge } from '../helpers/packageGraph';
 
@@ -285,15 +290,28 @@ function assertCarCollectionWriterFixture(): void {
     mkdirSync(resolve(root, 'src/sim/root'), { recursive: true });
     mkdirSync(resolve(root, 'src/levels/L9'), { recursive: true });
     writeFileSync(resolve(root, 'src/sim/vehicles/types.ts'), 'export interface Car { staged: boolean }');
-    writeFileSync(resolve(root, 'src/sim/root/SimWorld.ts'), `import type { Car } from '../vehicles/types';
+    writeFileSync(
+      resolve(root, 'src/sim/root/SimWorld.ts'),
+      `import type { Car } from '../vehicles/types';
 export class SimWorld { systems = { vehicles: { cars: new Map<string, Car>() } }; solids = {}; read(car: Car) { return car.staged; } }
-`);
-    writeFileSync(resolve(root, 'src/levels/L9/write.ts'), `import type { SimWorld } from '../../sim/root/SimWorld';
+`,
+    );
+    writeFileSync(
+      resolve(root, 'src/levels/L9/write.ts'),
+      `import type { SimWorld } from '../../sim/root/SimWorld';
 export function write(world: SimWorld): void { world.systems.vehicles.cars.get('apc')!.staged = true; }
-`);
+`,
+    );
     const program = architectureProgram(root, ['src/sim/vehicles/types.ts', 'src/sim/root/SimWorld.ts', 'src/levels/L9/write.ts']);
     const writers = sharedRuntimeOwners(program);
-    expect([...(writers.get('src/sim/vehicles/types.ts:Car.staged') ?? [])], 'Map.get() writes to shared Car fields are discovered').toEqual(['L9']);
+    expect(
+      [...(writers.get('src/sim/vehicles/types.ts:Car.staged') ?? [])],
+      'Map.get() writes to shared Car fields are discovered',
+    ).toEqual(['L9']);
+    const car = 'src/sim/vehicles/types.ts:Car.staged';
+    expect(undeclaredSharedRuntimeFields(writers, {}), 'accessor writes require a seam').toEqual([car]);
+    expect(undeclaredSharedRuntimeFields(writers, { [car]: { levels: [8, 9] } }), 'accessor owners cannot be padded').toEqual([car]);
+    expect(undeclaredSharedRuntimeFields(writers, { [car]: { levels: [9] } })).toEqual([]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -330,7 +348,11 @@ test('declared level seams are discovered on their real events and public comman
       `${method} event is catalogued`,
     ).toEqual([]);
   }
-  expect([...discovered.preparationClaims].filter(event => !Object.hasOwn(levelSeams.events, event)).sort(), 'undeclared preparation events').toEqual([]);  for (const [command, seam] of Object.entries(levelSeams.commands))
+  expect(
+    [...discovered.preparationClaims].filter(event => !Object.hasOwn(levelSeams.events, event)).sort(),
+    'undeclared preparation events',
+  ).toEqual([]);
+  for (const [command, seam] of Object.entries(levelSeams.commands))
     expect([...(discovered.commands.get(command) ?? [])].sort(), `${command} callers`).toEqual(seamLevelLabels(seam.levels));
   const commandSeams = [...typedLevelMethodCalls()]
     .filter(([name, owners]) => owners.size === 1 && !sharedLevelCapabilities[name])
@@ -355,30 +377,47 @@ function assertPolicyFactoriesFixture(): void {
   try {
     mkdirSync(resolve(fixtureRoot, 'src/levels/L9'), { recursive: true });
     mkdirSync(resolve(fixtureRoot, 'src/levels/L8'), { recursive: true });
-    writeFileSync(resolve(fixtureRoot, 'src/types.ts'), `export interface LevelVehiclePolicy { install?: () => void; speedCap?: (id: string) => number; rogue?: () => void }
+    writeFileSync(
+      resolve(fixtureRoot, 'src/types.ts'),
+      `export interface LevelVehiclePolicy { install?: () => void; speedCap?: (id: string) => number; rogue?: () => void }
 export interface LevelController { vehicles: LevelVehiclePolicy }
 export interface LevelPackage { feature?: boolean; stable?: number; }
 export interface LevelCampaign { liveSave?(): void; resume?: { migrate(): number; valid(): boolean } }
-`);
-    writeFileSync(resolve(fixtureRoot, 'src/levels/L9/factory.ts'), `import type { LevelVehiclePolicy } from '../../types';
+`,
+    );
+    writeFileSync(
+      resolve(fixtureRoot, 'src/factory.ts'),
+      `import type { LevelVehiclePolicy } from './types';
 export function crossingVehiclePolicy(): LevelVehiclePolicy { return { install() {}, speedCap: () => 1 }; }
-`);
-    writeFileSync(resolve(fixtureRoot, 'src/levels/L9/controller.ts'), `import type { LevelController } from '../../types';
-import { crossingVehiclePolicy } from './factory';
+`,
+    );
+    writeFileSync(
+      resolve(fixtureRoot, 'src/levels/L9/controller.ts'),
+      `import type { LevelController } from '../../types';
+import { crossingVehiclePolicy } from '../../factory';
 export class L9Controller implements LevelController { vehicles = crossingVehiclePolicy(); }
 export const packageNine = { feature: true } satisfies import('../../types').LevelPackage;
 function makeCampaign() { return { liveSave() {} }; }
 export const campaignNine: import('../../types').LevelCampaign = { ...makeCampaign() };
-`);
-    writeFileSync(resolve(fixtureRoot, 'src/levels/L8/controller.ts'), `import type { LevelController } from '../../types';
+`,
+    );
+    writeFileSync(
+      resolve(fixtureRoot, 'src/levels/L8/controller.ts'),
+      `import type { LevelController } from '../../types';
 export class L8Controller implements LevelController { vehicles = { install() {} }; }
 type PackageAlias = import('../../types').LevelPackage;
 export function packageEight(): PackageAlias { return { stable: 3 }; }
 const codec = { migrate: () => 1, valid() { return true; } };
 function resumeCodec() { return codec; }
 export const campaignEight: import('../../types').LevelCampaign = { resume: resumeCodec() };
-`);
-    const fixtureProgram = architectureProgram(fixtureRoot, ['src/types.ts', 'src/levels/L9/factory.ts', 'src/levels/L9/controller.ts', 'src/levels/L8/controller.ts']);
+`,
+    );
+    const fixtureProgram = architectureProgram(fixtureRoot, [
+      'src/types.ts',
+      'src/factory.ts',
+      'src/levels/L9/controller.ts',
+      'src/levels/L8/controller.ts',
+    ]);
     const factoryOwners = typedNestedPolicyMemberOwners('LevelController', 'vehicles', fixtureRoot, fixtureProgram);
     const packageOwners = typedLevelPackageMemberOwners(fixtureRoot, fixtureProgram);
     expect([...(packageOwners.get('feature') ?? [])]).toEqual(['L9']);
@@ -391,10 +430,15 @@ export const campaignEight: import('../../types').LevelCampaign = { resume: resu
 
     expect(undeclaredSharedRuntimeFields(new Map([['feature', packageOwners.get('feature')!]]), {})).toEqual(['feature']);
 
-    expect([...(factoryOwners.get('install') ?? [])].sort(), 'concrete and factory members share type-based discovery').toEqual(['L8', 'L9']);
+    expect([...(factoryOwners.get('install') ?? [])].sort(), 'concrete and factory members share type-based discovery').toEqual([
+      'L8',
+      'L9',
+    ]);
     expect([...(factoryOwners.get('speedCap') ?? [])].sort(), 'factory return members belong to the calling level').toEqual(['L9']);
     expect(factoryOwners.has('rogue'), 'members absent from factory output stay undiscovered').toBe(false);
-    expect(() => assertOwnerSet([...(factoryOwners.get('speedCap') ?? [])], [1,2,3,4,5,6,7,8,9,10], 'blanket factory owner fixture')).toThrow();
+    expect(() =>
+      assertOwnerSet([...(factoryOwners.get('speedCap') ?? [])], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'blanket factory owner fixture'),
+    ).toThrow();
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true });
   }
@@ -409,15 +453,26 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
     expect(declaration, `${name} contract exists`).toBeDefined();
     const type = checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation((declaration as ts.InterfaceDeclaration).name)!);
     if (name === 'LevelController') {
-      expect(checker.getPropertiesOfType(type).map(property => property.name).sort(), 'all direct controller data and callable members are inventoried')
-        .toEqual(Object.keys(contract.memberOwners).sort());
+      expect(
+        checker
+          .getPropertiesOfType(type)
+          .map(property => property.name)
+          .sort(),
+        'all direct controller data and callable members are inventoried',
+      ).toEqual(Object.keys(contract.memberOwners).sort());
 
-      const members = checker.getPropertiesOfType(type)
-        .filter(property => checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(property, declaration!)).getCallSignatures().length > 0)
-        .map(property => property.name).sort();
+      const members = checker
+        .getPropertiesOfType(type)
+        .filter(
+          property => checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(property, declaration!)).getCallSignatures().length > 0,
+        )
+        .map(property => property.name)
+        .sort();
       expect(members, `${name} callbacks are completely inventoried`).toEqual([...contract.members].sort());
       const owners = typedInterfaceMemberOwners(name, process.cwd(), program);
-      expect([...owners.keys()].filter(member => members.includes(member)).sort(), `${name} owner census is complete`).toEqual([...contract.members].sort());
+      expect([...owners.keys()].filter(member => members.includes(member)).sort(), `${name} owner census is complete`).toEqual(
+        [...contract.members].sort(),
+      );
       for (const [member, seam] of Object.entries(contract.memberOwners)) {
         expect(seam.levels.length, `${name}.${member} has a real owner`).toBeGreaterThan(0);
         expect(seam.reason.trim().length, `${name}.${member} reason`).toBeGreaterThan(20);
@@ -431,16 +486,18 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
         assertOwnerSet([...(owners.get(member) ?? [])], seam.levels, `${name}.${member} owners`);
     }
     const nested = controllerSurfaces(checker, type).filter(path => path.includes('.'));
-    const expectedNested = name === 'LevelController'
-      ? Object.keys(levelSeams.vehiclePort).map(member => `vehicles.${member}`)
-      : [...contract.members].filter(member => member.includes('.'));
+    const expectedNested =
+      name === 'LevelController'
+        ? Object.keys(levelSeams.vehiclePort).map(member => `vehicles.${member}`)
+        : [...contract.members].filter(member => member.includes('.'));
     expect(nested, `${name} nested callable surfaces are completely declared`).toEqual(expectedNested.sort());
   }
   const controller = contractFile.statements.find(node => isInterfaceDeclaration(node) && node.name.text === 'LevelController');
   if (!controller || !isInterfaceDeclaration(controller)) throw new Error('LevelController contract missing');
-  const vehicles = controller && isInterfaceDeclaration(controller)
-    ? controller.members.find(member => isPropertySignature(member) && isIdentifier(member.name) && member.name.text === 'vehicles')
-    : undefined;
+  const vehicles =
+    controller && isInterfaceDeclaration(controller)
+      ? controller.members.find(member => isPropertySignature(member) && isIdentifier(member.name) && member.name.text === 'vehicles')
+      : undefined;
   expect(vehicles, 'LevelController.vehicles type exists').toBeDefined();
   const controllerType = checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(controller.name)!);
   const vehiclesSymbol = checker.getPropertiesOfType(controllerType).find(property => property.name === 'vehicles')!;
@@ -456,37 +513,116 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
     .map(property => property.name)
     .sort();
   const declared = Object.keys(levelSeams.vehiclePort).sort();
-  expect(discovered, `every callable on the vehicle port has an explicit seam entry (${checker.typeToString(vehicleType)})`).toEqual(declared);
+  expect(discovered, `every callable on the vehicle port has an explicit seam entry (${checker.typeToString(vehicleType)})`).toEqual(
+    declared,
+  );
 
   const owners = typedNestedPolicyMemberOwners('LevelController', 'vehicles', process.cwd(), program);
   for (const [member, seam] of Object.entries(levelSeams.vehiclePort))
     assertOwnerSet([...(owners.get(member) ?? [])], seam.levels, `LevelController.vehicles.${member} owners`);
   assertCarCollectionWriterFixture();
-  expect(() => assertOwnerSet(['L10'], [1,2,3,4,5,6,7,8,9,10], 'false owner fixture')).toThrow();
+  expect(() => assertOwnerSet(['L10'], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'false owner fixture')).toThrow();
   assertPolicyFactoriesFixture();
   const flagOwners = levelSeams.controllerContracts.LevelController.flagOwners;
   expect(Object.keys(flagOwners).sort(), 'every LevelFlag has an explicit owner').toEqual([
-    'bossReveal', 'bossVulnerable', 'finaleActive', 'holdingPosition', 'hostilesCalmed', 'objectiveCarried', 'trapArmed', 'trapSpent',
+    'bossReveal',
+    'bossVulnerable',
+    'finaleActive',
+    'holdingPosition',
+    'hostilesCalmed',
+    'objectiveCarried',
+    'trapArmed',
+    'trapSpent',
   ]);
   const computedFlagOwners = typedWorldFlagOwners(program);
-  assertOwnerSet([...new Set([...computedFlagOwners.values()].flatMap(owners => [...owners]))], [...(typedInterfaceMemberOwners('LevelController').get('worldFlag') ?? [])].map(owner => Number(owner.slice(1))), 'every worldFlag implementation supplies discoverable flag answers');
+  assertOwnerSet(
+    [...new Set([...computedFlagOwners.values()].flatMap(owners => [...owners]))],
+    [...(typedInterfaceMemberOwners('LevelController').get('worldFlag') ?? [])].map(owner => Number(owner.slice(1))),
+    'every worldFlag implementation supplies discoverable flag answers',
+  );
   expect([...computedFlagOwners.keys()].sort()).toEqual(Object.keys(flagOwners).sort());
   for (const [flag, seam] of Object.entries(flagOwners))
     assertOwnerSet([...(computedFlagOwners.get(flag) ?? [])], seam.levels, `LevelController.worldFlag(${flag}) owner`);
-
 });
 
 test('LevelPackage singleton members are inventoried with exact type-discovered owners', () => {
   const owners = typedLevelPackageMemberOwners();
   const program = architectureProgram();
   const checker = program.getTypeChecker();
-  const declaration = program.getSourceFiles().flatMap(source => source.statements).find(node => isInterfaceDeclaration(node) && node.name.text === 'LevelPackage')!;
-  expect([...owners.keys()].sort(), 'every LevelPackage member is discovered').toEqual(checker.getPropertiesOfType(checker.getTypeAtLocation(declaration)).map(property => property.name).sort());
-  const singleton = [...owners].filter(([, levels]) => levels.size === 1).map(([name]) => name).sort();
+  const declaration = program
+    .getSourceFiles()
+    .flatMap(source => source.statements)
+    .find(node => isInterfaceDeclaration(node) && node.name.text === 'LevelPackage')!;
+  expect([...owners.keys()].sort(), 'every LevelPackage member is discovered').toEqual(
+    checker
+      .getPropertiesOfType(checker.getTypeAtLocation(declaration))
+      .map(property => property.name)
+      .sort(),
+  );
+  const singleton = [...owners]
+    .filter(([, levels]) => levels.size === 1)
+    .map(([name]) => name)
+    .sort();
   expect(singleton, 'every single-owner LevelPackage member is declared').toEqual(Object.keys(levelSeams.packageMembers).sort());
   for (const [member, seam] of Object.entries(levelSeams.packageMembers))
     expect([...(owners.get(member) ?? [])].sort(), `LevelPackage.${member} owners`).toEqual(seamLevelLabels(seam.levels));
 });
+
+function bindContractSeams(
+  program: ts.Program,
+  fields: ReadonlyMap<ts.Symbol, string>,
+  owners: ReadonlyMap<string, ReadonlySet<string>>,
+  declarations: Record<string, { readonly levels: readonly number[] }>,
+): void {
+  const checker = program.getTypeChecker();
+  const roots = program
+    .getSourceFiles()
+    .flatMap(source => source.statements)
+    .filter(isInterfaceDeclaration);
+  const contracts: [string, [string, { readonly levels: readonly number[] }][]][] = [
+    [
+      'LevelSimHooks',
+      Object.entries(levelSeams.hooks)
+        .filter(([name]) => name.startsWith('hooks.'))
+        .map(([name, seam]) => [name.slice(6).replace(/\(.*\)$/, ''), seam]),
+    ],
+    ['LevelVehiclePolicy', Object.entries(levelSeams.vehiclePort)],
+    ['LevelController', Object.entries(levelSeams.controllerContracts.LevelController.memberOwners)],
+    [
+      'LevelPresentation',
+      Object.entries(levelViewSeams)
+        .filter(([name]) => name.startsWith('presentation.'))
+        .map(([name, seam]) => [name.slice('presentation.'.length), seam]),
+    ],
+    [
+      'LevelView',
+      Object.entries(levelViewSeams)
+        .filter(([name]) => name.startsWith('LevelView.'))
+        .map(([name, seam]) => [name.slice('LevelView.'.length), seam]),
+    ],
+    [
+      'LevelViews',
+      Object.entries(levelViewSeams)
+        .filter(([name]) => name.startsWith('LevelViews.'))
+        .map(([name, seam]) => [name.slice('LevelViews.'.length), seam]),
+    ],
+  ];
+  for (const [name, seams] of contracts) {
+    const root = roots.find(node => node.name.text === name)!;
+    for (const [path, seam] of seams) {
+      let type = checker.getTypeAtLocation(root),
+        symbol: ts.Symbol | undefined;
+      for (const part of path.split('.')) {
+        symbol = checker.getNonNullableType(type).getProperty(part);
+        const declaration = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+        if (!symbol || !declaration) throw new Error(`Missing ${name}.${path}`);
+        type = checker.getTypeOfSymbolAtLocation(symbol, declaration);
+      }
+      const field = symbol && fields.get(architectureRootSymbol(checker, symbol));
+      if (field && owners.has(field)) declarations[field] = seam;
+    }
+  }
+}
 
 test('single-level writers of public world systems fields stay on the shared allowlist', () => {
   const runtimeOwners = sharedRuntimeOwners();
@@ -517,12 +653,19 @@ test('single-level writers of public world systems fields stay on the shared all
       if (seam) declarations[field] = seam;
     }
     if (member?.startsWith('LevelCampaign.')) {
-      const seam = (levelSeams.controllerContracts.LevelCampaign.memberOwners as Readonly<Record<string, { readonly levels: readonly number[] }>>)[member.slice('LevelCampaign.'.length)];
+      const seam = (
+        levelSeams.controllerContracts.LevelCampaign.memberOwners as Readonly<Record<string, { readonly levels: readonly number[] }>>
+      )[member.slice('LevelCampaign.'.length)];
       if (seam) declarations[field] = seam;
     }
   }
+  bindContractSeams(program, recordFields, runtimeOwners, declarations);
+  for (const [field, seam] of Object.entries(levelViewSeams)) if (field.startsWith('src/')) declarations[field] = seam;
   const auditedOwners = new Map([...runtimeOwners].filter(([field]) => !neutralFields.has(field)));
-  expect(undeclaredSharedRuntimeFields(auditedOwners, stateRecordDeclarations(auditedOwners, declarations)), 'shared typed field owners require explicit declarations').toEqual([]);
+  expect(
+    undeclaredSharedRuntimeFields(auditedOwners, stateRecordDeclarations(auditedOwners, declarations), runtimeOwners.singleValueFields),
+    'shared typed field owners require explicit declarations',
+  ).toEqual([]);
   const writers = typedLevelFieldWriters();
   const singleWriter = [...writers]
     .filter(([, owners]) => owners.size === 1)
@@ -891,8 +1034,13 @@ function assertSentinelRules(): void {
   try {
     mkdirSync(resolve(fixtureRoot, 'src/sim/level'), { recursive: true });
     mkdirSync(resolve(fixtureRoot, 'src'), { recursive: true });
-    writeFileSync(resolve(fixtureRoot, 'src/sim/level/levelRules.ts'), 'export interface LevelRules { followers: { startDelayScale: number } }');
-    writeFileSync(resolve(fixtureRoot, 'src/derived.ts'), `import type { LevelRules } from './sim/level/levelRules';
+    writeFileSync(
+      resolve(fixtureRoot, 'src/sim/level/levelRules.ts'),
+      'export interface LevelRules { followers: { startDelayScale: number } }',
+    );
+    writeFileSync(
+      resolve(fixtureRoot, 'src/derived.ts'),
+      `import type { LevelRules } from './sim/level/levelRules';
 const rules: LevelRules = { followers: { startDelayScale: 1 } };
 const leaf = rules.followers.startDelayScale;
 const extra = leaf - 0;
@@ -901,7 +1049,8 @@ const rounded = Math.round(10 * leaf);
 if (rounded <= 0) void 0;
 const bounded = Math.min(leaf, Math.max(leaf + 1, leaf / 2));
 if (bounded <= 0) void 0;
-`);
+`,
+    );
     const derived = ruleSentinels(['src/derived.ts'], fixtureRoot);
     expect(derived.map(item => item.path)).toEqual(['followers.startDelayScale', 'followers.startDelayScale', 'followers.startDelayScale']);
   } finally {
