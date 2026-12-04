@@ -199,7 +199,7 @@ export class Game {
         levelViews,
       ),
     );
-    this.ui = new GameUI(this, levelViews);
+    this.ui = new GameUI(this, levelViews); this.view.attachHud(this.ui.hud);
     this.transition = new LevelTransition(id => {
       void this.loadLevel(id).catch(() => {});
     });

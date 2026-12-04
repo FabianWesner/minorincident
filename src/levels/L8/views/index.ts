@@ -52,8 +52,11 @@ class ZooMissionUI implements LevelView {
       if (host.world.level?.id === 'L8' && frame.mission.def.id === 'L8' && frame.mission.state.phase === 'retry' && frame.mission.state.failure === 'target-destroyed')
         ui.setRetryFailure(frame.mission, 'The armored vehicle was destroyed');
       if (frame.mission.state.phase === 'playing' && frame.objective && host.world.entities.get(1) && sanctuaryResting(frame.mission))
-        ui.showObjectiveDistance(sanctuaryText(frame.mission), null);
-      if (frame.mission.state.phase === 'playing' && !frame.objective) ui.hideObjective();
+        host.presentObjectiveText(sanctuaryText(frame.mission));
+      if (frame.mission.state.phase === 'playing' && !frame.objective) {
+        ui.hideObjective();
+        host.hideObjectiveTracker();
+      }
       if (frame.objectiveChanged && frame.objective && !frame.boundary) ui.announce(frame.objective.text);
     });
   }

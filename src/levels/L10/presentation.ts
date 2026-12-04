@@ -94,15 +94,15 @@ export const levelTenPresentation: LevelPresentation = {
     },
   },
   camera: {
-    occlusion: (world, at) =>
-      world.scenario === 'L10'
-        ? { wholeBuildings: true, keepWhole: at.x >= 2990 && at.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth' }
-        : undefined,
+    occlusion: (_world, at) => ({
+      wholeBuildings: true,
+      keepWhole: at.x >= 2990 && at.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth',
+    }),
   },
   story: {
     speaking: (world, id) => {
       const subtitle = world.systems.missions?.state.subtitle;
-      if (world.scenario !== 'L10' || !subtitle) return false;
+      if (!subtitle) return false;
       const speaker = subtitle.until > world.tick ? inPersonSpeaker[subtitle.id] : undefined;
       if (!speaker) return false;
       return world.systems.missions!.state.actors[`hangar-${speaker}`] === id;
@@ -111,7 +111,6 @@ export const levelTenPresentation: LevelPresentation = {
   },
   objective: {
     marker: mission => {
-      if (mission.def.id !== 'L10') return undefined;
       if (mission.state.steps.mega?.status === 'active') return mission.def.anchors['cure-console'] ?? null;
       const marker = mission.state.marker;
       if (!marker) return undefined;
@@ -133,6 +132,6 @@ export const levelTenPresentation: LevelPresentation = {
     text: mission => cureFinaleText(mission) ?? undefined,
   },
   hud: {
-    survivorPanel: world => (world.systems.missions?.def.id === 'L10' ? { kind: 'none' } : undefined),
+    survivorPanel: () => ({ kind: 'none' }),
   },
 };

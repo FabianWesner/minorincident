@@ -31,7 +31,6 @@ export interface MissionUIFrame {
 /** Mission-only UI; progression choices and the full combat HUD remain E13/E14 consumers. */
 export class MissionUI {
   readonly root = document.createElement('div');
-  private readonly tracker = document.createElement('div');
   private readonly subtitle = document.createElement('div');
   private readonly toast = document.createElement('div');
   private readonly marker = document.createElement('div');
@@ -64,7 +63,6 @@ export class MissionUI {
   ) {
     for (const [name, element] of Object.entries({
       root: this.root,
-      tracker: this.tracker,
       subtitle: this.subtitle,
       toast: this.toast,
       marker: this.marker,
@@ -78,8 +76,6 @@ export class MissionUI {
       element.dataset.testid = `mission-${name}`;
     this.root.className = 'mission-ui';
     this.root.hidden = true;
-    this.tracker.className = 'mission-tracker';
-    this.tracker.setAttribute('aria-live', 'polite');
     this.subtitle.className = 'mission-subtitle';
     this.subtitle.setAttribute('role', 'status');
     this.toast.className = 'mission-toast';
@@ -123,7 +119,7 @@ export class MissionUI {
       this.rows.set(key, value);
     }
     this.panel.append(this.heading, this.detail, this.result, this.button);
-    this.root.append(this.tracker, this.map, this.marker, this.subtitle, this.toast, this.panel);
+    this.root.append(this.map, this.marker, this.subtitle, this.toast, this.panel);
     document.querySelector('#game')!.append(this.root);
     this.subtitleLayout = new ResizeObserver(this.positionCaptions);
     this.subtitleLayout.observe(this.subtitle);
@@ -180,7 +176,6 @@ export class MissionUI {
     attribute(this.subtitle, 'data-line-id', state.subtitle?.id ?? '');
     setHidden(this.panel, playing || !!cinematic);
     if (this.panel.hidden && this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
-    setHidden(this.tracker, !playing);
     setHidden(this.map, !playing);
     setHidden(this.result, state.phase !== 'result');
     if (this.phase !== state.phase) this.showPhase(mission);
@@ -189,20 +184,11 @@ export class MissionUI {
     const view = objectiveView(mission, player?.transform),
       objective = view.active,
       anchor = view.anchor;
-    // No turn-by-turn street route.
-    const cellarDistance: number | null = null;
-    setHidden(
-      this.routePin,
-      cellarDistance === null || (!!anchor && Math.hypot(this.cellarTurn.x - anchor.x, this.cellarTurn.z - anchor.z) < 2),
-    );
+    setHidden(this.routePin, true);
     setHidden(this.marker, storyShot || storyHidesHud(this.world) || !playing || !anchor || !player);
     let objectiveChanged = false, boundary = false;
     if (player && objective && playing) {
       // The route marker may follow a walkable waypoint while the distance stays measured to the objective.
-      const distance = cellarDistance ?? view.distance;
-      this.text(this.tracker, `${view.text}${distance === null ? '' : ` · ${Math.round(distance)}\u00a0m`}`);
-      attribute(this.tracker, 'data-objective', objective.id);
-      attribute(this.tracker, 'data-distance', distance === null ? '' : String(distance));
       if (this.active !== objective.id) {
         this.active = objective.id;
         objectiveChanged = true;
@@ -224,17 +210,12 @@ export class MissionUI {
     this.observers.add(observer);
     return () => this.observers.delete(observer);
   }
-  hideObjective(): void { this.tracker.hidden = this.map.hidden = true; }
+  hideObjective(): void { this.map.hidden = true; }
   hidePanel(): void {
     this.panel.hidden = true;
     if (this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
   }
   announce(text: string): void { this.text(this.toast, `New objective: ${text}`); }
-  showCompletedObjective(text: string): void { this.text(this.tracker, `✓ ${text}`); }
-  showObjectiveDistance(text: string, distance: number | null): void {
-    this.text(this.tracker, `${text}${distance === null ? '' : ` · ${Math.round(distance)}\u00a0m`}`);
-    attribute(this.tracker, 'data-distance', distance === null ? '' : String(distance));
-  }
   setFullFrame(enabled: boolean): void { this.root.classList.toggle('is-full-frame', enabled); }
   /** Present a level-owned explanation on the shared retry card. */
   setRetryFailure(mission: Mission, failure: string): void {
@@ -365,10 +346,6 @@ export class MissionUI {
     this.root.hidden = true;
     this.routePin.hidden = true;
     this.phase = this.active = '';
-    this.tracker.textContent = '';
-    this.tracker.hidden = true;
-    this.tracker.removeAttribute('data-objective');
-    this.tracker.removeAttribute('data-distance');
     this.toast.textContent = '';
     this.toast.hidden = true;
     this.marker.hidden = true;

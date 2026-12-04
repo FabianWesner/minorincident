@@ -37,7 +37,7 @@ export function bossWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget 
   root.append(name, track);
   container.append(root, action);
   const stop = world.events.on('checkpoint.set', event => {
-    if (event.type === 'checkpoint.set' && world.scenario === 'L10')
+    if (event.type === 'checkpoint.set')
       host.showToast(`Checkpoint — ${checkpointName(world.level, event.id)}`, event.tick + 240);
   }, 20);
   return {
@@ -69,7 +69,7 @@ export function bossWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget 
         text(tracker.element, devicePrompt(line, document.body.classList.contains('touch-ui')));
       }
       const state = mission?.state;
-      const mega = world.scenario === 'L10' && state?.states['cure-installed'] && !state.states['cure-released']
+      const mega = state?.states['cure-installed'] && !state.states['cure-released']
         ? world.systems.megaPursuit?.entity() : undefined;
       const player = world.entities.get(1);
       const show = !!mega && !!player && mega.health.current > 0 && !mega.hidden && !mega.infected?.hidden &&

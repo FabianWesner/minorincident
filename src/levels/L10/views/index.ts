@@ -70,11 +70,11 @@ class LevelTenSetPieces implements LevelView {
     this.host
       .character()
       ?.showStoryProp(
-        !!(state?.id === 'L10' && state.items.includes('cure-canister') && state.states['cure-carried'] && !state.states['cure-installed']),
+        !!(state?.items.includes('cure-canister') && state.states['cure-carried'] && !state.states['cure-installed']),
       );
     for (const id of l10EncountersOf(world)?.state.convoyCrates ?? [])
       this.host.interactions()?.presentInteraction(id, { assetId: 'prop.crates' });
-    const tide = world.systems.missions?.def.id === 'L10' && !!world.systems.missions.state.cureFront;
+    const tide = !!world.systems.missions?.state.cureFront;
     if (tide !== this.tideActive) {
       this.tideActive = tide;
       corpseLayout(world).configureGroundSearch(tide ? tideSearch : undefined);
@@ -98,19 +98,19 @@ class LevelTenSetPieces implements LevelView {
     this.motions.clear();
     this.idleClips.clear();
     this.conversations.clear();
-    if (world.scenario === 'L10' && voss !== undefined) this.obstacles.set(voss, [cureHangar.canister, cureHangar.terminal]);
+    if (voss !== undefined) this.obstacles.set(voss, [cureHangar.canister, cureHangar.terminal]);
     const state = world.systems.missions?.state,
       tick = state?.counters['hangar-line-ticks'] ?? 0;
     if (state?.subtitle?.id === 'L10.voss-delivery' && tick >= 300 && tick < 480) {
       const gesture: TalkGesture = { clip: 'npc-gesture', yaw: 0, weight: Math.min(1, (tick - 300) / 30, (480 - tick) / 30) };
       for (const entity of world.entities.iterate()) if (entity.civilian) this.gestures.set(entity.id, gesture);
     }
-    if (world.scenario === 'L10' && state)
+    if (state)
       for (const role of ['hangar-researcher', 'hangar-guard-west', 'hangar-guard-east']) {
         const entity = world.entities.get(state.actors[role]);
         if (entity) this.motions.set(entity.id, workMotion(entity, world.tick));
       }
-    if (world.scenario === 'L10' && state)
+    if (state)
       for (const role of ['voss', 'ruiz', 'researcher', 'sam', 'guard-west', 'guard-east']) {
         const entity = world.entities.get(state.actors[`hangar-${role}`]),
           c = entity?.civilian;
@@ -120,7 +120,7 @@ class LevelTenSetPieces implements LevelView {
             waitingIdle(entity.id, c.ally ? 'rifle' : entity.appearance?.handProp, c.state === 'hide' || c.state === 'flee'),
           );
       }
-    if (world.scenario === 'L10' && state) {
+    if (state) {
       const player = world.entities.get(1)?.transform,
         line = state.counters['hangar-line'];
       if (
@@ -153,7 +153,6 @@ class LevelTenSetPieces implements LevelView {
     if (!lighting) return;
     const loadout = world.systems.combat?.runner.loadout;
     const on =
-      world.scenario === 'L10' &&
       !world.systems.missions?.state.states['cure-released'] &&
       !world.systems.mountedGun?.mounted &&
       !!(loadout && actionTraits(loadout.current(loadout.state.selectedSide).id)?.view?.torch);
@@ -184,9 +183,9 @@ class LevelTenSetPieces implements LevelView {
       state = world.systems.missions?.state;
     if (!districts) return;
     if (this.host.world.entities.get(1)?.survivor)
-      districts.hideAsset('prop.cure-canister-pedestal', state?.id === 'L10' && state.items.includes('cure-canister'));
-    if (state?.id === 'L10') districts.setMachineryActive(!!state.states['cure-released']);
-    const encounters = world.scenario === 'L10' ? l10EncountersOf(world) : null;
+      districts.hideAsset('prop.cure-canister-pedestal', !!state?.items.includes('cure-canister'));
+    if (state) districts.setMachineryActive(!!state.states['cure-released']);
+    const encounters = l10EncountersOf(world);
     if (!encounters) return;
     const fallAt = encounters.state.billboardFallAt,
       openAt = encounters.state.hospitalOpenAt;
@@ -220,7 +219,7 @@ class LevelTenSetPieces implements LevelView {
       lighting = this.host.lighting(),
       front = world.systems.missions?.state.cureFront;
     if (!lighting) return;
-    if (weatherDrawn && courier && world.scenario === 'L10')
+    if (weatherDrawn && courier)
       cureRoadDust(lighting, front ? 0 : Math.max(0, Math.min(1, (courier.x - 2880) / 120, (3650 - courier.x) / 120)));
     if (front) cureDawn(lighting, front.elapsed / (8 * 60));
   }
@@ -296,15 +295,14 @@ class LevelTenEnding implements LevelView {
     groundTide.radius.value = tide?.radius ?? -1;
     if (tide) groundTide.origin.value.set(tide.fronts[0].x, tide.fronts[0].z);
     const consoleAt = world.systems.missions?.def.anchors['cure-console'];
-    const level = world.scenario === 'L10';
-    if (!this.panoramaStaged && level && consoleAt && world.systems.chunks?.resident(consoleAt.x, consoleAt.z)) {
+    if (!this.panoramaStaged && consoleAt && world.systems.chunks?.resident(consoleAt.x, consoleAt.z)) {
       const root = this.host.districts()?.prepareOverview();
       if (root) {
         this.panoramaStaged = true;
         this.host.stageWarmup(root);
       }
     }
-    if (level && world.systems.missions?.state.states['cure-installed'] && materials && !this.ending) {
+    if (world.systems.missions?.state.states['cure-installed'] && materials && !this.ending) {
       this.ending = new LevelTenEndingView(world, scene, materials, model => this.host.warmHidden(model), this.host.quality() === 'low');
       scene.add(this.ending);
     }
@@ -359,7 +357,7 @@ class LevelTenCamera implements LevelView {
       view.epilogueScale = 1 + 1.3 * k * k * (3 - 2 * k);
     }
     const reveal =
-      world.scenario === 'L10' && world.systems.missions?.state.states['mega-reveal-active'] ? world.systems.megaPursuit?.entity() : null;
+      world.systems.missions?.state.states['mega-reveal-active'] ? world.systems.megaPursuit?.entity() : null;
     if (reveal && !view.spot) {
       const at = player.transform;
       // Lean toward the Mega but keep the courier near the centre (she was pushed off screen while being attacked).
@@ -414,7 +412,6 @@ export const levelTenViews: LevelViews = {
       ];
     }
     if (stage === 'setup') {
-      if (host.world.scenario !== 'L10') return [];
       const qa = host.wideFraming();
       const wide =
         qa && qa.every(Number.isFinite) ? { scale: qa[0] ?? l10RoadFraming.scale, fovDeg: qa[1] ?? l10RoadFraming.fovDeg } : l10RoadFraming;
@@ -432,7 +429,7 @@ export const levelTenViews: LevelViews = {
     }
     if (stage !== 'actors') return [];
     const views: LevelView[] = [];
-    if (host.world.scenario === 'L10' && host.materials) {
+    if (host.materials) {
       const perimeter = new L10Perimeter(host.world, host.materials);
       views.push({ object: perimeter, update: () => perimeter.update(), dispose: () => perimeter.dispose() });
       const arena = new L10Arena(host.world, host.materials);

@@ -256,6 +256,7 @@ export class Hud {
   }
   private buildTracker(): void {
     this.tracker.className = 'hud-tracker hud-panel';
+    this.tracker.setAttribute('aria-live', 'polite');
     this.tracker.append(this.trackerText, this.survivorText, this.cueText);
     this.detail.className = 'hud-objective-detail hud-panel';
     this.detail.setAttribute('aria-label', 'Current objective');
@@ -426,7 +427,7 @@ export class Hud {
       wasHidden = bark.hidden;
     bark.hidden = false;
     const b = bark.getBoundingClientRect();
-    for (const panel of document.querySelectorAll<HTMLElement>('.hud-tracker, .mission-tracker, .mission-toast')) {
+    for (const panel of document.querySelectorAll<HTMLElement>('.hud-tracker, .mission-toast')) {
       if (panel.hidden || !panel.offsetParent) continue;
       const r = panel.getBoundingClientRect();
       if (b.right < r.left || b.left > r.right || b.bottom < r.top || b.top > r.bottom) continue;
@@ -635,6 +636,9 @@ export class Hud {
       attribute(this.interaction, 'data-progress', '0');
     }
   }
+  presentObjectiveText(value: string): void { this.objectiveText = value; }
+  presentObjectiveDistance(value: number | null): void { this.objectiveDistance = value; }
+  hideObjectiveTracker(): void { this.tracker.hidden = this.map.hidden = true; }
   /** Install the active level's HUD widget before it receives events or updates. */
   private ensureLevelWidget(): void {
     const level = this.game.world.level?.id;

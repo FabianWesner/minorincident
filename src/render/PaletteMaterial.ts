@@ -174,7 +174,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       const ownHue = surface.div(luminance(surface).max(0.02)).mul(luminance(result));
       const bodyColour = this.figureFillNeutral.mul(body).mul(fresnel.oneMinus()).mul(0.85);
       result.assign(mix(result, ownHue, bodyColour));
-      const ceiling = mix(0.1, 0.05, lighting.subwayDarkness).add(this.animalNightRead.mul(0.3));
+      const ceiling = mix(0.1, 0.05, lighting.undergroundDarkness).add(this.animalNightRead.mul(0.3));
       result.mulAssign(mix(1, ceiling.div(luminance(result).max(ceiling)), body));
     }
     result.addAssign(this.hitFlash);
@@ -473,7 +473,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   ): void {
     const { lighting, nodes, emissive, figureFillAmount } = p;
     if (!emissive)
-      If(lighting.subwayDarkness.greaterThan(0), () => {
+      If(lighting.undergroundDarkness.greaterThan(0), () => {
         const offset = positionWorld.xz.sub(lighting.hero.xz),
           reach = offset.length();
         const facing = offset.dot(lighting.headlampAim).div(reach.max(0.01));
@@ -493,11 +493,11 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
         const figureEmergency = surface
           .mul(float(0.065).div(luminance(surface).max(0.08)))
           .mul(max(this.movingFigure, figureFillAmount.greaterThan(0).select(1, 0)));
-        const emergency = max(surface.max(vec3(0.05)).mul(lighting.subwayFill), figureEmergency)
+        const emergency = max(surface.max(vec3(0.05)).mul(lighting.undergroundFill), figureEmergency)
           .mul(normalWorld.y.abs().mul(0.45).add(0.55))
           .mul(positionWorld.y.smoothstep(0.15, 0.3));
         const dark = max(mix(vec3(luminance(result)).mul(0.5).add(0.012), result, colour), emergency);
-        result.assign(mix(result, dark, lighting.subwayDarkness));
+        result.assign(mix(result, dark, lighting.undergroundDarkness));
       });
   }
   private courierGrade(
@@ -508,7 +508,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   ) {
     const { lighting, emissive, mode, flags, figureFillAmount } = p;
     const graded = float(1).toVar();
-    const courierRead = this.heroFigure.mul(max(lighting.heroSurfaceFill.greaterThan(0).select(1, 0), lighting.subwayDarkness));
+    const courierRead = this.heroFigure.mul(max(lighting.heroSurfaceFill.greaterThan(0).select(1, 0), lighting.undergroundDarkness));
     if (!emissive && mode & flags.hero) {
       // Underground uses the same local separation on low, where the flashlight has no shadow.
       // A soft contact shade separates the courier from the night road without
@@ -519,8 +519,8 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
         .smoothstep(4.5, 0.6)
         .mul(normalWorld.y.smoothstep(0.5, 0.9))
         .mul(this.movingFigure.oneMinus())
-        .mul(max(lighting.heroSurfaceFill.greaterThan(0).select(1, 0), lighting.subwayDarkness));
-      result.mulAssign(contact.mul(lighting.subwayDarkness.mul(-0.08).sub(0.6)).add(1));
+        .mul(max(lighting.heroSurfaceFill.greaterThan(0).select(1, 0), lighting.undergroundDarkness));
+      result.mulAssign(contact.mul(lighting.undergroundDarkness.mul(-0.08).sub(0.6)).add(1));
       // The same local shade reaches the figures pressed around her (followers, corgi), so the
       // courier's own key light separates her from the crowd instead of a whitening lift.
       const crowded = positionWorld.xz
@@ -529,7 +529,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
         .smoothstep(3.4, 1.6)
         .mul(figureFillAmount.greaterThan(0).select(1, 0))
         .mul(this.heroFigure.oneMinus())
-        .mul(max(lighting.heroSurfaceFill.greaterThan(0).select(1, 0), lighting.subwayDarkness));
+        .mul(max(lighting.heroSurfaceFill.greaterThan(0).select(1, 0), lighting.undergroundDarkness));
       result.mulAssign(crowded.mul(-0.55).add(1));
       If(courierRead.greaterThan(0), () => {
         // Hue-preserving albedo lift: scale RGB together so HSV hue/saturation stay authored
@@ -560,7 +560,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
           mix(
             keyed,
             tint,
-            band.mul(lighting.heroRim.add(lighting.subwayDarkness.mul(0.2)).mul(lift.mul(0.5).add(1)).mul(3.6)).clamp(0, 0.8),
+            band.mul(lighting.heroRim.add(lighting.undergroundDarkness.mul(0.2)).mul(lift.mul(0.5).add(1)).mul(3.6)).clamp(0, 0.8),
           ),
         );
       }).Else(() => {

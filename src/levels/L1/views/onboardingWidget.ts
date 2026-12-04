@@ -7,7 +7,7 @@ import type { GameEvent } from '../../../sim/world/types';
 export function onboardingWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget {
   const root = document.createElement('div');
   const suppressCaptionedBark = (event: GameEvent): void => {
-    if ((event.type === 'civilian.bark' || event.type === 'ally.callout') && world.level?.id === 'L1' &&
+    if ((event.type === 'civilian.bark' || event.type === 'ally.callout') && world.systems.missions?.state.l1 &&
       world.systems.missions?.state.l1?.say?.id === event.id) host.suppressBark(event);
   };
   const stops = [world.events.on('civilian.bark', suppressCaptionedBark, 19), world.events.on('ally.callout', suppressCaptionedBark, 19)];
@@ -16,10 +16,10 @@ export function onboardingWidget(world: SimWorld, host: LevelHudHost): LevelHudW
     update() {
       const player = world.entities.get(1);
       const mission = world.systems.missions;
-      const completed = world.level?.id === 'L1' ? completedObjective(mission) : undefined;
+      const completed = mission?.state.l1 ? completedObjective(mission) : undefined;
       if (completed) host.presentCompletedObjective(completed.text);
       if (mission && player && !player.weapons?.LEFT && !player.weapons?.RIGHT) host.weaponPanel.hidden = false;
-      if (mission?.def.id !== 'L1' || !player) {
+      if (!mission?.state.l1 || !player) {
         host.onboarding.setNotice(undefined);
         return;
       }

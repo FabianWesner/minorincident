@@ -16,7 +16,7 @@ class ObjectiveDistance implements LevelView {
     this.stop = ui?.onUpdated(({ mission, objective }) => {
       const distance = objectiveDistance(host.world);
       if (distance !== undefined && objective && mission.state.phase === 'playing' && host.world.entities.get(1))
-        ui.showObjectiveDistance(objectiveText(mission, objective.text), distance);
+        host.presentObjectiveText(objectiveText(mission, objective.text));
     });
   }
   update(): void {

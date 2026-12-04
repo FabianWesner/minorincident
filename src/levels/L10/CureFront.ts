@@ -20,12 +20,10 @@ export class CureFront {
     const origin = def.anchors['cure-console'];
     if (!origin) return;
     const fronts = [{ x: origin.x, z: origin.z, distance: 0 }];
-    // Scene Lab/custom arenas have their own local console; production branches reuse the authored route.
-    if (world.scenario === 'L10')
-      for (const node of [...curePursuitRoute.nodes].reverse()) {
-        const previous = fronts.at(-1)!;
-        fronts.push({ x: node.x, z: node.z, distance: previous.distance + dHypot(node.x - previous.x, node.z - previous.z) });
-      }
+    for (const node of [...curePursuitRoute.nodes].reverse()) {
+      const previous = fronts.at(-1)!;
+      fronts.push({ x: node.x, z: node.z, distance: previous.distance + dHypot(node.x - previous.x, node.z - previous.z) });
+    }
     state.cureFront = { releasedAt: world.tick, elapsed: 0, radius: 0, fronts, affectedIds: [] };
     const campaign = world.systems.progression?.campaign;
     if (campaign) {

@@ -494,7 +494,7 @@ test('one-caller LevelViewHost commands are declared view seams', () => {
   ).toBe(true);
   const owners = typedHostMembers('LevelViewHost', process.cwd(), architectureProgram(), true);
   const singleCallers = [...owners]
-    .filter(([, levels]) => levels.size === 1)
+    .filter(([name, levels]) => levels.size === 1 && !sharedLevelCapabilities[name])
     .map(([name]) => name)
     .sort();
   const declared = Object.keys(levelViewSeams)

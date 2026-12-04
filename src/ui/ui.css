@@ -36,7 +36,7 @@ body.full-ui:not([data-ui-screen=game]) [data-touch-controls],body.full-ui:not([
 .full-ui .mission-panel h1{font-size:calc(28px * var(--text-scale))}
 .full-ui .mission-panel button{min-height:56px}
 .full-ui .mission-subtitle{font-size:calc(18px * var(--text-scale));bottom:calc(190px * var(--text-scale))}
-.full-ui .mission-tracker,.full-ui .mission-minimap,.full-ui .mission-toast{display:none!important}
+.full-ui .full-ui .mission-minimap,.full-ui .mission-toast{display:none!important}
 .full-ui [data-touch-controls]{z-index:26;bottom:max(16px,env(safe-area-inset-bottom))!important;right:max(16px,env(safe-area-inset-right))!important}
 .full-ui [data-touch-action]{width:64px;height:64px;font-size:14px;border-color:#f8bf70!important}
 .hud{position:fixed;inset:0;z-index:20;pointer-events:none;color:var(--ui-ink);font-size:calc(14px * var(--text-scale));font-weight:700}
@@ -239,7 +239,7 @@ body[data-ui-screen=pause] .restart-confirm{display:flex;flex-wrap:wrap;align-it
 .restart-confirm[hidden]{display:none!important}
 body[data-ui-screen=pause] .restart-confirm span{font-size:calc(15px * var(--text-scale));color:#fff}
 body.ui-hidden .menus,body.ui-hidden .hud,body.ui-hidden .mission-ui,body.ui-hidden [data-touch-controls],body.ui-hidden .hud-stick-zone,body.ui-hidden [data-testid=pause-button]{display:none!important}
-body.full-ui.cinematic-ui :is(.hud,.onboarding,.mission-tracker,.mission-minimap,.mission-marker,.mission-toast,[data-touch-controls],[data-touch-stick],[data-input-hint],[data-testid=walk-hint],[data-testid=pause-button]){display:none!important}
+body.full-ui.cinematic-ui :is(.hud,.onboarding,.mission-minimap,.mission-marker,.mission-toast,[data-touch-controls],[data-touch-stick],[data-input-hint],[data-testid=walk-hint],[data-testid=pause-button]){display:none!important}
 /* The pause bar sits centred between the vitals (left, ~320 px) and the minimap (right, ~190 px); narrow screens and phones drop it below the top HUD row. */
 body[data-ui-screen=pause] .menu-pause{max-width:min(640px,calc(100vw - 760px))}
 @media(max-width:1100px),(pointer:coarse){
@@ -331,7 +331,7 @@ body.ui-hidden [data-testid=home-button]{display:none!important}
 /* Debug tools get their own row above every game overlay, including letterboxing. */
 body.debug-tools{--debug-row:44px}
 body.debug-tools:has([data-input-controls][open], [data-audio-controls][open]){--debug-row:320px}
-body.debug-tools :is(.hud-vitals,.hud-map,.hud-tracker,.hud-companion,.hud-durability-panel,.hud-survivor-vitals,.mission-tracker,.mission-minimap,.mission-toast,.onboarding,[data-testid=home-button]){margin-top:var(--debug-row)}
+body.debug-tools :is(.hud-vitals,.hud-map,.hud-tracker,.hud-companion,.hud-durability-panel,.hud-survivor-vitals,.mission-minimap,.mission-toast,.onboarding,[data-testid=home-button]){margin-top:var(--debug-row)}
 body.debug-tools:has([data-input-controls][open], [data-audio-controls][open]) .story-bubble{top:calc(var(--debug-row) + 12px)!important;transform:translate(-50%,0)!important}
 body.debug-tools.touch-ui [data-testid=pause-button]{margin-top:var(--debug-row)}
 body.debug-tools [data-input-hint]{display:none}

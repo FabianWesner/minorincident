@@ -2,6 +2,13 @@
  * they have no owning level, may gain callers freely, and must not hide a shared branch selected for one level.
  * Discovery still uses checker symbols; unknown one-caller members fail until their behavior is reviewed. */
 export const sharedLevelCapabilities: Readonly<Record<string, string>> = {
+  'ActionView.prewarmActions': 'Prewarms supplied ordinary action programs for later use.',
+  'CharacterView.showHeadAccessory': 'Shows or hides the supplied courier head accessory.',
+  'HealthBars.setAlliedEntities': 'Supplies the ordinary allied actors whose health bars are visible.',
+  'Lighting.setGloom': 'Sets the shared lighting gloom coefficient.',
+  'MissionUI.announce': 'Presents supplied objective text through the shared mission toast.',
+  'MissionUI.hideObjective': 'Hides the shared objective tracker and map together.',
+  'LevelViewHost.hideObjectiveTracker': 'Hides the shared objective tracker and map together.',
   'DistrictView.updateArmyBoom': 'Presents a supplied gate opening fraction through the common district mechanism renderer.',
   'DistrictView.powerCircuits': 'Applies supplied asset circuit states through the common district mechanism renderer.',
   'VehicleView.selectOccupantPrewarmVehicle': 'Selects the supplied vehicle identifier for ordinary passenger rig warming.',

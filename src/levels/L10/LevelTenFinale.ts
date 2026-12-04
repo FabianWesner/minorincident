@@ -193,7 +193,7 @@ export function cureFinaleText(mission: Mission | null): string | null {
 }
 /** Short tool hints while the Mega fights: a fuel tank next to it, an armed gate. */
 function arenaHint(mission: Mission | null): string | null {
-  if (!mission || mission.def.id !== 'L10') return null;
+  if (!mission) return null;
   const { state, world } = mission,
     mega = world.systems.megaPursuit?.entity();
   if (
@@ -220,7 +220,6 @@ function arenaHint(mission: Mission | null): string | null {
 function cureFinaleBase(mission: Mission | null): string | null {
   if (!mission) return null;
   const { state, world, def } = mission;
-  if (def.id !== 'L10') return null;
   if (state.steps.epilogue?.status === 'active' && state.cureFront)
     return state.cureFront.elapsed < 8 * 60 ? 'Release the cure' : 'Minor Incident';
   if (state.steps.mega.status === 'active' && !state.states['mega-dead']) {
