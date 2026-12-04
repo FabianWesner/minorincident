@@ -1,7 +1,5 @@
 /** Owns the level's A/B tour staging, proof fields and optional fault fixtures. */
 import { ordinaryTourPolicy, type TourBrowserPolicy } from '../../../tour-browser-policy';
-import type { Object3D } from 'three/webgpu';
-import type { InstancedGroup } from '../../../../../src/render/InstancedGroup';
 export const tourPolicy = {
   ...ordinaryTourPolicy,
   level: 'L2',
@@ -20,15 +18,8 @@ export const tourPolicy = {
   },
   mutate({ g, stopId, enabled, mutations }: Parameters<TourBrowserPolicy['mutate']>[0]) {
     if (enabled('bench') && stopId === 'l2-ride-start') {
-      type Entry = {
-        id: string;
-        refs: Object3D[];
-        origin: [number, number];
-        hero: InstancedGroup;
-        near: InstancedGroup;
-        far: InstancedGroup;
-      };
-      const district = (g.view as unknown as { districts: { lodBatches: Entry[] } }).districts;
+      const district = g.view.diagnostics().districts;
+      if (!district) throw new Error('Mutation found no district view');
       const at = g.world.systems.missions!.def.anchors['l2-bench-2'];
       const benches = district.lodBatches
         .filter(e => e.id.includes('bench'))

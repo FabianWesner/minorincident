@@ -193,6 +193,10 @@ export class L3Props extends Group {
         }),
     );
   }
+  /** QA view of the static checkpoint passengers (GameView.diagnostics().levels). */
+  diagnostics() {
+    return { passengers: this.passengers };
+  }
   update(): void {
     const s = this.world.systems.missions?.state.l3,
       tick = this.world.tick;

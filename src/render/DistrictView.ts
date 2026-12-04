@@ -36,6 +36,7 @@ import { buildDistrict, DistrictParts, freezeBatch, type DressingEntry, type Lod
 import { DistrictOcclusion } from './district/DistrictOcclusion';
 import type { DistrictOverview, LevelViews } from './levelView';
 import { districtArts } from './districtArt';
+import type { DistrictDiagnostics } from './game/viewDiagnostics';
 
 // Repeated fence panels dominated V1 (109k faces in each view/shadow pass).
 // Preserve the adjacent panels; farther boards need their silhouette, not fine bevels.
@@ -50,6 +51,7 @@ const sandbagLodPolicy = { lod1From: 14, lod2From: 40, hysteresis: 2 };
 const heavyOnLow = (id: string) =>
   ((worldAssets[id] as { authoredLodTriangles?: { lod1?: number } }).authoredLodTriangles?.lod1 ?? 0) >= 50_000;
 
+/** QA view of the built district (GameView.diagnostics().districts). */
 /** Shared static instances; detailed prototypes stream only into the close view. */
 export class DistrictView extends Group {
   /** Built by load() (see district/DistrictBuild); the fields below alias its collections. */
@@ -867,12 +869,10 @@ export class DistrictView extends Group {
     }
   }
   /** Scene Lab probe: current detail band of every static instance (`culled` outside the frustum), district-local positions. */
-  lodState() {
-    return districtLodState(this.lodBatches);
-  }
-  placeholderDraws() {
-    return districtPlaceholderDraws(this.lodBatches);
-  }
+  /** The QA view of the built district's LOD batches. */
+  diagnostics(): DistrictDiagnostics { return { lodBatches: this.lodBatches }; }
+  lodState() { return districtLodState(this.lodBatches); }
+  placeholderDraws() { return districtPlaceholderDraws(this.lodBatches); }
   getState() {
     return {
       signs: [...this.parts.signs],

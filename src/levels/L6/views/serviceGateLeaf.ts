@@ -11,9 +11,8 @@ const assetId = 'prop.service-gate';
 const gateLeaf: InteractionObjectView = {
   assetId,
   async create(_entity: EntitySnapshot, lod: AssetQuality, registry: AssetRegistry) {
-    const object = await registry.loadAsset(assetId, lod);
-    prepare(object);
-    return object;
+    // InteractionView calls prepare() once after the load; preparing here too leaked the first frozen copies.
+    return registry.loadAsset(assetId, lod);
   },
   prepare,
   pose(entity, object) {
@@ -34,7 +33,7 @@ export const serviceGateObjects: InteractionObjectFactory = {
       model.visible = false;
       parent.add(model);
     }
-    return () => models.forEach(release);
+    return () => models.forEach(releaseGateLeaf);
   },
 };
 
@@ -61,7 +60,8 @@ function prepare(object: Object3D): void {
   object.userData.occluders = [...copies];
 }
 
-function release(object: Object3D): void {
+/** Frees the frozen material copies prepare() installed on one loaded model. */
+export function releaseGateLeaf(object: Object3D): void {
   for (const material of (object.userData.occluders as PaletteMaterial[] | undefined) ?? []) material.dispose();
   object.userData.occluders = undefined;
   object.removeFromParent();

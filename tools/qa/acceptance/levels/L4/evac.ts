@@ -28,14 +28,11 @@ export const evac = {
   async prepareCapture({ session, name, negative }) {
     if (negative && name === 'l4-bus0')
       await session.page.evaluate(() => {
-        const assets = (
-          window.__EVAC_GAME__!.view as unknown as {
-            entityAssets: { updatePassengers(): void; passengers: Map<number, { visible: boolean }> };
-          }
-        ).entityAssets;
-        assets.updatePassengers = () => {
+        // Negative fixture: every passenger copy stays hidden.
+        const assets = window.__EVAC_GAME__!.view.diagnostics().entityAssets!;
+        assets.setPassengerPlacement(() => {
           for (const copy of assets.passengers.values()) copy.visible = false;
-        };
+        });
       });
   },
   read: (_game, api) => {

@@ -38,6 +38,7 @@ import { Vector3, Vector4 } from 'three';
 import { Vfx } from './vfx/Vfx';
 import { DistrictView } from './DistrictView';
 import type { ProbeTargets, RenderProbes } from './RenderProbes';
+import { collectViewDiagnostics, type ViewDiagnostics } from './game/viewDiagnostics';
 import type { ViewQa } from '../presentation/ViewQa';
 import { loadMeasure } from '../assets/loadTiming';
 import { loadGate } from './assets/loadGate';
@@ -53,9 +54,7 @@ export class GameView implements Lifecycle {
   /** A story shot holds the camera (src/sim/missions/story.ts). */
   private cameraStops: (() => void)[] = [];
   /** Queue an explicit relocation; consume it after the simulation finishes restoring its pose and flags. */
-  snapCamera(): void {
-    this.cameraFrame.snap = true;
-  }
+  snapCamera(): void { this.cameraFrame.snap = true; }
   readonly view = new View();
   readonly camera = this.view.camera;
   renderer: Renderer;
@@ -77,12 +76,8 @@ export class GameView implements Lifecycle {
   /** Menu-time (speculative) load: pace heavy steps one per frame and yield to player input. */
   background = false;
   private scenePrepared = false;
-  freeze(keepUpdates = false): void {
-    this.renderFrame.freeze(keepUpdates);
-  }
-  unfreeze(): void {
-    this.renderFrame.unfreeze();
-  }
+  freeze(keepUpdates = false): void { this.renderFrame.freeze(keepUpdates); }
+  unfreeze(): void { this.renderFrame.unfreeze(); }
   get frozen(): boolean {
     return this.renderFrame.frozen;
   }
@@ -553,13 +548,13 @@ export class GameView implements Lifecycle {
       quality: () => this.quality,
       vfx: () => this.vfx,
       flashReduction: () => !!this.vfxSettings.flashReduction,
-      districts: this.districtScene,
-      actors: this.actors,
-      courier: this.courier,
-      missionUI: this.missionUI,
-      hud: this.hud,
-      revealState: this.revealState,
-      lightFrame: this.lightFrame,
+      districts: () => this.districtScene,
+      actors: () => this.actors,
+      courier: () => this.courier,
+      missionUI: () => this.missionUI,
+      hud: () => this.hud,
+      revealState: () => this.revealState,
+      lightFrame: () => this.lightFrame,
       warmHidden: batch => this.sceneWarmup.hidden(batch),
       stageWarmup: root => this.stageWarmup(root),
       prepareAround: (key, target, radius) => this.levelScene.prepareAround(key, target, radius),
@@ -674,6 +669,10 @@ export class GameView implements Lifecycle {
   private readonly drawnGround = (x: number, z: number) => this.districtScene.districts?.groundAt(x, z) ?? null;
   labProbes() {
     return this.actors.labProbes();
+  }
+  /** The read-only QA view of the presented scene: the typed port every acceptance/Scene Lab/perf tool measures. */
+  diagnostics(): ViewDiagnostics {
+    return collectViewDiagnostics({ actors: this.actors, districts: this.districtScene.districts, levels: this.levelScene });
   }
   renderDiagnostics() {
     return {

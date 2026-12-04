@@ -539,6 +539,10 @@ export const levelViewSeams = {
     levels: [1],
     reason: 'The tutorial suppresses a shared bark already represented by its level-owned story caption.',
   },
+  'LevelView.diagnostics': {
+    levels: [3],
+    reason: 'The L3 checkpoint props own their static coach passengers; QA reads them through this view diagnostic port.',
+  },
   'LevelView.power': { levels: [6], reason: 'The subway view answers the shared lighting pass with its authored metro circuits.' },
   'LevelView.rideFocus': { levels: [2], reason: 'The fire truck story ride supplies its authored passenger camera focus.' },
   'LevelView.courierPose': { levels: [10], reason: 'The finale supplies the courier pose during its authored cure ending.' },

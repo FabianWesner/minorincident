@@ -92,21 +92,12 @@ export const evac = {
     if (occluded && expected === 1)
       await session.page.evaluate(() => {
         const game = window.__EVAC_GAME__!;
-        const assets = (
-          game.view as unknown as {
-            entityAssets: {
-              updatePassengers(): void;
-              passengers: Map<number, { visible: boolean; pose(seat: unknown, wheel?: unknown, fit?: number): void }>;
-              passengerSeats: Map<number, { position: { x: number; z: number } }>;
-            };
-          }
-        ).entityAssets;
-        const update = assets.updatePassengers.bind(assets);
-        assets.updatePassengers = () => {
-          update();
+        const assets = game.view.diagnostics().entityAssets!;
+        assets.setPassengerPlacement(() => {
+          assets.updatePassengers();
           for (const [id, copy] of assets.passengers)
             if (copy.visible) {
-              const seat = assets.passengerSeats.get(id)!;
+              const seat = assets.seat(id);
               const rows = Math.max(
                 6,
                 Math.ceil(
@@ -118,7 +109,7 @@ export const evac = {
               seat.position.z = -0.94;
               copy.pose(seat, undefined, 0.85);
             }
-        };
+        });
       });
   },
   read: (_game, api) => {

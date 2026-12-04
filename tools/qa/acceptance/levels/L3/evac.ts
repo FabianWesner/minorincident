@@ -20,8 +20,8 @@ export const evac = {
     }
   },
   read: game => {
-    const props = (game.view as unknown as { l3Props?: { passengers: { visible: boolean }[] } }).l3Props;
-    return { staticPassengers: props?.passengers.filter(p => p.visible).length };
+    const passengers = game.view.diagnostics().levels.flatMap(level => level.passengers ?? []);
+    return { staticPassengers: passengers.filter(p => p.visible).length };
   },
   verifyCapture(name, actual) {
     if (name.startsWith('l3-')) assert.equal(actual.staticPassengers, 12, 'both L3 coaches retain six passengers');

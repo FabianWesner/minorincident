@@ -18,6 +18,7 @@ import {
 } from 'three/webgpu';
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
 import { presentationOf } from '../presentation/levelPresentation';
+import type { HealthBarDiagnostics } from './game/viewDiagnostics';
 import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard } from 'three/tsl';
 import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
 import { infectedDefinitions, infectedTraits } from '../data/infected';
@@ -530,6 +531,10 @@ export class HealthBars extends Group {
       draws: [...this.enemyMeshes, ...this.followerMeshes].filter(mesh => mesh.count).length,
       bars: this.probes,
     };
+  }
+  /** The QA view of the presented bars and the hero's screen bounds. */
+  diagnostics(): HealthBarDiagnostics {
+    return { heroScreen: this.heroScreen, snapshot: () => this.snapshot() };
   }
   dispose(): void {
     this.stopHit();

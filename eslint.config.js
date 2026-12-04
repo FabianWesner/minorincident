@@ -885,6 +885,23 @@ export default tseslint.config(
     },
   },
   {
+    // Diagnostics cross the page boundary through GameView.diagnostics() / SolidRegistry.diagnostics(). An `as unknown as`
+    // cast on a view/world/solids/controller member reaches a private field, so a render refactor silently reads
+    // undefined in a gate (R12-2). The window.__X__ boundary cast stays allowed.
+    files: ['tools/**/*.{ts,js,mjs}', 'src/debug/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'TSAsExpression[typeAnnotation.type="TSUnknownKeyword"] > MemberExpression.expression:matches([property.name=/^(view|world|solids|controller)$/], [object.property.name="systems"])',
+          message:
+            'Do not cast through a .view/.world/.solids/.systems.*/.controller member: use GameView.diagnostics() or SolidRegistry.diagnostics().',
+        },
+      ],
+    },
+  },
+  {
     // Shared data never imports a level package or level data (levels provide their values or own the data).
     files: ['src/data/**/*.ts'],
     rules: {

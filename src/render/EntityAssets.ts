@@ -15,6 +15,7 @@ import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import { EntityCache } from './EntityCache';
 import { assetView } from '../assets/viewTraits';
+import type { EntityAssetsDiagnostics } from './game/viewDiagnostics';
 
 const assetIds = new Set(manifest.map(asset => asset.id));
 
@@ -115,6 +116,20 @@ export class EntityAssets extends Group {
   private readonly passengers = new OccupantStore(this.epoch, (actorId, asset) =>
     VehicleOccupant.load(this.registry, actorId, asset, this.shading!),
   );
+  /** QA negative captures replace the passenger placement for one audit; production keeps null. */
+  private passengerPlacement: (() => void) | null = null;
+  /** The QA view of the passenger copies (GameView.diagnostics().entityAssets). */
+  diagnostics(): EntityAssetsDiagnostics {
+    const store = this.passengers;
+    return {
+      get passengers() {
+        return new Map([...store.values()].map(copy => [copy.actorId, copy] as const));
+      },
+      seat: actorId => store.seat(actorId),
+      updatePassengers: () => this.updatePassengers(),
+      setPassengerPlacement: placement => (this.passengerPlacement = placement),
+    };
+  }
   private companion?: Object3D;
   private disposed = false;
   constructor(
@@ -542,7 +557,9 @@ export class EntityAssets extends Group {
       model.rotation.z = entity.health.current > 0 ? 0 : Math.PI / 2;
     }
     const player = this.world.entities.get(1);
-    this.updatePassengers();
+    // A QA negative capture replaces the placement pass; production always runs the store's own.
+    if (this.passengerPlacement) this.passengerPlacement();
+    else this.updatePassengers();
     if (this.companion && player) {
       const yaw = player.transform.yaw;
       this.companion.position.set(

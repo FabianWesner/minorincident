@@ -9,8 +9,6 @@ import { readFileSync } from 'node:fs';
 import { SceneSession, stopServer, writeJson } from './session';
 import { vehicleTrackVerdict } from './vehicle-motion-verdict';
 import type { Game } from '../../src/game/Game';
-import type { CrowdFootwork } from '../../src/render/characters/CrowdLocomotion';
-import type { EntitySnapshot } from '../../src/sim/world/types';
 import type { SolidBox } from '../../src/sim/world/SolidGeometry';
 const tier = process.env.REVIEW_TIER === 'low' ? 'low' : 'high';
 const modes = diagnosticPackages().flatMap(pkg => pkg.vehicleModes);
@@ -73,7 +71,7 @@ try {
     await api.screenshotReady();
     if (!fixture) api.bot.start('complete');
     const game = (window.__SCENE__ as unknown as { game: Game }).game;
-    const registry = (game.world.solids as unknown as { scenery: { hulls: Map<number, { entity: EntitySnapshot; boxes: SolidBox[] }> } }).scenery;
+    const registry = game.world.solids.diagnostics();
     const stagedActors: number[] = [];
     if (fixture) {
       const w = game.world;
@@ -126,11 +124,7 @@ try {
           );
           if (!candidates.length) throw new Error('No live ordinary actor available at the native cap');
           actor = candidates[0].id;
-          const crowd = (
-            game.view as unknown as {
-              actors: { crowd: { footwork: CrowdFootwork; batches: Map<string, { locomotion: { reset(id: number): void } }> } | null };
-            }
-          ).actors.crowd;
+          const crowd = game.view.diagnostics().crowd;
           crowd?.footwork.states.delete(actor);
           crowd?.footwork.far.delete(actor);
           for (const batch of crowd?.batches.values() ?? []) batch.locomotion.reset(actor);
@@ -162,7 +156,7 @@ try {
         }))
         .filter(h => h.boxes.length),
     );
-    const gap = (boxes: SolidBox[], x: number, y: number, z: number) => {
+    const gap = (boxes: readonly SolidBox[], x: number, y: number, z: number) => {
       let distance = Infinity;
       for (const b of boxes) {
         if (b.y - b.halfY >= y + 1.2 || b.y + b.halfY <= y - 0.2) continue;
@@ -316,7 +310,7 @@ try {
         if (hulls.some(h => gap(h.boxes, e.transform.x, floor + 0.7, e.transform.z) <= 3)) hullActors.add(e.id);
         const { context, contexts } = policy.contexts(w, level);
         const footwork = contactIds.includes(e.id)
-          ? (game.view as unknown as { actors: { crowd: { footwork: CrowdFootwork } | null } }).actors.crowd?.footwork
+          ? game.view.diagnostics().crowd?.footwork
           : undefined;
         const detailed = footwork?.states.get(e.id),
           far = footwork?.far.get(e.id);

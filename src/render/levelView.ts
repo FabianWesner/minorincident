@@ -142,6 +142,12 @@ export interface LevelCameraFrame {
   readonly zoomFloor: number;
 }
 
+/** A level view's own QA observations (the objects only it owns). */
+export interface LevelViewDiagnostics {
+  /** Seated passenger copies a level draws itself (its scripted coaches). */
+  readonly passengers?: readonly { readonly visible: boolean }[];
+}
+
 export interface LevelView {
   /** Added to the scene at its stage; omitted when the view manages its own scene objects. */
   readonly object?: Object3D;
@@ -182,6 +188,8 @@ export interface LevelView {
   courierOccluded?(camera: Vector3, courier: { x: number; y: number; z: number }): boolean;
   /** A scripted courier pose that overrides the presented one. */
   courierPose?(): { x: number; z: number; yaw: number } | undefined;
+  /** QA observations of the objects this view owns (read by tools through GameView.diagnostics().levels). */
+  diagnostics?(): LevelViewDiagnostics;
   dispose(): void;
 }
 

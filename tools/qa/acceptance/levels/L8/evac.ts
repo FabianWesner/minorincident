@@ -8,14 +8,12 @@ export const evac: EvacPolicy = {
     await load('L8');
     const l8 = await session.page.evaluate(() => {
       const w = window.__EVAC_GAME__!.world,
-        id = (w.systems.missions!.controller as unknown as { level: import('../../../../../src/levels/L8/LevelEightZoo').LevelEightZoo })
-          .level.state.busId;
+        zoo = (w.systems.missions!.controller as import('../../../../../src/levels/L8').L8Controller).level,
+        id = zoo.state.busId;
       return {
         id,
         at: w.entities.get(id)!.transform,
-        roster: (
-          w.systems.missions!.controller as unknown as { level: import('../../../../../src/levels/L8/LevelEightZoo').LevelEightZoo }
-        ).level.state.roster.map(id => ({ id, hidden: w.entities.get(id)!.hidden })),
+        roster: zoo.state.roster.map(id => ({ id, hidden: w.entities.get(id)!.hidden })),
       };
     });
     assert.ok(

@@ -50,9 +50,7 @@ try {
       const visible = await session.screenshot(`${out}/after.png`);
       const point = await session.page.evaluate(() => {
         const game = (window.__SCENE__ as unknown as { game: import('../../../../../src/game/Game').Game }).game;
-        const vehicles = (
-          game.view as unknown as { vehicles: { occupants: Map<number, import('three').Group & { model: import('three').Object3D }> } }
-        ).vehicles;
+        const vehicles = game.view.diagnostics().vehicles!;
         const driver = vehicles.occupants.get(1)!;
         const point = game.view.camera.position.clone();
         driver.model.getObjectByName('head')!.getWorldPosition(point);
@@ -72,9 +70,7 @@ try {
         }
       await session.page.evaluate(() => {
         const game = (window.__SCENE__ as unknown as { game: import('../../../../../src/game/Game').Game }).game;
-        (game.view as unknown as { vehicles: { occupants: Map<number, { model: import('three').Object3D }> } }).vehicles.occupants.get(
-          1,
-        )!.model.visible = true;
+        game.view.diagnostics().vehicles!.occupants.get(1)!.model.visible = true;
         game.view.update(1);
       });
       writeJson(`${out}/driver-visibility.json`, { point, driverPixels });
