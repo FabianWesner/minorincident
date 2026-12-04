@@ -67,3 +67,5 @@ Post-merge verification: sequential fingerprints matched 30/30 in each half. The
 A further post-merge full remote run with one worker passed 338/339 in 1402.56 s; the runtime-field audit timed out at 30 s under runner load (it passed separately in 27.4 s). A single green post-merge full run remains outstanding.
 
 A whole-run isolated remote retry on runner 94.130.181.173 finished 337/339 in 841.82 s: L4 outside-wire hit its 300 s timeout and runtime-field owners hit 30 s. Both had passed in the isolated single-worker rerun on runner 91.98.42.75. No timeout was increased; a green full post-merge run remains outstanding.
+
+Final merged verification at `2fd2abc6`: merged round-12 minors and carried EventBus `observe` emission discovery into the split claim scanner. Both TypeScript projects passed; lint had 0 errors and 118 warnings, and the ratchet passed. Architecture, policy and controller fixtures passed 36/36. Sequential fingerprint halves matched 30/30 each. The complete remote engine/shared suite passed 74 files and 342/342 tests in 661.04 s with two workers. No timeout or baseline changed.

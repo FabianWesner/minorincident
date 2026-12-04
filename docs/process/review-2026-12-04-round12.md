@@ -1,7 +1,7 @@
 # Review round 12 (Opus, read-only, main d793e7c7, 2026-12-04)
 
 Scope: src (sim and view, plus src/debug), tools/scenelab, tools/qa, tools/perf (diagnostic coupling only), the guards
-(tests/shared/architecture.test.ts, tests/helpers/sharedRuntimeOwners.ts, levelSeamScanner.ts, ruleSentinels.ts,
+(tests/shared/architecture/, tests/helpers/sharedRuntimeOwners.ts, levelSeamScanner.ts, ruleSentinels.ts,
 levelCapabilities.ts), the three catalogues (src/sim/level/seams.ts, runtimeFieldSeams.ts, src/render/levelViewSeams.ts),
 eslint.config.js. Lanes since round 11: r11-guard, r11-gate-view, r11-minors, r10-mega (+fix 5377341e, tool fix f7a898c1).
 In flight, not reported: R9-m11 guard split. Not re-reported: guard size/time, L4 outside-wire time, runner slowness.
@@ -11,7 +11,7 @@ L6/views/serviceGateLeaf.ts; read of every r10-mega seam (seams.ts entity fields
 entries) and of the new ClaimPoint surfaces in Damage.ts and InfectedSystem.ts; grep of shared src for every Mega field
 and rule name; count and spot-check of `as unknown as` casts on `game.view`/`world.*` in tools and src/debug against the
 current GameView members; read of GameView construction and `levelViewHost()`.
-`npx vitest run tests/shared/architecture.test.ts` on d793e7c7: **20/20 green** (11 s).
+`npx vitest run tests/shared/architecture/` on d793e7c7: **20/20 green** (11 s).
 **Throwaway probe** (copy of HEAD via `git archive` in /private/tmp/r12probe, node_modules/public/layouts symlinked,
 nothing in the repo): (1) a new shared file src/sim/ai/infected/probeOne.ts with `if (e.infected?.pursuit) return 2;
 return e.infected?.megaPhase ? 3 : 1;` and (2) an exported helper appended to InfectedSystem.ts reading
