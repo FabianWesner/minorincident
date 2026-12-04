@@ -117,6 +117,7 @@ export const runtimeFieldSeams = {
     reason: 'L1 provides sandbox-radio through the shared development tool registry.',
   },
   'src/sim/ai/types.ts:InfectedState.model': { levels: [4, 10], reason: 'L4 preserves transformed actor appearance and L10 temporarily substitutes the reference-capture model.' },
+  'src/levels/L3/labApi.ts:LevelTools.fixture-army-boom': { levels: [3], reason: 'L3 stages its scene boom and owns admission and bystander clearance before closing.' },
   'src/levels/L10/labApi.ts:LevelTools.scene-mega-sample': { levels: [10], reason: 'L10 samples pursuit movement and residency for the scene probe.' },
   'src/levels/L10/labApi.ts:LevelTools.scene-mega-report': { levels: [10], reason: 'L10 formats pursuit measurements and snapshots for scene reports.' },
   'src/levels/L10/labApi.ts:LevelTools.scene-mega-reference': { levels: [10], reason: 'L10 owns temporary pursuit actor models used by reference captures.' },

@@ -177,7 +177,7 @@ export const levelSeams = {
     'ally.travel.ready': { levels: [4], reason: 'The convoy publishes authored allied travel orders before ordinary travel work.' },
     'survivor.wait': { levels: [5], reason: 'The aftermath supplies its authored waiting behavior at the survivor wait point.' },
     'sim.tick': {
-      levels: [1, 2, 4, 7, 9, 10],
+      levels: [1, 2, 3, 4, 7, 9, 10],
       reason: 'Level-owned world services update their authored state on the shared fixed-tick schedule.',
     },
     'human.ready': { levels: [1], reason: 'Tutorial forecourt holds the opening human brain until its authored lesson is ready.' },

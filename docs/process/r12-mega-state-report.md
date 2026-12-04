@@ -41,6 +41,12 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - Fixed a view-slot scanner false positive exposed by sample data: a property named `frame` must have a callable type to count as a `LevelView.frame` implementation. Numeric diagnostic data does not implement that callback.
 - App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. The L10 lab test (2/2) now also verifies sampling plus idempotent reference capture/restoration without pursuit-state mutation.
 
+## L3 fixture ownership follow-up
+
+- Moved army-boom admission and bystander clearance from shared `LabFixtures` into L3's `setupArmyBoom` tool. Shared lab state retains the existing opaque boom instance and closure timestamp; L3 owns all method calls on its controller and the fixed-tick listener. The catalogue now records L3's existing listener at its actual owner.
+- Strict declaration-read violations reduced from 55 to 50. Current output: `/private/tmp/r12-level-read-boom.log`.
+- App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. Final full gates remain outstanding.
+
 ## Outstanding
 
 Resolve strict guard live violations; wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
@@ -53,4 +59,11 @@ The orchestrator must run:
 E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/scenelab/cli.ts specs/scenes/catalog/inf-mega-arrival.json --backend webgl2 --tier high --out <dir>
 ```
 
-No additional scene specification has been edited. This lane has not opened a browser listener.
+No scene specification has been edited. The L3 fixture move also needs these orchestrator loads:
+
+```sh
+E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/scenelab/cli.ts specs/scenes/catalog/qa-l3-closed-boom.json --backend webgl2 --tier high --out <closed-boom-dir>
+E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/scenelab/cli.ts specs/scenes/catalog/qa-l3-finale.json --backend webgl2 --tier high --out <finale-dir>
+```
+
+ This lane has not opened a browser listener.
