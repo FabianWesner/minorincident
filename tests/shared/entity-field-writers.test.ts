@@ -15,6 +15,9 @@ test('detects a field written by one level including one with no shared reader',
     '/virtual/src/sim/reader.ts':
       "import type { EntitySnapshot } from './world/types'; export function read(e: EntitySnapshot) { const { created } = e.infected!; e.infected!.count += 1; return e.survivor?.profile?.armed || e.marker || e.survivor?.resolve || e.infected?.flag || e.infected?.common || created || e.infected?.assigned; }",
   };
+  files['/virtual/src/sim/world/types.ts'] += ' export interface Snapshot { ticks: object }';
+  files['/virtual/src/levels/L8/writer.ts'] += " import type { Snapshot } from '../../sim/world/types'; class Clock { readonly ticks = { age: 1 }; } export function snapshots(): { [key: string]: Snapshot } { return { clock: new Clock() }; }";
+  files['/virtual/src/sim/reader.ts'] += " import type { Snapshot } from './world/types'; export function readTicks(s: Snapshot) { return s.ticks; }";
   const options: ts.CompilerOptions = { strict: true, noLib: true, moduleResolution: ts.ModuleResolutionKind.Node10 };
   const host = ts.createCompilerHost(options);
   const originalRead = host.readFile.bind(host),
@@ -28,6 +31,7 @@ test('detects a field written by one level including one with no shared reader',
   expect(declaredFields.has('src/data/state.ts:Settings.left.flag')).toBe(true);
   expect(declaredFields.has('src/data/state.ts:Settings.right.flag')).toBe(true);
   const census = sharedRuntimeOwners(program);
+  expect([...(census.get('src/sim/world/types.ts:Snapshot.ticks') ?? [])]).toEqual(['L8']);
   const nestedOwners = new Map([['State.record', new Set(['L8'])], ['State.record.flag', new Set(['L9'])]]);
   const inherited = stateRecordDeclarations(nestedOwners, { 'State.record': { levels: [8] } });
   expect(undeclaredSharedRuntimeFields(nestedOwners, inherited)).toEqual(['State.record.flag']);

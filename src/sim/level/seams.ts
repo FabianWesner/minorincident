@@ -22,7 +22,7 @@ export const levelSeams = {
     "src/sim/followers/types.ts:FormationPlan.walkedHeading": { levels: [7], reason: "L7 aligns its evacuation formation with the walked trail when the courier is slow." },
     "src/sim/followers/types.ts:PaceRule.courier": { levels: [8], reason: "L8 caps its formation pace against the nearby moving courier using its authored distance bands." },
     "src/sim/followers/types.ts:TrailFormation.centreFallback": { levels: [7], reason: "L7 falls back to the trail centre when a side-slot approach is blocked." },
-    "src/sim/followers/types.ts:TrailFormation.natural": { levels: [7], reason: "L7 loosens its evacuation trail slots with the shared deterministic slot offsets." },
+    "src/sim/followers/types.ts:TrailFormation.natural": { levels: [7, 8], reason: "L7 supplies loosened evacuation slots and L8 supplies unloosened slots to the shared trail formation." },
     "src/sim/level/worldFlags.ts:PopulationPolicy.downedExcluded": { levels: [4], reason: "L4 excludes downed actors from its convoy population-policy count." },
     "src/sim/locomotion/walk.ts:WalkPolicy.routed": { levels: [8], reason: "L8 requests routed walking while an authored animal encounter follows its approach path." },
     "src/sim/vehicles/Boarding.ts:BoardingWalk.admit": { levels: [2], reason: "L2 controls when its crew may leave the boarding queue and enter the fire engine." },

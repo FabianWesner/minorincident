@@ -82,3 +82,10 @@
 - Added 26 exact-owner entries for follower plan modes, authored ingress/fallback/regroup behavior, companion threshold/shoulder goals, trail-heading and natural-slot choices, authored spawn flags/identities, held focus/next-leg orders, convoy downed-population exclusion, scripted damage flags and boarding admission/fallback choices.
 - Added 24 explicit neutral-data entries for follower formation distances, phase lead/pace coefficients, route radii/budgets, target identities and hit-stop duration. These feed ordinary shared arithmetic; optional plan selectors remain seams.
 - The general owner assertion now reports 168 unresolved fields (down from 218). Both TypeScript projects, changed-file lint and whitespace checks pass. Architecture remains 18/19, field-writer fixtures pass, and the final green gate/fingerprints remain outstanding.
+
+### Structural values supplied through typed records
+
+- Fixed a discovered ownership blind spot: a class instance supplied to a contextual shared record now contributes its concrete data members to the shared contract inventory, including values reached through a string-indexed record. This extends type discovery beyond object-literal initializers.
+- `SnapshotSeam.ticks` now correctly resolves L7, L8, L9 and L10; previously only the L10 object-literal supplier was visible. A negative fixture uses a class instance returned through a typed snapshot record and requires its `ticks` owner to be discovered.
+- Corrected `TrailFormation.natural` owners from L7 to L7/L8 after discovery of L8's explicitly unloosened trail configuration. The reason records the two supplied configurations.
+- Broader discovery leaves 186 unresolved ownership findings (the earlier count of 168 was incomplete). Typecheck, changed-file lint and field-writer fixture pass; focused tests are 33/34, with the remaining architecture failure listing unclassified fields. The goal remains active.

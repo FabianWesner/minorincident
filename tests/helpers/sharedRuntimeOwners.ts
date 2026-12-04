@@ -24,6 +24,7 @@ export function sharedRuntimeOwners(program = architectureProgram()): Map<string
   const fields = sharedRecordFields(program, checker);
   const writers = new Map<ts.Symbol, Set<string>>();
   const readers = new Set<ts.Symbol>();
+  const inventory = { checker, fields, writers };
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/')) continue;
     const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
@@ -53,6 +54,15 @@ export function sharedRuntimeOwners(program = architectureProgram()): Map<string
           for (const property of node.properties) {
             if (!property.name || !(ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))) continue;
             const member = checker.getPropertyOfType(checker.getNonNullableType(type), property.name.text);
+            if (ts.isPropertyAssignment(property)) {
+              const declaration = member?.valueDeclaration ?? member?.declarations?.[0];
+              const expected =
+                member && declaration
+                  ? checker.getTypeOfSymbolAtLocation(member, declaration)
+                  : checker.getIndexTypeOfType(type, ts.IndexKind.String);
+              if (expected) suppliedValue(inventory, expected, checker.getTypeAtLocation(property.initializer), level);
+            }
+
             const symbol = member && architectureRootSymbol(checker, member);
             if (symbol && fields.has(symbol)) {
               const owners = writers.get(symbol) ?? new Set<string>();
@@ -164,4 +174,47 @@ export function stateRecordDeclarations(
     if (parent) result[field] = parent[1];
   }
   return result;
+}
+
+type WriteInventory = { checker: ts.TypeChecker; fields: ReadonlyMap<ts.Symbol, string>; writers: Map<ts.Symbol, Set<string>> };
+
+function suppliedValue(
+  inventory: WriteInventory,
+  expectedRaw: ts.Type,
+  actualRaw: ts.Type,
+  level: string,
+  seen = new Map<ts.Type, Set<ts.Type>>(),
+): void {
+  const { checker, fields, writers } = inventory;
+  const expected = checker.getNonNullableType(expectedRaw),
+    actual = checker.getNonNullableType(actualRaw);
+  if (seen.get(expected)?.has(actual)) return;
+  const seenActual = seen.get(expected) ?? new Set<ts.Type>();
+  seenActual.add(actual);
+  seen.set(expected, seenActual);
+  if (expected.isUnion()) {
+    for (const variant of expected.types)
+      if (checker.isTypeAssignableTo(actual, variant)) suppliedValue(inventory, variant, actual, level, seen);
+    return;
+  }
+  if (!(expected.flags & ts.TypeFlags.Object) || !(actual.flags & ts.TypeFlags.Object)) return;
+  for (const member of checker.getPropertiesOfType(expected)) {
+    const target = architectureRootSymbol(checker, member);
+    const value = actual.getProperty(member.name);
+    const declaration = value?.valueDeclaration ?? value?.declarations?.[0];
+    const expectedDeclaration = member.valueDeclaration ?? member.declarations?.[0];
+    if (!value || !declaration || !expectedDeclaration) continue;
+    if (fields.has(target) && /\/src\/levels\/L\d+\//.test(declaration.getSourceFile().fileName)) {
+      const owners = writers.get(target) ?? new Set<string>();
+      owners.add(level);
+      writers.set(target, owners);
+    }
+    suppliedValue(
+      inventory,
+      checker.getTypeOfSymbolAtLocation(member, expectedDeclaration),
+      checker.getTypeOfSymbolAtLocation(value, declaration),
+      level,
+      seen,
+    );
+  }
 }
