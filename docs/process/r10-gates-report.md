@@ -59,3 +59,72 @@ Hunter obstacle eligibility is now the declared `hooks.infected.pursuitObstacle`
 At 08c46149, both strict-full halves passed against the unchanged baseline after a diagnostic translated only an `archetype` property equal to `l4.wire-wall` back to `device.barricade` in a `structuredClone` of each sampled state. L1–L5: 30/30; L6–L10: 30/30. The copied-state projection preserves other properties, array order and values and never mutates the live world. Logs are `/private/tmp/r10-projection-all-a.log` and `/private/tmp/r10-projection-all-b.log`; the temporary diagnostic was removed. The ordinary L4 comparison identified four changed complete/retry cases, starting at tick 2040; sample counts and outcomes remained the same. This proves the sampled core/full differences are explained by that serialized archetype rename. Re-recording and the final unprojected gate remain outstanding until the remaining design work is settled.
 
 Missed-lunge recovery no longer uses a zero-duration trait as a one-archetype switch. All three barricade definitions now supply a 30-tick recovery value consumed by the shared attack calculation. The subway's exception is declared and implemented as `hooks.infected.lungeRecovery`, which decides whether the shared recovery step applies to its gate strike. Both TypeScript projects and the 19 architecture checks pass, lint has zero errors, and strict L6 fingerprints remain 6/6 identical. The render and vault choices still need their final audit and the full gate remains outstanding.
+
+## Unprojected re-record evidence at 51c5229c
+
+Only four L4 cases differ, starting at tick 2040; the cloned-state projection above matches all 60 cases. All sample counts and 40 complete/retry outcomes are unchanged. The ordinary and projected logs are in `/private/tmp/r10-record-{a,b}.log` and `/private/tmp/r10-projection-all-{a,b}.log`.
+
+| Level | Tier | Input | First delta | Samples old → new | Outcome old → new |
+|---|---|---|---|---|---|
+| L1 | high | empty | identical | 16 → 16 | — → — |
+| L1 | high | complete | identical | 57 → 57 | complete → complete |
+| L1 | high | retry | identical | 65 → 65 | complete → complete |
+| L1 | low | empty | identical | 16 → 16 | — → — |
+| L1 | low | complete | identical | 57 → 57 | complete → complete |
+| L1 | low | retry | identical | 65 → 65 | complete → complete |
+| L2 | high | empty | identical | 16 → 16 | — → — |
+| L2 | high | complete | identical | 85 → 85 | complete → complete |
+| L2 | high | retry | identical | 92 → 92 | complete → complete |
+| L2 | low | empty | identical | 16 → 16 | — → — |
+| L2 | low | complete | identical | 85 → 85 | complete → complete |
+| L2 | low | retry | identical | 92 → 92 | complete → complete |
+| L3 | high | empty | identical | 16 → 16 | — → — |
+| L3 | high | complete | identical | 109 → 109 | complete → complete |
+| L3 | high | retry | identical | 120 → 120 | tick-budget → tick-budget |
+| L3 | low | empty | identical | 16 → 16 | — → — |
+| L3 | low | complete | identical | 109 → 109 | complete → complete |
+| L3 | low | retry | identical | 120 → 120 | tick-budget → tick-budget |
+| L4 | high | empty | identical | 16 → 16 | — → — |
+| L4 | high | complete | 2040 | 120 → 120 | tick-budget → tick-budget |
+| L4 | high | retry | 2040 | 120 → 120 | tick-budget → tick-budget |
+| L4 | low | empty | identical | 16 → 16 | — → — |
+| L4 | low | complete | 2040 | 120 → 120 | tick-budget → tick-budget |
+| L4 | low | retry | 2040 | 120 → 120 | tick-budget → tick-budget |
+| L5 | high | empty | identical | 16 → 16 | — → — |
+| L5 | high | complete | identical | 106 → 106 | complete → complete |
+| L5 | high | retry | identical | 113 → 113 | complete → complete |
+| L5 | low | empty | identical | 16 → 16 | — → — |
+| L5 | low | complete | identical | 106 → 106 | complete → complete |
+| L5 | low | retry | identical | 113 → 113 | complete → complete |
+| L6 | high | empty | identical | 16 → 16 | — → — |
+| L6 | high | complete | identical | 98 → 98 | complete → complete |
+| L6 | high | retry | identical | 120 → 120 | tick-budget → tick-budget |
+| L6 | low | empty | identical | 16 → 16 | — → — |
+| L6 | low | complete | identical | 98 → 98 | complete → complete |
+| L6 | low | retry | identical | 120 → 120 | tick-budget → tick-budget |
+| L7 | high | empty | identical | 16 → 16 | — → — |
+| L7 | high | complete | identical | 89 → 89 | complete → complete |
+| L7 | high | retry | identical | 81 → 81 | complete → complete |
+| L7 | low | empty | identical | 16 → 16 | — → — |
+| L7 | low | complete | identical | 89 → 89 | complete → complete |
+| L7 | low | retry | identical | 81 → 81 | complete → complete |
+| L8 | high | empty | identical | 16 → 16 | — → — |
+| L8 | high | complete | identical | 120 → 120 | tick-budget → tick-budget |
+| L8 | high | retry | identical | 120 → 120 | tick-budget → tick-budget |
+| L8 | low | empty | identical | 16 → 16 | — → — |
+| L8 | low | complete | identical | 120 → 120 | tick-budget → tick-budget |
+| L8 | low | retry | identical | 120 → 120 | tick-budget → tick-budget |
+| L9 | high | empty | identical | 16 → 16 | — → — |
+| L9 | high | complete | identical | 88 → 88 | complete → complete |
+| L9 | high | retry | identical | 120 → 120 | tick-budget → tick-budget |
+| L9 | low | empty | identical | 16 → 16 | — → — |
+| L9 | low | complete | identical | 88 → 88 | complete → complete |
+| L9 | low | retry | identical | 120 → 120 | tick-budget → tick-budget |
+| L10 | high | empty | identical | 16 → 16 | — → — |
+| L10 | high | complete | identical | 120 → 120 | tick-budget → tick-budget |
+| L10 | high | retry | identical | 120 → 120 | tick-budget → tick-budget |
+| L10 | low | empty | identical | 16 → 16 | — → — |
+| L10 | low | complete | identical | 120 → 120 | tick-budget → tick-budget |
+| L10 | low | retry | identical | 120 → 120 | tick-budget → tick-budget |
+
+The brace height factor is numeric coverage data for every definition. Minimum attack cooldown is consumed through `max` as a duration, and all definitions supply a positive missed-lunge duration; the L6 exception is a declared seam. The vault record describes physical height and eligible climbers; ordinary and gate barriers have no wire climb rule, while sandbag and leaper rules remain shared. The render record describes asset, vertical placement, hinged node and whether the archetype is drawn by its separately installed perimeter view. The wire render skip avoids drawing the same physical wall twice. L6 target selection and lunge exception are declared level seams; L9 driving controls are declared vehicle-port seams.
