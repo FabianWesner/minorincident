@@ -8,7 +8,7 @@ for (const level of ['L1', 'L4'] as const)
     const world = await loadLevel(level, 1);
     try {
       const outbreak = world.systems.npcs!.civilians.outbreak!,
-        edge = outbreak.refuges.find(row => row.id.startsWith('edge'))!,
+        edge = outbreak.refuges.find(row => row.exit)!,
         camp = outbreak.refuges.find(row => row.id.startsWith('refuge-door-camp-'));
       expect(edge).toBeDefined();
       for (const refuge of camp ? [edge, camp] : [edge]) {

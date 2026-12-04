@@ -27,11 +27,6 @@ export interface WeatherKey {
   /** Seconds, smoothstep from the preceding key. */ blend?: number;
   preset?: Partial<WeatherPreset>;
 }
-/** Weather timelines of the sandbox scenarios (a level's own timeline is `LevelRules.weather.timeline`). */
-export const weatherTimelines: Record<string, readonly WeatherKey[]> = {
-  'weather-lab': weatherKinds.filter(k => k !== 'none').map((kind, i) => ({ tick: i * 600, kind })),
-  'storm-street': [{ tick: 0, kind: 'thunderstorm' }],
-};
 export const weatherLabels: Record<WeatherKind, string> = {
   clear: '☀ Clear',
   clouds: '☁ Clouds',

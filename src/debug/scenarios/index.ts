@@ -20,6 +20,7 @@ import { npcScenarios } from './npc';
 import { installPerformanceLevel, performanceLevels, performanceScenarios } from './performance';
 import { survivorScenarios } from './survivor';
 import { vfxScenarios } from './vfx';
+import { weatherKinds } from '../../data/weather';
 
 // Later spreads win: the order keeps the precedence of the old lookup chain (barricades first, vfx last).
 registerScenarios({
@@ -35,8 +36,8 @@ registerScenarios({
   'mission-sandbox': { ...combatArena, name: 'mission-sandbox' },
   'interact-yard': interactYard,
   'drive-course': driveCourse,
-  'weather-lab': { ...combatArena, name: 'weather-lab' },
-  'storm-street': { ...combatArena, name: 'storm-street' },
+  'weather-lab': { ...combatArena, name: 'weather-lab', weatherTimeline: weatherKinds.filter(k => k !== 'none').map((kind, i) => ({ tick: i * 600, kind })) },
+  'storm-street': { ...combatArena, name: 'storm-street', weatherTimeline: [{ tick: 0, kind: 'thunderstorm' }] },
 });
 
 /** QA-only scenario hooks (src/debug/scenarios): perf probes that load a campaign level, and missions loaded on a sandbox arena. */

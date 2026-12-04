@@ -109,6 +109,7 @@ export interface Refuge {
   id: string;
   x: number;
   z: number;
+  exit?: true;
 }
 /** Numeric approach and optional entry cadence for an authored refuge. */
 export interface RefugeApproach {

@@ -117,7 +117,7 @@ export class LevelFiveAftermath {
     this.shutterNavigation(false);
     const edges = Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('edge-in-'))
-      .map(id => ({ id, ...this.anchor(id) }));
+      .map(id => ({ id, exit: true as const, ...this.anchor(id) }));
     const outbreak = world.systems.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
     world.systems.npcs.civilians.outbreak = outbreak;
     // Scattered fixed starts, no waves or emergence; compensate for SpawnDirector's low-tier half-cap so both tiers cap at 150.

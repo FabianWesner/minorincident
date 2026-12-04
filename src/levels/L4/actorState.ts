@@ -2,7 +2,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 
 declare module '../../sim/world/types' {
   interface LevelActorState {
-    l4Retreat?: { clearingStreet?: true; armyApproach?: boolean; breachLeg?: string };
+    l4Retreat?: { clearingStreet?: true; armyApproach?: boolean; breachLeg?: string; flankTarget?: number };
   }
 }
 
@@ -70,4 +70,27 @@ export function prepareActorRestore(actor: EntitySnapshot): void {
   armyApproach(actor);
   clearingStreet(actor);
   breachLeg(actor);
+  flankTarget(actor);
+}
+
+/** Read and upgrade the defender assignment from an older infected record. */
+export function flankTarget(actor: EntitySnapshot): number | undefined {
+  const old = actor.infected as (NonNullable<EntitySnapshot['infected']> & { flankTarget?: number; l4FlankTarget?: number }) | undefined;
+  if (old?.l4FlankTarget !== undefined && old.flankTarget === undefined) old.flankTarget = old.l4FlankTarget;
+  if (old?.flankTarget !== undefined) {
+    ((actor.levelActor ??= {}).l4Retreat ??= {}).flankTarget ??= old.flankTarget;
+    delete old.flankTarget;
+  }
+  if (old) delete old.l4FlankTarget;
+  return actor.levelActor?.l4Retreat?.flankTarget;
+}
+
+export function setFlankTarget(actor: EntitySnapshot, id: number | undefined): void {
+  flankTarget(actor);
+  if (id !== undefined) ((actor.levelActor ??= {}).l4Retreat ??= {}).flankTarget = id;
+  else if (actor.levelActor?.l4Retreat) {
+    delete actor.levelActor.l4Retreat.flankTarget;
+    if (!Object.keys(actor.levelActor.l4Retreat).length) delete actor.levelActor.l4Retreat;
+    if (!Object.keys(actor.levelActor).length) delete actor.levelActor;
+  }
 }

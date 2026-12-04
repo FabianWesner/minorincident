@@ -2,7 +2,7 @@
 import { infectedTraits } from '../../data/infected';
 import { dSin, dCos, dHypot, dPow, dAtan2 } from '../../core/deterministicMath';
 import { Rng } from '../../core/Rng';
-import { weatherKinds, weatherPresets, weatherTimelines, type WeatherKey, type WeatherKind, type WeatherPreset } from '../../data/weather';
+import { weatherKinds, weatherPresets, type WeatherKey, type WeatherKind, type WeatherPreset } from '../../data/weather';
 import type { SimWorld } from '../root/SimWorld';
 interface WeatherModifiers {
   noiseRadius: number;
@@ -78,9 +78,10 @@ export class WeatherSystem {
   constructor(
     private readonly world: SimWorld,
     readonly seed: number,
+    scenarioTimeline?: readonly WeatherKey[],
   ) {
     this.rng = new Rng(seed, 'weather');
-    this.timeline = weatherTimelines[world.scenario ?? ''] ?? world.rules.weather.timeline ?? [{ tick: 0, kind: 'clear' }];
+    this.timeline = scenarioTimeline ?? world.rules.weather.timeline ?? [{ tick: 0, kind: 'clear' }];
     this.configure();
   }
   setOverride(kind: WeatherKind | null, intensity = 1): void {

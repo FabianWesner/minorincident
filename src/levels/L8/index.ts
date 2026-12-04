@@ -27,6 +27,7 @@ import { l8Of } from './access';
 import { recordL8Transport } from './transport';
 import { levelEightDialogue } from './dialogue';
 import { l8ActorTicks, prepareActorRestore } from './actorState';
+import { migrateL8SaveRecord } from './saveRecord';
 
 export class L8Controller implements LevelController {
   readonly id = 'L8';
@@ -177,6 +178,7 @@ export const levelEight: LevelPackage = {
   /** The zoo is the heaviest district: assembled while L7 loads, loaded behind a frozen picture. */
   shell: { heavyLoad: true },
   campaign: {
+    saveRecord: { migrate: migrateL8SaveRecord, valid: () => true },
     rackSize: 4,
     /** The rocket launcher stays a limited special (L7/L8 only). */
     startRack: {

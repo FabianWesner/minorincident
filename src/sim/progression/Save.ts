@@ -149,16 +149,12 @@ export function validCorgi(raw: unknown): boolean {
 /* eslint-disable level/no-level-identity -- the old key names are what older saves contain */
 const renamedInfectedKeys: Readonly<Record<string, string>> = {
   l1: 'human',
-  l4FlankTarget: 'flankTarget',
-  l4ArmyApproach: 'armyApproach',
   l8ShotRefreshAt: 'shotRefreshAt',
   cureRegion: 'encounterRegion',
 };
 /** Civilian state keys renamed since saves were written: the panic layer was `l1`, an enclosure animal `zooAnimal`. */
 const renamedCivilianKeys: Readonly<Record<string, string>> = { l1: 'panic', zooAnimal: 'enclosureAnimal' };
 /* eslint-enable level/no-level-identity */
-/** Older gate breach approaches carried a level prefix (`l8-north-gate`). */
-const legacyApproach = /^l8-(gate|south-gate|west-gate|north-gate|north-side|north-attack)$/;
 /** `state` with its old keys under their current names (`renames`); the same object when nothing is renamed. */
 function renameKeys(state: Record<string, unknown>, renames: Readonly<Record<string, string>>): Record<string, unknown> {
   const renamed = (key: string) => Object.hasOwn(renames, key) && !Object.hasOwn(state, renames[key]);
@@ -168,10 +164,7 @@ function renameKeys(state: Record<string, unknown>, renames: Readonly<Record<str
   return out;
 }
 function migrateInfectedState(infected: Record<string, unknown>): Record<string, unknown> {
-  const approach = typeof infected.breachApproach === 'string' ? legacyApproach.exec(infected.breachApproach) : null;
-  const out = renameKeys(infected, renamedInfectedKeys);
-  if (!approach) return out;
-  return { ...out, breachApproach: approach[1] };
+  return renameKeys(infected, renamedInfectedKeys);
 }
 /** Saved bodies (mid-level resume records) under their current state keys (`renamedInfectedKeys`, `renamedCivilianKeys`). */
 function migrateSavedBodies(raw: unknown): unknown {

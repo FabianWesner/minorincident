@@ -113,8 +113,8 @@ export class Outbreak {
     });
     const ai = world.systems.infected!;
     ai.population.levelCap = campaignTuning.director.capHigh;
-    this.refuges = options.refuges.map(r => ({ id: r.id, ...this.snap(r) }));
-    for (const refuge of this.refuges) if (refuge.id.startsWith('edge')) this.exitRefuges.add(refuge.id);
+    this.refuges = options.refuges.map(r => ({ ...r, ...this.snap(r) }));
+    for (const refuge of this.refuges) if (refuge.exit) this.exitRefuges.add(refuge.id);
     const hear = (event: { type: string; position?: Vec2; anchor?: string }) => {
       const p = event.position ?? (event.anchor ? options.anchors?.[event.anchor] : undefined);
       if (p) this.hear(p);

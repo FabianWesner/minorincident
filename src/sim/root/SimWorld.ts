@@ -210,7 +210,7 @@ export class SimWorld implements Lifecycle {
     this.seed = seed;
     this.scenario = name;
     this.rng = new Rng(seed, 'fixture');
-    this.systems.weather = new WeatherSystem(this, seed);
+    this.systems.weather = new WeatherSystem(this, seed, definition.weatherTimeline);
     this.events.on('sim.tick', () => this.systems.weather?.update(), TickSlot.weather);
     this.physics.load(definition);
     this.entities.create({

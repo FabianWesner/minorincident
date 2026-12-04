@@ -11,6 +11,7 @@ export interface InteractionPlacements {
 /** E01 data contract. Real campaign levels and progression arrive in E10/E12/E13. */
 export interface ScenarioDefinition extends InteractionPlacements {
   name: string;
+  weatherTimeline?: readonly import('../../data/weather').WeatherKey[];
   survivor?: boolean;
   combat?: boolean;
   infected?: boolean;

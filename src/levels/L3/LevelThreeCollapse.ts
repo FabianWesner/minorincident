@@ -207,7 +207,7 @@ export class LevelThreeCollapse {
     // Fleeing stragglers run for the map edges (river path, the far ends of the avenues); houses stay locked.
     const edges = Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('edge-in-'))
-      .map(id => ({ id, ...this.anchor(id) }));
+      .map(id => ({ id, exit: true as const, ...this.anchor(id) }));
     const outbreak = world.systems.npcs.civilians.outbreak ?? new Outbreak(world, { refuges: edges });
     world.systems.npcs.civilians.outbreak = outbreak;
     derivePopulationPolicy(world);

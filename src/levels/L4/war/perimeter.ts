@@ -1,4 +1,4 @@
-import { breachLeg, setBreachLeg } from '../actorState';
+import { breachLeg, flankTarget, setBreachLeg } from '../actorState';
 /**
  * L4 perimeter: the plaza wall segments and their breaches, the funnel of infected through open breaches, the gate
  * (walls, nav, open/close) and the perimeter barks. Functions of the LevelFourWar controller.
@@ -133,9 +133,9 @@ export function funnelThroughBreaches(
       }
     }
     if (breachLeg(e) && b.scripted) {
-      const target = war.world.entities.get(b.flankTarget ?? b.human?.focusId ?? 1)?.transform ?? player;
+      const target = war.world.entities.get(flankTarget(e) ?? b.human?.focusId ?? 1)?.transform ?? player;
       const followsHold =
-        war.s.phase === 'war' && war.s.origin[e.id] >= l4Emergence.length && !b.flankTarget && (!b.human?.focusId || b.human.focusId === 1);
+        war.s.phase === 'war' && war.s.origin[e.id] >= l4Emergence.length && !flankTarget(e) && (!b.human?.focusId || b.human.focusId === 1);
       const flip = breachLeg(e) === 'outside' && (inside(e.transform) || dist(e.transform, b.scripted) < 1.4);
       // Follow a moving hold position while crossing the plaza. A cached
       // inside waypoint otherwise strands a slow cohort at the previous post.
@@ -184,7 +184,7 @@ export function funnel(war: LevelFourWar): void {
     const b = e.infected!,
       l1 = b.human,
       nativeArrival = !l1 && war.s.origin[e.id] !== undefined;
-    const assigned = war.world.entities.get(b.flankTarget ?? b.pressureTarget?.id ?? l1?.focusId ?? 1);
+    const assigned = war.world.entities.get(flankTarget(e) ?? b.pressureTarget?.id ?? l1?.focusId ?? 1);
     if (war.s.phase === 'collapse' && assigned && !inside(assigned.transform)) {
       released.add(e.id);
       if (breachLeg(e)) {
@@ -195,7 +195,7 @@ export function funnel(war: LevelFourWar): void {
       continue;
     }
     if (e.health.current > 0 && !b.vault && inside(e.transform)) {
-      const targetId = b.pressureTarget?.id ?? l1?.focusId ?? b.flankTarget ?? 1;
+      const targetId = b.pressureTarget?.id ?? l1?.focusId ?? flankTarget(e) ?? 1;
       const target = war.world.entities.get(targetId)?.transform ?? war.world.entities.get(1)!.transform;
       // Crossing the wire completes the exterior leg even before an Alpha
       // breaks it. Keeping its outside goal sends a climber back into the rail.
