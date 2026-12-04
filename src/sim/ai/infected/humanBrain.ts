@@ -202,11 +202,12 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
       place(sys, e);
     }
   }
-  const gateTraits = barricadeTraitsOf(sys.world.entities.get(b.targetId)?.archetype);
+  const attackTarget = sys.world.entities.get(b.targetId),
+    gateTraits = barricadeTraitsOf(attackTarget?.archetype);
   if (!(tick >= b.until && (clearLastAttacker(), resolve(sys, e)))) return;
   // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
   // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
-  if (gateTraits.lungeRecoveryTicks > 0 && b.special === 'lunge' && !lastAttackerWas(e.id) && brain.targetId === 1) {
+  if ((sys.world.level?.hooks?.infected?.lungeRecovery?.(sys.world, attackTarget) ?? true) && b.special === 'lunge' && !lastAttackerWas(e.id) && brain.targetId === 1) {
     const p = sys.world.entities.get(1)!.transform;
     brain.pauseUntil = tick + gateTraits.lungeRecoveryTicks;
     brain.looking = true;

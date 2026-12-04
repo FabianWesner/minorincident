@@ -235,6 +235,8 @@ export interface LevelFollowerHooks {
 export interface LevelInfectedHooks {
   /** Select an authored obstacle for a human infected's pursuit. */
   pursuitObstacle?(world: SimWorld, target: EntitySnapshot): boolean;
+  /** Decide whether a missed lunge against an authored obstacle has the usual recovery. */
+  lungeRecovery?(world: SimWorld, target: EntitySnapshot | undefined): boolean;
   /** Keep an encounter actor out of population retirement and slot yielding. */
   retainPopulationActor?(world: SimWorld, entity: EntitySnapshot): boolean;
   /** Object selection profile for an authored projectile source. */

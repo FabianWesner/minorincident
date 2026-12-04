@@ -10,6 +10,9 @@ export const level6Hooks: LevelSimHooks = {
     pursuitObstacle(_world, target) {
       return target.archetype === 'l6.service-gate';
     },
+    lungeRecovery(_world, target) {
+      return target?.archetype !== 'l6.service-gate';
+    },
     focusDecision(_world, actor, targetId, phase, holdsOrder) {
       const brain = actor.infected?.human;
       return phase === 'sight'
