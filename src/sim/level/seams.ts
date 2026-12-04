@@ -212,6 +212,9 @@ export const levelSeams = {
     blocksDriver: { levels: [8], reason: 'The zoo escape delays driver boarding until its group is ready.' },
     parked: { levels: [8], reason: 'The zoo escape parks its transport until boarding completes.' },
     speedCap: { levels: [9], reason: 'The crossing caps its scripted chase bus speed.' },
+    stagedTiltCapRadians: { levels: [9], reason: 'The crossing steadies its staged APC after its crash sequence.' },
+    engineSoundCadence: { levels: [9], reason: 'The crossing APC uses its authored engine cue cadence.' },
+    passengerExitSearchDepth: { levels: [9], reason: 'The crossing widens APC exit-point search during evacuation.' },
     boost: { levels: [9], reason: 'The crossing drives authored boost beats.' },
     held: { levels: [9], reason: 'The crossing holds the APC during authored drive beats.' },
     scriptedRam: { levels: [9], reason: 'The crossing excludes its chase bus from ordinary wreck impacts.' },
@@ -229,7 +232,6 @@ export const levelSeams = {
     contactImpulse: { levels: [9], reason: 'The crossing APC releases boarders on a strong contact.' },
     releasedBoarder: { levels: [9], reason: 'The crossing APC resolves its released boarder recovery.' },
     clearObstacle: { levels: [9], reason: 'The crossing APC moves obstacles out of its hull.' },
-    speedShare: { levels: [9], reason: 'The crossing APC supplies its damage floor speed share.' },
     damageState: { levels: [9], reason: 'The crossing APC owns cumulative damage stages.' },
   },
   controllerContracts: {

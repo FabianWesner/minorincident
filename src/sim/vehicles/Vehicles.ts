@@ -104,9 +104,7 @@ export class Vehicles {
   }
   /** The level's terrain cap and the damage floor compose once, including damage/checkpoint rebuilds. */
   private speedShare(car: Car): number {
-    const cap = this.policy?.speedCap?.(car.entity.id);
-    if (cap !== undefined) return cap;
-    return this.policy?.speedShare?.(car) ?? 1;
+    return this.policy?.speedCap?.(car) ?? 1;
   }
   canInteract(): boolean {
     if (this.active != null) return !this.policy?.exitBlocked?.(this.cars.get(this.active)) && !this.policy?.locked?.(this.active);
@@ -629,7 +627,8 @@ export class Vehicles {
       if (car.entity.vehicle!.scripted || car.entity.hidden) continue;
       const beforeSpeed = car.physics.speed;
       car.physics.postPhysics();
-      if (car.entity.vehicle!.driver === 1 && car.stagedTiltCapRadians) car.physics.stabilizeTilt(car.stagedTiltCapRadians);
+      const tiltCap = this.policy?.stagedTiltCapRadians?.(car.entity.id);
+      if (car.entity.vehicle!.driver === 1 && tiltCap !== undefined) car.physics.stabilizeTilt(tiltCap);
       if (beforeSpeed >= 3 && this.world.tick - car.crashAt >= 60) {
         this.world.physics.world!.contactPairsWith(car.physics.collider, collider => {
           let impulse = 0;
@@ -664,7 +663,8 @@ export class Vehicles {
       this.damageState(car);
       if (this.active === car.entity.id) this.policy?.afterDrive?.();
       // Reuse the authored cadence and persistent audio loops.
-      if (state.driver === 1 && car.engineSoundCadence && this.operable(car) && this.world.tick % car.engineSoundCadence === 0)
+      const engineCadence = this.policy?.engineSoundCadence?.(car.entity.id);
+      if (state.driver === 1 && engineCadence !== undefined && this.operable(car) && this.world.tick % engineCadence === 0)
         emitEngine(this.world, car.entity.id, car.physics.speed, true);
       if (this.active === car.entity.id && this.operable(car) && car.physics.recoverFlip()) {
         state.recoveringUntil = 0;

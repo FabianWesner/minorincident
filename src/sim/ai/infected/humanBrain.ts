@@ -1,4 +1,4 @@
-import { isServiceGate } from '../../level/barricadeTraits';
+import { barricadeTraitsOf } from '../../../data/barricades';
 /**
  * Human brain: the vision/search brain every walking human infected uses in all levels (spec epic-19 5.2-5.4).
  * Speed tiers, herd turns, chase and the per-tick state machine. Perception, sight and herd cues are in awareness.ts,
@@ -202,13 +202,13 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
       place(sys, e);
     }
   }
-  const serviceGate = isServiceGate(sys.world, sys.world.entities.get(b.targetId));
+  const gateTraits = barricadeTraitsOf(sys.world.entities.get(b.targetId)?.archetype);
   if (!(tick >= b.until && (clearLastAttacker(), resolve(sys, e)))) return;
   // A lunge that missed (she side-stepped or outran it) costs a recovery beat: it stops and turns back onto her.
   // This is the dodge window of a run-away game now that the lunge homes and the chaser no longer loses her.
-  if (!serviceGate && b.special === 'lunge' && !lastAttackerWas(e.id) && brain.targetId === 1) {
+  if (gateTraits.lungeRecoveryTicks > 0 && b.special === 'lunge' && !lastAttackerWas(e.id) && brain.targetId === 1) {
     const p = sys.world.entities.get(1)!.transform;
-    brain.pauseUntil = tick + 30;
+    brain.pauseUntil = tick + gateTraits.lungeRecoveryTicks;
     brain.looking = true;
     brain.lookYaw = -dAtan2(p.z - e.transform.z, p.x - e.transform.x);
   }
@@ -216,7 +216,7 @@ function updateHumanAttack(sys: HumanBrainContext, e: EntitySnapshot, b: Infecte
   resumeAfterAttack(brain);
   b.cooldown = Math.max(
     b.cooldown,
-    tick + (serviceGate ? 60 : Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
+    tick + Math.max(gateTraits.attackCooldownTicks, Math.max(0, ticks(campaignTuning.infected.attackCycleS) - ticksCeil(infectedDef(e.archetype).windup))),
   );
   e.combat!.attacking = false;
   // The lunge ends planted: bleed its 7 m/s impulse so the next step can turn back onto the courier at once.
@@ -240,15 +240,15 @@ function resumeAfterAttack(brain: HumanBrain): void {
  * a hidden human's live position. True when the gate owns this tick.
  */
 function attackServiceGate(sys: HumanBrainContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain): boolean {
-  const assignedApproach = brain.mode === 'attracted' && brain.hasGoal,
-    gate = Object.values(sys.world.level?.barricadeArchetypes ?? {}).some(traits => traits.serviceGate);
-  if (!(gate && (brain.seenTick > 0 || assignedApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
+  const assignedApproach = brain.mode === 'attracted' && brain.hasGoal;
+  if (!((brain.seenTick > 0 || assignedApproach) && (brain.mode === 'chase' || brain.mode === 'search' || brain.mode === 'attracted')))
     return false;
   const obstacle = sys.world.systems.barricades!.attackTarget(
     e,
     assignedApproach ? { x: brain.search.originX, z: brain.search.originZ } : { x: brain.seenX, z: brain.seenZ },
+    target => barricadeTraitsOf(target.archetype, target.barricade?.slot.groupId).hunterTarget,
   );
-  if (!isServiceGate(sys.world, obstacle)) return false;
+  if (!obstacle || !barricadeTraitsOf(obstacle.archetype, obstacle.barricade?.slot.groupId).hunterTarget) return false;
   if (!sys.world.systems.barricades!.withinReach(e, obstacle))
     steerHuman(sys, e, brain, sys.world.systems.barricades!.approach(e, obstacle), brain.runSpeed, false, false);
   else if (sys.world.tick >= b.cooldown) {

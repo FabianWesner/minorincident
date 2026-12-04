@@ -68,15 +68,6 @@ export class LevelNineCrash {
   private get w() {
     return this.mission.world;
   }
-  /** Authored per-car controls keep the shared vehicle simulation level neutral. */
-  syncVehicleData(): void {
-    const car = this.w.systems.vehicles?.cars.get(this.state.carId);
-    if (!car) return;
-    const evacuation = this.driving.state;
-    car.stagedTiltCapRadians = (20 * Math.PI) / 180;
-    car.engineSoundCadence = 6;
-    car.passengerExitSearchDepth = evacuation.evacuationAt !== null && evacuation.evacuationAt !== undefined && !evacuation.evacuationDone ? 8 : 4;
-  }
   private anchor(name: string): Transform {
     const a = this.mission.def.anchors[name];
     return { x: a.x, y: a.y ?? 0, z: a.z, yaw: 0 };

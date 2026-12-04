@@ -21,6 +21,20 @@ import { LevelFourWar } from './LevelFourWar';
 import { levelFourMission } from './mission';
 import { levelFourPresentation } from './presentation';
 import { levelFourDialogue } from './dialogue';
+import { registerBarricadeGroup } from '../../data/barricades';
+
+registerBarricadeGroup('l4-wall', {
+    braceHeightFactor: 0.8,
+    lungeRecoveryTicks: 30,
+    attackCooldownTicks: 0,
+    hunterTarget: false,
+    vault: {
+      group: 'l4-wall',
+      maxHeight: 1.12,
+      climbers: ['infected.runner', 'infected.crawler', 'infected.sprinter', 'infected.riot', 'infected.firefighter', 'infected.hazmat', 'infected.brute', 'infected.armored', 'infected.butcher'],
+    },
+    render: { asset: 'prop.barricade', yScale: 0, hinge: null, skip: true },
+});
 
 export class L4Controller implements LevelController {
   readonly stateTicks = { l4: { obj: l4Ticks } } as const;

@@ -1,4 +1,4 @@
-import { isServiceGate } from '../sim/level/barricadeTraits';
+import { barricadeTraitsOf } from '../data/barricades';
 import { groundDepth, groundLayers } from './GroundLayers';
 import { interactionPromptPosition, type PromptRect } from '../ui/promptPosition';
 export { interactionPromptPosition } from '../ui/promptPosition';
@@ -252,8 +252,8 @@ export class InteractionView extends Group {
     const held = this.objects.get(e.id, owner);
     if (!(e.interactable || e.hazard || e.destructible || (e.pickup && 'kind' in e.pickup)) || this.pending.has(e.id)) return;
     // Military wall segments are E26 slots drawn (with their damage stages) by MilitaryPerimeter.
-    const wire = this.world.rules.props.wire;
-    if (wire && e.barricade?.slot.groupId === wire.group) return;
+    const barricade = barricadeTraitsOf(e.archetype, e.barricade?.slot.groupId);
+    if (e.barricade && barricade.render.skip) return;
     const distance = Math.hypot(e.transform.x - this.view.cameraTarget.x, e.transform.z - this.view.cameraTarget.z);
     const heldLod = held?.userData.lod as AssetQuality | undefined;
     const lod = !this.assetId(e) ? 'lod0' : modelLod(distance, heldLod, this.low);
@@ -306,12 +306,12 @@ export class InteractionView extends Group {
         this.objects.set(e.id, object, owner);
         object.position.set(
           e.transform.x,
-          this.serviceGateArchetype(e) ? e.transform.y : e.pickup && 'kind' in e.pickup ? e.transform.y - 0.3 : 0,
+          e.barricade ? e.transform.y * barricade.render.yScale : e.pickup && 'kind' in e.pickup ? e.transform.y - 0.3 : 0,
           e.transform.z,
         );
         object.rotation.y = e.transform.yaw;
-        if (this.serviceGateArchetype(e)) {
-          const leaf = object.getObjectByName('gate');
+        if (barricade.render.hinge) {
+          const leaf = object.getObjectByName(barricade.render.hinge);
           if (leaf) leaf.rotation.y = e.barricade?.intact ? 0 : -Math.PI / 2;
         }
         this.add(object);
@@ -330,8 +330,8 @@ export class InteractionView extends Group {
       ? 'acc.headlamp'
       : e.barricade?.slot.sandbag
         ? 'prop.sandbag-pallet'
-        : this.serviceGateArchetype(e)
-          ? 'prop.service-gate'
+        : e.barricade
+          ? barricadeTraitsOf(e.archetype, e.barricade.slot.groupId).render.asset
           : pickup?.kind === 'item' && pickup.item?.startsWith('key.')
             ? 'util.keys'
             : pickup?.item === 'batteries'
@@ -487,11 +487,11 @@ export class InteractionView extends Group {
     return (await this.prototypes.get(key)!).clone(true);
   }
   private serviceGateArchetype(e: EntitySnapshot): boolean {
-    return isServiceGate(this.world, e);
+    return !!e.barricade && barricadeTraitsOf(e.archetype, e.barricade.slot.groupId).render.hinge !== null;
   }
   private async create(e: EntitySnapshot, lod: AssetQuality): Promise<Object3D> {
     if (this.serviceGateArchetype(e)) {
-      const model = await this.registry.loadAsset('prop.service-gate', lod);
+      const model = await this.registry.loadAsset(barricadeTraitsOf(e.archetype, e.barricade?.slot.groupId).render.asset, lod);
       this.prepareGate(model);
       return model;
     }
@@ -691,10 +691,10 @@ export class InteractionView extends Group {
   /** Pose a device/pickup/barricade object from its entity (gate leaf, open doors, barricade slot dressing and hit shake). */
   private placeObject(e: EntitySnapshot, object: Object3D, player: EntitySnapshot | undefined): void {
     const pickup = e.pickup && 'kind' in e.pickup ? e.pickup : undefined;
-    object.position.set(e.transform.x, this.serviceGateArchetype(e) ? e.transform.y : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
+    object.position.set(e.transform.x, e.barricade ? e.transform.y * barricadeTraitsOf(e.archetype, e.barricade.slot.groupId).render.yScale : pickup ? e.transform.y - 0.3 : 0, e.transform.z);
     object.rotation.y = e.transform.yaw;
     if (this.serviceGateArchetype(e)) {
-      const leaf = object.getObjectByName('gate');
+      const leaf = object.getObjectByName(barricadeTraitsOf(e.archetype, e.barricade?.slot.groupId).render.hinge!);
       if (leaf) leaf.rotation.y = e.barricade?.intact ? 0 : -Math.PI / 2;
     }
     object.visible = !pickup?.collected && !e.destructible?.broken && !e.hazard?.exploded;

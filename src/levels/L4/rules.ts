@@ -8,7 +8,6 @@ import { l4, l4InfectedArchetypes } from './data';
 export const level4Rules = levelRules({
   companion: { brakeResponse: { acceleration: 6, jerk: 48 } },
   perception: { concealedSightM: Infinity, openSightM: Infinity },
-  props: { wire: { group: 'l4-wall', climbers: l4InfectedArchetypes } },
   weather: { timeline: [{ tick: 0, kind: 'clear' }] },
   civilians: { nativeInfectedModels: regularInfectedModels },
   allies: { civilianGuardM: 8, finishAreas: [{ ...l4.perimeter, reachM: 6 }] },
