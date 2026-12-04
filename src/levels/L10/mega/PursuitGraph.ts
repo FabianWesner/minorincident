@@ -1,8 +1,8 @@
-import { pursuitProfile } from './profile';
+import { pursuitProfile, megaProfiles } from './profile';
 import { megaIntroduction } from '../megaIntroduction';
 /** Authored Mega pursuit graph planning, link costs and introduction placement, preserving insertion-order ties. */
 import type { MegaPursuit } from './MegaPursuit';
-import { megaAlpha } from '../../../data/megaAlpha';
+import { megaAlpha } from './constants';
 import { findClear } from '../../../core/findClear';
 import { dist } from '../../../core/maths';
 import { dCos, dSin } from '../../../core/deterministicMath';
@@ -146,7 +146,10 @@ export class PursuitGraph {
   behind(): { x: number; z: number } {
     const player = this.pursuit.world.entities.get(1)!.transform,
       want = pursuitProfile(this.pursuit.world).startBehindM;
-    const authored = this.pursuit.world.level?.id === 'L10' ? megaIntroduction(player, [...this.nodes.values()], want) : undefined;
+    const authored =
+      pursuitProfile(this.pursuit.world) === megaProfiles.armouredTrail
+        ? megaIntroduction(player, [...this.nodes.values()], want)
+        : undefined;
     if (authored) return authored;
     if (this.nodes.size) {
       const costs = this.costs(this.nearestNode(player).id);

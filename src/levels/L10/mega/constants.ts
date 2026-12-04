@@ -1,4 +1,5 @@
-import { survivor } from './survivor';
+import type { InfectedSpecialMove } from '../../../data/infected';
+import { survivor } from '../../../data/survivor';
 
 /**
  * E32 §5.4 Mega Alpha pursuit. The 2026-11-08 story direction makes it a fast stalker:
@@ -70,3 +71,16 @@ export const megaAlpha = {
   bands: { distantM: 200, nearM: 80 },
 } as const;
 
+export const megaAlphaMoves: readonly InfectedSpecialMove[] = ['alpha.grab-throw', 'alpha.ground-slam', 'alpha.pounce', 'alpha.charge'];
+export const megaSupportMoves: readonly InfectedSpecialMove[] = ['alpha.grab-throw', 'alpha.living-missile', 'alpha.roar'];
+export const megaRageSupportMoves: readonly InfectedSpecialMove[] = ['alpha.barrage'];
+
+/** The pursuit stall window (one strike). */
+export const megaStall = {
+  mode: 'moved',
+  ticks: Math.round(megaAlpha.stuck.windowS * 60),
+  minM: megaAlpha.stuck.progressM,
+  strikes: 1,
+} as const;
+
+export const pursuitPipeBombRearmTicks = 600;

@@ -132,17 +132,64 @@ export interface VehiclePresentation {
   coachRoster?(world: SimWorld, coachId: number, prewarm: boolean): readonly number[] | undefined;
 }
 
+/** Common effect capabilities supplied while an authored actor cue is evaluated. */
+export interface ActorCueHost {
+  readonly tick: number;
+  readonly last: number;
+  readonly low: boolean;
+  readonly flashReduction: boolean;
+  ground(x: number, z: number): number;
+  shake(amount: number): void;
+  smoke(x: number, y: number, z: number, color: number, count: number, size: number, speed: number, lift: number): void;
+  mark(attackId: number, index: number): void;
+}
 /** Per-actor presentation supplied by the owning level. */
 export interface ActorPresentation {
-  traits(entity: EntitySnapshot): {
-    readonly healthBarHidden?: boolean;
-    readonly scale?: number;
-    readonly boss?: boolean;
-    readonly healthBarMandatory?: boolean;
-    readonly exposedUntil?: number;
-    readonly stalkWeight?: number;
-    readonly landingIndex?: number;
-  } | undefined;
+  /** Whether authored Alpha clips apply; undefined keeps the common clip scheduler. */
+  usesAlphaMoves?(entity: EntitySnapshot): boolean | undefined;
+  telegraphKind?(
+    entity: EntitySnapshot,
+    event: Extract<import('../sim/world/types').GameEvent, { type: 'telegraph' }>,
+  ): import('../sim/world/types').TelegraphKind | undefined;
+  landingRing?(entity: EntitySnapshot, move: import('../data/infected').InfectedSpecialMove | undefined): boolean;
+  telegraphShape?(entity: EntitySnapshot, move: import('../data/infected').InfectedSpecialMove | undefined): number | undefined;
+  telegraphLength?(
+    entity: EntitySnapshot,
+    event: Extract<import('../sim/world/types').GameEvent, { type: 'telegraph' }>,
+    throwing: boolean,
+    directional: boolean,
+  ): number | undefined;
+  attackCue?(
+    entity: EntitySnapshot,
+    attack: NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>,
+    host: ActorCueHost,
+  ): boolean;
+
+  /** Authored attack pose that uses physical full-body animation. */
+  physicalAttack?(entity: EntitySnapshot, move: import('../data/infected').InfectedSpecialMove): boolean;
+
+  /** Authored body envelope used by common courier intersection geometry. */
+  occlusionRadius?(entity: EntitySnapshot): number | undefined;
+  /** Authored actors that require the courier foreground slice at this camera pose. */
+  occludesCourier?(world: SimWorld, camera: { x: number; y: number; z: number }, courier: { x: number; y: number; z: number }): boolean;
+  /** Distance to the authored world threat used by view inspection. */
+  threatDistance?(world: SimWorld, at: Point): number;
+
+  /** Authored mandatory health-bar policy; undefined uses the shared archetype policy. */
+  mandatoryBar?(entity: EntitySnapshot, excluded: ReadonlySet<number>): boolean | undefined;
+  /** Authored health-bar dimensions. */
+  barDimensions?(entity: EntitySnapshot, width: number, height: number): { width: number; height: number } | undefined;
+  traits?(entity: EntitySnapshot):
+    | {
+        readonly healthBarHidden?: boolean;
+        readonly scale?: number;
+        readonly boss?: boolean;
+        readonly healthBarMandatory?: boolean;
+        readonly exposedUntil?: number;
+        readonly stalkWeight?: number;
+        readonly landingIndex?: number;
+      }
+    | undefined;
 }
 
 /** What shared views may ask about the loaded level, by concept. Every member is optional and takes the world (or the

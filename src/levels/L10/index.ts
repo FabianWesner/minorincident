@@ -1,3 +1,4 @@
+import { megaProfiles } from './mega/profile';
 import { l10PursuitOf } from './services';
 import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
@@ -59,7 +60,7 @@ function installWorld(world: SimWorld): void {
   const services = l10Services(world);
   applyPopulationPolicy(world.systems.infected!.population, { strict: true });
   if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
-  const pursuit = installMegaPursuit(world, { route: curePursuitRoute });
+  const pursuit = installMegaPursuit(world, { route: curePursuitRoute, profile: megaProfiles.armouredTrail });
   services.pursuitSystem = pursuit;
   services.pursuit = {
     snapshot: () => pursuit.snapshot(),

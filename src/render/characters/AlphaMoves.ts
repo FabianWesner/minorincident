@@ -39,9 +39,12 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
 export class AlphaMoves {
   constructor(private readonly epochs: EpochClock = fixedEpoch) {}
   private readonly strikes = new EntityCache<number>(() => this.epochs());
+  clear(e: EntitySnapshot): void {
+    this.strikes.delete(e.id);
+  }
   sample(e: EntitySnapshot, renderTick: number, windupSeconds: number, speed: number): { clip: AlphaMoveClip; phase: number } | undefined {
     const b = e.infected;
-    if (!b || !infectedTraits(e.archetype)?.alpha || b.pursuit || b.state === 'dead' || e.health.current <= 0) {
+    if (!b || !infectedTraits(e.archetype)?.alpha || b.state === 'dead' || e.health.current <= 0) {
       this.strikes.delete(e.id);
       return undefined;
     }

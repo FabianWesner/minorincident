@@ -55,8 +55,8 @@ export interface ActionDef {
   shove?: boolean;
   /** Identifies courier melee actions for level-owned damage tuning. */
   courierMelee?: 'fists' | 'bat';
-  /** Its blast floors living infected for `ticks`; the mega alpha re-arms after a further `megaRearmTicks`. */
-  floors?: { ticks: number; megaRearmTicks: number };
+  /** Its blast floors living infected for `ticks`; authored actor cooldowns are supplied by their level. */
+  floors?: { ticks: number };
   /** Splash falls off along this explosion's blast curve over flat (2D) distance. */
   splashExplosion?: string;
   /** A light blast: its explosive hits give no heavy reaction. */

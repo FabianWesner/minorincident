@@ -1,5 +1,5 @@
-import { megaAlpha } from '../../../data/megaAlpha';
-import { infectedSpecialMoves } from '../../../data/infected';
+import { megaAlpha } from './constants';
+import { pursuitMovePolicy } from './movePolicy';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 /** The pursuer emits its impact cue and hurts a living missile when it lands. */
 export function installPursuitProjectiles(world: SimWorld): () => void {
@@ -10,17 +10,28 @@ export function installPursuitProjectiles(world: SimWorld): () => void {
   });
   const settle = ai.events.on('projectile.settling', event => {
     if (event.type !== 'projectile.settling' || !world.entities.get(event.actorId)?.infected?.pursuit) return;
-    const e = world.entities.get(event.targetId)!, a = event.attack, f = a.projectile!;
+    const e = world.entities.get(event.targetId)!,
+      a = event.attack,
+      f = a.projectile!;
     world.systems.combat!.damage.apply({
-      sourceId: event.actorId, targetId: e.id, attackId: a.attackId, actionId: 'infected.throw-fall', thrownFall: true,
-      origin: { x: e.transform.x, z: e.transform.z }, direction: { x: f.dx, z: f.dz }, base: 15, multiplier: 1,
-      type: 'projectile', knockback: 0, stagger: 0.3,
+      sourceId: event.actorId,
+      targetId: e.id,
+      attackId: a.attackId,
+      actionId: 'infected.throw-fall',
+      thrownFall: true,
+      origin: { x: e.transform.x, z: e.transform.z },
+      direction: { x: f.dx, z: f.dz },
+      base: 15,
+      multiplier: 1,
+      type: 'projectile',
+      knockback: 0,
+      stagger: 0.3,
     });
   });
   const pickup = ai.events.on('projectile.pickup.considering', event => {
     if (event.type !== 'projectile.pickup.considering') return;
     const source = world.entities.get(event.actorId);
-    if (!source?.infected?.pursuit || !infectedSpecialMoves[event.move].throwProp?.megaRubble) return;
+    if (!source?.infected?.pursuit || !pursuitMovePolicy(event.move).megaRubble) return;
     const index = world.systems.hazards?.debris.spawnRubble(source.transform, source.transform.y + 0.3, world.tick);
     if (index !== undefined) ai.completeProjectilePickup(source.id, { id: -index - 1, corpse: false, living: false });
   });
@@ -39,5 +50,12 @@ export function installPursuitProjectiles(world: SimWorld): () => void {
     if (event.type !== 'projectile.hitting' || !world.entities.get(event.actorId)?.infected?.pursuit) return;
     event.hit.base = event.attack.projectile!.living ? megaAlpha.moves['alpha.living-missile'].damage : 25;
   });
-  return () => { impact(); settle(); pickup(); launch(); contact(); hit(); };
+  return () => {
+    impact();
+    settle();
+    pickup();
+    launch();
+    contact();
+    hit();
+  };
 }

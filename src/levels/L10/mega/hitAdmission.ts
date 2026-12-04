@@ -14,9 +14,15 @@ export function installPursuitHitAdmission(world: SimWorld): () => void {
     const target = world.entities.get(event.targetId);
     if (!target?.infected?.pursuit || !actionTraits(event.hit.actionId)?.rocket || event.hit.type !== 'explosive') return;
     const ids = (target.infected.megaRocketIds ??= []);
-    if (ids.includes(event.hit.attackId)) { damage.rejectHit(target.id); return; }
+    if (ids.includes(event.hit.attackId)) {
+      damage.rejectHit(target.id);
+      return;
+    }
     ids.push(event.hit.attackId);
     if (ids.length > 64) ids.shift();
   });
-  return () => { screen(); admission(); };
+  return () => {
+    screen();
+    admission();
+  };
 }

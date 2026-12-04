@@ -1,12 +1,18 @@
+import { pursuitMovePolicy, pursuitThrowMoves } from './movePolicy';
 import { roarPursuit } from './support';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../sim/world/types';
-import { infectedSpecialMoves, infectedTraits, type InfectedSpecialMove } from '../../../data/infected';
+import { infectedSpecialMoves, infectedTraits } from '../../../data/infected';
 import { Status } from '../../../sim/status/Status';
 import { cancelSpecial } from '../../../sim/ai/infected/specialLifecycle';
 import { megaSpecialClear, resolveMegaGrab, resolvePursuitPhysical } from './physical';
-import { prepareSpecialPose, activateSpecial, announceActiveSpecial, resolveSpecialSupport, finishSpecialTick } from '../../../sim/ai/infected/specials';
-const megaThrowMoves = (Object.keys(infectedSpecialMoves) as InfectedSpecialMove[]).filter(move => infectedSpecialMoves[move].megaThrow);
+import {
+  prepareSpecialPose,
+  activateSpecial,
+  announceActiveSpecial,
+  resolveSpecialSupport,
+  finishSpecialTick,
+} from '../../../sim/ai/infected/specials';
 export function updatePursuitSpecial(world: SimWorld, e: EntitySnapshot): boolean {
   const sys = world.systems.infected!;
   const b = e.infected!,
@@ -26,10 +32,11 @@ export function updatePursuitSpecial(world: SimWorld, e: EntitySnapshot): boolea
       return true;
     }
     activateSpecial(sys, e);
-    if (b.pursuit && spec.megaThrow) for (const move of megaThrowMoves) b.specialCooldowns![move] = a.cooldownExpiry;
+    if (b.pursuit && pursuitMovePolicy(a.move).megaThrow)
+      for (const move of pursuitThrowMoves) b.specialCooldowns![move] = a.cooldownExpiry;
     announceActiveSpecial(sys, e);
   }
-  const rageSupport = !!b.pursuit && !a.megaCloseGrab && !!spec.megaRage;
+  const rageSupport = !!b.pursuit && !a.megaCloseGrab && !!pursuitMovePolicy(a.move).megaRage;
   if (
     (b.pursuit &&
       a.stage !== 'recovery' &&
@@ -39,7 +46,7 @@ export function updatePursuitSpecial(world: SimWorld, e: EntitySnapshot): boolea
     cancelSpecial(sys, e.id);
     return true;
   }
-  if (b.pursuit && spec.megaGrabM !== undefined && !rageSupport) resolveMegaGrab(sys, e);
+  if (b.pursuit && pursuitMovePolicy(a.move).megaGrabM !== undefined && !rageSupport) resolveMegaGrab(sys, e);
   else if (a.stage === 'active' && spec.roar) roarPursuit(world, e);
   else resolveSpecialSupport(sys, e);
   if (!finishSpecialTick(sys, e)) return false;

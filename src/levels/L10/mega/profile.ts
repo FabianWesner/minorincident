@@ -1,5 +1,6 @@
-import { megaAlpha } from '../../../data/megaAlpha';
-import { megaRageSupportMoves } from '../../../data/alphaTypes';
+import { l10Services } from '../services';
+import { megaAlpha } from './constants';
+import { megaRageSupportMoves } from './constants';
 import type { InfectedSpecialMove } from '../../../data/infected';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 /** L10 pursuit profiles: campaign tuning and the roaming setup used by bare fixtures. */
@@ -47,5 +48,12 @@ export const megaProfiles = {
 } as const satisfies Record<string, MegaProfile>;
 
 export function pursuitProfile(world: SimWorld): MegaProfile {
-  return world.level?.id === 'L10' ? megaProfiles.armouredTrail : megaProfiles.roaming;
+  return l10Services(world).profile ?? megaProfiles.roaming;
+}
+
+/** Fleet-feet upgrades retain the authored pursuit cruise and first-sighting surge. */
+export function pursuitCruiseSpeed(world: SimWorld, state: { id: number; sighted?: boolean }): number {
+  const profile = pursuitProfile(world);
+  const surge = state.id && !state.sighted ? profile.firstSightingSpeedScale : 1;
+  return megaAlpha.cruiseMs * surge * Math.min(profile.progressionSpeedLimit, Math.max(1, world.systems.player?.progressionSpeed ?? 1));
 }

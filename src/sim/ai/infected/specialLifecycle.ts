@@ -1,12 +1,11 @@
 /**
  * Special-move lifecycle shared by the dispatcher (specials.ts), the physical resolvers (physical.ts) and body state
- * (bodies.ts): per-target hit bookkeeping, finish into recovery, cancel, and releasing a pin or a mega grab.
+ * (bodies.ts): per-target hit bookkeeping, finish into recovery, cancel, and releasing a pin.
  * Context (`SpecialLifecycleContext`): hooks, props, world.
  */
 import { resetResponse } from '../../../core/MotionResponse';
 import { infectedSpecialMoves, infectedSpecialRecoveryTicks, infectedTraits } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
-import type { InfectedSpecialAttack } from '../types';
 import type { InfectedSystem } from './InfectedSystem';
 
 export type SpecialLifecycleContext = Pick<InfectedSystem, 'hooks' | 'props' | 'world'>;
@@ -51,7 +50,7 @@ export function cancelSpecial(sys: SpecialLifecycleContext, sourceId: number): v
   if (a && sys.world.systems.infected!.protectsAttack(a.attackId)) return;
   if (!e || !b || !a) return;
   if (a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
-  releaseMegaGrab(sys, a);
+  sys.world.systems.infected!.events.emit({ type: 'special.cancelling', tick: sys.world.tick, actorId: sourceId });
   sys.props.settleSpecial(a);
   if (infectedSpecialMoves[a.move].travel?.style === 'leap')
     e.transform.y = (sys.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
@@ -86,11 +85,4 @@ export function releasePin(sys: SpecialLifecycleContext, source: EntitySnapshot)
   if (target.survivor?.knockdown?.until === until) delete target.survivor.knockdown;
   if (target.combat?.staggerUntil === until) target.combat.staggerUntil = sys.world.tick;
   if (target.combat?.reaction?.until === until) delete target.combat.reaction;
-}
-export function releaseMegaGrab(sys: SpecialLifecycleContext, a: InfectedSpecialAttack): void {
-  if (a.grabbedId === undefined) return;
-  const target = sys.world.entities.get(a.grabbedId);
-  if (target?.survivor && target.survivor.knockdown?.until === a.grabReleaseTick) delete target.survivor.knockdown;
-  if (target?.combat && target.combat.staggerUntil === a.grabReleaseTick) target.combat.staggerUntil = sys.world.tick;
-  delete a.grabbedId;
 }

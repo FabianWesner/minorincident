@@ -346,7 +346,7 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         cooldown: 5,
         splash: { radius: 6, falloff: 0.6 },
         knockdown: true,
-        floors: { ticks: 150, megaRearmTicks: 600 },
+        floors: { ticks: 150 },
         bombSlot: true,
         view: { heldScale: 0.69 },
       },

@@ -122,7 +122,7 @@ function finaleMegaTask(context: FixtureContext): FixtureTasks[string] {
           const hp = entity.health.max,
             rockets: number[] = [];
           const courier = world.entities.get(1)!.transform;
-          const barBeforeCure = barEligible(entity, courier, true, new Set(world.systems.missions!.state.states['cure-installed'] ? [] : [entity.id]));
+          const barBeforeCure = barEligible(entity, courier, true, new Set(world.systems.missions!.state.states['cure-installed'] ? [] : [entity.id]), false, false, world);
           add(
             'L10-02',
             'Mega world bar hidden before cure installation',
@@ -164,7 +164,7 @@ function finaleMegaTask(context: FixtureContext): FixtureTasks[string] {
           );
           entity.health.current = hp;
           world.systems.missions!.state.states['cure-installed'] = true;
-          const barAfterCure = barEligible(entity, courier, true, new Set(world.systems.missions!.state.states['cure-installed'] ? [] : [entity.id]));
+          const barAfterCure = barEligible(entity, courier, true, new Set(world.systems.missions!.state.states['cure-installed'] ? [] : [entity.id]), false, false, world);
           add('L10-12', 'Mega world bar shown after cure installation', barAfterCure, 'pursuing Mega bar shown after cure', barAfterCure);
           const damage = cureHangarWeapons
             .filter(id => catalog[id].damage > 0)

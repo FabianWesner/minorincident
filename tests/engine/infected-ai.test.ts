@@ -24,7 +24,7 @@ import type { CoverWall } from '../../src/sim/combat/HitQuery';
 import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
 import { clickable } from '../../src/input/ClickPick';
 import { campaignTuning } from '../../src/data/campaignTuning';
-import { megaAlpha } from '../../src/data/megaAlpha';
+import { megaAlpha } from '../../src/levels/L10/mega/constants';
 import { installMegaPursuit } from '../../src/levels/L10/mega/install';
 import { alphaTypeFor, alphaTypes, type AlphaType } from '../../src/data/alphaTypes';
 import { levelPackages } from '../../src/levels/registry';

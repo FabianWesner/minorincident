@@ -26,7 +26,7 @@ export class VfxGore {
   pulse(id: number): void {
     const started = this.state.hitStarted.get(id);
     const entity = this.state.world.entities.get(id);
-    const traits = entity && presentationOf(this.state.world).actor?.traits(entity);
+    const traits = entity && presentationOf(this.state.world).actor?.traits?.(entity);
     const arena = traits?.boss;
     if (started !== undefined && this.state.time - started < (arena ? bossHitFlashRest : hitFlashRest)) return;
     const streak = started !== undefined && this.state.time - started < (arena ? 1 : hitFlashStreak);

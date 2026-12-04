@@ -6,6 +6,7 @@ import type { MegaPursuit } from './mega/MegaPursuit';
 
 export class L10Services implements LevelWorldServices {
   encounters: LevelTenEncounters | null = null;
+  profile: import('./mega/profile').MegaProfile | null = null;
   pursuit: SnapshotSeam | null = null;
   pursuitSystem: MegaPursuit | null = null;
   dispose(): void {

@@ -1,7 +1,7 @@
 import { l10PursuitOf } from './services';
 import { publishCombatStaging } from './combatStaging';
 import { cureEscapeGaps, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
-import { megaAlpha } from '../../data/megaAlpha';
+import { megaAlpha } from './mega/constants';
 import { cure } from './district';
 import { allyState } from '../../sim/npc/types';
 import { armyAllies } from '../../data/allyRoster';

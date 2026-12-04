@@ -2,7 +2,6 @@
 import { presentationOf, viewConfigOf } from '../../../presentation/levelPresentation';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { readableTelegraphs } from '../telegraphPriority';
-import { megaAlpha } from '../../../data/megaAlpha';
 import { Vector3 } from 'three/webgpu';
 import { infectedDef, infectedTraits } from '../../../data/infected';
 import type { TelegraphKind } from '../../../sim/world/types';
@@ -17,7 +16,7 @@ export class VfxTelegraphs {
   ) {}
 
   private isBoss(entity: EntitySnapshot | undefined): boolean {
-    return !!entity && !!presentationOf(this.state.world).actor?.traits(entity)?.boss;
+    return !!entity && !!presentationOf(this.state.world).actor?.traits?.(entity)?.boss;
   }
 
   telegraphColor(kind: TelegraphKind): number {
@@ -35,7 +34,7 @@ export class VfxTelegraphs {
         }
 
     const source = event.sourceId !== undefined ? this.state.world.entities.get(event.sourceId) : undefined;
-    const kind = telegraphKind(event, source);
+    const kind = (source && presentationOf(this.state.world).actor?.telegraphKind?.(source, event)) ?? telegraphKind(event);
     const lane = this.tellLane(event, source),
       { throwing, move, area, target, arenaThrow, directional } = lane;
     const position = tellPosition(event, source, lane);
@@ -57,7 +56,7 @@ export class VfxTelegraphs {
       move === 'lion.flank' ||
       move === 'monkey.grab' ||
       lionOrdinary ||
-      (source?.infected?.pursuit && move === 'alpha.pounce');
+      (source && presentationOf(this.state.world).actor?.landingRing?.(source, move));
     const animalColor = this.state.colorblind
       ? undefined
       : move === 'flamingo.dive'
@@ -120,6 +119,7 @@ export class VfxTelegraphs {
     animalShape: number | undefined,
   ): { shape: number; width: number } {
     const shape =
+      (source && presentationOf(this.state.world).actor?.telegraphShape?.(source, move)) ??
       animalShape ??
       (arenaThrow || throwing
         ? 1
@@ -129,7 +129,7 @@ export class VfxTelegraphs {
             ? 10
             : move === 'elephant.swipe'
               ? 9
-              : move === 'alpha.ground-slam' || move === 'gorilla.pound' || (source?.infected?.pursuit && move === 'alpha.grab-throw')
+              : move === 'alpha.ground-slam' || move === 'gorilla.pound'
                 ? 1
                 : move === 'alpha.roar' || move === 'gorilla.roar' || move === 'lion.roar'
                   ? 8
@@ -169,21 +169,28 @@ export class VfxTelegraphs {
         move === 'lion.flank');
     const destination = source?.infected?.specialAttack?.destination;
     const length = throwing
-      ? Math.min(source?.infected?.pursuit ? 35 : 25, Math.hypot(target!.x - area!.x, target!.z - area!.z))
+      ? Math.min(25, Math.hypot(target!.x - area!.x, target!.z - area!.z))
       : directional && area
-        ? source?.infected?.pursuit
-          ? Math.min(megaAlpha.moves['alpha.charge'].range, megaAlpha.moves['alpha.charge'].speed)
-          : destination
-            ? Math.hypot(destination.x - area.x, destination.z - area.z)
-            : move === 'elephant.charge'
-              ? 16
-              : move === 'zebra.stampede'
-                ? 15
-                : move === 'lion.pounce' || move === 'alpha.pounce'
-                  ? Math.min(move === 'alpha.pounce' ? 12 : 8, Math.hypot(target!.x - area.x, target!.z - area.z))
-                  : 12
+        ? destination
+          ? Math.hypot(destination.x - area.x, destination.z - area.z)
+          : move === 'elephant.charge'
+            ? 16
+            : move === 'zebra.stampede'
+              ? 15
+              : move === 'lion.pounce' || move === 'alpha.pounce'
+                ? Math.min(move === 'alpha.pounce' ? 12 : 8, Math.hypot(target!.x - area.x, target!.z - area.z))
+                : 12
         : 0;
-    return { throwing, move, area, target, arenaThrow, directional, destination, length };
+    return {
+      throwing,
+      move,
+      area,
+      target,
+      arenaThrow,
+      directional,
+      destination,
+      length: (source && presentationOf(this.state.world).actor?.telegraphLength?.(source, event, !!throwing, !!directional)) ?? length,
+    };
   }
   tellRadius(
     event: TelegraphEvent,
@@ -334,9 +341,11 @@ export class VfxTelegraphs {
     } else bearing.style.display = 'none';
   }
   cancelFrom(sourceId: number): void {
-    for (const [id, tell] of this.state.tells) if (tell.sourceId === sourceId) {
-      this.state.telegraphs.remove(tell.slot); this.state.tells.delete(id);
-    }
+    for (const [id, tell] of this.state.tells)
+      if (tell.sourceId === sourceId) {
+        this.state.telegraphs.remove(tell.slot);
+        this.state.tells.delete(id);
+      }
   }
   // Warning lifetime follows the sim snapshot, including paused step()/redraws.
   // Waiting for advance() left staged deaths ringed until real time resumed.
@@ -375,14 +384,20 @@ export class VfxTelegraphs {
     const p = e.transform,
       fx = Math.cos(p.yaw),
       fz = -Math.sin(p.yaw);
-    if (e.infected?.pursuit && a.move === 'alpha.roar') {
-      if (a.stage === 'telegraph' && u >= 0.72 && last < 0) {
-        state.targets.shake(state.flashReduction ? 0.025 : 0.09);
-        services.gore.burst(p.x, ground(p.x, p.z) + 0.45, p.z, 0x9d3932, low ? 3 : 7, 0.6, 1.2, 0, particleShape.smoke, 1, 0.3);
-        state.animalCues.set(a.attackId, 1);
-      }
+    if (
+      presentationOf(state.world).actor?.attackCue?.(e, a, {
+        tick,
+        last,
+        low,
+        flashReduction: state.flashReduction,
+        ground,
+        shake: amount => state.targets.shake(amount),
+        smoke: (x, y, z, color, count, size, speed, lift) =>
+          services.gore.burst(x, y, z, color, count, size, speed, lift, particleShape.smoke, 1, 0.3),
+        mark: (attackId, index) => state.animalCues.set(attackId, index),
+      })
+    )
       return;
-    }
     const near = (r: number) => {
       const f = state.world.entities.get(1)?.transform;
       return !!f && Math.hypot(f.x - p.x, f.z - p.z) < r;

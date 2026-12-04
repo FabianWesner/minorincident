@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 import { emptyInput } from '../../src/core/InputFrame';
 import { curePursuitRoute } from '../../src/levels/L10/district';
 import { boxContact } from '../../src/sim/world/SolidGeometry';
-import { megaAlpha } from '../../src/data/megaAlpha';
+import { megaAlpha } from '../../src/levels/L10/mega/constants';
 import { loadLevel } from '../../tools/sim-runner/load';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { installMegaPursuit } from '../../src/levels/L10/mega/install';

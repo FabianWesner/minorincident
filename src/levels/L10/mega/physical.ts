@@ -1,10 +1,20 @@
+import type { SpecialLifecycleContext } from '../../../sim/ai/infected/specialLifecycle';
+import type { InfectedSpecialAttack } from '../../../sim/ai/types';
 import { infectedSpecialMoves } from '../../../data/infected';
 import { worldFlag } from '../../../sim/level/worldFlags';
-import { preparePhysicalDirection, resolveAreaStrike, physicalClearDistance, breakBlockers, sweepTravel, hitAlongPath, advanceTravel } from '../../../sim/ai/infected/physical';
-import { megaAlpha } from '../../../data/megaAlpha';
+import {
+  preparePhysicalDirection,
+  resolveAreaStrike,
+  physicalClearDistance,
+  breakBlockers,
+  sweepTravel,
+  hitAlongPath,
+  advanceTravel,
+} from '../../../sim/ai/infected/physical';
+import { megaAlpha } from './constants';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { physicalHuman, physicalPropVisible, physicalHit, type PhysicalContext } from '../../../sim/ai/infected/physical';
-import { finishSpecial, releaseMegaGrab, specialHit } from '../../../sim/ai/infected/specialLifecycle';
+import { finishSpecial, specialHit } from '../../../sim/ai/infected/specialLifecycle';
 import { dHypot } from '../../../core/deterministicMath';
 const scratchQuery = { x: 0, z: 0, r: 4 };
 const scratchNeighbors: number[] = [];
@@ -68,14 +78,18 @@ export function resolveMegaLeapImpact(sys: PhysicalContext, e: EntitySnapshot): 
 
 /** The pursuer uses common collision and motion steps with its authored charge and committed leap policy. */
 export function resolvePursuitPhysical(sys: PhysicalContext, e: EntitySnapshot): void {
-  const a = e.infected!.specialAttack!, spec = infectedSpecialMoves[a.move];
+  const a = e.infected!.specialAttack!,
+    spec = infectedSpecialMoves[a.move];
   preparePhysicalDirection(e);
   if (spec.strike) return resolveAreaStrike(sys, e, a, { ...spec.strike, damage: megaAlpha.moves['alpha.ground-slam'].damage });
   const t = { ...spec.travel!, speed: megaAlpha.moves['alpha.charge'].speed, damage: megaAlpha.moves['alpha.charge'].damage };
-  const p = e.transform, leap = t.style === 'leap', direction = { x: a.area.dx, z: a.area.dz };
+  const p = e.transform,
+    leap = t.style === 'leap',
+    direction = { x: a.area.dx, z: a.area.dz };
   const hitRadius = megaAlpha.moves['alpha.charge'].radius;
   const travelled = (p.x - a.area.x) * a.area.dx + (p.z - a.area.z) * a.area.dz;
-  const range = leap ? Math.min(megaAlpha.moves['alpha.pounce'].range, dHypot(a.target.x - a.area.x, a.target.z - a.area.z))
+  const range = leap
+    ? Math.min(megaAlpha.moves['alpha.pounce'].range, dHypot(a.target.x - a.area.x, a.target.z - a.area.z))
     : Math.min(megaAlpha.moves['alpha.charge'].range, megaAlpha.moves['alpha.charge'].speed);
   const step = Math.min(t.speed / 60, Math.max(0, range - travelled));
   let distance = physicalClearDistance(sys, e, direction, step, megaAlpha.specialClearance);
@@ -93,4 +107,12 @@ export function resolvePursuitPhysical(sys: PhysicalContext, e: EntitySnapshot):
     }
     finishSpecial(sys, e.id);
   }
+}
+
+export function releaseMegaGrab(sys: SpecialLifecycleContext, a: InfectedSpecialAttack): void {
+  if (a.grabbedId === undefined) return;
+  const target = sys.world.entities.get(a.grabbedId);
+  if (target?.survivor && target.survivor.knockdown?.until === a.grabReleaseTick) delete target.survivor.knockdown;
+  if (target?.combat && target.combat.staggerUntil === a.grabReleaseTick) target.combat.staggerUntil = sys.world.tick;
+  delete a.grabbedId;
 }

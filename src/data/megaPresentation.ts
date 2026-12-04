@@ -13,9 +13,9 @@ export function megaCueInterval(seed: number, index: number): number {
   return 1200 + (((hash ^ (hash >>> 16)) >>> 0) % 901);
 }
 
-/** Protect every HUD path, including authored/debug Mega models before pursuit is attached. */
+/** Model recognition shared by the L9 staged actor, L10 and authored debug specimens. */
 export function isMega(entity: EntitySnapshot | undefined): boolean {
   return (
-    !!entity && (!!entity.infected?.pursuit || entity.infected?.variant === 'inf.mega-alpha' || entity.archetype === 'infected.mega-alpha')
+    !!entity && (entity.infected?.variant === 'inf.mega-alpha' || entity.archetype === 'infected.mega-alpha')
   );
 }

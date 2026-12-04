@@ -1,5 +1,5 @@
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { megaAlpha } from '../../data/megaAlpha';
+import { megaAlpha } from './mega/constants';
 import { dist } from '../../core/maths';
 import type { PursuitNode } from './mega/PursuitGraph';
 

@@ -37,7 +37,7 @@ test('encounter damage scaling preserves exposure, scenery and source distinctio
 test('arena presentation supplies the same waiting and engaged bar and leader scale', () => {
   const boss = { arena: 'elephant', slot: 0, engaged: false, exposedUntil: 5, readyAt: 0 };
   const entity = { id: 2, faction: 'infected', archetype: 'fixture', transform: { x: 0, z: 0 }, health: { current: 10 }, infected: { arenaBoss: boss, hitByPlayer: true } } as unknown as EntitySnapshot;
-  const traits = () => levelEightPresentation.actor!.traits(entity)!;
+  const traits = () => levelEightPresentation.actor!.traits!(entity)!;
   expect(barEligible(entity, { x: 0, z: 0 }, true, undefined, traits().healthBarHidden, traits().healthBarMandatory)).toBe(false);
   boss.engaged = true;
   expect(barEligible(entity, { x: 0, z: 0 }, true, undefined, traits().healthBarHidden, traits().healthBarMandatory)).toBe(true);

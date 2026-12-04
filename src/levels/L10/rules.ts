@@ -1,7 +1,7 @@
 /** Level 10 values for the shared systems (src/sim/level/levelRules.ts lists every field and its default). */
 import { levelRules } from '../../sim/level/levelRules';
 import { cureAlphaCounts } from './alphaContracts';
-import { megaAlpha } from '../../data/megaAlpha';
+import { megaAlpha } from './mega/constants';
 import { campaignTuning } from '../../data/campaignTuning';
 import { finale } from './data/finale';
 import { cameraFraming, rocketZoomLimit } from '../../data/cameraFraming';

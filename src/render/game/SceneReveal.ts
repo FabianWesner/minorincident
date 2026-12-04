@@ -1,3 +1,4 @@
+import { presentationOf } from '../../presentation/levelPresentation';
 /** Courier subject reveal, hull cuts, corpse proximity, locator pin and foreground depth state. */
 import { type Box3 } from 'three';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -12,13 +13,9 @@ import type { LevelView } from '../levelView';
 import type { carTransitionPose } from '../characters/carTransition';
 import { RevealSubject } from './RevealSubject';
 import { projectHullReveal, projectReveal, seeThrough } from '../SeeThrough';
-import { courierForegroundWanted, courierPinWanted, bodiesOccludeCourier, megaOccludesCourier } from '../courierForeground';
+import { courierForegroundWanted, courierPinWanted, bodiesOccludeCourier } from '../courierForeground';
 import { courierXray } from '../characters/courierDepth';
-import {
-  applySolidReveal,
-  levelOcclusion,
-  revealRadius,
-} from './levelFrame';
+import { applySolidReveal, levelOcclusion, revealRadius } from './levelFrame';
 interface RevealHost {
   districts(): DistrictView | null;
   probes(): RenderProbes | null;
@@ -51,13 +48,9 @@ export class SceneReveal {
     }
     return false;
   }
-  /** Distance (m) to the nearest living Mega Alpha, Infinity when none. */
-  megaDistance(at: { x: number; z: number }): number {
-    let best = Infinity;
-    for (const e of this.world.entities.iterate())
-      if (e.infected?.pursuit && !e.hidden && !e.infected.hidden && e.health.current > 0)
-        best = Math.min(best, Math.hypot(e.transform.x - at.x, e.transform.z - at.z));
-    return best;
+  /** Distance (m) to the level-owned world threat, Infinity when none. */
+  threatDistance(at: { x: number; z: number }): number {
+    return presentationOf(this.world).actor?.threatDistance?.(this.world, at) ?? Infinity;
   }
   /** Camera-facing pin over the courier when bodies or a story shot would hide her. */
   updateCourierMark(alpha: number, carPose: ReturnType<typeof carTransitionPose>): void {
@@ -66,8 +59,8 @@ export class SceneReveal {
     if (!this.actors.courierMark || !current) return;
     const walking = (this.world.entities.get(1) as { riding?: number } | undefined)?.riding === undefined && !carPose;
     const nearbyBodies =
-      bodiesOccludeCourier(this.view.camera.position, current, this.world.entities.iterate()) || this.nearLargeCorpse(current);
-    const bodyBoss = megaOccludesCourier(this.view.camera.position, current, this.world.entities.iterate());
+      bodiesOccludeCourier(this.view.camera.position, current, this.world.entities.iterate(), this.world) || this.nearLargeCorpse(current);
+    const bodyBoss = presentationOf(this.world).actor?.occludesCourier?.(this.world, this.view.camera.position, current) ?? false;
     this.actors.courierMark.visible =
       this.courierOverlaysVisible &&
       courierPinWanted(
@@ -141,8 +134,9 @@ export class SceneReveal {
       this.courierOverlaysVisible &&
       !!current &&
       courierForegroundWanted(
-        bodiesOccludeCourier(this.view.camera.position, current, this.world.entities.iterate()) || this.nearLargeCorpse(current),
-        megaOccludesCourier(this.view.camera.position, current, this.world.entities.iterate()),
+        bodiesOccludeCourier(this.view.camera.position, current, this.world.entities.iterate(), this.world) ||
+          this.nearLargeCorpse(current),
+        presentationOf(this.world).actor?.occludesCourier?.(this.world, this.view.camera.position, current) ?? false,
         behindHull,
       );
     // The seated copy shares the courier's prewarmed depth slice: retain her

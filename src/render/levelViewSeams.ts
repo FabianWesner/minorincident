@@ -1,5 +1,29 @@
 /** Declared one-level presentation seams. Keep the owner and reason beside the view contract they justify. */
 export const levelViewSeams = {
+  'presentation.actor.attackCue': { levels: [10], reason: 'L10 submits the pursuit roar shake and smoke through common effect capabilities.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.attackCue': { levels: [10], reason: 'L10 submits the pursuit roar shake and smoke through common effect capabilities.' },
+  'presentation.actor.telegraphLength': { levels: [10], reason: 'L10 supplies the physical range of pursuit throw and charge tells.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.telegraphLength': { levels: [10], reason: 'L10 supplies the physical range of pursuit throw and charge tells.' },
+  'presentation.actor.telegraphShape': { levels: [10], reason: 'L10 supplies the pursuit grab ground shape.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.telegraphShape': { levels: [10], reason: 'L10 supplies the pursuit grab ground shape.' },
+  'presentation.actor.landingRing': { levels: [10], reason: 'L10 presents its committed pursuit pounce as a landing ring.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.landingRing': { levels: [10], reason: 'L10 presents its committed pursuit pounce as a landing ring.' },
+  'presentation.actor.telegraphKind': { levels: [10], reason: 'L10 presents its pursuit grab as an area attack.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.telegraphKind': { levels: [10], reason: 'L10 presents its pursuit grab as an area attack.' },
+  'presentation.actor.usesAlphaMoves': { levels: [10], reason: 'L10 keeps its pursuit actor on the authored pursuit motion instead of ordinary Alpha clips.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.usesAlphaMoves': { levels: [10], reason: 'L10 keeps its pursuit actor on the authored pursuit motion instead of ordinary Alpha clips.' },
+  'presentation.actor.physicalAttack': { levels: [10], reason: 'L10 selects its pursuit grab as a full-body physical pose.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.physicalAttack': { levels: [10], reason: 'L10 selects its pursuit grab as a full-body physical pose.' },
+  'presentation.actor.threatDistance': { levels: [10], reason: 'L10 supplies distance to its persistent pursuer for view inspection.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.threatDistance': { levels: [10], reason: 'L10 supplies distance to its persistent pursuer for view inspection.' },
+  'presentation.actor.occludesCourier': { levels: [10], reason: 'L10 selects its persistent pursuer for courier foreground intersection.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.occludesCourier': { levels: [10], reason: 'L10 selects its persistent pursuer for courier foreground intersection.' },
+  'presentation.actor.occlusionRadius': { levels: [10], reason: 'L10 supplies the pursuit body envelope used by courier reveal geometry.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.occlusionRadius': { levels: [10], reason: 'L10 supplies the pursuit body envelope used by courier reveal geometry.' },
+  'presentation.actor.mandatoryBar': { levels: [10], reason: 'The finale owns when its pursuit health bar becomes mandatory.' },
+  'presentation.actor.barDimensions': { levels: [10], reason: 'The finale owns the wider pursuit health-bar geometry.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.mandatoryBar': { levels: [10], reason: 'L10 excludes its pursuit bar until the finale presentation reveals it.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.barDimensions': { levels: [10], reason: 'L10 supplies the wider pursuit health-bar geometry.' },
   'src/audio/levelAudio.ts:LevelMusic.pursuit.band': { levels: [10], reason: 'L10 supplies the current pursuit proximity band to its score and bare audio fixtures.' },
   'src/render/levelView.ts:DistrictOverview.landmarks': {
     levels: [10],
@@ -129,7 +153,7 @@ export const levelViewSeams = {
     reason: 'L10 supplies its authored LevelOcclusion.wholeBuildings through this shared contract.',
   },
   'src/presentation/levelPresentation.ts:LevelPresentation.actor': {
-    levels: [8],
+    levels: [8, 10],
     reason: 'L8 supplies its authored LevelPresentation.actor through this shared contract.',
   },
   'src/presentation/levelPresentation.ts:SurvivorPanel.target.name': {

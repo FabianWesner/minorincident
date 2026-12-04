@@ -10,6 +10,7 @@ export interface PursuitRoute {
   pressure?: { from: string; trailM: number };
 }
 export interface PursuitOptions {
+  profile?: import('./profile').MegaProfile;
   route?: PursuitRoute;
   /** Seam: true where detailed collision/nav is loaded. Default: inside the AI nav grid and its active-district mask. */
   resident?: (x: number, z: number) => boolean;

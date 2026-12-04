@@ -14,10 +14,21 @@ export function installPursuitLifecycle(world: SimWorld): () => void {
     if (event.type !== 'status.applying' || (event.def.kind !== 'stunned' && event.def.kind !== 'pinned')) return;
     const target = world.entities.get(event.actorId);
     if (!target?.infected?.pursuit) return;
-    if (event.def.kind === 'pinned') { ai.completeStatusApplication(target.id); return; }
+    if (event.def.kind === 'pinned') {
+      ai.completeStatusApplication(target.id);
+      return;
+    }
     world.systems.combat!.damage.apply({
-      sourceId: event.sourceId, targetId: target.id, attackId: event.attackId, actionId: event.actionId,
-      origin: target.transform, direction: { x: 0, z: 0 }, base: 1, multiplier: 1, type: 'status', knockback: 0,
+      sourceId: event.sourceId,
+      targetId: target.id,
+      attackId: event.attackId,
+      actionId: event.actionId,
+      origin: target.transform,
+      direction: { x: 0, z: 0 },
+      base: 1,
+      multiplier: 1,
+      type: 'status',
+      knockback: 0,
       stagger: event.def.duration,
     });
     ai.completeStatusApplication(target.id);
@@ -31,7 +42,11 @@ export function installPursuitLifecycle(world: SimWorld): () => void {
   });
   const repair = ai.events.on('solid.repairing', event => {
     if (event.type !== 'solid.repairing' || !event.actor.infected?.pursuit) return;
-    const p = event.actor.transform, from = event.proposed, dx = p.x - from.x, dz = p.z - from.z, distance = dHypot(dx, dz);
+    const p = event.actor.transform,
+      from = event.proposed,
+      dx = p.x - from.x,
+      dz = p.z - from.z,
+      distance = dHypot(dx, dz);
     if (distance <= 0.3) return;
     p.x = from.x + (dx / distance) * 0.3;
     p.z = from.z + (dz / distance) * 0.3;
@@ -50,8 +65,21 @@ export function installPursuitLifecycle(world: SimWorld): () => void {
     if (event.type !== 'damage.amount.preparing') return;
     const target = world.entities.get(event.targetId);
     if (!target?.infected?.pursuit) return;
-    world.systems.combat!.overrideDamageAmount(target.id,
-      pursuitDamageAmount(world, event.hit, target, event.shieldOpen, event.shieldFaceDot, event.hardFullExplosive));
+    world.systems.combat!.overrideDamageAmount(
+      target.id,
+      pursuitDamageAmount(world, event.hit, target, event.shieldOpen, event.shieldFaceDot, event.hardFullExplosive),
+    );
   });
-  return () => { stopInterruption(); stopResponses(); stopAdmission(); amount?.(); corpse(); status(); residency(); respawn(); repair(); sequence?.(); };
+  return () => {
+    stopInterruption();
+    stopResponses();
+    stopAdmission();
+    amount?.();
+    corpse();
+    status();
+    residency();
+    respawn();
+    repair();
+    sequence?.();
+  };
 }

@@ -8,7 +8,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 
 import { inDoorway } from '../../data/buildingDoors';
-import { megaAlpha } from '../../data/megaAlpha';
+import { megaAlpha } from '../../levels/L10/mega/constants';
 import { bodyOverlap, boneClipping, boxOf, staticClipping, type Bone, type TriangleSet, type Vec3 } from './geometry';
 import { torsoPitch, unplantedClips } from './motion';
 import { Status } from '../../sim/status/Status';

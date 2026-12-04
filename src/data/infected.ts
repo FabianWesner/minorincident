@@ -137,7 +137,11 @@ export const humanInfected: readonly InfectedDef[] = [
     civilianLook: true,
     view: { lurchGait: true },
   }),
-  role('crawler', 25, 2, 'grab', 0.35, 0.35, { vehicleBoarder: true, neverClimbs: true, view: { crawls: true, deathClip: 'death-side', attackStyle: 2 } }),
+  role('crawler', 25, 2, 'grab', 0.35, 0.35, {
+    vehicleBoarder: true,
+    neverClimbs: true,
+    view: { crawls: true, deathClip: 'death-side', attackStyle: 2 },
+  }),
   role('brute', 300, 3, 'charge', 0.6, 0.8, {
     view: { attackStyle: 1 },
     heavyPoise: true,
@@ -395,12 +399,12 @@ export interface InfectedSpecialMoveDef {
   cooldown: number;
   /** The hit area starts at the body and points at the target (radius metres, default 1): a backward kick, a dive onto the target, a flank. */
   close?: { radius?: number; aim?: 'backward' | 'at-target' | 'flank' };
-  /** Centred on the body (radius metres); the mega alpha and the screamer alpha use their own radius when given. */
-  centred?: { radius: number; megaRadius?: number; screamerRadius?: number };
+  /** Centred on the body (radius metres); the screamer Alpha uses its own radius when given. */
+  centred?: { radius: number; screamerRadius?: number };
   /** Locks the facing at start; 'turn' also turns the body towards the locked direction during the telegraph. */
   lockFacing?: 'lock' | 'turn';
-  /** Lifts a prop to throw at start: search radius (metres) and kind; `megaRubble` lets the mega alpha tear up rubble when nothing is near. */
-  throwProp?: { radiusM: number; kind: 'object' | 'living' | 'light'; megaRubble?: true };
+  /** Lifts a prop to throw at start: search radius (metres) and kind. */
+  throwProp?: { radiusM: number; kind: 'object' | 'living' | 'light' };
   /** Herd move: ready mates of the same archetype join (leader included, at most `limit`); fewer than `min` cancels the start. */
   herd?: { min: number; limit: number; shareArea?: true };
   /** Roar: calls regular infected within `callM` metres (30 for the mega); `speedScale` also hastes them. */
@@ -419,16 +423,10 @@ export interface InfectedSpecialMoveDef {
   lob?: true;
   /** Hits on the mover cancel it during the telegraph, or (bullets only) until its recovery (typed alphas only). */
   hitCancels?: 'telegraph' | 'bullet-before-recovery';
-  /** Mega alpha: grabs the target instead of throwing within this distance (metres). */
-  megaGrabM?: number;
-  /** Mega alpha: a rage-support move (35 m, no clear-ground check); a throw sharing one cooldown and aimed at the target; an extended-range move. */
-  megaRage?: true;
-  megaThrow?: true;
-  megaExtended?: true;
   /** Each herd member's contact is its own hit on the courier, through the invulnerability window. */
   independentHits?: true;
-  /** Regular alphas start it within this distance band (the mega alpha uses `mega` when given). */
-  alphaBand?: AlphaMoveBand & { mega?: AlphaMoveBand };
+  /** Regular alphas start it within this distance band. */
+  alphaBand?: AlphaMoveBand;
 }
 const specialMoveTable = {
   'monkey.grab': { archetype: 'infected.monkey', windup: 48, cooldown: 420 },
@@ -440,8 +438,7 @@ const specialMoveTable = {
     cooldown: 480,
     close: {},
     travel: { style: 'charge', speed: 9, range: 12, hitRadius: 1, damage: 30, breakBase: 300, wallStunTicks: 90 },
-    megaExtended: true,
-    alphaBand: { above: 2.5, max: 12, mega: { above: 2.5, max: 20 } },
+    alphaBand: { above: 2.5, max: 12 },
   },
   'alpha.ground-slam': {
     archetype: 'infected.alpha',
@@ -456,11 +453,8 @@ const specialMoveTable = {
     windup: 48,
     cooldown: 720,
     lockFacing: 'turn',
-    throwProp: { radiusM: 2, kind: 'object', megaRubble: true },
-    megaGrabM: 2.5,
-    megaRage: true,
-    megaThrow: true,
-    alphaBand: { max: 25, prop: true, mega: { max: 2.5 } },
+    throwProp: { radiusM: 2, kind: 'object' },
+    alphaBand: { max: 25, prop: true },
   },
   'alpha.grab-human': {
     archetype: 'infected.alpha',
@@ -477,10 +471,9 @@ const specialMoveTable = {
     windup: 60,
     cooldown: 900,
     lockFacing: 'turn',
-    centred: { radius: 18, megaRadius: 30, screamerRadius: 8 },
+    centred: { radius: 18, screamerRadius: 8 },
     roar: { callM: 18, speedScale: 1.25 },
     hitCancels: 'telegraph',
-    megaRage: true,
     alphaBand: { max: 8 },
   },
   'alpha.living-missile': {
@@ -489,8 +482,6 @@ const specialMoveTable = {
     cooldown: 840,
     lockFacing: 'lock',
     throwProp: { radiusM: 2, kind: 'living' },
-    megaRage: true,
-    megaThrow: true,
     alphaBand: { min: 4, max: 25, prop: true },
   },
   'alpha.barrage': {
@@ -499,7 +490,6 @@ const specialMoveTable = {
     cooldown: 720,
     lockFacing: 'lock',
     throwProp: { radiusM: 2, kind: 'light' },
-    megaRage: true,
     alphaBand: { max: 8, prop: true },
   },
   'alpha.pounce': {
@@ -509,8 +499,7 @@ const specialMoveTable = {
     close: {},
     travel: { style: 'leap', speed: 10, range: 12, damage: 30 },
     hit: { knockdownTicks: 90 },
-    megaExtended: true,
-    alphaBand: { min: 8, max: 12, mega: { min: 12, max: 25 } },
+    alphaBand: { min: 8, max: 12 },
   },
   'alpha.shield-bash': {
     archetype: 'infected.alpha',

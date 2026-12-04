@@ -1,7 +1,7 @@
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { infectedSpecialMoves, type InfectedSpecialMove } from '../../../data/infected';
-import { megaAlpha } from '../../../data/megaAlpha';
+import { megaAlpha } from './constants';
 import { megaSpecialClear } from './physical';
 import { dHypot, dAtan2 } from '../../../core/deterministicMath';
 type SpecialTarget = { id: number; x: number; z: number };
@@ -42,4 +42,3 @@ export function specialAim(_world: SimWorld, e: EntitySnapshot, move: InfectedSp
   e.transform.yaw = -dAtan2(area.dz, area.dx);
   return area;
 }
-

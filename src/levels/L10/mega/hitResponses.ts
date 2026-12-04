@@ -1,4 +1,4 @@
-import { actionTraits } from '../../../data/actions/catalog';
+import { pursuitPipeBombRearmTicks } from './constants';
 import './damageEvents';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 /** The pursuer keeps its own poise, protects an existing knockdown, and receives capped crowd-impact hits. */
@@ -14,13 +14,25 @@ export function installPursuitHitResponses(world: SimWorld): () => void {
   });
   const knockdown = damage.observations.on('damage.knockdown.preparing', event => {
     if (event.type !== 'damage.knockdown.preparing') return;
-    const source = world.entities.get(event.sourceId), target = world.entities.get(event.targetId);
+    const source = world.entities.get(event.sourceId),
+      target = world.entities.get(event.targetId);
     if (source?.infected?.pursuit && (target?.survivor?.knockdown?.until ?? 0) > world.tick) damage.holdKnockdown(event.targetId);
   });
   const kick = damage.observations.on('damage.kick.sweeping', event => {
     if (event.type !== 'damage.kick.sweeping' || !world.entities.get(event.targetId)?.infected?.pursuit) return;
-    damage.apply({ ...event.hit, sourceId: event.bodyId, targetId: event.targetId, origin: event.from,
-      base: 1, multiplier: 1, type: 'status', knockback: 0.4, stagger: 0.5, knockdown: false, knockdownTicks: 0 });
+    damage.apply({
+      ...event.hit,
+      sourceId: event.bodyId,
+      targetId: event.targetId,
+      origin: event.from,
+      base: 1,
+      multiplier: 1,
+      type: 'status',
+      knockback: 0.4,
+      stagger: 0.5,
+      knockdown: false,
+      knockdownTicks: 0,
+    });
     damage.completeKickSweep(event.targetId);
   });
   const floor = damage.observations.on('damage.floor.considering', event => {
@@ -31,7 +43,14 @@ export function installPursuitHitResponses(world: SimWorld): () => void {
   const flooring = damage.observations.on('damage.flooring', event => {
     if (event.type !== 'damage.flooring') return;
     const target = world.entities.get(event.targetId);
-    if (target?.infected?.pursuit) target.infected.pipeBombReady = event.until + actionTraits(event.hit.actionId)!.floors!.megaRearmTicks;
+    if (target?.infected?.pursuit) target.infected.pipeBombReady = event.until + pursuitPipeBombRearmTicks;
   });
-  return () => { faction(); poise(); knockdown(); kick(); floor(); flooring(); };
+  return () => {
+    faction();
+    poise();
+    knockdown();
+    kick();
+    floor();
+    flooring();
+  };
 }

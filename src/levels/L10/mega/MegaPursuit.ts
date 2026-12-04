@@ -1,6 +1,6 @@
 import { preparePursuitActor } from './actor';
 import { installPursuitSpecials } from './startSpecial';
-import { pursuitProfile } from './profile';
+import { pursuitProfile, pursuitCruiseSpeed, megaProfiles } from './profile';
 import { megaRespawnPolicy } from '../megaIntroduction';
 import type { PursuitBand, PursuitOptions, MegaPursuitState } from './pursuitTypes';
 export type { PursuitBand, PursuitRoute, MegaPursuitState } from './pursuitTypes';
@@ -8,7 +8,7 @@ import { PursuitGraph, key, type PursuitNode } from './PursuitGraph';
 import { megaCueInterval } from '../../../data/megaPresentation';
 import { driveArena } from './arena';
 import { TickSlot } from '../../../core/SimPhase';
-import { megaAlpha } from '../../../data/megaAlpha';
+import { megaAlpha, megaStall } from './constants';
 import { Status } from '../../../sim/status/Status';
 import { motionResponse } from '../../../core/MotionResponse';
 import { moveAgent } from '../../../sim/locomotion/AgentMotion';
@@ -28,9 +28,6 @@ import { resetMegaPhase } from './phaseReset';
 
 /** L10's persistent pursuer: sampled courier tracking, detailed/coarse travel and escalating stuck recovery.
  * L10 services checkpoint its route state; ordinary entity snapshots carry HP, position and combat timers. */
-/** The Mega's stall window (one strike). */
-const megaStall = { mode: 'moved', ticks: Math.round(megaAlpha.stuck.windowS * 60), minM: megaAlpha.stuck.progressM, strikes: 1 } as const;
-
 export class MegaPursuit {
   state: MegaPursuitState;
   setMode(mode: MegaPursuitState['mode']): void {
@@ -59,11 +56,7 @@ export class MegaPursuit {
   }
   /** Fleet-feet upgrades must not turn the terrain-escape stalker into a slower pursuer. */
   private get cruiseSpeed(): number {
-    const profile = pursuitProfile(this.world);
-    const surge = this.state.id && !this.state.sighted ? profile.firstSightingSpeedScale : 1;
-    return (
-      megaAlpha.cruiseMs * surge * Math.min(profile.progressionSpeedLimit, Math.max(1, this.world.systems.player?.progressionSpeed ?? 1))
-    );
+    return pursuitCruiseSpeed(this.world, this.state);
   }
   invalidateNavigation(): void {
     dropPath(this.path, 'path');
@@ -282,8 +275,18 @@ export class MegaPursuit {
       s.mode = 'close';
       return false;
     }
-    const arenaResult = driveArena({ world: this.world, state: s, grid: this.grid, radius: this.radius,
-      resident: (x, z) => this.resident(x, z), steerTo: (actor, target) => this.steerTo(actor, target) }, e, player);
+    const arenaResult = driveArena(
+      {
+        world: this.world,
+        state: s,
+        grid: this.grid,
+        radius: this.radius,
+        resident: (x, z) => this.resident(x, z),
+        steerTo: (actor, target) => this.steerTo(actor, target),
+      },
+      e,
+      player,
+    );
     if (arenaResult !== undefined) return arenaResult;
     const pressure = this.options.route?.pressure;
     // The route progresses east along its authored delivery approach.
@@ -693,7 +696,7 @@ export class MegaPursuit {
     const e = this.entity();
     if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
-    const policy = this.world.level?.id === 'L10' ? megaRespawnPolicy(this.world, player) : undefined;
+    const policy = pursuitProfile(this.world) === megaProfiles.armouredTrail ? megaRespawnPolicy(this.world, player) : undefined;
     const gap = policy?.gapM ?? megaAlpha.respawnGapM;
     if (dist(e.transform, player) >= gap) return;
     let spot: { x: number; z: number } | null = null;
@@ -793,4 +796,3 @@ export class MegaPursuit {
     }
   }
 }
-

@@ -116,7 +116,6 @@ export class SimWorld implements Lifecycle {
   carriedSurvivors: readonly EntitySnapshot[] | undefined;
   /** World services a level installs before its Mission (encounters/departure, finale encounters); see LevelPackage.installWorld. */
   levelServices: Partial<Record<LevelId, LevelWorldServices>> = {};
-  /** E32 Mega Alpha global pursuit (one persistent boss); null outside and its fixtures. */
   /** Scenario setup boundary for systems that are required by a fixture. */
   requireCombat(): Combat {
     if (!this.systems.combat) throw new Error('This scenario needs combat');
