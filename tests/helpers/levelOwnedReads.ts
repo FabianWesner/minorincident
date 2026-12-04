@@ -22,10 +22,14 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     }
     function assignmentRoot(node: ts.Node): ts.Expression | undefined {
       for (let parent = node.parent; parent; parent = parent.parent) {
-        if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && parent.left === node) return parent.right;
+        if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken && contains(parent.left, node)) return parent.right;
         if (!ts.isObjectLiteralExpression(parent) && !ts.isArrayLiteralExpression(parent) && !ts.isPropertyAssignment(parent) && !ts.isShorthandPropertyAssignment(parent)) break;
       }
       return undefined;
+    }
+    function contains(ancestor: ts.Node, node: ts.Node): boolean {
+      for (let parent = node.parent; parent; parent = parent.parent) if (parent === ancestor) return true;
+      return false;
     }
     function visit(node: ts.Node): void {
       if (ts.isPropertyAccessExpression(node)) check(node, checker.getSymbolAtLocation(node.name));
