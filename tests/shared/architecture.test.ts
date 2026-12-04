@@ -315,6 +315,54 @@ export function write(world: SimWorld): void { world.systems.vehicles.cars.get('
   }
 }
 
+function assertRuntimeValueAndWriteShapeFixture(): void {
+  const root = mkdtempSync(resolve(tmpdir(), 'r11-runtime-values-'));
+  try {
+    mkdirSync(resolve(root, 'src/shared'), { recursive: true });
+    mkdirSync(resolve(root, 'src/levels/L1'), { recursive: true });
+    mkdirSync(resolve(root, 'src/levels/L2'), { recursive: true });
+    writeFileSync(resolve(root, 'src/shared/types.ts'), `
+export interface Item { paddedNull: string | null; multiplier: 0 | 1 | 2; mode: 'plain' | 'gate' }
+export const ordinary: Item = { paddedNull: null, multiplier: 0, mode: 'plain' };
+export class Registry { item: Item = ordinary; items: Item[] = []; read() { return [this.item.paddedNull, this.item.multiplier, this.item.mode]; } }
+export function register(_value: Partial<Item>): void {}
+export function makeItem(multiplier: number, mode: 'plain' | 'gate'): Item { return { ...ordinary, multiplier, mode }; }
+`);
+    writeFileSync(resolve(root, 'src/levels/L1/write.ts'), `
+import { register, type Item } from '../../shared/types';
+const padded: Partial<Item> = { paddedNull: null, multiplier: 0, mode: 'plain' };
+register(padded);
+`);
+    writeFileSync(resolve(root, 'src/levels/L2/write.ts'), `
+import { Registry, makeItem, register, type Item } from '../../shared/types';
+const registry = new Registry();
+register({ paddedNull: 'gate', multiplier: 1, mode: 'gate' });
+const alias = { paddedNull: null, multiplier: 2, mode: 'plain' };
+registry.items.push(alias);
+registry.items.push(makeItem(1, 'gate'));
+Reflect.set(registry.item, 'mode', 'gate');
+`);
+    const program = architectureProgram(root, [
+      'src/shared/types.ts', 'src/levels/L1/write.ts', 'src/levels/L2/write.ts',
+    ]);
+    const owners = sharedRuntimeOwners(program);
+    for (const field of ['paddedNull', 'multiplier', 'mode']) {
+      const path = `src/shared/types.ts:Item.${field}`;
+      expect([... (owners.get(path) ?? [])], `${field} excludes the shared default supplier`).toEqual(['L2']);
+      expect(owners.singleValueFields.has(path), `${field} detects a one-level non-default value`).toBe(true);
+    }
+    expect([...owners.unattributableWrites].some(write => write.includes('positional arguments to shared factory'))).toBe(true);
+    expect([...owners.unattributableWrites].some(write => write.includes('untyped alias pushed into shared array'))).toBe(true);
+    expect([...owners.unattributableWrites].some(write => write.includes('Reflect.set on shared'))).toBe(true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('runtime owner value defaults and unattributable write shapes have negative fixtures', () => {
+  assertRuntimeValueAndWriteShapeFixture();
+});
+
 function levelSeamOwners(): { events: Map<string, Set<string>>; commands: Map<string, Set<string>>; preparationClaims: Set<string> } {
   const subscriptions = typedLevelEvents();
   expect(subscriptions.unresolved, 'event subscription names must resolve to literal values').toEqual([]);
@@ -624,6 +672,10 @@ function bindContractSeams(
 
 test('single-level writers of public world systems fields stay on the shared allowlist', () => {
   const runtimeOwners = sharedRuntimeOwners();
+  expect([...runtimeOwners.unattributableWrites], 'level code must not write shared records through unattributable shapes').toEqual([]);
+  const attackCooldown = 'src/data/barricades.ts:BarricadeTraits.attackCooldownTicks';
+  expect([... (runtimeOwners.get(attackCooldown) ?? [])], 'attackCooldownTicks has one non-default supplier').toEqual(['L6']);
+  expect(runtimeOwners.singleValueFields.has(attackCooldown)).toBe(true);
   const program = architectureProgram();
   const recordFields = sharedRecordFields(program, program.getTypeChecker());
   const knownFields = new Set(recordFields.values());
@@ -659,7 +711,18 @@ test('single-level writers of public world systems fields stay on the shared all
   }
   bindContractSeams(program, recordFields, runtimeOwners, declarations);
   for (const [field, seam] of Object.entries(levelViewSeams)) if (field.startsWith('src/')) declarations[field] = seam;
-  const auditedOwners = new Map([...runtimeOwners].filter(([field]) => !neutralFields.has(field)));
+  // r11-gate-view removes these render fields in parallel; the orchestrator deletes this temporary test-local list at merge.
+  const PENDING_R11_GATE_VIEW = [
+    'src/data/barricades.ts:BarricadeTraits.render.hinge',
+    'src/data/barricades.ts:BarricadeTraits.render.yScale',
+    'src/data/barricades.ts:BarricadeTraits.render.asset',
+  ];
+  expect(PENDING_R11_GATE_VIEW.filter(field => !runtimeOwners.has(field)), 'pending gate-view fields remain live until lane merge').toEqual([]);
+  for (const field of PENDING_R11_GATE_VIEW) {
+    expect([...(runtimeOwners.get(field) ?? [])], `${field} non-default supplier`).toEqual(['L6']);
+    expect(runtimeOwners.singleValueFields.has(field), `${field} is one-level non-default data`).toBe(true);
+  }
+  const auditedOwners = new Map([...runtimeOwners].filter(([field]) => !neutralFields.has(field) && !PENDING_R11_GATE_VIEW.includes(field)));
   expect(
     undeclaredSharedRuntimeFields(auditedOwners, stateRecordDeclarations(auditedOwners, declarations), runtimeOwners.singleValueFields),
     'shared typed field owners require explicit declarations',

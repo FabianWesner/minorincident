@@ -114,6 +114,10 @@ export const sharedLevelData: Readonly<Record<string, string>> = {
 
 /** Reviewed neutral geometry, numeric tuning, serialized state and measurements. Each field is named explicitly; new fields gain no exemption from their type alone. */
 export const sharedRuntimeData: Readonly<Record<string, string>> = {
+  'src/data/barricades.ts:BarricadeTraits.attackCooldownTicks':
+    'Physical cooldown offset added arithmetically to the shared infected attack cycle; L6 lengthens a barricade attack to match its 60-tick gate animation.',
+  'src/data/barricades.ts:BarricadeTraits.braceHeightFactor':
+    'Physical threshold multiplier used in the shared height comparison for barricade bracing; L4 and L6 tune the geometry of their distinct structures.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.speed':
     'Numeric FollowerTravelStrategy.plan.speed value used for common timing, geometry or measurement arithmetic.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.flowFromM':

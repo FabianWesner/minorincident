@@ -1,0 +1,25 @@
+# R11 guard lane report
+
+## Scope and changes
+
+- Extended [sharedRuntimeOwners.ts](../../tests/helpers/sharedRuntimeOwners.ts) from boolean-only values to per-field boolean, null/undefined, number literal, and string literal tracking. Shared registry defaults and class initializers are excluded; `Partial<T>` object overrides are counted at their literal supply sites.
+- Added negative fixtures for padded null, 0/1 multiplier and literal-union values, plus positional arguments to a shared factory, an untyped alias pushed into a shared array, and Reflect.set on a shared record. The production architecture scan rejects any unattributable write; the live scan found none.
+- Added the temporary test-local `PENDING_R11_GATE_VIEW` list for the in-flight gate-view conversion. The scan currently reports `render.hinge`, `render.yScale`, and `render.asset` as L6-only non-default suppliers; the lane must remove them, and the orchestrator deletes the list at merge. No hinge/yScale catalog entries were added.
+- The scan reports `attackCooldownTicks` as L6-only. It remains neutral arithmetic data: shared combat adds it as a cooldown floor to the common attack-cycle timing. Added a field-specific reason to `sharedRuntimeData`. The same inventory documents `braceHeightFactor` as arithmetic geometry data.
+- Updated the existing `render.skip` seam owner to L4 only, since the registry default `false` is excluded and L4 alone supplies its non-default `true` value.
+
+## Validation
+
+- `tsc -p tsconfig.json`: pass.
+- `tsc -p tsconfig.sim.json`: pass.
+- `npm run -s lint`: 0 errors (118 warnings).
+- `lint-ratchet.ts`: pass, 118 warnings within the 117-function/1-file ratchet (max-lines: 1; max-lines-per-function: 117).
+- `tests/shared/architecture.test.ts`: 20/20 pass.
+- `tests/engine tests/shared` on the Mac at 2 workers: 66/66 files, 336/336 tests pass. The remote wrapper could not start because no Hetzner runner was healthy; its local fallback rejects the combined command, so the equivalent Vitest command was run directly.
+- Fingerprints, sequential halves: L1–L5 30/30 identical; L6–L10 30/30 identical; total 60/60 identical to `tests/fixtures/sim-fingerprint/base.json`.
+- The requested `origin/main` merge was a no-op by state: HEAD and `origin/main` both resolve to `6b81d8daeaae47e680378f60a0a22c4ae91fd8b8`. A literal merge command could not update the worktree `ORIG_HEAD` lock because `.git` is read-only in this environment.
+
+## Open merge coordination
+
+The temporary gate-view list is intentionally present until r11-gate-view lands. Remove it when that lane's conversion is merged, then rerun the architecture test and final gates.
+

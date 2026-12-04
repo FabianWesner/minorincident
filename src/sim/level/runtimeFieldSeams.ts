@@ -359,8 +359,8 @@ export const runtimeFieldSeams = {
     reason: 'L4 selects its native attackers for the common contact hold and conversion operation.',
   },
   'src/data/barricades.ts:BarricadeTraits.render.skip': {
-    levels: [4, 6],
-    reason: 'Archetype render data: the L4 wire wall is drawn by its own perimeter view; the L6 service gate keeps the shared prop.',
+    levels: [4],
+    reason: 'L4 excludes its wire-wall prop from ordinary barricade rendering because MilitaryPerimeter draws its own segments.',
   },
   'src/data/barricades.ts:BarricadeTraits.vault.climbers': {
     levels: [4],

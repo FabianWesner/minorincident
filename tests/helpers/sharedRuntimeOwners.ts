@@ -32,9 +32,10 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
   const fields = sharedRecordFields(program, checker);
   const writers = new Map<ts.Symbol, Set<string>>();
   const readers = new Set<ts.Symbol>();
-  const booleans = new Map<ts.Symbol, Map<string, Set<string>>>();
+  const values = new Map<ts.Symbol, Map<string, Set<string>>>();
   const defaults = new Map<ts.Symbol, Set<string>>();
-  const inventory = { checker, fields, writers, booleans };
+  const unattributable = new Set<string>();
+  const inventory = { checker, fields, writers, values };
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/')) continue;
     const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
@@ -56,11 +57,16 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
               suppliedValue(inventory, checker.getTypeAtLocation(contract), checker.getTypeAtLocation(node), level);
           }
       }
-      if (level && ts.isObjectLiteralExpression(node)) recordLiteral(inventory, node, level);
+      if (ts.isObjectLiteralExpression(node)) {
+        if (level) recordLiteral(inventory, node, level);
+        else if (ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name) && /^(ordinary|default|defaults)$/i.test(node.parent.name.text))
+          recordDefaultLiteral(inventory, node, defaults);
+      }
       if (!level && ts.isPropertyDeclaration(node) && node.initializer) {
         const symbol = architectureSymbol(checker, node.name);
-        if (symbol && fields.has(symbol)) recordDefault(checker, defaults, symbol, node.initializer);
+        if (symbol && fields.has(symbol)) recordDefault(inventory, defaults, symbol, node.initializer);
       }
+      if (level && ts.isCallExpression(node)) recordUnattributableWrites(node, source, checker, fields, unattributable);
       if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
         const key = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression;
         let symbol = architectureSymbol(checker, key);
@@ -99,14 +105,98 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
     }
     visit(source);
   }
-  return resolveOwners(fields, writers, readers, booleans, defaults);
+  const ownership = resolveOwners(checker, fields, writers, readers, values, defaults);
+  ownership.unattributableWrites = unattributable;
+  return ownership;
+}
+
+function recordUnattributableWrites(
+  node: ts.Node,
+  source: ts.SourceFile,
+  checker: ts.TypeChecker,
+  fields: ReadonlyMap<ts.Symbol, string>,
+  output: Set<string>,
+): void {
+  if (!ts.isCallExpression(node)) return;
+  if (ts.isPropertyAccessExpression(node.expression) && node.expression.expression.getText() === 'Reflect' &&
+    /^(set|defineProperty|defineProperties)$/.test(node.expression.name.text)) {
+    const receiver = node.arguments[0];
+    if (receiver) for (const property of checker.getPropertiesOfType(checker.getNonNullableType(checker.getTypeAtLocation(receiver)))) {
+      const symbol = architectureRootSymbol(checker, property);
+      if (fields.has(symbol)) output.add(`${source.fileName}: Reflect.${node.expression.name.text} on shared ${fields.get(symbol)}`);
+    }
+  }
+  recordPositionalFactory(node, checker, fields, output);
+  recordUntypedArrayAlias(node, source, checker, fields, output);
+}
+
+function recordPositionalFactory(
+  node: ts.CallExpression,
+  checker: ts.TypeChecker,
+  fields: ReadonlyMap<ts.Symbol, string>,
+  output: Set<string>,
+): void {
+  const signature = checker.getResolvedSignature(node),
+    factory = signature?.declaration,
+    parent = node.parent;
+  if (!signature || !factory || !ts.isCallExpression(parent) || !parent.arguments.includes(node) ||
+    !ts.isPropertyAccessExpression(parent.expression) || !['push', 'set'].includes(parent.expression.name.text) || !node.arguments.length)
+    return;
+  const file = factory.getSourceFile().fileName;
+  if (!file.includes('/src/') || file.includes('/src/levels/')) return;
+  const collection = checker.getNonNullableType(checker.getTypeAtLocation(parent.expression.expression));
+  const args = checker.getTypeArguments(collection as ts.TypeReference);
+  const value = collection.getSymbol()?.name === 'Map' ? args[1] : args[0];
+  if (!value || !isSharedArrayReceiver(parent.expression.expression, checker, fields) || !hasSharedRecord(value, checker, fields)) return;
+  if (hasSharedRecord(checker.getReturnTypeOfSignature(signature), checker, fields))
+    output.add(`${node.getSourceFile().fileName}: positional arguments to shared factory ${node.expression.getText()}`);
+}
+
+function recordUntypedArrayAlias(
+  node: ts.CallExpression,
+  source: ts.SourceFile,
+  checker: ts.TypeChecker,
+  fields: ReadonlyMap<ts.Symbol, string>,
+  output: Set<string>,
+): void {
+  if (!ts.isPropertyAccessExpression(node.expression) || node.expression.name.text !== 'push') return;
+  const receiverNode = node.expression.expression,
+    receiver = checker.getTypeAtLocation(receiverNode),
+    element = checker.isArrayType(receiver) ? checker.getTypeArguments(receiver as ts.TypeReference)[0] : undefined;
+  if (!element || !hasSharedRecord(element, checker, fields) || !isSharedArrayReceiver(receiverNode, checker, fields)) return;
+  for (const argument of node.arguments) {
+    if (!ts.isIdentifier(argument)) continue;
+    const declaration = checker.getSymbolAtLocation(argument)?.valueDeclaration;
+    if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer || !ts.isObjectLiteralExpression(declaration.initializer)) continue;
+    if (!checker.getContextualType(declaration.initializer)) {
+      const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+      output.add(`${source.fileName}:${line}: untyped alias pushed into shared array ${argument.text}`);
+    }
+  }
+}
+
+function hasSharedRecord(type: ts.Type, checker: ts.TypeChecker, fields: ReadonlyMap<ts.Symbol, string>): boolean {
+  const resolved = checker.getNonNullableType(type);
+  const declarations = resolved.getSymbol()?.declarations ?? [];
+  if (!declarations.some(declaration => {
+    const file = declaration.getSourceFile().fileName.replaceAll('\\', '/');
+    return file.includes('/src/') && !file.includes('/src/levels/');
+  })) return false;
+  return checker.getPropertiesOfType(resolved).some(property => fields.has(architectureRootSymbol(checker, property)));
+}
+
+function isSharedArrayReceiver(node: ts.Expression, checker: ts.TypeChecker, fields: ReadonlyMap<ts.Symbol, string>): boolean {
+  if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return false;
+  const symbol = architectureSymbol(checker, ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression!);
+  return !!symbol && fields.has(symbol);
 }
 
 function resolveOwners(
+  checker: ts.TypeChecker,
   fields: ReadonlyMap<ts.Symbol, string>,
   writers: ReadonlyMap<ts.Symbol, Set<string>>,
   readers: ReadonlySet<ts.Symbol>,
-  booleans: ReadonlyMap<ts.Symbol, Map<string, Set<string>>>,
+  values: ReadonlyMap<ts.Symbol, Map<string, Set<string>>>,
   defaults: ReadonlyMap<ts.Symbol, Set<string>>,
 ): RuntimeOwnership {
   const result = new Map<string, Set<string>>();
@@ -114,17 +204,23 @@ function resolveOwners(
   for (const [symbol, owners] of writers) {
     if (!readers.has(symbol)) continue;
     const field = fields.get(symbol)!;
-    const values = booleans.get(symbol);
+    const choices = values.get(symbol);
     const initial = defaults.get(symbol);
-    const nonDefault = values && initial?.size === 1 ? [...values].filter(([value]) => !initial.has(value)) : undefined;
-    if ([...(values?.values() ?? [])].some(levels => levels.size === 1)) singleValueFields.add(field);
-    const actual = nonDefault ? new Set(nonDefault.flatMap(([, levels]) => [...levels])) : owners;
+    const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
+    const declaredType = declaration ? checker.getTypeOfSymbolAtLocation(symbol, declaration) : undefined;
+    const track = !!initial?.size || !!declaredType && !!(declaredType.flags & ts.TypeFlags.BooleanLike);
+    const nonDefault = track && choices?.size && initial?.size === 1 ? [...choices].filter(([value]) => !initial.has(value)) : undefined;
+    const singletonNonDefault = nonDefault?.some(([, levels]) => levels.size === 1);
+    const singletonBoolean = !initial?.size && !!declaredType && !!(declaredType.flags & ts.TypeFlags.BooleanLike) &&
+      [...(choices?.values() ?? [])].some(levels => levels.size === 1);
+    if (track && (singletonNonDefault || singletonBoolean)) singleValueFields.add(field);
+    const actual = nonDefault?.length ? new Set(nonDefault.flatMap(([, levels]) => [...levels])) : owners;
     if (!actual.size) continue;
     const aggregate = result.get(field) ?? new Set<string>();
     for (const level of actual) aggregate.add(level);
     result.set(field, aggregate);
   }
-  return Object.assign(result, { singleValueFields });
+  return Object.assign(result, { singleValueFields, unattributableWrites: new Set<string>() });
 }
 
 export function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker): Map<ts.Symbol, string> {
@@ -212,7 +308,7 @@ type WriteInventory = {
   checker: ts.TypeChecker;
   fields: ReadonlyMap<ts.Symbol, string>;
   writers: Map<ts.Symbol, Set<string>>;
-  booleans: Map<ts.Symbol, Map<string, Set<string>>>;
+  values: Map<ts.Symbol, Map<string, Set<string>>>;
 };
 
 function suppliedValue(
@@ -262,7 +358,10 @@ function suppliedValue(
   }
 }
 
-export type RuntimeOwnership = Map<string, Set<string>> & { singleValueFields: ReadonlySet<string> };
+export type RuntimeOwnership = Map<string, Set<string>> & {
+  singleValueFields: ReadonlySet<string>;
+  unattributableWrites: ReadonlySet<string>;
+};
 
 function recordMemberWrite(
   inventory: WriteInventory,
@@ -275,22 +374,12 @@ function recordMemberWrite(
   inventory.writers.set(symbol, owners);
   const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
   if (!declaration) return;
-  const expected = inventory.checker.getNonNullableType(inventory.checker.getTypeOfSymbolAtLocation(symbol, declaration));
-  if (!(expected.flags & ts.TypeFlags.BooleanLike)) return;
-  const choices = inventory.booleans.get(symbol) ?? new Map<string, Set<string>>();
-  inventory.booleans.set(symbol, choices);
+  const choices = inventory.values.get(symbol) ?? new Map<string, Set<string>>();
+  inventory.values.set(symbol, choices);
   const actual =
-    value === 'undefined' ? undefined : value && 'kind' in value ? inventory.checker.getTypeAtLocation(value) : (value ?? expected);
+    value === 'undefined' ? undefined : value && 'kind' in value ? inventory.checker.getTypeAtLocation(value) : value;
   const variants = actual?.isUnion() ? actual.types : actual ? [actual] : [];
-  const literals =
-    value === 'undefined'
-      ? ['undefined']
-      : variants.flatMap(type => {
-          if (type.flags & ts.TypeFlags.BooleanLiteral) return [inventory.checker.typeToString(type)];
-          if (type.flags & ts.TypeFlags.Null) return ['null'];
-          if (type.flags & ts.TypeFlags.Undefined) return ['undefined'];
-          return ['true', 'false'];
-        });
+  const literals = value === 'undefined' ? ['undefined'] : variants.flatMap(type => literalValues(inventory.checker, type));
   for (const literal of literals) {
     const levels = choices.get(literal) ?? new Set<string>();
     levels.add(level);
@@ -298,13 +387,35 @@ function recordMemberWrite(
   }
 }
 
-/** Only an unambiguous shared literal initializer establishes a boolean default. */
-function recordDefault(checker: ts.TypeChecker, defaults: Map<ts.Symbol, Set<string>>, symbol: ts.Symbol, expression: ts.Expression): void {
-  const type = checker.getTypeAtLocation(expression);
-  if (!(type.flags & ts.TypeFlags.BooleanLiteral)) return;
+function literalValues(checker: ts.TypeChecker, type: ts.Type): string[] {
+  if (type.isUnion() && type.types.some(variant => !literalValues(checker, variant).length)) return [];
+  if (type.flags & ts.TypeFlags.BooleanLiteral) return [checker.typeToString(type)];
+  if (type.flags & ts.TypeFlags.Null) return ['null'];
+  if (type.flags & ts.TypeFlags.Undefined) return ['undefined'];
+  if (type.flags & ts.TypeFlags.NumberLiteral) return [`number:${(type as ts.NumberLiteralType).value}`];
+  if (type.flags & ts.TypeFlags.StringLiteral) return [`string:${(type as ts.StringLiteralType).value}`];
+  return [];
+}
+
+/** Record defaults declared in shared initializers, including nested registry objects. */
+function recordDefault(inventory: WriteInventory, defaults: Map<ts.Symbol, Set<string>>, symbol: ts.Symbol, expression: ts.Expression): void {
+  const literals = literalValues(inventory.checker, inventory.checker.getTypeAtLocation(expression));
+  if (!literals.length) return;
   const values = defaults.get(symbol) ?? new Set<string>();
-  values.add(checker.typeToString(type));
+  for (const literal of literals) values.add(literal);
   defaults.set(symbol, values);
+}
+
+function recordDefaultLiteral(inventory: WriteInventory, node: ts.ObjectLiteralExpression, defaults: Map<ts.Symbol, Set<string>>): void {
+  const contextual = inventory.checker.getContextualType(node);
+  if (!contextual) return;
+  for (const property of node.properties) {
+    if (!ts.isPropertyAssignment(property) || !property.name || !(ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))) continue;
+    const member = inventory.checker.getPropertyOfType(contextual, property.name.text);
+    const symbol = member && architectureRootSymbol(inventory.checker, member);
+    if (symbol && inventory.fields.has(symbol)) recordDefault(inventory, defaults, symbol, property.initializer);
+    if (ts.isObjectLiteralExpression(property.initializer)) recordDefaultLiteral(inventory, property.initializer, defaults);
+  }
 }
 
 function recordLiteral(inventory: WriteInventory, node: ts.ObjectLiteralExpression, level: string): void {
