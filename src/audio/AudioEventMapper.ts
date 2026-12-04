@@ -1,3 +1,4 @@
+import { playEngineLayers } from './vehicleEngine';
 import { megaBands, isMega } from '../data/megaPresentation';
 import { apcEngineStages, apcDamageCaptions } from './apcEngine';
 import { action, actionTraits, silentHitSources } from '../data/actions/catalog';
@@ -375,40 +376,14 @@ export class AudioEventMapper {
         return true;
       }
       if (event.phase === 'engine') {
-        const rpm = Math.max(0, Math.min(1, event.rpm / 7000));
-        // The player's own cab: a muffled, quieter engine and road noise (also see the in-bus radio).
-        const cab = event.inCar ? { lowpass: 700, gain: 0.55 } : { gain: 1, lowpass: 20000 };
-        const floor = entity?.vehicle?.floor;
-        const stage = floor ? Math.max(0, Math.min(4, entity.vehicle!.stage ?? 0)) : 0;
-        const engine = apcEngineStages[stage];
-        const lowpass = Math.min(cab.lowpass, engine.lowpass);
-        this.host.loop(
-          `vehicle:${source}:low`,
-          'vehicle.engine-low',
-          { position, velocity: event.velocity, rate: (0.6 + rpm) * engine.rate, gain: (1 - rpm) * cab.gain, lowpass },
-          source,
-        );
-        this.host.loop(
-          `vehicle:${source}:high`,
-          'vehicle.engine-high',
-          { position, velocity: event.velocity, rate: (0.6 + rpm) * engine.rate, gain: rpm * cab.gain, lowpass },
-          source,
-        );
-        if (floor ? stage > 0 : event.health < 0.4)
-          this.host.loop(
-            `vehicle:${source}:sputter`,
-            'vehicle.sputter',
-            {
-              position,
-              gain: floor ? engine.roughness * cab.gain : 1,
-              rate: floor ? engine.roughRate : 1,
-              lowpass: floor ? lowpass : 20000,
-            },
-            source,
-          );
-        else this.host.stopLoop(`vehicle:${source}:sputter`);
-        if (!floor && event.health < 0.15) this.host.loop(`vehicle:${source}:fire`, 'vehicle.fire', { position }, source);
-        else this.host.stopLoop(`vehicle:${source}:fire`);
+        const context = { source, entity, position };
+        if (!levelAudios().some(audio => audio.vehicleEngine?.(event, this.host, context))) {
+          playEngineLayers(event, this.host, context, apcEngineStages[0]);
+          if (event.health < 0.4) this.host.loop(`vehicle:${source}:sputter`, 'vehicle.sputter', { position, gain: 1, rate: 1, lowpass: 20000 }, source);
+          else this.host.stopLoop(`vehicle:${source}:sputter`);
+          if (event.health < 0.15) this.host.loop(`vehicle:${source}:fire`, 'vehicle.fire', { position }, source);
+          else this.host.stopLoop(`vehicle:${source}:fire`);
+        }
         if (event.speed > 0.2)
           this.host.loop(
             `vehicle:${source}:tires`,

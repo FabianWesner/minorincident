@@ -6,6 +6,15 @@ import { dogCoats } from '../../data/dogAppearance';
 
 export const levelNinePresentation: LevelPresentation = {
   vehicle: {
+    smokeColumn: (entity, low) => {
+      if (!entity.vehicle?.floor || (entity.vehicle.stage ?? 0) < 3) return undefined;
+      const heavy = entity.vehicle.stage === 4;
+      return { rate: (heavy ? 5 : 2) * (low ? 0.5 : 1), size: heavy ? 1.8 : 0.65,
+        shade: heavy ? 0.22 : 0.5, trail: (heavy ? 1.4 : 0.7) * (low ? 0.5 : 1) };
+    },
+    damageEffects: (entity, feedback, ordinary) => {
+      if (!entity?.vehicle?.floor && !feedback.floor) ordinary();
+    },
     durabilityReadout: entity => entity.vehicle?.floor && entity.health.current <= 0 ? {
       label: 'APC barely functional', valueText: 'Barely functional',
       attributes: { 'data-stage': String(entity.vehicle.stage ?? 0), 'data-floor': 'true', 'data-warning': 'false' },

@@ -81,9 +81,17 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - Strict declaration-read violations reduced from 8 to 3: exhaust columns, VFX feedback and engine audio still read the floor tag. Current output: `/private/tmp/r12-level-read-floor-model.log`.
 - App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. Final full gates remain outstanding.
 
+## Strict declaration-read guard green
+
+- Moved persistent exhaust parameters and ordinary-damage-burst suppression into declared L9 vehicle presentation callbacks. Shared VFX no longer re-encodes the floor decision into another branch; its ordinary emitter runs only through the callback's fallback.
+- Moved staged engine roughness/fire policy into declared `LevelAudio.vehicleEngine`, implemented in L9. Both ordinary engines and L9 stages call the shared low/high engine layer step; L9 owns stage selection and fire suppression. No audio algorithm was copied into the package.
+- Moved the small vehicle damage burst loop into existing `VfxEnvironment` to meet the source-size limit.
+- Strict level-declaration read guard now passes with zero live violations, without an allowlist. Together with architecture and audio tests, 31/31 focused tests pass. New regressions cover exact stage-three engine tuning, fire suppression, stage-four exhaust parameters and ordinary fallback.
+- App/sim TypeScript and lint ratchet pass with zero errors/118 warnings. This proves declaration-location enforcement; live invocation-file enforcement for shared-declared single-owner fields and the grouped Mega hit-response concern are still incomplete.
+
 ## Outstanding
 
-Resolve strict guard live violations; wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
+Wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
 
 ## Browser handoff
 

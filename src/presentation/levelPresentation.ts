@@ -132,8 +132,14 @@ export interface VehicleDurabilityReadout {
   valueText: string;
   attributes: Readonly<Record<string, string>>;
 }
+/** Physical smoke column parameters consumed uniformly by the shared emitter. */
+export interface VehicleSmokeColumn { rate: number; size: number; shade: number; trail: number }
 /** Story vehicles (VehicleView, EntityAssets). */
 export interface VehiclePresentation {
+  /** Authored exhaust column; undefined contributes no persistent column. */
+  smokeColumn?(entity: EntitySnapshot, low: boolean): VehicleSmokeColumn | undefined;
+  /** Run ordinary damage bursts unless the authored vehicle supplies another damage presentation. */
+  damageEffects?(entity: EntitySnapshot | undefined, feedback: { floor?: boolean }, ordinary: () => void): void;
   /** Authored durability wording; undefined keeps the ordinary health readout. */
   durabilityReadout?(entity: EntitySnapshot): VehicleDurabilityReadout | undefined;
   /** Authored exit prompt; undefined keeps the ordinary get-out prompt. */

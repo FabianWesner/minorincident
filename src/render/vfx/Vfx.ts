@@ -611,7 +611,6 @@ export class Vfx extends VfxState {
       yaw: e.transform.yaw,
       healthFraction: e.health.current / e.health.max,
       blood,
-      ...(e.vehicle.floor ? { floor: true } : {}),
     });
   }
   /** One E15 base burst per blast: legacy hazard/combat/vehicle events and the E27 explosion event arrive together. */
@@ -738,13 +737,7 @@ export class Vfx extends VfxState {
     this.gibs.advance(this.time, seconds);
     this.services.gore.decayHitFlashes();
     if (Math.floor(this.time * 4) !== Math.floor((this.time - seconds) * 4) && this.enabled) {
-      for (const vehicle of this.vehicles.values()) {
-        if (this.world.entities.get(vehicle.id)?.vehicle?.scripted) continue;
-        // Floor vehicle: heavy smoke from the 25% stage on, never fire (it stays driveable until the scripted crash).
-        // The floor hull's smoke is the Blasts exhaust trail (stage 3+); a second particle burst read as scattered dots.
-        if (!vehicle.floor && vehicle.healthFraction < 0.4) this.effect('vehicle-smoke', vehicle.position.x, vehicle.position.z, 0.7);
-        if (vehicle.healthFraction < 0.15 && !vehicle.floor) this.effect('vehicle-fire', vehicle.position.x, vehicle.position.z, 0.6);
-      }
+      this.services.environment.vehicleDamageBursts();
       for (const e of this.world.entities.iterate()) {
         const h = e.hazard;
         if (
