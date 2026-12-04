@@ -1,4 +1,4 @@
-import { sharedRuntimeOwners, sharedRecordFields, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
+import { sharedRuntimeOwners, sharedRecordFields, stateRecordDeclarations, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
 import { controllerSurfaces } from '../helpers/controllerSurfaces';
 import { sharedLevelCapabilities, hudCapabilities, sharedLevelData, sharedRuntimeData } from '../helpers/levelCapabilities';
 // Architecture contract: the deterministic sim (src/sim) is shared by the browser, bots, replays and every test.
@@ -25,6 +25,7 @@ import {
   typedHostServiceCommands,
   typedLevelMethodCalls,
   typedLevelFieldWriters,
+  typedServiceFieldSymbols,
   typedLevelPackageMemberOwners,
   typedLevelCampaignMemberOwners,
   typedInterfaceMemberOwners,
@@ -285,14 +286,14 @@ function assertCarCollectionWriterFixture(): void {
     mkdirSync(resolve(root, 'src/levels/L9'), { recursive: true });
     writeFileSync(resolve(root, 'src/sim/vehicles/types.ts'), 'export interface Car { staged: boolean }');
     writeFileSync(resolve(root, 'src/sim/root/SimWorld.ts'), `import type { Car } from '../vehicles/types';
-export class SimWorld { systems = { vehicles: { cars: new Map<string, Car>() } }; solids = {}; }
+export class SimWorld { systems = { vehicles: { cars: new Map<string, Car>() } }; solids = {}; read(car: Car) { return car.staged; } }
 `);
     writeFileSync(resolve(root, 'src/levels/L9/write.ts'), `import type { SimWorld } from '../../sim/root/SimWorld';
 export function write(world: SimWorld): void { world.systems.vehicles.cars.get('apc')!.staged = true; }
 `);
     const program = architectureProgram(root, ['src/sim/vehicles/types.ts', 'src/sim/root/SimWorld.ts', 'src/levels/L9/write.ts']);
-    const writers = typedLevelFieldWriters(root, program);
-    expect([...(writers.get('vehicle.staged') ?? [])], 'Map.get() writes to shared Car fields are discovered').toEqual(['L9']);
+    const writers = sharedRuntimeOwners(program);
+    expect([...(writers.get('src/sim/vehicles/types.ts:Car.staged') ?? [])], 'Map.get() writes to shared Car fields are discovered').toEqual(['L9']);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -466,6 +467,11 @@ test('single-level writers of public world systems fields stay on the shared all
     expect(reason.length, `${field} neutral-data justification`).toBeGreaterThan(20);
   }
 
+  const neutralFields = new Set(Object.keys(sharedRuntimeData));
+  for (const [symbol, path] of typedServiceFieldSymbols(program)) {
+    const field = recordFields.get(symbol);
+    if (field && sharedLevelData[path]) neutralFields.add(field);
+  }
   const declarations: Record<string, { readonly levels: readonly number[] }> = { ...levelSeams.runtimeFields };
   for (const [symbol, name] of entityFieldSymbols(program)) {
     const seam = (levelSeams.entityFields as Readonly<Record<string, { readonly levels: readonly number[] }>>)[name];
@@ -479,19 +485,14 @@ test('single-level writers of public world systems fields stay on the shared all
       const seam = (levelSeams.packageMembers as Readonly<Record<string, { readonly levels: readonly number[] }>>)[packageMember];
       if (seam) declarations[field] = seam;
     }
-    if (member?.startsWith('Car.')) {
-      const seam = (levelSeams.fields as Readonly<Record<string, { readonly levels: readonly number[] }>>)[`vehicle.${member.slice(4)}`];
-      if (seam) declarations[field] = seam;
-    }
     if (member?.startsWith('LevelCampaign.')) {
       const seam = (levelSeams.controllerContracts.LevelCampaign.memberOwners as Readonly<Record<string, { readonly levels: readonly number[] }>>)[member.slice('LevelCampaign.'.length)];
       if (seam) declarations[field] = seam;
     }
   }
-  expect(undeclaredSharedRuntimeFields(new Map([...runtimeOwners].filter(([field]) => !Object.hasOwn(sharedRuntimeData, field))), declarations), 'shared typed field owners require explicit declarations').toEqual([]);
+  const auditedOwners = new Map([...runtimeOwners].filter(([field]) => !neutralFields.has(field)));
+  expect(undeclaredSharedRuntimeFields(auditedOwners, stateRecordDeclarations(auditedOwners, declarations)), 'shared typed field owners require explicit declarations').toEqual([]);
   const writers = typedLevelFieldWriters();
-  for (const field of ['vehicle.stagedTiltCapRadians', 'vehicle.engineSoundCadence', 'vehicle.passengerExitSearchDepth'])
-    expect([...(writers.get(field) ?? [])], `${field} written through the vehicle collection`).toEqual(['L9']);
   const singleWriter = [...writers]
     .filter(([, owners]) => owners.size === 1)
     .map(([field]) => field)

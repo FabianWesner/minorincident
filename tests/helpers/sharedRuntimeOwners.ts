@@ -150,3 +150,18 @@ export function undeclaredSharedRuntimeFields(
   for (const field of Object.keys(declarations)) if (!owners.has(field)) failures.add(field);
   return [...failures].sort();
 }
+
+/** A declared state record covers its nested data, with each member's owners checked independently. */
+export function stateRecordDeclarations(
+  owners: ReadonlyMap<string, ReadonlySet<string>>,
+  declarations: Readonly<Record<string, { readonly levels: readonly number[] }>>,
+): Record<string, { readonly levels: readonly number[] }> {
+  const result = { ...declarations };
+  const records = Object.entries(declarations).sort(([a], [b]) => b.length - a.length);
+  for (const [field] of owners) {
+    if (result[field]) continue;
+    const parent = records.find(([record]) => field.startsWith(`${record}.`));
+    if (parent) result[field] = parent[1];
+  }
+  return result;
+}

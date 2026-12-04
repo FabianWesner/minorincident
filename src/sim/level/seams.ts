@@ -1,6 +1,12 @@
 /** Declared level-owned behavior seams that shared simulation code invokes through events or public commands. */
 export const levelSeams = {
   runtimeFields: {
+    'src/sim/vehicles/Boarding.ts:BoardingConfig.fallback': { levels: [9], reason: 'L9 requests the authored fallback walk to the nearest reachable boarding spot.' },
+    'src/sim/vehicles/Boarding.ts:BoardingConfig.idleTicks': { levels: [8], reason: 'L8 requests recovery when nobody has boarded during its authored idle window.' },
+    'src/sim/vehicles/types.ts:Car.crashAt': { levels: [9], reason: 'The crossing records the APC crash point during its authored collision response.' },
+    'src/sim/vehicles/types.ts:Car.engineSoundCadence': { levels: [9], reason: 'The crossing APC supplies its authored engine sound cadence.' },
+    'src/sim/vehicles/types.ts:Car.passengerExitSearchDepth': { levels: [9], reason: 'The crossing APC searches its authored passenger exit depth.' },
+    'src/sim/vehicles/types.ts:Car.stagedTiltCapRadians': { levels: [9], reason: 'The crossing APC caps tilt during its authored staged transition.' },
     'src/sim/level/level.ts:LevelInfectedHooks.senses': { levels: [5], reason: 'L5 supplies neighbourhood hearing and tracking through its declared infected-senses hooks.' },
     'src/sim/level/level.ts:FollowerDefence.group': { levels: [6], reason: 'L6 directs uncollected followers to the moving subway leader while they regroup.' },
     'src/sim/level/level.ts:FollowerDefence.straggler': { levels: [6], reason: 'L6 marks its injured straggler so follower defence keeps that actor with its protector.' },
@@ -217,13 +223,7 @@ export const levelSeams = {
     },
     'solids.contactGeometry.setCourierYield': { levels: [7], reason: 'L7 publishes courier yield geometry for evacuation boarding.' },
   },
-  fields: {
-    'vehicle.crashAt': { levels: [9], reason: 'The crossing records the APC crash point during its authored collision response.' },
-    'vehicle.engineSoundCadence': { levels: [9], reason: 'The crossing APC supplies its authored engine sound cadence.' },
-    'vehicle.entity': { levels: [9], reason: 'The crossing updates the APC entity while restoring its authored handover state.' },
-    'vehicle.passengerExitSearchDepth': { levels: [9], reason: 'The crossing APC searches its authored passenger exit depth.' },
-    'vehicle.stagedTiltCapRadians': { levels: [9], reason: 'The crossing APC caps tilt during its authored staged transition.' },
-  },
+  fields: {},
   packageMembers: {
     aftermathLayout: { levels: [5], reason: 'The aftermath package supplies its reusable damaged-district layout.' },
     barricadeArchetypes: { levels: [6], reason: 'The subway package supplies the service-gate archetype behavior pending R10-1 conversion.' },

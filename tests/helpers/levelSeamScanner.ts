@@ -102,18 +102,6 @@ function serviceMembers(program: ts.Program): Inventory {
     const { type, path, depth } = pending[index];
     collect(type, path, depth);
   }
-  // Shared records may be mutated through a public collection (for example
-  // cars.get(id).x). Include their declared fields in the same typed write scan.
-  for (const source of program.getSourceFiles()) {
-    if (!source.fileName.replaceAll('\\', '/').endsWith('/src/sim/vehicles/types.ts')) continue;
-    for (const statement of source.statements) {
-      if (!isInterfaceDeclaration(statement) || statement.name.text !== 'Car') continue;
-      for (const property of checker.getPropertiesOfType(checker.getTypeAtLocation(statement))) {
-        const declaration = property.valueDeclaration ?? property.declarations?.[0];
-        if (declaration) inventory.fields.set(architectureRootSymbol(checker, property), `vehicle.${property.name}`);
-      }
-    }
-  }
   inventories.set(program, inventory);
   return inventory;
 }
@@ -1082,4 +1070,9 @@ export function typedPreparationEvents(root = process.cwd(), program = architect
     }
   }
   return result;
+}
+
+/** Published service-field declarations, shared with the surface-independent ownership guard. */
+export function typedServiceFieldSymbols(program = architectureProgram()): ReadonlyMap<ts.Symbol, string> {
+  return serviceMembers(program).fields;
 }

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import ts from 'typescript';
-import { sharedRuntimeOwners, sharedRecordFields, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
+import { sharedRuntimeOwners, sharedRecordFields, stateRecordDeclarations, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
 import { entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
 
 test('detects a field written by one level including one with no shared reader', () => {
@@ -28,6 +28,9 @@ test('detects a field written by one level including one with no shared reader',
   expect(declaredFields.has('src/data/state.ts:Settings.left.flag')).toBe(true);
   expect(declaredFields.has('src/data/state.ts:Settings.right.flag')).toBe(true);
   const census = sharedRuntimeOwners(program);
+  const nestedOwners = new Map([['State.record', new Set(['L8'])], ['State.record.flag', new Set(['L9'])]]);
+  const inherited = stateRecordDeclarations(nestedOwners, { 'State.record': { levels: [8] } });
+  expect(undeclaredSharedRuntimeFields(nestedOwners, inherited)).toEqual(['State.record.flag']);
   const created = 'src/sim/world/types.ts:Brain.created';
   expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), {})).toEqual([created]);
   expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: [1,2,3,4,5,6,7,8,9,10] } })).toEqual([created]);
