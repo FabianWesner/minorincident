@@ -63,3 +63,5 @@ Updated the level architecture guide, `packageGraph` comment, and all repository
 The worktree began at `d793e7c7`. After the remote gate, `origin/main` advanced to `e24c08b8`; it was merged with only `docs/process/review-2026-12-04-round12.md` added. Typechecks, lint, ratchet and the 20 guard tests passed again after that merge. Fingerprints and the remote suite above ran before the documentation-only merge.
 
 Post-merge verification: sequential fingerprints matched 30/30 in each half. The remote full suite first had 338/339 pass with the sparse flamingo GLB absent; after restoring the exact tracked blob, a second run passed 337/339 and timed out in L4 outside-wire and runtime-field owners on a slower runner. A single-worker remote rerun of those two files passed 12/12 (L4 outside-wire 255.8 s, runtime owner audit 27.4 s), with no timeout changes. The earlier full remote run passed 339/339 before the documentation-only merge.
+
+A further post-merge full remote run with one worker passed 338/339 in 1402.56 s; the runtime-field audit timed out at 30 s under runner load (it passed separately in 27.4 s). A single green post-merge full run remains outstanding.
