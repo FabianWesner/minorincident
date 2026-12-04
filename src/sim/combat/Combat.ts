@@ -39,10 +39,14 @@ interface Projectile {
 export class Combat {
   readonly observations = new EventBus<
     | { type: 'intent.preparing' | 'loadout.preparing' | 'carried.preparing'; tick: number; frame: InputFrame }
-    | { type: 'attack.preparing'; tick: number; attack: Attack }
-  >(event => ({ ...event }));
+    | { type: 'attack.preparing'; tick: number; attack: Attack }>(event => ({ ...event }));
   private readonly loadoutRequest = new ClaimPoint<'loadout', InputFrame>();
   private readonly carriedRequest = new ClaimPoint<'carried', { frame: InputFrame; enabled: boolean }>();
+  private readonly intentRequest = new ClaimPoint<'intent', InputFrame>();
+  /** Supply scripted intent at intent.preparing when the level owns this observation. */
+  overrideIntent(frame: InputFrame): void {
+    this.intentRequest.claim('intent', frame);
+  }
   overrideLoadoutInput(frame: InputFrame): void {
     this.loadoutRequest.claim('loadout', frame);
   }
@@ -51,8 +55,11 @@ export class Combat {
     this.carriedRequest.claim('carried', { frame, enabled });
   }
   prepareIntent(frame: InputFrame): void {
-    this.observations.emit({ type: 'intent.preparing', tick: this.world.tick, frame });
-    if (this.world.systems.vehicles?.active == null) this.intent(frame);
+    const claimed = this.intentRequest.ask('intent', () =>
+      this.observations.emit({ type: 'intent.preparing', tick: this.world.tick, frame }),
+    );
+    const intent = claimed ?? (this.world.systems.vehicles?.active == null ? frame : undefined);
+    if (intent) this.intent(intent);
   }
   private prepareCarriedInput(frame: InputFrame): { frame: InputFrame; enabled: boolean } {
     const fallback = { frame, enabled: this.world.systems.vehicles?.active == null };
@@ -112,11 +119,7 @@ export class Combat {
     this.runner.infiniteCharges = infinite;
     this.attach();
   }
-  /**
-   * A level's own pickup is never owned at the level start (a replayed level or a saved rack may still carry it): remove the
-   * given actions from both racks, keep the rest, and fall back to fists/kick when a side would be empty.
-   */
-  /** Actions a level grants later (no pickup entity at load); the view loads and warms them up front. */
+  /** Actions a level grants later; remove these from the start rack and warm their view up front. */
   readonly withheld = new Set<string>();
   withholdPickups(...ids: string[]): void {
     for (const id of ids) this.withheld.add(id);
@@ -801,7 +804,6 @@ export class Combat {
     };
   }
 }
-
 /** Test-only seam: the same Combat typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
 export const testInternals = (target: Combat) => target as unknown as { splash: Combat['splash'] };

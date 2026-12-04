@@ -1,0 +1,23 @@
+# R10 guard report
+
+## Changes
+
+- `LevelPackage` members are discovered against the complete TypeScript interface and the values supplied by each level package. The singleton inventory now declares exact owners for `aftermathLayout` (L5), `actorTicks` (L8), and `barricadeArchetypes` (L6). `prepareActorRestore` is supplied by L4, L8, and L10; its existing seam owner list now reflects all three.
+- `LevelController` callbacks have per-member owner declarations, checked against concrete classes implementing the interface. `LevelCampaign` direct members and nested callable surfaces have owner declarations checked against package literals. The blanket `[1..10]` controller declarations are gone. `worldFlag()` is an explicit seam, with separate owner declarations for all eight `LevelFlag` values (L10 each).
+- Vehicle policy member ownership is resolved from the object supplied by a controller, following local aliases and helper/factory return values. This covers `crossingVehiclePolicy()` and collection writes such as `cars.get(id).field = ...`; negative fixtures cover both factory ownership and `Map.get()` field writes. The discovered L9 `Car` fields are recorded in `levelSeams.fields` pending the R10-1b runtime conversion.
+- The sentinel scanner follows `+`, `-`, `*`, `/`, simple aliases, and `Math.round/min/max`. A temporary TypeScript fixture covers `leaf - 0`, `Math.round(10 * leaf)`, and nested `Math.min/max` with arithmetic aliases. The zero-delay follower early return was removed; the L7 difference is limited to recording `stirAt`.
+- Preparation-event scanner terminology now describes preparation events and claims. `intent.preparing` uses `ClaimPoint` to carry the claimed input frame to the shared combat step; L9 claims through the public combat API.
+
+## Verification
+
+- `npx vitest run tests/shared/architecture.test.ts tests/shared/level-policy-scanner.test.ts`: 33/33 passed.
+- `npm run typecheck`: both TypeScript projects passed.
+- `npm run -s lint`: 0 errors (118 existing warnings). `node --import tsx/esm tools/qa/lint-ratchet.ts`: passed.
+- Fingerprints after the final `worldFlag()` rename: L1–L5 30/30 and L6–L10 30/30 identical to `tests/fixtures/sim-fingerprint/base.json` (60/60 total).
+- The remote runner reported no healthy Hetzner runner (exit 69). Local `npx vitest run tests/engine tests/shared --maxWorkers=4` passed 66/66 files and 333/333 tests after restoring the tracked, skip-worktree `assets/inf.flamingo/model.skin.glb` for the run and removing it afterward.
+
+## Pending
+
+- R10-1b service-gate archetype data and L9 vehicle-control conversion remain with lane `r10-gates`; current main does not contain that lane yet. The guard exposes `barricadeArchetypes` and the L9 `Car` writes with their true owners so the conversion cannot disappear from review.
+- The final remote engine/shared gate and commit remain outstanding.
+- `origin/main` advanced by one documentation-only lesson commit during this lane. Its text was incorporated locally. `git merge origin/main` could not update Git’s external worktree metadata (`.git/worktrees/r10-guard/ORIG_HEAD`) in this sandbox.

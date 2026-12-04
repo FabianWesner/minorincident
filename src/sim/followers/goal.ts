@@ -124,7 +124,6 @@ function reacting(world: SimWorld, e: EntitySnapshot, target: Point, stop: numbe
     tick = world.tick,
     delay = startDelayTicks(e, world.rules.followers.startDelayScale);
   // A zero scale rounds to a zero delay: the level's followers set off at once, before any rest state is recorded.
-  if (delay <= 0) return false;
   if (s.restAt === undefined || tick - s.restAt < 30 || dHypot(target.x - e.transform.x, target.z - e.transform.z) <= stop) return false;
   if (s.stirAt === undefined || tick - s.stirAt > delay + 30) s.stirAt = tick;
   if (tick - s.stirAt >= delay) return false;

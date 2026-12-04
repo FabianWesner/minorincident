@@ -8,7 +8,7 @@
  *
  * Live world flags (`worldFlag`): level-neutral conditions that shared sim, render and audio code reads every tick (the threat
  * is over, the boss is mortal, the courier holds the final position ...). The level answers them from its own state in
- * `LevelController.flag()` on every read (no cache, so a state change is visible within the same tick); shared code never
+ * `LevelController.worldFlag()` on every read (no cache, so a state change is visible within the same tick); shared code never
  * reads a level's mission-state names (lint `level/no-mission-state-literal`).
  */
 import type { SimWorld } from '../root/SimWorld';
@@ -49,7 +49,7 @@ export type WorldFlag = LevelFlag | 'infectionCleared';
 /** Reads a live world flag (see the header); false without a level answer. */
 export function worldFlag(world: SimWorld, flag: WorldFlag): boolean {
   if (flag === 'infectionCleared') return !!world.systems.progression?.campaign?.world?.infectionCleared;
-  return world.systems.missions?.controller?.flag?.(flag) ?? false;
+  return world.systems.missions?.controller?.worldFlag?.(flag) ?? false;
 }
 
 /** Applies every flag the controller derives (Mission: after begin and after each restore or resume). */

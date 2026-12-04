@@ -10,6 +10,7 @@ const {
   canHaveModifiers,
   forEachChild,
   isAsExpression,
+  isArrowFunction,
   isBinaryExpression,
   isBindingElement,
   isBreakStatement,
@@ -37,16 +38,19 @@ const {
   isPropertyAccessExpression,
   isPropertyDeclaration,
   isPropertyAssignment,
+  isShorthandPropertyAssignment,
+  isMethodDeclaration,
   isReturnStatement,
   isStringLiteral,
   isTypeNode,
+  isTypeReferenceNode,
   isVariableDeclaration,
 } = ts;
 
 type Inventory = { methods: Map<ts.Symbol, string>; fields: Map<ts.Symbol, string> };
 const inventories = new WeakMap<ts.Program, Inventory>();
 const methodCalls = new WeakMap<ts.Program, { all: Map<string, Set<string>>; commands: Map<string, Set<string>> }>();
-const vetoInventories = new WeakMap<ts.Program, { checker: ts.TypeChecker; writers: Map<string, Set<ts.Symbol>>; claimedEvents: Set<string> }>();
+const preparationInventories = new WeakMap<ts.Program, { checker: ts.TypeChecker; writers: Map<string, Set<ts.Symbol>>; claimedEvents: Set<string> }>();
 
 function serviceMembers(program: ts.Program): Inventory {
   const cached = inventories.get(program);
@@ -97,6 +101,18 @@ function serviceMembers(program: ts.Program): Inventory {
   for (let index = 0; index < pending.length; index++) {
     const { type, path, depth } = pending[index];
     collect(type, path, depth);
+  }
+  // Shared records may be mutated through a public collection (for example
+  // cars.get(id).x). Include their declared fields in the same typed write scan.
+  for (const source of program.getSourceFiles()) {
+    if (!source.fileName.replaceAll('\\', '/').endsWith('/src/sim/vehicles/types.ts')) continue;
+    for (const statement of source.statements) {
+      if (!isInterfaceDeclaration(statement) || statement.name.text !== 'Car') continue;
+      for (const property of checker.getPropertiesOfType(checker.getTypeAtLocation(statement))) {
+        const declaration = property.valueDeclaration ?? property.declarations?.[0];
+        if (declaration) inventory.fields.set(architectureRootSymbol(checker, property), `vehicle.${property.name}`);
+      }
+    }
   }
   inventories.set(program, inventory);
   return inventory;
@@ -599,12 +615,12 @@ function emittedNames(checker: ts.TypeChecker, call: ts.CallExpression): string[
 }
 
 /** Level listeners' mutations per event, plus the events where a listener claims through a ClaimPoint. */
-function vetoInventory(program: ts.Program): {
+function preparationEventInventory(program: ts.Program): {
   checker: ts.TypeChecker;
   writers: Map<string, Set<ts.Symbol>>;
   claimedEvents: Set<string>;
 } {
-  const cached = vetoInventories.get(program);
+  const cached = preparationInventories.get(program);
   if (cached) return cached;
   const checker = program.getTypeChecker();
   const writers = new Map<string, Set<ts.Symbol>>();
@@ -635,7 +651,7 @@ function vetoInventory(program: ts.Program): {
     visit(source);
   }
   const inventory = { checker, writers, claimedEvents };
-  vetoInventories.set(program, inventory);
+  preparationInventories.set(program, inventory);
   return inventory;
 }
 
@@ -644,7 +660,7 @@ function vetoInventory(program: ts.Program): {
  * a `this` field that the emitting function writes before the emit and reads back after it, without an `ask`.
  */
 export function handRolledClaimSlots(root = process.cwd(), program = architectureProgram(root)): string[] {
-  const { checker, writers } = vetoInventory(program);
+  const { checker, writers } = preparationEventInventory(program);
   const violations: string[] = [];
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/sim/')) continue;
@@ -685,25 +701,25 @@ export function handRolledClaimSlots(root = process.cwd(), program = architectur
   return violations;
 }
 
-/** A listener is a veto when it changes state that the emitter reads back after synchronous dispatch. Follow
+/** A listener is a preparation when it changes state that the emitter reads back after synchronous dispatch. Follow
  * referenced handlers and helper calls by resolved signature, including methods without a return annotation.
  * Vetoes emitted at a ClaimPoint.ask are discovered through the primitive; the read-back shape remains covered so a
  * hand-rolled slot that claims outside ClaimPoint is still visible (and rejected by `handRolledClaimSlots`). */
-export function typedVetoEvents(root = process.cwd(), program = architectureProgram(root)): Set<string> {
-  const { checker, writers, claimedEvents } = vetoInventory(program);
-  const vetoes = new Set<string>();
+export function typedPreparationEventClaims(root = process.cwd(), program = architectureProgram(root)): Set<string> {
+  const { checker, writers, claimedEvents } = preparationEventInventory(program);
+  const preparationEvents = new Set<string>();
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/sim/')) continue;
     function visit(node: ts.Node): void {
       if (isCallExpression(node) && eventBusCall(program, node, 'emit')) {
         const names = emittedNames(checker, node);
-        if (insideClaimAsk(checker, node)) for (const name of names) if (claimedEvents.has(name)) vetoes.add(name);
+        if (insideClaimAsk(checker, node)) for (const name of names) if (claimedEvents.has(name)) preparationEvents.add(name);
         let owner: ts.Node = node.parent;
         while (owner.parent && !isFunctionLike(owner)) owner = owner.parent;
         function reads(child: ts.Node): void {
           if (child.getStart() > node.end && isPropertyAccessExpression(child)) {
             const symbol = memberSymbol(checker, child);
-            if (symbol) for (const name of names) if (writers.get(name)?.has(symbol)) vetoes.add(name);
+            if (symbol) for (const name of names) if (writers.get(name)?.has(symbol)) preparationEvents.add(name);
           }
           forEachChild(child, reads);
         }
@@ -713,7 +729,7 @@ export function typedVetoEvents(root = process.cwd(), program = architectureProg
     }
     visit(source);
   }
-  return vetoes;
+  return preparationEvents;
 }
 
 /** A declared owner policy must be implemented in its owning level, rather than wrapping a shared special case. */
@@ -751,6 +767,194 @@ export function typedInterfaceImplementers(
     visit(source);
   }
   return { owners, outsideLevels };
+}
+
+/** Discover per-member owners from concrete classes implementing a contract. */
+export function typedInterfaceMemberOwners(
+  name: string,
+  root = process.cwd(),
+  program = architectureProgram(root),
+): Map<string, Set<string>> {
+  const checker = program.getTypeChecker();
+  const contract = program.getSourceFiles().flatMap(source => source.statements).find(node => isInterfaceDeclaration(node) && node.name.text === name);
+  if (!contract || !isInterfaceDeclaration(contract)) throw new Error(`Missing ${name}`);
+  const contractSymbol = checker.getSymbolAtLocation(contract.name);
+  const owners = new Map<string, Set<string>>();
+  for (const source of program.getSourceFiles()) {
+    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    if (!level) continue;
+    const owner = level;
+    function visit(node: ts.Node): void {
+      if (isClassDeclaration(node) && node.heritageClauses?.some(clause => clause.token === SyntaxKind.ImplementsKeyword && clause.types.some(type => architectureSymbol(checker, type.expression) === contractSymbol))) {
+        const type = checker.getTypeAtLocation(node);
+        for (const property of checker.getPropertiesOfType(type)) {
+          const declaration = property.valueDeclaration ?? property.declarations?.[0];
+          if (!declaration || declaration.getSourceFile() !== source) continue;
+          const set = owners.get(property.name) ?? new Set<string>();
+          set.add(owner);
+          owners.set(property.name, set);
+        }
+      }
+      forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  return owners;
+}
+
+/** Resolve the concrete members a level supplies to a nested policy, following typed factory/helper returns. */
+export function typedNestedPolicyMemberOwners(
+  contractName: string,
+  propertyName: string,
+  root = process.cwd(),
+  program = architectureProgram(root),
+): Map<string, Set<string>> {
+  const checker = program.getTypeChecker();
+  const contract = program.getSourceFiles().flatMap(source => source.statements).find(node => isInterfaceDeclaration(node) && node.name.text === contractName);
+  if (!contract || !isInterfaceDeclaration(contract)) throw new Error(`Missing ${contractName}`);
+  const contractSymbol = checker.getSymbolAtLocation(contract.name);
+  const policy = checker.getPropertiesOfType(checker.getTypeAtLocation(contract)).find(property => property.name === propertyName);
+  if (!policy) throw new Error(`Missing ${contractName}.${propertyName}`);
+  const policyType = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(policy, contract));
+  const declared = new Set(checker.getPropertiesOfType(policyType).map(property => property.name));
+  const result = new Map<string, Set<string>>();
+
+  function returned(expression: ts.Expression, seen = new Set<ts.Node>()): Set<string> {
+    if (seen.has(expression)) return new Set();
+    seen.add(expression);
+    if (ts.isParenthesizedExpression(expression) || isAsExpression(expression) || isNonNullExpression(expression))
+      return returned(expression.expression, seen);
+    if (isObjectLiteralExpression(expression)) {
+      const members = new Set<string>();
+      for (const member of expression.properties) {
+        if (isPropertyAssignment(member) || isShorthandPropertyAssignment(member) || isMethodDeclaration(member)) {
+          if (isIdentifier(member.name) || isStringLiteral(member.name)) members.add(member.name.text);
+          if (isPropertyAssignment(member) && isObjectLiteralExpression(member.initializer))
+            for (const nested of returned(member.initializer, new Set(seen))) members.add(nested);
+        } else if (ts.isSpreadAssignment(member)) {
+          for (const nested of returned(member.expression, new Set(seen))) members.add(nested);
+        }
+      }
+      return members;
+    }
+    if (isCallExpression(expression)) {
+      const signature = checker.getResolvedSignature(expression);
+      const declaration = signature?.declaration;
+      if (declaration && (isFunctionDeclaration(declaration) || isMethodDeclaration(declaration) || isArrowFunction(declaration))) {
+        const body = declaration.body;
+        if (body && !ts.isBlock(body)) return returned(body, seen);
+        const members = new Set<string>();
+        if (body) {
+          function visit(node: ts.Node): void {
+            if (isReturnStatement(node) && node.expression)
+              for (const member of returned(node.expression, new Set(seen))) members.add(member);
+            else forEachChild(node, visit);
+          }
+          visit(body);
+        }
+        return members;
+      }
+    }
+    const symbol = checker.getSymbolAtLocation(expression);
+    const declaration = symbol?.valueDeclaration;
+    if (declaration && isVariableDeclaration(declaration) && declaration.initializer)
+      return returned(declaration.initializer, seen);
+    return new Set();
+  }
+
+  for (const source of program.getSourceFiles()) {
+    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    if (!level) continue;
+    const owner = level;
+    function visit(node: ts.Node): void {
+      if (isClassDeclaration(node) && node.heritageClauses?.some(clause => clause.token === SyntaxKind.ImplementsKeyword && clause.types.some(type => architectureSymbol(checker, type.expression) === contractSymbol))) {
+        for (const member of node.members) {
+          if (!isPropertyDeclaration(member) || !member.name || member.name.getText() !== propertyName || !member.initializer) continue;
+          for (const name of returned(member.initializer)) if (declared.has(name)) {
+            const owners = result.get(name) ?? new Set<string>(); owners.add(owner); result.set(name, owners);
+          }
+        }
+      }
+      forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  return result;
+}
+
+/** Count non-default LevelPackage members from typed package object literals. */
+export function typedLevelPackageMemberOwners(root = process.cwd(), program = architectureProgram(root)): Map<string, Set<string>> {
+  const checker = program.getTypeChecker();
+  const result = new Map<string, Set<string>>();
+  for (const source of program.getSourceFiles()) {
+    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    if (!level) continue;
+    const owner = level;
+    function visit(node: ts.Node): void {
+      if (isVariableDeclaration(node) && node.type && isTypeReferenceNode(node.type) && node.initializer && isObjectLiteralExpression(node.initializer)) {
+        const symbol = architectureSymbol(checker, node.type.typeName);
+        if (symbol?.name === 'LevelPackage') for (const property of node.initializer.properties) {
+          if (!(isPropertyAssignment(property) || isShorthandPropertyAssignment(property) || isMethodDeclaration(property)) || !(isIdentifier(property.name) || isStringLiteral(property.name))) continue;
+          const memberName = property.name.text;
+          const owners = result.get(memberName) ?? new Set<string>();
+          owners.add(owner);
+          result.set(memberName, owners);
+        }
+      }
+      forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  return result;
+}
+
+/** Count package-supplied LevelCampaign members, including nested policy records. */
+export function typedLevelCampaignMemberOwners(root = process.cwd(), program = architectureProgram(root)): Map<string, Set<string>> {
+  const checker = program.getTypeChecker();
+  const result = new Map<string, Set<string>>();
+  const contract = program.getSourceFiles().flatMap(source => source.statements).find(node => isInterfaceDeclaration(node) && node.name.text === 'LevelCampaign');
+  if (!contract) throw new Error('Missing LevelCampaign');
+  const callablePaths = new Set<string>();
+  for (const property of checker.getPropertiesOfType(checker.getTypeAtLocation(contract))) {
+    const declaration = property.valueDeclaration ?? property.declarations?.[0];
+    if (!declaration) continue;
+    const type = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(property, declaration));
+    for (const nested of checker.getPropertiesOfType(type)) {
+      const nestedDeclaration = nested.valueDeclaration ?? nested.declarations?.[0];
+      if (!nestedDeclaration) continue;
+      const nestedType = checker.getTypeOfSymbolAtLocation(nested, nestedDeclaration);
+      const variants = nestedType.isUnion() ? nestedType.types : [nestedType];
+      if (variants.some(variant => variant.getCallSignatures().length > 0)) callablePaths.add(`${property.name}.${nested.name}`);
+    }
+  }
+  for (const source of program.getSourceFiles()) {
+    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    if (!level) continue;
+    const owner = level;
+    function visit(node: ts.Node): void {
+      if (isVariableDeclaration(node) && node.type && isTypeReferenceNode(node.type) && node.initializer && isObjectLiteralExpression(node.initializer)) {
+        const declaration = node.type.typeName;
+        const contract = architectureSymbol(checker, declaration);
+        if (contract?.name === 'LevelPackage') for (const property of node.initializer.properties) {
+          if (!isPropertyAssignment(property) || !isIdentifier(property.name) || property.name.text !== 'campaign' || !isObjectLiteralExpression(property.initializer)) continue;
+          for (const member of property.initializer.properties) {
+            if (!isPropertyAssignment(member) || !(isIdentifier(member.name) || isStringLiteral(member.name))) continue;
+            const name = member.name.text;
+            const owners = result.get(name) ?? new Set<string>(); owners.add(owner); result.set(name, owners);
+            if (isObjectLiteralExpression(member.initializer)) for (const nested of member.initializer.properties) {
+              if (!isPropertyAssignment(nested) || !(isIdentifier(nested.name) || isStringLiteral(nested.name))) continue;
+              const path = `${name}.${nested.name.text}`, nestedOwners = result.get(path) ?? new Set<string>();
+              if (!callablePaths.has(path)) continue;
+              nestedOwners.add(owner); result.set(path, nestedOwners);
+            }
+          }
+        }
+      }
+      forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  return result;
 }
 
 /** Commands on class services published by a host are matched by the services' member symbols. */

@@ -8,7 +8,7 @@ const crashPhases = ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'];
 export function installHatchCombat(world: SimWorld): void {
   const combat = world.systems.combat!;
   combat.observations.on('intent.preparing', event => {
-    if (event.type === 'intent.preparing' && l9Of(world.systems.missions)?.driving.hatch) combat.intent(event.frame);
+    if (event.type === 'intent.preparing' && l9Of(world.systems.missions)?.driving.hatch) combat.overrideIntent(event.frame);
   });
   combat.observations.on('carried.preparing', event => {
     if (event.type !== 'carried.preparing') return;
