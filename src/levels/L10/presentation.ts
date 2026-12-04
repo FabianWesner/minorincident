@@ -1,4 +1,5 @@
 import {
+  pursuitTelegraphSound,
   pursuitUsesAlphaMoves,
   pursuitTelegraphKind,
   pursuitLandingRing,
@@ -40,6 +41,7 @@ const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
 
 export const levelTenPresentation: LevelPresentation = {
   actor: {
+    telegraphSound: pursuitTelegraphSound,
     usesAlphaMoves: pursuitUsesAlphaMoves,
     telegraphKind: pursuitTelegraphKind,
     landingRing: pursuitLandingRing,

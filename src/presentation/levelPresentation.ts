@@ -145,6 +145,11 @@ export interface ActorCueHost {
 }
 /** Per-actor presentation supplied by the owning level. */
 export interface ActorPresentation {
+  /** Authored attack telegraph sound; undefined retains the model's common cue. */
+  telegraphSound?(
+    entity: EntitySnapshot,
+    event: Extract<import('../sim/world/types').GameEvent, { type: 'telegraph' }>,
+  ): string | undefined;
   /** Whether authored Alpha clips apply; undefined keeps the common clip scheduler. */
   usesAlphaMoves?(entity: EntitySnapshot): boolean | undefined;
   telegraphKind?(

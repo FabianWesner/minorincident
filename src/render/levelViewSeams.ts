@@ -10,6 +10,8 @@ export const levelViewSeams = {
   'src/presentation/levelPresentation.ts:ActorPresentation.landingRing': { levels: [10], reason: 'L10 presents its committed pursuit pounce as a landing ring.' },
   'presentation.actor.telegraphKind': { levels: [10], reason: 'L10 presents its pursuit grab as an area attack.' },
   'src/presentation/levelPresentation.ts:ActorPresentation.telegraphKind': { levels: [10], reason: 'L10 presents its pursuit grab as an area attack.' },
+  'presentation.actor.telegraphSound': { levels: [10], reason: 'L10 selects its close-grab voice instead of the model prop-rip cue.' },
+  'src/presentation/levelPresentation.ts:ActorPresentation.telegraphSound': { levels: [10], reason: 'L10 selects its close-grab voice instead of the model prop-rip cue.' },
   'presentation.actor.usesAlphaMoves': { levels: [10], reason: 'L10 keeps its pursuit actor on the authored pursuit motion instead of ordinary Alpha clips.' },
   'src/presentation/levelPresentation.ts:ActorPresentation.usesAlphaMoves': { levels: [10], reason: 'L10 keeps its pursuit actor on the authored pursuit motion instead of ordinary Alpha clips.' },
   'presentation.actor.physicalAttack': { levels: [10], reason: 'L10 selects its pursuit grab as a full-body physical pose.' },

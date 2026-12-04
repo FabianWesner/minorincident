@@ -13,7 +13,7 @@ import { humanInfected } from '../data/infected';
 import type { SoundArc } from '../presentation/soundArc';
 import type { BaseAlarm } from './BaseAlarm';
 import { levelAudios, levelMusic } from './levelAudio';
-import { levelConfig } from '../presentation/levelPresentation';
+import { presentationOf, levelConfig } from '../presentation/levelPresentation';
 import { levelPackage } from '../sim/level/levelRegistry';
 
 /** What every cue handler of one event shares: the audio clock, the source entity and the sound position. */
@@ -186,19 +186,18 @@ export class AudioEventMapper {
     if (event.type === 'telegraph') {
       if (isMega(entity) && 'special' in event) {
         const cue =
-          event.special === 'alpha.charge'
+          presentationOf(this.host.world).actor?.telegraphSound?.(entity!, event) ??
+          (event.special === 'alpha.charge'
             ? 'mega.charge'
             : event.special === 'alpha.ground-slam'
               ? 'mega.slam'
               : event.special === 'alpha.grab-throw'
-                ? entity?.infected?.specialAttack?.megaCloseGrab
-                  ? 'mega.grab'
-                  : 'mega.rip'
+                ? 'mega.rip'
                 : event.special === 'alpha.living-missile'
                   ? 'mega.zombie-throw'
                   : event.special === 'alpha.pounce'
                     ? 'mega.leap'
-                    : 'mega.roar';
+                    : 'mega.roar');
         this.host.play(cue, { gain: 1, rate: megaCueRates[cue], priority: 150, dry: true }, source);
         return true;
       }

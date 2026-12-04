@@ -96,3 +96,12 @@ export function pursuitAttackCue(
 export function pursuitUsesAlphaMoves(entity: EntitySnapshot): boolean | undefined {
   return entity.infected?.pursuit ? false : undefined;
 }
+
+export function pursuitTelegraphSound(
+  entity: EntitySnapshot,
+  event: Extract<import('../../../sim/world/types').GameEvent, { type: 'telegraph' }>,
+): string | undefined {
+  return 'special' in event && event.special === 'alpha.grab-throw' && entity.infected?.specialAttack?.megaCloseGrab
+    ? 'mega.grab'
+    : undefined;
+}
