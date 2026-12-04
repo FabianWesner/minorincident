@@ -1,34 +1,66 @@
 import ts from 'typescript';
 import { architectureProgram, architectureRootSymbol, architectureSymbol } from './architectureProgram';
 
+function fieldName(declaration: ts.Declaration, name: string, fallback: string): string {
+  const parts = [name];
+  let owner: ts.Node | undefined = declaration.parent;
+  while (owner) {
+    if ((ts.isInterfaceDeclaration(owner) || ts.isTypeAliasDeclaration(owner) || ts.isClassDeclaration(owner)) && owner.name) {
+      parts.unshift(owner.name.text);
+      break;
+    }
+    if (ts.isPropertySignature(owner) && owner.name) parts.unshift(owner.name.getText());
+    owner = owner.parent;
+  }
+  const file = declaration.getSourceFile().fileName.replaceAll('\\', '/').split('/src/')[1];
+  return owner ? `src/${file}:${parts.join('.')}` : fallback;
+}
+
 /** All declared shared record members written by packages and read by shared code.
  * Receiver types resolve accessor results, collection lookups and aliases without an accessor-name allowlist.
  */
 export function sharedRuntimeOwners(program = architectureProgram()): Map<string, Set<string>> {
   const checker = program.getTypeChecker();
-  const fields = new Map<ts.Symbol, string>();
-  for (const source of program.getSourceFiles()) {
-    if (!/\/src\/(?:sim|data|core|content|physics)\//.test(source.fileName)) continue;
-    function declarations(node: ts.Node): void {
-      if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name) {
-        const type = checker.getTypeAtLocation(node);
-        for (const member of checker.getPropertiesOfType(type)) {
-          const declaration = member.valueDeclaration ?? member.declarations?.[0];
-          if (!declaration || checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(member, declaration)).getCallSignatures().length) continue;
-          const symbol = architectureRootSymbol(checker, member);
-          if (!fields.has(symbol)) fields.set(symbol, `${node.name.text}.${member.name}`);
-        }
-      }
-      ts.forEachChild(node, declarations);
-    }
-    declarations(source);
-  }
+  const fields = sharedRecordFields(program, checker);
   const writers = new Map<ts.Symbol, Set<string>>();
   const readers = new Set<ts.Symbol>();
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/')) continue;
     const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
     function visit(node: ts.Node): void {
+      if (!level && ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
+        const owner = node.parent.parent;
+        const value = ts.isVariableDeclaration(owner) ? owner.initializer : undefined;
+        const name = node.propertyName ?? node.name;
+        if (value && ts.isIdentifier(name)) {
+          const property = checker.getNonNullableType(checker.getTypeAtLocation(value)).getProperty(name.text);
+          const symbol = property && architectureRootSymbol(checker, property);
+          if (symbol && fields.has(symbol)) readers.add(symbol);
+        }
+      }
+      if (level && ts.isObjectLiteralExpression(node)) {
+        const parent = node.parent;
+        const assignTarget =
+          ts.isCallExpression(parent) &&
+          parent.arguments.indexOf(node) > 0 &&
+          ts.isPropertyAccessExpression(parent.expression) &&
+          parent.expression.expression.getText() === 'Object' &&
+          parent.expression.name.text === 'assign'
+            ? parent.arguments[0]
+            : undefined;
+        const type = assignTarget ? checker.getNonNullableType(checker.getTypeAtLocation(assignTarget)) : checker.getContextualType(node);
+        if (type)
+          for (const property of node.properties) {
+            if (!property.name || !(ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))) continue;
+            const member = checker.getPropertyOfType(checker.getNonNullableType(type), property.name.text);
+            const symbol = member && architectureRootSymbol(checker, member);
+            if (symbol && fields.has(symbol)) {
+              const owners = writers.get(symbol) ?? new Set<string>();
+              owners.add(level);
+              writers.set(symbol, owners);
+            }
+          }
+      }
       if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
         const key = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression;
         let symbol = architectureSymbol(checker, key);
@@ -41,10 +73,18 @@ export function sharedRuntimeOwners(program = architectureProgram()): Map<string
         }
         if (symbol && fields.has(symbol)) {
           const parent = node.parent;
-          const assignment = ts.isBinaryExpression(parent) && parent.left === node && parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment;
-          const update = (ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) && [ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken].includes(parent.operator);
+          const assignment =
+            ts.isBinaryExpression(parent) &&
+            parent.left === node &&
+            parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+            parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment;
+          const update =
+            (ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) &&
+            [ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken].includes(parent.operator);
           if (level && (assignment || update || ts.isDeleteExpression(parent))) {
-            const owners = writers.get(symbol) ?? new Set<string>(); owners.add(level); writers.set(symbol, owners);
+            const owners = writers.get(symbol) ?? new Set<string>();
+            owners.add(level);
+            writers.set(symbol, owners);
           } else if (!level) readers.add(symbol);
         }
       }
@@ -53,4 +93,46 @@ export function sharedRuntimeOwners(program = architectureProgram()): Map<string
     visit(source);
   }
   return new Map([...writers].filter(([symbol]) => readers.has(symbol)).map(([symbol, owners]) => [fields.get(symbol)!, owners]));
+}
+
+function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker): Map<ts.Symbol, string> {
+  const fields = new Map<ts.Symbol, string>();
+  const visited = new Set<ts.Type>();
+  function collect(raw: ts.Type, path: string): void {
+    const type = checker.getNonNullableType(raw);
+    if (visited.has(type)) return;
+    visited.add(type);
+    if (type.isUnionOrIntersection()) {
+      for (const variant of type.types) collect(variant, path);
+      return;
+    }
+    if (!(type.flags & ts.TypeFlags.Object)) return;
+    for (const member of checker.getPropertiesOfType(type)) {
+      const declaration = member.valueDeclaration ?? member.declarations?.[0];
+      if (!declaration || !/\/src\/(?:sim|data|core|content|physics)\//.test(declaration.getSourceFile().fileName)) continue;
+      const child = checker.getTypeOfSymbolAtLocation(member, declaration);
+      if (checker.getNonNullableType(child).getCallSignatures().length) continue;
+      const symbol = architectureRootSymbol(checker, member);
+      if (!fields.has(symbol)) {
+        fields.set(symbol, fieldName(declaration, member.name, `${path}.${member.name}`));
+      }
+      collect(child, `${path}.${member.name}`);
+    }
+    for (const index of checker.getIndexInfosOfType(type)) collect(index.type, `${path}[]`);
+    if (checker.isArrayType(type) || checker.isTupleType(type)) {
+      for (const argument of checker.getTypeArguments(type as ts.TypeReference)) collect(argument, `${path}[]`);
+    }
+  }
+  for (const source of program.getSourceFiles()) {
+    if (!/\/src\/(?:sim|data|core|content|physics)\//.test(source.fileName)) continue;
+    function declarations(node: ts.Node): void {
+      if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name) {
+        const path = source.fileName.replaceAll('\\', '/').split('/src/')[1];
+        collect(checker.getTypeAtLocation(node), `src/${path}:${node.name.text}`);
+      }
+      ts.forEachChild(node, declarations);
+    }
+    declarations(source);
+  }
+  return fields;
 }
