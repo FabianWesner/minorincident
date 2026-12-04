@@ -30,6 +30,7 @@ export const campaignTuning = {
   },
   /** Sections 5.2 and 5.3 / AC08 to AC11. */
   infected: {
+    alphaCloseAwarenessM: 12,
     visionConeDeg: 90,
     visionRangeM: 16,
     hearsPlayer: false,
@@ -44,6 +45,7 @@ export const campaignTuning = {
     hitDamage: 10,
     attackCycleS: 0.9,
   },
+  followers: { idleTurnRadS: 1.8 },
   /** Section 5.4 / AC12. Speed = base * (1 +/- jitter), jitter seeded per entity. */
   speedTiers: {
     frail: { baseMs: 4.7, who: 'elderly civilians, bathrobe neighbour' },

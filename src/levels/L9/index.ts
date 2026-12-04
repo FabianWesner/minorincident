@@ -21,17 +21,19 @@ import { validCrossingHandover } from './handoverSave';
 import { l9Of } from './access';
 import { levelNinePresentation } from './presentation';
 import { levelNineDialogue } from './dialogue';
+import { crossingVehiclePolicy } from './durability';
 
 export class L9Controller implements LevelController {
   readonly id = 'L9';
-  constructor(
-    readonly level: LevelNineCrash,
-    private readonly mission: Mission,
-  ) {}
-  /** The crash APC (staged until the impact, held/boosted by the drive) and the chase bus (fixed speed, owns its ram). */
   readonly vehicles: LevelVehiclePolicy = {
+    ...crossingVehiclePolicy(
+      () => this.level.durability,
+      car => car.entity.id === this.level.driving.state.busId ? 3 : car.entity.id === this.level.state.carId ? this.level.durability.speedShare(car) : undefined,
+    ),
     owns: id => id === this.level.state.carId,
-    speedCap: id => (id === this.level.driving.state.busId ? 3 : undefined),
+    stagedTiltCapRadians: id => id === this.level.state.carId ? (20 * Math.PI) / 180 : undefined,
+    engineSoundCadence: id => id === this.level.state.carId ? 6 : undefined,
+    passengerExitSearchDepth: id => id === this.level.state.carId && this.level.driving.state.evacuationAt !== null && this.level.driving.state.evacuationAt !== undefined && !this.level.driving.state.evacuationDone ? 8 : 4,
     boost: id => this.level.driving.boosting(id),
     held: id => this.level.driving.holding(id),
     scriptedRam: id => id === this.level.driving.state.busId,
@@ -40,38 +42,25 @@ export class L9Controller implements LevelController {
       const evac = this.level.driving.state;
       return evac.roster.includes(id) && evac.evacuationAt !== null;
     },
-    install: (id, on) => this.level.durability.install(id, on),
-    pushingProps: car => this.level.durability.pushingProps(car),
-    afterProps: () => this.level.durability.afterProps(),
-    canDriveAtZero: car => this.level.durability.canDriveAtZero(car),
-    exitBlocked: car => this.level.durability.exitBlocked(car),
-    destroyed: car => this.level.durability.destroyed(car),
-    beforePhysics: car => this.level.durability.beforePhysics(car),
-    absorbCrash: car => this.level.durability.absorbCrash(car),
-    permitsBoarding: car => this.level.durability.permitsBoarding(car),
-    contactImpulse: (car, impulse) => this.level.durability.contactImpulse(car, impulse),
-    releasedBoarder: (car, target, side, boarder) => this.level.durability.releasedBoarder(car, target, side, boarder),
-    clearObstacle: (car, obstacle) => this.level.durability.clearObstacle(car, obstacle),
-    speedShare: car => this.level.durability.speedShare(car),
-    damageState: car => this.level.durability.damageState(car),
   };
+  constructor(
+    readonly level: LevelNineCrash,
+    private readonly mission: Mission,
+  ) {}
   prepare(): void {
     this.level.prepare();
-    this.level.syncVehicleData();
   }
   begin(): void {
     this.level.begin();
   }
   update(): void {
     this.level.update();
-    this.level.syncVehicleData();
   }
   end(): void {
     this.level.end();
   }
   onRestored(): void {
     this.level.rebuild();
-    this.level.syncVehicleData();
   }
   story() {
     return this.level.story();

@@ -11,6 +11,7 @@ import { idleEligible, idleLookYaw } from '../group/groupNature';
 import { Status } from '../status/Status';
 import { groundAgent } from '../world/grounding';
 import { isLiveInfected } from '../../core/liveInfected';
+import { campaignTuning } from '../../data/campaignTuning';
 
 /** Navigation/behaviour supplies intent; static sweeps remain authoritative. */
 export function moveAgent(
@@ -235,7 +236,7 @@ function publishMotion(world: SimWorld, previous: Previous, rejectedCompanions: 
 function idleSurvivor(world: SimWorld, e: EntitySnapshot): void {
   // L7 keeps its resting evacuees facing where they stopped, so it skips the glance and its rest bookkeeping.
   if (world.hooks.followers?.idleGlances?.(world, e) === false) return;
-  const turnRadS = world.rules.followers.idleTurnRadS;
+  const turnRadS = campaignTuning.followers.idleTurnRadS;
   const s = e.civilian!.survivor!,
     motion = e.locomotion,
     tick = world.tick;

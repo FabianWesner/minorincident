@@ -100,7 +100,7 @@ export class VehiclePassengers {
       passenger = car?.entity.vehicle!.passengers?.find(p => p.id === actorId),
       actor = this.world.entities.get(actorId);
     if (!car || !passenger || !actor || passenger.phase !== 'seated') return false;
-    const passengerExitSearchDepth = car.passengerExitSearchDepth ?? 4;
+    const passengerExitSearchDepth = this.vehicles.vehiclePolicy?.passengerExitSearchDepth?.(car.entity.id) ?? 4;
     for (const side of [1, -1])
       for (let offset = 0; offset <= passengerExitSearchDepth; offset++) {
         const entry = car.physics.def.transport?.entry;

@@ -17,6 +17,16 @@ import { levelSixMission } from './mission';
 import { isCurrentOpenGate } from './gates';
 import { levelSixPresentation } from './presentation';
 import { levelSixDialogue } from './dialogue';
+import { registerBarricadeTraits, type BarricadeTraits } from '../../data/barricades';
+
+const serviceGateTraits: BarricadeTraits = {
+  braceHeightFactor: 0.25,
+  lungeRecoveryTicks: 30,
+  attackCooldownTicks: 60,
+  vault: null,
+  render: { asset: 'prop.service-gate', yScale: 1, hinge: 'gate', skip: false },
+};
+registerBarricadeTraits({ 'l6.service-gate': serviceGateTraits });
 
 export class L6Controller implements LevelController {
   readonly stateTicks = { l6: { obj: l6Ticks } } as const;
@@ -54,7 +64,6 @@ export class L6Controller implements LevelController {
 }
 
 export const levelSix: LevelPackage = {
-  barricadeArchetypes: { 'l6.service-gate': { serviceGate: true } },
   districtGameplay,
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,

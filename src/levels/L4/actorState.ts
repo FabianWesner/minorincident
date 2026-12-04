@@ -67,6 +67,7 @@ export function setClearingStreet(actor: EntitySnapshot, active: boolean): void 
 
 /** Upgrade actor state before a checkpoint or chunk restore is rebased. */
 export function prepareActorRestore(actor: EntitySnapshot): void {
+  if (actor.archetype === 'device.barricade' && actor.barricade?.slot.groupId === 'l4-wall') actor.archetype = 'l4.wire-wall';
   armyApproach(actor);
   clearingStreet(actor);
   breachLeg(actor);

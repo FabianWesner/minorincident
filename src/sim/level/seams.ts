@@ -214,10 +214,6 @@ export const levelSeams = {
   fields: {},
   packageMembers: {
     aftermathLayout: { levels: [5], reason: 'The aftermath package supplies its reusable damaged-district layout.' },
-    barricadeArchetypes: {
-      levels: [6],
-      reason: 'The subway package supplies the service-gate archetype behavior pending R10-1 conversion.',
-    },
     actorTicks: { levels: [8], reason: 'The zoo package supplies tick-field rebasing for its actor state.' },
   },
   vehiclePort: {
@@ -227,6 +223,9 @@ export const levelSeams = {
     blocksDriver: { levels: [8], reason: 'The zoo escape delays driver boarding until its group is ready.' },
     parked: { levels: [8], reason: 'The zoo escape parks its transport until boarding completes.' },
     speedCap: { levels: [9], reason: 'The crossing caps its scripted chase bus speed.' },
+    stagedTiltCapRadians: { levels: [9], reason: 'The crossing steadies its staged APC after its crash sequence.' },
+    engineSoundCadence: { levels: [9], reason: 'The crossing APC uses its authored engine cue cadence.' },
+    passengerExitSearchDepth: { levels: [9], reason: 'The crossing widens APC exit-point search during evacuation.' },
     boost: { levels: [9], reason: 'The crossing drives authored boost beats.' },
     held: { levels: [9], reason: 'The crossing holds the APC during authored drive beats.' },
     scriptedRam: { levels: [9], reason: 'The crossing excludes its chase bus from ordinary wreck impacts.' },
@@ -244,7 +243,6 @@ export const levelSeams = {
     contactImpulse: { levels: [9], reason: 'The crossing APC releases boarders on a strong contact.' },
     releasedBoarder: { levels: [9], reason: 'The crossing APC resolves its released boarder recovery.' },
     clearObstacle: { levels: [9], reason: 'The crossing APC moves obstacles out of its hull.' },
-    speedShare: { levels: [9], reason: 'The crossing APC supplies its damage floor speed share.' },
     damageState: { levels: [9], reason: 'The crossing APC owns cumulative damage stages.' },
   },
   controllerContracts: {
@@ -504,6 +502,8 @@ export const levelSeams = {
       reason: 'The finale owns the accumulated burn damage that breaks its pursuer armour.',
     },
     'hooks.infected.focusDecision': { levels: [6, 7, 8], reason: 'L6, L7 and L8 apply their authored focus retention decisions.' },
+    'hooks.infected.pursuitObstacle': { levels: [6], reason: 'The subway directs pursuing infected to its service gates.' },
+    'hooks.infected.lungeRecovery': { levels: [6], reason: 'The subway gate strike does not turn a missed lunge back toward the courier.' },
     'hooks.infected.restoreFocus': { levels: [6], reason: 'L6 retains its directed arrival focus through a courier respawn.' },
     'hooks.mega.respawnPolicy': { levels: [10], reason: 'L10 places a restored Mega behind the courier on its authored route.' },
     'hooks.mega.introduction': { levels: [10], reason: 'L10 selects its introduction on the ordered authored pursuit trail.' },

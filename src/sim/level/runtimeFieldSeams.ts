@@ -358,6 +358,18 @@ export const runtimeFieldSeams = {
     levels: [4],
     reason: 'L4 selects its native attackers for the common contact hold and conversion operation.',
   },
+  'src/data/barricades.ts:BarricadeTraits.render.skip': {
+    levels: [4, 6],
+    reason: 'Archetype render data: the L4 wire wall is drawn by its own perimeter view; the L6 service gate keeps the shared prop.',
+  },
+  'src/data/barricades.ts:BarricadeTraits.vault.climbers': {
+    levels: [4],
+    reason: 'The L4 wire-wall archetype names the infected archetypes that can vault it.',
+  },
+  'src/data/barricades.ts:BarricadeTraits.vault.maxHeight': {
+    levels: [4],
+    reason: 'The L4 wire-wall archetype supplies the height its climbers can vault.',
+  },
   'src/sim/level/levelRules.ts:LevelRules.mega': {
     levels: [10],
     reason: 'L10 supplies arena binding and combat profile data for the shared pursuit-boss simulation.',
@@ -365,10 +377,6 @@ export const runtimeFieldSeams = {
   'src/sim/level/levelRules.ts:LevelRules.props.alarmsArmOn': {
     levels: [1],
     reason: 'L1 binds parked-car alarm arming to its authored outbreak event.',
-  },
-  'src/sim/level/levelRules.ts:LevelRules.props.wire': {
-    levels: [4],
-    reason: 'L4 supplies the wire-group vault policy pending the R10-gates archetype conversion.',
   },
   'src/sim/missions/types.ts:MissionDef.gates.open': {
     levels: [5],
@@ -661,18 +669,6 @@ export const runtimeFieldSeams = {
     levels: [9],
     reason: 'The crossing records the APC crash point during its authored collision response.',
   },
-  'src/sim/vehicles/types.ts:Car.engineSoundCadence': {
-    levels: [9],
-    reason: 'The crossing APC supplies its authored engine sound cadence.',
-  },
-  'src/sim/vehicles/types.ts:Car.passengerExitSearchDepth': {
-    levels: [9],
-    reason: 'The crossing APC searches its authored passenger exit depth.',
-  },
-  'src/sim/vehicles/types.ts:Car.stagedTiltCapRadians': {
-    levels: [9],
-    reason: 'The crossing APC caps tilt during its authored staged transition.',
-  },
   'src/sim/level/level.ts:LevelInfectedHooks.senses': {
     levels: [5],
     reason: 'L5 supplies neighbourhood hearing and tracking through its declared infected-senses hooks.',
@@ -684,10 +680,6 @@ export const runtimeFieldSeams = {
   'src/sim/level/level.ts:FollowerDefence.straggler': {
     levels: [6],
     reason: 'L6 marks its injured straggler so follower defence keeps that actor with its protector.',
-  },
-  'src/sim/level/level.ts:LevelPackage.barricadeArchetypes.serviceGate': {
-    levels: [6],
-    reason: 'L6 supplies the service-gate behavior trait pending the R10-gates archetype conversion.',
   },
   'src/sim/level/level.ts:LevelCarryIn.carriedCompanion': {
     levels: [8],

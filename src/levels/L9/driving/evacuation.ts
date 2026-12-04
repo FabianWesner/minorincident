@@ -23,7 +23,6 @@ export function evacuate(controller: LevelNineDriving): void {
     w.systems.vehicles!.active === controller.car.entity.id
   ) {
     s.evacuationAt = w.tick;
-    controller.car.passengerExitSearchDepth = 8;
     s.hatchOpen = true;
     controller.checkpoint('evac-point');
     controller.signal('evacuation-started');
@@ -101,7 +100,6 @@ export function evacuate(controller: LevelNineDriving): void {
   if (w.tick - s.evacuationAt >= cfg.evacuation.defendTicks) {
     if (!dogAboard || !researchAboard || living.some(id => !s.evacuated.includes(id))) release(controller, corgi);
     s.evacuationDone = true;
-    controller.car.passengerExitSearchDepth = 4;
     s.boostUntil = w.tick + 420;
     controller.line('L9.sam-stays');
     controller.rebuild();

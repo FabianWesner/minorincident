@@ -1,12 +1,11 @@
-import { dropPath } from '../steering/route';
 import { vehicleTraits } from '../../data/vehicles';
 import { phaseOf } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
 import { ticksCeil, type Vec2 } from '../../core/maths';
 import { megaAlpha } from '../../data/megaAlpha';
 import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse, specialMoveOfAction } from '../../data/infected';
-import { actionTraits, calmingHitSource, environmentalFireIds } from '../../data/actions/catalog';
-import { infectedOnlyTarget, storyProtected } from '../targeting/storyProtection';
+import { actionTraits, environmentalFireIds } from '../../data/actions/catalog';
+import { storyProtected } from '../targeting/storyProtection';
 import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
 import { Status } from '../status/Status';
 import { combatHeightReachable } from '../targeting/height';
@@ -187,70 +186,6 @@ export class Damage {
     if (distance <= target.combat.radius + 0.8) return false;
     const dot = distance ? (dx * dCos(target.transform.yaw) - dz * dSin(target.transform.yaw)) / distance : 1;
     return dot >= dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) - 1e-8;
-  }
-  /** Cure bypasses armor, boss HP floors and recovery; uses death events without blast/gib feedback. */
-  cure(target: EntitySnapshot, resident = true): void {
-    if (target.id === 1 || !infectedOnlyTarget(target) || target.corpse || (target.health.current <= 0 && target.infected!.recoverAt < 0))
-      return;
-    const amount = Math.max(0, target.health.current),
-      b = target.infected!;
-    if (resident) this.world.systems.infected?.down(target, true);
-    if (b.perched || b.special === 'cling')
-      target.transform.y =
-        (this.world.systems.districts?.supportBelow(target.transform.x, target.transform.z, target.transform.y - 0.7) ?? 0) + 0.7;
-    delete target.hidden;
-    delete target.attachedTo;
-    target.health.current = 0;
-    b.recoverAt = -1;
-    b.state = 'dead';
-    b.deadAt = this.world.tick;
-    b.grabUntil = 0;
-    b.until = 0;
-    b.attackId = 0;
-    b.targetId = 0;
-    b.hidden = false;
-    b.perched = false;
-    dropPath(b, 'path');
-    delete b.specialAttack;
-    delete target.infectionRise;
-    delete target.infection;
-    if (target.civilian) {
-      target.civilian.state = 'finished';
-      target.civilian.entered = this.world.tick;
-      target.civilian.story = null;
-    }
-    if (target.combat) {
-      target.combat.attacking = false;
-      target.combat.statuses.length = 0;
-    }
-    if (!resident) target.corpse = true;
-    if (target.locomotion) {
-      target.locomotion.vx = 0;
-      target.locomotion.vz = 0;
-    }
-    if (infectedTraits(target.archetype)?.flock) {
-      for (let i = 0; i < 20; i++) if (b.birdAlive[i]) b.birdDeadMask = (b.birdDeadMask ?? 0) | (1 << i);
-      b.birds = 0;
-      b.birdAlive.fill(0);
-    }
-    if (b.pursuit && this.world.systems.megaPursuit) {
-      this.world.systems.megaPursuit.state.hp = 0;
-      this.world.systems.megaPursuit.state.mode = 'dead';
-    }
-    if (resident)
-      this.world.events.emit({
-        type: 'combat.kill',
-        tick: this.world.tick,
-        attackId: 0,
-        actionId: calmingHitSource,
-        sourceId: 1,
-        targetId: target.id,
-        position: { ...target.transform },
-        direction: { x: 0, z: 0 },
-        knockback: 0,
-        amount,
-        damageType: 'status',
-      });
   }
   constructor(private readonly world: SimWorld) {}
   apply(hit: DamageEvent): number {

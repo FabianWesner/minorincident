@@ -1,4 +1,4 @@
-import { isServiceGate } from '../level/barricadeTraits';
+import { barricadeTraitsOf } from '../../data/barricades';
 import { dropPath } from '../steering/route';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { infectedDef, infectedTraits } from '../../data/infected';
@@ -193,7 +193,7 @@ export class Barricades {
       const center = x * nx + z * nz,
         a = Math.max(0, center - half),
         b = Math.min(width, center + half);
-      if (a < b && p.half[1] * 2 >= s.height * (isServiceGate(this.world, e) ? 0.25 : 0.8)) {
+      if (a < b && p.half[1] * 2 >= s.height * barricadeTraitsOf(e.archetype).braceHeightFactor) {
         intervals.push([a, b]);
         items.push(p);
       }
@@ -255,11 +255,11 @@ export class Barricades {
     e.barricade.slot.initialHp = hp;
     this.build(e, hp);
   }
-  /** Props pushed against a closed metro leaf add their normal E26 HP once. */
+  /** Props pushed against an intact barricade add their normal HP once. */
   braceGate(id: number): void {
     const e = this.world.entities.get(id),
       b = e?.barricade;
-    if (!e || !b?.intact || !isServiceGate(this.world, e)) return;
+    if (!e || !b?.intact) return;
     const items = this.candidates(e).items;
     for (const p of items) {
       b.props.push(p.id);
@@ -368,7 +368,7 @@ export class Barricades {
     this.decisions.clear();
   }
   /** Select an obstructing brace. Budgeted and cached: detours <=1.5x are preferred. */
-  attackTarget(attacker: EntitySnapshot, goal: { x: number; z: number }): EntitySnapshot | undefined {
+  attackTarget(attacker: EntitySnapshot, goal: { x: number; z: number }, targetable?: (entity: EntitySnapshot) => boolean): EntitySnapshot | undefined {
     if (this.obstacleTick !== this.world.tick) {
       this.obstacleTick = this.world.tick;
       this.obstacles.length = 0;
@@ -398,6 +398,7 @@ export class Barricades {
       minZ = Math.min(az, goal.z),
       maxZ = Math.max(az, goal.z);
     for (const [e, wall, radius] of this.obstacles) {
+      if (targetable && !targetable(e)) continue;
       // Streamed districts retain distant prop obstacles. A wall's enclosing
       // circle must overlap the segment bounds before it can obstruct it.
       // Keep the original order and exact projection/detour checks below.
@@ -438,16 +439,16 @@ export class Barricades {
       brain.vault.started += this.world.tick - brain.vault.pausedAt;
       delete brain.vault.pausedAt;
     }
-    const slot = target?.barricade?.slot;
-    const wire = this.world.rules.props.wire;
-    const militaryWire = !!wire && slot?.groupId === wire.group && slot.height <= 1.12;
+    const slot = target?.barricade?.slot,
+      vaultRule = barricadeTraitsOf(target?.archetype).vault,
+      militaryWire = !!vaultRule && !!slot && slot.height <= vaultRule.maxHeight;
     const traits = infectedTraits(attacker.archetype);
     const leaperClimb = !!traits?.alpha && brain.alphaType === 'leaper' && !!slot && slot.height <= 1.2;
     if (
       !brain.vault &&
       slot &&
       ((slot.sandbag && slot.height < 0.9) || militaryWire || leaperClimb) &&
-      (!!traits?.vaultsSandbags || leaperClimb || (militaryWire && !traits?.neverClimbs && wire.climbers.includes(attacker.archetype))) &&
+      (!!traits?.vaultsSandbags || leaperClimb || (militaryWire && !traits?.neverClimbs && vaultRule!.climbers.includes(attacker.archetype))) &&
       this.withinReach(attacker, target!)
     ) {
       const wall = this.wall(target),

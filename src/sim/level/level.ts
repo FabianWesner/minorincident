@@ -91,7 +91,6 @@ export interface LevelCarryIn {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelPackageViews {}
 export interface LevelPackage extends LevelPackageViews {
-  readonly barricadeArchetypes?: Readonly<Record<string, { readonly serviceGate?: true }>>;
   /** Upgrade a restored actor before its level-owned tick fields are rebased. */
   prepareActorRestore?(entity: EntitySnapshot): void;
   /** Tick fields of the level-owned actor component. */
@@ -234,6 +233,10 @@ export interface LevelFollowerHooks {
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
 export interface LevelInfectedHooks {
+  /** Select an authored obstacle for a human infected's pursuit. */
+  pursuitObstacle?(world: SimWorld, target: EntitySnapshot): boolean;
+  /** Decide whether a missed lunge against an authored obstacle has the usual recovery. */
+  lungeRecovery?(world: SimWorld, target: EntitySnapshot | undefined): boolean;
   /** Keep an encounter actor out of population retirement and slot yielding. */
   retainPopulationActor?(world: SimWorld, entity: EntitySnapshot): boolean;
   /** Object selection profile for an authored projectile source. */
@@ -464,7 +467,11 @@ export interface LevelVehiclePolicy {
   /** Parked for boarding (translation and rotation locked); undefined = not a parked vehicle. */
   parked?(carId: number): boolean | undefined;
   /** Fixed speed share; undefined = the ordinary share. */
-  speedCap?(carId: number): number | undefined;
+  speedCap?(car: import('../vehicles/types').Car): number | undefined;
+  /** L9 crash APC driving controls; callbacks are declared vehicle-field seams. */
+  stagedTiltCapRadians?(carId: number): number | undefined;
+  engineSoundCadence?(carId: number): number | undefined;
+  passengerExitSearchDepth?(carId: number): number | undefined;
   /** Boost is on this tick. */
   boost?(carId: number): boolean;
   /** Held this tick (no throttle, braking). */
@@ -489,7 +496,6 @@ export interface LevelVehiclePolicy {
   contactImpulse?(car: import('../vehicles/types').Car, impulse: number): void;
   releasedBoarder?(car: import('../vehicles/types').Car, target: EntitySnapshot, side: number, boarder: boolean): void;
   clearObstacle?(car: import('../vehicles/types').Car, obstacle: import('../vehicles/Obstacles').Obstacles['items'][number]): void;
-  speedShare?(car: import('../vehicles/types').Car): number;
   damageState?(car: import('../vehicles/types').Car): boolean;
 }
 

@@ -51,8 +51,6 @@ export interface LevelRules {
     readonly shotHearingM: number;
     /** Maximum distance (m) at which a human infected rushes a heard shot. */
     readonly shotRushM: number;
-    /** Maximum close-awareness query radius for Alphas (m). */
-    readonly alphaCloseAwarenessM: number;
     /** Extra target weight (m) for the courier; null = the perception system's pressure bias. */
     readonly courierPriorityM: number | null;
     /** Archetype sight (m) inside concealing cover; Infinity = no cover-specific limit. */
@@ -88,8 +86,6 @@ export interface LevelRules {
     readonly trail: { readonly stepM: number; readonly resetM: number; readonly cap: number };
     /** Sway amplitude (m) while tracking briskly; null uses swayM. */
     readonly briskSwayM: number | null;
-    /** Resting follower glance speed (rad/s). */
-    readonly idleTurnRadS: number;
   };
   /** The companion (Companion, AgentMotion, Npcs). */
   readonly companion: {
@@ -158,8 +154,6 @@ export interface LevelRules {
     readonly displacedExclusions: readonly PlacementExclusion[];
     /** Story event that arms parked car alarms; null leaves them dormant until armAlarms(). */
     readonly alarmsArmOn: GameEvent['type'] | null;
-    /** Low-wire barricade group and the native archetypes that vault it; null means none. */
-    readonly wire: { readonly group: string; readonly climbers: readonly string[] } | null;
     /** World heights (m) of barricade slots on raised ground, keyed by slot id. */
     readonly raisedSlots: Readonly<Record<string, number>>;
     /** The courier may build barricades (worlds without a level always may). */
@@ -243,7 +237,6 @@ export const defaultLevelRules: LevelRules = {
     hearingM: 2,
     shotHearingM: Infinity,
     shotRushM: Infinity,
-    alphaCloseAwarenessM: 12,
     courierPriorityM: null,
     concealedSightM: Infinity,
     openSightM: Infinity,
@@ -255,7 +248,6 @@ export const defaultLevelRules: LevelRules = {
     swayM: 0.28,
     trail: { stepM: 0.5, resetM: 6, cap: 800 },
     briskSwayM: null,
-    idleTurnRadS: 1.8,
   },
   companion: {
     brakeResponse: { acceleration: 6, jerk: 48 },
@@ -284,7 +276,6 @@ export const defaultLevelRules: LevelRules = {
   props: {
     displacedExclusions: [],
     alarmsArmOn: null,
-    wire: null,
     raisedSlots: {},
     playerBarricades: false,
   },

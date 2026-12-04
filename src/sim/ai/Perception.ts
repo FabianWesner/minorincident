@@ -277,7 +277,7 @@ export class Perception {
   closestHeard(e: EntitySnapshot): HumanTarget | undefined {
     let best: HumanTarget | undefined,
       distance = Infinity;
-    const radius = Math.max(this.hearingM, infectedTraits(e.archetype)?.alpha ? this.world.rules.perception.alphaCloseAwarenessM : 0);
+    const radius = Math.max(this.hearingM, infectedTraits(e.archetype)?.alpha ? campaignTuning.infected.alphaCloseAwarenessM : 0);
     for (const h of this.humans.within(e.transform, radius)) {
       const d = dHypot(h.position.x - e.transform.x, h.position.z - e.transform.z);
       if (d < distance && this.hears(e, h.position, h.id)) {

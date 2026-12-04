@@ -3,6 +3,7 @@ import { clearHullObstacle, clearHullProps } from '../../sim/vehicles/heavyHull'
  * declared vehicle durability seam; ordinary vehicles keep the shared damage and driving behavior. */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { Car } from '../../sim/vehicles/types';
+import type { LevelVehiclePolicy } from '../../sim/level/level';
 import { vehicleSurfaceCap } from '../../sim/vehicles/vehicleSurface';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { dCos, dSin } from '../../core/deterministicMath';
@@ -16,6 +17,9 @@ export const crossingVehicleTuning = {
 
 export class CrossingDurability {
   constructor(private readonly world: SimWorld) {}
+  vehiclePolicy(): Pick<LevelVehiclePolicy, 'install' | 'pushingProps' | 'afterProps' | 'canDriveAtZero' | 'exitBlocked' | 'destroyed' | 'beforePhysics' | 'absorbCrash' | 'permitsBoarding' | 'contactImpulse' | 'releasedBoarder' | 'clearObstacle' | 'speedCap' | 'damageState'> {
+    return crossingVehiclePolicy(() => this);
+  }
   install(id: number, on = true): void {
     const car = this.world.systems.vehicles!.cars.get(id);
     if (!car) throw new Error(`Unknown vehicle ${id}`);
@@ -199,6 +203,28 @@ export class CrossingDurability {
   }
 }
 
+export function crossingVehiclePolicy(
+  owner: () => CrossingDurability,
+  speedCap: (car: Car) => number | undefined = car => owner().speedShare(car),
+): Pick<LevelVehiclePolicy, 'install' | 'pushingProps' | 'afterProps' | 'canDriveAtZero' | 'exitBlocked' | 'destroyed' | 'beforePhysics' | 'absorbCrash' | 'permitsBoarding' | 'contactImpulse' | 'releasedBoarder' | 'clearObstacle' | 'speedCap' | 'damageState'> {
+  return {
+    install: (id, on) => owner().install(id, on),
+    pushingProps: car => owner().pushingProps(car),
+    afterProps: () => owner().afterProps(),
+    canDriveAtZero: car => owner().canDriveAtZero(car),
+    exitBlocked: car => owner().exitBlocked(car),
+    destroyed: car => owner().destroyed(car),
+    beforePhysics: car => owner().beforePhysics(car),
+    absorbCrash: car => owner().absorbCrash(car),
+    permitsBoarding: car => owner().permitsBoarding(car),
+    contactImpulse: (car, impulse) => owner().contactImpulse(car, impulse),
+    releasedBoarder: (car, target, side, boarder) => owner().releasedBoarder(car, target, side, boarder),
+    clearObstacle: (car, obstacle) => owner().clearObstacle(car, obstacle),
+    speedCap,
+    damageState: car => owner().damageState(car),
+  };
+}
+
 /** Scene Lab installs the same level-owned policy without constructing a campaign mission. */
 export function installVehicleDurability(world: SimWorld, id: number, on = true): void {
   const install = world.systems.missions?.controller?.vehicles?.install;
@@ -208,21 +234,7 @@ export function installVehicleDurability(world: SimWorld, id: number, on = true)
   }
   const owner = new CrossingDurability(world);
   owner.install(id, on);
-  world.systems.vehicles!.installToolPolicy({
-    pushingProps: car => owner.pushingProps(car),
-    afterProps: () => owner.afterProps(),
-    canDriveAtZero: car => owner.canDriveAtZero(car),
-    exitBlocked: car => owner.exitBlocked(car),
-    destroyed: car => owner.destroyed(car),
-    beforePhysics: car => owner.beforePhysics(car),
-    absorbCrash: car => owner.absorbCrash(car),
-    permitsBoarding: car => owner.permitsBoarding(car),
-    contactImpulse: (car, impulse) => owner.contactImpulse(car, impulse),
-    releasedBoarder: (car, target, side, boarder) => owner.releasedBoarder(car, target, side, boarder),
-    clearObstacle: (car, obstacle) => owner.clearObstacle(car, obstacle),
-    speedShare: car => owner.speedShare(car),
-    damageState: car => owner.damageState(car),
-  });
+  world.systems.vehicles!.installToolPolicy(owner.vehiclePolicy());
 }
 
 /** The serialized floor mark belongs to the crossing policy; older saves retain the same field path. */
