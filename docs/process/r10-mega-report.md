@@ -1,6 +1,6 @@
 # R10-m10 — Mega pursuit ownership
 
-Status: complete. Pursuit ownership is under L10; strict fingerprints are 60/60 identical without re-record. Remote failures are closed by the required isolated reruns documented below.
+Status: implementation and headless validation complete. Pursuit ownership is under L10; strict fingerprints are 60/60 identical without re-record. Remote timing failures are closed by the required isolated reruns below. The merge-gate follow-up browser check is requested from the orchestrator; no browser result is claimed here.
 
 ## Ownership and moves
 
@@ -81,7 +81,7 @@ Only the five Mega exemption entries were changed in `tests/shared/architecture.
 
 Baseline SHA-256: `47342ff5cbe23504364bd75d90f024932ac3cc0437debc93496fb7460072f14e`. The fixture file has no lane commits and no working-tree diff.
 
-Open items: none. No check remains running. The full remote batch and its isolated reruns are reported separately above; no aggregate rerun or timeout increase was used to hide a failure.
+Original lane closure: no open code items or running checks. The full remote batch and its isolated reruns are reported separately above; no aggregate rerun or timeout increase was used to hide a failure. The later merge-gate follow-up is recorded below.
 
 ## Merge-gate follow-up: bare Scene Lab arrival
 
@@ -91,10 +91,21 @@ The bare fixture bound L10 actor presentation but retained the sandbox hooks unc
 
 Merged `origin/main` through `189bd84b`, including ancestor `db44b73b`, in `57a6a3dd`. Both independent sets of neutral-data catalogue entries were retained in the merge conflict.
 
-Browser verification must run through the orchestrator; this lane does not open listeners. Exact command:
+Browser verification was requested from the orchestrator via scheduler note for fix `5377341e`, with output directory `/tmp/r10-mega-fix-inf-mega-arrival`. This lane does not open listeners and has not run the browser check. Exact requested command template:
 
 ```sh
 E2E_UNITS=1 sh tools/e2e-lock.sh npx tsx tools/scenelab/cli.ts specs/scenes/catalog/inf-mega-arrival.json --backend webgl2 --tier high --out <dir>
 ```
 
-Follow-up gates: pending. No scene specification, threshold, timeout or fingerprint baseline was changed.
+Follow-up gate evidence after the main merge:
+
+- Both TypeScript projects pass: `/tmp/r10-mega-fix-tsc.log`, `/tmp/r10-mega-fix-tsc-sim.log`.
+- Lint: 0 errors / 118 existing warnings, `/tmp/r10-mega-fix-lint.log`; ratchet passes, 1913 files, max-lines 1 / max-lines-per-function 117, `/tmp/r10-mega-fix-ratchet.log`.
+- Architecture plus focused regression: 21/21 pass, `/tmp/r10-mega-fix-architecture.log`.
+- Strict L1–L5: 30/30 identical, exit 0, `/tmp/r10-mega-fix-fingerprint-first.log`; L6–L10 also passed 30/30 identical, exit 0, `/tmp/r10-mega-fix-fingerprint-second.log`. Halves ran sequentially: **60/60 identical without re-record**.
+- Full remote engine/shared batch: 68 files / 339 tests, 337 passed with navigation (30 s) and L4 outside-wire (300 s) timing out, `/tmp/r10-mega-fix-remote-hydrated.log`. The new regression test passed in this run. Required isolated navigation rerun: 4/4 pass, exit 0, `/tmp/r10-mega-fix-navigation-remote.log`; isolated L4 rerun: 11/11 pass, exit 0, `/tmp/r10-mega-fix-contact-remote.log`. All 339 tests are covered by passing runs; no timeout was increased.
+- The first remote attempt was stopped after finding that the worktree omitted tracked `assets/inf.flamingo/model.skin.glb` under `skip-worktree`. It was hydrated from HEAD with a verified identical Git blob hash before the full run above; all 45 render-contract tests then passed. No asset content changed.
+
+No scene specification, threshold, timeout or fingerprint baseline was changed. Browser result remains delegated to the orchestrator.
+
+Follow-up closure: fix `5377341e` and its regression test are committed. All headless checks finished. External browser result is pending the orchestrator, using the exact command above.
