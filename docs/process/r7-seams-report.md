@@ -5,7 +5,7 @@ The initial review inventory was nine grouped veto/contact seams (12 event names
 ## Changes
 
 - `src/levels/README.md` now requires named, declared seams, including veto events and public commands. There is no sim seam count cap.
-- `src/sim/level/seams.ts` records 18 event types, 24 one-caller commands, three public mutable paths and three existing rule/hook exceptions. `tests/shared/architecture.test.ts` checks discovery and owners, boolean preparation methods, veto listeners, setter calls including nested aliases, public field writers, literal/sentinel switches and distinct strategy implementations. The obsolete numeric hook-count fixture is deleted.
+- `src/sim/level/seams.ts` records 18 event types, 24 one-caller commands, three public mutable paths and three existing rule/hook exceptions. `tests/shared/architecture/` checks discovery and owners, boolean preparation methods, veto listeners, setter calls including nested aliases, public field writers, literal/sentinel switches and distinct strategy implementations. The obsolete numeric hook-count fixture is deleted.
 - `levels/L5/alphaAcquisition.ts` → `sim/ai/infected/reactions.ts:applyAlphaAcquisition`; `levels/L3/retreatContact.ts` → `sim/ai/infected/humanBrain.ts:tryCourierStrike`; `levels/L4/movingContact.ts` → `tryCivilianContact`. Level listeners now call the shared steps.
 - Four follower travel lambdas → two exports in `sim/followers/motionStrategy.ts`; nine redundant `standardSenses` supplies deleted. Shared defaults count once by function identity.
 - L10 views no longer check their own level identity. Direct Mega phase field resets → `MegaPursuit.resetPhase` → `sim/ai/megaPhaseReset.ts`.

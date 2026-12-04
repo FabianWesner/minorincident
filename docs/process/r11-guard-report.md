@@ -14,7 +14,7 @@
 - `tsc -p tsconfig.sim.json`: pass.
 - `npm run -s lint`: 0 errors (118 warnings).
 - `lint-ratchet.ts`: pass, 118 warnings within the 117-function/1-file ratchet (max-lines: 1; max-lines-per-function: 117).
-- `tests/shared/architecture.test.ts`: 20/20 pass.
+- `tests/shared/architecture/`: 20/20 pass.
 - `tests/engine tests/shared` on the Mac at 2 workers: 66/66 files, 336/336 tests pass. The remote wrapper could not start because no Hetzner runner was healthy; its local fallback rejects the combined command, so the equivalent Vitest command was run directly.
 - Fingerprints, sequential halves: L1–L5 30/30 identical; L6–L10 30/30 identical; total 60/60 identical to `tests/fixtures/sim-fingerprint/base.json`.
 - The requested `origin/main` merge was a no-op by state: HEAD and `origin/main` both resolve to `6b81d8daeaae47e680378f60a0a22c4ae91fd8b8`. A literal merge command could not update the worktree `ORIG_HEAD` lock because `.git` is read-only in this environment.

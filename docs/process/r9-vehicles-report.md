@@ -16,7 +16,7 @@
 - `npx tsc --noEmit -p tsconfig.json` — pass.
 - `npx tsc --noEmit -p tsconfig.sim.json` — pass.
 - `npm run -s lint` — 0 errors, 118 warnings; `node --import tsx/esm tools/qa/lint-ratchet.ts` — pass.
-- `npx vitest run tests/shared/architecture.test.ts` — 17/17 pass.
+- `npx vitest run tests/shared/architecture/` — 17/17 pass.
 - `npx vitest run tests/engine/vehicles.test.ts --maxWorkers=2` — 22/22 pass.
 - `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=2` — remote runner 91.98.42.75, 66 files, 329/329 tests pass (605.87 s). Earlier local gate also passed after restoring the exact tracked skip-worktree flamingo asset.
 - Recursive controller guard and negative TypeScript fixture — 18/18 pass locally, including callable union variants.

@@ -37,7 +37,7 @@ Mega lane owns them.
 - The 10 `sharedRuntimeData` entries that used "value used for common timing, geometry or measurement arithmetic" now
   say what the value feeds (follower speed/flow field, HUD cue position/deadline, ending ticks, L1 door-route point
   and tangent).
-- `tests/shared/architecture.test.ts` now has `templateReasons`, and fails when a contract member reason or a
+- `tests/shared/architecture/` now has `templateReasons`, and fails when a contract member reason or a
   `sharedRuntimeData` justification matches any of the three generated templates. No catalogue entry matches it today.
 
 ## R11-m5 — packages stop testing their own level id
@@ -100,7 +100,7 @@ Run from this worktree, final tree unless noted:
 | `npx tsc --noEmit -p tsconfig.sim.json` | pass (no output) |
 | `npx eslint src tests tools functions *.config.ts eslint.config.js` | 1885 files, 0 errors, 118 warnings |
 | `npx tsx tools/qa/lint-ratchet.ts` | ok: `{"max-lines":1,"max-lines-per-function":117}` |
-| `npx vitest run tests/shared/architecture.test.ts` (local) | 19/19 passed |
+| `npx vitest run tests/shared/architecture/` (local) | 19/19 passed |
 | Strict fingerprint `L1..L5` (`--strict-full --compare`) | 30/30 cases identical |
 | Strict fingerprint `L6..L10` (sequential, same command) | 30/30 cases identical |
 | Remote `npx vitest run tests/engine` | 47 files, 230/230 tests passed (412 s) |

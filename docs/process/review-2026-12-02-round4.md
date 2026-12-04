@@ -2,7 +2,7 @@
 
 Scope: all of src, plus tools/ and tests/ where they hold level code. Lane v3-rest (tools/qa/accept/fixtures.ts per-level
 plan, tools/qa/threat/waves.ts wave hooks, the one threat observer, the bot home) is in flight; those areas are not reported.
-Method: `tests/shared/architecture.test.ts` run on main (4/4 pass: no package value cycle, no forbidden edge), `npx eslint src`
+Method: `tests/shared/architecture/` run on main (4/4 pass: no package value cycle, no forbidden edge), `npx eslint src`
 (0 messages), an own import-graph scan (src/sim packages: one type-only 2-cycle root↔vehicles, no value cycle), a member ×
 implementer count over `LevelSimHooks` / `LevelController` / `LevelRules` / `LevelPresentation` (property-key grep over
 src/levels/LN), an exported-symbol reference scan over src/tests/tools/preview, and greps for level identity and duplicates.
@@ -37,7 +37,7 @@ view side 8 FIXED, 2 PARTLY (R8 → R4-4, R9 → R4-3), 1 in flight (R7, v3-rest
 | view R1 QA code in public build | FIXED | see R3-4; assert-public-build.mjs module report + markers |
 | view R2 L10 cure story in shared views | FIXED | no step-id/`'cure'`/`prop.cure` literals in src/ui, src/render, src/audio; CureMist in src/levels/L10/views (V2b) |
 | view R3 level order by number | FIXED | = R3-5 |
-| view R4 view package cycles, no layer guard | FIXED | architecture.test.ts:84-105 (cycle test + forbidden edges sim→views, data→sim value, src→tests) passes |
+| view R4 view package cycles, no layer guard | FIXED | tests/shared/architecture/ (cycle test + forbidden edges sim→views, data→sim value, src→tests) passes |
 | view R5 three headless loaders | FIXED (V3) | tools/sim-runner/load.ts `loadLevel`; but it duplicates Game's level assembly → R4-2 |
 | view R6 acceptance per-level switch | PARTLY / in flight | rows per level (tools/qa/acceptance/levels/LN/rows.ts); fixtures/waves in v3-rest |
 | view R7 second threat observer | in flight (v3-rest) | not reviewed |

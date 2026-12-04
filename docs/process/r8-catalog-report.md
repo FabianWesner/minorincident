@@ -17,6 +17,6 @@ Validation after merging origin/main:
 
 - `npx tsc -p tsconfig.json --noEmit` and `npx tsc -p tsconfig.sim.json --noEmit`: pass.
 - `npx tsx tools/qa/lint-ratchet.ts`: pass, 0 errors and 118 existing warnings.
-- `npx vitest run tests/shared/architecture.test.ts`: 16/16 pass.
+- `npx vitest run tests/shared/architecture/`: 16/16 pass.
 - Strict full fingerprint against main's `tests/fixtures/sim-fingerprint/base.json`, L1–L5 then L6–L10: 30/30 + 30/30 identical (core and full).
 - `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared`: 64 files, 324 tests pass. The first pre-merge attempt lacked the tracked flamingo skin in the sparse worktree; restoring that file from the main checkout made the post-merge run pass.

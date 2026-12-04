@@ -90,7 +90,7 @@ After merging `origin/main` `d1ccf635` (merge commit `26bcafbe`):
 
 - `tsc -p tsconfig.json` and `tsc -p tsconfig.sim.json`: pass.
 - `npm run -s lint`: 0 errors, 118 warnings; `npx tsx tools/qa/lint-ratchet.ts`: pass.
-- `npx vitest run tests/shared/architecture.test.ts`: 16/16 pass.
+- `npx vitest run tests/shared/architecture/`: 16/16 pass.
 - Focused suites (`l8-actor-state`, `tick-fields`, `architecture`): 48/48 pass.
 - Remote engine on 91.98.42.75, one worker: 47 files / 227 tests passed (1127.74 s).
 - Remote shared on 91.98.42.75, one worker: 18 files / 100 tests passed (114.77 s).

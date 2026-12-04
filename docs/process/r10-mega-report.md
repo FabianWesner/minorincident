@@ -63,13 +63,13 @@ The synthetic fixture binding is separately declared as `SimWorld.level` in `run
 
 ## Guard counts and validation
 
-Only the five Mega exemption entries were changed in `tests/shared/architecture.test.ts`: scanner entries 13 → 8, exempted occurrences 37 → 14 (23 removed: 17 pursuit + 6 armour occurrences). No other architecture assertions were edited. Both values were counted against merged main `39861743`.
+Only the five Mega exemption entries were changed in `tests/shared/architecture/`: scanner entries 13 → 8, exempted occurrences 37 → 14 (23 removed: 17 pursuit + 6 armour occurrences). No other architecture assertions were edited. Both values were counted against merged main `39861743`.
 
 - WIP saved at `054915c2`; merged `origin/main` at `39861743` with merge commit `260e78ab` before the final gates. Final implementation: `b74815c0` (including fidelity fixes `8b4c564c` and the bound health-bar fixture `9883dac5`).
 - `npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.sim.json`: pass; receipts `/tmp/r10-mega-final-tsc14.log` and `/tmp/r10-mega-final-tsc-sim14.log`.
 - `npm run -s lint`: 0 errors / 118 existing warnings, `/tmp/r10-mega-final-lint14.log`.
 - `npx tsx tools/qa/lint-ratchet.ts`: pass, 1910 files; max-lines 1, max-lines-per-function 117, unchanged. `/tmp/r10-mega-final-ratchet14.log`. The pursuit stays within the existing 800-line source ceiling.
-- `npx vitest run tests/shared/architecture.test.ts tests/engine/infected-ai.test.ts --maxWorkers=2`: 24/24 pass (including 19 architecture checks), `/tmp/r10-mega-final-architecture9.log`. Render contracts also pass. Direct Scene Lab smoke checks: bare roaming profile and retained campaign profile both pass, `/tmp/r10-mega-fixture-smoke2.log`.
+- `npx vitest run tests/shared/architecture/ tests/engine/infected-ai.test.ts --maxWorkers=2`: 24/24 pass (including 19 architecture checks), `/tmp/r10-mega-final-architecture9.log`. Render contracts also pass. Direct Scene Lab smoke checks: bare roaming profile and retained campaign profile both pass, `/tmp/r10-mega-fixture-smoke2.log`.
 - Final architecture + audio/core: 29/29 pass, `/tmp/r10-mega-final-audio-tests2.log`; this also verifies removal of the obsolete shared-reader declaration for the L10-owned saved grab identity.
 - Strict L1–L5: 30/30 identical, exit 0, `/tmp/r10-mega-final-fingerprint-first7.log` (completed before starting the second half).
 - Full remote engine/shared batch: 66 files / 335 tests, initially 331 passed and 4 failed (`/tmp/r10-mega-final-remote5.log`). The failures were two wall-clock timeouts, an unbound Mega health-bar fixture, and the checkpoint ordering fixture. The bar fixture now explicitly supplies L10 presentation; assertions are unchanged. The snapshot adapter now uses the existing controller seam hook for its historical restore order.
