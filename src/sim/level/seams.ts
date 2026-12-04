@@ -1,6 +1,24 @@
 /** Declared level-owned behavior seams that shared simulation code invokes through events or public commands. */
 export const levelSeams = {
   runtimeFields: {
+    "src/content/districts/types.ts:Aabb.navOnly": { levels: [3], reason: "L3 supplies route-only boundaries that do not stop the courier physics body." },
+    "src/content/districts/types.ts:Placement.boomOpen": { levels: [3], reason: "L3 raises its checkpoint boom while the mission owns the dynamic arm blocker." },
+    "src/content/districts/types.ts:Placement.decor": { levels: [10], reason: "L10 marks its authored dressing as render-only decor with no collision or navigation footprint." },
+    "src/content/districts/types.ts:Placement.decorLights": { levels: [10], reason: "L10 renders dressing lights without creating simulation lamps or affecting infected sight." },
+    "src/content/districts/types.ts:Placement.decorSolid": { levels: [10], reason: "L10 retains courier collision on its authored decor while excluding crowd navigation blockers." },
+    "src/content/districts/types.ts:Placement.highOnly": { levels: [10], reason: "L10 omits its optional loose dressing from the low-quality view." },
+    "src/content/districts/types.ts:Placement.l10Solid": { levels: [10], reason: "L10 supplies solid recovery for authored props whose look collision record is missing." },
+    "src/content/districts/types.ts:StaticCollider.walkable": { levels: [3], reason: "L3 marks its low checkpoint paving as walkable support instead of a planar obstacle." },
+    "src/sim/ai/pursuitTypes.ts:PursuitOptions.introduceTick": { levels: [10], reason: "L10 owns the automatic pursuit introduction deadline and can leave introduction to its mission." },
+    "src/sim/ai/pursuitTypes.ts:PursuitOptions.route": { levels: [10], reason: "L10 supplies its authored reachable pursuit graph to the shared pursuit simulation." },
+    "src/sim/level/labFixture.ts:LabLayoutRules.compositionId": { levels: [1], reason: "L1 stages its performance crop against its authored composition." },
+    "src/sim/level/labFixture.ts:LabLayoutRules.preserveLights": { levels: [6], reason: "L6 retains its authored lighting arrangement when staging its underground Scene Lab crop." },
+    "src/sim/level/labFixture.ts:LabLayoutRules.protectedLights": { levels: [3], reason: "L3 preserves its authored checkpoint light assets and rail joints in Scene Lab crops." },
+    "src/sim/level/labFixture.ts:LabLayoutRules.roomDistricts": { levels: [6], reason: "L6 identifies the underground room districts included in its Scene Lab crop." },
+    "src/sim/level/labFixture.ts:LabLayoutRules.sourceLights": { levels: [6], reason: "L6 requests the authored source lights when staging its underground Scene Lab crop." },
+    "src/sim/level/performanceFixture.ts:PerformanceFixture.anchor": { levels: [6], reason: "L6 selects the authored anchor used to stage its performance fixture." },
+    "src/sim/level/performanceFixture.ts:PerformanceFixture.preservePose": { levels: [5], reason: "L5 keeps the authored courier pose while installing its performance fixture." },
+    "src/sim/level/performanceFixture.ts:PerformanceFixture.stress": { levels: [1], reason: "L1 requests the dense stress arrangement for its performance fixture." },
     'src/sim/vehicles/Boarding.ts:BoardingConfig.fallback': { levels: [9], reason: 'L9 requests the authored fallback walk to the nearest reachable boarding spot.' },
     'src/sim/vehicles/Boarding.ts:BoardingConfig.idleTicks': { levels: [8], reason: 'L8 requests recovery when nobody has boarded during its authored idle window.' },
     'src/sim/vehicles/types.ts:Car.crashAt': { levels: [9], reason: 'The crossing records the APC crash point during its authored collision response.' },
@@ -298,6 +316,10 @@ export const levelSeams = {
     LevelController: {
       members: ['prepare', 'update', 'completed', 'advance', 'fastForwardGap', 'radioTicks', 'noteCivilian', 'result', 'worldFlags', 'story', 'keepsWorldOnDeath', 'onEntitiesRestored', 'onRestored', 'dispose', 'onKeptWorldRespawn', 'gateIsCurrent', 'retainOnRetry', 'afterSeams', 'begin', 'beforeComplete', 'failCheckpoint', 'patchRestoredEntities', 'seams', 'stateSnapshot', 'end', 'worldFlag', 'interactions', 'init', 'filterCaptured', 'storyTicksAfterRoute', 'continuesAfterResult', 'interceptRetry', 'patchRestoredState'],
       memberOwners: {
+        id: { levels: [1,2,3,4,5,6,7,8,9,10], reason: 'Every controller supplies its own registry identity to the common mission binding.' },
+        autoContinue: { levels: [2,3,4,5,8], reason: 'These controllers request automatic progression after their mission result is presented.' },
+        stateTicks: { levels: [1,2,3,4,5,6], reason: 'These controllers supply tick-field descriptions for their own mission state during checkpoint rebasing.' },
+        vehicles: { levels: [8,9], reason: 'The zoo and crossing controllers supply their declared vehicle policy ports.' },
         prepare: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9], reason: 'L1,2,3,4,5,6,7,8,9 implement prepare as the level-owned mission lifecycle behavior.' },
         update: { levels: [1, 2, 3, 4, 5, 6, 8, 9, 10], reason: 'L1,2,3,4,5,6,8,9,10 implement update as the level-owned mission lifecycle behavior.' },
         completed: { levels: [1, 2, 3, 4, 5, 6], reason: 'L1,2,3,4,5,6 implement completed as the level-owned mission lifecycle behavior.' },

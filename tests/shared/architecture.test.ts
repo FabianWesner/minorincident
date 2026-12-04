@@ -359,6 +359,9 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
     expect(declaration, `${name} contract exists`).toBeDefined();
     const type = checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation((declaration as ts.InterfaceDeclaration).name)!);
     if (name === 'LevelController') {
+      expect(checker.getPropertiesOfType(type).map(property => property.name).sort(), 'all direct controller data and callable members are inventoried')
+        .toEqual(Object.keys(contract.memberOwners).sort());
+
       const members = checker.getPropertiesOfType(type)
         .filter(property => checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(property, declaration!)).getCallSignatures().length > 0)
         .map(property => property.name).sort();
