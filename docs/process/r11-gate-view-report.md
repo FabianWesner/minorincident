@@ -16,7 +16,7 @@
 - `npm run -s lint` — 0 errors, 118 warnings; `node --import tsx/esm tools/qa/lint-ratchet.ts` — pass.
 - `npx vitest run tests/shared/architecture.test.ts` — 19/19 pass.
 - `npx vitest run tests/engine/barricade-traits.test.ts --maxWorkers=2` — 2/2 pass.
-- `MI_LOCAL_FALLBACK=1 npx vitest run tests/engine tests/shared --maxWorkers=2` — 66 files, 335 tests pass. The required remote wrapper could not run: it exited 69 because no healthy Hetzner runner is provisioned. The local run is supplemental and does not replace that remote gate.
+- `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=1` — merged tree: 67 files and 337 tests pass on runner 91.98.42.75. An earlier two-worker run on 94.130.181.173 timed out six tests; all five affected files passed on isolated reruns without timeout increases.
 - `npm run -s build` — pass; 1,047 source modules, no QA/test modules or markers in the production build.
 - Strict full fingerprints against `tests/fixtures/sim-fingerprint/base.json`, without re-recording: L1–L5 30/30 identical; L6–L10 30/30 identical.
 - Architecture owner guard: 19/19 on the review baseline and 19/19 after this lane.
@@ -34,4 +34,4 @@ E2E_UNITS=1 sh tools/e2e-lock.sh tsx tools/scenelab/cli.ts tests/scenes/catalog/
 
 ## Integration status
 
-The worktree began at `6b81d8da`, the same commit as `origin/main`, so no main changes were pending. `git merge origin/main` was attempted and refused because this sandbox cannot write `.git/worktrees/r11-gate-view/ORIG_HEAD`. The report and code are present in the worktree; the lane commit remains to be created where `.git` is writable.
+Merged `origin/main` at `39861743` before the final gates. The L6 exclusion was removed from `level/no-self-id`; lint passes with the rule applied. The merged tree passed both TypeScript projects, lint and its ratchet, architecture 19/19, production build, remote engine/shared suite, and both strict fingerprint halves (60/60).
