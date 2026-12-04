@@ -87,3 +87,17 @@ test('Alpha special admission keeps its claim when support admission nests on th
     expect(ai.prepareAlphaSpecial(999, 1)).toBe(true);
   } finally { world.dispose(); }
 });
+
+test('fixture camera uses production follow framing without claiming ordinary cameras', async () => {
+  const { applyFixtureCamera } = await import('../../src/levels/L10/labCamera');
+  const rig = { follow: vi.fn(), zoom: vi.fn(), getState: () => ({ targetZoom: 1, spot: 'scene-lab' }) };
+  const spec = { megaAlpha: { at: [0, 0] as [number, number] } };
+  expect(applyFixtureCamera(spec, { mode: 'follow', target: 'courier', zoom: 2 }, rig)).toBe(false);
+  expect(rig.follow).not.toHaveBeenCalled();
+  expect(applyFixtureCamera(spec, { mode: 'game', target: 'courier', zoom: 2 }, rig)).toBe(true);
+  expect(rig.follow).toHaveBeenCalledOnce();
+  expect(rig.zoom.mock.calls[0][0]).toBeCloseTo(Math.log(2));
+  expect(rig.zoom.mock.calls[0][1]).toBe(true);
+  expect(applyFixtureCamera({ cureProgression: { epilogueElapsed: 0 } }, { mode: 'game', target: 'courier' }, rig)).toBe(true);
+  expect(rig.follow).toHaveBeenCalledTimes(2);
+});

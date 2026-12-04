@@ -64,9 +64,10 @@ export class SceneLab extends LabState {
     this.resetProbes();
     // A scene that set a campaign must not leak it into the next scene: a later pickup save would write it against another world.
     this.game.campaign = null;
-    if (spec.authoredEncounter) {
-      const actors = levelToolValues('scene-encounter').flatMap(encounter => encounter.actors(spec.authoredEncounter!));
-      if (!actors.length) throw new Error(`Unknown authored encounter: ${spec.authoredEncounter}`);
+    const authoredEncounter = levelToolValues('scene-encounter').map(owner => owner.id(spec)).find(id => id !== undefined);
+    if (authoredEncounter) {
+      const actors = levelToolValues('scene-encounter').flatMap(encounter => encounter.actors(authoredEncounter));
+      if (!actors.length) throw new Error(`Unknown authored encounter: ${authoredEncounter}`);
       spec = { ...spec, actors: [...(spec.actors ?? []), ...(actors as ActorSpec[])] };
     }
     if (!spec.megaHud) {
@@ -376,22 +377,23 @@ export class SceneLab extends LabState {
   }
   /** Spawns the authored actors (cure-encounter actors move to a clear slot first). */
   private spawnActors(world: SimWorld, spec: SceneSpec): void {
-    const encounter = spec.authoredEncounter
-      ? levelToolValues('scene-encounter').find(e => e.actors(spec.authoredEncounter!).length)
+    const authoredEncounter = levelToolValues('scene-encounter').map(owner => owner.id(spec)).find(id => id !== undefined);
+    const encounter = authoredEncounter
+      ? levelToolValues('scene-encounter').find(e => e.actors(authoredEncounter).length)
       : undefined;
     spec.actors?.forEach((a, i) => {
-      if (encounter && a.id?.startsWith(`${spec.authoredEncounter}:`)) {
+      if (encounter && a.id?.startsWith(`${authoredEncounter}:`)) {
         const at = encounter.place(
           world.requireInfected().nav,
           { x: a.at![0], z: a.at![1], archetype: a.archetype! },
-          spec.authoredEncounter!,
+          authoredEncounter!,
         );
         if (!at) throw new Error(`No clear authored encounter slot: ${a.id}`);
         a = { ...a, at: [at.x, at.z] };
       }
       this.services.actors.spawn(a, i);
       if (encounter && a.kind === 'infected')
-        encounter.spawned?.(world, world.entities.get(this.actors.get(a.id!)!.entity)!, spec.authoredEncounter!);
+        encounter.spawned?.(world, world.entities.get(this.actors.get(a.id!)!.entity)!, authoredEncounter!);
     });
   }
 
@@ -461,7 +463,7 @@ export class SceneLab extends LabState {
           : { drawCalls: info.drawCalls, triangles: info.triangles, shadowDrawCalls: 0, shadowTriangles: 0, stepMs, categories: {} },
       );
       if (this.spec?.hud || this.spec?.megaHud) this.game.ui.hud.update();
-      if (this.spec?.cureProgression) this.game.campaignUI.update();
+      levelTool('scene-fixture-campaign')(this.spec, () => this.game.campaignUI.update());
       this.frame++;
       this.services.sampling.sample();
       const standIns = this.game.view.labProbes().districts?.placeholderDraws() ?? [];

@@ -1,3 +1,4 @@
+import type { LevelSceneSpec } from '../../sim/level/labFixture';
 import { dHypot } from '../../core/deterministicMath';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { LabMegaProbe } from '../../sim/level/labFixture';
@@ -57,4 +58,9 @@ export function megaReference(world: SimWorld, models: Map<number, string | unde
         models.delete(e.id);
       }
     }
+}
+
+/** The fixture owner schedules its campaign overlay update at the existing lab frame boundary. */
+export function updateFixtureCampaign(spec: LevelSceneSpec | null, update: () => void): void {
+  if (spec?.cureProgression) update();
 }

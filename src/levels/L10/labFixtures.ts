@@ -210,7 +210,7 @@ export function encounterSpawned(_world: SimWorld, entity: EntitySnapshot, id: s
   if (id === 'dispersal-assault' && entity.infected) entity.infected.state = 'chase';
 }
 
-export const encounterTool: LabEncounterHost = { actors: encounterActors, place: encounterPlace, spawned: encounterSpawned };
+export const encounterTool: LabEncounterHost = { id: spec => spec.authoredEncounter, actors: encounterActors, place: encounterPlace, spawned: encounterSpawned };
 
 /** The finale's Scene Lab probe: charge hold, cure front, mist, epilogue, title/credits and the Mega pursuit distance. */
 export function sampleCure(world: SimWorld, stats: LabCureProbe, host: LabCureSampleHost): void {

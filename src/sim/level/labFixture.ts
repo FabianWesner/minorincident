@@ -159,6 +159,8 @@ export interface LabCureSampleHost {
 export type LabCureSampler = (world: SimWorld, stats: LabCureProbe, host: LabCureSampleHost) => void;
 /** An authored encounter the owning level can add to a Scene Lab scene. */
 export interface LabEncounterHost {
+  /** Select the authored encounter requested by this owner's scene configuration. */
+  id(spec: LevelSceneSpec): string | undefined;
   /** The scene actors this encounter appends (empty for an unknown id). */
   actors(id: string): LabFixtureActor[];
   /** A clear spawn point near the authored slot (null when none). */

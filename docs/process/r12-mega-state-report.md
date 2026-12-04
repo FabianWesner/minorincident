@@ -47,6 +47,14 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - Strict declaration-read violations reduced from 55 to 50. Current output: `/private/tmp/r12-level-read-boom.log`.
 - App/sim TypeScript, architecture 20/20, lint zero errors and ratchet pass. Final full gates remain outstanding.
 
+## Fixture configuration ownership follow-up
+
+- L10 now interprets `authoredEncounter` through the declared `LabEncounterHost.id` callback; shared actor staging keeps using the encounter host's placement API.
+- Moved finale/Mega camera decisions into `L10/labCamera.ts` behind the declared `scene-fixture-camera` callback, using a headless structural host over the existing follow/zoom API. Moved finale campaign-overlay scheduling into the declared `scene-fixture-campaign` callback. These are explicit L10 policy seams, not neutral-data conversions or replacement flags.
+- The camera callback uses the existing deterministic logarithm helper required for headless level code. Ordinary follow cameras remain unclaimed; authored game-camera behavior preserves its original precedence because game and follow modes are mutually exclusive.
+- Strict declaration-read violations reduced from 50 to 38. Current output: `/private/tmp/r12-level-read-fixtures.log`.
+- App/sim TypeScript and lint ratchet pass with zero errors/118 warnings. Architecture and L10 lab tests pass 23/23, including production-follow camera selection. Final full gates remain outstanding.
+
 ## Outstanding
 
 Resolve strict guard live violations; wire the single-owner shared-read invocation metadata into the live scan; finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
