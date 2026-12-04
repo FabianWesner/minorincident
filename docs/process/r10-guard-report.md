@@ -22,3 +22,9 @@
 - Commit `2d097678` contains the implementation and this report.
 - `origin/main` advanced by one documentation-only lesson commit during this lane. Its text was incorporated locally and included in the tested commit, but `git merge origin/main` could not update Git’s external worktree metadata (`.git/worktrees/r10-guard/ORIG_HEAD`) in this sandbox. The branch ancestry therefore still needs that merge when the worktree metadata is writable.
 - The remote engine/shared gate remains outstanding: both attempts found no healthy Hetzner runner. The equivalent local engine/shared suite passed 333/333.
+
+## Continuation audit
+
+- Merged `origin/main` successfully in `ca167aff` after filesystem restrictions were lifted.
+- Replaced the hard-coded L10 flag-owner assertion with discovery of explicit flag answers in classes implementing `LevelController`; focused architecture/scanner tests remain 33/33 and both TypeScript projects pass.
+- The completion audit found that the current runtime write inventory explicitly adds `Car`, rather than discovering every shared record type. `sharedRuntimeOwners.ts` now provides a general declaration-symbol census: 263 shared fields have level writers and shared readers, including the three APC controls. This census still requires classification and enforcement; the surface-independent guard requirement is therefore not complete.

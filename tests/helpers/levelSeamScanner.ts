@@ -882,6 +882,39 @@ export function typedNestedPolicyMemberOwners(
   return result;
 }
 
+/** Resolve each explicit world-flag answer on classes implementing the controller contract. */
+export function typedWorldFlagOwners(program = architectureProgram()): Map<string, Set<string>> {
+  const checker = program.getTypeChecker();
+  const result = new Map<string, Set<string>>();
+  const contract = program.getSourceFiles().flatMap(source => source.statements).find(node => isInterfaceDeclaration(node) && node.name.text === 'LevelController');
+  if (!contract || !isInterfaceDeclaration(contract)) throw new Error('Missing LevelController');
+  const symbol = checker.getSymbolAtLocation(contract.name);
+  for (const source of program.getSourceFiles()) {
+    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    if (!level) continue;
+    const owner = level;
+    function visit(node: ts.Node): void {
+      if (isClassDeclaration(node) && node.heritageClauses?.some(clause => clause.token === SyntaxKind.ImplementsKeyword && clause.types.some(type => architectureSymbol(checker, type.expression) === symbol))) {
+        for (const member of node.members) {
+          if (!isMethodDeclaration(member) || member.name.getText() !== 'worldFlag') continue;
+          function cases(child: ts.Node): void {
+            if (ts.isCaseClause(child) && isStringLiteral(child.expression)) {
+              const owners = result.get(child.expression.text) ?? new Set<string>();
+              owners.add(owner);
+              result.set(child.expression.text, owners);
+            }
+            forEachChild(child, cases);
+          }
+          cases(member);
+        }
+      }
+      forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  return result;
+}
+
 /** Count non-default LevelPackage members from typed package object literals. */
 export function typedLevelPackageMemberOwners(root = process.cwd(), program = architectureProgram(root)): Map<string, Set<string>> {
   const checker = program.getTypeChecker();

@@ -28,6 +28,7 @@ import {
   typedLevelCampaignMemberOwners,
   typedInterfaceMemberOwners,
   typedNestedPolicyMemberOwners,
+  typedWorldFlagOwners,
   typedLevelEvents,
   typedHostMembers,
   registrySearchViolations,
@@ -435,8 +436,10 @@ export class L8Controller implements LevelController { vehicles = { install() {}
   expect(Object.keys(flagOwners).sort(), 'every LevelFlag has an explicit owner').toEqual([
     'bossReveal', 'bossVulnerable', 'finaleActive', 'holdingPosition', 'hostilesCalmed', 'objectiveCarried', 'trapArmed', 'trapSpent',
   ]);
+  const computedFlagOwners = typedWorldFlagOwners(program);
+  expect([...computedFlagOwners.keys()].sort()).toEqual(Object.keys(flagOwners).sort());
   for (const [flag, seam] of Object.entries(flagOwners))
-    expect(seam.levels, `LevelController.worldFlag(${flag}) owner`).toEqual([10]);
+    assertOwnerSet([...(computedFlagOwners.get(flag) ?? [])], seam.levels, `LevelController.worldFlag(${flag}) owner`);
 
 });
 
