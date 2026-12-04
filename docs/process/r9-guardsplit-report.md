@@ -60,4 +60,4 @@ Updated the level architecture guide, `packageGraph` comment, and all repository
 - Fingerprints, run sequentially with `--strict-full --compare tests/fixtures/sim-fingerprint/base.json`: L1–L5 30/30; L6–L10 30/30; total 60/60.
 - `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=2` — 73 files, 339/339 tests passed; 708.21 s. An earlier attempt could not dispatch while no healthy runner was available.
 
-The worktree began at `origin/main` (`d793e7c7`), so no main merge was needed before the final gates.
+The worktree began at `d793e7c7`. After the remote gate, `origin/main` advanced to `e24c08b8`; it was merged with only `docs/process/review-2026-12-04-round12.md` added. Typechecks, lint, ratchet and the 20 guard tests passed again after that merge. Fingerprints and the remote suite above ran before the documentation-only merge.
