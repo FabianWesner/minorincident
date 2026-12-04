@@ -19,5 +19,6 @@
 ## Pending
 
 - R10-1b service-gate archetype data and L9 vehicle-control conversion remain with lane `r10-gates`; current main does not contain that lane yet. The guard exposes `barricadeArchetypes` and the L9 `Car` writes with their true owners so the conversion cannot disappear from review.
-- The final remote engine/shared gate and commit remain outstanding.
-- `origin/main` advanced by one documentation-only lesson commit during this lane. Its text was incorporated locally. `git merge origin/main` could not update Git’s external worktree metadata (`.git/worktrees/r10-guard/ORIG_HEAD`) in this sandbox.
+- Commit `2d097678` contains the implementation and this report.
+- `origin/main` advanced by one documentation-only lesson commit during this lane. Its text was incorporated locally and included in the tested commit, but `git merge origin/main` could not update Git’s external worktree metadata (`.git/worktrees/r10-guard/ORIG_HEAD`) in this sandbox. The branch ancestry therefore still needs that merge when the worktree metadata is writable.
+- The remote engine/shared gate remains outstanding: both attempts found no healthy Hetzner runner. The equivalent local engine/shared suite passed 333/333.
