@@ -1,5 +1,7 @@
 # R10 gates runtime report
 
+The final gate and disposition are recorded at the end of this report; earlier pending items describe intermediate states.
+
 ## Scope and design decisions
 
 - **R10-1 / R10-m2 — barricades:** removed `LevelPackage.barricadeArchetypes` and its level-presence query. Shared behavior reads registered `BarricadeTraits`: the ordinary barricade definition supplies neutral brace, lunge, cooldown, vault, and render values; L6 registers its service-gate values and L4 registers its wire-group values. L4 retains the existing serialized `device.barricade` archetype and `l4-wall` group identity; changing the archetype changed fingerprints. The hunter query filters by target archetype traits before touching its mutable decision cache, then retains the per-obstacle trait check.
@@ -128,3 +130,9 @@ Only four L4 cases differ, starting at tick 2040; the cloned-state projection ab
 | L10 | low | retry | identical | 120 → 120 | tick-budget → tick-budget |
 
 The brace height factor is numeric coverage data for every definition. Minimum attack cooldown is consumed through `max` as a duration, and all definitions supply a positive missed-lunge duration; the L6 exception is a declared seam. The vault record describes physical height and eligible climbers; ordinary and gate barriers have no wire climb rule, while sandbag and leaper rules remain shared. The render record describes asset, vertical placement, hinged node and whether the archetype is drawn by its separately installed perimeter view. The wire render skip avoids drawing the same physical wall twice. L6 target selection and lunge exception are declared level seams; L9 driving controls are declared vehicle-port seams.
+
+## Final gate and disposition
+
+At 2a4b30fc, with `origin/main` (8f718125) already an ancestor, both TypeScript projects passed, lint reported 0 errors and 118 warnings, and the lint ratchet passed (1884 files). The architecture gate passed 19/19. The remote engine/shared suite passed 66 files and 335/335 tests on runner 94.130.181.173 (`/private/tmp/r10-final2-remote.log`). Strict-full unprojected fingerprints passed 30/30 for L1–L5 followed sequentially by 30/30 for L6–L10 against the separately committed re-record (`/private/tmp/r10-final2-a.log`, `/private/tmp/r10-final2-b.log`). The baseline change is limited to the four L4 complete/retry cases identified in the per-case table; the 60/60 lossless cloned-state projection proves their sampled differences are the serialized wall archetype rename.
+
+The L6 gate was captured with the production mission fixture and inspected as documented above. The registered barricade definitions provide coverage, recovery, cooldown, physical traversal and presentation data; the L6 pursuit and recovery decisions and L9 vehicle controls are declared seams with owners checked by the architecture gate. L4 migrates old wall records to the new archetype; its restore test covers idempotence and non-wall barricades. The duplicate durability forwarding table, dead cure method, and unoverridden level rules have been removed. No remaining lane items.
