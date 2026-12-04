@@ -10,7 +10,7 @@ import type { InputFrame } from '../../core/InputFrame';
 import type { NoBikeZone } from '../outbreak/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import { emitEngine, stopEngine } from './ConvoySound';
+import { emitEngine, stopEngine } from './EngineSound';
 import { dHypot, dCos, dSin, dAtan2, dAtan, dExp } from '../../core/deterministicMath';
 import { infectedTraits } from '../../data/infected';
 import { isMega } from '../../data/megaPresentation';

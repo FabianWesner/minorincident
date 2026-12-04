@@ -67,9 +67,9 @@ restore path upgrades the actor before applying both the shared and level tick d
    when it declares multiple methods, every implementer supplies all of them.
    Grouping unrelated callbacks inside an interface does not satisfy this rule.
 
-Declared owner services use a typed catalogue seam such as `systems.vehicles.durability`. Its implementation lives
-in its owning level, and the guard checks both the assignment owner and the implementation location. L9 owns the APC
-floor policy through that service; Scene Lab installs the same implementation through its registered tool capability.
+Mission vehicle policy and durability operations share `LevelController.vehicles`; L9 owns its APC implementation and
+the architecture guard checks every callable surface and its level owner. Scene Lab installs the same implementation
+through its registered tool capability.
 
 `LevelRules` supplies neutral data defaults for worlds without a level. `rules.ts` overrides numbers and tables;
 `hooks.ts` contains shared multi-level strategies and the level-owned implementations of explicitly catalogued seams. Do

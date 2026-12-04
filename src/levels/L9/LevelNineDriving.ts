@@ -5,7 +5,7 @@ import { survivorRoster } from '../../data/survivorRoster';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { updateAlly } from '../../sim/outbreak/Allies';
 import { allyState } from '../../sim/npc/types';
-import { emitEngine } from '../../sim/vehicles/ConvoySound';
+import { emitEngine } from '../../sim/vehicles/EngineSound';
 import type { Mission } from '../../sim/missions/Mission';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';

@@ -6,7 +6,7 @@ import { setCarrierTarget } from '../actorState';
 import { dAtan2, dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { l8Route, inRect } from '../data/bosses';
 import { deriveStoryLock } from '../../../sim/level/worldFlags';
-import { emitEngine } from '../../../sim/vehicles/ConvoySound';
+import { emitEngine } from '../../../sim/vehicles/EngineSound';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { Point } from '../../../sim/npc/types';
 import { dist as distance } from '../../../core/maths';

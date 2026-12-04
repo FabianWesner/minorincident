@@ -470,14 +470,26 @@ export interface LevelVehiclePolicy {
   held?(carId: number): boolean;
   /** A scripted rammer: never sampled as a wreck the driven car hits. */
   scriptedRam?(carId: number): boolean;
-  /** Staged while its driver drives it: tilt capped at 20 degrees and the engine loop emitted. */
-  staged?(carId: number): boolean;
   /** After the driven vehicle moved this tick. */
   afterDrive?(): void;
-  /** Door spots searched per side when a passenger exits; undefined = 4. */
-  exitOffsets?(): number;
   /** An exiting passenger that separation pushed off its door spot finishes where it stands. */
   exitFinishes?(actorId: number): boolean;
+  /** Scene Lab and checkpoint setup install the level-owned vehicle state through this same port. */
+  install?(carId: number, on?: boolean): void;
+  /** Durability and contact operations owned by the same level vehicle seam. */
+  pushingProps?(car: import('../vehicles/types').Car | undefined): boolean;
+  afterProps?(): void;
+  canDriveAtZero?(car: import('../vehicles/types').Car): boolean;
+  exitBlocked?(car: import('../vehicles/types').Car | undefined): boolean;
+  destroyed?(car: import('../vehicles/types').Car): void;
+  beforePhysics?(car: import('../vehicles/types').Car): void;
+  absorbCrash?(car: import('../vehicles/types').Car): boolean;
+  permitsBoarding?(car: import('../vehicles/types').Car): boolean;
+  contactImpulse?(car: import('../vehicles/types').Car, impulse: number): void;
+  releasedBoarder?(car: import('../vehicles/types').Car, target: EntitySnapshot, side: number, boarder: boolean): void;
+  clearObstacle?(car: import('../vehicles/types').Car, obstacle: import('../vehicles/Obstacles').Obstacles['items'][number]): void;
+  speedShare?(car: import('../vehicles/types').Car): number;
+  damageState?(car: import('../vehicles/types').Car): boolean;
 }
 
 /** Fixed points of the civilian outbreak tick where the mission may take a civilian over (`civilianStep`). */

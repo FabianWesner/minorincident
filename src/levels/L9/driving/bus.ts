@@ -4,7 +4,7 @@
  */
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import { l9Course as cfg } from '../data';
-import { emitEngine, stopEngine } from '../../../sim/vehicles/ConvoySound';
+import { emitEngine, stopEngine } from '../../../sim/vehicles/EngineSound';
 import { pursueCrossingVehicle } from '../LevelNineEncounters';
 import { dist } from '../../../core/maths';
 import { dAtan2, dSin, dCos } from '../../../core/deterministicMath';

@@ -1,3 +1,4 @@
+import { controllerSurfaces } from '../helpers/controllerSurfaces';
 import { sharedLevelCapabilities, hudCapabilities, sharedLevelData } from '../helpers/levelCapabilities';
 // Architecture contract: the deterministic sim (src/sim) is shared by the browser, bots, replays and every test.
 // It must stay free of renderer/DOM code and unseeded randomness. The packages of src (src/<pkg>, and src/sim/<pkg>
@@ -19,7 +20,6 @@ import {
   typedVetoEvents,
   typedPreparationEvents,
   typedHostServiceCommands,
-  typedInterfaceImplementers,
   typedLevelMethodCalls,
   typedLevelFieldWriters,
   typedLevelEvents,
@@ -298,10 +298,71 @@ function assertPolicyAllowlist(): void {
   ).toBe(true);
 }
 
+test('LevelController vehicle surfaces are discovered by type and completely declared', () => {
+  const program = architectureProgram();
+  const checker = program.getTypeChecker();
+  const contractFile = program.getSourceFile(resolve(process.cwd(), 'src/sim/level/level.ts'))!;
+  for (const [name, contract] of Object.entries(levelSeams.controllerContracts)) {
+    const declaration = contractFile.statements.find(node => isInterfaceDeclaration(node) && node.name.text === name);
+    expect(declaration, `${name} contract exists`).toBeDefined();
+    const type = checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation((declaration as ts.InterfaceDeclaration).name)!);
+    const members = checker
+      .getPropertiesOfType(type)
+      .filter(property => checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(property, declaration!)).getCallSignatures().length > 0)
+      .map(property => property.name)
+      .sort();
+    expect(members, `${name} callbacks are completely inventoried`).toEqual([...contract.members].filter(member => !member.includes('.')).sort());
+    const nested = controllerSurfaces(checker, type).filter(path => path.includes('.'));
+    const expectedNested = name === 'LevelController'
+      ? Object.keys(levelSeams.vehiclePort).map(member => `vehicles.${member}`)
+      : [...contract.members].filter(member => member.includes('.'));
+    expect(nested, `${name} nested callable surfaces are completely declared`).toEqual(expectedNested.sort());
+  }
+  const controller = contractFile.statements.find(node => isInterfaceDeclaration(node) && node.name.text === 'LevelController');
+  if (!controller || !isInterfaceDeclaration(controller)) throw new Error('LevelController contract missing');
+  const vehicles = controller && isInterfaceDeclaration(controller)
+    ? controller.members.find(member => isPropertySignature(member) && isIdentifier(member.name) && member.name.text === 'vehicles')
+    : undefined;
+  expect(vehicles, 'LevelController.vehicles type exists').toBeDefined();
+  const controllerType = checker.getDeclaredTypeOfSymbol(checker.getSymbolAtLocation(controller.name)!);
+  const vehiclesSymbol = checker.getPropertiesOfType(controllerType).find(property => property.name === 'vehicles')!;
+  const vehicleType = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(vehiclesSymbol, controller));
+  const discovered = checker
+    .getPropertiesOfType(vehicleType)
+    .filter(
+      property =>
+        checker
+          .getNonNullableType(checker.getTypeOfSymbolAtLocation(property, vehiclesSymbol.valueDeclaration ?? controller!))
+          .getCallSignatures().length > 0,
+    )
+    .map(property => property.name)
+    .sort();
+  const declared = Object.keys(levelSeams.vehiclePort).sort();
+  expect(discovered, `every callable on the vehicle port has an explicit seam entry (${checker.typeToString(vehicleType)})`).toEqual(declared);
+
+  const owners = new Map<string, Set<string>>();
+  for (const source of program.getSourceFiles()) {
+    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    if (!level) continue;
+    function visit(node: ts.Node): void {
+      if (ts.isPropertyDeclaration(node) && node.name.getText() === 'vehicles' && node.initializer && ts.isObjectLiteralExpression(node.initializer))
+        for (const property of node.initializer.properties)
+          if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name)) {
+            const values = owners.get(property.name.text) ?? new Set<string>();
+            values.add(level!);
+            owners.set(property.name.text, values);
+          }
+      ts.forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  for (const [member, seam] of Object.entries(levelSeams.vehiclePort))
+    expect([...(owners.get(member) ?? [])].sort(), `LevelController.vehicles.${member} owners`).toEqual(seamLevelLabels(seam.levels));
+
+
+});
+
 test('single-level writers of public world systems fields stay on the shared allowlist', () => {
-  const durability = typedInterfaceImplementers('VehicleDurability');
-  expect(durability.outsideLevels, 'durability behavior lives in its level package').toEqual([]);
-  expect([...durability.owners].sort()).toEqual(seamLevelLabels(levelSeams.fields['systems.vehicles.durability'].levels));
   const writers = typedLevelFieldWriters();
   const singleWriter = [...writers]
     .filter(([, owners]) => owners.size === 1)
@@ -311,7 +372,7 @@ test('single-level writers of public world systems fields stay on the shared all
     singleWriter.filter(field => !Object.hasOwn(levelSeams.fields, field) && !sharedLevelData[field]),
     `single-level world system writers: ${singleWriter.map(field => `${field} (${[...(writers.get(field) ?? [])].join()})`).join(', ')}`,
   ).toEqual([]);
-  for (const [field, seam] of Object.entries(levelSeams.fields))
+  for (const [field, seam] of Object.entries(levelSeams.fields) as [string, { levels: readonly number[] }][])
     expect([...(writers.get(field) ?? [])].sort(), `${field} field owners`).toEqual(seamLevelLabels(seam.levels));
 });
 

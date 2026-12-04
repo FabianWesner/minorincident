@@ -35,31 +35,43 @@ export class L9Controller implements LevelController {
     boost: id => this.level.driving.boosting(id),
     held: id => this.level.driving.holding(id),
     scriptedRam: id => id === this.level.driving.state.busId,
-    staged: id => id === this.level.state.carId,
     afterDrive: () => this.level.driving.poseHatch(),
-    exitOffsets: () => {
-      const evacuation = this.level.driving.state;
-      return evacuation.evacuationAt !== null && evacuation.evacuationAt !== undefined && !evacuation.evacuationDone ? 8 : 4;
-    },
     exitFinishes: id => {
       const evac = this.level.driving.state;
       return evac.roster.includes(id) && evac.evacuationAt !== null;
     },
+    install: (id, on) => this.level.durability.install(id, on),
+    pushingProps: car => this.level.durability.pushingProps(car),
+    afterProps: () => this.level.durability.afterProps(),
+    canDriveAtZero: car => this.level.durability.canDriveAtZero(car),
+    exitBlocked: car => this.level.durability.exitBlocked(car),
+    destroyed: car => this.level.durability.destroyed(car),
+    beforePhysics: car => this.level.durability.beforePhysics(car),
+    absorbCrash: car => this.level.durability.absorbCrash(car),
+    permitsBoarding: car => this.level.durability.permitsBoarding(car),
+    contactImpulse: (car, impulse) => this.level.durability.contactImpulse(car, impulse),
+    releasedBoarder: (car, target, side, boarder) => this.level.durability.releasedBoarder(car, target, side, boarder),
+    clearObstacle: (car, obstacle) => this.level.durability.clearObstacle(car, obstacle),
+    speedShare: car => this.level.durability.speedShare(car),
+    damageState: car => this.level.durability.damageState(car),
   };
   prepare(): void {
     this.level.prepare();
+    this.level.syncVehicleData();
   }
   begin(): void {
     this.level.begin();
   }
   update(): void {
     this.level.update();
+    this.level.syncVehicleData();
   }
   end(): void {
     this.level.end();
   }
   onRestored(): void {
     this.level.rebuild();
+    this.level.syncVehicleData();
   }
   story() {
     return this.level.story();

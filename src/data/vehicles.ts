@@ -1,6 +1,6 @@
 export const vehicleBoardingTicks = 60;
-/** E31 shared APC durability, fixed ticks (60 Hz), distances measured from the hull. */
-export const apcDurability = {
+/** Shared armoured vehicle contact tuning, fixed ticks (60 Hz), distances measured from the hull. */
+export const armouredContacts = {
   contactDamage: 10,
   heavyImpactDamage: 10,
   elephantImpactDamage: 20,
@@ -16,15 +16,15 @@ export const apcDurability = {
   surroundQuadrants: 3,
   /** Ramming regular infected is free; heavy contacts cost a small amount, but never stall the hull. */
 } as const;
-/** L9 mission floor (PO 10-13): at 0 the APC keeps driving at this share of the healthy top speed until the scripted crash. */
-export const apcFloor = { speedShare: 0.6, overspeedDamp: 0.015, obstacleContactGap: 0.1, stages: [0.75, 0.5, 0.25, 0] as const } as const;
+/** Shared chassis damping on restored vehicles. */
+export const vehicleOverspeedDamp = 0.015;
 /** E09 tuning in SI units; +X forward, +Y up, +Z left. */
 export interface VehicleDef {
   /** Door centre in authored +X metres, shared by interaction and presentation. */
   doorX: number;
   /** Authored transport shell, independent of subsequent damage state. */
   bodyVariant?: string;
-  /** Armoured transport (the APC): its own durability (apcDurability, no progression armour), no boost, infected contacts resolve
+  /** Armoured transport (the APC): its own durability (armouredContacts, no progression armour), no boost, infected contacts resolve
    * as hull hits, seated people are inside its armour (no infected melee) and its driver's own rockets never damage it. */
   armoured?: true;
   /** A kinematic passenger ride resolves its swept contacts in its scripted driver. */

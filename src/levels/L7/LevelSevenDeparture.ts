@@ -7,7 +7,7 @@ import { survivorName } from '../../sim/missions/survivorName';
 import { l7Departure as cfg } from './data';
 import { l7Bus, l7CorridorAnchors } from './corridor';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
-import { emitEngine, stopEngine } from '../../sim/vehicles/ConvoySound';
+import { emitEngine, stopEngine } from '../../sim/vehicles/EngineSound';
 import { TickSlot } from '../../core/SimPhase';
 import { dist as distance } from '../../core/maths';
 import { l7EncountersOf } from './services';
