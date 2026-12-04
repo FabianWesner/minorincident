@@ -237,6 +237,13 @@ export class LevelTenEncounters {
   }
   /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`). */
   readonly ticks = cureEncounterTicks;
+  /** Upgrade a pre-F7 checkpoint seam: `pressureTick` was the encounter clock, always the checkpoint tick it is rebased to. */
+  migrate(value: unknown): unknown {
+    if (!value || typeof value !== 'object') return value;
+    const state = structuredClone(value) as Record<string, unknown>;
+    delete state.pressureTick;
+    return state;
+  }
   restore(value: unknown): void {
     const { died, ledger } = this.death;
     this.death = freshDeath();

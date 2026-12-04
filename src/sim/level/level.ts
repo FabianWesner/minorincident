@@ -106,7 +106,7 @@ export interface LevelPackage extends LevelPackageViews {
   readonly title: string;
   /** Per-level values that shared systems read through `world.rules` (the loaded level's, else the defaults). */
   readonly rules: LevelRules;
-  /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (resolves D-CURE itself). */
+  /** Build the mission graph from loaded district anchors. `districts` is set when called with a loaded world (resolves its district anchors itself). */
   mission(resolve: (district: DistrictId, anchor: string) => Anchor, districts: DistrictWorld | null): MissionDef;
   /** World services that live without or before the Mission. Runs at its fixed point in loadComposition, puts its services into
    *  `world.levelServices` before constructing them (they find each other there) and registers its own sim.tick listeners in

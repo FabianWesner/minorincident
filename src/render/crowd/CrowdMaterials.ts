@@ -136,7 +136,7 @@ export class CrowdMaterials {
   }
   /** The surface albedo: palette and atlas colours, the sick NPC skin, the eye mask and the gorilla's fur. */
   surfaceColor(look: BatchLook, spec: BatchSurface, baked: BakedBatch) {
-    const { asset, atlas, healthy, human, zooBoss, textured, infectedAtlas } = look;
+    const { asset, atlas, healthy, human, enclosureBoss, textured, infectedAtlas } = look;
     const { pairedAnimalSurface, feedbackState, parts, variant, dogPalette } = spec;
     const paletteColor = textured
       ? parts.y
@@ -219,7 +219,7 @@ export class CrowdMaterials {
     // under zoo moonlight while retaining its local value changes and shadows.
     // Keep red wound pixels saturated so exposed tissue reads at game zoom.
     const base =
-      zooBoss && animal === 'gorilla'
+      enclosureBoss && animal === 'gorilla'
         ? mix(
             authoredBase,
             vec3(luminance(authoredBase)).mul(vec3(0.72, 0.68, 0.61)),
@@ -233,7 +233,7 @@ export class CrowdMaterials {
   }
   /** Emission: burning eyes, the hue-keeping night fill, the hit flash and the charred look. */
   surfaceGlow(look: BatchLook, spec: BatchSurface, { albedo, base, eye, eyeDisc, eyeRadius, animal }: SurfaceColor) {
-    const { def, healthy, regularAlpha, zooBoss, infectedAtlas } = look;
+    const { def, healthy, regularAlpha, enclosureBoss, infectedAtlas } = look;
     const { feedbackState, variant, figureMask } = spec;
     const emission = healthy
       ? attribute('color', 'vec3')
@@ -243,7 +243,7 @@ export class CrowdMaterials {
         ? vec3(1, 0.04373, 0.02843)
             .mul(eyeDisc.select(eyeRadius.smoothstep(1, 0.15).mul(3).add(3), 3))
             .mul(regularAlpha ? 2 : 1)
-        : vec3(3, 0.25, 0.22).mul(zooBoss ? 2 : 1);
+        : vec3(3, 0.25, 0.22).mul(enclosureBoss ? 2 : 1);
     // Alpha eyes burn twice as bright as an ordinary infected's (night-readable 'this.state one is tough' cue).
     // alpha-white: the hit flash brightens the figure's own colours (glow ~ albedo x strength, about x2 on a
     // night-lit body at the 0.45 peak), easing off on pale swatches (bone, teeth) so they do not clip to white.
@@ -263,7 +263,7 @@ export class CrowdMaterials {
     // need no flat bounce; the zebra's white stripes already read under moonlight, while the
     // tan cats retain a smaller hue-preserving lift for low quality's simpler lighting.
     const animalFill = animal === 'lion' || animal === 'lioness' ? 0.1 : animal === 'zebra' ? 0.025 : animal === 'gorilla' ? 0.015 : 0.12;
-    const atlasFill = zooBoss
+    const atlasFill = enclosureBoss
       ? animalHue.mul(animalFill).mul(eye.oneMinus())
       : healthy && def.enclosureAnimal
         ? animalHue.mul(0.12)
@@ -292,7 +292,7 @@ export class CrowdMaterials {
   }
   /** The lit material with its moonlit rim and the night-fill uniforms of heavy looks, Alphas and zoo bosses. */
   surfaceMaterial(look: BatchLook, spec: BatchSurface, { eye }: SurfaceColor, { glow, charred, charredBase }: SurfaceGlow) {
-    const { asset, healthy, human, regularAlpha, zooBoss } = look;
+    const { asset, healthy, human, regularAlpha, enclosureBoss } = look;
     const { figureMask, shadowReceiver } = spec;
     const material =
       this.state.shading?.shaded(
@@ -313,10 +313,10 @@ export class CrowdMaterials {
     if (material instanceof PaletteMaterial) {
       const nightFill = assetView(asset)?.nightFill,
         nightHeavy = nightFill !== undefined;
-      material.animalNightRead.value = zooBoss ? 1 : 0;
-      material.figureRim.value = zooBoss ? 2 : regularAlpha ? 0.7 : 0.25;
-      material.figureFillNeutral.value = zooBoss || (human && !healthy && !regularAlpha) ? 1 : 0;
-      material.figureFill.value = zooBoss
+      material.animalNightRead.value = enclosureBoss ? 1 : 0;
+      material.figureRim.value = enclosureBoss ? 2 : regularAlpha ? 0.7 : 0.25;
+      material.figureFillNeutral.value = enclosureBoss || (human && !healthy && !regularAlpha) ? 1 : 0;
+      material.figureFill.value = enclosureBoss
         ? 0.08
         : regularAlpha || nightFill === 'armored'
           ? 0.25

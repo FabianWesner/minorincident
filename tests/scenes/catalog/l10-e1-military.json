@@ -18,7 +18,7 @@
       ]
     ]
   },
-  "cureEncounter": "military-breach",
+  "authoredEncounter": "military-breach",
   "actors": [
     {
       "id": "courier",

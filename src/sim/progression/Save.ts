@@ -195,32 +195,6 @@ function migrateSavedBodies(raw: unknown): unknown {
   }
   return out ?? raw;
 }
-/** v3 (wave 3 F7): checkpoint seams are their owners' plain state, rebased by the checkpoint's tick. A v2 resume record
- * drops the L10 encounter `pressureTick` (always the checkpoint tick), unwraps a boarding record `{ state, tick }` and
- * turns the L8 open-door tuples `[id, door]` into `{ id, door }`. Returns a migrated copy (the raw save is not mutated). */
-export function migrateResumeSeams(resume: unknown): unknown {
-  if (!record(resume)) return resume;
-  const out: Record<string, unknown> = { ...resume };
-  for (const key of ['current', 'checkpoint']) {
-    const checkpoint = out[key];
-    if (!record(checkpoint) || !record(checkpoint.seams)) continue;
-    const seams: Record<string, unknown> = {};
-    for (const [name, seam] of Object.entries(checkpoint.seams)) {
-      if (!record(seam)) {
-        seams[name] = seam;
-        continue;
-      }
-      const next: Record<string, unknown> = { ...seam };
-      delete next.pressureTick;
-      if (record(next.boarding) && record(next.boarding.state) && 'tick' in next.boarding) next.boarding = next.boarding.state;
-      if (Array.isArray(next.doors))
-        next.doors = next.doors.map(door => (Array.isArray(door) && door.length === 2 ? { id: door[0], door: door[1] } : door));
-      seams[name] = next;
-    }
-    out[key] = { ...checkpoint, seams };
-  }
-  return out;
-}
 /** Routine labels are serialized with civilians; migrate the former level-prefixed labels on loaded checkpoints. */
 function migrateRoutineAnchors(resume: Record<string, unknown>): Record<string, unknown> {
   let out: Record<string, unknown> | undefined;
@@ -263,7 +237,8 @@ function migrateResumeLighting(resume: Record<string, unknown>): Record<string, 
   }
   return out ?? resume;
 }
-/** v0 renamed level; v2 persists completion before navigation; v3 plain checkpoint seams (`migrateResumeSeams`). Existing v1 aftermath is retained; absent records keep level defaults. */
+/** v0 renamed level; v2 persists completion before navigation; v3 checkpoint seams are their owners' plain state, migrated by
+ * the owning level's resume codec or checkpoint seam. Existing v1 aftermath is retained; absent records keep level defaults. */
 export function migrate(raw: unknown): unknown {
   raw = migrateSavedBodies(raw);
   // Older saves may carry a now-retired desktop control choice. Keep them loadable, but
@@ -283,8 +258,7 @@ export function migrate(raw: unknown): unknown {
     raw = { ...rest, version: 1, unlockedLevel: level };
   }
   if (record(raw) && raw.version === 1) raw = { ...raw, version: 2 };
-  if (record(raw) && raw.version === 2)
-    raw = { ...raw, version: 3, ...(raw.levelResume === undefined ? {} : { levelResume: migrateResumeSeams(raw.levelResume) }) };
+  if (record(raw) && raw.version === 2) raw = { ...raw, version: 3 };
   if (record(raw) && raw.version === 3)
     raw = { ...raw, version: 3, unlockedLevel: raw.completedLevels === 6 && raw.unlockedLevel === 6 ? 7 : raw.unlockedLevel };
   raw = dropLegacyL3Weapons(raw);

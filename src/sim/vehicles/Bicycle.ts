@@ -37,7 +37,7 @@ export interface BicycleState {
   lockUntil: number;
   /**
    * The courier walked into mount range (moved while within it) since she was last out of range or in a story beat. Stand-to-mount
-   * counts only a stop after such an approach: standing still where a scene left her (the depot counter beside the parked bike)
+   * counts only a stop after such an approach: standing still where a scene left her (the parcel counter beside the parked bike)
    * must not mount it. Optional for older checkpoints.
    */
   approached?: boolean;
@@ -70,7 +70,7 @@ const inPolygon = (p: Vec2, poly: readonly Vec2[]): boolean => {
 export class Bicycle {
   private claimedAt = -Infinity;
   readonly noBikeZones: NoBikeZone[] = [];
-  /** Points where an empty-handed rider dismounts and parks the bike in view (the depot: the parcel is carried afterwards). */
+  /** Points where an empty-handed rider dismounts and parks the bike in view (the parcel stop: the parcel is carried afterwards). */
   readonly parkPoints: { x: number; z: number; radius: number; spot?: Vec2 }[] = [];
   private mountedInPark = false;
   private id = -1;
@@ -232,13 +232,13 @@ export class Bicycle {
       return frame;
     }
     if (b.motorbike && this.world.tick % 6 === 0) emitEngine(this.world, bike.id, Math.abs(b.speed), true);
-    // Arriving at the depot without the parcel: she hops off and the bike is parked visibly right there.
+    // Arriving at the parcel stop without the parcel: she hops off and the bike is parked visibly right there.
     const park = this.parkPoints.find(p => dHypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
     const inPark = !!park;
     if (!inPark) this.mountedInPark = false;
     else if (!this.mountedInPark && !player.survivor?.carrying) {
       this.dismount(bike, player);
-      // The depot has a clear curb spot beside the counter approach, within remount reach after hand-over.
+      // The parcel stop has a clear curb spot beside the counter approach, within remount reach after hand-over.
       if (park?.spot && this.clearAt(park.spot.x, park.spot.z, Math.PI / 2)) {
         Object.assign(bike.transform, park.spot, {
           y: this.world.systems.districts?.pavingHeight(park.spot.x, park.spot.z) ?? 0,
@@ -302,7 +302,7 @@ export class Bicycle {
     // Stand-to-mount is "walk up to the bike and stop", never "stay where you already were".
     const mountRange = b.motorbike ? MOTORBIKE_MOUNT_RANGE : MOUNT_RANGE;
     b.approached = d <= mountRange && (b.approached === true || !still);
-    // At the depot the courier waits for the parcel, rather than immediately auto-mounting the parked bike.
+    // At the parcel stop the courier waits for the parcel, rather than immediately auto-mounting the parked bike.
     const waitingAtDepot =
       !player.survivor?.carrying && this.parkPoints.some(p => dHypot(p.x - player.transform.x, p.z - player.transform.z) <= p.radius);
     b.standTicks = d <= mountRange && still && b.armed && b.approached && !waitingAtDepot ? b.standTicks + 1 : 0;

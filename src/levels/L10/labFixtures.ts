@@ -7,9 +7,15 @@ import { megaAlpha } from '../../data/megaAlpha';
 import type { Point } from '../../content/districts/types';
 import type { LabCureProbe, LabFixtureHost, LabFixtureSpec, LabGunProbe, LevelSceneSpec } from '../../sim/level/labFixture';
 import type { SimWorld } from '../../sim/root/SimWorld';
+import type { EntitySnapshot } from '../../sim/world/types';
 import { cure, curePursuitRoute } from './district';
 import { levelTenMission } from './mission';
 import { l10Of } from './access';
+import { cureEncounters, cureEncounterSlots, cureEncounterSpot } from './encounters';
+import { cureReached } from './CureFront';
+import type { LabCureSampleHost, LabEncounterHost, LabFixtureActor } from '../../sim/level/labFixture';
+import type { NavGrid } from '../../sim/nav/NavGrid';
+import { dHypot } from '../../core/deterministicMath';
 
 export const cureScene = { console: 'cure-console', crash: 'cure-crash' } as const;
 
@@ -158,8 +164,103 @@ export function setupFixture(world: SimWorld, spec: LabFixtureSpec, host: LabFix
   if (spec.cureProgression) setupCureProgression(world, spec, spec.cureProgression, host);
 }
 
+/** The authored encounter appended to a Scene Lab scene: its roles at their authored slots. */
+export function encounterActors(id: string): LabFixtureActor[] {
+  const group = cureEncounters.find(g => g.id === id);
+  if (!group) return [];
+  return cureEncounterSlots(group).map(slot => ({
+    id: slot.key,
+    kind: 'infected',
+    archetype: slot.archetype,
+    at: [slot.x, slot.z],
+    yaw: 180,
+  }));
+}
+
+/** A clear spawn point for an encounter member; the assault's wider surround needs the longer search. */
+export function encounterPlace(
+  nav: NavGrid,
+  slot: { x: number; z: number; archetype: string },
+  id: string,
+): { x: number; z: number } | null {
+  return cureEncounterSpot(nav, slot, () => true, id === 'dispersal-assault' ? 129 : 17);
+}
+
+/** The assault's members start hunting the courier, as the production wave does. */
+export function encounterSpawned(_world: SimWorld, entity: EntitySnapshot, id: string): void {
+  if (id === 'dispersal-assault' && entity.infected) entity.infected.state = 'chase';
+}
+
+export const encounterTool: LabEncounterHost = { actors: encounterActors, place: encounterPlace, spawned: encounterSpawned };
+
+/** The finale's Scene Lab probe: charge hold, cure front, mist, epilogue, title/credits and the Mega pursuit distance. */
+export function sampleCure(world: SimWorld, stats: LabCureProbe, host: LabCureSampleHost): void {
+  const mission = world.systems.missions,
+    player = world.entities.get(1);
+  if (!mission || !player) return;
+  const state = mission.state,
+    console = mission.def.anchors[cureScene.console];
+  const distance = console ? dHypot(player.transform.x - console.x, player.transform.z - console.z) : Infinity;
+  const charge = state.counters['charge-ticks'] ?? 0,
+    phase = state.epilogue?.phase ?? null;
+  if (state.states['charge-active'] && !state.states['cure-released']) {
+    if (distance <= 25) {
+      stats.insideFrames++;
+      if (
+        stats.last &&
+        stats.last.charge > 0 &&
+        stats.last.charge < 3600 &&
+        state.steps.hold.status === 'active' &&
+        charge !== stats.last.charge + 1
+      )
+        stats.insideMisses++;
+    } else {
+      stats.outsideFrames++;
+      stats.outsideAdvance += Math.max(0, charge - (stats.last?.charge ?? charge));
+    }
+    if (Math.abs(distance - 25) <= 0.15) stats.boundaryFrames++;
+  }
+  for (const actor of host.actors) {
+    const e = world.entities.get(actor.entity);
+    if (!e) continue;
+    if (actor.kind !== 'infected') {
+      stats.health[actor.id] ??= e.health.current;
+      stats.healthyDamage = Math.max(stats.healthyDamage, stats.health[actor.id] - e.health.current);
+    } else if (state.cureFront && cureReached(state.cureFront, e.transform) && e.health.current > 0) stats.lateDeaths++;
+  }
+  if (
+    phase === 'title' &&
+    !host.campaignRoot.hidden &&
+    host.campaignRoot.querySelector('[data-testid=epilogue-title]')?.textContent === 'Minor Incident'
+  )
+    stats.titleFrames++;
+  if (phase === 'credits' && !host.campaignRoot.hidden && host.campaignRoot.querySelector('.credits-roll'))
+    stats.creditsFrames++;
+  if (phase === 'playable' && stats.last)
+    stats.playableTravel += dHypot(player.transform.x - stats.last.x, player.transform.z - stats.last.z);
+  const puffs = host.puffs();
+  if (state.cureFront) stats.mistPuffs = Math.max(stats.mistPuffs, puffs);
+  if (puffs > (host.tier === 'low' ? 120 : 400)) stats.smokeOverBudget++;
+  const fan = host.machinery();
+  if (
+    fan?.active &&
+    stats.last &&
+    Object.entries(fan.angles).some(([key, angle]) => key.includes('fan') && angle !== stats.last!.angles[key])
+  )
+    stats.fanFrames++;
+  stats.chargeTicks = charge;
+  stats.radius = state.cureFront?.radius ?? 0;
+  stats.survivors = state.epilogue?.survivors.length ?? 0;
+  stats.pullScale = host.epilogueScale();
+  if (host.frame % 60 === 0)
+    stats.samples.push({ frame: host.frame, charge, distance, radius: stats.radius, phase, fanLevel: fan?.level ?? 0 });
+  stats.last = { x: player.transform.x, z: player.transform.z, charge, angles: fan?.angles ?? {} };
+}
+
 declare module '../../sim/level/labFixture' {
   interface LevelSceneSpec {
+    /** An authored finale encounter (`cureEncounters` id) appended with its roles at their authored slots. */
+    authoredEncounter?: string;
     /** L10 Mega Alpha: the shipped MegaPursuit with its one Mega (actor `id`, default `mega`) introduced at `at`. Optional authored
      * `route` (nodes/links) and a `resident` box: outside it the pursuit runs coarse (off-region, the L9-S4 seam). `metrics.megaAlpha`. */
     megaAlpha?: { id?: string; at: Point; route?: PursuitRoute | 'cure'; resident?: [Point, Point] };

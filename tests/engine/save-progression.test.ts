@@ -30,6 +30,7 @@ import { levelAt } from '../../src/sim/level/level';
 import { campaignLoadout, restoreSelectedAction } from '../../src/sim/progression/apply';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { recordL8Transport } from '../../src/levels/L8/transport';
+import { migrateL8Seam } from '../../src/levels/L8/saveRecord';
 import { commitCrossingHandover } from '../../src/levels/L9/crossingHandover';
 import { decodeSave, encodeSave, migrate, SaveStore, validateSave } from '../../src/sim/progression/Save';
 import { migrateCureResume } from '../../src/levels/L10/cureSave';
@@ -37,6 +38,7 @@ import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { l1Of } from '../../src/levels/L1/access';
 import { debugFlagEnabled } from '../../src/ui/debugFlag';
 import { loadLevel } from '../../tools/sim-runner/load';
+import { readFixture } from '../../tools/qa/fixture-io';
 import { cureHangarWeapons, levelTenMission } from '../../src/levels/L10/mission';
 import { surrenderHeavyWeapons } from '../../src/levels/L8/L8Gate';
 import { weaponKey } from '../../src/data/weaponKeys';
@@ -1340,13 +1342,9 @@ test('save migration: a saved mission lighting preset under its former level nam
   expect(raw.levelResume.current.state.timeOfDay, 'the raw save is not mutated').toBe('L6');
 });
 
-test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwrapped boarding, L8 door records); an old L10 resume loads', async () => {
+test('save migration v2 -> v3: the L10 resume migrates its own encounter seam; an old L10 resume loads', async () => {
   const seams = {
     l10Encounters: { spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0, pressureTick: 900 },
-    l8: {
-      doors: [['door-a', { x: 1, z: 2, at: 700 }]],
-      boarding: { state: { entering: { 5: 880 }, lastEnterAt: 850, progress: {} }, tick: 900 },
-    },
   };
   const raw = {
     version: 2,
@@ -1359,7 +1357,7 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
       },
       checkpoint: {
         tick: 600,
-        seams: { l8: { doors: [] } },
+        seams: { l10Encounters: { spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0, pressureTick: 600 } },
         entities: [{ id: 9, civilian: { schedule: [{ anchor: 'l1/chat' }, { anchor: 'l1/seat' }, { anchor: 'l1/flowers' }] } }],
       },
     },
@@ -1374,11 +1372,7 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
   };
   expect(migrated.version).toBe(3);
   expect(migrated.levelResume.current.seams.l10Encounters).toEqual({ spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 });
-  expect(migrated.levelResume.current.seams.l8).toEqual({
-    doors: [{ id: 'door-a', door: { x: 1, z: 2, at: 700 } }],
-    boarding: { entering: { 5: 880 }, lastEnterAt: 850, progress: {} },
-  });
-  expect(migrated.levelResume.checkpoint.seams).toEqual({ l8: { doors: [] } });
+  expect(migrated.levelResume.checkpoint.seams).toEqual({ l10Encounters: { spawned: {}, medkits: {}, weapons: {}, assaultTicks: 0 } });
   expect(migrated.levelResume.level).toBe('L10');
   expect(migrated.levelResume.current.entities[0].civilian.schedule.map(item => item.anchor)).toEqual([
     'civ/walk',
@@ -1407,6 +1401,42 @@ test('save migration v2 -> v3: plain checkpoint seams (no L10 pressureTick, unwr
     expect(world.tick).toBe(decoded.save.levelResume!.current.tick);
     for (let i = 0; i < 120; i++) world.update();
     expect(world.systems.missions!.state.phase).toBe('playing');
+  } finally {
+    world.dispose();
+  }
+}, 120_000);
+
+test('save migration: an old L8 checkpoint seam (door tuples) restores and saves in the current shape', async () => {
+  expect(
+    (migrateL8Seam({ doors: [['door-b', { x: 3, z: 4, at: 5 }]], boarding: { state: { boarded: [7] }, tick: 900 }, tick: 900 }) as {
+      boarding: unknown;
+    }).boarding,
+    'the wrapped boarding record is unwrapped',
+  ).toEqual({ boarded: [7] });
+  const fixture = readFixture('tests/fixtures/saves/qa/l8-before-gorilla.json.br'),
+    resume = structuredClone(fixture.resume) as {
+      current: { seams: Record<string, Record<string, unknown>> };
+      checkpoint: { seams: Record<string, Record<string, unknown>> };
+    };
+  for (const key of ['current', 'checkpoint'] as const) {
+    const seam = (resume[key].seams.l8 = {
+      ...resume[key].seams.l8,
+      tick: 900,
+      doors: [['door-a', { x: 1, z: 2, at: 700 }]],
+    });
+    expect(Array.isArray((seam.doors as unknown[])[0]), 'the old tuple shape is what loads').toBe(true);
+  }
+  const world = await loadLevel('L8', 1, fixture.campaign);
+  try {
+    const mission = world.systems.missions!;
+    mission.begin();
+    mission.loadResume(resume as Parameters<typeof mission.loadResume>[0]);
+    expect(world.doors.opened.get('door-a'), 'the old door tuple restored through the L8 seam').toMatchObject({ x: 1, z: 2 });
+    const seams = mission.saveResume().current.seams as Record<string, Record<string, unknown>>,
+      seam = seams.l8;
+    expect(seam, 'the L8 seam owns its payload').toBeDefined();
+    expect(seam).not.toHaveProperty('tick');
+    expect(seam.doors).toEqual([{ id: 'door-a', door: { x: 1, z: 2, at: 700 } }]);
   } finally {
     world.dispose();
   }

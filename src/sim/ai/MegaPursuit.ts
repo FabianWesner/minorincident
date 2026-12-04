@@ -387,7 +387,7 @@ export class MegaPursuit {
       if (held !== undefined) return held;
     }
     const pressure = this.options.route?.pressure;
-    // D-CURE progresses east along its authored R6/R7 delivery approach.
+    // The route progresses east along its authored delivery approach.
     const pressured = !!pressure && this.nodes.size > 0 && this.graph.nearestNode(s.target).x >= this.nodes.get(pressure.from)!.x;
     if (
       !this.resident(e.transform.x, e.transform.z) ||

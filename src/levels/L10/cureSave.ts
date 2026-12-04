@@ -179,7 +179,11 @@ export function migrateCureResume(raw: unknown): unknown {
   const copy = structuredClone(raw);
   for (const name of ['current', 'checkpoint']) {
     const checkpoint = copy[name];
-    if (!record(checkpoint) || !record(checkpoint.state) || !record(checkpoint.state.states)) continue;
+    if (!record(checkpoint)) continue;
+    // Pre-F7 seams carried the encounter's own clock, always the checkpoint tick it is rebound to.
+    if (record(checkpoint.seams))
+      for (const seam of Object.values(checkpoint.seams)) if (record(seam)) delete seam.pressureTick;
+    if (!record(checkpoint.state) || !record(checkpoint.state.states)) continue;
     // Mission state fields deleted in F8 (always null / [] / unread).
     delete checkpoint.state.deadlineTicks;
     delete checkpoint.state.killedBosses;

@@ -249,14 +249,14 @@ export class Barricades {
     }
   }
   /** E24 service leaf uses the same HP, blocker, attack and checkpoint lifecycle as a brace. */
-  closeServiceGate(id: number, hp: number): void {
+  closeGate(id: number, hp: number): void {
     const e = this.world.entities.get(id);
     if (!e?.barricade || e.barricade.intact) return;
     e.barricade.slot.initialHp = hp;
     this.build(e, hp);
   }
   /** Props pushed against a closed metro leaf add their normal E26 HP once. */
-  braceServiceGate(id: number): void {
+  braceGate(id: number): void {
     const e = this.world.entities.get(id),
       b = e?.barricade;
     if (!e || !b?.intact || !barricadeTraitsOf(e.archetype, b.slot.groupId).hunterTarget) return;

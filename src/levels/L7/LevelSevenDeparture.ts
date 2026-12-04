@@ -392,8 +392,11 @@ type LegacyDepartureSnapshot = Omit<DepartureSnapshot, 'boarding'> & {
 };
 
 /** Old mid-boarding checkpoints: the boarded, entering and walked-through followers, the door-step origins, the admission
- * clock and the stall marks move into the boarding state (queue spots are re-assigned from the roster slots). */
+ * clock and the stall marks move into the boarding state (queue spots are re-assigned from the roster slots). A pre-F7 seam
+ * wrapped the record as `{ state, tick }`; its tick was the seam clock the checkpoint rebase replaces. */
 export function migrateDeparture(saved: LegacyDepartureSnapshot): DepartureSnapshot {
+  const wrapped = saved.boarding as unknown as { state?: BoardingState; tick?: number } | undefined;
+  if (wrapped && typeof wrapped === 'object' && 'state' in wrapped) saved = { ...saved, boarding: wrapped.state };
   if (saved.boarding) return saved as DepartureSnapshot;
   const { boarded, entering, assisting, lastEnterAt, ...state } = saved.state;
   const boarding: BoardingState = {

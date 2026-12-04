@@ -199,7 +199,7 @@ export class InteractionView extends Group {
     };
   }
   /** Warm every service-gate detail tier before the level begins; later swaps use the registry's cached prototypes. */
-  async prewarmServiceGates(): Promise<() => void> {
+  async prewarmGates(): Promise<() => void> {
     const lods: AssetQuality[] = this.low ? ['lod1', 'lod2'] : ['lod0', 'lod1', 'lod2'];
     const models = await Promise.all(lods.map(lod => this.registry.loadAsset('prop.service-gate', lod)));
     for (const model of models) {
