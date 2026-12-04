@@ -3,7 +3,6 @@ export interface BarricadeTraits {
   braceHeightFactor: number;
   lungeRecoveryTicks: number;
   attackCooldownTicks: number;
-  hunterTarget: boolean;
   vault: { maxHeight: number; climbers: readonly string[] } | null;
   render: { asset: string; yScale: number; hinge: string | null; skip: boolean };
 }
@@ -12,7 +11,6 @@ const ordinary: BarricadeTraits = {
   braceHeightFactor: 0.8,
   lungeRecoveryTicks: 30,
   attackCooldownTicks: 0,
-  hunterTarget: false,
   vault: null,
   render: { asset: 'prop.barricade', yScale: 0, hinge: null, skip: false },
 };

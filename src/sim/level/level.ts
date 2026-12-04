@@ -233,6 +233,8 @@ export interface LevelFollowerHooks {
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
 export interface LevelInfectedHooks {
+  /** Select an authored obstacle for a human infected's pursuit. */
+  pursuitObstacle?(world: SimWorld, target: EntitySnapshot): boolean;
   /** Keep an encounter actor out of population retirement and slot yielding. */
   retainPopulationActor?(world: SimWorld, entity: EntitySnapshot): boolean;
   /** Object selection profile for an authored projectile source. */

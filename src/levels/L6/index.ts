@@ -23,7 +23,6 @@ const serviceGateTraits: BarricadeTraits = {
   braceHeightFactor: 0.25,
   lungeRecoveryTicks: 0,
   attackCooldownTicks: 60,
-  hunterTarget: true,
   vault: null,
   render: { asset: 'prop.service-gate', yScale: 1, hinge: 'gate', skip: false },
 };

@@ -28,7 +28,6 @@ registerBarricadeTraits({ 'l4.wire-wall': {
     braceHeightFactor: 0.8,
     lungeRecoveryTicks: 30,
     attackCooldownTicks: 0,
-    hunterTarget: false,
     vault: {
       maxHeight: 1.12,
       climbers: l4InfectedArchetypes,
