@@ -39,3 +39,7 @@ Remaining design audit: the current group registration uses `l4-wall` as a looku
 ## Follow-up audit
 
 Removed the redundant L6 group registration: real L6 gate entities already carry `l6.service-gate`, so their trait lookup does not need a group override. L4's climber list now reuses `l4InfectedArchetypes` rather than duplicating it. Both TypeScript projects and the 19 architecture checks pass after these edits. The earlier synthetic capture used the removed group alias and therefore does not prove the actual archetype render path; a replacement capture is still required. The L4 group lookup and one-archetype behavior switches remain to be redesigned under the brief's seam/data rule, and the final full gate must be rerun after that work.
+
+## Production L6 gate capture
+
+The existing `tests/scenes/catalog/qa-l6-po-gate.json` fixture ran headlessly on WebGL2 after the redundant L6 group registration was removed. It loads the production L6 mission and `l6.service-gate` archetype. The scene passed its console and frame checks; `/private/tmp/r10-l6-production/shot-0029.png` was inspected and shows the lit gate in the tunnel with its interaction prompt. The scene also reported 129 static pairs, 2 actor hits and 1 piercing in its clipping metrics; those counts are not gated by this fixture and were not compared with main.
