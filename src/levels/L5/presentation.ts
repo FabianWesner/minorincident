@@ -79,9 +79,9 @@ export const levelFivePresentation: LevelPresentation = {
     // one on the first-rescue route (Mr. Okafor in the church) until he is found; before anyone is found it points at
     // the first survivor on the route (Mia), so the opening search has a direction.
     marker: mission => {
-      if (mission.def.id !== 'L5' || mission.state.steps.look?.status !== 'active') return undefined;
-      const l5 = mission.state.l5,
-        [first, next] = l5Rescue.firstRescue.route;
+      const l5 = mission.state.l5;
+      if (!l5 || mission.state.steps.look?.status !== 'active') return undefined;
+      const [first, next] = l5Rescue.firstRescue.route;
       if (
         l5 &&
         first &&

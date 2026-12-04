@@ -103,8 +103,8 @@ export class Vehicles {
     return this.vehiclePolicy;
   }
   /** The level's terrain cap and the damage floor compose once, including damage/checkpoint rebuilds. */
-  private speedShare(car: Car): number {
-    return this.policy?.speedCap?.(car) ?? 1;
+  private speedScale(car: Car): number {
+    return this.policy?.speedScale?.(car) ?? 1;
   }
   canInteract(): boolean {
     if (this.active != null) return !this.policy?.exitBlocked?.(this.cars.get(this.active)) && !this.policy?.locked?.(this.active);
@@ -210,7 +210,7 @@ export class Vehicles {
         drive.throttle = drive.steer = 0;
         drive.brake = true;
       }
-      car.physics.speedCap = this.speedShare(car);
+      car.physics.speedScale = this.speedScale(car);
       this.policy?.beforePhysics?.(car);
       this.impacts(car);
       car.physics.prePhysics();
@@ -482,7 +482,7 @@ export class Vehicles {
     const state = car.entity.vehicle!,
       ratio = car.entity.health.current / car.entity.health.max;
     if (this.policy?.damageState?.(car)) {
-      car.physics.speedCap = this.speedShare(car);
+      car.physics.speedScale = this.speedScale(car);
       return;
     }
     if (state.damage === 'exploded') return;
@@ -698,7 +698,7 @@ export class Vehicles {
       });
     });
     if (fixedContact) return;
-    const floor = Math.min(physics.def.topSpeed * 0.9, physics.def.topSpeed * physics.speedCap);
+    const floor = Math.min(physics.def.topSpeed * 0.9, physics.def.topSpeed * physics.speedScale);
     if (physics.speed >= floor) return;
     const c = dCos(car.entity.transform.yaw),
       s = dSin(car.entity.transform.yaw),
@@ -835,7 +835,7 @@ export class Vehicles {
         true,
       );
       this.cars.set(entity.id, { entity, physics, doorTicks: 0, noEnterUntil: this.world.tick, hits: new Map(), crashAt: this.world.tick });
-      physics.speedCap = this.speedShare(this.cars.get(entity.id)!);
+      physics.speedScale = this.speedScale(this.cars.get(entity.id)!);
       if (state.driver === 1) this.active = entity.id;
     }
     this.world.entities.get(1)!.hidden = this.active !== null;

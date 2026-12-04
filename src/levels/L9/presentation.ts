@@ -59,8 +59,9 @@ export const levelNinePresentation: LevelPresentation = {
   objective: {
     // One fixed destination for each driving sub-objective; it changes only when the evacuation stage completes.
     marker: mission => {
-      if (mission.def.id !== 'L9' || l9Of(mission)?.state.phase !== 'driving') return undefined;
-      const drv = l9Of(mission)!.driving.state,
+      const crash = l9Of(mission);
+      if (crash?.state.phase !== 'driving') return undefined;
+      const drv = crash.driving.state,
         b = l9Course.bridge,
         e = l9Course.evacuation;
       return drv.evacuationDone ? { x: (b.x + b.endX) / 2, z: 0, radius: b.halfZ } : { x: e.x, z: e.z, radius: e.radius - 2 };

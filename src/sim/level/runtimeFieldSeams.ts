@@ -1,4 +1,9 @@
-/** Exact owners of package-supplied runtime records read by shared code. This table is the runtime-field section of levelSeams; the architecture guard independently discovers and checks every listed owner. */
+/**
+ * Exact owners of package-supplied runtime records read by shared code. This table is the runtime-field section of
+ * levelSeams; the architecture guard independently discovers and checks every listed owner. Only non-contract records
+ * belong here: a LevelController or LevelCampaign member and its sub-members are declared in `controllerContracts`
+ * (seams.ts), never split into this file.
+ */
 export const runtimeFieldSeams = {
   'src/sim/world/types.ts:EntitySnapshot.hidden': {
     levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -712,9 +717,5 @@ export const runtimeFieldSeams = {
   'src/sim/level/level.ts:LevelInteraction.ring': {
     levels: [10],
     reason: 'L10 supplies the ring presentation for its authored console-hold interaction.',
-  },
-  'src/sim/level/level.ts:LevelCampaign.autosave.checkpointSet': {
-    levels: [10],
-    reason: 'L10 saves its live campaign when an authored finale checkpoint is set.',
   },
 } as const;

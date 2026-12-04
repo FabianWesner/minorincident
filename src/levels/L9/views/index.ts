@@ -10,7 +10,7 @@ function passengerAttention(host: LevelViewHost): LevelView {
   const speakers = new Set<number>();
   const sync = (): void => {
     speakers.clear();
-    const driving = host.world.level?.id === 'L9' ? l9Of(host.world.systems.missions)?.driving.state : undefined;
+    const driving = l9Of(host.world.systems.missions)?.driving.state;
     if (driving) for (const id of [driving.samId, ...driving.roster]) if (speakingNpc(host.world, id)) speakers.add(id);
     host.presentSpeakingPassengers(speakers);
   };
@@ -42,11 +42,11 @@ class LevelNineCamera implements LevelView {
     const stowed = ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase);
     const downed = ['fall', 'impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(phase);
     this.host.presentCourierStage(pose && (stowed || downed) ? { pose, stowed, downed } : undefined);
-    if (world.level?.id === 'L9' && bus?.busId && (bus.busRamAt ?? 0) <= world.tick) this.host.vfx()?.cancelTelegraphsFrom(bus.busId);
+    if (bus?.busId && (bus.busRamAt ?? 0) <= world.tick) this.host.vfx()?.cancelTelegraphsFrom(bus.busId);
   }
   async prewarm(): Promise<void> {
     const { world } = this.host;
-    const id = world.level?.id === 'L9' ? l9Of(world.systems.missions)?.state.carId : undefined;
+    const id = l9Of(world.systems.missions)?.state.carId;
     if (id !== undefined) await this.host.prewarmVehicleWreck(id);
   }
   camera({ steering }: LevelCameraFrame): void {
@@ -67,7 +67,7 @@ class LevelNineCamera implements LevelView {
 export const levelNineViews: LevelViews = {
   hudWidget: vehicleWidget,
   create: (host, stage) => {
-    if (stage === 'early' && host.world.level?.id === 'L9') return [passengerAttention(host)];
+    if (stage === 'early') return [passengerAttention(host)];
     if (stage !== 'actors') return [];
     const views: LevelView[] = [new LevelNineCamera(host)];
     if (host.world.scenario === 'L9' && host.materials) {

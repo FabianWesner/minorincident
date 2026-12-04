@@ -10,10 +10,10 @@ import { L2Props } from './L2Props';
 /** Submit the fire truck's crew before vehicle animation and loading warm-up. */
 function fireTruckCrew(host: LevelViewHost): LevelView {
   const sync = (): void => {
-    const vehicle = host.vehicles(), state = host.world.level?.id === 'L2' ? host.world.systems.missions?.state.l2 : undefined;
+    const vehicle = host.vehicles(), state = host.world.systems.missions?.state.l2;
     if (vehicle) vehicle.presentedCrew = state ? { id: state.truckId, crewIds: state.crewIds, seated: !!state.seated } : undefined;
     const transition = host.world.systems.vehicles?.transition;
-    const car = transition && host.world.level?.id === 'L2' ? host.world.systems.vehicles?.cars.get(transition.carId) : undefined;
+    const car = transition ? host.world.systems.vehicles?.cars.get(transition.carId) : undefined;
     if (!car || transition?.kind !== 'enter') { host.presentBoardingRoute([]); return; }
     const p = car.entity.transform, def = car.physics.def, c = Math.cos(p.yaw), s = Math.sin(p.yaw);
     const rearX = p.x - c * (def.length / 2 + 0.8), rearZ = p.z + s * (def.length / 2 + 0.8);
@@ -34,7 +34,7 @@ class LevelTwoCamera implements LevelView {
   }
   overlay(): void {
     const world = this.host.world, market = world.systems.missions?.state.l2, districts = this.host.districts();
-    if (world.level?.id !== 'L2' || !market || !districts) return;
+    if (!market || !districts) return;
     districts.marketDoors(market.doorsOpenAt > 0 && world.tick >= market.doorsOpenAt);
     districts.occlusion.marketRescueCutaway = market.atDoorsAt > 0 && market.released < market.trappedIds.length;
   }

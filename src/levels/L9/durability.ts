@@ -10,14 +10,14 @@ import { dCos, dSin } from '../../core/deterministicMath';
 import { armouredContacts, vehicleOverspeedDamp } from '../../data/vehicles';
 /** Crossing-owned floor, stage and obstacle contact tuning. */
 export const crossingVehicleTuning = {
-  speedShare: 0.6,
+  speedScale: 0.6,
   obstacleContactGap: 0.1,
   stages: [0.75, 0.5, 0.25, 0] as const,
 } as const;
 
 export class CrossingDurability {
   constructor(private readonly world: SimWorld) {}
-  vehiclePolicy(): Pick<LevelVehiclePolicy, 'install' | 'pushingProps' | 'afterProps' | 'canDriveAtZero' | 'exitBlocked' | 'destroyed' | 'beforePhysics' | 'absorbCrash' | 'permitsBoarding' | 'contactImpulse' | 'releasedBoarder' | 'clearObstacle' | 'speedCap' | 'damageState'> {
+  vehiclePolicy(): Pick<LevelVehiclePolicy, 'install' | 'pushingProps' | 'afterProps' | 'canDriveAtZero' | 'exitBlocked' | 'destroyed' | 'beforePhysics' | 'absorbCrash' | 'permitsBoarding' | 'contactImpulse' | 'releasedBoarder' | 'clearObstacle' | 'speedScale' | 'damageState'> {
     return crossingVehiclePolicy(() => this);
   }
   install(id: number, on = true): void {
@@ -31,9 +31,9 @@ export class CrossingDurability {
     }
     car.physics.overspeedDamp = vehicleOverspeedDamp;
   }
-  speedShare(car: Car): number {
+  speedScale(car: Car): number {
     if (!car.entity.vehicle!.floor) return 1;
-    let share = crossingVehicleTuning.speedShare + ((1 - crossingVehicleTuning.speedShare) * car.entity.health.current) / car.entity.health.max;
+    let share = crossingVehicleTuning.speedScale + ((1 - crossingVehicleTuning.speedScale) * car.entity.health.current) / car.entity.health.max;
     const capMs = vehicleSurfaceCap(this.world, car.entity);
     if (capMs !== undefined) share *= capMs / car.physics.def.topSpeed;
     return share;
@@ -205,8 +205,8 @@ export class CrossingDurability {
 
 export function crossingVehiclePolicy(
   owner: () => CrossingDurability,
-  speedCap: (car: Car) => number | undefined = car => owner().speedShare(car),
-): Pick<LevelVehiclePolicy, 'install' | 'pushingProps' | 'afterProps' | 'canDriveAtZero' | 'exitBlocked' | 'destroyed' | 'beforePhysics' | 'absorbCrash' | 'permitsBoarding' | 'contactImpulse' | 'releasedBoarder' | 'clearObstacle' | 'speedCap' | 'damageState'> {
+  speedScale: (car: Car) => number | undefined = car => owner().speedScale(car),
+): Pick<LevelVehiclePolicy, 'install' | 'pushingProps' | 'afterProps' | 'canDriveAtZero' | 'exitBlocked' | 'destroyed' | 'beforePhysics' | 'absorbCrash' | 'permitsBoarding' | 'contactImpulse' | 'releasedBoarder' | 'clearObstacle' | 'speedScale' | 'damageState'> {
   return {
     install: (id, on) => owner().install(id, on),
     pushingProps: car => owner().pushingProps(car),
@@ -220,7 +220,7 @@ export function crossingVehiclePolicy(
     contactImpulse: (car, impulse) => owner().contactImpulse(car, impulse),
     releasedBoarder: (car, target, side, boarder) => owner().releasedBoarder(car, target, side, boarder),
     clearObstacle: (car, obstacle) => owner().clearObstacle(car, obstacle),
-    speedCap,
+    speedScale,
     damageState: car => owner().damageState(car),
   };
 }

@@ -45,11 +45,11 @@ class ZooMissionUI implements LevelView {
   private readonly starts = new Map<number, readonly { x: number; z: number }[]>();
   private readonly spokenClips = new Map<number, SpokenStoryClip>();
   constructor(private readonly host: LevelViewHost) {
-    this.vehicles = host.world.level?.id === 'L8' ? host.vehicles() : null;
+    this.vehicles = host.vehicles();
     this.vehicles?.selectOccupantPrewarmVehicle(l8Of(host.world.systems.missions)?.state.carId);
     const ui = host.missionUI();
     this.stop = ui?.onUpdated(frame => {
-      if (host.world.level?.id === 'L8' && frame.mission.def.id === 'L8' && frame.mission.state.phase === 'retry' && frame.mission.state.failure === 'target-destroyed')
+      if (frame.mission.state.phase === 'retry' && frame.mission.state.failure === 'target-destroyed')
         ui.setRetryFailure(frame.mission, 'The armored vehicle was destroyed');
       if (frame.mission.state.phase === 'playing' && frame.objective && host.world.entities.get(1) && sanctuaryResting(frame.mission))
         host.presentObjectiveText(sanctuaryText(frame.mission));
@@ -65,7 +65,6 @@ class ZooMissionUI implements LevelView {
   private prepareConversation(): void {
     const { world } = this.host, state = world.systems.missions?.state;
     this.participants.clear(); this.starts.clear(); this.spokenClips.clear();
-    if (world.level?.id !== 'L8') return;
     let id: number | undefined;
     if (world.scenario === 'L8' && state?.phase === 'briefing') id = zooSoldier(world, 'L8.gate-soldier', 0);
     else if (world.scenario === 'L8' && state?.subtitle?.id === 'L8.gate-soldier') id = zooSoldier(world, state.subtitle.id, state.subtitle.until);
@@ -93,7 +92,7 @@ class ZooMissionUI implements LevelView {
 
 /** Author the flock's landing points once the shared crowd view is available. */
 function flamingoLandings(host: LevelViewHost): LevelView {
-  const moves = host.world.level?.id === 'L8' ? host.crowd()?.animalMoves : undefined;
+  const moves = host.crowd()?.animalMoves;
   moves?.setFlockLandings(Array.from({ length: l8FlamingoLandingCount }, (_, slot) => l8FlamingoLanding(slot)));
   return { dispose: () => moves?.setFlockLandings([]) };
 }
@@ -105,7 +104,7 @@ function zooDoorMarker(host: LevelViewHost): LevelView {
     const markers = host.vehicles()?.hiddenDoorMarkers;
     if (!markers) return;
     if (previous !== undefined) markers.delete(previous);
-    const zoo = host.world.level?.id === 'L8' ? l8Of(host.world.systems.missions) : undefined;
+    const zoo = l8Of(host.world.systems.missions);
     previous = zoo && !zoo.canBoardDriver() ? zoo.state.carId : undefined;
     if (previous !== undefined) markers.add(previous);
   };

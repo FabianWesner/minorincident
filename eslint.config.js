@@ -275,6 +275,43 @@ const levelIds = {
         };
       },
     },
+    // A level package comparing its own level or mission-def id is redundant: it runs only for that package, and the
+    // comparison invites copying the pattern into shared code. Keep `world.scenario` checks (a sandbox may run the
+    // package's mission on another scenario).
+    'no-self-id': {
+      meta: { type: 'suggestion', schema: [] },
+      create: context => {
+        const own = /\/src\/levels\/(L\d+)\//.exec(context.filename.replaceAll('\\', '/'))?.[1];
+        if (!own) return {};
+        const isOwnId = node => node?.type === 'Literal' && node.value === own;
+        const unwrap = node => (node?.type === 'ChainExpression' ? node.expression : node);
+        const chain = node => {
+          const parts = [];
+          let current = unwrap(node);
+          while (current?.type === 'MemberExpression' && !current.computed && current.property.type === 'Identifier') {
+            parts.unshift(current.property.name);
+            current = unwrap(current.object);
+          }
+          if (current?.type === 'Identifier') parts.unshift(current.name);
+          return parts;
+        };
+        const check = (idNode, other) => {
+          const id = unwrap(idNode);
+          if (!isOwnId(other) || id?.type !== 'MemberExpression' || id.computed || id.property.name !== 'id') return;
+          const parts = chain(id.object);
+          if (!parts.some(part => part === 'world' || part === 'mission' || part === 'missions')) return;
+          if (!parts.some(part => part === 'level' || part === 'def')) return;
+          context.report({ node: id, message: `The package already owns level '${own}'; drop the self level-id test.` });
+        };
+        return {
+          BinaryExpression: node => {
+            if (!['===', '!==', '==', '!='].includes(node.operator)) return;
+            check(node.left, node.right);
+            check(node.right, node.left);
+          },
+        };
+      },
+    },
     // A mission-state or checkpoint name ('cure-released', `found-${id}`, checkpoint === 'cure-disperse-ready') in shared code
     // is a level's story steering a shared system: the level answers a world flag instead (src/sim/level/worldFlags.ts).
     'no-mission-state-literal': {
@@ -807,6 +844,14 @@ export default tseslint.config(
     files: ['src/content/**/*.ts', 'src/debug/**/*.ts', 'src/sim/level/level.ts'],
     plugins: { level: levelIds },
     rules: { 'level/no-mission-id-literal': 'error' },
+  },
+  {
+    // A level package never needs to test its own level id (the rule reads the directory). L6 keeps its tests with
+    // the gate-view lane; extend this block when that conversion lands.
+    files: ['src/levels/**/*.ts'],
+    ignores: ['src/levels/L6/**'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-self-id': 'error' },
   },
   {
     // Package-to-package imports (reached 0 from the ratchet; an error now).
