@@ -24,4 +24,4 @@
 
 - Code and report committed as `245cbf77` (`fix(sim): unify level hook slots and transport save validation`).
 - Follow-up audit: the helper removes duplicated restoration code, but the explicit brief requires ONE extension mechanism on these systems. Package hooks and scoped concern installers still coexist, so R13-m4 remains incomplete pending consolidation.
-- Remote engine/shared gate is now running on runner 91.98.42.75 after access was restored; final result pending.
+- Remote engine/shared gate completed on runner 91.98.42.75: 356/358 passed; two architecture tests exceeded the unchanged 30 s timeout. Isolated remote rerun of level-owned-reads passed 5/5 (first scan 28.1 s). Isolated runtime-field-owners still timed out (35.6 s). This gate remains red; local architecture remains 27/27 green. No timeout was increased.
