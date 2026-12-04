@@ -76,3 +76,9 @@
 - Added thirty-seven explicit neutral-data entries for common exported layout polygons, photo/spawn geometry, door coordinates, oriented hull geometry and barricade-slot dimensions/identities/health.
 - Extended LevelController completeness from callbacks to every direct member. `id`, `autoContinue`, `stateTicks` and `vehicles` now have exact discovered owner lists; adding a boolean controller property fails the complete typed-member inventory unless explicitly declared. The all-level owner list for `id` is verified against real implementations and applies only to that member.
 - Remaining architecture diagnostics: 218 (down from 277). Both TypeScript projects and changed-file lint pass. Focused architecture/scanner/field tests remain 33/34, with the single failure being unresolved runtime ownership classification. The final gate and merged-state 60/60 fingerprints remain outstanding.
+
+### Follower plans, authored orders and spawn choices
+
+- Added 26 exact-owner entries for follower plan modes, authored ingress/fallback/regroup behavior, companion threshold/shoulder goals, trail-heading and natural-slot choices, authored spawn flags/identities, held focus/next-leg orders, convoy downed-population exclusion, scripted damage flags and boarding admission/fallback choices.
+- Added 24 explicit neutral-data entries for follower formation distances, phase lead/pace coefficients, route radii/budgets, target identities and hit-stop duration. These feed ordinary shared arithmetic; optional plan selectors remain seams.
+- The general owner assertion now reports 168 unresolved fields (down from 218). Both TypeScript projects, changed-file lint and whitespace checks pass. Architecture remains 18/19, field-writer fixtures pass, and the final green gate/fingerprints remain outstanding.
