@@ -255,11 +255,11 @@ export class Barricades {
     e.barricade.slot.initialHp = hp;
     this.build(e, hp);
   }
-  /** Props pushed against a closed metro leaf add their normal E26 HP once. */
+  /** Props pushed against an intact barricade add their normal HP once. */
   braceGate(id: number): void {
     const e = this.world.entities.get(id),
       b = e?.barricade;
-    if (!e || !b?.intact || !barricadeTraitsOf(e.archetype).hunterTarget) return;
+    if (!e || !b?.intact) return;
     const items = this.candidates(e).items;
     for (const p of items) {
       b.props.push(p.id);
