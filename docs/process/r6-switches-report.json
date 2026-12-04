@@ -1010,7 +1010,7 @@
       "src/sim/ai/infected/InfectedSystem.ts",
       "src/sim/ai/infected/reactions.ts",
       "src/sim/level/levelRules.ts",
-      "tests/shared/architecture.test.ts"
+      "tests/shared/architecture/"
     ],
     "resolutions": [
       "Keep level observation events and commands alongside authored orders, combat holds and named contact data.",

@@ -197,7 +197,7 @@ Measure behavior changes with per-case fingerprint deltas and 240 s bot outcomes
 all affected levels. No new failing acceptance row is allowed relative to main. Behavior-neutral moves must retain
 identical full fingerprints.
 
-`tests/shared/architecture.test.ts` counts effective boolean and finite literal-union rule values, including defaults,
+`tests/shared/architecture/` counts effective boolean and finite literal-union rule values, including defaults,
 and each hook or strategy method by distinct function implementation. Literal-union hook arguments are counted per
 value. Sentinel comparisons on rule leaves are rejected, including aliases and values passed into helpers. The guard
 checks declared event and command seams against their actual level subscribers and callers, and checks one-caller
@@ -214,7 +214,7 @@ Independent strategy interfaces cover cohesive concepts: layout preparation, dec
 formation, follower defence, target ordering, damage exemptions, pickup placement, follower tracking, catch-up, travel and
 infected sensing. A sensory strategy supplies both hearing and ongoing tracking; every implementing level supplies both methods.
 
-Exceptions are explicit in `tests/shared/architecture.test.ts`:
+Exceptions are explicit in `tests/shared/architecture/`:
 
 - `layout.finalizeDistrict`: L10 farm landscape and solid marking must run after decor joins and before decay/baking.
 - `layout.decor.placements(districtId)`: district keys select authored placement data rather than runtime behavior.

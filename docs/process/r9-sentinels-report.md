@@ -133,7 +133,7 @@ literal any more.
 | `npx tsc -p tsconfig.sim.json --noEmit` | pass |
 | `npm run -s lint` | 0 errors, 118 warnings (baseline) |
 | `npx tsx tools/qa/lint-ratchet.ts` | `ok: {"max-lines":1,"max-lines-per-function":117}` |
-| `npx vitest run tests/shared/architecture.test.ts tests/shared/level-policy-scanner.test.ts` | 30/30 pass |
+| `npx vitest run tests/shared/architecture/ tests/shared/level-policy-scanner.test.ts` | 30/30 pass |
 | `npx tsx tools/sim-runner/fingerprint.ts --levels L1..L5 --strict-full --compare …/base.json` | 30/30 identical |
 | same, `--levels L6..L10` | 30/30 identical |
 | `npm test` | 71 files, 353/353 pass (230.8 s, budget 240 s) |
@@ -151,7 +151,7 @@ Fingerprint baseline untouched: `git status` shows only the twelve source/test f
 
 - `tests/helpers/ruleSentinels.ts` — widened detection.
 - `tests/shared/level-policy-scanner.test.ts` — per-shape negative fixtures.
-- `tests/shared/architecture.test.ts` — removed the two `swayM` exemptions.
+- `tests/shared/architecture/` — removed the two `swayM` exemptions.
 - `src/sim/combat/Pickups.ts` — distance arithmetic.
 - `src/sim/followers/goal.ts` — derived delay, offset guard.
 - `src/sim/locomotion/AgentMotion.ts`, `src/sim/level/level.ts`, `src/sim/level/seams.ts`, `src/levels/L7/hooks.ts`,

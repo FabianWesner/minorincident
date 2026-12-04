@@ -83,7 +83,7 @@ code. The L3/L4 removals delete a redundant self-test rather than moving a switc
 | `npx tsc --noEmit -p tsconfig.json` / `-p tsconfig.sim.json` | clean |
 | `npm run -s lint` | 0 errors, 118 warnings |
 | `npx tsx tools/qa/lint-ratchet.ts` | ok `{ "max-lines": 1, "max-lines-per-function": 117 }` (unchanged) |
-| `npx vitest run tests/shared/architecture.test.ts` | 18/18 |
+| `npx vitest run tests/shared/architecture/` | 18/18 |
 | Fingerprints L1-L5 strict-full vs `base.json` | 30/30 identical |
 | Fingerprints L6-L10 strict-full vs `base.json` | 30/30 identical |
 | Remote `npx vitest run tests/engine --maxWorkers=2` | 47 files, 230/230 |

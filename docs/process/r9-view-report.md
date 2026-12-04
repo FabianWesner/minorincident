@@ -21,7 +21,7 @@ Status: **complete; compact styling regression fixed and all required captures i
 - `npm run build` — pass.
 - `npm run lint` — 0 errors, 118 warnings.
 - `node --import tsx tools/qa/lint-ratchet.ts` — pass (`max-lines: 1`, `max-lines-per-function: 117`).
-- `npx vitest run tests/shared/architecture.test.ts` — 17/17 pass.
+- `npx vitest run tests/shared/architecture/` — 17/17 pass.
 - Strict fingerprints against the unchanged base: L1–L5 30/30 identical; L6–L10 30/30 identical; **60/60 total**.
 - Local `npx vitest run tests/engine tests/shared --maxWorkers=2` — 66 files, 331 tests pass.
 - Remote `sh tools/remote/run.sh ... -- npx vitest run tests/engine tests/shared --maxWorkers=2` — 66 files, 331 tests pass (exit 0). This run preceded the final compact HUD lifecycle adjustment, which changes view code only.

@@ -71,7 +71,7 @@ during synchronous dispatch, claim consumed on read. Multi-listener last-write-w
 - `handRolledClaimSlots` reports any emit **not** inside `ask()` whose enclosing function writes a `this` field before
   the emit and reads the same field back after it, where a level listener for that event mutates that field. This is
   exactly the old hand-rolled veto shape (`Set.delete`/`add`, scalar assignment/compare, boolean flag, value get/clear).
-- `architecture.test.ts` asserts `handRolledClaimSlots()` is empty in the real tree.
+- `tests/shared/architecture/` asserts `handRolledClaimSlots()` is empty in the real tree.
 
 Guard numbers after the change: 27 veto events discovered, all declared (unchanged declaration set apart from the new
 L3 command), 0 hand-rolled claim slots. The claim path alone discovers the 20 events at the 15 ask points; the
@@ -98,7 +98,7 @@ All previous fixture expectations (including the nine read-back veto events) sti
 | `npx tsc -p tsconfig.sim.json --noEmit` | pass |
 | `npm run -s lint` | 0 errors, 118 warnings (baseline) |
 | `npx tsx tools/qa/lint-ratchet.ts` | `ok: {"max-lines":1,"max-lines-per-function":117}` |
-| `npx vitest run tests/shared/architecture.test.ts tests/shared/level-policy-scanner.test.ts` | 32/32 pass |
+| `npx vitest run tests/shared/architecture/ tests/shared/level-policy-scanner.test.ts` | 32/32 pass |
 | `npx vitest run tests/engine/{combat,npcs,player,infected-ai,infected-package,shared-correctness}.test.ts` | 43/43 pass |
 | Fingerprint L1–L5, `--strict-full --compare` | **30/30 identical** |
 | Fingerprint L6–L10, `--strict-full --compare` | **30/30 identical** |
@@ -118,6 +118,6 @@ it was restored from `HEAD` for the local suite exactly as the r9-sentinels lane
 - `src/levels/L3/index.ts` — completes the officer step through the claim command instead of mutating the event.
 - `src/sim/level/seams.ts` — declared `npcs.completeAllyOrders` (L3).
 - `tests/helpers/levelSeamScanner.ts` — ClaimPoint-keyed veto discovery + hand-rolled check.
-- `tests/shared/architecture.test.ts` — the no-hand-rolled-slots assertion.
+- `tests/shared/architecture/` — the no-hand-rolled-slots assertion.
 - `tests/shared/level-policy-scanner.test.ts` — positive claim-keyed fixture + hand-rolled negative fixture.
 - `docs/process/r9-claims-report.md` — this report.

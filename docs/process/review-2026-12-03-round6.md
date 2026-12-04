@@ -2,7 +2,7 @@
 
 Scope: src, plus tools/ and tests/ where they hold level code. Lanes since round 5: r5-tools, r5-ids, r5-rules (and the
 R5-4 fix 69b6b3e7).
-Method: `tests/shared/architecture.test.ts` on main (6/6 pass); a value scan of `defaultLevelRules` against
+Method: `tests/shared/architecture/` on main (6/6 pass); a value scan of `defaultLevelRules` against
 `level1Rules`…`level10Rules` over **every** leaf (not only booleans: numbers, nulls, string unions), then a grep of each
 single-level leaf's shared consumer for sentinel tests (`> 0`, `=== 0`, `=== Infinity`, `=== null`, `?? `); the
 member × implementer scan through `tests/helpers/levelPolicyImplementations.ts` (`levelHookImplementations`), extended by
@@ -18,8 +18,8 @@ rest is R6-1/R6-2). Minors: 10 FIXED, 1 PARTLY, 1 OPEN.
 
 | # | Status | Evidence on 9221d5b8 |
 |---|---|---|
-| R5-1 single-level boolean rules | PARTLY | Boolean fields 48 → 8; one single-level boolean left (`infected.authoredApproach`, allowlisted, architecture.test.ts:131-132); both polarities counted (:153-158). But most of the 41 flags were re-encoded as sentinel numbers, nulls and single-level enum values that the boolean-only scan cannot see, and README:50 now endorses "0 or Infinity can mean off" → **R6-1** |
-| R5-2 strategy methods bypass ratchet | FIXED | Scanner resolves imported strategies, aliases and spreads (levelPolicyImplementations.ts:54-120); each `@levelStrategy` has exactly one method and ≥ 2 implementing levels (architecture.test.ts:166-189, 263-269). 19 callables, 3 single-level (all allowlisted). Evasions found: multiplexed hook arguments (R6-1c) and single-writer system fields (R6-2) |
+| R5-1 single-level boolean rules | PARTLY | Boolean fields 48 → 8; one single-level boolean left (`infected.authoredApproach`, allowlisted, tests/shared/architecture/); both polarities counted (:153-158). But most of the 41 flags were re-encoded as sentinel numbers, nulls and single-level enum values that the boolean-only scan cannot see, and README:50 now endorses "0 or Infinity can mean off" → **R6-1** |
+| R5-2 strategy methods bypass ratchet | FIXED | Scanner resolves imported strategies, aliases and spreads (levelPolicyImplementations.ts:54-120); each `@levelStrategy` has exactly one method and ≥ 2 implementing levels (tests/shared/architecture/, 263-269). 19 callables, 3 single-level (all allowlisted). Evasions found: multiplexed hook arguments (R6-1c) and single-writer system fields (R6-2) |
 | R5-3 identity through mission/actor/item ids | FIXED | No `'fire-shutter'`, `900_001`, `'arena-gate-switch'`, `'corgi-toy'`, `'bike-start'` in shared src; `breachApproach?: string` (ai/types.ts:116); audio synthesis no longer parses a level number (audio/synthesis.ts:10-16); `level/no-mission-id-literal` covers `actors/anchors/items/gates` access, `includes` and declared builders (eslint.config.js:94-185, 340-346, 517, 579). Residual role strings `'companion-toy'`, `'trap-switch'` in the presentation contract → part of R6-3 |
 | R5-4 crowd config by time-of-day name | FIXED | render/npc/civilian/batch/CivilianRoutine.ts:345 reads `world.level`. The asked-for unit test is missing (no `waitingIdles` in tests/) → R6-m6 |
 | R5-5 87-member LevelScript / session.ts | FIXED | tools/playtest/session.ts 988 lines; `LevelScript` = 8 phase policies (playtest-policy.ts:10-17; combat, navigation, exercises, captures, ending, lifecycle, search, companion), each level's policy in tools/qa/acceptance/levels/LN/playtestPolicy.ts; registry level-scripts.ts 187 lines. Small residue → R6-m4 |
@@ -69,7 +69,7 @@ the shared consumer tests the sentinel and runs a different branch:
   (sim/level/level.ts:170-172; combat/Combat.ts:111); `civilians.step(…, point)`: `'calm'` L3, `'hidden'` L9, `'sheltered'` L5
   (level.ts:223, 440-454). The per-method count sees 3 well-used methods; it is 10 single-level hooks.
 
-Evidence of the gap: architecture.test.ts:153-158 (booleans only), :192-269 (methods, not argument values);
+Evidence of the gap: tests/shared/architecture/ (booleans only), :192-269 (methods, not argument values);
 src/levels/README.md:49-56. **Fix:** (1) Extend the ratchet to the three shapes: for every rules leaf whose type is a
 union of literals, count implementers per literal value (the default value counts as "every level that does not set
 it"); for every number/null leaf set by one level, require the field's doc to state a physical unit and forbid sentinel
@@ -143,7 +143,7 @@ render/assets/placeholders.ts:62, 70). **Fix:** add `kit|int|pickup|wpn` to `CAT
 traits to src/assets/viewTraits.ts (deck surface, occluder lens fraction, mechanism kind, interior bounds, wide crossing,
 pickup glow, muzzle/aim offsets). **Lane:** one Terra lane (Scene Lab scenes for the six kits).
 
-## The four "justified exceptions" (architecture.test.ts:130-142)
+## The four "justified exceptions" (tests/shared/architecture/)
 
 | Exception | Verdict | Reason |
 |---|---|---|
@@ -156,7 +156,7 @@ pickup glow, muzzle/aim offsets). **Lane:** one Terra lane (Scene Lab scenes for
 
 | # | Finding | Evidence | Fix |
 |---|---|---|---|
-| R6-m1 | "Exactly one method per strategy" (architecture.test.ts:183) forces one cohesive concept into separate contracts (follower `navigation` + `crossesNavOnly`), the reverse of R5-2's "one question" intent | architecture.test.ts:183; level.ts:205-211 | Allow ≥ 2 methods when every implementer supplies all of them |
+| R6-m1 | "Exactly one method per strategy" (tests/shared/architecture/) forces one cohesive concept into separate contracts (follower `navigation` + `crossesNavOnly`), the reverse of R5-2's "one question" intent | tests/shared/architecture/; level.ts:205-211 | Allow ≥ 2 methods when every implementer supplies all of them |
 | R6-m2 | `Perception.ts:321` falls back to `closeAwarenessM \|\| 12`: L5's value hard-coded in shared code | ai/Perception.ts:321 | Separate `alphaCloseAwarenessM` default |
 | R6-m3 | R5-6 rest: two re-export shims; "level start campaign" still hand-written in 5 places; `assembleLevel` uses `preset(\`${id}-default\`)` beside `pkg.campaign.preset` | tools/sim-runner/l10.ts, l8-contact.ts; tests/qa/invariants/world.ts:8; tools/playtest/live.ts:98; tests/engine/save-progression.test.ts:234, 321; sim/root/assembleLevel.ts:50 | Use `startCampaign`; point CLI/gate entries at the level QA folder and delete the shims |
 | R6-m4 | R5-5 residue: L10-only exercise phases `'pull-away'`/`'console-walk'` with a `cureConsole` service, and `aimArmyGun` in the shared combat services | tools/playtest/exercise-policy.ts:13-14; combat-policy.ts:43 | Generic `interact(target)` / `aimMounted` services; phase names owned by the L10 policy |

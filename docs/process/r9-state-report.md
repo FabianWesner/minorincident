@@ -27,7 +27,7 @@ The other L1–L5 cases remain raw-identical (26/30 overall before re-record). L
 - `npx tsc --noEmit -p tsconfig.json` and `npx tsc --noEmit -p tsconfig.sim.json` passed.
 - `npm run -s lint`: 0 errors, 118 warnings; `node --import tsx tools/qa/lint-ratchet.ts` passed.
 - `npx vitest run tests/engine tests/shared --maxWorkers=2`: **65 files / 328 tests passed** on the Mac after restoring the indexed but absent `assets/inf.flamingo/model.skin.glb` worktree copy.
-- `tests/shared/architecture.test.ts`: 16/16 passed; focused save/refuge/L4 actor tests: 16/16 before the final legacy-false assertion, which passed separately (1/1). The final full suite includes these tests.
+- `tests/shared/architecture/`: 16/16 passed; focused save/refuge/L4 actor tests: 16/16 before the final legacy-false assertion, which passed separately (1/1). The final full suite includes these tests.
 - Strict fingerprints against the updated fixture: L1–L5 **30/30**, then L6–L10 **30/30**. The four projected L4 cases were re-recorded in a separate fixture-only commit, `b45c04ed`; the other 56 cases were unchanged.
 - Remote engine/shared suite: **65 files / 328 tests passed** on runner 91.98.42.75 with two workers (619.61 s).
 - `git merge origin/main`: already up to date before the final remote gate.

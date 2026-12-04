@@ -14,7 +14,7 @@
 - `npx tsc --noEmit -p tsconfig.json` — pass.
 - `npx tsc --noEmit -p tsconfig.sim.json` — pass.
 - `npm run -s lint` — 0 errors, 118 warnings; `node --import tsx/esm tools/qa/lint-ratchet.ts` — pass.
-- `npx vitest run tests/shared/architecture.test.ts` — 19/19 pass.
+- `npx vitest run tests/shared/architecture/` — 19/19 pass.
 - `npx vitest run tests/engine/barricade-traits.test.ts --maxWorkers=2` — 2/2 pass.
 - `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=1` — merged tree: 67 files and 337 tests pass on runner 91.98.42.75. An earlier two-worker run on 94.130.181.173 timed out six tests; all five affected files passed on isolated reruns without timeout increases.
 - `npm run -s build` — pass; 1,047 source modules, no QA/test modules or markers in the production build.

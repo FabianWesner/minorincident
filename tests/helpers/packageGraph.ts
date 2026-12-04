@@ -2,7 +2,7 @@
 // into packages. A package is a top-level folder of src (src/render, src/levels, ...), except inside src/sim where
 // each subfolder is its own package (src/sim/ai, src/sim/world, ...). Root files (Game.ts, main.ts) form `root`.
 // Type-only imports (`import type`, `export type`, or every specifier marked `type`) are erased by the compiler and
-// do not count. Used by tests/shared/architecture.test.ts and for manual inspection (`npx tsx tests/helpers/packageGraph.ts`).
+// do not count. Used by tests/shared/architecture/ and for manual inspection (`npx tsx tests/helpers/packageGraph.ts`).
 import ts from 'typescript';
 
 import { existsSync, readdirSync } from 'node:fs';

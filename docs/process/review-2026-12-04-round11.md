@@ -1,6 +1,6 @@
 # Review round 11 (Opus, read-only, main 3550202c, 2026-12-04)
 
-Scope: src (sim and view, plus src/debug), the guards (tests/shared/architecture.test.ts, tests/helpers/sharedRuntimeOwners.ts,
+Scope: src (sim and view, plus src/debug), the guards (tests/shared/architecture/, tests/helpers/sharedRuntimeOwners.ts,
 levelSeamScanner.ts, ruleSentinels.ts, levelCapabilities.ts), the three declaration files (src/sim/level/seams.ts,
 src/sim/level/runtimeFieldSeams.ts, src/render/levelViewSeams.ts), eslint.config.js. Lanes since round 10: r10-guard,
 r10-gates, r10-minors. In flight, not reported: R10-m10 (MegaPursuit → src/levels/L10, lane r10-mega). Not re-reported:
@@ -8,7 +8,7 @@ guard size/time and file split (R9-m11), L4 outside-wire test time, remote runne
 
 Method: re-check of every R10 site by name and line; read of the three catalogues and of `sharedRuntimeOwners` (owner
 attribution by file location, value tracking); read of every consumer of `BarricadeTraits` and of the three new L9 port
-methods; `npx vitest run tests/shared/architecture.test.ts` 19/19 green on 3550202c (10 s). **Throwaway probes in
+methods; `npx vitest run tests/shared/architecture/` 19/19 green on 3550202c (10 s). **Throwaway probes in
 /private/tmp/r11probe** (not in the repo): (1) `dup.ts` — key overlap between `levelSeams` sections, `runtimeFieldSeams`
 and the view field declarations; (2) `owners.ts` — `sharedRuntimeOwners()` on main, filtered for `BarricadeTraits` and
 `LevelVehiclePolicy`; (3) `values.ts` — per-field literal values supplied by each level package (object-literal
@@ -24,10 +24,10 @@ onto a nullable trait the guard cannot see → R11-1), R10-2 FIXED. Minors: 7 FI
 
 | # | Status | Evidence on 3550202c |
 |---|---|---|
-| R10-1a service gate via `LevelPackage.barricadeArchetypes` | PARTLY | `barricadeArchetypes`, sim/level/barricadeTraits.ts and the `some()` presence test are gone; traits are archetype data in src/data/barricades.ts:1-29, registered by L4/index.ts:27-36 and L6/index.ts:22-29; hunter target and lunge exception are declared L6 hooks (`hooks.infected.pursuitObstacle`/`lungeRecovery`, L6/hooks.ts:10-15, humanBrain.ts:210, 250); `LevelPackage` members inventoried (`packageMembers`, architecture.test.ts:560-566). The view half is not converted: InteractionView still holds the whole L6 gate rendering, now selected by `render.hinge !== null` → **R11-1** |
+| R10-1a service gate via `LevelPackage.barricadeArchetypes` | PARTLY | `barricadeArchetypes`, sim/level/barricadeTraits.ts and the `some()` presence test are gone; traits are archetype data in src/data/barricades.ts:1-29, registered by L4/index.ts:27-36 and L6/index.ts:22-29; hunter target and lunge exception are declared L6 hooks (`hooks.infected.pursuitObstacle`/`lungeRecovery`, L6/hooks.ts:10-15, humanBrain.ts:210, 250); `LevelPackage` members inventoried (`packageMembers`, tests/shared/architecture/). The view half is not converted: InteractionView still holds the whole L6 gate rendering, now selected by `render.hinge !== null` → **R11-1** |
 | R10-1b L9 `Car` fields | FIXED | `Car` has no `staged*`/`engineSoundCadence`/`passengerExitSearchDepth`; three `LevelVehiclePolicy` methods (level.ts:472-474) declared L9 in `vehiclePort` (seams.ts:226-228), owners verified (probe 2: each `[L9]`); implementation in L9/index.ts:34-36. Writes through `cars.get()` are now attributed (r10-guard fixture) |
-| R10-2 blanket `LevelController` entry | FIXED | Blanket gone; 37 members with discovered owner sets (seams.ts:370-425); `worldFlag()` with eight per-flag owners checked against computed owners (architecture.test.ts:524-541); same for `LevelCampaign` (seams.ts:285-330). Residue: boilerplate reasons → R11-m3 |
-| R10-m1 derived sentinels | FIXED | ruleSentinels traces `+ - * /` and `Math.round/min/max`; goal.ts:121-133 has no zero-delay return; remaining identity exemptions bind file+leaf+expression+count (architecture.test.ts:234-248) |
+| R10-2 blanket `LevelController` entry | FIXED | Blanket gone; 37 members with discovered owner sets (seams.ts:370-425); `worldFlag()` with eight per-flag owners checked against computed owners (tests/shared/architecture/); same for `LevelCampaign` (seams.ts:285-330). Residue: boilerplate reasons → R11-m3 |
+| R10-m1 derived sentinels | FIXED | ruleSentinels traces `+ - * /` and `Math.round/min/max`; goal.ts:121-133 has no zero-delay return; remaining identity exemptions bind file+leaf+expression+count (tests/shared/architecture/) |
 | R10-m2 `props.wire` | FIXED | Exemptions gone; L4 wall is archetype `l4.wire-wall` with `vault` data (Barricades.ts:443-452) and declared `render.skip`/`vault.*` (runtimeFieldSeams.ts:361-372) |
 | R10-m3 vehicle port duplication | FIXED | One `speedCap(car)` (level.ts:470, Vehicles.ts:107); one forwarding table `crossingVehiclePolicy` (L9/durability.ts:206-226) used by L9Controller and Scene Lab; factory-aware owner discovery. Residue → R11-m6 |
 | R10-m4 save migrations | FIXED | `migrateResumeSeams` gone from progression/Save.ts; L7/L8/L10 migrate their own seam payloads |

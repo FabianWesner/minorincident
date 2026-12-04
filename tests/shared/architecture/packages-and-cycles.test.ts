@@ -1,0 +1,86 @@
+import { test } from 'vitest';
+import ts from 'typescript';
+import * as support from '../architectureSupport';
+const { ESLint, SyntaxKind, architectureImportEdges, architectureProgram, architectureSourceFile, describeCycle, dirname, expect, files, forEachChild, forbiddenImportEdges, isCallExpression, isExportDeclaration, isImportDeclaration, isNamedImports, isStringLiteral, packageCycles, packageGraph, readFileSync, registrySearchViolations, resolve } = support;
+
+test('architecture guards share one memoized TypeScript program and parsed source files', () => {
+  const program = architectureProgram();
+  const source = architectureSourceFile('src/sim/level/levelRules.ts');
+  expect(architectureProgram()).toBe(program);
+  expect(source).toBe(program.getSourceFile(resolve('src/sim/level/levelRules.ts')));
+});
+
+test('the sim import graph never reaches renderer, UI, debug or DOM code (Three math, synchronous save codecs and Rapier)', () => {
+  const seen = new Set<string>();
+  const saveCodecs = new Set(['gzipSync', 'gunzipSync', 'strFromU8', 'strToU8']);
+  const mathClasses = new Set(['Vector2', 'Vector3', 'Quaternion', 'Euler', 'Matrix3', 'Matrix4', 'Box3', 'Sphere', 'Ray', 'MathUtils']);
+  function visit(file: string): void {
+    file = resolve(file);
+    if (seen.has(file)) return;
+    seen.add(file);
+    expect(file).not.toMatch(/\/src\/(render|ui|debug)\//);
+    const source = architectureSourceFile(file);
+    function walk(node: ts.Node): void {
+      let path: string | undefined;
+      if ((isImportDeclaration(node) || isExportDeclaration(node)) && node.moduleSpecifier && isStringLiteral(node.moduleSpecifier))
+        path = node.moduleSpecifier.text;
+      if (isCallExpression(node) && node.expression.kind === SyntaxKind.ImportKeyword && isStringLiteral(node.arguments[0]))
+        path = node.arguments[0].text;
+      if (path) {
+        if (path.startsWith('.')) {
+          // Shared validated anchor/asset tables are plain JSON, not executable
+          // imports. Parse them; keep traversing every TypeScript dependency.
+          if (path.endsWith('.json')) JSON.parse(readFileSync(resolve(dirname(file), path), 'utf8'));
+          else visit(resolve(dirname(file), path.endsWith('.ts') ? path : `${path}.ts`));
+        } else if (path === 'three' || path === 'three/addons/libs/fflate.module.js') {
+          // The existing MIT save codec uses only synchronous bytes/string APIs
+          // (gzip mtime:0). No worker or asynchronous fflate exports enter sim.
+          const allowed = path === 'three' ? mathClasses : saveCodecs;
+          if (path !== 'three') expect(file).toBe(resolve('src/sim/progression/Save.ts'));
+          expect(
+            isImportDeclaration(node) && node.importClause?.namedBindings && isNamedImports(node.importClause.namedBindings),
+          ).toBeTruthy();
+          if (isImportDeclaration(node) && node.importClause?.namedBindings && isNamedImports(node.importClause.namedBindings)) {
+            for (const item of node.importClause.namedBindings.elements)
+              expect(allowed.has((item.propertyName ?? item.name).text)).toBe(true);
+          }
+        } else if (path === 'three/addons/libs/fflate.module.js') {
+          // The accepted save codec uses deterministic synchronous compression;
+          // worker, stream and browser adapters remain outside the sim graph.
+          expect(
+            isImportDeclaration(node) && node.importClause?.namedBindings && isNamedImports(node.importClause.namedBindings),
+          ).toBeTruthy();
+          if (isImportDeclaration(node) && node.importClause?.namedBindings && isNamedImports(node.importClause.namedBindings)) {
+            const synchronous = new Set(['gzipSync', 'gunzipSync', 'strFromU8', 'strToU8']);
+            for (const item of node.importClause.namedBindings.elements)
+              expect(synchronous.has((item.propertyName ?? item.name).text)).toBe(true);
+          }
+        } else expect(path).toBe('@dimforge/rapier3d-compat');
+      }
+      forEachChild(node, walk);
+    }
+    walk(source);
+  }
+  files('src/sim').forEach(visit);
+  expect(seen.size).toBeGreaterThan(5);
+});
+
+test('lint rejects unseeded randomness, DOM and renderer imports in the sim', async () => {
+  const eslint = new ESLint();
+  for (const code of ['Math.random();', 'window.alert("x");', 'document.title;', 'import "three/webgpu";', 'import "../render/View";']) {
+    const [result] = await eslint.lintText(code, { filePath: 'src/sim/probe.ts' });
+    expect(result.errorCount, code).toBeGreaterThan(0);
+  }
+});
+
+test('no value-import cycle between packages', () => {
+  const graph = packageGraph(architectureImportEdges().filter(edge => !edge.typeOnly));
+  const cycles = packageCycles(graph).map(cycle => [`cycle: ${cycle.join(', ')}`, ...describeCycle(graph, cycle)].join('\n'));
+  expect(cycles, 'move the shared piece to the lower package (or a new one below both), never a re-export shim').toEqual([]);
+});
+
+test('no forbidden package edge (sim to views, data to sim, src to tests)', () => {
+  const found = forbiddenImportEdges(architectureImportEdges());
+  expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
+  expect(registrySearchViolations(), 'shared registry consumers fold every package').toEqual([]);
+});

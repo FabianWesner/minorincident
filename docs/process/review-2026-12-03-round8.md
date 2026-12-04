@@ -1,6 +1,6 @@
 # Review round 8 (Opus, read-only, main 91ddc92b, 2026-12-03)
 
-Scope: src (sim and view), the guards themselves (tests/shared/architecture.test.ts, tests/helpers/ruleSentinels.ts,
+Scope: src (sim and view), the guards themselves (tests/shared/architecture/, tests/helpers/ruleSentinels.ts,
 eslint.config.js), plus src/debug and tools where they hold level code. Lanes since round 7: r7-seams, r7-sentinels,
 r7-registry, r7-viewseams, r7-minors, r8-determinism. Not re-reported (owned by r8-archperf): four ts.Programs in the
 architecture guard (~35 s), L4 outside-wire test (~250 s).
@@ -21,10 +21,10 @@ R8-1/R8-2/R8-3). Minors: 7 FIXED, 2 PARTLY.
 
 | # | Status | Evidence on 91ddc92b |
 |---|---|---|
-| R7-1 veto events / one-caller commands; three copies | PARTLY | Catalogue exists (src/sim/level/seams.ts: 18 events, 24 commands, 3 fields); README:45-55 calls veto events, boolean `prepare*`/`begin*`, one-caller commands and sentinels seams; the three copies are gone: L5/alphaAcquisition.ts:13 → `applyAlphaAcquisition` (reactions.ts:355), L3/retreatContact.ts:13 → `tryCourierStrike` (humanBrain.ts:44), L4/movingContact.ts:13 → `tryCivilianContact` (humanBrain.ts:60); nine `standardSenses` re-supplies deleted. But the scanner only sees a root named `world` and a verb regex, and six undeclared one-caller commands plus three single-writer fields already hide behind `w.` → **R8-2**; the R8-3 `human.perceiving` seam and copies are removed (r8-focus-report); the `standardSenses` padding moved into the guard (architecture.test.ts:983-993) → **R8-1** |
+| R7-1 veto events / one-caller commands; three copies | PARTLY | Catalogue exists (src/sim/level/seams.ts: 18 events, 24 commands, 3 fields); README:45-55 calls veto events, boolean `prepare*`/`begin*`, one-caller commands and sentinels seams; the three copies are gone: L5/alphaAcquisition.ts:13 → `applyAlphaAcquisition` (reactions.ts:355), L3/retreatContact.ts:13 → `tryCourierStrike` (humanBrain.ts:44), L4/movingContact.ts:13 → `tryCivilianContact` (humanBrain.ts:60); nine `standardSenses` re-supplies deleted. But the scanner only sees a root named `world` and a verb regex, and six undeclared one-caller commands plus three single-writer fields already hide behind `w.` → **R8-2**; the R8-3 `human.perceiving` seam and copies are removed (r8-focus-report); the `standardSenses` padding moved into the guard (tests/shared/architecture/) → **R8-1** |
 | R7-2 sentinel scanner gaps; six one-level switches | PARTLY | Scanner now treats `undefined` as a sentinel, follows `??`, conditionals, arrow/return wrappers and call returns, and tests one-level nullable objects (ruleSentinels.ts:47-73, 86-93, 103-130). The six switches were not triaged into data or level code: they are declared as "L5/L10/L3/L7/L1 seam" in `levelSeams.exceptions` (seams.ts:109-120) while the branch stays in shared sim → **R8-1**. Loose `!= null`, truthiness on `number \| null` and `isFinite` still pass → **R8-2** |
-| R7-3 level identity by registry search | FIXED | Shared `levelPackages().find(` 5 → 0, guarded (architecture.test.ts:179-186); routine tags neutral `civ/*` with save migration (Save.ts:235-240); `resumeCodec(id)` uses `levelPackage(id)` (Save.ts:14-15); D-GROVE landmarks in content/districts/D-GROVE.ts; GrovePopulation in sim/district (README:3). Fingerprint deltas attributed to the label rename only (r7-registry-report). Other first-wins loop shapes slip the guard → part of R8-2 |
-| R7-m1 view slots/host commands unguarded | FIXED | src/render/levelViewSeams.ts + four type-checker tests (architecture.test.ts:538-829). Gap: `LevelHudHost` → R8-2 |
+| R7-3 level identity by registry search | FIXED | Shared `levelPackages().find(` 5 → 0, guarded (tests/shared/architecture/); routine tags neutral `civ/*` with save migration (Save.ts:235-240); `resumeCodec(id)` uses `levelPackage(id)` (Save.ts:14-15); D-GROVE landmarks in content/districts/D-GROVE.ts; GrovePopulation in sim/district (README:3). Fingerprint deltas attributed to the label rename only (r7-registry-report). Other first-wins loop shapes slip the guard → part of R8-2 |
+| R7-m1 view slots/host commands unguarded | FIXED | src/render/levelViewSeams.ts + four type-checker tests (tests/shared/architecture/). Gap: `LevelHudHost` → R8-2 |
 | R7-m2 L10 self-identity checks; Mega field resets | PARTLY | `MegaPursuit.resetPhase` (LevelTenStory.ts:273; sim/ai/megaPhaseReset.ts) FIXED. Self checks remain → R8-m4 |
 | R7-m3 four travel lambdas | FIXED | `companionTravel`/`followingTravel` in sim/followers/motionStrategy.ts (L5/L7/L8/L9 hooks.ts) |
 | R7-m4 kit-named mechanism traits; id sets in render | FIXED | `'boom-gate' \| 'swing-doors' \| 'gate-leaf'` (assets/viewTraits.ts:82); `DARK_DECK_ROOFS` → `darkRoofDeck` trait |
@@ -41,7 +41,7 @@ R8-1/R8-2/R8-3). Minors: 7 FIXED, 2 PARTLY.
 ### R8-1 The sim seam catalogue declares shared-code branches and scanner noise as "seams"; the guard pads one strategy
 
 The seam rule says a declared seam's code lives in src/levels/LN. `levelSeams.exceptions` (seams.ts:78-150) is the old
-`singleLevelAllowlist` under a new name (architecture.test.ts:190) and mixes three kinds of entry:
+`singleLevelAllowlist` under a new name (tests/shared/architecture/) and mixes three kinds of entry:
 - **Six one-level switches whose behaviour is shared code**, labelled "LN seam": `companion.contactYieldTicks` (L5;
   AgentMotion.ts:297 `?? undefined` wrapper, followers/goal.ts:46, 133), `perception.concealedSightM` (L10;
   ai/infected/awareness.ts:62-67), `infected.sprinterEvery` (L3; ai/infected/pool.ts:149-151), `mega.profile.trail`
@@ -56,7 +56,7 @@ The seam rule says a declared seam's code lives in src/levels/LN. `levelSeams.ex
 - Two genuine hook exceptions (`layout.finalizeDistrict`, `layout.decor.placements`).
 
 And the guard itself fakes the second implementer of `InfectedSenses`: "Perception defaults every level to the shared
-senses functions" adds L1-L4, L6-L10 and the shared identity (architecture.test.ts:983-993), so the one-level L5 strategy
+senses functions" adds L1-L4, L6-L10 and the shared identity (tests/shared/architecture/), so the one-level L5 strategy
 (levels/L5/senses.ts) passes rule 3 (README:56-57: "Count distinct function implementations, not levels that re-supply a
 shared default"). That is R7-1's nine-line padding moved into the test.
 
@@ -71,7 +71,7 @@ neighbourhood hearing floor and measure). **Lane:** one Terra lane, strict finge
 
 ### R8-2 The seam guards are bypassed by spelling; live undeclared seams already sit behind the gaps
 
-The sim scanners resolve a receiver only when a path segment is literally `world` (architecture.test.ts:220, 230, 330,
+The sim scanners resolve a receiver only when a path segment is literally `world` (tests/shared/architecture/, 230, 330,
 348). Accepting the same SimWorld under any name (`w`, `this.w`) finds, on main:
 - six **undeclared one-caller commands**: `infected.props.holdSpecial` (L8, arenas/moves.ts:244 — a hold verb),
   `npcs.civilians.outbreak.completeInfection` (L8, LevelEightZoo.ts:308 — a complete verb, the `infection.started` veto),
@@ -109,7 +109,7 @@ any `levelPackages()` use in shared src outside levelRegistry/Campaign/levelTool
 (not first-wins). Add `LevelHudHost` to the view host set. Each shape gets a negative fixture in tests/helpers proving the
 guard fails on it. Declare or remove the nine sites found above. **Lanes:** R8-2a guard + fixtures (Terra, crisp:
 scanner reports today's nine sites and the eight HUD commands, then catalogue them), sequenced after r8-archperf since both
-touch architecture.test.ts; R8-2b converts what is not a genuine seam (`setInfectedBlocker`/`setInfectedWalls` are
+touch tests/shared/architecture/; R8-2b converts what is not a genuine seam (`setInfectedBlocker`/`setInfectedWalls` are
 generic barrier commands; `farBrainEveryTicks` write → the declared setter).
 
 ### R8-3 Focus retention: one concept, three mechanisms, four level copies
@@ -167,9 +167,9 @@ for elephant bar and monkey scale).
 
 | # | Finding | Evidence | Fix |
 |---|---|---|---|
-| R8-m1 | Second view declaration mechanism: `singleViewAllowlist` (`presentation.story.ending`) lives in the test beside levelViewSeams.ts, with a numeric "combined view allowlist cap ≤ 4" contradicting "no numeric cap" | architecture.test.ts:193-196, 513 | Move the entry into levelViewSeams.ts; drop the cap |
+| R8-m1 | Second view declaration mechanism: `singleViewAllowlist` (`presentation.story.ending`) lives in the test beside levelViewSeams.ts, with a numeric "combined view allowlist cap ≤ 4" contradicting "no numeric cap" | tests/shared/architecture/, 513 | Move the entry into levelViewSeams.ts; drop the cap |
 | R8-m2 | Catalogues list generic one-caller capabilities as level seams (reasons describe a use, not a level difference): `MissionUI.announce` L8, `HealthBars.setAlliedEntities` L3, `Lighting.setGloom` L5, `CharacterView.showHeadAccessory` L6, `ActionView.prewarmActions` L4; sim `combat.clearLoadout` L1, `npcs.holdFacing` L3, `player.resetPose` L9. A second caller forces a catalogue edit for no design reason | levelViewSeams.ts:33-61; seams.ts:30, 54, 58 | Separate "seam" (level-owned behaviour invoked by shared code, vetoes) from "public capability with one current user"; guard only the former |
-| R8-m3 | `uses` pins exact source text (`'src/sim/ai/MegaPursuit.ts:this.world.rules.mega.arena ?? undefined'`); a formatter run breaks the guard | seams.ts:87, 92; architecture.test.ts:869 | Pin by file + leaf, not code text (with R8-1) |
+| R8-m3 | `uses` pins exact source text (`'src/sim/ai/MegaPursuit.ts:this.world.rules.mega.arena ?? undefined'`); a formatter run breaks the guard | seams.ts:87, 92; tests/shared/architecture/ | Pin by file + leaf, not code text (with R8-1) |
 | R8-m4 | R7-m2 rest: level packages test their own identity | L1/views/index.ts:23, 29, 96-97; L1/views/onboardingWidget.ts:10, 19; L10/presentation.ts:98; L10/views/bossWidget.ts (`scenario === 'L10'`); L10/CureFront.ts:24; L10/LevelTenEpilogue.ts:206, 217 | Drop; the package is only installed for its own level (use the mission/state accessor's presence) |
 | R8-m5 | R7-m6 rest: shared Scene Lab builds level roles through named level tools (`'rescue-data'` firefighter, `'convoy-data'` soldiers/civilians, `'collapse-data'` officers, `'door-route'`, `'army-boom'`, `'metro-shutter-pose'`) | src/debug/scenelab/LabActors.ts:516-575, 651-713; LabFixtures.ts:16; LabControls.ts:33 | A package `lab.actor(role)` factory; the shared lab asks by role |
 | R8-m6 | Dead branch: `b.clearingStreet ? 4.8 : 3.4` inside `retreatRun = b.clearingStreet` | ai/infected/gates.ts:138-142 | Removed by R8-4a |

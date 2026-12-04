@@ -2,7 +2,7 @@
 
 Scope: src, plus tools/ and src/debug where they hold level code. Lanes since round 6: r6-catalog, r6-minors, r6-orders,
 r6-switches, r6-view (18 commits, 267 files).
-Method: `tests/shared/architecture.test.ts` on main (9/9 pass); re-check of every R6 site by name; a value scan of all
+Method: `tests/shared/architecture/` on main (9/9 pass); re-check of every R6 site by name; a value scan of all
 ten `levelNRules` over every leaf including object/array/null groups (one-level groups listed); a sentinel grep beyond the
 scanner (`?? undefined`, `=== undefined`, wrapper returns, truthy groups); member × implementer scan of `LevelSimHooks`
 strategies counting **distinct** implementations, not supplying levels; a new **event × subscriber** and
@@ -19,11 +19,11 @@ R7-1/R7-2). Minors: 6 FIXED, 3 PARTLY.
 
 | # | Status | Evidence on a7fea3c2 |
 |---|---|---|
-| R6-1 one-level switches as sentinels / enum values / hook arguments | PARTLY | All 35 named leaves and hook arguments are gone (`movingBiteLimitM`, `safeCompanionCast`, `arrivalHold`, `drivesActor`, `courierMode`, … no match in src). The guard now scans literal-union values (architecture.test.ts:344-357), sentinel comparisons through aliases/parameters (:359-364, tests/helpers/ruleSentinels.ts) and literal hook arguments (:366-373); README:48 "a sentinel that switches a branch counts as a flag". But (1) the switches moved into single-subscriber veto events and single-caller commands the guards do not count, with three copies of shared logic → **R7-1**; (2) the sentinel scanner misses `?? undefined` / `=== undefined`, wrapper returns and nullable groups; four one-level switches still live there → **R7-2** |
-| R6-2 single-writer knobs; authored approach owned twice | PARTLY | `AuthoredOrder` is one per-actor model on InfectedSystem (InfectedSystem.ts:49-61, 106-125) written by L4 and L8 (levels/L4/approachOrders.ts, L8/approachOrders.ts, L8/zoo/gates.ts); `authoredApproach`, `scriptLegs`, `focusBiasM === 30` gone (holdsFocus at humanSearch.ts:315); ContactGeometry has one named `companionQueue` mode + `courierYield` (ContactGeometry.ts; writers L5, L5+L7); combat holds generic (`setCombatHold`, InfectedSystem.ts:68-93). The single-writer guard exists with an empty allowlist (architecture.test.ts:175-243), but it only sees `world.systems.X.field =` and `.set/.add` written with a literal `world.` root: setter methods (`setFarBrainCadence`, `setPlayerHearingBias` L3; `setMode` L10; `buildWideGrid` L4) and aliases (`const ai = world.systems.infected!`) pass → part of **R7-1** |
-| R6-3 view-side soup | FIXED | `LevelViewConfig` booleans 76 → 19, one-level ones 58 → 2 (allowlisted); `LevelPresentation` 375 → 197 lines, 8 groups, one-implementer members ~60 → 2 (allowlisted); ratchet + "remove resolved" check (architecture.test.ts:322-337); story visuals in src/levels/LN/views (L10: CureMist, BossOverlay, ArenaSwitch, …); perf switches became numeric budgets with plain `Math.min`/`<` consumers (no sentinel tests found in CrowdView.ts:263, CrowdBatches.ts:163, 233-236, CivilianCrowd.ts:250, 408, DistrictBuild.ts:433). Unguarded rest: `LevelView` slots and `LevelViewHost` commands → R7-m1 |
+| R6-1 one-level switches as sentinels / enum values / hook arguments | PARTLY | All 35 named leaves and hook arguments are gone (`movingBiteLimitM`, `safeCompanionCast`, `arrivalHold`, `drivesActor`, `courierMode`, … no match in src). The guard now scans literal-union values (tests/shared/architecture/), sentinel comparisons through aliases/parameters (:359-364, tests/helpers/ruleSentinels.ts) and literal hook arguments (:366-373); README:48 "a sentinel that switches a branch counts as a flag". But (1) the switches moved into single-subscriber veto events and single-caller commands the guards do not count, with three copies of shared logic → **R7-1**; (2) the sentinel scanner misses `?? undefined` / `=== undefined`, wrapper returns and nullable groups; four one-level switches still live there → **R7-2** |
+| R6-2 single-writer knobs; authored approach owned twice | PARTLY | `AuthoredOrder` is one per-actor model on InfectedSystem (InfectedSystem.ts:49-61, 106-125) written by L4 and L8 (levels/L4/approachOrders.ts, L8/approachOrders.ts, L8/zoo/gates.ts); `authoredApproach`, `scriptLegs`, `focusBiasM === 30` gone (holdsFocus at humanSearch.ts:315); ContactGeometry has one named `companionQueue` mode + `courierYield` (ContactGeometry.ts; writers L5, L5+L7); combat holds generic (`setCombatHold`, InfectedSystem.ts:68-93). The single-writer guard exists with an empty allowlist (tests/shared/architecture/), but it only sees `world.systems.X.field =` and `.set/.add` written with a literal `world.` root: setter methods (`setFarBrainCadence`, `setPlayerHearingBias` L3; `setMode` L10; `buildWideGrid` L4) and aliases (`const ai = world.systems.infected!`) pass → part of **R7-1** |
+| R6-3 view-side soup | FIXED | `LevelViewConfig` booleans 76 → 19, one-level ones 58 → 2 (allowlisted); `LevelPresentation` 375 → 197 lines, 8 groups, one-implementer members ~60 → 2 (allowlisted); ratchet + "remove resolved" check (tests/shared/architecture/); story visuals in src/levels/LN/views (L10: CureMist, BossOverlay, ArenaSwitch, …); perf switches became numeric budgets with plain `Math.min`/`<` consumers (no sentinel tests found in CrowdView.ts:263, CrowdBatches.ts:163, 233-236, CivilianCrowd.ts:250, 408, DistrictBuild.ts:433). Unguarded rest: `LevelView` slots and `LevelViewHost` commands → R7-m1 |
 | R6-4 catalog lint blind to kit./int./pickup./wpn. | FIXED | `CATALOG_KINDS` includes `kit|int|pickup|wpn` (eslint.config.js:588-589); no kit/int/pickup id branch left in render/ui/audio; traits in src/assets/viewTraits.ts (mechanism :82, 122-124). Residue → R7-m4 |
-| R6-m1 one method per strategy | FIXED | multi-method strategies allowed when every implementer supplies all methods (architecture.test.ts:470-476; README:50) |
+| R6-m1 one method per strategy | FIXED | multi-method strategies allowed when every implementer supplies all methods (tests/shared/architecture/; README:50) |
 | R6-m2 `closeAwarenessM \|\| 12` | FIXED | no `\|\| 12` in ai/Perception.ts; field deleted |
 | R6-m3 shims, hand-written campaign start | FIXED | tools/sim-runner/l10.ts, l8-contact.ts deleted; `startCampaign` in tests/qa/invariants/world.ts:8, tools/playtest/live.ts:99; no `-default` preset in sim/root/assembleLevel.ts. Rest → R7-m6 |
 | R6-m4 L10 exercise phases in shared playtest | FIXED | no `pull-away`/`console-walk`/`aimArmyGun`/`cureConsole` in tools/playtest (dfa6c86a) |
@@ -70,7 +70,7 @@ to the copy.
 
 Related padding: `InfectedSenses` is optional with a shared default (`?? standardSenses`, Perception.ts:245, 270), yet nine
 levels import and re-supply `standardSenses` (L1-L4, L6-L10 hooks.ts) — the strategy has one real variant (L5) but passes
-"≥ 2 implementing levels" (architecture.test.ts:473) because the scanner counts supplying levels, not distinct
+"≥ 2 implementing levels" (tests/shared/architecture/) because the scanner counts supplying levels, not distinct
 implementations.
 
 **Fix:** (1) README rule 2: an event whose listener can hold, complete, reject or override the shared step is a hook; it
@@ -129,7 +129,7 @@ check forbidding `levelPackages().find(` in shared src outside levelRegistry/Cam
 `no-level-id-literal` to `/^l\d+\//`. Move GrovePopulation beside the district content (src/content/districts/grove or
 sim/district/grove) per R6-m8. **Lane:** one Terra lane (fingerprint L1/L4 + one ambient level; save round-trip test).
 
-## Allowlist entries (architecture.test.ts:156-173)
+## Allowlist entries (tests/shared/architecture/)
 
 | Entry | Verdict | Reason |
 |---|---|---|
