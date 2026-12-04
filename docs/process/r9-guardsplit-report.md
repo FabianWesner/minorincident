@@ -61,3 +61,5 @@ Updated the level architecture guide, `packageGraph` comment, and all repository
 - `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=2` — 73 files, 339/339 tests passed; 708.21 s. An earlier attempt could not dispatch while no healthy runner was available.
 
 The worktree began at `d793e7c7`. After the remote gate, `origin/main` advanced to `e24c08b8`; it was merged with only `docs/process/review-2026-12-04-round12.md` added. Typechecks, lint, ratchet and the 20 guard tests passed again after that merge. Fingerprints and the remote suite above ran before the documentation-only merge.
+
+Post-merge verification: sequential fingerprints matched 30/30 in each half. The remote full suite first had 338/339 pass with the sparse flamingo GLB absent; after restoring the exact tracked blob, a second run passed 337/339 and timed out in L4 outside-wire and runtime-field owners on a slower runner. A single-worker remote rerun of those two files passed 12/12 (L4 outside-wire 255.8 s, runtime owner audit 27.4 s), with no timeout changes. The earlier full remote run passed 339/339 before the documentation-only merge.
