@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { levelScript } from './level-scripts';
 import { sessionCliOptions, readSessionCli, campaignLevelRange } from './level-scripts';
