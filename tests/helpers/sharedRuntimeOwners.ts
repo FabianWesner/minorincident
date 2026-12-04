@@ -134,7 +134,7 @@ function recordUnattributableWrites(
 ): void {
   if (!ts.isCallExpression(node)) return;
   if (ts.isPropertyAccessExpression(node.expression) && node.expression.expression.getText() === 'Reflect' &&
-    /^(set|defineProperty|defineProperties)$/.test(node.expression.name.text)) {
+    /^(set|deleteProperty|defineProperty|defineProperties|setPrototypeOf|preventExtensions)$/.test(node.expression.name.text)) {
     const receiver = node.arguments[0];
     if (receiver) for (const property of checker.getPropertiesOfType(checker.getNonNullableType(checker.getTypeAtLocation(receiver)))) {
       const symbol = architectureRootSymbol(checker, property);

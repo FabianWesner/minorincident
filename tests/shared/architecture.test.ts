@@ -344,6 +344,7 @@ registry.items.push(alias);
 knobs.push(alias);
 registry.items.push(makeItem(1, 'gate'));
 Reflect.set(registry.item, 'mode', 'gate');
+Reflect.deleteProperty(registry.item, 'mode');
 `);
     const program = architectureProgram(root, [
       'src/shared/types.ts', 'src/levels/L1/write.ts', 'src/levels/L2/write.ts',
@@ -358,6 +359,7 @@ Reflect.set(registry.item, 'mode', 'gate');
     expect([...owners.unattributableWrites].some(write => write.includes('untyped alias pushed into shared array'))).toBe(true);
     expect([...owners.unattributableWrites].filter(write => write.includes('untyped alias pushed into shared array')).length).toBe(2);
     expect([...owners.unattributableWrites].some(write => write.includes('Reflect.set on shared'))).toBe(true);
+    expect([...owners.unattributableWrites].some(write => write.includes('Reflect.deleteProperty on shared'))).toBe(true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

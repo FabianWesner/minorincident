@@ -33,3 +33,5 @@ After merging main at 39861743, the sequential fingerprint halves again matched 
 
 With the asset restored, the remote engine and shared suite passed 66/66 files and 336/336 tests at one worker. The untyped-alias fixture now covers both a shared record's array property and an imported shared array variable.
 
+The Reflect write guard also rejects deletion, prototype changes and prevention of extensions on shared records; a negative fixture exercises `Reflect.deleteProperty` alongside `Reflect.set`.
+
