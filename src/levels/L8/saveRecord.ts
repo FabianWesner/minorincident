@@ -1,3 +1,15 @@
+/** Upgrade a pre-F7 checkpoint seam: open doors were `[id, door]` tuples and the boarding record was wrapped as
+ * `{ state, tick }`; the old seam carried its own `tick`, which the checkpoint's rebase no longer reads. */
+export function migrateL8Seam(saved: unknown): unknown {
+  if (!saved || typeof saved !== 'object') return saved;
+  const data = structuredClone(saved) as Record<string, unknown>;
+  delete data.tick;
+  if (Array.isArray(data.doors))
+    data.doors = data.doors.map(door => (Array.isArray(door) && door.length === 2 ? { id: String(door[0]), door: door[1] } : door));
+  const boarding = data.boarding;
+  if (boarding && typeof boarding === 'object' && 'state' in boarding) data.boarding = (boarding as { state: unknown }).state;
+  return data;
+}
 /** Upgrade the old L8 route leg in checkpoint actor records. */
 export function migrateL8SaveRecord(raw: Record<string, unknown>): Record<string, unknown> {
   const leg = (value: unknown): unknown => {

@@ -1,9 +1,11 @@
 import { levelPackages } from './levelRegistry';
+import type { QualityTier } from '../../core/Quality';
 import type { Tier } from '../../content/districts/types';
 /** Defines the small scene-fixture port consumed by level-owned staging code without importing the browser lab. */
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { CampaignSave } from '../progression/Campaign';
+import type { NavGrid } from '../nav/NavGrid';
 // Level packages augment their own scene configuration fields.
 export interface LevelSceneSpec {
   layout?: { level?: string };
@@ -138,5 +140,35 @@ export type LabAllySetup = (
 declare module './levelTools' {
   interface LevelTools {
     'scene-ally': LabAllySetup;
+  }
+}
+
+/** Per-frame finale-sampler inputs the Scene Lab passes to the owning level's probe (`scene-cure-sample`). */
+export interface LabCureSampleHost {
+  frame: number;
+  /** The scene's actors (id, kind, entity id), in registration order. */
+  actors: Iterable<{ id: string; kind: string; entity: number }>;
+  /** The visible campaign overlay root (epilogue title and credits elements). */
+  campaignRoot: { hidden: boolean; querySelector(selector: string): { textContent: string | null } | null };
+  tier: QualityTier;
+  puffs(): number;
+  machinery(): { active: boolean; level: number; angles: Record<string, number> } | null | undefined;
+  epilogueScale(): number;
+}
+/** The owning level's finale probe: reads live mission/world/view state into its Scene Lab stats. */
+export type LabCureSampler = (world: SimWorld, stats: LabCureProbe, host: LabCureSampleHost) => void;
+/** An authored encounter the owning level can add to a Scene Lab scene. */
+export interface LabEncounterHost {
+  /** The scene actors this encounter appends (empty for an unknown id). */
+  actors(id: string): LabFixtureActor[];
+  /** A clear spawn point near the authored slot (null when none). */
+  place(nav: NavGrid, slot: { x: number; z: number; archetype: string }, id: string): { x: number; z: number } | null;
+  /** State a freshly spawned encounter actor starts in. */
+  spawned?(world: SimWorld, entity: EntitySnapshot, id: string): void;
+}
+declare module './levelTools' {
+  interface LevelTools {
+    'scene-cure-sample': LabCureSampler;
+    'scene-encounter': LabEncounterHost;
   }
 }

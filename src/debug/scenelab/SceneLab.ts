@@ -1,11 +1,11 @@
-import { levelTool } from '../../sim/level/levelTools';
+import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 /** Scene Lab composition and fixed-frame stepping, exposing window.__SCENE__ for scripted QA scenes. */
 import { preparePresetLayouts } from '../../sim/level/prepareLevelLayouts';
 import { startCampaign } from '../../sim/progression/Campaign';
 import { levelAt, lastLevelNumber } from '../../sim/level/level';
 import { assetUrl } from '../../render/assets/assetUrl';
 import type { Game } from '../../game/Game';
-import type { DistrictLayout, Point } from '../../content/districts/types';
+import type { DistrictLayout } from '../../content/districts/types';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { emptyInput } from '../../core/InputFrame';
@@ -64,7 +64,11 @@ export class SceneLab extends LabState {
     this.resetProbes();
     // A scene that set a campaign must not leak it into the next scene: a later pickup save would write it against another world.
     this.game.campaign = null;
-    if (spec.cureEncounter) spec = withCureEncounter(spec, spec.cureEncounter);
+    if (spec.authoredEncounter) {
+      const actors = levelToolValues('scene-encounter').flatMap(encounter => encounter.actors(spec.authoredEncounter!));
+      if (!actors.length) throw new Error(`Unknown authored encounter: ${spec.authoredEncounter}`);
+      spec = { ...spec, actors: [...(spec.actors ?? []), ...(actors as ActorSpec[])] };
+    }
     if (!spec.megaHud) {
       delete this.game.ui.hud.root.dataset.sceneHud;
       if ((this.spec?.hud || this.spec?.megaHud) && !this.game.ui.enabled) this.game.ui.hud.root.remove();
@@ -102,7 +106,7 @@ export class SceneLab extends LabState {
     this.game.view.settings({ cameraShake: false, cheapDof: spec.dof ?? true, timeOfDay: spec.time ?? 'morning' });
     this.camera = spec.camera ?? { mode: 'game', target: built.center };
     this.services.controls.applyCamera();
-    if (this.fixtures.boom) this.game.view.labProbes().districts?.updateArmyBoom(spec.armyBoom?.closed ? 0 : 1);
+    if (this.fixtures.boom) this.game.view.labProbes().districts?.updateBoomGates(spec.armyBoom?.closed ? 0 : 1);
     if (spec.marketDoors)
       this.game.view.labProbes().districts?.marketDoors(!!spec.marketDoors.open && spec.marketDoors.openAtFrame === undefined, true);
     // Prop triangles for the per-frame bone checks (LOD0 GLBs, cached by the registry across loads).
@@ -372,22 +376,22 @@ export class SceneLab extends LabState {
   }
   /** Spawns the authored actors (cure-encounter actors move to a clear slot first). */
   private spawnActors(world: SimWorld, spec: SceneSpec): void {
+    const encounter = spec.authoredEncounter
+      ? levelToolValues('scene-encounter').find(e => e.actors(spec.authoredEncounter!).length)
+      : undefined;
     spec.actors?.forEach((a, i) => {
-      if (spec.cureEncounter && a.id?.startsWith(`${spec.cureEncounter}:`)) {
-        const at = levelTool('cure-encounter-spot')(
+      if (encounter && a.id?.startsWith(`${spec.authoredEncounter}:`)) {
+        const at = encounter.place(
           world.requireInfected().nav,
           { x: a.at![0], z: a.at![1], archetype: a.archetype! },
-          () => true,
-          spec.cureEncounter === 'dispersal-assault' ? 129 : 17,
+          spec.authoredEncounter!,
         );
-        if (!at) throw new Error(`No clear cure encounter slot: ${a.id}`);
+        if (!at) throw new Error(`No clear authored encounter slot: ${a.id}`);
         a = { ...a, at: [at.x, at.z] };
       }
       this.services.actors.spawn(a, i);
-      if (spec.cureEncounter === 'dispersal-assault' && a.kind === 'infected') {
-        const e = world.entities.get(this.actors.get(a.id!)!.entity)!;
-        e.infected!.state = 'chase';
-      }
+      if (encounter && a.kind === 'infected')
+        encounter.spawned?.(world, world.entities.get(this.actors.get(a.id!)!.entity)!, spec.authoredEncounter!);
     });
   }
 
@@ -422,7 +426,7 @@ export class SceneLab extends LabState {
       if (this.fixtures.boom)
         this.game.view
           .labProbes()
-          .districts?.updateArmyBoom(
+          .districts?.updateBoomGates(
             this.spec?.armyBoom?.closed
               ? 0
               : this.fixtures.boomClosedAt
@@ -600,25 +604,6 @@ declare global {
     __SCENE__?: SceneLab;
   }
 }
-/** The spec with the cure encounter's infected slots appended as actors. */
-function withCureEncounter(spec: SceneSpec, id: string): SceneSpec {
-  const group = levelTool('cure-encounters').find(g => g.id === id);
-  if (!group) throw new Error(`Unknown cure encounter: ${id}`);
-  return {
-    ...spec,
-    actors: [
-      ...(spec.actors ?? []),
-      ...levelTool('cure-encounter-slots')(group).map(s => ({
-        id: s.key,
-        kind: 'infected' as const,
-        archetype: s.archetype,
-        at: [s.x, s.z] as Point,
-        yaw: 180,
-      })),
-    ],
-  };
-}
-
 /** The district layout the scene crops, with the level's dressing applied like the campaign does. */
 async function layoutSource(spec: SceneSpec): Promise<DistrictLayout | undefined> {
   if (!spec.layout) return undefined;

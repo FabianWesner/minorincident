@@ -1,4 +1,4 @@
-import { levelTool } from '../../sim/level/levelTools';
+import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 
 import { propFootprint } from '../../sim/interact/PropSystem';
 import { Vector3 } from 'three';
@@ -168,69 +168,21 @@ export class LabSampling {
     }
     for (const [key, m] of this.state.propPenetration) if (!touching.has(key)) m.run = 0;
   }
-  /** E32-AC10 Mega Alpha pursuit probe: speed in detailed mode, largest resident step (no teleport), modes, distance every 0.5 s. */
-  sampleCure(): void {
-    const stats = this.fixtures.cureStats,
-      mission = this.world.systems.missions,
-      player = this.world.entities.get(1);
-    if (!stats || !mission || !player) return;
-    const state = mission.state,
-      console = mission.def.anchors[levelTool('cure-scene-ids').console];
-    const distance = console ? Math.hypot(player.transform.x - console.x, player.transform.z - console.z) : Infinity;
-    const charge = state.counters['charge-ticks'] ?? 0,
-      phase = state.epilogue?.phase ?? null;
-    if (state.states['charge-active'] && !state.states['cure-released']) {
-      if (distance <= 25) {
-        stats.insideFrames++;
-        if (
-          stats.last &&
-          stats.last.charge > 0 &&
-          stats.last.charge < 3600 &&
-          state.steps.hold.status === 'active' &&
-          charge !== stats.last.charge + 1
-        )
-          stats.insideMisses++;
-      } else {
-        stats.outsideFrames++;
-        stats.outsideAdvance += Math.max(0, charge - (stats.last?.charge ?? charge));
-      }
-      if (Math.abs(distance - 25) <= 0.15) stats.boundaryFrames++;
+  /** The owning level's finale probe (`scene-cure-sample`); scenes without one record nothing. */
+  sampleFinale(): void {
+    const stats = this.fixtures.cureStats;
+    if (!stats) return;
+    for (const sample of levelToolValues('scene-cure-sample')) {
+      sample(this.world, stats, {
+        frame: this.state.frame,
+        actors: this.state.actors.values(),
+        campaignRoot: this.game.campaignUI.root,
+        tier: this.game.quality.tier,
+        puffs: () => this.game.view.effectPerf()?.blasts.puffs ?? 0,
+        machinery: () => this.game.view.labProbes().districts?.machineryProbe(),
+        epilogueScale: () => this.game.view.view.epilogueScale,
+      });
     }
-    for (const actor of this.state.actors.values()) {
-      const e = this.world.entities.get(actor.entity);
-      if (!e) continue;
-      if (actor.kind !== 'infected') {
-        stats.health[actor.id] ??= e.health.current;
-        stats.healthyDamage = Math.max(stats.healthyDamage, stats.health[actor.id] - e.health.current);
-      } else if (state.cureFront && levelTool('cure-reached')(state.cureFront, e.transform) && e.health.current > 0) stats.lateDeaths++;
-    }
-    if (
-      phase === 'title' &&
-      !this.game.campaignUI.root.hidden &&
-      this.game.campaignUI.root.querySelector('[data-testid=epilogue-title]')?.textContent === 'Minor Incident'
-    )
-      stats.titleFrames++;
-    if (phase === 'credits' && !this.game.campaignUI.root.hidden && this.game.campaignUI.root.querySelector('.credits-roll'))
-      stats.creditsFrames++;
-    if (phase === 'playable' && stats.last)
-      stats.playableTravel += Math.hypot(player.transform.x - stats.last.x, player.transform.z - stats.last.z);
-    const puffs = this.game.view.effectPerf()?.blasts.puffs ?? 0;
-    if (state.cureFront) stats.mistPuffs = Math.max(stats.mistPuffs, puffs);
-    if (puffs > (this.game.quality.tier === 'low' ? 120 : 400)) stats.smokeOverBudget++;
-    const fan = this.game.view.labProbes().districts?.machineryProbe();
-    if (
-      fan?.active &&
-      stats.last &&
-      Object.entries(fan.angles).some(([key, angle]) => key.includes('fan') && angle !== stats.last!.angles[key])
-    )
-      stats.fanFrames++;
-    stats.chargeTicks = charge;
-    stats.radius = state.cureFront?.radius ?? 0;
-    stats.survivors = state.epilogue?.survivors.length ?? 0;
-    stats.pullScale = this.game.view.view.epilogueScale;
-    if (this.state.frame % 60 === 0)
-      stats.samples.push({ frame: this.state.frame, charge, distance, radius: stats.radius, phase, fanLevel: fan?.level ?? 0 });
-    stats.last = { x: player.transform.x, z: player.transform.z, charge, angles: fan?.angles ?? {} };
   }
   sampleGun(): void {
     const g = this.world.systems.mountedGun,
@@ -316,7 +268,7 @@ export class LabSampling {
     this.sampleConvoyOverlap();
     this.sampleMega();
     this.sampleGun();
-    this.sampleCure();
+    this.sampleFinale();
     this.recordPropPenetration();
     const probes = this.game.view.labProbes(),
       submittedFigures = this.game.view.crowdFigures(),

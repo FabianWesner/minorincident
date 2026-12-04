@@ -33,6 +33,7 @@ import {
   refreshRoster,
 } from './zoo/escape';
 import { apcBoarding, waitSlot } from './zoo/boarding';
+import { migrateL8Seam } from './saveRecord';
 /** Boarding and escort jams: under 0.25 m of travel in 1.5 s (the one stall detector, one window). */
 export const jamWindow = { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 } as const;
 
@@ -711,6 +712,10 @@ export class LevelEightZoo {
     doors: { each: { obj: { door: { obj: { at: 'tick' } } } } },
     boarding: { obj: boardingTicks },
   });
+  /** Upgrade a pre-F7 checkpoint seam (`migrateL8Seam`); the seam owns its payload's old shape. */
+  migrate(saved: unknown): ReturnType<LevelEightZoo['snapshot']> {
+    return migrateL8Seam(saved) as ReturnType<LevelEightZoo['snapshot']>;
+  }
   restore(saved: unknown): void {
     const data = saved as ReturnType<LevelEightZoo['snapshot']>;
     this.state = structuredClone(data.state);

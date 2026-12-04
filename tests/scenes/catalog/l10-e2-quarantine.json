@@ -47,5 +47,5 @@
     "checkpoint": "cure-research",
     "authored": true
   },
-  "cureEncounter": "research-quarantine"
+  "authoredEncounter": "research-quarantine"
 }

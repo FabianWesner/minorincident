@@ -18,7 +18,7 @@
       ]
     ]
   },
-  "cureEncounter": "depot-alpha",
+  "authoredEncounter": "depot-alpha",
   "actors": [
     {
       "id": "courier",

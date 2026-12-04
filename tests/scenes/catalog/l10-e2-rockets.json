@@ -47,5 +47,5 @@
     "checkpoint": "cure-corridor",
     "authored": true
   },
-  "cureEncounter": "corridor-line"
+  "authoredEncounter": "corridor-line"
 }

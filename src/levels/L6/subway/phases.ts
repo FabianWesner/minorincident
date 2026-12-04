@@ -272,12 +272,12 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
       (!!gate.requested && p.x > gate.x + 0.6 && p.x < gate.x + 3.4 && Math.abs(p.z - 15) < 2.6);
     e.interactable!.label = gate.closedAt ? 'Brace service gate' : 'Close service gate';
     e.interactable!.enabled = false;
-    if (gate.closedAt && near && w.inputFrame.interact) w.systems.barricades!.braceServiceGate(gate.id);
+    if (gate.closedAt && near && w.inputFrame.interact) w.systems.barricades!.braceGate(gate.id);
     if (!gate.closedAt && crossed && near && (gate.hold > 0 || gate.requested || w.inputFrame.interact)) {
       gate.hold++;
       if (gate.hold >= 60 && w.systems.npcs!.companion.insideBeforeClosing({ x: gate.x, z: 15 }, { x: gate.x + 2, z: 15 })) {
         gate.closedAt = t;
-        w.systems.barricades!.closeServiceGate(gate.id, Math.round(w.systems.barricades!.dps('infected.runner') * 5 * 10));
+        w.systems.barricades!.closeGate(gate.id, Math.round(w.systems.barricades!.dps('infected.runner') * 5 * 10));
         w.events.emit({ type: 'l6.gate-closed', tick: t, id: gate.id });
       }
     } else gate.hold = 0;

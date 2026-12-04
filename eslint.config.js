@@ -798,6 +798,12 @@ export default tseslint.config(
     },
   },
   {
+    // Debug clients are level-agnostic too: Scene Lab reads mission state only through the owning level's tool.
+    files: ['src/debug/**/*.ts'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-mission-state-literal': 'error' },
+  },
+  {
     files: ['src/content/**/*.ts', 'src/debug/**/*.ts', 'src/sim/level/level.ts'],
     plugins: { level: levelIds },
     rules: { 'level/no-mission-id-literal': 'error' },
