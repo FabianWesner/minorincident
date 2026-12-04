@@ -23,6 +23,7 @@ import { LookUniforms } from './LookUniforms';
 import type { LookPatch } from '../data/lookPatch';
 import { qualityBudgets, type QualityTier } from '../core/Quality';
 import { MissionUI } from '../ui/MissionUI';
+import type { Hud } from '../ui/Hud';
 import { corpseLayout } from './characters/CorpseLayout';
 import { Color, Mesh, Scene } from 'three/webgpu';
 import type { Lifecycle } from '../core/Lifecycle';
@@ -48,6 +49,7 @@ export class GameView implements Lifecycle {
   // The scene root stays at identity; moving views update their own matrices.
   readonly scene = Object.assign(new Scene(), { matrixAutoUpdate: false });
   private missionUI: MissionUI | null = null;
+  private hud: Hud | null = null;
   /** A story shot holds the camera (src/sim/missions/story.ts). */
   private cameraStops: (() => void)[] = [];
   /** Queue an explicit relocation; consume it after the simulation finishes restoring its pose and flags. */
@@ -347,6 +349,7 @@ export class GameView implements Lifecycle {
     });
   }
   onMissionChange: () => void = () => this.update(1);
+  attachHud(hud: Hud): void { this.hud = hud; }
   refreshMissionUI(): void {
     if (!this.missionHidden) this.missionUI?.update(this.camera, innerWidth, innerHeight);
   }
@@ -554,6 +557,7 @@ export class GameView implements Lifecycle {
       actors: this.actors,
       courier: this.courier,
       missionUI: this.missionUI,
+      hud: this.hud,
       revealState: this.revealState,
       lightFrame: this.lightFrame,
       warmHidden: batch => this.sceneWarmup.hidden(batch),

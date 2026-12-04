@@ -4,7 +4,7 @@ import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
 import { HudWeapons } from './hud/HudWeapons';
 import { interactionPromptPosition, type PromptRect } from './promptPosition';
 import { survivorName } from '../sim/missions/survivorName';
-import { objectiveView } from '../presentation/objectiveView';
+import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
 import { presentationOf } from '../presentation/levelPresentation';
 import { devicePrompt } from './devicePrompt';
 import { isMega } from '../data/megaPresentation';
@@ -256,6 +256,7 @@ export class Hud {
   }
   private buildTracker(): void {
     this.tracker.className = 'hud-tracker hud-panel';
+    this.tracker.setAttribute('aria-live', 'polite');
     this.tracker.append(this.trackerText, this.survivorText, this.cueText);
     this.detail.className = 'hud-objective-detail hud-panel';
     this.detail.setAttribute('aria-label', 'Current objective');
@@ -307,7 +308,20 @@ export class Hud {
   }
   /** One small icon for the active weapon in the vitals panel; ring = cooldown/reload progress, name as tooltip and brief hint on change. */
   init(): void {
+    this.root.querySelector('.hud-navigation')!.append(this.tracker);
     document.querySelector('#game')!.append(this.root);
+  }
+  initCompact(): void { document.querySelector('#game')!.append(this.tracker); }
+  updateCompact(): void {
+    const world = this.game.world, player = world.entities.get(1), mission = world.systems.missions;
+    if (!player || !mission || !['playing', 'cinematic'].includes(mission.state.phase) || storyHidesHud(world)) {
+      this.tracker.hidden = true;
+      return;
+    }
+    if (this.loadedScenario !== world.scenario) this.loaded();
+    this.prepareLevelWidget();
+    this.updateTracker(mission, objectiveView(mission, player.transform));
+    this.levelWidget?.update();
   }
   /** Reset subscriptions after EventBus.reset; old-level feedback cannot survive a load. */
   clear(): void {
@@ -426,7 +440,7 @@ export class Hud {
       wasHidden = bark.hidden;
     bark.hidden = false;
     const b = bark.getBoundingClientRect();
-    for (const panel of document.querySelectorAll<HTMLElement>('.hud-tracker, .mission-tracker, .mission-toast')) {
+    for (const panel of document.querySelectorAll<HTMLElement>('.hud-tracker, .mission-toast')) {
       if (panel.hidden || !panel.offsetParent) continue;
       const r = panel.getBoundingClientRect();
       if (b.right < r.left || b.left > r.right || b.bottom < r.top || b.top > r.bottom) continue;
@@ -635,6 +649,9 @@ export class Hud {
       attribute(this.interaction, 'data-progress', '0');
     }
   }
+  presentObjectiveText(value: string): void { this.objectiveText = value; }
+  presentObjectiveDistance(value: number | null): void { this.objectiveDistance = value; }
+  hideObjectiveTracker(): void { this.tracker.hidden = this.map.hidden = true; }
   /** Install the active level's HUD widget before it receives events or updates. */
   private ensureLevelWidget(): void {
     const level = this.game.world.level?.id;

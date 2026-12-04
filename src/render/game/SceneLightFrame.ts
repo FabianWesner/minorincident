@@ -34,7 +34,7 @@ export class SceneLightFrame {
     const field = lighting.field,
       hero = character?.visible && world.entities.get(1) ? character.position : null;
     // Only the underground preset owns the emergency-darkness grade (the mission may continue on an exterior preset).
-    lighting.subwayDarkness.value = timeOfDayPresets[lighting.preset].underground ? 1 : 0;
+    lighting.undergroundDarkness.value = timeOfDayPresets[lighting.preset].underground ? 1 : 0;
     lighting.headlampOn.value = headlamp ? 1 : 0;
     const headlampYaw = (character?.visible ? character.headYaw() : null) ?? world.entities.get(1)?.transform.yaw ?? 0;
     lighting.headlampAim.value.set(Math.cos(headlampYaw), -Math.sin(headlampYaw));

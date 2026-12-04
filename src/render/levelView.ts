@@ -92,6 +92,10 @@ export interface LevelViewHost {
   interactions(): InteractionView | null;
   healthBars(): HealthBars | null;
   missionUI(): MissionUI | null;
+  /** Override the one shared objective tracker used by both UI layouts. */
+  presentObjectiveText(text: string): void;
+  presentObjectiveDistance(distance: number | null): void;
+  hideObjectiveTracker(): void;
   presentMarker(marker: LevelMarkerPresentation): void;
   /** Control the courier's foreground silhouette and locator pin. */
   setCourierOverlaysVisible(visible: boolean): void;

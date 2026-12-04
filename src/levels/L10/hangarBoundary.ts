@@ -17,7 +17,7 @@ import { steer } from '../../sim/steering/steer';
 /** Researchers hold the sealed doorway. The hunt walks to the exterior and resumes as soon as the courier leaves. */
 export function hangarBoundary(world: SimWorld, e: EntitySnapshot, courier: EntitySnapshot): boolean {
   const sys = world.systems.infected;
-  if (!sys || world.scenario !== 'L10' || dHypot(e.transform.x - cureHangar.centre.x, e.transform.z - cureHangar.centre.z) > 65)
+  if (!sys || dHypot(e.transform.x - cureHangar.centre.x, e.transform.z - cureHangar.centre.z) > 65)
     return false;
   const b = e.infected!,
     target = world.entities.get(b.targetId || b.pressureTarget?.id || 1);

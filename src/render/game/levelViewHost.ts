@@ -4,6 +4,7 @@ import type { SceneActors } from './SceneActors';
 import type { SceneDistricts } from './SceneDistricts';
 import type { CourierPresenter } from '../characters/CourierPresenter';
 import type { MissionUI } from '../../ui/MissionUI';
+import type { Hud } from '../../ui/Hud';
 import type { Object3D } from 'three/webgpu';
 import type { SceneReveal } from './SceneReveal';
 import type { SceneLightFrame } from './SceneLightFrame';
@@ -21,6 +22,7 @@ interface LevelViewHostSource {
   actors: SceneActors;
   courier: CourierPresenter;
   missionUI: MissionUI | null;
+  hud: Hud | null;
   revealState: SceneReveal;
   lightFrame: SceneLightFrame;
   warmHidden(batch: Object3D): Promise<void>;
@@ -68,6 +70,9 @@ export function createLevelViewHost(source: LevelViewHostSource): LevelViewHost 
     },
     healthBars: () => actors.healthBars,
     missionUI: () => source.missionUI,
+    presentObjectiveText: text => source.hud?.presentObjectiveText(text),
+    presentObjectiveDistance: distance => source.hud?.presentObjectiveDistance(distance),
+    hideObjectiveTracker: () => source.hud?.hideObjectiveTracker(),
     presentMarker: marker => {
       Object.assign((actors.markerPresentation ??= {}), marker);
     },

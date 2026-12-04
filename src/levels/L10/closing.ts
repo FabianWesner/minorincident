@@ -48,7 +48,7 @@ export const l10Closing = {
 export function l10ClosingPose(world: SimWorld, e: EntitySnapshot, nearbyIds?: readonly number[]): EntitySnapshot['transform'] | undefined {
   const mission = world.systems.missions,
     state = mission?.state;
-  if (world.scenario !== 'L10' || !state?.epilogue || state.counters['epilogue-ticks'] < 45 * 60 || e.health.current <= 0 || e.infected)
+  if (!state?.epilogue || state.counters['epilogue-ticks'] < 45 * 60 || e.health.current <= 0 || e.infected)
     return;
   const key = e.civilian?.survivor?.key,
     sam = e.id === state.actors['hangar-sam'] || e.civilian?.model?.startsWith('npc.sam');
@@ -100,7 +100,7 @@ function closingNearby(world: SimWorld, ids: readonly number[], console: Point):
 export function l10ClosingPoses(world: SimWorld): Map<number, EntitySnapshot['transform']> {
   const poses = new Map<number, EntitySnapshot['transform']>();
   const mission = world.systems.missions, state = mission?.state, console = mission?.def.anchors['cure-console'];
-  if (world.scenario !== 'L10' || !state?.epilogue || state.counters['epilogue-ticks'] < 45 * 60 || !console) return poses;
+  if (!state?.epilogue || state.counters['epilogue-ticks'] < 45 * 60 || !console) return poses;
   const nearby = closingNearby(world, state.cureFront?.affectedIds ?? [], console);
   const candidates = new Set(nearby.slice(0, 12));
   for (const entity of world.entities.iterate()) {

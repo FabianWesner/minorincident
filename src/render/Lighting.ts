@@ -147,12 +147,12 @@ export class Lighting {
   private quality: QualityTier = 'high';
   /** Night readability (specs/06 §2): the player's feet (xyz) for the hero rim, and the preset rim weight. */
   /** Darkness is part of the existing palette output, never an extra pass. */
-  readonly subwayDarkness = uniform(0).setGroup(renderGroup);
+  readonly undergroundDarkness = uniform(0).setGroup(renderGroup);
   /** Night infected bodies retain their colours below the bounded red eye emitter. */
   readonly nightThreat = uniform(0).setGroup(renderGroup);
   readonly headlampOn = uniform(0).setGroup(renderGroup);
   /** Dim emergency fill (albedo x colour) so no walkable surface reads pure black outside the headlamp cone. */
-  readonly subwayFill = uniform(new Color(0.05, 0.065, 0.08)).setGroup(renderGroup);
+  readonly undergroundFill = uniform(new Color(0.05, 0.065, 0.08)).setGroup(renderGroup);
   readonly headlampAim = uniform(new Vector2(1, 0)).setGroup(renderGroup);
   readonly hero = uniform(new Vector3(0, -100, 0));
   readonly rim = uniform(0);
@@ -339,7 +339,7 @@ export class Lighting {
       this.scene.fog.near = p.fogNear;
       this.scene.fog.far = p.fogFar;
     } else this.scene.fog = new Fog(p.fog, p.fogNear, p.fogFar);
-    this.subwayDarkness.value = timeOfDay[name].underground ? 1 : 0;
+    this.undergroundDarkness.value = timeOfDay[name].underground ? 1 : 0;
     this.nightThreat.value = timeOfDay[name].nightThreat ? 1 : 0;
     this.applyLook();
     this.setShadowSource(!!timeOfDay[name].underground);

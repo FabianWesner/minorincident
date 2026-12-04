@@ -203,7 +203,6 @@ export class LevelTenEpilogue {
         if (!ai.population.admits()) break;
         if (
           kind === 'infected.alpha' &&
-          w.scenario === 'L10' &&
           cureRegularAlphaCount(cureAlphaPopulation(w), 'dispersal-complex') >= cureAlphaCap('dispersal-complex')
         )
           continue;
@@ -214,7 +213,7 @@ export class LevelTenEpilogue {
           ending.approaching.push(
             ai.spawn(kind, at, {
               state: 'chase',
-              ...(kind === 'infected.alpha' && w.scenario === 'L10' ? { encounterRegion: 'dispersal-complex' } : {}),
+              ...(kind === 'infected.alpha' ? { encounterRegion: 'dispersal-complex' } : {}),
             }),
           );
       }

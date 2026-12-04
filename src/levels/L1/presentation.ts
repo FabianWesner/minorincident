@@ -43,7 +43,6 @@ export const levelOnePresentation: LevelPresentation = {
   camera: {
     // The fire station facade and roof stay whole near the bays (entry and shutter beat).
     occlusion: (world, at) => {
-      if (world.scenario !== 'L1') return undefined;
       const bay = world.systems.missions?.def.anchors['fire-bay-door'];
       const near = dHypot(at.x - (bay?.x ?? Infinity), at.z - (bay?.z ?? Infinity)) <= 24 ? 'bld.fire-station' : null;
       return { keepWhole: near, keepRoof: near };
@@ -54,7 +53,7 @@ export const levelOnePresentation: LevelPresentation = {
   },
   objective: {
     resultCard: mission =>
-      mission.def.id === 'L1'
+      mission.state.l1
         ? { title: 'Delivery complete. Outbreak: not contained.', detail: 'The fire station shutter holds, for now.', button: 'Continue' }
         : undefined,
   },

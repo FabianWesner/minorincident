@@ -7,7 +7,6 @@ import type { LevelView, LevelViewHost, LevelViews } from '../../../render/level
 import { L1ArcDirector } from './L1Arc';
 import { LabAccidentView } from './LabAccidentView';
 import { onboardingWidget } from './onboardingWidget';
-import { completedObjective } from './completedObjective';
 
 /** Close the bay only after the player enters. No ending camera, fade or scripted movement. */
 class FireShutter implements LevelView {
@@ -16,17 +15,10 @@ class FireShutter implements LevelView {
   private framing = false;
   private readonly focus = new Vector3();
   private readonly offset = new Vector3();
-  private readonly stop: (() => void) | undefined;
-  constructor(private readonly host: LevelViewHost) {
-    const ui = host.missionUI();
-    this.stop = ui?.onUpdated(({ mission }) => {
-      const completed = host.world.level?.id === 'L1' && mission.state.phase === 'playing' ? completedObjective(mission) : undefined;
-      if (completed) ui.showCompletedObjective(completed.text);
-    });
-  }
+  constructor(private readonly host: LevelViewHost) {}
   camera(): void {
     const { world, view } = this.host;
-    const beat = world.level?.id === 'L1' ? world.systems.missions?.state.l1?.beat : undefined;
+    const beat = world.systems.missions?.state.l1?.beat;
     if (beat && world.storyLock && !view.spot) {
       this.focus.set(beat.fx, 0.8, beat.fz);
       this.offset.setFromSphericalCoords(13, view.polar, view.azimuth);
@@ -39,8 +31,8 @@ class FireShutter implements LevelView {
     const { world, materials, scene } = this.host;
     const mission = world.systems.missions,
       door = mission?.def.anchors['fire-bay-door'];
-    const closed = mission?.def.id === 'L1' && mission.state.gates['fire-shutter'] === false;
-    if (mission?.def.id !== 'L1' || !door || !materials) return;
+    const closed = mission?.state.l1 && mission.state.gates['fire-shutter'] === false;
+    if (!mission?.state.l1 || !door || !materials) return;
     if (!this.shutter) {
       const ground = world.systems.districts?.groundHeight(door.x, door.z) ?? 0;
       const group = new Group();
@@ -78,7 +70,6 @@ class FireShutter implements LevelView {
     }
   }
   dispose(): void {
-    this.stop?.();
     if (!this.shutter) return;
     this.shutter.removeFromParent();
     this.shutter.traverse(o => {
@@ -93,8 +84,8 @@ export const levelOneViews: LevelViews = {
   create: (host, stage) => {
     if (stage === 'early') {
       host.postEffect(effect => effect.setDof(true));
-      return [{ stage: 'early', update: () => host.setCourierOverlaysVisible(!(host.world.level?.id === 'L1' &&
-        host.world.scenario === 'L1' && host.world.systems.missions?.state.gates['fire-shutter'] === false)),
+      return [{ stage: 'early', update: () => host.setCourierOverlaysVisible(!(host.world.systems.missions?.state.l1 &&
+        host.world.systems.missions.state.gates['fire-shutter'] === false)),
       dispose: () => host.setCourierOverlaysVisible(true) }];
     }
     if (stage !== 'actors') return [];
