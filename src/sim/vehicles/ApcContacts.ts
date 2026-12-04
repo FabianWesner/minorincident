@@ -1,5 +1,5 @@
 /** APC boarders and hull contact ledgers, including durability costs for infected and obstacles. */
-import { apcDurability } from '../../data/vehicles';
+import { armouredContacts } from '../../data/vehicles';
 import { infectedTraits } from '../../data/infected';
 import { sideOf } from '../../core/agent';
 import { keyedId } from '../world/AgentKeys';
@@ -21,7 +21,7 @@ export class ApcContacts {
   /** E31: every active infected contact costs durability, with independent aware hull attacks. */
   infected(car: Car): void {
     if (!this.controls.operable(car)) return;
-    const tuning = apcDurability,
+    const tuning = armouredContacts,
       tick = this.world.tick,
       p = car.entity.transform,
       speed = car.physics.speed;
@@ -34,7 +34,6 @@ export class ApcContacts {
       (state.driver !== null && livingOccupant(state.driver)) ||
       state.passengers?.some(p => p.phase === 'seated' && livingOccupant(p.id)) === true;
     const boarders = (state.apcBoarders ??= {});
-    const boarderTypes = ['infected.runner', 'infected.sprinter', 'infected.crawler', 'infected.dog', 'infected.lion'];
     const boarderLimit = car.entity.health.current <= car.entity.health.max * 0.25 ? 8 : 6;
     // A quick steering snap, a hull scrape, or the handbrake throws attackers
     // clear. Boarders stay visibly attached while they climb before biting.
@@ -58,7 +57,6 @@ export class ApcContacts {
       state,
       occupied,
       boarders,
-      boarderTypes,
       boarderLimit,
       throwingBoarders,
       ledger,
@@ -117,19 +115,19 @@ export class ApcContacts {
   }
   /** An infected alongside an occupied armoured floor climbs on (limited boarders, spaced, never while the APC throws them off). */
   private apcTryBoard(a: ApcTick, target: EntitySnapshot, distance: number, radius: number, dx: number, dz: number): void {
-    const { car, tick, state, occupied, boarders, boarderTypes, boarderLimit, throwingBoarders, ledger, c, s } = a;
+    const { car, tick, state, occupied, boarders, boarderLimit, throwingBoarders, ledger, c, s } = a;
     const id = target.id;
     const alongside =
       Math.abs(dx * s + dz * c) >= car.physics.def.width / 2 - 0.2 && Math.abs(dx * c - dz * s) < car.physics.def.length / 2 - 0.4;
     if (
-      this.vehicles.durability?.permitsBoarding(car) &&
+      this.vehicles.vehiclePolicy?.permitsBoarding?.(car) &&
       occupied &&
       alongside &&
       !target.attachedTo &&
       target.health.current > 0 &&
       !Status.stunned(target, tick) &&
       !throwingBoarders &&
-      boarderTypes.includes(target.archetype) &&
+      infectedTraits(target.archetype)?.vehicleBoarder === true &&
       distance <= radius + 0.2 &&
       state.attached.length < boarderLimit &&
       tick >= (state.nextBoardAt ?? 0)
@@ -318,18 +316,18 @@ export class ApcContacts {
     const bloated = impact === 'burst';
     const amount =
       source === 'attack'
-        ? apcDurability.attackDamage
+        ? armouredContacts.attackDamage
         : heavy
           ? impact === 'elephant'
-            ? apcDurability.elephantImpactDamage
-            : apcDurability.heavyImpactDamage
+            ? armouredContacts.elephantImpactDamage
+            : armouredContacts.heavyImpactDamage
           : bloated
-            ? apcDurability.heavyImpactDamage
+            ? armouredContacts.heavyImpactDamage
             : contact
               ? 0
-              : apcDurability.contactDamage;
+              : armouredContacts.contactDamage;
     this.vehicles.damage(car.entity.id, amount);
-    // On the bridge run (evacuation done) heavies cost durability but never stop the hull, so the approach cannot become a stall wall.
+    // When evacuation is complete, heavy contacts cost durability but do not stop the hull.
     if (bloated) {
       this.controls.release(car);
       this.world.systems.combat?.damage.apply({
@@ -363,14 +361,13 @@ export class ApcContacts {
 /** One APC tick's infected-contact state (`Vehicles.apcInfected`): the hull pose, occupancy, boarders and the contact ledger. */
 interface ApcTick {
   car: Car;
-  tuning: typeof apcDurability;
+  tuning: typeof armouredContacts;
   tick: number;
   p: EntitySnapshot['transform'];
   speed: number;
   state: VehicleState;
   occupied: boolean;
   boarders: NonNullable<VehicleState['apcBoarders']>;
-  boarderTypes: string[];
   boarderLimit: number;
   throwingBoarders: boolean | undefined;
   ledger: NonNullable<VehicleState['apcContacts']>;

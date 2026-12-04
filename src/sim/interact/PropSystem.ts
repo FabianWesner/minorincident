@@ -243,7 +243,7 @@ export class PropSystem {
     const activeId = this.world.systems.vehicles?.active;
     const car = activeId === null || activeId === undefined ? undefined : this.world.systems.vehicles?.cars.get(activeId);
     let navChanged = false;
-    const pushing = this.world.systems.vehicles?.durability?.pushingProps(car) ?? false;
+    const pushing = this.world.systems.vehicles?.vehiclePolicy?.pushingProps?.(car) ?? false;
     if (car && (car.physics.speed > 0.35 || pushing))
       for (const item of this.items) {
         if (item.fixed || item.braced || !item.body.isEnabled() || this.world.entities.get(item.entityId)?.health.current === 0) continue;
@@ -332,7 +332,7 @@ export class PropSystem {
   }
   /** Resolve any post-step overlap with the tall armored hull before rendering. */
   clearArmoredHull(): void {
-    this.world.systems.vehicles?.durability?.afterProps();
+    this.world.systems.vehicles?.vehiclePolicy?.afterProps?.();
   }
   /** Mirror awake poses, recover props that fall through ground, and settle the farthest beyond the awake cap. */
   postPhysics(): void {

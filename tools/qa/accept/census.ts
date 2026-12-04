@@ -8,7 +8,7 @@ import { arenaBoss } from '../../../src/levels/L8/actorState';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { NavGrid } from '../../../src/sim/nav/NavGrid';
-import { apcDurability } from '../../../src/data/vehicles';
+import { armouredContacts } from '../../../src/data/vehicles';
 
 export const median = (values: readonly number[]): number | null => {
   const sorted = [...values].sort((a, b) => a - b),
@@ -232,7 +232,7 @@ export function isVehicleHullAttacker(
   visible: boolean,
   incapacitated: boolean,
 ): boolean {
-  return inVehicle && aware && visible && !incapacitated && hullDistance <= apcDurability.surroundReach;
+  return inVehicle && aware && visible && !incapacitated && hullDistance <= armouredContacts.surroundReach;
 }
 /** Preserve the r42 on-foot safe-pocket window (including the L4 shelf case). */
 export function isWithinChaserDetectionRange(distance: number): boolean {

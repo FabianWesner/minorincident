@@ -1,7 +1,7 @@
 import { CrossingDurability } from './durability';
 import type { EntitySnapshot } from '../../sim/world/types';
 import * as RAPIER from '@dimforge/rapier3d-compat';
-import { stopEngine } from '../../sim/vehicles/ConvoySound';
+import { stopEngine } from '../../sim/vehicles/EngineSound';
 import { survivor } from '../../data/survivor';
 import type { Transform } from '../../sim/world/types';
 import { continueClock, rebaseEntity } from '../../sim/world/rebase';
@@ -67,6 +67,15 @@ export class LevelNineCrash {
   }
   private get w() {
     return this.mission.world;
+  }
+  /** Authored per-car controls keep the shared vehicle simulation level neutral. */
+  syncVehicleData(): void {
+    const car = this.w.systems.vehicles?.cars.get(this.state.carId);
+    if (!car) return;
+    const evacuation = this.driving.state;
+    car.stagedTiltCapRadians = (20 * Math.PI) / 180;
+    car.engineSoundCadence = 6;
+    car.passengerExitSearchDepth = evacuation.evacuationAt !== null && evacuation.evacuationAt !== undefined && !evacuation.evacuationDone ? 8 : 4;
   }
   private anchor(name: string): Transform {
     const a = this.mission.def.anchors[name];

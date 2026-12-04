@@ -70,6 +70,8 @@ export interface InfectedDef {
   bracesRam?: true;
   /** Hull contact with the APC: a heavy impact, the elephant's impact, or a burst (heavy impact, releases the hull, dies). */
   hullImpact?: 'heavy' | 'elephant' | 'burst';
+  /** May climb onto an armoured vehicle. */
+  vehicleBoarder?: true;
   /** Wears a pedestrian look (the turned civilian's clothes) instead of a model of its own. */
   civilianLook?: true;
   /** A heavy hit (20+) from it knocks the courier off the motorbike (the mega alpha always does). */
@@ -128,13 +130,14 @@ function role(
 }
 export const humanInfected: readonly InfectedDef[] = [
   role('runner', 40, 4.2, 'lunge', 0.35, 0.35, {
+    vehicleBoarder: true,
     regular: true,
     revivable: true,
     vaultsSandbags: true,
     civilianLook: true,
     view: { lurchGait: true },
   }),
-  role('crawler', 25, 2, 'grab', 0.35, 0.35, { neverClimbs: true, view: { crawls: true, deathClip: 'death-side', attackStyle: 2 } }),
+  role('crawler', 25, 2, 'grab', 0.35, 0.35, { vehicleBoarder: true, neverClimbs: true, view: { crawls: true, deathClip: 'death-side', attackStyle: 2 } }),
   role('brute', 300, 3, 'charge', 0.6, 0.8, {
     view: { attackStyle: 1 },
     heavyPoise: true,
@@ -146,7 +149,7 @@ export const humanInfected: readonly InfectedDef[] = [
     hullImpact: 'heavy',
   }),
   role('screamer', 60, 3.5, 'scream', 0.35, 0.8, { heavyPoise: true, view: { attackStyle: 1 } }),
-  role('sprinter', 30, 6.5, 'lunge', 0.35, 0.35, { regular: true }),
+  role('sprinter', 30, 6.5, 'lunge', 0.35, 0.35, { vehicleBoarder: true, regular: true }),
   role('riot', 150, 3.2, 'shield', 0.35, 0.35, {
     riotShield: true,
     nailPinS: 1,
@@ -203,6 +206,7 @@ export const dogTuning = { runFactor: 1.65, windupS: 0.65, cooldownS: 2, damage:
 function dogDef(): InfectedDef {
   return {
     ...role('dog', 30, campaignTuning.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS, {
+      vehicleBoarder: true,
       dogLook: true,
       pawTracks: true,
     }),
@@ -217,6 +221,7 @@ export const animalInfected: readonly InfectedDef[] = [
   { ...role('crow', 20, 9, 'dive', 1, 0.6, { flock: true }), weight: 5 },
   {
     ...role('lion', 400, 7.5, 'pin', 0.6, 0.6, {
+      vehicleBoarder: true,
       solidCorpse: true,
       pinsBySpecial: true,
       zooMoves: [

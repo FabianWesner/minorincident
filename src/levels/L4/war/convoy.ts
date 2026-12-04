@@ -5,7 +5,7 @@
 import { seatHidden } from '../../../sim/vehicles/Boarding';
 import { angleDelta } from '../../../core/MotionResponse';
 import { l4, l4Cars, l4Crowd, l4RoutePose, l4ConvoyPose } from '../data';
-import { emitEngine, stopEngine } from '../../../sim/vehicles/ConvoySound';
+import { emitEngine, stopEngine } from '../../../sim/vehicles/EngineSound';
 import { spawnSetPiece } from '../../../sim/missions/kit/setPiece';
 import type { Point } from '../../../sim/npc/types';
 import type { CoverWall } from '../../../sim/combat/HitQuery';

@@ -1,32 +1,35 @@
+import { clearHullObstacle, clearHullProps } from '../../sim/vehicles/heavyHull';
 /** L9 owns the mission APC durability floor. Its numeric stage and speed calculations run through the
  * declared vehicle durability seam; ordinary vehicles keep the shared damage and driving behavior. */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { Car } from '../../sim/vehicles/types';
-import type { VehicleDurability } from '../../sim/vehicles/vehicleDurability';
 import { vehicleSurfaceCap } from '../../sim/vehicles/vehicleSurface';
 import type { EntitySnapshot } from '../../sim/world/types';
-import * as RAPIER from '@dimforge/rapier3d-compat';
-import { dCos, dSin, dHypot3 } from '../../core/deterministicMath';
-import { apcDurability, apcFloor } from '../../data/vehicles';
+import { dCos, dSin } from '../../core/deterministicMath';
+import { armouredContacts, vehicleOverspeedDamp } from '../../data/vehicles';
+/** Crossing-owned floor, stage and obstacle contact tuning. */
+export const crossingVehicleTuning = {
+  speedShare: 0.6,
+  obstacleContactGap: 0.1,
+  stages: [0.75, 0.5, 0.25, 0] as const,
+} as const;
 
-export class CrossingDurability implements VehicleDurability {
+export class CrossingDurability {
   constructor(private readonly world: SimWorld) {}
   install(id: number, on = true): void {
     const car = this.world.systems.vehicles!.cars.get(id);
     if (!car) throw new Error(`Unknown vehicle ${id}`);
-    this.world.systems.vehicles!.durability = this;
     const state = car.entity.vehicle!;
     state.floor = on || undefined;
     if (on) {
       state.stage = this.stageOf(car);
       this.floorAppearance(car);
     }
-    car.physics.speedCap = this.world.systems.missions?.controller?.vehicles?.speedCap?.(id) ?? this.speedShare(car);
-    car.physics.overspeedDamp = apcFloor.overspeedDamp;
+    car.physics.overspeedDamp = vehicleOverspeedDamp;
   }
   speedShare(car: Car): number {
     if (!car.entity.vehicle!.floor) return 1;
-    let share = apcFloor.speedShare + ((1 - apcFloor.speedShare) * car.entity.health.current) / car.entity.health.max;
+    let share = crossingVehicleTuning.speedShare + ((1 - crossingVehicleTuning.speedShare) * car.entity.health.current) / car.entity.health.max;
     const capMs = vehicleSurfaceCap(this.world, car.entity);
     if (capMs !== undefined) share *= capMs / car.physics.def.topSpeed;
     return share;
@@ -34,7 +37,7 @@ export class CrossingDurability implements VehicleDurability {
   private stageOf(car: Car): number {
     const ratio = car.entity.health.current / car.entity.health.max;
     let stage = 0;
-    for (const limit of apcFloor.stages) if (ratio <= limit + 1e-9) stage++;
+    for (const limit of crossingVehicleTuning.stages) if (ratio <= limit + 1e-9) stage++;
     return stage;
   }
   private floorAppearance(car: Car): void {
@@ -53,7 +56,6 @@ export class CrossingDurability implements VehicleDurability {
       this.world.events.emit({ type: 'vehicle.damage-stage', tick: this.world.tick, sourceId: car.entity.id, stage: next });
     state.stage = Math.max(state.stage ?? 0, stage);
     this.floorAppearance(car);
-    car.physics.speedCap = this.world.systems.missions?.controller?.vehicles?.speedCap?.(car.entity.id) ?? this.speedShare(car);
     return true;
   }
   private get vehicles() {
@@ -110,21 +112,7 @@ export class CrossingDurability implements VehicleDurability {
   }
   clearObstacle(car: Car, obstacle: (typeof this.vehicles.obstacles.items)[number]): void {
     if (!car.entity.vehicle!.floor || !obstacle.body) return;
-    const p = car.entity.transform,
-      c = dCos(p.yaw),
-      s = dSin(p.yaw),
-      t = obstacle.body.translation();
-    const dx = t.x - p.x,
-      dz = t.z - p.z,
-      x = dx * c - dz * s,
-      localZ = dx * s + dz * c;
-    const halfZ = Math.abs(s) * obstacle.halfX + Math.abs(c) * obstacle.halfZ;
-    const side = Math.sign(localZ || 1),
-      z = side * (car.physics.def.width / 2 + halfZ + 0.1);
-    obstacle.body.setTranslation({ x: p.x + x * c + z * s, y: t.y, z: p.z - x * s + z * c }, true);
-    const v = obstacle.body.linvel(),
-      lateral = v.x * s + v.z * c;
-    if (lateral * side < 2) obstacle.body.setLinvel({ x: v.x + s * (side * 2 - lateral), y: v.y, z: v.z + c * (side * 2 - lateral) }, true);
+    clearHullObstacle(car, obstacle);
   }
   private contacts(car: Car): void {
     const p = car.entity.transform,
@@ -137,7 +125,7 @@ export class CrossingDurability implements VehicleDurability {
     const note = (id: number, gap: number): void => {
       seen.add(id);
       let entry = book[id];
-      if (gap <= apcFloor.obstacleContactGap) {
+      if (gap <= crossingVehicleTuning.obstacleContactGap) {
         entry ??= book[id] = { contactId: null, separatedAt: null };
         entry.separatedAt = null;
         if (entry.contactId === null) {
@@ -145,9 +133,9 @@ export class CrossingDurability implements VehicleDurability {
           this.vehicles.apc.apcHit(car, { id }, 'obstacle', entry.contactId, null);
           if (car.physics.speed > 3 && car.entity.vehicle!.attached.length) this.vehicles.release(car);
         }
-      } else if (entry && gap >= apcDurability.separation) {
+      } else if (entry && gap >= armouredContacts.separation) {
         entry.separatedAt ??= this.world.tick;
-        if (this.world.tick - entry.separatedAt >= apcDurability.separationTicks) delete book[id];
+        if (this.world.tick - entry.separatedAt >= armouredContacts.separationTicks) delete book[id];
       } else if (entry) entry.separatedAt = null;
     };
     // Axis-aligned prop/wreck box against the oriented hull, as in impacts(); the gap is the larger per-axis clearance.
@@ -207,44 +195,34 @@ export class CrossingDurability implements VehicleDurability {
     const id = this.world.systems.vehicles?.active,
       car = id == null ? undefined : this.world.systems.vehicles?.cars.get(id);
     if (!car?.entity.vehicle?.floor || car.entity.vehicle.scripted) return;
-    const body = car.physics.body,
-      at = body.translation(),
-      q = body.rotation();
-    const shell = new RAPIER.Cuboid(car.physics.def.length / 2, 1.5, car.physics.def.width / 2);
-    const center = {
-      x: at.x + 0.3 * 2 * (q.x * q.y - q.w * q.z),
-      y: at.y + 0.3 * (1 - 2 * (q.x * q.x + q.z * q.z)),
-      z: at.z + 0.3 * 2 * (q.y * q.z + q.w * q.x),
-    };
-    const yaw = car.physics.transform.yaw,
-      c = dCos(yaw),
-      s = dSin(yaw);
-    for (const item of this.world.systems.props!.items) {
-      if (
-        item.fixed ||
-        item.braced ||
-        !item.body.isEnabled() ||
-        car.physics.hullDistance(item.pose.p[0], item.pose.p[2]) > item.radius + 0.5
-      )
-        continue;
-      const contact = item.collider.contactShape(shell, center, q, 0);
-      if (!contact || contact.distance >= -0.001) continue;
-      const t = item.body.translation(),
-        dx = t.x - at.x,
-        dz = t.z - at.z,
-        x = dx * c - dz * s,
-        z = dx * s + dz * c;
-      const side = Math.sign(z || 1),
-        edge = side * (car.physics.def.width / 2 + dHypot3(item.half[0], item.half[1], item.half[2]) + 0.04);
-      item.body.setTranslation({ x: at.x + x * c + edge * s, y: t.y, z: at.z - x * s + edge * c }, true);
-      this.world.systems.props!.mirror(item);
-    }
+    clearHullProps(this.world, car);
   }
 }
 
 /** Scene Lab installs the same level-owned policy without constructing a campaign mission. */
 export function installVehicleDurability(world: SimWorld, id: number, on = true): void {
-  new CrossingDurability(world).install(id, on);
+  const install = world.systems.missions?.controller?.vehicles?.install;
+  if (install) {
+    install(id, on);
+    return;
+  }
+  const owner = new CrossingDurability(world);
+  owner.install(id, on);
+  world.systems.vehicles!.installToolPolicy({
+    pushingProps: car => owner.pushingProps(car),
+    afterProps: () => owner.afterProps(),
+    canDriveAtZero: car => owner.canDriveAtZero(car),
+    exitBlocked: car => owner.exitBlocked(car),
+    destroyed: car => owner.destroyed(car),
+    beforePhysics: car => owner.beforePhysics(car),
+    absorbCrash: car => owner.absorbCrash(car),
+    permitsBoarding: car => owner.permitsBoarding(car),
+    contactImpulse: (car, impulse) => owner.contactImpulse(car, impulse),
+    releasedBoarder: (car, target, side, boarder) => owner.releasedBoarder(car, target, side, boarder),
+    clearObstacle: (car, obstacle) => owner.clearObstacle(car, obstacle),
+    speedShare: car => owner.speedShare(car),
+    damageState: car => owner.damageState(car),
+  });
 }
 
 /** The serialized floor mark belongs to the crossing policy; older saves retain the same field path. */

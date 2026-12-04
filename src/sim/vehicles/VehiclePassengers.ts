@@ -100,9 +100,9 @@ export class VehiclePassengers {
       passenger = car?.entity.vehicle!.passengers?.find(p => p.id === actorId),
       actor = this.world.entities.get(actorId);
     if (!car || !passenger || !actor || passenger.phase !== 'seated') return false;
-    const exitOffsets = this.world.systems.missions?.controller?.vehicles?.exitOffsets?.() ?? 4;
+    const passengerExitSearchDepth = car.passengerExitSearchDepth ?? 4;
     for (const side of [1, -1])
-      for (let offset = 0; offset <= exitOffsets; offset++) {
+      for (let offset = 0; offset <= passengerExitSearchDepth; offset++) {
         const entry = car.physics.def.transport?.entry;
         if (entry) this.localPoint(car, entry.x - 0.8 - offset * 0.8, entry.z + side * 0.9);
         else this.localPoint(car, car.physics.def.doorX - offset * 0.8, side * (car.physics.def.width / 2 + 0.65));

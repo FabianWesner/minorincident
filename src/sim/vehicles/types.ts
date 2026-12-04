@@ -85,6 +85,10 @@ export interface Car {
   crashAt: number;
   bumpAt?: number;
   parked?: boolean;
+  /** Level-authored numeric controls reconstructed from mission state; deliberately transient, not part of entity saves. */
+  stagedTiltCapRadians?: number;
+  engineSoundCadence?: number;
+  passengerExitSearchDepth?: number;
 }
 export interface CarTransition {
   carId: number;
