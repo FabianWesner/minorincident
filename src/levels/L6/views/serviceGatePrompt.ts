@@ -8,7 +8,7 @@ import { l6Of } from '../access';
 export function presentServiceGate(host: LevelViewHost): void {
   const world = host.world, mission = world.systems.missions, player = world.entities.get(1);
   const interactions = host.interactions();
-  if (world.level?.id !== 'L6' || !interactions) return;
+  if (!interactions) return;
   for (const entity of world.entities.iterate()) {
     const c = entity.interactable;
     if (entity.archetype !== 'l6.service-gate' || !c) continue;

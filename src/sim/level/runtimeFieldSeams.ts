@@ -359,8 +359,20 @@ export const runtimeFieldSeams = {
     reason: 'L4 selects its native attackers for the common contact hold and conversion operation.',
   },
   'src/data/barricades.ts:BarricadeTraits.render.skip': {
-    levels: [4, 6],
-    reason: 'Archetype render data: the L4 wire wall is drawn by its own perimeter view; the L6 service gate keeps the shared prop.',
+    levels: [4],
+    reason: 'The L4 wire wall is drawn by its own perimeter view.',
+  },
+  'src/data/barricades.ts:BarricadeTraitOverrides.render': {
+    levels: [4],
+    reason: 'L4 partially overrides render traits while retaining the ordinary asset and visibility defaults.',
+  },
+  'src/data/barricades.ts:BarricadeTraits.attackCooldownTicks': {
+    levels: [6],
+    reason: 'The L6 gate has an authored post-strike cooldown used by the shared attack timing arithmetic.',
+  },
+  'src/data/barricades.ts:BarricadeTraits.braceHeightFactor': {
+    levels: [6],
+    reason: 'The L6 gate supplies its authored brace height factor to the shared barricade calculation.',
   },
   'src/data/barricades.ts:BarricadeTraits.vault.climbers': {
     levels: [4],

@@ -91,6 +91,8 @@ export interface LevelCarryIn {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelPackageViews {}
 export interface LevelPackage extends LevelPackageViews {
+  /** Barricade-archetype data folded into the shared trait registry at level registration. */
+  readonly barricadeTraits?: Readonly<Record<string, import('../../data/barricades').BarricadeTraitOverrides>>;
   /** Upgrade a restored actor before its level-owned tick fields are rebased. */
   prepareActorRestore?(entity: EntitySnapshot): void;
   /** Tick fields of the level-owned actor component. */

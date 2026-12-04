@@ -132,6 +132,7 @@ export class GameView implements Lifecycle {
     this.cameraFrame = new SceneCameraFrame(world, this.view, this.playerPosition, () => this.levelScene.story());
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- warm-up reads the current per-level scene across awaits
     const owner = this;
+    this.levelScene = new LevelSceneViews(world, levelViews, this.levelViewHost(), () => this.generation);
     this.actors = this.createActorViews();
     this.revealState = new SceneReveal(world, this.view, this.actors, {
       districts: () => this.districtScene.districts,
@@ -194,7 +195,6 @@ export class GameView implements Lifecycle {
       renderBars: () => this.renderFrame.renderBars(),
     });
     this.courier = new CourierPresenter(world);
-    this.levelScene = new LevelSceneViews(world, levelViews, this.levelViewHost(), () => this.generation);
     this.probes = qa?.probes(this.probeTargets()) ?? null;
     this.scene.background = new Color('#293447');
   }

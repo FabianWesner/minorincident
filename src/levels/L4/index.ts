@@ -21,19 +21,7 @@ import { LevelFourWar } from './LevelFourWar';
 import { levelFourMission } from './mission';
 import { levelFourPresentation } from './presentation';
 import { levelFourDialogue } from './dialogue';
-import { registerBarricadeTraits } from '../../data/barricades';
 import { l4InfectedArchetypes } from './data';
-
-registerBarricadeTraits({ 'l4.wire-wall': {
-    braceHeightFactor: 0.8,
-    lungeRecoveryTicks: 30,
-    attackCooldownTicks: 0,
-    vault: {
-      maxHeight: 1.12,
-      climbers: l4InfectedArchetypes,
-    },
-    render: { asset: 'prop.barricade', yScale: 0, hinge: null, skip: true },
-} });
 
 export class L4Controller implements LevelController {
   readonly stateTicks = { l4: { obj: l4Ticks } } as const;
@@ -75,6 +63,12 @@ export class L4Controller implements LevelController {
 }
 
 export const levelFour: LevelPackage = {
+  barricadeTraits: {
+    'l4.wire-wall': {
+      vault: { maxHeight: 1.12, climbers: l4InfectedArchetypes },
+      render: { skip: true },
+    },
+  },
   prepareActorRestore,
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,
