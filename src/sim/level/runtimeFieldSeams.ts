@@ -5,6 +5,10 @@
  * (seams.ts), never split into this file.
  */
 export const runtimeFieldSeams = {
+  'src/sim/combat/Damage.ts:DamageEvent.part': { levels: [10], reason: 'L10 clears ordinary limb targeting in the adjusted pursuit interruption hit.' },
+  'src/sim/combat/damagePolicy.ts:DamagePolicyReply.hit': { levels: [10], reason: 'L10 supplies the adjusted hit through the declared admission or interruption concern.' },
+  'src/sim/combat/damagePolicy.ts:DamagePolicyReply.stagger': { levels: [10], reason: 'L10 supplies actual remaining pursuit stagger through the declared response concern.' },
+  'src/sim/combat/damagePolicy.ts:DamagePolicyReply.claim': { levels: [10], reason: 'L10 claims the current decision through its declared Damage concern hook.' },
   'src/sim/ai/types.ts:InfectedState.alphaType': { levels: [9, 10], reason: 'L9 clears its staged model subtype and L10 clears its pursuit subtype; both own their move scheduling after ordinary spawn.' },
   'src/data/infected.ts:AlphaMoveBand.above': { levels: [10], reason: 'L10 supplies the exclusive lower distance for its charge band to common Alpha range arithmetic.' },
   'src/data/infected.ts:AlphaMoveBand.min': { levels: [10], reason: 'L10 supplies the minimum distance for its pounce band to common Alpha range arithmetic.' },

@@ -219,7 +219,9 @@ export function typedLevelMethodCalls(
         if (name) {
           add(all, name, owner);
           const signature = callSignature(checker, node);
-          if (commandSignature(checker, signature)) add(commands, name, owner);
+          const registration = signature && checker.getReturnTypeOfSignature(signature).getCallSignatures().length > 0 &&
+            node.arguments.some(argument => checker.getTypeAtLocation(argument).getCallSignatures().length > 0);
+          if (commandSignature(checker, signature) || registration) add(commands, name, owner);
         }
       }
       forEachChild(node, visit);

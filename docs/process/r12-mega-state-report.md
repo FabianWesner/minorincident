@@ -98,6 +98,14 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - Consolidated stage consumption in the installed APC damage model. L9 supplies stage-aware readout metadata and headlight acceptance through declared presentation callbacks; ordinary wording remains in one shared formatter.
 - App/sim TypeScript, architecture plus both live read guards/fixtures (25/25), and lint ratchet pass with zero errors/118 warnings.
 
+## Damage concern grouping
+
+- Replaced twelve public Damage claim commands and thirteen internal observation subscriptions with three declared registration hooks: hit response, hit admission and crowd/knockdown handling. L10 implementations return typed replies; shared Damage applies each reply through the existing decision's own ClaimPoint at the same pipeline location.
+- Mortality/rocket history, interruption/stagger/flinch, and poise/knockdown/crowd impact remain implemented in their existing L10 modules. The flooring notification stays at its original point. No external consumer of the removed internal observation API remains in src/tests/tools.
+- Added command discovery for callback registrations that return disposers. It also exposed L10's existing pursuit-grid attachment, now explicitly catalogued with its owner/reason.
+- Added ownership declarations for the structured reply fields and the existing limb-target clearing; these are payloads of named concern hooks, not replacement state flags.
+- App/sim TypeScript, architecture and live read guards (25/25), and lint ratchet pass with zero errors/118 warnings. Existing infected role/attack contracts and recovery/pipe-bomb Mega tests pass in focused runs. InfectedSystem lifecycle/movement/projectile grouping remains outstanding before final gates.
+
 ## Outstanding
 
 finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
