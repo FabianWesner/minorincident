@@ -1,11 +1,10 @@
 /** Owns the level's production visual inspection setup and authored camera pose. */
-import type { Game } from '../../../../../src/game/Game';
 export const visualCapture = {
   level: 'L2',
   items: ['vehicle-l2', 'benches-l2'],
   prepare: async (item: string) => {
     const a = window.__SS__!,
-      game = (window.__SCENE__ as unknown as { game: Game }).game;
+      game = window.__SCENE__!.game;
     a.teleport(1, item === 'vehicle-l2' ? { x: -70.5, z: 36.7 } : { x: -73.8, z: 42.7 });
     if (item === 'benches-l2') {
       // Include a child on the same authored seat path as the adults.

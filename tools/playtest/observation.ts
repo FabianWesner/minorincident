@@ -1,7 +1,6 @@
 import { browserLookConfig } from './level-scripts';
 /** Owns observation refreshes and capture schedules for the real-input browser session. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/game/Game';
 import type { SessionOptions } from './types';
 import { look, type Eyes } from './eyes';
 import { observeWithin } from './startup';
@@ -46,7 +45,7 @@ export function createSessionObserver(ctx: ObservationContext) {
     await levelCaptures(eyes.level).observe('before', eyes, captureContext);
     if (process.env.PLAYTEST_COMPANION_TRACE === '1' && eyes.phase === 'playing' && !eyes.loading) {
       const alarm = await page.evaluate(() => {
-        const g = (window.__SCENE__ as unknown as { game: Game }).game;
+        const g = window.__SCENE__!.game;
         const a = window.__playtestCompanion(g.world).alarm;
         const cue = document.querySelector<HTMLElement>('[data-testid=survivor-world-cue]');
         return a && g.world.tick < a.until
@@ -188,7 +187,7 @@ export function createSessionObserver(ctx: ObservationContext) {
     ) {
       threatCaptured.add(eyes.level);
       const wasPaused = await page.evaluate(() => {
-        const g = (window.__SCENE__ as unknown as { game: Game }).game;
+        const g = window.__SCENE__!.game;
         const paused = g.clock.paused;
         window.__SS__!.pause();
         return paused;

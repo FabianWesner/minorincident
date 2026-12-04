@@ -578,6 +578,10 @@ export class InteractionView extends Group {
     g.add(ghost, brace);
     return g;
   }
+  /** The read-only QA view of interaction models (GameView.diagnostics). */
+  diagnostics(): { drawnPickups(): { id: number; kind: string; x: number; y: number; z: number }[] } {
+    return { drawnPickups: () => this.drawnPickups() };
+  }
   /** Scene Lab probe: ground pickups as drawn (object origin = the base of the model). */
   drawnPickups(): { id: number; kind: string; x: number; y: number; z: number }[] {
     const out: { id: number; kind: string; x: number; y: number; z: number }[] = [];

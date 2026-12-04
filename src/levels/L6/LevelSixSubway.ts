@@ -623,7 +623,7 @@ export class LevelSixSubway {
 
 /** Test-only seam: the same LevelSixSubway typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
-export const testInternals = (target: LevelSixSubway) => target as unknown as { spawn: LevelSixSubway['spawn'] };
+export const testInternals = (target: LevelSixSubway) => target as unknown as { spawn: LevelSixSubway['spawn']; guide: LevelSixSubway['guide'] };
 
 /** One L6 tick's state, world, tick and courier pose (`LevelSixSubway.update` steps). */
 export type L6Tick = { s: L6State; w: LevelSixSubway['mission']['world']; t: number; p: EntitySnapshot['transform'] };

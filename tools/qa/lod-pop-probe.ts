@@ -3,7 +3,7 @@ import { SceneSession, stopServer, type Backend } from '../scenelab/session';
 
 /** First-frame LOD probe (lod-pop lane). SCENE_PORT=3491 sh tools/e2e-lock.sh npx tsx tools/qa/lod-pop-probe.ts [--tier high|low] [--backend webgl2|webgpu] [--level L10] [--checkpoint cure-residential] [x,z ...]
  *  --realtime --from 3660,-25 --to 3730 --reverse --seconds 30 --zoom 1 uses the live game clock and samples every browser frame (all drawn placements).
- *  Loads the level, then (at spawn and after each teleport) samples GameView.getState().placeholderDraws = building placements drawn from a tier
+ *  Loads the level, then (at spawn and after each teleport) samples GameView.diagnostics().snapshot().placeholderDraws = building placements drawn from a tier
  *  whose real mesh has not arrived, within 30 m of the player, after 1/2/30/120/300 ticks. Game-camera screenshots at tick 1 and when settled. */
 const args = process.argv.slice(2),
   flag = (n: string, d: string) => {
@@ -59,7 +59,7 @@ try {
     if (productionPacing)
       await s.page.evaluate(() => {
         // Keep the inspection API while exercising production swap admission.
-        (window.__SCENE__ as unknown as { game: { view: { params: URLSearchParams } } }).game.view.params.delete('test');
+        window.__SCENE__!.game.view.labControls().useProductionPacing();
       });
     const seconds = Number(flag('seconds', '30'));
     const [result] = await Promise.all([

@@ -41,6 +41,10 @@ export class KeyframeAnimator {
   }
   private moving = false;
   private phase = 0;
+  /** Story stride phase in [0,1) for the animation-capture tool (read-only). */
+  get phaseValue(): number {
+    return this.phase;
+  }
   private readonly worldPosition = new Vector3();
   private lastPosition: { x: number; z: number } | undefined;
   private readonly travel = { x: 0, z: 0 };

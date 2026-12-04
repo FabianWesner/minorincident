@@ -181,8 +181,7 @@ export class CourierGroundContacts {
     });
   }
   /** Contacts resume from the clip pose on the next grounded frame. */
-  reset(): void {
-    this.pivoting = false;
+  reset(): void { this.pivoting = false;
     for (const foot of this.feet) {
       foot.locked = false;
       foot.fresh = true;
@@ -194,6 +193,7 @@ export class CourierGroundContacts {
     this.pelvisHeight = undefined;
     this.shift = 0;
   }
+  readonly contactDimensions = () => ({ sole: this.sole, feet: this.feet.map(f => ({ a: f.a, b: f.b })) });
   /** Ankle target (world), yaw, pitch and lock state of foot `index`, for tests and evidence. */
   contact(index: number): { target: Vector3; anchor: Vector3; yaw: number; locked: boolean; pitch: number } {
     const f = this.feet[index];

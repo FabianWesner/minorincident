@@ -100,7 +100,7 @@ export class LabClipping {
   }
   /** Placement LOD bands this frame (from DistrictView), matched back to placement ids. */
   lods() {
-    const state = this.game.view.labProbes().districts?.lodState() ?? [];
+    const state = this.game.view.labControls().staging.districts?.lodState() ?? [];
     const out: Record<string, string> = {};
     for (const p of this.state.built?.placements ?? []) {
       const s = state.find(

@@ -30,7 +30,7 @@ export const evac = {
       await session.page.evaluate(() => {
         // Negative fixture: every passenger copy stays hidden.
         const assets = window.__EVAC_GAME__!.view.diagnostics().entityAssets!;
-        assets.setPassengerPlacement(() => {
+        window.__EVAC_GAME__!.view.labControls().setPassengerPlacement(() => {
           for (const copy of assets.passengers.values()) copy.visible = false;
         });
       });

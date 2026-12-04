@@ -216,7 +216,7 @@ export function createLedger(context: LedgerContext): LedgerExtension {
             tick: world.tick,
             phase: mission.state.l4?.phase,
             infected: living.filter(e => !e.hidden && !e.pendingAdmission).length,
-            vfx: structuredClone(game.view.getState().vfx),
+            vfx: structuredClone(game.view.diagnostics().snapshot().vfx),
             civilians: people
               .filter(e => !soldiers.has(e.id))
               .map(e => ({

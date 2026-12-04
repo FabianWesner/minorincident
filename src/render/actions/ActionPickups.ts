@@ -72,6 +72,14 @@ export class ActionPickups {
       }
     }
   }
+  /** Read-only QA view: drawn pickup groups and their mesh visibility (acceptance ledger markers). */
+  diagnostics(): { id: number; visible: boolean; children: { isMesh: boolean; visible: boolean }[] }[] {
+    return [...this.pickups].map(([id, group]) => ({
+      id,
+      visible: group.visible,
+      children: group.children.map(child => ({ isMesh: (child as { isMesh?: boolean }).isMesh === true, visible: child.visible })),
+    }));
+  }
   dispose(): void {
     this.pickupRingGeometry.dispose();
     this.pickupRingMaterial.dispose();

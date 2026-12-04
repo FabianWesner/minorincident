@@ -29,7 +29,7 @@ async function load(level: string) {
       api.settings.set({ quality: tier === 'low' ? 'low' : 'high' });
       await api.loadLevel(level, { seed: 1 });
       api.pause();
-      window.__EVAC_GAME__ = (window.__SCENE__ as unknown as { game: Game }).game;
+      window.__EVAC_GAME__ = window.__SCENE__!.game;
       api.missions.begin();
       api.pause();
       api.cheats.god(true);
@@ -53,14 +53,14 @@ async function passengerPixelCount(name: string, zoom: number): Promise<number> 
   await session.page.evaluate(() => {
     // Negative fixture: present the coach with every passenger copy hidden.
     const assets = window.__EVAC_GAME__!.view.diagnostics().entityAssets!;
-    assets.setPassengerPlacement(() => {
+    window.__EVAC_GAME__!.view.labControls().setPassengerPlacement(() => {
       for (const copy of assets.passengers.values()) copy.visible = false;
     });
   });
   await session.ready();
   const hidden = PNG.sync.read(await session.page.locator('canvas').first().screenshot());
   await session.page.evaluate(() => {
-    window.__EVAC_GAME__!.view.diagnostics().entityAssets!.setPassengerPlacement(null);
+    window.__EVAC_GAME__!.view.labControls().setPassengerPlacement(null);
   });
   await session.ready();
   let passengerPixels = 0;

@@ -15,7 +15,7 @@ export class Debug {
     Object.assign(container.style, { zIndex: '100', maxHeight: '90vh', overflowY: 'auto', width: 'min(310px, 85vw)' });
     container.dataset.lookdev = 'panel';
     for (const event of ['pointerdown', 'wheel', 'keydown']) container.addEventListener(event, e => e.stopPropagation());
-    const state = game.view.getState();
+    const state = game.view.diagnostics().snapshot();
     const controls = {
       timeScale: 1,
       timeOfDay: state.lighting?.preset ?? 'golden',

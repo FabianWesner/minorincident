@@ -8,19 +8,9 @@ export const livePrefix: LivePrefix = {
       const prefix = await page.evaluate(
         async stopX => {
           const a = window.__SS__!,
-            w = (
-              window as unknown as {
-                __SCENE__: {
-                  game: {
-                    world: {
-                      vehicles: { cars: Map<number, { entity: { transform: { x: number; z: number } } }> };
-                      missions: { controller: { level: { state: { carId: number } } } };
-                    };
-                  };
-                };
-              }
-            ).__SCENE__.game.world;
-          const x = () => w.vehicles.cars.get(w.missions.controller.level.state.carId)!.entity.transform.x;
+            w = window.__SCENE__!.game.world;
+          const carId = (a.missions.state() as { l9?: { carId: number } }).l9!.carId,
+            x = () => w.systems.vehicles!.cars.get(carId)!.entity.transform.x;
           a.pause();
           a.bot.start('complete');
           try {

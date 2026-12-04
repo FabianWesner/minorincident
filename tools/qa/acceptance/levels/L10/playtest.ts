@@ -6,7 +6,6 @@ import { campaignEndingWaiting } from '../../../../playtest/startup';
 import { cure } from '../../../../../src/levels/L10/district';
 import { dodgeWalkKeys, markerWalkKeys } from '../../../../playtest/input';
 import type { Page } from 'playwright';
-import type { Game } from '../../../../../src/game/Game';
 import type { Body, Eyes } from '../../../../playtest/eyes';
 
 /** Expands ranged target acquisition during the finale's hold and boss fight. */
@@ -40,7 +39,7 @@ export async function fightTravel(
       const points = await page.evaluate(
         ({ p, goal }) => {
           const a = window.__SS__!,
-            w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+            w = window.__SCENE__!.game.world;
           const out = { ...goal };
           window.__SS__!.steering.route(
             w.systems.infected!.nav.forPlayer(0.45),
@@ -109,7 +108,7 @@ export async function travelEscapeKeys(
   const points = await page.evaluate(
     ({ p, goal }) => {
       const a = window.__SS__!,
-        w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+        w = window.__SCENE__!.game.world;
       const out = { ...goal },
         radius = w.entities.get(1)!.combat?.radius ?? 0.3;
       if (
@@ -263,7 +262,7 @@ export async function consoleWalk(
                 out = { ...goal };
               if (approach)
                 a.steering.route(
-                  (window.__SCENE__ as unknown as { game: Game }).game.world.systems.infected!.nav.forPlayer(0.45),
+                  window.__SCENE__!.game.world.systems.infected!.nav.forPlayer(0.45),
                   p,
                   goal,
                   { path: [], goal: -1, pathIndex: 0 },
@@ -589,7 +588,7 @@ export async function consoleLandmark(
   if (e.step === 'hold' && ring) state.console = { x: ring.x, z: ring.z };
   if (['mega', 'release'].includes(e.step ?? '') && !state.console) {
     const console = await page.evaluate(
-      () => (window.__SCENE__ as unknown as { game: Game }).game.world.systems.missions!.def.anchors['cure-console'],
+      () => window.__SCENE__!.game.world.systems.missions!.def.anchors['cure-console'],
     );
     state.console = { x: console.x, z: console.z };
     run.assists++;

@@ -302,7 +302,7 @@ const clock = (run: boolean) => {
   running = run;
   return step
     ? page.evaluate(r => {
-        const c = (window.__SCENE__ as unknown as { game: { clock: { pause(): void; resume(): void } } } | undefined)?.game.clock;
+        const c = window.__SCENE__?.game.clock;
         if (c) {
           if (r) c.resume();
           else c.pause();
@@ -559,7 +559,7 @@ createServer((req, res) => {
                 clip: { x: 0, y: 0, width: 1280, height: 720 },
               });
             }
-            const tick = () => page.evaluate(() => (window.__SCENE__ as unknown as { game: { world: { tick: number } } }).game.world.tick);
+            const tick = () => page.evaluate(() => window.__SCENE__!.game.world.tick);
             const beforeTick = process.env.LUNA_TIMING_LEDGER === '1' ? await tick() : null;
             await clock(true);
             await act(a);

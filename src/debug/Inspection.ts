@@ -413,7 +413,7 @@ export class Inspection {
       }
     }
     if (!best) return null;
-    const figure = this.game.view.crowdFigures().find(figure => figure.id === best!.id);
+    const figure = this.game.view.diagnostics().figures().find(figure => figure.id === best!.id);
     return {
       id: best.id,
       kind: best.kind,

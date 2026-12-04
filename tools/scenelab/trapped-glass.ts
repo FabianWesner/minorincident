@@ -45,8 +45,8 @@ try {
   });
   await session.page.evaluate(
     specs => {
-      const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-      const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
+      const lab = window.__SCENE__!;
+      const game = lab.game;
       // The shop interior is not navigable: like the mission, spawn outside, then place the figure at the glass.
       specs.forEach((a, i) => {
         lab.spawnActor(a.spec);
@@ -66,8 +66,8 @@ try {
       // Sample the whole loop of the clip (phase offsets via restart ticks) so the extremes of the swing are seen.
       await session.page.evaluate(
         ({ clip, roles }) => {
-          const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-          const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
+          const lab = window.__SCENE__!;
+          const game = lab.game;
           roles.forEach((_, i) => {
             const e = game.world.entities.get(lab.actors.get(`g${i}`)!.entity)!,
               c = e.civilian!;
@@ -83,8 +83,8 @@ try {
         // Pin each figure to its authored glass spot (the lab's idle AI would otherwise turn and shuffle it).
         await session.page.evaluate(
           glass => {
-            const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-            const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
+            const lab = window.__SCENE__!;
+            const game = lab.game;
             glass.forEach((g, i) => {
               const e = game.world.entities.get(lab.actors.get(`g${i}`)!.entity)!;
               Object.assign(e.transform, { x: g[0], z: g[1], yaw: g[2] });
@@ -95,9 +95,9 @@ try {
         await session.step(3);
         const samples = await session.page.evaluate(
           ({ arms, clip }) => {
-            const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-            const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
-            const figures = game.view.labProbes().npcs!.snapshot().civilians.figures;
+            const lab = window.__SCENE__!;
+            const game = lab.game;
+            const figures = game.view.labControls().staging.npcs!.snapshot().civilians.figures;
             return [...lab.actors.entries()].map(([id, a]) => {
               const f = figures.find(fig => fig.id === a.entity && fig.drawn);
               return {
@@ -150,8 +150,8 @@ try {
   ] as const) {
     await session.page.evaluate(
       ({ glass, roles, target }) => {
-        const lab = window.__SCENE__ as unknown as import('../../src/debug/scenelab/SceneLab').SceneLab;
-        const game = (lab as unknown as { game: import('../../src/game/Game').Game }).game;
+        const lab = window.__SCENE__!;
+        const game = lab.game;
         glass.forEach((g, i) => {
           const e = game.world.entities.get(lab.actors.get(`g${i}`)!.entity)!;
           Object.assign(e.transform, { x: g[0], z: g[1], yaw: g[2] });

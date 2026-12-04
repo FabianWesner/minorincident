@@ -1,6 +1,5 @@
 /** Owns held-key bookkeeping and physical screen-to-WASD movement for a browser session. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/game/Game';
 import type { Body, Eyes } from './eyes';
 const hold = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 export const awayKeys = (e: Eyes, b: Body): string[] => {
@@ -42,7 +41,7 @@ export function createPhysicalInput(page: Page, releaseAim: () => Promise<void>)
     await releaseAim();
     const movement = await page.evaluate(
       ({ x: sx, y: sy }) => {
-        const g = (window as unknown as { __SCENE__?: { game: Game } }).__SCENE__?.game;
+        const g = window.__SCENE__?.game;
         const p = g?.world.entities.get(1)?.transform,
           ground = p && g?.input.cursor.project(sx, sy);
         if (!p || !ground) return null;

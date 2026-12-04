@@ -38,7 +38,7 @@ import { Vector3, Vector4 } from 'three';
 import { Vfx } from './vfx/Vfx';
 import { DistrictView } from './DistrictView';
 import type { ProbeTargets, RenderProbes } from './RenderProbes';
-import { collectViewDiagnostics, type ViewDiagnostics } from './game/viewDiagnostics';
+import { collectViewDiagnostics, collectViewLabControls, type RenderDiagnostics, type ViewDiagnostics, type ViewLabControls } from './game/viewDiagnostics';
 import type { ViewQa } from '../presentation/ViewQa';
 import { loadMeasure } from '../assets/loadTiming';
 import { loadGate } from './assets/loadGate';
@@ -581,17 +581,19 @@ export class GameView implements Lifecycle {
   }
   /** Seconds of running play since the level loaded (menus/briefing/pause excluded). */
   private playSeconds = 0;
+  /** QA: keep the test inspection API but exercise the production pacing waits (lod-pop-probe --production-pacing). */
+  private productionPacing = false;
   /** Network-only extras wait until the first playable frames have been presented. */
   get backgroundReady(): boolean {
     return (
       this.world.systems.missions?.state.phase !== 'briefing' &&
-      (!!this.qa?.testMode || (!this.warming && !this.background && this.playSeconds > 0.25))
+      ((!!this.qa?.testMode && !this.productionPacing) || (!this.warming && !this.background && this.playSeconds > 0.25))
     );
   }
   /** Required tiers must swap within its two-second walking prefetch horizon.
    * Other levels retain their startup admission; all swaps use the load gate. */
   private async swapSlot(): Promise<void> {
-    while (this.playSeconds < this.config().loading.tierSwapDelayS && !this.qa?.testMode)
+    while (this.playSeconds < this.config().loading.tierSwapDelayS && (!this.qa?.testMode || this.productionPacing))
       await new Promise(resolve => setTimeout(resolve, 250));
     await loadGate.wait();
   }
@@ -661,29 +663,47 @@ export class GameView implements Lifecycle {
   project(x: number, y: number, z: number): number[] {
     return this.projection.set(x, y, z).project(this.camera).toArray();
   }
-  crowdFigures() {
-    return [...(this.actors.crowd?.getState().figures ?? []), ...(this.actors.npcs?.snapshot().civilians.figures ?? [])];
-  }
-  /** Scene Lab probes (src/debug/scenelab): the presentation objects it measures. Test/debug use only. */
   /** Drawn ground of the current district view (roads 5 cm above the sim plane, paving, road paint) for tyre contacts. */
   private readonly drawnGround = (x: number, z: number) => this.districtScene.districts?.groundAt(x, z) ?? null;
-  labProbes() {
-    return this.actors.labProbes();
-  }
-  /** The read-only QA view of the presented scene: the typed port every acceptance/Scene Lab/perf tool measures. */
+  /** The one read-only QA port every acceptance/Scene Lab/perf tool measures. */
   diagnostics(): ViewDiagnostics {
-    return collectViewDiagnostics({ actors: this.actors, districts: this.districtScene.districts, levels: this.levelScene });
+    return collectViewDiagnostics({
+      actors: this.actors,
+      districts: this.districtScene.districts,
+      levels: this.levelScene,
+      marker: this.actors.marker,
+      render: this.renderData(),
+      figures: () => [...(this.actors.crowd?.getState().figures ?? []), ...(this.actors.npcs?.snapshot().civilians.figures ?? [])],
+      renderProbe: () => this.probes?.renderProbe(this.renderData()) ?? {},
+      snapshot: () => this.snapshot(),
+    });
   }
-  renderDiagnostics() {
-    return {
-      renderer: this.renderer.diagnostics(),
-      postFx: this.districtScene.postFx?.diagnostics() ?? null,
-      retiredPostFx: this.districtScene.retiredPostFx,
-      generation: this.generation,
-    };
+  /** The mutation side of the QA seam (fixtures and Scene Lab staging), beside the read-only diagnostics port. */
+  labControls(): ViewLabControls {
+    return collectViewLabControls({ actors: this.actors, useProductionPacing: () => (this.productionPacing = true) });
   }
-  renderProbe() {
-    return this.probes?.renderProbe(this.renderDiagnostics()) ?? {};
+  private renderData(): RenderDiagnostics {
+    const { postFx, retiredPostFx } = this.districtScene;
+    return { renderer: this.renderer.diagnostics(), postFx: postFx?.diagnostics() ?? null, retiredPostFx, generation: this.generation };
+  }
+  private snapshot() {
+    return sceneSnapshot(this.probeTargets(), {
+      weather: this.weather, bicycle: this.actors.bicycle,
+      postFx: this.districtScene.postFx,
+      courierMark: this.actors.courierMark,
+      destination: this.actors.destination,
+      marker: this.actors.marker,
+      view: this.view,
+      lighting: this.districtScene.lighting,
+      accessories: this.actors.accessories,
+      vehicleFeedback: this.actors.vehicleFeedback,
+      contactShadows: this.actors.contactShadows,
+      healthBars: this.actors.healthBars,
+      actions: this.actors.actions,
+      vfx: this.vfx,
+      quality: this.quality,
+      project: (x, y, z) => this.project(x, y, z),
+    });
   }
   /** The objects the QA render probes read; getters, since each level replaces them. */
   private probeTargets(): ProbeTargets {
@@ -739,26 +759,6 @@ export class GameView implements Lifecycle {
         return view.revealState.courierForeground;
       },
     };
-  }
-  getState() {
-    return sceneSnapshot(this.probeTargets(), {
-      weather: this.weather,
-      bicycle: this.actors.bicycle,
-      postFx: this.districtScene.postFx,
-      courierMark: this.actors.courierMark,
-      destination: this.actors.destination,
-      marker: this.actors.marker,
-      view: this.view,
-      lighting: this.districtScene.lighting,
-      accessories: this.actors.accessories,
-      vehicleFeedback: this.actors.vehicleFeedback,
-      contactShadows: this.actors.contactShadows,
-      healthBars: this.actors.healthBars,
-      actions: this.actors.actions,
-      vfx: this.vfx,
-      quality: this.quality,
-      project: (x, y, z) => this.project(x, y, z),
-    });
   }
   /** Game reports render failures (log once, telemetry). */
   onRenderError: ((kind: string, error: unknown) => void) | null = null;
@@ -909,7 +909,8 @@ export class GameView implements Lifecycle {
     await this.warming;
     await this.prepareCharacterVariant();
     // Mission snapshots wait for streamed residency; briefing snapshots wait for visible assets only.
-    if (this.qa?.testMode && this.world.systems.missions?.state.phase !== 'briefing') await this.levelScene.preparation;
+    if (this.qa?.testMode && !this.productionPacing && this.world.systems.missions?.state.phase !== 'briefing')
+      await this.levelScene.preparation;
     await this.sceneWarmup.settle();
   }
   /** Same-district transitions reuse decoded prototypes; leaving the district retires the cache. */

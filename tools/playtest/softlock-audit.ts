@@ -1,4 +1,3 @@
-import type { Game } from '../../src/game/Game';
 import type { SoftlockFactory } from './softlock-policy';
 
 /** Optional read-only telemetry for the unchanged real-input playtest policy. */
@@ -9,7 +8,7 @@ export function installSoftlockAudit(factories: readonly SoftlockFactory[] = [])
   let last = -Infinity;
   const sample = (now: number) => {
     requestAnimationFrame(sample);
-    const game = (window as unknown as { __SCENE__?: { game: Game } }).__SCENE__?.game;
+    const game = window.__SCENE__?.game;
     const w = game?.world,
       m = w?.systems.missions,
       p = w?.entities.get(1);

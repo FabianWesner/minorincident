@@ -141,6 +141,8 @@ export class CharacterView extends Group {
     return this.riders.has(this.variant);
   }
   get loadedVariantCount(): number { return this.characters.size; }
+  /** QA animation capture: the loaded variant's rig and animator (tools/playeranim/record). */
+  characterFor(variant: SurvivorVariant) { return this.characters.get(variant); }
   /** Rest-pose ankle height above the sole (rig units) of the drawn skinned courier: the ground contacts' own sole. */
   get restSole(): number | undefined {
     return this.riders.get(this.variant)?.soleHeight;

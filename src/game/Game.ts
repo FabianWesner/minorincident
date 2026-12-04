@@ -99,7 +99,7 @@ export class Game {
   /** Largest fixed simulation tick in the last render frame; simMs includes every catch-up tick. */
   simTickMs = 0;
   private readonly spawnFrustum = new Matrix4();
-  private loading = false;
+  /** True while a level load runs (QA recipes read it; only the load pipeline writes). */ loading = false;
   private prefetchedMission: object | null = null;
   private completedAt: { target: string; at: number } | null = null;
   private renderedDistricts: SimWorld['systems']['districts'] = null;

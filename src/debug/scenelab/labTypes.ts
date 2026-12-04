@@ -58,8 +58,8 @@ export const toPoint = (p: Point | number[]) => (Array.isArray(p) ? { x: p[0], z
  * LOD, crowd, NPC/infected AI, physics) and steps it with a fixed 60 Hz tick while recording QA metrics.
  * Driven by tools/scenelab (CLI runner and MCP server); see docs/tools/scene-lab.md.
  */
-export type LabProbes = ReturnType<Game['view']['labProbes']>;
-export type CrowdFigure = ReturnType<Game['view']['crowdFigures']>[number];
+export type LabProbes = ReturnType<Game['view']['labControls']>['staging'];
+export type CrowdFigure = ReturnType<ReturnType<Game['view']['diagnostics']>['figures']>[number];
 export type VehicleMotion = LabState['vehicleMotion'] extends Map<string, infer M> ? M : never;
 /** Per-frame accumulators the actor samplers share. */
 export interface SampleFrame {

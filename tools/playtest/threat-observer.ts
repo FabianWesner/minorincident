@@ -1,5 +1,3 @@
-import { l10PursuitOf } from '../../src/levels/L10/services';
-import type { Game } from '../../src/game/Game';
 import type { ThreatSample, ThreatObserverFactory } from './threat-observer-policy';
 
 /** Read-only receipts for real-input threat acceptance. Serialized into the page;
@@ -14,7 +12,7 @@ export function installThreatObserver(
   function installScreamObserver(): FrameRequestCallback {
     let bound: unknown;
     const bind = () => {
-      const w = (window.__SCENE__ as unknown as { game?: Game })?.game?.world;
+      const w = window.__SCENE__?.game?.world;
       if (!w?.systems.missions || bound === w.systems.missions) return;
       bound = w.systems.missions;
       w.events.on('sim.tick', () => {
@@ -67,7 +65,6 @@ export function installThreatObserver(
       observers.push(observe);
     };
   const root = window as unknown as {
-    __SCENE__?: { game: Game };
     __threatPlaytestAudit: { samples: unknown[]; fightFrames: unknown[]; captureEpoch: number };
     __playtestAttacks?: Record<string, number>;
   };
@@ -85,12 +82,12 @@ export function installThreatObserver(
     return !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   };
   const frame = (now: number) => {
-    const g = root.__SCENE__?.game,
+    const g = window.__SCENE__?.game,
       w = g?.world,
       m = w?.systems.missions,
       api = window.__SS__;
     if (!g || !w || !m || !api) return;
-    const loading = (g as unknown as { loading: boolean }).loading;
+    const loading = g.loading;
     const p = w.entities.get(1),
       playing = !loading && !g.clock.paused && m.state.phase === 'playing';
     const enemies = w?.systems.infected?.active.filter(e => e.health.current > 0 && !e.hidden && !e.infected?.hidden) ?? [];
@@ -159,14 +156,6 @@ export function installThreatObserver(
       step,
       ...extra,
       player: { ...p.transform },
-      mega: l10PursuitOf(w)
-        ? structuredClone({ ...l10PursuitOf(w)!.state, entity: l10PursuitOf(w)!.entity()?.transform })
-        : null,
-      followerAlarm: (w.levelServices.L7 as unknown as { encounters?: { state?: { alarm?: unknown } } } | undefined)?.encounters?.state
-        ?.alarm,
-      group: (
-        w.levelServices.L7 as unknown as { encounters?: { corridorGroup?: () => unknown } } | undefined
-      )?.encounters?.corridorGroup?.(),
       followerAlarmVisible: visible('survivor-world-cue'),
       followerAlarmArrowVisible: visible('survivor-cue-arrow'),
       hp: p.health.current,

@@ -8,11 +8,12 @@
  * SETUP=wall parks the APC nose-on against the bridge-gate wall in the bay's south half before the hand-off (the PO's screenshot).
  * Prints, every 2 s: HUD objective, APC pose/speed, active vehicle, courier HP, live infected near the APC, bus state; then deaths,
  * time to `evacuation-complete`, APC distance driven after it.
- * Usage: POLICY=passive TIER=high node --import tsx/esm tools/qa/acceptance/levels/L9/l9-evac-hold.ts [seed] */
+ * Usage: POLICY=passive TIER=high node --import tsx/esm tools/qa/acceptance/levels/L9/evac-hold.ts [seed] */
 import { runLevel } from '../../../../sim-runner/levels';
 import { emptyInput } from '../../../../../src/core/InputFrame';
 import { objectiveText } from '../../../../../src/presentation/objectiveText';
 import { l9Of } from '../../../../../src/levels/L9/access';
+import { placeCar } from '../../../../../src/levels/L9/driving/course';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot, InputFrame } from '../../../../../src/sim/world/types';
 type Driving = NonNullable<ReturnType<typeof l9Of>>['driving'];
@@ -155,7 +156,7 @@ try {
           const car = w.systems.vehicles!.cars.get(l9Of(w.systems.missions!)!.state.carId)!;
           if (car.entity.transform.x > 400 && w.systems.chunks?.resident(468, -20)) {
             placed = true;
-            (d as unknown as { placeCar(c: unknown, x: number, z: number, yaw: number): void }).placeCar(car, 467.5, -20, 0);
+            placeCar(d, car, 467.5, -20, 0);
             Object.assign(p.transform, { x: 467.5, z: -20 });
             w.physics.playerBody!.setTranslation(p.transform, true);
             w.previousPlayer = { ...p.transform };

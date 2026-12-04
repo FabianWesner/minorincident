@@ -339,7 +339,11 @@ export class CrowdAccessories extends Group {
   }
   /** The QA view of the accessory fits (Scene Lab hat/eye gate). */
   diagnostics(): AccessoryDiagnostics {
-    return { fit: (id, model) => this.fit(id, model), fitTransform: this.fitTransform, children: this.children };
+    return { fitTransform: this.fitTransform, children: this.children };
+  }
+  /** QA fit seam (Scene Lab hat/eye gate): refit exactly as the crowd presentation does (GameView.labControls). */
+  fitAccessory(id: string, model: string): void {
+    this.fit(id, model);
   }
   infectedDrawCalls(): number {
     return this.infectedBatches.size;

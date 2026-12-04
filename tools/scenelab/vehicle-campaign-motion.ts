@@ -8,7 +8,6 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { SceneSession, stopServer, writeJson } from './session';
 import { vehicleTrackVerdict } from './vehicle-motion-verdict';
-import type { Game } from '../../src/game/Game';
 import type { SolidBox } from '../../src/sim/world/SolidGeometry';
 const tier = process.env.REVIEW_TIER === 'low' ? 'low' : 'high';
 const modes = diagnosticPackages().flatMap(pkg => pkg.vehicleModes);
@@ -70,7 +69,7 @@ try {
     api.camera.zoom(1.5);
     await api.screenshotReady();
     if (!fixture) api.bot.start('complete');
-    const game = (window.__SCENE__ as unknown as { game: Game }).game;
+    const game = window.__SCENE__!.game;
     const registry = game.world.solids.diagnostics();
     const stagedActors: number[] = [];
     if (fixture) {
@@ -124,10 +123,7 @@ try {
           );
           if (!candidates.length) throw new Error('No live ordinary actor available at the native cap');
           actor = candidates[0].id;
-          const crowd = game.view.diagnostics().crowd;
-          crowd?.footwork.states.delete(actor);
-          crowd?.footwork.far.delete(actor);
-          for (const batch of crowd?.batches.values() ?? []) batch.locomotion.reset(actor);
+          game.view.labControls().resetCrowdFigure(actor);
           api.teleport(actor, at);
         }
         const e = w.entities.get(actor)!;
@@ -290,15 +286,15 @@ try {
           phase: w.systems.missions?.state.phase,
           ...Object.assign({}, ...policies.map(policy => policy.progress(w))),
           bot: api.bot.status(),
-          figures: game.view.crowdFigures().length,
-          drawn: game.view.crowdFigures().filter(f => f.drawn).length,
+          figures: game.view.diagnostics().figures().length,
+          drawn: game.view.diagnostics().figures().filter(f => f.drawn).length,
           livingInfected: w.systems.infected!.active.filter(e => e.health.current > 0).length,
           hulls: hulls.map(h => ({ id: h.id, asset: h.asset, source: h.source })),
           cars: [...w.systems.vehicles!.cars.values()].map(c => ({ id: c.entity.id, ...c.entity.transform, speed: c.physics.speed })),
         });
         await (window as unknown as { __s83Progress(progress: unknown): Promise<void> }).__s83Progress(progress[progress.length - 1]);
       }
-      for (const figure of game.view.crowdFigures()) {
+      for (const figure of game.view.diagnostics().figures()) {
         const e = w.entities.get(figure.id);
         if (!e?.infected || e.health.current <= 0 || !figure.drawn || !figure.soles?.length) continue;
         const floor = w.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0;
@@ -314,7 +310,7 @@ try {
           : undefined;
         const detailed = footwork?.states.get(e.id),
           far = footwork?.far.get(e.id);
-        const dimensions = detailed ? (detailed.contacts as unknown as { sole: number; feet: { a: number; b: number }[] }) : undefined;
+        const dimensions = detailed?.contacts.contactDimensions();
         const contactDebug = footwork
           ? {
               ...Object.assign({}, ...policies.map(policy => policy.contact(w, e))),

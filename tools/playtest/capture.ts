@@ -1,6 +1,5 @@
 /** Owns screenshot pauses, heap collection, capture diagnostics and presentation metadata for a browser session. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/game/Game';
 import type { SessionOptions } from './types';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +13,7 @@ export function createSessionCapture(page: Page, o: SessionOptions, heapProbe: b
           // Exclude only the RAF interval spanning an intentional screenshot pause.
           const audit = (window as unknown as { __threatPlaytestAudit?: { captureEpoch: number } }).__threatPlaytestAudit;
           if (audit) audit.captureEpoch++;
-          const g = (window.__SCENE__ as unknown as { game?: Game })?.game;
+          const g = window.__SCENE__?.game;
           if (!g || g.clock.paused || g.world.systems.missions?.state.phase !== 'playing') return false;
           window.__SS__!.pause();
           return true;
@@ -25,7 +24,7 @@ export function createSessionCapture(page: Page, o: SessionOptions, heapProbe: b
           await cdp.send('HeapProfiler.collectGarbage');
           const heap = await cdp.send('Runtime.getHeapUsage');
           const at = await page.evaluate(() => {
-            const g = (window.__SCENE__ as unknown as { game: Game }).game;
+            const g = window.__SCENE__!.game;
             return { level: g.world.scenario, tick: g.world.tick };
           });
           log({ collectedHeap: { ...at, usedMB: heap.usedSize / 1_000_000, backingStorageMB: heap.backingStorageSize / 1_000_000 } });
@@ -41,10 +40,7 @@ export function createSessionCapture(page: Page, o: SessionOptions, heapProbe: b
           join(o.out, file.replace(/\.jpg$/, '.mesh.json')),
           JSON.stringify(
             await page.evaluate(() => {
-              const g = (window.__SCENE__ as unknown as { game: Game }).game as unknown as {
-                world: Game['world'];
-                view: { scene: import('three/webgpu').Scene };
-              };
+              const g = window.__SCENE__!.game;
               const p = g.world.entities.get(1)!.transform,
                 out: { mesh: string; parent: string; count: number; capacity: number; low: number; near: number }[] = [];
               g.view.scene.traverse(o => {
@@ -95,16 +91,9 @@ export function createSessionCapture(page: Page, o: SessionOptions, heapProbe: b
           join(o.out, file.replace(/\.jpg$/, '.json')),
           JSON.stringify(
             await page.evaluate(() => {
-              const g = (window.__SCENE__ as unknown as { game: Game }).game as unknown as {
-                world: Game['world'];
-                clock: { paused: boolean };
-                view: {
-                  districts?: { seeThroughAudit(): unknown };
-                  view: { getState(): unknown };
-                  marker?: import('three/webgpu').Group;
-                  courierForeground?: boolean;
-                };
-              };
+              const g = window.__SCENE__!.game,
+                view = g.view,
+                reveal = view.diagnostics().snapshot();
               const p = g.world.entities.get(1)!.transform,
                 a = window.__SS__!;
               const render = a.getState().render as { backend: string; quality: string; healthBars?: unknown };
@@ -150,7 +139,7 @@ export function createSessionCapture(page: Page, o: SessionOptions, heapProbe: b
                     box: box && { x: box.x, y: box.y, width: box.width, height: box.height },
                   }
                 : null;
-              const marker = g.view.marker,
+              const marker = view.diagnostics().objectiveMarker,
                 mission = g.world.systems.missions;
               const hud = (id: string) => {
                 const e = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
@@ -168,14 +157,7 @@ export function createSessionCapture(page: Page, o: SessionOptions, heapProbe: b
                 activeSteps: mission?.def.steps
                   .filter(s => mission.state.steps[s.id].status === 'active')
                   .map(s => ({ id: s.id, anchor: s.anchor, started: mission.state.steps[s.id].started })),
-                marker: marker && {
-                  visible: marker.visible,
-                  position: marker.getWorldPosition(marker.position.clone()).toArray(),
-                  children: marker.children.map(c => ({
-                    visible: c.visible,
-                    position: c.getWorldPosition(c.position.clone()).toArray(),
-                  })),
-                },
+                marker,
                 tracker: hud('mission-tracker'),
                 pin: hud('mission-marker'),
                 minimap: hud('minimap-objective'),
@@ -219,9 +201,9 @@ export function createSessionCapture(page: Page, o: SessionOptions, heapProbe: b
                 bodies,
                 followers,
                 player: { x: p.x, y: p.y, z: p.z },
-                camera: g.view.view.getState(),
-                audit: g.view.districts?.seeThroughAudit(),
-                courierForeground: g.view.courierForeground,
+                camera: view.view.getState(),
+                audit: view.labControls().staging.districts?.seeThroughAudit(),
+                courierForeground: reveal.courierForeground,
               };
             }),
             null,
@@ -239,7 +221,7 @@ export function createSessionCapture(page: Page, o: SessionOptions, heapProbe: b
     page.evaluate(() => {
       const a = window.__SS__!,
         render = a.getState().render as { camera: { zoom: number; targetZoom: number }; quality: string; healthBars?: unknown };
-      const world = (window as unknown as { __SCENE__: { game: Game } }).__SCENE__.game.world;
+      const world = window.__SCENE__!.game.world;
       const followedActors = [...world.entities.iterate()]
         .filter(
           e =>

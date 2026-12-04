@@ -3,7 +3,7 @@ import { armyLineVerdict } from './armyLine';
 import { l3SeedVerdict } from './seedVote';
 import { runL3 } from './runner';
 import { l3, l3Street, l3WaveCount } from '../../../../../src/levels/L3/data';
-import { l3CourierFight } from '../../../../../src/levels/L3/LevelThreeCollapse';
+import { l3CourierFight, testInternals as l3Internals } from '../../../../../src/levels/L3/LevelThreeCollapse';
 import type { Tier } from '../../../accept/probe';
 import { l3Of } from '../../../../../src/levels/L3/access';
 import { loadMission } from '../../../../sim-runner/load';
@@ -78,7 +78,7 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
       }[] = [];
       let delayedFallback = false;
       if (profile === 'idle') {
-        const controller = l3Of(mission)! as unknown as { checkFallback(): void };
+        const controller = l3Internals(l3Of(mission)!);
         const check = controller.checkFallback.bind(controller);
         let attackAt = -1,
           eligibleAt: number | null = null;

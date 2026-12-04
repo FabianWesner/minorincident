@@ -1,6 +1,5 @@
 /** Owns the L3 decisions and observations used by real-input playtest sessions. */
 import type { Page } from 'playwright';
-import type { Game } from '../../../../../src/game/Game';
 import type { Eyes } from '../../../../playtest/eyes';
 
 /** Captures the L3 armory and evacuation observations on their configured schedules. */
@@ -22,7 +21,7 @@ export async function captureScenes(
     if (sec >= 1 && sec <= 14 && !l3ArmoryPhotos.has(sec)) {
       l3ArmoryPhotos.add(sec);
       const officers = await page.evaluate(() => {
-        const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
+        const w = window.__SCENE__!.game.world,
           p = w.entities.get(1)!.transform;
         return [...w.entities.iterate()]
           .filter(e => e.id !== 1)
@@ -46,7 +45,7 @@ export async function captureScenes(
   }
   if (process.env.PLAYTEST_L3_EVAC_CAPTURES === '1') {
     const s = await page.evaluate(() => {
-      const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
+      const w = window.__SCENE__!.game.world,
         l = w.systems.missions?.state.l3;
       return l?.barrierClosedAt
         ? {

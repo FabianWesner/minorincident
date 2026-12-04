@@ -1,6 +1,5 @@
 /** Owns the L7 decisions and observations used by real-input playtest sessions. */
 import type { Page } from 'playwright';
-import type { Game } from '../../../../../src/game/Game';
 import { l7DepartureOf, l7EncountersOf } from '../../../../../src/levels/L7/services';
 import { visibleGroupCentre, type Eyes } from '../../../../playtest/eyes';
 
@@ -64,7 +63,7 @@ export async function captureDeparture(
   const { page, quality, zoom, l7BoardingPhotos, l7DeparturePhotos, capture, log, photoPresentation } = ctx;
   if (process.env.PLAYTEST_L7_DEPARTURE_CAPTURES === '1') {
     const shot = await page.evaluate(() => {
-      const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
+      const w = window.__SCENE__!.game.world,
         d = l7DepartureOf(w)?.state;
       return d
         ? {
@@ -149,7 +148,7 @@ export async function auditRoster(page: Page, log: (entry: object) => void): Pro
     log({
       l7Roster: await page
         .evaluate(() => {
-          const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
+          const w = window.__SCENE__!.game.world,
             s = l7EncountersOf(w)?.state,
             p = w.entities.get(1)!.transform;
           const live = s?.roster.filter(r => r.status === 'following') ?? [];

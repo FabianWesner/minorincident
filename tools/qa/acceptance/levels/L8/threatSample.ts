@@ -2,6 +2,6 @@
 import type { ThreatSample } from '../../../../playtest/threat-observer-policy';
 export const threatSample: ThreatSample = ({ g, w, m }) => {
   return {
-    worldMarkerVisible: w.scenario === 'L8' && !m.state.states.breached ? (g.view.getState().missionMarker?.visible ?? false) : undefined,
+    worldMarkerVisible: w.scenario === 'L8' && !m.state.states.breached ? (g.view.diagnostics().snapshot().missionMarker?.visible ?? false) : undefined,
   };
 };

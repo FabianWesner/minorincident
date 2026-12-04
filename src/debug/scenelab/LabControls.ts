@@ -30,7 +30,7 @@ export class LabControls {
     if ('metroShutter' in fx) {
       const closed = Math.max(0, Math.min(1, fx.metroShutter)),
         dy = -1.9 * (closed - this.state.metroClosed);
-      const districts = this.game.view.labProbes().districts;
+      const districts = this.game.view.labControls().staging.districts;
       if (districts) for (const pose of levelToolValues('scene-shutter-pose')) pose(districts, closed);
       for (const set of this.state.staticSets ?? [])
         if (set.id.endsWith('/shutter')) {
@@ -341,7 +341,7 @@ export class LabControls {
   click(id: string, part: 'head' | 'chest' | 'hip' | 'feet'): void {
     const target = this.state.actors.get(id);
     if (!target) throw new Error(`Unknown actor ${id}`);
-    const f = this.game.view.crowdFigures().find(f => f.id === target.entity && f.drawn && f.joints),
+    const f = this.game.view.diagnostics().figures().find(f => f.id === target.entity && f.drawn && f.joints),
       world = this.world;
     const runner = world.systems.combat?.runner,
       side = world.entities.get(1)?.weapons?.selectedSide ?? 'LEFT',

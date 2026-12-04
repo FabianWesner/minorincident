@@ -8,7 +8,6 @@ import type { ProgressionPreset } from '../../src/sim/progression/Campaign';
 import { launchProfile } from '../browser-pool/client';
 import { resolve } from 'node:path';
 import { playtestSave } from './startup';
-import type { Game } from '../../src/game/Game';
 const [
   origin,
   profile,
@@ -42,7 +41,7 @@ try {
         // A late-region fixture has already passed the ordinary 90-second boss
         // introduction. Seed its existing pursuit near this fixture, rather than
         // leaving a not-yet-introduced boss at the campaign's distant crash start.
-        l10PursuitOf((window.__SCENE__ as unknown as { game: Game }).game.world)!.introduce({ x: at[0] - 80, z: at[1] });
+        l10PursuitOf(window.__SCENE__!.game.world)!.introduce({ x: at[0] - 80, z: at[1] });
         a.campaign.save();
       }
       return a.campaign.state()!;

@@ -18,13 +18,13 @@ try {
         // Match the production vehicle AI path; Scene Lab's L1 search controller
         // otherwise walks away from a hidden driver instead of pursuing the hull.
         await session.page.evaluate(forceCheap => {
-          const game = (window.__SCENE__ as unknown as { game: Game }).game,
+          const game = window.__SCENE__!.game,
             w = game.world;
           if (forceCheap) {
             const footwork = game.view.diagnostics().crowd?.footwork;
             if (!footwork) throw new Error('Missing crowd footwork');
             // Exhaust the presentation budget, never actor stats or physics.
-            footwork.cap = 0;
+            game.view.labControls().setCrowdFootworkCap(0);
           }
           for (const e of w.systems.infected!.active) {
             delete e.infected!.human;
@@ -93,7 +93,7 @@ try {
         for (let frame = 1; frame <= 300; frame++) {
           if (name === 'prop-momentum' && frame === 1)
             await session.page.evaluate(() => {
-              const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+              const w = window.__SCENE__!.game.world;
               const prop = w.systems.props!.items[0];
               if (!prop || !w.systems.props!.kick(prop.entityId, { x: 1, z: 0 }))
                 throw new Error('Momentum fixture must launch a kickable prop');
@@ -102,7 +102,7 @@ try {
           if (name === 'ram-survivor')
             ramEvidence.push(
               ...(await session.page.evaluate(() => {
-                const game = (window.__SCENE__ as unknown as { game: Game }).game,
+                const game = window.__SCENE__!.game,
                   w = game.world;
                 const hits = w.events.events().filter(e => e.type === 'combat.hit' && e.actionId === 'vehicle.military-apc');
                 return w.systems
@@ -112,8 +112,8 @@ try {
                     id: e.id,
                     health: e.health.current,
                     speed: e.motion?.speed ?? 0,
-                    clip: game.view.crowdFigures().find(f => f.id === e.id)?.clip ?? null,
-                    phase: game.view.crowdFigures().find(f => f.id === e.id)?.phase ?? null,
+                    clip: game.view.diagnostics().figures().find(f => f.id === e.id)?.clip ?? null,
+                    phase: game.view.diagnostics().figures().find(f => f.id === e.id)?.phase ?? null,
                     reactionHeavy: !!e.combat?.reaction?.heavy,
                     slideActive: !!e.knockbackSlide,
                   }));
@@ -122,7 +122,7 @@ try {
           if (name === 'reach-recovery')
             cheapFrames.push(
               await session.page.evaluate(() => {
-                const game = (window.__SCENE__ as unknown as { game: Game }).game;
+                const game = window.__SCENE__!.game;
                 const footwork = game.view.diagnostics().crowd?.footwork;
                 return footwork?.cap === 0 ? [...footwork.far.keys()].filter(id => game.world.entities.get(id)?.infected).length : 0;
               }),
@@ -130,7 +130,7 @@ try {
           if (name === 'clinging')
             attachmentTrack.push(
               await session.page.evaluate(() => {
-                const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+                const w = window.__SCENE__!.game.world;
                 const car = [...w.systems.vehicles!.cars.values()][0].entity,
                   p = car.transform;
                 const c = Math.cos(p.yaw),
@@ -163,7 +163,7 @@ try {
         if (cells.length) await session.makeSheet(cells, `${out}/${name === 'surrounded' ? 'apc' : 'reach-recovery'}-consecutive.jpg`, 480);
         const metrics = await session.metrics();
         const propMotion = await session.page.evaluate(() => {
-          const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+          const w = window.__SCENE__!.game.world;
           return (w.systems.props?.items ?? []).map(p => ({
             id: p.id,
             travelM: Math.hypot(p.pose.p[0] - p.home.p[0], p.pose.p[2] - p.home.p[2]),
@@ -176,11 +176,11 @@ try {
           () => (window as unknown as { __s83Rams: { tick: number; id: number; distance: number; health: number }[] }).__s83Rams,
         );
         const events = await session.page.evaluate(() => {
-          const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+          const w = window.__SCENE__!.game.world;
           return w.events.events().filter(e => e.type.startsWith('vehicle.') || e.type === 'combat.hit');
         });
         const runOverBodies = await session.page.evaluate(() => {
-          const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+          const w = window.__SCENE__!.game.world;
           return [...w.entities.iterate()]
             .filter(e => e.infected)
             .map(e => ({ id: e.id, hp: e.health.current, corpse: !!e.corpse, squashed: !!e.squashed }));

@@ -1,4 +1,3 @@
-import type { Game } from '../../src/game/Game';
 /** Samples frame hitches, render failures and the explicitly requested forced-death diagnostic. */
 import type { Page } from 'playwright';
 import type { Eyes } from './eyes';
@@ -34,7 +33,7 @@ export async function auditSessionFrames(
     // l4-weapon-litter: a view that throws every frame is logged once and the frame tail silently stops (P1, any increase).
     const failed = await observeWithin(
       page.evaluate(() => {
-        const v = (window.__SCENE__ as unknown as { game?: Game } | undefined)?.game?.view;
+        const v = window.__SCENE__?.game?.view;
         if (v) return { count: v.renderErrors, last: v.lastRenderError };
         const p = window.__SS__?.perf();
         return p ? { count: p.renderErrors, last: p.lastRenderError } : null;

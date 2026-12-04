@@ -98,7 +98,7 @@ const correctedJoints = new Set(['hip', 'torso', 'head', 'legL', 'legR', 'shinL'
 const Z = new Vector3(0, 0, 1),
   X = new Vector3(1, 0, 0),
   Y = new Vector3(0, 1, 0);
-interface Footwork {
+export interface Footwork {
   contacts: CourierGroundContacts;
   owner: CrowdLocomotion;
   time: number;

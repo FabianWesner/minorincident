@@ -3,7 +3,6 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { visibleGroupCentre } from '../../../../playtest/eyes';
 import { l5Of } from '../../../../../src/levels/L5/access';
-import type { Game } from '../../../../../src/game/Game';
 import type { Page } from 'playwright';
 import { l5Fires, l5Survivors } from '../../../../../src/levels/L5/data';
 import type { Eyes } from '../../../../playtest/eyes';
@@ -142,7 +141,7 @@ export async function guardFirst(
   const { page, state, log, capture, press, releaseAim, hold, wasdToward, fight } = ctx;
   if (process.env.PLAYTEST_L5_GUARD_FIRST === '1' && !state.done && e.player) {
     const guard = await page.evaluate(() => {
-      const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+      const w = window.__SCENE__!.game.world;
       const row = w.systems.missions?.state.l5?.survivors.filter(r => r.foundAt > 0).sort((a, b) => a.foundAt - b.foundAt)[0];
       const actor = row && w.entities.get(row.id);
       return row && actor
@@ -199,7 +198,7 @@ export async function auditMetro(ctx: {
   const { page, metroShots, capture, log } = ctx;
   if (process.env.PLAYTEST_METRO_AUDIT === '1') {
     const metro = await page.evaluate(() => {
-      const g = (window.__SCENE__ as unknown as { game: Game }).game,
+      const g = window.__SCENE__!.game,
         w = g.world,
         s = w.systems.missions!.state.l5!;
       const audit = window as unknown as { __metroTicks?: unknown[] };
@@ -335,7 +334,7 @@ export async function search(
           const requested = { x: state.l5SearchStop.x, z: state.l5SearchStop.z };
           const reachable = await page.evaluate(
             ({ player, goal }) => {
-              const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
+              const w = window.__SCENE__!.game.world,
                 radius = w.entities.get(1)!.combat!.radius;
               const nav = w.systems.infected!.nav.forPlayer(radius).withClearance(radius),
                 path: number[] = [];
@@ -509,7 +508,7 @@ export async function visibleCuePin(
   page: Page,
 ): Promise<{ handled: boolean; pin: { x: number; y: number; z: number; from: string } | null }> {
   return page.evaluate(() => {
-    const game = (window.__SCENE__ as unknown as { game?: Game }).game;
+    const game = window.__SCENE__!.game;
     const mission = game?.world.systems.missions;
     if (!mission?.state.l5 || !game?.world.entities.get(1)) return { handled: false, pin: null };
     const cue = document.querySelector<HTMLElement>('[data-survivor]:not([hidden])');

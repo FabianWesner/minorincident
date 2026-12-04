@@ -2,7 +2,6 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright';
-import type { Game } from '../../../../../src/game/Game';
 import { l9Of } from '../../../../../src/levels/L9/access';
 import { crossing } from '../../../../../src/content/districts/crossing';
 import { l9Course, l9Groups } from '../../../../../src/levels/L9/data';
@@ -149,7 +148,7 @@ export async function auditEvacuation(page: Page, log: (entry: object) => void):
 }
 
 function evacuationCensus(defendTicks: number) {
-  const w = (window.__SCENE__ as unknown as { game: Game }).game.world,
+  const w = window.__SCENE__!.game.world,
     l9 = l9Of(w.systems.missions),
     s = l9?.driving.state;
   if (!l9 || !s) return null;
@@ -278,7 +277,7 @@ export const stalledObjective = {
 export async function observeTilt(page: Page): Promise<void> {
   if (process.env.PLAYTEST_APC_TILT === '1')
     await page.evaluate(disableTilt => {
-      const w = (window.__SCENE__ as unknown as { game: Game }).game.world;
+      const w = window.__SCENE__!.game.world;
       const scope = window as unknown as {
         __apcTiltWorld?: unknown;
         __apcTilt?: { samples: number; maxRoll: number; maxPitch: number; firstOver20: unknown; wheelTravel: number };
@@ -324,7 +323,7 @@ export async function installStallDeath(page: Page): Promise<void> {
   // hit fires on the first actual rail stall and the same driver continues.
   if (process.env.PLAYTEST_L9_STALL_DEATH === '1')
     await page.evaluate(() => {
-      const game = (window.__SCENE__ as unknown as { game: Game }).game,
+      const game = window.__SCENE__!.game,
         w = game.world,
         log: unknown[] = [];
       (window as unknown as { __qaL9StallDeath: unknown[] }).__qaL9StallDeath = log;

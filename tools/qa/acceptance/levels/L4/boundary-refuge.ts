@@ -1,6 +1,5 @@
 /** Actual passenger game-camera reproduction of PO13 (seed 1, tick 1016).
  * Run after build through tools/e2e-lock.sh; SceneSession is always headless. */
-import type { View } from '../../../../../src/render/View';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SceneSession, stopServer, type Backend } from '../../../../scenelab/session';
@@ -25,7 +24,7 @@ try {
         }, tier);
         for (const zoom of [1, 0.5]) {
           await s.page.evaluate(zoom => {
-            const v = (window.__SCENE__ as unknown as { game: { view: { view: View } } }).game.view.view;
+            const v = window.__SCENE__!.game.view.view;
             v.zoom(Math.log(zoom / v.getState().targetZoom), true);
             window.__SS__!.step(1);
           }, zoom);

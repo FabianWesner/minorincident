@@ -1,6 +1,5 @@
 /** Executes common on-foot navigation, prompt interaction and stuck recovery from level policy decisions. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/game/Game';
 import type { Eyes } from './eyes';
 import type { LevelRun } from './types';
 import type { NavigationPolicy } from './navigation-policy';
@@ -107,7 +106,7 @@ export async function navigate(
                   }
                 : null;
             }
-            const lab = window.__SCENE__ as unknown as { game?: { world: Game['world'] } } | undefined;
+            const lab = window.__SCENE__;
             const m = lab?.game?.world.systems.missions,
               p = lab?.game?.world.entities.get(1)?.transform;
             if (!m || !p) return null;
@@ -208,7 +207,7 @@ export async function navigate(
       }
       const step = await page.evaluate(
         ({ goal }) => {
-          const w = (window.__SCENE__ as unknown as { game?: Game })?.game?.world,
+          const w = window.__SCENE__?.game?.world,
             player = w?.entities.get(1);
           if (!w?.systems.infected || !player) return null;
           // Route the physical player capsule, not the wider crowd bake. The

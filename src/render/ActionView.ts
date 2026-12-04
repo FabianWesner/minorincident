@@ -891,7 +891,7 @@ export class ActionView extends Group {
       };
     });
     return {
-      aimCue: this.cue,
+      aimCue: this.cue, pickupMarkers: this.pickupView.diagnostics(),
       targetMarker: null,
       trailVertices: this.trailVertices,
       bloodCoverage: this.bloodMaterials[0]?.bloodCoverage.value ?? 0,

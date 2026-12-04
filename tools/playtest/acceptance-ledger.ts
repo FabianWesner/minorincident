@@ -26,12 +26,12 @@ export function installAcceptanceLedger(
     }[];
   };
   type Record = LedgerRecord & { markerStarts?: MarkerStart[] };
-  const root = window as unknown as { __SCENE__?: { game: Game }; __acceptanceInputLedger?: Record[] };
+  const root = window as unknown as { __acceptanceInputLedger?: Record[] };
   const records: Record[] = (root.__acceptanceInputLedger = []);
   let bound: Game['world']['systems']['missions'];
   const bind = () => {
     requestAnimationFrame(bind);
-    const world = root.__SCENE__?.game.world,
+    const world = window.__SCENE__?.game.world,
       mission = world?.systems.missions;
     if (!world || !mission) return;
     if (mission === bound) {
@@ -49,11 +49,9 @@ export function installAcceptanceLedger(
         )
       )
         return;
-      const presentation = root.__SCENE__!.game.view;
-      const markers = presentation as unknown as {
-        marker?: { visible: boolean };
-        actions?: { pickups: Map<number, { visible: boolean; children: { isMesh?: boolean; visible: boolean }[] }> };
-      };
+      const presentation = window.__SCENE__!.game.view,
+        render = window.__SS__!.getState().render,
+        markers = { marker: render.missionMarker, actions: render.actions };
       const zoom = presentation.view.getState().zoom;
       if (zoom === undefined || ![1, 1.5].some(z => Math.abs(z - zoom) < 1e-6)) return;
       const visible = (node: HTMLElement | null) =>
@@ -93,7 +91,7 @@ export function installAcceptanceLedger(
           ? [...world.entities.iterate()]
               .filter(e => {
                 if (!e.pickup || Math.hypot(e.transform.x - anchor.x, e.transform.z - anchor.z) > 2.2) return false;
-                const group = markers.actions?.pickups.get(e.id);
+                const group = markers.actions?.pickupMarkers?.find(p => p.id === e.id);
                 return group?.visible && group.children.some(c => c.isMesh && c.visible);
               })
               .map(e => e.id)
@@ -188,7 +186,7 @@ export function installAcceptanceLedger(
       },
       8,
     );
-    const seenVoices = new Set(root.__SCENE__!.game.audio.log.map(cue => cue.voice));
+    const seenVoices = new Set(window.__SCENE__!.game.audio.log.map(cue => cue.voice));
     const roster = (at: { x: number; z: number } | undefined, entry: object | undefined) => {
       if (!at) return null;
       return {
@@ -238,7 +236,7 @@ export function installAcceptanceLedger(
       pending: world.systems.infected!.population.pendingTurns,
     });
     const extensions = factories.map(create =>
-      create({ world, mission, game: root.__SCENE__!.game, record, corpseVertices, roster, nearbyInfected, population }),
+      create({ world, mission, game: window.__SCENE__!.game, record, corpseVertices, roster, nearbyInfected, population }),
     );
     const row = () => {
       const step = mission.def.steps.find(s => mission.state.steps[s.id]?.status === 'active');
@@ -272,7 +270,7 @@ export function installAcceptanceLedger(
         for (const extension of extensions) extension.sample('before', living);
         // Actual graph starts, including gain/filter and scheduled context time.
         // Output remains muted by the headless QA profile; this proves cue delivery.
-        for (const cue of root.__SCENE__!.game.audio.log.slice(-256))
+        for (const cue of window.__SCENE__!.game.audio.log.slice(-256))
           if (!seenVoices.has(cue.voice)) {
             seenVoices.add(cue.voice);
             record.audioCues.push({ ...cue });
@@ -291,7 +289,7 @@ export function installAcceptanceLedger(
           marker: mission.state.marker,
           playerSpeed: Math.hypot(player.survivor?.velocity.x ?? 0, player.survivor?.velocity.z ?? 0),
           ...Object.assign({}, ...extensions.map(extension => extension.sample('capture', living))),
-          healthBars: world.tick % 120 ? undefined : structuredClone(root.__SCENE__!.game.view.getState().healthBars),
+          healthBars: world.tick % 120 ? undefined : structuredClone(window.__SCENE__!.game.view.diagnostics().snapshot().healthBars),
           largeCorpses:
             world.tick % 120
               ? undefined

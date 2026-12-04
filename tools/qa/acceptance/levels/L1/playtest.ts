@@ -1,5 +1,4 @@
 /** Owns the L1 decisions and observations used by real-input playtest sessions. */
-import type { Game } from '../../../../../src/game/Game';
 import type { Page } from 'playwright';
 import type { Body, Eyes } from '../../../../playtest/eyes';
 
@@ -80,7 +79,7 @@ export async function captureHandover(
         completed = 0;
       for (let sample = 0; sample < 50; sample++) {
         const state = await page.evaluate(({ id, actor }) => {
-          const game = (window.__SCENE__ as unknown as { game: Game }).game,
+          const game = window.__SCENE__!.game,
             world = game.world;
           const l1 = world.systems.missions!.state.l1!,
             entity = world.entities.get(actor);

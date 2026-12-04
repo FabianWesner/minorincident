@@ -5,7 +5,6 @@ import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { SceneSession, stopServer, writeJson } from './session';
-import type { Game } from '../../src/game/Game';
 import type { Group, InstancedMesh, BufferGeometry } from 'three';
 const out = resolve(process.env.HAT_OUT ?? 'test-results/l1-hats-faces');
 const models = (
@@ -26,7 +25,7 @@ async function eyePass(name: string) {
     const path = '/tools/scenelab/hat-eye-mask.ts';
     const { installEyeMask } = await import(path);
     (window as unknown as { eyeMask: ReturnType<typeof installEyeMask> }).eyeMask = installEyeMask(
-      (window.__SCENE__ as unknown as { game: Game }).game,
+      window.__SCENE__!.game,
     );
   });
   const capture = async (eyes: boolean, hats: boolean) => {
@@ -124,7 +123,7 @@ try {
               three = '/node_modules/three/build/three.webgpu.js';
             const { skinnedBrow, bakedSkull } = await import(path),
               { Box3, Matrix4, Vector3 } = await import(three);
-            const game = (window.__SCENE__ as unknown as { game: Game }).game;
+            const game = window.__SCENE__!.game;
             const scene = game.view.scene;
             const accessories = game.view.diagnostics().accessories!;
             let geometry: BufferGeometry | undefined;
@@ -137,7 +136,7 @@ try {
             const brow = skinnedBrow(geometry),
               skull = bakedSkull(geometry),
               accessory = accessories.children.find(n => n.name === `${hat}:lod0`) as InstancedMesh;
-            accessories.fit(hat, model);
+            game.view.labControls().fitAccessory(hat, model);
             const box = new Box3()
                 .setFromBufferAttribute(accessory.geometry.getAttribute('position'))
                 .applyMatrix4(accessories.fitTransform),
@@ -178,7 +177,7 @@ try {
           peakRatio = close.peak / suitReference.peak;
         if (infected && !continuity.has(model)) {
           const taggedVertices = await session.page.evaluate(() => {
-            const game = (window.__SCENE__ as unknown as { game: Game }).game;
+            const game = window.__SCENE__!.game;
             const saved: { geometry: BufferGeometry; values: [number, number][] }[] = [];
             game.view.scene.traverse(node => {
               const mesh = node as InstancedMesh;

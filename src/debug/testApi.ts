@@ -98,11 +98,11 @@ export interface SSTestApi {
   loadScenario(name: string, opts?: { seed?: number }): Promise<void>;
   /** Additive E01 harness hook: unload all scenario-owned sim and GPU resources. */
   unloadScenario(): Promise<void>;
-  crowdFigures(): ReturnType<Game['view']['crowdFigures']>;
+  crowdFigures(): ReturnType<ReturnType<Game['view']['diagnostics']>['figures']>;
   actorPresentation(id: number): ReturnType<NonNullable<ActorPresentation['traits']>>;
   getState(): GameStateSnapshot & {
     districts?: ReturnType<import('../sim/world/DistrictWorld').DistrictWorld['getState']> | null;
-    render: ReturnType<Game['view']['getState']>;
+    render: ReturnType<ReturnType<Game['view']['diagnostics']>['snapshot']>;
   };
   getEntity(id: number): EntitySnapshot | null;
   query(filter: EntityFilter): EntitySnapshot[];
@@ -265,6 +265,8 @@ export interface SSTestApi {
 declare global {
   interface Window {
     __SS__?: SSTestApi;
+    /** Scene Lab (src/debug/scenelab): typed page global; tools read `game` directly. */
+    __SCENE__?: import('./scenelab/SceneLab').SceneLab;
   }
 }
 
@@ -717,7 +719,7 @@ function debugApi(game: Game): SSTestApi['debug'] {
     figureJoints: on => {
       CrowdFigureProbe.joints = on;
     },
-    renderProbe: () => game.view.renderProbe(),
+    renderProbe: () => game.view.diagnostics().renderProbe(),
   };
 }
 /** Installs the bot driver for the loaded scenario and policy. */
@@ -767,7 +769,7 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
     },
     loadScenario: (name, opts) => game.loadScenario(name, opts?.seed),
     unloadScenario: () => game.loadScenario(null),
-    crowdFigures: () => game.view.crowdFigures(),
+    crowdFigures: () => game.view.diagnostics().figures(),
     actorPresentation: id => {
       const entity = game.world.entities.get(id);
       return entity ? presentationOf(game.world).actor?.traits?.(entity) : undefined;
@@ -775,7 +777,7 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
     getState: () => ({
       ...game.world.getState(),
       ...(game.world.systems.districts ? { districts: game.world.systems.districts.getState() } : {}),
-      render: game.view.getState(),
+      render: game.view.diagnostics().snapshot(),
     }),
     getEntity: id => game.world.getEntity(id),
     query: filter => game.world.query(filter),

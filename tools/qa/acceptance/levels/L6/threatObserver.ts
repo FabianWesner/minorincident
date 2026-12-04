@@ -4,7 +4,7 @@ import type { ThreatObserverFactory } from '../../../../playtest/threat-observer
 import type { L6Controller } from '../../../../../src/levels/L6';
 export const createThreatObserver: ThreatObserverFactory = (_frameTiming, _windows, options) => {
   if (!options.hold) return null;
-  const root = window as unknown as { __SCENE__?: { game: Game }; __l6HoldAudit: Record<string, unknown> };
+  const root = window as unknown as { __l6HoldAudit: Record<string, unknown> };
   const samples: unknown[] = [],
     attempts: unknown[] = [],
     frames: number[] = [],
@@ -27,11 +27,11 @@ export const createThreatObserver: ThreatObserverFactory = (_frameTiming, _windo
     loadedAt = 0,
     playable = false;
   const frame = (now: number) => {
-    const g = root.__SCENE__?.game,
+    const g = window.__SCENE__?.game,
       w = g?.world,
       m = w?.systems.missions,
       s = m?.state.l6;
-    const loading = (g as unknown as { loading: boolean } | undefined)?.loading;
+    const loading = g?.loading;
     const hold = !!s && (options.holdPhases ?? []).includes(s.phase) && !loading && !g!.clock.paused && !root.__l6HoldAudit.capturePaused;
     if (hold && previousHold) {
       frames.push(now - previous);

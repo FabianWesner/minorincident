@@ -1,4 +1,5 @@
 import { l3Of } from '../../../../../src/levels/L3/access';
+import { testInternals } from '../../../../../src/levels/L3/LevelThreeCollapse';
 import { loadMission } from '../../../../sim-runner/load';
 
 /** Isolate the production first-of decision; natural idle runs separately prove actual officer turns and uniforms. */
@@ -7,7 +8,7 @@ export async function l3FallbackProbe() {
   try {
     const s = mission.state.l3!,
       ids = Array.from({ length: 8 }, (_, i) => world.systems.infected!.spawn('infected.runner', { x: -110 + i * 2, z: -28 }));
-    const controller = l3Of(mission)! as unknown as { checkFallback(): void; fallback(cause: string): void };
+    const controller = testInternals(l3Of(mission)!);
     let calls: string[] = [];
     controller.fallback = cause => {
       calls.push(cause);

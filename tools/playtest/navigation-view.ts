@@ -1,6 +1,5 @@
 /** Projects visible navigation targets and reads authored or drawn objective rings for the session driver. */
 import type { Page } from 'playwright';
-import type { Game } from '../../src/game/Game';
 import type { Eyes } from './eyes';
 import type { NavigationPolicy } from './navigation-policy';
 import { browserLevelConfig } from './level-scripts';
@@ -17,7 +16,7 @@ export function createNavigationView(page: Page, visibleOnly: boolean, navigatio
           if (!pin || pin.hidden || pin.offsetParent === null || !p) return null;
           return { x: Number(pin.dataset.worldX), y: p.y, z: Number(pin.dataset.worldZ) };
         }
-        const lab = window.__SCENE__ as unknown as { game?: { world: Game['world'] } } | undefined;
+        const lab = window.__SCENE__;
         const m = lab?.game?.world.systems.missions,
           key = m?.state.marker;
         if (!m || !key) return null;
