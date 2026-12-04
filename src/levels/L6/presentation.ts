@@ -87,15 +87,12 @@ export const levelSixPresentation: LevelPresentation = {
       }
       return undefined;
     },
-    resultCard: mission =>
-      mission.def.id === 'L6'
-        ? {
-            title: 'Night. Still alive.',
-            detail: 'The group is out of the tunnels. Above, Fairhaven burns.',
-            button: 'Continue',
-            campaignEnd: true,
-          }
-        : undefined,
+    resultCard: () => ({
+      title: 'Night. Still alive.',
+      detail: 'The group is out of the tunnels. Above, Fairhaven burns.',
+      button: 'Continue',
+      campaignEnd: true,
+    }),
   },
   hud: {
     alarm: world => world.systems.missions?.state.l6?.alarm,

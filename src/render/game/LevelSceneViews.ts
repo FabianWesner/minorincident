@@ -18,6 +18,10 @@ export class LevelSceneViews {
     const ids = [this.world.scenario, this.world.systems.missions?.def.id].filter((id, i, all) => all.indexOf(id) === i);
     return ids.flatMap(id => (isLevelId(id) && this.registry[id] ? [this.registry[id]!] : []));
   }
+  /** The active level's interaction models, if it supplies the declared view seam. */
+  interactionObjectFactory() {
+    return this.levelViewsFor().find(views => views.interactionObjectFactory)?.interactionObjectFactory;
+  }
   /** Create the level views of one stage and add them to the scene, in registry order. */
   async add(stage: 'setup' | 'early' | 'actors'): Promise<void> {
     const host = this.host;

@@ -44,6 +44,7 @@ export const campaignTuning = {
     hp: 40,
     hitDamage: 10,
     attackCycleS: 0.9,
+    lungeRecoveryTicks: 30,
   },
   followers: { idleTurnRadS: 1.8 },
   /** Section 5.4 / AC12. Speed = base * (1 +/- jitter), jitter seeded per entity. */

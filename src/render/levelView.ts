@@ -29,6 +29,21 @@ import type { HealthBars } from './HealthBars';
 import type { MissionUI } from '../ui/MissionUI';
 import type { MarkerPoint } from '../presentation/levelPresentation';
 import type { GameEvent } from '../sim/world/types';
+import type { AssetQuality } from '../assets/types';
+import type { AssetRegistry } from './assets/registry';
+
+/** A level-owned interaction model selected by archetype through InteractionView. */
+export interface InteractionObjectView {
+  readonly assetId: string;
+  create(entity: EntitySnapshot, lod: AssetQuality, registry: AssetRegistry): Promise<Object3D>;
+  prepare?(object: Object3D): void;
+  pose(entity: EntitySnapshot, object: Object3D): void;
+}
+/** The single interaction-object extension point for a level's view registry. */
+export interface InteractionObjectFactory {
+  forArchetype(archetype: string | undefined): InteractionObjectView | undefined;
+  prewarm?(registry: AssetRegistry, low: boolean, parent: import('three/webgpu').Group): Promise<() => void>;
+}
 
 /** Per-frame placement and display of the shared objective marker. */
 export interface LevelMarkerPresentation {
@@ -231,6 +246,8 @@ export interface LevelHudWidget {
 
 /** Everything a level adds to the shared presentation. */
 export interface LevelViews {
+  /** Level-owned interaction models selected by archetype through the shared InteractionView. */
+  interactionObjectFactory?: InteractionObjectFactory;
   hudWidget?(world: SimWorld, host: LevelHudHost): LevelHudWidget;
   create?: LevelViewFactory;
   /** Built by the district view for the level's composition. */

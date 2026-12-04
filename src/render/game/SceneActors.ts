@@ -156,7 +156,13 @@ export class SceneActors {
       this.host.scene.add(this.fixtureProps);
     }
     if (this.host.world.systems.interactables && this.host.materials) {
-      this.interactions = new InteractionView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low');
+      this.interactions = new InteractionView(
+        this.host.world,
+        this.host.materials,
+        this.host.view,
+        this.host.quality === 'low',
+        this.host.levelScene.interactionObjectFactory(),
+      );
       this.host.scene.add(this.interactions);
     }
     if (this.host.world.systems.vehicles?.cars.size && this.host.materials) {

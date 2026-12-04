@@ -13,6 +13,7 @@ import { presentServiceGate } from './serviceGatePrompt';
 import { weatherMaterialFlags } from '../../../render/WeatherView';
 import type { CivilianProp } from '../../../sim/npc/types';
 import { regroupWidget } from './regroupWidget';
+import { serviceGateObjects } from './serviceGateLeaf';
 
 class LevelSixHatches extends Group {
   private readonly box = new BoxGeometry(1, 1, 1);
@@ -135,22 +136,20 @@ class LevelSixPower implements LevelView {
   }
   private prepareProps(): void {
     this.preferredProps.clear();
-    if (this.host.world.level?.id === 'L6')
-      for (const entity of this.host.world.entities.iterate()) {
-        const ally = entity.civilian?.ally;
-        if (ally?.gun && ally.weapon) this.preferredProps.set(entity.id, ally.weapon === 'hmg' ? 'rifle' : ally.weapon);
-      }
-    if (this.host.world.level?.id === 'L6') this.host.npcs()?.setPreferredProps(this.preferredProps);
+    for (const entity of this.host.world.entities.iterate()) {
+      const ally = entity.civilian?.ally;
+      if (ally?.gun && ally.weapon) this.preferredProps.set(entity.id, ally.weapon === 'hmg' ? 'rifle' : ally.weapon);
+    }
+    this.host.npcs()?.setPreferredProps(this.preferredProps);
   }
   story(): void {
     const lighting = this.host.lighting();
-    if (lighting && this.host.world.level?.id === 'L6')
-      lighting.reservedWeatherFeatures = weatherMaterialFlags.clouds | weatherMaterialFlags.fog;
+    if (lighting) lighting.reservedWeatherFeatures = weatherMaterialFlags.clouds | weatherMaterialFlags.fog;
   }
   scenery(): void {
     const world = this.host.world,
       metro = world.systems.missions?.state.l6;
-    if (world.level?.id === 'L6' && metro) this.host.districts()?.northgate(metro.gateAt > 0);
+    if (metro) this.host.districts()?.northgate(metro.gateAt > 0);
   }
   lightRig(): void {
     const metro = this.host.world.systems.missions?.state.l6;
@@ -189,7 +188,7 @@ class LevelSixPower implements LevelView {
   }
   async prewarm(): Promise<(() => void) | undefined> {
     this.prepareProps();
-    const restore = this.host.world.level?.id === 'L6' ? await this.host.interactions()?.prewarmGates() : undefined;
+    const restore = await this.host.interactions()?.prewarmLevelObjects();
     try {
       if (this.host.world.scenario === 'L6') this.apply(true, false);
       return restore;
@@ -207,6 +206,7 @@ class LevelSixPower implements LevelView {
 }
 
 export const levelSixViews: LevelViews = {
+  interactionObjectFactory: serviceGateObjects,
   hudWidget: regroupWidget,
   create: (host: LevelViewHost, stage) => {
     if (stage !== 'actors') return [];
