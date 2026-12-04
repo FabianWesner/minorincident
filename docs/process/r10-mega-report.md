@@ -1,6 +1,6 @@
 # R10-m10 — Mega pursuit ownership
 
-Status: implementation committed through `b74815c0`; final strict fingerprint receipt pending.
+Status: complete. Pursuit ownership is under L10; strict fingerprints are 60/60 identical without re-record. Remote failures are closed by the required isolated reruns documented below.
 
 ## Ownership and moves
 
@@ -77,6 +77,8 @@ Only the five Mega exemption entries were changed in `tests/shared/architecture.
 - Final controller-hook implementation: architecture, checkpoint ownership and save/progression 33/33, `/tmp/r10-mega-final-controller-tests.log`; L10 strict fingerprints 6/6 identical, `/tmp/r10-mega-final-controller-fingerprint.log`. The pursuit checkpoint adapter is published by the existing `LevelController.seams` hook; no new shared ordering flag remains.
 - Final remote controller validation: architecture + checkpoint ownership passed; its save test exceeded the existing 30 s limit while grouped with the guard. The required save-file-only rerun passed 13/13, exit 0 (`/tmp/r10-mega-final-save-remote.log`); grouped receipt `/tmp/r10-mega-final-controller-remote.log`.
 - Initial second-half fingerprint found L7 empty and all L9 cases diverging. Exact-state comparison against a clean main `39861743` checkout identified generic grab release and the staged L9 actor subtype. The fixes restore exact L7 tick-480 and L9 tick-1 states; the temporary main checkout was removed. No baseline re-record.
-- Pending: final L6–L10 strict fingerprint comparison, `/tmp/r10-mega-final-fingerprint-second12.log`.
+- Strict L6–L10: 30/30 identical, exit 0, `/tmp/r10-mega-final-fingerprint-second12.log`. The halves ran sequentially. Combined result: **60/60 identical**, with an additional 6/6 L10 check after publishing the adapter through the existing controller hook.
 
 Baseline SHA-256: `47342ff5cbe23504364bd75d90f024932ac3cc0437debc93496fb7460072f14e`. The fixture file has no lane commits and no working-tree diff.
+
+Open items: none. No check remains running. The full remote batch and its isolated reruns are reported separately above; no aggregate rerun or timeout increase was used to hide a failure.
