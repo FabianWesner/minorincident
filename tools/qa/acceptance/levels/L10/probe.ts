@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 /** L10 sim-observer probe: the cure regions (attacks, local peaks, encounter-group peaks), the first minute, the story
  * pacing (first Mega sighting, close sections, idle roadside entries, longest encounter gap, full arsenal, assault
  * peaks), the console charge, the cure release, the Mega's introduction and step, spawn records and blocked-path
@@ -74,7 +75,7 @@ export class L10Probe implements LevelProbe {
 
   /** Mega pursuit state (null when there is none). */
   capture(world: SimWorld) {
-    return { mega: structuredClone(world.systems.megaPursuit?.state ?? null) };
+    return { mega: structuredClone(l10PursuitOf(world)?.state ?? null) };
   }
   installAcceptance(world: SimWorld): void {
     observeAttackStarts(world, (_sourceId, targetId) => {
@@ -167,8 +168,8 @@ export class L10Probe implements LevelProbe {
         alive.filter(e => e.archetype.includes('alpha') && !e.infected?.pursuit).length,
       );
     }
-    const boss = w.systems.megaPursuit?.state,
-      entity = w.systems.megaPursuit?.entity();
+    const boss = l10PursuitOf(w)?.state,
+      entity = l10PursuitOf(w)?.entity();
     if (boss?.id && entity && boss.mode !== 'dead') {
       this.megaIntroduction ??= { tick: boss.introducedAt, distance: distance(entity.transform, player.transform), route: [...boss.route] };
       if (this.megaPrevious?.id === boss.id && this.megaPrevious.tick === w.tick - 1)

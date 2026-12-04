@@ -13,7 +13,6 @@ import type { EntitySnapshot } from '../world/types';
 import { emitEngine, stopEngine } from './EngineSound';
 import { dHypot, dCos, dSin, dAtan2, dAtan, dExp } from '../../core/deterministicMath';
 import { infectedTraits } from '../../data/infected';
-import { isMega } from '../../data/megaPresentation';
 import { actionTraits } from '../../data/actions/catalog';
 
 /** Serialized bicycle component (lives on the `bicycle` entity, so checkpoints restore it). `heading` is atan2(z, x). */
@@ -81,7 +80,7 @@ export class Bicycle {
     world.events.on('combat.hit', event => {
       if (event.type !== 'combat.hit' || event.targetId !== 1) return;
       const attacker = world.entities.get(event.sourceId);
-      const heavyHit = !!infectedTraits(attacker?.archetype)?.unseatsRider || isMega(attacker);
+      const heavyHit = !!infectedTraits(attacker?.archetype)?.unseatsRider;
       if (!heavyHit || event.amount < 20) return;
       const bike = this.entity,
         player = world.entities.get(1);

@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../src/levels/L10/services';
 import { megaBuildingOverlap } from '../helpers/megaBuildingOverlap';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -59,7 +60,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           const m = world.systems.missions!;
           expect(m.state.epilogue!.phase).toBe('done');
           expect(m.state.states['cure-released']).toBe(true);
-          expect(world.systems.megaPursuit!.state.mode).toBe('dead');
+          expect(l10PursuitOf(world)!.state.mode).toBe('dead');
           expect(world.systems.progression!.campaign!.world?.infectionCleared?.level).toBe(10);
           expect(world.events.events().filter(e => e.type === 'level.completed' && e.id === 'L10')).toHaveLength(1);
         }

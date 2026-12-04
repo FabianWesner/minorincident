@@ -14,10 +14,8 @@ import { SpatialHash, type ContactCells } from '../spatial/SpatialHash';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { type SolidBox, type Contact } from './SolidGeometry';
-import { dCos, dSin, dHypot } from '../../core/deterministicMath';
+import { dCos, dSin } from '../../core/deterministicMath';
 
-/** Maximum static repair distance per tick for the pursuit body. */
-const pursuitRepairStep = 0.3;
 /** Simulation contact/admission owner. Static queries extend NavGrid's existing compound bake;
  * dynamic hulls use the existing SpatialHash and the APC's exact circle/OBB projection. */
 export class SolidRegistry {
@@ -97,7 +95,7 @@ export class SolidRegistry {
     if (
       id === this.clearId ||
       !other ||
-      (!this.committing && !actor(other)) ||
+      (!this.committing && !actor(other, this.world)) ||
       pairExempt(this.clearEntity, other) ||
       !layers(this.clearPoint, other.transform)
     )
@@ -180,7 +178,7 @@ export class SolidRegistry {
       reserveStart: start => {
         this.startClearance = start;
       },
-      actor,
+      actor: e => actor(e, this.world),
       pairExempt,
       layers,
       actorRadius,
@@ -330,7 +328,7 @@ export class SolidRegistry {
   restore(): void {
     this.committed = new WeakMap();
     this.validated = new WeakMap();
-    for (const e of this.world.entities.iterate()) if (actor(e)) this.writers.set(e, 'checkpoint.restore');
+    for (const e of this.world.entities.iterate()) if (actor(e, this.world)) this.writers.set(e, 'checkpoint.restore');
     this.commit();
   }
   private publish(e: EntitySnapshot, ground = false): void {
@@ -467,7 +465,7 @@ export class SolidRegistry {
           continue;
         }
       }
-      if (!actor(e)) continue;
+      if (!actor(e, this.world)) continue;
       const radius = actorRadius(e);
       // Shapes and eligibility are stable during this final transaction. Reuse
       // their snapshot in the correction loops; full audits still read actors.
@@ -714,20 +712,7 @@ export class SolidRegistry {
     if (proof) proof.blocked = 0;
     let valid = this.projectProposal(e, radius);
     if (e.id === 1) valid = this.placement.sweepCourier(p);
-    let spread = false;
-    if (e.infected?.pursuit) {
-      // Only the repair push is limited: measured from this tick's proposal, so intended moves and scripted relocations
-      // (respawn, set-piece staging, tests) are never dragged back toward the previous pose.
-      const from = proposed,
-        dx = p.x - from.x,
-        dz = p.z - from.z,
-        d = dHypot(dx, dz);
-      if (d > pursuitRepairStep) {
-        p.x = from.x + (dx / d) * pursuitRepairStep;
-        p.z = from.z + (dz / d) * pursuitRepairStep;
-        spread = true;
-      }
-    }
+    const spread = this.world.systems.infected?.prepareSolidRepair(e, proposed) ?? false;
     const y = p.y;
     groundAgent(this.world, e);
     if (spread) valid = !this.crossesBarrier(proposed, p);

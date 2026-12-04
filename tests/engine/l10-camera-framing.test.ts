@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../src/levels/L10/services';
 import { describe, expect, it, vi } from 'vitest';
 import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/load';
@@ -19,7 +20,7 @@ describe('L10 road camera (PO 10-30 "Wider L10 camera")', () => {
     const world = await loadLevel('L10', 1, preset('L10-default'), 0, { quality: 'high' }),
       mission = world.systems.missions!,
       player = world.entities.get(1)!;
-    const id = world.systems.megaPursuit!.introduce({ x: player.transform.x + 8, z: player.transform.z });
+    const id = l10PursuitOf(world)!.introduce({ x: player.transform.x + 8, z: player.transform.z });
     expect(id).toBeGreaterThan(0);
     const mega = world.entities.get(id)!;
     Object.assign(mega.transform, { x: player.transform.x + 8, z: player.transform.z });

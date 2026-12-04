@@ -103,7 +103,6 @@ interface SeparationState {
   visit: (id: number) => void;
   settled: WeakMap<EntitySnapshot, Support>;
   courierShifts: Map<number, number>;
-  megaShifts: Map<number, number>;
   ground: WeakMap<EntitySnapshot, Support>;
 }
 
@@ -126,7 +125,6 @@ function separationState(world: SimWorld): SeparationState {
     maximumRadius: 0,
     settled: new WeakMap(),
     courierShifts: new Map(),
-    megaShifts: new Map(),
     ground: new WeakMap(),
   } as unknown as SeparationState;
   const radii = s.radii;
@@ -153,11 +151,10 @@ function separationState(world: SimWorld): SeparationState {
 
 /** One cleanup-phase spacing tick: collect bodies, precompute pair reaches, run the passes, then ground off-pass bodies. */
 function separationTick(s: SeparationState): void {
-  const { world, radii, radiusIds, bodies, megaShifts, courierShifts } = s;
+  const { world, radii, radiusIds, bodies, courierShifts } = s;
   const nav = world.systems.infected?.nav;
   if (!nav) return;
   s.nav = nav;
-  megaShifts.clear();
   world.solids.contactGeometry.prepare(world.tick);
   courierShifts.clear();
   // Reuse the numeric-ID lookup without clearing sparse carried-survivor ID ranges.
@@ -252,7 +249,7 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     body.fixed =
       !!e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) ||
       !!e.emerging ||
-      !!(e.infected?.pursuit && e.infected.specialAttack) ||
+      !!world.systems.infected?.prepareSeparationPose(e.id) ||
       !!world.hooks.infected?.fixedForSeparation?.(world, e) ||
       (body.courier && !yieldCourier) ||
       !!(e.civilian?.ally?.hold && storyProtected(world, e)) ||
@@ -270,7 +267,7 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     if (e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) || e.emerging) continue;
     if (
       (e.infected?.specialAttack &&
-        (e.infected.pursuit || e.infected.specialAttack.stage !== 'recovery') &&
+        (world.systems.infected?.prepareSeparationPose(e.id) || e.infected.specialAttack.stage !== 'recovery') &&
         !infectedSpecialMoves[e.infected.specialAttack.move].flank) ||
       (e.survivor && !yieldCourier) ||
       e.civilian?.state === 'grabbed' ||
@@ -336,7 +333,7 @@ function contactReaches(s: SeparationState): void {
 
 /** Pushes the active body out of one neighbour (animal spine, Metro dog lane, Mega and column shift caps, calm column). */
 function visitNeighbour(s: SeparationState, id: number): void {
-  const { world, radii, megaShifts, courierShifts, nav } = s;
+  const { world, radii, courierShifts, nav } = s;
   const body = s.active!,
     { entity: e, point: p } = body;
   const neighbor = radii[id];
@@ -392,13 +389,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
   let shift = overlap * scale;
   if (e.companion && !e.companion.following && e.companion.state === 'follow' && !neighbor.courier)
     shift = Math.min(shift, (world.solids.contactGeometry.companionQueue?.waitingShiftMs ?? 0) * FIXED_DT);
-  if (e.infected?.pursuit) {
-    // A dense horde can otherwise sum several full spacing corrections
-    // into a visible metre-long jump. Resolve the overlap over more ticks.
-    const used = megaShifts.get(e.id) ?? 0;
-    shift = Math.min(shift, Math.max(0, 0.2 - used));
-    megaShifts.set(e.id, used + shift);
-  }
+  shift = world.systems.infected?.prepareSeparationShift(e.id, shift) ?? shift;
   if (neighbor.courier && courierFollower(e)) {
     // Soft contact may leave the courier inside a confined column for a
     // few ticks. Ease its members aside instead of snapping a full overlap.
@@ -502,7 +493,7 @@ function groundOffPass(s: SeparationState): void {
         radii[e.id] &&
         !(
           e.infected.specialAttack &&
-          (e.infected.pursuit || e.infected.specialAttack.stage !== 'recovery') &&
+          (world.systems.infected?.prepareSeparationPose(e.id) || e.infected.specialAttack.stage !== 'recovery') &&
           !infectedSpecialMoves[e.infected.specialAttack.move].flank
         ) &&
         !e.infected.perched &&

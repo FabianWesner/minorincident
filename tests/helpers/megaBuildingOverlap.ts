@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../src/levels/L10/services';
 import { expect } from 'vitest';
 import { emptyInput } from '../../src/core/InputFrame';
 import { curePursuitRoute } from '../../src/levels/L10/district';
@@ -5,7 +6,7 @@ import { boxContact } from '../../src/sim/world/SolidGeometry';
 import { megaAlpha } from '../../src/data/megaAlpha';
 import { loadLevel } from '../../tools/sim-runner/load';
 import { SimWorld } from '../../src/sim/root/SimWorld';
-import { installMegaPursuit } from '../../src/sim/ai/MegaPursuit';
+import { installMegaPursuit } from '../../src/levels/L10/mega/install';
 import { runLevel } from '../../tools/sim-runner/levels';
 import { l9Of } from '../../src/levels/L9/access';
 
@@ -112,7 +113,7 @@ export async function checkDeferredIntroduction(): Promise<void> {
 export async function checkUnloadedDetour(): Promise<void> {
   const spawnWorld = await loadLevel('L10', 1);
   try {
-    const pursuit = spawnWorld.systems.megaPursuit!,
+    const pursuit = l10PursuitOf(spawnWorld)!,
       entity = spawnWorld.entities.get(pursuit.introduce({ x: 833, z: 88.8199 }))!;
     expect(
       Math.hypot(entity.transform.x - 833, entity.transform.z - 88.8199),
@@ -124,7 +125,7 @@ export async function checkUnloadedDetour(): Promise<void> {
   }
   const world = await loadLevel('L10', 1);
   try {
-    const pursuit = world.systems.megaPursuit!,
+    const pursuit = l10PursuitOf(world)!,
       mega = world.entities.get(pursuit.introduce({ x: 823, z: 88.8199 }))!;
     Object.assign(pursuit.state, { target: { x: 850, z: 100 }, route: [], passed: null, routeAt: Infinity });
     expect(world.systems.chunks!.resident(mega.transform.x, mega.transform.z)).toBe(false);
@@ -268,7 +269,7 @@ export async function megaBuildingOverlap(): Promise<void> {
           const update = world.update.bind(world);
           world.update = (...args: Parameters<typeof world.update>) => {
             update(...args);
-            const id = level === 'L9' ? l9Of(world.systems.missions)?.driving.state.megaId : world.systems.megaPursuit?.state.id;
+            const id = level === 'L9' ? l9Of(world.systems.missions)?.driving.state.megaId : l10PursuitOf(world)?.state.id;
             const mega = id ? world.entities.get(id) : undefined;
             if (!mega || ((mega.hidden || mega.infected?.hidden) && !world.systems.infected!.director.inFrame(mega.transform))) return;
             samples++;
@@ -283,12 +284,12 @@ export async function megaBuildingOverlap(): Promise<void> {
               const contact = boxContact(box, p.x, p.z, mega.combat!.radius, { depth: 0, nx: 0, nz: 0, inside: false });
               if (contact.depth > 1e-8)
                 intersections.push(
-                  `tick=${world.tick} x=${p.x.toFixed(2)} z=${p.z.toFixed(2)} mode=${world.systems.megaPursuit?.state.mode ?? 'sighting'} building=${building.id} depth=${contact.depth}`,
+                  `tick=${world.tick} x=${p.x.toFixed(2)} z=${p.z.toFixed(2)} mode=${l10PursuitOf(world)?.state.mode ?? 'sighting'} building=${building.id} depth=${contact.depth}`,
                 );
             }
             if (!world.solids.clear(mega.transform, mega.combat!.radius, mega.id, false, 1e-8)) {
               intersections.push(
-                `tick=${world.tick} x=${mega.transform.x.toFixed(2)} z=${mega.transform.z.toFixed(2)} mode=${world.systems.megaPursuit?.state.mode ?? 'sighting'} hidden=${!!mega.infected?.hidden} contacts=${JSON.stringify(world.solids.staticContacts(mega.transform, mega.combat!.radius, mega.id))}`,
+                `tick=${world.tick} x=${mega.transform.x.toFixed(2)} z=${mega.transform.z.toFixed(2)} mode=${l10PursuitOf(world)?.state.mode ?? 'sighting'} hidden=${!!mega.infected?.hidden} contacts=${JSON.stringify(world.solids.staticContacts(mega.transform, mega.combat!.radius, mega.id))}`,
               );
             }
           };

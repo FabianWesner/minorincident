@@ -54,7 +54,7 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
   for (const e of ai.active) {
     const d = dist(e.transform, at);
     // E32 Mega Alpha: never pushed or blinded here; its pursuit seam already restored it ≥ respawnGapM away.
-    if (!e.infected || (e.health.current <= 0 && e.infected.recoverAt < 0) || e.corpse || e.infected.pursuit || d > pursueM) continue;
+    if (!e.infected || (e.health.current <= 0 && e.infected.recoverAt < 0) || e.corpse || ai.respawnThreatHeld(e.id) || d > pursueM) continue;
     // Downed infected that will recover are threats too: leaving their bodies inside the ring revived them beside the courier.
     const pushed = d < clearM;
     if (pushed) {

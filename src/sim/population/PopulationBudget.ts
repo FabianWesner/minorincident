@@ -198,7 +198,6 @@ export class PopulationBudget {
         a.health.current > 0 ||
         b.recoverAt < 0 ||
         this.host.world.hooks.infected?.retainPopulationActor?.(this.host.world, a) ||
-        b.pursuit ||
         b.scripted ||
         a.emerging ||
         !!infectedTraits(a.archetype)?.alpha
@@ -229,7 +228,6 @@ export class PopulationBudget {
         a.pendingAdmission ||
         b.scripted ||
         world.hooks.infected?.retainPopulationActor?.(world, a) ||
-        b.pursuit ||
         b.specialAttack ||
         a.combat?.attacking ||
         !!infectedTraits(a.archetype)?.alpha ||

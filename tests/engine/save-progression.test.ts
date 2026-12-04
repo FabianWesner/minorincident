@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../src/levels/L10/services';
 // Save, load, Continue and the level handovers: one code path carries the courier's arsenal, upgrades and
 // world state through all ten levels. A regression here costs players their weapons (P1 10-20: "I lost the shotgun").
 import { readFileSync } from 'node:fs';
@@ -550,14 +551,14 @@ async function checkCheckpointRacks() {
     l10.systems.missions!.restore('cure-research');
     expect(ids(l10)).toEqual(expectedHangar);
     expect(l10.systems.progression!.campaign!.racks).toEqual(expectedHangar);
-    const megaId = l10.systems.megaPursuit!.introduce({ x: 620, z: 0 });
-    const checkpointHp = l10.systems.megaPursuit!.entity()!.health.current;
+    const megaId = l10PursuitOf(l10)!.introduce({ x: 620, z: 0 });
+    const checkpointHp = l10PursuitOf(l10)!.entity()!.health.current;
     l10.systems.missions!.checkpoint('cure-disperse-ready');
     l10.entities.get(megaId)!.health.current = 0;
-    l10.systems.megaPursuit!.state.mode = 'dead';
+    l10PursuitOf(l10)!.state.mode = 'dead';
     l10.systems.missions!.restore('cure-disperse-ready');
-    expect(l10.systems.megaPursuit!.state.mode, 'a later Mega kill is rolled back to the arena checkpoint').not.toBe('dead');
-    expect(l10.systems.megaPursuit!.entity()!.health.current).toBe(checkpointHp);
+    expect(l10PursuitOf(l10)!.state.mode, 'a later Mega kill is rolled back to the arena checkpoint').not.toBe('dead');
+    expect(l10PursuitOf(l10)!.entity()!.health.current).toBe(checkpointHp);
     const group = curePaceEncounters.find(g => g.id === 'setpiece-quarantine-gate')!;
     const slots = cureEncounterSlots(group),
       ledger = l10EncountersOf(l10)!.state.spawned;

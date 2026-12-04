@@ -1,3 +1,4 @@
+import { l10PursuitOf } from './services';
 import { cureRadius } from './cureDust';
 import { campaignTuning } from '../../data/campaignTuning';
 import { cureReached } from './CureFront';
@@ -96,7 +97,7 @@ export class LevelTenEpilogue {
       return !!e?.civilian && e.health.current > 0 && near(e, 14);
     }).length;
     if (present >= desired) return;
-    const megaId = w.systems.megaPursuit?.state.id ?? 0;
+    const megaId = l10PursuitOf(w)?.state.id ?? 0;
     const bodies = [...w.entities.iterate()].filter(e => e.corpse || (e.health.current <= 0 && e.id !== 1)).filter(e => near(e, 20));
     const placed: { x: number; z: number }[] = [];
     const models = [

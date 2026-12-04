@@ -44,7 +44,7 @@ export class FollowerNavs {
       source = w.systems.infected!.nav;
     if (this.corpseTick === w.tick && this.corpseNav) return this.corpseNav;
     this.corpseTick = w.tick;
-    const bodies = [...w.entities.iterate()].filter(body => !body.hidden && solidLargeCorpse(body));
+    const bodies = [...w.entities.iterate()].filter(body => !body.hidden && solidLargeCorpse(body, this.world));
     if (!bodies.length) return (this.corpseNav = source);
     const key = bodies.map(body => `${body.id}:${body.transform.x}:${body.transform.z}:${actorRadius(body)}`).join('|');
     if (

@@ -47,7 +47,7 @@ export class SceneReveal {
     // at this camera pitch; a camera-segment test misses bodies beside her.
     for (const e of this.world.entities.iterate()) {
       if (e.hidden || e.infected?.hidden) continue;
-      if (solidLargeCorpse(e) && Math.hypot(e.transform.x - at.x, e.transform.z - at.z) < 4) return true;
+      if (solidLargeCorpse(e, this.world) && Math.hypot(e.transform.x - at.x, e.transform.z - at.z) < 4) return true;
     }
     return false;
   }

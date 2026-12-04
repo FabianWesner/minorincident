@@ -1,5 +1,23 @@
 /** Exact owners of package-supplied runtime records read by shared code. This table is the runtime-field section of levelSeams; the architecture guard independently discovers and checks every listed owner. */
 export const runtimeFieldSeams = {
+  'src/sim/ai/types.ts:InfectedState.cooldown': { levels: [9, 10], reason: 'L9 supplies boarding grace and L10 resets its scripted pursuit phase attack deadline.' },
+  'src/data/survivor.ts:SurvivorState.knockdown': { levels: [9, 10], reason: 'L9 resets crash knockdown and L10 applies its authored grab hold.' },
+  'src/data/survivor.ts:SurvivorState.knockdown.started': { levels: [10], reason: 'L10 records the beginning of its grab hold.' },
+  'src/data/survivor.ts:SurvivorState.knockdown.until': { levels: [10], reason: 'L10 records the release deadline of its grab hold.' },
+  'src/sim/ai/types.ts:InfectedSpecialAttack.grabReleaseTick': { levels: [10], reason: 'L10 owns the release deadline of its pursuit grab.' },
+  'src/sim/ai/types.ts:InfectedSpecialAttack.grabbedId': { levels: [10], reason: 'L10 owns the actor held by its pursuit grab.' },
+  'src/sim/ai/types.ts:InfectedSpecialAttack.obstructionUntil': { levels: [10], reason: 'L10 owns its pursuit charge wall-impact recovery deadline.' },
+
+  'src/sim/ai/types.ts:InfectedSpecialAttack.megaCloseGrab': { levels: [10], reason: 'L10 marks its owned close-grab attack; the existing serialized attack retains this state.' },
+  'src/core/MotionResponse.ts:MotionResponse.ax': { levels: [5, 10], reason: 'Authored recovery and coarse-to-detailed pursuit reset ordinary movement acceleration.' },
+  'src/core/MotionResponse.ts:MotionResponse.az': { levels: [5, 10], reason: 'Authored recovery and coarse-to-detailed pursuit reset ordinary movement acceleration.' },
+  'src/levels/L10/mega/pursuitTypes.ts:MegaPursuitState.mode': { levels: [10], reason: 'L10 owns pursuit phase transitions.' },
+  'src/levels/L10/mega/pursuitTypes.ts:MegaPursuitState.stuck': { levels: [10], reason: 'L10 owns pursuit recovery state.' },
+  'src/levels/L10/mega/pursuitTypes.ts:MegaPursuitState.stuck.level': { levels: [10], reason: 'L10 owns pursuit recovery escalation.' },
+  'src/sim/level/level.ts:LevelWorldServices.dispose': { levels: [10], reason: 'L10 releases its world-owned pursuit when the world resets.' },
+  'src/sim/nav/NavGrid.ts:NavGrid.mask': { levels: [10], reason: 'L10 supplies the resident-area mask for its bounded pursuit grid.' },
+  'src/sim/steering/steer.ts:SteerOptions.stall': { levels: [10], reason: 'L10 replaces shared steering stall handling with its owned pursuit escalation.' },
+
   'src/sim/world/types.ts:EntitySnapshot.hidden': {
     levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     reason: 'Every package supplies actor visibility state to the common actor lifecycle; these are individually verified writers.',
@@ -257,11 +275,6 @@ export const runtimeFieldSeams = {
     levels: [9],
     reason: 'L9 provides vehicle-durability through the shared development tool registry.',
   },
-  'src/sim/ai/pursuitTypes.ts:PursuitOptions.resident': {
-    levels: [10],
-    reason:
-      'L10 supplies PursuitOptions.resident: Seam: true where detailed collision/nav is loaded. Default: inside the AI nav grid and its active-district mask.',
-  },
   'src/sim/level/labFixture.ts:LabEncounterHost.actors': {
     levels: [10],
     reason: 'L10 supplies LabEncounterHost.actors: The scene actors this encounter appends (empty for an unknown id).',
@@ -338,14 +351,6 @@ export const runtimeFieldSeams = {
       'L9 supplies BoardingOrder.via: An authored waypoint on the walk-in (a detour round a closed gate); the spot itself when none applies.',
   },
   'src/data/lights.ts:LightAnchor.powerGroup': { levels: [10], reason: 'L10 binds authored light anchors to its finale power circuit.' },
-  'src/sim/ai/pursuitTypes.ts:PursuitRoute.pressure': {
-    levels: [10],
-    reason: 'L10 requests its connected-route final approach before resuming detailed pursuit.',
-  },
-  'src/sim/level/level.ts:MegaArena.enteredState': {
-    levels: [10],
-    reason: 'L10 binds the shared pursuit arena to its authored entered-state key.',
-  },
   'src/sim/level/levelRules.ts:LevelRules.allies.finishAreas': {
     levels: [4],
     reason: 'L4 identifies the authored areas where armed allies may finish recovering Alphas.',
@@ -370,10 +375,7 @@ export const runtimeFieldSeams = {
     levels: [4],
     reason: 'The L4 wire-wall archetype supplies the height its climbers can vault.',
   },
-  'src/sim/level/levelRules.ts:LevelRules.mega': {
-    levels: [10],
-    reason: 'L10 supplies arena binding and combat profile data for the shared pursuit-boss simulation.',
-  },
+
   'src/sim/level/levelRules.ts:LevelRules.props.alarmsArmOn': {
     levels: [1],
     reason: 'L1 binds parked-car alarm arming to its authored outbreak event.',
@@ -498,7 +500,7 @@ export const runtimeFieldSeams = {
     reason: 'L10 supplies the encounter-region identity for its authored finale spawns.',
   },
   'src/sim/ai/types.ts:InfectedSpawn.offNav': {
-    levels: [9],
+    levels: [9, 10],
     reason: 'L9 admits its authored crossing attackers outside ordinary navigation bounds.',
   },
   'src/sim/ai/types.ts:InfectedSpawn.pack': {
@@ -510,11 +512,11 @@ export const runtimeFieldSeams = {
     reason: 'L10 stages authored infected in the perched state before their attack begins.',
   },
   'src/sim/combat/Damage.ts:DamageEvent.knockdown': {
-    levels: [2],
+    levels: [2, 10],
     reason: 'L2 requests a knockdown when its authored fire-engine drive hits an actor.',
   },
   'src/sim/combat/Damage.ts:DamageEvent.permanent': {
-    levels: [8],
+    levels: [8, 10],
     reason: 'L8 requests permanent lethal damage for its authored arena attack.',
   },
   'src/sim/followers/types.ts:BandPlan.ingress': {
@@ -617,14 +619,6 @@ export const runtimeFieldSeams = {
     levels: [3],
     reason: 'L3 marks its low checkpoint paving as walkable support instead of a planar obstacle.',
   },
-  'src/sim/ai/pursuitTypes.ts:PursuitOptions.introduceTick': {
-    levels: [10],
-    reason: 'L10 owns the automatic pursuit introduction deadline and can leave introduction to its mission.',
-  },
-  'src/sim/ai/pursuitTypes.ts:PursuitOptions.route': {
-    levels: [10],
-    reason: 'L10 supplies its authored reachable pursuit graph to the shared pursuit simulation.',
-  },
   'src/sim/level/labFixture.ts:LabLayoutRules.compositionId': {
     levels: [1],
     reason: 'L1 stages its performance crop against its authored composition.',
@@ -684,10 +678,6 @@ export const runtimeFieldSeams = {
   'src/sim/level/level.ts:LevelCarryIn.carriedCompanion': {
     levels: [8],
     reason: 'L8 restores the companion handed over in the evacuation campaign result.',
-  },
-  'src/sim/level/level.ts:LevelSimHooks.mega': {
-    levels: [10],
-    reason: 'L10 supplies the declared pursuit introduction and respawn policies through its Mega hooks.',
   },
   'src/sim/level/level.ts:LevelInteraction.step': {
     levels: [10],

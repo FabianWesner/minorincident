@@ -1,7 +1,7 @@
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { megaAlpha } from '../../data/megaAlpha';
 import { dist } from '../../core/maths';
-import type { PursuitNode } from '../../sim/ai/PursuitGraph';
+import type { PursuitNode } from './mega/PursuitGraph';
 
 /** Sample the ordered pursuit route behind the courier. */
 export function megaIntroduction(
@@ -50,7 +50,7 @@ export function megaRespawnPolicy(
   world: SimWorld,
   player: { x: number },
 ): { gapM: number; maxX: number; direction: { x: number; z: number } } {
-  const reduced = world.rules.mega.trailGaps.find(entry => world.systems.missions?.state.states[entry.state])?.gapM;
+  const reduced = world.systems.missions?.state.states['cure-installed'] ? 300 : undefined;
   const gapM = reduced !== undefined ? reduced : Math.max(megaAlpha.respawnGapM, 500);
   return { gapM, maxX: player.x - gapM * 0.75, direction: { x: -1, z: 0 } };
 }

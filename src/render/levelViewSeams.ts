@@ -1,5 +1,6 @@
 /** Declared one-level presentation seams. Keep the owner and reason beside the view contract they justify. */
 export const levelViewSeams = {
+  'src/audio/levelAudio.ts:LevelMusic.pursuit.band': { levels: [10], reason: 'L10 supplies the current pursuit proximity band to its score and bare audio fixtures.' },
   'src/render/levelView.ts:DistrictOverview.landmarks': {
     levels: [10],
     reason: 'L10 supplies and disposes its authored district overview landmarks.',

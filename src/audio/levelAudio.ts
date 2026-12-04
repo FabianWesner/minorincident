@@ -45,7 +45,7 @@ export interface LevelMusic {
   released?(mission: MissionState): boolean;
   /** The pursuit score: the finale recordings, the looping heartbeat cue under danger, the hunt's own floors, and a
    * sanctuary where the score drops to calm. */
-  readonly pursuit?: { readonly heartbeat?: string; sanctuary?(world: SimWorld): boolean };
+  readonly pursuit?: { band?(world: SimWorld): import('../data/megaPresentation').PursuitBand | null | undefined; readonly heartbeat?: string; sanctuary?(world: SimWorld): boolean };
   /** Layered stems at this tempo (the `music-<level>` bank, `stemCues`); a level without them plays only its streamed score. */
   readonly stems?: { readonly bpm: number; readonly transpose?: number; readonly flatEvery?: number };
 }

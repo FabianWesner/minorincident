@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 import { edgeFixtures } from './edgeFixtures';
 /** Owns controlled fixture cases and their stable receipt clauses. */
 import { Minigun } from '../../../../../src/sim/combat/Minigun';
@@ -115,7 +116,7 @@ function finaleMegaTask(context: FixtureContext): FixtureTasks[string] {
       await fixture('Mega damage thresholds', async () => {
         const world = await loadLevel('L10', 1, undefined, 0, { quality: tier });
         try {
-          const boss = world.systems.megaPursuit!,
+          const boss = l10PursuitOf(world)!,
             id = boss.introduce({ x: 580, z: -12.5 }),
             entity = world.entities.get(id)!;
           const hp = entity.health.max,

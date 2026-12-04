@@ -1,6 +1,7 @@
+import { withholdPickups } from './withholdPickups';
 import type { Vec2 } from '../../core/maths';
 import { dAtan2, dSin, dCos, dHypot, dHypot3 } from '../../core/deterministicMath';
-import { actionResolver } from '../progression/apply';
+import { replaceLoadout } from './replaceLoadout';
 import type { ActionDef } from '../../data/actions/schema';
 import { ActionEffects } from './ActionEffects';
 import { Pickups } from './Pickups';
@@ -35,11 +36,22 @@ interface Projectile {
   travelled: number;
   landed: boolean;
 }
-/** Small combat composition for E05; AI/catalog/VFX consume the same components and events. */
 export class Combat {
   readonly observations = new EventBus<
     | { type: 'intent.preparing' | 'loadout.preparing' | 'carried.preparing'; tick: number; frame: InputFrame }
+    | { type: 'damage.amount.preparing'; tick: number; hit: import('./Damage').DamageEvent; targetId: number; shieldOpen: boolean; shieldFaceDot: number; hardFullExplosive: boolean }
+    | { type: 'loadout.sequence.preparing'; tick: number; entities: EntitySnapshot[]; sequence: number }
     | { type: 'attack.preparing'; tick: number; attack: Attack }>(event => ({ ...event }));
+  private readonly amountRequest = new ClaimPoint<number, number>();
+  overrideDamageAmount(targetId: number, amount: number): void { this.amountRequest.claim(targetId, amount); }
+  authoredDamageAmount(hit: import('./Damage').DamageEvent, targetId: number, shieldOpen: boolean, shieldFaceDot: number, hardFullExplosive: boolean): number | undefined {
+    return this.amountRequest.ask(targetId, () => this.observations.emit({ type: 'damage.amount.preparing', tick: this.world.tick, hit, targetId, shieldOpen, shieldFaceDot, hardFullExplosive }));
+  }
+  private readonly restoreSequence = new ClaimPoint<'loadout', number>();
+  overrideRestoreSequence(sequence: number): void { this.restoreSequence.claim('loadout', sequence); }
+  loadoutRestoreSequence(entities: EntitySnapshot[], sequence: number): number {
+    return this.restoreSequence.ask('loadout', () => this.observations.emit({ type: 'loadout.sequence.preparing', tick: this.world.tick, entities, sequence })) ?? sequence;
+  }
   private readonly loadoutRequest = new ClaimPoint<'loadout', InputFrame>();
   private readonly carriedRequest = new ClaimPoint<'carried', { frame: InputFrame; enabled: boolean }>();
   private readonly intentRequest = new ClaimPoint<'intent', InputFrame>();
@@ -112,23 +124,13 @@ export class Combat {
     player.combat ??= { radius: 0.3, armor: 0, shield: false, staggerUntil: 0, attacking: false, damageMultiplier: 1, statuses: [] };
   }
   setLoadout(left: string[], right: string[], sequence = this.runner.lastAttackId): void {
-    const loadout = new Loadout(left, right, actionResolver(this.actionDefinitions), this.rackCapacity),
-      infinite = this.runner.infiniteCharges;
-    if (this.runner.loadout.state.corgiReady !== undefined) loadout.state.corgiReady = this.runner.loadout.state.corgiReady;
-    this.runner = new ActionRunner(1, loadout, Math.max(this.runner.lastAttackId, sequence));
-    this.runner.infiniteCharges = infinite;
+    replaceLoadout(this, left, right, sequence);
     this.attach();
   }
   /** Actions a level grants later; remove these from the start rack and warm their view up front. */
   readonly withheld = new Set<string>();
   withholdPickups(...ids: string[]): void {
-    for (const id of ids) this.withheld.add(id);
-    const st = this.runner.loadout.state,
-      drop = new Set(ids);
-    const left = st.LEFT.rack.map(s => s.id).filter(id => !drop.has(id)),
-      right = st.RIGHT.rack.map(s => s.id).filter(id => !drop.has(id));
-    if (left.length === st.LEFT.rack.length && right.length === st.RIGHT.rack.length) return;
-    this.setLoadout(left.length ? left : ['weapon.fists'], right.length ? right : ['weapon.kick']);
+    withholdPickups(this, ids);
   }
   /** Empty starting loadout: no visible/effective actions until the display pickup. */
   clearLoadout(): void {
@@ -377,13 +379,11 @@ export class Combat {
     if (alive && target.health.current === 0 && def.category === 'melee') this.effects.noise(origin, def.noiseRadius, def.id);
     if (alive && target.faction === 'infected' && (amount || def.damage === 0) && def.status)
       this.status.apply(target, def.status, attack.sourceId, def.id, attack.id);
-    // Orchestrator 2026-11-20: no MG slow. Every suppression variant either raised threat flags or broke the contact routing test; the MG's job is pierce + volume of fire.
     if (
       alive &&
       amount > 0 &&
       target.faction === 'infected' &&
       def.pinS !== undefined &&
-      !target.infected?.pursuit &&
       !this.world.hooks.actorCombat?.(this.world, target)?.immunePin
     ) {
       const duration = infectedTraits(target.archetype)?.nailPinS ?? def.pinS;

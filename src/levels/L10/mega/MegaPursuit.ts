@@ -1,38 +1,33 @@
+import { preparePursuitActor } from './actor';
+import { installPursuitSpecials } from './startSpecial';
+import { pursuitProfile } from './profile';
+import { megaRespawnPolicy } from '../megaIntroduction';
 import type { PursuitBand, PursuitOptions, MegaPursuitState } from './pursuitTypes';
 export type { PursuitBand, PursuitRoute, MegaPursuitState } from './pursuitTypes';
 import { PursuitGraph, key, type PursuitNode } from './PursuitGraph';
-import { megaCueInterval } from '../../data/megaPresentation';
-import type { MegaArena } from '../level/level';
-import { TickSlot } from '../../core/SimPhase';
-import { megaAlpha } from '../../data/megaAlpha';
-import { Status } from '../status/Status';
-import { motionResponse } from '../../core/MotionResponse';
-import { moveAgent } from '../locomotion/AgentMotion';
-import { NavGrid } from '../nav/NavGrid';
-import type { SimWorld } from '../root/SimWorld';
-import type { EntitySnapshot } from '../world/types';
-import { dist } from '../../core/maths';
-import { dCos, dSin, dAtan2, dHypot } from '../../core/deterministicMath';
-import { goldenAngle } from '../../core/agent';
-import { keyed } from '../world/AgentKeys';
-import { clearSpot, forwardCell, tryEscape } from '../steering/Unstick';
-import { worldFlag } from '../level/worldFlags';
-import { steer, type SteerResult } from '../steering/steer';
-import { dropPath, freshRoute, watchStall } from '../steering/route';
-import { tickFields } from '../../core/ticks';
-import { resetMegaPhase } from './megaPhaseReset';
+import { megaCueInterval } from '../../../data/megaPresentation';
+import { driveArena } from './arena';
+import { TickSlot } from '../../../core/SimPhase';
+import { megaAlpha } from '../../../data/megaAlpha';
+import { Status } from '../../../sim/status/Status';
+import { motionResponse } from '../../../core/MotionResponse';
+import { moveAgent } from '../../../sim/locomotion/AgentMotion';
+import { NavGrid } from '../../../sim/nav/NavGrid';
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import { dist } from '../../../core/maths';
+import { dCos, dSin, dAtan2, dHypot } from '../../../core/deterministicMath';
+import { goldenAngle } from '../../../core/agent';
+import { keyed } from '../../../sim/world/AgentKeys';
+import { clearSpot, forwardCell, tryEscape } from '../../../sim/steering/Unstick';
+import { worldFlag } from '../../../sim/level/worldFlags';
+import { steer, type SteerResult } from '../../../sim/steering/steer';
+import { dropPath, freshRoute, watchStall } from '../../../sim/steering/route';
+import { initialPursuitState, pursuitTicks } from './state';
+import { resetMegaPhase } from './phaseReset';
 
-/**
- * E32 §5.4 / AC10: the one persistent Mega Alpha and its global pursuit.
- *
- * - It reads the player's position (sampled at 2 Hz: "approximately") with no sight, hearing or lure checks.
- * - Uses shared Alpha chase near the player and authored route travel off-region, with 2 Hz planning, hidden delivery catch-up, and no mesh/collider.
- * - Stuck recovery escalates replan → authored alternate link → shared Alpha breach brain, and cycles, so no obstacle traps it for good.
- * - One entity, spawned once, always in the infected system (it counts against the cap even while coarse). Its compact pursuit state
- *   is a checkpoint seam (`world.megaPursuit`); entity HP/position/cooldowns ride the ordinary entity snapshot.
- *
- * The residency query is the seam to district streaming: `resident(x, z)` is true where collision/nav for that point is loaded.
- */
+/** L10's persistent pursuer: sampled courier tracking, detailed/coarse travel and escalating stuck recovery.
+ * L10 services checkpoint its route state; ordinary entity snapshots carry HP, position and combat timers. */
 /** The Mega's stall window (one strike). */
 const megaStall = { mode: 'moved', ticks: Math.round(megaAlpha.stuck.windowS * 60), minM: megaAlpha.stuck.progressM, strikes: 1 } as const;
 
@@ -64,7 +59,7 @@ export class MegaPursuit {
   }
   /** Fleet-feet upgrades must not turn the terrain-escape stalker into a slower pursuer. */
   private get cruiseSpeed(): number {
-    const profile = this.world.rules.mega.profile;
+    const profile = pursuitProfile(this.world);
     const surge = this.state.id && !this.state.sighted ? profile.firstSightingSpeedScale : 1;
     return (
       megaAlpha.cruiseMs * surge * Math.min(profile.progressionSpeedLimit, Math.max(1, this.world.systems.player?.progressionSpeed ?? 1))
@@ -109,26 +104,8 @@ export class MegaPursuit {
       ((x, z) =>
         world.systems.chunks ? world.systems.chunks.resident(x, z) : ai.nav.cell(x, z) >= 0 && (!ai.nav.mask || ai.nav.mask(x, z)));
     const player = world.entities.get(1)!.transform;
-    this.state = {
-      tick: world.tick,
-      id: 0,
-      mode: 'dormant',
-      introducedAt: -1,
-      introduceTick: options.introduceTick === undefined ? world.tick + Math.round(megaAlpha.introduceS * 60) : options.introduceTick,
-      x: 0,
-      z: 0,
-      hp: megaAlpha.hp,
-      maxHp: megaAlpha.hp,
-      target: { x: player.x, z: player.z },
-      route: [],
-      routeAt: -Infinity,
-      passed: null,
-      blocked: {},
-      breach: null,
-      stuck: { level: 0, since: -1, noPath: 0, goal: null },
-      lastDamage: null,
-      coarseM: 0,
-    };
+    this.state = initialPursuitState(world, options, player);
+    this.stops.push(installPursuitSpecials(world));
     // Its slot is held from install, so the one introduction can never fail on a full cap.
     ai.population.reserve('mega-pursuit', 1);
     this.reservation = true;
@@ -140,6 +117,8 @@ export class MegaPursuit {
       }),
     );
     this.stops.push(world.events.on('player.respawned', () => this.keepGap()));
+    const chunks = world.systems.chunks;
+    if (chunks) this.stops.push(chunks.events.on('navigation.changed', () => this.invalidateNavigation()));
   }
   /** The live Mega entity (null before the introduction and after its body settled away). */
   entity(): EntitySnapshot | null {
@@ -176,7 +155,7 @@ export class MegaPursuit {
     if (this.state.id) return this.state.id;
     const ai = this.world.systems.infected!;
     let spot = at ?? this.options.spawn ?? this.graph.behind();
-    if (this.world.rules.mega.profile.entryBehindM > 0 && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
+    if (pursuitProfile(this.world).entryBehindM > 0 && !at && !this.options.spawn && ai.director.inFrame(spot, 1, true)) {
       spot = this.graph.offscreenEntry(spot, (x, z) => this.resident(x, z));
     }
     const resident = this.resident(spot.x, spot.z);
@@ -191,13 +170,8 @@ export class MegaPursuit {
     }
     const placedResident = this.resident(place.x, place.z);
     const id = ai.spawn(megaAlpha.archetype, place, { state: 'chase', variant: megaAlpha.asset, offNav: !placedResident });
-    const e = this.world.entities.get(id)!,
-      b = e.infected!;
-    b.pursuit = true;
-    b.hidden = !placedResident;
-    b.speed = this.cruiseSpeed;
-    e.combat!.radius = this.radius;
-    e.health.current = e.health.max = megaAlpha.hp;
+    const e = this.world.entities.get(id)!;
+    preparePursuitActor(e, placedResident, this.cruiseSpeed, this.radius);
     const player = this.world.entities.get(1)!.transform;
     e.transform.yaw = -dAtan2(player.z - place.z, player.x - place.x);
     Object.assign(this.state, {
@@ -289,45 +263,6 @@ export class MegaPursuit {
     }
   }
 
-  /** While the courier holds her position, an arena Mega waits at the leash edge on the line to her (undefined: the shared brain fights). */
-  private holdArena(
-    e: EntitySnapshot,
-    player: EntitySnapshot,
-    rule: MegaArena,
-    arena: { x: number; z: number },
-    leash: number,
-    mission: NonNullable<SimWorld['systems']['missions']>,
-  ): boolean | undefined {
-    const s = this.state,
-      b = e.infected!;
-    // While the courier holds her position and the Mega has entered the arena, it belongs to the arena. A courier who leaves the leash disc does not drag it down the cleared road: it waits at the edge on the
-    // line to her (and fights her there if she is within reach), and returns with her. Ongoing specials finish; HP and cooldowns are untouched.
-    const states = mission.state.states,
-      dm = dist(e.transform, arena);
-    if (dm <= leash + 4) states[rule.enteredState] = true;
-    if (states[rule.enteredState] && dist(player.transform, arena) > leash) {
-      const gap = dist(e.transform, player.transform);
-      if (dm > leash + 4 || gap > 8) {
-        b.hidden = false;
-        s.mode = 'detailed';
-        b.state = 'chase';
-        e.combat!.attacking = false;
-        const pd = dist(player.transform, arena),
-          scale = (leash - 3) / pd;
-        const edge = { x: arena.x + (player.transform.x - arena.x) * scale, z: arena.z + (player.transform.z - arena.z) * scale };
-        if (dist(e.transform, edge) > 1.5) {
-          const target = this.grid.clear(edge.x, edge.z, this.radius) ? edge : arena;
-          // The Mega's wide-clearance grid can have no path to the leash edge even when the shared Alpha nav can route or
-          // breach there: hand this tick to the ordinary chase brain so a failed leash search cannot freeze the finale.
-          if (this.steerTo(e, target) === 'no-route') return false;
-        }
-        this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-        return true;
-      }
-      // Within 8 m of the courier at the edge: the shared Alpha brain fights her (below).
-    }
-    return undefined;
-  }
   /**
    * Called by InfectedSystem.update for the pursuit entity. True: this tick's movement is handled here. False: the shared Alpha
    * chase brain runs the entity this tick (close range, its special scheduler, or the breach level of the stuck recovery).
@@ -347,45 +282,9 @@ export class MegaPursuit {
       s.mode = 'close';
       return false;
     }
-    const mission = this.world.systems.missions,
-      rule = this.world.rules.mega.arena ?? undefined,
-      arena = rule && mission?.def.anchors[rule.anchor],
-      leash = rule?.radiusM ?? null;
-    if (
-      b.megaPhase === 3 &&
-      arena &&
-      leash !== null &&
-      dist(e.transform, arena) <= leash &&
-      dist(e.transform, arena) > 3 &&
-      !Status.stunned(e, tick) &&
-      b.grabUntil <= tick &&
-      tick >= (b.specialRecoveryUntil ?? 0) &&
-      b.state !== 'attack'
-    ) {
-      b.hidden = false;
-      b.state = 'chase';
-      s.mode = 'detailed';
-      if (this.steerTo(e, arena) === 'no-route') return false;
-      this.world.spatial.set(e.id, e.transform.x, e.transform.z);
-      return true;
-    }
-    if (
-      rule &&
-      arena &&
-      leash !== null &&
-      mission &&
-      worldFlag(this.world, 'holdingPosition') &&
-      !worldFlag(this.world, 'hostilesCalmed') &&
-      this.resident(e.transform.x, e.transform.z) &&
-      !Status.stunned(e, tick) &&
-      b.grabUntil <= tick &&
-      (b.specialRecoveryUntil ?? 0) <= tick &&
-      b.state !== 'attack' &&
-      !e.combat!.attacking
-    ) {
-      const held = this.holdArena(e, player, rule, arena, leash, mission);
-      if (held !== undefined) return held;
-    }
+    const arenaResult = driveArena({ world: this.world, state: s, grid: this.grid, radius: this.radius,
+      resident: (x, z) => this.resident(x, z), steerTo: (actor, target) => this.steerTo(actor, target) }, e, player);
+    if (arenaResult !== undefined) return arenaResult;
     const pressure = this.options.route?.pressure;
     // The route progresses east along its authored delivery approach.
     const pressured = !!pressure && this.nodes.size > 0 && this.graph.nearestNode(s.target).x >= this.nodes.get(pressure.from)!.x;
@@ -794,7 +693,7 @@ export class MegaPursuit {
     const e = this.entity();
     if (!e || !this.alive()) return;
     const player = this.world.entities.get(1)!.transform;
-    const policy = this.world.hooks.mega?.respawnPolicy?.(this.world, player);
+    const policy = this.world.level?.id === 'L10' ? megaRespawnPolicy(this.world, player) : undefined;
     const gap = policy?.gapM ?? megaAlpha.respawnGapM;
     if (dist(e.transform, player) >= gap) return;
     let spot: { x: number; z: number } | null = null;
@@ -838,19 +737,7 @@ export class MegaPursuit {
     this.path.goal = -1;
   }
 
-  /** Checkpoint seam (structured-cloneable). */
-  /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`; `blocked` -1 = authored block). */
-  readonly ticks = tickFields<MegaPursuitState>({
-    tick: 'notTick',
-    introducedAt: 'tick',
-    introduceTick: 'tick',
-    routeAt: 'tick',
-    blocked: { values: 'tick' },
-    breach: { obj: { until: 'tick' } },
-    stuck: { obj: { since: 'tick', stall: { obj: { at: 'tick' } } } },
-    lastDamage: { obj: { tick: 'tick' } },
-    audio: { obj: { next: 'tick', step: 'tick' } },
-  });
+  readonly ticks = pursuitTicks;
   snapshot(): MegaPursuitState {
     return structuredClone({ ...this.state, tick: this.world.tick });
   }
@@ -907,10 +794,3 @@ export class MegaPursuit {
   }
 }
 
-/** Attach the pursuit to a world with an infected system (one per level). */
-export function installMegaPursuit(world: SimWorld, options: PursuitOptions = {}): MegaPursuit {
-  if (!world.systems.infected) throw new Error('Mega Alpha pursuit needs the infected system');
-  world.systems.megaPursuit?.dispose();
-  world.systems.megaPursuit = new MegaPursuit(world, options);
-  return world.systems.megaPursuit;
-}

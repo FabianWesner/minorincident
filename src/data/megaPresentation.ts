@@ -1,5 +1,5 @@
 import type { EntitySnapshot } from '../sim/world/types';
-import type { PursuitBand } from '../sim/ai/MegaPursuit';
+export type PursuitBand = 'distant' | 'approaching' | 'near';
 /** Information exposed to presentation has no bearing or world position. */
 export const megaBands: Record<PursuitBand, { gain: number; ringPercent: number; label: string }> = {
   distant: { gain: 0.125, ringPercent: 88, label: 'Mega Alpha: distant' },

@@ -1,8 +1,8 @@
 /** Owns this level's Scene Lab finale fixtures: the mounted minigun, the Mega pursuit and the cure progression. */
 import { startCampaign } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
-import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
-import type { PursuitRoute } from '../../sim/ai/MegaPursuit';
+import { installMegaPursuit } from './mega/install';
+import type { PursuitRoute } from './mega/MegaPursuit';
 import { megaAlpha } from '../../data/megaAlpha';
 import type { Point } from '../../content/districts/types';
 import type { LabCureProbe, LabFixtureHost, LabFixtureSpec, LabGunProbe, LevelSceneSpec } from '../../sim/level/labFixture';

@@ -1,6 +1,4 @@
 import { survivor } from './survivor';
-import { megaRageSupportMoves } from './alphaTypes';
-import type { InfectedSpecialMove } from './infected';
 
 /**
  * E32 §5.4 Mega Alpha pursuit. The 2026-11-08 story direction makes it a fast stalker:
@@ -72,46 +70,3 @@ export const megaAlpha = {
   bands: { distantM: 200, nearM: 80 },
 } as const;
 
-/** How a level's Mega Alpha fights and pursues. The level picks a profile (`LevelRules.mega.profile`); `megaAlpha` holds the shared numbers. */
-export interface MegaProfile {
-  /** Damage multiplier and rear weak-window cone in the specified combat phase; null leaves damage unchanged. */
-  readonly armour: { readonly phase: number; readonly multiplier: number; readonly rearDot: number } | null;
-  /** Raw damage exceeding this threshold can stagger without an authored hit reaction; Infinity disables it. */
-  readonly damageStaggerThreshold: number;
-  /** Minimum stagger (ticks). */
-  readonly staggerFloorTicks: number;
-  /** Cruise multiplier before the first sighting; 1 leaves ordinary cruise unchanged. */
-  readonly firstSightingSpeedScale: number;
-  /** Maximum progression-speed multiplier; 1 ignores speed upgrades, Infinity follows every upgrade. */
-  readonly progressionSpeedLimit: number;
-  /** Off-screen entry search radius behind the courier (m); 0 keeps the route's original entry point. */
-  readonly entryBehindM: number;
-  /** Additional support move rosters by combat phase; a missing phase adds no moves. */
-  readonly supportMovesByPhase: Readonly<Record<number, readonly InfectedSpecialMove[]>>;
-  readonly startBehindM: number;
-}
-
-export const megaProfiles = {
-  /** The roaming stalker: plain cruise, ordinary staggers, no armour. */
-  roaming: {
-    armour: null,
-    damageStaggerThreshold: Infinity,
-    staggerFloorTicks: 1,
-    firstSightingSpeedScale: 1,
-    progressionSpeedLimit: 1,
-    entryBehindM: 0,
-    supportMovesByPhase: {},
-    startBehindM: megaAlpha.startBehindM,
-  },
-  /** The armoured trail pursuer: every behaviour above, a 0.5 s stagger floor and a 500 m respawn gap. */
-  armouredTrail: {
-    armour: { phase: 2, multiplier: 0.35, rearDot: -0.3 },
-    damageStaggerThreshold: 0,
-    staggerFloorTicks: 30,
-    firstSightingSpeedScale: megaAlpha.firstSightingSurge,
-    progressionSpeedLimit: Infinity,
-    entryBehindM: 75,
-    supportMovesByPhase: { 2: megaRageSupportMoves },
-    startBehindM: megaAlpha.walkStartBehindM,
-  },
-} as const satisfies Record<string, MegaProfile>;

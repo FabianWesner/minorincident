@@ -58,7 +58,7 @@ export class FarRoutes {
       origin = e.transform;
     const grid = new NavGrid({ width: 12, depth: 12 }, [], 0, { x: origin.x, z: origin.z }, null, 0.1);
     const bodies = [...w.entities.iterate()].filter(
-      body => !body.hidden && solidLargeCorpse(body) && Math.abs(body.transform.y - origin.y) < 1.2,
+      body => !body.hidden && solidLargeCorpse(body, this.world) && Math.abs(body.transform.y - origin.y) < 1.2,
     );
     for (let cell = 0; cell < grid.blocked.length; cell++) {
       const x = grid.x(cell),

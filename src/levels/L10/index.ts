@@ -1,3 +1,4 @@
+import { l10PursuitOf } from './services';
 import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools } from './labApi';
@@ -25,7 +26,7 @@ import { level10Rules } from './rules';
 import { level10Hooks } from './hooks';
 import { LevelTenFinale } from './LevelTenFinale';
 import { LevelTenEncounters } from './LevelTenEncounters';
-import { installMegaPursuit } from '../../sim/ai/MegaPursuit';
+import { installMegaPursuit } from './mega/install';
 import { finaleGunPlacement } from './data/finale';
 import { TickSlot } from '../../core/SimPhase';
 import { curePursuitRoute } from './district';
@@ -59,6 +60,7 @@ function installWorld(world: SimWorld): void {
   applyPopulationPolicy(world.systems.infected!.population, { strict: true });
   if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
   const pursuit = installMegaPursuit(world, { route: curePursuitRoute });
+  services.pursuitSystem = pursuit;
   services.pursuit = {
     snapshot: () => pursuit.snapshot(),
     ticks: pursuit.ticks,
@@ -175,7 +177,7 @@ export class L10Controller implements LevelController {
   }
   retainOnRetry(): L10Retained {
     const { world, state } = this.mission;
-    const liveMega = world.systems.megaPursuit?.alive() ? world.systems.megaPursuit.entity() : null;
+    const liveMega = l10PursuitOf(world)?.alive() ? l10PursuitOf(world)!.entity() : null;
     return {
       megaPosition: liveMega && { id: liveMega.id, transform: { ...liveMega.transform } },
       charge: state.states['cure-installed'] ? state.counters['charge-ticks'] : null,

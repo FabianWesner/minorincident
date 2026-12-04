@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../levels/L10/services';
 import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 
 import { propFootprint } from '../../sim/interact/PropSystem';
@@ -226,7 +227,7 @@ export class LabSampling {
   }
   sampleMega(): void {
     const m = this.fixtures.mega,
-      pursuit = this.world.systems.megaPursuit,
+      pursuit = l10PursuitOf(this.world),
       e = pursuit?.entity();
     if (!m || !pursuit || !e) return;
     const s = pursuit.state,
@@ -261,7 +262,7 @@ export class LabSampling {
       stuckLevelMax: m.stuckLevelMax,
       distanceMinM: +m.distanceMinM.toFixed(2),
       samples: m.samples,
-      state: structuredClone(this.world.systems.megaPursuit?.state ?? null),
+      state: structuredClone(l10PursuitOf(this.world)?.state ?? null),
     };
   }
   sample(): void {

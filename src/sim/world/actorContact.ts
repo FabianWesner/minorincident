@@ -1,3 +1,5 @@
+import { alphaCorpseRadiusM } from '../../data/alphaLooks';
+import type { SimWorld } from '../root/SimWorld';
 /** Actor footprints and pairwise contact eligibility for the solid registry. */
 import { infectedTraits } from '../../data/infected';
 import { survivor } from '../../data/survivor';
@@ -7,25 +9,25 @@ import type { Point } from './solidTypes';
 /** One physical footprint. Reach, crowd spacing and animation envelopes are owned by combat/presentation. */
 export function actorRadius(e: EntitySnapshot): number {
   // Corgi uses a 0.88 m wide capsule, with fore/aft probes for its longer body.
-  if (e.health.current <= 0 && e.infected?.variant?.includes('mega-alpha')) return 1.45;
-  if (e.health.current <= 0 && infectedTraits(e.archetype)?.alpha) return 1;
+  if (e.health.current <= 0 && infectedTraits(e.archetype)?.alpha) return alphaCorpseRadiusM[e.infected?.variant ?? 'inf.alpha'] ?? 1;
   return e.companion ? 0.44 : e.survivor ? survivor.radius : (e.combat?.radius ?? 0.35);
 }
-export function solidLargeCorpse(e: EntitySnapshot): boolean {
+export function solidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {
   // The flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
   if (infectedTraits(e.archetype)?.smallCorpse) return false;
   // Corpses on a high platform must not block its narrow stairs.
-  if (e.infected?.megaPhase && e.transform.y > 2) return false;
+  const authored = world?.systems.infected?.prepareCorpseSolidity(e);
+  if (authored !== undefined) return authored;
   return (
     e.health.current <= 0 &&
-    (!!e.civilian?.enclosureAnimal || !!infectedTraits(e.archetype)?.solidCorpse || !!e.infected?.variant?.includes('mega-alpha'))
+    (!!e.civilian?.enclosureAnimal || !!infectedTraits(e.archetype)?.solidCorpse)
   );
 }
 // A courage-hiding pet is invisible and follows without crowd contact; navigation still keeps it outside static walls.
-export function actor(e: EntitySnapshot): boolean {
+export function actor(e: EntitySnapshot, world?: SimWorld): boolean {
   return (
     !!(e.survivor || e.infected || e.civilian || e.companion || e.escort) &&
-    ((e.health.current > 0 && !e.corpse && e.civilian?.state !== 'finished') || solidLargeCorpse(e)) &&
+    ((e.health.current > 0 && !e.corpse && e.civilian?.state !== 'finished') || solidLargeCorpse(e, world)) &&
     !e.hidden &&
     e.companion?.state !== 'hide' &&
     !e.infected?.hidden &&

@@ -1,6 +1,6 @@
 /** Authored pursuit route, construction options and serialized state. */
 import type { PursuitNode } from './PursuitGraph';
-import type { StallMark } from '../steering/route';
+import type { StallMark } from '../../../sim/steering/route';
 
 /** Authored reachable waypoints (street centre lines, region seams); links are walkable both ways. */
 export interface PursuitRoute {

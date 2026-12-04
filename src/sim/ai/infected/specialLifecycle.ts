@@ -3,7 +3,6 @@
  * (bodies.ts): per-target hit bookkeeping, finish into recovery, cancel, and releasing a pin or a mega grab.
  * Context (`SpecialLifecycleContext`): hooks, props, world.
  */
-import { megaAlpha } from '../../../data/megaAlpha';
 import { resetResponse } from '../../../core/MotionResponse';
 import { infectedSpecialMoves, infectedSpecialRecoveryTicks, infectedTraits } from '../../../data/infected';
 import type { EntitySnapshot } from '../../world/types';
@@ -29,10 +28,11 @@ export function finishSpecial(sys: SpecialLifecycleContext, sourceId: number): b
   if (e.locomotion) resetResponse(e.locomotion);
   a.stage = 'recovery';
   a.recoveryUntil = Math.max(
-    sys.world.tick + (b.pursuit ? megaAlpha.recoveryTicks : b.alphaType ? 48 : infectedSpecialRecoveryTicks),
+    sys.world.tick + (b.alphaType ? 48 : infectedSpecialRecoveryTicks),
     a.obstructionUntil ?? 0,
   );
   b.specialRecoveryUntil = a.recoveryUntil;
+  sys.world.systems.infected!.events.emit({ type: 'special.recovering', tick: sys.world.tick, actorId: sourceId, cancelled: false });
   e.combat!.attacking = false;
   sys.world.events.emit({
     type: 'infected.special',
@@ -50,15 +50,16 @@ export function cancelSpecial(sys: SpecialLifecycleContext, sourceId: number): v
     a = b?.specialAttack;
   if (a && sys.world.systems.infected!.protectsAttack(a.attackId)) return;
   if (!e || !b || !a) return;
-  if (b.pursuit || a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
+  if (a.stage === 'active') (b.specialCooldowns ??= {})[a.move] = a.cooldownExpiry;
   releaseMegaGrab(sys, a);
   sys.props.settleSpecial(a);
   if (infectedSpecialMoves[a.move].travel?.style === 'leap')
     e.transform.y = (sys.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
   b.specialRecoveryUntil = Math.max(
     b.specialRecoveryUntil ?? 0,
-    sys.world.tick + (b.pursuit ? megaAlpha.recoveryTicks : b.alphaType ? 48 : infectedSpecialRecoveryTicks),
+    sys.world.tick + (b.alphaType ? 48 : infectedSpecialRecoveryTicks),
   );
+  sys.world.systems.infected!.events.emit({ type: 'special.recovering', tick: sys.world.tick, actorId: sourceId, cancelled: true });
   sys.world.events.emit({
     type: 'infected.special',
     tick: sys.world.tick,

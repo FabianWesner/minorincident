@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../services';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { LevelHudWidget, LevelHudHost } from '../../../render/levelView';
 import { node, button, setHidden, style, text, attribute } from '../../../ui/dom';
@@ -70,7 +71,7 @@ export function bossWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget 
       }
       const state = mission?.state;
       const mega = state?.states['cure-installed'] && !state.states['cure-released']
-        ? world.systems.megaPursuit?.entity() : undefined;
+        ? l10PursuitOf(world)?.entity() : undefined;
       const player = world.entities.get(1);
       const show = !!mega && !!player && mega.health.current > 0 && !mega.hidden && !mega.infected?.hidden &&
         Math.hypot(mega.transform.x - player.transform.x, mega.transform.z - player.transform.z) < 60;

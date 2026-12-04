@@ -8,12 +8,11 @@ import { dropPath } from '../../steering/route';
 import { onBeat } from '../../../core/agent';
 import { keyed } from '../../world/AgentKeys';
 import { moveAgent } from '../../locomotion/AgentMotion';
-import { resetResponse } from '../../../core/MotionResponse';
 import { Status } from '../../status/Status';
 import type { EntitySnapshot } from '../../world/types';
 import type { InfectedState } from '../types';
-import { provokerOf, alerted, type AwarenessContext } from './awareness';
-import { turnToward, roarTelegraph, type ArchetypeBrainContext } from './archetypeBrain';
+import { provokerOf, type AwarenessContext } from './awareness';
+import { type ArchetypeBrainContext } from './archetypeBrain';
 import { attackVictim, type MeleeContext } from './melee';
 import { place, dead, type BodiesContext } from './bodies';
 import { type SpecialsContext } from './specials';
@@ -65,37 +64,10 @@ export function heldOrDead(sys: GatesContext, e: EntitySnapshot, b: InfectedStat
   }
   return false;
 }
-/** Phase 2: the Mega Alpha's proximity notice and global pursuit, then barricade vaults for everyone. */
-export function pursuitOrVault(sys: GatesContext, e: EntitySnapshot, b: InfectedState): boolean {
-  // Mega notices nearby humans too, while its global target stays the courier.
-  if (
-    b.pursuit &&
-    !b.specialAttack &&
-    b.state !== 'attack' &&
-    b.state !== 'stagger' &&
-    b.grabUntil <= sys.world.tick &&
-    sys.world.tick >= (b.specialRecoveryUntil ?? 0) &&
-    !Status.stunned(e, sys.world.tick)
-  ) {
-    const heard = sys.hearing.closestHeard(e);
-    if (!heard) delete b.proximityNotice;
-    else {
-      if (!b.proximityNotice) {
-        b.proximityNotice = { id: heard.id, until: sys.world.tick + 36 };
-        alerted(sys, e, heard.id, 'hearing');
-        roarTelegraph(sys, e);
-      }
-      if (heard.id !== 1 && sys.world.tick < b.proximityNotice.until) {
-        turnToward(e, heard.position);
-        if (e.locomotion) resetResponse(e.locomotion);
-        e.combat!.attacking = false;
-        return true;
-      }
-    }
-  }
-  // Mega Alpha: global pursuit owns its movement; close range and recovery hand the tick to the Alpha brain below.
-  if (b.pursuit && !Status.stunned(e, sys.world.tick) && sys.alphaSupport.tryStart(e, sys.world.entities.get(1)!)) return false;
-  if (b.pursuit && sys.world.systems.megaPursuit?.drive(e)) return true;
+/** Phase 2: authored movement ownership, then ordinary barricade vaults. */
+export function authoredOrVault(sys: GatesContext, e: EntitySnapshot): boolean {
+  const authored = sys.world.hooks.actorPursuit?.(sys.world, e);
+  if (authored !== undefined) return authored;
   return sys.world.systems.barricades?.vault(e) ?? false;
 }
 /** Far crowds keep swept motion every tick, with decision work spread over the configured stable slots.

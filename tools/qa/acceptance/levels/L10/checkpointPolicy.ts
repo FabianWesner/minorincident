@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 /** Owns the level's checkpoint preservation, deliberate dirtiness and receipt checks. */
 import { ordinaryCheckpoint, type CheckpointPolicy } from '../checkpointPolicy';
 export const checkpointPolicy: CheckpointPolicy = {
@@ -7,7 +8,7 @@ export const checkpointPolicy: CheckpointPolicy = {
       player = world.entities.get(1)!;
 
     mission.state.states['cure-carried'] = !expected.state.states['cure-carried'];
-    const boss = world.systems.megaPursuit?.entity();
+    const boss = l10PursuitOf(world)?.entity();
     if (boss && id === 'cure-disperse-ready') {
       for (let hit = 0; hit < 10 && boss.health.current > 0; hit++)
         world.systems.combat!.damage.apply({

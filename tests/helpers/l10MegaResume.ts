@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../src/levels/L10/services';
 import { expect } from 'vitest';
 import { decodeSave } from '../../src/sim/progression/Save';
 import { loadLevel } from '../../tools/sim-runner/load';
@@ -17,7 +18,7 @@ export async function l10MegaResumeCheck(): Promise<void> {
     m.loadResume(decoded.save.levelResume!);
     const player = world.entities.get(1)!,
       console_ = m.def.anchors['cure-console'];
-    const mega = world.systems.megaPursuit!.entity()!;
+    const mega = l10PursuitOf(world)!.entity()!;
     expect(mega.combat!.staggerUntil - world.tick, 'rebased stagger, not an absolute tick from the old clock').toBeLessThan(600);
     let near = -1,
       guide: ReturnType<typeof markerAnchor> = null;
@@ -29,7 +30,7 @@ export async function l10MegaResumeCheck(): Promise<void> {
       fr.interact = t % 60 < 45 && pc <= console_.radius;
       world.applyInput(fr, 'keyboard');
       world.update();
-      const e = world.systems.megaPursuit!.entity()!;
+      const e = l10PursuitOf(world)!.entity()!;
       if (near < 0 && Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 15) near = t;
       if (!guide && m.state.steps.mega.status === 'active') guide = markerAnchor(m);
     }

@@ -2,7 +2,7 @@
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../src/sim/missions/Mission';
 import type { MissionCheckpoint } from '../../../../src/sim/missions/types';
-import type { MegaPursuitState } from '../../../../src/sim/ai/MegaPursuit';
+import type { MegaPursuitState } from '../../../../src/levels/L10/mega/MegaPursuit';
 import type { FixtureReceipt } from '../../accept/fixtures';
 import type { Tier } from '../../accept/probe';
 export interface CheckpointPolicy {

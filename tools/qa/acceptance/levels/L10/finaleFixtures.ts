@@ -1,3 +1,4 @@
+import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 /** Owns level-specific controlled fixture inputs and their acceptance evidence. */
 import { loadLevel } from '../../../../sim-runner/load';
 import type { Tier } from '../../../accept/probe';
@@ -30,8 +31,8 @@ async function releaseMatrix(tier: Tier, add: Add): Promise<void> {
       s.counters['charge-ticks'] = missing === 'charge' ? 3599 : 3600;
       for (const step of Object.values(s.steps)) step.status = 'completed';
       s.steps.release.status = 'active';
-      world.systems.megaPursuit!.introduce({ x: 0, z: 0 });
-      world.systems.megaPursuit!.state.mode = missing === 'boss' ? 'coarse' : 'dead';
+      l10PursuitOf(world)!.introduce({ x: 0, z: 0 });
+      l10PursuitOf(world)!.state.mode = missing === 'boss' ? 'coarse' : 'dead';
       Object.assign(player.transform, { x: console.x + (missing === 'console' ? console.radius + 1 : 0), z: console.z });
       l10Of(mission)!.update();
       cells.push({ missing, released: !!s.states['cure-released'], expected: missing === 'none', consoleRadius: console.radius });

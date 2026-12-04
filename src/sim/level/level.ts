@@ -154,19 +154,13 @@ export interface FollowerDefence {
  * lifecycle in LevelController.
  */
 export interface LevelSimHooks {
+  /** Authored pursuit movement after ordinary close-range support acquisition. */
+  actorPursuit?(world: SimWorld, entity: EntitySnapshot): boolean | undefined;
   /** Combat response data for an authored actor. */
   actorCombat?(world: SimWorld, entity: EntitySnapshot): {
     directScale: boolean; protectHit: boolean; heavyPoise: boolean; avoidHeavyReaction: boolean;
     minimumReactionTicks: number; immunePin: boolean;
   } | undefined;
-  readonly mega?: {
-    respawnPolicy?(world: SimWorld, player: { x: number }): { gapM: number; maxX: number; direction: { x: number; z: number } };
-    introduction?(
-      player: { x: number; z: number },
-      nodes: readonly import('../ai/PursuitGraph').PursuitNode[],
-      distance: number,
-    ): { x: number; z: number } | undefined;
-  };
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
   readonly layout?: LevelLayoutHooks;
   /** Story protection: 'untargeted' = the infected ignore the actor entirely (waiting story actors, dormant animals, a
@@ -184,15 +178,6 @@ export interface LevelSimHooks {
   readonly damage?: DamageStrategy;
   /** Level-owned damage scaling for an authored encounter. */
   damageScale?(world: SimWorld, target: EntitySnapshot, hit: import('../combat/Damage').DamageEvent): number | undefined;
-  /** Level-owned changes to an actor's authored armour. */
-  armourBroken?(world: SimWorld, entity: EntitySnapshot): boolean;
-}
-
-/** A Mega arena disc (`LevelRules.mega.arena`). */
-export interface MegaArena {
-  readonly anchor: string;
-  readonly radiusM: number;
-  readonly enteredState: string;
 }
 
 /** Layout preparation (SimWorld.loadComposition, DistrictWorld, NPC install, hazards, pickups). */
@@ -233,6 +218,7 @@ export interface LevelFollowerHooks {
 
 /** Infected decisions (src/sim/ai, Outbreak turns). */
 export interface LevelInfectedHooks {
+
   /** Select an authored obstacle for a human infected's pursuit. */
   pursuitObstacle?(world: SimWorld, target: EntitySnapshot): boolean;
   /** Decide whether a missed lunge against an authored obstacle has the usual recovery. */
@@ -510,6 +496,8 @@ export type CivilianTakeover = 'skip' | 'ally' | 'survivor';
 
 /** World services created by installWorld. */
 export interface LevelWorldServices {
+  /** Release level-owned world services before the world is reset. */
+  dispose?(): void;
   /** Checkpoint seams keyed by their saved names. */
   seams(): Readonly<Record<string, SnapshotSeam>>;
   /** Extra getState() keys. */

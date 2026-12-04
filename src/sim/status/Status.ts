@@ -30,22 +30,7 @@ export class Status {
   constructor(private readonly world: SimWorld) {}
   apply(target: EntitySnapshot, def: StatusDef, sourceId: number, actionId: string, attackId = 0): void {
     if (!target.combat || target.health.current <= 0 || (!!infectedTraits(target.archetype)?.toxicImmune && def.kind === 'toxic')) return;
-    if (target.infected?.pursuit && def.kind === 'stunned') {
-      this.world.systems.combat!.damage.apply({
-        sourceId,
-        targetId: target.id,
-        attackId,
-        actionId,
-        origin: target.transform,
-        direction: { x: 0, z: 0 },
-        base: 1,
-        multiplier: 1,
-        type: 'status',
-        knockback: 0,
-        stagger: def.duration,
-      });
-      return;
-    }
+    if (this.world.systems.infected?.prepareStatusApplication(target.id, def, sourceId, actionId, attackId)) return;
     const statuses = target.combat.statuses,
       existing = statuses.find(status => status.kind === def.kind);
     if (existing) {

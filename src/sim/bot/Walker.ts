@@ -60,7 +60,7 @@ export class Walker {
     if (avoidCorpses) {
       const source = nav,
         bodies = [...world.entities.iterate()].filter(
-          e => solidLargeCorpse(e) && !e.hidden && Math.abs(e.transform.y - p.y) < 1.2 && dist(p, e.transform) < 35,
+          e => solidLargeCorpse(e, world) && !e.hidden && Math.abs(e.transform.y - p.y) < 1.2 && dist(p, e.transform) < 35,
         );
       const origin = this.elevatedOrigin?.();
       const elevated = p.y > 2 && elevatedCorpses && !!origin;
