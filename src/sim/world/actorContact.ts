@@ -53,11 +53,15 @@ export function courierFollower(e: EntitySnapshot): boolean {
       !!e.companion)
   );
 }
+/** The shared contact-permission consumer used by solid sweeps and crowd separation. */
+export function companionPasses(a: EntitySnapshot, b: EntitySnapshot): boolean {
+  return a.companion?.letPass?.id === b.id || b.companion?.letPass?.id === a.id;
+}
 /** Passengers and clingers have an explicit owner. Cosmetics (dead bodies, debris) have no actor mask. */
 export function pairExempt(a: EntitySnapshot | undefined, b: EntitySnapshot): boolean {
   if (!a) return false;
   if (a.contactExempt === b.id || b.contactExempt === a.id) return true;
-  if (a.companion?.letPass?.id === b.id || b.companion?.letPass?.id === a.id) return true;
+  if (companionPasses(a, b)) return true;
   if ((a.id === 1 && courierFollower(b)) || (b.id === 1 && courierFollower(a))) return true;
   const passenger = a.passengerOf,
     owner = a.attachedTo,

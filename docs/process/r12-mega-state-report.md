@@ -106,9 +106,18 @@ The lane is incomplete; this report records current evidence, not acceptance.
 - Added ownership declarations for the structured reply fields and the existing limb-target clearing; these are payloads of named concern hooks, not replacement state flags.
 - App/sim TypeScript, architecture and live read guards (25/25), and lint ratchet pass with zero errors/118 warnings. Existing infected role/attack contracts and recovery/pipe-bomb Mega tests pass in focused runs. InfectedSystem lifecycle/movement/projectile grouping remains outstanding before final gates.
 
+## Infected concerns and direct main probe complete
+
+- Grouped the remaining L10 actor lifecycle, separation, projectile and special/targeting policies behind four declared registration hooks. Each synchronous decision retains its own ClaimPoint; Alpha-special and support admission remain separate. Existing shared lifecycle/projectile steps remain shared, and L10 retains the policy.
+- Preparation-method auditing recognizes a registered concern only when its callback executes inside ClaimPoint. A negative fixture rejects both arbitrary boolean helpers and unregistered callback fields.
+- Extracted the read scanner into one helper so the actual current scanner could run on a throwaway `git archive origin/main` with a shared seven-field probe. On e24c08b82d3d2309b5c70f2880c8b6ccda5dd7ec it rejects all 7 original Mega fields. Evidence: `/private/tmp/r12-main-owned-read-probe.json` and `/private/tmp/r12-main-read-probe.log`. The archive was removed after evidence capture.
+- That probe exposed a mapped-descriptor false owner: proximityNotice's tick descriptor looked like a shared state write. Writer discovery now checks initializer assignability to the actual field type; a mapped-descriptor fixture protects the fix. Collection aliases are resolved for meaningful shared mutations, also covered by the fixture.
+- Consolidated the existing companion pass comparison into one shared contact-permission consumer and declared the two companion field invocation files. No permission state or new behavior flag was added.
+- Focused architecture/read/concern-hook/L10 lab checks pass 29/29; app/sim TypeScript and lint ratchet pass with zero errors/118 warnings. Existing Mega attack-contract and recovery/pipe-bomb tests pass. Only final merged-source gates and the final report audit remain.
+
 ## Outstanding
 
-finish grouped hit-response hooks; verify L10 live save/resume; merge origin/main before final gates; repeat the final sequential fingerprints on the final source and rerun the full remote engine/shared gate after guard resolution. No fingerprint baseline was re-recorded. Both sequential fingerprint commands exited 0 with 30/30 identical each (60/60 total). L1–L5 was launched before the final descriptor-fold implementation, so that half is provisional evidence and must be repeated for the final gate. Logs: `/private/tmp/r12-mega-fingerprint-L1-L5.log` and `/private/tmp/r12-mega-fingerprint-L6-L10.log`. The final gate is not complete.
+Merge origin/main, run the complete final static/remote gates and sequential fingerprints against the frozen source, and consolidate this report with final evidence. No fingerprint baseline has been re-recorded. Earlier 60/60 evidence predates the final refactor and is provisional.
 
 ## Browser handoff
 

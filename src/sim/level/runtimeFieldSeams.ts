@@ -5,6 +5,10 @@
  * (seams.ts), never split into this file.
  */
 export const runtimeFieldSeams = {
+  'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.claim': { levels: [10], reason: 'L10 claims the current actor lifecycle or separation decision through its concern hook.' },
+  'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.result': { levels: [10], reason: 'L10 supplies special admission and projectile-contact outcomes through its named concern hooks.' },
+  'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.shift': { levels: [10], reason: 'L10 supplies its resolved pursuit displacement through the separation concern hook.' },
+  'src/sim/ai/infected/infectedPolicy.ts:InfectedPolicyReply.pickup': { levels: [10], reason: 'L10 supplies a physical projectile pickup through the projectile concern hook.' },
   'src/sim/combat/Damage.ts:DamageEvent.part': { levels: [10], reason: 'L10 clears ordinary limb targeting in the adjusted pursuit interruption hit.' },
   'src/sim/combat/damagePolicy.ts:DamagePolicyReply.hit': { levels: [10], reason: 'L10 supplies the adjusted hit through the declared admission or interruption concern.' },
   'src/sim/combat/damagePolicy.ts:DamagePolicyReply.stagger': { levels: [10], reason: 'L10 supplies actual remaining pursuit stagger through the declared response concern.' },

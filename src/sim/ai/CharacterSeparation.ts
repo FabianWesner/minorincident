@@ -1,3 +1,4 @@
+import { companionPasses } from '../world/actorContact';
 import { goldenAngle } from '../../core/agent';
 import { keyed } from '../world/AgentKeys';
 import { actorRadius, courierFollower } from '../world/SolidRegistry';
@@ -343,7 +344,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
   if (!combatHeightReachable(e, other)) return;
   if (body.courier && courierFollower(other)) return;
   // A wedged dog lets the held follower walk past (Npcs.move letPass).
-  if (e.companion?.letPass?.id === other.id || other.companion?.letPass?.id === e.id) return;
+  if (companionPasses(e, other)) return;
   if (body.courier && !other.civilian?.survivor && !world.solids.contactGeometry.companionQueue?.contacts.has(other.id)) return;
   let dx = body.x - neighbor.x,
     dz = body.z - neighbor.z;

@@ -1107,3 +1107,53 @@ export function typedPreparationEvents(root = process.cwd(), program = architect
 export function typedServiceFieldSymbols(program = architectureProgram()): ReadonlyMap<ts.Symbol, string> {
   return serviceMembers(program).fields;
 }
+
+/** Preparation methods may call a concern hook populated by a public callback registration.
+ * The callback must execute inside ClaimPoint.ask; merely calling a boolean helper is insufficient. */
+export function typedPreparationHooks(root = process.cwd(), program = architectureProgram(root)): Map<string, Set<string>> {
+  const checker = program.getTypeChecker(), methods = serviceMembers(program).methods;
+  const registered = new Map<ts.Symbol, string>();
+  for (const [member, name] of methods) {
+    const declaration = member.valueDeclaration ?? member.declarations?.[0];
+    if (!declaration || !isMethodDeclaration(declaration)) continue;
+    function registrations(node: ts.Node): void {
+      if (isBinaryExpression(node) && node.operatorToken.kind === SyntaxKind.EqualsToken && isIdentifier(node.right)) {
+        const source = checker.getSymbolAtLocation(node.right), target = memberSymbol(checker, node.left);
+        if (target && source?.declarations?.some(isParameter) && checker.getTypeAtLocation(node.right).getCallSignatures().length)
+          registered.set(target, name);
+      }
+      forEachChild(node, registrations);
+    }
+    registrations(declaration);
+  }
+  const result = new Map<string, Set<string>>();
+  for (const [member, name] of methods) {
+    if (!/\.(?:prepare|begin)[A-Z]/.test(name)) continue;
+    const declaration = member.valueDeclaration ?? member.declarations?.[0];
+    if (!declaration) continue;
+    const hooks = new Set<string>();
+    function visit(node: ts.Node): void {
+      if (isCallExpression(node)) {
+        const signature = checker.getResolvedSignature(node), helper = signature?.declaration;
+        if (helper && 'body' in helper && helper.body) {
+          for (let index = 0; index < helper.parameters.length; index++) {
+            const argument = node.arguments[index], parameter = helper.parameters[index];
+            if (!argument || !isIdentifier(parameter.name)) continue;
+            const target = memberSymbol(checker, argument), registration = target && registered.get(target);
+            if (!registration) continue;
+            const symbol = checker.getSymbolAtLocation(parameter.name);
+            function claimed(child: ts.Node): void {
+              if (isCallExpression(child) && checker.getSymbolAtLocation(child.expression) === symbol && insideClaimAsk(checker, child)) hooks.add(registration!);
+              forEachChild(child, claimed);
+            }
+            claimed(helper.body as ts.Node);
+          }
+        }
+      }
+      forEachChild(node, visit);
+    }
+    visit(declaration);
+    if (hooks.size) result.set(name, hooks);
+  }
+  return result;
+}

@@ -17,6 +17,21 @@ const {
   isStringLiteral,
 } = ts;
 
+/** Resolve collection aliases to the actor member whose contents are mutated. */
+function collectionSymbol(checker: ts.TypeChecker, expression: ts.Expression, seen = new Set<ts.Symbol>()): ts.Symbol | undefined {
+  if (ts.isNonNullExpression(expression) || ts.isAsExpression(expression) || ts.isParenthesizedExpression(expression))
+    return collectionSymbol(checker, expression.expression, seen);
+  if (isPropertyAccessExpression(expression)) return architectureSymbol(checker, expression.name);
+  if (!isIdentifier(expression)) return undefined;
+  const symbol = architectureSymbol(checker, expression);
+  if (!symbol || seen.has(symbol)) return undefined;
+  seen.add(symbol);
+  const declaration = symbol.valueDeclaration;
+  if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer)
+    return collectionSymbol(checker, declaration.initializer, seen);
+  return symbol;
+}
+
 /** Find shared entity component fields written by exactly one level. */
 export function entityFieldWriters(program: ts.Program, includeShared = false): Map<string, Set<string>> {
   const checker = program.getTypeChecker();
@@ -64,7 +79,12 @@ export function entityFieldWriters(program: ts.Program, includeShared = false): 
           for (const property of node.properties) {
             if (!property.name || !(isIdentifier(property.name) || isStringLiteral(property.name))) continue;
             const symbol = checker.getPropertyOfType(checker.getNonNullableType(type), property.name.text);
-            const key = symbol && fields.get(architectureRootSymbol(checker, symbol));
+            const root = symbol && architectureRootSymbol(checker, symbol);
+            const key = root && fields.get(root);
+            const declaration = root?.valueDeclaration ?? root?.declarations?.[0];
+            // Mapped tick/schema descriptors reuse field symbols but do not write actor state.
+            if (declaration && ts.isPropertyAssignment(property) &&
+              !checker.isTypeAssignableTo(checker.getTypeAtLocation(property.initializer), checker.getTypeOfSymbolAtLocation(root!, declaration))) continue;
             if (key) recordWrite(key, ts.isPropertyAssignment(property) ? property.initializer : undefined);
           }
       }
@@ -89,10 +109,8 @@ export function entityFieldWriters(program: ts.Program, includeShared = false): 
       if (includeShared && level === 'shared' && isCallExpression(node) && isPropertyAccessExpression(node.expression) &&
         ['push', 'pop', 'shift', 'unshift', 'splice', 'set', 'add', 'clear', 'delete'].includes(node.expression.name.text)) {
         const receiver = node.expression.expression;
-        if (isPropertyAccessExpression(receiver)) {
-          const symbol = architectureSymbol(checker, receiver.name), key = symbol && fields.get(symbol);
-          if (key) recordWrite(key);
-        }
+        const symbol = collectionSymbol(checker, receiver), key = symbol && fields.get(symbol);
+        if (key) recordWrite(key);
       }
       forEachChild(node, visit);
     }

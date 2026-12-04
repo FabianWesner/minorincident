@@ -27,6 +27,7 @@ import {
   handRolledClaimSlots,
   typedPreparationEventClaims,
   typedPreparationEvents,
+  typedPreparationHooks,
   typedHostServiceCommands,
   typedLevelMethodCalls,
   typedLevelFieldWriters,
@@ -391,8 +392,11 @@ test('declared level seams are discovered on their real events and public comman
     }
   for (const [event, seam] of Object.entries(levelSeams.events))
     expect([...(discovered.events.get(event) ?? [])].sort(), `${event} subscribers`).toEqual(seamLevelLabels(seam.levels));
+  const preparationHooks = typedPreparationHooks();
   for (const [method, events] of typedPreparationEvents()) {
-    expect(events.size, `${method} emits a named seam event`).toBeGreaterThan(0);
+    const hooks = preparationHooks.get(method) ?? new Set<string>();
+    expect(events.size + hooks.size, `${method} invokes a named event or concern hook`).toBeGreaterThan(0);
+    expect([...hooks].filter(hook => !Object.hasOwn(levelSeams.commands, hook)), `${method} hook is catalogued`).toEqual([]);
     expect(
       [...events].filter(event => !Object.hasOwn(levelSeams.events, event)),
       `${method} event is catalogued`,

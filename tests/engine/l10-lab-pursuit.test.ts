@@ -76,15 +76,16 @@ test('Alpha special admission keeps its claim when support admission nests on th
   try {
     world.loadScenario('horde-arena', 10);
     const ai = world.systems.infected!;
-    ai.events.on('alpha.special.considering', event => {
-      if (event.type !== 'alpha.special.considering') return;
-      ai.completeAlphaSpecial(event.actorId, true);
-      expect(ai.prepareSupport(event.actorId, event.targetId)).toBe(false);
-    });
-    ai.events.on('support.considering', event => {
-      if (event.type === 'support.considering') ai.completeSupport(event.actorId, false);
+    const stop = ai.installSpecialPolicy(event => {
+      if (event.type === 'alpha.special.considering') {
+        expect(ai.prepareSupport(event.actorId, event.targetId)).toBe(false);
+        return { result: true };
+      }
+      if (event.type === 'support.considering') return { result: false };
+      return undefined;
     });
     expect(ai.prepareAlphaSpecial(999, 1)).toBe(true);
+    stop();
   } finally { world.dispose(); }
 });
 
