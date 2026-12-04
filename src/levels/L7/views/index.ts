@@ -5,7 +5,7 @@ import { isFollower } from '../../../render/HealthBars';
 class DepartureLighting implements LevelView {
   constructor(private readonly host: LevelViewHost) {
     const districts = host.districts();
-    if (districts?.world.level?.id === 'L7')
+    if (districts)
       districts.occlusion.setTerrainHeight(Math.max(0, ...districts.world.districts.flatMap(d => [
         ...d.layout.surfaces.map(surface => surface.height ?? 0),
         ...d.decay.colliders.filter(collider => collider.walkable).map(collider => collider.aabb.max[1]),

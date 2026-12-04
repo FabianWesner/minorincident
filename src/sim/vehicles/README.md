@@ -36,7 +36,7 @@ L9 floor policy (L9-S5, PO 10-13): `src/levels/L9/durability.ts` marks the missi
 operations through the same declared `LevelController.vehicles` port as boarding, driving and exit policy. Scene Lab
 uses the registered `vehicle-durability` tool.
 Durability still clamps to 0, but the
-car stays driveable at 60% of the healthy top speed (`crossingVehicleTuning.speedShare`, `VehicleBody.speedCap`), the interact/exit input is
+car stays driveable at 60% of the healthy top speed (`crossingVehicleTuning.speedScale`, `VehicleBody.speedScale`), the interact/exit input is
 ignored, and E09 smoking/burning/explosion never run (`state.floor`, `state.stage`). Cumulative stages at <=75/50/25/0% emit one
 `vehicle.damage-stage` each; `state.stage` persists with the checkpoint snapshot, so a retry restores the stage without
 replaying cues. Obstacle, parked-car and registered-wreck (`Vehicles.wrecks`, several boxes per logical id) contacts bill 10

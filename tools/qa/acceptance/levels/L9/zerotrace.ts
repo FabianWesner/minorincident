@@ -49,7 +49,7 @@ try {
           z: +p.z.toFixed(1),
           yaw: +p.yaw.toFixed(2),
           v: +car.physics.speed.toFixed(2),
-          cap: +(car.physics.speedCap * car.physics.def.topSpeed).toFixed(1),
+          cap: +(car.physics.speedScale * car.physics.def.topSpeed).toFixed(1),
           thr: +car.physics.intent.throttle.toFixed(2),
           st: +car.physics.intent.steer.toFixed(2),
           br: car.physics.intent.brake,

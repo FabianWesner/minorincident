@@ -16,7 +16,7 @@ ground cover, placement clearance, destructible stock) in `src/sim/district`, th
 | What                                                                                                                                                                                                                                                                                               | Where (in `src/levels/LN/`)                            | Contract                                                                                                                                                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Shared behavior; level differences are data                                                                                                                                                                                                                                                        | `rules.ts`                                             | `LevelRules` (`src/sim/level/levelRules.ts`), read as `world.rules`                                                                                                                                                           |
-| Level-owned behavior invoked through a declared shared-system seam                                                                                                                                                                                                                                 | `index.ts` and owned modules                           | A seam in `src/sim/level/seams.ts`, reached through its public command or event                                                                                                                                               |
+| Level-owned behavior invoked through a declared shared-system seam                                                                                                                                                                                                                                 | `index.ts` and owned modules                           | A seam in `src/sim/level/seams.ts` or its runtime-record section `src/sim/level/runtimeFieldSeams.ts` (view seams: `src/render/levelViewSeams.ts`), reached through its public command or event                                                                                                                                               |
 | The level's own story events on the shared bus                                                                                                                                                                                                                                                     | `events.ts`                                            | `LevelEventMap` augmentation (`src/sim/missions/events.ts`)                                                                                                                                                                   |
 | The mission lifecycle, checkpoints, its own vehicles and interactions                                                                                                                                                                                                                              | `index.ts` (`LNController`)                            | `LevelController`                                                                                                                                                                                                             |
 | Story shots: mission cinematics as data (`MissionDef.cinematics`, pause the sim) and the live scripted beat (input lock, hidden HUD, optional camera, closing score) as a function of level state                                                                                                  | `mission.ts`, `index.ts` (`LNController.story`)        | `StoryShot` / `storyShot(world)` (`src/sim/missions/story.ts`), the only read for input lock, HUD, story camera, caption and closing music; the input lock is applied by `deriveStoryLock`                                    |
@@ -52,7 +52,8 @@ restore path upgrades the actor before applying both the shared and level tick d
    default. A sentinel number, `null`/`undefined`, enum value, hook argument, veto event or one-caller command that
    selects a branch for one level is a behavior flag, not data.
 2. First adopt a behavior for all levels and measure it, or express the difference as plain data consumed by the same
-   behavior. If neither is suitable, declare an explicit seam in `src/sim/level/seams.ts`: name it, list its owning
+   behavior. If neither is suitable, declare an explicit seam in `src/sim/level/seams.ts` (runtime records in its
+   `src/sim/level/runtimeFieldSeams.ts` section, view seams in `src/render/levelViewSeams.ts`): name it, list its owning
    levels and give a one-line reason. The level-specific code lives in `src/levels/LN`; shared code invokes that seam
    by its catalogue name through its public API or events. An event is a veto seam when a listener can hold, complete,
    reject or override a shared step. Boolean `prepare*`/`begin*` methods, one-caller setters/commands on
@@ -148,7 +149,7 @@ supplies exposed hatch input and shot aim, and holds the player's motor during c
 same carried arsenal from the supplied input. Browser vehicle controls follow whether the driver is hidden in the cabin.
 
 Regional spawn admission reads `director.spawnQuotas`: archetype/model rosters and separate total-stock and
-living/recovering caps per region. `Infinity` removes the respective cap. Carried-displacement exclusions use
+living/recovering caps per region. Carried-displacement exclusions use
 `props.displacedExclusions`, authored boxes and polyline margins shared with aftermath capture.
 
 `Hazards.installFieldFire` accepts field and vegetation barrier geometry (layout surfaces and line points).
@@ -166,7 +167,7 @@ animal transformations through `Outbreak.completeInfection` after infection obse
 commands from mission state. L6 publishes resident coverage IDs and numeric companion lead/pace through the NPC APIs.
 
 L3 owns continuous follow aim through the NPC facing observations; ordinary moving aim holds for 120 ticks before a travel-facing rest. Leader-oriented running
-uses `allies.leaderRunFromMs` (Infinity disables it). The shared infected focus-retention rule carries L6's directed arrival
+uses `allies.leaderRunFromMs`. The shared infected focus-retention rule carries L6's directed arrival
 focus through respawn. Directed approaches use a numeric interruption radius and retained focus-bias value. Far companion lookouts
 use the shared body grid, while `Companion.flowFromM` supplies the route-distance threshold for a scripted interval.
 
@@ -180,7 +181,7 @@ L9 publishes its evacuation limits after movement and restores them from its boa
 courier-group queries live in `sim/world/actorContact.ts`, with the existing solid-registry exports preserved.
 
 Refuges use `Outbreak.refugeApproaches` (stop distance, arrival radius and optional entry wait), `exitRefuges` IDs and
-`shelterWaitTicks` (Infinity leaves no timer). L4 authors door approaches, outdoor camp shelters and retained edge
+`shelterWaitTicks`. L4 authors door approaches, outdoor camp shelters and retained edge
 refuges explicitly; shared flight and entry never ask the level which behavior to run.
 
 `Civilians.officerStepMs` sets the speed for completing unopposed firing-position steps. Zero hands movement back to
@@ -200,8 +201,11 @@ identical full fingerprints.
 and each hook or strategy method by distinct function implementation. Literal-union hook arguments are counted per
 value. Sentinel comparisons on rule leaves are rejected, including aliases and values passed into helpers. The guard
 checks declared event and command seams against their actual level subscribers and callers, and checks one-caller
-setters through `world.systems.*` and `world.solids.*`, including aliases. The sim seam catalogue has no numeric cap;
-each entry names its level owners and gives a one-line reason. View seams have their own catalogue on the view side.
+setters through `world.systems.*` and `world.solids.*`, including aliases. The sim seam catalogue (`src/sim/level/seams.ts`,
+with its runtime-record section in `src/sim/level/runtimeFieldSeams.ts`) has no numeric cap; each entry names its level
+owners and gives a one-line reason. Contract members and their sub-members are declared with their owners in the
+`controllerContracts` section, never split into the runtime-record section. View seams have their own catalogue in
+`src/render/levelViewSeams.ts`.
 The scanner resolves imported constants, aliases, object spreads and wrappers; every callable contract member must have
 a discovered implementation. Strategy contracts live beside their consumer, carry `@levelStrategy`, and declare
 cohesive behavior. They need at least two distinct implementing functions unless declared as a seam.

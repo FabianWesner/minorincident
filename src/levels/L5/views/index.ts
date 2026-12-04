@@ -107,8 +107,10 @@ export const levelFiveViews: LevelViews = {
   hudWidget: survivorWidget,
   create: (host, stage) => {
     if (stage !== 'actors') return [];
-    const views: LevelView[] = host.world.level?.id === 'L5' && host.world.systems.missions?.def.id === 'L5'
-      ? [{ update: () => host.presentMarker({ hideMarker: !!host.world.systems.missions?.state.l5?.shutterAt }), dispose: () => {} }] : [];
+    const views: LevelView[] = [{
+      update: () => host.presentMarker({ hideMarker: !!host.world.systems.missions?.state.l5?.shutterAt }),
+      dispose: () => {},
+    }];
     if (host.world.scenario === 'L5') views.push(new MetroShutter(host), new MetroFinaleCamera(host), new MetroGloom(host));
     return views;
   },

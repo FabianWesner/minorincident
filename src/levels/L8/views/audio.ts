@@ -11,7 +11,7 @@ class SanctuaryAudio implements LevelAudioLayer {
   update(): void {}
   ambient(player: import('../../../sim/world/types').EntitySnapshot): void {
     const state = this.host.world.systems.missions?.state;
-    if (state?.id === 'L8' && !state.states.breached)
+    if (state && !state.states.breached)
       this.host.loop('calm-bed', 'bed.zoo-animals', { position: player.transform, gain: 0.65 });
     else this.host.stopLoop('calm-bed');
   }

@@ -452,8 +452,8 @@ export interface LevelVehiclePolicy {
   blocksDriver?(carId: number): boolean;
   /** Parked for boarding (translation and rotation locked); undefined = not a parked vehicle. */
   parked?(carId: number): boolean | undefined;
-  /** Fixed speed share; undefined = the ordinary share. */
-  speedCap?(car: import('../vehicles/types').Car): number | undefined;
+  /** Top-speed multiplier; undefined = the ordinary unit scale. */
+  speedScale?(car: import('../vehicles/types').Car): number | undefined;
   /** L9 crash APC driving controls; callbacks are declared vehicle-field seams. */
   stagedTiltCapRadians?(carId: number): number | undefined;
   engineSoundCadence?(carId: number): number | undefined;
