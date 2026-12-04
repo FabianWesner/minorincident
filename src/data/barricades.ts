@@ -16,11 +16,13 @@ const ordinary: BarricadeTraits = {
 
 let registered: Record<string, BarricadeTraits> = { 'device.barricade': ordinary };
 
-export function registerBarricadeTraits(entries: Readonly<Record<string, BarricadeTraitOverrides>>): void {
+export function registerBarricadeTraits(packages: readonly Readonly<Record<string, BarricadeTraitOverrides>>[]): void {
   registered = { 'device.barricade': ordinary };
-  for (const [archetype, traits] of Object.entries(entries)) {
-    if (registered[archetype]) throw new Error(`Barricade traits already registered: ${archetype}`);
-    registered[archetype] = { ...ordinary, ...traits, render: { ...ordinary.render, ...traits.render } };
+  for (const entries of packages) {
+    for (const [archetype, traits] of Object.entries(entries)) {
+      if (registered[archetype]) throw new Error(`Barricade traits already registered: ${archetype}`);
+      registered[archetype] = { ...ordinary, ...traits, render: { ...ordinary.render, ...traits.render } };
+    }
   }
 }
 

@@ -43,6 +43,17 @@ export class EventBus<E extends EventRecord> {
     this.log[this.next] = this.copy(event);
     this.next = (this.next + 1) % 10000;
     this.length = Math.min(10000, this.length + 1);
+    this.dispatch(event);
+  }
+  /** Emit a synchronous claim observation, retaining it only when an owner subscribes. */
+  observe(event: E): void {
+    if (!this.hasListener(event.type)) return;
+    this.log[this.next] = this.copy(event);
+    this.next = (this.next + 1) % 10000;
+    this.length = Math.min(10000, this.length + 1);
+    this.dispatch(event);
+  }
+  private dispatch(event: E): void {
     const phases = this.callbacks.get(event.type);
     if (!phases) return;
     // Gameplay dispatches every fixed tick and crowd cue. Reuse the immutable
@@ -63,6 +74,9 @@ export class EventBus<E extends EventRecord> {
       }
       for (const callback of callbacks) callback(event);
     }
+  }
+  hasListener(type: E['type']): boolean {
+    return (this.callbacks.get(type)?.size ?? 0) > 0;
   }
   /** Returns events strictly after sinceTick; callers receive independent data. */
   events(sinceTick = -1): E[] {
