@@ -49,3 +49,9 @@
 - Classified ten specific contract fields with exact discovered owners: L5 infected senses; L6 follower regroup/straggler and pending service-gate trait; L8 carried companion; L10 pursuit-hook group, interaction step/trigger/ring, and checkpoint-set autosave. Each entry states the authored use rather than declaring a whole type owned by every level.
 - Classified the required `Vec2.x` and `Vec2.z` regroup coordinates as neutral geometry consumed by shared route/distance arithmetic, in `sharedRuntimeData`.
 - Typecheck and changed-file lint pass. The architecture ownership diagnostic decreased from 447 to 435 remaining fields; the architecture suite is still 18/19, and field-writer fixtures pass. The general guard is enforced but classification is incomplete, so the goal is not achieved.
+
+### Neutral geometry and motion state
+
+- Reviewed the shared ring-search, expanded-OBB clearance, and vehicle-body consumers. Classified twelve specific coordinate, hull-dimension, throttle, motion-state and overspeed-coefficient fields as neutral data, with per-field arithmetic-use justifications. VehicleBody fields have meaningful defaults on every body; clearance dimensions are required for every supplied hull.
+- Fixed field-label collisions for anonymous records nested in distinct class properties: containing property declarations now participate in canonical labels. The fixture proves `Settings.left.flag` and `Settings.right.flag` remain distinct. Neutral-data entries are checked against the discovered declarations so deleted or renamed fields cannot leave stale exemptions.
+- Remaining architecture diagnostics: 423 (down from 435). Architecture remains 18/19; field-writer fixtures, both TypeScript projects and changed-file lint pass. No runtime source changed in this step. Classification and the final green gate remain outstanding.

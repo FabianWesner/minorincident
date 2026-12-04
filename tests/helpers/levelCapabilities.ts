@@ -115,6 +115,18 @@ export const sharedLevelData: Readonly<Record<string, string>> = {
 
 /** Required coordinate components carry positions; all values are meaningful inputs to shared arithmetic. */
 export const sharedRuntimeData: Readonly<Record<string, string>> = {
+  'src/core/findClear.ts:Point.x': 'Every ring-search point supplies an x coordinate, added to the sampled horizontal offset.',
+  'src/core/findClear.ts:Point.z': 'Every ring-search point supplies a z coordinate, added to the sampled depth offset.',
+  'src/core/findClear.ts:Ring.startAngle': 'The ring-search angular origin offsets its trig samples; omission uses the common zero-angle origin.',
+  'src/sim/world/ClearanceVolumes.ts:ClearanceVolume.length': 'Every clearance hull supplies its length to the same expanded OBB distance calculation.',
+  'src/sim/world/ClearanceVolumes.ts:ClearanceVolume.width': 'Every clearance hull supplies its width to the same expanded OBB distance calculation.',
+  'src/sim/world/ClearanceVolumes.ts:ClearanceVolume.marginM': 'Every clearance hull supplies its expansion margin to the same OBB distance calculation.',
+  'src/sim/world/ClearanceVolumes.ts:ClearanceVolumes.footprint': 'The common clearance solver stores humanoid, quadruped and seated-pose dimensions, initialized to zero on every world.',
+  'src/sim/vehicles/VehicleBody.ts:DriveIntent.throttle': 'Every drive intent supplies a signed throttle axis multiplied by the common vehicle engine force.',
+  'src/sim/vehicles/VehicleBody.ts:VehicleBody.speed': 'Every vehicle body maintains its measured speed for the common steering and force calculations.',
+  'src/sim/vehicles/VehicleBody.ts:VehicleBody.forwardSpeed': 'Every vehicle body maintains its signed forward speed for reversing and engine taper calculations.',
+  'src/sim/vehicles/VehicleBody.ts:VehicleBody.steeringAngle': 'Every vehicle body maintains its steering angle for the common wheel-steering integration.',
+  'src/sim/vehicles/VehicleBody.ts:VehicleBody.overspeedDamp': 'Every vehicle body supplies an overspeed damping coefficient, initialized to zero and applied arithmetically to excess speed.',
   'src/sim/level/level.ts:Vec2.x': 'Every regroup position supplies its horizontal coordinate for distance and route calculations.',
   'src/sim/level/level.ts:Vec2.z': 'Every regroup position supplies its depth coordinate for distance and route calculations.',
 };

@@ -9,7 +9,7 @@ function fieldName(declaration: ts.Declaration, name: string, fallback: string):
       parts.unshift(owner.name.text);
       break;
     }
-    if (ts.isPropertySignature(owner) && owner.name) parts.unshift(owner.name.getText());
+    if ((ts.isPropertySignature(owner) || ts.isPropertyDeclaration(owner)) && owner.name) parts.unshift(owner.name.getText());
     owner = owner.parent;
   }
   const file = declaration.getSourceFile().fileName.replaceAll('\\', '/').split('/src/')[1];

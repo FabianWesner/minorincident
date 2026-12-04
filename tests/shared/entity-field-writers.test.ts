@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import ts from 'typescript';
-import { sharedRuntimeOwners, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
+import { sharedRuntimeOwners, sharedRecordFields, undeclaredSharedRuntimeFields } from '../helpers/sharedRuntimeOwners';
 import { entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
 
 test('detects a field written by one level including one with no shared reader', () => {
   const files: Record<string, string> = {
-    '/virtual/src/data/state.ts': 'export interface Survivor { resolve?: number; profile?: { armed: boolean } }',
+    '/virtual/src/data/state.ts': 'export class Settings { left: { flag: boolean } = { flag: false }; right: { flag: boolean } = { flag: false } } export interface Survivor { resolve?: number; profile?: { armed: boolean }; settings?: Settings }',
     '/virtual/src/sim/world/types.ts':
       "import type { Survivor } from '../../data/state'; export interface Brain { flag?: boolean; count: number; common: number; created?: number; assigned?: number; privateFlag?: boolean; projected?: boolean }; export interface EntitySnapshot { infected?: Brain; survivor?: Survivor; marker?: number }",
     '/virtual/src/levels/L8/writer.ts':
@@ -24,6 +24,9 @@ test('detects a field written by one level including one with no shared reader',
   const originalDirectoryExists = host.directoryExists?.bind(host);
   host.directoryExists = path => Object.keys(files).some(file => file.startsWith(`${path}/`)) || !!originalDirectoryExists?.(path);
   const program = ts.createProgram(Object.keys(files), options, host);
+  const declaredFields = new Set(sharedRecordFields(program, program.getTypeChecker()).values());
+  expect(declaredFields.has('src/data/state.ts:Settings.left.flag')).toBe(true);
+  expect(declaredFields.has('src/data/state.ts:Settings.right.flag')).toBe(true);
   const census = sharedRuntimeOwners(program);
   const created = 'src/sim/world/types.ts:Brain.created';
   expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), {})).toEqual([created]);

@@ -460,6 +460,12 @@ test('single-level writers of public world systems fields stay on the shared all
   const runtimeOwners = sharedRuntimeOwners();
   const program = architectureProgram();
   const recordFields = sharedRecordFields(program, program.getTypeChecker());
+  const knownFields = new Set(recordFields.values());
+  for (const [field, reason] of Object.entries(sharedRuntimeData)) {
+    expect(knownFields.has(field), `${field} neutral-data declaration still exists`).toBe(true);
+    expect(reason.length, `${field} neutral-data justification`).toBeGreaterThan(20);
+  }
+
   const declarations: Record<string, { readonly levels: readonly number[] }> = { ...levelSeams.runtimeFields };
   for (const [symbol, name] of entityFieldSymbols(program)) {
     const seam = (levelSeams.entityFields as Readonly<Record<string, { readonly levels: readonly number[] }>>)[name];
