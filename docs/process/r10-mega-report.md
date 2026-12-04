@@ -16,7 +16,7 @@ All behavior seams below have owner `[10]` and individual reasons in `src/sim/le
 
 | Conversion | Decision and implementation |
 | --- | --- |
-| Snapshot and disposal | L10-owned `LevelWorldServices.seams` / `stateSnapshot` adapters; new generic `LevelWorldServices.dispose` callback and `SnapshotSeam.afterMission` ordering marker are declared seams, owner `[10]`. L10 explicitly requests restoration after controller state, preserving the old order without a shared Mega slot Shared reset invokes it without a pursuit slot or presence check. |
+| Snapshot and disposal | L10-owned `LevelWorldServices.seams` / `stateSnapshot` adapters; the generic `LevelWorldServices.dispose` callback is a declared seam, owner `[10]`. The existing `LevelController.seams` hook publishes the pursuit adapter after world services, preserving checkpoint order without a new shared ordering field. Shared reset invokes it without a pursuit slot or presence check. |
 | Global movement and local notice | Seam: `hooks.actorPursuit`; L10 selects its courier target and coordinates close support with global movement. |
 | Attack start and update | Seams: `special.starting`, `special.updating`; L10 orchestrates pursuit policy using exported common lifecycle steps. |
 | Recovery and cancelled cooldowns | Seam: `special.recovering`; L10 writes existing actor deadlines. Generic held-actor release remains shared because ordinary Alpha grabs also use it. |
@@ -66,15 +66,15 @@ The synthetic fixture binding is separately declared as `SimWorld.level` in `run
 Only the five Mega exemption entries were changed in `tests/shared/architecture.test.ts`: scanner entries 13 → 8, exempted occurrences 37 → 14 (23 removed: 17 pursuit + 6 armour occurrences). No other architecture assertions were edited. Both values were counted against merged main `39861743`.
 
 - WIP saved at `054915c2`; merged `origin/main` at `39861743` with merge commit `260e78ab` before the final gates. Implementation committed in `11081c16`, with local tick-order and fixture-profile follow-ups `7ccfb00c` and `1a63a9bf`, then audio ownership `673e25c1` / `e3cc7ded`.
-- `npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.sim.json`: pass; receipts `/tmp/r10-mega-final-tsc12.log` and `/tmp/r10-mega-final-tsc-sim12.log`.
-- `npm run -s lint`: 0 errors / 118 existing warnings, `/tmp/r10-mega-final-lint12.log`.
-- `npx tsx tools/qa/lint-ratchet.ts`: pass, 1910 files; max-lines 1, max-lines-per-function 117, unchanged. `/tmp/r10-mega-final-ratchet12.log`. The pursuit stays within the existing 800-line source ceiling.
+- `npx tsc --noEmit -p tsconfig.json` and `-p tsconfig.sim.json`: pass; receipts `/tmp/r10-mega-final-tsc14.log` and `/tmp/r10-mega-final-tsc-sim14.log`.
+- `npm run -s lint`: 0 errors / 118 existing warnings, `/tmp/r10-mega-final-lint14.log`.
+- `npx tsx tools/qa/lint-ratchet.ts`: pass, 1910 files; max-lines 1, max-lines-per-function 117, unchanged. `/tmp/r10-mega-final-ratchet14.log`. The pursuit stays within the existing 800-line source ceiling.
 - `npx vitest run tests/shared/architecture.test.ts tests/engine/infected-ai.test.ts --maxWorkers=2`: 24/24 pass (including 19 architecture checks), `/tmp/r10-mega-final-architecture9.log`. Render contracts also pass. Direct Scene Lab smoke checks: bare roaming profile and retained campaign profile both pass, `/tmp/r10-mega-fixture-smoke2.log`.
 - Final architecture + audio/core: 29/29 pass, `/tmp/r10-mega-final-audio-tests2.log`; this also verifies removal of the obsolete shared-reader declaration for the L10-owned saved grab identity.
 - Strict L1–L5: 30/30 identical, exit 0, `/tmp/r10-mega-final-fingerprint-first7.log` (completed before starting the second half).
-- Full remote engine/shared batch: 66 files / 335 tests, initially 331 passed and 4 failed (`/tmp/r10-mega-final-remote5.log`). The failures were two wall-clock timeouts, an unbound Mega health-bar fixture, and the checkpoint ordering fixture. The bar fixture now explicitly supplies L10 presentation; assertions are unchanged. The snapshot adapter now declares its historical restore order.
+- Full remote engine/shared batch: 66 files / 335 tests, initially 331 passed and 4 failed (`/tmp/r10-mega-final-remote5.log`). The failures were two wall-clock timeouts, an unbound Mega health-bar fixture, and the checkpoint ordering fixture. The bar fixture now explicitly supplies L10 presentation; assertions are unchanged. The snapshot adapter now uses the existing controller seam hook for its historical restore order.
 - Required isolated remote reruns: L4 contact 11/11, exit 0 (`/tmp/r10-mega-final-contact-remote.log`); navigation + checkpoint ownership 5/5, exit 0 (`/tmp/r10-mega-final-navigation-remote2.log`). Thus all 335 tests are covered by passing runs; the aggregate batch was not rerun. No timeout increases.
-- Final architecture + checkpoint ownership: 20/20, `/tmp/r10-mega-final-checkpoint-arch2.log`.
+- Final controller-hook implementation: architecture, checkpoint ownership and save/progression 33/33, `/tmp/r10-mega-final-controller-tests.log`; L10 strict fingerprints 6/6 identical, `/tmp/r10-mega-final-controller-fingerprint.log`. The pursuit checkpoint adapter is published by the existing `LevelController.seams` hook; no new shared ordering flag remains.
 - Initial second-half fingerprint found L7 empty and all L9 cases diverging. Exact-state comparison against a clean main `39861743` checkout identified generic grab release and the staged L9 actor subtype. The fixes restore exact L7 tick-480 and L9 tick-1 states; the temporary main checkout was removed. No baseline re-record.
 - Pending: final L6–L10 strict fingerprint comparison, `/tmp/r10-mega-final-fingerprint-second12.log`.
 

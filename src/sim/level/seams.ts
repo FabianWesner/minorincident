@@ -421,7 +421,7 @@ export const levelSeams = {
           levels: [8, 10],
           reason: 'L8,10 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.',
         },
-        seams: { levels: [8, 9], reason: 'L8,9 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
+        seams: { levels: [8, 9, 10], reason: 'L8 and L9 publish their owned checkpoints; L10 restores its persistent pursuit after world-service state through this controller lifecycle callback.' },
         stateSnapshot: { levels: [8, 9], reason: 'L8,9 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         end: { levels: [9], reason: 'L9 finishes its crossing result transition.' },
         worldFlag: { levels: [10], reason: 'L10 answers shared live world-flag queries from its finale state.' },

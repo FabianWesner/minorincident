@@ -17,7 +17,7 @@ import { publishEncounterResidency } from './encounters/residency';
 import { cureRackCapacity, cureRackPickups } from './data/story';
 import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { level10Preset } from './preset';
-import type { LevelController, LevelInteraction, LevelPackage } from '../../sim/level/level';
+import type { LevelController, LevelInteraction, LevelPackage, SnapshotSeam } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
 import type { Anchor } from '../../sim/missions/types';
 import type { DistrictWorld } from '../../sim/world/DistrictWorld';
@@ -63,7 +63,6 @@ function installWorld(world: SimWorld): void {
   const pursuit = installMegaPursuit(world, { route: curePursuitRoute, profile: megaProfiles.armouredTrail });
   services.pursuitSystem = pursuit;
   services.pursuit = {
-    afterMission: true,
     snapshot: () => pursuit.snapshot(),
     ticks: pursuit.ticks,
     restore(snapshot, respawn = true) {
@@ -102,7 +101,13 @@ export class L10Controller implements LevelController {
   constructor(
     readonly level: LevelTenFinale,
     private readonly mission: Mission,
-  ) {}
+  ) {
+    l10Services(mission.world!).controllerOwnsPursuit = true;
+  }
+  seams(): Record<string, SnapshotSeam> {
+    const pursuit = l10Services(this.mission.world!).pursuit;
+    return pursuit ? { megaPursuit: pursuit } : {};
+  }
   /** From 8 s into the cure front the epilogue holds the courier's input (credits skip through it) until it is done. */
   story(): StoryShot | null {
     const { cureFront, epilogue } = this.mission.state;

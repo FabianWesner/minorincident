@@ -9,13 +9,14 @@ export class L10Services implements LevelWorldServices {
   profile: import('./mega/profile').MegaProfile | null = null;
   pursuit: SnapshotSeam | null = null;
   pursuitSystem: MegaPursuit | null = null;
+  controllerOwnsPursuit = false;
   dispose(): void {
     this.pursuitSystem?.dispose();
   }
   seams(): Record<string, SnapshotSeam> {
     return {
       ...(this.encounters ? { l10Encounters: this.encounters } : {}),
-      ...(this.pursuit ? { megaPursuit: this.pursuit } : {}),
+      ...(this.pursuit && !this.controllerOwnsPursuit ? { megaPursuit: this.pursuit } : {}),
     };
   }
   stateSnapshot(): Record<string, unknown> {
