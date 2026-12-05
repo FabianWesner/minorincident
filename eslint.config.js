@@ -314,7 +314,7 @@ const levelIds = {
           ImportDeclaration: node => check(node.source, node.source.value),
           ExportNamedDeclaration: node => node.source && check(node.source, node.source.value),
           ExportAllDeclaration: node => check(node.source, node.source.value),
-          ImportExpression: node => check(node.source, node.source.value),
+          ImportExpression: node => check(node.source, node.source.type === 'TemplateLiteral' ? node.source.quasis[0]?.value.cooked : node.source.value),
           TSImportType: node => check(node.source, node.source?.value),
         };
       },
@@ -326,7 +326,14 @@ const levelIds = {
         const owner = /(?:^|\/)L(10|[1-9])\//.exec(file)?.[1];
         if (!owner) return {};
         const other = new RegExp(`^(?:l(?!${owner}(?:[.-]|\\d+\\/))(?:[1-9]|10)[.-]|L(?!${owner}\\b)(?:[1-9]|10)-)`, 'i');
-        return { ...levelIds.rules['no-level-path'].create(context), Literal(node) { if (typeof node.value === 'string' && other.test(node.value)) context.report({ node, message: `Level ${owner} cannot name another level's ids.` }); } };
+        const checkId = (node, value) => {
+          if (typeof value === 'string' && other.test(value)) context.report({ node, message: `Level ${owner} cannot name another level's ids.` });
+        };
+        return {
+          ...levelIds.rules['no-level-path'].create(context),
+          Literal: node => checkId(node, node.value),
+          TemplateLiteral: node => checkId(node, node.quasis[0]?.value.cooked),
+        };
       },
     },
     // A level package comparing its own level or mission-def id is redundant: it runs only for that package, and the

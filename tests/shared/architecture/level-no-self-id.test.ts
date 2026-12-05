@@ -114,10 +114,12 @@ test('tools and debug reject every level package path syntax except declared com
 
 test('level/no-cross-level catches foreign level prefixes in a level folder', async () => {
   const eslint = new ESLint();
-  for (const code of ["const event = 'l7.follower-alarm';", "const row = 'L2-12';"]) {
+  for (const code of ["const event = 'l7.follower-alarm';", "const row = 'L2-12';", "const event = `l7.follower-alarm`;", "const event = `l7.${suffix}`;"]) {
     const [result] = await eslint.lintText(code, { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
     expect(result.messages.some(message => message.ruleId === 'level/no-cross-level'), code).toBe(true);
   }
+  const [dynamicImport] = await eslint.lintText('const load = import(`../L7/runner`);', { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
+  expect(dynamicImport.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(true);
   const [bot] = await eslint.lintText("import '../L10/bot'; const event = 'l10.alarm';", { filePath: 'src/debug/bot/levels/L1/bot.ts' });
   expect(bot.messages.filter(message => message.ruleId === 'level/no-cross-level')).toHaveLength(2);
   const [own] = await eslint.lintText("const event = 'l5.cellar';", { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
