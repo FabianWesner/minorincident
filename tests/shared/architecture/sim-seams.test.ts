@@ -16,6 +16,15 @@ test('runtime owner value defaults and unattributable write shapes have negative
 test('declared level seams are discovered on their real events and public commands', () => {
   const discovered = levelSeamOwners();
   for (const [kind, entries] of Object.entries(levelSeams)) {
+    if (kind === 'campaignEntries') {
+      for (const [name, seam] of Object.entries(levelSeams.campaignEntries)) {
+        expect(seam.source, `${name} source`).toMatch(/^L(?:[1-9]|10)$/);
+        expect(seam.destination, `${name} destination`).toMatch(/^L(?:[1-9]|10)$/);
+        expect(seam.source).not.toBe(seam.destination);
+        expect(seam.reason.trim().length, `${name} campaign reason`).toBeGreaterThan(20);
+      }
+      continue;
+    }
     if (kind === 'crossLevelFields') {
       for (const [field, seam] of Object.entries(entries)) {
         expect(seam.declaringLevel, `${field} declaring level`).toBeGreaterThanOrEqual(1);
