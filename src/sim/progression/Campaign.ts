@@ -277,6 +277,16 @@ export function preset(name: ProgressionPreset, previous?: CampaignSave | null):
   return make(previous);
 }
 
+/** Campaign history for a standalone entry, before `steps` preceding transitions.
+ * Callers name their own entry; campaign order resolves the giving package. */
+export function precedingCampaignEntry(entry: LevelId, steps = 1, applyExit = false): CampaignSave {
+  const from = levelAt(levelNumber(entry) - steps);
+  if (!from) throw new Error('Campaign entry has no preceding level');
+  const save = startCampaign(from);
+  if (applyExit) levelPackage(from)?.campaign.handedOver?.(save);
+  return save;
+}
+
 /** Preset building block: the campaign as level `from` hands it on at its exit (its preset, then its `handedOver` hook). */
 export function handedOverFrom(from: LevelId): CampaignSave {
   const save = preset(`${from}-default`);

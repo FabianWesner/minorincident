@@ -17,6 +17,11 @@ export interface RadioTuning {
  * is trimmed while it plays, so the two never fight. Everything goes through the existing `vehicles` bus (mixer and master apply).
  */
 export class BusRadio {
+  /** The licensed radio recording, also used by offline production-graph renders. */
+  static recordingUrl(format: string): string {
+    return assetUrl(`/assets/audio/score-calm-L1.${format}`);
+  }
+
   private media: HTMLAudioElement | null = null;
   private readonly gain: GainNode;
   private readonly high: BiquadFilterNode;
@@ -45,7 +50,7 @@ export class BusRadio {
     const media = new Audio();
     media.preload = 'auto';
     media.loop = true;
-    media.src = assetUrl(`/assets/audio/score-calm-L1.${media.canPlayType('audio/webm; codecs="opus"') ? 'webm' : 'm4a'}`);
+    media.src = BusRadio.recordingUrl(media.canPlayType('audio/webm; codecs="opus"') ? 'webm' : 'm4a');
     this.context.createMediaElementSource(media).connect(this.high);
     return (this.media = media);
   }
