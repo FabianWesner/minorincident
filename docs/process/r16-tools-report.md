@@ -85,3 +85,5 @@ The shared facility alarm bell is registered independently of level audio at its
 Fixed positional argument parsing in the moved production probe and player animation capture: when no `--level` flag is present, the first positional URL or output directory is now retained. Both help paths, focused ESLint, and application typecheck pass.
 
 L5 station collider selection now derives the source prefix from the authored subway station placement and the destination prefix from the cloned placement, removing two foreign ID literals. On the checked-in D-FAIR layout, complete old and new L5 layout JSON SHA-256 values match (`5e847f661807f4b8d79b1200502c5dddec1349ecf65bfc64d3a4454fce7212ea`). Focused ESLint and application typecheck pass.
+
+L7 no longer names L5 station or cue IDs. The declared aftermath layout contribution now owns the predicate for retiring its temporary placements; L7 applies that predicate during district retirement. The complete old and new L7 D-FAIR layout outputs hash identically (`8e24c3038c5730617535a92a203aa994377e36cb261d23a3d4715684d13db9f1`). Both TypeScript projects, focused ESLint and architecture tests (41/41) pass.

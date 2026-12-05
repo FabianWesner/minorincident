@@ -313,6 +313,11 @@ export function levelFiveLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   });
 }
 
+/** The inherited station and rescue signs expire when a later district reuses this aftermath. */
+export function retiresAftermathPlacement(placement: Placement): boolean {
+  return placement.id === 'l5-station' || placement.id.startsWith('l5-cue-');
+}
+
 /** The L5 anchors: the moved cellar, the metro shutter, the cellar yard and the five hiding places. */
 function placeL5Anchors(layout: DistrictLayout): void {
   // The 180° supermarkets share the north/south plaza row. The rebuilt

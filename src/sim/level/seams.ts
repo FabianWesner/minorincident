@@ -226,7 +226,7 @@ export const levelSeams = {
   },
   packageMembers: {
     entityTicks: { levels: [10], reason: 'L10 supplies pursuit actor deadlines for every entity restore path.' },
-    aftermathLayout: { levels: [5], reason: 'The aftermath package supplies its reusable damaged-district layout.' },
+    aftermathLayout: { levels: [5], reason: 'The aftermath package supplies its reusable damaged-district layout and identifies its temporary placements when the next district retires them.' },
     actorTicks: { levels: [8], reason: 'The zoo package supplies tick-field rebasing for its actor state.' },
   },
   vehiclePort: {
