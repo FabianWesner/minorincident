@@ -9,6 +9,7 @@ import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel,
 import { lastLevelNumber, levelAt, type CarriedActorView } from '../level/level';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
+import { missionStatKeys } from '../missions/types';
 export const SAVE_KEY = 'minor-incident.campaign';
 /** The saved level owns the codec for its mid-level checkpoint. */
 function resumeCodec(id: string): NonNullable<import('../level/level').LevelCampaign['resume']> {
@@ -452,7 +453,7 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
         ([id, result]) =>
           !isLevelId(id) ||
           !isSaveRecord(result) ||
-          ![result.time, result.kills, result.knockdowns, result.damage, result.deaths, result.rescued].every(
+          !missionStatKeys.map(key => result[key]).every(
             value => typeof value === 'number' && Number.isFinite(value) && value >= 0,
           ) ||
           !isSaveStringArray(result.optionalObjectives),

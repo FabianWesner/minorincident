@@ -14,7 +14,7 @@ import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
 import { dHypot } from '../../core/deterministicMath';
-import { raiseEscortAlarm } from '../../sim/npc/escortAlarm';
+import { installEscortAlarm } from '../../sim/npc/escortAlarm';
 import { prepareNav, shelterSurvivor, spawnHeadlamp } from './subway/survivors';
 import { spawnReservation, spawnSite, breach, abandon, startWalking } from './subway/waves';
 import { shelterPhase, retreatPause, entryArrivals, retreatWave, retreatGates, retreatCheckpoints } from './subway/phases';
@@ -22,21 +22,13 @@ import { shelterPhase, retreatPause, entryArrivals, retreatWave, retreatGates, r
 /** Beat controller; all mutable state is checkpointed on the mission. Infection remains the shared outbreak system. */
 export class LevelSixSubway {
   private readonly hatchBlockers = new Set<number>();
+  private readonly escortAlarm: (entity: EntitySnapshot, kind: 'attack' | 'lost') => void;
   constructor(readonly mission: Mission) {
-    for (const type of ['infected.attack', 'civilian.grabbed'] as const)
-      mission.world.events.on(type, event => {
-        if (event.type !== 'infected.attack' && event.type !== 'civilian.grabbed') return;
-        const target = mission.world.entities.get(event.targetId),
-          row = this.s?.survivors.find(r => r.id === target?.id && (r.status === 'following' || r.status === 'shelter'));
-        if (target && row) this.alarm(target, 'attack');
-      });
+    this.escortAlarm = installEscortAlarm(mission.world, () => this.s && ({ survivors: this.s.survivors, alarm: this.s.alarm, setAlarm: alarm => { this.s.alarm = alarm; } }),
+      { wait: 'Wait!', attack: 'Survivor under attack! Turn back!', lost: 'Survivor lost!' });
   }
   alarm(e: EntitySnapshot, kind: 'attack' | 'lost'): void {
-    const result = raiseEscortAlarm(this.s.alarm, e, this.w.tick, 'l6', kind,
-      kind === 'lost' ? 'Survivor lost!' : 'Survivor under attack! Turn back!');
-    if (!result) return;
-    this.s.alarm = result.state;
-    this.w.events.emit(result.event);
+    this.escortAlarm(e, kind);
   }
 
   get w() {

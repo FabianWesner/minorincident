@@ -1,6 +1,6 @@
 import { isSanctuaryHeavy } from './data/gate';
 import { actionTraits } from '../../data/actions/catalog';
-import { transactArsenal } from '../../sim/progression/arsenal';
+import { transactArsenal } from '../../sim/arsenal';
 import { restoreSelectedAction } from '../../sim/progression/selection';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import type { SimWorld } from '../../sim/root/SimWorld';

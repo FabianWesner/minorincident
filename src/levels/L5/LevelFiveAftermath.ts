@@ -13,7 +13,7 @@ import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnCorpse, spawnMedkits } from '../../sim/missions/kit/props';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { raiseEscortAlarm } from '../../sim/npc/escortAlarm';
+import { installEscortAlarm } from '../../sim/npc/escortAlarm';
 
 const NEVER = Number.MAX_SAFE_INTEGER;
 const fresh = (): L5State => ({
@@ -52,25 +52,20 @@ const fresh = (): L5State => ({
 export class LevelFiveAftermath {
   /** The lowest gloom reached so far: a checkpoint restore never brightens the sunset again. */
   private lowest = 1;
+  private readonly escortAlarm: (entity: EntitySnapshot, kind: 'attack' | 'lost') => void;
   constructor(private readonly mission: Mission) {
-    for (const type of ['infected.attack', 'civilian.grabbed'] as const)
-      mission.world.events.on(type, event => {
-        if (event.type !== 'infected.attack' && event.type !== 'civilian.grabbed') return;
-        const target = mission.world.entities.get(event.targetId),
-          row = this.s?.survivors.find(r => r.id === target?.id && r.status === 'following');
-        if (target && row) this.alarm(target, 'attack');
-      });
+    this.escortAlarm = installEscortAlarm(mission.world, () => this.s && ({
+      survivors: this.s.survivors.filter(row => row.status === 'following'),
+      alarm: this.s.alarm,
+      setAlarm: alarm => { this.s.alarm = alarm; },
+    }), { wait: 'Wait!', attack: 'Survivor under attack! Turn back!', lost: 'Survivor lost!' });
     // Any courier swing or shot marks her as fighting (l5.idleCall only answers a courier who neither moves nor attacks).
     mission.world.events.on('combat.attack', event => {
       if (event.type === 'combat.attack' && event.sourceId === 1 && this.s) this.s.courierAttackAt = event.tick;
     });
   }
   private alarm(e: EntitySnapshot, kind: 'attack' | 'lost'): void {
-    const result = raiseEscortAlarm(this.s.alarm, e, this.world.tick, 'l5', kind,
-      kind === 'lost' ? 'Survivor lost!' : 'Survivor under attack! Turn back!');
-    if (!result) return;
-    this.s.alarm = result.state;
-    this.world.events.emit(result.event);
+    this.escortAlarm(e, kind);
   }
 
   private get s(): L5State {
