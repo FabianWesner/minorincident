@@ -1,3 +1,4 @@
+import { levelSeams } from '../level/seams';
 import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
@@ -289,11 +290,10 @@ export function precedingCampaignEntry(entry: LevelId, applyExit = false): Campa
   return save;
 }
 
-/** The immediate predecessor in campaign order. */
-export function previousCampaignLevel(entry: LevelId): LevelId {
-  const previous = levelIds[levelIds.indexOf(entry) - 1];
-  if (!previous) throw new Error(`${entry} has no preceding level`);
-  return previous;
+/** Standalone campaign entries with an explicitly declared source and destination. */
+export function declaredCampaignEntry(name: keyof typeof levelSeams.campaignEntries): CampaignSave {
+  const seam = levelSeams.campaignEntries[name];
+  return startCampaign(seam.source);
 }
 
 /** Preset building block: the campaign as level `from` hands it on at its exit (its preset, then its `handedOver` hook). */

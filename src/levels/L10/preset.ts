@@ -1,12 +1,12 @@
 /** Level 10's campaign preset (`LevelCampaign.preset`). */
-import { handedOverFrom, previousCampaignLevel } from '../../sim/progression/Campaign';
+import { declaredCampaignEntry } from '../../sim/progression/Campaign';
 import { catalog } from '../../data/actions/catalog';
 
 /** The campaign at the start of this level: the crossing's hand-over committed. The crash loses every non-ability weapon (the
  *  axe included) like the real hand-over, keeping the upgrade history and outfit tier of the pre-crash arsenal; the level
  *  starts unarmed (fists). */
 export function level10Preset() {
-  const save = handedOverFrom(previousCampaignLevel('L10'));
+  const save = declaredCampaignEntry('finaleStart');
   const lostWeapons = save.ownedActions.filter(id => catalog[id].category !== 'ability');
   save.completedLevels = 9;
   save.unlockedLevel = 10;

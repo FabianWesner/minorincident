@@ -8,6 +8,12 @@ import { runtimeFieldSeams } from './runtimeFieldSeams';
  */
 export const levelSeams = {
   runtimeFields: runtimeFieldSeams,
+  campaignEntries: {
+    finaleStart: {
+      source: 'L8', destination: 'L10',
+      reason: 'The standalone finale starts with the zoo campaign arsenal before the crossing strips it, retaining the rocket launcher in the lost-weapons history.',
+    },
+  },
   entityFields: {
     'infected.alphaSpecialStarted': { levels: [10], reason: 'L10 resets its pursuer attack cadence at scripted phase boundaries.' },
     'infected.specialCooldowns': { levels: [10], reason: 'L10 retains the cooldown of a pursuit attack cancelled during its telegraph.' },
