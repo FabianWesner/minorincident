@@ -3,8 +3,9 @@ import { publishCombatStaging } from './combatStaging';
 import { cureEscapeGaps, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
 import { megaAlpha } from './mega/constants';
 import { cure } from './district';
-import { allyState } from '../../sim/npc/types';
+import { allyState, isHealthySurvivor } from '../../sim/npc/types';
 import { armyAllies } from '../../data/allyRoster';
+import { finaleRoster } from '../../sim/progression/Campaign';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Mission } from '../../sim/missions/Mission';
 import { cureFinaleCheckpoints } from './mission';
@@ -22,13 +23,9 @@ export class LevelTenStory {
   private savedSam(): EntitySnapshot | undefined {
     const save = this.mission.world.systems.progression?.campaign;
     const research = save?.crossingHandover?.researchCompanion;
-    if (research)
-      return research.civilian?.survivor?.key === 'sam' && research.health.current > 0 && !research.infection && !research.infected
-        ? research
-        : undefined;
-    const roster =
-      save?.crossingHandover?.shelteredPassengers ?? save?.results?.L8?.escapedSurvivors ?? save?.results?.L7?.escapedSurvivors ?? [];
-    return roster.find(e => e.civilian?.survivor?.key === 'sam' && e.health.current > 0 && !e.infection && !e.infected);
+    if (research) return research.civilian?.survivor?.key === 'sam' && isHealthySurvivor(research) ? research : undefined;
+    const roster = save ? (finaleRoster(save) ?? []) : [];
+    return roster.find(e => e.civilian?.survivor?.key === 'sam' && isHealthySurvivor(e));
   }
   private say(id: string, duration = 300): void {
     const { state, world } = this.mission;

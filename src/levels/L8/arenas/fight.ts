@@ -5,6 +5,7 @@ import { arenaBoss, carrierTarget, clearCarrierTarget, setBossScattered, setCarr
  */
 import { l8BossArenas, l8EncounterGates, l8Route, inRect } from '../data/bosses';
 import type { EntitySnapshot } from '../../../sim/world/types';
+import { isHealthySurvivor } from '../../../sim/npc/types';
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import { dist } from '../../../core/maths';
 import { l8Of } from '../access';
@@ -29,7 +30,7 @@ export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8Boss
     ...l8Of(arenas.mission)!.followers(),
     ...[cast.haleId, cast.reyesId, ...cast.guards]
       .map(id => w.entities.get(id))
-      .filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && !e.infection && e.passengerOf === undefined),
+      .filter((e): e is EntitySnapshot => isHealthySurvivor(e) && e.passengerOf === undefined),
   ];
   // A body still standing in the entry doorway counts as inside: shutting the gate on it pushes it back into the cage
   // (c1-fix: the corgi stepping out past the gate line was shoved back in by the closing barrier and stayed trapped).

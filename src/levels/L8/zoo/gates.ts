@@ -10,7 +10,7 @@ import { l8PlazaCell, l8Route, inRect } from '../data/bosses';
 import type { Anchor } from '../../../sim/missions/types';
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { EntitySnapshot } from '../../../sim/world/types';
-import type { Point } from '../../../sim/npc/types';
+import { isHealthySurvivor, type Point } from '../../../sim/npc/types';
 import { dist as distance } from '../../../core/maths';
 import { navFor } from '../../../sim/steering/grids';
 import { nearestReachableCell } from '../../../sim/steering/steer';
@@ -89,7 +89,7 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
     const target =
       targetId === 1 && controller.protecting()
         ? [...controller.followers(), w.entities.get(1)!]
-            .filter(e => e.health.current > 0 && !e.infection && !e.infected)
+            .filter(isHealthySurvivor)
             .sort((a, b) => distance(at, a.transform) - distance(at, b.transform))[0]
         : undefined;
     const pursuedTarget = target?.id ?? targetId;

@@ -85,6 +85,14 @@ export interface LevelCarryIn {
   carriedCompanion?: EntitySnapshot;
 }
 
+/** Shared-validated fields of a carried actor offered to a level's zero-health admission rule. */
+export interface CarriedActorView {
+  readonly archetype: string;
+  /** The serialized vehicle component when the record has one; the level inspects its own fields. */
+  readonly vehicle?: Readonly<Record<string, unknown>>;
+  readonly health: { readonly current: number; readonly max: number };
+}
+
 /** Everything the engine knows about one level. Registered once per process by src/levels/install.ts. */
 /** View-side members of a level package, declared by src/presentation/levelPresentation.ts (`presentation`) through
  * module augmentation, so the sim contract names no view type. */
@@ -297,8 +305,9 @@ export interface LevelAllyHooks {
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
-  /** Optional authored survivor roster for campaign credits; undefined retains the ordinary result roster. */
-  creditsSurvivors?(save: CampaignSave): string[] | undefined;
+  /** The actor roster this level handed over to the finale; undefined contributes no roster. The highest level number
+   *  with a contribution wins (the shared campaign carry-in reads it through `finaleRoster`). */
+  handedOverSurvivors?(save: CampaignSave): readonly EntitySnapshot[] | undefined;
   /** Racks per side at this level's start. */
   readonly rackSize: number;
   /** The authored weapons each rack starts with (empty = the fists / the kick). Carried saves and pickups never expand a
@@ -325,7 +334,7 @@ export interface LevelCampaign {
   /** Whole-save validation this level owns beyond its own record (a committed hand-over); false rejects the save. */
   validSave?(save: CampaignSave): boolean;
   /** Whether this level's typed save codec admits a zero-health actor in its carried transport. */
-  admitsZeroHealthTransportActor?(actor: EntitySnapshot): boolean;
+  admitsZeroHealthTransportActor?(actor: CarriedActorView): boolean;
   /** loadComposition arguments from the campaign save (aftermath, carried survivors, companion). */
   carryIn?(campaign: CampaignSave | null | undefined): LevelCarryIn;
   /** Called after the campaign is applied and before the mission graph loads (prepares its encounters; begin() prepares again). */

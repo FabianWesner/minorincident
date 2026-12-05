@@ -15,7 +15,7 @@ import { level9Rules } from './rules';
 import { level9Hooks } from './hooks';
 import { LevelNineCrash } from './LevelNineCrash';
 import { levelNineMission } from './mission';
-import { commitCrossingHandover, crossingCreditSurvivors } from './crossingHandover';
+import { commitCrossingHandover } from './crossingHandover';
 import { l9CrashRecord } from './save';
 import { validCrossingHandover } from './handoverSave';
 import { l9Of } from './access';
@@ -130,9 +130,9 @@ export const levelNine: LevelPackage = {
   /** The APC repair is an interact action outside the shared interactables. */
   shell: { touchInteract: world => l9Of(world.systems.missions)?.driving.canRepair() === true },
   campaign: {
-    admitsZeroHealthTransportActor: actor => !!vehicleTraits(actor.archetype)?.armoured &&
-      actor.vehicle?.floor === true && actor.health.current === 0,
-    creditsSurvivors: crossingCreditSurvivors,
+    admitsZeroHealthTransportActor: actor =>
+      !!vehicleTraits(actor.archetype)?.armoured && actor.vehicle?.floor === true && actor.health.current === 0,
+    handedOverSurvivors: save => save.crossingHandover?.shelteredPassengers,
     rackSize: 4,
     startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
     preset: level9Preset,

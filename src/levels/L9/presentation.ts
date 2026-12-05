@@ -12,8 +12,8 @@ export const levelNinePresentation: LevelPresentation = {
       return { rate: (heavy ? 5 : 2) * (low ? 0.5 : 1), size: heavy ? 1.8 : 0.65,
         shade: heavy ? 0.22 : 0.5, trail: (heavy ? 1.4 : 0.7) * (low ? 0.5 : 1) };
     },
-    damageEffects: (entity, feedback, ordinary) => {
-      if (!entity?.vehicle?.floor && !feedback.floor) ordinary();
+    damageEffects: (entity, ordinary) => {
+      if (!entity?.vehicle?.floor) ordinary();
     },
     headlightsExpected: entity => (entity.vehicle?.stage ?? 0) < 3,
     durabilityReadout: (entity): VehicleDurabilityReadout | undefined => {

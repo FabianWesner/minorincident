@@ -1,4 +1,5 @@
 import type { SimWorld } from '../../sim/root/SimWorld';
+import { isHealthySurvivor } from '../../sim/npc/types';
 import { dHypot } from '../../core/deterministicMath';
 import { l8Of } from './access';
 
@@ -12,7 +13,7 @@ export function zooSoldier(world: SimWorld, line: string, until: number): number
   const guards = zoo && player
     ? [...zoo.guards, zoo.reyesId, zoo.haleId].flatMap(id => {
         const actor = world.entities.get(id);
-        return actor?.civilian && !actor.hidden && actor.health.current > 0 && !actor.infection && !actor.infected
+        return actor?.civilian && !actor.hidden && isHealthySurvivor(actor)
           ? [{ id, distance: dHypot(actor.transform.x - player.x, actor.transform.z - player.z) }] : [];
       }).sort((a, b) => a.distance - b.distance || a.id - b.id)
     : [];

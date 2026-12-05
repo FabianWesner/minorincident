@@ -4,7 +4,7 @@ import { l9Course as cfg, l9SetPieceTuning } from './data';
 import { survivorRoster } from '../../data/survivorRoster';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { updateAlly } from '../../sim/outbreak/Allies';
-import { allyState } from '../../sim/npc/types';
+import { allyState, isHealthySurvivor } from '../../sim/npc/types';
 import { emitEngine } from '../../sim/vehicles/EngineSound';
 import type { Mission } from '../../sim/missions/Mission';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -175,7 +175,6 @@ export const handoffWaves = [
 const busCalloutTicks = 240;
 /** The chasing bus brakes this far before the evacuation gate once the hand-off has started. */
 export const busGateStopM = 14;
-export const alive = (e: EntitySnapshot | undefined): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && !e.infection;
 
 /** L9's physical road challenges, exposed hatch defense and visible bridgehead handoff. */
 export class LevelNineDriving {
@@ -254,7 +253,7 @@ export class LevelNineDriving {
       }
     s.roster = (vehicle.passengers ?? []).map(p => p.id).filter(id => !!w.entities.get(id)?.civilian);
     s.samId =
-      s.roster.find(id => alive(w.entities.get(id)) && ['sam', 'reyes'].includes(w.entities.get(id)?.civilian?.survivor?.key ?? '')) ?? 0;
+      s.roster.find(id => isHealthySurvivor(w.entities.get(id)) && ['sam', 'reyes'].includes(w.entities.get(id)?.civilian?.survivor?.key ?? '')) ?? 0;
     s.megaId = w.systems.infected!.spawn('infected.alpha', { x: -430, z: 0 }, { state: 'chase', variant: 'inf.mega-alpha', offNav: true });
     const mega = w.entities.get(s.megaId)!;
     mega.hidden = true;
@@ -575,7 +574,7 @@ export class LevelNineDriving {
     }
     if (!s.boardersCalled && car.entity.vehicle!.attached.length) {
       s.boardersCalled = true;
-      if (s.roster.some(id => alive(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'mia')) this.line('L9.clingers');
+      if (s.roster.some(id => isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'mia')) this.line('L9.clingers');
     }
     if (!s.route && p.x > -340) {
       s.route = p.z < -150 ? 'road' : p.z > 120 ? 'countryside' : 'dry-shortcut';
@@ -640,7 +639,7 @@ export class LevelNineDriving {
     this.poseHatch();
     for (const id of this.hatch ? s.roster : []) {
       const e = w.entities.get(id);
-      if (alive(e) && e.civilian?.ally) updateAlly(w, e, (a, b, target) => w.systems.combat!.query.visible(a, b, target), this.hatch);
+      if (isHealthySurvivor(e) && e.civilian?.ally) updateAlly(w, e, (a, b, target) => w.systems.combat!.query.visible(a, b, target), this.hatch);
     }
   }
   updateDialogue(): void {
@@ -775,7 +774,7 @@ export class LevelNineDriving {
       tick = this.w.tick;
     if (s.evacuationAt !== null && !s.evacuationDone) {
       // l9-evac-redesign: one line says what is happening, what to do and exactly how long: the gate countdown never stretches.
-      const living = s.roster.filter(id => id !== s.samId && alive(this.w.entities.get(id))).length;
+      const living = s.roster.filter(id => id !== s.samId && isHealthySurvivor(this.w.entities.get(id))).length;
       const remaining = Math.max(0, cfg.evacuation.defendTicks - (tick - s.evacuationAt)),
         seconds = Math.ceil(remaining / 60);
       const filled = Math.ceil((remaining / cfg.evacuation.defendTicks) * 10),
