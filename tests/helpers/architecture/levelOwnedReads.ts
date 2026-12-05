@@ -64,10 +64,12 @@ export function sharedLevelReads(
     function check(node: ts.Node, candidate: ts.Symbol | undefined): void {
       if (!candidate) return;
       const symbol = architectureRootSymbol(checker, candidate);
+      if (!levelOwned(symbol) && !invocationFiles.has(symbol)) return;
       const declarations = symbol.declarations ?? [];
       const levelFiles = [...new Set(declarations.map(d => d.getSourceFile().fileName.replaceAll('\\', '/'))
         .filter(file => file.includes('/src/levels/')))];
       const invocation = invocationFiles.get(symbol);
+      if (!levelFiles.length && invocation === undefined) return;
       const currentLevel = Number(path.match(/\/src\/levels\/L(\d+)\//)?.[1]);
       const declaredLevels = entityFieldOwnerLevels(checker, symbol);
       let access: ts.Node = node;
