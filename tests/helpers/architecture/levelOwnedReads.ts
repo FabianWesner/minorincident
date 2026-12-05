@@ -20,6 +20,28 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     }
     collect(source);
   }
+  const levelTypeCache = new Map<ts.Type, boolean>(), typeIds = new Map<ts.Type, number>();
+  function typeId(type: ts.Type): number {
+    let id = typeIds.get(type);
+    if (id === undefined) { id = typeIds.size; typeIds.set(type, id); }
+    return id;
+  }
+  function containsLevelProperty(type: ts.Type, seen = new Set<ts.Type>(), depth = 0): boolean {
+    type = checker.getNonNullableType(type);
+    if (depth > 4 || seen.has(type)) return false;
+    if (levelTypeCache.has(type)) return levelTypeCache.get(type)!;
+    seen.add(type);
+    for (const candidate of checker.getPropertiesOfType(type)) {
+      const root = architectureRootSymbol(checker, candidate);
+      if ((root.declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/')) || containsLevelProperty(checker.getTypeOfSymbolAtLocation(candidate, candidate.valueDeclaration ?? candidate.declarations?.[0] ?? program.getSourceFiles()[0]!), seen, depth + 1)) {
+        levelTypeCache.set(type, true); return true;
+      }
+    }
+    const args = type.flags & ts.TypeFlags.Object && (type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference ? checker.getTypeArguments(type as ts.TypeReference) : [];
+    if (args.some(argument => containsLevelProperty(argument, seen, depth + 1))) { levelTypeCache.set(type, true); return true; }
+    if (depth === 0) levelTypeCache.set(type, false);
+    return false;
+  }
   for (const source of program.getSourceFiles()) {
     const path = source.fileName.replaceAll('\\', '/');
     if (!path.includes('/src/') || path.includes('/src/levels/')) continue;
@@ -45,34 +67,13 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     function reportDropped(node: ts.Node): void {
       failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> type-dropping level flow`);
     }
-    const levelTypeCache = new Map<ts.Type, boolean>(), typeIds = new Map<ts.Type, number>();
-    function typeId(type: ts.Type): number {
-      let id = typeIds.get(type);
-      if (id === undefined) { id = typeIds.size; typeIds.set(type, id); }
-      return id;
-    }
-    function containsLevelProperty(type: ts.Type, seen = new Set<ts.Type>(), depth = 0): boolean {
-      type = checker.getNonNullableType(type);
-      if (depth > 4 || seen.has(type)) return false;
-      if (levelTypeCache.has(type)) return levelTypeCache.get(type)!;
-      seen.add(type);
-      for (const candidate of checker.getPropertiesOfType(type)) {
-        const root = architectureRootSymbol(checker, candidate);
-        if ((root.declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/')) || containsLevelProperty(checker.getTypeOfSymbolAtLocation(candidate, source), seen, depth + 1)) {
-          levelTypeCache.set(type, true); return true;
-        }
-      }
-      const args = type.flags & ts.TypeFlags.Object && (type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference ? checker.getTypeArguments(type as ts.TypeReference) : [];
-      if (args.some(argument => containsLevelProperty(argument, seen, depth + 1))) { levelTypeCache.set(type, true); return true; }
-      levelTypeCache.set(type, false); return false;
-    }
     function isUsedAsProperty(node: ts.Node): boolean {
       let parent = node.parent;
       while (ts.isParenthesizedExpression(parent)) parent = parent.parent;
       return ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent);
     }
     function checkFlow(node: ts.Node, sourceType: ts.Type, target: ts.Type, seen = new Set<string>(), depth = 0): void {
-      if (!containsLevelProperty(sourceType)) return;
+      if (sourceType === target || !containsLevelProperty(sourceType)) return;
       sourceType = checker.getNonNullableType(sourceType);
       target = checker.getNonNullableType(target.flags & ts.TypeFlags.TypeParameter ? checker.getBaseConstraintOfType(target) ?? target : target);
       const key = `${typeId(sourceType)}:${typeId(target)}`;
