@@ -17,7 +17,7 @@
 - `npx vitest run tests/engine/escort-alarm.test.ts tests/engine/missions.test.ts tests/engine/save-progression.test.ts` — 3 files, 21/21 pass.
 - Final fingerprints, sequential halves, `--strict-full --compare tests/fixtures/sim-fingerprint/base.json` — L1–L5 30/30 identical; L6–L10 30/30 identical; **60/60**. Base fixture unchanged.
 - `npx vitest run tests/engine tests/shared --maxWorkers=2` — 85 files / 386 tests: 385 pass, one fails because `assets/inf.flamingo/model.skin.glb` is absent (`tests/shared/render-contracts.test.ts`, feather-pivot contract). This failure is outside the changed files; no comparison against main was possible in this worktree.
-- Remote gate after merging origin/main: 375/386 passed; ten tests timed out under heavy runner load and the flamingo asset was absent. The local suite above completed with only the missing asset failure. Timed-out files need isolated reruns on an available runner.
+- Remote gate after merging origin/main: 86 files, 386/386 passed on runner 91.98.42.75. The earlier run timed out under load and lacked the sparse-worktree flamingo asset; restoring the exact tracked blob (hash matched HEAD) and rerunning resolved both.
 - `tsx` CLI failed to create its IPC socket under the sandbox; the lint ratchet succeeded through `node --import tsx`.
 
 ## Browser QA needed
@@ -26,4 +26,4 @@ No browser listener was available in this lane. Run `npm run dev` (the repositor
 
 ## Handoff blockers
 
-- `origin/main` was merged by fast-forward to `89f70815`. The remote gate remains red as described above; browser QA remains outstanding. Paths in this lane: `src/debug/Debug.ts`, `src/levels/L2/labRide.ts`, `src/levels/L5/LevelFiveAftermath.ts`, `src/levels/L6/LevelSixSubway.ts`, `src/levels/L7/layout.ts`, `src/levels/L8/L8Gate.ts`, `src/sim/arsenal.ts`, `src/sim/level/levelTools.ts`, `src/sim/missions/Mission.ts`, `src/sim/missions/types.ts`, `src/sim/npc/escortAlarm.ts`, `src/sim/progression/Save.ts`, `src/sim/progression/arsenal.ts`, `src/sim/progression/carryover.ts`, `src/ui/MissionUI.ts`, `tests/engine/save-progression.test.ts`, `tools/qa/acceptance/levels/L10/edgeFixtures.ts`, and `docs/process/r17-minors-report.md`.
+- `origin/main` was merged by fast-forward to `89f70815`. The remote gate is green as described above; browser QA remains outstanding. Paths in this lane: `src/debug/Debug.ts`, `src/levels/L2/labRide.ts`, `src/levels/L5/LevelFiveAftermath.ts`, `src/levels/L6/LevelSixSubway.ts`, `src/levels/L7/layout.ts`, `src/levels/L8/L8Gate.ts`, `src/sim/arsenal.ts`, `src/sim/level/levelTools.ts`, `src/sim/missions/Mission.ts`, `src/sim/missions/types.ts`, `src/sim/npc/escortAlarm.ts`, `src/sim/progression/Save.ts`, `src/sim/progression/arsenal.ts`, `src/sim/progression/carryover.ts`, `src/ui/MissionUI.ts`, `tests/engine/save-progression.test.ts`, `tools/qa/acceptance/levels/L10/edgeFixtures.ts`, and `docs/process/r17-minors-report.md`.
