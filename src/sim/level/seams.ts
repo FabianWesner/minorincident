@@ -114,6 +114,7 @@ export const levelSeams = {
   },
   /** Cross-level reads/writes of level-augmented fields that are genuine campaign hand-overs. */
   crossLevelFields: {
+    'LevelPackage.subwayExitView': { declaringLevel: 6, readingLevels: [7], writingLevels: [], reason: 'L6 hands its authored exit observation transform to L7 for the matching street-side view.' },
     'CampaignWorldRecords.level1': { declaringLevel: 1, readingLevels: [2], writingLevels: [], reason: 'The opening campaign record stores L1’s world state for the L2 rescue arrival.' },
     'CampaignLevelRecords.shelterEntry': { declaringLevel: 4, readingLevels: [5], writingLevels: [], reason: 'L5 resumes from the shelter doorway reached and persisted by L4.' },
     'Anchor.x': { declaringLevel: 4, readingLevels: [5], writingLevels: [], reason: 'L5 consumes the x coordinate of L4’s persisted shelter doorway.' },
@@ -248,6 +249,7 @@ export const levelSeams = {
     'solids.contactGeometry.setCourierYield': { levels: [7], reason: 'L7 publishes courier yield geometry for evacuation boarding.' },
   },
   packageMembers: {
+    subwayExitView: { levels: [6], reason: 'The subway owns the exit observation transform handed to the next street-side district.' },
     entityTicks: { levels: [10], reason: 'L10 supplies pursuit actor deadlines for every entity restore path.' },
     aftermathLayout: { levels: [5], reason: 'The aftermath package supplies its reusable damaged-district layout and identifies its temporary placements when the next district retires them.' },
     actorTicks: { levels: [8], reason: 'The zoo package supplies tick-field rebasing for its actor state.' },

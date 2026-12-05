@@ -7,6 +7,10 @@ import * as support from '../../helpers/architecture/architectureSupport';
 const { SymbolFlags, architectureProgram, architectureSourceFile, expect, files, forEachChild, hudCapabilities, isArrowFunction, isAsExpression, isClassDeclaration, isFunctionExpression, isIdentifier, isInterfaceDeclaration, isMethodDeclaration, isMethodSignature, isNonNullExpression, isObjectLiteralExpression, isParenthesizedExpression, isPropertyAssignment, isPropertyDeclaration, isSatisfiesExpression, isShorthandPropertyAssignment, isTypeReferenceNode, isVariableStatement, levelViewSeams, registeredPresentations, resolve, sharedLevelCapabilities, singleViewAllowlist } = support;
 
 function levelRegistryUseSites(source: ts.SourceFile): string[] {
+  function registryName(name: ts.Node): boolean {
+    if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return name.text === 'registry';
+    return ts.isComputedPropertyName(name) && registryName(name.expression);
+  }
   const methods: string[] = [];
   function visit(node: ts.Node, method?: string): void {
     if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name)) method = node.name.text;
@@ -17,12 +21,15 @@ function levelRegistryUseSites(source: ts.SourceFile): string[] {
       initializer.expression.kind === ts.SyntaxKind.ThisKeyword && initializer.name.text === 'registry';
     const element = node as ts.BindingElement;
     const destructuresThisRegistrySlot = binding && initializer?.kind === ts.SyntaxKind.ThisKeyword &&
-      (element.propertyName ?? element.name).getText(source) === 'registry';
+      registryName(element.propertyName ?? element.name);
     const bindsThisRegistry = ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && initializer &&
       ts.isPropertyAccessExpression(initializer) && initializer.expression.kind === ts.SyntaxKind.ThisKeyword && initializer.name.text === 'registry';
+    const assignmentBinding = ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      node.right.kind === ts.SyntaxKind.ThisKeyword && ts.isObjectLiteralExpression(node.left) &&
+      node.left.properties.some(member => (ts.isPropertyAssignment(member) || ts.isShorthandPropertyAssignment(member)) && registryName(member.name));
     const accessesThisRegistry = (ts.isPropertyAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword && node.name.text === 'registry') ||
       (ts.isElementAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword && ts.isStringLiteral(node.argumentExpression) && node.argumentExpression.text === 'registry');
-    if ((destructuresThisRegistry || destructuresThisRegistrySlot || bindsThisRegistry || accessesThisRegistry) && method !== 'levelViewsFor')
+    if ((assignmentBinding || destructuresThisRegistry || destructuresThisRegistrySlot || bindsThisRegistry || accessesThisRegistry) && method !== 'levelViewsFor')
       methods.push(method ?? '<outside method>');
     ts.forEachChild(node, child => visit(child, method));
   }
@@ -60,8 +67,11 @@ test('view seam detector catches registry destructuring and aliases', () => {
     renamed() { const { registry: viewRegistry } = this; return viewRegistry; }
     alias() { const registry = this.registry; return registry; }
     nested() { const { L7 } = this.registry; return L7; }
+    quoted() { const { 'registry': r } = this; return r; }
+    computed() { const { ['registry']: r } = this; return r; }
+    assigned() { let r; ({ registry: r } = this); return r; }
   }`, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  expect(levelRegistryUseSites(source)).toEqual(['destructured', 'renamed', 'alias', 'nested']);
+  expect(levelRegistryUseSites(source)).toEqual(['destructured', 'renamed', 'alias', 'nested', 'quoted', 'computed', 'assigned']);
 });
 
 test('one-implementer LevelPresentation methods are ratcheted (short justified allowlist only)', () => {
