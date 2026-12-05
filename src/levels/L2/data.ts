@@ -263,6 +263,8 @@ export const l2Truck = truck;
 
 /** The courier stands 1.3 m out from the rack board (facade at x 1.5), clear of the apron bollard row (x ~2.15) that hid the ring from the game camera (PO 10-12). */
 export const axeStandX = 2.85;
+/** The axe ring stands on the station's raised apron (slab top at 0.4 m): mission anchor and view marker share it. */
+export const axeRackY = 0.4;
 /** Named world points authored into the L2 layout copy (resolved through the ordinary mission anchor lookup). */
 export const l2Anchors: Record<string, P> = {
   ...Object.fromEntries(l2.escape.scattered.map(([x, z], i) => [`l2-route-edge-${i + 1}`, [x, z] as P])),

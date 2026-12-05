@@ -1,5 +1,5 @@
 import { levelTwoDialogue as dialogue } from './dialogue';
-import { l2 } from './data';
+import { axeRackY, l2 } from './data';
 import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missions/types';
 import type { DistrictId } from '../../content/districts/types';
 
@@ -61,8 +61,7 @@ export function levelTwoMission(resolve: (district: DistrictId, name: string) =>
   // Forgiving rings (PO 10-08: the axe took several tries): standing anywhere in them counts.
   def.anchors['l2-board'].radius = 2.2;
   def.anchors['l2-axe-rack'].radius = 1.5;
-  // The axe ring stands on the station's raised apron (slab top at 0.4 m).
-  def.anchors['l2-axe-rack'].y = 0.4;
+  def.anchors['l2-axe-rack'].y = axeRackY;
   const step = (
     id: string,
     type: ObjectiveDef['type'],
