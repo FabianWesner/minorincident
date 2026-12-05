@@ -59,6 +59,10 @@ export const levelSevenPresentation: LevelPresentation = {
   lighting: {
   },
   objective: {
+    resultRows: mission => {
+      const result = mission.state.result;
+      return result ? [{ label: 'Survivors aboard', value: result.escapedSurvivors?.length ?? 0 }] : [];
+    },
     text: (mission, fallback) => {
       const s = mission.state,
         w = mission.world;

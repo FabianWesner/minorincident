@@ -101,7 +101,7 @@ export class LevelSevenEncounters {
     w.systems.npcs!.civilians.outbreak = outbreak;
     // Outbreak initialization can configure the shared director; the level owns its cap.
     applyPopulationPolicy(population, l7Population);
-    const roster = carried ?? this.carried ?? w.systems.progression?.campaign?.results?.L6?.escapedSurvivors;
+      const roster = carried ?? this.carried ?? w.systems.progression?.campaign?.l6EscapedSurvivors;
     // Quality thins infected, never the community that escaped L6. Standalone
     // entries have the same 24-person shelter group on every quality/path.
     const count = roster?.length ?? 24;

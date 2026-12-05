@@ -26,6 +26,8 @@ import { l7DepartureOf, l7EncountersOf } from './services';
 import { adoptLiveArsenal } from '../../sim/progression/Campaign';
 import { levelSevenDialogue } from './dialogue';
 
+import { migrateL7SaveRecord, validL7SaveRecord } from './saveRecord';
+
 /** Encounters first (reserveSlots before the AI, update in the mission phase), then the departure, each with its tick listener. */
 function installWorld(world: SimWorld, carried?: readonly EntitySnapshot[]): void {
   const services = l7Services(world);
@@ -120,11 +122,16 @@ export const levelSeven: LevelPackage = {
     },
   },
   campaign: {
+    saveRecord: { migrate: migrateL7SaveRecord, valid: validL7SaveRecord },
     rackSize: 4,
     startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
     rackPickups: [...l7DefaultArsenal.LEFT, ...l7DefaultArsenal.RIGHT, l7ExitRocket],
     preset: level7Preset,
-    carryIn: campaign => ({ aftermath: null, carriedSurvivors: campaign?.results?.L6?.escapedSurvivors }),
+    recordCompletion: (save, result) => {
+      save.l7EscapedSurvivors = structuredClone(result.escapedSurvivors ?? []);
+      if (result.companion) save.l7Companion = structuredClone(result.companion);
+    },
+    carryIn: campaign => ({ aftermath: null, carriedSurvivors: campaign?.l6EscapedSurvivors }),
     directHandover: true,
     autoBegin: 'world',
     /** L8 receives the exact acquired arsenal (E29-AC13 / E30-AC03); the rocket launcher stays in the racks. */

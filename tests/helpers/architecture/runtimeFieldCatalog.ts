@@ -510,13 +510,11 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Logical last-weapon input consumed by the same loadout selection operation for every device.',
   'src/sim/missions/types.ts:MissionResult.damage': 'Measured damage supplied to the common result presentation and save record.',
   'src/sim/missions/types.ts:MissionResult.deaths': 'Observed death count supplied to the common result presentation and save record.',
-  'src/sim/missions/types.ts:MissionResult.escapedSurvivors': 'Escaped actor snapshots carried by the common campaign result record.',
   'src/sim/missions/types.ts:MissionResult.kills': 'Observed kill count supplied to the common result presentation and save record.',
   'src/sim/missions/types.ts:MissionResult.knockdowns':
     'Observed knockdown count supplied to the common result presentation and save record.',
   'src/sim/missions/types.ts:MissionResult.optionalObjectives':
     'Completed optional-objective identifiers supplied to common mission result bookkeeping.',
-  'src/sim/missions/types.ts:MissionResult.survivors': 'Survivor identities carried by the common campaign result record.',
   'src/sim/missions/types.ts:MissionResult.time': 'Elapsed mission ticks supplied to the common result presentation and save record.',
   'src/sim/steering/Unstick.ts:UnstickPolicy.radius': 'Body radius used by the shared pocket-escape clearance search.',
   'src/sim/steering/steer.ts:SteerOptions.gain': 'Brake gain multiplied by remaining travel distance in the shared steering solver.',

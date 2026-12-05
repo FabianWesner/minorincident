@@ -304,8 +304,13 @@ export function armedRun(through: number): CampaignSave {
 }
 
 /** Preset building block: keep the previous level's escaped group from `previous` when it has one. */
-export function keepArrivingGroup(save: CampaignSave, previous: CampaignSave | null | undefined, from: string): void {
-  if (previous?.results?.[from]?.escapedSurvivors) save.results = { [from]: structuredClone(previous.results[from]) };
+export function keepArrivingGroup<K extends 'l6EscapedSurvivors' | 'l7EscapedSurvivors'>(
+  save: CampaignSave,
+  previous: CampaignSave | null | undefined,
+  record: K,
+): void {
+  const group = previous?.[record];
+  if (group) save[record] = structuredClone(group);
 }
 
 /** A debug level-list start gets a structurally valid fixture at that level's normal campaign boundary. */

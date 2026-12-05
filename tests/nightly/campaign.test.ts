@@ -30,14 +30,14 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
         if (n === 6) {
           const held = world.entities.get(1)!.weapons!;
           expect({ LEFT: held.LEFT.rack.map(s => s.id), RIGHT: held.RIGHT.rack.map(s => s.id) }).toEqual(racks);
-          expect(survivors).toEqual(save.results!.L5.survivors);
+          expect(survivors).toEqual(save.survivors);
           const roster = world.systems.missions!.state.l6!.survivors;
           expect(roster.slice(0, save.stationOccupants!.length).map(e => e.id)).toEqual(save.stationOccupants!.map(e => e.id));
           expect(roster.slice(save.stationOccupants!.length).map(e => e.key)).toEqual(survivors);
         }
-        if (n === 7) expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(save.results!.L6.escapedSurvivors!.map(e => e.id));
+        if (n === 7) expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(save.l6EscapedSurvivors!.map(e => e.id));
         if (n === 8) {
-          expect(l8Of(world.systems.missions!)!.state.roster).toEqual(save.results!.L7.escapedSurvivors!.map(e => e.id));
+          expect(l8Of(world.systems.missions!)!.state.roster).toEqual(save.l7EscapedSurvivors!.map(e => e.id));
           save.transport = l8Of(world.systems.missions!)!.transferOrNull() ?? undefined;
         }
         if (n === 9) {
@@ -65,6 +65,13 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           expect(world.events.events().filter(e => e.type === 'level.completed' && e.id === 'L10')).toHaveLength(1);
         }
         completeCampaignLevel(save, levelAt(n)!, result, world);
+        expect(save.results?.[level]).not.toHaveProperty('escapedSurvivors');
+        expect(save.results?.[level]).not.toHaveProperty('companion');
+        expect(save.results?.[level]).not.toHaveProperty('survivors');
+        if (n === 5) {
+          expect(save.results?.L5).not.toHaveProperty('stationOccupants');
+          expect(save.stationOccupants).toBeDefined();
+        }
         if (n === 10) {
           // Game.saveCampaign materializes the live L10 arsenal/world after completion.
           const live = world.systems.progression!.campaign!;
