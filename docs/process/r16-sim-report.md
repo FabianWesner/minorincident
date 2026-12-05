@@ -37,7 +37,7 @@ The following playtest attempt did not produce alarm evidence: L5 was locked in 
 PLAYTEST_AUDIO_CUES=1 npm run playtest -- --levels L5,L6,L7 --mode campaign --entry debug --quality high --no-skip --out artifacts/r16-sim
 ```
 
-Capture the first `follower.alarm` tick and kind in each level: L5 attack/lost, L6 attack/lost, and L7 wait/attack/lost. Verify each event produces `civilian.hey`. These browser event ticks remain uncollected here.
+A bounded L5 debug run with `PLAYTEST_AUDIO_CUES=1` reached 3/5 survivors but did not finish in 240 seconds; it reported navigation issues at ticks 7900 and 8560 and produced no recorded alarm event. Capture the first `follower.alarm` tick and kind in each level: L5 attack/lost, L6 attack/lost, and L7 wait/attack/lost. Verify each event produces `civilian.hey`. These browser event ticks remain uncollected here.
 
 ## Open gate items
 
