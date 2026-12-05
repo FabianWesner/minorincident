@@ -248,7 +248,9 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
             else if (index && containsLevelProperty(receiver)) checkFlow(node, receiver, index);
           }
         }
-        else if (key.flags & ts.TypeFlags.Any || key.flags & ts.TypeFlags.StringLike || key.isUnion() && key.types.some(part => part.isStringLiteral() && property(node.expression, (part as ts.StringLiteralType).value))) {
+        else if (key.isUnion() && key.types.every(part => part.isStringLiteral())) {
+          for (const part of key.types as ts.StringLiteralType[]) check(node, property(node.expression, part.value));
+        } else if (key.flags & ts.TypeFlags.Any || key.flags & ts.TypeFlags.StringLike) {
           const receiverType = checker.getTypeAtLocation(node.expression);
           if (hasLevelField(receiverType)) reportDropped(node);
         }
