@@ -44,7 +44,6 @@ export interface AudioCue {
   flatEvery?: number;
   /** Encoding bitrate for every cue in this sprite category. */
   bitrate?: string;
-  lossless?: boolean;
 }
 export const audioCues: Record<string, AudioCue> = {};
 /** Banks nothing needs at the first frame: loaded in the background shortly after the level starts (AudioService.load). */
@@ -603,16 +602,16 @@ export const audioCategories = [...offsets.keys()];
 export type CueSpec = Parameters<typeof cue>;
 /** Shared street panic bank used by every level that stages civilian chaos. */
 export const streetPanicCues: readonly CueSpec[] = [
-  ['street.panic.glass', 'props', 'noise', 1, 4000, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.4, antiSpam: 0.5, caption: 'Glass rattling' }],
-  ['street.panic.scream', 'barks', 'vocal', 1.1, 520, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.5, antiSpam: 0.2, caption: 'Screams' }],
-  ['street.panic.loop', 'ambience', 'chatter', 2, 330, { category: 'street-panic', lossless: true, rateSpread: 0.04, loop: true, gain: 0.3, antiSpam: 0 }],
-  ['street.panic.infected', 'barks', 'vocal', 0.7, 120, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.35, antiSpam: 0.3, caption: 'Infected snarling' }],
-  ['street.panic.run', 'impacts', 'step', 0.3, 160, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.3, antiSpam: 0.15 }],
-  ['street.panic.car-alarm', 'vehicles', 'tone', 0.8, 900, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.3, antiSpam: 1, caption: 'Car alarm' }],
-  ['street.panic.fall', 'props', 'shot', 0.5, 150, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.4, antiSpam: 0.5 }],
-  ['street.panic.distant', 'ambience', 'vocal', 1, 420, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.25, antiSpam: 1, caption: 'Distant panic' }],
+  ['street.panic.glass', 'props', 'noise', 1, 4000, { category: 'street-panic', bitrate: '48k', rateSpread: 0.04, gain: 0.4, antiSpam: 0.5, caption: 'Glass rattling' }],
+  ['street.panic.scream', 'barks', 'vocal', 1.1, 520, { category: 'street-panic', bitrate: '48k', rateSpread: 0.04, gain: 0.5, antiSpam: 0.2, caption: 'Screams' }],
+  ['street.panic.loop', 'ambience', 'chatter', 2, 330, { category: 'street-panic', bitrate: '48k', rateSpread: 0.04, loop: true, gain: 0.3, antiSpam: 0 }],
+  ['street.panic.infected', 'barks', 'vocal', 0.7, 120, { category: 'street-panic', bitrate: '48k', rateSpread: 0.04, gain: 0.35, antiSpam: 0.3, caption: 'Infected snarling' }],
+  ['street.panic.run', 'impacts', 'step', 0.3, 160, { category: 'street-panic', bitrate: '48k', rateSpread: 0.04, gain: 0.3, antiSpam: 0.15 }],
+  ['street.panic.car-alarm', 'vehicles', 'tone', 0.8, 900, { category: 'street-panic', bitrate: '48k', rateSpread: 0.04, gain: 0.3, antiSpam: 1, caption: 'Car alarm' }],
+  ['street.panic.fall', 'props', 'shot', 0.5, 150, { category: 'street-panic', bitrate: '48k', rateSpread: 0.04, gain: 0.4, antiSpam: 0.5 }],
+  ['street.panic.distant', 'ambience', 'vocal', 1, 420, { category: 'street-panic', bitrate: '48k', rateSpread: 0.04, gain: 0.25, antiSpam: 1, caption: 'Distant panic' }],
 ];
-export const facilityAlarmBellCue: CueSpec = ['facility.alarm-bell', 'props', 'tone', 1.5, 880, { category: 'street-panic', lossless: true, gain: 0.3, antiSpam: 2, rateSpread: 0, caption: 'Facility alarm bell' }];
+export const facilityAlarmBellCue: CueSpec = ['facility.alarm-bell', 'props', 'tone', 1.5, 880, { category: 'street-panic', bitrate: '48k', gain: 0.3, antiSpam: 2, rateSpread: 0, caption: 'Facility alarm bell' }];
 export const streetPanicGlassCue = streetPanicCues[0]!;
 export const streetPanicScreamCue = streetPanicCues[1]!;
 export const streetPanicChaosCues = streetPanicCues.slice(2);
@@ -639,8 +638,7 @@ export function registerCues(cues: readonly CueSpec[]): void {
   }
 }
 export function audioFile(category: string, format: 'webm' | 'm4a'): string {
-  const lossless = Object.values(audioCues).some(cue => cue.category === category && cue.lossless);
-  return `/assets/audio/${category}.${lossless ? 'wav' : format}`;
+  return `/assets/audio/${category}.${format}`;
 }
 export function categoryDuration(category: string): number {
   return offsets.get(category) ?? 0;

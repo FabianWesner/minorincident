@@ -8,7 +8,7 @@ import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio } from '../../../audio/levelAudio';
 import type { CueSpec } from '../../../data/audioCues';
 
-const arc = { category: 'l1arc', lossless: true, rateSpread: 0.04 } as const;
+const arc = { category: 'l1arc', bitrate: '48k', rateSpread: 0.04 } as const;
 /** The sound-arc bank: one sprite category. */
 const cues: readonly CueSpec[] = [
   ['l1.calm.chatter', 'ambience', 'chatter', 8, 260, { ...arc, loop: true, gain: 0.22, antiSpam: 0 }],
