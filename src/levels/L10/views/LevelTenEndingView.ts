@@ -17,6 +17,8 @@ import { InstancedGroup } from '../../../render/InstancedGroup';
 import { loadGate } from '../../../render/assets/loadGate';
 import { retargetClip } from '../../../render/characters/clips';
 import { epiloguePull } from '../LevelTenEpilogue';
+import { isHealthySurvivor } from '../../../sim/npc/types';
+import { finaleRoster } from '../../../sim/progression/Campaign';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import type { View } from '../../../render/View';
@@ -430,9 +432,9 @@ export class LevelTenEndingView extends Group {
   }
   private async prepare(): Promise<void> {
     const save = this.world.systems.progression?.campaign;
-    const roster = save?.crossingHandover?.shelteredPassengers ?? save?.results?.L8?.escapedSurvivors ?? [];
+    const roster = save ? (finaleRoster(save) ?? []) : [];
     const named = ['mia', 'rosa', 'dale', 'okafor']
-      .map(key => roster.find(e => e.civilian?.survivor?.key === key && e.health.current > 0 && !e.infected && !e.infection))
+      .map(key => roster.find(e => e.civilian?.survivor?.key === key && isHealthySurvivor(e)))
       .filter(e => !!e);
     this.survivors = named.length > 0;
     const perShot = this.low ? 4 : 6;

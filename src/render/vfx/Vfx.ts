@@ -563,7 +563,6 @@ export class Vfx extends VfxState {
         vehicle = { ...event, position: { ...event.position } };
         this.vehicles.set(event.id, vehicle);
       } else {
-        vehicle.floor = event.floor;
         vehicle.healthFraction = event.healthFraction;
         vehicle.blood = event.blood;
         vehicle.position.x = event.position.x;

@@ -7,7 +7,7 @@ import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { l8EncounterGates, l8PlazaCell, l8Route, inRect } from '../data/bosses';
 import { spawnCorpse } from '../../../sim/missions/kit/props';
 import type { EntitySnapshot } from '../../../sim/world/types';
-import type { Point } from '../../../sim/npc/types';
+import { isHealthySurvivor, type Point } from '../../../sim/npc/types';
 import { zooStaffLook } from '../data/zooStaff';
 import { readyCarriedAlly } from '../../../sim/outbreak/Allies';
 import { surrenderHeavyWeapons, gateToastDelay } from '../L8Gate';
@@ -318,7 +318,7 @@ export function escortGuards(controller: LevelEightZoo): void {
   if (!controller.breached || controller.departing()) return;
   const group = controller.state.roster
     .map(id => controller.w.entities.get(id))
-    .filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.infected && !e.infection && e.passengerOf === undefined);
+    .filter((e): e is EntitySnapshot => isHealthySurvivor(e) && e.passengerOf === undefined);
   const player = controller.w.entities.get(1)!;
   const x = group.length ? group.reduce((n, e) => n + e.transform.x, 0) / group.length : player.transform.x;
   const z = group.length ? group.reduce((n, e) => n + e.transform.z, 0) / group.length : player.transform.z;
@@ -382,7 +382,7 @@ export function reyesFallback(controller: LevelEightZoo): void {
   if (
     s.roster.some(id => {
       const e = w.entities.get(id);
-      return e?.civilian?.survivor?.key === 'sam' && e.health.current > 0 && !e.infected && !e.infection;
+      return e?.civilian?.survivor?.key === 'sam' && isHealthySurvivor(e);
     })
   )
     return;

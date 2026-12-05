@@ -6,7 +6,7 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
-import { lastLevelNumber, levelAt } from '../level/level';
+import { lastLevelNumber, levelAt, type CarriedActorView } from '../level/level';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 export const SAVE_KEY = 'minor-incident.campaign';
@@ -101,10 +101,16 @@ export function validTransport(raw: unknown): boolean {
       Number.isFinite(health.max) &&
       Number(health.max) > 0 &&
       (Number(health.current) > 0 ||
-        (Number(health.current) === 0 && levelPackages().reduce((allowed, p) => {
-          const admitted = p.campaign.admitsZeroHealthTransportActor?.(e as unknown as EntitySnapshot) ?? false;
-          return allowed || admitted;
-        }, false))) &&
+        (Number(health.current) === 0 &&
+          levelPackages().reduce((allowed, p) => {
+            if (allowed) return true;
+            const view: CarriedActorView = {
+              archetype: typeof e.archetype === 'string' ? e.archetype : '',
+              health: { current: Number(health.current), max: Number(health.max) },
+              ...(record(e.vehicle) ? { vehicle: e.vehicle } : {}),
+            };
+            return p.campaign.admitsZeroHealthTransportActor?.(view) ?? false;
+          }, false))) &&
       Number(health.current) <= Number(health.max)
     );
   };

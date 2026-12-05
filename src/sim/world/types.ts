@@ -274,7 +274,6 @@ export type GameEvent =
       yaw: number;
       healthFraction: number;
       blood: number;
-      floor?: boolean;
     }
   | {
       tick: number;

@@ -265,7 +265,7 @@ export const levelSeams = {
     LevelCampaign: {
       memberOwners: {
         admitsZeroHealthTransportActor: { levels: [9], reason: 'L9 validates an armoured transport at zero health only while it is on its authored vehicle floor.' },
-        creditsSurvivors: { levels: [8, 9], reason: 'L8 supplies its ordinary result roster; the later registered L9 seam overrides it with the sheltered passenger roster when the crossing handover commits.' },
+        handedOverSurvivors: { levels: [8, 9], reason: 'The highest level number with a contribution wins: L8 hands over its zoo escape roster and L9 its committed crossing passengers.' },
         rackSize: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Rack capacity per side the level's campaign starts with; the shared rack builder reads it." },
         startRack: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "The authored weapons each rack starts with; the shared rack builder reads it for a fresh or reset rack." },
         rackPickups: { levels: [1, 2, 3, 4, 5, 7, 10], reason: "Weapons placed in this level that can join its racks; the shared pickup flow adds them." },

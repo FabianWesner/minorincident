@@ -8,7 +8,8 @@ import { emitEngine, stopEngine } from '../../../sim/vehicles/EngineSound';
 import { pursueCrossingVehicle } from '../LevelNineEncounters';
 import { dist } from '../../../core/maths';
 import { dAtan2, dSin, dCos } from '../../../core/deterministicMath';
-import { type LevelNineDriving, busRamCap, busTelegraphTicks, busGateStopM, alive } from '../LevelNineDriving';
+import { isHealthySurvivor } from '../../../sim/npc/types';
+import { type LevelNineDriving, busRamCap, busTelegraphTicks, busGateStopM } from '../LevelNineDriving';
 
 export function busRoadTarget(controller: LevelNineDriving, x: number): { x: number; z: number } {
   const points = controller.busRoad;
@@ -172,7 +173,7 @@ export function startBusLine(controller: LevelNineDriving): void {
     // PO 2026-11-21: "Why is there a school bus coming out of nowhere?" Every run explains the infected bus; Dale's
     // personal beat follows when he is aboard.
     controller.line('L9.bus.warning');
-    if (s.roster.some(id => alive(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'dale')) {
+    if (s.roster.some(id => isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'dale')) {
       controller.line('L9.bus.dale', 150);
       controller.line('L9.bus.dale-beat', 330);
     }

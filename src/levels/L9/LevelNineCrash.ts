@@ -5,6 +5,7 @@ import { stopEngine } from '../../sim/vehicles/EngineSound';
 import { survivor } from '../../data/survivor';
 import type { Transform } from '../../sim/world/types';
 import { continueClock, rebaseEntity } from '../../sim/world/rebase';
+import { isHealthySurvivor } from '../../sim/npc/types';
 import { rebaseTicks, tickFields } from '../../core/ticks';
 import type { Mission } from '../../sim/missions/Mission';
 import { deriveStoryLock } from '../../sim/level/worldFlags';
@@ -106,7 +107,7 @@ export class LevelNineCrash {
     this.durability.install(this.state.carId);
     for (const actor of payload?.occupants ?? []) {
       const live = w.entities.get(actor.id);
-      if (live && (live.civilian || live.companion) && live.health.current > 0 && !live.infection && !live.infected)
+      if (live && (live.civilian || live.companion) && isHealthySurvivor(live))
         live.health.current = live.health.max;
     }
     const saved = w.systems.progression?.campaign?.l9Crash;

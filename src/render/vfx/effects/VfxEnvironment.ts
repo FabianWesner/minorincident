@@ -21,7 +21,7 @@ export class VfxEnvironment {
           if (vehicle.healthFraction < 0.15) this.services.effect('vehicle-fire', vehicle.position.x, vehicle.position.z, 0.6);
         };
         const authored = presentationOf(this.state.world).vehicle?.damageEffects;
-        if (authored) authored(entity, vehicle, ordinary);
+        if (authored) authored(entity, ordinary);
         else ordinary();
       }
   }

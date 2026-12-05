@@ -7,7 +7,8 @@ import { l9Course as cfg } from '../data';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { dist } from '../../../core/maths';
 import { dAtan2, dSin, dCos, dHypot } from '../../../core/deterministicMath';
-import { type LevelNineDriving, type L9DrivingState, alive } from '../LevelNineDriving';
+import { isHealthySurvivor } from '../../../sim/npc/types';
+import { type LevelNineDriving, type L9DrivingState } from '../LevelNineDriving';
 import { waiting } from './course';
 
 export function evacuate(controller: LevelNineDriving): void {
@@ -48,17 +49,17 @@ export function evacuate(controller: LevelNineDriving): void {
   if (waited >= cfg.evacuation.fallbackTicks) forceDisembark(controller, passengers);
   if (w.tick % 45 === 0 && (controller.doorThreats() === 0 || hurt || !waiting(controller))) {
     const next = passengers.find(
-      p => p.id !== s.samId && alive(w.entities.get(p.id)) && !w.entities.get(p.id)?.companion && p.phase === 'seated',
+      p => p.id !== s.samId && isHealthySurvivor(w.entities.get(p.id)) && !w.entities.get(p.id)?.companion && p.phase === 'seated',
     );
     if (next && w.systems.vehicles!.disembarkPassenger(controller.car.entity.id, next.id)) s.evacuating.push(next.id);
   }
   walkers(controller, waited);
-  const living = s.roster.filter(id => id !== s.samId && alive(w.entities.get(id)));
+  const living = s.roster.filter(id => id !== s.samId && isHealthySurvivor(w.entities.get(id)));
   if (s.living !== undefined && living.length < s.living) {
     const gone = s.roster.find(
       id =>
         id !== s.samId &&
-        !alive(w.entities.get(id)) &&
+        !isHealthySurvivor(w.entities.get(id)) &&
         !s.evacuated.includes(id) &&
         w.entities.get(id)?.civilian?.survivor?.key !== s.lost?.key,
     );
@@ -70,7 +71,7 @@ export function evacuate(controller: LevelNineDriving): void {
   const corgi = [...w.entities.iterate()].find(e => e.companion);
   const rosaWaiting = s.roster.some(id => {
     const e = w.entities.get(id);
-    return alive(e) && e.civilian?.survivor?.key === 'rosa' && !s.hugDone;
+    return isHealthySurvivor(e) && e.civilian?.survivor?.key === 'rosa' && !s.hugDone;
   });
   if (corgi && corgi.passengerOf === undefined && !rosaWaiting) {
     if (corgi.contactExempt !== undefined) {
@@ -85,7 +86,7 @@ export function evacuate(controller: LevelNineDriving): void {
   }
   const dogAboard = !corgi || controller.car.entity.vehicle!.passengers?.some(p => p.id === corgi.id && p.phase === 'seated');
   const research = w.entities.get(s.samId);
-  if (alive(research) && research.passengerOf !== controller.car.entity.id) {
+  if (isHealthySurvivor(research) && research.passengerOf !== controller.car.entity.id) {
     w.followers.move(research, w.systems.vehicles!.passengerDoor(controller.car.entity.id), 3, research.civilian!, 0.2);
     w.systems.vehicles!.boardPassenger(
       controller.car.entity.id,
@@ -94,7 +95,7 @@ export function evacuate(controller: LevelNineDriving): void {
     );
   }
   const researchAboard =
-    !alive(research) || controller.car.entity.vehicle!.passengers?.some(p => p.id === research.id && p.phase === 'seated');
+    !isHealthySurvivor(research) || controller.car.entity.vehicle!.passengers?.some(p => p.id === research.id && p.phase === 'seated');
   // l9-evac-redesign: the countdown is the whole hold. At zero the gate opens whatever happened: anyone still seated hands over to the
   // trucks through the APC's rear door, walkers finish their walk visibly (walkers()), and the corgi and Sam climb in at once.
   if (w.tick - s.evacuationAt >= cfg.evacuation.defendTicks) {
@@ -119,7 +120,7 @@ export function forceDisembark(
     s = controller.state;
   for (const id of s.roster) {
     const actor = w.entities.get(id);
-    if (id === s.samId || !alive(actor) || s.evacuated.includes(id)) continue;
+    if (id === s.samId || !isHealthySurvivor(actor) || s.evacuated.includes(id)) continue;
     if (actor.passengerOf !== controller.car.entity.id) {
       if (actor.passengerOf !== undefined && s.trucks.includes(actor.passengerOf)) s.evacuated.push(id);
       else if (!s.evacuating.includes(id)) s.evacuating.push(id);
@@ -171,7 +172,7 @@ export function release(controller: LevelNineDriving, corgi: EntitySnapshot | un
     vehicle = car.entity.vehicle!;
   for (const id of s.roster) {
     const e = w.entities.get(id);
-    if (id === s.samId || !alive(e) || s.evacuated.includes(id) || e.passengerOf !== car.entity.id) continue;
+    if (id === s.samId || !isHealthySurvivor(e) || s.evacuated.includes(id) || e.passengerOf !== car.entity.id) continue;
     vehicle.passengers = (vehicle.passengers ?? []).filter(p => p.id !== id);
     toTruck(controller, e);
   }
@@ -187,7 +188,7 @@ export function release(controller: LevelNineDriving, corgi: EntitySnapshot | un
     w.systems.vehicles!.boardPassenger(car.entity.id, corgi.id, Infinity);
   }
   const research = w.entities.get(s.samId);
-  if (alive(research) && research.passengerOf === undefined) w.systems.vehicles!.boardPassenger(car.entity.id, research.id, Infinity);
+  if (isHealthySurvivor(research) && research.passengerOf === undefined) w.systems.vehicles!.boardPassenger(car.entity.id, research.id, Infinity);
 }
 
 /** Evacuees on foot walk to the truck row and sit in (also after the gate opened: a late walker finishes visibly, never
@@ -199,7 +200,7 @@ export function walkers(controller: LevelNineDriving, waited: number): void {
   boarding.advance();
   for (const id of s.evacuating) {
     const e = w.entities.get(id);
-    if (!alive(e) || e.passengerOf || s.evacuated.includes(id) || e.civilian!.state === 'grabbed') continue;
+    if (!isHealthySurvivor(e) || e.passengerOf || s.evacuated.includes(id) || e.civilian!.state === 'grabbed') continue;
     if (e.civilian?.survivor?.key === 'rosa' && !s.hugDone && !hugCorgi(controller, e)) continue;
     e.civilian!.pauseUntil = Number.MAX_SAFE_INTEGER;
     if (e.civilian!.survivor) e.civilian!.survivor!.mode = 'hidden';
@@ -278,7 +279,7 @@ export function keepSaved(controller: LevelNineDriving): void {
   controller.evac.reapply = [];
   for (const id of seatedIds) {
     const e = w.entities.get(id);
-    if (!alive(e) || s.evacuated.includes(id)) continue;
+    if (!isHealthySurvivor(e) || s.evacuated.includes(id)) continue;
     vehicle.passengers = (vehicle.passengers ?? []).filter(p => p.id !== id);
     toTruck(controller, e);
   }
