@@ -47,3 +47,5 @@ A fresh remote full gate on runner 91.98.42.75 passed 80/81 files, 367/368 tests
 A second isolated remote rerun used `bash tools/remote/timing-isolated.sh --whole-run` to hold both runner slots, with the original timeout unchanged. The live ownership test still timed out at 34.01 s (6/7 tests passed). The parallel R15-1 guard lane has subsequently optimized and split its live checks; its report records an isolated remote pass. Integrating that lane and running the combined gate is outside this lane's ownership. This lane's remote full gate remains red.
 
 The committed metro fixture now also exercises validator rejection of non-finite entry coordinates, too few or duplicate station occupants, unknown or mismatched survivor keys, excess rescued actors and IDs duplicated across groups. The focused save suite passes 13/13, and the application typecheck passes.
+
+After the validator assertions were added, both TypeScript projects passed again; the combined local architecture and save suite passed 12 files / 48 tests, and the lint ratchet passed with 0 errors and 118 warnings. The remote full gate still requires the separate guard integration described above.
