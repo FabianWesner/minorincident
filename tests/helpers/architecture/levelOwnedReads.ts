@@ -85,6 +85,11 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
       return false;
     }
     function visit(node: ts.Node): void {
+      if (ts.isSatisfiesExpression(node)) checkFlow(node.expression, checker.getTypeAtLocation(node.expression), checker.getTypeFromTypeNode(node.type));
+      if (ts.isReturnStatement(node) && node.expression) {
+        const contextual = checker.getContextualType(node.expression);
+        if (contextual) checkFlow(node.expression, checker.getTypeAtLocation(node.expression), contextual);
+      }
       if (ts.isPropertyAccessExpression(node)) check(node, checker.getSymbolAtLocation(node.name));
       if (ts.isVariableDeclaration(node) && node.initializer && node.type)
         checkFlow(node.initializer, checker.getTypeAtLocation(node.initializer), checker.getTypeFromTypeNode(node.type));
@@ -156,7 +161,12 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
         }
       }
       if (ts.isSpreadAssignment(node)) {
-        // A whole-record copy preserves its static type; named members are checked at their access.
+        if (ts.isObjectLiteralExpression(node.parent)) for (const member of node.parent.properties) {
+          if (ts.isPropertyAssignment(member) || ts.isShorthandPropertyAssignment(member)) {
+            const name = propertyName(member.name);
+            if (name) check(member, property(node.expression, name));
+          }
+        }
       }
       if ((ts.isShorthandPropertyAssignment(node) || ts.isPropertyAssignment(node)) && node.parent && ts.isObjectLiteralExpression(node.parent)) {
         const type = assignmentType(node);

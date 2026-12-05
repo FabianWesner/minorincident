@@ -44,7 +44,7 @@ export const q=(x:Actor)=>{let value: boolean | undefined; ({ ['mega']: value } 
 export const r=(xs:Actor[])=>{let value: boolean | undefined; ([{ mega: value }] = xs); return value};
 export const s=(x:Actor | { other: number })=>({...x});`);
     const violations = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']));
-    expect(violations).toHaveLength(15);
+    expect(violations).toHaveLength(16);
     expect(violations.some(failure => failure.includes('...rest'))).toBe(false);
     expect(violations.some(failure => failure.includes('({...x})'))).toBe(false);
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -83,6 +83,46 @@ export const enumerated=(x:Actor)=>{for(const key in x) void key};`);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+
+test('every round-14 probe has an explicit ownership verdict', () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'level-probe-matrix-'));
+  const cases: [string, boolean][] = [
+    ['(x:Actor)=>Object.assign({}, x)', false],
+    ['(x:Actor)=>structuredClone(x)', false],
+    ['(x:Actor)=>({...x})', false],
+    ['(x:Actor)=>{const {...rest}=x; return rest}', false],
+    ['(x:Actor)=>Object.entries(x)', true],
+    ['(x:Actor)=>{for(const k in x) void k}', true],
+    ['(x:Actor)=>{const v:{mega?:boolean}=x; return v.mega}', true],
+    ['(x:Actor)=>readFlag(x)', true],
+    ['(x:Actor)=>readGeneric(x)', true],
+    ['(x:Actor)=>JSON.parse(JSON.stringify(x)).mega', true],
+    ['(x:Actor,k:keyof Actor)=>x[k]', true],
+    ["(x:Actor)=>Reflect.get(x,'mega')", true],
+    ['(x:Actor)=>(x as any).mega', true],
+    ["(x:Actor)=>new Map(Object.entries(x)).get('mega')", true],
+    ["(x:Actor)=>{const key=['me','ga'].join('') as 'mega'; return x[key]}", true],
+    ['(x:Actor)=>{const {mega,...rest}=x; return rest}', true],
+    ['(x:Actor)=>({...x,mega:true})', true],
+    ['(x:Actor)=>{x.mega=true}', true],
+    ['(x:Actor)=>Object.assign(x,{mega:true})', true],
+    ['(x:Actor)=>(x satisfies {mega?:boolean}).mega', true],
+    ["(x:Pick<Actor,'mega'>)=>x.mega", true],
+    ['(xs:Actor[])=>xs.map(({mega})=>mega)', true],
+    ["(x:Actor)=>x?.['mega']", true],
+    ['(x:Actor)=>{const {nested:{...r}}=x as Required<Actor>; return r}', false],
+    ['(x:Actor):{mega?:boolean}=>{return x}', true],
+  ];
+  try {
+    mkdirSync(resolve(root, 'src/levels/L10'), {recursive:true}); mkdirSync(resolve(root, 'src/shared'), {recursive:true});
+    writeFileSync(resolve(root, 'src/types.ts'), 'export interface Actor {ordinary?:boolean; nested?:{a:number}}');
+    writeFileSync(resolve(root, 'src/levels/L10/augment.ts'), "import '../../types'; declare module '../../types' {interface Actor {mega?:boolean}}");
+    const header = ["import '../levels/L10/augment';", "import type {Actor} from '../types';", 'function readFlag(x:{mega?:boolean}) {return x.mega}', 'function readGeneric<T extends {mega?:boolean}>(x:T) {return x.mega}'];
+    writeFileSync(resolve(root, 'src/shared/read.ts'), [...header, ...cases.map(([code], i)=>`export const probe${i}=${code};`)].join('\n'));
+    const failures = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']));
+    cases.forEach(([code, expected], index) => expect(failures.some(failure => failure.includes(`/read.ts:${header.length+index+1} `)), code).toBe(expected));
+  } finally {rmSync(root, {recursive:true, force:true});}
+});
 
 test('seven original shared Mega declarations reject reads outside the declared invocation file', () => {
   const root = mkdtempSync(resolve(tmpdir(), 'mega-read-probe-'));

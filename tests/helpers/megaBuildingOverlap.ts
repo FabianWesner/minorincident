@@ -1,15 +1,15 @@
-import { bindL10LabFixture } from '../../../src/levels/L10/labFixtures';
-import { l10PursuitOf } from '../../../src/levels/L10/services';
+import { bindL10LabFixture } from '../../src/levels/L10/labFixtures';
+import { l10PursuitOf } from '../../src/levels/L10/services';
 import { expect } from 'vitest';
-import { emptyInput } from '../../../src/core/InputFrame';
-import { curePursuitRoute } from '../../../src/levels/L10/district';
-import { boxContact } from '../../../src/sim/world/SolidGeometry';
-import { megaAlpha } from '../../../src/levels/L10/mega/constants';
-import { loadLevel } from '../../../tools/sim-runner/load';
-import { SimWorld } from '../../../src/sim/root/SimWorld';
-import { installMegaPursuit } from '../../../src/levels/L10/mega/install';
-import { runLevel } from '../../../tools/sim-runner/levels';
-import { l9Of } from '../../../src/levels/L9/access';
+import { emptyInput } from '../../src/core/InputFrame';
+import { curePursuitRoute } from '../../src/levels/L10/district';
+import { boxContact } from '../../src/sim/world/SolidGeometry';
+import { megaAlpha } from '../../src/levels/L10/mega/constants';
+import { loadLevel } from '../../tools/sim-runner/load';
+import { SimWorld } from '../../src/sim/root/SimWorld';
+import { installMegaPursuit } from '../../src/levels/L10/mega/install';
+import { runLevel } from '../../tools/sim-runner/levels';
+import { l9Of } from '../../src/levels/L9/access';
 
 async function detour(wall: boolean): Promise<{ ticks: number; path: number; side: number }> {
   const world = new SimWorld();

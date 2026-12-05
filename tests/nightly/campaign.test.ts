@@ -1,5 +1,5 @@
 import { l10PursuitOf } from '../../src/levels/L10/services';
-import { megaBuildingOverlap } from '../helpers/architecture/megaBuildingOverlap';
+import { megaBuildingOverlap } from '../helpers/megaBuildingOverlap';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { newCampaign } from '../../src/sim/progression/Campaign';
