@@ -967,6 +967,14 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
     expect(metroLoaded.save.stationOccupants).toHaveLength(24);
     expect(metroLoaded.save.rescuedSurvivors).toHaveLength(5);
     expect(JSON.stringify(metroLoaded.save)).toBe(metroBytes);
+    const metro = metroLoaded.save;
+    expect(validateSave({ ...metro, shelterEntry: { ...metro.shelterEntry!, x: Infinity } })).toBe(false);
+    expect(validateSave({ ...metro, stationOccupants: metro.stationOccupants!.slice(0, 19) })).toBe(false);
+    expect(validateSave({ ...metro, stationOccupants: [...metro.stationOccupants!, metro.stationOccupants![0]] })).toBe(false);
+    expect(validateSave({ ...metro, survivors: ['unknown'] })).toBe(false);
+    expect(validateSave({ ...metro, survivors: ['dale'] })).toBe(false);
+    expect(validateSave({ ...metro, rescuedSurvivors: [...metro.rescuedSurvivors!, metro.rescuedSurvivors![0]] })).toBe(false);
+    expect(validateSave({ ...metro, rescuedSurvivors: [{ ...metro.rescuedSurvivors![0], id: metro.stationOccupants![0].id }] })).toBe(false);
     const stored = encodeSave(metroLoaded.save);
     const restored = decodeSave(stored);
     expect(restored.status).toBe('ok');
