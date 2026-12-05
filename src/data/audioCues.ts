@@ -42,6 +42,9 @@ export interface AudioCue {
   /** Level-authored score voicing for procedural stems. */
   transpose?: number;
   flatEvery?: number;
+  /** Encoding bitrate for every cue in this sprite category. */
+  bitrate?: string;
+  lossless?: boolean;
 }
 export const audioCues: Record<string, AudioCue> = {};
 /** Banks nothing needs at the first frame: loaded in the background shortly after the level starts (AudioService.load). */
@@ -600,19 +603,20 @@ export const audioCategories = [...offsets.keys()];
 export type CueSpec = Parameters<typeof cue>;
 /** Shared street panic bank used by every level that stages civilian chaos. */
 export const streetPanicCues: readonly CueSpec[] = [
-  ['street.panic.glass', 'props', 'noise', 1, 4000, { category: 'l1arc', rateSpread: 0.04, gain: 0.4, antiSpam: 0.5, caption: 'Glass rattling' }],
-  ['street.panic.scream', 'barks', 'vocal', 1.1, 520, { category: 'l1arc', rateSpread: 0.04, gain: 0.5, antiSpam: 0.2, caption: 'Screams' }],
-  ['street.panic.loop', 'ambience', 'chatter', 2, 330, { category: 'l1arc', rateSpread: 0.04, loop: true, gain: 0.3, antiSpam: 0 }],
-  ['street.panic.infected', 'barks', 'vocal', 0.7, 120, { category: 'l1arc', rateSpread: 0.04, gain: 0.35, antiSpam: 0.3, caption: 'Infected snarling' }],
-  ['street.panic.run', 'impacts', 'step', 0.3, 160, { category: 'l1arc', rateSpread: 0.04, gain: 0.3, antiSpam: 0.15 }],
-  ['street.panic.car-alarm', 'vehicles', 'tone', 0.8, 900, { category: 'l1arc', rateSpread: 0.04, gain: 0.3, antiSpam: 1, caption: 'Car alarm' }],
-  ['street.panic.fall', 'props', 'shot', 0.5, 150, { category: 'l1arc', rateSpread: 0.04, gain: 0.4, antiSpam: 0.5 }],
-  ['street.panic.distant', 'ambience', 'vocal', 1, 420, { category: 'l1arc', rateSpread: 0.04, gain: 0.25, antiSpam: 1, caption: 'Distant panic' }],
+  ['street.panic.glass', 'props', 'noise', 1, 4000, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.4, antiSpam: 0.5, caption: 'Glass rattling' }],
+  ['street.panic.scream', 'barks', 'vocal', 1.1, 520, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.5, antiSpam: 0.2, caption: 'Screams' }],
+  ['street.panic.loop', 'ambience', 'chatter', 2, 330, { category: 'street-panic', lossless: true, rateSpread: 0.04, loop: true, gain: 0.3, antiSpam: 0 }],
+  ['street.panic.infected', 'barks', 'vocal', 0.7, 120, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.35, antiSpam: 0.3, caption: 'Infected snarling' }],
+  ['street.panic.run', 'impacts', 'step', 0.3, 160, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.3, antiSpam: 0.15 }],
+  ['street.panic.car-alarm', 'vehicles', 'tone', 0.8, 900, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.3, antiSpam: 1, caption: 'Car alarm' }],
+  ['street.panic.fall', 'props', 'shot', 0.5, 150, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.4, antiSpam: 0.5 }],
+  ['street.panic.distant', 'ambience', 'vocal', 1, 420, { category: 'street-panic', lossless: true, rateSpread: 0.04, gain: 0.25, antiSpam: 1, caption: 'Distant panic' }],
 ];
-export const facilityAlarmBellCue: CueSpec = ['facility.alarm-bell', 'props', 'tone', 1.5, 880, { category: 'l1arc', gain: 0.3, antiSpam: 2, rateSpread: 0, caption: 'Facility alarm bell' }];
+export const facilityAlarmBellCue: CueSpec = ['facility.alarm-bell', 'props', 'tone', 1.5, 880, { category: 'street-panic', lossless: true, gain: 0.3, antiSpam: 2, rateSpread: 0, caption: 'Facility alarm bell' }];
 export const streetPanicGlassCue = streetPanicCues[0]!;
 export const streetPanicScreamCue = streetPanicCues[1]!;
 export const streetPanicChaosCues = streetPanicCues.slice(2);
+registerCues([...streetPanicCues, facilityAlarmBellCue]);
 /** The layered stem loops of a level's `music-<level>` bank at its tempo (`LevelMusic.stems`). */
 export function stemCues(level: string, bpm: number, transpose = 0, flatEvery = 0): CueSpec[] {
   return musicLayers.map((layer, i) => [
@@ -628,30 +632,18 @@ export function stemCues(level: string, bpm: number, transpose = 0, flatEvery = 
 export function registerCues(cues: readonly CueSpec[]): void {
   for (const spec of cues) {
     const existing = audioCues[spec[0]];
-    if (existing) {
-      const cursor = offsets.get(existing.category) ?? 0;
-      if (Math.abs(cursor - existing.offset) < 1e-8) offsets.set(existing.category, existing.offset + existing.duration + 0.08);
-      continue;
-    }
+    if (existing) continue;
     const category = spec[5]?.category ?? spec[1];
     if (!audioCategories.includes(category)) audioCategories.push(category);
     cue(...spec);
   }
 }
-/** Shared slices are fixed positions in the existing sprite, independent of level installation. */
-const panicOffsets = [13.81, 16.17, 19.51, 21.59, 22.37, 22.75, 23.63, 24.21];
-for (const [i, spec] of streetPanicCues.entries())
-  cue(spec[0], spec[1], spec[2], spec[3], spec[4], { ...spec[5], offset: panicOffsets[i] });
-cue(facilityAlarmBellCue[0], facilityAlarmBellCue[1], facilityAlarmBellCue[2], facilityAlarmBellCue[3], facilityAlarmBellCue[4], { ...facilityAlarmBellCue[5], offset: 17.93 });
-offsets.delete('l1arc');
-audioCategories.push('l1arc');
-/** The file also contains slices installed by level audio. */
-const spriteDurations = new Map([['l1arc', 29.95]]);
 export function audioFile(category: string, format: 'webm' | 'm4a'): string {
-  return `/assets/audio/${category}.${format}`;
+  const lossless = Object.values(audioCues).some(cue => cue.category === category && cue.lossless);
+  return `/assets/audio/${category}.${lossless ? 'wav' : format}`;
 }
 export function categoryDuration(category: string): number {
-  return Math.max(offsets.get(category) ?? 0, spriteDurations.get(category) ?? 0);
+  return offsets.get(category) ?? 0;
 }
 /** Noise events from weapons and world systems share AI hearing metadata and these cue IDs. */
 export const noiseCues = {

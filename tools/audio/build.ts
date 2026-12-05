@@ -175,7 +175,13 @@ function layered(id: string, body: Float32Array): Float32Array {
   }
   return capPeak(out, 0.7);
 }
-function encode(name: string, samples: Float32Array, bitrate = '64k'): void {
+function encode(name: string, samples: Float32Array, bitrate = '64k', lossless = false): void {
+  if (lossless) {
+    const raw = join(temp, `${name}.f32le`);
+    writeFileSync(raw, Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength));
+    run(['-y', '-f', 'f32le', '-ar', String(rate), '-ac', '1', '-i', raw, '-c:a', 'pcm_f32le', `${output}/${name}.wav`]);
+    return;
+  }
   const wav = join(temp, `${name}.wav`);
   writeFileSync(wav, wave([samples], rate));
   for (const [ext, codec] of [
@@ -231,14 +237,13 @@ try {
       }
       if (!category.startsWith('music')) capPeak(samples, 0.6); // sprite ceiling: about -4.4 dBFS before Opus/AAC overshoot, so every file stays under -1 dBTP
       // Streamed stereo score is 96k. Compact mono sprites keep both codecs below 4MB.
-      encode(
-        category,
-        samples,
-        category === 'ambience' ? '32k' : category === 'l1arc' ? '48k' : category.startsWith('music-') ? '48k' : '64k',
-      );
+      const bitrate = Object.values(audioCues).find(cue => cue.category === category && cue.bitrate)?.bitrate;
+      const lossless = Object.values(audioCues).some(cue => cue.category === category && cue.lossless);
+      encode(category, samples, category === 'ambience' ? '32k' : bitrate ?? (category.startsWith('music-') ? '48k' : '64k'), lossless);
       pcmCache.clear();
     }
-    for (const ext of ['webm', 'm4a']) {
+    const lossless = Object.values(audioCues).some(cue => cue.category === category && cue.lossless);
+    for (const ext of lossless ? ['wav'] : ['webm', 'm4a']) {
       const file = `${category}.${ext}`;
       const ids = Object.values(audioCues)
         .filter(c => c.category === category)
