@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import type { Page } from '@playwright/test';
-import { open, origin } from '../../../../../skinpilot/browser';
-import { attachErrorGuard } from '../../../../../../tests/e2e/fixtures';
+import { open, origin } from '../skinpilot/browser';
+import { attachErrorGuard } from '../../tests/e2e/fixtures';
 
 /** Shared lifecycle of the player-animation capture scripts: L1 game page setup, the 60 Hz stepped capture loop and the WebM encoder. */
 export const ffmpeg = process.env.FFMPEG_BIN ?? `${homedir()}/Library/Caches/ms-playwright/ffmpeg-1011/ffmpeg-mac`;
@@ -37,7 +37,8 @@ export function encodeWebm(frames: Buffer[], file: string, o: { fps?: number; bi
 
 /** Opens the real L1 renderer (WebGL, high quality, seed 1), starts the mission, pauses the sim and puts the courier at `at`.
  * `variant` selects the survivor and frames the review camera on it; without it the follow camera is kept. */
-export async function openMission(skin: string, at: { x: number; z: number }, variant?: 'female' | 'male', loadout?: [string[], string[]]) {
+export async function openMission(skin: string, at: { x: number; z: number }, variant?: 'female' | 'male', loadout?: [string[], string[]], level: string = process.env.PLAYERANIM_LEVEL!) {
+  if (!/^L(?:[1-9]|10)$/.test(level)) throw new Error('Set PLAYERANIM_LEVEL or pass the level as the first capture argument.');
   const { page, close } = await open();
   const guard = attachErrorGuard(page);
   // The caller only receives `close` after setup succeeded, so setup failures release the session here.
@@ -45,10 +46,10 @@ export async function openMission(skin: string, at: { x: number; z: number }, va
     await page.goto(`${origin}/?test=1&renderer=webgl&dpr=1&quality=high&audio=muted&seed=1&skin=${skin}`);
     await page.waitForFunction(() => !!window.__SS__, null, { timeout: 120_000 });
     await page.evaluate(
-      async ({ variant, at, loadout, polar, radius }) => {
+      async ({ variant, at, loadout, polar, radius, level }) => {
         const a = window.__SS__!;
         await a.ready;
-        await a.loadLevel('L1', { seed: 1 });
+        await a.loadLevel(level, { seed: 1 });
         document.querySelector<HTMLButtonElement>('[data-testid=mission-button]')?.click();
         a.pause();
         a.cheats.god(true);
@@ -69,7 +70,7 @@ export async function openMission(skin: string, at: { x: number; z: number }, va
           });
         }
       },
-      { variant, at, loadout, polar, radius },
+      { variant, at, loadout, polar, radius, level },
     );
   } catch (error) {
     await close().catch(() => undefined);

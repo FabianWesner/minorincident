@@ -8,14 +8,17 @@ import { completeCampaignLevel } from '../../../../../src/sim/progression/carryo
 import { validateSave } from '../../../../../src/sim/progression/Save';
 import { provenance } from '../../../accept/probe';
 import { atomicJson } from '../../../accept/output';
+import { precedingCampaignLevels } from '../../campaignOrder';
 
-const identity = provenance(undefined, 'L7'),
+const target = 'L7' as const,
+  sourceLevels = precedingCampaignLevels(target, 2),
+  identity = provenance(undefined, target),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
-  const save = preset('L5-default');
+  const save = preset(`${sourceLevels[0]}-default`);
   save.settings.quality = tier;
   const runs = [];
-  for (const level of ['L5', 'L6'] as const) {
+  for (const level of sourceLevels) {
     const run = await runLevel(
       level,
       'complete',
@@ -23,7 +26,7 @@ for (const tier of ['low', 'high'] as const) {
       undefined,
       'auto',
       save,
-      (world, result) => completeCampaignLevel(save, level === 'L5' ? 'L5' : 'L6', result, world),
+      (world, result) => completeCampaignLevel(save, level, result, world),
       0,
       { quality: tier },
     );
@@ -31,8 +34,9 @@ for (const tier of ['low', 'high'] as const) {
     runs.push(run);
   }
   assert(validateSave(save));
-  assert(save.results?.L6?.escapedSurvivors?.length);
-  const path = `docs/reports/fix51-r10c/L7-${tier}-carried-save.json.gz`;
+  const carried = save.results?.[sourceLevels[1]]?.escapedSurvivors;
+  assert(carried?.length);
+const path = `docs/reports/fix51-r10c/${target}-${tier}-carried-save.json.gz`;
   const raw = JSON.stringify(save),
     bytes = gzipSync(raw);
   writeFileSync(path, bytes);
@@ -42,13 +46,13 @@ for (const tier of ['low', 'high'] as const) {
     path,
     saveSha256: createHash('sha256').update(raw).digest('hex'),
     archiveSha256: createHash('sha256').update(bytes).digest('hex'),
-    roster: save.results!.L6!.escapedSurvivors!.map(actor => ({ id: actor.id, hp: actor.health.current, max: actor.health.max })),
+    roster: carried.map(actor => ({ id: actor.id, hp: actor.health.current, max: actor.health.max })),
     racks: save.racks,
     selectedAction: save.selectedAction,
   });
-  console.log(tier, { roster: save.results!.L6!.escapedSurvivors!.length, racks: save.racks });
+  console.log(tier, { roster: carried.length, racks: save.racks });
 }
-atomicJson('docs/reports/fix51-r10c/L7-carried-save-provenance.json', {
+atomicJson(`docs/reports/fix51-r10c/${target}-carried-save-provenance.json`, {
   ...identity,
   toolSha256: createHash('sha256')
     .update(readFileSync(new URL(import.meta.url)))

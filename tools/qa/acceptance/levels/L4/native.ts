@@ -8,7 +8,7 @@ import { stages } from './stages';
 import { probePolicy } from './probePolicy';
 import type { NativePolicy } from '../nativePolicy';
 import { LevelFourBot } from '../../../../../src/debug/bot/levels/L4/bot';
-import { followFrustum } from '../L3/runner';
+import { followFrustum } from '../../frustum';
 import { emptyInput } from '../../../../../src/core/InputFrame';
 import { markerAnchor } from '../../../../../src/presentation/markerAnchor';
 import { strikeAt, visibleThreats } from '../../../../../src/sim/bot/helpers';

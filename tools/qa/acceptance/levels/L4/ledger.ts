@@ -4,8 +4,8 @@ export function createLedger(context: LedgerContext): LedgerExtension {
   const { world, mission, game, record, corpseVertices } = context;
   const cellarRoster = () =>
     context.roster(
-      mission.def.anchors['l4-cellar-in'] ?? mission.def.anchors['l5-cellar-in'],
-      mission.def.anchors['l4-cellar-door'] ?? mission.def.anchors['l5-cellar-door'],
+      mission.def.anchors['l4-cellar-in'],
+      mission.def.anchors['l4-cellar-door'],
     );
   if (corpseVertices && mission.def.id === 'L4') {
     const samples = (record.l4CorpseVertices = [] as unknown[]);

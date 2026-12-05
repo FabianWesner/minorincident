@@ -1,6 +1,6 @@
 import '../../../../../src/levels/install';
-import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
-import { l3, l3AttackView, l3Segment, l3Street } from '../../../../../src/levels/L3/data';
+import { l3, l3Segment, l3Street, l3ViewScale } from '../../../../../src/levels/L3/data';
+import { followFrustum, headlessCameraContains } from '../../frustum';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
 import { LevelThreeBot, type L3Profile, type L3StreetChoice } from '../../../../../src/debug/bot/levels/L3/bot';
@@ -66,30 +66,6 @@ export interface L3Report {
   deathsAt: string[];
 }
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
-const camera = new PerspectiveCamera(25, 16 / 9, 0.1, 600),
-  offset = new Vector3(),
-  frustum = new Matrix4();
-/** The game camera's view volume (View.ts: 25 deg lens, radius 19, polar 0.30 pi, azimuth 45 deg, following the courier), so the
- * headless director spawns out of view exactly as it would in the browser (Game.simTick sets the same frustum). */
-export function followFrustum(world: SimWorld, zoom = 1): void {
-  const p = world.entities.get(1)!.transform;
-  const rescue =
-    world.scenario === 'L3' &&
-    !!world.systems.missions?.state.l3?.finaleAt &&
-    !world.systems.missions.state.l3.barrierClosedAt &&
-    p.x >= 195;
-  const x = p.x,
-    z = p.z,
-    y = Math.max(0, p.y - 0.72);
-  offset.setFromSphericalCoords(19 * zoom * (rescue ? 3.3 : l3AttackView(world) ? l3.attack.viewScale : 1), Math.PI * 0.3, Math.PI / 4);
-  camera.position.set(x + offset.x, y + offset.y, z + offset.z);
-  camera.lookAt(x, y, z);
-  camera.updateMatrixWorld(true);
-  frustum.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  world.systems.infected?.director.setFrustum(frustum.elements, camera.position);
-}
-const gameCamera = new PerspectiveCamera(25, 16 / 9, 0.1, 600),
-  gamePoint = new Vector3();
 /** Actual game-camera visibility for balance reports, distinct from the stable spawn frustum. */
 export function inL3GameView(world: SimWorld, point: { x: number; y: number; z: number }): boolean {
   const p = world.entities.get(1)!.transform;
@@ -97,12 +73,7 @@ export function inL3GameView(world: SimWorld, point: { x: number; y: number; z: 
   const x = rescue ? p.x + (202 - p.x) * 0.8 : p.x,
     z = rescue ? p.z * 0.2 : p.z,
     y = Math.max(0, p.y - 0.72) * (rescue ? 0.2 : 1) + (rescue ? 1.28 : 0);
-  offset.setFromSphericalCoords(19 * (rescue ? 3.3 : l3AttackView(world) ? l3.attack.viewScale : 1), Math.PI * 0.3, Math.PI / 4);
-  gameCamera.position.set(x + offset.x, y + offset.y, z + offset.z);
-  gameCamera.lookAt(x, y, z);
-  gameCamera.updateMatrixWorld(true);
-  gamePoint.set(point.x, point.y + 0.6, point.z).project(gameCamera);
-  return Math.abs(gamePoint.x) < 1 && Math.abs(gamePoint.y) < 1 && Math.abs(gamePoint.z) < 1;
+  return headlessCameraContains({ x: point.x, y: point.y + 0.6, z: point.z }, { x, y, z }, l3ViewScale(world));
 }
 
 const median = (v: number[]) => {

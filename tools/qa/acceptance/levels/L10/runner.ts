@@ -3,7 +3,7 @@ import { cure } from '../../../../../src/levels/L10/district';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import { LevelTenBot } from '../../../../../src/debug/bot/levels/L10/bot';
 import type { CompletionPolicy } from '../../../../sim-runner/levels';
-import { followFrustum } from '../L3/runner';
+import { followFrustum } from '../../frustum';
 import { l10Framing } from '../../../../../src/levels/L10/cameraFraming';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 

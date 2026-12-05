@@ -3,11 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { MeshLambertMaterial, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { CharacterView } from '../../../../../../src/render/characters/CharacterView';
-import { RiderContacts } from '../../../../../../src/render/characters/RiderContacts';
-import { characterNodes, type SurvivorState, type SurvivorVariant } from '../../../../../../src/data/survivor';
-import { meleeMoves } from '../../../../../../src/data/meleeCombos';
-import type { Materials } from '../../../../../../src/render/Materials';
+import { CharacterView } from '../../src/render/characters/CharacterView';
+import { RiderContacts } from '../../src/render/characters/RiderContacts';
+import { characterNodes, type SurvivorState, type SurvivorVariant } from '../../src/data/survivor';
+import { meleeMoves } from '../../src/data/meleeCombos';
+import type { Materials } from '../../src/render/Materials';
 
 /** Record every 60 Hz pose, including transitions. Playback renders these exact
  * poses, allowing an honest before/after comparison after the implementation changes. */

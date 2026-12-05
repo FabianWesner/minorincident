@@ -73,7 +73,13 @@ export interface VehicleAudioContext {
   entity: EntitySnapshot | undefined;
   position: SoundPosition | undefined;
 }
+export interface AudioSynthesisSource {
+  readonly sourcePath: string;
+  synthesize(cue: import('../data/audioCues').AudioCue, rate: number): Float32Array;
+}
 export interface LevelAudio {
+  /** Content-owned procedural source builders keyed by their shipped category. */
+  readonly synthesis?: Readonly<Record<string, AudioSynthesisSource>>;
   /** Authored engine layers and roughness; true retains the package's complete engine response. */
   vehicleEngine?(event: Extract<GameEvent, { type: 'vehicle.sound' }>, host: AudioEventHost, context: VehicleAudioContext): boolean;
   createLayer?(host: LevelAudioLayerHost): LevelAudioLayer;
@@ -87,6 +93,17 @@ export interface LevelAudio {
   afterCue?(event: GameEvent, host: AudioEventHost): void;
   /** The level's score. */
   readonly music?: LevelMusic;
+}
+
+/** Index content-owned asset synthesizers, rejecting ambiguous category ownership. */
+export function levelAudioSynthesis(audio: readonly LevelAudio[]): ReadonlyMap<string, AudioSynthesisSource> {
+  const byCategory = new Map<string, AudioSynthesisSource>();
+  for (const level of audio)
+    for (const [category, source] of Object.entries(level.synthesis ?? {})) {
+      if (byCategory.has(category)) throw new Error(`Duplicate audio synthesis category: ${category}`);
+      byCategory.set(category, source);
+    }
+  return byCategory;
 }
 
 let installed: Readonly<Record<string, LevelAudio>> = {};

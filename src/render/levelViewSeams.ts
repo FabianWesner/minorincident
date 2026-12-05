@@ -1,5 +1,9 @@
 /** Declared one-level presentation seams. Keep the owner and reason beside the view contract they justify. */
 export const levelViewSeams = {
+  'presentation.reviewSpots.spots': { dispatch: 'level', levels: [1], reason: 'L1 contributes the agreed photo review positions used by the shared camera panel and QA capture.' },
+  'src/presentation/levelPresentation.ts:LevelPresentation.reviewSpots': { dispatch: 'level', levels: [1], reason: 'The active level supplies its photo review positions to shared camera tooling.' },
+  'src/presentation/levelPresentation.ts:ReviewSpotsPresentation.spots': { dispatch: 'level', levels: [1], reason: 'L1 owns the reviewed coordinates; SceneCameraFrame requests them from the active presentation.' },
+  'src/audio/levelAudio.ts:LevelAudio.synthesis': { dispatch: 'level', levels: [10], reason: 'L10 owns the procedural source recipe for its farm-effect sprite category.' },
   'src/audio/levelAudio.ts:LevelAudio.vehicleEngine': { dispatch: 'level', levels: [9], reason: 'L9 owns staged engine roughness and suppresses fire audio while the escape hull remains driveable.' },
   'presentation.vehicle.smokeColumn': { dispatch: 'level', levels: [9], reason: 'L9 supplies stage-three and stage-four persistent exhaust parameters for its driveable escape hull.' },
   'presentation.vehicle.damageEffects': { dispatch: 'level', levels: [9], reason: 'L9 replaces ordinary smoke and fire bursts with its staged exhaust while keeping the hull driveable.' },

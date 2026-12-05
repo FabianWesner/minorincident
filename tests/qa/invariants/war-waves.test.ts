@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { loadLevel } from './world';
 import { l4, l4Edges, l4Emergence, l4Route, l4RoutePose, l4ConvoyStations } from '../../../src/levels/L4/data';
-import { followFrustum } from '../../../tools/qa/acceptance/levels/L3/runner';
+import { followFrustum } from '../../../tools/qa/acceptance/frustum';
 import { loadLevel as loadTieredLevel } from './world';
 import { l5, l5Wanderers } from '../../../src/levels/L5/data';
 import { l4Of } from '../../../src/levels/L4/access';

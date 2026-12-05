@@ -5,9 +5,9 @@ import type { Mission } from '../../../../../src/sim/missions/Mission';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
 import { LevelTwoBot, type L2Opening, type L2Profile } from '../../../../../src/debug/bot/levels/L2/bot';
 import { storyProtected } from '../../../../../src/sim/targeting/storyProtection';
-import { Matrix4 } from 'three';
 import { View, playerSteers } from '../../../../../src/render/View';
 import { dHypot, dLog } from '../../../../../src/core/deterministicMath';
+import { followFrustum } from '../../frustum';
 
 /** E20 L2 bot battery (specs/epic-20 section 8). Bots write only InputFrames: no teleports, loadout injection or cheats. */
 export interface L2Report {
@@ -98,8 +98,7 @@ export function runL2(
     start = world.tick;
   // Use the production tick-driven rig, as Game.simTick does. The director's
   // camera-less 32 m envelope is not the browser frustum (fix55 radio receipt).
-  const view = new View(),
-    frustum = new Matrix4();
+  const view = new View();
   view.resize(1280, 720);
   view.reset(world.entities.get(1)!.transform);
   view.zoom(dLog(opts.zoom ?? 1), true);
@@ -346,9 +345,7 @@ export function runL2(
       }
     gatePrevious = new Map(alive().map(e => [e.id, { x: e.transform.x, z: e.transform.z }]));
     world.applyInput(bot.sample(), 'keyboard');
-    const camera = view.simCamera;
-    frustum.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    world.systems.infected!.director.setFrustum(frustum.elements, camera.position);
+    followFrustum(world, opts.zoom ?? 1, view.simCamera);
     world.update();
     const steering = playerSteers(world.systems.vehicles);
     view.driving = steering || !!mission.state.l2?.seated;

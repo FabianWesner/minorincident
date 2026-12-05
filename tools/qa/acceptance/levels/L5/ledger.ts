@@ -4,8 +4,8 @@ export function createLedger(context: LedgerContext): LedgerExtension {
   const { world, mission, record } = context;
   const cellarRoster = () =>
     context.roster(
-      mission.def.anchors['l4-cellar-in'] ?? mission.def.anchors['l5-cellar-in'],
-      mission.def.anchors['l4-cellar-door'] ?? mission.def.anchors['l5-cellar-door'],
+      mission.def.anchors['l5-cellar-in'],
+      mission.def.anchors['l5-cellar-door'],
     );
   if (mission.def.id === 'L5') record.events.push({ type: 'cellar-level-loaded', tick: world.tick, roster: cellarRoster() });
   return {

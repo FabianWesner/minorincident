@@ -3,7 +3,7 @@ import { Pane } from 'tweakpane';
 import { missionControls } from '../sim/missions/controls';
 import type { Game } from '../game/Game';
 import { lookRanges } from '../data/lookPatch';
-import { lookViewpoints } from '../data/lookViewpoints';
+import { presentationOf } from '../presentation/levelPresentation';
 import type { WorldLook } from '../data/worldLook';
 import type { PaletteToken } from '../data/palette';
 
@@ -103,13 +103,13 @@ export class Debug {
     this.viewpointsFolder(game, controls, status);
     this.pane.element.appendChild(status);
   }
-  /** Viewpoints and time: load L1, look spots, the lookdev fixture, time scale, pause, resume and step. */
+  /** Viewpoints and time: load a level, use its contributed review spots, time scale, pause, resume and step. */
   private viewpointsFolder(game: Game, controls: { timeScale: number }, status: HTMLOutputElement): void {
     const views = this.pane.addFolder({ title: 'Viewpoints & time', expanded: false });
     views.addButton({ title: 'Load L1' }).on('click', () => {
       void game.loadLevel('L1', { seed: 1 });
     });
-    for (const spot of lookViewpoints)
+    for (const spot of presentationOf(game.world).reviewSpots?.spots() ?? [])
       views.addButton({ title: `${spot.id} ${spot.name}` }).on('click', () => {
         if (!game.world.systems.districts) {
           status.textContent = 'Load L1 first';

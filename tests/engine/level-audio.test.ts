@@ -4,7 +4,7 @@ import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues'
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
-import { levelAudio, levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
+import { levelAudio, levelAudioSynthesis, levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
 import { MusicDirector } from '../../src/audio/MusicDirector';
 import { AudioService } from '../../src/audio/AudioService';
 import type { MissionState } from '../../src/sim/missions/types';
@@ -49,6 +49,16 @@ test('level packages register their own banks, event cues and reactions (src/lev
   mapper.event({ type: 'l4.beat', tick: 1 } as GameEvent);
   expect(play).toHaveBeenCalledWith('civilian.scream', expect.anything(), undefined);
   expect(stinger).toHaveBeenCalledWith('elite', 'L4');
+});
+
+test('shipped audio synthesis categories have one source owner', () => {
+  const sources = levelAudioSynthesis([levelAudio('L10')!]);
+  expect(sources.get('music-L10-fx')?.sourcePath).toBe('src/levels/L10/audio/synthesis.ts');
+  const synthesize = () => new Float32Array();
+  expect(() => levelAudioSynthesis([
+    { synthesis: { same: { sourcePath: 'one', synthesize } } },
+    { synthesis: { same: { sourcePath: 'two', synthesize } } },
+  ])).toThrow('Duplicate audio synthesis category: same');
 });
 
 test('each level package owns its score: recordings, story beats and gates (LevelMusic)', () => {

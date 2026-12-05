@@ -9,7 +9,7 @@ import { stages } from './stages';
 import { probePolicy } from './probePolicy';
 import type { NativePolicy } from '../nativePolicy';
 import { LevelEightBot } from '../../../../../src/debug/bot/levels/L8/bot';
-import { followFrustum } from '../L3/runner';
+import { followFrustum } from '../../frustum';
 import { l8Of } from '../../../../../src/levels/L8/access';
 export const nativePolicy: NativePolicy = {
   id: 'L8',

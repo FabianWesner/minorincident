@@ -140,6 +140,8 @@ export interface LevelPackage extends LevelPackageViews {
   readonly shell?: LevelShell;
   /** Assets the menus prefetch for this level beyond its layout placements (levelShell.ts). */
   prefetch?(): LevelPrefetch;
+  /** District layouts included in the shipped static render bake. */
+  readonly staticBakeDistricts?: readonly DistrictId[];
 }
 
 /** A level's record of a follower defending itself (shared follower self-defence, src/sim/npc/defence.ts). */
