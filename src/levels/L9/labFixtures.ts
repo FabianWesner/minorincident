@@ -1,7 +1,7 @@
 /** Owns this level's Scene Lab crossing fixture: the crash approach or the full hand-over drive. */
 import { emptyInput } from '../../core/InputFrame';
 import { SimPhase } from '../../core/EventBus';
-import { startCampaign } from '../../sim/progression/Campaign';
+import { precedingCampaignEntry } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
 import { completeCampaignLevel } from '../../sim/progression/carryover';
 import type { LabFixtureHost, LabFixtureSpec } from '../../sim/level/labFixture';
@@ -27,7 +27,7 @@ export function setupFixture(world: SimWorld, spec: LabFixtureSpec, host: LabFix
     world.systems.vehicles!.rebuild();
   } else def.anchors[crossingScene.start] = { ...def.anchors[crossingScene.approach] };
   if (crash.handover) {
-    const save = startCampaign('L8');
+    const save = precedingCampaignEntry('L9');
     save.completedLevels = 8;
     save.unlockedLevel = 9;
     applyCampaign(world, save);

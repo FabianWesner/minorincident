@@ -1,3 +1,4 @@
+import { convoyEvacueeSeed } from '../../../content/districts/fairhaven/camp';
 /**
  * L4 convoy: the convoy and parked cars, boarding the player's bus, the evacuees, the ride to the plaza and the
  * arrival (park nav, convoy sound). Functions of the LevelFourWar controller (src/levels/L4/LevelFourWar.ts).
@@ -62,12 +63,12 @@ export function spawnEvacuees(war: LevelFourWar): void {
     n = l4.calm.evacuees;
   const slots = [...l4Crowd.queue.line1, ...l4Crowd.queue.line2, ...l4.calm.waiting];
   for (let i = 0; i < n; i++) {
-    const at = war.snap({ x: -26, z: -8 }, 0.35);
-    const id = o.spawnPedestrian(at, { tier: 'average', schedule: queueSchedule(war, slots[i % slots.length]) });
+    const at = war.snap(convoyEvacueeSeed.arrival, 0.35);
+    const id = o.spawnPedestrian(at, { tier: convoyEvacueeSeed.tier, schedule: queueSchedule(war, slots[i % slots.length]) });
     const e = war.world.entities.get(id)!;
     // Inside the buses until they stop (hidden, parked at the bus, no routine).
     seatHidden(war.world, e);
-    e.appearance!.origin = 'L3-bus';
+    e.appearance!.origin = convoyEvacueeSeed.origin;
     s.evacueeIds.push(id);
     war.world.solids.clearance.setPassenger(id, s.convoyIds[playerBus()]);
   }

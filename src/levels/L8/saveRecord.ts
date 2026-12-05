@@ -2,7 +2,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { validCivilian } from '../../sim/progression/Save';
 
 declare module '../../sim/progression/Campaign' { interface CampaignLevelRecords { l8EscapedSurvivors?: EntitySnapshot[] } }
-declare module '../../sim/missions/types' { interface LevelResults { escapedSurvivors?: EntitySnapshot[] } }
+declare module '../../sim/missions/types' { interface LevelResults { escapedSurvivors?: EntitySnapshot[]; survivors?: string[] } }
 
 /** Upgrade a pre-F7 checkpoint seam: open doors were `[id, door]` tuples and the boarding record was wrapped as
  * `{ state, tick }`; the old seam carried its own `tick`, which the checkpoint's rebase no longer reads. */

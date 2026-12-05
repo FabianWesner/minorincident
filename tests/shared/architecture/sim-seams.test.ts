@@ -15,7 +15,17 @@ test('runtime owner value defaults and unattributable write shapes have negative
 
 test('declared level seams are discovered on their real events and public commands', () => {
   const discovered = levelSeamOwners();
-  for (const [kind, entries] of Object.entries(levelSeams))
+  for (const [kind, entries] of Object.entries(levelSeams)) {
+    if (kind === 'crossLevelFields') {
+      for (const [field, seam] of Object.entries(entries)) {
+        expect(seam.declaringLevel, `${field} declaring level`).toBeGreaterThanOrEqual(1);
+        expect(seam.declaringLevel, `${field} declaring level`).toBeLessThanOrEqual(10);
+        expect([...seam.readingLevels, ...seam.writingLevels].every(level => Number.isInteger(level) && level >= 1 && level <= 10), `${field} access levels`).toBe(true);
+        expect(seam.reason.trim().length, `${field} reason`).toBeGreaterThan(20);
+        expect(seam.reason, `${field} reason is one line`).not.toMatch(/[\r\n]/);
+      }
+      continue;
+    }
     for (const [name, seam] of Object.entries(entries)) {
       if (!('reason' in seam)) continue;
       expect(seam.reason.trim().length, `${kind}.${name} reason`).toBeGreaterThan(20);
@@ -25,6 +35,7 @@ test('declared level seams are discovered on their real events and public comman
         `${kind}.${name} owners are level ids`,
       ).toBe(true);
     }
+  }
   for (const [event, seam] of Object.entries(levelSeams.events))
     expect([...(discovered.events.get(event) ?? [])].sort(), `${event} subscribers`).toEqual(seamLevelLabels(seam.levels));
   const preparationHooks = typedPreparationHooks();

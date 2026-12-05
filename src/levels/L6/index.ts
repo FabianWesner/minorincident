@@ -1,3 +1,4 @@
+import { subwayExitView } from './layoutHandover';
 import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools, labLayout } from './labApi';
@@ -62,6 +63,7 @@ export const levelSix: LevelPackage = {
   dialogue: levelSixDialogue,
   presentation: levelSixPresentation,
   id: 'L6',
+  subwayExitView,
   title: 'The Subway',
   rules: level6Rules,
   hooks: level6Hooks,

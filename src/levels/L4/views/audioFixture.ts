@@ -1,12 +1,13 @@
 /** Owns the level's offline audio fixture using production cue banks and the production audio graph. */
 import type { OfflineRender, AudioFixture } from '../../../debug/audioHarness';
+import { BusRadio } from '../../../audio/BusRadio';
 import { l4 } from '../data';
 async function playConvoyMusic({ request, context, graph, stats }: OfflineRender): Promise<void> {
-  const sourceName = request.source === 'score' ? 'calm-L4' : 'calm-L1';
+  const recordingUrl = (format: string) => request.source === 'score' ? `/assets/audio/score-calm-L4.${format}` : BusRadio.recordingUrl(format);
   let recording: AudioBuffer | undefined;
   for (const format of ['webm', 'm4a']) {
     try {
-      const response = await fetch(`/assets/audio/score-${sourceName}.${format}`);
+      const response = await fetch(recordingUrl(format));
       if (!response.ok) throw new Error(`Score request failed: ${response.status}`);
       recording = await context.decodeAudioData(await response.arrayBuffer());
       break;
@@ -14,7 +15,7 @@ async function playConvoyMusic({ request, context, graph, stats }: OfflineRender
       /* Match the live stream's codec fallback. */
     }
   }
-  if (!recording) throw new Error(`Offline score could not decode: ${sourceName}`);
+  if (!recording) throw new Error(`Offline score could not decode: ${request.source}`);
   const source = context.createBufferSource(),
     trim = context.createGain();
   source.buffer = recording;

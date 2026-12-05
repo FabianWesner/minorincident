@@ -1,3 +1,4 @@
+import { scoreRecordings } from '../../../content/scoreRecordings';
 import { deliveryConfirmationId } from '../../../data/dialogue';
 /**
  * Level 1's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the sound-arc bank (calm layer, accident beats, chaos layer, fire-station interior), the accident
@@ -45,7 +46,7 @@ export const levelOneAudio: LevelAudio = {
   eventCues,
   // The calm morning streams Jazz Brunch; the shared rock recording plays through combat only here.
   music: {
-    streams: { calm: 'calm-L1', tension: 'tension-L1', combat: 'combat' },
+    streams: { calm: scoreRecordings.jazzBrunch, tension: 'tension-L1', combat: 'combat' },
     stems: { bpm: 120 },
     beat: mission => {
       const beat = mission.steps.firestation?.status === 'completed' ? 'safe' : (mission.l1?.phase ?? 'safe');

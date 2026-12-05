@@ -325,9 +325,15 @@ const levelIds = {
         const file = context.filename.replaceAll('\\', '/');
         const owner = /(?:^|\/)L(10|[1-9])\//.exec(file)?.[1];
         if (!owner) return {};
-        const other = new RegExp(`^(?:l(?!${owner}(?:[.-]|\\d+\\/))(?:[1-9]|10)[.-]|L(?!${owner}\\b)(?:[1-9]|10)-)`, 'i');
         const checkId = (node, value) => {
-          if (typeof value === 'string' && other.test(value)) context.report({ node, message: `Level ${owner} cannot name another level's ids.` });
+          if (typeof value !== 'string') return;
+          const sourcePackage = file.includes('/src/levels/');
+          const pattern = sourcePackage
+            ? /(?:^|[^a-zA-Z0-9])([lL](?:10|[1-9]))(?=[.\-/]|$)/g
+            : /^(l(?:10|[1-9]))(?=[.\-])/gi;
+          const identities = [...value.matchAll(pattern)];
+          if (identities.some(match => match[1].slice(1) !== owner))
+            context.report({ node, message: `Level ${owner} cannot name another level's ids.` });
         };
         return {
           ...levelIds.rules['no-level-path'].create(context),
@@ -1100,7 +1106,7 @@ export default tseslint.config(
     // Source packages may import their own files; cross-level paths remain forbidden.
     files: ['src/levels/L[1-9]/**/*.ts', 'src/levels/L10/**/*.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-level-path': 'error' },
+    rules: { 'level/no-cross-level': 'error' },
   },
   {
     files: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**/*.ts'],

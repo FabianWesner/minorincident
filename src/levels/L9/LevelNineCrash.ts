@@ -519,7 +519,7 @@ export class LevelNineCrash {
     if (!ai) return;
     const head = l9Course.bridge.x + 2;
     for (const e of ai.active) {
-      if (!e.infected || e.infected.pursuit || e.hidden || e.id === this.driving.state.megaId || e.transform.x <= head) continue;
+      if (!e.infected || e.hidden || e.id === this.driving.state.megaId || e.transform.x <= head) continue;
       if (e.health.current > 0) {
         w.systems.combat?.damage.apply({
           attackId: w.tick,

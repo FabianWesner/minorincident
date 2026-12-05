@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { architectureProgram } from '../../helpers/architecture/architectureProgram';
+import { entityFieldOwnerLevels } from '../../helpers/architecture/entityFieldWriters';
 
 let liveInvocations: ReadonlyMap<ts.Symbol, string> | undefined;
 function invocationOwners(): ReadonlyMap<ts.Symbol, string> {
@@ -20,7 +21,7 @@ test('shared foundation reads respect level declarations and discovered invocati
   const program = architectureProgram();
   const invocations = invocationOwners();
   expect(invocations.size).toBeGreaterThan(0);
-  expect(sharedLevelReads(program, invocations, program.getSourceFiles().filter(foundationSource))).toEqual([]);
+  expect(sharedLevelReads(program, invocations, program.getSourceFiles().filter(foundationSource), levelSeams.crossLevelFields)).toEqual([]);
   for (const file of invocations.values()) {
     if (!file.startsWith('UNDECLARED:')) expect(program.getSourceFile(resolve(file)), file).toBeDefined();
   }
@@ -28,7 +29,14 @@ test('shared foundation reads respect level declarations and discovered invocati
 
 test('shared reads respect level declarations and single-owner invocation files', () => {
   const program = architectureProgram();
-  expect(sharedLevelReads(program, invocationOwners(), program.getSourceFiles().filter(source => !foundationSource(source)))).toEqual([]);
+  const sources = program.getSourceFiles().filter(source => !foundationSource(source) && !source.fileName.replaceAll('\\', '/').includes('/src/levels/'));
+  expect(sharedLevelReads(program, invocationOwners(), sources, levelSeams.crossLevelFields)).toEqual([]);
+});
+
+test('level reads and writes respect declaring levels and campaign hand-over seams', () => {
+  const program = architectureProgram();
+  const sources = program.getSourceFiles().filter(source => source.fileName.replaceAll('\\', '/').includes('/src/levels/'));
+  expect(sharedLevelReads(program, invocationOwners(), sources, levelSeams.crossLevelFields)).toEqual([]);
 });
 
 test('level-owned read guard catches augmented, optional, every destructuring shape, mapped and indexed reads', () => {
@@ -236,5 +244,37 @@ test('live ownership discovery rejects undeclared reads while recognizing ordina
     const failures = sharedLevelReads(program, singleOwnerInvocations(program, seams));
     expect(failures).toHaveLength(7);
     expect(failures.every(line => line.includes('/shared/probe.ts:'))).toBe(true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('cross-level augmented field reads and writes require an explicit hand-over seam', () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'cross-level-field-'));
+  try {
+    mkdirSync(resolve(root, 'src/sim/world'), { recursive: true });
+    mkdirSync(resolve(root, 'src/levels/L4'), { recursive: true });
+    mkdirSync(resolve(root, 'src/levels/L5'), { recursive: true });
+    mkdirSync(resolve(root, 'src/levels/L7'), { recursive: true });
+    writeFileSync(resolve(root, 'src/sim/world/types.ts'), 'export interface EntitySnapshot { levelActor?: LevelActorState } export interface LevelActorState {}');
+    writeFileSync(resolve(root, 'src/levels/L5/actorState.ts'), "import '../../sim/world/types'; declare module '../../sim/world/types' { interface LevelActorState { l5ShelterEntry?: number } }");
+    writeFileSync(resolve(root, 'src/levels/L7/actorState.ts'), "import '../../sim/world/types'; declare module '../../sim/world/types' { interface LevelActorState { l7Event?: number } }");
+    writeFileSync(resolve(root, 'src/levels/L4/write.ts'), "import type { EntitySnapshot } from '../../sim/world/types'; export const write=(e:EntitySnapshot)=>{ e.levelActor!.l5ShelterEntry=1; Object.assign(e.levelActor!, {l5ShelterEntry:2}); const state: NonNullable<EntitySnapshot['levelActor']> = {l5ShelterEntry:3}; };");
+    writeFileSync(resolve(root, 'src/levels/L5/read.ts'), "import type { EntitySnapshot } from '../../sim/world/types'; export const read=(e:EntitySnapshot)=>{ const {l7Event}=e.levelActor!; return l7Event; };");
+    const files = ['src/sim/world/types.ts','src/levels/L5/actorState.ts','src/levels/L7/actorState.ts','src/levels/L4/write.ts','src/levels/L5/read.ts'];
+    const program = architectureProgram(root, files);
+    const checker = program.getTypeChecker();
+    const readSource = program.getSourceFile(resolve(root, 'src/levels/L5/read.ts'))!;
+    const fieldAccess = readSource.statements.find(ts.isVariableStatement)!.declarationList.declarations[0]!.initializer as ts.ArrowFunction;
+    const actorType = checker.getTypeAtLocation(fieldAccess.parameters[0]!);
+    const actorState = checker.getPropertyOfType(actorType, 'levelActor')!;
+    const fieldSymbol = checker.getPropertyOfType(checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(actorState, fieldAccess)), 'l7Event');
+    expect(fieldSymbol && entityFieldOwnerLevels(checker, fieldSymbol)).toEqual([7]);
+    const violations = sharedLevelReads(program);
+    expect(violations).toHaveLength(4);
+    expect(violations.some(line => line.includes('cross-level write LevelActorState.l5ShelterEntry declared by L5'))).toBe(true);
+    expect(violations.some(line => line.includes('cross-level read LevelActorState.l7Event declared by L7'))).toBe(true);
+    const seam = { 'LevelActorState.l7Event': { declaringLevel: 7, readingLevels: [5], writingLevels: [], reason: 'L7 publishes this event state for L5 to consume at the campaign transition.' } };
+    expect(sharedLevelReads(program, new Map(), program.getSourceFiles(), seam)).toEqual([
+      ...Array.from({ length: 3 }, () => expect.stringContaining('cross-level write LevelActorState.l5ShelterEntry declared by L5')),
+    ]);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

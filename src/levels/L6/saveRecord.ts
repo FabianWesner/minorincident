@@ -6,7 +6,7 @@ declare module '../../sim/progression/Campaign' {
 }
 
 declare module '../../sim/missions/types' {
-  interface LevelResults { survivorsIn?: number; survivorsLost?: number; escapedSurvivors?: EntitySnapshot[] }
+  interface LevelResults { survivors?: string[]; survivorsIn?: number; survivorsLost?: number; escapedSurvivors?: EntitySnapshot[] }
 }
 
 /** Move the legacy L6 exit group out of results and into L6's handover record. */
