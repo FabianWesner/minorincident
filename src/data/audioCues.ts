@@ -626,17 +626,30 @@ export function stemCues(level: string, bpm: number, transpose = 0, flatEvery = 
 /** A level package's own sprite banks (src/levels/LN/views/audio.ts); a cue already registered is kept. */
 export function registerCues(cues: readonly CueSpec[]): void {
   for (const spec of cues) {
-    if (audioCues[spec[0]]) continue;
+    const existing = audioCues[spec[0]];
+    if (existing) {
+      const cursor = offsets.get(existing.category) ?? 0;
+      if (Math.abs(cursor - existing.offset) < 1e-8) offsets.set(existing.category, existing.offset + existing.duration + 0.08);
+      continue;
+    }
     const category = spec[5]?.category ?? spec[1];
-    if (!offsets.has(category)) audioCategories.push(category);
+    if (!audioCategories.includes(category)) audioCategories.push(category);
     cue(...spec);
   }
 }
+/** Shared slices are fixed positions in the existing sprite, independent of level installation. */
+const panicOffsets = [13.81, 16.17, 19.51, 21.59, 22.37, 22.75, 23.63, 24.21];
+for (const [i, spec] of streetPanicCues.entries())
+  cue(spec[0], spec[1], spec[2], spec[3], spec[4], { ...spec[5], offset: panicOffsets[i] });
+offsets.delete('l1arc');
+audioCategories.push('l1arc');
+/** The file also contains slices installed by level audio. */
+const spriteDurations = new Map([['l1arc', 29.95]]);
 export function audioFile(category: string, format: 'webm' | 'm4a'): string {
   return `/assets/audio/${category}.${format}`;
 }
 export function categoryDuration(category: string): number {
-  return offsets.get(category)!;
+  return Math.max(offsets.get(category) ?? 0, spriteDurations.get(category) ?? 0);
 }
 /** Noise events from weapons and world systems share AI hearing metadata and these cue IDs. */
 export const noiseCues = {
