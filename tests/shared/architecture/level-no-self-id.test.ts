@@ -48,11 +48,11 @@ test('shared tools lint level identifiers and level service imports', async () =
   const [packageTool] = await eslint.lintText("import { l10PursuitOf } from '../../../../../src/levels/L10/services';", {
     filePath: 'tools/qa/acceptance/levels/L10/probe.ts',
   });
-  expect(packageTool.messages.some(message => message.ruleId === 'level/no-level-path')).toBe(false);
+  expect(packageTool.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(false);
   const [crossPackageTool] = await eslint.lintText("import { l9PursuitOf } from '../../../../../src/levels/L9/services';", {
     filePath: 'tools/qa/acceptance/levels/L10/probe.ts',
   });
-  expect(crossPackageTool.messages.some(message => message.ruleId === 'level/no-level-path')).toBe(true);
+  expect(crossPackageTool.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(true);
 });
 
 test('tools and debug reject every level package path syntax except declared composition roots', async () => {
@@ -75,7 +75,7 @@ test('tools and debug reject every level package path syntax except declared com
     ["import './levels/L1/bot';", 'src/debug/bot/registry.ts', false],
   ] as [string, string, boolean][]) {
     const [result] = await eslint.lintText(code, { filePath });
-    expect(result.messages.some(message => message.ruleId === 'level/no-level-path'), `${filePath}: ${code}`).toBe(expected);
+    expect(result.messages.some(message => message.ruleId === (filePath.includes('/levels/L2/') ? 'level/no-cross-level' : 'level/no-level-path')), `${filePath}: ${code}`).toBe(expected);
   }
   const config = await eslint.calculateConfigForFile('tools/qa/threat/proof.ts');
   expect(config?.rules['level/no-level-path']).toEqual([2]);
@@ -112,14 +112,16 @@ test('tools and debug reject every level package path syntax except declared com
   for (const entry of roots) expect(coversAllLevels(entry), `${entry} must reach every level package`).toBe(true);
 });
 
-test('level/no-cross-level-id catches foreign level prefixes in a level folder', async () => {
+test('level/no-cross-level catches foreign level prefixes in a level folder', async () => {
   const eslint = new ESLint();
   for (const code of ["const event = 'l7.follower-alarm';", "const row = 'L2-12';"]) {
     const [result] = await eslint.lintText(code, { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
-    expect(result.messages.some(message => message.ruleId === 'level/no-cross-level-id'), code).toBe(true);
+    expect(result.messages.some(message => message.ruleId === 'level/no-cross-level'), code).toBe(true);
   }
+  const [bot] = await eslint.lintText("import '../L10/bot'; const event = 'l10.alarm';", { filePath: 'src/debug/bot/levels/L1/bot.ts' });
+  expect(bot.messages.filter(message => message.ruleId === 'level/no-cross-level')).toHaveLength(2);
   const [own] = await eslint.lintText("const event = 'l5.cellar';", { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
-  expect(own.messages.some(message => message.ruleId === 'level/no-cross-level-id')).toBe(false);
+  expect(own.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(false);
 });
 
 test('shared tools catch level names at camel-case boundaries without flagging LOD or barycentric l1/l2', async () => {

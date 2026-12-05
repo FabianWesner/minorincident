@@ -319,14 +319,14 @@ const levelIds = {
         };
       },
     },
-    'no-cross-level-id': {
+    'no-cross-level': {
       meta: { type: 'problem', schema: [] },
       create: context => {
         const file = context.filename.replaceAll('\\', '/');
         const owner = /(?:^|\/)L(10|[1-9])\//.exec(file)?.[1];
         if (!owner) return {};
         const other = new RegExp(`^(?:l(?!${owner}(?:[.-]|\\d+\\/))(?:[1-9]|10)[.-]|L(?!${owner}\\b)(?:[1-9]|10)-)`, 'i');
-        return { Literal(node) { if (typeof node.value === 'string' && other.test(node.value)) context.report({ node, message: `Level ${owner} cannot name another level's ids.` }); } };
+        return { ...levelIds.rules['no-level-path'].create(context), Literal(node) { if (typeof node.value === 'string' && other.test(node.value)) context.report({ node, message: `Level ${owner} cannot name another level's ids.` }); } };
       },
     },
     // A level package comparing its own level or mission-def id is redundant: it runs only for that package, and the
@@ -1092,7 +1092,7 @@ export default tseslint.config(
   {
     files: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**/*.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-level-path': 'error', 'level/no-cross-level-id': 'error' },
+    rules: { 'level/no-cross-level': 'error' },
   },
   {
     // Diagnostics cross the page boundary through GameView.diagnostics() / SolidRegistry.diagnostics(). An `as unknown as`
