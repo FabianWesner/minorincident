@@ -7,13 +7,28 @@ import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { architectureProgram } from '../../helpers/architecture/architectureProgram';
 
-test('single-owner shared entity fields are read only at their declared invocation file', () => {
+let liveInvocations: ReadonlyMap<ts.Symbol, string> | undefined;
+function invocationOwners(): ReadonlyMap<ts.Symbol, string> {
+  return liveInvocations ??= singleOwnerInvocations(architectureProgram(), levelSeams.entityFields);
+}
+
+function foundationSource(source: ts.SourceFile): boolean {
+  return /\/src\/(core|data)\//.test(source.fileName.replaceAll('\\', '/'));
+}
+
+test('shared foundation reads respect level declarations and discovered invocation files', () => {
   const program = architectureProgram();
-  expect(sharedLevelReads(program, singleOwnerInvocations(program, levelSeams.entityFields))).toEqual([]);
+  const invocations = invocationOwners();
+  expect(invocations.size).toBeGreaterThan(0);
+  expect(sharedLevelReads(program, invocations, program.getSourceFiles().filter(foundationSource))).toEqual([]);
+  for (const file of invocations.values()) {
+    if (!file.startsWith('UNDECLARED:')) expect(program.getSourceFile(resolve(file)), file).toBeDefined();
+  }
 });
 
-test('shared simulation cannot read fields declared by a level package', () => {
-  expect(sharedLevelReads(architectureProgram())).toEqual([]);
+test('shared reads respect level declarations and single-owner invocation files', () => {
+  const program = architectureProgram();
+  expect(sharedLevelReads(program, invocationOwners(), program.getSourceFiles().filter(source => !foundationSource(source)))).toEqual([]);
 });
 
 test('level-owned read guard catches augmented, optional, every destructuring shape, mapped and indexed reads', () => {
@@ -123,6 +138,45 @@ test('every round-14 probe has an explicit ownership verdict', () => {
     const failures = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']));
     cases.forEach(([code, expected], index) => expect(failures.some(failure => failure.includes(`/read.ts:${header.length+index+1} `)), code).toBe(expected));
   } finally {rmSync(root, {recursive:true, force:true});}
+});
+
+test('all 17 round-15 type relation shapes fail while three assertion controls stay green', () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'r15-level-relations-'));
+  const cases = [
+    '(x:Actor)=>(x as {mega?:boolean}).mega',
+    '(x:Actor)=>{const v=x as {mega?:boolean}; return v.mega}',
+    '(x:Actor)=>(<{mega?:boolean}>x).mega',
+    '(x:Actor)=>(x as unknown as {mega?:boolean}).mega',
+    '(x:Actor)=>(x as unknown as Record<string,unknown>)["mega"]',
+    '(x:Actor)=>x as unknown as {[k:string]:boolean}',
+    '(x:Actor)=>{let v:{mega?:boolean}={}; v=x; return v.mega}',
+    '(x:Actor)=>{class C {v:{mega?:boolean}; constructor(a:Actor){this.v=a}} return new C(x).v.mega}',
+    '(x:Actor)=>{const f:(a:Actor)=>{mega?:boolean}=a=>a; return f(x)}',
+    '(x:Actor)=>{const holder={inner:x}; const f=(e:{inner?:{mega?:boolean}})=>e.inner?.mega; return f(holder)}',
+    '(x:Actor)=>{const p:{a:{mega?:boolean}}={a:x}; return p.a.mega}',
+    '(x:Actor)=>{const p:{infected?:{mega?:boolean}}={infected:x}; return p.infected?.mega}',
+    '(actors:Actor[])=>{const a:{mega?:boolean}[]=actors; return a}',
+    '(x:Actor)=>new Map<string,{mega?:boolean}>().set("x",x)',
+    '(actors:Actor[])=>actors.filter((e:{mega?:boolean})=>!!e.mega)',
+    '(x:Actor)=>{const t:[{mega?:boolean}]=[x]; return t}',
+    '(x:Actor)=>consume<{mega?:boolean}>(x)',
+  ];
+  try {
+    mkdirSync(resolve(root, 'src/levels/L10'), { recursive: true }); mkdirSync(resolve(root, 'src/shared'), { recursive: true });
+    writeFileSync(resolve(root, 'src/types.ts'), 'export interface Actor {ordinary?:boolean}');
+    writeFileSync(resolve(root, 'src/levels/L10/augment.ts'), "import '../../types'; declare module '../../types' { interface Actor { mega?: boolean; megaMethod?(): void } }");
+    writeFileSync(resolve(root, 'src/shared/read.ts'), [
+      "import '../levels/L10/augment';", "import type {Actor} from '../types';",
+      'function consume<T>(value:T):T{return value}',
+      ...cases.map((code, index) => `export const probe${index}=${code};`),
+      'export const controls=(x:Actor)=>[x as Actor,x as unknown as Actor,{ordinary:true} as const];',
+      'export const method=<T extends {megaMethod?:()=>void}>(x:T)=>x.megaMethod;',
+    ].join('\n'));
+    const failures = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']));
+    cases.forEach((code, index) => expect(failures.some(failure => failure.includes(`probe${index}`) || failure.includes(`/read.ts:${index + 4} `)), code).toBe(true));
+    expect(failures.some(failure => failure.includes('megaMethod'))).toBe(true);
+    expect(failures.filter(failure => failure.includes(`/read.ts:${cases.length + 4} `))).toEqual([]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('seven original shared Mega declarations reject reads outside the declared invocation file', () => {

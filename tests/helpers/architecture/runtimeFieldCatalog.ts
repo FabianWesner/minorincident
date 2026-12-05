@@ -26,6 +26,12 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Acceleration magnitude bounds the common motion response vector; authored motion profiles supply physical rates.',
   'src/core/MotionResponse.ts:respond.limits.jerk':
     'Jerk magnitude bounds the change in acceleration in the common motion response for each authored motion profile.',
+  'src/sim/level/levelTools.ts:LevelVehicleMotion.yaw':
+    'Vehicle heading is recorded for every Scene Lab vehicle and converted uniformly for the report display.',
+  'src/sim/level/levelTools.ts:LevelVehicleMotion.yawRateMaxDegS':
+    'Maximum measured heading change is accumulated as telemetry and reported uniformly for every vehicle.',
+  'src/sim/level/levelTools.ts:LevelVehicleMotion.overlaps':
+    'Measured vehicle body overlap count is recorded as telemetry and reported uniformly across levels.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.approachMs':
     'Passenger approach speed sets travel distance per tick in the common boarding movement calculation.',
   'src/sim/vehicles/Boarding.ts:BoardingConfig.enterTicks':

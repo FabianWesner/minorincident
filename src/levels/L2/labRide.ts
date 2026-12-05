@@ -3,6 +3,7 @@ import { l2TruckPath } from './data';
 /** Owns Scene Lab passenger-ride setup through the shipped truck driver. */
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { LevelVehicleSpec } from '../../sim/level/labFixture';
+import type { LevelVehicleRideMotion } from '../../sim/level/levelTools';
 import { L2TruckDrive, truckPoseAt, type TruckRideState } from './L2TruckDrive';
 import { SimPhase } from '../../core/EventBus';
 declare module '../../sim/level/labFixture' {
@@ -13,7 +14,7 @@ declare module '../../sim/level/labFixture' {
     };
   }
 }
-type RideMotion = { yaw: number; yawRateMaxDegS: number; overlaps: number; ride: TruckRideState };
+type RideMotion = LevelVehicleRideMotion;
 export const ridePose = (v: LevelVehicleSpec): Pick<EntitySnapshot['transform'], 'x' | 'z' | 'yaw'> | null => (v.l2Ride ? truckPoseAt(v.l2Ride.distanceM ?? 0) : null);
 export function installRide(
   world: SimWorld,
