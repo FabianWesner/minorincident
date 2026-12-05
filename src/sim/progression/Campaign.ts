@@ -330,7 +330,7 @@ export function keepArrivingGroup(
   if (!previous) return;
   const givingLevel = levelIds[previous.completedLevels - 1];
   const group = givingLevel && levelPackage(givingLevel)?.campaign.handedOverSurvivors?.(previous);
-  if (group?.length) save.handedOverSurvivors = [...structuredClone(group)];
+  if (group !== undefined) save.handedOverSurvivors = [...structuredClone(group)];
 }
 
 /** Ask the immediately preceding package for its campaign hand-over, including legacy level-owned records. */

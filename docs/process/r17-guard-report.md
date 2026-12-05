@@ -44,3 +44,11 @@ Moved/deleted paths that need to be included by the orchestrator: moved `tools/q
 Required remaining items: the orchestrator must choose how to resolve the 28 required behavior/state fingerprint deltas (without re-recording the baseline); complete the remote test gate after r17-audio merges; run the Scene Lab/browser checks; merge `origin/main`; and commit this report and work with explicit paths.
 
 The requested remote suite, `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared`, was attempted. It exited 69 because no healthy Hetzner runner is provisioned and the local Mac fallback is disabled for this job.
+
+## Continuation after sandbox removal
+
+- Implementation committed as `6ffaa343`; `origin/main` merged as `1bdf20bb`.
+- Found and fixed an implementation error: absent carry-in rosters must remain undefined, not become empty arrays. An empty array suppresses L7/L8's authored default roster. A focused L7/L8 fingerprint rerun is running; the earlier 32/60 result does not establish that these deltas are unavoidable.
+- Removed the obsolete `steps` argument from `precedingCampaignEntry`, updated its L9 caller and regression fixture.
+- Post-merge `npm run typecheck` passed. Architecture plus save/preset tests passed: 15 files, 63 tests.
+- The earlier Git-write blocker no longer applies. Audio-lane merge and final combined gate remain pending.
