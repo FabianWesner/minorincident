@@ -17,6 +17,7 @@ import { levelSixMission } from './mission';
 import { isCurrentOpenGate } from './gates';
 import { levelSixPresentation } from './presentation';
 import { levelSixDialogue } from './dialogue';
+import { migrateL6SaveRecord, validL6SaveRecord } from './saveRecord';
 
 export class L6Controller implements LevelController {
   readonly stateTicks = { l6: { obj: l6Ticks } } as const;
@@ -75,6 +76,8 @@ export const levelSix: LevelPackage = {
   mission: resolve => levelSixMission(resolve),
   createController: (mission: Mission) => new L6Controller(new LevelSixSubway(mission), mission),
   campaign: {
+    saveRecord: { migrate: migrateL6SaveRecord, valid: validL6SaveRecord },
+    recordCompletion: (save, result) => { save.l6EscapedSurvivors = structuredClone(result.escapedSurvivors ?? []); },
     rackSize: 3,
     /** L5's dropped rifles are survivor-only pickups, so the courier first carries the assault rifle in L7 (PO 2026-11-26). */
     startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'] },

@@ -1,8 +1,8 @@
 import { l10PursuitOf } from '../../src/levels/L10/services';
 // Save, load, Continue and the level handovers: one code path carries the courier's arsenal, upgrades and
 // world state through all ten levels. A regression here costs players their weapons (P1 10-20: "I lost the shotgun").
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
+import { readdirSync, readFileSync } from 'node:fs';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { expect, test, vi } from 'vitest';
 import { epilogueSurvivorLines } from '../../src/data/epilogueSurvivors';
 import { action, catalog } from '../../src/data/actions/catalog';
@@ -11,6 +11,8 @@ import { l3WeaponPickup } from '../../src/levels/L3/data';
 import { l4 } from '../../src/levels/L4/data';
 import { l5WeaponPickup } from '../../src/levels/L5/data';
 import { l7Rocket } from '../../src/levels/L7/data';
+import { level7Preset } from '../../src/levels/L7/preset';
+import { level8Preset } from '../../src/levels/L8/preset';
 import { transactArsenal } from '../../src/sim/progression/arsenal';
 import { emptyInput } from '../../src/core/InputFrame';
 import { Loadout } from '../../src/sim/combat/Loadout';
@@ -966,7 +968,8 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
     expect(metroLoaded.save.survivors).toHaveLength(5);
     expect(metroLoaded.save.stationOccupants).toHaveLength(24);
     expect(metroLoaded.save.rescuedSurvivors).toHaveLength(5);
-    expect(JSON.stringify(metroLoaded.save)).toBe(metroBytes);
+    expect(metroLoaded.save.results?.L5).not.toHaveProperty('stationOccupants');
+    expect(metroLoaded.save.results?.L5).not.toHaveProperty('rescuedSurvivors');
     const metro = metroLoaded.save;
     expect(validateSave({ ...metro, shelterEntry: { ...metro.shelterEntry!, x: Infinity } })).toBe(false);
     expect(validateSave({ ...metro, stationOccupants: metro.stationOccupants!.slice(0, 19) })).toBe(false);
@@ -975,6 +978,48 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
     expect(validateSave({ ...metro, survivors: ['dale'] })).toBe(false);
     expect(validateSave({ ...metro, rescuedSurvivors: [...metro.rescuedSurvivors!, metro.rescuedSurvivors![0]] })).toBe(false);
     expect(validateSave({ ...metro, rescuedSurvivors: [{ ...metro.rescuedSurvivors![0], id: metro.stationOccupants![0].id }] })).toBe(false);
+    const savedCompanion = { ...metro.rescuedSurvivors![2], companion: { state: 'follow' } };
+    const oldSnapshots = decodeSave(JSON.stringify({
+      ...metro,
+      results: {
+        L5: { time: 12, kills: 1, knockdowns: 0, damage: 0, deaths: 0, rescued: 5, optionalObjectives: [], survivors: metro.survivors, stationOccupants: metro.stationOccupants, rescuedSurvivors: metro.rescuedSurvivors },
+        L6: { time: 13, kills: 2, knockdowns: 0, damage: 0, deaths: 0, rescued: 2, optionalObjectives: [], survivors: ['dale'], escapedSurvivors: [metro.rescuedSurvivors![0]] },
+        L7: { time: 14, kills: 3, knockdowns: 0, damage: 0, deaths: 0, rescued: 1, optionalObjectives: [], escapedSurvivors: [metro.rescuedSurvivors![1]], companion: savedCompanion },
+        L8: { time: 15, kills: 4, knockdowns: 0, damage: 0, deaths: 0, rescued: 1, optionalObjectives: [], survivors: ['mia'], escapedSurvivors: [metro.rescuedSurvivors![3]] },
+      },
+    }));
+    expect(oldSnapshots.status).toBe('ok');
+    if (oldSnapshots.status === 'ok') {
+      expect(oldSnapshots.save.results?.L5).not.toHaveProperty('stationOccupants');
+      expect(oldSnapshots.save.results?.L6).not.toHaveProperty('escapedSurvivors');
+      expect(oldSnapshots.save.results?.L6).not.toHaveProperty('survivors');
+      expect(oldSnapshots.save.results?.L7).not.toHaveProperty('companion');
+      expect(oldSnapshots.save.results?.L8).not.toHaveProperty('survivors');
+      expect(oldSnapshots.save.l6EscapedSurvivors).toEqual([metro.rescuedSurvivors![0]]);
+      expect(oldSnapshots.save.l7EscapedSurvivors).toEqual([metro.rescuedSurvivors![1]]);
+      expect(oldSnapshots.save.l8EscapedSurvivors).toEqual([metro.rescuedSurvivors![3]]);
+      expect(oldSnapshots.save.l7Companion).toEqual(savedCompanion);
+    }
+    const transfer = structuredClone(metro);
+    const escaped = [metro.rescuedSurvivors![0], metro.rescuedSurvivors![1]];
+    completeCampaignLevel(transfer, 'L5', {
+      ...result,
+      survivors: transfer.survivors,
+      stationOccupants: transfer.stationOccupants,
+      rescuedSurvivors: transfer.rescuedSurvivors,
+    } as never, fakeWorld(transfer.racks));
+    expect(transfer.results?.L5).not.toHaveProperty('stationOccupants');
+    expect(transfer.stationOccupants).toEqual(metro.stationOccupants);
+    completeCampaignLevel(transfer, 'L6', { ...result, rescued: 2, escapedSurvivors: escaped } as never, fakeWorld(transfer.racks));
+    expect(transfer.results?.L6).not.toHaveProperty('escapedSurvivors');
+    expect(level7Preset(transfer).l6EscapedSurvivors).toEqual(escaped);
+    completeCampaignLevel(transfer, 'L7', { ...result, rescued: 2, survivors: ['dale', 'rosa'], escapedSurvivors: escaped, companion: metro.rescuedSurvivors![2] } as never, fakeWorld(transfer.racks));
+    expect(transfer.results?.L7).not.toHaveProperty('companion');
+    expect(level8Preset(transfer).l7EscapedSurvivors).toEqual(escaped);
+    expect(level8Preset(transfer).l7Companion).toEqual(metro.rescuedSurvivors![2]);
+    completeCampaignLevel(transfer, 'L8', { ...result, rescued: 2, escapedSurvivors: escaped } as never, fakeWorld(transfer.racks));
+    expect(transfer.results?.L8).not.toHaveProperty('escapedSurvivors');
+    expect(transfer.l8EscapedSurvivors).toEqual(escaped);
     const stored = encodeSave(metroLoaded.save);
     const restored = decodeSave(stored);
     expect(restored.status).toBe('ok');
@@ -1033,6 +1078,38 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   }
   // A damaged campaign (not just a stale resume record) still fails safely.
   expect(decodeSave(JSON.stringify({ ...JSON.parse(expand(read('b60-l10-01-cure-crash.json.gz'))), seed: 'x' })).status).toBe('error');
+
+  // Every committed save artifact must load and settle into a stable encoded representation after migration.
+  const saveRoot = new URL('../fixtures/saves/', import.meta.url);
+  const files = (url: URL): URL[] => readdirSync(url, { withFileTypes: true }).flatMap(entry => {
+    const child = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, url);
+    return entry.isDirectory() ? files(child) : entry.name === 'README.md' ? [] : [child];
+  });
+  for (const file of files(saveRoot)) {
+    const name = decodeURIComponent(file.pathname.split('/').pop()!);
+    const bytes = readFileSync(file);
+    const text = file.pathname.endsWith('.br') ? brotliDecompressSync(bytes).toString() : file.pathname.endsWith('.gz') ? gunzipSync(bytes).toString() : bytes.toString();
+    const parsed = JSON.parse(text);
+    const candidates: unknown[] = file.pathname.endsWith('-campaign.json')
+      ? Object.values(parsed)
+      : parsed?.campaign
+        ? [parsed.campaign]
+        : [parsed];
+    for (const [index, candidate] of candidates.entries()) {
+      const source = typeof candidate === 'string' ? candidate : JSON.stringify(candidate);
+      const loaded = decodeSave(source);
+      expect(loaded.status, `${name}[${index}] loads`).toBe('ok');
+      if (loaded.status !== 'ok') continue;
+      const first = encodeSave(loaded.save);
+      const second = decodeSave(first);
+      expect(second.status, `${name}[${index}] re-loads`).toBe('ok');
+      if (second.status !== 'ok') continue;
+      expect(encodeSave(second.save), `${name}[${index}] byte round-trip`).toBe(first);
+      expect(second.save, `${name}[${index}] semantic round-trip`).toEqual(loaded.save);
+      for (const result of Object.values(loaded.save.results ?? {}))
+        expect(result).not.toHaveProperty('escapedSurvivors');
+    }
+  }
 });
 
 // N10: the destructive L9 -> L10 crossing commits once, after the scripted ending, and Continue resumes the committed save.

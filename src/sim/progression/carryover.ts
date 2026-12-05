@@ -13,7 +13,16 @@ export function completeCampaignLevel(save: CampaignSave, level: LevelId, result
     n = levelNumber(level);
   campaign?.recordCompletion?.(save, result, world);
   save.results ??= {};
-  save.results[level] = structuredClone(result);
+  const stats: MissionResult = {
+    time: result.time,
+    kills: result.kills,
+    knockdowns: result.knockdowns,
+    damage: result.damage,
+    deaths: result.deaths,
+    rescued: result.rescued,
+    optionalObjectives: [...result.optionalObjectives],
+  };
+  save.results[level] = structuredClone(stats);
   const held = world.entities.get(1)?.weapons;
   if (held) save.selectedAction = heldAction(held);
   if (campaign?.completed?.(save, world)) return;

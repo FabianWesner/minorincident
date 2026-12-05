@@ -15,7 +15,7 @@ import type { LevelEightZoo } from '../LevelEightZoo';
 export function prepareGroup(controller: LevelEightZoo, outbreak: Outbreak): void {
   const w = controller.w,
     s = controller.state;
-  const carried = w.carriedSurvivors ?? w.systems.progression?.campaign?.results?.L7?.escapedSurvivors;
+  const carried = w.carriedSurvivors ?? w.systems.progression?.campaign?.l7EscapedSurvivors;
   const start = controller.mission.def.anchors.arrival;
   for (let i = 0; i < (carried?.length ?? 12); i++) {
     const source = carried?.[i];

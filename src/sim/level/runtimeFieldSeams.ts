@@ -350,10 +350,6 @@ export const runtimeFieldSeams = {
     reason:
       'L4 supplies LevelShell.warmup: Warm-up run once per page behind the loading card (JIT warm-up of a cold set piece in a scratch world).',
   },
-  'src/sim/missions/types.ts:MissionResult.companion': {
-    levels: [7],
-    reason: 'L7 supplies MissionResult.companion: Protected companion carried separately from the rescued human roster.',
-  },
   'src/sim/npc/types.ts:AllyState.arenaWait': {
     levels: [8],
     reason: 'L8 supplies AllyState.arenaWait: Cage wait ownership, so the survivor group resumes its previous order on clear.',

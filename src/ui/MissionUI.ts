@@ -101,13 +101,7 @@ export class MissionUI {
       ['damage', 'Damage taken'],
       ['deaths', 'Deaths'],
       ['rescued', 'Survivors out'],
-      ['survivorsIn', 'Group at start'],
-      ['survivorsLost', 'Lost or turned'],
       ['optionalObjectives', 'Optional objectives'],
-      ['delivered', 'Delivery'],
-      ['infected', 'Infected now'],
-      ['turned', 'Pedestrians turned'],
-      ['escaped', 'Pedestrians escaped'],
     ] as const) {
       const title = document.createElement('dt'),
         value = document.createElement('dd');
@@ -246,9 +240,14 @@ export class MissionUI {
     if (!this.panel.hidden && !this.button.hidden) this.button.focus({ preventScroll: true });
   }
   private showResult(result: MissionResult): void {
-    for (const [key, element] of this.rows) {
-      const value = result[key],
-        row = element.previousElementSibling as HTMLElement;
+    const values = [
+      ['time', result.time], ['knockdowns', result.knockdowns], ['kills', result.kills],
+      ['damage', result.damage], ['deaths', result.deaths], ['rescued', result.rescued],
+      ['optionalObjectives', result.optionalObjectives],
+    ] as const;
+    for (const [key, value] of values) {
+      const element = this.rows.get(key)!;
+      const row = element.previousElementSibling as HTMLElement;
       row.hidden = element.hidden = value === undefined;
       this.text(
         element,
@@ -262,6 +261,28 @@ export class MissionUI {
                 : '✗'
               : String(Math.round(value * 100) / 100),
       );
+    }
+    const mission = this.world.systems.missions;
+    if (mission) {
+      const rows = presentationOf(this.world).objective?.resultRows?.(mission) ?? [];
+      for (const [index, entry] of rows.entries()) {
+        let value = this.result.querySelector<HTMLElement>(`[data-level-result="${index}"]`);
+        let title = value?.previousElementSibling as HTMLElement | null;
+        if (!value) {
+          title = document.createElement('dt');
+          value = document.createElement('dd');
+          value.dataset.levelResult = String(index);
+          this.result.append(title, value);
+        }
+        title!.textContent = entry.label;
+        value.textContent = String(entry.value);
+      }
+      for (const item of this.result.querySelectorAll<HTMLElement>('[data-level-result]')) {
+        if (Number(item.dataset.levelResult) >= rows.length) {
+          item.previousElementSibling?.remove();
+          item.remove();
+        }
+      }
     }
   }
   /** The objective marker: on the target, or an edge arrow when it is off-screen or behind the camera. */
@@ -359,15 +380,8 @@ export class MissionUI {
     // The live result belongs to the level being finished (the last one), not to a fixed key.
     const results = { ...previous, ...(result && level ? { [level]: result } : {}) },
       all = Object.values(results);
-    // A survivor carried through several level handovers is one campaign rescue, not a new person per level.
-    const identityResults = all.filter(r => r.survivors),
-      rescued = new Set(identityResults.flatMap(r => r.survivors ?? []));
-    // Earlier missions/legacy saves can record rescue events without identities. Preserve those events explicitly;
-    // neither adding them to the evacuees nor taking a maximum can establish a unique person count.
-    const events = all.filter(r => !r.survivors).reduce((n, r) => n + r.rescued, 0);
-    const rescueText = identityResults.length
-      ? `Distinct group evacuees ${rescued.size}${events ? ` · Other level rescue events ${events}` : ''}`
-      : `Level rescue events ${events} (people may repeat)`;
+    const events = all.reduce((n, r) => n + r.rescued, 0);
+    const rescueText = `Level rescue events ${events} (people may repeat)`;
     return `Campaign summary · ${all.length} levels · Time ${all.reduce((n, r) => n + r.time, 0).toFixed(1)} s · Deaths ${all.reduce((n, r) => n + r.deaths, 0)} · ${rescueText}`;
   }
   dispose(): void {

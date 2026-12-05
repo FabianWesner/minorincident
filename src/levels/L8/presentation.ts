@@ -85,6 +85,10 @@ export const levelEightPresentation: LevelPresentation = {
     },
   },
   objective: {
+    resultRows: mission => {
+      const result = mission.state.result;
+      return result ? [{ label: 'Survivors aboard', value: result.escapedSurvivors?.length ?? 0 }] : [];
+    },
     text: (mission, fallback) => {
       const zoo = l8Of(mission);
       if (!zoo) return undefined;
