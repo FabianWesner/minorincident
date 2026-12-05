@@ -958,6 +958,12 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   // because a mission was reworked: level-select saves and L9 crash records decode as written; an L10 resume record that
   // no longer matches the mission definition (b59 steps) is dropped, keeping gear and progress, never the whole save.
   const dir = new URL('../fixtures/saves/compat/', import.meta.url);
+  // This committed v2 campaign needs only the version migration; all other bytes survive.
+  const qaCampaign = readFixture('tests/fixtures/saves/qa/l8-before-lion.json.br').campaign;
+  const qaBytes = JSON.stringify(qaCampaign);
+  const qaLoaded = decodeSave(qaBytes);
+  expect(qaLoaded.status).toBe('ok');
+  if (qaLoaded.status === 'ok') expect(encodeSave(qaLoaded.save)).toBe(qaBytes.replace('"version":2', '"version":3'));
   const read = (name: string) => gunzipSync(readFileSync(new URL(name, dir))).toString();
   const expand = (text: string) => {
     const s = JSON.parse(text);
