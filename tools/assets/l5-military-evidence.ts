@@ -1,7 +1,7 @@
 import { launchBrowser } from '../browser-pool/client';
 /** Fixed game-camera peer evidence for the L5 military asset lane. */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 const output = 'test-results/l5-military-wrecks-and-line';
 const browser = await launchBrowser({ headless: true, args: ['--use-angle=metal'] });
 try {

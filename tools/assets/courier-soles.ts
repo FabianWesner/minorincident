@@ -1,7 +1,7 @@
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import palette from '../../src/assets/palette.json';
+import palette from '../../src/assets/palette.json' with { type: 'json' };
 
 /** PO 10-15 #9c: the courier's chunky sneaker sole was the same white as the upper and read as a pale plate under the shoes.
  * Recolours the sole band (rest-pose y below SOLE_TOP) of the skinned courier GLBs to the leatherEdge rubber token, keeping the baked AO

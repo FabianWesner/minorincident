@@ -5,7 +5,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { deinterleaveGeometry, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import manifest from '../../../src/assets/manifest.json';
+import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
 import { AssetRegistry } from '../../../src/render/assets/registry';
 import { CrowdAccessories, bakedSkull, skinnedBrow } from '../../../src/render/characters/CrowdAccessories';
 import { bakeInfected } from '../../../src/render/characters/bakeInfected';

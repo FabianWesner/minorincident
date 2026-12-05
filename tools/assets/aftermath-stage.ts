@@ -1,7 +1,7 @@
 /** Browser-only review stage, using the same registry/materials as the asset viewer. */
 import { AmbientLight, Box3, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
 import { AssetRegistry } from '../../src/render/assets/registry';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../src/assets/types';
 
 export async function createStage() {

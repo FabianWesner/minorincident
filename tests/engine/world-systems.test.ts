@@ -648,7 +648,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   const { DistrictWorld } = await import('../../src/sim/world/DistrictWorld');
   const { compositions } = await import('../../src/content/compositions');
   const { districtDecor } = await import('../../src/sim/district/decor');
-  const layout = (await import('../../public/assets/layouts/D-SUBWAY.layout.json')).default;
+  const layout = (await import('../../public/assets/layouts/D-SUBWAY.layout.json', { with: { type: 'json' } })).default;
   const build = (skip: boolean) => {
     const copy = structuredClone(layout) as unknown as { geometryHash: string };
     if (skip) copy.geometryHash = 'scene-lab';
@@ -748,7 +748,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(farmGroups.reduce((sum, g) => sum + cureEncounterSlots(g).filter(s => s.archetype !== 'infected.dog').length, 0)).toBe(46);
   const { placementColliders } = await import('../../src/content/districts/placementColliders');
   type P = [number, number];
-  const cureLayout = (await import('../../public/assets/layouts/D-CURE.layout.json'))
+  const cureLayout = (await import('../../public/assets/layouts/D-CURE.layout.json', { with: { type: 'json' } }))
     .default as unknown as import('../../src/content/districts/types').DistrictLayout;
   const { levelTenLayouts } = await import('../../src/levels/L10/layout');
   const assembled = new DistrictWorld(compositions.L10, levelTenLayouts([cureLayout]), 42);

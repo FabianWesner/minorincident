@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { getBounds } from '@gltf-transform/functions';
 import { assetIO } from './io';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { pushableProps } from '../../src/data/pushableProps';
 
 /** Migrate legacy movable-prop collider empties into explicit GLTF Y-up bounds.

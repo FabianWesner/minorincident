@@ -6,6 +6,7 @@ import { clearProjectiles } from '../../sim/combat/levelCommands';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import { logSelectionFallback } from '../../sim/progression/selection';
+import { isHealthySurvivor } from '../../sim/npc/types';
 import type { LevelNineCrash } from './LevelNineCrash';
 import { l9Of } from './access';
 
@@ -53,9 +54,7 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
   save.crossingHandover = {
     applied: true,
     ...(corgi ? { corgi: structuredClone(corgi) } : {}),
-    ...(researchCompanion && researchCompanion.health.current > 0 && !researchCompanion.infected
-      ? { researchCompanion: structuredClone(researchCompanion) }
-      : {}),
+    ...(isHealthySurvivor(researchCompanion) ? { researchCompanion: structuredClone(researchCompanion) } : {}),
     checkpoint: 'cure-crash',
     anchor: { ...player.transform },
     preCrashDurability: crash.state.preCrashDurability,

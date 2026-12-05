@@ -18,7 +18,15 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: 'default', include: ['tests/engine/**/*.test.ts', 'tests/shared/**/*.test.ts', 'tests/tools/**/*.test.ts'] },
+        test: {
+          name: 'default',
+          include: [
+            'tests/engine/**/*.test.ts',
+            'tests/levels/**/*.test.ts',
+            'tests/shared/**/*.test.ts',
+            'tests/tools/**/*.test.ts',
+          ],
+        },
       },
       {
         extends: true,

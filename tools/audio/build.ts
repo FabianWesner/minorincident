@@ -7,7 +7,7 @@ import '../../src/levels/audio';
 import { audioCategories, audioCues, categoryDuration } from '../../src/data/audioCues';
 import { synthesizeL10Farm } from './l10-farm-synthesis';
 import { synthesize, wave } from '../../src/audio/synthesis';
-import imports from '../../assets/audio/imports.json';
+import imports from '../../assets/audio/imports.json' with { type: 'json' };
 const scoreOnly = process.argv.includes('--score-only');
 /** `--score-only calm-L1` rebuilds only the named streams; plain `--score-only` rebuilds every stream. */
 const scoreNames = new Set(scoreOnly ? process.argv.slice(2).filter(arg => arg !== '--score-only') : []);

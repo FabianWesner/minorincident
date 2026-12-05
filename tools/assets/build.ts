@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { dirname, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { variantPath, type AssetDef } from '../../src/assets/types';
 import { assetIO } from './io';
 import { requiredLods, triangleCount } from './delivery';

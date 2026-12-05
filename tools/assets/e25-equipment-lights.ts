@@ -4,7 +4,7 @@ import { Matrix4, Vector3, Box3 } from 'three';
 import { assetIO } from './io';
 import { readGltfJson } from './lights';
 import { writeMetadata, type MetadataProof } from './e25-emitter-repair';
-import equipment from './equipment-lights.json';
+import equipment from './equipment-lights.json' with { type: 'json' };
 
 const io = await assetIO(),
   proof: (MetadataProof & { emitterBounds: number[][]; position: number[] })[] = [];

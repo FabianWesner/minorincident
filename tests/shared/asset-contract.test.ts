@@ -8,7 +8,7 @@ import { assetIO } from '../../tools/assets/io';
 import { vehicles } from '../../src/data/vehicles';
 import { cloneDocument } from '@gltf-transform/functions';
 import { expect, test } from 'vitest';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { catalog } from '../../src/data/actions/catalog';
 import type { AssetDef } from '../../src/assets/types';
 import { variantPath } from '../../src/assets/types';

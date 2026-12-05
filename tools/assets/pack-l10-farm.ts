@@ -1,4 +1,4 @@
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { variantPath, type AssetDef } from '../../src/assets/types';
 import { validateAssets } from './validate';
 import { packAsset } from './pack';

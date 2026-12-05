@@ -3,7 +3,7 @@
  * Run `npx tsx tools/credits/generate.ts` after changing production dependencies or audio sources. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import imports from '../../assets/audio/imports.json';
+import imports from '../../assets/audio/imports.json' with { type: 'json' };
 import { technologyList } from '../../src/data/technology';
 
 export interface Credit {

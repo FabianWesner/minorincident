@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { assetIO } from './io';
 import { geometryHash, validateDocument } from './validate';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../src/assets/types';
 import { optimizeAsset } from './optimize';
 import { packAsset } from './pack';

@@ -158,7 +158,7 @@ export class L2Props extends Group {
   // The fire axe on its rack, mounted on the station front facing the street: a dark board with a pale frame, a wooden
   // haft and a big red head so it reads at game-camera size. Unlit colours (the bay is dark). Head and haft hide once taken.
   // Built in the station frame (local +x out of the bays) at the stand-to-interact anchor, so it follows the station.
-  // Scene Lab fixtures have no mission: the ring then sits on the authored anchor's ground.
+  // The ring sits on the authored anchor's ground (Scene Lab has no mission).
   private axeRack(world: SimWorld): void {
     const [rx, rz] = l2Anchors['l2-axe-rack'],
       wx = -(axeStandX - 1.55);
@@ -168,7 +168,7 @@ export class L2Props extends Group {
     }
     this.axeRing.rotation.x = Math.PI / 2;
     this.axeRing.renderOrder = 94;
-    this.axeRing.position.set(rx, markerSurfaceY(world, world.systems.missions?.def.anchors['l2-axe-rack'] ?? { x: rx, z: rz }) + 0.08, rz);
+    this.axeRing.position.set(rx, markerSurfaceY(world, { x: rx, z: rz }) + 0.08, rz);
     this.add(this.axeRing);
     const part = (
       material: ReturnType<Materials['get']> | MeshBasicNodeMaterial,

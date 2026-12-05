@@ -8,7 +8,7 @@ import { Box3, Mesh, Vector3, type Material, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { expect, test } from 'vitest';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { compositions } from '../../src/content/compositions';
 import { decorationAllowed, strayDecorations } from '../../src/content/districts/decorationSurface';
 import type { DistrictLayout, Placement } from '../../src/content/districts/types';
@@ -28,7 +28,7 @@ import { SimWorld } from '../../src/sim/root/SimWorld';
 import { stripGlbTextures } from '../../tools/assets/stripGlbTextures';
 import { validateAssets } from '../../tools/assets/validate';
 import type { AssetDef } from '../../src/assets/types';
-import lodBaseline from './lod-fidelity.baseline.json';
+import lodBaseline from './lod-fidelity.baseline.json' with { type: 'json' };
 
 const layoutFiles = readdirSync('public/assets/layouts').filter(f => f.endsWith('.layout.json'));
 const loadLayout = (f: string) => JSON.parse(readFileSync(`public/assets/layouts/${f}`, 'utf8')) as DistrictLayout;
