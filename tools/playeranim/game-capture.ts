@@ -10,7 +10,7 @@ if (process.argv.includes('--help')) {
   process.exit(0);
 }
 const level = levelAt >= 0 ? args[levelAt + 1] : process.env.PLAYERANIM_LEVEL,
-  out = args.find((arg, index) => !arg.startsWith('-') && index !== levelAt + 1) ?? 'test-results/player-anim-r1';
+  out = args.find((arg, index) => !arg.startsWith('-') && (levelAt < 0 || index !== levelAt + 1)) ?? 'test-results/player-anim-r1';
 if (!level || !/^L(?:[1-9]|10)$/.test(level)) throw new Error('Pass --level LN or set PLAYERANIM_LEVEL.');
 mkdirSync(out, { recursive: true });
 const results: unknown[] = [];

@@ -81,3 +81,5 @@ The merged save validator now declares its six numeric keys as a finite literal 
 The cross-level guard also checks static prefixes in template-string IDs and dynamic import paths, including templates with interpolations. Fixtures cover both forms; the focused architecture test, full lint and lint ratchet pass. The eight source-folder references identified above still require ownership resolution before enabling the rule there.
 
 The shared facility alarm bell is registered independently of level audio at its existing `l1arc` offset 17.93; L1 and L2 now consume `facility.alarm-bell`. The recipe and license segment were renamed with the cue while retaining the same source, timing and shipped sprite bytes. Audio tests (10/10), application typecheck, lint and lint ratchet pass. This removes one of the eight source-level cross-identity findings.
+
+Fixed positional argument parsing in the moved production probe and player animation capture: when no `--level` flag is present, the first positional URL or output directory is now retained. Both help paths, focused ESLint, and application typecheck pass.

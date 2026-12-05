@@ -7,7 +7,7 @@ const args = process.argv.slice(2),
   defaults = { level: { default: 'L1' } },
   levelAt = args.indexOf('--level'),
   level = levelAt >= 0 ? args[levelAt + 1] : defaults.level.default,
-  url = args.find((arg, index) => !arg.startsWith('--') && index !== levelAt + 1) ?? 'https://minor-incident.com';
+  url = args.find((arg, index) => !arg.startsWith('--') && (levelAt < 0 || index !== levelAt + 1)) ?? 'https://minor-incident.com';
 if (help) {
   console.log('Usage: node --import tsx tools/ops/prod-probe.mjs [url] [--level LN]');
   process.exit(0);
