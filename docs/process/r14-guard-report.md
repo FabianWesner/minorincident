@@ -25,7 +25,7 @@
 - Added a 25-case probe matrix with an explicit positive or negative verdict for every reported probe shape, plus typed returns. The matrix passes.
 - Post-merge TypeScript projects, lint (0 errors, 118 warnings), and the lint ratchet pass.
 - The new return-flow check exposes `src/debug/testApi.ts:578 Object.assign(depot, probes) -> shadowed l1Bot`. That file belongs to r14-testapi; the owner was notified. Full architecture and remote gates must be green after that lane removes the shared declaration.
-- The required remote engine/shared suite is now available and was launched on mi-runner-2; its final receipt is pending.
+- The required remote engine/shared suite ran on mi-runner-2: 77/80 files and 360/364 tests passed. Failures: the two live l1Bot flow checks, the omitted flamingo blob, and a 30 s runtime-field-owners timeout. Restored the exact tracked flamingo blob again. The isolated remote runtime-field-owners rerun on mi-runner-1 also timed out at 30 s (35.9 s test duration); no timeout was increased. Raw logs: `/private/tmp/r14-guard-remote-final.log` and `/private/tmp/r14-guard-runtime-rerun.log`.
 - The previously recorded 60/60 fingerprints precede the remaining mechanical reversions; repeat both halves sequentially before completion. No baseline changes are authorized or made.
 
 No new runtime seam or one-level behavior was introduced. The existing vehicleDamageModel seam is explicitly entity-dispatched; its runtime dispatch is unchanged.
