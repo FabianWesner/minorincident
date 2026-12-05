@@ -75,7 +75,7 @@ export const s=(x:Actor | { other: number })=>({...x});`);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test('type-parameter and union keys cannot read foreign augmented members from a level package', () => {
+test('type-parameter and union keys cannot read foreign augmented members from level or shared code', () => {
   const root = mkdtempSync(resolve(tmpdir(), 'level-read-key-shapes-'));
   try {
     mkdirSync(resolve(root, 'src/levels/L5'), { recursive: true }); mkdirSync(resolve(root, 'src/levels/L6'), { recursive: true }); mkdirSync(resolve(root, 'src/shared'), { recursive: true });
@@ -85,7 +85,12 @@ test('type-parameter and union keys cannot read foreign augmented members from a
 const result: Result = {};
 export function generic<K extends 'l6Record' | 'l7Record'>(key: K) { return result[key]; }
 export function union(key: 'l6Record' | 'l7Record') { return result[key]; }`);
-    const violations = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L6/augment.ts','src/levels/L5/read.ts']));
+    writeFileSync(resolve(root, 'src/shared/read.ts'), `import type { Result } from '../types';
+const result: Result = {};
+export function generic<K extends 'l6Record' | 'l7Record'>(key: K) { return result[key]; }
+export function union(key: 'l6Record' | 'l7Record') { return result[key]; }`);
+    const violations = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L6/augment.ts','src/levels/L5/read.ts','src/shared/read.ts']));
+    expect(violations.filter(failure => failure.includes('/src/shared/read.ts:'))).toHaveLength(4);
     expect(violations.filter(failure => failure.includes('cross-level read'))).toHaveLength(4);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
