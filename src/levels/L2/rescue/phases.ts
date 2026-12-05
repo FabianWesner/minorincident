@@ -234,7 +234,7 @@ export function tripsUpdate(controller: LevelTwoRescue, tick: number): void {
     if (tick === t.at) {
       c.pauseUntil = tick + ticks(1.5);
       c.story = { clip: 'knockdown', start: tick };
-      playCue(controller, 'l1.chaos.fall', e!.transform, 0.8);
+      playCue(controller, 'street.panic.fall', e!.transform, 0.8);
       const h = controller.world.entities.get(t.helper);
       if (h && helper?.state === 'calm' && !h.hidden && dHypot(h.transform.x - e!.transform.x, h.transform.z - e!.transform.z) < 9) {
         const side = controller.snap({ x: e!.transform.x + 0.8, z: e!.transform.z + 0.5 }, 0.35);

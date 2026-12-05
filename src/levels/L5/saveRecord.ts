@@ -1,7 +1,7 @@
 /** L5's metro hand-over fields retain their original serialized keys. */
 import { survivorRoster } from '../../data/survivorRoster';
 import type { CampaignSave } from '../../sim/progression/Campaign';
-import { validCivilian } from '../../sim/progression/Save';
+import { isSaveStringArray, validCivilian } from '../../sim/progression/Save';
 import { l5Metro } from '../../content/districts/fairhaven/aftermath';
 
 declare module '../../sim/progression/Campaign' {
@@ -20,8 +20,6 @@ declare module '../../sim/missions/types' {
   }
 }
 
-const strings = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every(item => typeof item === 'string') && new Set(value).size === value.length;
 const survivorKeys: ReadonlySet<string> = new Set(survivorRoster.map(survivor => survivor.key));
 
 /** Move L5's old result payload into L5's durable campaign record. */
@@ -54,7 +52,7 @@ export function validL5Save(save: CampaignSave): boolean {
       !save.stationOccupants.every(validCivilian) ||
       new Set(save.stationOccupants.map(entity => entity.id)).size !== save.stationOccupants.length)
   ) return false;
-  if (save.survivors !== undefined && (!strings(save.survivors) || save.survivors.some(key => !survivorKeys.has(key))))
+  if (save.survivors !== undefined && (!isSaveStringArray(save.survivors) || save.survivors.some(key => !survivorKeys.has(key))))
     return false;
   if (
     save.rescuedSurvivors !== undefined &&

@@ -31,6 +31,7 @@ export type MissionEvent =
   | { tick: number; type: 'gate.changed'; id: string; open: boolean }
   /** E20 §5.2 allied fighter strike (firefighter melee, officer shot); the hit itself is an ordinary `combat.hit`. */
   | { tick: number; type: 'survivor.wait'; id: number }
+  | { tick: number; type: 'follower.alarm'; id: number; kind: 'wait' | 'attack' | 'lost'; position: { x: number; z: number } }
   | { tick: number; type: 'hmg.burst'; sourceId: number }
   /** ally-combat-feel: a fighter's call-out (speech bubble and a voice bark). */
   | {

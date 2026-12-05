@@ -1,8 +1,9 @@
 /** L6 mission state (MissionState.l6): serializable, snapshotted by checkpoints. */
 import { tickFields } from '../../core/ticks';
+import type { EscortAlarmState } from '../../sim/npc/escortAlarm';
 /** E24 checkpoint state. Times are simulation ticks. */
 export interface L6State {
-  alarm?: { key: string; id: number; x: number; z: number; text: string; until: number; kind: 'attack' | 'lost' };
+  alarm?: EscortAlarmState;
   /** Checkpointed dialogue uses the same HUD bubble as earlier story levels. */
   say?: { id: number; text: string; at: number; until: number };
   phase: 'shelter' | 'first' | 'fails' | 'retreat' | 'exit' | 'done';

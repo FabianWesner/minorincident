@@ -1,4 +1,4 @@
-import { countFollowerAlarms } from '../L7/alarms';
+import { countFollowerAlarms } from '../probe';
 /** L5 sim-observer probe: the search route's encounters, the survivor formation, the follower pace window and the
  * look window's attack clock (starts when the first rescue is found). */
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';

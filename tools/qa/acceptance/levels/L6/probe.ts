@@ -1,4 +1,4 @@
-import { countFollowerAlarms } from '../L7/alarms';
+import { countFollowerAlarms } from '../probe';
 /** L6 sim-observer probe: damage taken in the retreat, straggler prompts, shelter residents outside the escort, the
  * escort route and the admission/hatch ledgers. */
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';

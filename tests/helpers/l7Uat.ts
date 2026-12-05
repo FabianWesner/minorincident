@@ -484,8 +484,8 @@ async function checkFollowerBites() {
       if (e.type === 'infected.attack' && e.special === 'bite')
         wounds.set(e.targetId, [...(wounds.get(e.targetId) ?? []), w.entities.get(e.targetId)!.health.current]);
     });
-    w.events.on('l7.follower-alarm', e => {
-      if (e.type === 'l7.follower-alarm') alarms.push(e.kind);
+    w.events.on('follower.alarm', e => {
+      if (e.type === 'follower.alarm') alarms.push(e.kind);
     });
     let staggered = false,
       fled = 0,
