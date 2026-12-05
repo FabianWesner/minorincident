@@ -1,4 +1,5 @@
-import { arenaBoss } from '../../../../../src/levels/L8/actorState';
+import { arenaBoss, setArenaBoss } from '../../../../../src/levels/L8/actorState';
+import { levelEightPresentation } from '../../../../../src/levels/L8/presentation';
 /** L8 sim-observer probe: the sanctuary minute before the breach, the zoo escort route and its follower windows, solo-cage
  * waiting orders, infected sealed in closed pens or enclosures (not threats while sealed), tunnel entrances, monkey
  * descents and roof climbs. */
@@ -49,6 +50,23 @@ export function isSealedInL8Enclosure(grid: NavGrid, at: { x: number; z: number 
 }
 
 export class L8Probe implements LevelProbe {
+  skipPhysicalPathEntry(_world: SimWorld, e: EntitySnapshot): boolean {
+    return !!arenaBoss(e)?.traversal;
+  }
+  healthBarTraits(e: EntitySnapshot) {
+    return {
+      hidden: levelEightPresentation.actor?.traits?.(e)?.healthBarHidden,
+      mandatory: levelEightPresentation.actor?.traits?.(e)?.healthBarMandatory,
+    };
+  }
+  setupHealthBarFixture(label: string, e: EntitySnapshot): void {
+    if (label === 'engaged arena boss')
+      setArenaBoss(e, { arena: 'gorilla', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 });
+    else if (label === 'elephant waiting in its arena, player-hit')
+      setArenaBoss(e, { arena: 'elephant', slot: 0, engaged: false, exposedUntil: 0, readyAt: 0 });
+    else if (label === 'elephant engaged finale boss far/healthy')
+      setArenaBoss(e, { arena: 'elephant', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 });
+  }
   readonly escortPath = l8Route.flatMap(stage => {
     const x = (stage.zone.x0 + stage.zone.x1) / 2,
       z = (stage.zone.z0 + stage.zone.z1) / 2;
@@ -136,7 +154,7 @@ export class L8Probe implements LevelProbe {
     const descent = arenaBoss(e)?.traversal;
     if (descent && !descent.roof) authored.push(descent.to);
     if (!authored.length && !entrance) {
-      const entry = physicalPathEntry(world, e, world.systems.infected!.navigation.grid(e.transform));
+      const entry = physicalPathEntry(world, e, world.systems.infected!.navigation.grid(e.transform), entity => this.skipPhysicalPathEntry(world, entity));
       if (entry) authored.push(entry);
     }
     return { authored, entrance };

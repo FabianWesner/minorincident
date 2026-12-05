@@ -1,19 +1,18 @@
 import { diagnosticPackages } from '../qa/acceptance/levels/registry';
+import { trappedGlassData } from '../qa/acceptance/levels/L2/trappedGlass';
 /** L2 trapped civilians behind the supermarket glass: every glass-role clip is played at the real `l2.rescue.atGlass`
  * positions and every arm/hand joint is probed against the glass planes. Gate: no hand/forearm joint (plus a hand-mesh
  * margin) passes the glass. Usage: tsx tools/scenelab/trapped-glass.ts [outDir] [--probe] (--probe only prints). */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SceneSession, stopServer } from './session';
 import type { ActorSpec } from '../../src/debug/scenelab/spec';
-import { l2 } from '../../src/levels/L2/data';
-
-import { GLASS_EAST_X, GLASS_SOUTH_Z, HAND_MARGIN_M, ROLE_CLIPS } from '../../src/levels/L2/glass';
 
 const out = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'test-results/trapped-glass';
 const probeOnly = process.argv.includes('--probe');
 const session = new SceneSession();
+const { atGlass, glassEastX, glassSouthZ, handMarginM, roleClips } = trappedGlassData();
 mkdirSync(out, { recursive: true });
-const actors: ActorSpec[] = l2.rescue.atGlass.map(([, , yaw, role], i) => ({
+const actors: ActorSpec[] = atGlass.map(([, , yaw, role], i) => ({
   id: `g${i}`,
   kind: 'pedestrian',
   at: [-46 + (i % 2) * 4, -48 + Math.floor(i / 2) * 1.2],
@@ -56,11 +55,11 @@ try {
         void i;
       });
     },
-    actors.map((spec, i) => ({ spec, glass: l2.rescue.atGlass[i] as unknown as number[] })),
+    actors.map((spec, i) => ({ spec, glass: atGlass[i] as unknown as number[] })),
   );
   await session.step(30);
-  const roles = l2.rescue.atGlass.map(g => g[3]);
-  const clipNames = [...new Set(Object.values(ROLE_CLIPS).flat())];
+  const roles = atGlass.map(g => g[3]);
+  const clipNames = [...new Set(Object.values(roleClips).flat())];
   for (const clip of clipNames) {
     for (let pass = 0; pass < 3; pass++) {
       // Sample the whole loop of the clip (phase offsets via restart ticks) so the extremes of the swing are seen.
@@ -90,7 +89,7 @@ try {
               Object.assign(e.transform, { x: g[0], z: g[1], yaw: g[2] });
             });
           },
-          l2.rescue.atGlass.map(g => [g[0], g[1], g[2]]),
+          atGlass.map(g => [g[0], g[1], g[2]]),
         );
         await session.step(3);
         const samples = await session.page.evaluate(
@@ -117,9 +116,9 @@ try {
         for (const s of samples) {
           if (s.clip !== clip) continue; // the figure is still blending into the requested clip
           const i = Number(s.id.slice(1)),
-            [, , , role] = l2.rescue.atGlass[i];
-          if (!ROLE_CLIPS[role].includes(clip)) continue;
-          const side = l2.rescue.atGlass[i][2] === 0 ? 'east' : 'south';
+            [, , , role] = atGlass[i];
+          if (!roleClips[role].includes(clip)) continue;
+          const side = atGlass[i][2] === 0 ? 'east' : 'south';
           const pts = Object.entries(s.joints)
             .filter(([n]) => /hand|foreArm/i.test(n))
             .map(([, p]) => p as number[]);
@@ -135,7 +134,7 @@ try {
   }
   const rows = Object.entries(report).map(([key, r]) => {
     // east glass: figures face +x, the glass is the plane x = GLASS_EAST_X; south glass: figures face +z? yaw -PI/2 faces -z.
-    const overshootM = r.side === 'east' ? r.maxX + HAND_MARGIN_M - GLASS_EAST_X : r.maxZ + HAND_MARGIN_M - GLASS_SOUTH_Z;
+    const overshootM = r.side === 'east' ? r.maxX + handMarginM - glassEastX : r.maxZ + handMarginM - glassSouthZ;
     return { key, ...r, overshootM };
   });
   writeFileSync(`${out}/report.json`, JSON.stringify(rows, null, 1) + '\n');
@@ -171,7 +170,7 @@ try {
         });
         lab.setCamera({ mode: 'game', target, zoom: 1 } as never);
       },
-      { glass: l2.rescue.atGlass.map(g => [g[0], g[1], g[2]]), roles: roles as string[], target: [...target] },
+      { glass: atGlass.map(g => [g[0], g[1], g[2]]), roles: roles as string[], target: [...target] },
     );
     await session.step(14);
     await session.screenshot(`${out}/${name}.png`);

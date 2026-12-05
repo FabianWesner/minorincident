@@ -11,7 +11,7 @@ const variants = [
   'public/assets/models/veh.school-bus.wrecked.lod1.glb',
   'public/assets/models/veh.school-bus.wrecked.lod2.glb',
 ];
-const l2 = ['assets/veh.school-bus/model.lod2.glb', 'public/assets/models/veh.school-bus.lod2.glb'];
+const lod2Variants = ['assets/veh.school-bus/model.lod2.glb', 'public/assets/models/veh.school-bus.lod2.glb'];
 
 function addEmptyNodes(document: Document, source: Document, names: string[]): boolean {
   const existing = new Set(
@@ -50,7 +50,7 @@ export async function completeSchoolBusNodes(): Promise<void> {
 
   const doors = await io.read('assets/veh.school-bus/model.glb');
   const doorPivots = ['door_far_0:pal_uiDark', 'door_near_0:pal_uiDark'];
-  for (const path of l2) {
+  for (const path of lod2Variants) {
     const document = await io.read(path);
     if (addEmptyNodes(document, doors, doorPivots)) writeFileSync(path, await io.writeBinary(document));
   }

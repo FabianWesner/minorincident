@@ -1,4 +1,3 @@
-import { l10PursuitOf } from '../../../src/levels/L10/services';
 import { levelQa } from '../acceptance/levels/registry';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -9,7 +8,6 @@ import { startCampaign } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import type { MissionCheckpoint } from '../../../src/sim/missions/types';
 import { respawnRule } from '../../../src/sim/missions/Respawn';
-import type { MegaPursuitState } from '../../../src/levels/L10/mega/MegaPursuit';
 import { runLevel, type RunnerLevel } from '../../sim-runner/levels';
 import { loadLevel } from '../../sim-runner/load';
 import type { NativeReceipt, Tier } from './probe';
@@ -111,7 +109,7 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
       const expectedRoster = worldKept ? roster.map(e => structuredClone(world.entities.get(e.id)!)) : roster;
       const expectedPickups = worldKept ? pickups.filter(e => !!world.entities.get(e.id)?.pickup) : pickups;
       const removedPickups = worldKept && pickup ? [pickup.id] : [];
-      const expectedBoss = expected.seams?.megaPursuit as MegaPursuitState | undefined;
+      const expectedBoss = expected.seams?.megaPursuit as { hp: number; mode: string } | undefined;
       levelQa(level).checkpoint.dirty(world, id, expected);
       type Restored = {
         id: string | null;
@@ -139,8 +137,8 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
             missingPickups: expectedPickups.filter(e => !world.entities.get(e.id)?.pickup).map(e => e.id),
             unexpectedPickups: removedPickups.filter(id => !!world.entities.get(id)?.pickup),
             cure: !!mission.state.states['cure-carried'],
-            bossMode: l10PursuitOf(world)?.state.mode ?? null,
-            bossHp: l10PursuitOf(world)?.state.hp ?? null,
+            bossMode: levelQa(level).checkpoint.bossSnapshot?.(world)?.mode ?? null,
+            bossHp: levelQa(level).checkpoint.bossSnapshot?.(world)?.hp ?? null,
           };
         },
         SimPhase.cleanup,

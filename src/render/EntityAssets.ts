@@ -125,9 +125,10 @@ export class EntityAssets extends Group {
       get passengers() {
         return new Map([...store.values()].map(copy => [copy.actorId, copy] as const));
       },
-      seat: actorId => store.seat(actorId),
-      updatePassengers: () => this.updatePassengers(),
     };
+  }
+  labControls(): { seat(actorId: number): Group; updatePassengers(): void } {
+    return { seat: actorId => this.passengers.seat(actorId), updatePassengers: () => this.updatePassengers() };
   }
   /** QA negative captures: replace the passenger placement pass; null restores production (GameView.labControls). */
   setPassengerPlacement(placement: (() => void) | null): void {

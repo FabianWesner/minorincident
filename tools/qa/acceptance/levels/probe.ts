@@ -74,6 +74,17 @@ export interface LevelProbe {
   authoredRoute?(world: SimWorld, e: EntitySnapshot): { authored: Point[]; entrance?: { ox: number; oz: number } };
   /** A body that is not a ground sample for the bounded census (e.g. mid-climb). */
   skipBoundedSample?(e: EntitySnapshot): boolean;
+  /** Level-owned rule for bodies that are not valid ground-path start points. */
+  skipPhysicalPathEntry?(world: SimWorld, e: EntitySnapshot): boolean;
+  /** A pursuit controller may own a distinct grid and destination. */
+  pursuitRoute?(world: SimWorld, e: EntitySnapshot, player: Point): { goal: Point; source: NavGrid } | undefined;
+  /** Presentation-only health-bar traits contributed by the owning level. */
+  healthBarTraits?(e: EntitySnapshot): { hidden?: boolean; mandatory?: boolean };
+  setupHealthBarFixture?(label: string, e: EntitySnapshot): void;
+  /** Additional health-bar boundary cells owned by a level. */
+  healthBarCells?(specimen: EntitySnapshot): { label: string; archetype: string; distance: number; expected: boolean; eligible: boolean }[];
+  /** A level-owned fixture identity for QA proof assertions. */
+  fixtureActorId?(world: SimWorld, index: number): number | undefined;
   /** Path length through a destructible barrier (Infinity when none within `limit`). */
   barrierDistance?(ctx: ProbeContext, source: NavGrid, e: EntitySnapshot, goal: Point, limit: number): number;
   /** Every infected needs a body-clear path at its own radius; records the per-window legal-path minimum. */

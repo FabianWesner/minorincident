@@ -1,7 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { l4 } from '../../src/levels/L4/data';
-import { l4PerimeterWalls } from '../../src/levels/L4/perimeter';
+import { historicalTankProbeData } from './acceptance/levels/L4/probeBaseline';
 import physicsAssets from '../../src/data/physicsAssets';
 import { obbHitsAabb } from '../../tests/qa/invariants/oracles';
 import type { DistrictLayout } from '../../src/content/districts/types';
@@ -23,10 +22,11 @@ const sources = files.map(path => {
 const layout = JSON.parse(
   execFileSync('git', ['show', `${ref}:public/assets/layouts/D-FAIR.layout.json`], { encoding: 'utf8' }),
 ) as DistrictLayout;
+const { tankPath, perimeterWalls } = historicalTankProbeData();
 const solids = layout.colliders
   .filter(c => !c.walkable && /^(bld\.|prop\.(?:.*fence|.*barrier)|l4-)/.test(c.id) && !c.id.includes('hedge'))
   .map(c => ({ id: c.id, aabb: c.aabb }));
-for (const w of l4PerimeterWalls)
+for (const w of perimeterWalls)
   solids.push({
     id: w.id,
     aabb: { min: [w.x - w.halfX, w.y - w.halfY, w.z - w.halfZ], max: [w.x + w.halfX, w.y + w.halfY, w.z + w.halfZ] },
@@ -56,14 +56,14 @@ function check(x: number, z: number, yaw: number, label: string) {
         conflicts.add(`${label} overlaps ${solid.id}`);
   }
 }
-for (let i = 1; i < l4.tank.path.length; i++) {
-  const a = l4.tank.path[i - 1],
-    b = l4.tank.path[i],
+for (let i = 1; i < tankPath.length; i++) {
+  const a = tankPath[i - 1],
+    b = tankPath[i],
     length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   for (let d = 0; d <= length; d += 0.25)
     check(a[0] + ((b[0] - a[0]) * d) / length, a[1] + ((b[1] - a[1]) * d) / length, -Math.atan2(b[1] - a[1], b[0] - a[0]), `tank-leg-${i}`);
 }
-const stop = l4.tank.path.at(-1)!;
+const stop = tankPath.at(-1)!;
 for (let a = 0; a < 24; a++) check(...stop, (a * Math.PI) / 12, `tank-stop-${a}`);
 const receipt = {
   ref,

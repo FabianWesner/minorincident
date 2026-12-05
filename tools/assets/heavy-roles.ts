@@ -373,9 +373,9 @@ export async function buildRole(
       for (let x = x0; x <= x1; x++) {
         const px = x + 0.5,
           py = y + 0.5,
-          l1 = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (py - c[1])) / den,
-          l2 = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) / den;
-        if (l1 >= -0.02 && l2 >= -0.02 && 1 - l1 - l2 >= -0.02) partMap[y * W0 + x] = part;
+          weightA = ((b[1] - c[1]) * (px - c[0]) + (c[0] - b[0]) * (py - c[1])) / den,
+          weightB = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) / den;
+        if (weightA >= -0.02 && weightB >= -0.02 && 1 - weightA - weightB >= -0.02) partMap[y * W0 + x] = part;
       }
   }
   const skinLike = (r: number, g: number, b: number) =>
