@@ -25,17 +25,17 @@ test('registry access outside levelViewsFor is declared and limited to entity-ke
   expect(Object.values(levelViewSeams).every(seam => seam.dispatch === 'entity' || seam.dispatch === 'level')).toBe(true);
   const source = architectureSourceFile('src/render/game/LevelSceneViews.ts');
   const registryMethods: string[] = [];
-  function visit(node: ts.Node): void {
-    if (ts.isPropertyAccessExpression(node) && node.getText(source) === 'this.registry') {
-      let owner: ts.Node | undefined = node.parent;
-      while (owner && !(ts.isMethodDeclaration(owner) || ts.isMethodSignature(owner))) owner = owner.parent;
-      if (owner && ts.isMethodDeclaration(owner) && ts.isIdentifier(owner.name) && owner.name.text !== 'levelViewsFor') registryMethods.push(owner.name.text);
+  function visit(node: ts.Node, method?: string): void {
+    if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name)) method = node.name.text;
+    if ((ts.isPropertyAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword && node.name.text === 'registry') ||
+      (ts.isElementAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword && ts.isStringLiteral(node.argumentExpression) && node.argumentExpression.text === 'registry')) {
+      if (method !== 'levelViewsFor') registryMethods.push(method ?? '<outside method>');
     }
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, child => visit(child, method));
   }
   visit(source);
-  expect(registryMethods).toEqual(['vehicleDamageModel']);
-  for (const slot of registryMethods)
+  expect([...new Set(registryMethods)]).toEqual(['vehicleDamageModel']);
+  for (const slot of new Set(registryMethods))
     expect(levelViewSeams[`LevelViews.${slot}` as keyof typeof levelViewSeams].dispatch).toBe('entity');
 });
 

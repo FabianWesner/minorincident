@@ -3,8 +3,9 @@ import { architectureRootSymbol } from './architectureProgram';
 import { entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
 
 // eslint-disable-next-line max-lines-per-function -- one AST pass keeps flow context and ownership resolution together.
-export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyMap<ts.Symbol, string> = new Map()): string[] {
+export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyMap<ts.Symbol, string> = new Map(), sourceFiles = program.getSourceFiles()): string[] {
   const checker = program.getTypeChecker(), failures: string[] = [];
+  const directReads = new Set<string>();
   const augmentedNames = new Set<string>();
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.replaceAll('\\', '/').includes('/src/levels/')) continue;
@@ -51,9 +52,9 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     if (depth === 0) levelTypeCache.set(type, false);
     return false;
   }
-  for (const source of program.getSourceFiles()) {
+  for (const source of sourceFiles) {
     const path = source.fileName.replaceAll('\\', '/');
-    if (!path.includes('/src/') || path.includes('/src/levels/')) continue;
+    if (program.isSourceFileFromExternalLibrary(source) || !path.includes('/src/') || path.includes('/src/levels/')) continue;
     function check(node: ts.Node, candidate: ts.Symbol | undefined): void {
       if (!candidate) return;
       const symbol = architectureRootSymbol(checker, candidate);
@@ -61,8 +62,10 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
       const levelFiles = [...new Set(declarations.map(d => d.getSourceFile().fileName.replaceAll('\\', '/'))
         .filter(file => file.includes('/src/levels/')))];
       const invocation = invocationFiles.get(symbol);
-      if (levelFiles.length || (invocation !== undefined && !(ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) && !ts.isDeleteExpression(node.parent) && !path.endsWith('/' + invocation)))
+      if (levelFiles.length || (invocation !== undefined && !(ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) && !ts.isDeleteExpression(node.parent) && !path.endsWith('/' + invocation))) {
+        directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
         failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> ${levelFiles.join(',') || invocation}`);
+      }
     }
     function property(receiver: ts.Node, name: string): ts.Symbol | undefined {
       return checker.getNonNullableType(checker.getTypeAtLocation(receiver)).getProperty(name);
@@ -92,13 +95,11 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
       if (seen.has(key) || depth > 4) return;
       seen.add(key);
       for (const sourceProperty of checker.getPropertiesOfType(sourceType)) {
-        const rooted = architectureRootSymbol(checker, sourceProperty);
-        const levelOwned = (rooted.declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/'));
-        if (!levelOwned) continue;
+        if (!levelOwned(sourceProperty)) continue;
         const namedTargetProperty = checker.getPropertyOfType(target, sourceProperty.name);
         const indexType = checker.getIndexTypeOfType(target, ts.IndexKind.String);
         const targetProperty = namedTargetProperty ?? (indexType && !(indexType.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.Any)) ? indexType : undefined);
-        const targetIsLevelOwned = namedTargetProperty && (architectureRootSymbol(checker, namedTargetProperty).declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/'));
+        const targetIsLevelOwned = namedTargetProperty && levelOwned(namedTargetProperty);
         if (targetProperty && !targetIsLevelOwned)
           failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> shadowed ${sourceProperty.name}`);
       }
@@ -283,7 +284,10 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     }
     visit(source);
   }
-  return [...new Set(failures)];
+  return failures.filter(failure => {
+    const shadow = /^(.*?:\d+) [\s\S]* -> shadowed (\S+)$/.exec(failure);
+    return !shadow || !directReads.has(`${shadow[1]}:${shadow[2]}`);
+  });
 }
 export function singleOwnerInvocations(program: ts.Program, seams: Readonly<Record<string, { invocationFile?: string; reason?: string }>>): Map<ts.Symbol, string> {
   const owners = entityFieldWriters(program, true);

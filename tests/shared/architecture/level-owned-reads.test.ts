@@ -7,13 +7,28 @@ import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { architectureProgram } from '../../helpers/architecture/architectureProgram';
 
-test('single-owner shared entity fields are read only at their declared invocation file', () => {
+let liveInvocations: ReadonlyMap<ts.Symbol, string> | undefined;
+function invocationOwners(): ReadonlyMap<ts.Symbol, string> {
+  return liveInvocations ??= singleOwnerInvocations(architectureProgram(), levelSeams.entityFields);
+}
+
+function foundationSource(source: ts.SourceFile): boolean {
+  return /\/src\/(core|data)\//.test(source.fileName.replaceAll('\\', '/'));
+}
+
+test('shared foundation reads respect level declarations and discovered invocation files', () => {
   const program = architectureProgram();
-  expect(sharedLevelReads(program, singleOwnerInvocations(program, levelSeams.entityFields))).toEqual([]);
+  const invocations = invocationOwners();
+  expect(invocations.size).toBeGreaterThan(0);
+  expect(sharedLevelReads(program, invocations, program.getSourceFiles().filter(foundationSource))).toEqual([]);
+  for (const file of invocations.values()) {
+    if (!file.startsWith('UNDECLARED:')) expect(program.getSourceFile(resolve(file)), file).toBeDefined();
+  }
 });
 
-test('shared simulation cannot read fields declared by a level package', () => {
-  expect(sharedLevelReads(architectureProgram())).toEqual([]);
+test('shared reads respect level declarations and single-owner invocation files', () => {
+  const program = architectureProgram();
+  expect(sharedLevelReads(program, invocationOwners(), program.getSourceFiles().filter(source => !foundationSource(source)))).toEqual([]);
 });
 
 test('level-owned read guard catches augmented, optional, every destructuring shape, mapped and indexed reads', () => {
@@ -44,7 +59,7 @@ export const q=(x:Actor)=>{let value: boolean | undefined; ({ ['mega']: value } 
 export const r=(xs:Actor[])=>{let value: boolean | undefined; ([{ mega: value }] = xs); return value};
 export const s=(x:Actor | { other: number })=>({...x});`);
     const violations = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']));
-    expect(violations.length).toBeGreaterThanOrEqual(16);
+    expect(violations).toHaveLength(16);
     expect(violations.some(failure => failure.includes('...rest'))).toBe(false);
     expect(violations.some(failure => failure.includes('({...x})'))).toBe(false);
   } finally { rmSync(root, { recursive: true, force: true }); }
