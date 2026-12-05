@@ -1,3 +1,4 @@
+import { scoreRecordings } from '../content/scoreRecordings';
 import { assetUrl } from '../render/assets/assetUrl';
 /** A filtered vehicle recording and how it trims the score. */
 export interface RadioTuning {
@@ -19,7 +20,7 @@ export interface RadioTuning {
 export class BusRadio {
   /** The licensed radio recording, also used by offline production-graph renders. */
   static recordingUrl(format: string): string {
-    return assetUrl(`/assets/audio/score-calm-L1.${format}`);
+    return assetUrl(`/assets/audio/score-${scoreRecordings.jazzBrunch}.${format}`);
   }
 
   private media: HTMLAudioElement | null = null;

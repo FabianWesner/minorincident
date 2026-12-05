@@ -1,3 +1,4 @@
+import { scoreRecordings } from '../../../content/scoreRecordings';
 import { l10PursuitOf } from '../services';
 /**
  * Level 10's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the farm-scare and pursuit-heartbeat bank and the research recording.
@@ -73,7 +74,7 @@ export const levelTenAudio: LevelAudio = {
   // and aftermath.
   music: {
     streams: { calm: 'calm-L10', tension: 'tension-L10', combat: 'combat-L10' },
-    finaleStreams: { combat: 'tension-L7', aftermath: 'tension-L7' },
+    finaleStreams: { combat: scoreRecordings.metalmania, aftermath: scoreRecordings.metalmania },
     beat: mission => {
       const beat = released(mission)
         ? 'released'
