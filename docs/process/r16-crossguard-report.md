@@ -75,3 +75,11 @@ Post-merge architecture passes 13 files / 45 tests. Both TypeScript projects pas
 ## Final-run guard optimization
 
 The integrated two-worker remote run exposed a 30-second ownership-test timeout and another absent sparse flamingo asset. The launch preflight's failed asset existence check was not acted on; the retry will restore the exact tracked blob immediately before launch. The guard now uses its cached ownership predicate to skip ordinary shared properties before constructing declaration metadata. No checks, fixtures or timeouts were weakened. All 45 architecture tests, both TypeScript projects and lint ratchet pass after this test-helper-only optimization (1970 linted files, 0 errors, 118 warnings). The sequential strict fingerprint run's first half is 30/30 identical; its second half is still running. Simulation source and the baseline fixture have not changed during that run.
+
+## Final fingerprint evidence and timeout isolation
+
+Both strict full fingerprint halves completed sequentially with exit 0: L1–L5 30/30 identical and L6–L10 30/30 identical. Baseline `base.json` is unchanged. No simulation source changed during this run; the later changes are confined to architecture tests and this report.
+
+The second remote host (`94.130.181.173`) passed all 45 render-contract tests with the restored asset but timed out on L4 outside-wire at 302 s. Its process was cancelled once that result made the full gate red. The required isolated rerun, `npx vitest run tests/engine/l4-contact.test.ts --maxWorkers=1`, passes all 11 tests locally (80.81 s). No timeout was increased.
+
+Separated the shared-system invocation scan from the cross-level hand-over scan into two tests with disjoint source sets whose union preserves the former scan scope. They enforce distinct ownership invariants; both retain the existing test timeout. All 46 architecture tests pass, both TypeScript projects pass, and lint ratchet remains green (0 errors, 118 warnings). The final remote retry will use the earlier faster host with the exact sparse asset explicitly restored.

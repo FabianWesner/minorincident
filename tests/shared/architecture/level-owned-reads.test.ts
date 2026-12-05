@@ -29,8 +29,14 @@ test('shared foundation reads respect level declarations and discovered invocati
 
 test('shared reads respect level declarations and single-owner invocation files', () => {
   const program = architectureProgram();
-  const live = sharedLevelReads(program, invocationOwners(), program.getSourceFiles().filter(source => !foundationSource(source)), levelSeams.crossLevelFields);
-  expect(live).toEqual([]);
+  const sources = program.getSourceFiles().filter(source => !foundationSource(source) && !source.fileName.replaceAll('\\', '/').includes('/src/levels/'));
+  expect(sharedLevelReads(program, invocationOwners(), sources, levelSeams.crossLevelFields)).toEqual([]);
+});
+
+test('level reads and writes respect declaring levels and campaign hand-over seams', () => {
+  const program = architectureProgram();
+  const sources = program.getSourceFiles().filter(source => source.fileName.replaceAll('\\', '/').includes('/src/levels/'));
+  expect(sharedLevelReads(program, invocationOwners(), sources, levelSeams.crossLevelFields)).toEqual([]);
 });
 
 test('level-owned read guard catches augmented, optional, every destructuring shape, mapped and indexed reads', () => {
