@@ -25,16 +25,16 @@ The alarm differences are neutral data supplied by each level; there is one shar
 
 ## Browser QA needed
 
-No browser listeners are available in this sandbox. Load the touched levels with:
+Headless Scene Lab loaded all three scenes successfully (L5 419 frames, L6 and L7 360 frames; all passed) using:
 
 ```sh
 npm run scene -- specs/scenes/qa-l5-group.json tests/scenes/catalog/qa-l6-audit-cohort.json tests/scenes/catalog/qa-l7-entry-night-exit.json --backend webgl2 --tier high --frames 360
 ```
 
-Then run the authored levels in the headless playtest browser and retain the event log ticks for audible alarms:
+The following playtest attempt did not produce alarm evidence: L5 was locked in the fresh profile, and L6 reported stuck navigation at tick 1237. The run was stopped during L6. A debug entry with cue scheduling enabled is needed to collect the alarm ticks:
 
 ```sh
-npm run playtest -- --levels L5,L6,L7 --mode continue --quality high --no-skip --out artifacts/r16-sim
+PLAYTEST_AUDIO_CUES=1 npm run playtest -- --levels L5,L6,L7 --mode campaign --entry debug --quality high --no-skip --out artifacts/r16-sim
 ```
 
 Capture the first `follower.alarm` tick and kind in each level: L5 attack/lost, L6 attack/lost, and L7 wait/attack/lost. Verify each event produces `civilian.hey`. These browser event ticks remain uncollected here.
