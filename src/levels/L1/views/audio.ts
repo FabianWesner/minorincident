@@ -4,7 +4,7 @@
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio } from '../../../audio/levelAudio';
-import { streetPanicGlassCue, streetPanicScreamCue, streetPanicChaosCues, type CueSpec } from '../../../data/audioCues';
+import { streetPanicGlassCue, streetPanicScreamCue, streetPanicChaosCues, facilityAlarmBellCue, type CueSpec } from '../../../data/audioCues';
 
 const arc = { category: 'l1arc', rateSpread: 0.04 } as const;
 /** The sound-arc bank: one sprite category. */
@@ -20,7 +20,7 @@ const cues: readonly CueSpec[] = [
   ['l1.ringing', 'impacts', 'tone', 1.2, 3800, { ...arc, gain: 0.08, antiSpam: 1, rateSpread: 0 }],
   streetPanicScreamCue,
   ['l1.crash', 'impacts', 'shot', 0.5, 200, { ...arc, gain: 0.55, antiSpam: 0.3 }],
-  ['l1.bell', 'props', 'tone', 1.5, 880, { ...arc, gain: 0.3, antiSpam: 2, rateSpread: 0, caption: 'Facility alarm bell' }],
+  facilityAlarmBellCue,
   ...streetPanicChaosCues,
   ['l1.interior.hush', 'ambience', 'bed', 2, 70, { ...arc, loop: true, gain: 0.25, antiSpam: 0 }],
   ['l1.outro.sting', 'music', 'music', 2.5, 196, { ...arc, gain: 0.5, antiSpam: 0, rateSpread: 0 }],
@@ -31,7 +31,7 @@ const eventCues = {
   'l1.flicker': 'l1.flicker.buzz',
   'l1.blast': 'l1.blast',
   'l1.ringing': 'l1.ringing',
-  'l1.smoke': 'l1.bell',
+  'l1.smoke': 'facility.alarm-bell',
   'l1.screams': 'street.panic.scream',
   'l1.infectedExit': 'street.panic.infected',
 } satisfies Record<LevelEventMap['L1']['type'], string>;
