@@ -136,6 +136,8 @@ test('a reference from another package does not change ID ownership', async () =
   try {
     symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'dir');
     copyFileSync('eslint.config.js', join(root, 'eslint.config.mjs'));
+    mkdirSync(join(root, 'tools/qa'), { recursive: true });
+    copyFileSync('tools/qa/levelPathRoots.ts', join(root, 'tools/qa/levelPathRoots.ts'));
     writeFileSync(join(root, 'eslint-size-baseline.json'), '{}');
     for (const dir of ['src/levels/L1', 'src/levels/L2', 'src/content/districts', 'src/game'])
       mkdirSync(join(root, dir), { recursive: true });
