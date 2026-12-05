@@ -527,7 +527,7 @@ export class GameUI {
         this.game.world.systems.player?.select(this.variant, 0);
       }
       if (racks && left.length && right.length && this.game.world.systems.combat) {
-        const loadout = campaignLoadout({ ownedActions: (this.game.campaign ?? newCampaign()).ownedActions, racks: { LEFT: left, RIGHT: right } }, id);
+        const loadout = campaignLoadout({ ...(this.game.campaign ?? newCampaign()), racks: { LEFT: left, RIGHT: right } }, id);
         this.game.world.systems.combat.rackCapacity = loadout.size;
         this.game.world.systems.combat.setLoadout(loadout.LEFT, loadout.RIGHT);
       }

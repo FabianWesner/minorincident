@@ -1,11 +1,11 @@
-import { typedLevelFieldWriters } from '../../helpers/levelSeamSurfaceScanner';
-import { typedServiceFieldSymbols } from '../../helpers/levelSeamViewScanner';
-import { bindContractSeams } from '../../helpers/contractSeamBindings';
+import { typedLevelFieldWriters } from '../../helpers/architecture/levelSeamSurfaceScanner';
+import { typedServiceFieldSymbols } from '../../helpers/architecture/levelSeamViewScanner';
+import { bindContractSeams } from '../../helpers/architecture/contractSeamBindings';
 import { test } from 'vitest';
-import * as support from '../../helpers/architectureSupport';
+import * as support from '../../helpers/architecture/architectureSupport';
 const { architectureProgram, entityFieldSymbols, expect, levelSeams, levelViewSeams, sharedLevelData, sharedRecordFields, sharedRuntimeData, sharedRuntimeOwners, stateRecordDeclarations, templateReasons, undeclaredSharedRuntimeFields } = support;
 import { runtimeFieldSeams } from '../../../src/sim/level/runtimeFieldSeams';
-import { staleLevelFieldDeclarations } from '../../helpers/levelFieldDeclarations';
+import { staleLevelFieldDeclarations } from '../../helpers/architecture/levelFieldDeclarations';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';

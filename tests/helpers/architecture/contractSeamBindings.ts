@@ -1,7 +1,7 @@
 import ts from 'typescript';
 import { architectureRootSymbol } from './architectureProgram';
-import { levelSeams } from '../../src/sim/level/seams';
-import { levelViewSeams } from '../../src/render/levelViewSeams';
+import { levelSeams } from '../../../src/sim/level/seams';
+import { levelViewSeams } from '../../../src/render/levelViewSeams';
 const { isInterfaceDeclaration } = ts;
 
 export function bindContractSeams(

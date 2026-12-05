@@ -1,12 +1,12 @@
-import { typedLevelMethodCalls } from '../../helpers/levelSeamSurfaceScanner';
-import { handRolledClaimSlots, typedPreparationEvents, typedPreparationHooks } from '../../helpers/levelSeamClaimScanner';
-import { typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners } from '../../helpers/levelSeamContractScanner';
-import { assertLiteralHooks, assertPolicyAllowlist } from '../../helpers/policyArchitecture';
-import { assertCarCollectionWriterFixture, assertRuntimeValueAndWriteShapeFixture } from '../../helpers/runtimeOwnerFixtures';
-import { assertPolicyFactoriesFixture } from '../../helpers/policyFactoryFixture';
+import { typedLevelMethodCalls } from '../../helpers/architecture/levelSeamSurfaceScanner';
+import { handRolledClaimSlots, typedPreparationEvents, typedPreparationHooks } from '../../helpers/architecture/levelSeamClaimScanner';
+import { typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners } from '../../helpers/architecture/levelSeamContractScanner';
+import { assertLiteralHooks, assertPolicyAllowlist } from '../../helpers/architecture/policyArchitecture';
+import { assertCarCollectionWriterFixture, assertRuntimeValueAndWriteShapeFixture } from '../../helpers/architecture/runtimeOwnerFixtures';
+import { assertPolicyFactoriesFixture } from '../../helpers/architecture/policyFactoryFixture';
 import { test } from 'vitest';
 import ts from 'typescript';
-import * as support from '../../helpers/architectureSupport';
+import * as support from '../../helpers/architecture/architectureSupport';
 const { architectureProgram, architectureSourceFile, assertOwnerSet, assertStrategyContract, controllerSurfaces, expect, files, isFunctionTypeNode, isIdentifier, isInterfaceDeclaration, isMethodSignature, isPropertySignature, isTypeLiteralNode, isTypeReferenceNode, levelHookImplementations, levelSeamOwners, levelSeams, readFileSync, resolve, seamLevelLabels, sharedLevelCapabilities, singleLevelAllowlist, templateReasons } = support;
 
 test('runtime owner value defaults and unattributable write shapes have negative fixtures', () => {

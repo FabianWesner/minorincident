@@ -10,14 +10,14 @@ import {
   literalRulePaths,
   singleLevelBooleans,
   singleLevelLiterals,
-} from '../helpers/levelPolicyImplementations';
-import { handRolledClaimSlots, typedPreparationEvents, typedPreparationEventClaims } from '../helpers/levelSeamClaimScanner';
-import { typedHostServiceCommands } from '../helpers/levelSeamViewScanner';
-import { typedInterfaceImplementers } from '../helpers/levelSeamContractScanner';
-import { typedLevelMethodCalls, typedLevelFieldWriters, typedHostMembers, typedLevelEvents, registrySearchViolations } from '../helpers/levelSeamSurfaceScanner';
-import { ruleSentinels } from '../helpers/ruleSentinels';
-import { architectureProgram } from '../helpers/architectureProgram';
-import { forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges } from '../helpers/packageGraph';
+} from '../helpers/architecture/levelPolicyImplementations';
+import { handRolledClaimSlots, typedPreparationEvents, typedPreparationEventClaims } from '../helpers/architecture/levelSeamClaimScanner';
+import { typedHostServiceCommands } from '../helpers/architecture/levelSeamViewScanner';
+import { typedInterfaceImplementers } from '../helpers/architecture/levelSeamContractScanner';
+import { typedLevelMethodCalls, typedLevelFieldWriters, typedHostMembers, typedLevelEvents, registrySearchViolations } from '../helpers/architecture/levelSeamSurfaceScanner';
+import { ruleSentinels } from '../helpers/architecture/ruleSentinels';
+import { architectureProgram } from '../helpers/architecture/architectureProgram';
+import { forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges } from '../helpers/architecture/packageGraph';
 
 function fixture(run: (root: string, write: (path: string, text: string) => void) => void): void {
   const root = mkdtempSync(join(tmpdir(), 'level-policy-scanner-'));

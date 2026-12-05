@@ -7,10 +7,8 @@ import type { FailReason, MissionResult } from './types';
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelEventMap {}
 
-export type MissionEvent = LevelEventMap[keyof LevelEventMap] | SharedMissionEvent;
-
-/** Events emitted by the shared mission lifecycle. */
-export type SharedMissionEvent =
+export type MissionEvent =
+  | LevelEventMap[keyof LevelEventMap]
   | { tick: number; type: 'power.off'; group: string }
   | { tick: number; type: 'mission.briefing'; id: string; text: string }
   | {

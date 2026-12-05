@@ -58,7 +58,7 @@ export { entityFieldSymbols, entityFieldWriters, undeclaredEntityFields };
 import { architectureProgram, architectureSourceFile, architectureRootSymbol } from './architectureProgram';
 export { architectureProgram, architectureSourceFile, architectureRootSymbol };
 
-import { levelSeams } from '../../src/sim/level/seams';
+import { levelSeams } from '../../../src/sim/level/seams';
 export { levelSeams };
 
 import { describeCycle, forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges, type ImportEdge } from './packageGraph';
@@ -66,73 +66,73 @@ import { walkFiles } from './walkFiles';
 export { describeCycle, forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges, ImportEdge };
 
 
-import { level1Rules } from '../../src/levels/L1/rules';
+import { level1Rules } from '../../../src/levels/L1/rules';
 export { level1Rules };
 
-import { level2Rules } from '../../src/levels/L2/rules';
+import { level2Rules } from '../../../src/levels/L2/rules';
 export { level2Rules };
 
-import { level3Rules } from '../../src/levels/L3/rules';
+import { level3Rules } from '../../../src/levels/L3/rules';
 export { level3Rules };
 
-import { level4Rules } from '../../src/levels/L4/rules';
+import { level4Rules } from '../../../src/levels/L4/rules';
 export { level4Rules };
 
-import { level5Rules } from '../../src/levels/L5/rules';
+import { level5Rules } from '../../../src/levels/L5/rules';
 export { level5Rules };
 
-import { level6Rules } from '../../src/levels/L6/rules';
+import { level6Rules } from '../../../src/levels/L6/rules';
 export { level6Rules };
 
-import { level7Rules } from '../../src/levels/L7/rules';
+import { level7Rules } from '../../../src/levels/L7/rules';
 export { level7Rules };
 
-import { level8Rules } from '../../src/levels/L8/rules';
+import { level8Rules } from '../../../src/levels/L8/rules';
 export { level8Rules };
 
-import { level9Rules } from '../../src/levels/L9/rules';
+import { level9Rules } from '../../../src/levels/L9/rules';
 export { level9Rules };
 
-import { level10Rules } from '../../src/levels/L10/rules';
+import { level10Rules } from '../../../src/levels/L10/rules';
 export { level10Rules };
 
-import { levelOnePresentation } from '../../src/levels/L1/presentation';
+import { levelOnePresentation } from '../../../src/levels/L1/presentation';
 export { levelOnePresentation };
 
-import { levelTwoPresentation } from '../../src/levels/L2/presentation';
+import { levelTwoPresentation } from '../../../src/levels/L2/presentation';
 export { levelTwoPresentation };
 
-import { levelThreePresentation } from '../../src/levels/L3/presentation';
+import { levelThreePresentation } from '../../../src/levels/L3/presentation';
 export { levelThreePresentation };
 
-import { levelFourPresentation } from '../../src/levels/L4/presentation';
+import { levelFourPresentation } from '../../../src/levels/L4/presentation';
 export { levelFourPresentation };
 
-import { levelFivePresentation } from '../../src/levels/L5/presentation';
+import { levelFivePresentation } from '../../../src/levels/L5/presentation';
 export { levelFivePresentation };
 
-import { levelSixPresentation } from '../../src/levels/L6/presentation';
+import { levelSixPresentation } from '../../../src/levels/L6/presentation';
 export { levelSixPresentation };
 
-import { levelSevenPresentation } from '../../src/levels/L7/presentation';
+import { levelSevenPresentation } from '../../../src/levels/L7/presentation';
 export { levelSevenPresentation };
 
-import { levelEightPresentation } from '../../src/levels/L8/presentation';
+import { levelEightPresentation } from '../../../src/levels/L8/presentation';
 export { levelEightPresentation };
 
-import { levelNinePresentation } from '../../src/levels/L9/presentation';
+import { levelNinePresentation } from '../../../src/levels/L9/presentation';
 export { levelNinePresentation };
 
-import { levelTenPresentation } from '../../src/levels/L10/presentation';
+import { levelTenPresentation } from '../../../src/levels/L10/presentation';
 export { levelTenPresentation };
 
-import { defaultViewConfig, type LevelViewConfig } from '../../src/presentation/levelViewConfig';
+import { defaultViewConfig, type LevelViewConfig } from '../../../src/presentation/levelViewConfig';
 export { defaultViewConfig, LevelViewConfig };
 
-import type { LevelPresentation } from '../../src/presentation/levelPresentation';
+import type { LevelPresentation } from '../../../src/presentation/levelPresentation';
 export { LevelPresentation };
 
-import { levelViewSeams } from '../../src/render/levelViewSeams';
+import { levelViewSeams } from '../../../src/render/levelViewSeams';
 export { levelViewSeams };
 
 export const {

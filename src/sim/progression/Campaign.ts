@@ -208,7 +208,7 @@ export function gearTier(save: CampaignSave): GearTier {
   // A scripted loss removes combat weapons, not the courier's earned clothing. Its existing
   // loss history also keeps old saves and the standalone preset on the same outfit tier.
   const lost = lostWeapons(save);
-  const score = powerScore(lost ? { upgrades: save.upgrades, ownedActions: [...new Set([...save.ownedActions, ...lost])] } : save);
+  const score = powerScore(lost ? { ...save, ownedActions: [...new Set([...save.ownedActions, ...lost])] } : save);
   return score < 240 ? 0 : score < 400 ? 1 : score < 500 ? 2 : score < 640 ? 3 : 4;
 }
 /** The level numbers whose first completion runs the shared reward flow: the levels without a direct hand-over. */

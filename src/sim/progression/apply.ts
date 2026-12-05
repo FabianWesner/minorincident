@@ -68,7 +68,7 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
     const ranged = RIGHT.find(id => catalog[id]?.category === 'ranged');
     const melee = [...LEFT].filter(id => catalog[id]?.category === 'melee' && !catalog[id].bareHands);
     const preferred = ranged ?? melee.sort((a, b) => catalog[b].tier - catalog[a].tier)[0] ?? 'weapon.fists';
-    save.selectedAction = restoreSelectedAction(world.systems.combat.runner.loadout, { ownedActions: save.ownedActions, selectedAction: preferred });
+    save.selectedAction = restoreSelectedAction(world.systems.combat.runner.loadout, { ...save, selectedAction: preferred });
     world.systems.progression.campaign!.selectedAction = save.selectedAction;
     if (save.settings.aimAssist) world.systems.combat.assist.setting = save.settings.aimAssist;
   }

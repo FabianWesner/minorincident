@@ -1,7 +1,7 @@
 import ts from 'typescript';
 import { booleanRulePaths } from './levelPolicyImplementations';
 import { architectureSourceFile } from './architectureProgram';
-import { defaultViewConfig, type LevelViewConfig } from '../../src/presentation/levelViewConfig';
+import { defaultViewConfig, type LevelViewConfig } from '../../../src/presentation/levelViewConfig';
 import { registeredPresentations } from './architectureSupport';
 const { isInterfaceDeclaration, isPropertySignature, isIdentifier, isTypeReferenceNode, isMethodSignature, isParenthesizedExpression, isAsExpression, isNonNullExpression, isShorthandPropertyAssignment, isVariableDeclaration, SymbolFlags } = ts;
 
