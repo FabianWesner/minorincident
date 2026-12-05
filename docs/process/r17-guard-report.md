@@ -52,3 +52,9 @@ The requested remote suite, `sh tools/remote/run.sh "$PWD" -- npx vitest run tes
 - Removed the obsolete `steps` argument from `precedingCampaignEntry`, updated its L9 caller and regression fixture.
 - Post-merge `npm run typecheck` passed. Architecture plus save/preset tests passed: 15 files, 63 tests.
 - The earlier Git-write blocker no longer applies. Audio-lane merge and final combined gate remain pending.
+
+## Corrected fingerprint evidence
+
+The focused post-fix L7/L8 rerun finished successfully: **12/12 identical**, including strict full hashes. Thus the original 32/60 result was caused in part by the absent-roster bug, and the earlier statement that 28 cases were unavoidable is withdrawn. With this correction, **44/60 cases match**. Remaining differences are L1 complete/retry (4), L4 all inputs (6), and L10 all inputs (6). The baseline remains unchanged. Log: `/private/tmp/r17-guard-roster-fingerprint.log`.
+
+The required remote suite is now running on a provisioned runner; its earlier infrastructure blocker is resolved. Final outcome is pending.
