@@ -1,12 +1,16 @@
 import ts from 'typescript';
 import { architectureRootSymbol } from './architectureProgram';
-import { entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
+import { entityFieldIdentity, entityFieldOwnerLevels, entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
 
 // eslint-disable-next-line max-lines-per-function -- one AST pass keeps flow context and ownership resolution together.
-export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyMap<ts.Symbol, string> = new Map(), sourceFiles = program.getSourceFiles()): string[] {
+export function sharedLevelReads(
+  program: ts.Program,
+  invocationFiles: ReadonlyMap<ts.Symbol, string> = new Map(),
+  sourceFiles = program.getSourceFiles(),
+  crossLevelFields: Readonly<Record<string, { declaringLevel: number; readingLevels: readonly number[]; writingLevels: readonly number[] }>> = {},
+): string[] {
   const checker = program.getTypeChecker(), failures: string[] = [];
   const directReads = new Set<string>();
-  const isLevelOwned = (file: string) => file.includes('/src/levels/') || /\/src\/debug\/bot\/levels\/L(?:[1-9]|10)\//.test(file);
   const augmentedNames = new Set<string>();
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.replaceAll('\\', '/').includes('/src/levels/')) continue;
@@ -55,7 +59,8 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
   }
   for (const source of sourceFiles) {
     const path = source.fileName.replaceAll('\\', '/');
-    if (program.isSourceFileFromExternalLibrary(source) || !path.includes('/src/') || isLevelOwned(path)) continue;
+    if (program.isSourceFileFromExternalLibrary(source) || !path.includes('/src/') || /\/src\/debug\/bot\/levels\/L(?:[1-9]|10)\//.test(path) ||
+      (path.includes('/src/levels/') && !/\/src\/levels\/L(?:[1-9]|10)\//.test(path))) continue;
     function check(node: ts.Node, candidate: ts.Symbol | undefined): void {
       if (!candidate) return;
       const symbol = architectureRootSymbol(checker, candidate);
@@ -63,7 +68,22 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
       const levelFiles = [...new Set(declarations.map(d => d.getSourceFile().fileName.replaceAll('\\', '/'))
         .filter(file => file.includes('/src/levels/')))];
       const invocation = invocationFiles.get(symbol);
-      if (levelFiles.length || (invocation !== undefined && !(ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) && !ts.isDeleteExpression(node.parent) && !path.endsWith('/' + invocation))) {
+      const currentLevel = Number(path.match(/\/src\/levels\/L(\d+)\//)?.[1]);
+      const declaredLevels = entityFieldOwnerLevels(checker, symbol);
+      let access: ts.Node = node;
+      while (ts.isNonNullExpression(access.parent) || ts.isAsExpression(access.parent) || ts.isParenthesizedExpression(access.parent)) access = access.parent;
+      const parent = access.parent;
+      const write = (ts.isBinaryExpression(parent) && parent.left === access && parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment) || ts.isDeleteExpression(parent) ||
+        ((ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) && (parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken));
+      const ownerLevel = declaredLevels.find(level => level !== currentLevel);
+      const crossLevel = Number.isFinite(currentLevel) && ownerLevel !== undefined && !declaredLevels.includes(currentLevel);
+      const fieldIdentity = entityFieldIdentity(checker, symbol);
+      const seam = ownerLevel === undefined ? undefined : crossLevelFields[fieldIdentity];
+      const handoverDeclared = seam && seam.declaringLevel === ownerLevel && (write ? seam.writingLevels : seam.readingLevels).includes(currentLevel);
+      if (crossLevel && !handoverDeclared) {
+        directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
+        failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> cross-level ${write ? 'write' : 'read'} ${fieldIdentity} declared by ${declaredLevels.map(level => `L${level}`).join(',')}`);
+      } else if (!Number.isFinite(currentLevel) && (levelFiles.length || (invocation !== undefined && !(ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) && !ts.isDeleteExpression(node.parent) && !path.endsWith('/' + invocation)))) {
         directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
         failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> ${levelFiles.join(',') || invocation}`);
       }
@@ -165,6 +185,22 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     // eslint-disable-next-line max-lines-per-function -- one AST visit keeps relation checks and ownership reads in a single checker pass.
     function visit(node: ts.Node): void {
       if (ts.isTypeNode(node)) return;
+      if (Number.isFinite(Number(path.match(/\/src\/levels\/L(\d+)\//)?.[1]))) {
+        if (ts.isPropertyAccessExpression(node)) check(node, checker.getSymbolAtLocation(node.name));
+        if (ts.isElementAccessExpression(node)) {
+          const key = checker.getTypeAtLocation(node.argumentExpression);
+          if (key.isStringLiteral()) check(node, property(node.expression, key.value));
+        }
+        if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) && !node.dotDotDotToken) {
+          const name = propertyName(node.propertyName ?? node.name);
+          const declaration = node.parent.parent;
+          const receiver = ts.isVariableDeclaration(declaration) ? declaration.initializer : undefined;
+          const receiverType = receiver ? checker.getNonNullableType(checker.getTypeAtLocation(receiver)) : checker.getNonNullableType(checker.getTypeAtLocation(node.parent));
+          if (name !== undefined) check(node, checker.getPropertyOfType(receiverType, name));
+        }
+        ts.forEachChild(node, visit);
+        return;
+      }
       const contextual = ts.isExpression(node) ? checker.getContextualType(node) : undefined;
       if (contextual) checkFlow(node, checker.getTypeAtLocation(node), contextual);
       if (ts.isFunctionLike(node) && contextual) {

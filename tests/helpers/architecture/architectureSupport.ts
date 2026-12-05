@@ -52,8 +52,8 @@ import { typedPreparationEventClaims } from './levelSeamClaimScanner';
 import { ruleSentinels } from './ruleSentinels';
 export { ruleSentinels };
 
-import { entityFieldSymbols, entityFieldWriters, undeclaredEntityFields } from './entityFieldWriters';
-export { entityFieldSymbols, entityFieldWriters, undeclaredEntityFields };
+import { entityFieldIdentity, entityFieldOwnerLevels, entityFieldSymbols, entityFieldWriters, undeclaredEntityFields } from './entityFieldWriters';
+export { entityFieldIdentity, entityFieldOwnerLevels, entityFieldSymbols, entityFieldWriters, undeclaredEntityFields };
 
 import { architectureProgram, architectureSourceFile, architectureRootSymbol } from './architectureProgram';
 export { architectureProgram, architectureSourceFile, architectureRootSymbol };

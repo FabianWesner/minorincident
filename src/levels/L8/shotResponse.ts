@@ -21,7 +21,7 @@ export function installShotResponse(world: SimWorld): void {
     const actor = world.entities.get(event.actorId),
       b = actor?.infected;
     if (!actor || !b) return;
-    if (world.tick >= (b.shotRefreshAt ?? 0) && courierShotNearby(world, actor) && !b.pursuit && !b.specialAttack && !actor.emerging)
+    if (world.tick >= (b.shotRefreshAt ?? 0) && courierShotNearby(world, actor) && !b.specialAttack && !actor.emerging)
       answerCourierShot(ai, actor, b, 60);
   });
 }

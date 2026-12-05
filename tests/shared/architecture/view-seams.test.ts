@@ -6,6 +6,30 @@ import ts from 'typescript';
 import * as support from '../../helpers/architecture/architectureSupport';
 const { SymbolFlags, architectureProgram, architectureSourceFile, expect, files, forEachChild, hudCapabilities, isArrowFunction, isAsExpression, isClassDeclaration, isFunctionExpression, isIdentifier, isInterfaceDeclaration, isMethodDeclaration, isMethodSignature, isNonNullExpression, isObjectLiteralExpression, isParenthesizedExpression, isPropertyAssignment, isPropertyDeclaration, isSatisfiesExpression, isShorthandPropertyAssignment, isTypeReferenceNode, isVariableStatement, levelViewSeams, registeredPresentations, resolve, sharedLevelCapabilities, singleViewAllowlist } = support;
 
+function levelRegistryUseSites(source: ts.SourceFile): string[] {
+  const methods: string[] = [];
+  function visit(node: ts.Node, method?: string): void {
+    if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name)) method = node.name.text;
+    const binding = ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) ? node.parent : undefined;
+    const variable = binding?.parent;
+    const initializer = variable && ts.isVariableDeclaration(variable) ? variable.initializer : undefined;
+    const destructuresThisRegistry = binding && initializer && ts.isPropertyAccessExpression(initializer) &&
+      initializer.expression.kind === ts.SyntaxKind.ThisKeyword && initializer.name.text === 'registry';
+    const element = node as ts.BindingElement;
+    const destructuresThisRegistrySlot = binding && initializer?.kind === ts.SyntaxKind.ThisKeyword &&
+      (element.propertyName ?? element.name).getText(source) === 'registry';
+    const bindsThisRegistry = ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && initializer &&
+      ts.isPropertyAccessExpression(initializer) && initializer.expression.kind === ts.SyntaxKind.ThisKeyword && initializer.name.text === 'registry';
+    const accessesThisRegistry = (ts.isPropertyAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword && node.name.text === 'registry') ||
+      (ts.isElementAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword && ts.isStringLiteral(node.argumentExpression) && node.argumentExpression.text === 'registry');
+    if ((destructuresThisRegistry || destructuresThisRegistrySlot || bindsThisRegistry || accessesThisRegistry) && method !== 'levelViewsFor')
+      methods.push(method ?? '<outside method>');
+    ts.forEachChild(node, child => visit(child, method));
+  }
+  visit(source);
+  return [...new Set(methods)];
+}
+
 test('one-level LevelViewConfig booleans are ratcheted (short justified allowlist only)', () => {
   const singleLevel = singleLevelViewFlags();
   const methods = singleLevelPresentationMethods();
@@ -24,19 +48,20 @@ test('one-level LevelViewConfig booleans are ratcheted (short justified allowlis
 test('registry access outside levelViewsFor is declared and limited to entity-keyed slots', () => {
   expect(Object.values(levelViewSeams).every(seam => seam.dispatch === 'entity' || seam.dispatch === 'level')).toBe(true);
   const source = architectureSourceFile('src/render/game/LevelSceneViews.ts');
-  const registryMethods: string[] = [];
-  function visit(node: ts.Node, method?: string): void {
-    if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name)) method = node.name.text;
-    if ((ts.isPropertyAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword && node.name.text === 'registry') ||
-      (ts.isElementAccessExpression(node) && node.expression.kind === ts.SyntaxKind.ThisKeyword && ts.isStringLiteral(node.argumentExpression) && node.argumentExpression.text === 'registry')) {
-      if (method !== 'levelViewsFor') registryMethods.push(method ?? '<outside method>');
-    }
-    ts.forEachChild(node, child => visit(child, method));
-  }
-  visit(source);
+  const registryMethods = levelRegistryUseSites(source);
   expect([...new Set(registryMethods)]).toEqual(['vehicleDamageModel']);
   for (const slot of new Set(registryMethods))
     expect(levelViewSeams[`LevelViews.${slot}` as keyof typeof levelViewSeams].dispatch).toBe('entity');
+});
+
+test('view seam detector catches registry destructuring and aliases', () => {
+  const source = ts.createSourceFile('fixture.ts', `class Views {
+    destructured() { const { registry } = this; return registry; }
+    renamed() { const { registry: viewRegistry } = this; return viewRegistry; }
+    alias() { const registry = this.registry; return registry; }
+    nested() { const { L7 } = this.registry; return L7; }
+  }`, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  expect(levelRegistryUseSites(source)).toEqual(['destructured', 'renamed', 'alias', 'nested']);
 });
 
 test('one-implementer LevelPresentation methods are ratcheted (short justified allowlist only)', () => {

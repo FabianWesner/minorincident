@@ -152,3 +152,30 @@ export function entityFieldSymbols(program: ts.Program): Map<ts.Symbol, string> 
   }
   return fields;
 }
+
+/** Levels that declare a field symbol after TypeScript resolves augmentation and mapped-type roots. */
+export function entityFieldOwnerLevels(checker: ts.TypeChecker, candidate: ts.Symbol): number[] {
+  const root = architectureRootSymbol(checker, candidate);
+  return [...new Set((root.declarations ?? []).flatMap(declaration => {
+    const level = declaration.getSourceFile().fileName.replaceAll('\\', '/').match(/\/src\/levels\/L(\d+)\//)?.[1];
+    return level ? [Number(level)] : [];
+  }))].sort((a, b) => a - b);
+}
+
+/** Stable interface path for an augmented member, including nested fields and without embedding level ids. */
+export function entityFieldIdentity(checker: ts.TypeChecker, candidate: ts.Symbol): string {
+  const root = architectureRootSymbol(checker, candidate);
+  const declaration = root.declarations?.find(ts.isPropertySignature) ?? root.valueDeclaration;
+  if (!declaration) return root.name;
+  const nested = [root.name];
+  for (let parent = declaration.parent; parent; parent = parent.parent) {
+    if (ts.isPropertySignature(parent) && parent !== declaration && parent.name && ts.isIdentifier(parent.name)) nested.push(parent.name.text);
+    if (ts.isInterfaceDeclaration(parent) || ts.isTypeAliasDeclaration(parent)) {
+      const owner = ts.isInterfaceDeclaration(parent) ? parent.name.text : parent.name.text;
+      const field = nested.reverse().join('.');
+      const levelSlot = /^L(\d+)$/.exec(root.name);
+      return `${owner}.${levelSlot ? `level${levelSlot[1]}` : field}`;
+    }
+  }
+  return root.name;
+}
