@@ -1,83 +1,28 @@
 # R17 guard lane report
 
-## Changes
+## Implementation
 
-- `level/no-cross-level` now scans tool and level folders for bare ids, path strings, camelCase/underscore names, and template quasis. The shared `src` id matcher also catches `lN` followed by a letter or underscore. Import roots live in one exported `LEVEL_PATH_ROOTS` list and are checked as direct importers.
-- The level read guard resolves generic type parameter constraints and union keys; its fixtures cover those shapes. Field ownership is the declaring level only, duplicate declarations fail, and the shared field catalogue fails when an entry is unused.
-- Removed the duplicate cross-package rule. Corrected the TSImportType selector. Typed L4 `shelterEntry` as `Anchor`.
-- Applied the R17-1 ownership fixes: L10 uses the immediate previous campaign level's hand-over, the convoy seed is L4-owned with a neutral provenance label, the A/B lighting uses `clear-afternoon` inline, and the L1 dialogue key is neutral with no lint disable. L6/L8 no longer redeclare `survivors`; `escapedSurvivors` is a shared optional result concept and L7's own statistic is `evacueeKeys`.
-- Replaced the shared `keepArrivingGroup` level-record key union with the giving package's hand-over hook and removed direct cross-level record reads. L1-L4 tours use `progressedSeed`; L8/L10 playtests derive the preceding level from campaign order. Moved the generic terrain builder to `tools/assets/` and passed level-owned horizon options from the layout specs.
-- Renamed the shared debug view query parameter from `l10cam` to `cameraFrame` at its source, presentation, and render owners.
-- Updated `src/levels/README.md` for the cross-level hand-over catalogue and rule.
+R17-2 guards and R17-1 fixes are committed, together with m2, m3, m4, m6 and m12. The worktree is clean after each report commit. `origin/main` was merged in `1bdf20bb`. Main still points at `89f70815`; the orchestrator explicitly owns the audio-first combined merge and final gate.
 
-Conversions that make shared behavior level-neutral:
+- One `level/no-cross-level` rule checks level folders in source and tools for bare ids, embedded/path strings, camelCase/underscore names and every template quasi, including interpolated identity prefixes. The duplicate no-cross-package-import rule is removed.
+- Shared source rejects lN followed by a letter or underscore. The rule remains active; no ratchet allowance, disable or per-file exemption was added.
+- Read guards resolve type-parameter constraints and union keys in both shared and level code, with fixtures for both. Augmented members may have exactly one declaring level; redeclaration fails. Other levels require `crossLevelFields` access. Unused catalogue entries fail.
+- The exported `LEVEL_PATH_ROOTS` list is shared by ESLint and its direct-import coverage test. TSImportType uses `source.value`. `shelterEntry` is typed as `Anchor`; obsolete Anchor-coordinate seams are gone. The level README documents the rule and hand-over catalogue.
+- `escapedSurvivors` is one shared optional result concept. L6/L8 do not redeclare L5's `survivors`; L7's own statistic is `evacueeKeys`. Legacy migration reads remain raw JSON.
+- Shared `keepArrivingGroup` asks the giving package's campaign hook instead of naming foreign record keys. Absent and explicitly empty rosters remain distinct; both cases are preserved. Each producing level supplies its own record through the hook.
+- L10 uses the explicit `levelSeams.campaignEntries.finaleStart` declaration: source level 8, destination level 10, with the campaign reason. This preserves the former L8 input exactly, including the rocket launcher in lost-weapons history. No predecessor or offset selects that source. The obsolete steps argument was removed from the remaining immediate-predecessor helper.
+- The convoy seed is back in L4 with neutral provenance `retreat-bus`. Release A/B lighting uses `clear-afternoon` inline; its one-key JSON is deleted. Delivery uses `delivery.confirmed`, with no disable.
+- The generic terrain builder moved from L9 to `tools/assets/build-terrain.ts`; district and horizon options come from each layout specification. L1-L4 tours use `progressedSeed`; L8/L10 playtests derive their predecessor from campaign order. Other live foreign identities found by the guard were resolved at their owners. Shared debug camera QA uses `cameraFrame`.
 
-- `escapedSurvivors` and `handedOverSurvivors` are shared campaign concepts because any level can produce and hand over rescued people. The giving level supplies the value through its campaign hook; the shared progression code does not name a level record.
-- Terrain rendering options are explicit authoring inputs owned by each layout spec. The shared builder consumes those options and the requested district path; it does not select behavior by district identity.
-- Tour seed progression and predecessor selection use campaign order as intended by the tools, rather than encoding a foreign level identity in shared QA strings.
+The shared roster is a campaign concept any giving package can supply, rather than a level flag. Terrain options are authoring inputs consumed by the generic builder; the level layout specs own their recipes. The L10 exception is an explicit declared campaign hand-over, as directed by the orchestrator.
 
-## Verification
+## Fingerprints and authorized baseline change
 
-- Guard fixtures: `npx vitest run tests/shared/architecture/level-no-self-id.test.ts tests/shared/architecture/level-owned-reads.test.ts tests/shared/architecture/entity-fields.test.ts` — 3 files, 20 tests passed.
-- Save and architecture fixtures: `npx vitest run tests/engine/save-progression.test.ts tests/shared/architecture/sim-seams.test.ts tests/shared/architecture/runtime-field-owners.test.ts tests/shared/architecture/level-no-self-id.test.ts tests/shared/architecture/level-owned-reads.test.ts tests/shared/architecture/entity-fields.test.ts` — 6 files, 40 tests passed.
-- `npx tsc --noEmit -p tsconfig.json` — passed.
-- `npx tsc --noEmit -p tsconfig.sim.json` — passed.
-- `npm run lint` — 12 errors, all the known `l1arc` references in `src/data/audioCues.ts` assigned to r17-audio; no other lint errors. The matcher remains active as directed.
-- `node --import tsx/esm tools/qa/lint-ratchet.ts` — same 12 `l1arc` errors, no additional findings.
-- Fingerprints, first half (`L1-L5`, strict full comparison): 20/30 identical. L1 complete/retry diverges at tick 3360; L4 diverges from its initial sample across all inputs. The L1 event id and L4 provenance label are the required neutral-name fixes.
-- Fingerprints, second half (`L6-L10`, strict full comparison): 12/30 identical. L7, L8, and L10 diverge; L6 and L9 are identical. L7/L8 receive the newly neutral campaign hand-over save field. L10's required L9 hand-over differs from the former L8 input: directly comparing both presets confirms L8 owns `weapon.rocket-launcher` while L9 does not.
-- Overall fingerprints: 32/60 identical. `tests/fixtures/sim-fingerprint/base.json` was not modified. The reviewed R17-1 fixes intentionally change hashed state; retaining the mandated fixes, retaining the existing baseline, and requiring 60/60 are mutually incompatible for these cases.
-- `npm test` and `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared` remain to run after the fingerprint investigation and audio merge.
+Initial fingerprint failures exposed an implementation bug: converting an absent arriving roster to `[]` suppressed the authored defaults. That bug was fixed. L7/L8 then passed **12/12** with strict full hashes (`/private/tmp/r17-guard-roster-fingerprint.log`). L6/L9 and the other unchanged cases passed in the original sequential halves.
 
-## Browser QA needed
+L10's immediate-predecessor construction changed its arsenal history. The orchestrator required preservation through a declared L8 source. After that correction, **6/6 L10 cases are identical** to the unchanged baseline (`/private/tmp/r17-l10-preserved.log`). A regression test compares the declared source to the L8 preset and requires the rocket launcher in the crash history.
 
-- Scene Lab load of the touched levels before merge (orchestrator requirement): `npm run scene -- specs/scenes/qa-l4-gate-convoy.json specs/scenes/catalog/l6-station-portal.json specs/scenes/qa-l8-boss-night.json specs/scenes/catalog/qa-l9-fork-dry.json specs/scenes/qa-l10-mega-arrival.json`. No dedicated L7 scene fixture was found.
-- `npm run test:smoke` after the browser listener is available.
-- L1 opening and L2 checkpoint panic audio listening is owned by r17-audio.
-
-## Commit status and remaining work
-
-This worktree's shared Git index is `/Users/wesner/Workspace/minorincident/.git/worktrees/r17-guard/index`; `git add` failed with `Operation not permitted` while creating `index.lock`, as anticipated in the common lane instructions. The changes remain in the worktree for the orchestrator to commit. `origin/main` resolves to `89f70815164b588b41b31c3dabd9a4da39b72e09`; merging it also requires Git writes outside this worktree and was not possible here.
-
-Moved/deleted paths that need to be included by the orchestrator: moved `tools/qa/acceptance/levels/L9/build-terrain.ts` to `tools/assets/build-terrain.ts`; deleted `tools/qa/fixtures/release-ab-effects-lighting.json`.
-
-Required remaining items: the orchestrator must choose how to resolve the 28 required behavior/state fingerprint deltas (without re-recording the baseline); complete the remote test gate after r17-audio merges; run the Scene Lab/browser checks; merge `origin/main`; and commit this report and work with explicit paths.
-
-The requested remote suite, `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared`, was attempted. It exited 69 because no healthy Hetzner runner is provisioned and the local Mac fallback is disabled for this job.
-
-## Continuation after sandbox removal
-
-- Implementation committed as `6ffaa343`; `origin/main` merged as `1bdf20bb`.
-- Found and fixed an implementation error: absent carry-in rosters must remain undefined, not become empty arrays. An empty array suppresses L7/L8's authored default roster. A focused L7/L8 fingerprint rerun is running; the earlier 32/60 result does not establish that these deltas are unavoidable.
-- Removed the obsolete `steps` argument from `precedingCampaignEntry`, updated its L9 caller and regression fixture.
-- Post-merge `npm run typecheck` passed. Architecture plus save/preset tests passed: 15 files, 63 tests.
-- The earlier Git-write blocker no longer applies. Audio-lane merge and final combined gate remain pending.
-
-## Corrected fingerprint evidence
-
-The focused post-fix L7/L8 rerun finished successfully: **12/12 identical**, including strict full hashes. Thus the original 32/60 result was caused in part by the absent-roster bug, and the earlier statement that 28 cases were unavoidable is withdrawn. With this correction, **44/60 cases match**. Remaining differences are L1 complete/retry (4), L4 all inputs (6), and L10 all inputs (6). The baseline remains unchanged. Log: `/private/tmp/r17-guard-roster-fingerprint.log`.
-
-The required remote suite is now running on a provisioned runner; its earlier infrastructure blocker is resolved. Final outcome is pending.
-
-## Remote suite outcome and follow-up
-
-The remote engine/shared suite completed in 1278 seconds: 70 files passed, 16 failed; 370 tests passed, 19 failed. Sixteen failures are test timeouts, including outside-wire routing. These require isolated reruns before attribution. The other three failures were: the old dialogue-id expectation (fixed, 5/5 credits tests pass locally); the isolated ESLint fixture missing the new root-list import (fixed, 4/4 mission-id lint tests pass locally); and the runner missing `assets/inf.flamingo/model.skin.glb` (asset synchronization issue). The remote snapshot predates those two fixture corrections.
-
-A controlled L4 source probe restored only the old provenance label for one load, then restored the neutral label immediately. The old label reproduces the exact initial baseline hash `a217131c`, while the neutral label produces `937cf9fa`. This confirms the initial L4 delta is due to the required rename. A JSON-copy state probe was inconclusive because serialization drops undefined properties; it must not be used as evidence against that result.
-
-Current commits include `6ffaa343`, merge `1bdf20bb`, roster follow-up `1d2d94d0`, documentation `5695e158`/`7c7b761b`, and fixture corrections `3082f24c`/`55429e51`. No checks remain running from this lane at this checkpoint. The full goal remains incomplete: isolated timeout reruns, audio merge and lint gate, remaining fingerprint resolution, and browser checks remain.
-
-## Orchestrator-directed resolution
-
-The orchestrator authorized re-recording only the proven L1/L4 string renames, in a separate commit. L10 must preserve its previous gameplay state through an explicitly declared L8 source. Commit `643b49c5` adds `levelSeams.campaignEntries.finaleStart` with source L8, destination L10 and the campaign reason; L10 uses that entry directly, without an index or offset. Its regression fixture verifies equality to the L8 preset and the retained rocket launcher in the crash's lost-weapons history.
-
-All 13 files containing the 16 remote timeout failures passed when rerun locally, one file at a time with `--maxWorkers=1`: 65 tests total. Logs are `/private/tmp/r17-isolated/0.log` through `12.log`. This includes the outside-wire routing file with its existing 300-second timeout. No timeout was increased.
-
-The missing flamingo skin asset is also absent locally; this is a prerequisite asset issue, not solely remote synchronization. L1/L4 differential proof is in progress, reversing only the approved identifier strings in copied snapshots and comparing both original core and full hashes against the unchanged baseline.
-
-## Approved rename proof (completed)
-
-The differential replay completed with **12/12 cases identical**, using `--strict-full --compare tests/fixtures/sim-fingerprint/base.json`. For each sample the probe obtained the copied `world.getState()` snapshot, recursively reversed only string values `delivery.confirmed` → `L1.delivered` and `retreat-bus` → `L3-bus`, then ran the unchanged `stateHash` and full SHA-256 canonical-state digest. It preserved undefined properties and did not alter keys, numbers, arrays, object shape, gameplay execution or the stored baseline. The temporary probe was removed after completion. Log: `/private/tmp/r17-rename-proof.log`.
+The orchestrator authorized only the proven L1/L4 identifier renames to be re-recorded. The differential replay obtained copied `world.getState()` snapshots, recursively reversed only string values `delivery.confirmed` → `L1.delivered` and `retreat-bus` → `L3-bus`, then computed the unchanged core hash and full SHA-256 canonical-state digest. It preserved undefined properties, keys, numbers, array order and object shape. Gameplay execution and the original baseline were unchanged. The temporary probe was removed. All **12/12** cases matched with `--strict-full`; log: `/private/tmp/r17-rename-proof.log`.
 
 | Level | Tier | Input | Samples | Result after reversing only names |
 |---|---|---|---:|---|
@@ -94,13 +39,28 @@ The differential replay completed with **12/12 cases identical**, using `--stric
 | L4 | low | complete | 120 | identical |
 | L4 | low | retry | 120 | identical |
 
-This proves the ten changed cases differ only by the two intended identifier strings at every sampled tick, in both core and full state. The authorized replacement hashes are being generated with the production fingerprint runner; only these ten cases will be replaced in the baseline, in a separate commit.
 
-## Final lane checkpoint
+Exactly ten changed cases were re-recorded in the separate authorized commit **`dcb2cc5b`**: L1 complete/retry on both tiers and all six L4 cases. The other 50 cases retain their hashes. Production replay output `/private/tmp/r17-approved-renames.json` equals the updated baseline for all twelve L1/L4 cases. The per-case proof above establishes that only identifier strings changed at every sampled tick, in both core and full state.
 
-- Proven rename cases re-recorded separately in `dcb2cc5b`: exactly L1 complete/retry on both tiers and all six L4 cases changed; other 50 cases retain their hashes. Production replay output `/private/tmp/r17-approved-renames.json` equals the updated baseline for all 12 L1/L4 cases.
-- Restored L10 strict fingerprints: **6/6 identical** to the unchanged baseline (`/private/tmp/r17-l10-preserved.log`). Its explicit catalogue entry uses the existing numeric-level convention (`sourceLevel: 8`, `destinationLevel: 10`), with a campaign reason naming L8 and L10. No predecessor or offset is used.
-- Combined fingerprint evidence: 60/60 (unchanged earlier cases, repaired L7/L8 12/12, approved L1/L4 production replay 12/12, preserved L10 6/6). The orchestrator's combined-tree final halves remain to run after audio merges.
-- Targeted lint of the new declaration/helper/validator passes, and seam plus campaign entry tests pass 8/8. Typecheck passed after introducing the declared entry.
-- Lint still requires the orchestrator's r17-audio merge to remove the 12 known l1arc findings. No ratchet allowance or exemption was added. The full common gate is therefore not claimed green in this lane checkout.
-- The full remote run plus isolated timeout reruns, approved rename proof, fixture corrections, work and report are committed. Browser load/smoke and combined-tree common gate remain orchestrator checks as instructed.
+Combined lane evidence covers **60/60** cases. The final combined-tree sequential halves remain an orchestrator check after merging audio and this lane; this report does not claim that later gate has run.
+
+## Validation
+
+- Final branch typecheck passed for both tsconfig.json and tsconfig.sim.json.
+- Final branch architecture suite plus affected preset, credits and lint fixtures passed: **16 files, 60 tests** (`npx vitest run tests/shared/architecture tests/engine/campaign-preceding-entry.test.ts tests/shared/mission-id-lint.test.ts tests/engine/campaign-credits.test.ts`).
+- Architecture plus save/preset tests passed: 15 files, 63 tests before the final declaration/fixture additions. The added declared-entry/seam tests pass 8/8; credits pass 5/5; mission-id lint fixtures pass 4/4; shared and level generic/union read fixture file passes 11/11.
+- Full remote engine/shared suite completed in 1278 seconds: 70 files / 370 tests passed; 16 files / 19 tests failed. Sixteen failures were timeouts, two were fixture expectations introduced by this lane, and one was a missing flamingo skin asset.
+- Both fixture issues are fixed and pass locally: the isolated ESLint project now copies the root-list dependency, and credits require the neutral confirmation ID.
+- All thirteen files with remote timeout failures passed isolated local runs, one file at a time with `--maxWorkers=1`: **65 tests**, no timeout increases. Logs: `/private/tmp/r17-isolated/0.log` through `12.log`. This includes L4 outside-wire routing with its existing 300-second timeout.
+- `assets/inf.flamingo/model.skin.glb` is absent locally as well as remotely. It is an asset prerequisite outside this lane, so a fully green remote common gate remains unproven.
+- Lint and ratchet still report the twelve known l1arc findings in shared audio, owned by r17-audio. Targeted lint of the declared-entry implementation and validator passes. The orchestrator instructed audio to merge first, then this lane, followed by the combined gate.
+
+## Browser QA needed
+
+The orchestrator owns the pre-merge Scene Lab loads. Run `npm run scene -- specs/scenes/qa-l4-gate-convoy.json specs/scenes/catalog/l6-station-portal.json specs/scenes/qa-l8-boss-night.json specs/scenes/catalog/qa-l9-fork-dry.json specs/scenes/qa-l10-mega-arrival.json`. No dedicated L7 scene fixture was found. Run `npm run test:smoke` with an available browser listener. Audio listening for L1/L2 is owned by r17-audio. All browser automation must remain headless.
+
+## Commits and remaining gate
+
+Implementation starts at `6ffaa343`; declaration preservation is `643b49c5`, rename proof `f26437e7`, separate baseline update `dcb2cc5b`, and numeric catalogue convention `59f7c324`. Subsequent report commits contain the consolidated evidence. The terrain builder is a tracked rename and the obsolete lighting JSON is a tracked deletion.
+
+The earlier sandbox Git-write blocker was resolved; work and report are committed. The objective remains active until the orchestrator's audio-first merge, missing asset prerequisite, browser checks and final combined common gate are complete. No exemption or timeout increase substitutes for that gate.
