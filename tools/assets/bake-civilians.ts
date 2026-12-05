@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { coreCivilianModels } from '../../src/data/npcs';
 import { subwayCivilianModels } from '../qa/acceptance/levels/L6/civilianModels';
 import { skinCrowdBakes } from './skin-crowd-bakes';

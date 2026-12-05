@@ -3,7 +3,7 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync, readdirSync } from 
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Matrix4, Quaternion, Vector3, Color } from 'three';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import type { Buffer, Document, Material, Mesh, Node } from '@gltf-transform/core';
 import {
   dedup,

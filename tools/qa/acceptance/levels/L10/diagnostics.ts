@@ -5,5 +5,6 @@ export const diagnostics: typeof ordinaryDiagnostics = {
   ...ordinaryDiagnostics,
   hiss: { fire: true, spawn: false },
   seedAnchor: resolveSeedAnchor,
+  seedAnchorTool: 'pursuit-seed-anchor',
   staticBakeDistricts: ['D-CORRIDOR'],
 };

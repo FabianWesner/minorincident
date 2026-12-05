@@ -1,7 +1,7 @@
 import { launchBrowser } from '../browser-pool/client';
 /** Reproducible L3 delivery evidence at the fixed game camera, 160px silhouette. */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 
 const ids = process.argv[2]?.split(',') ?? [
   'veh.sedan-white',

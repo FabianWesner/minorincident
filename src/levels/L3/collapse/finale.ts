@@ -5,7 +5,7 @@
 import { ArmyCheckpointBoom } from '../ArmyCheckpointBoom';
 import { l3, l3ArmyOffset } from '../data';
 import type { EntitySnapshot } from '../../../sim/world/types';
-import type { Point } from '../../../sim/npc/types';
+import { isHealthySurvivor, type Point } from '../../../sim/npc/types';
 import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../../core/maths';
 import { findClear } from '../../../core/findClear';
 import type { LevelThreeCollapse } from '../LevelThreeCollapse';
@@ -206,7 +206,7 @@ export function evacuation(controller: LevelThreeCollapse, tick: number): void {
     s.evacIds = [...ids]
       .filter(id => {
         const e = w.entities.get(id);
-        return !!e?.civilian && !e.infection && !e.infected && e.health.current > 0 && !e.hidden && e.transform.x > l3.map.zoneX - 2;
+        return isHealthySurvivor(e) && !!e.civilian && !e.hidden && e.transform.x > l3.map.zoneX - 2;
       })
       .sort((a, b) => a - b);
   }

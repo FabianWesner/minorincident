@@ -7,7 +7,7 @@ import { PNG } from 'pngjs';
 import { Quaternion, Vector3 } from 'three';
 import type { Document } from '@gltf-transform/core';
 import type { AssetDef } from '../../src/assets/types';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { assetIO } from './io';
 import { compressSkin, decodeSkinImage } from './skin-crowd-compress';
 import { skinCrowdBakes } from './skin-crowd-bakes';

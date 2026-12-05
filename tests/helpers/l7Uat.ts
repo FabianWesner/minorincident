@@ -9,12 +9,12 @@ import type { LevelViewHost } from '../../src/render/levelView';
 import { levelSevenViews } from '../../src/levels/L7/views';
 import { pickBodies } from '../../src/render/characters/PickBodies';
 import { removeLakeWall } from '../../src/levels/L7/views/lakeWall';
-import fair from '../../public/assets/layouts/D-FAIR.layout.json';
+import fair from '../../public/assets/layouts/D-FAIR.layout.json' with { type: 'json' };
 import type { DistrictLayout } from '../../src/content/districts/types';
 import { goalReach } from '../../src/sim/steering/TrapRescue';
 import { emptyInput } from '../../src/core/InputFrame';
 import { actorRadius } from '../../src/sim/world/SolidRegistry';
-import pharmacyColumnLedger from '../fixtures/l7-pharmacy-column.json';
+import pharmacyColumnLedger from '../fixtures/l7-pharmacy-column.json' with { type: 'json' };
 import { l7DepartureOf, l7EncountersOf } from '../../src/levels/L7/services';
 import { spawnDummy } from '../../src/debug/dummies';
 

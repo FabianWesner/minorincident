@@ -300,7 +300,7 @@ export type NpcEvent =
   | { tick: number; type: 'escort.downed' | 'escort.revived'; id: number };
 
 /** A living, uninfected actor: the shared definition of a survivor who reached the next level. */
-export function isHealthySurvivor(e: EntitySnapshot | undefined): e is EntitySnapshot {
+export function isHealthySurvivor(e: EntitySnapshot | null | undefined): e is EntitySnapshot {
   return !!e && e.health.current > 0 && !e.infected && !e.infection;
 }
 

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../src/assets/types';
 import type { DistrictLayout } from '../../src/content/districts/types';
 import { assetIO } from './io';

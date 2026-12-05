@@ -9,7 +9,6 @@ export function resolveSeedAnchor(checkpoint?: string, anchor?: string): readonl
 /** Page-side L10 seed controls preserve the seed script's load, teleport, step, then introduce order. */
 export function seedAnchor(game: Game) {
   return {
-    resolve: resolveSeedAnchor,
     introduce: (at: readonly [number, number]) => l10PursuitOf(game.world)!.introduce({ x: at[0] - 80, z: at[1] }),
   };
 }

@@ -17,7 +17,8 @@ const [
   anchor,
 ] = process.argv.slice(2);
 const level = presetName.split('-')[0];
-const at = levelQa(level as LevelId).diagnostics.seedAnchor(checkpoint, anchor);
+const diagnostics = levelQa(level as LevelId).diagnostics;
+const at = diagnostics.seedAnchor(checkpoint, anchor);
 if (anchor && !at) throw new Error(`Unknown diagnostic seed anchor ${anchor}`);
 const context = await launchProfile(resolve(profile), {
   headless: true,
@@ -29,12 +30,13 @@ try {
   await page.goto(`${origin}/?testApi=1&scenelab=1&renderer=webgl&dpr=1&audio=muted&quality=low`);
   await page.waitForFunction(() => !!window.__SS__, null, { timeout: 180000 });
   const save = await page.evaluate(
-    async ({ presetName, level, checkpoint, at }) => {
+    async ({ presetName, level, checkpoint, at, seedAnchorTool }) => {
       const a = window.__SS__!;
       await a.ready;
       await a.loadLevel(level as LevelId, { seed: 1, progression: presetName as ProgressionPreset, checkpoint });
       if (at) {
-        const seedAnchor = a.levelTool('pursuit-seed-anchor')();
+        if (!seedAnchorTool) throw new Error(`Level ${level} does not install a seed-anchor page tool`);
+        const seedAnchor = a.levelTool(seedAnchorTool)();
         a.pause();
         a.teleport('player', { x: at[0], z: at[1] });
         await a.step(2);
@@ -43,7 +45,7 @@ try {
       }
       return a.campaign.state()!;
     },
-    { presetName, level, checkpoint, at },
+    { presetName, level, checkpoint, at, seedAnchorTool: diagnostics.seedAnchorTool },
   );
   const out = await page.evaluate(
     s => {

@@ -2,7 +2,7 @@ import { writeGeneratedTable } from './write-generated-table';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { Matrix4, Vector3 } from 'three';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { variantPath } from '../../src/assets/types';
 import { assetIO } from './io';
 

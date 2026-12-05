@@ -1,7 +1,7 @@
 /** Deliver the closed-solid tiers from rebuild-worker-lods.py without a second
  * collapse pass. Both tiers must validate before replacing runtime assets. */
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../src/assets/types';
 import { assetIO } from './io';
 import { generateStumpCaps, normalizeForward, normalizeScale, optimizeAsset } from './optimize';

@@ -3,7 +3,7 @@ import { launchBrowser } from '../browser-pool/client';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 import { referenceFor } from './turntable';
-import manifest from '../../src/assets/manifest.json';
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../src/assets/types';
 
 const output = process.argv[2] ?? 'test-results/l5-five-survivor-aftermath';

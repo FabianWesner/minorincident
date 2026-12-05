@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strict as assert } from 'node:assert';
-import baseline from './sim-determinism.baseline.json';
+import baseline from './sim-determinism.baseline.json' with { type: 'json' };
 
 // Linux-generated sequence receipts run unchanged on Mac: every tick participates, including transient differences.
 export function checkSimDeterminism(): void {

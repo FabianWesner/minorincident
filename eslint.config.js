@@ -887,6 +887,37 @@ const privateCasts = {
   },
 };
 
+// Node 26 rejects a JSON import without `with { type: 'json' }` at load time. A missing attribute once skipped every
+// @smoke test (2026-12-05), so every runtime JSON import carries it; this guard covers static and dynamic imports.
+const jsonImports = {
+  rules: {
+    'require-json-attribute': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const report = node =>
+          context.report({
+            node,
+            message: "JSON import needs `with { type: 'json' }`; Node rejects it at load time without the attribute.",
+          });
+        const attributes = (specifiers = []) =>
+          specifiers.some(specifier => specifier.key?.name === 'type' && specifier.value?.value === 'json');
+        return {
+          ImportDeclaration(node) {
+            if (typeof node.source.value === 'string' && node.source.value.endsWith('.json') && !attributes(node.attributes))
+              report(node);
+          },
+          ImportExpression(node) {
+            if (typeof node.source.value !== 'string' || !node.source.value.endsWith('.json')) return;
+            const withProperty = node.options?.properties?.find(property => property.key?.name === 'with');
+            const options = withProperty?.value?.type === 'ObjectExpression' ? withProperty.value.properties : [];
+            if (!attributes(options)) report(node);
+          },
+        };
+      },
+    },
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -1055,6 +1086,11 @@ export default tseslint.config(
     files: ['src/sim/**/*.ts', 'src/render/**/*.ts', 'src/ui/**/*.ts', 'src/audio/**/*.ts'],
     plugins: { catalogIds },
     rules: { 'catalogIds/no-id-branch': 'error', 'catalogIds/no-id-match': 'error' },
+  },
+  {
+    files: ['src/**/*.ts', 'tests/**/*.ts', 'tools/**/*.{ts,tsx,js,mjs,cjs}'],
+    plugins: { jsonImports },
+    rules: { 'jsonImports/require-json-attribute': 'error' },
   },
   {
     // Everything that feeds the simulation (and the bots that drive the fingerprint) is platform-identical.
