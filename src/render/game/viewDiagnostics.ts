@@ -21,10 +21,6 @@ import type { ObjectiveMarker } from '../ObjectiveMarker';
 export interface EntityAssetsDiagnostics {
   /** Seated copies by actor id (the bus roster ids). */
   readonly passengers: ReadonlyMap<number, VehicleOccupant>;
-  /** The fallback seat node for an actor (created on first use). */
-  seat(actorId: number): Group;
-  /** The production per-frame placement pass, for fixtures that wrap it. */
-  updatePassengers(): void;
 }
 
 /** Seated vehicle occupants. */
@@ -186,6 +182,10 @@ export function collectViewDiagnostics(source: ViewDiagnosticsSource): ViewDiagn
 export interface ViewLabControls {
   /** Replace the per-frame passenger placement (negative captures); null restores production. */
   setPassengerPlacement(placement: (() => void) | null): void;
+  /** Create or return the fallback seat node for an actor. */
+  seatPassenger(actorId: number): Group | null;
+  /** Run the production passenger placement pass for a staged fixture. */
+  updatePassengers(): void;
   /** Refit one accessory for a model exactly as the crowd presentation does. */
   fitAccessory(id: string, model: string): void;
   /** Cap the per-frame footwork solve budget (presentation only, never actor stats). */
@@ -207,6 +207,8 @@ export function collectViewLabControls(source: ViewLabControlsSource): ViewLabCo
   const { actors } = source;
   return {
     setPassengerPlacement: placement => actors.entityAssets?.setPassengerPlacement(placement),
+    seatPassenger: actorId => actors.entityAssets?.labControls().seat(actorId) ?? null,
+    updatePassengers: () => actors.entityAssets?.labControls().updatePassengers(),
     fitAccessory: (id, model) => actors.accessories?.fitAccessory(id, model),
     setCrowdFootworkCap: cap => {
       if (actors.crowd) actors.crowd.footwork.cap = cap;

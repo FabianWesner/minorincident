@@ -1,4 +1,3 @@
-import { arenaBoss } from '../../../src/levels/L8/actorState';
 /**
  * Threat census building blocks shared by the sim observer (tools/qa/accept/observer.ts), the threat verdicts and their
  * self-test: spawn identities, phase rows and receipts, follower wait/pace receipts, blocked windows, flags, the
@@ -329,13 +328,18 @@ export class PathProbe {
 
 /** Prove a short entry into the baked grid using the canonical full-radius static sweep.
  * Dynamic/rotated prop AABBs can cover a physically clear start; no actor is moved. */
-export function physicalPathEntry(world: SimWorld, entity: EntitySnapshot, grid: NavGrid): { x: number; z: number } | undefined {
+export function physicalPathEntry(
+  world: SimWorld,
+  entity: EntitySnapshot,
+  grid: NavGrid,
+  skip?: (entity: EntitySnapshot) => boolean,
+): { x: number; z: number } | undefined {
   const p = entity.transform,
     radius = entity.combat?.radius ?? 0.35;
   if (
     entity.pendingAdmission ||
     entity.infected?.perched ||
-    arenaBoss(entity)?.traversal ||
+    skip?.(entity) ||
     grid.clear(p.x, p.z, radius) ||
     Math.abs(p.y - 0.7 - (world.systems.districts?.groundHeight(p.x, p.z) ?? 0)) > 0.2 ||
     !world.solids.clear(p, radius, entity.id, false, 0.02)

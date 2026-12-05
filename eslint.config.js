@@ -52,6 +52,16 @@ const noLevelLogic = [
 // The composition roots (src/main.ts, src/game/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
 // never reach into a package (src/levels/LN).
 const IMPORTS = /^(ImportDeclaration|TSImportType)/;
+const noLevelPackageImports = [
+  {
+    selector: 'ImportDeclaration[source.value=/src\\/levels\\/L([1-9]|10)/]',
+    message: 'Shared tooling never imports src/levels/LN; move the behavior into a per-level QA contribution.',
+  },
+  {
+    selector: 'TSImportType[argument.literal.value=/src\\/levels\\/L([1-9]|10)/]',
+    message: 'Shared tooling never imports a type from src/levels/LN; move the contract into a per-level QA contribution.',
+  },
+];
 const noLevelLogicInRoots = [
   ...noLevelLogic.filter(r => !IMPORTS.test(r.selector)),
   {
@@ -251,6 +261,8 @@ const levelIds = {
                 (!node.computed && node.property.type === 'Identifier' && LEVEL_KEY.test(node.property.name)))) &&
             report(node, `Member named after a level '${node.property.name ?? node.property.value}'`),
           TSPropertySignature: node => memberName(node) && report(node, `Member named after a level '${node.key.name ?? node.key.value}'`),
+          TSMethodSignature: node => memberName(node) && report(node, `Member named after a level '${node.key.name ?? node.key.value}'`),
+          TSAbstractMethodDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name ?? node.key.value}'`),
           PropertyDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name ?? node.key.value}'`),
           MethodDefinition: node => memberName(node) && report(node, `Member named after a level '${node.key.name ?? node.key.value}'`),
         };
@@ -960,10 +972,15 @@ export default tseslint.config(
     },
   },
   {
-    // Debug clients are level-agnostic too: Scene Lab reads mission state only through the owning level's tool.
+    // Debug clients and shared tooling are level-agnostic; level-specific browser behavior comes through keyed tools.
     files: ['src/debug/**/*.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-mission-state-literal': 'error' },
+    rules: {
+      'level/no-level-id-literal': 'error',
+      'level/no-level-identity': 'error',
+      'level/no-level-identifier': 'error',
+      'no-restricted-syntax': ['error', ...noLevelPackageImports],
+    },
   },
   {
     files: ['src/content/**/*.ts', 'src/debug/**/*.ts', 'src/sim/level/level.ts'],
@@ -990,6 +1007,8 @@ export default tseslint.config(
     rules: {
       'level/no-level-id-literal': 'error',
       'level/no-level-identity': 'error',
+      'level/no-level-identifier': 'error',
+      'no-restricted-syntax': ['error', ...noLevelLogic.filter(r => IMPORTS.test(r.selector))],
     },
   },
   {
@@ -997,9 +1016,11 @@ export default tseslint.config(
     // cast on a view/world/solids/controller member reaches a private field, so a render refactor silently reads
     // undefined in a gate (R12-2). The window.__X__ boundary cast stays allowed.
     files: ['tools/**/*.{ts,js,mjs}', 'src/debug/**/*.ts'],
+    ignores: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
     rules: {
       'no-restricted-syntax': [
         'error',
+        ...noLevelPackageImports,
         {
           selector:
             'TSAsExpression[typeAnnotation.type="TSUnknownKeyword"] > MemberExpression.expression:matches([property.name=/^(view|world|solids|controller)$/], [object.property.name="systems"])',

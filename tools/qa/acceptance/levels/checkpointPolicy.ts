@@ -2,7 +2,6 @@
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../src/sim/missions/Mission';
 import type { MissionCheckpoint } from '../../../../src/sim/missions/types';
-import type { MegaPursuitState } from '../../../../src/levels/L10/mega/MegaPursuit';
 import type { FixtureReceipt } from '../../accept/fixtures';
 import type { Tier } from '../../accept/probe';
 export interface CheckpointPolicy {
@@ -14,9 +13,10 @@ export interface CheckpointPolicy {
     tier: Tier;
     restored: { cure: boolean; bossHp: number | null; bossMode: string | null } | null;
     expected: MissionCheckpoint;
-    expectedBoss?: MegaPursuitState;
+    expectedBoss?: { hp: number; mode: string };
     value: unknown;
     path: string;
   }): void;
+  bossSnapshot?(world: SimWorld): { hp: number; mode: string } | null;
 }
 export const ordinaryCheckpoint: CheckpointPolicy = { preservesWorld: () => false, dirty() {}, extra() {} };

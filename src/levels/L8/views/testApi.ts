@@ -1,10 +1,9 @@
 /** Owns the level's browser test fixtures while preserving the public test API names and production paths. */
 import type { Game } from '../../../game/Game';
-import type { SSTestApi } from '../../../debug/testApi';
 import { l8Of } from '../access';
-export function testApi(game: Game, teleport: SSTestApi['teleport']): SSTestApi['testFixtures'] {
+export function testApi(game: Game, teleport: (entityId: number | 'player', pos: { x: number; z: number }) => void) {
   return {
-    l8Boarding: () => {
+    boarding: () => {
       const zoo = l8Of(game.world.systems.missions),
         vehicles = game.world.systems.vehicles;
       if (!zoo || !vehicles) throw new Error('Load L8 before preparing its boarding fixture');

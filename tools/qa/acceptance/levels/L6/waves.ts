@@ -1,12 +1,20 @@
 import { l6 } from '../../../../../src/levels/L6/data';
 import type { LevelWaveHook, WaveHookContext } from '../../../threat/waveHooks';
 import type { WaveReceipt } from '../../../threat/waves';
+import assert from 'node:assert/strict';
 
 export function l6EntryFlags(wave: Pick<WaveReceipt, 'expected' | 'spawned'>): string[] {
   return wave.expected === 1 && wave.spawned === 1 ? [] : ['L6_ENTRY_COUNT_MISMATCH'];
 }
 export function l6HatchReopenFlags(wave: Pick<WaveReceipt, 'expected' | 'spawned'>): string[] {
   return wave.expected === 1 && wave.spawned === 1 ? [] : ['L6_HATCH_REOPEN_COUNT_MISMATCH'];
+}
+export function verifyFixtures(): void {
+  assert.deepEqual(l6EntryFlags({ expected: 1, spawned: 1 }), []);
+  assert.deepEqual(l6EntryFlags({ expected: 2, spawned: 1 }), ['L6_ENTRY_COUNT_MISMATCH']);
+  assert.deepEqual(l6EntryFlags({ expected: 3, spawned: 3 }), ['L6_ENTRY_COUNT_MISMATCH']);
+  assert.deepEqual(l6HatchReopenFlags({ expected: 1, spawned: 1 }), []);
+  assert.deepEqual(l6HatchReopenFlags({ expected: 1, spawned: 0 }), ['L6_HATCH_REOPEN_COUNT_MISMATCH']);
 }
 
 /** L6 wave hooks align tunnel entry receipts with the authored breach and hatch events. */
@@ -57,4 +65,4 @@ export const l6WaveHooks: LevelWaveHook = {
 };
 
 import type { WavePolicy } from '../../../threat/waveHooks';
-export const wavePolicy: WavePolicy = { hooks: l6WaveHooks, shared: false, acceptance: [{ prefix: 'l6.breach', exact: false }] };
+export const wavePolicy: WavePolicy = { hooks: l6WaveHooks, shared: false, acceptance: [{ prefix: 'l6.breach', exact: false }], verifyFixtures };

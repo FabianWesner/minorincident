@@ -1,9 +1,9 @@
 /** Owns the level's diagnostic cases, fixture defaults and capture settings. */
-import { cure } from '../../../../../src/levels/L10/district';
+import { resolveSeedAnchor } from '../../../../../src/levels/L10/views/seedAnchor';
 import { ordinaryDiagnostics } from '../diagnostics';
 export const diagnostics: typeof ordinaryDiagnostics = {
   ...ordinaryDiagnostics,
   hiss: { fire: true, spawn: false },
-  seedAnchor: (checkpoint, anchor) => (checkpoint ? cure.anchors[anchor ?? checkpoint] : undefined),
+  seedAnchor: resolveSeedAnchor,
   staticBakeDistricts: ['D-CORRIDOR'],
 };

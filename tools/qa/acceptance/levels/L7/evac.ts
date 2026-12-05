@@ -94,10 +94,10 @@ export const evac = {
         const game = window.__EVAC_GAME__!;
         const assets = game.view.diagnostics().entityAssets!;
         window.__EVAC_GAME__!.view.labControls().setPassengerPlacement(() => {
-          assets.updatePassengers();
+          game.view.labControls().updatePassengers();
           for (const [id, copy] of assets.passengers)
             if (copy.visible) {
-              const seat = assets.seat(id);
+              const seat = game.view.labControls().seatPassenger(id)!;
               const rows = Math.max(
                 6,
                 Math.ceil(

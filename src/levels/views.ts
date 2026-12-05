@@ -1,4 +1,5 @@
 import { debugTools as tools8 } from './L8/views/debugTools';
+import { debugTools as tools10 } from './L10/views/debugTools';
 import { debugTools as tools5 } from './L5/views/debugTools';
 import { debugTools as tools4 } from './L4/views/debugTools';
 import { debugTools as tools1 } from './L1/views/debugTools';
@@ -55,4 +56,4 @@ registerDistrictArt([
   ['D-PARK', parkArt],
 ]);
 
-if (typeof __QA_HOOKS__ === 'undefined' || __QA_HOOKS__) registerLevelBrowserTools([tools1, tools4, tools5, tools8]);
+if (typeof __QA_HOOKS__ === 'undefined' || __QA_HOOKS__) registerLevelBrowserTools([tools1, tools4, tools5, tools8, tools10]);
