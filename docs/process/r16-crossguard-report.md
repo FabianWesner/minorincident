@@ -1,5 +1,23 @@
 # R16 crossguard report
 
+## Final status — complete
+
+R16-2 read/write ownership, the hand-over catalogue, R16-m7, and source-folder cross-level lint are implemented and verified. Local `main` (`5e91e0c0`) is merged. The tested implementation is `242ac64f`; the final report commit changes documentation only.
+
+- Live cross-level reference scan: **0 violations**. Source folders enforce `level/no-cross-level`; the architecture check invokes that same rule, with no duplicate scanner/catalogue.
+- Field ownership: augmented members resolve to their declaring level; undeclared foreign reads/writes fail. All 21 genuine hand-over entries record field, declaring level, reader/writer levels and reason in `levelSeams.crossLevelFields`. The catalogue includes the L6→L7 exit observation transform. Source-owner fixes and per-transition reasons are detailed below.
+- Fixtures: direct, typed-initializer and `Object.assign` foreign writes; foreign destructured reads; declared hand-over acceptance; source imports/exports/type imports/dynamic imports, IDs/templates and own-level controls. R16-m7 additionally covers renamed, quoted, computed and assignment bindings of `this.registry`.
+- Architecture: **13 files / 46 tests pass**. Both TypeScript projects pass. Full lint and ratchet: **0 errors, 118 warnings** (unchanged warning counts: 1 max-lines, 117 max-lines-per-function).
+- Strict full fingerprints, halves run sequentially: **30/30 + 30/30 = 60/60 identical**. `tests/fixtures/sim-fingerprint/base.json` is unchanged. No simulation source changed during this run; subsequent changes were test-only.
+- Final remote engine/shared gate: **86 files / 386 tests pass**, exit **0**, runner `91.98.42.75`, 724.35 s. L4 outside-wire passes in 260.9 s under its unchanged 300 s timeout. Command: `MI_RUNNER_IP=91.98.42.75 sh tools/remote/run.sh "$PWD" --with assets/inf.flamingo/model.skin.glb -- npx vitest run tests/engine tests/shared --maxWorkers=2`.
+- Final logs: `/private/tmp/r16-crossguard-final-retry.log`, `/private/tmp/r16-crossguard-dd5-fp-first.log`, `/private/tmp/r16-crossguard-dd5-fp-second.log`, `/private/tmp/r16-crossguard-split-architecture.log`, `/private/tmp/r16-crossguard-split-ratchet.log`. The exact tracked sparse flamingo asset was restored before the successful remote snapshot; no asset bytes were changed.
+
+The prescribed common gate is green. No check remains running. Browser QA stays with the orchestrator: there is no listener on port 3300 in this lane, and no second server was started. Commands: `npm run test:smoke`, `npm run look:capture`, `npm run qa:threat`; load touched level views in Scene Lab as required by the common lane instructions. These browser checks are outside the prescribed CPU common gate.
+
+## Implementation and validation history
+
+The chronological notes below retain failures and intermediate findings for review. Their pending-status statements are superseded by the final evidence above.
+
 ## Changes
 
 - `tests/helpers/architecture/entityFieldWriters.ts` resolves the declaring level for augmented entity fields through the TypeScript root symbol and gives augmented members stable interface paths. `tests/helpers/architecture/levelOwnedReads.ts` checks concrete level-package reads and writes, including property access, element access and destructuring. A cross-level access now fails unless its field path, declaring level and reader/writer levels are declared in `levelSeams.crossLevelFields`.
