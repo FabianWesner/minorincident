@@ -18,6 +18,7 @@ import { levelFivePresentation } from './presentation';
 import { levelFiveDialogue } from './dialogue';
 import { l5Of } from './access';
 import { l5 } from './data';
+import { validL5Handover, validL5Save } from './saveRecord';
 
 export class L5Controller implements LevelController {
   readonly stateTicks = { l5: { obj: l5Ticks } } as const;
@@ -96,6 +97,8 @@ export const levelFive: LevelPackage = {
     fade: world => ({ dark: l5Of(world.systems.missions)?.fading ?? false, outS: l5.emerge.fadeOutS, inS: l5.emerge.fadeInS }),
   },
   campaign: {
+    saveRecord: { valid: validL5Save },
+    validSave: validL5Handover,
     rackSize: 3,
     startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg'] },
     rackPickups: ['weapon.shotgun'],

@@ -7,12 +7,3 @@ export function updateProgression(
 ): void {
   Object.assign(progression, update);
 }
-
-export function setShelterEntry(
-  progression: NonNullable<GameStateSnapshot['progression']>,
-  entry: NonNullable<NonNullable<GameStateSnapshot['progression']>['campaign']>['shelterEntry'],
-): void {
-  const campaign = progression.campaign;
-  if (!campaign) return;
-  campaign.shelterEntry = entry;
-}

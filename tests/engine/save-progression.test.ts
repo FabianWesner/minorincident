@@ -958,6 +958,34 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   // because a mission was reworked: level-select saves and L9 crash records decode as written; an L10 resume record that
   // no longer matches the mission definition (b59 steps) is dropped, keeping gear and progress, never the whole save.
   const dir = new URL('../fixtures/saves/compat/', import.meta.url);
+  const metroBytes = readFileSync(new URL('../fixtures/saves/metro-handover.json', import.meta.url), 'utf8');
+  const metroLoaded = decodeSave(metroBytes);
+  expect(metroLoaded.status).toBe('ok');
+  if (metroLoaded.status === 'ok') {
+    expect(metroLoaded.save.shelterEntry).toBeDefined();
+    expect(metroLoaded.save.survivors).toHaveLength(5);
+    expect(metroLoaded.save.stationOccupants).toHaveLength(24);
+    expect(metroLoaded.save.rescuedSurvivors).toHaveLength(5);
+    expect(JSON.stringify(metroLoaded.save)).toBe(metroBytes);
+    const metro = metroLoaded.save;
+    expect(validateSave({ ...metro, shelterEntry: { ...metro.shelterEntry!, x: Infinity } })).toBe(false);
+    expect(validateSave({ ...metro, stationOccupants: metro.stationOccupants!.slice(0, 19) })).toBe(false);
+    expect(validateSave({ ...metro, stationOccupants: [...metro.stationOccupants!, metro.stationOccupants![0]] })).toBe(false);
+    expect(validateSave({ ...metro, survivors: ['unknown'] })).toBe(false);
+    expect(validateSave({ ...metro, survivors: ['dale'] })).toBe(false);
+    expect(validateSave({ ...metro, rescuedSurvivors: [...metro.rescuedSurvivors!, metro.rescuedSurvivors![0]] })).toBe(false);
+    expect(validateSave({ ...metro, rescuedSurvivors: [{ ...metro.rescuedSurvivors![0], id: metro.stationOccupants![0].id }] })).toBe(false);
+    const stored = encodeSave(metroLoaded.save);
+    const restored = decodeSave(stored);
+    expect(restored.status).toBe('ok');
+    if (restored.status === 'ok') expect(encodeSave(restored.save)).toBe(stored);
+  }
+  // This committed v2 campaign needs only the version migration; all other bytes survive.
+  const qaCampaign = readFixture('tests/fixtures/saves/qa/l8-before-lion.json.br').campaign;
+  const qaBytes = JSON.stringify(qaCampaign);
+  const qaLoaded = decodeSave(qaBytes);
+  expect(qaLoaded.status).toBe('ok');
+  if (qaLoaded.status === 'ok') expect(encodeSave(qaLoaded.save)).toBe(qaBytes.replace('"version":2', '"version":3'));
   const read = (name: string) => gunzipSync(readFileSync(new URL(name, dir))).toString();
   const expand = (text: string) => {
     const s = JSON.parse(text);
@@ -967,6 +995,14 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   };
   for (const tag of ['b59', 'b60']) {
     const campaign = JSON.parse(readFileSync(new URL(`${tag}-campaign.json`, dir), 'utf8')) as Record<string, string>;
+    const metro = decodeSave(campaign.L5);
+    expect(metro.status, `${tag} L5 metro save`).toBe('ok');
+    if (metro.status === 'ok') {
+      const firstSave = encodeSave(metro.save);
+      const reloaded = decodeSave(firstSave);
+      expect(reloaded.status, `${tag} L5 reload`).toBe('ok');
+      if (reloaded.status === 'ok') expect(encodeSave(reloaded.save)).toBe(firstSave);
+    }
     for (let level = 2; level <= 10; level++) {
       const r = decodeSave(campaign[`L${level}`]);
       expect(r.status, `${tag} L${level}`).toBe('ok');
@@ -1326,6 +1362,13 @@ test('old L4 actor state survives save decode and a subsequent save round trip u
     ...preset('L4-default'),
     version: 2,
     unlockedLevel: 4,
+    shelterEntry: { x: 1.25, z: -4, yaw: 0.75 },
+    survivors: ['dale'],
+    rescuedSurvivors: [{
+      id: 1000, kind: 'civilian', archetype: 'npc.civilian', transform: { x: 1, y: 0, z: 2, yaw: 0 },
+      health: { current: 100, max: 100 }, appearance: { asset: 'npc.dale.aftermath' },
+      civilian: { state: 'calm', survivor: { key: 'dale' } },
+    }],
     stationOccupants: Array.from({ length: 20 }, (_, i) => ({
       id: i + 2, kind: 'civilian', archetype: 'npc.civilian', transform: { x: 1, y: 0, z: 2, yaw: 0 },
       health: { current: 100, max: 100 }, appearance: { asset: 'npc.civilian.default' }, civilian: { state: 'calm' },
@@ -1341,7 +1384,10 @@ test('old L4 actor state survives save decode and a subsequent save round trip u
   expect(actor.infected).not.toHaveProperty('l4ArmyApproach');
   expect(actor.infected).not.toHaveProperty('l4FlankTarget');
   expect(migrated.save.stationOccupants![1].infected).not.toHaveProperty('l4ArmyApproach');
-  expect(decodeSave(encodeSave(migrated.save))).toEqual(migrated);
+  const firstSave = encodeSave(migrated.save);
+  const reloaded = decodeSave(firstSave);
+  expect(reloaded).toEqual(migrated);
+  expect(reloaded.status === 'ok' && encodeSave(reloaded.save)).toBe(firstSave);
 });
 
 test('save migration: a saved mission lighting preset under its former level name loads under its mood name', () => {

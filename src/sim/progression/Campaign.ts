@@ -51,10 +51,6 @@ export interface CampaignSave extends CampaignLevelRecords {
   /** Last selected campaign action, restored when a new level loadout is materialized. */
   selectedAction?: string;
   usage: Record<string, number>;
-  /** E23 handover: the survivors (keys) that reached the Metro station alive. */
-  survivors?: string[];
-  /** Actual safe-space doorway used, with the outward heading for the return. */
-  shelterEntry?: { x: number; z: number; yaw: number };
   /** The mid-level resume record of the level with a `campaign.resume` codec: latest live state and last reached retry
    *  snapshot (existing mission/chunk seams). The key keeps its first level's name: players' saves and the committed save
    *  fixtures carry it. */
@@ -66,8 +62,6 @@ export interface CampaignSave extends CampaignLevelRecords {
   };
   /** E31: the same unarmed APC and its complete living roster, retained across handover/save. */
   transport?: import('../vehicles/types').VehicleTransfer;
-  stationOccupants?: import('../world/types').EntitySnapshot[];
-  rescuedSurvivors?: import('../world/types').EntitySnapshot[];
   results?: Record<string, import('../missions/types').MissionResult>;
   pending?: { level: number; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
   /** Campaign world-state continuity: what this run's left behind in the town (src/sim/district/continuity.ts). */
