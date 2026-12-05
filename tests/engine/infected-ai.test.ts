@@ -1,3 +1,4 @@
+import { bindL10LabFixture } from '../../src/levels/L10/labFixtures';
 import { installPursuitSpecials } from '../../src/levels/L10/mega/startSpecial';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 import { setArenaBoss } from '../../src/levels/L8/actorState';
@@ -443,6 +444,7 @@ async function alphaTypeContracts() {
       const thrownWorld = await arena(57, false),
         player = thrownWorld.entities.get(1)!;
       player.health.current = player.health.max = 1000;
+      bindL10LabFixture(thrownWorld);
       const pursuit = installMegaPursuit(thrownWorld, { introduceTick: null, resident: () => true });
       const mega = thrownWorld.entities.get(pursuit.introduce({ x: 20, z: 0 }))!;
       const thrown = spawn(thrownWorld, 'runner', 21.5, 0, 'idle');
@@ -489,6 +491,7 @@ async function alphaTypeContracts() {
       const debrisWorld = await arena(59, false),
         debrisPlayer = debrisWorld.entities.get(1)!;
       debrisPlayer.health.current = debrisPlayer.health.max = 1000;
+      bindL10LabFixture(debrisWorld);
       const debrisPursuit = installMegaPursuit(debrisWorld, { introduceTick: null, resident: () => true });
       const debrisMega = debrisWorld.entities.get(debrisPursuit.introduce({ x: 20, z: 0 }))!;
       debrisMega.infected!.specialCooldowns = { 'alpha.roar': Infinity, 'alpha.living-missile': Infinity };
@@ -546,6 +549,7 @@ async function alphaTypeContracts() {
       const leapWorld = await arena(58, false),
         courier = leapWorld.entities.get(1)!;
       courier.health.current = courier.health.max = 1000;
+      bindL10LabFixture(leapWorld);
       const leapPursuit = installMegaPursuit(leapWorld, { introduceTick: null, resident: () => true });
       const leaper = leapWorld.entities.get(leapPursuit.introduce({ x: 20, z: 0 }))!;
       expect(
@@ -584,6 +588,7 @@ async function alphaTypeContracts() {
       expect(leapWorld.systems.infected!.startSpecial(leaper.id, 'alpha.roar', target, area)).toBe(true);
 
       const rangedWorld = await arena(60, false);
+      bindL10LabFixture(rangedWorld);
       const rangedPursuit = installMegaPursuit(rangedWorld, { introduceTick: null, resident: () => true });
       const rangedMega = rangedWorld.entities.get(rangedPursuit.introduce({ x: 20, z: 0 }))!;
       rangedMega.infected!.specialCooldowns = { 'alpha.roar': Infinity, 'alpha.grab-throw': Infinity };
@@ -591,6 +596,7 @@ async function alphaTypeContracts() {
       expect(rangedMega.infected!.specialAttack?.move).toBe('alpha.pounce');
 
       const roarWorld = await arena(63, false);
+      bindL10LabFixture(roarWorld);
       const roarPursuit = installMegaPursuit(roarWorld, { introduceTick: null, resident: () => true });
       const roaringMega = roarWorld.entities.get(roarPursuit.introduce({ x: 20, z: 0 }))!;
       roarWorld.systems.infected!.hearing.lineOfSight = () => false;
@@ -601,6 +607,7 @@ async function alphaTypeContracts() {
       const rubbleWorld = await arena(61, false);
       for (let i = 0; i < 4; i++) rubbleWorld.systems.hazards!.debris.spawn(i, { x: 50, z: 50 }, rubbleWorld.tick);
       expect(rubbleWorld.systems.hazards!.debris.pieces).toHaveLength(32);
+      bindL10LabFixture(rubbleWorld);
       const rubblePursuit = installMegaPursuit(rubbleWorld, { introduceTick: null, resident: () => true });
       const rubbleMega = rubbleWorld.entities.get(rubblePursuit.introduce({ x: 20, z: 0 }))!;
       rubbleMega.infected!.specialCooldowns = { 'alpha.roar': Infinity };
@@ -618,6 +625,7 @@ async function alphaTypeContracts() {
       const dodgeWorld = await arena(62, false),
         dodger = dodgeWorld.entities.get(1)!;
       dodger.health.current = dodger.health.max = 1000;
+      bindL10LabFixture(dodgeWorld);
       const dodgePursuit = installMegaPursuit(dodgeWorld, { introduceTick: null, resident: () => true });
       const throwerMega = dodgeWorld.entities.get(dodgePursuit.introduce({ x: 20, z: 0 }))!;
       throwerMega.infected!.specialCooldowns = { 'alpha.roar': Infinity };
@@ -635,6 +643,7 @@ async function alphaTypeContracts() {
 
       const aimWorld = await arena(64, false),
         movingCourier = aimWorld.entities.get(1)!;
+      bindL10LabFixture(aimWorld);
       const aimPursuit = installMegaPursuit(aimWorld, { introduceTick: null, resident: () => true });
       const aimingMega = aimWorld.entities.get(aimPursuit.introduce({ x: 20, z: 0 }))!;
       movingCourier.survivor!.velocity = { x: 0, z: 3 };
@@ -653,6 +662,7 @@ async function alphaTypeContracts() {
       expect(aim.area.dz).toBeCloseTo(aim.target.z / aimLength);
 
       const wallWorld = await arena(65, false);
+      bindL10LabFixture(wallWorld);
       const wallPursuit = installMegaPursuit(wallWorld, { introduceTick: null, resident: () => true });
       const chargingMega = wallWorld.entities.get(wallPursuit.introduce({ x: 20, z: 0 }))!;
       expect(
@@ -1614,6 +1624,7 @@ test('recovered infected forget the chase: re-acquisition needs sight, not memor
 
 async function checkPipeBombMega(): Promise<void> {
   const w = await arena();
+  bindL10LabFixture(w);
   const pursuit = installMegaPursuit(w, { introduceTick: null, resident: () => true });
   const id = pursuit.introduce({ x: 12, z: 0 });
   const mega = w.entities.get(id)!;

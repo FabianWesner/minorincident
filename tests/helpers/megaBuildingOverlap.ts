@@ -1,3 +1,4 @@
+import { bindL10LabFixture } from '../../src/levels/L10/labFixtures';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 import { expect } from 'vitest';
 import { emptyInput } from '../../src/core/InputFrame';
@@ -24,6 +25,7 @@ async function detour(wall: boolean): Promise<{ ticks: number; path: number; sid
       world.solids.setBarrier('mega-test-house', box);
       world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id: 987656, blocked: true, wall: box });
     }
+    bindL10LabFixture(world);
     const pursuit = installMegaPursuit(world, {
       introduceTick: null,
       spawn: { x: -10, z: 0 },
@@ -62,6 +64,7 @@ export async function checkBlockedLinks(): Promise<void> {
   try {
     await world.init();
     world.loadScenario('horde-arena');
+    bindL10LabFixture(world);
     const pursuit = installMegaPursuit(world, {
       introduceTick: null,
       spawn: { x: -10, z: 0 },
@@ -93,6 +96,7 @@ export async function checkDeferredIntroduction(): Promise<void> {
   try {
     await world.init();
     world.loadScenario('horde-arena');
+    bindL10LabFixture(world);
     const pursuit = installMegaPursuit(world, { introduceTick: null, spawn: { x: 0, z: 0 }, resident: () => true });
     const wall = { x: 0, z: 0, y: 1, halfX: 10, halfZ: 10, halfY: 1 };
     world.solids.setBarrier('spawn-test', wall);

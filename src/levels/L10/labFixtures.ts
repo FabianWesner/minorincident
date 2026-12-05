@@ -54,7 +54,15 @@ export function bindL10LabFixture(world: SimWorld): void {
   world.level = {
     ...levelTen,
     rules: world.rules,
-    hooks: { ...world.hooks, actorPursuit: drivePursuer },
+    hooks: { ...world.hooks, actorPursuit: drivePursuer,
+      hitResponse: levelTen.hooks?.hitResponse,
+      hitAdmission: levelTen.hooks?.hitAdmission,
+      crowdImpact: levelTen.hooks?.crowdImpact,
+      lifecycle: levelTen.hooks?.lifecycle,
+      separation: levelTen.hooks?.separation,
+      projectilePolicy: levelTen.hooks?.projectilePolicy,
+      specialPolicy: levelTen.hooks?.specialPolicy,
+    },
     presentation: { ...world.level?.presentation, actor: levelTenPresentation.actor },
   };
 }

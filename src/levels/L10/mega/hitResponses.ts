@@ -1,10 +1,11 @@
+import { l10Services } from '../services';
 import { pursuitPipeBombRearmTicks } from './constants';
 import './damageEvents';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 /** The pursuer keeps its own poise, protects an existing knockdown, and receives capped crowd-impact hits. */
 export function installPursuitHitResponses(world: SimWorld): () => void {
   const damage = world.systems.combat!.damage;
-  return damage.installCrowdImpact(event => {
+  return l10Services(world).concernHooks.crowdImpact.install(event => {
     if (event.type === 'damage.faction.considering') {
       if (event.hit.thrownFall && world.entities.get(event.sourceId)?.infected?.pursuit && world.entities.get(event.targetId)?.infected)
         return { claim: true };

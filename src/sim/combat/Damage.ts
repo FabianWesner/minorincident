@@ -1,4 +1,4 @@
-import type { DamagePolicyEvent, DamagePolicyHook, DamagePolicyReply } from './damagePolicy';
+import type { DamagePolicyEvent, DamagePolicyReply } from './damagePolicy';
 import { ClaimPoint } from '../core/ClaimPoint';
 import { vehicleTraits } from '../../data/vehicles';
 import { phaseOf } from '../../core/agent';
@@ -121,29 +121,10 @@ export function baseDamageAmount(hit: DamageEvent, target: EntitySnapshot, shiel
   return amount;
 }
 export class Damage {
-  /** Declared L10 concern hooks; each request below retains its own ClaimPoint. */
-  private hitResponseHook: DamagePolicyHook | undefined;
-  installHitResponse(hook: DamagePolicyHook): () => void {
-    const previous = this.hitResponseHook;
-    this.hitResponseHook = hook;
-    return () => { if (this.hitResponseHook === hook) this.hitResponseHook = previous; };
-  }
-  private hitAdmissionHook: DamagePolicyHook | undefined;
-  installHitAdmission(hook: DamagePolicyHook): () => void {
-    const previous = this.hitAdmissionHook;
-    this.hitAdmissionHook = hook;
-    return () => { if (this.hitAdmissionHook === hook) this.hitAdmissionHook = previous; };
-  }
-  private crowdImpactHook: DamagePolicyHook | undefined;
-  installCrowdImpact(hook: DamagePolicyHook): () => void {
-    const previous = this.crowdImpactHook;
-    this.crowdImpactHook = hook;
-    return () => { if (this.crowdImpactHook === hook) this.crowdImpactHook = previous; };
-  }
-  private decide<V>(slot: ClaimPoint<number, V>, hook: DamagePolicyHook | undefined,
+  private decide<V>(slot: ClaimPoint<number, V>, hook: ((world: SimWorld, event: DamagePolicyEvent) => DamagePolicyReply | undefined) | undefined,
     event: DamagePolicyEvent, select: (reply: DamagePolicyReply) => V | undefined): V | undefined {
     return slot.ask(event.targetId, () => {
-      const reply = hook?.(event), value = reply && select(reply);
+      const reply = hook?.(this.world, event), value = reply && select(reply);
       if (value !== undefined) slot.claim(event.targetId, value);
     });
   }
@@ -153,47 +134,47 @@ export class Damage {
   private readonly flinchRequest = new ClaimPoint<number>();
   private readonly heavyRequest = new ClaimPoint<number>();
   private interruptHit(hit: DamageEvent, targetId: number, protectedWindup: boolean): DamageEvent {
-    return this.decide(this.interruption, this.hitResponseHook, { type: 'damage.interrupting', tick: this.world.tick, hit, targetId, protectedWindup }, reply => reply.hit) ?? hit;
+    return this.decide(this.interruption, this.world.hooks.hitResponse, { type: 'damage.interrupting', tick: this.world.tick, hit, targetId, protectedWindup }, reply => reply.hit) ?? hit;
   }
   private adjustedStagger(hit: DamageEvent, targetId: number, stagger: number): number {
-    return this.decide(this.staggerRequest, this.hitResponseHook, { type: 'damage.stagger.preparing', tick: this.world.tick, hit, targetId, stagger }, reply => reply.stagger) ?? stagger;
+    return this.decide(this.staggerRequest, this.world.hooks.hitResponse, { type: 'damage.stagger.preparing', tick: this.world.tick, hit, targetId, stagger }, reply => reply.stagger) ?? stagger;
   }
   private reactionForced(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.forcedReaction, this.hitResponseHook, { type: 'damage.reaction.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
+    return this.decide(this.forcedReaction, this.world.hooks.hitResponse, { type: 'damage.reaction.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
   }
   private flinchSuppressed(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.flinchRequest, this.hitResponseHook, { type: 'damage.flinch.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
+    return this.decide(this.flinchRequest, this.world.hooks.hitResponse, { type: 'damage.flinch.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
   }
   private heavySuppressed(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.heavyRequest, this.hitResponseHook, { type: 'damage.heavy.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
+    return this.decide(this.heavyRequest, this.world.hooks.hitResponse, { type: 'damage.heavy.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
   }
   private readonly floorRequest = new ClaimPoint<number>();
   private flooringHeld(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.floorRequest, this.crowdImpactHook, { type: 'damage.floor.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
+    return this.decide(this.floorRequest, this.world.hooks.crowdImpact, { type: 'damage.floor.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
   }
   private readonly factionHit = new ClaimPoint<number>();
   private readonly poise = new ClaimPoint<number>();
   private readonly knockdown = new ClaimPoint<number>();
   private readonly kickSweep = new ClaimPoint<number>();
   private factionAllowed(hit: DamageEvent, targetId: number, sourceId: number): boolean {
-    return this.decide(this.factionHit, this.crowdImpactHook, { type: 'damage.faction.considering', tick: this.world.tick, hit, targetId, sourceId }, reply => reply.claim) === true;
+    return this.decide(this.factionHit, this.world.hooks.crowdImpact, { type: 'damage.faction.considering', tick: this.world.tick, hit, targetId, sourceId }, reply => reply.claim) === true;
   }
   private poiseHeld(hit: DamageEvent, targetId: number, sourceId: number): boolean {
-    return this.decide(this.poise, this.crowdImpactHook, { type: 'damage.poise.preparing', tick: this.world.tick, hit, targetId, sourceId }, reply => reply.claim) === true;
+    return this.decide(this.poise, this.world.hooks.crowdImpact, { type: 'damage.poise.preparing', tick: this.world.tick, hit, targetId, sourceId }, reply => reply.claim) === true;
   }
   private knockdownHeld(hit: DamageEvent, targetId: number, sourceId: number): boolean {
-    return this.decide(this.knockdown, this.crowdImpactHook, { type: 'damage.knockdown.preparing', tick: this.world.tick, hit, targetId, sourceId }, reply => reply.claim) === true;
+    return this.decide(this.knockdown, this.world.hooks.crowdImpact, { type: 'damage.knockdown.preparing', tick: this.world.tick, hit, targetId, sourceId }, reply => reply.claim) === true;
   }
   private completeAuthoredKick(hit: DamageEvent, targetId: number, bodyId: number, from: Vec2): boolean {
-    return this.decide(this.kickSweep, this.crowdImpactHook, { type: 'damage.kick.sweeping', tick: this.world.tick, hit, targetId, bodyId, from }, reply => reply.claim) === true;
+    return this.decide(this.kickSweep, this.world.hooks.crowdImpact, { type: 'damage.kick.sweeping', tick: this.world.tick, hit, targetId, bodyId, from }, reply => reply.claim) === true;
   }
   private readonly screenedHit = new ClaimPoint<number, DamageEvent>();
   private readonly admission = new ClaimPoint<number>();
   private screenAuthoredHit(hit: DamageEvent, targetId: number): DamageEvent {
-    return this.decide(this.screenedHit, this.hitAdmissionHook, { type: 'damage.screening', tick: this.world.tick, hit, targetId }, reply => reply.hit) ?? hit;
+    return this.decide(this.screenedHit, this.world.hooks.hitAdmission, { type: 'damage.screening', tick: this.world.tick, hit, targetId }, reply => reply.hit) ?? hit;
   }
   private admitsHit(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.admission, this.hitAdmissionHook, { type: 'damage.admitting', tick: this.world.tick, hit, targetId }, reply => reply.claim) !== true;
+    return this.decide(this.admission, this.world.hooks.hitAdmission, { type: 'damage.admitting', tick: this.world.tick, hit, targetId }, reply => reply.claim) !== true;
   }
 
   get god(): boolean {
@@ -581,7 +562,7 @@ export class Damage {
     if (pipeDown && !protectedWindup && target.health.current > 0 && target.combat && target.infected) {
       const until = this.world.tick + floors!.ticks,
         from = { x: target.transform.x, z: target.transform.z };
-      this.crowdImpactHook?.({ type: 'damage.flooring', tick: this.world.tick, hit, targetId: target.id, until });
+      this.world.hooks.crowdImpact?.(this.world, { type: 'damage.flooring', tick: this.world.tick, hit, targetId: target.id, until });
       this.world.systems.infected?.cancelSpecial(target.id);
       target.infected.specialRecoveryUntil = Math.max(target.infected.specialRecoveryUntil ?? 0, until);
       target.combat.staggerUntil = Math.max(target.combat.staggerUntil, until);

@@ -25,7 +25,7 @@ test('declared level seams are discovered on their real events and public comman
   for (const [method, events] of typedPreparationEvents()) {
     const hooks = preparationHooks.get(method) ?? new Set<string>();
     expect(events.size + hooks.size, `${method} invokes a named event or concern hook`).toBeGreaterThan(0);
-    expect([...hooks].filter(hook => !Object.hasOwn(levelSeams.commands, hook)), `${method} hook is catalogued`).toEqual([]);
+    expect([...hooks].filter(hook => !Object.hasOwn(levelSeams.commands, hook) && !Object.hasOwn(levelSeams.hooks, hook)), `${method} hook is catalogued`).toEqual([]);
     expect(
       [...events].filter(event => !Object.hasOwn(levelSeams.events, event)),
       `${method} event is catalogued`,
