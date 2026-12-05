@@ -41,6 +41,6 @@ A bounded L5 debug run with `PLAYTEST_AUDIO_CUES=1` reached 3/5 survivors but di
 
 ## Open gate items
 
-- The neutral panic cue definitions are currently registered as part of L1’s `cues` array. L2 therefore still depends on L1 audio installation. A shared registration must preserve every `l1arc` sprite offset while keeping level-owned cue ids out of shared code. An attempted move of the full sprite definition to shared code was rejected by the level id lint rule and was reverted.
+- The neutral panic cue definitions are currently registered as part of L1’s `cues` array. L2 therefore still depends on L1 audio installation. A shared registration must preserve every `l1arc` sprite offset while keeping level-owned cue ids out of shared code. An attempted move of the full sprite definition to shared code was rejected by the level id lint rule and was reverted. A second attempt pre-registered fixed slices and passed the remote suite (83 files, 377 tests), but left the sprite category duration undefined without L1 installation; it too was reverted. The fix must keep the category duration valid in an L2-only installation as well as retain all sprite offsets.
 
 - Complete the browser QA above and record observed event ticks.
