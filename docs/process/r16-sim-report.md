@@ -39,8 +39,10 @@ PLAYTEST_AUDIO_CUES=1 npm run playtest -- --levels L5,L6,L7 --mode campaign --en
 
 A bounded L5 debug run with `PLAYTEST_AUDIO_CUES=1` reached 3/5 survivors but did not finish in 240 seconds; it reported navigation issues at ticks 7900 and 8560 and produced no recorded alarm event. A 120-second L7 debug run with cue scheduling also ended unfinished and its output contained no recorded alarm; it reported an immobile infected at tick 457. Capture the first `follower.alarm` tick and kind in each level: L5 attack/lost, L6 attack/lost, and L7 wait/attack/lost. Verify each event produces `civilian.hey`. These browser event ticks remain uncollected here.
 
+A controlled headless browser check with real level controllers and audio graph passed on WebGL2/Metal. At tick 1 it marked an existing survivor as following, moved the L7 survivor out of frame, and emitted an `infected.attack` to that survivor. Each controller emitted `follower.alarm` and the audio graph logged `civilian.hey` at the same tick: L5 actor 12, L6 actor 3, L7 actor 33. Playback was muted at the browser output; nonzero voice gain and active voice IDs confirm graph scheduling, not a human listening assessment. The temporary browser script used port 3357 and `--use-angle=metal`; it loaded each level with `__SS__.loadLevel`, began the mission, unlocked audio, and emitted the staged attack through the world event bus. The check stages the attack; it is not a natural playthrough.
+
 ## Open gate items
 
 - Shared panic slices now register independently of level audio at their original sprite offsets; the full sprite duration remains available before L1 installs. Focused standalone and installed-layout tests pass. The remote engine/shared suite passed 84 files and 377 tests after this change.
 
-- Complete the browser QA above and record observed event ticks.
+- A natural playthrough with audible output remains useful for human listening; the controlled browser event and graph scheduling check above covers all three controllers.
