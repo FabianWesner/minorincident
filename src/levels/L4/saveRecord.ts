@@ -37,3 +37,15 @@ export function migrateL4SaveRecord(raw: Record<string, unknown>): Record<string
   };
   return migrate(raw) as Record<string, unknown>;
 }
+
+/** L4 owns and validates the doorway its collapse writes for the return route. */
+export function validL4SaveRecord(save: import('../../sim/progression/Campaign').CampaignSave): boolean {
+  const entry = save.shelterEntry;
+  return entry === undefined || (!!entry && [entry.x, entry.z, entry.yaw].every(Number.isFinite));
+}
+declare module '../../sim/progression/Campaign' {
+  interface CampaignLevelRecords {
+    /** L4's safe-space doorway, consumed by its return route. */
+    shelterEntry?: { x: number; z: number; yaw: number };
+  }
+}

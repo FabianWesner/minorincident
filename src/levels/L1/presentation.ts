@@ -54,6 +54,15 @@ export const levelOnePresentation: LevelPresentation = {
     bubble: world => world.systems.missions?.state.l1?.say,
   },
   objective: {
+    resultRows: mission => {
+      const result = mission.state.result;
+      return result ? [
+        { label: 'Delivery', value: result.delivered ? '✓' : '✗' },
+        { label: 'Infected now', value: result.infected ?? 0 },
+        { label: 'Pedestrians turned', value: result.turned ?? 0 },
+        { label: 'Pedestrians escaped', value: result.escaped ?? 0 },
+      ] : [];
+    },
     resultCard: mission =>
       mission.state.l1
         ? { title: 'Delivery complete. Outbreak: not contained.', detail: 'The fire station shutter holds, for now.', button: 'Continue' }

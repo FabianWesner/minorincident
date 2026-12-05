@@ -93,6 +93,13 @@ export const levelSixPresentation: LevelPresentation = {
       button: 'Continue',
       campaignEnd: true,
     }),
+    resultRows: mission => {
+      const rows = mission.state.l6?.survivors;
+      return rows ? [
+        { label: 'Group at start', value: rows.length },
+        { label: 'Lost or turned', value: rows.filter(row => row.status === 'dead' || row.status === 'turned').length },
+      ] : [];
+    },
   },
   hud: {
     alarm: world => world.systems.missions?.state.l6?.alarm,

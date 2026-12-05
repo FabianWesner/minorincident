@@ -13,6 +13,10 @@ import { level1Hooks } from './hooks';
 import { LevelOneOutbreak } from './LevelOneOutbreak';
 import { levelOneMission } from './mission';
 import { levelOnePresentation } from './presentation';
+
+declare module '../../sim/missions/types' {
+  interface LevelResults { delivered?: boolean; infected?: number; turned?: number; escaped?: number }
+}
 import { captureL1Aftermath, l1AftermathRecord } from './aftermath';
 import { levelOneDialogue } from './dialogue';
 

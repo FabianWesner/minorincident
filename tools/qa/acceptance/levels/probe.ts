@@ -11,6 +11,13 @@ import type { PathProbe } from '../../accept/census';
 
 export type Point = { x: number; z: number };
 
+/** Count the shared escort alarm in the common follower prompt receipt. */
+export function countFollowerAlarms(ctx: ProbeContext): void {
+  ctx.world.events.on('follower.alarm', event => {
+    if (event.type === 'follower.alarm') ctx.prompts[event.kind]++;
+  });
+}
+
 /** What the observer lends a probe for the threat census. */
 export interface ProbeContext {
   readonly world: SimWorld;

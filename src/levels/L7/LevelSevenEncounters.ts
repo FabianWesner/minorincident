@@ -16,6 +16,7 @@ import { l7DepartureOf } from './services';
 import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/level/worldFlags';
 import { dAtan2 } from '../../core/deterministicMath';
 import { tickFields } from '../../core/ticks';
+import { raiseEscortAlarm, type EscortAlarmState } from '../../sim/npc/escortAlarm';
 
 export interface L7EncounterState {
   started: boolean;
@@ -25,7 +26,7 @@ export interface L7EncounterState {
   passageReady: boolean;
   waitAt: number;
   requestedGroups?: number[];
-  alarm?: { key: string; id: number; x: number; z: number; text: string; until: number; kind: 'wait' | 'attack' | 'lost' };
+  alarm?: EscortAlarmState;
 }
 /** Eighteen metres covers the three-column formation (corridor group check and straggler warnings). */
 /** The concurrent cap (the budget halves levelCap for LOW, yielding the authored 100); get-ups hold their slot. */
@@ -65,28 +66,14 @@ export class LevelSevenEncounters {
     return distance(e.transform, p) > l7FollowerRangeM && !this.world.systems.infected!.director.inFrame(e.transform);
   }
   private warn(e: EntitySnapshot, kind: 'wait' | 'attack' | 'lost'): void {
-    const w = this.world,
-      current = this.state.alarm;
-    // A repeated windup keeps its warning visible without producing a bark
-    // every tick. Loss always replaces an earlier wait/attack warning.
-    if (current && w.tick < current.until && (current.kind === 'lost' || current.kind === kind)) return;
-    if (kind === 'wait' && current && w.tick < current.until) return;
-    this.state.alarm = {
-      key: `l7-${e.id}-${w.tick}`,
-      id: e.id,
-      x: e.transform.x,
-      z: e.transform.z,
-      kind,
-      text:
-        kind === 'lost'
-          ? 'Survivor lost behind you!'
-          : kind === 'attack'
-            ? 'Survivor under attack! Turn back!'
-            : 'Wait for us! Stay with the group.',
-      until: w.tick + 300,
-    };
-    w.events.emit({ type: 'l7.follower-alarm', tick: w.tick, id: e.id, kind, position: { x: e.transform.x, z: e.transform.z } });
+    const text = kind === 'lost' ? 'Survivor lost behind you!' : kind === 'attack'
+      ? 'Survivor under attack! Turn back!' : 'Wait for us! Stay with the group.';
+    const result = raiseEscortAlarm(this.state.alarm, e, this.world.tick, 'l7', kind, text);
+    if (!result) return;
+    this.state.alarm = result.state;
+    this.world.events.emit(result.event);
   }
+
   /** Called after campaign application; an explicit empty roster remains empty. */
   prepare(carried?: readonly EntitySnapshot[]): void {
     if (this.prepared) return;
@@ -101,7 +88,7 @@ export class LevelSevenEncounters {
     w.systems.npcs!.civilians.outbreak = outbreak;
     // Outbreak initialization can configure the shared director; the level owns its cap.
     applyPopulationPolicy(population, l7Population);
-    const roster = carried ?? this.carried ?? w.systems.progression?.campaign?.results?.L6?.escapedSurvivors;
+      const roster = carried ?? this.carried ?? w.systems.progression?.campaign?.l6EscapedSurvivors;
     // Quality thins infected, never the community that escaped L6. Standalone
     // entries have the same 24-person shelter group on every quality/path.
     const count = roster?.length ?? 24;

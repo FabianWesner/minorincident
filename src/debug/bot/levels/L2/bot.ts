@@ -1,5 +1,6 @@
 /** Owns the level's QA input policy, built from the shared walker and combat helpers. */
 import type { BotFactory } from '../../contract';
+type L2BotOptions = { opening?: 'side' | 'alarm' | 'direct' };
 import { Rng } from '../../../../core/Rng';
 import { emptyInput, type InputFrame } from '../../../../core/InputFrame';
 import type { SimWorld } from '../../../../sim/root/SimWorld';
@@ -308,6 +309,6 @@ export const qaBot = {
   id: 'L2',
   create: ((world, policy, options) =>
     policy && policy !== 'driver' && policy !== 'evade-only'
-      ? new LevelTwoBot(world, policy as L2Profile, options?.opening)
+      ? new LevelTwoBot(world, policy as L2Profile, (options as L2BotOptions | undefined)?.opening)
       : undefined) as BotFactory,
 };

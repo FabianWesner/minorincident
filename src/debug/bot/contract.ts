@@ -1,11 +1,8 @@
 import type { InputDriver } from '../../input/InputDriver';
 import type { SimWorld } from '../../sim/root/SimWorld';
 export type BotPolicy = 'complete' | 'newbie' | 'idle' | 'aggressive' | 'driver' | 'no-axe' | 'evade-only';
-export interface BotOptions {
-  street?: 'auto' | 'blvd' | 'commerce' | 'oak';
-  route?: 'auto' | 'harbor' | 'lakeshore';
-  opening?: 'side' | 'alarm' | 'direct';
-}
+/** Shared transport only; option names and allowed values belong to the level policy that consumes them. */
+export type BotOptions = Readonly<Record<string, string>>;
 export type BotFactory = (world: SimWorld, policy: BotPolicy | undefined, options: BotOptions | undefined) => InputDriver | undefined;
 export interface BotRegistration {
   id: string;

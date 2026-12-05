@@ -28,11 +28,11 @@ export type SaveResult =
   | { status: 'empty' }
   | { status: 'ok'; save: CampaignSave; dropped?: string[] }
   | { status: 'error'; message: string };
-const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(s => typeof s === 'string') && new Set(v).size === v.length;
+export const isSaveRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+export const isSaveStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every(s => typeof s === 'string') && new Set(v).size === v.length;
 /** Bounded carryover records preserve the people, rather than respawning replacements. */
 export function validCivilian(e: unknown): e is EntitySnapshot {
-  if (!record(e) || !record(e.transform) || !record(e.health) || !record(e.civilian) || !record(e.appearance)) return false;
+  if (!isSaveRecord(e) || !isSaveRecord(e.transform) || !isSaveRecord(e.health) || !isSaveRecord(e.civilian) || !isSaveRecord(e.appearance)) return false;
   const transform = e.transform;
   return (
     Number.isSafeInteger(e.id) &&
@@ -59,7 +59,7 @@ const retiredWeaponMigrations: Readonly<Record<string, { to: string; minimumUnlo
   'weapon.hunting-rifle': { to: 'weapon.handgun', minimumUnlockedLevel: 10 },
 };
 function migrateRetiredWeapons(raw: unknown): unknown {
-  if (!record(raw) || !Array.isArray(raw.ownedActions)) return raw;
+  if (!isSaveRecord(raw) || !Array.isArray(raw.ownedActions)) return raw;
   const retired = (id: unknown): string | undefined => {
     const legacy = Object.hasOwn(retiredWeaponMigrations, String(id)) ? retiredWeaponMigrations[String(id)] : undefined;
     return legacy && !(legacy.minimumUnlockedLevel !== undefined && Number(raw.unlockedLevel) >= legacy.minimumUnlockedLevel) ? legacy.to : undefined;
@@ -69,8 +69,8 @@ function migrateRetiredWeapons(raw: unknown): unknown {
     out: Record<string, unknown> = { ...raw, ownedActions: owned };
   const selected = renamed(raw.selectedAction) ?? (typeof raw.selectedAction === 'string' ? retired(raw.selectedAction) : undefined);
   if (selected) out.selectedAction = selected;
-  if (record(raw.racks)) out.racks = { ...raw.racks, LEFT: swap(raw.racks.LEFT), RIGHT: swap(raw.racks.RIGHT) };
-  if (record(raw.pending)) {
+  if (isSaveRecord(raw.racks)) out.racks = { ...raw.racks, LEFT: swap(raw.racks.LEFT), RIGHT: swap(raw.racks.RIGHT) };
+  if (isSaveRecord(raw.pending)) {
     const pending = { ...raw.pending };
     delete pending.weaponChosen;
     out.pending = pending;
@@ -81,16 +81,16 @@ const swapFlashbang = (ids: unknown): unknown => (Array.isArray(ids) ? [...new S
 /** The transport handover is an exact live roster, not a set of visual seat placeholders. */
 export function validTransport(raw: unknown): boolean {
   if (
-    !record(raw) ||
+    !isSaveRecord(raw) ||
     !Number.isSafeInteger(raw.tick) ||
     Number(raw.tick) < 0 ||
     typeof raw.infiniteCharges !== 'boolean' ||
-    !record(raw.vehicle) ||
+    !isSaveRecord(raw.vehicle) ||
     !Array.isArray(raw.occupants)
   )
     return false;
   const actor = (e: unknown): e is EntitySnapshot => {
-    if (!record(e) || !record(e.transform) || !record(e.health)) return false;
+    if (!isSaveRecord(e) || !isSaveRecord(e.transform) || !isSaveRecord(e.health)) return false;
     const transform = e.transform,
       health = e.health;
     return (
@@ -107,7 +107,7 @@ export function validTransport(raw: unknown): boolean {
             const view: CarriedActorView = {
               archetype: typeof e.archetype === 'string' ? e.archetype : '',
               health: { current: Number(health.current), max: Number(health.max) },
-              ...(record(e.vehicle) ? { vehicle: e.vehicle } : {}),
+              ...(isSaveRecord(e.vehicle) ? { vehicle: e.vehicle } : {}),
             };
             return p.campaign.admitsZeroHealthTransportActor?.(view) ?? false;
           }, false))) &&
@@ -118,7 +118,7 @@ export function validTransport(raw: unknown): boolean {
   if (
     !actor(vehicle) ||
     !vehicleTraits(String(vehicle.archetype))?.armoured ||
-    !record(vehicle.vehicle) ||
+    !isSaveRecord(vehicle.vehicle) ||
     vehicle.vehicle.driver !== 1 ||
     !Array.isArray(vehicle.vehicle.passengers) ||
     !raw.occupants.every(actor)
@@ -130,13 +130,13 @@ export function validTransport(raw: unknown): boolean {
     ids.has(1) &&
     !ids.has(vehicle.id) &&
     vehicle.vehicle.passengers.length === ids.size - 1 &&
-    vehicle.vehicle.passengers.every(p => record(p) && p.phase === 'seated' && p.id !== 1 && ids.has(p.id)) &&
+    vehicle.vehicle.passengers.every(p => isSaveRecord(p) && p.phase === 'seated' && p.id !== 1 && ids.has(p.id)) &&
     new Set(vehicle.vehicle.passengers.map(p => p.id)).size === vehicle.vehicle.passengers.length
   );
 }
 /** Companion identity is carried independently of the sheltered human roster. */
 export function validCorgi(raw: unknown): boolean {
-  if (!record(raw) || !record(raw.companion) || !record(raw.health) || !record(raw.transform)) return false;
+  if (!isSaveRecord(raw) || !isSaveRecord(raw.companion) || !isSaveRecord(raw.health) || !isSaveRecord(raw.transform)) return false;
   const pose = raw.transform,
     companion = raw.companion;
   return (
@@ -182,19 +182,19 @@ function migrateSavedBodies(raw: unknown): unknown {
     });
     return out ?? raw;
   }
-  if (!record(raw)) return raw;
+  if (!isSaveRecord(raw)) return raw;
   let out: Record<string, unknown> | undefined;
   for (const [key, value] of Object.entries(raw)) {
     const next = migrateSavedBodies(value);
     if (next !== value) (out ??= { ...raw })[key] = next;
   }
   const infected = (out ?? raw).infected;
-  if (record(infected)) {
+  if (isSaveRecord(infected)) {
     const next = migrateInfectedState(infected);
     if (next !== infected) (out ??= { ...raw }).infected = next;
   }
   const civilian = (out ?? raw).civilian;
-  if (record(civilian)) {
+  if (isSaveRecord(civilian)) {
     let next = renameKeys(civilian, renamedCivilianKeys);
     if (next.routine === 'zoo') next = { ...next, routine: 'enclosure' };
     if (next !== civilian) (out ??= { ...raw }).civilian = next;
@@ -216,12 +216,12 @@ function migrateRoutineAnchors(resume: Record<string, unknown>): Record<string, 
   /* eslint-enable level/no-level-id-literal */
   for (const key of ['current', 'checkpoint']) {
     const checkpoint = resume[key];
-    if (!record(checkpoint) || !Array.isArray(checkpoint.entities)) continue;
+    if (!isSaveRecord(checkpoint) || !Array.isArray(checkpoint.entities)) continue;
     let changed = false;
     const entities = checkpoint.entities.map(entity => {
-      if (!record(entity) || !record(entity.civilian) || !Array.isArray(entity.civilian.schedule)) return entity;
+      if (!isSaveRecord(entity) || !isSaveRecord(entity.civilian) || !Array.isArray(entity.civilian.schedule)) return entity;
       const schedule = entity.civilian.schedule.map(item => {
-        if (!record(item) || typeof item.anchor !== 'string' || !renamed[item.anchor]) return item;
+        if (!isSaveRecord(item) || typeof item.anchor !== 'string' || !renamed[item.anchor]) return item;
         changed = true;
         return { ...item, anchor: renamed[item.anchor] };
       });
@@ -236,7 +236,7 @@ function migrateResumeLighting(resume: Record<string, unknown>): Record<string, 
   let out: Record<string, unknown> | undefined;
   for (const key of ['current', 'checkpoint']) {
     const checkpoint = resume[key];
-    if (!record(checkpoint) || !record(checkpoint.state)) continue;
+    if (!isSaveRecord(checkpoint) || !isSaveRecord(checkpoint.state)) continue;
     const timeOfDay = currentTimeOfDay(checkpoint.state.timeOfDay);
     if (timeOfDay !== checkpoint.state.timeOfDay)
       (out ??= { ...resume })[key] = { ...checkpoint, state: { ...checkpoint.state, timeOfDay } };
@@ -249,43 +249,43 @@ export function migrate(raw: unknown): unknown {
   raw = migrateSavedBodies(raw);
   // Older saves may carry a now-retired desktop control choice. Keep them loadable, but
   // discard the field so every subsequent save has only the supported control scheme.
-  if (record(raw) && record(raw.settings) && Object.hasOwn(raw.settings, 'controlMode')) {
+  if (isSaveRecord(raw) && isSaveRecord(raw.settings) && Object.hasOwn(raw.settings, 'controlMode')) {
     const settings = { ...raw.settings };
     delete settings.controlMode;
     raw = { ...raw, settings };
   }
   // Older saves used the finale-specific field name; keep their resume record.
-  if (record(raw) && Object.hasOwn(raw, 'cureResume')) {
+  if (isSaveRecord(raw) && Object.hasOwn(raw, 'cureResume')) {
     const { cureResume, ...rest } = raw;
     raw = { ...rest, levelResume: rest.levelResume ?? cureResume };
   }
-  if (record(raw) && raw.version === 0) {
+  if (isSaveRecord(raw) && raw.version === 0) {
     const { level, ...rest } = raw;
     raw = { ...rest, version: 1, unlockedLevel: level };
   }
-  if (record(raw) && raw.version === 1) raw = { ...raw, version: 2 };
-  if (record(raw) && raw.version === 2) raw = { ...raw, version: 3 };
-  if (record(raw) && raw.version === 3)
+  if (isSaveRecord(raw) && raw.version === 1) raw = { ...raw, version: 2 };
+  if (isSaveRecord(raw) && raw.version === 2) raw = { ...raw, version: 3 };
+  if (isSaveRecord(raw) && raw.version === 3)
     raw = { ...raw, version: 3, unlockedLevel: raw.completedLevels === 6 && raw.unlockedLevel === 6 ? 7 : raw.unlockedLevel };
   raw = migrateRetiredWeapons(raw);
-  if (record(raw) && raw.levelResume !== undefined) {
+  if (isSaveRecord(raw) && raw.levelResume !== undefined) {
     let resume = raw.levelResume;
-    if (record(resume)) {
+    if (isSaveRecord(resume)) {
       resume = { ...migrateRoutineAnchors(migrateResumeLighting(resume)) };
       for (const key of ['current', 'checkpoint']) {
         const checkpoint = (resume as Record<string, unknown>)[key];
-        if (record(checkpoint) && record(checkpoint.arsenal)) {
+        if (isSaveRecord(checkpoint) && isSaveRecord(checkpoint.arsenal)) {
           const arsenal = checkpoint.arsenal;
           const entities = Array.isArray(checkpoint.entities)
             ? checkpoint.entities.map(entity => {
-                if (!record(entity) || !record(entity.weapons)) return entity;
+                if (!isSaveRecord(entity) || !isSaveRecord(entity.weapons)) return entity;
                 const weapons = { ...entity.weapons };
                 for (const side of ['LEFT', 'RIGHT']) {
                   const state = weapons[side];
-                  if (record(state) && Array.isArray(state.rack)) {
-                    const present = new Set(state.rack.flatMap(slot => (record(slot) ? [slot.id] : [])));
+                  if (isSaveRecord(state) && Array.isArray(state.rack)) {
+                    const present = new Set(state.rack.flatMap(slot => (isSaveRecord(slot) ? [slot.id] : [])));
                     state.rack = state.rack.flatMap(slot => {
-                      const to = record(slot) ? renamed(slot.id) : undefined;
+                      const to = isSaveRecord(slot) ? renamed(slot.id) : undefined;
                       if (!to) return [slot];
                       if (present.has(to)) return [];
                       present.add(to);
@@ -302,7 +302,7 @@ export function migrate(raw: unknown): unknown {
             arsenal: {
               ...arsenal,
               ownedActions: swapFlashbang(arsenal.ownedActions),
-              racks: record(arsenal.racks)
+              racks: isSaveRecord(arsenal.racks)
                 ? { ...arsenal.racks, LEFT: swapFlashbang(arsenal.racks.LEFT), RIGHT: swapFlashbang(arsenal.racks.RIGHT) }
                 : arsenal.racks,
             },
@@ -319,13 +319,13 @@ export function migrate(raw: unknown): unknown {
   }
   for (const level of levelPackages()) {
     const own = level.campaign.saveRecord;
-    if (own?.migrate && record(raw)) raw = own.migrate(raw);
+    if (own?.migrate && isSaveRecord(raw)) raw = own.migrate(raw);
   }
   return raw;
 }
 export function validateSave(raw: unknown): raw is CampaignSave {
   if (
-    !record(raw) ||
+    !isSaveRecord(raw) ||
     raw.version !== 3 ||
     !Number.isSafeInteger(raw.seed) ||
     !['female', 'male'].includes(String(raw.character)) ||
@@ -339,16 +339,16 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     return false;
   if (raw.difficulty !== undefined && !['simple', 'hard'].includes(String(raw.difficulty))) return false;
   if (
-    !strings(raw.ownedActions) ||
+    !isSaveStringArray(raw.ownedActions) ||
     (lostWeapons(raw as unknown as CampaignSave) === undefined && courierMoves.some(id => !(raw.ownedActions as string[]).includes(id))) ||
     raw.ownedActions.some(id => !Object.hasOwn(catalog, id)) ||
-    !strings(raw.upgrades) ||
+    !isSaveStringArray(raw.upgrades) ||
     raw.upgrades.some(id => !Object.hasOwn(upgrades, id)) ||
-    !record(raw.racks) ||
-    !strings(raw.racks.LEFT) ||
-    !strings(raw.racks.RIGHT) ||
-    !record(raw.settings) ||
-    !record(raw.usage)
+    !isSaveRecord(raw.racks) ||
+    !isSaveStringArray(raw.racks.LEFT) ||
+    !isSaveStringArray(raw.racks.RIGHT) ||
+    !isSaveRecord(raw.settings) ||
+    !isSaveRecord(raw.usage)
   )
     return false;
   const save = raw as unknown as CampaignSave;
@@ -365,7 +365,7 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   if (!validSettings(save) || !validProgressRecords(save)) return false;
   if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
   if (save.transport !== undefined && !validTransport(save.transport)) return false;
-  if (save.world !== undefined && (!record(save.world) || worldExtras(save.world).length > 0)) return false;
+  if (save.world !== undefined && (!isSaveRecord(save.world) || worldExtras(save.world).length > 0)) return false;
   return validResultsAndUpgrades(save) && validPending(save);
 }
 /** Every setting is a known flag, enum value or text size. */
@@ -414,7 +414,7 @@ function validProgressRecords(save: CampaignSave): boolean {
   if (save.world?.infectionCleared !== undefined) {
     const cleared = save.world.infectionCleared;
     if (
-      !record(cleared) ||
+      !isSaveRecord(cleared) ||
       !Number.isSafeInteger(cleared.level) ||
       !levelAt(cleared.level) ||
       !Number.isSafeInteger(cleared.releasedAt) ||
@@ -426,7 +426,7 @@ function validProgressRecords(save: CampaignSave): boolean {
   if (save.levelResume !== undefined) {
     const resume = save.levelResume;
     if (
-      !record(resume) ||
+      !isSaveRecord(resume) ||
       (resume.cameraZoom !== undefined &&
         (!Number.isFinite(resume.cameraZoom) || resume.cameraZoom < 0.5 || resume.cameraZoom > rocketZoomLimit))
     )
@@ -447,16 +447,15 @@ function validProgressRecords(save: CampaignSave): boolean {
 function validResultsAndUpgrades(save: CampaignSave): boolean {
   if (
     save.results !== undefined &&
-    (!record(save.results) ||
+    (!isSaveRecord(save.results) ||
       Object.entries(save.results).some(
         ([id, result]) =>
           !isLevelId(id) ||
-          !record(result) ||
+          !isSaveRecord(result) ||
           !['time', 'kills', 'knockdowns', 'damage', 'deaths', 'rescued'].every(
             k => typeof result[k] === 'number' && Number.isFinite(result[k]) && Number(result[k]) >= 0,
           ) ||
-          !strings(result.optionalObjectives) ||
-          (result.survivors !== undefined && !strings(result.survivors)),
+          !isSaveStringArray(result.optionalObjectives),
       ))
   )
     return false;
@@ -480,11 +479,11 @@ function validPending(save: CampaignSave): boolean {
   if (save.pending) {
     const p = save.pending;
     if (
-      !record(p) ||
+      !isSaveRecord(p) ||
       !Number.isInteger(p.level) ||
       !rewarded.includes(p.level) ||
       !['unlock', 'cards', 'racks'].includes(p.phase) ||
-      !strings(p.cards) ||
+      !isSaveStringArray(p.cards) ||
       p.cards.some(id => !Object.hasOwn(upgrades, id)) ||
       save.unlockedLevel !== p.level + 1
     )
@@ -526,7 +525,7 @@ export function decodeSave(text: string | null): SaveResult {
     let raw: unknown;
     if (text.startsWith(checkpointPrefix)) {
       const parts: unknown = JSON.parse(text.slice(checkpointPrefix.length));
-      if (!Array.isArray(parts) || parts.length !== 3 || !parts.every(record)) throw new Error('Invalid checkpoint record');
+      if (!Array.isArray(parts) || parts.length !== 3 || !parts.every(isSaveRecord)) throw new Error('Invalid checkpoint record');
       const [campaign, view, current] = parts;
       raw = { ...campaign, levelResume: { ...view, current, checkpoint: structuredClone(current) } };
     } else raw = JSON.parse(text);
@@ -553,7 +552,7 @@ const resumeRecords = (): string[] => [
 ];
 function salvage(raw: unknown): { save: CampaignSave; dropped: string[] } | null {
   const keys = resumeRecords();
-  if (!record(raw) || !keys.some(k => raw[k] !== undefined)) return null;
+  if (!isSaveRecord(raw) || !keys.some(k => raw[k] !== undefined)) return null;
   const copy: Record<string, unknown> = { ...raw },
     dropped: string[] = [];
   for (const key of keys) {

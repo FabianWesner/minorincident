@@ -6,7 +6,7 @@ import { labTools, labLayout } from './labApi';
  */
 import { installApproachOrders } from './approachOrders';
 import { prepareActorRestore } from './actorState';
-import { migrateL4SaveRecord } from './saveRecord';
+import { migrateL4SaveRecord, validL4SaveRecord } from './saveRecord';
 import { installMovingContact } from './movingContact';
 import { dist } from '../../core/maths';
 import { warmL4Alarm } from './l4AlarmWarmup';
@@ -95,7 +95,7 @@ export const levelFour: LevelPackage = {
   /** The alarm runs once per page in a scratch world behind the loading card (JIT warm-up, see l4AlarmWarmup.ts). */
   shell: { warmup: warmL4Alarm },
   campaign: {
-    saveRecord: { migrate: migrateL4SaveRecord, valid: () => true },
+    saveRecord: { migrate: migrateL4SaveRecord, valid: validL4SaveRecord },
     rackSize: 3,
     startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun'] },
     rackPickups: ['weapon.army-mg'],

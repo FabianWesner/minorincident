@@ -24,6 +24,7 @@ import { dHypot } from '../../../../core/deterministicMath';
 export type L4Profile = 'complete' | 'newbie' | 'evade-only' | 'idle';
 /** Route to Kessler Lane (AC01): Harbor Street in the north, Lakeshore Avenue in the south; `auto` picks the emptier one at the line break. */
 export type L4RouteChoice = 'auto' | 'harbor' | 'lakeshore';
+type L4BotOptions = { route?: L4RouteChoice };
 const ROUTES: Record<'harbor' | 'lakeshore', P[]> = {
   harbor: [
     { x: -39.2, z: -36.4 },
@@ -313,6 +314,8 @@ export const qaBot = {
   planner: (world: SimWorld) => new LevelFourBot(world, 'complete'),
   defaultPlanner: true,
   id: 'L4',
-  create: ((world, policy, options) =>
-    playerProfile(policy) ? new LevelFourBot(world, policy as L4Profile, options?.route) : undefined) as BotFactory,
+  create: ((world, policy, options) => {
+    const route = (options as L4BotOptions | undefined)?.route;
+    return playerProfile(policy) ? new LevelFourBot(world, policy as L4Profile, route) : undefined;
+  }) as BotFactory,
 };

@@ -29,9 +29,6 @@ export interface RosterSurvivor {
   role: string;
 }
 
-/** Additional carried identities use the same campaign-wide label source as the core roster. */
-export const survivorLabels: Readonly<Record<string, string>> = { reyes: 'Private Reyes' };
-
 /** The shelter's first survivor outside the roster (shelter slot 0, or drawn with the aftermath skin). */
 export const shelterLead = { key: 'shelter-0', model: 'npc.marcus.aftermath', name: 'Marcus' } as const;
 export const survivorRoster: readonly RosterSurvivor[] = [
@@ -65,4 +62,10 @@ export const survivorRoster: readonly RosterSurvivor[] = [
     model: 'npc.sam.aftermath',
     role: 'hunter',
   },
+];
+
+/** Additional named cast members share the roster's identity shape without joining L5's authored survivor list. */
+export const survivorCast: readonly { key: string; name: string; model: string; role: string }[] = [
+  ...survivorRoster,
+  { key: 'reyes', name: 'Private Reyes', model: 'npc.soldier.aftermath', role: 'soldier' },
 ];

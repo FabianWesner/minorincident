@@ -1,4 +1,4 @@
-import { type LevelTool, type LevelVehicleMotion } from '../../sim/level/levelTools';
+import { type LevelVehicleMotion } from '../../sim/level/levelTools';
 /** Per-scene probe ledgers and authored actor state shared by Scene Lab services. */
 import { Mesh, Object3D, Raycaster, Vector3, type SkinnedMesh } from 'three';
 import { AssetRegistry } from '../../render/assets/registry';
@@ -40,7 +40,7 @@ export class LabState {
   readonly vehicles = new Map<string, number>();
   /** `trace`: per-frame vehicle samples (frame, x, y, z, yaw deg, pitch/roll deg of the presented body, ground under it). */
   vehicleMotion = new Map<string, LevelVehicleMotion & {
-      ride?: LevelTool<'truck-ride-state'>;
+      ride?: unknown;
       tiltMaxDeg?: number;
       tiltFrame?: number;
       slipMaxDeg?: number;

@@ -13,6 +13,7 @@ import type { Point } from '../../sim/npc/types';
 import { dist, ticks } from '../../core/maths';
 import { emitGunfire, spawnCorpse, spawnMedkits } from '../../sim/missions/kit/props';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
+import { raiseEscortAlarm } from '../../sim/npc/escortAlarm';
 
 const NEVER = Number.MAX_SAFE_INTEGER;
 const fresh = (): L5State => ({
@@ -65,21 +66,13 @@ export class LevelFiveAftermath {
     });
   }
   private alarm(e: EntitySnapshot, kind: 'attack' | 'lost'): void {
-    const w = this.world,
-      current = this.s.alarm;
-    if (current && w.tick < current.until && current.kind === 'lost') return;
-    if (current && w.tick < current.until && kind === 'attack') return;
-    this.s.alarm = {
-      key: `l5-${e.id}-${w.tick}`,
-      id: e.id,
-      x: e.transform.x,
-      z: e.transform.z,
-      text: kind === 'lost' ? 'Survivor lost!' : 'Survivor under attack! Turn back!',
-      until: w.tick + 300,
-      kind,
-    };
-    w.events.emit({ type: 'l7.follower-alarm', tick: w.tick, id: e.id, kind, position: { x: e.transform.x, z: e.transform.z } });
+    const result = raiseEscortAlarm(this.s.alarm, e, this.world.tick, 'l5', kind,
+      kind === 'lost' ? 'Survivor lost!' : 'Survivor under attack! Turn back!');
+    if (!result) return;
+    this.s.alarm = result.state;
+    this.world.events.emit(result.event);
   }
+
   private get s(): L5State {
     return this.mission.state.l5!;
   }

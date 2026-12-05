@@ -27,7 +27,7 @@ import { l8Of } from './access';
 import { recordL8Transport } from './transport';
 import { levelEightDialogue } from './dialogue';
 import { l8ActorTicks, prepareActorRestore } from './actorState';
-import { migrateL8SaveRecord } from './saveRecord';
+import { migrateL8SaveRecord, validL8SaveRecord } from './saveRecord';
 
 export class L8Controller implements LevelController {
   readonly id = 'L8';
@@ -178,8 +178,8 @@ export const levelEight: LevelPackage = {
   /** The zoo is the heaviest district: assembled while L7 loads, loaded behind a frozen picture. */
   shell: { heavyLoad: true },
   campaign: {
-    handedOverSurvivors: save => save.results?.L8?.escapedSurvivors,
-    saveRecord: { migrate: migrateL8SaveRecord, valid: () => true },
+    handedOverSurvivors: save => save.l8EscapedSurvivors,
+    saveRecord: { migrate: migrateL8SaveRecord, valid: validL8SaveRecord },
     rackSize: 4,
     /** The rocket launcher stays a limited special (L7/L8 only). */
     startRack: {
@@ -189,11 +189,12 @@ export const levelEight: LevelPackage = {
     preset: level8Preset,
     carryIn: campaign => ({
       aftermath: null,
-      carriedSurvivors: campaign?.results?.L7?.escapedSurvivors,
-      carriedCompanion: campaign?.results?.L7?.companion,
+      carriedSurvivors: campaign?.l7EscapedSurvivors,
+      carriedCompanion: campaign?.l7Companion,
     }),
     /** The escape transport for the crossing. */
     recordCompletion: (save, _result, world) => {
+      save.l8EscapedSurvivors = structuredClone(_result.escapedSurvivors ?? []);
       const transport = l8Of(world.systems.missions)?.transferOrNull();
       if (transport) recordL8Transport(save, transport);
     },

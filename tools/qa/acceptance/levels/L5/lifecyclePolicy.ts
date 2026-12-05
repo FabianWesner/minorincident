@@ -10,7 +10,7 @@ export const lifecyclePolicy: LifecyclePolicy = {
       ...ordinaryLifecyclePolicy.settings(),
       ledgers: [createLedger],
       traceCompanion: true,
-      traceEvents: ['l5.found', 'l5.lost', 'civilian.grabbed', 'infected.attack', 'combat.hit'],
+      traceEvents: ['l5.found', 'l5.lost', 'civilian.grabbed', 'infected.attack', 'combat.hit', 'follower.alarm'],
     };
   },
   async sample(event) {

@@ -87,22 +87,12 @@ export interface MissionResult {
   deaths: number;
   rescued: number;
   optionalObjectives: string[];
-  /** Result screen: the job is done, and the outbreak is not contained. */
-  delivered?: boolean;
-  infected?: number;
-  turned?: number;
-  escaped?: number;
-  /** The survivors that reached the station alive (keys of `l5Survivors`), carried into the next level. */
-  survivors?: string[];
-  survivorsIn?: number;
-  /** Members of the starting level roster who died or turned before the exit. */
-  survivorsLost?: number;
-  escapedSurvivors?: EntitySnapshot[];
-  /** Protected companion carried separately from the rescued human roster. */
-  companion?: EntitySnapshot;
-  stationOccupants?: EntitySnapshot[];
-  rescuedSurvivors?: EntitySnapshot[];
 }
+/** Additional values shown on a level's result card; declared by their owning level package. */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface LevelResults {}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface MissionResult extends LevelResults {}
 export interface StepState {
   status: 'pending' | 'active' | 'completed' | 'cancelled';
   started: number;

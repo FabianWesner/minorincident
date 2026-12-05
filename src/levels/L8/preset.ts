@@ -11,6 +11,7 @@ export function level8Preset(previous?: CampaignSave | null) {
     LEFT: ['weapon.bat', 'weapon.fire-axe'],
     RIGHT: ['weapon.rocket-launcher', 'weapon.army-mg', 'weapon.shotgun', 'weapon.handgun'],
   };
-  keepArrivingGroup(save, previous, 'L7');
+  keepArrivingGroup(save, previous, 'l7EscapedSurvivors');
+  if (previous?.l7Companion) save.l7Companion = structuredClone(previous.l7Companion);
   return save;
 }

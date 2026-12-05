@@ -8,8 +8,10 @@ export interface LevelVehicleMotion {
   yaw: number;
   yawRateMaxDegS: number;
   overlaps: number;
+  /** Optional level-owned ride telemetry; shared tools treat its shape as opaque. */
+  ride?: unknown;
 }
-export type LevelVehicleRideMotion = LevelVehicleMotion & { ride: LevelTool<'truck-ride-state'> };
+export type LevelVehicleRideMotion = LevelVehicleMotion;
 // Packages augment this map with their actual public tool capabilities.
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelTools {}

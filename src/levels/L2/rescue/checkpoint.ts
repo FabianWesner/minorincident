@@ -42,9 +42,9 @@ export function trappedPanic(controller: LevelTwoRescue, tick: number): void {
   // Behind the glass: fists on the panes, screams and a crowd in panic, muffled.
   const bangers = r.atGlass.slice(0, glassN).flatMap(([x, z, , role]) => (role === 'bang' || role === 'press' ? [{ x, z }] : []));
   if (bangers.length && hash(tick * 3 + 1) < 0.055)
-    playCue(controller, 'l1.glass.rattle', bangers[Math.floor(hash(tick) * bangers.length)], 0.55, 2400);
-  if (hash(tick * 5 + 2) < 0.009) playCue(controller, 'l1.scream', market, 0.4, 1300);
-  if ((tick - s.arrivedAt) % ticks(1.6) === 0) playCue(controller, 'l1.chaos.distant', market, 0.55, 900);
+    playCue(controller, 'street.panic.glass', bangers[Math.floor(hash(tick) * bangers.length)], 0.55, 2400);
+  if (hash(tick * 5 + 2) < 0.009) playCue(controller, 'street.panic.scream', market, 0.4, 1300);
+  if ((tick - s.arrivedAt) % ticks(1.6) === 0) playCue(controller, 'street.panic.distant', market, 0.55, 900);
   if (since(s.arrivedAt, 1.4)) controller.mission.radio('L2.dispatch');
   for (const [anchor, sec, who, index, text] of SHOUTS) {
     const at = anchor === 'arrived' ? s.arrivedAt : anchor === 'exit' ? s.crewExitAt : s.atDoorsAt;
@@ -64,8 +64,8 @@ export function trappedPanic(controller: LevelTwoRescue, tick: number): void {
   const d = r.danger;
   for (const [sec, x, z] of d.screams) if (since(s.atDoorsAt, sec)) playCue(controller, 'ambient.scream', { x, z }, 1);
   for (let b = 0; b < d.carAlarm.beeps; b++)
-    if (since(s.atDoorsAt, d.carAlarm.atS + b * d.carAlarm.everyS)) playCue(controller, 'l1.chaos.car-alarm', d.carAlarm, 0.9);
-  if (since(s.atDoorsAt, d.snarl.atS)) playCue(controller, 'l1.chaos.infected', d.snarl, 0.7);
+    if (since(s.atDoorsAt, d.carAlarm.atS + b * d.carAlarm.everyS)) playCue(controller, 'street.panic.car-alarm', d.carAlarm, 0.9);
+  if (since(s.atDoorsAt, d.snarl.atS)) playCue(controller, 'street.panic.infected', d.snarl, 0.7);
   for (const [sec, x0, z0, x1, z1] of d.lurkers)
     if (since(s.atDoorsAt, sec)) {
       const from = controller.snap({ x: x0, z: z0 }, 0.4),

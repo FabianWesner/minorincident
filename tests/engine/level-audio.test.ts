@@ -14,6 +14,13 @@ test('level packages register their own banks, event cues and reactions (src/lev
   expect(audioCategories).toContain('l1arc');
   expect(audioCategories).toContain('music-L10-fx');
   expect(audioCues['l1.blast'].category).toBe('l1arc');
+  expect(audioCues['l1.blast'].offset).toBeCloseTo(12.83);
+  expect(audioCues['l1.ringing'].offset).toBeCloseTo(14.89);
+  expect(audioCues['l1.outro.sting'].offset).toBeCloseTo(27.37);
+  expect(eventCues['follower.alarm']).toBe('civilian.hey');
+  expect(audioCues[eventCues['follower.alarm']!]).toBeDefined();
+  for (const id of ['street.panic.glass', 'street.panic.scream', 'street.panic.loop', 'street.panic.infected', 'street.panic.run', 'street.panic.car-alarm', 'street.panic.fall', 'street.panic.distant'])
+    expect(audioCues[id], `shared panic cue ${id}`).toBeDefined();
   expect(eventCues['l2.alarm']).toBe('l1.bell');
   expect(eventCues['l6.bang']).toBe('door.wood');
   expect(levelMusic('L10')?.pursuit?.heartbeat).toBe('l10.heartbeat');
