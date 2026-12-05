@@ -302,7 +302,7 @@ cannot hide a black road. `navContrastMin` gates the median over the sampled fra
   - `stepMs`: CPU time of one sim tick plus render submission. It is not GPU time, so use the E18 perf suite for frame budgets.
   - `lastFrame.categories`: draws per crowd, buildings, props, other and shadows.
 - **`metrics.actors.<id>`.** `position`, `yawDeg` and `state` (pedestrian, infected or corgi state, or the courier's animation). `drawnFrames` counts the frames in which the actor was actually drawn, and `lod` counts frames per detail tier. `motion` holds:
-  - `contacts`: planted-foot periods. A foot is planted while its lowest sole point is within 1.2 cm of the ground. This is the rule in `tools/playeranim` and `tools/crowdfoot`.
+  - `contacts`: planted-foot periods. A foot is planted while its lowest sole point is within 1.2 cm of the ground. This is the rule in `tools/qa/acceptance/levels/L1/playeranim` and `tools/crowdfoot`.
   - `slideMaxCm`, `slideP95Cm`, `worstSlideFrame`: horizontal travel of a planted heel or toe. Above about 3 cm reads as skating. A worst frame of 1–5 is the spawn settle.
   - `yawDriftMaxDeg`: foot rotation while planted. Turning on the spot shows up here.
   - `liftMaxCm`: highest step.

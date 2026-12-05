@@ -15,4 +15,4 @@ export const ROLE_CLIPS: Record<GlassRoleName, readonly string[]> = {
   child: ['npc-cower'],
 };
 /** Largest forward reach of any hand/forearm joint from the figure's root per clip (metres), measured with
- * `tools/scenelab/trapped-glass.ts` (rounded up). */
+ * `tools/qa/acceptance/levels/L2/trapped-glass.ts` (rounded up). */

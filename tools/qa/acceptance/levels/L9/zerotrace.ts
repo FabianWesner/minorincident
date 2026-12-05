@@ -1,7 +1,7 @@
 /** Native L9 driving trace for the current route and vehicle state. */
 // Usage: npx tsx tools/qa/acceptance/levels/L9/zerotrace.ts [--from T] [--to T] [--every N] [--route road]
 import { loadLevel } from '../../../../sim-runner/load';
-import { LevelNineBot } from './bot';
+import { LevelNineBot } from '../../../../../src/debug/bot/levels/L9/bot';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import { l9Of } from '../../../../../src/levels/L9/access';
 import { steerRoute } from '../../../../../src/sim/steering/steer';

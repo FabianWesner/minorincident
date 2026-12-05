@@ -1,6 +1,6 @@
 import '../../../../../src/levels/install';
-import { l1Frames, type L1Report } from './bot';
-export type { L1Profile, L1Report } from './bot';
+import { l1Frames, type L1Report } from '../../../../../src/debug/bot/levels/L1/bot';
+export type { L1Profile, L1Report } from '../../../../../src/debug/bot/levels/L1/bot';
 export { Walker } from '../../../../../src/sim/bot/Walker';
 
 /**

@@ -333,7 +333,7 @@ export function thumbnail(png: Buffer, width = 360): Buffer {
   return PNG.sync.write(out);
 }
 
-/** WebM from JPEG frames via Playwright's bundled ffmpeg (same pipeline as tools/playeranim/game-capture.ts). */
+/** WebM from JPEG frames via Playwright's bundled ffmpeg (same pipeline as tools/qa/acceptance/levels/L1/playeranim/game-capture.ts). */
 export function encodeWebm(frames: Buffer[], path: string, fps = 20): void {
   const cache = `${homedir()}/Library/Caches/ms-playwright`;
   const ffmpeg =

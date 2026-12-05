@@ -39,12 +39,12 @@ const noLevelLogic = [
     message: 'Level world service read in shared code: use a level hook.',
   },
   {
-    selector: 'ImportDeclaration[source.value=/((^|\\/)levels\\/)|((^|\\/)data\\/l\\d)/]',
+    selector: 'ImportDeclaration[source.value=/(src\\/levels\\/L([1-9]|10)(\\/|$))|((^|\\/)data\\/l\\d)/]',
     message:
       'Shared code never imports anything under src/levels (packages are installed by the composition roots) or level data (src/data/lN).',
   },
   {
-    selector: 'TSImportType[argument.literal.value=/(^|\\/)levels\\//]',
+    selector: 'TSImportType[argument.literal.value=/src\\/levels\\/L([1-9]|10)(\\/|$)/]',
     message: 'Type import of a level module in shared code: move the type into the shared contract.',
   },
 ];
@@ -52,6 +52,7 @@ const noLevelLogic = [
 // The composition roots (src/main.ts, src/game/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
 // never reach into a package (src/levels/LN).
 const IMPORTS = /^(ImportDeclaration|TSImportType)/;
+const LEVEL_PATH_ROOTS = ['tools/qa/acceptance/levels/registry.ts', 'tools/qa/acceptance/targets.ts', 'tools/playtest/level-scripts.ts', 'tools/sim-runner/scenario-registry.ts', 'src/debug/bot/registry.ts'];
 const noLevelPackageImports = [
   {
     selector: 'ImportDeclaration[source.value=/src\\/levels\\/L([1-9]|10)/]',
@@ -220,9 +221,20 @@ const levelIds = {
     'no-level-id-literal': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
-        const report = (node, text) =>
-          LEVEL_ID.test(text) &&
-          context.report({ node, message: `Level id '${text}' in shared code: move it into the level package (data, rules or a hook).` });
+        const file = path.relative(process.cwd(), context.filename).split(path.sep).join('/');
+        const report = (node, text) => {
+          const bareLevel = /^L(?:[1-9]|10)$/.test(text);
+          const parent = node.parent;
+          const cliDefault = parent?.type === 'Property' && parent.key?.name === 'default' ||
+            parent?.type === 'AssignmentPattern' && parent.right === node ||
+            parent?.type === 'LogicalExpression' && parent.left?.type === 'MemberExpression' && parent.left.object?.name === 'process' && parent.left.property?.name === 'argv' ||
+            parent?.type === 'CallExpression' && ['flag', 'arg'].includes(parent.callee?.name) && parent.arguments?.[1] === node ||
+            parent?.type === 'ArrayExpression' && parent.parent?.type === 'ConditionalExpression' && parent.parent.alternate === parent &&
+              parent.parent.parent?.type === 'VariableDeclarator' && parent.parent.parent.id?.name === 'levels' &&
+              parent.parent.parent.init.test?.left?.object?.name === 'process';
+          if (LEVEL_ID.test(text) || (file.startsWith('tools/') && bareLevel && !cliDefault))
+            context.report({ node, message: `Level id '${text}' in shared code: move it into the level package (data, rules or a hook).` });
+        };
         return {
           Literal: node => typeof node.value === 'string' && report(node, node.value),
           TemplateElement: node => report(node, node.value.cooked ?? ''),
@@ -275,7 +287,7 @@ const levelIds = {
       create: context => {
         const check = id =>
           id?.type === 'Identifier' &&
-          LEVEL_MEMBER.test(id.name) &&
+          (/^l(?:[1-9]|10)(?=[A-Z_])/.test(id.name) || /(^|[a-z])L(10|[1-9])(?=[A-Z_]|$)/.test(id.name)) &&
           context.report({
             node: id,
             message: `Name after a level '${id.name}' in shared code: name the mechanism, or move it into the level package.`,
@@ -284,6 +296,24 @@ const levelIds = {
           VariableDeclarator: node => check(node.id),
           FunctionDeclaration: node => check(node.id),
           ImportSpecifier: node => check(node.local),
+        };
+      },
+    },
+    'no-level-path': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const file = path.relative(process.cwd(), context.filename).split(path.sep).join('/');
+        if (LEVEL_PATH_ROOTS.includes(file) || /^(?:tools\/qa\/acceptance\/levels|src\/debug\/bot\/levels)\/L(?:[1-9]|10)\//.test(file)) return {};
+        const check = (node, value) => {
+          if (typeof value === 'string' && /(^|\/)levels\/L(?:[1-9]|10)(\/|$)/.test(value))
+            context.report({ node, message: 'Shared tooling and debug code cannot import a per-level package; move the behavior into that level.' });
+        };
+        return {
+          ImportDeclaration: node => check(node.source, node.source.value),
+          ExportNamedDeclaration: node => node.source && check(node.source, node.source.value),
+          ExportAllDeclaration: node => check(node.source, node.source.value),
+          ImportExpression: node => check(node.source, node.source.value),
+          TSImportType: node => check(node.source, node.source?.value),
         };
       },
     },
@@ -977,8 +1007,8 @@ export default tseslint.config(
   {
     // No level logic in shared folders (reached 0 from the ratchet; an error now).
     files: ['src/**/*.ts'],
-    // Level packages, shared district content and debug-only level bots intentionally carry level identity.
-    ignores: ['src/levels/**', 'src/content/**', 'src/debug/**', 'src/sim/level/level.ts', 'src/game/Game.ts'],
+    // Level packages and shared district content carry authored level identity.
+    ignores: ['src/levels/**', 'src/content/**', 'src/debug/bot/levels/**', 'src/sim/level/level.ts', 'src/game/Game.ts'],
     rules: { 'no-restricted-syntax': ['error', ...noLevelLogic] },
   },
   {
@@ -992,7 +1022,7 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.ts'],
-    ignores: ['src/levels/**', 'src/content/**', 'src/debug/**', 'src/sim/level/level.ts'],
+    ignores: ['src/levels/**', 'src/content/**', 'src/debug/bot/levels/**', 'src/sim/level/level.ts'],
     plugins: { level: levelIds },
     // The level rules reached 0 and are errors.
     rules: {
@@ -1000,21 +1030,25 @@ export default tseslint.config(
       'level/no-level-identity': 'error',
       'level/no-mission-state-literal': 'error',
       'level/no-level-identifier': 'error',
+      'level/no-level-path': 'error',
     },
   },
   {
     // Debug clients and shared tooling are level-agnostic; level-specific browser behavior comes through keyed tools.
     files: ['src/debug/**/*.ts'],
+    ignores: ['src/debug/bot/levels/**'],
     plugins: { level: levelIds },
     rules: {
       'level/no-level-id-literal': 'error',
       'level/no-level-identity': 'error',
       'level/no-level-identifier': 'error',
+      'level/no-level-path': 'error',
       'no-restricted-syntax': ['error', ...noLevelPackageImports],
     },
   },
   {
     files: ['src/content/**/*.ts', 'src/debug/**/*.ts', 'src/sim/level/level.ts'],
+    ignores: ['src/debug/bot/levels/**'],
     plugins: { level: levelIds },
     rules: { 'level/no-mission-id-literal': 'error' },
   },
@@ -1033,12 +1067,13 @@ export default tseslint.config(
   {
     // Tooling and debug code are shared too; only a per-level QA folder may name level identity.
     files: ['tools/**/*.{ts,js,mjs}', 'src/debug/**/*.ts'],
-    ignores: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
+    ignores: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**'],
     plugins: { level: levelIds },
     rules: {
       'level/no-level-id-literal': 'error',
       'level/no-level-identity': 'error',
       'level/no-level-identifier': 'error',
+      'level/no-level-path': 'error',
       'no-restricted-syntax': ['error', ...noLevelLogic.filter(r => IMPORTS.test(r.selector))],
     },
   },
@@ -1047,7 +1082,7 @@ export default tseslint.config(
     // cast on a view/world/solids/controller member reaches a private field, so a render refactor silently reads
     // undefined in a gate (R12-2). The window.__X__ boundary cast stays allowed.
     files: ['tools/**/*.{ts,js,mjs}', 'src/debug/**/*.ts'],
-    ignores: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
+    ignores: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**'],
     rules: {
       'no-restricted-syntax': [
         'error',

@@ -6,6 +6,7 @@ import { entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
 export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyMap<ts.Symbol, string> = new Map(), sourceFiles = program.getSourceFiles()): string[] {
   const checker = program.getTypeChecker(), failures: string[] = [];
   const directReads = new Set<string>();
+  const isLevelOwned = (file: string) => file.includes('/src/levels/') || /\/src\/debug\/bot\/levels\/L(?:[1-9]|10)\//.test(file);
   const augmentedNames = new Set<string>();
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.replaceAll('\\', '/').includes('/src/levels/')) continue;
@@ -54,7 +55,7 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
   }
   for (const source of sourceFiles) {
     const path = source.fileName.replaceAll('\\', '/');
-    if (program.isSourceFileFromExternalLibrary(source) || !path.includes('/src/') || path.includes('/src/levels/')) continue;
+    if (program.isSourceFileFromExternalLibrary(source) || !path.includes('/src/') || isLevelOwned(path)) continue;
     function check(node: ts.Node, candidate: ts.Symbol | undefined): void {
       if (!candidate) return;
       const symbol = architectureRootSymbol(checker, candidate);

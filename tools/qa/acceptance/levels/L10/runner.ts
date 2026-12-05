@@ -1,7 +1,7 @@
 import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 import { cure } from '../../../../../src/levels/L10/district';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
-import { LevelTenBot } from './bot';
+import { LevelTenBot } from '../../../../../src/debug/bot/levels/L10/bot';
 import type { CompletionPolicy } from '../../../../sim-runner/levels';
 import { followFrustum } from '../L3/runner';
 import { l10Framing } from '../../../../../src/levels/L10/cameraFraming';
@@ -16,22 +16,13 @@ export function followTenFrustum(world: SimWorld): void {
   followFrustum(world, l10Framing(p.x, p.z, !!state.states['cure-installed'] || !!state.epilogue).scale);
 }
 
-export interface CureRegionTiming {
-  id: string;
-  seconds: number;
-  travelSeconds: number;
-  combatSeconds: number;
-  interactionSeconds: number;
-  holdSeconds: number;
-  epilogueSeconds: number;
-  otherSeconds: number;
-  metres: number;
-}
+import type { RegionTiming } from '../../../../sim-runner/types';
+
 /** Full production level, seed fixed by the caller. Only movement, aim, weapon selection and interaction inputs. */
 export function runTen(world: SimWorld, policy: CompletionPolicy, maxSeconds: number, passiveHoldWindowSeconds?: number) {
   const mission = world.systems.missions!,
     bot = new LevelTenBot(world, passiveHoldWindowSeconds === undefined ? policy : 'threat-passive');
-  const timings: CureRegionTiming[] = cure.regions.map(r => ({
+  const timings: RegionTiming[] = cure.regions.map(r => ({
     id: r.id,
     seconds: 0,
     travelSeconds: 0,

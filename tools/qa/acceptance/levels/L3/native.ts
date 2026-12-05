@@ -7,7 +7,7 @@ import { stages } from './stages';
 /** Owns this level's native QA route, input cadence and extra report fields. */
 import { probePolicy } from './probePolicy';
 import type { NativePolicy } from '../nativePolicy';
-import { LevelThreeBot } from './bot';
+import { LevelThreeBot } from '../../../../../src/debug/bot/levels/L3/bot';
 import { followFrustum } from './runner';
 export const nativePolicy: NativePolicy = {
   id: 'L3',

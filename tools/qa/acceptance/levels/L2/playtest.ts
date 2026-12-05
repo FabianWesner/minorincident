@@ -1,6 +1,6 @@
 /** Owns the L2 decisions and observations used by real-input playtest sessions. */
 import type { Page } from 'playwright';
-import { l2Routes } from './bot';
+import { l2Routes } from '../../../../../src/debug/bot/levels/L2/bot';
 import type { Eyes } from '../../../../playtest/eyes';
 
 /** Walks the L2 bridge approach using the authored street route and physical input. */

@@ -1,4 +1,4 @@
-// Generates the E23 Scene Lab specs (specs/scenes/qa-l5-*.json). Run: node tools/l5/gen-scenes.mjs
+// Generates the E23 Scene Lab specs (specs/scenes/qa-l5-*.json). Run: node tools/qa/acceptance/levels/L5/gen-scenes.mjs
 import { writeFileSync } from 'node:fs';
 
 const out = (name, spec) => writeFileSync(`specs/scenes/${name}.json`, JSON.stringify({ name, ...spec }, null, 1) + '\n');

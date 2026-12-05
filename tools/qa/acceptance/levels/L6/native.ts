@@ -7,7 +7,7 @@ import { stages } from './stages';
 /** Owns this level's native QA route, input cadence and extra report fields. */
 import { probePolicy } from './probePolicy';
 import type { NativePolicy } from '../nativePolicy';
-import { LevelSixBot } from './bot';
+import { LevelSixBot } from '../../../../../src/debug/bot/levels/L6/bot';
 import { followFrustum } from '../L3/runner';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
 export const nativePolicy: NativePolicy = {
@@ -39,7 +39,7 @@ export const nativePolicy: NativePolicy = {
   },
 };
 
-import type { L6Profile } from './bot';
+import type { L6Profile } from '../../../../../src/debug/bot/levels/L6/bot';
 declare module '../../../../sim-runner/load' {
   interface LevelRunHooks {
     l6Profile?: L6Profile;

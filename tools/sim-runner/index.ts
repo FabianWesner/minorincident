@@ -1,12 +1,11 @@
 import '../../src/levels/install';
 import { runLevel, runnerLevels, type CompletionPolicy, type RunnerLevel } from './levels';
 import { measureHorde } from '../performance/sim';
-import { runL1, type L1Profile } from '../qa/acceptance/levels/L1/runner';
-import { loadMission } from './load';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { SimWorld } from '../../src/sim/root/SimWorld';
+import { runRegisteredScenario } from './scenario-registry';
 import { stateHash } from '../../src/sim/world/stateHash';
 
 /** Run the same world used by the browser; timing is measured outside the sim. */
@@ -82,35 +81,8 @@ if (values.level) {
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify({ output, ...report }));
-} else if (/^l1-(complete|newbie|idle|evade-only)$/.test(values.scenario!)) {
-  // L1 v2 bot playthrough: `npm run sim -- --scenario l1-complete --seed 3 [--ticks <max sim ticks>]`.
-  const profile = values.scenario!.slice(3) as L1Profile,
-    { world, mission } = await loadMission('L1', seed);
-  try {
-    const started = performance.now(),
-      report = runL1(world, mission, profile, { seed, maxSeconds: ticks === 600 ? 900 : ticks / 60 });
-    const output = values.out ?? `test-results/sim/${values.scenario}-seed-${seed}.json`;
-    await mkdir(dirname(output), { recursive: true });
-    await writeFile(
-      output,
-      JSON.stringify(
-        { ...report, ticks: world.tick, wallMs: Math.round(performance.now() - started), stateHash: stateHash(world.getState()) },
-        null,
-        2,
-      ) + '\n',
-    );
-    console.log(
-      JSON.stringify({
-        output,
-        outcome: report.outcome,
-        simSeconds: report.simSeconds,
-        deaths: report.deaths,
-        maxInfected: report.maxInfected,
-      }),
-    );
-  } finally {
-    world.dispose();
-  }
+} else if (await runRegisteredScenario(values.scenario!, seed, ticks, values.out)) {
+  // The scenario registry delegates level-specific bot modes to their owning QA package.
 } else {
   const world = new SimWorld();
   try {

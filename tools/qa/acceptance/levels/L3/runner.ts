@@ -3,7 +3,7 @@ import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { l3, l3AttackView, l3Segment, l3Street } from '../../../../../src/levels/L3/data';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
-import { LevelThreeBot, type L3Profile, type L3StreetChoice } from './bot';
+import { LevelThreeBot, type L3Profile, type L3StreetChoice } from '../../../../../src/debug/bot/levels/L3/bot';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 
 /** E21 L3 bot battery (specs/epic-21 section 8). Bots write only InputFrames: no teleports, loadout injection or cheats. */

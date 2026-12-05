@@ -5,11 +5,36 @@ import { levelEightPresentation } from '../../../../../src/levels/L8/presentatio
  * descents and roof climbs. */
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
-import type { NavGrid } from '../../../../../src/sim/nav/NavGrid';
+import { NavGrid } from '../../../../../src/sim/nav/NavGrid';
 import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../../../src/levels/L8/data/bosses';
 import { l8Of } from '../../../../../src/levels/L8/access';
 import { physicalPathEntry } from '../../../accept/census';
 import type { LevelProbe, Point, ProbeContext } from '../probe';
+import assert from 'node:assert/strict';
+
+/** Guard the L8-only pen and enclosure exclusions used by the shared threat proof. */
+export function verifyPenFixtures(): void {
+  const arenaStates = (['flamingo', 'lion', 'monkey', 'zebra', 'gorilla', 'elephant'] as const).map(id => ({
+    id, phase: id === 'flamingo' || id === 'lion' ? 1 : 0, armed: id === 'flamingo' || id === 'lion',
+  }));
+  const flamingoContext = { arenas: arenaStates.map(a => (a.id === 'lion' ? { ...a, phase: 0, armed: false } : a)), sealed: false };
+  assert(isConfinedInClosedL8Pen({ x: -60, z: -32 }, { arenas: arenaStates, sealed: false }));
+  assert(!isConfinedInClosedL8Pen({ x: -40, z: -32 }, { arenas: arenaStates, sealed: false }));
+  assert(!isConfinedInClosedL8Pen({ x: 0, z: -32 }, flamingoContext));
+  assert(isConfinedInClosedL8Pen({ x: 0, z: -32 }, { ...flamingoContext, sealed: true }));
+  const penWalls = (gap: boolean) => [
+    { x: -60, z: 12, y: 1, halfX: 22, halfZ: 0.3, halfY: 1 },
+    { x: -60, z: 52, y: 1, halfX: 22, halfZ: 0.3, halfY: 1 },
+    { x: -80, z: 32, y: 1, halfX: 0.3, halfZ: 20, halfY: 1 },
+    ...(gap ? [{ x: -40, z: 22, y: 1, halfX: 0.3, halfZ: 10, halfY: 1 }, { x: -40, z: 45, y: 1, halfX: 0.3, halfZ: 7, halfY: 1 }] : [{ x: -40, z: 32, y: 1, halfX: 0.3, halfZ: 20, halfY: 1 }]),
+  ];
+  const sealed = new NavGrid({ width: 80, depth: 60 }, penWalls(false), 0.65, { x: -60, z: 30 });
+  const leaky = new NavGrid({ width: 80, depth: 60 }, penWalls(true), 0.65, { x: -60, z: 30 });
+  assert(isSealedInL8Enclosure(sealed, { x: -60, z: 30 }, { x: -30, z: 30 }));
+  assert(!isSealedInL8Enclosure(leaky, { x: -60, z: 30 }, { x: -30, z: 30 }));
+  assert(!isSealedInL8Enclosure(sealed, { x: -60, z: 30 }, { x: -55, z: 30 }));
+  assert(!isSealedInL8Enclosure(sealed, { x: -30, z: 30 }, { x: -20, z: 30 }));
+}
 
 /** An escape-step infected inside a pen is not a route threat while both pen doors are shut. */
 export function isConfinedInClosedL8Pen(position: { x: number; z: number }, context: L8GateContext): boolean {
