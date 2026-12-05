@@ -16,6 +16,7 @@ import {
 } from '../../content/districts/placementClearance';
 import type { DistrictLayout, Placement, Tier } from '../../content/districts/types';
 import { dHypot } from '../../core/deterministicMath';
+import { stationApronY } from './data';
 
 /** The L2 composition tier (static test asserts it): placements outside it are not part of the town the player sees. */
 const L2_TIER: Tier = 1;
@@ -390,7 +391,7 @@ function l2Dress(layout: DistrictLayout): void {
     const placement: Placement = {
       id: `l2-${d.kind}-${i}`,
       assetId: d.assetId,
-      position: [d.x, decal ? 0.06 : d.kind === 'station' ? 0.4 : 0, d.z],
+      position: [d.x, decal ? 0.06 : d.kind === 'station' ? stationApronY : 0, d.z],
       yaw: d.yaw ?? 0,
       scale: decal ? [1.4, 1, 2.6] : [s, s, s],
       minTier: 0,

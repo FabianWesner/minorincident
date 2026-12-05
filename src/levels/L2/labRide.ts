@@ -4,7 +4,7 @@ import { l2TruckPath } from './data';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { LevelVehicleSpec } from '../../sim/level/labFixture';
 import type { LevelVehicleRideMotion } from '../../sim/level/levelTools';
-import { L2TruckDrive, truckPoseAt, type TruckRideState } from './L2TruckDrive';
+import { L2TruckDrive, truckPoseAt } from './L2TruckDrive';
 import { SimPhase } from '../../core/EventBus';
 declare module '../../sim/level/labFixture' {
   interface LevelVehicleSpec {
@@ -40,5 +40,7 @@ export function installRide(
 }
 
 /** Remaining distance on the authored passenger-ride path, for the Scene Lab report. */
-export const rideRemaining = (state: TruckRideState | undefined): number | null =>
-  state ? l2TruckPath.at(-1)!.s - state.rideS : null;
+export const rideRemaining = (value: unknown): number | null => {
+  if (!value || typeof value !== 'object' || !('rideS' in value) || typeof value.rideS !== 'number') return null;
+  return l2TruckPath.at(-1)!.s - value.rideS;
+};

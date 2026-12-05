@@ -14,7 +14,7 @@ import {
   TorusGeometry,
   Vector3,
 } from 'three/webgpu';
-import { axeRackY, axeStandX, l2, l2Anchors, l2Beacons, l2Station } from '../data';
+import { stationApronY, axeStandX, l2, l2Anchors, l2Beacons, l2Station } from '../data';
 import { l2Dressing } from '../layout';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
@@ -168,7 +168,7 @@ export class L2Props extends Group {
     }
     this.axeRing.rotation.x = Math.PI / 2;
     this.axeRing.renderOrder = 94;
-    this.axeRing.position.set(rx, markerSurfaceY(world, { x: rx, z: rz, y: axeRackY }) + 0.08, rz);
+    this.axeRing.position.set(rx, markerSurfaceY(world, { x: rx, z: rz, y: stationApronY }) + 0.08, rz);
     this.add(this.axeRing);
     const part = (
       material: ReturnType<Materials['get']> | MeshBasicNodeMaterial,

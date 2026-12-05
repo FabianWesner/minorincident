@@ -9,7 +9,7 @@ const sound = l1v2.sound;
  * count; the AudioService maps its output onto buses and loops. No Web Audio here, so it is unit-testable. */
 export class L1ArcDirector implements SoundArc {
   phase: ArcFrame['phase'] = 'calm';
-  readonly beds = { calm: 'l1.calm.chatter', chaos: 'l1.chaos.panic', interior: 'l1.interior.hush' } as const;
+  readonly beds = { calm: 'l1.calm.chatter', chaos: 'street.panic.loop', interior: 'l1.interior.hush' } as const;
   private blastAt: number | null = null;
   private screamsAt: number | null = null;
   chaos = 0;
@@ -45,18 +45,18 @@ export class L1ArcDirector implements SoundArc {
       this.blastAt = time;
       if (this.phase === 'calm') this.phase = 'accident';
       at(0, { cue: 'l1.blast', lowpass: 1800, haptic: 'explosion' });
-      at(0.12, { cue: 'l1.glass.rattle' });
+      at(0.12, { cue: 'street.panic.glass' });
       at(0.4, { cue: 'l1.crash', range: [8, 20] });
-      at(0.9, { cue: 'l1.glass.rattle', gain: 0.6 });
+      at(0.9, { cue: 'street.panic.glass', gain: 0.6 });
     } else if (type === 'l1.ringing') at(0, { cue: 'l1.ringing', ring: true });
     else if (type === 'l1.smoke') at(0, { cue: 'l1.bell' });
     else if (type === 'l1.screams') {
       this.screamsAt = time;
-      for (let i = 0; i < 3; i++) at(i * 0.35, { cue: 'l1.scream', rate: 0.9 + this.rng.next() * 0.3, range: [6, 22] });
+      for (let i = 0; i < 3; i++) at(i * 0.35, { cue: 'street.panic.scream', rate: 0.9 + this.rng.next() * 0.3, range: [6, 22] });
       at(1.2, { cue: 'l1.crash', range: [10, 25] });
     } else if (type === 'l1.infectedExit') {
       if (this.screamsAt === null) this.screamsAt = time;
-      at(0, { cue: 'l1.chaos.infected', range: [6, 18] });
+      at(0, { cue: 'street.panic.infected', range: [6, 18] });
       at(0.3, { cue: 'l1.crash', range: [6, 18] });
     }
     this.queue.sort((a, b) => a.at - b.at);
@@ -92,8 +92,8 @@ export class L1ArcDirector implements SoundArc {
     } else if (this.phase === 'chaos' && this.chaos > 0.05 && time >= this.nextChaos) {
       const pool =
         this.chaos > 0.5
-          ? ['l1.scream', 'l1.chaos.infected', 'l1.chaos.run', 'l1.chaos.run', 'l1.chaos.fall', 'l1.chaos.distant', 'l1.chaos.car-alarm']
-          : ['l1.chaos.distant', 'l1.chaos.infected', 'l1.chaos.run', 'l1.chaos.fall'];
+          ? ['street.panic.scream', 'street.panic.infected', 'street.panic.run', 'street.panic.run', 'street.panic.fall', 'street.panic.distant', 'street.panic.car-alarm']
+          : ['street.panic.distant', 'street.panic.infected', 'street.panic.run', 'street.panic.fall'];
       plays.push(this.placed({ cue: pool[Math.floor(this.rng.next() * pool.length)], range: [10, 32], gain: 0.5 + this.chaos * 0.5 }));
       this.nextChaos = time + 4 - 3.2 * this.chaos + this.rng.next();
     }

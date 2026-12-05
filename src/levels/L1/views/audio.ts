@@ -4,7 +4,7 @@
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio } from '../../../audio/levelAudio';
-import type { CueSpec } from '../../../data/audioCues';
+import { streetPanicGlassCue, streetPanicScreamCue, streetPanicChaosCues, type CueSpec } from '../../../data/audioCues';
 
 const arc = { category: 'l1arc', rateSpread: 0.04 } as const;
 /** The sound-arc bank: one sprite category. */
@@ -16,17 +16,12 @@ const cues: readonly CueSpec[] = [
   ['l1.calm.birds', 'ambience', 'vocal', 0.5, 2600, { ...arc, gain: 0.1, antiSpam: 2 }],
   ['l1.flicker.buzz', 'impacts', 'buzz', 1.5, 100, { ...arc, gain: 0.45, antiSpam: 0.5 }],
   ['l1.blast', 'impacts', 'shot', 0.9, 70, { ...arc, gain: 0.8, antiSpam: 1, rateSpread: 0, caption: 'Muffled blast' }],
-  ['l1.glass.rattle', 'props', 'noise', 1, 4000, { ...arc, gain: 0.4, antiSpam: 0.5, caption: 'Glass rattling' }],
+  streetPanicGlassCue,
   ['l1.ringing', 'impacts', 'tone', 1.2, 3800, { ...arc, gain: 0.08, antiSpam: 1, rateSpread: 0 }],
-  ['l1.scream', 'barks', 'vocal', 1.1, 520, { ...arc, gain: 0.5, antiSpam: 0.2, caption: 'Screams' }],
+  streetPanicScreamCue,
   ['l1.crash', 'impacts', 'shot', 0.5, 200, { ...arc, gain: 0.55, antiSpam: 0.3 }],
   ['l1.bell', 'props', 'tone', 1.5, 880, { ...arc, gain: 0.3, antiSpam: 2, rateSpread: 0, caption: 'Facility alarm bell' }],
-  ['l1.chaos.panic', 'ambience', 'chatter', 2, 330, { ...arc, loop: true, gain: 0.3, antiSpam: 0 }],
-  ['l1.chaos.infected', 'barks', 'vocal', 0.7, 120, { ...arc, gain: 0.35, antiSpam: 0.3, caption: 'Infected snarling' }],
-  ['l1.chaos.run', 'impacts', 'step', 0.3, 160, { ...arc, gain: 0.3, antiSpam: 0.15 }],
-  ['l1.chaos.car-alarm', 'vehicles', 'tone', 0.8, 900, { ...arc, gain: 0.3, antiSpam: 1, caption: 'Car alarm' }],
-  ['l1.chaos.fall', 'props', 'shot', 0.5, 150, { ...arc, gain: 0.4, antiSpam: 0.5 }],
-  ['l1.chaos.distant', 'ambience', 'vocal', 1, 420, { ...arc, gain: 0.25, antiSpam: 1, caption: 'Distant panic' }],
+  ...streetPanicChaosCues,
   ['l1.interior.hush', 'ambience', 'bed', 2, 70, { ...arc, loop: true, gain: 0.25, antiSpam: 0 }],
   ['l1.outro.sting', 'music', 'music', 2.5, 196, { ...arc, gain: 0.5, antiSpam: 0, rateSpread: 0 }],
 ];
@@ -37,8 +32,8 @@ const eventCues = {
   'l1.blast': 'l1.blast',
   'l1.ringing': 'l1.ringing',
   'l1.smoke': 'l1.bell',
-  'l1.screams': 'l1.scream',
-  'l1.infectedExit': 'l1.chaos.infected',
+  'l1.screams': 'street.panic.scream',
+  'l1.infectedExit': 'street.panic.infected',
 } satisfies Record<LevelEventMap['L1']['type'], string>;
 
 /** Story floors per phase: the accident and the spread hold tension until the fire station. */

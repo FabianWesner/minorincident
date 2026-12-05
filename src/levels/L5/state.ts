@@ -1,5 +1,6 @@
 /** L5 mission state (MissionState.l5): serializable, snapshotted by checkpoints. */
 import { tickFields } from '../../core/ticks';
+import type { EscortAlarmState } from '../../sim/npc/escortAlarm';
 /** Serializable L5 controller state. Ticks are sim ticks, 0 = not yet. */
 export interface L5State {
   phase: 'cellar' | 'emerged' | 'search' | 'metro' | 'shelter' | 'done';
@@ -39,7 +40,7 @@ export interface L5State {
   gloom: number;
   /** The latest sign of life the courier heard (HUD ping), and the "Wait!" bark. */
   cue: { key: string; x: number; z: number; until: number; text: string } | null;
-  alarm?: { key: string; id: number; x: number; z: number; text: string; until: number; kind: 'attack' | 'lost' };
+  alarm?: EscortAlarmState;
   lastShot: Record<number, number>;
   waitedAt: number;
   infectedMax: number;

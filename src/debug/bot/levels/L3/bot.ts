@@ -24,6 +24,7 @@ import { Walker } from '../../../../sim/bot/Walker';
 export type L3Profile = 'complete' | 'newbie' | 'evade-only' | 'idle';
 /** Street preference for combat detours and medkits; the connected army route overrides it at sealed wreck lines. */
 export type L3StreetChoice = 'auto' | 'blvd' | 'commerce' | 'oak';
+type L3BotOptions = { street?: L3StreetChoice };
 const STREETS = ['blvd', 'commerce', 'oak'] as const;
 /** Cross-links the bot may switch streets at (full cross streets and the mid-block alleys). */
 const LINKS = [-120, -90, -55, -15, 40, 85, 128];
@@ -309,6 +310,8 @@ export class LevelThreeBot {
 export const qaBot = {
   planner: (world: SimWorld) => new LevelThreeBot(world, 'complete'),
   id: 'L3',
-  create: ((world, policy, options) =>
-    playerProfile(policy) ? new LevelThreeBot(world, policy as L3Profile, options?.street) : undefined) as BotFactory,
+  create: ((world, policy, options) => {
+    const street = (options as L3BotOptions | undefined)?.street;
+    return playerProfile(policy) ? new LevelThreeBot(world, policy as L3Profile, street) : undefined;
+  }) as BotFactory,
 };

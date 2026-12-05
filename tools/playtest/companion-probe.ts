@@ -3,7 +3,7 @@ import type { SimWorld } from '../../src/sim/root/SimWorld';
 export interface CompanionObservation {
   roster?: readonly { id: number; status: string }[];
   boarded?: readonly number[];
-  alarm: { key: string; id: number; x: number; z: number; text: string; until: number; kind: 'attack' | 'lost' } | undefined;
+  alarm: { key: string; id: number; x: number; z: number; text: string; until: number; kind: 'wait' | 'attack' | 'lost' } | undefined;
   survivors: readonly { id: number; status: string }[] | undefined;
 }
 export type CompanionProbe = (world: SimWorld) => CompanionObservation | null;

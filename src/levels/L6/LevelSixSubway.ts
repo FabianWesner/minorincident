@@ -14,6 +14,7 @@ import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
 import { dHypot } from '../../core/deterministicMath';
+import { raiseEscortAlarm } from '../../sim/npc/escortAlarm';
 import { prepareNav, shelterSurvivor, spawnHeadlamp } from './subway/survivors';
 import { spawnReservation, spawnSite, breach, abandon, startWalking } from './subway/waves';
 import { shelterPhase, retreatPause, entryArrivals, retreatWave, retreatGates, retreatCheckpoints } from './subway/phases';
@@ -31,21 +32,13 @@ export class LevelSixSubway {
       });
   }
   alarm(e: EntitySnapshot, kind: 'attack' | 'lost'): void {
-    const w = this.w,
-      current = this.s.alarm;
-    if (current && w.tick < current.until && current.kind === 'lost') return;
-    if (current && w.tick < current.until && kind === 'attack') return;
-    this.s.alarm = {
-      key: `l6-${e.id}-${w.tick}`,
-      id: e.id,
-      x: e.transform.x,
-      z: e.transform.z,
-      text: kind === 'lost' ? 'Survivor lost!' : 'Survivor under attack! Turn back!',
-      until: w.tick + 300,
-      kind,
-    };
-    w.events.emit({ type: 'l7.follower-alarm', tick: w.tick, id: e.id, kind, position: { x: e.transform.x, z: e.transform.z } });
+    const result = raiseEscortAlarm(this.s.alarm, e, this.w.tick, 'l6', kind,
+      kind === 'lost' ? 'Survivor lost!' : 'Survivor under attack! Turn back!');
+    if (!result) return;
+    this.s.alarm = result.state;
+    this.w.events.emit(result.event);
   }
+
   get w() {
     return this.mission.world;
   }

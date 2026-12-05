@@ -7,7 +7,7 @@ import { stages } from './stages';
 /** Owns this level's native QA route, input cadence and extra report fields. */
 import { probePolicy } from './probePolicy';
 import type { NativePolicy } from '../nativePolicy';
-import { LevelThreeBot } from '../../../../../src/debug/bot/levels/L3/bot';
+import { LevelThreeBot, type L3StreetChoice } from '../../../../../src/debug/bot/levels/L3/bot';
 import { followFrustum } from './runner';
 export const nativePolicy: NativePolicy = {
   id: 'L3',
@@ -27,7 +27,7 @@ export const nativePolicy: NativePolicy = {
     const generalPolicy = policy === 'typical' ? 'complete' : policy;
 
     // E21: the shared L3 policy (ordinary inputs only), same as the browser bot.
-    const bot = new LevelThreeBot(world, generalPolicy, street);
+    const bot = new LevelThreeBot(world, generalPolicy, street as L3StreetChoice | undefined);
     for (let tick = 0; tick < maxSeconds * 60 && !bot.finished; tick++) {
       followFrustum(world);
       world.applyInput(bot.sample(), 'keyboard');

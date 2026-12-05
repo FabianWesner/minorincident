@@ -9,7 +9,7 @@ export function createLedger(context: LedgerContext): LedgerExtension {
     if (world.systems.missions === mission && event.type === 'mission.signal' && event.name.startsWith('l7.'))
       record.events.push({ ...event });
   });
-  world.events.on('l7.follower-alarm', event => {
+  world.events.on('follower.alarm', event => {
     if (world.systems.missions === mission) record.events.push(structuredClone(event));
   });
   return {

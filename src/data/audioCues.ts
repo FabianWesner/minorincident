@@ -588,6 +588,7 @@ const sharedEventCues = {
   'mounted-gun.mounted': 'ui.tick',
   'mounted-gun.dismounted': 'ui.tick',
   'survivor.wait': 'ui.tick',
+  'follower.alarm': 'civilian.hey',
 } satisfies Record<SharedEventType, string>;
 /** Event type -> cue. The shared events above; each level package adds the cues of its own events (`registerEventCues`). */
 export const eventCues: Record<string, string> = { ...sharedEventCues };
@@ -597,6 +598,20 @@ export function registerEventCues(cues: Readonly<Record<string, string>>): void 
 export const audioCategories = [...offsets.keys()];
 /** A cue as `registerCues` takes it: id, bus, shape, duration, frequency, options (the shared `cue` parameters). */
 export type CueSpec = Parameters<typeof cue>;
+/** Shared street panic bank used by every level that stages civilian chaos. */
+export const streetPanicCues: readonly CueSpec[] = [
+  ['street.panic.glass', 'props', 'noise', 1, 4000, { category: 'l1arc', rateSpread: 0.04, gain: 0.4, antiSpam: 0.5, caption: 'Glass rattling' }],
+  ['street.panic.scream', 'barks', 'vocal', 1.1, 520, { category: 'l1arc', rateSpread: 0.04, gain: 0.5, antiSpam: 0.2, caption: 'Screams' }],
+  ['street.panic.loop', 'ambience', 'chatter', 2, 330, { category: 'l1arc', rateSpread: 0.04, loop: true, gain: 0.3, antiSpam: 0 }],
+  ['street.panic.infected', 'barks', 'vocal', 0.7, 120, { category: 'l1arc', rateSpread: 0.04, gain: 0.35, antiSpam: 0.3, caption: 'Infected snarling' }],
+  ['street.panic.run', 'impacts', 'step', 0.3, 160, { category: 'l1arc', rateSpread: 0.04, gain: 0.3, antiSpam: 0.15 }],
+  ['street.panic.car-alarm', 'vehicles', 'tone', 0.8, 900, { category: 'l1arc', rateSpread: 0.04, gain: 0.3, antiSpam: 1, caption: 'Car alarm' }],
+  ['street.panic.fall', 'props', 'shot', 0.5, 150, { category: 'l1arc', rateSpread: 0.04, gain: 0.4, antiSpam: 0.5 }],
+  ['street.panic.distant', 'ambience', 'vocal', 1, 420, { category: 'l1arc', rateSpread: 0.04, gain: 0.25, antiSpam: 1, caption: 'Distant panic' }],
+];
+export const streetPanicGlassCue = streetPanicCues[0]!;
+export const streetPanicScreamCue = streetPanicCues[1]!;
+export const streetPanicChaosCues = streetPanicCues.slice(2);
 /** The layered stem loops of a level's `music-<level>` bank at its tempo (`LevelMusic.stems`). */
 export function stemCues(level: string, bpm: number, transpose = 0, flatEvery = 0): CueSpec[] {
   return musicLayers.map((layer, i) => [
