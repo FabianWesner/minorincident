@@ -10,8 +10,8 @@ export const levelSeams = {
   runtimeFields: runtimeFieldSeams,
   campaignEntries: {
     finaleStart: {
-      source: 'L8', destination: 'L10',
-      reason: 'The standalone finale starts with the zoo campaign arsenal before the crossing strips it, retaining the rocket launcher in the lost-weapons history.',
+      sourceLevel: 8, destinationLevel: 10,
+      reason: 'L10 standalone entry starts from L8’s zoo campaign arsenal before the crossing strips it, retaining the rocket launcher in the lost-weapons history.',
     },
   },
   entityFields: {

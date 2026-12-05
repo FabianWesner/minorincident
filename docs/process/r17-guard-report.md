@@ -95,3 +95,12 @@ The differential replay completed with **12/12 cases identical**, using `--stric
 | L4 | low | retry | 120 | identical |
 
 This proves the ten changed cases differ only by the two intended identifier strings at every sampled tick, in both core and full state. The authorized replacement hashes are being generated with the production fingerprint runner; only these ten cases will be replaced in the baseline, in a separate commit.
+
+## Final lane checkpoint
+
+- Proven rename cases re-recorded separately in `dcb2cc5b`: exactly L1 complete/retry on both tiers and all six L4 cases changed; other 50 cases retain their hashes. Production replay output `/private/tmp/r17-approved-renames.json` equals the updated baseline for all 12 L1/L4 cases.
+- Restored L10 strict fingerprints: **6/6 identical** to the unchanged baseline (`/private/tmp/r17-l10-preserved.log`). Its explicit catalogue entry uses the existing numeric-level convention (`sourceLevel: 8`, `destinationLevel: 10`), with a campaign reason naming L8 and L10. No predecessor or offset is used.
+- Combined fingerprint evidence: 60/60 (unchanged earlier cases, repaired L7/L8 12/12, approved L1/L4 production replay 12/12, preserved L10 6/6). The orchestrator's combined-tree final halves remain to run after audio merges.
+- Targeted lint of the new declaration/helper/validator passes, and seam plus campaign entry tests pass 8/8. Typecheck passed after introducing the declared entry.
+- Lint still requires the orchestrator's r17-audio merge to remove the 12 known l1arc findings. No ratchet allowance or exemption was added. The full common gate is therefore not claimed green in this lane checkout.
+- The full remote run plus isolated timeout reruns, approved rename proof, fixture corrections, work and report are committed. Browser load/smoke and combined-tree common gate remain orchestrator checks as instructed.

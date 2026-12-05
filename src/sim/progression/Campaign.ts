@@ -293,7 +293,7 @@ export function precedingCampaignEntry(entry: LevelId, applyExit = false): Campa
 /** Standalone campaign entries with an explicitly declared source and destination. */
 export function declaredCampaignEntry(name: keyof typeof levelSeams.campaignEntries): CampaignSave {
   const seam = levelSeams.campaignEntries[name];
-  return startCampaign(seam.source);
+  return startCampaign(levelAt(seam.sourceLevel)!);
 }
 
 /** Preset building block: the campaign as level `from` hands it on at its exit (its preset, then its `handedOver` hook). */
