@@ -248,7 +248,7 @@ try {
         });
       if (category === 'animal-voices') ids.push('zsp-16');
       licenses.push(
-        `| ${file} | ${ids.length ? 'CC0 / CC-BY / self-made (MIT); see segment map' : 'self-made (MIT)'} | ${synthesisByCategory.get(category)?.sourcePath ?? notice(ids)} | ${hash(`${output}/${file}`)} |`,
+        `| ${file} | ${ids.length ? 'CC0 / CC-BY / self-made (MIT); see segment map' : 'self-made (MIT)'} | ${synthesisByCategory.has(category) ? `Minor Incident contributors; ${synthesisByCategory.get(category)!.sourcePath}` : notice(ids)} | ${hash(`${output}/${file}`)} |`,
       );
     }
   }
