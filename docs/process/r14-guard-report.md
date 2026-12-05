@@ -29,3 +29,7 @@
 - The previously recorded 60/60 fingerprints precede the remaining mechanical reversions; repeat both halves sequentially before completion. No baseline changes are authorized or made.
 
 No new runtime seam or one-level behavior was introduced. The existing vehicleDamageModel seam is explicitly entity-dispatched; its runtime dispatch is unchanged.
+
+## Ownership discovery follow-up
+
+Merged main's survivor-lane result (`73ef88c2`). Deduplicated recursive expected/actual type-pair traversal per level within each ownership inventory; repeated visits contribute the same declarations, literal values and owner to sets, so skipping them preserves discovery. The two local ownership regression files pass; both TypeScript projects and lint ratchet pass (0 errors, 118 warnings). The isolated remote rerun still timed out at the existing 30 s limit (39.40 s overall), so this is not a green remote gate. Log: `/private/tmp/r14-guard-runtime-cached.log`. Further profiling and the testApi dependency integration remain outstanding.

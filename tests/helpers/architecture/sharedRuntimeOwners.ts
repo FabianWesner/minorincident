@@ -36,7 +36,7 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
   const values = new Map<ts.Symbol, Map<string, Set<string>>>();
   const defaults = new Map<ts.Symbol, Set<string>>();
   const unattributable = new Set<string>();
-  const inventory = { checker, fields, writers, values };
+  const inventory: WriteInventory = { checker, fields, writers, values, suppliedTypes: new Map() };
   const defaultObjects = new Set<ts.Symbol>();
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.includes('/src/')) continue;
@@ -339,6 +339,7 @@ type WriteInventory = {
   fields: ReadonlyMap<ts.Symbol, string>;
   writers: Map<ts.Symbol, Set<string>>;
   values: Map<ts.Symbol, Map<string, Set<string>>>;
+  suppliedTypes: Map<string, Map<ts.Type, Set<ts.Type>>>;
 };
 
 function suppliedValue(
@@ -346,8 +347,9 @@ function suppliedValue(
   expectedRaw: ts.Type,
   actualRaw: ts.Type,
   level: string,
-  seen = new Map<ts.Type, Set<ts.Type>>(),
+  seen = inventory.suppliedTypes.get(level) ?? new Map<ts.Type, Set<ts.Type>>(),
 ): void {
+  inventory.suppliedTypes.set(level, seen);
   const { checker, fields } = inventory;
   const expected = checker.getNonNullableType(expectedRaw),
     actual = checker.getNonNullableType(actualRaw);
