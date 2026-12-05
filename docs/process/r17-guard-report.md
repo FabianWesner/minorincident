@@ -74,3 +74,24 @@ The orchestrator authorized re-recording only the proven L1/L4 string renames, i
 All 13 files containing the 16 remote timeout failures passed when rerun locally, one file at a time with `--maxWorkers=1`: 65 tests total. Logs are `/private/tmp/r17-isolated/0.log` through `12.log`. This includes the outside-wire routing file with its existing 300-second timeout. No timeout was increased.
 
 The missing flamingo skin asset is also absent locally; this is a prerequisite asset issue, not solely remote synchronization. L1/L4 differential proof is in progress, reversing only the approved identifier strings in copied snapshots and comparing both original core and full hashes against the unchanged baseline.
+
+## Approved rename proof (completed)
+
+The differential replay completed with **12/12 cases identical**, using `--strict-full --compare tests/fixtures/sim-fingerprint/base.json`. For each sample the probe obtained the copied `world.getState()` snapshot, recursively reversed only string values `delivery.confirmed` → `L1.delivered` and `retreat-bus` → `L3-bus`, then ran the unchanged `stateHash` and full SHA-256 canonical-state digest. It preserved undefined properties and did not alter keys, numbers, arrays, object shape, gameplay execution or the stored baseline. The temporary probe was removed after completion. Log: `/private/tmp/r17-rename-proof.log`.
+
+| Level | Tier | Input | Samples | Result after reversing only names |
+|---|---|---|---:|---|
+| L1 | high | empty | 16 | identical (already identical without reversal) |
+| L1 | high | complete | 57 | identical |
+| L1 | high | retry | 65 | identical |
+| L1 | low | empty | 16 | identical (already identical without reversal) |
+| L1 | low | complete | 57 | identical |
+| L1 | low | retry | 65 | identical |
+| L4 | high | empty | 16 | identical |
+| L4 | high | complete | 120 | identical |
+| L4 | high | retry | 120 | identical |
+| L4 | low | empty | 16 | identical |
+| L4 | low | complete | 120 | identical |
+| L4 | low | retry | 120 | identical |
+
+This proves the ten changed cases differ only by the two intended identifier strings at every sampled tick, in both core and full state. The authorized replacement hashes are being generated with the production fingerprint runner; only these ten cases will be replaced in the baseline, in a separate commit.
