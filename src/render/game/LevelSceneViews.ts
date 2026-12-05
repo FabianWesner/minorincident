@@ -24,8 +24,10 @@ export class LevelSceneViews {
   interactionObjectFactory() {
     return this.levelViewsFor().find(views => views.interactionObjectFactory)?.interactionObjectFactory;
   }
+  /** Entity-keyed, unlike the other slots: a damage model follows the level-owned state the vehicle carries
+   * (L9's durability floor), so Scene Lab fixtures without a scenario still show it. Seam levels: levelViewSeams. */
   vehicleDamageModel(entity: EntitySnapshot, model: Object3D) {
-    for (const views of this.levelViewsFor()) {
+    for (const views of Object.values(this.registry)) {
       const damage = views?.vehicleDamageModel?.(entity, model);
       if (damage) return damage;
     }

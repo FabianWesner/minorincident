@@ -84,13 +84,11 @@ describe('level view host', () => {
       for (const stage of ['early', 'actors', 'setup'] as const) {
         await expect(scene.add(stage), `${level} ${stage}`).resolves.toBeUndefined();
       }
-      if (level === 'L8' || level === 'L9') {
-        const apc = {
-          archetype: 'vehicle.military-apc',
-          vehicle: { floor: true },
-        } as unknown as EntitySnapshot;
-        expect(!!scene.vehicleDamageModel(apc, new Object3D()), `${level} vehicle damage seam`).toBe(level === 'L9');
-      }
+      // The damage model follows the entity's L9-owned floor state in every scenario (fixtures have none).
+      const apc = { archetype: 'vehicle.military-apc', vehicle: { floor: true } } as unknown as EntitySnapshot;
+      expect(!!scene.vehicleDamageModel(apc, new Object3D()), `${level} vehicle damage seam`).toBe(true);
+      const plain = { archetype: 'vehicle.military-apc', vehicle: {} } as unknown as EntitySnapshot;
+      expect(!!scene.vehicleDamageModel(plain, new Object3D()), `${level} no floor, no damage model`).toBe(false);
       // Setup views that read services through the host still see the current ones.
       expect(host.materials).toBeNull();
     }
