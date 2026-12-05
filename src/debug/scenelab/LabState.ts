@@ -1,4 +1,4 @@
-import { type LevelTool } from '../../sim/level/levelTools';
+import { type LevelTool, type LevelVehicleMotion } from '../../sim/level/levelTools';
 /** Per-scene probe ledgers and authored actor state shared by Scene Lab services. */
 import { Mesh, Object3D, Raycaster, Vector3, type SkinnedMesh } from 'three';
 import { AssetRegistry } from '../../render/assets/registry';
@@ -39,12 +39,7 @@ export class LabState {
   readonly actors = new Map<string, LabActor>();
   readonly vehicles = new Map<string, number>();
   /** `trace`: per-frame vehicle samples (frame, x, y, z, yaw deg, pitch/roll deg of the presented body, ground under it). */
-  vehicleMotion = new Map<
-    string,
-    {
-      yaw: number;
-      yawRateMaxDegS: number;
-      overlaps: number;
+  vehicleMotion = new Map<string, LevelVehicleMotion & {
       ride?: LevelTool<'truck-ride-state'>;
       tiltMaxDeg?: number;
       tiltFrame?: number;
@@ -54,8 +49,7 @@ export class LabState {
       firstDarkFrame?: number;
       x?: number;
       z?: number;
-    }
-  >();
+    }>();
   vehicleTrack = new Map<string, number[][]>();
   camera: CameraSpec | null = null;
   /** Frames in which a building/prop placement was drawn from a coarser stand-in mesh than its selected LOD band (lod-pop). */

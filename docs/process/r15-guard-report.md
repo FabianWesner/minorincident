@@ -1,0 +1,29 @@
+# R15 Guard report
+
+## R15-1 — level-owned type relations
+
+`tests/helpers/architecture/levelOwnedReads.ts` now runs one contextual relation pass over expressions, plus explicit relations for `satisfies`, assertions, assignments and initialized class properties. It unwraps nested assertions to the original source expression. Structural flow checking visits properties, generic arguments and numeric array/tuple elements with a type-pair visited set and a depth cap of four. Augmented `MethodSignature` names join the existing receiver guard.
+
+The review matrix moved from 4/21 caught and 17/21 missed to all 17 missed forms failing in fixtures. Those cover assertions (including `as unknown as` and indexed `Record` reads), assignments, class properties, concise arrow results, nested holders, arrays, tuples, generic arguments, `Map.set`, and an annotated lib callback. The existing assertion controls (`x as Actor`, `x as unknown as Actor`, `as const`) remain green. Existing copy/rest negatives remain green; the original R14 probe fixture is retained and still checks its prior false-positive cases.
+
+The stronger pass initially found a live Scene Lab flow at `src/debug/scenelab/SceneLab.ts`: L2's `truck-ride-install` callback returned an L2-local shape with common vehicle telemetry fields. The existing `truck-ride-install` LevelTool is declared in `runtimeFieldSeams`. I moved the common `yaw`, `yawRateMaxDegS` and `overlaps` contract, plus its existing typed ride payload, into `LevelVehicleMotion` / `LevelVehicleRideMotion` in `levelTools.ts`; both LabState and L2 now consume those shared types. The three common telemetry fields are listed in the neutral runtime data catalog with reasons. Runtime behavior is unchanged; both fingerprint halves are identical.
+
+## R15-m1 — LevelSceneViews registry dispatch
+
+The view-seam test now finds every AST reference to `this.registry` in `LevelSceneViews.ts` outside `levelViewsFor`, independent of whether the method uses `for…of`, `.find`, `.some`, `Object.entries`, or a helper. Each owning method must have a `LevelViews.<method>` seam with `dispatch: 'entity'`. Current owner: `vehicleDamageModel`.
+
+## Validation
+
+- Architecture suite: 36/36 tests in 39.5 s; review baseline was 35/35 in 23 s (about +16.5 s).
+- `npx tsc --noEmit -p tsconfig.json`: pass.
+- `npx tsc --noEmit -p tsconfig.sim.json`: pass.
+- `npm run -s lint`: 0 errors, 118 warnings.
+- `node --import tsx tools/qa/lint-ratchet.ts`: pass (max-lines 1; max-lines-per-function 117).
+- Local engine/shared suite: 81/81 files, 369/369 tests in 295 s. The first run exposed the sparse checkout's omitted but tracked `assets/inf.flamingo/model.skin.glb`; materializing the exact `origin/main` file made its flamingo test pass, and the full rerun passed.
+- Fingerprints, strict full compare: L1–L5 30/30 identical; L6–L10 30/30 identical.
+- The prescribed remote command (`sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=2`) could not be admitted: no healthy Hetzner runner is provisioned. The wrapper's local admission policy excludes `tests/engine` and `tests/shared`, so the 369-test local run above used direct Vitest. Remote execution remains outstanding for the orchestrator's gate.
+- Browser QA needed: none for this guard and type-contract change; no rendered scene code changed.
+
+## Status
+
+R15-1 and R15-m1 are implemented, fixtures are green, and all locally available common checks pass. The report is committed with the lane. The remote engine/shared runner check is still pending because the runner pool is unavailable.

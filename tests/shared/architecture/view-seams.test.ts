@@ -21,21 +21,21 @@ test('one-level LevelViewConfig booleans are ratcheted (short justified allowlis
   ).toEqual([]);
 });
 
-test('registry-wide LevelViews dispatch is declared and limited to entity-keyed slots', () => {
+test('registry access outside levelViewsFor is declared and limited to entity-keyed slots', () => {
   expect(Object.values(levelViewSeams).every(seam => seam.dispatch === 'entity' || seam.dispatch === 'level')).toBe(true);
   const source = architectureSourceFile('src/render/game/LevelSceneViews.ts');
-  const registryLoops: string[] = [];
+  const registryMethods: string[] = [];
   function visit(node: ts.Node): void {
-    if (ts.isForOfStatement(node) && node.expression.getText(source).includes('Object.values(this.registry)')) {
+    if (ts.isPropertyAccessExpression(node) && node.getText(source) === 'this.registry') {
       let owner: ts.Node | undefined = node.parent;
       while (owner && !(ts.isMethodDeclaration(owner) || ts.isMethodSignature(owner))) owner = owner.parent;
-      if (owner && ts.isMethodDeclaration(owner) && ts.isIdentifier(owner.name)) registryLoops.push(owner.name.text);
+      if (owner && ts.isMethodDeclaration(owner) && ts.isIdentifier(owner.name) && owner.name.text !== 'levelViewsFor') registryMethods.push(owner.name.text);
     }
     ts.forEachChild(node, visit);
   }
   visit(source);
-  expect(registryLoops).toEqual(['vehicleDamageModel']);
-  for (const slot of registryLoops)
+  expect(registryMethods).toEqual(['vehicleDamageModel']);
+  for (const slot of registryMethods)
     expect(levelViewSeams[`LevelViews.${slot}` as keyof typeof levelViewSeams].dispatch).toBe('entity');
 });
 

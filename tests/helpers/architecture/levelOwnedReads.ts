@@ -11,7 +11,7 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     function collect(node: ts.Node): void {
       if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name) && node.body) {
         function members(child: ts.Node): void {
-          if (ts.isPropertySignature(child) && ts.isInterfaceDeclaration(child.parent) && ts.isIdentifier(child.name)) augmentedNames.add(child.name.text);
+          if ((ts.isPropertySignature(child) || ts.isMethodSignature(child)) && ts.isInterfaceDeclaration(child.parent) && ts.isIdentifier(child.name)) augmentedNames.add(child.name.text);
           ts.forEachChild(child, members);
         }
         members(node.body);
@@ -45,22 +45,62 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     function reportDropped(node: ts.Node): void {
       failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> type-dropping level flow`);
     }
+    const levelTypeCache = new Map<ts.Type, boolean>(), typeIds = new Map<ts.Type, number>();
+    function typeId(type: ts.Type): number {
+      let id = typeIds.get(type);
+      if (id === undefined) { id = typeIds.size; typeIds.set(type, id); }
+      return id;
+    }
+    function containsLevelProperty(type: ts.Type, seen = new Set<ts.Type>(), depth = 0): boolean {
+      type = checker.getNonNullableType(type);
+      if (depth > 4 || seen.has(type)) return false;
+      if (levelTypeCache.has(type)) return levelTypeCache.get(type)!;
+      seen.add(type);
+      for (const candidate of checker.getPropertiesOfType(type)) {
+        const root = architectureRootSymbol(checker, candidate);
+        if ((root.declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/')) || containsLevelProperty(checker.getTypeOfSymbolAtLocation(candidate, source), seen, depth + 1)) {
+          levelTypeCache.set(type, true); return true;
+        }
+      }
+      const args = type.flags & ts.TypeFlags.Object && (type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference ? checker.getTypeArguments(type as ts.TypeReference) : [];
+      if (args.some(argument => containsLevelProperty(argument, seen, depth + 1))) { levelTypeCache.set(type, true); return true; }
+      levelTypeCache.set(type, false); return false;
+    }
     function isUsedAsProperty(node: ts.Node): boolean {
       let parent = node.parent;
       while (ts.isParenthesizedExpression(parent)) parent = parent.parent;
       return ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent);
     }
-    function checkFlow(node: ts.Node, sourceType: ts.Type, target: ts.Type): void {
-      target = target.flags & ts.TypeFlags.TypeParameter ? checker.getBaseConstraintOfType(target) ?? target : target;
-      for (const sourceProperty of checker.getPropertiesOfType(checker.getNonNullableType(sourceType))) {
+    function checkFlow(node: ts.Node, sourceType: ts.Type, target: ts.Type, seen = new Set<string>(), depth = 0): void {
+      if (!containsLevelProperty(sourceType)) return;
+      sourceType = checker.getNonNullableType(sourceType);
+      target = checker.getNonNullableType(target.flags & ts.TypeFlags.TypeParameter ? checker.getBaseConstraintOfType(target) ?? target : target);
+      const key = `${typeId(sourceType)}:${typeId(target)}`;
+      if (seen.has(key) || depth > 4) return;
+      seen.add(key);
+      for (const sourceProperty of checker.getPropertiesOfType(sourceType)) {
         const rooted = architectureRootSymbol(checker, sourceProperty);
         const levelOwned = (rooted.declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/'));
         if (!levelOwned) continue;
-        const targetProperty = checker.getPropertyOfType(checker.getNonNullableType(target), sourceProperty.name);
-        const targetIsLevelOwned = targetProperty && (architectureRootSymbol(checker, targetProperty).declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/'));
+        const namedTargetProperty = checker.getPropertyOfType(target, sourceProperty.name);
+        const indexType = checker.getIndexTypeOfType(target, ts.IndexKind.String);
+        const targetProperty = namedTargetProperty ?? (indexType && !(indexType.flags & (ts.TypeFlags.Unknown | ts.TypeFlags.Any)) ? indexType : undefined);
+        const targetIsLevelOwned = namedTargetProperty && (architectureRootSymbol(checker, namedTargetProperty).declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/'));
         if (targetProperty && !targetIsLevelOwned)
           failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> shadowed ${sourceProperty.name}`);
       }
+      const sourceProperties = checker.getPropertiesOfType(sourceType);
+      for (const sourceProperty of sourceProperties) {
+        const targetProperty = checker.getPropertyOfType(target, sourceProperty.name);
+        if (!targetProperty) continue;
+        checkFlow(node, checker.getTypeOfSymbolAtLocation(sourceProperty, node), checker.getTypeOfSymbolAtLocation(targetProperty, node), seen, depth + 1);
+      }
+      const sourceArgs = sourceType.flags & ts.TypeFlags.Object && (sourceType as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference ? checker.getTypeArguments(sourceType as ts.TypeReference) : [];
+      const targetArgs = target.flags & ts.TypeFlags.Object && (target as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference ? checker.getTypeArguments(target as ts.TypeReference) : [];
+      if (sourceArgs.length && targetArgs.length) sourceArgs.forEach((type, i) => { if (targetArgs[i]) checkFlow(node, type, targetArgs[i]!, seen, depth + 1); });
+      const sourceElement = checker.getIndexTypeOfType(sourceType, ts.IndexKind.Number);
+      const targetElement = checker.getIndexTypeOfType(target, ts.IndexKind.Number);
+      if (sourceElement && targetElement) checkFlow(node, sourceElement, targetElement, seen, depth + 1);
     }
     function propertyName(name: ts.PropertyName | ts.BindingName): string | undefined {
       if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return name.text;
@@ -107,26 +147,33 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
         if (candidate && !(architectureRootSymbol(checker, candidate).declarations ?? []).some(item => item.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/'))) reportDropped(node);
       }
     }
+    // eslint-disable-next-line max-lines-per-function -- one AST visit keeps relation checks and ownership reads in a single checker pass.
     function visit(node: ts.Node): void {
-      if (ts.isSatisfiesExpression(node)) checkFlow(node.expression, checker.getTypeAtLocation(node.expression), checker.getTypeFromTypeNode(node.type));
-      if (ts.isReturnStatement(node) && node.expression) {
-        const contextual = checker.getContextualType(node.expression);
-        if (contextual) checkFlow(node.expression, checker.getTypeAtLocation(node.expression), contextual);
+      const contextual = ts.isExpression(node) ? checker.getContextualType(node) : undefined;
+      if (contextual) checkFlow(node, checker.getTypeAtLocation(node), contextual);
+      if (ts.isFunctionLike(node) && contextual) {
+        const expected = checker.getSignaturesOfType(contextual, ts.SignatureKind.Call)[0];
+        if (expected) node.parameters.forEach((parameter, index) => {
+          const parameterType = parameter.type ? checker.getTypeFromTypeNode(parameter.type) : undefined;
+          const expectedType = expected.parameters[index] && checker.getTypeOfSymbolAtLocation(expected.parameters[index]!, node);
+          if (parameterType && expectedType) checkFlow(parameter, expectedType, parameterType);
+        });
       }
+      if (ts.isSatisfiesExpression(node)) checkFlow(node.expression, checker.getTypeAtLocation(node.expression), checker.getTypeFromTypeNode(node.type));
+      if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
+        let value: ts.Expression = node.expression;
+        while (ts.isAsExpression(value) || ts.isTypeAssertionExpression(value)) value = value.expression;
+        checkFlow(node, checker.getTypeAtLocation(value), checker.getTypeFromTypeNode(node.type));
+      }
+      if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken)
+        checkFlow(node.right, checker.getTypeAtLocation(node.right), checker.getTypeAtLocation(node.left));
+      if (ts.isPropertyDeclaration(node) && node.initializer)
+        checkFlow(node.initializer, checker.getTypeAtLocation(node.initializer), checker.getTypeAtLocation(node.name));
       if (ts.isPropertyAccessExpression(node)) {
         check(node, checker.getSymbolAtLocation(node.name));
         checkGenericReceiver(node);
       }
-      if (ts.isVariableDeclaration(node) && node.initializer && node.type)
-        checkFlow(node.initializer, checker.getTypeAtLocation(node.initializer), checker.getTypeFromTypeNode(node.type));
       if (ts.isCallExpression(node)) {
-        const signature = checker.getResolvedSignature(node);
-        node.arguments.forEach((argument, index) => {
-          const parameter = signature?.parameters[index], declaration = parameter?.valueDeclaration;
-          const parameterFile = declaration?.getSourceFile().fileName.replaceAll('\\', '/');
-          if (parameter && declaration && ts.isParameter(declaration) && declaration.type && parameterFile?.includes('/src/') && !signature?.typeParameters?.length)
-            checkFlow(argument, checker.getTypeAtLocation(argument), checker.getTypeOfSymbolAtLocation(parameter, node));
-        });
         const genericSignatures = checker.getTypeAtLocation(node.expression).getCallSignatures();
         for (const genericSignature of genericSignatures.filter(candidate => candidate.typeParameters?.length)) {
           for (const typeParameter of genericSignature.typeParameters ?? []) {
@@ -171,7 +218,19 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
       }
       if (ts.isElementAccessExpression(node)) {
         const key = checker.getTypeAtLocation(node.argumentExpression);
-        if (key.isStringLiteral()) check(node, property(node.expression, key.value));
+        if (key.isStringLiteral()) {
+          const named = property(node.expression, key.value);
+          if (named) check(node, named);
+          else {
+            const receiver = checker.getTypeAtLocation(node.expression), index = checker.getIndexTypeOfType(checker.getNonNullableType(receiver), ts.IndexKind.String);
+            let original: ts.Expression = node.expression;
+            while (ts.isAsExpression(original) || ts.isTypeAssertionExpression(original) || ts.isParenthesizedExpression(original)) original = original.expression;
+            const originalProperty = checker.getPropertyOfType(checker.getNonNullableType(checker.getTypeAtLocation(original)), key.value);
+            if (index && originalProperty && (architectureRootSymbol(checker, originalProperty).declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/')))
+              failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> shadowed ${key.value}`);
+            else if (index && containsLevelProperty(receiver)) checkFlow(node, receiver, index);
+          }
+        }
         else if (key.flags & ts.TypeFlags.Any || key.flags & ts.TypeFlags.StringLike || key.isUnion() && key.types.some(part => part.isStringLiteral() && property(node.expression, (part as ts.StringLiteralType).value))) {
           const receiverType = checker.getTypeAtLocation(node.expression);
           if (hasLevelField(receiverType)) reportDropped(node);
@@ -209,7 +268,7 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     }
     visit(source);
   }
-  return failures;
+  return [...new Set(failures)];
 }
 export function singleOwnerInvocations(program: ts.Program, seams: Readonly<Record<string, { invocationFile?: string; reason?: string }>>): Map<ts.Symbol, string> {
   const owners = entityFieldWriters(program, true);

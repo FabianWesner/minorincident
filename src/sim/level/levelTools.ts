@@ -2,6 +2,14 @@
 import { levelPackages } from './levelRegistry';
 /** Node tools have no build flag; public browser builds strip the tool ports. */
 export const levelToolingEnabled = typeof __QA_HOOKS__ === 'undefined' || __QA_HOOKS__;
+
+/** Shared pose and motion measurements that level-owned Scene Lab tools may contribute. */
+export interface LevelVehicleMotion {
+  yaw: number;
+  yawRateMaxDegS: number;
+  overlaps: number;
+}
+export type LevelVehicleRideMotion = LevelVehicleMotion & { ride: LevelTool<'truck-ride-state'> };
 // Packages augment this map with their actual public tool capabilities.
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelTools {}
