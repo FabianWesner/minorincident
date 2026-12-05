@@ -2,34 +2,28 @@
 
 ## Changes
 
-- **R13-1:** `sharedLevelReads()` resolves object binding elements from the binding-pattern type, including `for...of`, nested, and assignment destructuring. Assignment targets are resolved through the containing destructuring assignment's right-hand type. The existing negative fixture asserts each reported source line and covers object-rest and spread-copy reads; its catch count is 12 (7 prior shapes + 3 reported shapes + rest and spread copies). The shared simulation and single-owner checks remain clean.
-- **R13-3:** `Campaign.creditsSurvivors()` has no L8 fallback. L8 supplies its ordinary roster through `LevelCampaign.creditsSurvivors`; L9's declared seam supplies the crossing roster when present. The registry checks later packages first so L9 can override L8 without shared code naming a level. The seam reason records that precedence. `no-level-identity` recognizes case-insensitive `.LN`, `['LN']`, and `results.LN` member names; fixtures cover identifier and computed access.
-- **R13-m2:** the runtime-field-owners test now resolves every `src/levels/` runtime catalogue key to its level file, type declaration (including module augmentations), and member path. Catalogue entries remain checked even though shared-owner auditing excludes level-declared fields.
-- **R13-m5:** moved `architectureSupport.ts` into `tests/helpers`; architecture tests import the helper from there. Tests and the support module now import concern scanners and catalogues directly, and the `levelSeamScanner` and `levelCapabilities` compatibility barrels were removed. The duplicate literal-value implementation and recursive source walkers are consolidated in `typescriptLiteralValues.ts` and `walkFiles.ts`.
-- Extending the identity lint exposed two existing L7 reads in the shared threat observer. L7 and L10 now contribute their samples through the existing per-level threat-sample hooks.
+- **R13-1:** `sharedLevelReads` resolves object bindings by their pattern type and assignment targets by their right-hand source type, including nested and array patterns. It scans literal computed keys and the members copied by spread and rest, including union variants. Negative fixtures exercise the reviewer's for-of, nested and assignment probes independently, plus literal keys, rest, spread, nested assignments and union copies. The same shapes are checked against the single-owner invocation-file rule. Both live read checks pass without a copy allowlist.
+- Existing generic copying sites were narrowed or restructured. The Scene Lab validates its combined actor list and attaches it to the already detached scene snapshot; the debug API extends fresh result objects. The infected pool deep-copies its brain as part of the existing snapshot operation, then removes the transient fields from the detached copy. A regression fixture compares the corpse snapshot with the previous construction, including L10-owned data. The shared mission emitter now accepts only shared mission events, which are the events it emits; the neutral-data catalogue follows the renamed type. Campaign calculations take only the fields they use, and checkpoint serialization omits `levelResume` at the JSON boundary; a fixture checks the previous compact bytes.
+- **R13-3:** L8 implements the declared `LevelCampaign.creditsSurvivors` seam for its own result roster; L9's existing seam takes precedence because the shared fold checks later registered packages first. The catalogue declares both owners and explains the order. The shared campaign code no longer names L8. The level-identity rule catches case-insensitive dot and literal computed members, including `results.L8`, and literal keys in property signatures. Negative fixtures also cover level service members and signature keys.
+- The redundant L10 `thrownFall` damage-event augmentation was removed. Its existing `infected.throw-fall` action ID is interpreted inside L10's declared crowd-impact seam, so no shared level-specific branch or new shared field is introduced. An infected AI fixture verifies that an ordinary same-faction projectile is rejected and the landing hit is admitted.
+- **R13-m2:** the runtime-field-owners check resolves every `src/levels/` catalogue key to its level file, type and member. Fixtures reject missing files, types and fields, including a shared base field that cannot substitute for a deleted augmentation.
+- **R13-m5:** `tests/shared/architectureSupport.ts` moved to `tests/helpers` and its fixtures, view analysis, policy checks, sentinel checks and contract bindings were split into concern helpers. Concern scanners and catalogues are imported directly; the `levelSeamScanner` and `levelCapabilities` barrels were removed. The duplicate literal-value readers and recursive file walkers were consolidated. The affected negative-fixture suites and the complete architecture suite pass.
+- The expanded identity lint also exposed L7 reads in the shared threat observer. L7 and L10 now contribute their observations through the existing level-owned threat-sample hook.
 
 ## Validation
 
-- `npx tsc --noEmit -p tsconfig.json` — passed.
-- `npx tsc --noEmit -p tsconfig.sim.json` — passed.
-- `npm run -s lint` — 0 errors (118 warnings).
-- `node --import=tsx tools/qa/lint-ratchet.ts` — passed: 1,944 files, 0 errors; ratchet within limits. The required `npx tsx` invocation could not open its IPC socket in this sandbox (`EPERM`), so the same script was run directly through the tsx loader.
-- `npx vitest run tests/shared/architecture` — 9 files, 27/27 tests passed.
-- Campaign credits and focused guard fixtures — 4 files, 9/9 tests passed.
-- Fingerprints, sequential halves: L1–L5 30/30 identical; L6–L10 30/30 identical.
-- Local `npx vitest run tests/engine tests/shared --maxWorkers=2` — 78/79 files passed, 357/358 tests passed. The one failure is `tests/shared/render-contracts.test.ts`: `assets/inf.flamingo/model.skin.glb` is absent from this worktree (`ENOENT`).
-- Required remote suite, `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared`, could not start: no healthy Hetzner runner is available. The runner's Mac fallback rejects these test roots. Provisioning a cloud runner was not done in this lane.
-- `git merge origin/main` was attempted. `HEAD` already contains `origin/main` (`merge-base` equals `origin/main`), but Git could not write `ORIG_HEAD.lock` under the read-only worktree metadata directory.
+- `git merge origin/main` — already up to date before the final gates.
+- `npx tsc --noEmit -p tsconfig.json` and `npx tsc --noEmit -p tsconfig.sim.json` — passed.
+- `npm run -s lint` — 0 errors, 118 warnings; `npx tsx tools/qa/lint-ratchet.ts` — passed (1,950 files).
+- `npx vitest run tests/shared/architecture --maxWorkers=4` — 9 files, 27/27 tests passed.
+- `npx vitest run tests/tools/qa-drivers.test.ts --maxWorkers=2` — 8/8 passed. Infected pool and infected AI focused suites — 7/7 passed; save progression — 13/13 passed.
+- Sequential `npx tsx tools/sim-runner/fingerprint.ts --levels L1,L2,L3,L4,L5 --strict-full --compare tests/fixtures/sim-fingerprint/base.json` and the same command for L6,L7,L8,L9,L10 — 30/30 identical in each half. The baseline was not changed.
+- `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=2` — 79 files, 358/358 tests passed. L4 outside-wire completed in 250 s. An earlier loaded run timed out and lacked a tracked Flamingo asset; the asset was restored from the unchanged HEAD blob before the successful full run.
+- Headless WebGL2 Scene Lab load of `tests/scenes/catalog/l10-e1-crash.json`, one frame at high and low tiers, passed both; it exercises the authored encounter actor composition.
 
 ## Browser QA needed
 
 - `npm run scene:gate`
 - `npm run playtest -- --levels L7,L10`
 
-The sandbox has no browser listener, so these browser checks were not run.
-
-## Remaining
-
-The remote suite was retried after a runner became available: 68/79 files and 346/358 tests passed. Eleven tests timed out under load, including L4 outside-wire, and the Flamingo test failed because `assets/inf.flamingo/model.skin.glb` is absent. Timed-out files still require isolated reruns. The report and initial changes were committed in `04c14a91` and `183ef545`.
-
-Further audit found that direct spread/rest copies are not themselves checked: the fixture reads a property after copying it. The support module also remains a 684-line monolith despite its relocation. R13-1 and R13-m5 therefore remain incomplete and need implementation and negative fixtures before the final gate.
+These broader browser checks have not been run by this lane. They are separate from the required R13 common gates above.

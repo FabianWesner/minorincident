@@ -485,7 +485,7 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
   )
     return false;
   const history = [...save.ownedActions, ...(lostWeapons(save) ?? [])];
-  const prefix = { ...save, ownedActions: history, upgrades: [] as string[] };
+  const prefix = { pending: save.pending, completedLevels: save.completedLevels, ownedActions: history, upgrades: [] as string[] };
   for (const id of save.upgrades) {
     if (
       !upgrades[id].prerequisites.every(p => meetsPrerequisite(prefix, p)) ||
@@ -531,11 +531,13 @@ const checkpointPrefix = 'minor-incident.checkpoint1:';
  * copy synchronously, without deflating both copies in the gameplay frame. */
 function checkpointRecord(save: CampaignSave): string | undefined {
   if (!save.levelResume) return;
-  const { levelResume, ...campaign } = save;
-  const { current, checkpoint, ...view } = levelResume;
+  const { current, checkpoint, ...view } = save.levelResume;
   const snapshot = JSON.stringify(current);
   if (snapshot.length < 32768 || (current !== checkpoint && snapshot !== JSON.stringify(checkpoint))) return;
-  return `${checkpointPrefix}[${JSON.stringify(campaign)},${JSON.stringify(view)},${snapshot}]`;
+  const campaign = JSON.stringify(save, function (this: unknown, key, value: unknown) {
+    return this === save && key === 'levelResume' ? undefined : value;
+  });
+  return `${checkpointPrefix}[${campaign},${JSON.stringify(view)},${snapshot}]`;
 }
 /** Keep small/legacy saves readable; full finale snapshots need lossless storage compression.
  * Binary strings are valid localStorage values and avoid base64's extra size. */

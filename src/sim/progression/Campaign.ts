@@ -132,7 +132,7 @@ export function validRacks(save: CampaignSave, racks: CampaignSave['racks'], lev
       r.every(id => save.ownedActions.includes(id)),
   );
 }
-export function meetsPrerequisite(save: CampaignSave, id: string): boolean {
+export function meetsPrerequisite(save: Pick<CampaignSave, 'pending' | 'completedLevels' | 'upgrades' | 'ownedActions'>, id: string): boolean {
   return id.startsWith('level.')
     ? (save.pending?.level ?? save.completedLevels) >= Number(id.at(-1))
     : save.upgrades.includes(id) || save.ownedActions.includes(id);
@@ -177,7 +177,7 @@ export function modifiers(save: Pick<CampaignSave, 'upgrades'>): Modifiers {
   return m;
 }
 /** Weighted stats + owned weapon tiers + abilities; neither rack order nor unused slots inflate power. */
-export function powerScore(save: CampaignSave): number {
+export function powerScore(save: Pick<CampaignSave, 'upgrades' | 'ownedActions'>): number {
   const m = modifiers(save);
   return Math.round(
     100 +
@@ -208,7 +208,7 @@ export function gearTier(save: CampaignSave): GearTier {
   // A scripted loss removes combat weapons, not the courier's earned clothing. Its existing
   // loss history also keeps old saves and the standalone preset on the same outfit tier.
   const lost = lostWeapons(save);
-  const score = powerScore(lost ? { ...save, ownedActions: [...new Set([...save.ownedActions, ...lost])] } : save);
+  const score = powerScore(lost ? { upgrades: save.upgrades, ownedActions: [...new Set([...save.ownedActions, ...lost])] } : save);
   return score < 240 ? 0 : score < 400 ? 1 : score < 500 ? 2 : score < 640 ? 3 : 4;
 }
 /** The level numbers whose first completion runs the shared reward flow: the levels without a direct hand-over. */

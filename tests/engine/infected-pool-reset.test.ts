@@ -3,6 +3,8 @@ import { afterEach, expect, test } from 'vitest';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { canonicalJson } from '../../src/sim/world/stateHash';
 import type { EntitySnapshot } from '../../src/sim/world/types';
+import { cloneData } from '../../src/core/clone';
+import { dropPath } from '../../src/core/dropPath';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -72,4 +74,23 @@ test('pool reuse: a human brain draws from its own new identity, not from the pr
   expect(reused.map(speed)).toEqual(fresh.map(speed));
   // Infected spawned together never share a speed (each brain is keyed by its own spawn ordinal).
   expect(new Set(fresh.map(b => b!.human!.runSpeed)).size).toBe(3);
+  const world = await arena();
+  const actor = spawn(world, 'runner', 7);
+  actor.infected!.recoverAt = -2;
+  actor.infected!.path = [1, 2, 3];
+  actor.infected!.megaPhase = 2;
+  actor.infected!.megaRocketIds = [4, 9];
+  const expected = cloneData({
+    ...actor, locomotion: undefined, motion: undefined,
+    combat: { ...actor.combat!, reaction: undefined },
+    infected: { ...actor.infected!, human: undefined, path: [], recoverAt: -1 },
+  });
+  expected.corpse = true;
+  delete expected.locomotion;
+  delete expected.motion;
+  delete expected.combat!.reaction;
+  delete expected.infected!.human;
+  dropPath(expected.infected!, 'path');
+  world.systems.infected!.settle(actor);
+  expect(canonicalJson(world.entities.get(actor.id))).toBe(canonicalJson(expected));
 }, 60_000);

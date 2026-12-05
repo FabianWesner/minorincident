@@ -16,7 +16,7 @@ export function logSelectionFallback(from: string, to: string, reason: string): 
 }
 
 /** Restore indices directly: selecting a boundary loadout must not spend ammo or start a swap cooldown. */
-export function restoreSelectedAction(loadout: Loadout, save: CampaignSave): string {
+export function restoreSelectedAction(loadout: Loadout, save: Pick<CampaignSave, 'selectedAction' | 'ownedActions'>): string {
   const previous = save.selectedAction;
   const entries = (['LEFT', 'RIGHT'] as const).flatMap(side =>
     loadout.state[side].rack.map((slot, index) => ({ side, index, id: slot.id })),

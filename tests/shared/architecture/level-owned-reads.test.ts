@@ -34,11 +34,19 @@ export const g=(x:Actor)=>{const key='mega' as const; return x[key]};
 export function h(xs: Actor[]) { for (const { mega } of xs) void mega; }
 export const i=(x:Actor)=>{const { infected: { mega } } = {infected:x}; return mega};
 export const j=(x:Actor)=>{let mega=0; ({mega}=x); return mega};
-export const k=(x:Actor)=>{const {...rest}=x; return rest.mega};
-export const l=(x:Actor)=>({...x}).mega;`);
+export const k=(x:Actor)=>{const {...rest}=x; return rest};
+export const l=(x:Actor)=>({...x});
+export const m=(x:Actor)=>{let value: boolean | undefined; ({ infected: { mega: value } } = { infected: x }); return value};
+export const n=(x:Actor)=>{let rest: Partial<Actor> = {}; ({ ...rest } = x); return rest};
+export const o=(x:Actor)=>{let value: boolean | undefined; let rest: Partial<Actor> = {}; ({ mega: value, ...rest } = x); return [value, rest]};
+export const p=(x:Actor)=>{const { ['mega']: value } = x; return value};
+export const q=(x:Actor)=>{let value: boolean | undefined; ({ ['mega']: value } = x); return value};
+export const r=(xs:Actor[])=>{let value: boolean | undefined; ([{ mega: value }] = xs); return value};
+export const s=(x:Actor | { other: number })=>({...x});`);
     const violations = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']));
-    expect(violations).toHaveLength(12);
-    for (const line of [10, 11, 12]) expect(violations.some(failure => failure.includes(`/read.ts:${line} `)), `destructuring fixture line ${line}`).toBe(true);
+    expect(violations).toHaveLength(19);
+    for (const line of [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]) expect(violations.some(failure => failure.includes(`/read.ts:${line} `)), `read fixture line ${line}`).toBe(true);
+    expect(violations.some(failure => failure.includes('/read.ts:17 ...rest '))).toBe(false);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -60,6 +68,19 @@ test('seven original shared Mega declarations reject reads outside the declared 
     const violations = sharedLevelReads(program, invocations);
     expect(violations).toHaveLength(7);
     expect(violations.every(line => line.includes('/shared/probe.ts:'))).toBe(true);
+    writeFileSync(resolve(root, 'src/shared/shapes.ts'), `import type { Actor } from '../types';
+export function shapes(xs: Actor[], x: Actor) {
+  for (const { pursuit } of xs) void pursuit;
+  const { nested: { pursuit } } = { nested: x };
+  let value: number | undefined; ({ pursuit: value } = x);
+  const { ...rest } = x;
+  return [{ ...x }, rest, pursuit, value];
+}`);
+    const shapeProgram = architectureProgram(root, ['src/types.ts', 'src/shared/shapes.ts']);
+    const actorType = shapeProgram.getSourceFile(resolve(root, 'src/types.ts'))!.statements.find(ts.isInterfaceDeclaration)!;
+    const shapeFields = shapeProgram.getTypeChecker().getTypeAtLocation(actorType).getProperties();
+    const shapeFailures = sharedLevelReads(shapeProgram, new Map(shapeFields.map(field => [field, 'src/shared/invoke.ts'])));
+    for (const line of [3, 4, 5, 6, 7]) expect(shapeFailures.some(failure => failure.includes(`/shapes.ts:${line} `)), `shape line ${line}`).toBe(true);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
