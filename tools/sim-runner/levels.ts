@@ -5,8 +5,8 @@ import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { CampaignSave } from '../../src/sim/progression/Campaign';
 import { loadLevel, LevelRunStopped, type LevelRunHooks } from './load';
 import type { MissionResult } from '../../src/sim/missions/types';
-import type { L3StreetChoice } from '../qa/acceptance/levels/L3/bot';
-import type { CureRegionTiming } from '../qa/acceptance/levels/L10/runner';
+import type { BotOptions } from '../../src/debug/bot/contract';
+import type { RegionTiming } from './types';
 import { levelQa } from '../qa/acceptance/levels/registry';
 import { dHypot } from '../../src/core/deterministicMath';
 export type RunnerLevel = LevelId;
@@ -24,7 +24,7 @@ export interface LevelReport {
   runovers?: number;
   smashed?: number;
   maxConcurrentInfected?: number;
-  regions?: CureRegionTiming[];
+  regions?: RegionTiming[];
   /** Whole-run count: the bounded event log can evict release before credits finish. */
   cureReleases?: number;
   time: number;
@@ -53,7 +53,7 @@ export async function runLevel(
   policy: CompletionPolicy,
   seed: number,
   maxSeconds = levelQa(level).native.maxSeconds,
-  street: L3StreetChoice = 'auto',
+  street: NonNullable<BotOptions['street']> = 'auto',
   campaign?: CampaignSave,
   onComplete?: (world: SimWorld, result: MissionResult) => void,
   props: -4 | 0 | 4 = 0,

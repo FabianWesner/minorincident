@@ -43,3 +43,42 @@ export class L7Probe implements LevelProbe {
     countFollowerAlarms(ctx);
   }
 }
+
+import assert from 'node:assert/strict';
+import { loadLevel } from '../../../../sim-runner/load';
+import { SimObserver } from '../../../accept/observer';
+
+/** Regression for stale requested velocity and paused-story escort accounting. */
+export async function verifyFixtures(): Promise<void> {
+const world = await loadLevel('L7', 1, undefined, 0, { quality: 'low' });
+  try {
+    // A blocked courier retains an old movement request. Only real position
+    // changes can qualify escort walking or suppress stationary-wait time.
+    world.update = () => {
+      world.tick++;
+  };
+    const player = world.entities.get(1)!,
+      follower = world.entities.get(new L7Probe().fixtureActorId(world, 0)!)!;
+    player.survivor!.velocity.x = 4.5;
+    follower.transform.x = player.transform.x - 12;
+    follower.civilian!.state = 'calm';
+    follower.motion = { velocity: { x: 4.4, z: 0 }, speed: 4.4, moving: true, distance: 0 };
+    const observer = new SimObserver(world, 'L7', { acceptance: false, quality: 'low' });
+    for (let i = 0; i < 60; i++) world.update();
+    const first = observer.finishThreat();
+    assert(
+      first.phases.every(p => p.followerSpeeds.length === 0),
+      'stale requested velocity is not walking',
+    );
+    assert.equal(first.followerWait.stationaryFarTicks, 60, 'physically stationary waiting is measured');
+    world.storyLock = { scripted: null, skip: false };
+    for (let i = 0; i < 60; i++) world.update();
+    assert.equal(
+      observer.finishThreat().followerWait.escortTicks,
+      first.followerWait.escortTicks,
+      'cinematics are outside the escort clock',
+    );
+  } finally {
+    world.dispose();
+  }
+}

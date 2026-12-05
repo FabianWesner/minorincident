@@ -1,7 +1,7 @@
 import '../../../../../src/levels/install';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
-import { LevelFiveBot, type L5Profile } from './bot';
+import { LevelFiveBot, type L5Profile } from '../../../../../src/debug/bot/levels/L5/bot';
 import { followFrustum } from '../L3/runner';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 

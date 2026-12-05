@@ -1,4 +1,4 @@
-import { levelQa } from '../qa/acceptance/levels/registry';
+import { levelQa, levelQaPackages } from '../qa/acceptance/levels/registry';
 import type { RunnerLevel } from '../sim-runner/levels';
 /** R15 live production graph recorder. Raw multichannel WAVs stay in /tmp.
  * Run through tools/e2e-lock.sh; one headless pooled browser, sequential levels.
@@ -12,7 +12,7 @@ import { audioCues, ambienceTiers } from '../../src/data/audioCues';
 
 const mode = process.argv[2] ?? 'after';
 if (!['before', 'after'].includes(mode)) throw new Error('mode must be before or after');
-const levels = process.argv.slice(3).length ? process.argv.slice(3) : ['L1', 'L4', 'L7', 'L10'];
+const levels = process.argv.slice(3).length ? process.argv.slice(3) : levelQaPackages().filter(qa => qa.diagnostics.hiss.fire).map(qa => qa.id);
 const seconds = Number(process.env.R15_SECONDS ?? 30),
   port = Number(process.env.R15_PORT ?? 3351);
 if (port === 3300) throw new Error('Do not use shared port 3300');

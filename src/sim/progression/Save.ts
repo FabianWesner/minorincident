@@ -54,15 +54,15 @@ const renamedActions: Readonly<Record<string, string>> = { 'weapon.flashbang': '
 const renamed = (id: unknown): string | undefined => (typeof id === 'string' ? renamedActions[id] : undefined);
 /** No level grants an SMG or hunting rifle (the handgun is the only firearm) before the level named here (the hunting rifle is a
  * legitimate farm discovery from L10). Old saves hold `to` instead; the pending reward drops its retired weapon choice flag. */
-const legacyL3: Readonly<Record<string, { to: string; keptFromLevel?: number }>> = {
+const retiredWeaponMigrations: Readonly<Record<string, { to: string; minimumUnlockedLevel?: number }>> = {
   'weapon.smg': { to: 'weapon.handgun' },
-  'weapon.hunting-rifle': { to: 'weapon.handgun', keptFromLevel: 10 },
+  'weapon.hunting-rifle': { to: 'weapon.handgun', minimumUnlockedLevel: 10 },
 };
-function dropLegacyL3Weapons(raw: unknown): unknown {
+function migrateRetiredWeapons(raw: unknown): unknown {
   if (!record(raw) || !Array.isArray(raw.ownedActions)) return raw;
   const retired = (id: unknown): string | undefined => {
-    const legacy = Object.hasOwn(legacyL3, String(id)) ? legacyL3[String(id)] : undefined;
-    return legacy && !(legacy.keptFromLevel !== undefined && Number(raw.unlockedLevel) >= legacy.keptFromLevel) ? legacy.to : undefined;
+    const legacy = Object.hasOwn(retiredWeaponMigrations, String(id)) ? retiredWeaponMigrations[String(id)] : undefined;
+    return legacy && !(legacy.minimumUnlockedLevel !== undefined && Number(raw.unlockedLevel) >= legacy.minimumUnlockedLevel) ? legacy.to : undefined;
   };
   const swap = (ids: unknown): unknown => (Array.isArray(ids) ? [...new Set(ids.map(id => renamed(id) ?? retired(id) ?? id))] : ids);
   const owned = swap(raw.ownedActions) as string[],
@@ -267,7 +267,7 @@ export function migrate(raw: unknown): unknown {
   if (record(raw) && raw.version === 2) raw = { ...raw, version: 3 };
   if (record(raw) && raw.version === 3)
     raw = { ...raw, version: 3, unlockedLevel: raw.completedLevels === 6 && raw.unlockedLevel === 6 ? 7 : raw.unlockedLevel };
-  raw = dropLegacyL3Weapons(raw);
+  raw = migrateRetiredWeapons(raw);
   if (record(raw) && raw.levelResume !== undefined) {
     let resume = raw.levelResume;
     if (record(resume)) {

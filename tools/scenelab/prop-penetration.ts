@@ -1,4 +1,5 @@
 import { SceneSession, stopServer, writeJson } from './session';
+import { runnerLevels } from '../sim-runner/levels';
 
 /** Live campaign gate using Scene Lab's capsule metric. Run through tools/e2e-lock.sh. */
 const session = new SceneSession();
@@ -6,7 +7,7 @@ const output = 'test-results/ped-props/campaign';
 let pass = true;
 try {
   await session.open();
-  for (const level of ['L1', 'L2', 'L3', 'L4', 'L5', 'L6']) {
+  for (const level of runnerLevels) {
     const before = session.errors.length;
     await session.page.evaluate(async level => {
       const a = window.__SS__!;

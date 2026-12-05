@@ -5,12 +5,12 @@ import type { CampaignSave } from '../../../../src/sim/progression/Campaign';
 import type { MissionResult } from '../../../../src/sim/missions/types';
 import type { LevelReport } from '../../../sim-runner/levels';
 import type { LevelRunHooks } from '../../../sim-runner/load';
-import type { L3StreetChoice } from './L3/bot';
+import type { BotOptions } from '../../../../src/debug/bot/contract';
 export interface NativeContext {
   world: SimWorld;
   report: LevelReport;
   maxSeconds: number;
-  street: L3StreetChoice;
+  street: NonNullable<BotOptions['street']>;
   hooks?: LevelRunHooks;
   onComplete?: (world: SimWorld, result: MissionResult) => void;
 }

@@ -5,6 +5,7 @@ import { entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
 // eslint-disable-next-line max-lines-per-function -- one AST pass keeps flow context and ownership resolution together.
 export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyMap<ts.Symbol, string> = new Map()): string[] {
   const checker = program.getTypeChecker(), failures: string[] = [];
+  const isLevelOwned = (file: string) => file.includes('/src/levels/') || /\/src\/debug\/bot\/levels\/L(?:[1-9]|10)\//.test(file);
   const augmentedNames = new Set<string>();
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.replaceAll('\\', '/').includes('/src/levels/')) continue;
@@ -22,7 +23,7 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
   }
   for (const source of program.getSourceFiles()) {
     const path = source.fileName.replaceAll('\\', '/');
-    if (!path.includes('/src/') || path.includes('/src/levels/')) continue;
+    if (!path.includes('/src/') || isLevelOwned(path)) continue;
     function check(node: ts.Node, candidate: ts.Symbol | undefined): void {
       if (!candidate) return;
       const symbol = architectureRootSymbol(checker, candidate);

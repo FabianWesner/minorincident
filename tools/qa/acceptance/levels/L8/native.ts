@@ -8,7 +8,7 @@ import { stages } from './stages';
 /** Owns the native zoo route and its survivor census. */
 import { probePolicy } from './probePolicy';
 import type { NativePolicy } from '../nativePolicy';
-import { LevelEightBot } from './bot';
+import { LevelEightBot } from '../../../../../src/debug/bot/levels/L8/bot';
 import { followFrustum } from '../L3/runner';
 import { l8Of } from '../../../../../src/levels/L8/access';
 export const nativePolicy: NativePolicy = {

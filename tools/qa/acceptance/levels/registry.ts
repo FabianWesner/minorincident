@@ -14,6 +14,8 @@ import { qa as qa7 } from './L7/qa';
 import { qa as qa8 } from './L8/qa';
 import { qa as qa9 } from './L9/qa';
 import { qa as qa10 } from './L10/qa';
+import { verifyPenFixtures } from './L8/probe';
+import { verifyFixtures as verifyEscortFixtures } from './L7/probe';
 
 const packages = [qa1, qa2, qa3, qa4, qa5, qa6, qa7, qa8, qa9, qa10] as const;
 type Probe = ReturnType<(typeof packages)[number]['createProbe']>;
@@ -28,8 +30,10 @@ export function fixtureActorId(level: RunnerLevel, world: SimWorld, index: numbe
   const probe: LevelProbe = registry[level].createProbe();
   return probe.fixtureActorId?.(world, index);
 }
-export function verifyLevelFixtures(): void {
+export async function verifyLevelFixtures(): Promise<void> {
   for (const qa of packages) qa.wave.verifyFixtures?.();
+  await verifyEscortFixtures();
+  verifyPenFixtures();
 }
 /** Fresh probes for one observed run; only the observed level's probe is attached to the world. */
 export function levelProbes(): Record<RunnerLevel, LevelProbe> {

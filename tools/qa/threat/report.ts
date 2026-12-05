@@ -89,8 +89,10 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
         mode: 'passive',
       };
   const bridge = skilledTargets.bridge;
+  const bridgeOwner = levelQaPackages().find(qa => qa.diagnostics.glassDistrict);
+  if (!bridgeOwner) throw new Error('Bridge threat report needs its diagnostics owner');
   specs[bridge.id] = {
-    level: 'L2',
+    level: bridgeOwner.id,
     key: bridge.window,
     floor: bridge.perMinute.min,
     ceiling: bridge.perMinute.max,

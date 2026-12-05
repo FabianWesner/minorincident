@@ -2,7 +2,7 @@ import '../../../../../src/levels/install';
 import { l4 } from '../../../../../src/levels/L4/data';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
-import { LevelFourBot, type L4Profile, type L4RouteChoice } from './bot';
+import { LevelFourBot, type L4Profile, type L4RouteChoice } from '../../../../../src/debug/bot/levels/L4/bot';
 import { followFrustum } from '../L3/runner';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 

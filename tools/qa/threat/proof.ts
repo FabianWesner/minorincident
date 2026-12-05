@@ -3,8 +3,6 @@ import { installKitingPolicy, finishKitingReceipt } from './kiting';
 import { ControlIntent } from '../../../src/sim/entities/ControlIntent';
 import { emptyInput, type InputFrame } from '../../../src/core/InputFrame';
 import { observeAttackStarts } from './attackStarts';
-import { loadLevel } from '../../sim-runner/load';
-import { SimObserver } from '../accept/observer';
 import assert from 'node:assert/strict';
 import { NavGrid } from '../../../src/sim/nav/NavGrid';
 import type { EntitySnapshot, GameEvent } from '../../../src/sim/world/types';
@@ -20,8 +18,7 @@ import {
   SpawnIdentities,
   type BlockedWindow,
 } from '../accept/census';
-import { levelQaPackages, followerCoverageFlags } from '../acceptance/levels/registry';
-import { isConfinedInClosedL8Pen, isSealedInL8Enclosure } from '../acceptance/levels/L8/probe';
+import { levelQaPackages, followerCoverageFlags, followerPaceChecks } from '../acceptance/levels/registry';
 import { waveFlags } from './waves';
 import { EventBus } from '../../../src/core/EventBus';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
@@ -35,7 +32,7 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import { renderReport } from './report';
 
 import { provenance } from '../accept/probe';
-import { fixtureActorId, verifyLevelFixtures } from '../acceptance/levels/registry';
+import { verifyLevelFixtures } from '../acceptance/levels/registry';
 
 /** Replay the same policies without instrumentation and compare complete native state, not only completion. */
 export async function provePassiveFrom(path: string, out: string, reportPath?: string): Promise<void> {
@@ -86,6 +83,7 @@ export async function provePassiveFrom(path: string, out: string, reportPath?: s
 /** Red fixtures exercise the same evaluators as the gate, without growing the registered unit suite. */
 export async function proveThreatAudit(): Promise<void> {
   for (const qa of levelQaPackages()) qa.proveThreat();
+  const patchInputLevel = levelQaPackages().find(qa => qa.native.kiting.patchInputs)!.id;
   {
     const events = new EventBus<GameEvent>(),
       frames: InputFrame[] = [];
@@ -126,7 +124,7 @@ export async function proveThreatAudit(): Promise<void> {
         frames.push(frame);
       },
     });
-    const kitingComplete = installKitingPolicy(world, receipt, 'L1');
+    const kitingComplete = installKitingPolicy(world, receipt, patchInputLevel);
     const third = world.systems.infected!.active.pop()!;
     world.setInput(emptyInput());
     assert.equal(receipt.samples, 0, 'a lone/pair opening is not a pressing horde sample');
@@ -205,7 +203,7 @@ export async function proveThreatAudit(): Promise<void> {
       'L1 partial inputs do not retain injected fire after the sample',
     );
     const circleReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
-    installKitingPolicy(world, circleReceipt, 'L1', 'circles');
+    installKitingPolicy(world, circleReceipt, patchInputLevel, 'circles');
     world.setInput({ ...emptyInput(), navigation: true });
     assert(
       frames.at(-1)!.move.x < -0.99 &&
@@ -225,7 +223,7 @@ export async function proveThreatAudit(): Promise<void> {
       groundBelow: (x: number, z: number) => (Math.abs(x + 4) < 0.75 && Math.abs(z + 4) < 0.75 ? 0 : 3),
     } as unknown as NonNullable<SimWorld['systems']['districts']>;
     const ledgeReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
-    installKitingPolicy(world, ledgeReceipt, 'L1', 'circles');
+    installKitingPolicy(world, ledgeReceipt, patchInputLevel, 'circles');
     world.setInput(emptyInput());
     assert.equal(ledgeReceipt.samples, 0, 'a clear 2D circle cannot cross an unwalkable height step');
   }
@@ -249,39 +247,7 @@ export async function proveThreatAudit(): Promise<void> {
     events.emit({ type: 'civilian.grabbed', tick: 30, sourceId: 3, targetId: 4, variant: '', rescueUntil: 90 });
     assert.deepEqual(starts, [1, 4], 'count real windups/grabs, excluding support roars and duplicate resolutions');
   }
-  {
-    const world = await loadLevel('L7', 1, undefined, 0, { quality: 'low' });
-    try {
-      // A blocked courier retains an old movement request. Only real position
-      // changes can qualify escort walking or suppress stationary-wait time.
-      world.update = () => {
-        world.tick++;
-      };
-      const player = world.entities.get(1)!,
-        follower = world.entities.get(fixtureActorId('L7', world, 0)!)!;
-      player.survivor!.velocity.x = 4.5;
-      follower.transform.x = player.transform.x - 12;
-      follower.civilian!.state = 'calm';
-      follower.motion = { velocity: { x: 4.4, z: 0 }, speed: 4.4, moving: true, distance: 0 };
-      const observer = new SimObserver(world, 'L7', { acceptance: false, quality: 'low' });
-      for (let i = 0; i < 60; i++) world.update();
-      const first = observer.finishThreat();
-      assert(
-        first.phases.every(p => p.followerSpeeds.length === 0),
-        'stale requested velocity is not walking',
-      );
-      assert.equal(first.followerWait.stationaryFarTicks, 60, 'physically stationary waiting is measured');
-      world.storyLock = { scripted: null, skip: false };
-      for (let i = 0; i < 60; i++) world.update();
-      assert.equal(
-        observer.finishThreat().followerWait.escortTicks,
-        first.followerWait.escortTicks,
-        'cinematics are outside the escort clock',
-      );
-    } finally {
-      world.dispose();
-    }
-  }
+
   const good = {
     threat: true,
     attacks: 1,
@@ -289,52 +255,6 @@ export async function proveThreatAudit(): Promise<void> {
     followerSpeeds: [{ id: 2, median: 2.2, samples: 10 }],
     followerMedian: 2.2,
   };
-  const arenaStates = (['flamingo', 'lion', 'monkey', 'zebra', 'gorilla', 'elephant'] as const).map(id => ({
-    id,
-    phase: id === 'flamingo' || id === 'lion' ? 1 : 0,
-    armed: id === 'flamingo' || id === 'lion',
-  }));
-  const flamingoContext = { arenas: arenaStates.map(a => (a.id === 'lion' ? { ...a, phase: 0, armed: false } : a)), sealed: false };
-  assert(
-    isConfinedInClosedL8Pen({ x: -60, z: -32 }, { arenas: arenaStates, sealed: false }),
-    'an infected inside the lion pen is excluded while both gates are closed',
-  );
-  assert(
-    !isConfinedInClosedL8Pen({ x: -40, z: -32 }, { arenas: arenaStates, sealed: false }),
-    'path infected outside a pen remain in the census',
-  );
-  assert(!isConfinedInClosedL8Pen({ x: 0, z: -32 }, flamingoContext), 'the flamingo pen exit remains open until the plaza seals');
-  assert(
-    isConfinedInClosedL8Pen({ x: 0, z: -32 }, { ...flamingoContext, sealed: true }),
-    'the flamingo pen is excluded only after its exit closes',
-  );
-  // c1-l8: the west elephant enclosure footprint (-82..-38, 10..54) walled on all four sides seals its animal; one gap leaks.
-  const penWalls = (gap: boolean) => [
-    { x: -60, z: 12, y: 1, halfX: 22, halfZ: 0.3, halfY: 1 },
-    { x: -60, z: 52, y: 1, halfX: 22, halfZ: 0.3, halfY: 1 },
-    { x: -80, z: 32, y: 1, halfX: 0.3, halfZ: 20, halfY: 1 },
-    ...(gap
-      ? [
-          { x: -40, z: 22, y: 1, halfX: 0.3, halfZ: 10, halfY: 1 },
-          { x: -40, z: 45, y: 1, halfX: 0.3, halfZ: 7, halfY: 1 },
-        ]
-      : [{ x: -40, z: 32, y: 1, halfX: 0.3, halfZ: 20, halfY: 1 }]),
-  ];
-  const sealedPen = new NavGrid({ width: 80, depth: 60 }, penWalls(false), 0.65, { x: -60, z: 30 }),
-    leakyPen = new NavGrid({ width: 80, depth: 60 }, penWalls(true), 0.65, { x: -60, z: 30 });
-  assert(
-    isSealedInL8Enclosure(sealedPen, { x: -60, z: 30 }, { x: -30, z: 30 }),
-    'an animal walled inside its enclosure footprint is sealed away from the courier',
-  );
-  assert(
-    !isSealedInL8Enclosure(leakyPen, { x: -60, z: 30 }, { x: -30, z: 30 }),
-    'one opening out of the footprint keeps the animal in the census',
-  );
-  assert(
-    !isSealedInL8Enclosure(sealedPen, { x: -60, z: 30 }, { x: -55, z: 30 }),
-    'a courier inside the same enclosure keeps the animal in the census',
-  );
-  assert(!isSealedInL8Enclosure(sealedPen, { x: -30, z: 30 }, { x: -20, z: 30 }), 'outside every enclosure footprint nothing is excluded');
   assert.deepEqual(phaseFlags(good), []);
   assert.equal(isWalkingSample(1.5, 0, false, false), false, 'parked formation shuffling is not group walking');
   assert.equal(isWalkingSample(0, 4, true, false), true, 'a stalled follower must retain zero samples while the courier moves');
@@ -369,23 +289,15 @@ export async function proveThreatAudit(): Promise<void> {
   assert(!isVehicleHullAttacker(true, 1, true, true, true));
   assert(phaseFlags({ ...good, followerSpeeds: [{ id: 2, median: 1.4, samples: 10 }] }).includes('SLOW_FOLLOWER:2'));
   assert.deepEqual(phaseFlags({ ...good, followerSpeeds: [{ id: 2, median: 0.95 * 2.2, samples: 10 }] }), []);
-  assert(followerCoverageFlags('L5', []).some(flag => flag.includes('FOLLOWER_PACE_UNOBSERVED:31')));
-  assert(
-    followerCoverageFlags('L5', [{ key: 'phase/search', followerMedian: 2.2, followerSpeeds: [{ id: 31, median: 2.2, samples: 9 }] }]).some(
-      flag => flag.includes('FOLLOWER_PACE_UNOBSERVED:31'),
-    ),
-  );
-  assert.deepEqual(
-    followerCoverageFlags('L5', [
-      { key: 'phase/search', followerMedian: 2.2, followerSpeeds: [28, 31].map(id => ({ id, median: 0.95 * 2.2, samples: 10 })) },
-    ]),
-    [],
-  );
-  assert(
-    followerCoverageFlags('L5', [
-      { key: 'phase/search', followerMedian: 2.2, followerSpeeds: [{ id: 31, median: 0.94 * 2.2, samples: 10 }] },
-    ]).some(flag => flag.includes('SLOW_FOLLOWER:31')),
-  );
+  for (const qa of levelQaPackages()) {
+    const check = followerPaceChecks[qa.id];
+    if (!check) continue;
+    assert.equal(followerCoverageFlags(qa.id, []).length, check.ids.length);
+    const valid = [{ key: check.phase, followerMedian: 2.2, followerSpeeds: check.ids.map(id => ({ id, median: 0.95 * 2.2, samples: 10 })) }];
+    assert.deepEqual(followerCoverageFlags(qa.id, valid), []);
+    const slow = [{ key: check.phase, followerMedian: 2.2, followerSpeeds: check.ids.map((id, index) => ({ id, median: index === 0 ? 0.94 * 2.2 : 0.95 * 2.2, samples: 10 })) }];
+    assert(followerCoverageFlags(qa.id, slow).includes(`SLOW_FOLLOWER:${check.ids[0]}`));
+  }
   assert.deepEqual(followerWaitFlags({ escortTicks: 1000, stationaryFarTicks: 100 }), []);
   assert(followerWaitFlags({ escortTicks: 1000, stationaryFarTicks: 101 }).includes('FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT'));
   assert(followerWaitFlags(undefined).includes('FOLLOWER_WAIT_UNOBSERVED'));
@@ -394,7 +306,7 @@ export async function proveThreatAudit(): Promise<void> {
   assert(waveFlags({ firstAttackSeconds: null, observedSeconds: 21, spawned: 3 }).includes('WAVE_NO_ATTACK_WITHIN_20_SECONDS'));
   assert(waveFlags({ firstAttackSeconds: null, observedSeconds: 5, spawned: 3 }).includes('WAVE_OBSERVATION_ENDED_BEFORE_ATTACK'));
   assert(waveFlags({ firstAttackSeconds: 0, observedSeconds: 30, spawned: 2 }).includes('WAVE_FEWER_THAN_THREE_COHORT_MEMBERS'));
-  verifyLevelFixtures();
+  await verifyLevelFixtures();
   assert.equal(median([2.2, 1.4, 2.2]), 2.2);
   // L9-02 requires the multi-member risk groups to have a 20 m detour.
   // L9-03's separate roadside singletons share this container, but are not

@@ -5,7 +5,7 @@ import { Box3, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, Vector3 } from '
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { emptyInput } from '../../src/core/InputFrame';
-import { LevelEightBot } from '../../tools/qa/acceptance/levels/L8/bot';
+import { LevelEightBot } from '../../src/debug/bot/levels/L8/bot';
 import { zooExitGate, poseZooExitGate } from '../../src/levels/L8/views/zooExitGate';
 import { k9VestModel } from '../../src/render/characters/K9Vest';
 import { survivorName } from '../../src/sim/missions/survivorName';

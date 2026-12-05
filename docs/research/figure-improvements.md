@@ -151,7 +151,7 @@ Acceptance tests:
 - No clip frame twists the hand more than 90° relative to its twist bone; head yaw relative to the chest stays within ±75° in every clip frame.
 - Existing `skin-pilot.test.ts` contact, turn and stop tests and the melee contact-tick and leg-step bounds pass unchanged. Chest pitch is never backward (r1 metric).
 - `tools/skinpilot/profile.ts --both`: skinned p95 ≤ 0.3 ms, and the median rises by at most 0.015 ms over `main`.
-- Game-camera capture (`tools/playeranim/game-capture.ts`): rest-pose silhouette pixel IoU ≥ 0.97 against the current skin (identity preserved). Paired bat, run and idle strips are reviewed for chest twist, shoulder shrug and the wrist.
+- Game-camera capture (`tools/qa/acceptance/levels/L1/playeranim/game-capture.ts`): rest-pose silhouette pixel IoU ≥ 0.97 against the current skin (identity preserved). Paired bat, run and idle strips are reviewed for chest twist, shoulder shrug and the wrist.
 - Both GLBs stay within +15 % of current bytes after meshopt (`tools/skinpilot/compress.ts`).
 
 ### Step 2: `lane/courier-alive` (springs, look-at, blink, additive) · about 3 days

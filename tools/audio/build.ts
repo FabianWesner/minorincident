@@ -4,10 +4,11 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import '../../src/levels/audio';
-import { audioCategories, audioCues, categoryDuration } from '../../src/data/audioCues';
-import { synthesizeL10Farm } from './l10-farm-synthesis';
+import { audioCategories, audioCues, categoryDuration, type AudioCue } from '../../src/data/audioCues';
+import { diagnosticPackages } from '../qa/acceptance/levels/registry';
 import { synthesize, wave } from '../../src/audio/synthesis';
 import imports from '../../assets/audio/imports.json';
+const audioSynthesis = Object.assign({} as Record<string, (cue: AudioCue, rate: number) => Float32Array>, ...diagnosticPackages().map(diagnostics => diagnostics.audioSynthesis));
 const scoreOnly = process.argv.includes('--score-only');
 /** `--score-only calm-L1` rebuilds only the named streams; plain `--score-only` rebuilds every stream. */
 const scoreNames = new Set(scoreOnly ? process.argv.slice(2).filter(arg => arg !== '--score-only') : []);
@@ -211,9 +212,9 @@ try {
       for (const cue of Object.values(audioCues)) {
         if (cue.category !== category) continue;
         const recipe = (imports.cues as Record<string, Recipe>)[cue.id];
-        const body =
-          category === 'music-L10-fx'
-            ? synthesizeL10Farm(cue, rate)
+        const body: Float32Array =
+          audioSynthesis[category]
+            ? audioSynthesis[category](cue, rate)
             : recipe
               ? recording(recipe, cue.duration, cue.loop, cue.bus === 'music')
               : fanfareLayers[cue.id]
@@ -247,7 +248,7 @@ try {
         });
       if (category === 'animal-voices') ids.push('zsp-16');
       licenses.push(
-        `| ${file} | ${ids.length ? 'CC0 / CC-BY / self-made (MIT); see segment map' : 'self-made (MIT)'} | ${category === 'music-L10-fx' ? 'Minor Incident contributors; tools/audio/l10-farm-synthesis.ts' : notice(ids)} | ${hash(`${output}/${file}`)} |`,
+        `| ${file} | ${ids.length ? 'CC0 / CC-BY / self-made (MIT); see segment map' : 'self-made (MIT)'} | ${category === 'music-L10-fx' ? 'Minor Incident contributors; tools/qa/acceptance/levels/L10/audio/synthesis.ts' : notice(ids)} | ${hash(`${output}/${file}`)} |`,
       );
     }
   }
