@@ -452,8 +452,8 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
         ([id, result]) =>
           !isLevelId(id) ||
           !isSaveRecord(result) ||
-          !['time', 'kills', 'knockdowns', 'damage', 'deaths', 'rescued'].every(
-            k => typeof result[k] === 'number' && Number.isFinite(result[k]) && Number(result[k]) >= 0,
+          ![result.time, result.kills, result.knockdowns, result.damage, result.deaths, result.rescued].every(
+            value => typeof value === 'number' && Number.isFinite(value) && value >= 0,
           ) ||
           !isSaveStringArray(result.optionalObjectives),
       ))
