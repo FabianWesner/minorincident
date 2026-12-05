@@ -1,3 +1,4 @@
+import { deliveryConfirmationId } from '../../../data/dialogue';
 /**
  * Level 1's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the sound-arc bank (calm layer, accident beats, chaos layer, fire-station interior), the accident
  * events that feed the arc and the delivery buzz.
@@ -56,7 +57,7 @@ export const levelOneAudio: LevelAudio = {
       host.arc()?.event(event.type, t);
       return true;
     }
-    if (event.type === 'dialogue.line' && event.id === 'L1.delivered') {
+    if (event.type === 'dialogue.line' && event.id === deliveryConfirmationId) {
       // The same short phone vibration closes the first and last delivery.
       host.play('ui.switch', { dry: true, rate: 0.25, gain: 2.5 });
       host.caption(event.text, undefined, 4);
