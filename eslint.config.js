@@ -1097,6 +1097,12 @@ export default tseslint.config(
     },
   },
   {
+    // Source packages may import their own files; cross-level paths remain forbidden.
+    files: ['src/levels/L[1-9]/**/*.ts', 'src/levels/L10/**/*.ts'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-level-path': 'error' },
+  },
+  {
     files: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**/*.ts'],
     plugins: { level: levelIds },
     rules: { 'level/no-cross-level': 'error' },
