@@ -39,7 +39,9 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
   const inventory: WriteInventory = { checker, fields, writers, values, suppliedTypes: new Map() };
   const defaultObjects = new Set<ts.Symbol>();
   for (const source of program.getSourceFiles()) {
-    if (!source.fileName.includes('/src/')) continue;
+    if (!source.fileName.includes('/src/') || source.fileName.includes('/node_modules/')) continue;
+    // Shared JSON contains no executable reads or default property declarations.
+    if (source.fileName.endsWith('.json') && !source.fileName.includes('/src/levels/')) continue;
     const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
     function visit(node: ts.Node): void {
       if (!level && ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
