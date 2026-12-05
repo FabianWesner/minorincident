@@ -1,5 +1,5 @@
 import type { SimWorld } from '../root/SimWorld';
-import type { MissionResult } from '../missions/types';
+import { missionStats, type MissionResult } from '../missions/types';
 import { levelPackage } from '../level/levelRegistry';
 import { autoRewards, carriedRackMax, type CampaignSave } from './Campaign';
 import { lastLevelNumber, levelNumber, type LevelId } from '../level/level';
@@ -14,12 +14,7 @@ export function completeCampaignLevel(save: CampaignSave, level: LevelId, result
   campaign?.recordCompletion?.(save, result, world);
   save.results ??= {};
   const stats: MissionResult = {
-    time: result.time,
-    kills: result.kills,
-    knockdowns: result.knockdowns,
-    damage: result.damage,
-    deaths: result.deaths,
-    rescued: result.rescued,
+    ...missionStats(result),
     optionalObjectives: [...result.optionalObjectives],
   };
   save.results[level] = structuredClone(stats);

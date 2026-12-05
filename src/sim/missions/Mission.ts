@@ -3,7 +3,7 @@ import { ticksCeil } from '../../core/maths';
 import { actorRadius } from '../world/SolidRegistry';
 import { captureRouteSearches } from '../steering/steer';
 import { cloneData } from '../../core/clone';
-import { transactArsenal } from '../progression/arsenal';
+import { transactArsenal } from '../arsenal';
 import { activeInteractions } from './interaction';
 // Zones enter/leave latching and named respawns adapted from Bruno Simon folio-2025
 // Zones.js / Respawns.js (MIT, 41046b5). State belongs to the fixed-step sim.

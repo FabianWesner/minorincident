@@ -88,6 +88,18 @@ export interface MissionResult {
   rescued: number;
   optionalObjectives: string[];
 }
+export const missionStatKeys = ['time', 'kills', 'knockdowns', 'damage', 'deaths', 'rescued'] as const;
+export type MissionStatKey = (typeof missionStatKeys)[number];
+export function missionStats(result: MissionResult): Pick<MissionResult, MissionStatKey> {
+  return {
+    time: result.time,
+    kills: result.kills,
+    knockdowns: result.knockdowns,
+    damage: result.damage,
+    deaths: result.deaths,
+    rescued: result.rescued,
+  };
+}
 /** Additional values shown on a level's result card; declared by their owning level package. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelResults {}

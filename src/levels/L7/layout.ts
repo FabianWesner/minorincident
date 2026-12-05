@@ -123,7 +123,7 @@ function l7Adder(layout: DistrictLayout) {
 function l7Northgate(layout: DistrictLayout): void {
   layout.lightGroups.push({ id: 'l7-dead', offAt: 6 });
   layout.anchors['l7-night-exit'] = structuredClone(l7Exit);
-  layout.anchors['pair-northgate-exit'] = structuredClone(levelPackages().find(level => level.subwayExitView)?.subwayExitView) as PlacementTransform;
+  layout.anchors['pair-northgate-exit'] = structuredClone(subway.anchors['night-exit']) as PlacementTransform;
   layout.anchors['player-start'] = structuredClone(l7Exit);
   layout.anchors['l7-rocket'] = {
     position: [l7Exit.position[0] + l7Rocket.exitOffset[0], l7Exit.position[1], l7Exit.position[2] + l7Rocket.exitOffset[1]],

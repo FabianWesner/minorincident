@@ -9,7 +9,7 @@ import type { PerspectiveCamera } from 'three';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
-import type { MissionResult, ObjectiveDef } from '../sim/missions/types';
+import { missionStatKeys, type MissionResult, type ObjectiveDef } from '../sim/missions/types';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
 import { storyShot as currentStoryShot } from '../sim/missions/story';
@@ -94,15 +94,10 @@ export class MissionUI {
     this.panel.setAttribute('aria-label', 'Mission');
     this.button.type = 'button';
     this.button.addEventListener('click', this.accept);
-    for (const [key, label] of [
-      ['time', 'Time (seconds)'],
-      ['knockdowns', 'Knockdowns'],
-      ['kills', 'Kills'],
-      ['damage', 'Damage taken'],
-      ['deaths', 'Deaths'],
-      ['rescued', 'Survivors out'],
-      ['optionalObjectives', 'Optional objectives'],
-    ] as const) {
+    const statLabels: Record<(typeof missionStatKeys)[number], string> = {
+      time: 'Time (seconds)', kills: 'Kills', knockdowns: 'Knockdowns', damage: 'Damage taken', deaths: 'Deaths', rescued: 'Survivors out',
+    };
+    for (const [key, label] of [...missionStatKeys.map(key => [key, statLabels[key]] as const), ['optionalObjectives', 'Optional objectives'] as const]) {
       const title = document.createElement('dt'),
         value = document.createElement('dd');
       title.textContent = label;
@@ -240,11 +235,7 @@ export class MissionUI {
     if (!this.panel.hidden && !this.button.hidden) this.button.focus({ preventScroll: true });
   }
   private showResult(result: MissionResult): void {
-    const values = [
-      ['time', result.time], ['knockdowns', result.knockdowns], ['kills', result.kills],
-      ['damage', result.damage], ['deaths', result.deaths], ['rescued', result.rescued],
-      ['optionalObjectives', result.optionalObjectives],
-    ] as const;
+    const values = [...missionStatKeys.map(key => [key, result[key]] as const), ['optionalObjectives', result.optionalObjectives] as const];
     for (const [key, value] of values) {
       const element = this.rows.get(key)!;
       const row = element.previousElementSibling as HTMLElement;

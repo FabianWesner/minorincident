@@ -8,7 +8,7 @@ import { relocatePlayer } from '../../../../../src/sim/missions/kit/placement';
 import { cure } from '../../../../../src/levels/L10/district';
 import { cureWeaponPickups } from '../../../../../src/levels/L10/encounters';
 import { emptyInput } from '../../../../../src/core/InputFrame';
-import { transactArsenal } from '../../../../../src/sim/progression/arsenal';
+import { transactArsenal } from '../../../../../src/sim/arsenal';
 import { l10EncountersOf } from '../../../../../src/levels/L10/services';
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
 export async function edgeFixtures(tier: Tier, add: Add, observations: Record<string, unknown>): Promise<void> {

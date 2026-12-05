@@ -6,6 +6,7 @@ import { lookRanges } from '../data/lookPatch';
 import { presentationOf } from '../presentation/levelPresentation';
 import type { WorldLook } from '../data/worldLook';
 import type { PaletteToken } from '../data/palette';
+import { timeOfDay } from '../data/timeOfDay';
 
 /** One query-gated panel: dev ?debug and production ?lookdev share live renderer bindings. */
 export class Debug {
@@ -30,7 +31,7 @@ export class Debug {
       .on('change', ({ value }) => game.setQuality(value));
     rendering
       .addBinding(controls, 'timeOfDay', {
-        options: Object.fromEntries(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'golden', 'night'].map(name => [name, name])),
+        options: Object.fromEntries(Object.keys(timeOfDay).map(name => [name, name])),
       })
       .on('change', ({ value }) => game.view.settings({ timeOfDay: value }));
     for (const key of ['bloom', 'cheapDof', 'cameraShake'] as const)
@@ -106,13 +107,14 @@ export class Debug {
   /** Viewpoints and time: load a level, use its contributed review spots, time scale, pause, resume and step. */
   private viewpointsFolder(game: Game, controls: { timeScale: number }, status: HTMLOutputElement): void {
     const views = this.pane.addFolder({ title: 'Viewpoints & time', expanded: false });
-    views.addButton({ title: 'Load L1' }).on('click', () => {
-      void game.loadLevel('L1', { seed: 1 });
+    const activeLevel = game.world.level?.id;
+    if (activeLevel) views.addButton({ title: `Reload ${activeLevel}` }).on('click', () => {
+      void game.loadLevel(activeLevel, { seed: 1 });
     });
     for (const spot of presentationOf(game.world).reviewSpots?.spots() ?? [])
       views.addButton({ title: `${spot.id} ${spot.name}` }).on('click', () => {
         if (!game.world.systems.districts) {
-          status.textContent = 'Load L1 first';
+          status.textContent = `Load ${activeLevel ?? 'a level'} first`;
           return;
         }
         missionControls(game.world).teleport('player', spot);
