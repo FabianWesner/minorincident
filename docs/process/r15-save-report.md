@@ -29,3 +29,7 @@ These are level-owned save data and validation rules, handled through the alread
 - `npm run test:smoke` (no browser listener is available in this environment).
 - Rerun `npx vitest run tests/nightly/campaign.test.ts --maxWorkers=1` after the L10 static-collider preflight is resolved, to execute its L5→L6 hand-over assertions.
 - Rerun `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=2` when a healthy remote runner is provisioned; include the missing flamingo asset or confirm its expected omission there.
+
+## Remote rerun
+
+A subsequent remote engine/shared run reached the runner and finished 76/81 files, 363/368 tests. Four tests timed out under load (navigation, L4 outside-wire, and two architecture checks); rerunning those files locally with one worker passed 23/23 tests. The remaining failure was the missing `assets/inf.flamingo/model.skin.glb` in `render-contracts.test.ts`. The common gate is therefore not green. The committed compatibility fixtures are version 2 and migrate on load; the test proves stable bytes after migration, not equality with the original fixture bytes. No committed fixture containing the metro fields was found.
