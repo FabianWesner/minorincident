@@ -73,9 +73,9 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
       return ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent);
     }
     function checkFlow(node: ts.Node, sourceType: ts.Type, target: ts.Type, seen = new Set<string>(), depth = 0): void {
-      if (sourceType === target || !containsLevelProperty(sourceType)) return;
       sourceType = checker.getNonNullableType(sourceType);
       target = checker.getNonNullableType(target.flags & ts.TypeFlags.TypeParameter ? checker.getBaseConstraintOfType(target) ?? target : target);
+      if (sourceType === target || target.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Never) || !containsLevelProperty(sourceType)) return;
       const key = `${typeId(sourceType)}:${typeId(target)}`;
       if (seen.has(key) || depth > 4) return;
       seen.add(key);
@@ -150,6 +150,7 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     }
     // eslint-disable-next-line max-lines-per-function -- one AST visit keeps relation checks and ownership reads in a single checker pass.
     function visit(node: ts.Node): void {
+      if (ts.isTypeNode(node)) return;
       const contextual = ts.isExpression(node) ? checker.getContextualType(node) : undefined;
       if (contextual) checkFlow(node, checker.getTypeAtLocation(node), contextual);
       if (ts.isFunctionLike(node) && contextual) {
