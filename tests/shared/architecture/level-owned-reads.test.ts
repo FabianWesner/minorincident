@@ -1,11 +1,11 @@
-import { sharedLevelReads, singleOwnerInvocations } from '../../helpers/levelOwnedReads';
+import { sharedLevelReads, singleOwnerInvocations } from '../../helpers/architecture/levelOwnedReads';
 import { levelSeams } from '../../../src/sim/level/seams';
 import ts from 'typescript';
 import { expect, test } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { architectureProgram } from '../../helpers/architectureProgram';
+import { architectureProgram } from '../../helpers/architecture/architectureProgram';
 
 test('single-owner shared entity fields are read only at their declared invocation file', () => {
   const program = architectureProgram();
@@ -44,9 +44,42 @@ export const q=(x:Actor)=>{let value: boolean | undefined; ({ ['mega']: value } 
 export const r=(xs:Actor[])=>{let value: boolean | undefined; ([{ mega: value }] = xs); return value};
 export const s=(x:Actor | { other: number })=>({...x});`);
     const violations = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']));
-    expect(violations).toHaveLength(19);
-    for (const line of [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]) expect(violations.some(failure => failure.includes(`/read.ts:${line} `)), `read fixture line ${line}`).toBe(true);
-    expect(violations.some(failure => failure.includes('/read.ts:17 ...rest '))).toBe(false);
+    expect(violations).toHaveLength(15);
+    expect(violations.some(failure => failure.includes('...rest'))).toBe(false);
+    expect(violations.some(failure => failure.includes('({...x})'))).toBe(false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('level-owned reads distinguish typed copies from named writes and shadow or erased flows', () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'level-read-flows-'));
+  try {
+    mkdirSync(resolve(root, 'src/levels/L10'), { recursive: true }); mkdirSync(resolve(root, 'src/shared'), { recursive: true });
+    writeFileSync(resolve(root, 'src/types.ts'), 'export interface Actor { ordinary?: boolean; nested?: Actor }');
+    writeFileSync(resolve(root, 'src/levels/L10/augment.ts'), "import '../../types'; declare module '../../types' { interface Actor { mega?: boolean } }");
+    writeFileSync(resolve(root, 'src/shared/read.ts'), `import '../levels/L10/augment';
+import type { Actor } from '../types';
+export const copies=(x:Actor)=>[{...x}, Object.assign({}, x), structuredClone(x), {...x.nested}];
+export const write=(x:Actor)=>Object.assign(x, {mega:true});
+export const variableShadow=(x:Actor)=>{const v:{mega?:boolean}=x; return v.mega};
+function parameterShadow(e:{mega?:boolean}) { return e.mega }
+export const calledShadow=(x:Actor)=>parameterShadow(x);
+export const genericShadow=<T extends {mega?:boolean}>(x:T)=>x.mega;
+export const genericCall=(x:Actor)=>genericShadow(x);
+export const erased=(x:Actor, key:keyof Actor)=>[Object.entries(x), Reflect.get(x,'mega'), JSON.parse(JSON.stringify(x)).mega, (x as any).mega, x[key]];
+export const enumerated=(x:Actor)=>{for(const key in x) void key};`);
+    const violations = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']));
+    expect(violations.some(failure => failure.includes('Object.assign(x, {mega:true})'))).toBe(true);
+    expect(violations.some(failure => failure.includes('-> shadowed mega'))).toBe(true);
+    expect(violations.filter(failure => failure.includes('-> shadowed mega')).length).toBeGreaterThanOrEqual(2);
+    expect(violations.some(failure => failure.includes('Object.entries(x)'))).toBe(true);
+    expect(violations.some(failure => failure.includes('Reflect.get(x'))).toBe(true);
+    expect(violations.some(failure => failure.includes('JSON.parse(JSON.stringify(x))'))).toBe(true);
+    expect(violations.some(failure => failure.includes('x as any -> type-dropping level flow'))).toBe(true);
+    expect(violations.some(failure => failure.includes('x[key]'))).toBe(true);
+    expect(violations.some(failure => failure.includes('for(const key in x)'))).toBe(true);
+    expect(violations.some(failure => failure.includes('Object.assign({}, x)'))).toBe(false);
+    expect(violations.some(failure => failure.includes('structuredClone(x)'))).toBe(false);
+    expect(violations.some(failure => failure.includes('({...x})'))).toBe(false);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -80,7 +113,9 @@ export function shapes(xs: Actor[], x: Actor) {
     const actorType = shapeProgram.getSourceFile(resolve(root, 'src/types.ts'))!.statements.find(ts.isInterfaceDeclaration)!;
     const shapeFields = shapeProgram.getTypeChecker().getTypeAtLocation(actorType).getProperties();
     const shapeFailures = sharedLevelReads(shapeProgram, new Map(shapeFields.map(field => [field, 'src/shared/invoke.ts'])));
-    for (const line of [3, 4, 5, 6, 7]) expect(shapeFailures.some(failure => failure.includes(`/shapes.ts:${line} `)), `shape line ${line}`).toBe(true);
+    for (const line of [3, 4, 5]) expect(shapeFailures.some(failure => failure.includes(`/shapes.ts:${line} `)), `shape line ${line}`).toBe(true);
+    expect(shapeFailures.some(failure => failure.includes('/shapes.ts:6 '))).toBe(false);
+    expect(shapeFailures.some(failure => failure.includes('/shapes.ts:7 '))).toBe(false);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

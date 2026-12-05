@@ -2,8 +2,8 @@ import { expect, test } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { architectureProgram } from '../../helpers/architectureProgram';
-import { typedPreparationHooks } from '../../helpers/levelSeamClaimScanner';
+import { architectureProgram } from '../../helpers/architecture/architectureProgram';
+import { typedPreparationHooks } from '../../helpers/architecture/levelSeamClaimScanner';
 
 test('preparation hooks require a registered callback executed through ClaimPoint', () => {
   const root = mkdtempSync(resolve(tmpdir(), 'concern-hook-'));

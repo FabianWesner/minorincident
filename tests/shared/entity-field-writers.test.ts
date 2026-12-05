@@ -5,8 +5,8 @@ import {
   sharedRecordFields,
   stateRecordDeclarations,
   undeclaredSharedRuntimeFields,
-} from '../helpers/sharedRuntimeOwners';
-import { entityFieldWriters, undeclaredEntityFields } from '../helpers/entityFieldWriters';
+} from '../helpers/architecture/sharedRuntimeOwners';
+import { entityFieldWriters, undeclaredEntityFields } from '../helpers/architecture/entityFieldWriters';
 
 test('detects a field written by one level including one with no shared reader', () => {
   const files: Record<string, string> = {

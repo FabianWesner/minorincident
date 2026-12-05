@@ -1,9 +1,9 @@
-import { typedHostMembers } from '../../helpers/levelSeamSurfaceScanner';
-import { typedHostServiceCommands } from '../../helpers/levelSeamViewScanner';
-import { flattenedCallables, presentationContractMethods, singleLevelPresentationMethods, singleLevelViewFlags, viewImplementation } from '../../helpers/viewArchitectureSupport';
+import { typedHostMembers } from '../../helpers/architecture/levelSeamSurfaceScanner';
+import { typedHostServiceCommands } from '../../helpers/architecture/levelSeamViewScanner';
+import { flattenedCallables, presentationContractMethods, singleLevelPresentationMethods, singleLevelViewFlags, viewImplementation } from '../../helpers/architecture/viewArchitectureSupport';
 import { test } from 'vitest';
 import ts from 'typescript';
-import * as support from '../../helpers/architectureSupport';
+import * as support from '../../helpers/architecture/architectureSupport';
 const { SymbolFlags, architectureProgram, architectureSourceFile, expect, files, forEachChild, hudCapabilities, isArrowFunction, isAsExpression, isClassDeclaration, isFunctionExpression, isIdentifier, isInterfaceDeclaration, isMethodDeclaration, isMethodSignature, isNonNullExpression, isObjectLiteralExpression, isParenthesizedExpression, isPropertyAssignment, isPropertyDeclaration, isSatisfiesExpression, isShorthandPropertyAssignment, isTypeReferenceNode, isVariableStatement, levelViewSeams, registeredPresentations, resolve, sharedLevelCapabilities, singleViewAllowlist } = support;
 
 test('one-level LevelViewConfig booleans are ratcheted (short justified allowlist only)', () => {
@@ -19,6 +19,24 @@ test('one-level LevelViewConfig booleans are ratcheted (short justified allowlis
     Object.keys(singleViewAllowlist).filter(path => !actual.includes(path)),
     'remove resolved view exceptions',
   ).toEqual([]);
+});
+
+test('registry-wide LevelViews dispatch is declared and limited to entity-keyed slots', () => {
+  expect(Object.values(levelViewSeams).every(seam => seam.dispatch === 'entity' || seam.dispatch === 'level')).toBe(true);
+  const source = architectureSourceFile('src/render/game/LevelSceneViews.ts');
+  const registryLoops: string[] = [];
+  function visit(node: ts.Node): void {
+    if (ts.isForOfStatement(node) && node.expression.getText(source).includes('Object.values(this.registry)')) {
+      let owner: ts.Node | undefined = node.parent;
+      while (owner && !(ts.isMethodDeclaration(owner) || ts.isMethodSignature(owner))) owner = owner.parent;
+      if (owner && ts.isMethodDeclaration(owner) && ts.isIdentifier(owner.name)) registryLoops.push(owner.name.text);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  expect(registryLoops).toEqual(['vehicleDamageModel']);
+  for (const slot of registryLoops)
+    expect(levelViewSeams[`LevelViews.${slot}` as keyof typeof levelViewSeams].dispatch).toBe('entity');
 });
 
 test('one-implementer LevelPresentation methods are ratcheted (short justified allowlist only)', () => {
