@@ -1,5 +1,7 @@
 # Asset tooling
 
+Asset builders are content-owned tools: their filenames and outputs may describe a level's authored content, but the content inputs and build behavior belong to the owning source contribution. Shared build commands may orchestrate these builders; QA diagnostics do not supply shipped asset inputs.
+
 `npm run assets:build -- veh.fire-engine` runs Blender 5.2, validates the raw
 export, bakes CPU Cycles AO, optimizes all three hero LODs and validates them
 before replacing runtime outputs. `BLENDER_BIN` overrides the standard macOS

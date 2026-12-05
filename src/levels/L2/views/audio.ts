@@ -7,7 +7,7 @@ import type { LevelAudio } from '../../../audio/levelAudio';
 
 /** The cue each of the level's story events plays. */
 const eventCues = {
-  'l2.alarm': 'l1.bell',
+  'l2.alarm': 'facility.alarm-bell',
   'l2.truckDeparted': 'vehicle.siren',
   'l2.truckArrived': 'ui.tick',
   'l2.crewExit': 'ui.tick',

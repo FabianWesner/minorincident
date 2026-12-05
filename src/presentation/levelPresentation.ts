@@ -240,6 +240,12 @@ export interface LevelPresentation {
   readonly hud?: HudPresentation;
   readonly vehicle?: VehiclePresentation;
   readonly actor?: ActorPresentation;
+  /** Level-authored photo review spots exposed to shared camera tools. */
+  readonly reviewSpots?: ReviewSpotsPresentation;
+}
+export interface ReviewSpotsPresentation {
+  /** Photo positions contributed by the active level for look-development and QA capture. */
+  spots(): readonly { id: string; name: string; x: number; z: number }[];
 }
 
 declare module '../sim/level/level' {

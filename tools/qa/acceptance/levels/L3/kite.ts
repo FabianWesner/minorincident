@@ -7,7 +7,8 @@
  * Usage: node --import tsx/esm tools/qa/acceptance/levels/L3/kite.ts [--tier low|high] [--seeds 1,2,3] [--seconds 120] [--mortal] [--policy kite|complete]
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { runL3, followFrustum } from './runner';
+import { runL3 } from './runner';
+import { followFrustum } from '../../frustum';
 import { l3RouteDirection } from '../../../../../src/levels/L3/navigation';
 import { l3Segment } from '../../../../../src/levels/L3/data';
 import { emptyInput } from '../../../../../src/core/InputFrame';

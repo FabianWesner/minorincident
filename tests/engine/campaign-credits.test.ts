@@ -50,3 +50,9 @@ test('L10 credits and endings read the same highest-level roster', () => {
   expect(creditsSurvivors(save({ l8EscapedSurvivors: [actor('dale')] }))).toEqual(['dale']);
   expect(creditsSurvivors(save({}))).toBeUndefined();
 });
+
+test('delivery confirmation is shared by the opening and finale with its established line ID', async () => {
+  const { dialogue, deliveryConfirmationId } = await import('../../src/data/dialogue');
+  expect(deliveryConfirmationId).toBe('L1.delivered');
+  expect(dialogue[deliveryConfirmationId]).toBe('Delivered ✓');
+});

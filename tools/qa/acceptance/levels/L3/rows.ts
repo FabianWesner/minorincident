@@ -1,6 +1,6 @@
 import { checkpointTarget } from './targets';
 /** L3 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
-import { l3SeedVerdict } from './seedVote';
+import { seedVoteVerdict } from '../../targetPolicy';
 import { l3WaveCount } from '../../../../../src/levels/L3/data';
 import type { RowContext } from '../../../accept/evaluate';
 
@@ -79,7 +79,7 @@ export function l3Rows(ctx: RowContext): void {
     );
     // The historical clause name counts infected windups against the courier.
     // Ceiling raised 2026-11-19 from 25 to 40 after the PO's 11-08/09/12 threat decisions (s166/s171).
-    const attackVote = l3SeedVerdict(
+    const attackVote = seedVoteVerdict(
       (receipt.l3Army?.seeds ?? []).map(seed => ({
         seed: seed.seed,
         valid: seed.valid && seed.attacksPerMinute != null,

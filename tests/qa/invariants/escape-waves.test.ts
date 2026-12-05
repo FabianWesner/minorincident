@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { loadLevel } from './world';
 import { l2 } from '../../../src/levels/L2/data';
-import { followFrustum } from '../../../tools/qa/acceptance/levels/L3/runner';
+import { followFrustum } from '../../../tools/qa/acceptance/frustum';
 import { l2Of } from '../../../src/levels/L2/access';
 import { testInternals as l2Internals } from '../../../src/levels/L2/LevelTwoRescue';
 

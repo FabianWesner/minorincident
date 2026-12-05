@@ -4,7 +4,7 @@ import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues'
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
-import { levelAudio, levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
+import { levelAudio, levelAudioSynthesis, levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
 import { MusicDirector } from '../../src/audio/MusicDirector';
 import { AudioService } from '../../src/audio/AudioService';
 import type { MissionState } from '../../src/sim/missions/types';
@@ -21,7 +21,7 @@ test('level packages register their own banks, event cues and reactions (src/lev
   expect(audioCues[eventCues['follower.alarm']!]).toBeDefined();
   for (const id of ['street.panic.glass', 'street.panic.scream', 'street.panic.loop', 'street.panic.infected', 'street.panic.run', 'street.panic.car-alarm', 'street.panic.fall', 'street.panic.distant'])
     expect(audioCues[id], `shared panic cue ${id}`).toBeDefined();
-  expect(eventCues['l2.alarm']).toBe('l1.bell');
+  expect(eventCues['l2.alarm']).toBe('facility.alarm-bell');
   expect(eventCues['l6.bang']).toBe('door.wood');
   expect(levelMusic('L10')?.pursuit?.heartbeat).toBe('l10.heartbeat');
   expect(levelConfig(levelPackage('L10')).hud.checkpointNames['cure-complex']).toBe('the dispersal complex');
@@ -49,6 +49,16 @@ test('level packages register their own banks, event cues and reactions (src/lev
   mapper.event({ type: 'l4.beat', tick: 1 } as GameEvent);
   expect(play).toHaveBeenCalledWith('civilian.scream', expect.anything(), undefined);
   expect(stinger).toHaveBeenCalledWith('elite', 'L4');
+});
+
+test('shipped audio synthesis categories have one source owner', () => {
+  const sources = levelAudioSynthesis([levelAudio('L10')!]);
+  expect(sources.get('music-L10-fx')?.sourcePath).toBe('src/levels/L10/audio/synthesis.ts');
+  const synthesize = () => new Float32Array();
+  expect(() => levelAudioSynthesis([
+    { synthesis: { same: { sourcePath: 'one', synthesize } } },
+    { synthesis: { same: { sourcePath: 'two', synthesize } } },
+  ])).toThrow('Duplicate audio synthesis category: same');
 });
 
 test('each level package owns its score: recordings, story beats and gates (LevelMusic)', () => {

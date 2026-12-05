@@ -4,7 +4,7 @@ import type { LevelReceipt } from '../../../threat/verdict';
 import type { CriterionPhase, Add } from '../../../threat/criteria';
 import { firstAttackCriterion } from '../../../threat/criteria';
 type Level = LevelReceipt | undefined;
-import { l3SeedVerdict } from './seedVote';
+import { seedVoteVerdict } from '../../targetPolicy';
 import { l3WaveCount } from '../../../../../src/levels/L3/data';
 function waveRows(l3: Level, add: Add): void {
   const waves = l3?.passiveObservation?.waves.filter(w => w.key.startsWith('station-'));
@@ -59,7 +59,7 @@ function squadRows(l3: Level, add: Add): void {
       : 'not measured',
   );
   const survival = l3?.l3SurvivalSeeds ?? [];
-  const s1Vote = l3SeedVerdict(
+  const s1Vote = seedVoteVerdict(
     survival.map(seed => ({
       seed: seed.seed,
       valid: seed.valid && !!seed.s1?.completed,
@@ -73,7 +73,7 @@ function squadRows(l3: Level, add: Add): void {
     s1Vote.pass,
     `${s1Vote.within}/${s1Vote.measured} seeds pass (${survival.map(seed => `s${seed.seed}:${seed.s1?.officerHits ?? '—'} hits, ${seed.s1?.damage ?? '—'}HP`).join(', ')})`,
   );
-  const densityVote = l3SeedVerdict(
+  const densityVote = seedVoteVerdict(
     survival.map(seed => ({
       seed: seed.seed,
       valid: seed.valid,
@@ -98,7 +98,7 @@ function squadRows(l3: Level, add: Add): void {
       valid: seed.valid && seed.attacksPerMinute != null,
       pass: seed.attacksPerMinute == null ? null : seed.attacksPerMinute >= band.min && seed.attacksPerMinute <= band.max,
     })) ?? [];
-  const attackVote = l3SeedVerdict(attackSeeds);
+  const attackVote = seedVoteVerdict(attackSeeds);
   const attackValues =
     army?.seeds
       .map(

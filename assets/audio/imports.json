@@ -5652,7 +5652,7 @@
       "source": "sfx2-r75-bfh1_glass_falling_01",
       "start": 0
     },
-    "l1.bell": {
+    "facility.alarm-bell": {
       "source": "sfx2-k-impactBell_heavy_001",
       "start": 0
     },

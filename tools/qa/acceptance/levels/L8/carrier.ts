@@ -3,7 +3,7 @@
 // Per boss arena: seconds between the courier standing inside the arena trigger geometry (entry < 12 m, or inside 0.75 R)
 // and the arena starting (phase >= 1) = "dead time". Prints one RESULT line.
 import { loadLevel } from '../../../../sim-runner/load';
-import { followFrustum } from '../L3/runner';
+import { followFrustum } from '../../frustum';
 import { LevelEightBot } from '../../../../../src/debug/bot/levels/L8/bot';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import { l8Route, inRect } from '../../../../../src/levels/L8/data/bosses';

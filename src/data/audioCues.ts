@@ -609,6 +609,7 @@ export const streetPanicCues: readonly CueSpec[] = [
   ['street.panic.fall', 'props', 'shot', 0.5, 150, { category: 'l1arc', rateSpread: 0.04, gain: 0.4, antiSpam: 0.5 }],
   ['street.panic.distant', 'ambience', 'vocal', 1, 420, { category: 'l1arc', rateSpread: 0.04, gain: 0.25, antiSpam: 1, caption: 'Distant panic' }],
 ];
+export const facilityAlarmBellCue: CueSpec = ['facility.alarm-bell', 'props', 'tone', 1.5, 880, { category: 'l1arc', gain: 0.3, antiSpam: 2, rateSpread: 0, caption: 'Facility alarm bell' }];
 export const streetPanicGlassCue = streetPanicCues[0]!;
 export const streetPanicScreamCue = streetPanicCues[1]!;
 export const streetPanicChaosCues = streetPanicCues.slice(2);
@@ -641,6 +642,7 @@ export function registerCues(cues: readonly CueSpec[]): void {
 const panicOffsets = [13.81, 16.17, 19.51, 21.59, 22.37, 22.75, 23.63, 24.21];
 for (const [i, spec] of streetPanicCues.entries())
   cue(spec[0], spec[1], spec[2], spec[3], spec[4], { ...spec[5], offset: panicOffsets[i] });
+cue(facilityAlarmBellCue[0], facilityAlarmBellCue[1], facilityAlarmBellCue[2], facilityAlarmBellCue[3], facilityAlarmBellCue[4], { ...facilityAlarmBellCue[5], offset: 17.93 });
 offsets.delete('l1arc');
 audioCategories.push('l1arc');
 /** The file also contains slices installed by level audio. */

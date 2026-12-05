@@ -1,5 +1,4 @@
 /** Camera target, framing, aim and quake updates for each presented scene frame. */
-import { lookViewpoints } from '../../data/lookViewpoints';
 import type { ViewQa } from '../../presentation/ViewQa';
 import type { SceneActors } from './SceneActors';
 import type { SceneDistricts } from './SceneDistricts';
@@ -83,7 +82,7 @@ export class SceneCameraFrame {
   /** Photo spots are only registered by the current scenario. */
   preset(name: string, controls: { qa: ViewQa | null; actors: SceneActors; districts: SceneDistricts; update(alpha: number): void }): void {
     const { qa, actors, districts, update } = controls;
-    const reviewSpot = lookViewpoints.find(spot => spot.id === name);
+    const reviewSpot = presentationOf(this.world).reviewSpots?.spots().find(spot => spot.id === name);
     if (reviewSpot) {
       this.view.reset(reviewSpot);
       this.view.spot = name;

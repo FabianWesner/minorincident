@@ -1,7 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { coreCivilianModels } from '../../src/data/npcs';
-import { diagnosticPackages } from '../qa/acceptance/levels/registry';
+import '../../src/levels/install';
+import { levelPackages } from '../../src/sim/level/levelRegistry';
+import { levelConfig } from '../../src/presentation/levelPresentation';
 import { skinCrowdBakes } from './skin-crowd-bakes';
 import type { AssetDef } from '../../src/assets/types';
 
@@ -9,7 +11,11 @@ import type { AssetDef } from '../../src/assets/types';
 // The companion uses its hero rig instead of crowd bakes.
 const lod2Only = process.argv.includes('--lod2');
 const files: Record<string, string> = lod2Only ? JSON.parse(readFileSync('src/assets/civilianBakes.json', 'utf8')) : {};
-for (const id of [...new Set([...coreCivilianModels, ...diagnosticPackages().flatMap(diagnostics => diagnostics.civilianModels)])]) {
+const castModels = levelPackages().flatMap(pkg => {
+  const models = levelConfig(pkg).crowd.civilianModels;
+  return Array.isArray(models) ? models : [];
+});
+for (const id of [...new Set([...coreCivilianModels, ...castModels])]) {
   if (!manifest.find(def => def.id === id)?.crowdSkin) throw new Error(`${id} must use the v2 crowd contract`);
 }
 for (const def of manifest.filter(def => def.id !== 'char.corgi' && def.crowdSkin).sort((a, b) => a.id.localeCompare(b.id))) {

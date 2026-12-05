@@ -3,13 +3,21 @@ import { createRecorder, mountBike, openMission, prepareView } from './shared';
 
 /** Actual L1 renderer/camera, game angle/FOV at a close review radius, every sim pose evaluated at
  * 60 Hz and captured at 20 fps. Run through e2e-lock, on a dedicated Vite port. */
-const out = process.argv[2] ?? 'test-results/player-anim-r1';
+const args = process.argv.slice(2),
+  levelAt = args.indexOf('--level');
+if (process.argv.includes('--help')) {
+  console.log('Usage: npx tsx tools/playeranim/game-capture.ts --level LN [output]');
+  process.exit(0);
+}
+const level = levelAt >= 0 ? args[levelAt + 1] : process.env.PLAYERANIM_LEVEL,
+  out = args.find((arg, index) => !arg.startsWith('-') && (levelAt < 0 || index !== levelAt + 1)) ?? 'test-results/player-anim-r1';
+if (!level || !/^L(?:[1-9]|10)$/.test(level)) throw new Error('Pass --level LN or set PLAYERANIM_LEVEL.');
 mkdirSync(out, { recursive: true });
 const results: unknown[] = [];
 const bikeOnly = process.argv.includes('--bike-only');
 for (const variant of ['female', 'male'] as const) {
   if (process.argv.includes('--female') && variant !== 'female') continue;
-  const { page, guard, close } = await openMission('1', { x: -62, z: -2 }, variant);
+  const { page, guard, close } = await openMission('1', { x: -62, z: -2 }, variant, undefined, level);
   try {
     await prepareView(page, 60);
     const { frames, samples, move, scene, encode } = createRecorder(page, {

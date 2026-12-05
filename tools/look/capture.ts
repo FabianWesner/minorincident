@@ -2,12 +2,22 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { devices, type Browser } from '@playwright/test';
-import { launchBrowser } from '../../../../browser-pool/client';
-import { lookViewpoints } from '../../../../../src/data/lookViewpoints';
-import { attachErrorGuard } from '../../../../../tests/e2e/fixtures';
-import { gpuArgs, output, prepareReview } from '../../../../look/sheets';
+import { launchBrowser } from '../browser-pool/client';
+import { levelQa } from '../qa/acceptance/levels/registry';
+import { attachErrorGuard } from '../../tests/e2e/fixtures';
+import { gpuArgs, output, prepareReview } from './sheets';
 
 const start = performance.now();
+if (process.argv.includes('--help')) {
+  console.log('Usage: npm run look:capture -- --level LN');
+  process.exit(0);
+}
+const args = process.argv.slice(2),
+  levelAt = args.indexOf('--level'),
+  level = levelAt >= 0 ? args[levelAt + 1] : process.env.LOOK_LEVEL;
+if (!level) throw new Error('Pass --level LN or set LOOK_LEVEL to capture a level.');
+const lookViewpoints = levelQa(level as import('../sim-runner/levels').RunnerLevel).diagnostics.reviewSpots;
+if (!lookViewpoints.length) throw new Error(`Level ${level} does not contribute review spots.`);
 const port = Number(process.env.E2E_PORT ?? 3306);
 const baseURL = process.env.LOOK_URL ?? `http://127.0.0.1:${port}`;
 let server: ReturnType<typeof spawn> | undefined;
@@ -77,14 +87,14 @@ try {
       url.searchParams.delete('debug');
       await page.goto(url.toString());
       await page.waitForFunction(() => Boolean(window.__SS__), { timeout: 30_000 });
-      await page.evaluate(async () => {
+      await page.evaluate(async level => {
         const api = window.__SS__!;
         await api.ready;
         api.pause();
-        await api.loadLevel('L1', { seed: 1 });
+        await api.loadLevel(level, { seed: 1 });
         api.pause();
         api.settings.set({ cameraShake: false });
-      });
+      }, level);
       await page.addStyleTag({ content: 'body > :not(#game), #game > :not(canvas) { visibility: hidden !important; }' });
       mkdirSync(join(output, tier), { recursive: true });
       for (const spot of lookViewpoints) {
@@ -94,7 +104,7 @@ try {
           api.camera.preset(spot.id);
           await api.screenshotReady();
           return { tick: api.tick(), camera: api.getState().render.camera, perf: api.perf() };
-        }, spot);
+      }, spot);
         if (!state.perf.paused) throw new Error('Capture must be paused');
         await page
           .locator('canvas')
@@ -108,7 +118,7 @@ try {
       await context.close();
     }
   }
-  await prepareReview(browser);
+  await prepareReview(browser, lookViewpoints);
   const seconds = (performance.now() - start) / 1000;
   writeFileSync(join(output, 'capture.json'), JSON.stringify({ baseURL, seconds, images: 12, sheets: 6, measurements }, null, 2) + '\n');
   console.log(`Look capture: 12 images + 6 sheets + rubric in ${seconds.toFixed(1)}s → ${output}`);

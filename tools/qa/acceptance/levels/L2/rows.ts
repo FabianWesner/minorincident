@@ -1,4 +1,4 @@
-import { bridgeTarget } from './targets';
+import { bridgeWindow } from './targets';
 /** L2 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
 import type { RowContext } from '../../../accept/evaluate';
 
@@ -68,9 +68,9 @@ export function l2Rows(ctx: RowContext): void {
     number(
       'L2-12',
       'competent bridge player attack rate',
-      phase(bridgeTarget.window)?.attacksPerMinute,
-      bridgeTarget.perMinute.min,
-      bridgeTarget.perMinute.max,
+      phase(bridgeWindow.window)?.attacksPerMinute,
+      bridgeWindow.perMinute,
+      bridgeWindow.ceiling,
     );
     const route = observation.l2Route;
     const density = route && route.metres > 0 ? (route.encounterIds.length * 30) / route.metres : null;

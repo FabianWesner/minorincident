@@ -3,7 +3,7 @@
  * streams stay on screen, and the wide rescue framing towards the army line).
  */
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
-import { l3, l3AttackView } from '../data';
+import { l3AttackView, l3ViewScale } from '../data';
 import { L3Props } from './L3Props';
 import { objectiveDistance } from './objectiveDistance';
 import { objectiveText } from '../../../presentation/objectiveText';
@@ -59,7 +59,7 @@ class LevelThreeCamera implements LevelView {
     const rescue =
       !!world.systems.missions?.state.l3?.finaleAt && !world.systems.missions.state.l3.barrierClosedAt && player.transform.x >= 195;
     // Brief l3-polish: the station attack pulls back (eased) so the streams at the gates are on screen while the courier holds the yard.
-    this.attackScale += ((rescue ? 3.3 : l3AttackView(world) ? l3.attack.viewScale : 1) - this.attackScale) * (1 - Math.exp(-4 * seconds));
+    this.attackScale += (l3ViewScale(world) - this.attackScale) * (1 - Math.exp(-4 * seconds));
     view.encounterScale = this.attackScale;
     view.encounterFreeZoom = !rescue && l3AttackView(world);
     // Brief l3-polish (the phone finale cropped the group at the right edge): a portrait screen pulls less toward the line, so

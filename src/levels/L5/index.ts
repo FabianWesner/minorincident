@@ -5,7 +5,7 @@ import { labTools, labLayout } from './labApi';
  * Level 5 "Aftermath" package: mission graph, layout preparation, campaign policy and the Mission adapter around the
  * L5 controller (LevelFiveAftermath).
  */
-import { levelFiveLayouts, l5Dressing, l5ShellAssets } from './aftermathLayout';
+import { levelFiveLayouts, l5Dressing, l5ShellAssets, retiresAftermathPlacement } from './aftermathLayout';
 import { level5Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/level/level';
 import { l5Ticks } from './state';
@@ -53,7 +53,7 @@ export class L5Controller implements LevelController {
 }
 
 export const levelFive: LevelPackage = {
-  aftermathLayout: { prepare: levelFiveLayouts, shellAssets: l5ShellAssets },
+  aftermathLayout: { prepare: levelFiveLayouts, retires: retiresAftermathPlacement, shellAssets: l5ShellAssets },
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,
   dialogue: levelFiveDialogue,

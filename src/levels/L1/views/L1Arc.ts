@@ -49,7 +49,7 @@ export class L1ArcDirector implements SoundArc {
       at(0.4, { cue: 'l1.crash', range: [8, 20] });
       at(0.9, { cue: 'street.panic.glass', gain: 0.6 });
     } else if (type === 'l1.ringing') at(0, { cue: 'l1.ringing', ring: true });
-    else if (type === 'l1.smoke') at(0, { cue: 'l1.bell' });
+    else if (type === 'l1.smoke') at(0, { cue: 'facility.alarm-bell' });
     else if (type === 'l1.screams') {
       this.screamsAt = time;
       for (let i = 0; i < 3; i++) at(i * 0.35, { cue: 'street.panic.scream', rate: 0.9 + this.rng.next() * 0.3, range: [6, 22] });

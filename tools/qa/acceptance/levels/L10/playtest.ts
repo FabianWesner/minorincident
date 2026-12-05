@@ -447,7 +447,7 @@ export async function captureHandoverFrom(previous: string, page: Page, capture:
     a.camera.zoom(1.5);
     await a.screenshotReady();
   });
-  await capture('L9-L10-actual-handover-high-z1.5');
+  await capture('campaign-handover-high-z1.5');
 }
 export const endingScreen = (e: Eyes): boolean => e.phase === 'progression' && e.ending;
 export const watchingEnding = (e: Eyes): boolean => e.ending || /Watch the cure spread|Minor Incident/.test(e.objective);

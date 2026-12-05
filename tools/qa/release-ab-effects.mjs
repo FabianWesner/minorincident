@@ -1,7 +1,11 @@
 /** Paired shared-pipeline visual probes; native campaign runs cover progression separately. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { launchBrowser } from '../../../../browser-pool/client.ts';
+import { launchBrowser } from '../browser-pool/client.ts';
+if (process.argv.includes('--help')) {
+  console.log('Usage: node --import tsx tools/qa/release-ab-effects.mjs [webgpu|webgl2]');
+  process.exit(0);
+}
 const backend = process.argv[2] ?? 'webgpu',
   out = resolve('test-results/release-ab-1101/effects', backend);
 mkdirSync(out, { recursive: true });
@@ -12,13 +16,14 @@ function readSpec(file) {
   delete spec.extends;
   return { ...base, ...spec };
 }
+const lighting = readSpec(resolve('tools/qa/fixtures/release-ab-effects-lighting.json'));
 const fixtures = [
   ...['bat', 'handgun', 'smg', 'shotgun', 'assault-rifle', 'army-mg', 'rocket-launcher'].map(id => ({
     name: `weapon-${id}`,
     seed: 1,
     ground: 'asphalt',
     size: 50,
-    time: id === 'rocket-launcher' ? 'night' : 'L4',
+    time: id === 'rocket-launcher' ? lighting.rocketTime : lighting.time,
     dof: false,
     actors: [
       { id: 'courier', kind: 'courier', at: [0, 0], loadout: [`weapon.${id}`, 'weapon.kick'] },

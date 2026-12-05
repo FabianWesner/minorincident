@@ -34,7 +34,7 @@ import { l6HatchAlphas } from '../../src/levels/L6/data';
 import { PropSystem } from '../../src/sim/interact/PropSystem';
 import { damageAmount } from '../../src/sim/combat/Damage';
 import { SimWorld } from '../../src/sim/root/SimWorld';
-import { followFrustum } from '../../tools/qa/acceptance/levels/L3/runner';
+import { followFrustum } from '../../tools/qa/acceptance/frustum';
 import { loadLevel, loadMission } from '../../tools/sim-runner/load';
 import { followTenFrustum } from '../../tools/qa/acceptance/levels/L10/runner';
 import { emptyInput } from '../../src/core/InputFrame';
