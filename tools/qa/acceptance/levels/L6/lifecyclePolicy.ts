@@ -17,7 +17,7 @@ export const lifecyclePolicy: LifecyclePolicy = {
       threatObservers: [createThreatObserver],
       ledgers: [createLedger],
       traceCompanion: true,
-      traceEvents: ['l5.found', 'l5.lost', 'civilian.grabbed', 'infected.attack', 'combat.hit', 'l7.follower-alarm'],
+      traceEvents: ['civilian.grabbed', 'infected.attack', 'combat.hit'],
       observer: { enabled: hold.l6Hold, query: hold.query, options: { hold: hold.l6Hold, holdPhases: hold.l6HoldPhases } },
     };
   },

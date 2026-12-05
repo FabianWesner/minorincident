@@ -1,0 +1,53 @@
+# Round 16 tools lane report
+
+## Scope and outcomes
+
+Implemented the R16-1 lint/tooling changes, R16-2 lint and tools changes, and review minors m2, m8, m9, and m10.
+
+- `source.value` now drives the TypeScript import-type lint selector. `level/no-cross-level-path` permits same-level package imports and rejects cross-level paths; `level/no-cross-level-id` checks foreign level ID literals in any `LN` QA folder and `src/debug/bot/levels`. Fixtures cover accepted own-level values and rejected foreign paths/IDs. The roots guard traverses import coverage for all ten levels.
+- Generic release effects, production probe, look capture, and player animation capture now live under shared `tools/` paths and accept a level argument/environment setting. Package scripts and tool docs point to those paths. The moved CLIs were each loaded with `--help`.
+- Scenario dispatch iterates the QA registry. `targets.ts` retains shared globals and registry lookups; L2 contributes its skilled bridge window. L1 look viewpoints are owned by its source package and supplied through the presentation and QA contributions.
+- Crowd bake inputs and static bake districts now come from level packages. L10 audio synthesis is authored in `src/levels/L10/audio/`; duplicate synthesis categories throw, the special `music-L10-fx` builder branch is removed, and generated license rows name the source path. QA diagnostics remain QA-only, with reasons on their fields.
+- The tools camera/frustum logic is shared. L3’s rescue/attack scale is one pure function used by its view and QA contribution. L2 passes its production simulation camera pose through the shared frustum module to preserve the established smoothed camera behavior and fingerprint. The L3-specific seed verdict is now the neutral seed-vote helper. L4 and L5 ledgers read only their own anchors.
+
+The new level package bake members are explicit asset-build contributions: L1 owns `D-GROVE`, L3 owns `D-CORRIDOR`. Viewpoint, scale, synthesis, and QA target data likewise remain declared by the owning level. The shared build and camera tools consume these declared contributions rather than choosing a level-specific branch.
+
+## Moved and deleted paths
+
+- `tools/qa/acceptance/levels/L1/look-capture.ts` → `tools/look/capture.ts`
+- `tools/qa/acceptance/levels/L1/playeranim/{game-capture,metrics,playback,record,shared}.ts` → `tools/playeranim/`
+- `tools/qa/acceptance/levels/L1/prod-probe.mjs` → `tools/ops/prod-probe.mjs`
+- `tools/qa/acceptance/levels/L4/release-ab-effects.mjs` → `tools/qa/release-ab-effects.mjs`
+- `tools/qa/acceptance/levels/L10/audio/synthesis.ts` → `src/levels/L10/audio/synthesis.ts`
+- `tools/qa/acceptance/levels/L3/seedVote.ts` removed in favor of `tools/qa/acceptance/targetPolicy.ts`
+- `tools/qa/acceptance/levels/L7/alarms.ts` removed in favor of `tools/qa/acceptance/followerAlarms.ts`
+- `src/data/lookViewpoints.ts` moved to `src/levels/L1/lookViewpoints.ts`
+- `src/assets/staticBakeDistricts.ts` removed; bake district inputs are level package contributions.
+
+## Validation
+
+Passed:
+
+- `npx tsc --noEmit -p tsconfig.json && npx tsc --noEmit -p tsconfig.sim.json`
+- `npm run -s lint`: 0 errors, 118 existing warnings
+- `node --import tsx tools/qa/lint-ratchet.ts`: 1962 files, 0 errors, 118 warnings; ratchet passed
+- `npx vitest run tests/shared/architecture`: 12 files, 41 tests passed
+- `npx vitest run tests/tools/gate-tools.test.ts tests/engine/level-audio.test.ts tests/engine/invariants.test.ts`: 2 files, 16 tests passed
+- Strict simulation fingerprint comparisons against `tests/fixtures/sim-fingerprint/base.json`, run sequentially: L1–L5 30/30 identical; L6–L10 30/30 identical. No fixture was re-recorded.
+- `node --import tsx tools/look/capture.ts --help`, `node --import tsx tools/ops/prod-probe.mjs --help`, `node --import tsx tools/qa/release-ab-effects.mjs --help`, and `node --import tsx tools/playeranim/game-capture.ts --help` all loaded successfully.
+
+The full local command `npx vitest run tests/engine tests/shared --maxWorkers=2` ended with 81 files and 374 tests passing, and one failure: `tests/shared/render-contracts.test.ts` could not open `assets/inf.flamingo/model.skin.glb` (ENOENT; asset absent from this checkout). The remote runner became available after restoring the exact tracked flamingo source asset. `sh tools/remote/run.sh "$PWD" --with assets/inf.flamingo/model.skin.glb -- npx vitest run tests/engine tests/shared --maxWorkers=2` passed 372/375 tests; three timed out. A one-worker rerun of the three files passed both architecture files (9 tests) but L4 outside-wire timed out again at its existing 300 s limit. The common gate remains red.
+
+Browser QA is delegated to the orchestrator. Run these exact commands:
+
+- `npm run look:capture`
+- `npm run test:smoke`
+- `npm run qa:threat`
+
+## Asset evidence
+
+Before/after SHA-256 evidence is in `/private/tmp/r16-tools-assets-before.sha256` and `/private/tmp/r16-tools-assets-final-check.txt`. All 434 tracked crowd output assets were byte-identical before and after; regenerated crowd files that differed were discarded, and no crowd binaries were kept. The audio sprite binaries remain unchanged in the worktree. Regeneration did not prove byte-identical output: repeated WebM encodes differed, and the regenerated crowd bake set also differed, so generated binaries were discarded. License hashes were corrected to match the retained files. The retained sprite hashes are: `music-L10-fx.m4a` is `4e84fd4a70a49bae0c964c4ef1dde73202260c1753a81a764e9bca01e8ae99b4`, `music-L10-fx.webm` is `af49e7311fa9e08d2d4d7539a38941bad0a7bf067217d63da2961beed3a52f52`, and `weather.webm` is `8a915ea050bd363dd0e97bb50b16b177cabf460313c5689640855a307a9c8bbe`. The only expected audio asset tree changes are the two generated `LICENSES.md` files, now pointing to `src/levels/L10/audio/synthesis.ts`.
+
+## Handoff
+
+The original sandbox denied Git index writes; filesystem access was subsequently restored. The remote gate and reproducible regenerated asset output remain outstanding. Merge status was checked at lane start: `origin/main` matched the lane base commit `4a139c6d`.

@@ -1,4 +1,4 @@
-import { countFollowerAlarms } from './alarms';
+import { countFollowerAlarms } from '../../followerAlarms';
 /** L7 sim-observer probe: the departure/encounter controller phase, follower alarm prompts, the escort route and the
  * evacuees whose pace is reported. */
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';

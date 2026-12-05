@@ -16,8 +16,8 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { alignSkeleton } from '../../../../../../src/render/characters/skin';
-import { resolveRig } from '../../../../../../src/render/characters/rig';
+import { alignSkeleton } from '../../src/render/characters/skin';
+import { resolveRig } from '../../src/render/characters/rig';
 import type { Recording } from './record';
 
 // Passive playback of recorded production CharacterView poses; no alternate animator.

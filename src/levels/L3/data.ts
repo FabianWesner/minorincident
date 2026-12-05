@@ -316,6 +316,14 @@ export function l3AttackView(world: {
     (world.entities.get(1)?.transform.x ?? 0) < l3.map.yard.x1 + 12
   );
 }
+
+/** Camera distance scale for the rescue pull-out and active army engagement. */
+export function l3ViewScale(world: import('../../sim/root/SimWorld').SimWorld): number {
+  const player = world.entities.get(1)?.transform,
+    state = world.systems.missions?.state.l3;
+  if (state?.finaleAt && !state.barrierClosedAt && player && player.x >= 195) return 3.3;
+  return l3AttackView(world) ? l3.attack.viewScale : 1;
+}
 /** Members of station wave `wave` (0..2), as LevelThreeCollapse.startAttack admits them (acceptance tooling). */
 export function l3WaveCount(wave: number): number {
   return l3.attack.waves[wave].count;

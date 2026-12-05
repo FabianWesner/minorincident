@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { Browser } from '@playwright/test';
-import { lookViewpoints } from '../../src/data/lookViewpoints';
 
 export const output = resolve(process.env.LOOK_OUTPUT ?? 'test-results/look-round');
 export const gpuArgs =
@@ -23,7 +22,7 @@ function dataUrl(path: string): string {
   if (!existsSync(path)) throw new Error(`Missing local reference: ${path}. Set LOOK_MOCKUP / LOOK_BRUNO to the supplied images.`);
   return `data:image/${path.endsWith('.webp') ? 'webp' : 'png'};base64,${readFileSync(path).toString('base64')}`;
 }
-export async function prepareReview(browser: Browser): Promise<void> {
+export async function prepareReview(browser: Browser, lookViewpoints: readonly { id: string; name: string; x: number; z: number }[]): Promise<void> {
   mkdirSync(output, { recursive: true });
   const mainRoot = dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim());
   const mockup = dataUrl(resolve(process.env.LOOK_MOCKUP ?? join(mainRoot, 'initial-drafts/sunset-grove-combat-gameplay-mockup.png')));

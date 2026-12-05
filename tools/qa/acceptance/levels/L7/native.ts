@@ -11,7 +11,7 @@ import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { MissionResult } from '../../../../../src/sim/missions/types';
 import type { LevelReport } from '../../../../sim-runner/levels';
 import { LevelSevenBot } from '../../../../../src/debug/bot/levels/L7/bot';
-import { followFrustum } from '../L3/runner';
+import { followFrustum } from '../../frustum';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
 import { l7DepartureOf, l7EncountersOf } from '../../../../../src/levels/L7/services';
 export const nativePolicy: NativePolicy = {

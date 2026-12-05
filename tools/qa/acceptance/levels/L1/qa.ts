@@ -17,7 +17,9 @@ import { nativeRows } from './nativeRows';
 import { nativePolicy } from './native';
 import { L1Probe } from './probe';
 import { l1Rows } from './rows';
+import { runScenario } from './simScenario';
 export const qa = {
+  simScenario: runScenario,
   snapshot: snapshotPolicy,
   browser: browserPolicy,
   vehicleCapture: null,

@@ -1,4 +1,4 @@
-/** Scene Lab motion metrics, the same model-free contact rule as tools/qa/acceptance/levels/L1/playeranim/metrics.ts and tools/crowdfoot:
+/** Scene Lab motion metrics, the same model-free contact rule as tools/playeranim/metrics.ts and tools/crowdfoot:
  * a foot is planted while its lowest sole point is within 1.2 cm of that actor's floor; while planted the grounded
  * point must not translate (slide) and the foot must not yaw (drift). Floor = the known ground height per frame, else the
  * lowest sole point of the window. `sinkMaxCm`: deepest sole point below the floor (feet through the ground).

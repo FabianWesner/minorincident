@@ -1,4 +1,4 @@
-/** Agreed L1 review positions; shared by capture and the live panel. */
+/** Agreed L1 review positions; contributed to the live panel and QA capture. */
 export const lookViewpoints = [
   { id: 'V1', name: 'porch', x: -14, z: -7 },
   { id: 'V2', name: 'crescent', x: 0, z: 0 },

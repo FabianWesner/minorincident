@@ -5,7 +5,7 @@ import { loadLevel } from '../../../../sim-runner/load';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import { LevelSixBot } from '../../../../../src/debug/bot/levels/L6/bot';
 import { Walker } from '../../../../../src/sim/bot/Walker';
-import { followFrustum } from '../L3/runner';
+import { followFrustum } from '../../frustum';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';

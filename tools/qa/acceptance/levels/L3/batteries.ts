@@ -1,6 +1,6 @@
 /** Owns level-specific controlled fixture inputs and their acceptance evidence. */
 import { armyLineVerdict } from './armyLine';
-import { l3SeedVerdict } from './seedVote';
+import { seedVoteVerdict } from '../../targetPolicy';
 import { runL3 } from './runner';
 import { l3, l3Street, l3WaveCount } from '../../../../../src/levels/L3/data';
 import { l3CourierFight, testInternals as l3Internals } from '../../../../../src/levels/L3/LevelThreeCollapse';
@@ -254,7 +254,7 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
           valid: r.outcome === 'complete' && !!r.s1?.completed,
           pass: r.s1?.completed ? r.s1.officerHits > 0 && r.s1.damage < 100 : null,
         }));
-        const s1Vote = l3SeedVerdict(s1Votes);
+        const s1Vote = seedVoteVerdict(s1Votes);
         add(
           'L3-07',
           'mortal segment1 officers land hits and player damage',
@@ -273,7 +273,7 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
                 : null;
           return { seed, valid: r.outcome === 'complete', pass, density: d };
         });
-        const densityVote = l3SeedVerdict(densityVotes);
+        const densityVote = seedVoteVerdict(densityVotes);
         add(
           'L3-08',
           'median live within30m by traversed segment and concurrent cap',
@@ -322,7 +322,7 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
             extra.world.dispose();
           }
         }
-        const vote = l3SeedVerdict(
+        const vote = seedVoteVerdict(
           newbieSeeds.map(row => ({
             seed: row.seed,
             valid: row.outcome === 'complete',

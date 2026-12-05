@@ -30,7 +30,7 @@ import {
   type ReviewDecision,
 } from '../../tools/qa/accept/reviews';
 import { armyLineVerdict } from '../../tools/qa/acceptance/levels/L3/armyLine';
-import { l3SeedVerdict } from '../../tools/qa/acceptance/levels/L3/seedVote';
+import { seedVoteVerdict } from '../../tools/qa/acceptance/targetPolicy';
 import { followerPaceVerdict } from '../../tools/qa/threat/followerPace';
 import { focusedCriteria } from '../../tools/qa/threat/criteria';
 import type { LevelReceipt } from '../../tools/qa/threat-audit';
@@ -191,9 +191,9 @@ test('browser pool admission backs off under WindowServer pressure, keeps a one-
     [[true, null, null], undefined],
     [[true, false, null], false],
   ] as const)
-    expect(l3SeedVerdict(votes.map((pass, i) => ({ seed: i + 1, valid: true, pass }))).pass).toBe(expected);
+    expect(seedVoteVerdict(votes.map((pass, i) => ({ seed: i + 1, valid: true, pass }))).pass).toBe(expected);
   expect(
-    l3SeedVerdict([
+    seedVoteVerdict([
       { seed: 1, valid: true, pass: true },
       { seed: 1, valid: true, pass: false },
       { seed: 2, valid: true, pass: true },

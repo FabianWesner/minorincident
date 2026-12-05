@@ -3,7 +3,7 @@ import { l4 } from '../../../../../src/levels/L4/data';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
 import { LevelFourBot, type L4Profile, type L4RouteChoice } from '../../../../../src/debug/bot/levels/L4/bot';
-import { followFrustum } from '../L3/runner';
+import { followFrustum } from '../../frustum';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 
 /** E22 L4 single-seed pass (specs/epic-22 section 8; PO 10-09: no bot batteries). Bots write only InputFrames: no teleports, loadout injection or cheats. */

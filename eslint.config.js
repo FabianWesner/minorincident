@@ -44,7 +44,7 @@ const noLevelLogic = [
       'Shared code never imports anything under src/levels (packages are installed by the composition roots) or level data (src/data/lN).',
   },
   {
-    selector: 'TSImportType[argument.literal.value=/src\\/levels\\/L([1-9]|10)(\\/|$)/]',
+    selector: 'TSImportType[source.value=/src\\/levels\\/L([1-9]|10)(\\/|$)/]',
     message: 'Type import of a level module in shared code: move the type into the shared contract.',
   },
 ];
@@ -59,7 +59,7 @@ const noLevelPackageImports = [
     message: 'Shared tooling never imports src/levels/LN; move the behavior into a per-level QA contribution.',
   },
   {
-    selector: 'TSImportType[argument.literal.value=/src\\/levels\\/L([1-9]|10)/]',
+    selector: 'TSImportType[source.value=/src\\/levels\\/L([1-9]|10)/]',
     message: 'Shared tooling never imports a type from src/levels/LN; move the contract into a per-level QA contribution.',
   },
 ];
@@ -70,7 +70,7 @@ const noLevelLogicInRoots = [
     message: 'A composition root imports only the level registries (src/levels/install, views, audio), never a package internal.',
   },
   {
-    selector: 'TSImportType[argument.literal.value=/(^|\\/)levels\\/L([1-9]|10)\\//]',
+    selector: 'TSImportType[source.value=/(^|\\/)levels\\/L([1-9]|10)\\//]',
     message: 'Type import of a level module in a composition root: use the shared contract (src/sim/level/level.ts).',
   },
 ];
@@ -303,10 +303,12 @@ const levelIds = {
       meta: { type: 'problem', schema: [] },
       create: context => {
         const file = path.relative(process.cwd(), context.filename).split(path.sep).join('/');
-        if (LEVEL_PATH_ROOTS.includes(file) || /^(?:tools\/qa\/acceptance\/levels|src\/debug\/bot\/levels)\/L(?:[1-9]|10)\//.test(file)) return {};
+        const owner = /(?:^|\/)(?:levels\/|src\/levels\/)(L(?:[1-9]|10))\//.exec(file)?.[1];
         const check = (node, value) => {
-          if (typeof value === 'string' && /(^|\/)levels\/L(?:[1-9]|10)(\/|$)/.test(value))
-            context.report({ node, message: 'Shared tooling and debug code cannot import a per-level package; move the behavior into that level.' });
+          if (typeof value !== 'string') return;
+          const target = /(?:^|\/)(?:levels\/)?(L(?:[1-9]|10))(?:\/|$)/.exec(value)?.[1];
+          if (target && (owner ? target !== owner : !LEVEL_PATH_ROOTS.includes(file)))
+            context.report({ node, message: owner ? `Level ${owner} cannot import level ${target}.` : 'Shared tooling and debug code cannot import a per-level package; move the behavior into that level.' });
         };
         return {
           ImportDeclaration: node => check(node.source, node.source.value),
@@ -315,6 +317,16 @@ const levelIds = {
           ImportExpression: node => check(node.source, node.source.value),
           TSImportType: node => check(node.source, node.source?.value),
         };
+      },
+    },
+    'no-cross-level-id': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const file = context.filename.replaceAll('\\', '/');
+        const owner = /(?:^|\/)L(10|[1-9])\//.exec(file)?.[1];
+        if (!owner) return {};
+        const other = new RegExp(`^(?:l(?!${owner}(?:[.-]|\\d+\\/))(?:[1-9]|10)[.-]|L(?!${owner}\\b)(?:[1-9]|10)-)`, 'i');
+        return { Literal(node) { if (typeof node.value === 'string' && other.test(node.value)) context.report({ node, message: `Level ${owner} cannot name another level's ids.` }); } };
       },
     },
     // A level package comparing its own level or mission-def id is redundant: it runs only for that package, and the
@@ -1036,7 +1048,7 @@ export default tseslint.config(
   {
     // Debug clients and shared tooling are level-agnostic; level-specific browser behavior comes through keyed tools.
     files: ['src/debug/**/*.ts'],
-    ignores: ['src/debug/bot/levels/**'],
+    ignores: ['src/debug/bot/levels/**', 'tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
     plugins: { level: levelIds },
     rules: {
       'level/no-level-id-literal': 'error',
@@ -1067,7 +1079,7 @@ export default tseslint.config(
   {
     // Tooling and debug code are shared too; only a per-level QA folder may name level identity.
     files: ['tools/**/*.{ts,js,mjs}', 'src/debug/**/*.ts'],
-    ignores: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**'],
+    ignores: ['src/debug/bot/levels/**', 'tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
     plugins: { level: levelIds },
     rules: {
       'level/no-level-id-literal': 'error',
@@ -1078,11 +1090,16 @@ export default tseslint.config(
     },
   },
   {
+    files: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**/*.ts'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-level-path': 'error', 'level/no-cross-level-id': 'error' },
+  },
+  {
     // Diagnostics cross the page boundary through GameView.diagnostics() / SolidRegistry.diagnostics(). An `as unknown as`
     // cast on a view/world/solids/controller member reaches a private field, so a render refactor silently reads
     // undefined in a gate (R12-2). The window.__X__ boundary cast stays allowed.
     files: ['tools/**/*.{ts,js,mjs}', 'src/debug/**/*.ts'],
-    ignores: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**'],
+    ignores: ['src/debug/bot/levels/**', 'tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -1139,7 +1156,8 @@ export default tseslint.config(
       'src/debug/bot/**/*.ts',
       'tools/sim-runner/**/*.ts',
     ],
-    ignores: ['src/levels/*/views/**', 'src/levels/views.ts', 'src/core/deterministicMath.ts'],
+    // Farm-audio synthesis is a build-time source recipe, not simulation input; preserve its byte-stable generated sprites.
+    ignores: ['src/levels/*/views/**', 'src/levels/views.ts', 'src/levels/L10/audio/synthesis.ts', 'src/core/deterministicMath.ts'],
     plugins: { determinism },
     rules: { 'determinism/no-host-math': 'error' },
   },

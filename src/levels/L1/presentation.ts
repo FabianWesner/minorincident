@@ -1,5 +1,6 @@
 /** Level 1 presentation: story-beat framing, the fire-station bay shutter and facade, and the D-GROVE view switches. */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
+import { lookViewpoints } from './lookViewpoints';
 import { pedestrianLooks } from '../../data/npcs';
 
 import { dHypot } from '../../core/deterministicMath';
@@ -15,6 +16,7 @@ const stagedModels = [
 ];
 
 export const levelOnePresentation: LevelPresentation = {
+  reviewSpots: { spots: () => lookViewpoints },
   config: {
     loading: {
       fullShaderWarmUp: true,

@@ -6,13 +6,6 @@ import { runOutRule } from '../../../src/sim/missions/Respawn';
 import { levelQa, levelQaPackages } from './levels/registry';
 import type { CombatTarget, ExtraThreatWindow } from './targetPolicy';
 export type { CombatTarget, Tier, SamplePolicy } from './targetPolicy';
-import { bridgeTarget } from './levels/L2/targets';
-import { checkpointTarget } from './levels/L3/targets';
-import { lookTarget } from './levels/L5/targets';
-import { retreatTarget } from './levels/L6/targets';
-export { streamTargets } from './levels/L3/targets';
-export { holdTargets } from './levels/L4/targets';
-export const skilledTargets = { bridge: bridgeTarget, look: lookTarget, checkpoint: checkpointTarget, retreat: retreatTarget } as const;
 export const globalTargets = {
   infectedPeak: { id: 'G-05', max: 200, doc: ['infected ≤ 200 on both tiers'] },
   pickupReach: { id: 'G-10', groundM: 1.5, shelfM: 2.2, doc: ['≤ 1.5 m ground, ≤ 2.2 m shelf'] },

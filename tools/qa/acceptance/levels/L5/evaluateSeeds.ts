@@ -2,7 +2,7 @@
 import type { NativeReceipt } from '../../../accept/probe';
 import type { Clause } from '../../../accept/evaluate';
 import type { EvaluateSeed } from '../evaluationPolicy';
-import { l3SeedVerdict } from '../L3/seedVote';
+import { seedVoteVerdict } from '../../targetPolicy';
 export function evaluateReceipt(receipt: NativeReceipt, path: string, evaluateSeed: EvaluateSeed): Clause[] {
   const base = evaluateSeed(receipt, path);
   if (!receipt.seedReceipts?.length) return base;
@@ -25,7 +25,7 @@ export function evaluateReceipt(receipt: NativeReceipt, path: string, evaluateSe
         check: extra.checks.find(other => other.id === check.id && other.clause === check.clause),
       })),
     ];
-    const vote = l3SeedVerdict(
+    const vote = seedVoteVerdict(
       rows.map(row => ({
         seed: row.seed,
         valid: !!row.check && row.check.status !== 'NOT CHECKED',

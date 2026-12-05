@@ -1,6 +1,6 @@
 import type { AuditReceipt } from '../threat-audit';
 import { threatSteps } from './phases';
-import { combatTargets, extraThreatWindows, skilledTargets } from '../acceptance/targets';
+import { combatTargets, extraThreatWindows } from '../acceptance/targets';
 import { focusedCriteria } from './criteria';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import { followerSampleMinimum, followerWaitFlags } from '../accept/census';
@@ -86,20 +86,9 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
         floor: extra.perMinute,
         metric: 'perMinute',
         includeGroup: extra.includeGroup,
-        mode: 'passive',
+        mode: extra.mode ?? 'passive',
+        ceiling: extra.ceiling,
       };
-  const bridge = skilledTargets.bridge;
-  const bridgeOwner = levelQaPackages().find(qa => qa.diagnostics.glassDistrict);
-  if (!bridgeOwner) throw new Error('Bridge threat report needs its diagnostics owner');
-  specs[bridge.id] = {
-    level: bridgeOwner.id,
-    key: bridge.window,
-    floor: bridge.perMinute.min,
-    ceiling: bridge.perMinute.max,
-    metric: 'perMinute',
-    includeGroup: false,
-    mode: 'skilled',
-  };
   for (const [id, spec] of Object.entries(specs)) {
     const level = audit.levels.find(item => item.level === spec.level);
     const key = spec.key;

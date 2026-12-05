@@ -2,7 +2,7 @@ import '../../../../../src/levels/install';
 import { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
 import { LevelFiveBot, type L5Profile } from '../../../../../src/debug/bot/levels/L5/bot';
-import { followFrustum } from '../L3/runner';
+import { followFrustum } from '../../frustum';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 
 /** E23 L5 single-seed pass (specs/epic-23 section 8; PO 10-09: no bot batteries). Bots write only InputFrames: no teleports, loadout injection or cheats. */

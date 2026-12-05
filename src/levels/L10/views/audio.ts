@@ -9,6 +9,7 @@ import type { CueSpec } from '../../../data/audioCues';
 import type { MissionState } from '../../../sim/missions/types';
 import { insideCureHangar } from '../data/story';
 import { CureHymn } from './CureHymn';
+import { synthesizeFarmAudio } from '../audio/synthesis';
 
 /** Farm scares (caption copied from docs/design/story-script.md, L10 chapter 1) and the hunt's heartbeat. */
 const cues: readonly CueSpec[] = [
@@ -67,6 +68,7 @@ class CureAudioLayer implements LevelAudioLayer {
 }
 
 export const levelTenAudio: LevelAudio = {
+  synthesis: { 'music-L10-fx': { sourcePath: 'src/levels/L10/audio/synthesis.ts', synthesize: synthesizeFarmAudio } },
   createLayer: host => new CureAudioLayer(host),
   cues,
   // The licensed Zombie Hoodoo recording is the sparse ambient bed; the finale plays the tension recording through combat

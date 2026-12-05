@@ -1,5 +1,5 @@
-import { Rng } from '../../../../../../src/core/Rng';
-import type { AudioCue } from '../../../../../../src/data/audioCues';
+import { Rng } from '../../../core/Rng';
+import type { AudioCue } from '../../../data/audioCues';
 
 /** Original MIT hits and double-pulse heartbeat, shared by both audio builders. */
 export function synthesizeFarmAudio(cue: AudioCue, rate: number): Float32Array {
