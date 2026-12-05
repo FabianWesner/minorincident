@@ -1,4 +1,4 @@
-import semantic from '../../data/destructionParts.json';
+import semantic from '../../data/destructionParts.json' with { type: 'json' };
 import { worldAssets } from './worldDefinitions';
 import { staticCollision } from './staticCollision';
 import type { Aabb, Placement } from '../districts/types';

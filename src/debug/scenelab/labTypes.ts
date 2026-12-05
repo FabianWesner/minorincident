@@ -1,6 +1,6 @@
 /** Scene Lab actor plans, pose samples and asset lookup shared by fixture controls and probes. */
 import type { LabState } from './LabState';
-import manifest from '../../assets/manifest.json';
+import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../assets/types';
 import type { Game } from '../../game/Game';
 import type { Point } from '../../content/districts/types';

@@ -37,7 +37,7 @@ export async function writeGeneratedTable(
     const body = JSON.stringify(Object.fromEntries(group.entries));
     writeFileSync(join(folder, `${group.name}.json`), await format(body, { ...config, parser: 'json' }));
   }
-  const rootImports = groups.map((g, i) => `import part${i} from './${basename(folder)}/${g.name}.json';`).join('\n');
+  const rootImports = groups.map((g, i) => `import part${i} from './${basename(folder)}/${g.name}.json' with { type: 'json' };`).join('\n');
   const body = `${header}\n${imports}\n${rootImports}\n${declaration}${declaration === 'export default' ? '' : ' ='} {${groups.map((_, i) => `...part${i}`).join(',')}} as unknown as ${type};\n`;
   writeFileSync(path, await format(body, { ...config, parser: 'typescript' }));
 }

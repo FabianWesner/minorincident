@@ -16,7 +16,7 @@ import {
   InstancedMesh,
   MeshLambertNodeMaterial,
 } from 'three/webgpu';
-import manifest from '../../assets/manifest.json';
+import manifest from '../../assets/manifest.json' with { type: 'json' };
 import { humanInfected, infectedDefinitions } from '../../data/infected';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { bakeInfected } from '../characters/bakeInfected';

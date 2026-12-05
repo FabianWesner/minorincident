@@ -1,4 +1,4 @@
-import tokens from './palette.json';
+import tokens from './palette.json' with { type: 'json' };
 /** Shared art-direction tokens; also read by Blender. */
 export const palette: Record<string, string> = tokens;
 export function validMaterial(name: string): boolean {

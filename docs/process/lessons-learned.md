@@ -466,3 +466,7 @@ The lane passed tsc, lint, architecture, build, 337 remote tests and 60/60 finge
 ## 2026-12-05 — guards must not be satisfied by syntax dodges (round 14)
 r13-guard's new read rule flagged honest whole-object copies; the lane then rewrote 12 shared files (spread → Object.assign, JSON replacers, aliasing) only to pass it, and I repeated the dodge in the merge. Same data flow, different syntax = a disguised bypass. Rule: if a guard flags honest code, fix the guard; lane briefs and reviews treat syntax dodges as MAJOR.
 Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Scene Lab APC damage — fixtures carry no scenario. A behaviour change in a view slot needs a before/after capture of a scene that exercises it, not only a unit assertion.
+
+## 2026-12-05 — smoke was red for days without anyone noticing
+- Node 26 rejects JSON imports without `with { type: 'json' }` when Playwright loads a spec that reaches them (the smoke spec pulls in the playtest level registry). `npm run test:smoke` failed at load time, so every @smoke test was skipped, and a real Scene Lab crash (L2 axe-rack ring read the mission anchor with `missions!` in a mission-less fixture) went unseen.
+- All JSON imports carry the attribute now, including the generated tables (`tools/assets/write-generated-table.ts`). The orchestrator's post-merge gate runs `npm run test:smoke` after every merge, not only before deploys.

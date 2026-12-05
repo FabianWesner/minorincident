@@ -2,7 +2,7 @@ import type { PreparedCivilian } from './prepareCivilianGeometry';
 import type { DeathPoseRepair } from '../characters/deathPose';
 import type { Group } from 'three/webgpu';
 import { decompressCivilianBake } from '../../assets/bakeCompression';
-import files from '../../assets/civilianBakes.json';
+import files from '../../assets/civilianBakes.json' with { type: 'json' };
 import { assetView } from '../../assets/viewTraits';
 
 // Fetch the CPU modules alongside the delivered buffers, once per worker.

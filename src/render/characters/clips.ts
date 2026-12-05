@@ -11,8 +11,8 @@ import {
   LoopOnce,
   type Object3D,
 } from 'three';
-import library from './library.json';
-import skinLibrary from './library.skin.json';
+import library from './library.json' with { type: 'json' };
+import skinLibrary from './library.skin.json' with { type: 'json' };
 import type { CharacterRig } from './rig';
 import { chainNodes, courierBones, shoulderOffset } from './CourierRig';
 import { alphaMoveClipData } from './alphaMoveClips';

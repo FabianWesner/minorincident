@@ -22,7 +22,7 @@ import { staticBatchSharingKey, staticBatch, staticBatchAsync } from './staticBa
 import { buildingDoors } from '../../data/buildingDoors';
 import { loadGate, loadGltf } from './loadGate';
 import { productionIds } from '../../assets/productionIds';
-import staticBakes from '../../assets/staticBakes.json';
+import staticBakes from '../../assets/staticBakes.json' with { type: 'json' };
 import { decodeStaticBake } from './staticBakeData';
 import { decompressCivilianBake } from './civilianBakeData';
 import { addHighwayRailJoints } from './highwayRailJoints';
