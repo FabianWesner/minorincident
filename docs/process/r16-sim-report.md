@@ -20,7 +20,7 @@ The alarm differences are neutral data supplied by each level; there is one shar
 - `tests/engine/escort-alarm.test.ts` and `tests/engine/level-audio.test.ts`: 2 files, 11 tests passed.
 - Strict fingerprint comparisons against `tests/fixtures/sim-fingerprint/base.json`, run sequentially: L1–L5 30/30 identical; L6–L10 30/30 identical. No re-record was needed.
 - `git diff --check`: passed. `origin/main` was already at the lane base commit `4a139c6d`.
-- Restored the exact tracked `assets/inf.flamingo/model.skin.glb` blob omitted by sparse checkout, then ran `node_modules/.bin/vitest run tests/engine tests/shared --maxWorkers=2`: 83 files and 376 tests passed. The required remote wrapper was also attempted, but the runner pool reports no healthy Hetzner runner and will not admit this environment to its Mac fallback.
+- Restored the exact tracked `assets/inf.flamingo/model.skin.glb` blob omitted by sparse checkout, then ran `node_modules/.bin/vitest run tests/engine tests/shared --maxWorkers=2`: 83 files and 376 tests passed. The required remote wrapper subsequently passed: 83 files and 376 tests on the Hetzner runner (exit 0, 727.38 s).
 - The `sim:fingerprint` wrapper could not create its `tsx` IPC pipe under the sandbox; the underlying strict fingerprint command completed both halves successfully.
 
 ## Browser QA needed
@@ -41,5 +41,4 @@ Capture the first `follower.alarm` tick and kind in each level: L5 attack/lost, 
 
 ## Open gate items
 
-- Re-run `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=2` when a healthy remote runner is provisioned.
 - Complete the browser QA above and record observed event ticks.
