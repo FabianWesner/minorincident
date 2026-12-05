@@ -1,10 +1,13 @@
+import { typedLevelMethodCalls } from '../../helpers/levelSeamSurfaceScanner';
+import { handRolledClaimSlots, typedPreparationEvents, typedPreparationHooks } from '../../helpers/levelSeamClaimScanner';
+import { typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners } from '../../helpers/levelSeamContractScanner';
 import { assertLiteralHooks, assertPolicyAllowlist } from '../../helpers/policyArchitecture';
 import { assertCarCollectionWriterFixture, assertRuntimeValueAndWriteShapeFixture } from '../../helpers/runtimeOwnerFixtures';
 import { assertPolicyFactoriesFixture } from '../../helpers/policyFactoryFixture';
 import { test } from 'vitest';
 import ts from 'typescript';
 import * as support from '../../helpers/architectureSupport';
-const { architectureProgram, architectureSourceFile, assertOwnerSet, assertStrategyContract, controllerSurfaces, expect, files, handRolledClaimSlots, isFunctionTypeNode, isIdentifier, isInterfaceDeclaration, isMethodSignature, isPropertySignature, isTypeLiteralNode, isTypeReferenceNode, levelHookImplementations, levelSeamOwners, levelSeams, readFileSync, resolve, seamLevelLabels, sharedLevelCapabilities, singleLevelAllowlist, templateReasons, typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelMethodCalls, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedPreparationEvents, typedPreparationHooks, typedWorldFlagOwners } = support;
+const { architectureProgram, architectureSourceFile, assertOwnerSet, assertStrategyContract, controllerSurfaces, expect, files, isFunctionTypeNode, isIdentifier, isInterfaceDeclaration, isMethodSignature, isPropertySignature, isTypeLiteralNode, isTypeReferenceNode, levelHookImplementations, levelSeamOwners, levelSeams, readFileSync, resolve, seamLevelLabels, sharedLevelCapabilities, singleLevelAllowlist, templateReasons } = support;
 
 test('runtime owner value defaults and unattributable write shapes have negative fixtures', () => {
   assertRuntimeValueAndWriteShapeFixture();

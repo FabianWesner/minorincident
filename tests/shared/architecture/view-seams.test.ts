@@ -1,8 +1,10 @@
+import { typedHostMembers } from '../../helpers/levelSeamSurfaceScanner';
+import { typedHostServiceCommands } from '../../helpers/levelSeamViewScanner';
 import { flattenedCallables, presentationContractMethods, singleLevelPresentationMethods, singleLevelViewFlags, viewImplementation } from '../../helpers/viewArchitectureSupport';
 import { test } from 'vitest';
 import ts from 'typescript';
 import * as support from '../../helpers/architectureSupport';
-const { SymbolFlags, architectureProgram, architectureSourceFile, expect, files, forEachChild, hudCapabilities, isArrowFunction, isAsExpression, isClassDeclaration, isFunctionExpression, isIdentifier, isInterfaceDeclaration, isMethodDeclaration, isMethodSignature, isNonNullExpression, isObjectLiteralExpression, isParenthesizedExpression, isPropertyAssignment, isPropertyDeclaration, isSatisfiesExpression, isShorthandPropertyAssignment, isTypeReferenceNode, isVariableStatement, levelViewSeams, registeredPresentations, resolve, sharedLevelCapabilities, singleViewAllowlist, typedHostMembers, typedHostServiceCommands } = support;
+const { SymbolFlags, architectureProgram, architectureSourceFile, expect, files, forEachChild, hudCapabilities, isArrowFunction, isAsExpression, isClassDeclaration, isFunctionExpression, isIdentifier, isInterfaceDeclaration, isMethodDeclaration, isMethodSignature, isNonNullExpression, isObjectLiteralExpression, isParenthesizedExpression, isPropertyAssignment, isPropertyDeclaration, isSatisfiesExpression, isShorthandPropertyAssignment, isTypeReferenceNode, isVariableStatement, levelViewSeams, registeredPresentations, resolve, sharedLevelCapabilities, singleViewAllowlist } = support;
 
 test('one-level LevelViewConfig booleans are ratcheted (short justified allowlist only)', () => {
   const singleLevel = singleLevelViewFlags();

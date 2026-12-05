@@ -1,7 +1,9 @@
+import { typedLevelFieldWriters } from '../../helpers/levelSeamSurfaceScanner';
+import { typedServiceFieldSymbols } from '../../helpers/levelSeamViewScanner';
 import { bindContractSeams } from '../../helpers/contractSeamBindings';
 import { test } from 'vitest';
 import * as support from '../../helpers/architectureSupport';
-const { architectureProgram, entityFieldSymbols, expect, levelSeams, levelViewSeams, sharedLevelData, sharedRecordFields, sharedRuntimeData, sharedRuntimeOwners, stateRecordDeclarations, templateReasons, typedLevelFieldWriters, typedServiceFieldSymbols, undeclaredSharedRuntimeFields } = support;
+const { architectureProgram, entityFieldSymbols, expect, levelSeams, levelViewSeams, sharedLevelData, sharedRecordFields, sharedRuntimeData, sharedRuntimeOwners, stateRecordDeclarations, templateReasons, undeclaredSharedRuntimeFields } = support;
 import { runtimeFieldSeams } from '../../../src/sim/level/runtimeFieldSeams';
 import { staleLevelFieldDeclarations } from '../../helpers/levelFieldDeclarations';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
