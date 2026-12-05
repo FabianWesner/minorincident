@@ -154,13 +154,13 @@ test('all 17 round-15 type relation shapes fail while three assertion controls s
       "import '../levels/L10/augment';", "import type {Actor} from '../types';",
       'function consume<T>(value:T):T{return value}',
       ...cases.map((code, index) => `export const probe${index}=${code};`),
-      'export const controls=(x:Actor)=>[x as Actor,x as unknown as Actor,x as const];',
+      'export const controls=(x:Actor)=>[x as Actor,x as unknown as Actor,{ordinary:true} as const];',
       'export const method=<T extends {megaMethod?:()=>void}>(x:T)=>x.megaMethod;',
     ].join('\n'));
     const failures = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L10/augment.ts','src/shared/read.ts']));
     cases.forEach((code, index) => expect(failures.some(failure => failure.includes(`probe${index}`) || failure.includes(`/read.ts:${index + 4} `)), code).toBe(true));
     expect(failures.some(failure => failure.includes('megaMethod'))).toBe(true);
-    expect(failures.some(failure => failure.includes('controls'))).toBe(false);
+    expect(failures.filter(failure => failure.includes(`/read.ts:${cases.length + 4} `))).toEqual([]);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
