@@ -51,3 +51,7 @@ Before/after SHA-256 evidence is in `/private/tmp/r16-tools-assets-before.sha256
 ## Handoff
 
 The original sandbox denied Git index writes; filesystem access was subsequently restored. The remote gate and reproducible regenerated asset output remain outstanding. Merge status was checked at lane start: `origin/main` matched the lane base commit `4a139c6d`.
+
+## Integration follow-up: source level folders
+
+A post-commit audit enabled the cross-level rules temporarily for `src/levels/LN`: ESLint reported 16 foreign literals across L2, L4, L5, L6, L7 and L10. These include the L2 cue bank and L5/L6 alarm events assigned to the parallel simulation lane, as well as continuity references in L4/L5/L7 and L10. The committed rule currently covers QA and bot level folders, not `src/levels/LN`; the source-folder portion of R16-1 remains outstanding. Integrate the simulation and save lanes, resolve the remaining source references with their owners, then enable both rules for source level folders and add source fixtures before declaring the lane complete. The temporary lint configuration was reverted, leaving the gate unchanged.
