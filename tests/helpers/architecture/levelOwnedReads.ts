@@ -5,6 +5,21 @@ import { entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
 // eslint-disable-next-line max-lines-per-function -- one AST pass keeps flow context and ownership resolution together.
 export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyMap<ts.Symbol, string> = new Map()): string[] {
   const checker = program.getTypeChecker(), failures: string[] = [];
+  const augmentedNames = new Set<string>();
+  for (const source of program.getSourceFiles()) {
+    if (!source.fileName.replaceAll('\\', '/').includes('/src/levels/')) continue;
+    function collect(node: ts.Node): void {
+      if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name) && node.body) {
+        function members(child: ts.Node): void {
+          if (ts.isPropertySignature(child) && ts.isInterfaceDeclaration(child.parent) && ts.isIdentifier(child.name)) augmentedNames.add(child.name.text);
+          ts.forEachChild(child, members);
+        }
+        members(node.body);
+      }
+      ts.forEachChild(node, collect);
+    }
+    collect(source);
+  }
   for (const source of program.getSourceFiles()) {
     const path = source.fileName.replaceAll('\\', '/');
     if (!path.includes('/src/') || path.includes('/src/levels/')) continue;
@@ -84,13 +99,24 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
       for (let parent = node.parent; parent; parent = parent.parent) if (parent === ancestor) return true;
       return false;
     }
+    function checkGenericReceiver(node: ts.PropertyAccessExpression): void {
+      if (!augmentedNames.has(node.name.text)) return;
+      const receiver = checker.getTypeAtLocation(node.expression);
+      if (receiver.flags & ts.TypeFlags.TypeParameter && augmentedNames.has(node.name.text) && receiver.getSymbol()?.declarations?.some(declaration => ts.isTypeParameterDeclaration(declaration) && declaration.constraint && ts.isTypeLiteralNode(declaration.constraint))) {
+        const candidate = checker.getSymbolAtLocation(node.name);
+        if (candidate && !(architectureRootSymbol(checker, candidate).declarations ?? []).some(item => item.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/'))) reportDropped(node);
+      }
+    }
     function visit(node: ts.Node): void {
       if (ts.isSatisfiesExpression(node)) checkFlow(node.expression, checker.getTypeAtLocation(node.expression), checker.getTypeFromTypeNode(node.type));
       if (ts.isReturnStatement(node) && node.expression) {
         const contextual = checker.getContextualType(node.expression);
         if (contextual) checkFlow(node.expression, checker.getTypeAtLocation(node.expression), contextual);
       }
-      if (ts.isPropertyAccessExpression(node)) check(node, checker.getSymbolAtLocation(node.name));
+      if (ts.isPropertyAccessExpression(node)) {
+        check(node, checker.getSymbolAtLocation(node.name));
+        checkGenericReceiver(node);
+      }
       if (ts.isVariableDeclaration(node) && node.initializer && node.type)
         checkFlow(node.initializer, checker.getTypeAtLocation(node.initializer), checker.getTypeFromTypeNode(node.type));
       if (ts.isCallExpression(node)) {
