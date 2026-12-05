@@ -83,3 +83,5 @@ The cross-level guard also checks static prefixes in template-string IDs and dyn
 The shared facility alarm bell is registered independently of level audio at its existing `l1arc` offset 17.93; L1 and L2 now consume `facility.alarm-bell`. The recipe and license segment were renamed with the cue while retaining the same source, timing and shipped sprite bytes. Audio tests (10/10), application typecheck, lint and lint ratchet pass. This removes one of the eight source-level cross-identity findings.
 
 Fixed positional argument parsing in the moved production probe and player animation capture: when no `--level` flag is present, the first positional URL or output directory is now retained. Both help paths, focused ESLint, and application typecheck pass.
+
+L5 station collider selection now derives the source prefix from the authored subway station placement and the destination prefix from the cloned placement, removing two foreign ID literals. On the checked-in D-FAIR layout, complete old and new L5 layout JSON SHA-256 values match (`5e847f661807f4b8d79b1200502c5dddec1349ecf65bfc64d3a4454fce7212ea`). Focused ESLint and application typecheck pass.

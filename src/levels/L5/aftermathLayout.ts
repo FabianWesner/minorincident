@@ -420,7 +420,9 @@ function dressL5(layout: DistrictLayout): void {
 function addL5Station(layout: DistrictLayout): void {
   // Reuse the cutaway concourse already shipped for L6, north of the street.
   // Its platform is visible from the entrance before the campaign cut.
-  const station = structuredClone(subwayLayout.placements[0]) as Placement;
+  const sourceStation = subwayLayout.placements[0],
+    stationColliderPrefix = `${sourceStation.id}/`,
+    station = structuredClone(sourceStation) as Placement;
   station.id = 'l5-station';
   station.position = [l5Metro.stationX, -0.45, l5Metro.stationZ];
   station.lightGroup = 'l5-cue';
@@ -429,12 +431,12 @@ function addL5Station(layout: DistrictLayout): void {
     max: [station.position[0] + 30, 5.3, station.position[2] + 26],
   };
   layout.placements.push(station);
-  for (const c of subwayLayout.colliders.filter(c => c.id.startsWith('l6-0/'))) {
+  for (const c of subwayLayout.colliders.filter(c => c.id.startsWith(stationColliderPrefix))) {
     layout.colliders.push({
       ...c,
       minTier: 0,
       maxTier: 5,
-      id: c.id.replace('l6-0/', 'l5-station/'),
+      id: c.id.replace(stationColliderPrefix, `${station.id}/`),
       aabb: {
         min: [c.aabb.min[0] + station.position[0], c.aabb.min[1] - 0.45, c.aabb.min[2] + station.position[2]],
         max: [c.aabb.max[0] + station.position[0], c.aabb.max[1] - 0.45, c.aabb.max[2] + station.position[2]],
