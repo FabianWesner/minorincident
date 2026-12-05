@@ -119,9 +119,9 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
     expect(result.messages.some(message => message.ruleId === 'level/no-cross-level'), code).toBe(true);
   }
   const [sourceCross] = await eslint.lintText("import '../L7/layout';", { filePath: 'src/levels/L5/probe.ts' });
-  expect(sourceCross.messages.some(message => message.ruleId === 'level/no-level-path')).toBe(true);
+  expect(sourceCross.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(true);
   const [sourceOwn] = await eslint.lintText("import '../L5/layout';", { filePath: 'src/levels/L5/probe.ts' });
-  expect(sourceOwn.messages.some(message => message.ruleId === 'level/no-level-path')).toBe(false);
+  expect(sourceOwn.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(false);
   const [dynamicImport] = await eslint.lintText('const load = import(`../L7/runner`);', { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
   expect(dynamicImport.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(true);
   const [bot] = await eslint.lintText("import '../L10/bot'; const event = 'l10.alarm';", { filePath: 'src/debug/bot/levels/L1/bot.ts' });
