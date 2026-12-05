@@ -20,3 +20,7 @@
 ## Remote gate
 
 `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared --maxWorkers=2` could not start: the runner reports no healthy or provisioned Hetzner runner (exit 69). Its Mac fallback also excludes the `tests/engine` and `tests/shared` paths. The same test scope is being run directly on this Mac with two workers; remote execution remains dependent on runner availability.
+
+## Merge status
+
+The lane commit is `c72e239e`. Merging `origin/main` could not update `ORIG_HEAD` because this sandbox denies writes to the shared `.git/worktrees/r14-guard` metadata directory. The local gates above therefore precede the required main merge; rerun them after the merge when repository metadata is writable. The source worktree is clean.
