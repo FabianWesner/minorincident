@@ -18,12 +18,12 @@ Each level-specific behavior remains in its owning package: browser tools use th
 - Rechecked `npm run typecheck` and the lint ratchet on the committed lane after the checkpoint-only seed correction; both passed, with 0 lint errors and 118 warnings.
 - `npm run -s lint` — 0 errors, 118 warnings.
 - `node --import tsx/esm tools/qa/lint-ratchet.ts` — passed, 1,961 files; ratchet `{ max-lines: 1, max-lines-per-function: 117 }`. The documented `npx tsx` wrapper cannot open its IPC socket in this sandbox, so the same script ran through `tsx/esm` directly.
-- `npx vitest run tests/shared/architecture --maxWorkers=4` — final source: 11 files, 30 passed and 2 fail. Both failures are the old R14-1 whole-object copy rule flagging `getState()`'s ordinary spread at `src/debug/testApi.ts:773`; the guard lane's requested copy-rule correction must land before this suite can pass.
+- After merging guard commit `235b5df1`, `npx vitest run tests/shared/architecture --maxWorkers=4` passed: 11 files, 35/35 tests. The corrected guard accepts the ordinary `getState()` spread.
 - L10 anchor resolver unit test — passed as part of the architecture suite. It checks authored checkpoint resolution, explicit anchor selection, missing checkpoint, and unknown anchor. The page-side introduce order was verified against the prior seed flow by inspection.
 - Restored checkpoint-only seed resolution after a follow-up review: the owning diagnostics resolves the checkpoint or explicit anchor before serialization, and the page invokes the keyed pursuit action after teleport and step. `npx tsc --noEmit -p tsconfig.json` and the anchor resolver test passed after this correction.
 - Fingerprints, run sequentially: L1–L5 30/30 identical; L6–L10 30/30 identical.
 - `npx vitest run tests/engine tests/shared --maxWorkers=2` — 81 files, 363/363 passed before restoring the ordinary `getState()` spread. The first run exposed the sparse worktree omission of tracked `assets/inf.flamingo/model.skin.glb`; restoring that exact `HEAD` blob made the isolated render-contract file pass 45/45, then the full suite passed. The final architecture rerun has the two guard failures above.
-- Required remote suite: 358/363 passed; two copy guard assertions failed, the sparse-sync omitted the flamingo asset, and L4 outside-wire and runtime-field-owners timed out. A one-worker remote rerun passed L4 (254 s); runtime-field-owners still timed out at 30 s. After restoring the tracked asset and including it with `--with assets/inf.flamingo`, the remote render-contract file passed 45/45. The local suite had passed before the spread restoration.
+- Required remote suite after guard integration: `sh tools/remote/run.sh "$PWD" --with assets/inf.flamingo -- npx vitest run tests/engine tests/shared --maxWorkers=2` passed 81 files and 366/366 tests. L4 outside-wire passed in 294 s; runtime-field-owners passed in 28 s. The asset was restored from its tracked blob because sparse checkout omitted it.
 - `npx vitest run tests/shared/architecture/runtime-field-owners.test.ts --maxWorkers=1` — passed locally in 8.15 s on the committed implementation after the remote timeout.
 - Merged `origin/main` (`ebacb574`) by fast-forward.
 
@@ -41,4 +41,4 @@ SCENE_PORT=3367 npm run qa:evac-buses
 
 ## Remaining environment actions
 
-The architecture and remote gates need the guard lane's R14-1 copy-rule fix. The remote suite also needs the flamingo asset included in its sync and a successful runtime-field-owners run. Guard commit `c72e239e` exists, but that lane has further uncommitted guard corrections in progress; integration is pending its completed result. The lane implementation and this report are committed; the remaining gates are not yet green.
+The guard lane is merged and all common automated gates pass on the merged source. Browser QA remains listed above for the orchestrator.
