@@ -36,10 +36,12 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
   const values = new Map<ts.Symbol, Map<string, Set<string>>>();
   const defaults = new Map<ts.Symbol, Set<string>>();
   const unattributable = new Set<string>();
-  const inventory = { checker, fields, writers, values };
+  const inventory: WriteInventory = { checker, fields, writers, values, suppliedTypes: new Map() };
   const defaultObjects = new Set<ts.Symbol>();
   for (const source of program.getSourceFiles()) {
-    if (!source.fileName.includes('/src/')) continue;
+    if (!source.fileName.includes('/src/') || source.fileName.includes('/node_modules/')) continue;
+    // Shared JSON contains no executable reads or default property declarations.
+    if (source.fileName.endsWith('.json') && !source.fileName.includes('/src/levels/')) continue;
     const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
     function visit(node: ts.Node): void {
       if (!level && ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
@@ -339,6 +341,7 @@ type WriteInventory = {
   fields: ReadonlyMap<ts.Symbol, string>;
   writers: Map<ts.Symbol, Set<string>>;
   values: Map<ts.Symbol, Map<string, Set<string>>>;
+  suppliedTypes: Map<string, Map<ts.Type, Set<ts.Type>>>;
 };
 
 function suppliedValue(
@@ -346,8 +349,9 @@ function suppliedValue(
   expectedRaw: ts.Type,
   actualRaw: ts.Type,
   level: string,
-  seen = new Map<ts.Type, Set<ts.Type>>(),
+  seen = inventory.suppliedTypes.get(level) ?? new Map<ts.Type, Set<ts.Type>>(),
 ): void {
+  inventory.suppliedTypes.set(level, seen);
   const { checker, fields } = inventory;
   const expected = checker.getNonNullableType(expectedRaw),
     actual = checker.getNonNullableType(actualRaw);

@@ -96,6 +96,7 @@ test('every round-14 probe has an explicit ownership verdict', () => {
     ['(x:Actor)=>{const v:{mega?:boolean}=x; return v.mega}', true],
     ['(x:Actor)=>readFlag(x)', true],
     ['(x:Actor)=>readGeneric(x)', true],
+    ['<T extends {mega?:boolean}>(x:T)=>x.mega', true],
     ['(x:Actor)=>JSON.parse(JSON.stringify(x)).mega', true],
     ['(x:Actor,k:keyof Actor)=>x[k]', true],
     ["(x:Actor)=>Reflect.get(x,'mega')", true],
