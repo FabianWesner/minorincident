@@ -73,7 +73,7 @@ export function sharedLevelReads(
       let access: ts.Node = node;
       while (ts.isNonNullExpression(access.parent) || ts.isAsExpression(access.parent) || ts.isParenthesizedExpression(access.parent)) access = access.parent;
       const parent = access.parent;
-      const write = (ts.isBinaryExpression(parent) && parent.left === access && parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment) || ts.isDeleteExpression(parent) ||
+      const write = ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node) || (ts.isBinaryExpression(parent) && parent.left === access && parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment) || ts.isDeleteExpression(parent) ||
         ((ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) && (parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken));
       const ownerLevel = declaredLevels.find(level => level !== currentLevel);
       const crossLevel = Number.isFinite(currentLevel) && ownerLevel !== undefined && !declaredLevels.includes(currentLevel);
@@ -187,6 +187,19 @@ export function sharedLevelReads(
       if (ts.isTypeNode(node)) return;
       if (Number.isFinite(Number(path.match(/\/src\/levels\/L(\d+)\//)?.[1]))) {
         if (ts.isPropertyAccessExpression(node)) check(node, checker.getSymbolAtLocation(node.name));
+        if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && ts.isObjectLiteralExpression(node.parent)) {
+          const contextual = checker.getContextualType(node.parent);
+          const name = propertyName(node.name);
+          if (contextual && name) check(node, checker.getPropertyOfType(checker.getNonNullableType(contextual), name));
+        }
+        if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.expression.getText(source) === 'Object' && node.expression.name.text === 'assign' && node.arguments[0]) {
+          const target = checker.getNonNullableType(checker.getTypeAtLocation(node.arguments[0]));
+          for (const argument of node.arguments.slice(1)) if (ts.isObjectLiteralExpression(argument))
+            for (const member of argument.properties) if (ts.isPropertyAssignment(member) || ts.isShorthandPropertyAssignment(member)) {
+              const name = propertyName(member.name);
+              if (name) check(member, checker.getPropertyOfType(target, name));
+            }
+        }
         if (ts.isElementAccessExpression(node)) {
           const key = checker.getTypeAtLocation(node.argumentExpression);
           if (key.isStringLiteral()) check(node, property(node.expression, key.value));

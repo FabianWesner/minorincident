@@ -247,7 +247,7 @@ test('cross-level augmented field reads and writes require an explicit hand-over
     writeFileSync(resolve(root, 'src/sim/world/types.ts'), 'export interface EntitySnapshot { levelActor?: LevelActorState } export interface LevelActorState {}');
     writeFileSync(resolve(root, 'src/levels/L5/actorState.ts'), "import '../../sim/world/types'; declare module '../../sim/world/types' { interface LevelActorState { l5ShelterEntry?: number } }");
     writeFileSync(resolve(root, 'src/levels/L7/actorState.ts'), "import '../../sim/world/types'; declare module '../../sim/world/types' { interface LevelActorState { l7Event?: number } }");
-    writeFileSync(resolve(root, 'src/levels/L4/write.ts'), "import type { EntitySnapshot } from '../../sim/world/types'; export const write=(e:EntitySnapshot)=>{ e.levelActor!.l5ShelterEntry=1; };");
+    writeFileSync(resolve(root, 'src/levels/L4/write.ts'), "import type { EntitySnapshot } from '../../sim/world/types'; export const write=(e:EntitySnapshot)=>{ e.levelActor!.l5ShelterEntry=1; Object.assign(e.levelActor!, {l5ShelterEntry:2}); const state: NonNullable<EntitySnapshot['levelActor']> = {l5ShelterEntry:3}; };");
     writeFileSync(resolve(root, 'src/levels/L5/read.ts'), "import type { EntitySnapshot } from '../../sim/world/types'; export const read=(e:EntitySnapshot)=>{ const {l7Event}=e.levelActor!; return l7Event; };");
     const files = ['src/sim/world/types.ts','src/levels/L5/actorState.ts','src/levels/L7/actorState.ts','src/levels/L4/write.ts','src/levels/L5/read.ts'];
     const program = architectureProgram(root, files);
@@ -259,12 +259,12 @@ test('cross-level augmented field reads and writes require an explicit hand-over
     const fieldSymbol = checker.getPropertyOfType(checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(actorState, fieldAccess)), 'l7Event');
     expect(fieldSymbol && entityFieldOwnerLevels(checker, fieldSymbol)).toEqual([7]);
     const violations = sharedLevelReads(program);
-    expect(violations).toHaveLength(2);
+    expect(violations).toHaveLength(4);
     expect(violations.some(line => line.includes('cross-level write LevelActorState.l5ShelterEntry declared by L5'))).toBe(true);
     expect(violations.some(line => line.includes('cross-level read LevelActorState.l7Event declared by L7'))).toBe(true);
     const seam = { 'LevelActorState.l7Event': { declaringLevel: 7, readingLevels: [5], writingLevels: [], reason: 'L7 publishes this event state for L5 to consume at the campaign transition.' } };
     expect(sharedLevelReads(program, new Map(), program.getSourceFiles(), seam)).toEqual([
-      expect.stringContaining('cross-level write LevelActorState.l5ShelterEntry declared by L5'),
+      ...Array.from({ length: 3 }, () => expect.stringContaining('cross-level write LevelActorState.l5ShelterEntry declared by L5')),
     ]);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

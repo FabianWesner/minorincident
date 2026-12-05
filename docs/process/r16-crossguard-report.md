@@ -29,3 +29,11 @@ The 15 entries cover L1 campaign world state into L2; L4’s shelter doorway int
 - `npm run test:smoke` — not run because this environment has no browser listeners.
 
 The required remote engine/shared gate is not green yet: the remote runner is unavailable and the local suite has the missing flamingo asset failure. The code, architecture fixtures, and fingerprints pass; completion still requires a green common gate.
+
+## Completion audit follow-up
+
+The earlier report overstated coverage: it did not include the brief's independent source import/identity-literal architecture guard. Added `crossLevelReferences.ts` and `cross-level-references.test.ts` to cover static imports, re-exports, dynamic imports, type imports, event IDs and embedded music IDs. Its synthetic regression passes; the live check intentionally fails on 14 remaining references. Several are already fixed on `lane/r16-tools`, which has not been merged into this lane. Source ownership resolution and integration remain required; this lane is not complete.
+
+The field scanner now also checks typed object initializers and `Object.assign` writes. The negative fixture proves these two writes fail alongside direct assignment. This exposed six additional live writes: five L10 standalone crash-record fields are now explicit L9→L10 hand-over seams, and L7's own `survivors` result statistics are declared by L7. The field ownership suite passes all 9 tests. The catalogue now has 20 entries.
+
+The flamingo failure was caused by sparse checkout: `git ls-files -v` marks the tracked asset `S`. Restored its exact HEAD blob locally, with no asset commit or content change. A new remote run with `--with assets/inf.flamingo/model.skin.glb` confirms all 45 render-contract tests pass. Both TypeScript projects pass after the follow-up.

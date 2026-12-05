@@ -6,7 +6,7 @@ declare module '../../sim/progression/Campaign' {
 }
 
 declare module '../../sim/missions/types' {
-  interface LevelResults { escapedSurvivors?: EntitySnapshot[]; companion?: EntitySnapshot }
+  interface LevelResults { survivors?: string[]; escapedSurvivors?: EntitySnapshot[]; companion?: EntitySnapshot }
 }
 
 /** Move the legacy L7 exit group and companion out of results into L7's campaign records. */
