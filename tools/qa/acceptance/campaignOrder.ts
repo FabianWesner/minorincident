@@ -16,3 +16,15 @@ export function precedingCampaignLevels(level: LevelId, count: number): LevelId[
   if (start < 0) throw new Error(`${level} has fewer than ${count} preceding levels`);
   return levelIds.slice(start, end);
 }
+
+/** A fully progressed campaign seed used by comparable tour runs across every level. */
+export function progressedSeed(): LevelId {
+  return levelIds.at(-1)!;
+}
+
+/** Resolve a campaign neighbor from the declaring package's position in campaign order. */
+export function campaignNeighbor(level: LevelId, offset: number): LevelId {
+  const neighbor = levelIds[levelIds.indexOf(level) + offset];
+  if (!neighbor) throw new Error(`${level} has no campaign neighbor at offset ${offset}`);
+  return neighbor;
+}

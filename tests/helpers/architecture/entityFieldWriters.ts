@@ -162,6 +162,34 @@ export function entityFieldOwnerLevels(checker: ts.TypeChecker, candidate: ts.Sy
   }))].sort((a, b) => a - b);
 }
 
+/** Level-owned augmented members must have one declaring package. */
+export function duplicateLevelMembers(program: ts.Program): string[] {
+  const owners = new Map<string, Set<number>>();
+  for (const source of program.getSourceFiles()) {
+    const level = Number(source.fileName.replaceAll('\\', '/').match(/\/src\/levels\/L(\d+)\//)?.[1]);
+    if (!Number.isFinite(level)) continue;
+    const visit = (node: ts.Node): void => {
+      if (ts.isModuleDeclaration(node) && node.body) {
+        const scan = (child: ts.Node): void => {
+          if (ts.isInterfaceDeclaration(child)) for (const member of child.members) {
+            if (!member.name) continue;
+            const name = ts.isIdentifier(member.name) || ts.isStringLiteral(member.name) ? member.name.text : undefined;
+            if (name) {
+              const identity = `${child.name.text}.${name}`;
+              const levels = owners.get(identity) ?? new Set<number>(); levels.add(level); owners.set(identity, levels);
+            }
+          }
+          ts.forEachChild(child, scan);
+        };
+        scan(node.body);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+  return [...owners].filter(([, levels]) => levels.size > 1).map(([name, levels]) => `${name}: ${[...levels].sort().map(level => `L${level}`).join(', ')}`).sort();
+}
+
 /** Stable interface path for an augmented member, including nested fields and without embedding level ids. */
 export function entityFieldIdentity(checker: ts.TypeChecker, candidate: ts.Symbol): string {
   const root = architectureRootSymbol(checker, candidate);

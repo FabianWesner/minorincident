@@ -8,6 +8,7 @@ export function sharedLevelReads(
   invocationFiles: ReadonlyMap<ts.Symbol, string> = new Map(),
   sourceFiles = program.getSourceFiles(),
   crossLevelFields: Readonly<Record<string, { declaringLevel: number; readingLevels: readonly number[]; writingLevels: readonly number[] }>> = {},
+  usedCrossLevelFields = new Set<string>(),
 ): string[] {
   const checker = program.getTypeChecker(), failures: string[] = [];
   const directReads = new Set<string>();
@@ -64,7 +65,7 @@ export function sharedLevelReads(
     function check(node: ts.Node, candidate: ts.Symbol | undefined): void {
       if (!candidate) return;
       const symbol = architectureRootSymbol(checker, candidate);
-      if (!levelOwned(symbol) && !invocationFiles.has(symbol)) return;
+      if ((!levelOwned(symbol) || !augmentedNames.has(symbol.name)) && !invocationFiles.has(symbol)) return;
       const declarations = symbol.declarations ?? [];
       const levelFiles = [...new Set(declarations.map(d => d.getSourceFile().fileName.replaceAll('\\', '/'))
         .filter(file => file.includes('/src/levels/')))];
@@ -77,11 +78,12 @@ export function sharedLevelReads(
       const parent = access.parent;
       const write = ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node) || (ts.isBinaryExpression(parent) && parent.left === access && parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment) || ts.isDeleteExpression(parent) ||
         ((ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) && (parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken));
-      const ownerLevel = declaredLevels.find(level => level !== currentLevel);
-      const crossLevel = Number.isFinite(currentLevel) && ownerLevel !== undefined && !declaredLevels.includes(currentLevel);
+      const ownerLevel = declaredLevels[0];
+      const crossLevel = Number.isFinite(currentLevel) && ownerLevel !== undefined && currentLevel !== ownerLevel;
       const fieldIdentity = entityFieldIdentity(checker, symbol);
       const seam = ownerLevel === undefined ? undefined : crossLevelFields[fieldIdentity];
       const handoverDeclared = seam && seam.declaringLevel === ownerLevel && (write ? seam.writingLevels : seam.readingLevels).includes(currentLevel);
+      if (handoverDeclared) usedCrossLevelFields.add(fieldIdentity);
       if (crossLevel && !handoverDeclared) {
         directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
         failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> cross-level ${write ? 'write' : 'read'} ${fieldIdentity} declared by ${declaredLevels.map(level => `L${level}`).join(',')}`);
@@ -204,7 +206,10 @@ export function sharedLevelReads(
         }
         if (ts.isElementAccessExpression(node)) {
           const key = checker.getTypeAtLocation(node.argumentExpression);
-          if (key.isStringLiteral()) check(node, property(node.expression, key.value));
+          const constraint = key.flags & ts.TypeFlags.TypeParameter ? checker.getBaseConstraintOfType(key) ?? key : key;
+          if (constraint.isStringLiteral()) check(node, property(node.expression, constraint.value));
+          else if (constraint.isUnion() && constraint.types.every(part => part.isStringLiteral()))
+            for (const part of constraint.types as ts.StringLiteralType[]) check(node, property(node.expression, part.value));
         }
         if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) && !node.dotDotDotToken) {
           const name = propertyName(node.propertyName ?? node.name);
@@ -286,21 +291,22 @@ export function sharedLevelReads(
       }
       if (ts.isElementAccessExpression(node)) {
         const key = checker.getTypeAtLocation(node.argumentExpression);
-        if (key.isStringLiteral()) {
-          const named = property(node.expression, key.value);
+        const keyConstraint = key.flags & ts.TypeFlags.TypeParameter ? checker.getBaseConstraintOfType(key) ?? key : key;
+        if (keyConstraint.isStringLiteral()) {
+          const named = property(node.expression, keyConstraint.value);
           if (named) check(node, named);
           else {
             const receiver = checker.getTypeAtLocation(node.expression), index = checker.getIndexTypeOfType(checker.getNonNullableType(receiver), ts.IndexKind.String);
             let original: ts.Expression = node.expression;
             while (ts.isAsExpression(original) || ts.isTypeAssertionExpression(original) || ts.isParenthesizedExpression(original)) original = original.expression;
-            const originalProperty = checker.getPropertyOfType(checker.getNonNullableType(checker.getTypeAtLocation(original)), key.value);
+            const originalProperty = checker.getPropertyOfType(checker.getNonNullableType(checker.getTypeAtLocation(original)), keyConstraint.value);
             if (index && originalProperty && (architectureRootSymbol(checker, originalProperty).declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/')))
-              failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> shadowed ${key.value}`);
+              failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> shadowed ${keyConstraint.value}`);
             else if (index && containsLevelProperty(receiver)) checkFlow(node, receiver, index);
           }
         }
-        else if (key.isUnion() && key.types.every(part => part.isStringLiteral())) {
-          for (const part of key.types as ts.StringLiteralType[]) check(node, property(node.expression, part.value));
+        else if (keyConstraint.isUnion() && keyConstraint.types.every(part => part.isStringLiteral())) {
+          for (const part of keyConstraint.types as ts.StringLiteralType[]) check(node, property(node.expression, part.value));
         } else if (key.flags & ts.TypeFlags.Any || key.flags & ts.TypeFlags.StringLike) {
           const receiverType = checker.getTypeAtLocation(node.expression);
           if (hasLevelField(receiverType)) reportDropped(node);

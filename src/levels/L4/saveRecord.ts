@@ -35,17 +35,23 @@ export function migrateL4SaveRecord(raw: Record<string, unknown>): Record<string
     const merged = { ...retreat, ...l4Retreat };
     return { ...actor, infected: nextInfected, levelActor: { ...levelActor, l4Retreat: merged } };
   };
-  return migrate(raw) as Record<string, unknown>;
+  const saved = migrate(raw) as Record<string, unknown>;
+  const entry = saved.shelterEntry;
+  if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+    const anchor = entry as Record<string, unknown>;
+    if (!Number.isFinite(anchor.radius)) saved.shelterEntry = { ...anchor, radius: 0 };
+  }
+  return saved;
 }
 
 /** L4 owns and validates the doorway its collapse writes for the return route. */
 export function validL4SaveRecord(save: import('../../sim/progression/Campaign').CampaignSave): boolean {
   const entry = save.shelterEntry;
-  return entry === undefined || (!!entry && [entry.x, entry.z, entry.yaw].every(Number.isFinite));
+  return entry === undefined || (!!entry && [entry.x, entry.z, entry.radius, entry.yaw].every(Number.isFinite));
 }
 declare module '../../sim/progression/Campaign' {
   interface CampaignLevelRecords {
     /** L4's safe-space doorway, consumed by its return route. */
-    shelterEntry?: { x: number; z: number; yaw: number };
+    shelterEntry?: import('../../sim/missions/types').Anchor;
   }
 }

@@ -1,4 +1,5 @@
 import { ESLint } from 'eslint';
+import { LEVEL_PATH_ROOTS } from '../../../tools/qa/levelPathRoots';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
@@ -79,47 +80,42 @@ test('tools and debug reject every level package path syntax except declared com
   }
   const config = await eslint.calculateConfigForFile('tools/qa/threat/proof.ts');
   expect(config?.rules['level/no-level-path']).toEqual([2]);
-  const root = new URL('../../../', import.meta.url);
-  const roots = ['tools/qa/acceptance/levels/registry.ts', 'tools/qa/acceptance/targets.ts', 'tools/playtest/level-scripts.ts', 'tools/sim-runner/scenario-registry.ts', 'src/debug/bot/registry.ts'];
-  const coversAllLevels = (entry: string) => {
-    const seen = new Set<string>(), found = new Set<string>();
-    const visit = (relative: string) => {
-      if (seen.has(relative)) return;
-      seen.add(relative);
-      let source: string;
-      try { source = readFileSync(new URL(relative, root), 'utf8'); } catch { return; }
-      for (const match of relative.matchAll(/(?:^|\/)L(10|[1-9])(?=\/)/g)) {
-        found.add(`L${match[1]}`);
-      }
-      for (const match of source.matchAll(/(?:from\s*|import\s*\()(['"])([^'"]+)\1/g)) {
-        const specifier = match[2];
-        if (!specifier.startsWith('.')) continue;
-        const base = new URL(specifier, new URL(relative, root));
-        for (const suffix of ['', '.ts', '.js', '.mjs', '/index.ts']) {
-          const candidate = new URL(base.href.replace(/\/$/, '') + suffix);
-          try {
-            const path = decodeURIComponent(candidate.pathname).replace(`${decodeURIComponent(root.pathname)}`, '');
-            readFileSync(candidate, 'utf8');
-            visit(path);
-            break;
-          } catch { /* try the next source suffix */ }
-        }
-      }
-    };
-    visit(entry);
-    return Array.from({ length: 10 }, (_, index) => `L${index + 1}`).every(level => found.has(level));
-  };
-  for (const entry of roots) expect(coversAllLevels(entry), `${entry} must reach every level package`).toBe(true);
+  for (const entry of LEVEL_PATH_ROOTS) {
+    const source = readFileSync(new URL(`../../../${entry}`, import.meta.url), 'utf8');
+    const direct = new Set([...source.matchAll(/(?:from\s*|import\s*\()(['"])([^'"]+)\1/g)]
+      .flatMap(match => [...match[2].matchAll(/(?:^|\/)(?:levels\/)?L(10|[1-9])(?=\/|$)/g)].map(level => `L${level[1]}`)));
+    expect(Array.from({ length: 10 }, (_, index) => `L${index + 1}`).filter(level => !direct.has(level)), `${entry} directly lists each package`).toEqual([]);
+  }
 });
 
 test('level/no-cross-level catches foreign level prefixes in a level folder', async () => {
   const eslint = new ESLint();
-  for (const code of ["const event = 'l7.follower-alarm';", "const row = 'L2-12';", "const event = `l7.follower-alarm`;", "const event = `l7.${suffix}`;"]) {
-    const [result] = await eslint.lintText(code, { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
+  const fixtures: [string, string][] = [
+    ["const id = 'L7';", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ["const id = 'L7Alarm';", 'src/levels/L5/probe.ts'],
+    ["const id = 'l7_x';", 'src/levels/L5/probe.ts'],
+    ["const id = 'l6EscapedSurvivors';", 'src/levels/L5/probe.ts'],
+    ["const id = 'path/src/levels/L7/data';", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ["const id = `prefix-${suffix}-l7_alarm`;", 'src/levels/L5/probe.ts'],
+    ["const id = `l${number}Alarm`;", 'src/levels/L5/probe.ts'],
+    ["const id = 'l7.follower-alarm';", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ["const id = 'L2-12';", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ["const id = `l7.${suffix}`;", 'tools/qa/acceptance/levels/L5/probe.ts'],
+  ];
+  for (const [code, filePath] of fixtures) {
+    const [result] = await eslint.lintText(code, { filePath });
     expect(result.messages.some(message => message.ruleId === 'level/no-cross-level'), code).toBe(true);
+  }
+  for (const [code, filePath, expected] of [
+    ["const id = 'L5';", 'src/levels/L5/probe.ts', false],
+    ["const id = `prefix-l${number}Alarm`;", 'src/levels/L5/probe.ts', true],
+  ] as [string, string, boolean][]) {
+    const [result] = await eslint.lintText(code, { filePath });
+    expect(result.messages.some(message => message.ruleId === 'level/no-cross-level'), code).toBe(expected);
   }
   const [sourceCross] = await eslint.lintText("import '../L7/layout';", { filePath: 'src/levels/L5/probe.ts' });
   expect(sourceCross.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(true);
+  expect(sourceCross.messages.filter(message => message.ruleId === 'level/no-cross-level')).toHaveLength(1);
   const [sourceOwn] = await eslint.lintText("import '../L5/layout';", { filePath: 'src/levels/L5/probe.ts' });
   expect(sourceOwn.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(false);
   const [dynamicImport] = await eslint.lintText('const load = import(`../L7/runner`);', { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
@@ -144,6 +140,10 @@ test('shared tools catch level names at camel-case boundaries without flagging L
   expect(bare.messages.some(message => message.ruleId === 'level/no-level-id-literal')).toBe(true);
   const [cliDefault] = await eslint.lintText("const options = { level: { type: 'string', default: 'L1' } };", { filePath: 'tools/qa/threat/proof.ts' });
   expect(cliDefault.messages.some(message => message.ruleId === 'level/no-level-id-literal')).toBe(false);
+  for (const id of ['l7Alarm', 'l7_x']) {
+    const [result] = await eslint.lintText(`const id = '${id}';`, { filePath: 'src/sim/sharedFixture.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-level-id-literal'), id).toBe(true);
+  }
 });
 
 test('bot composition stays inside debug and its contract has no level implementation imports', () => {

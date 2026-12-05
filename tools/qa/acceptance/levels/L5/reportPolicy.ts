@@ -10,7 +10,7 @@ export const reportPolicy: ReportPolicy = {
   subjectiveReview: {
     'L5-05':
       'PO: can a competent player still just walk, pick up the survivors and walk away? Review perceived rescue pressure only; reachability, route density, attack rate and first-attack clock retain numeric checks.',
-    'L5-14': 'PO: do matched L4/L5 views read as the same place, fallen? Sun intensity reduction remains a numeric clause.',
+    'L5-14': 'PO: do the matched campaign-era views read as the same place after the fall? Sun intensity reduction remains a numeric clause.',
   },
   remainingChecks: {
     'L5-05':

@@ -5,11 +5,13 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { cloneDocument, join, prune, simplify } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
-import { packStatic } from '../../../../assets/pack-static';
-import { layoutTerrainChunks } from '../../../../../src/sim/world/TerrainChunks';
-import type { DistrictLayout } from '../../../../../src/content/districts/types';
-const district = process.argv[2] ?? 'D-CROSSING';
-if (!['D-CROSSING', 'D-CURE'].includes(district)) throw Error(`Unsupported streamed district ${district}`);
+import { packStatic } from './pack-static';
+import { layoutTerrainChunks } from '../../src/sim/world/TerrainChunks';
+import type { DistrictLayout } from '../../src/content/districts/types';
+const district = process.argv[2];
+if (!district) throw Error('Usage: build-terrain <district> [--road-horizon] [--simplify-horizon]');
+const roadHorizon = process.argv.includes('--road-horizon');
+const simplifyHorizon = process.argv.includes('--simplify-horizon');
 const layout = JSON.parse(readFileSync(`public/assets/layouts/${district}.layout.json`, 'utf8')) as DistrictLayout;
 const chunks = layoutTerrainChunks(layout);
 
@@ -39,8 +41,7 @@ for (const cell of chunks) {
   counts[cell.id] = triangles;
   await io.write(`${out}/${cell.id}.glb`, doc);
 }
-/** Materials that only the detail overlays use (layouts/D-CROSSING/dress.py): the coarse horizon keeps the plain ground.
- * D-CURE (look-l10): verge/road wear patches fragment the ground, so its horizon is one coarse ground sheet plus the road. */
+/** Materials used only by the detail overlays; the coarse horizon keeps the plain ground. */
 const nearField = new Set([
   'pal_picketWhite',
   'pal_canvasTan',
@@ -71,19 +72,19 @@ for (const node of horizon.getRoot().listNodes()) {
     const mesh = node.getMesh()!;
     for (const p of mesh.listPrimitives()) {
       const name = p.getMaterial()?.getName() ?? '';
-      if (nearField.has(name) || (district === 'D-CURE' && name !== 'pal_asphalt')) p.dispose();
-    } // paint and gravel ruts are near-field detail; D-CURE keeps only the road over its ground sheet
+      if (nearField.has(name) || (roadHorizon && name !== 'pal_asphalt')) p.dispose();
+    }
     const [x, y, z] = node.getTranslation();
     node.setTranslation([x, y - 0.01, z]); // no coplanar fighting; even 1 cm fork arrows stay within the 2 cm seam budget
     node.setExtras({});
   }
 }
-if (district === 'D-CURE') {
+if (roadHorizon) {
   const grass = horizon
     .getRoot()
     .listMaterials()
     .find(m => m.getName() === 'pal_grass');
-  if (!grass) throw Error('D-CURE horizon: no pal_grass material for the ground sheet');
+  if (!grass) throw Error('Road horizon: no pal_grass material for the ground sheet');
   const xs = layout.bounds.map(p => p[0]),
     zs = layout.bounds.map(p => p[1]),
     [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
@@ -111,9 +112,9 @@ if (district === 'D-CURE') {
   horizon.getRoot().listScenes()[0].addChild(horizon.createNode('horizon-ground').setMesh(sheet));
 }
 await horizon.transform(join(), prune());
-// D-CROSSING's distant static horizon can discard coplanar subdivisions;
+// The distant static horizon can discard coplanar subdivisions;
 // detailed resident cells retain their full geometry.
-if (district === 'D-CROSSING') {
+if (simplifyHorizon) {
   await MeshoptSimplifier.ready;
   await horizon.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 0.9, error: 0.001 }), prune());
 }

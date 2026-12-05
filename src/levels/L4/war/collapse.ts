@@ -260,7 +260,7 @@ export function descend(war: LevelFourWar): void {
   if (s.phase === 'cellar' || s.phase === 'done') return;
   const entry = war.anchor('l4-cellar-door');
   const campaign = world.systems.progression?.campaign;
-  if (campaign) campaign.shelterEntry = { x: entry.x, z: entry.z, yaw: entry.yaw ?? l4.cellar.outwardYaw };
+  if (campaign) campaign.shelterEntry = { x: entry.x, z: entry.z, radius: entry.radius, yaw: entry.yaw ?? l4.cellar.outwardYaw };
   s.phase = 'cellar';
   s.descendAt = tick;
   s.soldiersAtCellar = war.liveSoldiers().length;

@@ -37,7 +37,7 @@ export const reportPolicy: ReportPolicy = {
   },
   scopedReviews: {
     'L2-16':
-      'Compare L1 and L2 at matching zoom and quality: does L2 sunlight read higher/harder, and do the streets look wounded while buildings still stand?',
+      'Compare the intact predecessor and current streets at matching zoom and quality: does sunlight read higher/harder, and do the blocks look more wounded while buildings still stand?',
   },
   forceSubjective: ['L2-16'],
   expectedClause: [],

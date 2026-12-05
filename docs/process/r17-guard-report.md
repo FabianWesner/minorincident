@@ -1,0 +1,46 @@
+# R17 guard lane report
+
+## Changes
+
+- `level/no-cross-level` now scans tool and level folders for bare ids, path strings, camelCase/underscore names, and template quasis. The shared `src` id matcher also catches `lN` followed by a letter or underscore. Import roots live in one exported `LEVEL_PATH_ROOTS` list and are checked as direct importers.
+- The level read guard resolves generic type parameter constraints and union keys; its fixtures cover those shapes. Field ownership is the declaring level only, duplicate declarations fail, and the shared field catalogue fails when an entry is unused.
+- Removed the duplicate cross-package rule. Corrected the TSImportType selector. Typed L4 `shelterEntry` as `Anchor`.
+- Applied the R17-1 ownership fixes: L10 uses the immediate previous campaign level's hand-over, the convoy seed is L4-owned with a neutral provenance label, the A/B lighting uses `clear-afternoon` inline, and the L1 dialogue key is neutral with no lint disable. L6/L8 no longer redeclare `survivors`; `escapedSurvivors` is a shared optional result concept and L7's own statistic is `evacueeKeys`.
+- Replaced the shared `keepArrivingGroup` level-record key union with the giving package's hand-over hook and removed direct cross-level record reads. L1-L4 tours use `progressedSeed`; L8/L10 playtests derive the preceding level from campaign order. Moved the generic terrain builder to `tools/assets/` and passed level-owned horizon options from the layout specs.
+- Renamed the shared debug view query parameter from `l10cam` to `cameraFrame` at its source, presentation, and render owners.
+- Updated `src/levels/README.md` for the cross-level hand-over catalogue and rule.
+
+Conversions that make shared behavior level-neutral:
+
+- `escapedSurvivors` and `handedOverSurvivors` are shared campaign concepts because any level can produce and hand over rescued people. The giving level supplies the value through its campaign hook; the shared progression code does not name a level record.
+- Terrain rendering options are explicit authoring inputs owned by each layout spec. The shared builder consumes those options and the requested district path; it does not select behavior by district identity.
+- Tour seed progression and predecessor selection use campaign order as intended by the tools, rather than encoding a foreign level identity in shared QA strings.
+
+## Verification
+
+- Guard fixtures: `npx vitest run tests/shared/architecture/level-no-self-id.test.ts tests/shared/architecture/level-owned-reads.test.ts tests/shared/architecture/entity-fields.test.ts` — 3 files, 20 tests passed.
+- Save and architecture fixtures: `npx vitest run tests/engine/save-progression.test.ts tests/shared/architecture/sim-seams.test.ts tests/shared/architecture/runtime-field-owners.test.ts tests/shared/architecture/level-no-self-id.test.ts tests/shared/architecture/level-owned-reads.test.ts tests/shared/architecture/entity-fields.test.ts` — 6 files, 40 tests passed.
+- `npx tsc --noEmit -p tsconfig.json` — passed.
+- `npx tsc --noEmit -p tsconfig.sim.json` — passed.
+- `npm run lint` — 12 errors, all the known `l1arc` references in `src/data/audioCues.ts` assigned to r17-audio; no other lint errors. The matcher remains active as directed.
+- `node --import tsx/esm tools/qa/lint-ratchet.ts` — same 12 `l1arc` errors, no additional findings.
+- Fingerprints, first half (`L1-L5`, strict full comparison): 20/30 identical. L1 complete/retry diverges at tick 3360; L4 diverges from its initial sample across all inputs. The L1 event id and L4 provenance label are the required neutral-name fixes.
+- Fingerprints, second half (`L6-L10`, strict full comparison): 12/30 identical. L7, L8, and L10 diverge; L6 and L9 are identical. L7/L8 receive the newly neutral campaign hand-over save field. L10's required L9 hand-over differs from the former L8 input: directly comparing both presets confirms L8 owns `weapon.rocket-launcher` while L9 does not.
+- Overall fingerprints: 32/60 identical. `tests/fixtures/sim-fingerprint/base.json` was not modified. The reviewed R17-1 fixes intentionally change hashed state; retaining the mandated fixes, retaining the existing baseline, and requiring 60/60 are mutually incompatible for these cases.
+- `npm test` and `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared` remain to run after the fingerprint investigation and audio merge.
+
+## Browser QA needed
+
+- Scene Lab load of the touched levels before merge (orchestrator requirement): `npm run scene -- specs/scenes/qa-l4-gate-convoy.json specs/scenes/catalog/l6-station-portal.json specs/scenes/qa-l8-boss-night.json specs/scenes/catalog/qa-l9-fork-dry.json specs/scenes/qa-l10-mega-arrival.json`. No dedicated L7 scene fixture was found.
+- `npm run test:smoke` after the browser listener is available.
+- L1 opening and L2 checkpoint panic audio listening is owned by r17-audio.
+
+## Commit status and remaining work
+
+This worktree's shared Git index is `/Users/wesner/Workspace/minorincident/.git/worktrees/r17-guard/index`; `git add` failed with `Operation not permitted` while creating `index.lock`, as anticipated in the common lane instructions. The changes remain in the worktree for the orchestrator to commit. `origin/main` resolves to `89f70815164b588b41b31c3dabd9a4da39b72e09`; merging it also requires Git writes outside this worktree and was not possible here.
+
+Moved/deleted paths that need to be included by the orchestrator: moved `tools/qa/acceptance/levels/L9/build-terrain.ts` to `tools/assets/build-terrain.ts`; deleted `tools/qa/fixtures/release-ab-effects-lighting.json`.
+
+Required remaining items: the orchestrator must choose how to resolve the 28 required behavior/state fingerprint deltas (without re-recording the baseline); complete the remote test gate after r17-audio merges; run the Scene Lab/browser checks; merge `origin/main`; and commit this report and work with explicit paths.
+
+The requested remote suite, `sh tools/remote/run.sh "$PWD" -- npx vitest run tests/engine tests/shared`, was attempted. It exited 69 because no healthy Hetzner runner is provisioned and the local Mac fallback is disabled for this job.

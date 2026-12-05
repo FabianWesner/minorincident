@@ -379,7 +379,7 @@ export class LevelOneOutbreak {
         Math.round((l1v2.accident.exitDelayS[0] + rng.next() * (l1v2.accident.exitDelayS[1] - l1v2.accident.exitDelayS[0])) * TICKS);
       this.mission.setState('delivered', true);
       this.mission.signal('l1.delivered');
-      this.mission.radio('L1.delivered');
+      this.mission.radio('delivery.confirmed');
       return;
     }
     this.place(tech, pos.x, pos.z, { x: player.transform.x, z: player.transform.z });

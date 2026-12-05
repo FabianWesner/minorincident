@@ -6,7 +6,7 @@ declare module '../../sim/progression/Campaign' {
 }
 
 declare module '../../sim/missions/types' {
-  interface LevelResults { survivors?: string[]; escapedSurvivors?: EntitySnapshot[]; companion?: EntitySnapshot }
+  interface LevelResults { evacueeKeys?: string[]; companion?: EntitySnapshot }
 }
 
 /** Move the legacy L7 exit group and companion out of results into L7's campaign records. */
@@ -31,7 +31,7 @@ export function migrateL7SaveRecord(raw: Record<string, unknown>): Record<string
 export function validL7SaveRecord(save: import('../../sim/progression/Campaign').CampaignSave): boolean {
   const result = save.results?.L7;
   const group = save.l7EscapedSurvivors;
-  return (!result || (result.escapedSurvivors === undefined && result.companion === undefined)) &&
+  return (!result || (result.escapedSurvivors === undefined && result.evacueeKeys === undefined && result.companion === undefined)) &&
     (group === undefined || (group.every(validCivilian) && new Set(group.map(actor => actor.id)).size === group.length)) &&
     (save.l7Companion === undefined || validCompanion(save.l7Companion));
 }

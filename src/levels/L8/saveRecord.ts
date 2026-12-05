@@ -2,7 +2,6 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import { validCivilian } from '../../sim/progression/Save';
 
 declare module '../../sim/progression/Campaign' { interface CampaignLevelRecords { l8EscapedSurvivors?: EntitySnapshot[] } }
-declare module '../../sim/missions/types' { interface LevelResults { escapedSurvivors?: EntitySnapshot[]; survivors?: string[] } }
 
 /** Upgrade a pre-F7 checkpoint seam: open doors were `[id, door]` tuples and the boarding record was wrapped as
  * `{ state, tick }`; the old seam carried its own `tick`, which the checkpoint's rebase no longer reads. */
@@ -69,6 +68,6 @@ function migrateL8Handover(raw: Record<string, unknown>): Record<string, unknown
 export function validL8SaveRecord(save: import('../../sim/progression/Campaign').CampaignSave): boolean {
   const result = save.results?.L8;
   const group = save.l8EscapedSurvivors;
-  return (!result || (result.escapedSurvivors === undefined && result.survivors === undefined)) &&
+  return (!result || result.escapedSurvivors === undefined) &&
     (group === undefined || (group.every(validCivilian) && new Set(group.map(actor => actor.id)).size === group.length));
 }

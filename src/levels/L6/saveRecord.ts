@@ -6,7 +6,7 @@ declare module '../../sim/progression/Campaign' {
 }
 
 declare module '../../sim/missions/types' {
-  interface LevelResults { survivors?: string[]; survivorsIn?: number; survivorsLost?: number; escapedSurvivors?: EntitySnapshot[] }
+  interface LevelResults { survivorsIn?: number; survivorsLost?: number }
 }
 
 /** Move the legacy L6 exit group out of results and into L6's handover record. */
@@ -30,6 +30,6 @@ export function migrateL6SaveRecord(raw: Record<string, unknown>): Record<string
 export function validL6SaveRecord(save: import('../../sim/progression/Campaign').CampaignSave): boolean {
   const group = save.l6EscapedSurvivors;
   const result = save.results?.L6;
-  return (!result || (result.escapedSurvivors === undefined && result.survivors === undefined)) &&
+  return (!result || result.escapedSurvivors === undefined) &&
     (group === undefined || (group.every(validCivilian) && new Set(group.map(actor => actor.id)).size === group.length));
 }

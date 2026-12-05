@@ -8,7 +8,7 @@ export const nativeRows: NativeRow[] = [
     'L5-14',
     [
       { clause: 'sun intensity state multiplier at metro/end', policy: 'complete' },
-      { clause: 'reviewed four exact matched L4 L5 camera pairs', policy: 'controlled-fixture' },
+      { clause: 'reviewed four exact matched campaign-era camera pairs', policy: 'controlled-fixture' },
     ],
   ],
   [55, 'L5-13', [{ clause: 'zero-survivor ordinary route and rescued result', policy: 'controlled-fixture' }]],

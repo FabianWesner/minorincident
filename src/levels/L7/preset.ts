@@ -10,6 +10,6 @@ export function level7Preset(previous?: CampaignSave | null) {
   save.ownedActions = save.ownedActions.filter(id => id !== 'weapon.rocket-launcher');
   for (const id of [...l7DefaultArsenal.LEFT, ...l7DefaultArsenal.RIGHT]) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
   save.racks = { LEFT: [...l7DefaultArsenal.LEFT], RIGHT: [...l7DefaultArsenal.RIGHT] };
-  keepArrivingGroup(save, previous, 'l6EscapedSurvivors');
+  keepArrivingGroup(save, previous);
   return save;
 }

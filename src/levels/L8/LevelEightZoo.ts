@@ -686,12 +686,11 @@ export class LevelEightZoo {
   }
   result() {
     const transport = this.transferOrNull();
-    if (!transport) return { rescued: 0, survivors: [], escapedSurvivors: [] };
+    if (!transport) return { rescued: 0, escapedSurvivors: [] };
     const escaped = transport.occupants.filter(e => e.id !== 1 && !e.companion);
     if (this.w.systems.progression?.campaign) this.w.systems.progression.campaign.transport = transport;
     return {
       rescued: escaped.length,
-      survivors: escaped.map(e => e.civilian?.survivor?.key ?? `survivor-${e.id}`),
       escapedSurvivors: escaped,
     };
   }

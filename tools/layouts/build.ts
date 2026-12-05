@@ -79,7 +79,7 @@ export function buildLayout(id: string, force = false): { rebuilt: boolean; sour
   const compressed = spawnSync(process.execPath, ['--import', 'tsx', 'tools/layouts/compress.ts', ...groundOutputs], { encoding: 'utf8' });
   if (compressed.status !== 0) throw new Error(`layout GLB compression failed\n${compressed.stdout}\n${compressed.stderr}`);
   if (streamed) {
-    const streamed = spawnSync(process.execPath, ['--import', 'tsx', spec.terrainCommand!, id], {
+    const streamed = spawnSync(process.execPath, ['--import', 'tsx', spec.terrainCommand!, id, ...spec.terrainArgs], {
       encoding: 'utf8',
     });
     if (streamed.status !== 0) throw new Error(`terrain split failed\n${streamed.stdout}\n${streamed.stderr}`);

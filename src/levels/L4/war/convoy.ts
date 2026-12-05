@@ -1,11 +1,10 @@
-import { convoyEvacueeSeed } from '../../../content/districts/fairhaven/camp';
 /**
  * L4 convoy: the convoy and parked cars, boarding the player's bus, the evacuees, the ride to the plaza and the
  * arrival (park nav, convoy sound). Functions of the LevelFourWar controller (src/levels/L4/LevelFourWar.ts).
  */
 import { seatHidden } from '../../../sim/vehicles/Boarding';
 import { angleDelta } from '../../../core/MotionResponse';
-import { l4, l4Cars, l4Crowd, l4RoutePose, l4ConvoyPose } from '../data';
+import { convoyEvacueeSeed, l4, l4Cars, l4Crowd, l4RoutePose, l4ConvoyPose } from '../data';
 import { emitEngine, stopEngine } from '../../../sim/vehicles/EngineSound';
 import { spawnSetPiece } from '../../../sim/missions/kit/setPiece';
 import type { Point } from '../../../sim/npc/types';

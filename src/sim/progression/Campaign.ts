@@ -3,7 +3,7 @@ import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { levelPackage, levelPackages } from '../level/levelRegistry';
-import { levelAt, levelNumber, type LevelId } from '../level/level';
+import { levelAt, levelIds, levelNumber, type LevelId } from '../level/level';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -50,6 +50,8 @@ export interface CampaignSave extends CampaignLevelRecords {
   settings: CampaignSettings;
   /** Last selected campaign action, restored when a new level loadout is materialized. */
   selectedAction?: string;
+  /** Neutral result returned by the immediately preceding level's hand-over contribution. */
+  handedOverSurvivors?: EntitySnapshot[];
   usage: Record<string, number>;
   /** The mid-level resume record of the level with a `campaign.resume` codec: latest live state and last reached retry
    *  snapshot (existing mission/chunk seams). The key keeps its first level's name: players' saves and the committed save
@@ -277,14 +279,21 @@ export function preset(name: ProgressionPreset, previous?: CampaignSave | null):
   return make(previous);
 }
 
-/** Campaign history for a standalone entry, before `steps` preceding transitions.
+/** Campaign history for a standalone entry, before the preceding transition.
  * Callers name their own entry; campaign order resolves the giving package. */
-export function precedingCampaignEntry(entry: LevelId, steps = 1, applyExit = false): CampaignSave {
-  const from = levelAt(levelNumber(entry) - steps);
+export function precedingCampaignEntry(entry: LevelId, applyExit = false): CampaignSave {
+  const from = levelAt(levelNumber(entry) - 1);
   if (!from) throw new Error('Campaign entry has no preceding level');
   const save = startCampaign(from);
   if (applyExit) levelPackage(from)?.campaign.handedOver?.(save);
   return save;
+}
+
+/** The immediate predecessor in campaign order. */
+export function previousCampaignLevel(entry: LevelId): LevelId {
+  const previous = levelIds[levelIds.indexOf(entry) - 1];
+  if (!previous) throw new Error(`${entry} has no preceding level`);
+  return previous;
 }
 
 /** Preset building block: the campaign as level `from` hands it on at its exit (its preset, then its `handedOver` hook). */
@@ -314,13 +323,21 @@ export function armedRun(through: number): CampaignSave {
 }
 
 /** Preset building block: keep the previous level's escaped group from `previous` when it has one. */
-export function keepArrivingGroup<K extends 'l6EscapedSurvivors' | 'l7EscapedSurvivors'>(
+export function keepArrivingGroup(
   save: CampaignSave,
   previous: CampaignSave | null | undefined,
-  record: K,
 ): void {
-  const group = previous?.[record];
-  if (group) save[record] = structuredClone(group);
+  if (!previous) return;
+  const givingLevel = levelIds[previous.completedLevels - 1];
+  const group = givingLevel && levelPackage(givingLevel)?.campaign.handedOverSurvivors?.(previous);
+  if (group?.length) save.handedOverSurvivors = [...structuredClone(group)];
+}
+
+/** Ask the immediately preceding package for its campaign hand-over, including legacy level-owned records. */
+export function campaignHandedOverSurvivors(save: CampaignSave | null | undefined): readonly EntitySnapshot[] | undefined {
+  if (!save) return undefined;
+  const givingLevel = levelIds[save.completedLevels - 1];
+  return givingLevel && levelPackage(givingLevel)?.campaign.handedOverSurvivors?.(save);
 }
 
 /** A debug level-list start gets a structurally valid fixture at that level's normal campaign boundary. */

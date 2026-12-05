@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import tseslint from 'typescript-eslint';
 import ts from 'typescript';
+import { LEVEL_PATH_ROOTS } from './tools/qa/levelPathRoots.ts';
 
 // Each existing file above 800 lines may shrink, while new files and growth stop at their recorded limit.
 const sourceSizeBaseline = JSON.parse(fs.readFileSync(new URL('./eslint-size-baseline.json', import.meta.url), 'utf8'));
@@ -52,7 +53,6 @@ const noLevelLogic = [
 // The composition roots (src/main.ts, src/game/Game.ts) install the level registries (src/levels/install.ts, views.ts, audio.ts) but
 // never reach into a package (src/levels/LN).
 const IMPORTS = /^(ImportDeclaration|TSImportType)/;
-const LEVEL_PATH_ROOTS = ['tools/qa/acceptance/levels/registry.ts', 'tools/qa/acceptance/targets.ts', 'tools/playtest/level-scripts.ts', 'tools/sim-runner/scenario-registry.ts', 'src/debug/bot/registry.ts'];
 const noLevelPackageImports = [
   {
     selector: 'ImportDeclaration[source.value=/src\\/levels\\/L([1-9]|10)/]',
@@ -80,7 +80,8 @@ const noLevelCodeInContent = noLevelLogic.filter(r => !r.selector.startsWith('Li
 
 // Level-prefixed ids ('l6.service-gate', 'L10-night', `l4.klaxon`) in shared code are level identity the selectors above
 // cannot see. Its own rule id gives it its own ratchet count (tools/qa/lint-baseline.json).
-const LEVEL_ID = /^l(?:(?:[1-9]|10)[.-]|\d+\/)/i;
+const LEVEL_ID = /^l(?:(?:[1-9]|10)(?:[.\-/])|\d+\/)/i;
+const SHARED_LEVEL_ID = /^l(?:[1-9]|10)[A-Z_]/i;
 const DISTRICT_ID = /^D-[A-Z]+$/;
 const LEVEL_KEY = /^L\d+$/i;
 const LEVEL_MEMBER = /^l\d+[A-Z_]?/;
@@ -232,7 +233,7 @@ const levelIds = {
             parent?.type === 'ArrayExpression' && parent.parent?.type === 'ConditionalExpression' && parent.parent.alternate === parent &&
               parent.parent.parent?.type === 'VariableDeclarator' && parent.parent.parent.id?.name === 'levels' &&
               parent.parent.parent.init.test?.left?.object?.name === 'process';
-          if (LEVEL_ID.test(text) || (file.startsWith('tools/') && bareLevel && !cliDefault))
+          if (LEVEL_ID.test(text) || (file.startsWith('src/') && SHARED_LEVEL_ID.test(text)) || (file.startsWith('tools/') && bareLevel && !cliDefault))
             context.report({ node, message: `Level id '${text}' in shared code: move it into the level package (data, rules or a hook).` });
         };
         return {
@@ -325,20 +326,20 @@ const levelIds = {
         const file = context.filename.replaceAll('\\', '/');
         const owner = /(?:^|\/)L(10|[1-9])\//.exec(file)?.[1];
         if (!owner) return {};
-        const checkId = (node, value) => {
+      const checkId = (node, value) => {
           if (typeof value !== 'string') return;
-          const sourcePackage = file.includes('/src/levels/');
-          const pattern = sourcePackage
-            ? /(?:^|[^a-zA-Z0-9])([lL](?:10|[1-9]))(?=[.\-/]|$)/g
-            : /^(l(?:10|[1-9]))(?=[.\-])/gi;
+          const pattern = /(^|[^A-Za-z0-9])([lL](10|[1-9])(?![0-9]))/g;
           const identities = [...value.matchAll(pattern)];
-          if (identities.some(match => match[1].slice(1) !== owner))
+          if (identities.some(match => match[2].slice(1).replace(/^0+/, '') !== owner))
             context.report({ node, message: `Level ${owner} cannot name another level's ids.` });
         };
         return {
-          ...levelIds.rules['no-level-path'].create(context),
           Literal: node => checkId(node, node.value),
-          TemplateLiteral: node => checkId(node, node.quasis[0]?.value.cooked),
+          TemplateLiteral: node => {
+            node.quasis.forEach(quasi => checkId(quasi, quasi.value.cooked));
+            if (node.quasis.some(quasi => /(?:^|[^A-Za-z0-9])[lL]$/.test(quasi.value.cooked ?? '')))
+              context.report({ node, message: `Level ${owner} cannot interpolate another level's ids.` });
+          },
         };
       },
     },
@@ -660,29 +661,6 @@ const levelIds = {
         };
       },
     },
-    // A level package never imports another one: what two levels share (a town, its geometry, a continuity rule) lives in
-    // shared code (src/content, src/sim/district) or is asked through a hook of every package.
-    'no-cross-package-import': {
-      meta: { type: 'problem', schema: [] },
-      create: context => {
-        const own = /[\\/]src[\\/]levels[\\/](L(?:[1-9]|10))[\\/]/.exec(context.filename)?.[1];
-        if (!own) return {};
-        const check = (node, source) => {
-          if (typeof source !== 'string' || !source.startsWith('.')) return;
-          const target = /[\\/]src[\\/]levels[\\/](L(?:[1-9]|10))(?:[\\/]|$)/.exec(
-            path.resolve(path.dirname(context.filename), source),
-          )?.[1];
-          if (target && target !== own)
-            context.report({ node, message: `Level package ${own} imports package ${target}: move the shared part out of src/levels.` });
-        };
-        return {
-          ImportDeclaration: node => check(node, node.source.value),
-          ExportNamedDeclaration: node => node.source && check(node, node.source.value),
-          ExportAllDeclaration: node => check(node, node.source.value),
-          TSImportType: node => check(node, node.argument?.literal?.value),
-        };
-      },
-    },
   },
 };
 
@@ -819,7 +797,7 @@ const testSeams = {
           ImportExpression: node => check(node, node.source.value),
           ExportNamedDeclaration: node => node.source && check(node, node.source.value),
           ExportAllDeclaration: node => check(node, node.source.value),
-          TSImportType: node => check(node, node.argument?.literal?.value),
+          TSImportType: node => check(node, node.source?.value),
         };
       },
     },
@@ -1082,12 +1060,6 @@ export default tseslint.config(
     files: ['src/levels/**/*.ts'],
     plugins: { level: levelIds },
     rules: { 'level/no-self-id': 'error' },
-  },
-  {
-    // Package-to-package imports (reached 0 from the ratchet; an error now).
-    files: ['src/levels/**/*.ts'],
-    plugins: { level: levelIds },
-    rules: { 'level/no-cross-package-import': 'error' },
   },
   {
     // Tooling and debug code are shared too; only a per-level QA folder may name level identity.

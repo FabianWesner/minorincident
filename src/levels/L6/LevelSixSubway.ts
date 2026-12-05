@@ -532,7 +532,6 @@ export class LevelSixSubway {
     });
     return {
       rescued: out.length,
-      survivors: out.map(r => r.key),
       survivorsIn: s.survivors.length,
       survivorsLost: s.survivors.filter(r => r.status === 'dead' || r.status === 'turned').length,
       escapedSurvivors,

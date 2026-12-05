@@ -88,9 +88,11 @@ export interface MissionResult {
   rescued: number;
   optionalObjectives: string[];
 }
-/** Additional values shown on a level's result card; declared by their owning level package. */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface LevelResults {}
+/** Additional values shown on a level's result card; shared result concepts and level-owned extensions. */
+export interface LevelResults {
+  /** Shared campaign hand-over concept: actors who escaped the level, independent of which level produced them. */
+  escapedSurvivors?: EntitySnapshot[];
+}
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface MissionResult extends LevelResults {}
 export interface StepState {

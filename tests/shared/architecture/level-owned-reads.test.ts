@@ -36,7 +36,9 @@ test('shared reads respect level declarations and single-owner invocation files'
 test('level reads and writes respect declaring levels and campaign hand-over seams', () => {
   const program = architectureProgram();
   const sources = program.getSourceFiles().filter(source => source.fileName.replaceAll('\\', '/').includes('/src/levels/'));
-  expect(sharedLevelReads(program, invocationOwners(), sources, levelSeams.crossLevelFields)).toEqual([]);
+  const used = new Set<string>();
+  expect(sharedLevelReads(program, invocationOwners(), sources, levelSeams.crossLevelFields, used)).toEqual([]);
+  expect(Object.keys(levelSeams.crossLevelFields).filter(field => !used.has(field))).toEqual([]);
 });
 
 test('level-owned read guard catches augmented, optional, every destructuring shape, mapped and indexed reads', () => {
@@ -70,6 +72,21 @@ export const s=(x:Actor | { other: number })=>({...x});`);
     expect(violations).toHaveLength(16);
     expect(violations.some(failure => failure.includes('...rest'))).toBe(false);
     expect(violations.some(failure => failure.includes('({...x})'))).toBe(false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('type-parameter and union keys cannot read foreign augmented members from a level package', () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'level-read-key-shapes-'));
+  try {
+    mkdirSync(resolve(root, 'src/levels/L5'), { recursive: true }); mkdirSync(resolve(root, 'src/levels/L6'), { recursive: true }); mkdirSync(resolve(root, 'src/shared'), { recursive: true });
+    writeFileSync(resolve(root, 'src/types.ts'), 'export interface Result { ordinary?: number }');
+    writeFileSync(resolve(root, 'src/levels/L6/augment.ts'), "import '../../types'; declare module '../../types' { interface Result { l6Record?: number; l7Record?: number } }");
+    writeFileSync(resolve(root, 'src/levels/L5/read.ts'), `import '../L6/augment'; import type { Result } from '../../types';
+const result: Result = {};
+export function generic<K extends 'l6Record' | 'l7Record'>(key: K) { return result[key]; }
+export function union(key: 'l6Record' | 'l7Record') { return result[key]; }`);
+    const violations = sharedLevelReads(architectureProgram(root, ['src/types.ts','src/levels/L6/augment.ts','src/levels/L5/read.ts']));
+    expect(violations.filter(failure => failure.includes('cross-level read'))).toHaveLength(4);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
