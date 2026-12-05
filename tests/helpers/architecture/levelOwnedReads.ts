@@ -21,6 +21,16 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     collect(source);
   }
   const levelTypeCache = new Map<ts.Type, boolean>(), typeIds = new Map<ts.Type, number>();
+  const fieldOwners = new Map<ts.Symbol, boolean>(), directLevelTypes = new Map<ts.Type, boolean>();
+  function levelOwned(candidate: ts.Symbol): boolean {
+    const root = architectureRootSymbol(checker, candidate);
+    let owned = fieldOwners.get(root);
+    if (owned === undefined) {
+      owned = (root.declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/'));
+      fieldOwners.set(root, owned);
+    }
+    return owned;
+  }
   function typeId(type: ts.Type): number {
     let id = typeIds.get(type);
     if (id === undefined) { id = typeIds.size; typeIds.set(type, id); }
@@ -32,8 +42,7 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
     if (levelTypeCache.has(type)) return levelTypeCache.get(type)!;
     seen.add(type);
     for (const candidate of checker.getPropertiesOfType(type)) {
-      const root = architectureRootSymbol(checker, candidate);
-      if ((root.declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/')) || containsLevelProperty(checker.getTypeOfSymbolAtLocation(candidate, candidate.valueDeclaration ?? candidate.declarations?.[0] ?? program.getSourceFiles()[0]!), seen, depth + 1)) {
+      if (levelOwned(candidate) || containsLevelProperty(checker.getTypeOfSymbolAtLocation(candidate, candidate.valueDeclaration ?? candidate.declarations?.[0] ?? program.getSourceFiles()[0]!), seen, depth + 1)) {
         levelTypeCache.set(type, true); return true;
       }
     }
@@ -59,10 +68,13 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
       return checker.getNonNullableType(checker.getTypeAtLocation(receiver)).getProperty(name);
     }
     function hasLevelField(type: ts.Type): boolean {
-      return checker.getPropertiesOfType(checker.getNonNullableType(type)).some(candidate => {
-        const root = architectureRootSymbol(checker, candidate);
-        return (root.declarations ?? []).some(declaration => declaration.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/'));
-      });
+      type = checker.getNonNullableType(type);
+      let found = directLevelTypes.get(type);
+      if (found === undefined) {
+        found = checker.getPropertiesOfType(type).some(levelOwned);
+        directLevelTypes.set(type, found);
+      }
+      return found;
     }
     function reportDropped(node: ts.Node): void {
       failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> type-dropping level flow`);
@@ -176,12 +188,13 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
         checkGenericReceiver(node);
       }
       if (ts.isCallExpression(node)) {
-        const genericSignatures = checker.getTypeAtLocation(node.expression).getCallSignatures();
+        const levelArguments = node.arguments.filter(argument => hasLevelField(checker.getTypeAtLocation(argument)));
+        const genericSignatures = levelArguments.length ? checker.getTypeAtLocation(node.expression).getCallSignatures() : [];
         for (const genericSignature of genericSignatures.filter(candidate => candidate.typeParameters?.length)) {
           for (const typeParameter of genericSignature.typeParameters ?? []) {
             const constraint = checker.getBaseConstraintOfType(typeParameter);
             if (!constraint) continue;
-            for (const argument of node.arguments) {
+            for (const argument of levelArguments) {
               const argumentType = checker.getTypeAtLocation(argument);
               const levelProperties = checker.getPropertiesOfType(checker.getNonNullableType(argumentType)).filter(candidate =>
                 (architectureRootSymbol(checker, candidate).declarations ?? []).some(item => item.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/')),
@@ -190,7 +203,7 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
             }
           }
         }
-        const calleeSymbol = checker.getSymbolAtLocation(node.expression);
+        const calleeSymbol = levelArguments.length ? checker.getSymbolAtLocation(node.expression) : undefined;
         const genericFunctions = (calleeSymbol?.declarations ?? []).flatMap(candidate => {
           if (ts.isVariableDeclaration(candidate) && candidate.initializer && ts.isFunctionLike(candidate.initializer)) return [candidate.initializer];
           return ts.isFunctionLike(candidate) ? [candidate] : [];
@@ -198,7 +211,7 @@ export function sharedLevelReads(program: ts.Program, invocationFiles: ReadonlyM
         for (const genericFunction of genericFunctions) for (const parameter of genericFunction.typeParameters ?? []) {
           if (!parameter.constraint || !ts.isTypeLiteralNode(parameter.constraint)) continue;
           const names = new Set(parameter.constraint.members.flatMap(member => member.name ? [propertyName(member.name) ?? ''] : []));
-          for (const argument of node.arguments) {
+          for (const argument of levelArguments) {
             const levelProperty = checker.getPropertiesOfType(checker.getNonNullableType(checker.getTypeAtLocation(argument))).some(candidate =>
               names.has(candidate.name) && (architectureRootSymbol(checker, candidate).declarations ?? []).some(item => item.getSourceFile().fileName.replaceAll('\\', '/').includes('/src/levels/')),
             );
