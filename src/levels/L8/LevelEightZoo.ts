@@ -11,7 +11,7 @@ import type { NavGrid } from '../../sim/nav/NavGrid';
 import type { Point } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { zooStaffLook } from './data/zooStaff';
-import { allyState } from '../../sim/npc/types';
+import { allyState, isHealthySurvivor } from '../../sim/npc/types';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
 import type { FollowPlan, PaceRule } from '../../sim/followers/types';
@@ -420,10 +420,7 @@ export class LevelEightZoo {
   followers(): EntitySnapshot[] {
     return this.passengers()
       .map(id => this.w.entities.get(id))
-      .filter(
-        (e): e is EntitySnapshot =>
-          !!e && e.health.current > 0 && !e.companion && !e.infected && !e.infection && e.passengerOf === undefined,
-      );
+      .filter((e): e is EntitySnapshot => isHealthySurvivor(e) && !e.companion && e.passengerOf === undefined);
   }
   /** One keeper line: Nadia while she lives, otherwise a soldier. */
   say(key: string): void {

@@ -193,10 +193,10 @@ test('crossing damage effects use staged exhaust while ordinary vehicles retain 
   const entity = { vehicle: { floor: true, stage: 4 } } as unknown as import('../../src/sim/world/types').EntitySnapshot;
   expect(vehicle.smokeColumn!(entity, true)).toEqual({ rate: 2.5, size: 1.8, shade: 0.22, trail: 0.7 });
   const ordinary = vi.fn();
-  vehicle.damageEffects!(entity, {}, ordinary);
+  vehicle.damageEffects!(entity, ordinary);
   expect(ordinary).not.toHaveBeenCalled();
   entity.vehicle!.floor = false;
   expect(vehicle.smokeColumn!(entity, false)).toBeUndefined();
-  vehicle.damageEffects!(entity, {}, ordinary);
+  vehicle.damageEffects!(entity, ordinary);
   expect(ordinary).toHaveBeenCalledOnce();
 });

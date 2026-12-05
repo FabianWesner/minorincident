@@ -7,6 +7,8 @@ import type { Mission } from '../../sim/missions/Mission';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { l10Of } from './access';
 import { deriveStoryLock } from '../../sim/level/worldFlags';
+import { isHealthySurvivor } from '../../sim/npc/types';
+import { finaleRoster } from '../../sim/progression/Campaign';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 
 export const epilogueTicks = 65 * 60;
@@ -51,8 +53,8 @@ export class LevelTenEpilogue {
       if (elapsed >= 30 * 60 && !state.states['epilogue-rosa']) {
         state.states['epilogue-rosa'] = true;
         const save = this.mission.world.systems.progression?.campaign;
-        const roster = save?.crossingHandover?.shelteredPassengers ?? save?.results?.L8?.escapedSurvivors ?? [];
-        if (roster.some(e => e.civilian?.survivor?.key === 'rosa' && e.health.current > 0 && !e.infected && !e.infection))
+        const roster = save ? (finaleRoster(save) ?? []) : [];
+        if (roster.some(e => e.civilian?.survivor?.key === 'rosa' && isHealthySurvivor(e)))
           this.mission.radio('L10.epilogue-rosa');
       }
       if (elapsed >= 37 * 60 && !state.states['epilogue-sam']) {

@@ -4,6 +4,8 @@ import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { levelPackage, levelPackages } from '../level/levelRegistry';
 import { levelAt, levelNumber, type LevelId } from '../level/level';
+import { isHealthySurvivor } from '../npc/types';
+import type { EntitySnapshot } from '../world/types';
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
  * Absent (old saves/replays) means 'simple'. */
 export type Difficulty = 'simple' | 'hard';
@@ -329,12 +331,20 @@ export function debugCampaign(level: LevelId, current: CampaignSave | null): Cam
   return save;
 }
 
-/** A package may account for an authored handover before credits use the ordinary result roster. */
-export function creditsSurvivors(save: CampaignSave): string[] | undefined {
-  // Later registered levels override a prior roster only when their declared seam contributes one.
+/** The survivors who reached the finale: the highest level number with a declared contribution wins (L9's committed
+ *  crossing hands over its sheltered passengers, otherwise L8's escape hands over its roster). */
+export function finaleRoster(save: CampaignSave): readonly EntitySnapshot[] | undefined {
+  // levelPackages() is in level-number order, so the last contribution found is from the highest level.
   for (const pkg of [...levelPackages()].reverse()) {
-    const roster = pkg.campaign.creditsSurvivors?.(save);
+    const roster = pkg.campaign.handedOverSurvivors?.(save);
     if (roster !== undefined) return roster;
   }
   return undefined;
+}
+
+/** Campaign credits name the living, uninfected survivors of the finale roster. */
+export function creditsSurvivors(save: CampaignSave): string[] | undefined {
+  const roster = finaleRoster(save);
+  if (roster === undefined) return undefined;
+  return roster.filter(isHealthySurvivor).flatMap(e => (e.civilian?.survivor?.key ? [e.civilian.survivor.key] : []));
 }

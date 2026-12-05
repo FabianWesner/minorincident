@@ -12,7 +12,8 @@ import { crossing } from '../../../content/districts/crossing';
 import { dist } from '../../../core/maths';
 import { l9Of } from '../access';
 import { dAtan2, dSin, dCos, dHypot } from '../../../core/deterministicMath';
-import { type LevelNineDriving, handoffWaves, alive } from '../LevelNineDriving';
+import { isHealthySurvivor } from '../../../sim/npc/types';
+import { type LevelNineDriving, handoffWaves } from '../LevelNineDriving';
 
 /** The static set pieces: gas station, railway crossings aligned to their routes, tanker and crater, gates and road obstacles. */
 export function spawnSetPieces(controller: LevelNineDriving): void {
@@ -89,7 +90,7 @@ export function coverDoor(controller: LevelNineDriving): void {
     nz = dz / len;
   const guards = s.soldiers.filter(
     id =>
-      id !== s.samId && alive(w.entities.get(id)) && w.entities.get(id)!.passengerOf === undefined && !!w.entities.get(id)!.civilian?.ally,
+      id !== s.samId && isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.passengerOf === undefined && !!w.entities.get(id)!.civilian?.ally,
   );
   guards.forEach((id, i) => {
     const a = w.entities.get(id)!.civilian!.ally!,
