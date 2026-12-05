@@ -16,13 +16,14 @@ function readSpec(file) {
   delete spec.extends;
   return { ...base, ...spec };
 }
+const lighting = readSpec(resolve('tools/qa/fixtures/release-ab-effects-lighting.json'));
 const fixtures = [
   ...['bat', 'handgun', 'smg', 'shotgun', 'assault-rifle', 'army-mg', 'rocket-launcher'].map(id => ({
     name: `weapon-${id}`,
     seed: 1,
     ground: 'asphalt',
     size: 50,
-    time: id === 'rocket-launcher' ? 'night' : 'day',
+    time: id === 'rocket-launcher' ? lighting.rocketTime : lighting.time,
     dof: false,
     actors: [
       { id: 'courier', kind: 'courier', at: [0, 0], loadout: [`weapon.${id}`, 'weapon.kick'] },
