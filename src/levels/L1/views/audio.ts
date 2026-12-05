@@ -6,9 +6,9 @@ import { deliveryConfirmationId } from '../../../data/dialogue';
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio } from '../../../audio/levelAudio';
-import { streetPanicGlassCue, streetPanicScreamCue, streetPanicChaosCues, facilityAlarmBellCue, type CueSpec } from '../../../data/audioCues';
+import type { CueSpec } from '../../../data/audioCues';
 
-const arc = { category: 'l1arc', rateSpread: 0.04 } as const;
+const arc = { category: 'l1arc', bitrate: '48k', rateSpread: 0.04 } as const;
 /** The sound-arc bank: one sprite category. */
 const cues: readonly CueSpec[] = [
   ['l1.calm.chatter', 'ambience', 'chatter', 8, 260, { ...arc, loop: true, gain: 0.22, antiSpam: 0 }],
@@ -18,12 +18,8 @@ const cues: readonly CueSpec[] = [
   ['l1.calm.birds', 'ambience', 'vocal', 0.5, 2600, { ...arc, gain: 0.1, antiSpam: 2 }],
   ['l1.flicker.buzz', 'impacts', 'buzz', 1.5, 100, { ...arc, gain: 0.45, antiSpam: 0.5 }],
   ['l1.blast', 'impacts', 'shot', 0.9, 70, { ...arc, gain: 0.8, antiSpam: 1, rateSpread: 0, caption: 'Muffled blast' }],
-  streetPanicGlassCue,
   ['l1.ringing', 'impacts', 'tone', 1.2, 3800, { ...arc, gain: 0.08, antiSpam: 1, rateSpread: 0 }],
-  streetPanicScreamCue,
   ['l1.crash', 'impacts', 'shot', 0.5, 200, { ...arc, gain: 0.55, antiSpam: 0.3 }],
-  facilityAlarmBellCue,
-  ...streetPanicChaosCues,
   ['l1.interior.hush', 'ambience', 'bed', 2, 70, { ...arc, loop: true, gain: 0.25, antiSpam: 0 }],
   ['l1.outro.sting', 'music', 'music', 2.5, 196, { ...arc, gain: 0.5, antiSpam: 0, rateSpread: 0 }],
 ];

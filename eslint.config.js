@@ -1176,7 +1176,7 @@ export default tseslint.config(
       'tools/sim-runner/**/*.ts',
     ],
     // Farm-audio synthesis is a build-time source recipe, not simulation input; preserve its byte-stable generated sprites.
-    ignores: ['src/levels/*/views/**', 'src/levels/views.ts', 'src/levels/L10/audio/synthesis.ts', 'src/core/deterministicMath.ts'],
+    ignores: ['src/levels/*/views/**', 'src/levels/views.ts', 'src/core/deterministicMath.ts'],
     plugins: { determinism },
     rules: { 'determinism/no-host-math': 'error' },
   },

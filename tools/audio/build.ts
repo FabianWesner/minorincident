@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -18,6 +18,7 @@ const rate = 48000,
   output = 'public/assets/audio',
   temp = mkdtempSync(join(tmpdir(), 'minor-incident-audio-'));
 mkdirSync(output, { recursive: true });
+if (readdirSync(output).some(file => file.endsWith('.wav'))) throw new Error('WAV files must not ship in public/assets/audio');
 const cache = process.env.AUDIO_MASTER_CACHE ?? join(tmpdir(), 'minor-incident-audio-masters');
 const hash = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 const pcmCache = new Map<string, Float32Array>();
@@ -220,6 +221,10 @@ try {
               : fanfareLayers[cue.id]
                 ? layered(cue.id, synthesize(cue, rate))
                 : capPeak(synthesize(cue, rate), 0.7);
+        if (process.env.AUDIO_PCM_DIR) {
+          mkdirSync(process.env.AUDIO_PCM_DIR, { recursive: true });
+          writeFileSync(join(process.env.AUDIO_PCM_DIR, `${cue.id}.f32le`), Buffer.from(body.buffer, body.byteOffset, body.byteLength));
+        }
         if (category === 'animal-voices') {
           const wet = recording(
             { source: 'zsp-16', start: 0, filter: 'asetrate=32000,aresample=48000,lowpass=f=800', level: -24 },
@@ -231,11 +236,8 @@ try {
       }
       if (!category.startsWith('music')) capPeak(samples, 0.6); // sprite ceiling: about -4.4 dBFS before Opus/AAC overshoot, so every file stays under -1 dBTP
       // Streamed stereo score is 96k. Compact mono sprites keep both codecs below 4MB.
-      encode(
-        category,
-        samples,
-        category === 'ambience' ? '32k' : category === 'l1arc' ? '48k' : category.startsWith('music-') ? '48k' : '64k',
-      );
+      const bitrate = Object.values(audioCues).find(cue => cue.category === category && cue.bitrate)?.bitrate;
+      encode(category, samples, category === 'ambience' ? '32k' : bitrate ?? (category.startsWith('music-') ? '48k' : '64k'));
       pcmCache.clear();
     }
     for (const ext of ['webm', 'm4a']) {

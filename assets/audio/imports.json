@@ -4979,25 +4979,25 @@
       "source": "birds",
       "start": 2
     },
-    "l1.scream": {
+    "street.panic.scream": {
       "source": "scream",
       "start": 0.1
     },
-    "l1.chaos.infected": {
+    "street.panic.infected": {
       "source": "moan-1",
       "start": 0.12
     },
-    "l1.chaos.distant": {
+    "street.panic.distant": {
       "source": "scream",
       "start": 1.5,
       "filter": "lowpass=f=1800,volume=0.6"
     },
-    "l1.chaos.panic": {
+    "street.panic.loop": {
       "source": "crowd",
       "start": 18,
       "filter": "highpass=f=300"
     },
-    "l1.chaos.car-alarm": {
+    "street.panic.car-alarm": {
       "source": "siren",
       "start": 0.5
     },
@@ -5648,7 +5648,7 @@
       "start": 0,
       "filter": "highpass=f=1800,lowpass=f=7000"
     },
-    "l1.glass.rattle": {
+    "street.panic.glass": {
       "source": "sfx2-r75-bfh1_glass_falling_01",
       "start": 0
     },

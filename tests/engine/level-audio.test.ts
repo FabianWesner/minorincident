@@ -12,11 +12,12 @@ import type { GameEvent } from '../../src/sim/world/types';
 
 test('level packages register their own banks, event cues and reactions (src/levels/LN/views/audio.ts)', () => {
   expect(audioCategories).toContain('l1arc');
+  expect(audioCategories).toContain('street-panic');
   expect(audioCategories).toContain('music-L10-fx');
   expect(audioCues['l1.blast'].category).toBe('l1arc');
   expect(audioCues['l1.blast'].offset).toBeCloseTo(12.83);
-  expect(audioCues['l1.ringing'].offset).toBeCloseTo(14.89);
-  expect(audioCues['l1.outro.sting'].offset).toBeCloseTo(27.37);
+  expect(audioCues['l1.ringing'].offset).toBeCloseTo(13.81);
+  expect(audioCues['l1.outro.sting'].category).toBe('l1arc');
   expect(eventCues['follower.alarm']).toBe('civilian.hey');
   expect(audioCues[eventCues['follower.alarm']!]).toBeDefined();
   for (const id of ['street.panic.glass', 'street.panic.scream', 'street.panic.loop', 'street.panic.infected', 'street.panic.run', 'street.panic.car-alarm', 'street.panic.fall', 'street.panic.distant'])
@@ -53,7 +54,7 @@ test('level packages register their own banks, event cues and reactions (src/lev
 
 test('shipped audio synthesis categories have one source owner', () => {
   const sources = levelAudioSynthesis([levelAudio('L10')!]);
-  expect(sources.get('music-L10-fx')?.sourcePath).toBe('src/levels/L10/audio/synthesis.ts');
+  expect(sources.get('music-L10-fx')?.sourcePath).toBe('src/levels/L10/views/synthesis.ts');
   const synthesize = () => new Float32Array();
   expect(() => levelAudioSynthesis([
     { synthesis: { same: { sourcePath: 'one', synthesize } } },
