@@ -66,3 +66,11 @@ The remote engine/shared suite completed in 1278 seconds: 70 files passed, 16 fa
 A controlled L4 source probe restored only the old provenance label for one load, then restored the neutral label immediately. The old label reproduces the exact initial baseline hash `a217131c`, while the neutral label produces `937cf9fa`. This confirms the initial L4 delta is due to the required rename. A JSON-copy state probe was inconclusive because serialization drops undefined properties; it must not be used as evidence against that result.
 
 Current commits include `6ffaa343`, merge `1bdf20bb`, roster follow-up `1d2d94d0`, documentation `5695e158`/`7c7b761b`, and fixture corrections `3082f24c`/`55429e51`. No checks remain running from this lane at this checkpoint. The full goal remains incomplete: isolated timeout reruns, audio merge and lint gate, remaining fingerprint resolution, and browser checks remain.
+
+## Orchestrator-directed resolution
+
+The orchestrator authorized re-recording only the proven L1/L4 string renames, in a separate commit. L10 must preserve its previous gameplay state through an explicitly declared L8 source. Commit `643b49c5` adds `levelSeams.campaignEntries.finaleStart` with source L8, destination L10 and the campaign reason; L10 uses that entry directly, without an index or offset. Its regression fixture verifies equality to the L8 preset and the retained rocket launcher in the crash's lost-weapons history.
+
+All 13 files containing the 16 remote timeout failures passed when rerun locally, one file at a time with `--maxWorkers=1`: 65 tests total. Logs are `/private/tmp/r17-isolated/0.log` through `12.log`. This includes the outside-wire routing file with its existing 300-second timeout. No timeout was increased.
+
+The missing flamingo skin asset is also absent locally; this is a prerequisite asset issue, not solely remote synchronization. L1/L4 differential proof is in progress, reversing only the approved identifier strings in copied snapshots and comparing both original core and full hashes against the unchanged baseline.
