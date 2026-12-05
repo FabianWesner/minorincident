@@ -39,3 +39,9 @@ The field scanner now also checks typed object initializers and `Object.assign` 
 The flamingo failure was caused by sparse checkout: `git ls-files -v` marks the tracked asset `S`. Restored its exact HEAD blob locally, with no asset commit or content change. A new remote run with `--with assets/inf.flamingo/model.skin.glb` confirms all 45 render-contract tests pass. Both TypeScript projects pass after the follow-up.
 
 The remote run completed on runner `91.98.42.75`: 83/85 files and 379/381 tests passed (709.30 s). All 11 L4 contact tests passed; outside-wire took 256.0 s. The two failures were architecture assertions: the 14 identity references and the six new object-initializer writes. The remote snapshot was taken before the six-write fixes above; the current local field ownership suite passes. The earlier progress interpretation of its 30-second test result as a timeout was incorrect: the final output shows an assertion failure. The common gate remains red, with no background check left running.
+
+## Source-owner integration
+
+Applied the relevant source, asset-metadata and test changes from tools-lane commits `d05c0520`, `ce30da83`, `f68221f7` and `96dfc0ae`, without modifying tools or ESLint configuration. These promote the facility bell and delivery confirmation to shared content, derive cloned station collider IDs from their authored placement, and let the aftermath layout own retirement of its temporary placements. The independent live identity guard now finds 8 references (down from 14): convoy provenance, subway exit photo anchor, two L9 preset/fixture calls, L10 preset construction, L4 radio fixture recording, and two L10 finale recording references. These remain unresolved.
+
+The focused audio, street-panic, campaign-credits and field-ownership tests pass: 4 files, 23 tests. Both TypeScript projects pass after integration. These changes do not establish the final common gate or replace the required final fingerprint run.

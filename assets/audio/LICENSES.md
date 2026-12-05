@@ -558,7 +558,7 @@ No Bruno SFX or John Murphy recordings/samples are used.
 | bike.bell.v3 | CC0: Impact Sounds: impactBell_heavy_003 — Kenney; [source](https://kenney.nl/assets/impact-sounds); [license](https://creativecommons.org/publicdomain/zero/1.0/) | 0 | 38.220 / 0.900 |
 | l1.calm.bike-tick | CC0: Impact Sounds: impactMetal_light_000 — Kenney; [source](https://kenney.nl/assets/impact-sounds); [license](https://creativecommons.org/publicdomain/zero/1.0/) | 0 | 10.340 / 0.250 |
 | l1.glass.rattle | CC0: 75 CC0 breaking / falling / hit SFX: bfh1_glass_falling_01 — rubberduck; [source](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx); [license](https://creativecommons.org/publicdomain/zero/1.0/) | 0 | 13.810 / 1.000 |
-| l1.bell | CC0: Impact Sounds: impactBell_heavy_001 — Kenney; [source](https://kenney.nl/assets/impact-sounds); [license](https://creativecommons.org/publicdomain/zero/1.0/) | 0 | 17.930 / 1.500 |
+| facility.alarm-bell | CC0: Impact Sounds: impactBell_heavy_001 — Kenney; [source](https://kenney.nl/assets/impact-sounds); [license](https://creativecommons.org/publicdomain/zero/1.0/) | 0 | 17.930 / 1.500 |
 | l1.outro.sting | CC-BY 3.0: comfort in uncertainty — bbatv / bbatv1; [source](https://opengameart.org/content/peace-is-king-here); [license](https://creativecommons.org/licenses/by/3.0/) | 16 | 27.370 / 2.500 |
 | stinger.low-hp | CC0: Impact Sounds: impactSoft_heavy_000 — Kenney; [source](https://kenney.nl/assets/impact-sounds); [license](https://creativecommons.org/publicdomain/zero/1.0/) | 0 | 3.240 / 1.000 |
 | diegetic.jukebox | CC-BY 3.0: Running free — bbatv / bbatv1; [source](https://opengameart.org/content/peace-is-king-here); [license](https://creativecommons.org/licenses/by/3.0/) | 16 | 9.320 / 2.000 |

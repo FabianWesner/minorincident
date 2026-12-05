@@ -1,10 +1,11 @@
+import { deliveryConfirmationId } from '../../../data/dialogue';
 /**
  * Level 1's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the sound-arc bank (calm layer, accident beats, chaos layer, fire-station interior), the accident
  * events that feed the arc and the delivery buzz.
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio } from '../../../audio/levelAudio';
-import { streetPanicGlassCue, streetPanicScreamCue, streetPanicChaosCues, type CueSpec } from '../../../data/audioCues';
+import { streetPanicGlassCue, streetPanicScreamCue, streetPanicChaosCues, facilityAlarmBellCue, type CueSpec } from '../../../data/audioCues';
 
 const arc = { category: 'l1arc', rateSpread: 0.04 } as const;
 /** The sound-arc bank: one sprite category. */
@@ -20,7 +21,7 @@ const cues: readonly CueSpec[] = [
   ['l1.ringing', 'impacts', 'tone', 1.2, 3800, { ...arc, gain: 0.08, antiSpam: 1, rateSpread: 0 }],
   streetPanicScreamCue,
   ['l1.crash', 'impacts', 'shot', 0.5, 200, { ...arc, gain: 0.55, antiSpam: 0.3 }],
-  ['l1.bell', 'props', 'tone', 1.5, 880, { ...arc, gain: 0.3, antiSpam: 2, rateSpread: 0, caption: 'Facility alarm bell' }],
+  facilityAlarmBellCue,
   ...streetPanicChaosCues,
   ['l1.interior.hush', 'ambience', 'bed', 2, 70, { ...arc, loop: true, gain: 0.25, antiSpam: 0 }],
   ['l1.outro.sting', 'music', 'music', 2.5, 196, { ...arc, gain: 0.5, antiSpam: 0, rateSpread: 0 }],
@@ -31,7 +32,7 @@ const eventCues = {
   'l1.flicker': 'l1.flicker.buzz',
   'l1.blast': 'l1.blast',
   'l1.ringing': 'l1.ringing',
-  'l1.smoke': 'l1.bell',
+  'l1.smoke': 'facility.alarm-bell',
   'l1.screams': 'street.panic.scream',
   'l1.infectedExit': 'street.panic.infected',
 } satisfies Record<LevelEventMap['L1']['type'], string>;
@@ -56,7 +57,7 @@ export const levelOneAudio: LevelAudio = {
       host.arc()?.event(event.type, t);
       return true;
     }
-    if (event.type === 'dialogue.line' && event.id === 'L1.delivered') {
+    if (event.type === 'dialogue.line' && event.id === deliveryConfirmationId) {
       // The same short phone vibration closes the first and last delivery.
       host.play('ui.switch', { dry: true, rate: 0.25, gain: 2.5 });
       host.caption(event.text, undefined, 4);

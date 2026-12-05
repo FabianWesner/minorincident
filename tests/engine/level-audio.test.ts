@@ -21,7 +21,7 @@ test('level packages register their own banks, event cues and reactions (src/lev
   expect(audioCues[eventCues['follower.alarm']!]).toBeDefined();
   for (const id of ['street.panic.glass', 'street.panic.scream', 'street.panic.loop', 'street.panic.infected', 'street.panic.run', 'street.panic.car-alarm', 'street.panic.fall', 'street.panic.distant'])
     expect(audioCues[id], `shared panic cue ${id}`).toBeDefined();
-  expect(eventCues['l2.alarm']).toBe('l1.bell');
+  expect(eventCues['l2.alarm']).toBe('facility.alarm-bell');
   expect(eventCues['l6.bang']).toBe('door.wood');
   expect(levelMusic('L10')?.pursuit?.heartbeat).toBe('l10.heartbeat');
   expect(levelConfig(levelPackage('L10')).hud.checkpointNames['cure-complex']).toBe('the dispersal complex');

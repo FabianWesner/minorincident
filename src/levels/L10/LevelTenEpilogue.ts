@@ -1,3 +1,4 @@
+import { deliveryConfirmationId } from '../../data/dialogue';
 import { l10PursuitOf } from './services';
 import { cureRadius } from './cureDust';
 import { campaignTuning } from '../../data/campaignTuning';
@@ -63,7 +64,7 @@ export class LevelTenEpilogue {
       }
       if (front.elapsed >= 50 * 60 && !state.states['delivery-notified']) {
         state.states['delivery-notified'] = true;
-        this.mission.radio('L1.delivered');
+        this.mission.radio(deliveryConfirmationId);
         const corgi = this.mission.world.entities.values().find(e => !!e.companion);
         if (corgi)
           this.mission.world.events.emit({

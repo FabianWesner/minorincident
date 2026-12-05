@@ -54,7 +54,7 @@ export function levelSevenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
   if (!aftermath) throw new Error('No aftermath layout registered');
   return aftermath.prepare(layouts).map(layout => {
     if (layout.district !== 'D-FAIR') return layout;
-    l7Retire(layout, aftermath.shellAssets);
+    l7Retire(layout, aftermath);
     const add = l7Adder(layout);
     l7Northgate(layout);
     l7Dress(layout, add);
@@ -65,15 +65,14 @@ export function levelSevenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
 }
 
 /** W6 retention: city shells, road furniture, rubble and wrecks stay; the concourse, rescue signs, lake wall, cellar and east backyards go. */
-function l7Retire(layout: DistrictLayout, shellAssets: readonly string[]): void {
+function l7Retire(layout: DistrictLayout, aftermath: NonNullable<import('../../sim/level/level').LevelPackage['aftermathLayout']>): void {
   // Explicit W5 retention: keep city shells, road furniture, rubble, wrecks and
   // their colliders. The underground concourse and signs of rescue expire.
   const remove = new Set(
     layout.placements
       .filter(
         p =>
-          p.id === 'l5-station' ||
-          p.id.startsWith('l5-cue-') ||
+          aftermath.retires(p) ||
           p.assetId === 'prop.hmg-nest' ||
           p.assetId === 'int.basement-cellar' ||
           (p.assetId === 'prop.privacy-fence' && (p.position[0] > 80 || westYardFence(p) || corridorYardFence(p))),
@@ -91,7 +90,7 @@ function l7Retire(layout: DistrictLayout, shellAssets: readonly string[]): void 
   for (const c of layout.colliders) if (c.id.startsWith('dressing:cellar-')) remove.add(c.id);
   for (const p of layout.placements) if (p.maxTier === 5 && !remove.has(p.id)) p.maxTier = 6;
   for (const c of layout.colliders) if (c.maxTier === 5 && ![...remove].some(id => c.id === id || c.id.startsWith(id + '/'))) c.maxTier = 6;
-  for (const p of layout.placements) if (shellAssets.includes(p.assetId)) p.decay = 'w6';
+  for (const p of layout.placements) if (aftermath.shellAssets.includes(p.assetId)) p.decay = 'w6';
   layout.layers.push({ tier: 6, remove: [...remove], disableLights: [...layout.lightGroups.map(g => g.id), 'l7-dead'] });
 }
 
