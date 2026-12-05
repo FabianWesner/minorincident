@@ -57,16 +57,16 @@ The Float32 relocation ledger is `/private/tmp/r17-audio-pcm/cue-pcm-sha256.tsv`
 Run the headless playtest with cue logging enabled. Check the output audio logs for L1's `facility.alarm-bell` at the smoke event and `street.panic.scream` / panic bed during the opening outbreak, and for L2's checkpoint `street.panic.*` cues and `facility.alarm-bell` at `l2.alarm`:
 
 ```sh
-PLAYTEST_AUDIO_CUES=1 npm run playtest -- --levels L1-L2 --mode campaign --entry debug --quality high --no-skip --out artifacts/r17-audio-l1-l2
+PLAYTEST_ACCEPTANCE_LEDGER=1 PLAYTEST_AUDIO_CUES=1 npm run playtest -- --levels L1-L2 --mode campaign --entry debug --quality high --no-skip --out artifacts/r17-audio-l1-l2
 ```
 
 L5, L6 and L7 use the shared escort `follower.alarm` event, which maps to `civilian.hey`. Verify a scheduled cue for each level while the playtest reaches an escort alarm:
 
 ```sh
-PLAYTEST_AUDIO_CUES=1 npm run playtest -- --levels L5-L7 --mode campaign --entry debug --quality high --no-skip --out artifacts/r17-audio-l5-l7
+PLAYTEST_ACCEPTANCE_LEDGER=1 PLAYTEST_AUDIO_CUES=1 npm run playtest -- --levels L5-L7 --mode campaign --entry debug --quality high --no-skip --out artifacts/r17-audio-l5-l7
 ```
 
-A bounded L1 probe used `PLAYTEST_AUDIO_CUES=1 E2E_PORT=4761 npm run playtest -- --levels L1 --mode campaign --entry debug --quality high --no-skip --session-seconds 120 --out test-results/r17-audio-l1`. Its first segment reached the escape and fire-station objectives (tick 7098), with zero render errors; L1 did not finish and its output did not record the requested cue IDs. The driver started a second segment automatically and was stopped. This is not proof of cue playback. Chromium separately decoded both WAV files in a headless check. L2/L5/L6/L7 still need cue evidence.
+A bounded L1 probe used `PLAYTEST_AUDIO_CUES=1 E2E_PORT=4761 npm run playtest -- --levels L1 --mode campaign --entry debug --quality high --no-skip --session-seconds 120 --out test-results/r17-audio-l1`. Its first segment reached the escape and fire-station objectives (tick 7098), with zero render errors; L1 did not finish and its output did not record the requested cue IDs. The driver started a second segment automatically and was stopped. This was not proof of cue playback because snapshot output also requires `PLAYTEST_ACCEPTANCE_LEDGER=1`. A repeat with both environment variables produced `test-results/r17-audio-ledger/campaign-audio.json`: with output muted, the audio context was running and unlocked with no errors; `street.panic.glass` scheduled at tick 4668 (gain 0.4), `facility.alarm-bell` at 4744 (gain 0.3), and `street.panic.scream` at 4780 (gain 0.5). Infected, distant, run, fall and car-alarm cues also scheduled. This proves browser graph scheduling, not audible listening. Chromium separately decoded both WAV files in a headless check. L2/L5/L6/L7 still need cue evidence.
 
 ## Integration and remaining work
 
