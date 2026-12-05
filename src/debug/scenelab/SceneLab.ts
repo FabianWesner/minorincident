@@ -66,19 +66,24 @@ export class SceneLab extends LabState {
     // A scene that set a campaign must not leak it into the next scene: a later pickup save would write it against another world.
     this.game.campaign = null;
     const authoredEncounter = levelToolValues('scene-encounter').map(owner => owner.id(spec)).find(id => id !== undefined);
+    let sceneActors = spec.actors;
     if (authoredEncounter) {
       const actors = levelToolValues('scene-encounter').flatMap(encounter => encounter.actors(authoredEncounter));
       if (!actors.length) throw new Error(`Unknown authored encounter: ${authoredEncounter}`);
-      spec = { ...spec, actors: [...(spec.actors ?? []), ...(actors as ActorSpec[])] };
+      sceneActors = [...(spec.actors ?? []), ...(actors as ActorSpec[])];
     }
     if (!spec.megaHud) {
       delete this.game.ui.hud.root.dataset.sceneHud;
       if ((this.spec?.hud || this.spec?.megaHud) && !this.game.ui.enabled) this.game.ui.hud.root.remove();
     }
-    const errors = validateSpec(spec, assets);
+    const errors = validateSpec(spec, assets, sceneActors);
     if (errors.length) throw new Error(`Invalid scene spec:\n${errors.join('\n')}`);
     const source = await layoutSource(spec);
     this.resetSamples(spec);
+    if (authoredEncounter) {
+      this.spec!.actors = structuredClone(sceneActors);
+      spec = this.spec!;
+    }
     const built = (this.built = buildScene(spec, assets, source));
     this.game.view.labControls().staging.districts?.setMachineryActive(!!spec.dispersal?.active);
     if (spec.armyBoom && !spec.armyBoom.closed)

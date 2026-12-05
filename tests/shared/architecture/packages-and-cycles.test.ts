@@ -1,7 +1,8 @@
+import { registrySearchViolations } from '../../helpers/levelSeamSurfaceScanner';
 import { test } from 'vitest';
 import ts from 'typescript';
-import * as support from '../architectureSupport';
-const { ESLint, SyntaxKind, architectureImportEdges, architectureProgram, architectureSourceFile, describeCycle, dirname, expect, files, forEachChild, forbiddenImportEdges, isCallExpression, isExportDeclaration, isImportDeclaration, isNamedImports, isStringLiteral, packageCycles, packageGraph, readFileSync, registrySearchViolations, resolve } = support;
+import * as support from '../../helpers/architectureSupport';
+const { ESLint, SyntaxKind, architectureImportEdges, architectureProgram, architectureSourceFile, describeCycle, dirname, expect, files, forEachChild, forbiddenImportEdges, isCallExpression, isExportDeclaration, isImportDeclaration, isNamedImports, isStringLiteral, packageCycles, packageGraph, readFileSync, resolve } = support;
 
 test('architecture guards share one memoized TypeScript program and parsed source files', () => {
   const program = architectureProgram();

@@ -506,7 +506,8 @@ function settingsApi(game: Game): SSTestApi['settings'] {
 }
 /** E16 audio probes. */
 function audioApi(game: Game): SSTestApi['audio'] {
-  return {
+  const depot = levelBrowserTool('depot-audio-api')(game);
+  const probes: Omit<SSTestApi['audio'], keyof typeof depot> = {
     unlock: async () => {
       await game.audio.unlock();
       await game.audio.registry.preloadLazy();
@@ -546,7 +547,6 @@ function audioApi(game: Game): SSTestApi['audio'] {
       return { p50Ms: times[300], p95Ms: times[570], maxVoices, limit: game.audio.graph.limiter.limit, ticks: 600 };
     },
     render: renderAudio,
-    ...levelBrowserTool('depot-audio-api')(game),
     decode: async format => {
       const { audioCategories, audioCues, audioFile } = await import('../data/audioCues');
       const result = [];
@@ -575,6 +575,7 @@ function audioApi(game: Game): SSTestApi['audio'] {
       await new Promise<void>(resolve => setTimeout(resolve, 50));
     },
   };
+  return Object.assign(depot, probes);
 }
 /** Spawns a vehicle, device, hazard, pickup, weapon or infected fixture by catalog id. */
 function spawnEntity(game: Game, ...[id, pos, opts]: Parameters<SSTestApi['spawn']>): number {
@@ -774,11 +775,11 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
       const entity = game.world.entities.get(id);
       return entity ? presentationOf(game.world).actor?.traits?.(entity) : undefined;
     },
-    getState: () => ({
-      ...game.world.getState(),
-      ...(game.world.systems.districts ? { districts: game.world.systems.districts.getState() } : {}),
-      render: game.view.diagnostics().snapshot(),
-    }),
+    getState: () => Object.assign(
+      game.world.getState(),
+      game.world.systems.districts ? { districts: game.world.systems.districts.getState() } : {},
+      { render: game.view.diagnostics().snapshot() },
+    ),
     getEntity: id => game.world.getEntity(id),
     query: filter => game.world.query(filter),
     events: since => game.world.events.events(since),

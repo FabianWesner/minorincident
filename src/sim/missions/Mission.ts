@@ -141,7 +141,7 @@ export class Mission {
       this.stops.push(world.events.on(type, event => this.event(event), SimPhase.missions));
     this.emit({ type: 'mission.briefing', id: def.id, text: def.briefing });
   }
-  private emit(event: Unticked<import('./events').MissionEvent>): void {
+  private emit(event: Unticked<import('./events').SharedMissionEvent>): void {
     this.world.events.emit({ ...event, tick: this.world.tick } as GameEvent);
   }
   /** Install the initial cast while loading so its assets and shaders are ready at Begin. */

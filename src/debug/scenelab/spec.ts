@@ -529,7 +529,7 @@ export interface BuiltScene {
 }
 
 /** Minimal validation with readable messages: a QA agent sees exactly which field is wrong. */
-export function validateSpec(spec: SceneSpec, assets: Map<string, AssetDef>): string[] {
+export function validateSpec(spec: SceneSpec, assets: Map<string, AssetDef>, actors = spec.actors): string[] {
   const errors: string[] = [],
     ids = new Set<string>();
   const point = (p: unknown, label: string) => {
@@ -557,7 +557,7 @@ export function validateSpec(spec: SceneSpec, assets: Map<string, AssetDef>): st
     }
   });
   let couriers = 0;
-  spec.actors?.forEach((a, i) => {
+  actors?.forEach((a, i) => {
     if (!['courier', 'pedestrian', 'infected', 'corgi', 'animal'].includes(a.kind)) errors.push(`actors[${i}].kind: ${a.kind}`);
     if (
       a.kind === 'animal' &&

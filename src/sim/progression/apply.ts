@@ -68,13 +68,13 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
     const ranged = RIGHT.find(id => catalog[id]?.category === 'ranged');
     const melee = [...LEFT].filter(id => catalog[id]?.category === 'melee' && !catalog[id].bareHands);
     const preferred = ranged ?? melee.sort((a, b) => catalog[b].tier - catalog[a].tier)[0] ?? 'weapon.fists';
-    save.selectedAction = restoreSelectedAction(world.systems.combat.runner.loadout, { ...save, selectedAction: preferred });
+    save.selectedAction = restoreSelectedAction(world.systems.combat.runner.loadout, { ownedActions: save.ownedActions, selectedAction: preferred });
     world.systems.progression.campaign!.selectedAction = save.selectedAction;
     if (save.settings.aimAssist) world.systems.combat.assist.setting = save.settings.aimAssist;
   }
 }
 /** Materialize the authored start racks; carried weapons and save selection do not change a level's opening set. */
-export function campaignLoadout(save: CampaignSave, level: LevelId): { size: number; LEFT: string[]; RIGHT: string[] } {
+export function campaignLoadout(save: Pick<CampaignSave, 'ownedActions' | 'racks'>, level: LevelId): { size: number; LEFT: string[]; RIGHT: string[] } {
   const campaign = levelPackage(level)?.campaign;
   if (!campaign) throw new RangeError(`Invalid campaign level ${level}`);
   const authored = campaign.startRack;
