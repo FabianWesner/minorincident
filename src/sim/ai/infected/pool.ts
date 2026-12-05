@@ -315,14 +315,13 @@ export function settle(sys: PoolContext, entity: EntitySnapshot): void {
     locomotion: undefined,
     motion: undefined,
     combat: { ...entity.combat!, reaction: undefined },
-    infected: entity.infected,
+    infected: { ...entity.infected!, human: undefined, path: [], recoverAt: -1 },
   });
   body.corpse = true;
   delete body.locomotion;
   delete body.motion;
   delete body.combat!.reaction;
   delete body.infected!.human;
-  body.infected!.recoverAt = -1;
   dropPath(body.infected!, 'path');
   release(sys, entity);
   sys.world.entities.replace(body);

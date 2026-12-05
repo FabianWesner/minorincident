@@ -5,7 +5,7 @@
  * entity type, so the world's snapshot schema does not depend on the packages that own the component behaviour.
  */
 import { entityTickContributions } from '../level/levelRegistry';
-import { tickFields, type AnyTickFields, type AnyTickSpec, type TickFields } from '../../core/ticks';
+import { tickFields, type AnyTickFields, type AnyTickSpec } from '../../core/ticks';
 import type { SurvivorState } from '../../data/survivor';
 import type { HumanBrain } from '../ai/Search';
 import type { InfectedState } from '../ai/types';
@@ -35,7 +35,7 @@ export const humanBrainTicks = tickFields<HumanBrain>({
 });
 
 /** Special-move timers of an infected brain (part of `infectedTicks`). */
-const infectedSpecialTicks = {
+const infectedSpecialTicks = tickFields<InfectedState>({
   alphaSpecialStarted: 'tick',
   pressureTarget: { obj: { until: 'tick' } },
   shotRefreshAt: 'tick',
@@ -57,7 +57,7 @@ const infectedSpecialTicks = {
   },
   specialRecoveryUntil: 'tick',
   specialCooldowns: { values: 'tick' },
-} as const satisfies TickFields<InfectedState>;
+});
 
 /**
  * Every tick field of an infected brain (checkpoint restore, chunk wake-up, transport handover: src/sim/world/rebase.ts).

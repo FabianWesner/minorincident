@@ -6,6 +6,9 @@ import { l7DepartureOf, l7EncountersOf } from '../../../../../src/levels/L7/serv
 import { type LevelProbe, type ProbeContext } from '../probe';
 
 export class L7Probe implements LevelProbe {
+  fixtureActorId(world: SimWorld, index: number): number | undefined {
+    return l7EncountersOf(world)?.state.roster[index]?.id;
+  }
   readonly escortPath = [
     { x: 259, z: 15 },
     { x: 88, z: 15 },

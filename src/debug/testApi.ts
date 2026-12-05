@@ -1,4 +1,4 @@
-import { startPlanner } from '../../tools/qa/acceptance/levels/bots';
+import { startPlanner } from './bot/registry';
 import type { InputDriver } from '../input/InputDriver';
 import { profileCpu } from './performance/profileCpu';
 import { steerRoute } from '../sim/steering/steer';
@@ -10,12 +10,11 @@ import type { MissionCheckpoint } from '../sim/missions/types';
 import { weatherRayDither, weatherSurface } from '../render/WeatherView';
 import type { Inspection } from './Inspection';
 
-import { startBot as levelBot, type BotOptions, type BotPolicy } from '../../tools/qa/acceptance/levels/bots';
+import { startBot as levelBot, type BotOptions, type BotPolicy } from './bot/registry';
 import { missionControls } from '../sim/missions/controls';
 import { levelBrowserTool } from '../render/levelTools';
 import { stateHash } from '../sim/world/stateHash';
 import { propSequence } from './scenarios/propSequence';
-import type { runAudioL1Bot } from '../levels/L1/views/audioBot';
 import { renderAudio } from './audioHarness';
 import type { ActionState, GearTier, SurvivorVariant } from '../data/survivor';
 import { Vector3 } from 'three';
@@ -45,10 +44,14 @@ export interface BotStatus {
   running: boolean;
   policy: string | null;
 }
+type BindLevelBrowserTool<T> = T extends (game: Game, ...args: infer Args) => infer Result ? (...args: Args) => Result : T;
+type BoundLevelBrowserTools = { [Key in keyof import('../render/levelTools').LevelBrowserTools]: BindLevelBrowserTool<import('../render/levelTools').LevelBrowserTools[Key]> };
 
 /** Version 1.10: campaign saves/presets plus NPCs, crowds, vehicles, interactions, missions, VFX and E16 audio probes. */
 type WithoutTick<T> = T extends GameEvent ? Omit<T, 'tick'> : never;
 export interface SSTestApi {
+  /** Level-owned browser fixtures are available only through their package key. */
+  levelTool<Key extends keyof import('../render/levelTools').LevelBrowserTools>(key: Key): BoundLevelBrowserTools[Key];
   inspect: Pick<Inspection, 'enable' | 'setCamera' | 'follow' | 'timeScale' | 'anchors' | 'state' | 'jump' | 'lod'>;
   version: string;
   /** Playtest tooling: the steering core's string-pulled grid route (`steering/steer.ts`), e.g. for click-to-move goals. */
@@ -75,9 +78,6 @@ export interface SSTestApi {
     courage(amount: number): void;
     /** Fixture health, like teleport: prepares an injured/dead civilian without changing friendly-fire rules. */
     health(id: number, current: number): void;
-    /** L1 v2 (lane D): install the outbreak layer + morning population on the loaded D-GROVE; returns stats. */
-    l1Outbreak(setup?: import('../sim/root/installGroveOutbreak').GroveOutbreakSetup): { civilians: number };
-    l1Stats(): Record<string, number>;
   };
   ready: Promise<void>;
   pause(): void;
@@ -164,8 +164,6 @@ export interface SSTestApi {
     /** Melee-down every live infected (they recover later, like a bat knockdown). */ downAll(): void;
     completeObjective(id?: string): void;
   };
-  /** QA fixture: advance L8 to its real breach and run its full living roster through vehicle passenger entry. */
-  testFixtures: { l8Boarding(): number };
   bot: {
     plan(): { frame: InputFrame; slot: number; target: EntitySnapshot['transform'] | null };
     start(policy?: BotPolicy, options?: BotOptions): void;
@@ -219,7 +217,6 @@ export interface SSTestApi {
     /** Decode and scan each sprite slice; peak detects empty imports as well as truncated grids. */
     decode(format: 'webm' | 'm4a'): Promise<{ id: string; frames: number; peak: number }[]>;
     profile(): { p50Ms: number; p95Ms: number; maxVoices: number; limit: number; ticks: number };
-    l1Bot(): Promise<Awaited<ReturnType<typeof runAudioL1Bot>>>;
     interrupt(): Promise<void>;
   };
   look: {
@@ -300,7 +297,6 @@ function npcApi(game: Game): SSTestApi['npcs'] {
         throw new RangeError('Invalid civilian fixture health');
       e.health.current = current;
     },
-    ...levelBrowserTool('depot-npc-api')(game),
   };
 }
 /** Input injection, bindings, picking and recording. */
@@ -381,11 +377,6 @@ function survivorApi(game: Game): SSTestApi['survivor'] {
   };
 }
 /** Isolated fixtures that skip ahead in a level. */
-function testFixturesApi(game: Game, teleport: SSTestApi['teleport']): SSTestApi['testFixtures'] {
-  return {
-    ...levelBrowserTool('zoo-boarding-api')(game, teleport),
-  };
-}
 /** God mode, charges and kill/complete shortcuts. */
 function cheatsApi(game: Game): SSTestApi['cheats'] {
   return {
@@ -506,8 +497,7 @@ function settingsApi(game: Game): SSTestApi['settings'] {
 }
 /** E16 audio probes. */
 function audioApi(game: Game): SSTestApi['audio'] {
-  const depot = levelBrowserTool('depot-audio-api')(game);
-  const probes: Omit<SSTestApi['audio'], keyof typeof depot> = {
+  const probes: SSTestApi['audio'] = {
     unlock: async () => {
       await game.audio.unlock();
       await game.audio.registry.preloadLazy();
@@ -575,7 +565,7 @@ function audioApi(game: Game): SSTestApi['audio'] {
       await new Promise<void>(resolve => setTimeout(resolve, 50));
     },
   };
-  return Object.assign(depot, probes);
+  return probes;
 }
 /** Spawns a vehicle, device, hazard, pickup, weapon or infected fixture by catalog id. */
 function spawnEntity(game: Game, ...[id, pos, opts]: Parameters<SSTestApi['spawn']>): number {
@@ -738,6 +728,10 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
     game.view.update(1);
   };
   const api: SSTestApi = {
+    levelTool: key => {
+      const tool = levelBrowserTool(key) as (game: Game, ...args: unknown[]) => unknown;
+      return ((...args: unknown[]) => tool(game, ...args)) as BoundLevelBrowserTools[typeof key];
+    },
     look: lookApi(game),
     inspect: inspectApi(game),
     version: '1.12.0',
@@ -775,11 +769,11 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
       const entity = game.world.entities.get(id);
       return entity ? presentationOf(game.world).actor?.traits?.(entity) : undefined;
     },
-    getState: () => Object.assign(
-      game.world.getState(),
-      game.world.systems.districts ? { districts: game.world.systems.districts.getState() } : {},
-      { render: game.view.diagnostics().snapshot() },
-    ),
+    getState: () => ({
+      ...game.world.getState(),
+      ...(game.world.systems.districts ? { districts: game.world.systems.districts.getState() } : {}),
+      render: game.view.diagnostics().snapshot(),
+    }),
     getEntity: id => game.world.getEntity(id),
     query: filter => game.world.query(filter),
     events: since => game.world.events.events(since),
@@ -801,7 +795,6 @@ export function installTestApi(game: Game, ready: Promise<void>): SSTestApi {
         return stateHash(game.world.getState());
       },
     },
-    testFixtures: testFixturesApi(game, teleport),
     cheats: cheatsApi(game),
     bot: botApi(game),
     camera: cameraApi(game),

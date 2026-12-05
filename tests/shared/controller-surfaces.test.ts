@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import ts from 'typescript';
-import { controllerSurfaces } from '../helpers/controllerSurfaces';
+import { controllerSurfaces } from '../helpers/architecture/controllerSurfaces';
 
 test('a new controller hook interface is discovered without registering its type name', () => {
   const file = '/controller-fixture.ts';

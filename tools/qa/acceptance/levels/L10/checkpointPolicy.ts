@@ -3,6 +3,10 @@ import { l10PursuitOf } from '../../../../../src/levels/L10/services';
 import { ordinaryCheckpoint, type CheckpointPolicy } from '../checkpointPolicy';
 export const checkpointPolicy: CheckpointPolicy = {
   ...ordinaryCheckpoint,
+  bossSnapshot(world) {
+    const pursuit = l10PursuitOf(world);
+    return pursuit ? { hp: pursuit.state.hp, mode: pursuit.state.mode } : null;
+  },
   dirty(world, id, expected) {
     const mission = world.systems.missions!,
       player = world.entities.get(1)!;

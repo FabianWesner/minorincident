@@ -362,7 +362,7 @@ test('L1 handover + outbreak: no shader builds after warm-up @smoke', async ({ p
       carId = state.l8!.carId,
       car = a.getEntity(carId)!;
     a.cheats.god(true);
-    const passengerCount = a.testFixtures.l8Boarding();
+    const passengerCount = a.levelTool('zoo-boarding-api')(a.teleport).boarding();
     // Let the real vehicle passenger-entry animation seat the fixture roster.
     await a.step(180);
     const passengers = a.getEntity(carId)!.vehicle!.passengers ?? [];

@@ -225,7 +225,7 @@ test('Scene Lab: spec validation and colour probes keep QA failures meaningful',
   expect(errors).toMatch(/needs layout\.district/);
   const scene: SceneSpec = { actors: [{ kind: 'courier' }] };
   expect(validateSpec(scene, assets)).toEqual([]);
-  expect(validateSpec(scene, assets, [...scene.actors!, { kind: 'courier' }]).join('\n')).toMatch(/at most one courier/);
+  expect(validateSpec({ ...scene, actors: [...scene.actors!, { kind: 'courier' }] }, assets).join('\n')).toMatch(/at most one courier/);
   expect(scene.actors).toHaveLength(1);
   for (const file of readdirSync('specs/scenes').filter(f => f.endsWith('.json')))
     expect(validateSpec(JSON.parse(readFileSync(`specs/scenes/${file}`, 'utf8')) as SceneSpec, assets), file).toEqual([]);

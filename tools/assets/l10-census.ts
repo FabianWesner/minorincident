@@ -4,12 +4,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { regularInfectedModels } from '../../src/data/crowdAppearance';
 import { alphaLooks } from '../../src/data/alphaLooks';
 import { dogCoats } from '../../src/data/dogAppearance';
-import { cureEncounters, cureEncounterSlots } from '../../src/levels/L10/encounters';
+import { authoredEncounterAssetSlots } from '../qa/acceptance/levels/L10/encounterAssetSlots';
 import type { AssetDef } from '../../src/assets/types';
 
 const current = JSON.parse(readFileSync('src/assets/manifest.json', 'utf8')) as AssetDef[];
 const before = JSON.parse(execFileSync('git', ['show', 'e45cbde3b:src/assets/manifest.json'], { encoding: 'utf8' })) as AssetDef[];
-const l9 = new Set<string>(regularInfectedModels.filter(id => id !== 'inf.common-worker'));
+const previouslyOwnedModels = new Set<string>(regularInfectedModels.filter(id => id !== 'inf.common-worker'));
 const groups = [
   { role: 'player courier', ids: ['char.courier-female', 'char.courier-male'], visibility: 'continuous, selected player identity' },
   { role: 'protected companion', ids: ['char.corgi'], visibility: 'continuous; never infected' },
@@ -42,14 +42,12 @@ const population = groups.flatMap(group =>
     visibility: group.visibility,
     v2AtLaneBase: v2(before, asset),
     v2Current: v2(current, asset),
-    owner: l9.has(asset) ? 'L9; imported from main 904ae77a9' : v2(before, asset) ? 'already v2; skip' : 'L10 build',
+    owner: previouslyOwnedModels.has(asset) ? 'L9; imported from main 904ae77a9' : v2(before, asset) ? 'already v2; skip' : 'L10 build',
     states:
       asset === 'char.corgi' ? ['alive'] : asset.startsWith('inf.') ? ['alive', 'knockdown', 'recovery', 'corpse'] : ['alive', 'corpse'],
   })),
 );
-const authoredSlots: Record<string, number> = {};
-for (const encounter of cureEncounters)
-  for (const slot of cureEncounterSlots(encounter)) authoredSlots[slot.archetype] = (authoredSlots[slot.archetype] ?? 0) + 1;
+const authoredSlots = authoredEncounterAssetSlots();
 writeFileSync(
   'docs/reports/l10-all-new/census.json',
   JSON.stringify(

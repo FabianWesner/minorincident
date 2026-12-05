@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import * as support from '../../helpers/architectureSupport';
+import * as support from '../../helpers/architecture/architectureSupport';
 const { architectureProgram, entityFieldWriters, expect, levelSeams, undeclaredEntityFields } = support;
 
 test('single-level entity component fields are declared', () => {

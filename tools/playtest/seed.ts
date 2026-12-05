@@ -1,5 +1,4 @@
-import { l10PursuitOf } from '../../src/levels/L10/services';
-import { levelQa, diagnosticPackages } from '../qa/acceptance/levels/registry';
+import { diagnosticPackages, levelQa } from '../qa/acceptance/levels/registry';
 import type { LevelId } from '../../src/sim/level/level';
 import type { ProgressionPreset } from '../../src/sim/progression/Campaign';
 // Seeds a progressed campaign save (an L<n>-default preset through the game's own campaign API) into a playtest profile,
@@ -35,13 +34,11 @@ try {
       await a.ready;
       await a.loadLevel(level as LevelId, { seed: 1, progression: presetName as ProgressionPreset, checkpoint });
       if (at) {
+        const seedAnchor = a.levelTool('pursuit-seed-anchor')();
         a.pause();
         a.teleport('player', { x: at[0], z: at[1] });
         await a.step(2);
-        // A late-region fixture has already passed the ordinary 90-second boss
-        // introduction. Seed its existing pursuit near this fixture, rather than
-        // leaving a not-yet-introduced boss at the campaign's distant crash start.
-        l10PursuitOf(window.__SCENE__!.game.world)!.introduce({ x: at[0] - 80, z: at[1] });
+        seedAnchor.introduce(at);
         a.campaign.save();
       }
       return a.campaign.state()!;

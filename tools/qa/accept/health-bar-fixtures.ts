@@ -1,12 +1,10 @@
-import { levelTen } from '../../../src/levels/L10';
-import { setArenaBoss } from '../../../src/levels/L8/actorState';
-import { levelEightPresentation } from '../../../src/levels/L8/presentation';
 /** Provides reusable health-bar fixture setup for acceptance probes. */
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { SimWorld } from '../../../src/sim/root/SimWorld';
 import { barEligible, followerBarCap } from '../../../src/render/HealthBars';
 import { infectedDefinitions } from '../../../src/data/infected';
 import type { Tier } from './probe';
+import { healthBarCells, healthBarTraits, setupHealthBarFixture } from '../acceptance/levels/registry';
 
 /** Owns controlled production health-bar fixtures so the acceptance fixture runner stays focused on fixture scheduling. */
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
@@ -40,7 +38,14 @@ function enemyBarCells(specimen: EntitySnapshot) {
       archetype,
       distance: Math.hypot(e.transform.x, e.transform.z),
       expected,
-      eligible: barEligible(e, { x: 0, z: 0 }, flag, undefined, levelEightPresentation.actor?.traits?.(e)?.healthBarHidden, levelEightPresentation.actor?.traits?.(e)?.healthBarMandatory),
+      eligible: barEligible(
+        e,
+        { x: 0, z: 0 },
+        flag,
+        undefined,
+        healthBarTraits(e).hidden,
+        healthBarTraits(e).mandatory,
+      ),
     };
   };
   const mandatory: [string, string, (e: EntitySnapshot) => void][] = [
@@ -55,7 +60,7 @@ function enemyBarCells(specimen: EntitySnapshot) {
       'engaged arena boss',
       'infected.gorilla',
       e => {
-        setArenaBoss(e, { arena: 'gorilla', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 });
+        setupHealthBarFixture('engaged arena boss', e);
       },
     ],
   ];
@@ -99,11 +104,11 @@ function enemyBarCells(specimen: EntitySnapshot) {
     cell('elephant waiting in its arena, player-hit', 'infected.elephant', false, e => {
       e.transform.x = 6;
       e.infected!.hitByPlayer = true;
-      setArenaBoss(e, { arena: 'elephant', slot: 0, engaged: false, exposedUntil: 0, readyAt: 0 });
+      setupHealthBarFixture('elephant waiting in its arena, player-hit', e);
     }),
     cell('elephant engaged finale boss far/healthy', 'infected.elephant', true, e => {
       e.transform.x = 40;
-      setArenaBoss(e, { arena: 'elephant', slot: 0, engaged: true, exposedUntil: 0, readyAt: 0 });
+      setupHealthBarFixture('elephant engaged finale boss far/healthy', e);
     }),
     cell('healthy zoo animal near', 'animal.zebra', false, e => {
       e.transform.x = 3;
@@ -116,30 +121,6 @@ function enemyBarCells(specimen: EntitySnapshot) {
 }
 
 /** The pursuing L10 Mega: bar hidden before cure installation, shown after. */
-function megaBarCells(specimen: EntitySnapshot) {
-  const cells: { label: string; archetype: string; distance: number; expected: boolean; eligible: boolean }[] = [];
-  const mega = structuredClone(specimen);
-  mega.archetype = 'infected.alpha';
-  mega.transform.x = 40;
-  mega.infected!.pursuit = true;
-  const megaBefore = barEligible(mega, { x: 0, z: 0 }, true, new Set([mega.id]), false, false, { level: levelTen });
-  const megaAfter = barEligible(mega, { x: 0, z: 0 }, true, undefined, false, false, { level: levelTen });
-  cells.push({
-    label: 'pursuing Mega before cure installation',
-    archetype: mega.archetype,
-    distance: 40,
-    expected: false,
-    eligible: megaBefore,
-  });
-  cells.push({
-    label: 'pursuing Mega after cure installation',
-    archetype: mega.archetype,
-    distance: 40,
-    expected: true,
-    eligible: megaAfter,
-  });
-  return cells;
-}
 
 /** G-12: 35 followers all eligible, no finite follower cap. */
 function followerBarCheck(specimen: EntitySnapshot, add: Add): void {
@@ -192,7 +173,7 @@ export async function healthBarFixture(tier: Tier, add: Add): Promise<void> {
   try {
     const id = world.systems.infected!.spawn('infected.runner', { x: 10, z: 0 }),
       specimen = world.entities.get(id)!;
-    const cells = [...enemyBarCells(specimen), ...megaBarCells(specimen)];
+    const cells = [...enemyBarCells(specimen), ...healthBarCells(specimen)];
     add(
       'G-24',
       'production enemy-bar eligibility at interaction boundaries',

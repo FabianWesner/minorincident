@@ -16,6 +16,8 @@ import { l10EncountersOf } from '../../../../../src/levels/L10/services';
 import { observeAttackStarts } from '../../../threat/attackStarts';
 import { physicalPathEntry } from '../../../accept/census';
 import type { LevelProbe, Point, ProbeContext } from '../probe';
+import { barEligible } from '../../../../../src/render/HealthBars';
+import { levelTen } from '../../../../../src/levels/L10';
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 type Region = {
@@ -32,6 +34,22 @@ type Region = {
 const cureEncounterRegion = new Map(cureEncounters.map(group => [group.id, group.region]));
 
 export class L10Probe implements LevelProbe {
+  healthBarCells(specimen: EntitySnapshot) {
+    const mega = structuredClone(specimen);
+    mega.archetype = 'infected.alpha';
+    mega.transform.x = 40;
+    mega.infected!.pursuit = true;
+    const eligible = (ignored: Set<number> | undefined) => barEligible(mega, { x: 0, z: 0 }, true, ignored, false, false, { level: levelTen });
+    return [
+      { label: 'pursuing Mega before cure installation', archetype: mega.archetype, distance: 40, expected: false, eligible: eligible(new Set([mega.id])) },
+      { label: 'pursuing Mega after cure installation', archetype: mega.archetype, distance: 40, expected: true, eligible: eligible(undefined) },
+    ];
+  }
+  pursuitRoute(world: SimWorld, e: EntitySnapshot, player: Point) {
+    if (!e.infected?.pursuit) return undefined;
+    const pursuit = l10PursuitOf(world);
+    return pursuit ? { goal: player, source: pursuit.grid } : undefined;
+  }
   private firstMinute = { ticks: 0, regularPeak: 0, dogPeak: 0, alphaPeak: 0 };
   private story = {
     firstMegaVisibleSeconds: null as number | null,

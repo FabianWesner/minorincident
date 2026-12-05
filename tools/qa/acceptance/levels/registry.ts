@@ -24,9 +24,28 @@ type CaptureFields = Intersection<Result<Probe, 'capture'>>;
 type ThreatFields = Intersection<Result<Probe, 'threatReceipt'>>;
 const registry = Object.fromEntries(packages.map(qa => [qa.id, qa])) as Record<RunnerLevel, (typeof packages)[number]>;
 export const levelQa = (level: RunnerLevel) => registry[level];
+export function fixtureActorId(level: RunnerLevel, world: SimWorld, index: number): number | undefined {
+  const probe: LevelProbe = registry[level].createProbe();
+  return probe.fixtureActorId?.(world, index);
+}
+export function verifyLevelFixtures(): void {
+  for (const qa of packages) qa.wave.verifyFixtures?.();
+}
 /** Fresh probes for one observed run; only the observed level's probe is attached to the world. */
 export function levelProbes(): Record<RunnerLevel, LevelProbe> {
   return Object.fromEntries(packages.map(qa => [qa.id, qa.createProbe()])) as Record<RunnerLevel, LevelProbe>;
+}
+const fixtureProbes = levelProbes();
+export function healthBarTraits(entity: import('../../../../src/sim/world/types').EntitySnapshot) {
+  return Object.values(fixtureProbes)
+    .map(probe => probe.healthBarTraits?.(entity))
+    .find(traits => traits !== undefined) ?? {};
+}
+export function setupHealthBarFixture(label: string, entity: import('../../../../src/sim/world/types').EntitySnapshot): void {
+  for (const probe of Object.values(fixtureProbes)) probe.setupHealthBarFixture?.(label, entity);
+}
+export function healthBarCells(specimen: import('../../../../src/sim/world/types').EntitySnapshot) {
+  return Object.values(fixtureProbes).flatMap(probe => probe.healthBarCells?.(specimen) ?? []);
 }
 export type LevelProbes = ReturnType<typeof levelProbes>;
 export const levelRows = Object.fromEntries(packages.map(qa => [qa.id, qa.rows])) as Record<RunnerLevel, (typeof packages)[number]['rows']>;

@@ -38,5 +38,6 @@ export interface WavePolicy {
   hooks: LevelWaveHook;
   shared: boolean;
   acceptance: WavePrefix[];
+  verifyFixtures?(): void;
 }
 export const ordinaryWaves: WavePolicy = { hooks: {}, shared: false, acceptance: [] };

@@ -23,7 +23,6 @@ import {
 import { levelQaPackages, followerCoverageFlags } from '../acceptance/levels/registry';
 import { isConfinedInClosedL8Pen, isSealedInL8Enclosure } from '../acceptance/levels/L8/probe';
 import { waveFlags } from './waves';
-import { l6EntryFlags, l6HatchReopenFlags } from '../acceptance/levels/L6/waves';
 import { EventBus } from '../../../src/core/EventBus';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -36,7 +35,7 @@ import { stateHash } from '../../../src/sim/world/stateHash';
 import { renderReport } from './report';
 
 import { provenance } from '../accept/probe';
-import { l7EncountersOf } from '../../../src/levels/L7/services';
+import { fixtureActorId, verifyLevelFixtures } from '../acceptance/levels/registry';
 
 /** Replay the same policies without instrumentation and compare complete native state, not only completion. */
 export async function provePassiveFrom(path: string, out: string, reportPath?: string): Promise<void> {
@@ -259,7 +258,7 @@ export async function proveThreatAudit(): Promise<void> {
         world.tick++;
       };
       const player = world.entities.get(1)!,
-        follower = world.entities.get(l7EncountersOf(world)!.state.roster[0].id)!;
+        follower = world.entities.get(fixtureActorId('L7', world, 0)!)!;
       player.survivor!.velocity.x = 4.5;
       follower.transform.x = player.transform.x - 12;
       follower.civilian!.state = 'calm';
@@ -395,11 +394,7 @@ export async function proveThreatAudit(): Promise<void> {
   assert(waveFlags({ firstAttackSeconds: null, observedSeconds: 21, spawned: 3 }).includes('WAVE_NO_ATTACK_WITHIN_20_SECONDS'));
   assert(waveFlags({ firstAttackSeconds: null, observedSeconds: 5, spawned: 3 }).includes('WAVE_OBSERVATION_ENDED_BEFORE_ATTACK'));
   assert(waveFlags({ firstAttackSeconds: 0, observedSeconds: 30, spawned: 2 }).includes('WAVE_FEWER_THAN_THREE_COHORT_MEMBERS'));
-  assert.deepEqual(l6EntryFlags({ expected: 1, spawned: 1 }), []);
-  assert.deepEqual(l6EntryFlags({ expected: 2, spawned: 1 }), ['L6_ENTRY_COUNT_MISMATCH']);
-  assert.deepEqual(l6EntryFlags({ expected: 3, spawned: 3 }), ['L6_ENTRY_COUNT_MISMATCH']);
-  assert.deepEqual(l6HatchReopenFlags({ expected: 1, spawned: 1 }), []);
-  assert.deepEqual(l6HatchReopenFlags({ expected: 1, spawned: 0 }), ['L6_HATCH_REOPEN_COUNT_MISMATCH']);
+  verifyLevelFixtures();
   assert.equal(median([2.2, 1.4, 2.2]), 2.2);
   // L9-02 requires the multi-member risk groups to have a 20 m detour.
   // L9-03's separate roadside singletons share this container, but are not
