@@ -485,18 +485,6 @@ export const runtimeFieldSeams = {
     levels: [9],
     reason: 'L9 clears pending rewards when committing its scripted campaign handover.',
   },
-  'src/sim/progression/Campaign.ts:CampaignSave.rescuedSurvivors': {
-    levels: [5],
-    reason: 'L5 records the rescued survivor snapshots retained for campaign continuity.',
-  },
-  'src/sim/progression/Campaign.ts:CampaignSave.shelterEntry': {
-    levels: [4],
-    reason: 'L4 records the shelter doorway and heading used for its authored return entry.',
-  },
-  'src/sim/progression/Campaign.ts:CampaignSave.stationOccupants': {
-    levels: [5],
-    reason: 'L5 records the actors retained at the station for campaign continuity.',
-  },
   'src/sim/progression/Campaign.ts:CampaignSave.world.infectionCleared': {
     levels: [10],
     reason: 'L10 records the released cure and ending progress for shared campaign continuity and presentation.',

@@ -3,6 +3,7 @@ import { ordinaryVehicleReadout, type LevelPresentation, type VehicleDurabilityR
 import { l9Course } from './data';
 import { l9Of } from './access';
 import { dogCoats } from '../../data/dogAppearance';
+import { survivorName } from '../../sim/missions/survivorName';
 
 export const levelNinePresentation: LevelPresentation = {
   vehicle: {
@@ -49,7 +50,8 @@ export const levelNinePresentation: LevelPresentation = {
     caption: (world, id, text) => {
       if (world.scenario !== 'L9') return undefined;
       const driving = l9Of(world.systems.missions)?.driving.state;
-      const samName = world.entities.get(driving?.samId ?? 0)?.civilian?.survivor?.key === 'reyes' ? 'Private Reyes' : 'Sam';
+      const sam = world.entities.get(driving?.samId ?? 0);
+      const samName = sam ? survivorName(sam) : 'Sam';
       if (id === 'L9.mega-drive') return text.replace(/^Sam:/, `${samName}:`);
       const name = ['L9.briefing', 'L9.stall.sam', 'L9.sam-stays'].includes(id)
         ? samName

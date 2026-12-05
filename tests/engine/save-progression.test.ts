@@ -967,6 +967,14 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   };
   for (const tag of ['b59', 'b60']) {
     const campaign = JSON.parse(readFileSync(new URL(`${tag}-campaign.json`, dir), 'utf8')) as Record<string, string>;
+    const metro = decodeSave(campaign.L5);
+    expect(metro.status, `${tag} L5 metro save`).toBe('ok');
+    if (metro.status === 'ok') {
+      const firstSave = encodeSave(metro.save);
+      const reloaded = decodeSave(firstSave);
+      expect(reloaded.status, `${tag} L5 reload`).toBe('ok');
+      if (reloaded.status === 'ok') expect(encodeSave(reloaded.save)).toBe(firstSave);
+    }
     for (let level = 2; level <= 10; level++) {
       const r = decodeSave(campaign[`L${level}`]);
       expect(r.status, `${tag} L${level}`).toBe('ok');
@@ -1326,6 +1334,13 @@ test('old L4 actor state survives save decode and a subsequent save round trip u
     ...preset('L4-default'),
     version: 2,
     unlockedLevel: 4,
+    shelterEntry: { x: 1.25, z: -4, yaw: 0.75 },
+    survivors: ['dale'],
+    rescuedSurvivors: [{
+      id: 1000, kind: 'civilian', archetype: 'npc.civilian', transform: { x: 1, y: 0, z: 2, yaw: 0 },
+      health: { current: 100, max: 100 }, appearance: { asset: 'npc.dale.aftermath' },
+      civilian: { state: 'calm', survivor: { key: 'dale' } },
+    }],
     stationOccupants: Array.from({ length: 20 }, (_, i) => ({
       id: i + 2, kind: 'civilian', archetype: 'npc.civilian', transform: { x: 1, y: 0, z: 2, yaw: 0 },
       health: { current: 100, max: 100 }, appearance: { asset: 'npc.civilian.default' }, civilian: { state: 'calm' },
@@ -1341,7 +1356,10 @@ test('old L4 actor state survives save decode and a subsequent save round trip u
   expect(actor.infected).not.toHaveProperty('l4ArmyApproach');
   expect(actor.infected).not.toHaveProperty('l4FlankTarget');
   expect(migrated.save.stationOccupants![1].infected).not.toHaveProperty('l4ArmyApproach');
-  expect(decodeSave(encodeSave(migrated.save))).toEqual(migrated);
+  const firstSave = encodeSave(migrated.save);
+  const reloaded = decodeSave(firstSave);
+  expect(reloaded).toEqual(migrated);
+  expect(reloaded.status === 'ok' && encodeSave(reloaded.save)).toBe(firstSave);
 });
 
 test('save migration: a saved mission lighting preset under its former level name loads under its mood name', () => {

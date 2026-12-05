@@ -31,7 +31,7 @@ export type SaveResult =
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(s => typeof s === 'string') && new Set(v).size === v.length;
 /** Bounded carryover records preserve the people, rather than respawning replacements. */
-function validCivilian(e: unknown): e is EntitySnapshot {
+export function validCivilian(e: unknown): e is EntitySnapshot {
   if (!record(e) || !record(e.transform) || !record(e.health) || !record(e.civilian) || !record(e.appearance)) return false;
   const transform = e.transform;
   return (
@@ -366,7 +366,7 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
   if (save.transport !== undefined && !validTransport(save.transport)) return false;
   if (save.world !== undefined && (!record(save.world) || worldExtras(save.world).length > 0)) return false;
-  return validPeople(save) && validResultsAndUpgrades(save) && validPending(save);
+  return validResultsAndUpgrades(save) && validPending(save);
 }
 /** Every setting is a known flag, enum value or text size. */
 function validSettings(save: CampaignSave): boolean {
@@ -440,36 +440,6 @@ function validProgressRecords(save: CampaignSave): boolean {
       JSON.stringify(resume.current.arsenal) !== JSON.stringify({ ownedActions: save.ownedActions, racks: save.racks })
     )
       return false;
-  }
-  return true;
-}
-/** Shelter entry, station occupants, survivor keys and rescued survivors (unique ids). */
-function validPeople(save: CampaignSave): boolean {
-  if (
-    save.shelterEntry !== undefined &&
-    (!save.shelterEntry || ![save.shelterEntry.x, save.shelterEntry.z, save.shelterEntry.yaw].every(Number.isFinite))
-  )
-    return false;
-  if (
-    save.stationOccupants !== undefined &&
-    (!Array.isArray(save.stationOccupants) ||
-      save.stationOccupants.length < 20 ||
-      save.stationOccupants.length > 30 ||
-      !save.stationOccupants.every(validCivilian) ||
-      new Set(save.stationOccupants.map(e => e.id)).size !== save.stationOccupants.length)
-  )
-    return false;
-  if (
-    save.survivors !== undefined &&
-    (!strings(save.survivors) || save.survivors.some(k => !['dale', 'rosa', 'okafor', 'mia', 'sam'].includes(k)))
-  )
-    return false;
-  if (save.rescuedSurvivors !== undefined) {
-    if (!Array.isArray(save.rescuedSurvivors) || save.rescuedSurvivors.length > 5 || !save.rescuedSurvivors.every(validCivilian))
-      return false;
-    if (!save.rescuedSurvivors.every(e => save.survivors?.includes(e.civilian!.survivor?.key ?? ''))) return false;
-    const people = [...(save.stationOccupants ?? []), ...save.rescuedSurvivors];
-    if (new Set(people.map(e => e.id)).size !== people.length) return false;
   }
   return true;
 }

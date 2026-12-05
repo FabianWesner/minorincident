@@ -37,6 +37,8 @@ export const l5Metro = {
   occupantViewS: 3,
   lookoutAfterS: 0,
   occupants: 24,
+  occupantBounds: { min: 20, max: 30 },
+  rescuedSurvivorCapacity: survivorRoster.length,
   stationX: 37.7854,
   stationZ: -78,
 } as const;
