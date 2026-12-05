@@ -58,3 +58,11 @@ The requested remote suite, `sh tools/remote/run.sh "$PWD" -- npx vitest run tes
 The focused post-fix L7/L8 rerun finished successfully: **12/12 identical**, including strict full hashes. Thus the original 32/60 result was caused in part by the absent-roster bug, and the earlier statement that 28 cases were unavoidable is withdrawn. With this correction, **44/60 cases match**. Remaining differences are L1 complete/retry (4), L4 all inputs (6), and L10 all inputs (6). The baseline remains unchanged. Log: `/private/tmp/r17-guard-roster-fingerprint.log`.
 
 The required remote suite is now running on a provisioned runner; its earlier infrastructure blocker is resolved. Final outcome is pending.
+
+## Remote suite outcome and follow-up
+
+The remote engine/shared suite completed in 1278 seconds: 70 files passed, 16 failed; 370 tests passed, 19 failed. Sixteen failures are test timeouts, including outside-wire routing. These require isolated reruns before attribution. The other three failures were: the old dialogue-id expectation (fixed, 5/5 credits tests pass locally); the isolated ESLint fixture missing the new root-list import (fixed, 4/4 mission-id lint tests pass locally); and the runner missing `assets/inf.flamingo/model.skin.glb` (asset synchronization issue). The remote snapshot predates those two fixture corrections.
+
+A controlled L4 source probe restored only the old provenance label for one load, then restored the neutral label immediately. The old label reproduces the exact initial baseline hash `a217131c`, while the neutral label produces `937cf9fa`. This confirms the initial L4 delta is due to the required rename. A JSON-copy state probe was inconclusive because serialization drops undefined properties; it must not be used as evidence against that result.
+
+Current commits include `6ffaa343`, merge `1bdf20bb`, roster follow-up `1d2d94d0`, documentation `5695e158`/`7c7b761b`, and fixture corrections `3082f24c`/`55429e51`. No checks remain running from this lane at this checkpoint. The full goal remains incomplete: isolated timeout reruns, audio merge and lint gate, remaining fingerprint resolution, and browser checks remain.
