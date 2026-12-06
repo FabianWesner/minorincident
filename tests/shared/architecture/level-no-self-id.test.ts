@@ -417,7 +417,7 @@ test.each([
     's[progressKey] > 4', 'Math.max(s.completedLevels, 4) === 4',
     '[4, 5].includes(s.completedLevels)', 'bounds.includes(s.completedLevels)', 'bounds.indexOf(s.completedLevels)', 'switch (s.completedLevels) { case 4: break; }',
     's.completedLevels > FIVE', 's.completedLevels > fields.five', 'Number(mission.def.id.slice(1))', 'Number(mission.state.id.slice(1))', "Number(id.split('L')[1])", 'id.match(/\\d+/)', "id.slice(1) === '4'",
-    "`${'L'}${n}`", '`L` + n', "const prefix = 'L'; prefix + n", 'order.levelIds[4]', 'order.levelIds.at(4)',
+    "`${'L'}${n}`", '`L` + n', "const prefix = 'L'; prefix + n", 'order.levelIds[4]', 'order.levelIds.at(4)', 'const copy = order.levelIds.slice(); console.log(copy[4])', 'function declaredSupplier() { const copy = order.levelIds.slice(); return copy[4]; } declaredSupplier()',
     'armedRunBefore(5)', 'rewardedRunBefore(3, 2)', 'armedRun(5)', 'rewardedRun(3, 2)',
   ];
   const owner = filePath.includes('/L9/');

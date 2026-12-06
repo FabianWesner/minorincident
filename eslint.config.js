@@ -358,11 +358,19 @@ const levelIds = {
         const levelNumber = type => parts(type).some(part => part.getProperties().some(property => property.declarations?.some(declaration =>
           declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
           ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelNumberBrand')));
-        const ordered = node => {
+        const ordered = (node, seen = new Set()) => {
+          if (!node || seen.has(node)) return false;
+          seen.add(node);
           const type = typeOf(node);
           if (type?.getProperties().some(property => property.declarations?.some(declaration =>
             declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
             ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelOrderBrand'))) return true;
+          if (node.type === 'Identifier') {
+            const symbol = checker.getSymbolAtLocation(typed(node));
+            if (symbol?.declarations?.some(declaration => ts.isVariableDeclaration(declaration) && declaration.initializer &&
+              ordered(services.tsNodeToESTreeNodeMap.get(declaration.initializer), seen))) return true;
+          }
+          if (node.type === 'ArrayExpression' && node.elements.some(element => element?.type === 'SpreadElement' && ordered(element.argument, seen))) return true;
           return node?.type === 'CallExpression' && type?.getNumberIndexType?.() &&
             (node.arguments.some(argument => collection(typeOf(argument))) || node.callee?.type === 'MemberExpression' && ordered(node.callee.object));
         };
@@ -422,6 +430,14 @@ const levelIds = {
         const packageSymbol = contractModule && checker.getExportsOfModule(contractModule).find(symbol => symbol.name === 'LevelPackage');
         let packageType = packageSymbol && checker.getDeclaredTypeOfSymbol(packageSymbol);
         const registrySource = program.getSourceFile(path.resolve(import.meta.dirname, 'src/sim/level/levelRegistry.ts'));
+        const registryModule = registrySource && checker.getSymbolAtLocation(registrySource);
+        const supplierDeclaration = registryModule && checker.getExportsOfModule(registryModule)
+          .find(symbol => symbol.name === 'declaredSupplier')?.valueDeclaration;
+        const supplierSelection = node => {
+          for (let current = typed(node); current; current = current.parent)
+            if (ts.isFunctionDeclaration(current) || ts.isFunctionExpression(current) || ts.isArrowFunction(current)) return current === supplierDeclaration;
+          return false;
+        };
         let concretePackage;
         const findPackage = node => {
           if (concretePackage) return;
@@ -527,7 +543,7 @@ const levelIds = {
             }
           },
           MemberExpression(node) {
-            if (node.computed && ordered(node.object) &&
+            if (node.computed && ordered(node.object) && !supplierSelection(node) &&
               (numeric(node.property) || node.property.type === 'BinaryExpression')) report(node);
             // The namespace's branded progress constant is also identity when fetched without an owner.
             if (owner && registry(typeOf(node.object)) && (levelNumber(typeOf(node)) || collection(typeOf(node)) ||
