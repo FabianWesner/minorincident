@@ -365,6 +365,7 @@ export interface ProgressionSnapshot {
 }
 export interface ProgressionSystem extends ProgressionSnapshot {
   arsenal: { apply(add: string[], remove: string[]): void };
+  snapshot(): ProgressionSnapshot;
 }
 export interface GameStateSnapshot extends LevelStateSnapshots {
   collision?: ReturnType<import('./SolidRegistry').SolidRegistry['snapshot']>;

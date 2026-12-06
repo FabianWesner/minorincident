@@ -2,8 +2,7 @@
 import './levels/install';
 import { Game } from './game/Game';
 import { installAssetVersions } from './render/assets/assetUrl';
-import { levelAt } from './sim/level/level';
-import { newCampaign } from './sim/progression/Campaign';
+import { campaignStartLevel } from './sim/progression/Campaign';
 
 installAssetVersions();
 
@@ -24,7 +23,7 @@ if (__QA_HOOKS__ && params.has('motionlab')) {
       const { Inspection } = await import('./debug/Inspection');
       game.inspect = new Inspection(game);
       if (params.get('inspect') === '1') {
-        await game.loadLevel(params.get('level') ?? levelAt(newCampaign().unlockedLevel)!, { seed: Number(params.get('seed') ?? 1) });
+        await game.loadLevel(params.get('level') ?? campaignStartLevel(), { seed: Number(params.get('seed') ?? 1) });
         game.view.unfreeze();
         game.world.systems.missions?.begin();
         game.ui.show(null);
@@ -56,7 +55,7 @@ if (__QA_HOOKS__ && params.has('motionlab')) {
         /* telemetry must never break the game */
       });
     if (__QA_HOOKS__ && (params.has('lookdev') || (import.meta.env.DEV && params.has('debug') && !params.has('scenelab')))) {
-      if (params.has('lookdev')) await game.loadLevel(levelAt(newCampaign().unlockedLevel)!, { seed: Number(params.get('seed') ?? 1) });
+      if (params.has('lookdev')) await game.loadLevel(campaignStartLevel(), { seed: Number(params.get('seed') ?? 1) });
       const { Debug } = await import('./debug/Debug');
       const debug = new Debug(game);
       if (import.meta.hot) import.meta.hot.dispose(() => debug.dispose());

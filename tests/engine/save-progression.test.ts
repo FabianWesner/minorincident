@@ -18,7 +18,7 @@ import { emptyInput } from '../../src/core/InputFrame';
 import { Loadout } from '../../src/sim/combat/Loadout';
 import {
   beginRewards,
-  campaignHandedOverSurvivors,
+  arrivingSurvivors,
   debugCampaign,
   finishRewards,
   gearTier,
@@ -140,7 +140,7 @@ test('replaying L6 after L7 preserves the survivor group arriving at L8', () => 
   campaign.completedLevels = 6;
   completeCampaignLevel(campaign, 'L7', result(l7Group) as never, fakeWorld(campaign.racks));
   completeCampaignLevel(campaign, 'L6', result(l6ReplayGroup) as never, fakeWorld(campaign.racks));
-  expect(campaignHandedOverSurvivors(campaign)).toEqual(l7Group);
+  expect(arrivingSurvivors(campaign)).toEqual(l7Group);
   expect(level8Preset(campaign).arrivingGroup?.survivors).toEqual(l7Group);
 });
 
@@ -153,6 +153,32 @@ test('v3 save migration collapses legacy survivor fields to the group for its co
   expect(migrated).not.toHaveProperty('l8EscapedSurvivors');
   const legacyUnlock = migrate({ ...preset('L7-default'), version: 3, completedLevels: 6, unlockedLevel: 6 }) as CampaignSave;
   expect(legacyUnlock.unlockedLevel).toBe(7);
+});
+
+test.each([6, 8, 9, 10])('v3 fixture migration folds shared handedOverSurvivors at completed level %i', completedLevels => {
+  const survivors = [{ id: 700 + completedLevels }];
+  const fixture = { ...preset('L7-default'), completedLevels, unlockedLevel: completedLevels + 1, handedOverSurvivors: survivors };
+  const migrated = migrate(fixture) as Record<string, unknown>;
+  expect(migrated.arrivingGroup).toEqual({ from: `L${completedLevels}`, survivors });
+  expect(migrated).not.toHaveProperty('handedOverSurvivors');
+});
+
+test('v3 fixture migration preserves a current arriving group over a stale L7 field', () => {
+  const current = { from: 'L8', survivors: [{ id: 808 }] };
+  const migrated = migrate({ ...preset('L8-default'), completedLevels: 7, arrivingGroup: current, l7EscapedSurvivors: [{ id: 707 }] }) as Record<string, unknown>;
+  expect(migrated.arrivingGroup).toEqual(current);
+  expect(migrated).not.toHaveProperty('l7EscapedSurvivors');
+});
+
+test('legacy completed-six resume migration applies the L7 save codec before resume handling', () => {
+  const fixture = { ...newCampaign(), completedLevels: 6, unlockedLevel: 6, levelResume: { current: {} } };
+  const codec = vi.spyOn(levelPackage('L7')!.campaign.saveRecord!, 'migrate');
+  const migrated = migrate(fixture) as CampaignSave;
+  expect(migrated.unlockedLevel).toBe(7);
+  expect(codec).toHaveBeenCalled();
+  codec.mockRestore();
+  // Only L10 currently owns a resume codec; its resumable predicate claims this legacy record.
+  expect(migrated.levelResume?.level).toBe('L10');
 });
 
 test.each([9, 10])('debug starts of L7 and L8 from a save completed through %i remain writable and preserve the incoming group', completedLevels => {
@@ -178,7 +204,7 @@ test('L9 crossing contribution is not stored as the arriving group', () => {
   previous.crossingHandover = { shelteredPassengers: [{ id: 900 }] } as never;
   const started = debugCampaign('L7', previous);
   expect(started.arrivingGroup).toEqual(previous.arrivingGroup);
-  expect(campaignHandedOverSurvivors(previous)).toEqual(previous.arrivingGroup?.survivors);
+  expect(arrivingSurvivors(previous)).toEqual(previous.arrivingGroup?.survivors);
 });
 
 test('L1–L10 starts clamp progressed saves and fresh handovers to story weapons, keeping eligible carry-over and selection', async () => {

@@ -10,13 +10,13 @@ import { zooStaffLook } from '../data/zooStaff';
 import { readyCarriedAlly } from '../../../sim/outbreak/Allies';
 import { allyState } from '../../../sim/npc/types';
 import type { LevelEightZoo } from '../LevelEightZoo';
-import { campaignHandedOverSurvivors } from '../../../sim/progression/Campaign';
+import { arrivingSurvivors } from '../../../sim/progression/Campaign';
 
 /** The carried L7 group (or twelve standalone survivors) unloads at the arrival plaza. */
 export function prepareGroup(controller: LevelEightZoo, outbreak: Outbreak): void {
   const w = controller.w,
     s = controller.state;
-  const carried = w.carriedSurvivors ?? campaignHandedOverSurvivors(w.systems.progression?.campaign);
+  const carried = w.carriedSurvivors ?? arrivingSurvivors(w.systems.progression?.campaign);
   const start = controller.mission.def.anchors.arrival;
   for (let i = 0; i < (carried?.length ?? 12); i++) {
     const source = carried?.[i];

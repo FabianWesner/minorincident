@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { runLevel } from '../../../../sim-runner/levels';
-import { campaignHandedOverSurvivors, handedOverFrom } from '../../../../../src/sim/progression/Campaign';
+import { arrivingSurvivors, handedOverFrom } from '../../../../../src/sim/progression/Campaign';
 import { completeCampaignLevel } from '../../../../../src/sim/progression/carryover';
 import { validateSave } from '../../../../../src/sim/progression/Save';
 import { provenance } from '../../../accept/probe';
@@ -35,7 +35,7 @@ for (const tier of ['low', 'high'] as const) {
     runs.push(run);
   }
   assert(validateSave(save));
-  const carried = campaignHandedOverSurvivors(save);
+  const carried = arrivingSurvivors(save);
   assert(carried?.length);
   const path = `docs/reports/fix51-r10c/${target}-${tier}-carried-save.json.gz`;
   const raw = JSON.stringify(save),

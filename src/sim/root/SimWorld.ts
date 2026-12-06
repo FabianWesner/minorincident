@@ -709,13 +709,7 @@ export class SimWorld implements Lifecycle {
       player: this.getEntity(1),
       entities,
       mission: structuredClone(this.systems.missions?.state ?? null),
-      progression: this.systems.progression
-        ? {
-            pickups: [...this.systems.progression.pickups],
-            ...(this.systems.progression.campaign ? { campaign: structuredClone(this.systems.progression.campaign) } : {}),
-            ...(this.systems.progression.powerScore !== undefined ? { powerScore: this.systems.progression.powerScore } : {}),
-          }
-        : null,
+      progression: this.systems.progression?.snapshot() ?? null,
       rng: this.rng ? [this.rng.snapshot()] : [],
       perf: {
         entities: this.entities.size,

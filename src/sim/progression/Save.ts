@@ -10,6 +10,7 @@ import { lastLevelNumber, levelAt, type CarriedActorView } from '../level/level'
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 import { missionStatKeys } from '../missions/types';
+import { foldSharedLegacyHandover } from './legacyHandover';
 export const SAVE_KEY = 'minor-incident.campaign';
 /** The saved level owns the codec for its mid-level checkpoint. */
 function resumeCodec(id: string): NonNullable<import('../level/level').LevelCampaign['resume']> {
@@ -266,8 +267,12 @@ export function migrate(raw: unknown): unknown {
   }
   if (isSaveRecord(raw) && raw.version === 1) raw = { ...raw, version: 2 };
   if (isSaveRecord(raw) && raw.version === 2) raw = { ...raw, version: 3 };
-  if (isSaveRecord(raw) && raw.version === 3) raw = { ...raw, version: 3 };
   raw = migrateRetiredWeapons(raw);
+  for (const level of levelPackages()) {
+    const own = level.campaign.saveRecord;
+    if (own?.migrate && isSaveRecord(raw)) raw = own.migrate(raw);
+  }
+  if (isSaveRecord(raw)) raw = foldSharedLegacyHandover(raw);
   if (isSaveRecord(raw) && raw.levelResume !== undefined) {
     let resume = raw.levelResume;
     if (isSaveRecord(resume)) {
@@ -316,10 +321,6 @@ export function migrate(raw: unknown): unknown {
     if (!level) throw new Error('Resume record has no owning level');
     resume = { ...(resume as Record<string, unknown>), level };
     raw = { ...raw, levelResume: resumeCodec(level).migrate(resume) };
-  }
-  for (const level of levelPackages()) {
-    const own = level.campaign.saveRecord;
-    if (own?.migrate && isSaveRecord(raw)) raw = own.migrate(raw);
   }
   return raw;
 }
