@@ -4,9 +4,16 @@ import type { DistrictWorld } from '../world/DistrictWorld';
 import type { BarricadeSlot } from '../interact/Barricades';
 import type { LevelCarryIn } from '../level/level';
 
+/** A level-authored reusable layout contribution, passed to another level's geometry hook by shared preparation. */
+export interface AftermathLayout {
+  prepare(layouts: DistrictLayout[]): DistrictLayout[];
+  retires(placement: Placement): boolean;
+  readonly shellAssets: readonly string[];
+}
+
 /** @levelStrategy The level's geometry before world assembly. */
 export interface LayoutGeometryStrategy {
-  prepare?(layouts: DistrictLayout[], carry: LevelCarryIn['aftermath']): DistrictLayout[];
+  prepare?(layouts: DistrictLayout[], carry: LevelCarryIn['aftermath'], aftermathLayout?: AftermathLayout): DistrictLayout[];
 }
 
 /** @levelStrategy Render-only placements owned by a district's packages. */

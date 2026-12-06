@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import campaignHandoversData from './src/sim/level/crossLevelFields.json' with { type: 'json' };
+import sceneReferencesData from './src/sim/level/sceneReferences.json' with { type: 'json' };
 import tseslint from 'typescript-eslint';
 import ts from 'typescript';
 import { LEVEL_PATH_ROOTS } from './tools/qa/levelPathRoots.ts';
@@ -8,12 +9,12 @@ import { LEVEL_PATH_ROOTS } from './tools/qa/levelPathRoots.ts';
 // Each existing file above 800 lines may shrink, while new files and growth stop at their recorded limit.
 const sourceSizeBaseline = JSON.parse(fs.readFileSync(new URL('./eslint-size-baseline.json', import.meta.url), 'utf8'));
 const campaignHandovers = Object.entries(campaignHandoversData).map(([field, seam]) => ({ field, ...seam }));
-const tsconfig = ts.readConfigFile(path.resolve(process.cwd(), 'tsconfig.json'), fs.readFileSync).config,
-  parsedTsconfig = ts.parseJsonConfigFileContent(tsconfig, ts.sys, process.cwd()),
-  typeProgram = ts.createProgram(parsedTsconfig.fileNames, parsedTsconfig.options),
-  typeChecker = typeProgram.getTypeChecker();
-function campaignRecordAt(file, start) {
-  const source = typeProgram.getSourceFile(path.resolve(file));
+const sceneReferences = Object.entries(sceneReferencesData).map(([name, reference]) => ({ name, ...reference }));
+function campaignRecordAt(context, start) {
+  const program = context.sourceCode.parserServices?.program;
+  if (!program) return;
+  const typeChecker = program.getTypeChecker();
+  const source = program.getSourceFile(path.resolve(context.filename));
   if (!source) return;
   let found;
   const visit = node => {
@@ -343,19 +344,53 @@ const levelIds = {
     'no-shared-numeric-level-identity': {
       meta: { type: 'problem', schema: [] },
       create: context => {
+        const owner = /(?:^|\/)L(10|[1-9])\//.exec(context.filename.replaceAll('\\', '/'))?.[1];
         const numeric = node => node?.type === 'Literal' && typeof node.value === 'number';
+        const indexOffset = node => node?.type === 'CallExpression' && node.callee?.type === 'MemberExpression' &&
+          node.callee.object?.name === 'levelIds' && node.callee.property?.name === 'indexOf';
         const report = node => context.report({ node, message: 'Numeric level identity in shared code: move the level rule into its level package.' });
         return {
           CallExpression(node) {
             if (['levelAt', 'levelPackage'].includes(node.callee?.name) && numeric(node.arguments[0])) report(node);
+            if (['levelAt', 'levelPackage'].includes(node.callee?.name) && node.arguments[0]?.type === 'BinaryExpression' &&
+              (indexOffset(node.arguments[0].left) || indexOffset(node.arguments[0].right))) report(node);
+            if (node.callee?.name === 'nextLevel' && node.arguments[0]?.type === 'CallExpression' && node.arguments[0].callee?.name === 'nextLevel') report(node);
+            if (node.callee?.type === 'MemberExpression' && node.callee.property?.name === 'at' && node.callee.object?.name === 'levelIds' &&
+              !(node.arguments[0]?.type === 'UnaryExpression' && node.arguments[0].operator === '-' && node.arguments[0].argument?.value === 1)) report(node);
+            if (node.callee?.name === 'parseInt' && node.arguments[0]?.type === 'CallExpression' &&
+              node.arguments[0].callee?.type === 'MemberExpression' && ['slice', 'substring', 'replace'].includes(node.arguments[0].callee.property?.name) &&
+              node.arguments[0].arguments[0]?.value === 1 && (!node.arguments[1] || node.arguments[1].value === 10)) report(node);
+            if (node.callee?.type === 'Identifier' && ['Number'].includes(node.callee.name) && node.arguments[0]?.type === 'CallExpression' &&
+              node.arguments[0].callee?.type === 'MemberExpression' && ['slice', 'substring', 'replace'].includes(node.arguments[0].callee.property?.name) &&
+              node.arguments[0].arguments[0]?.value === 1 &&
+              (['id', 'levelId', 'x'].includes(node.arguments[0].callee.object?.name) || node.arguments[0].callee.object?.property?.name === 'level')) report(node);
             if (node.callee?.type === 'MemberExpression' && node.callee.property?.name === 'slice' && node.parent?.type === 'CallExpression' &&
-              node.parent.callee?.name === 'Number' && node.arguments[0]?.value === 1) report(node.parent);
+              node.parent.callee?.name === 'Number' && node.arguments[0]?.value === 1 &&
+              (['id', 'levelId', 'x'].includes(node.object?.name) || node.object?.property?.name === 'level')) report(node.parent);
           },
-          MemberExpression(node) { if (node.object?.name === 'levelIds' && node.computed && numeric(node.property)) report(node); },
+          MemberExpression(node) {
+            if (node.object?.name === 'levelIds' && node.computed &&
+              (numeric(node.property) || node.property?.type === 'BinaryExpression' && (indexOffset(node.property.left) || indexOffset(node.property.right)))) report(node);
+          },
+          UnaryExpression(node) {
+            if (node.operator === '+' && node.argument?.type === 'CallExpression' && node.argument.callee?.type === 'MemberExpression' &&
+              ['slice', 'substring', 'replace'].includes(node.argument.callee.property?.name) && node.argument.arguments[0]?.value === 1 &&
+              (['id', 'levelId', 'x'].includes(node.argument.callee.object?.name) || node.argument.callee.object?.property?.name === 'level')) report(node);
+          },
+          TemplateLiteral(node) { if (node.expressions.length && /^[lL]$/.test(node.quasis[0]?.value.cooked ?? '')) report(node); },
           BinaryExpression(node) {
-            const levelCount = side => side?.type === 'MemberExpression' && ['completedLevels', 'unlockedLevel'].includes(side.property?.name);
-            if (['===', '!==', '==', '!=', '>', '>=', '<', '<='].includes(node.operator) &&
-              ((levelCount(node.left) && numeric(node.right)) || (levelCount(node.right) && numeric(node.left)))) report(node);
+            const levelCount = side => {
+              if (side?.type === 'MemberExpression' && ['completedLevels', 'unlockedLevel'].includes(side.property?.name)) return true;
+              if (side?.type !== 'Identifier') return false;
+              let scope = context.sourceCode.getScope(side), variable;
+              while (scope && !variable) { variable = scope.variables.find(item => item.name === side.name); scope = scope.upper; }
+              const init = variable?.defs?.[0]?.node?.init;
+              return init?.type === 'MemberExpression' && ['completedLevels', 'unlockedLevel'].includes(init.property?.name);
+            };
+            const numericLevelComparison =
+              (levelCount(node.left) && numeric(node.right) && !(owner && [Number(owner) - 1, Number(owner), Number(owner) + 1].includes(node.right.value))) ||
+              (levelCount(node.right) && numeric(node.left) && !(owner && [Number(owner) - 1, Number(owner), Number(owner) + 1].includes(node.left.value)));
+            if (['===', '!==', '==', '!=', '>', '>=', '<', '<='].includes(node.operator) && numericLevelComparison) report(node);
             if (node.operator === '+' && ((node.left?.type === 'Literal' && /^L$/i.test(node.left.value)) || (node.right?.type === 'Literal' && /^L$/i.test(node.right.value)))) report(node);
           },
         };
@@ -376,13 +411,13 @@ const levelIds = {
           if (parent?.type === 'Property' && parent.value === value) {
             return qaDescriptionKeys.has(parent.key?.name ?? parent.key?.value);
           }
-          const sceneName = parent?.type === 'CallExpression' && parent.callee?.type === 'Identifier' && parent.callee.name === 'out' &&
-            parent.arguments[0] === value && value.type === 'TemplateLiteral' && value.quasis[0]?.value.cooked === 'qa-l5-pair-' &&
-            /-(?:l4|l5)$/.test(value.quasis.at(-1)?.value.cooked ?? '');
-          if (sceneName) return true;
-          // A crop selector and its output name identify the authored before/after scene pair, not a code dependency.
-          if (parent?.type === 'CallExpression' && parent.callee?.type === 'Identifier' && parent.callee.name === 'crop' && parent.arguments[0] === value &&
-              parent.parent?.type === 'Property' && parent.parent.key?.name === 'layout' && parent.parent.value === parent) return true;
+          const sceneOutput = parent?.type === 'CallExpression' && parent.callee?.name === 'out' && parent.arguments[0] === value &&
+            value.type === 'TemplateLiteral' && sceneReferences.some(reference => {
+              if (!reference.files.includes(path.relative(process.cwd(), file))) return false;
+              const ids = [...context.sourceCode.getText(value).matchAll(/[lL](10|[1-9])(?![0-9])/g)].map(match => Number(match[1]));
+              return ids.length > 0 && ids.every(id => id === reference.level || reference.reads.includes(id));
+            });
+          if (sceneOutput) return true;
           if (parent?.type === 'CallExpression' && parent.callee?.type === 'Identifier' && parent.callee.name === 'add') {
             const index = parent.arguments.indexOf(value);
             if (index === 1 || index === 3) return true;
@@ -399,8 +434,14 @@ const levelIds = {
       const checkId = (node, value) => {
           const call = node.parent?.type === 'CallExpression' || node.parent?.type === 'NewExpression' ? node.parent : null;
           if (call?.callee?.type === 'Identifier' && call.callee.name === 'Rng' && call.arguments[1] === node) return;
+          if (call?.callee?.name === 'crop' && call.arguments[0] === node && typeof value === 'string') {
+            const foreign = [...value.matchAll(/(?:^|[^A-Za-z0-9])[lL](10|[1-9])(?![0-9])/g)].map(match => Number(match[1]));
+            if (foreign.length && sceneReferences.some(reference => reference.level === Number(owner) && reference.reads.some(id => foreign.includes(id)) &&
+              reference.files.includes(path.relative(process.cwd(), file)))) return;
+          }
           if (qaDescription(node)) return;
           if (typeof value !== 'string') return;
+          if (/^[lL]$/.test(value)) context.report({ node, message: `Level ${owner} cannot construct level identities.` });
           const pattern = /(^|[^A-Za-z0-9])([lL](10|[1-9])(?![0-9]))/g;
           const identities = [...value.matchAll(pattern)];
           if (identities.some(match => match[2].slice(1).replace(/^0+/, '') !== owner))
@@ -410,9 +451,13 @@ const levelIds = {
           if (typeof value !== 'string') return;
           const match = /(?:^|[^A-Za-z0-9])[lL](10|[1-9])(?![0-9])/.exec(value);
           if (!match || match[1] === owner) return;
+          const sceneCall = node.parent?.type === 'CallExpression' ? node.parent : null;
+          if (sceneCall?.callee?.name === 'crop' && sceneCall.arguments[0] === node &&
+              sceneReferences.some(reference => reference.level === Number(owner) && reference.reads.includes(Number(match[1])) &&
+                reference.files.includes(path.relative(process.cwd(), file)))) return;
           const member = node.parent?.type === 'MemberExpression' && node.parent.property === node ? node.parent : null;
           if (member) {
-            const recordName = campaignRecordAt(context.filename, node.range[0]);
+            const recordName = campaignRecordAt(context, node.range[0]);
             if (campaignHandovers.some(seam =>
               seam.readingLevels.includes(Number(owner)) && seam.members.includes(value) &&
               recordName === seam.field.split('.')[0],
@@ -427,10 +472,10 @@ const levelIds = {
         };
         const numericAccess = node => {
           const callee = node.callee;
-          if (callee?.type === 'Identifier' && ['levelAt', 'levelPackage'].includes(callee.name)) {
-            const index = node.arguments[0];
-            if (index?.type === 'Literal' && typeof index.value === 'number') context.report({ node: index, message: `Level ${owner} cannot index levels by number.` });
-          }
+          if (callee?.type === 'Identifier' && ['levelAt', 'levelPackage', 'levelPackages', 'levelNumber', 'nextLevel'].includes(callee.name))
+            context.report({ node, message: `Level ${owner} cannot use level-index/order APIs.` });
+          if (callee?.type === 'MemberExpression' && callee.object?.name === 'levelIds')
+            context.report({ node, message: `Level ${owner} cannot index levels by number.` });
           if (callee?.type === 'MemberExpression' && ['concat', 'join'].includes(callee.property.name)) {
             const values = callee.object?.type === 'ArrayExpression' ? callee.object.elements : [callee.object],
               hasBareLevel = values.some(item => item?.type === 'Literal' && typeof item.value === 'string' && /^[lL]$/.test(item.value)),
@@ -472,13 +517,14 @@ const levelIds = {
           },
           TemplateLiteral: node => {
             node.quasis.forEach(quasi => checkId(quasi, quasi.value.cooked));
+            if (/^L\$\{/.test(context.sourceCode.getText(node))) context.report({ node, message: `Level ${owner} cannot interpolate another level's ids.` });
             if (node.quasis.some(quasi => /(?:^|[^A-Za-z0-9])[lL]$/.test(quasi.value.cooked ?? '')))
               context.report({ node, message: `Level ${owner} cannot interpolate another level's ids.` });
           },
           MemberExpression: node => {
             if (!node.computed && node.property.type === 'Identifier') checkLevel(node.property, node.property.name);
             else if (node.computed && node.property.type === 'Literal') checkLevel(node.property, node.property.value);
-            if (node.computed && node.object?.type === 'Identifier' && node.object.name === 'levelIds' && node.property?.type === 'Literal' && typeof node.property.value === 'number')
+            if (node.computed && node.object?.type === 'Identifier' && node.object.name === 'levelIds')
               context.report({ node, message: `Level ${owner} cannot index levels by number.` });
           },
           Property: node => {
@@ -1188,6 +1234,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ['tools/**/*.{ts,js,mjs}', 'tests/helpers/**/*.ts'],
+    ignores: ['tools/qa/acceptance/levels/**'],
+    plugins: { level: levelIds },
+    rules: { 'level/no-shared-numeric-level-identity': 'error' },
+  },
+  {
     // Debug clients and shared tooling are level-agnostic; level-specific browser behavior comes through keyed tools.
     files: ['src/debug/**/*.ts'],
     ignores: ['src/debug/bot/levels/**', 'tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
@@ -1226,15 +1278,34 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/levels/**/*.ts', 'tools/qa/acceptance/levels/**/*.ts'],
+    ignores: ['src/levels/*/probe.ts', 'src/levels/*/*Fixture.ts', 'tools/qa/acceptance/levels/*/probe.ts'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+  },
+  {
     // Source packages may import their own files; cross-level paths remain forbidden.
     files: ['src/levels/L[1-9]/**/*.ts', 'src/levels/L10/**/*.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-cross-level': 'error' },
+    rules: {
+      'level/no-cross-level': 'error',
+      'level/no-shared-numeric-level-identity': 'error',
+      'no-restricted-syntax': ['error', {
+        selector: 'ImportSpecifier[imported.name=/^(levelAt|levelIds|levelNumber|nextLevel|levelPackage|levelPackages)$/]',
+        message: 'Level packages cannot import level-index/order APIs; use campaignOrder helpers starting from the owning level.',
+      }],
+    },
   },
   {
     files: ['tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}', 'src/debug/bot/levels/**/*.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-cross-level': 'error' },
+    rules: {
+      'level/no-cross-level': 'error',
+      'level/no-shared-numeric-level-identity': 'error',
+      'no-restricted-syntax': ['error', {
+        selector: 'ImportSpecifier[imported.name=/^(levelAt|levelIds|levelNumber|nextLevel|levelPackage|levelPackages)$/]',
+        message: 'Level tools cannot import level-index/order APIs; use campaignOrder helpers starting from the owning level.',
+      }],
+    },
   },
   {
     // Diagnostics cross the page boundary through GameView.diagnostics() / SolidRegistry.diagnostics(). An `as unknown as`

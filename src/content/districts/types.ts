@@ -7,6 +7,7 @@ export const corridorDistrictId = 'D-CORRIDOR' as const;
 /** E22 Fairhaven downtown (the safe city that falls). Like D-GROVE it is not in `districtIds`. */
 export const fairDistrictId = 'D-FAIR' as const;
 export const subwayDistrictId = 'D-SUBWAY' as const;
+export const subwayExitViewAnchorId = 'exit-view';
 export const crossingDistrictId = 'D-CROSSING' as const;
 export const cureDistrictId = 'D-CURE' as const;
 export type DistrictId =

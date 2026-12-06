@@ -5,6 +5,7 @@
 // fixture is independent of the storage encoding and decodeSave still sees the old save content verbatim).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { levelIds } from '../../src/sim/level/level';
 import { gunzipSync as fflateGunzip, strFromU8, strToU8 } from 'three/addons/libs/fflate.module.js';
 
 const [dir, tag, out, labels = ''] = process.argv.slice(2);
@@ -19,7 +20,7 @@ function plain(stored: string): string {
   return stored;
 }
 const campaign: Record<string, string> = {};
-for (let n = 2; n <= 10; n++) campaign[`L${n}`] = storedOf(`campaign-L${n}-default`);
+for (const level of levelIds.slice(1)) campaign[level] = storedOf(`campaign-${level}-default`);
 writeFileSync(`${out}/${tag}-campaign.json`, JSON.stringify(campaign, null, 1));
 for (const label of labels.split(',').filter(Boolean)) {
   const bytes = gzipSync(plain(storedOf(label)), { level: 9 });

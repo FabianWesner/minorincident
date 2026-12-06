@@ -140,8 +140,8 @@ test('a reference from another package does not change ID ownership', async () =
     copyFileSync('tools/qa/levelPathRoots.ts', join(root, 'tools/qa/levelPathRoots.ts'));
     mkdirSync(join(root, 'src/sim/level'), { recursive: true });
     copyFileSync('src/sim/level/crossLevelFields.json', join(root, 'src/sim/level/crossLevelFields.json'));
+    copyFileSync('src/sim/level/sceneReferences.json', join(root, 'src/sim/level/sceneReferences.json'));
     writeFileSync(join(root, 'eslint-size-baseline.json'), '{}');
-    writeFileSync(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: { module: 'ESNext', target: 'ES2022', allowImportingTsExtensions: true, resolveJsonModule: true } }));
     for (const dir of ['src/levels/L1', 'src/levels/L2', 'src/content/districts', 'src/game'])
       mkdirSync(join(root, dir), { recursive: true });
     writeFileSync(join(root, 'src/levels/L1/mission.ts'), "export const def = { items: ['owned-item', 'shared-item'] };\n");

@@ -9,6 +9,7 @@ import { completeNativeRows, evaluate, type Clause, type Verdict } from './evalu
 import { provenance, type NativeReceipt } from './probe';
 import type { FixtureReceipt } from './fixtures';
 import { latestRelevantCommit, loadReviews, reviewFreshness, validateReviewDirectory, type ReviewDecision } from './reviews';
+import { levelIds } from '../../../src/sim/level/level';
 
 type BaselineRow = { id: string; level: string; status: Verdict; value: string; evidence: string[]; method: string };
 interface SourceRow {
@@ -359,7 +360,7 @@ const table = (rows: AcceptanceRow[]) =>
     .join('\n');
 const levelOf = (row: AcceptanceRow) => (row.id.startsWith('G-') ? 'global' : row.id.split('-')[0]);
 const grouped = (rows: AcceptanceRow[], render: (rows: AcceptanceRow[]) => string) =>
-  ['global', ...Array.from({ length: 10 }, (_, i) => `L${i + 1}`)]
+  ['global', ...levelIds]
     .map(level => [level, rows.filter(row => levelOf(row) === level)] as const)
     .filter(([, rows]) => rows.length)
     .map(([level, rows]) => `### ${level}\n\n${render(rows)}\n`);
@@ -428,7 +429,7 @@ export function writeIndexes(identity: {
   checkpointHash?: string;
 }): void {
   validateReviewDirectory();
-  const reports = Array.from({ length: 10 }, (_, i) => join(reportRoot, `L${i + 1}.json`))
+  const reports = levelIds.map(level => join(reportRoot, `${level}.json`))
     .filter(existsSync)
     .map(path => JSON.parse(readFileSync(path, 'utf8')) as LevelAcceptance)
     .filter(
@@ -498,7 +499,7 @@ export function writeIndexes(identity: {
     `## Review rows (browser / PO checklist)\n\n${review.length} rows without a native measurement; each names its check kind.\n`,
     ...grouped(review, table),
   ];
-  const reviewQueue = ['global', ...Array.from({ length: 10 }, (_, i) => `L${i + 1}`)]
+  const reviewQueue = ['global', ...levelIds]
     .map(level => {
       const queued = allRows.filter(
         row =>

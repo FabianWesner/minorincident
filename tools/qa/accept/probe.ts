@@ -1,3 +1,4 @@
+import { levelAt } from '../../../src/sim/level/level';
 import { levelQa } from '../acceptance/levels/registry';
 import type { FollowerPaceSeed } from '../threat/followerPace';
 import { createHash } from 'node:crypto';
@@ -50,7 +51,7 @@ export function levelOwner(path: string): RunnerLevel | null {
   const folder = /^src\/levels\/(L(?:10|[1-9]))\//.exec(path);
   if (folder) return folder[1] as RunnerLevel;
   const name = /(?:^|\/)[lL](10|[1-9])(?![0-9])[^/]*$/.exec(path);
-  return path.startsWith('src/') && name ? (`L${name[1]}` as RunnerLevel) : null;
+  return path.startsWith('src/') && name ? (levelAt(Number(name[1])) as RunnerLevel) : null;
 }
 /**
  * Receipt identity. Without a level: the whole game source (src, layouts). With a level, per layer:

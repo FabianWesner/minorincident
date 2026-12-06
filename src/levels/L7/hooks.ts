@@ -12,7 +12,7 @@ import { followingTravel } from '../../sim/followers/motionStrategy';
 
 export const level7Hooks: LevelSimHooks = {
   infected: { focusDecision: (_world, _actor, _target, phase) => (phase === 'notice' ? true : undefined) },
-  layout: { geometry: { prepare: layouts => levelSevenLayouts(layouts) }, decor: { placements: northgateDecor } },
+  layout: { geometry: { prepare: (layouts, _carry, aftermathLayout) => levelSevenLayouts(layouts, aftermathLayout!) }, decor: { placements: northgateDecor } },
   /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */
   allies: {
     tactics: evacuationRescue,

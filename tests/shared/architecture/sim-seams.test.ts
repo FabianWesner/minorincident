@@ -6,6 +6,7 @@ import { assertCarCollectionWriterFixture, assertControllerResultWriterFixture, 
 import { assertPolicyFactoriesFixture } from '../../helpers/architecture/policyFactoryFixture';
 import { test } from 'vitest';
 import ts from 'typescript';
+import { existsSync } from 'node:fs';
 import * as support from '../../helpers/architecture/architectureSupport';
 const { architectureProgram, architectureSourceFile, assertOwnerSet, assertStrategyContract, controllerSurfaces, expect, files, isFunctionTypeNode, isIdentifier, isInterfaceDeclaration, isMethodSignature, isPropertySignature, isTypeLiteralNode, isTypeReferenceNode, levelHookImplementations, levelSeamOwners, levelSeams, readFileSync, resolve, seamLevelLabels, sharedLevelCapabilities, singleLevelAllowlist, templateReasons } = support;
 
@@ -17,6 +18,7 @@ test('runtime owner value defaults and unattributable write shapes have negative
 test('declared level seams are discovered on their real events and public commands', () => {
   const discovered = levelSeamOwners();
   for (const [kind, entries] of Object.entries(levelSeams)) {
+    if (kind === 'sceneReferences') continue;
     if (kind === 'campaignEntries') {
       for (const [name, seam] of Object.entries(levelSeams.campaignEntries)) {
         expect(seam.sourceLevel, `${name} source`).toBeGreaterThanOrEqual(1);
@@ -30,6 +32,7 @@ test('declared level seams are discovered on their real events and public comman
     }
     if (kind === 'crossLevelFields') {
       for (const [field, seam] of Object.entries(entries)) {
+        expect(seam.members, `${field} key matches a declared member`).toContain(field.split('.').at(-1));
         expect(seam.declaringLevel, `${field} declaring level`).toBeGreaterThanOrEqual(1);
         expect(seam.declaringLevel, `${field} declaring level`).toBeLessThanOrEqual(10);
         expect([...seam.readingLevels, ...seam.writingLevels].every(level => Number.isInteger(level) && level >= 1 && level <= 10), `${field} access levels`).toBe(true);
@@ -97,6 +100,22 @@ test('campaign entry declarations are used by their destination level packages',
   expect([...used].sort(), 'every campaign entry is used').toEqual(Object.keys(levelSeams.campaignEntries).sort());
   const campaign = program.getSourceFile(resolve(process.cwd(), 'src/sim/progression/Campaign.ts'))!;
   expect(campaign.text, 'shared runtime does not import the guard catalogue').not.toContain("from '../level/seams'");
+});
+
+test('declared scene references are specific, used and backed by their owner file', () => {
+  for (const [name, reference] of Object.entries(levelSeams.sceneReferences)) {
+    expect(reference.reason.trim().length, `${name} has a campaign reason`).toBeGreaterThan(20);
+    expect(reference.reason, `${name} reason is one line`).not.toMatch(/[\r\n]/);
+    expect(reference.reads.length, `${name} reads another level`).toBeGreaterThan(0);
+    expect(reference.reads).not.toContain(reference.level);
+    expect(reference.files.length, `${name} has a concrete source file`).toBeGreaterThan(0);
+    for (const file of reference.files) {
+      expect(existsSync(resolve(file)), `${name} source exists: ${file}`).toBe(true);
+      const source = readFileSync(resolve(file), 'utf8');
+      for (const level of reference.reads)
+        expect(source, `${name} reads declared L${level}`).toMatch(new RegExp(`crop\\(['\"]L${level}['\"]`));
+    }
+  }
 });
 
 test('shared preparation events and claims go through ClaimPoint', () => {

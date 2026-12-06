@@ -4,7 +4,7 @@
  * and the layout tools read them from here.
  */
 type Spots = readonly (readonly [string, readonly [number, number, number]])[];
-import { subwayExitViewAnchorId } from './districts/D-SUBWAY';
+import { subwayExitViewAnchorId } from './districts/types';
 
 /** Photo spots (section 6): name and camera offset, same framing scale as the L2 spots. */
 export const l3PhotoSpots: Spots = [

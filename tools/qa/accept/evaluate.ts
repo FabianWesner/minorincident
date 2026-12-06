@@ -5,6 +5,7 @@ import type { CombatTarget } from '../acceptance/targets';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import { levelRows, levelQa, levelQaPackages } from '../acceptance/levels/registry';
 import { evaluateSharedRows } from './sharedRows';
+import { levelIds } from '../../../src/sim/level/level';
 
 export type Verdict = 'PASS' | 'FAIL' | 'NOT CHECKED';
 type Observation = NonNullable<NativeReceipt['observation']>;
@@ -116,29 +117,29 @@ const sharedNativeRows: NativeRow[] = [
     2,
     'G-11',
     [
-      ...Array.from({ length: 10 }, (_, i) => ({
+      ...levelIds.map(level => ({
         clause: 'duplicate pickup transactions since the last restore',
         policy: 'complete',
-        level: `L${i + 1}`,
+        level,
       })),
     ],
   ],
   [
     5,
     'G-16',
-    Array.from({ length: 10 }, (_, i) => ({
+    levelIds.map(level => ({
       clause: 'weapons offered in the ordinary initial racks',
       policy: 'complete',
-      level: `L${i + 1}`,
+      level,
     })),
   ],
   [
     6,
     'G-25',
-    Array.from({ length: 10 }, (_, i) => ({
+    levelIds.map(level => ({
       clause: 'physical WASD/mouse full-level browser console',
       policy: 'real-input-webgl2',
-      level: `L${i + 1}`,
+      level,
     })),
   ],
 ];

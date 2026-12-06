@@ -1,3 +1,4 @@
+import { levelAt } from '../../src/sim/level/level';
 import { diagnosticPackages } from './acceptance/levels/registry';
 // Decode every save in a directory at the CURRENT source and resume it natively (no browser).
 //   npx tsx tools/qa/r28-check-saves.ts <dir> [--no-resume] [--json out.json]
@@ -48,7 +49,7 @@ for (const f of files) {
   });
   if (!values['no-resume']) {
     try {
-      const level = `L${save.unlockedLevel}` as RunnerLevel;
+      const level = levelAt(save.unlockedLevel) as RunnerLevel;
       const world = await loadLevel(level, 1, save);
       try {
         if (save.levelResume) world.systems.missions!.loadResume(save.levelResume);

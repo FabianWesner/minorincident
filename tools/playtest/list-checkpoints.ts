@@ -1,4 +1,5 @@
 import { runLevel, type RunnerLevel } from '../sim-runner/levels';
+import { levelIds } from '../../src/sim/level/level';
 
 /** Mission checkpoint ids per level (native, no browser). `probe` also tries the game's graph-walk restore (Mission.loadCheckpoint, what
  * `--checkpoint` uses) for each id: ids it cannot reach (L8 arena and cleared ids only exist once the arena was engaged) are listed as `unreachable`.
@@ -8,7 +9,7 @@ export interface CheckpointList {
   unreachable?: string[];
 }
 export async function listCheckpoints(
-  levels = Array.from({ length: 10 }, (_, i) => `L${i + 1}`),
+  levels: readonly string[] = levelIds,
   probe = false,
 ): Promise<Record<string, CheckpointList>> {
   const out: Record<string, CheckpointList> = {};

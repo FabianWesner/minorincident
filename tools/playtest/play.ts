@@ -1,5 +1,6 @@
 import '../../src/levels/install';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
+import { levelIds, type LevelId } from '../../src/sim/level/level';
 import { levelScript } from './level-scripts';
 import { sessionCliOptions, readSessionCli, campaignLevelRange } from './level-scripts';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -50,12 +51,12 @@ const { values } = parseArgs({
     'keep-profile': { type: 'boolean', default: false },
   },
 });
-const range = (spec: string): string[] => {
-  const all = Array.from({ length: 10 }, (_, i) => `L${i + 1}`);
+const range = (spec: string): LevelId[] => {
+  const all: readonly LevelId[] = levelIds;
   return spec.split(',').flatMap(part => {
     const [a, b] = part.split('-');
-    const i = all.indexOf(a),
-      j = all.indexOf(b ?? a);
+    const i = all.findIndex(level => level === a),
+      j = all.findIndex(level => level === (b ?? a));
     if (i < 0 || j < 0) throw new Error(`Bad level range ${part}`);
     return all.slice(i, j + 1);
   });
