@@ -1,6 +1,6 @@
 # R22 types lane
 
-Status: implementation committed as `73a4588f`; final verification is running. Main has been merged. Results below distinguish completed checks from the remaining live checks.
+Status: complete. Implementation is committed as `73a4588f` and `5b143d28`; main is merged and the full common gate is green. R22-1, m1, m3 and m8 are addressed.
 
 ## Implementation
 
@@ -47,19 +47,19 @@ These conversions either use declared campaign entries or take IDs as parameters
 ## Verification
 
 - Both TypeScript projects pass: `npx tsc -p tsconfig.json --pretty false` and `npx tsc -p tsconfig.sim.json --pretty false`.
-- Final lint: 0 errors, 118 warnings. Ratchet passes at `max-lines: 1`, `max-lines-per-function: 117` (`/tmp/r22-identity-complete-lint.log`, `/tmp/r22-identity-complete-ratchet.log`).
-- The in-memory probe suite passed 25/25, including every R22-1 shape in source level folders, TS/MJS level tools, shared source, TS/MJS/JS shared tools and test helpers. The harness asserts that the prelude is clean before each bad expression; injected declarations/imports are visible. Missing type information is an error. Actual mission-ID reads and imported/as-const constants are included.
+- Final lint: 0 errors, 118 warnings. Ratchet passes at `max-lines: 1`, `max-lines-per-function: 117` (`/tmp/r22-final-supplier-boundary-lint.log`, `/tmp/r22-final-supplier-boundary-ratchet.log`).
+- The in-memory probe suite passed 25/25, including every R22-1 shape in source level folders, TS/MJS level tools, shared source, TS/MJS/JS shared tools and test helpers. The harness asserts that the prelude is clean before each bad expression; injected declarations/imports are visible. Missing type information is an error. Actual mission definition/state ID reads and imported/as-const constants are included.
 - An independent in-memory compiler check confirms TS2345 for raw literals, imported constants, arithmetic results, computed namespace calls and invalid registry IDs (`/tmp/r22-independent-brand-proof.log`). Deleted `armedRun`/`rewardedRun` imports produce TS2305 (or the typed JS export check); replacements require LevelId. Comparison, switch, collection and string-extraction probes fail typed lint because TypeScript permits those operations.
 - The alias regression was first run red (`/tmp/r22-alias-bound-red.log`), then passed after position tags replaced the nested-call check (`/tmp/r22-generic-number-probes.log`). The original 24-probe suite was already green before this additional regression. A final audit also ran a sliced-order alias regression red (`/tmp/r22-array-alias-red.log`); initializer provenance closes the lost-array-brand case without another API-name list.
-- Five consecutive complete architecture runs on the final source passed **71/71 in 13 files per run** (`/tmp/r22-identity-complete-arch-{1..5}.log`). Durations: 56.20, 53.90, 54.49, 54.06 and 53.16 seconds. Earlier merged runs also passed five consecutive times.
+- Five consecutive complete architecture runs on the final source passed **71/71 in 13 files per run** (`/tmp/r22-final-alias-arch-{3..7}.log`). Durations: 55.70, 51.98, 52.23, 51.75 and 51.97 seconds. All five began after the final resolved-boundary guard change. Earlier merged sequences also passed five consecutive times.
 - Strict sequential fingerprints: merged L1–L5 and L6–L10 each passed 30/30 identical, **60/60 total** (`/tmp/r22-merged-fp-first.log`, `/tmp/r22-merged-fp-second.log`). The baseline is byte-identical to main and has not been re-recorded. All final type-tag/annotation changes in `level.ts`, `Campaign.ts`, mission types and mission events produce byte-identical transpiled JavaScript to the merged commit.
-- The merged full remote gate passed **423/423 tests in 87/87 files**, exit 0, in 801.81 s (`/tmp/r22-merged-remote.log`). Command: `sh tools/remote/run.sh "$PWD" --env NODE_OPTIONS=--max-old-space-size=4096 -- npx vitest run tests/engine tests/shared --maxWorkers=2`. A final run with the alias regression is underway.
+- The merged full remote gate passed **423/423 tests in 87/87 files**, exit 0, in 801.81 s (`/tmp/r22-merged-remote.log`); the repeat with position-tag aliases passed **424/424**, exit 0, in 798.65 s (`/tmp/r22-final-remote.log`). Command: `sh tools/remote/run.sh "$PWD" --env NODE_OPTIONS=--max-old-space-size=4096 -- npx vitest run tests/engine tests/shared --maxWorkers=2`. The final run including sliced-array alias provenance and the resolved supplier boundary passed **424/424 tests in 87/87 files**, exit 0, in **830.98 s** (`/tmp/r22-final-guard-remote.log`). Superseded intermediate runs were terminated after the final snapshot started.
 - Earlier remote runs at four workers and then two workers/default heap failed under load. L4’s slow outside-wire test passed in isolation (11/11 file, 289.81 s) and subsequently in the complete merged gate. Missing temp-project catalogue data was fixed. No timeout was increased.
 
 ## Browser QA needed
 
 No rendering or level-layout behavior changed. Browser listeners were not started for this lane. Optional preview smoke after a QA preview is available: `npm run test:smoke`.
 
-## Open checks at report update
+## Open items
 
-Final architecture and remote repeats after the sliced-order alias guard fix. These are live verification tasks, not known implementation failures. Replace this paragraph with the exact final results before the lane ends, or retain the unresolved checks at the three-hour limit.
+None for the requested lane or common gate. Optional browser smoke remains as described above; it is not part of this non-rendering lane’s gate. All checks have exited, the fingerprint baseline is unchanged, and the final report is committed before the three-hour limit.
