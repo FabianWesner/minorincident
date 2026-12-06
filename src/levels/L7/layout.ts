@@ -1,3 +1,4 @@
+import type { AftermathLayout } from '../../sim/district/layoutGeometryStrategy';
 import subway from '../../../public/assets/layouts/D-SUBWAY.layout.json' with { type: 'json' };
 import { l5Fires } from '../../content/districts/fairhaven/aftermath';
 import { l7Rocket } from './data';
@@ -49,7 +50,7 @@ const westYardFence = ({ position: [x, , z] }: Placement) =>
  * west end, and an Alpha's charge left it wedged in the strip between the fence and a parked sedan. */
 const corridorYardFence = ({ position: [x, , z] }: Placement) => Math.abs(z - 40.6) < 0.1 && x > -53 && x < -25;
 
-export function levelSevenLayouts(layouts: DistrictLayout[], aftermath: NonNullable<import('../../sim/district/layoutGeometryStrategy').AftermathLayout>): DistrictLayout[] {
+export function levelSevenLayouts(layouts: DistrictLayout[], aftermath: AftermathLayout): DistrictLayout[] {
   return aftermath.prepare(layouts).map(layout => {
     if (layout.district !== 'D-FAIR') return layout;
     l7Retire(layout, aftermath);
@@ -63,7 +64,7 @@ export function levelSevenLayouts(layouts: DistrictLayout[], aftermath: NonNulla
 }
 
 /** W6 retention: city shells, road furniture, rubble and wrecks stay; the concourse, rescue signs, lake wall, cellar and east backyards go. */
-function l7Retire(layout: DistrictLayout, aftermath: NonNullable<import('../../sim/level/level').LevelPackage['aftermathLayout']>): void {
+function l7Retire(layout: DistrictLayout, aftermath: AftermathLayout): void {
   // Explicit W5 retention: keep city shells, road furniture, rubble, wrecks and
   // their colliders. The underground concourse and signs of rescue expire.
   const remove = new Set(

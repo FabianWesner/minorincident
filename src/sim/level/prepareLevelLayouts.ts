@@ -16,9 +16,9 @@ export function prepareLevelLayouts(
     const suppliers = levelPackages().flatMap(candidate => candidate.aftermathLayout ? [candidate.aftermathLayout] : []);
     if (suppliers.length === 0) throw new Error('No aftermath layout registered');
     if (suppliers.length !== 1) throw new Error('Multiple aftermath layouts registered');
-    return prepare(layouts, aftermath, { aftermathLayout: suppliers[0] });
+    return prepare(layouts, { carry: aftermath, aftermathLayout: suppliers[0] });
   }
-  return prepare(layouts, aftermath);
+  return prepare(layouts, { carry: aftermath });
 }
 
 /** Prepare a level's layouts with the carry-in from its standard campaign preset. */

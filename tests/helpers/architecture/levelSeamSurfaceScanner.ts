@@ -236,36 +236,28 @@ export function registrySearchViolations(root = process.cwd(), program = archite
   return violations;
 }
 
-/** Detect first-match reductions over the registry by their accumulator return, independent of the selected value. */
+/** A reduction returning its accumulator without combining the current package is an early-exit search. */
 function earlyExitReduce(call: ts.CallExpression): boolean {
   const callback = call.arguments[0];
   if (!callback || !ts.isArrowFunction(callback) && !ts.isFunctionExpression(callback)) return false;
   const accumulator = callback.parameters[0]?.name;
   if (!accumulator || !ts.isIdentifier(accumulator)) return false;
-  const accumulatorName = accumulator.text;
+  const name = accumulator.text;
+  function firstMatch(expression: ts.Expression): boolean {
+    if (ts.isParenthesizedExpression(expression)) return firstMatch(expression.expression);
+    if (ts.isBinaryExpression(expression))
+      return [SyntaxKind.QuestionQuestionToken, SyntaxKind.BarBarToken].includes(expression.operatorToken.kind) && expression.left.getText() === name;
+    return ts.isConditionalExpression(expression) && expression.whenTrue.getText() === name &&
+      ts.isBinaryExpression(expression.condition) && expression.condition.left.getText() === name &&
+      expression.condition.operatorToken.kind === SyntaxKind.ExclamationEqualsEqualsToken && expression.condition.right.getText() === 'undefined';
+  }
+  if (!ts.isBlock(callback.body)) return firstMatch(callback.body);
   let early = false;
   function visit(node: ts.Node): void {
-    if (early || isFunctionLike(node) && node !== callback) return;
-    if (isReturnStatement(node) && node.expression) {
-      const expression = node.expression;
-      if (isBinaryExpression(expression) && expression.operatorToken.kind === SyntaxKind.QuestionQuestionToken && expression.left.getText() === accumulatorName) early = true;
-      if (isBinaryExpression(expression) && expression.operatorToken.kind === SyntaxKind.BarBarToken && expression.left.getText() === accumulatorName) early = true;
-      if (ts.isConditionalExpression(expression) && expression.condition.getText().includes(accumulatorName) && expression.whenTrue.getText() === accumulatorName) early = true;
-    }
-    forEachChild(node, visit);
-  }
-  if (ts.isBlock(callback.body)) visit(callback.body);
-  else if (isBinaryExpression(callback.body) && (callback.body.operatorToken.kind === SyntaxKind.QuestionQuestionToken || callback.body.operatorToken.kind === SyntaxKind.BarBarToken) && callback.body.left.getText() === accumulatorName) early = true;
-  return early;
-}
-
-export function registryReduceEarlyExitFixture(): boolean {
-  const source = ts.createSourceFile('fixture.ts', 'items.reduce((acc, item) => acc ?? item.value, undefined)', ts.ScriptTarget.Latest, true);
-  let detected = false;
-  function visit(node: ts.Node): void {
-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'reduce') detected = earlyExitReduce(node);
+    if (isFunctionLike(node)) return;
+    if (ts.isReturnStatement(node) && node.expression && firstMatch(node.expression)) early = true;
     ts.forEachChild(node, visit);
   }
-  visit(source);
-  return detected;
+  visit(callback.body);
+  return early;
 }
