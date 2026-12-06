@@ -5,13 +5,13 @@
 import { catalog } from '../../data/actions/catalog';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import { validCorgi } from '../../sim/progression/Save';
-import { completedThrough, unlockedAfter } from '../../sim/progression/Campaign';
+import { boundaryOf } from '../../sim/progression/campaignBoundary';
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(s => typeof s === 'string') && new Set(v).size === v.length;
 
 export function validCrossingHandover(save: CampaignSave): boolean {
-  if (completedThrough(save, 'L9') && !save.crossingHandover) return false;
+  if (['completed', 'past'].includes(boundaryOf(save, 'L9')) && !save.crossingHandover) return false;
   const h: unknown = save.crossingHandover;
   if (h === undefined) return true;
   if (record(h) && h.corgi !== undefined && !validCorgi(h.corgi)) return false;
@@ -63,8 +63,7 @@ export function validCrossingHandover(save: CampaignSave): boolean {
         ['x', 'y', 'z', 'yaw'].every(k => Number.isFinite((e.transform as Record<string, unknown>)[k])),
     ) ||
     new Set(h.shelteredPassengers.map(e => e.id)).size !== h.shelteredPassengers.length ||
-    !completedThrough(save, 'L9') ||
-    !unlockedAfter(save, 'L9') ||
+    !['completed', 'past'].includes(boundaryOf(save, 'L9')) ||
     save.transport ||
     save.pending ||
     !(save.ownedActions.includes('weapon.fists') || save.ownedActions.includes('weapon.fire-axe'))

@@ -12,7 +12,8 @@ export function prepareLevelLayouts(
   const prepare = geometry?.prepareWithAftermath;
   if (prepare) {
     const aftermathLayout = declaredSupplier('aftermathLayout', level);
-    if (aftermathLayout) return prepare(layouts, { carry: aftermath, aftermathLayout });
+    if (!aftermathLayout) throw new Error(`Missing declared aftermathLayout reader for ${level}`);
+    return prepare(layouts, { carry: aftermath, aftermathLayout });
   }
   const ordinaryPrepare = geometry?.prepare;
   return ordinaryPrepare ? ordinaryPrepare(layouts, { carry: aftermath }) : layouts;

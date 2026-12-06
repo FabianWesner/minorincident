@@ -2,6 +2,7 @@ import campaignEntries from './campaignEntries.json' with { type: 'json' };
 import { runtimeFieldSeams } from './runtimeFieldSeams';
 import crossLevelFields from './crossLevelFields.json' with { type: 'json' };
 import sceneReferences from './sceneReferences.json' with { type: 'json' };
+import { lastLevel } from './level';
 
 /**
  * Declared level-owned behavior seams that shared simulation code invokes through events or public commands.
@@ -237,6 +238,14 @@ export const levelSeams = {
     aftermathLayout: { levels: [5], readingLevels: [7], reason: 'Fairhaven’s aftermath package supplies the damaged-district layout so Northgate can retire its temporary placements during the next campaign arrival.' },
     actorTicks: { levels: [8], reason: 'The zoo package supplies tick-field rebasing for its actor state.' },
   },
+  campaignFolds: {
+    resumableLevel: { policy: 'latest in campaign order', reason: 'The menu resumes the latest level with a live checkpoint.' },
+    rewardLevels: { policy: 'all levels without direct handover', reason: 'Standalone reward presets need every level that runs the shared reward flow.' },
+    rewardedRunBefore: { policy: 'fold rewards and optional pickups before the requested entry', reason: 'QA presets model the campaign route before an authored entry.' },
+    lostWeapons: { policy: 'concatenate every supplied scripted weapon loss', reason: 'Shared arsenal scoring combines losses contributed by each campaign level.' },
+    sceneLayoutRules: { file: 'src/sim/level/labFixture.ts', policy: 'merge every installed Scene Lab layout contribution', reason: 'The Scene Lab fixture assembles optional layout rules from installed level packages.' },
+    saveMigration: { file: 'src/sim/progression/Save.ts', function: 'migrate', policy: 'apply each level save-record migration in campaign order', reason: 'Each campaign owner upgrades its own save record before shared validation.' },
+  },
   vehiclePort: {
     owns: { levels: [8, 9], reason: 'L8 and L9 identify the transport owned by their mission.' },
     wideDoor: { levels: [8], reason: 'The zoo escape boards its group through a wide door zone.' },
@@ -272,36 +281,36 @@ export const levelSeams = {
   controllerContracts: {
     LevelCampaign: {
       memberOwners: {
-        admitsZeroHealthTransportActor: { levels: [9], reason: 'L9 validates an armoured transport at zero health only while it is on its authored vehicle floor.' },
-        finaleContribution: { levels: [9], readingLevels: [10], reason: 'The crossing hand-over supplies sheltered survivors to the finale story and credits.' },
+        admitsZeroHealthTransportActor: { levels: [9], readingLevels: 'any', reason: 'Shared vehicle restoration asks its current campaign owner whether a zero-health carried actor is valid.' },
+        finaleContribution: { levels: [9], readingLevels: [lastLevel()], reason: 'The crossing hand-over supplies sheltered survivors to the finale story and credits.' },
         rackSize: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Rack capacity per side the level's campaign starts with; the shared rack builder reads it." },
         startRack: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "The authored weapons each rack starts with; the shared rack builder reads it for a fresh or reset rack." },
-        optionalPickup: { levels: [2], reason: "The default optional pickup on this level's route is included when standalone presets model collecting side rewards." },
+        optionalPickup: { levels: [2], readingLevels: 'any', reason: "Standalone campaign presets fold the authored optional pickup when modelling side rewards." },
         rackPickups: { levels: [1, 2, 3, 4, 5, 7, 10], reason: "Weapons placed in this level that can join its racks; the shared pickup flow adds them." },
         unlocks: { levels: [1, 2, 3, 4], reason: "Actions the level's first completion unlocks for good through the shared reward flow." },
-        startsUnarmed: { levels: [1], reason: "Starts with an empty rack; shared campaign application leaves the fists and the kick." },
+        startsUnarmed: { levels: [1], readingLevels: [1], reason: "Shared campaign application reads the opening level's unarmed start policy." },
         recordCompletion: { levels: [1, 4, 5, 7, 8], reason: "Records level-specific completion facts such as aftermath, companion continuity or transport before shared campaign bookkeeping." },
         saveRecord: { levels: [1, 4, 5, 6, 7, 8, 9], reason: "The level's own save record codec; shared save and load call it under the record's key." },
         preset: { levels: [2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Structurally valid campaign at this level's boundary; shared menu and debug starts use it." },
         carryIn: { levels: [2, 7, 8], reason: "Campaign carry-in (aftermath, survivors, companion) the shared composition applies." },
         exactRacks: { levels: [4, 5, 7], reason: "Requires the saved racks exactly instead of merging them with the authored start rack." },
-        keepsUnarmed: { levels: [6], reason: "A deliberately unarmed save stays unarmed; shared arsenal application skips its racks." },
+        keepsUnarmed: { levels: [6], readingLevels: [6], reason: "Shared arsenal application reads the subway's deliberate unarmed save policy." },
         directHandover: { levels: [6, 7, 8, 9, 10], reason: "The level hands its actors over directly rather than through the shared aftermath carry." },
         autoBegin: { levels: [7, 9, 10], reason: "The mission begins during the load without a briefing; shared mission start honors the value." },
-        onLoaded: { levels: [7], reason: "Prepares the level's encounters after the campaign is applied and before the mission graph loads." },
+        onLoaded: { levels: [7], readingLevels: [7], reason: "Shared load setup invokes the evacuation level encounter preparation after its campaign is applied." },
         autosave: { levels: [7, 9, 10], reason: "Which live events save the campaign; the shared save service invokes these predicates." },
-        handedOver: { levels: [8], reason: "Records that the level's actors were handed to the next level; shared completion writes it." },
-        reservedIds: { levels: [9], reason: "Entity ids the level keeps free while spawning its own cast; shared id allocation avoids them." },
-        completed: { levels: [9], reason: "Commits the level's completion to the save itself; true makes shared completion skip." },
+        handedOver: { levels: [8], readingLevels: 'any', reason: "Shared handover dispatch accepts any campaign owner and calls this authored hook only when L8 owns it." },
+        reservedIds: { levels: [9], readingLevels: 'any', reason: 'Shared entity allocation asks the active campaign owner for ids it reserves for later carried actors.' },
+        completed: { levels: [9], readingLevels: 'any', reason: 'Shared completion dispatch asks its active campaign owner whether completion was already committed by a handover.' },
         validSave: { levels: [5, 9, 10], reason: "Whole-save validation the level owns; shared load rejects the save when it returns false." },
-        lostWeapons: { levels: [9], reason: "Weapons a scripted loss took for good; shared save normalization removes them." },
+        lostWeapons: { levels: [9], readers: 'any', reason: 'Shared arsenal scoring may aggregate scripted weapon losses for a save from any campaign level.' },
         resumable: { levels: [9, 10], reason: "Whether the save holds a mid-level resume point; the shared menu offers resume from it." },
         liveSave: { levels: [9, 10], reason: "Refreshes the level resume record while the live campaign plays; shared save calls it." },
-        bottomlessRanged: { levels: [10], reason: "Ranged weapons need no magazine at this level's frontier; shared weapon use reads it." },
-        normalizeSave: { levels: [10], reason: "Normalizes the save before application; shared load applies the result." },
-        applyCarried: { levels: [10], reason: "Restores carried actors from the save after difficulty setup; shared campaign load calls it." },
-        rackResetGrant: { levels: [10], reason: "An arsenal grant of this action resets the racks; shared grant handling reads it." },
-        resume: { levels: [10], reason: "The level's resume record codec; shared checkpoint load and restart use it." },
+        bottomlessRanged: { levels: [10], readingLevels: [10], reason: "Shared weapon use reads the finale's bottomless ranged policy." },
+        normalizeSave: { levels: [10], readingLevels: [10], reason: 'Shared load asks the finale to normalize its own campaign save before application.' },
+        applyCarried: { levels: [10], readingLevels: [10], reason: 'Shared campaign load asks the finale to restore its carried actors after difficulty setup.' },
+        rackResetGrant: { levels: [10], readingLevels: [10], reason: 'Shared grant handling reads the finale action that resets its authored racks.' },
+        resume: { levels: [10], readingLevels: [10], reason: 'Shared checkpoint load and restart ask the finale to decode its own resume record.' },
         'saveRecord.migrate': { levels: [4, 5, 6, 7, 8, 9], reason: "L4, L5, L6, L7, L8 and L9 migrate their own authored campaign save records." },
         'saveRecord.valid': { levels: [1, 4, 5, 6, 7, 8, 9], reason: "L1, L4, L5, L6, L7, L8 and L9 validate their own authored campaign save records." },
         'autosave.checkpointRestored': { levels: [7, 10], reason: "L7 and L10 decide when a restored campaign checkpoint is saved." },
