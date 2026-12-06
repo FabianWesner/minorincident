@@ -29,7 +29,7 @@ export function migrateL7SaveRecord(raw: Record<string, unknown>): Record<string
 /** L7 owns both handover snapshots, including the protected companion's separate record. */
 export function validL7SaveRecord(save: import('../../sim/progression/Campaign').CampaignSave): boolean {
   const result = save.results?.L7;
-  return (!result || (result.escapedSurvivors === undefined && result.evacueeKeys === undefined && result.companion === undefined)) &&
+  return (!result || (result.escapedSurvivors === undefined && result.companion === undefined)) &&
     (save.l7Companion === undefined || validCompanion(save.l7Companion));
 }
 

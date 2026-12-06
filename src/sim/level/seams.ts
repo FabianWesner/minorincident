@@ -237,7 +237,7 @@ export const levelSeams = {
   },
   packageMembers: {
     entityTicks: { levels: [10], reason: 'L10 supplies pursuit actor deadlines for every entity restore path.' },
-    aftermathLayout: { levels: [5], reason: 'The aftermath package supplies its reusable damaged-district layout and identifies its temporary placements when the next district retires them.' },
+    aftermathLayout: { levels: [5], readingLevels: [7], reason: 'Fairhaven’s aftermath package supplies the damaged-district layout so Northgate can retire its temporary placements during the next campaign arrival.' },
     actorTicks: { levels: [8], reason: 'The zoo package supplies tick-field rebasing for its actor state.' },
   },
   vehiclePort: {

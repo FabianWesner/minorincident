@@ -85,3 +85,20 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
   expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
   expect(registrySearchViolations(), 'shared registry consumers fold every package').toEqual([]);
 });
+
+test('registry scanner rejects r20 reduce searches without a declaration', () => {
+  const registryPath = resolve('src/sim/level/levelRegistry.ts');
+  const consumerPath = resolve('src/sim/reduce-fixture.ts');
+  for (const expression of ['acc ?? item.aftermathLayout', 'acc || item.aftermathLayout', 'acc !== undefined ? acc : item.aftermathLayout', '{ return acc ?? item.aftermathLayout; }']) {
+    const sources = new Map([
+      [registryPath, 'export function levelPackages() { return [] as { aftermathLayout?: object }[]; }'],
+      [consumerPath, `import { levelPackages } from './level/levelRegistry'; levelPackages().reduce((acc, item) => ${expression}, undefined);`],
+    ]);
+    const host = ts.createCompilerHost({});
+    const original = host.getSourceFile.bind(host);
+    host.getSourceFile = (file, language, onError) => sources.has(file) ? ts.createSourceFile(file, sources.get(file)!, ts.ScriptTarget.Latest, true) : original(file, language, onError);
+    host.fileExists = file => sources.has(file) || ts.sys.fileExists(file);
+    const program = ts.createProgram([...sources.keys()], { moduleResolution: ts.ModuleResolutionKind.Node10 }, host);
+    expect(registrySearchViolations(process.cwd(), program), expression).toHaveLength(1);
+  }
+});

@@ -17,8 +17,7 @@ import { levelThreeLayouts } from '../../src/levels/L3/layout';
 import { levelFourLayouts } from '../../src/levels/L4/layout';
 import { levelFiveLayouts } from '../../src/levels/L5/aftermathLayout';
 import { levelOneLayouts } from '../../src/levels/L1/layout';
-import { levelSevenLayouts } from '../../src/levels/L7/layout';
-import { levelPackages } from '../../src/sim/level/levelRegistry';
+import { prepareLevelLayouts } from '../../src/sim/level/prepareLevelLayouts';
 import { levelEightLayouts } from '../../src/levels/L8/layout';
 import { levelTenLayouts } from '../../src/levels/L10/layout';
 import { districtDecor } from '../../src/sim/district/decor';
@@ -370,7 +369,6 @@ function assertGroundCoverRoads(): void {
     return Math.min(boxDistance(a), boxDistance(b), ...corners.map(q => pointSegmentDistance(q[0], q[1], a, b)));
   };
   const findings: string[] = [];
-  const aftermathLayout = levelPackages().find(pkg => pkg.aftermathLayout)?.aftermathLayout;
   for (let n = 1; n <= 10; n++) {
     const level = `L${n}`,
       composition = compositions[level];
@@ -383,7 +381,7 @@ function assertGroundCoverRoads(): void {
         L3: levelThreeLayouts,
         L4: levelFourLayouts,
         L5: levelFiveLayouts,
-        L7: (layouts: DistrictLayout[]) => levelSevenLayouts(layouts, aftermathLayout!),
+        L7: (layouts: DistrictLayout[]) => prepareLevelLayouts('L7', layouts),
         L8: levelEightLayouts,
         L10: levelTenLayouts,
       } as Record<string, (layouts: DistrictLayout[]) => DistrictLayout[]>

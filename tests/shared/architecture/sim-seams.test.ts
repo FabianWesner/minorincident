@@ -242,6 +242,22 @@ test('LevelPackage singleton members are inventoried with exact type-discovered 
   expect(singleton, 'every single-owner LevelPackage member is declared').toEqual(Object.keys(levelSeams.packageMembers).sort());
   for (const [member, seam] of Object.entries(levelSeams.packageMembers))
     expect([...(owners.get(member) ?? [])].sort(), `LevelPackage.${member} owners`).toEqual(seamLevelLabels(seam.levels));
+  const readers = new Set<string>();
+  for (const source of program.getSourceFiles()) {
+    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    if (!level) continue;
+    function visit(node: ts.Node): void {
+      if (ts.isIdentifier(node) && node.text === 'aftermathLayout') {
+        const symbol = checker.getSymbolAtLocation(node);
+        if (symbol?.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/district/layoutGeometryStrategy.ts')))
+          readers.add(level!);
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  expect([...readers].sort(), 'preparation context readers match the declared hand-over').toEqual(seamLevelLabels(levelSeams.packageMembers.aftermathLayout.readingLevels));
+  expect(levelSeams.packageMembers.aftermathLayout.reason.trim().length).toBeGreaterThan(20);
 });
 
 test('one-level LevelSimHooks and strategy methods are eliminated (short justified allowlist only)', () => {

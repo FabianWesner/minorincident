@@ -18,7 +18,7 @@ export const level2Hooks: LevelSimHooks = {
   layout: {
     geometry: {
       /** The L1 aftermath (props, toys) carries into the same neighbourhood. */
-      prepare: (layouts, aftermath) => markDestructible(levelTwoLayouts(layouts, aftermath), neighbourhoodStock()),
+      prepare: (layouts, { carry }) => markDestructible(levelTwoLayouts(layouts, carry), neighbourhoodStock()),
     },
     barricades: {
       slots: l2BarricadeSlots,

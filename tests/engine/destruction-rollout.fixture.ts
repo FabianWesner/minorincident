@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect } from 'vitest';
 import type { DistrictLayout } from '../../src/content/districts/types';
 import { compositions } from '../../src/content/compositions';
-import { levelPackage } from '../../src/sim/level/levelRegistry';
+import { prepareLevelLayouts } from '../../src/sim/level/prepareLevelLayouts';
 import { Destruction } from '../../src/sim/destruction/Destruction';
 
 const sourceLayouts = (level: string): DistrictLayout[] =>
@@ -12,8 +12,7 @@ const sourceLayouts = (level: string): DistrictLayout[] =>
 
 /** The level's own layout preparation (its `layout.geometry.prepare` strategy: geometry plus the destructible stock). */
 function layoutsFor(level: string): DistrictLayout[] {
-  const prepare = levelPackage(level)?.hooks?.layout?.geometry?.prepare;
-  return prepare ? prepare(sourceLayouts(level), null) : sourceLayouts(level);
+  return prepareLevelLayouts(level as import('../../src/sim/level/level').LevelId, sourceLayouts(level));
 }
 
 const classes = (layouts: DistrictLayout[]) =>

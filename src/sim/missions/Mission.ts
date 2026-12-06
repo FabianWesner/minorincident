@@ -542,7 +542,7 @@ export class Mission {
           this.emit({ type: 'cinematic.started', id: action.id });
           break;
         case 'arsenal':
-          if (!this.world.systems.progression) throw new Error('Arsenal transaction needs campaign progression and combat');
+          if (!this.world.systems.progression) throw new Error('Arsenal transaction needs campaign progression');
           this.world.systems.progression.arsenal.apply(action.add, action.remove);
           break;
         case 'grant':

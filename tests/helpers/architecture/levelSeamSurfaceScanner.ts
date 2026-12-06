@@ -211,10 +211,12 @@ export function registrySearchViolations(root = process.cwd(), program = archite
         if (symbol === registrySymbol) {
           const parent = node.parent;
           let allowed = false;
-          if (isPropertyAccessExpression(parent) && isCallExpression(parent.parent))
+          if (isPropertyAccessExpression(parent) && isCallExpression(parent.parent)) {
             allowed =
               ['map', 'flatMap', 'forEach', 'reduce', 'every'].includes(parent.name.text) ||
               (parent.name.text === 'some' && source.fileName.endsWith('/sim/district/continuity.ts'));
+            if (parent.name.text === 'reduce' && earlyExitReduce(parent.parent)) allowed = false;
+          }
           if (isForOfStatement(parent)) {
             allowed = true;
             function exits(child: ts.Node): void {
@@ -232,4 +234,30 @@ export function registrySearchViolations(root = process.cwd(), program = archite
     visit(source);
   }
   return violations;
+}
+
+/** A reduction returning its accumulator without combining the current package is an early-exit search. */
+function earlyExitReduce(call: ts.CallExpression): boolean {
+  const callback = call.arguments[0];
+  if (!callback || !ts.isArrowFunction(callback) && !ts.isFunctionExpression(callback)) return false;
+  const accumulator = callback.parameters[0]?.name;
+  if (!accumulator || !ts.isIdentifier(accumulator)) return false;
+  const name = accumulator.text;
+  function firstMatch(expression: ts.Expression): boolean {
+    if (ts.isParenthesizedExpression(expression)) return firstMatch(expression.expression);
+    if (ts.isBinaryExpression(expression))
+      return [SyntaxKind.QuestionQuestionToken, SyntaxKind.BarBarToken].includes(expression.operatorToken.kind) && expression.left.getText() === name;
+    return ts.isConditionalExpression(expression) && expression.whenTrue.getText() === name &&
+      ts.isBinaryExpression(expression.condition) && expression.condition.left.getText() === name &&
+      expression.condition.operatorToken.kind === SyntaxKind.ExclamationEqualsEqualsToken && expression.condition.right.getText() === 'undefined';
+  }
+  if (!ts.isBlock(callback.body)) return firstMatch(callback.body);
+  let early = false;
+  function visit(node: ts.Node): void {
+    if (isFunctionLike(node)) return;
+    if (ts.isReturnStatement(node) && node.expression && firstMatch(node.expression)) early = true;
+    ts.forEachChild(node, visit);
+  }
+  visit(callback.body);
+  return early;
 }
