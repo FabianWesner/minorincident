@@ -6,7 +6,7 @@ import sceneReferences from './sceneReferences.json' with { type: 'json' };
 /**
  * Declared level-owned behavior seams that shared simulation code invokes through events or public commands.
  * Sections: `hooks`, `events` and `commands` name shared system entry points; `runtimeFields` (imported from
- * ./runtimeFieldSeams) names non-contract records; `controllerContracts` holds every LevelController and LevelCampaign
+ * ./runtimeFieldSeams) names non-contract records; `packageMembers.readingLevels` drives runtime preparation; `controllerContracts` holds every LevelController and LevelCampaign
  * member and sub-member, so a contract record and its sub-members are never split across sections.
  */
 export const levelSeams = {

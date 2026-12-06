@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "allowJs": true, "checkJs": false },
+  "include": ["tools/**/*.js", "tools/**/*.mjs", "tools/**/*.cjs", "src/**/*.d.ts"],
+  "exclude": ["**/*.d.mts", "**/*.d.cts", "node_modules"]
+}

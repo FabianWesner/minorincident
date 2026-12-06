@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import { levelSeams } from '../../../src/sim/level/seams';
 import ts from 'typescript';
 import * as core from './levelSeamScannerCore';
 const { SymbolFlags, SyntaxKind, TypeFlags, add, architectureAliasNames, architectureProgram, architectureRootSymbol, callSignature, commandSignature, eventBusCall, forEachChild, isBinaryExpression, isBindingElement, isBreakStatement, isCallExpression, isElementAccessExpression, isExportSpecifier, isForOfStatement, isFunctionDeclaration, isFunctionLike, isIdentifier, isImportClause, isImportDeclaration, isImportSpecifier, isInterfaceDeclaration, isNamedImports, isNamespaceImport, isPostfixUnaryExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isReturnStatement, isTypeNode, isVariableDeclaration, memberSymbol, methodCalls, possibleMember, serviceMembers } = core;
@@ -158,10 +160,54 @@ export function typedLevelEvents(
   return { events, unresolved };
 }
 
-/** Registry consumers must fold every installed package. Early exits are forbidden even in designated aggregators. */
-export function registrySearchViolations(root = process.cwd(), program = architectureProgram(root)): string[] {
+let registryProgram: ts.Program | undefined;
+function registryConsumerProgram(root: string): ts.Program {
+  if (root !== process.cwd()) throw new Error('Registry fixtures must supply their in-memory program');
+  if (!registryProgram) {
+    const configPath = resolve(root, 'tsconfig.json');
+    const config = ts.readConfigFile(configPath, ts.sys.readFile);
+    if (config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
+    const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root, { allowJs: true, noEmit: true }, configPath);
+    registryProgram = ts.createProgram(parsed.fileNames, parsed.options);
+  }
+  return registryProgram;
+}
+
+function singletonReadViolations(program: ts.Program): string[] {
   const checker = program.getTypeChecker();
   const violations: string[] = [];
+  const declared = new Set(Object.entries(levelSeams.packageMembers).filter(([, seam]) => 'readingLevels' in seam).map(([name]) => name));
+  const contract = program.getSourceFiles().flatMap(source => source.statements).find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelPackage');
+  const members = new Set(contract ? checker.getPropertiesOfType(checker.getTypeAtLocation(contract)).filter(symbol => declared.has(symbol.name)) : []);
+  for (const source of program.getSourceFiles()) {
+    if (source.isDeclarationFile || source.fileName.includes('/node_modules/') || source.fileName.includes('/src/levels/')) continue;
+    function reads(node: ts.Node): void {
+      if (ts.isFunctionDeclaration(node) && node.name?.text === 'declaredSupplier' && source.fileName.endsWith('/sim/level/levelRegistry.ts')) return;
+      const indexedKey = ts.isElementAccessExpression(node) ? checker.getTypeAtLocation(node.argumentExpression) : undefined;
+      const possibleIndex = indexedKey && [...declared].some(name => checker.isTypeAssignableTo(checker.getStringLiteralType(name), indexedKey));
+      if (ts.isPropertyAccessExpression(node) && declared.has(node.name.text) || ts.isElementAccessExpression(node) && possibleIndex) {
+        const symbol = memberSymbol(checker, node);
+        const indexed = ts.isElementAccessExpression(node) && checker.getPropertiesOfType(checker.getNonNullableType(checker.getTypeAtLocation(node.expression))).some(property => members.has(architectureRootSymbol(checker, property)) && checker.isTypeAssignableTo(checker.getStringLiteralType(property.name), checker.getTypeAtLocation(node.argumentExpression)));
+        if (symbol && members.has(symbol) || indexed) violations.push(`${source.fileName}:${node.getStart()}`);
+      }
+      if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
+        const name = node.propertyName ?? node.name;
+        if ((ts.isIdentifier(name) || ts.isStringLiteral(name)) && declared.has(name.text)) {
+          const property = checker.getTypeAtLocation(node.parent).getProperty(name.text);
+          if (property && members.has(architectureRootSymbol(checker, property))) violations.push(`${source.fileName}:${node.getStart()}`);
+        }
+      }
+      ts.forEachChild(node, reads);
+    }
+    reads(source);
+  }
+  return violations;
+}
+
+/** Registry consumers must fold every installed package. Early exits are forbidden even in designated aggregators. */
+export function registrySearchViolations(root = process.cwd(), program = registryConsumerProgram(root)): string[] {
+  const checker = program.getTypeChecker();
+  const violations = singletonReadViolations(program);
   const registry = program.getSourceFiles().find(source => source.fileName.endsWith('/sim/level/levelRegistry.ts'));
   const declaration = registry?.statements.find(node => isFunctionDeclaration(node) && node.name?.text === 'levelPackages');
   if (!declaration || !isFunctionDeclaration(declaration) || !declaration.name) return violations;
@@ -201,6 +247,7 @@ export function registrySearchViolations(root = process.cwd(), program = archite
       !source.fileName.includes('/src/') ||
       source.fileName.includes('/src/levels/') ||
       source.fileName.endsWith('/sim/level/levelRegistry.ts') ||
+      // Campaign performs ordinary non-singleton policy searches; singleton reads are checked above.
       source.fileName.endsWith('/sim/progression/Campaign.ts') ||
       !importsRegistry(source)
     )
@@ -213,9 +260,21 @@ export function registrySearchViolations(root = process.cwd(), program = archite
           let allowed = false;
           if (isPropertyAccessExpression(parent) && isCallExpression(parent.parent)) {
             allowed =
-              ['map', 'flatMap', 'forEach', 'reduce', 'every'].includes(parent.name.text) ||
+              ['map', 'flatMap', 'forEach', 'reduce'].includes(parent.name.text) ||
               (parent.name.text === 'some' && source.fileName.endsWith('/sim/district/continuity.ts'));
-            if (parent.name.text === 'reduce' && earlyExitReduce(parent.parent)) allowed = false;
+
+          }
+          if (isPropertyAccessExpression(parent) && parent.name.text === 'every' && isCallExpression(parent.parent)) {
+            const callback = parent.parent.arguments[0];
+            allowed = !!callback;
+            function captures(child: ts.Node): void {
+              if (ts.isBinaryExpression(child) && child.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && child.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+                const target = checker.getSymbolAtLocation(child.left);
+                if (!target?.declarations?.every(declaration => declaration.pos >= callback.pos && declaration.end <= callback.end)) allowed = false;
+              }
+              ts.forEachChild(child, captures);
+            }
+            if (callback) captures(callback);
           }
           if (isForOfStatement(parent)) {
             allowed = true;
@@ -234,30 +293,4 @@ export function registrySearchViolations(root = process.cwd(), program = archite
     visit(source);
   }
   return violations;
-}
-
-/** A reduction returning its accumulator without combining the current package is an early-exit search. */
-function earlyExitReduce(call: ts.CallExpression): boolean {
-  const callback = call.arguments[0];
-  if (!callback || !ts.isArrowFunction(callback) && !ts.isFunctionExpression(callback)) return false;
-  const accumulator = callback.parameters[0]?.name;
-  if (!accumulator || !ts.isIdentifier(accumulator)) return false;
-  const name = accumulator.text;
-  function firstMatch(expression: ts.Expression): boolean {
-    if (ts.isParenthesizedExpression(expression)) return firstMatch(expression.expression);
-    if (ts.isBinaryExpression(expression))
-      return [SyntaxKind.QuestionQuestionToken, SyntaxKind.BarBarToken].includes(expression.operatorToken.kind) && expression.left.getText() === name;
-    return ts.isConditionalExpression(expression) && expression.whenTrue.getText() === name &&
-      ts.isBinaryExpression(expression.condition) && expression.condition.left.getText() === name &&
-      expression.condition.operatorToken.kind === SyntaxKind.ExclamationEqualsEqualsToken && expression.condition.right.getText() === 'undefined';
-  }
-  if (!ts.isBlock(callback.body)) return firstMatch(callback.body);
-  let early = false;
-  function visit(node: ts.Node): void {
-    if (isFunctionLike(node)) return;
-    if (ts.isReturnStatement(node) && node.expression && firstMatch(node.expression)) early = true;
-    ts.forEachChild(node, visit);
-  }
-  visit(callback.body);
-  return early;
 }

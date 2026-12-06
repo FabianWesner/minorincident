@@ -13,7 +13,7 @@ TypeScript permits, and fails closed if type information is missing (including J
 build). A package never imports another package (ESLint `level/no-cross-level`); shared behavior
 lives in shared code, and level differences use plain data or explicitly declared seams. Shared infrastructure lives elsewhere: district content in
 `src/content/districts` (with the crossing route geometry `crossing.ts`, the cure finale lanes `cureFinale.ts` and Fairhaven over
-time in `fairhaven/`: the L4 camp `camp.ts`, the L5 aftermath facts `aftermath.ts` and its W5 layout `aftermathLayout.ts`, which L4, L5 and L7 read),
+time in `fairhaven/`: the L4 camp `camp.ts`, the L5 aftermath facts `aftermath.ts` and its W5 layout `src/levels/L5/aftermathLayout.ts`, supplied by L5 through `packageMembers.aftermathLayout` and read by L7),
 `src/content/compositions.ts` and its photo spots `src/content/photoSpots.ts` (content never imports a level), district mechanics (loader, continuity, lawn fire, barrier joints,
 ground cover, placement clearance, destructible stock) in `src/sim/district`, the campaign graph helper in
 `src/sim/missions/campaignMission.ts`. Campaign-wide data several levels share lives in `src/data`.

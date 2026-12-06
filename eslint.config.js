@@ -1387,6 +1387,11 @@ export default tseslint.config(
     languageOptions: { parserOptions: { projectService: { allowDefaultProject: ['src/sim/sharedFixture.ts', 'src/assets/jsonImportFixture.ts', 'src/assets/withAttribute.ts', 'src/assets/otherImport.ts', 'tests/helpers/architecture/probe.ts'] }, tsconfigRootDir: import.meta.dirname } },
   },
   {
+    // JS implementations need their own typed roots when declaration sidecars share the same basename.
+    files: ['tools/**/*.{js,mjs,cjs}'],
+    languageOptions: { parserOptions: { projectService: false, project: './tsconfig.lint-js.json', tsconfigRootDir: import.meta.dirname } },
+  },
+  {
     // Debug clients and shared tooling are level-agnostic; level-specific browser behavior comes through keyed tools.
     files: ['src/debug/**/*.ts'],
     ignores: ['src/debug/bot/levels/**', 'tools/qa/acceptance/levels/L[1-9]/**/*.{ts,js,mjs}', 'tools/qa/acceptance/levels/L10/**/*.{ts,js,mjs}'],
