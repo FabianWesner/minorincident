@@ -8,7 +8,7 @@ import { startCampaign } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import type { MissionCheckpoint } from '../../../src/sim/missions/types';
 import { respawnRule } from '../../../src/sim/missions/Respawn';
-import { runLevel, type RunnerLevel } from '../../sim-runner/levels';
+import { runLevel } from '../../sim-runner/levels';
 import { loadLevel } from '../../sim-runner/load';
 import type { NativeReceipt, Tier } from './probe';
 import type { FixtureReceipt } from './fixtures';
@@ -63,7 +63,7 @@ export async function checkpointProbe(native: NativeReceipt, path: string, fixtu
   if (!result.control.identical) result.errors.push('Observed competent route differs from uninstrumented control state hash');
   for (const [id, checkpoint] of snapshots) {
     if (id === 'start') continue;
-    const world = await loadLevel(level as RunnerLevel, 1, makeCampaign(), 0, { quality: tier as Tier });
+    const world = await loadLevel(level, 1, makeCampaign(), 0, { quality: tier as Tier });
     try {
       world.systems.missions!.loadResume({ current: structuredClone(checkpoint), checkpoint: structuredClone(checkpoint) });
       // Checkpoints may be captured during briefing/camera beats. Ordinary death uses

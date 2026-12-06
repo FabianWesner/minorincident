@@ -1,7 +1,8 @@
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 import { levelQa } from '../qa/acceptance/levels/registry';
 import { existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { runLevel, type RunnerLevel } from '../sim-runner/levels';
+import { runLevel } from '../sim-runner/levels';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { emptyInput } from '../../src/core/InputFrame';
 import { startCampaign, type CampaignSave, type ProgressionPreset } from '../../src/sim/progression/Campaign';
@@ -21,7 +22,8 @@ export const snapshotDir = resolve('test-results/playtest/checkpoint-snapshots-v
 export const snapshotPath = (level: string, id: string): string => `${snapshotDir}/${level}-${id}.json.gz`;
 
 export async function ensureSnapshots(level: string, ids: string[], seed = 1): Promise<Record<string, string>> {
-  const policy = levelQa(level as RunnerLevel).snapshot;
+  if (!isLevelId(level)) throw new Error(`Unknown checkpoint level: ${level}`);
+  const policy = levelQa(level).snapshot;
   mkdirSync(snapshotDir, { recursive: true });
   const found = (id: string) => [snapshotPath(level, id), snapshotPath(level, id).replace(/gz$/, 'br')].find(existsSync);
   const missing = ids.filter(id => !found(id));
@@ -34,7 +36,7 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
       done.add(id);
       const campaign = world.systems.progression?.campaign
         ? (structuredClone(world.systems.progression.campaign) as CampaignSave)
-        : startCampaign(level as RunnerLevel, seed);
+        : startCampaign(level, seed);
       const resume = world.systems.missions!.saveResume(world.tick === setAt),
         description = `${level} checkpoint ${id} set at tick ${setAt}, stored at tick ${world.tick} (native complete bot, seed ${seed})`;
       // L10 persists its retry record as campaign.levelResume (Game.saveCampaign at a checkpoint); the other levels use the mission-resume path.
@@ -53,12 +55,12 @@ export async function ensureSnapshots(level: string, ids: string[], seed = 1): P
      * (the elephant's wall-breach charge) has ended. Arenas without an entry beat pass on the checkpoint tick. */
     try {
       await runLevel(
-        level as RunnerLevel,
+        level,
         'complete',
         seed,
         policy.maxSeconds,
         'auto',
-        startCampaign(level as RunnerLevel, seed),
+        startCampaign(level, seed),
         undefined,
         0,
         {

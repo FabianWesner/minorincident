@@ -12,7 +12,7 @@ export function completeCampaignLevel(save: CampaignSave, level: LevelId, result
   const campaign = levelPackage(level)?.campaign,
     n = levelNumber(level);
   campaign?.recordCompletion?.(save, result, world);
-  if (n === save.completedLevels + 1 && result.escapedSurvivors !== undefined)
+  if (n === nextLevelNumber(save.completedLevels) && result.escapedSurvivors !== undefined)
     save.arrivingGroup = { from: level, survivors: structuredClone(result.escapedSurvivors) };
   save.results ??= {};
   const stats: MissionResult = {
@@ -24,7 +24,7 @@ export function completeCampaignLevel(save: CampaignSave, level: LevelId, result
   if (held) save.selectedAction = heldAction(held);
   if (campaign?.completed?.(save, world)) return;
   const holding = held ? { LEFT: held.LEFT.rack.map(s => s.id), RIGHT: held.RIGHT.rack.map(s => s.id) } : null;
-  if (n !== save.completedLevels + 1) {
+  if (n !== nextLevelNumber(save.completedLevels)) {
     if (holding) carry(save, holding, false);
     campaign?.handedOver?.(save);
     return;

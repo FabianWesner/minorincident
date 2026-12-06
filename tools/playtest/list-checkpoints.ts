@@ -1,4 +1,5 @@
-import { runLevel, type RunnerLevel } from '../sim-runner/levels';
+import { isLevelId } from '../../src/sim/level/levelRegistry';
+import { runLevel } from '../sim-runner/levels';
 import { levelIds } from '../../src/sim/level/level';
 
 /** Mission checkpoint ids per level (native, no browser). `probe` also tries the game's graph-walk restore (Mission.loadCheckpoint, what
@@ -9,13 +10,14 @@ export interface CheckpointList {
   unreachable?: string[];
 }
 export async function listCheckpoints(
-  levels: readonly string[] = levelIds,
+  levels: readonly string[] = [...levelIds],
   probe = false,
 ): Promise<Record<string, CheckpointList>> {
   const out: Record<string, CheckpointList> = {};
   for (const level of levels) {
+    if (!isLevelId(level)) throw new Error(`Unknown checkpoint level: ${level}`);
     const ids: string[] = [];
-    await runLevel(level as RunnerLevel, 'complete', 1, 1, 'auto', undefined, undefined, 0, {
+    await runLevel(level, 'complete', 1, 1, 'auto', undefined, undefined, 0, {
       quality: 'low',
       beforeBegin: w => {
         ids.push(...w.systems.missions!.def.checkpoints);
@@ -25,7 +27,7 @@ export async function listCheckpoints(
     if (!probe) continue;
     const unreachable: string[] = [];
     for (const id of ids) {
-      await runLevel(level as RunnerLevel, 'complete', 1, 1, 'auto', undefined, undefined, 0, {
+      await runLevel(level, 'complete', 1, 1, 'auto', undefined, undefined, 0, {
         quality: 'low',
         beforeBegin: w => {
           try {

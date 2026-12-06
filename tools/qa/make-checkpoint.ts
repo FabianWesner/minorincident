@@ -13,7 +13,7 @@ import { levelQaPackages } from './acceptance/levels/registry';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { parseArgs } from 'node:util';
-import { levelIds } from '../../src/sim/level/level';
+import { levelsAfterFirst } from '../../src/sim/level/level';
 import { resolve } from 'node:path';
 import * as runner from '../sim-runner/levels';
 // Older commits (batch 59) have no stopWhen/LevelRunStopped: the run then simply continues to its end.
@@ -61,8 +61,8 @@ function stored(save: CampaignSave): string {
 }
 const manifest: {
   label: string;
-  level: number;
-  completed: number;
+  level: CampaignSave['unlockedLevel'];
+  completed: CampaignSave['completedLevels'];
   kind: string;
   bytes: number;
   storedChars?: number;
@@ -86,7 +86,7 @@ function emit(label: string, save: CampaignSave, kind: string, extra: { tick?: n
 }
 
 if (what.has('campaign'))
-  for (const level of levelIds.slice(1)) emit(`campaign-${level}-default`, preset(`${level}-default` as ProgressionPreset), 'campaign');
+  for (const level of levelsAfterFirst()) emit(`campaign-${level}-default`, preset(`${level}-default` as ProgressionPreset), 'campaign');
 
 const fixture = (
   label: string,

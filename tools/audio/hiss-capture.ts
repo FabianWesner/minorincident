@@ -1,5 +1,5 @@
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 import { levelQa, levelQaPackages } from '../qa/acceptance/levels/registry';
-import type { RunnerLevel } from '../sim-runner/levels';
 /** R15 live production graph recorder. Raw multichannel WAVs stay in /tmp.
  * Run through tools/e2e-lock.sh; one headless pooled browser, sequential levels.
  * `before` removes only the R15 guard from the served module to reproduce HEAD.
@@ -67,6 +67,7 @@ try {
     window.__SS__!.pause();
   });
   for (const level of levels) {
+    if (!isLevelId(level)) throw new Error(`Unknown level: ${level}`);
     console.log(`${mode} ${level}: load`);
     await page.evaluate(async level => {
       const api = window.__SS__!;
@@ -133,7 +134,7 @@ try {
       return {wav:btoa(binary),names,sampleRate:ctx.sampleRate,frames,start,end,compressorReduction:reduction};
     }`;
     const result = (await page.evaluate(
-      `(${record})(${JSON.stringify({ seconds, ...levelQa(level as RunnerLevel).diagnostics.hiss })})`,
+      `(${record})(${JSON.stringify({ seconds, ...levelQa(level).diagnostics.hiss })})`,
     )) as { wav: string; [key: string]: unknown };
     const { wav, ...metadata } = result;
     writeFileSync(`${out}/${mode}-${level}.wav`, Buffer.from(wav, 'base64'));

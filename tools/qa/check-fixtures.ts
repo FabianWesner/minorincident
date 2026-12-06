@@ -1,3 +1,4 @@
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 import { levelQa } from './acceptance/levels/registry';
 // Native (no browser) check of QA checkpoint fixtures at the current source.
 //   npx tsx tools/qa/check-fixtures.ts [dir=tests/fixtures/saves/qa]
@@ -6,7 +7,6 @@ import { levelQa } from './acceptance/levels/registry';
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { decodeSave } from '../../src/sim/progression/Save';
-import { type RunnerLevel } from '../sim-runner/levels';
 import { loadLevel } from '../sim-runner/load';
 import { readFixture } from './fixture-io';
 
@@ -18,10 +18,11 @@ for (const name of readdirSync(dir)
   const f = readFixture(`${dir}/${name}`),
     row: Record<string, unknown> = { fixture: f.label, kind: f.kind, level: f.level };
   try {
+    if (!isLevelId(f.level)) throw new Error(`Unknown fixture level: ${f.level}`);
     const decoded = decodeSave(JSON.stringify(f.campaign));
     if (decoded.status !== 'ok' || decoded.dropped)
       throw new Error(`decode ${decoded.status} dropped=${decoded.status === 'ok' ? decoded.dropped : ''}`);
-    const world = await loadLevel(f.level as RunnerLevel, 1, decoded.save);
+    const world = await loadLevel(f.level, 1, decoded.save);
     try {
       const m = world.systems.missions!;
       if (f.kind === 'mission-resume') {
@@ -36,7 +37,7 @@ for (const name of readdirSync(dir)
         player: { x: +player.transform.x.toFixed(1), z: +player.transform.z.toFixed(1), hp: Math.round(player.health.current) },
         checkpoint: m.state.checkpoint,
         phase: m.state.phase,
-        ...levelQa(f.level as RunnerLevel).diagnostics.nativeSummary(world),
+        ...levelQa(f.level).diagnostics.nativeSummary(world),
         cureInstalled: m.state.states['cure-installed'],
       });
       if (player.health.current <= 0 || m.state.phase !== 'playing')

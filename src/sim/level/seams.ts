@@ -273,7 +273,7 @@ export const levelSeams = {
     LevelCampaign: {
       memberOwners: {
         admitsZeroHealthTransportActor: { levels: [9], reason: 'L9 validates an armoured transport at zero health only while it is on its authored vehicle floor.' },
-        finaleContribution: { levels: [9], reason: 'L9 contributes the sheltered passengers committed by its crossing hand-over; earlier survivor groups use the forward-completion arrivingGroup record.' },
+        finaleContribution: { levels: [9], readingLevels: [10], reason: 'The crossing hand-over supplies sheltered survivors to the finale story and credits.' },
         rackSize: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Rack capacity per side the level's campaign starts with; the shared rack builder reads it." },
         startRack: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "The authored weapons each rack starts with; the shared rack builder reads it for a fresh or reset rack." },
         optionalPickup: { levels: [2], reason: "The default optional pickup on this level's route is included when standalone presets model collecting side rewards." },

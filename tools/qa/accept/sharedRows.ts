@@ -3,7 +3,6 @@ import type { PhaseReceipt } from './census';
 import { median } from './census';
 import { followerPaceVerdict } from '../threat/followerPace';
 import { combatTarget, globalTargets, startArsenal, waveRole } from '../acceptance/targets';
-import type { RunnerLevel } from '../../sim-runner/levels';
 import { levelQa, levelQaPackages } from '../acceptance/levels/registry';
 
 /** Shared acceptance rows over one completed native receipt; level-specific rows stay in the registered row modules. */
@@ -85,7 +84,7 @@ function evaluateGlobalRows({ receipt, observation, threat, initial, competent, 
   const offered = [...new Set([...(initial.racks?.LEFT ?? []), ...(initial.racks?.RIGHT ?? [])])].filter(
     id => id.startsWith('weapon.') && !['weapon.fists', 'weapon.kick'].includes(id),
   );
-  const expected = startArsenal(receipt.level as RunnerLevel);
+  const expected = startArsenal(receipt.level);
   add(
     'G-16',
     'weapons offered in the ordinary initial racks',
@@ -208,7 +207,7 @@ function evaluateThreatRows(context: SharedRowContext) {
     );
   }
 
-  const attack = combatTarget(receipt.level as RunnerLevel),
+  const attack = combatTarget(receipt.level),
     combat = attack && phase(attack.window);
   if (attack && combat) {
     const clock = policy.clock(context);

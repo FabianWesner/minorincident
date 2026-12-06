@@ -42,52 +42,53 @@ type Vec2 = { x: number; z: number };
 
 const registeredLevelIds = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const;
 export type LevelId = (typeof registeredLevelIds)[number];
+type LastRegisteredId = typeof registeredLevelIds extends readonly [...unknown[], infer Last extends LevelId] ? Last : never;
 declare const levelOrderBrand: unique symbol;
 /** Registry campaign order, distinct from a caller's arbitrary list of selected levels. */
-export type CampaignOrder<T> = readonly T[] & { readonly [levelOrderBrand]: true };
-export const levelIds = registeredLevelIds as typeof registeredLevelIds & CampaignOrder<LevelId>;
+export type CampaignOrder<T> = Omit<readonly T[], 'indexOf' | 'findIndex' | 'lastIndexOf' | 'slice'> & { readonly [levelOrderBrand]: true };
+const orderedIds: readonly LevelId[] = registeredLevelIds;
+export const levelIds = registeredLevelIds as unknown as
+  Omit<typeof registeredLevelIds, 'indexOf' | 'findIndex' | 'lastIndexOf' | 'slice'> & CampaignOrder<LevelId>;
 declare const levelNumberBrand: unique symbol;
 /** A campaign position that can only be obtained from a registered LevelId or the registry boundary. */
-export type LevelNumber<Id extends LevelId | null = LevelId | null> = number & { readonly [levelNumberBrand]: Id };
-type LastRegisteredId = typeof registeredLevelIds extends readonly [...unknown[], infer Last extends LevelId] ? Last : never;
-type PreviousPosition<Id extends LevelId | null, Order extends readonly LevelId[] = typeof registeredLevelIds, Previous extends LevelId | null = null> =
-  Order extends readonly [infer Head extends LevelId, ...infer Tail extends readonly LevelId[]]
-    ? Id extends Head ? Previous : PreviousPosition<Id, Tail, Head>
-    : null;
-type NextPosition<Id extends LevelId | null, Order extends readonly LevelId[] = typeof registeredLevelIds> =
-  Id extends null ? typeof registeredLevelIds[0] :
-  Order extends readonly [infer Head extends LevelId, ...infer Tail extends readonly LevelId[]]
-    ? Id extends Head ? Tail extends readonly [infer Next extends LevelId, ...unknown[]] ? Next : Head : NextPosition<Id, Tail>
-    : never;
+export type LevelNumber = number & { readonly [levelNumberBrand]: true };
 /** The level after `id` in campaign order: undefined after the last level and for any id that is not a level. The one
  *  "next level" rule; the menus, the hand-over, prefetch and the progression screen all use it. */
 export function nextLevel(id: LevelId): LevelId | undefined {
-  const i = levelIds.indexOf(id as LevelId);
+  const i = orderedIds.indexOf(id);
   return i < 0 ? undefined : levelIds[i + 1];
 }
 /** The registered predecessor of an ID; undefined at the campaign's start. */
 export function previousLevel(id: LevelId): LevelId | undefined {
-  return levelIds[levelIds.indexOf(id) - 1];
+  return orderedIds[orderedIds.indexOf(id) - 1];
+}
+/** Levels after an entry in the registered campaign order. */
+export function levelsAfter(id: LevelId): readonly LevelId[] {
+  return orderedIds.slice(orderedIds.indexOf(id) + 1);
+}
+
+export function levelsAfterFirst(): readonly LevelId[] {
+  return orderedIds.slice(1);
 }
 /** A level's campaign number (L1 → 1); the save keeps progress as numbers. */
-export function levelNumber<const Id extends LevelId>(id: Id): LevelNumber<Id> {
-  return (levelIds.indexOf(id) + 1) as LevelNumber<Id>;
+export function levelNumber(id: LevelId): LevelNumber {
+  return (orderedIds.indexOf(id) + 1) as LevelNumber;
 }
 /** The level with campaign number `n` (1 → L1); undefined outside the campaign. The save keeps progress as numbers. */
-export function levelAt<Position extends LevelNumber>(n: Position): Exclude<Position[typeof levelNumberBrand], null> | undefined {
-  return Number.isInteger(n) && n >= 1 ? levelIds[n - 1] as Exclude<Position[typeof levelNumberBrand], null> : undefined;
+export function levelAt(n: LevelNumber): LevelId | undefined {
+  return Number.isInteger(n) && n >= 1 ? levelIds[n - 1] : undefined;
 }
 /** The campaign's last level number (the highest a save can unlock). */
 export const lastLevelNumber = levelNumber(lastLevel());
 /** The first registered campaign level. */
-export function firstLevel(): typeof registeredLevelIds[0] { return levelIds[0]; }
+export function firstLevel(): typeof registeredLevelIds[0] { return levelIds[0] as typeof registeredLevelIds[0]; }
 /** The final campaign level. */
 export function lastLevel(): LastRegisteredId {
   return levelIds[levelIds.length - 1]! as LastRegisteredId;
 }
 
 /** Progress boundary before any level has completed. */
-export const noCompletedLevels = 0 as LevelNumber<null>;
+export const noCompletedLevels = 0 as LevelNumber;
 /** The registry validates numeric data at save/CLI boundaries. */
 export function readLevelNumber(value: unknown): LevelNumber | undefined {
   if (value === 0) return noCompletedLevels;
@@ -95,11 +96,11 @@ export function readLevelNumber(value: unknown): LevelNumber | undefined {
   return id === undefined ? undefined : levelNumber(id);
 }
 /** Adjacent progress boundaries, clamped to the campaign. Arithmetic never produces a public brand. */
-export function nextLevelNumber<Position extends LevelNumber>(value: Position): LevelNumber<NextPosition<Position[typeof levelNumberBrand]>> {
-  return readLevelNumber(Math.min(lastLevelNumber, value + 1))! as LevelNumber<NextPosition<Position[typeof levelNumberBrand]>>;
+export function nextLevelNumber(value: LevelNumber): LevelNumber {
+  return readLevelNumber(Math.min(lastLevelNumber, value + 1))!;
 }
-export function previousLevelNumber<Position extends LevelNumber>(value: Position): LevelNumber<PreviousPosition<Position[typeof levelNumberBrand]>> {
-  return readLevelNumber(Math.max(0, value - 1))! as LevelNumber<PreviousPosition<Position[typeof levelNumberBrand]>>;
+export function previousLevelNumber(value: LevelNumber): LevelNumber {
+  return readLevelNumber(Math.max(0, value - 1))!;
 }
 
 /** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package
@@ -353,7 +354,7 @@ export interface LevelCampaign {
   /** Optional pickup included by standalone presets that model collecting the campaign's side rewards. */
   readonly optionalPickup?: string;
 
-  /** L9-style finale contribution; the first package declaring one wins. */
+  /** Optional contribution to finale survivor records, resolved only for declared readers. */
   finaleContribution?(save: CampaignSave): readonly EntitySnapshot[] | undefined;
   /** Racks per side at this level's start. */
   readonly rackSize: number;

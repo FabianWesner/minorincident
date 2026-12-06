@@ -1,11 +1,10 @@
-import { levelNumber, nextLevelNumber } from '../../sim/level/level';
 /** The L9 → L10 crossing hand-over (the L9 package's `campaign.completed`): the crash takes the arsenal, the passengers shelter. */
 import { catalog } from '../../data/actions/catalog';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { updateProgression } from '../../sim/progression/levelCommands';
 import { clearProjectiles } from '../../sim/combat/levelCommands';
 import type { EntitySnapshot, Transform } from '../../sim/world/types';
-import type { CampaignSave } from '../../sim/progression/Campaign';
+import { completeThrough, type CampaignSave } from '../../sim/progression/Campaign';
 import { logSelectionFallback } from '../../sim/progression/selection';
 import { isHealthySurvivor } from '../../sim/npc/types';
 import type { LevelNineCrash } from './LevelNineCrash';
@@ -67,8 +66,7 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
   if (save.selectedAction && save.selectedAction !== 'weapon.fists')
     logSelectionFallback(save.selectedAction, 'weapon.fists', 'scripted crossing arsenal loss');
   save.selectedAction = 'weapon.fists';
-  save.completedLevels = save.completedLevels > levelNumber('L9') ? save.completedLevels : levelNumber('L9');
-  save.unlockedLevel = nextLevelNumber(levelNumber('L9'));
+  completeThrough(save, 'L9');
   delete save.pending;
   delete save.transport;
   delete save.l9Crash;

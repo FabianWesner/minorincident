@@ -1,4 +1,4 @@
-import { readLevelNumber, levelNumber, levelIds, nextLevelNumber } from '../../src/sim/level/level';
+import { readLevelNumber, levelNumber, levelIds, levelsAfter, nextLevelNumber, type LevelId } from '../../src/sim/level/level';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 // Save, load, Continue and the level handovers: one code path carries the courier's arsenal, upgrades and
 // world state through all ten levels. A regression here costs players their weapons (P1 10-20: "I lost the shotgun").
@@ -289,13 +289,15 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle] },
     { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
   ];
-  const pickups: Record<number, string[]> = {
-    1: [bat],
-    2: [l2WeaponPickup],
-    3: [l3WeaponPickup],
-    4: [l4.machineGun.id],
-    5: [l5WeaponPickup],
-    7: [rifle, l7Rocket.action],
+  const expectedByLevel = new Map(levelIds.map((id, index) => [id, expected[index]] as const));
+  const expectedSidesByLevel = new Map(levelIds.map((id, index) => [id, expectedSides[index]] as const));
+  const pickups: Partial<Record<LevelId, string[]>> = {
+    L1: [bat],
+    L2: [l2WeaponPickup],
+    L3: [l3WeaponPickup],
+    L4: [l4.machineGun.id],
+    L5: [l5WeaponPickup],
+    L7: [rifle, l7Rocket.action],
   }; // L5 dropped rifles are survivor-only (PO 11-26)
   const weapons = (racks: CampaignSave['racks']) =>
     [
@@ -305,7 +307,6 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     ].sort();
   const fresh = newCampaign();
   for (const levelId of levelIds) {
-    const level = levelNumber(levelId);
     const progressed = preset('L10-default');
     progressed.completedLevels = levelNumber('L10');
     progressed.racks = { LEFT: [bat, axe, 'weapon.pistol', 'weapon.knife'], RIGHT: [rocket, rifle, shotgun, mg, handgun, 'weapon.smg'] };
@@ -330,13 +331,13 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
       expect(decoded.status, `${levelId} save reload`).toBe('ok');
       const loadout = campaignLoadout(save, levelId!);
       expect(weapons(loadout), `${levelId} ${save === fresh ? 'fresh handover' : 'finished L10 save'}`).toEqual(
-        [...expected[level - 1]].sort(),
+        [...expectedByLevel.get(levelId)!].sort(),
       );
       const actualSides = {
         LEFT: loadout.LEFT.filter(id => catalog[id].category !== 'ability'),
         RIGHT: loadout.RIGHT.filter(id => catalog[id].category !== 'ability'),
       };
-      const openingSides = levelId === 'L8' ? { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] } : expectedSides[level - 1];
+      const openingSides = levelId === 'L8' ? { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] } : expectedSidesByLevel.get(levelId)!;
       expect(actualSides, `${levelId} authored rack order for each save`).toEqual(openingSides);
       const live = new Loadout(loadout.LEFT, loadout.RIGHT, undefined, loadout.size),
         selected = restoreSelectedAction(live, save);
@@ -354,12 +355,12 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
       LEFT: boundary.LEFT.filter(id => id !== 'weapon.fists' && catalog[id].category !== 'ability'),
       RIGHT: boundary.RIGHT.filter(id => catalog[id].category !== 'ability'),
     };
-    for (const id of pickups[level] ?? []) {
+    for (const id of pickups[levelId] ?? []) {
       const side = catalog[id].category === 'melee' ? 'LEFT' : 'RIGHT';
       if (!holding[side].includes(id)) holding[side].push(id);
       if (!fresh.ownedActions.includes(id)) fresh.ownedActions.push(id);
     }
-    const selected = pickups[level]?.at(-1) ?? fresh.selectedAction;
+    const selected = pickups[levelId]?.at(-1) ?? fresh.selectedAction;
     if (levelId === 'L9') {
       const held = new Loadout(holding.LEFT, holding.RIGHT, undefined, 6).state;
       const world = {
@@ -405,9 +406,8 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   const { Game } = await import('../../src/game/Game');
   // Native checkpoint sweep shares this campaign progression regression's case budget.
   for (const levelId of levelIds) {
-    const level = levelNumber(levelId);
     const save = startCampaign(levelId!);
-    const world = await loadLevel(`${levelId}` as `L${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`, 1, save, 0, { quality: 'low' });
+    const world = await loadLevel(levelId, 1, save, 0, { quality: 'low' });
     try {
       const checkpointWeapons = world.systems.combat!.runner.loadout.state;
       expect(
@@ -416,10 +416,10 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
           RIGHT: checkpointWeapons.RIGHT.rack.map(slot => slot.id).filter(id => catalog[id].category !== 'ability'),
         },
         `${levelId} actual initialized rack`,
-      ).toEqual(expectedSides[level - 1]);
+      ).toEqual(expectedSidesByLevel.get(levelId)!);
       const defaultSelected =
-        expectedSides[level - 1].RIGHT.find(id => id !== 'weapon.kick') ??
-        expectedSides[level - 1].LEFT.filter(id => id !== 'weapon.fists').sort((a, b) => action(b).tier - action(a).tier)[0] ??
+        expectedSidesByLevel.get(levelId)!.RIGHT.find(id => id !== 'weapon.kick') ??
+        expectedSidesByLevel.get(levelId)!.LEFT.filter(id => id !== 'weapon.fists').sort((a, b) => action(b).tier - action(a).tier)[0] ??
         'weapon.fists';
       expect(save.selectedAction, `${levelId} authored selected weapon`).toBe(defaultSelected);
       expect(world.systems.combat!.runner.loadout.current(checkpointWeapons.selectedSide).id, `${levelId} live selected weapon`).toBe(
@@ -1133,7 +1133,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
       expect(reloaded.status, `${tag} L5 reload`).toBe('ok');
       if (reloaded.status === 'ok') expect(encodeSave(reloaded.save)).toBe(firstSave);
     }
-    for (const levelId of levelIds.slice(1)) {
+    for (const levelId of levelsAfter('L1')) {
       const level = levelNumber(levelId);
       const r = decodeSave(campaign[`${levelId}`]);
       expect(r.status, `${tag} ${levelId}`).toBe('ok');

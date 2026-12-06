@@ -11,7 +11,7 @@ import { levelQa } from '../qa/acceptance/levels/registry';
 import { dHypot } from '../../src/core/deterministicMath';
 export type RunnerLevel = LevelId;
 /** Playable campaign order; L7 now participates in the ordinary mission graph. */
-export const runnerLevels: readonly RunnerLevel[] = levelIds;
+export const runnerLevels: readonly RunnerLevel[] = [...levelIds];
 export type CompletionPolicy = 'complete' | 'typical' | 'newbie';
 /** Same contract for individual levels and the fast completion battery. Times are simulation seconds. */
 export interface LevelReport {

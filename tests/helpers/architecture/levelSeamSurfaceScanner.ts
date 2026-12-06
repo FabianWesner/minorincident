@@ -168,9 +168,9 @@ function registryConsumerProgram(root: string): ts.Program {
 function singletonReadViolations(program: ts.Program): string[] {
   const checker = program.getTypeChecker();
   const violations: string[] = [];
-  const declared = new Set(Object.entries(levelSeams.packageMembers).filter(([, seam]) => 'readingLevels' in seam).map(([name]) => name));
-  const contract = program.getSourceFiles().flatMap(source => source.statements).find(node => ts.isInterfaceDeclaration(node) && node.name.text === 'LevelPackage');
-  const members = new Set(contract ? checker.getPropertiesOfType(checker.getTypeAtLocation(contract)).filter(symbol => declared.has(symbol.name)) : []);
+  const declared = new Set(Object.entries({ ...levelSeams.packageMembers, ...levelSeams.controllerContracts.LevelCampaign.memberOwners }).filter(([, seam]) => 'readingLevels' in seam).map(([name]) => name));
+  const contracts = program.getSourceFiles().flatMap(source => source.statements).filter(node => ts.isInterfaceDeclaration(node) && ['LevelPackage', 'LevelCampaign'].includes(node.name.text));
+  const members = new Set(contracts.flatMap(contract => checker.getPropertiesOfType(checker.getTypeAtLocation(contract)).filter(symbol => declared.has(symbol.name))));
   for (const source of program.getSourceFiles()) {
     if (source.isDeclarationFile || source.fileName.includes('/node_modules/') || source.fileName.includes('/src/levels/')) continue;
     function reads(node: ts.Node): void {
@@ -204,6 +204,11 @@ export function registrySearchViolations(root = process.cwd(), program = registr
   const declaration = registry?.statements.find(node => isFunctionDeclaration(node) && node.name?.text === 'levelPackages');
   if (!declaration || !isFunctionDeclaration(declaration) || !declaration.name) return violations;
   const registrySymbol = checker.getSymbolAtLocation(declaration.name);
+  const campaign = program.getSourceFiles().find(source => source.fileName.endsWith('/sim/progression/Campaign.ts'));
+  const allowedCampaignFolds = new Set((campaign?.statements ?? [])
+    .filter(node => isFunctionDeclaration(node) && ['rewardLevels', 'rewardedRunBefore'].includes(node.name?.text ?? ''))
+    .map(node => isFunctionDeclaration(node) && node.name ? checker.getSymbolAtLocation(node.name) : undefined)
+    .filter((symbol): symbol is ts.Symbol => !!symbol));
   const names = new Set([registrySymbol!.name, ...architectureAliasNames(program)]);
   const imports = new Map<ts.Symbol, boolean>();
   function importsRegistry(source: ts.SourceFile): boolean {
@@ -239,12 +244,11 @@ export function registrySearchViolations(root = process.cwd(), program = registr
       !source.fileName.includes('/src/') ||
       source.fileName.includes('/src/levels/') ||
       source.fileName.endsWith('/sim/level/levelRegistry.ts') ||
-      // Campaign performs ordinary non-singleton policy searches; singleton reads are checked above.
-      source.fileName.endsWith('/sim/progression/Campaign.ts') ||
       !importsRegistry(source)
     )
       continue;
     function visit(node: ts.Node): void {
+      if (isFunctionDeclaration(node) && node.name && allowedCampaignFolds.has(checker.getSymbolAtLocation(node.name)!)) return;
       if (isCallExpression(node) && possibleMember(program, node.expression, names)) {
         const symbol = memberSymbol(checker, node.expression);
         if (symbol === registrySymbol) {

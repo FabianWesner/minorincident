@@ -1,3 +1,4 @@
+import { isLevelId } from '../../../src/sim/level/levelRegistry';
 import { levelAt, readLevelNumber } from '../../../src/sim/level/level';
 import { levelQa } from '../acceptance/levels/registry';
 import type { FollowerPaceSeed } from '../threat/followerPace';
@@ -49,9 +50,9 @@ let sourceFiles: string[] | undefined;
 /** The level that owns a source file: `src/levels/LN/**` or a basename starting with `lN`/`LN` (l4Perimeter.ts, L1Arc.ts). */
 export function levelOwner(path: string): RunnerLevel | null {
   const folder = /^src\/levels\/(L(?:10|[1-9]))\//.exec(path);
-  if (folder) return folder[1] as RunnerLevel;
+  if (folder && isLevelId(folder[1])) return folder[1];
   const name = /(?:^|\/)[lL](10|[1-9])(?![0-9])[^/]*$/.exec(path);
-  return path.startsWith('src/') && name ? (levelAt(readLevelNumber(Number(name[1]))!) as RunnerLevel) : null;
+  return path.startsWith('src/') && name ? (levelAt(readLevelNumber(Number(name[1]))!) ?? null) : null;
 }
 /**
  * Receipt identity. Without a level: the whole game source (src, layouts). With a level, per layer:

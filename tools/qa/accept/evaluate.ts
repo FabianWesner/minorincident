@@ -2,7 +2,6 @@ import type { NativeRow, NativeRequirement } from '../acceptance/levels/evaluati
 import type { NativeReceipt } from './probe';
 import type { PhaseReceipt } from './census';
 import type { CombatTarget } from '../acceptance/targets';
-import type { RunnerLevel } from '../../sim-runner/levels';
 import { levelRows, levelQa, levelQaPackages } from '../acceptance/levels/registry';
 import { evaluateSharedRows } from './sharedRows';
 import { levelIds } from '../../../src/sim/level/level';
@@ -95,7 +94,7 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
     add,
     number,
   });
-  levelRows[receipt.level as RunnerLevel]({
+  levelRows[receipt.level]({
     receipt,
     add,
     number,

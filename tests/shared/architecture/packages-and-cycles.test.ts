@@ -121,3 +121,18 @@ test('registry scanner rejects r20 reduce searches without a declaration', () =>
       expect(violations.some(violation => violation.startsWith(`${file}:`)), `${file}: ${expression}`).toBe(true);
   }
 });
+
+test.each(['levelPackages().find(pkg => pkg.campaign.finaleContribution)?.campaign.finaleContribution?.()', 'levelPackages().map(pkg => pkg.campaign.finaleContribution)', 'levelPackages().map(pkg => { const { finaleContribution } = pkg.campaign; return finaleContribution; })'])('Campaign cannot directly read a declared campaign supplier: %s', expression => {
+  const registryPath = resolve('src/sim/level/levelRegistry.ts');
+  const consumerPath = resolve('src/sim/progression/Campaign.ts');
+  const sources = new Map([
+    [registryPath, 'export interface LevelCampaign { finaleContribution?: () => void } export interface LevelPackage { campaign: LevelCampaign } export function levelPackages() { return [] as Readonly<LevelPackage>[]; }'],
+    [consumerPath, `import { levelPackages } from '${registryPath}'; export function finaleRoster() { return ${expression}; }`],
+  ]);
+  const host = ts.createCompilerHost({});
+  const original = host.getSourceFile.bind(host);
+  host.getSourceFile = (file, language, onError) => sources.has(file) ? ts.createSourceFile(file, sources.get(file)!, ts.ScriptTarget.Latest, true) : original(file, language, onError);
+  host.fileExists = file => sources.has(file) || ts.sys.fileExists(file);
+  const program = ts.createProgram([...sources.keys()], { types: [], lib: ['lib.es2019.d.ts'], allowJs: true, moduleResolution: ts.ModuleResolutionKind.Node10 }, host);
+  expect(registrySearchViolations(process.cwd(), program).some(violation => violation.startsWith(`${consumerPath}:`))).toBe(true);
+});

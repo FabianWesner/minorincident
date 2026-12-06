@@ -20,7 +20,7 @@ export function registerLevels(all: Readonly<{ [Id in LevelId]: LevelPackage<Id>
 }
 
 export function isLevelId(id: unknown): id is LevelId {
-  return typeof id === 'string' && (levelIds as readonly string[]).includes(id);
+  return typeof id === 'string' && (levelIds as unknown as readonly string[]).includes(id);
 }
 
 export function parseLevelId(id: unknown): LevelId {
@@ -47,13 +47,19 @@ export function levelPackageOf(id: string | null | undefined): LevelPackage | un
 }
 
 /** Resolve a declared single-supplier package member for one of its declared readers. */
-export function declaredSupplier<K extends keyof typeof levelSeams.packageMembers>(member: K, reader: LevelId): LevelPackage[K] | undefined {
-  const seam = levelSeams.packageMembers[member];
+type CampaignMember = keyof typeof levelSeams.controllerContracts.LevelCampaign.memberOwners;
+type DeclaredMember = keyof typeof levelSeams.packageMembers | CampaignMember;
+type DeclaredValue<K extends DeclaredMember> = K extends CampaignMember
+  ? LevelPackage['campaign'][K & keyof LevelPackage['campaign']]
+  : K extends keyof LevelPackage ? LevelPackage[K] : never;
+export function declaredSupplier<K extends DeclaredMember>(member: K, reader: LevelId): DeclaredValue<K> | undefined {
+  const campaignMember = member in levelSeams.controllerContracts.LevelCampaign.memberOwners;
+  const seam = campaignMember ? levelSeams.controllerContracts.LevelCampaign.memberOwners[member as CampaignMember] : levelSeams.packageMembers[member as keyof typeof levelSeams.packageMembers];
   const readers: readonly number[] | undefined = 'readingLevels' in seam ? seam.readingLevels : undefined;
   if (readers && !readers.includes(levelNumber(reader))) return undefined;
-  const suppliers = levelPackages().filter(candidate => candidate[member] !== undefined);
+  const suppliers = levelPackages().filter(candidate => (campaignMember ? candidate.campaign[member as keyof typeof candidate.campaign] : candidate[member as keyof LevelPackage]) !== undefined);
   if (suppliers.length !== 1) throw new Error(`Expected exactly one ${String(member)} supplier; found ${suppliers.length}`);
   const owners: readonly number[] = seam.levels;
   if (!owners.includes(levelNumber(suppliers[0].id))) throw new Error(`Undeclared ${String(member)} supplier: ${suppliers[0].id}`);
-  return suppliers[0][member] as LevelPackage[K] | undefined;
+  return (campaignMember ? suppliers[0].campaign[member as keyof LevelPackage['campaign']] : suppliers[0][member as keyof LevelPackage]) as DeclaredValue<K>;
 }

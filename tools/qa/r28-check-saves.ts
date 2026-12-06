@@ -9,7 +9,6 @@ import { gunzipSync } from 'node:zlib';
 import { parseArgs } from 'node:util';
 import { basename, resolve } from 'node:path';
 import { decodeSave, migrate, validateSave } from '../../src/sim/progression/Save';
-import { type RunnerLevel } from '../sim-runner/levels';
 import { loadLevel } from '../sim-runner/load';
 
 const { values, positionals } = parseArgs({
@@ -49,7 +48,8 @@ for (const f of files) {
   });
   if (!values['no-resume']) {
     try {
-      const level = levelAt(save.unlockedLevel) as RunnerLevel;
+      const level = levelAt(save.unlockedLevel);
+      if (!level) throw new Error(`Invalid saved level: ${save.unlockedLevel}`);
       const world = await loadLevel(level, 1, save);
       try {
         if (save.levelResume) world.systems.missions!.loadResume(save.levelResume);

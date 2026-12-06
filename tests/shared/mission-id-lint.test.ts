@@ -1,6 +1,6 @@
 /** Mission-owned IDs must not leak into shared systems, regardless of the access form. */
 import { ESLint } from 'eslint';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from 'vitest';
@@ -138,6 +138,7 @@ test('a reference from another package does not change ID ownership', async () =
     symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'dir');
     copyFileSync('eslint.config.js', join(root, 'eslint.config.mjs'));
     mkdirSync(join(root, 'tools/qa'), { recursive: true });
+    cpSync('tools/lint', join(root, 'tools/lint'), { recursive: true });
     copyFileSync('tools/qa/levelPathRoots.ts', join(root, 'tools/qa/levelPathRoots.ts'));
     mkdirSync(join(root, 'src/sim/level'), { recursive: true });
     copyFileSync('src/sim/level/crossLevelFields.json', join(root, 'src/sim/level/crossLevelFields.json'));

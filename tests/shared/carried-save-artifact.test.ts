@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { test, expect } from 'vitest';
-import { levelIds } from '../../src/sim/level/level';
+import { levelsAfterFirst } from '../../src/sim/level/level';
 import { carriedSaveArtifactFor } from '../../tools/qa/acceptance/carriedSaveArtifact';
 import { carriedSaveArrivalResult } from '../../tools/qa/acceptance/levels/L7/carriedSaveProof';
 
 test('every carried-save artifact references the moved shared producer', () => {
-  for (const id of levelIds.slice(1)) {
+  for (const id of levelsAfterFirst()) {
     expect(existsSync(carriedSaveArtifactFor(id).producerTool), `${id} producer tool`).toBe(true);
   }
 });

@@ -1,5 +1,4 @@
 import { levelQa } from './acceptance/levels/registry';
-import type { RunnerLevel } from '../sim-runner/levels';
 import { parseLevelId } from '../../src/sim/level/levelRegistry';
 /** Production-level Rapier perimeter sweep: walk and drive at both ends and
  * the middle of every constant-height boundary run, including streamed levels. */
@@ -18,7 +17,7 @@ const counterproof = process.env.BOUNDS_COUNTERPROOF === '1';
 const tier = process.env.BOUNDS_TIER ?? 'low';
 if (tier !== 'low' && tier !== 'high') throw new Error('BOUNDS_TIER must be low or high');
 for (const level of levels) {
-  const margin = levelQa(level as RunnerLevel).diagnostics.boundsMargin;
+  const margin = levelQa(level).diagnostics.boundsMargin;
   const w = await loadLevel(level, 1, tier);
   const row = {
     level,

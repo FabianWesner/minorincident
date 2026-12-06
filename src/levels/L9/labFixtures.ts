@@ -1,8 +1,7 @@
-import { levelNumber, previousLevelNumber } from '../../sim/level/level';
 /** Owns this level's Scene Lab crossing fixture: the crash approach or the full hand-over drive. */
 import { emptyInput } from '../../core/InputFrame';
 import { SimPhase } from '../../core/EventBus';
-import { precedingCampaignEntry } from '../../sim/progression/Campaign';
+import { enterLevel, precedingCampaignEntry } from '../../sim/progression/Campaign';
 import { applyCampaign } from '../../sim/progression/apply';
 import { completeCampaignLevel } from '../../sim/progression/carryover';
 import type { LabFixtureHost, LabFixtureSpec } from '../../sim/level/labFixture';
@@ -29,8 +28,7 @@ export function setupFixture(world: SimWorld, spec: LabFixtureSpec, host: LabFix
   } else def.anchors[crossingScene.start] = { ...def.anchors[crossingScene.approach] };
   if (crash.handover) {
     const save = precedingCampaignEntry('L9');
-    save.completedLevels = previousLevelNumber(levelNumber('L9'));
-    save.unlockedLevel = levelNumber('L9');
+    enterLevel(save, 'L9');
     applyCampaign(world, save);
     world.events.on('level.completed', e => {
       if (e.type === 'level.completed') completeCampaignLevel(save, 'L9', e.result, world);

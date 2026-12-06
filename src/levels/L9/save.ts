@@ -3,7 +3,7 @@
  * older builds and the validation that runs before any physics body is rebuilt from it.
  */
 import { catalog } from '../../data/actions/catalog';
-import type { CampaignSave } from '../../sim/progression/Campaign';
+import { recordAtLevel, recordUnlockedAt, unlockAfterRecord, type CampaignSave } from '../../sim/progression/Campaign';
 import { validTransport } from '../../sim/progression/Save';
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -70,7 +70,7 @@ function migrateCrash(raw: Record<string, unknown>): Record<string, unknown> {
   // Retired pre-finale breakdown saves retain their position, roster and zero durability.
   if (
     record(raw) &&
-    raw.unlockedLevel === 9 &&
+    recordUnlockedAt(raw, 'L9') &&
     record(raw.l9Crash) &&
     record(raw.l9Crash.state) &&
     raw.l9Crash.state.phase === 'driving' &&
@@ -86,13 +86,12 @@ function migrateCrash(raw: Record<string, unknown>): Record<string, unknown> {
   }
   // S6 saves written after the crawl had no L10 transaction yet. Commit the same reset on load.
   // PO 2026-11-19: the reset is unarmed (fists); the axe joins the lost arsenal history.
-  if (record(raw) && raw.completedLevels === 9 && raw.unlockedLevel === 9 && validCrash(raw.l9Crash) && strings(raw.ownedActions)) {
+  if (record(raw) && recordAtLevel(raw, 'L9') && validCrash(raw.l9Crash) && strings(raw.ownedActions)) {
     const crash = raw.l9Crash as NonNullable<CampaignSave['l9Crash']>;
     if (crash.state.finished) {
       const transport = validTransport(raw.transport) ? (raw.transport as NonNullable<CampaignSave['transport']>) : null;
-      const out = {
+      const out: Record<string, unknown> = {
         ...raw,
-        unlockedLevel: 10,
         ownedActions: ['weapon.fists', ...raw.ownedActions.filter(id => catalog[id]?.category === 'ability')],
         racks: { LEFT: ['weapon.fists'], RIGHT: ['weapon.fists'] },
         selectedAction: 'weapon.fists',
@@ -105,6 +104,7 @@ function migrateCrash(raw: Record<string, unknown>): Record<string, unknown> {
           shelteredPassengers: transport?.occupants.filter(e => e.id !== 1 && !e.companion) ?? [],
         },
       } as Record<string, unknown>;
+      unlockAfterRecord(out, 'L9');
       delete out.l9Crash;
       delete out.transport;
       delete out.pending;

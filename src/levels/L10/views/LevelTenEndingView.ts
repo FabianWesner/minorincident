@@ -432,7 +432,7 @@ export class LevelTenEndingView extends Group {
   }
   private async prepare(): Promise<void> {
     const save = this.world.systems.progression?.campaign;
-    const roster = save ? (finaleRoster(save) ?? []) : [];
+    const roster = save ? (finaleRoster(save, 'L10') ?? []) : [];
     const named = ['mia', 'rosa', 'dale', 'okafor']
       .map(key => roster.find(e => e.civilian?.survivor?.key === key && isHealthySurvivor(e)))
       .filter(e => !!e);
