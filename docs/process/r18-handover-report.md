@@ -29,4 +29,4 @@ None for this simulation and save-only change.
 
 ## Delivery state
 
-The worktree is `lane/r18-handover`, based on `origin/main` at `3b0b59cc`. `git merge origin/main` was attempted and is a no-op by ancestry, but Git could not create `.git/worktrees/r18-handover/ORIG_HEAD.lock` (`Operation not permitted`). The sandbox grants write access to the worktree but read-only access to `.git`, so staging and committing are expected to be blocked. The orchestrator must commit the listed worktree changes and this report after the sandbox handoff.
+The worktree is `lane/r18-handover`, based on `origin/main` at `3b0b59cc`. `git merge origin/main` was attempted and is a no-op by ancestry; Git could not create `.git/worktrees/r18-handover/ORIG_HEAD.lock` (`Operation not permitted`). Explicit-path staging and commit did succeed. Commit: `6738033b` (this report is amended into the final commit).
