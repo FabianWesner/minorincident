@@ -9,22 +9,24 @@
 
 ## Verification
 
-- `npx tsc --noEmit -p tsconfig.json`: passed before the core brand relocation; rerun required.
-- `npx tsc --noEmit -p tsconfig.sim.json`: passed before the core brand relocation; rerun required.
-- `npm run -s lint`: failed with 37 errors, including pre-existing self-ID checks across level packages and two `qaSpots.ts` numeric-identity errors. No lint rules were changed.
-- `npx tsx tools/qa/lint-ratchet.ts`: not reached because lint failed.
-- `npx vitest run tests/shared/architecture`: first run failed on `content → sim/missions` introduced by the brand import. The definition was moved to `src/core/ids.ts`; architecture suite needs rerun.
-- Focused engine tests, full remote engine/shared suite, sequential fingerprint halves, and merge from `origin/main`: not yet run.
-- No fingerprint fixture changes.
+- Both TypeScript projects pass (`tsconfig.json`, `tsconfig.sim.json`).
+- Full architecture directory: 13 files, 75 tests pass.
+- Sandbox assembly and navigation: 2 files, 4 tests pass. Audio plus sandbox assembly: 2 files, 10 tests pass.
+- Sandbox assembly uses the real Scene Lab builder and its default `scene-lab` composition, asserts `world.level === null`, no mission, and no campaign application even with a supplied campaign save. Scenario loading and typed package lookup have assertions in the same case.
+- Full remote engine/shared run: 428 passed, 4 timeouts. All four files passed sequential remote reruns with one worker and unchanged timeouts: l4-contact (11 tests, 277 s file duration), navigation (4), level-owned-reads (11), runtime-field-owners (1). Both strict-full fingerprint halves pass 30/30, sequentially: 60/60 identical. No fixture changes.
+- Lint and ratchet flag three debug-name `startsWith` calls after the scenario union gained LevelId. These are string prefix checks, not campaign positions. Reported to the orchestrator/positions lane; the excluded lint implementation must distinguish them. Final lint and ratchet both report exactly 3 errors and 118 warnings; the two unused audio variables from the refactor were removed and focused audio lint passes.
+- `git merge origin/main`: already up to date. Implementation commit: `f5549edc`.
+
+## Design
+
+This changes identity types and reads through the existing world binding; it introduces no level-specific field, policy, seam or behaviour conversion. The one SandboxMissionId definition moved to core to preserve package dependency direction; mission types retain the existing export. The new navigation boundary accepts untyped inputs only at the registry. The campaign-only event path calls nextLevel directly after its existing guard. The playtest registry iterates typed campaign ids for predecessor navigation.
 
 ## Browser QA needed
 
-- Scene Lab: load `scene-lab` and verify the lab composition assembles with `world.level === null` and without campaign mission/effects.
-- Smoke: `npm run test:smoke`.
-- Scene Lab gate: `npm run scene:gate`.
+- `npm run scene:gate` (all campaign production fixtures, high and low, since shared LevelSceneViews binding changed).
+- `npm run test:smoke` (headless; at most 2 Playwright workers).
+- Scene Lab sandbox: `npx tsx tools/scenelab/cli.ts specs/scenes/catalog/ped-newchars-idle-1.json`; crowd/onboarding/audio regression: `npm run scene:catalog -- --filter 'ped-*'`.
 
-## Remaining
+## Remaining gate issue
 
-- Add the requested `tests/engine` `assembleLevel` labFixture (`compositionId: 'scene-lab'`) sandbox case and verify the no-campaign-effects invariant.
-- Rerun typechecks, fix/reconcile lint findings within lane scope, run the common gate including remote suite and fingerprint halves, and merge `origin/main` before final gate.
-- Commit with explicit paths on `lane/r24-sandbox` after verification. A Git operation failed with `.git/worktrees/r24-sandbox/index.lock: Operation not permitted`; the workspace currently retains the edits but no commit was created.
+The three lint errors require the positions lane's guard fix (qaSpots.ts:53/59 and CrowdView.ts:109). The common gate is therefore NOT passing yet. No guard syntax workaround or excluded-file edit was made. Git access was restored and work is committed on lane/r24-sandbox.

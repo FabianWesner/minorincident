@@ -429,7 +429,6 @@ export class AudioEventMapper {
     if (event.type === 'dialogue' || event.type === 'dialogue.line') {
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
       this.host.graph.duck('radio', t, duration);
-      const level = this.host.level();
       const quietDb = levelConfig(this.host.world.level).audio.quietDb;
       this.host.play('dialogue.radio', { position, gain: quietDb !== undefined ? dbGain(quietDb) : 1 });
       this.host.caption(event.text, position, duration);

@@ -150,7 +150,7 @@ export class AudioService implements Lifecycle {
       ring: (position, radius) => this.feedback.ring(position, radius),
       haptic: kind => this.haptic(kind),
       musicIntensity: input => this.musicIntensity(input),
-      stinger: (kind, level) => this.stinger(kind, level),
+      stinger: kind => this.stinger(kind),
       pickupFanfare: actionId => this.pickupFanfare(actionId),
     });
     try {
@@ -247,7 +247,7 @@ export class AudioService implements Lifecycle {
     for (const bed of ambienceTiers[tier].beds) this.loop(`bed:${bed}`, `bed.${bed}`, { gain: tier === 5 ? dbGain(-16) : 1 });
   }
   private get hasScore(): boolean {
-    return !!levelMusic(this.world.scenario);
+    return !!levelMusic(this.world.level?.id);
   }
   set(patch: Partial<AudioSettings>, persist = true): void {
     const accepted: Partial<AudioSettings> = {};
@@ -547,7 +547,7 @@ export class AudioService implements Lifecycle {
       this.score.setPeak(this.music.peak);
       if (this.music.peak && t - this.lastPeakStinger > 20) {
         this.lastPeakStinger = t;
-        this.stinger('elite', this.level);
+        this.stinger('elite');
       }
     }
     const transition = this.music.pending ??
@@ -576,7 +576,7 @@ export class AudioService implements Lifecycle {
       }
     }
   }
-  private stinger(kind: string, level: string): void {
+  private stinger(kind: string): void {
     if (this.storyGated && !this.storyScore) return;
     const t = this.context.currentTime;
     if (kind === 'twist') {
