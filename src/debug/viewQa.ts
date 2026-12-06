@@ -30,7 +30,7 @@ export function installViewProbes(params: URLSearchParams): void {
 export function createViewQa(params: URLSearchParams): ViewQa {
   const testMode = params.get('test') === '1';
   const dpr = params.get('dpr');
-  const wideFraming = params.get('l10cam')?.split(',').map(Number);
+  const wideFraming = params.get('cameraFrame')?.split(',').map(Number);
   return {
     testMode,
     dpr: dpr === null ? null : Number(dpr),

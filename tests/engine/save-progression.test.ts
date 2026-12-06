@@ -1012,10 +1012,10 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
     expect(transfer.stationOccupants).toEqual(metro.stationOccupants);
     completeCampaignLevel(transfer, 'L6', { ...result, rescued: 2, escapedSurvivors: escaped } as never, fakeWorld(transfer.racks));
     expect(transfer.results?.L6).not.toHaveProperty('escapedSurvivors');
-    expect(level7Preset(transfer).l6EscapedSurvivors).toEqual(escaped);
+    expect(level7Preset(transfer).handedOverSurvivors).toEqual(escaped);
     completeCampaignLevel(transfer, 'L7', { ...result, rescued: 2, survivors: ['dale', 'rosa'], escapedSurvivors: escaped, companion: metro.rescuedSurvivors![2] } as never, fakeWorld(transfer.racks));
     expect(transfer.results?.L7).not.toHaveProperty('companion');
-    expect(level8Preset(transfer).l7EscapedSurvivors).toEqual(escaped);
+    expect(level8Preset(transfer).handedOverSurvivors).toEqual(escaped);
     expect(level8Preset(transfer).l7Companion).toEqual(metro.rescuedSurvivors![2]);
     completeCampaignLevel(transfer, 'L8', { ...result, rescued: 2, escapedSurvivors: escaped } as never, fakeWorld(transfer.racks));
     expect(transfer.results?.L8).not.toHaveProperty('escapedSurvivors');

@@ -307,8 +307,8 @@ export interface LevelAllyHooks {
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
-  /** The actor roster this level handed over to the finale; undefined contributes no roster. The highest level number
-   *  with a contribution wins (the shared campaign carry-in reads it through `finaleRoster`). */
+  /** The actor roster this level hands to the next campaign entry; undefined contributes no roster.
+   * Finale selection uses the highest level number with a contribution. */
   handedOverSurvivors?(save: CampaignSave): readonly EntitySnapshot[] | undefined;
   /** Racks per side at this level's start. */
   readonly rackSize: number;

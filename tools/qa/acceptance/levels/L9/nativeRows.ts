@@ -19,7 +19,7 @@ export const nativeRows: NativeRow[] = [
     ].map(clause => ({ clause, policy: 'streaming-physical' })),
   ],
   [91, 'L9-01', [{ clause: 'physical carried start control and reviewed occupants', policy: 'real-input-webgl2' }]],
-  [92, 'L9-08', [{ clause: 'actual crossing transaction into L10', policy: 'controlled-fixture' }]],
+  [92, 'L9-08', [{ clause: 'actual crossing transaction into the following campaign level', policy: 'controlled-fixture' }]],
   [
     93,
     'L9-02',

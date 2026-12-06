@@ -1,8 +1,10 @@
-// Generates the E23 Scene Lab specs (specs/scenes/qa-l5-*.json). Run: node tools/qa/acceptance/levels/L5/gen-scenes.mjs
+// Generates the E23 Scene Lab specs (specs/scenes/qa-l5-*.json). Run: node --import tsx tools/qa/acceptance/levels/L5/gen-scenes.mjs
 import { writeFileSync } from 'node:fs';
+import { campaignNeighbor } from '../../campaignOrder.ts';
 
 const out = (name, spec) => writeFileSync(`specs/scenes/${name}.json`, JSON.stringify({ name, ...spec }, null, 1) + '\n');
 const L5 = { ground: 'district', time: 'sunset', tier: 5, clipping: { ignoreFoliage: true } };
+const precedingLevel = campaignNeighbor('L5', -1);
 const crop = (level, [x, z], r) => ({
   level,
   district: 'D-FAIR',
@@ -21,12 +23,12 @@ const pairs = {
 };
 for (const [key, p] of Object.entries(pairs)) {
   const camera = { mode: 'pose', position: [p.at[0] + p.offset[0], p.offset[1], p.at[1] + p.offset[2]], target: [p.at[0], 0, p.at[1]] };
-  out(`qa-l5-pair-${key}-l4`, {
-    note: `E23 recognition (AC18): ${p.note} in L4 (clean, intact), the pair camera pair-${key}; compare with qa-l5-pair-${key}-l5.`,
+  out(`qa-l5-pair-${key}-${precedingLevel.toLowerCase()}`, {
+    note: `E23 recognition (AC18): ${p.note} in the clean, intact predecessor, the pair camera pair-${key}; compare with qa-l5-pair-${key}-l5.`,
     ground: 'district',
     time: 'clear-afternoon',
     tier: 0,
-    layout: crop('L4', p.at, p.r),
+    layout: crop(precedingLevel, p.at, p.r),
     clipping: { ignoreFoliage: true },
     camera,
     actors: [{ id: 'courier', kind: 'courier', at: p.stand ?? p.at, yaw: 0, state: 'idle' }],

@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright';
 import { dodgeWalkKeys } from '../../../../playtest/input';
+import { precedingCampaignLevels } from '../../campaignOrder';
 import type { Body, Eyes } from '../../../../playtest/eyes';
 
 /** Selects the visible arena telegraph that calls for a physical sidestep. */
@@ -39,13 +40,14 @@ export async function sidestep(
 
 /** Installs the L7-to-L8 calm handover observer. */
 export async function installHandover(page: Page): Promise<void> {
-  if (process.env.PLAYTEST_HANDOVER_AUDIT === '1')
+  if (process.env.PLAYTEST_HANDOVER_AUDIT === '1') {
+    const predecessor = JSON.stringify(precedingCampaignLevels('L8', 1)[0]);
     await page.addInitScript(`window.__playtestHandoverAudit = []; (() => {
-    let sawL7=false,start=null,done=false;
+    let sawPrevious=false,start=null,done=false;
     const visible=e=>!!e&&!e.hidden&&e.offsetParent!==null,q=id=>document.querySelector('[data-testid="'+id+'"]');
     const frame=now=>{const g=window.__SCENE__?.game;
-      if(g?.world.scenario==='L7'&&g.world.systems.missions?.state.phase==='playing') sawL7=true;
-      if(sawL7&&!done&&g?.world.scenario==='L8'&&!g.loading&&!g.clock.paused&&g.world.systems.missions?.state.phase==='playing'){
+      if(g?.world.scenario===${predecessor}&&g.world.systems.missions?.state.phase==='playing') sawPrevious=true;
+      if(sawPrevious&&!done&&g?.world.scenario==='L8'&&!g.loading&&!g.clock.paused&&g.world.systems.missions?.state.phase==='playing'){
         start??=now;const text=q('objective-text')?.textContent??'',pin=visible(q('minimap-objective')),marker=visible(q('mission-marker'));
         const breached=!!g.world.systems.missions.state.states.breached;
         const sample={elapsedMs:now-start,tick:g.world.tick,text,pin,marker,breached};
@@ -53,6 +55,7 @@ export async function installHandover(page: Page): Promise<void> {
         if(!previous||now-start-previous.elapsedMs>=500||breached){window.__playtestHandoverAudit.push(sample);if(breached)done=true;}
       } requestAnimationFrame(frame);};requestAnimationFrame(frame);
   })();`);
+  }
 }
 
 /** Writes and evaluates the calm handover receipt. */

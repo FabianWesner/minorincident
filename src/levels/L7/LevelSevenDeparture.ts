@@ -340,7 +340,7 @@ export class LevelSevenDeparture {
       ...w.systems.missions?.state.stats,
       rescued: escaped.length,
       companion: structuredClone([...w.entities.iterate()].find(e => e.companion)),
-      survivors: escaped.map(e => e.civilian?.survivor?.key ?? `survivor-${e.id}`),
+      evacueeKeys: escaped.map(e => e.civilian?.survivor?.key ?? `survivor-${e.id}`),
       escapedSurvivors: escaped,
     };
   }

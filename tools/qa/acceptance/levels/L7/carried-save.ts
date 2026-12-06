@@ -58,6 +58,6 @@ atomicJson(`docs/reports/fix51-r10c/${target}-carried-save-provenance.json`, {
     .update(readFileSync(new URL(import.meta.url)))
     .digest('hex'),
   method:
-    'Start at the authored L5-default boundary, complete mortal L5 and L6 with ordinary native policies, and call production completeCampaignLevel on each actual result. No invented roster or actor relocation. These are native-generated progressed saves, not a physical L1–L6 campaign claim.',
+    'Start at the authored preceding-level boundary, complete the two previous campaign levels with ordinary native policies, and call production completeCampaignLevel on each actual result. No invented roster or actor relocation. These are native-generated progressed saves, not a physical full-campaign claim.',
   rows,
 });

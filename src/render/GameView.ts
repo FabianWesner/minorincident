@@ -613,7 +613,7 @@ export class GameView implements Lifecycle {
       occlusion: this.occlusion,
     });
   }
-  /** The level's camera framing by position; QA builds accept `l10cam=<scale>,<fovDeg>` to compare wide framings. */
+  /** The level's camera framing by position; QA builds accept `cameraFrame=<scale>,<fovDeg>` to compare wide framings. */
   preset(name: string): void {
     this.cameraFrame.preset(name, { qa: this.qa, actors: this.actors, districts: this.districtScene, update: alpha => this.update(alpha) });
   }

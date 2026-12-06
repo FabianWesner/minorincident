@@ -297,10 +297,3 @@ export const l4Dressing: readonly L4Dressing[] = [
   // faces along the sacks so the covered run still reads as army cover.
   d('light', 'prop.light-tower', -22, 6.1, { yaw: PI }),
 ];
-
-/** Evacuees arrive from the police retreat; the appearance label is retained in campaign snapshots. */
-export const convoyEvacueeSeed = {
-  origin: 'L3-bus',
-  tier: 'average' as const,
-  arrival: { x: -26, z: -8 },
-};

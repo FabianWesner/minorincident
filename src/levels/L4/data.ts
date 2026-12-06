@@ -1,4 +1,6 @@
 export { l4Anchors } from './anchors';
+/** L4's arriving evacuees, with a neutral provenance label for the shared civilian snapshot. */
+export const convoyEvacueeSeed = { origin: 'retreat-bus', tier: 'average' as const, arrival: { x: -26, z: -8 } };
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { pedestrianLooks } from '../../data/npcs';
 import { armedCivilians, armyAllies } from '../../data/allyRoster';

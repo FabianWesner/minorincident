@@ -17,6 +17,7 @@ import { applyPopulationPolicy, type PopulationPolicy } from '../../sim/level/wo
 import { dAtan2 } from '../../core/deterministicMath';
 import { tickFields } from '../../core/ticks';
 import { raiseEscortAlarm, type EscortAlarmState } from '../../sim/npc/escortAlarm';
+import { campaignHandedOverSurvivors } from '../../sim/progression/Campaign';
 
 export interface L7EncounterState {
   started: boolean;
@@ -88,7 +89,7 @@ export class LevelSevenEncounters {
     w.systems.npcs!.civilians.outbreak = outbreak;
     // Outbreak initialization can configure the shared director; the level owns its cap.
     applyPopulationPolicy(population, l7Population);
-      const roster = carried ?? this.carried ?? w.systems.progression?.campaign?.l6EscapedSurvivors;
+      const roster = carried ?? this.carried ?? campaignHandedOverSurvivors(w.systems.progression?.campaign);
     // Quality thins infected, never the community that escaped L6. Standalone
     // entries have the same 24-person shelter group on every quality/path.
     const count = roster?.length ?? 24;

@@ -23,7 +23,7 @@ export const nativeRows: NativeRow[] = [
       ...[
         'actual cellar entrant roster',
         'decoded low-pass battle audible after barring',
-        'actual same-basement L5 handover',
+        'actual same-basement campaign handover',
         'reviewed visible companion in cellar',
       ].map(clause => ({ clause, policy: 'real-input-webgl2' })),
     ],

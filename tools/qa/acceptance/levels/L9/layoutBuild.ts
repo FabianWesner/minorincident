@@ -9,6 +9,7 @@ export const layoutBuildSpecs: LayoutBuildSpec[] = [
       'assets/kit.crossing-crash/model.glb',
       'tools/layouts/compress.ts',
     ],
-    terrainCommand: 'tools/qa/acceptance/levels/L9/build-terrain.ts',
+    terrainCommand: 'tools/assets/build-terrain.ts',
+    terrainArgs: ['--simplify-horizon'],
   }),
 ];

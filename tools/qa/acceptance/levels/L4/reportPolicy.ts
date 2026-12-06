@@ -21,7 +21,7 @@ export const reportPolicy: ReportPolicy = {
     'L4-09': 'Native line/fallback clocks and absence of opening-fight gameplay camera takeovers are measured at both qualities.',
     'L4-11':
       'Inspect visible HP chip/recoil and always-shown riot bar; add mortal full-health continuous-fire duel. Isolated frontal/flank TTK is measured.',
-    'L4-16': 'Isolated uninterrupted bar timing is measured; inspect entry roster, low-pass audibility and same-basement L5 handover.',
+    'L4-16': 'Isolated uninterrupted bar timing is measured; inspect entry roster, low-pass audibility and same-basement campaign handover.',
   },
   objectiveReviews: { 'L4-15': true, 'L4-02': true, 'L4-08': true },
   scopedReviews: {},

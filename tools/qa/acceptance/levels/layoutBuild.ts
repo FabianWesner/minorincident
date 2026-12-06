@@ -7,6 +7,7 @@ export interface LayoutBuildSpec {
   extraAssets: string[];
   prepareFiles: { path: string; value: unknown }[];
   terrainCommand: string | null;
+  terrainArgs: string[];
   legacyCanopy: boolean;
 }
 export function layoutSpec(id: string, order: number, overrides: Partial<LayoutBuildSpec> = {}): LayoutBuildSpec {
@@ -18,6 +19,7 @@ export function layoutSpec(id: string, order: number, overrides: Partial<LayoutB
     extraAssets: [],
     prepareFiles: [],
     terrainCommand: null,
+    terrainArgs: [],
     legacyCanopy: false,
     ...overrides,
   };

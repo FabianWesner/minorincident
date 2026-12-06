@@ -42,7 +42,7 @@ const population = groups.flatMap(group =>
     visibility: group.visibility,
     v2AtLaneBase: v2(before, asset),
     v2Current: v2(current, asset),
-    owner: previouslyOwnedModels.has(asset) ? 'L9; imported from main 904ae77a9' : v2(before, asset) ? 'already v2; skip' : 'L10 build',
+    owner: previouslyOwnedModels.has(asset) ? 'previous package; imported from main 904ae77a9' : v2(before, asset) ? 'already v2; skip' : 'finale build',
     states:
       asset === 'char.corgi' ? ['alive'] : asset.startsWith('inf.') ? ['alive', 'knockdown', 'recovery', 'corpse'] : ['alive', 'corpse'],
   })),
@@ -73,7 +73,7 @@ writeFileSync(
       authoredSlots,
       population,
       selection:
-        'All nine identities still rigid at the lane base fit the twelve-conversion limit: six shared runners are owned by L9, three Mega looks by this lane. No batch-3 remainder. Already-v2 Alpha looks, dog coats, couriers, companion and residents are retained and reviewed in the mixed crowd.',
+        'All nine identities still rigid at the lane base fit the twelve-conversion limit: six shared runners are owned by their previous package, three Mega looks by this lane. No batch-3 remainder. Already-v2 Alpha looks, dog coats, couriers, companion and residents are retained and reviewed in the mixed crowd.',
       lifecycle:
         'NPCs only emerge after cure release, which disables civilian grabs; no new turned identity can enter L10. Corpses retain the selected registered look. L10 begins alone after the crash: no carried survivor or passenger entities are imported.',
       ambientAndDressing:

@@ -8,6 +8,12 @@ import { runtimeFieldSeams } from './runtimeFieldSeams';
  */
 export const levelSeams = {
   runtimeFields: runtimeFieldSeams,
+  campaignEntries: {
+    finaleStart: {
+      sourceLevel: 8, destinationLevel: 10,
+      reason: 'L10 standalone entry starts from L8’s zoo campaign arsenal before the crossing strips it, retaining the rocket launcher in the lost-weapons history.',
+    },
+  },
   entityFields: {
     'infected.alphaSpecialStarted': { levels: [10], reason: 'L10 resets its pursuer attack cadence at scripted phase boundaries.' },
     'infected.specialCooldowns': { levels: [10], reason: 'L10 retains the cooldown of a pursuit attack cancelled during its telegraph.' },
@@ -114,27 +120,14 @@ export const levelSeams = {
   },
   /** Cross-level reads/writes of level-augmented fields that are genuine campaign hand-overs. */
   crossLevelFields: {
+    'CampaignLevelRecords.shelterEntry': { declaringLevel: 4, readingLevels: [5], writingLevels: [], reason: 'L5 resumes from the shelter doorway reached and persisted by L4.' },
     'LevelPackage.subwayExitView': { declaringLevel: 6, readingLevels: [7], writingLevels: [], reason: 'L6 hands its authored exit observation transform to L7 for the matching street-side view.' },
     'CampaignWorldRecords.level1': { declaringLevel: 1, readingLevels: [2], writingLevels: [], reason: 'The opening campaign record stores L1’s world state for the L2 rescue arrival.' },
-    'CampaignLevelRecords.shelterEntry': { declaringLevel: 4, readingLevels: [5], writingLevels: [], reason: 'L5 resumes from the shelter doorway reached and persisted by L4.' },
-    'Anchor.x': { declaringLevel: 4, readingLevels: [5], writingLevels: [], reason: 'L5 consumes the x coordinate of L4’s persisted shelter doorway.' },
-    'Anchor.z': { declaringLevel: 4, readingLevels: [5], writingLevels: [], reason: 'L5 consumes the z coordinate of L4’s persisted shelter doorway.' },
-    'Anchor.yaw': { declaringLevel: 4, readingLevels: [5], writingLevels: [], reason: 'L5 consumes the yaw of L4’s persisted shelter doorway.' },
     'CampaignLevelRecords.survivors': { declaringLevel: 5, readingLevels: [6, 9], writingLevels: [6], reason: 'L5’s survivor roster is carried into the subway and the later campaign transport.' },
     'CampaignLevelRecords.stationOccupants': { declaringLevel: 5, readingLevels: [6], writingLevels: [], reason: 'L6 receives the civilians stationed in L5’s metro.' },
     'CampaignLevelRecords.rescuedSurvivors': { declaringLevel: 5, readingLevels: [6], writingLevels: [], reason: 'L6 receives the civilians rescued during L5’s metro hand-over.' },
-    'CampaignLevelRecords.l6EscapedSurvivors': { declaringLevel: 6, readingLevels: [7], writingLevels: [], reason: 'L7 receives the group that escaped the subway exit.' },
-    'CampaignLevelRecords.l7EscapedSurvivors': { declaringLevel: 7, readingLevels: [8], writingLevels: [], reason: 'L8 receives the survivors carried out of the ruined city.' },
     'CampaignLevelRecords.l7Companion': { declaringLevel: 7, readingLevels: [8], writingLevels: [8], reason: 'L8 receives and carries forward the protected companion state from L7.' },
     'CampaignLevelRecords.crossingHandover': { declaringLevel: 9, readingLevels: [8, 10], writingLevels: [10], reason: 'The committed L9 crash hand-over prevents an L8 replay from replacing its transport and supplies L10’s axe-only continuation.' },
-    'CampaignLevelRecords.crossingHandover.applied': { declaringLevel: 9, readingLevels: [], writingLevels: [10], reason: 'L10 standalone entry reconstructs the committed crash hand-over normally supplied by L9.' },
-    'CampaignLevelRecords.crossingHandover.checkpoint': { declaringLevel: 9, readingLevels: [], writingLevels: [10], reason: 'L10 standalone entry reconstructs the committed crash hand-over normally supplied by L9.' },
-    'CampaignLevelRecords.crossingHandover.anchor': { declaringLevel: 9, readingLevels: [], writingLevels: [10], reason: 'L10 standalone entry reconstructs the committed crash hand-over normally supplied by L9.' },
-    'CampaignLevelRecords.crossingHandover.preCrashDurability': { declaringLevel: 9, readingLevels: [], writingLevels: [10], reason: 'L10 standalone entry reconstructs the committed crash hand-over normally supplied by L9.' },
-    'CampaignLevelRecords.crossingHandover.shelteredPassengers': { declaringLevel: 9, readingLevels: [], writingLevels: [10], reason: 'L10 standalone entry reconstructs the committed crash hand-over normally supplied by L9.' },
-    'CampaignLevelRecords.crossingHandover.lostWeapons': { declaringLevel: 9, readingLevels: [10], writingLevels: [10], reason: 'L10 validates the weapon set removed by L9’s mandatory crash.' },
-    'CampaignLevelRecords.crossingHandover.corgi': { declaringLevel: 9, readingLevels: [10], writingLevels: [], reason: 'L10 restores the companion carried through L9’s crash hand-over.' },
-    'CampaignLevelRecords.crossingHandover.researchCompanion': { declaringLevel: 9, readingLevels: [10], writingLevels: [], reason: 'L10 continues the research companion’s authored campaign hand-over from L9.' },
   },
   events: {
 
@@ -290,7 +283,7 @@ export const levelSeams = {
     LevelCampaign: {
       memberOwners: {
         admitsZeroHealthTransportActor: { levels: [9], reason: 'L9 validates an armoured transport at zero health only while it is on its authored vehicle floor.' },
-        handedOverSurvivors: { levels: [8, 9], reason: 'The highest level number with a contribution wins: L8 hands over its zoo escape roster and L9 its committed crossing passengers.' },
+        handedOverSurvivors: { levels: [6, 7, 8, 9], reason: 'Each campaign package can return its own departing survivor group through the neutral hand-over hook; finale selection uses the highest level contribution.' },
         rackSize: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Rack capacity per side the level's campaign starts with; the shared rack builder reads it." },
         startRack: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "The authored weapons each rack starts with; the shared rack builder reads it for a fresh or reset rack." },
         rackPickups: { levels: [1, 2, 3, 4, 5, 7, 10], reason: "Weapons placed in this level that can join its racks; the shared pickup flow adds them." },

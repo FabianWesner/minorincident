@@ -56,7 +56,7 @@ export interface ViewQa {
   readonly doorsFrozen: boolean;
   /** ?skin (other than 1) draws the rigid courier. */
   readonly skinnedCourier: boolean;
-  /** ?l10cam=<scale>,<fovDeg>: a QA override of the level's wide camera framing. */
+  /** ?cameraFrame=<scale>,<fovDeg>: a QA override of wide camera framing. */
   readonly wideFraming: readonly number[] | undefined;
   readonly renderer: RendererQa;
   readonly ui: UiQa;

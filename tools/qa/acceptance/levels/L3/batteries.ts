@@ -289,7 +289,7 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
           'L3-06',
           'calm squad following distance by member',
           followRange,
-          'PO 2026-11-30 (the L5-08 tolerance): every living officer is 3–6 m from the courier on ≥95 % of calm ticks, no out-of-band run longer than 2 s',
+          'PO 2026-11-30 published tolerance: every living officer is 3–6 m from the courier on ≥95 % of calm ticks, no out-of-band run longer than 2 s',
           report.squad && report.outcome === 'complete' && followRange.length > 0
             ? followRange.every(
                 member => member.samples > 0 && member.within3to6 / member.samples >= 0.95 && (member.maxBadRunTicks ?? 0) <= 120,

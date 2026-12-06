@@ -2,6 +2,7 @@ import { installEnclosureRoutine } from './enclosureRoutine';
 import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools } from './labApi';
+import { campaignHandedOverSurvivors } from '../../sim/progression/Campaign';
 /**
  * Level 8 zoo package: mission graph, layout preparation, campaign policy and the Mission adapter around the L8
  * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
@@ -178,7 +179,7 @@ export const levelEight: LevelPackage = {
   /** The zoo is the heaviest district: assembled while L7 loads, loaded behind a frozen picture. */
   shell: { heavyLoad: true },
   campaign: {
-    handedOverSurvivors: save => save.l8EscapedSurvivors,
+    handedOverSurvivors: save => save.handedOverSurvivors ?? save.l8EscapedSurvivors,
     saveRecord: { migrate: migrateL8SaveRecord, valid: validL8SaveRecord },
     rackSize: 4,
     /** The rocket launcher stays a limited special (L7/L8 only). */
@@ -189,12 +190,13 @@ export const levelEight: LevelPackage = {
     preset: level8Preset,
     carryIn: campaign => ({
       aftermath: null,
-      carriedSurvivors: campaign?.l7EscapedSurvivors,
+      carriedSurvivors: campaignHandedOverSurvivors(campaign),
       carriedCompanion: campaign?.l7Companion,
     }),
     /** The escape transport for the crossing. */
     recordCompletion: (save, _result, world) => {
       save.l8EscapedSurvivors = structuredClone(_result.escapedSurvivors ?? []);
+      save.handedOverSurvivors = structuredClone(_result.escapedSurvivors ?? []);
       const transport = l8Of(world.systems.missions)?.transferOrNull();
       if (transport) recordL8Transport(save, transport);
     },

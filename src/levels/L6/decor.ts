@@ -27,7 +27,7 @@ export const l6Camps = [47, 61, 100, 120, 141, 168, 191, 205, 225, 238].filter(x
 /** Belongings left on the retreat: low pieces along the wall half of each side walkway, camps, glass on the bed edge. */
 function subwayDecor(): Spot[] {
   const out: Spot[] = [],
-    rng = new Rng(624, 'look-l6-l9:tunnel');
+    rng = new Rng(624, 'look-l6:tunnel');
   const wallPieces = [
     'decay.dropped-belongings',
     'prop.trash-bags',
