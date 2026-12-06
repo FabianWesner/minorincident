@@ -416,7 +416,7 @@ test.each([
     'order.levelNumber(id) === 7', 'order.levelNumber(id) > 6',
     's[progressKey] > 4', 'Math.max(s.completedLevels, 4) === 4',
     '[4, 5].includes(s.completedLevels)', 'bounds.includes(s.completedLevels)', 'bounds.indexOf(s.completedLevels)', 'switch (s.completedLevels) { case 4: break; }',
-    's.completedLevels > FIVE', 's.completedLevels > fields.five', 'Number(mission.def.id.slice(1))', "Number(id.split('L')[1])", 'id.match(/\\d+/)', "id.slice(1) === '4'",
+    's.completedLevels > FIVE', 's.completedLevels > fields.five', 'Number(mission.def.id.slice(1))', 'Number(mission.state.id.slice(1))', "Number(id.split('L')[1])", 'id.match(/\\d+/)', "id.slice(1) === '4'",
     "`${'L'}${n}`", '`L` + n', "const prefix = 'L'; prefix + n", 'order.levelIds[4]', 'order.levelIds.at(4)',
     'armedRunBefore(5)', 'rewardedRunBefore(3, 2)', 'armedRun(5)', 'rewardedRun(3, 2)',
   ];
@@ -444,4 +444,16 @@ test('level identity rules fail closed when parser type information is absent', 
     expect(result.messages.filter(message => message.fatal)).toEqual([]);
     expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity' && message.message.includes('require TypeScript type information'))).toBe(true);
   }
+});
+
+test('owner bounds survive aliases of adjacent branded positions', async () => {
+  const eslint = fixtureLint();
+  const prelude = `import * as order from '${path.resolve('src/sim/level/level')}';
+    import { rackSize } from '${path.resolve('src/sim/progression/Campaign')}';
+    const id = 'L9'; const adjacent = order.previousLevelNumber(order.levelNumber(id));`;
+  const [allowed] = await eslint.lintText(prelude, { filePath: 'src/levels/L9/probe.ts' });
+  expect(allowed.messages.filter(message => ['typescript', 'level/no-shared-numeric-level-identity', 'level/no-cross-level'].includes(message.ruleId ?? ''))).toEqual([]);
+  const [foreign] = await eslint.lintText(`${prelude}
+    const foreign = order.previousLevelNumber(adjacent); rackSize(foreign);`, { filePath: 'src/levels/L9/probe.ts' });
+  expect(foreign.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity')).toBe(true);
 });

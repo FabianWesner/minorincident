@@ -443,13 +443,27 @@ const levelIds = {
         });
         const identity = node => levelId(typeOf(node)) || packageValue(typeOf(node));
         const levelIdRead = type => parts(type).some(part => part.isStringLiteral?.() && /^L\d+$/.test(part.value));
-        const positionTransform = node => {
-          if (node?.type !== 'CallExpression' || !levelNumber(typeOf(node))) return false;
-          const signature = checker.getResolvedSignature(typed(node));
-          return signature?.parameters.some(parameter => {
-            const declaration = parameter.valueDeclaration;
-            return declaration && ts.isParameter(declaration) && declaration.type && levelNumber(checker.getTypeFromTypeNode(declaration.type));
-          }) ?? false;
+        const idsSymbol = contractModule && checker.getExportsOfModule(contractModule).find(symbol => symbol.name === 'levelIds');
+        const idsType = idsSymbol && checker.getTypeOfSymbolAtLocation(idsSymbol, contractSource);
+        const ids = (idsType?.getProperties() ?? []).filter(property => /^\d+$/.test(property.name))
+          .sort((a, b) => Number(a.name) - Number(b.name)).map(property => checker.getTypeOfSymbolAtLocation(property, contractSource))
+          .filter(type => type.isStringLiteral?.()).map(type => type.value);
+        const ownerPosition = ids.indexOf(`L${owner}`) + 1;
+        const position = node => {
+          const values = [];
+          for (const part of parts(typeOf(node))) {
+            const marker = part.getProperties().find(property => property.declarations?.some(declaration =>
+              declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
+              ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelNumberBrand'));
+            if (!marker) return;
+            const tag = checker.getTypeOfSymbolAtLocation(marker, typed(node));
+            for (const identity of tag.isUnion?.() ? tag.types : [tag]) {
+              if (identity.flags & ts.TypeFlags.Null) values.push(0);
+              else if (identity.isStringLiteral?.() && ids.includes(identity.value)) values.push(ids.indexOf(identity.value) + 1);
+              else return;
+            }
+          }
+          return values;
         };
         const input = (node, seen = new Set()) => {
           if (!node || seen.has(node)) return false;
@@ -484,7 +498,10 @@ const levelIds = {
         return {
           CallExpression(node) {
             const result = typeOf(node), args = node.arguments;
-            if (owner && positionTransform(node) && args.some(positionTransform)) report(node);
+            if (owner && levelNumber(result)) {
+              const positions = position(node);
+              if (!positions?.length || positions.some(value => Math.abs(value - ownerPosition) > 1)) report(node);
+            }
             if (owner && collection(result)) report(node);
             if (owner && args.some(arg => collection(typeOf(arg)) || registry(typeOf(arg)))) report(node);
             if (levelNumber(result) && args.some(numeric)) report(node);
@@ -527,6 +544,10 @@ const levelIds = {
             if (node.parent?.type === 'AssignmentExpression' && node.parent.left === node) return;
             if (node.type === 'Identifier' && node.parent?.type === 'MemberExpression' && node.parent.property === node && !node.parent.computed) return;
             if (identity(node) && !own(node) && !input(node)) report(node);
+            if (levelNumber(typeOf(node))) {
+              const positions = position(node);
+              if (positions?.length === 1 && Math.abs(positions[0] - ownerPosition) > 1 && !input(node)) report(node);
+            }
           },
           Identifier(node) {
             const propertyName = node.parent?.type === 'MemberExpression' && node.parent.property === node && !node.parent.computed;

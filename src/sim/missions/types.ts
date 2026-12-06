@@ -123,7 +123,7 @@ export interface StepState {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelStates {}
 export interface MissionState extends LevelStates {
-  id: string;
+  id: AnyMissionDef['id'];
   phase: 'briefing' | 'playing' | 'cinematic' | 'retry' | 'result' | 'progression';
   volumes: boolean[];
   completedObjectives: string[];

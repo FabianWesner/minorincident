@@ -1,15 +1,15 @@
 # R22 types lane
 
-Status: WIP checkpoint requested by the orchestrator at the two-hour mark. Implementation is committed for recovery; final integration and gate work remain open.
+Status: implementation complete; the final repeat of the common gate is running. Main has been merged. Results below distinguish completed checks from the remaining live checks.
 
 ## Implementation
 
-- `LevelNumber` has a private unique-symbol brand. Registry ID/position conversion produces it; campaign progress, pending rewards, rack sizing, offers and position lookups require it. `LevelId` remains the registry's literal union. `levelPackage`, order helpers, prefetch and the other level-ID parameters accept that union. Raw save/CLI numbers are validated at the registry boundary.
+- `LevelNumber<Id>` has a private unique-symbol brand carrying its registry ID (or the initial null boundary). Registry ID/position conversion produces it; campaign progress, pending rewards, rack sizing, offers and position lookups require it. `LevelId` remains the registry's literal union. `levelPackage`, order helpers, prefetch and the other level-ID parameters accept that union. Raw save/CLI numbers are validated at the registry boundary. Adjacent position helpers preserve that ID tag through aliases, so a second step outside the owner’s allowed adjacent boundary is rejected without recognizing a nested call shape. `LevelPackage<Id>` preserves each package’s own literal ID, and the registry’s mapped type verifies key/ID agreement.
 - `CampaignOrder<T>` marks registry order separately from arbitrary caller-selected lists. Lint rejects numeric selection from that order by type, including aliases, computed members and derived arrays.
 - `rewardedRunBefore(ownId)` and `armedRunBefore(ownId)` replace the numeric preset builders. The fold visits every preceding package and observes its reward/direct-handover policy. L2 supplies `campaign.optionalPickup`; it is a weapon value with an absent-pickup default, declared in the seam catalogue, rather than a level flag. Armed presets retain the previous pickup timing, preserving seeded upgrade selection.
-- `MissionDef` defaults its ID to `LevelId`. Sandbox missions use a separate `SandboxMissionId` brand; the mission engine accepts the union through `AnyMissionDef`. Arbitrary strings cannot enter campaign mission definitions or registry lookups. The m8 probes read the actual `Mission.def.id` type.
+- `MissionDef` defaults its ID to `LevelId`. Sandbox missions use a separate `SandboxMissionId` brand; the mission engine accepts the union through `AnyMissionDef`. Arbitrary strings cannot enter campaign mission definitions or registry lookups. The m8 probes read the actual `Mission.def.id` and `Mission.state.id` types. Briefing/completion events retain that same campaign-or-sandbox identity union instead of widening it to string.
 - Guard tests build isolated in-memory TypeScript programs. They never write into `src`, and immutable dependency ASTs are reused to reduce repeated parsing. Injected imports and declarations are visible in the harness. Numeric bad-call assertions accept compiler diagnostics; residual identity assertions use typed lint.
-- Tests iterate registered IDs or use the registry's last boundary. The numeric identity rule covers `tests/**` except fixtures. JavaScript tools join the typed project with `allowJs`; identity rules fail closed without a parser program.
+- Tests iterate registered IDs or use the registry's last boundary. The numeric identity rule covers `tests/**` except fixtures. JavaScript tools join a dedicated typed project (`tsconfig.lint-js.json`) with `allowJs`; identity rules fail closed without a parser program. The project includes the actual JS implementation even where a neighboring `.d.mts` exists, including main’s pure L5 scene generator.
 
 ## Lint checks removed or replaced
 
@@ -17,7 +17,7 @@ Status: WIP checkpoint requested by the orchestrator at the two-hour mark. Imple
 | --- | --- |
 | Two named-export/API lists and the README API enumeration | No API list remains. Types identify positions, IDs, packages, compositions and registry order. |
 | Named `levelAt`/`levelPackage` calls with numeric arguments, folded arguments and index-offset call shapes | TS2345: `number` is not assignable to `LevelNumber` or `LevelId`. This also covers aliases and `o['levelAt']`. JavaScript tools enforce branded parameter assignability because they do not enable `checkJs`. |
-| Nested `nextLevel(nextLevel(...))` spelling | TS2345 for the optional intermediate result; any foreign ID produced in a level folder is also rejected by result type. |
+| Nested order-helper spelling | TS2345 for an optional ID passed directly to an ID-only helper. Foreign ID results are rejected by type. Branded scalar helpers retain the position’s ID through aliases; owner checks read that tag rather than nested-call syntax. |
 | Three campaign-helper names plus argument-shape inspection | Foreign ID results are rejected by type. The producer's name and argument spelling are irrelevant. |
 | `completedLevels`/`unlockedLevel` property-name, destructuring and alias lists | The private `LevelNumber` brand identifies the operand, including computed properties and aliases. |
 | `Number`/`parseInt`/unary-plus and slice/substring/replace enumerations | Argument-taking string operations on a typed level ID are rejected, covering split, match and string comparisons as well. |
@@ -35,29 +35,30 @@ Comparisons, switch cases, numeric collection operations, constant string constr
 
 These conversions either use declared campaign entries or take IDs as parameters from shared tools. They do not add one-level flags or per-file lint exemptions.
 
+## Main integration and guard performance
+
+- WIP recovery commit: `9e378996`, made immediately at the orchestrator’s two-hour checkpoint using explicit paths.
+- Main integration: `bd381b14` merges local main at `24a20ab8` (r22-registry). A fresh `git fetch origin main` confirms origin/main at `cdf93c98` is also an ancestor. The declared-supplier resolver, scanner and pure L5 scene generator from main are retained.
+- `levelOwnedReads.ts` caches immutable type metadata per TypeScript Program with a WeakMap. It does not cache ownership verdicts or seam permissions. This removes repeated traversal of the same type graph; the previously slow scan then passed all 11 assertions without increasing a timeout.
+- The mission-ID lint temp project copies the new campaign-entry catalogue alongside its config, so it tests the real configuration in isolation.
+- Relative to `24a20ab8`, the registry scanner, `declaredSupplier` implementation, `prepareLevelLayouts`, and `L7/hooks.ts` are unchanged. Lane changes in `levelRegistry.ts` are limited to public identity/order signatures and raw-value ID validation. Specs and reference assets were not edited.
+
 ## Verification
 
-- `git fetch origin main && git merge origin/main`: already up to date at `cdf93c98` before the common gate.
 - Both TypeScript projects pass: `npx tsc -p tsconfig.json --pretty false` and `npx tsc -p tsconfig.sim.json --pretty false`.
-- Lint: 0 errors, 118 warnings. Ratchet passes at `max-lines: 1`, `max-lines-per-function: 117`.
-- Focused preset/migration checks: 9 passed. The full in-memory probe suite passed 24/24; the strengthened m8/imported-member matrix passed all 8 scope cases.
-- Every R22-1 review shape is asserted in source level folders, TS/MJS level tools, shared source, TS/MJS/JS shared tools and test helpers. Tests also cover missing type information and actual compiler rejection of branded position arguments. Deleted `armedRun`/`rewardedRun` imports fail TS2305 (or the typed JS export check); replacement builders reject numeric arguments with TS2345.
-- Five initial combined architecture runs passed 70/70. Additional combined runs are being completed so five consecutive runs include the final strengthened m8 matrix.
-- Strict fingerprints: L1–L5 30/30 and L6–L10 30/30 identical (60/60 total). The baseline file is byte-identical to HEAD and has not been re-recorded.
-- The first remote engine/shared gate at four workers failed and ended with an unexpected worker exit. Affected files are being rerun individually, without timeout changes; navigation passes 4/4 in isolation. A final full gate at lower concurrency is pending.
-
-The registry scanner/declaredSupplier, prepareLevelLayouts, L7/hooks.ts, specs and reference assets were not edited. `levelRegistry.ts` changes are limited to public identity/order types and the raw-value ID predicate.
+- Final lint: 0 errors, 118 warnings. Ratchet passes at `max-lines: 1`, `max-lines-per-function: 117` (`/tmp/r22-final-lint.log`, `/tmp/r22-final-ratchet.log`).
+- The in-memory probe suite passed 25/25, including every R22-1 shape in source level folders, TS/MJS level tools, shared source, TS/MJS/JS shared tools and test helpers. The harness asserts that the prelude is clean before each bad expression; injected declarations/imports are visible. Missing type information is an error. Actual mission-ID reads and imported/as-const constants are included.
+- Invalid raw position arguments produce TS2345, including computed namespace calls. Deleted `armedRun`/`rewardedRun` imports produce TS2305 (or the typed JS export check); replacements require LevelId. Comparison, switch, collection and string-extraction probes fail typed lint because TypeScript permits those operations.
+- The alias regression was first run red (`/tmp/r22-alias-bound-red.log`), then passed after position tags replaced the nested-call check (`/tmp/r22-generic-number-probes.log`). The original 24-probe suite was already green before this additional regression.
+- Five consecutive complete merged architecture runs passed 70/70 in 13 files (`/tmp/r22-merged-arch-{1..5}.log`). Five final runs, now including the alias regression (71 tests), are running; run 1 passed.
+- Strict sequential fingerprints: merged L1–L5 passed 30/30 identical (`/tmp/r22-merged-fp-first.log`); L6–L10 is still running. The earlier complete lane run passed 60/60. The baseline has not been re-recorded. All final type-tag/annotation changes in `level.ts`, `Campaign.ts`, mission types and mission events produce byte-identical transpiled JavaScript to the merged commit.
+- The merged full remote gate passed **423/423 tests in 87/87 files**, exit 0, in 801.81 s (`/tmp/r22-merged-remote.log`). Command: `sh tools/remote/run.sh "$PWD" --env NODE_OPTIONS=--max-old-space-size=4096 -- npx vitest run tests/engine tests/shared --maxWorkers=2`. A final run with the alias regression is underway.
+- Earlier remote runs at four workers and then two workers/default heap failed under load. L4’s slow outside-wire test passed in isolation (11/11 file, 289.81 s) and subsequently in the complete merged gate. Missing temp-project catalogue data was fixed. No timeout was increased.
 
 ## Browser QA needed
 
-No rendering or level layout behavior changed. Browser listeners were not started for this lane. Optional UI/tool checks after a QA preview is available: `npm run test:smoke`; `npx tsx tools/qa/ab.ts --help`; `npx tsx tools/qa/carried-save.ts L5 L6 L7` for the moved producer (CPU simulation, writes its usual report artifacts).
+No rendering or level-layout behavior changed. Browser listeners were not started for this lane. Optional preview smoke after a QA preview is available: `npm run test:smoke`.
 
-Final fingerprint totals, remote results and commit evidence will replace the pending entries before completion.
+## Open checks at report update
 
-## WIP checkpoint
-
-- Current code passes both TypeScript projects and lint (0 errors, 118 warnings).
-- Multiple five-run combined architecture sequences passed 70/70 per run; final integration must repeat this after merging updated main.
-- The full remote gate at two workers finished with 421/423 tests passing (85/87 files); the two remaining failures need diagnosis. Isolated navigation, infected AI, save progression, and the ownership scan passed without timeout increases.
-- Main has advanced to r22-registry merge `24a20ab8`; merging that update and resolving shared guard/test conflicts is the next step.
-- At the three-hour limit, commit any remaining work and record unresolved items here. Do not claim completion until the common gate is green.
+Final five architecture runs; merged second fingerprint half; final remote engine/shared run. These are live verification tasks, not known implementation failures. Replace this paragraph with the exact final results before the lane ends, or retain the unresolved checks at the three-hour limit.

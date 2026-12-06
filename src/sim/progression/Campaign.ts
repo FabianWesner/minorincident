@@ -152,7 +152,7 @@ export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
   );
 }
 /** Save-seeded weighted sampling without replacement, isolated from combat RNG. */
-export function offer(save: CampaignSave, level = nextLevelNumber(save.completedLevels)): string[] {
+export function offer(save: CampaignSave, level: LevelNumber = nextLevelNumber(save.completedLevels)): string[] {
   const rng = new Rng(save.seed, `upgrade-offer-${level}`),
     pool = Object.values(upgrades).filter(d => eligible(save, d)),
     cards: string[] = [];
