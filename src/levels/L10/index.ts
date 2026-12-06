@@ -15,7 +15,8 @@ import { installNpcSystems } from '../../sim/root/npcSystems';
 import { installCureFire } from './fire';
 import { publishEncounterResidency } from './encounters/residency';
 import { cureRackCapacity, cureRackPickups } from './data/story';
-import { adoptLiveArsenal, unlockedAt } from '../../sim/progression/Campaign';
+import { adoptLiveArsenal } from '../../sim/progression/Campaign';
+import { boundaryOf } from '../../sim/progression/campaignBoundary';
 import { level10Preset } from './preset';
 import type { LevelController, LevelInteraction, LevelPackage, SnapshotSeam } from '../../sim/level/level';
 import type { Mission } from '../../sim/missions/Mission';
@@ -296,7 +297,7 @@ export const levelTen: LevelPackage<'L10'> = {
     liveSave(save, world, live) {
       const phase = world.systems.missions?.state.phase;
       if (phase === 'result' || phase === 'progression' || !!world.systems.missions?.state.result) delete save.levelResume;
-      else if (unlockedAt(save, 'L10') && save.crossingHandover && world.systems.missions?.state.checkpoint) {
+      else if (boundaryOf(save, 'L10') !== 'before' && save.crossingHandover && world.systems.missions?.state.checkpoint) {
         const progress = world.systems.progression?.campaign;
         if (progress) {
           adoptLiveArsenal(save, progress);

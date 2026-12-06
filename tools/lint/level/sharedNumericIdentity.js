@@ -104,7 +104,7 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
           if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && node.callee.property?.name === 'slice' &&
             levelIdRead(typeOf(node.callee.object)) && constant(node.arguments[0]) === 1) return true;
           if (node.type === 'MemberExpression' && node.property?.name === 'length') {
-            if (levelCollection(typeOf(node.object))) return true;
+            if (levelCollection(typeOf(node.object)) && !supplierSelection(node)) return true;
             const object = node.object;
             if (object.type === 'CallExpression' && object.callee.type === 'MemberExpression' && object.callee.object.name === 'Object' &&
               ['keys', 'entries', 'values'].includes(object.callee.property.name) && collection(typeOf(object.arguments[0]))) return true;

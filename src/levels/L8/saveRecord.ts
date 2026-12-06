@@ -1,5 +1,5 @@
 import { foldLegacyHandover } from '../../sim/progression/legacyHandover';
-import { recordCompletedAt } from '../../sim/progression/Campaign';
+import { boundaryOf } from '../../sim/progression/campaignBoundary';
 
 /** Upgrade a pre-F7 checkpoint seam: open doors were `[id, door]` tuples and the boarding record was wrapped as
  * `{ state, tick }`; the old seam carried its own `tick`, which the checkpoint's rebase no longer reads. */
@@ -42,7 +42,7 @@ export function migrateL8SaveRecord(raw: Record<string, unknown>): Record<string
     const nextInfected = { ...old }; delete nextInfected.breachApproach;
     return { ...actor, infected: nextInfected, levelActor: { ...levelActor, l8Gate: { leg: leg(old.breachApproach), ...l8Gate } } };
   };
-  const withHandover = foldLegacyHandover(raw, 'L8', 'l8EscapedSurvivors', recordCompletedAt(raw, 'L8'));
+  const withHandover = foldLegacyHandover(raw, 'L8', 'l8EscapedSurvivors', boundaryOf(raw, 'L8', 'stored') === 'completed');
   return migrate(withHandover) as Record<string, unknown>;
 }
 
