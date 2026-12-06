@@ -1,6 +1,6 @@
 import { levelSixDialogue as dialogue } from './dialogue';
 import { l6 } from './data';
-import { l6PhotoSpots } from '../../content/photoSpots';
+import { exitViewAnchorId, l6PhotoSpots } from '../../content/photoSpots';
 import type { Anchor, MissionDef } from '../../sim/missions/types';
 import type { DistrictId } from '../../content/districts/types';
 export function levelSixMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
@@ -27,8 +27,10 @@ export function levelSixMission(resolve: (district: DistrictId, name: string) =>
     'exit-platform',
     'night-exit',
     ...l6PhotoSpots.map(([n]) => `photo-${n}`),
-  ])
-    def.anchors[name] = resolve('D-SUBWAY', name);
+  ]) {
+    const districtAnchor = name === 'photo-l6-exit-night' ? exitViewAnchorId : name;
+    def.anchors[name] = resolve('D-SUBWAY', districtAnchor);
+  }
   const ids = ['shelter', 'stop', 'retreat', 'exit'];
   const states = ['breached', 'abandoned', 'platform', 'exited'];
   const texts = [

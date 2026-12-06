@@ -3,28 +3,27 @@ import type { ProgressionPreset } from '../../../src/sim/progression/Campaign';
 
 /** Default campaign save of an adjacent level, for QA comparisons that must not name another package's ids. */
 export function adjacentCampaignPreset(level: LevelId, distance: -1 | 1): ProgressionPreset {
+  return `${adjacentCampaignLevel(level, distance)}-default` as ProgressionPreset;
+}
+
+/** The immediate predecessor in campaign order. */
+export function precedingCampaignLevel(level: LevelId): LevelId {
+  return adjacentCampaignLevel(level, -1);
+}
+
+/** Immediate next campaign level for generic QA boundary checks. */
+export function followingCampaignLevel(level: LevelId): LevelId {
+  return adjacentCampaignLevel(level, 1);
+}
+
+function adjacentCampaignLevel(level: LevelId, distance: -1 | 1): LevelId {
   const index = levelIds.indexOf(level),
     adjacent = levelIds[index + distance];
   if (!adjacent) throw new Error(`No level ${distance < 0 ? 'before' : 'after'} ${level}`);
-  return `${adjacent}-default` as ProgressionPreset;
+  return adjacent;
 }
 
-/** The preceding campaign levels in chronological order. */
-export function precedingCampaignLevels(level: LevelId, count: number): LevelId[] {
-  const end = levelIds.indexOf(level),
-    start = end - count;
-  if (start < 0) throw new Error(`${level} has fewer than ${count} preceding levels`);
-  return levelIds.slice(start, end);
-}
-
-/** A fully progressed campaign seed used by comparable tour runs across every level. */
+/** Tours seed from the last level's preset so each level's route is compared at the same progression point. */
 export function progressedSeed(): LevelId {
   return levelIds.at(-1)!;
-}
-
-/** Resolve a campaign neighbor from the declaring package's position in campaign order. */
-export function campaignNeighbor(level: LevelId, offset: number): LevelId {
-  const neighbor = levelIds[levelIds.indexOf(level) + offset];
-  if (!neighbor) throw new Error(`${level} has no campaign neighbor at offset ${offset}`);
-  return neighbor;
 }

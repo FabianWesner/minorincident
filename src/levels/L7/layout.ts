@@ -9,6 +9,7 @@ import northgateGround from '../../../public/assets/layouts/D-FAIR.w6.ground.jso
 import physicsAssets from '../../data/physicsAssets';
 import { l7DepartureLane } from './corridor';
 import { dCos, dSin } from '../../core/deterministicMath';
+import { exitViewAnchorId } from '../../content/photoSpots';
 
 /** The authored city and Northgate strip; fast mask matches the stepped bounds exactly. */
 export const l7Areas = [
@@ -123,7 +124,7 @@ function l7Adder(layout: DistrictLayout) {
 function l7Northgate(layout: DistrictLayout): void {
   layout.lightGroups.push({ id: 'l7-dead', offAt: 6 });
   layout.anchors['l7-night-exit'] = structuredClone(l7Exit);
-  layout.anchors['pair-northgate-exit'] = structuredClone(subway.anchors['night-exit']) as PlacementTransform;
+  layout.anchors['pair-northgate-exit'] = structuredClone(subway.anchors[exitViewAnchorId]) as PlacementTransform;
   layout.anchors['player-start'] = structuredClone(l7Exit);
   layout.anchors['l7-rocket'] = {
     position: [l7Exit.position[0] + l7Rocket.exitOffset[0], l7Exit.position[1], l7Exit.position[2] + l7Rocket.exitOffset[1]],

@@ -3,22 +3,23 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { runLevel } from '../../../../sim-runner/levels';
-import { preset } from '../../../../../src/sim/progression/Campaign';
+import { handedOverFrom } from '../../../../../src/sim/progression/Campaign';
 import { completeCampaignLevel } from '../../../../../src/sim/progression/carryover';
 import { validateSave } from '../../../../../src/sim/progression/Save';
 import { provenance } from '../../../accept/probe';
 import { atomicJson } from '../../../accept/output';
-import { precedingCampaignLevels } from '../../campaignOrder';
+import { precedingCampaignLevel } from '../../campaignOrder';
 
 const target = 'L7' as const,
-  sourceLevels = precedingCampaignLevels(target, 2),
+  sourceLevel = precedingCampaignLevel(target),
+  predecessor = precedingCampaignLevel(sourceLevel),
   identity = provenance(undefined, target),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
-  const save = preset(`${sourceLevels[0]}-default`);
+  const save = handedOverFrom(predecessor);
   save.settings.quality = tier;
   const runs = [];
-  for (const level of sourceLevels) {
+  for (const level of [predecessor, sourceLevel]) {
     const run = await runLevel(
       level,
       'complete',
@@ -34,7 +35,7 @@ for (const tier of ['low', 'high'] as const) {
     runs.push(run);
   }
   assert(validateSave(save));
-  const carried = save.results?.[sourceLevels[1]]?.escapedSurvivors;
+  const carried = save.results?.[sourceLevel]?.escapedSurvivors;
   assert(carried?.length);
 const path = `docs/reports/fix51-r10c/${target}-${tier}-carried-save.json.gz`;
   const raw = JSON.stringify(save),
@@ -58,6 +59,6 @@ atomicJson(`docs/reports/fix51-r10c/${target}-carried-save-provenance.json`, {
     .update(readFileSync(new URL(import.meta.url)))
     .digest('hex'),
   method:
-    'Start at the authored preceding-level boundary, complete the two previous campaign levels with ordinary native policies, and call production completeCampaignLevel on each actual result. No invented roster or actor relocation. These are native-generated progressed saves, not a physical full-campaign claim.',
+    'Start from handedOverFrom(the immediate predecessor), complete the source level and its immediate predecessor with ordinary native policies, and call production completeCampaignLevel on each actual result. No invented roster or actor relocation. This is a native-generated predecessor save, not a physical full-campaign claim.',
   rows,
 });

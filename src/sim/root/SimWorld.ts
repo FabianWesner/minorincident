@@ -20,6 +20,7 @@ import { Npcs } from '../npc/Npcs';
 import { npcTable } from '../../data/npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
+import { transactArsenal } from '../progression/arsenal';
 import { levelPackage } from '../level/levelRegistry';
 import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
 import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../level/level';
@@ -137,6 +138,10 @@ export class SimWorld implements Lifecycle {
   }
   get inputFrame(): InputFrame {
     return this.effectiveInput;
+  }
+  /** Apply a campaign arsenal action from the mission without making missions depend on progression. */
+  applyArsenalTransaction(add: string[], remove: string[]): void {
+    transactArsenal(this, add, remove);
   }
   /** Attach a validated mission after scenario/composition assembly. */
   /** Trap-pocket safety net of the loaded mission (null without districts). */

@@ -100,6 +100,16 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
     ["const id = `l${number}Alarm`;", 'src/levels/L5/probe.ts'],
     ["const id = 'l7.follower-alarm';", 'tools/qa/acceptance/levels/L5/probe.ts'],
     ["const id = 'L2-12';", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ['const id = results.L6;', 'src/levels/L5/probe.ts'],
+    ['const id = results?.L6;', 'src/levels/L5/probe.ts'],
+    ["const id = results['L6'];", 'src/levels/L5/probe.ts'],
+    ["const id = results?.['L6'];", 'src/levels/L5/probe.ts'],
+    ['const result = { L6: value };', 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ["const result = { ['L6']: value };", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ["const id = 'L' + 6;", 'src/levels/L5/probe.ts'],
+    ["const id = 6 + 'L';", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ["const id = campaignNeighbor('L3', 4);", 'tools/qa/acceptance/levels/L3/probe.ts'],
+    ["const ids = precedingCampaignLevels('L7', 2);", 'src/levels/L7/probe.ts'],
     ["const id = `l7.${suffix}`;", 'tools/qa/acceptance/levels/L5/probe.ts'],
   ];
   for (const [code, filePath] of fixtures) {
@@ -108,6 +118,7 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
   }
   for (const [code, filePath, expected] of [
     ["const id = 'L5';", 'src/levels/L5/probe.ts', false],
+    ['const id = results.L5;', 'src/levels/L5/probe.ts', false],
     ["const id = `prefix-l${number}Alarm`;", 'src/levels/L5/probe.ts', true],
   ] as [string, string, boolean][]) {
     const [result] = await eslint.lintText(code, { filePath });
@@ -124,6 +135,16 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
   expect(bot.messages.filter(message => message.ruleId === 'level/no-cross-level')).toHaveLength(2);
   const [own] = await eslint.lintText("const event = 'l5.cellar';", { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
   expect(own.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(false);
+  const [rngStream] = await eslint.lintText("const rng = new Rng(624, 'look-l6-l9:tunnel');", { filePath: 'src/levels/L6/decor.ts' });
+  expect(rngStream.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(false);
+  for (const [code, filePath] of [
+    ["add('L3-06', 'PO trace: the L5-08 tolerance');", 'tools/qa/acceptance/levels/L3/batteries.ts'],
+    ["const row = { clause: 'actual L6 carried identities', target: 'L5 full roster' };", 'tools/qa/acceptance/levels/L7/nativeRows.ts'],
+    ["const review = { subjectiveReview: { 'L5-14': 'compare L4/L5 views' } };", 'tools/qa/acceptance/levels/L5/reportPolicy.ts'],
+  ] as [string, string][]) {
+    const [description] = await eslint.lintText(code, { filePath });
+    expect(description.messages.some(message => message.ruleId === 'level/no-cross-level'), code).toBe(false);
+  }
 });
 
 test('shared tools catch level names at camel-case boundaries without flagging LOD or barycentric l1/l2', async () => {

@@ -1,11 +1,9 @@
 /** Owns the level's evacuation staging, passenger observations and capture fixtures. */
 import assert from 'node:assert/strict';
 import { ordinaryEvac, type EvacPolicy } from '../evacPolicy';
-import { campaignNeighbor } from '../../campaignOrder';
 
 export const evac = {
   ...ordinaryEvac,
-  selected: review => review !== campaignNeighbor('L7', -4),
   outputPrefix: (review, rosterSize) => (review === 'L7' ? `roster-${rosterSize}-` : ''),
   async run({ session, load, capture, out, rosterSize }) {
     await load('L7');

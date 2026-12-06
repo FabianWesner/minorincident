@@ -13,7 +13,7 @@ import { l5WeaponPickup } from '../../src/levels/L5/data';
 import { l7Rocket } from '../../src/levels/L7/data';
 import { level7Preset } from '../../src/levels/L7/preset';
 import { level8Preset } from '../../src/levels/L8/preset';
-import { transactArsenal } from '../../src/sim/arsenal';
+import { transactArsenal } from '../../src/sim/progression/arsenal';
 import { emptyInput } from '../../src/core/InputFrame';
 import { Loadout } from '../../src/sim/combat/Loadout';
 import {

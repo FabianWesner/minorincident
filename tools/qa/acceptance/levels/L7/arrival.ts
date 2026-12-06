@@ -96,6 +96,6 @@ atomicJson('docs/reports/acceptance/receipts/L7-arrival.json', {
     .digest('hex'),
   producer: 'docs/reports/fix51-r10c/L7-carried-save-provenance.json',
   method:
-    'Actual mortal native completions of the two preceding campaign levels enter this level. Check exact carried identities, full HP, all six story weapons after launcher collection, and every required first-ten-seconds tick. Both observed and independent control are scoped to ten seconds; later campaign completion is not claimed. Relative motion segments must clear the actual courier/follower capsule radii. Independent native controls end with identical state hashes.',
+    'Actual mortal native L5/L6 completion saves enter L7. Check exact carried identities, full HP, all six story weapons after launcher collection, and every required first-ten-seconds tick. Both observed and independent control are scoped to ten seconds; later campaign completion is not claimed. Relative motion segments must clear the actual courier/follower capsule radii. Independent native controls end with identical state hashes.',
   rows,
 });

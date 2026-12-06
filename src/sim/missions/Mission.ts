@@ -3,7 +3,6 @@ import { ticksCeil } from '../../core/maths';
 import { actorRadius } from '../world/SolidRegistry';
 import { captureRouteSearches } from '../steering/steer';
 import { cloneData } from '../../core/clone';
-import { transactArsenal } from '../arsenal';
 import { activeInteractions } from './interaction';
 // Zones enter/leave latching and named respawns adapted from Bruno Simon folio-2025
 // Zones.js / Respawns.js (MIT, 41046b5). State belongs to the fixed-step sim.
@@ -543,7 +542,7 @@ export class Mission {
           this.emit({ type: 'cinematic.started', id: action.id });
           break;
         case 'arsenal':
-          transactArsenal(this.world, action.add, action.remove);
+          this.world.applyArsenalTransaction(action.add, action.remove);
           break;
         case 'grant':
           this.collect(action.item);

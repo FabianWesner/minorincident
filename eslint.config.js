@@ -6,6 +6,11 @@ import { LEVEL_PATH_ROOTS } from './tools/qa/levelPathRoots.ts';
 
 // Each existing file above 800 lines may shrink, while new files and growth stop at their recorded limit.
 const sourceSizeBaseline = JSON.parse(fs.readFileSync(new URL('./eslint-size-baseline.json', import.meta.url), 'utf8'));
+const seamSource = fs.readFileSync(path.resolve(process.cwd(), 'src/sim/level/seams.ts'), 'utf8');
+const campaignHandoverSource = seamSource.split('crossLevelFields: {')[1]?.split('\n  },\n  events:')[0] ?? '';
+const campaignHandovers = [...campaignHandoverSource.matchAll(/'([^']+)': \{ declaringLevel: (\d+), readingLevels: \[([^\]]*)\]/g)].map(
+  ([, field, declaringLevel, readers]) => ({ field, declaringLevel: Number(declaringLevel), readers: readers.split(',').map(Number).filter(Boolean) }),
+);
 const sourceSize = {
   rules: {
     'no-growth': {
@@ -326,12 +331,57 @@ const levelIds = {
         const file = context.filename.replaceAll('\\', '/');
         const owner = /(?:^|\/)L(10|[1-9])\//.exec(file)?.[1];
         if (!owner) return {};
+        // QA evidence descriptions may name acceptance ids and comparison levels; executable identities still fail.
+        const qaDescriptionKeys = new Set(['clause', 'target', 'review', 'subjectiveReview', 'remainingChecks', 'criterion', 'description', 'note', 'method', 'setup']);
+        const qaDescription = node => {
+          if (!file.includes('/tools/qa/acceptance/levels/')) return false;
+          let value = node.parent?.type === 'TemplateLiteral' ? node.parent : node,
+            parent = value.parent;
+          if (parent?.type === 'Property' && parent.value === value) {
+            if (qaDescriptionKeys.has(parent.key?.name ?? parent.key?.value)) return true;
+            for (let ancestor = parent.parent; ancestor; ancestor = ancestor.parent)
+              if (ancestor.type === 'Property' && qaDescriptionKeys.has(ancestor.key?.name ?? ancestor.key?.value)) return true;
+          }
+          if (parent?.type === 'CallExpression' && parent.callee?.type === 'Identifier' && parent.callee.name === 'add') {
+            const index = parent.arguments.indexOf(value);
+            if (index === 1 || index === 3) return true;
+          }
+          const mapCall = parent?.type === 'ArrayExpression' && parent.parent?.type === 'MemberExpression' && parent.parent.property?.name === 'map'
+            ? parent.parent.parent
+            : null;
+          if (mapCall?.type === 'CallExpression') {
+            const callback = mapCall.arguments[0];
+            return callback?.params?.some(param => param.type === 'Identifier' && param.name === 'clause') ?? false;
+          }
+          return false;
+        };
       const checkId = (node, value) => {
+          const call = node.parent?.type === 'CallExpression' || node.parent?.type === 'NewExpression' ? node.parent : null;
+          if (call?.callee?.type === 'Identifier' && call.callee.name === 'Rng' && call.arguments[1] === node) return;
+          if (qaDescription(node)) return;
           if (typeof value !== 'string') return;
           const pattern = /(^|[^A-Za-z0-9])([lL](10|[1-9])(?![0-9]))/g;
           const identities = [...value.matchAll(pattern)];
           if (identities.some(match => match[2].slice(1).replace(/^0+/, '') !== owner))
             context.report({ node, message: `Level ${owner} cannot name another level's ids.` });
+        };
+        const checkLevel = (node, value) => {
+          if (typeof value !== 'string') return;
+          const match = /(?:^|[^A-Za-z0-9])[lL](10|[1-9])(?![0-9])/.exec(value);
+          if (!match || match[1] === owner) return;
+          const allowed = campaignHandovers.some(seam => {
+            if (!seam.readers.includes(Number(owner))) return false;
+            if (seam.field === 'CampaignWorldRecords.level1') return value === `L${seam.declaringLevel}`;
+            return value === seam.field.split('.').at(-1);
+          });
+          if (!allowed) context.report({ node, message: `Level ${owner} cannot name another level's ids.` });
+        };
+        const numericLevelConcat = node => {
+          if (node.operator !== '+') return;
+          const sides = [node.left, node.right];
+          const prefix = sides.find(part => part.type === 'Literal' && typeof part.value === 'string' && /^[lL]$/.test(part.value));
+          const number = sides.find(part => part.type === 'Literal' && typeof part.value === 'number' && Number.isInteger(part.value));
+          if (prefix && number) checkLevel(node, `${prefix.value}${number.value}`);
         };
         return {
           Literal: node => checkId(node, node.value),
@@ -339,6 +389,19 @@ const levelIds = {
             node.quasis.forEach(quasi => checkId(quasi, quasi.value.cooked));
             if (node.quasis.some(quasi => /(?:^|[^A-Za-z0-9])[lL]$/.test(quasi.value.cooked ?? '')))
               context.report({ node, message: `Level ${owner} cannot interpolate another level's ids.` });
+          },
+          MemberExpression: node => {
+            if (!node.computed && node.property.type === 'Identifier') checkLevel(node.property, node.property.name);
+            else if (node.computed && node.property.type === 'Literal') checkLevel(node.property, node.property.value);
+          },
+          Property: node => {
+            if (!node.computed && node.key.type === 'Identifier') checkLevel(node.key, node.key.name);
+            else if (node.computed && node.key.type === 'Literal') checkLevel(node.key, node.key.value);
+          },
+          BinaryExpression: numericLevelConcat,
+          CallExpression: node => {
+            if (['campaignNeighbor', 'precedingCampaignLevels'].includes(node.callee?.name))
+              context.report({ node, message: `Level ${owner} cannot resolve another level by campaign offset.` });
           },
         };
       },

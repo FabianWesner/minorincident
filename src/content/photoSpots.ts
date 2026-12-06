@@ -48,6 +48,7 @@ export const l5PhotoSpots: Spots = [
 ];
 
 /** L6 spots: name and the anchor's ground point [x, z]. */
+export const exitViewAnchorId = 'exit-view';
 export const l6PhotoSpots = [
   ['l6-shelter-calm', [0, -2]],
   ['l6-first-breach', [-10, -14]],
@@ -55,5 +56,5 @@ export const l6PhotoSpots = [
   ['l6-tunnel-retreat', [110, 15]],
   ['l6-chokepoint', [150, 15]],
   ['l6-straggler', [130, 15]],
-  ['l6-exit-night', [268, 15]],
+  ['l6-exit-night', [268, 15], exitViewAnchorId],
 ] as const;
