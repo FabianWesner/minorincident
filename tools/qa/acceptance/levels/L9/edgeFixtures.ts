@@ -3,11 +3,11 @@ import { runLevel } from '../../../../sim-runner/levels';
 import { loadLevel } from '../../../../sim-runner/load';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import { completeCampaignLevel } from '../../../../../src/sim/progression/carryover';
-import { followingCampaignLevel } from '../../campaignOrder';
+import type { LevelId } from '../../../../../src/sim/level/level';
 import type { Tier } from '../../../accept/probe';
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
-export async function edgeFixtures(tier: Tier, add: Add, observations: Record<string, unknown>): Promise<void> {
-  const followingLevel = followingCampaignLevel('L9');
+export async function edgeFixtures(tier: Tier, add: Add, observations: Record<string, unknown>, followingLevel: LevelId | undefined): Promise<void> {
+  if (!followingLevel) throw new Error('Campaign edge fixture requires a following level');
   const campaign = preset('L9-default');
   campaign.settings.quality = tier;
   const run = await runLevel(

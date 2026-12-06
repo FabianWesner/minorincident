@@ -1,5 +1,5 @@
 import { browserLookConfig } from './level-scripts';
-import { levelPackage } from '../../src/sim/level/levelRegistry';
+import { isLevelId, levelPackage } from '../../src/sim/level/levelRegistry';
 import { levelQaPackages } from '../qa/acceptance/levels/registry';
 import { createServer } from 'node:http';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -89,7 +89,7 @@ await page.evaluate(async () => {
 });
 // Seed the real campaign save before opening the menu, so the normal unlocked-level
 // list is used and the debug controls never need to be enabled.
-if (levelPackage(level)?.campaign.preset !== undefined) {
+if (levelPackage(isLevelId(level) ? level : undefined)?.campaign.preset !== undefined) {
   await page.evaluate(
     ({ save }) => {
       const api = window.__SS__!;

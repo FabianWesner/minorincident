@@ -1,4 +1,4 @@
-import type { FailReason, MissionResult } from './types';
+import type { AnyMissionDef, FailReason, MissionResult } from './types';
 /**
  * Events of a level's own story beats. Each level package declares its events by augmenting this map
  * (`declare module '../../sim/missions/events' { interface LevelEventMap { L4: ... } }` in `src/levels/LN/events.ts`), so
@@ -10,7 +10,7 @@ export interface LevelEventMap {}
 export type MissionEvent =
   | LevelEventMap[keyof LevelEventMap]
   | { tick: number; type: 'power.off'; group: string }
-  | { tick: number; type: 'mission.briefing'; id: string; text: string }
+  | { tick: number; type: 'mission.briefing'; id: AnyMissionDef['id']; text: string }
   | {
       tick: number;
       type:
@@ -26,7 +26,7 @@ export type MissionEvent =
     }
   | { tick: number; type: 'mission.failed'; reason: FailReason }
   | { tick: number; type: 'dialogue.line'; id: string; text: string }
-  | { tick: number; type: 'level.completed'; id: string; result: MissionResult }
+  | { tick: number; type: 'level.completed'; id: AnyMissionDef['id']; result: MissionResult }
   | { tick: number; type: 'mission.signal'; name: string; actorId?: number }
   | { tick: number; type: 'gate.changed'; id: string; open: boolean }
   /** E20 §5.2 allied fighter strike (firefighter melee, officer shot); the hit itself is an ordinary `combat.hit`. */

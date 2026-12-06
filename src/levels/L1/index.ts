@@ -65,7 +65,7 @@ export class L1Controller implements LevelController {
   }
 }
 
-export const levelOne: LevelPackage = {
+export const levelOne: LevelPackage<'L1'> = {
   staticBakeDistricts: ['D-GROVE'],
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,

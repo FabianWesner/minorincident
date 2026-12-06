@@ -142,6 +142,7 @@ test('a reference from another package does not change ID ownership', async () =
     mkdirSync(join(root, 'src/sim/level'), { recursive: true });
     copyFileSync('src/sim/level/crossLevelFields.json', join(root, 'src/sim/level/crossLevelFields.json'));
     copyFileSync('src/sim/level/sceneReferences.json', join(root, 'src/sim/level/sceneReferences.json'));
+    copyFileSync('src/sim/level/campaignEntries.json', join(root, 'src/sim/level/campaignEntries.json'));
     writeFileSync(join(root, 'eslint-size-baseline.json'), '{}');
     for (const dir of ['src/levels/L1', 'src/levels/L2', 'src/content/districts', 'src/game'])
       mkdirSync(join(root, dir), { recursive: true });

@@ -52,7 +52,7 @@ export class L5Controller implements LevelController {
   }
 }
 
-export const levelFive: LevelPackage = {
+export const levelFive: LevelPackage<'L5'> = {
   aftermathLayout: { prepare: levelFiveLayouts, retires: retiresAftermathPlacement, shellAssets: l5ShellAssets },
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,

@@ -6,14 +6,14 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
-import { lastLevelNumber, levelAt, type CarriedActorView } from '../level/level';
+import { lastLevelNumber, levelAt, readLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 import { missionStatKeys } from '../missions/types';
 import { foldSharedLegacyHandover } from './legacyHandover';
 export const SAVE_KEY = 'minor-incident.campaign';
 /** The saved level owns the codec for its mid-level checkpoint. */
-function resumeCodec(id: string): NonNullable<import('../level/level').LevelCampaign['resume']> {
+function resumeCodec(id: LevelId): NonNullable<import('../level/level').LevelCampaign['resume']> {
   const codec = levelPackage(id)?.campaign.resume;
   if (!codec) throw new Error('No level package owns the campaign resume');
   return codec;
@@ -315,9 +315,10 @@ export function migrate(raw: unknown): unknown {
         }
       }
     }
-    const level = isLevelId((resume as Record<string, unknown>).level as string)
-      ? ((resume as Record<string, unknown>).level as string)
-      : (resumableLevel(raw as unknown as CampaignSave) ?? levelAt(Number((raw as Record<string, unknown>).unlockedLevel)));
+    const resumeId = (resume as Record<string, unknown>).level;
+    const level = isLevelId(resumeId)
+      ? resumeId
+      : (resumableLevel(raw as unknown as CampaignSave) ?? levelAt(readLevelNumber(Number((raw as Record<string, unknown>).unlockedLevel))!));
     if (!level) throw new Error('Resume record has no owning level');
     resume = { ...(resume as Record<string, unknown>), level };
     raw = { ...raw, levelResume: resumeCodec(level).migrate(resume) };

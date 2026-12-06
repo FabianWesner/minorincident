@@ -1,3 +1,4 @@
+import campaignEntries from './campaignEntries.json' with { type: 'json' };
 import { runtimeFieldSeams } from './runtimeFieldSeams';
 import crossLevelFields from './crossLevelFields.json' with { type: 'json' };
 import sceneReferences from './sceneReferences.json' with { type: 'json' };
@@ -10,12 +11,7 @@ import sceneReferences from './sceneReferences.json' with { type: 'json' };
  */
 export const levelSeams = {
   runtimeFields: runtimeFieldSeams,
-  campaignEntries: {
-    finaleStart: {
-      sourceLevel: 8, destinationLevel: 10,
-      reason: 'L10 standalone entry starts from L8’s zoo campaign arsenal before the crossing strips it, retaining the rocket launcher in the lost-weapons history.',
-    },
-  },
+  campaignEntries,
   // QA generator tools are catalogued here because their generated scene specs are checked alongside level-owned code.
   sceneReferences,
   entityFields: {
@@ -280,6 +276,7 @@ export const levelSeams = {
         finaleContribution: { levels: [9], reason: 'L9 contributes the sheltered passengers committed by its crossing hand-over; earlier survivor groups use the forward-completion arrivingGroup record.' },
         rackSize: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Rack capacity per side the level's campaign starts with; the shared rack builder reads it." },
         startRack: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "The authored weapons each rack starts with; the shared rack builder reads it for a fresh or reset rack." },
+        optionalPickup: { levels: [2], reason: "The default optional pickup on this level's route is included when standalone presets model collecting side rewards." },
         rackPickups: { levels: [1, 2, 3, 4, 5, 7, 10], reason: "Weapons placed in this level that can join its racks; the shared pickup flow adds them." },
         unlocks: { levels: [1, 2, 3, 4], reason: "Actions the level's first completion unlocks for good through the shared reward flow." },
         startsUnarmed: { levels: [1], reason: "Starts with an empty rack; shared campaign application leaves the fists and the kick." },

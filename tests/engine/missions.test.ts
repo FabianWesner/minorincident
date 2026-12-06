@@ -1,3 +1,4 @@
+import { sandboxMissionId, type SandboxMissionId } from '../../src/sim/missions/types';
 // Mission runtime: one objective graph engine (schema, triggers, timers, checkpoints, retry) runs all ten levels.
 // Level content itself is covered by the nightly campaign bot, not here.
 import { rebaseEntity } from '../../src/sim/world/rebase';
@@ -109,8 +110,8 @@ const step = (ticks = 1) => {
 const teleport = (id: number, x = 5, z = 0) => missionControls(world!).teleport(id, { x, z });
 
 test('schema: rejects unreachable, unknown, duplicate and trigger-less objectives and invalid durations', () => {
-  const minimal = (): MissionDef => ({
-    id: 'mission-sandbox',
+  const minimal = (): MissionDef<SandboxMissionId> => ({
+    id: sandboxMissionId('mission-sandbox'),
     briefing: 'Test mission',
     anchors: { goal: { x: 5, z: 0, radius: 2 } },
     gates: {},

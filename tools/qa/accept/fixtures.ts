@@ -1,3 +1,4 @@
+import { nextLevel } from '../../../src/sim/level/level';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { type RunnerLevel } from '../../sim-runner/levels';
@@ -56,7 +57,7 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
       result.errors.push(`${name}: ${String(error)}`);
     }
   }
-  const context = { level, tier, sourceHash, path, result, add, fixture };
+  const context = { level, following: nextLevel(level), tier, sourceHash, path, result, add, fixture };
   const tasks = { ...commonFixtures(context), ...levelQa(level).native.fixtures(context) };
   for (const key of plan) {
     const task = tasks[key];

@@ -3,10 +3,10 @@ import { megaBuildingOverlap } from '../helpers/megaBuildingOverlap';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { arrivingSurvivors, newCampaign } from '../../src/sim/progression/Campaign';
-import { levelAt, nextLevel } from '../../src/sim/level/level';
+import { levelIds, levelNumber, nextLevelNumber, nextLevel } from '../../src/sim/level/level';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { validateSave } from '../../src/sim/progression/Save';
-import { runLevel, type LevelReport, type RunnerLevel } from '../../tools/sim-runner/levels';
+import { runLevel, type LevelReport } from '../../tools/sim-runner/levels';
 import { l7EncountersOf } from '../../src/levels/L7/services';
 import { l8Of } from '../../src/levels/L8/access';
 import { l9Of } from '../../src/levels/L9/access';
@@ -17,17 +17,17 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
   const reports: (LevelReport & { racks: typeof save.racks; survivors: string[] })[] = [];
   const out = 'test-results/nightly/campaign-seed-1.json';
   try {
-    for (let n = 1; n <= 10; n++) {
-      const level = `L${n}` as RunnerLevel;
+    for (const level of levelIds) {
+      const n = levelNumber(level);
       const transport = structuredClone(save.transport);
       const abilities = save.ownedActions.filter(id => id.startsWith('ability.'));
       const racks = structuredClone(save.racks);
       const survivors = [...(save.survivors ?? [])];
       let shelteredPassengers: number[] = [],
         researchCompanion: number | undefined;
-      const report = await runLevel(level, 'complete', save.seed, n === 10 ? 3600 : 1200, 'auto', save, (world, result) => {
+      const report = await runLevel(level, 'complete', save.seed, level === 'L10' ? 3600 : 1200, 'auto', save, (world, result) => {
         // Match Game's completion callback, including the exact zoo APC payload.
-        if (n === 6) {
+        if (level === 'L6') {
           const held = world.entities.get(1)!.weapons!;
           expect({ LEFT: held.LEFT.rack.map(s => s.id), RIGHT: held.RIGHT.rack.map(s => s.id) }).toEqual(racks);
           expect(survivors).toEqual(save.survivors);
@@ -35,12 +35,12 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           expect(roster.slice(0, save.stationOccupants!.length).map(e => e.id)).toEqual(save.stationOccupants!.map(e => e.id));
           expect(roster.slice(save.stationOccupants!.length).map(e => e.key)).toEqual(survivors);
         }
-        if (n === 7) expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(arrivingSurvivors(save)!.map(e => e.id));
-        if (n === 8) {
+        if (level === 'L7') expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(arrivingSurvivors(save)!.map(e => e.id));
+        if (level === 'L8') {
           expect(l8Of(world.systems.missions!)!.state.roster).toEqual(arrivingSurvivors(save)!.map(e => e.id));
           save.transport = l8Of(world.systems.missions!)!.transferOrNull() ?? undefined;
         }
-        if (n === 9) {
+        if (level === 'L9') {
           expect(l9Of(world.systems.missions!)!.state.carId).toBe(transport!.vehicle.id);
           expect(l9Of(world.systems.missions!)!.state.preCrashDurability).toBeLessThanOrEqual(transport!.vehicle.health.current);
           const driving = l9Of(world.systems.missions!)!.driving.state;
@@ -56,7 +56,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           researchCompanion = sam && sam.health.current > 0 && !sam.infected ? sam.id : undefined;
         }
         expect(world.systems.combat!.damage.god).toBe(false);
-        if (n === 10) {
+        if (level === 'L10') {
           const m = world.systems.missions!;
           expect(m.state.epilogue!.phase).toBe('done');
           expect(m.state.states['cure-released']).toBe(true);
@@ -64,15 +64,15 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           expect(world.systems.progression!.campaign!.world?.infectionCleared?.level).toBe(10);
           expect(world.events.events().filter(e => e.type === 'level.completed' && e.id === 'L10')).toHaveLength(1);
         }
-        completeCampaignLevel(save, levelAt(n)!, result, world);
+        completeCampaignLevel(save, level, result, world);
         expect(save.results?.[level]).not.toHaveProperty('escapedSurvivors');
         expect(save.results?.[level]).not.toHaveProperty('companion');
         expect(save.results?.[level]).not.toHaveProperty('survivors');
-        if (n === 5) {
+        if (level === 'L5') {
           expect(save.results?.L5).not.toHaveProperty('stationOccupants');
           expect(save.stationOccupants).toBeDefined();
         }
-        if (n === 10) {
+        if (level === 'L10') {
           // Game.saveCampaign materializes the live L10 arsenal/world after completion.
           const live = world.systems.progression!.campaign!;
           save.ownedActions = [...live.ownedActions];
@@ -86,15 +86,15 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
         JSON.stringify({ level, completed: report.completed, time: report.time, deaths: report.deaths, blocker: report.blocker }),
       );
       expect(report.completed, JSON.stringify(report)).toBe(true);
-      if (n === 10) expect(report.cureReleases).toBe(1);
+      if (level === 'L10') expect(report.cureReleases).toBe(1);
       expect(save.completedLevels).toBe(n);
-      expect(save.unlockedLevel).toBe(Math.min(10, n + 1));
+      expect(save.unlockedLevel).toBe(nextLevelNumber(n));
       expect(save.pending).toBeUndefined();
       expect(validateSave(save)).toBe(true);
-      if (n === 1) expect(save.world?.L1).toBeDefined();
-      if (n === 5) expect(save.stationOccupants).toBeDefined();
-      if (n === 7) expect(save.racks.RIGHT).toContain('weapon.rocket-launcher');
-      if (n === 9) {
+      if (level === 'L1') expect(save.world?.L1).toBeDefined();
+      if (level === 'L5') expect(save.stationOccupants).toBeDefined();
+      if (level === 'L7') expect(save.racks.RIGHT).toContain('weapon.rocket-launcher');
+      if (level === 'L9') {
         // PO 2026-11-19: the crossing loses the axe too; the committed L10 handover is unarmed.
         expect(save.racks).toEqual({ LEFT: ['weapon.fists'], RIGHT: ['weapon.fists'] });
         expect(save.ownedActions.filter(id => id.startsWith('weapon.'))).toEqual(['weapon.fists']);
@@ -103,7 +103,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
         expect(save.crossingHandover!.shelteredPassengers.map(e => e.id).sort((a, b) => a - b)).toEqual(shelteredPassengers);
         expect(save.crossingHandover!.researchCompanion?.id).toBe(researchCompanion);
       }
-      if (n === 8) {
+      if (level === 'L8') {
         expect(save.transport?.vehicle.archetype).toBe('vehicle.military-apc');
         expect(save.transport?.occupants.find(e => e.id === 1)?.weapons?.RIGHT.rack.map(s => s.id)).toEqual(save.racks.RIGHT);
       }

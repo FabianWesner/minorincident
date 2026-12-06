@@ -5,6 +5,7 @@ import type { Tier } from '../../accept/probe';
 import type { RunnerLevel } from '../../../sim-runner/levels';
 export interface FixtureContext {
   level: RunnerLevel;
+  following: RunnerLevel | undefined;
   tier: Tier;
   sourceHash: string;
   path: string;

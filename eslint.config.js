@@ -1,3 +1,4 @@
+import campaignEntries from './src/sim/level/campaignEntries.json' with { type: 'json' };
 import path from 'node:path';
 import fs from 'node:fs';
 import campaignHandoversData from './src/sim/level/crossLevelFields.json' with { type: 'json' };
@@ -345,111 +346,251 @@ const levelIds = {
       meta: { type: 'problem', schema: [] },
       create: context => {
         const owner = /(?:^|\/)L(10|[1-9])\//.exec(context.filename.replaceAll('\\', '/'))?.[1];
-        const program = context.sourceCode.parserServices?.program;
-        const checker = program?.getTypeChecker();
-        const nodeMap = context.sourceCode.parserServices?.esTreeNodeToTSNodeMap;
-        const tsNode = node => nodeMap?.get(node);
-        const declarations = node => {
-          const symbol = checker && tsNode(node) && checker.getSymbolAtLocation(tsNode(node));
-          return (symbol?.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol)?.getDeclarations() ?? [];
-        };
-        const levelApi = new Set(['levelAt', 'levelIds', 'levelNumber', 'nextLevel', 'lastLevelNumber', 'levelPackage', 'levelPackages']);
-        const isLevelApi = node => declarations(node).some(declaration => {
-          const file = declaration.getSourceFile().fileName.replaceAll('\\', '/');
-          const name = declaration.name?.getText().replace(/^['"]|['"]$/g, '');
-          return levelApi.has(name) && /\/src\/(?:sim\/level\/(?:level|levelRegistry)|levels\/registry)\.ts$/.test(file);
-        });
-        const numericConstant = node => {
-          if (!node) return undefined;
-          if (node.type === 'Literal' && typeof node.value === 'number') return node.value;
-          if (node.type === 'UnaryExpression' && ['+', '-'].includes(node.operator)) {
-            const value = numericConstant(node.argument);
-            return value === undefined ? undefined : node.operator === '-' ? -value : value;
-          }
-          if (node.type === 'BinaryExpression' && ['+', '-', '*', '/'].includes(node.operator)) {
-            const left = numericConstant(node.left), right = numericConstant(node.right);
-            if (left === undefined || right === undefined) return undefined;
-            return node.operator === '+' ? left + right : node.operator === '-' ? left - right : node.operator === '*' ? left * right : left / right;
-          }
+        const services = context.sourceCode.parserServices;
+        const program = services?.program;
+        if (!program) return { Program(node) { context.report({ node, message: 'Level identity rules require TypeScript type information.' }); } };
+        const checker = program.getTypeChecker();
+        const typed = node => node && services.esTreeNodeToTSNodeMap.get(node);
+        const typeOf = node => typed(node) && checker.getTypeAtLocation(typed(node));
+        const parts = type => type?.isUnion?.() ? type.types.filter(part => !(part.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null))) : type ? [type] : [];
+        const levelId = type => parts(type).length > 0 && parts(type).every(part => part.isStringLiteral?.() && /^L\d+$/.test(part.value));
+        const levelObject = type => packageValue(type) || parts(type).some(part => part.symbol?.name === 'LevelComposition' && part.symbol.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/content/districts/types.ts')));
+        const levelNumber = type => parts(type).some(part => part.getProperties().some(property => property.declarations?.some(declaration =>
+          declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
+          ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelNumberBrand')));
+        const ordered = (node, seen = new Set()) => {
+          if (!node || seen.has(node)) return false;
+          seen.add(node);
+          const type = typeOf(node);
+          if (type?.getProperties().some(property => property.declarations?.some(declaration =>
+            declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
+            ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelOrderBrand'))) return true;
           if (node.type === 'Identifier') {
-            let scope = context.sourceCode.getScope(node), variable;
-            while (scope && !variable) { variable = scope.variables.find(item => item.name === node.name); scope = scope.upper; }
-            if (variable?.defs?.[0]?.parent?.kind === 'const') return numericConstant(variable.defs[0].node.init);
+            const symbol = checker.getSymbolAtLocation(typed(node));
+            if (symbol?.declarations?.some(declaration => ts.isVariableDeclaration(declaration) && declaration.initializer &&
+              ordered(services.tsNodeToESTreeNodeMap.get(declaration.initializer), seen))) return true;
           }
-          return undefined;
+          if (node.type === 'ArrayExpression' && node.elements.some(element => element?.type === 'SpreadElement' && ordered(element.argument, seen))) return true;
+          return node?.type === 'CallExpression' && type?.getNumberIndexType?.() &&
+            (node.arguments.some(argument => collection(typeOf(argument))) || node.callee?.type === 'MemberExpression' && ordered(node.callee.object));
         };
-        const isLevelIdString = node => {
-          const type = checker && tsNode(node) && checker.getTypeAtLocation(tsNode(node));
-          if (!type) return false;
-          if (type.isUnion?.() && type.types.every(item => item.isStringLiteral?.() && /^L\d+$/.test(item.value))) return true;
-          const names = [type, ...(type.isUnion?.() ? type.types : [])].map(item => checker.typeToString(item));
-          if (names.some(name => /\bLevelId\b|\bMissionDef\b/.test(name))) return true;
-          const tsExpr = tsNode(node);
-          if (tsExpr && ts.isPropertyAccessExpression(tsExpr) && tsExpr.name.text === 'id') {
-            const receiver = checker.getTypeAtLocation(tsExpr.expression);
-            if (receiver.getProperties().some(property => property.name === 'def')) return true;
+        const collection = type => {
+          const element = type?.getNumberIndexType?.() ?? type?.getStringIndexType?.();
+          if (element && (levelId(element) || levelObject(element))) return true;
+          const members = type?.getProperties() ?? [];
+          return members.length > 0 && members.every(member => /^L\d+$/.test(member.name));
+        };
+        const registry = type => type?.getProperties().some(property => {
+          const member = checker.getTypeOfSymbolAtLocation(property, property.valueDeclaration ?? property.declarations?.[0]);
+          const order = member.getProperties().some(candidate => candidate.declarations?.some(declaration =>
+            declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
+            ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelOrderBrand'));
+          return order || member.getCallSignatures().some(signature => {
+            const result = signature.getReturnType(), element = result.getNumberIndexType();
+            return element && (levelId(element) || packageValue(element)) || levelId(result) || packageValue(result) || levelNumber(result);
+          });
+        });
+        const constant = (node, seen = new Set()) => {
+          if (!node || seen.has(node)) return;
+          seen.add(node);
+          const type = typeOf(node);
+          if (type?.isNumberLiteral?.() || type?.isStringLiteral?.()) return type.value;
+          if (['TSAsExpression', 'TSTypeAssertion', 'TSNonNullExpression', 'ChainExpression'].includes(node.type)) return constant(node.expression, seen);
+          if (node.type === 'Literal') return node.value;
+          if (node.type === 'TemplateLiteral' && !node.expressions.length) return node.quasis[0].value.cooked;
+          if (node.type === 'UnaryExpression' && ['+', '-'].includes(node.operator)) {
+            const value = constant(node.argument, seen);
+            if (typeof value === 'number') return node.operator === '-' ? -value : value;
           }
+          if (node.type === 'BinaryExpression') {
+            const left = constant(node.left, seen), right = constant(node.right, seen);
+            if (node.operator === '+' && left !== undefined && right !== undefined) return left + right;
+            if (typeof left === 'number' && typeof right === 'number') {
+              if (node.operator === '-') return left - right;
+              if (node.operator === '*') return left * right;
+              if (node.operator === '/') return left / right;
+            }
+          }
+        };
+        const progress = node => levelNumber(typeOf(node)) || node?.type === 'BinaryExpression' && (progress(node.left) || progress(node.right));
+        const forbidden = value => typeof value === 'number' && !(owner && Math.abs(value - Number(owner)) <= 1);
+        const numeric = node => forbidden(constant(node));
+        const barePrefix = node => /^L$/i.test(String(constant(node)));
+        const report = node => context.report({ node, message: 'Numeric or foreign level identity: use the registry type and the owning level, or a declared campaign entry.' });
+        const own = node => {
+          if (constant(node) === `L${owner}`) return true;
+          const ids = parts(typeOf(node));
+          if (ids.length && ids.every(part => part.isStringLiteral?.() && part.value === `L${owner}`)) return true;
+          const type = typeOf(node), id = packageValue(type) && type.getProperty('id');
+          const idType = id && checker.getTypeOfSymbolAtLocation(id, typed(node));
+          return idType?.isStringLiteral?.() && idType.value === `L${owner}`;
+        };
+        const contractSource = program.getSourceFile(path.resolve(import.meta.dirname, 'src/sim/level/level.ts'));
+        const contractModule = contractSource && checker.getSymbolAtLocation(contractSource);
+        const packageSymbol = contractModule && checker.getExportsOfModule(contractModule).find(symbol => symbol.name === 'LevelPackage');
+        let packageType = packageSymbol && checker.getDeclaredTypeOfSymbol(packageSymbol);
+        const registrySource = program.getSourceFile(path.resolve(import.meta.dirname, 'src/sim/level/levelRegistry.ts'));
+        const registryModule = registrySource && checker.getSymbolAtLocation(registrySource);
+        const supplierDeclaration = registryModule && checker.getExportsOfModule(registryModule)
+          .find(symbol => symbol.name === 'declaredSupplier')?.valueDeclaration;
+        const supplierSelection = node => {
+          for (let current = typed(node); current; current = current.parent)
+            if (ts.isFunctionDeclaration(current) || ts.isFunctionExpression(current) || ts.isArrowFunction(current)) return current === supplierDeclaration;
           return false;
         };
-        const completedProgress = node => {
-          if (node?.type === 'MemberExpression') return ['completedLevels', 'unlockedLevel'].includes(node.property?.name ?? node.property?.value);
-          if (node?.type === 'BinaryExpression') return completedProgress(node.left) || completedProgress(node.right);
-          if (node?.type === 'Identifier') {
-            const binding = declarations(node).find(item => ts.isBindingElement(item));
-            if (binding && ['completedLevels', 'unlockedLevel'].includes((binding.propertyName ?? binding.name).getText().replace(/['"]/g, ''))) return true;
-            let scope = context.sourceCode.getScope(node), variable;
-            while (scope && !variable) { variable = scope.variables.find(item => item.name === node.name); scope = scope.upper; }
-            const init = variable?.defs?.[0]?.node?.init;
-            return init?.type === 'MemberExpression' && ['completedLevels', 'unlockedLevel'].includes(init.property?.name ?? init.property?.value);
+        let concretePackage;
+        const findPackage = node => {
+          if (concretePackage) return;
+          if (ts.isTypeReferenceNode(node) && !node.typeArguments) {
+            let symbol = checker.getSymbolAtLocation(node.typeName);
+            if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+            if (symbol === packageSymbol) concretePackage = checker.getTypeFromTypeNode(node);
           }
-          return false;
+          ts.forEachChild(node, findPackage);
         };
-        const indexOffset = node => node?.type === 'CallExpression' && node.callee?.type === 'MemberExpression' &&
-          node.callee.object?.name === 'levelIds' && node.callee.property?.name === 'indexOf';
-        const report = node => context.report({ node, message: 'Numeric level identity in shared code: move the level rule into its level package.' });
+        if (registrySource) findPackage(registrySource);
+        if (concretePackage) packageType = concretePackage;
+        const packageTypes = new Map();
+        const packageValue = type => parts(type).some(part => {
+          if (part.flags & ts.TypeFlags.TypeParameter) part = checker.getBaseConstraintOfType(part) ?? part;
+          if (!(part.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection | ts.TypeFlags.TypeParameter)) || !packageType) return false;
+          if (!packageTypes.has(part)) packageTypes.set(part, checker.isTypeAssignableTo(part, packageType));
+          return packageTypes.get(part);
+        });
+        const identity = node => levelId(typeOf(node)) || packageValue(typeOf(node));
+        const levelIdRead = type => parts(type).some(part => part.isStringLiteral?.() && /^L\d+$/.test(part.value));
+        const idsSymbol = contractModule && checker.getExportsOfModule(contractModule).find(symbol => symbol.name === 'levelIds');
+        const idsType = idsSymbol && checker.getTypeOfSymbolAtLocation(idsSymbol, contractSource);
+        const ids = (idsType?.getProperties() ?? []).filter(property => /^\d+$/.test(property.name))
+          .sort((a, b) => Number(a.name) - Number(b.name)).map(property => checker.getTypeOfSymbolAtLocation(property, contractSource))
+          .filter(type => type.isStringLiteral?.()).map(type => type.value);
+        const ownerPosition = ids.indexOf(`L${owner}`) + 1;
+        const position = node => {
+          const values = [];
+          for (const part of parts(typeOf(node))) {
+            const marker = part.getProperties().find(property => property.declarations?.some(declaration =>
+              declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
+              ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelNumberBrand'));
+            if (!marker) return;
+            const tag = checker.getTypeOfSymbolAtLocation(marker, typed(node));
+            for (const identity of tag.isUnion?.() ? tag.types : [tag]) {
+              if (identity.flags & ts.TypeFlags.Null) values.push(0);
+              else if (identity.isStringLiteral?.() && ids.includes(identity.value)) values.push(ids.indexOf(identity.value) + 1);
+              else return;
+            }
+          }
+          return values;
+        };
+        const input = (node, seen = new Set()) => {
+          if (!node || seen.has(node)) return false;
+          seen.add(node);
+          if (node.type === 'ThisExpression') return true;
+          if (node.type === 'AssignmentExpression') return own(node.right) || input(node.right, seen);
+          if (node.type === 'LogicalExpression')
+            return own(node.left) && input(node.right, seen) || input(node.left, seen) && own(node.right);
+          if (node.type === 'ObjectExpression') {
+            const id = node.properties.find(property => property.type === 'Property' && (property.key.name ?? property.key.value) === 'id');
+            if (id) return own(id.value) || input(id.value, seen);
+            const packages = node.properties.filter(property => property.type === 'SpreadElement' && packageValue(typeOf(property.argument)));
+            return packages.length > 0 && packages.every(property => own(property.argument) || input(property.argument, new Set(seen)));
+          }
+          if (node.type === 'ChainExpression') return input(node.expression, seen);
+          if (node.type === 'MemberExpression') return input(node.object, seen);
+          if (node.type !== 'Identifier') return false;
+          const symbol = checker.getSymbolAtLocation(typed(node));
+          return symbol?.declarations?.some(declaration => {
+            if (ts.isParameter(declaration)) return true;
+            if (ts.isVariableDeclaration(declaration) && declaration.initializer)
+              return input(services.tsNodeToESTreeNodeMap.get(declaration.initializer), seen);
+            if (ts.isBindingElement(declaration)) {
+              const parent = declaration.parent.parent;
+              if (ts.isParameter(parent)) return true;
+              if (ts.isVariableDeclaration(parent) && parent.initializer)
+                return input(services.tsNodeToESTreeNodeMap.get(parent.initializer), seen);
+            }
+            return false;
+          }) ?? false;
+        };
         return {
           CallExpression(node) {
-            if (owner && isLevelApi(node.callee) && ['levelAt', 'levelPackage', 'levelPackages'].includes(node.callee.name ?? node.callee.property?.name)) report(node);
-            if (owner && node.callee?.type === 'MemberExpression' && node.callee.property?.name === 'at' && isLevelApi(node.callee.object)) report(node);
-            if (owner && node.callee?.type === 'Identifier' && isLevelApi(node.callee)) report(node);
-            if (node.callee?.type === 'Identifier' && ['Number', 'parseInt'].includes(node.callee.name) && node.arguments[0]?.type === 'CallExpression' &&
-              node.arguments[0].callee?.type === 'MemberExpression' && ['slice', 'substring', 'replace'].includes(node.arguments[0].callee.property?.name) &&
-              (node.arguments[0].callee.property?.name === 'replace' || numericConstant(node.arguments[0].arguments[0]) === 1) && isLevelIdString(node.arguments[0].callee.object)) report(node);
-            if (node.callee?.type === 'MemberExpression' && ['concat', 'join'].includes(node.callee.property?.name) &&
-              ((node.callee.object?.type === 'Literal' && node.callee.object.value === 'L') ||
-                (node.callee.object?.type === 'ArrayExpression' && node.callee.object.elements.some(item => item?.type === 'Literal' && item.value === 'L')))) report(node);
-            if (isLevelApi(node.callee) && numericConstant(node.arguments[0]) !== undefined) report(node);
-            if (isLevelApi(node.callee) && node.arguments[0]?.type === 'BinaryExpression' &&
-              (indexOffset(node.arguments[0].left) || indexOffset(node.arguments[0].right))) report(node);
-            if (node.callee?.name === 'nextLevel' && node.arguments[0]?.type === 'CallExpression' && node.arguments[0].callee?.name === 'nextLevel') report(node);
-
-            if (node.callee?.type === 'MemberExpression' && (node.callee.property?.name === 'at' || node.callee.property?.name === 'slice' && node.parent?.type === 'MemberExpression' && node.parent.computed) && isLevelApi(node.callee.object)) report(node);
-
+            const result = typeOf(node), args = node.arguments;
+            if (owner && levelNumber(result)) {
+              const positions = position(node);
+              if (!positions?.length || positions.some(value => Math.abs(value - ownerPosition) > 1)) report(node);
+            }
+            if (owner && collection(result)) report(node);
+            if (owner && args.some(arg => collection(typeOf(arg)) || registry(typeOf(arg)))) report(node);
+            if (levelNumber(result) && args.some(numeric)) report(node);
+            if ((args.some(progress) || levelNumber(typeOf(node.callee.object)?.getNumberIndexType?.())) && args.some(numeric)) report(node);
+            const receiver = node.callee.type === 'MemberExpression' && node.callee.object;
+            if (receiver && levelIdRead(typeOf(receiver)) && args.length) report(node);
+            if (args.some(progress) && (receiver?.type === 'ArrayExpression' && receiver.elements.some(numeric) ||
+              parts(typeOf(receiver)?.getNumberIndexType?.()).some(element => element.isNumberLiteral?.() && forbidden(element.value)))) report(node);
+            if (receiver && ordered(receiver) && identity(node)) {
+              const parameter = checker.getResolvedSignature(typed(node))?.parameters[0];
+              const target = parameter && checker.getTypeOfSymbolAtLocation(parameter, typed(node));
+              if (target && target.flags & ts.TypeFlags.NumberLike) report(node);
+            }
+            if (receiver && parts(result).every(part => part.flags & ts.TypeFlags.StringLike) && (barePrefix(receiver) || receiver.type === 'ArrayExpression' && receiver.elements.some(barePrefix)) && args.length) report(node);
+            // JS tools do not run checkJs: enforce the compiler's branded parameter assignability here.
+            if (/\.[cm]?js$/.test(context.filename)) {
+              const signature = checker.getResolvedSignature(typed(node));
+              signature?.parameters.forEach((parameter, index) => {
+                const target = checker.getTypeOfSymbolAtLocation(parameter, typed(node));
+                const argument = args[index];
+                if (argument && (levelNumber(target) || levelId(target)) && !checker.isTypeAssignableTo(typeOf(argument), target)) report(argument);
+              });
+            }
           },
           MemberExpression(node) {
-            if (owner && !node.computed && isLevelApi(node)) report(node);
-            if (owner && node.object?.type === 'Identifier' && isLevelApi(node.object)) report(node);
-            if (node.computed && (isLevelApi(node.object) || node.object?.type === 'CallExpression' && isLevelApi(node.object.callee)) && numericConstant(node.property) !== undefined) report(node);
-            if (isLevelApi(node.object) && node.computed &&
-              (numericConstant(node.property) !== undefined || node.property?.type === 'BinaryExpression' && (indexOffset(node.property.left) || indexOffset(node.property.right)))) report(node);
+            if (node.computed && ordered(node.object) && !supplierSelection(node) &&
+              (numeric(node.property) || node.property.type === 'BinaryExpression')) report(node);
+            // The namespace's branded progress constant is also identity when fetched without an owner.
+            if (owner && registry(typeOf(node.object)) && (levelNumber(typeOf(node)) || collection(typeOf(node)) ||
+              typeOf(node)?.getCallSignatures().some(signature => collection(signature.getReturnType()) || levelId(signature.getReturnType()))) &&
+              !(node.parent?.type === 'CallExpression' && node.parent.callee === node && node.parent.arguments.some(own))) report(node);
           },
-          UnaryExpression(node) {
-            if (node.operator === '+' && node.argument?.type === 'CallExpression' && node.argument.callee?.type === 'MemberExpression' &&
-              ['slice', 'substring', 'replace'].includes(node.argument.callee.property?.name) && (node.argument.callee.property?.name === 'replace' || numericConstant(node.argument.arguments[0]) === 1) &&
-              isLevelIdString(node.argument.callee.object)) report(node);
+          ImportSpecifier(node) {
+            if (!/\.[cm]?js$/.test(context.filename)) return;
+            const module = checker.getSymbolAtLocation(typed(node.parent.source));
+            if (module && registry(checker.getTypeOfSymbolAtLocation(module, typed(node.parent.source))) && !checker.getExportsOfModule(module).some(symbol => symbol.name === (node.imported.name ?? node.imported.value))) report(node);
           },
-          TemplateLiteral(node) { if (node.expressions.some((_, index) => /(^|[^A-Za-z0-9])[lL]$/.test(node.quasis[index]?.value.cooked ?? ''))) report(node); },
+          ':expression'(node) {
+            if (!owner || node.type === 'Literal' || !ts.isInExpressionContext(typed(node))) return;
+            if (node.parent?.type === 'AssignmentExpression' && node.parent.left === node) return;
+            if (node.type === 'Identifier' && node.parent?.type === 'MemberExpression' && node.parent.property === node && !node.parent.computed) return;
+            if (identity(node) && !own(node) && !input(node)) report(node);
+            if (levelNumber(typeOf(node))) {
+              const positions = position(node);
+              if (positions?.length === 1 && Math.abs(positions[0] - ownerPosition) > 1 && !input(node)) report(node);
+            }
+          },
+          Identifier(node) {
+            const propertyName = node.parent?.type === 'MemberExpression' && node.parent.property === node && !node.parent.computed;
+            const symbol = checker.getSymbolAtLocation(typed(node));
+            // JS is not checked by tsc: unresolved references cannot silently become an untyped identity API.
+            if (/\.[cm]?js$/.test(context.filename) && !propertyName && ts.isInExpressionContext(typed(node)) && !symbol) report(node);
+            if (!owner || !levelNumber(typeOf(node))) return;
+            const resolved = symbol?.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+            if (resolved?.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts'))) report(node);
+          },
+          SwitchCase(node) { if (node.test && progress(node.parent.discriminant) && numeric(node.test)) report(node); },
           BinaryExpression(node) {
-            const levelCount = side => {
-              return completedProgress(side);
-            };
-            const leftCount = levelCount(node.left), rightCount = levelCount(node.right);
-            const leftValue = numericConstant(node.left), rightValue = numericConstant(node.right);
-            const numericLevelComparison =
-              (leftCount && rightValue !== undefined && !(owner && [Number(owner) - 1, Number(owner), Number(owner) + 1].includes(rightValue))) ||
-              (rightCount && leftValue !== undefined && !(owner && [Number(owner) - 1, Number(owner), Number(owner) + 1].includes(leftValue)));
-            if (['===', '!==', '==', '!=', '>', '>=', '<', '<='].includes(node.operator) && numericLevelComparison) report(node);
-            if (node.operator === '+' && ((node.left?.type === 'Literal' && /^L$/i.test(node.left.value)) || (node.right?.type === 'Literal' && /^L$/i.test(node.right.value)))) report(node);
+            if (['===', '!==', '==', '!=', '>', '>=', '<', '<='].includes(node.operator) &&
+              (progress(node.left) && numeric(node.right) || progress(node.right) && numeric(node.left))) report(node);
+            if (node.operator === '+' && (barePrefix(node.left) || barePrefix(node.right))) report(node);
+          },
+          TemplateLiteral(node) {
+            let segment = node.quasis[0]?.value.cooked ?? '';
+            node.expressions.forEach((expression, index) => {
+              const value = constant(expression);
+              if (value !== undefined) segment += value;
+              else {
+                if (/(^|[^A-Za-z0-9])[lL]$/.test(segment)) report(node);
+                segment = '';
+              }
+              segment += node.quasis[index + 1]?.value.cooked ?? '';
+            });
           },
         };
       },
@@ -462,18 +603,8 @@ const levelIds = {
         const program = context.sourceCode.parserServices?.program;
         const checker = program?.getTypeChecker();
         const nodeMap = context.sourceCode.parserServices?.esTreeNodeToTSNodeMap;
-        const resolvedLevelApi = node => {
-          const typed = nodeMap?.get(node);
-          const symbol = typed && checker?.getSymbolAtLocation(typed);
-          const resolved = symbol?.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-          return resolved?.getDeclarations()?.some(declaration => {
-            const source = declaration.getSourceFile().fileName.replaceAll('\\', '/');
-            const name = declaration.name?.getText().replace(/^['"]|['"]$/g, '');
-            return ['levelAt', 'levelIds', 'levelNumber', 'nextLevel', 'lastLevelNumber', 'levelPackage', 'levelPackages'].includes(name) &&
-              /\/src\/(?:sim\/level\/(?:level|levelRegistry)|levels\/registry)\.ts$/.test(source);
-          }) ?? false;
-        };
         if (!owner) return {};
+        if (!program) return { Program(node) { context.report({ node, message: 'Level identity rules require TypeScript type information.' }); } };
         // QA evidence descriptions may name acceptance ids and comparison levels; executable identities still fail.
         const qaDescriptionKeys = new Set(['clause', 'review', 'subjectiveReview', 'remainingChecks', 'criterion', 'description', 'note', 'method']);
         const qaDescription = node => {
@@ -542,62 +673,30 @@ const levelIds = {
           if ([node.left, node.right].some(part => part.type === 'Literal' && typeof part.value === 'string' && /^[lL]$/.test(part.value)))
             context.report({ node, message: `Level ${owner} cannot construct another level's ids.` });
         };
-        const numericAccess = node => {
-          const callee = node.callee;
-          if (resolvedLevelApi(callee))
-            context.report({ node, message: `Level ${owner} cannot use level-index/order APIs.` });
-          if (callee?.type === 'MemberExpression' && resolvedLevelApi(callee.object))
-            context.report({ node, message: `Level ${owner} cannot index levels by number.` });
-          if (callee?.type === 'MemberExpression' && callee.property?.name === 'at' && callee.object?.type === 'CallExpression' && resolvedLevelApi(callee.object.callee))
-            context.report({ node, message: `Level ${owner} cannot index levels by number.` });
-          if (callee?.type === 'MemberExpression' && ['concat', 'join'].includes(callee.property.name)) {
-            const values = callee.object?.type === 'ArrayExpression' ? callee.object.elements : [callee.object],
-              hasBareLevel = values.some(item => item?.type === 'Literal' && typeof item.value === 'string' && /^[lL]$/.test(item.value)),
-              combinesIdentity = callee.property.name === 'join'
-                ? values.some(item => item && !(item.type === 'Literal' && typeof item.value === 'string' && /^[lL]$/.test(item.value)) &&
-                    (item.type !== 'Literal' || typeof item.value === 'number'))
-                : node.arguments.length > 0;
-            if (hasBareLevel && combinesIdentity) context.report({ node, message: `Level ${owner} cannot construct another level's ids.` });
-          }
-        };
-        const checkCampaignArgument = node => {
-          const argument = node.arguments[0];
-          if (argument?.type === 'CallExpression') {
-            context.report({ node: argument, message: `Level ${owner} campaign helpers must start from their own level id.` });
-            return;
-          }
-          if (argument?.type === 'Literal' && typeof argument.value === 'string') {
-            if (argument.value !== `L${owner}`) context.report({ node: argument, message: `Level ${owner} campaign helpers must start from their own level id.` });
-            return;
-          }
-          if (argument?.type === 'Identifier') {
-            let scope = context.sourceCode.getScope(argument), variable;
-            while (scope && !variable) {
-              variable = scope.variables.find(item => item.name === argument.name);
-              scope = scope.upper;
-            }
-            let initializer = variable?.defs?.[0]?.node?.init;
-            while (initializer && ['TSAsExpression', 'TSTypeAssertion', 'TSNonNullExpression', 'ParenthesizedExpression'].includes(initializer.type)) initializer = initializer.expression;
-            if (variable?.defs?.[0]?.parent?.kind === 'const' && initializer?.type === 'Literal' && initializer.value === `L${owner}`) return;
-          }
-          context.report({ node: argument ?? node, message: `Level ${owner} campaign helpers must start from their own level id.` });
-        };
         return {
-          Identifier(node) {
-            if (resolvedLevelApi(node)) context.report({ node, message: `Level ${owner} cannot use level-index/order APIs.` });
-          },
           ImportDeclaration(node) {
             if (!program && node.source?.value && /(?:sim\/level\/(?:level|levelRegistry)|levels\/registry)(?:\.ts)?$/.test(node.source.value))
               context.report({ node, message: `Level ${owner} cannot import level-index/order modules without type information.` });
           },
           ImportExpression(node) {
+            if (node.source?.type !== 'Literal') {
+              const sourceType = checker.getTypeAtLocation(nodeMap.get(node.source));
+              if (!sourceType.isStringLiteral?.() || /sim\/level/.test(sourceType.value))
+                context.report({ node, message: 'Dynamic imports must have a provable owner-safe source; level order modules need a literal source.' });
+            }
             if (!program && node.source?.type === 'Literal' && /(?:sim\/level\/(?:level|levelRegistry)|levels\/registry)(?:\.ts)?$/.test(node.source.value))
               context.report({ node, message: `Level ${owner} cannot dynamically import level-index/order modules without type information.` });
           },
           Literal: node => {
             const ancestors = context.sourceCode.getAncestors(node);
             const call = [...ancestors].reverse().find(parent => parent.type === 'CallExpression');
-            if (file.includes('/src/levels/') && call?.callee?.type === 'Identifier' && call.callee.name === 'declaredCampaignEntry' && call.arguments?.[1] === node) return;
+            if (call && call.arguments?.[1] === node && checker) {
+              const symbol = checker.getSymbolAtLocation(nodeMap.get(call.callee));
+              const resolved = symbol?.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+              const constructor = resolved?.declarations?.some(declaration => declaration.name?.getText() === 'declaredCampaignEntry' && declaration.getSourceFile().fileName.endsWith('/sim/progression/Campaign.ts'));
+              const entry = campaignEntries[call.arguments[0]?.value];
+              if (constructor && entry?.destinationLevel === Number(owner) && node.value === `L${entry.sourceLevel}`) return;
+            }
             checkId(node, node.value);
           },
           TemplateLiteral: node => {
@@ -609,18 +708,13 @@ const levelIds = {
           MemberExpression: node => {
             if (!node.computed && node.property.type === 'Identifier') checkLevel(node.property, node.property.name);
             else if (node.computed && node.property.type === 'Literal') checkLevel(node.property, node.property.value);
-            if (node.computed && node.object?.type === 'Identifier' && node.object.name === 'levelIds')
-              context.report({ node, message: `Level ${owner} cannot index levels by number.` });
           },
           Property: node => {
             if (!node.computed && node.key.type === 'Identifier') checkLevel(node.key, node.key.name);
             else if (node.computed && node.key.type === 'Literal') checkLevel(node.key, node.key.value);
           },
           BinaryExpression: numericLevelConcat,
-          CallExpression: node => {
-            numericAccess(node);
-            if (['precedingCampaignLevel', 'adjacentCampaignPreset', 'followingCampaignLevel'].includes(node.callee?.name)) checkCampaignArgument(node);
-          },
+
         };
       },
     },
@@ -1320,14 +1414,19 @@ export default tseslint.config(
     languageOptions: { parserOptions: { projectService: { allowDefaultProject: ['src/levels/*/probe.ts', 'src/levels/*/noSelfIdFixture.ts', 'src/sim/sharedFixture.ts'] }, tsconfigRootDir: import.meta.dirname } },
   },
   {
-    files: ['tools/**/*.{ts,js,mjs}', 'tests/helpers/**/*.ts'],
-    ignores: ['tools/qa/acceptance/levels/**'],
+    files: ['tools/**/*.{ts,js,mjs}', 'tests/**/*.ts'],
+    ignores: ['tools/qa/acceptance/levels/**', 'tests/fixtures/**'],
     plugins: { level: levelIds },
     rules: { 'level/no-shared-numeric-level-identity': 'error' },
   },
   {
-    files: ['src/**/*.ts', 'tools/**/*.ts', 'tests/helpers/**/*.ts'],
+    files: ['src/**/*.ts', 'tools/**/*.{ts,js,mjs}', 'tests/**/*.ts'],
     languageOptions: { parserOptions: { projectService: { allowDefaultProject: ['src/sim/sharedFixture.ts', 'src/assets/jsonImportFixture.ts', 'src/assets/withAttribute.ts', 'src/assets/otherImport.ts', 'tests/helpers/architecture/probe.ts'] }, tsconfigRootDir: import.meta.dirname } },
+  },
+  {
+    // JS implementations need their own typed roots when declaration sidecars share the same basename.
+    files: ['tools/**/*.{js,mjs,cjs}'],
+    languageOptions: { parserOptions: { projectService: false, project: './tsconfig.lint-js.json', tsconfigRootDir: import.meta.dirname } },
   },
   {
     // Debug clients and shared tooling are level-agnostic; level-specific browser behavior comes through keyed tools.

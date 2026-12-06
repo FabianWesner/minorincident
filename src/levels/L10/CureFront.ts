@@ -1,3 +1,4 @@
+import { levelNumber } from '../../sim/level/level';
 import { cureRadius } from './cureDust';
 import { curedPerson, recoverCuredPeople } from './CuredPeople';
 import { curePursuitRoute } from './district';
@@ -28,7 +29,7 @@ export class CureFront {
     const campaign = world.systems.progression?.campaign;
     if (campaign) {
       campaign.world ??= {};
-      campaign.world.infectionCleared ??= { level: 10, releasedAt: world.tick };
+      campaign.world.infectionCleared ??= { level: levelNumber('L10'), releasedAt: world.tick };
     }
     this.apply();
   }

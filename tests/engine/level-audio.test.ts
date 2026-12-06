@@ -1,3 +1,4 @@
+import { levelIds } from '../../src/sim/level/level';
 import { expect, test, vi } from 'vitest';
 import '../../src/levels/audio';
 import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues';
@@ -64,7 +65,7 @@ test('shipped audio synthesis categories have one source owner', () => {
 
 test('each level package owns its score: recordings, story beats and gates (LevelMusic)', () => {
   // Every level streams its own calm and tension recordings; only L1 and L10 name a combat recording.
-  for (let n = 1; n <= 10; n++) expect(levelMusic(`L${n}`)?.streams.calm).toBe(`calm-L${n}`);
+  for (const id of levelIds) expect(levelMusic(id)?.streams.calm).toBe(`calm-${id}`);
   expect(levelMusic('L1')?.streams.combat).toBe('combat');
   expect(levelMusic('L2')?.streams.combat).toBeUndefined();
   expect(levelMusic('L10')?.finaleStreams?.combat).toBe('tension-L7');
@@ -178,7 +179,7 @@ test('level-owned audio layers drive the convoy radio, shelter and sanctuary amb
 test('audio prefetch task budget bounds preparation without changing task order', () => {
   const prepare = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
   const load = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
-  const world = { scenario: 'L7', level: levelPackage('L7') };
+  const world: { scenario: string; level: import('../../src/sim/level/level').LevelPackage | undefined } = { scenario: 'L7', level: levelPackage('L7') };
   const service = Object.assign(Object.create(AudioService.prototype) as object, { world, registry: { prepare, load } }) as unknown as AudioService;
   service.prefetchLevelBanks();
   expect(prepare).toHaveBeenCalledWith('L7', false);

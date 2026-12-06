@@ -20,7 +20,7 @@ import type { KitingPolicy } from './kitingPolicy';
 import type { VerdictPolicy } from './verdictPolicy';
 import type { FixtureContext, FixtureTasks } from './fixtureContext';
 import type { PassivePolicy } from './passivePolicy';
-export interface NativePolicy {
+export interface NativePolicy<Id extends LevelId = LevelId> {
   readonly passive: PassivePolicy;
   readonly fixturePlan: readonly string[];
   fixtures(context: FixtureContext): FixtureTasks;
@@ -28,7 +28,7 @@ export interface NativePolicy {
   readonly kiting: KitingPolicy;
   readonly stages: StagePolicy;
   readonly probe: ProbePolicy;
-  readonly id: LevelId;
+  readonly id: Id;
   readonly maxSeconds: number;
   readonly typical: boolean;
   readonly ownReport: boolean;

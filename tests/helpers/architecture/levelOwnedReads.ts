@@ -1,7 +1,15 @@
-import { levelAt } from '../../../src/sim/level/level';
+import { levelAt, readLevelNumber } from '../../../src/sim/level/level';
 import ts from 'typescript';
 import { architectureRootSymbol } from './architectureProgram';
 import { entityFieldIdentity, entityFieldOwnerLevels, entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
+
+// A Program's source graph is immutable. Cache only type/declaration facts, never verdicts or seam permissions.
+const ownershipMetadata = new WeakMap<ts.Program, {
+  augmentedNames: Set<string>;
+  levelTypeCache: Map<ts.Type, boolean>;
+  fieldOwners: Map<ts.Symbol, boolean>;
+  directLevelTypes: Map<ts.Type, boolean>;
+}>();
 
 // eslint-disable-next-line max-lines-per-function -- one AST pass keeps flow context and ownership resolution together.
 export function sharedLevelReads(
@@ -13,8 +21,14 @@ export function sharedLevelReads(
 ): string[] {
   const checker = program.getTypeChecker(), failures: string[] = [];
   const directReads = new Set<string>();
-  const augmentedNames = new Set<string>();
-  for (const source of program.getSourceFiles()) {
+  let metadata = ownershipMetadata.get(program);
+  const collectMetadata = !metadata;
+  if (!metadata) {
+    metadata = { augmentedNames: new Set(), levelTypeCache: new Map(), fieldOwners: new Map(), directLevelTypes: new Map() };
+    ownershipMetadata.set(program, metadata);
+  }
+  const { augmentedNames, levelTypeCache, fieldOwners, directLevelTypes } = metadata;
+  if (collectMetadata) for (const source of program.getSourceFiles()) {
     if (!source.fileName.replaceAll('\\', '/').includes('/src/levels/')) continue;
     function collect(node: ts.Node): void {
       if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name) && node.body) {
@@ -28,8 +42,7 @@ export function sharedLevelReads(
     }
     collect(source);
   }
-  const levelTypeCache = new Map<ts.Type, boolean>(), typeIds = new Map<ts.Type, number>();
-  const fieldOwners = new Map<ts.Symbol, boolean>(), directLevelTypes = new Map<ts.Type, boolean>();
+  const typeIds = new Map<ts.Type, number>();
   function levelOwned(candidate: ts.Symbol): boolean {
     const root = architectureRootSymbol(checker, candidate);
     let owned = fieldOwners.get(root);
@@ -87,7 +100,7 @@ export function sharedLevelReads(
       if (handoverDeclared) usedCrossLevelFields.add(fieldIdentity);
       if (crossLevel && !handoverDeclared) {
         directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
-        failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> cross-level ${write ? 'write' : 'read'} ${fieldIdentity} declared by ${declaredLevels.map(level => levelAt(level)).join(',')}`);
+        failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> cross-level ${write ? 'write' : 'read'} ${fieldIdentity} declared by ${declaredLevels.map(level => levelAt(readLevelNumber(level)!)).join(',')}`);
       } else if (!Number.isFinite(currentLevel) && (levelFiles.length || (invocation !== undefined && !(ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) && !ts.isDeleteExpression(node.parent) && !path.endsWith('/' + invocation)))) {
         directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
         failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> ${levelFiles.join(',') || invocation}`);

@@ -1,3 +1,4 @@
+import type { LevelId } from '../../src/sim/level/level';
 import { ordinaryLookSettings } from './eyes';
 import { ordinarySessionCli } from './cli-policy';
 import type { LedgerFactory } from './ledger-policy';
@@ -11,7 +12,8 @@ export type LifecycleReport =
   | { phase: 'artifacts' | 'metro'; page: Page; out: string; tag: string }
   | { phase: 'geometry' | 'rail' | 'hold'; page: Page; out: string; tag: string; log(entry: object): void };
 export type HandoverEvent =
-  | { phase: 'install' | 'wait'; page: Page }
+  | { phase: 'install'; page: Page; previous: LevelId | undefined }
+  | { phase: 'wait'; page: Page }
   | { phase: 'report'; page: Page; out: string; tag: string }
   | { phase: 'assert'; ready: boolean };
 export type LifecycleSample =

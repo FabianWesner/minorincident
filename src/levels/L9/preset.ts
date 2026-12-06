@@ -1,3 +1,4 @@
+import { levelNumber, previousLevelNumber } from '../../sim/level/level';
 /** Level 9's campaign preset (`LevelCampaign.preset`). */
 import { precedingCampaignEntry } from '../../sim/progression/Campaign';
 
@@ -5,7 +6,7 @@ import { precedingCampaignEntry } from '../../sim/progression/Campaign';
  *  the heavy weapons). */
 export function level9Preset() {
   const save = precedingCampaignEntry('L9', true);
-  save.completedLevels = 8;
-  save.unlockedLevel = 9;
+  save.completedLevels = previousLevelNumber(levelNumber('L9'));
+  save.unlockedLevel = levelNumber('L9');
   return save;
 }

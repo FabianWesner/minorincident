@@ -1,7 +1,11 @@
 # Level packages
 
-Level packages cannot import level-index or order APIs (`levelAt`, `lastLevel`, `lastLevelNumber`, `levelIds`, `levelNumber`, `nextLevel`, `levelPackage(s)`). Campaign boundary comparisons may use the package's own completion number and its adjacent entry or
-unlock boundary numbers. A comparison outside those adjacent campaign boundaries must use a declared hand-over.
+Level-position APIs and `LevelNumber` values enforce campaign identity. `LevelId` stays the registry's literal union;
+only registered IDs and validated registry boundaries produce branded positions. Raw numbers and arithmetic results
+cannot be passed as positions. A package uses its own ID; foreign campaign data requires a declared entry in `seams.ts`.
+Campaign boundary comparisons may use the owner's position and its adjacent boundaries. Shared code cannot compare
+positions with numeric constants. Typed lint covers the residual string, comparison and collection operations that
+TypeScript permits, and fails closed if type information is missing (including JavaScript tools).
 
 `src/levels` holds the level packages (`L1` … `L10`), their registries. The D-GROVE morning town that L1 and L4 both populate lives with `src/sim/district/GrovePopulation.ts`; `src/sim/district/groveOutbreak.ts` attaches that population, and `src/sim/root/installGroveOutbreak.ts` assembles the world service. The registries: `registry.ts` (every package by id),
 `install.ts` (registers them with the mission engine; imported by the composition roots) and `views.ts` (every package's

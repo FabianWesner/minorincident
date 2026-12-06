@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { campaignEndingComplete } from './startup';
 import { campaignEndingWaiting } from '../../../../playtest/startup';
 import { cure } from '../../../../../src/levels/L10/district';
-import { precedingCampaignLevel } from '../../campaignOrder';
 import { dodgeWalkKeys, markerWalkKeys } from '../../../../playtest/input';
 import type { Page } from 'playwright';
 import type { Body, Eyes } from '../../../../playtest/eyes';
@@ -440,8 +439,7 @@ export async function finishCampaign(
 }
 
 /** Captures the actual crossing handover and identifies timed finale screens. */
-export async function captureHandoverFrom(previous: string, page: Page, capture: (name: string) => Promise<string>): Promise<void> {
-  if (previous !== precedingCampaignLevel('L10')) return;
+export async function captureHandoverFrom(page: Page, capture: (name: string) => Promise<string>): Promise<void> {
   await page.evaluate(async () => {
     const a = window.__SS__!;
     a.camera.follow();

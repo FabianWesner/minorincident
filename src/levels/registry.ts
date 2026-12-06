@@ -11,7 +11,7 @@ import { levelEight } from './L8';
 import { levelNine } from './L9';
 import { levelTen } from './L10';
 
-export const levelPackages: Readonly<Record<LevelId, LevelPackage>> = {
+export const levelPackages = {
   L1: levelOne,
   L2: levelTwo,
   L3: levelThree,
@@ -22,4 +22,4 @@ export const levelPackages: Readonly<Record<LevelId, LevelPackage>> = {
   L8: levelEight,
   L9: levelNine,
   L10: levelTen,
-};
+} satisfies Readonly<{ [Id in LevelId]: LevelPackage<Id> }>;

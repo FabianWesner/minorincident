@@ -1,4 +1,4 @@
-import { levelAt } from '../../src/sim/level/level';
+import { levelAt, readLevelNumber } from '../../src/sim/level/level';
 import { levelQa, levelQaPackages } from './acceptance/levels/registry';
 import { type Page } from '@playwright/test';
 import { launchBrowser } from '../browser-pool/client';
@@ -7,7 +7,6 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
-import { debugCampaign } from '../../src/sim/progression/Campaign';
 import type { LevelId } from '../../src/sim/level/level';
 import { prepareStop, readyFrame, tour, tourBrowserScript, type TourStop } from './ab-tour';
 import { perceptualDiff } from './ab-metrics';
@@ -45,7 +44,7 @@ const levels = [
     values.levels!.split(',').flatMap(part => {
       const match = /^L(10|[1-9])(?:-L(10|[1-9]))?$/.exec(part.trim());
       if (!match || Number(match[2] ?? match[1]) < Number(match[1])) throw new Error(`Invalid level selection: ${part}`);
-      return Array.from({ length: Number(match[2] ?? match[1]) - Number(match[1]) + 1 }, (_, i) => levelAt(Number(match[1]) + i)!);
+      return Array.from({ length: Number(match[2] ?? match[1]) - Number(match[1]) + 1 }, (_, i) => levelAt(readLevelNumber(Number(match[1]) + i)!)!);
     }),
   ),
 ];
@@ -300,7 +299,7 @@ try {
         const { stop, zoom, id } = variant;
         console.log(`[${side}] ${id}: reaching ${stop.setup ?? stop.checkpoint ?? 'start'}`);
         try {
-          const save = debugCampaign(levelQa(stop.level as LevelId).tourData.seedLevel, null);
+          const save = levelQa(stop.level as LevelId).tourData.seedCampaign();
           save.settings.quality = 'low';
           save.seed = seed;
           save.character = values.survivor === 'male' ? 'male' : 'female';

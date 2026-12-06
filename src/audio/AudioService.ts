@@ -186,7 +186,7 @@ export class AudioService implements Lifecycle {
   }
   /** The audio choices of the scored level (the default score's for worlds without their own). */
   private get audio(): AudioViewConfig {
-    return levelConfig(levelPackage(this.level)).audio;
+    return levelConfig(levelPackage(isLevelId(this.level) ? this.level : undefined)).audio;
   }
   /** The score of the scored level (undefined before any package audio is installed). */
   private get levelScore(): LevelMusic | undefined {
@@ -584,14 +584,14 @@ export class AudioService implements Lifecycle {
       this.quietMusicUntil = at;
       this.play('stinger.twist', { time: at });
     } else if (kind === 'scare') {
-      const scares = levelConfig(levelPackage(level)).audio.scareCues;
+      const scares = levelConfig(levelPackage(isLevelId(level) ? level : undefined)).audio.scareCues;
       if (!scares?.length) return;
       const at = this.graph.twist(t);
       this.quietMusicUntil = at;
       this.play(scares[Math.floor(this.world.tick / 60) % scares.length], { time: at });
     } else
       this.play(
-        kind === 'extraction' ? (levelConfig(levelPackage(level)).audio.extractionStinger ?? 'stinger.complete') : `stinger.${kind}`,
+        kind === 'extraction' ? (levelConfig(levelPackage(isLevelId(level) ? level : undefined)).audio.extractionStinger ?? 'stinger.complete') : `stinger.${kind}`,
       );
   }
   /** PO 10-13: a short per-weapon fanfare (data table pickupFanfareByAction), the score ducked under it. One shared key, so quick double pickups do not pile up. */

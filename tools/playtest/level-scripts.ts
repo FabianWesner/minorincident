@@ -1,3 +1,5 @@
+import { previousLevel } from '../../src/sim/level/level';
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 /** Indexes level-owned playtest packages and creates their independent session policies and browser settings. */
 import { ordinaryCompanion, companionProbeInitScript } from './companion-probe';
 import { ordinarySearch } from './search-policy';
@@ -135,7 +137,8 @@ export function levelObserverConfig() {
 
 /** Installs and evaluates registered cross-level handover audits. */
 export async function installLevelHandover(page: import('playwright').Page): Promise<void> {
-  for (const script of Object.values(scripts)) await script.lifecycle.handover({ phase: 'install', page });
+  for (const [id, script] of Object.entries(scripts))
+    await script.lifecycle.handover({ phase: 'install', page, previous: isLevelId(id) ? previousLevel(id) : undefined });
 }
 export async function reportLevelHandover(page: import('playwright').Page, out: string, tag: string): Promise<boolean> {
   for (const script of Object.values(scripts)) if (!(await script.lifecycle.handover({ phase: 'report', page, out, tag }))) return false;

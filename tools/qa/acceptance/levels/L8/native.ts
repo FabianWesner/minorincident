@@ -11,7 +11,7 @@ import type { NativePolicy } from '../nativePolicy';
 import { LevelEightBot } from '../../../../../src/debug/bot/levels/L8/bot';
 import { followFrustum } from '../../frustum';
 import { l8Of } from '../../../../../src/levels/L8/access';
-export const nativePolicy: NativePolicy = {
+export const nativePolicy: NativePolicy<'L8'> = {
   id: 'L8',
   probe: probePolicy,
   stages,

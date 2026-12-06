@@ -1,3 +1,4 @@
+import { readLevelNumber, levelNumber, levelIds, nextLevelNumber } from '../../src/sim/level/level';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 // Save, load, Continue and the level handovers: one code path carries the courier's arsenal, upgrades and
 // world state through all ten levels. A regression here costs players their weapons (P1 10-20: "I lost the shotgun").
@@ -128,7 +129,7 @@ const fakeWorld = (racks: CampaignSave['racks'], selectedAction = 'weapon.handgu
     },
   }) as never;
 const resume = (save: CampaignSave, level: number) => {
-  const l = campaignLoadout(save, levelAt(level)!);
+  const l = campaignLoadout(save, levelAt(readLevelNumber(level)!)!);
   return new Loadout(l.LEFT, l.RIGHT, undefined, l.size);
 };
 
@@ -137,7 +138,7 @@ test('replaying L6 after L7 preserves the survivor group arriving at L8', () => 
   const l7Group = [{ id: 700, kind: 'civilian', archetype: 'npc.survivor', transform: { x: 0, y: 0, z: 0, yaw: 0 }, health: { current: 10, max: 10 } }] as unknown as import('../../src/sim/world/types').EntitySnapshot[];
   const l6ReplayGroup = [{ ...l7Group[0], id: 600 }];
   const result = (escapedSurvivors: typeof l7Group) => ({ time: 1, kills: 0, knockdowns: 0, damage: 0, deaths: 0, rescued: 1, optionalObjectives: [], escapedSurvivors });
-  campaign.completedLevels = 6;
+  campaign.completedLevels = levelNumber('L6');
   completeCampaignLevel(campaign, 'L7', result(l7Group) as never, fakeWorld(campaign.racks));
   completeCampaignLevel(campaign, 'L6', result(l6ReplayGroup) as never, fakeWorld(campaign.racks));
   expect(arrivingSurvivors(campaign)).toEqual(l7Group);
@@ -159,7 +160,7 @@ test.each([6, 8, 9, 10])('v3 fixture migration folds shared handedOverSurvivors 
   const survivors = [{ id: 700 + completedLevels }];
   const fixture = { ...preset('L7-default'), completedLevels, unlockedLevel: completedLevels + 1, handedOverSurvivors: survivors };
   const migrated = migrate(fixture) as Record<string, unknown>;
-  expect(migrated.arrivingGroup).toEqual({ from: `L${completedLevels}`, survivors });
+  expect(migrated.arrivingGroup).toEqual({ from: levelAt(readLevelNumber(completedLevels)!), survivors });
   expect(migrated).not.toHaveProperty('handedOverSurvivors');
 });
 
@@ -183,8 +184,8 @@ test('legacy completed-six resume migration applies the L7 save codec before res
 
 test.each([9, 10])('debug starts of L7 and L8 from a save completed through %i remain writable and preserve the incoming group', completedLevels => {
   const saved = preset('L10-default');
-  saved.completedLevels = completedLevels;
-  saved.unlockedLevel = Math.min(10, completedLevels + 1);
+  saved.completedLevels = readLevelNumber(completedLevels)!;
+  saved.unlockedLevel = nextLevelNumber(saved.completedLevels);
   const arrivingGroup = { from: 'L8', survivors: [{ id: 700, kind: 'civilian', archetype: 'npc.survivor', transform: { x: 0, y: 0, z: 0, yaw: 0 }, health: { current: 10, max: 10 }, civilian: {}, appearance: { asset: 'npc.survivor' } }] } as CampaignSave['arrivingGroup'];
   saved.arrivingGroup = structuredClone(arrivingGroup);
   saved.crossingHandover = { shelteredPassengers: [{ id: 900 }] } as never;
@@ -198,8 +199,8 @@ test.each([9, 10])('debug starts of L7 and L8 from a save completed through %i r
 
 test('L9 crossing contribution is not stored as the arriving group', () => {
   const previous = newCampaign();
-  previous.completedLevels = 9;
-  previous.unlockedLevel = 10;
+  previous.completedLevels = levelNumber('L9');
+  previous.unlockedLevel = levelNumber('L10');
   previous.arrivingGroup = { from: 'L8', survivors: [{ id: 700, kind: 'civilian', transform: { x: 0, y: 0, z: 0, yaw: 0 }, health: { current: 10, max: 10 }, civilian: {}, appearance: { asset: 'npc.survivor' } }] as never[] };
   previous.crossingHandover = { shelteredPassengers: [{ id: 900 }] } as never;
   const started = debugCampaign('L7', previous);
@@ -246,8 +247,8 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   expect(['', '0', 'false'].map(value => debugFlagEnabled(new URLSearchParams(`debug=${value}`)))).toEqual([false, false, false]);
   expect(debugFlagEnabled(new URLSearchParams())).toBe(false);
   const finished = preset('L10-default');
-  finished.completedLevels = 10;
-  finished.world = { infectionCleared: { level: 10, releasedAt: 123, epilogueSeen: true } };
+  finished.completedLevels = levelNumber('L10');
+  finished.world = { infectionCleared: { level: levelNumber('L10'), releasedAt: 123, epilogueSeen: true } };
   finished.levelResume = { current: {} } as CampaignSave['levelResume'];
   finished.l9Crash = {} as NonNullable<CampaignSave['l9Crash']>;
   resetCampaignStoryForReplay(finished);
@@ -303,9 +304,10 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
       ),
     ].sort();
   const fresh = newCampaign();
-  for (let level = 1; level <= 10; level++) {
+  for (const levelId of levelIds) {
+    const level = levelNumber(levelId);
     const progressed = preset('L10-default');
-    progressed.completedLevels = 10;
+    progressed.completedLevels = levelNumber('L10');
     progressed.racks = { LEFT: [bat, axe, 'weapon.pistol', 'weapon.knife'], RIGHT: [rocket, rifle, shotgun, mg, handgun, 'weapon.smg'] };
     progressed.ownedActions = [
       ...new Set([
@@ -316,37 +318,37 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
       ]),
     ];
     progressed.selectedAction = handgun;
-    expect(validateSave(progressed), `L${level} finished-L10 fixture`).toBe(true);
-    const checkpoint = structuredClone(startCampaign(levelAt(level)!));
+    expect(validateSave(progressed), `${levelId} finished-L10 fixture`).toBe(true);
+    const checkpoint = structuredClone(startCampaign(levelId!));
     checkpoint.racks = { LEFT: [axe, bat, 'weapon.knife'], RIGHT: [rocket, rifle, shotgun, mg, handgun, 'weapon.smg'] };
     checkpoint.ownedActions = [...new Set([...checkpoint.ownedActions, ...checkpoint.racks.LEFT, ...checkpoint.racks.RIGHT])];
     checkpoint.selectedAction = handgun;
-    expect(validateSave(checkpoint), `L${level} mid-level checkpoint fixture`).toBe(true);
-    let boundary = campaignLoadout(fresh, levelAt(level)!);
+    expect(validateSave(checkpoint), `${levelId} mid-level checkpoint fixture`).toBe(true);
+    let boundary = campaignLoadout(fresh, levelId!);
     for (const save of [progressed, fresh, checkpoint]) {
       const decoded = decodeSave(JSON.stringify(save));
-      expect(decoded.status, `L${level} save reload`).toBe('ok');
-      const loadout = campaignLoadout(save, levelAt(level)!);
-      expect(weapons(loadout), `L${level} ${save === fresh ? 'fresh handover' : 'finished L10 save'}`).toEqual(
+      expect(decoded.status, `${levelId} save reload`).toBe('ok');
+      const loadout = campaignLoadout(save, levelId!);
+      expect(weapons(loadout), `${levelId} ${save === fresh ? 'fresh handover' : 'finished L10 save'}`).toEqual(
         [...expected[level - 1]].sort(),
       );
       const actualSides = {
         LEFT: loadout.LEFT.filter(id => catalog[id].category !== 'ability'),
         RIGHT: loadout.RIGHT.filter(id => catalog[id].category !== 'ability'),
       };
-      const openingSides = level === 8 ? { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] } : expectedSides[level - 1];
-      expect(actualSides, `L${level} authored rack order for each save`).toEqual(openingSides);
+      const openingSides = levelId === 'L8' ? { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] } : expectedSides[level - 1];
+      expect(actualSides, `${levelId} authored rack order for each save`).toEqual(openingSides);
       const live = new Loadout(loadout.LEFT, loadout.RIGHT, undefined, loadout.size),
         selected = restoreSelectedAction(live, save);
       if (save.selectedAction && [...loadout.LEFT, ...loadout.RIGHT].includes(save.selectedAction))
-        expect(selected, `L${level} carry selection`).toBe(save.selectedAction);
+        expect(selected, `${levelId} carry selection`).toBe(save.selectedAction);
       expect(live.current(live.state.selectedSide).id).toBe(selected);
       if (save === fresh) {
         boundary = loadout;
         fresh.selectedAction = selected;
       }
     }
-    if (level === 10) break;
+    if (levelId === 'L10') break;
     // Finish a fresh run having collected this level's authored pickups, through the real handover/save function.
     const holding = {
       LEFT: boundary.LEFT.filter(id => id !== 'weapon.fists' && catalog[id].category !== 'ability'),
@@ -358,7 +360,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
       if (!fresh.ownedActions.includes(id)) fresh.ownedActions.push(id);
     }
     const selected = pickups[level]?.at(-1) ?? fresh.selectedAction;
-    if (level === 9) {
+    if (levelId === 'L9') {
       const held = new Loadout(holding.LEFT, holding.RIGHT, undefined, 6).state;
       const world = {
         entities: {
@@ -372,8 +374,8 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
         },
       };
       completeCampaignLevel(fresh, 'L9', result, world as never);
-    } else completeCampaignLevel(fresh, levelAt(level)!, result, fakeWorld(holding, selected));
-    expect(validateSave(fresh), `L${level} handover save`).toBe(true);
+    } else completeCampaignLevel(fresh, levelId!, result, fakeWorld(holding, selected));
+    expect(validateSave(fresh), `${levelId} handover save`).toBe(true);
   }
   // Each saved state gets the same authored list, and the L8 gate takes only the rocket.
   const l8 = preset('L8-default'),
@@ -382,7 +384,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     [...l8Start.LEFT, ...l8Start.RIGHT].filter(id => id.startsWith('weapon.') && !['weapon.fists', 'weapon.kick'].includes(id)).sort(),
   ).toEqual([axe, handgun, mg, shotgun, rifle, rocket].sort());
   const finishedL6 = preset('L10-default');
-  finishedL6.completedLevels = 10;
+  finishedL6.completedLevels = levelNumber('L10');
   finishedL6.ownedActions = [
     ...new Set([
       ...finishedL6.ownedActions,
@@ -402,9 +404,10 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   }
   const { Game } = await import('../../src/game/Game');
   // Native checkpoint sweep shares this campaign progression regression's case budget.
-  for (let level = 1; level <= 10; level++) {
-    const save = startCampaign(levelAt(level)!);
-    const world = await loadLevel(`L${level}` as `L${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`, 1, save, 0, { quality: 'low' });
+  for (const levelId of levelIds) {
+    const level = levelNumber(levelId);
+    const save = startCampaign(levelId!);
+    const world = await loadLevel(`${levelId}` as `L${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`, 1, save, 0, { quality: 'low' });
     try {
       const checkpointWeapons = world.systems.combat!.runner.loadout.state;
       expect(
@@ -412,23 +415,23 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
           LEFT: checkpointWeapons.LEFT.rack.map(slot => slot.id).filter(id => catalog[id].category !== 'ability'),
           RIGHT: checkpointWeapons.RIGHT.rack.map(slot => slot.id).filter(id => catalog[id].category !== 'ability'),
         },
-        `L${level} actual initialized rack`,
+        `${levelId} actual initialized rack`,
       ).toEqual(expectedSides[level - 1]);
       const defaultSelected =
         expectedSides[level - 1].RIGHT.find(id => id !== 'weapon.kick') ??
         expectedSides[level - 1].LEFT.filter(id => id !== 'weapon.fists').sort((a, b) => action(b).tier - action(a).tier)[0] ??
         'weapon.fists';
-      expect(save.selectedAction, `L${level} authored selected weapon`).toBe(defaultSelected);
-      expect(world.systems.combat!.runner.loadout.current(checkpointWeapons.selectedSide).id, `L${level} live selected weapon`).toBe(
+      expect(save.selectedAction, `${levelId} authored selected weapon`).toBe(defaultSelected);
+      expect(world.systems.combat!.runner.loadout.current(checkpointWeapons.selectedSide).id, `${levelId} live selected weapon`).toBe(
         defaultSelected,
       );
       const checkpoints = world.systems.missions!.def.checkpoints;
       for (const checkpoint of checkpoints) {
         world.systems.missions!.checkpoint(checkpoint);
         const candidate = structuredClone(save);
-        if (level === 9) candidate.l9Crash = l9Of(world.systems.missions!)!.save();
-        if (level === 10) candidate.levelResume = { ...world.systems.missions!.saveResume(true), level: 'L10', cameraZoom: 1 };
-        expect(validateSave(candidate), `L${level} checkpoint ${checkpoint}`).toBe(true);
+        if (levelId === 'L9') candidate.l9Crash = l9Of(world.systems.missions!)!.save();
+        if (levelId === 'L10') candidate.levelResume = { ...world.systems.missions!.saveResume(true), level: 'L10', cameraZoom: 1 };
+        expect(validateSave(candidate), `${levelId} checkpoint ${checkpoint}`).toBe(true);
         const context = {
           campaign: structuredClone(save),
           appliedCampaign: null,
@@ -438,9 +441,9 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
           saves: { write: (value: CampaignSave) => validateSave(value) },
         };
         context.appliedCampaign = context.campaign as never;
-        expect(Game.prototype.saveCampaign.call(context as never), `L${level} actual saveCampaign at ${checkpoint}`).toBe(true);
+        expect(Game.prototype.saveCampaign.call(context as never), `${levelId} actual saveCampaign at ${checkpoint}`).toBe(true);
       }
-      if (level === 9) {
+      if (levelId === 'L9') {
         const l9 = l9Of(world.systems.missions!)!;
         const living = l9.save();
         world.systems.player!.damage(100000, world.tick, true);
@@ -819,7 +822,7 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
   expect(campaignLoadout(stale, 'L8').RIGHT).toContain(rocket);
   expect(campaignLoadout(stale, 'L9').RIGHT).not.toContain(rocket);
   stale.selectedAction = rocket;
-  stale.completedLevels = 7;
+  stale.completedLevels = levelNumber('L7');
   completeCampaignLevel(stale, 'L8', result, fakeWorld(stale.racks, rocket));
   expect([...stale.racks.LEFT, ...stale.racks.RIGHT, ...stale.ownedActions, stale.selectedAction]).not.toContain(rocket);
   expect(validateSave(stale)).toBe(true);
@@ -876,19 +879,20 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
     expect(weaponKey('weapon.nail-gun')).toBe(7);
     expect(weaponKey('weapon.army-mg')).toBe(4);
   }
-  for (const level of [2, 3, 4, 5, 6, 7, 8, 10] as const) {
-    const save = preset(`L${level}-default`);
-    if (level === 6) {
+  for (const levelId of ['L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L10'] as const) {
+    const level = levelNumber(levelId);
+    const save = preset(`${levelId}-default`);
+    if (levelId === 'L6') {
       expect(save.ownedActions).toContain('weapon.shotgun');
       expect(campaignLoadout(save, 'L6').RIGHT, 'default L6 retains the actual L5 shotgun handover').toContain('weapon.shotgun');
     }
-    expect(validateSave(save), `L${level}`).toBe(true);
-    expect(decodeSave(JSON.stringify(save)), `L${level}`).toEqual({ status: 'ok', save });
+    expect(validateSave(save), `${levelId}`).toBe(true);
+    expect(decodeSave(JSON.stringify(save)), `${levelId}`).toEqual({ status: 'ok', save });
     const legacy = { ...save, settings: { ...save.settings, controlMode: 'obsolete-value' } };
     const decodedLegacy = decodeSave(JSON.stringify(legacy));
-    expect(decodedLegacy.status, `L${level} legacy control setting`).toBe('ok');
+    expect(decodedLegacy.status, `${levelId} legacy control setting`).toBe('ok');
     if (decodedLegacy.status === 'ok') expect(decodedLegacy.save.settings).not.toHaveProperty('controlMode');
-    expect(save.unlockedLevel, `L${level}`).toBe(level);
+    expect(save.unlockedLevel, `${levelId}`).toBe(level);
   }
   const save = preset('L5-default');
   const { unlockedLevel, ...rest } = save;
@@ -1129,9 +1133,10 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
       expect(reloaded.status, `${tag} L5 reload`).toBe('ok');
       if (reloaded.status === 'ok') expect(encodeSave(reloaded.save)).toBe(firstSave);
     }
-    for (let level = 2; level <= 10; level++) {
-      const r = decodeSave(campaign[`L${level}`]);
-      expect(r.status, `${tag} L${level}`).toBe('ok');
+    for (const levelId of levelIds.slice(1)) {
+      const level = levelNumber(levelId);
+      const r = decodeSave(campaign[`${levelId}`]);
+      expect(r.status, `${tag} ${levelId}`).toBe('ok');
       expect(r.status === 'ok' && r.save.unlockedLevel).toBe(level);
     }
     const crash = decodeSave(read(`${tag}-l9-crash-driving.json.gz`));
@@ -1146,7 +1151,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
     expect(
       r.status === 'ok' &&
         r.save.crossingHandover &&
-        r.save.unlockedLevel === 10 &&
+        r.save.unlockedLevel === levelNumber('L10') &&
         r.save.ownedActions.includes('weapon.fire-axe') &&
         r.save.levelResume === undefined,
       name,
@@ -1346,7 +1351,7 @@ test('rewards: a saved reward screen round-trips at each phase and cannot be cla
   expect(validateSave(save)).toBe(true);
   finishRewards(save, save.racks);
   expect(() => beginRewards(save, 'L1')).toThrow();
-  expect([2, 3, 4, 5, 6].map(level => gearTier(preset(`L${level as 2 | 3 | 4 | 5 | 6}-default`)))).toEqual([0, 1, 2, 3, 4]);
+  expect((['L2', 'L3', 'L4', 'L5', 'L6'] as const).map(level => gearTier(preset(`${level}-default`)))).toEqual([0, 1, 2, 3, 4]);
   // Ending credits name the L8 survivors who got out and remember the ones lost.
   expect(epilogueSurvivorLines(['dale', 'rosa', 'okafor', 'mia', 'sam'])).toEqual([
     'Dale, Rosa, Mr. Okafor, Mia, Sam: safe at the evacuation point.',

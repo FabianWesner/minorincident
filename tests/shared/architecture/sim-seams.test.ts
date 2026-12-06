@@ -1,3 +1,4 @@
+import { lastLevelNumber, levelAt, readLevelNumber } from '../../../src/sim/level/level';
 import { typedLevelMethodCalls } from '../../helpers/architecture/levelSeamSurfaceScanner';
 import { handRolledClaimSlots, typedPreparationEvents, typedPreparationHooks } from '../../helpers/architecture/levelSeamClaimScanner';
 import { typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners } from '../../helpers/architecture/levelSeamContractScanner';
@@ -23,9 +24,9 @@ test('declared level seams are discovered on their real events and public comman
     if (kind === 'campaignEntries') {
       for (const [name, seam] of Object.entries(levelSeams.campaignEntries)) {
         expect(seam.sourceLevel, `${name} source`).toBeGreaterThanOrEqual(1);
-        expect(seam.sourceLevel).toBeLessThanOrEqual(10);
+        expect(seam.sourceLevel).toBeLessThanOrEqual(lastLevelNumber);
         expect(seam.destinationLevel, `${name} destination`).toBeGreaterThanOrEqual(1);
-        expect(seam.destinationLevel).toBeLessThanOrEqual(10);
+        expect(seam.destinationLevel).toBeLessThanOrEqual(lastLevelNumber);
         expect(seam.sourceLevel).not.toBe(seam.destinationLevel);
         expect(seam.reason.trim().length, `${name} campaign reason`).toBeGreaterThan(20);
       }
@@ -35,8 +36,8 @@ test('declared level seams are discovered on their real events and public comman
       for (const [field, seam] of Object.entries(entries)) {
         expect(seam.members, `${field} key matches a declared member`).toContain(field.split('.').at(-1));
         expect(seam.declaringLevel, `${field} declaring level`).toBeGreaterThanOrEqual(1);
-        expect(seam.declaringLevel, `${field} declaring level`).toBeLessThanOrEqual(10);
-        expect([...seam.readingLevels, ...seam.writingLevels].every(level => Number.isInteger(level) && level >= 1 && level <= 10), `${field} access levels`).toBe(true);
+        expect(seam.declaringLevel, `${field} declaring level`).toBeLessThanOrEqual(lastLevelNumber);
+        expect([...seam.readingLevels, ...seam.writingLevels].every(level => Number.isInteger(level) && level >= 1 && level <= lastLevelNumber), `${field} access levels`).toBe(true);
         expect(seam.reason.trim().length, `${field} reason`).toBeGreaterThan(20);
         expect(seam.reason, `${field} reason is one line`).not.toMatch(/[\r\n]/);
       }
@@ -47,7 +48,7 @@ test('declared level seams are discovered on their real events and public comman
       expect(seam.reason.trim().length, `${kind}.${name} reason`).toBeGreaterThan(20);
       expect(seam.reason, `${kind}.${name} reason is one line`).not.toMatch(/[\r\n]/);
       expect(
-        seam.levels.every((level: number) => Number.isInteger(level) && level >= 1 && level <= 10),
+        seam.levels.every((level: number) => Number.isInteger(level) && level >= 1 && level <= lastLevelNumber),
         `${kind}.${name} owners are level ids`,
       ).toBe(true);
     }
@@ -78,19 +79,26 @@ test('declared level seams are discovered on their real events and public comman
 });
 
 test('campaign entry declarations are used by their destination level packages', () => {
-  const program = architectureProgram();
+  const program = ts.createProgram([...files('src/levels'), ...files('tools/qa/acceptance/levels')], architectureProgram().getCompilerOptions());
+  const checker = program.getTypeChecker();
   const used = new Set<string>();
   for (const source of program.getSourceFiles()) {
-    const owner = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const owner = source.fileName.match(/\/(?:src\/levels|tools\/qa\/acceptance\/levels)\/(L\d+)\//)?.[1];
     if (!owner || source.fileName.includes('/node_modules/')) continue;
     const visit = (node: ts.Node): void => {
-      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'declaredCampaignEntry') {
+      if (ts.isCallExpression(node)) {
+        const symbol = checker.getSymbolAtLocation(node.expression);
+        const resolved = symbol && (symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol);
+        if (!resolved?.declarations?.some(declaration => ts.isFunctionDeclaration(declaration) && declaration.name?.text === 'declaredCampaignEntry' && declaration.getSourceFile().fileName.endsWith('/sim/progression/Campaign.ts'))) {
+          ts.forEachChild(node, visit);
+          return;
+        }
         const name = node.arguments[0];
         const from = node.arguments[1];
         const entry = name && ts.isStringLiteral(name) ? name.text : '';
         const seam = levelSeams.campaignEntries[entry as keyof typeof levelSeams.campaignEntries];
         expect(seam, `campaign entry ${entry} is catalogued`).toBeDefined();
-        expect(owner, `${entry} is called from its destination level`).toBe(`L${seam.destinationLevel}`);
+        expect(owner, `${entry} is called from its destination level`).toBe(seamLevelLabels([seam.destinationLevel])[0]);
         expect(from && ts.isStringLiteral(from) ? Number(from.text.slice(1)) : 0, `${entry} source data is explicit at its owner`).toBe(seam.sourceLevel);
         used.add(entry);
       }
@@ -114,7 +122,7 @@ test('declared scene references are specific, used and backed by their owner fil
       expect(existsSync(resolve(file)), `${name} source exists: ${file}`).toBe(true);
       const scenes = l5Scenes();
       for (const level of reference.reads)
-        expect(scenes.some(scene => scene.layout.level === `L${level}`), `${name} reads declared L${level}`).toBe(true);
+        expect(scenes.some(scene => scene.layout.level === seamLevelLabels([level])[0]), `${name} reads declared ${seamLevelLabels([level])[0]}`).toBe(true);
       const generated = scenes.map(scene => `specs/scenes/${scene.name}.json`);
       expect(generated.length, `${name} emits scene specs`).toBeGreaterThan(0);
       for (const spec of generated) expect(existsSync(resolve(spec)), `${name} generated spec exists: ${spec}`).toBe(true);
@@ -126,7 +134,7 @@ test('declared scene references are specific, used and backed by their owner fil
     const foreign = /^L(10|[1-9])$/i.exec(scene.layout?.level ?? '')?.[1];
     if (foreign && Number(foreign) !== owner) {
       const declared = Object.values(levelSeams.sceneReferences).some(reference => reference.level === owner && reference.reads.includes(Number(foreign)));
-      expect(declared, `${file} foreign layout L${foreign} has a declared reader`).toBe(true);
+      expect(declared, `${file} foreign layout ${levelAt(readLevelNumber(foreign)!)} has a declared reader`).toBe(true);
     }
   }
 });

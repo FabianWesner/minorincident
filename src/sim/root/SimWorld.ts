@@ -20,10 +20,10 @@ import { Npcs } from '../npc/Npcs';
 import { npcTable } from '../../data/npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
-import { levelPackage } from '../level/levelRegistry';
+import { isLevelId, levelPackage } from '../level/levelRegistry';
 import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
 import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../level/level';
-import type { MissionDef } from '../missions/types';
+import type { AnyMissionDef } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
 import { runScenarioSetup } from '../world/scenarioSetups';
 import { survivor } from '../../data/survivor';
@@ -143,8 +143,8 @@ export class SimWorld implements Lifecycle {
   /** Trap-pocket safety net of the loaded mission (null without districts). */
   trapRescue: TrapRescue | null = null;
   private stopTrapRescue: (() => void) | null = null;
-  loadMission(def: MissionDef): Mission {
-    if (!this.level) this.level = levelPackage(def.id) ?? null;
+  loadMission(def: AnyMissionDef): Mission {
+    if (!this.level) this.level = levelPackage(isLevelId(def.id) ? def.id : undefined) ?? null;
     const next = new Mission(this, def);
     this.systems.missions?.dispose();
     this.systems.missions = next;
@@ -174,7 +174,7 @@ export class SimWorld implements Lifecycle {
   }
   set scenario(name: string | null) {
     this.scenarioName = name;
-    this.level = levelPackage(name) ?? null;
+    this.level = levelPackage(isLevelId(name) ? name : undefined) ?? null;
   }
   /** The loaded level's rules, else the defaults of a world without a level. */
   get rules(): LevelRules {
@@ -426,7 +426,7 @@ export class SimWorld implements Lifecycle {
     carriedCompanion?: EntitySnapshot,
     reservedIds?: readonly number[],
   ): void {
-    const pkg = levelPackage(composition.id);
+    const pkg = levelPackage(isLevelId(composition.id) ? composition.id : undefined);
     const rules = rulesOf(pkg);
     const districts = new DistrictWorld(
       composition,

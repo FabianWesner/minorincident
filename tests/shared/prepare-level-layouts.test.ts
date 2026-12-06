@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import type { AftermathLayout } from '../../src/sim/district/layoutGeometryStrategy';
-import { levelIds, type LevelPackage } from '../../src/sim/level/level';
+import { levelIds } from '../../src/sim/level/level';
 import { declaredSupplier, registerLevels } from '../../src/sim/level/levelRegistry';
 import { prepareLevelLayouts } from '../../src/sim/level/prepareLevelLayouts';
 
@@ -11,7 +11,7 @@ test('supplier resolution rejects zero and multiple suppliers and delivers only 
     id,
     hooks: { layout: { geometry: { prepare } } },
     ...((count === 1 ? id === 'L5' : index < count) ? { aftermathLayout: supplier } : {}),
-  }])) as unknown as Record<typeof levelIds[number], LevelPackage>);
+  }])) as unknown as Parameters<typeof registerLevels>[0]);
   install(0);
   expect(() => declaredSupplier('aftermathLayout', 'L7')).toThrow('found 0');
   install(2);

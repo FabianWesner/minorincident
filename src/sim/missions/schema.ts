@@ -1,9 +1,9 @@
 import { catalog } from '../../data/actions/catalog';
 import { dialogue } from '../../data/dialogue';
-import { objectiveTypes, type MissionDef, type ScriptAction, type Trigger } from './types';
+import { objectiveTypes, type AnyMissionDef, type ScriptAction, type Trigger } from './types';
 
 /** Boot-time validation; returns actionable errors for authoring fixtures and campaign data. */
-export function validateMission(def: MissionDef): string[] {
+export function validateMission(def: AnyMissionDef): string[] {
   const errors: string[] = [],
     ids = new Set<string>();
   for (const step of def.steps) {
@@ -69,7 +69,7 @@ export function validateMission(def: MissionDef): string[] {
 }
 
 /** The reference, duration, trigger and script-action checks of `validateMission`; each records into `errors`. */
-function missionChecks(def: MissionDef, errors: string[], ids: Set<string>) {
+function missionChecks(def: AnyMissionDef, errors: string[], ids: Set<string>) {
   const ref = (id: string, collection: object | string[], label: string): void => {
     if (Array.isArray(collection) ? !collection.includes(id) : !Object.hasOwn(collection, id)) errors.push(`Unknown ${label}: ${id}`);
   };

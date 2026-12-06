@@ -10,7 +10,7 @@ import type { NativePolicy } from '../nativePolicy';
 import { LevelNineBot } from '../../../../../src/debug/bot/levels/L9/bot';
 import { l9Of } from '../../../../../src/levels/L9/access';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
-export const nativePolicy: NativePolicy = {
+export const nativePolicy: NativePolicy<'L9'> = {
   id: 'L9',
   probe: probePolicy,
   stages,

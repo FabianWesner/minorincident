@@ -105,11 +105,11 @@ function extendRuntimeFixtures(files: Record<string, string>): void {
     " import type { Snapshot } from './world/types'; export function readTicks(s: Snapshot) { return s.ticks; }";
   files['/virtual/src/data/state.ts'] += ' export class RuntimeFlag { flag = false; }';
   for (const [level, value] of [
-    [7, false],
-    [8, false],
-    [9, true],
+    ['L7', false],
+    ['L8', false],
+    ['L9', true],
   ] as const) {
-    const path = `/virtual/src/levels/L${level}/writer.ts`;
+    const path = `/virtual/src/levels/${level}/writer.ts`;
     files[path] =
       (files[path] ?? '') + ` import type { RuntimeFlag } from '../../data/state'; export const option: RuntimeFlag = { flag: ${value} };`;
   }

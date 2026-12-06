@@ -1,3 +1,4 @@
+import { levelNumber, previousLevelNumber } from '../../../../src/sim/level/level';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { type Browser } from '@playwright/test';
 import { expect, test } from '../../../../tools/browser-pool/fixtures';
@@ -62,8 +63,8 @@ async function measure(browser: Browser, origin: string, level: (typeof levels)[
     await expect(page.getByTestId('menu-title')).toBeVisible({ timeout: 120_000 });
     await page.waitForFunction(() => !!window.__SS__);
     const save = level === 'L1' ? newCampaign() : preset(`${level}-default` as ProgressionPreset);
-    save.unlockedLevel = Number(level.slice(1)) as typeof save.unlockedLevel;
-    save.completedLevels = save.unlockedLevel - 1;
+    save.unlockedLevel = levelNumber(level);
+    save.completedLevels = previousLevelNumber(save.unlockedLevel);
     save.settings.quality = 'low';
     await page.evaluate(save => {
       window.__SS__!.campaign.restore(save);

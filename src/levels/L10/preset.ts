@@ -1,3 +1,4 @@
+import { levelNumber, previousLevelNumber } from '../../sim/level/level';
 /** Level 10's campaign preset (`LevelCampaign.preset`). */
 import { declaredCampaignEntry } from '../../sim/progression/Campaign';
 import { catalog } from '../../data/actions/catalog';
@@ -8,8 +9,8 @@ import { catalog } from '../../data/actions/catalog';
 export function level10Preset() {
   const save = declaredCampaignEntry('finaleStart', 'L8');
   const lostWeapons = save.ownedActions.filter(id => catalog[id].category !== 'ability');
-  save.completedLevels = 9;
-  save.unlockedLevel = 10;
+  save.completedLevels = previousLevelNumber(levelNumber('L10'));
+  save.unlockedLevel = levelNumber('L10');
   save.crossingHandover = {
     applied: true,
     checkpoint: 'cure-crash',

@@ -10,7 +10,7 @@ import { captureSeams, restoreSeams } from './checkpointSeams';
 import { respawnAtCheckpoint, runOutRule } from './Respawn';
 import { dialogue } from '../../data/dialogue';
 import { actionTraits } from '../../data/actions/catalog';
-import { levelPackage } from '../level/levelRegistry';
+import { isLevelId, levelPackage } from '../level/levelRegistry';
 import type { LevelController } from '../level/level';
 import { SimPhase } from '../../core/EventBus';
 import { WorldHumans } from '../ai/Perception';
@@ -26,7 +26,7 @@ import type {
   Anchor,
   FailReason,
   MissionCheckpoint,
-  MissionDef,
+  AnyMissionDef,
   MissionState,
   ObjectiveDef,
   ScriptAction,
@@ -60,13 +60,13 @@ export class Mission {
   private readonly eventKeys: ReadonlySet<string>;
   constructor(
     readonly world: SimWorld,
-    readonly def: MissionDef,
+    readonly def: AnyMissionDef,
   ) {
     const errors = validateMission(def);
     if (errors.length) throw new Error(errors.join('\n'));
     this.eventKeys = eventTriggerKeys(def);
     // Before MissionState exists: level controllers may only keep references here.
-    this.controller = levelPackage(def.id)?.createController(this) ?? null;
+    this.controller = levelPackage(isLevelId(def.id) ? def.id : undefined)?.createController(this) ?? null;
     this.startTick = world.tick;
     this.state = {
       id: def.id,
@@ -885,7 +885,7 @@ export class Mission {
 }
 
 /** Every `type:actor` key an event trigger of the graph counts (`actor` absent = `*`). */
-function eventTriggerKeys(def: MissionDef): Set<string> {
+function eventTriggerKeys(def: AnyMissionDef): Set<string> {
   const keys = new Set<string>();
   const visit = (t: Trigger): void => {
     if (t.kind === 'event') keys.add(`${t.type}:${t.actor ?? '*'}`);

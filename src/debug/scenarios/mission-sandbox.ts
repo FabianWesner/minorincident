@@ -1,7 +1,7 @@
 import { levelTool } from '../../sim/level/levelTools';
-import type { MissionDef, ObjectiveType, Trigger } from '../../sim/missions/types';
+import { sandboxMissionId, type SandboxMissionId, type MissionDef, type ObjectiveType, type Trigger } from '../../sim/missions/types';
 /** Every completion comes from a real sim condition or mission entry point; cheats are tested separately. */
-export function missionSandbox(type: ObjectiveType = 'reach'): MissionDef {
+export function missionSandbox(type: ObjectiveType = 'reach'): MissionDef<SandboxMissionId> {
   const completions: Record<ObjectiveType, Trigger> = {
     reach: { kind: 'volume', anchor: 'goal', edge: 'inside' },
     interact: { kind: 'interact', anchor: 'goal', seconds: 0.6 },
@@ -15,7 +15,7 @@ export function missionSandbox(type: ObjectiveType = 'reach'): MissionDef {
     custom: { kind: 'count', key: 'breakers', atLeast: 3 },
   };
   return {
-    id: 'mission-sandbox',
+    id: sandboxMissionId('mission-sandbox'),
     briefing: 'Complete the sandbox objective.',
     anchors: { goal: { x: 5, z: 0, radius: 2 }, spawn: { x: -5, z: 0, radius: 2 } },
     gates: { exit: { anchor: 'goal', open: false } },

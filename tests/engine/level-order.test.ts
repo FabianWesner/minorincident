@@ -1,9 +1,14 @@
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 import { describe, expect, it } from 'vitest';
-import { levelIds, levelNumber, nextLevel } from '../../src/sim/level/level';
+import { levelIds, levelNumber, nextLevel, type LevelId } from '../../src/sim/level/level';
 
 describe('campaign level order (the one "next level" rule)', () => {
   it('continues with the following level after every level but the last, also after L6-L9', () => {
-    for (const [i, id] of levelIds.entries()) expect(nextLevel(id)).toBe(levelIds[i + 1]);
+    let previous: LevelId | undefined;
+    for (const id of levelIds) {
+      if (previous) expect(nextLevel(previous)).toBe(id);
+      previous = id;
+    }
     // Round-3 review R3-5: the non-campaign progression screen capped the next level at L6.
     expect(nextLevel('L6')).toBe('L7');
     expect(nextLevel('L9')).toBe('L10');
@@ -11,7 +16,7 @@ describe('campaign level order (the one "next level" rule)', () => {
   });
 
   it('has no next level for ids that are not levels', () => {
-    for (const id of ['mission-sandbox', 'L0', 'L11', '', 'l2']) expect(nextLevel(id)).toBeUndefined();
+    for (const id of ['mission-sandbox', 'L0', 'L11', '', 'l2']) expect(isLevelId(id) ? nextLevel(id) : undefined).toBeUndefined();
   });
 
   it('numbers levels by campaign position', () => {

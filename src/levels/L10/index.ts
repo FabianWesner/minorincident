@@ -246,7 +246,7 @@ export class L10Controller implements LevelController {
   }
 }
 
-export const levelTen: LevelPackage = {
+export const levelTen: LevelPackage<'L10'> = {
   entityTicks: l10EntityTicks,
   prepareActorRestore: migrateFinaleActor,
   districtGameplay,
