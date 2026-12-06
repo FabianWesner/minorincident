@@ -123,15 +123,12 @@ export const levelSeven: LevelPackage = {
     },
   },
   campaign: {
-    handedOverSurvivors: save => save.handedOverSurvivors ?? save.l7EscapedSurvivors,
     saveRecord: { migrate: migrateL7SaveRecord, valid: validL7SaveRecord },
     rackSize: 4,
     startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
     rackPickups: [...l7DefaultArsenal.LEFT, ...l7DefaultArsenal.RIGHT, l7ExitRocket],
     preset: level7Preset,
     recordCompletion: (save, result) => {
-      save.l7EscapedSurvivors = structuredClone(result.escapedSurvivors ?? []);
-      save.handedOverSurvivors = structuredClone(result.escapedSurvivors ?? []);
       if (result.companion) save.l7Companion = structuredClone(result.companion);
     },
     carryIn: campaign => ({ aftermath: null, carriedSurvivors: campaignHandedOverSurvivors(campaign) }),

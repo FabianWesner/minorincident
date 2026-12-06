@@ -39,6 +39,25 @@ export function write(world: SimWorld): void { world.systems.vehicles.cars.get('
   }
 }
 
+export function assertControllerResultWriterFixture(): void {
+  const root = mkdtempSync(resolve(tmpdir(), 'r18-controller-result-'));
+  try {
+    mkdirSync(resolve(root, 'src/sim/level'), { recursive: true });
+    mkdirSync(resolve(root, 'src/sim/missions'), { recursive: true });
+    mkdirSync(resolve(root, 'src/levels/L8'), { recursive: true });
+    writeFileSync(resolve(root, 'src/sim/missions/types.ts'), `export interface MissionResult { escapedSurvivors?: string[] }\nexport function readResult(result: MissionResult) { return result.escapedSurvivors; }`);
+    writeFileSync(resolve(root, 'src/sim/level/level.ts'), `import type { MissionResult } from '../missions/types'; export interface LevelController { result?(): Partial<MissionResult> & Record<string, unknown> }`);
+    writeFileSync(resolve(root, 'src/levels/L8/controller.ts'), `import type { LevelController } from '../../sim/level/level'; class LevelEightZoo { result() { return { escapedSurvivors: ['sam'] }; } } export class L8Controller implements LevelController { constructor(readonly level: LevelEightZoo) {} result() { return this.level.result(); } }`);
+    const program = architectureProgram(root, ['src/sim/missions/types.ts', 'src/sim/level/level.ts', 'src/levels/L8/controller.ts']);
+    const owners = sharedRuntimeOwners(program);
+    const field = 'src/sim/missions/types.ts:MissionResult.escapedSurvivors';
+    expect([...(owners.get(field) ?? [])], 'untyped delegated controller result return writes are attributed').toEqual(['L8']);
+    expect(undeclaredSharedRuntimeFields(owners, {}), 'undeclared result contract writes fail').toContain(field);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
 export function assertRuntimeValueAndWriteShapeFixture(): void {
   const root = mkdtempSync(resolve(tmpdir(), 'r11-runtime-values-'));
   try {

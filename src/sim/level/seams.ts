@@ -281,13 +281,13 @@ export const levelSeams = {
     LevelCampaign: {
       memberOwners: {
         admitsZeroHealthTransportActor: { levels: [9], reason: 'L9 validates an armoured transport at zero health only while it is on its authored vehicle floor.' },
-        handedOverSurvivors: { levels: [6, 7, 8, 9], reason: 'Each campaign package can return its own departing survivor group through the neutral hand-over hook; finale selection uses the highest level contribution.' },
+        handedOverSurvivors: { levels: [9], reason: 'L9 contributes the sheltered passengers committed by its crossing hand-over; earlier survivor groups use the forward-completion arrivingGroup record.' },
         rackSize: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Rack capacity per side the level's campaign starts with; the shared rack builder reads it." },
         startRack: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "The authored weapons each rack starts with; the shared rack builder reads it for a fresh or reset rack." },
         rackPickups: { levels: [1, 2, 3, 4, 5, 7, 10], reason: "Weapons placed in this level that can join its racks; the shared pickup flow adds them." },
         unlocks: { levels: [1, 2, 3, 4], reason: "Actions the level's first completion unlocks for good through the shared reward flow." },
         startsUnarmed: { levels: [1], reason: "Starts with an empty rack; shared campaign application leaves the fists and the kick." },
-        recordCompletion: { levels: [1, 4, 5, 6, 7, 8], reason: "Records level-specific completion facts (aftermath, hand-over) into the save before shared bookkeeping." },
+        recordCompletion: { levels: [1, 4, 5, 7, 8], reason: "Records level-specific completion facts such as aftermath, companion continuity or transport before shared campaign bookkeeping." },
         saveRecord: { levels: [1, 4, 5, 6, 7, 8, 9], reason: "The level's own save record codec; shared save and load call it under the record's key." },
         preset: { levels: [2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Structurally valid campaign at this level's boundary; shared menu and debug starts use it." },
         carryIn: { levels: [2, 7, 8], reason: "Campaign carry-in (aftermath, survivors, companion) the shared composition applies." },

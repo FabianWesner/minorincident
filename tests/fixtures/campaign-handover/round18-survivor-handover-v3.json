@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "completedLevels": 7,
+  "unlockedLevel": 8,
+  "l6EscapedSurvivors": [{ "id": 600 }],
+  "l7EscapedSurvivors": [{ "id": 700 }],
+  "l8EscapedSurvivors": [{ "id": 800 }],
+  "handedOverSurvivors": [{ "id": 999 }]
+}

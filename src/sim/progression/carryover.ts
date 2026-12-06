@@ -12,6 +12,8 @@ export function completeCampaignLevel(save: CampaignSave, level: LevelId, result
   const campaign = levelPackage(level)?.campaign,
     n = levelNumber(level);
   campaign?.recordCompletion?.(save, result, world);
+  if (n === save.completedLevels + 1 && result.escapedSurvivors !== undefined)
+    save.arrivingGroup = { from: level, survivors: structuredClone(result.escapedSurvivors) };
   save.results ??= {};
   const stats: MissionResult = {
     ...missionStats(result),

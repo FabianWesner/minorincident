@@ -1,4 +1,3 @@
-import { levelSeams } from '../level/seams';
 import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
@@ -51,8 +50,8 @@ export interface CampaignSave extends CampaignLevelRecords {
   settings: CampaignSettings;
   /** Last selected campaign action, restored when a new level loadout is materialized. */
   selectedAction?: string;
-  /** Neutral result returned by the immediately preceding level's hand-over contribution. */
-  handedOverSurvivors?: EntitySnapshot[];
+  /** Survivor group recorded on forward completion and preserved when an earlier level is replayed. */
+  arrivingGroup?: { from: LevelId; survivors: EntitySnapshot[] };
   usage: Record<string, number>;
   /** The mid-level resume record of the level with a `campaign.resume` codec: latest live state and last reached retry
    *  snapshot (existing mission/chunk seams). The key keeps its first level's name: players' saves and the committed save
@@ -291,9 +290,8 @@ export function precedingCampaignEntry(entry: LevelId, applyExit = false): Campa
 }
 
 /** Standalone campaign entries with an explicitly declared source and destination. */
-export function declaredCampaignEntry(name: keyof typeof levelSeams.campaignEntries): CampaignSave {
-  const seam = levelSeams.campaignEntries[name];
-  return startCampaign(levelAt(seam.sourceLevel)!);
+export function declaredCampaignEntry(_name: string, sourceLevel: LevelId): CampaignSave {
+  return startCampaign(sourceLevel);
 }
 
 /** Preset building block: the campaign as level `from` hands it on at its exit (its preset, then its `handedOver` hook). */
@@ -328,16 +326,15 @@ export function keepArrivingGroup(
   previous: CampaignSave | null | undefined,
 ): void {
   if (!previous) return;
-  const givingLevel = levelIds[previous.completedLevels - 1];
-  const group = givingLevel && levelPackage(givingLevel)?.campaign.handedOverSurvivors?.(previous);
-  if (group !== undefined) save.handedOverSurvivors = [...structuredClone(group)];
+  const group = campaignHandedOverSurvivors(previous);
+  if (group !== undefined) save.arrivingGroup = { from: levelIds[previous.completedLevels - 1]!, survivors: [...structuredClone(group)] };
 }
 
 /** Ask the immediately preceding package for its campaign hand-over, including legacy level-owned records. */
 export function campaignHandedOverSurvivors(save: CampaignSave | null | undefined): readonly EntitySnapshot[] | undefined {
   if (!save) return undefined;
   const givingLevel = levelIds[save.completedLevels - 1];
-  return givingLevel && levelPackage(givingLevel)?.campaign.handedOverSurvivors?.(save);
+  return (givingLevel && levelPackage(givingLevel)?.campaign.handedOverSurvivors?.(save)) ?? save.arrivingGroup?.survivors;
 }
 
 /** A debug level-list start gets a structurally valid fixture at that level's normal campaign boundary. */
@@ -360,12 +357,8 @@ export function debugCampaign(level: LevelId, current: CampaignSave | null): Cam
 /** The survivors who reached the finale: the highest level number with a declared contribution wins (L9's committed
  *  crossing hands over its sheltered passengers, otherwise L8's escape hands over its roster). */
 export function finaleRoster(save: CampaignSave): readonly EntitySnapshot[] | undefined {
-  // levelPackages() is in level-number order, so the last contribution found is from the highest level.
-  for (const pkg of [...levelPackages()].reverse()) {
-    const roster = pkg.campaign.handedOverSurvivors?.(save);
-    if (roster !== undefined) return roster;
-  }
-  return undefined;
+  const crossing = levelPackages().find(pkg => pkg.campaign.handedOverSurvivors)?.campaign.handedOverSurvivors?.(save);
+  return crossing ?? save.arrivingGroup?.survivors;
 }
 
 /** Campaign credits name the living, uninfected survivors of the finale roster. */

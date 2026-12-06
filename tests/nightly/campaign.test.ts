@@ -2,7 +2,7 @@ import { l10PursuitOf } from '../../src/levels/L10/services';
 import { megaBuildingOverlap } from '../helpers/megaBuildingOverlap';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { newCampaign } from '../../src/sim/progression/Campaign';
+import { campaignHandedOverSurvivors, newCampaign } from '../../src/sim/progression/Campaign';
 import { levelAt, nextLevel } from '../../src/sim/level/level';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { validateSave } from '../../src/sim/progression/Save';
@@ -35,9 +35,9 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           expect(roster.slice(0, save.stationOccupants!.length).map(e => e.id)).toEqual(save.stationOccupants!.map(e => e.id));
           expect(roster.slice(save.stationOccupants!.length).map(e => e.key)).toEqual(survivors);
         }
-        if (n === 7) expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(save.l6EscapedSurvivors!.map(e => e.id));
+        if (n === 7) expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(campaignHandedOverSurvivors(save)!.map(e => e.id));
         if (n === 8) {
-          expect(l8Of(world.systems.missions!)!.state.roster).toEqual(save.l7EscapedSurvivors!.map(e => e.id));
+          expect(l8Of(world.systems.missions!)!.state.roster).toEqual(campaignHandedOverSurvivors(save)!.map(e => e.id));
           save.transport = l8Of(world.systems.missions!)!.transferOrNull() ?? undefined;
         }
         if (n === 9) {
