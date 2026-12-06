@@ -1,4 +1,4 @@
-import { levelIds, type LevelId } from '../../../src/sim/level/level';
+import { lastLevel, levelIds, type LevelId } from '../../../src/sim/level/level';
 import type { ProgressionPreset } from '../../../src/sim/progression/Campaign';
 
 /** Default campaign save of an adjacent level, for QA comparisons that must not name another package's ids. */
@@ -25,5 +25,5 @@ function adjacentCampaignLevel(level: LevelId, distance: -1 | 1): LevelId {
 
 /** Tours seed from the last level's preset so each level's route is compared at the same progression point. */
 export function progressedSeed(): LevelId {
-  return levelIds.at(-1)!;
+  return lastLevel();
 }

@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from 'vitest';
 
+// These fixtures exercise syntax-only mission-ID rules; production files retain project-backed parsing.
 test('shared code rejects single-level mission IDs', async () => {
-  const eslint = new ESLint();
+  const eslint = new ESLint({ overrideConfig: { languageOptions: { parserOptions: { projectService: false, project: false } } } });
   for (const code of [
     "const value = mission.state.actors['arena-gate-switch'];",
     'const value = mission.state.actors.nadia;',
@@ -75,13 +76,13 @@ test('shared code rejects single-level mission IDs', async () => {
 });
 
 test('new shared source files stop at 800 lines', async () => {
-  const eslint = new ESLint();
+  const eslint = new ESLint({ overrideConfig: { languageOptions: { parserOptions: { projectService: false, project: false } } } });
   const [result] = await eslint.lintText(`${'// line\n'.repeat(800)}export {};\n`, { filePath: 'src/game/sizeProbe.ts' });
   expect(result.messages.some(message => message.ruleId === 'sourceSize/no-growth')).toBe(true);
 });
 
 test('debug and content code cannot use a level mission ID', async () => {
-  const eslint = new ESLint();
+  const eslint = new ESLint({ overrideConfig: { languageOptions: { parserOptions: { projectService: false, project: false } } } });
   for (const filePath of ['src/debug/idProbe.ts', 'src/content/idProbe.ts']) {
     for (const code of [
       "const actor = mission.state.actors['arena-gate-switch'];",
@@ -152,7 +153,7 @@ test('a reference from another package does not change ID ownership', async () =
     const eslint = new ESLint({
       cwd: root,
       overrideConfigFile: join(root, 'eslint.config.mjs'),
-      overrideConfig: { languageOptions: { parserOptions: { tsconfigRootDir: root } } },
+      overrideConfig: { languageOptions: { parserOptions: { tsconfigRootDir: root, projectService: false, project: false } } },
     });
     for (const [id, rejected] of [
       ['owned-item', true],

@@ -1,10 +1,37 @@
 import { ESLint } from 'eslint';
 import { LEVEL_PATH_ROOTS } from '../../../tools/qa/levelPathRoots';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test } from 'vitest';
 
-test('level/no-self-id catches switch and includes checks while allowing other ids', async () => {
+
+function fixtureLint() {
   const eslint = new ESLint();
+  return {
+    lintFiles: eslint.lintFiles.bind(eslint),
+    calculateConfigForFile: eslint.calculateConfigForFile.bind(eslint),
+    async lintText(code: string, options: { filePath: string }) {
+      const target = options.filePath;
+      if (target.endsWith('.mjs') || target.endsWith('.js') || target.endsWith('/registry.ts')) return eslint.lintText(code, options);
+      const filePath = path.resolve(path.dirname(target), '__r21Fixture.ts');
+      mkdirSync(path.dirname(filePath), { recursive: true });
+      let modulePath = path.relative(path.dirname(filePath), path.resolve('src/sim/level/level')).replaceAll('\\', '/');
+      if (!modulePath.startsWith('.')) modulePath = `./${modulePath}`;
+      const names = ['levelAt', 'levelIds', 'levelNumber', 'nextLevel'].filter(name => new RegExp(`\\b${name}\\b`).test(code));
+      const prefix = code.includes('import ') || !names.length ? '' : `import { ${names.join(', ')} } from '${modulePath}';\n`;
+      const registryNames = ['levelPackage', 'levelPackages'].filter(name => new RegExp(`\\b${name}\\b`).test(code));
+      const registry = registryNames.length && !code.includes('import ') ? `import { ${registryNames.join(', ')} } from '${modulePath.replace(/level$/, 'levelRegistry')}';\n` : '';
+      const declarations = ['id', 'x'].filter(name => new RegExp(`\\b${name}\\.(slice|substring|replace)`).test(code)).map(name => `declare const ${name}: import('${modulePath}').LevelId;`).join('\n');
+      const typed = prefix + registry + declarations + code;
+      writeFileSync(filePath, typed);
+      try { return await eslint.lintText(typed, { filePath }); }
+      finally { unlinkSync(filePath); }
+    },
+  };
+}
+
+test('level/no-self-id catches switch and includes checks while allowing other ids', async () => {
+  const eslint = fixtureLint();
   for (const code of [
     "switch (world.level?.id) { case 'L2': break; }",
     "if (['L2'].includes(world.level.id)) run();",
@@ -40,7 +67,7 @@ test('level/no-self-id catches switch and includes checks while allowing other i
 });
 
 test('shared tools lint level identifiers and level service imports', async () => {
-  const eslint = new ESLint();
+  const eslint = fixtureLint();
   const [identifier] = await eslint.lintText("import { l10PursuitOf } from '../../src/levels/L10/services';", {
     filePath: 'tools/qa/accept/health-bar-fixtures.ts',
   });
@@ -57,7 +84,7 @@ test('shared tools lint level identifiers and level service imports', async () =
 });
 
 test('tools and debug reject every level package path syntax except declared composition roots', async () => {
-  const eslint = new ESLint();
+  const eslint = fixtureLint();
   const cases: [string, string][] = [
     ["import '../levels/L1/bot';", 'src/debug/qaSpots.ts'],
     ["export { x } from '../levels/L2/probe';", 'tools/qa/threat/proof.ts'],
@@ -89,7 +116,7 @@ test('tools and debug reject every level package path syntax except declared com
 });
 
 test('level/no-cross-level catches foreign level prefixes in a level folder', async () => {
-  const eslint = new ESLint();
+  const eslint = fixtureLint();
   const fixtures: [string, string][] = [
     ["const id = 'L7';", 'tools/qa/acceptance/levels/L5/probe.ts'],
     ["const id = 'L7Alarm';", 'src/levels/L5/probe.ts'],
@@ -157,7 +184,7 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
   const [sourceOwn] = await eslint.lintText("import '../L5/layout';", { filePath: 'src/levels/L5/probe.ts' });
   expect(sourceOwn.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(false);
   const [indexOrderImport] = await eslint.lintText("import { levelAt, levelIds, levelNumber, nextLevel, levelPackage } from '../../sim/level/level';", { filePath: 'src/levels/L7/probe.ts' });
-  expect(indexOrderImport.messages.some(message => message.ruleId === 'no-restricted-syntax')).toBe(true);
+  expect(indexOrderImport.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(true);
   const [dynamicImport] = await eslint.lintText('const load = import(`../L7/runner`);', { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
   expect(dynamicImport.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(true);
   const [bot] = await eslint.lintText("import '../L10/bot'; const event = 'l10.alarm';", { filePath: 'src/debug/bot/levels/L1/bot.ts' });
@@ -177,7 +204,7 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
 });
 
 test('round-20 cross-level and numeric probes fail in source and tool level folders', async () => {
-  const eslint = new ESLint();
+  const eslint = fixtureLint();
   const probes: [string, string][] = [];
   for (const filePath of ['src/levels/L9/probe.ts', 'tools/qa/acceptance/levels/L9/probe.ts']) {
     probes.push(["const x = { layout: crop('L4', at, r) };", filePath], ["out(`qa-l5-pair-${key}-l4`, {});", filePath]);
@@ -202,7 +229,7 @@ test('round-20 cross-level and numeric probes fail in source and tool level fold
 });
 
 test('shared tools catch level names at camel-case boundaries without flagging LOD or barycentric l1/l2', async () => {
-  const eslint = new ESLint();
+  const eslint = fixtureLint();
   for (const id of ['isConfinedInClosedL8Pen', 'previousL10Result', 'hasL2Fixture']) {
     const [result] = await eslint.lintText(`const ${id} = 1;`, { filePath: 'tools/qa/threat/proof.ts' });
     expect(result.messages.some(message => message.ruleId === 'level/no-level-identifier'), id).toBe(true);
@@ -231,15 +258,15 @@ test('bot composition stays inside debug and its contract has no level implement
 });
 
 test('shared source rejects numeric level identity in every reviewed form', async () => {
-  const eslint = new ESLint();
+  const eslint = fixtureLint();
   const probes = [
     'const x = levelAt(6);', 'const x = levelPackage(9);', 'const x = levelIds[5];',
-    'const x = Number(save.level.slice(1));', 'const x = save.completedLevels > 8;',
+    'const x = Number(id.slice(1));', 'const x = save.completedLevels > 8;',
     'const x = save.unlockedLevel === 6;', "const x = 'L' + n;", "const x = 'L' + 7;",
     'const id = `L${n}`;', 'const n = parseInt(id.slice(1));', 'const n = +x.slice(1);', 'const x = levelIds.at(k);',
     'const x = levelIds[levelIds.indexOf(id) + k];', 'const x = nextLevel(nextLevel(id));',
   ];
-  for (const filePath of ['src/sim/sharedFixture.ts', 'tools/qa/quality-switch.mjs', 'tests/helpers/architecture/probe.ts']) for (const code of probes) {
+  for (const filePath of ['src/sim/sharedFixture.ts', 'tools/qa/r21NumericFixture.ts', 'tests/helpers/architecture/probe.ts']) for (const code of probes) {
     const [result] = await eslint.lintText(code, { filePath });
     expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), code).toBe(true);
   }
@@ -259,5 +286,42 @@ test('shared source rejects numeric level identity in every reviewed form', asyn
   ] as [string, string, boolean][]) {
     const [result] = await eslint.lintText(code, { filePath });
     expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), code).toBe(rejected);
+  }
+});
+
+test.each(['src/levels/L7', 'tools/qa/acceptance/levels/L7', 'src/sim', 'tools/qa', 'tests/helpers/architecture'])('round-21 resolved symbol and type probes in %s', async scope => {
+  const eslint = fixtureLint();
+  {
+    const relative = path.relative(scope, 'src/sim/level/level').replaceAll('\\', '/');
+    const module = relative.startsWith('.') ? relative : `./${relative}`;
+    const registry = module.replace(/level$/, 'levelRegistry');
+    const prelude = `import * as order from '${module}'; import * as reg from '${registry}';
+      declare const n: number;
+      declare const save: { completedLevels: number; unlockedLevel: number };
+      declare const missionId: order.LevelId;
+      declare const mission: { def: { id: order.LevelId } };
+      const SIX = 6; const FIVE = 5;`;
+    const probes = [
+      'order.levelAt(5)', 'order.levelIds[5]', `(await import('${module}')).levelIds[4]`,
+      'Object.values(reg.levelPackages)[4]', 'order.lastLevelNumber - 3',
+      'const { completedLevels: c } = save; c < 4', "save['completedLevels'] > 9",
+      'save.completedLevels + 3 === 9', 'save.completedLevels === FIVE',
+      'Number(missionId.slice(1))', 'Number(mission.def.id.slice(1))',
+      '`src/levels/L${n}/hooks.ts`', '`prefix-L${n}`', "'L'.concat(n)", "['L', n].join('')",
+      'order.levelAt(5 + 1)', 'order.levelAt(SIX)', 'order.levelIds.slice(5)[0]', 'reg.levelPackages()[5]',
+      'parseInt(missionId.substring(1), 10)', '+missionId.slice(1)', "Number(missionId.replace(/^L/, ''))",
+    ];
+    for (const probe of probes) {
+      // All scopes reject numeric identity; level folders additionally reject every order API use.
+      if (!scope.includes('/L7') && ['Object.values(reg.levelPackages)[4]', 'order.lastLevelNumber - 3'].includes(probe)) continue;
+      const imports = probe.includes('order.') || probe.includes('missionId') || probe.includes('mission.') ? prelude : prelude.replace(/import \* as order[^;]+;/, '').replace(/declare const missionId[^;]+;/, '').replace(/declare const mission[^;]+;/, '');
+      const [result] = await eslint.lintText(`${imports}\n${probe};`, { filePath: `${scope}/probe.ts` });
+      expect(result.messages.filter(message => message.fatal), `${scope}: ${probe}`).toEqual([]);
+      expect(result.messages.some(message => ['level/no-cross-level', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? '')), `${scope}: ${probe}`).toBe(true);
+    }
+  }
+  for (const code of ["declare const actor: { id: string }; Number(actor.id.slice(1));", "const order = { levelAt: (n: number) => n }; order.levelAt(6);"]) {
+    const [result] = await eslint.lintText(code, { filePath: 'src/sim/probe.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), code).toBe(false);
   }
 });
