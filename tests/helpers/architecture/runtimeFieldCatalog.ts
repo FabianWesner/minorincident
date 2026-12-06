@@ -332,9 +332,9 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/world/ContactGeometry.ts:ContactGeometry.yield.inputMax':
     'Input magnitude threshold supplied by the declared courier-yield geometry seam.',
   'src/sim/world/Doors.ts:OpenDoor.at': 'Current door position consumed by common door animation and collision.',
-  'src/sim/world/types.ts:GameStateSnapshot.progression.campaign':
+  'src/sim/world/types.ts:ProgressionSnapshot.campaign':
     'Serialized campaign state carried by the common world snapshot lifecycle.',
-  'src/sim/world/types.ts:GameStateSnapshot.progression.pickups':
+  'src/sim/world/types.ts:ProgressionSnapshot.pickups':
     'Serialized pickup history carried by the common world snapshot lifecycle.',
   'src/content/districts/types.ts:PositionRef.x': 'Horizontal coordinate resolved by the common authored-position lookup.',
   'src/content/districts/types.ts:PositionRef.z': 'Depth coordinate resolved by the common authored-position lookup.',
