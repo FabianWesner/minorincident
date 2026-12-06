@@ -266,8 +266,7 @@ export function migrate(raw: unknown): unknown {
   }
   if (isSaveRecord(raw) && raw.version === 1) raw = { ...raw, version: 2 };
   if (isSaveRecord(raw) && raw.version === 2) raw = { ...raw, version: 3 };
-  if (isSaveRecord(raw) && raw.version === 3)
-    raw = { ...raw, version: 3, unlockedLevel: raw.completedLevels === 6 && raw.unlockedLevel === 6 ? 7 : raw.unlockedLevel };
+  if (isSaveRecord(raw) && raw.version === 3) raw = { ...raw, version: 3 };
   raw = migrateRetiredWeapons(raw);
   if (isSaveRecord(raw) && raw.levelResume !== undefined) {
     let resume = raw.levelResume;
@@ -322,20 +321,7 @@ export function migrate(raw: unknown): unknown {
     const own = level.campaign.saveRecord;
     if (own?.migrate && isSaveRecord(raw)) raw = own.migrate(raw);
   }
-  if (isSaveRecord(raw)) raw = migrateSurvivorHandover(raw);
   return raw;
-}
-
-/** Collapse the former per-level/shared hand-over fields into the one group that belongs at this campaign boundary. */
-function migrateSurvivorHandover(raw: Record<string, unknown>): Record<string, unknown> {
-  const completed = raw.completedLevels;
-  const legacyGroup = raw.handedOverSurvivors;
-  const save = { ...raw };
-  delete save.handedOverSurvivors;
-  const source = levelAt(Number(completed));
-  if (legacyGroup !== undefined && !save.arrivingGroup && source && Number(completed) < 9)
-    save.arrivingGroup = { from: source, survivors: legacyGroup };
-  return save;
 }
 export function validateSave(raw: unknown): raw is CampaignSave {
   if (
@@ -384,7 +370,7 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   return validResultsAndUpgrades(save) && validPending(save);
 }
 function validArrivingGroup(value: unknown): value is NonNullable<CampaignSave['arrivingGroup']> {
-  if (!isSaveRecord(value) || typeof value.from !== 'string' || !isLevelId(value.from) || Number(value.from.slice(1)) > 8 || !Array.isArray(value.survivors)) return false;
+  if (!isSaveRecord(value) || typeof value.from !== 'string' || !isLevelId(value.from) || !Array.isArray(value.survivors)) return false;
   return value.survivors.every(validCivilian) && new Set(value.survivors.map(actor => actor.id)).size === value.survivors.length;
 }
 /** Every setting is a known flag, enum value or text size. */

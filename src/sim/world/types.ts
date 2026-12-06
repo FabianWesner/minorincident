@@ -358,6 +358,14 @@ export type GameEvent =
 /** getState() keys a level package adds (each package augments this interface with its own optional keys). */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelStateSnapshots {}
+export interface ProgressionSnapshot {
+  pickups: string[];
+  campaign?: import('../progression/Campaign').CampaignSave;
+  powerScore?: number;
+}
+export interface ProgressionSystem extends ProgressionSnapshot {
+  arsenal: { apply(add: string[], remove: string[]): void };
+}
 export interface GameStateSnapshot extends LevelStateSnapshots {
   collision?: ReturnType<import('./SolidRegistry').SolidRegistry['snapshot']>;
   chunks?: import('./ChunkResidency').ChunkSnapshot;
@@ -381,7 +389,7 @@ export interface GameStateSnapshot extends LevelStateSnapshots {
   player: EntitySnapshot | null;
   entities: EntitySnapshot[];
   mission: import('../missions/types').MissionState | { completedObjectives: string[] } | null;
-  progression: { pickups: string[]; campaign?: import('../progression/Campaign').CampaignSave; powerScore?: number } | null;
+  progression: ProgressionSnapshot | null;
   rng: { stream: string; state: number; cursor: number }[];
   perf: { entities: number; bodies: number; colliders: number; listeners: number };
 }

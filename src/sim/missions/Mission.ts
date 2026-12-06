@@ -542,7 +542,7 @@ export class Mission {
           this.emit({ type: 'cinematic.started', id: action.id });
           break;
         case 'arsenal':
-          this.world.applyArsenalTransaction(action.add, action.remove);
+          this.world.systems.progression?.arsenal.apply(action.add, action.remove);
           break;
         case 'grant':
           this.collect(action.item);

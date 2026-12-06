@@ -132,7 +132,7 @@ export const levelNine: LevelPackage = {
   campaign: {
     admitsZeroHealthTransportActor: actor =>
       !!vehicleTraits(actor.archetype)?.armoured && actor.vehicle?.floor === true && actor.health.current === 0,
-    handedOverSurvivors: save => save.crossingHandover?.shelteredPassengers,
+    finaleContribution: save => save.crossingHandover?.shelteredPassengers,
     rackSize: 4,
     startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
     preset: level9Preset,

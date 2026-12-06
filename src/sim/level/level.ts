@@ -309,7 +309,7 @@ export interface LevelAllyHooks {
 export interface LevelCampaign {
   /** The actor roster this level hands to the next campaign entry; undefined contributes no roster.
    * Finale selection uses the highest level number with a contribution. */
-  handedOverSurvivors?(save: CampaignSave): readonly EntitySnapshot[] | undefined;
+  finaleContribution?(save: CampaignSave): readonly EntitySnapshot[] | undefined;
   /** Racks per side at this level's start. */
   readonly rackSize: number;
   /** The authored weapons each rack starts with (empty = the fists / the kick). Carried saves and pickups never expand a

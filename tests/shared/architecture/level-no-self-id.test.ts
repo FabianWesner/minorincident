@@ -175,3 +175,20 @@ test('bot composition stays inside debug and its contract has no level implement
   expect(existsSync(new URL('../../../tools/qa/acceptance/levels/bots.ts', import.meta.url))).toBe(false);
   expect(existsSync(new URL('../../../tools/qa/acceptance/levels/botContract.ts', import.meta.url))).toBe(false);
 });
+
+test('shared source rejects numeric level identity in every reviewed form', async () => {
+  const eslint = new ESLint();
+  const probes = [
+    'const x = levelAt(6);', 'const x = levelPackage(9);', 'const x = levelIds[5];',
+    'const x = Number(save.level.slice(1));', 'const x = save.completedLevels > 8;',
+    'const x = save.unlockedLevel === 6;', "const x = 'L' + n;", "const x = 'L' + 7;",
+  ];
+  for (const code of probes) {
+    const [result] = await eslint.lintText(code, { filePath: 'src/sim/sharedFixture.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), code).toBe(true);
+  }
+  for (const code of ['const x = levelAt(levelNumber(id));', 'const x = save.completedLevels > threshold;']) {
+    const [result] = await eslint.lintText(code, { filePath: 'src/sim/sharedFixture.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), code).toBe(false);
+  }
+});

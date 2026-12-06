@@ -325,6 +325,27 @@ const levelIds = {
         };
       },
     },
+    'no-shared-numeric-level-identity': {
+      meta: { type: 'problem', schema: [] },
+      create: context => {
+        const numeric = node => node?.type === 'Literal' && typeof node.value === 'number';
+        const report = node => context.report({ node, message: 'Numeric level identity in shared code: move the level rule into its level package.' });
+        return {
+          CallExpression(node) {
+            if (['levelAt', 'levelPackage'].includes(node.callee?.name) && numeric(node.arguments[0])) report(node);
+            if (node.callee?.type === 'MemberExpression' && node.callee.property?.name === 'slice' && node.parent?.type === 'CallExpression' &&
+              node.parent.callee?.name === 'Number' && node.arguments[0]?.value === 1) report(node.parent);
+          },
+          MemberExpression(node) { if (node.object?.name === 'levelIds' && node.computed && numeric(node.property)) report(node); },
+          BinaryExpression(node) {
+            const levelCount = side => side?.type === 'MemberExpression' && ['completedLevels', 'unlockedLevel'].includes(side.property?.name);
+            if (['===', '!==', '==', '!=', '>', '>=', '<', '<='].includes(node.operator) &&
+              ((levelCount(node.left) && numeric(node.right)) || (levelCount(node.right) && numeric(node.left)))) report(node);
+            if (node.operator === '+' && ((node.left?.type === 'Literal' && /^L$/i.test(node.left.value)) || (node.right?.type === 'Literal' && /^L$/i.test(node.right.value)))) report(node);
+          },
+        };
+      },
+    },
     'no-cross-level': {
       meta: { type: 'problem', schema: [] },
       create: context => {
@@ -1102,6 +1123,7 @@ export default tseslint.config(
       'level/no-mission-state-literal': 'error',
       'level/no-level-identifier': 'error',
       'level/no-level-path': 'error',
+      'level/no-shared-numeric-level-identity': 'error',
     },
   },
   {

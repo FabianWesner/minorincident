@@ -1,3 +1,5 @@
+import { foldLegacyHandover } from '../../sim/progression/legacyHandover';
+
 /** Upgrade a pre-F7 checkpoint seam: open doors were `[id, door]` tuples and the boarding record was wrapped as
  * `{ state, tick }`; the old seam carried its own `tick`, which the checkpoint's rebase no longer reads. */
 export function migrateL8Seam(saved: unknown): unknown {
@@ -39,23 +41,8 @@ export function migrateL8SaveRecord(raw: Record<string, unknown>): Record<string
     const nextInfected = { ...old }; delete nextInfected.breachApproach;
     return { ...actor, infected: nextInfected, levelActor: { ...levelActor, l8Gate: { leg: leg(old.breachApproach), ...l8Gate } } };
   };
-  const withHandover = migrateL8Handover(raw);
+  const withHandover = foldLegacyHandover(raw, 'L8', 'l8EscapedSurvivors', raw.completedLevels === 8);
   return migrate(withHandover) as Record<string, unknown>;
-}
-/** Move L8's legacy escape payload out of result statistics into its campaign record. */
-function migrateL8Handover(raw: Record<string, unknown>): Record<string, unknown> {
-  const results = raw.results;
-  const all = results && typeof results === 'object' && !Array.isArray(results) ? results as Record<string, unknown> : undefined;
-  const legacy = all?.L8;
-  const result = legacy && typeof legacy === 'object' && !Array.isArray(legacy) ? { ...(legacy as Record<string, unknown>) } : undefined;
-  const group = result?.escapedSurvivors ?? raw.l8EscapedSurvivors;
-  if (result) { delete result.escapedSurvivors; delete result.survivors; }
-  const migrated: Record<string, unknown> = { ...raw };
-  if (result && all) migrated.results = { ...all, L8: result };
-  if (group !== undefined && raw.arrivingGroup === undefined && raw.completedLevels === 8)
-    migrated.arrivingGroup = { from: 'L8', survivors: group };
-  delete migrated.l8EscapedSurvivors;
-  return migrated;
 }
 
 /** L8's escape record contains only the civilians handed on from the zoo. */

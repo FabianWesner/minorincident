@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { runLevel } from '../../../../sim-runner/levels';
 import type { CampaignSave } from '../../../../../src/sim/progression/Campaign';
 import { campaignHandedOverSurvivors } from '../../../../../src/sim/progression/Campaign';
+import { migrate, validateSave } from '../../../../../src/sim/progression/Save';
 import { stateHash } from '../../../../../src/sim/world/stateHash';
 import { provenance } from '../../../accept/probe';
 import { atomicJson } from '../../../accept/output';
@@ -20,7 +21,10 @@ for (const tier of ['low', 'high'] as const) {
     createHash('sha256').update(bytes).digest('hex'),
     producer.rows.find((row: { tier: string }) => row.tier === tier).archiveSha256,
   );
-  const seed = JSON.parse(gunzipSync(bytes).toString()) as CampaignSave;
+  const archived = JSON.parse(gunzipSync(bytes).toString()) as unknown;
+  const migrated = migrate(archived);
+  assert(validateSave(migrated), `archived ${tier} carried save must migrate into a valid campaign save`);
+  const seed = migrated as CampaignSave;
   const expected = campaignHandedOverSurvivors(seed)!.map(actor => actor.id).sort((a, b) => a - b);
   let initial: { id: number; hp: number; max: number; x: number; z: number }[] = [],
     minimumClearance = Infinity,

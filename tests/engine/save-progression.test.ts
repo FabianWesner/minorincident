@@ -151,6 +151,34 @@ test('v3 save migration collapses legacy survivor fields to the group for its co
   expect(migrated).not.toHaveProperty('l6EscapedSurvivors');
   expect(migrated).not.toHaveProperty('l7EscapedSurvivors');
   expect(migrated).not.toHaveProperty('l8EscapedSurvivors');
+  const legacyUnlock = migrate({ ...preset('L7-default'), version: 3, completedLevels: 6, unlockedLevel: 6 }) as CampaignSave;
+  expect(legacyUnlock.unlockedLevel).toBe(7);
+});
+
+test.each([9, 10])('debug starts of L7 and L8 from a save completed through %i remain writable and preserve the incoming group', completedLevels => {
+  const saved = preset('L10-default');
+  saved.completedLevels = completedLevels;
+  saved.unlockedLevel = Math.min(10, completedLevels + 1);
+  const arrivingGroup = { from: 'L8', survivors: [{ id: 700, kind: 'civilian', archetype: 'npc.survivor', transform: { x: 0, y: 0, z: 0, yaw: 0 }, health: { current: 10, max: 10 }, civilian: {}, appearance: { asset: 'npc.survivor' } }] } as CampaignSave['arrivingGroup'];
+  saved.arrivingGroup = structuredClone(arrivingGroup);
+  saved.crossingHandover = { shelteredPassengers: [{ id: 900 }] } as never;
+  for (const level of ['L7', 'L8'] as const) {
+    const started = debugCampaign(level, saved);
+    expect(started.arrivingGroup).toEqual(arrivingGroup);
+    expect(validateSave(started)).toBe(true);
+    expect(new SaveStore({ getItem: () => null, setItem: () => undefined, removeItem: () => undefined }).write(started)).toBe(true);
+  }
+});
+
+test('L9 crossing contribution is not stored as the arriving group', () => {
+  const previous = newCampaign();
+  previous.completedLevels = 9;
+  previous.unlockedLevel = 10;
+  previous.arrivingGroup = { from: 'L8', survivors: [{ id: 700, kind: 'civilian', transform: { x: 0, y: 0, z: 0, yaw: 0 }, health: { current: 10, max: 10 }, civilian: {}, appearance: { asset: 'npc.survivor' } }] as never[] };
+  previous.crossingHandover = { shelteredPassengers: [{ id: 900 }] } as never;
+  const started = debugCampaign('L7', previous);
+  expect(started.arrivingGroup).toEqual(previous.arrivingGroup);
+  expect(campaignHandedOverSurvivors(previous)).toEqual(previous.arrivingGroup?.survivors);
 });
 
 test('L1–L10 starts clamp progressed saves and fresh handovers to story weapons, keeping eligible carry-over and selection', async () => {
@@ -169,13 +197,13 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   const hangarWorld = {
     scenario: 'L10',
     level: levelPackage('L10'),
-    systems: { progression: { campaign: hangarSave }, combat },
+    systems: { progression: { campaign: hangarSave, arsenal: { apply: (add: string[], remove: string[]) => transactArsenal(hangarWorld as never, add, remove) } }, combat },
     events: { emit: (event: { type: string; actionId?: string }) => arsenalEvents.push(event) },
     tick: 0,
   };
   const arsenalEvents: { type: string; actionId?: string }[] = [];
   const newlyOwned = cureHangarWeapons.filter(id => !hangarSave.ownedActions.includes(id));
-  transactArsenal(hangarWorld as never, cureHangarWeapons, ['weapon.bat', 'weapon.army-mg', 'weapon.flashbang']);
+  hangarWorld.systems.progression.arsenal.apply(cureHangarWeapons, ['weapon.bat', 'weapon.army-mg', 'weapon.flashbang']);
   // Each newly acquired weapon announces itself (HUD/audio pickup feedback); already-owned ones stay silent.
   expect(newlyOwned.length).toBeGreaterThan(0);
   expect(arsenalEvents.filter(e => e.type === 'pickup.collected').map(e => e.actionId)).toEqual(newlyOwned);
@@ -504,7 +532,7 @@ async function checkCheckpointRacks() {
   const l10 = await loadLevel('L10', 1, l10Save, 0, { quality: 'low' });
   try {
     const expectedBase = { LEFT: ['weapon.fists', 'weapon.machete'], RIGHT: ['weapon.kick'] };
-    transactArsenal(l10, ['weapon.machete'], []);
+    l10.systems.progression!.arsenal.apply(['weapon.machete'], []);
     const field = l10.systems.hazards!.fieldFire!,
       cell = field.cells[0];
     expect(cell).toBeDefined();
@@ -557,7 +585,7 @@ async function checkCheckpointRacks() {
     expect(ids(l10)).toEqual(expectedBase);
     expect(l10.systems.progression!.campaign!.racks).toEqual(expectedBase);
 
-    transactArsenal(l10, cureHangarWeapons, ['weapon.bat', 'weapon.army-mg', 'weapon.flashbang']);
+    l10.systems.progression!.arsenal.apply(cureHangarWeapons, ['weapon.bat', 'weapon.army-mg', 'weapon.flashbang']);
     l10.systems.missions!.checkpoint('cure-research');
     const expectedHangar = {
       LEFT: ['weapon.fists', 'weapon.machete'],

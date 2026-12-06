@@ -20,7 +20,6 @@ import { Npcs } from '../npc/Npcs';
 import { npcTable } from '../../data/npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
-import { transactArsenal } from '../progression/arsenal';
 import { levelPackage } from '../level/levelRegistry';
 import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
 import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../level/level';
@@ -57,6 +56,7 @@ import {
   type GameEvent,
   type GameStateSnapshot,
   type InputFrame,
+  type ProgressionSystem,
   type Transform,
 } from '../world/types';
 import type { Difficulty } from '../progression/Campaign';
@@ -98,7 +98,7 @@ export class SimWorld implements Lifecycle {
     props: null as PropSystem | null,
     missions: null as Mission | null,
     vehicles: null as Vehicles | null,
-    progression: null as GameStateSnapshot['progression'],
+    progression: null as ProgressionSystem | null,
     aftermath: null as TownAftermath | null,
     toys: null as Toys | null,
     lightPower: null as LightPower | null,
@@ -138,10 +138,6 @@ export class SimWorld implements Lifecycle {
   }
   get inputFrame(): InputFrame {
     return this.effectiveInput;
-  }
-  /** Apply a campaign arsenal action from the mission without making missions depend on progression. */
-  applyArsenalTransaction(add: string[], remove: string[]): void {
-    transactArsenal(this, add, remove);
   }
   /** Attach a validated mission after scenario/composition assembly. */
   /** Trap-pocket safety net of the loaded mission (null without districts). */
@@ -713,7 +709,13 @@ export class SimWorld implements Lifecycle {
       player: this.getEntity(1),
       entities,
       mission: structuredClone(this.systems.missions?.state ?? null),
-      progression: structuredClone(this.systems.progression),
+      progression: this.systems.progression
+        ? {
+            pickups: [...this.systems.progression.pickups],
+            ...(this.systems.progression.campaign ? { campaign: structuredClone(this.systems.progression.campaign) } : {}),
+            ...(this.systems.progression.powerScore !== undefined ? { powerScore: this.systems.progression.powerScore } : {}),
+          }
+        : null,
       rng: this.rng ? [this.rng.snapshot()] : [],
       perf: {
         entities: this.entities.size,
