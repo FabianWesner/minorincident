@@ -2,7 +2,7 @@ import type { SimWorld } from '../root/SimWorld';
 import { missionStats, type MissionResult } from '../missions/types';
 import { levelPackage } from '../level/levelRegistry';
 import { autoRewards, carriedRackMax, type CampaignSave } from './Campaign';
-import { lastLevelNumber, levelNumber, type LevelId } from '../level/level';
+import { nextLevelNumber, levelNumber, type LevelId } from '../level/level';
 import { heldAction } from './selection';
 import { actionTraits } from '../../data/actions/catalog';
 
@@ -31,7 +31,7 @@ export function completeCampaignLevel(save: CampaignSave, level: LevelId, result
   }
   if (campaign?.directHandover) {
     save.completedLevels = n;
-    save.unlockedLevel = Math.max(save.unlockedLevel, Math.min(lastLevelNumber, n + 1));
+    save.unlockedLevel = save.unlockedLevel > n ? save.unlockedLevel : nextLevelNumber(n);
     if (holding) carry(save, holding, !!campaign.exactRacks);
     campaign.handedOver?.(save);
     return;

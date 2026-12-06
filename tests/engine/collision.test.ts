@@ -1,3 +1,4 @@
+import { sandboxMissionId, type SandboxMissionId } from '../../src/sim/missions/types';
 // Physics/collision core: the solid registry admits, commits and repairs every body against walls, vehicle hulls and
 // other bodies; corpse footprints and blast flights use the same solids. Mission checkpoints snapshot all of it.
 import { afterEach, expect, test, vi } from 'vitest';
@@ -394,8 +395,8 @@ test('corpses: a blast flight stops before a thin wall and lands with its identi
   expect(c.entities.get(covered)!.corpseBlast).toBeUndefined();
   expect(c.entities.get(edge)!.corpseBlast).toBeUndefined();
 
-  const mission: MissionDef = {
-    id: 'corpse-flight',
+  const mission: MissionDef<SandboxMissionId> = {
+    id: sandboxMissionId('corpse-flight'),
     briefing: 'Corpse flight',
     anchors: { spawn: { x: 0, z: 0, radius: 2 } },
     gates: {},

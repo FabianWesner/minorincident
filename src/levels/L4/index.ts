@@ -62,7 +62,7 @@ export class L4Controller implements LevelController {
   }
 }
 
-export const levelFour: LevelPackage = {
+export const levelFour: LevelPackage<'L4'> = {
   barricadeTraits: {
     'l4.wire-wall': {
       vault: { maxHeight: 1.12, climbers: l4InfectedArchetypes },

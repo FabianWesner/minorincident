@@ -7,7 +7,7 @@ export function fixtureTasks(context: FixtureContext): FixtureTasks {
   tasks['campaign-edges'] = () =>
     fixture('campaign edge cases', async () => {
       result.observations ??= {};
-      await edgeFixtures(tier, add, result.observations);
+      await edgeFixtures(tier, add, result.observations, context.following);
     });
   return tasks;
 }

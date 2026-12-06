@@ -53,7 +53,7 @@ export class L2Controller implements LevelController {
   }
 }
 
-export const levelTwo: LevelPackage = {
+export const levelTwo: LevelPackage<'L2'> = {
   districtOverrides: { 'D-GROVE': { photoSpots: levelTwoPhotoSpots } },
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,
@@ -94,6 +94,7 @@ export const levelTwo: LevelPackage = {
     /** A weapon found in an earlier level stays in every later rack (PO 2026-11-25). */
     startRack: { LEFT: ['weapon.bat'], RIGHT: [] },
     rackPickups: ['weapon.fire-axe'],
+    optionalPickup: 'weapon.fire-axe',
     unlocks: ['weapon.molotov'],
     preset: level2Preset,
     carryIn: campaign => ({ aftermath: campaign?.world?.L1 ?? null }),

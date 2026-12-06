@@ -3,7 +3,7 @@ import type { LevelViewRegistry } from '../render/levelView';
 // named screens, visibility classes, first focus, and separate gameplay input context.
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
 import { levelNumber, nextLevel, type LevelId } from '../sim/level/level';
-import { levelPackages } from '../sim/level/levelRegistry';
+import { isLevelId, levelPackages } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json' with { type: 'json' };
 import type { Game } from '../game/Game';
 import { campaignStartLevel, debugCampaign, newCampaign, resumableLevel, type CampaignSave, type Difficulty } from '../sim/progression/Campaign';
@@ -614,7 +614,7 @@ export class GameUI {
     if (!this.game.canRestartLevel) return;
     const id = this.game.world.systems.missions?.def.id ?? campaignStartLevel();
     this.root.querySelector('[data-testid=restart-confirm-text]')!.textContent =
-      `Restart Level ${id.slice(1)}? Progress since the level start is lost.`;
+      `Restart Level ${isLevelId(id) ? levelNumber(id) : id}? Progress since the level start is lost.`;
     this.setRestartConfirm(true);
     this.root.querySelector<HTMLElement>('[data-testid=restart-confirm-cancel]')!.focus({ preventScroll: true });
   }
@@ -685,7 +685,7 @@ export class GameUI {
       this.missionPhase = mission?.state.phase ?? '';
       if (mission?.state.phase === 'progression' && !this.game.campaign) {
         // A run outside the campaign continues with the next level; after the last one it starts over.
-        this.nextLevel = nextLevel(mission.def.id) ?? campaignStartLevel();
+        this.nextLevel = (isLevelId(mission.def.id) ? nextLevel(mission.def.id) : undefined) ?? campaignStartLevel();
         this.show('upgrades');
       }
     }

@@ -64,8 +64,13 @@ interface CinematicDef {
   /** Applied once at the end, identically for a skip or full playback. */
   actions: ScriptAction[];
 }
-export interface MissionDef {
-  id: string;
+declare const sandboxMissionBrand: unique symbol;
+/** A debug/test mission identity, deliberately distinct from a campaign LevelId. */
+export type SandboxMissionId = string & { readonly [sandboxMissionBrand]: true };
+export function sandboxMissionId(id: string): SandboxMissionId { return id as SandboxMissionId; }
+export type AnyMissionDef = MissionDef<import('../level/level').LevelId | SandboxMissionId>;
+export interface MissionDef<Id extends string = import('../level/level').LevelId> {
+  id: Id;
   briefing: string;
   anchors: Record<string, Anchor>;
   gates: Record<string, { anchor: string; open: boolean; insideAnchor?: string; blockerId?: number; closeClearance?: boolean }>;

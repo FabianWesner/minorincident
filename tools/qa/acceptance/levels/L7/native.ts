@@ -14,7 +14,7 @@ import { LevelSevenBot } from '../../../../../src/debug/bot/levels/L7/bot';
 import { followFrustum } from '../../frustum';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
 import { l7DepartureOf, l7EncountersOf } from '../../../../../src/levels/L7/services';
-export const nativePolicy: NativePolicy = {
+export const nativePolicy: NativePolicy<'L7'> = {
   id: 'L7',
   probe: probePolicy,
   stages,

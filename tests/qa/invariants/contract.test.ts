@@ -1,7 +1,8 @@
+import { levelNumber } from '../../../src/sim/level/level';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 import { levelIds } from '../../../src/sim/level/level';
-import { preset, type ProgressionPreset } from '../../../src/sim/progression/Campaign';
+import { preset } from '../../../src/sim/progression/Campaign';
 import physicsAssets from '../../../src/data/physicsAssets';
 import { l4, l4Route, l4ConvoyStations, l4ConvoyPose } from '../../../src/levels/L4/data';
 import { l7Departure } from '../../../src/levels/L7/data';
@@ -485,9 +486,9 @@ describe('automatic regression invariants', () => {
       l5world.dispose();
     }
     expect(violations, 'P1-114: objective routes and marker anchors must exist').toEqual([]);
-    for (let level = 2; level <= 10; level++) {
-      const save = preset(`L${level}-default` as ProgressionPreset);
-      expect(save.unlockedLevel, `cold-load preset L${level}`).toBe(level);
+    for (const level of levelIds.slice(1)) {
+      const save = preset(`${level}-default`);
+      expect(save.unlockedLevel, `cold-load preset ${level}`).toBe(levelNumber(level));
     }
   }, 300_000);
 

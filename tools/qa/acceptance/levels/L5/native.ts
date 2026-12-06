@@ -8,7 +8,7 @@ import { stages } from './stages';
 import { probePolicy } from './probePolicy';
 import type { NativePolicy } from '../nativePolicy';
 import { LevelFiveBot } from '../../../../../src/debug/bot/levels/L5/bot';
-export const nativePolicy: NativePolicy = {
+export const nativePolicy: NativePolicy<'L5'> = {
   id: 'L5',
   probe: probePolicy,
   stages,

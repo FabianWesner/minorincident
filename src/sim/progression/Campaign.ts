@@ -2,8 +2,8 @@ import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import { levelPackage, levelPackages } from '../level/levelRegistry';
-import { levelAt, levelNumber, type LevelId } from '../level/level';
+import { isLevelId, levelPackage, levelPackages } from '../level/levelRegistry';
+import { levelAt, levelNumber, levelIds, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -40,8 +40,8 @@ export interface CampaignSave extends CampaignLevelRecords {
   seed: number;
   character: SurvivorVariant;
   /** Campaign progress as level numbers (`levelAt` / `levelNumber`): the furthest unlocked level and how many are done. */
-  unlockedLevel: number;
-  completedLevels: number;
+  unlockedLevel: LevelNumber;
+  completedLevels: LevelNumber;
   /** s178 difficulty of this campaign; absent (older saves) = 'simple'. */
   difficulty?: Difficulty;
   ownedActions: string[];
@@ -69,13 +69,13 @@ export interface CampaignSave extends CampaignLevelRecords {
   /** E31: the same unarmed APC and its complete living roster, retained across handover/save. */
   transport?: import('../vehicles/types').VehicleTransfer;
   results?: Record<string, import('../missions/types').MissionResult>;
-  pending?: { level: number; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
+  pending?: { level: LevelNumber; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
   /** Campaign world-state continuity: what this run's left behind in the town (src/sim/district/continuity.ts). */
-  world?: CampaignWorldRecords & { infectionCleared?: { level: number; releasedAt: number; epilogueSeen?: boolean } };
+  world?: CampaignWorldRecords & { infectionCleared?: { level: LevelNumber; releasedAt: number; epilogueSeen?: boolean } };
 }
 /** Entity IDs a level must keep free while it spawns its own cast: a level that restores the transport (APC + occupants) only after
  * the crossing's props and lamps exist, so a dressed district would otherwise hand out the incoming IDs first. */
-export function reservedCampaignIds(level: string, campaign?: CampaignSave): number[] | undefined {
+export function reservedCampaignIds(level: LevelId, campaign?: CampaignSave): number[] | undefined {
   return levelPackage(level)?.campaign.reservedIds?.(campaign);
 }
 /** The latest level whose mid-level resume point the save holds (its package's `campaign.resumable`), or null. */
@@ -89,8 +89,8 @@ export function newCampaign(character: SurvivorVariant = 'female', seed = 1): Ca
     version: 3,
     seed,
     character,
-    unlockedLevel: 1,
-    completedLevels: 0,
+    unlockedLevel: levelNumber(firstLevel()),
+    completedLevels: noCompletedLevels,
     ownedActions: ['weapon.fists', 'weapon.kick'],
     upgrades: [],
     racks: { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
@@ -104,7 +104,7 @@ export function campaignStartLevel(): LevelId {
 }
 /** A fresh QA or debug start at the requested level, using the level package's own campaign policy. */
 export function startCampaign(level: LevelId, seed = 1): CampaignSave {
-  return levelPackage(level)?.campaign.preset?.() ?? newCampaign('female', seed);
+  return levelPackage(isLevelId(level) ? level : undefined)?.campaign.preset?.() ?? newCampaign('female', seed);
 }
 /** Explicit level selection is a story replay; clear endgame world state that suppresses authored infection beats. */
 export function resetCampaignStoryForReplay(save: CampaignSave): void {
@@ -121,7 +121,7 @@ export function adoptLiveArsenal(save: CampaignSave, live: CampaignSave): void {
   save.racks = structuredClone(live.racks);
 }
 /** Racks per side at level `level` (its package's `campaign.rackSize`). */
-export function rackSize(level: number): number {
+export function rackSize(level: LevelNumber): number {
   const pkg = levelPackage(levelAt(level));
   if (!pkg) throw new RangeError(`Invalid campaign level ${level}`);
   return pkg.campaign.rackSize;
@@ -152,7 +152,7 @@ export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
   );
 }
 /** Save-seeded weighted sampling without replacement, isolated from combat RNG. */
-export function offer(save: CampaignSave, level = save.completedLevels + 1): string[] {
+export function offer(save: CampaignSave, level = nextLevelNumber(save.completedLevels)): string[] {
   const rng = new Rng(save.seed, `upgrade-offer-${level}`),
     pool = Object.values(upgrades).filter(d => eligible(save, d)),
     cards: string[] = [];
@@ -218,15 +218,15 @@ export function gearTier(save: CampaignSave): GearTier {
   return score < 240 ? 0 : score < 400 ? 1 : score < 500 ? 2 : score < 640 ? 3 : 4;
 }
 /** The level numbers whose first completion runs the shared reward flow: the levels without a direct hand-over. */
-export function rewardLevels(): number[] {
+export function rewardLevels(): LevelNumber[] {
   return levelPackages().flatMap(p => (p.campaign.directHandover ? [] : [levelNumber(p.id)]));
 }
 export function beginRewards(save: CampaignSave, level: LevelId): void {
   const n = levelNumber(level),
-    campaign = levelPackage(level)!.campaign;
+    campaign = levelPackage(isLevelId(level) ? level : undefined)!.campaign;
   if (save.pending || n !== save.completedLevels + 1 || campaign.directHandover) throw new Error('Rewards unavailable');
   for (const id of campaign.unlocks ?? []) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
-  save.unlockedLevel = Math.max(save.unlockedLevel, n + 1);
+  save.unlockedLevel = save.unlockedLevel > n ? save.unlockedLevel : nextLevelNumber(n);
   save.pending = { level: n, cards: [], phase: 'unlock' };
 }
 export function revealCards(save: CampaignSave): void {
@@ -282,7 +282,8 @@ export function autoRewards(save: CampaignSave, level: LevelId): void {
 }
 /** The QA/menu preset of a level (its package's `campaign.preset`); optional prior history keeps the actual arriving group. */
 export function preset(name: ProgressionPreset, previous?: CampaignSave | null): CampaignSave {
-  const make = levelPackage(/^(L\d+)-default$/.exec(name)?.[1])?.campaign.preset;
+  const id = /^(L\d+)-default$/.exec(name)?.[1];
+  const make = levelPackage(isLevelId(id) ? id : undefined)?.campaign.preset;
   if (!make) throw new Error('Unknown progression preset');
   return make(previous);
 }
@@ -290,7 +291,7 @@ export function preset(name: ProgressionPreset, previous?: CampaignSave | null):
 /** Campaign history for a standalone entry, before the preceding transition.
  * Callers name their own entry; campaign order resolves the giving package. */
 export function precedingCampaignEntry(entry: LevelId, applyExit = false): CampaignSave {
-  const from = levelAt(levelNumber(entry) - 1);
+  const from = levelAt(previousLevelNumber(levelNumber(entry)));
   if (!from) throw new Error('Campaign entry has no preceding level');
   const save = startCampaign(from);
   if (applyExit) levelPackage(from)?.campaign.handedOver?.(save);
@@ -309,21 +310,31 @@ export function handedOverFrom(from: LevelId): CampaignSave {
   return save;
 }
 
-/** Preset building block: a new campaign with the automatic rewards of levels 1..`through`; the default run picks up the
- *  optional fire axe just before the rewards of level `axeBefore` (null = not on the way). */
-export function rewardedRun(through: number, axeBefore: number | null = null): CampaignSave {
+/** Rewards before the owner's entry, folding every preceding package's declared reward policy. */
+export function rewardedRunBefore(entry: LevelId, pickups = true): CampaignSave {
   const save = newCampaign();
-  for (let level = 1; level <= through; level++) {
-    if (level === axeBefore && !save.ownedActions.some(id => catalog[id]?.requiredArsenal)) save.ownedActions.push('weapon.fire-axe');
-    autoRewards(save, levelAt(level)!);
+  for (const id of levelIds) {
+    if (id === entry) break;
+    const campaign = levelPackage(id)!.campaign;
+    if (pickups && campaign.optionalPickup && !save.ownedActions.some(id => catalog[id]?.requiredArsenal))
+      save.ownedActions.push(campaign.optionalPickup);
+    if (!campaign.directHandover) autoRewards(save, id);
+    else {
+      save.completedLevels = levelNumber(id);
+      save.unlockedLevel = nextLevelNumber(save.completedLevels);
+    }
   }
   return save;
 }
 
-/** Preset building block: `rewardedRun(through)` plus the fire axe and the authored mid-campaign racks. */
-export function armedRun(through: number): CampaignSave {
-  const save = rewardedRun(through);
-  if (!save.ownedActions.some(id => catalog[id]?.requiredArsenal)) save.ownedActions.push('weapon.fire-axe');
+/** Standalone armed entry: rewards on the preceding route, then the authored mid-campaign racks. */
+export function armedRunBefore(entry: LevelId): CampaignSave {
+  const save = rewardedRunBefore(entry, false);
+  for (const pkg of levelPackages()) {
+    if (pkg.id === entry) break;
+    const pickup = pkg.campaign.optionalPickup;
+    if (pickup && !save.ownedActions.some(id => catalog[id]?.requiredArsenal)) save.ownedActions.push(pickup);
+  }
   save.racks = { LEFT: ['weapon.fire-axe', 'weapon.bat'], RIGHT: ['weapon.army-mg', 'weapon.handgun', 'weapon.kick'] };
   return save;
 }
@@ -345,7 +356,7 @@ export function arrivingSurvivors(save: CampaignSave | null | undefined): readon
 
 /** A debug level-list start gets a structurally valid fixture at that level's normal campaign boundary. */
 export function debugCampaign(level: LevelId, current: CampaignSave | null): CampaignSave {
-  const make = levelPackage(level)?.campaign.preset;
+  const make = levelPackage(isLevelId(level) ? level : undefined)?.campaign.preset;
   const save = make ? make(current) : newCampaign(current?.character ?? 'female', current?.seed ?? 1);
   // Level-list starts use the level's normal boundary arsenal, but still honor the
   // weapon the player was carrying when it exists in that arsenal.

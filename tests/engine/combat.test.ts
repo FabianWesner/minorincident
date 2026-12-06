@@ -1,3 +1,4 @@
+import { levelIds } from '../../src/sim/level/level';
 import { checkS202FieldFire } from '../helpers/s202-field-fire';
 // Combat core: one attack pipeline (loadout → runner → hit query → damage/status) serves every weapon in every level.
 import { afterEach, expect, onTestFinished, test } from 'vitest';
@@ -1617,7 +1618,7 @@ test('damage modifiers: shared riot shield ±35°, armor and multipliers, stun/s
     }
   // The barrel can pass the shield at physical contact; a melee flinch opens
   // a frontal firing window until stagger expires in every level.
-  for (const level of Array.from({ length: 10 }, (_, i) => `L${i + 1}`)) {
+  for (const level of levelIds) {
     const counter = await arena();
     counter.scenario = level;
     const id = spawnDummy(counter, 'infected.riot', { x: 0, z: 0 }, { hp: 500, yaw: 0 });

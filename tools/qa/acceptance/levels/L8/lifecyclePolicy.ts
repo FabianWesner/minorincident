@@ -9,7 +9,7 @@ export const lifecyclePolicy: LifecyclePolicy = {
     return { ...ordinaryLifecyclePolicy.settings(), threatSamples: [threatSample], softlocks: [createSoftlock] };
   },
   async handover(event) {
-    if (event.phase === 'install') await installHandover(event.page);
+    if (event.phase === 'install') await installHandover(event.page, event.previous);
     if (event.phase === 'wait') await waitHandover(event.page);
     if (event.phase === 'report') return reportHandover(event.page, event.out, event.tag);
     if (event.phase === 'assert') assertHandover(event.ready);

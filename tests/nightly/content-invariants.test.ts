@@ -1,3 +1,4 @@
+import { levelIds } from '../../src/sim/level/level';
 import { cureVignetteDecals } from '../../src/levels/L10/vignettes';
 import { clearGroundCoverFromRoads } from '../../src/sim/district/groundCoverRoads';
 // Nightly content invariants (PO 10-13 "This isn't a bug that I should ever face"): baseline ratchets over ALL assets and
@@ -369,9 +370,8 @@ function assertGroundCoverRoads(): void {
     return Math.min(boxDistance(a), boxDistance(b), ...corners.map(q => pointSegmentDistance(q[0], q[1], a, b)));
   };
   const findings: string[] = [];
-  for (let n = 1; n <= 10; n++) {
-    const level = `L${n}`,
-      composition = compositions[level];
+  for (const level of levelIds) {
+    const composition = compositions[level];
     if (!composition) continue;
     const source = composition.districts.map(d => loadLayout(`${d.id}.layout.json`));
     const prepare = (

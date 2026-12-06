@@ -1,3 +1,5 @@
+import { previousLevel } from '../../src/sim/level/level';
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 import { runSessionCli } from './session-cli';
 import { advanceMissionScreen } from './screen-flow';
 import { auditSessionFrames } from './frame-audit';
@@ -431,7 +433,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
             continue;
           }
           await waitLevelHandover(page);
-          await endingPolicies(e.level).act({ phase: 'handover', previous: lastLevel, page, capture });
+          if (isLevelId(e.level) && previousLevel(e.level) === lastLevel)
+            await endingPolicies(e.level).act({ phase: 'handover', previous: lastLevel, page, capture });
           log({ handover: lastLevel, to: e.level, firstPlayableTick: e.tick, objective: e.objective });
           break;
         }

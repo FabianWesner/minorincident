@@ -74,7 +74,7 @@ export class L9Controller implements LevelController {
   }
 }
 
-export const levelNine: LevelPackage = {
+export const levelNine: LevelPackage<'L9'> = {
   districtGameplay,
   tools: levelToolingEnabled ? labTools : undefined,
   dialogue: levelNineDialogue,

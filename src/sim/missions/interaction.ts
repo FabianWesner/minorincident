@@ -1,5 +1,5 @@
 import type { LevelController, LevelInteraction } from '../level/level';
-import type { MissionDef, MissionState, Trigger } from './types';
+import type { AnyMissionDef, MissionState, Trigger } from './types';
 import { dHypot } from '../../core/deterministicMath';
 
 /**
@@ -18,7 +18,7 @@ function interactTrigger(t: Trigger): Extract<Trigger, { kind: 'interact' }> | u
   return undefined;
 }
 
-type InteractiveMission = { def: MissionDef; state: MissionState; controller?: LevelController | null };
+type InteractiveMission = { def: AnyMissionDef; state: MissionState; controller?: LevelController | null };
 
 export function activeInteractions(mission: InteractiveMission): ActiveInteraction[] {
   const { def, state } = mission,

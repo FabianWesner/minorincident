@@ -14,7 +14,7 @@ export const endingPolicy: EndingPolicy = {
       ...endingPolicy,
       async act(event) {
         if (event.phase === 'capture') await captureEnding(event.eyes, { ...event, state, endingShots });
-        if (event.phase === 'handover') await captureHandoverFrom(event.previous, event.page, event.capture);
+        if (event.phase === 'handover') await captureHandoverFrom(event.page, event.capture);
         if (event.phase === 'yield') await saveYield(event.page, event.quality, event.log);
         if (event.phase === 'finish') return finishCampaign(event.eyes, event);
         return undefined;

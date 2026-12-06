@@ -1,3 +1,4 @@
+import { levelIds } from '../../src/sim/level/level';
 import { bindL10LabFixture } from '../../src/levels/L10/labFixtures';
 import { installPursuitSpecials } from '../../src/levels/L10/mega/startSpecial';
 import { l10PursuitOf } from '../../src/levels/L10/services';
@@ -696,7 +697,7 @@ async function alphaTypeContracts() {
 test('every human and animal role validates and spawns with its catalog health and speed; every attack is telegraphed', async () => {
   await alphaTypeContracts();
   // Mission-specific acquisition ranges must not change the ordinary runner.
-  for (const level of Array.from({ length: 10 }, (_, i) => `L${i + 1}`)) {
+  for (const level of levelIds) {
     const w = await arena();
     w.scenario = level;
     w.systems.infected!.configureHumanBrain();
@@ -1498,7 +1499,7 @@ test('all levels recover nonlethal downs after seeded 10-20 s at full HP; explos
   }
   // Strict admission reserves downed actors' existing slots; no level may
   // silently turn a recoverable body into a permanent corpse to free a slot.
-  for (const level of Array.from({ length: 10 }, (_, i) => `L${i + 1}`)) {
+  for (const level of levelIds) {
     const w = await arena(1);
     w.scenario = level;
     w.systems.infected!.population.strict = true;

@@ -7,7 +7,7 @@
 import { registerScenarios } from '../../sim/district/loader';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { QualityTier } from '../../core/Quality';
-import type { MissionDef } from '../../sim/missions/types';
+import type { AnyMissionDef } from '../../sim/missions/types';
 import { barricadeScenarios } from './barricades';
 import { blastScenarios } from './blasts';
 import { combatArena } from './combat-arena';
@@ -46,7 +46,7 @@ export interface QaScenarioHooks {
   levelProbe(name: string): { level: string; spot: string } | undefined;
   installLevelProbe(world: SimWorld, tier: QualityTier, name: string): void;
   /** The mission a sandbox arena loads on top of its scenario. */
-  mission(name: string): MissionDef | undefined;
+  mission(name: string): AnyMissionDef | undefined;
 }
 
 /** The Game-side hooks of the QA scenarios: perf probes that load a campaign level, and the sandbox mission. */

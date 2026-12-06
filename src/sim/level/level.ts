@@ -40,27 +40,56 @@ import type { StoryShot } from '../missions/story';
 
 type Vec2 = { x: number; z: number };
 
-export const levelIds = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const;
-export type LevelId = (typeof levelIds)[number];
+const registeredLevelIds = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const;
+export type LevelId = (typeof registeredLevelIds)[number];
+declare const levelOrderBrand: unique symbol;
+/** Registry campaign order, distinct from a caller's arbitrary list of selected levels. */
+export type CampaignOrder<T> = readonly T[] & { readonly [levelOrderBrand]: true };
+export const levelIds = registeredLevelIds as typeof registeredLevelIds & CampaignOrder<LevelId>;
+declare const levelNumberBrand: unique symbol;
+/** A campaign position that can only be obtained from a registered LevelId or the registry boundary. */
+export type LevelNumber = number & { readonly [levelNumberBrand]: true };
 /** The level after `id` in campaign order: undefined after the last level and for any id that is not a level. The one
  *  "next level" rule; the menus, the hand-over, prefetch and the progression screen all use it. */
-export function nextLevel(id: string): LevelId | undefined {
+export function nextLevel(id: LevelId): LevelId | undefined {
   const i = levelIds.indexOf(id as LevelId);
   return i < 0 ? undefined : levelIds[i + 1];
 }
+/** The registered predecessor of an ID; undefined at the campaign's start. */
+export function previousLevel(id: LevelId): LevelId | undefined {
+  return levelIds[levelIds.indexOf(id) - 1];
+}
 /** A level's campaign number (L1 → 1); the save keeps progress as numbers. */
-export function levelNumber(id: LevelId): number {
-  return levelIds.indexOf(id) + 1;
+export function levelNumber(id: LevelId): LevelNumber {
+  return (levelIds.indexOf(id) + 1) as LevelNumber;
 }
 /** The level with campaign number `n` (1 → L1); undefined outside the campaign. The save keeps progress as numbers. */
-export function levelAt(n: number): LevelId | undefined {
+export function levelAt(n: LevelNumber): LevelId | undefined {
   return Number.isInteger(n) && n >= 1 ? levelIds[n - 1] : undefined;
 }
 /** The campaign's last level number (the highest a save can unlock). */
-export const lastLevelNumber = levelIds.length;
+export const lastLevelNumber = levelNumber(lastLevel());
+/** The first registered campaign level. */
+export function firstLevel(): LevelId { return levelIds[0]; }
 /** The final campaign level. */
 export function lastLevel(): LevelId {
   return levelIds[levelIds.length - 1]!;
+}
+
+/** Progress boundary before any level has completed. */
+export const noCompletedLevels = 0 as LevelNumber;
+/** The registry validates numeric data at save/CLI boundaries. */
+export function readLevelNumber(value: unknown): LevelNumber | undefined {
+  if (value === 0) return noCompletedLevels;
+  const id = levelIds.find(id => levelNumber(id) === value);
+  return id === undefined ? undefined : levelNumber(id);
+}
+/** Adjacent progress boundaries, clamped to the campaign. Arithmetic never produces a public brand. */
+export function nextLevelNumber(value: LevelNumber): LevelNumber {
+  return readLevelNumber(Math.min(lastLevelNumber, value + 1))!;
+}
+export function previousLevelNumber(value: LevelNumber): LevelNumber {
+  return readLevelNumber(Math.max(0, value - 1))!;
 }
 
 /** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package
@@ -102,7 +131,7 @@ export interface CarriedActorView {
  * module augmentation, so the sim contract names no view type. */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface LevelPackageViews {}
-export interface LevelPackage extends LevelPackageViews {
+export interface LevelPackage<Id extends LevelId = LevelId> extends LevelPackageViews {
   /** Barricade-archetype data folded into the shared trait registry at level registration. */
   readonly barricadeTraits?: Readonly<Record<string, import('../../data/barricades').BarricadeTraitOverrides>>;
   /** Upgrade a restored actor before its level-owned tick fields are rebased. */
@@ -117,7 +146,7 @@ export interface LevelPackage extends LevelPackageViews {
   readonly aftermathLayout?: AftermathLayout;
   /** Per-district overrides supplied by the active level. */
   readonly districtOverrides?: Readonly<Partial<Record<DistrictId, LevelComposition['districts'][number]['overrides']>>>;
-  readonly id: LevelId;
+  readonly id: Id;
   /** The level's name on the level list and the loading card ("The Failed Rescue"). */
   readonly title: string;
   /** Per-level values that shared systems read through `world.rules` (the loaded level's, else the defaults). */
@@ -311,6 +340,9 @@ export interface LevelAllyHooks {
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
+  /** Optional pickup included by standalone presets that model collecting the campaign's side rewards. */
+  readonly optionalPickup?: string;
+
   /** L9-style finale contribution; the first package declaring one wins. */
   finaleContribution?(save: CampaignSave): readonly EntitySnapshot[] | undefined;
   /** Racks per side at this level's start. */

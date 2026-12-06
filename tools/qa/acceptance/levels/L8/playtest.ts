@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright';
 import { dodgeWalkKeys } from '../../../../playtest/input';
-import { precedingCampaignLevel } from '../../campaignOrder';
+import type { LevelId } from '../../../../../src/sim/level/level';
 import type { Body, Eyes } from '../../../../playtest/eyes';
 
 /** Selects the visible arena telegraph that calls for a physical sidestep. */
@@ -39,9 +39,9 @@ export async function sidestep(
 }
 
 /** Installs the L7-to-L8 calm handover observer. */
-export async function installHandover(page: Page): Promise<void> {
+export async function installHandover(page: Page, previous: LevelId | undefined): Promise<void> {
   if (process.env.PLAYTEST_HANDOVER_AUDIT === '1') {
-    const predecessor = JSON.stringify(precedingCampaignLevel('L8'));
+    const predecessor = JSON.stringify(previous);
     await page.addInitScript(`window.__playtestHandoverAudit = []; (() => {
     let sawPrevious=false,start=null,done=false;
     const visible=e=>!!e&&!e.hidden&&e.offsetParent!==null,q=id=>document.querySelector('[data-testid="'+id+'"]');

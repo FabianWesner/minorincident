@@ -1,4 +1,4 @@
-import type { MissionDef } from './types';
+import type { AnyMissionDef } from './types';
 import type { SimWorld } from '../root/SimWorld';
 /** Shared browser/headless test surface. Gameplay signals use the same mission entry points. */
 export function missionControls(world: SimWorld) {
@@ -8,7 +8,7 @@ export function missionControls(world: SimWorld) {
   };
   return {
     /** Sandbox-only authoring hook, never changes a campaign definition. */
-    load: (def: MissionDef) => {
+    load: (def: AnyMissionDef) => {
       if (world.scenario !== 'mission-sandbox') throw new Error('Mission authoring requires mission-sandbox');
       const seed = world.seed;
       world.loadScenario('mission-sandbox', seed);

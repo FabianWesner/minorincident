@@ -8,7 +8,7 @@ import { stages } from './stages';
 import { probePolicy } from './probePolicy';
 import type { NativePolicy } from '../nativePolicy';
 import { runL2 } from './runner';
-export const nativePolicy: NativePolicy = {
+export const nativePolicy: NativePolicy<'L2'> = {
   id: 'L2',
   probe: probePolicy,
   stages,

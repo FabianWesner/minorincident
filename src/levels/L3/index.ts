@@ -52,7 +52,7 @@ export class L3Controller implements LevelController {
   }
 }
 
-export const levelThree: LevelPackage = {
+export const levelThree: LevelPackage<'L3'> = {
   staticBakeDistricts: ['D-CORRIDOR'],
   tools: levelToolingEnabled ? labTools : undefined,
   lab: levelToolingEnabled ? { layout: labLayout } : undefined,

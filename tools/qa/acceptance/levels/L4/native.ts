@@ -14,7 +14,7 @@ import { markerAnchor } from '../../../../../src/presentation/markerAnchor';
 import { strikeAt, visibleThreats } from '../../../../../src/sim/bot/helpers';
 import { dHypot, dCos, dSin } from '../../../../../src/core/deterministicMath';
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
-export const nativePolicy: NativePolicy = {
+export const nativePolicy: NativePolicy<'L4'> = {
   id: 'L4',
   probe: probePolicy,
   stages,

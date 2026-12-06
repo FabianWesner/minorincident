@@ -1,3 +1,4 @@
+import { levelIds, levelNumber } from '../../src/sim/level/level';
 /** Architecture scanner regressions: defaults, imported objects, aliases, spreads, wrappers, and absent callbacks. */
 import { expect, test } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,7 +28,7 @@ function fixture(run: (root: string, write: (path: string, text: string) => void
     writeFileSync(file, text);
   };
   try {
-    for (let n = 1; n <= 10; n++) write(`src/levels/L${n}/hooks.ts`, `export const level${n}Hooks = {};`);
+    for (const id of levelIds) write(`src/levels/${id}/hooks.ts`, `export const level${levelNumber(id)}Hooks = {};`);
     run(root, write);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -633,13 +634,13 @@ test('every relational, neutral-literal and negated comparison on a rule leaf is
 test('hook counts follow imported aliases, local constants, spreads, and wrappers; undefined is not an implementation', () => {
   fixture((root, write) => {
     write('src/levels/parts.ts', `export const strategy = { advance() {} };`);
-    for (const n of [2, 7])
+    for (const id of ['L2', 'L7'] as const)
       write(
-        `src/levels/L${n}/hooks.ts`,
+        `src/levels/${id}/hooks.ts`,
         `
       import { strategy as imported } from '../parts';
       const local = { ...imported } as const;
-      export const level${n}Hooks = { behavior: { ...local } } satisfies Record<string, unknown>;
+      export const level${levelNumber(id)}Hooks = { behavior: { ...local } } satisfies Record<string, unknown>;
     `,
       );
     write('src/levels/L1/hooks.ts', `export const level1Hooks = { behavior: { advance: undefined } };`);

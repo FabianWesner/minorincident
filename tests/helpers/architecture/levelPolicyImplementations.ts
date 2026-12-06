@@ -1,4 +1,4 @@
-import { levelAt } from '../../../src/sim/level/level';
+import { levelAt, readLevelNumber } from '../../../src/sim/level/level';
 /** Level policy architecture measurements. Count actual rule values so defaults and data factories are included;
  * resolve hook symbols through TypeScript so imports, aliases, spreads and wrappers cannot hide a supplied method. */
 import ts from 'typescript';
@@ -99,7 +99,7 @@ export function booleanImplementations(paths: ReadonlySet<string>, rules: readon
     for (const [i, rule] of rules.entries()) {
       let value: unknown = rule;
       for (const name of path.split('.')) value = value && typeof value === 'object' ? (value as Record<string, unknown>)[name] : undefined;
-      if (value === enabled) levels.add(levelAt(i + 1)!);
+      if (value === enabled) levels.add(levelAt(readLevelNumber(i + 1)!)!);
     }
     implementations.set(path, levels);
   }
@@ -132,7 +132,7 @@ export function singleLevelLiterals(
             (current, key) => (current && typeof current === 'object' ? (current as Record<string, unknown>)[key] : undefined),
             rule,
           );
-        return Object.is(value, expected) ? [levelAt(index + 1)!] : [];
+        return Object.is(value, expected) ? [levelAt(readLevelNumber(index + 1)!)!] : [];
       });
       if (owners.length === 1 && !allowlist[`rules.${path}=${String(expected)}`] && !allowlist[`rules.${path}`])
         findings.push(`${path}=${String(expected)} (${owners[0]})`);
@@ -236,7 +236,7 @@ export function levelHookImplementations(
       .flatMap(statement => (ts.isVariableStatement(statement) ? [...statement.declarationList.declarations] : []))
       .find(item => ts.isIdentifier(item.name) && item.name.text === name);
     if (!node?.initializer) throw new Error(`Missing ${name}`);
-    collect(node.initializer, '', levelAt(i + 1)!);
+    collect(node.initializer, '', levelAt(readLevelNumber(i + 1)!)!);
   }
   return implementations;
 }

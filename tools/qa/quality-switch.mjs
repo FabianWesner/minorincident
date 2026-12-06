@@ -1,3 +1,4 @@
+import { isLevelId } from '../../src/sim/level/levelRegistry.ts';
 import { levelQa } from './acceptance/levels/registry.ts';
 import { levelIds } from '../../src/sim/level/level.ts';
 /** Full level-family regression for ordinary Settings changes. Run after build:qa
@@ -42,6 +43,7 @@ try {
         window.__SS__.pause();
       });
       for (const level of levels) {
+        if (!isLevelId(level)) throw new Error(`Unknown campaign level: ${level}`);
         await page.evaluate(
           async ({ level, checkpoint }) => {
             const a = window.__SS__;

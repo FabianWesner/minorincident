@@ -105,7 +105,7 @@ export class L8Controller implements LevelController {
   }
 }
 
-export const levelEight: LevelPackage = {
+export const levelEight: LevelPackage<'L8'> = {
   actorTicks: l8ActorTicks,
   prepareActorRestore,
   districtGameplay,

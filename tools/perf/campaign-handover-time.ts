@@ -8,7 +8,7 @@ import { launchBrowser } from '../browser-pool/client';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { newCampaign, type CampaignSave } from '../../src/sim/progression/Campaign';
-import { levelAt } from '../../src/sim/level/level';
+import { levelAt, readLevelNumber } from '../../src/sim/level/level';
 
 const [origin, destination, targets = '2,3,4,5,6,7,8,9,10', quality = 'low', backend = 'webgl2'] = process.argv.slice(2);
 if (!origin || !destination) throw new Error('Usage: campaign-handover-time.ts <origin> <out> [targets] [quality] [backend]');
@@ -60,7 +60,7 @@ try {
           const g = window.__SCENE__!.game;
           await g.continueCampaign(save, level);
         },
-        { save: before, level: levelAt(target - 1)! },
+        { save: before, level: levelAt(readLevelNumber(target - 1)!)! },
       );
       // The outgoing level remains fully resident. Let ordinary background
       // streaming start, as it does during a real campaign, before the handover.
@@ -137,16 +137,16 @@ try {
             loading: !document.querySelector<HTMLElement>('[data-testid="level-transition"]')?.hidden,
           };
         },
-        { save: after, level: levelAt(target)! },
+        { save: after, level: levelAt(readLevelNumber(target)!)! },
       );
       if (profiler) {
-        writeFileSync(resolve(out, `${levelAt(target - 1)}-${levelAt(target)}.cpuprofile`), JSON.stringify((await profiler.send('Profiler.stop')).profile));
+        writeFileSync(resolve(out, `${levelAt(readLevelNumber(target - 1)!)}-${levelAt(readLevelNumber(target)!)}.cpuprofile`), JSON.stringify((await profiler.send('Profiler.stop')).profile));
         await profiler.detach();
       }
-      await page.screenshot({ path: resolve(out, `${levelAt(target - 1)}-${levelAt(target)}.jpg`), type: 'jpeg', quality: 78 });
+      await page.screenshot({ path: resolve(out, `${levelAt(readLevelNumber(target - 1)!)}-${levelAt(readLevelNumber(target)!)}.jpg`), type: 'jpeg', quality: 78 });
       const row = {
-        from: levelAt(target - 1),
-        to: levelAt(target),
+        from: levelAt(readLevelNumber(target - 1)!),
+        to: levelAt(readLevelNumber(target)!),
         requestedQuality: quality,
         requestedBackend: backend,
         at: new Date().toISOString(),

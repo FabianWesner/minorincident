@@ -1,10 +1,11 @@
+import type { LevelId } from '../../sim/level/level';
 import { prefetchLevelAssets } from './prefetchAssets';
 import { levelPackage } from '../../sim/level/levelRegistry';
 import type { LevelPrefetch } from '../../sim/missions/levelShell';
 
 const started = new Set<string>();
 /** Warm the same HTTP assets off the gameplay thread, with bounded request concurrency. */
-export async function prefetchLevel(level: string, concurrency = 4, quality: 'high' | 'low' = 'high'): Promise<void> {
+export async function prefetchLevel(level: LevelId, concurrency = 4, quality: 'high' | 'low' = 'high'): Promise<void> {
   const key = `${level}:${quality}`;
   if (started.has(key)) return;
   started.add(key);

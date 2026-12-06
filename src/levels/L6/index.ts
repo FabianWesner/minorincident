@@ -54,7 +54,7 @@ export class L6Controller implements LevelController {
   }
 }
 
-export const levelSix: LevelPackage = {
+export const levelSix: LevelPackage<'L6'> = {
   barricadeTraits: { 'l6.service-gate': { braceHeightFactor: 0.25, attackCooldownTicks: 60 } },
   districtGameplay,
   tools: levelToolingEnabled ? labTools : undefined,

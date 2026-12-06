@@ -10,7 +10,7 @@ import type { NativePolicy } from '../nativePolicy';
 import { LevelSixBot } from '../../../../../src/debug/bot/levels/L6/bot';
 import { followFrustum } from '../../frustum';
 import { emptyInput, type InputFrame } from '../../../../../src/core/InputFrame';
-export const nativePolicy: NativePolicy = {
+export const nativePolicy: NativePolicy<'L6'> = {
   id: 'L6',
   probe: probePolicy,
   stages,

@@ -2,19 +2,19 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { runLevel } from '../../../../sim-runner/levels';
-import { arrivingSurvivors, handedOverFrom } from '../../../../../src/sim/progression/Campaign';
-import { completeCampaignLevel } from '../../../../../src/sim/progression/carryover';
-import { validateSave } from '../../../../../src/sim/progression/Save';
-import { provenance } from '../../../accept/probe';
-import { atomicJson } from '../../../accept/output';
-import { followingCampaignLevel, precedingCampaignLevel } from '../../campaignOrder';
+import { runLevel } from '../sim-runner/levels';
+import { arrivingSurvivors, handedOverFrom } from '../../src/sim/progression/Campaign';
+import { completeCampaignLevel } from '../../src/sim/progression/carryover';
+import { validateSave } from '../../src/sim/progression/Save';
+import { provenance } from './accept/probe';
+import { atomicJson } from './accept/output';
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 
-const target = 'L6' as const,
-  consumer = followingCampaignLevel(target),
-  sourceLevel = precedingCampaignLevel(target),
-  identity = provenance(undefined, consumer),
-  rows = [];
+const [sourceLevel, target, consumer] = process.argv.slice(2);
+if (!isLevelId(sourceLevel) || !isLevelId(target) || !isLevelId(consumer))
+  throw new Error('Usage: carried-save.ts <source-level> <through-level> <consumer-level>');
+
+const identity = provenance(undefined, consumer), rows = [];
 for (const tier of ['low', 'high'] as const) {
   const save = handedOverFrom(sourceLevel);
   save.settings.quality = tier;
@@ -59,6 +59,6 @@ atomicJson(`docs/reports/fix51-r10c/${target}-carried-save-provenance.json`, {
     .update(readFileSync(new URL(import.meta.url)))
     .digest('hex'),
   method:
-    'The L6 QA package starts from the L5 hand-over preset, completes L5 and L6 with ordinary native policies, and calls production completeCampaignLevel on each actual result. L7 consumes the resulting L6 artifact; no L7 tool reaches into L5. No invented roster or actor relocation.',
+    `Starts from the ${sourceLevel} hand-over preset and completes ${sourceLevel} and ${target} with ordinary native policies and production completeCampaignLevel. ${consumer} consumes the resulting artifact; no invented roster or actor relocation.`,
   rows,
 });
