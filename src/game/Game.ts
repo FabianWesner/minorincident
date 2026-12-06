@@ -32,7 +32,7 @@ import { createViewQa } from '../debug/viewQa';
 import { AudioService } from '../audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
-import { levelAt, levelNumber, nextLevel, type LevelId, type LevelPackage } from '../sim/level/level';
+import { levelAt, levelNumber, nextLevel, type LevelId } from '../sim/level/level';
 import { isLevelId, levelPackage, levelPackageOf } from '../sim/level/levelRegistry';
 import type { TelemetrySink } from '../telemetry/sink';
 import { InputSystem } from '../input/InputSystem';
@@ -517,7 +517,7 @@ export class Game {
     this.noteLevelStart(id, opts);
     if (this.campaign) {
       this.applyCampaign();
-      applyStartingRack(this.world, id as LevelPackage['id']);
+      if (isLevelId(id)) applyStartingRack(this.world, id);
       this.watchCampaign();
     }
     this.quality.startLevel();

@@ -430,7 +430,7 @@ export class SimWorld implements Lifecycle {
     const rules = rulesOf(pkg);
     const districts = new DistrictWorld(
       composition,
-      prepareLevelLayouts(composition.id as import('../level/level').LevelId, layouts, aftermath),
+      pkg ? prepareLevelLayouts(pkg.id, layouts, aftermath) : layouts,
       seed,
     );
     this.loadScenario('survivor', seed);
