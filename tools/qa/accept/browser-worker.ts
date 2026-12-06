@@ -1,5 +1,5 @@
 import { levelQa } from '../acceptance/levels/registry';
-import { levelIds } from '../../../src/sim/level/level';
+import { lastLevelNumber } from '../../../src/sim/level/level';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, existsSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -101,7 +101,7 @@ try {
     assert(Math.abs(completion.camera.zoom - options.zoom) < 1e-9);
     const save = completion.campaign;
     assert(validateSave(save), 'batch must retain a valid campaign');
-    if (run?.finished) assert(save.completedLevels >= levelIds.length, 'full route must finish credits');
+    if (run?.finished) assert(save.completedLevels >= lastLevelNumber, 'full route must finish credits');
     const savePath = result.yielded ? options.path.replace(/\.json$/, '-save.json.gz') : null;
     if (savePath) {
       assert(save.levelResume, 'Settings must capture a live Resume snapshot');

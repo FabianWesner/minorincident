@@ -16,6 +16,7 @@ export const levelSeams = {
       reason: 'L10 standalone entry starts from L8’s zoo campaign arsenal before the crossing strips it, retaining the rocket launcher in the lost-weapons history.',
     },
   },
+  // QA generator tools are catalogued here because their generated scene specs are checked alongside level-owned code.
   sceneReferences,
   entityFields: {
     'infected.alphaSpecialStarted': { levels: [10], reason: 'L10 resets its pursuer attack cadence at scripted phase boundaries.' },

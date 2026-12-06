@@ -58,6 +58,10 @@ export function levelAt(n: number): LevelId | undefined {
 }
 /** The campaign's last level number (the highest a save can unlock). */
 export const lastLevelNumber = levelIds.length;
+/** The final campaign level. */
+export function lastLevel(): LevelId {
+  return levelIds[levelIds.length - 1]!;
+}
 
 /** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package
  *  exports a typed accessor over it (`l8Of(mission)` in src/levels/L8/access.ts); shared code never calls it. */

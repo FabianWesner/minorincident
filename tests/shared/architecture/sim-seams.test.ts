@@ -6,7 +6,8 @@ import { assertCarCollectionWriterFixture, assertControllerResultWriterFixture, 
 import { assertPolicyFactoriesFixture } from '../../helpers/architecture/policyFactoryFixture';
 import { test } from 'vitest';
 import ts from 'typescript';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import * as support from '../../helpers/architecture/architectureSupport';
 const { architectureProgram, architectureSourceFile, assertOwnerSet, assertStrategyContract, controllerSurfaces, expect, files, isFunctionTypeNode, isIdentifier, isInterfaceDeclaration, isMethodSignature, isPropertySignature, isTypeLiteralNode, isTypeReferenceNode, levelHookImplementations, levelSeamOwners, levelSeams, readFileSync, resolve, seamLevelLabels, sharedLevelCapabilities, singleLevelAllowlist, templateReasons } = support;
 
@@ -114,6 +115,21 @@ test('declared scene references are specific, used and backed by their owner fil
       const source = readFileSync(resolve(file), 'utf8');
       for (const level of reference.reads)
         expect(source, `${name} reads declared L${level}`).toMatch(new RegExp(`crop\\(['\"]L${level}['\"]`));
+      const generated: string[] = [];
+      runInNewContext(source.replace(/import \{ writeFileSync \} from 'node:fs';/, ''), {
+        writeFileSync: (file: string) => generated.push(file),
+      });
+      expect(generated.length, `${name} emits scene specs`).toBeGreaterThan(0);
+      for (const spec of generated) expect(existsSync(resolve(spec)), `${name} generated spec exists: ${spec}`).toBe(true);
+    }
+  }
+  for (const file of readdirSync(resolve('specs/scenes')).filter(name => /^qa-l(?:[1-9]|10)-.*\.json$/.test(name))) {
+    const scene = JSON.parse(readFileSync(resolve('specs/scenes', file), 'utf8'));
+    const owner = Number(/^qa-l(10|[1-9])-/i.exec(file)![1]);
+    const foreign = /^L(10|[1-9])$/i.exec(scene.layout?.level ?? '')?.[1];
+    if (foreign && Number(foreign) !== owner) {
+      const declared = Object.values(levelSeams.sceneReferences).some(reference => reference.level === owner && reference.reads.includes(Number(foreign)));
+      expect(declared, `${file} foreign layout L${foreign} has a declared reader`).toBe(true);
     }
   }
 });
