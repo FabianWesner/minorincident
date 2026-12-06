@@ -322,7 +322,20 @@ export function migrate(raw: unknown): unknown {
     const own = level.campaign.saveRecord;
     if (own?.migrate && isSaveRecord(raw)) raw = own.migrate(raw);
   }
+  if (isSaveRecord(raw)) raw = migrateSurvivorHandover(raw);
   return raw;
+}
+
+/** Collapse the former per-level/shared hand-over fields into the one group that belongs at this campaign boundary. */
+function migrateSurvivorHandover(raw: Record<string, unknown>): Record<string, unknown> {
+  const completed = raw.completedLevels;
+  const legacyGroup = raw.handedOverSurvivors;
+  const save = { ...raw };
+  delete save.handedOverSurvivors;
+  const source = levelAt(Number(completed));
+  if (legacyGroup !== undefined && !save.arrivingGroup && source && Number(completed) < 9)
+    save.arrivingGroup = { from: source, survivors: legacyGroup };
+  return save;
 }
 export function validateSave(raw: unknown): raw is CampaignSave {
   if (
@@ -366,8 +379,13 @@ export function validateSave(raw: unknown): raw is CampaignSave {
   if (!validSettings(save) || !validProgressRecords(save)) return false;
   if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
   if (save.transport !== undefined && !validTransport(save.transport)) return false;
+  if (save.arrivingGroup !== undefined && !validArrivingGroup(save.arrivingGroup)) return false;
   if (save.world !== undefined && (!isSaveRecord(save.world) || worldExtras(save.world).length > 0)) return false;
   return validResultsAndUpgrades(save) && validPending(save);
+}
+function validArrivingGroup(value: unknown): value is NonNullable<CampaignSave['arrivingGroup']> {
+  if (!isSaveRecord(value) || typeof value.from !== 'string' || !isLevelId(value.from) || Number(value.from.slice(1)) > 8 || !Array.isArray(value.survivors)) return false;
+  return value.survivors.every(validCivilian) && new Set(value.survivors.map(actor => actor.id)).size === value.survivors.length;
 }
 /** Every setting is a known flag, enum value or text size. */
 function validSettings(save: CampaignSave): boolean {

@@ -6,7 +6,7 @@ import { catalog } from '../../data/actions/catalog';
  *  axe included) like the real hand-over, keeping the upgrade history and outfit tier of the pre-crash arsenal; the level
  *  starts unarmed (fists). */
 export function level10Preset() {
-  const save = declaredCampaignEntry('finaleStart');
+  const save = declaredCampaignEntry('finaleStart', 'L8');
   const lostWeapons = save.ownedActions.filter(id => catalog[id].category !== 'ability');
   save.completedLevels = 9;
   save.unlockedLevel = 10;

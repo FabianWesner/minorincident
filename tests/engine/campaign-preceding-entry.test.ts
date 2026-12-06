@@ -9,6 +9,6 @@ test('preceding entry resolves the same campaign payloads as explicit history se
 });
 
 test('declared finale hand-over preserves the zoo arsenal in the crash history', () => {
-  expect(declaredCampaignEntry('finaleStart')).toEqual(preset('L8-default'));
+  expect(declaredCampaignEntry('finaleStart', 'L8')).toEqual(preset('L8-default'));
   expect(preset('L10-default').crossingHandover?.lostWeapons).toContain('weapon.rocket-launcher');
 });
