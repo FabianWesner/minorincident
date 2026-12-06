@@ -1,4 +1,4 @@
-import { isLevelId } from '../../src/sim/level/levelRegistry';
+import { isLevelId, nextLevelOf } from '../../src/sim/level/levelRegistry';
 import { describe, expect, it } from 'vitest';
 import { levelIds, levelNumber, nextLevel, type LevelId } from '../../src/sim/level/level';
 
@@ -16,7 +16,12 @@ describe('campaign level order (the one "next level" rule)', () => {
   });
 
   it('has no next level for ids that are not levels', () => {
-    for (const id of ['mission-sandbox', 'L0', 'L11', '', 'l2']) expect(isLevelId(id) ? nextLevel(id) : undefined).toBeUndefined();
+    for (const id of ['mission-sandbox', 'L0', 'L11', '', 'l2']) {
+      expect(isLevelId(id) ? nextLevel(id) : undefined).toBeUndefined();
+      expect(nextLevelOf(id)).toBeUndefined();
+    }
+    expect(nextLevelOf('L9')).toBe('L10');
+    expect(nextLevelOf('L10')).toBeUndefined();
   });
 
   it('numbers levels by campaign position', () => {

@@ -1,4 +1,3 @@
-import { isLevelId } from '../../sim/level/levelRegistry';
 /** Weapon rack tiles, active-weapon feedback, touch controls and rack tooltip ownership. */
 import type { Game } from '../../game/Game';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -21,8 +20,8 @@ type ShownWeapon = { id: string; name: string; stats: string; progress: number; 
 type RackEntry = { side: 'LEFT' | 'RIGHT'; index: number; id: string };
 /** The rack's owned tiles (one per number key, the selected or best variant) and the holes of this level's rack. */
 function weaponRackTiles(mission: Mission | null | undefined, entries: RackEntry[], shown: ShownWeapon | null) {
-  const id = mission?.def.id;
-  const levelWeapons = levelRackWeapons(isLevelId(id) ? id : undefined);
+  const id = mission?.world.level?.id;
+  const levelWeapons = levelRackWeapons(id);
   const rackSlots = levelWeapons
     ? weaponRackSlots(
         levelWeapons,

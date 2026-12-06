@@ -2,8 +2,8 @@ import type { LevelViewRegistry } from '../render/levelView';
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
-import { levelNumber, nextLevel, previousLevelNumber, type LevelId } from '../sim/level/level';
-import { isLevelId, levelPackages } from '../sim/level/levelRegistry';
+import { levelNumber, previousLevelNumber, type LevelId } from '../sim/level/level';
+import { isLevelId, levelPackages, nextLevelOf } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json' with { type: 'json' };
 import type { Game } from '../game/Game';
 import { campaignStartLevel, debugCampaign, newCampaign, resumableLevel, type CampaignSave, type Difficulty } from '../sim/progression/Campaign';
@@ -685,7 +685,7 @@ export class GameUI {
       this.missionPhase = mission?.state.phase ?? '';
       if (mission?.state.phase === 'progression' && !this.game.campaign) {
         // A run outside the campaign continues with the next level; after the last one it starts over.
-        this.nextLevel = (isLevelId(mission.def.id) ? nextLevel(mission.def.id) : undefined) ?? campaignStartLevel();
+        this.nextLevel = nextLevelOf(mission.def.id) ?? campaignStartLevel();
         this.show('upgrades');
       }
     }

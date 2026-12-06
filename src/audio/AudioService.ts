@@ -17,7 +17,7 @@ import { levelAudio, levelMusic, stemBank, storyBeat, type LevelMusic, type Leve
 import { collectMusicThreats } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
-import { isLevelId, levelPackageOf } from '../sim/level/levelRegistry';
+import { isLevelId } from '../sim/level/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
@@ -150,7 +150,7 @@ export class AudioService implements Lifecycle {
       ring: (position, radius) => this.feedback.ring(position, radius),
       haptic: kind => this.haptic(kind),
       musicIntensity: input => this.musicIntensity(input),
-      stinger: (kind, level) => this.stinger(kind, level),
+      stinger: kind => this.stinger(kind),
       pickupFanfare: actionId => this.pickupFanfare(actionId),
     });
     try {
@@ -179,14 +179,14 @@ export class AudioService implements Lifecycle {
   }
   /** Start the level's bounded audio preparation tasks while its view loads. */
   prefetchLevelBanks(): void {
-    const scenario = this.world.scenario, audio = viewConfigOf(this.world).audio;
+    const scenario = this.world.level?.id, audio = viewConfigOf(this.world).audio;
     if (!scenario) return;
     const tasks = [() => this.registry.prepare(scenario, false), ...audio.levelBanks.map(bank => () => this.registry.load(bank))];
     void Promise.all(tasks.slice(0, audio.prefetchTaskBudget).map(task => task())).catch(() => {});
   }
   /** The audio choices of the scored level (the default score's for worlds without their own). */
   private get audio(): AudioViewConfig {
-    return levelConfig(levelPackageOf(this.level)).audio;
+    return levelConfig(this.world.level).audio;
   }
   /** The score of the scored level (undefined before any package audio is installed). */
   private get levelScore(): LevelMusic | undefined {
@@ -200,7 +200,8 @@ export class AudioService implements Lifecycle {
   async load(): Promise<void> {
     this.reset();
     if (!this.world.scenario) return;
-    this.level = levelMusic(this.world.scenario) ? this.world.scenario : defaultScoreLevel;
+    const level = this.world.level?.id;
+    this.level = levelMusic(level) ? level! : defaultScoreLevel;
     this.score.level = this.level;
     this.tier = this.world.systems.districts?.composition.tier ?? 0;
     this.graph.map = fromDistricts(this.world.systems.districts);
@@ -247,7 +248,7 @@ export class AudioService implements Lifecycle {
     for (const bed of ambienceTiers[tier].beds) this.loop(`bed:${bed}`, `bed.${bed}`, { gain: tier === 5 ? dbGain(-16) : 1 });
   }
   private get hasScore(): boolean {
-    return !!levelMusic(this.world.scenario);
+    return !!levelMusic(this.world.level?.id);
   }
   set(patch: Partial<AudioSettings>, persist = true): void {
     const accepted: Partial<AudioSettings> = {};
@@ -547,7 +548,7 @@ export class AudioService implements Lifecycle {
       this.score.setPeak(this.music.peak);
       if (this.music.peak && t - this.lastPeakStinger > 20) {
         this.lastPeakStinger = t;
-        this.stinger('elite', this.level);
+        this.stinger('elite');
       }
     }
     const transition = this.music.pending ??
@@ -576,7 +577,7 @@ export class AudioService implements Lifecycle {
       }
     }
   }
-  private stinger(kind: string, level: string): void {
+  private stinger(kind: string): void {
     if (this.storyGated && !this.storyScore) return;
     const t = this.context.currentTime;
     if (kind === 'twist') {
@@ -584,14 +585,14 @@ export class AudioService implements Lifecycle {
       this.quietMusicUntil = at;
       this.play('stinger.twist', { time: at });
     } else if (kind === 'scare') {
-      const scares = levelConfig(levelPackageOf(level)).audio.scareCues;
+      const scares = levelConfig(this.world.level).audio.scareCues;
       if (!scares?.length) return;
       const at = this.graph.twist(t);
       this.quietMusicUntil = at;
       this.play(scares[Math.floor(this.world.tick / 60) % scares.length], { time: at });
     } else
       this.play(
-        kind === 'extraction' ? (levelConfig(levelPackageOf(level)).audio.extractionStinger ?? 'stinger.complete') : `stinger.${kind}`,
+        kind === 'extraction' ? (levelConfig(this.world.level).audio.extractionStinger ?? 'stinger.complete') : `stinger.${kind}`,
       );
   }
   /** PO 10-13: a short per-weapon fanfare (data table pickupFanfareByAction), the score ducked under it. One shared key, so quick double pickups do not pile up. */

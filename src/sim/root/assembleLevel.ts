@@ -5,7 +5,7 @@ import { resolveCampaignMission } from '../missions/campaignMission';
 import { applyCampaign, campaignLoadout } from '../progression/apply';
 import { reservedCampaignIds, type CampaignSave } from '../progression/Campaign';
 import type { LevelId } from '../level/level';
-import { levelPackage, levelPackageOf } from '../level/levelRegistry';
+import { levelPackage } from '../level/levelRegistry';
 import type { SimWorld } from './SimWorld';
 
 export interface AssembleLevelOptions {
@@ -25,7 +25,7 @@ export function assembleLevel(world: SimWorld, worldOptions: AssembleLevelOption
   const { composition, layouts } = worldOptions;
   const seed = worldOptions.seed;
   const id = composition.id;
-  const pkg = levelPackageOf(id);
+  const pkg = levelPackage(id);
   const campaign = worldOptions.campaign;
   const carry = pkg?.campaign.carryIn?.(campaign) ?? { aftermath: null };
   world.loadComposition(
@@ -45,7 +45,7 @@ export function assembleLevel(world: SimWorld, worldOptions: AssembleLevelOption
     ground: { width: 100, depth: 100 },
     player: { ...world.entities.get(1)!.transform },
   });
-  if (campaign) (worldOptions.applyCampaign ?? applyCampaign)(world, campaign);
+  if (pkg && campaign) (worldOptions.applyCampaign ?? applyCampaign)(world, campaign);
   else if (pkg?.campaign.preset && !pkg.campaign.startsUnarmed) {
     const { size, LEFT, RIGHT } = campaignLoadout(pkg.campaign.preset(), pkg.id);
     world.systems.combat.rackCapacity = size;

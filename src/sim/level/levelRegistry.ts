@@ -3,7 +3,8 @@
  * importing src/levels/install (main.ts, the Vitest setup, tools/sim-runner). Looking up a level id before that is a
  * loud error, never a silent fall-back to default behaviour.
  */
-import { levelIds, levelNumber, writeLevelNumber, type LevelId, type CampaignOrder, type LevelPackage } from './level';
+import type { SandboxMissionId } from '../../core/ids';
+import { levelIds, levelNumber, writeLevelNumber, nextLevel, type LevelId, type CampaignOrder, type LevelPackage } from './level';
 import { dialogue } from '../../data/dialogue';
 import type { AnyTickFields } from '../../core/ticks';
 export let entityTickContributions: readonly AnyTickFields[] = [];
@@ -35,7 +36,7 @@ export function levelPackages(): CampaignOrder<LevelPackage> {
 }
 
 /** The package of a level id; undefined for any other scenario or mission id (fixtures, sandboxes). */
-export function levelPackage<const Id extends LevelId>(id: Id | null | undefined): LevelPackage<Id> | undefined {
+export function levelPackage<const Id extends LevelId>(id: Id | SandboxMissionId | null | undefined): LevelPackage<Id> | undefined {
   if (!isLevelId(id)) return undefined;
   if (!packages) throw new Error(`level registry not installed (looking up ${id}): import src/levels/install first`);
   return packages[id] as LevelPackage<Id>;
@@ -44,6 +45,11 @@ export function levelPackage<const Id extends LevelId>(id: Id | null | undefined
 /** Validate an untrusted or widened id before resolving its package. */
 export function levelPackageOf(id: string | null | undefined): LevelPackage | undefined {
   return isLevelId(id) ? levelPackage(id) : undefined;
+}
+
+/** Navigation boundary for an untrusted or sandbox id. */
+export function nextLevelOf(id: string | null | undefined): LevelId | undefined {
+  return isLevelId(id) ? nextLevel(id) : undefined;
 }
 
 /** Resolve a declared single-supplier package member for one of its declared readers. */
