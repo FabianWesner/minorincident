@@ -280,7 +280,7 @@ export class Game {
     this.ticker.init();
     // While the player reads the menus, warm the HTTP cache with the level they will most likely start.
     // Load the likely new or continuing campaign behind the title; other levels only warm the HTTP cache.
-    const first = levelIds[0],
+    const first = levelAt(newCampaign().unlockedLevel)!,
       next = (saved.status === 'ok' && levelAt(saved.save.unlockedLevel)) || first;
     if (!(__QA_HOOKS__ && this.params.get('test') === '1'))
       void this.audioLoad.then(() =>
@@ -675,7 +675,7 @@ export class Game {
     this.campaign = newCampaign(character, Number(this.params.get('seed') ?? 1));
     this.campaign.settings = { ...this.audio.settings };
     this.saveCampaign();
-    await this.loadLevel(levelIds[0]);
+    await this.loadLevel(levelAt(this.campaign.unlockedLevel)!);
   }
   /** Late levels hand over directly: the next level when it exists, else the credits. */
   private async handOver(finished: LevelId): Promise<void> {

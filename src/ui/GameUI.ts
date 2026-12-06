@@ -2,7 +2,7 @@ import type { LevelViewRegistry } from '../render/levelView';
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
-import { levelIds, levelNumber, nextLevel, type LevelId } from '../sim/level/level';
+import { levelAt, levelNumber, nextLevel, type LevelId } from '../sim/level/level';
 import { levelPackages } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json' with { type: 'json' };
 import type { Game } from '../game/Game';
@@ -35,7 +35,7 @@ export class GameUI {
   private difficulty: Difficulty = 'simple';
   private characterDifficulty: HTMLSelectElement | null = null;
   private settingsDifficulty: HTMLSelectElement | null = null;
-  private nextLevel: LevelId = levelIds[0];
+  private nextLevel: LevelId = levelAt(newCampaign().unlockedLevel)!;
   private started = false;
   private missionPhase = '';
   private readonly debugEnabled: boolean;
@@ -612,7 +612,7 @@ export class GameUI {
   }
   private askRestart(): void {
     if (!this.game.canRestartLevel) return;
-    const id = this.game.world.systems.missions?.def.id ?? levelIds[0];
+    const id = this.game.world.systems.missions?.def.id ?? levelAt(newCampaign().unlockedLevel)!;
     this.root.querySelector('[data-testid=restart-confirm-text]')!.textContent =
       `Restart Level ${id.slice(1)}? Progress since the level start is lost.`;
     this.setRestartConfirm(true);
@@ -685,7 +685,7 @@ export class GameUI {
       this.missionPhase = mission?.state.phase ?? '';
       if (mission?.state.phase === 'progression' && !this.game.campaign) {
         // A run outside the campaign continues with the next level; after the last one it starts over.
-        this.nextLevel = nextLevel(mission.def.id) ?? levelIds[0];
+        this.nextLevel = nextLevel(mission.def.id) ?? levelAt(newCampaign().unlockedLevel)!;
         this.show('upgrades');
       }
     }

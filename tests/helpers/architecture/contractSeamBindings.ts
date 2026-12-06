@@ -24,6 +24,7 @@ export function bindContractSeams(
     ],
     ['LevelVehiclePolicy', Object.entries(levelSeams.vehiclePort)],
     ['LevelController', Object.entries(levelSeams.controllerContracts.LevelController.memberOwners)],
+    ['LevelCampaign', Object.entries(levelSeams.controllerContracts.LevelCampaign.memberOwners)],
     [
       'LevelPresentation',
       Object.entries(levelViewSeams)

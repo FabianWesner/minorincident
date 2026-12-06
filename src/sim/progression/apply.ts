@@ -5,6 +5,7 @@ import type { ActionDef } from '../../data/actions/schema';
 import type { SimWorld } from '../root/SimWorld';
 import { gearTier, modifiers, powerScore, type CampaignSave } from './Campaign';
 import { restoreSelectedAction } from './selection';
+import { transactArsenal } from './arsenal';
 export { restoreSelectedAction } from './selection';
 /** Materialize once at a level/loadout boundary, never in a simulation/render tick. */
 function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
@@ -45,7 +46,7 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
   campaign?.applyCarried?.(world, save);
   const m = modifiers(save),
     player = world.systems.player;
-  world.systems.progression = { pickups: [], campaign: structuredClone(save), powerScore: powerScore(save) };
+  world.systems.progression = { pickups: [], campaign: structuredClone(save), powerScore: powerScore(save), arsenal: { apply: (add, remove) => transactArsenal(world, add, remove) } };
   player.entity.health.max = 100 + m.health;
   player.entity.health.current = player.entity.health.max;
   player.progressionSpeed = (4.5 + m.speed) / 4.5;
