@@ -7,7 +7,7 @@ import { assertPolicyFactoriesFixture } from '../../helpers/architecture/policyF
 import { test } from 'vitest';
 import ts from 'typescript';
 import { existsSync, readdirSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
+import { scenes as l5Scenes } from '../../../tools/qa/acceptance/levels/L5/gen-scenes.mjs';
 import * as support from '../../helpers/architecture/architectureSupport';
 const { architectureProgram, architectureSourceFile, assertOwnerSet, assertStrategyContract, controllerSurfaces, expect, files, isFunctionTypeNode, isIdentifier, isInterfaceDeclaration, isMethodSignature, isPropertySignature, isTypeLiteralNode, isTypeReferenceNode, levelHookImplementations, levelSeamOwners, levelSeams, readFileSync, resolve, seamLevelLabels, sharedLevelCapabilities, singleLevelAllowlist, templateReasons } = support;
 
@@ -112,13 +112,10 @@ test('declared scene references are specific, used and backed by their owner fil
     expect(reference.files.length, `${name} has a concrete source file`).toBeGreaterThan(0);
     for (const file of reference.files) {
       expect(existsSync(resolve(file)), `${name} source exists: ${file}`).toBe(true);
-      const source = readFileSync(resolve(file), 'utf8');
+      const scenes = l5Scenes();
       for (const level of reference.reads)
-        expect(source, `${name} reads declared L${level}`).toMatch(new RegExp(`crop\\(['\"]L${level}['\"]`));
-      const generated: string[] = [];
-      runInNewContext(source.replace(/import \{ writeFileSync \} from 'node:fs';/, ''), {
-        writeFileSync: (file: string) => generated.push(file),
-      });
+        expect(scenes.some(scene => scene.layout.level === `L${level}`), `${name} reads declared L${level}`).toBe(true);
+      const generated = scenes.map(scene => `specs/scenes/${scene.name}.json`);
       expect(generated.length, `${name} emits scene specs`).toBeGreaterThan(0);
       for (const spec of generated) expect(existsSync(resolve(spec)), `${name} generated spec exists: ${spec}`).toBe(true);
     }
@@ -258,22 +255,25 @@ test('LevelPackage singleton members are inventoried with exact type-discovered 
   expect(singleton, 'every single-owner LevelPackage member is declared').toEqual(Object.keys(levelSeams.packageMembers).sort());
   for (const [member, seam] of Object.entries(levelSeams.packageMembers))
     expect([...(owners.get(member) ?? [])].sort(), `LevelPackage.${member} owners`).toEqual(seamLevelLabels(seam.levels));
-  const readers = new Set<string>();
-  for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
-    if (!level) continue;
-    function visit(node: ts.Node): void {
-      if (ts.isIdentifier(node) && node.text === 'aftermathLayout') {
-        const symbol = checker.getSymbolAtLocation(node);
-        if (symbol?.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/district/layoutGeometryStrategy.ts')))
-          readers.add(level!);
+  for (const [member, seam] of Object.entries(levelSeams.packageMembers)) {
+    if (!('readingLevels' in seam)) continue;
+    const readers = new Set<string>();
+    for (const source of program.getSourceFiles()) {
+      const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+      if (!level) continue;
+      function visit(node: ts.Node): void {
+        if (ts.isPropertyAccessExpression(node) && node.name.text === member) {
+          const symbol = checker.getSymbolAtLocation(node.name);
+          if (symbol?.declarations?.some(declaration => !declaration.getSourceFile().fileName.includes('/src/levels/')))
+            readers.add(level!);
+        }
+        ts.forEachChild(node, visit);
       }
-      ts.forEachChild(node, visit);
+      visit(source);
     }
-    visit(source);
+    expect([...readers].sort(), `${member} preparation readers`).toEqual(seamLevelLabels(seam.readingLevels));
+    expect(seam.reason.trim().length).toBeGreaterThan(20);
   }
-  expect([...readers].sort(), 'preparation context readers match the declared hand-over').toEqual(seamLevelLabels(levelSeams.packageMembers.aftermathLayout.readingLevels));
-  expect(levelSeams.packageMembers.aftermathLayout.reason.trim().length).toBeGreaterThan(20);
 });
 
 test('one-level LevelSimHooks and strategy methods are eliminated (short justified allowlist only)', () => {

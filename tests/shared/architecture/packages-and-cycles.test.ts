@@ -89,16 +89,33 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
 test('registry scanner rejects r20 reduce searches without a declaration', () => {
   const registryPath = resolve('src/sim/level/levelRegistry.ts');
   const consumerPath = resolve('src/sim/reduce-fixture.ts');
-  for (const expression of ['acc ?? item.aftermathLayout', 'acc || item.aftermathLayout', 'acc !== undefined ? acc : item.aftermathLayout', '{ return acc ?? item.aftermathLayout; }']) {
+  for (const expression of [
+    'reduce((acc, item) => acc ?? item.aftermathLayout, undefined)',
+    'reduce((acc, item) => acc || item.aftermathLayout, undefined)',
+    'reduce((acc, item) => acc !== undefined ? acc : item.aftermathLayout, undefined)',
+    'reduce((acc, item) => acc === undefined ? item.aftermathLayout : acc, undefined)',
+    'reduce((acc, item) => acc ? acc : item.aftermathLayout, undefined)',
+    'reduce((acc, item) => { if (acc) return acc; return item.aftermathLayout; }, undefined)',
+    'reduce((acc, item) => item.aftermathLayout && !acc ? item.aftermathLayout : acc, undefined)',
+    'every(item => { if (item.aftermathLayout) { f = item.aftermathLayout; return false; } return true; })',
+    'forEach(item => { f ??= item.aftermathLayout; })',
+    'flatMap(item => item.aftermathLayout ? [item.aftermathLayout] : [])[0]',
+    "map(item => item['aftermathLayout'])",
+    'map(({ aftermathLayout }) => aftermathLayout)',
+  ]) {
     const sources = new Map([
-      [registryPath, 'export function levelPackages() { return [] as { aftermathLayout?: object }[]; }'],
-      [consumerPath, `import { levelPackages } from './level/levelRegistry'; levelPackages().reduce((acc, item) => ${expression}, undefined);`],
+      [registryPath, 'export interface LevelPackage { aftermathLayout?: object } export function levelPackages() { return [] as Readonly<LevelPackage>[]; }'],
+      [consumerPath, `import { levelPackages } from './level/levelRegistry'; let f; levelPackages().${expression};`],
     ]);
+    for (const file of ['src/sim/progression/Campaign.ts', 'tools/registry-probe.ts', 'tools/registry-probe.mjs', 'tests/helpers/registry-probe.ts'])
+      sources.set(resolve(file), `import { levelPackages } from '${registryPath}'; let f; levelPackages().${expression};`);
     const host = ts.createCompilerHost({});
     const original = host.getSourceFile.bind(host);
     host.getSourceFile = (file, language, onError) => sources.has(file) ? ts.createSourceFile(file, sources.get(file)!, ts.ScriptTarget.Latest, true) : original(file, language, onError);
     host.fileExists = file => sources.has(file) || ts.sys.fileExists(file);
-    const program = ts.createProgram([...sources.keys()], { moduleResolution: ts.ModuleResolutionKind.Node10 }, host);
-    expect(registrySearchViolations(process.cwd(), program), expression).toHaveLength(1);
+    const program = ts.createProgram([...sources.keys()], { types: [], lib: ['lib.es2019.d.ts'], allowJs: true, moduleResolution: ts.ModuleResolutionKind.Node10 }, host);
+    const violations = registrySearchViolations(process.cwd(), program);
+    for (const file of [consumerPath, resolve('src/sim/progression/Campaign.ts'), resolve('tools/registry-probe.ts'), resolve('tools/registry-probe.mjs'), resolve('tests/helpers/registry-probe.ts')])
+      expect(violations.some(violation => violation.startsWith(`${file}:`)), `${file}: ${expression}`).toBe(true);
   }
 });
