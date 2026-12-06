@@ -12,7 +12,7 @@ import { placementColliders } from '../../content/districts/placementColliders';
 import { bakeWalkGrid } from './WalkGrid';
 import { pushableProps } from '../../data/pushableProps';
 import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
-import { levelPackageOf } from '../level/levelRegistry';
+import { levelPackage } from '../level/levelRegistry';
 import type { LevelPackage } from '../level/level';
 import { dHypot } from '../../core/deterministicMath';
 /** Sim-side level assembly. Render consumes the same immutable loaded layouts/placements. */
@@ -65,7 +65,7 @@ export class DistrictWorld {
     seed: number,
   ) {
     if (!isWorldTier(composition.tier)) throw new RangeError('Tier must be W0…W6');
-    this.level = levelPackageOf(composition.id) ?? null;
+    this.level = levelPackage(composition.id) ?? null;
     this.districts = composition.districts.map(d => this.resolveDistrict(d, layouts, composition.tier));
     this.indexSupports();
     this.indexSurfaces();

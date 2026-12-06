@@ -1,4 +1,6 @@
 import type { TimeOfDay } from '../../data/timeOfDay';
+import type { SandboxMissionId } from '../../core/ids';
+import type { LevelId } from '../../sim/level/level';
 export const districtIds = ['D-RES', 'D-MAIN', 'D-SCHOOL', 'D-SHOP', 'D-CIVIC', 'D-PARK', 'D-ZOO', 'D-EDGE'] as const;
 /** District. Not in `districtIds`: that list is the campaign set iterated by the district/decay suites. */
 export const groveDistrictId = 'D-GROVE' as const;
@@ -186,7 +188,7 @@ export interface DistrictGameplay {
 }
 /** Composition owns world placement/tier/light and gameplay overrides; missions remain in E12. */
 export interface LevelComposition {
-  id: string;
+  id: LevelId | SandboxMissionId;
   tier: Tier;
   timeOfDay: TimeOfDay;
   districts: {

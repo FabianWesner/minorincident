@@ -17,7 +17,7 @@ import { levelAudio, levelMusic, stemBank, storyBeat, type LevelMusic, type Leve
 import { collectMusicThreats } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
-import { isLevelId, levelPackageOf } from '../sim/level/levelRegistry';
+import { isLevelId } from '../sim/level/levelRegistry';
 import { BaseAlarm } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
@@ -179,14 +179,14 @@ export class AudioService implements Lifecycle {
   }
   /** Start the level's bounded audio preparation tasks while its view loads. */
   prefetchLevelBanks(): void {
-    const scenario = this.world.scenario, audio = viewConfigOf(this.world).audio;
+    const scenario = this.world.level?.id, audio = viewConfigOf(this.world).audio;
     if (!scenario) return;
     const tasks = [() => this.registry.prepare(scenario, false), ...audio.levelBanks.map(bank => () => this.registry.load(bank))];
     void Promise.all(tasks.slice(0, audio.prefetchTaskBudget).map(task => task())).catch(() => {});
   }
   /** The audio choices of the scored level (the default score's for worlds without their own). */
   private get audio(): AudioViewConfig {
-    return levelConfig(levelPackageOf(this.level)).audio;
+    return levelConfig(this.world.level).audio;
   }
   /** The score of the scored level (undefined before any package audio is installed). */
   private get levelScore(): LevelMusic | undefined {
@@ -199,8 +199,8 @@ export class AudioService implements Lifecycle {
   /** Called after each sim load because EventBus.reset removes listeners. No retained old-world references. */
   async load(): Promise<void> {
     this.reset();
-    if (!this.world.scenario) return;
-    this.level = levelMusic(this.world.scenario) ? this.world.scenario : defaultScoreLevel;
+    if (!this.world.level) return;
+    this.level = levelMusic(this.world.level.id) ? this.world.level.id : defaultScoreLevel;
     this.score.level = this.level;
     this.tier = this.world.systems.districts?.composition.tier ?? 0;
     this.graph.map = fromDistricts(this.world.systems.districts);
@@ -584,14 +584,14 @@ export class AudioService implements Lifecycle {
       this.quietMusicUntil = at;
       this.play('stinger.twist', { time: at });
     } else if (kind === 'scare') {
-      const scares = levelConfig(levelPackageOf(level)).audio.scareCues;
+      const scares = levelConfig(this.world.level).audio.scareCues;
       if (!scares?.length) return;
       const at = this.graph.twist(t);
       this.quietMusicUntil = at;
       this.play(scares[Math.floor(this.world.tick / 60) % scares.length], { time: at });
     } else
       this.play(
-        kind === 'extraction' ? (levelConfig(levelPackageOf(level)).audio.extractionStinger ?? 'stinger.complete') : `stinger.${kind}`,
+        kind === 'extraction' ? (levelConfig(this.world.level).audio.extractionStinger ?? 'stinger.complete') : `stinger.${kind}`,
       );
   }
   /** PO 10-13: a short per-weapon fanfare (data table pickupFanfareByAction), the score ducked under it. One shared key, so quick double pickups do not pile up. */

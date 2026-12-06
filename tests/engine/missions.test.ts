@@ -30,7 +30,7 @@ async function load(def = missionSandbox()) {
   world = new SimWorld();
   await world.init();
   world.loadScenario('combat-arena', 1);
-  world.scenario = 'mission-sandbox';
+  world.scenario = sandboxMissionId('mission-sandbox');
   world.loadMission(def);
   const api = missionControls(world);
   api.begin();
