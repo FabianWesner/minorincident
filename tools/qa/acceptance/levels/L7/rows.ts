@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { globalTargets } from '../../targets';
 import type { RowContext } from '../../../accept/evaluate';
+import { carriedSaveArtifactFor } from '../../carriedSaveArtifact';
 
 export function l7Rows(ctx: RowContext): void {
   corridorProofRows(ctx);
@@ -80,8 +81,9 @@ function arsenalRows(ctx: RowContext): void {
     5,
   );
   if (competent) {
-    const proofPath = 'docs/reports/acceptance/receipts/L7-arrival.json';
-    const producerPath = 'docs/reports/fix51-r10c/L7-carried-save-provenance.json';
+    const proofPath = 'docs/reports/acceptance/receipts/L7-arrival.json',
+      carriedSave = carriedSaveArtifactFor('L7'),
+      producerPath = carriedSave.provenance;
     if (existsSync(proofPath) && existsSync(producerPath)) {
       const proof = JSON.parse(readFileSync(proofPath, 'utf8')) as {
         sourceHash: string;
@@ -115,8 +117,8 @@ function arsenalRows(ctx: RowContext): void {
         proof.observerHash === receipt.observerHash &&
         proof.toolSha256 === sha('tools/qa/acceptance/levels/L7/arrival.ts') &&
         producer.sourceHash === receipt.sourceHash &&
-        producer.toolSha256 === sha('tools/qa/acceptance/levels/L7/carried-save.ts') &&
-        seed?.archiveSha256 === sha(`docs/reports/fix51-r10c/L7-${receipt.tier}-carried-save.json.gz`) &&
+        producer.toolSha256 === sha(carriedSave.producerTool) &&
+        seed?.archiveSha256 === sha(carriedSave.archive(receipt.tier as 'low' | 'high')) &&
         result?.nativeStateHash === result?.controlHash &&
         result?.controlIdentical;
       if (fresh && result && seed)

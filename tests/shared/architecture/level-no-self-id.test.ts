@@ -107,9 +107,18 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
     ['const result = { L6: value };', 'tools/qa/acceptance/levels/L5/probe.ts'],
     ["const result = { ['L6']: value };", 'tools/qa/acceptance/levels/L5/probe.ts'],
     ["const id = 'L' + 6;", 'src/levels/L5/probe.ts'],
+    ["const id = 'L' + n;", 'src/levels/L5/probe.ts'],
+    ["const id = 'L' + (5 + 1);", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ["const id = ['L', 6].join('');", 'src/levels/L5/probe.ts'],
+    ["const id = 'L'.concat(n);", 'src/levels/L5/probe.ts'],
+    ["const id = ['L'].concat(n);", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ['const level = levelAt(6);', 'src/levels/L5/probe.ts'],
+    ['const level = levelPackage(6);', 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ['const level = levelIds[5];', 'src/levels/L5/probe.ts'],
     ["const id = 6 + 'L';", 'tools/qa/acceptance/levels/L5/probe.ts'],
-    ["const id = campaignNeighbor('L3', 4);", 'tools/qa/acceptance/levels/L3/probe.ts'],
-    ["const ids = precedingCampaignLevels('L7', 2);", 'src/levels/L7/probe.ts'],
+    ["const id = precedingCampaignLevel('L6');", 'src/levels/L7/probe.ts'],
+    ["const id = precedingCampaignLevel(precedingCampaignLevel('L7'));", 'src/levels/L7/probe.ts'],
+    ["declaredCampaignEntry('anything', 'L3');", 'tools/qa/acceptance/levels/L5/probe.ts'],
     ["const id = `l7.${suffix}`;", 'tools/qa/acceptance/levels/L5/probe.ts'],
   ];
   for (const [code, filePath] of fixtures) {
@@ -120,9 +129,25 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
     ["const id = 'L5';", 'src/levels/L5/probe.ts', false],
     ['const id = results.L5;', 'src/levels/L5/probe.ts', false],
     ["const id = `prefix-l${number}Alarm`;", 'src/levels/L5/probe.ts', true],
+    ["const target = 'L7' as const; precedingCampaignLevel(target);", 'src/levels/L7/probe.ts', false],
+    ["let target = 'L7'; precedingCampaignLevel(target);", 'src/levels/L7/probe.ts', true],
   ] as [string, string, boolean][]) {
     const [result] = await eslint.lintText(code, { filePath });
     expect(result.messages.some(message => message.ruleId === 'level/no-cross-level'), code).toBe(expected);
+  }
+  for (const [code, expected] of [
+    ["const qa = { clause: 'compare L4' };", false],
+    ["const qa = { clause: { target: 'L4' } };", true],
+    ["const qa = { setup: { level: 'L6' } };", true],
+    ["const qa = { target: 'L4' };", true],
+    ["const rng = new Rng(seed, 'L4-stream');", false],
+  ] as [string, boolean][]) {
+    const [result] = await eslint.lintText(code, { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-cross-level'), code).toBe(expected);
+  }
+  for (const filePath of ['src/levels/L2/index.ts', 'src/levels/L8/index.ts', 'src/levels/L8/preset.ts']) {
+    const [result] = await eslint.lintFiles([filePath]);
+    expect(result.messages.some(message => message.ruleId === 'level/no-cross-level'), filePath).toBe(false);
   }
   const [sourceCross] = await eslint.lintText("import '../L7/layout';", { filePath: 'src/levels/L5/probe.ts' });
   expect(sourceCross.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(true);
@@ -139,8 +164,8 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
   expect(rngStream.messages.some(message => message.ruleId === 'level/no-cross-level')).toBe(false);
   for (const [code, filePath] of [
     ["add('L3-06', 'PO trace: the L5-08 tolerance');", 'tools/qa/acceptance/levels/L3/batteries.ts'],
-    ["const row = { clause: 'actual L6 carried identities', target: 'L5 full roster' };", 'tools/qa/acceptance/levels/L7/nativeRows.ts'],
-    ["const review = { subjectiveReview: { 'L5-14': 'compare L4/L5 views' } };", 'tools/qa/acceptance/levels/L5/reportPolicy.ts'],
+    ["const row = { clause: 'actual L6 carried identities', review: 'L5 full roster' };", 'tools/qa/acceptance/levels/L7/nativeRows.ts'],
+    ["const review = { review: 'compare L4/L5 views' };", 'tools/qa/acceptance/levels/L5/reportPolicy.ts'],
   ] as [string, string][]) {
     const [description] = await eslint.lintText(code, { filePath });
     expect(description.messages.some(message => message.ruleId === 'level/no-cross-level'), code).toBe(false);

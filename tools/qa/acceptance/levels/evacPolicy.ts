@@ -6,7 +6,7 @@ export interface EvacFields {}
 type Api = NonNullable<Window['__SS__']>;
 export interface EvacPolicy {
   outputPrefix(review: string | undefined, rosterSize: number): string;
-  selected(review: string | undefined, negative: boolean): boolean;
+  negativeFixture?: false;
   run(ctx: {
     session: SceneSession;
     load(level: string): Promise<void>;
@@ -20,7 +20,6 @@ export interface EvacPolicy {
 }
 export const ordinaryEvac: EvacPolicy = {
   outputPrefix: () => '',
-  selected: () => true,
   async run() {},
   async prepareCapture() {},
   read: () => ({}),

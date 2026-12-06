@@ -10,13 +10,16 @@ import { stateHash } from '../../../../../src/sim/world/stateHash';
 import { provenance } from '../../../accept/probe';
 import { atomicJson } from '../../../accept/output';
 import { l7EncountersOf } from '../../../../../src/levels/L7/services';
+import { carriedSaveArtifactFor } from '../../carriedSaveArtifact';
 
-const identity = provenance(undefined, 'L7'),
+const target = 'L7' as const,
+  carriedSave = carriedSaveArtifactFor(target),
+  identity = provenance(undefined, target),
   rows = [];
-const producer = JSON.parse(readFileSync('docs/reports/fix51-r10c/L7-carried-save-provenance.json', 'utf8'));
+const producer = JSON.parse(readFileSync(carriedSave.provenance, 'utf8'));
 assert.equal(producer.sourceHash, identity.sourceHash);
 for (const tier of ['low', 'high'] as const) {
-  const bytes = readFileSync(`docs/reports/fix51-r10c/L7-${tier}-carried-save.json.gz`);
+  const bytes = readFileSync(carriedSave.archive(tier));
   assert.equal(
     createHash('sha256').update(bytes).digest('hex'),
     producer.rows.find((row: { tier: string }) => row.tier === tier).archiveSha256,
@@ -99,7 +102,7 @@ atomicJson('docs/reports/acceptance/receipts/L7-arrival.json', {
   toolSha256: createHash('sha256')
     .update(readFileSync(new URL(import.meta.url)))
     .digest('hex'),
-  producer: 'docs/reports/fix51-r10c/L7-carried-save-provenance.json',
+  producer: carriedSave.provenance,
   method:
     'Actual mortal native L5/L6 completion saves enter L7. Check exact carried identities, full HP, all six story weapons after launcher collection, and every required first-ten-seconds tick. Both observed and independent control are scoped to ten seconds; later campaign completion is not claimed. Relative motion segments must clear the actual courier/follower capsule radii. Independent native controls end with identical state hashes.',
   rows,

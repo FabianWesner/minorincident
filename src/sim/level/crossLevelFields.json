@@ -1,0 +1,87 @@
+{
+  "CampaignLevelRecords.shelterEntry": {
+    "declaringLevel": 4,
+    "readingLevels": [
+      5
+    ],
+    "writingLevels": [],
+    "reason": "L5 resumes from the shelter doorway reached and persisted by L4.",
+    "members": [
+      "shelterEntry"
+    ]
+  },
+  "CampaignLevelRecords.survivors": {
+    "declaringLevel": 5,
+    "readingLevels": [
+      6,
+      9
+    ],
+    "writingLevels": [
+      6
+    ],
+    "reason": "L5’s survivor roster is carried into the subway and the later campaign transport.",
+    "members": [
+      "survivors"
+    ]
+  },
+  "CampaignLevelRecords.stationOccupants": {
+    "declaringLevel": 5,
+    "readingLevels": [
+      6
+    ],
+    "writingLevels": [],
+    "reason": "L6 receives the civilians stationed in L5’s metro.",
+    "members": [
+      "stationOccupants"
+    ]
+  },
+  "CampaignLevelRecords.rescuedSurvivors": {
+    "declaringLevel": 5,
+    "readingLevels": [
+      6
+    ],
+    "writingLevels": [],
+    "reason": "L6 receives the civilians rescued during L5’s metro hand-over.",
+    "members": [
+      "rescuedSurvivors"
+    ]
+  },
+  "CampaignLevelRecords.l7Companion": {
+    "declaringLevel": 7,
+    "readingLevels": [
+      8
+    ],
+    "writingLevels": [
+      8
+    ],
+    "reason": "L8 receives and carries forward the protected companion state from L7.",
+    "members": [
+      "l7Companion"
+    ]
+  },
+  "CampaignLevelRecords.crossingHandover": {
+    "declaringLevel": 9,
+    "readingLevels": [
+      8,
+      10
+    ],
+    "writingLevels": [
+      10
+    ],
+    "reason": "The committed L9 crash hand-over prevents an L8 replay from replacing its transport and supplies L10’s axe-only continuation.",
+    "members": [
+      "crossingHandover"
+    ]
+  },
+  "CampaignWorldRecords.level1": {
+    "declaringLevel": 1,
+    "readingLevels": [
+      2
+    ],
+    "writingLevels": [],
+    "reason": "The opening campaign record stores L1’s world state for the L2 rescue arrival.",
+    "members": [
+      "L1"
+    ]
+  }
+}

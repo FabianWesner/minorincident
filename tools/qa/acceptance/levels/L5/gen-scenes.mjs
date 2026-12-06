@@ -21,12 +21,12 @@ const pairs = {
 };
 for (const [key, p] of Object.entries(pairs)) {
   const camera = { mode: 'pose', position: [p.at[0] + p.offset[0], p.offset[1], p.at[1] + p.offset[2]], target: [p.at[0], 0, p.at[1]] };
-  out(`qa-l5-pair-${key}-w0`, {
+  out(`qa-l5-pair-${key}-l4`, {
     note: `E23 recognition (AC18): ${p.note} in L4 (clean, intact), the pair camera pair-${key}; compare with qa-l5-pair-${key}-l5.`,
     ground: 'district',
     time: 'clear-afternoon',
     tier: 0,
-    layout: crop('L5', p.at, p.r),
+    layout: crop('L4', p.at, p.r),
     clipping: { ignoreFoliage: true },
     camera,
     actors: [{ id: 'courier', kind: 'courier', at: p.stand ?? p.at, yaw: 0, state: 'idle' }],
