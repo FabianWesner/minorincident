@@ -103,7 +103,7 @@ export const nativeRows: NativeRow[] = [
   [
     123,
     'L7-02',
-    ['selectable story weapons after native launcher pickup', 'actual previous campaign hand-over identities, full-health formation and arsenal'].map(
+    ['selectable story weapons after native launcher pickup', 'actual L6 carried identities full-health formation and arsenal'].map(
       clause => ({ clause, policy: 'complete' }),
     ),
   ],

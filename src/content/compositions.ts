@@ -129,9 +129,9 @@ compositions.L6 = {
       id: 'D-SUBWAY',
       origin: [0, 0],
       overrides: {
-        photoSpots: l6PhotoSpots.map(([name]) => ({
+        photoSpots: l6PhotoSpots.map(([name, , sharedAnchor]) => ({
           name,
-          target: { anchor: `photo-${name}` },
+          target: { anchor: sharedAnchor ?? `photo-${name}` },
           offset: name === 'l6-exit-night' ? [30, 38, 30] : [20, 24, 20],
         })),
       },

@@ -1,6 +1,5 @@
 import { isSanctuaryHeavy } from './data/gate';
 import { actionTraits } from '../../data/actions/catalog';
-import { transactArsenal } from '../../sim/arsenal';
 import { restoreSelectedAction } from '../../sim/progression/selection';
 import type { CampaignSave } from '../../sim/progression/Campaign';
 import type { SimWorld } from '../../sim/root/SimWorld';
@@ -26,7 +25,7 @@ export function surrenderHeavyWeapons(w: SimWorld, mission: Mission): string[] {
   if (!carried.length) return [];
   if (w.systems.progression?.campaign) {
     const save = w.systems.progression.campaign;
-    transactArsenal(w, [], carried);
+    w.applyArsenalTransaction([], carried);
     save.selectedAction = restoreSelectedAction(w.systems.combat!.runner.loadout, save);
   } else if (w.systems.combat && loadout) {
     const keep = (side: 'LEFT' | 'RIGHT') => loadout[side].rack.map(s => s.id).filter(id => !isSanctuaryHeavy(id));

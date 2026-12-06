@@ -3,11 +3,11 @@ import { runLevel } from '../../../../sim-runner/levels';
 import { loadLevel } from '../../../../sim-runner/load';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import { completeCampaignLevel } from '../../../../../src/sim/progression/carryover';
-import { campaignNeighbor } from '../../campaignOrder';
+import { followingCampaignLevel } from '../../campaignOrder';
 import type { Tier } from '../../../accept/probe';
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
 export async function edgeFixtures(tier: Tier, add: Add, observations: Record<string, unknown>): Promise<void> {
-  const followingLevel = campaignNeighbor('L9', 1);
+  const followingLevel = followingCampaignLevel('L9');
   const campaign = preset('L9-default');
   campaign.settings.quality = tier;
   const run = await runLevel(
@@ -22,7 +22,7 @@ export async function edgeFixtures(tier: Tier, add: Add, observations: Record<st
     { quality: tier },
   );
   if (!run.completed) {
-    add('L9-08', 'actual crossing transaction into following campaign level', { run }, `completed crossing handover followed by native ${followingLevel} initialization`, undefined);
+    add('L9-08', 'actual crossing transaction into L10', { run }, `completed L9 handover followed by native ${followingLevel} initialization`, undefined);
     return;
   }
   const world = await loadLevel(followingLevel, 1, campaign, 0, { quality: tier });
@@ -37,7 +37,7 @@ export async function edgeFixtures(tier: Tier, add: Add, observations: Record<st
       .filter(e => e.companion)
       .map(e => ({ id: e.id, hp: e.health.current, maxHp: e.health.max, hidden: !!e.hidden }));
     const value = {
-      setup: `normal level completion → completeCampaignLevel → fresh ${followingLevel} with same save`,
+      setup: `normal L9 completion → completeCampaignLevel → fresh ${followingLevel} with same save`,
       run,
       handover: campaign.crossingHandover,
       weapons,
@@ -52,7 +52,7 @@ export async function edgeFixtures(tier: Tier, add: Add, observations: Record<st
     // the crash-site machete (level-acceptance L10-05) lies within ~6 m of the start.
     add(
       'L9-08',
-      'actual crossing transaction into following campaign level',
+      'actual crossing transaction into L10',
       value,
       'onfoot;fists and kick only;full ordinary health;corgi safe',
       !world.systems.vehicles?.active &&

@@ -38,7 +38,7 @@ export const nativeRows: NativeRow[] = [
   [
     112,
     'L8-10',
-    ['production zoo departure first frame within6s', 'actual physical departure APC identity durability and seats retained'].map(
+    ['production L8 to L9 handover first frame within6s', 'actual physical departure APC identity durability and seats retained'].map(
       clause => ({ clause, policy: 'production-handover' }),
     ),
   ],
@@ -92,7 +92,7 @@ export const nativeRows: NativeRow[] = [
     'L8-01',
     [
       ...['new weapon pickup census', 'observed route weapon pickup transactions'].map(clause => ({ clause, policy: 'complete' })),
-      { clause: 'actual carried hand-over roster full health racks and selected weapon', policy: 'real-input-webgl2' },
+      { clause: 'actual carried L7 roster full health racks and selected weapon', policy: 'real-input-webgl2' },
     ],
   ],
   [

@@ -2,10 +2,8 @@
 import assert from 'node:assert/strict';
 import { ordinaryEvac, type EvacPolicy } from '../evacPolicy';
 import { l3Dressing } from '../../../../../src/levels/L3/layout';
-import { campaignNeighbor } from '../../campaignOrder';
 export const evac = {
   ...ordinaryEvac,
-  selected: (review, negative) => !negative && review !== campaignNeighbor('L3', 4),
   outputPrefix: review => (review === 'L3' ? 'l3-recheck-' : ''),
   async run({ session, load, capture }) {
     await load('L3');

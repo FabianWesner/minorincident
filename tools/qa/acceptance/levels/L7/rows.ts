@@ -122,9 +122,9 @@ function arsenalRows(ctx: RowContext): void {
       if (fresh && result && seed)
         add(
           'L7-02',
-          'actual previous campaign hand-over identities, full-health formation and arsenal',
+          'actual L6 carried identities full-health formation and arsenal',
           result,
-          'exact nonempty hand-over roster; full HP; every first-ten-second relative segment clears actual body radii; six story weapons; control identical',
+          'exact nonempty L6 roster; full HP; every first-ten-second relative segment clears actual body radii; six story weapons; control identical',
           result.initial.length > 0 &&
             result.idsMatch &&
             result.allFullHealth &&

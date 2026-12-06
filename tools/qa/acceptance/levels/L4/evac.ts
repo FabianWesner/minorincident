@@ -1,9 +1,7 @@
 /** Owns the level's evacuation staging, passenger observations and capture fixtures. */
 import { ordinaryEvac, type EvacPolicy } from '../evacPolicy';
-import { campaignNeighbor } from '../../campaignOrder';
 export const evac = {
   ...ordinaryEvac,
-  selected: review => review !== campaignNeighbor('L4', -1) && review !== campaignNeighbor('L4', 3),
   async run({ session, load, capture }) {
     await load('L4');
     const buses = await session.page.evaluate(() => {
