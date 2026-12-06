@@ -6,7 +6,7 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
-import { lastLevelNumber, levelAt, readLevelNumber, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
+import { lastLevelNumber, levelAt, readLevelNumber, writeLevelNumber, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 import { missionStatKeys } from '../missions/types';
@@ -323,6 +323,16 @@ export function migrate(raw: unknown): unknown {
     resume = { ...(resume as Record<string, unknown>), level };
     raw = { ...raw, levelResume: resumeCodec(level).migrate(resume) };
   }
+  if (isSaveRecord(raw)) {
+    raw = {
+      ...raw,
+      completedLevels: readLevelNumber(raw.completedLevels) ?? raw.completedLevels,
+      unlockedLevel: readLevelNumber(raw.unlockedLevel) ?? raw.unlockedLevel,
+      ...(isSaveRecord(raw.pending) && Number.isInteger(raw.pending.level)
+        ? { pending: { ...raw.pending, level: readLevelNumber(raw.pending.level) ?? raw.pending.level } }
+        : {}),
+    };
+  }
   return raw;
 }
 export function validateSave(raw: unknown): raw is CampaignSave {
@@ -494,7 +504,7 @@ function validPending(save: CampaignSave): boolean {
       !['unlock', 'cards', 'racks'].includes(p.phase) ||
       !isSaveStringArray(p.cards) ||
       p.cards.some(id => !Object.hasOwn(upgrades, id)) ||
-      save.unlockedLevel !== nextLevelNumber(p.level)
+      previousLevelNumber(save.unlockedLevel) !== p.level
     )
       return false;
     if (p.phase === 'racks') {
@@ -519,12 +529,20 @@ function checkpointRecord(save: CampaignSave): string | undefined {
   const { current, checkpoint, ...view } = levelResume;
   const snapshot = JSON.stringify(current);
   if (snapshot.length < 32768 || (current !== checkpoint && snapshot !== JSON.stringify(checkpoint))) return;
-  return `${checkpointPrefix}[${JSON.stringify(campaign)},${JSON.stringify(view)},${snapshot}]`;
+  return `${checkpointPrefix}[${JSON.stringify(storedCampaign(campaign as CampaignSave))},${JSON.stringify(view)},${snapshot}]`;
+}
+function storedCampaign<T extends { completedLevels: CampaignSave['completedLevels']; unlockedLevel: CampaignSave['unlockedLevel']; pending?: CampaignSave['pending'] }>(save: T): T {
+  return {
+    ...save,
+    completedLevels: writeLevelNumber(save.completedLevels),
+    unlockedLevel: writeLevelNumber(save.unlockedLevel),
+    ...(save.pending ? { pending: { ...save.pending, level: writeLevelNumber(save.pending.level) } } : {}),
+  };
 }
 /** Keep small/legacy saves readable; full finale snapshots need lossless storage compression.
  * Binary strings are valid localStorage values and avoid base64's extra size. */
 export function encodeSave(save: CampaignSave): string {
-  const text = JSON.stringify(save);
+  const text = JSON.stringify(storedCampaign(save));
   return text.length < 65536 ? text : compressedPrefix + strFromU8(gzipSync(strToU8(text), { level: 1, mtime: 0 }), true);
 }
 export function decodeSave(text: string | null): SaveResult {

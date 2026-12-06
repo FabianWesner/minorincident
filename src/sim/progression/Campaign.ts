@@ -3,7 +3,7 @@ import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { declaredSupplier, isLevelId, levelPackage, levelPackages } from '../level/levelRegistry';
-import { levelAt, levelNumber, readLevelNumber, levelIds, firstLevel, lastLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
+import { levelAt, levelNumber, readLevelNumber, writeLevelNumber, levelIds, firstLevel, lastLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
 import { levelSeams } from '../level/seams';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
@@ -128,6 +128,10 @@ export function completedBefore(save: CampaignSave, ownId: LevelId): boolean {
 export function unlockedAfter(save: CampaignSave, ownId: LevelId): boolean {
   return save.unlockedLevel === nextLevelNumber(levelNumber(ownId));
 }
+/** True only for the exact next campaign position; unlike the clamped successor this is false at the finale. */
+export function isForwardCompletion(save: Pick<CampaignSave, 'completedLevels'>, ownId: LevelId): boolean {
+  return save.completedLevels === previousLevelNumber(levelNumber(ownId));
+}
 function recordPosition(value: unknown, key: 'completedLevels' | 'unlockedLevel'): LevelNumber | undefined {
   return value && typeof value === 'object' ? readLevelNumber((value as Record<string, unknown>)[key]) : undefined;
 }
@@ -146,11 +150,11 @@ export function recordAtPreviousBoundary(value: unknown, ownId: LevelId): boolea
 }
 export function enterLevelRecord(value: Record<string, unknown>, ownId: LevelId): void {
   const boundary = levelNumber(ownId);
-  value.completedLevels = previousLevelNumber(boundary);
-  value.unlockedLevel = boundary;
+  value.completedLevels = writeLevelNumber(previousLevelNumber(boundary));
+  value.unlockedLevel = writeLevelNumber(boundary);
 }
 export function unlockAfterRecord(value: Record<string, unknown>, ownId: LevelId): void {
-  value.unlockedLevel = nextLevelNumber(levelNumber(ownId));
+  value.unlockedLevel = writeLevelNumber(nextLevelNumber(levelNumber(ownId)));
 }
 /** A fresh QA or debug start at the requested level, using the level package's own campaign policy. */
 export function startCampaign(level: LevelId, seed = 1): CampaignSave {
@@ -189,9 +193,9 @@ export function validRacks(save: CampaignSave, racks: CampaignSave['racks'], lev
   );
 }
 export function meetsPrerequisite(save: Pick<CampaignSave, 'pending' | 'completedLevels' | 'upgrades' | 'ownedActions'>, id: string): boolean {
-  return id.startsWith('level.')
-    ? (save.pending?.level ?? save.completedLevels) >= Number(id.at(-1))
-    : save.upgrades.includes(id) || save.ownedActions.includes(id);
+  if (!id.startsWith('level.')) return save.upgrades.includes(id) || save.ownedActions.includes(id);
+  const required = readLevelNumber(Number(id.at(-1)));
+  return required !== undefined && (save.pending?.level ?? save.completedLevels) >= required;
 }
 export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
   return (
@@ -203,7 +207,7 @@ export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
 }
 /** Save-seeded weighted sampling without replacement, isolated from combat RNG. */
 export function offer(save: CampaignSave, level: LevelNumber = nextLevelNumber(save.completedLevels)): string[] {
-  const rng = new Rng(save.seed, `upgrade-offer-${level}`),
+  const rng = new Rng(save.seed, `upgrade-offer-${writeLevelNumber(level)}`),
     pool = Object.values(upgrades).filter(d => eligible(save, d)),
     cards: string[] = [];
   while (cards.length < 3) {

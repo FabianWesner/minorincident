@@ -23,10 +23,8 @@ test('declared level seams are discovered on their real events and public comman
     if (kind === 'sceneReferences') continue;
     if (kind === 'campaignEntries') {
       for (const [name, seam] of Object.entries(levelSeams.campaignEntries)) {
-        expect(seam.sourceLevel, `${name} source`).toBeGreaterThanOrEqual(1);
-        expect(seam.sourceLevel).toBeLessThanOrEqual(lastLevelNumber);
-        expect(seam.destinationLevel, `${name} destination`).toBeGreaterThanOrEqual(1);
-        expect(seam.destinationLevel).toBeLessThanOrEqual(lastLevelNumber);
+        expect(levelAt(readLevelNumber(seam.sourceLevel)!), `${name} source`).toBeDefined();
+        expect(levelAt(readLevelNumber(seam.destinationLevel)!), `${name} destination`).toBeDefined();
         expect(seam.sourceLevel).not.toBe(seam.destinationLevel);
         expect(seam.reason.trim().length, `${name} campaign reason`).toBeGreaterThan(20);
       }
@@ -35,9 +33,8 @@ test('declared level seams are discovered on their real events and public comman
     if (kind === 'crossLevelFields') {
       for (const [field, seam] of Object.entries(entries)) {
         expect(seam.members, `${field} key matches a declared member`).toContain(field.split('.').at(-1));
-        expect(seam.declaringLevel, `${field} declaring level`).toBeGreaterThanOrEqual(1);
-        expect(seam.declaringLevel, `${field} declaring level`).toBeLessThanOrEqual(lastLevelNumber);
-        expect([...seam.readingLevels, ...seam.writingLevels].every(level => Number.isInteger(level) && level >= 1 && level <= lastLevelNumber), `${field} access levels`).toBe(true);
+        expect(levelAt(readLevelNumber(seam.declaringLevel)!), `${field} declaring level`).toBeDefined();
+        expect([...seam.readingLevels, ...seam.writingLevels].every(level => levelAt(readLevelNumber(level)!) !== undefined), `${field} access levels`).toBe(true);
         expect(seam.reason.trim().length, `${field} reason`).toBeGreaterThan(20);
         expect(seam.reason, `${field} reason is one line`).not.toMatch(/[\r\n]/);
       }
@@ -48,7 +45,7 @@ test('declared level seams are discovered on their real events and public comman
       expect(seam.reason.trim().length, `${kind}.${name} reason`).toBeGreaterThan(20);
       expect(seam.reason, `${kind}.${name} reason is one line`).not.toMatch(/[\r\n]/);
       expect(
-        seam.levels.every((level: number) => Number.isInteger(level) && level >= 1 && level <= lastLevelNumber),
+        seam.levels.every((level: number) => levelAt(readLevelNumber(level)!) !== undefined && level <= lastLevelNumber),
         `${kind}.${name} owners are level ids`,
       ).toBe(true);
     }

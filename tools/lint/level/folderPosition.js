@@ -1,20 +1,19 @@
 import ts from 'typescript';
+import { isLevelIdType, isLevelNumber, missingTypeInfo, ownerLevel } from './levelTypes.js';
 
 export const folderPositionRules = {
     'no-level-folder-position': {
       meta: { type: 'problem', schema: [] },
       create: context => {
-        const owner = /(?:^|\/)L(10|[1-9])\//.exec(context.filename.replaceAll('\\', '/'))?.[1];
+        const owner = ownerLevel(context.filename);
         if (!owner) return {};
         const services = context.sourceCode.parserServices;
         const program = services?.program;
-        if (!program) return { Program(node) { context.report({ node, message: 'Level identity rules require TypeScript type information.' }); } };
+        if (!program) return missingTypeInfo(context);
         const checker = program.getTypeChecker();
         const typed = node => node && services.esTreeNodeToTSNodeMap.get(node);
         const typeOf = node => typed(node) && checker.getTypeAtLocation(typed(node));
-        const branded = type => type?.getProperties().some(property => property.declarations?.some(declaration =>
-          declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
-          ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelNumberBrand')) ?? false;
+        const branded = isLevelNumber;
         const ownBoundary = node => {
           if (node.type !== 'CallExpression') return false;
           let symbol = checker.getSymbolAtLocation(typed(node.callee));
@@ -25,12 +24,20 @@ export const folderPositionRules = {
           return type?.isStringLiteral?.() && type.value.startsWith('L') && type.value.slice(1) === owner;
         };
         return {
+          ImportDeclaration(node) {
+            if (context.filename.replaceAll('\\', '/').includes('/src/levels/') &&
+              !context.filename.replaceAll('\\', '/').endsWith('/src/levels/install.ts') &&
+              /(?:^|\/)levelRegistry(?:\.js|\.ts)?$/.test(node.source.value))
+              context.report({ node, message: 'Level folders cannot import levelRegistry; only src/levels/install.ts may install packages.' });
+          },
           ':expression'(node) {
             if (node.type === 'Identifier' && node.parent?.type === 'Property' && node.parent.key === node) return;
             if (!branded(typeOf(node)) || node.type === 'Literal' || node.type === 'Identifier' && node.parent?.type === 'MemberExpression' && node.parent.property === node) return;
             if (!ownBoundary(node)) context.report({ node, message: 'Level folders use enterLevel/completeThrough and shared boundary predicates; do not handle LevelNumber values.' });
           },
           CallExpression(node) {
+            if (node.arguments.some(argument => argument.type === 'MemberExpression' && argument.property?.name === 'from' && isLevelIdType(typeOf(argument))))
+              context.report({ node, message: 'A level folder cannot receive or compute another campaign level; use a declared handover or shared tooling.' });
             const type = typeOf(node);
             const parts = type?.isUnion?.() ? type.types.filter(part => !(part.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined))) : type ? [type] : [];
             if (parts.length && parts.every(part => part.isStringLiteral?.() && /^L\d+$/.test(part.value)) &&
@@ -38,6 +45,8 @@ export const folderPositionRules = {
               context.report({ node, message: 'A level folder cannot compute another campaign level; receive it from shared tooling or a declared handover.' });
           },
           MemberExpression(node) {
+            if (node.property?.name === 'length' && isLevelIdType(typeOf(node.object)))
+              context.report({ node, message: 'A level folder cannot use campaign position or remaining-level counts.' });
             if (node.computed && ['levelIds', 'levelPackages'].includes(node.object.name) || node.property?.name === 'CampaignOrder')
               context.report({ node, message: 'Level folders must not read campaign order.' });
           },

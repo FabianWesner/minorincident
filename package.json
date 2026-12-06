@@ -68,7 +68,8 @@
     "scene:matrix:remote": "sh tools/remote/scene.sh --matrix --backend webgl2 --filter @matrix",
     "qa:invariants:render": "npm run build:qa && E2E_PORT=${E2E_PORT:-4191} SCENE_PORT=${SCENE_PORT:-4192} E2E_UNITS=1 E2E_ADMISSION_TIMEOUT_SECONDS=3600 sh tools/perf/quiet-run.sh sh tools/e2e-lock.sh npx playwright test --config=tests/qa/invariants/playwright.config.ts --project=chromium --workers=1",
     "qa:invariants:proof": "node tools/qa/prove-invariants.mjs",
-    "sim:fingerprint": "tsx tools/sim-runner/fingerprint-gate.ts"
+    "sim:fingerprint": "tsx tools/sim-runner/fingerprint-gate.ts",
+    "verify:level-position-offset": "node tools/sim-runner/position-offset-gate.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

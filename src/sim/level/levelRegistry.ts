@@ -3,7 +3,7 @@
  * importing src/levels/install (main.ts, the Vitest setup, tools/sim-runner). Looking up a level id before that is a
  * loud error, never a silent fall-back to default behaviour.
  */
-import { levelIds, levelNumber, type LevelId, type CampaignOrder, type LevelPackage } from './level';
+import { levelIds, levelNumber, writeLevelNumber, type LevelId, type CampaignOrder, type LevelPackage } from './level';
 import { dialogue } from '../../data/dialogue';
 import type { AnyTickFields } from '../../core/ticks';
 export let entityTickContributions: readonly AnyTickFields[] = [];
@@ -56,10 +56,15 @@ export function declaredSupplier<K extends DeclaredMember>(member: K, reader: Le
   const campaignMember = member in levelSeams.controllerContracts.LevelCampaign.memberOwners;
   const seam = campaignMember ? levelSeams.controllerContracts.LevelCampaign.memberOwners[member as CampaignMember] : levelSeams.packageMembers[member as keyof typeof levelSeams.packageMembers];
   const readers: readonly number[] | undefined = 'readingLevels' in seam ? seam.readingLevels : undefined;
-  if (readers && !readers.includes(levelNumber(reader))) return undefined;
-  const suppliers = levelPackages().filter(candidate => (campaignMember ? candidate.campaign[member as keyof typeof candidate.campaign] : candidate[member as keyof LevelPackage]) !== undefined);
-  if (suppliers.length !== 1) throw new Error(`Expected exactly one ${String(member)} supplier; found ${suppliers.length}`);
+  if (readers && !readers.includes(writeLevelNumber(levelNumber(reader)))) return undefined;
+  let supplier: LevelPackage | undefined, supplierCount = 0;
+  for (const candidate of levelPackages()) {
+    if ((campaignMember ? candidate.campaign[member as keyof typeof candidate.campaign] : candidate[member as keyof LevelPackage]) === undefined) continue;
+    supplier = candidate;
+    supplierCount++;
+  }
+  if (supplierCount !== 1 || !supplier) throw new Error(`Expected exactly one ${String(member)} supplier; found ${supplierCount}`);
   const owners: readonly number[] = seam.levels;
-  if (!owners.includes(levelNumber(suppliers[0].id))) throw new Error(`Undeclared ${String(member)} supplier: ${suppliers[0].id}`);
-  return (campaignMember ? suppliers[0].campaign[member as keyof LevelPackage['campaign']] : suppliers[0][member as keyof LevelPackage]) as DeclaredValue<K>;
+  if (!owners.includes(writeLevelNumber(levelNumber(supplier.id)))) throw new Error(`Undeclared ${String(member)} supplier: ${supplier.id}`);
+  return (campaignMember ? supplier.campaign[member as keyof LevelPackage['campaign']] : supplier[member as keyof LevelPackage]) as DeclaredValue<K>;
 }
