@@ -1,22 +1,24 @@
 import { expect, test, vi } from 'vitest';
 import type { AftermathLayout } from '../../src/sim/district/layoutGeometryStrategy';
+import { levelIds, type LevelPackage } from '../../src/sim/level/level';
+import { declaredSupplier, registerLevels } from '../../src/sim/level/levelRegistry';
+import { prepareLevelLayouts } from '../../src/sim/level/prepareLevelLayouts';
 
-const registry = vi.hoisted(() => { vi.resetModules(); return { packages: [] as object[], prepare: vi.fn(layouts => layouts) }; });
-vi.mock('../../src/sim/level/levelRegistry', () => ({
-  levelPackages: () => registry.packages,
-  levelPackage: () => ({ hooks: { layout: { geometry: { prepare: registry.prepare } } } }),
-}));
-
-test('aftermath preparation requires exactly one supplier and sends it only to the declared reader', async () => {
-  const { prepareLevelLayouts } = await import('../../src/sim/level/prepareLevelLayouts');
+test('supplier resolution rejects zero and multiple suppliers and delivers only to declared readers', () => {
+  const prepare = vi.fn(layouts => layouts);
   const supplier = { prepare: layouts => layouts, retires: () => false, shellAssets: [] } satisfies AftermathLayout;
-  registry.packages = [];
-  expect(() => prepareLevelLayouts('L7', [])).toThrow('No aftermath layout registered');
-  registry.packages = [{ aftermathLayout: supplier }, { aftermathLayout: supplier }];
-  expect(() => prepareLevelLayouts('L7', [])).toThrow('Multiple aftermath layouts registered');
-  registry.packages = [{ aftermathLayout: supplier }];
+  const install = (count: number) => registerLevels(Object.fromEntries(levelIds.map((id, index) => [id, {
+    id,
+    hooks: { layout: { geometry: { prepare } } },
+    ...((count === 1 ? id === 'L5' : index < count) ? { aftermathLayout: supplier } : {}),
+  }])) as unknown as Record<typeof levelIds[number], LevelPackage>);
+  install(0);
+  expect(() => declaredSupplier('aftermathLayout', 'L7')).toThrow('found 0');
+  install(2);
+  expect(() => declaredSupplier('aftermathLayout', 'L7')).toThrow('found 2');
+  install(1);
   prepareLevelLayouts('L7', []);
-  expect(registry.prepare).toHaveBeenLastCalledWith([], { carry: null, aftermathLayout: supplier });
+  expect(prepare).toHaveBeenLastCalledWith([], { carry: null, aftermathLayout: supplier });
   prepareLevelLayouts('L5', []);
-  expect(registry.prepare).toHaveBeenLastCalledWith([], { carry: null });
+  expect(prepare).toHaveBeenLastCalledWith([], { carry: null });
 });

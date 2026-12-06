@@ -1,9 +1,12 @@
 import { ESLint } from 'eslint';
 import { LEVEL_PATH_ROOTS } from '../../../tools/qa/levelPathRoots';
-import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import ts from 'typescript';
 import path from 'node:path';
 import { expect, test } from 'vitest';
 
+
+const dependencySources = new Map<string, ts.SourceFile>();
 
 function fixtureLint() {
   const eslint = new ESLint();
@@ -14,7 +17,7 @@ function fixtureLint() {
       const target = options.filePath;
       if (target.endsWith('.mjs') || target.endsWith('.js') || target.endsWith('/registry.ts')) return eslint.lintText(code, options);
       const filePath = path.resolve(path.dirname(target), '__r21Fixture.ts');
-      mkdirSync(path.dirname(filePath), { recursive: true });
+
       let modulePath = path.relative(path.dirname(filePath), path.resolve('src/sim/level/level')).replaceAll('\\', '/');
       if (!modulePath.startsWith('.')) modulePath = `./${modulePath}`;
       const names = ['levelAt', 'levelIds', 'levelNumber', 'nextLevel'].filter(name => new RegExp(`\\b${name}\\b`).test(code));
@@ -23,9 +26,21 @@ function fixtureLint() {
       const registry = registryNames.length && !code.includes('import ') ? `import { ${registryNames.join(', ')} } from '${modulePath.replace(/level$/, 'levelRegistry')}';\n` : '';
       const declarations = ['id', 'x'].filter(name => new RegExp(`\\b${name}\\.(slice|substring|replace)`).test(code)).map(name => `declare const ${name}: import('${modulePath}').LevelId;`).join('\n');
       const typed = prefix + registry + declarations + code;
-      writeFileSync(filePath, typed);
-      try { return await eslint.lintText(typed, { filePath }); }
-      finally { unlinkSync(filePath); }
+      const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
+      const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, process.cwd());
+      const host = ts.createCompilerHost(parsed.options);
+      const original = host.getSourceFile.bind(host);
+      host.getSourceFile = (file, language, onError) => path.resolve(file) === filePath
+        ? ts.createSourceFile(filePath, typed, language, true) : (() => {
+          const cached = dependencySources.get(file);
+          if (cached) return cached;
+          const source = original(file, language, onError);
+          if (source) dependencySources.set(file, source);
+          return source;
+        })();
+      const program = ts.createProgram([filePath], parsed.options, host);
+      const virtual = new ESLint({ overrideConfig: [{ languageOptions: { parserOptions: { project: false, projectService: false, programs: [program] } } }] });
+      return virtual.lintText(typed, { filePath });
     },
   };
 }

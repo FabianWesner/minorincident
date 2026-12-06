@@ -3,11 +3,12 @@
  * importing src/levels/install (main.ts, the Vitest setup, tools/sim-runner). Looking up a level id before that is a
  * loud error, never a silent fall-back to default behaviour.
  */
-import { levelIds, type LevelId, type LevelPackage } from './level';
+import { levelIds, levelNumber, type LevelId, type LevelPackage } from './level';
 import { dialogue } from '../../data/dialogue';
 import type { AnyTickFields } from '../../core/ticks';
 export let entityTickContributions: readonly AnyTickFields[] = [];
 import { registerBarricadeTraits } from '../../data/barricades';
+import { levelSeams } from './seams';
 
 let packages: Readonly<Record<LevelId, LevelPackage>> | null = null;
 
@@ -33,4 +34,15 @@ export function levelPackage(id: string | null | undefined): LevelPackage | unde
   if (!isLevelId(id)) return undefined;
   if (!packages) throw new Error(`level registry not installed (looking up ${id}): import src/levels/install first`);
   return packages[id];
+}
+
+/** Resolve a declared single-supplier package member for one of its declared readers. */
+export function declaredSupplier<K extends keyof typeof levelSeams.packageMembers>(member: K, reader: LevelId): LevelPackage[K] | undefined {
+  const seam = levelSeams.packageMembers[member];
+  const suppliers = levelPackages().filter(candidate => candidate[member] !== undefined);
+  if (suppliers.length !== 1) throw new Error(`Expected exactly one ${String(member)} supplier; found ${suppliers.length}`);
+  const owners: readonly number[] = seam.levels;
+  if (!owners.includes(levelNumber(suppliers[0].id))) throw new Error(`Undeclared ${String(member)} supplier: ${suppliers[0].id}`);
+  const readers: readonly number[] | undefined = 'readingLevels' in seam ? seam.readingLevels : undefined;
+  return (readers?.includes(levelNumber(reader)) ? suppliers[0][member] : undefined) as LevelPackage[K] | undefined;
 }

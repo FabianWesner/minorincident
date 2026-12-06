@@ -1,7 +1,6 @@
 # Level packages
 
-Level packages cannot import level-index or order APIs (`levelAt`, `levelIds`, `levelNumber`, `nextLevel`,
-`levelPackage(s)`). Campaign boundary comparisons may use the package's own completion number and its adjacent entry or
+Level packages cannot import level-index or order APIs (`levelAt`, `lastLevel`, `lastLevelNumber`, `levelIds`, `levelNumber`, `nextLevel`, `levelPackage(s)`). Campaign boundary comparisons may use the package's own completion number and its adjacent entry or
 unlock boundary numbers. A comparison outside those adjacent campaign boundaries must use a declared hand-over.
 
 `src/levels` holds the level packages (`L1` … `L10`), their registries. The D-GROVE morning town that L1 and L4 both populate lives with `src/sim/district/GrovePopulation.ts`; `src/sim/district/groveOutbreak.ts` attaches that population, and `src/sim/root/installGroveOutbreak.ts` assembles the world service. The registries: `registry.ts` (every package by id),
@@ -10,7 +9,7 @@ unlock boundary numbers. A comparison outside those adjacent campaign boundaries
 build). A package never imports another package (ESLint `level/no-cross-level`); shared behavior
 lives in shared code, and level differences use plain data or explicitly declared seams. Shared infrastructure lives elsewhere: district content in
 `src/content/districts` (with the crossing route geometry `crossing.ts`, the cure finale lanes `cureFinale.ts` and Fairhaven over
-time in `fairhaven/`: the L4 camp `camp.ts`, the L5 aftermath facts `aftermath.ts` and its W5 layout `aftermathLayout.ts`, which L4, L5 and L7 read),
+time in `fairhaven/`: the L4 camp `camp.ts`, the L5 aftermath facts `aftermath.ts` and its W5 layout `src/levels/L5/aftermathLayout.ts`, supplied by L5 through `packageMembers.aftermathLayout` and read by L7),
 `src/content/compositions.ts` and its photo spots `src/content/photoSpots.ts` (content never imports a level), district mechanics (loader, continuity, lawn fire, barrier joints,
 ground cover, placement clearance, destructible stock) in `src/sim/district`, the campaign graph helper in
 `src/sim/missions/campaignMission.ts`. Campaign-wide data several levels share lives in `src/data`.
