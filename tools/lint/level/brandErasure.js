@@ -9,6 +9,10 @@ export const brandErasureRules = {
         const program = services?.program;
         if (!program) return { Program(node) { context.report({ node, message: 'Level identity rules require TypeScript type information.' }); } };
         const checker = program.getTypeChecker();
+        const module = program.getSourceFiles().find(source => source.fileName.endsWith('/sim/level/level.ts'));
+        const moduleSymbol = module && checker.getSymbolAtLocation(module);
+        const idSymbol = moduleSymbol && checker.getExportsOfModule(moduleSymbol).find(symbol => symbol.name === 'LevelId');
+        const idType = idSymbol && checker.getDeclaredTypeOfSymbol(idSymbol);
         const typed = node => node && services.esTreeNodeToTSNodeMap.get(node);
         const typeOf = node => typed(node) && checker.getTypeAtLocation(typed(node));
         const branded = type => type?.getProperties().some(property => property.declarations?.some(declaration =>
@@ -21,16 +25,10 @@ export const brandErasureRules = {
           const target = typed(node.typeAnnotation);
           if (!target) return false;
           if (branded(checker.getTypeAtLocation(target))) return true;
-          const referencesLevelId = (typeNode, seen = new Set()) => {
-            const name = ts.isTypeReferenceNode(typeNode) ? typeNode.typeName : ts.isImportTypeNode(typeNode) ? typeNode.qualifier : undefined;
-            let symbol = name && checker.getSymbolAtLocation(name);
-            if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-            if (!symbol || seen.has(symbol)) return false;
-            seen.add(symbol);
-            return symbol.declarations?.some(declaration => symbol.name === 'LevelId' && declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') ||
-              ts.isTypeAliasDeclaration(declaration) && referencesLevelId(declaration.type, seen)) ?? false;
-          };
-          return referencesLevelId(target);
+          if (ts.isTypeReferenceNode(target) && ts.isIdentifier(target.typeName) && target.typeName.text === 'const') return false;
+          const targetType = checker.getTypeAtLocation(target);
+          return !!idType && !(targetType.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Never)) &&
+            checker.isTypeAssignableTo(targetType, idType) && checker.isTypeAssignableTo(idType, targetType);
         };
         const report = node => context.report({ node, message: 'LevelNumber must stay branded; use shared campaign boundary helpers.' });
         const parentTargetIsNumber = node => {

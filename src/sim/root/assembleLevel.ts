@@ -5,7 +5,7 @@ import { resolveCampaignMission } from '../missions/campaignMission';
 import { applyCampaign, campaignLoadout } from '../progression/apply';
 import { reservedCampaignIds, type CampaignSave } from '../progression/Campaign';
 import type { LevelId } from '../level/level';
-import { levelPackage, parseLevelId } from '../level/levelRegistry';
+import { levelPackage, levelPackageOf } from '../level/levelRegistry';
 import type { SimWorld } from './SimWorld';
 
 export interface AssembleLevelOptions {
@@ -24,8 +24,8 @@ export interface AssembleLevelOptions {
 export function assembleLevel(world: SimWorld, worldOptions: AssembleLevelOptions): void {
   const { composition, layouts } = worldOptions;
   const seed = worldOptions.seed;
-  const id = parseLevelId(composition.id);
-  const pkg = levelPackage(id);
+  const id = composition.id;
+  const pkg = levelPackageOf(id);
   const campaign = worldOptions.campaign;
   const carry = pkg?.campaign.carryIn?.(campaign) ?? { aftermath: null };
   world.loadComposition(
@@ -35,7 +35,7 @@ export function assembleLevel(world: SimWorld, worldOptions: AssembleLevelOption
     carry.aftermath,
     carry.carriedSurvivors,
     carry.carriedCompanion,
-    pkg ? reservedCampaignIds(id, campaign ?? undefined) : undefined,
+    pkg ? reservedCampaignIds(pkg.id, campaign ?? undefined) : undefined,
   );
   worldOptions.afterComposition?.(world);
   world.systems.combat ??= new Combat(world, {
@@ -47,17 +47,17 @@ export function assembleLevel(world: SimWorld, worldOptions: AssembleLevelOption
   });
   if (campaign) (worldOptions.applyCampaign ?? applyCampaign)(world, campaign);
   else if (pkg?.campaign.preset && !pkg.campaign.startsUnarmed) {
-    const { size, LEFT, RIGHT } = campaignLoadout(pkg.campaign.preset(), id);
+    const { size, LEFT, RIGHT } = campaignLoadout(pkg.campaign.preset(), pkg.id);
     world.systems.combat.rackCapacity = size;
     world.systems.combat.setLoadout(LEFT, RIGHT);
   }
-  applyStartingRack(world, id);
+  if (pkg) applyStartingRack(world, pkg.id);
   if (!pkg) {
     worldOptions.beforeBegin?.(world);
     return;
   }
   pkg.campaign.onLoaded?.(world);
-  const mission = world.loadMission(resolveCampaignMission(id, world.systems.districts!));
+  const mission = world.loadMission(resolveCampaignMission(pkg.id, world.systems.districts!));
   if (worldOptions.checkpoint) mission.loadCheckpoint(worldOptions.checkpoint);
   worldOptions.beforeBegin?.(world);
   if (worldOptions.begin !== false) world.systems.missions!.begin();

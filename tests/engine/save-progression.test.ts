@@ -407,7 +407,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   // Native checkpoint sweep shares this campaign progression regression's case budget.
   for (const levelId of levelIds) {
     const save = startCampaign(levelId!);
-    const world = await loadLevel(`${levelId}` as `L${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`, 1, save, 0, { quality: 'low' });
+    const world = await loadLevel(levelId, 1, save, 0, { quality: 'low' });
     try {
       const checkpointWeapons = world.systems.combat!.runner.loadout.state;
       expect(
