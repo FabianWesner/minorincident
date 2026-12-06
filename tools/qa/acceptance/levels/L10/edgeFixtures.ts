@@ -8,7 +8,6 @@ import { relocatePlayer } from '../../../../../src/sim/missions/kit/placement';
 import { cure } from '../../../../../src/levels/L10/district';
 import { cureWeaponPickups } from '../../../../../src/levels/L10/encounters';
 import { emptyInput } from '../../../../../src/core/InputFrame';
-import { transactArsenal } from '../../../../../src/sim/progression/arsenal';
 import { l10EncountersOf } from '../../../../../src/levels/L10/services';
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
 export async function edgeFixtures(tier: Tier, add: Add, observations: Record<string, unknown>): Promise<void> {
@@ -95,7 +94,7 @@ export async function edgeFixtures(tier: Tier, add: Add, observations: Record<st
     save.settings.quality = tier;
     const comparison = await loadLevel('L10', 1, save, 0, { quality: tier });
     try {
-      if (added.length) transactArsenal(comparison, [...added], []);
+      if (added.length) comparison.systems.progression!.arsenal.apply([...added], []);
       const censuses: string[] = [];
       for (let tick = 0; tick < 240; tick++) {
         comparison.applyInput(emptyInput(), 'keyboard');
@@ -143,10 +142,8 @@ export async function edgeFixtures(tier: Tier, add: Add, observations: Record<st
         const [x, z] = cure.anchors[find.anchor];
         relocatePlayer(comparison, x, z);
         if (grant)
-          transactArsenal(
-            comparison,
-            cureWeaponPickups.map(pickup => pickup.action),
-            [],
+          comparison.systems.progression!.arsenal.apply(
+            cureWeaponPickups.map(pickup => pickup.action), [],
           );
         let births = 0;
         const spawn = comparison.systems.infected!.spawn.bind(comparison.systems.infected!);
@@ -259,10 +256,8 @@ export async function edgeFixtures(tier: Tier, add: Add, observations: Record<st
       try {
         comparison.systems.missions!.loadResume(structuredClone(snapshot));
         if (grant)
-          transactArsenal(
-            comparison,
-            cureWeaponPickups.map(find => find.action),
-            [],
+          comparison.systems.progression!.arsenal.apply(
+            cureWeaponPickups.map(find => find.action), [],
           );
         let births = 0;
         const spawn = comparison.systems.infected!.spawn.bind(comparison.systems.infected!);

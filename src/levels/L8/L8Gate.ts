@@ -25,7 +25,7 @@ export function surrenderHeavyWeapons(w: SimWorld, mission: Mission): string[] {
   if (!carried.length) return [];
   if (w.systems.progression?.campaign) {
     const save = w.systems.progression.campaign;
-    w.systems.progression?.arsenal.apply([], carried);
+    w.systems.progression.arsenal.apply([], carried);
     save.selectedAction = restoreSelectedAction(w.systems.combat!.runner.loadout, save);
   } else if (w.systems.combat && loadout) {
     const keep = (side: 'LEFT' | 'RIGHT') => loadout[side].rack.map(s => s.id).filter(id => !isSanctuaryHeavy(id));

@@ -11,22 +11,18 @@ declare module '../../sim/missions/types' {
 
 /** Move the legacy L7 exit group and companion out of results into L7's campaign records. */
 export function migrateL7SaveRecord(raw: Record<string, unknown>): Record<string, unknown> {
-  const folded = foldLegacyHandover(raw, 'L7', ['l7EscapedSurvivors', 'handedOverSurvivors'], raw.completedLevels === 7);
+  const folded = foldLegacyHandover(raw, 'L7', 'l7EscapedSurvivors', raw.completedLevels === 7);
   const results = folded.results;
   const all = results && typeof results === 'object' && !Array.isArray(results) ? results as Record<string, unknown> : undefined;
   const legacy = all?.L7;
   const result = legacy && typeof legacy === 'object' && !Array.isArray(legacy) ? { ...(legacy as Record<string, unknown>) } : undefined;
   const companion = result?.companion;
-  let changed = false;
-  if (result) {
-    for (const field of ['escapedSurvivors', 'companion', 'survivors']) {
-      if (result[field] !== undefined) { delete result[field]; changed = true; }
-    }
-  }
+  if (result?.companion !== undefined) delete result.companion;
   const migrated: Record<string, unknown> = { ...folded };
   if (raw.completedLevels === 6 && raw.unlockedLevel === 6) migrated.unlockedLevel = 7;
   if (companion !== undefined && raw.l7Companion === undefined) migrated.l7Companion = companion;
-  if (changed && result && all) migrated.results = { ...all, L7: result };
+  if (companion !== undefined && result && all)
+    migrated.results = { ...all, L7: result };
   return migrated;
 }
 

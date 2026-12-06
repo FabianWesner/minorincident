@@ -307,8 +307,7 @@ export interface LevelAllyHooks {
 
 /** Campaign policy for the composition roots. */
 export interface LevelCampaign {
-  /** The actor roster this level hands to the next campaign entry; undefined contributes no roster.
-   * Finale selection uses the highest level number with a contribution. */
+  /** L9-style finale contribution; the first package declaring one wins. */
   finaleContribution?(save: CampaignSave): readonly EntitySnapshot[] | undefined;
   /** Racks per side at this level's start. */
   readonly rackSize: number;

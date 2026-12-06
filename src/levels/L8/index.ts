@@ -2,7 +2,7 @@ import { installEnclosureRoutine } from './enclosureRoutine';
 import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools } from './labApi';
-import { campaignHandedOverSurvivors } from '../../sim/progression/Campaign';
+import { arrivingSurvivors } from '../../sim/progression/Campaign';
 /**
  * Level 8 zoo package: mission graph, layout preparation, campaign policy and the Mission adapter around the L8
  * controller (LevelEightZoo: sanctuary, boss arenas, internal outbreak, armored escape).
@@ -189,7 +189,7 @@ export const levelEight: LevelPackage = {
     preset: level8Preset,
     carryIn: campaign => ({
       aftermath: null,
-      carriedSurvivors: campaignHandedOverSurvivors(campaign),
+      carriedSurvivors: arrivingSurvivors(campaign),
       carriedCompanion: campaign?.l7Companion,
     }),
     /** The escape transport for the crossing. */

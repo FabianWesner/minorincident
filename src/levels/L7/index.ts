@@ -1,6 +1,6 @@
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools } from './labApi';
-import { campaignHandedOverSurvivors } from '../../sim/progression/Campaign';
+import { arrivingSurvivors } from '../../sim/progression/Campaign';
 /**
  * Level 7 package: mission graph, layout preparation, campaign policy, the world services that exist before the
  * Mission (encounters, departure; `installWorld`) and the Mission adapter that reaches them.
@@ -131,7 +131,7 @@ export const levelSeven: LevelPackage = {
     recordCompletion: (save, result) => {
       if (result.companion) save.l7Companion = structuredClone(result.companion);
     },
-    carryIn: campaign => ({ aftermath: null, carriedSurvivors: campaignHandedOverSurvivors(campaign) }),
+    carryIn: campaign => ({ aftermath: null, carriedSurvivors: arrivingSurvivors(campaign) }),
     directHandover: true,
     autoBegin: 'world',
     /** L8 receives the exact acquired arsenal (E29-AC13 / E30-AC03); the rocket launcher stays in the racks. */

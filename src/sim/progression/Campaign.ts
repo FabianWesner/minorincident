@@ -52,7 +52,7 @@ export interface CampaignSave extends CampaignLevelRecords {
   selectedAction?: string;
   /** Survivor group recorded on forward completion and preserved when an earlier level is replayed. */
   arrivingGroup?: {
-    /** Provenance retained for save diagnostics; presets must copy it with the group. */
+    /** Provenance retained for save diagnostics; on replays `from` may be later than `completedLevels`. */
     from: LevelId;
     survivors: EntitySnapshot[];
   };
@@ -97,6 +97,10 @@ export function newCampaign(character: SurvivorVariant = 'female', seed = 1): Ca
     settings: {},
     usage: {},
   };
+}
+/** The level where a new campaign starts. */
+export function campaignStartLevel(): LevelId {
+  return levelAt(newCampaign().unlockedLevel)!;
 }
 /** A fresh QA or debug start at the requested level, using the level package's own campaign policy. */
 export function startCampaign(level: LevelId, seed = 1): CampaignSave {
@@ -333,8 +337,8 @@ export function keepArrivingGroup(
   if (previous.arrivingGroup !== undefined) save.arrivingGroup = structuredClone(previous.arrivingGroup);
 }
 
-/** Ask the immediately preceding package for its campaign hand-over, including legacy level-owned records. */
-export function campaignHandedOverSurvivors(save: CampaignSave | null | undefined): readonly EntitySnapshot[] | undefined {
+/** The group recorded by the latest forward completion. */
+export function arrivingSurvivors(save: CampaignSave | null | undefined): readonly EntitySnapshot[] | undefined {
   if (!save) return undefined;
   return save.arrivingGroup?.survivors;
 }

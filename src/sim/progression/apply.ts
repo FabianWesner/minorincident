@@ -46,7 +46,17 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
   campaign?.applyCarried?.(world, save);
   const m = modifiers(save),
     player = world.systems.player;
-  world.systems.progression = { pickups: [], campaign: structuredClone(save), powerScore: powerScore(save), arsenal: { apply: (add, remove) => transactArsenal(world, add, remove) } };
+  world.systems.progression = {
+    pickups: [], campaign: structuredClone(save), powerScore: powerScore(save),
+    arsenal: { apply: (add, remove) => transactArsenal(world, add, remove) },
+    snapshot() {
+      return {
+        pickups: [...this.pickups],
+        ...(this.campaign ? { campaign: structuredClone(this.campaign) } : {}),
+        ...(this.powerScore !== undefined ? { powerScore: this.powerScore } : {}),
+      };
+    },
+  };
   player.entity.health.max = 100 + m.health;
   player.entity.health.current = player.entity.health.max;
   player.progressionSpeed = (4.5 + m.speed) / 4.5;

@@ -1,6 +1,6 @@
-import { levelAt, levelNumber } from '../sim/level/level';
+import { levelNumber } from '../sim/level/level';
 import { levelPackage } from '../sim/level/levelRegistry';
-import { newCampaign } from '../sim/progression/Campaign';
+import { campaignStartLevel } from '../sim/progression/Campaign';
 import { DefaultLoadingManager } from 'three/webgpu';
 import { dialogue } from '../data/dialogue';
 import { button, node } from './dom';
@@ -16,7 +16,7 @@ export class LevelTransition {
   private readonly retry = button('transition-retry', 'Try again', () => {
     this.retryLoad(this.level);
   });
-  private level: string = levelAt(newCampaign().unlockedLevel)!;
+  private level: string = campaignStartLevel();
   private readonly progress = node('progress', 'transition-progress');
   private loadedBefore = 0;
   private stage = 0.2;

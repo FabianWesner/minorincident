@@ -10,7 +10,7 @@ import { GameUI } from '../ui/GameUI';
 import { debugFlagEnabled } from '../ui/debugFlag';
 import { CampaignUI } from '../ui/CampaignUI';
 import {
-  completePending,
+  completePending, campaignStartLevel,
   newCampaign,
   preset,
   type CampaignSave,
@@ -280,7 +280,7 @@ export class Game {
     this.ticker.init();
     // While the player reads the menus, warm the HTTP cache with the level they will most likely start.
     // Load the likely new or continuing campaign behind the title; other levels only warm the HTTP cache.
-    const first = levelAt(newCampaign().unlockedLevel)!,
+    const first = campaignStartLevel(),
       next = (saved.status === 'ok' && levelAt(saved.save.unlockedLevel)) || first;
     if (!(__QA_HOOKS__ && this.params.get('test') === '1'))
       void this.audioLoad.then(() =>
