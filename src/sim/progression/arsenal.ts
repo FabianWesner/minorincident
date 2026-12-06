@@ -19,6 +19,7 @@ export function transactArsenal(world: SimWorld, add: string[], remove: string[]
   if (!save || !world.systems.combat) throw new Error('Arsenal transaction needs campaign progression and combat');
   const resetGrant = world.level?.campaign.rackResetGrant,
     cureHangar = !!resetGrant && add.includes(resetGrant),
+    acquired = add.filter(id => !save.ownedActions.includes(id)),
     owned = [...new Set([...save.ownedActions.filter(id => !remove.includes(id)), ...add])],
     racks = structuredClone(save.racks),
     pkg = levelPackage(levelAt(save.unlockedLevel));
@@ -40,4 +41,7 @@ export function transactArsenal(world: SimWorld, add: string[], remove: string[]
     world.systems.combat.runner.loadout.state.selectedSide = side;
     world.systems.combat.runner.loadout.state[side].index = racks[side].indexOf(equipped);
   }
+  for (const actionId of acquired)
+    world.events.emit({ type: 'pickup.collected', tick: world.tick, sourceId: 1, pickupId: 0,
+      side: catalog[actionId].category === 'melee' ? 'LEFT' : 'RIGHT', actionId, replaced: null });
 }

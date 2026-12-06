@@ -170,10 +170,15 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     scenario: 'L10',
     level: levelPackage('L10'),
     systems: { progression: { campaign: hangarSave }, combat },
-    events: { emit() {} },
+    events: { emit: (event: { type: string; actionId?: string }) => arsenalEvents.push(event) },
     tick: 0,
   };
+  const arsenalEvents: { type: string; actionId?: string }[] = [];
+  const newlyOwned = cureHangarWeapons.filter(id => !hangarSave.ownedActions.includes(id));
   transactArsenal(hangarWorld as never, cureHangarWeapons, ['weapon.bat', 'weapon.army-mg', 'weapon.flashbang']);
+  // Each newly acquired weapon announces itself (HUD/audio pickup feedback); already-owned ones stay silent.
+  expect(newlyOwned.length).toBeGreaterThan(0);
+  expect(arsenalEvents.filter(e => e.type === 'pickup.collected').map(e => e.actionId)).toEqual(newlyOwned);
   expect(
     combat.runner.loadout
       .activeEntries()
