@@ -443,6 +443,27 @@ test('round-22 progress constants fail across comparison, switch, collection and
   }
 });
 
+test('sandbox scenario strings only count as level identity when they match or prefix a LevelId', async () => {
+  const eslint = fixtureLint();
+  const level = path.resolve('src/sim/level/level');
+  const missionTypes = path.resolve('src/sim/missions/types');
+  const prelude = `import type { LevelId } from '${level}';
+    import type { SandboxMissionId } from '${missionTypes}';
+    declare const scenario: LevelId | SandboxMissionId;`;
+  const identity = ['scenario === "L9"', "scenario.startsWith('L1')", "scenario.startsWith('L')"];
+  const sandboxNames = ["scenario === 'smoke-lab'", "scenario.startsWith('blast')", "scenario.startsWith('perf-horde-')"];
+  for (const expression of identity) {
+    const [result] = await eslint.lintText(`${prelude}\n${expression}`, { filePath: 'src/debug/qaSpots.ts' });
+    expect(result.messages.filter(message => message.fatal), expression).toEqual([]);
+    expect(result.messages.some(message => ['level/no-level-identity', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? '')), expression).toBe(true);
+  }
+  for (const expression of sandboxNames) {
+    const [result] = await eslint.lintText(`${prelude}\n${expression}`, { filePath: 'src/debug/qaSpots.ts' });
+    expect(result.messages.filter(message => message.fatal), expression).toEqual([]);
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), expression).toBe(false);
+  }
+});
+
 test.each([
   'src/levels/L9/probe.ts', 'tools/qa/acceptance/levels/L9/probe.ts',
   'tools/qa/acceptance/levels/L9/probe.mjs', 'src/sim/sharedFixture.ts',

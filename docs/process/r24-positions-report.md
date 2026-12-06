@@ -26,7 +26,9 @@ Reused the reviewer probes in `/private/tmp/.../scratchpad/r24/` against this wo
 - `node --import tsx/esm tools/qa/lint-ratchet.ts` — pass (1984 files; 0 errors; ratchet within limits).
 - `npm run verify:level-position-offset` — pass: campaign/save tests 36/36; offset fingerprints L1–L5 and L6–L10 each 30/30 identical.
 - The planted `position === 5` branch in `tests/engine/level-position-offset.test.ts` produces different hashes for the stable L5 position and its offset runtime position; the unit test passes under offset 1.
-- Full `npx vitest run tests/shared/architecture` and the required baseline fingerprint halves will run after merging the sandbox lane and updated local `main`.
+- After inspecting the sandbox lane's `LevelId | SandboxMissionId` type, the shared identity rule now treats an exact LevelId comparison or a `startsWith` literal that can prefix a LevelId as identity. Sandbox labels remain legal. Typed fixtures cover `L9`, `L1`, `L` (caught) and `smoke-lab`, `blast`, `perf-horde-` (allowed). The three production call sites named by the orchestrator were not edited.
+- `npx vitest run tests/shared/architecture --maxWorkers=2` — pass, 13 files / 76 tests.
+- The final combined gate remains pending: Git could not merge `lane/r24-sandbox` because it was denied creating `.git/worktrees/r24-positions/ORIG_HEAD.lock`. The requested subsequent `main` merge and combined validation therefore could not run in this worktree.
 
 ## Browser QA needed
 

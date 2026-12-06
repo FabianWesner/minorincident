@@ -1,6 +1,6 @@
 import path from 'node:path';
 import ts from 'typescript';
-import { isCampaignOrder, isLevelNumber, missingTypeInfo, ownerLevel } from './levelTypes.js';
+import { isCampaignOrder, isLevelNumber, levelIdValues, missingTypeInfo, ownerLevel } from './levelTypes.js';
 
 export const sharedNumericIdentityRules = ({ repoRoot }) => ({
     'no-shared-numeric-level-identity': {
@@ -101,6 +101,8 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
           if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' &&
             ['indexOf', 'findIndex', 'lastIndexOf', 'findLastIndex', 'at'].includes(node.callee.property?.name) &&
             levelCollection(typeOf(node.callee.object))) return true;
+          if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && node.callee.property?.name === 'slice' &&
+            levelIdRead(typeOf(node.callee.object)) && constant(node.arguments[0]) === 1) return true;
           if (node.type === 'MemberExpression' && node.property?.name === 'length') {
             if (levelCollection(typeOf(node.object))) return true;
             const object = node.object;
@@ -136,7 +138,7 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
           return node.type === 'BinaryExpression' && (position(node.left, seen) || position(node.right, seen));
         };
         const progress = node => position(node);
-        const forbidden = value => typeof value === 'number' && !(owner && Math.abs(value - ownerPosition) <= 1);
+        const forbidden = value => typeof value === 'number';
         const numeric = node => forbidden(constant(node));
         const barePrefix = node => /^L$/i.test(String(constant(node)));
         const report = node => context.report({ node, message: 'Numeric or foreign level identity: use the registry type and the owning level, or a declared campaign entry.' });
@@ -182,19 +184,20 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
         });
         const identity = node => levelId(typeOf(node)) || packageValue(typeOf(node));
         const levelIdRead = type => parts(type).some(part => part.isStringLiteral?.() && /^L\d+$/.test(part.value));
-        const idsSymbol = contractModule && checker.getExportsOfModule(contractModule).find(symbol => symbol.name === 'levelIds');
-        const idsType = idsSymbol && checker.getTypeOfSymbolAtLocation(idsSymbol, contractSource);
-        const ids = (idsType?.getProperties() ?? []).filter(property => /^\d+$/.test(property.name))
-          .sort((a, b) => Number(a.name) - Number(b.name)).map(property => checker.getTypeOfSymbolAtLocation(property, contractSource))
-          .filter(type => type.isStringLiteral?.()).map(type => type.value);
+        const idsSymbol = contractModule && checker.getExportsOfModule(contractModule).find(symbol => symbol.name === 'LevelId');
+        const ids = idsSymbol ? levelIdValues(checker.getDeclaredTypeOfSymbol(idsSymbol)) : [];
+        const levelPrefix = node => {
+          const value = constant(node);
+          return typeof value === 'string' && ids.some(id => id.startsWith(value));
+        };
         const ownerId = ids.find(id => id.slice(1) === owner);
-        const ownerPosition = ids.indexOf(ownerId) + 1;
         return {
           CallExpression(node) {
             const result = typeOf(node), args = node.arguments;
             if (typeOf(node)?.flags & ts.TypeFlags.BooleanLike && args.some(anchoredIdentity)) report(node);
             if (owner && !sourceLevelFolder && levelNumber(result)) report(node);
             if (owner && levelId(result)) report(node);
+            if (node.callee.type === 'Identifier' && node.callee.name === 'Number' && args.some(argument => position(argument))) report(node);
             if (node.callee.type === 'Identifier' && node.callee.name === 'String' && args.some(argument => position(argument))) report(node);
             if (owner && collection(result)) report(node);
             if (owner && args.some(arg => collection(typeOf(arg)) || registry(typeOf(arg)))) report(node);
@@ -204,7 +207,8 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
             if (receiver && ['indexOf', 'findIndex', 'lastIndexOf', 'findLastIndex'].includes(node.callee.property?.name) &&
               levelCollection(typeOf(receiver))) report(node);
             if (receiver && node.callee.property?.name === 'at' && levelCollection(typeOf(receiver)) && args.some(numeric)) report(node);
-            if (receiver && levelIdRead(typeOf(receiver)) && args.length) report(node);
+            if (receiver && levelIdRead(typeOf(receiver)) && args.length &&
+              (levelId(typeOf(receiver)) || node.callee.property?.name === 'startsWith' && levelPrefix(args[0]))) report(node);
             if (args.some(progress) && (receiver?.type === 'ArrayExpression' && receiver.elements.some(numeric) ||
               parts(typeOf(receiver)?.getNumberIndexType?.()).some(element => element.isNumberLiteral?.() && forbidden(element.value)))) report(node);
             if (receiver && ordered(receiver) && identity(node)) {

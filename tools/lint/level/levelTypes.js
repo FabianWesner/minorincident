@@ -13,6 +13,9 @@ export const isLevelIdType = type => {
   const parts = type?.isUnion?.() ? type.types : type ? [type] : [];
   return parts.length > 0 && parts.every(part => part.isStringLiteral?.() && /^L\d+$/.test(part.value));
 };
+export const levelIdValues = type => (type?.isUnion?.() ? type.types : type ? [type] : [])
+  .filter(part => part.isStringLiteral?.() && /^L\d+$/.test(part.value))
+  .map(part => part.value);
 export const ownerLevel = filename => /(?:^|\/)L(10|[1-9])\//.exec(filename.replaceAll('\\', '/'))?.[1];
 export const missingTypeInfo = context => ({ Program(node) {
   context.report({ node, message: 'Level identity rules require TypeScript type information.' });
