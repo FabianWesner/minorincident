@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import { levelSeams } from '../../../src/sim/level/seams';
 import ts from 'typescript';
 import * as core from './levelSeamScannerCore';
@@ -163,14 +162,7 @@ export function typedLevelEvents(
 let registryProgram: ts.Program | undefined;
 function registryConsumerProgram(root: string): ts.Program {
   if (root !== process.cwd()) throw new Error('Registry fixtures must supply their in-memory program');
-  if (!registryProgram) {
-    const configPath = resolve(root, 'tsconfig.json');
-    const config = ts.readConfigFile(configPath, ts.sys.readFile);
-    if (config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
-    const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root, { allowJs: true, noEmit: true }, configPath);
-    registryProgram = ts.createProgram(parsed.fileNames, parsed.options);
-  }
-  return registryProgram;
+  return (registryProgram ??= architectureProgram(root));
 }
 
 function singletonReadViolations(program: ts.Program): string[] {

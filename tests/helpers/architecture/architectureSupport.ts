@@ -258,7 +258,7 @@ export function assertStrategyContract(name: string, contract: ts.SourceFile, co
   const strategy = source.statements.find(node => isInterfaceDeclaration(node) && node.name.text === name) as ts.InterfaceDeclaration;
   expect(strategy && ts.getJSDocTags(strategy).some(tag => tag.tagName.text === 'levelStrategy'), name).toBe(true);
   expect(strategy.members.length, `${name} declares behavior`).toBeGreaterThan(0);
-  expect(strategy.members.every(isMethodSignature), `${name} supplies behavior rather than flags`).toBe(true);
+  expect(strategy.members.every(member => isMethodSignature(member) || isPropertySignature(member) && !!member.type && isFunctionTypeNode(member.type)), `${name} supplies behavior rather than flags`).toBe(true);
   expect(strategy.heritageClauses ?? [], `${name} declares its methods explicitly`).toEqual([]);
   return strategy;
 }

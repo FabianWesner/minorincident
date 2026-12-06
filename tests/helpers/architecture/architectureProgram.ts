@@ -19,16 +19,17 @@ const {
   sys,
 } = ts;
 
-let cached: ts.Program | undefined;
-let cachedRoot: string | undefined;
+interface ArchitectureCache { root: string; program: ts.Program; }
+const cacheHost = globalThis as typeof globalThis & { __minorIncidentArchitectureCache?: ArchitectureCache };
 
 export function architectureProgram(root = process.cwd(), fixtureFiles?: readonly string[]): ts.Program {
   root = resolve(root);
   const fixture = root !== resolve(process.cwd());
   if (fixture && !fixtureFiles) throw new Error(`Fixture architecture programs require explicit roots: ${root}`);
-  if (!fixture && cached) {
-    if (cachedRoot !== root) throw new Error(`Architecture program already belongs to ${cachedRoot}`);
-    return cached;
+  if (!fixture && cacheHost.__minorIncidentArchitectureCache) {
+    const cached = cacheHost.__minorIncidentArchitectureCache;
+    if (cached.root !== root) throw new Error(`Architecture program already belongs to ${cached.root}`);
+    return cached.program;
   }
   let roots: string[];
   const options: ts.CompilerOptions = {
@@ -48,13 +49,16 @@ export function architectureProgram(root = process.cwd(), fixtureFiles?: readonl
     const parsed = parseJsonConfigFileContent(config.config, sys, root, { noEmit: true }, configPath);
     options.target = parsed.options.target;
     options.lib = parsed.options.lib;
-    const sourceRoot = `${resolve(root, 'src')}/`;
-    roots = parsed.fileNames.filter(file => resolve(file).startsWith(sourceRoot) || file.endsWith('.d.ts'));
+    roots = parsed.fileNames;
+    options.allowJs = true;
+    options.skipLibCheck = true;
+    options.resolveJsonModule = true;
+    options.esModuleInterop = true;
+    options.types = parsed.options.types;
   }
   const program = createProgram(roots, options);
   if (!fixture) {
-    cached = program;
-    cachedRoot = root;
+    cacheHost.__minorIncidentArchitectureCache = { root, program };
   }
   return program;
 }

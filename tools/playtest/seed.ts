@@ -1,5 +1,5 @@
 import { diagnosticPackages, levelQa } from '../qa/acceptance/levels/registry';
-import type { LevelId } from '../../src/sim/level/level';
+import { parseLevelId } from '../../src/sim/level/levelRegistry';
 import type { ProgressionPreset } from '../../src/sim/progression/Campaign';
 // Seeds a progressed campaign save (an L<n>-default preset through the game's own campaign API) into a playtest profile,
 // so `play.ts --mode continue --entry continue --keep-profile` resumes it from the menu. From visual-qa-13e2.
@@ -17,7 +17,8 @@ const [
   anchor,
 ] = process.argv.slice(2);
 const level = presetName.split('-')[0];
-const diagnostics = levelQa(level as LevelId).diagnostics;
+const levelId = parseLevelId(level);
+const diagnostics = levelQa(levelId).diagnostics;
 const at = diagnostics.seedAnchor(checkpoint, anchor);
 if (anchor && !at) throw new Error(`Unknown diagnostic seed anchor ${anchor}`);
 const context = await launchProfile(resolve(profile), {
@@ -33,7 +34,7 @@ try {
     async ({ presetName, level, checkpoint, at, seedAnchorTool }) => {
       const a = window.__SS__!;
       await a.ready;
-      await a.loadLevel(level as LevelId, { seed: 1, progression: presetName as ProgressionPreset, checkpoint });
+      await a.loadLevel(level, { seed: 1, progression: presetName as ProgressionPreset, checkpoint });
       if (at) {
         if (!seedAnchorTool) throw new Error(`Level ${level} does not install a seed-anchor page tool`);
         const seedAnchor = a.levelTool(seedAnchorTool)();
@@ -45,7 +46,7 @@ try {
       }
       return a.campaign.state()!;
     },
-    { presetName, level, checkpoint, at, seedAnchorTool: diagnostics.seedAnchorTool },
+    { presetName, level: levelId, checkpoint, at, seedAnchorTool: diagnostics.seedAnchorTool },
   );
   const out = await page.evaluate(
     s => {

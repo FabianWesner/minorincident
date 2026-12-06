@@ -13,7 +13,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
-import { levelIds, type LevelId } from '../../src/sim/level/level';
+import { isLevelId, parseLevelId } from '../../src/sim/level/levelRegistry';
 import { NavGrid } from '../../src/sim/nav/NavGrid';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { runLevel, type CompletionPolicy } from '../sim-runner/levels';
@@ -30,11 +30,12 @@ const num = (name: string, fallback?: number): number => {
   if (!Number.isFinite(value)) throw new Error(`--${name} must be a number`);
   return value;
 };
-const level = option('level') as LevelId | undefined;
-if (!command || !level || !levelIds.includes(level)) {
+const rawLevel = option('level');
+if (!command || !isLevelId(rawLevel)) {
   console.error('Usage: npm run diag -- <probe|map|at|bot|actor> --level L1..L10 [options] (see tools/diag/cli.ts)');
   process.exit(2);
 }
+const level = parseLevelId(rawLevel);
 const tier = option('tier') as 'low' | 'high' | undefined;
 const seed = num('seed', 1);
 const f1 = (v: number) => v.toFixed(1);

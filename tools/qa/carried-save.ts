@@ -9,10 +9,14 @@ import { validateSave } from '../../src/sim/progression/Save';
 import { provenance } from './accept/probe';
 import { atomicJson } from './accept/output';
 import { isLevelId } from '../../src/sim/level/levelRegistry';
+import { previousLevel } from '../../src/sim/level/level';
+import { carriedSaveProducerTool } from './acceptance/carriedSaveArtifact';
 
-const [sourceLevel, target, consumer] = process.argv.slice(2);
-if (!isLevelId(sourceLevel) || !isLevelId(target) || !isLevelId(consumer))
-  throw new Error('Usage: carried-save.ts <source-level> <through-level> <consumer-level>');
+const [consumer] = process.argv.slice(2);
+if (process.argv.slice(2).length !== 1 || !isLevelId(consumer)) throw new Error('Usage: carried-save.ts <consumer-level>');
+const target = previousLevel(consumer);
+const sourceLevel = target && previousLevel(target);
+if (!target || !sourceLevel) throw new Error(`${consumer} has no carried-save predecessor chain`);
 
 const identity = provenance(undefined, consumer), rows = [];
 for (const tier of ['low', 'high'] as const) {
@@ -56,7 +60,7 @@ for (const tier of ['low', 'high'] as const) {
 atomicJson(`docs/reports/fix51-r10c/${target}-carried-save-provenance.json`, {
   ...identity,
   toolSha256: createHash('sha256')
-    .update(readFileSync(new URL(import.meta.url)))
+    .update(readFileSync(carriedSaveProducerTool))
     .digest('hex'),
   method:
     `Starts from the ${sourceLevel} hand-over preset and completes ${sourceLevel} and ${target} with ordinary native policies and production completeCampaignLevel. ${consumer} consumes the resulting artifact; no invented roster or actor relocation.`,

@@ -23,6 +23,11 @@ export function isLevelId(id: unknown): id is LevelId {
   return typeof id === 'string' && (levelIds as readonly string[]).includes(id);
 }
 
+export function parseLevelId(id: unknown): LevelId {
+  if (!isLevelId(id)) throw new Error(`Unknown level id: ${String(id)}`);
+  return id;
+}
+
 /** Every registered level package (in level order). */
 export function levelPackages(): CampaignOrder<LevelPackage> {
   if (!packages) throw new Error('level registry not installed: import src/levels/install first');
@@ -36,13 +41,19 @@ export function levelPackage<const Id extends LevelId>(id: Id | null | undefined
   return packages[id] as LevelPackage<Id>;
 }
 
+/** Validate an untrusted or widened id before resolving its package. */
+export function levelPackageOf(id: string | null | undefined): LevelPackage | undefined {
+  return isLevelId(id) ? levelPackage(id) : undefined;
+}
+
 /** Resolve a declared single-supplier package member for one of its declared readers. */
 export function declaredSupplier<K extends keyof typeof levelSeams.packageMembers>(member: K, reader: LevelId): LevelPackage[K] | undefined {
   const seam = levelSeams.packageMembers[member];
+  const readers: readonly number[] | undefined = 'readingLevels' in seam ? seam.readingLevels : undefined;
+  if (readers && !readers.includes(levelNumber(reader))) return undefined;
   const suppliers = levelPackages().filter(candidate => candidate[member] !== undefined);
   if (suppliers.length !== 1) throw new Error(`Expected exactly one ${String(member)} supplier; found ${suppliers.length}`);
   const owners: readonly number[] = seam.levels;
   if (!owners.includes(levelNumber(suppliers[0].id))) throw new Error(`Undeclared ${String(member)} supplier: ${suppliers[0].id}`);
-  const readers: readonly number[] | undefined = 'readingLevels' in seam ? seam.readingLevels : undefined;
-  return (readers?.includes(levelNumber(reader)) ? suppliers[0][member] : undefined) as LevelPackage[K] | undefined;
+  return suppliers[0][member] as LevelPackage[K] | undefined;
 }

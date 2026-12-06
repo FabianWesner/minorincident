@@ -9,6 +9,8 @@ test('architecture guards share one memoized TypeScript program and parsed sourc
   const source = architectureSourceFile('src/sim/level/levelRules.ts');
   expect(architectureProgram()).toBe(program);
   expect(source).toBe(program.getSourceFile(resolve('src/sim/level/levelRules.ts')));
+  const workerHeapBytes = process.memoryUsage().heapUsed;
+  expect(workerHeapBytes, 'one architecture worker stays below the reviewed 3.6 GB memory budget').toBeLessThan(3.6 * 1024 ** 3);
 });
 
 test('the sim import graph never reaches renderer, UI, debug or DOM code (Three math, synchronous save codecs and Rapier)', () => {
