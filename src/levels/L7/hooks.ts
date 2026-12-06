@@ -1,4 +1,3 @@
-import type { AftermathLayoutContext } from '../../sim/district/layoutGeometryStrategy';
 import { evacuationRescue } from './allyTactics';
 /** Level 7 decisions inside the shared systems (LevelSimHooks in src/sim/level/level.ts). */
 import type { LevelSimHooks } from '../../sim/level/level';
@@ -13,7 +12,7 @@ import { followingTravel } from '../../sim/followers/motionStrategy';
 
 export const level7Hooks: LevelSimHooks = {
   infected: { focusDecision: (_world, _actor, _target, phase) => (phase === 'notice' ? true : undefined) },
-  layout: { geometry: { prepareWithAftermath: (layouts, context: AftermathLayoutContext) => {
+  layout: { geometry: { prepareWithAftermath: (layouts, context) => {
     return levelSevenLayouts(layouts, context.aftermathLayout);
   } }, decor: { placements: northgateDecor } },
   /** The evacuation detail rescues a grabbed following evacuee before its Alpha target. */

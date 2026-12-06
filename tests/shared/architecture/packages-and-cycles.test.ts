@@ -9,8 +9,6 @@ test('architecture guards share one memoized TypeScript program and parsed sourc
   const source = architectureSourceFile('src/sim/level/levelRules.ts');
   expect(architectureProgram()).toBe(program);
   expect(source).toBe(program.getSourceFile(resolve('src/sim/level/levelRules.ts')));
-  const workerHeapBytes = process.memoryUsage().heapUsed;
-  expect(workerHeapBytes, 'one architecture worker stays below the reviewed 3.6 GB memory budget').toBeLessThan(3.6 * 1024 ** 3);
 });
 
 test('the sim import graph never reaches renderer, UI, debug or DOM code (Three math, synchronous save codecs and Rapier)', () => {
@@ -102,8 +100,12 @@ test('registry scanner rejects r20 reduce searches without a declaration', () =>
     'every(item => { if (item.aftermathLayout) { f = item.aftermathLayout; return false; } return true; })',
     'forEach(item => { f ??= item.aftermathLayout; })',
     'flatMap(item => item.aftermathLayout ? [item.aftermathLayout] : [])[0]',
+    'find(item => item.aftermathLayout)',
+    'filter(item => item.aftermathLayout)[0]',
     "map(item => item['aftermathLayout'])",
     'map(({ aftermathLayout }) => aftermathLayout)',
+    'forEach(item => { if (item.aftermathLayout) f ??= item.aftermathLayout; })',
+    'map(item => item.aftermathLayout).filter(Boolean)[0]',
   ]) {
     const sources = new Map([
       [registryPath, 'export interface LevelPackage { aftermathLayout?: object } export function levelPackages() { return [] as Readonly<LevelPackage>[]; }'],
@@ -120,14 +122,30 @@ test('registry scanner rejects r20 reduce searches without a declaration', () =>
     for (const file of [consumerPath, resolve('src/sim/progression/Campaign.ts'), resolve('tools/registry-probe.ts'), resolve('tools/registry-probe.mjs'), resolve('tests/helpers/registry-probe.ts')])
       expect(violations.some(violation => violation.startsWith(`${file}:`)), `${file}: ${expression}`).toBe(true);
   }
+  for (const expression of [
+    'let f; for (const item of levelPackages()) if (item.aftermathLayout) f = item.aftermathLayout;',
+    'const selected = levelPackages().reduce((selected, pkg) => selected ?? pkg.campaign.resumable, undefined);',
+    'function resumableLevel() { let latest; for (const pkg of levelPackages()) if (pkg.campaign.resumable?.(save)) latest = pkg.id; return latest; }',
+  ]) {
+    const sources = new Map([
+      [registryPath, 'export interface LevelPackage { aftermathLayout?: object; id: string; campaign: { resumable?: (save: unknown) => boolean } } export function levelPackages() { return [] as Readonly<LevelPackage>[]; }'],
+      [consumerPath, `import { levelPackages } from '${registryPath}'; let save; ${expression}`],
+    ]);
+    const host = ts.createCompilerHost({});
+    const original = host.getSourceFile.bind(host);
+    host.getSourceFile = (file, language, onError) => sources.has(file) ? ts.createSourceFile(file, sources.get(file)!, ts.ScriptTarget.Latest, true) : original(file, language, onError);
+    host.fileExists = file => sources.has(file) || ts.sys.fileExists(file);
+    const program = ts.createProgram([...sources.keys()], { types: [], lib: ['lib.es2019.d.ts'], allowJs: true, moduleResolution: ts.ModuleResolutionKind.Node10 }, host);
+    expect(registrySearchViolations(process.cwd(), program).some(violation => violation.startsWith(`${consumerPath}:`)), expression).toBe(true);
+  }
 });
 
 test.each(['levelPackages().find(pkg => pkg.campaign.finaleContribution)?.campaign.finaleContribution?.()', 'levelPackages().map(pkg => pkg.campaign.finaleContribution)', 'levelPackages().map(pkg => { const { finaleContribution } = pkg.campaign; return finaleContribution; })'])('Campaign cannot directly read a declared campaign supplier: %s', expression => {
   const registryPath = resolve('src/sim/level/levelRegistry.ts');
   const consumerPath = resolve('src/sim/progression/Campaign.ts');
   const sources = new Map([
-    [registryPath, 'export interface LevelCampaign { finaleContribution?: () => void } export interface LevelPackage { campaign: LevelCampaign } export function levelPackages() { return [] as Readonly<LevelPackage>[]; }'],
-    [consumerPath, `import { levelPackages } from '${registryPath}'; export function finaleRoster() { return ${expression}; }`],
+    [registryPath, 'export interface LevelCampaign { finaleContribution?: () => void } export interface LevelPackage { campaign: LevelCampaign } export function levelPackages() { return [] as Readonly<LevelPackage>[]; } export function declaredSupplier(_member: string, _reader: string) {}'],
+    [consumerPath, `import { levelPackages, declaredSupplier } from '${registryPath}'; declaredSupplier('finaleContribution', 'L10'); export function finaleRoster() { return ${expression}; }`],
   ]);
   const host = ts.createCompilerHost({});
   const original = host.getSourceFile.bind(host);

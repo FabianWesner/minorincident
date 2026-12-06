@@ -18,9 +18,13 @@ test('runtime owner value defaults and unattributable write shapes have negative
 });
 
 test('declared level seams are discovered on their real events and public commands', () => {
+  for (const [name, fold] of Object.entries(levelSeams.campaignFolds)) {
+    expect(fold.policy.trim().length, `${name} fold policy`).toBeGreaterThan(10);
+    expect(fold.reason.trim().length, `${name} fold reason`).toBeGreaterThan(20);
+  }
   const discovered = levelSeamOwners();
   for (const [kind, entries] of Object.entries(levelSeams)) {
-    if (kind === 'sceneReferences') continue;
+    if (kind === 'sceneReferences' || kind === 'campaignFolds') continue;
     if (kind === 'campaignEntries') {
       for (const [name, seam] of Object.entries(levelSeams.campaignEntries)) {
         expect(seam.sourceLevel, `${name} source`).toBeGreaterThanOrEqual(1);
@@ -37,7 +41,7 @@ test('declared level seams are discovered on their real events and public comman
         expect(seam.members, `${field} key matches a declared member`).toContain(field.split('.').at(-1));
         expect(seam.declaringLevel, `${field} declaring level`).toBeGreaterThanOrEqual(1);
         expect(seam.declaringLevel, `${field} declaring level`).toBeLessThanOrEqual(lastLevelNumber);
-        expect([...seam.readingLevels, ...seam.writingLevels].every(level => Number.isInteger(level) && level >= 1 && level <= lastLevelNumber), `${field} access levels`).toBe(true);
+        expect([...seam.readingLevels, ...seam.writingLevels].every(level => typeof level === 'number' ? Number.isInteger(level) && level >= 1 && level <= lastLevelNumber : /^L([1-9]|10)$/.test(level)), `${field} access levels`).toBe(true);
         expect(seam.reason.trim().length, `${field} reason`).toBeGreaterThan(20);
         expect(seam.reason, `${field} reason is one line`).not.toMatch(/[\r\n]/);
       }
@@ -142,6 +146,68 @@ test('shared preparation events and claims go through ClaimPoint', () => {
   expect(handRolledClaimSlots(process.cwd(), architectureProgram()), 'hand-rolled claim slots').toEqual([]);
 });
 
+function assertCampaignMemberReaders(
+  program: ts.Program,
+  checker: ts.TypeChecker,
+  type: ts.Type,
+  contract: typeof levelSeams.controllerContracts.LevelCampaign,
+  owners: Map<string, Set<string>>,
+): void {
+  const singletonDeclarations = new Map<ts.Declaration, string>();
+  for (const property of checker.getPropertiesOfType(type)) {
+    if (owners.get(property.name)?.size === 1 && property.valueDeclaration)
+      singletonDeclarations.set(property.valueDeclaration, property.name);
+  }
+  const singletonNames = new Set(singletonDeclarations.values());
+  const sharedReads = new Set<string>();
+  for (const source of program.getSourceFiles()) {
+    if (source.isDeclarationFile || source.fileName.includes('/node_modules/') || source.fileName.includes('/src/levels/')) continue;
+    function visit(node: ts.Node): void {
+      if (ts.isPropertyAccessExpression(node) && singletonNames.has(node.name.text)) {
+        for (const declaration of checker.getSymbolAtLocation(node.name)?.declarations ?? []) {
+          const member = singletonDeclarations.get(declaration);
+          if (member) sharedReads.add(member);
+        }
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  for (const member of singletonDeclarations.values()) {
+    const sharedRead = sharedReads.has(member);
+    if (sharedRead) {
+      const seam = contract.memberOwners[member as keyof typeof contract.memberOwners];
+      expect('readingLevels' in seam || 'readers' in seam, `single-supplier shared LevelCampaign.${member} declares its readers`).toBe(true);
+    }
+  }
+  for (const [member, seam] of Object.entries(contract.memberOwners)) {
+    if (!('readingLevels' in seam) || seam.readingLevels === 'any') continue;
+    const readers = new Set<string>();
+    let matchedReaderCall = false;
+    for (const source of program.getSourceFiles()) {
+      if (!source.fileName.match(/\/src\/levels\/(L\d+)\//)) continue;
+      function visit(node: ts.Node): void {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+          const args = node.arguments;
+          const isDeclared = node.expression.text === 'declaredSupplier' && ts.isStringLiteral(args[0]) && args[0].text === member;
+          const isRoster = member === 'finaleContribution' && node.expression.text === 'finaleRoster';
+          const reader = args[1];
+          if (isDeclared || isRoster) {
+            matchedReaderCall = true;
+            if (reader && ts.isStringLiteral(reader) && /^L\d+$/.test(reader.text)) readers.add(reader.text);
+          }
+        }
+        ts.forEachChild(node, visit);
+      }
+      visit(source);
+    }
+    if (matchedReaderCall) {
+      const declaredReaders = seam.readingLevels as readonly (number | string)[];
+      expect([...readers].sort(), `LevelCampaign.${member} callers match its declared readers`).toEqual(declaredReaders.map(reader => typeof reader === 'number' ? levelAt(readLevelNumber(reader)!) : reader).sort());
+    }
+  }
+}
+
 test('LevelController vehicle surfaces are discovered by type and completely declared', () => {
   const program = architectureProgram();
   const checker = program.getTypeChecker();
@@ -182,12 +248,17 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
       expect(templateReasons.some(pattern => pattern.test(seam.reason)), `${name}.${member} reason is specific`).toBe(false);
       assertOwnerSet([...(owners.get(member) ?? [])], seam.levels, `${name}.${member} owners`);
     }
+    if (name === 'LevelCampaign') assertCampaignMemberReaders(program, checker, type, levelSeams.controllerContracts.LevelCampaign, owners);
     if (name === 'LevelController') {
       const nested = controllerSurfaces(checker, type).filter(path => path.includes('.'));
       const expectedNested = Object.keys(levelSeams.vehiclePort).map(member => `vehicles.${member}`);
       expect(nested, `${name} nested callable surfaces are completely declared`).toEqual(expectedNested.sort());
     }
   }
+  expect(
+    seamLevelLabels(levelSeams.hooks['hooks.layout.geometry.prepareWithAftermath'].levels),
+    'aftermath layout readers are declared by the supplier seam',
+  ).toEqual(seamLevelLabels(levelSeams.packageMembers.aftermathLayout.readingLevels));
   const controller = contractFile.statements.find(node => isInterfaceDeclaration(node) && node.name.text === 'LevelController');
   if (!controller || !isInterfaceDeclaration(controller)) throw new Error('LevelController contract missing');
   const vehicles =

@@ -1,5 +1,6 @@
 /** Level 10's campaign preset (`LevelCampaign.preset`). */
-import { declaredCampaignEntry, enterLevel } from '../../sim/progression/Campaign';
+import { enterLevel } from '../../sim/progression/campaignBoundary';
+import { declaredCampaignEntry } from '../../sim/progression/Campaign';
 import { catalog } from '../../data/actions/catalog';
 
 /** The campaign at the start of this level: the crossing's hand-over committed. The crash loses every non-ability weapon (the

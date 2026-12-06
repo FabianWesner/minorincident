@@ -1,6 +1,6 @@
 import type { EntitySnapshot } from '../../sim/world/types';
 import { foldLegacyHandover } from '../../sim/progression/legacyHandover';
-import { enterLevelRecord, recordAtPreviousBoundary, recordCompletedAt } from '../../sim/progression/Campaign';
+import { boundaryOf, enterLevel } from '../../sim/progression/campaignBoundary';
 
 declare module '../../sim/progression/Campaign' {
   interface CampaignLevelRecords { l7Companion?: EntitySnapshot }
@@ -12,7 +12,7 @@ declare module '../../sim/missions/types' {
 
 /** Move the legacy L7 exit group and companion out of results into L7's campaign records. */
 export function migrateL7SaveRecord(raw: Record<string, unknown>): Record<string, unknown> {
-  const folded = foldLegacyHandover(raw, 'L7', 'l7EscapedSurvivors', recordCompletedAt(raw, 'L7'));
+  const folded = foldLegacyHandover(raw, 'L7', 'l7EscapedSurvivors', boundaryOf(raw, 'L7') === 'completed');
   const results = folded.results;
   const all = results && typeof results === 'object' && !Array.isArray(results) ? results as Record<string, unknown> : undefined;
   const legacy = all?.L7;
@@ -20,7 +20,7 @@ export function migrateL7SaveRecord(raw: Record<string, unknown>): Record<string
   const companion = result?.companion;
   if (result?.companion !== undefined) delete result.companion;
   const migrated: Record<string, unknown> = { ...folded };
-  if (recordAtPreviousBoundary(raw, 'L7')) enterLevelRecord(migrated, 'L7');
+  if (boundaryOf(raw, 'L7') === 'entering') enterLevel(migrated, 'L7');
   if (companion !== undefined && raw.l7Companion === undefined) migrated.l7Companion = companion;
   if (companion !== undefined && result && all)
     migrated.results = { ...all, L7: result };

@@ -24,4 +24,10 @@ test('supplier resolution rejects zero and multiple suppliers and delivers only 
   expect(prepareWithAftermath).toHaveBeenLastCalledWith([], { carry: null, aftermathLayout: supplier });
   prepareLevelLayouts('L5', []);
   expect(prepare).toHaveBeenLastCalledWith([], { carry: null });
+  registerLevels(Object.fromEntries(levelIds.map(id => [id, {
+    id,
+    ...(id === 'L5' ? { aftermathLayout: supplier } : {}),
+    ...(id === 'L6' ? { hooks: { layout: { geometry: { prepareWithAftermath } } } } : {}),
+  }])) as unknown as Parameters<typeof registerLevels>[0]);
+  expect(() => prepareLevelLayouts('L6', [])).toThrow('Missing declared aftermathLayout reader for L6');
 });
