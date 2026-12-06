@@ -4,7 +4,7 @@ import { armedEntryRack } from '../../data/armedEntryRack';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { declaredSupplier, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
-import { levelAt, levelNumber, readLevelNumber, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
+import { levelAt, levelNumber, readLevelNumber, writeLevelNumber, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
 import { levelSeams } from '../level/seams';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
@@ -106,6 +106,11 @@ export function newCampaign(character: SurvivorVariant = 'female', seed = 1): Ca
 export function campaignStartLevel(): LevelId {
   return levelAt(newCampaign().unlockedLevel)!;
 }
+/** Exact successor relation, including replay after the finale. */
+export function isForwardCompletion(save: Pick<CampaignSave, 'completedLevels'>, ownId: LevelId): boolean {
+  return save.completedLevels === previousLevelNumber(levelNumber(ownId));
+}
+
 /** A fresh QA or debug start at the requested level, using the level package's own campaign policy. */
 export function startCampaign(level: LevelId, seed = 1): CampaignSave {
   return levelPackage(level)?.campaign.preset?.() ?? newCampaign('female', seed);
@@ -143,9 +148,9 @@ export function validRacks(save: CampaignSave, racks: CampaignSave['racks'], lev
   );
 }
 export function meetsPrerequisite(save: Pick<CampaignSave, 'pending' | 'completedLevels' | 'upgrades' | 'ownedActions'>, id: string): boolean {
-  return id.startsWith('level.')
-    ? (save.pending?.level ?? save.completedLevels) >= Number(id.at(-1))
-    : save.upgrades.includes(id) || save.ownedActions.includes(id);
+  if (!id.startsWith('level.')) return save.upgrades.includes(id) || save.ownedActions.includes(id);
+  const required = readLevelNumber(Number(id.at(-1)));
+  return required !== undefined && (save.pending?.level ?? save.completedLevels) >= required;
 }
 export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
   return (
@@ -157,7 +162,7 @@ export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
 }
 /** Save-seeded weighted sampling without replacement, isolated from combat RNG. */
 export function offer(save: CampaignSave, level: LevelNumber = nextLevelNumber(save.completedLevels)): string[] {
-  const rng = new Rng(save.seed, `upgrade-offer-${level}`),
+  const rng = new Rng(save.seed, `upgrade-offer-${writeLevelNumber(level)}`),
     pool = Object.values(upgrades).filter(d => eligible(save, d)),
     cards: string[] = [];
   while (cards.length < 3) {
@@ -228,7 +233,7 @@ export function rewardLevels(): LevelNumber[] {
 export function beginRewards(save: CampaignSave, level: LevelId): void {
   const n = levelNumber(level),
     campaign = levelPackage(level)!.campaign;
-  if (save.pending || n !== nextLevelNumber(save.completedLevels) || campaign.directHandover) throw new Error('Rewards unavailable');
+  if (save.pending || !isForwardCompletion(save, level) || campaign.directHandover) throw new Error('Rewards unavailable');
   for (const id of campaign.unlocks ?? []) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
   save.unlockedLevel = save.unlockedLevel > n ? save.unlockedLevel : nextLevelNumber(n);
   save.pending = { level: n, cards: [], phase: 'unlock' };

@@ -15,7 +15,6 @@ import type { SoundArc } from '../presentation/soundArc';
 import type { BaseAlarm } from './BaseAlarm';
 import { levelAudios, levelMusic } from './levelAudio';
 import { presentationOf, levelConfig } from '../presentation/levelPresentation';
-import { levelPackageOf } from '../sim/level/levelRegistry';
 
 /** What every cue handler of one event shares: the audio clock, the source entity and the sound position. */
 interface CueContext {
@@ -418,7 +417,7 @@ export class AudioEventMapper {
         this.host.play('dialogue.radio', { position, lowpass: event.inCar ? 2400 : 20000 }, source);
         return true;
       }
-      const warped = levelConfig(levelPackageOf(event.level)).audio.warpedDiegetics.includes(event.kind);
+      const warped = levelConfig(this.host.world.level).audio.warpedDiegetics.includes(event.kind);
       this.host.loop(
         key,
         `diegetic.${event.kind}${warped ? '.warped' : ''}`,
@@ -430,8 +429,7 @@ export class AudioEventMapper {
     if (event.type === 'dialogue' || event.type === 'dialogue.line') {
       const duration = 'duration' in event ? (event.duration ?? 3) : 3;
       this.host.graph.duck('radio', t, duration);
-      const level = this.host.level();
-      const quietDb = levelConfig(levelPackageOf(level)).audio.quietDb;
+      const quietDb = levelConfig(this.host.world.level).audio.quietDb;
       this.host.play('dialogue.radio', { position, gain: quietDb !== undefined ? dbGain(quietDb) : 1 });
       this.host.caption(event.text, position, duration);
       return true;

@@ -1,7 +1,7 @@
 import type { SimWorld } from '../root/SimWorld';
 import { missionStats, type MissionResult } from '../missions/types';
 import { levelPackage } from '../level/levelRegistry';
-import { autoRewards, carriedRackMax, type CampaignSave } from './Campaign';
+import { autoRewards, carriedRackMax, isForwardCompletion, type CampaignSave } from './Campaign';
 import { nextLevelNumber, levelNumber, type LevelId } from '../level/level';
 import { heldAction } from './selection';
 import { actionTraits } from '../../data/actions/catalog';
@@ -12,8 +12,10 @@ export function completeCampaignLevel(save: CampaignSave, level: LevelId, result
   const campaign = levelPackage(level)?.campaign,
     n = levelNumber(level);
   campaign?.recordCompletion?.(save, result, world);
-  if (n === nextLevelNumber(save.completedLevels) && result.escapedSurvivors !== undefined)
-    save.arrivingGroup = { from: level, survivors: structuredClone(result.escapedSurvivors) };
+  if (isForwardCompletion(save, level)) {
+    if (result.escapedSurvivors !== undefined)
+      save.arrivingGroup = { from: level, survivors: structuredClone(result.escapedSurvivors) };
+  }
   save.results ??= {};
   const stats: MissionResult = {
     ...missionStats(result),
@@ -24,7 +26,7 @@ export function completeCampaignLevel(save: CampaignSave, level: LevelId, result
   if (held) save.selectedAction = heldAction(held);
   if (campaign?.completed?.(save, world)) return;
   const holding = held ? { LEFT: held.LEFT.rack.map(s => s.id), RIGHT: held.RIGHT.rack.map(s => s.id) } : null;
-  if (n !== nextLevelNumber(save.completedLevels)) {
+  if (!isForwardCompletion(save, level)) {
     if (holding) carry(save, holding, false);
     campaign?.handedOver?.(save);
     return;

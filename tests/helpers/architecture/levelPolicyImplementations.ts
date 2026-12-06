@@ -125,7 +125,7 @@ export function singleLevelLiterals(
       const [, raw] = literal.split(':', 2);
       const expected: unknown =
         literal === 'null' ? null : literal === 'undefined' ? undefined : literal.startsWith('string:') ? raw : Number(raw);
-      const owners = rules.flatMap((rule, index) => {
+      const ownerCandidates = rules.flatMap((rule, index) => {
         const value = path
           .split('.')
           .reduce<unknown>(
@@ -134,8 +134,9 @@ export function singleLevelLiterals(
           );
         return Object.is(value, expected) ? [levelAt(readLevelNumber(index + 1)!)!] : [];
       });
-      if (owners.length === 1 && !allowlist[`rules.${path}=${String(expected)}`] && !allowlist[`rules.${path}`])
-        findings.push(`${path}=${String(expected)} (${owners[0]})`);
+      const candidates = ownerCandidates.values(), owner = candidates.next().value;
+      if (owner && candidates.next().done && !allowlist[`rules.${path}=${String(expected)}`] && !allowlist[`rules.${path}`])
+        findings.push(`${path}=${String(expected)} (${owner})`);
     }
   }
   return findings;

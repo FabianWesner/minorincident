@@ -1,4 +1,4 @@
-import { readLevelNumber, levelNumber, levelIds, levelsAfter, nextLevelNumber, type LevelId } from '../../src/sim/level/level';
+import { readLevelNumber, writeLevelNumber, levelNumber, levelIds, levelsAfter, nextLevelNumber, type LevelId } from '../../src/sim/level/level';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 // Save, load, Continue and the level handovers: one code path carries the courier's arsenal, upgrades and
 // world state through all ten levels. A regression here costs players their weapons (P1 10-20: "I lost the shotgun").
@@ -22,6 +22,7 @@ import {
   arrivingSurvivors,
   debugCampaign,
   finishRewards,
+  isForwardCompletion,
   gearTier,
   newCampaign,
   pickUpgrades,
@@ -145,6 +146,21 @@ test('replaying L6 after L7 preserves the survivor group arriving at L8', () => 
   expect(level8Preset(campaign).arrivingGroup?.survivors).toEqual(l7Group);
 });
 
+test('replaying the final level after completion is not forward completion', () => {
+  const campaign = newCampaign();
+  campaign.completedLevels = levelNumber('L10');
+  campaign.unlockedLevel = levelNumber('L10');
+  const retained = { from: 'L9' as const, survivors: [{ id: 909 }] as never[] };
+  campaign.arrivingGroup = structuredClone(retained);
+  expect(isForwardCompletion(campaign, 'L10')).toBe(false);
+  completeCampaignLevel(campaign, 'L10', {
+    time: 1, kills: 0, knockdowns: 0, damage: 0, deaths: 0, rescued: 0, optionalObjectives: [],
+    escapedSurvivors: [{ id: 1010 }],
+  } as never, fakeWorld(campaign.racks));
+  expect(campaign.completedLevels).toBe(levelNumber('L10'));
+  expect(campaign.arrivingGroup).toEqual(retained);
+});
+
 test('v3 save migration collapses legacy survivor fields to the group for its completed boundary', () => {
   const fixture = JSON.parse(readFileSync(new URL('../fixtures/campaign-handover/round18-survivor-handover-v3.json', import.meta.url), 'utf8'));
   const migrated = migrate(fixture) as Record<string, unknown>;
@@ -153,7 +169,7 @@ test('v3 save migration collapses legacy survivor fields to the group for its co
   expect(migrated).not.toHaveProperty('l7EscapedSurvivors');
   expect(migrated).not.toHaveProperty('l8EscapedSurvivors');
   const legacyUnlock = migrate({ ...preset('L7-default'), version: 3, completedLevels: 6, unlockedLevel: 6 }) as CampaignSave;
-  expect(legacyUnlock.unlockedLevel).toBe(7);
+  expect(legacyUnlock.unlockedLevel).toBe(levelNumber('L7'));
 });
 
 test.each([6, 8, 9, 10])('v3 fixture migration folds shared handedOverSurvivors at completed level %i', completedLevels => {
@@ -175,7 +191,7 @@ test('legacy completed-six resume migration applies the L7 save codec before res
   const fixture = { ...newCampaign(), completedLevels: 6, unlockedLevel: 6, levelResume: { current: {} } };
   const codec = vi.spyOn(levelPackage('L7')!.campaign.saveRecord!, 'migrate');
   const migrated = migrate(fixture) as CampaignSave;
-  expect(migrated.unlockedLevel).toBe(7);
+  expect(migrated.unlockedLevel).toBe(levelNumber('L7'));
   expect(codec).toHaveBeenCalled();
   codec.mockRestore();
   // Only L10 currently owns a resume codec; its resumable predicate claims this legacy record.
@@ -255,7 +271,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   expect(finished.world?.infectionCleared).toBeUndefined();
   expect(finished.levelResume).toBeUndefined();
   expect(finished.l9Crash).toBeUndefined();
-  expect(finished.completedLevels).toBe(10);
+  expect(finished.completedLevels).toBe(levelNumber('L10'));
   const bat = 'weapon.bat',
     axe = 'weapon.fire-axe',
     handgun = 'weapon.handgun',
@@ -327,7 +343,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     expect(validateSave(checkpoint), `${levelId} mid-level checkpoint fixture`).toBe(true);
     let boundary = campaignLoadout(fresh, levelId!);
     for (const save of [progressed, fresh, checkpoint]) {
-      const decoded = decodeSave(JSON.stringify(save));
+      const decoded = decodeSave(encodeSave(save));
       expect(decoded.status, `${levelId} save reload`).toBe('ok');
       const loadout = campaignLoadout(save, levelId!);
       expect(weapons(loadout), `${levelId} ${save === fresh ? 'fresh handover' : 'finished L10 save'}`).toEqual(
@@ -826,7 +842,7 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
   completeCampaignLevel(stale, 'L8', result, fakeWorld(stale.racks, rocket));
   expect([...stale.racks.LEFT, ...stale.racks.RIGHT, ...stale.ownedActions, stale.selectedAction]).not.toContain(rocket);
   expect(validateSave(stale)).toBe(true);
-  expect(decodeSave(JSON.stringify(stale)).status).toBe('ok');
+  expect(decodeSave(encodeSave(stale)).status).toBe('ok');
   expect([...preset('L9-default').racks.RIGHT, ...preset('L9-default').ownedActions]).not.toContain(rocket);
   expect(cureHangarWeapons).toContain(rocket);
   const world = await loadLevel('L8', 1, preset('L8-default'), 0, { quality: 'low' }),
@@ -855,7 +871,7 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
 
 test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and storage errors fail safely', () => {
   const oldWeapons = {
-    ...newCampaign(),
+    ...JSON.parse(encodeSave(newCampaign())),
     version: 1,
     racks: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.nail-gun', 'weapon.army-mg', 'weapon.flashbang'] },
     ownedActions: [
@@ -887,20 +903,22 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
       expect(campaignLoadout(save, 'L6').RIGHT, 'default L6 retains the actual L5 shotgun handover').toContain('weapon.shotgun');
     }
     expect(validateSave(save), `${levelId}`).toBe(true);
-    expect(decodeSave(JSON.stringify(save)), `${levelId}`).toEqual({ status: 'ok', save });
-    const legacy = { ...save, settings: { ...save.settings, controlMode: 'obsolete-value' } };
+    expect(decodeSave(encodeSave(save)), `${levelId}`).toEqual({ status: 'ok', save });
+    const stored = JSON.parse(encodeSave(save)) as CampaignSave;
+    const legacy = { ...stored, settings: { ...stored.settings, controlMode: 'obsolete-value' } };
     const decodedLegacy = decodeSave(JSON.stringify(legacy));
     expect(decodedLegacy.status, `${levelId} legacy control setting`).toBe('ok');
     if (decodedLegacy.status === 'ok') expect(decodedLegacy.save.settings).not.toHaveProperty('controlMode');
     expect(save.unlockedLevel, `${levelId}`).toBe(level);
   }
   const save = preset('L5-default');
-  const { unlockedLevel, ...rest } = save;
+  const storedSave = JSON.parse(encodeSave(save)) as CampaignSave;
+  const { unlockedLevel, ...rest } = storedSave;
   expect(decodeSave(JSON.stringify({ ...rest, version: 0, level: unlockedLevel }))).toEqual({ status: 'ok', save });
-  const completedSix = preset('L7-default');
+  const completedSix = JSON.parse(encodeSave(preset('L7-default'))) as CampaignSave;
   const migratedSix = decodeSave(JSON.stringify({ ...completedSix, version: 3, unlockedLevel: 6 }));
   expect(migratedSix.status).toBe('ok');
-  if (migratedSix.status === 'ok') expect(migratedSix.save.unlockedLevel).toBe(7);
+  if (migratedSix.status === 'ok') expect(migratedSix.save.unlockedLevel).toBe(levelNumber('L7'));
   for (const data of [
     '{',
     'null',
@@ -937,7 +955,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   });
   expect(store.write(save)).toBe(true);
   expect(store.load()).toEqual({ status: 'ok', save });
-  expect(encodeSave(save)).toBe(JSON.stringify(save));
+  expect(encodeSave(save)).toBe(JSON.stringify(JSON.parse(encodeSave(save))));
   const large = preset('L10-default');
   large.usage['weapon.rotary-minigun'] = 204;
   expect(validateSave(large), 'mounted gun usage is known without granting a carried weapon').toBe(true);
@@ -960,7 +978,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   // copies it onto the live world at every level boundary.
   const fresh = newCampaign('female', 1);
   expect(validateSave(fresh), 'a save without the field (pre-s178) stays valid').toBe(true);
-  const decodedFresh = decodeSave(JSON.stringify(fresh));
+  const decodedFresh = decodeSave(encodeSave(fresh));
   expect(decodedFresh.status).toBe('ok');
   if (decodedFresh.status === 'ok') expect(decodedFresh.save.difficulty).toBeUndefined();
   const hard: CampaignSave = { ...fresh, difficulty: 'hard' };
@@ -1008,7 +1026,8 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   expect(compact.startsWith('minor-incident.checkpoint1:')).toBe(true);
   const { levelResume, ...campaign } = cure;
   const { current, checkpoint: retry, ...view } = levelResume!;
-  expect(compact).toBe(`minor-incident.checkpoint1:[${JSON.stringify(campaign)},${JSON.stringify(view)},${JSON.stringify(current)}]`);
+  const storedCampaign = { ...campaign, completedLevels: writeLevelNumber(campaign.completedLevels), unlockedLevel: writeLevelNumber(campaign.unlockedLevel) };
+  expect(compact).toBe(`minor-incident.checkpoint1:[${JSON.stringify(storedCampaign)},${JSON.stringify(view)},${JSON.stringify(current)}]`);
   expect(retry).toEqual(current);
   expect(store.load()).toEqual({ status: 'ok', save: cure });
   // A checkpoint event can export one detached snapshot as both records.
@@ -1288,7 +1307,7 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
   expect(save.racks).toEqual({ LEFT: ['weapon.fists'], RIGHT: ['weapon.fists'] });
   expect(save.selectedAction).toBe('weapon.fists');
   expect(save.ownedActions.filter(id => catalog[id].category !== 'ability')).toEqual(['weapon.fists']);
-  expect([save.completedLevels, save.unlockedLevel]).toEqual([9, 10]);
+  expect([save.completedLevels, save.unlockedLevel]).toEqual([levelNumber('L9'), levelNumber('L10')]);
   expect([save.transport, save.pending, save.l9Crash], 'transport and L9 state are removed').toEqual([undefined, undefined, undefined]);
   expect(
     [projectiles.length, removed, world.systems.progression.pickups],
@@ -1305,7 +1324,7 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
   expect(player.health.current).toBe(5);
   expect(healthAfter).toBe(100);
 
-  const continued = decodeSave(JSON.stringify(save));
+  const continued = decodeSave(encodeSave(save));
   expect(continued.status, 'Continue loads the committed save').toBe('ok');
   expect((continued as { save: CampaignSave }).save.crossingHandover).toEqual(save.crossingHandover);
   expect(validateSave(save)).toBe(true);
@@ -1322,7 +1341,7 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
   completeCampaignLevel(save, 'L8', result, fakeWorld(save.racks, 'weapon.fire-axe'));
   expect(save.transport).toBeUndefined();
   expect(validateSave(save)).toBe(true);
-  expect(decodeSave(JSON.stringify(save)).status).toBe('ok');
+  expect(decodeSave(encodeSave(save)).status).toBe('ok');
   const preCrashReplay = preset('L9-default');
   const floorTransport = structuredClone(transport) as { vehicle: { health: { current: number }; vehicle: { floor?: boolean } }; occupants: unknown[] };
   floorTransport.vehicle.health = { ...floorTransport.vehicle.health, current: 0 };
@@ -1337,7 +1356,7 @@ test('crossing handover: needs the finished ending, commits once, drops weapons 
   expect(validTransport(floorTransport), 'negative health is never admitted').toBe(false);
   expect(recordL8Transport(preCrashReplay, transport)).toBe(true);
   completeCampaignLevel(preCrashReplay, 'L8', result, fakeWorld(preCrashReplay.racks, 'weapon.fire-axe'));
-  expect(decodeSave(JSON.stringify(preCrashReplay)).status).toBe('ok');
+  expect(decodeSave(encodeSave(preCrashReplay)).status).toBe('ok');
 });
 
 test('rewards: a saved reward screen round-trips at each phase and cannot be claimed twice; gear tiers follow the default path', () => {
@@ -1522,7 +1541,7 @@ test('save migration: a saved infected human brain (`infected.l1`) loads as `inf
 
 test('old L4 actor state survives save decode and a subsequent save round trip under its level actor key', () => {
   const old = {
-    ...preset('L4-default'),
+    ...JSON.parse(encodeSave(preset('L4-default'))),
     version: 2,
     unlockedLevel: 4,
     shelterEntry: { x: 1.25, z: -4, yaw: 0.75 },

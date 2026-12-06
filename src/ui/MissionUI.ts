@@ -1,5 +1,4 @@
-import { isLevelId } from '../sim/level/levelRegistry';
-import { nextLevel } from '../sim/level/level';
+import { nextLevelOf } from '../sim/level/levelRegistry';
 import { devicePrompt } from './devicePrompt';
 import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
 import { checkpointName, presentationOf } from '../presentation/levelPresentation';
@@ -217,7 +216,7 @@ export class MissionUI {
     this.phase = state.phase;
     const presentation = presentationOf(mission.world).objective;
     const card = presentation?.resultCard?.(mission);
-    const last = !!card?.campaignEnd && !(isLevelId(mission.def.id) ? nextLevel(mission.def.id) : undefined);
+    const last = !!card?.campaignEnd && !nextLevelOf(mission.def.id);
     const labels = {
       briefing: ['Mission briefing', mission.def.briefing, 'Begin mission'],
       retry: ['Mission failed', `${state.failure}. Retry from ${checkpointName(mission.world.level, state.checkpoint)}.`, 'Retry'],

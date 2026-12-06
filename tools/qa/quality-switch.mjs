@@ -12,7 +12,7 @@ import { launchBrowser } from '../browser-pool/client.ts';
 
 const origin = process.env.QA_ORIGIN ?? 'http://127.0.0.1:4911';
 const out = process.env.QA_OUT ?? 'test-results/fix51-p1/quality';
-const levels = process.env.QA_LEVELS?.split(',') ?? [...levelIds];
+const levels = process.env.QA_LEVELS?.split(',') ?? levelIds;
 const backends = process.env.QA_BACKENDS?.split(',') ?? ['webgpu', 'webgl'];
 mkdirSync(out, { recursive: true });
 const receipt = {

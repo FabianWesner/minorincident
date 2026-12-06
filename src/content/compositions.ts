@@ -7,6 +7,7 @@ import {
   type LevelComposition,
   type DistrictId,
 } from './districts/types';
+import { sandboxMissionId } from '../core/ids';
 /** Neighbouring district slabs touch at boundaries; all connected roads are available from load. */
 export const districtOrigins: Record<DistrictId, [number, number]> = Object.fromEntries([
   ...districtIds.map((id, i) => [id, [(i % 2) * 56, Math.floor(i / 2) * 56]]),
@@ -20,14 +21,14 @@ export const compositions: Record<string, LevelComposition> = {};
 /** Isolated district compositions for authoring/photo/perf probes; campaign composition stays unchanged. */
 for (const id of districtIds)
   compositions[id] = {
-    id,
+    id: sandboxMissionId(id),
     tier: 0,
     timeOfDay: 'morning',
     districts: [{ id, origin: [0, 0] }],
   };
 /** D-GROVE alone, centred on the origin. `L1` is the campaign level id (NPC/combat install keys on it), `D-GROVE` the isolated probe. */
 compositions[groveDistrictId] = {
-  id: groveDistrictId,
+  id: sandboxMissionId(groveDistrictId),
   tier: 0,
   timeOfDay: 'morning',
   districts: [{ id: groveDistrictId, origin: [0, 0] }],
@@ -60,7 +61,7 @@ compositions.L3 = {
   ],
 };
 compositions[corridorDistrictId] = {
-  id: corridorDistrictId,
+  id: sandboxMissionId(corridorDistrictId),
   tier: 2,
   timeOfDay: 'smoky-afternoon',
   districts: [{ id: corridorDistrictId, origin: [0, 0] }],
@@ -104,16 +105,16 @@ compositions.L5 = {
   ],
 };
 compositions[fairDistrictId] = {
-  id: fairDistrictId,
+  id: sandboxMissionId(fairDistrictId),
   tier: 3,
   timeOfDay: 'clear-afternoon',
   districts: [{ id: fairDistrictId, origin: [0, 0] }],
 };
 /** E25 `night-street` / perf: the town (W0, all blocks powered) at night. */
-compositions['night-street'] = { ...compositions[groveDistrictId], id: 'night-street', timeOfDay: 'night' };
+compositions['night-street'] = { ...compositions[groveDistrictId], id: sandboxMissionId('night-street'), timeOfDay: 'night' };
 /** The retired M1 map (diner, hardware store, gas forecourt): kept only for its geometry/physics regression suites. */
 compositions['L1-M1'] = {
-  id: 'L1-M1',
+  id: sandboxMissionId('L1-M1'),
   tier: 0,
   timeOfDay: 'morning',
   districts: ['D-RES', 'D-MAIN', 'D-SHOP'].map(id => ({ id: id as DistrictId, origin: districtOrigins[id as DistrictId] })),
@@ -138,7 +139,7 @@ compositions.L6 = {
     },
   ],
 };
-compositions['D-SUBWAY'] = { ...compositions.L6, id: 'D-SUBWAY' };
+compositions['D-SUBWAY'] = { ...compositions.L6, id: sandboxMissionId('D-SUBWAY') };
 
 /** Retained Fairhaven W6, shared Northgate exit; D2 adds corridor/bus. */
 compositions.L7 = {
@@ -150,7 +151,7 @@ compositions.L7 = {
 
 /** Isolated greybox; mission registration belongs to the systems/encounter lanes. */
 compositions['D-CROSSING'] = {
-  id: 'D-CROSSING',
+  id: sandboxMissionId('D-CROSSING'),
   tier: 0,
   timeOfDay: 'moonlit-crossing',
   districts: [{ id: 'D-CROSSING', origin: [0, 0] }],
@@ -162,7 +163,7 @@ compositions.L8 = { id: 'L8', tier: 0, timeOfDay: 'zoo-night', districts: [{ id:
 compositions.L9 = { ...compositions['D-CROSSING'], id: 'L9' };
 
 /** Same global crawl-end, now continuing into the streamed cure district. */
-compositions['D-CURE'] = { id: 'D-CURE', tier: 0, timeOfDay: 'night-run', districts: [{ id: 'D-CURE', origin: [0, 0] }] };
+compositions['D-CURE'] = { id: sandboxMissionId('D-CURE'), tier: 0, timeOfDay: 'night-run', districts: [{ id: 'D-CURE', origin: [0, 0] }] };
 compositions.L10 = { ...compositions['D-CURE'], id: 'L10' };
 
 /** Lighting preset of a single-district sandbox composition (`D-*`) by world tier W0..W6. */

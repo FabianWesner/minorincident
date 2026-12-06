@@ -1,5 +1,9 @@
 # Deploy gate (PROD batches)
 
+## Level-position refactor backstop
+
+Run `npm run verify:level-position-offset` when changing campaign-position rules. It runs the campaign/save unit tests and the strict fingerprint halves sequentially with `LEVEL_POSITION_OFFSET=1`; each half must match `tests/fixtures/sim-fingerprint/base.json`. The offset is applied in `src/sim/level/level.ts`, and save decoding/writing translates stable stored boundaries through `readLevelNumber` / `writeLevelNumber`. The gate's in-memory planted absolute-position branch test confirms that its canonical state fingerprint changes when the position shifts.
+
 The orchestrator runs this on `main` before every PROD deploy (PO rules 10-07 / 10-09; long bot batteries are not part of it). Which test lives where: [test strategy](test-strategy.md).
 
 ## `npm run gate`

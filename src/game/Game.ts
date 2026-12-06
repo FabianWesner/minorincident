@@ -33,7 +33,7 @@ import { AudioService } from '../audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
 import { levelAt, levelNumber, nextLevel, type LevelId } from '../sim/level/level';
-import { isLevelId, levelPackage, levelPackageOf } from '../sim/level/levelRegistry';
+import { isLevelId, levelPackage, levelPackageOf, nextLevelOf } from '../sim/level/levelRegistry';
 import type { TelemetrySink } from '../telemetry/sink';
 import { InputSystem } from '../input/InputSystem';
 import { Clock, SIM_FRAME_BUDGET_MS } from '../core/Clock';
@@ -261,11 +261,11 @@ export class Game {
         const level = this.world.level;
         if (level && level.shell?.takeHandOver?.(this.world)) void this.handOver(level.id);
         const mission = this.world.systems.missions,
-          next = mission && this.prefetchedMission !== mission && isLevelId(mission.def.id) ? nextLevel(mission.def.id) : undefined;
+          next = mission && this.prefetchedMission !== mission ? nextLevelOf(mission.def.id) : undefined;
         if (
           mission &&
           next &&
-          (levelPackageOf(mission.def.id)?.shell?.prefetchNextEarly?.(this.world) ||
+          (this.world.level?.shell?.prefetchNextEarly?.(this.world) ||
             ['result', 'progression'].includes(mission.state.phase) ||
             mission.def.finish.some(id => ['active', 'completed'].includes(mission.state.steps[id]?.status ?? '')))
         ) {
@@ -425,7 +425,7 @@ export class Game {
         const warmup = level?.shell?.warmup;
         this.pendingWarmup = warmup && !this.warmed.has(id) ? { id, run: warmup, composition, layouts, seed: opts?.seed ?? 1 } : null;
         const warming = speculative ? undefined : this.warmUp();
-        const nextId = isLevelId(id) ? nextLevel(id) : undefined,
+        const nextId = nextLevelOf(id),
           nextPackage = nextId && levelPackage(nextId);
         const preparing = nextId && nextPackage && nextPackage.shell?.heavyLoad && !opts?.source ? this.prepareNext(nextId) : undefined;
         if (!speculative) this.audio.prefetchLevelBanks();
@@ -668,7 +668,7 @@ export class Game {
     if (!start) return Promise.reject(new Error('No level to restart'));
     this.telemetry?.restarting();
     if (start.campaign) this.campaign = structuredClone(start.campaign);
-    if (levelPackageOf(start.id)?.campaign.resume && this.campaign) delete this.campaign.levelResume;
+    if (this.world.level?.campaign.resume && this.campaign) delete this.campaign.levelResume;
     return this.loadLevel(start.id, { seed: start.seed, tier: start.tier, setup: start.setup, record: !!start.setup });
   }
   async startCampaign(character: SurvivorVariant): Promise<void> {
@@ -771,7 +771,7 @@ export class Game {
       if (event.type !== 'level.completed' || !isLevelId(event.id)) return;
       completeCampaignLevel(save, event.id, event.result, this.world);
       this.saveCampaign();
-      const next = isLevelId(event.id) ? nextLevel(event.id) : undefined;
+      const next = nextLevel(event.id);
       this.completedAt = next && compositions[next] ? { target: next, at: performance.now() } : null;
       if (next && compositions[next]) void prefetchLevel(next, 4, this.quality.tier);
     });

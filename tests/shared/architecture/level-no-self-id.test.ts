@@ -53,7 +53,7 @@ function fixtureLint() {
       } });
       const results = await isolated.lintText(typed, { filePath });
       const compilerErrors = program.getSemanticDiagnostics(program.getSourceFile(filePath)!).filter(diagnostic =>
-        [2305, 2322, 2339, 2345].includes(diagnostic.code) && /LevelNumber|'L1'|"L1"|armedRun|rewardedRun|indexOf|slice|CampaignOrder/.test(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')));
+        [2305, 2322, 2339, 2345, 2724].includes(diagnostic.code) && /LevelNumber|'L1'|"L1"|armedRun|rewardedRun|indexOf|slice|CampaignOrder|levelsAfterFirst/.test(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')));
       results[0].messages.push(...compilerErrors.map(diagnostic => ({
         ruleId: 'typescript', severity: 2 as const, line: 1, column: 1,
         message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
@@ -443,6 +443,27 @@ test('round-22 progress constants fail across comparison, switch, collection and
   }
 });
 
+test('sandbox scenario strings only count as level identity when they match or prefix a LevelId', async () => {
+  const eslint = fixtureLint();
+  const level = path.resolve('src/sim/level/level');
+  const missionTypes = path.resolve('src/sim/missions/types');
+  const prelude = `import type { LevelId } from '${level}';
+    import type { SandboxMissionId } from '${missionTypes}';
+    declare const scenario: LevelId | SandboxMissionId;`;
+  const identity = ['scenario === "L9"', "scenario.startsWith('L1')", "scenario.startsWith('L')"];
+  const sandboxNames = ["scenario === 'smoke-lab'", "scenario.startsWith('blast')", "scenario.startsWith('perf-horde-')"];
+  for (const expression of identity) {
+    const [result] = await eslint.lintText(`${prelude}\n${expression}`, { filePath: 'src/debug/qaSpots.ts' });
+    expect(result.messages.filter(message => message.fatal), expression).toEqual([]);
+    expect(result.messages.some(message => ['level/no-level-identity', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? '')), expression).toBe(true);
+  }
+  for (const expression of sandboxNames) {
+    const [result] = await eslint.lintText(`${prelude}\n${expression}`, { filePath: 'src/debug/qaSpots.ts' });
+    expect(result.messages.filter(message => message.fatal), expression).toEqual([]);
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), expression).toBe(false);
+  }
+});
+
 test.each([
   'src/levels/L9/probe.ts', 'tools/qa/acceptance/levels/L9/probe.ts',
   'tools/qa/acceptance/levels/L9/probe.mjs', 'src/sim/sharedFixture.ts',
@@ -507,4 +528,25 @@ test('level folders use shared boundary helpers instead of deriving positions', 
   const [foreign] = await eslint.lintText(`${prelude}
     const foreign = order.previousLevelNumber(order.levelNumber('L9'));`, { filePath: 'src/levels/L9/probe.ts' });
   expect(foreign.messages.some(message => ['level/no-shared-numeric-level-identity', 'level/no-level-folder-position'].includes(message.ruleId ?? ''))).toBe(true);
+});
+
+
+test('every round-24 reviewer position probe fails in its original surface', async () => {
+  const eslint = fixtureLint();
+  const probes = JSON.parse(readFileSync('tests/fixtures/level-identity/round24-probes.json', 'utf8')) as { file: string; code: string; label?: string }[];
+  for (const probe of probes) {
+    const [result] = await eslint.lintText(probe.code, { filePath: probe.file });
+    expect(result.messages.filter(message => message.fatal), probe.label ?? probe.code).toEqual([]);
+    expect(result.messages.some(message => message.ruleId === 'typescript' || message.ruleId?.startsWith('level/')), `${probe.file}: ${probe.label ?? probe.code}`).toBe(true);
+  }
+});
+
+
+test('only the level installer may import levelRegistry anywhere under src/levels', async () => {
+  const eslint = fixtureLint();
+  const code = `import { registerLevels } from '${path.resolve('src/sim/level/levelRegistry')}';`;
+  for (const filePath of ['src/levels/shared.ts', 'src/levels/L9/probe.ts', 'src/levels/install.ts']) {
+    const [result] = await eslint.lintText(code, { filePath });
+    expect(result.messages.some(message => message.ruleId === 'level/no-level-folder-position'), filePath).toBe(!filePath.endsWith('/install.ts'));
+  }
 });

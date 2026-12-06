@@ -7,7 +7,7 @@ declare module '../../sim/missions/types' {
 
 /** Move the legacy L6 exit group out of results and into L6's handover record. */
 export function migrateL6SaveRecord(raw: Record<string, unknown>): Record<string, unknown> {
-  return foldLegacyHandover(raw, 'L6', 'l6EscapedSurvivors', boundaryOf(raw, 'L6') === 'completed');
+  return foldLegacyHandover(raw, 'L6', 'l6EscapedSurvivors', boundaryOf(raw, 'L6', 'stored') === 'completed');
 }
 
 /** L6 owns the carried group and ensures its actors remain valid civilian snapshots. */

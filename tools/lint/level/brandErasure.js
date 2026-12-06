@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { isCampaignOrder, isLevelNumber, missingTypeInfo } from './levelTypes.js';
 
 export const brandErasureRules = {
     'no-level-number-erasure': {
@@ -7,7 +8,7 @@ export const brandErasureRules = {
         if (context.filename.replaceAll('\\', '/').endsWith('/sim/level/level.ts') || context.filename.replaceAll('\\', '/').endsWith('/sim/level/levelRegistry.ts')) return {};
         const services = context.sourceCode.parserServices;
         const program = services?.program;
-        if (!program) return { Program(node) { context.report({ node, message: 'Level identity rules require TypeScript type information.' }); } };
+        if (!program) return missingTypeInfo(context);
         const checker = program.getTypeChecker();
         const module = program.getSourceFiles().find(source => source.fileName.endsWith('/sim/level/level.ts'));
         const moduleSymbol = module && checker.getSymbolAtLocation(module);
@@ -15,12 +16,7 @@ export const brandErasureRules = {
         const idType = idSymbol && checker.getDeclaredTypeOfSymbol(idSymbol);
         const typed = node => node && services.esTreeNodeToTSNodeMap.get(node);
         const typeOf = node => typed(node) && checker.getTypeAtLocation(typed(node));
-        const branded = type => type?.getProperties().some(property => property.declarations?.some(declaration =>
-          declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
-          ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelNumberBrand')) ?? false;
-        const campaignOrder = type => type?.getProperties().some(property => property.declarations?.some(declaration =>
-          declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
-          ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelOrderBrand')) ?? false;
+        const branded = isLevelNumber, campaignOrder = isCampaignOrder;
         const assertionErasesIdentity = node => {
           const target = typed(node.typeAnnotation);
           if (!target) return false;
@@ -31,18 +27,20 @@ export const brandErasureRules = {
             checker.isTypeAssignableTo(targetType, idType) && checker.isTypeAssignableTo(idType, targetType);
         };
         const report = node => context.report({ node, message: 'LevelNumber must stay branded; use shared campaign boundary helpers.' });
+        const numericTarget = type => (type?.isUnion?.() ? type.types : type ? [type] : [])
+          .some(part => !!(part.flags & ts.TypeFlags.NumberLike));
         const parentTargetIsNumber = node => {
           const contextual = typed(node) && checker.getContextualType(typed(node));
-          if (contextual?.flags & ts.TypeFlags.NumberLike && !branded(contextual)) return true;
+          if (numericTarget(contextual) && !branded(contextual)) return true;
           const parent = node.parent;
-          if (parent?.type === 'VariableDeclarator' && parent.init === node) return typeOf(parent.id)?.flags & ts.TypeFlags.NumberLike && !branded(typeOf(parent.id));
-          if (parent?.type === 'AssignmentExpression' && parent.right === node) return typeOf(parent.left)?.flags & ts.TypeFlags.NumberLike && !branded(typeOf(parent.left));
+          if (parent?.type === 'VariableDeclarator' && parent.init === node) return numericTarget(typeOf(parent.id)) && !branded(typeOf(parent.id));
+          if (parent?.type === 'AssignmentExpression' && parent.right === node) return numericTarget(typeOf(parent.left)) && !branded(typeOf(parent.left));
           if (parent?.type === 'CallExpression' && parent.arguments.includes(node)) {
             const signature = checker.getResolvedSignature(typed(parent));
             const index = parent.arguments.indexOf(node);
             const parameter = signature?.parameters[index];
             const target = parameter && checker.getTypeOfSymbolAtLocation(parameter, typed(parent));
-            return !!target && !!(target.flags & ts.TypeFlags.NumberLike) && !branded(target);
+            return !!target && numericTarget(target) && !branded(target);
           }
           return false;
         };

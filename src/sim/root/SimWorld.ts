@@ -20,10 +20,10 @@ import { Npcs } from '../npc/Npcs';
 import { npcTable } from '../../data/npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
-import { levelPackageOf } from '../level/levelRegistry';
+import { isLevelId, levelPackage } from '../level/levelRegistry';
 import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
 import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../level/level';
-import type { AnyMissionDef } from '../missions/types';
+import { sandboxMissionId, type AnyMissionDef, type SandboxMissionId } from '../missions/types';
 import { Vehicles } from '../vehicles/Vehicles';
 import { runScenarioSetup } from '../world/scenarioSetups';
 import { survivor } from '../../data/survivor';
@@ -144,7 +144,7 @@ export class SimWorld implements Lifecycle {
   trapRescue: TrapRescue | null = null;
   private stopTrapRescue: (() => void) | null = null;
   loadMission(def: AnyMissionDef): Mission {
-    if (!this.level) this.level = levelPackageOf(def.id) ?? null;
+    if (!this.level) this.level = levelPackage(def.id) ?? null;
     const next = new Mission(this, def);
     this.systems.missions?.dispose();
     this.systems.missions = next;
@@ -162,19 +162,19 @@ export class SimWorld implements Lifecycle {
   /** The sim clock starts at 1: tick 0 is never a real stamp, so 0 can mean "unset" in every tick field (src/core/ticks.ts). */
   tick = 1;
   seed = 1;
-  private scenarioName: string | null = null;
+  private scenarioName: LevelId | SandboxMissionId | null = null;
   /**
    * The loaded level package, the one binding through which shared systems read a level (`rules`, `hooks`). It follows
    * `scenario` (loadScenario, loadComposition, and fixtures that pose as a level by setting `scenario`); a sandbox world
    * without a level takes the package of the level mission loaded into it.
    */
   level: LevelPackage | null = null;
-  get scenario(): string | null {
+  get scenario(): LevelId | SandboxMissionId | null {
     return this.scenarioName;
   }
-  set scenario(name: string | null) {
+  set scenario(name: LevelId | SandboxMissionId | null) {
     this.scenarioName = name;
-    this.level = levelPackageOf(name) ?? null;
+    this.level = levelPackage(name) ?? null;
   }
   /** The loaded level's rules, else the defaults of a world without a level. */
   get rules(): LevelRules {
@@ -207,7 +207,7 @@ export class SimWorld implements Lifecycle {
     if (!Number.isSafeInteger(seed)) throw new RangeError('Seed must be a safe integer');
     this.reset();
     this.seed = seed;
-    this.scenario = name;
+    this.scenario = isLevelId(name) ? name : sandboxMissionId(name);
     this.rng = new Rng(seed, 'fixture');
     this.systems.weather = new WeatherSystem(this, seed, definition.weatherTimeline);
     this.events.on('sim.tick', () => this.systems.weather?.update(), TickSlot.weather);
@@ -426,7 +426,7 @@ export class SimWorld implements Lifecycle {
     carriedCompanion?: EntitySnapshot,
     reservedIds?: readonly number[],
   ): void {
-    const pkg = levelPackageOf(composition.id);
+    const pkg = levelPackage(composition.id);
     const rules = rulesOf(pkg);
     const districts = new DistrictWorld(
       composition,

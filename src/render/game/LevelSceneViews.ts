@@ -2,7 +2,6 @@ import type { Object3D } from 'three';
 import type { EntitySnapshot } from '../../sim/world/types';
 /** Level view creation, staged loading, district preparation and story state lifecycle. */
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { isLevelId } from '../../sim/level/levelRegistry';
 import type { LevelView, LevelViewHost, LevelViewRegistry, LevelViews, LevelViewDiagnostics } from '../levelView';
 import { groundTide } from '../GroundTide';
 export class LevelSceneViews {
@@ -17,8 +16,8 @@ export class LevelSceneViews {
   ) {}
   /** The level views of the scenario and the loaded mission (each factory keeps its own guard). */
   private levelViewsFor(): LevelViews[] {
-    const ids = [this.world.scenario, this.world.systems.missions?.def.id].filter((id, i, all) => all.indexOf(id) === i);
-    return ids.flatMap(id => (isLevelId(id) && this.registry[id] ? [this.registry[id]!] : []));
+    const views = this.world.level && this.registry[this.world.level.id];
+    return views ? [views] : [];
   }
   /** The active level's interaction models, if it supplies the declared view seam. */
   interactionObjectFactory() {
