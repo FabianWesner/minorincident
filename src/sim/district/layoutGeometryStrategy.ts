@@ -11,15 +11,14 @@ export interface AftermathLayout {
   readonly shellAssets: readonly string[];
 }
 
-export interface LayoutReaderContext {
-  carry: LevelCarryIn['aftermath'];
-  aftermathLayout: AftermathLayout;
-}
-
 /** @levelStrategy The level's geometry before world assembly. */
 export interface LayoutGeometryStrategy {
-  prepare?(layouts: DistrictLayout[], context: { carry: LevelCarryIn['aftermath']; aftermathLayout?: AftermathLayout }): DistrictLayout[];
+  prepare?: (layouts: DistrictLayout[], context: LayoutContext) => DistrictLayout[];
+  prepareWithAftermath?: (layouts: DistrictLayout[], context: LayoutContext & { aftermathLayout: AftermathLayout }) => DistrictLayout[];
 }
+
+export interface LayoutContext { carry: LevelCarryIn['aftermath']; }
+export interface AftermathLayoutContext extends LayoutContext { aftermathLayout: AftermathLayout; }
 
 /** @levelStrategy Render-only placements owned by a district's packages. */
 export interface LayoutDecorationStrategy {

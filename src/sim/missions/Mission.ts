@@ -10,7 +10,7 @@ import { captureSeams, restoreSeams } from './checkpointSeams';
 import { respawnAtCheckpoint, runOutRule } from './Respawn';
 import { dialogue } from '../../data/dialogue';
 import { actionTraits } from '../../data/actions/catalog';
-import { isLevelId, levelPackage } from '../level/levelRegistry';
+import { levelPackageOf } from '../level/levelRegistry';
 import type { LevelController } from '../level/level';
 import { SimPhase } from '../../core/EventBus';
 import { WorldHumans } from '../ai/Perception';
@@ -66,7 +66,7 @@ export class Mission {
     if (errors.length) throw new Error(errors.join('\n'));
     this.eventKeys = eventTriggerKeys(def);
     // Before MissionState exists: level controllers may only keep references here.
-    this.controller = levelPackage(isLevelId(def.id) ? def.id : undefined)?.createController(this) ?? null;
+    this.controller = levelPackageOf(def.id)?.createController(this) ?? null;
     this.startTick = world.tick;
     this.state = {
       id: def.id,

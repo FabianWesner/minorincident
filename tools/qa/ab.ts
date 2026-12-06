@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
-import type { LevelId } from '../../src/sim/level/level';
+import { parseLevelId } from '../../src/sim/level/levelRegistry';
 import { prepareStop, readyFrame, tour, tourBrowserScript, type TourStop } from './ab-tour';
 import { perceptualDiff } from './ab-metrics';
 
@@ -299,11 +299,12 @@ try {
         const { stop, zoom, id } = variant;
         console.log(`[${side}] ${id}: reaching ${stop.setup ?? stop.checkpoint ?? 'start'}`);
         try {
-          const save = levelQa(stop.level as LevelId).tourData.seedCampaign();
+          const stopLevel = parseLevelId(stop.level);
+          const save = levelQa(stopLevel).tourData.seedCampaign();
           save.settings.quality = 'low';
           save.seed = seed;
           save.character = values.survivor === 'male' ? 'male' : 'female';
-          const routes = levelQa(stop.level as LevelId).tourData.routes(stop);
+          const routes = levelQa(stopLevel).tourData.routes(stop);
           const proof = await page.evaluate(args => window.__qaTour.prepareStop(args), {
             stop,
             seed,
@@ -320,7 +321,7 @@ try {
               ticks: frame ? 36 : 0,
               injection: side === 'candidate' ? values.inject : undefined,
               stopId: stop.id,
-              scriptedNpc: levelQa(stop.level as LevelId).tourData.scriptedNpc(proof),
+              scriptedNpc: levelQa(stopLevel).tourData.scriptedNpc(proof),
             });
             if (state.backend !== 'webgpu' || state.quality !== 'low')
               throw new Error(`Expected WebGPU/low, got ${state.backend}/${state.quality}`);

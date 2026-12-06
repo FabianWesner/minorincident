@@ -273,6 +273,11 @@ export function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker)
     for (const member of checker.getPropertiesOfType(type)) {
       const declaration = member.valueDeclaration ?? member.declarations?.[0];
       if (
+        declaration && ts.isPropertySignature(declaration) && ts.isInterfaceDeclaration(declaration.parent) &&
+        ts.getJSDocTags(declaration.parent).some(tag => tag.tagName.text === 'levelStrategy') &&
+        declaration.type && ts.isFunctionTypeNode(declaration.type)
+      ) continue;
+      if (
         !declaration ||
         declaration.getSourceFile().fileName.includes('/node_modules/') ||
         !declaration.getSourceFile().fileName.includes('/src/')

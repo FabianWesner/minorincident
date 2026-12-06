@@ -1,6 +1,8 @@
 import { levelQa, levelQaPackages, diagnosticPackages } from '../qa/acceptance/levels/registry';
 import { ordinaryVehicleCapture, type VehicleCaptureFactory } from '../qa/acceptance/levels/vehicleCapture';
 import type { LevelId } from '../../src/sim/level/level';
+import { parseLevelId } from '../../src/sim/level/levelRegistry';
+import type { ProgressionPreset } from '../../src/sim/progression/Campaign';
 /** Native campaign contact sampler; run under the browser lock on SCENE_PORT=49xx. */
 /** Native campaign contact sampler; run under the browser lock on SCENE_PORT=49xx. */
 import { execFileSync } from 'node:child_process';
@@ -14,7 +16,7 @@ const modes = diagnosticPackages().flatMap(pkg => pkg.vehicleModes);
 const fixtures = Object.fromEntries(modes.filter(mode => mode.fixture).map(mode => [mode.fixture!, mode.level]));
 const fixture = process.env.REVIEW_FIXTURE;
 if (fixture && !(fixture in fixtures)) throw new Error('Unknown REVIEW_FIXTURE');
-const level = (process.env.REVIEW_LEVEL ?? (fixture ? fixtures[fixture] : modes.find(mode => !mode.fixture)!.level)) as LevelId;
+const level = parseLevelId(process.env.REVIEW_LEVEL ?? (fixture ? fixtures[fixture] : modes.find(mode => !mode.fixture)!.level));
 if (!modes.some(mode => mode.level === level)) throw new Error('Expected L9, L7 or L4');
 if (fixture && fixtures[fixture] !== level) throw new Error('Fixture and level do not match');
 const captures = levelQaPackages().flatMap(qa => (qa.vehicleCapture ? [qa.vehicleCapture] : []));
@@ -62,7 +64,7 @@ try {
     const policies = factories.map(create => create(ordinary()));
     const policy = policies.find(policy => policy.level === level)!;
     const api = window.__SS__!;
-    await api.loadLevel(level, { seed: 1, progression: `${level}-default` });
+    await api.loadLevel(level, { seed: 1, progression: `${level}-default` as ProgressionPreset });
     api.missions.begin();
     api.pause();
     api.cheats.god(true);

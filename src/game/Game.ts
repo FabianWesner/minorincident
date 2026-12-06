@@ -32,8 +32,8 @@ import { createViewQa } from '../debug/viewQa';
 import { AudioService } from '../audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
-import { levelAt, levelIds, levelNumber, nextLevel, type LevelId, type LevelPackage } from '../sim/level/level';
-import { isLevelId, levelPackage } from '../sim/level/levelRegistry';
+import { levelAt, levelNumber, nextLevel, type LevelId, type LevelPackage } from '../sim/level/level';
+import { isLevelId, levelPackage, levelPackageOf } from '../sim/level/levelRegistry';
 import type { TelemetrySink } from '../telemetry/sink';
 import { InputSystem } from '../input/InputSystem';
 import { Clock, SIM_FRAME_BUDGET_MS } from '../core/Clock';
@@ -265,7 +265,7 @@ export class Game {
         if (
           mission &&
           next &&
-          (levelPackage(isLevelId(mission.def.id) ? mission.def.id : undefined)?.shell?.prefetchNextEarly?.(this.world) ||
+          (levelPackageOf(mission.def.id)?.shell?.prefetchNextEarly?.(this.world) ||
             ['result', 'progression'].includes(mission.state.phase) ||
             mission.def.finish.some(id => ['active', 'completed'].includes(mission.state.steps[id]?.status ?? '')))
         ) {
@@ -410,7 +410,7 @@ export class Game {
         return;
       }
       this.speculative = null;
-      const level = levelPackage(isLevelId(id) ? id : undefined),
+      const level = levelPackageOf(id),
         heavy = !!level?.shell?.heavyLoad,
         liveResume = !!level?.campaign.resume;
       // The opaque loading card owns this interval and the game clock is paused.
@@ -649,7 +649,7 @@ export class Game {
   ): void {
     // Scene Lab / test setups are not player runs; the campaign handover's own setup (`record`) is, and a restart repeats it.
     this.levelStart =
-      !perf && !opts?.source && (!opts?.setup || opts.record) && levelIds.includes(id as LevelId)
+        !perf && !opts?.source && (!opts?.setup || opts.record) && isLevelId(id)
         ? {
             id,
             seed: opts?.seed,
@@ -668,7 +668,7 @@ export class Game {
     if (!start) return Promise.reject(new Error('No level to restart'));
     this.telemetry?.restarting();
     if (start.campaign) this.campaign = structuredClone(start.campaign);
-    if (levelPackage(isLevelId(start.id) ? start.id : undefined)?.campaign.resume && this.campaign) delete this.campaign.levelResume;
+    if (levelPackageOf(start.id)?.campaign.resume && this.campaign) delete this.campaign.levelResume;
     return this.loadLevel(start.id, { seed: start.seed, tier: start.tier, setup: start.setup, record: !!start.setup });
   }
   async startCampaign(character: SurvivorVariant): Promise<void> {
@@ -768,8 +768,8 @@ export class Game {
     const save = this.campaign!;
     const autosave = this.world.level?.campaign.autosave;
     this.world.events.on('level.completed', event => {
-      if (event.type !== 'level.completed' || !levelIds.includes(event.id as LevelId)) return;
-      completeCampaignLevel(save, event.id as LevelId, event.result, this.world);
+      if (event.type !== 'level.completed' || !isLevelId(event.id)) return;
+      completeCampaignLevel(save, event.id, event.result, this.world);
       this.saveCampaign();
       const next = isLevelId(event.id) ? nextLevel(event.id) : undefined;
       this.completedAt = next && compositions[next] ? { target: next, at: performance.now() } : null;

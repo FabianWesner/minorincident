@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { globalTargets } from '../../targets';
 import type { RowContext } from '../../../accept/evaluate';
 import { carriedSaveArtifactFor } from '../../carriedSaveArtifact';
+import { carriedSaveArrivalResult, type CarriedArrivalProof, type CarriedProducerProof } from './carriedSaveProof';
 
 export function l7Rows(ctx: RowContext): void {
   corridorProofRows(ctx);
@@ -85,56 +86,24 @@ function arsenalRows(ctx: RowContext): void {
       carriedSave = carriedSaveArtifactFor('L7'),
       producerPath = carriedSave.provenance;
     if (existsSync(proofPath) && existsSync(producerPath)) {
-      const proof = JSON.parse(readFileSync(proofPath, 'utf8')) as {
-        sourceHash: string;
-        observerHash: string;
-        toolSha256: string;
-        rows: {
-          tier: string;
-          expectedIds: number[];
-          initial: { id: number; hp: number; max: number }[];
-          idsMatch: boolean;
-          allFullHealth: boolean;
-          formationTicks: number;
-          samples: number;
-          minimumClearance: number;
-          storyWeapons: string[];
-          nativeStateHash: string;
-          controlHash: string;
-          controlIdentical: boolean;
-        }[];
-      };
-      const producer = JSON.parse(readFileSync(producerPath, 'utf8')) as {
-        sourceHash: string;
-        toolSha256: string;
-        rows: { tier: string; archiveSha256: string; roster: { id: number }[] }[];
-      };
-      const result = proof.rows.find(item => item.tier === receipt.tier),
-        seed = producer.rows.find(item => item.tier === receipt.tier);
+      const proof = JSON.parse(readFileSync(proofPath, 'utf8')) as CarriedArrivalProof;
+      const producer = JSON.parse(readFileSync(producerPath, 'utf8')) as CarriedProducerProof;
       const sha = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
-      const fresh =
-        proof.sourceHash === receipt.sourceHash &&
-        proof.observerHash === receipt.observerHash &&
-        proof.toolSha256 === sha('tools/qa/acceptance/levels/L7/arrival.ts') &&
-        producer.sourceHash === receipt.sourceHash &&
-        producer.toolSha256 === sha(carriedSave.producerTool) &&
-        seed?.archiveSha256 === sha(carriedSave.archive(receipt.tier as 'low' | 'high')) &&
-        result?.nativeStateHash === result?.controlHash &&
-        result?.controlIdentical;
-      if (fresh && result && seed)
+      const evidence = carriedSaveArrivalResult(
+        receipt,
+        proof,
+        producer,
+        sha('tools/qa/acceptance/levels/L7/arrival.ts'),
+        sha(carriedSave.producerTool),
+        sha(carriedSave.archive(receipt.tier as 'low' | 'high')),
+      );
+      if (evidence)
         add(
           'L7-02',
           'actual L6 carried identities full-health formation and arsenal',
-          result,
+          evidence.result,
           'exact nonempty L6 roster; full HP; every first-ten-second relative segment clears actual body radii; six story weapons; control identical',
-          result.initial.length > 0 &&
-            result.idsMatch &&
-            result.allFullHealth &&
-            JSON.stringify(result.expectedIds) === JSON.stringify(seed.roster.map(actor => actor.id).sort((a, b) => a - b)) &&
-            result.formationTicks === 600 &&
-            result.samples > 0 &&
-            result.minimumClearance >= 0 &&
-            result.storyWeapons.length === 6,
+          evidence.pass,
           proofPath,
         );
     }

@@ -394,6 +394,7 @@ export const levelSeams = {
     },
   },
   hooks: {
+    'hooks.layout.geometry.prepareWithAftermath': { levels: [7], reason: 'L7 prepares arrival geometry with the aftermath layout explicitly supplied only to its declared reader.' },
     'hooks.hitResponse': { levels: [10], reason: 'L10 supplies pursuit interruption, stagger and flinch decisions through one hit-response hook.' },
     'hooks.hitAdmission': { levels: [10], reason: 'L10 supplies pursuit mortality and rocket deduplication through one admission hook.' },
     'hooks.crowdImpact': { levels: [10], reason: 'L10 supplies poise, knockdown recovery and capped crowd-impact handling through one concern hook.' },

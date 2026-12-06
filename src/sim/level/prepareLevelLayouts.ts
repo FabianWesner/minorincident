@@ -8,10 +8,14 @@ export function prepareLevelLayouts(
   layouts: DistrictLayout[],
   aftermath: LevelCarryIn['aftermath'] = null,
 ): DistrictLayout[] {
-  const prepare = levelPackage(level)?.hooks?.layout?.geometry?.prepare;
-  if (!prepare) return layouts;
-  const aftermathLayout = declaredSupplier('aftermathLayout', level);
-  return prepare(layouts, aftermathLayout ? { carry: aftermath, aftermathLayout } : { carry: aftermath });
+  const geometry = levelPackage(level)?.hooks?.layout?.geometry;
+  const prepare = geometry?.prepareWithAftermath;
+  if (prepare) {
+    const aftermathLayout = declaredSupplier('aftermathLayout', level);
+    if (aftermathLayout) return prepare(layouts, { carry: aftermath, aftermathLayout });
+  }
+  const ordinaryPrepare = geometry?.prepare;
+  return ordinaryPrepare ? ordinaryPrepare(layouts, { carry: aftermath }) : layouts;
 }
 
 /** Prepare a level's layouts with the carry-in from its standard campaign preset. */
