@@ -124,6 +124,7 @@ test('registry scanner rejects r20 reduce searches without a declaration', () =>
   }
   for (const expression of [
     'let f; for (const item of levelPackages()) if (item.aftermathLayout) f = item.aftermathLayout;',
+    'const selected = levelPackages().reduce((selected, pkg) => selected ?? pkg.campaign.resumable, undefined);',
     'function resumableLevel() { let latest; for (const pkg of levelPackages()) if (pkg.campaign.resumable?.(save)) latest = pkg.id; return latest; }',
   ]) {
     const sources = new Map([

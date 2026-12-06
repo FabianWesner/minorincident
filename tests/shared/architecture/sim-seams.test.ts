@@ -153,20 +153,28 @@ function assertCampaignMemberReaders(
   contract: typeof levelSeams.controllerContracts.LevelCampaign,
   owners: Map<string, Set<string>>,
 ): void {
-  for (const [member, memberOwners] of owners) {
-    if (memberOwners.size !== 1) continue;
-    const declaration = checker.getPropertiesOfType(type).find(property => property.name === member)?.valueDeclaration;
-    if (!declaration) continue;
-    const memberDeclaration = declaration;
-    let sharedRead = false;
-    for (const source of program.getSourceFiles()) {
-      if (source.isDeclarationFile || source.fileName.includes('/node_modules/') || source.fileName.includes('/src/levels/')) continue;
-      function visit(node: ts.Node): void {
-        if (ts.isPropertyAccessExpression(node) && node.name.text === member && checker.getSymbolAtLocation(node.name)?.declarations?.includes(memberDeclaration)) sharedRead = true;
-        ts.forEachChild(node, visit);
+  const singletonDeclarations = new Map<ts.Declaration, string>();
+  for (const property of checker.getPropertiesOfType(type)) {
+    if (owners.get(property.name)?.size === 1 && property.valueDeclaration)
+      singletonDeclarations.set(property.valueDeclaration, property.name);
+  }
+  const singletonNames = new Set(singletonDeclarations.values());
+  const sharedReads = new Set<string>();
+  for (const source of program.getSourceFiles()) {
+    if (source.isDeclarationFile || source.fileName.includes('/node_modules/') || source.fileName.includes('/src/levels/')) continue;
+    function visit(node: ts.Node): void {
+      if (ts.isPropertyAccessExpression(node) && singletonNames.has(node.name.text)) {
+        for (const declaration of checker.getSymbolAtLocation(node.name)?.declarations ?? []) {
+          const member = singletonDeclarations.get(declaration);
+          if (member) sharedReads.add(member);
+        }
       }
-      visit(source);
+      ts.forEachChild(node, visit);
     }
+    visit(source);
+  }
+  for (const member of singletonDeclarations.values()) {
+    const sharedRead = sharedReads.has(member);
     if (sharedRead) {
       const seam = contract.memberOwners[member as keyof typeof contract.memberOwners];
       expect('readingLevels' in seam || 'readers' in seam, `single-supplier shared LevelCampaign.${member} declares its readers`).toBe(true);

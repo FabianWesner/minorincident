@@ -220,7 +220,7 @@ function registryIterationAllowed(node: ts.CallExpression, checker: ts.TypeCheck
   let allowed = false;
   if (callbacks.length) {
     allowed = !(methodName === 'some' && !source.fileName.endsWith('/sim/district/continuity.ts'));
-    if (['find', 'findIndex'].includes(methodName)) allowed = false;
+    if (['find', 'findIndex', 'reduce'].includes(methodName)) allowed = false;
     let chain: ts.Node = node;
     while (chain.parent && !ts.isExpressionStatement(chain.parent) && !ts.isVariableDeclaration(chain.parent) && !ts.isReturnStatement(chain.parent)) {
       chain = chain.parent;

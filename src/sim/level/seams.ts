@@ -239,6 +239,7 @@ export const levelSeams = {
     actorTicks: { levels: [8], reason: 'The zoo package supplies tick-field rebasing for its actor state.' },
   },
   campaignFolds: {
+    transportAdmission: { file: 'src/sim/progression/Save.ts', function: 'validTransport', policy: 'accept when any installed campaign owner admits the transported actor', reason: 'Shared save validation must retain special transport actors admitted by their campaign owner.' },
     resumableLevel: { policy: 'latest in campaign order', reason: 'The menu resumes the latest level with a live checkpoint.' },
     rewardLevels: { policy: 'all levels without direct handover', reason: 'Standalone reward presets need every level that runs the shared reward flow.' },
     rewardedRunBefore: { policy: 'fold rewards and optional pickups before the requested entry', reason: 'QA presets model the campaign route before an authored entry.' },
