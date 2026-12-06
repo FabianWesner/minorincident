@@ -1,3 +1,4 @@
+import { levelAt } from '../../src/sim/level/level';
 /** Game-camera campaign audit. Run after build, under tools/e2e-lock.sh with a private SCENE_PORT. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -55,7 +56,7 @@ try {
     try {
       await session.open();
       for (const n of levels) {
-        const level = `L${n}`;
+        const level = levelAt(n)!;
         try {
           await session.page.evaluate(
             async ({ level, look }) => {

@@ -1,5 +1,6 @@
 import { runtimeFieldSeams } from './runtimeFieldSeams';
 import crossLevelFields from './crossLevelFields.json' with { type: 'json' };
+import sceneReferences from './sceneReferences.json' with { type: 'json' };
 
 /**
  * Declared level-owned behavior seams that shared simulation code invokes through events or public commands.
@@ -15,6 +16,7 @@ export const levelSeams = {
       reason: 'L10 standalone entry starts from L8’s zoo campaign arsenal before the crossing strips it, retaining the rocket launcher in the lost-weapons history.',
     },
   },
+  sceneReferences,
   entityFields: {
     'infected.alphaSpecialStarted': { levels: [10], reason: 'L10 resets its pursuer attack cadence at scripted phase boundaries.' },
     'infected.specialCooldowns': { levels: [10], reason: 'L10 retains the cooldown of a pursuit attack cancelled during its telegraph.' },

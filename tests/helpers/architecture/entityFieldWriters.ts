@@ -1,3 +1,4 @@
+import { levelAt } from '../../../src/sim/level/level';
 import ts from 'typescript';
 import { architectureRootSymbol, architectureSymbol } from './architectureProgram';
 
@@ -126,7 +127,7 @@ export function undeclaredEntityFields(
 ): string[] {
   return [...writers]
     .flatMap(([field, owners]) => {
-      const declared = seams[field]?.levels.map(level => `L${level}`).sort();
+      const declared = seams[field]?.levels.map(level => levelAt(level)).sort();
       return declared?.join(',') === [...owners].sort().join(',') ? [] : [field];
     })
     .sort();
@@ -187,7 +188,7 @@ export function duplicateLevelMembers(program: ts.Program): string[] {
     };
     visit(source);
   }
-  return [...owners].filter(([, levels]) => levels.size > 1).map(([name, levels]) => `${name}: ${[...levels].sort().map(level => `L${level}`).join(', ')}`).sort();
+  return [...owners].filter(([, levels]) => levels.size > 1).map(([name, levels]) => `${name}: ${[...levels].sort().map(level => levelAt(level)).join(', ')}`).sort();
 }
 
 /** Stable interface path for an augmented member, including nested fields and without embedding level ids. */
@@ -201,8 +202,7 @@ export function entityFieldIdentity(checker: ts.TypeChecker, candidate: ts.Symbo
     if (ts.isInterfaceDeclaration(parent) || ts.isTypeAliasDeclaration(parent)) {
       const owner = ts.isInterfaceDeclaration(parent) ? parent.name.text : parent.name.text;
       const field = nested.reverse().join('.');
-      const levelSlot = /^L(\d+)$/.exec(root.name);
-      return `${owner}.${levelSlot ? `level${levelSlot[1]}` : field}`;
+      return `${owner}.${field}`;
     }
   }
   return root.name;

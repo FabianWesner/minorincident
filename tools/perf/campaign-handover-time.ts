@@ -140,13 +140,13 @@ try {
         { save: after, level: levelAt(target)! },
       );
       if (profiler) {
-        writeFileSync(resolve(out, `L${target - 1}-L${target}.cpuprofile`), JSON.stringify((await profiler.send('Profiler.stop')).profile));
+        writeFileSync(resolve(out, `${levelAt(target - 1)}-L${target}.cpuprofile`), JSON.stringify((await profiler.send('Profiler.stop')).profile));
         await profiler.detach();
       }
-      await page.screenshot({ path: resolve(out, `L${target - 1}-L${target}.jpg`), type: 'jpeg', quality: 78 });
+      await page.screenshot({ path: resolve(out, `${levelAt(target - 1)}-L${target}.jpg`), type: 'jpeg', quality: 78 });
       const row = {
-        from: `L${target - 1}`,
-        to: `L${target}`,
+        from: levelAt(target - 1),
+        to: levelAt(target),
         requestedQuality: quality,
         requestedBackend: backend,
         at: new Date().toISOString(),

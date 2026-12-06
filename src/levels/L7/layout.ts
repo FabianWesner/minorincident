@@ -3,13 +3,12 @@ import { l5Fires } from '../../content/districts/fairhaven/aftermath';
 import { l7Rocket } from './data';
 import manifest from '../../assets/manifest.json' with { type: 'json' };
 import type { DistrictLayout, Placement, PlacementTransform, Point } from '../../content/districts/types';
-import { levelPackages } from '../../sim/level/levelRegistry';
 import { l7CorridorAnchors, l7CorridorItems } from './corridor';
 import northgateGround from '../../../public/assets/layouts/D-FAIR.w6.ground.json' with { type: 'json' };
 import physicsAssets from '../../data/physicsAssets';
 import { l7DepartureLane } from './corridor';
 import { dCos, dSin } from '../../core/deterministicMath';
-import { subwayExitViewAnchorId } from '../../content/districts/D-SUBWAY';
+import { subwayExitViewAnchorId } from '../../content/districts/types';
 
 /** The authored city and Northgate strip; fast mask matches the stepped bounds exactly. */
 export const l7Areas = [
@@ -50,9 +49,7 @@ const westYardFence = ({ position: [x, , z] }: Placement) =>
  * west end, and an Alpha's charge left it wedged in the strip between the fence and a parked sedan. */
 const corridorYardFence = ({ position: [x, , z] }: Placement) => Math.abs(z - 40.6) < 0.1 && x > -53 && x < -25;
 
-export function levelSevenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
-  const aftermath = levelPackages().find(level => level.aftermathLayout)?.aftermathLayout;
-  if (!aftermath) throw new Error('No aftermath layout registered');
+export function levelSevenLayouts(layouts: DistrictLayout[], aftermath: NonNullable<import('../../sim/district/layoutGeometryStrategy').AftermathLayout>): DistrictLayout[] {
   return aftermath.prepare(layouts).map(layout => {
     if (layout.district !== 'D-FAIR') return layout;
     l7Retire(layout, aftermath);

@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { levelIds } from '../../../src/sim/level/level';
 
 export interface ReviewDecision {
   row: string;
@@ -43,7 +44,7 @@ const rows = new Set([
   'G-25',
   'G-26',
   'G-27',
-  ...Array.from({ length: 10 }, (_, i) => Array.from({ length: 30 }, (_, j) => `L${i + 1}-${String(j + 1).padStart(2, '0')}`)).flat(),
+  ...levelIds.flatMap(level => Array.from({ length: 30 }, (_, j) => `${level}-${String(j + 1).padStart(2, '0')}`)),
 ]);
 export function validateReview(value: unknown, expectedRow?: string): ReviewDecision {
   const r = value as ReviewDecision;

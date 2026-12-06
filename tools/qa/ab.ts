@@ -1,3 +1,4 @@
+import { levelAt } from '../../src/sim/level/level';
 import { levelQa, levelQaPackages } from './acceptance/levels/registry';
 import { type Page } from '@playwright/test';
 import { launchBrowser } from '../browser-pool/client';
@@ -44,12 +45,12 @@ const levels = [
     values.levels!.split(',').flatMap(part => {
       const match = /^L(10|[1-9])(?:-L(10|[1-9]))?$/.exec(part.trim());
       if (!match || Number(match[2] ?? match[1]) < Number(match[1])) throw new Error(`Invalid level selection: ${part}`);
-      return Array.from({ length: Number(match[2] ?? match[1]) - Number(match[1]) + 1 }, (_, i) => `L${Number(match[1]) + i}`);
+      return Array.from({ length: Number(match[2] ?? match[1]) - Number(match[1]) + 1 }, (_, i) => levelAt(Number(match[1]) + i)!);
     }),
   ),
 ];
 const stops = tour.filter(
-  s => levels.includes(s.level) && (!values.stops || values.stops.split(',').some(part => s.id.includes(part.trim()))),
+  s => levels.some(level => level === s.level) && (!values.stops || values.stops.split(',').some(part => s.id.includes(part.trim()))),
 );
 if (!stops.length) throw new Error('No matching tour stops');
 const sources = { baseline: values.baseline!, candidate: values.candidate };

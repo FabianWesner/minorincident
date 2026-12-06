@@ -1,4 +1,5 @@
 import { levelQa } from './acceptance/levels/registry.ts';
+import { levelIds } from '../../src/sim/level/level.ts';
 /** Full level-family regression for ordinary Settings changes. Run after build:qa
  * with a preview at QA_ORIGIN, under tools/e2e-lock.sh (one browser slot).
  * QA_BACKENDS/QA_LEVELS narrow diagnostic runs; defaults cover both backends/L1–L10. */
@@ -10,7 +11,7 @@ import { launchBrowser } from '../browser-pool/client.ts';
 
 const origin = process.env.QA_ORIGIN ?? 'http://127.0.0.1:4911';
 const out = process.env.QA_OUT ?? 'test-results/fix51-p1/quality';
-const levels = process.env.QA_LEVELS?.split(',') ?? Array.from({ length: 10 }, (_, i) => `L${i + 1}`);
+const levels = process.env.QA_LEVELS?.split(',') ?? [...levelIds];
 const backends = process.env.QA_BACKENDS?.split(',') ?? ['webgpu', 'webgl'];
 mkdirSync(out, { recursive: true });
 const receipt = {
