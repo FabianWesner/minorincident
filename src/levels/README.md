@@ -70,6 +70,8 @@ restore path upgrades the actor before applying both the shared and level tick d
    when it declares multiple methods, every implementer supplies all of them.
    Grouping unrelated callbacks inside an interface does not satisfy this rule.
 
+RNG stream labels identify deterministic streams; they are not level identity.
+
 Mission vehicle policy and durability operations share `LevelController.vehicles`; L9 owns its APC implementation and
 the architecture guard checks every callable surface and its level owner. Scene Lab installs the same implementation
 through its registered tool capability.

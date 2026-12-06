@@ -4,6 +4,7 @@
  * and the layout tools read them from here.
  */
 type Spots = readonly (readonly [string, readonly [number, number, number]])[];
+import { subwayExitViewAnchorId } from './districts/D-SUBWAY';
 
 /** Photo spots (section 6): name and camera offset, same framing scale as the L2 spots. */
 export const l3PhotoSpots: Spots = [
@@ -47,8 +48,7 @@ export const l5PhotoSpots: Spots = [
   ['l5-metro-doors', [0, 10, 10]],
 ];
 
-/** L6 spots: name and the anchor's ground point [x, z]. */
-export const exitViewAnchorId = 'exit-view';
+/** L6 spots: name, anchor ground point [x, z], and an optional shared district anchor. */
 export const l6PhotoSpots = [
   ['l6-shelter-calm', [0, -2]],
   ['l6-first-breach', [-10, -14]],
@@ -56,5 +56,5 @@ export const l6PhotoSpots = [
   ['l6-tunnel-retreat', [110, 15]],
   ['l6-chokepoint', [150, 15]],
   ['l6-straggler', [130, 15]],
-  ['l6-exit-night', [268, 15], exitViewAnchorId],
+  ['l6-exit-night', [268, 15], subwayExitViewAnchorId],
 ] as const;

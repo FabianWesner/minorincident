@@ -1,4 +1,5 @@
 import { runtimeFieldSeams } from './runtimeFieldSeams';
+import crossLevelFields from './crossLevelFields.json' with { type: 'json' };
 
 /**
  * Declared level-owned behavior seams that shared simulation code invokes through events or public commands.
@@ -119,15 +120,7 @@ export const levelSeams = {
     'vehicle.exitOpen': { levels: [9], invocationFile: 'src/sim/vehicles/Vehicles.ts', reason: 'The crossing publishes whether its vehicle exit is available.' },
   },
   /** Cross-level reads/writes of level-augmented fields that are genuine campaign hand-overs. */
-  crossLevelFields: {
-    'CampaignLevelRecords.shelterEntry': { declaringLevel: 4, readingLevels: [5], writingLevels: [], reason: 'L5 resumes from the shelter doorway reached and persisted by L4.' },
-    'CampaignWorldRecords.level1': { declaringLevel: 1, readingLevels: [2], writingLevels: [], reason: 'The opening campaign record stores L1’s world state for the L2 rescue arrival.' },
-    'CampaignLevelRecords.survivors': { declaringLevel: 5, readingLevels: [6, 9], writingLevels: [6], reason: 'L5’s survivor roster is carried into the subway and the later campaign transport.' },
-    'CampaignLevelRecords.stationOccupants': { declaringLevel: 5, readingLevels: [6], writingLevels: [], reason: 'L6 receives the civilians stationed in L5’s metro.' },
-    'CampaignLevelRecords.rescuedSurvivors': { declaringLevel: 5, readingLevels: [6], writingLevels: [], reason: 'L6 receives the civilians rescued during L5’s metro hand-over.' },
-    'CampaignLevelRecords.l7Companion': { declaringLevel: 7, readingLevels: [8], writingLevels: [8], reason: 'L8 receives and carries forward the protected companion state from L7.' },
-    'CampaignLevelRecords.crossingHandover': { declaringLevel: 9, readingLevels: [8, 10], writingLevels: [10], reason: 'The committed L9 crash hand-over prevents an L8 replay from replacing its transport and supplies L10’s axe-only continuation.' },
-  },
+  crossLevelFields,
   events: {
 
 

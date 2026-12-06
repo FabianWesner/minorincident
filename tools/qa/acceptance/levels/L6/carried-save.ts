@@ -8,18 +8,18 @@ import { completeCampaignLevel } from '../../../../../src/sim/progression/carryo
 import { validateSave } from '../../../../../src/sim/progression/Save';
 import { provenance } from '../../../accept/probe';
 import { atomicJson } from '../../../accept/output';
-import { precedingCampaignLevel } from '../../campaignOrder';
+import { followingCampaignLevel, precedingCampaignLevel } from '../../campaignOrder';
 
-const target = 'L7' as const,
+const target = 'L6' as const,
+  consumer = followingCampaignLevel(target),
   sourceLevel = precedingCampaignLevel(target),
-  predecessor = precedingCampaignLevel(sourceLevel),
-  identity = provenance(undefined, target),
+  identity = provenance(undefined, consumer),
   rows = [];
 for (const tier of ['low', 'high'] as const) {
-  const save = handedOverFrom(predecessor);
+  const save = handedOverFrom(sourceLevel);
   save.settings.quality = tier;
   const runs = [];
-  for (const level of [predecessor, sourceLevel]) {
+  for (const level of [sourceLevel, target]) {
     const run = await runLevel(
       level,
       'complete',
@@ -59,6 +59,6 @@ atomicJson(`docs/reports/fix51-r10c/${target}-carried-save-provenance.json`, {
     .update(readFileSync(new URL(import.meta.url)))
     .digest('hex'),
   method:
-    'Start from handedOverFrom(the immediate predecessor), complete the source level and its immediate predecessor with ordinary native policies, and call production completeCampaignLevel on each actual result. No invented roster or actor relocation. This is a native-generated predecessor save, not a physical full-campaign claim.',
+    'The L6 QA package starts from the L5 hand-over preset, completes L5 and L6 with ordinary native policies, and calls production completeCampaignLevel on each actual result. L7 consumes the resulting L6 artifact; no L7 tool reaches into L5. No invented roster or actor relocation.',
   rows,
 });

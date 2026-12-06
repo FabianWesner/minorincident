@@ -4,6 +4,7 @@ import { ordinaryEvac, type EvacPolicy } from '../evacPolicy';
 import { l3Dressing } from '../../../../../src/levels/L3/layout';
 export const evac = {
   ...ordinaryEvac,
+  negativeFixture: false,
   outputPrefix: review => (review === 'L3' ? 'l3-recheck-' : ''),
   async run({ session, load, capture }) {
     await load('L3');

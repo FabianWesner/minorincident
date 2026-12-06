@@ -1,0 +1,458 @@
+[
+  {
+    "spec": "specs/scenes/qa-l5-pair-harbor-street-l4.json",
+    "backend": "webgl",
+    "checks": {
+      "pass": true,
+      "checks": [
+        {
+          "name": "consoleErrors",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "wreckGroundOffendersMax",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "canvas.f5.varianceMin",
+          "pass": true,
+          "value": 2953.357873558096,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f5.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "canvas.f6.varianceMin",
+          "pass": true,
+          "value": 2951.399037748318,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f6.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "requestedBackend",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        },
+        {
+          "name": "requestedQuality",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        }
+      ]
+    }
+  },
+  {
+    "spec": "specs/scenes/qa-l5-pair-harbor-street-l5.json",
+    "backend": "webgl",
+    "checks": {
+      "pass": true,
+      "checks": [
+        {
+          "name": "consoleErrors",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "wreckGroundOffendersMax",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "canvas.f5.varianceMin",
+          "pass": true,
+          "value": 2709.0992098997867,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f5.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "canvas.f6.varianceMin",
+          "pass": true,
+          "value": 2721.9897432671023,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f6.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "requestedBackend",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        },
+        {
+          "name": "requestedQuality",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        }
+      ]
+    }
+  },
+  {
+    "spec": "specs/scenes/qa-l5-pair-kessler-lane-l4.json",
+    "backend": "webgl",
+    "checks": {
+      "pass": true,
+      "checks": [
+        {
+          "name": "consoleErrors",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "wreckGroundOffendersMax",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "canvas.f5.varianceMin",
+          "pass": true,
+          "value": 2043.9268161660611,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f5.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "canvas.f6.varianceMin",
+          "pass": true,
+          "value": 2044.1409335387016,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f6.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "requestedBackend",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        },
+        {
+          "name": "requestedQuality",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        }
+      ]
+    }
+  },
+  {
+    "spec": "specs/scenes/qa-l5-pair-kessler-lane-l5.json",
+    "backend": "webgl",
+    "checks": {
+      "pass": true,
+      "checks": [
+        {
+          "name": "consoleErrors",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "wreckGroundOffendersMax",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "canvas.f5.varianceMin",
+          "pass": true,
+          "value": 1102.7999164826374,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f5.variedTilesMin",
+          "pass": true,
+          "value": 63,
+          "limit": 8
+        },
+        {
+          "name": "canvas.f6.varianceMin",
+          "pass": true,
+          "value": 1103.4867073136488,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f6.variedTilesMin",
+          "pass": true,
+          "value": 63,
+          "limit": 8
+        },
+        {
+          "name": "requestedBackend",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        },
+        {
+          "name": "requestedQuality",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        }
+      ]
+    }
+  },
+  {
+    "spec": "specs/scenes/qa-l5-pair-metro-entrance-l4.json",
+    "backend": "webgl",
+    "checks": {
+      "pass": true,
+      "checks": [
+        {
+          "name": "consoleErrors",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "wreckGroundOffendersMax",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "canvas.f5.varianceMin",
+          "pass": true,
+          "value": 4536.410192859084,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f5.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "canvas.f6.varianceMin",
+          "pass": true,
+          "value": 4536.179649377662,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f6.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "requestedBackend",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        },
+        {
+          "name": "requestedQuality",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        }
+      ]
+    }
+  },
+  {
+    "spec": "specs/scenes/qa-l5-pair-metro-entrance-l5.json",
+    "backend": "webgl",
+    "checks": {
+      "pass": true,
+      "checks": [
+        {
+          "name": "consoleErrors",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "wreckGroundOffendersMax",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "canvas.f5.varianceMin",
+          "pass": true,
+          "value": 2462.0698897989905,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f5.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "canvas.f6.varianceMin",
+          "pass": true,
+          "value": 2473.271458802282,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f6.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "requestedBackend",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        },
+        {
+          "name": "requestedQuality",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        }
+      ]
+    }
+  },
+  {
+    "spec": "specs/scenes/qa-l5-pair-plaza-l4.json",
+    "backend": "webgl",
+    "checks": {
+      "pass": true,
+      "checks": [
+        {
+          "name": "consoleErrors",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "wreckGroundOffendersMax",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "canvas.f5.varianceMin",
+          "pass": true,
+          "value": 1844.3132266425127,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f5.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "canvas.f6.varianceMin",
+          "pass": true,
+          "value": 1844.4378793796895,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f6.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "requestedBackend",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        },
+        {
+          "name": "requestedQuality",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        }
+      ]
+    }
+  },
+  {
+    "spec": "specs/scenes/qa-l5-pair-plaza-l5.json",
+    "backend": "webgl",
+    "checks": {
+      "pass": false,
+      "checks": [
+        {
+          "name": "consoleErrors",
+          "pass": true,
+          "value": 0,
+          "limit": 0
+        },
+        {
+          "name": "wreckGroundOffendersMax",
+          "pass": false,
+          "value": 1,
+          "limit": 0
+        },
+        {
+          "name": "canvas.f5.varianceMin",
+          "pass": true,
+          "value": 248.33163099406556,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f5.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "canvas.f6.varianceMin",
+          "pass": true,
+          "value": 248.41491581231458,
+          "limit": 1
+        },
+        {
+          "name": "canvas.f6.variedTilesMin",
+          "pass": true,
+          "value": 64,
+          "limit": 8
+        },
+        {
+          "name": "requestedBackend",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        },
+        {
+          "name": "requestedQuality",
+          "pass": true,
+          "value": 1,
+          "limit": 1
+        }
+      ]
+    }
+  }
+]

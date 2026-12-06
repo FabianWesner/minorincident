@@ -17,7 +17,9 @@ const backend = process.env.REVIEW_BACKEND === 'webgpu' ? 'webgpu' : 'webgl2';
 const negative = process.env.EVAC_NEGATIVE === '1';
 const occluded = process.env.EVAC_OCCLUDED === '1';
 const reviewedLevels = process.env.REVIEW_LEVELS?.split(',');
-const policies = levelQaPackages().flatMap(qa => (qa.evac && (!reviewedLevels || reviewedLevels.includes(qa.id)) ? [qa.evac] : []));
+const policies = levelQaPackages().flatMap(qa =>
+  qa.evac && (!reviewedLevels || reviewedLevels.includes(qa.id)) && !(negative && qa.evac.negativeFixture === false) ? [qa.evac] : [],
+);
 const rosterSize = Number(process.env.REVIEW_ROSTER ?? 24);
 const out = `test-results/r4-bus/${negative ? 'negative-' : occluded ? 'occluded-' : (policies.map(policy => policy.outputPrefix(process.env.REVIEW_LEVELS, rosterSize)).find(Boolean) ?? '')}${backend}-${tier}`;
 const session = new SceneSession({ tier, backend });
@@ -144,8 +146,7 @@ async function audit() {
     session.page.on('framenavigated', frame => {
       if (frame === session.page.mainFrame()) console.log(`navigation: ${frame.url()}`);
     });
-    for (const policy of policies)
-      if (policy.selected(process.env.REVIEW_LEVELS, negative)) await policy.run({ session, load, capture, out, rosterSize });
+    for (const policy of policies) await policy.run({ session, load, capture, out, rosterSize });
   } finally {
     writeFileSync(`${out}/receipt.json`, JSON.stringify({ tier, backend, rows: receipt, errors: session.errors }, null, 2));
     await session.close();
