@@ -27,6 +27,12 @@ This changes identity types and reads through the existing world binding; it int
 - `npm run test:smoke` (headless; at most 2 Playwright workers).
 - Scene Lab sandbox: `npx tsx tools/scenelab/cli.ts specs/scenes/catalog/ped-newchars-idle-1.json`; crowd/onboarding/audio regression: `npm run scene:catalog -- --filter 'ped-*'`.
 
+## Follow-up audit
+
+The completion audit found that the audio load guard had become campaign-only. Restored the existing scenario lifecycle guard while deriving the scored campaign id through world.level. A new sandbox audio regression test proves default-score preparation runs with a null campaign binding. Audio tests: 10/10 pass; both TypeScript projects pass after the lifecycle correction. This audio-only correction does not change simulation fingerprints. The final typecheck also includes the new test.
+
+Fresh lint check of qaSpots.ts and CrowdView.ts still reproduces all three guard errors. The positions lane has uncommitted guard work; no committed fix is available to merge. The lane remains incomplete until the excluded guard is corrected and the common gate can pass.
+
 ## Remaining gate issue
 
 The three lint errors require the positions lane's guard fix (qaSpots.ts:53/59 and CrowdView.ts:109). The common gate is therefore NOT passing yet. No guard syntax workaround or excluded-file edit was made. Git access was restored and work is committed on lane/r24-sandbox.

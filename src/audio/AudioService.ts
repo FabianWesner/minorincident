@@ -199,8 +199,9 @@ export class AudioService implements Lifecycle {
   /** Called after each sim load because EventBus.reset removes listeners. No retained old-world references. */
   async load(): Promise<void> {
     this.reset();
-    if (!this.world.level) return;
-    this.level = levelMusic(this.world.level.id) ? this.world.level.id : defaultScoreLevel;
+    if (!this.world.scenario) return;
+    const level = this.world.level?.id;
+    this.level = levelMusic(level) ? level! : defaultScoreLevel;
     this.score.level = this.level;
     this.tier = this.world.systems.districts?.composition.tier ?? 0;
     this.graph.map = fromDistricts(this.world.systems.districts);

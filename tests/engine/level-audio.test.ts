@@ -1,7 +1,7 @@
 import { levelIds } from '../../src/sim/level/level';
 import { expect, test, vi } from 'vitest';
 import '../../src/levels/audio';
-import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues';
+import { audioCategories, audioCues, eventCues, defaultScoreLevel } from '../../src/data/audioCues';
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
@@ -218,4 +218,18 @@ test('crossing damage effects use staged exhaust while ordinary vehicles retain 
   expect(vehicle.smokeColumn!(entity, false)).toBeUndefined();
   vehicle.damageEffects!(entity, ordinary);
   expect(ordinary).toHaveBeenCalledOnce();
+});
+
+
+test('sandbox audio loads the default score without a campaign package', async () => {
+  const prepare = vi.fn(async () => {});
+  const reset = vi.fn();
+  const world = { scenario: 'scene-lab', level: null, seed: 1, systems: { districts: null }, entities: new Map() };
+  const service = Object.assign(Object.create(AudioService.prototype), {
+    world, reset, score: {}, graph: {}, generation: 1,
+    registry: { prepare, reset: vi.fn(), load: vi.fn(async () => {}) },
+  }) as AudioService;
+  await service.load();
+  expect(reset).toHaveBeenCalledOnce();
+  expect(prepare).toHaveBeenCalledWith(defaultScoreLevel, false);
 });
