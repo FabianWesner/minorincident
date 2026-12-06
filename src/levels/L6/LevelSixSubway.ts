@@ -1,3 +1,4 @@
+import type { MissionResult } from '../../sim/missions/types';
 import { clearOnNav, findClear, ringPoints } from '../../core/findClear';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
@@ -514,7 +515,7 @@ export class LevelSixSubway {
   advance(): boolean {
     return false;
   }
-  result() {
+  result(): Partial<MissionResult> {
     const s = this.s,
       out = s.survivors.filter(r => r.status === 'out');
     const escapedSurvivors = out.map(r => {

@@ -402,6 +402,7 @@ export const runtimeFieldSeams = {
     reason: 'The L4 wire-wall archetype supplies the height its climbers can vault.',
   },
 
+  'src/sim/missions/types.ts:LevelResults.escapedSurvivors': { levels: [6, 7], reason: 'L6 and L7 report the survivor group that escaped with the player; their campaign records hand it to the next level.' },
   'src/sim/missions/types.ts:MissionDef.gates.open': {
     levels: [5],
     reason: 'L5 supplies its authored initial gate state while assembling the mission.',
