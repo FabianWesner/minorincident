@@ -6,7 +6,13 @@ export const folderPositionRules = {
       meta: { type: 'problem', schema: [] },
       create: context => {
         const owner = ownerLevel(context.filename);
-        if (!owner) return {};
+        const checkImport = node => {
+            if (context.filename.replaceAll('\\', '/').includes('/src/levels/') &&
+              !context.filename.replaceAll('\\', '/').endsWith('/src/levels/install.ts') &&
+              /(?:^|\/)levelRegistry(?:\.js|\.ts)?$/.test(node.source.value))
+              context.report({ node, message: 'Level folders cannot import levelRegistry; only src/levels/install.ts may install packages.' });
+          };
+        if (!owner) return { ImportDeclaration: checkImport };
         const services = context.sourceCode.parserServices;
         const program = services?.program;
         if (!program) return missingTypeInfo(context);
@@ -24,12 +30,7 @@ export const folderPositionRules = {
           return type?.isStringLiteral?.() && type.value.startsWith('L') && type.value.slice(1) === owner;
         };
         return {
-          ImportDeclaration(node) {
-            if (context.filename.replaceAll('\\', '/').includes('/src/levels/') &&
-              !context.filename.replaceAll('\\', '/').endsWith('/src/levels/install.ts') &&
-              /(?:^|\/)levelRegistry(?:\.js|\.ts)?$/.test(node.source.value))
-              context.report({ node, message: 'Level folders cannot import levelRegistry; only src/levels/install.ts may install packages.' });
-          },
+          ImportDeclaration: checkImport,
           ':expression'(node) {
             if (node.type === 'Identifier' && node.parent?.type === 'Property' && node.parent.key === node) return;
             if (!branded(typeOf(node)) || node.type === 'Literal' || node.type === 'Identifier' && node.parent?.type === 'MemberExpression' && node.parent.property === node) return;

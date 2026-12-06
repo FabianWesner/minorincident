@@ -540,3 +540,13 @@ test('every round-24 reviewer position probe fails in its original surface', asy
     expect(result.messages.some(message => message.ruleId === 'typescript' || message.ruleId?.startsWith('level/')), `${probe.file}: ${probe.label ?? probe.code}`).toBe(true);
   }
 });
+
+
+test('only the level installer may import levelRegistry anywhere under src/levels', async () => {
+  const eslint = fixtureLint();
+  const code = `import { registerLevels } from '${path.resolve('src/sim/level/levelRegistry')}';`;
+  for (const filePath of ['src/levels/shared.ts', 'src/levels/L9/probe.ts', 'src/levels/install.ts']) {
+    const [result] = await eslint.lintText(code, { filePath });
+    expect(result.messages.some(message => message.ruleId === 'level/no-level-folder-position'), filePath).toBe(!filePath.endsWith('/install.ts'));
+  }
+});
