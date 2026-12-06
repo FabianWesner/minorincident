@@ -233,7 +233,7 @@ export function rewardLevels(): LevelNumber[] {
 export function beginRewards(save: CampaignSave, level: LevelId): void {
   const n = levelNumber(level),
     campaign = levelPackage(level)!.campaign;
-  if (save.pending || n !== nextLevelNumber(save.completedLevels) || campaign.directHandover) throw new Error('Rewards unavailable');
+  if (save.pending || !isForwardCompletion(save, level) || campaign.directHandover) throw new Error('Rewards unavailable');
   for (const id of campaign.unlocks ?? []) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
   save.unlockedLevel = save.unlockedLevel > n ? save.unlockedLevel : nextLevelNumber(n);
   save.pending = { level: n, cards: [], phase: 'unlock' };

@@ -53,7 +53,7 @@ function fixtureLint() {
       } });
       const results = await isolated.lintText(typed, { filePath });
       const compilerErrors = program.getSemanticDiagnostics(program.getSourceFile(filePath)!).filter(diagnostic =>
-        [2305, 2322, 2339, 2345].includes(diagnostic.code) && /LevelNumber|'L1'|"L1"|armedRun|rewardedRun|indexOf|slice|CampaignOrder/.test(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')));
+        [2305, 2322, 2339, 2345, 2724].includes(diagnostic.code) && /LevelNumber|'L1'|"L1"|armedRun|rewardedRun|indexOf|slice|CampaignOrder|levelsAfterFirst/.test(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')));
       results[0].messages.push(...compilerErrors.map(diagnostic => ({
         ruleId: 'typescript', severity: 2 as const, line: 1, column: 1,
         message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
@@ -528,4 +528,15 @@ test('level folders use shared boundary helpers instead of deriving positions', 
   const [foreign] = await eslint.lintText(`${prelude}
     const foreign = order.previousLevelNumber(order.levelNumber('L9'));`, { filePath: 'src/levels/L9/probe.ts' });
   expect(foreign.messages.some(message => ['level/no-shared-numeric-level-identity', 'level/no-level-folder-position'].includes(message.ruleId ?? ''))).toBe(true);
+});
+
+
+test('every round-24 reviewer position probe fails in its original surface', async () => {
+  const eslint = fixtureLint();
+  const probes = JSON.parse(readFileSync('tests/fixtures/level-identity/round24-probes.json', 'utf8')) as { file: string; code: string; label?: string }[];
+  for (const probe of probes) {
+    const [result] = await eslint.lintText(probe.code, { filePath: probe.file });
+    expect(result.messages.filter(message => message.fatal), probe.label ?? probe.code).toEqual([]);
+    expect(result.messages.some(message => message.ruleId === 'typescript' || message.ruleId?.startsWith('level/')), `${probe.file}: ${probe.label ?? probe.code}`).toBe(true);
+  }
 });

@@ -16,3 +16,15 @@ test('campaign boundary mutations accept saves and raw migration records', () =>
   completeThrough(raw, 'L9', 'stored');
   expect(raw).toMatchObject({ completedLevels: 9, unlockedLevel: 10 });
 });
+
+test('runtime boundaries agree with stored records after entry and completion', async () => {
+  const { newCampaign } = await import('../../src/sim/progression/Campaign');
+  const { encodeSave } = await import('../../src/sim/progression/Save');
+  const save = newCampaign();
+  enterLevel(save, 'L9');
+  expect(boundaryOf(save, 'L9')).toBe('entering');
+  expect(boundaryOf(JSON.parse(encodeSave(save)), 'L9', 'stored')).toBe('entering');
+  completeThrough(save, 'L9');
+  expect(boundaryOf(save, 'L9')).toBe('completed');
+  expect(boundaryOf(JSON.parse(encodeSave(save)), 'L9', 'stored')).toBe('completed');
+});

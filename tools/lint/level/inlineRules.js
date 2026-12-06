@@ -1,3 +1,5 @@
+import { missingTypeInfo, ownerLevel } from './levelTypes.js';
+
 export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_ID, DISTRICT_ID, LEVEL_KEY, LEVEL_MEMBER, LEVEL_PATH_ROOTS, campaignRecordAt, sceneReferences, campaignHandovers, singleLevelMissionIds, sharedDistrictAnchors, levelGateIds }) {
   const plugin = { rules: {
 'no-level-id-literal': {
@@ -83,7 +85,7 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
       meta: { type: 'problem', schema: [] },
       create: context => {
         const file = path.relative(process.cwd(), context.filename).split(path.sep).join('/');
-        const owner = /(?:^|\/)(?:levels\/|src\/levels\/)(L(?:[1-9]|10))\//.exec(file)?.[1];
+        const owner = ownerLevel(file, true);
         const check = (node, value) => {
           if (typeof value !== 'string') return;
           const target = /(?:^|\/)(?:levels\/)?(L(?:[1-9]|10))(?:\/|$)/.exec(value)?.[1];
@@ -103,12 +105,12 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
       meta: { type: 'problem', schema: [] },
       create: context => {
         const file = context.filename.replaceAll('\\', '/');
-        const owner = /(?:^|\/)L(10|[1-9])\//.exec(file)?.[1];
+        const owner = ownerLevel(file);
         const program = context.sourceCode.parserServices?.program;
         const checker = program?.getTypeChecker();
         const nodeMap = context.sourceCode.parserServices?.esTreeNodeToTSNodeMap;
         if (!owner) return {};
-        if (!program) return { Program(node) { context.report({ node, message: 'Level identity rules require TypeScript type information.' }); } };
+        if (!program) return missingTypeInfo(context);
         // QA evidence descriptions may name acceptance ids and comparison levels; executable identities still fail.
         const qaDescriptionKeys = new Set(['clause', 'review', 'subjectiveReview', 'remainingChecks', 'criterion', 'description', 'note', 'method']);
         const qaDescription = node => {
@@ -216,7 +218,7 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
 'no-self-id': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
-        const own = /\/src\/levels\/(L\d+)\//.exec(context.filename.replaceAll('\\', '/'))?.[1];
+        const own = ownerLevel(context.filename, true);
         if (!own) return {};
         const isOwnId = node => node?.type === 'Literal' && node.value === own;
         const unwrap = node => (node?.type === 'ChainExpression' ? node.expression : node);

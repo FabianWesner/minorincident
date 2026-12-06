@@ -10,6 +10,7 @@ const steps = [
     'tests/engine/campaign-credits.test.ts',
     'tests/engine/campaign-preceding-entry.test.ts',
     'tests/shared/carried-save-artifact.test.ts',
+    'tests/shared/campaign-boundary.test.ts',
     '--maxWorkers=4',
   ]],
   ['fingerprint L1-L5', ['--import', 'tsx', 'tools/sim-runner/fingerprint.ts', '--levels', 'L1,L2,L3,L4,L5', '--strict-full', '--compare', 'tests/fixtures/sim-fingerprint/base.json']],

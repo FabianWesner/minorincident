@@ -44,9 +44,7 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
         };
         const registry = type => type?.getProperties().some(property => {
           const member = checker.getTypeOfSymbolAtLocation(property, property.valueDeclaration ?? property.declarations?.[0]);
-          const order = member.getProperties().some(candidate => candidate.declarations?.some(declaration =>
-            declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') && ts.isPropertySignature(declaration) &&
-            ts.isComputedPropertyName(declaration.name) && declaration.name.expression.getText() === 'levelOrderBrand'));
+          const order = isCampaignOrder(member);
           return order || member.getCallSignatures().some(signature => {
             const result = signature.getReturnType(), element = result.getNumberIndexType();
             return element && (levelId(element) || packageValue(element)) || levelId(result) || packageValue(result) || levelNumber(result);
@@ -90,17 +88,20 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
             }
           }
         };
-        const anchoredIdentity = node => node?.type === 'CallExpression' &&
+        const anchoredIdentity = node => {
+          while (node && ['TSAsExpression', 'TSNonNullExpression', 'ChainExpression'].includes(node.type)) node = node.expression;
+          return node?.type === 'CallExpression' &&
           ['nextLevel', 'previousLevel', 'levelAt', 'firstLevel', 'lastLevel'].includes(
             (() => { let symbol = checker.getSymbolAtLocation(typed(node.callee)); if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol); return symbol?.name; })(),
           ) && constant(node) !== undefined;
+        };
         const position = (node, seen = new Set()) => {
           if (!node || seen.has(node)) return false;
           seen.add(node);
           if (node.type === 'ChainExpression' || node.type === 'TSAsExpression' || node.type === 'TSNonNullExpression') return position(node.expression, seen);
           if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' &&
             ['indexOf', 'findIndex', 'lastIndexOf', 'findLastIndex', 'at'].includes(node.callee.property?.name) &&
-            levelCollection(typeOf(node.callee.object))) return true;
+            (levelCollection(typeOf(node.callee.object)) || ordered(node.callee.object))) return true;
           if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && node.callee.property?.name === 'slice' &&
             levelIdRead(typeOf(node.callee.object)) && constant(node.arguments[0]) === 1) return true;
           if (node.type === 'MemberExpression' && node.property?.name === 'length') {
@@ -127,8 +128,8 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
             if (declaration && ts.isBindingElement(declaration)) {
               const array = declaration.parent;
               const variable = array.parent;
-              const loop = variable.parent;
-              const initializer = variable.initializer;
+              const loop = ts.isVariableDeclarationList(variable.parent) ? variable.parent.parent : variable.parent;
+              const initializer = ts.isForOfStatement(loop) ? loop.expression : variable.initializer;
               if (ts.isArrayBindingPattern(array) && array.elements[0] === declaration && ts.isForOfStatement(loop) &&
                 initializer && ts.isCallExpression(initializer) && ts.isPropertyAccessExpression(initializer.expression) &&
                 initializer.expression.name.text === 'entries' && levelCollection(checker.getTypeAtLocation(initializer.expression.expression))) return true;
@@ -205,7 +206,7 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
             if ((args.some(progress) || levelNumber(typeOf(node.callee.object)?.getNumberIndexType?.())) && args.some(numeric)) report(node);
             const receiver = node.callee.type === 'MemberExpression' && node.callee.object;
             if (receiver && ['indexOf', 'findIndex', 'lastIndexOf', 'findLastIndex'].includes(node.callee.property?.name) &&
-              levelCollection(typeOf(receiver))) report(node);
+              (levelCollection(typeOf(receiver)) || ordered(receiver))) report(node);
             if (receiver && node.callee.property?.name === 'at' && levelCollection(typeOf(receiver)) && args.some(numeric)) report(node);
             if (receiver && levelIdRead(typeOf(receiver)) && args.length &&
               (levelId(typeOf(receiver)) || node.callee.property?.name === 'startsWith' && levelPrefix(args[0]))) report(node);
