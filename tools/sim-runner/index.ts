@@ -1,5 +1,6 @@
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 import '../../src/levels/install';
-import { runLevel, runnerLevels, type CompletionPolicy, type RunnerLevel } from './levels';
+import { runLevel, runnerLevels, type CompletionPolicy } from './levels';
 import { measureHorde } from '../performance/sim';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -27,7 +28,7 @@ const ticks = Number(values.ticks ?? '600'),
 if (!Number.isSafeInteger(ticks) || ticks < 0 || !Number.isSafeInteger(seed))
   throw new RangeError('Ticks must be nonnegative and seed an integer');
 if (values.level) {
-  if (values.level !== 'all' && !runnerLevels.includes(values.level as RunnerLevel))
+  if (values.level !== 'all' && !isLevelId(values.level))
     throw new RangeError('Level must be a registered campaign level or all');
   if (!['complete', 'typical', 'newbie'].includes(values.policy!)) throw new RangeError('Policy must be complete, typical or newbie');
   const seeds = Number(values.seeds);
@@ -36,7 +37,7 @@ if (values.level) {
   if (values.route && !['auto', 'blvd', 'commerce', 'oak'].includes(values.route))
     throw new RangeError('Route (L3 street) must be auto, blvd, commerce or oak');
   const reports = [];
-  for (const level of values.level === 'all' ? runnerLevels : [values.level as RunnerLevel])
+  for (const level of values.level === 'all' ? runnerLevels : [values.level])
     for (let i = 0; i < seeds; i++) {
       const report = await runLevel(
         level,

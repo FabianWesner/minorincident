@@ -1,3 +1,4 @@
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,8 +16,8 @@ if (process.argv.includes('--help')) {
 const args = process.argv.slice(2),
   levelAt = args.indexOf('--level'),
   level = levelAt >= 0 ? args[levelAt + 1] : process.env.LOOK_LEVEL;
-if (!level) throw new Error('Pass --level LN or set LOOK_LEVEL to capture a level.');
-const lookViewpoints = levelQa(level as import('../sim-runner/levels').RunnerLevel).diagnostics.reviewSpots;
+if (!isLevelId(level)) throw new Error('Pass --level LN or set LOOK_LEVEL to capture a level.');
+const lookViewpoints = levelQa(level).diagnostics.reviewSpots;
 if (!lookViewpoints.length) throw new Error(`Level ${level} does not contribute review spots.`);
 const port = Number(process.env.E2E_PORT ?? 3306);
 const baseURL = process.env.LOOK_URL ?? `http://127.0.0.1:${port}`;

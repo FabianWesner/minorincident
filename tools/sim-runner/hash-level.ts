@@ -1,3 +1,4 @@
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -5,7 +6,7 @@ import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { emptyInput } from '../../src/core/InputFrame';
 import { stateHash } from '../../src/sim/world/stateHash';
-import { runLevel, type RunnerLevel } from './levels';
+import { runLevel } from './levels';
 import { loadLevel } from './load';
 
 let traceMath = false;
@@ -61,10 +62,10 @@ function hashState(world: import('../../src/sim/root/SimWorld').SimWorld): strin
   }
   return hash;
 }
-const level = values.level as RunnerLevel;
+const level = values.level;
 const ticks = Number(values.ticks),
   seed = Number(values.seed);
-if (!level || !Number.isSafeInteger(ticks) || ticks < 0 || !Number.isSafeInteger(seed))
+if (!isLevelId(level) || !Number.isSafeInteger(ticks) || ticks < 0 || !Number.isSafeInteger(seed))
   throw new Error('Usage: tsx tools/sim-runner/hash-level.ts --level L8 --ticks 1200 --seed 1 [--out path]');
 if (values.policy === 'complete') {
   const rows: { tick: number; hash: string; exact: string }[] = [];

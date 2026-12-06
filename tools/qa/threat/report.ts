@@ -1,3 +1,4 @@
+import { isLevelId } from '../../../src/sim/level/levelRegistry';
 import type { AuditReceipt } from '../threat-audit';
 import { threatSteps } from './phases';
 import { combatTargets, extraThreatWindows } from '../acceptance/targets';
@@ -79,9 +80,10 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
       };
   }
   for (const [level, extras] of Object.entries(extraThreatWindows()))
-    for (const extra of extras ?? [])
+    for (const extra of extras ?? []) {
+      if (!isLevelId(level)) throw new Error(`Unknown threat level: ${level}`);
       specs[`${extra.row} ${extra.window}`] = {
-        level: level as RunnerLevel,
+        level: level,
         key: extra.window,
         floor: extra.perMinute,
         metric: 'perMinute',
@@ -89,6 +91,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
         mode: extra.mode ?? 'passive',
         ceiling: extra.ceiling,
       };
+    }
   for (const [id, spec] of Object.entries(specs)) {
     const level = audit.levels.find(item => item.level === spec.level);
     const key = spec.key;

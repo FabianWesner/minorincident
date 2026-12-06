@@ -1,4 +1,4 @@
-import { runLevel, type RunnerLevel } from '../../../../sim-runner/levels';
+import { runLevel } from '../../../../sim-runner/levels';
 import { preset } from '../../../../../src/sim/progression/Campaign';
 import { SimObserver, type ThreatObservation } from '../../../accept/observer';
 import type { ArmySeed } from './armyLine';
@@ -12,7 +12,7 @@ export async function l3ArmySeeds(tier: 'low' | 'high', seeds: readonly number[]
     campaign.settings.quality = tier;
     let observer: SimObserver | undefined, result: ThreatObservation | undefined;
     try {
-      const run = await runLevel('L3' as RunnerLevel, 'complete', seed, undefined, 'auto', campaign, undefined, 0, {
+      const run = await runLevel('L3', 'complete', seed, undefined, 'auto', campaign, undefined, 0, {
         quality: tier,
         beforeBegin: world => {
           observer = new SimObserver(world, 'L3', { acceptance: false, quality: tier });

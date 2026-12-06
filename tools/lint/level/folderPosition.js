@@ -30,6 +30,13 @@ export const folderPositionRules = {
             if (!branded(typeOf(node)) || node.type === 'Literal' || node.type === 'Identifier' && node.parent?.type === 'MemberExpression' && node.parent.property === node) return;
             if (!ownBoundary(node)) context.report({ node, message: 'Level folders use enterLevel/completeThrough and shared boundary predicates; do not handle LevelNumber values.' });
           },
+          CallExpression(node) {
+            const type = typeOf(node);
+            const parts = type?.isUnion?.() ? type.types.filter(part => !(part.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined))) : type ? [type] : [];
+            if (parts.length && parts.every(part => part.isStringLiteral?.() && /^L\d+$/.test(part.value)) &&
+              !parts.every(part => part.value.slice(1) === owner))
+              context.report({ node, message: 'A level folder cannot compute another campaign level; receive it from shared tooling or a declared handover.' });
+          },
           MemberExpression(node) {
             if (node.computed && ['levelIds', 'levelPackages'].includes(node.object.name) || node.property?.name === 'CampaignOrder')
               context.report({ node, message: 'Level folders must not read campaign order.' });

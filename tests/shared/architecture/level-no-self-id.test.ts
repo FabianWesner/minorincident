@@ -176,6 +176,8 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
     ['const level = levelPackage(6);', 'tools/qa/acceptance/levels/L5/probe.ts'],
     ['const level = levelIds[5];', 'src/levels/L5/probe.ts'],
     ["const id = 6 + 'L';", 'tools/qa/acceptance/levels/L5/probe.ts'],
+    ["const id = precedingCampaignLevel('L6');", 'src/levels/L7/probe.ts'],
+    ["const id = precedingCampaignLevel(precedingCampaignLevel('L7'));", 'src/levels/L7/probe.ts'],
     ["declaredCampaignEntry('anything', 'L3');", 'tools/qa/acceptance/levels/L5/probe.ts'],
     ["const id = `l7.${suffix}`;", 'tools/qa/acceptance/levels/L5/probe.ts'],
   ];
@@ -187,12 +189,12 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
     ["const id = 'L5';", 'src/levels/L5/probe.ts', false],
     ['const id = results.L5;', 'src/levels/L5/probe.ts', false],
     ["const id = `prefix-l${number}Alarm`;", 'src/levels/L5/probe.ts', true],
-    ["const target = 'L8' as const; levelNumber(target);", 'src/levels/L7/probe.ts', true],
+    ["const target = 'L7' as const; precedingCampaignLevel(target);", 'src/levels/L7/probe.ts', true],
     ["const target = 'L7' as const; levelNumber(target);", 'src/levels/L7/probe.ts', false],
-    ["let target = 'L8'; levelNumber(target);", 'src/levels/L7/probe.ts', true],
+    ["let target = 'L7'; precedingCampaignLevel(target);", 'src/levels/L7/probe.ts', true],
   ] as [string, string, boolean][]) {
     const [result] = await eslint.lintText(code, { filePath });
-    expect(result.messages.some(message => ['typescript', 'level/no-cross-level', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? '')), code).toBe(expected);
+    expect(result.messages.some(message => ['typescript', 'level/no-cross-level', 'level/no-shared-numeric-level-identity', 'level/no-level-folder-position'].includes(message.ruleId ?? '')), code).toBe(expected);
   }
   for (const [code, expected] of [
     ["const qa = { clause: 'compare L4' };", false],
@@ -202,7 +204,7 @@ test('level/no-cross-level catches foreign level prefixes in a level folder', as
     ["const rng = new Rng(seed, 'L4-stream');", false],
   ] as [string, boolean][]) {
     const [result] = await eslint.lintText(code, { filePath: 'tools/qa/acceptance/levels/L5/probe.ts' });
-    expect(result.messages.some(message => ['typescript', 'level/no-cross-level', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? '')), code).toBe(expected);
+    expect(result.messages.some(message => ['typescript', 'level/no-cross-level', 'level/no-shared-numeric-level-identity', 'level/no-level-folder-position'].includes(message.ruleId ?? '')), code).toBe(expected);
   }
   for (const filePath of ['src/levels/L2/index.ts', 'src/levels/L8/index.ts', 'src/levels/L8/preset.ts']) {
     const [result] = await eslint.lintFiles([filePath]);
@@ -256,7 +258,7 @@ test('round-20 cross-level and numeric probes fail in source and tool level fold
   }
   for (const [code, filePath] of probes) {
     const [result] = await eslint.lintText(code, { filePath });
-    expect(result.messages.some(message => ['typescript', 'level/no-cross-level', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? '')), `${filePath}: ${code}`).toBe(true);
+    expect(result.messages.some(message => ['typescript', 'level/no-cross-level', 'level/no-shared-numeric-level-identity', 'level/no-level-folder-position'].includes(message.ruleId ?? '')), `${filePath}: ${code}`).toBe(true);
   }
 });
 
@@ -330,10 +332,12 @@ test('round-23 branded-position escapes fail in every shared and per-level surfa
     `import type { CampaignSave } from '${path.resolve('src/sim/progression/Campaign')}'; declare const save: CampaignSave; if ((save.completedLevels as number) >= 5) run();`,
     `import type { LevelNumber } from '${path.resolve('src/sim/level/level')}'; const seven = 7 as LevelNumber;`,
     `import type { LevelNumber } from '${path.resolve('src/sim/level/level')}'; declare let x: LevelNumber; +x;`,
+    `import type { LevelNumber } from '${path.resolve('src/sim/level/level')}'; declare const x: LevelNumber; const convert = Number; convert(x) > 6;`,
     `import type { LevelNumber } from '${path.resolve('src/sim/level/level')}'; declare let x: LevelNumber; x++;`,
     `import type { LevelNumber } from '${path.resolve('src/sim/level/level')}'; declare const x: LevelNumber; const f = (): number => x;`,
     `import type { LevelNumber } from '${path.resolve('src/sim/level/level')}'; declare const x: LevelNumber; const box: { value: number } = { value: x };`,
     `import type { LevelId } from '${path.resolve('src/sim/level/level')}'; declare const raw: string; const id = raw as LevelId;`,
+    `import type { LevelId } from '${path.resolve('src/sim/level/level')}'; type Id = LevelId; declare const raw: string; const id = raw as Id;`,
     `import type { LevelId } from '${path.resolve('src/sim/level/level')}'; declare const id: LevelId; [...id][1] === '5';`,
     `import { levelNumber, lastLevelNumber, levelIds, levelAt, type LevelId } from '${path.resolve('src/sim/level/level')}'; declare const id: LevelId; declare const s: import('${path.resolve('src/sim/progression/Campaign')}').CampaignSave; s.completedLevels > levelNumber('L9') + 3`,
     `import { levelNumber, lastLevelNumber, levelIds, levelAt, type LevelId } from '${path.resolve('src/sim/level/level')}'; declare const id: LevelId; declare const s: import('${path.resolve('src/sim/progression/Campaign')}').CampaignSave; Number(s.completedLevels) >= 5`,
@@ -398,7 +402,7 @@ test.each(['src/levels/L7', 'tools/qa/acceptance/levels/L7', 'src/sim', 'tools/q
       const imports = probe.includes('order.') || probe.includes('missionId') || probe.includes('mission.') ? prelude : prelude.replace(/import \* as order[^;]+;/, '').replace(/declare const missionId[^;]+;/, '').replace(/declare const mission[^;]+;/, '');
       const [result] = await eslint.lintText(`${imports}\n${probe};`, { filePath: `${scope}/probe.ts` });
       expect(result.messages.filter(message => message.fatal), `${scope}: ${probe}`).toEqual([]);
-      expect(result.messages.some(message => ['typescript', 'level/no-cross-level', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? '')), `${scope}: ${probe}`).toBe(true);
+      expect(result.messages.some(message => ['typescript', 'level/no-cross-level', 'level/no-shared-numeric-level-identity', 'level/no-level-folder-position'].includes(message.ruleId ?? '')), `${scope}: ${probe}`).toBe(true);
     }
   }
   for (const code of ["declare const actor: { id: string }; Number(actor.id.slice(1));", "const order = { levelAt: (n: number) => n }; order.levelAt(6);"]) {
@@ -468,7 +472,7 @@ test.each([
     'armedRunBefore(5)', 'rewardedRunBefore(3, 2)', 'armedRun(5)', 'rewardedRun(3, 2)',
   ];
   const owner = filePath.includes('/L9/');
-  const probes = owner ? [...shared, 'order.previousLevelNumber(order.previousLevelNumber(order.levelNumber(id)))', 'o[k][4]',
+  const probes = owner ? [...shared, 'order.previousLevelNumber(order.previousLevelNumber(order.levelNumber(id)))', 'order.lastLevel()', 'campaignStartLevel()', 'o[k][4]',
     "Reflect.get(o, 'levelIds')", 'Object.keys(compositions)[3]',
     `await import('${level.replace(/level$/, '')}' + 'level.ts')`,
   ] : shared;

@@ -21,10 +21,16 @@ export const brandErasureRules = {
           const target = typed(node.typeAnnotation);
           if (!target) return false;
           if (branded(checker.getTypeAtLocation(target))) return true;
-          const name = ts.isTypeReferenceNode(target) ? target.typeName : ts.isImportTypeNode(target) ? target.qualifier : undefined;
-          let symbol = name && checker.getSymbolAtLocation(name);
-          if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-          return symbol?.name === 'LevelId' && symbol.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts'));
+          const referencesLevelId = (typeNode, seen = new Set()) => {
+            const name = ts.isTypeReferenceNode(typeNode) ? typeNode.typeName : ts.isImportTypeNode(typeNode) ? typeNode.qualifier : undefined;
+            let symbol = name && checker.getSymbolAtLocation(name);
+            if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+            if (!symbol || seen.has(symbol)) return false;
+            seen.add(symbol);
+            return symbol.declarations?.some(declaration => symbol.name === 'LevelId' && declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts') ||
+              ts.isTypeAliasDeclaration(declaration) && referencesLevelId(declaration.type, seen)) ?? false;
+          };
+          return referencesLevelId(target);
         };
         const report = node => context.report({ node, message: 'LevelNumber must stay branded; use shared campaign boundary helpers.' });
         const parentTargetIsNumber = node => {
@@ -61,7 +67,14 @@ export const brandErasureRules = {
             if (context.filename.replaceAll('\\', '/').includes('/src/content/') && branded(typeOf(node))) report(node);
             if (node.callee.type === 'MemberExpression' && campaignOrder(typeOf(node.callee.object)) &&
               ['indexOf', 'findIndex', 'lastIndexOf', 'slice'].includes(node.callee.property?.name)) report(node);
-            if (node.callee.type === 'Identifier' && node.callee.name === 'Number' && node.arguments.some(argument => branded(typeOf(argument)))) report(node);
+            if (typeOf(node)?.flags & (ts.TypeFlags.NumberLike | ts.TypeFlags.BigIntLike)) {
+              const signature = checker.getResolvedSignature(typed(node));
+              node.arguments.forEach((argument, index) => {
+                const parameter = signature?.parameters[index];
+                const target = parameter && checker.getTypeOfSymbolAtLocation(parameter, typed(node));
+                if (branded(typeOf(argument)) && !branded(typeOf(node)) && !branded(target)) report(argument);
+              });
+            }
             if (node.callee.type === 'MemberExpression' && branded(typeOf(node.callee.object)) &&
               typeOf(node)?.flags & ts.TypeFlags.NumberLike && !branded(typeOf(node))) report(node);
             if (node.arguments.some(argument => branded(typeOf(argument)) && parentTargetIsNumber(argument))) report(node);
