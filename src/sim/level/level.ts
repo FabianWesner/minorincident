@@ -411,7 +411,7 @@ export interface LevelController {
   /** Outbreak result counters (inside Mission's own subscription). */
   noteCivilian?(kind: 'turned' | 'escaped', id: number): void;
   /** Extra result fields, called before the stats are cloned into the result. */
-  result?(): Partial<MissionResult> & Record<string, unknown>;
+  result?(): Partial<MissionResult>;
   /** After the result is built, before 'level.completed'. */
   end?(): void;
   /** Go straight to progression after the result. */

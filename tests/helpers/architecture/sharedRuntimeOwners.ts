@@ -364,6 +364,10 @@ function suppliedValue(
       if (checker.isTypeAssignableTo(actual, variant)) suppliedValue(inventory, variant, actual, level, seen);
     return;
   }
+  if (expected.isIntersection()) {
+    for (const part of expected.types) suppliedValue(inventory, part, actual, level, seen);
+    return;
+  }
   if (!(expected.flags & ts.TypeFlags.Object) || !(actual.flags & ts.TypeFlags.Object)) return;
   for (const signature of expected.getCallSignatures())
     for (const implementation of actual.getCallSignatures()) {

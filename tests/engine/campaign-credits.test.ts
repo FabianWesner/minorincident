@@ -16,8 +16,8 @@ const actor = (key: string | undefined, health = 10, extra: Partial<EntitySnapsh
 
 test('L8 ending: credits use the zoo escape roster and drop unknown names', () => {
   const escaped = [actor('sam', 10, {}, 7), actor(undefined, 10, {}, 8)];
-  expect(creditsSurvivors(save({ l8EscapedSurvivors: escaped }))).toEqual(['sam']);
-  expect(finaleRoster(save({ l8EscapedSurvivors: escaped }))).toEqual(escaped);
+  expect(creditsSurvivors(save({ arrivingGroup: { from: 'L8', survivors: escaped } }))).toEqual(['sam']);
+  expect(finaleRoster(save({ arrivingGroup: { from: 'L8', survivors: escaped } }))).toEqual(escaped);
 });
 
 test('L9 ending: the committed crossing roster overrides L8 and retains an empty roster', () => {
@@ -42,12 +42,12 @@ test('L9 handover alone supplies the finale roster without an L8 result', () => 
 test('L10 credits and endings read the same highest-level roster', () => {
   const sheltered = [actor('mia')];
   const l10 = save({
-    l8EscapedSurvivors: [actor('dale')],
+    arrivingGroup: { from: 'L8', survivors: [actor('dale')] },
     crossingHandover: { shelteredPassengers: sheltered },
   });
   expect(creditsSurvivors(l10)).toEqual(['mia']);
   expect(finaleRoster(l10)).toEqual(sheltered);
-  expect(creditsSurvivors(save({ l8EscapedSurvivors: [actor('dale')] }))).toEqual(['dale']);
+  expect(creditsSurvivors(save({ arrivingGroup: { from: 'L8', survivors: [actor('dale')] } }))).toEqual(['dale']);
   expect(creditsSurvivors(save({}))).toBeUndefined();
 });
 

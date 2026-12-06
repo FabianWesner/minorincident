@@ -179,7 +179,6 @@ export const levelEight: LevelPackage = {
   /** The zoo is the heaviest district: assembled while L7 loads, loaded behind a frozen picture. */
   shell: { heavyLoad: true },
   campaign: {
-    handedOverSurvivors: save => save.handedOverSurvivors ?? save.l8EscapedSurvivors,
     saveRecord: { migrate: migrateL8SaveRecord, valid: validL8SaveRecord },
     rackSize: 4,
     /** The rocket launcher stays a limited special (L7/L8 only). */
@@ -195,8 +194,6 @@ export const levelEight: LevelPackage = {
     }),
     /** The escape transport for the crossing. */
     recordCompletion: (save, _result, world) => {
-      save.l8EscapedSurvivors = structuredClone(_result.escapedSurvivors ?? []);
-      save.handedOverSurvivors = structuredClone(_result.escapedSurvivors ?? []);
       const transport = l8Of(world.systems.missions)?.transferOrNull();
       if (transport) recordL8Transport(save, transport);
     },

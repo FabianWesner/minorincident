@@ -1,8 +1,7 @@
 import type { EntitySnapshot } from '../../sim/world/types';
-import { validCivilian } from '../../sim/progression/Save';
 
 declare module '../../sim/progression/Campaign' {
-  interface CampaignLevelRecords { l7EscapedSurvivors?: EntitySnapshot[]; l7Companion?: EntitySnapshot }
+  interface CampaignLevelRecords { l7Companion?: EntitySnapshot }
 }
 
 declare module '../../sim/missions/types' {
@@ -12,27 +11,30 @@ declare module '../../sim/missions/types' {
 /** Move the legacy L7 exit group and companion out of results into L7's campaign records. */
 export function migrateL7SaveRecord(raw: Record<string, unknown>): Record<string, unknown> {
   const results = raw.results;
-  if (!results || typeof results !== 'object' || Array.isArray(results)) return raw;
-  const all = results as Record<string, unknown>, legacy = all.L7;
-  if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)) return raw;
-  const result = { ...(legacy as Record<string, unknown>) };
+  const all = results && typeof results === 'object' && !Array.isArray(results) ? results as Record<string, unknown> : undefined;
+  const legacy = all?.L7;
+  const result = legacy && typeof legacy === 'object' && !Array.isArray(legacy) ? { ...(legacy as Record<string, unknown>) } : undefined;
+  const group = result?.escapedSurvivors ?? raw.l7EscapedSurvivors;
+  const companion = result?.companion;
   let changed = false;
-  for (const [from, to] of [['escapedSurvivors', 'l7EscapedSurvivors'], ['companion', 'l7Companion']]) {
-    if (result[from] === undefined) continue;
-    if (raw[to] === undefined) raw = { ...raw, [to]: result[from] };
-    delete result[from];
-    changed = true;
+  if (result) {
+    for (const field of ['escapedSurvivors', 'companion', 'survivors']) {
+      if (result[field] !== undefined) { delete result[field]; changed = true; }
+    }
   }
-  if (result.survivors !== undefined) { delete result.survivors; changed = true; }
-  return changed ? { ...raw, results: { ...all, L7: result } } : raw;
+  const migrated: Record<string, unknown> = { ...raw };
+  delete migrated.l7EscapedSurvivors;
+  if (group !== undefined && raw.arrivingGroup === undefined && raw.completedLevels === 7)
+    migrated.arrivingGroup = { from: 'L7', survivors: group };
+  if (companion !== undefined && raw.l7Companion === undefined) migrated.l7Companion = companion;
+  if (changed && result && all) migrated.results = { ...all, L7: result };
+  return migrated;
 }
 
 /** L7 owns both handover snapshots, including the protected companion's separate record. */
 export function validL7SaveRecord(save: import('../../sim/progression/Campaign').CampaignSave): boolean {
   const result = save.results?.L7;
-  const group = save.l7EscapedSurvivors;
   return (!result || (result.escapedSurvivors === undefined && result.evacueeKeys === undefined && result.companion === undefined)) &&
-    (group === undefined || (group.every(validCivilian) && new Set(group.map(actor => actor.id)).size === group.length)) &&
     (save.l7Companion === undefined || validCompanion(save.l7Companion));
 }
 

@@ -1,8 +1,3 @@
-import type { EntitySnapshot } from '../../sim/world/types';
-import { validCivilian } from '../../sim/progression/Save';
-
-declare module '../../sim/progression/Campaign' { interface CampaignLevelRecords { l8EscapedSurvivors?: EntitySnapshot[] } }
-
 /** Upgrade a pre-F7 checkpoint seam: open doors were `[id, door]` tuples and the boarding record was wrapped as
  * `{ state, tick }`; the old seam carried its own `tick`, which the checkpoint's rebase no longer reads. */
 export function migrateL8Seam(saved: unknown): unknown {
@@ -50,24 +45,21 @@ export function migrateL8SaveRecord(raw: Record<string, unknown>): Record<string
 /** Move L8's legacy escape payload out of result statistics into its campaign record. */
 function migrateL8Handover(raw: Record<string, unknown>): Record<string, unknown> {
   const results = raw.results;
-  if (!results || typeof results !== 'object' || Array.isArray(results)) return raw;
-  const all = results as Record<string, unknown>, legacy = all.L8;
-  if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)) return raw;
-  const result = { ...(legacy as Record<string, unknown>) }, group = result.escapedSurvivors;
-  if (group === undefined && result.survivors === undefined) return raw;
-  delete result.escapedSurvivors;
-  delete result.survivors;
-  return {
-    ...raw,
-    ...(group !== undefined && raw.l8EscapedSurvivors === undefined ? { l8EscapedSurvivors: group } : {}),
-    results: { ...all, L8: result },
-  };
+  const all = results && typeof results === 'object' && !Array.isArray(results) ? results as Record<string, unknown> : undefined;
+  const legacy = all?.L8;
+  const result = legacy && typeof legacy === 'object' && !Array.isArray(legacy) ? { ...(legacy as Record<string, unknown>) } : undefined;
+  const group = result?.escapedSurvivors ?? raw.l8EscapedSurvivors;
+  if (result) { delete result.escapedSurvivors; delete result.survivors; }
+  const migrated: Record<string, unknown> = { ...raw };
+  if (result && all) migrated.results = { ...all, L8: result };
+  if (group !== undefined && raw.arrivingGroup === undefined && raw.completedLevels === 8)
+    migrated.arrivingGroup = { from: 'L8', survivors: group };
+  delete migrated.l8EscapedSurvivors;
+  return migrated;
 }
 
 /** L8's escape record contains only the civilians handed on from the zoo. */
 export function validL8SaveRecord(save: import('../../sim/progression/Campaign').CampaignSave): boolean {
   const result = save.results?.L8;
-  const group = save.l8EscapedSurvivors;
-  return (!result || result.escapedSurvivors === undefined) &&
-    (group === undefined || (group.every(validCivilian) && new Set(group.map(actor => actor.id)).size === group.length));
+  return !result || result.escapedSurvivors === undefined;
 }

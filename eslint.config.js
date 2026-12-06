@@ -334,7 +334,12 @@ const levelIds = {
             context.report({ node, message: `Level ${owner} cannot name another level's ids.` });
         };
         return {
-          Literal: node => checkId(node, node.value),
+          Literal: node => {
+            const ancestors = context.sourceCode.getAncestors(node);
+            const call = [...ancestors].reverse().find(parent => parent.type === 'CallExpression');
+            if (call?.callee?.type === 'Identifier' && call.callee.name === 'declaredCampaignEntry' && call.arguments?.[1] === node) return;
+            checkId(node, node.value);
+          },
           TemplateLiteral: node => {
             node.quasis.forEach(quasi => checkId(quasi, quasi.value.cooked));
             if (node.quasis.some(quasi => /(?:^|[^A-Za-z0-9])[lL]$/.test(quasi.value.cooked ?? '')))

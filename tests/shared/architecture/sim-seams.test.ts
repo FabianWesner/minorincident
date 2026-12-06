@@ -2,7 +2,7 @@ import { typedLevelMethodCalls } from '../../helpers/architecture/levelSeamSurfa
 import { handRolledClaimSlots, typedPreparationEvents, typedPreparationHooks } from '../../helpers/architecture/levelSeamClaimScanner';
 import { typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners } from '../../helpers/architecture/levelSeamContractScanner';
 import { assertLiteralHooks, assertPolicyAllowlist } from '../../helpers/architecture/policyArchitecture';
-import { assertCarCollectionWriterFixture, assertRuntimeValueAndWriteShapeFixture } from '../../helpers/architecture/runtimeOwnerFixtures';
+import { assertCarCollectionWriterFixture, assertControllerResultWriterFixture, assertRuntimeValueAndWriteShapeFixture } from '../../helpers/architecture/runtimeOwnerFixtures';
 import { assertPolicyFactoriesFixture } from '../../helpers/architecture/policyFactoryFixture';
 import { test } from 'vitest';
 import ts from 'typescript';
@@ -11,6 +11,7 @@ const { architectureProgram, architectureSourceFile, assertOwnerSet, assertStrat
 
 test('runtime owner value defaults and unattributable write shapes have negative fixtures', () => {
   assertRuntimeValueAndWriteShapeFixture();
+  assertControllerResultWriterFixture();
 });
 
 test('declared level seams are discovered on their real events and public commands', () => {
@@ -70,6 +71,32 @@ test('declared level seams are discovered on their real events and public comman
     .map(([name]) => name)
     .sort();
   expect(commandSeams, 'every one-caller setter and command is declared').toEqual(Object.keys(levelSeams.commands).sort());
+});
+
+test('campaign entry declarations are used by their destination level packages', () => {
+  const program = architectureProgram();
+  const used = new Set<string>();
+  for (const source of program.getSourceFiles()) {
+    const owner = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    if (!owner || source.fileName.includes('/node_modules/')) continue;
+    const visit = (node: ts.Node): void => {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'declaredCampaignEntry') {
+        const name = node.arguments[0];
+        const from = node.arguments[1];
+        const entry = name && ts.isStringLiteral(name) ? name.text : '';
+        const seam = levelSeams.campaignEntries[entry as keyof typeof levelSeams.campaignEntries];
+        expect(seam, `campaign entry ${entry} is catalogued`).toBeDefined();
+        expect(owner, `${entry} is called from its destination level`).toBe(`L${seam.destinationLevel}`);
+        expect(from && ts.isStringLiteral(from) ? Number(from.text.slice(1)) : 0, `${entry} source data is explicit at its owner`).toBe(seam.sourceLevel);
+        used.add(entry);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+  }
+  expect([...used].sort(), 'every campaign entry is used').toEqual(Object.keys(levelSeams.campaignEntries).sort());
+  const campaign = program.getSourceFile(resolve(process.cwd(), 'src/sim/progression/Campaign.ts'))!;
+  expect(campaign.text, 'shared runtime does not import the guard catalogue').not.toContain("from '../level/seams'");
 });
 
 test('shared preparation events and claims go through ClaimPoint', () => {

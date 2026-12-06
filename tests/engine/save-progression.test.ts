@@ -18,6 +18,7 @@ import { emptyInput } from '../../src/core/InputFrame';
 import { Loadout } from '../../src/sim/combat/Loadout';
 import {
   beginRewards,
+  campaignHandedOverSurvivors,
   debugCampaign,
   finishRewards,
   gearTier,
@@ -130,6 +131,27 @@ const resume = (save: CampaignSave, level: number) => {
   const l = campaignLoadout(save, levelAt(level)!);
   return new Loadout(l.LEFT, l.RIGHT, undefined, l.size);
 };
+
+test('replaying L6 after L7 preserves the survivor group arriving at L8', () => {
+  const campaign = newCampaign();
+  const l7Group = [{ id: 700, kind: 'civilian', archetype: 'npc.survivor', transform: { x: 0, y: 0, z: 0, yaw: 0 }, health: { current: 10, max: 10 } }] as unknown as import('../../src/sim/world/types').EntitySnapshot[];
+  const l6ReplayGroup = [{ ...l7Group[0], id: 600 }];
+  const result = (escapedSurvivors: typeof l7Group) => ({ time: 1, kills: 0, knockdowns: 0, damage: 0, deaths: 0, rescued: 1, optionalObjectives: [], escapedSurvivors });
+  campaign.completedLevels = 6;
+  completeCampaignLevel(campaign, 'L7', result(l7Group) as never, fakeWorld(campaign.racks));
+  completeCampaignLevel(campaign, 'L6', result(l6ReplayGroup) as never, fakeWorld(campaign.racks));
+  expect(campaignHandedOverSurvivors(campaign)).toEqual(l7Group);
+  expect(level8Preset(campaign).arrivingGroup?.survivors).toEqual(l7Group);
+});
+
+test('v3 save migration collapses legacy survivor fields to the group for its completed boundary', () => {
+  const fixture = JSON.parse(readFileSync(new URL('../fixtures/campaign-handover/round18-survivor-handover-v3.json', import.meta.url), 'utf8'));
+  const migrated = migrate(fixture) as Record<string, unknown>;
+  expect(migrated.arrivingGroup).toEqual({ from: 'L7', survivors: [{ id: 700 }] });
+  expect(migrated).not.toHaveProperty('l6EscapedSurvivors');
+  expect(migrated).not.toHaveProperty('l7EscapedSurvivors');
+  expect(migrated).not.toHaveProperty('l8EscapedSurvivors');
+});
 
 test('L1–L10 starts clamp progressed saves and fresh handovers to story weapons, keeping eligible carry-over and selection', async () => {
   legacyL10PaceCheckpointsMigrate();
@@ -995,9 +1017,9 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
       expect(oldSnapshots.save.results?.L6).not.toHaveProperty('survivors');
       expect(oldSnapshots.save.results?.L7).not.toHaveProperty('companion');
       expect(oldSnapshots.save.results?.L8).not.toHaveProperty('survivors');
-      expect(oldSnapshots.save.l6EscapedSurvivors).toEqual([metro.rescuedSurvivors![0]]);
-      expect(oldSnapshots.save.l7EscapedSurvivors).toEqual([metro.rescuedSurvivors![1]]);
-      expect(oldSnapshots.save.l8EscapedSurvivors).toEqual([metro.rescuedSurvivors![3]]);
+      expect(oldSnapshots.save).not.toHaveProperty('l6EscapedSurvivors');
+      expect(oldSnapshots.save).not.toHaveProperty('l7EscapedSurvivors');
+      expect(oldSnapshots.save).not.toHaveProperty('l8EscapedSurvivors');
       expect(oldSnapshots.save.l7Companion).toEqual(savedCompanion);
     }
     const transfer = structuredClone(metro);
@@ -1012,14 +1034,14 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
     expect(transfer.stationOccupants).toEqual(metro.stationOccupants);
     completeCampaignLevel(transfer, 'L6', { ...result, rescued: 2, escapedSurvivors: escaped } as never, fakeWorld(transfer.racks));
     expect(transfer.results?.L6).not.toHaveProperty('escapedSurvivors');
-    expect(level7Preset(transfer).handedOverSurvivors).toEqual(escaped);
+    expect(level7Preset(transfer).arrivingGroup?.survivors).toEqual(escaped);
     completeCampaignLevel(transfer, 'L7', { ...result, rescued: 2, survivors: ['dale', 'rosa'], escapedSurvivors: escaped, companion: metro.rescuedSurvivors![2] } as never, fakeWorld(transfer.racks));
     expect(transfer.results?.L7).not.toHaveProperty('companion');
-    expect(level8Preset(transfer).handedOverSurvivors).toEqual(escaped);
+    expect(level8Preset(transfer).arrivingGroup?.survivors).toEqual(escaped);
     expect(level8Preset(transfer).l7Companion).toEqual(metro.rescuedSurvivors![2]);
     completeCampaignLevel(transfer, 'L8', { ...result, rescued: 2, escapedSurvivors: escaped } as never, fakeWorld(transfer.racks));
     expect(transfer.results?.L8).not.toHaveProperty('escapedSurvivors');
-    expect(transfer.l8EscapedSurvivors).toEqual(escaped);
+    expect(transfer.arrivingGroup?.survivors).toEqual(escaped);
     const stored = encodeSave(metroLoaded.save);
     const restored = decodeSave(stored);
     expect(restored.status).toBe('ok');
