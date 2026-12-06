@@ -13,7 +13,7 @@ export interface AftermathLayout {
 
 /** @levelStrategy The level's geometry before world assembly. */
 export interface LayoutGeometryStrategy {
-  prepare?(layouts: DistrictLayout[], carry: LevelCarryIn['aftermath'], aftermathLayout?: AftermathLayout): DistrictLayout[];
+  prepare?(layouts: DistrictLayout[], carry: LevelCarryIn['aftermath'], context?: { aftermathLayout: AftermathLayout }): DistrictLayout[];
 }
 
 /** @levelStrategy Render-only placements owned by a district's packages. */

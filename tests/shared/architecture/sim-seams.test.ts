@@ -242,6 +242,8 @@ test('LevelPackage singleton members are inventoried with exact type-discovered 
   expect(singleton, 'every single-owner LevelPackage member is declared').toEqual(Object.keys(levelSeams.packageMembers).sort());
   for (const [member, seam] of Object.entries(levelSeams.packageMembers))
     expect([...(owners.get(member) ?? [])].sort(), `LevelPackage.${member} owners`).toEqual(seamLevelLabels(seam.levels));
+  expect(levelSeams.packageMembers.aftermathLayout.readingLevels).toEqual([7]);
+  expect(levelSeams.packageMembers.aftermathLayout.reason.trim().length).toBeGreaterThan(20);
 });
 
 test('one-level LevelSimHooks and strategy methods are eliminated (short justified allowlist only)', () => {

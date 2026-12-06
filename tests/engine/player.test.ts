@@ -377,7 +377,7 @@ test('health: invulnerability window, delayed regeneration, one death event, res
 
   const d = await setup(),
     p = d.systems.player!;
-  d.systems.progression = { pickups: ['bat', 'medkit'], arsenal: { apply: () => undefined }, snapshot: () => ({ pickups: ['bat', 'medkit'] }) };
+  d.systems.progression = { pickups: ['bat', 'medkit'], arsenal: { apply: () => undefined }, snapshot() { return { pickups: [...this.pickups] }; } };
   p.setCheckpoint({ x: -2, y: 0.705, z: 3 });
   p.setCheckpoint({ x: 4, y: 0.705, z: -2 });
   const retained = { progression: { pickups: [...d.systems.progression.pickups] } };

@@ -1,4 +1,4 @@
-import { registrySearchViolations } from '../../helpers/architecture/levelSeamSurfaceScanner';
+import { registryReduceEarlyExitFixture, registrySearchViolations } from '../../helpers/architecture/levelSeamSurfaceScanner';
 import { test } from 'vitest';
 import ts from 'typescript';
 import * as support from '../../helpers/architecture/architectureSupport';
@@ -84,4 +84,8 @@ test('no forbidden package edge (sim to views, data to sim, src to tests)', () =
   const found = forbiddenImportEdges(architectureImportEdges());
   expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
   expect(registrySearchViolations(), 'shared registry consumers fold every package').toEqual([]);
+});
+
+test('registry scanner rejects the r20 first-match reduce fixture without a seam declaration', () => {
+  expect(registryReduceEarlyExitFixture()).toBe(true);
 });

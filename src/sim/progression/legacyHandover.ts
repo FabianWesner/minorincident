@@ -2,12 +2,12 @@ import type { LevelId } from '../level/level';
 import { levelAt } from '../level/level';
 
 /** Fold the legacy exit payload owned by one level into the single forward handover record. */
-export function foldLegacyHandover(raw: Record<string, unknown>, level: LevelId, legacyKeys: string | readonly string[], ownsBoundary: boolean): Record<string, unknown> {
+export function foldLegacyHandover(raw: Record<string, unknown>, level: LevelId, legacyKey: string, ownsBoundary: boolean): Record<string, unknown> {
   const results = raw.results;
   const all = results && typeof results === 'object' && !Array.isArray(results) ? results as Record<string, unknown> : undefined;
   const value = all?.[level];
   const result = value && typeof value === 'object' && !Array.isArray(value) ? { ...(value as Record<string, unknown>) } : undefined;
-  const keys = typeof legacyKeys === 'string' ? [legacyKeys] : legacyKeys;
+  const keys = [legacyKey];
   const group = ownsBoundary && raw.arrivingGroup === undefined
     ? result?.escapedSurvivors ?? keys.map(key => raw[key]).find(value => value !== undefined)
     : undefined;
