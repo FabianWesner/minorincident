@@ -54,7 +54,7 @@ export class LevelTenEpilogue {
       if (elapsed >= 30 * 60 && !state.states['epilogue-rosa']) {
         state.states['epilogue-rosa'] = true;
         const save = this.mission.world.systems.progression?.campaign;
-        const roster = save ? (finaleRoster(save) ?? []) : [];
+        const roster = save ? (finaleRoster(save, 'L10') ?? []) : [];
         if (roster.some(e => e.civilian?.survivor?.key === 'rosa' && isHealthySurvivor(e)))
           this.mission.radio('L10.epilogue-rosa');
       }

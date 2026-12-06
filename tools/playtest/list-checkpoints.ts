@@ -9,7 +9,7 @@ export interface CheckpointList {
   unreachable?: string[];
 }
 export async function listCheckpoints(
-  levels: readonly string[] = levelIds,
+  levels: readonly string[] = [...levelIds],
   probe = false,
 ): Promise<Record<string, CheckpointList>> {
   const out: Record<string, CheckpointList> = {};

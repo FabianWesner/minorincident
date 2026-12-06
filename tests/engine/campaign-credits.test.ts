@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { creditsSurvivors, finaleRoster, type CampaignSave } from '../../src/sim/progression/Campaign';
 import type { EntitySnapshot } from '../../src/sim/world/types';
+import { declaredSupplier } from '../../src/sim/level/levelRegistry';
 
 const save = (values: object): CampaignSave => values as CampaignSave;
 const actor = (key: string | undefined, health = 10, extra: Partial<EntitySnapshot> = {}, id = 1): EntitySnapshot =>
@@ -17,7 +18,7 @@ const actor = (key: string | undefined, health = 10, extra: Partial<EntitySnapsh
 test('L8 ending: credits use the zoo escape roster and drop unknown names', () => {
   const escaped = [actor('sam', 10, {}, 7), actor(undefined, 10, {}, 8)];
   expect(creditsSurvivors(save({ arrivingGroup: { from: 'L8', survivors: escaped } }))).toEqual(['sam']);
-  expect(finaleRoster(save({ arrivingGroup: { from: 'L8', survivors: escaped } }))).toEqual(escaped);
+  expect(finaleRoster(save({ arrivingGroup: { from: 'L8', survivors: escaped } }), 'L10')).toEqual(escaped);
 });
 
 test('L9 ending: the committed crossing roster overrides L8 and retains an empty roster', () => {
@@ -36,7 +37,12 @@ test('L9 ending: the committed crossing roster overrides L8 and retains an empty
 test('L9 handover alone supplies the finale roster without an L8 result', () => {
   const sheltered = [actor('rosa')];
   expect(creditsSurvivors(save({ crossingHandover: { shelteredPassengers: sheltered } }))).toEqual(['rosa']);
-  expect(finaleRoster(save({ crossingHandover: { shelteredPassengers: sheltered } }))).toEqual(sheltered);
+  expect(finaleRoster(save({ crossingHandover: { shelteredPassengers: sheltered } }), 'L10')).toEqual(sheltered);
+});
+
+test('finale contribution is resolved only for its declared reader', () => {
+  expect(declaredSupplier('finaleContribution', 'L9')).toBeUndefined();
+  expect(declaredSupplier('finaleContribution', 'L10')).toEqual(expect.any(Function));
 });
 
 test('L10 credits and endings read the same highest-level roster', () => {
@@ -46,7 +52,7 @@ test('L10 credits and endings read the same highest-level roster', () => {
     crossingHandover: { shelteredPassengers: sheltered },
   });
   expect(creditsSurvivors(l10)).toEqual(['mia']);
-  expect(finaleRoster(l10)).toEqual(sheltered);
+  expect(finaleRoster(l10, 'L10')).toEqual(sheltered);
   expect(creditsSurvivors(save({ arrivingGroup: { from: 'L8', survivors: [actor('dale')] } }))).toEqual(['dale']);
   expect(creditsSurvivors(save({}))).toBeUndefined();
 });

@@ -6,7 +6,7 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
-import { lastLevelNumber, levelAt, readLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
+import { lastLevelNumber, levelAt, readLevelNumber, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 import { missionStatKeys } from '../missions/types';
@@ -362,8 +362,10 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     save.upgrades.length !== rewardLevels().filter(n => n <= save.completedLevels).length * 2
   )
     return false;
-  const expectedLevel = save.completedLevels + (save.pending?.phase === 'unlock' || save.pending?.phase === 'cards' ? 2 : 1);
-  if (save.unlockedLevel !== Math.min(lastLevelNumber, expectedLevel)) return false;
+  const expectedLevel = save.pending?.phase === 'unlock' || save.pending?.phase === 'cards'
+    ? nextLevelNumber(nextLevelNumber(save.completedLevels))
+    : nextLevelNumber(save.completedLevels);
+  if (save.unlockedLevel !== expectedLevel) return false;
   if (!validSettings(save) || !validProgressRecords(save)) return false;
   if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
   if (save.transport !== undefined && !validTransport(save.transport)) return false;
@@ -482,7 +484,7 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
 /** A pending unlock/cards/racks step matches the completed and unlocked levels. */
 function validPending(save: CampaignSave): boolean {
   const rewarded = rewardLevels();
-  if (save.completedLevels > Math.max(...rewarded) && save.pending) return false;
+  if (rewarded.every(level => level < save.completedLevels) && save.pending) return false;
   if (save.pending) {
     const p = save.pending;
     if (
@@ -492,14 +494,14 @@ function validPending(save: CampaignSave): boolean {
       !['unlock', 'cards', 'racks'].includes(p.phase) ||
       !isSaveStringArray(p.cards) ||
       p.cards.some(id => !Object.hasOwn(upgrades, id)) ||
-      save.unlockedLevel !== p.level + 1
+      save.unlockedLevel !== nextLevelNumber(p.level)
     )
       return false;
     if (p.phase === 'racks') {
       if (save.completedLevels !== p.level || p.cards.length !== 3 || p.cards.filter(id => save.upgrades.includes(id)).length !== 2)
         return false;
     } else if (
-      save.completedLevels !== p.level - 1 ||
+      save.completedLevels !== previousLevelNumber(p.level) ||
       p.cards.length !== (p.phase === 'cards' ? 3 : 0) ||
       p.cards.some(id => !eligible(save, upgrades[id]))
     )

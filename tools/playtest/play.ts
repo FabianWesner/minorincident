@@ -52,7 +52,7 @@ const { values } = parseArgs({
   },
 });
 const range = (spec: string): LevelId[] => {
-  const all: readonly LevelId[] = levelIds;
+  const all: readonly LevelId[] = [...levelIds];
   return spec.split(',').flatMap(part => {
     const [a, b] = part.split('-');
     const i = all.findIndex(level => level === a),

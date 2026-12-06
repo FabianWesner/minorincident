@@ -1,4 +1,5 @@
 import { foldLegacyHandover } from '../../sim/progression/legacyHandover';
+import { recordCompletedAt } from '../../sim/progression/Campaign';
 
 declare module '../../sim/missions/types' {
   interface LevelResults { survivorsIn?: number; survivorsLost?: number }
@@ -6,7 +7,7 @@ declare module '../../sim/missions/types' {
 
 /** Move the legacy L6 exit group out of results and into L6's handover record. */
 export function migrateL6SaveRecord(raw: Record<string, unknown>): Record<string, unknown> {
-  return foldLegacyHandover(raw, 'L6', 'l6EscapedSurvivors', raw.completedLevels === 6);
+  return foldLegacyHandover(raw, 'L6', 'l6EscapedSurvivors', recordCompletedAt(raw, 'L6'));
 }
 
 /** L6 owns the carried group and ensures its actors remain valid civilian snapshots. */

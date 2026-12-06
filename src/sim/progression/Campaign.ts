@@ -2,8 +2,9 @@ import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import { isLevelId, levelPackage, levelPackages } from '../level/levelRegistry';
-import { levelAt, levelNumber, levelIds, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
+import { declaredSupplier, isLevelId, levelPackage, levelPackages } from '../level/levelRegistry';
+import { levelAt, levelNumber, readLevelNumber, levelIds, firstLevel, lastLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
+import { levelSeams } from '../level/seams';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -80,7 +81,9 @@ export function reservedCampaignIds(level: LevelId, campaign?: CampaignSave): nu
 }
 /** The latest level whose mid-level resume point the save holds (its package's `campaign.resumable`), or null. */
 export function resumableLevel(save: CampaignSave): LevelId | null {
-  return [...levelPackages()].reverse().find(p => p.campaign.resumable?.(save))?.id ?? null;
+  let latest: LevelId | null = null;
+  for (const pkg of levelPackages()) if (pkg.campaign.resumable?.(save)) latest = pkg.id;
+  return latest;
 }
 /** PO 2026-10-12: the only firearm is the armory handgun; no weapon choice after any level (the machine gun is the army's pickup). */
 export function newCampaign(character: SurvivorVariant = 'female', seed = 1): CampaignSave {
@@ -102,9 +105,56 @@ export function newCampaign(character: SurvivorVariant = 'female', seed = 1): Ca
 export function campaignStartLevel(): LevelId {
   return levelAt(newCampaign().unlockedLevel)!;
 }
+/** Set the campaign boundary at the start of its own level. */
+export function enterLevel(save: CampaignSave, ownId: LevelId): void {
+  save.completedLevels = previousLevelNumber(levelNumber(ownId));
+  save.unlockedLevel = levelNumber(ownId);
+}
+/** Commit completion through the owning level and unlock its successor. */
+export function completeThrough(save: CampaignSave, ownId: LevelId): void {
+  const completed = levelNumber(ownId);
+  save.completedLevels = save.completedLevels > completed ? save.completedLevels : completed;
+  save.unlockedLevel = nextLevelNumber(completed);
+}
+export function completedThrough(save: CampaignSave, boundary: LevelId): boolean {
+  return save.completedLevels >= levelNumber(boundary);
+}
+export function unlockedAt(save: CampaignSave, boundary: LevelId): boolean {
+  return save.unlockedLevel === levelNumber(boundary);
+}
+export function completedBefore(save: CampaignSave, ownId: LevelId): boolean {
+  return save.completedLevels >= previousLevelNumber(levelNumber(ownId));
+}
+export function unlockedAfter(save: CampaignSave, ownId: LevelId): boolean {
+  return save.unlockedLevel === nextLevelNumber(levelNumber(ownId));
+}
+function recordPosition(value: unknown, key: 'completedLevels' | 'unlockedLevel'): LevelNumber | undefined {
+  return value && typeof value === 'object' ? readLevelNumber((value as Record<string, unknown>)[key]) : undefined;
+}
+export function recordCompletedAt(value: unknown, level: LevelId): boolean {
+  return recordPosition(value, 'completedLevels') === levelNumber(level);
+}
+export function recordUnlockedAt(value: unknown, level: LevelId): boolean {
+  return recordPosition(value, 'unlockedLevel') === levelNumber(level);
+}
+export function recordAtLevel(value: unknown, level: LevelId): boolean {
+  return recordCompletedAt(value, level) && recordUnlockedAt(value, level);
+}
+export function recordAtPreviousBoundary(value: unknown, ownId: LevelId): boolean {
+  const previous = previousLevelNumber(levelNumber(ownId));
+  return recordPosition(value, 'completedLevels') === previous && recordPosition(value, 'unlockedLevel') === previous;
+}
+export function enterLevelRecord(value: Record<string, unknown>, ownId: LevelId): void {
+  const boundary = levelNumber(ownId);
+  value.completedLevels = previousLevelNumber(boundary);
+  value.unlockedLevel = boundary;
+}
+export function unlockAfterRecord(value: Record<string, unknown>, ownId: LevelId): void {
+  value.unlockedLevel = nextLevelNumber(levelNumber(ownId));
+}
 /** A fresh QA or debug start at the requested level, using the level package's own campaign policy. */
 export function startCampaign(level: LevelId, seed = 1): CampaignSave {
-  return levelPackage(isLevelId(level) ? level : undefined)?.campaign.preset?.() ?? newCampaign('female', seed);
+  return levelPackage(level)?.campaign.preset?.() ?? newCampaign('female', seed);
 }
 /** Explicit level selection is a story replay; clear endgame world state that suppresses authored infection beats. */
 export function resetCampaignStoryForReplay(save: CampaignSave): void {
@@ -223,8 +273,8 @@ export function rewardLevels(): LevelNumber[] {
 }
 export function beginRewards(save: CampaignSave, level: LevelId): void {
   const n = levelNumber(level),
-    campaign = levelPackage(isLevelId(level) ? level : undefined)!.campaign;
-  if (save.pending || n !== save.completedLevels + 1 || campaign.directHandover) throw new Error('Rewards unavailable');
+    campaign = levelPackage(level)!.campaign;
+  if (save.pending || n !== nextLevelNumber(save.completedLevels) || campaign.directHandover) throw new Error('Rewards unavailable');
   for (const id of campaign.unlocks ?? []) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
   save.unlockedLevel = save.unlockedLevel > n ? save.unlockedLevel : nextLevelNumber(n);
   save.pending = { level: n, cards: [], phase: 'unlock' };
@@ -299,8 +349,10 @@ export function precedingCampaignEntry(entry: LevelId, applyExit = false): Campa
 }
 
 /** Standalone campaign entries with an explicitly declared source and destination. */
-export function declaredCampaignEntry(_name: keyof typeof import('../level/seams').levelSeams.campaignEntries, sourceLevel: LevelId): CampaignSave {
-  return startCampaign(sourceLevel);
+export function declaredCampaignEntry(name: keyof typeof levelSeams.campaignEntries): CampaignSave {
+  const source = levelAt(readLevelNumber(levelSeams.campaignEntries[name].sourceLevel)!);
+  if (!source) throw new Error(`Unknown source level in campaign entry ${name}`);
+  return startCampaign(source);
 }
 
 /** Preset building block: the campaign as level `from` hands it on at its exit (its preset, then its `handedOver` hook). */
@@ -311,32 +363,46 @@ export function handedOverFrom(from: LevelId): CampaignSave {
 }
 
 /** Rewards before the owner's entry, folding every preceding package's declared reward policy. */
-export function rewardedRunBefore(entry: LevelId, pickups = true): CampaignSave {
+export function rewardedRunBefore(entry: LevelId, pickups: boolean | 'afterRewards' = true, armed = false): CampaignSave {
+  const pickupTiming = pickups === 'afterRewards' ? pickups : pickups ? 'beforeRewards' : 'none';
   const save = newCampaign();
+  let foldedPickup: string | undefined;
   for (const id of levelIds) {
     if (id === entry) break;
     const campaign = levelPackage(id)!.campaign;
-    if (pickups && campaign.optionalPickup && !save.ownedActions.some(id => catalog[id]?.requiredArsenal))
+    if (pickupTiming === 'beforeRewards' && campaign.optionalPickup && !save.ownedActions.some(id => catalog[id]?.requiredArsenal)) {
       save.ownedActions.push(campaign.optionalPickup);
+      foldedPickup = campaign.optionalPickup;
+    }
     if (!campaign.directHandover) autoRewards(save, id);
     else {
       save.completedLevels = levelNumber(id);
       save.unlockedLevel = nextLevelNumber(save.completedLevels);
     }
   }
+  if (pickupTiming === 'afterRewards') {
+    for (const pkg of levelPackages()) {
+      if (pkg.id === entry) break;
+      const pickup = pkg.campaign.optionalPickup;
+      if (pickup && !save.ownedActions.some(id => catalog[id]?.requiredArsenal)) {
+        save.ownedActions.push(pickup);
+        foldedPickup = pickup;
+      }
+    }
+  }
+  if (armed) {
+    if (!foldedPickup) throw new Error(`Armed campaign entry ${entry} has no folded optional pickup`);
+    save.racks = {
+      LEFT: [foldedPickup, 'weapon.bat'],
+      RIGHT: ['weapon.army-mg', 'weapon.handgun', 'weapon.kick'],
+    };
+  }
   return save;
 }
 
 /** Standalone armed entry: rewards on the preceding route, then the authored mid-campaign racks. */
 export function armedRunBefore(entry: LevelId): CampaignSave {
-  const save = rewardedRunBefore(entry, false);
-  for (const pkg of levelPackages()) {
-    if (pkg.id === entry) break;
-    const pickup = pkg.campaign.optionalPickup;
-    if (pickup && !save.ownedActions.some(id => catalog[id]?.requiredArsenal)) save.ownedActions.push(pickup);
-  }
-  save.racks = { LEFT: ['weapon.fire-axe', 'weapon.bat'], RIGHT: ['weapon.army-mg', 'weapon.handgun', 'weapon.kick'] };
-  return save;
+  return rewardedRunBefore(entry, 'afterRewards', true);
 }
 
 /** Preset building block: keep the previous level's escaped group from `previous` when it has one. */
@@ -356,7 +422,7 @@ export function arrivingSurvivors(save: CampaignSave | null | undefined): readon
 
 /** A debug level-list start gets a structurally valid fixture at that level's normal campaign boundary. */
 export function debugCampaign(level: LevelId, current: CampaignSave | null): CampaignSave {
-  const make = levelPackage(isLevelId(level) ? level : undefined)?.campaign.preset;
+  const make = levelPackage(level)?.campaign.preset;
   const save = make ? make(current) : newCampaign(current?.character ?? 'female', current?.seed ?? 1);
   // Level-list starts use the level's normal boundary arsenal, but still honor the
   // weapon the player was carrying when it exists in that arsenal.
@@ -371,15 +437,15 @@ export function debugCampaign(level: LevelId, current: CampaignSave | null): Cam
   return save;
 }
 
-/** The survivors who reached the finale: L9's crossing contribution wins, otherwise use the arriving group. */
-export function finaleRoster(save: CampaignSave): readonly EntitySnapshot[] | undefined {
-  const crossing = levelPackages().find(pkg => pkg.campaign.finaleContribution)?.campaign.finaleContribution?.(save);
+/** The finale roster prefers a declared contribution, then the forward-completion arriving group. */
+export function finaleRoster(save: CampaignSave, reader: LevelId): readonly EntitySnapshot[] | undefined {
+  const crossing = declaredSupplier('finaleContribution', reader)?.(save);
   return crossing ?? save.arrivingGroup?.survivors;
 }
 
 /** Campaign credits name the living, uninfected survivors of the finale roster. */
 export function creditsSurvivors(save: CampaignSave): string[] | undefined {
-  const roster = finaleRoster(save);
+  const roster = finaleRoster(save, lastLevel());
   if (roster === undefined) return undefined;
   return roster.filter(isHealthySurvivor).flatMap(e => (e.civilian?.survivor?.key ? [e.civilian.survivor.key] : []));
 }

@@ -94,12 +94,11 @@ test('campaign entry declarations are used by their destination level packages',
           return;
         }
         const name = node.arguments[0];
-        const from = node.arguments[1];
         const entry = name && ts.isStringLiteral(name) ? name.text : '';
         const seam = levelSeams.campaignEntries[entry as keyof typeof levelSeams.campaignEntries];
         expect(seam, `campaign entry ${entry} is catalogued`).toBeDefined();
         expect(owner, `${entry} is called from its destination level`).toBe(seamLevelLabels([seam.destinationLevel])[0]);
-        expect(from && ts.isStringLiteral(from) ? Number(from.text.slice(1)) : 0, `${entry} source data is explicit at its owner`).toBe(seam.sourceLevel);
+        expect(node.arguments, `${entry} uses its catalogue name as the only source identifier`).toHaveLength(1);
         used.add(entry);
       }
       ts.forEachChild(node, visit);
@@ -108,7 +107,7 @@ test('campaign entry declarations are used by their destination level packages',
   }
   expect([...used].sort(), 'every campaign entry is used').toEqual(Object.keys(levelSeams.campaignEntries).sort());
   const campaign = program.getSourceFile(resolve(process.cwd(), 'src/sim/progression/Campaign.ts'))!;
-  expect(campaign.text, 'shared runtime does not import the guard catalogue').not.toContain("from '../level/seams'");
+  expect(campaign.text, 'shared runtime resolves source ids from the declared catalogue').toContain("from '../level/seams'");
 });
 
 test('declared scene references are specific, used and backed by their owner file', () => {

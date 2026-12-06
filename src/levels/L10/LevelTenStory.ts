@@ -24,7 +24,7 @@ export class LevelTenStory {
     const save = this.mission.world.systems.progression?.campaign;
     const research = save?.crossingHandover?.researchCompanion;
     if (research) return research.civilian?.survivor?.key === 'sam' && isHealthySurvivor(research) ? research : undefined;
-    const roster = save ? (finaleRoster(save) ?? []) : [];
+    const roster = save ? (finaleRoster(save, 'L10') ?? []) : [];
     return roster.find(e => e.civilian?.survivor?.key === 'sam' && isHealthySurvivor(e));
   }
   private say(id: string, duration = 300): void {
