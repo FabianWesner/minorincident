@@ -29,4 +29,4 @@ None for this simulation and save-only change.
 
 ## Delivery state
 
-The worktree is `lane/r18-handover`, based on `origin/main` at `3b0b59cc`. `git merge origin/main` was attempted and is a no-op by ancestry; Git could not create `.git/worktrees/r18-handover/ORIG_HEAD.lock` (`Operation not permitted`). Explicit-path staging and commit did succeed. Commit: `6738033b` (this report is amended into the final commit).
+The worktree is `lane/r18-handover`, based on `origin/main` at `3b0b59cc`. `git merge origin/main` was attempted and is a no-op by ancestry; Git could not create `.git/worktrees/r18-handover/ORIG_HEAD.lock` (`Operation not permitted`). The work is committed as `6738033b`; the final report is committed separately as `3200e682`.
