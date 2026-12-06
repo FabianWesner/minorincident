@@ -20,7 +20,7 @@ import { Npcs } from '../npc/Npcs';
 import { npcTable } from '../../data/npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
-import { isLevelId, levelPackage } from '../level/levelRegistry';
+import { levelPackageOf } from '../level/levelRegistry';
 import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
 import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../level/level';
 import type { AnyMissionDef } from '../missions/types';
@@ -144,7 +144,7 @@ export class SimWorld implements Lifecycle {
   trapRescue: TrapRescue | null = null;
   private stopTrapRescue: (() => void) | null = null;
   loadMission(def: AnyMissionDef): Mission {
-    if (!this.level) this.level = levelPackage(isLevelId(def.id) ? def.id : undefined) ?? null;
+    if (!this.level) this.level = levelPackageOf(def.id) ?? null;
     const next = new Mission(this, def);
     this.systems.missions?.dispose();
     this.systems.missions = next;
@@ -174,7 +174,7 @@ export class SimWorld implements Lifecycle {
   }
   set scenario(name: string | null) {
     this.scenarioName = name;
-    this.level = levelPackage(isLevelId(name) ? name : undefined) ?? null;
+    this.level = levelPackageOf(name) ?? null;
   }
   /** The loaded level's rules, else the defaults of a world without a level. */
   get rules(): LevelRules {
@@ -426,7 +426,7 @@ export class SimWorld implements Lifecycle {
     carriedCompanion?: EntitySnapshot,
     reservedIds?: readonly number[],
   ): void {
-    const pkg = levelPackage(isLevelId(composition.id) ? composition.id : undefined);
+    const pkg = levelPackageOf(composition.id);
     const rules = rulesOf(pkg);
     const districts = new DistrictWorld(
       composition,

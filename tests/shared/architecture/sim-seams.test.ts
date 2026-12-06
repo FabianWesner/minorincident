@@ -79,7 +79,7 @@ test('declared level seams are discovered on their real events and public comman
 });
 
 test('campaign entry declarations are used by their destination level packages', () => {
-  const program = ts.createProgram([...files('src/levels'), ...files('tools/qa/acceptance/levels')], architectureProgram().getCompilerOptions());
+  const program = architectureProgram();
   const checker = program.getTypeChecker();
   const used = new Set<string>();
   for (const source of program.getSourceFiles()) {
@@ -320,7 +320,7 @@ test('one-level LevelSimHooks and strategy methods are eliminated (short justifi
         const declaration = assertStrategyContract(name, contract, contractFile);
         strategies.add(path);
         for (const member of declaration.members) {
-          if (!isMethodSignature(member) || !isIdentifier(member.name)) continue;
+          if (!(isMethodSignature(member) || isPropertySignature(member) && !!member.type && isFunctionTypeNode(member.type)) || !isIdentifier(member.name)) continue;
           const method = `${path}.${member.name.text}`;
           members.add(method);
         }
@@ -335,7 +335,7 @@ test('one-level LevelSimHooks and strategy methods are eliminated (short justifi
   for (const member of root!.members)
     if (isPropertySignature(member) && member.name && isIdentifier(member.name))
       collect(member.type, member.name.text, new Set(['LevelSimHooks']));
-    else if (isMethodSignature(member) && isIdentifier(member.name)) {
+    else if ((isMethodSignature(member) || isPropertySignature(member) && !!member.type && isFunctionTypeNode(member.type)) && isIdentifier(member.name)) {
       members.add(member.name.text);
     }
 

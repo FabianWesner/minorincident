@@ -5,7 +5,7 @@ import { resolveCampaignMission } from '../missions/campaignMission';
 import { applyCampaign, campaignLoadout } from '../progression/apply';
 import { reservedCampaignIds, type CampaignSave } from '../progression/Campaign';
 import type { LevelId } from '../level/level';
-import { levelPackage } from '../level/levelRegistry';
+import { levelPackage, parseLevelId } from '../level/levelRegistry';
 import type { SimWorld } from './SimWorld';
 
 export interface AssembleLevelOptions {
@@ -24,7 +24,7 @@ export interface AssembleLevelOptions {
 export function assembleLevel(world: SimWorld, worldOptions: AssembleLevelOptions): void {
   const { composition, layouts } = worldOptions;
   const seed = worldOptions.seed;
-  const id = composition.id as LevelId;
+  const id = parseLevelId(composition.id);
   const pkg = levelPackage(id);
   const campaign = worldOptions.campaign;
   const carry = pkg?.campaign.carryIn?.(campaign) ?? { aftermath: null };

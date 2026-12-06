@@ -17,7 +17,7 @@ import { crowdTurnRate } from '../../../characters/MotionPresentation';
 import { crowdGunHolds } from '../../../characters/GunAim';
 import { authoredClips, strides } from '../../../characters/clips';
 import type { EntitySnapshot } from '../../../../sim/world/types';
-import { isLevelId, levelPackage } from '../../../../sim/level/levelRegistry';
+import { levelPackageOf } from '../../../../sim/level/levelRegistry';
 import { assetView } from '../../../../assets/viewTraits';
 import {
   pistolCarryRotation,
@@ -319,7 +319,7 @@ export class CivilianRoutine {
         (c.state === 'calm' && (!performing || activity?.activity === 'chat' || (activity?.activity === 'stand' && elapsed >= 0.6)))) &&
       !c.ally &&
       !activity?.prop &&
-      (levelConfig(this.state.world.level ?? levelPackage(isLevelId(this.state.world.scenario) ? this.state.world.scenario : undefined)).crowd.waitingIdles || idleClip !== undefined)
+      (levelConfig(this.state.world.level ?? levelPackageOf(this.state.world.scenario)).crowd.waitingIdles || idleClip !== undefined)
     )
       clip = idleClip ?? waitingIdle(e.id, e.appearance?.handProp, c.state === 'hide' || c.state === 'flee');
     if (idleClip !== undefined && !talking && !down && !rising && c.state === 'calm' && c.ally && speed <= 0.06) clip = idleClip;

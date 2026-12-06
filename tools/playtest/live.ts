@@ -1,5 +1,5 @@
 import { browserLookConfig } from './level-scripts';
-import { isLevelId, levelPackage } from '../../src/sim/level/levelRegistry';
+import { levelPackageOf } from '../../src/sim/level/levelRegistry';
 import { levelQaPackages } from '../qa/acceptance/levels/registry';
 import { createServer } from 'node:http';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { launchBrowser } from '../browser-pool/client';
 import { look, type Body, type Eyes } from './eyes';
 import { startCampaign } from '../../src/sim/progression/Campaign';
-import type { LevelId } from '../../src/sim/level/level';
+import { parseLevelId } from '../../src/sim/level/levelRegistry';
 
 /**
  * Live control server: one headless game session that an agent plays unscripted by real input.
@@ -34,7 +34,7 @@ const arg = (name: string, fallback: string) => {
 };
 const heroine = arg('heroine', 'female'),
   quality = arg('quality', 'low'),
-  level = arg('level', 'L1');
+  level = parseLevelId(arg('level', 'L1'));
 // --step: the game clock pauses between actions and runs only while an action plays (turn-based, input stays real).
 const step = process.argv.includes('--step');
 // --autofight: an aim assist that attacks the nearest drawn, on-screen infected by real input (mouse on its body + Space).
@@ -89,14 +89,14 @@ await page.evaluate(async () => {
 });
 // Seed the real campaign save before opening the menu, so the normal unlocked-level
 // list is used and the debug controls never need to be enabled.
-if (levelPackage(isLevelId(level) ? level : undefined)?.campaign.preset !== undefined) {
+if (levelPackageOf(level)?.campaign.preset !== undefined) {
   await page.evaluate(
     ({ save }) => {
       const api = window.__SS__!;
       api.campaign.restore(save);
       api.campaign.save();
     },
-    { level, save: startCampaign(level as LevelId) },
+    { level, save: startCampaign(level) },
   );
   await page.reload();
   await page.waitForFunction(() => !!window.__SS__, null, { timeout: 120_000 });

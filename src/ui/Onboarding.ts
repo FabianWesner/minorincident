@@ -7,7 +7,7 @@ import type { InputFrame, Scheme } from '../core/InputFrame';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { GameEvent } from '../sim/world/types';
 import { node, text, setHidden, attribute } from './dom';
-import { isLevelId, levelPackage } from '../sim/level/levelRegistry';
+import { levelPackageOf } from '../sim/level/levelRegistry';
 export const onboardingKey = 'minor-incident.onboarding.v1';
 const lessons = ['move', 'evade', 'interact', 'pickup', 'attack', 'selector', 'second-side', 'vehicle'] as const;
 type Lesson = (typeof lessons)[number];
@@ -163,7 +163,7 @@ export class Onboarding {
   }
   update(scheme: Scheme, playing: boolean): void {
     const level = this.world.systems.missions?.def.id ?? this.world.scenario;
-    if (!playing || !level || !levelConfig(levelPackage(isLevelId(level) ? level : undefined)).hud.onboardingLessons) {
+    if (!playing || !level || !levelConfig(levelPackageOf(level)).hud.onboardingLessons) {
       setHidden(this.element, true);
       return;
     }
@@ -179,7 +179,7 @@ export class Onboarding {
       this.startTick = this.world.tick;
     }
     if (!this.current) {
-      const [first, last] = levelConfig(levelPackage(isLevelId(level) ? level : undefined)).hud.onboardingLessons!;
+      const [first, last] = levelConfig(levelPackageOf(level)).hud.onboardingLessons!;
       for (let i = first; i < last; i++) {
         const lesson = lessons[i];
         if (this.seen.has(lesson) || this.completed.has(lesson)) continue;
