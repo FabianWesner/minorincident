@@ -23,13 +23,27 @@ The row-family inventory above marks each clause family by class; only the named
 
 ## Simulation cost
 
-For `qa:accept --level all --skip-browser`, the existing additional complete simulations are 24: L5 seed receipts and their nested follower samples (16 total), L7 follower seed extras across low/high complete (4), and L3 army seed extras across low/high complete (4). This change adds **0** complete simulations, so the count is **24 before / 24 after**. Full coverage would need shared seed runs attached to each level’s existing route/stage receipts; no estimate is presented as completed work because that wiring was not implemented.
+For a fresh `qa:accept --level all --skip-browser`, seed-2/3 route invocations fall from **34 before / 24 after**, excluding data-dependent L3 survival fallbacks (unchanged). These counts include stationary/passive routes because they still invoke the complete bot runner. No new simulations are added.
+
+| Extra seed source | Before | After |
+|---|---:|---:|
+| L5 full acceptance receipts (two tiers × two policies × two seeds) | 8 | 8 |
+| L5 nested follower replays (low full extras: 4; high full base/extras: 6) | 10 | 0 |
+| L5 threat follower stages (skilled and passive) | 4 | 4 |
+| L7 threat follower stages plus high acceptance followers | 6 | 6 |
+| L3 threat skilled seeds plus low/high acceptance army extras | 6 | 6 |
+| **Total** | **34** | **24** |
+
+L5 pace now reads the already observed full extra receipts; nested extra receipts do not start their own follower pairs. The fixed thresholds and per-follower/per-phase vote stay unchanged. Four synthetic receipt tests cover 3/3, 2/3, 1/3 and missing evidence. The overall run-doubling limit for broader coverage remains unproven until the remaining stage wiring is implemented.
 
 ## Checks
 
-- `node --import tsx/esm tools/qa/lint-ratchet.ts` — passed (2,000 files, 0 errors; 118 warnings).
+- `node --import tsx/esm tools/qa/lint-ratchet.ts` — passed (2,001 files, 0 errors; 118 warnings).
 - `npm run -s typecheck` — passed (both TypeScript configurations).
 - `npm run -s lint` — passed (0 errors, 118 warnings).
 - `npx vitest run tests/tools/gate-tools.test.ts --maxWorkers=1 --configLoader runner --reporter=default` — passed (8 tests).
 - `npx vitest run tests/shared/architecture --maxWorkers=1 --configLoader runner --reporter=default` — passed (13 files, 109 tests).
+- `npx vitest run tests/tools/seed-receipts.test.ts --maxWorkers=1 --configLoader runner` — passed (4 tests; full receipt reuse and missing evidence).
 - No full local suite, browser run, or fingerprint run was started.
+
+Continuation: L5 receipt reuse is implemented; broad bot-course voting and the exhaustive row inventory remain open. No inability to implement those requirements has been established.
