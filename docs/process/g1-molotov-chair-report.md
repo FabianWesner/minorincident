@@ -25,3 +25,10 @@
 ## Git state
 
 Merged `orch/molotov` (`c1403a61`) into this lane, retaining main's current structure and the branch behavior. Conflicts in catalog, Loadout and combat/world tests retain the reviewed lane implementation and its stronger regressions. All work is committed locally; no push.
+
+## Orchestrator verification
+
+- Fingerprints on the lane tree: L1-L9 54/54 identical; L10 6/6 differ from the first tick, because 70 folding chairs (14 -> 84) are now movable bodies. Only those six cases were re-recorded (on Linux) and compared on the Mac.
+- L10 bot, seeds 1-3, 600 s, main against lane: seeds 2 and 3 reach the same checkpoint and position; seed 1 dies once and ends one checkpoint earlier. Tick cost is unchanged.
+- Browser, high, zoom 1.5, camp chair `decor-cure-cross-0-1-2`: on main the courier walks through it; on the lane it blocks and slides. Ten molotov throws in a row work, the weapon stays in hand, charges stay 0, no page errors.
+- A chair looks brighter when she stands next to it. That is her own light and looks the same on main.
