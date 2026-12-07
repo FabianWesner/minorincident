@@ -35,9 +35,9 @@ import type {
 import { dHypot } from '../../core/deterministicMath';
 
 type Unticked<E> = E extends { tick: number } ? Omit<E, 'tick'> : never;
-/** Level-owned objective graph, script actions, checkpoints and result counters. */
 /** Hold timers survive stepping this far outside an interact ring. */
 const INTERACT_SLACK_M = 0.5;
+/** Level-owned objective graph, script actions, checkpoints and result counters. */
 export class Mission {
   readonly state: MissionState;
   private readonly stops: (() => void)[] = [];
