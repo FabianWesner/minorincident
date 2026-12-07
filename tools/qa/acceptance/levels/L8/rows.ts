@@ -128,6 +128,7 @@ function enclosureRows(ctx: RowContext): void {
 }
 /** One tier/policy row of the committed native outbreak proof (tools/qa/acceptance/levels/L8/contact-observer.ts). */
 interface OutbreakRow {
+  seed?: number;
   tier: string;
   policy: string;
   nativeStateHash: string;
@@ -156,7 +157,7 @@ function outbreakRows(ctx: RowContext): void {
     toolSha256: string;
     rows: OutbreakRow[];
   };
-  const result = proof.rows.find(row => row.tier === receipt.tier && row.policy === receipt.policy);
+  const result = proof.rows.find(row => row.tier === receipt.tier && row.policy === receipt.policy && (row.seed ?? 1) === receipt.seed);
   const toolSha256 = createHash('sha256').update(readFileSync('tools/qa/acceptance/levels/L8/contact-observer.ts')).digest('hex');
   if (
     !(

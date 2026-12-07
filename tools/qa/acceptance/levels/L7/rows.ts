@@ -22,13 +22,14 @@ function corridorProofRows(ctx: RowContext): void {
       toolSha256: string;
       rows: {
         tier: string;
+        seed?: number;
         controlIdentical: boolean;
         nativeStateHash: string;
         initial: { id: number; archetype: string; hp: number; hidden?: boolean; pending?: boolean }[];
         crossings: unknown[];
       }[];
     };
-    const row = proof.rows.find(row => row.tier === receipt.tier);
+    const row = proof.rows.find(row => row.tier === receipt.tier && (row.seed ?? 1) === receipt.seed);
     if (
       proof.sourceHash === receipt.sourceHash &&
       proof.observerHash === receipt.observerHash &&

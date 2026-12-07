@@ -75,6 +75,9 @@ test('native wave timing and route pressure vote while census clauses stay singl
     'visible infected encountered per30m of actual bridge route',
     'route duration near fifteen-minute target',
     'line1 actual beat after first turn',
+    'observed native survivor crossing prior rocket footprint',
+    'first ordinary visible actor outlet start window',
+    'actual infected hits on animal',
   ]) {
     const check = { id: 'course', clause, status: 'FAIL', value: 0, target: 'unchanged' } as Clause;
     const pass = { ...check, status: 'PASS' } as Clause;

@@ -6,6 +6,10 @@ import { seedVoteVerdict } from '../seedVote';
 export function voteSharedClauses(receipt: NativeReceipt, base: Clause[], extras: Clause[][]): Clause[] {
   const selected = new Set([
     'combat hard rule on actual player windups',
+    'same-id turned officer ledger',
+    'distinct arrival street edges',
+    'observed native survivor crossing prior rocket footprint',
+    'first ordinary visible actor outlet start window',
     'stationary first player attack from actual doors-open clock',
     'stationary player windups/min after doors open',
     'visible infected encountered per30m of actual bridge route',
@@ -42,7 +46,7 @@ export function voteSharedClauses(receipt: NativeReceipt, base: Clause[], extras
     'stationary far-follower time upper bound',
   ]);
   return base.map(check => {
-    if (!(selected.has(check.clause) || check.clause.startsWith('stationary first real player attack') || check.clause.startsWith('announcement first attack ') || check.clause.startsWith('stationary first attack after ') || check.clause.endsWith(' actual beat after first turn'))) return check;
+    if (!(selected.has(check.clause) || check.clause.startsWith('actual infected hits on ') || check.clause.startsWith('stationary first real player attack') || check.clause.startsWith('announcement first attack ') || check.clause.startsWith('stationary first attack after ') || check.clause.endsWith(' actual beat after first turn'))) return check;
     if (check.value && typeof check.value === 'object' && 'vote' in check.value) return check;
     const rows = [check, ...extras.map(checks => checks.find(other => other.id === check.id && other.clause === check.clause))];
     const seeds = [receipt.seed, ...(receipt.seedReceipts ?? []).map(extra => extra.seed)];

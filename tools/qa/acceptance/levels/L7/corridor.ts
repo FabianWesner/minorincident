@@ -10,16 +10,18 @@ import { atomicJson, reportRoot } from '../../../accept/output';
 import { l7EncountersOf } from '../../../../../src/levels/L7/services';
 const identity = provenance(undefined, 'L7'),
   rows = [];
-for (const tier of ['low', 'high'] as const) {
+for (const tier of ['low', 'high'] as const)
+ for (const seed of [1, 2, 3]) {
   const campaign = preset('L7-default');
   campaign.settings.quality = tier;
+  campaign.seed = seed;
   let initial: object[] | undefined,
     finalHash = '';
   const blasts: { tick: number; x: number; z: number; killed: number[] }[] = [],
     crossings: object[] = [],
     seen = new Set<number>(),
     cohort = new Set<number>();
-  const run = await runLevel('L7', 'complete', 1, undefined, 'auto', campaign, undefined, 0, {
+  const run = await runLevel('L7', 'complete', seed, undefined, 'auto', campaign, undefined, 0, {
     quality: tier,
     beforeBegin: world => {
       world.events.on('explosion', event => {
@@ -87,11 +89,13 @@ for (const tier of ['low', 'high'] as const) {
       finalHash = stateHash(world.getState());
     },
   });
-  const control = JSON.parse(readFileSync(`${reportRoot}/receipts/L7-${tier}-complete.json`, 'utf8')) as NativeReceipt;
+  const base = JSON.parse(readFileSync(`${reportRoot}/receipts/L7-${tier}-complete.json`, 'utf8')) as NativeReceipt;
+  const control = seed === 1 ? base : base.seedReceipts?.find(row => row.seed === seed);
+  assert.ok(control, `Missing canonical seed ${seed}`);
   assert(run.completed);
   assert.equal(control.sourceHash, identity.sourceHash);
   assert.equal(finalHash, control.nativeStateHash);
-  rows.push({ tier, initial, blasts, crossings, run, controlIdentical: true, nativeStateHash: finalHash });
+  rows.push({ tier, seed, initial, blasts, crossings, run, controlIdentical: true, nativeStateHash: finalHash });
   console.log(tier, initial?.length, blasts.length, crossings.length);
 }
 atomicJson('docs/reports/fix55-c/L7-corridor.json', {

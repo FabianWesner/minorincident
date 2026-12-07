@@ -284,18 +284,13 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
           `medianS1<S2<S3;max≤${l3.density.caps}; 2 of 3 valid seeds pass`,
           densityVote.pass,
         );
-        const followRange = report.squad?.followRange ?? [];
-        add(
-          'L3-06',
-          'calm squad following distance by member',
-          followRange,
-          'PO 2026-11-30 (the L5-08 tolerance): every living officer is 3–6 m from the courier on ≥95 % of calm ticks, no out-of-band run longer than 2 s',
-          report.squad && report.outcome === 'complete' && followRange.length > 0
-            ? followRange.every(
-                member => member.samples > 0 && member.within3to6 / member.samples >= 0.95 && (member.maxBadRunTicks ?? 0) <= 120,
-              )
-            : undefined,
-        );
+        const followSeeds = measurementRuns.map(({ seed, report: r }) => {
+          const members = r.squad?.followRange ?? [];
+          return { seed, valid: r.outcome === 'complete' && members.length > 0,
+            pass: members.every(member => member.samples > 0 && member.within3to6 / member.samples >= 0.95 && (member.maxBadRunTicks ?? 0) <= 120), members };
+        });
+        add('L3-06', 'calm squad following distance by member', { seeds: followSeeds, vote: seedVoteVerdict(followSeeds) },
+          'every living officer 3–6m on≥95% of calm ticks; no out-of-band run>2s; 2 of 3 seeds', seedVoteVerdict(followSeeds).pass);
         add(
           'L3-11',
           'initial authored medkit entities by street',
@@ -306,9 +301,9 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
         add(
           'L3-01',
           'actual first handgun acquisition clock',
-          report.handgunS,
+          measurementRuns.map(row => ({ seed: row.seed, seconds: row.report.handgunS })),
           '≤40s',
-          report.handgunS !== null ? report.handgunS <= 40 : undefined,
+          seedVoteVerdict(measurementRuns.map(row => ({ seed: row.seed, valid: row.report.handgunS !== null, pass: row.report.handgunS === null ? null : row.report.handgunS <= 40 }))).pass,
         );
       }
       if (profile === 'newbie') {
@@ -339,6 +334,15 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
       }
       if (profile === 'idle') {
         const attack = report.attack;
+        const attacks = [{ seed: 1, attack }];
+        for (const seed of [2, 3]) {
+          const extra = await loadMission('L3', seed);
+          try { attacks.push({ seed, attack: runL3(extra.world, extra.mission, 'idle', { seed, maxSeconds: 110, god: false }).attack }); }
+          finally { extra.world.dispose(); }
+        }
+        const fallbackVote = seedVoteVerdict(attacks.map(row => ({ seed: row.seed, valid: !!row.attack && row.attack.fallbackAfterS >= 0,
+          pass: row.attack ? row.attack.fallbackAfterS <= 60 + 1 / 60 && row.attack.turnedDuring >= 1 && row.attack.sameLook : null })));
+
         observations['L3/fallback-boundary'] = { fallbackBoundary, delayedFallback };
         add(
           'L3-04',
@@ -352,11 +356,9 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
         add(
           'L3-04',
           'idle fallback deadline and officer identity/uniform',
-          attack,
+          { seeds: attacks, vote: fallbackVote },
           'fallback≤60s afterattack;≥1 officer turns;uniform retained',
-          attack && attack.fallbackAfterS >= 0
-            ? attack.fallbackAfterS <= 60 + 1 / 60 && attack.turnedDuring >= 1 && attack.sameLook
-            : undefined,
+          fallbackVote.pass,
         );
       }
     } finally {

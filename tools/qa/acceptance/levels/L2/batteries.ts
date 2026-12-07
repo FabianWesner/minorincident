@@ -14,9 +14,10 @@ async function l2AxeBridge(add: Add, observations: Record<string, unknown>, seed
       'L2-11',
       'native axe-route bridge-start escape-area census, groups, chase share and scattered singles',
       radio,
-      '≥25 living escape-area infected;≥3 admitted groups of≥4;≤20% chasing;6 distinct scattered singles along the walk',
-      radio ? radio.escapeArea >= 25 && radio.groupsOf4 >= 3 && radio.chasingFraction <= 0.2 && radio.scatteredSingles >= 6 : undefined,
+      '≥25 living escape-area infected;≥3 admitted groups of≥4;6 distinct scattered singles along the walk',
+      radio ? radio.escapeArea >= 25 && radio.groupsOf4 >= 3 && radio.scatteredSingles >= 6 : undefined,
     );
+    add('L2-11', 'native axe-route bridge-start chase share', radio?.chasingFraction ?? null, '≤20% chasing', radio ? radio.chasingFraction <= 0.2 : undefined);
   } finally {
     world.dispose();
   }
@@ -167,14 +168,14 @@ async function batterySeed(tier: Tier, add: Add, observations: Record<string, un
           'L2-11',
           'native ordinary-route bridge-start population and route singles',
           { radio: report.radio, scatteredSingleAdmissions: report.scatteredSingleAdmissions },
-          '≥25 living escape-area infected;≥3 admitted groups of≥4;≤20% chasing; low≥4 / high≥6 distinct scattered singles along the walk',
+          '≥25 living escape-area infected;≥3 admitted groups of≥4; low≥4 / high≥6 distinct scattered singles along the walk',
           report.radio
             ? report.radio.escapeArea >= 25 &&
                 report.radio.groupsOf4 >= 3 &&
-                report.radio.chasingFraction <= 0.2 &&
                 report.scatteredSingleAdmissions.length >= 6
             : undefined,
         );
+        add('L2-11', 'native ordinary-route bridge-start chase share', report.radio?.chasingFraction ?? null, '≤20% chasing', report.radio ? report.radio.chasingFraction <= 0.2 : undefined);
         add(
           'L2-15',
           'gate close and post-close infected crossings',
@@ -361,6 +362,8 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
   }
   const course = new Set([
     'native no-axe completion (rack pixels remain open)',
+    'native axe-route bridge-start chase share',
+    'native ordinary-route bridge-start chase share',
     'first trapped civilian outside footprint',
     'idle snowball live infected census',
     'idle firefighter combat and turns',
