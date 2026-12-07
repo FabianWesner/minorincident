@@ -162,6 +162,7 @@ test.each([
   ['levelIds mapped supplier shifted', `return levelIds.map(id => levelPackage(id)?.campaign.aftermathLayout).filter(Boolean).shift();`],
   ['levelIds mapped supplier passed to helper', `function first(xs: readonly unknown[]) { return xs[0]; } return first(levelIds.map(id => levelPackage(id)?.campaign.aftermathLayout));`],
   ['IIFE consumes package collection', `return ((xs: readonly unknown[]) => xs[0])(levelPackages().map(pkg => pkg.campaign.aftermathLayout));`],
+  ['named helper callback consumes registry', `function select(id: typeof levelIds[number]) { return levelPackage(id)?.campaign.aftermathLayout; } return levelIds.map(select).filter(Boolean).pop();`],
   ['package callback passed directly', `return levelIds.map(levelPackage);`],
   ['typed parameter total fold without declaration', `function consume(packages: ReturnType<typeof levelPackages>) { return packages.map(p => p.campaign.aftermathLayout); }`],
   ['pop after map and filter', `return levelPackages().map(pkg => pkg.campaign.aftermathLayout).filter(Boolean).pop();`],

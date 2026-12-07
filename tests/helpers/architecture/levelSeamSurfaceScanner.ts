@@ -384,6 +384,23 @@ function packageCollection(node: ts.Node, checker: ts.TypeChecker): node is ts.E
     type.aliasTypeArguments?.some(argument => argument.getSymbol()?.name === 'LevelPackage' || argument.aliasSymbol?.name === 'LevelPackage') === true;
 }
 
+/** Follow callback symbols, so a named helper cannot hide registry consumption. */
+function callbackReadsPackages(node: ts.Node, context: RegistryScanContext, seen = new Set<ts.Node>()): boolean {
+  if (seen.has(node) || ts.isTypeNode(node) || node.getSourceFile().isDeclarationFile) return false;
+  seen.add(node);
+  if (ts.isExpression(node) && levelPackageCall(context, node)) return true;
+  if (ts.isIdentifier(node)) {
+    let symbol = context.checker.getSymbolAtLocation(node);
+    if (symbol && symbol.flags & SymbolFlags.Alias) symbol = context.checker.getAliasedSymbol(symbol);
+    const declaration = symbol?.valueDeclaration;
+    if (declaration && (ts.isFunctionDeclaration(declaration) || ts.isVariableDeclaration(declaration)) &&
+      callbackReadsPackages(declaration, context, seen)) return true;
+  }
+  let found = false;
+  forEachChild(node, child => { if (!found) found = callbackReadsPackages(child, context, seen); });
+  return found;
+}
+
 function registrySourceViolations(source: ts.SourceFile, context: RegistryScanContext): string[] {
   const { checker } = context;
   if (source.isDeclarationFile || source.fileName.includes('/node_modules/') || !source.fileName.includes('/src/') || source.fileName.includes('/src/levels/') ||
@@ -399,6 +416,11 @@ function registrySourceViolations(source: ts.SourceFile, context: RegistryScanCo
         violations.push(`${source.fileName}:${node.getStart()}`);
     }
     if (isCallExpression(node)) {
+      if (ts.isPropertyAccessExpression(node.expression)) {
+        const element = checker.getIndexTypeOfType(checker.getTypeAtLocation(node.expression.expression), ts.IndexKind.Number);
+        if (element && isLevelIdType(element) && node.arguments.some(argument => callbackReadsPackages(argument, context)))
+          violations.push(`${source.fileName}:${node.getStart()}`);
+      }
       const folded = declaredFoldCall(context, node);
       const inFold = folded;
       if (registryCall(context, node.expression) && !folded)
