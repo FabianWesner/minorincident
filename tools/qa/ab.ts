@@ -39,7 +39,7 @@ const threshold = Number(values.threshold),
   seed = Number(values.seed);
 if (!Number.isFinite(threshold) || threshold <= 0 || threshold > 1) throw new Error('--threshold must be a fraction between 0 and 1');
 if (!Number.isSafeInteger(seed) || seed < 0) throw new Error('--seed must be a nonnegative integer');
-const levels = parseLevelSelection(values.levels!);
+const levels = [...new Set(parseLevelSelection(values.levels!))];
 const stops = tour.filter(
   s => levels.some(level => level === s.level) && (!values.stops || values.stops.split(',').some(part => s.id.includes(part.trim()))),
 );

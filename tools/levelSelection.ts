@@ -29,14 +29,14 @@ export function parseLevelSelection(selection: string): LevelId[] {
     if (!levelIds.includes(id)) throw new Error(`Invalid level selection: ${token}`);
     selected.push(id);
   }
-  return [...new Set(selected)];
+  return selected;
 }
 
 /** Resolve a level prefix in a source path through the same id parser used by CLI selections. */
 export function levelFromSourcePath(path: string): LevelId | null {
-  const folder = /(?:^|\/)L(?:10|[1-9])\//.exec(path);
-  const name = /(?:^|\/)([lL](?:10|[1-9]))[^/]*$/.exec(path);
-  const token = folder?.[0].split('/').filter(Boolean)[0] ?? (name ? name[1].toUpperCase() : undefined);
-  if (!token) return null;
+  const folder = /^src\/levels\/L(?:10|[1-9])\//.exec(path);
+  const name = /(?:^|\/)([lL](?:10|[1-9]))(?![0-9])[^/]*$/.exec(path);
+  const token = folder?.[0].split('/')[2] ?? (name ? name[1].toUpperCase() : undefined);
+  if (!path.startsWith('src/') || !token) return null;
   try { return parseLevelId(token); } catch { return null; }
 }
