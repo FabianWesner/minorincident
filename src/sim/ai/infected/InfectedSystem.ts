@@ -8,7 +8,7 @@ import type { HumanTarget } from '../../outbreak/types';
  * Callers outside src/sim/ai/infected use the methods (and the read-only grids, director and perception).
  */
 import { EventBus } from '../../../core/EventBus';
-import { blockerIds } from '../../../core/missionIdRanges';
+import { infectedOnlyWallIds } from '../../../core/blockerIds';
 import { ClaimPoint } from '../../core/ClaimPoint';
 import { concealedAt } from '../../targeting/concealment';
 import { onBeat } from '../../../core/agent';
@@ -367,7 +367,7 @@ export class InfectedSystem {
       }
     });
     this.world.events.on('noise', event => {
-      if (event.type === 'noise') hearNoise(this, event.position, event.radius, event.radius >= 25, event.sourceId);
+      if (event.type === 'noise') hearNoise(this, event.position, event.radius, event.sourceId);
     });
     this.world.events.on('outbreak.distraction', event => {
       if (event.type === 'outbreak.distraction') distraction(this, event);
@@ -463,7 +463,7 @@ export class InfectedSystem {
     const n = this.nav,
       rules = this.rules;
     const admission = (this.grids.admission = n.withClearance(rules.admissionClearanceM ?? n.clearance));
-    for (const [i, wall] of walls.entries()) admission.setBlocker(blockerIds.infectedOnlyWalls + i, wall, true);
+    for (const [i, wall] of walls.entries()) admission.setBlocker(infectedOnlyWallIds.first + i, wall, true);
     this.navigation = new DistrictNavigation(
       {
         name: 'infected-admission',
@@ -479,7 +479,7 @@ export class InfectedSystem {
   /** Add a body-clearance grid for an encounter whose large actors need their own passages. */
   buildWideGrid(clearanceM: number): void {
     this.grids.wide = this.nav.withClearance(clearanceM);
-    for (const [i, wall] of (this.rules.infectedOnlyWalls ?? []).entries()) this.grids.wide.setBlocker(blockerIds.infectedOnlyWalls + i, wall, true);
+    for (const [i, wall] of (this.rules.infectedOnlyWalls ?? []).entries()) this.grids.wide.setBlocker(infectedOnlyWallIds.first + i, wall, true);
     this.grids.applyWorldBlockers(this.world);
   }
 
@@ -565,8 +565,8 @@ export class InfectedSystem {
     return settle(this, entity);
   }
   /** Hearing ignores facing; sight uses a 110° cone and collider line of sight. */
-  noise(position: { x: number; z: number }, radius: number, loud = false, sourceId?: number): void {
-    return hearNoise(this, position, radius, loud, sourceId);
+  noise(position: { x: number; z: number }, radius: number, sourceId?: number): void {
+    return hearNoise(this, position, radius, sourceId);
   }
   alert(entity: EntitySnapshot): void {
     return alert(this, entity);

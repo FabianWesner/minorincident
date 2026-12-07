@@ -561,7 +561,7 @@ export class LabActors {
       const p = toPoint('moveTo' in a ? a.moveTo : a.run.slice(-1)[0]);
       b.state = 'attracted' as typeof b.state;
       e.noiseTarget = undefined;
-      world.systems.infected!.noise(p, 30, true);
+      world.systems.infected!.noise(p, 30);
     }
     return;
   }

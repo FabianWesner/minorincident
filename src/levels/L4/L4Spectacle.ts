@@ -8,7 +8,7 @@ import type { Point } from '../../sim/npc/types';
 import { dist, ticks, ticksCeil } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
-import { blockerIds } from '../../core/missionIdRanges';
+import { blockerIds } from './ids';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 
 const CELL = 5;
@@ -311,7 +311,7 @@ export class L4Spectacle {
     this.world.events.emit({
       type: 'world.blocker.changed',
       tick: this.world.tick,
-      id: blockerIds.sharedSpectacle,
+      id: blockerIds.spectacle,
       blocked,
       wall: { x: f.x, y: 1, z: f.z, halfX: 2.5, halfY: 1, halfZ: 6.55 },
     });
@@ -352,7 +352,7 @@ export class L4Spectacle {
     this.world.events.emit({
       type: 'world.blocker.changed',
       tick,
-      id: blockerIds.sharedSpectacle,
+      id: blockerIds.spectacle,
       blocked: false,
       wall: { x: f.x, y: 1, z: f.z, halfX: 1.6, halfY: 1, halfZ: 5.6 },
     });

@@ -3,7 +3,7 @@ import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
 import { emitGunfireEvent } from '../../sim/missions/kit/props';
-import { gunfireEventBases } from '../../core/missionIdRanges';
+import { gunfireEventBase } from './ids';
 import { l6, l6Entries, l6BreachModels, l6Doors, l6InjuryLines, l6HatchAlphas, l6SpawnCandidates } from './data';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
@@ -159,7 +159,7 @@ export class LevelSixSubway {
     w.events.on('combat.attack', e => {
       if (e.type === 'combat.attack' && e.sourceId === 1 && e.actionId === 'weapon.army-mg' && w.tick - this.s.lastShot >= 30) {
         this.s.lastShot = w.tick;
-        emitGunfireEvent(w, e.position, { idBase: gunfireEventBases.l6Subway, slot: 0, radius: 30, holdS: 6 });
+        emitGunfireEvent(w, e.position, { idBase: gunfireEventBase, slot: 0, radius: 30, holdS: 6 });
       }
     });
   }

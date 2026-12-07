@@ -389,7 +389,7 @@ async function scriptedPartyEngagement() {
       }
       const noisy = w.entities.get(ai.spawn('infected.runner', { x: start.x + 5, z: start.z }, { yaw: 0 }))!;
       noisy.infected!.scripted = { x: start.x + 12, z: start.z };
-      ai.noise(start, 10, false, 1);
+      ai.noise(start, 10, 1);
       expect(noisy.infected!.scripted, `${level}: a heard courier shot interrupts travel`).toBeUndefined();
       ai.release(noisy);
       if (level === 'L3' || level === 'L4' || level === 'L6') {

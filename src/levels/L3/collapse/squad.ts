@@ -6,7 +6,7 @@ import { l3 } from '../data';
 import type { Point } from '../../../sim/npc/types';
 import { dist, ticks } from '../../../core/maths';
 import { emitGunfire } from '../../../sim/missions/kit/props';
-import { gunfireEventBases } from '../../../core/missionIdRanges';
+import { gunfireEventBase } from '../ids';
 import type { LevelThreeCollapse } from '../LevelThreeCollapse';
 import { pullbackSlot } from './finale';
 
@@ -78,7 +78,7 @@ export function gunshot(controller: LevelThreeCollapse, sourceId: number, at: Po
     world = controller.world;
   if (!s || !world.systems.infected) return;
   const fired = emitGunfire(world, s.lastShot, sourceId, at, {
-    idBase: gunfireEventBases.l3Squad,
+    idBase: gunfireEventBase,
     radius: l3.gunfire.radiusM,
     minGapS: l3.gunfire.minGapS,
     holdS: l3.gunfire.holdS,

@@ -86,7 +86,6 @@ export function hearNoise(
   sys: ReactionsContext,
   position: { x: number; z: number },
   radius: number,
-  loud = false,
   sourceId?: number,
 ): void {
   const source = sourceId === undefined ? undefined : sys.world.entities.get(sourceId);

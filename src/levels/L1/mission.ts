@@ -1,9 +1,9 @@
 import { levelOneDialogue as dialogue } from './dialogue';
 import type { DistrictId } from '../../content/districts/types';
 import type { Anchor, MissionDef, ObjectiveDef, ObjectiveType, Trigger } from '../../sim/missions/types';
-import { blockerIds } from '../../core/missionIdRanges';
+import { blockerIds } from './ids';
 
-const fireShutter = { anchor: 'fire-bay-door', open: true, insideAnchor: 'fire-bay-trigger', blockerId: blockerIds.l1FireShutter, closeClearance: true };
+const fireShutter = { anchor: 'fire-bay-door', open: true, insideAnchor: 'fire-bay-trigger', blockerId: blockerIds.fireShutter, closeClearance: true };
 
 /** L1 v2 (specs/epic-19 section 3): courier job, hand-over, accident, systemic spread, bat, fire station.
  * Coordinates come from loaded district GLB anchors; no duplicate placement coordinates. */

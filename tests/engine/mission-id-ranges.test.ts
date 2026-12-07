@@ -1,17 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { levelBlockerRanges, levelGunfireBases, sharedBlockerRanges } from '../../src/core/missionIdRanges';
+import { expect, test } from 'vitest';
+import { infectedOnlyWallIds } from '../../src/core/blockerIds';
 
-describe('mission id allocations', () => {
-  it('keeps blocker ranges disjoint for each level loaded with shared infected walls', () => {
-    for (const [level, ranges] of Object.entries(levelBlockerRanges)) {
-      const sorted = [...ranges, ...sharedBlockerRanges].sort((a, b) => a[0] - b[0]);
-      for (let i = 1; i < sorted.length; i++)
-        expect(sorted[i - 1][1], `${level}: ${sorted[i - 1]} overlaps ${sorted[i]}`).toBeLessThan(sorted[i][0]);
+const modules = import.meta.glob<{ blockerIds?: Record<string, number>; blockerRanges?: readonly (readonly [number, number])[] }>('../../src/levels/L*/ids.ts', { eager: true });
+
+test('blocker ids that can be loaded together never overlap', () => {
+  const levels = Object.entries(modules).filter(([, ids]) => ids.blockerRanges);
+  expect(levels.length).toBeGreaterThan(5);
+  for (const [file, { blockerIds, blockerRanges }] of levels) {
+    const ranges = [...blockerRanges!, [infectedOnlyWallIds.first, infectedOnlyWallIds.last] as const].sort((a, b) => a[0] - b[0]);
+    for (const [i, [first, last]] of ranges.entries()) {
+      expect(last, file).toBeGreaterThanOrEqual(first);
+      if (i) expect(first, `${file}: ${first} overlaps the range before it`).toBeGreaterThan(ranges[i - 1][1]);
     }
-  });
-
-  it('keeps concurrently emitted gunfire streams on distinct bases within a level', () => {
-    for (const [level, bases] of Object.entries(levelGunfireBases))
-      expect(new Set(bases).size, `${level} repeats a gunfire base`).toBe(bases.length);
-  });
+    expect(blockerRanges!.map(range => range[0]), `${file}: every blocker family declares its range`).toEqual(Object.values(blockerIds!));
+  }
 });

@@ -15,7 +15,7 @@ import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../core/maths';
 import { spawnMedkits } from '../../sim/missions/kit/props';
 import { RespawnRelief, takeCalmCheckpoints } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
-import { blockerIds } from '../../core/missionIdRanges';
+import { blockerIds } from './ids';
 import { dPow, dHypot } from '../../core/deterministicMath';
 import { spawnOfficers, spawnSoldiers, spawnWaitingSurvivors, spawnCorpses, spawnFires, takeHandgun } from './collapse/spawn';
 import { bitten, turned, squadUpdate, gunshot } from './collapse/squad';
@@ -124,7 +124,7 @@ export class LevelThreeCollapse {
   }
   /** Static collider + navigation blocker; recreated from state on checkpoint restore. */
   private wall(id: string, blocked: boolean): void {
-    setWall(this.world, this.walls, id, blockerIds.l3Gates + Object.keys(L3_GATES).indexOf(id), L3_GATES[id], blocked);
+    setWall(this.world, this.walls, id, blockerIds.gates + Object.keys(L3_GATES).indexOf(id), L3_GATES[id], blocked);
   }
   /**
    * Section 5.5: the station cannot be held, but the officers who stay buy the squad its head start. Once the courier and
@@ -746,7 +746,7 @@ export class LevelThreeCollapse {
         this.walls.delete(id);
       }
       if (s.gatesClosedAt) this.wall(id, true);
-      else emitBlocker(this.world, blockerIds.l3Gates + Object.keys(L3_GATES).indexOf(id), false, L3_GATES[id]);
+      else emitBlocker(this.world, blockerIds.gates + Object.keys(L3_GATES).indexOf(id), false, L3_GATES[id]);
     }
   }
 }

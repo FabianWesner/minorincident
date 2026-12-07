@@ -17,7 +17,7 @@ import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '.
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { RespawnRelief, takeCalmCheckpoints } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
-import { blockerIds } from '../../core/missionIdRanges';
+import { blockerIds } from './ids';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { spawnTruck, kinematic, parkNav, spawnStation, spawnCheckpoint, spawnCorpses, spawnTrapped } from './rescue/cast';
 import { crewBoarding, takeAxe, board, routeInfo, nearRoute, offRoute, ride } from './rescue/ride';
@@ -25,7 +25,7 @@ import { spawnRoute, emergeAmbush, emerge, retireDistantAmbush } from './rescue/
 import { alarmPhase, arrivedPhase, doorsOpenPhase, tripsUpdate, playCue } from './rescue/phases';
 import { clearLurkers, trappedPanic, checkpointGate, relief, mercy } from './rescue/checkpoint';
 
-export const NAV_TRUCK = blockerIds.l2NavTruck;
+export const NAV_TRUCK = blockerIds.navTruck;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
 export const ESCAPE_PREPARE_M = 12,
   ESCAPE_PREPARE_LEAD_S = 15;
@@ -210,7 +210,7 @@ export class LevelTwoRescue {
   }
   /** Static collider + navigation blocker; recreated from state on checkpoint restore. */
   wall(id: string, blocked: boolean): void {
-    setWall(this.world, this.walls, id, blockerIds.l2Walls + Object.keys(WALLS).indexOf(id), WALLS[id], blocked);
+    setWall(this.world, this.walls, id, blockerIds.walls + Object.keys(WALLS).indexOf(id), WALLS[id], blocked);
   }
 
   // ---------------------------------------------------------------------------------------------------------- beats
@@ -599,7 +599,7 @@ export class LevelTwoRescue {
       }
       const closed = id.startsWith('door') ? !s.doorsOpenAt : !!s.gateClosedAt;
       if (closed) this.wall(id, true);
-      else emitBlocker(this.world, blockerIds.l2Walls + Object.keys(WALLS).indexOf(id), false, WALLS[id]);
+      else emitBlocker(this.world, blockerIds.walls + Object.keys(WALLS).indexOf(id), false, WALLS[id]);
     }
     parkNav(this, s.phase !== 'ride');
     const player = this.world.entities.get(1)!;

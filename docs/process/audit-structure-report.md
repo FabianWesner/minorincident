@@ -25,4 +25,8 @@ Date: 2026-12-07
 
 ## Orchestrator review
 
+Row 2e: the lane's central table named every level in shared code and passed lint only through an exemption. Each level now owns its ids in `src/levels/LN/ids.ts`, the shared infected-only walls in `src/core/blockerIds.ts`, and one test checks overlaps. Numbers are unchanged.
+
+Row 3e: the `loud` noise argument, used only by the crows, is gone too.
+
 Row 3.4 is DECIDED the other way and the lane's 134-file edit was discarded. It removed tags by pattern, left broken sentences, and deleted the marks that say which values the PO asked for and which acceptance row needs them. Those marks prevent mistakes: on the same day one of them stopped the removal of the L7 Alpha health the PO had requested. Comments that name a PO request, an acceptance row or a measured reason stay. Lane and batch tags are dropped when a comment is edited anyway.
