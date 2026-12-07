@@ -42,6 +42,7 @@ export class Mission {
   readonly state: MissionState;
   private readonly stops: (() => void)[] = [];
   private readonly checkpoints = new Map<string, MissionCheckpoint>();
+  private readonly anchorsBeforeState: Record<string, Anchor> = {};
   private readonly rescued = new Set<number>();
   private readonly zones = new Map<Trigger, { anchor: string; index: number; inside: boolean; entered: boolean; exited: boolean }>();
   private readonly gateHandles = new Map<string, number>();
@@ -88,6 +89,7 @@ export class Mission {
       stats: { time: 0, kills: 0, knockdowns: 0, damage: 0, deaths: 0, rescued: 0, optionalObjectives: [] },
       result: null,
     };
+    if (Object.keys(this.anchorsBeforeState).length) this.state.runtimeAnchors = { ...this.anchorsBeforeState };
     this.controller?.init?.();
     this.rebuildGates();
     for (const step of def.steps) {
@@ -590,7 +592,8 @@ export class Mission {
   }
   /** Places (or replaces) a named runtime anchor that a marker, ring or checkpoint reads by name. */
   placeAnchor(name: string, at: Anchor): void {
-    (this.state.runtimeAnchors ??= {})[name] = at;
+    if (this.state) (this.state.runtimeAnchors ??= {})[name] = at;
+    else this.anchorsBeforeState[name] = at;
   }
   /** Story-triggered checkpoint: captured at tick end after spawns; an explicit anchor sets the respawn position without teleporting. */
   requestCheckpoint(id: string, anchor?: { x: number; z: number }): void {
