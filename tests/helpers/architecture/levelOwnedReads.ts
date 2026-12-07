@@ -2,6 +2,7 @@ import { isLevelId } from '../../../src/sim/level/level';
 import ts from 'typescript';
 import { architectureRootSymbol } from './architectureProgram';
 import { entityFieldIdentity, entityFieldOwnerLevels, entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
+import { levelFoldersInPath } from './levelFolder';
 
 // A Program's source graph is immutable. Cache only type/declaration facts, never verdicts or seam permissions.
 const ownershipMetadata = new WeakMap<ts.Program, {
@@ -74,8 +75,10 @@ export function sharedLevelReads(
   }
   for (const source of sourceFiles) {
     const path = source.fileName.replaceAll('\\', '/');
-    if (program.isSourceFileFromExternalLibrary(source) || !path.includes('/src/') || /\/src\/debug\/bot\/levels\/L(?:[1-9]|10)\//.test(path) ||
-      (path.includes('/src/levels/') && !/\/src\/levels\/L(?:[1-9]|10)\//.test(path))) continue;
+    const sourceLevel = levelFoldersInPath(path, '/src/levels/');
+    const debugBotLevel = levelFoldersInPath(path, '/src/debug/bot/levels/');
+    if (program.isSourceFileFromExternalLibrary(source) || !path.includes('/src/') || debugBotLevel.length > 0 ||
+      (path.includes('/src/levels/') && sourceLevel.length === 0)) continue;
     function check(node: ts.Node, candidate: ts.Symbol | undefined): void {
       if (!candidate) return;
       const symbol = architectureRootSymbol(checker, candidate);
@@ -85,7 +88,7 @@ export function sharedLevelReads(
         .filter(file => file.includes('/src/levels/')))];
       const invocation = invocationFiles.get(symbol);
       if (!levelFiles.length && invocation === undefined) return;
-      const currentLevelId = path.match(/\/src\/levels\/(L(?:[1-9]|10))\//)?.[1];
+      const currentLevelId = sourceLevel[0];
       const currentLevel = isLevelId(currentLevelId) ? currentLevelId : undefined;
       const declaredLevels = entityFieldOwnerLevels(checker, symbol);
       let access: ts.Node = node;
@@ -204,7 +207,7 @@ export function sharedLevelReads(
     // eslint-disable-next-line max-lines-per-function -- one AST visit keeps relation checks and ownership reads in a single checker pass.
     function visit(node: ts.Node): void {
       if (ts.isTypeNode(node)) return;
-      if (path.match(/\/src\/levels\/(L(?:[1-9]|10))\//)) {
+      if (levelFoldersInPath(path, '/src/levels/').length > 0) {
         if (ts.isPropertyAccessExpression(node)) check(node, checker.getSymbolAtLocation(node.name));
         if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && ts.isObjectLiteralExpression(node.parent)) {
           const contextual = checker.getContextualType(node.parent);

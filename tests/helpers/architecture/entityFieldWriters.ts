@@ -1,6 +1,7 @@
 import { isLevelId, type LevelId } from '../../../src/sim/level/level';
 import ts from 'typescript';
 import { architectureRootSymbol, architectureSymbol } from './architectureProgram';
+import { levelFoldersInPath } from './levelFolder';
 
 const {
   SyntaxKind,
@@ -158,7 +159,7 @@ export function entityFieldSymbols(program: ts.Program): Map<ts.Symbol, string> 
 export function entityFieldOwnerLevels(checker: ts.TypeChecker, candidate: ts.Symbol): LevelId[] {
   const root = architectureRootSymbol(checker, candidate);
   return [...new Set((root.declarations ?? []).flatMap(declaration => {
-    const level = declaration.getSourceFile().fileName.replaceAll('\\', '/').match(/\/src\/levels\/(L(?:[1-9]|10))\//)?.[1];
+    const level = levelFoldersInPath(declaration.getSourceFile().fileName.replaceAll('\\', '/'), '/src/levels/')[0];
     return isLevelId(level) ? [level] : [];
   }))].sort();
 }
@@ -167,7 +168,7 @@ export function entityFieldOwnerLevels(checker: ts.TypeChecker, candidate: ts.Sy
 export function duplicateLevelMembers(program: ts.Program): string[] {
   const owners = new Map<string, Set<LevelId>>();
   for (const source of program.getSourceFiles()) {
-    const candidate = source.fileName.replaceAll('\\', '/').match(/\/src\/levels\/(L(?:[1-9]|10))\//)?.[1];
+    const candidate = levelFoldersInPath(source.fileName.replaceAll('\\', '/'), '/src/levels/')[0];
     if (!isLevelId(candidate)) continue;
     const level = candidate;
     const visit = (node: ts.Node): void => {
