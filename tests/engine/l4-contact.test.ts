@@ -1414,8 +1414,13 @@ async function checkOutsideWireRouting(): Promise<void> {
             const from = nav.nearestCell(x, z, e.combat?.radius ?? 0.35);
             if (from < 0 || goal < 0 || !nav.path(from, goal, [], 1000000)) continue;
             const damageTicks = (hits.get(e.id) ?? []).filter(t => t >= rows[0].tick && t <= replay.tick);
-            // Repeated damage to the rail is active combat, not a lost route.
-            if (damageTicks.length < 2 && !stopped.has(e.id))
+            // Repeated damage to the rail is active combat, not a lost route. Neither is a body that holds a live route but is
+            // hemmed in by the crowd at the wall (about 16 living and dead neighbours in the observed jam).
+            let crowd = 0;
+            for (const other of replay.entities.iterate())
+              if (other !== e && other.infected && !other.hidden && Math.hypot(other.transform.x - x, other.transform.z - z) < 1.2) crowd++;
+            const hemmedIn = crowd >= 8 && (e.infected?.path?.length ?? 0) > 0;
+            if (damageTicks.length < 2 && !hemmedIn && !stopped.has(e.id))
               stopped.set(e.id, {
                 id: e.id,
                 start: rows[0].tick,

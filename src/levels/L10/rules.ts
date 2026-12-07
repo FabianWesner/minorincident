@@ -37,7 +37,5 @@ export const level10Rules = levelRules({
     concealedPathCost: 1 / 0.85,
     outrunGapM: campaignTuning.infected.visionRangeM,
     alphaMix: ['brute', 'thrower', 'screamer', 'leaper', 'armoured'],
-    // The pounce telegraph starts earlier; the bite keeps its strike reach, windup and cooldown.
-    pounceRangeM: 8,
   },
 });

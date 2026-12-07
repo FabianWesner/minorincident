@@ -177,9 +177,9 @@ export interface LevelRules {
 
     /** A* expansion budget per tick for the infected routes. */
     readonly routeBudget: number;
-    /** Alpha health factor. */
+    /** Alpha health factor. Ordinary infected are the same in every level; Alphas are a level-design lever. */
     readonly alphaHpScale: number;
-    /** The level's Alpha mix, in order (each Alpha's type is a stable pick by entity id); null = plain Alphas unless a
+    /** The level's Alpha mix, in order (each Alpha's type is a stable pick by agent key); null = plain Alphas unless a
      *  spawn names its type. */
     readonly alphaMix: readonly AlphaType[] | null;
     /** The human brain ignores distant shots (unless the campaign tuning lets the infected hear the courier). */
@@ -193,8 +193,6 @@ export interface LevelRules {
     readonly focusRetention: 'never' | 'authored-or-same-target';
     /** A press also sets the native archetypes' pressure target. */
     readonly pressHoldsTarget: boolean;
-    /** Pounce telegraph range (m). */
-    readonly pounceRangeM: number;
   };
   /** Damage-floor vehicle speed caps by authored surface; an empty table imposes no terrain cap. */
   readonly vehicles: {
@@ -283,7 +281,6 @@ export const defaultLevelRules: LevelRules = {
     arrivalsKeepDestination: false,
     focusRetention: 'never',
     pressHoldsTarget: false,
-    pounceRangeM: 4,
   },
   vehicles: { surfaceCaps: [] },
   respawn: { threatDelayS: null, mercy: {} },

@@ -276,7 +276,7 @@ function assignLook(sys: PoolContext, entity: EntitySnapshot, id: string, positi
   const alphaMix = sys.world.rules.infected.alphaMix;
   const traits = infectedTraits(id);
   if (traits?.alpha && (opts.alphaType || alphaMix)) {
-    const alphaType = opts.alphaType ?? alphaTypeFor(alphaMix, entity.id);
+    const alphaType = opts.alphaType ?? alphaTypeFor(alphaMix, entity.agent!.key);
     entity.infected!.alphaType = alphaType;
     if (!opts.variant) entity.infected!.variant = alphaTypes[alphaType].look;
   }

@@ -6,6 +6,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { AllyState } from '../npc/types';
 import { dist, ticks } from '../../core/maths';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
+import { ordinalOf } from '../world/AgentKeys';
 
 export function cadence(world: SimWorld, e: EntitySnapshot, a: AllyState, shotS: number): number {
   const c = allyCadence[(a.weapon === 'shotgun' ? 'hunting-rifle' : a.weapon) ?? (a.role === 'soldier' ? 'rifle' : 'pistol')],
@@ -122,7 +123,7 @@ export function tactics(
     return true;
   };
   // Pairs (consecutive ids) shift to the same side, so two fighters flank together.
-  const side = Math.floor(e.id / 2) % 2 ? 1 : -1;
+  const side = Math.floor(ordinalOf(e) / 2) % 2 ? 1 : -1;
   // Backstep (backpedal while aiming): keep distance from what closes in.
   if (
     c.state !== 'grabbed' &&
@@ -130,7 +131,7 @@ export function tactics(
     (go(here.x - nx * pt.stepM, here.z - nz * pt.stepM) || go(here.x - nz * side * pt.stepM, here.z + nx * side * pt.stepM))
   )
     return false;
-  if ((tick + e.id) % 6 === 0 && tacticsSpacing(world, e, a, target, d, nx, nz, go)) return false;
+  if ((tick + ordinalOf(e)) % 6 === 0 && tacticsSpacing(world, e, a, target, d, nx, nz, go)) return false;
   // Reposition after a few shots: a short lateral step, alternating sides.
   if (a.hits > 0 && a.hits % pt.repositionShots === 0 && a.repoHits !== a.hits) {
     a.repoHits = a.hits;
@@ -226,7 +227,7 @@ export function clearLine(world: SimWorld, e: EntitySnapshot, a: AllyState, targ
     hx = here.x,
     hz = here.z;
   if (a.step || tick < (a.stepAfter ?? 0) - ticks(pt.stepEveryS / 2)) return;
-  const side = Math.floor(e.id / 2) % 2 ? 1 : -1;
+  const side = Math.floor(ordinalOf(e) / 2) % 2 ? 1 : -1;
   let pick: { x: number; z: number } | null = null;
   for (const k of [1, 2])
     for (const s of [side, -side]) {
