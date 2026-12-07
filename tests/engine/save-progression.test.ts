@@ -1818,6 +1818,12 @@ test('save migration v2 -> v3: the L10 resume migrates its own encounter seam; a
 }, 120_000);
 
 test('save migration: an old L8 checkpoint seam (door tuples) restores and saves in the current shape', async () => {
+  expect(migrateL8Seam({ state: {} })).toMatchObject({
+    state: {
+      plazaBursts: 0, plazaWaveAt: 0, sealedAt: 0, routeStage: -1, routeNode: 0, legWaves: 0,
+      guideDone: 0, guideLeg: 0, guideArrivedAt: 0, lionUntil: 0,
+    },
+  });
   expect(
     (
       migrateL8Seam({ doors: [['door-b', { x: 3, z: 4, at: 5 }]], boarding: { state: { boarded: [7] }, tick: 900 }, tick: 900 }) as {
