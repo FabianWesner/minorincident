@@ -231,3 +231,5 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 Shared-clause continuation: full seed receipts and shared-course voting are implemented. Level-specific bot-course clauses remain open; the inventory above still labels those rows conservatively until each clause is wired.
 
 Validation for shared voting: both TypeScript configs and the two focused tool files pass (19 tests). Extra seed receipts are collected serially per base receipt; full acceptance execution is reserved for the orchestrator gate.
+
+Remote acceptance gate submitted at commit `8ed24064`: `sh tools/remote/run.sh "$PWD" -- npm run qa:accept -- --level all --skip-browser --maxWorkers 1`. Status: **pending (orchestrator gate)**; local launcher session `8790`, log `/tmp/audit-seeds-remote-accept.log`. Not polled, per lane instructions. Local final checks passed: both TypeScript configs, lint (0 errors), lint ratchet, 19 focused tests and 109 architecture tests.
