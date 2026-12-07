@@ -16,7 +16,7 @@ import { dHypot } from '../../core/deterministicMath';
 import { Boarding, boardingTicks, type BoardingState } from '../../sim/vehicles/Boarding';
 import type { StallMark } from '../../sim/steering/route';
 import { tickFields } from '../../core/ticks';
-import { blockerIds } from '../../sim/missions/idRanges';
+import { blockerIds } from '../../core/missionIdRanges';
 
 export interface L7DepartureState {
   phase: 'waiting' | 'boarding' | 'departing' | 'done';

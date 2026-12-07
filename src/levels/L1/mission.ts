@@ -1,7 +1,7 @@
 import { levelOneDialogue as dialogue } from './dialogue';
 import type { DistrictId } from '../../content/districts/types';
 import type { Anchor, MissionDef, ObjectiveDef, ObjectiveType, Trigger } from '../../sim/missions/types';
-import { blockerIds } from '../../sim/missions/idRanges';
+import { blockerIds } from '../../core/missionIdRanges';
 
 const fireShutter = { anchor: 'fire-bay-door', open: true, insideAnchor: 'fire-bay-trigger', blockerId: blockerIds.l1FireShutter, closeClearance: true };
 

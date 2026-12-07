@@ -17,7 +17,7 @@ import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '.
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { RespawnRelief, takeCalmCheckpoints } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
-import { blockerIds } from '../../sim/missions/idRanges';
+import { blockerIds } from '../../core/missionIdRanges';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { spawnTruck, kinematic, parkNav, spawnStation, spawnCheckpoint, spawnCorpses, spawnTrapped } from './rescue/cast';
 import { crewBoarding, takeAxe, board, routeInfo, nearRoute, offRoute, ride } from './rescue/ride';

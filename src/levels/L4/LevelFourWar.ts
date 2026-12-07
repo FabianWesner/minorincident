@@ -27,7 +27,7 @@ import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { L4Spectacle } from './L4Spectacle';
 import { L4ConvoyClearance } from './L4ConvoyClearance';
 import { respawnRule } from '../../sim/missions/Respawn';
-import { blockerIds, gunfireEventBases } from '../../sim/missions/idRanges';
+import { blockerIds, gunfireEventBases } from '../../core/missionIdRanges';
 import { L4Collapse, freshDirector } from './L4Collapse';
 import type { Mission } from '../../sim/missions/Mission';
 import type { L4State } from './state';

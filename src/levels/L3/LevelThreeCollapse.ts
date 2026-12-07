@@ -15,7 +15,7 @@ import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../core/maths';
 import { spawnMedkits } from '../../sim/missions/kit/props';
 import { RespawnRelief, takeCalmCheckpoints } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
-import { blockerIds } from '../../sim/missions/idRanges';
+import { blockerIds } from '../../core/missionIdRanges';
 import { dPow, dHypot } from '../../core/deterministicMath';
 import { spawnOfficers, spawnSoldiers, spawnWaitingSurvivors, spawnCorpses, spawnFires, takeHandgun } from './collapse/spawn';
 import { bitten, turned, squadUpdate, gunshot } from './collapse/squad';

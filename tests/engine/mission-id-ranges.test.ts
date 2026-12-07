@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { levelBlockerRanges, levelGunfireBases, sharedBlockerRanges } from '../../src/sim/missions/idRanges';
+import { levelBlockerRanges, levelGunfireBases, sharedBlockerRanges } from '../../src/core/missionIdRanges';
 
 describe('mission id allocations', () => {
   it('keeps blocker ranges disjoint for each level loaded with shared infected walls', () => {

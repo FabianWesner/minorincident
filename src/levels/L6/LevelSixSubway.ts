@@ -3,7 +3,7 @@ import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
 import { emitGunfireEvent } from '../../sim/missions/kit/props';
-import { gunfireEventBases } from '../../sim/missions/idRanges';
+import { gunfireEventBases } from '../../core/missionIdRanges';
 import { l6, l6Entries, l6BreachModels, l6Doors, l6InjuryLines, l6HatchAlphas, l6SpawnCandidates } from './data';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';

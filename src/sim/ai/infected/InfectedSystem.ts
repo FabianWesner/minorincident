@@ -8,7 +8,7 @@ import type { HumanTarget } from '../../outbreak/types';
  * Callers outside src/sim/ai/infected use the methods (and the read-only grids, director and perception).
  */
 import { EventBus } from '../../../core/EventBus';
-import { blockerIds } from '../../missions/idRanges';
+import { blockerIds } from '../../../core/missionIdRanges';
 import { ClaimPoint } from '../../core/ClaimPoint';
 import { concealedAt } from '../../targeting/concealment';
 import { onBeat } from '../../../core/agent';
