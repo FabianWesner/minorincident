@@ -1,19 +1,18 @@
 {
-  "comment": "Per-file durations (ms) of a complete local architecture run after r26-guardcost, Mac, 2 workers. Compared as shares of the total; see tools/qa/architectureCostReporter.js.",
-  "maxGrowthPercent": 50,
-  "files": {
-    "concern-hooks.test.ts": 140,
-    "cross-level-references.test.ts": 12295,
-    "entity-fields.test.ts": 342,
-    "json-import-attributes.test.ts": 1507,
+  "comment": "programs: TypeScript programs each architecture file may build (deterministic ratchet, tests/setup/architecture-cost.ts). Lower a budget when a guard gets cheaper; never raise one without a reason in the commit.",
+  "programs": {
+    "concern-hooks.test.ts": 1,
+    "cross-level-references.test.ts": 2,
+    "entity-fields.test.ts": 1,
+    "json-import-attributes.test.ts": 5,
     "level-browser-tools.test.ts": 0,
-    "level-no-self-id.test.ts": 99882,
-    "level-owned-reads.test.ts": 27092,
-    "level-rules-sentinels.test.ts": 1013,
-    "packages-and-cycles.test.ts": 17538,
-    "runtime-field-owners.test.ts": 3880,
-    "sim-seams.test.ts": 2466,
-    "tool-private-casts.test.ts": 2246,
-    "view-seams.test.ts": 255
+    "level-no-self-id.test.ts": 818,
+    "level-owned-reads.test.ts": 9,
+    "level-rules-sentinels.test.ts": 1,
+    "packages-and-cycles.test.ts": 42,
+    "runtime-field-owners.test.ts": 1,
+    "sim-seams.test.ts": 4,
+    "tool-private-casts.test.ts": 10,
+    "view-seams.test.ts": 0
   }
 }

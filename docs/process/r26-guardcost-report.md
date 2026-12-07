@@ -3,7 +3,7 @@
 ## Changes
 
 - `vitest.config.ts`: the 12 ordinary architecture files share the existing `architectureProgram.ts` `globalThis` cache with isolation disabled. The cross-level ESLint fixture stays in a one-worker isolated project because sharing ESLint's filtered configuration with other files changes fixture results. The architecture per-test timeout is 90 s, down from 120 s.
-- `tools/qa/architectureCostReporter.js` and `tests/shared/architecture/cost-baseline.json`: record each architecture file's measured duration and fail the run when a file exceeds its baseline by more than 30% (orchestrator: 50%, share-based, see below).
+- `tools/qa/architectureCostReporter.js` and `tests/shared/architecture/cost-baseline.json`: record each architecture file's measured duration (replaced by a program-count ratchet, see below).
 - `tools/lint/level/inlineRules.js`: restored the three rationale comments verbatim from `38723b1e^:eslint.config.js` beside `no-level-identity`, `no-level-identifier`, and `no-mission-state-literal`.
 
 No guard implementation or verdict changed. The architecture fixtures still pass with the same 94 tests; the isolated cross-level fixture preserves the original ESLint behavior while the other files share the worker cache.
@@ -48,6 +48,8 @@ The 90 s test and hook budget is over four times the longest local assertion mea
 
 ## Orchestrator rework (commit)
 
-The first ratchet compared absolute milliseconds with the pre-change Mac numbers. The runners are 3-4x slower, so every remote run would have failed, and the old baseline would have let shared-program consumers regress up to 20x unnoticed. The reporter now compares each file's share of the complete architecture run with its baseline share (baseline = the after column above), skips partial runs, and ignores growth under 2 s scaled to the machine.
+The lane's wall-time ratchet could not work. Absolute milliseconds against a Mac baseline fail on the 3-4x slower runners. A share-of-run variant was also unstable, because with one shared program per worker the ~10-20 s build lands on whichever file a worker runs first (remote: sim-seams 2.5 s locally, 26 s remotely). The reporter is gone. The ratchet is now deterministic: `tests/setup/architecture-cost.ts` builds the shared program before each file, then counts the TypeScript programs that file builds, using TypeScript's own `beforeProgram` performance counter, and fails above the file's budget in `cost-baseline.json`. Counts were identical across runs, and a budget of 3 for sim-seams (it builds 4) fails as intended. Wall times above stay as information.
 
-Open for round 27: `level-no-self-id.test.ts` alone is ~100 s locally (about 57% of the architecture run); it dominates guard cost.
+Budgets: level-no-self-id 818, packages-and-cycles 42, tool-private-casts 10, level-owned-reads 9, json-import-attributes 5, sim-seams 4, cross-level-references 2, four files at 1, two at 0.
+
+Open for round 27: `level-no-self-id.test.ts` builds 818 programs (one per probe, ~100 s, ~55% of the architecture run); a lane should reuse one program (oldProgram / a single multi-file fixture program) and lower its budget.

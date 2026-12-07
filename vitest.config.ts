@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config';
-import ArchitectureCostReporter from './tools/qa/architectureCostReporter.js';
 
 // Test strategy: docs/qa/test-strategy.md. Budget: tools/qa/test-budget.mjs.
 // default: engine logic and code shared across levels (npm test, every change).
@@ -7,7 +6,6 @@ import ArchitectureCostReporter from './tools/qa/architectureCostReporter.js';
 export default defineConfig({
   define: { __QA_HOOKS__: 'true' },
   test: {
-    reporters: ['default', new ArchitectureCostReporter()],
     environment: 'node',
     pool: 'threads',
     // Each loaded campaign world is large; two workers avoid heap pressure on the
@@ -33,13 +31,14 @@ export default defineConfig({
       },
       {
         extends: true,
-        // Architecture guards type-check the whole repository once per worker. Per-file cost is ratcheted by the
-        // architecture cost reporter; this project's timeout is sized from measured guard durations.
+        // Architecture guards type-check the whole repository once per worker (shared program, isolate: false). Guard cost
+        // is ratcheted deterministically by tests/setup/architecture-cost.ts (TypeScript programs built per file).
         test: {
           name: 'architecture',
           include: ['tests/shared/architecture/**/*.test.ts'],
           exclude: ['tests/shared/architecture/cross-level-references.test.ts'],
           isolate: false,
+          setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/architecture-cost.ts'],
           testTimeout: 90_000,
           hookTimeout: 90_000,
         },
@@ -51,6 +50,7 @@ export default defineConfig({
           include: ['tests/shared/architecture/cross-level-references.test.ts'],
           isolate: true,
           maxWorkers: 1,
+          setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/architecture-cost.ts'],
           testTimeout: 90_000,
           hookTimeout: 90_000,
         },
