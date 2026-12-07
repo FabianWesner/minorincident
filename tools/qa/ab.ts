@@ -1,4 +1,5 @@
-import { levelAt, readLevelNumber } from '../../src/sim/level/level';
+import { declaredLevel as readLevelNumber } from '../../src/sim/level/levelRegistry';
+import { levelAt } from '../../src/sim/level/level';
 import { levelQa, levelQaPackages } from './acceptance/levels/registry';
 import { type Page } from '@playwright/test';
 import { launchBrowser } from '../browser-pool/client';

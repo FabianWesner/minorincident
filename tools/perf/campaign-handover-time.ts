@@ -1,3 +1,4 @@
+import { declaredLevel as readLevelNumber } from '../../src/sim/level/levelRegistry';
 /** Campaign handover profiler. Loads the outgoing scene, then runs the same
  * continueCampaign path as CampaignUI with the actual final-playthrough save.
  * This keeps outgoing resource teardown, carried rosters and crash state in scope.
@@ -8,7 +9,7 @@ import { launchBrowser } from '../browser-pool/client';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { newCampaign, type CampaignSave } from '../../src/sim/progression/Campaign';
-import { levelAt, readLevelNumber } from '../../src/sim/level/level';
+import { levelAt } from '../../src/sim/level/level';
 
 const [origin, destination, targets = '2,3,4,5,6,7,8,9,10', quality = 'low', backend = 'webgl2'] = process.argv.slice(2);
 if (!origin || !destination) throw new Error('Usage: campaign-handover-time.ts <origin> <out> [targets] [quality] [backend]');

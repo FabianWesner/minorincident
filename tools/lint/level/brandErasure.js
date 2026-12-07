@@ -5,7 +5,8 @@ export const brandErasureRules = {
     'no-level-number-erasure': {
       meta: { type: 'problem', schema: [] },
       create: context => {
-        if (context.filename.replaceAll('\\', '/').endsWith('/sim/level/level.ts') || context.filename.replaceAll('\\', '/').endsWith('/sim/level/levelRegistry.ts')) return {};
+        if (context.filename.replaceAll('\\', '/').endsWith('/sim/level/level.ts') || context.filename.replaceAll('\\', '/').endsWith('/sim/level/levelRegistry.ts') ||
+          context.filename.replaceAll('\\', '/').endsWith('/sim/progression/levelNumberCodec.ts')) return {};
         const services = context.sourceCode.parserServices;
         const program = services?.program;
         if (!program) return missingTypeInfo(context);

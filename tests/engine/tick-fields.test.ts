@@ -157,7 +157,7 @@ describe('tick descriptors', () => {
 });
 
 describe('checkpoint restore round trip', () => {
-  it.each(runnerLevels)(
+  it.each([...runnerLevels])(
     '%s: a checkpoint restore keeps every tick field of the restored entities and level state at its age',
     { timeout: 120_000 },
     async level => {
@@ -309,7 +309,7 @@ const play = (world: SimWorld, n: number) => {
 };
 
 describe('live-save resume round trip', () => {
-  it.each(runnerLevels)(
+  it.each([...runnerLevels])(
     '%s: a resumed save continues the saved clock and keeps every set tick field at its age',
     { timeout: 120_000 },
     async level => {

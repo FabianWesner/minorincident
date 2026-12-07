@@ -3,8 +3,9 @@ import { catalog } from '../../data/actions/catalog';
 import { armedEntryRack } from '../../data/armedEntryRack';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import { declaredSupplier, levelPackage, levelPackageOf, levelPackages, parseLevelId } from '../level/levelRegistry';
-import { levelAt, levelNumber, readLevelNumber, writeLevelNumber, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
+import { declaredLevel as readLevelNumber, declaredSupplier, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
+import { parseLevelId } from '../level/levelRegistry';
+import { levelAt, levelNumber, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
 import { levelSeams } from '../level/seams';
 import { boundaryOf } from './campaignBoundary';
 import { isHealthySurvivor } from '../npc/types';
@@ -174,7 +175,7 @@ export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
 }
 /** Save-seeded weighted sampling without replacement, isolated from combat RNG. */
 export function offer(save: CampaignSave, level: LevelNumber = nextLevelNumber(save.completedLevels)): string[] {
-  const rng = new Rng(save.seed, `upgrade-offer-${writeLevelNumber(level)}`),
+  const rng = new Rng(save.seed, `upgrade-offer-${levelAt(level)?.slice(1) ?? level}`),
     pool = Object.values(upgrades).filter(d => eligible(save, d)),
     cards: string[] = [];
   while (cards.length < 3) {

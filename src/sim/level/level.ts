@@ -45,10 +45,9 @@ export type LevelId = (typeof registeredLevelIds)[number];
 type LastRegisteredId = typeof registeredLevelIds extends readonly [...unknown[], infer Last extends LevelId] ? Last : never;
 declare const levelOrderBrand: unique symbol;
 /** Registry campaign order, distinct from a caller's arbitrary list of selected levels. */
-export type CampaignOrder<T> = Omit<readonly T[], 'indexOf' | 'findIndex' | 'lastIndexOf' | 'slice'> & { readonly [levelOrderBrand]: true };
+export type CampaignOrder<T extends readonly unknown[]> = Omit<T, 'indexOf' | 'findIndex' | 'lastIndexOf' | 'slice'> & { readonly [levelOrderBrand]: true };
 const orderedIds: readonly LevelId[] = registeredLevelIds;
-export const levelIds = registeredLevelIds as unknown as
-  readonly LevelId[] & CampaignOrder<LevelId>;
+export const levelIds = registeredLevelIds as unknown as CampaignOrder<typeof registeredLevelIds>;
 declare const levelNumberBrand: unique symbol;
 /** A campaign position that can only be obtained from a registered LevelId or the registry boundary. */
 export type LevelNumber = number & { readonly [levelNumberBrand]: true };
@@ -65,8 +64,8 @@ export function previousLevel(id: LevelId): LevelId | undefined {
   return orderedIds[orderedIds.indexOf(id) - 1];
 }
 /** Levels after an entry in the registered campaign order. */
-export function levelsAfter(id: LevelId): readonly LevelId[] {
-  return orderedIds.slice(orderedIds.indexOf(id) + 1);
+export function levelsAfter(id: LevelId): CampaignOrder<readonly LevelId[]> {
+  return orderedIds.slice(orderedIds.indexOf(id) + 1) as unknown as CampaignOrder<readonly LevelId[]>;
 }
 /** A level's campaign number (L1 → 1); the save keeps progress as numbers. */
 export function levelNumber(id: LevelId): LevelNumber {
@@ -87,21 +86,18 @@ export function lastLevel(): LastRegisteredId {
 
 /** Progress boundary before any level has completed. */
 export const noCompletedLevels = 0 as LevelNumber;
-/** The registry validates numeric data at save/CLI boundaries. */
+/** Resolve a stored campaign position to its offset-aware runtime boundary. */
 export function readLevelNumber(value: unknown): LevelNumber | undefined {
   if (value === 0) return noCompletedLevels;
-  const id = levelIds.find(id => levelNumber(id) === Number(value) + positionOffset);
+  const id = levelIds.find(candidate => levelNumber(candidate) === Number(value) + positionOffset);
   return id === undefined ? undefined : levelNumber(id);
 }
-/** Persist the stable campaign boundary; runtime offsets are always introduced again through readLevelNumber. */
-export function writeLevelNumber(value: LevelNumber): number {
-  return value === noCompletedLevels ? 0 : value - positionOffset;
-}
-/** Canonicalize a runtime campaign position found in a diagnostic/state snapshot. */
-export function writeRuntimeLevelNumber(value: unknown): number | undefined {
-  if (value === 0) return 0;
-  const id = levelIds.find(candidate => levelNumber(candidate) === Number(value));
-  return id === undefined ? undefined : writeLevelNumber(levelNumber(id));
+/** Validate an already-runtime campaign position without interpreting stored numbers. */
+export function runtimeLevelNumber(value: unknown): LevelNumber | undefined {
+  if (value === 0) return noCompletedLevels;
+  if (typeof value !== 'number' || !Number.isInteger(value)) return undefined;
+  const id = levelAt(value as LevelNumber);
+  return id === undefined ? undefined : levelNumber(id);
 }
 /** Adjacent progress boundaries, clamped to the campaign. Arithmetic never produces a public brand. */
 export function nextLevelNumber(value: LevelNumber): LevelNumber {
