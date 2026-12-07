@@ -412,12 +412,7 @@ export class CivilianBatch extends CivilianState {
   }
   /** Scene Lab probe: dead pedestrian-look infected as drawn (feet position), frozen corpses included. */
   drawnCorpses(): { id: number; x: number; y: number; z: number }[] {
-    const frozen = this.corpses.drawn(),
-      ids = new Set(frozen.map(c => c.id));
-    return [
-      ...frozen,
-      ...[...this.deadFeet.values()].filter(c => !ids.has(c.id) && (this.world.entities.get(c.id)?.health.current ?? 1) <= 0),
-    ];
+    return this.corpses.drawnWithAnimated(this.deadFeet.values(), id => this.world.entities.get(id));
   }
   /** A pedestrian who rose infected: same model and tint, full overlay, infected locomotion and fight clips. */
   private place(e: EntitySnapshot, index: number, alpha: number, low = false): boolean {
