@@ -25,6 +25,8 @@ import { weaponRoles } from '../../src/data/weaponRoles';
 import { weaponName } from '../../src/data/weaponNames';
 import { testInternals as combatInternals } from '../../src/sim/combat/Combat';
 import { spawnDummy } from '../../src/debug/dummies';
+import { newCampaign } from '../../src/sim/progression/Campaign';
+import { applyCampaign } from '../../src/sim/progression/apply';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -733,16 +735,36 @@ test('loadout: both sides keep independent aims, racks wrap both ways with a swi
     throwable.clearInput();
     const loadout = throwable.systems.combat!.runner.loadout,
       molotov = loadout.state.RIGHT.rack[0];
-    expect(molotov.charges).toBe(1);
+    expect(loadout.definition(molotov.id).charges).toBe(0);
+    expect(loadout.definition(molotov.id).recharge).toBe(0);
+    expect(loadout.hasAmmo(molotov)).toBe(true);
     expect(loadout.current(loadout.state.selectedSide).id).toBe('weapon.molotov');
     step(throwable, 20);
     throwable.setInput({ aim: { x: 1, z: 0 }, right: { down: true, held: false, up: true } });
     step(throwable, 1);
     throwable.clearInput();
     expect(molotov.charges).toBe(0);
-    // PO 2026-11-19/20: a recharging throwable stays selected after its last charge (no switch back to melee).
+    // Repeated throws never consume a charge or switch the selected weapon.
     expect(loadout.current(loadout.state.selectedSide).id, `not back to ${previousWeapon}`).toBe('weapon.molotov');
+    for (let throwNo = 0; throwNo < 3; throwNo++) {
+      step(throwable, 20);
+      fire(throwable, 'RIGHT');
+      expect(loadout.current(loadout.state.selectedSide).id).toBe('weapon.molotov');
+      expect(loadout.hasAmmo(molotov)).toBe(true);
+    }
+    expect(attacks(throwable).filter(e => e.actionId === 'weapon.molotov')).toHaveLength(5);
   }
+  const exhausted = new Loadout(['weapon.fire-axe'], ['weapon.shotgun']);
+  const upgraded = await arena(),
+    campaign = newCampaign();
+  campaign.upgrades.push('upgrade.throwables.1');
+  applyCampaign(upgraded, campaign);
+  expect(upgraded.systems.combat!.runner.loadout.definition('weapon.molotov').charges, 'charge upgrades preserve unlimited molotovs').toBe(0);
+  exhausted.state.RIGHT.rack[0].magazine = 1;
+  exhausted.input({ ...emptyInput(), selectorSide: 'RIGHT' }, 1);
+  exhausted.spend('RIGHT', 1, exhausted.definition('weapon.shotgun'), false);
+  expect(exhausted.hasAmmo(exhausted.current('RIGHT'))).toBe(false);
+  expect(exhausted.current(exhausted.state.selectedSide).id, 'empty weapon remains selected until an explicit switch').toBe('weapon.shotgun');
   const sameRack = await arena();
   equip(sameRack, ['weapon.fire-axe'], ['weapon.hunting-rifle', 'weapon.molotov']);
   const sameLoadout = sameRack.systems.combat!.runner.loadout;
@@ -768,9 +790,7 @@ test('loadout: both sides keep independent aims, racks wrap both ways with a swi
   Object.assign(restored.state, snapshot);
   restored.state.RIGHT.rack[1].charges = 1;
   restored.spend('RIGHT', 90, restored.definition('weapon.pipe-bomb'), false);
-  expect(restored.current(restored.state.selectedSide).id).toBe(
-    restored.definition('weapon.pipe-bomb').recharge ? 'weapon.pipe-bomb' : 'weapon.fire-axe',
-  );
+  expect(restored.current(restored.state.selectedSide).id).toBe('weapon.pipe-bomb');
 });
 
 test('melee: the swing hits inside its arc/range once per target and respects maxTargets', async () => {
