@@ -14,6 +14,7 @@ import { parkNav } from './cast';
 import { crewBoarding, carry } from './ride';
 import { emergeAmbush, retireDistantAmbush } from './ambush';
 import { inZone } from './checkpoint';
+import { speechBubble } from '../../../sim/missions/kit/speechBubble';
 
 /** The alarm: boarding the truck under the sirens, the departure countdown and the carried ride start. */
 export function alarmPhase(controller: LevelTwoRescue, tick: number, player: EntitySnapshot): void {
@@ -296,6 +297,5 @@ export function say(controller: LevelTwoRescue, id: number, text: string, second
   const e = controller.world.entities.get(id),
     tick = controller.world.tick;
   if (!e || e.hidden) return;
-  controller.s.say = { id, text, at: tick, until: tick + ticks(seconds) };
-  controller.world.events.emit({ type: 'story.say', tick, id, text, position: { x: e.transform.x, z: e.transform.z } });
+  controller.s.say = speechBubble(controller.world, id, text, tick, tick + ticks(seconds));
 }
