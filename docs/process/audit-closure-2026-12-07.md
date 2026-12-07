@@ -121,3 +121,9 @@ B7 and the ranked moves of all three audits are covered by the rows above.
 8. render-qa A4b, missions 2b, 2c, sim-core 2.8, 4.9: small duplicates and uncached scans.
 9. Deletions: missions 3.1, 3.2, 3.3, sim-core 3d, 3e (3e needs an owner decision).
 10. missions 1.4d, 2e, 3.4, render-qa B6b: inline L8 defaults, id registry, comment history, report archive.
+
+## Progress after the ledger
+
+- 1.6a (MAJOR) fixed 2026-12-07: `zoo/escape.ts` is the only owner of the L8 boarding line; the presentation shows it for the escape and depart steps. The test in `tests/engine/vehicles.test.ts` reads the text the player sees and fails on the old code.
+- B2 (MAJOR) and B1b: lane audit-qa. G-13 uses the median of human followers only (orchestrator decision).
+- The other open rows follow as closed lists, one lane per area, after the lanes that are running now. No new review round.
