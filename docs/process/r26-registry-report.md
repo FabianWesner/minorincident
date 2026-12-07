@@ -2,12 +2,12 @@
 
 ## Changes
 
-- **R26-2:** changed registry scanning to reject early exits, captured writes, copied/selected package collections, destructuring, helper passing, mutators and generators unless the flow is a declared fold or a permitted total fold. Anchored package lookups require a reader declaration. Added must-fail fixtures for all six reviewer shapes. Declared the live district decor, save validation and resume-key folds in `levelSeams.campaignFolds`.
+- **R26-2:** changed registry scanning to reject early exits, captured writes, copied/selected package collections, destructuring, helper passing, mutators and generators unless the registry call is the single call owned by its declared fold. Typed package collection consumption also requires the catalogue entry. Anchored package lookups require a reader declaration. Added must-fail fixtures for all six reviewer shapes plus shift, mapped-id helper calls, direct lookup callbacks, IIFEs and typed helper total folds. Declared the live district decor, save validation and resume-key folds in `levelSeams.campaignFolds`.
 - **m1:** added `assertSandboxMissionId` at the registry boundary and routed explicit sandbox scenario, mission, composition and `assembleLevel` paths through it. Core retains the set of authored sandbox IDs because the string brand erases at runtime; simulation boundaries reject any such ID that is also registered. Added overlap coverage for direct assignment, missions, compositions and assembly.
 - **m3:** typed package unlocks and the campaign fold with `UpgradeFamily`; replaced the string-prefix prerequisite with `{ kind: 'family', family }` and validate the family catalogue.
 - **m6:** shared registered-level-id detection between lint, registry scanner and sim-seam tests; it throws if the level-id declaration cannot be read.
 - **m7:** removed the duplicate `finaleReader`; credits resolve the reader from `readingLevels`. Reader tests derive their member and reader expectations from the catalogue.
-- **m12:** resolve each hook initializer through `src/levels/registry.ts` and the registered package object.
+- **m12:** resolve each hook initializer through `src/levels/registry.ts` and the registered package object. A fixture exports an earlier decoy Hooks object and proves it is ignored.
 
 No simulation behavior or fingerprint fixture is intentionally changed. No render/view code changed.
 

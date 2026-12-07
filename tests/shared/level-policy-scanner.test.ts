@@ -641,6 +641,7 @@ test('hook counts follow imported aliases, local constants, spreads, and wrapper
       write(
         `src/levels/${id}/hooks.ts`,
         `
+      export const decoyHooks = { unregisteredBehavior() {} };
       import { strategy as imported } from '../parts';
       const local = { ...imported } as const;
       export const level${levelNumber(id)}Hooks = { behavior: { ...local } } satisfies Record<string, unknown>;
@@ -649,6 +650,7 @@ test('hook counts follow imported aliases, local constants, spreads, and wrapper
     write('src/levels/L1/hooks.ts', `export const level1Hooks = { behavior: { advance: undefined } };`);
     const implementations = levelHookImplementations(root);
     expect([...implementations.get('behavior.advance')!]).toEqual(['L2', 'L7']);
+    expect(implementations.has('unregisteredBehavior')).toBe(false);
     write(
       'src/sim/level/level.ts',
       `export interface LevelSimHooks { drive?(world: object, point: 'pose' | 'respawn' | null | undefined): boolean }`,
