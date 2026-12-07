@@ -1,5 +1,5 @@
 /** Refreshes campaign level picker controls from id-based progress and resume state. */
-import { firstLevel, isAfter, previousLevel } from '../sim/level/level';
+import { firstLevel, isAfter } from '../sim/level/level';
 import { levelPackages } from '../sim/level/levelRegistry';
 import { resumableLevel, type CampaignSave } from '../sim/progression/Campaign';
 import { levelOrdinal } from './levelOrdinal';
@@ -26,8 +26,8 @@ export function refreshLevelPicker(root: HTMLElement, campaign: CampaignSave | n
     }
     root.querySelector<HTMLButtonElement>(`[data-testid=level-restart-${id}]`)!.hidden = locked || id !== resume;
     if (locked) {
-      b.title = `Complete Level ${previousLevel(id)} first`;
-      b.setAttribute('aria-label', `Level ${i}, locked. Complete Level ${previousLevel(id)} first`);
+      b.title = `Complete Level ${i - 1} first`;
+      b.setAttribute('aria-label', `Level ${i}, locked. Complete Level ${i - 1} first`);
     } else {
       b.removeAttribute('title');
       b.removeAttribute('aria-label');

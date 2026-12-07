@@ -4,7 +4,7 @@ import type { LevelViewRegistry } from '../render/levelView';
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
-import { previousLevel, type LevelId } from '../sim/level/level';
+import { type LevelId } from '../sim/level/level';
 import { isLevelId, levelPackages, nextLevelOf } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json' with { type: 'json' };
 import type { Game } from '../game/Game';
@@ -191,7 +191,7 @@ export class GameUI {
         // Locked levels stay focusable (aria-disabled) so a tap or keyboard focus can explain why; activation is blocked.
         // Debug builds (?debug=1) keep the lock styling but let a click start the level anyway.
         if (b.getAttribute('aria-disabled') === 'true' && !this.debugEnabled) {
-          lockHint.textContent = `Complete Level ${previousLevel(id)} first`;
+          lockHint.textContent = `Complete Level ${i - 1} first`;
           lockHint.hidden = false;
           return;
         }
@@ -199,7 +199,7 @@ export class GameUI {
       });
       b.addEventListener('focus', () => {
         if (b.getAttribute('aria-disabled') === 'true') {
-          lockHint.textContent = `Complete Level ${previousLevel(id)} first`;
+          lockHint.textContent = `Complete Level ${i - 1} first`;
           lockHint.hidden = false;
         } else lockHint.hidden = true;
       });

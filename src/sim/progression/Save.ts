@@ -6,7 +6,8 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
-import { firstLevel, lastLevel, nextLevel, previousLevel, isAfter, isAtOrAfter, type LevelId, type CarriedActorView } from '../level/level';
+import { lastLevel, previousLevel, isAfter, isAtOrAfter, type LevelId, type CarriedActorView } from '../level/level';
+import { unlockedAfter } from './campaignBoundary';
 import { storedCampaign, runtimeCampaign } from './levelNumberCodec';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
@@ -366,13 +367,8 @@ export function validateSave(raw: unknown): raw is CampaignSave {
       rewardLevels().filter(id => save.completedThrough !== null && isAtOrAfter(save.completedThrough, id)).length * 2
   )
     return false;
-  const expectedLevel =
-    save.pending?.phase === 'unlock' || save.pending?.phase === 'cards'
-      ? (nextLevel(save.completedThrough ? (nextLevel(save.completedThrough) ?? save.completedThrough) : firstLevel()) ??
-        save.completedThrough)
-      : save.completedThrough
-        ? (nextLevel(save.completedThrough) ?? save.completedThrough)
-        : firstLevel();
+  const afterCompleted = unlockedAfter(save.completedThrough);
+  const expectedLevel = save.pending?.phase === 'unlock' || save.pending?.phase === 'cards' ? unlockedAfter(afterCompleted) : afterCompleted;
   if (save.unlockedLevel !== expectedLevel) return false;
   if (!validSettings(save) || !validProgressRecords(save)) return false;
   if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;

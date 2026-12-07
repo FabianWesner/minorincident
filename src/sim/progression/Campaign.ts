@@ -4,10 +4,10 @@ import { armedEntryRack } from '../../data/armedEntryRack';
 import { upgrades, type Modifiers, type UpgradeDef, type UpgradeFamily, type UpgradePrerequisite } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { declaredSupplier, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
-import { firstLevel, nextLevel, previousLevel, isAfter, type LevelId } from '../level/level';
+import { firstLevel, previousLevel, isAfter, type LevelId } from '../level/level';
 import { levelSeams, catalogueLevel, type CatalogueLevel } from '../level/seams';
 import { storedLevel } from './levelNumberCodec';
-import { boundaryOf, completeThrough } from './campaignBoundary';
+import { boundaryOf, completeThrough, unlockedAfter } from './campaignBoundary';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -172,7 +172,7 @@ export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
 /** Save-seeded weighted sampling without replacement, isolated from combat RNG. */
 export function offer(
   save: CampaignSave,
-  level: LevelId = save.completedThrough ? (nextLevel(save.completedThrough) ?? save.completedThrough) : firstLevel(),
+  level: LevelId = unlockedAfter(save.completedThrough),
 ): string[] {
   const rng = new Rng(save.seed, `upgrade-offer-${storedLevel(level)}`),
     pool = Object.values(upgrades).filter(d => eligible(save, d)),
@@ -246,7 +246,7 @@ export function beginRewards(save: CampaignSave, level: LevelId): void {
   const campaign = levelPackage(level)!.campaign;
   if (save.pending || !isForwardCompletion(save, level) || campaign.directHandover) throw new Error('Rewards unavailable');
   for (const id of campaign.unlocks ?? []) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
-  save.unlockedLevel = isAfter(save.unlockedLevel, level) ? save.unlockedLevel : (nextLevel(level) ?? level);
+  save.unlockedLevel = isAfter(save.unlockedLevel, level) ? save.unlockedLevel : unlockedAfter(level);
   save.pending = { level, cards: [], phase: 'unlock' };
 }
 export function revealCards(save: CampaignSave): void {
