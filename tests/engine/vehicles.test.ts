@@ -1610,7 +1610,15 @@ async function zooParkedBoarding(): Promise<void> {
     world.applyInput({ ...emptyInput(), interact: true }, 'keyboard');
     advance(1);
     expect(vehicles.active, 'courier can keep covering passengers instead of boarding early').toBeNull();
-    expect(objectiveText(mission, mission.def.steps[0].text)).toMatch(/Cover.*aboard/);
+    const shown = () => objectiveText(mission, mission.def.steps.find(step => step.id === 'escape')!.text);
+    expect(shown()).toMatch(/^Cover the survivors while they board · \d+\/\d+ aboard/);
+    // PO 2026-11-30: while anyone is still away from the APC, the line the player reads names how many and how far.
+    const far = world.entities.get(zoo.passengers().find(id => id !== hale.id)!)!,
+      farAt = { ...far.transform };
+    missionControls(world).teleport(far.id, mission.def.anchors['central-plaza']);
+    advance(1);
+    expect(shown()).toMatch(/aboard · \d+ still coming, farthest \d+ m away$/);
+    missionControls(world).teleport(far.id, farAt);
     world.applyInput(emptyInput(), 'keyboard');
     advance(60);
     expect(vehicles.active, 'standing at the door does not remove cover fire either').toBeNull();

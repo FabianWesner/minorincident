@@ -104,18 +104,8 @@ export const levelEightPresentation: LevelPresentation = {
         const left = / (\d+ left)$/.exec(arena);
         return left ? `${fallback} · ${left[1]}` : fallback;
       }
-      if (!seated && zoo.boarding() && !zoo.canBoardDriver()) {
-        const ids = zoo.passengers(),
-          car = w.systems.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
-        const aboard = ids.filter(id => car.passengers?.some(p => p.id === id && p.phase === 'seated')).length;
-        return `Cover the survivors while they board · ${aboard}/${ids.length} aboard`;
-      }
-      if (s.steps.depart?.status === 'active') {
-        const ids = zoo.passengers(),
-          car = w.systems.vehicles!.cars.get(zoo.state.carId)!.entity.vehicle!;
-        const aboard = ids.filter(id => car.passengers?.some(p => p.id === id && p.phase === 'seated')).length;
-        return `Cover the survivors while they board · ${aboard}/${ids.length} aboard`;
-      }
+      // The boarding line has one owner, zoo/escape.ts, which writes it on the escape step; the depart step shows the same line.
+      if (!seated && s.steps.depart?.status === 'active') return mission.def.steps.find(step => step.id === 'escape')?.text;
       return undefined;
     },
   },
