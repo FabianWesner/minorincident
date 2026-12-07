@@ -9,6 +9,8 @@ export type Car = NonNullable<SimWorld['systems']['vehicles']>['cars'] extends M
 export type Occupancy = { actorId: number; seat: string; driver: boolean };
 /** What a car id holds besides its active record. */
 export interface CarState {
+  /** Built variants by `${lod}:${decay}` (the active record is one of them). */
+  variants: Map<string, VehicleRecord>;
   /** The car's own damage/reveal material copies, shared by its retained LODs. */
   paintCopies: Map<import('three').Material, VehicleRecord['paint'][number]>;
   /** `on`: 0 off, 1 bounded hull disc. A vehicle never opens its roof over riders: riders stay under the closed roof. */

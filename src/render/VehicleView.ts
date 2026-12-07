@@ -1,4 +1,3 @@
-import { VehicleLodStore } from './vehicles/VehicleLodStore';
 import { pushVehicleLights } from './vehicles/vehicleLights';
 import { assetView } from '../assets/viewTraits';
 import { VehicleChassis } from './vehicles/VehicleChassis';
@@ -59,10 +58,10 @@ export class VehicleView extends Group {
   passengerAttention: ReadonlySet<number> = new Set();
   private readonly registry: AssetRegistry;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
-  /** The active record per car id; car state invalidation releases its retained LODs. */
+  /** The active record per car id (always one of the car's `variants`; the car state releases it). */
   private readonly records = new EntityCache<Record>(this.epoch);
-  private readonly variants = new VehicleLodStore<string, Record>();
-  private readonly cars = new EntityCache<CarState>(this.epoch, (state, id) => this.releaseCar(state, id));
+  /** Everything else a car id holds; a restore epoch releases every car's state, `dropCar` one car's. */
+  private readonly cars = new EntityCache<CarState>(this.epoch, state => this.releaseCar(state));
   /** Immutable wheel-local samples are identical for copies of the same shell. */
   private readonly chassis: VehicleChassis;
   /** Seated copies survive checkpoint restores; changed looks reload from their assets. */
@@ -268,8 +267,7 @@ export class VehicleView extends Group {
     const lod = requestedLod ?? modelLod(distance, this.records.get(id)?.lod, this.low);
     const decay = decayOverride ?? car.entity.vehicle!.decay,
       key = `${lod}:${decay ?? ''}`;
-    this.car(id);
-    const variants = this.variants.variants(id);
+    const variants = this.car(id).variants;
     const cached = variants.get(key);
     if (cached) {
       if (activate) this.activateCached(id, cached);
@@ -374,7 +372,7 @@ export class VehicleView extends Group {
   /** The state of a car id (created on first use). */
   private car(id: number): CarState {
     let state = this.cars.get(id);
-    if (!state) this.cars.set(id, (state = { paintCopies: new Map() }));
+    if (!state) this.cars.set(id, (state = { variants: new Map(), paintCopies: new Map() }));
     return state;
   }
   /** Forget every variant built for an id. */
@@ -382,14 +380,13 @@ export class VehicleView extends Group {
     const state = this.cars.get(id);
     this.records.delete(id);
     this.cars.delete(id);
-    if (state) this.releaseCar(state, id);
+    if (state) this.releaseCar(state);
   }
-  private releaseCar(state: CarState, id: number): void {
-    for (const variant of this.variants.get(id)?.values() ?? []) {
+  private releaseCar(state: CarState): void {
+    for (const variant of state.variants.values()) {
       variant.parent.removeFromParent();
       this.releaseRecord(variant);
     }
-    this.variants.delete(id);
     for (const material of state.paintCopies.values()) material.dispose();
   }
   update(alpha: number): void {
@@ -879,8 +876,7 @@ export class VehicleView extends Group {
     this.disposed = true;
     const geometries = new Set<import('three').BufferGeometry>(),
       materials = new Set<MeshBasicNodeMaterial>();
-    this.cars.values(); // Apply pending restore invalidation before reading retained variants.
-    for (const variants of this.variants.values())
+    for (const { variants } of this.cars.values())
       for (const r of variants.values()) {
         this.releaseRecord(r);
         if (r.model.userData.placeholder)
@@ -903,7 +899,6 @@ export class VehicleView extends Group {
     this.fireMaterial.dispose();
     this.records.clear();
     this.cars.clear();
-    this.variants.clear();
     this.chassis.clear();
     this.props.clear();
     this.debris.length = 0;
