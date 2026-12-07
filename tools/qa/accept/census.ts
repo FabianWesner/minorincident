@@ -8,12 +8,8 @@ import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { NavGrid } from '../../../src/sim/nav/NavGrid';
 import { armouredContacts } from '../../../src/data/vehicles';
-
-export const median = (values: readonly number[]): number | null => {
-  const sorted = [...values].sort((a, b) => a - b),
-    n = sorted.length;
-  return n ? (sorted[Math.floor((n - 1) / 2)] + sorted[Math.floor(n / 2)]) / 2 : null;
-};
+import { measureFollowerPaceGroup, measureFollowerWait } from './followerPace';
+export { median } from './statistics';
 /** Pool reuse is a new spawn; chunk and corpse clones retain the preceding spawn's identity. */
 export class SpawnIdentities {
   private readonly records = new WeakMap<EntitySnapshot, string>();
@@ -200,7 +196,7 @@ export function escortProgress(
 }
 export function followerWaitFlags(wait: Pick<FollowerWaitReceipt, 'escortTicks' | 'stationaryFarTicks'> | undefined): string[] {
   if (!wait || !wait.escortTicks) return ['FOLLOWER_WAIT_UNOBSERVED'];
-  return wait.stationaryFarTicks > 0.1 * wait.escortTicks ? ['FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT'] : [];
+  return measureFollowerWait(wait.escortTicks, wait.stationaryFarTicks).pass === false ? ['FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT'] : [];
 }
 
 // Five seconds of walking at the observer's 2 Hz cadence. Retain shorter raw
@@ -209,16 +205,14 @@ export const followerSampleMinimum = 10;
 export function phaseFlags(
   p: Pick<PhaseReceipt, 'threat' | 'attacks' | 'maxBlockedSeconds' | 'followerSpeeds' | 'followerMedian'> &
     Partial<Pick<PhaseReceipt, 'groupAttacks' | 'stuckChasers'>>,
+  companionIds: readonly number[] = [],
 ): string[] {
   const flags: string[] = [];
   if (p.stuckChasers?.length) flags.push('STUCK_CHASER_OVER_30_SECONDS');
   if (p.threat && p.attacks + (p.groupAttacks ?? 0) === 0) flags.push('ZERO_ATTACKS');
   if (p.threat && p.maxBlockedSeconds > 20) flags.push('UNREACHABLE_SHARE_OVER_30_PERCENT_FOR_OVER_20_SECONDS');
-  if (p.followerMedian !== null && p.followerMedian > 0)
-    for (const follower of p.followerSpeeds) {
-      if (follower.samples >= followerSampleMinimum && follower.median < 0.95 * p.followerMedian)
-        flags.push(`SLOW_FOLLOWER:${follower.id}`);
-    }
+  for (const follower of measureFollowerPaceGroup(p.followerSpeeds, companionIds).rows)
+    if (follower.pass === false) flags.push(`SLOW_FOLLOWER:${follower.id}`);
   return flags;
 }
 

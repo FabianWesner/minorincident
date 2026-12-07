@@ -3,6 +3,12 @@ import { boundaryOf, completeThrough, enterLevel } from '../../src/sim/progressi
 import type { CampaignSave } from '../../src/sim/progression/Campaign';
 
 test('campaign boundary states cover entry, exact completion and a later position', () => {
+  expect(boundaryOf({}, 'L1')).toBe('before');
+  expect(boundaryOf({}, 'L5')).toBe('before');
+  expect(boundaryOf({}, 'L10')).toBe('before');
+  expect(boundaryOf({ completedThrough: null, unlockedLevel: 'L1' }, 'L1')).toBe('entering');
+  expect(boundaryOf({ completedThrough: 'L4', unlockedLevel: 'L5' }, 'L5')).toBe('entering');
+  expect(boundaryOf({ completedThrough: 'L9', unlockedLevel: 'L10' }, 'L10')).toBe('entering');
   expect(boundaryOf({ completedThrough: 'L7', unlockedLevel: 'L8' }, 'L9')).toBe('before');
   expect(boundaryOf({ completedThrough: 'L8', unlockedLevel: 'L9' }, 'L9')).toBe('entering');
   expect(boundaryOf({ completedThrough: 'L9', unlockedLevel: 'L10' }, 'L9')).toBe('completed');

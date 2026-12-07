@@ -1,6 +1,7 @@
 import { bridgeWindow } from './targets';
 /** L2 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
 import type { RowContext } from '../../../accept/evaluate';
+import { evaluateRate } from '../../../accept/rateVerdict';
 
 export function l2Rows(ctx: RowContext): void {
   const { receipt, add, number, observation, initial, competent, phase } = ctx;
@@ -65,13 +66,8 @@ export function l2Rows(ctx: RowContext): void {
   );
   number('L2-06', 'maximum admitted ambush identity ledger before retry thinning', observation.l2Maximum.ambush, 24, 24);
   if (competent) {
-    number(
-      'L2-12',
-      'competent bridge player attack rate',
-      phase(bridgeWindow.window)?.attacksPerMinute,
-      bridgeWindow.perMinute,
-      bridgeWindow.ceiling,
-    );
+    const bridgeRate = evaluateRate(phase(bridgeWindow.window)?.attacksPerMinute, bridgeWindow.perMinute, bridgeWindow.ceiling);
+    add('L2-12', 'competent bridge player attack rate', bridgeRate.value, `${bridgeWindow.perMinute}–${bridgeWindow.ceiling}`, bridgeRate.pass);
     const route = observation.l2Route;
     const density = route && route.metres > 0 ? (route.encounterIds.length * 30) / route.metres : null;
     add(

@@ -1,6 +1,8 @@
 import type { NativeReceipt } from './probe';
 import type { PhaseReceipt } from './census';
-import { median } from './census';
+import { measureFollowerPaceGroup, measureFollowerWait } from './followerPace';
+import { evaluateCohort } from './cohort';
+import { evaluateRate } from './rateVerdict';
 import { followerPaceVerdict } from '../threat/followerPace';
 import { combatTarget, globalTargets, startArsenal, waveRole } from '../acceptance/targets';
 import { levelQa, levelQaPackages } from '../acceptance/levels/registry';
@@ -125,17 +127,15 @@ function evaluateFollowerPaceRows({
     const paces = (threat?.phases ?? [])
       .filter(row => row.key.startsWith('step/'))
       .flatMap(row => {
-        const humans = row.followerSpeeds.filter(
-          follower => follower.samples >= globalTargets.followerPace.minSamples && !observation.corgi.ids.includes(follower.id),
-        );
-        const groupMedian = median(humans.map(follower => follower.median));
-        return humans.map(follower => ({
+        const measured = measureFollowerPaceGroup(row.followerSpeeds, observation.corgi.ids);
+        return measured.rows.filter(follower => !observation.corgi.ids.includes(follower.id)).map(follower => ({
           phase: row.key,
           id: follower.id,
           samples: follower.samples,
           median: follower.median,
-          groupMedian,
-          ratio: groupMedian ? follower.median / groupMedian : null,
+          groupMedian: measured.groupMedian,
+          ratio: follower.ratio,
+          pass: follower.pass,
         }));
       });
     const multiSeed = levelQa(receipt.level).native.verdict.multiSeedPace;
@@ -144,7 +144,7 @@ function evaluateFollowerPaceRows({
     const pacePass = multiSeed
       ? paceVerdict?.pass
       : paces.length
-        ? paces.every(pace => pace.ratio !== null && pace.ratio >= globalTargets.followerPace.ratio)
+        ? paces.every(pace => pace.pass === true)
         : undefined;
     add(
       'G-13',
@@ -163,12 +163,14 @@ function evaluateFollowerPaceRows({
         pacePass,
       );
     const wait = threat?.followerWait;
+    const waitVerdict = wait ? measureFollowerWait(wait.escortTicks, wait.stationaryFarTicks) : { share: null, pass: undefined };
     add(
       'G-13',
       'stationary far-follower time upper bound',
       wait ?? null,
-      `actual waiting ≤${globalTargets.followerPace.waitingPercent}%; a bound above ${globalTargets.followerPace.waitingPercent}% is inconclusive`,
-      wait?.upperBoundPercent != null && wait.upperBoundPercent <= globalTargets.followerPace.waitingPercent ? true : undefined,
+      `actual waiting ≤${globalTargets.followerPace.waitingShare * 100}%; a bound above ${globalTargets.followerPace.waitingShare * 100}% is inconclusive`,
+      // The measurement is an upper bound: within the limit proves the row, above it stays inconclusive.
+      waitVerdict.pass === true ? true : undefined,
     );
   }
 }
@@ -191,7 +193,7 @@ function evaluateThreatRows(context: SharedRowContext) {
       opening = role === 'opening';
     if (!role) continue;
     if (!opening && !wave.flags.length && !wave.spawned) continue;
-    const countPass = wave.spawned >= cohort.minMembers ? true : wave.spawned > 0 ? false : undefined;
+    const verdict = evaluateCohort(wave);
     add(
       'G-22',
       `announcement cohort ${wave.key}`,
@@ -199,11 +201,11 @@ function evaluateThreatRows(context: SharedRowContext) {
       `≥${cohort.minMembers} admitted cohort members; real player windup within${cohort.firstAttackSeconds} s`,
       opening && !competent
         ? wave.firstAttackSeconds !== null
-          ? wave.spawned >= cohort.minMembers && wave.firstAttackSeconds <= cohort.firstAttackSeconds
-          : wave.observedSeconds >= cohort.firstAttackSeconds
+          ? verdict.countPass === true && verdict.attackPass === true
+          : verdict.attackPass === false
             ? false
             : undefined
-        : countPass,
+        : verdict.countPass,
     );
   }
 
@@ -246,15 +248,15 @@ function evaluateThreatRows(context: SharedRowContext) {
     const finishedDefense = policy.finishedDefense(context, combat);
     const completedAssignedPhase = competent && policy.completedPhase && receipt.run?.completed && combat.seconds > 0;
     if (!competent || policy.skilledRate)
-      number(
-        attack.id,
-        'real player/group windups per minute',
-        !clock.unclocked && (combat.seconds >= 20 || finishedDefense || completedAssignedPhase)
-          ? combat.attacksPerMinute + (attack.includeGroup ? combat.groupAttacksPerMinute : 0)
-          : null,
-        attack.perMinute,
-        Infinity,
-      );
+      {
+        const rate = evaluateRate(
+          !clock.unclocked && (combat.seconds >= 20 || finishedDefense || completedAssignedPhase)
+            ? combat.attacksPerMinute + (attack.includeGroup ? combat.groupAttacksPerMinute : 0)
+            : null,
+          attack.perMinute,
+        );
+        add(attack.id, 'real player/group windups per minute', rate.value, `≥${attack.perMinute}`, rate.pass);
+      }
     if (attack.reachPercent !== undefined)
       number(
         attack.id,

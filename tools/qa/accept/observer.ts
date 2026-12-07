@@ -18,6 +18,7 @@ import { WaveObserver } from '../threat/waves';
 import { levelProbes, threatFields, type LevelProbes } from '../acceptance/levels/registry';
 import type { LevelProbe, ProbeContext } from '../acceptance/levels/probe';
 import { AcceptanceLedger, type AcceptanceObservation } from './acceptance-ledger';
+import { measureFollowerWait } from './followerPace';
 export type { AcceptanceObservation };
 export interface ObserverOptions {
   /** Acceptance observation (default on). */
@@ -549,14 +550,13 @@ class ThreatLedger {
   }
 
   finishFollowerWait(): FollowerWaitReceipt {
+    const wait = measureFollowerWait(this.followerWait.escortTicks, this.followerWait.stationaryFarTicks);
     return {
       windows: [...this.waitWindows.values()],
       escortTicks: this.followerWait.escortTicks,
       stationaryFarTicks: this.followerWait.stationaryFarTicks,
       arenaWaitTicks: this.followerWait.arenaWaitTicks,
-      upperBoundPercent: this.followerWait.escortTicks
-        ? (100 * this.followerWait.stationaryFarTicks) / this.followerWait.escortTicks
-        : null,
+      upperBoundPercent: wait.percent,
       followers: [...this.followerWait.followers].map(([id, value]) => ({ id, ...value })),
       paceWindows: [...this.paceWindows].map(([key, value]) => {
         const sorted = [...value.gaps].sort((a, b) => a - b),
@@ -613,7 +613,7 @@ class ThreatLedger {
         flags: [],
         ...(row.stuckChasers?.size ? { stuckChasers: [...row.stuckChasers] } : {}),
       };
-      receipt.flags = phaseFlags(receipt);
+      receipt.flags = phaseFlags(receipt, [...this.world.entities.iterate()].filter(e => e.companion).map(e => e.id));
       return receipt;
     });
   }
@@ -783,6 +783,7 @@ export class SimObserver {
       ticks: threat.lastTick,
       totalSpawned: threat.totalSpawned,
       peakConcurrentInfected: threat.peakConcurrentInfected,
+      companionIds: [...this.world.entities.iterate()].filter(e => e.companion).map(e => e.id),
       ...threatFields(this.probes, this.level, this.world),
       followerWait: threat.finishFollowerWait(),
       phases: threat.finishPhases(),
@@ -796,5 +797,6 @@ export type ThreatObservation = {
   ticks: number;
   totalSpawned: number;
   peakConcurrentInfected: number;
+  companionIds: number[];
   followerWait: FollowerWaitReceipt;
 } & ReturnType<typeof threatFields>;

@@ -16,7 +16,8 @@ export function boundaryOf(saveOrRecord: unknown, ownId: LevelId): CampaignBound
   const unlocked = record.unlockedLevel;
   if (completed === ownId) return 'completed';
   if ((isLevelId(completed) && isAfter(completed, ownId)) || (isLevelId(unlocked) && isAfter(unlocked, ownId))) return 'past';
-  if (unlocked === ownId || (completed === previousLevel(ownId) && unlocked === previousLevel(ownId))) return 'entering';
+  const previous = previousLevel(ownId);
+  if (unlocked === ownId || (previous !== undefined && completed === previous && unlocked === previous)) return 'entering';
   return 'before';
 }
 

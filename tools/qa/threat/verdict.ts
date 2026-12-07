@@ -16,6 +16,7 @@ import { stageId, type StageResult } from './stageJobs';
 import type { KitingReceipt } from './kiting';
 import { levelQa } from '../acceptance/levels/registry';
 import { combatTarget, extraThreatWindowsFor, kitingTargets } from '../acceptance/targets';
+import { evaluateRate } from '../accept/rateVerdict';
 
 export interface LevelReceipt {
   level: RunnerLevel;
@@ -145,7 +146,10 @@ export async function levelReceipts(
       const floor = floors.get(row.key);
       if (!floor) continue;
       const complete = policy.completedWindows && passiveRun?.objectiveTimeline.some(objective => objective.id === step);
-      if ((row.seconds >= 20 || complete) && row.attacksPerMinute + (floor.includeGroup ? row.groupAttacksPerMinute : 0) < floor.attacks)
+      if (
+        (row.seconds >= 20 || complete) &&
+        evaluateRate(row.attacksPerMinute + (floor.includeGroup ? row.groupAttacksPerMinute : 0), floor.attacks).pass === false
+      )
         passiveFlags.push(`${row.key}:BELOW_ATTACKS_PER_MINUTE_${floor.attacks}`);
       if (
         floor.firstAttack !== undefined &&
@@ -159,7 +163,7 @@ export async function levelReceipts(
         passiveFlags.push(`${row.key}:BELOW_REACHABILITY_PERCENT_${floor.reachability}`);
     }
     for (const wave of passiveObservation?.waves ?? []) passiveFlags.push(...wave.flags.map(flag => `wave/${wave.key}:${flag}`));
-    if (!multiSeedPace) passiveFlags.push(...followerCoverageFlags(level, observation?.phases ?? []));
+    if (!multiSeedPace) passiveFlags.push(...followerCoverageFlags(level, observation?.phases ?? [], observation?.companionIds ?? []));
     if (followerPaceChecks[level]) passiveFlags.push(...followerWaitFlags(observation?.followerWait));
     const receipt: LevelReceipt = {
       level,
@@ -189,7 +193,7 @@ export async function levelReceipts(
           outcome: run?.outcome,
           nativeStateHash: skilled?.nativeStateHash ?? undefined,
           valid: !!run?.completed,
-          companions: [],
+          companions: observation?.companionIds ?? [],
           phases: observation?.phases ?? [],
         },
         ...extraSeeds(false),
@@ -199,13 +203,13 @@ export async function levelReceipts(
           seed: 1,
           outcome: passiveRun?.outcome,
           valid: !!passiveRun && (passiveRun.completed || passiveRun.outcome === 'tick-budget'),
-          companions: [],
+          companions: passiveObservation?.companionIds ?? [],
           phases: passiveObservation?.phases ?? [],
         },
         ...extraSeeds(true),
       ];
-      receipt.followerPace = followerPaceVerdict(receipt.followerPaceSeeds, { required: followerPaceChecks[level] });
-      receipt.passiveFollowerPace = followerPaceVerdict(receipt.passiveFollowerPaceSeeds);
+      receipt.followerPace = followerPaceVerdict(receipt.followerPaceSeeds, { required: followerPaceChecks[level], humanGroup: true });
+      receipt.passiveFollowerPace = followerPaceVerdict(receipt.passiveFollowerPaceSeeds, { humanGroup: true });
       flags.push(...receipt.followerPace.flags);
       passiveFlags.push(...receipt.followerPace.flags, ...receipt.passiveFollowerPace.flags);
       console.log(

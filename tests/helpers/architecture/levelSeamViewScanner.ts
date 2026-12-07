@@ -1,3 +1,4 @@
+import { levelFoldersInPath } from './levelFolder';
 import ts from 'typescript';
 import * as core from './levelSeamScannerCore';
 const { TypeFlags, add, architectureProgram, architectureRootSymbol, callSignature, commandSignature, forEachChild, isCallExpression, isClassDeclaration, isInterfaceDeclaration, isPropertyAccessExpression, memberSymbol, serviceMembers } = core;
@@ -31,7 +32,7 @@ export function typedHostServiceCommands(
       members.set(architectureRootSymbol(checker, member), [...(members.get(architectureRootSymbol(checker, member)) ?? []), service]);
   const commands = new Map<string, Set<string>>();
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {

@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 import ts from 'typescript';
 import { LEVEL_PATH_ROOTS } from './tools/qa/levelPathRoots.ts';
 import { folderPositionRules } from './tools/lint/level/folderPosition.js';
-import { brandErasureRules } from './tools/lint/level/brandErasure.js';
+import { campaignOrderRules } from './tools/lint/level/brandErasure.js';
 import { sharedNumericIdentityRules } from './tools/lint/level/sharedNumericIdentity.js';
 import { createInlineLevelRules } from './tools/lint/level/inlineRules.js';
 
@@ -245,7 +245,7 @@ const singleLevelMissionIds = new Set(
 const levelIds = {
   rules: {
     ...folderPositionRules,
-    ...brandErasureRules,
+    ...campaignOrderRules,
     ...sharedNumericIdentityRules({ repoRoot: import.meta.dirname }),
     ...createInlineLevelRules({ path, repoRoot: import.meta.dirname, LEVEL_ID, SHARED_LEVEL_ID, DISTRICT_ID, LEVEL_KEY, LEVEL_MEMBER, LEVEL_PATH_ROOTS, campaignRecordAt, sceneReferences, campaignHandovers, singleLevelMissionIds, sharedDistrictAnchors, levelGateIds }),
   },
@@ -596,7 +596,7 @@ export default tseslint.config(
   {
     files: ['src/content/**/*.ts'],
     plugins: { level: levelIds },
-    rules: { 'no-restricted-syntax': ['error', ...noLevelCodeInContent], 'level/no-level-number-erasure': 'error',
+    rules: { 'no-restricted-syntax': ['error', ...noLevelCodeInContent], 'level/no-campaign-order-index': 'error',
       'level/no-shared-numeric-level-identity': 'error' },
   },
   {
@@ -611,15 +611,20 @@ export default tseslint.config(
       'level/no-level-identifier': 'error',
       'level/no-level-path': 'error',
       'level/no-shared-numeric-level-identity': 'error',
-      'level/no-level-number-erasure': 'error',
+      'level/no-campaign-order-index': 'error',
     },
     languageOptions: { parserOptions: { projectService: { allowDefaultProject: ['src/levels/*/probe.ts', 'src/levels/*/noSelfIdFixture.ts', 'src/sim/sharedFixture.ts'] }, tsconfigRootDir: import.meta.dirname } },
+  },
+  {
+    // The private save codec is the one supported numeric serialization boundary for campaign IDs.
+    files: ['src/sim/progression/levelNumberCodec.ts'],
+    rules: { 'level/no-shared-numeric-level-identity': 'off' },
   },
   {
     files: ['tools/**/*.{ts,js,mjs}', 'tests/**/*.ts'],
     ignores: ['tools/qa/acceptance/levels/**', 'tests/fixtures/**'],
     plugins: { level: levelIds },
-    rules: { 'level/no-shared-numeric-level-identity': 'error', 'level/no-level-number-erasure': 'error' },
+    rules: { 'level/no-shared-numeric-level-identity': 'error', 'level/no-campaign-order-index': 'error' },
   },
   {
     files: ['src/**/*.ts', 'tools/**/*.{ts,js,mjs}', 'tests/**/*.ts'],
@@ -653,7 +658,7 @@ export default tseslint.config(
     // A level package never needs to test its own level id (the rule reads the directory).
     files: ['src/levels/**/*.ts'],
     plugins: { level: levelIds },
-    rules: { 'level/no-self-id': 'error', 'level/no-level-number-erasure': 'error', 'level/no-level-folder-position': 'error' },
+    rules: { 'level/no-self-id': 'error', 'level/no-campaign-order-index': 'error', 'level/no-level-folder-position': 'error' },
   },
   {
     // Tooling and debug code are shared too; only a per-level QA folder may name level identity.
@@ -679,7 +684,7 @@ export default tseslint.config(
     rules: {
       'level/no-cross-level': 'error',
       'level/no-shared-numeric-level-identity': 'error',
-      'level/no-level-number-erasure': 'error',
+      'level/no-campaign-order-index': 'error',
     },
   },
   {
@@ -688,7 +693,7 @@ export default tseslint.config(
     rules: {
       'level/no-cross-level': 'error',
       'level/no-shared-numeric-level-identity': 'error',
-      'level/no-level-number-erasure': 'error',
+      'level/no-campaign-order-index': 'error',
     },
   },
   {
