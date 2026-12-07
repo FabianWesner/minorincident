@@ -1,5 +1,7 @@
 # R27 E1 runtime progression
 
+Implementation commit: `23732ebe`. Full remote validation is blocked by runner availability; fingerprints remain pending (orchestrator gate).
+
 Runtime campaign progress now holds `LevelId`s: `completedThrough: LevelId | null`, `unlockedLevel`, pending reward levels, and cleared-infection levels. The private order in `level.ts` owns `isAfter`/`isAtOrAfter`; `campaignBoundary.ts` owns entry/completion mutations. Carryover, arsenal, loadout application, legacy handover, Campaign, Save, CureFront, Game, GameUI, CampaignUI, LevelTransition and SceneLab consume ids.
 
 `levelNumberCodec.ts` keeps a private copy of registered order and converts all four persisted positions to/from stable version-3 numbers. Disk saves still use `completedLevels`, with zero for nothing completed. The conversion retains property order, including existing byte-for-byte QA save artifacts. Upgrade RNG streams use `upgrade-offer-${storedLevel(id)}`; no ID text is decoded. UI text uses `levelOrdinal`; comparisons use ids, and lock hints name the predecessor id.
