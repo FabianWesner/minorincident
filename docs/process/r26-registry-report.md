@@ -21,7 +21,7 @@ No simulation behavior or fingerprint fixture is intentionally changed. No rende
 - Full `npx vitest run tests/shared/architecture` — 100 passed after the scanner’s catalogue-only fold enforcement.
 - Fingerprints: L1–L5 and L6–L10 each compare **30/30 cases identical** to `tests/fixtures/sim-fingerprint/base.json`. Some long levels report the runner's 14,400-tick budget for both the current and fixture outcomes; the strict comparison still passes.
 - `git diff --check` — pass.
-- Remote engine/shared suite and final post-merge gates — pending.
+- Remote engine/shared suite completed: **463 passed, 4 failed, 1 skipped**, 92 files, exit 1. Three failures in `level-policy-scanner.test.ts` require fixture updates for registry violation counts and registered package hook roots. One in `mission-id-lint.test.ts` needs the registered-id source in its isolated fixture. Final post-merge gates remain pending.
 
 ## Browser QA needed
 
