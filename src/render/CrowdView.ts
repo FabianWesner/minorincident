@@ -666,12 +666,7 @@ export class CrowdView extends CrowdState {
     return false;
   }
   drawnCorpses(): { id: number; x: number; y: number; z: number }[] {
-    const frozen = this.staticCorpses.drawn(),
-      ids = new Set(frozen.map(c => c.id));
-    return [
-      ...frozen,
-      ...[...this.deadFeet.values()].filter(c => !ids.has(c.id) && (this.world.entities.get(c.id)?.health.current ?? 1) <= 0),
-    ];
+    return this.staticCorpses.drawnWithAnimated(this.deadFeet.values(), id => this.world.entities.get(id));
   }
   /** Keep settled bodies on clear ground, giving each a readable footprint.
    * This is presentation only; damage and revive continue to use sim transforms. */

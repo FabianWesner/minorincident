@@ -1,3 +1,4 @@
+import { snapToClear } from '../../../core/findClear';
 /**
  * L2 phases: the alarm, the arrival, the open doors, the release of the trapped, their trips and the glass clips,
  * cues and lines. Functions of the LevelTwoRescue controller.
@@ -14,6 +15,7 @@ import { parkNav } from './cast';
 import { crewBoarding, carry } from './ride';
 import { emergeAmbush, retireDistantAmbush } from './ambush';
 import { inZone } from './checkpoint';
+import { speechBubble } from '../../../sim/missions/kit/speechBubble';
 
 /** The alarm: boarding the truck under the sirens, the departure countdown and the carried ride start. */
 export function alarmPhase(controller: LevelTwoRescue, tick: number, player: EntitySnapshot): void {
@@ -199,7 +201,7 @@ export function release(controller: LevelTwoRescue, tick: number): void {
     // A fan away from the door (front: east, loading: south), each person its own heading and distance.
     const heading = (front ? 0 : Math.PI / 2) + (((i * 0.618 + hash(n + controller.world.seed * 31)) % 1) * 2 - 1) * r.burstSpreadDeg * DEG;
     const d1 = r.burstM[0] + hash(n * 5) * (r.burstM[1] - r.burstM[0]),
-      burst = controller.snap({ x: at.x + dCos(heading) * d1, z: at.z + dSin(heading) * d1 }, 0.35);
+      burst = snapToClear(controller.world.systems.infected!.nav, { x: at.x + dCos(heading) * d1, z: at.z + dSin(heading) * d1 }, 0.35);
     const look = r.lookBackS[0] + hash(n * 7) * (r.lookBackS[1] - r.lookBackS[0]);
     c.schedule = [
       { activity: 'walk', anchor: 'l2/out', target: burst, ticks: 1 },
@@ -211,7 +213,7 @@ export function release(controller: LevelTwoRescue, tick: number): void {
       z,
     }));
     const hb = r.havenBehind,
-      haven = controller.snap({ x: hb.x[0] + hash(n * 17) * (hb.x[1] - hb.x[0]), z: hb.z[0] + hash(n * 19) * (hb.z[1] - hb.z[0]) }, 0.35);
+      haven = snapToClear(controller.world.systems.infected!.nav, { x: hb.x[0] + hash(n * 17) * (hb.x[1] - hb.x[0]), z: hb.z[0] + hash(n * 19) * (hb.z[1] - hb.z[0]) }, 0.35);
     if (c.panic) c.panic.haven = { route, leg: 0, ...haven };
     (s.flee ??= []).push({
       id,
@@ -237,7 +239,7 @@ export function tripsUpdate(controller: LevelTwoRescue, tick: number): void {
       playCue(controller, 'street.panic.fall', e!.transform, 0.8);
       const h = controller.world.entities.get(t.helper);
       if (h && helper?.state === 'calm' && !h.hidden && dHypot(h.transform.x - e!.transform.x, h.transform.z - e!.transform.z) < 9) {
-        const side = controller.snap({ x: e!.transform.x + 0.8, z: e!.transform.z + 0.5 }, 0.35);
+        const side = snapToClear(controller.world.systems.infected!.nav, { x: e!.transform.x + 0.8, z: e!.transform.z + 0.5 }, 0.35);
         helper.schedule = [
           { activity: 'look', anchor: 'l2/help', target: side, facing: { x: e!.transform.x, z: e!.transform.z }, ticks: ticks(1) },
           ...(helper.schedule ?? []).slice(-2),
@@ -296,6 +298,7 @@ export function say(controller: LevelTwoRescue, id: number, text: string, second
   const e = controller.world.entities.get(id),
     tick = controller.world.tick;
   if (!e || e.hidden) return;
-  controller.s.say = { id, text, at: tick, until: tick + ticks(seconds) };
-  controller.world.events.emit({ type: 'story.say', tick, id, text, position: { x: e.transform.x, z: e.transform.z } });
+  const speech = speechBubble(controller.world, id, text, tick, tick + ticks(seconds))!;
+  controller.s.say = speech.bubble;
+  controller.world.events.emit(speech.event);
 }

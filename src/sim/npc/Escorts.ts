@@ -3,7 +3,6 @@ import { npcs, childEscortArchetypes } from '../../data/npcs';
 import { infectedDef } from '../../data/infected';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
-import type { Point } from './types';
 import { combatHeightReachable } from '../targeting/height';
 import { dHypot } from '../../core/deterministicMath';
 import { npcStep } from '../locomotion/walk';
@@ -11,19 +10,6 @@ import { npcStep } from '../locomotion/walk';
 export class Escorts {
   private readonly target = { x: 0, z: 0 };
   constructor(readonly world: SimWorld) {}
-  spawn(position: Point, child = false): number {
-    const e = this.world.entities.create({
-      kind: 'escort',
-      archetype: child ? 'npc.brother' : 'npc.escort',
-      faction: 'escort',
-      health: { current: 100, max: 100 },
-      transform: { ...position, y: 0.7, yaw: 0 },
-    });
-    this.attach(e, child);
-    this.world.entities.agentKeys.assign(e, 'escort', this.world.seed);
-    this.world.spatial.set(e.id, position.x, position.z);
-    return e.id;
-  }
   /** Campaign scripts can attach to their existing actor IDs without respawning them. */
   attach(e: EntitySnapshot, child = childEscortArchetypes.has(e.archetype)): void {
     e.escort = {

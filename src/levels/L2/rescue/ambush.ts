@@ -1,3 +1,4 @@
+import { snapToClear } from '../../../core/findClear';
 /**
  * L2 ambush: the route spawns, the ambush emergence at the market doors and retiring distant ambushers. Functions
  * of the LevelTwoRescue controller.
@@ -53,7 +54,7 @@ export function emerge(controller: LevelTwoRescue, door: string, toward: Point, 
   // Later street batches share the cap, but cannot consume the still-staggered market alarm's quota.
   const alarmSlots = home && !controller.s.radioAt ? controller.s.ambush.filter(a => !a.id).length : 0;
   if (!a || !ai.population.admits(1, 'reserved', { cap: ai.population.cap - alarmSlots })) return 0;
-  const out = controller.snap({ x: a.x, z: a.z }, 0.45);
+  const out = snapToClear(controller.world.systems.infected!.nav, { x: a.x, z: a.z }, 0.45);
   const id = o.spawnPedestrian(out),
     e = world.entities.get(id)!;
   o.turnNow(e);

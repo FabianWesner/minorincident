@@ -2,6 +2,7 @@
  * Corpse detour (steering): a large corpse is a physical body outside the static route grid, so the grid route can run
  * into it. `corpseDetour` finds a short swept, body-clear local path around such bodies before the ordinary route resumes.
  */
+import { dist } from '../../core/maths';
 import { dHypot } from '../../core/deterministicMath';
 import type { SimWorld } from '../root/SimWorld';
 import type { Point } from '../npc/types';
@@ -12,7 +13,6 @@ import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
  * swept, body-clear step around it before asking the ordinary route to resume. */
 export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): Point[] | undefined {
   if ((goal.x - e.transform.x) ** 2 + (goal.z - e.transform.z) ** 2 < 0.01) return;
-  const distance = (a: Point, b: Point) => dHypot(a.x - b.x, a.z - b.z);
   const bodies = [...world.entities.iterate()].filter(
     body => solidLargeCorpse(body, world) && !body.hidden && Math.abs(body.transform.y - e.transform.y) <= 1.2,
   );
@@ -32,14 +32,14 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
   const leavesCorpses = (from: Point, to: Point) =>
     bodies.every(body => {
       const need = actorRadius(e) + (e.companion ? 0.4 : 0) + actorRadius(body),
-        now = distance(from, body.transform),
-        next = distance(to, body.transform);
+        now = dist(from, body.transform),
+        next = dist(to, body.transform);
       return next >= need || next > now + 0.05;
     });
   // A bounded local A* over 0.75 m steps with the actual solid sweep (including the full corgi footprint): a fallen large
   // body beside a displaced prop can trap an otherwise valid nav route.
   const near = bodies.some(
-    body => distance(e.transform, body.transform) < actorRadius(e) + (e.companion ? 0.4 : 0) + actorRadius(body) + 1,
+    body => dist(e.transform, body.transform) < actorRadius(e) + (e.companion ? 0.4 : 0) + actorRadius(body) + 1,
   );
   if (!near || (clearOfCorpses(e.transform, goal) && !bodies.some(body => world.solids.blockingBody(e.id)?.id === body.id))) return;
   type Node = { x: number; z: number; cost: number; score: number; parent?: Node };
@@ -87,7 +87,7 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
           world.solids.sweep(probe, { x: (x * 0.75) / leg, z: (z * 0.75) / leg }, leg, actorRadius(e), false, false) < leg - 0.001
         )
           continue;
-        next.score = next.cost + distance(at, goal);
+        next.score = next.cost + dist(at, goal);
         queue.push(next);
       }
   }

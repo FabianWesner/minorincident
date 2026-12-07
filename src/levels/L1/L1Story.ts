@@ -9,6 +9,7 @@ import { civicAllies } from '../../data/allyRoster';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 import { deriveStoryLock } from '../../sim/level/worldFlags';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
+import { speechBubble } from '../../sim/missions/kit/speechBubble';
 
 type BeatId = NonNullable<L1State['beat']>['id'];
 /** One speech line per beat (PO UAT: short in-world bubbles, no cut-scenes). */
@@ -91,12 +92,14 @@ export class L1Story {
   }
   /** Speaker 0 is the narration caption. The bubble stays up for its reading time and the beat holds meanwhile. */
   say(id: number, key: string): void {
-    const e = this.world.entities.get(id || 1);
-    if (!e) return;
+    const speaker = id || 1;
     const text = storyLines[key],
       tick = this.world.tick;
-    this.l1.say = { id, text, at: tick, until: tick + readTicks(text) };
-    this.world.events.emit({ type: 'story.say', tick, id, text, position: { x: e.transform.x, z: e.transform.z } });
+    const bubble = speechBubble(this.world, speaker, text, tick, tick + readTicks(text), undefined, id);
+    if (bubble) {
+      this.l1.say = bubble.bubble;
+      this.world.events.emit(bubble.event);
+    }
   }
   /** True while the current bubble still needs reading time. */
   get reading(): boolean {

@@ -736,16 +736,6 @@ export class LevelEightZoo {
     }
     this.w.doors.opened.clear();
     for (const { id, door } of data.doors) this.w.doors.opened.set(id, { ...door });
-    this.state.plazaBursts ??= 0;
-    this.state.plazaWaveAt ??= 0;
-    this.state.sealedAt ??= 0;
-    this.state.routeStage ??= -1;
-    this.state.routeNode ??= 0;
-    this.state.legWaves ??= 0;
-    this.state.guideDone ??= 0;
-    this.state.guideLeg ??= 0;
-    this.state.guideArrivedAt ??= 0;
-    this.state.lionUntil ??= 0;
     if (!this.state.guideDone && this.state.guideRouteVersion !== 6) {
       const keeper = this.w.entities.get(this.state.keeperId);
       if (keeper)

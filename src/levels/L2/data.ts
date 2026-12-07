@@ -16,7 +16,7 @@ export const l2WeaponPickup = 'weapon.fire-axe' as const;
 export const l2 = {
   marketShiftX: l2MarketShiftX,
   /** Beat 1-2: seeded calm, then the dispatch alarm independently of the optional fire axe. */
-  calm: { alarmS: [20, 30] as P, crewToTruckMaxS: 8, crewRunMs: 4.2, civiliansOnBenches: 4 },
+  calm: { alarmS: [20, 30] as P, crewRunMs: 4.2, civiliansOnBenches: 4 },
   /** Beat 3: drive from the original station apron through Elm, Juniper west and Main Row. */
   ride: {
     cruiseMs: 7.6,
@@ -24,9 +24,6 @@ export const l2 = {
     accelMs2: 2.6,
     brakeMs2: 4,
     yawRateDegS: 25,
-    zoomOut: 1.15,
-    exitWithinS: 4,
-    controlWithinS: 0.5,
     boardInteractS: 0.6,
   },
   /** Beat 4-5: arrival, doors, release and the ambush reveal. */
@@ -34,8 +31,6 @@ export const l2 = {
     forceDoorsS: 4,
     trapped: 30,
     releaseOverS: 11,
-    ambush: 24,
-    crewHp: 100,
     /** Emergence points of the ambush (refuge doors 26-38 m from the front door, three directions >= 60 degrees apart). */
     // Numbers follow the D-GROVE door order (sorted by position); renumbered 2026-10-11 when the station returned (same three doors).
     ambushDoors: [
@@ -206,17 +201,15 @@ export const l2 = {
   },
   /** Section 5.5: the dense cluster on the Elm Street approach to the bridge and its two openings. */
   /** Home at the Elm/Larch junction: far enough (> 16 m) from the people behind the line that they never see them. */
-  cluster: { home: [48, 30] as P, count: 13, radiusM: 7, triggerM: 30 },
+  cluster: { home: [48, 30] as P, count: 13, triggerM: 30 },
   /** Section 5.6: the police bridge checkpoint at the east end of Elm Street. */
   /** Officers hold fire until the evacuee is this close to the gate (they do not clear the approach from the line). */
   checkpoint: {
     gateX: 76,
     gateZ: [24.6, 35.6] as P,
-    closeWithinS: 1.5,
     holdS: 2,
     officers: 4,
     civilians: 8,
-    policeVehicles: 3,
     shootM: 15,
     coverM: 20,
     /** PO 2026-10-08: the officers visibly fire (allied fighters v2 handguns: seeded hit chance, muzzle flash, tracer); hits knock
@@ -237,8 +230,6 @@ export const l2 = {
   mercy: { calmM: 10, calmHealth: 0.7, fromDeaths: 2, stepFrac: 0.25, maxFrac: 0.75, nearM: 45 },
   /** Section 4: checkpoints. */
   checkpoints: ['axe', 'doors', 'escape', 'cluster'] as const,
-  /** Bots (section 8). Bands are provisional until the first green 20-seed run (staging decision section 6). */
-  bots: { seeds: 1, completeMedianS: [105, 210] as P, newbieMedianS: [120, 240] as P, newbieMinSeeds: 1, newbieMaxMedianDeaths: 1 },
 } as const;
 
 /**
