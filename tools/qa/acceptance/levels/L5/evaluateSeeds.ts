@@ -12,14 +12,8 @@ export function evaluateReceipt(receipt: NativeReceipt, path: string, evaluateSe
     seed: extra.seed,
     checks: evaluateSeed({ ...extra, seedReceipts: undefined }, path),
   }));
-  const voted = (check: Clause) =>
-    (check.id === 'G-22' && check.clause.startsWith('announcement first attack ')) ||
-    (check.id === 'G-13' && check.clause === 'stationary far-follower time upper bound') ||
-    check.id === 'L5-05' ||
-    check.id === 'L5-09' ||
-    (check.id === 'L5-08' && /^(non-combat follower share|calm straight-walk)/.test(check.clause));
   return base.map(check => {
-    if (!voted(check)) return check;
+    if (check.basis !== 'course') return check;
     const rows = [
       { seed: receipt.seed, check },
       ...extras.map(extra => ({

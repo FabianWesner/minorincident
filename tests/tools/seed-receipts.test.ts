@@ -40,7 +40,7 @@ for (const [statuses, expected] of [
     const base = receipt(1);
     base.seedReceipts = [receipt(2), receipt(3)];
     const checks = evaluateReceipt(base, 'synthetic', seed => [
-      { id: 'G-13', clause: 'stationary far-follower time upper bound', status: statuses[seed.seed - 1], target: 'waiting ≤10%', value: null } as Clause,
+      { basis: 'course', id: 'G-13', clause: 'stationary far-follower time upper bound', status: statuses[seed.seed - 1], target: 'waiting ≤10%', value: null } as Clause,
       { id: 'G-05', clause: 'native concurrent infected peak', status: 'FAIL', target: 'cap', value: 201 } as Clause,
     ]);
     expect(checks[0].status).toBe(expected);
@@ -58,7 +58,7 @@ for (const [statuses, expected] of [
   test(`shared combat votes ${statuses.join('/')}`, () => {
     const base = receipt(1);
     base.seedReceipts = [receipt(2), receipt(3)];
-    const clauses = statuses.map(status => [{ id: 'combat', clause: 'real player/group windups per minute', status, value: 3, target: '≥3' } as Clause]);
+    const clauses = statuses.map(status => [{ basis: 'course', id: 'combat', clause: 'real player/group windups per minute', status, value: 3, target: '≥3' } as Clause]);
     const fixed = { id: 'cap', clause: 'concurrent cap', status: 'FAIL', value: 201 } as Clause;
     const result = voteSharedClauses(base, [...clauses[0], fixed], clauses.slice(1));
     expect(result[0].status).toBe(expected);
@@ -79,7 +79,7 @@ test('native wave timing and route pressure vote while census clauses stay singl
     'first ordinary visible actor outlet start window',
     'actual infected hits on animal',
   ]) {
-    const check = { id: 'course', clause, status: 'FAIL', value: 0, target: 'unchanged' } as Clause;
+    const check = { basis: 'course', id: 'course', clause, status: 'FAIL', value: 0, target: 'unchanged' } as Clause;
     const pass = { ...check, status: 'PASS' } as Clause;
     expect(voteSharedClauses(base, [check], [[pass], [pass]])[0].status, clause).toBe('PASS');
   }

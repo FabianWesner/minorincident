@@ -1,0 +1,1070 @@
+[
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-05",
+    "title": "native concurrent infected peak (no frame/performance measurement)",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-08",
+    "title": "fixed anchor positions during the observed native route",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-10",
+    "title": "observed approach collection distances; E-free causality needs an input fixture",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-11",
+    "title": "duplicate pickup transactions since the last restore",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-16",
+    "title": "weapons offered in the ordinary initial racks",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-19",
+    "title": "corgi health and real infected attack targets",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-20",
+    "title": "engaged run-out duration and invulnerability",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-13",
+    "title": "each observed follower median versus its phase group median",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "escortRow",
+    "title": "observed human follower pace versus phase group median",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-13",
+    "title": "stationary far-follower time upper bound",
+    "course": true
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-22",
+    "title": "announcement cohort synthetic-wave",
+    "course": false
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "G-22",
+    "title": "announcement first attack synthetic-wave",
+    "course": true
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "attack.id",
+    "title": "combat hard rule on actual player windups",
+    "course": true
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "attack.id",
+    "title": "stationary first real player attack (phase clock)",
+    "course": true
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "attack.id",
+    "title": "stationary first real player attack (Mia-found clock)",
+    "course": true
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "attack.id",
+    "title": "real player/group windups per minute",
+    "course": true
+  },
+  {
+    "file": "tools/qa/accept/sharedRows.ts",
+    "id": "attack.id",
+    "title": "minimum bounded-path reachable share within30m (path\u22642.5\u00d7direct)",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L1/rows.ts",
+    "id": "L1-01",
+    "title": "native mission graph completion",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L1/rows.ts",
+    "id": "L1-01",
+    "title": "mission deadline and initial weapons",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L1/rows.ts",
+    "id": "L1-02",
+    "title": "initial civilian entity census",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L1/rows.ts",
+    "id": "L1-02",
+    "title": "morning infected/combat census",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L1/rows.ts",
+    "id": "L1-05",
+    "title": "objective-free calm controller interval",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L1/rows.ts",
+    "id": "L1-06",
+    "title": "native Annex exit identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L1/rows.ts",
+    "id": "L1-06",
+    "title": "technician is first exit identity",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L1/rows.ts",
+    "id": "L1-14",
+    "title": "admitted garage refuge residents",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-07",
+    "title": "stationary first player attack from actual doors-open clock",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-07",
+    "title": "stationary player windups/min after doors open",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-01",
+    "title": "first alarm level clock (before any checkpoint rebasing)",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-01",
+    "title": "bench civilian identity count",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-01",
+    "title": "pre-alarm combat/infected census",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-03",
+    "title": "actual departure-to-arrival route time",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-03",
+    "title": "crew-exit start after arrival (not all-seven exit completion)",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-04",
+    "title": "arrival/exit/doors event order",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-04",
+    "title": "door forcing duration",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-04",
+    "title": "nearest living infected before doors open",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-05",
+    "title": "prepared trapped civilian identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-05",
+    "title": "first release after doors open",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-06",
+    "title": "maximum admitted ambush identity ledger before retry thinning",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-12",
+    "title": "competent bridge player attack rate",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-12",
+    "title": "visible infected encountered per30m of actual bridge route",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-14",
+    "title": "maximum admitted Elm cluster identities before retry thinning",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-15",
+    "title": "prepared checkpoint officers",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-15",
+    "title": "prepared checkpoint civilians",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L2/rows.ts",
+    "id": "L2-15",
+    "title": "gate delay after crossing",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-12",
+    "title": "native fixed army checkpoint marker coordinates",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-01",
+    "title": "actual handgun pickup clock",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-02",
+    "title": "attack delay after handgun pickup",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-02",
+    "title": "latest attack clock",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-02",
+    "title": "wave synthetic-wave actual admissions",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-02",
+    "title": "opening wave visible within two seconds",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-02",
+    "title": "wave synthetic-wave admitted station-door share",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-04",
+    "title": "fallback within sixty seconds without player fire",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-04",
+    "title": "same-id turned officer ledger",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-06",
+    "title": "initial squad count",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-06",
+    "title": "squad remaining at army arrival (seeds 1\u20133)",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-06",
+    "title": "logged squad-loss causes",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-11",
+    "title": "competent player attack rate on checkpoint route",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-11",
+    "title": "all-street medkit census (per-street split still open)",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L3/rows.ts",
+    "id": "L3-14",
+    "title": "actual army soldier identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-09",
+    "title": "line1 actual beat after first turn",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-09",
+    "title": "nests actual beat after first turn",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-09",
+    "title": "armor actual beat after first turn",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-09",
+    "title": "fallback after third line break",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-16",
+    "title": "entry-to-bar interval including bot approach/input latency",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-16",
+    "title": "native post-bar battle observation interval (audibility remains open)",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-01",
+    "title": "convoy vehicle identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-01",
+    "title": "convoy duration",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-02",
+    "title": "pre-pickup combat and living infected",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-03",
+    "title": "war starts on MG pickup tick",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-04",
+    "title": "soldiers at turn",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-04",
+    "title": "civilian census at turn excluding soldiers",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-04",
+    "title": "war-phase concurrent infected cap",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-04",
+    "title": "war-phase concurrent character cap",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-04",
+    "title": "every war tick observed from turn through line break",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-04",
+    "title": "actual armed civilian share at turn",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-04",
+    "title": "war living infected plus reserved slots and pending turns",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-04",
+    "title": "war living character identity census",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-05",
+    "title": "distinct arrival street edges",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-05",
+    "title": "separated directions and group limit",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-06",
+    "title": "first physical breach level clock",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-06",
+    "title": "living infected at first breach",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-06",
+    "title": "sustained plaza living minimum after +45 s",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-08",
+    "title": "actual Alpha identity count",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-10",
+    "title": "HMG firing sources",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-14",
+    "title": "live fire count at end of route",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-14",
+    "title": "shattered window ledger at end of route",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L4/rows.ts",
+    "id": "L4-14",
+    "title": "legacy scorch controller field (not maintained as renderer decal census)",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L5/rows.ts",
+    "id": "L5-03",
+    "title": "initial placed infected identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L5/rows.ts",
+    "id": "L5-04",
+    "title": "live initial Alpha identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L5/rows.ts",
+    "id": "L5-05",
+    "title": "competent route visible infected encounters per40m",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L5/rows.ts",
+    "id": "L5-08",
+    "title": "non-combat follower share within8m",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L5/rows.ts",
+    "id": "L5-08",
+    "title": "calm straight-walk follower distance tolerance",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L5/rows.ts",
+    "id": "L5-09",
+    "title": "native complete rescued result",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L5/rows.ts",
+    "id": "L5-12",
+    "title": "station occupant identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L5/rows.ts",
+    "id": "L5-14",
+    "title": "sun intensity state multiplier at metro/end",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-01",
+    "title": "initial shelter occupant identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-01",
+    "title": "initial shelter roster full health",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-02",
+    "title": "new weapon pickup census",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-03",
+    "title": "first breach level clock",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-03",
+    "title": "first breach bang lead",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-03",
+    "title": "actual first-wave spawn admissions (floor traversal still open)",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-04",
+    "title": "second breach delay",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-04",
+    "title": "second-wave admitted identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-04",
+    "title": "second-wave source accesses",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-05",
+    "title": "stationary first attack after l6.breach1",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-05",
+    "title": "stationary first attack after l6.breach2",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-07",
+    "title": "ordinary retreat route completion",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-07",
+    "title": "retreat player/group windups per minute",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-07",
+    "title": "actual HP lost during retreat",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-07",
+    "title": "retreat concurrent infected cap",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L6/rows.ts",
+    "id": "L6-12",
+    "title": "result roster accounting",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-08",
+    "title": "initial live final-corridor cohort",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-08",
+    "title": "observed native survivor crossing prior rocket footprint",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-01",
+    "title": "native launcher horizontal distance from night-exit checkpoint",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-02",
+    "title": "selectable story weapons after native launcher pickup (PO 2026-11-19 s190 authored L7 start)",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-02",
+    "title": "actual L6 carried identities full-health formation and arsenal",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-04",
+    "title": "actual resident and later regular admissions",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-04",
+    "title": "actual resident and later Alpha admissions",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-04",
+    "title": "concurrent cap",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-07",
+    "title": "corridor marker identity changes",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-07",
+    "title": "every corridor HUD counter matches independent live roster census",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L7/rows.ts",
+    "id": "L7-10",
+    "title": "every living roster identity boarded",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-01",
+    "title": "observed route weapon pickup transactions",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-01",
+    "title": "new weapon pickup census",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-02",
+    "title": "native calm marker and infected attack event state (HUD text requires browser)",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-02",
+    "title": "guided-tour marker, markerless protect hold, then APC route",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-03",
+    "title": "initial human civilians excluding soldiers and animals",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-03",
+    "title": "initial soldiers",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-03",
+    "title": "initial zoo animals",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-03",
+    "title": "initial animal species",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-03",
+    "title": "initial zebras",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-03",
+    "title": "initial flamingos",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-04",
+    "title": "breach active-sim clock",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-04",
+    "title": "distinct tunnel outlets",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-05",
+    "title": "actual admitted Alphas over observed route",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-05",
+    "title": "concurrent cap",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-07",
+    "title": "two independent body-clear enclosure exits at2.5m width",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-03",
+    "title": "initial zoo staff identities",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-04",
+    "title": "actual first packet per tunnel outlet",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-04",
+    "title": "first ordinary visible actor outlet start window",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-04",
+    "title": "actual tunnel outlet separation",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-09",
+    "title": "every living native group identity seated",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-07",
+    "title": "native escape marker remains fixed at APC",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-05",
+    "title": "actual infected hits on civilian",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-05",
+    "title": "actual infected hits on soldier",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-05",
+    "title": "actual infected hits on staff",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-05",
+    "title": "actual infected hits on animal",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-05",
+    "title": "unprotected local-threat victim class coverage",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-05",
+    "title": "all five same-ID species convert after actual bites",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L8/rows.ts",
+    "id": "L8-05",
+    "title": "observed same-ID animal turn timing and species",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L9/rows.ts",
+    "id": "L9-04",
+    "title": "actual contact/attack durability transactions",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L9/rows.ts",
+    "id": "L9-07",
+    "title": "crash impact count on ordinary route",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L9/rows.ts",
+    "id": "L9-07",
+    "title": "wreck objective starts after crash impact",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L9/rows.ts",
+    "id": "L9-09",
+    "title": "detailed resident chunk peak",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L9/rows.ts",
+    "id": "L9-14",
+    "title": "ordinary route activates native school-bus pursuit",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L9/rows.ts",
+    "id": "L9-15",
+    "title": "completed evacuation ledger matches actual truck arrival signals",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L9/rows.ts",
+    "id": "L9-16",
+    "title": "Mega landing precedes deck collapse and impact",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L9/rows.ts",
+    "id": "L9-17",
+    "title": "completed crossing retains only the axe in carried racks",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L9/rows.ts",
+    "id": "L9-13",
+    "title": "ordinary optional repair stays within its finite tick budget",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-01",
+    "title": "first-minute regular infected peak",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-01",
+    "title": "first-minute dog peak",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-01",
+    "title": "first-minute ordinary Alpha peak",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-02",
+    "title": "Mega first widest-frame sighting",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-02",
+    "title": "distinct route sections with close Mega encounters",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-03",
+    "title": "native story route reaches credits",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-03",
+    "title": "route duration near fifteen-minute target",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-04",
+    "title": "ordinary route concurrent bound",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-04",
+    "title": "longest gap between encounters on the complete route",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-04",
+    "title": "infected move before first widest-frame entry",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-09",
+    "title": "natural hangar handoff restores full selectable arsenal",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-07",
+    "title": "continuous Mega maximum step",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-11",
+    "title": "hold player windups per minute",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-11",
+    "title": "hold bounded-path reachable share",
+    "course": true
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-11",
+    "title": "bounded final assault crowd peak",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-10",
+    "title": "actual eligible charge ticks and increments",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-13",
+    "title": "release transaction observed prerequisites",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-14",
+    "title": "native cure radius speed",
+    "course": false
+  },
+  {
+    "file": "tools/qa/acceptance/levels/L10/rows.ts",
+    "id": "L10-14",
+    "title": "release to title duration",
+    "course": false
+  }
+]

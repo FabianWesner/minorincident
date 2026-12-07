@@ -45,14 +45,7 @@ Required local checks: both TypeScript configs, `npm run -s lint` (0 errors), `n
 
 No src/specs/reference/fixture baseline files were changed, no full local suite or fingerprint was run, and no browser or dev server was started. Changes are committed per audit row, with explicit paths, without push.
 
-Remote acceptance was submitted at `8ed24064`, launcher session `8790`, log `/tmp/audit-seeds-remote-accept.log`: **pending (orchestrator gate)**, not polled per brief. It predates the final producers and cannot qualify final fixture wiring. The orchestrator must run the final tree, regenerate L7/L8 standalone proofs from final canonical receipts, then reevaluate with `--reuse`; no second remote job was launched while the first was pending. Commands:
-
-```sh
-npm run qa:accept -- --level all --skip-browser --maxWorkers 1
-node --import tsx tools/qa/acceptance/levels/L7/corridor.ts
-node --import tsx tools/qa/acceptance/levels/L8/contact-observer.ts
-npm run qa:accept -- --level all --skip-browser --maxWorkers 1 --reuse
-```
+The earlier remote acceptance run was stopped by the orchestrator. No replacement was started. The orchestrator owns acceptance and standalone proof regeneration after merging this lane.
 
 ## Source-row classification
 
@@ -251,3 +244,13 @@ All 180 numbered rows from `docs/qa/level-acceptance.md` are listed. “Mixed”
 - `git diff --check` — passed. Source-row inventory matches all 180 IDs exactly.
 
 Lane sim-core 4.10 is implemented with the explained exceptions above. Runtime acceptance and standalone proof regeneration remain the explicitly pending orchestrator gates; this report does not claim that all game acceptance criteria pass.
+
+## Review follow-up — audit-seeds-2
+
+Merged local `main` first with merge commit `ba4eab06`. Clause definitions now opt in with `course.add` / `course.number`, which write `basis: 'course'`; absent means a fixed fact. `voteSharedClauses` reads only this marker. Its central Set of 39 titles and all five prefix/suffix tests are removed; cross-seed matching by row ID and title and the existing vote math are unchanged. The existing L5 evaluator also reads the marker; its four pre-existing native course clauses are marked at their definitions. Its selected pairs and vote math are unchanged.
+
+Before editing, captured all 178 clause-definition variants into `tests/fixtures/qa/course-vote-before.json`, including the old selector's decision. The synthetic comparison reconstructs current definitions from the call sites, expands both first-attack clocks, three line beats, two breach names and four victim classes, and exercises shared voting for all ten levels × both tiers × both policies. Each synthetic case includes every definition branch for its level, rather than claiming native route coverage. Across 40 cases, **452 voted (row ID, title) instances are identical before and after; 0 added / 0 removed**. There are 55 selected definition variants: 51 formerly selected by the shared voter and four native L5 clauses already voted by its level evaluator. The baseline includes both existing selections. All 39 old literal titles are produced; **unused titles dropped: none**. A separate test proves a renamed course title still votes and a fixed fact with a formerly selected title does not.
+
+No receipt generation, simulation policy, target, vote threshold or remote run changed in this follow-up. Final check results follow below.
+
+Review follow-up checks: `npm run -s typecheck` passed both configs; `npm run -s lint` passed with 0 errors / 118 existing warnings; `node --import tsx tools/qa/lint-ratchet.ts` passed (2,006 files); focused `clause-basis`, `seed-receipts` and `gate-tools` tests passed (62 tests, including the 40-case comparison); both architecture projects passed (13 files / 109 tests). Vitest used `--maxWorkers=1 --configLoader runner`. Checks ran serially. No browser, simulation, remote acceptance restart, target change or vote threshold change was made.

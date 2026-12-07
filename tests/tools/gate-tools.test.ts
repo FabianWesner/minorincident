@@ -101,8 +101,10 @@ test('acceptance and threat use the same shared row verdicts for G-13, G-22, and
     key: 'step/corridor', followerMedian: 2.2,
     followerSpeeds: [{ id: 60, samples: 12, median: 2 }, { id: 61, samples: 12, median: 1.8 }, { id: 99, samples: 12, median: 3 }],
   }];
+  const collectCourse = (id: unknown, clause: unknown, _value: unknown, _target: unknown, pass: unknown) => acceptanceClauses.push({ id: id as string, clause: clause as string, pass: pass as boolean | undefined });
   const acceptanceClauses: { id: string; clause: string; pass: boolean | undefined }[] = [];
   evaluateSharedRows({
+    course: { add: collectCourse, number: () => {} },
     receipt: { level: 'L1' },
     observation: {
       peakAlive: 0, markers: [], markerChanges: [], pickups: [], duplicatePickups: [],
@@ -118,6 +120,7 @@ test('acceptance and threat use the same shared row verdicts for G-13, G-22, and
   } as unknown as Parameters<typeof evaluateSharedRows>[0]);
   const overLimit: { id: string; clause: string; pass: boolean | undefined }[] = [];
   evaluateSharedRows({
+    course: { add: (id: string, clause: string, _value: unknown, _target: unknown, pass: boolean | undefined) => overLimit.push({ id, clause, pass }), number: () => {} },
     receipt: { level: 'L1' },
     observation: {
       peakAlive: 0, markers: [], markerChanges: [], pickups: [], duplicatePickups: [],

@@ -175,7 +175,7 @@ function outbreakRows(ctx: RowContext): void {
 }
 /** Staff census, first packets per outlet, outlet separation, boarding, the escape marker and the per-class hits. */
 function packetRows(ctx: RowContext, result: OutbreakRow): void {
-  const { receipt, add, competent } = ctx;
+  const { course, receipt, add, competent } = ctx;
   const zoo = ctx.final.l8;
   add(
     'L8-03',
@@ -196,7 +196,7 @@ function packetRows(ctx: RowContext, result: OutbreakRow): void {
     outlets.length >= 3 && outlets.every(outlet => firstPacket.filter(actor => actor.outlet === outlet).length >= 6),
     outbreakProofPath,
   );
-  add(
+  course.add(
     'L8-04',
     'first ordinary visible actor outlet start window',
     starts,
@@ -240,7 +240,7 @@ function packetRows(ctx: RowContext, result: OutbreakRow): void {
   }
   for (const kind of ['civilian', 'soldier', 'staff', 'animal']) {
     const hits = result.hits.filter(hit => hit.victimClass === kind);
-    add(
+    course.add(
       'L8-05',
       `actual infected hits on ${kind}`,
       hits,

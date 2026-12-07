@@ -16,6 +16,7 @@ type Snapshot = NonNullable<Observation['final']>;
 
 export interface SharedRowContext {
   receipt: NativeReceipt;
+  course: Pick<SharedRowContext, 'add' | 'number'>;
   observation: Observation;
   threat: NativeReceipt['threat'];
   initial: NonNullable<Observation['initial']>;
@@ -33,7 +34,7 @@ export function evaluateSharedRows(context: SharedRowContext) {
   return { offered, attack, distances };
 }
 
-function evaluateGlobalRows({ receipt, observation, threat, initial, competent, add, number }: SharedRowContext) {
+function evaluateGlobalRows({ course, receipt, observation, threat, initial, competent, add, number }: SharedRowContext) {
   // Globals are evaluated first for every selected level. Rendering/timing clauses remain explicitly open.
   number(
     'G-05',
@@ -81,7 +82,7 @@ function evaluateGlobalRows({ receipt, observation, threat, initial, competent, 
     'zero positive entity-ID duplicates on the same timeline',
     duplicateEntities.length === 0,
   );
-  evaluateFollowerPaceRows({ receipt, observation, threat, competent, add });
+  evaluateFollowerPaceRows({ course, receipt, observation, threat, competent, add });
   // PO 2026-11-19 s190: every level has an exact authored opening arsenal; L8 is observed after the gate takes only the rocket.
   const offered = [...new Set([...(initial.racks?.LEFT ?? []), ...(initial.racks?.RIGHT ?? [])])].filter(
     id => id.startsWith('weapon.') && !['weapon.fists', 'weapon.kick'].includes(id),
@@ -117,12 +118,13 @@ function evaluateGlobalRows({ receipt, observation, threat, initial, competent, 
 }
 
 function evaluateFollowerPaceRows({
+  course,
   receipt,
   observation,
   threat,
   competent,
   add,
-}: Pick<SharedRowContext, 'receipt' | 'observation' | 'threat' | 'competent' | 'add'>) {
+}: Pick<SharedRowContext, 'course' | 'receipt' | 'observation' | 'threat' | 'competent' | 'add'>) {
   if (competent) {
     const paces = (threat?.phases ?? [])
       .filter(row => row.key.startsWith('step/'))
@@ -166,7 +168,7 @@ function evaluateFollowerPaceRows({
       );
     const wait = threat?.followerWait;
     const waitVerdict = wait ? measureFollowerWait(wait.escortTicks, wait.stationaryFarTicks) : { share: null, pass: undefined };
-    add(
+    course.add(
       'G-13',
       'stationary far-follower time upper bound',
       wait ?? null,
@@ -178,7 +180,7 @@ function evaluateFollowerPaceRows({
 }
 
 function evaluateThreatRows(context: SharedRowContext) {
-  const { receipt, threat, competent, phase, add, number } = context;
+  const { course, receipt, threat, competent, phase, add } = context;
   const policy = levelQa(receipt.level).acceptance;
   // Measure announced cohorts on moving routes and stationary controls.
   // s166-failA scope fix: the criterion's contract is per threat PHASE. The 20 s
@@ -204,7 +206,7 @@ function evaluateThreatRows(context: SharedRowContext) {
       verdict.countPass,
     );
     if (opening && !competent)
-      add(
+      course.add(
         'G-22',
         `announcement first attack ${wave.key}`,
         { seconds: wave.observedSeconds, firstAttackSeconds: wave.firstAttackSeconds },
@@ -217,7 +219,7 @@ function evaluateThreatRows(context: SharedRowContext) {
     combat = attack && phase(attack.window);
   if (attack && combat) {
     const clock = policy.clock(context);
-    add(
+    course.add(
       attack.id,
       'combat hard rule on actual player windups',
       {
@@ -239,7 +241,7 @@ function evaluateThreatRows(context: SharedRowContext) {
             : combat.seconds >= attack.firstAttackSeconds
               ? false
               : undefined;
-      add(
+      course.add(
         attack.id,
         clock.firstClause,
         { seconds: combat.firstAttackSeconds, windowSeconds: combat.seconds, ...clock.firstFields },
@@ -259,10 +261,10 @@ function evaluateThreatRows(context: SharedRowContext) {
             : null,
           attack.perMinute,
         );
-        add(attack.id, 'real player/group windups per minute', rate.value, `≥${attack.perMinute}`, rate.pass);
+        course.add(attack.id, 'real player/group windups per minute', rate.value, `≥${attack.perMinute}`, rate.pass);
       }
     if (attack.reachPercent !== undefined)
-      number(
+      course.number(
         attack.id,
         'minimum bounded-path reachable share within30m (path≤2.5×direct)',
         combat.boundedPaths?.samples ? combat.boundedPaths.minimumPercent : null,

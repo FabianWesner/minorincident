@@ -2,10 +2,10 @@
 import type { RowContext } from '../../../accept/evaluate';
 
 export function l1Rows(ctx: RowContext): void {
-  const { receipt, add, number, observation, initial, competent, offered } = ctx;
+  const { course, receipt, add, number, observation, initial, competent, offered } = ctx;
   const s1 = ctx.state.l1;
   if (competent) {
-    add('L1-01', 'native mission graph completion', receipt.run?.outcome, 'complete', receipt.run?.completed);
+    course.add('L1-01', 'native mission graph completion', receipt.run?.outcome, 'complete', receipt.run?.completed);
     add(
       'L1-01',
       'mission deadline and initial weapons',
