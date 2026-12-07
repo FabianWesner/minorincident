@@ -49,3 +49,7 @@ Latest scanner follow-up: named callback consumption of the registry is rejected
 - Sequential baseline fingerprints passed **60/60 identical**. Offset campaign/save tests passed before cancellation.
 - **fingerprints pending (orchestrator gate)** — the orchestrator owns final fingerprints plus both offset and pad gates. Lane waiting stopped at the orchestrator’s request; incomplete perturbation runs are not claimed as passing.
 - No fingerprint fixture was re-recorded. No source changes remain uncommitted.
+
+## Orchestrator rework (m1 sandbox ids)
+
+The lane's runtime check kept a global set of every minted sandbox id in core/ids.ts and repeated `if (isAuthoredSandboxId(x)) assertSandboxMissionId(x)` at four sim boundaries plus a new `SimWorld.setSandboxScenario`. Minting `'L1'` once (as the test did) made every later `levelPackage('L1')` in that worker throw. It is reverted to main. The real mislabelling site was Scene Lab: `spec.ts` branded `sceneLayoutRules(spec).compositionId` with `sandboxMissionId` although L1's lab layout returns `'L1'`. `LabLayoutRules.compositionId` is now typed `LevelId | SandboxMissionId` (default `sandboxMissionId('scene-lab')`), so no caller brands a level id. The remaining minted sources (content compositions, mission sandbox, performance scenarios and level-contributed performance scenes) are checked against `isLevelId` in tests/engine/sandbox-assembly.test.ts; `SimWorld.loadScenario` already classifies its own name with `isLevelId` before branding.

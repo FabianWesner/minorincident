@@ -1,4 +1,6 @@
 import { levelPackages } from './levelRegistry';
+import { sandboxMissionId, type SandboxMissionId } from '../../core/ids';
+import type { LevelId } from './level';
 import type { QualityTier } from '../../core/Quality';
 import type { Tier } from '../../content/districts/types';
 /** Defines the small scene-fixture port consumed by level-owned staging code without importing the browser lab. */
@@ -81,7 +83,8 @@ export type LabFixture = (world: SimWorld, spec: LabFixtureSpec, host: LabFixtur
 
 /** Authoring choices for a synthetic scene crop, contributed by the owning packages. */
 export interface LabLayoutRules {
-  compositionId: string;
+  /** The synthetic crop's own sandbox id, or the level whose hooks a level-owned layout keeps. */
+  compositionId: LevelId | SandboxMissionId;
   authoredStart: boolean;
   fullColliders: boolean;
   sourceLights: boolean;
@@ -97,7 +100,7 @@ declare module './level' {
 }
 export function sceneLayoutRules(spec: LevelSceneSpec): LabLayoutRules {
   const rules: LabLayoutRules = {
-    compositionId: 'scene-lab',
+    compositionId: sandboxMissionId('scene-lab'),
     authoredStart: false,
     fullColliders: false,
     sourceLights: false,

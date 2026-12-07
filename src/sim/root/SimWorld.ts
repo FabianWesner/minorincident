@@ -1,4 +1,3 @@
-import { isAuthoredSandboxId } from '../../core/ids';
 import { concealedAt } from '../targeting/concealment';
 /**
  * The simulation's composition root: SimWorld owns one world's entity store, physics and every sim system, installs
@@ -21,7 +20,7 @@ import { Npcs } from '../npc/Npcs';
 import { npcTable } from '../../data/npcs';
 import { InfectedSystem } from '../ai/infected/InfectedSystem';
 import { Mission } from '../missions/Mission';
-import { assertSandboxMissionId, isLevelId, levelPackage } from '../level/levelRegistry';
+import { isLevelId, levelPackage } from '../level/levelRegistry';
 import { hooksOf, rulesOf, type LevelRules } from '../level/levelRules';
 import type { LevelId, LevelPackage, LevelSimHooks, LevelWorldServices } from '../level/level';
 import { sandboxMissionId, type AnyMissionDef, type SandboxMissionId } from '../missions/types';
@@ -50,13 +49,6 @@ import { loadScenarioDefinition, type InteractionPlacements } from '../district/
 import { Physics } from '../../physics/Physics';
 import { SpatialHash } from '../spatial/SpatialHash';
 import { EntityStore } from '../world/EntityStore';
-
-function compositionPackage(composition: LevelComposition): LevelPackage | undefined {
-  if (isAuthoredSandboxId(composition.id)) assertSandboxMissionId(composition.id);
-  if (isLevelId(composition.id)) return levelPackage(composition.id);
-  assertSandboxMissionId(composition.id as SandboxMissionId);
-  return undefined;
-}
 import {
   emptyInput,
   type EntityFilter,
@@ -152,7 +144,6 @@ export class SimWorld implements Lifecycle {
   trapRescue: TrapRescue | null = null;
   private stopTrapRescue: (() => void) | null = null;
   loadMission(def: AnyMissionDef): Mission {
-    if (isAuthoredSandboxId(def.id)) assertSandboxMissionId(def.id);
     if (!this.level) this.level = levelPackage(def.id) ?? null;
     const next = new Mission(this, def);
     this.systems.missions?.dispose();
@@ -181,12 +172,7 @@ export class SimWorld implements Lifecycle {
   get scenario(): LevelId | SandboxMissionId | null {
     return this.scenarioName;
   }
-  /** Bind a caller-declared sandbox id only when it cannot name a registered campaign level. */
-  setSandboxScenario(id: SandboxMissionId): void {
-    this.scenario = assertSandboxMissionId(id);
-  }
   set scenario(name: LevelId | SandboxMissionId | null) {
-    if (isAuthoredSandboxId(name)) assertSandboxMissionId(name);
     this.scenarioName = name;
     this.level = levelPackage(name) ?? null;
   }
@@ -221,8 +207,7 @@ export class SimWorld implements Lifecycle {
     if (!Number.isSafeInteger(seed)) throw new RangeError('Seed must be a safe integer');
     this.reset();
     this.seed = seed;
-    if (isLevelId(name)) this.scenario = name;
-    else this.setSandboxScenario(sandboxMissionId(name));
+    this.scenario = isLevelId(name) ? name : sandboxMissionId(name);
     this.rng = new Rng(seed, 'fixture');
     this.systems.weather = new WeatherSystem(this, seed, definition.weatherTimeline);
     this.events.on('sim.tick', () => this.systems.weather?.update(), TickSlot.weather);
@@ -441,7 +426,7 @@ export class SimWorld implements Lifecycle {
     carriedCompanion?: EntitySnapshot,
     reservedIds?: readonly number[],
   ): void {
-    const pkg = compositionPackage(composition);
+    const pkg = levelPackage(composition.id);
     const rules = rulesOf(pkg);
     const districts = new DistrictWorld(
       composition,

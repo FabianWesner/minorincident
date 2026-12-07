@@ -7,7 +7,6 @@ import { vehicleDecayFallback } from '../../render/assets/vehicleDecay';
 import { districtDecor } from '../../sim/district/decor';
 import { currentTimeOfDay, type TimeOfDay } from '../../data/timeOfDay';
 import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition, Placement, Point, Tier } from '../../content/districts/types';
-import { sandboxMissionId } from '../../sim/missions/types';
 import type { AssetDef } from '../../assets/types';
 import type { LevelId } from '../../sim/level/level';
 
@@ -825,7 +824,7 @@ function labComposition(spec: SceneSpec, district: DistrictId, tier: Tier, playe
   };
   gameplay.barricades = spec.barricadeSlots;
   const composition: LevelComposition = {
-    id: sandboxMissionId(sceneLayoutRules(spec).compositionId),
+    id: sceneLayoutRules(spec).compositionId,
     tier,
     timeOfDay: currentTimeOfDay(spec.time ?? 'morning'),
     districts: [{ id: district, origin: [0, 0], gameplay }],

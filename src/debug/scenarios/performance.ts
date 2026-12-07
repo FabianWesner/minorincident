@@ -85,7 +85,7 @@ export function installPerformanceLevel(world: SimWorld, tier: QualityTier, name
   world.physics.playerBody!.setTranslation(player.transform, true);
   if (scene.stress) {
     world.systems.missions?.begin();
-    world.setSandboxScenario(sandboxMissionId(name));
+    world.scenario = sandboxMissionId(name);
     // Hold the stress load at V5: overlapping crowd capsules must not push the
     // survivor and the entire attacking crowd out of the measurement frustum.
     world.events.on(
