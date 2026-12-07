@@ -1,7 +1,7 @@
 # Audit neutral lane report, 2026-12-07
 
 - missions 1.4d — done: L8 seam migration supplies scalar restore defaults before `restore`; arena initialization stays in restore because missing arenas trigger legacy boss preparation, and guide-route conversion still needs the restored keeper position; legacy QA fixture migration test passes. Files: `src/levels/L8/saveRecord.ts`, `src/levels/L8/LevelEightZoo.ts`, `tests/engine/save-progression.test.ts`.
-- missions 1.7b — left: L9/L10 cap ownership still needs to move through `worldFlags()` without losing L10's region and assault-dependent value; no cap behavior changed. Files: none.
+- missions 1.7b — done: L9/L10 controllers expose the last applied population cap through worldFlags(); writes use the population policy helper at the original preparation and ten-tick update points, retaining the existing live policy across restores. Commit cec65b11. Files: `src/levels/L9/index.ts`, `src/levels/L9/LevelNineCrash.ts`, `src/levels/L9/LevelNineDriving.ts`, `src/levels/L9/LevelNineEncounters.ts`, `src/levels/L10/index.ts`, `src/levels/L10/LevelTenEncounters.ts`.
 - missions 2b — left, partial: L1/L2/L6 now share the speech record/event builder; copied one-line getters remain to be checked against shared accessors. Files: `src/sim/missions/kit/speechBubble.ts`, `src/levels/L1/L1Story.ts`, `src/levels/L2/rescue/phases.ts`, `src/levels/L6/LevelSixSubway.ts`.
 - missions 2c — left, partial: L4 now uses `relocatePlayer`; L2 and L4 `parkNav`, `carry` and `board` differ in scope and state (L2 animates/boards a driver and carries only hidden passengers of its truck; L4 pre-seats a hidden passenger, carries companions and convoy evacuees, and parks five convoy blockers), so they remain separate. Files: `src/levels/L4/war/convoy.ts`.
 - missions 3.1 — done: removed unused objective `choice`/`timer` behavior and schema; test-only escort construction moved to test fixtures and the test API. Files: `src/sim/missions/types.ts`, `src/sim/missions/Mission.ts`, `src/sim/missions/schema.ts`, `src/sim/npc/Escorts.ts`, `src/debug/testApi.ts`, `tests/engine/missions.test.ts`, `tests/helpers/escortFixture.ts`, `tests/engine/npcs.test.ts`, `tests/engine/l4-contact.test.ts`.
@@ -19,3 +19,5 @@ Checks so far: `npm run typecheck` passes both TypeScript configs; `npm run lint
 Git writes became available on continuation. Row commits: 90f37c38 (1.4d), 1fa8125a (2b partial), e313120b (2c), a358f808 (2.8), 9d4ff1b8 (3.2 partial), 81b68425 (3.1), ad741548 (3.3). No push. Remaining rows and checks above are still open.
 
 Continuation validation: both TypeScript configs and focused lint for the three corpse-probe files pass after consolidating the probe.
+
+Cap continuation: both TypeScript configs and focused lint for all six cap files pass; vehicles/missions suites pass (27 tests). Remote L9/L10 fingerprint comparison requested; result pending.
