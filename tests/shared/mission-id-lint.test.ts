@@ -141,6 +141,7 @@ test('a reference from another package does not change ID ownership', async () =
     cpSync('tools/lint', join(root, 'tools/lint'), { recursive: true });
     copyFileSync('tools/qa/levelPathRoots.ts', join(root, 'tools/qa/levelPathRoots.ts'));
     mkdirSync(join(root, 'src/sim/level'), { recursive: true });
+    copyFileSync('src/sim/level/level.ts', join(root, 'src/sim/level/level.ts'));
     copyFileSync('src/sim/level/crossLevelFields.json', join(root, 'src/sim/level/crossLevelFields.json'));
     copyFileSync('src/sim/level/sceneReferences.json', join(root, 'src/sim/level/sceneReferences.json'));
     copyFileSync('src/sim/level/campaignEntries.json', join(root, 'src/sim/level/campaignEntries.json'));

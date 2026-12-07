@@ -1,3 +1,4 @@
+import { isAuthoredSandboxId } from '../../core/ids';
 import { concealedAt } from '../targeting/concealment';
 /**
  * The simulation's composition root: SimWorld owns one world's entity store, physics and every sim system, installs
@@ -51,6 +52,7 @@ import { SpatialHash } from '../spatial/SpatialHash';
 import { EntityStore } from '../world/EntityStore';
 
 function compositionPackage(composition: LevelComposition): LevelPackage | undefined {
+  if (isAuthoredSandboxId(composition.id)) assertSandboxMissionId(composition.id);
   if (isLevelId(composition.id)) return levelPackage(composition.id);
   assertSandboxMissionId(composition.id as SandboxMissionId);
   return undefined;
@@ -150,7 +152,7 @@ export class SimWorld implements Lifecycle {
   trapRescue: TrapRescue | null = null;
   private stopTrapRescue: (() => void) | null = null;
   loadMission(def: AnyMissionDef): Mission {
-    if (!isLevelId(def.id)) assertSandboxMissionId(def.id as SandboxMissionId);
+    if (isAuthoredSandboxId(def.id)) assertSandboxMissionId(def.id);
     if (!this.level) this.level = levelPackage(def.id) ?? null;
     const next = new Mission(this, def);
     this.systems.missions?.dispose();
@@ -184,6 +186,7 @@ export class SimWorld implements Lifecycle {
     this.scenario = assertSandboxMissionId(id);
   }
   set scenario(name: LevelId | SandboxMissionId | null) {
+    if (isAuthoredSandboxId(name)) assertSandboxMissionId(name);
     this.scenarioName = name;
     this.level = levelPackage(name) ?? null;
   }

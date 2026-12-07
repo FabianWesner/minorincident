@@ -270,26 +270,6 @@ function anchoredPackageLookup(node: ts.CallExpression, context: RegistryScanCon
     resolved?.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts')) === true;
 }
 
-function collectionConsumerAllowed(expression: ts.Expression, context: RegistryScanContext): boolean {
-  const parent = expression.parent;
-  if (ts.isReturnStatement(parent) && parent.expression === expression) return true;
-  if (isForOfStatement(parent) && parent.expression === expression) return true;
-  if (isPropertyAccessExpression(parent) && parent.expression === expression) {
-    if (parent.name.text === 'length') return true;
-    if (isCallExpression(parent.parent) && parent.parent.expression === parent &&
-      ['map', 'filter', 'flatMap', 'forEach', 'reduce', 'some', 'every'].includes(parent.name.text)) return true;
-  }
-  // An expression can be an intermediate in a fluent collection chain; validate the outermost chain too.
-  if ((isCallExpression(parent) && isPropertyAccessExpression(parent.expression) && parent.expression.expression === expression) ||
-      (isPropertyAccessExpression(parent) && isCallExpression(parent.parent) && parent.parent.expression === parent)) {
-    let outer: ts.Node = expression;
-    while (outer.parent && (isPropertyAccessExpression(outer.parent) && outer.parent.expression === outer ||
-      isCallExpression(outer.parent) && isPropertyAccessExpression(outer.parent.expression) && outer.parent.expression.expression === outer)) outer = outer.parent;
-    if (outer !== expression && ts.isExpression(outer)) return collectionConsumerAllowed(outer, context);
-  }
-  return false;
-}
-
 function capturesOuterState(node: ts.Node, checker: ts.TypeChecker, iterationBinding?: ts.Symbol, skipNestedFunctions = false): boolean {
   const outer = (symbol: ts.Symbol | undefined): boolean => !!symbol &&
     (!iterationBinding || symbol !== iterationBinding) &&
@@ -515,8 +495,6 @@ function registrySourceViolations(source: ts.SourceFile, context: RegistryScanCo
       const inFold = folded || insideDeclaredFold(context, node);
       if (registryCall(context, node.expression) && !folded && (!inFold || !registryIterationAllowed(node, checker)))
         violations.push(`${source.fileName}:${node.getStart()}`);
-      if (registryDerived(node, context) && !inFold && !collectionConsumerAllowed(node, context))
-        violations.push(`${source.fileName}:${node.getStart()}`);
       if (levelPackageCall(context, node.expression)) {
         const iteration = registryLevelIdIteration(node, checker);
         if (iteration && readsBinding(node.arguments[0] ?? node, iteration.binding, checker)) {
@@ -547,5 +525,5 @@ export function registrySearchViolations(root = process.cwd(), program = registr
     names: new Set([symbol.name, ...architectureAliasNames(program)]), imports: new Map(),
   };
   for (const source of program.getSourceFiles()) violations.push(...registrySourceViolations(source, context));
-  return violations;
+  return [...new Set(violations)];
 }

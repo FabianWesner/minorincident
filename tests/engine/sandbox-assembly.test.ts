@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { missionSandbox } from '../../src/debug/scenarios/mission-sandbox';
 import { buildScene } from '../../src/debug/scenelab/spec';
 import { sceneLayoutRules } from '../../src/sim/level/labFixture';
 import { SimWorld } from '../../src/sim/root/SimWorld';
@@ -28,11 +29,17 @@ test('Scene Lab assembly and sandbox scenarios have no campaign binding or effec
     expect(world.systems.missions).toBeFalsy();
     expect(levelPackage(sandboxMissionId('scene-lab'))).toBeUndefined();
     expect(levelPackage('L1')?.id).toBe('L1');
-    expect(() => world.setSandboxScenario(sandboxMissionId('L1'))).toThrow('overlaps registered level: L1');
+    const invalid = sandboxMissionId('L1');
+    const overlap = 'overlaps registered level: L1';
+    expect(() => world.setSandboxScenario(invalid)).toThrow(overlap);
+    expect(() => world.loadMission({ ...missionSandbox(), id: invalid })).toThrow(overlap);
+    expect(() => { world.scenario = invalid; }).toThrow(overlap);
+    expect(() => world.loadComposition({ ...built.composition, id: invalid }, [built.layout])).toThrow(overlap);
+    expect(() => assembleLevel(world, { composition: { ...built.composition, id: invalid }, layouts: [built.layout], seed: 1 })).toThrow(overlap);
   } finally { world.dispose(); }
 });
 
-test('sandbox compositions never carry a campaign level id (sandboxMissionId stays registry-free in core)', async () => {
+test('sandbox compositions never carry a campaign level id (sandbox ids are constructed at the sim boundary)', async () => {
   const { compositions } = await import('../../src/content/compositions');
   const { isLevelId } = await import('../../src/sim/level/levelRegistry');
   const leaked = Object.entries(compositions).filter(([key, composition]) => !isLevelId(key) && isLevelId(composition.id));

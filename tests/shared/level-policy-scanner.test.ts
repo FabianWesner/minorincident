@@ -29,6 +29,9 @@ function fixture(run: (root: string, write: (path: string, text: string) => void
   };
   try {
     for (const id of levelIds) write(`src/levels/${id}/hooks.ts`, `export const level${levelNumber(id)}Hooks = {};`);
+    write('src/levels/registry.ts', levelIds.map(id =>
+      `import { level${levelNumber(id)}Hooks as ${id}Hooks } from './${id}/hooks';`).join('\n') +
+      `\nexport const levelPackages = { ${levelIds.map(id => `${id}: { hooks: ${id}Hooks }`).join(', ')} };`);
     run(root, write);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -256,7 +259,7 @@ function checkTypedVetoFixtures(): void {
     expect(policy.outsideLevels[0]).toContain('/src/sim/root/SimWorld.ts');
     reject(policy.outsideLevels);
     const searches = registrySearchViolations(root, program);
-    expect(searches).toHaveLength(4);
+    expect(searches, 'all five undeclared registry consumers, including the total flatMap, require catalogue entries').toHaveLength(5);
     reject(searches);
   });
 }

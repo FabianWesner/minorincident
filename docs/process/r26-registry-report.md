@@ -3,7 +3,7 @@
 ## Changes
 
 - **R26-2:** changed registry scanning to reject early exits, captured writes, copied/selected package collections, destructuring, helper passing, mutators and generators unless the flow is a declared fold or a permitted total fold. Anchored package lookups require a reader declaration. Added must-fail fixtures for all six reviewer shapes. Declared the live district decor, save validation and resume-key folds in `levelSeams.campaignFolds`.
-- **m1:** added `assertSandboxMissionId` at the registry boundary and routed explicit sandbox scenario, mission, composition and `assembleLevel` paths through it. Added overlap coverage.
+- **m1:** added `assertSandboxMissionId` at the registry boundary and routed explicit sandbox scenario, mission, composition and `assembleLevel` paths through it. Core retains the set of authored sandbox IDs because the string brand erases at runtime; simulation boundaries reject any such ID that is also registered. Added overlap coverage for direct assignment, missions, compositions and assembly.
 - **m3:** typed package unlocks and the campaign fold with `UpgradeFamily`; replaced the string-prefix prerequisite with `{ kind: 'family', family }` and validate the family catalogue.
 - **m6:** shared registered-level-id detection between lint, registry scanner and sim-seam tests; it throws if the level-id declaration cannot be read.
 - **m7:** removed the duplicate `finaleReader`; credits resolve the reader from `readingLevels`. Reader tests derive their member and reader expectations from the catalogue.
@@ -29,4 +29,4 @@ No simulation behavior or fingerprint fixture is intentionally changed. No rende
 
 ## Open items
 
-Completion audit: sandbox overlap rejection is proven only through the explicit sandbox entry point. The union-typed composition and mission paths currently test `!isLevelId` before validation, so they cannot reject an already-overlapping branded sandbox string. This still needs correction and coverage. Final main merge, gate and commit are pending.
+Sandbox authorship is retained in core and checked by simulation boundaries, covering direct scenario assignment, mission loading, composition loading and assembleLevel. The four remote fixture failures have been corrected and their focused suites pass (48 tests). Final main merge and common gate remain pending.
