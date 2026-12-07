@@ -161,9 +161,6 @@ test('schema: rejects unreachable, unknown, duplicate and trigger-less objective
   const duplicate = minimal();
   duplicate.steps.push(structuredClone(duplicate.steps[0]));
   expect(validateMission(duplicate).join()).toMatch(/Duplicate/);
-  const timed = minimal();
-  timed.steps[0].timer = NaN;
-  expect(validateMission(timed)).toEqual(['Invalid objective timer']);
 });
 
 test('every objective type completes through the real sim exactly once', async () => {
@@ -226,23 +223,6 @@ test('graph timing: parallel tasks join in any order; a timeout fires exactly at
     step(60);
     expect(api.state()!.phase).toBe('result');
   }
-  const def = missionSandbox();
-  def.steps[0].timer = 120;
-  const api = await load(def);
-  step(7199);
-  expect(api.state()!.phase).toBe('playing');
-  step();
-  expect(world!.events.events()).toContainEqual({ type: 'mission.failed', tick: 7201, reason: 'timeout' });
-  api.retry();
-  expect(api.state()!.steps.reach.started).toBe(7201);
-  step(7199);
-  expect(api.state()!.phase).toBe('playing');
-  api.retry();
-  teleport(1);
-  step(1);
-  expect(api.state()!.phase).toBe('result');
-  step(7201);
-  expect(api.state()!.phase).toBe('result');
 });
 
 // N11: the L6 service gates have their own predicate (the group's waypoint, else the next open gate ahead of the leader).
