@@ -1,5 +1,5 @@
 import { spawnAdmission } from '../population/spawnQuotas';
-import { infectedDef, populationWeight } from '../../data/infected';
+import { infectedDef } from '../../data/infected';
 import type { InfectedSystem, InfectedSpawn } from './infected/InfectedSystem';
 import type { CoverWall } from '../combat/HitQuery';
 import { dHypot3, dCos, dSin, dHypot } from '../../core/deterministicMath';
@@ -198,8 +198,8 @@ export class SpawnDirector {
         }
     return true;
   }
-  safe(id: string, position: { x: number; z: number }, perched?: boolean): boolean {
-    const target = this.ai.perchFor(id, position, perched) ?? position;
+  safe(id: string, position: { x: number; z: number }): boolean {
+    const target = position;
     const player = this.ai.world.entities.get(1)!;
     return (
       dHypot(target.x - player.transform.x, target.z - player.transform.z) >= 18 &&
@@ -229,12 +229,12 @@ export class SpawnDirector {
     const population = this.ai.population;
     for (let i = 0; i < this.queue.length; ) {
       const request = this.queue[i],
-        weight = populationWeight(request.archetype, request.options.birds ?? 20);
+        weight = 1;
       if (
         !population.admits(weight) ||
         !(request.turning
           ? this.ai.infectedNav.clear(request.position.x, request.position.z, infectedDef(request.archetype).radius)
-          : this.safe(request.archetype, request.position, request.options.perched))
+          : this.safe(request.archetype, request.position))
       ) {
         i++;
         continue;

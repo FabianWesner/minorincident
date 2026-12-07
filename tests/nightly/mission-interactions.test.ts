@@ -327,12 +327,12 @@ test('interactions: ring, input and view predicates agree for every interact ste
         zoo.state.startedAt = levelWorld.tick - 3600;
         zoo.state.guideDone = 1;
         zoo.update();
-        const boarding = { ...mission.def.anchors.exit },
+        const boarding = { ...mission.anchor('exit') },
           door = zoo.door();
         expect(Math.hypot(boarding.x - door.x, boarding.z - door.z)).toBeCloseTo(0.25, 6);
         car.transform.x += 0.4;
         zoo.update();
-        expect(mission.def.anchors.exit).toEqual(boarding);
+        expect(mission.anchor('exit')).toEqual(boarding);
         Object.assign(car.transform, parked);
         // The handover event is emitted after the result delay. A held E during
         // that delay must not eject the driver and invalidate the transport.

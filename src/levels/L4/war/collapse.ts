@@ -12,6 +12,7 @@ import { dHypot } from '../../../core/deterministicMath';
 import type { LevelFourWar } from '../LevelFourWar';
 import { reserveSlots } from './waves';
 import { inGap } from './line';
+import { doorUsable } from '../../../sim/missions/kit/emergence';
 
 /** Cars along the streets catch fire from the shockwave and the burning wreckage (E09 car explosions: fires persist). */
 /** One car per call (staggered after the break, l4-collapse perf: the fuel-truck chain and three car blasts used to land in one frame). */
@@ -136,7 +137,7 @@ export function sendStraggler(
       e.infected!.state === 'attack' ||
       claimed.has(e.id) ||
       d >= nearest ||
-      dist(e.transform, p) < 24 ||
+      dist(e.transform, p) < l4.collapse.emergenceExclusionM ||
       !ai.director.offscreen(e.transform)
     )
       continue;
@@ -182,7 +183,7 @@ export function emergeCollapse(war: LevelFourWar): void {
     // Authored street fights stand at their homes from the start of the collapse (out of view, 24 m away), so a courier who sprints out of the plaza cannot pass them before they exist.
     if (ahead < 0 || ahead > 72 || dist(q.home, p) > 72 || (!onStreets && !early && !q.roster)) continue;
     const a = war.anchor(q.door);
-    if (inGap(war, q.home) || !ai.director.offscreen(a) || dist(a, p) < 24) continue;
+    if (inGap(war, q.home) || !doorUsable(ai.director, a, p, l4.collapse.emergenceExclusionM)) continue;
     // After the war, the spare regular slots feed small street groups, still under the same cap.
     const keep = early ? 0 : q.home.z > 30 ? 4 : q.home.x > 0 ? 2 : 0;
     const roster = q.roster ? (q.roster === 'alpha' ? ['infected.alpha'] : l4EncounterRoster) : undefined;
@@ -219,7 +220,7 @@ export function emergeCollapse(war: LevelFourWar): void {
   for (const i of [...s.pockets]) {
     const pocket = l4Pockets[i],
       c = { x: pocket.at[0][0], z: pocket.at[0][1] };
-    if (!ai.director.offscreen(c) || dist(c, p) < 24 || inGap(war, { x: pocket.foes[0], z: pocket.foes[1] })) continue;
+    if (!doorUsable(ai.director, c, p, l4.collapse.emergenceExclusionM) || inGap(war, { x: pocket.foes[0], z: pocket.foes[1] })) continue;
     const admitted = (s.pocketSpawned ??= {});
     const first = admitted[i] === undefined;
     admitted[i] ??= 0;

@@ -1535,13 +1535,13 @@ async function zooParkedBoarding(): Promise<void> {
     expect(mission.state.steps.sanctuary.status).toBe('active');
     expect(mission.state.steps.escape.status).toBe('pending');
     expect(mission.state.marker).toBe('l8-route');
-    const ring = { ...mission.def.anchors['l8-route'] };
+    const ring = { ...mission.anchor('l8-route') };
     expect(ring).toMatchObject(mission.def.anchors['zoo-gate']);
     expect(markerAnchor(mission)).toMatchObject({ x: ring.x, z: ring.z });
     expect(mission.state.steps.depart.status).toBe('pending');
     mission.restore('sanctuary');
     expect(mission.state.marker).toBe('l8-route');
-    const restored = mission.def.anchors['l8-route'];
+    const restored = mission.anchor('l8-route');
     expect(restored).toMatchObject(mission.def.anchors['zoo-gate']);
     expect(mission.state.steps.escape.status).toBe('pending');
     missionControls(world).teleport(1, zoo.door());
@@ -1568,7 +1568,7 @@ async function zooParkedBoarding(): Promise<void> {
     advance(1);
     // r33-l8route: the marker is the route node (back to the plaza until the doors shut, then the pond gate), never an arena across a fence.
     expect(mission.state.marker).toBe('l8-route');
-    expect(mission.def.steps.find(step => step.id === 'escape')!.text).toMatch(
+    expect(zoo.state.escapeObjectiveText).toMatch(
       /^(Back to the plaza|Return to the plaza|Enter the flamingo pond)/,
     );
     for (const restored of [false, true]) {
@@ -1584,7 +1584,7 @@ async function zooParkedBoarding(): Promise<void> {
         `parked APC after restore=${restored}`,
       ).toBeLessThan(0.01);
       expect(Math.abs(car.entity.transform.yaw - before.yaw)).toBeLessThan(0.001);
-      expect(Math.hypot(zoo.door().x - mission.def.anchors.exit.x, zoo.door().z - mission.def.anchors.exit.z)).toBeLessThan(0.3);
+      expect(Math.hypot(zoo.door().x - mission.anchor('exit').x, zoo.door().z - mission.anchor('exit').z)).toBeLessThan(0.3);
       const health = car.entity.health.current;
       vehicles.damage(car.entity.id, 10);
       expect(car.entity.health.current, 'parking does not protect durability').toBe(health - 10);
@@ -1619,6 +1619,11 @@ async function zooParkedBoarding(): Promise<void> {
     advance(1);
     expect(shown()).toMatch(/aboard · \d+ still coming, farthest \d+ m away$/);
     missionControls(world).teleport(far.id, farAt);
+    // A cage fight with a remaining count adds it to the same line.
+    const statusText = zoo.bosses.statusText;
+    zoo.bosses.statusText = () => 'Flamingos · 3 left';
+    expect(shown()).toMatch(/aboard.* · 3 left$/);
+    zoo.bosses.statusText = statusText;
     world.applyInput(emptyInput(), 'keyboard');
     advance(60);
     expect(vehicles.active, 'standing at the door does not remove cover fire either').toBeNull();
@@ -1656,8 +1661,8 @@ async function zooParkedBoarding(): Promise<void> {
     expect(zoo.canBoardDriver(), '14/14 seated also unlocks when Hale has fallen').toBe(true);
     mission.setState('hale-fallen', false);
     expect(mission.state.marker, '14/14 keeps the driver-door marker active').toBe('exit');
-    expect(mission.def.steps.find(step => step.id === 'escape')!.text).toBe('Board the armored vehicle · 14/14 aboard');
-    expect(Math.hypot(mission.def.anchors.exit.x - zoo.door().x, mission.def.anchors.exit.z - zoo.door().z)).toBeLessThan(0.3);
+    expect(zoo.state.escapeObjectiveText).toBe('Board the armored vehicle · 14/14 aboard');
+    expect(Math.hypot(mission.anchor('exit').x - zoo.door().x, mission.anchor('exit').z - zoo.door().z)).toBeLessThan(0.3);
     advance(60);
     // A nearby resident can join while the queue finishes. The driver stays
     // locked until every newly joined living passenger is seated as well.

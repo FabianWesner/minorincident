@@ -52,7 +52,7 @@ for (const tier of ['low', 'high'] as const) {
         const text = objectiveText(mission, 'Bring the group to the evacuation corridor');
         samples++;
         if (!text.includes(`Group ${near}/${live.length} nearby`)) mismatches++;
-        const anchor = mission.state.marker ? mission.def.anchors[mission.state.marker] : null;
+        const anchor = mission.state.marker ? mission.anchor(mission.state.marker) : null;
         if (
           mission.state.marker !== 'l7-corridor-east' ||
           !anchor ||

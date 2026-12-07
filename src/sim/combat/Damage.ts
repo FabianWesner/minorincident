@@ -483,7 +483,7 @@ export class Damage {
     hit = this.interruptHit(hit, target.id, protectedWindup);
     return { hit, floors, pipeDown, shieldGlance, shieldBreak, protectedWindup };
   }
-  /** The health a hit takes (after ally resistance, flocks, shields and god mode) and whether a riot shield blocked a bullet. */
+  /** The health a hit takes (after ally resistance, shields and god mode) and whether a riot shield blocked a bullet. */
   private dealtAmount(
     hit: DamageEvent,
     target: EntitySnapshot,
@@ -494,14 +494,6 @@ export class Damage {
     let amount = this.amount(hit, target, hardHit);
     const shieldBlocked = hit.type === 'bullet' && target.combat?.shield && amount === 0;
     if (target.combat?.allyResist !== undefined && hit.sourceId !== 1) amount *= target.combat.allyResist;
-    if (amount > 0 && traits?.flock && this.world.systems.infected)
-      amount = this.world.systems.infected.hitFlock(
-        target,
-        hit.origin,
-        hit.direction,
-        hit.radius ?? 30,
-        hit.type === 'explosive' ? 360 : (hit.spread ?? 0),
-      );
     if (target.id === 1 && this.world.systems.combat?.effects.shielded(target.transform)) amount = 0;
     if (target.id === 1 && this.god && amount > 0) this.godAbsorbed += amount;
     if (target.id === 1 && (this.god || this.world.debug.inspectionGhost)) amount = 0;

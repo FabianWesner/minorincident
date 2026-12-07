@@ -43,7 +43,7 @@ export function reachable(controller: LevelEightZoo, e: EntitySnapshot, at: Poin
 
 /** Moves a runtime anchor (keeping its other fields) through the mission's anchor API. */
 export function moveAnchor(controller: LevelEightZoo, name: string, ...at: Partial<Anchor>[]): void {
-  controller.mission.placeAnchor(name, Object.assign({ ...controller.mission.def.anchors[name] }, ...at));
+  controller.mission.placeAnchor(name, Object.assign({ ...controller.mission.anchor(name) }, ...at));
 }
 
 /** The torus clears the solid hull while remaining within the real door's boarding reach. */

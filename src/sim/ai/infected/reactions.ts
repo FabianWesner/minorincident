@@ -86,7 +86,6 @@ export function hearNoise(
   sys: ReactionsContext,
   position: { x: number; z: number },
   radius: number,
-  loud = false,
   sourceId?: number,
 ): void {
   const source = sourceId === undefined ? undefined : sys.world.entities.get(sourceId);
@@ -127,10 +126,7 @@ export function hearNoise(
     if (e.health.current > 0 && dHypot(e.transform.x - position.x, e.transform.z - position.z) <= heard) {
       if (sourceId !== undefined && sys.world.systems.combat?.effects.inSmoke(e.transform)) continue;
       if (sourceId !== undefined && (e.infected!.state === 'idle' || e.infected!.state === 'wander')) alerted(sys, e, sourceId, 'noise');
-      if (loud && infectedTraits(e.archetype)?.flock) {
-        e.infected!.state = 'scatter';
-        e.infected!.scatterUntil = sys.world.tick + 300;
-      } else if (e.infected!.human && source && partyMember(source)) {
+      if (e.infected!.human && source && partyMember(source)) {
         const rushM = sys.world.rules.perception.shotRushM;
         if (dHypot(e.transform.x - position.x, e.transform.z - position.z) <= rushM) rush(sys, e.id, position, sys.world.tick + 360);
       } else alert(sys, e);

@@ -287,12 +287,12 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       // Between gates the ring is the platform, whatever the walking leader does.
       for (let i = 0; i < 120; i++) {
         w.update();
-        if (m.state.marker === 'l6-next') expect([m.def.anchors['l6-next'].x, m.def.anchors['l6-next'].z]).toEqual([exit.x, exit.z]);
+        if (m.state.marker === 'l6-next') expect([m.anchor('l6-next').x, m.anchor('l6-next').z]).toEqual([exit.x, exit.z]);
       }
       // During a full 90 s regroup window, the marker stays on the fixed
       // retreat destination even while the group moves and the objective says
       // "Stay with the group".
-      const fixedDestination = { ...m.def.anchors['l6-next'] };
+      const fixedDestination = { ...m.anchor('l6-next') };
       const courier = w.entities.get(1)!;
       Object.assign(courier.transform, { x: 400, z: 200 });
       l6.strayed = true;
@@ -315,7 +315,7 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       for (let i = 0; i < 5400; i++) {
         w.update();
         expect(m.state.marker).toBe('l6-next');
-        expect([m.def.anchors['l6-next'].x, m.def.anchors['l6-next'].z]).toEqual([fixedDestination.x, fixedDestination.z]);
+        expect([m.anchor('l6-next').x, m.anchor('l6-next').z]).toEqual([fixedDestination.x, fixedDestination.z]);
       }
       // Everyone past gate 90, the scripted leader already walking on beyond it (the old guide left the gate here).
       for (const [i, r] of l6.survivors.entries()) {
@@ -330,7 +330,7 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       w.spatial.set(1, 91.2, 16.15);
       for (let i = 0; i < 10; i++) w.update();
       expect(m.state.marker).toBe('l6-next');
-      expect([m.def.anchors['l6-next'].x, m.def.anchors['l6-next'].z]).toEqual([exit.x, exit.z]);
+      expect([m.anchor('l6-next').x, m.anchor('l6-next').z]).toEqual([exit.x, exit.z]);
       expect(l6Of(m)!.gateStatus(gate.id)).toMatch(/close it/);
       // A click on the gate line: no E needed.
       w.applyInput({ ...emptyInput(), mouseAttack: true, aimPoint: { x: 90.2, z: 15 } }, 'mouse-keyboard');
@@ -339,7 +339,7 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
         if (i === 0) w.applyInput(emptyInput(), 'mouse-keyboard');
       }
       expect(gate.closedAt).toBeGreaterThan(0);
-      expect([m.def.anchors['l6-next'].x, m.def.anchors['l6-next'].z]).toEqual([exit.x, exit.z]);
+      expect([m.anchor('l6-next').x, m.anchor('l6-next').z]).toEqual([exit.x, exit.z]);
       // A fresh pursuer that never saw the courier must bash this player-closed
       // gate, break through, then attack her rather than remain harmless behind it.
       w.systems.combat!.damage.god = true;

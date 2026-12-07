@@ -545,7 +545,7 @@ function checkOrdinaryInfectedPresentation(): void {
   expect(dogs.dogPhase).toBeGreaterThan(0.4);
   const flamingos = new AnimalMoves(fixedEpoch),
     flamingo = { ...entity('chase'), archetype: 'infected.flamingo' };
-  flamingos.setFlockLandings(Array.from({ length: 26 }, (_, slot) => l8FlamingoLanding(slot)));
+  flamingos.setHerdLandings(Array.from({ length: 26 }, (_, slot) => l8FlamingoLanding(slot)));
   expect(flamingos.sample(flamingo, 129, 1.2, 0)).toBeUndefined();
   expect(flamingos.lift).toBe(0);
   // The arena uses a 36-tick tell. Its presentation must take off within that

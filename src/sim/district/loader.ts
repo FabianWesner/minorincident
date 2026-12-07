@@ -20,7 +20,6 @@ export interface ScenarioDefinition extends InteractionPlacements {
   barricadeSlots?: import('../interact/Barricades').BarricadeSlot[];
   navigationClearance?: number;
   navigation?: import('../nav/DistrictNavigation').NavDistrict[];
-  perches?: { x: number; z: number; y: number }[];
   walls?: {
     playerHalfX?: number;
     playerHalfZ?: number;

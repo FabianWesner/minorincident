@@ -17,6 +17,7 @@ import { deriveStoryLock, derivePopulationPolicy, type LevelWorldFlags } from '.
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { RespawnRelief, takeCalmCheckpoints } from '../../sim/missions/kit/relief';
 import { doorUsable, recordEmergence } from '../../sim/missions/kit/emergence';
+import { blockerIds } from './ids';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { spawnTruck, kinematic, parkNav, spawnStation, spawnCheckpoint, spawnCorpses, spawnTrapped } from './rescue/cast';
 import { crewBoarding, takeAxe, board, routeInfo, nearRoute, offRoute, ride } from './rescue/ride';
@@ -24,7 +25,7 @@ import { spawnRoute, emergeAmbush, emerge, retireDistantAmbush } from './rescue/
 import { alarmPhase, arrivedPhase, doorsOpenPhase, tripsUpdate, playCue } from './rescue/phases';
 import { clearLurkers, trappedPanic, checkpointGate, relief, mercy } from './rescue/checkpoint';
 
-export const NAV_TRUCK = 900_201;
+export const NAV_TRUCK = blockerIds.navTruck;
 /** Prepare streets during break-away, before the unchanged25m radio trigger. */
 export const ESCAPE_PREPARE_M = 12,
   ESCAPE_PREPARE_LEAD_S = 15;
@@ -209,7 +210,7 @@ export class LevelTwoRescue {
   }
   /** Static collider + navigation blocker; recreated from state on checkpoint restore. */
   wall(id: string, blocked: boolean): void {
-    setWall(this.world, this.walls, id, 900_300 + Object.keys(WALLS).indexOf(id), WALLS[id], blocked);
+    setWall(this.world, this.walls, id, blockerIds.walls + Object.keys(WALLS).indexOf(id), WALLS[id], blocked);
   }
 
   // ---------------------------------------------------------------------------------------------------------- beats
@@ -460,7 +461,7 @@ export class LevelTwoRescue {
       const a = this.anchor(q.door);
       // Route corners use the director's normal 18 m exclusion: a courier waiting at the truck
       // is only 22 m from the first corner. The full silhouette must still be outside the frame.
-      const exclusionM = q.door.startsWith('l2-route-edge-') ? 18 : 25;
+      const exclusionM = q.door.startsWith('l2-route-edge-') ? l2.rescue.emergence.routeEdgeExclusionM : l2.rescue.emergence.exclusionM;
       if (!doorUsable(ai.director, a, p, exclusionM)) continue;
       const cluster = q.id === -2,
         id = emerge(this, q.door, q.home, q.home);
@@ -598,7 +599,7 @@ export class LevelTwoRescue {
       }
       const closed = id.startsWith('door') ? !s.doorsOpenAt : !!s.gateClosedAt;
       if (closed) this.wall(id, true);
-      else emitBlocker(this.world, 900_300 + Object.keys(WALLS).indexOf(id), false, WALLS[id]);
+      else emitBlocker(this.world, blockerIds.walls + Object.keys(WALLS).indexOf(id), false, WALLS[id]);
     }
     parkNav(this, s.phase !== 'ride');
     const player = this.world.entities.get(1)!;

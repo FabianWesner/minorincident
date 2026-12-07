@@ -7,10 +7,15 @@
 import { policeAllies } from '../../data/allyRoster';
 
 type P = readonly [number, number];
+const l3PopulationScale = 1;
+/** Count produced by L3's single authored population scale. */
+export const l3PopulationCount = (count: number): number => Math.round(count * l3PopulationScale);
+export const l3PopulationRange = (counts: readonly number[]): number[] => counts.map(l3PopulationCount);
 /** PO 2026-10-11: checkpoint compound translated east, preserving its internal layout. */
 export const l3WeaponPickup = 'weapon.handgun' as const;
 export const l3ArmyOffset = 76;
 export const l3 = {
+  populationScale: l3PopulationScale,
   /** Section 5.1: the corridor. Streets are E-W lines (z); segments are X ranges of the corridor proper. */
   map: {
     streets: { blvd: -28, commerce: 0, oak: 28 } as Record<'blvd' | 'commerce' | 'oak', number>,
@@ -30,6 +35,7 @@ export const l3 = {
   armory: { interactS: 0.6, attackAfterS: 5, attackLatestS: 40, briefingAtS: 2 },
   /** Section 5.5: waves from three directions (river path, Boulevard, Oak Avenue); first-of fallback rule. */
   attack: {
+    emergence: { exclusionM: 25, pressureExclusionM: 15 },
     /** PO 2026-11-29 ("Amount of Zombies in L3 is too high. Let's cut by 50%."): every corridor count is halved
      * (residents, S1 budget/preload, horde, spills, pressure, finale packs); the station opening (waves, door share) and the live caps
      * stay (PO same day: "level three style is good, keep it as is" about the start; halving the waves left the yard fight harmless). */
@@ -322,7 +328,7 @@ export function l3ViewScale(world: import('../../sim/root/SimWorld').SimWorld): 
 }
 /** Members of station wave `wave` (0..2), as LevelThreeCollapse.startAttack admits them (acceptance tooling). */
 export function l3WaveCount(wave: number): number {
-  return l3.attack.waves[wave].count;
+  return l3PopulationCount(l3.attack.waves[wave].count);
 }
 /** Street of a world point (nearest street line), for population, forced-street bots and dressing tests. */
 export function l3Street(z: number): 'blvd' | 'commerce' | 'oak' {

@@ -502,10 +502,6 @@ export const runtimeFieldSeams = {
     levels: ['L8'],
     reason: 'L8 supplies the next waypoint of its authored animal approach order.',
   },
-  'src/sim/ai/types.ts:InfectedSpawn.birds': {
-    levels: ['L10'],
-    reason: 'L10 supplies the authored bird group for its finale infected spawn.',
-  },
   'src/sim/ai/types.ts:InfectedSpawn.encounterRegion': {
     levels: ['L10'],
     reason: 'L10 supplies the encounter-region identity for its authored finale spawns.',

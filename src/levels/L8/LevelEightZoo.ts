@@ -2,6 +2,7 @@ import { arenaBoss, bossDetails, editBossDetails, setCarrierTarget } from './act
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
 import { l8PlazaCell, l8Route, inRect } from './data/bosses';
+import { l8Population } from './data';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
@@ -77,6 +78,8 @@ export interface L8ZooState {
   guideArrivedAt: number;
   guideWaiting: boolean;
   lionUntil: number;
+  /** Current escape objective wording, owned by zoo/escape.ts. */
+  escapeObjectiveText?: string;
   guideRouteVersion?: number;
   guideAnimalLines?: number;
   infectionSetupAt?: number;
@@ -294,7 +297,7 @@ export class LevelEightZoo {
   }
   /** The zoo cap with get-ups holding their slot. */
   worldFlags(): LevelWorldFlags {
-    return { population: { levelCap: 200, strict: true } };
+    return { population: { levelCap: l8Population.concurrentCap, strict: true } };
   }
   prepare(): void {
     if (this.prepared) return;
@@ -627,7 +630,7 @@ export class LevelEightZoo {
       pace: l8FollowerPace,
       ally: c.ally ? { engaged: this.breached } : undefined,
     } as const;
-    const plaza = this.mission.def.anchors['l8-route'];
+    const plaza = this.mission.anchor('l8-route');
     // The one-way route ends at the zoo entry gate; the party gathers around
     // that fixed destination while Nadia delivers the safe-zone line.
     if (!this.breached && s.guideDone === 2 && distance(p.transform, plaza) <= (plaza.radius ?? 6) + 4) {

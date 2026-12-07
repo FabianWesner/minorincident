@@ -2,7 +2,7 @@
 import { armyLineVerdict } from './armyLine';
 import { seedVoteVerdict } from '../../targetPolicy';
 import { runL3 } from './runner';
-import { l3, l3Street, l3WaveCount } from '../../../../../src/levels/L3/data';
+import { l3, l3PopulationRange, l3Street, l3WaveCount } from '../../../../../src/levels/L3/data';
 import { l3CourierFight, testInternals as l3Internals } from '../../../../../src/levels/L3/LevelThreeCollapse';
 import type { Tier } from '../../../accept/probe';
 import { l3Of } from '../../../../../src/levels/L3/access';
@@ -176,14 +176,15 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
           'sprinters≤5% of actual admissions',
           census.count && report.outcome === 'complete' ? l3HumansPass(census) : undefined,
         );
-        const density = report.density;
+        const density = report.density,
+          targets = l3PopulationRange(l3.density.targets);
         add(
           'L3-08',
           'authored segment populations before admission/death relief',
           density.prepopulated,
-          `${l3.density.targets.join('/')} each±20% (PO 2026-11-07); these are pending population slots, not simultaneous live entities`,
+          `${targets.join('/')} each±20% (PO 2026-11-07); these are pending population slots, not simultaneous live entities`,
           density.prepopulated.every(n => n > 0)
-            ? density.prepopulated.every((n, i) => Math.abs(n - l3.density.targets[i]) <= l3.density.targets[i] * 0.2)
+            ? density.prepopulated.every((n, i) => Math.abs(n - targets[i]) <= targets[i] * 0.2)
             : undefined,
         );
         // fix66-a: one pushable bag shifts the squad's losses between seeds, so the ">= 2 at the army line" clause (PO 2026-11-07; was "<= 2") is measured on

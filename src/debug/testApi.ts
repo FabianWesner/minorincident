@@ -412,7 +412,7 @@ function cheatsApi(game: Game): SSTestApi['cheats'] {
         player = game.world.entities.get(1);
       if (game.world.systems.infected && damage && player)
         for (const e of [...game.world.systems.infected.active])
-          if (e.health.current > 0 && !e.hidden && e.archetype !== 'infected.crow')
+          if (e.health.current > 0 && !e.hidden)
             damage.apply({
               attackId: 0,
               actionId: 'weapon.bat',

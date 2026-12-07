@@ -1,6 +1,11 @@
 import { crossing } from '../../content/districts/crossing';
 import type { Point } from '../../content/districts/types';
 
+export const l9Population = {
+  existingOutbreakCap: 200,
+  authoredGroupCapMultiplier: 2,
+} as const;
+
 /**
  * L9 encounters. Mixed infected enter around the authored risk anchors and follow the APC's engine (`layouts/D-CROSSING/routes.json`),
  * so the road has 2 risk groups (plus roadside wanderers), the countryside 3 and the dry shortcut 6: the shortcut is shorter and has 3x the opportunities.

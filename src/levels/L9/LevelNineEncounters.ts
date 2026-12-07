@@ -1,6 +1,6 @@
 import { derivePopulationPolicy } from '../../sim/level/worldFlags';
 import { l9Of } from './access';
-import { l9Groups, l9Encounters, l9SetPieceTuning } from './data';
+import { l9Groups, l9Encounters, l9Population, l9SetPieceTuning } from './data';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
 import { findClear } from '../../core/findClear';
@@ -43,7 +43,7 @@ export function updateEncounters(w: SimWorld, state: L9EncounterState): void {
   // Every prescribed route retains its six/eight-member groups on both
   // tiers. The generic 15/7 town cap silently discarded later resident groups.
   const authored = l9Groups.reduce((n, g) => n + g.runners + g.alphas, 0);
-  l9Of(w.systems.missions)!.populationCap = authored * 2;
+  l9Of(w.systems.missions)!.populationCap = authored * l9Population.authoredGroupCapMultiplier;
   derivePopulationPolicy(w);
   for (const ids of Object.values(state.ids)) for (const id of ids) pursueCrossingVehicle(w, id);
   spawnRouteGroups(w, state, ai, chunks);

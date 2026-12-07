@@ -3,6 +3,7 @@ import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { Rng } from '../../core/Rng';
 import { emitGunfireEvent } from '../../sim/missions/kit/props';
+import { gunfireEventBase } from './ids';
 import { l6, l6Entries, l6BreachModels, l6Doors, l6InjuryLines, l6HatchAlphas, l6SpawnCandidates } from './data';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
@@ -158,7 +159,7 @@ export class LevelSixSubway {
     w.events.on('combat.attack', e => {
       if (e.type === 'combat.attack' && e.sourceId === 1 && e.actionId === 'weapon.army-mg' && w.tick - this.s.lastShot >= 30) {
         this.s.lastShot = w.tick;
-        emitGunfireEvent(w, e.position, { idBase: 500_000, slot: 0, radius: 30, holdS: 6 });
+        emitGunfireEvent(w, e.position, { idBase: gunfireEventBase, slot: 0, radius: 30, holdS: 6 });
       }
     });
   }
@@ -334,7 +335,7 @@ export class LevelSixSubway {
     // The escalator floor begins at x249.4 and spans z14.325..15.675;
     // approaching from the south otherwise meets its solid side.
     if (s.phase === 'exit' && p.x < 249.4) {
-      if (!anchors['l6-stair']) {
+      if (!m.anchor('l6-stair')) {
         const aligned = Math.abs(p.z - 15) <= 0.7;
         const spot = LevelSixSubway.stairSpots[aligned ? 0 : 1];
         m.placeAnchor('l6-stair', { x: spot.x, z: spot.z, y: aligned ? 1.0125 : 0.6, radius: 0.65 });

@@ -156,7 +156,7 @@ export function createContactProbe(world: SimWorld) {
         });
       }
       const marker = world.systems.missions!.state.marker,
-        anchor = marker ? world.systems.missions!.def.anchors[marker] : null;
+        anchor = marker ? world.systems.missions!.anchor(marker) : null;
       const nextKey = JSON.stringify([marker, anchor?.x, anchor?.z]);
       if (nextKey !== markerKey) {
         markers.push({ tick: world.tick, marker, anchor: anchor ? { ...anchor } : null });

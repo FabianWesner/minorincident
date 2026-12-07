@@ -1,6 +1,6 @@
 /**
  * PopulationBudget: the one place for the infected population cap arithmetic. It owns the level cap and its policy
- * (strict: a downed body that will get up keeps its slot; downedExcluded: get-ups are admissions), the weighted living
+ * (strict: a downed body that will get up keeps its slot; downedExcluded: get-ups are admissions), the living
  * count, the named slot reservations (`reserve(owner, n)` / `release(owner)`: an owner holds exactly n slots for its
  * announced arrivals, and the total is their sum), the slots owned by bitten humans that are turning, and the room
  * left for each kind of admission. It also makes room at a full cap for a turn or an authored arrival (a downed body
@@ -15,7 +15,7 @@
  * - Only the spawn invariant, the chunk wake gate, a riser taking its own slot, and arrivals that a level lets outrank
  *   held turns use the bare `ceiling`.
  */
-import { infectedTraits, populationWeight } from '../../data/infected';
+import { infectedTraits } from '../../data/infected';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dHypot } from '../../core/deterministicMath';
@@ -59,12 +59,12 @@ export class PopulationBudget {
   get cap(): number {
     return this.levelCap;
   }
-  /** Weighted living infected (a crow flock counts a quarter per bird); strict levels also count recoverable downed bodies. */
+  /** Living infected; strict levels also count recoverable downed bodies. */
   get living(): number {
     const downed = this.strict && !this.downedExcluded;
     let count = 0;
     for (const e of this.host.active)
-      if (e.health.current > 0 || (downed && (e.infected?.recoverAt ?? -1) >= 0)) count += populationWeight(e.archetype, e.infected!.birds);
+      if (e.health.current > 0 || (downed && (e.infected?.recoverAt ?? -1) >= 0)) count++;
     return count;
   }
 

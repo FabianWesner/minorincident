@@ -10,7 +10,7 @@ import { SimPhase } from '../../core/EventBus';
 import { FIXED_DT } from '../../core/Clock';
 import { combatHeightReachable } from '../targeting/height';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
-import { infectedSpecialMoves, infectedTraits } from '../../data/infected';
+import { infectedSpecialMoves } from '../../data/infected';
 
 /** Human-sized infected contact spacing; larger bodies reserve their extra radius as well. */
 export const meleeRing = 1.08;
@@ -465,8 +465,7 @@ function groundOffPass(s: SeparationState): void {
         !e.infected.specialAttack &&
         !e.corpseThrown &&
         e.attachedTo === undefined &&
-        !e.infectionRise &&
-        !infectedTraits(e.archetype)?.flock
+        !e.infectionRise
       ) {
         // Dead bodies and anything above the 2 m separation cut-off (highway ramp/deck) are not separated, but still stand on
         // the support under them: a body that ends past the deck edge drops to the street, one on the ramp follows its slope, and none
@@ -498,8 +497,7 @@ function groundOffPass(s: SeparationState): void {
           !infectedSpecialMoves[e.infected.specialAttack.move].flank
         ) &&
         !e.infected.perched &&
-        e.infected.special !== 'cling' &&
-        !infectedTraits(e.archetype)?.flock
+        e.infected.special !== 'cling'
       ) {
         // Static district support cannot change beneath a stationary body. Reuse
         // its exact height until movement or a tier/checkpoint replaces the district.

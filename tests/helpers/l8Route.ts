@@ -317,7 +317,7 @@ export async function checkL8Route(): Promise<void> {
     elephant.armed = false;
     w.update();
     expect(mission.state.marker, 'elephant clear points to the vehicle').toBe('exit');
-    expect(markerAnchor(mission), 'final marker uses the vehicle exit anchor').toMatchObject(mission.def.anchors.exit);
+    expect(markerAnchor(mission), 'final marker uses the vehicle exit anchor').toMatchObject(mission.anchor('exit'));
   } finally {
     w.dispose();
   }

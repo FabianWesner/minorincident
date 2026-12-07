@@ -28,6 +28,7 @@ export const l2 = {
   },
   /** Beat 4-5: arrival, doors, release and the ambush reveal. */
   rescue: {
+    emergence: { exclusionM: 25, routeEdgeExclusionM: 18 },
     forceDoorsS: 4,
     trapped: 30,
     releaseOverS: 11,

@@ -32,7 +32,7 @@ async function guideBranchChecks(tier: Tier, campaign: ReturnType<typeof preset>
       for (const offset of [-1, 0, 1, 2]) {
         const p = { x: gate.x + offset, z: 15 };
         controller.guide(p);
-        const anchor = mission.def.anchors[mission.state.marker!];
+        const anchor = mission.anchor(mission.state.marker!);
         branchChecks.push({
           gateX: gate.x,
           playerX: p.x,
@@ -80,7 +80,7 @@ export async function l6MarkerFixture(tier: Tier, add: Add, observations: Record
         }
         if (!phase) return;
         if (state.phase !== 'playing' || !['retreat', 'exit'].includes(phase)) return;
-        const anchor = state.marker ? mission.def.anchors[state.marker] : undefined;
+        const anchor = state.marker ? mission.anchor(state.marker) : undefined;
         const row = { tick: world.tick, phase, marker: state.marker, ...(anchor ? { x: anchor.x, z: anchor.z } : {}) };
         const at = (point: { x: number; z: number }) => !!anchor && Math.hypot(anchor.x - point.x, anchor.z - point.z) <= 1e-6;
         // The exit may also sit at the fixed escalator-foot stair waypoints (the

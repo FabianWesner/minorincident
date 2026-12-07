@@ -21,7 +21,6 @@ import { Status } from '../../status/Status';
 import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes, untypedAlphaMoves } from '../../../data/alphaTypes';
-import { updateFlock } from '../Flock';
 import type { InfectedState } from '../types';
 import { alert, alerted, seesPlayer, type AwarenessContext } from './awareness';
 import {
@@ -78,14 +77,6 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
       (b.special === 'cling' && dHypot(player.transform.x - b.grabX, player.transform.z - b.grabZ) >= 3))
   )
     b.grabUntil = 0;
-  if (b.special === 'dive' && !sys.world.debug.inspectionGhost) {
-    updateFlock(e, sys.world.tick, player.transform);
-    if (sys.world.tick < b.scatterUntil) {
-      b.state = 'scatter';
-      return;
-    }
-    if (b.state === 'scatter') b.state = 'chase';
-  }
   const dx = player.transform.x - e.transform.x,
     dz = player.transform.z - e.transform.z,
     distance = dHypot(dx, dz);

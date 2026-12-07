@@ -42,6 +42,7 @@ export class Mission {
   readonly state: MissionState;
   private readonly stops: (() => void)[] = [];
   private readonly checkpoints = new Map<string, MissionCheckpoint>();
+  private readonly anchorsBeforeState: Record<string, Anchor> = {};
   private readonly rescued = new Set<number>();
   private readonly zones = new Map<Trigger, { anchor: string; index: number; inside: boolean; entered: boolean; exited: boolean }>();
   private readonly gateHandles = new Map<string, number>();
@@ -88,6 +89,7 @@ export class Mission {
       stats: { time: 0, kills: 0, knockdowns: 0, damage: 0, deaths: 0, rescued: 0, optionalObjectives: [] },
       result: null,
     };
+    if (Object.keys(this.anchorsBeforeState).length) this.state.runtimeAnchors = { ...this.anchorsBeforeState };
     this.controller?.init?.();
     this.rebuildGates();
     for (const step of def.steps) {
@@ -177,7 +179,7 @@ export class Mission {
     if (t.kind === 'all') t.triggers.forEach(child => this.registerZones(child));
   }
   private inside(anchor: string, entity: EntitySnapshot | null | undefined = this.world.entities.get(1), slack = 0): boolean {
-    const a = this.def.anchors[anchor];
+    const a = this.anchor(anchor);
     return !!entity && (entity.transform.x - a.x) ** 2 + (entity.transform.z - a.z) ** 2 <= (a.radius + slack) ** 2;
   }
   /** The active interact step whose ring the player stands in (an `E` press belongs to the objective: E19 QA1-01), or null. */
@@ -447,9 +449,9 @@ export class Mission {
   }
   /** Gate collision changes immediately; visual consumers react to gate.changed. */
   private gateWall(id: string) {
-    const a = this.def.anchors[this.def.gates[id].anchor],
+    const a = this.anchor(this.def.gates[id].anchor),
       insideAnchor = this.def.gates[id].insideAnchor,
-      inside = insideAnchor ? this.def.anchors[insideAnchor] : undefined;
+      inside = insideAnchor ? this.anchor(insideAnchor) : undefined;
     const alongX = !inside || Math.abs(inside.z - a.z) > Math.abs(inside.x - a.x);
     return { x: a.x, z: a.z, y: 1.2, halfX: alongX ? a.radius : 0.2, halfY: 1.2, halfZ: alongX ? 0.2 : a.radius };
   }
@@ -475,7 +477,7 @@ export class Mission {
   }
   /** Keep gate state, collision and checkpoint restoration on the existing mission gate path. */
   setGate(id: string, open: boolean): void {
-    const door = this.def.anchors[this.def.gates[id].anchor];
+    const door = this.anchor(this.def.gates[id].anchor);
     const wall = this.gateWall(id),
       courier = this.world.entities.get(1)!,
       player = courier.transform;
@@ -488,7 +490,7 @@ export class Mission {
         radius = actorRadius(courier);
       if (Math.abs(player[axis] - wall[axis]) < half + radius + 0.02 && Math.abs(player[other] - wall[other]) < width + radius) {
         const insideAnchor = this.def.gates[id].insideAnchor;
-        const trigger = insideAnchor ? this.def.anchors[insideAnchor] : undefined;
+        const trigger = insideAnchor ? this.anchor(insideAnchor) : undefined;
         const side = Math.sign(player[axis] - wall[axis]) || Math.sign((trigger?.[axis] ?? wall[axis]) - wall[axis]);
         const at = { ...player, [axis]: wall[axis] + side * (half + radius + 0.02) };
         at.y = 0.7 + (this.world.systems.districts?.groundHeight(at.x, at.z) ?? 0);
@@ -584,9 +586,14 @@ export class Mission {
   setMarker(anchor: string | null): void {
     this.state.marker = anchor;
   }
+  /** Current location for an authored or runtime mission anchor. */
+  anchor(name: string): Anchor {
+    return (this.state ? this.state.runtimeAnchors : this.anchorsBeforeState)?.[name] ?? this.def.anchors[name];
+  }
   /** Places (or replaces) a named runtime anchor that a marker, ring or checkpoint reads by name. */
   placeAnchor(name: string, at: Anchor): void {
-    this.def.anchors[name] = at;
+    if (this.state) (this.state.runtimeAnchors ??= {})[name] = at;
+    else this.anchorsBeforeState[name] = at;
   }
   /** Story-triggered checkpoint: captured at tick end after spawns; an explicit anchor sets the respawn position without teleporting. */
   requestCheckpoint(id: string, anchor?: { x: number; z: number }): void {

@@ -417,7 +417,6 @@ export class CrowdView extends CrowdState {
         !e.combat ||
         e.hidden ||
         e.infected?.hidden ||
-        !!infectedTraits(e.archetype)?.flock ||
         e.corpse ||
         (keepsLook(e) && !assetView(e.appearance?.asset)?.roleModel)
       )
@@ -544,17 +543,13 @@ export class CrowdView extends CrowdState {
     const animal = this.services.figures.animalClip(figure, pick, state, clip.clip, clip.heavy);
     const phase = this.services.figures.figurePhase(figure, pick, state, clip, animal);
     const place = this.services.figures.figurePlace(figure, pick, state, animal, phase, alpha);
-    const flock = !!infectedTraits(e.archetype)?.flock;
-    if (flock) this.services.figures.drawFlock(figure, pick, state, animal, phase, place);
-    else if (!this.services.figures.drawBody(figure, distance, ashProgress, pick, state, clip, animal, phase, place)) return;
-    if (!flock) {
-      this.transform.makeTranslation(
-        e.transform.x,
-        (this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
-        e.transform.z,
-      );
-      this.shadows.setMatrixAt(this.shadows.count++, this.transform);
-    }
+    if (!this.services.figures.drawBody(figure, distance, ashProgress, pick, state, clip, animal, phase, place)) return;
+    this.transform.makeTranslation(
+      e.transform.x,
+      (this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
+      e.transform.z,
+    );
+    this.shadows.setMatrixAt(this.shadows.count++, this.transform);
   }
   /** A nailed (pinned) infected shows the nail in its chest. */
   private drawPin(e: EntitySnapshot): void {

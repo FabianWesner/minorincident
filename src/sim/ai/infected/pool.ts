@@ -1,7 +1,7 @@
 /**
  * Pool and spawn: prewarmed infected records, spawn validation and admission, release back to the pool and
  * settling dead bodies into corpses. Pooled records are reset in place (no allocation per spawn).
- * Context (`PoolContext`): active, counters, director, hooks, humanPerception, humanSpawns, nav, perches, pool, rules,
+ * Context (`PoolContext`): active, counters, director, hooks, humanPerception, humanSpawns, nav, pool, rules,
  * world; plus what awareness.ts, humanBrain.ts need.
  */
 import { spawnAdmission } from '../../population/spawnQuotas';
@@ -19,7 +19,7 @@ export type { InfectedSpawn } from '../types';
 import { initHumanBrain, type HumanBrainContext } from './humanBrain';
 import { perceive, type AwarenessContext } from './awareness';
 import type { InfectedSystem } from './InfectedSystem';
-import { dHypot, dCos, dSin } from '../../../core/deterministicMath';
+import { dHypot } from '../../../core/deterministicMath';
 import { dropPath } from '../../steering/route';
 
 export type PoolContext = Pick<
@@ -32,7 +32,6 @@ export type PoolContext = Pick<
   | 'humanSpawns'
   | 'nav'
   | 'paths'
-  | 'perches'
   | 'pool'
   | 'population'
   | 'rules'
@@ -89,10 +88,6 @@ export function pooledInfected(): EntitySnapshot {
     detached: false,
     pack: 0,
     packIndex: 0,
-    birds: 0,
-    birdPositions: new Array(60).fill(0),
-    birdAlive: new Array(20).fill(0),
-    scatterUntil: 0,
     variant: '',
     path: [],
     pathIndex: 0,
@@ -117,25 +112,6 @@ export function pooledInfected(): EntitySnapshot {
     combat: { radius: 0.35, armor: 0, shield: false, staggerUntil: 0, attacking: false, damageMultiplier: 1, statuses: [] },
   };
 }
-/** The director validates the same authored perch that spawn will use. */
-export function perchFor(
-  sys: PoolContext,
-  id: string,
-  position: { x: number; z: number },
-  perched?: boolean,
-): { x: number; z: number; y: number } | undefined {
-  if (!infectedTraits(id)?.percher || perched === false) return;
-  let closest: { x: number; z: number; y: number } | undefined,
-    distance = Infinity;
-  for (const point of sys.perches) {
-    const d = dHypot(point.x - position.x, point.z - position.z);
-    if (d < distance) {
-      distance = d;
-      closest = point;
-    }
-  }
-  return closest;
-}
 /** A conversion borrows the initialized record, then admits its existing
  * actor ID in Outbreak.rise; the temporary ID never needs a second position. */
 export function spawn(
@@ -151,8 +127,6 @@ export function spawn(
   if (isCorgiModel(id) || isCorgiModel(opts.variant)) throw new RangeError('The corgi is never an infected spawn');
   infectedDef(id); // throws on an unknown archetype before any other check
   spawnAdmission(sys.world, id, opts, 'make');
-  const perch = perchFor(sys, id, position, opts.perched);
-  if (perch) position = perch;
   checkSpawnSlot(sys, id, position, opts);
   const entity = sys.pool.pop();
   if (!entity) throw new Error('Infected pool exhausted');
@@ -161,7 +135,7 @@ export function spawn(
   entity.locomotion = motionResponse();
   // The new identity first: the human brain draws its speed and reaction from the agent's own key and stream.
   sys.world.entities.agentKeys.assign(entity, 'infected', sys.world.seed);
-  initRecord(sys, entity, id, position, perch, opts);
+  initRecord(sys, entity, id, position, opts);
   sys.world.entities.adopt(entity);
   assignLook(sys, entity, id, position, opts);
   sys.active.push(entity);
@@ -183,11 +157,7 @@ export function spawn(
 /** A level counts successful human emergences (turned officers and civilians too): every Nth is a sprinter. */
 function checkSpawnSlot(sys: PoolContext, id: string, position: { x: number; z: number }, opts: InfectedSpawn): void {
   if (opts.yaw !== undefined && !Number.isFinite(opts.yaw)) throw new RangeError('Invalid infected facing');
-  const flock = !!infectedTraits(id)?.flock;
-  if (flock && opts.birds !== undefined && (!Number.isInteger(opts.birds) || opts.birds < 1 || opts.birds > 20))
-    throw new RangeError('A flock contains 1–20 birds');
-  const weight = flock ? (opts.birds ?? 20) * 0.25 : 1;
-  if (sys.population.room('ceiling') < weight) throw new Error('Infected concurrency cap reached');
+  if (sys.population.room('ceiling') < 1) throw new Error('Infected concurrency cap reached');
   if (!Number.isFinite(position.x) || !Number.isFinite(position.z) || (!opts.offNav && sys.nav.cell(position.x, position.z) < 0))
     throw new RangeError('Infected spawn inside collider or outside grid');
 }
@@ -197,7 +167,6 @@ function initRecord(
   entity: EntitySnapshot,
   id: string,
   position: { x: number; y?: number; z: number },
-  perch: { y: number } | undefined,
   opts: InfectedSpawn,
 ): void {
   const def = infectedDef(id);
@@ -211,7 +180,7 @@ function initRecord(
       ? sys.world.systems.districts?.groundHeight(position.x, position.z)
       : sys.world.systems.districts?.supportBelow(position.x, position.z, position.y - 0.7);
   Object.assign(entity.transform, position);
-  entity.transform.y = perch?.y ?? 0.7 + (floor ?? 0);
+  entity.transform.y = 0.7 + (floor ?? 0);
   entity.transform.yaw = opts.yaw ?? 0;
   Object.assign(entity.combat!, {
     radius: def.radius,
@@ -236,7 +205,7 @@ function initRecord(
     cooldown: 0,
     attackId: 0,
     special: def.special,
-    hidden: !!def.percher,
+    hidden: false,
     deadAt: -1,
     recoverAt: -1,
     downedAt: undefined,
@@ -247,8 +216,6 @@ function initRecord(
     detached: false,
     pack: opts.pack ?? 0,
     packIndex: opts.packIndex ?? 0,
-    birds: def.flock ? (opts.birds ?? 20) : 0,
-    scatterUntil: 0,
     variant: opts.variant ?? id,
     pathIndex: 0,
     goal: -1,
@@ -258,16 +225,9 @@ function initRecord(
     grabUntil: 0,
     grabX: 0,
     grabZ: 0,
-    perched: opts.perched ?? !!def.percher,
+    perched: opts.perched ?? false,
   });
   dropPath(entity.infected!);
-  for (let bird = 0; bird < 20; bird++) {
-    entity.infected!.birdAlive[bird] = Number(bird < entity.infected!.birds);
-    entity.infected!.birdPositions[bird * 3] = position.x + dCos(bird * 2.399963) * 2;
-    entity.infected!.birdPositions[bird * 3 + 1] = 3;
-    entity.infected!.birdPositions[bird * 3 + 2] = position.z + dSin(bird * 2.399963) * 2;
-  }
-  if (def.flock) entity.health.current = entity.health.max = entity.infected!.birds * INFECTED_TOUGHNESS;
   if (sys.humanPerception && def.special === 'lunge') initHumanBrain(sys, entity, opts.tier ?? humanSpeedTier(entity.infected!.variant));
   else delete entity.infected!.human;
 }

@@ -6,6 +6,7 @@ import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { emitBlocker } from '../../sim/missions/kit/blockers';
+import { blockerIds, gunfireEventBase } from './ids';
 import { snapToClear } from '../../core/findClear';
 import type { L5State } from './state';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -90,7 +91,7 @@ export class LevelFiveAftermath {
   }
   private shutterNavigation(blocked: boolean): void {
     const door = this.anchor('l5-metro-shutter');
-    emitBlocker(this.world, 900_600, blocked, { x: door.x, y: 1.2, z: door.z, halfX: door.radius, halfY: 1.2, halfZ: 0.2 });
+    emitBlocker(this.world, blockerIds.exit, blocked, { x: door.x, y: 1.2, z: door.z, halfX: door.radius, halfY: 1.2, halfZ: 0.2 });
   }
 
   // ---------------------------------------------------------------------------------------------------------- setup
@@ -749,7 +750,7 @@ export class LevelFiveAftermath {
     const s = this.mission.state.l5,
       world = this.world;
     if (!s || !world.systems.infected) return;
-    emitGunfire(world, s.lastShot, 1, at, { idBase: 500_000, radius, minGapS: 0.5, holdS: 6, slot: 0 });
+    emitGunfire(world, s.lastShot, 1, at, { idBase: gunfireEventBase, radius, minGapS: 0.5, holdS: 6, slot: 0 });
   }
 
   // ---------------------------------------------------------------------------------------------------------- tick

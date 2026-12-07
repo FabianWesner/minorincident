@@ -9,7 +9,6 @@ const arena: ScenarioDefinition = {
 };
 export const infectedScenarios: Record<string, ScenarioDefinition> = {
   'horde-arena': arena,
-  'animal-lab': { ...arena, name: 'animal-lab', perches: [{ x: 5.1, z: 0, y: 2.2 }] },
   'horde-readability': { ...arena, name: 'horde-readability' },
   /** E32 L10-S3 Mega Alpha pursuit course: a long open strip; tests add walls and a residency boundary. */
   'mega-course': { ...arena, name: 'mega-course', ground: { width: 420, depth: 120 } },

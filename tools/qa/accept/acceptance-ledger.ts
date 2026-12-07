@@ -214,7 +214,7 @@ export class AcceptanceLedger {
     // displayed destination by that authored anchor (object identity, never a position match), so
     // each displayed destination is checked for being fixed while it is shown. Mutated or freshly
     // computed anchors (L8 l8-route, L9 crash-approach) keep the state-marker key.
-    const own = s.marker ? m.def.anchors[s.marker] : undefined;
+    const own = s.marker ? m.anchor(s.marker) : undefined;
     const shownAnchor =
       anchor && s.marker && anchor !== own ? Object.entries(m.def.anchors).find(([, value]) => value === anchor)?.[0] : undefined;
     const key = shownAnchor ? `${s.marker}@${shownAnchor}` : s.marker,

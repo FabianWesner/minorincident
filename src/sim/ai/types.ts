@@ -20,7 +20,6 @@ export interface InfectedSpawn {
   pack?: number;
   packIndex?: number;
   perched?: boolean;
-  birds?: number;
   /** Speed tier; derived from the variant when omitted. */ tier?: import('../../data/infected').InfectedSpeedTier;
   /** E32 Mega Alpha introduced in a non-resident region (no loaded nav to validate against). */ offNav?: boolean;
 }
@@ -54,8 +53,8 @@ export interface InfectedState extends RouteState {
     | 'stagger'
     | 'dead'
     | 'migration'
-    | 'scatter'
     | 'search'
+    | 'scatter'
     | 'attracted'
     | 'bite';
   /** `landingHeld`: ticks spent at the top of the arc waiting for an occupied landing to clear. */
@@ -107,15 +106,8 @@ export interface InfectedState extends RouteState {
   reviveUsed: boolean;
   legLost: boolean;
   detached: boolean;
-  birdMotion?: import('../../core/MotionResponse').MotionResponse[];
-  birdVertical?: import('../../core/MotionResponse').MotionResponse[];
   pack: number;
   packIndex: number;
-  birds: number;
-  birdPositions: number[];
-  birdAlive: number[];
-  scatterUntil: number;
-  birdDeadMask?: number;
   /** Scheduled civilians retain their exact silhouette and clothes after turning. */
   model?: string;
   variant: string;
@@ -148,7 +140,7 @@ export interface InfectedSpecialAttack {
   target: { id: number; x: number; z: number };
   area: { x: number; z: number; radius: number; dx: number; dz: number };
   hitIds: number[];
-  /** Existing herd/flock participants; followers keep their own cooldown and attack id. */
+  /** Existing herd participants; followers keep their own cooldown and attack id. */
   members?: number[];
   leaderId?: number;
   impactTick?: number;
