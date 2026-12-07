@@ -62,7 +62,7 @@ function stored(save: CampaignSave): string {
 const manifest: {
   label: string;
   level: CampaignSave['unlockedLevel'];
-  completed: CampaignSave['completedLevels'];
+  completed: CampaignSave['completedThrough'];
   kind: string;
   bytes: number;
   storedChars?: number;
@@ -76,7 +76,7 @@ function emit(label: string, save: CampaignSave, kind: string, extra: { tick?: n
   manifest.push({
     label,
     level: save.unlockedLevel,
-    completed: save.completedLevels,
+    completed: save.completedThrough,
     kind,
     bytes: bytes.length,
     storedChars: text.length,
@@ -86,7 +86,8 @@ function emit(label: string, save: CampaignSave, kind: string, extra: { tick?: n
 }
 
 if (what.has('campaign'))
-  for (const level of levelsAfter(firstLevel())) emit(`campaign-${level}-default`, preset(`${level}-default` as ProgressionPreset), 'campaign');
+  for (const level of levelsAfter(firstLevel()))
+    emit(`campaign-${level}-default`, preset(`${level}-default` as ProgressionPreset), 'campaign');
 
 const fixture = (
   label: string,
@@ -106,7 +107,7 @@ const fixture = (
     campaign,
     ...(resume ? { resume } : {}),
   } as QaFixture);
-  manifest.push({ label, level: campaign.unlockedLevel, completed: campaign.completedLevels, kind, bytes });
+  manifest.push({ label, level: campaign.unlockedLevel, completed: campaign.completedThrough, kind, bytes });
   console.log('fixture', path, bytes, 'B');
 };
 

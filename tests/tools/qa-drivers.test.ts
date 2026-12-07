@@ -191,9 +191,9 @@ test('playtest session: success only after real credits; an unresponsive rendere
   expect(needsZoomInput(1.52, 1.5)).toBe(false);
   expect(needsZoomInput(NaN, 1.5)).toBe(true);
   expect(needsZoomInput(1.53, 1.5)).toBe(true);
-  const done = { level: 'L10', phase: 'progression', creditsFinished: true, endingPhase: 'done', completedLevels: 10 };
+  const done = { level: 'L10', phase: 'progression', creditsFinished: true, endingPhase: 'done', completedThrough: 'L10' };
   expect(campaignEndingComplete(done)).toBe(true);
-  for (const partial of [{ creditsFinished: false }, { endingPhase: 'credits' }, { completedLevels: 9 }, { phase: 'playing' }])
+  for (const partial of [{ creditsFinished: false }, { endingPhase: 'credits' }, { completedThrough: 'L9' }, { phase: 'playing' }])
     expect(campaignEndingComplete({ ...done, ...partial })).toBe(false);
   for (const phase of ['playable', 'title', 'credits']) expect(campaignEndingWaiting(phase)).toBe(true);
   expect(campaignEndingWaiting('done')).toBe(false);

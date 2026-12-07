@@ -2,7 +2,7 @@ import { levelTool, levelToolValues } from '../../sim/level/levelTools';
 /** Scene Lab composition and fixed-frame stepping, exposing window.__SCENE__ for scripted QA scenes. */
 import { preparePresetLayouts } from '../../sim/level/prepareLevelLayouts';
 import { startCampaign } from '../../sim/progression/Campaign';
-import { levelAt, lastLevelNumber } from '../../sim/level/level';
+import { lastLevel } from '../../sim/level/level';
 import { assetUrl } from '../../render/assets/assetUrl';
 import type { Game } from '../../game/Game';
 import type { DistrictLayout } from '../../content/districts/types';
@@ -65,7 +65,9 @@ export class SceneLab extends LabState {
     this.resetProbes();
     // A scene that set a campaign must not leak it into the next scene: a later pickup save would write it against another world.
     this.game.campaign = null;
-    const authoredEncounter = levelToolValues('scene-encounter').map(owner => owner.id(spec)).find(id => id !== undefined);
+    const authoredEncounter = levelToolValues('scene-encounter')
+      .map(owner => owner.id(spec))
+      .find(id => id !== undefined);
     if (authoredEncounter) {
       const actors = levelToolValues('scene-encounter').flatMap(encounter => encounter.actors(authoredEncounter));
       if (!actors.length) throw new Error(`Unknown authored encounter: ${authoredEncounter}`);
@@ -110,7 +112,9 @@ export class SceneLab extends LabState {
     this.services.controls.applyCamera();
     if (this.fixtures.boom) this.game.view.labControls().staging.districts?.updateBoomGates(spec.armyBoom?.closed ? 0 : 1);
     if (spec.marketDoors)
-      this.game.view.labControls().staging.districts?.marketDoors(!!spec.marketDoors.open && spec.marketDoors.openAtFrame === undefined, true);
+      this.game.view
+        .labControls()
+        .staging.districts?.marketDoors(!!spec.marketDoors.open && spec.marketDoors.openAtFrame === undefined, true);
     // Prop triangles for the per-frame bone checks (LOD0 GLBs, cached by the registry across loads).
     await Promise.all([this.game.screenshotReady(), this.services.clipping.prepareClipping()]);
     if (spec.hud || spec.megaHud) {
@@ -122,7 +126,7 @@ export class SceneLab extends LabState {
     }
     if (spec.menuScreen) {
       this.game.ui.init(true);
-      this.game.campaign = startCampaign(levelAt(lastLevelNumber)!);
+      this.game.campaign = startCampaign(lastLevel());
       this.game.ui.show(spec.menuScreen);
     }
     this.services.sampling.calibrateSole();
@@ -378,17 +382,13 @@ export class SceneLab extends LabState {
   }
   /** Spawns the authored actors (cure-encounter actors move to a clear slot first). */
   private spawnActors(world: SimWorld, spec: SceneSpec): void {
-    const authoredEncounter = levelToolValues('scene-encounter').map(owner => owner.id(spec)).find(id => id !== undefined);
-    const encounter = authoredEncounter
-      ? levelToolValues('scene-encounter').find(e => e.actors(authoredEncounter).length)
-      : undefined;
+    const authoredEncounter = levelToolValues('scene-encounter')
+      .map(owner => owner.id(spec))
+      .find(id => id !== undefined);
+    const encounter = authoredEncounter ? levelToolValues('scene-encounter').find(e => e.actors(authoredEncounter).length) : undefined;
     spec.actors?.forEach((a, i) => {
       if (encounter && a.id?.startsWith(`${authoredEncounter}:`)) {
-        const at = encounter.place(
-          world.requireInfected().nav,
-          { x: a.at![0], z: a.at![1], archetype: a.archetype! },
-          authoredEncounter!,
-        );
+        const at = encounter.place(world.requireInfected().nav, { x: a.at![0], z: a.at![1], archetype: a.archetype! }, authoredEncounter!);
         if (!at) throw new Error(`No clear authored encounter slot: ${a.id}`);
         a = { ...a, at: [at.x, at.z] };
       }
@@ -428,8 +428,8 @@ export class SceneLab extends LabState {
       this.nextRenderFrame();
       if (this.fixtures.boom)
         this.game.view
-          .labControls().staging
-          .districts?.updateBoomGates(
+          .labControls()
+          .staging.districts?.updateBoomGates(
             this.spec?.armyBoom?.closed
               ? 0
               : this.fixtures.boomClosedAt
@@ -438,8 +438,8 @@ export class SceneLab extends LabState {
           );
       if (this.spec?.marketDoors)
         this.game.view
-          .labControls().staging
-          .districts?.marketDoors(
+          .labControls()
+          .staging.districts?.marketDoors(
             !!this.spec.marketDoors.open ||
               (this.spec.marketDoors.openAtFrame !== undefined && this.frame >= this.spec.marketDoors.openAtFrame),
           );

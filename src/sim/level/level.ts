@@ -1,4 +1,9 @@
-import type { AftermathLayout, LayoutGeometryStrategy, LayoutDecorationStrategy, LayoutBarricadeStrategy } from '../district/layoutGeometryStrategy';
+import type {
+  AftermathLayout,
+  LayoutGeometryStrategy,
+  LayoutDecorationStrategy,
+  LayoutBarricadeStrategy,
+} from '../district/layoutGeometryStrategy';
 import type { PlacementStrategy } from '../district/placementStrategy';
 import type {
   FollowerPlanStrategy,
@@ -47,18 +52,12 @@ export type LevelId = (typeof registeredLevelIds)[number];
 type LastRegisteredId = typeof registeredLevelIds extends readonly [...unknown[], infer Last extends LevelId] ? Last : never;
 declare const levelOrderBrand: unique symbol;
 /** Registry campaign order, distinct from a caller's arbitrary list of selected levels. */
-export type CampaignOrder<T extends readonly unknown[]> = Omit<T, 'indexOf' | 'findIndex' | 'lastIndexOf' | 'slice'> & { readonly [levelOrderBrand]: true };
-declare const levelNumberBrand: unique symbol;
-/** A campaign position that can only be obtained from a registered LevelId or the registry boundary. */
-export type LevelNumber = number & { readonly [levelNumberBrand]: true };
-// Test-only campaign-position perturbation used by the permanent fingerprint gate.
-const testEnvironment = (globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }).process?.env;
-const levelPositionOffset = Number(testEnvironment?.LEVEL_POSITION_OFFSET ?? 0);
-const levelOrderPadEnabled = testEnvironment?.LEVEL_ORDER_PAD === '1';
-// The sole runtime order source. The inert test entry participates in every order view.
-const orderedIds = (levelOrderPadEnabled ? ['LEVEL_ORDER_PAD', ...registeredLevelIds] : registeredLevelIds) as readonly LevelId[];
+export type CampaignOrder<T extends readonly unknown[]> = Omit<T, 'indexOf' | 'findIndex' | 'lastIndexOf' | 'slice'> & {
+  readonly [levelOrderBrand]: true;
+};
+const orderedIds: readonly LevelId[] = registeredLevelIds;
 export const levelIds = orderedIds as unknown as CampaignOrder<typeof registeredLevelIds>;
-/** Membership in the playable catalogue, independent of inert test entries in the order. */
+/** Membership in the registered campaign. */
 export function isLevelId(id: unknown): id is LevelId {
   return typeof id === 'string' && (registeredLevelIds as readonly string[]).includes(id);
 }
@@ -70,47 +69,26 @@ export function nextLevel(id: LevelId): LevelId | undefined {
 }
 /** The registered predecessor of an ID; undefined at the campaign's start. */
 export function previousLevel(id: LevelId): LevelId | undefined {
-  const previous = orderedIds[orderedIds.indexOf(id) - 1];
-  return isLevelId(previous) ? previous : undefined;
+  return orderedIds[orderedIds.indexOf(id) - 1];
+}
+/** Compare two registered ids in the private campaign order. */
+export function isAfter(a: LevelId, b: LevelId): boolean {
+  return orderedIds.indexOf(a) > orderedIds.indexOf(b);
+}
+export function isAtOrAfter(a: LevelId, b: LevelId): boolean {
+  return a === b || isAfter(a, b);
 }
 /** Levels after an entry in the registered campaign order. */
 export function levelsAfter(id: LevelId): CampaignOrder<readonly LevelId[]> {
   return orderedIds.slice(orderedIds.indexOf(id) + 1) as unknown as CampaignOrder<readonly LevelId[]>;
 }
-/** A level's campaign number (L1 → 1); the save keeps progress as numbers. */
-export function levelNumber(id: LevelId): LevelNumber {
-  return (orderedIds.indexOf(id) + 1 + levelPositionOffset) as LevelNumber;
-}
-/** The level with campaign number `n` (1 → L1); undefined outside the campaign. The save keeps progress as numbers. */
-export function levelAt(n: LevelNumber): LevelId | undefined {
-  const id = Number.isInteger(n) && n >= 1 + levelPositionOffset ? levelIds[n - 1 - levelPositionOffset] : undefined;
-  return isLevelId(id) ? id : undefined;
-}
-/** The campaign's last level number (the highest a save can unlock). */
-export const lastLevelNumber = levelNumber(lastLevel());
 /** The first registered campaign level. */
-export function firstLevel(): typeof registeredLevelIds[0] { return orderedIds.find(isLevelId)! as typeof registeredLevelIds[0]; }
+export function firstLevel(): (typeof registeredLevelIds)[0] {
+  return registeredLevelIds[0];
+}
 /** The final campaign level. */
 export function lastLevel(): LastRegisteredId {
   return levelIds[levelIds.length - 1]! as LastRegisteredId;
-}
-
-/** Progress boundary before any level has completed. */
-export const noCompletedLevels = 0 as LevelNumber;
-/** Validate an already-runtime campaign position without interpreting stored numbers. */
-export function runtimeLevelNumber(value: unknown): LevelNumber | undefined {
-  if (value === 0) return noCompletedLevels;
-  if (typeof value !== 'number' || !Number.isInteger(value)) return undefined;
-  const id = levelAt(value as LevelNumber);
-  return id === undefined ? undefined : levelNumber(id);
-}
-/** Adjacent progress boundaries, clamped to the campaign. Arithmetic never produces a public brand. */
-export function nextLevelNumber(value: LevelNumber): LevelNumber {
-  if (value === noCompletedLevels) return levelNumber(firstLevel());
-  return Math.min(lastLevelNumber, value + 1) as LevelNumber;
-}
-export function previousLevelNumber(value: LevelNumber): LevelNumber {
-  return value === levelNumber(firstLevel()) ? noCompletedLevels : Math.max(0, value - 1) as LevelNumber;
 }
 
 /** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package
@@ -223,27 +201,57 @@ export interface FollowerDefence {
  */
 export interface LevelSimHooks {
   /** Declared encounter hitResponse decision. */
-  hitResponse?(world: SimWorld, event: import('../combat/damagePolicy').DamagePolicyEvent): import('../combat/damagePolicy').DamagePolicyReply | undefined;
+  hitResponse?(
+    world: SimWorld,
+    event: import('../combat/damagePolicy').DamagePolicyEvent,
+  ): import('../combat/damagePolicy').DamagePolicyReply | undefined;
   /** Declared encounter hitAdmission decision. */
-  hitAdmission?(world: SimWorld, event: import('../combat/damagePolicy').DamagePolicyEvent): import('../combat/damagePolicy').DamagePolicyReply | undefined;
+  hitAdmission?(
+    world: SimWorld,
+    event: import('../combat/damagePolicy').DamagePolicyEvent,
+  ): import('../combat/damagePolicy').DamagePolicyReply | undefined;
   /** Declared encounter crowdImpact decision. */
-  crowdImpact?(world: SimWorld, event: import('../combat/damagePolicy').DamagePolicyEvent): import('../combat/damagePolicy').DamagePolicyReply | undefined;
+  crowdImpact?(
+    world: SimWorld,
+    event: import('../combat/damagePolicy').DamagePolicyEvent,
+  ): import('../combat/damagePolicy').DamagePolicyReply | undefined;
   /** Declared encounter lifecycle decision. */
-  lifecycle?(world: SimWorld, event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
+  lifecycle?(
+    world: SimWorld,
+    event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent,
+  ): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
   /** Declared encounter separation decision. */
-  separation?(world: SimWorld, event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
+  separation?(
+    world: SimWorld,
+    event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent,
+  ): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
   /** Declared encounter projectilePolicy decision. */
-  projectilePolicy?(world: SimWorld, event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
+  projectilePolicy?(
+    world: SimWorld,
+    event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent,
+  ): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
   /** Declared encounter specialPolicy decision. */
-  specialPolicy?(world: SimWorld, event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
+  specialPolicy?(
+    world: SimWorld,
+    event: import('../ai/infected/infectedPolicy').InfectedPolicyEvent,
+  ): import('../ai/infected/infectedPolicy').InfectedPolicyReply | undefined;
 
   /** Authored pursuit movement after ordinary close-range support acquisition. */
   actorPursuit?(world: SimWorld, entity: EntitySnapshot): boolean | undefined;
   /** Combat response data for an authored actor. */
-  actorCombat?(world: SimWorld, entity: EntitySnapshot): {
-    directScale: boolean; protectHit: boolean; heavyPoise: boolean; avoidHeavyReaction: boolean;
-    minimumReactionTicks: number; immunePin: boolean;
-  } | undefined;
+  actorCombat?(
+    world: SimWorld,
+    entity: EntitySnapshot,
+  ):
+    | {
+        directScale: boolean;
+        protectHit: boolean;
+        heavyPoise: boolean;
+        avoidHeavyReaction: boolean;
+        minimumReactionTicks: number;
+        immunePin: boolean;
+      }
+    | undefined;
   /** Layout preparation while the world assembles (before the world exists; keyed by the composition). */
   readonly layout?: LevelLayoutHooks;
   /** Story protection: 'untargeted' = the infected ignore the actor entirely (waiting story actors, dormant animals, a
@@ -311,9 +319,16 @@ export interface LevelInfectedHooks {
   /** Keep an encounter actor out of population retirement and slot yielding. */
   retainPopulationActor?(world: SimWorld, entity: EntitySnapshot): boolean;
   /** Object selection profile for an authored projectile source. */
-  projectileSelection?(world: SimWorld, entity: EntitySnapshot): {
-    readonly heavyObjects: boolean; readonly elevatedSight: boolean; readonly lightOnly: boolean;
-  } | undefined;
+  projectileSelection?(
+    world: SimWorld,
+    entity: EntitySnapshot,
+  ):
+    | {
+        readonly heavyObjects: boolean;
+        readonly elevatedSight: boolean;
+        readonly lightOnly: boolean;
+      }
+    | undefined;
   /** Exclude an authored encounter actor from a support call. */
   excludeSupportActor?(world: SimWorld, entity: EntitySnapshot): boolean;
   /** Damage authored for an encounter projectile, when it differs from the shared value. */

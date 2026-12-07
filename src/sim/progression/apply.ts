@@ -1,5 +1,5 @@
 import { isLevelId, levelPackage } from '../level/levelRegistry';
-import { levelAt, type LevelId } from '../level/level';
+import { type LevelId } from '../level/level';
 import { action, actionTraits, catalog } from '../../data/actions/catalog';
 import type { ActionDef } from '../../data/actions/schema';
 import type { SimWorld } from '../root/SimWorld';
@@ -12,7 +12,7 @@ export { restoreSelectedAction } from './selection';
 function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
   const m = modifiers(save),
     defs: Record<string, ActionDef> = {},
-    bottomlessRanged = !!levelPackage(levelAt(save.unlockedLevel))?.campaign.bottomlessRanged;
+    bottomlessRanged = !!levelPackage(save.unlockedLevel)?.campaign.bottomlessRanged;
   for (const original of Object.values(catalog)) {
     const d = structuredClone(original);
     if (d.bottomless || (bottomlessRanged && d.category === 'ranged' && !d.fuel)) {
@@ -48,7 +48,9 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
   const m = modifiers(save),
     player = world.systems.player;
   world.systems.progression = {
-    pickups: [], campaign: structuredClone(save), powerScore: powerScore(save),
+    pickups: [],
+    campaign: structuredClone(save),
+    powerScore: powerScore(save),
     arsenal: { apply: (add, remove) => transactArsenal(world, add, remove) },
     snapshot() {
       return {
@@ -67,7 +69,7 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
     world.systems.vehicles.progressionBoost = 1 + m.boost;
   }
   if (world.systems.combat) {
-    const startLevel = isLevelId(world.scenario) ? world.scenario : levelAt(save.unlockedLevel);
+    const startLevel = isLevelId(world.scenario) ? world.scenario : save.unlockedLevel;
     if (!startLevel) throw new RangeError(`Invalid campaign level ${save.unlockedLevel}`);
     const { size, LEFT, RIGHT } = campaignLoadout(save, startLevel);
     save.racks = { LEFT: [...LEFT], RIGHT: [...RIGHT] };
@@ -86,7 +88,10 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
   }
 }
 /** Materialize the authored start racks; carried weapons and save selection do not change a level's opening set. */
-export function campaignLoadout(save: Pick<CampaignSave, 'ownedActions' | 'racks'>, level: LevelId): { size: number; LEFT: string[]; RIGHT: string[] } {
+export function campaignLoadout(
+  save: Pick<CampaignSave, 'ownedActions' | 'racks'>,
+  level: LevelId,
+): { size: number; LEFT: string[]; RIGHT: string[] } {
   const campaign = levelPackage(level)?.campaign;
   if (!campaign) throw new RangeError(`Invalid campaign level ${level}`);
   const authored = campaign.startRack;

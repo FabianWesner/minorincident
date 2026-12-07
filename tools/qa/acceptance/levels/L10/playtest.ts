@@ -415,7 +415,7 @@ export async function finishCampaign(
         phase: m.phase,
         creditsFinished: !!m.states['credits-finished'],
         endingPhase: m.epilogue?.phase ?? null,
-        completedLevels: window.__SS__!.campaign.state()?.completedLevels ?? 0,
+        completedThrough: window.__SS__!.campaign.state()?.completedThrough ?? null,
       };
     });
     if (!campaignEndingComplete(ending) && campaignEndingWaiting(ending.endingPhase)) {
@@ -586,9 +586,7 @@ export async function consoleLandmark(
   const { page, ring, state, run, assist } = ctx;
   if (e.step === 'hold' && ring) state.console = { x: ring.x, z: ring.z };
   if (['mega', 'release'].includes(e.step ?? '') && !state.console) {
-    const console = await page.evaluate(
-      () => window.__SCENE__!.game.world.systems.missions!.def.anchors['cure-console'],
-    );
+    const console = await page.evaluate(() => window.__SCENE__!.game.world.systems.missions!.def.anchors['cure-console']);
     state.console = { x: console.x, z: console.z };
     run.assists++;
     assist('L10 remembered arena landmark after resume', { ...state.console, input: 'physical WASD; read-only map landmark' });

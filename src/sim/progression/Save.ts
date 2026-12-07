@@ -6,7 +6,8 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
-import { lastLevelNumber, levelAt, runtimeLevelNumber, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
+import { lastLevel, previousLevel, isAfter, isAtOrAfter, type LevelId, type CarriedActorView } from '../level/level';
+import { unlockedAfter } from './campaignBoundary';
 import { storedCampaign, runtimeCampaign } from './levelNumberCodec';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
@@ -32,10 +33,12 @@ export type SaveResult =
   | { status: 'ok'; save: CampaignSave; dropped?: string[] }
   | { status: 'error'; message: string };
 export const isSaveRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-export const isSaveStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every(s => typeof s === 'string') && new Set(v).size === v.length;
+export const isSaveStringArray = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every(s => typeof s === 'string') && new Set(v).size === v.length;
 /** Bounded carryover records preserve the people, rather than respawning replacements. */
 export function validCivilian(e: unknown): e is EntitySnapshot {
-  if (!isSaveRecord(e) || !isSaveRecord(e.transform) || !isSaveRecord(e.health) || !isSaveRecord(e.civilian) || !isSaveRecord(e.appearance)) return false;
+  if (!isSaveRecord(e) || !isSaveRecord(e.transform) || !isSaveRecord(e.health) || !isSaveRecord(e.civilian) || !isSaveRecord(e.appearance))
+    return false;
   const transform = e.transform;
   return (
     Number.isSafeInteger(e.id) &&
@@ -57,15 +60,22 @@ const renamedActions: Readonly<Record<string, string>> = { 'weapon.flashbang': '
 const renamed = (id: unknown): string | undefined => (typeof id === 'string' ? renamedActions[id] : undefined);
 /** No level grants an SMG or hunting rifle (the handgun is the only firearm) before the level named here (the hunting rifle is a
  * legitimate farm discovery from L10). Old saves hold `to` instead; the pending reward drops its retired weapon choice flag. */
-const retiredWeaponMigrations: Readonly<Record<string, { to: string; minimumUnlockedLevel?: number }>> = {
+const retiredWeaponMigrations: Readonly<Record<string, { to: string; minimumUnlockedLevel?: LevelId }>> = {
   'weapon.smg': { to: 'weapon.handgun' },
-  'weapon.hunting-rifle': { to: 'weapon.handgun', minimumUnlockedLevel: 10 },
+  'weapon.hunting-rifle': { to: 'weapon.handgun', minimumUnlockedLevel: lastLevel() },
 };
 function migrateRetiredWeapons(raw: unknown): unknown {
   if (!isSaveRecord(raw) || !Array.isArray(raw.ownedActions)) return raw;
   const retired = (id: unknown): string | undefined => {
     const legacy = Object.hasOwn(retiredWeaponMigrations, String(id)) ? retiredWeaponMigrations[String(id)] : undefined;
-    return legacy && !(legacy.minimumUnlockedLevel !== undefined && Number(raw.unlockedLevel) >= legacy.minimumUnlockedLevel) ? legacy.to : undefined;
+    return legacy &&
+      !(
+        legacy.minimumUnlockedLevel !== undefined &&
+        isLevelId(raw.unlockedLevel) &&
+        isAtOrAfter(raw.unlockedLevel, legacy.minimumUnlockedLevel)
+      )
+      ? legacy.to
+      : undefined;
   };
   const swap = (ids: unknown): unknown => (Array.isArray(ids) ? [...new Set(ids.map(id => renamed(id) ?? retired(id) ?? id))] : ids);
   const owned = swap(raw.ownedActions) as string[],
@@ -96,6 +106,11 @@ export function validTransport(raw: unknown): boolean {
     if (!isSaveRecord(e) || !isSaveRecord(e.transform) || !isSaveRecord(e.health)) return false;
     const transform = e.transform,
       health = e.health;
+    const view: CarriedActorView = {
+      archetype: typeof e.archetype === 'string' ? e.archetype : '',
+      health: { current: Number(health.current), max: Number(health.max) },
+      ...(isSaveRecord(e.vehicle) ? { vehicle: e.vehicle } : {}),
+    };
     return (
       Number.isSafeInteger(e.id) &&
       Number(e.id) > 0 &&
@@ -104,16 +119,7 @@ export function validTransport(raw: unknown): boolean {
       Number.isFinite(health.max) &&
       Number(health.max) > 0 &&
       (Number(health.current) > 0 ||
-        (Number(health.current) === 0 &&
-          levelPackages().reduce((allowed, p) => {
-            if (allowed) return true;
-            const view: CarriedActorView = {
-              archetype: typeof e.archetype === 'string' ? e.archetype : '',
-              health: { current: Number(health.current), max: Number(health.max) },
-              ...(isSaveRecord(e.vehicle) ? { vehicle: e.vehicle } : {}),
-            };
-            return p.campaign.admitsZeroHealthTransportActor?.(view) ?? false;
-          }, false))) &&
+        (Number(health.current) === 0 && levelPackages().some(p => p.campaign.admitsZeroHealthTransportActor?.(view) ?? false))) &&
       Number(health.current) <= Number(health.max)
     );
   };
@@ -320,7 +326,7 @@ export function migrate(raw: unknown): unknown {
     const resumeId = (resume as Record<string, unknown>).level;
     const level = isLevelId(resumeId)
       ? resumeId
-      : (resumableLevel(raw as unknown as CampaignSave) ?? levelAt(runtimeLevelNumber((raw as Record<string, unknown>).unlockedLevel)!));
+      : (resumableLevel(raw as unknown as CampaignSave) ?? (isLevelId(raw.unlockedLevel) ? raw.unlockedLevel : undefined));
     if (!level) throw new Error('Resume record has no owning level');
     resume = { ...(resume as Record<string, unknown>), level };
     raw = { ...raw, levelResume: resumeCodec(level).migrate(resume) };
@@ -333,12 +339,8 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     raw.version !== 3 ||
     !Number.isSafeInteger(raw.seed) ||
     !['female', 'male'].includes(String(raw.character)) ||
-    !Number.isInteger(raw.unlockedLevel) ||
-    Number(raw.unlockedLevel) < 1 ||
-    Number(raw.unlockedLevel) > lastLevelNumber ||
-    !Number.isInteger(raw.completedLevels) ||
-    Number(raw.completedLevels) < 0 ||
-    Number(raw.completedLevels) > lastLevelNumber
+    !isLevelId(raw.unlockedLevel) ||
+    !(raw.completedThrough === null || isLevelId(raw.completedThrough))
   )
     return false;
   if (raw.difficulty !== undefined && !['simple', 'hard'].includes(String(raw.difficulty))) return false;
@@ -361,12 +363,12 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     return false;
   if (
     !validRacks(save, save.racks, save.unlockedLevel, true) ||
-    save.upgrades.length !== rewardLevels().filter(n => n <= save.completedLevels).length * 2
+    save.upgrades.length !==
+      rewardLevels().filter(id => save.completedThrough !== null && isAtOrAfter(save.completedThrough, id)).length * 2
   )
     return false;
-  const expectedLevel = save.pending?.phase === 'unlock' || save.pending?.phase === 'cards'
-    ? nextLevelNumber(nextLevelNumber(save.completedLevels))
-    : nextLevelNumber(save.completedLevels);
+  const afterCompleted = unlockedAfter(save.completedThrough);
+  const expectedLevel = save.pending?.phase === 'unlock' || save.pending?.phase === 'cards' ? unlockedAfter(afterCompleted) : afterCompleted;
   if (save.unlockedLevel !== expectedLevel) return false;
   if (!validSettings(save) || !validProgressRecords(save)) return false;
   if (!levelPackages().every(p => (p.campaign.saveRecord?.valid(save) ?? true) && (p.campaign.validSave?.(save) ?? true))) return false;
@@ -426,8 +428,7 @@ function validProgressRecords(save: CampaignSave): boolean {
     const cleared = save.world.infectionCleared;
     if (
       !isSaveRecord(cleared) ||
-      !Number.isSafeInteger(cleared.level) ||
-      !levelAt(cleared.level) ||
+      !isLevelId(cleared.level) ||
       !Number.isSafeInteger(cleared.releasedAt) ||
       cleared.releasedAt < 0 ||
       (cleared.epilogueSeen !== undefined && typeof cleared.epilogueSeen !== 'boolean')
@@ -463,9 +464,7 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
         ([id, result]) =>
           !isLevelId(id) ||
           !isSaveRecord(result) ||
-          !missionStatKeys.map(key => result[key]).every(
-            value => typeof value === 'number' && Number.isFinite(value) && value >= 0,
-          ) ||
+          !missionStatKeys.map(key => result[key]).every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0) ||
           !isSaveStringArray(result.optionalObjectives),
       ))
   )
@@ -486,24 +485,24 @@ function validResultsAndUpgrades(save: CampaignSave): boolean {
 /** A pending unlock/cards/racks step matches the completed and unlocked levels. */
 function validPending(save: CampaignSave): boolean {
   const rewarded = rewardLevels();
-  if (rewarded.every(level => level < save.completedLevels) && save.pending) return false;
+  if (rewarded.every(level => save.completedThrough !== null && isAfter(save.completedThrough, level)) && save.pending) return false;
   if (save.pending) {
     const p = save.pending;
     if (
       !isSaveRecord(p) ||
-      !Number.isInteger(p.level) ||
+      !isLevelId(p.level) ||
       !rewarded.includes(p.level) ||
       !['unlock', 'cards', 'racks'].includes(p.phase) ||
       !isSaveStringArray(p.cards) ||
       p.cards.some(id => !Object.hasOwn(upgrades, id)) ||
-      previousLevelNumber(save.unlockedLevel) !== p.level
+      previousLevel(save.unlockedLevel) !== p.level
     )
       return false;
     if (p.phase === 'racks') {
-      if (save.completedLevels !== p.level || p.cards.length !== 3 || p.cards.filter(id => save.upgrades.includes(id)).length !== 2)
+      if (save.completedThrough !== p.level || p.cards.length !== 3 || p.cards.filter(id => save.upgrades.includes(id)).length !== 2)
         return false;
     } else if (
-      save.completedLevels !== previousLevelNumber(p.level) ||
+      save.completedThrough !== (previousLevel(p.level) ?? null) ||
       p.cards.length !== (p.phase === 'cards' ? 3 : 0) ||
       p.cards.some(id => !eligible(save, upgrades[id]))
     )

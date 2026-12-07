@@ -17,7 +17,6 @@ import { canonicalJson, stateHash } from '../../src/sim/world/stateHash';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { runLevel, type RunnerLevel } from './levels';
 import { loadLevel } from './load';
-import { firstLevel, levelNumber } from '../../src/sim/level/level';
 
 type Row = { tick: number; hash: string; full?: string };
 type Input = 'empty' | 'complete' | 'retry';
@@ -42,9 +41,7 @@ const { values } = parseArgs({
 
 const every = Number(values.every),
   seed = Number(values.seed);
-const expectedFirstPosition = 1 + Number(process.env.LEVEL_POSITION_OFFSET ?? 0) + Number(process.env.LEVEL_ORDER_PAD === '1');
-if (levelNumber(firstLevel()) !== expectedFirstPosition)
-  throw new Error(`Campaign perturbations did not reach the shared order: first level number is ${levelNumber(firstLevel())}, expected ${expectedFirstPosition}`);
+
 /** stateHash covers the core state; `full` digests every getState() key (level controllers, AI, pursuit) as well. */
 const row = (world: SimWorld): Row => {
   const state = world.getState();

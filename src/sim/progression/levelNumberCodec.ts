@@ -1,61 +1,57 @@
-import { levelAt, levelNumber, firstLevel, type LevelNumber } from '../level/level';
+import { levelIds, type LevelId } from '../level/level';
 
-type CampaignNumberFields = {
-  completedLevels: LevelNumber;
-  unlockedLevel: LevelNumber;
-  pending?: { level: LevelNumber };
-  world?: { infectionCleared?: { level: LevelNumber } };
+// Stable version-3 disk order. Runtime progression remains ids; this is the sole numeric boundary.
+const storedOrder: readonly LevelId[] = [...levelIds];
+type NumberFields = {
+  completedThrough: LevelId | null;
+  unlockedLevel: LevelId;
+  pending?: { level: LevelId };
+  world?: { infectionCleared?: { level: LevelId } };
 };
 
-/** Convert runtime campaign positions to stable persisted numbers at save boundaries. */
-export function writeLevelNumber(value: LevelNumber): number {
-  return value === noCompletedLevels ? 0 : value - positionOffset();
+export function storedLevel(id: LevelId): number {
+  return storedOrder.indexOf(id) + 1;
 }
-
-/** Stable campaign label used by Campaign's upgrade-offer RNG stream. */
-export function stableLevelKey(value: LevelNumber): string {
-  return levelAt(value)?.slice(1) ?? String(value);
+function runtimeLevel(value: unknown): LevelId | null | undefined {
+  if (value === 0) return null;
+  return Number.isInteger(value) && Number(value) >= 1 ? storedOrder[Number(value) - 1] : undefined;
 }
-
-/** Convert the stable persisted representation back to a runtime position. */
-function readStoredLevelNumber(value: unknown): LevelNumber | undefined {
-  if (value === 0) return 0 as LevelNumber;
-  if (!Number.isInteger(value) || Number(value) < 1) return undefined;
-  const runtime = (Number(value) + positionOffset()) as LevelNumber;
-  return levelAt(runtime) === undefined ? undefined : runtime;
-}
-
-/** Stable storage representation for every persisted campaign position. */
-export function storedCampaign<T>(save: T & CampaignNumberFields): T {
+export function storedCampaign<T>(save: T & NumberFields): T {
+  const rest = Object.fromEntries(
+    Object.entries(save).map(([key, value]) =>
+      key === 'completedThrough' ? ['completedLevels', value === null ? 0 : storedLevel(value as LevelId)] : [key, value],
+    ),
+  );
   return {
-    ...save,
-    completedLevels: writeLevelNumber(save.completedLevels),
-    unlockedLevel: writeLevelNumber(save.unlockedLevel),
-    ...(save.pending ? { pending: { ...save.pending, level: writeLevelNumber(save.pending.level) } } : {}),
-    ...(save.world?.infectionCleared ? {
-      world: { ...save.world, infectionCleared: { ...save.world.infectionCleared, level: writeLevelNumber(save.world.infectionCleared.level) } },
-    } : {}),
+    ...rest,
+    unlockedLevel: storedLevel(save.unlockedLevel),
+    ...(save.pending ? { pending: { ...save.pending, level: storedLevel(save.pending.level) } } : {}),
+    ...(save.world?.infectionCleared
+      ? {
+          world: {
+            ...save.world,
+            infectionCleared: { ...save.world.infectionCleared, level: storedLevel(save.world.infectionCleared.level) },
+          },
+        }
+      : {}),
   } as T;
 }
-
-/** Restore persisted campaign positions once, before level-owned save migrations run. */
 export function runtimeCampaign(record: Record<string, unknown>): Record<string, unknown> {
-  const world = record.world && typeof record.world === 'object' ? record.world as Record<string, unknown> : undefined;
-  const cleared = world?.infectionCleared && typeof world.infectionCleared === 'object'
-    ? world.infectionCleared as Record<string, unknown> : undefined;
+  const world = record.world && typeof record.world === 'object' ? (record.world as Record<string, unknown>) : undefined;
+  const pending = record.pending && typeof record.pending === 'object' ? (record.pending as Record<string, unknown>) : undefined;
+  const cleared =
+    world?.infectionCleared && typeof world.infectionCleared === 'object' ? (world.infectionCleared as Record<string, unknown>) : undefined;
+  const { completedLevels } = record;
+  const rest = Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [key === 'completedLevels' ? 'completedThrough' : key, value]),
+  );
+  const completedThrough = Object.hasOwn(record, 'completedThrough') ? record.completedThrough : runtimeLevel(completedLevels);
+  const unlockedLevel = runtimeLevel(record.unlockedLevel);
   return {
-    ...record,
-    completedLevels: readStoredLevelNumber(record.completedLevels) ?? record.completedLevels,
-    unlockedLevel: readStoredLevelNumber(record.unlockedLevel) ?? record.unlockedLevel,
-    ...(record.pending && typeof record.pending === 'object' ? {
-      pending: { ...(record.pending as Record<string, unknown>), level: readStoredLevelNumber((record.pending as Record<string, unknown>).level) ?? (record.pending as Record<string, unknown>).level },
-    } : {}),
-    ...(cleared ? { world: { ...world, infectionCleared: { ...cleared, level: readStoredLevelNumber(cleared.level) ?? cleared.level } } } : {}),
+    ...rest,
+    completedThrough: completedThrough === undefined ? completedLevels : completedThrough,
+    unlockedLevel: unlockedLevel ?? record.unlockedLevel,
+    ...(pending ? { pending: { ...pending, level: runtimeLevel(pending.level) ?? pending.level } } : {}),
+    ...(cleared ? { world: { ...world, infectionCleared: { ...cleared, level: runtimeLevel(cleared.level) ?? cleared.level } } } : {}),
   };
-}
-
-const noCompletedLevels = 0;
-
-function positionOffset(): number {
-  return levelNumber(firstLevel()) - 1;
 }

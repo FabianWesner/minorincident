@@ -6,7 +6,7 @@
     "entity-fields.test.ts": 1,
     "json-import-attributes.test.ts": 5,
     "level-browser-tools.test.ts": 0,
-    "level-no-self-id.test.ts": 839,
+    "level-no-self-id.test.ts": 527,
     "level-owned-reads.test.ts": 9,
     "level-rules-sentinels.test.ts": 1,
     "packages-and-cycles.test.ts": 57,
