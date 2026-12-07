@@ -62,8 +62,7 @@ type DeclaredMember = PackageMember | CampaignMember;
 type DeclaredValue<K extends DeclaredMember> = K extends CampaignMember
   ? LevelPackage['campaign'][K & keyof LevelPackage['campaign']]
   : K extends keyof LevelPackage ? LevelPackage[K] : never;
-type DeclaredSupplierResult<K extends DeclaredMember, P extends boolean> = P extends true ? LevelPackage : DeclaredValue<K>;
-export function declaredSupplier<K extends DeclaredMember, P extends boolean = false>(member: K, reader: LevelId, resolvePackage?: P): DeclaredSupplierResult<K, P> | undefined {
+export function declaredSupplier<K extends DeclaredMember>(member: K, reader: LevelId): DeclaredValue<K> | undefined {
   const packageSeam = levelSeams.packageMembers[member as PackageMember];
   const campaignMember = packageSeam === undefined;
   const seam = packageSeam ?? levelSeams.controllerContracts.LevelCampaign.memberOwners[member as CampaignMember];
@@ -75,6 +74,5 @@ export function declaredSupplier<K extends DeclaredMember, P extends boolean = f
   const owners: readonly number[] = seam.levels;
   const supplier = suppliers[0]!;
   if (!owners.some(owner => declaredLevel(owner) === levelNumber(supplier.id))) throw new Error(`Undeclared ${String(member)} supplier: ${supplier.id}`);
-  if (resolvePackage) return supplier as DeclaredSupplierResult<K, P>;
-  return (campaignMember ? supplier.campaign[member as keyof LevelPackage['campaign']] : supplier[member as keyof LevelPackage]) as DeclaredSupplierResult<K, P>;
+  return (campaignMember ? supplier.campaign[member as keyof LevelPackage['campaign']] : supplier[member as keyof LevelPackage]) as DeclaredValue<K>;
 }

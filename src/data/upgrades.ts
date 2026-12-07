@@ -25,6 +25,8 @@ export interface UpgradeDef {
   grant?: string;
   weapon?: string;
 }
+/** Tier-one prerequisite of every family; met unless a campaign package declares the family locked until its completion (`campaign.unlocksUpgradeFamilies`). */
+export const familyUnlockPrefix = 'family-unlock.';
 const families: { family: UpgradeFamily; title: string; description: string; modifiers: Partial<Modifiers>; actions?: string[] }[] = [
   { family: 'health', title: 'Extra endurance', description: '+30 maximum health', modifiers: { health: 30 } },
   { family: 'speed', title: 'Fleet feet', description: '+0.22 m/s movement speed', modifiers: { speed: 0.22 } },
@@ -79,7 +81,7 @@ for (const f of families)
       ...f,
       id: `upgrade.${f.family}.${tier}`,
       tier,
-      prerequisites: tier > 1 ? [`upgrade.${f.family}.${tier - 1}`] : f.family === 'vehicle' ? ['upgrade-family.vehicle'] : [],
+      prerequisites: tier > 1 ? [`upgrade.${f.family}.${tier - 1}`] : [`${familyUnlockPrefix}${f.family}`],
       actions: f.actions ?? [],
       visualTags: [f.family],
       ...(f.family === 'perk' ? { weapon: 'weapon.bat' } : {}),
@@ -117,7 +119,7 @@ for (const d of definitions) {
     !d.title ||
     !Number.isInteger(d.tier) ||
     d.tier < 1 ||
-    d.prerequisites.some(p => !upgrades[p] && !catalog[p] && p !== 'upgrade-family.vehicle') ||
+    d.prerequisites.some(p => !upgrades[p] && !catalog[p] && !p.startsWith(familyUnlockPrefix)) ||
     d.actions.some(a => !catalog[a]) ||
     Object.values(d.modifiers).some(n => !Number.isFinite(n) || n < 0)
   )

@@ -8,7 +8,6 @@ import { sandboxMissionId } from '../../src/core/ids';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
 
 test('Scene Lab assembly and sandbox scenarios have no campaign binding or effects', async () => {
-  expect(() => sandboxMissionId('L3')).toThrow(/Campaign level/);
   const world = new SimWorld();
   await world.init();
   try {
@@ -30,4 +29,11 @@ test('Scene Lab assembly and sandbox scenarios have no campaign binding or effec
     expect(levelPackage(sandboxMissionId('scene-lab'))).toBeUndefined();
     expect(levelPackage('L1')?.id).toBe('L1');
   } finally { world.dispose(); }
+});
+
+test('sandbox compositions never carry a campaign level id (sandboxMissionId stays registry-free in core)', async () => {
+  const { compositions } = await import('../../src/content/compositions');
+  const { isLevelId } = await import('../../src/sim/level/levelRegistry');
+  const leaked = Object.entries(compositions).filter(([key, composition]) => !isLevelId(key) && isLevelId(composition.id));
+  expect(leaked.map(([key]) => key)).toEqual([]);
 });

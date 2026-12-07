@@ -152,7 +152,7 @@ function assertCampaignMemberReaders(
   expect(
     Object.keys(contract.memberOwners).filter(member => 'readingLevels' in contract.memberOwners[member as keyof typeof contract.memberOwners]).sort(),
     'only declaredSupplier campaign members declare readers',
-  ).toEqual(['finaleContribution', 'unlocksUpgradeFamilies']);
+  ).toEqual(['finaleContribution']);
   expect(
     Object.keys(levelSeams.packageMembers).filter(member => 'readingLevels' in levelSeams.packageMembers[member as keyof typeof levelSeams.packageMembers]),
     'only declaredSupplier package members declare readers',
