@@ -237,8 +237,7 @@ export class LevelNineDriving {
       warmCell = nav.nearestCell(this.car.entity.transform.x, this.car.entity.transform.z, 0.35);
     if (warmCell < 0) throw new Error('L9 cast needs resident entry navigation');
     const warm = { x: nav.x(warmCell), z: nav.z(warmCell) };
-    // Standalone level starts use the surviving campaign keys; transferred
-    // occupants retain their identities and losses from the zoo.
+    // Standalone level starts use the surviving campaign keys; transferred occupants keep their identities and losses from the zoo.
     if (!w.systems.progression?.campaign?.transport)
       for (const [slot, def] of survivorRoster.entries()) {
         if (!(w.systems.progression?.campaign?.survivors ?? survivorRoster.map(r => r.key)).includes(def.key)) continue;
