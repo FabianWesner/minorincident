@@ -733,16 +733,29 @@ test('loadout: both sides keep independent aims, racks wrap both ways with a swi
     throwable.clearInput();
     const loadout = throwable.systems.combat!.runner.loadout,
       molotov = loadout.state.RIGHT.rack[0];
-    expect(molotov.charges).toBe(1);
+    expect(loadout.definition(molotov.id).charges).toBe(0);
+    expect(loadout.hasAmmo(molotov)).toBe(true);
     expect(loadout.current(loadout.state.selectedSide).id).toBe('weapon.molotov');
     step(throwable, 20);
     throwable.setInput({ aim: { x: 1, z: 0 }, right: { down: true, held: false, up: true } });
     step(throwable, 1);
     throwable.clearInput();
     expect(molotov.charges).toBe(0);
-    // PO 2026-11-19/20: a recharging throwable stays selected after its last charge (no switch back to melee).
+    // Repeated throws never consume a charge or switch the selected weapon.
     expect(loadout.current(loadout.state.selectedSide).id, `not back to ${previousWeapon}`).toBe('weapon.molotov');
+    for (let throwNo = 0; throwNo < 3; throwNo++) {
+      step(throwable, 20);
+      fire(throwable, 'RIGHT');
+      expect(loadout.current(loadout.state.selectedSide).id).toBe('weapon.molotov');
+      expect(loadout.hasAmmo(molotov)).toBe(true);
+    }
   }
+  const exhausted = new Loadout(['weapon.fire-axe'], ['weapon.shotgun']);
+  exhausted.state.RIGHT.rack[0].magazine = 1;
+  exhausted.input({ ...emptyInput(), selectorSide: 'RIGHT' }, 1);
+  exhausted.spend('RIGHT', 1, exhausted.definition('weapon.shotgun'), false);
+  expect(exhausted.hasAmmo(exhausted.current('RIGHT'))).toBe(false);
+  expect(exhausted.current(exhausted.state.selectedSide).id, 'empty weapon remains selected until an explicit switch').toBe('weapon.shotgun');
   const sameRack = await arena();
   equip(sameRack, ['weapon.fire-axe'], ['weapon.hunting-rifle', 'weapon.molotov']);
   const sameLoadout = sameRack.systems.combat!.runner.loadout;

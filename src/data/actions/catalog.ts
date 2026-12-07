@@ -330,6 +330,8 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
       fixtures['weapon.grenade'],
       {
         ...thrown('molotov', 90, 4.5, 0),
+        // PO 2026-12-01: no charge counter or recharge for the molotov.
+        charges: 0,
         splash: { radius: 4.5, falloff: 0.6 },
         knockback: 0,
         stagger: 0,

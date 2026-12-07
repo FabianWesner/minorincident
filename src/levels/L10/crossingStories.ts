@@ -13,8 +13,9 @@ import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
  * a car that left the road and still burns, an abandoned camp with its fire, an overrun military stop, a depot spill.
  *
  * Tall pieces are ordinary solids (static collider + nav footprint, so infected walk round them); small pieces are
- * render-only decor. Every footprint stays >= 7.5 m from the crossing line and >= 8 m from any road, detour or pursuit
- * shortcut centre line, 4 m from every encounter slot (both tiers), 8 m from medkits and anchors, 1 m from existing
+ * render-only decor except the camp's folding chairs, which use ordinary movable-prop physics. Every footprint stays
+ * >= 7.5 m from the crossing line and >= 8 m from any road, detour or pursuit shortcut centre line, 4 m from every
+ * encounter slot (both tiers), 8 m from medkits and anchors, 1 m from existing
  * placements, and out of the last 100 m before the console (the arena and its finale props).
  */
 export const cureCrossingLines: { theme: Theme; line: Point[] }[] = [
@@ -131,6 +132,7 @@ interface Piece {
   yaw: number;
   decay?: string;
   solid: boolean;
+  movable?: boolean;
   light?: 'camp' | 'wreckfire';
   fire?: [number, number];
 }
@@ -161,8 +163,8 @@ const bus: Story = rng => [
 const camp: Story = rng => [
   { asset: 'prop.tent', along: 0, out: 2.2, yaw: rng.next() * 6.28, solid: true },
   { asset: 'prop.crates', along: 3.8, out: 1.6, yaw: rng.next() * 6.28, solid: false, light: 'camp', fire: [-1.4, -1.6] },
-  { asset: 'prop.folding-chair', along: 1.2, out: -0.6, yaw: rng.next() * 6.28, solid: false },
-  { asset: 'prop.folding-chair', along: 3.6, out: -1, yaw: rng.next() * 6.28, solid: false },
+  { asset: 'prop.folding-chair', along: 1.2, out: -0.6, yaw: rng.next() * 6.28, solid: true, movable: true },
+  { asset: 'prop.folding-chair', along: 3.6, out: -1, yaw: rng.next() * 6.28, solid: true, movable: true },
   { asset: 'decay.dropped-belongings', along: -2.8, out: -0.2, yaw: rng.next() * 6.28, solid: false },
 ];
 /** An overrun army stop: a stalled truck or tank behind blown sandbags, a fire beside the sandbag stack. */
@@ -281,8 +283,8 @@ function crossingPlacement(id: string, piece: Piece, x: number, z: number, yaw: 
     maxTier: 6,
     allowRoad: false,
     lightGroup: 'decor',
-    decor: true,
-    fixed: true,
+    decor: !piece.movable,
+    fixed: !piece.movable,
     ...(piece.solid && crossingScenesBlock ? { decorSolid: true } : {}),
     ...(piece.decay ? { decay: piece.decay } : {}),
     visualAabb: { min: [x - hx, 0, z - hz], max: [x + hx, d.y, z + hz] },
