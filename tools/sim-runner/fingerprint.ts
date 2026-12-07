@@ -42,9 +42,9 @@ const { values } = parseArgs({
 
 const every = Number(values.every),
   seed = Number(values.seed);
-const positionOffset = Number(process.env.LEVEL_POSITION_OFFSET ?? 0);
-if (levelNumber(firstLevel()) !== 1 + positionOffset)
-  throw new Error(`LEVEL_POSITION_OFFSET did not reach campaign order: first level number is ${levelNumber(firstLevel())}, expected ${1 + positionOffset}`);
+const expectedFirstPosition = 1 + Number(process.env.LEVEL_POSITION_OFFSET ?? 0) + Number(process.env.LEVEL_ORDER_PAD === '1');
+if (levelNumber(firstLevel()) !== expectedFirstPosition)
+  throw new Error(`Campaign perturbations did not reach the shared order: first level number is ${levelNumber(firstLevel())}, expected ${expectedFirstPosition}`);
 /** stateHash covers the core state; `full` digests every getState() key (level controllers, AI, pursuit) as well. */
 const row = (world: SimWorld): Row => {
   const state = world.getState();
