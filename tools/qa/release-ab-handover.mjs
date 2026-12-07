@@ -1,6 +1,7 @@
 /** Existing campaign handover probe, with matching carried saves on both served artifacts. */
 import { resolve } from 'node:path';
-const targets = process.argv[2] ?? '2,3,4,5,6,7,8,9,10',
+import { firstLevel, levelsAfter } from '../../src/sim/level/level.ts';
+const targets = process.argv[2] ?? levelsAfter(firstLevel()).join(','),
   backend = process.argv[3] ?? 'webgpu';
 for (const [side, origin] of [
   ['prod', 'http://127.0.0.1:4902'],
