@@ -1,4 +1,5 @@
-import { readLevelNumber, writeLevelNumber, levelNumber, levelIds, levelsAfter, nextLevelNumber, type LevelId } from '../../src/sim/level/level';
+import { declaredLevel as readLevelNumber } from '../../src/sim/level/levelRegistry';
+import { levelNumber, levelIds, levelsAfter, nextLevelNumber, type LevelId } from '../../src/sim/level/level';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 // Save, load, Continue and the level handovers: one code path carries the courier's arsenal, upgrades and
 // world state through all ten levels. A regression here costs players their weapons (P1 10-20: "I lost the shotgun").
@@ -40,6 +41,16 @@ import { migrateL8Seam } from '../../src/levels/L8/saveRecord';
 import { commitCrossingHandover } from '../../src/levels/L9/crossingHandover';
 import { decodeSave, encodeSave, migrate, SaveStore, validTransport, validateSave } from '../../src/sim/progression/Save';
 import { migrateCureResume } from '../../src/levels/L10/cureSave';
+
+test('infection cleared campaign position uses the persisted-number codec', () => {
+  const save = newCampaign();
+  save.world = { infectionCleared: { level: levelNumber('L10'), releasedAt: 12, epilogueSeen: true } };
+  const stored = JSON.parse(encodeSave(save));
+  expect(stored.world.infectionCleared.level).toBe(10);
+  const result = decodeSave(JSON.stringify(stored));
+  expect(result.status).toBe('ok');
+  if (result.status === 'ok') expect(result.save.world?.infectionCleared?.level).toBe(levelNumber('L10'));
+});
 import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { l1Of } from '../../src/levels/L1/access';
 import { debugFlagEnabled } from '../../src/ui/debugFlag';
@@ -305,8 +316,14 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle] },
     { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
   ];
-  const expectedByLevel = new Map(levelIds.map((id, index) => [id, expected[index]] as const));
-  const expectedSidesByLevel = new Map(levelIds.map((id, index) => [id, expectedSides[index]] as const));
+  const expectedByLevel = new Map<LevelId, string[]>([
+    ['L1', expected[0]], ['L2', expected[1]], ['L3', expected[2]], ['L4', expected[3]], ['L5', expected[4]],
+    ['L6', expected[5]], ['L7', expected[6]], ['L8', expected[7]], ['L9', expected[8]], ['L10', expected[9]],
+  ]);
+  const expectedSidesByLevel = new Map<LevelId, (typeof expectedSides)[number]>([
+    ['L1', expectedSides[0]], ['L2', expectedSides[1]], ['L3', expectedSides[2]], ['L4', expectedSides[3]], ['L5', expectedSides[4]],
+    ['L6', expectedSides[5]], ['L7', expectedSides[6]], ['L8', expectedSides[7]], ['L9', expectedSides[8]], ['L10', expectedSides[9]],
+  ]);
   const pickups: Partial<Record<LevelId, string[]>> = {
     L1: [bat],
     L2: [l2WeaponPickup],
@@ -1026,7 +1043,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   expect(compact.startsWith('minor-incident.checkpoint1:')).toBe(true);
   const { levelResume, ...campaign } = cure;
   const { current, checkpoint: retry, ...view } = levelResume!;
-  const storedCampaign = { ...campaign, completedLevels: writeLevelNumber(campaign.completedLevels), unlockedLevel: writeLevelNumber(campaign.unlockedLevel) };
+  const storedCampaign = JSON.parse(encodeSave(campaign as CampaignSave));
   expect(compact).toBe(`minor-incident.checkpoint1:[${JSON.stringify(storedCampaign)},${JSON.stringify(view)},${JSON.stringify(current)}]`);
   expect(retry).toEqual(current);
   expect(store.load()).toEqual({ status: 'ok', save: cure });

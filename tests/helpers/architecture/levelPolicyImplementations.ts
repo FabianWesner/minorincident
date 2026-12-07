@@ -1,8 +1,9 @@
-import { levelAt, readLevelNumber } from '../../../src/sim/level/level';
 /** Level policy architecture measurements. Count actual rule values so defaults and data factories are included;
  * resolve hook symbols through TypeScript so imports, aliases, spreads and wrappers cannot hide a supplied method. */
 import ts from 'typescript';
 import { resolve } from 'node:path';
+import { declaredLevel as readLevelNumber } from '../../../src/sim/level/levelRegistry';
+import { levelAt } from '../../../src/sim/level/level';
 import { suppliesBehavior } from './hookBranches';
 import { architectureProgram } from './architectureProgram';
 import { levelIds } from '../../../src/sim/level/level';
@@ -147,8 +148,8 @@ export function levelHookImplementations(
   literalValues = new Map<string, Set<string>>(),
   identities = new Map<string, Set<string>>(),
 ): Map<string, Set<string>> {
-  const roots = levelIds.map(id => resolve(root, `src/levels/${id}/hooks.ts`));
-  const program = architectureProgram(root, [...roots, 'src/sim/level/level.ts']);
+  const roots = levelIds.map(id => ({ id, file: resolve(root, `src/levels/${id}/hooks.ts`) }));
+  const program = architectureProgram(root, [...roots.map(root => root.file), 'src/sim/level/level.ts']);
   const checker = program.getTypeChecker();
   const implementations = new Map<string, Set<string>>();
   const contracts = hookContracts(checker, program.getSourceFile(resolve(root, 'src/sim/level/level.ts')));
@@ -230,14 +231,13 @@ export function levelHookImplementations(
     }
   }
 
-  for (const [i, file] of roots.entries()) {
+  for (const { id, file } of roots) {
     const source = program.getSourceFile(file)!;
-    const name = `level${i + 1}Hooks`;
     const node = source.statements
       .flatMap(statement => (ts.isVariableStatement(statement) ? [...statement.declarationList.declarations] : []))
-      .find(item => ts.isIdentifier(item.name) && item.name.text === name);
-    if (!node?.initializer) throw new Error(`Missing ${name}`);
-    collect(node.initializer, '', levelAt(readLevelNumber(i + 1)!)!);
+      .find(item => ts.isIdentifier(item.name) && item.name.text.endsWith('Hooks'));
+    if (!node?.initializer) throw new Error(`Missing hooks for ${id}`);
+    collect(node.initializer, '', id);
   }
   return implementations;
 }

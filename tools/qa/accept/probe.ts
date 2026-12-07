@@ -1,5 +1,6 @@
+import { declaredLevel as readLevelNumber } from '../../../src/sim/level/levelRegistry';
 import { isLevelId } from '../../../src/sim/level/levelRegistry';
-import { levelAt, readLevelNumber } from '../../../src/sim/level/level';
+import { levelAt } from '../../../src/sim/level/level';
 import { levelQa } from '../acceptance/levels/registry';
 import type { FollowerPaceSeed } from '../threat/followerPace';
 import { createHash } from 'node:crypto';

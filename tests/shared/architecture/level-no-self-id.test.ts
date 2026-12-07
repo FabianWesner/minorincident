@@ -550,3 +550,45 @@ test('only the level installer may import levelRegistry anywhere under src/level
     expect(result.messages.some(message => message.ruleId === 'level/no-level-folder-position'), filePath).toBe(!filePath.endsWith('/install.ts'));
   }
 });
+
+test('round-25 campaign positions follow order provenance, with ordinary LevelId lists allowed', async () => {
+  const eslint = fixtureLint();
+  const module = path.resolve('src/sim/level/level');
+  const prelude = `import { levelIds, type LevelId } from '${module}';
+    declare const id: LevelId; const copied = [...levelIds];`;
+  const caught = [
+    'levelIds.indexOf(id) > 5', 'copied.findIndex(x => x === id) > 5',
+    'const [, , third] = levelIds;', 'const rank = new Map(levelIds.map((l, i) => [l, i])); rank.get(id)! > 5',
+    'levelIds.flatMap((l, i) => i > 5 ? [l] : [])',
+    'Array.prototype.indexOf.call(levelIds, id) > 5', 'Array.prototype.at.apply(levelIds, [5])',
+    'levelIds.keys().length',
+  ];
+  for (const expression of caught) {
+    const [result] = await eslint.lintText(`${prelude} ${expression}`, { filePath: 'src/sim/sharedFixture.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), expression).toBe(true);
+  }
+  const allowed = [
+    'declare const levels: LevelId[]; levels.length !== 1',
+    'declare const levels: LevelId[]; for (const [index] of levels.entries()) { index % 2; }',
+    'declare const levels: LevelId[]; levels.map((level, i) => `${i + 1}/${levels.length}`)',
+  ];
+  for (const expression of allowed) {
+    const [result] = await eslint.lintText(`${prelude} ${expression}`, { filePath: 'tools/qa/probe.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), expression).toBe(false);
+  }
+});
+
+test('round-25 persistence number codecs remain positional escape hatches', async () => {
+  const eslint = fixtureLint();
+  const codec = path.resolve('src/sim/progression/levelNumberCodec');
+  const level = path.resolve('src/sim/level/level');
+  const probes = [
+    'writeLevelNumber(save.completedLevels) >= 5', 'writeLevelNumber(levelNumber(id)) === 7',
+    'writeRuntimeLevelNumber(save.completedLevels) === 5', '[0,1,2,3,4,5,6,7,8,9,10][writeLevelNumber(levelNumber(id))]',
+  ];
+  for (const expression of probes) {
+    const code = `import { writeLevelNumber, writeRuntimeLevelNumber } from '${codec}'; import { levelNumber, type LevelId } from '${level}'; declare const id: LevelId; declare const save: { completedLevels: ReturnType<typeof levelNumber> }; ${expression};`;
+    const [result] = await eslint.lintText(code, { filePath: 'src/sim/sharedFixture.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), expression).toBe(true);
+  }
+});

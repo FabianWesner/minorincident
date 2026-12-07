@@ -1,4 +1,5 @@
-import { levelAt, readLevelNumber } from '../../../src/sim/level/level';
+import { declaredLevel as readLevelNumber } from '../../../src/sim/level/levelRegistry';
+import { levelAt } from '../../../src/sim/level/level';
 import { typedLevelMethodCalls } from '../../helpers/architecture/levelSeamSurfaceScanner';
 import { handRolledClaimSlots, typedPreparationEvents, typedPreparationHooks } from '../../helpers/architecture/levelSeamClaimScanner';
 import { typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners } from '../../helpers/architecture/levelSeamContractScanner';
@@ -134,7 +135,7 @@ test('declared scene references are specific, used and backed by their owner fil
     const foreign = /^L(10|[1-9])$/i.exec(scene.layout?.level ?? '')?.[1];
     if (foreign && Number(foreign) !== owner) {
       const declared = Object.values(levelSeams.sceneReferences).some(reference => reference.level === owner && reference.reads.includes(Number(foreign)));
-      expect(declared, `${file} foreign layout ${levelAt(readLevelNumber(foreign)!)} has a declared reader`).toBe(true);
+      expect(declared, `${file} foreign layout ${levelAt(readLevelNumber(Number(foreign))!)} has a declared reader`).toBe(true);
     }
   }
 });

@@ -1,6 +1,6 @@
 import '../../src/levels/install';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
-import { firstLevel, nextLevel, type LevelId } from '../../src/sim/level/level';
+import { levelIds, type LevelId } from '../../src/sim/level/level';
 import { levelScript } from './level-scripts';
 import { sessionCliOptions, readSessionCli, campaignLevelRange } from './level-scripts';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -52,27 +52,16 @@ const { values } = parseArgs({
   },
 });
 const range = (spec: string): LevelId[] => {
+  const all: readonly LevelId[] = [...levelIds];
   return spec.split(',').flatMap(part => {
     const [a, b] = part.split('-');
-    const end = b ?? a;
-    const levels: LevelId[] = [];
-    let level: LevelId | undefined = firstLevel();
-    while (level && level !== a) level = nextLevel(level);
-    while (level) {
-      levels.push(level);
-      if (level === end) return levels;
-      level = nextLevel(level);
-    }
-    throw new Error(`Bad level range ${part}`);
+    const i = all.findIndex(level => level === a),
+      j = all.findIndex(level => level === (b ?? a));
+    if (i < 0 || j < 0) throw new Error(`Bad level range ${part}`);
+    return all.slice(i, j + 1);
   });
 };
 const levels = range(values.levels!);
-const firstSelectedLevel = () => levels[Symbol.iterator]().next().value as LevelId | undefined;
-const onlySelectedLevel = () => {
-  const iterator = levels[Symbol.iterator]();
-  const first = iterator.next();
-  return first.done || !iterator.next().done ? undefined : first.value;
-};
 if (values['list-checkpoints']) {
   const { listCheckpoints } = await import('./list-checkpoints');
   console.log(JSON.stringify(await listCheckpoints(), null, 1));
@@ -82,7 +71,7 @@ const checkpointList = (values.checkpoints ?? values.checkpoint)
   ?.split(',')
   .map(x => x.trim())
   .filter(Boolean);
-if (checkpointList && (onlySelectedLevel() === undefined || (values.mode ?? 'campaign') !== 'campaign'))
+if (checkpointList && (levels.length !== 1 || (values.mode ?? 'campaign') !== 'campaign'))
   throw new Error('--checkpoint(s) requires a single-level campaign');
 const levelOptions = readSessionCli(values, levels);
 const quality = values.quality === 'high' ? 'high' : 'low';
@@ -95,7 +84,7 @@ const sessionSeconds = values['session-seconds'] === undefined ? undefined : Num
 if (checkpointList && sessionSeconds === undefined) throw new Error('--checkpoint(s) requires --session-seconds (60–480)');
 if (
   sessionSeconds !== undefined &&
-  (!Number.isFinite(sessionSeconds) || sessionSeconds < 60 || sessionSeconds > 480 || onlySelectedLevel() === undefined || mode !== 'campaign')
+  (!Number.isFinite(sessionSeconds) || sessionSeconds < 60 || sessionSeconds > 480 || levels.length !== 1 || mode !== 'campaign')
 )
   throw new Error('--session-seconds requires a single-level campaign and 60–480 seconds');
 const out = resolve(values.out ?? `test-results/playtest/${mode}-${quality}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}`);
@@ -177,7 +166,7 @@ const base = {
 try {
   if (checkpointList) {
     const { ensureSnapshots } = await import('./checkpoint-snapshots');
-    const snapshots = await ensureSnapshots(firstSelectedLevel()!, checkpointList);
+    const snapshots = await ensureSnapshots(levels[0], checkpointList);
     for (const [i, checkpoint] of checkpointList.entries()) {
       // One short mortal segment per checkpoint: the first run of the session, no handover into the next level.
       session({
@@ -199,21 +188,19 @@ try {
         levels,
         entry: segment
           ? 'continue'
-          : ((values.entry as SessionOptions['entry']) ?? (!levelPackage(firstSelectedLevel()!)?.campaign.preset ? 'new' : 'debug')),
+          : ((values.entry as SessionOptions['entry']) ?? (!levelPackage(levels[0])?.campaign.preset ? 'new' : 'debug')),
         stopAfterLevel: false,
         tag: segment ? `campaign-${segment + 1}` : 'campaign',
         sampleSeconds: sessionSeconds,
-        saveOnYield: sessionSeconds !== undefined && onlySelectedLevel() !== undefined && levelScript(firstSelectedLevel()!).ending.resumable,
+        saveOnYield: sessionSeconds !== undefined && levels.length === 1 && levelScript(levels[0]).ending.resumable,
       });
       if (!ok || sessionSeconds === undefined || runs.some(run => run.finished) || Date.now() >= deadline) break;
     }
-  } else {
-    let firstLevelOfSelection = true;
-    let previousFinished = false;
-    for (const level of levels) {
-      const resumed = !firstLevelOfSelection && previousFinished;
+  } else
+    for (const [i, level] of levels.entries()) {
+      const resumed = i > 0 && runs.some(r => r.level === levels[i - 1] && r.finished);
       const entry =
-        firstLevelOfSelection
+        i === 0
           ? !levelPackage(level)?.campaign.preset
             ? 'new'
             : ((values.entry as SessionOptions['entry']) ?? 'continue')
@@ -221,10 +208,7 @@ try {
             ? 'continue'
             : 'debug';
       session({ ...base, levels: [level], entry, stopAfterLevel: true, tag: `continue-${level}` });
-      previousFinished = runs.some(r => r.level === level && r.finished);
-      firstLevelOfSelection = false;
     }
-  }
 } finally {
   server?.kill();
 }
@@ -257,6 +241,6 @@ const summary = writePlaytestReport(out, {
 });
 if (!values['keep-profile']) rmSync(profile, { recursive: true, force: true });
 console.log(
-  `playtest ${mode}: ${runs.filter(r => r.finished).length} levels finished; issues ${JSON.stringify(summary.bySeverity)} → ${out}`,
+  `playtest ${mode}: ${runs.filter(r => r.finished).length}/${levels.length} levels finished; issues ${JSON.stringify(summary.bySeverity)} → ${out}`,
 );
-process.exit(sessionsOk && levels.every(level => runs.some(run => run.level === level && run.finished && !run.skipped.length)) ? 0 : 1);
+process.exit(sessionsOk && runs.filter(r => r.finished && !r.skipped.length).length === levels.length ? 0 : 1);

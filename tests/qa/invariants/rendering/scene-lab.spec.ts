@@ -121,12 +121,20 @@ async function measure(browser: Browser, origin: string, level: (typeof levels)[
   }
 }
 
-for (const level of levels)
+for (const [index, level] of levels.entries())
   test(`8 load time ${level}: level click → playable versus QA baseline, WebGPU low`, async ({ browser, baseURL }, info) => {
     test.setTimeout(240_000);
-    // Use the same candidate/baseline order and a fresh storage/cache context for every observation.
+    // Alternate order, with a fresh storage/cache context for every observation, using one browser.
     const results = new Map<string, Awaited<ReturnType<typeof measure>>>();
-    for (const [name, origin] of [['candidate', baseURL!], ['baseline', baseline]])
+    for (const [name, origin] of index % 2
+      ? [
+          ['baseline', baseline],
+          ['candidate', baseURL!],
+        ]
+      : [
+          ['candidate', baseURL!],
+          ['baseline', baseline],
+        ])
       results.set(name, await measure(browser, origin, level));
     const candidate = results.get('candidate')!,
       reference = results.get('baseline')!;

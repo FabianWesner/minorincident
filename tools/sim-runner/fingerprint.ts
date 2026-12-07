@@ -17,6 +17,7 @@ import { canonicalJson, stateHash } from '../../src/sim/world/stateHash';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { runLevel, type RunnerLevel } from './levels';
 import { loadLevel } from './load';
+import { firstLevel, levelNumber } from '../../src/sim/level/level';
 
 type Row = { tick: number; hash: string; full?: string };
 type Input = 'empty' | 'complete' | 'retry';
@@ -41,6 +42,9 @@ const { values } = parseArgs({
 
 const every = Number(values.every),
   seed = Number(values.seed);
+const positionOffset = Number(process.env.LEVEL_POSITION_OFFSET ?? 0);
+if (levelNumber(firstLevel()) !== 1 + positionOffset)
+  throw new Error(`LEVEL_POSITION_OFFSET did not reach campaign order: first level number is ${levelNumber(firstLevel())}, expected ${1 + positionOffset}`);
 /** stateHash covers the core state; `full` digests every getState() key (level controllers, AI, pursuit) as well. */
 const row = (world: SimWorld): Row => {
   const state = world.getState();

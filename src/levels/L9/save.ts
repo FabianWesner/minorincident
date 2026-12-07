@@ -71,7 +71,7 @@ function migrateCrash(raw: Record<string, unknown>): Record<string, unknown> {
   // Retired pre-finale breakdown saves retain their position, roster and zero durability.
   if (
     record(raw) &&
-    boundaryOf(raw, 'L9', 'stored') === 'entering' &&
+    boundaryOf(raw, 'L9') === 'entering' &&
     record(raw.l9Crash) &&
     record(raw.l9Crash.state) &&
     raw.l9Crash.state.phase === 'driving' &&
@@ -87,7 +87,7 @@ function migrateCrash(raw: Record<string, unknown>): Record<string, unknown> {
   }
   // S6 saves written after the crawl had no L10 transaction yet. Commit the same reset on load.
   // PO 2026-11-19: the reset is unarmed (fists); the axe joins the lost arsenal history.
-  if (record(raw) && boundaryOf(raw, 'L9', 'stored') === 'completed' && validCrash(raw.l9Crash) && strings(raw.ownedActions)) {
+  if (record(raw) && boundaryOf(raw, 'L9') === 'completed' && validCrash(raw.l9Crash) && strings(raw.ownedActions)) {
     const crash = raw.l9Crash as NonNullable<CampaignSave['l9Crash']>;
     if (crash.state.finished) {
       const transport = validTransport(raw.transport) ? (raw.transport as NonNullable<CampaignSave['transport']>) : null;
@@ -105,7 +105,7 @@ function migrateCrash(raw: Record<string, unknown>): Record<string, unknown> {
           shelteredPassengers: transport?.occupants.filter(e => e.id !== 1 && !e.companion) ?? [],
         },
       } as Record<string, unknown>;
-      completeThrough(out, 'L9', 'stored');
+      completeThrough(out, 'L9');
       delete out.l9Crash;
       delete out.transport;
       delete out.pending;

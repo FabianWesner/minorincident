@@ -6,7 +6,8 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
-import { lastLevelNumber, levelAt, readLevelNumber, writeLevelNumber, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
+import { lastLevelNumber, levelAt, levelIds, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
+import { readStoredLevelNumber as readLevelNumber, storedCampaign, runtimeCampaign } from './levelNumberCodec';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 import { missionStatKeys } from '../missions/types';
@@ -267,6 +268,7 @@ export function migrate(raw: unknown): unknown {
   }
   if (isSaveRecord(raw) && raw.version === 1) raw = { ...raw, version: 2 };
   if (isSaveRecord(raw) && raw.version === 2) raw = { ...raw, version: 3 };
+  if (isSaveRecord(raw)) raw = runtimeCampaign(raw, levelIds);
   raw = migrateRetiredWeapons(raw);
   for (const level of levelPackages()) {
     const own = level.campaign.saveRecord;
@@ -318,20 +320,10 @@ export function migrate(raw: unknown): unknown {
     const resumeId = (resume as Record<string, unknown>).level;
     const level = isLevelId(resumeId)
       ? resumeId
-      : (resumableLevel(raw as unknown as CampaignSave) ?? levelAt(readLevelNumber(Number((raw as Record<string, unknown>).unlockedLevel))!));
+      : (resumableLevel(raw as unknown as CampaignSave) ?? levelAt(readLevelNumber(Number((raw as Record<string, unknown>).unlockedLevel), levelIds)!));
     if (!level) throw new Error('Resume record has no owning level');
     resume = { ...(resume as Record<string, unknown>), level };
     raw = { ...raw, levelResume: resumeCodec(level).migrate(resume) };
-  }
-  if (isSaveRecord(raw)) {
-    raw = {
-      ...raw,
-      completedLevels: readLevelNumber(raw.completedLevels) ?? raw.completedLevels,
-      unlockedLevel: readLevelNumber(raw.unlockedLevel) ?? raw.unlockedLevel,
-      ...(isSaveRecord(raw.pending) && Number.isInteger(raw.pending.level)
-        ? { pending: { ...raw.pending, level: readLevelNumber(raw.pending.level) ?? raw.pending.level } }
-        : {}),
-    };
   }
   return raw;
 }
@@ -529,15 +521,7 @@ function checkpointRecord(save: CampaignSave): string | undefined {
   const { current, checkpoint, ...view } = levelResume;
   const snapshot = JSON.stringify(current);
   if (snapshot.length < 32768 || (current !== checkpoint && snapshot !== JSON.stringify(checkpoint))) return;
-  return `${checkpointPrefix}[${JSON.stringify(storedCampaign(campaign as CampaignSave))},${JSON.stringify(view)},${snapshot}]`;
-}
-function storedCampaign<T extends { completedLevels: CampaignSave['completedLevels']; unlockedLevel: CampaignSave['unlockedLevel']; pending?: CampaignSave['pending'] }>(save: T): T {
-  return {
-    ...save,
-    completedLevels: writeLevelNumber(save.completedLevels),
-    unlockedLevel: writeLevelNumber(save.unlockedLevel),
-    ...(save.pending ? { pending: { ...save.pending, level: writeLevelNumber(save.pending.level) } } : {}),
-  };
+  return `${checkpointPrefix}[${JSON.stringify(storedCampaign(campaign))},${JSON.stringify(view)},${snapshot}]`;
 }
 /** Keep small/legacy saves readable; full finale snapshots need lossless storage compression.
  * Binary strings are valid localStorage values and avoid base64's extra size. */

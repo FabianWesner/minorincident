@@ -215,6 +215,9 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
         };
       },
     },
+// A level package comparing its own level or mission-def id is redundant: it runs only for that package, and the
+// comparison invites copying the pattern into shared code. Keep `world.scenario` checks (a sandbox may run the
+// package's mission on another scenario).
 'no-self-id': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {

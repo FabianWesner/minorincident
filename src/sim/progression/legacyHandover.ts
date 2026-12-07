@@ -1,5 +1,5 @@
 import type { LevelId } from '../level/level';
-import { levelAt, readLevelNumber } from '../level/level';
+import { levelAt, runtimeLevelNumber } from '../level/level';
 
 /** Fold the legacy exit payload owned by one level into the single forward handover record. */
 export function foldLegacyHandover(raw: Record<string, unknown>, level: LevelId, legacyKey: string, ownsBoundary: boolean): Record<string, unknown> {
@@ -21,7 +21,8 @@ export function foldLegacyHandover(raw: Record<string, unknown>, level: LevelId,
 /** The shared legacy key was written at any forward campaign boundary. */
 export function foldSharedLegacyHandover(raw: Record<string, unknown>): Record<string, unknown> {
   const { handedOverSurvivors, ...migrated } = raw;
-  const from = levelAt(readLevelNumber(Number(raw.completedLevels))!);
+  const completed = runtimeLevelNumber(raw.completedLevels);
+  const from = completed === undefined ? undefined : levelAt(completed);
   if (raw.arrivingGroup === undefined && handedOverSurvivors !== undefined && from)
     migrated.arrivingGroup = { from, survivors: handedOverSurvivors };
   return migrated;
