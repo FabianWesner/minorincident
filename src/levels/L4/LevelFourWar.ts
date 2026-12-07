@@ -27,6 +27,7 @@ import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { L4Spectacle } from './L4Spectacle';
 import { L4ConvoyClearance } from './L4ConvoyClearance';
 import { respawnRule } from '../../sim/missions/Respawn';
+import { blockerIds, gunfireEventBases } from '../../sim/missions/idRanges';
 import { L4Collapse, freshDirector } from './L4Collapse';
 import type { Mission } from '../../sim/missions/Mission';
 import type { L4State } from './state';
@@ -47,8 +48,8 @@ import { streetReserve, reserveSlots, retireIdleForCollapse, spawnRoom, spawnHea
 import { insideRing, escapeWindow, inGap, outsidePerimeter, clearGap } from './war/line';
 import { burnCars, populateCollapse, emergeCollapse, descend, bar, cellarUpdate } from './war/collapse';
 
-export const NAV_CONVOY = 900_500,
-  NAV_GATE = 900_520;
+export const NAV_CONVOY = blockerIds.l4NavConvoy,
+  NAV_GATE = blockerIds.l4NavGate;
 export const WEAPONS: readonly L4Weapon[] = [
   'pistol',
   'hunting-rifle',
@@ -689,7 +690,7 @@ export class LevelFourWar {
     const s = this.mission.state.l4,
       world = this.world;
     if (!s || !world.systems.infected) return;
-    emitGunfire(world, s.lastShot, sourceId, at, { idBase: 400_000, radius, minGapS: 0.5, holdS: 6 });
+    emitGunfire(world, s.lastShot, sourceId, at, { idBase: gunfireEventBases.l4War, radius, minGapS: 0.5, holdS: 6 });
   }
   private hmgShot(sourceId: number): void {
     const s = this.mission.state.l4;

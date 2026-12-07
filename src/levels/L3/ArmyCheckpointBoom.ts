@@ -1,5 +1,6 @@
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { CoverWall } from '../../sim/combat/HitQuery';
+import { blockerIds } from '../../sim/missions/idRanges';
 
 /** The checkpoint kit's authored arm (hinge local -6, 1.18, 1.8). Used by L3 and Scene Lab. */
 export class ArmyCheckpointBoom {
@@ -18,7 +19,7 @@ export class ArmyCheckpointBoom {
       this.world.physics.removeBlocker(this.handle);
       this.handle = undefined;
     }
-    this.world.events.emit({ type: 'world.blocker.changed', tick: this.world.tick, id: 900_450, blocked: closed, wall: this.wall });
+    this.world.events.emit({ type: 'world.blocker.changed', tick: this.world.tick, id: blockerIds.l3L4Spectacle, blocked: closed, wall: this.wall });
   }
   /** Wait for every surviving human; do not drop the arm onto any body. */
   ready(ids: readonly number[]): boolean {

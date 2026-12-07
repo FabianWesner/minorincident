@@ -8,6 +8,7 @@ import type { HumanTarget } from '../../outbreak/types';
  * Callers outside src/sim/ai/infected use the methods (and the read-only grids, director and perception).
  */
 import { EventBus } from '../../../core/EventBus';
+import { blockerIds } from '../../missions/idRanges';
 import { ClaimPoint } from '../../core/ClaimPoint';
 import { concealedAt } from '../../targeting/concealment';
 import { onBeat } from '../../../core/agent';
@@ -467,7 +468,7 @@ export class InfectedSystem {
     const n = this.nav,
       rules = this.rules;
     const admission = (this.grids.admission = n.withClearance(rules.admissionClearanceM ?? n.clearance));
-    for (const [i, wall] of walls.entries()) admission.setBlocker(910_300 + i, wall, true);
+    for (const [i, wall] of walls.entries()) admission.setBlocker(blockerIds.infectedOnlyWalls + i, wall, true);
     this.navigation = new DistrictNavigation(
       {
         name: 'infected-admission',
@@ -483,7 +484,7 @@ export class InfectedSystem {
   /** Add a body-clearance grid for an encounter whose large actors need their own passages. */
   buildWideGrid(clearanceM: number): void {
     this.grids.wide = this.nav.withClearance(clearanceM);
-    for (const [i, wall] of (this.rules.infectedOnlyWalls ?? []).entries()) this.grids.wide.setBlocker(910_300 + i, wall, true);
+    for (const [i, wall] of (this.rules.infectedOnlyWalls ?? []).entries()) this.grids.wide.setBlocker(blockerIds.infectedOnlyWalls + i, wall, true);
     this.grids.applyWorldBlockers(this.world);
   }
 
