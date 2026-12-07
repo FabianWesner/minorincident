@@ -140,6 +140,34 @@ test('registry scanner rejects r20 reduce searches without a declaration', () =>
   }
 });
 
+test.each([
+  ['levelIds loop resolves packages', `for (const id of levelIds) { const p = levelPackage(id); if (p?.campaign.aftermathLayout) t = p; }`],
+  ['levelIds map then find', `levelIds.map(id => levelPackage(id)).find(p => p?.campaign.aftermathLayout)`],
+  ['held map/filter result indexed later', `const xs = levelPackages().map(p => p).filter(Boolean); return xs[0];`],
+  ['callback mutates outer array', `levelPackages().forEach(p => { if (p.campaign.aftermathLayout) out.push(p); }); out.at(-1);`],
+  ['loop writes outer property', `for (const p of levelPackages()) state.value = p.campaign.aftermathLayout;`],
+  ['loop mutates outer map', `for (const p of levelPackages()) state.set('value', p.campaign.aftermathLayout);`],
+  ['copied package collection captures outer property', `const packages = [...levelPackages()]; for (const p of packages) state.value = p.campaign.aftermathLayout;`],
+  ['passed package collection selects supplier', `function select(packages: ReturnType<typeof levelPackages>) { return packages.find(p => p.campaign.aftermathLayout); }`],
+  ['held filter result selected with at', `const packages = levelPackages().filter(p => p.campaign.aftermathLayout); return packages.at(-1);`],
+  ['loop compounds an outer write', `for (const p of levelPackages()) count += Number(!!p.campaign.aftermathLayout);`],
+  ['loop splices an outer array', `for (const p of levelPackages()) out.splice(0, 0, p.campaign.aftermathLayout);`],
+  ['loop assigns into outer object', `for (const p of levelPackages()) Object.assign(state, { value: p.campaign.aftermathLayout });`],
+])('registry scanner rejects newly covered shape: %s', (_name, expression) => {
+  const registryPath = resolve('src/sim/level/levelRegistry.ts');
+  const consumerPath = resolve('src/sim/new-registry-fixture.ts');
+  const sources = new Map([
+    [registryPath, `export type LevelId = 'L1'; export interface LevelPackage { id: LevelId; campaign: { aftermathLayout?: object } } export const levelIds: readonly LevelId[] = ['L1']; export function levelPackages() { return [] as Readonly<LevelPackage>[]; } export function levelPackage(id: LevelId) { return { id, campaign: {} } as Readonly<LevelPackage>; }`],
+    [consumerPath, `import { levelPackages, levelPackage, levelIds } from './level/levelRegistry'; let t: unknown; let count = 0; const out: unknown[] = []; const state = new Map<string, unknown>(); ${expression};`],
+  ]);
+  const host = ts.createCompilerHost({});
+  const original = host.getSourceFile.bind(host);
+  host.getSourceFile = (file, language, onError) => sources.has(file) ? ts.createSourceFile(file, sources.get(file)!, ts.ScriptTarget.Latest, true) : original(file, language, onError);
+  host.fileExists = file => sources.has(file) || ts.sys.fileExists(file);
+  const program = ts.createProgram([...sources.keys()], { types: [], lib: ['lib.es2022.d.ts'], allowJs: true, moduleResolution: ts.ModuleResolutionKind.Node10 }, host);
+  expect(registrySearchViolations(process.cwd(), program).some(violation => violation.startsWith(`${consumerPath}:`)), _name).toBe(true);
+});
+
 test.each(['levelPackages().find(pkg => pkg.campaign.finaleContribution)?.campaign.finaleContribution?.()', 'levelPackages().map(pkg => pkg.campaign.finaleContribution)', 'levelPackages().map(pkg => { const { finaleContribution } = pkg.campaign; return finaleContribution; })'])('Campaign cannot directly read a declared campaign supplier: %s', expression => {
   const registryPath = resolve('src/sim/level/levelRegistry.ts');
   const consumerPath = resolve('src/sim/progression/Campaign.ts');
