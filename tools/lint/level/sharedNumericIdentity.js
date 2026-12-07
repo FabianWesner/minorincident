@@ -3,7 +3,6 @@ import ts from 'typescript';
 import {
   isCampaignOrder,
   isLevelIdType,
-  isLevelNumber,
   missingTypeInfo,
   ownerLevel,
   registeredLevelIdValues,
@@ -15,22 +14,11 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
     meta: { type: 'problem', schema: [] },
     create: context => {
       const owner = ownerLevel(context.filename);
-      const sourceLevelFolder = context.filename.replaceAll('\\', '/').includes('/src/levels/');
-      if (context.filename.replaceAll('\\', '/').endsWith('/src/sim/progression/levelNumberCodec.ts')) return {};
       const services = context.sourceCode.parserServices;
       const program = services?.program;
       if (!program) return missingTypeInfo(context);
       const checker = program.getTypeChecker();
       const codecConsumers = new Set(['src/sim/progression/Save.ts', 'src/sim/progression/apply.ts']);
-      const codecCall = node => {
-        if (node?.type !== 'CallExpression') return false;
-        let symbol = checker.getSymbolAtLocation(typed(node.callee));
-        if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-        return (
-          symbol?.name === 'writeLevelNumber' &&
-          symbol?.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/progression/levelNumberCodec.ts'))
-        );
-      };
       const typed = node => node && services.esTreeNodeToTSNodeMap.get(node);
       const typeOf = node => typed(node) && checker.getTypeAtLocation(typed(node));
       const parts = type => typeParts(type).filter(part => !(part.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null)));
@@ -42,7 +30,6 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
             part.symbol?.name === 'LevelComposition' &&
             part.symbol.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/content/districts/types.ts')),
         );
-      const levelNumber = isLevelNumber;
       const pushedCopyCache = new Map();
       const ordered = (node, seen = new Set()) => {
         if (!node || seen.has(node)) return false;
@@ -201,7 +188,7 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
               const result = signature.getReturnType(),
                 element = result.getNumberIndexType();
               return (
-                (element && (levelId(element) || packageValue(element))) || levelId(result) || packageValue(result) || levelNumber(result)
+                (element && (levelId(element) || packageValue(element))) || levelId(result) || packageValue(result)
               );
             })
           );
@@ -263,7 +250,6 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
       const position = (node, seen = new Set()) => {
         if (!node || seen.has(node)) return false;
         seen.add(node);
-        if (codecCall(node)) return true;
         if (node.type === 'ChainExpression' || node.type === 'TSAsExpression' || node.type === 'TSNonNullExpression')
           return position(node.expression, seen);
         if (
@@ -331,7 +317,6 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
               return true;
           }
         }
-        if (levelNumber(typeOf(node))) return true;
         return node.type === 'BinaryExpression' && (position(node.left, seen) || position(node.right, seen));
       };
       const progress = node => position(node);
@@ -428,11 +413,25 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
         )
           report(node);
       };
+      const assertionErasesIdentity = node => {
+        const target = typed(node.typeAnnotation);
+        if (!target || ts.isTypeReferenceNode(target) && ts.isIdentifier(target.typeName) && target.typeName.text === 'const') return false;
+        const idType = idsSymbol && checker.getDeclaredTypeOfSymbol(idsSymbol);
+        const targetType = checker.getTypeAtLocation(target);
+        return !!idType && !(targetType.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Never)) &&
+          checker.isTypeAssignableTo(targetType, idType) && checker.isTypeAssignableTo(idType, targetType);
+      };
       return {
         ImportDeclaration: checkCodecImport,
         ImportExpression: checkCodecImport,
         ExportNamedDeclaration: checkCodecImport,
         ExportAllDeclaration: checkCodecImport,
+        TSAsExpression(node) {
+          if (assertionErasesIdentity(node)) report(node);
+        },
+        TSTypeAssertion(node) {
+          if (assertionErasesIdentity(node)) report(node);
+        },
         CallExpression(node) {
           const result = typeOf(node),
             args = node.arguments;
@@ -456,7 +455,6 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
             ].includes(node.callee.property?.name)
           )
             report(node);
-          if (codecCall(node)) report(node);
           if (node.callee.type === 'MemberExpression' && ordered(node.callee.object)) {
             for (const callback of args.filter(
               argument => argument.type === 'ArrowFunctionExpression' || argument.type === 'FunctionExpression',
@@ -476,14 +474,12 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
             report(node);
           if (node.callee.type === 'MemberExpression' && node.callee.property?.name === 'keys' && ordered(node.callee.object)) report(node);
           if (typeOf(node)?.flags & ts.TypeFlags.BooleanLike && args.some(anchoredIdentity)) report(node);
-          if (owner && !sourceLevelFolder && levelNumber(result)) report(node);
           if (owner && levelId(result)) report(node);
           if (node.callee.type === 'Identifier' && node.callee.name === 'Number' && args.some(argument => position(argument))) report(node);
           if (node.callee.type === 'Identifier' && node.callee.name === 'String' && args.some(argument => position(argument))) report(node);
           if (owner && collection(result)) report(node);
           if (owner && args.some(arg => collection(typeOf(arg)) || registry(typeOf(arg)))) report(node);
-          if (levelNumber(result) && args.some(numeric)) report(node);
-          if ((args.some(progress) || levelNumber(typeOf(node.callee.object)?.getNumberIndexType?.())) && args.some(numeric)) report(node);
+          if (args.some(progress) && args.some(numeric)) report(node);
           const receiver = node.callee.type === 'MemberExpression' && node.callee.object;
           if (
             receiver &&
@@ -516,7 +512,7 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
             signature?.parameters.forEach((parameter, index) => {
               const target = checker.getTypeOfSymbolAtLocation(parameter, typed(node));
               const argument = args[index];
-              if (argument && (levelNumber(target) || levelId(target)) && !checker.isTypeAssignableTo(typeOf(argument), target))
+              if (argument && levelId(target) && !checker.isTypeAssignableTo(typeOf(argument), target))
                 report(argument);
             });
           }
@@ -527,7 +523,6 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
         MemberExpression(node) {
           if (levelIdText(node.object) && (node.computed || node.property?.name === 'length')) report(node);
           if (node.computed && position(node.property)) report(node.property);
-          if (node.computed && levelNumber(typeOf(node.property))) report(node);
           if (
             node.computed &&
             ordered(node.object) &&
@@ -539,8 +534,7 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
           if (
             owner &&
             registry(typeOf(node.object)) &&
-            (levelNumber(typeOf(node)) ||
-              collection(typeOf(node)) ||
+            (collection(typeOf(node)) ||
               typeOf(node)
                 ?.getCallSignatures()
                 .some(signature => collection(signature.getReturnType()) || levelId(signature.getReturnType()))) &&
@@ -549,18 +543,8 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
             report(node);
         },
         ImportSpecifier(node) {
-          const filename = path.relative(repoRoot, context.filename).replaceAll('\\', '/');
           let imported = checker.getSymbolAtLocation(typed(node));
           if (imported?.flags & ts.SymbolFlags.Alias) imported = checker.getAliasedSymbol(imported);
-          if (
-            ['writeLevelNumber', 'writeRuntimeLevelNumber', 'readStoredLevelNumber', 'storedLevel'].includes(imported?.name ?? '') &&
-            imported?.declarations?.some(declaration =>
-              declaration.getSourceFile().fileName.endsWith('/sim/progression/levelNumberCodec.ts'),
-            ) &&
-            !codecConsumers.has(filename) &&
-            !(filename === 'src/sim/progression/Campaign.ts' && imported?.name === 'storedLevel')
-          )
-            report(node);
           if (!/\.[cm]?js$/.test(context.filename)) return;
           const module = checker.getSymbolAtLocation(typed(node.parent.source));
           if (
@@ -576,10 +560,7 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
           const symbol = checker.getSymbolAtLocation(typed(node));
           // JS is not checked by tsc: unresolved references cannot silently become an untyped identity API.
           if (/\.[cm]?js$/.test(context.filename) && !propertyName && ts.isInExpressionContext(typed(node)) && !symbol) report(node);
-          if (!owner || !levelNumber(typeOf(node))) return;
-          const resolved = symbol?.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-          if (resolved?.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts')))
-            report(node);
+
         },
         SpreadElement(node) {
           if (levelId(typeOf(node.argument))) report(node);

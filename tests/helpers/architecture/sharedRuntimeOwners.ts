@@ -1,3 +1,4 @@
+import { levelFoldersInPath } from './levelFolder';
 import type { LevelId } from '../../../src/sim/level/level';
 import ts from 'typescript';
 import { architectureProgram, architectureRootSymbol, architectureSymbol } from './architectureProgram';
@@ -43,7 +44,7 @@ export function sharedRuntimeOwners(program = architectureProgram()): RuntimeOwn
     if (!source.fileName.includes('/src/') || source.fileName.includes('/node_modules/')) continue;
     // Shared JSON contains no executable reads or default property declarations.
     if (source.fileName.endsWith('.json') && !source.fileName.includes('/src/levels/')) continue;
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     function visit(node: ts.Node): void {
       if (!level && ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
         const owner = node.parent.parent;

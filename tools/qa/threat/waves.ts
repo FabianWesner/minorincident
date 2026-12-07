@@ -3,6 +3,7 @@ import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import { levelQaPackages } from '../acceptance/levels/registry';
+import { evaluateCohort } from '../accept/cohort';
 import type { Wave, WaveHookContext, LevelWaveHook, WavePrefix } from './waveHooks';
 
 export interface WaveReceipt {
@@ -21,9 +22,7 @@ export interface WaveReceipt {
   outletCohorts?: { outlet: number; spawned: number }[];
 }
 export function waveFlags(wave: Pick<WaveReceipt, 'firstAttackSeconds' | 'observedSeconds' | 'spawned'>): string[] {
-  if (wave.spawned < 3) return ['WAVE_FEWER_THAN_THREE_COHORT_MEMBERS'];
-  if (wave.firstAttackSeconds !== null) return wave.firstAttackSeconds > 20 ? ['WAVE_FIRST_ATTACK_OVER_20_SECONDS'] : [];
-  return [wave.observedSeconds > 20 ? 'WAVE_NO_ATTACK_WITHIN_20_SECONDS' : 'WAVE_OBSERVATION_ENDED_BEFORE_ATTACK'];
+  return evaluateCohort(wave).flags;
 }
 
 /** Starts come from native controller clocks/events, never the first successfully spawned/nearby identity.

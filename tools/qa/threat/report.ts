@@ -1,7 +1,9 @@
 import { isLevelId } from '../../../src/sim/level/levelRegistry';
 import type { AuditReceipt } from '../threat-audit';
 import { threatSteps } from './phases';
-import { combatTargets, extraThreatWindows } from '../acceptance/targets';
+import { combatTargets, extraThreatWindows, kitingTargets, globalTargets } from '../acceptance/targets';
+import { measureFollowerPaceGroup } from '../accept/followerPace';
+import { evaluateRate } from '../accept/rateVerdict';
 import { focusedCriteria } from './criteria';
 import type { RunnerLevel } from '../../sim-runner/levels';
 import { followerSampleMinimum, followerWaitFlags } from '../accept/census';
@@ -10,7 +12,7 @@ import { levelQa, levelQaPackages, followerPaceChecks } from '../acceptance/leve
 const n = (value: number | null) => (value === null ? '—' : value.toFixed(2));
 const escape = (text: string) => text.replaceAll('|', '\\|').replaceAll('\n', ' ');
 export function renderReport(audit: AuditReceipt, baseline = false): string {
-  let text = `# Threat calibration\n\nRuntime main: \`${audit.mainRevision}\`; harness base: \`${audit.revision}\`. Runtime source matches main: **${audit.sourceMatchesMain}**. Seed 1 skilled routes are native completion runs, with a separate disposable kiting probe; L5/L7 follower pace additionally uses unchanged native seeds 2–3. Passive observations use **low** population set before mission preparation. L10 uses ordinary bot combat on the roadblock approach, then suppresses attacks after cure installation for its stationary hold; its bike recovery plans around large corpses. During a marked combat phase (including L5’s opening street encounter and L10’s regional street fights before the cure), at the first nearby pressing horde of at least three infected, the kiting policy walks away, aims back and fires the selected weapon continuously for a 20-second encounter sample, then ends that disposable probe. The native completion receipt and state hash come from the uninterrupted skilled route. Kiting receipts retain attack starts and separately count landed infected attacks with positive damage while the courier physically moves after the final physics commit; missed and interrupted windups and courier shots cannot satisfy the hit floor. Set MI_THREAT_KITING_STYLE=circles for the constant circular movement policy; the default is retreat kiting. The floor is **2 landed hits/minute while moving**; rows distinguish short samples. At most ${audit.workers} simulation workers across independent levels or extra follower seeds; ${n(audit.seconds)} seconds, budget 600 seconds. Result: **${audit.flags.length} acceptance fail flags**.\n\n`;
+  let text = `# Threat calibration\n\nRuntime main: \`${audit.mainRevision}\`; harness base: \`${audit.revision}\`. Runtime source matches main: **${audit.sourceMatchesMain}**. Seed 1 skilled routes are native completion runs, with a separate disposable kiting probe; L5/L7 follower pace additionally uses unchanged native seeds 2–3. Passive observations use **low** population set before mission preparation. L10 uses ordinary bot combat on the roadblock approach, then suppresses attacks after cure installation for its stationary hold; its bike recovery plans around large corpses. During a marked combat phase (including L5’s opening street encounter and L10’s regional street fights before the cure), at the first nearby pressing horde of at least three infected, the kiting policy walks away, aims back and fires the selected weapon continuously for a 20-second encounter sample, then ends that disposable probe. The native completion receipt and state hash come from the uninterrupted skilled route. Kiting receipts retain attack starts and separately count landed infected attacks with positive damage while the courier physically moves after the final physics commit; missed and interrupted windups and courier shots cannot satisfy the hit floor. Set MI_THREAT_KITING_STYLE=circles for the constant circular movement policy; the default is retreat kiting. The floor is **${kitingTargets.landedHitsPerMinute} landed hits/minute while moving**; rows distinguish short samples. At most ${audit.workers} simulation workers across independent levels or extra follower seeds; ${n(audit.seconds)} seconds, budget 600 seconds. Result: **${audit.flags.length} acceptance fail flags**.\n\n`;
   text += baseline ? '[Raw baseline receipts](baseline.json). ' : '[Raw audit receipts](audit.json). ';
   if (audit.passivity)
     text += `Independent runs without the observer produced identical final native state hashes for **${audit.passivity.levels}/${audit.passivity.levels} levels** (${n(audit.passivity.seconds)} seconds); ${baseline ? '[passivity proof](passivity.json)' : 'see `passivity.json`'}. `;
@@ -20,7 +22,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
   text +=
     'Path queries use an independent copy of the native infected AI grid, with identical walls, mask, live blockers and radius rules; the Mega uses its native pursuit grid. Live resumable searches are never advanced by the audit. Queries run every two simulated seconds and on phase changes. All active living infected count in the denominator, including hidden/pending arrivals; pending admission is unreachable until admitted. The L8 `step/escape` row omits infected inside an authored animal pen only while both pen gates are closed; the simultaneous controller-phase row and every other level retain the full census. Contact requires visible admission. A threat phase fails if >30% remain unreachable for >20 seconds across consecutive samples. Evidence records positions and the player position at that time. Later recovery does not erase a flag. The table also gives the last measured reachable/alive snapshot.\n\n';
   text +=
-    'Followers include civilian survivor groups, allied followers, escorts and the companion (never the courier). Each follower’s median uses moving samples plus stationary samples while lagging behind a moving leader. The group min/median compare those individual medians. Leader walking/stationary time uses resolved position changes, never a stale requested velocity. Parked formation shuffling, incapacitated actors and cinematic locks do not count as walking. G-13 flags any follower below 0.95× the group median (L5/L7: the same follower/phase must fail in at least two valid seeds out of seeds 1–3); the moving native route also measures all stationary courier ticks with any active follower >10 m away, including combat stands, as a conservative upper bound on the ≤10% waiting-share criterion. Raw per-follower values/sample counts are retained in JSON. A pace median needs ten walking samples (five seconds at 2 Hz); the named L5/L7/L8 followers must each have that coverage in the moving native route, so a stationary passive route cannot produce a false PASS. A dash means no walking sample, not zero speed.\n\n';
+    `Followers include civilian survivor groups, allied followers, escorts and the companion (never the courier). Each follower’s median uses moving samples plus stationary samples while lagging behind a moving leader. The group min/median compare those individual medians. Leader walking/stationary time uses resolved position changes, never a stale requested velocity. Parked formation shuffling, incapacitated actors and cinematic locks do not count as walking. G-13 flags any follower below ${globalTargets.followerPace.ratio}× the human-follower group median (L5/L7: the same follower/phase must fail in at least two valid seeds out of seeds 1–3); the moving native route also measures all stationary courier ticks with any active follower >10 m away, including combat stands, as a conservative upper bound on the ≤${globalTargets.followerPace.waitingShare * 100}% waiting-share criterion. Raw per-follower values/sample counts are retained in JSON. A pace median needs ${globalTargets.followerPace.minSamples} walking samples (five seconds at 2 Hz); the named L5/L7/L8 followers must each have that coverage in the moving native route, so a stationary passive route cannot produce a false PASS. A dash means no walking sample, not zero speed.\n\n`;
   text +=
     'Announced waves use native clocks/events and actual cohort ledgers. G-22 is measured by a cohort member making a real attack windup against the player within 20 s; the baseline 10 s proximity heuristic was removed. L10 includes the living hunters already within 30 m at console activation, alongside new assault admissions. Only explicit threat announcements and first breach cohorts are gating; recurring reinforcement clocks without an acceptance threshold remain informational. Reachability is judged on the passive snapshot. Skilled completion is required for every level, alongside zero-windup checks in inventoried combat phases, L2 bridge ≥2/min, L5 search ≥3/min and L6 mortal damage ≥30 HP. L10’s ≥8/min floor applies to its stationary ground policy; the skilled route uses the protected mounted platform. Passive caps are 70 s for L3, 250 s for L4, 110 s for L6, 150 s for L8, and 60 s of the L10 hold. A `tick-budget` passive outcome means the window cap ended the native route, not that the measured window is missing. Redesigned route budgets are 600 s for L9 and 1,800 s for L10, including ordinary retries.\n\n';
   text +=
@@ -28,7 +30,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
   for (const level of audit.levels)
     text += `| ${level.level} | ${level.run?.outcome ?? 'error'} | ${n(level.run?.time ?? null)} | ${level.passiveRun?.outcome ?? 'error'} / ${level.passiveRun?.furthestObjective ?? '—'} | ${n(level.passiveRun?.time ?? null)} | ${level.passiveObservation?.phases.length ?? 0} | ${level.passiveObservation?.waves.length ?? 0} | ${n(level.wallSeconds)} | ${level.passiveFlags.length} |\n`;
   text +=
-    '\n## Kiting policy by level\n\nThe circle policy runs clockwise around a fixed walkable centre, at full run speed, for the same 20-second window. Radius is 4 m, reduced to 3 or 2 m when needed for the floor plan. Direct movement input avoids inherited click-route smoothing; local steering avoids live bodies and keeps the courier on supported ground. The centre stays fixed. It requires physical movement for at least 95% of controllable ticks; successful enemy pins/staggers are reported separately. Only hits while physically moving count, and their rate still uses the entire encounter window.\n\n| Level | Style | Seconds | Moving seconds | Immobilized seconds | Attack starts | Hits landed while moving | Hits/min | Floor | Verdict |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---|\n';
+    `\n## Kiting policy by level\n\nThe circle policy runs clockwise around a fixed walkable centre, at full run speed, for the same 20-second window. Radius is 4 m, reduced to 3 or 2 m when needed for the floor plan. Direct movement input avoids inherited click-route smoothing; local steering avoids live bodies and keeps the courier on supported ground. The centre stays fixed. It requires physical movement for at least ${kitingTargets.circlesMovingShare * 100}% of controllable ticks; successful enemy pins/staggers are reported separately. Only hits while physically moving count, and their rate still uses the entire encounter window.\n\n| Level | Style | Seconds | Moving seconds | Immobilized seconds | Attack starts | Hits landed while moving | Hits/min | Floor | Verdict |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---|\n`;
   for (const level of audit.levels) {
     const kiting = level.kiting;
     const coverage = kiting
@@ -38,12 +40,13 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
       ? 'MISSING'
       : kiting.kitingSeconds === 0
         ? levelQa(level.level).report.emptyKiting
-        : (kiting.hitsPerMinute ?? 0) >= 2 && (kiting.style !== 'circles' || coverage >= 0.95)
+        : (kiting.hitsPerMinute ?? 0) >= kitingTargets.landedHitsPerMinute &&
+          (kiting.style !== 'circles' || coverage >= kitingTargets.circlesMovingShare)
           ? kiting.kitingSeconds < 10
             ? 'PASS (short sample)'
             : 'PASS'
           : 'FAIL';
-    text += `| ${level.level} | ${kiting?.style ?? 'retreat'} | ${n(kiting?.kitingSeconds ?? null)} | ${n(kiting?.diagnostics?.movingSeconds ?? null)} | ${n(kiting?.diagnostics?.immobilizedSeconds ?? null)} | ${kiting?.attacks ?? '—'} | ${kiting?.hits ?? '—'} | ${n(kiting?.hitsPerMinute ?? null)} | ≥2 landed/min when present | ${verdict} |\n`;
+    text += `| ${level.level} | ${kiting?.style ?? 'retreat'} | ${n(kiting?.kitingSeconds ?? null)} | ${n(kiting?.diagnostics?.movingSeconds ?? null)} | ${n(kiting?.diagnostics?.immobilizedSeconds ?? null)} | ${kiting?.attacks ?? '—'} | ${kiting?.hits ?? '—'} | ${n(kiting?.hitsPerMinute ?? null)} | ≥${kitingTargets.landedHitsPerMinute} landed/min when present | ${verdict} |\n`;
   }
   text +=
     '\n## Acceptance criteria matrix\n\n| Criterion | Passive measured | Skilled measured | Expected | Verdict |\n|---|---:|---:|---|---|\n';
@@ -114,7 +117,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
         ? row.attacksPerMinute + (spec.includeGroup ? row.groupAttacksPerMinute : 0)
         : reach
       : null;
-    const pass = val !== null && val >= spec.floor && (spec.ceiling === undefined || val <= spec.ceiling);
+    const pass = evaluateRate(val, spec.floor, spec.ceiling).pass;
     const complete =
       levelQa(spec.level).report.completedObjectives &&
       (spec.mode === 'passive' ? level?.passiveRun : level?.run)?.objectiveTimeline.some(o => `step/${o.id}` === spec.key);
@@ -131,17 +134,18 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
   }
   const followerFindings = new Map<number, number>();
   for (const level of audit.levels)
-    for (const row of level.passiveFollowerPace ? [] : (level.passiveObservation?.phases ?? []))
-      if (row.followerMedian && row.followerMedian > 0)
-        for (const follower of row.followerSpeeds)
-          if (follower.samples >= followerSampleMinimum && follower.median < 0.95 * row.followerMedian)
-            followerFindings.set(follower.id, Math.min(followerFindings.get(follower.id) ?? 1, follower.median / row.followerMedian));
+    for (const row of level.passiveFollowerPace ? [] : (level.passiveObservation?.phases ?? [])) {
+      const measured = measureFollowerPaceGroup(row.followerSpeeds, level.passiveObservation?.companionIds ?? []);
+      for (const follower of measured.rows)
+        if (follower.pass === false) followerFindings.set(follower.id, Math.min(followerFindings.get(follower.id) ?? 1, follower.ratio!));
+    }
   const routePace: string[] = [],
     routeWait: string[] = [];
   let waitNotProven = false;
   for (const level of audit.levels) {
     const check = followerPaceChecks[level.level],
-      row = level.observation?.phases.find(p => p.key === check?.phase);
+      row = level.observation?.phases.find(p => p.key === check?.phase),
+      pace = measureFollowerPaceGroup(row?.followerSpeeds ?? [], level.observation?.companionIds ?? []);
     for (const [policy, pace] of [
       ['complete', level.followerPace],
       ['passive', level.passiveFollowerPace],
@@ -160,16 +164,16 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
     waitNotProven ||= followerWaitFlags(wait).length > 0;
     for (const id of check.ids) {
       const follower = row?.followerSpeeds.find(f => f.id === id),
-        ratio = follower && row?.followerMedian ? follower.median / row.followerMedian : null;
+        ratio = follower ? pace.rows.find(measured => measured.id === id)?.ratio ?? null : null;
       routePace.push(
         `${level.level}/${id}: ${ratio === null ? 'unmeasured' : (ratio * 100).toFixed(1) + '%'} (${follower?.samples ?? 0} samples)`,
       );
-      if (!level.followerPace && ratio !== null && follower!.samples >= followerSampleMinimum && ratio < 0.95)
+      if (!level.followerPace && ratio !== null && follower!.samples >= followerSampleMinimum && pace.rows.find(measured => measured.id === id)?.pass === false)
         followerFindings.set(id, ratio);
     }
   }
   const missingPace = audit.flags.some(flag => flag.includes('FOLLOWER_PACE_UNOBSERVED'));
-  text += `| G-13 | ${[...followerFindings].map(([id, ratio]) => `${id} (${(ratio * 100).toFixed(0)}% of group median)`).join(', ') || 'none'} | ${routePace.join('; ') || '—'}; wait upper bounds: ${routeWait.join(', ') || '—'} | every follower ≥ 95% of group median; ≥10 walking samples for each named follower; stationary >10m lag ≤10% of escort time | ${followerFindings.size || missingPace || waitNotProven ? 'FAIL' : 'PASS'} |\n`;
+  text += `| G-13 | ${[...followerFindings].map(([id, ratio]) => `${id} (${(ratio * 100).toFixed(0)}% of group median)`).join(', ') || 'none'} | ${routePace.join('; ') || '—'}; wait upper bounds: ${routeWait.join(', ') || '—'} | every follower ≥ ${globalTargets.followerPace.ratio * 100}% of group median; ≥${globalTargets.followerPace.minSamples} walking samples for each named follower; stationary >10m lag ≤${globalTargets.followerPace.waitingShare * 100}% of escort time | ${followerFindings.size || missingPace || waitNotProven ? 'FAIL' : 'PASS'} |\n`;
   for (const row of focusedCriteria(audit.levels))
     text += `| ${row.id} | ${row.passive} | ${row.skilled} | ${row.expected} | ${row.verdict} |\n`;
   const reportRows = levelQaPackages().map(qa => qa.report.threatRows(audit.levels));

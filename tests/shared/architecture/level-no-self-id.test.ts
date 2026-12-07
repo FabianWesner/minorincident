@@ -4,7 +4,33 @@ import { LEVEL_PATH_ROOTS } from '../../../tools/qa/levelPathRoots';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import path from 'node:path';
-import { expect, test } from 'vitest';
+import { expect as assert, test as registerTest } from 'vitest';
+import { levelFoldersInPath } from '../../helpers/architecture/levelFolder';
+
+// Discover the sequential fixtures before building one program for each test. Assertions run
+// on the second pass, with real lint results; discovery only records virtual sources.
+let discovering = false;
+let fixtureSources = new Map<string, string>();
+let fixtureIndex = 0;
+let sharedProgram: ts.Program | undefined;
+const ignoredAssertion: () => unknown = new Proxy(() => {}, { get: () => ignoredAssertion, apply: () => ignoredAssertion });
+const expect: typeof assert = new Proxy(assert, {
+  apply(target, receiver, args) { return discovering ? ignoredAssertion : Reflect.apply(target, receiver, args); },
+});
+async function runFixtures(run: () => unknown) {
+  fixtureSources = new Map();
+  fixtureIndex = 0;
+  discovering = true;
+  try { await run(); } finally { discovering = false; }
+  fixtureIndex = 0;
+  sharedProgram = undefined;
+  try { await run(); } finally { sharedProgram = undefined; fixtureSources.clear(); }
+}
+const test = Object.assign(
+  (name: string, run: () => unknown) => registerTest(name, () => runFixtures(run)),
+  { each: (values: string[]) => (name: string, run: (value: string) => unknown) =>
+    registerTest.each(values)(name, value => runFixtures(() => run(value))) },
+);
 
 // Real dependencies are immutable during a test run. Reuse their ASTs across isolated fixture programs.
 const dependencySources = new Map<string, ts.SourceFile>();
@@ -16,7 +42,9 @@ function fixtureLint() {
     calculateConfigForFile: eslint.calculateConfigForFile.bind(eslint),
     async lintText(code: string, options: { filePath: string }) {
       const target = options.filePath;
-      const filePath = path.resolve(target);
+      const realPath = path.resolve(target);
+      const filePath = existsSync(realPath) ? realPath : path.join(path.dirname(realPath),
+        `${path.basename(realPath, path.extname(realPath))}Fixture${fixtureIndex++}${path.extname(realPath)}`);
       let modulePath = path.relative(path.dirname(filePath), path.resolve('src/sim/level/level')).replaceAll('\\', '/');
       if (!modulePath.startsWith('.')) modulePath = `./${modulePath}`;
       const names = ['levelIds', 'nextLevel'].filter(name => new RegExp(`\\b${name}\\b`).test(code));
@@ -47,20 +75,29 @@ function fixtureLint() {
           ? `import { ${orderNames.join(', ')} } from '${path.resolve('tools/qa/acceptance/campaignOrder')}';\n`
           : '';
       const typed = prefix + registry + orderImport + declarations + progress + identity + code;
+      if (discovering) {
+        if (!existsSync(realPath)) fixtureSources.set(filePath, typed);
+        return [{ messages: [] }] as unknown as ESLint.LintResult[];
+      }
       const config = ts.readConfigFile('tsconfig.json', ts.sys.readFile);
       const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, process.cwd());
       const host = ts.createCompilerHost(parsed.options);
       const original = host.getSourceFile.bind(host);
       host.getSourceFile = (file, language, onError) => {
-        if (path.resolve(file) === filePath) return ts.createSourceFile(filePath, typed, ts.ScriptTarget.Latest, true);
+        const virtual = fixtureSources.get(path.resolve(file));
+        if (virtual !== undefined) return ts.createSourceFile(file, virtual + '\nexport {};', ts.ScriptTarget.Latest, true);
         const cached = dependencySources.get(file);
         if (cached) return cached;
         const source = original(file, language, onError);
         if (source) dependencySources.set(file, source);
         return source;
       };
-      host.fileExists = file => path.resolve(file) === filePath || ts.sys.fileExists(file);
-      const program = ts.createProgram([filePath], parsed.options, host);
+      host.fileExists = file => fixtureSources.has(path.resolve(file)) || ts.sys.fileExists(file);
+      const overridesRealFile = existsSync(realPath);
+      if (overridesRealFile) fixtureSources.set(filePath, typed);
+      const program = overridesRealFile
+        ? ts.createProgram([filePath], parsed.options, host)
+        : (sharedProgram ??= ts.createProgram([...fixtureSources.keys()].filter(file => !existsSync(file)), parsed.options, host));
       const isolated = new ESLint({
         overrideConfig: {
           files: ['**/*.{ts,js,mjs}'],
@@ -199,9 +236,7 @@ test('tools and debug reject every level package path syntax except declared com
     const source = readFileSync(new URL(`../../../${entry}`, import.meta.url), 'utf8');
     const direct = new Set(
       [...source.matchAll(/(?:from\s*|import\s*\()(['"])([^'"]+)\1/g)].flatMap(match =>
-        [...match[2].matchAll(/(?:^|\/)(?:levels\/)?L(10|[1-9])(?=\/|$)/g)].map(
-          level => level[0].split('/').find(part => /^L\d+$/.test(part))!,
-        ),
+        levelFoldersInPath(match[2]),
       ),
     );
     expect(
@@ -430,7 +465,7 @@ test('shared source rejects numeric level identity in every reviewed form', asyn
           [
             'typescript',
             'level/no-shared-numeric-level-identity',
-            'level/no-level-number-erasure',
+            'level/no-campaign-order-index',
             'level/no-level-folder-position',
           ].includes(message.ruleId ?? ''),
         ),
@@ -467,7 +502,7 @@ test('round-23 branded-position escapes fail in every shared and per-level surfa
           [
             'typescript',
             'level/no-shared-numeric-level-identity',
-            'level/no-level-number-erasure',
+            'level/no-campaign-order-index',
             'level/no-level-folder-position',
           ].includes(message.ruleId ?? ''),
         ),
@@ -548,7 +583,7 @@ test.each(['src/levels/L7', 'tools/qa/acceptance/levels/L7', 'src/sim', 'tools/q
           [
             'typescript',
             'level/no-shared-numeric-level-identity',
-            'level/no-level-number-erasure',
+            'level/no-campaign-order-index',
             'level/no-level-folder-position',
           ].includes(message.ruleId ?? ''),
         ),
@@ -619,7 +654,7 @@ test.each([
         'typescript',
         'level/no-shared-numeric-level-identity',
         'level/no-cross-level',
-        'level/no-level-number-erasure',
+        'level/no-campaign-order-index',
         'level/no-level-folder-position',
       ].includes(message.ruleId ?? ''),
     ),
@@ -671,7 +706,7 @@ test.each([
           'typescript',
           'level/no-shared-numeric-level-identity',
           'level/no-cross-level',
-          'level/no-level-number-erasure',
+          'level/no-campaign-order-index',
           'level/no-level-folder-position',
         ].includes(message.ruleId ?? ''),
       ),
@@ -711,7 +746,7 @@ test('level folders use shared boundary helpers instead of deriving positions', 
         'typescript',
         'level/no-shared-numeric-level-identity',
         'level/no-cross-level',
-        'level/no-level-number-erasure',
+        'level/no-campaign-order-index',
         'level/no-level-folder-position',
       ].includes(message.ruleId ?? ''),
     ),
@@ -851,7 +886,7 @@ test('direct catalogue ids and selection range validation retain their honest bo
     const [result] = await eslint.lintText(fixture.code, { filePath: fixture.filePath });
     expect(
       result.messages.filter(message =>
-        ['level/no-level-number-erasure', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? ''),
+        ['level/no-campaign-order-index', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? ''),
       ),
     ).toEqual([]);
   }
@@ -867,6 +902,7 @@ test('complete neutral tool fixture tables are allowed while partial level table
   const [partial] = await eslint.lintText(`const files = { L2: 'a' };`, { filePath: 'tools/fixtureTable.ts' });
   expect(partial.messages.some(message => message.message.includes('Object keyed by level'))).toBe(true);
 });
+
 
 test('round-25 codec module has a closed importer set for named, namespace, dynamic and re-export access', async () => {
   const eslint = fixtureLint();
