@@ -92,7 +92,7 @@ export function validTransport(raw: unknown): boolean {
     !Array.isArray(raw.occupants)
   )
     return false;
-  const actor = (e: unknown): e is EntitySnapshot => {
+  const validTransportActor = (e: unknown): e is EntitySnapshot => {
     if (!isSaveRecord(e) || !isSaveRecord(e.transform) || !isSaveRecord(e.health)) return false;
     const transform = e.transform,
       health = e.health;
@@ -119,12 +119,12 @@ export function validTransport(raw: unknown): boolean {
   };
   const vehicle = raw.vehicle;
   if (
-    !actor(vehicle) ||
+    !validTransportActor(vehicle) ||
     !vehicleTraits(String(vehicle.archetype))?.armoured ||
     !isSaveRecord(vehicle.vehicle) ||
     vehicle.vehicle.driver !== 1 ||
     !Array.isArray(vehicle.vehicle.passengers) ||
-    !raw.occupants.every(actor)
+    !raw.occupants.every(validTransportActor)
   )
     return false;
   const ids = new Set(raw.occupants.map(e => e.id));

@@ -9,7 +9,7 @@
     "level-no-self-id.test.ts": 839,
     "level-owned-reads.test.ts": 9,
     "level-rules-sentinels.test.ts": 1,
-    "packages-and-cycles.test.ts": 44,
+    "packages-and-cycles.test.ts": 57,
     "runtime-field-owners.test.ts": 1,
     "sim-seams.test.ts": 4,
     "tool-private-casts.test.ts": 10,

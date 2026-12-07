@@ -10,6 +10,7 @@ import ts from 'typescript';
 import { existsSync, readdirSync } from 'node:fs';
 import { scenes as l5Scenes } from '../../../tools/qa/acceptance/levels/L5/gen-scenes.mjs';
 import * as support from '../../helpers/architecture/architectureSupport';
+import { isRegisteredLevelId } from '../../../tools/lint/level/levelTypes.js';
 const { architectureProgram, architectureSourceFile, assertOwnerSet, assertStrategyContract, controllerSurfaces, expect, files, isFunctionTypeNode, isIdentifier, isInterfaceDeclaration, isMethodSignature, isPropertySignature, isTypeLiteralNode, isTypeReferenceNode, levelHookImplementations, levelSeamOwners, levelSeams, readFileSync, resolve, seamLevelLabels, sharedLevelCapabilities, singleLevelAllowlist, templateReasons } = support;
 
 test('runtime owner value defaults and unattributable write shapes have negative fixtures', () => {
@@ -38,7 +39,7 @@ test('declared level seams are discovered on their real events and public comman
       for (const [field, seam] of Object.entries(entries)) {
         expect(seam.members, `${field} key matches a declared member`).toContain(field.split('.').at(-1));
         expect(catalogueLevel(seam.declaringLevel as CatalogueLevel), `${field} declaring level`).toBeDefined();
-        expect([...seam.readingLevels, ...seam.writingLevels].every(level => typeof level === 'number' ? catalogueLevel(level as CatalogueLevel) !== undefined : /^L([1-9]|10)$/.test(level)), `${field} access levels`).toBe(true);
+        expect([...seam.readingLevels, ...seam.writingLevels].every(level => typeof level === 'number' ? catalogueLevel(level as CatalogueLevel) !== undefined : isRegisteredLevelId(level)), `${field} access levels`).toBe(true);
         expect(seam.reason.trim().length, `${field} reason`).toBeGreaterThan(20);
         expect(seam.reason, `${field} reason is one line`).not.toMatch(/[\r\n]/);
       }
@@ -131,10 +132,11 @@ test('declared scene references are specific, used and backed by their owner fil
   for (const file of readdirSync(resolve('specs/scenes')).filter(name => /^qa-l(?:[1-9]|10)-.*\.json$/.test(name))) {
     const scene = JSON.parse(readFileSync(resolve('specs/scenes', file), 'utf8'));
     const owner = Number(/^qa-l(10|[1-9])-/i.exec(file)![1]);
-    const foreign = /^L(10|[1-9])$/i.exec(scene.layout?.level ?? '')?.[1];
-    if (foreign && Number(foreign) !== owner) {
-      const declared = Object.values(levelSeams.sceneReferences).some(reference => reference.level === owner && reference.reads.includes(Number(foreign)));
-      expect(declared, `${file} foreign layout ${catalogueLevel(Number(foreign) as CatalogueLevel)} has a declared reader`).toBe(true);
+    const foreign = scene.layout?.level;
+    if (foreign && isRegisteredLevelId(foreign) && Number(foreign.slice(1)) !== owner) {
+      const foreignNumber = Number(foreign.slice(1));
+      const declared = Object.values(levelSeams.sceneReferences).some(reference => reference.level === owner && reference.reads.includes(foreignNumber));
+      expect(declared, `${file} foreign layout ${foreign} has a declared reader`).toBe(true);
     }
   }
 });
@@ -148,30 +150,45 @@ function assertCampaignMemberReaders(
   contract: typeof levelSeams.controllerContracts.LevelCampaign,
 ): void {
   expect(Object.values(contract.memberOwners).every(seam => !('readers' in seam)), 'reader declarations use one key').toBe(true);
-  expect(
-    Object.keys(contract.memberOwners).filter(member => 'readingLevels' in contract.memberOwners[member as keyof typeof contract.memberOwners]).sort(),
-    'only declaredSupplier campaign members declare readers',
-  ).toEqual(['finaleContribution']);
-  expect(
-    Object.keys(levelSeams.packageMembers).filter(member => 'readingLevels' in levelSeams.packageMembers[member as keyof typeof levelSeams.packageMembers]),
-    'only declaredSupplier package members declare readers',
-  ).toEqual(['aftermathLayout']);
-  expect(levelSeams.controllerContracts.LevelCampaign.memberOwners.finaleContribution.finaleReader).toBe('L10');
-  for (const [member, seam] of Object.entries(contract.memberOwners)) {
-    if (!('readingLevels' in seam)) continue;
+  const declarations = [
+    ...Object.entries(contract.memberOwners).flatMap(([member, seam]) => 'readingLevels' in seam ? [{ kind: 'campaign', member, seam }] : []),
+    ...Object.entries(levelSeams.packageMembers).flatMap(([member, seam]) => 'readingLevels' in seam ? [{ kind: 'package', member, seam }] : []),
+  ];
+  const supplierMembers = new Set<string>();
+  const checker = program.getTypeChecker();
+  for (const source of program.getSourceFiles()) {
+    if (!source.fileName.includes('/src/') || source.isDeclarationFile) continue;
+    function discover(node: ts.Node): void {
+      if (ts.isCallExpression(node)) {
+        let symbol = checker.getSymbolAtLocation(node.expression);
+        if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+        const member = node.arguments[0];
+        if (symbol?.name === 'declaredSupplier' && symbol.declarations?.some(declaration =>
+          declaration.getSourceFile().fileName.endsWith('/sim/level/levelRegistry.ts'))) {
+          if (!member || !ts.isStringLiteral(member)) throw new Error('Supplier member must resolve to a catalogue key');
+          supplierMembers.add(member.text);
+        }
+      }
+      ts.forEachChild(node, discover);
+    }
+    discover(source);
+  }
+  expect([...supplierMembers].sort(), 'supplier call sites match the reader catalogue').toEqual(declarations.map(entry => entry.member).sort());
+  for (const { kind, member, seam } of declarations) {
     const readers = new Set<string>();
     let matchedReaderCall = false;
     for (const source of program.getSourceFiles()) {
-      if (!source.fileName.match(/\/src\/levels\/(L\d+)\//)) continue;
+      if (!source.fileName.includes('/src/levels/') || source.isDeclarationFile) continue;
       function visit(node: ts.Node): void {
         if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
           const args = node.arguments;
           const isDeclared = node.expression.text === 'declaredSupplier' && ts.isStringLiteral(args[0]) && args[0].text === member;
-          const isRoster = member === 'finaleContribution' && node.expression.text === 'finaleRoster';
+          const isRoster = kind === 'campaign' && member === 'finaleContribution' && node.expression.text === 'finaleRoster';
+          const isReaderUse = isDeclared || isRoster;
           const reader = args[1];
-          if (isDeclared || isRoster) {
+          if (isReaderUse) {
             matchedReaderCall = true;
-            if (reader && ts.isStringLiteral(reader) && /^L\d+$/.test(reader.text)) readers.add(reader.text);
+            if (reader && ts.isStringLiteral(reader) && isRegisteredLevelId(reader.text)) readers.add(reader.text);
           }
         }
         ts.forEachChild(node, visit);
@@ -180,7 +197,7 @@ function assertCampaignMemberReaders(
     }
     if (matchedReaderCall) {
       const declaredReaders = seam.readingLevels as readonly (number | string)[];
-      expect([...readers].sort(), `LevelCampaign.${member} callers match its declared readers`).toEqual(declaredReaders.map(reader => typeof reader === 'number' ? catalogueLevel(reader as CatalogueLevel) : reader).sort());
+      expect([...readers].sort(), `${kind} ${member} callers match its declared readers`).toEqual(declaredReaders.map(reader => typeof reader === 'number' ? catalogueLevel(reader as CatalogueLevel) : reader).sort());
     }
   }
 }

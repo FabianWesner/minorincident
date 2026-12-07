@@ -251,7 +251,7 @@ export const levelSeams = {
   },
   campaignFolds: {
     continuityLaterSetPiece: { file: 'src/sim/district/continuity.ts', function: 'heldByLaterSetPiece', policy: 'ask every registered package whether its later set piece holds the placement', reason: 'Continuity exclusions are authored by the later level packages in this town.' },
-    transportAdmission: { file: 'src/sim/progression/Save.ts', function: 'validTransport', policy: 'accept when any installed campaign owner admits the transported actor', reason: 'Shared save validation must retain special transport actors admitted by their campaign owner.' },
+    transportAdmission: { file: 'src/sim/progression/Save.ts', function: 'validTransportActor', policy: 'accept when any installed campaign owner admits the transported actor', reason: 'Shared save validation must retain special transport actors admitted by their campaign owner.' },
     resumableLevel: { policy: 'latest in campaign order', reason: 'The menu resumes the latest level with a live checkpoint.' },
     rewardLevels: { policy: 'all levels without direct handover', reason: 'Standalone reward presets need every level that runs the shared reward flow.' },
     rewardedRunBefore: { policy: 'fold rewards and optional pickups before the requested entry', reason: 'QA presets model the campaign route before an authored entry.' },
@@ -259,6 +259,13 @@ export const levelSeams = {
     lostWeapons: { policy: 'concatenate every supplied scripted weapon loss', reason: 'Shared arsenal scoring combines losses contributed by each campaign level.' },
     sceneLayoutRules: { file: 'src/sim/level/labFixture.ts', policy: 'merge every installed Scene Lab layout contribution', reason: 'The Scene Lab fixture assembles optional layout rules from installed level packages.' },
     saveMigration: { file: 'src/sim/progression/Save.ts', function: 'migrate', policy: 'apply each level save-record migration in campaign order', reason: 'Each campaign owner upgrades its own save record before shared validation.' },
+    districtDecor: { file: 'src/sim/district/decor.ts', function: 'districtDecor', policy: 'combine each campaign owner’s authored render-only decor for the district', reason: 'District dressing uses optional placement contributions authored by every level package.' },
+    resumeRecords: { file: 'src/sim/progression/Save.ts', function: 'resumeRecords', policy: 'fold level save-record keys in reverse campaign order', reason: 'Save salvage checks the latest level resume record before earlier campaign records.' },
+    validateSave: { file: 'src/sim/progression/Save.ts', function: 'validateSave', policy: 'validate every registered level save codec before accepting the save', reason: 'A campaign save is valid only when each level-owned record and invariant accepts it.' },
+    resetCampaignStoryForReplay: { file: 'src/sim/progression/Campaign.ts', function: 'resetCampaignStoryForReplay', policy: 'clear every package-owned level record before a replay starts', reason: 'Replay reset drops progress records owned by every campaign level.' },
+    levelToolValues: { file: 'src/sim/level/levelTools.ts', function: 'levelToolValues', policy: 'collect the requested tool capability from every package in campaign order', reason: 'Campaign tooling exposes the tools each installed level package contributes.' },
+    buildLevelPicker: { file: 'src/ui/GameUI.ts', function: 'buildLevels', policy: 'build one picker entry for every registered campaign package', reason: 'The level picker presents the authored title and replay action for every campaign level.' },
+    updateLevelPicker: { file: 'src/ui/GameUI.ts', function: 'show', policy: 'refresh lock and resume state for every registered picker entry', reason: 'The level picker reflects current campaign unlocks across every registered level.' },
   },
   vehiclePort: {
     owns: { levels: [8, 9], reason: 'L8 and L9 identify the transport owned by their mission.' },
@@ -296,7 +303,7 @@ export const levelSeams = {
     LevelCampaign: {
       memberOwners: {
         admitsZeroHealthTransportActor: { levels: [9], reason: 'Shared vehicle restoration asks its current campaign owner whether a zero-health carried actor is valid.' },
-        finaleContribution: { levels: [9], readingLevels: [lastLevel()], finaleReader: lastLevel(), reason: 'The crossing hand-over supplies sheltered survivors to the finale story and credits.' },
+        finaleContribution: { levels: [9], readingLevels: [lastLevel()], reason: 'The crossing hand-over supplies sheltered survivors to the finale story and credits.' },
         rackSize: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "Rack capacity per side the level's campaign starts with; the shared rack builder reads it." },
         startRack: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], reason: "The authored weapons each rack starts with; the shared rack builder reads it for a fresh or reset rack." },
         optionalPickup: { levels: [2], reason: "Standalone campaign presets fold the authored optional pickup when modelling side rewards." },

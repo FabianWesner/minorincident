@@ -31,9 +31,16 @@ test('Scene Lab assembly and sandbox scenarios have no campaign binding or effec
   } finally { world.dispose(); }
 });
 
-test('sandbox compositions never carry a campaign level id (sandboxMissionId stays registry-free in core)', async () => {
+test('no sandbox id source names a campaign level (every sandboxMissionId caller)', async () => {
+  // The SandboxMissionId brand is erased at runtime, so overlap with a level id is checked here over every source that
+  // mints one: content compositions, the mission sandbox and the performance scenes. SimWorld.loadScenario classifies
+  // its own name with isLevelId before branding it; Scene Lab's composition id is typed LevelId | SandboxMissionId.
   const { compositions } = await import('../../src/content/compositions');
+  const { missionSandbox } = await import('../../src/debug/scenarios/mission-sandbox');
+  const { performanceScenarios, performanceLevels } = await import('../../src/debug/scenarios/performance');
   const { isLevelId } = await import('../../src/sim/level/levelRegistry');
-  const leaked = Object.entries(compositions).filter(([key, composition]) => !isLevelId(key) && isLevelId(composition.id));
-  expect(leaked.map(([key]) => key)).toEqual([]);
+  const leaked = Object.entries(compositions).filter(([key, composition]) => !isLevelId(key) && isLevelId(composition.id)).map(([key]) => key);
+  const sources = [missionSandbox().id, ...Object.keys(performanceScenarios), ...Object.keys(performanceLevels())];
+  expect(sources.length).toBeGreaterThan(3);
+  expect([...leaked, ...sources.filter(id => isLevelId(id))]).toEqual([]);
 });

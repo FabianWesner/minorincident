@@ -147,8 +147,9 @@ export function levelHookImplementations(
   literalValues = new Map<string, Set<string>>(),
   identities = new Map<string, Set<string>>(),
 ): Map<string, Set<string>> {
-  const roots = levelIds.map(id => ({ id, file: resolve(root, `src/levels/${id}/hooks.ts`) }));
-  const program = architectureProgram(root, [...roots.map(root => root.file), 'src/sim/level/level.ts']);
+  const registryFile = resolve(root, 'src/levels/registry.ts');
+  const roots = levelIds.map(id => ({ id, file: registryFile }));
+  const program = architectureProgram(root, [registryFile, 'src/sim/level/level.ts']);
   const checker = program.getTypeChecker();
   const implementations = new Map<string, Set<string>>();
   const contracts = hookContracts(checker, program.getSourceFile(resolve(root, 'src/sim/level/level.ts')));
@@ -230,13 +231,17 @@ export function levelHookImplementations(
     }
   }
 
-  for (const { id, file } of roots) {
-    const source = program.getSourceFile(file)!;
-    const node = source.statements
-      .flatMap(statement => (ts.isVariableStatement(statement) ? [...statement.declarationList.declarations] : []))
-      .find(item => ts.isIdentifier(item.name) && item.name.text.endsWith('Hooks'));
-    if (!node?.initializer) throw new Error(`Missing hooks for ${id}`);
-    collect(node.initializer, '', id);
+  const registry = program.getSourceFile(registryFile)!;
+  const packageDeclaration = registry.statements
+    .flatMap(statement => ts.isVariableStatement(statement) ? [...statement.declarationList.declarations] : [])
+    .find(item => ts.isIdentifier(item.name) && item.name.text === 'levelPackages');
+  if (!packageDeclaration?.initializer) throw new Error('Missing registered level package object');
+  for (const { id } of roots) {
+    const packageExpression = properties(packageDeclaration.initializer).get(id);
+    if (!packageExpression || !ts.isExpression(packageExpression)) throw new Error(`Missing registered package for ${id}`);
+    const hookExpression = properties(packageExpression).get('hooks');
+    if (!hookExpression || !ts.isExpression(hookExpression)) throw new Error(`Missing package hooks for ${id}`);
+    collect(hookExpression, '', id);
   }
   return implementations;
 }

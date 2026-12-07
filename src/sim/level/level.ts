@@ -34,6 +34,7 @@ import type { DistrictGameplay, DistrictId, DistrictLayout, LevelComposition } f
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { TownAftermath } from '../district/continuity';
 import type { CampaignSave } from '../progression/Campaign';
+import type { UpgradeFamily } from '../../data/upgrades';
 import type { LevelRules } from './levelRules';
 import type { LevelFlag, LevelWorldFlags } from './worldFlags';
 import type { StoryShot } from '../missions/story';
@@ -380,7 +381,7 @@ export interface LevelCampaign {
   /** Actions the first completion of this level unlocks for good (part of the shared reward flow). */
   readonly unlocks?: readonly string[];
   /** Upgrade families whose first tier this level's completion makes available. */
-  readonly unlocksUpgradeFamilies?: readonly string[];
+  readonly unlocksUpgradeFamilies?: readonly UpgradeFamily[];
   /** A deliberately unarmed save (fists and kick only) stays unarmed at this level's start instead of taking its arsenal. */
   readonly keepsUnarmed?: boolean;
   /** The structurally valid campaign at this level's normal boundary (QA presets, debug level-list starts); `previous`
