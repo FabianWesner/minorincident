@@ -3,6 +3,7 @@ import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { RunnerLevel } from '../../../sim-runner/levels';
 import type { PhaseReceipt } from '../../accept/census';
 import { followerSampleMinimum } from '../../accept/census';
+import { measureFollowerPaceGroup } from '../../accept/followerPace';
 import type { LevelProbe } from './probe';
 import { qa as qa1 } from './L1/qa';
 import { qa as qa2 } from './L2/qa';
@@ -73,16 +74,18 @@ export const followerPaceChecks = Object.fromEntries(
 export function followerCoverageFlags(
   level: RunnerLevel,
   phases: readonly Pick<PhaseReceipt, 'key' | 'followerSpeeds' | 'followerMedian'>[],
+  companionIds: readonly number[] = [],
 ): string[] {
   const check = followerPaceChecks[level];
   if (!check) return [];
   const row = phases.find(p => p.key === check.phase),
     flags: string[] = [];
+  const pace = measureFollowerPaceGroup(row?.followerSpeeds ?? [], companionIds);
   for (const id of check.ids) {
     const follower = row?.followerSpeeds.find(f => f.id === id);
-    if (!follower || follower.samples < followerSampleMinimum || !row?.followerMedian)
+    if (!follower || follower.samples < followerSampleMinimum || !pace.groupMedian)
       flags.push(`${check.phase}:FOLLOWER_PACE_UNOBSERVED:${id}`);
-    else if (follower.median < 0.95 * row.followerMedian) flags.push(`${check.phase}:SLOW_FOLLOWER:${id}`);
+    else if (pace.rows.find(measured => measured.id === id)?.pass === false) flags.push(`${check.phase}:SLOW_FOLLOWER:${id}`);
   }
   return flags;
 }

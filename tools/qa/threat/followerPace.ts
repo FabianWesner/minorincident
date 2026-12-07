@@ -1,4 +1,5 @@
-import { followerSampleMinimum, median, type PhaseReceipt } from '../accept/census';
+import { followerSampleMinimum, type PhaseReceipt } from '../accept/census';
+import { measureFollowerPaceGroup } from '../accept/followerPace';
 
 export const followerPaceSeeds = [1, 2, 3] as const;
 export interface FollowerPaceSeed {
@@ -26,7 +27,7 @@ export interface FollowerPaceVerdict {
 }
 
 /** Vote per follower AND phase: failures from different followers never combine.
- * At least two seeds must complete and supply ten walking samples for that ID.
+ * At least two seeds must complete and meet the configured walking-sample minimum for that ID.
  * A qualified follower/phase fails only on two or more of seeds 1–3. */
 export function followerPaceVerdict(
   seeds: FollowerPaceSeed[],
@@ -34,6 +35,7 @@ export function followerPaceVerdict(
     required?: { phase: string; ids: readonly number[] };
     stepsOnly?: boolean;
     humansOnly?: boolean;
+    humanGroup?: boolean;
   } = {},
 ): FollowerPaceVerdict {
   const selected = followerPaceSeeds.map(seed => {
@@ -61,25 +63,25 @@ export function followerPaceVerdict(
       const values = selected.map(seed => {
         const group = seed.phases.find(row => row.key === phase);
         const follower = group?.followerSpeeds.find(row => row.id === id);
-        const groupMedian = options.humansOnly
-          ? median(
-              (group?.followerSpeeds ?? [])
-                .filter(row => row.samples >= followerSampleMinimum && !seed.companions.includes(row.id))
-                .map(row => row.median),
-            )
-          : (group?.followerMedian ?? null);
-        const ratio = follower && groupMedian !== null && groupMedian > 0 ? follower.median / groupMedian : null;
+        const groupMeasurement = measureFollowerPaceGroup(group?.followerSpeeds ?? [], options.humansOnly || options.humanGroup ? seed.companions : []);
+        const measuredPace = groupMeasurement.rows.find(row => row.id === id) ?? { ratio: null, pass: undefined };
+        const groupMedian = groupMeasurement.groupMedian;
         return {
           seed: seed.seed,
-          valid: seed.valid && !!follower && follower.samples >= followerSampleMinimum && ratio !== null && Number.isFinite(ratio),
+          valid:
+            seed.valid &&
+            !!follower &&
+            follower.samples >= followerSampleMinimum &&
+            measuredPace.ratio !== null &&
+            Number.isFinite(measuredPace.ratio),
           samples: follower?.samples ?? 0,
           median: follower?.median ?? null,
           groupMedian,
-          ratio,
+          ...measuredPace,
         };
       });
       const measured = values.filter(row => row.valid).length,
-        failures = values.filter(row => row.valid && row.ratio! < 0.95).length;
+        failures = values.filter(row => row.valid && row.pass === false).length;
       rows.push({ phase, id, seeds: values, measured, failures, pass: measured >= 2 ? failures < 2 : undefined });
     }
   const flags = rows.flatMap(row =>

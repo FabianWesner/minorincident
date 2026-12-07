@@ -9,7 +9,7 @@ export type { CombatTarget, Tier, SamplePolicy } from './targetPolicy';
 export const globalTargets = {
   infectedPeak: { id: 'G-05', max: 200, doc: ['infected ≤ 200 on both tiers'] },
   pickupReach: { id: 'G-10', groundM: 1.5, shelfM: 2.2, doc: ['≤ 1.5 m ground, ≤ 2.2 m shelf'] },
-  followerPace: { id: 'G-13', ratio: 0.95, minSamples: 10, waitingPercent: 10, doc: ['≥ 0.95× the group median', '≤ 10 % of escort time'] },
+  followerPace: { id: 'G-13', ratio: 0.95, minSamples: 10, waitingShare: 0.1, doc: ['≥ 0.95× the group median', '≤ 10 % of escort time'] },
   runOut: { id: 'G-20', ticks: runOutRule.seconds * 60, doc: [`runs ${runOutRule.seconds} s more`] },
   cohort: { id: 'G-22', minMembers: 3, firstAttackSeconds: 20, doc: ['first attack ≤ 20 s after the announcement'] },
 } as const;

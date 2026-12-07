@@ -32,6 +32,11 @@ import {
 import { armyLineVerdict } from '../../tools/qa/acceptance/levels/L3/armyLine';
 import { seedVoteVerdict } from '../../tools/qa/acceptance/targetPolicy';
 import { followerPaceVerdict } from '../../tools/qa/threat/followerPace';
+import { measureFollowerPace } from '../../tools/qa/accept/followerPace';
+import { evaluateCohort } from '../../tools/qa/accept/cohort';
+import { waveFlags } from '../../tools/qa/threat/waves';
+import { evaluateRate } from '../../tools/qa/accept/rateVerdict';
+import { evaluateSharedRows } from '../../tools/qa/accept/sharedRows';
 import { focusedCriteria } from '../../tools/qa/threat/criteria';
 import type { LevelReceipt } from '../../tools/qa/threat-audit';
 
@@ -85,6 +90,37 @@ test.skipIf(process.platform !== 'darwin')(
   },
   30_000,
 );
+
+test('acceptance and threat use the same shared row verdicts for G-13, G-22, and attack-rate floors', () => {
+  expect(evaluateRate(2, 2)).toEqual({ value: 2, pass: true });
+  expect(evaluateRate(1.99, 2)).toEqual({ value: 1.99, pass: false });
+  const cohort = { spawned: 3, firstAttackSeconds: 21, observedSeconds: 25 };
+  expect(evaluateCohort(cohort).flags).toEqual(waveFlags(cohort));
+  expect(evaluateCohort(cohort).attackPass).toBe(false);
+  const phases = [{
+    key: 'step/corridor', followerMedian: 2.2,
+    followerSpeeds: [{ id: 60, samples: 12, median: 2 }, { id: 61, samples: 12, median: 1.8 }, { id: 99, samples: 12, median: 3 }],
+  }];
+  const acceptanceClauses: { id: string; clause: string; pass: boolean | undefined }[] = [];
+  evaluateSharedRows({
+    receipt: { level: 'L1' },
+    observation: {
+      peakAlive: 0, markers: [], markerChanges: [], pickups: [], duplicatePickups: [],
+      corgi: { ids: [99], samples: 1, minimumHealthFraction: 1, targeted: 0, hit: 0 }, runOut: null,
+      initial: { racks: { LEFT: [], RIGHT: [] } }, final: { mission: {} },
+    },
+    threat: { phases, waves: [], followerWait: { escortTicks: 10, stationaryFarTicks: 0, upperBoundPercent: 0, arenaWaitTicks: 0, followers: [] } },
+    initial: { racks: { LEFT: [], RIGHT: [] } }, final: { mission: {} }, state: {}, competent: true,
+    phase: () => undefined,
+    add: (id: string, clause: string, _value: unknown, _target: string, pass: boolean | undefined) =>
+      acceptanceClauses.push({ id, clause, pass }),
+    number: () => {},
+  } as unknown as Parameters<typeof evaluateSharedRows>[0]);
+  const acceptancePace = acceptanceClauses.find(row => row.id === 'G-13' && row.clause.includes('each observed follower'));
+  const threatPace = followerPaceVerdict([1, 2, 3].map(n => ({ seed: n, valid: true, companions: [99], phases })), { humanGroup: true });
+  expect(acceptancePace?.pass).toBe(threatPace.pass);
+  expect(threatPace.rows.find(row => row.id === 99)?.pass).toBe(true);
+});
 
 test('browser pool admission backs off under WindowServer pressure, keeps a one-context floor, recovers only after three cool samples', () => {
   let state = { limit: 4, coolSamples: 0 };
@@ -224,7 +260,7 @@ test('browser pool admission backs off under WindowServer pressure, keeps a one-
   expect(followerPaceVerdict([one, seed(2, [60], false), three]).pass).toBe(true);
   expect(followerPaceVerdict([one, seed(2, [], false), seed(3, [], false)]).pass).toBeUndefined();
   two.phases[0].followerSpeeds[0].samples = 9;
-  three.phases[0].followerMedian = 0;
+  three.phases[0].followerSpeeds = [];
   const missing = followerPaceVerdict([one, two, three], { required: { phase: 'step/corridor', ids: [60] } });
   expect(missing.flags).toContain('step/corridor:FOLLOWER_PACE_UNOBSERVED:60');
   expect(missing.rows.find(row => row.id === 60)?.measured).toBe(1);
@@ -234,6 +270,23 @@ test('browser pool admission backs off under WindowServer pressure, keeps a one-
   });
   expect(followerPaceVerdict(boundary).pass).toBe(true);
   expect(followerPaceVerdict([one, one, three]).pass).toBeUndefined(); // a duplicate cannot vote twice
+  // Both acceptance and threat use the same human-group pace measurement. The corgi is evaluated as its own row.
+  const companionSeed = (n: number) => ({
+    seed: n,
+    valid: true,
+    companions: [99],
+    phases: [{ key: 'step/corridor', followerMedian: 2.2, followerSpeeds: [
+      { id: 60, samples: 12, median: 2 },
+      { id: 61, samples: 12, median: 1.8 },
+      { id: 99, samples: 12, median: 3 },
+    ] }],
+  });
+  const humanGroupMedian = 1.9;
+  const acceptancePace = [measureFollowerPace(2, humanGroupMedian), measureFollowerPace(1.8, humanGroupMedian)];
+  const threatPace = followerPaceVerdict([1, 2, 3].map(companionSeed), { humanGroup: true });
+  expect(acceptancePace.map(row => row.pass)).toEqual([true, false]);
+  expect(threatPace.rows.find(row => row.id === 61)?.seeds[0].ratio).toBe(acceptancePace[1].ratio);
+  expect(threatPace.rows.find(row => row.id === 99)?.pass).toBe(true);
   const l3 = (army: (number | null)[]) =>
     ({
       level: 'L3',
