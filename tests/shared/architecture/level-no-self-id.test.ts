@@ -813,7 +813,6 @@ test('round-26 stored-position and level-id text probes are rejected while typed
     '[...new Set(levelIds)].indexOf(id) > 5',
     'Object.entries(levelIds).length > 5',
     'const copied: LevelId[] = []; for (const item of levelIds) copied.push(item); copied.indexOf(id) > 5',
-    `import { catalogueLevel } from '${seams}'; catalogueLevel(5);`,
   ];
   for (const expression of caught) {
     const [result] = await eslint.lintText(`${prelude} ${expression}`, { filePath: 'src/sim/sharedFixture.ts' });
@@ -822,7 +821,8 @@ test('round-26 stored-position and level-id text probes are rejected while typed
       expression,
     ).toBe(true);
   }
-  const allowed = [`import { catalogueLevel } from '${seams}'; catalogueLevel(5);`];
+  expect(readFileSync(path.resolve('src/sim/level/seams.ts'), 'utf8')).not.toContain('catalogueLevel');
+  const allowed = [`import { levelSeams } from '${seams}'; levelSeams.entityFields['entity.id'].levels.includes(id);`];
   for (const expression of allowed) {
     const filePath = 'src/sim/level/seams.ts';
     const [result] = await eslint.lintText(`${prelude} ${expression}`, { filePath });
@@ -833,7 +833,7 @@ test('round-26 stored-position and level-id text probes are rejected while typed
   }
 });
 
-test('catalogue decoding and selection range validation retain their honest boundary operations', async () => {
+test('direct catalogue ids and selection range validation retain their honest boundary operations', async () => {
   const eslint = fixtureLint();
   const level = path.resolve('src/sim/level/level');
   const cases = [
@@ -841,10 +841,7 @@ test('catalogue decoding and selection range validation retain their honest boun
       filePath: 'src/sim/progression/Campaign.ts',
       code: `import { storedLevel } from '${path.resolve('src/sim/progression/levelNumberCodec')}'; import type { LevelId } from '${level}'; export function offerLabel(id: LevelId) { return \`upgrade-offer-\${storedLevel(id)}\`; }`,
     },
-    {
-      filePath: 'src/sim/level/seams.ts',
-      code: `import { levelIds } from '${level}'; export function catalogueLevel(position: 1 | 2) { if (position > levelIds.length) throw Error(); return levelIds[position - 1]!; }`,
-    },
+    { filePath: 'src/sim/level/seams.ts', code: `import { isLevelId } from '${level}'; export const owner = isLevelId('L2') ? 'L2' : undefined;` },
     {
       filePath: 'tools/selectionFixture.ts',
       code: `import { levelsAfter, type LevelId } from '${level}'; declare const id: LevelId; declare const selected: LevelId[]; if (levelsAfter(id).length === selected.length) throw Error();`,

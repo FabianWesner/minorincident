@@ -3,9 +3,9 @@ import { catalog } from '../../data/actions/catalog';
 import { armedEntryRack } from '../../data/armedEntryRack';
 import { upgrades, type Modifiers, type UpgradeDef, type UpgradeFamily, type UpgradePrerequisite } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import { declaredSupplier, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
+import { declaredSupplier, declaredReaders, parseLevelId, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
 import { firstLevel, previousLevel, isAfter, type LevelId } from '../level/level';
-import { levelSeams, catalogueLevel, type CatalogueLevel } from '../level/seams';
+import { levelSeams } from '../level/seams';
 import { storedLevel } from './levelNumberCodec';
 import { boundaryOf, completeThrough, unlockedAfter } from './campaignBoundary';
 import { isHealthySurvivor } from '../npc/types';
@@ -320,7 +320,7 @@ export function precedingCampaignEntry(entry: LevelId, applyExit = false): Campa
 
 /** Standalone campaign entries with an explicitly declared source and destination. */
 export function declaredCampaignEntry(name: keyof typeof levelSeams.campaignEntries): CampaignSave {
-  const source = catalogueLevel(levelSeams.campaignEntries[name].sourceLevel as CatalogueLevel);
+  const source = parseLevelId(levelSeams.campaignEntries[name].sourceLevel);
   if (!source) throw new Error(`Unknown source level in campaign entry ${name}`);
   return startCampaign(source);
 }
@@ -400,8 +400,7 @@ export function finaleRoster(save: CampaignSave, reader: LevelId): readonly Enti
 
 /** Campaign credits name the living, uninfected survivors of the finale roster. */
 export function creditsSurvivors(save: CampaignSave): string[] | undefined {
-  const declaredReader = levelSeams.controllerContracts.LevelCampaign.memberOwners.finaleContribution.readingLevels[0];
-  const reader = typeof declaredReader === 'number' ? catalogueLevel(declaredReader as CatalogueLevel) : declaredReader;
+  const reader = declaredReaders('finaleContribution')[0];
   if (!reader) throw new Error('Missing finaleContribution reader');
   const roster = finaleRoster(save, reader);
   if (roster === undefined) return undefined;

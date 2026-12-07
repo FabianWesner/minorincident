@@ -30,9 +30,9 @@ test('single-level writers of public world systems fields stay on the shared all
     const field = recordFields.get(symbol);
     if (field && sharedLevelData[path]) neutralFields.add(field);
   }
-  const declarations: Record<string, { readonly levels: readonly number[] }> = { ...levelSeams.runtimeFields };
+  const declarations: Record<string, { readonly levels: readonly import('../../../src/sim/level/level').LevelId[] }> = { ...levelSeams.runtimeFields };
   for (const [symbol, name] of entityFieldSymbols(program)) {
-    const seam = (levelSeams.entityFields as Readonly<Record<string, { readonly levels: readonly number[] }>>)[name];
+    const seam = (levelSeams.entityFields as Readonly<Record<string, { readonly levels: readonly import('../../../src/sim/level/level').LevelId[] }>>)[name];
     const field = recordFields.get(symbol);
     if (seam && field && runtimeOwners.has(field)) declarations[field] = seam;
   }
@@ -40,12 +40,12 @@ test('single-level writers of public world systems fields stay on the shared all
     const member = field.split(':')[1];
     const packageMember = member?.startsWith('LevelPackage.') ? member.slice('LevelPackage.'.length) : undefined;
     if (packageMember) {
-      const seam = (levelSeams.packageMembers as Readonly<Record<string, { readonly levels: readonly number[] }>>)[packageMember];
+      const seam = (levelSeams.packageMembers as Readonly<Record<string, { readonly levels: readonly import('../../../src/sim/level/level').LevelId[] }>>)[packageMember];
       if (seam) declarations[field] = seam;
     }
     if (member?.startsWith('LevelCampaign.')) {
       const seam = (
-        levelSeams.controllerContracts.LevelCampaign.memberOwners as Readonly<Record<string, { readonly levels: readonly number[] }>>
+        levelSeams.controllerContracts.LevelCampaign.memberOwners as Readonly<Record<string, { readonly levels: readonly import('../../../src/sim/level/level').LevelId[] }>>
       )[member.slice('LevelCampaign.'.length)];
       if (seam) declarations[field] = seam;
     }

@@ -55,7 +55,7 @@ const sourceSize = {
 // only through LevelRules / LevelSimHooks / LevelController / LevelPresentation (src/sim/level/level.ts).
 const LEVEL = '^L([1-9]|10)$';
 const noLevelLogic = [
-  { selector: `Literal[value=/${LEVEL}/]`, message: 'Level id in shared code: use world.rules or a level hook.' },
+  { selector: `Literal[value=/${LEVEL}/]:not(VariableDeclarator[id.name=/^(levelSeams|runtimeFieldSeams|levelViewSeams)$/] Property[key.name=/^(levels|readingLevels|writingLevels|owners)$/] > ArrayExpression > Literal)`, message: 'Level id in shared code: use world.rules or a level hook.' },
   {
     selector: `MemberExpression[property.name=/^l([1-9]|10)$/]:matches([object.property.name=/^(missions|mission|state|def)$/], [object.name=/^(mission|missions|state|def|s)$/])`,
     message: 'Per-level mission state/controller read in shared code: use a LevelSimHooks member or LevelPresentation.',

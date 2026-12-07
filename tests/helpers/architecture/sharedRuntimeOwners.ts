@@ -1,4 +1,4 @@
-import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
+import type { LevelId } from '../../../src/sim/level/level';
 import ts from 'typescript';
 import { architectureProgram, architectureRootSymbol, architectureSymbol } from './architectureProgram';
 import { literalValues as typeLiteralValues } from './typescriptLiteralValues';
@@ -314,12 +314,12 @@ export function sharedRecordFields(program: ts.Program, checker: ts.TypeChecker)
 /** Reject uncatalogued singleton fields and false owner declarations on any catalogued field. */
 export function undeclaredSharedRuntimeFields(
   owners: ReadonlyMap<string, ReadonlySet<string>>,
-  declarations: Readonly<Record<string, { readonly levels: readonly number[] }>>,
+  declarations: Readonly<Record<string, { readonly levels: readonly LevelId[] }>>,
   singleValueFields: ReadonlySet<string> = new Set(),
 ): string[] {
   const failures = new Set<string>();
   for (const [field, levels] of owners) {
-    const declared = declarations[field]?.levels.map(level => catalogueLevel(level as CatalogueLevel)).sort();
+    const declared = declarations[field] ? [...declarations[field]!.levels].sort() : undefined;
     if ((levels.size === 1 || singleValueFields.has(field) || declared) && declared?.join(',') !== [...levels].sort().join(','))
       failures.add(field);
   }
@@ -330,8 +330,8 @@ export function undeclaredSharedRuntimeFields(
 /** A declared state record covers its nested data, with each member's owners checked independently. */
 export function stateRecordDeclarations(
   owners: ReadonlyMap<string, ReadonlySet<string>>,
-  declarations: Readonly<Record<string, { readonly levels: readonly number[] }>>,
-): Record<string, { readonly levels: readonly number[] }> {
+  declarations: Readonly<Record<string, { readonly levels: readonly LevelId[] }>>,
+): Record<string, { readonly levels: readonly LevelId[] }> {
   const result = { ...declarations };
   const records = Object.entries(declarations).sort(([a], [b]) => b.length - a.length);
   for (const [field] of owners) {

@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import { architectureRootSymbol } from './architectureProgram';
+import type { LevelId } from '../../../src/sim/level/level';
 import { levelSeams } from '../../../src/sim/level/seams';
 import { levelViewSeams } from '../../../src/render/levelViewSeams';
 const { isInterfaceDeclaration } = ts;
@@ -8,14 +9,14 @@ export function bindContractSeams(
   program: ts.Program,
   fields: ReadonlyMap<ts.Symbol, string>,
   owners: ReadonlyMap<string, ReadonlySet<string>>,
-  declarations: Record<string, { readonly levels: readonly number[] }>,
+  declarations: Record<string, { readonly levels: readonly LevelId[] }>,
 ): void {
   const checker = program.getTypeChecker();
   const roots = program
     .getSourceFiles()
     .flatMap(source => source.statements)
     .filter(isInterfaceDeclaration);
-  const contracts: [string, [string, { readonly levels: readonly number[] }][]][] = [
+  const contracts: [string, [string, { readonly levels: readonly LevelId[] }][]][] = [
     [
       'LevelSimHooks',
       Object.entries(levelSeams.hooks)

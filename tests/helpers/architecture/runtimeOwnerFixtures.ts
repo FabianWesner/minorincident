@@ -32,8 +32,8 @@ export function write(world: SimWorld): void { world.systems.vehicles.cars.get('
     ).toEqual(['L9']);
     const car = 'src/sim/vehicles/types.ts:Car.staged';
     expect(undeclaredSharedRuntimeFields(writers, {}), 'accessor writes require a seam').toEqual([car]);
-    expect(undeclaredSharedRuntimeFields(writers, { [car]: { levels: [8, 9] } }), 'accessor owners cannot be padded').toEqual([car]);
-    expect(undeclaredSharedRuntimeFields(writers, { [car]: { levels: [9] } })).toEqual([]);
+    expect(undeclaredSharedRuntimeFields(writers, { [car]: { levels: ['L8', 'L9'] as const } }), 'accessor owners cannot be padded').toEqual([car]);
+    expect(undeclaredSharedRuntimeFields(writers, { [car]: { levels: ['L9'] as const } })).toEqual([]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -99,7 +99,7 @@ Reflect.deleteProperty(registry.item, 'mode');
       expect(owners.singleValueFields.has(path), `${field} detects a one-level non-default value`).toBe(true);
       expect(undeclaredSharedRuntimeFields(new Map([[path, owners.get(path)!]]), {}, owners.singleValueFields),
         `${field} requires an owner declaration`).toEqual([path]);
-      expect(undeclaredSharedRuntimeFields(new Map([[path, owners.get(path)!]]), { [path]: { levels: [2] } }, owners.singleValueFields)).toEqual([]);
+      expect(undeclaredSharedRuntimeFields(new Map([[path, owners.get(path)!]]), { [path]: { levels: ['L2'] as const } }, owners.singleValueFields)).toEqual([]);
     }
     expect([...owners.unattributableWrites].some(write => write.includes('positional arguments to shared factory'))).toBe(true);
     expect([...owners.unattributableWrites].some(write => write.includes('untyped alias pushed into shared array'))).toBe(true);

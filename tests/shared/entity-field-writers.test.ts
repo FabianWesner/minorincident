@@ -39,8 +39,8 @@ test('detects a field written by one level including one with no shared reader',
   const flag = 'src/data/state.ts:RuntimeFlag.flag';
   expect([...(census.get(flag) ?? [])]).toEqual(['L9']);
   expect(undeclaredSharedRuntimeFields(new Map([[flag, census.get(flag)!]]), {})).toEqual([flag]);
-  expect(undeclaredSharedRuntimeFields(new Map([[flag, census.get(flag)!]]), { [flag]: { levels: [7, 8, 9] } })).toEqual([flag]);
-  expect(undeclaredSharedRuntimeFields(new Map([[flag, census.get(flag)!]]), { [flag]: { levels: [9] } })).toEqual([]);
+  expect(undeclaredSharedRuntimeFields(new Map([[flag, census.get(flag)!]]), { [flag]: { levels: ['L7', 'L8', 'L9'] as const } })).toEqual([flag]);
+  expect(undeclaredSharedRuntimeFields(new Map([[flag, census.get(flag)!]]), { [flag]: { levels: ['L9'] as const } })).toEqual([]);
   expect([...(census.get('src/data/state.ts:Producer.options.stop') ?? [])]).toEqual(['L9']);
   const callback = 'src/levels/L9/writer.ts:Tools.one';
   expect([...(census.get(callback) ?? [])]).toEqual(['L9']);
@@ -49,14 +49,14 @@ test('detects a field written by one level including one with no shared reader',
     ['State.record', new Set(['L8'])],
     ['State.record.flag', new Set(['L9'])],
   ]);
-  const inherited = stateRecordDeclarations(nestedOwners, { 'State.record': { levels: [8] } });
+  const inherited = stateRecordDeclarations(nestedOwners, { 'State.record': { levels: ['L8'] as const } });
   expect(undeclaredSharedRuntimeFields(nestedOwners, inherited)).toEqual(['State.record.flag']);
   const created = 'src/sim/world/types.ts:Brain.created';
   expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), {})).toEqual([created]);
   expect(
-    undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] } }),
+    undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const } }),
   ).toEqual([created]);
-  expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: [8] } })).toEqual([]);
+  expect(undeclaredSharedRuntimeFields(new Map([[created, new Set(['L8'])]]), { [created]: { levels: ['L8'] as const } })).toEqual([]);
 
   expect([...(census.get('src/data/state.ts:Survivor.profile.armed') ?? [])]).toEqual(['L8']);
   expect([...(census.get('src/sim/world/types.ts:Brain.created') ?? [])]).toEqual(['L8']);
@@ -75,15 +75,15 @@ test('detects a field written by one level including one with no shared reader',
     ['survivor.resolve', ['L8']],
   ]);
   const declared = {
-    'infected.privateFlag': { levels: [8] },
-    'infected.projected': { levels: [8] },
-    'entity.marker': { levels: [8] },
-    'infected.assigned': { levels: [8] },
-    'infected.count': { levels: [8] },
-    'infected.created': { levels: [8] },
-    'survivor.resolve': { levels: [8] },
+    'infected.privateFlag': { levels: ['L8'] as const },
+    'infected.projected': { levels: ['L8'] as const },
+    'entity.marker': { levels: ['L8'] as const },
+    'infected.assigned': { levels: ['L8'] as const },
+    'infected.count': { levels: ['L8'] as const },
+    'infected.created': { levels: ['L8'] as const },
+    'survivor.resolve': { levels: ['L8'] as const },
   };
-  expect(undeclaredEntityFields(writers, { ...declared, 'infected.flag': { levels: [9] } })).toEqual(['infected.flag']);
+  expect(undeclaredEntityFields(writers, { ...declared, 'infected.flag': { levels: ['L9'] as const } })).toEqual(['infected.flag']);
   expect(undeclaredEntityFields(writers, {})).toEqual([
     'entity.marker',
     'infected.assigned',
@@ -94,7 +94,7 @@ test('detects a field written by one level including one with no shared reader',
     'infected.projected',
     'survivor.resolve',
   ]);
-  expect(undeclaredEntityFields(writers, { ...declared, 'infected.flag': { levels: [8] } })).toEqual([]);
+  expect(undeclaredEntityFields(writers, { ...declared, 'infected.flag': { levels: ['L8'] as const } })).toEqual([]);
 });
 
 function extendRuntimeFixtures(files: Record<string, string>): void {

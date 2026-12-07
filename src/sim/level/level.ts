@@ -47,7 +47,6 @@ import type { StoryShot } from '../missions/story';
 type Vec2 = { x: number; z: number };
 
 const registeredLevelIds = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const;
-export type RegisteredLevelIds = typeof registeredLevelIds;
 export type LevelId = (typeof registeredLevelIds)[number];
 type LastRegisteredId = typeof registeredLevelIds extends readonly [...unknown[], infer Last extends LevelId] ? Last : never;
 declare const levelOrderBrand: unique symbol;

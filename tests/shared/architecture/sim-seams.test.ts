@@ -1,4 +1,5 @@
-import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
+import { isLevelId } from '../../../src/sim/level/level';
+import { validateCatalogueLevels } from '../../../src/sim/level/seams';
 import { typedLevelMethodCalls } from '../../helpers/architecture/levelSeamSurfaceScanner';
 import { handRolledClaimSlots, typedPreparationEvents, typedPreparationHooks } from '../../helpers/architecture/levelSeamClaimScanner';
 import { typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners } from '../../helpers/architecture/levelSeamContractScanner';
@@ -10,12 +11,17 @@ import ts from 'typescript';
 import { existsSync, readdirSync } from 'node:fs';
 import { scenes as l5Scenes } from '../../../tools/qa/acceptance/levels/L5/gen-scenes.mjs';
 import * as support from '../../helpers/architecture/architectureSupport';
-import { isRegisteredLevelId } from '../../../tools/lint/level/levelTypes.js';
 const { architectureProgram, architectureSourceFile, assertOwnerSet, assertStrategyContract, controllerSurfaces, expect, files, isFunctionTypeNode, isIdentifier, isInterfaceDeclaration, isMethodSignature, isPropertySignature, isTypeLiteralNode, isTypeReferenceNode, levelHookImplementations, levelSeamOwners, levelSeams, readFileSync, resolve, seamLevelLabels, sharedLevelCapabilities, singleLevelAllowlist, templateReasons } = support;
 
 test('runtime owner value defaults and unattributable write shapes have negative fixtures', () => {
   assertRuntimeValueAndWriteShapeFixture();
   assertControllerResultWriterFixture();
+});
+
+test('catalogue level ids fail loudly when unknown', () => {
+  expect(() => validateCatalogueLevels({ scene: { level: 'L5', reads: ['L11'] } })).toThrow('Unknown level id');
+  expect(() => validateCatalogueLevels({ member: { levels: ['L11'] } })).toThrow('Unknown level id');
+  expect(() => validateCatalogueLevels({ member: { readingLevels: ['LEVEL_ORDER_PAD'] } })).toThrow('Unknown level id');
 });
 
 test('declared level seams are discovered on their real events and public commands', () => {
@@ -28,8 +34,8 @@ test('declared level seams are discovered on their real events and public comman
     if (kind === 'sceneReferences' || kind === 'campaignFolds') continue;
     if (kind === 'campaignEntries') {
       for (const [name, seam] of Object.entries(levelSeams.campaignEntries)) {
-        expect(catalogueLevel(seam.sourceLevel as CatalogueLevel), `${name} source`).toBeDefined();
-        expect(catalogueLevel(seam.destinationLevel as CatalogueLevel), `${name} destination`).toBeDefined();
+        expect(isLevelId(seam.sourceLevel), `${name} source`).toBe(true);
+        expect(isLevelId(seam.destinationLevel), `${name} destination`).toBe(true);
         expect(seam.sourceLevel).not.toBe(seam.destinationLevel);
         expect(seam.reason.trim().length, `${name} campaign reason`).toBeGreaterThan(20);
       }
@@ -38,8 +44,8 @@ test('declared level seams are discovered on their real events and public comman
     if (kind === 'crossLevelFields') {
       for (const [field, seam] of Object.entries(entries)) {
         expect(seam.members, `${field} key matches a declared member`).toContain(field.split('.').at(-1));
-        expect(catalogueLevel(seam.declaringLevel as CatalogueLevel), `${field} declaring level`).toBeDefined();
-        expect([...seam.readingLevels, ...seam.writingLevels].every(level => typeof level === 'number' ? catalogueLevel(level as CatalogueLevel) !== undefined : isRegisteredLevelId(level)), `${field} access levels`).toBe(true);
+        expect(isLevelId(seam.declaringLevel), `${field} declaring level`).toBe(true);
+        expect([...seam.readingLevels, ...seam.writingLevels].every(isLevelId), `${field} access levels`).toBe(true);
         expect(seam.reason.trim().length, `${field} reason`).toBeGreaterThan(20);
         expect(seam.reason, `${field} reason is one line`).not.toMatch(/[\r\n]/);
       }
@@ -50,7 +56,7 @@ test('declared level seams are discovered on their real events and public comman
       expect(seam.reason.trim().length, `${kind}.${name} reason`).toBeGreaterThan(20);
       expect(seam.reason, `${kind}.${name} reason is one line`).not.toMatch(/[\r\n]/);
       expect(
-        seam.levels.every((level: number) => catalogueLevel(level as CatalogueLevel) !== undefined),
+        seam.levels.every(isLevelId),
         `${kind}.${name} owners are level ids`,
       ).toBe(true);
     }
@@ -99,7 +105,7 @@ test('campaign entry declarations are used by their destination level packages',
         const entry = name && ts.isStringLiteral(name) ? name.text : '';
         const seam = levelSeams.campaignEntries[entry as keyof typeof levelSeams.campaignEntries];
         expect(seam, `campaign entry ${entry} is catalogued`).toBeDefined();
-        expect(owner, `${entry} is called from its destination level`).toBe(seamLevelLabels([seam.destinationLevel])[0]);
+        expect(owner, `${entry} is called from its destination level`).toBe(seam.destinationLevel);
         expect(node.arguments, `${entry} uses its catalogue name as the only source identifier`).toHaveLength(1);
         used.add(entry);
       }
@@ -123,7 +129,7 @@ test('declared scene references are specific, used and backed by their owner fil
       expect(existsSync(resolve(file)), `${name} source exists: ${file}`).toBe(true);
       const scenes = l5Scenes();
       for (const level of reference.reads)
-        expect(scenes.some(scene => scene.layout.level === seamLevelLabels([level])[0]), `${name} reads declared ${seamLevelLabels([level])[0]}`).toBe(true);
+        expect(scenes.some(scene => scene.layout.level === level), `${name} reads declared ${level}`).toBe(true);
       const generated = scenes.map(scene => `specs/scenes/${scene.name}.json`);
       expect(generated.length, `${name} emits scene specs`).toBeGreaterThan(0);
       for (const spec of generated) expect(existsSync(resolve(spec)), `${name} generated spec exists: ${spec}`).toBe(true);
@@ -131,11 +137,11 @@ test('declared scene references are specific, used and backed by their owner fil
   }
   for (const file of readdirSync(resolve('specs/scenes')).filter(name => /^qa-l(?:[1-9]|10)-.*\.json$/.test(name))) {
     const scene = JSON.parse(readFileSync(resolve('specs/scenes', file), 'utf8'));
-    const owner = Number(/^qa-l(10|[1-9])-/i.exec(file)![1]);
+    const owner = /^qa-(l(?:10|[1-9]))-/i.exec(file)![1]!.toUpperCase();
     const foreign = scene.layout?.level;
-    if (foreign && isRegisteredLevelId(foreign) && Number(foreign.slice(1)) !== owner) {
-      const foreignNumber = Number(foreign.slice(1));
-      const declared = Object.values(levelSeams.sceneReferences).some(reference => reference.level === owner && reference.reads.includes(foreignNumber));
+    if (foreign && isLevelId(foreign) && foreign !== owner) {
+      const foreignId = foreign;
+      const declared = Object.values(levelSeams.sceneReferences).some(reference => reference.level === owner && reference.reads.includes(foreignId));
       expect(declared, `${file} foreign layout ${foreign} has a declared reader`).toBe(true);
     }
   }
@@ -188,7 +194,7 @@ function assertCampaignMemberReaders(
           const reader = args[1];
           if (isReaderUse) {
             matchedReaderCall = true;
-            if (reader && ts.isStringLiteral(reader) && isRegisteredLevelId(reader.text)) readers.add(reader.text);
+            if (reader && ts.isStringLiteral(reader) && isLevelId(reader.text)) readers.add(reader.text);
           }
         }
         ts.forEachChild(node, visit);
@@ -196,8 +202,8 @@ function assertCampaignMemberReaders(
       visit(source);
     }
     if (matchedReaderCall) {
-      const declaredReaders = seam.readingLevels as readonly (number | string)[];
-      expect([...readers].sort(), `${kind} ${member} callers match its declared readers`).toEqual(declaredReaders.map(reader => typeof reader === 'number' ? catalogueLevel(reader as CatalogueLevel) : reader).sort());
+      const declaredReaders = seam.readingLevels;
+      expect([...readers].sort(), `${kind} ${member} callers match its declared readers`).toEqual([...declaredReaders].sort());
     }
   }
 }
@@ -282,7 +288,7 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
   for (const [member, seam] of Object.entries(levelSeams.vehiclePort))
     assertOwnerSet([...(owners.get(member) ?? [])], seam.levels, `LevelController.vehicles.${member} owners`);
   assertCarCollectionWriterFixture();
-  expect(() => assertOwnerSet(['L10'], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'false owner fixture')).toThrow();
+  expect(() => assertOwnerSet(['L10'], ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'], 'false owner fixture')).toThrow();
   assertPolicyFactoriesFixture();
   const flagOwners = levelSeams.controllerContracts.LevelController.flagOwners;
   expect(Object.keys(flagOwners).sort(), 'every LevelFlag has an explicit owner').toEqual([
@@ -298,7 +304,7 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
   const computedFlagOwners = typedWorldFlagOwners(program);
   assertOwnerSet(
     [...new Set([...computedFlagOwners.values()].flatMap(owners => [...owners]))],
-    [...(typedInterfaceMemberOwners('LevelController').get('worldFlag') ?? [])].map(owner => Number(owner.slice(1))),
+    [...(typedInterfaceMemberOwners('LevelController').get('worldFlag') ?? [])].map(owner => owner),
     'every worldFlag implementation supplies discoverable flag answers',
   );
   expect([...computedFlagOwners.keys()].sort()).toEqual(Object.keys(flagOwners).sort());

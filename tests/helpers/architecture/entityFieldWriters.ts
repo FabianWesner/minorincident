@@ -1,4 +1,4 @@
-import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
+import { isLevelId, type LevelId } from '../../../src/sim/level/level';
 import ts from 'typescript';
 import { architectureRootSymbol, architectureSymbol } from './architectureProgram';
 
@@ -123,11 +123,11 @@ export function entityFieldWriters(program: ts.Program, includeShared = false): 
 /** Return the undeclared single-level fields, including owner mismatches. */
 export function undeclaredEntityFields(
   writers: ReadonlyMap<string, Set<string>>,
-  seams: Readonly<Record<string, { readonly levels: readonly number[] }>>,
+  seams: Readonly<Record<string, { readonly levels: readonly LevelId[] }>>,
 ): string[] {
   return [...writers]
     .flatMap(([field, owners]) => {
-      const declared = seams[field]?.levels.map(level => catalogueLevel(level as CatalogueLevel)).sort();
+      const declared = seams[field]?.levels.map(level => level).sort();
       return declared?.join(',') === [...owners].sort().join(',') ? [] : [field];
     })
     .sort();
@@ -155,20 +155,21 @@ export function entityFieldSymbols(program: ts.Program): Map<ts.Symbol, string> 
 }
 
 /** Levels that declare a field symbol after TypeScript resolves augmentation and mapped-type roots. */
-export function entityFieldOwnerLevels(checker: ts.TypeChecker, candidate: ts.Symbol): number[] {
+export function entityFieldOwnerLevels(checker: ts.TypeChecker, candidate: ts.Symbol): LevelId[] {
   const root = architectureRootSymbol(checker, candidate);
   return [...new Set((root.declarations ?? []).flatMap(declaration => {
-    const level = declaration.getSourceFile().fileName.replaceAll('\\', '/').match(/\/src\/levels\/L(\d+)\//)?.[1];
-    return level ? [Number(level)] : [];
-  }))].sort((a, b) => a - b);
+    const level = declaration.getSourceFile().fileName.replaceAll('\\', '/').match(/\/src\/levels\/(L(?:[1-9]|10))\//)?.[1];
+    return isLevelId(level) ? [level] : [];
+  }))].sort();
 }
 
 /** Level-owned augmented members must have one declaring package. */
 export function duplicateLevelMembers(program: ts.Program): string[] {
-  const owners = new Map<string, Set<number>>();
+  const owners = new Map<string, Set<LevelId>>();
   for (const source of program.getSourceFiles()) {
-    const level = Number(source.fileName.replaceAll('\\', '/').match(/\/src\/levels\/L(\d+)\//)?.[1]);
-    if (!Number.isFinite(level)) continue;
+    const candidate = source.fileName.replaceAll('\\', '/').match(/\/src\/levels\/(L(?:[1-9]|10))\//)?.[1];
+    if (!isLevelId(candidate)) continue;
+    const level = candidate;
     const visit = (node: ts.Node): void => {
       if (ts.isModuleDeclaration(node) && node.body) {
         const scan = (child: ts.Node): void => {
@@ -177,7 +178,7 @@ export function duplicateLevelMembers(program: ts.Program): string[] {
             const name = ts.isIdentifier(member.name) || ts.isStringLiteral(member.name) ? member.name.text : undefined;
             if (name) {
               const identity = `${child.name.text}.${name}`;
-              const levels = owners.get(identity) ?? new Set<number>(); levels.add(level); owners.set(identity, levels);
+              const levels = owners.get(identity) ?? new Set<LevelId>(); levels.add(level); owners.set(identity, levels);
             }
           }
           ts.forEachChild(child, scan);
@@ -188,7 +189,7 @@ export function duplicateLevelMembers(program: ts.Program): string[] {
     };
     visit(source);
   }
-  return [...owners].filter(([, levels]) => levels.size > 1).map(([name, levels]) => `${name}: ${[...levels].sort().map(level => catalogueLevel(level as CatalogueLevel)).join(', ')}`).sort();
+  return [...owners].filter(([, levels]) => levels.size > 1).map(([name, levels]) => `${name}: ${[...levels].sort().map(level => level).join(', ')}`).sort();
 }
 
 /** Stable interface path for an augmented member, including nested fields and without embedding level ids. */
