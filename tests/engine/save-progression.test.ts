@@ -1,5 +1,4 @@
-import { declaredLevel as readLevelNumber } from '../../src/sim/level/levelRegistry';
-import { levelNumber, levelIds, levelsAfter, nextLevelNumber, type LevelId } from '../../src/sim/level/level';
+import { levelNumber, levelIds, levelsAfter, nextLevelNumber, levelAt, type LevelId, type LevelNumber } from '../../src/sim/level/level';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 // Save, load, Continue and the level handovers: one code path carries the courier's arsenal, upgrades and
 // world state through all ten levels. A regression here costs players their weapons (P1 10-20: "I lost the shotgun").
@@ -33,7 +32,6 @@ import {
   startCampaign,
   type CampaignSave,
 } from '../../src/sim/progression/Campaign';
-import { levelAt } from '../../src/sim/level/level';
 import { campaignLoadout, restoreSelectedAction } from '../../src/sim/progression/apply';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { recordL8Transport } from '../../src/levels/L8/transport';
@@ -140,8 +138,8 @@ const fakeWorld = (racks: CampaignSave['racks'], selectedAction = 'weapon.handgu
       iterate: () => [][Symbol.iterator](),
     },
   }) as never;
-const resume = (save: CampaignSave, level: number) => {
-  const l = campaignLoadout(save, levelAt(readLevelNumber(level)!)!);
+const resume = (save: CampaignSave, level: LevelNumber) => {
+  const l = campaignLoadout(save, levelAt(level)!);
   return new Loadout(l.LEFT, l.RIGHT, undefined, l.size);
 };
 
@@ -183,11 +181,11 @@ test('v3 save migration collapses legacy survivor fields to the group for its co
   expect(legacyUnlock.unlockedLevel).toBe(levelNumber('L7'));
 });
 
-test.each([6, 8, 9, 10])('v3 fixture migration folds shared handedOverSurvivors at completed level %i', completedLevels => {
+test.each([{ completedLevels: 6, from: 'L6' }, { completedLevels: 8, from: 'L8' }, { completedLevels: 9, from: 'L9' }, { completedLevels: 10, from: 'L10' }])('v3 fixture migration folds shared handedOverSurvivors at completed level $completedLevels', ({ completedLevels, from }) => {
   const survivors = [{ id: 700 + completedLevels }];
   const fixture = { ...preset('L7-default'), completedLevels, unlockedLevel: completedLevels + 1, handedOverSurvivors: survivors };
   const migrated = migrate(fixture) as Record<string, unknown>;
-  expect(migrated.arrivingGroup).toEqual({ from: levelAt(readLevelNumber(completedLevels)!), survivors });
+  expect(migrated.arrivingGroup).toEqual({ from, survivors });
   expect(migrated).not.toHaveProperty('handedOverSurvivors');
 });
 
@@ -209,9 +207,9 @@ test('legacy completed-six resume migration applies the L7 save codec before res
   expect(migrated.levelResume?.level).toBe('L10');
 });
 
-test.each([9, 10])('debug starts of L7 and L8 from a save completed through %i remain writable and preserve the incoming group', completedLevels => {
+test.each(['L9', 'L10'] as const)('debug starts of L7 and L8 from a save completed through %s remain writable and preserve the incoming group', completedId => {
   const saved = preset('L10-default');
-  saved.completedLevels = readLevelNumber(completedLevels)!;
+  saved.completedLevels = levelNumber(completedId);
   saved.unlockedLevel = nextLevelNumber(saved.completedLevels);
   const arrivingGroup = { from: 'L8', survivors: [{ id: 700, kind: 'civilian', archetype: 'npc.survivor', transform: { x: 0, y: 0, z: 0, yaw: 0 }, health: { current: 10, max: 10 }, civilian: {}, appearance: { asset: 'npc.survivor' } }] } as CampaignSave['arrivingGroup'];
   saved.arrivingGroup = structuredClone(arrivingGroup);
@@ -292,38 +290,23 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     rocket = 'weapon.rocket-launcher';
   // Expected story boundaries are independent of the production pickup declarations below.
   // PO 2026-11-25: a weapon found once stays in every later start rack (rocket only L7/L8; L10 empty by story).
-  const expected = [
-    [],
-    [bat],
-    [bat, axe],
-    [axe, handgun],
-    [axe, handgun, mg],
-    [axe, handgun, mg, shotgun],
-    [axe, handgun, mg, shotgun, rifle],
-    [axe, handgun, mg, shotgun, rifle, rocket],
-    [axe, handgun, mg, shotgun, rifle],
-    [],
-  ];
-  const expectedSides = [
-    { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
-    { LEFT: [bat], RIGHT: ['weapon.kick'] },
-    { LEFT: [bat, axe], RIGHT: ['weapon.kick'] },
-    { LEFT: [axe], RIGHT: [handgun] },
-    { LEFT: [axe], RIGHT: [handgun, mg] },
-    { LEFT: [axe], RIGHT: [handgun, mg, shotgun] },
-    { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle] },
-    { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] },
-    { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle] },
-    { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
-  ];
-  const expectedByLevel = new Map<LevelId, string[]>([
-    ['L1', expected[0]], ['L2', expected[1]], ['L3', expected[2]], ['L4', expected[3]], ['L5', expected[4]],
-    ['L6', expected[5]], ['L7', expected[6]], ['L8', expected[7]], ['L9', expected[8]], ['L10', expected[9]],
-  ]);
-  const expectedSidesByLevel = new Map<LevelId, (typeof expectedSides)[number]>([
-    ['L1', expectedSides[0]], ['L2', expectedSides[1]], ['L3', expectedSides[2]], ['L4', expectedSides[3]], ['L5', expectedSides[4]],
-    ['L6', expectedSides[5]], ['L7', expectedSides[6]], ['L8', expectedSides[7]], ['L9', expectedSides[8]], ['L10', expectedSides[9]],
-  ]);
+  const expectedByLevel = {
+    L1: [], L2: [bat], L3: [bat, axe], L4: [axe, handgun], L5: [axe, handgun, mg],
+    L6: [axe, handgun, mg, shotgun], L7: [axe, handgun, mg, shotgun, rifle],
+    L8: [axe, handgun, mg, shotgun, rifle, rocket], L9: [axe, handgun, mg, shotgun, rifle], L10: [],
+  } satisfies Record<LevelId, string[]>;
+  const expectedSidesByLevel = {
+    L1: { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
+    L2: { LEFT: [bat], RIGHT: ['weapon.kick'] },
+    L3: { LEFT: [bat, axe], RIGHT: ['weapon.kick'] },
+    L4: { LEFT: [axe], RIGHT: [handgun] },
+    L5: { LEFT: [axe], RIGHT: [handgun, mg] },
+    L6: { LEFT: [axe], RIGHT: [handgun, mg, shotgun] },
+    L7: { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle] },
+    L8: { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] },
+    L9: { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle] },
+    L10: { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
+  } satisfies Record<LevelId, { LEFT: string[]; RIGHT: string[] }>;
   const pickups: Partial<Record<LevelId, string[]>> = {
     L1: [bat],
     L2: [l2WeaponPickup],
@@ -364,13 +347,13 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
       expect(decoded.status, `${levelId} save reload`).toBe('ok');
       const loadout = campaignLoadout(save, levelId!);
       expect(weapons(loadout), `${levelId} ${save === fresh ? 'fresh handover' : 'finished L10 save'}`).toEqual(
-        [...expectedByLevel.get(levelId)!].sort(),
+        [...expectedByLevel[levelId]].sort(),
       );
       const actualSides = {
         LEFT: loadout.LEFT.filter(id => catalog[id].category !== 'ability'),
         RIGHT: loadout.RIGHT.filter(id => catalog[id].category !== 'ability'),
       };
-      const openingSides = levelId === 'L8' ? { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] } : expectedSidesByLevel.get(levelId)!;
+      const openingSides = levelId === 'L8' ? { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] } : expectedSidesByLevel[levelId];
       expect(actualSides, `${levelId} authored rack order for each save`).toEqual(openingSides);
       const live = new Loadout(loadout.LEFT, loadout.RIGHT, undefined, loadout.size),
         selected = restoreSelectedAction(live, save);
@@ -449,10 +432,10 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
           RIGHT: checkpointWeapons.RIGHT.rack.map(slot => slot.id).filter(id => catalog[id].category !== 'ability'),
         },
         `${levelId} actual initialized rack`,
-      ).toEqual(expectedSidesByLevel.get(levelId)!);
+      ).toEqual(expectedSidesByLevel[levelId]);
       const defaultSelected =
-        expectedSidesByLevel.get(levelId)!.RIGHT.find(id => id !== 'weapon.kick') ??
-        expectedSidesByLevel.get(levelId)!.LEFT.filter(id => id !== 'weapon.fists').sort((a, b) => action(b).tier - action(a).tier)[0] ??
+        expectedSidesByLevel[levelId].RIGHT.find(id => id !== 'weapon.kick') ??
+        expectedSidesByLevel[levelId].LEFT.filter(id => id !== 'weapon.fists').sort((a, b) => action(b).tier - action(a).tier)[0] ??
         'weapon.fists';
       expect(save.selectedAction, `${levelId} authored selected weapon`).toBe(defaultSelected);
       expect(world.systems.combat!.runner.loadout.current(checkpointWeapons.selectedSide).id, `${levelId} live selected weapon`).toBe(
@@ -807,7 +790,7 @@ test('selection fallback: lost or empty weapons fall back to the best usable own
   lost.selectedAction = 'weapon.shotgun';
   lost.ownedActions = lost.ownedActions.filter(id => id !== 'weapon.shotgun');
   lost.racks.RIGHT = lost.racks.RIGHT.filter(id => id !== 'weapon.shotgun');
-  const r = resume(lost, 9);
+  const r = resume(lost, levelNumber('L9'));
   restoreSelectedAction(r, lost);
   expect(r.current(r.state.selectedSide).id).toBe('weapon.shotgun'); // PO 2026-11-25: L9's story rack gives the shotgun back; the launcher is gone after L8
 
@@ -848,7 +831,7 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
   input.input({ ...emptyInput(), selectedWeaponKey: 1 }, 1);
   expect(input.current(input.state.selectedSide).id).toBe('weapon.fire-axe');
   save.selectedAction = 'weapon.fists';
-  expect(restoreSelectedAction(resume(save, 8), save)).toBe('weapon.rocket-launcher');
+  expect(restoreSelectedAction(resume(save, levelNumber('L8')), save)).toBe('weapon.rocket-launcher');
   // PO 2026-11-10: the launcher arrives at L8 but the gate soldier collects it; L9 never offers it, even to an older save still carrying it.
   const rocket = 'weapon.rocket-launcher',
     stale = preset('L8-default');

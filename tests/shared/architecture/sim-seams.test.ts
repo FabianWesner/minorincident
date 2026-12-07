@@ -1,5 +1,4 @@
-import { declaredLevel as readLevelNumber } from '../../../src/sim/level/levelRegistry';
-import { levelAt } from '../../../src/sim/level/level';
+import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
 import { typedLevelMethodCalls } from '../../helpers/architecture/levelSeamSurfaceScanner';
 import { handRolledClaimSlots, typedPreparationEvents, typedPreparationHooks } from '../../helpers/architecture/levelSeamClaimScanner';
 import { typedInterfaceMemberOwners, typedLevelCampaignMemberOwners, typedLevelPackageMemberOwners, typedNestedPolicyMemberOwners, typedWorldFlagOwners } from '../../helpers/architecture/levelSeamContractScanner';
@@ -28,8 +27,8 @@ test('declared level seams are discovered on their real events and public comman
     if (kind === 'sceneReferences' || kind === 'campaignFolds') continue;
     if (kind === 'campaignEntries') {
       for (const [name, seam] of Object.entries(levelSeams.campaignEntries)) {
-        expect(levelAt(readLevelNumber(seam.sourceLevel)!), `${name} source`).toBeDefined();
-        expect(levelAt(readLevelNumber(seam.destinationLevel)!), `${name} destination`).toBeDefined();
+        expect(catalogueLevel(seam.sourceLevel as CatalogueLevel), `${name} source`).toBeDefined();
+        expect(catalogueLevel(seam.destinationLevel as CatalogueLevel), `${name} destination`).toBeDefined();
         expect(seam.sourceLevel).not.toBe(seam.destinationLevel);
         expect(seam.reason.trim().length, `${name} campaign reason`).toBeGreaterThan(20);
       }
@@ -38,8 +37,8 @@ test('declared level seams are discovered on their real events and public comman
     if (kind === 'crossLevelFields') {
       for (const [field, seam] of Object.entries(entries)) {
         expect(seam.members, `${field} key matches a declared member`).toContain(field.split('.').at(-1));
-        expect(levelAt(readLevelNumber(seam.declaringLevel)!), `${field} declaring level`).toBeDefined();
-        expect([...seam.readingLevels, ...seam.writingLevels].every(level => typeof level === 'number' ? levelAt(readLevelNumber(level)!) !== undefined : /^L([1-9]|10)$/.test(level)), `${field} access levels`).toBe(true);
+        expect(catalogueLevel(seam.declaringLevel as CatalogueLevel), `${field} declaring level`).toBeDefined();
+        expect([...seam.readingLevels, ...seam.writingLevels].every(level => typeof level === 'number' ? catalogueLevel(level as CatalogueLevel) !== undefined : /^L([1-9]|10)$/.test(level)), `${field} access levels`).toBe(true);
         expect(seam.reason.trim().length, `${field} reason`).toBeGreaterThan(20);
         expect(seam.reason, `${field} reason is one line`).not.toMatch(/[\r\n]/);
       }
@@ -50,7 +49,7 @@ test('declared level seams are discovered on their real events and public comman
       expect(seam.reason.trim().length, `${kind}.${name} reason`).toBeGreaterThan(20);
       expect(seam.reason, `${kind}.${name} reason is one line`).not.toMatch(/[\r\n]/);
       expect(
-        seam.levels.every((level: number) => levelAt(readLevelNumber(level)!) !== undefined),
+        seam.levels.every((level: number) => catalogueLevel(level as CatalogueLevel) !== undefined),
         `${kind}.${name} owners are level ids`,
       ).toBe(true);
     }
@@ -135,7 +134,7 @@ test('declared scene references are specific, used and backed by their owner fil
     const foreign = /^L(10|[1-9])$/i.exec(scene.layout?.level ?? '')?.[1];
     if (foreign && Number(foreign) !== owner) {
       const declared = Object.values(levelSeams.sceneReferences).some(reference => reference.level === owner && reference.reads.includes(Number(foreign)));
-      expect(declared, `${file} foreign layout ${levelAt(readLevelNumber(Number(foreign))!)} has a declared reader`).toBe(true);
+      expect(declared, `${file} foreign layout ${catalogueLevel(Number(foreign) as CatalogueLevel)} has a declared reader`).toBe(true);
     }
   }
 });
@@ -181,7 +180,7 @@ function assertCampaignMemberReaders(
     }
     if (matchedReaderCall) {
       const declaredReaders = seam.readingLevels as readonly (number | string)[];
-      expect([...readers].sort(), `LevelCampaign.${member} callers match its declared readers`).toEqual(declaredReaders.map(reader => typeof reader === 'number' ? levelAt(readLevelNumber(reader)!) : reader).sort());
+      expect([...readers].sort(), `LevelCampaign.${member} callers match its declared readers`).toEqual(declaredReaders.map(reader => typeof reader === 'number' ? catalogueLevel(reader as CatalogueLevel) : reader).sort());
     }
   }
 }

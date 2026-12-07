@@ -2,7 +2,17 @@ import campaignEntries from './campaignEntries.json' with { type: 'json' };
 import { runtimeFieldSeams } from './runtimeFieldSeams';
 import crossLevelFields from './crossLevelFields.json' with { type: 'json' };
 import sceneReferences from './sceneReferences.json' with { type: 'json' };
-import { lastLevel } from './level';
+import { lastLevel, levelIds, type LevelId, type RegisteredLevelIds } from './level';
+
+/** Resolve a numeric position written in the static seam catalogues, never a save value or runtime position. */
+type TuplePositions<T extends readonly unknown[], Count extends readonly unknown[] = []> = T extends readonly [unknown, ...infer Rest]
+  ? [...Count, unknown]['length'] | TuplePositions<Rest, [...Count, unknown]>
+  : never;
+export type CatalogueLevel = TuplePositions<RegisteredLevelIds>;
+export function catalogueLevel(position: CatalogueLevel): LevelId {
+  if (!Number.isInteger(position) || position < 1 || position > levelIds.length) throw new Error(`Unknown catalogue level: ${position}`);
+  return levelIds[position - 1]!;
+}
 
 /**
  * Declared level-owned behavior seams that shared simulation code invokes through events or public commands.

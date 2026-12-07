@@ -1,5 +1,7 @@
 # Campaign progression (E13)
 
+Campaign positions are stored as stable, one-based save numbers and converted to runtime positions only at the save boundary by the private `levelNumberCodec.ts` module. Runtime ordering changes such as test offsets never alter the persisted representation; other code should use level IDs and the registry order API rather than decoding stored numbers.
+
 `Campaign.ts` is pure, deterministic campaign data. Its seed and recorded weapon usage
 select three prerequisite-valid cards without replacement. `beginRewards` grants fixed
 story unlocks; `chooseWeapon` resolves L1/L2/L3 alternatives; `revealCards`, `pickUpgrades`

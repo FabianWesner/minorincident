@@ -27,7 +27,9 @@ export const brandErasureRules = {
           return !!idType && !(targetType.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Never)) &&
             checker.isTypeAssignableTo(targetType, idType) && checker.isTypeAssignableTo(idType, targetType);
         };
-        const report = node => context.report({ node, message: 'LevelNumber must stay branded; use shared campaign boundary helpers.' });
+        const catalogueDecode = node => context.filename.replaceAll('\\', '/').endsWith('/src/sim/level/seams.ts') &&
+          context.sourceCode.getAncestors(node).some(parent => parent.type === 'FunctionDeclaration' && parent.id?.name === 'catalogueLevel');
+        const report = node => !catalogueDecode(node) && context.report({ node, message: 'LevelNumber must stay branded; use shared campaign boundary helpers.' });
         const numericTarget = type => (type?.isUnion?.() ? type.types : type ? [type] : [])
           .some(part => !!(part.flags & ts.TypeFlags.NumberLike));
         const parentTargetIsNumber = node => {
@@ -80,7 +82,7 @@ export const brandErasureRules = {
           AssignmentExpression(node) { if (branded(typeOf(node.right)) && parentTargetIsNumber(node.right)) report(node); },
           MemberExpression(node) {
             if (/\.[cm]?js$/.test(context.filename) && ['completedLevels', 'unlockedLevel'].includes(node.property?.name)) report(node);
-            if (campaignOrder(typeOf(node.object)) && (node.computed || node.property?.name === 'length')) report(node);
+            if (campaignOrder(typeOf(node.object)) && node.computed) report(node);
           },
           ReturnStatement(node) {
             if (!node.argument || !branded(typeOf(node.argument))) return;

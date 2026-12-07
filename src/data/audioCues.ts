@@ -401,7 +401,6 @@ for (const [i, id] of [...new Set(ambienceTiers.flatMap(t => [...t.oneShots]))].
     { gain: id === 'dog' ? 0.2 : 0.35, caption: id === 'alarm' ? 'Car alarm' : id === 'scream' ? 'Distant scream' : undefined },
   );
 /** The score key of worlds without their own score: they play the first level's banks and recordings. */
-export const defaultScoreLevel = 'L1';
 export const musicLayers = ['base', 'pulse', 'drive', 'peak'] as const;
 for (const id of ['objective', 'weapon', 'elite', 'low-hp', 'twist', 'complete', 'dawn'])
   cue(`stinger.${id}`, 'music', 'music', id === 'dawn' ? 4 : 1, 200, { gain: 0.5, rateSpread: 0, antiSpam: 0 });

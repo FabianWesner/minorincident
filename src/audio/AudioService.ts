@@ -1,3 +1,4 @@
+import { firstLevel } from '../sim/level/level';
 import type { AudioSettings, CueLog, AudioHost } from './types';
 import { AudioFeedback } from './AudioFeedback';
 import { AudioEventMapper, animalVoice } from './AudioEventMapper';
@@ -5,7 +6,7 @@ import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
-import { audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, defaultScoreLevel } from '../data/audioCues';
+import { audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare } from '../data/audioCues';
 import { AudioGraph, type GraphVoice, type PlayOptions } from './AudioGraph';
 import { AudioRegistry } from './AudioRegistry';
 import { fromDistricts, surfaceAt, zoneAt, dbGain } from './acoustics';
@@ -43,7 +44,7 @@ export class AudioService implements Lifecycle {
   private levelAudioLayer: LevelAudioLayer | null = null;
   readonly log: CueLog[] = [];
   readonly horde = new HordeClusters();
-  music = new MusicDirector(defaultScoreLevel);
+  music = new MusicDirector(firstLevel());
   private readonly feedback = new AudioFeedback({
     settings: this.settings,
     time: () => this.context.currentTime,
@@ -82,7 +83,7 @@ export class AudioService implements Lifecycle {
   private ambience = new AmbienceSchedule(0, 1);
   arc: SoundArc | null = null;
   private generation = 0;
-  private level: string = defaultScoreLevel;
+  private level: string = firstLevel();
   private tier = 0;
   private loaded = false;
   private unlocked = false;
@@ -173,7 +174,7 @@ export class AudioService implements Lifecycle {
     document.addEventListener('resume', this.thaw);
     this.context.addEventListener('statechange', this.statechange);
     this.feedback.mount();
-    await this.registry.prepare(defaultScoreLevel, false);
+    await this.registry.prepare(firstLevel(), false);
     if (this.context.state === 'running' && !this.unlocked) await this.context.suspend();
     if (document.hidden || !document.hasFocus()) await this.away();
   }
@@ -201,7 +202,7 @@ export class AudioService implements Lifecycle {
     this.reset();
     if (!this.world.scenario) return;
     const level = this.world.level?.id;
-    this.level = levelMusic(level) ? level! : defaultScoreLevel;
+    this.level = levelMusic(level) ? level! : firstLevel();
     this.score.level = this.level;
     this.tier = this.world.systems.districts?.composition.tier ?? 0;
     this.graph.map = fromDistricts(this.world.systems.districts);

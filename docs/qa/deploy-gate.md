@@ -2,7 +2,7 @@
 
 ## Level-position refactor backstop
 
-Run `npm run verify:level-position-offset` when changing campaign-position rules. It runs the campaign/save unit tests and the strict fingerprint halves sequentially with `LEVEL_POSITION_OFFSET=1`; each half must match `tests/fixtures/sim-fingerprint/base.json`. The offset is applied in `src/sim/level/level.ts`, and save decoding/writing translates stable stored boundaries through `readLevelNumber` / `writeLevelNumber`. The gate's in-memory planted absolute-position branch test confirms that its canonical state fingerprint changes when the position shifts.
+The `level-position-offset` and `level-order-pad` steps in `npm run gate` run campaign/save tests and both strict fingerprint halves with their respective test perturbation; each half must match `tests/fixtures/sim-fingerprint/base.json`. `tools/sim-runner/fingerprint-gate.ts` owns the split and runs the halves in parallel with isolated evidence. The pad prepends an inert registry package. Save decoding and writing translate stable stored boundaries only in `src/sim/progression/levelNumberCodec.ts`.
 
 The orchestrator runs this on `main` before every PROD deploy (PO rules 10-07 / 10-09; long bot batteries are not part of it). Which test lives where: [test strategy](test-strategy.md).
 
@@ -26,6 +26,8 @@ npm run gate -- --list                    # step ids
 | `unit`           | `npm test` (engine/shared/tools Vitest, 240 s wall-time budget)                                                                                                                                                            | Hetzner, Mac fallback |
 | `interactions`   | `tests/nightly/mission-interactions.test.ts`                                                                                                                                                                               | Hetzner               |
 | `build`          | `npm run build` (public build, QA-hook check); copied to `test-results/gate/dist-public`                                                                                                                                   | Mac                   |
+| `level-position-offset` | Campaign/save tests and fingerprint halves with `LEVEL_POSITION_OFFSET=1`                                                                                                                                             | Mac                   |
+| `level-order-pad` | Campaign/save tests and fingerprint halves with one inert package prepended                                                                                                                                             | Mac                   |
 | `smoke`          | `npm run test:smoke` with `SMOKE_PUBLIC_DIST` = the build above, so the public build is not built twice (needs `build`)                                                                                                    | Mac, 1 GPU browser    |
 | `scene`          | `npm run scene:gate`: curated rows in `specs/scenes/gate-list.json`, then `qa:vehicle-motion` (vehicle-contact fixtures) and `qa:vehicle-campaign-motion` (native L9/L7/L4 windows); ~10 min idle, ~28 min under lane load | Mac, 1 GPU browser    |
 | `threat`         | `qa:threat` in two shards + merge; also fails when any level's skilled route is not complete                                                                                                                               | Mac                   |

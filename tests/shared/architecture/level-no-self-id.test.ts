@@ -578,16 +578,70 @@ test('round-25 campaign positions follow order provenance, with ordinary LevelId
   }
 });
 
+test('round-26 stored-position and level-id text probes are rejected while typed catalogue use remains valid', async () => {
+  const eslint = fixtureLint();
+  const level = path.resolve('src/sim/level/level');
+  const codec = path.resolve('src/sim/progression/levelNumberCodec');
+  const seams = path.resolve('src/sim/level/seams');
+  const prelude = `import { levelAt, levelIds, nextLevelNumber, previousLevelNumber, lastLevelNumber, noCompletedLevels, firstLevel, levelNumber, type LevelId } from '${level}'; declare const id: LevelId; declare const maybe: LevelId | undefined; declare const dynamic: unknown;`;
+  const caught = [
+    'maybe?.slice(1) === \'5\'', 'maybe?.endsWith(\'0\')', 'maybe?.at(-1)', 'maybe?.[1]',
+    'id[1]', 'String(id).slice(1)', '`${id}`.slice(1)', 'id.length === 3',
+    'nextLevelNumber(nextLevelNumber(noCompletedLevels)) > 5',
+    '[...new Set(levelIds)].indexOf(id) > 5', 'Object.entries(levelIds).length > 5',
+    'const copied: LevelId[] = []; for (const item of levelIds) copied.push(item); copied.indexOf(id) > 5',
+    `import { readStoredLevelNumber } from '${codec}'; readStoredLevelNumber(dynamic, levelIds);`,
+    `import { catalogueLevel } from '${seams}'; catalogueLevel(5);`,
+  ];
+  for (const expression of caught) {
+    const [result] = await eslint.lintText(`${prelude} ${expression}`, { filePath: 'src/sim/sharedFixture.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), expression).toBe(true);
+  }
+  const [removedDecoder] = await eslint.lintText(`import { readLevelNumber } from '${level}'; readLevelNumber(dynamic);`, { filePath: 'src/sim/sharedFixture.ts' });
+  expect(removedDecoder.messages.some(message => message.ruleId === 'typescript' || message.message.includes('has no exported member'))).toBe(true);
+  const allowed = [
+    'levelAt(levelNumber(firstLevel())) ?? firstLevel()',
+    `import { stableLevelKey } from '${codec}'; stableLevelKey(levelNumber(id));`,
+    `import { catalogueLevel } from '${seams}'; catalogueLevel(5);`,
+  ];
+  for (const [index, expression] of allowed.entries()) {
+    const filePath = index === 1 ? 'src/sim/progression/Campaign.ts' : index === 2 ? 'src/sim/level/seams.ts' : 'src/sim/sharedFixture.ts';
+    const [result] = await eslint.lintText(`${prelude} ${expression}`, { filePath });
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), expression).toBe(false);
+  }
+});
+
+test('catalogue decoding and selection range validation retain their honest boundary operations', async () => {
+  const eslint = fixtureLint();
+  const level = path.resolve('src/sim/level/level');
+  const cases = [
+    { filePath: 'src/sim/level/seams.ts', code: `import { levelIds } from '${level}'; export function catalogueLevel(position: 1 | 2) { if (position > levelIds.length) throw Error(); return levelIds[position - 1]!; }` },
+    { filePath: 'tools/selectionFixture.ts', code: `import { levelsAfter, type LevelId } from '${level}'; declare const id: LevelId; declare const selected: LevelId[]; if (levelsAfter(id).length === selected.length) throw Error();` },
+  ];
+  for (const fixture of cases) {
+    const [result] = await eslint.lintText(fixture.code, { filePath: fixture.filePath });
+    expect(result.messages.filter(message => ['level/no-level-number-erasure', 'level/no-shared-numeric-level-identity'].includes(message.ruleId ?? ''))).toEqual([]);
+  }
+});
+
+test('complete neutral tool fixture tables are allowed while partial level tables remain forbidden', async () => {
+  const eslint = fixtureLint();
+  const [complete] = await eslint.lintText(`const files = { L1: null, L2: 'a', L3: 'b', L4: 'c', L5: 'd', L6: 'e', L7: 'f', L8: 'g', L9: 'h', L10: 'i' };`, { filePath: 'tools/fixtureTable.ts' });
+  expect(complete.messages.filter(message => message.message.includes('Object keyed by level'))).toEqual([]);
+  const [partial] = await eslint.lintText(`const files = { L2: 'a' };`, { filePath: 'tools/fixtureTable.ts' });
+  expect(partial.messages.some(message => message.message.includes('Object keyed by level'))).toBe(true);
+});
+
 test('round-25 persistence number codecs remain positional escape hatches', async () => {
   const eslint = fixtureLint();
   const codec = path.resolve('src/sim/progression/levelNumberCodec');
   const level = path.resolve('src/sim/level/level');
   const probes = [
     'writeLevelNumber(save.completedLevels) >= 5', 'writeLevelNumber(levelNumber(id)) === 7',
-    'writeRuntimeLevelNumber(save.completedLevels) === 5', '[0,1,2,3,4,5,6,7,8,9,10][writeLevelNumber(levelNumber(id))]',
+    '[0,1,2,3,4,5,6,7,8,9,10][writeLevelNumber(levelNumber(id))]',
   ];
   for (const expression of probes) {
-    const code = `import { writeLevelNumber, writeRuntimeLevelNumber } from '${codec}'; import { levelNumber, type LevelId } from '${level}'; declare const id: LevelId; declare const save: { completedLevels: ReturnType<typeof levelNumber> }; ${expression};`;
+    const code = `import { writeLevelNumber } from '${codec}'; import { levelNumber, type LevelId } from '${level}'; declare const id: LevelId; declare const save: { completedLevels: ReturnType<typeof levelNumber> }; ${expression};`;
     const [result] = await eslint.lintText(code, { filePath: 'src/sim/sharedFixture.ts' });
     expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), expression).toBe(true);
   }

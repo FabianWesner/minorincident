@@ -41,6 +41,7 @@ import type { StoryShot } from '../missions/story';
 type Vec2 = { x: number; z: number };
 
 const registeredLevelIds = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const;
+export type RegisteredLevelIds = typeof registeredLevelIds;
 export type LevelId = (typeof registeredLevelIds)[number];
 type LastRegisteredId = typeof registeredLevelIds extends readonly [...unknown[], infer Last extends LevelId] ? Last : never;
 declare const levelOrderBrand: unique symbol;
@@ -52,7 +53,9 @@ declare const levelNumberBrand: unique symbol;
 /** A campaign position that can only be obtained from a registered LevelId or the registry boundary. */
 export type LevelNumber = number & { readonly [levelNumberBrand]: true };
 // Test-only campaign-position perturbation used by the permanent fingerprint gate.
-const positionOffset = Number((globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }).process?.env?.LEVEL_POSITION_OFFSET ?? 0);
+const testEnvironment = (globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }).process?.env;
+export const levelPositionOffset = Number(testEnvironment?.LEVEL_POSITION_OFFSET ?? 0);
+export const levelOrderPadEnabled = testEnvironment?.LEVEL_ORDER_PAD === '1';
 /** The level after `id` in campaign order: undefined after the last level and for any id that is not a level. The one
  *  "next level" rule; the menus, the hand-over, prefetch and the progression screen all use it. */
 export function nextLevel(id: LevelId): LevelId | undefined {
@@ -69,11 +72,11 @@ export function levelsAfter(id: LevelId): CampaignOrder<readonly LevelId[]> {
 }
 /** A level's campaign number (L1 → 1); the save keeps progress as numbers. */
 export function levelNumber(id: LevelId): LevelNumber {
-  return (orderedIds.indexOf(id) + 1 + positionOffset) as LevelNumber;
+  return (orderedIds.indexOf(id) + 1 + levelPositionOffset) as LevelNumber;
 }
 /** The level with campaign number `n` (1 → L1); undefined outside the campaign. The save keeps progress as numbers. */
 export function levelAt(n: LevelNumber): LevelId | undefined {
-  return Number.isInteger(n) && n >= 1 + positionOffset ? levelIds[n - 1 - positionOffset] : undefined;
+  return Number.isInteger(n) && n >= 1 + levelPositionOffset ? levelIds[n - 1 - levelPositionOffset] : undefined;
 }
 /** The campaign's last level number (the highest a save can unlock). */
 export const lastLevelNumber = levelNumber(lastLevel());
@@ -86,12 +89,6 @@ export function lastLevel(): LastRegisteredId {
 
 /** Progress boundary before any level has completed. */
 export const noCompletedLevels = 0 as LevelNumber;
-/** Resolve a stored campaign position to its offset-aware runtime boundary. */
-export function readLevelNumber(value: unknown): LevelNumber | undefined {
-  if (value === 0) return noCompletedLevels;
-  const id = levelIds.find(candidate => levelNumber(candidate) === Number(value) + positionOffset);
-  return id === undefined ? undefined : levelNumber(id);
-}
 /** Validate an already-runtime campaign position without interpreting stored numbers. */
 export function runtimeLevelNumber(value: unknown): LevelNumber | undefined {
   if (value === 0) return noCompletedLevels;
@@ -105,7 +102,7 @@ export function nextLevelNumber(value: LevelNumber): LevelNumber {
   return Math.min(lastLevelNumber, value + 1) as LevelNumber;
 }
 export function previousLevelNumber(value: LevelNumber): LevelNumber {
-  return value === 1 + positionOffset ? noCompletedLevels : Math.max(0, value - 1) as LevelNumber;
+  return value === 1 + levelPositionOffset ? noCompletedLevels : Math.max(0, value - 1) as LevelNumber;
 }
 
 /** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package
