@@ -25,7 +25,8 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
         };
       },
     },
-// Catch district ids, objects keyed by level, and members named after a level.
+    // Level identity the id rules above cannot see: district ids ('D-GROVE'), objects keyed by level (`{ L1: … }`) and
+    // members named after a level (`state.l1`, `l7Reservations`). Its own rule id gives it its own ratchet count.
 'no-level-identity': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
@@ -63,7 +64,8 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
         };
       },
     },
-// Catch variables, functions, and imported bindings named after a level.
+    // Level identity in a declared name the member rule above cannot see: variables, functions and imported bindings
+    // named after a level (`l6GateIsCurrent`, `l1Roles`, `l2Walk`). (An error since it reached 0.)
 'no-level-identifier': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
@@ -269,7 +271,8 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
         };
       },
     },
-// Mission-state and checkpoint names belong to level hooks, not shared systems.
+    // A mission-state or checkpoint name ('cure-released', `found-${id}`, checkpoint === 'cure-disperse-ready') in shared code
+    // is a level's story steering a shared system: the level answers a world flag instead (src/sim/level/worldFlags.ts).
 'no-mission-state-literal': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
