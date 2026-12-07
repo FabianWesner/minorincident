@@ -27,3 +27,23 @@ test('a missing full seed remains unmeasured', async () => {
   await addFollowerSeeds(base);
   expect(followerPaceVerdict(base.followerPaceSeeds!).pass).toBeUndefined();
 });
+
+import { evaluateReceipt } from '../../tools/qa/acceptance/levels/L5/evaluateSeeds';
+import type { Clause } from '../../tools/qa/accept/evaluate';
+
+for (const [statuses, expected] of [
+  [['PASS', 'PASS', 'PASS'], 'PASS'],
+  [['PASS', 'PASS', 'NOT CHECKED'], 'PASS'],
+  [['PASS', 'NOT CHECKED', 'NOT CHECKED'], 'NOT CHECKED'],
+] as const)
+  test(`waiting bounds ${statuses.join('/')} preserve inconclusive seeds`, () => {
+    const base = receipt(1);
+    base.seedReceipts = [receipt(2), receipt(3)];
+    const checks = evaluateReceipt(base, 'synthetic', seed => [
+      { id: 'G-13', clause: 'stationary far-follower time upper bound', status: statuses[seed.seed - 1], target: 'waiting ≤10%', value: null } as Clause,
+      { id: 'G-05', clause: 'native concurrent infected peak', status: 'FAIL', target: 'cap', value: 201 } as Clause,
+    ]);
+    expect(checks[0].status).toBe(expected);
+    expect(checks[1].status).toBe('FAIL');
+    expect(checks[1].value).toBe(201);
+  });

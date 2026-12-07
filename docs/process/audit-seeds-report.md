@@ -12,7 +12,7 @@ Fixed-fact rows remain one-run checks: authored counts and identities, caps, fix
 
 | Acceptance family | Class | Current coverage |
 |---|---|---|
-| Shared G-13 follower pace and L7-09 follower pace | Bot course | Two-of-three; shared voter now owns vote counting |
+| Shared G-13 follower pace, L5 G-13 waiting bound and L7-09 follower pace | Bot course | Two-of-three; shared voter now owns vote counting |
 | L3-06 army survival and L3-11 attack rate | Bot course | Existing L3 seed receipts and two-of-three verdicts; shared voter owns vote counting |
 | L5-05 combat, L5-09 route density, and L5-08 follower formation/rescue clauses | Bot course | Existing L5 three-seed acceptance receipts |
 | Other shared combat targets (attack rate, first attack, bounded reach), G-22 cohort timing, and per-level death, route, follower, and wave-course clauses | Bot course | **Left on one seed** |
@@ -43,7 +43,194 @@ L5 pace now reads the already observed full extra receipts; nested extra receipt
 - `npm run -s lint` — passed (0 errors, 118 warnings).
 - `npx vitest run tests/tools/gate-tools.test.ts --maxWorkers=1 --configLoader runner --reporter=default` — passed (8 tests).
 - `npx vitest run tests/shared/architecture --maxWorkers=1 --configLoader runner --reporter=default` — passed (13 files, 109 tests).
-- `npx vitest run tests/tools/seed-receipts.test.ts --maxWorkers=1 --configLoader runner` — passed (4 tests; full receipt reuse and missing evidence).
+- `npx vitest run tests/tools/seed-receipts.test.ts --maxWorkers=1 --configLoader runner` — passed (7 tests; full receipt reuse, waiting bounds and missing evidence).
 - No full local suite, browser run, or fingerprint run was started.
 
-Continuation: L5 receipt reuse is implemented; broad bot-course voting and the exhaustive row inventory remain open. No inability to implement those requirements has been established.
+Continuation: L5 receipt reuse is implemented; broad bot-course voting remains open; the 180-row source inventory is now explicit. No inability to implement those requirements has been established.
+
+## Explicit source-row inventory
+
+Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows must vote only their bot-course clauses; counts, caps, fixtures and authored data remain single-run checks. Browser/visual/performance/review evidence keeps its own contract and is not qualified by native seed votes.
+
+| Row | Class | Seed disposition |
+|---|---|---|
+| G-01 | Browser / visual / performance / review | One run; outside seed voting |
+| G-02 | Browser / visual / performance / review | One run; outside seed voting |
+| G-03 | Browser / visual / performance / review | One run; outside seed voting |
+| G-04 | Browser / visual / performance / review | One run; outside seed voting |
+| G-05 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-06 | Browser / visual / performance / review | One run; outside seed voting |
+| G-07 | Browser / visual / performance / review | One run; outside seed voting |
+| G-08 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-09 | Browser / visual / performance / review | One run; outside seed voting |
+| G-10 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-11 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-12 | Browser / visual / performance / review | One run; outside seed voting |
+| G-13 | Bot course | Existing multi-seed clauses; remainder open |
+| G-14 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-15 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-16 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-17 | Browser / visual / performance / review | One run; outside seed voting |
+| G-18 | Bot course | One seed; bot-course clauses open |
+| G-19 | Bot course | One seed; bot-course clauses open |
+| G-20 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-21 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-22 | Bot course | One seed; bot-course clauses open |
+| G-23 | Browser / visual / performance / review | One run; outside seed voting |
+| G-24 | Browser / visual / performance / review | One run; outside seed voting |
+| G-25 | Browser / visual / performance / review | One run; outside seed voting |
+| G-26 | Browser / visual / performance / review | One run; outside seed voting |
+| G-27 | Browser / visual / performance / review | One run; outside seed voting |
+| G-28 | Fixed facts / controlled fixture | One run; outside seed voting |
+| G-29 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L1-01 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L1-02 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L1-03 | Browser / visual / performance / review | One run; outside seed voting |
+| L1-04 | Browser / visual / performance / review | One run; outside seed voting |
+| L1-05 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L1-06 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L1-07 | Bot course | One seed; bot-course clauses open |
+| L1-08 | Bot course | One seed; bot-course clauses open |
+| L1-09 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L1-10 | Bot course | One seed; bot-course clauses open |
+| L1-11 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L1-12 | Browser / visual / performance / review | One run; outside seed voting |
+| L1-13 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L1-14 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L1-15 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L1-16 | Bot course | One seed; bot-course clauses open |
+| L1-17 | Browser / visual / performance / review | One run; outside seed voting |
+| L2-01 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-02 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-03 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-04 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-05 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-06 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-07 | Bot course | One seed; bot-course clauses open |
+| L2-08 | Bot course | One seed; bot-course clauses open |
+| L2-09 | Bot course | One seed; bot-course clauses open |
+| L2-10 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L2-11 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-12 | Bot course | One seed; bot-course clauses open |
+| L2-13 | Bot course | One seed; bot-course clauses open |
+| L2-14 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-15 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-16 | Browser / visual / performance / review | One run; outside seed voting |
+| L3-01 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L3-02 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L3-03 | Bot course | One seed; bot-course clauses open |
+| L3-04 | Bot course | One seed; bot-course clauses open |
+| L3-05 | Browser / visual / performance / review | One run; outside seed voting |
+| L3-06 | Bot course | Existing multi-seed clauses; remainder open |
+| L3-07 | Bot course | One seed; bot-course clauses open |
+| L3-08 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L3-09 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L3-10 | Bot course | One seed; bot-course clauses open |
+| L3-11 | Bot course | Existing multi-seed clauses; remainder open |
+| L3-12 | Browser / visual / performance / review | One run; outside seed voting |
+| L3-13 | Browser / visual / performance / review | One run; outside seed voting |
+| L3-14 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L3-15 | Browser / visual / performance / review | One run; outside seed voting |
+| L3-16 | Browser / visual / performance / review | One run; outside seed voting |
+| L4-01 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L4-02 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L4-03 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L4-04 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L4-05 | Bot course | One seed; bot-course clauses open |
+| L4-06 | Bot course | One seed; bot-course clauses open |
+| L4-07 | Bot course | One seed; bot-course clauses open |
+| L4-08 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L4-09 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L4-10 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L4-11 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L4-12 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L4-13 | Bot course | One seed; bot-course clauses open |
+| L4-14 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L4-15 | Browser / visual / performance / review | One run; outside seed voting |
+| L4-16 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L4-17 | Browser / visual / performance / review | One run; outside seed voting |
+| L4-18 | Browser / visual / performance / review | One run; outside seed voting |
+| L5-01 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L5-02 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L5-03 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L5-04 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L5-05 | Bot course | Existing multi-seed clauses; remainder open |
+| L5-06 | Browser / visual / performance / review | One run; outside seed voting |
+| L5-07 | Bot course | One seed; bot-course clauses open |
+| L5-08 | Bot course | Existing multi-seed clauses; remainder open |
+| L5-09 | Bot course | Existing multi-seed clauses; remainder open |
+| L5-10 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L5-11 | Browser / visual / performance / review | One run; outside seed voting |
+| L5-12 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L5-13 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L5-14 | Browser / visual / performance / review | One run; outside seed voting |
+| L6-01 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L6-02 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L6-03 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L6-04 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L6-05 | Bot course | One seed; bot-course clauses open |
+| L6-06 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L6-07 | Bot course | One seed; bot-course clauses open |
+| L6-08 | Bot course | One seed; bot-course clauses open |
+| L6-09 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L6-10 | Browser / visual / performance / review | One run; outside seed voting |
+| L6-11 | Bot course | One seed; bot-course clauses open |
+| L6-12 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L6-13 | Bot course | One seed; bot-course clauses open |
+| L6-14 | Browser / visual / performance / review | One run; outside seed voting |
+| L7-01 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L7-02 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L7-03 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L7-04 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L7-05 | Bot course | One seed; bot-course clauses open |
+| L7-06 | Browser / visual / performance / review | One run; outside seed voting |
+| L7-07 | Browser / visual / performance / review | One run; outside seed voting |
+| L7-08 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L7-09 | Bot course | Existing multi-seed clauses; remainder open |
+| L7-10 | Bot course | One seed; bot-course clauses open |
+| L7-11 | Browser / visual / performance / review | One run; outside seed voting |
+| L7-12 | Browser / visual / performance / review | One run; outside seed voting |
+| L8-01 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L8-02 | Browser / visual / performance / review | One run; outside seed voting |
+| L8-03 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L8-04 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L8-05 | Bot course | One seed; bot-course clauses open |
+| L8-06 | Bot course | One seed; bot-course clauses open |
+| L8-07 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L8-08 | Browser / visual / performance / review | One run; outside seed voting |
+| L8-09 | Bot course | One seed; bot-course clauses open |
+| L8-10 | Browser / visual / performance / review | One run; outside seed voting |
+| L8-11 | Browser / visual / performance / review | One run; outside seed voting |
+| L9-01 | Browser / visual / performance / review | One run; outside seed voting |
+| L9-02 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L9-03 | Bot course | One seed; bot-course clauses open |
+| L9-04 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L9-05 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L9-06 | Bot course | One seed; bot-course clauses open |
+| L9-07 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L9-08 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L9-09 | Browser / visual / performance / review | One run; outside seed voting |
+| L9-10 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L9-11 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L9-12 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L9-13 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L9-14 | Bot course | One seed; bot-course clauses open |
+| L9-15 | Bot course | One seed; bot-course clauses open |
+| L9-16 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L9-17 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L9-18 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L10-01 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L10-02 | Bot course | One seed; bot-course clauses open |
+| L10-03 | Bot course | One seed; bot-course clauses open |
+| L10-04 | Bot course | One seed; bot-course clauses open |
+| L10-05 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L10-06 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L10-07 | Bot course | One seed; bot-course clauses open |
+| L10-08 | Browser / visual / performance / review | One run; outside seed voting |
+| L10-09 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L10-10 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L10-11 | Bot course | One seed; bot-course clauses open |
+| L10-12 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L10-13 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L10-14 | Fixed facts / controlled fixture | One run; outside seed voting |
+| L10-15 | Fixed facts / controlled fixture | One run; outside seed voting |
