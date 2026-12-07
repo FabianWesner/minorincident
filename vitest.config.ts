@@ -26,7 +26,15 @@ export default defineConfig({
             'tests/shared/**/*.test.ts',
             'tests/tools/**/*.test.ts',
           ],
+          exclude: ['tests/shared/architecture/**'],
         },
+      },
+      {
+        extends: true,
+        // Architecture guards type-check the whole repository (one memoized program per worker). A single scan takes
+        // ~10 s on the Mac and 3-4x that on the 4-vCPU runners, so they get one declared budget here instead of
+        // per-test timeouts. Guard cost is reviewed with the guards; this budget is not for sim or engine tests.
+        test: { name: 'architecture', include: ['tests/shared/architecture/**/*.test.ts'], testTimeout: 120_000, hookTimeout: 120_000 },
       },
       {
         extends: true,

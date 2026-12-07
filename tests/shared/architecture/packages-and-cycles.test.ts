@@ -83,6 +83,9 @@ test('no value-import cycle between packages', () => {
 test('no forbidden package edge (sim to views, data to sim, src to tests)', () => {
   const found = forbiddenImportEdges(architectureImportEdges());
   expect(found.map(edge => `${edge.from}:${edge.line} → ${edge.to}`)).toEqual([]);
+});
+
+test('shared registry consumers fold every package (no undeclared single-supplier search)', () => {
   expect(registrySearchViolations(), 'shared registry consumers fold every package').toEqual([]);
 });
 

@@ -1,7 +1,7 @@
 import { typedLevelFieldWriters } from '../../helpers/architecture/levelSeamSurfaceScanner';
 import { typedServiceFieldSymbols } from '../../helpers/architecture/levelSeamViewScanner';
 import { bindContractSeams } from '../../helpers/architecture/contractSeamBindings';
-import { beforeAll, test } from 'vitest';
+import { test } from 'vitest';
 import * as support from '../../helpers/architecture/architectureSupport';
 const { architectureProgram, entityFieldSymbols, expect, levelSeams, levelViewSeams, sharedLevelData, sharedRecordFields, sharedRuntimeData, sharedRuntimeOwners, stateRecordDeclarations, templateReasons, undeclaredSharedRuntimeFields } = support;
 import { runtimeFieldSeams } from '../../../src/sim/level/runtimeFieldSeams';
@@ -9,11 +9,6 @@ import { staleLevelFieldDeclarations } from '../../helpers/architecture/levelFie
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-
-// Building the whole-repo program takes ~20 s on the 4-vCPU runners; keep it out of the test's own 30 s budget.
-beforeAll(() => {
-  architectureProgram();
-}, 120_000);
 
 test('single-level writers of public world systems fields stay on the shared allowlist', () => {
   const runtimeOwners = sharedRuntimeOwners();
