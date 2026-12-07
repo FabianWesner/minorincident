@@ -16,12 +16,12 @@ No simulation behavior or fingerprint fixture is intentionally changed. No rende
 - `npx tsc --noEmit -p tsconfig.json` — pass.
 - `npx tsc --noEmit -p tsconfig.sim.json` — pass.
 - `npm run -s lint` — 0 errors, 118 warnings; within the existing ratchet.
-- `node --experimental-strip-types tools/qa/lint-ratchet.ts` — pass, 1,991 files; `tsx` could not open its IPC socket under the sandbox.
+- `npx tsx tools/qa/lint-ratchet.ts` — pass, 1,991 files, 0 errors and 118 warnings on the current committed tree. Earlier sandbox runs used Node type stripping because tsx could not open its IPC socket.
 - Targeted architecture/engine tests — 45 passed across registry scanner, sim seams, sandbox assembly, upgrades and missions.
-- Full `npx vitest run tests/shared/architecture` — 100 passed after the scanner’s catalogue-only fold enforcement.
+- Full `npx vitest run tests/shared/architecture` — 106 passed after the scanner’s catalogue-only fold enforcement and added reviewer fixtures (142.89 s).
 - Fingerprints: L1–L5 and L6–L10 each compare **30/30 cases identical** to `tests/fixtures/sim-fingerprint/base.json`. Some long levels report the runner's 14,400-tick budget for both the current and fixture outcomes; the strict comparison still passes.
 - `git diff --check` — pass.
-- Remote engine/shared suite completed: **463 passed, 4 failed, 1 skipped**, 92 files, exit 1. Three failures in `level-policy-scanner.test.ts` require fixture updates for registry violation counts and registered package hook roots. One in `mission-id-lint.test.ts` needs the registered-id source in its isolated fixture. Final post-merge gates remain pending.
+- Remote engine/shared rerun: **473 passed, 1 skipped**, 91 passing files and 1 skipped file, exit 0 (830.95 s). Command: `sh tools/remote/run.sh "$PWD" --env NODE_OPTIONS=--max-old-space-size=4096 -- npx vitest run tests/engine tests/shared --maxWorkers=2`. This supersedes the earlier four fixture failures. Final post-merge gates remain pending.
 
 ## Browser QA needed
 
@@ -29,4 +29,4 @@ No simulation behavior or fingerprint fixture is intentionally changed. No rende
 
 ## Open items
 
-Sandbox authorship is retained in core and checked by simulation boundaries, covering direct scenario assignment, mission loading, composition loading and assembleLevel. The four remote fixture failures have been corrected and their focused suites pass (48 tests). Final main merge and common gate remain pending.
+Sandbox authorship is retained in core and checked by simulation boundaries, covering direct scenario assignment, mission loading, composition loading and assembleLevel. The four remote fixture failures have been corrected and their focused suites pass (48 tests). Local typechecks, lint, ratchet, full architecture (106 tests), and the remote engine/shared suite (473 tests) now pass. Final identity-first main merge and post-merge fingerprint/perturbation gates remain pending.
