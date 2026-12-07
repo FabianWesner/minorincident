@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -29,14 +29,14 @@ function fixture() {
     '-qm',
     'fixture',
   ]);
-  const bin = join(dir, 'bin');
-  mkdirSync(bin);
+  // The gate starts tools/sim-runner/fingerprint.ts of its working directory through tsx: stub that file.
+  symlinkSync(resolve('node_modules'), join(dir, 'node_modules'));
+  mkdirSync(join(dir, 'tools/sim-runner'), { recursive: true });
   writeFileSync(
-    join(bin, 'npx'),
-    `#!${process.execPath}
-const fs = require('node:fs');
+    join(dir, 'tools/sim-runner/fingerprint.ts'),
+    `import { existsSync } from 'node:fs';
 const timer = setInterval(() => {
-  if (!fs.existsSync(process.env.RELEASE)) return;
+  if (!existsSync(process.env.RELEASE!)) return;
   clearInterval(timer);
   console.log('[fingerprint] fixture verdict');
   const half = process.argv.join(' ').includes('L6,L7') ? '2' : '1';
@@ -44,7 +44,6 @@ const timer = setInterval(() => {
 }, 10);
 `,
   );
-  chmodSync(join(bin, 'npx'), 0o755);
   const out = join(dir, 'evidence');
   mkdirSync(out);
   const start = (release: string, fail = '') =>
@@ -53,7 +52,7 @@ const timer = setInterval(() => {
       ['--import', resolve('node_modules/tsx/dist/loader.mjs'), resolve('tools/sim-runner/fingerprint-gate.ts'), '--out', out],
       {
         cwd: dir,
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, RELEASE: release, FAIL_HALF: fail },
+        env: { ...process.env, RELEASE: release, FAIL_HALF: fail },
         timeout: 15_000,
       },
     );

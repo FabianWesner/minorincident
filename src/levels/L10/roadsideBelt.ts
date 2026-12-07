@@ -24,7 +24,7 @@ function beltLaneDistance(roads: readonly (readonly Point[])[], x: number, z: nu
   return nearest;
 }
 
-/** A decor placement of the roadside belt with its rotated visual bounds. */
+/** A roadside belt placement with its rotated visual bounds; folding chairs use the shared movable-prop path. */
 function beltPlacement(assetId: string, x: number, z: number, yaw: number, index: number): Placement {
   const { dimensions: d } = worldAssets[assetId],
     c = Math.abs(dCos(yaw)),
@@ -39,7 +39,7 @@ function beltPlacement(assetId: string, x: number, z: number, yaw: number, index
     scale: [1, 1, 1],
     minTier: 0,
     maxTier: 6,
-    decor: true,
+    decor: assetId !== 'prop.folding-chair',
     allowRoad: false,
     lightGroup: 'decor',
     visualAabb: { min: [x - hx, 0, z - hz], max: [x + hx, d.y, z + hz] },

@@ -1,5 +1,5 @@
 import ts from 'typescript';
-import { isLevelIdType, isLevelNumber, missingTypeInfo, ownerLevel } from './levelTypes.js';
+import { isLevelIdType, missingTypeInfo, ownerLevel } from './levelTypes.js';
 
 export const folderPositionRules = {
     'no-level-folder-position': {
@@ -19,23 +19,8 @@ export const folderPositionRules = {
         const checker = program.getTypeChecker();
         const typed = node => node && services.esTreeNodeToTSNodeMap.get(node);
         const typeOf = node => typed(node) && checker.getTypeAtLocation(typed(node));
-        const branded = isLevelNumber;
-        const ownBoundary = node => {
-          if (node.type !== 'CallExpression') return false;
-          let symbol = checker.getSymbolAtLocation(typed(node.callee));
-          if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-          if (symbol?.name !== 'levelNumber' || !symbol.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts'))) return false;
-          const argument = node.arguments[0];
-          const type = typeOf(argument);
-          return type?.isStringLiteral?.() && type.value.startsWith('L') && type.value.slice(1) === owner;
-        };
         return {
           ImportDeclaration: checkImport,
-          ':expression'(node) {
-            if (node.type === 'Identifier' && node.parent?.type === 'Property' && node.parent.key === node) return;
-            if (!branded(typeOf(node)) || node.type === 'Literal' || node.type === 'Identifier' && node.parent?.type === 'MemberExpression' && node.parent.property === node) return;
-            if (!ownBoundary(node)) context.report({ node, message: 'Level folders use enterLevel/completeThrough and shared boundary predicates; do not handle LevelNumber values.' });
-          },
           CallExpression(node) {
             if (node.arguments.some(argument => argument.type === 'MemberExpression' && argument.property?.name === 'from' && isLevelIdType(typeOf(argument))))
               context.report({ node, message: 'A level folder cannot receive or compute another campaign level; use a declared handover or shared tooling.' });

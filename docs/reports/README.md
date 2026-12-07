@@ -110,3 +110,7 @@ is performed separately by the orchestrator; this commit only prunes the tree.
 Total: **5,575,675,764 → 1,436,677,846 bytes** (74.2% removed). Tracked files: **37,853 → 10,364**.
 
 `docs/reports`: **3,959,962,958 → 47,749,121 bytes**.
+
+## Raw evidence
+
+Raw receipts, traces and one-off scripts (6,156 files, 862 MB) left the repository on 2026-12-07 (PO decision 2026-11-05: archive and stop committing). Reports, review images and folders that code or tests read stay here. The files are in `~/Workspace/mi-evidence-archive/docs-reports-20261207` on the orchestrator Mac, with `SHA256SUMS`, and in git history before this change: `git show <commit before>:docs/reports/<path>`. Links to them in older reports are historical.

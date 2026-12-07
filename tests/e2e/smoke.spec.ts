@@ -610,25 +610,23 @@ test('L1 handover + outbreak: no shader builds after warm-up @smoke', async ({ p
     a.input.clear();
     a.cheats.killAll();
     await a.step(180);
-    const charges = a.getState().player!.weapons!.LEFT.rack[0].charges;
-    for (let i = 0; i < charges; i++) {
+    const from = a.tick();
+    for (let i = 0; i < 4; i++) {
       a.input.set({ left: { down: true, held: false, up: true }, aim: { x: 1, z: 0 } });
       await a.step(1);
       a.input.clear();
-      await a.step(20);
+      await a.step(60);
     }
     const p = a.getState().player!;
     return {
       after: { ...a.perf().nodeBuildMaterials },
       slots: p.weapons!.LEFT.rack,
       input: a.getState().input,
-      attacks: a
-        .events(0)
-        .filter(e => e.type === 'combat.attack')
-        .slice(-4),
+      attacks: a.events(from).filter(e => e.type === 'combat.attack'),
     };
   });
-  test.info().annotations.push({ type: 'empty throwable fixture', description: JSON.stringify(l10GunBuilds) });
+  expect(l10GunBuilds.attacks, 'four molotov throws in a row (PO 2026-12-01: unlimited)').toHaveLength(4);
+  test.info().annotations.push({ type: 'throwable fixture', description: JSON.stringify(l10GunBuilds) });
   for (let press = 0; press < 3 && !(await page.locator('.hud-weapon-choice[data-weapon="weapon.molotov"]').count()); press++) {
     await page.locator(rackChoice('weapon.molotov')).click();
     await page.evaluate(async () => {
@@ -636,9 +634,26 @@ test('L1 handover + outbreak: no shader builds after warm-up @smoke', async ({ p
     });
   }
   await expect(page.locator('.hud-weapon-choice[data-weapon="weapon.molotov"]')).toHaveAttribute('data-selected', 'true');
-  await expect(page.locator('.hud-weapon-choice[data-weapon="weapon.molotov"]')).toHaveAttribute('data-empty', 'true');
-  await expect(page.locator('.hud-weapon-choice[data-weapon="weapon.molotov"]')).toHaveAttribute('aria-label', /Empty/);
-  await page.screenshot({ path: 'test-results/smoke/l10-rack/empty-molotov.png' });
+  await expect(page.locator('.hud-weapon-choice[data-weapon="weapon.molotov"]')).toHaveAttribute('data-empty', 'false');
+  // A throwable that does run out stays in hand and reads as empty.
+  await page.evaluate(async () => {
+    const a = window.__SS__!;
+    a.setLoadout(['weapon.pipe-bomb'], ['weapon.fire-axe']);
+    await a.step(30);
+    const charges = a.getState().player!.weapons!.LEFT.rack[0].charges;
+    for (let i = 0; i < charges; i++) {
+      a.input.set({ left: { down: true, held: false, up: true }, aim: { x: 1, z: 0 } });
+      await a.step(1);
+      a.input.clear();
+      await a.step(i < charges - 1 ? 310 : 20); // 5 s between throws; the first charge returns after 12 s
+    }
+    await a.screenshotReady();
+  });
+  const pipeBomb = page.locator('.hud-weapon-choice[data-weapon="weapon.pipe-bomb"]');
+  await expect(pipeBomb).toHaveAttribute('data-selected', 'true');
+  await expect(pipeBomb).toHaveAttribute('data-empty', 'true');
+  await expect(pipeBomb).toHaveAttribute('aria-label', /Empty/);
+  await page.screenshot({ path: 'test-results/smoke/l10-rack/empty-pipe-bomb.png' });
   const finalGunBuilds = await page.evaluate(async () => {
     const a = window.__SS__!;
     for (const gun of ['weapon.handgun', 'weapon.shotgun', 'weapon.army-mg', 'weapon.rocket-launcher', 'weapon.flamethrower']) {

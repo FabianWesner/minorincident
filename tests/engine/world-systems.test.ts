@@ -161,15 +161,15 @@ test('pickups: exact one-time effects with caps, rack join, dead players wait, i
   pickups.spawn('throwable', { x: 0, z: 0 });
   step(w, 1);
   expect(grenade.charges).toBe(1);
-  // The convoy crate supplies a molotov charge only, leaving other throwables alone.
+  // Molotovs are unlimited; collecting one leaves other throwables alone.
   w.systems.combat!.setLoadout(['weapon.bat'], ['weapon.grenade', 'weapon.molotov']);
   const [spareGrenade, molotov] = w.systems.combat!.runner.loadout.state.RIGHT.rack;
   spareGrenade.charges = 0;
-  molotov.charges = 0;
-  spareGrenade.nextCharge = molotov.nextCharge = w.tick + 600;
+  spareGrenade.nextCharge = w.tick + 600;
   pickups.spawn('throwable', { x: 0, z: 0 }, 'weapon.molotov');
   step(w, 1);
-  expect(molotov.charges).toBe(1);
+  expect(w.systems.combat!.runner.loadout.definition(molotov.id).charges).toBe(0);
+  expect(w.systems.combat!.runner.loadout.hasAmmo(molotov)).toBe(true);
   expect(spareGrenade.charges).toBe(0);
 
   pickups.spawn('weapon', { x: 0, z: 0 }, 'weapon.pistol');
@@ -673,7 +673,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
 
   // r9-l10pace (vqa58 "minutes of empty dark grass"): L10 crossing scenes. The belt keeps its pieces; the scenes are
   // deterministic, lit, clear of the walked line, roads, encounter slots (lane-shifted groups: their x band at any z) and the
-  // console; tall pieces are solids, small ones render-only; nothing intersects an existing solid; all stand on the ground.
+  // console; tall pieces are solids, small ones render-only except the movable camp chairs; nothing intersects an existing solid; all stand on the ground.
   const { cureCrossingLines, cureCrossingStories, crossingScenesBlock } = await import('../../src/levels/L10/crossingStories');
   const { cureRoadsideBelt } = await import('../../src/levels/L10/roadsideBelt');
   const { cure } = await import('../../src/levels/L10/district');
@@ -763,6 +763,29 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     }
   expect(groundMismatches, 'rasterized L10 supports and slabs match every exact nav-cell query').toBe(0);
   const actualFarm = assembled.districts[0].layout.placements;
+  const chairs = actualFarm.filter(p => p.assetId === 'prop.folding-chair');
+  expect(chairs.length, 'L10 route dressing includes reachable folding chairs').toBeGreaterThan(0);
+  for (const chair of chairs) {
+    expect(chair.decor, `${chair.id} enters the shared movable-prop mechanism`).toBeFalsy();
+    expect(chair.fixed, `${chair.id} is not pinned in place`).toBeFalsy();
+    expect(assembled.districts[0].pushables.some(p => p.id === chair.id), `${chair.id} has a pushable body`).toBe(true);
+    expect(
+      assembled.districts[0].decay.colliders.some(c => c.id === chair.id || c.id.startsWith(`${chair.id}/`)),
+      `${chair.id} does not retain a static collider alongside its movable body`,
+    ).toBe(false);
+  }
+  const { world: chairWorld } = await loadMission('L10', 17);
+  worlds.push(chairWorld);
+  const pushedChair = chairWorld.systems.props!.items.find(item => item.assetId === 'prop.folding-chair');
+  expect(pushedChair, 'L10 installs its chairs through the ordinary prop system').toBeDefined();
+  expect(chairWorld.systems.props!.navWalls.has(pushedChair!.entityId), 'a resting chair blocks infected navigation').toBe(true);
+  const courier = chairWorld.entities.get(1)!;
+  Object.assign(courier.transform, { x: pushedChair!.pose.p[0] - 0.6, z: pushedChair!.pose.p[2] });
+  chairWorld.physics.playerBody!.setTranslation(courier.transform, true);
+  chairWorld.physics.world!.propagateModifiedBodyPositionsToColliders();
+  chairWorld.physics.world!.step();
+  chairWorld.systems.props!.pushSpeed({ ...chairWorld.inputFrame, move: { x: 1, z: 0 } });
+  expect(pushedChair!.body.linvel().x, 'walking into the L10 chair moves it through shared push physics').toBeGreaterThan(0);
   expect(
     actualFarm.some(p => p.id === 'l10-setpiece-sinkhole-bowl' && p.assetId === 'decay.crater'),
     'beat 7 uses the ground-cut crater asset',
@@ -1016,19 +1039,23 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     ).toBe(false);
   }
   const solids = stories.filter(q => q.decorSolid);
-  expect(stories.every(q => q.decor)).toBe(true);
+  const movableChairs = stories.filter(q => q.assetId === 'prop.folding-chair');
+  expect(movableChairs.length).toBeGreaterThan(0);
+  expect(stories.every(q => q.decor || q.assetId === 'prop.folding-chair')).toBe(true);
+  expect(movableChairs.every(q => !q.decor && q.decorSolid && !q.fixed)).toBe(true);
   expect(solids.length > 40).toBe(crossingScenesBlock);
   expect(
     placementColliders(
-      stories.filter(q => !q.decorSolid),
+      stories.filter(q => !q.decorSolid && q.assetId !== 'prop.folding-chair'),
       [],
     ),
   ).toEqual([]);
-  const solidColliders = placementColliders(solids, []),
+  const solidColliders = placementColliders(solids.filter(q => q.assetId !== 'prop.folding-chair'), []),
     solidIds = new Set(solidColliders.map(c => c.id.split('/')[0]));
   // Physics-only: they stop the courier but are no AI nav wall (qa:accept L10-03: nav solids starved the corridor-breach group).
   expect(solidColliders.every(c => c.aabb.physicsOnly)).toBe(true);
-  expect(solids.every(q => solidIds.has(q.id))).toBe(true);
+  expect(solids.filter(q => q.assetId !== 'prop.folding-chair').every(q => solidIds.has(q.id))).toBe(true);
+  expect(movableChairs.every(q => !solidIds.has(q.id)), 'chairs use movable bodies instead of static scene colliders').toBe(true);
   // Ground under each piece without the scenes (a sandbag pallet carries its own 25 cm walkable deck).
   const bare = new DistrictWorld(compositions.L10, [{ ...cureLayout, placements: [...cureLayout.placements, ...belt] }], 32);
   for (const q of stories)

@@ -1,3 +1,4 @@
+import { levelFoldersInPath } from '../../helpers/architecture/levelFolder';
 import { typedHostMembers } from '../../helpers/architecture/levelSeamSurfaceScanner';
 import { typedHostServiceCommands } from '../../helpers/architecture/levelSeamViewScanner';
 import { flattenedCallables, presentationContractMethods, singleLevelPresentationMethods, singleLevelViewFlags, viewImplementation } from '../../helpers/architecture/viewArchitectureSupport';
@@ -156,7 +157,7 @@ test('one-implementer LevelView class slots are declared view seams', () => {
   const owners = new Map<string, Set<string>>();
   const implementations = new Map<string, Set<string>>();
   for (const file of files('src/levels')) {
-    const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(file, 'src/levels/')[0];
     if (!level) continue;
     const ownerLevel = level;
     const source = program.getSourceFile(resolve(file))!;
@@ -244,7 +245,7 @@ test('one-implementer LevelViews registry slots are declared view seams', () => 
   const owners = new Map<string, Set<string>>();
   const implementations = new Map<string, Set<string>>();
   for (const file of files('src/levels')) {
-    const level = file.match(/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(file, 'src/levels/')[0];
     if (!level) continue;
     const ownerLevel = level;
     const source = program.getSourceFile(resolve(file))!;

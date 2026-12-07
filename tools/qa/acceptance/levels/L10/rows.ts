@@ -1,6 +1,7 @@
 /** L10 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
 import { cureRadius } from '../../../../../src/levels/L10/cureDust';
 import type { RowContext } from '../../../accept/evaluate';
+import { evaluateRate } from '../../../accept/rateVerdict';
 
 export function l10Rows(ctx: RowContext): void {
   const { receipt, add, number, observation, state, competent, phase } = ctx;
@@ -49,7 +50,8 @@ export function l10Rows(ctx: RowContext): void {
   number('L10-07', 'continuous Mega maximum step', observation.maxMegaStep, 0, 1);
   const hold = phase('step/hold');
   if (hold && !competent) {
-    number('L10-11', 'hold player windups per minute', hold.attacksPerMinute, 8, Infinity);
+    const holdRate = evaluateRate(hold.attacksPerMinute, 8);
+    add('L10-11', 'hold player windups per minute', holdRate.value, '≥8', holdRate.pass);
     number('L10-11', 'hold bounded-path reachable share', hold.boundedPaths?.minimumPercent, 90, 100);
   }
   // A moving competent player can clear arrivals before reaching the crowd

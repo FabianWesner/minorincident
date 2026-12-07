@@ -20,7 +20,6 @@ const carries = (type, brand) => {
 
 export const typeParts = type => type?.isUnion?.() ? type.types : type ? [type] : [];
 
-export const isLevelNumber = type => carries(type, 'levelNumberBrand');
 export const isCampaignOrder = type => carries(type, 'levelOrderBrand');
 export const isLevelIdType = type => {
   const parts = typeParts(type);

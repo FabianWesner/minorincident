@@ -27,7 +27,7 @@ function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
       d.reloadTime *= Math.max(0.5, 1 - m.reload);
     }
     if (d.category === 'throwable') {
-      d.charges += m.charges;
+      if (d.charges > 0) d.charges += m.charges;
       if (d.splash) d.splash.radius *= 1 + m.radius;
       if (d.effect) d.effect.radius *= 1 + m.radius;
     }

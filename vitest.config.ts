@@ -3,6 +3,9 @@ import { defineConfig } from 'vitest/config';
 // Test strategy: docs/qa/test-strategy.md. Budget: tools/qa/test-budget.mjs.
 // default: engine logic and code shared across levels (npm test, every change).
 // nightly: the full-campaign bot, perf budgets and the QA invariants (npm run test:nightly).
+// Lint fixtures that use ESLint's own project service: another lint test in the same worker changes what it sees.
+const isolatedLintFixtures = ['tests/shared/architecture/cross-level-references.test.ts', 'tests/shared/architecture/json-import-attributes.test.ts'];
+
 export default defineConfig({
   define: { __QA_HOOKS__: 'true' },
   test: {
@@ -36,7 +39,7 @@ export default defineConfig({
         test: {
           name: 'architecture',
           include: ['tests/shared/architecture/**/*.test.ts'],
-          exclude: ['tests/shared/architecture/cross-level-references.test.ts'],
+          exclude: isolatedLintFixtures,
           isolate: false,
           setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/architecture-cost.ts'],
           testTimeout: 90_000,
@@ -47,7 +50,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'architecture-fixtures',
-          include: ['tests/shared/architecture/cross-level-references.test.ts'],
+          include: isolatedLintFixtures,
           isolate: true,
           maxWorkers: 1,
           setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/architecture-cost.ts'],
