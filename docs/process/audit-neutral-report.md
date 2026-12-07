@@ -33,3 +33,8 @@ Final residue deletions: L2 rescue.ambush and cluster.radiusM; L4 war.heap (empt
 Validation findings: the earlier strict L9/L10 run matched 12/12 core cases but exposed the L9 initial-cap difference in full state; the cap fix now has a passing regression test. Speech event ordering also has a passing regression: listeners observe the stored bubble before story.say. Existing source-size guards flagged the honest L9/vehicle changes; the code and redundant comments were reduced within their existing limits, without guard or baseline edits.
 
 The remote runner accepted final job `/srv/mi/jobs/audit-neutral-cf5df7-43658-1796651477` on 91.98.42.75 and began L1. The all-level comparison is pending; it is not being restarted or polled in a loop.
+
+## Orchestrator review
+
+- A4b, vehicle part: reverted and DECIDED. `EntityAssets` and `VehicleView` hold different vehicles (scripted and physical), and each keeps a car's variants with the state that owns their lifetime. The shared corpse probe stays.
+- 1.7b: comment added for the L9 starting cap.
