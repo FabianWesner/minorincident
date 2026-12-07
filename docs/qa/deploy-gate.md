@@ -2,7 +2,7 @@
 
 ## Level-position refactor backstop
 
-The `level-position-offset` and `level-order-pad` steps in `npm run gate` run campaign/save tests and both strict fingerprint halves with their respective test perturbation; each half must match `tests/fixtures/sim-fingerprint/base.json`. `tools/sim-runner/fingerprint-gate.ts` owns the split and runs the halves in parallel with isolated evidence. The pad prepends an inert registry package. Save decoding and writing translate stable stored boundaries only in `src/sim/progression/levelNumberCodec.ts`.
+The `level-position-offset` and `level-order-pad` steps in `npm run gate` run campaign/save tests and both strict fingerprint halves with their respective test perturbation; each half must match `tests/fixtures/sim-fingerprint/base.json`. `tools/sim-runner/fingerprint-gate.ts` owns the split and runs the halves in parallel with isolated evidence. The pad prepends one inert entry to the single runtime order, shifting ID and package iteration together. The campaign suite includes an outer-counter-over-levelIds regression; campaign failures stop the gate before fingerprints start. Save decoding and writing translate stable stored boundaries only in `src/sim/progression/levelNumberCodec.ts`.
 
 The orchestrator runs this on `main` before every PROD deploy (PO rules 10-07 / 10-09; long bot batteries are not part of it). Which test lives where: [test strategy](test-strategy.md).
 

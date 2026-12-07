@@ -100,7 +100,7 @@ if (values['campaign-tests']) await (async () => {
   publish();
   console.log(`[fingerprint-gate] campaign/save tests: exit ${code}; ${log}`);
 })();
-await Promise.all(fingerprintJobs());
+if (!summary.campaignTests || summary.campaignTests.exitCode === 0) await Promise.all(fingerprintJobs());
 summary.status = 'complete';
 summary.finishedAt = new Date().toISOString();
 summary.ok = halves.every(half => half.exitCode === 0) && (summary.campaignTests?.exitCode ?? 0) === 0;

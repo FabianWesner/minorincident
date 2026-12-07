@@ -1,3 +1,4 @@
+import { isLevelId } from '../../src/sim/level/levelRegistry';
 import { levelNumber, levelIds, levelsAfter, nextLevelNumber, levelAt, type LevelId, type LevelNumber } from '../../src/sim/level/level';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 // Save, load, Continue and the level handovers: one code path carries the courier's arsenal, upgrades and
@@ -323,6 +324,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     ].sort();
   const fresh = newCampaign();
   for (const levelId of levelIds) {
+    if (!isLevelId(levelId)) continue;
     const progressed = preset('L10-default');
     progressed.completedLevels = levelNumber('L10');
     progressed.racks = { LEFT: [bat, axe, 'weapon.pistol', 'weapon.knife'], RIGHT: [rocket, rifle, shotgun, mg, handgun, 'weapon.smg'] };
@@ -422,6 +424,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   const { Game } = await import('../../src/game/Game');
   // Native checkpoint sweep shares this campaign progression regression's case budget.
   for (const levelId of levelIds) {
+    if (!isLevelId(levelId)) continue;
     const save = startCampaign(levelId!);
     const world = await loadLevel(levelId, 1, save, 0, { quality: 'low' });
     try {

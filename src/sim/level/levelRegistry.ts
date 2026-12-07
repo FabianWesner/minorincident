@@ -4,7 +4,7 @@
  * loud error, never a silent fall-back to default behaviour.
  */
 import type { SandboxMissionId } from '../../core/ids';
-import { levelIds, nextLevel, levelOrderPadEnabled, type LevelId, type CampaignOrder, type LevelPackage } from './level';
+import { levelIds, nextLevel, isLevelId, type LevelId, type CampaignOrder, type LevelPackage } from './level';
 import { dialogue } from '../../data/dialogue';
 import type { AnyTickFields } from '../../core/ticks';
 export let entityTickContributions: readonly AnyTickFields[] = [];
@@ -24,14 +24,12 @@ const orderPadPackage = {
 
 export function registerLevels(all: Readonly<{ [Id in LevelId]: LevelPackage<Id> }>): void {
   packages = all;
-  entityTickContributions = levelIds.map(id => all[id].entityTicks ?? {});
-  for (const id of levelIds) Object.assign(dialogue, all[id].dialogue);
-  registerBarricadeTraits(levelIds.map(id => all[id].barricadeTraits ?? {}));
+  entityTickContributions = levelPackages().map(pkg => pkg.entityTicks ?? {});
+  for (const pkg of levelPackages()) Object.assign(dialogue, pkg.dialogue);
+  registerBarricadeTraits(levelPackages().map(pkg => pkg.barricadeTraits ?? {}));
 }
 
-export function isLevelId(id: unknown): id is LevelId {
-  return typeof id === 'string' && (levelIds as unknown as readonly string[]).includes(id);
-}
+export { isLevelId } from './level';
 
 export function parseLevelId(id: unknown): LevelId {
   if (!isLevelId(id)) throw new Error(`Unknown level id: ${String(id)}`);
@@ -41,9 +39,7 @@ export function parseLevelId(id: unknown): LevelId {
 /** Every registered level package (in level order). */
 export function levelPackages(): CampaignOrder<readonly LevelPackage[]> {
   if (!packages) throw new Error('level registry not installed: import src/levels/install first');
-  const registered = levelIds.map(id => packages![id]);
-  const ordered = levelOrderPadEnabled ? [orderPadPackage, ...registered] : registered;
-  return ordered as unknown as CampaignOrder<readonly LevelPackage[]>;
+  return levelIds.map(id => isLevelId(id) ? packages![id] : orderPadPackage) as unknown as CampaignOrder<readonly LevelPackage[]>;
 }
 
 /** The package of a level id; undefined for any other scenario or mission id (fixtures, sandboxes). */

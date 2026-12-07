@@ -47,15 +47,20 @@ type LastRegisteredId = typeof registeredLevelIds extends readonly [...unknown[]
 declare const levelOrderBrand: unique symbol;
 /** Registry campaign order, distinct from a caller's arbitrary list of selected levels. */
 export type CampaignOrder<T extends readonly unknown[]> = Omit<T, 'indexOf' | 'findIndex' | 'lastIndexOf' | 'slice'> & { readonly [levelOrderBrand]: true };
-const orderedIds: readonly LevelId[] = registeredLevelIds;
-export const levelIds = registeredLevelIds as unknown as CampaignOrder<typeof registeredLevelIds>;
 declare const levelNumberBrand: unique symbol;
 /** A campaign position that can only be obtained from a registered LevelId or the registry boundary. */
 export type LevelNumber = number & { readonly [levelNumberBrand]: true };
 // Test-only campaign-position perturbation used by the permanent fingerprint gate.
 const testEnvironment = (globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }).process?.env;
 const levelPositionOffset = Number(testEnvironment?.LEVEL_POSITION_OFFSET ?? 0);
-export const levelOrderPadEnabled = testEnvironment?.LEVEL_ORDER_PAD === '1';
+const levelOrderPadEnabled = testEnvironment?.LEVEL_ORDER_PAD === '1';
+// The sole runtime order source. The inert test entry participates in every order view.
+const orderedIds = (levelOrderPadEnabled ? ['LEVEL_ORDER_PAD', ...registeredLevelIds] : registeredLevelIds) as readonly LevelId[];
+export const levelIds = orderedIds as unknown as CampaignOrder<typeof registeredLevelIds>;
+/** Membership in the playable catalogue, independent of inert test entries in the order. */
+export function isLevelId(id: unknown): id is LevelId {
+  return typeof id === 'string' && (registeredLevelIds as readonly string[]).includes(id);
+}
 /** The level after `id` in campaign order: undefined after the last level and for any id that is not a level. The one
  *  "next level" rule; the menus, the hand-over, prefetch and the progression screen all use it. */
 export function nextLevel(id: LevelId): LevelId | undefined {
@@ -64,7 +69,8 @@ export function nextLevel(id: LevelId): LevelId | undefined {
 }
 /** The registered predecessor of an ID; undefined at the campaign's start. */
 export function previousLevel(id: LevelId): LevelId | undefined {
-  return orderedIds[orderedIds.indexOf(id) - 1];
+  const previous = orderedIds[orderedIds.indexOf(id) - 1];
+  return isLevelId(previous) ? previous : undefined;
 }
 /** Levels after an entry in the registered campaign order. */
 export function levelsAfter(id: LevelId): CampaignOrder<readonly LevelId[]> {
@@ -76,12 +82,13 @@ export function levelNumber(id: LevelId): LevelNumber {
 }
 /** The level with campaign number `n` (1 → L1); undefined outside the campaign. The save keeps progress as numbers. */
 export function levelAt(n: LevelNumber): LevelId | undefined {
-  return Number.isInteger(n) && n >= 1 + levelPositionOffset ? levelIds[n - 1 - levelPositionOffset] : undefined;
+  const id = Number.isInteger(n) && n >= 1 + levelPositionOffset ? levelIds[n - 1 - levelPositionOffset] : undefined;
+  return isLevelId(id) ? id : undefined;
 }
 /** The campaign's last level number (the highest a save can unlock). */
 export const lastLevelNumber = levelNumber(lastLevel());
 /** The first registered campaign level. */
-export function firstLevel(): typeof registeredLevelIds[0] { return levelIds[0] as typeof registeredLevelIds[0]; }
+export function firstLevel(): typeof registeredLevelIds[0] { return orderedIds.find(isLevelId)! as typeof registeredLevelIds[0]; }
 /** The final campaign level. */
 export function lastLevel(): LastRegisteredId {
   return levelIds[levelIds.length - 1]! as LastRegisteredId;
@@ -102,7 +109,7 @@ export function nextLevelNumber(value: LevelNumber): LevelNumber {
   return Math.min(lastLevelNumber, value + 1) as LevelNumber;
 }
 export function previousLevelNumber(value: LevelNumber): LevelNumber {
-  return value === 1 + levelPositionOffset ? noCompletedLevels : Math.max(0, value - 1) as LevelNumber;
+  return value === levelNumber(firstLevel()) ? noCompletedLevels : Math.max(0, value - 1) as LevelNumber;
 }
 
 /** The story object a mission's controller wraps (`controller.level`) when level `id` is loaded, else null. Each package

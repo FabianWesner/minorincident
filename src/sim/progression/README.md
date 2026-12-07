@@ -112,3 +112,5 @@ set the named `cureStates`; `charge-ready` must mean 3,600 eligible ticks and ex
 release is owned by S7. S1 supplies ordering and persistence, not those controllers.
 Scene Lab `cureProgression` exercises the preset/graph at an optional reached
 checkpoint on an existing slab; catalog names are `l10-progression-*`.
+
+The test-only order pad is inserted into the single runtime order before IDs, packages, and positions are derived. It is not a playable catalogue member; the persistence codec validates the decoded playable ID rather than treating the padded order length as a save range.

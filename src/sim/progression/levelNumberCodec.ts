@@ -18,10 +18,11 @@ export function stableLevelKey(value: LevelNumber): string {
 }
 
 /** Convert the stable persisted representation back to a runtime position. */
-export function readStoredLevelNumber(value: unknown, registeredOrder: { readonly length: number }): LevelNumber | undefined {
+function readStoredLevelNumber(value: unknown): LevelNumber | undefined {
   if (value === 0) return 0 as LevelNumber;
-  if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > registeredOrder.length) return undefined;
-  return (Number(value) + positionOffset()) as LevelNumber;
+  if (!Number.isInteger(value) || Number(value) < 1) return undefined;
+  const runtime = (Number(value) + positionOffset()) as LevelNumber;
+  return levelAt(runtime) === undefined ? undefined : runtime;
 }
 
 /** Stable storage representation for every persisted campaign position. */
@@ -38,18 +39,18 @@ export function storedCampaign<T>(save: T & CampaignNumberFields): T {
 }
 
 /** Restore persisted campaign positions once, before level-owned save migrations run. */
-export function runtimeCampaign(record: Record<string, unknown>, registeredOrder: { readonly length: number }): Record<string, unknown> {
+export function runtimeCampaign(record: Record<string, unknown>): Record<string, unknown> {
   const world = record.world && typeof record.world === 'object' ? record.world as Record<string, unknown> : undefined;
   const cleared = world?.infectionCleared && typeof world.infectionCleared === 'object'
     ? world.infectionCleared as Record<string, unknown> : undefined;
   return {
     ...record,
-    completedLevels: readStoredLevelNumber(record.completedLevels, registeredOrder) ?? record.completedLevels,
-    unlockedLevel: readStoredLevelNumber(record.unlockedLevel, registeredOrder) ?? record.unlockedLevel,
+    completedLevels: readStoredLevelNumber(record.completedLevels) ?? record.completedLevels,
+    unlockedLevel: readStoredLevelNumber(record.unlockedLevel) ?? record.unlockedLevel,
     ...(record.pending && typeof record.pending === 'object' ? {
-      pending: { ...(record.pending as Record<string, unknown>), level: readStoredLevelNumber((record.pending as Record<string, unknown>).level, registeredOrder) ?? (record.pending as Record<string, unknown>).level },
+      pending: { ...(record.pending as Record<string, unknown>), level: readStoredLevelNumber((record.pending as Record<string, unknown>).level) ?? (record.pending as Record<string, unknown>).level },
     } : {}),
-    ...(cleared ? { world: { ...world, infectionCleared: { ...cleared, level: readStoredLevelNumber(cleared.level, registeredOrder) ?? cleared.level } } } : {}),
+    ...(cleared ? { world: { ...world, infectionCleared: { ...cleared, level: readStoredLevelNumber(cleared.level) ?? cleared.level } } } : {}),
   };
 }
 
