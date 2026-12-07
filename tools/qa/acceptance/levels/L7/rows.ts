@@ -13,7 +13,7 @@ export function l7Rows(ctx: RowContext): void {
 }
 /** The committed final-corridor proof (cohort and survivor crossing), when it matches this receipt. */
 function corridorProofRows(ctx: RowContext): void {
-  const { receipt, add, competent } = ctx;
+  const { course, receipt, add, competent } = ctx;
   const corridorPath = 'docs/reports/fix55-c/L7-corridor.json';
   if (competent && existsSync(corridorPath)) {
     const proof = JSON.parse(readFileSync(corridorPath, 'utf8')) as {
@@ -22,13 +22,14 @@ function corridorProofRows(ctx: RowContext): void {
       toolSha256: string;
       rows: {
         tier: string;
+        seed?: number;
         controlIdentical: boolean;
         nativeStateHash: string;
         initial: { id: number; archetype: string; hp: number; hidden?: boolean; pending?: boolean }[];
         crossings: unknown[];
       }[];
     };
-    const row = proof.rows.find(row => row.tier === receipt.tier);
+    const row = proof.rows.find(row => row.tier === receipt.tier && (row.seed ?? 1) === receipt.seed);
     if (
       proof.sourceHash === receipt.sourceHash &&
       proof.observerHash === receipt.observerHash &&
@@ -46,7 +47,7 @@ function corridorProofRows(ctx: RowContext): void {
         regulars.length >= 120 && alphas.length >= 2 && row.initial.every(e => e.hp > 0 && !e.hidden && !e.pending),
         corridorPath,
       );
-      add(
+      course.add(
         'L7-08',
         'observed native survivor crossing prior rocket footprint',
         row.crossings,

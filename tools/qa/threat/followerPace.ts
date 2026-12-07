@@ -1,5 +1,6 @@
 import { followerSampleMinimum, type PhaseReceipt } from '../accept/census';
 import { measureFollowerPaceGroup } from '../accept/followerPace';
+import { seedVoteVerdict } from '../seedVote';
 
 export const followerPaceSeeds = [1, 2, 3] as const;
 export interface FollowerPaceSeed {
@@ -80,9 +81,8 @@ export function followerPaceVerdict(
           ...measuredPace,
         };
       });
-      const measured = values.filter(row => row.valid).length,
-        failures = values.filter(row => row.valid && row.pass === false).length;
-      rows.push({ phase, id, seeds: values, measured, failures, pass: measured >= 2 ? failures < 2 : undefined });
+      const vote = seedVoteVerdict(values.map(row => ({ seed: row.seed, valid: row.valid, pass: row.pass ?? null })), { failuresToFail: 2 });
+      rows.push({ phase, id, seeds: values, measured: vote.measured, failures: vote.measured - vote.within, pass: vote.pass });
     }
   const flags = rows.flatMap(row =>
     row.pass === false

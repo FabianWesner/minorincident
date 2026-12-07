@@ -1,3 +1,4 @@
+import { voteSharedClauses } from './seedClauses';
 import type { NativeRow, NativeRequirement } from '../acceptance/levels/evaluationPolicy';
 import type { NativeReceipt } from './probe';
 import type { PhaseReceipt } from './census';
@@ -13,6 +14,7 @@ type Snapshot = NonNullable<Observation['final']>;
  *  the shared reads of the observation. */
 export interface RowContext {
   readonly receipt: NativeReceipt;
+  course: Pick<RowContext, 'add' | 'number'>;
   /** Adds one clause; `pass` undefined = NOT CHECKED. */
   add(id: string, clause: string, value: unknown, target: string, pass: boolean | undefined, evidencePath?: string): void;
   /** Adds a range clause (`min ≤ value ≤ max`); a missing value is NOT CHECKED. */
@@ -33,6 +35,7 @@ export interface RowContext {
   readonly distances: Observation['pickups'];
 }
 export interface Clause {
+  basis?: 'course';
   id: string;
   clause: string;
   tier: string;
@@ -46,14 +49,17 @@ export interface Clause {
 
 /** Each clause states its limited scope. Passing a subset never closes a compound source row. */
 export function evaluate(receipt: NativeReceipt, path: string): Clause[] {
-  return levelQa(receipt.level).evaluate(receipt, path, evaluateSeed);
+  const evaluateOne = (row: NativeReceipt) => levelQa(row.level).evaluate(row, path, evaluateSeed);
+  const base = evaluateOne(receipt);
+  return receipt.seedReceipts ? voteSharedClauses(receipt, base, receipt.seedReceipts.map(extra => evaluateOne({ ...extra, seedReceipts: undefined }))) : base;
 }
 function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
   const checks: Clause[] = [];
-  const add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined, evidencePath = path) => {
+  const add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined, evidencePath = path, basis?: 'course') => {
     checks.push({
       id,
       clause,
+      ...(basis ? { basis } : {}),
       level: receipt.level,
       tier: receipt.tier,
       policy: receipt.policy,
@@ -63,8 +69,12 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
       receipt: evidencePath,
     });
   };
-  const number = (id: string, clause: string, value: number | null | undefined, min: number, max: number) =>
-    add(id, clause, value ?? null, `${min} ≤ value ≤ ${max}`, value == null ? undefined : value >= min && value <= max);
+  const number = (id: string, clause: string, value: number | null | undefined, min: number, max: number, basis?: 'course') =>
+    add(id, clause, value ?? null, `${min} ≤ value ≤ ${max}`, value == null ? undefined : value >= min && value <= max, undefined, basis);
+  const course: RowContext['course'] = {
+    add: (id, clause, value, target, pass, evidencePath) => add(id, clause, value, target, pass, evidencePath, 'course'),
+    number: (...args) => number(...args, 'course'),
+  };
   const observation = receipt.observation,
     threat = receipt.threat;
   if (!observation?.initial || !observation.final || receipt.error) {
@@ -93,11 +103,13 @@ function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
     phase,
     add,
     number,
+    course,
   });
   levelRows[receipt.level]({
     receipt,
     add,
     number,
+    course,
     observation: observation as RowContext['observation'],
     threat,
     initial,

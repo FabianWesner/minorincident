@@ -26,9 +26,10 @@ const inside = (surface: typeof shelter, e: EntitySnapshot, height = surface.hei
     Math.abs(e.transform.y - 0.7 - height) <= 0.1
   );
 };
-export async function l6Trajectories(tier: 'low' | 'high') {
+export async function l6Trajectories(tier: 'low' | 'high', seed = 1) {
   const campaign = preset('L6-default');
   campaign.settings.quality = tier;
+  campaign.seed = seed;
   type Actor = {
     id: number;
     wave: number;
@@ -49,7 +50,7 @@ export async function l6Trajectories(tier: 'low' | 'high') {
     observedHash = '',
     samples = 0;
   const paths = new PathProbe();
-  const run = await runLevel('L6', 'complete', 1, undefined, 'auto', campaign, undefined, 0, {
+  const run = await runLevel('L6', 'complete', seed, undefined, 'auto', campaign, undefined, 0, {
     quality: tier,
     beforeBegin: world => {
       for (const type of ['l6.bang', 'l6.breach1', 'l6.breach2', 'l6.abandon', 'player.died', 'checkpoint.restored'] as const)
@@ -105,13 +106,16 @@ export async function l6Trajectories(tier: 'low' | 'high') {
       observedHash = stateHash(world.getState());
     },
   });
-  const control = JSON.parse(readFileSync(`${reportRoot}/receipts/L6-${tier}-complete.json`, 'utf8'));
+  const base = JSON.parse(readFileSync(`${reportRoot}/receipts/L6-${tier}-complete.json`, 'utf8'));
+  const control = seed === 1 ? base : base.seedReceipts?.find((row: { seed: number }) => row.seed === seed);
+  assert.ok(control, `Missing canonical seed ${seed}`);
   assert.equal(control.sourceHash, provenance(undefined, 'L6').sourceHash);
   assert.equal(observedHash, control.nativeStateHash, 'Read-only trajectory observer must leave canonical final state unchanged');
   assert.equal(run.completed, control.run.completed, 'Read-only trajectory observer must preserve completion');
   assert.equal(run.deaths, control.run.deaths, 'Read-only trajectory observer must preserve canonical deaths');
   return {
     tier,
+    seed,
     run,
     samples,
     observedHash,

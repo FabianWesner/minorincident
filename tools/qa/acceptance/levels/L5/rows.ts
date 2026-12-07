@@ -2,7 +2,7 @@
 import type { RowContext } from '../../../accept/evaluate';
 
 export function l5Rows(ctx: RowContext): void {
-  const { receipt, add, number, observation, initial, state, competent } = ctx;
+  const { course, receipt, number, observation, initial, state, competent } = ctx;
   const s5 = ctx.state.l5;
   number('L5-03', 'initial placed infected identities', initial.mission.l5?.infectedIds.length, 90, Infinity);
   number(
@@ -14,7 +14,7 @@ export function l5Rows(ctx: RowContext): void {
   );
   if (competent) {
     const route = observation.l5SearchRoute;
-    number(
+    course.number(
       'L5-05',
       'competent route visible infected encounters per40m',
       receipt.run?.completed && route?.ticks && route.metres > 0 && !route.discontinuities
@@ -25,7 +25,7 @@ export function l5Rows(ctx: RowContext): void {
     );
     const formation = observation.l5Formation ?? [];
     const measured = formation.filter(row => row.calmTicks > 0);
-    add(
+    course.add(
       'L5-08',
       'non-combat follower share within8m',
       formation,
@@ -36,7 +36,7 @@ export function l5Rows(ctx: RowContext): void {
           ? true
           : undefined,
     );
-    add(
+    course.add(
       'L5-08',
       'calm straight-walk follower distance tolerance',
       formation,
@@ -50,7 +50,7 @@ export function l5Rows(ctx: RowContext): void {
           : undefined,
     );
   }
-  if (competent) number('L5-09', 'native complete rescued result', state.result?.rescued, 4, 5);
+  if (competent) course.number('L5-09', 'native complete rescued result', state.result?.rescued, 4, 5);
   number('L5-12', 'station occupant identities', s5?.stationIds.length, 20, 30);
   if (s5?.gloom !== undefined) number('L5-14', 'sun intensity state multiplier at metro/end', s5.gloom, 0, 0.7);
 }

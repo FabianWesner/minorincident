@@ -6,7 +6,7 @@ import { runnerLevels, type RunnerLevel } from '../sim-runner/levels';
 import { runStages, stageId } from './threat/stageJobs';
 import { levelReceipts, type AuditReceipt } from './threat/verdict';
 import { renderReport } from './threat/report';
-import { probeLevel, provenance, type NativeReceipt, type Tier } from './accept/probe';
+import { addSeedReceipts, probeLevel, provenance, type NativeReceipt, type Tier } from './accept/probe';
 import { buildLevelReport, isMachineRow, machineVerdict, writeIndexes } from './accept/report';
 import { atomicJson, reportRoot } from './accept/output';
 import { fixtureHash, runFixtures, type FixtureReceipt } from './accept/fixtures';
@@ -72,13 +72,13 @@ if (stages) {
   console.log(`[qa:accept] threat view: ${audit.flags.length} flags; ${join(out, 'README.md')}`);
 }
 /** The acceptance low/complete receipt taken from the shared threat stage, plus the seed extras probeLevel adds. */
-function sharedReceipt(level: RunnerLevel): Promise<NativeReceipt> | NativeReceipt | null {
+async function sharedReceipt(level: RunnerLevel): Promise<NativeReceipt | null> {
   const base = stages?.get(stageId(level, false))?.acceptance;
   if (!base) return null;
-  return levelQa(level).stageReceipt(base, {
+  return addSeedReceipts(await levelQa(level).stageReceipt(base, {
     revision: identity.revision,
     follower: seed => stages!.get(stageId(level, false, seed))?.follower,
-  });
+  }));
 }
 for (const level of selected) {
   // Native, fixture and checkpoint receipts carry the level's sim-layer hash; browser receipts its view-layer hash.

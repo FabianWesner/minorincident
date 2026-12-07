@@ -10,7 +10,7 @@ export const probePolicy: ProbePolicy = {
       receipt.seedReceipts = [];
       for (const seed of [2, 3]) receipt.seedReceipts.push(await replay(seed));
     }
-    if (receipt.policy === 'complete') await addFollowerSeeds(receipt);
+    if (receipt.seed === 1 && receipt.policy === 'complete') await addFollowerSeeds(receipt);
   },
   stationarySeconds: 240,
   passiveHoldSeconds: undefined,

@@ -4,7 +4,7 @@ import type { RowContext } from '../../../accept/evaluate';
 import { evaluateRate } from '../../../accept/rateVerdict';
 
 export function l10Rows(ctx: RowContext): void {
-  const { receipt, add, number, observation, state, competent, phase } = ctx;
+  const { course, receipt, add, number, observation, state, competent, phase } = ctx;
   // PO 2026-11-08 replaces the old regional hordes, checkpoint weapons,
   // distant introduction and centered Mega ring. Never score those retired targets.
   const story = observation.l10Story;
@@ -12,10 +12,10 @@ export function l10Rows(ctx: RowContext): void {
   number('L10-01', 'first-minute regular infected peak', first.ticks >= 3599 ? first.regularPeak : null, 0, 8);
   number('L10-01', 'first-minute dog peak', first.ticks >= 3599 ? first.dogPeak : null, 0, 0);
   number('L10-01', 'first-minute ordinary Alpha peak', first.ticks >= 3599 ? first.alphaPeak : null, 0, 0);
-  number('L10-02', 'Mega first widest-frame sighting', story?.firstMegaVisibleSeconds, 0, 180);
+  course.number('L10-02', 'Mega first widest-frame sighting', story?.firstMegaVisibleSeconds, 0, 180);
   // Close encounters "across the journey" need a player who travels it: scored on the complete route only (the row's required policy).
-  number('L10-02', 'distinct route sections with close Mega encounters', competent ? story?.closeSections.length : null, 3, Infinity);
-  add(
+  course.number('L10-02', 'distinct route sections with close Mega encounters', competent ? story?.closeSections.length : null, 3, Infinity);
+  course.add(
     'L10-03',
     'native story route reaches credits',
     receipt.run,
@@ -23,7 +23,7 @@ export function l10Rows(ctx: RowContext): void {
     competent ? !!receipt.run?.completed : undefined,
   );
   // PO 2026-11-29: the clock runs from level start to the cure release; the post-release epilogue (like the credits) is story, not route.
-  number(
+  course.number(
     'L10-03',
     'route duration near fifteen-minute target',
     competent && receipt.run?.completed ? (observation.release ? observation.release.tick / 60 : receipt.run.time) : null,
@@ -32,7 +32,7 @@ export function l10Rows(ctx: RowContext): void {
   );
   number('L10-04', 'ordinary route concurrent bound', story?.outsideAssaultPeak, 0, 15);
   // PO 2026-11-30: "authored scares about every 60–120 s" — the longest empty stretch on the travelled route (complete policy).
-  number('L10-04', 'longest gap between encounters on the complete route', competent ? story?.longestEncounterGap : null, 0, 120);
+  course.number('L10-04', 'longest gap between encounters on the complete route', competent ? story?.longestEncounterGap : null, 0, 120);
   add(
     'L10-04',
     'infected move before first widest-frame entry',
@@ -51,8 +51,8 @@ export function l10Rows(ctx: RowContext): void {
   const hold = phase('step/hold');
   if (hold && !competent) {
     const holdRate = evaluateRate(hold.attacksPerMinute, 8);
-    add('L10-11', 'hold player windups per minute', holdRate.value, '≥8', holdRate.pass);
-    number('L10-11', 'hold bounded-path reachable share', hold.boundedPaths?.minimumPercent, 90, 100);
+    course.add('L10-11', 'hold player windups per minute', holdRate.value, '≥8', holdRate.pass);
+    course.number('L10-11', 'hold bounded-path reachable share', hold.boundedPaths?.minimumPercent, 90, 100);
   }
   // A moving competent player can clear arrivals before reaching the crowd
   // cap. Use the separately labelled survival-protected stationary policy for peak coverage.

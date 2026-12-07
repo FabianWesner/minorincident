@@ -1,4 +1,4 @@
-/** Adds native follower measurements for the extra seeds requested by a level QA policy. */
+/** Adds follower votes, reusing full seed receipts when they already contain the samples. */
 import type { NativeReceipt } from '../../accept/probe';
 import { extraFollowerPaceSeeds } from '../../threat/followerPaceSeeds';
 export async function addFollowerSeeds(receipt: NativeReceipt): Promise<void> {
@@ -11,6 +11,14 @@ export async function addFollowerSeeds(receipt: NativeReceipt): Promise<void> {
       companions: receipt.observation?.corgi.ids ?? [],
       phases: receipt.threat?.phases ?? [],
     },
-    ...(await extraFollowerPaceSeeds(receipt.level, receipt.tier)),
+    ...(receipt.seedReceipts
+      ? receipt.seedReceipts.map(extra => ({
+          seed: extra.seed,
+          valid: !!extra.run?.completed && !extra.error,
+          companions: extra.observation?.corgi.ids ?? [],
+          phases: extra.threat?.phases ?? [],
+          outcome: extra.run?.outcome,
+        }))
+      : await extraFollowerPaceSeeds(receipt.level, receipt.tier)),
   ];
 }
