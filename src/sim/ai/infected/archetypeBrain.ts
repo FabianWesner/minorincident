@@ -14,6 +14,7 @@ import {
   infectedTraits,
   type InfectedSpecialMoveDef,
   type InfectedSpecialMove,
+  dogTuning,
 } from '../../../data/infected';
 import { ticks } from '../../../core/maths';
 import { Status } from '../../status/Status';
@@ -407,7 +408,7 @@ function strikeStartRange(sys: ArchetypeBrainContext, e: EntitySnapshot, b: Infe
   if (b.special === 'charge') range = 8;
   if (b.special === 'pin' && !infectedTraits(e.archetype)?.pinsBySpecial) range = 10;
   if (b.special === 'cling') range = 6;
-  if (b.special === 'pounce') range = 4;
+  if (b.special === 'pounce') range = dogTuning.pounceStartM;
   if (b.special === 'dive') range = 6;
   if (b.special === 'scream') range = 20;
   if (b.special === 'revive' && revivable(sys, e)) range = 20;

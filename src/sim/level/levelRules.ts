@@ -177,6 +177,8 @@ export interface LevelRules {
 
     /** A* expansion budget per tick for the infected routes. */
     readonly routeBudget: number;
+    /** Alpha health factor. Ordinary infected are the same in every level; Alphas are a level-design lever. */
+    readonly alphaHpScale: number;
     /** The level's Alpha mix, in order (each Alpha's type is a stable pick by agent key); null = plain Alphas unless a
      *  spawn names its type. */
     readonly alphaMix: readonly AlphaType[] | null;
@@ -272,6 +274,7 @@ export const defaultLevelRules: LevelRules = {
     outrunGapM: Infinity,
     retirementDistanceM: Infinity,
     routeBudget: 2000,
+    alphaHpScale: 1,
     alphaMix: null,
     ignoresDistantShots: false,
     alphaAuthoredSight: false,

@@ -597,6 +597,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Shared rule defaults and overrides supply director.frameRadiusM: Minimum camera radius (m) protected by off-screen tests, plus scale before camera position is known.',
   'src/sim/level/levelRules.ts:LevelRules.followers.briskSwayM':
     'Sway amplitude (m) while tracking briskly; the shared default uses the ordinary swayM.',
+  'src/sim/level/levelRules.ts:LevelRules.infected.alphaHpScale':
+    'Shared rule defaults and overrides supply infected.alphaHpScale: Alpha health factor.',
   'src/sim/level/levelRules.ts:LevelRules.infected.concealedPathCost':
     'Shared rule defaults and overrides supply infected.concealedPathCost: Infected navigation cost multiplier inside concealing cover; 1 is ordinary ground cost.',
   'src/sim/level/levelRules.ts:LevelRules.infected.courierRingMaxM':

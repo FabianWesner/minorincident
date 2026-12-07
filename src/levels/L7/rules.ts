@@ -18,6 +18,8 @@ export const level7Rules = levelRules({
   companion: { clearRestingSpot: true, brakeResponse: motionLimits },
   infected: {
     alphaMix: ['brute', 'thrower', 'screamer'],
+    // PO: stronger Alphas in this level, so the rocket launcher leaves a bit of danger.
+    alphaHpScale: 1.5,
     focusRetention: 'never',
   },
 });

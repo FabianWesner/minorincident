@@ -202,7 +202,7 @@ function initRecord(
 ): void {
   const def = infectedDef(id);
   entity.archetype = id;
-  const hp = def.hp * INFECTED_TOUGHNESS;
+  const hp = def.hp * INFECTED_TOUGHNESS * (def.alpha ? sys.rules.alphaHpScale : 1);
   entity.health.current = entity.health.max = hp;
   // XZ-only encounter spawns belong on the authored walking surface. An
   // explicit height still selects support below that floor (stacked routes).

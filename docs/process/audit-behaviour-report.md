@@ -53,3 +53,8 @@ The initial attempt failed under restricted network access. Access is now availa
 L7 and L8 both have followers. Each command is `node --import tsx tools/sim-runner/fingerprint.ts --levels <listed levels> --strict-full --compare tests/fixtures/sim-fingerprint/base.json --out <listed output>`, with `--pull <listed output>` on the remote wrapper. This retains the full per-row results so the orchestrator can compare row 3 directly with row 2, and row 2's L7 with row 1 (L8 was untouched by row 1). Deltas against the existing baseline are expected; none is silently accepted or re-recorded.
 
 The serial dispatcher is `/tmp/audit-behaviour-fingerprints.sh`, PID `9366`, exec session `48354`; each wrapper's terminal status will be written to `test-results/audit-behaviour/fingerprint-row<N>.exit`. Snapshot worktrees were prepared with `tools/worktree-setup.sh`. Leave them available until results are collected. Long runs are intentionally not polled to completion, per the brief.
+
+## Orchestrator correction to row 1
+
+- The L7 Alpha health factor (1.5, 450 HP) is restored. The PO asked for it on 2026-11-08: "Have stronger alphas in this level, so there is a bit of danger", and L7-04 requires it. The 2026-11-09 rule covers ordinary zombies and names Alphas as a level-design lever. The brief was wrong.
+- The pounce start range belongs only to the infected dog. The PO liked the L10 dog and asked for it, with a jump, in other levels (2026-11-08), so every dog now starts its leap at 8 m (`dogTuning.pounceStartM`). L10 is unchanged; the one dog in L8 gains the longer leap. The per-level field is gone.
