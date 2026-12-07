@@ -14,5 +14,5 @@ export function markerAnchor(mission: Mission | null | undefined): MarkerPoint |
   if (chosen !== undefined) return chosen;
   const marker = mission?.state.marker;
   if (!mission || !marker) return null;
-  return (mission.def.anchors[marker] as MarkerPoint | undefined) ?? null;
+  return (mission.anchor(marker) as MarkerPoint | undefined) ?? null;
 }

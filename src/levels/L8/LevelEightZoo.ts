@@ -77,6 +77,8 @@ export interface L8ZooState {
   guideArrivedAt: number;
   guideWaiting: boolean;
   lionUntil: number;
+  /** Current escape objective wording, owned by zoo/escape.ts. */
+  escapeObjectiveText?: string;
   guideRouteVersion?: number;
   guideAnimalLines?: number;
   infectionSetupAt?: number;
@@ -627,7 +629,7 @@ export class LevelEightZoo {
       pace: l8FollowerPace,
       ally: c.ally ? { engaged: this.breached } : undefined,
     } as const;
-    const plaza = this.mission.def.anchors['l8-route'];
+    const plaza = this.mission.anchor('l8-route');
     // The one-way route ends at the zoo entry gate; the party gathers around
     // that fixed destination while Nadia delivers the safe-zone line.
     if (!this.breached && s.guideDone === 2 && distance(p.transform, plaza) <= (plaza.radius ?? 6) + 4) {

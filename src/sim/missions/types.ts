@@ -130,6 +130,8 @@ export interface MissionState extends LevelStates {
   states: Record<string, boolean>;
   counters: Record<string, number>;
   gates: Record<string, boolean>;
+  /** Runtime locations override authored anchors and are included in checkpoint snapshots. */
+  runtimeAnchors?: Record<string, Anchor>;
   /** Tick until which the world keeps running after the final objective because action is ongoing (PO 2026-10-13); the HUD may show the completion banner. */
   runOutUntil?: number;
   marker: string | null;

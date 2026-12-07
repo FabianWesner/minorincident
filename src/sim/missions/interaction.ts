@@ -18,7 +18,7 @@ function interactTrigger(t: Trigger): Extract<Trigger, { kind: 'interact' }> | u
   return undefined;
 }
 
-type InteractiveMission = { def: AnyMissionDef; state: MissionState; controller?: LevelController | null };
+type InteractiveMission = { def: AnyMissionDef; state: MissionState; controller?: LevelController | null; anchor(name: string): { x: number; z: number; radius: number } };
 
 export function activeInteractions(mission: InteractiveMission): ActiveInteraction[] {
   const { def, state } = mission,
@@ -39,7 +39,7 @@ export function activeInteractions(mission: InteractiveMission): ActiveInteracti
 export function isRingedInteraction(mission: InteractiveMission, p: { x: number; z: number }): boolean {
   if (mission.state.phase !== 'playing') return false;
   return activeInteractions(mission).some(i => {
-    const anchor = mission.def.anchors[i.trigger.anchor];
+    const anchor = mission.anchor(i.trigger.anchor);
     return i.ring && !!anchor && dHypot(anchor.x - p.x, anchor.z - p.z) <= 0.75;
   });
 }

@@ -98,6 +98,7 @@ export const levelEightPresentation: LevelPresentation = {
       // One stable message for the whole hold (it used to flip with the nearest-infected distance every 5-7 s).
       if (zoo.protecting()) return 'Protect the group!';
       if (zoo.state.departureFrom) return 'Something is following you.';
+      if (s.steps.escape?.status === 'active' && zoo.state.escapeObjectiveText) return zoo.state.escapeObjectiveText;
       // Short verb line during arena fights; the flamingo Phase 2 keeps its remaining-flock count.
       const arena = zoo.bosses.statusText();
       if (arena) {
@@ -105,7 +106,7 @@ export const levelEightPresentation: LevelPresentation = {
         return left ? `${fallback} · ${left[1]}` : fallback;
       }
       // The boarding line has one owner, zoo/escape.ts, which writes it on the escape step; the depart step shows the same line.
-      if (!seated && s.steps.depart?.status === 'active') return mission.def.steps.find(step => step.id === 'escape')?.text;
+      if (!seated && s.steps.depart?.status === 'active') return zoo.state.escapeObjectiveText;
       return undefined;
     },
   },

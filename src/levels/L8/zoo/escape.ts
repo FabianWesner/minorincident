@@ -99,12 +99,6 @@ export function breachWhenDue(controller: LevelEightZoo): void {
 export function updateMarker(controller: LevelEightZoo, seated: boolean): void {
   if (!controller.breached) {
     moveAnchor(controller, 'l8-route', controller.mission.def.anchors['zoo-gate']);
-    const step = controller.mission.def.steps.find(value => value.id === 'sanctuary');
-    if (step) {
-      step.text = 'Clear the zoo';
-      step.anchor = 'l8-route';
-      step.waypoint = true;
-    }
     controller.mission.setMarker('l8-route');
   } else if (seated) controller.mission.setMarker(null);
   // PO 2026-11-18: "Back to the plaza!" must show the plaza on the radar, whichever step is active.
@@ -125,7 +119,6 @@ export function escapeMarker(controller: LevelEightZoo): void {
   const w = controller.w,
     s = controller.state;
   const next = s.arenas.find(a => a.phase !== 3);
-  const step = controller.mission.def.steps.find(value => value.id === 'escape');
   if (next) {
     const stage = l8Route.find(value => value.id === next.id)!,
       p = w.entities.get(1)!.transform;
@@ -187,14 +180,10 @@ export function escapeMarker(controller: LevelEightZoo): void {
       }
     }
     moveAnchor(controller, 'l8-route', { x: at.x, z: at.z });
-    if (step) {
-      step.text = text;
-      step.anchor = 'l8-route';
-      step.waypoint = true;
-    }
+    s.escapeObjectiveText = text;
     controller.mission.setMarker('l8-route');
   } else {
-    if (step) {
+    {
       const ids = controller.passengers(),
         boarding = controller.boarding();
       // Before boarding starts nobody rides yet (the service is created on the settled hull).
@@ -210,13 +199,11 @@ export function escapeMarker(controller: LevelEightZoo): void {
             .sort((a, b) => distance(b.transform, door) - distance(a.transform, door))
         : [];
       const lag = away.length ? ` · ${away.length} still coming, farthest ${Math.round(distance(away[0].transform, door))} m away` : '';
-      step.text = allAboard
+      s.escapeObjectiveText = allAboard
         ? `Board the armored vehicle · ${count}/${total} aboard`
         : boarding
           ? `Cover the survivors while they board · ${count}/${total} aboard${lag}`
           : 'Lead the group to the armored vehicle';
-      step.anchor = 'exit';
-      step.waypoint = !boarding || allAboard;
     }
     controller.mission.setMarker('exit');
   }
