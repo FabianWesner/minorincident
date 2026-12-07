@@ -1,3 +1,4 @@
+import { applyPopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { chargeArrival, chargeAt } from './encounters/assault';
 import { EncounterCohorts, type GroupTick } from './encounters/cohorts';
 import { RETIRED_SLOT, roadblockHalfZ, pacedSetPieces, assaultWavePeriod, curePressureBudget, lostStragglerM } from './encounters/tuning';
@@ -94,6 +95,11 @@ function freshDeath(): { died: boolean; ledger: Set<string> } {
 
 /** Once-only moving hunters; bounded finale waves leave time to clear stairs and cool the gun. */
 export class LevelTenEncounters {
+  /** Last region policy applied by the ten-tick encounter update; retained across retries like the budget. */
+  private populationCap?: number;
+  worldFlags(): LevelWorldFlags {
+    return { population: { levelCap: this.populationCap } };
+  }
   /** Living members of released cohorts at the courier's death; re-admitted after the checkpoint restore, never re-spawned. */
   private readonly carried = new Map<string, CarriedMember>();
   /** The courier's death, handed to the following restore (outside the seam): fresh at construction and after every
@@ -648,14 +654,14 @@ export class LevelTenEncounters {
   /** The region crowd cap, the corgi toy, the story weapon finds and the convoy barrels and crates once their chunks load. */
   private regionPickups(player: EntitySnapshot, assaultActive: boolean): void {
     const w = this.world,
-      ai = w.systems.infected!,
       chunks = w.systems.chunks!,
       mission = w.systems.missions!;
     const current =
       cure.regions.find(r => player.transform.x >= r.envelope[0][0] && player.transform.x <= r.envelope[1][0]) ?? cure.regions.at(-1)!;
     const depth = cure.threatDepth.find(r => r.region === current.id)!,
       deep = current.id === 'destroyed-corridor' || current.id === 'dispersal-complex';
-    ai.population.levelCap = assaultActive ? 22 : Math.min(deep ? 70 : 60, depth.resident.high[1] * (deep ? 5 : 4));
+    this.populationCap = assaultActive ? 22 : Math.min(deep ? 70 : 60, depth.resident.high[1] * (deep ? 5 : 4));
+    applyPopulationPolicy(w.systems.infected!.population, this.worldFlags().population!);
     if (!this.state.toy && !mission.state.items.includes('corgi-toy') && chunks.resident(cureCorgiToy.x, cureCorgiToy.z))
       this.state.toy = w.systems.pickups!.spawn('item', cureCorgiToy, 'corgi-toy');
     const weapons = (this.state.weapons ??= {});

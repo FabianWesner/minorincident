@@ -1,3 +1,4 @@
+import { derivePopulationPolicy } from '../../sim/level/worldFlags';
 import { Boarding, boardingTicks, type BoardingState } from '../../sim/vehicles/Boarding';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { l9Course as cfg, l9SetPieceTuning } from './data';
@@ -219,7 +220,8 @@ export class LevelNineDriving {
     const s = this.state,
       w = this.w;
     w.systems.npcs!.setAmbient(0);
-    w.systems.infected!.population.levelCap = 200;
+    l9Of(this.mission)!.populationCap = 200;
+    derivePopulationPolicy(w);
     const civilians = w.systems.npcs!.civilians;
     const outbreak = (civilians.outbreak ??= new Outbreak(w, { refuges: [] }));
     w.systems.infected!.configureHumanBrain(outbreak.humans);
