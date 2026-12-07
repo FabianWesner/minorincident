@@ -51,7 +51,6 @@ function spacingRadius(e: EntitySnapshot, world: SimWorld): number {
     : 0;
 }
 type Body = {
-  key: number;
   entity: EntitySnapshot;
   point: EntitySnapshot['transform'];
   x: number;
@@ -75,7 +74,7 @@ type Body = {
 /** Combat/presentation spacing is wider than the physical footprint for companions and pets.
  * Resolve body circles against the same static geometry as steering, after physics.
  * The survivor stays authoritative in Rapier; AI yields to it, including during
- * attack windups. Stable agent key order resolves exact coincidence deterministically. */
+ * attack windups. Stable ID order resolves exact coincidence deterministically. */
 export function installCharacterSeparation(world: SimWorld): void {
   const s = separationState(world);
   world.events.on('sim.tick', () => separationTick(s), SimPhase.cleanup);
@@ -102,6 +101,7 @@ interface SeparationState {
   maximumRadius: number;
   nav: NonNullable<SimWorld['systems']['infected']>['nav'];
   contacts: ContactCells;
+  visit: (id: number) => void;
   settled: WeakMap<EntitySnapshot, Support>;
   courierShifts: Map<number, number>;
   ground: WeakMap<EntitySnapshot, Support>;
@@ -146,6 +146,7 @@ function separationState(world: SimWorld): SeparationState {
     },
   };
   s.contacts = contacts;
+  s.visit = (id: number) => visitNeighbour(s, id);
   return s;
 }
 
@@ -210,7 +211,6 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     let body = records.get(e);
     if (!body) {
       body = {
-        key: keyed(e).key,
         entity: e,
         point: e.transform,
         x: e.transform.x,
@@ -233,7 +233,6 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
       records.set(e, body);
     } else body.radius = r;
     // Refresh after restore/reuse; coordinates stay live as this phase moves the body.
-    body.key = keyed(e).key;
     body.point = e.transform;
     body.x = e.transform.x;
     body.z = e.transform.z;
@@ -279,7 +278,6 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
     bodies[bodyCount++] = body;
   }
   bodies.length = bodyCount;
-  bodies.sort((a, b) => a.key - b.key);
 }
 
 /** Contact reach per ordered pair of body categories (radius and brain flags), computed once per distinct pair. */
@@ -420,7 +418,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
 /** Three passes for ordinary groups, friendly queues and Pursuit trains; a body in a dense crowd (more than six separated
  * neighbours in its first-pass query) uses one (two at a driven hull). */
 function separationPasses(s: SeparationState): void {
-  const { world, bodies, reaches, query, neighbors, contacts } = s;
+  const { world, bodies, reaches, query, neighbors, contacts, visit } = s;
   for (let pass = 0; pass < 3; pass++)
     for (const body of bodies) {
       const limits = world.solids.separationPasses.get(body.entity.id),
@@ -439,18 +437,8 @@ function separationPasses(s: SeparationState): void {
         s.maximumRadius +
         Math.max(0.45, 0.22 + s.maximumRadius - 0.35) +
         (world.solids.contactGeometry.companionQueue?.spineHalfM ?? 0); // covers the largest gap below
-      world.spatial.query(query, neighbors, false, undefined, contacts);
-      // Contact lists are short and usually nearly ordered already.
-      for (let i = 1; i < neighbors.length; i++) {
-        const id = neighbors[i], key = s.radii[id]?.key ?? 0;
-        let j = i;
-        while (j > 0 && (s.radii[neighbors[j - 1]]?.key ?? 0) > key) {
-          neighbors[j] = neighbors[j - 1];
-          j--;
-        }
-        neighbors[j] = id;
-      }
-      for (const id of neighbors) visitNeighbour(s, id);
+      // Consume the same unsorted bucket order directly; nav.move does not mutate the spatial index.
+      world.spatial.query(query, neighbors, false, visit, contacts);
       if (p.x !== query.x || p.z !== query.z) {
         world.spatial.set(e.id, p.x, p.z);
         world.solids.wrote(e, 'cleanup.separation');

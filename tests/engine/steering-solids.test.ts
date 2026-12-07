@@ -2,7 +2,6 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { SimWorld } from '../../src/sim/root/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../../src/sim/world/SolidRegistry';
 import { walkNpc } from '../../src/sim/locomotion/walk';
-import { installCharacterSeparation } from '../../src/sim/ai/CharacterSeparation';
 import { freshRoute } from '../../src/sim/steering/route';
 
 const worlds: SimWorld[] = [];
@@ -75,35 +74,4 @@ test('infected: a downed body that recovers under a living one stands up on the 
   expect(down.health.current, 'it recovered').toBe(down.health.max);
   expect(standingGap, 'it stands up clear of the living body').toBeGreaterThanOrEqual(need - 0.021);
   expect(w.solids.offenders).toEqual([]);
-}, 60_000);
-
-test('separation: coincident bodies settle to the same positions after entity insertion order is reversed', async () => {
-  const settle = async (reverse: boolean) => {
-    const w = new SimWorld();
-    worlds.push(w);
-    await w.init();
-    w.loadScenario('horde-arena', 7);
-    for (const enemy of [...w.systems.infected!.active]) w.systems.infected!.release(enemy);
-    for (let i = 0; i < 12; i++) {
-      const e = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: 10, z: 10 }, { state: 'idle' }))!;
-      Object.assign(e.transform, { x: 10 + (i % 3) * 0.2, z: 10 + Math.floor(i / 3) * 0.2 });
-    }
-    const records = w.entities.values();
-    const ordered = reverse ? records.reverse() : records;
-    w.entities.restore(ordered, w.entities.get(1)!);
-    for (const e of records) w.spatial.delete(e.id);
-    for (const e of ordered) w.spatial.set(e.id, e.transform.x, e.transform.z);
-    let separate = () => {};
-    const subscribe = vi.spyOn(w.events, 'on').mockImplementation((_type, callback) => {
-      separate = () => callback({ type: 'sim.tick', tick: w.tick });
-      return () => {};
-    });
-    installCharacterSeparation(w);
-    subscribe.mockRestore();
-    separate();
-    return w.systems.infected!.active
-      .map(e => ({ key: e.agent!.key, x: e.transform.x, z: e.transform.z }))
-      .sort((a, b) => a.key - b.key);
-  };
-  expect(await settle(true)).toEqual(await settle(false));
 }, 60_000);

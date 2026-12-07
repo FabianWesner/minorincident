@@ -58,3 +58,7 @@ The serial dispatcher is `/tmp/audit-behaviour-fingerprints.sh`, PID `9366`, exe
 
 - The L7 Alpha health factor (1.5, 450 HP) is restored. The PO asked for it on 2026-11-08: "Have stronger alphas in this level, so there is a bit of danger", and L7-04 requires it. The 2026-11-09 rule covers ordinary zombies and names Alphas as a level-design lever. The brief was wrong.
 - The pounce start range belongs only to the infected dog. The PO liked the L10 dog and asked for it, with a jump, in other levels (2026-11-08), so every dog now starts its leap at 8 m (`dogTuning.pounceStartM`). L10 is unchanged; the one dog in L8 gains the longer leap. The per-level field is gone.
+
+## Row 3 (sim-core 4.5): DECIDED, not merged
+
+Sorting bodies and neighbours by agent key was correct and free, but it made a crowd look worse. At the L5 metro shutter survivors snapped sideways 58 times in 58 runs (19 runs affected), against 21 times in 60 runs (10 affected) on main; placing the dog first did not help enough. L3 (12 runs) and the other levels showed no difference. The order on main is the spatial bucket order: deterministic for a given run, and only sensitive to unrelated spawns. That is a cost for tests, not a defect for players, so it stays. The shutter crowd itself (dog wedged in the opening, recovery snap) is an existing game bug and goes to the game queue.
