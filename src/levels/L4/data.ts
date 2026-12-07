@@ -159,7 +159,6 @@ export const l4 = {
     /** Seconds the streets keep emerging after the line break (collapse). */
     collapseWaveEveryS: 9,
     collapseWaveSize: 3,
-    collapseCapInfected: 120,
     /** L4-04 (amended 2026-11-02 to retain ≥60 living at first breach): "downed/recoverable bodies excluded from low
      * living cap". Both tiers count living infected only (HIGH since PO 2026-11-30); a rising body waits for a free living slot and
      * character room like any admission (SpawnDirector.recoveryRoom), so living + reservations stay ≤ 64 / 56 and characters ≤ 156 / 96.

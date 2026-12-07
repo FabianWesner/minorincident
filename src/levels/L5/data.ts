@@ -43,7 +43,7 @@ export const l5 = {
   idleCall: { afterS: 4, everyS: 20, count: 2, moveM: 4, rescueM: 6, busyM: 6, spawnM: [18, 26] as const, maxSpawned: 6 },
   metro: l5Metro,
   /** Sunset gloom ramp: sun intensity factor from 1 to `endFactor` over the story (time share and the share of survivors accounted for). */
-  gloom: { rampS: 240, endFactor: 0.5, atMetroMax: 0.7 },
+  gloom: { rampS: 240, endFactor: 0.5 },
   /** Ambience only until the first survivor is found; preserve the existing L5 recording. */
   audio: { quietDb: -24 },
   medkits: {

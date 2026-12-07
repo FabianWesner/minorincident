@@ -12,7 +12,6 @@ export const l1v2 = {
     unarmedStaggerS: 0.4,
     batDamage: 30,
     batFinisherDamage: 30,
-    batHitsToKill: 2,
     batKnockbackM: [2.5, 3.5],
   },
   /** Beat 9 house: `doorM` the front-door distance band from the garage door; the walk out lives in HouseEmergence. */
@@ -58,5 +57,5 @@ export const l1v2 = {
     eventAtS: { flicker: 0, blast: 1.5, ringing: 1.7, smoke: 2.9, screams: 3.5, infectedExit: 9 },
   },
   /** Section 5.12 / AC21. */
-  sound: { calmDropDb: 12, calmDropWithinS: 3, chaosCorrelationMin: 0.7, chaosMaxInfected: 30 },
+  sound: { calmDropDb: 12, calmDropWithinS: 3, chaosMaxInfected: 30 },
 } as const;

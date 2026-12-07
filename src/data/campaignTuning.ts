@@ -8,8 +8,6 @@ export const campaignTuning = {
   endingCredits: { rollS: 90 },
   /** Section 5.1 / AC05. */
   civilians: {
-    countMin: 50,
-    countMax: 60,
     groupSizeMax: 3,
     idleFacingNowhereMaxS: 3,
     noticeConeDeg: 140,
@@ -42,7 +40,6 @@ export const campaignTuning = {
     search: { durationS: [10, 18], probePoints: [3, 6], probeRadiusM: [4, 12], doubleBackProb: 0.35, minStdS: 1.8 },
     attracted: { radiusM: 30, pointRadiusM: 3, extraS: [4, 8], arriveWithinM: 4, arriveWithinS: 12 },
     hp: 40,
-    hitDamage: 10,
     attackCycleS: 0.9,
     lungeRecoveryTicks: 30,
   },
