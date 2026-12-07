@@ -1,3 +1,4 @@
+import { VehicleLodStore } from './vehicles/VehicleLodStore';
 import { presentationOf } from '../presentation/levelPresentation';
 import { PaletteMaterial } from './PaletteMaterial';
 import { SubjectOcclusion } from './SubjectOcclusion';
@@ -102,7 +103,7 @@ export class EntityAssets extends Group {
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** Active record per entity id; `vehicleVariants` is kept in step by `drop`. */
   private readonly records = new EntityCache<ActorRecord>(this.epoch, (record, id) => this.drop(id, record));
-  private readonly vehicleVariants = new Map<number, Map<AssetQuality, ActorRecord>>();
+  private readonly vehicleVariants = new VehicleLodStore<AssetQuality, ActorRecord>();
   private readonly futureVehicles: ActorRecord[] = [];
   private readonly preparedVehicleCopies = new Map<string, Map<PaletteMaterial, PaletteMaterial>>();
   private view?: View;
@@ -339,12 +340,7 @@ export class EntityAssets extends Group {
             const record = { model, lod, reveal, copies, bounds: new Box3().setFromObject(model), pose: previous?.pose, wheels };
             this.records.set(entity.id, record);
             if (id.startsWith('veh.')) {
-              let variants = this.vehicleVariants.get(entity.id);
-              if (!variants) {
-                variants = new Map();
-                this.vehicleVariants.set(entity.id, variants);
-              }
-              variants.set(lod, record);
+              this.vehicleVariants.variants(entity.id).set(lod, record);
             }
             model.position.set(
               entity.transform.x,

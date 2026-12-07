@@ -780,7 +780,6 @@ async function checkSeatedBodyFrame(): Promise<void> {
       } as never);
       // Cut uniforms stay supplied so a reintroduced cut path fails on the assertion, not on a missing uniform.
       vehicleViewInternals(rideView).cars.set(9, {
-        variants: new Map(),
         paintCopies: new Map(),
         reveal: {
           on: uniform(0),
