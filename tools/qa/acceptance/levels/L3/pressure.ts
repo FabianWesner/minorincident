@@ -4,11 +4,11 @@ import { followFrustum } from '../../frustum';
 import type { Tier } from '../../../accept/probe';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { Mission } from '../../../../../src/sim/missions/Mission';
-import { l3 } from '../../../../../src/levels/L3/data';
+import { l3, l3PopulationRange } from '../../../../../src/levels/L3/data';
 import { steerRoute } from '../../../../../src/sim/steering/steer';
 import { loadMission } from '../../../../sim-runner/load';
 /** L3-10 band from the authored pressure count (PO 2026-11-29 halved 25–75 to 13–38). */
-const [minQ, maxQ] = l3.density.pressure.count;
+const [minQ, maxQ] = l3PopulationRange(l3.density.pressure.count);
 
 /** Pressure batches and their admissions, observed after every tick (phase names the probe step). */
 function pressureLedger(world: SimWorld, mission: Mission) {

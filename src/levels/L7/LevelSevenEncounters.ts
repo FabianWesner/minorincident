@@ -332,11 +332,11 @@ export class LevelSevenEncounters {
     if (!this.state.started) return;
     const p = this.world.entities.get(1)!.transform;
     const requested = (this.state.requestedGroups ??= [l7Encounters.firstStreetGroup]);
-    for (const [i, threshold] of [225, 165, 140].entries()) {
+    for (const [i, threshold] of l7Encounters.advanceThresholds.entries()) {
       const group = l7Encounters.firstStreetGroup + i + 1;
       if (p.x > threshold || requested.includes(group)) continue;
       requested.push(group);
-      this.group(group, l7Encounters.streets[i + 1], 65, [2, 1, 2][i]!);
+      this.group(group, l7Encounters.streets[i + 1], l7Encounters.advanceRegularCount, l7Encounters.advanceAlphaCounts[i]!);
     }
     // The opening's remaining ranks follow from the east once the column
     // clears pickup; the blocks also release a second approach behind it.
@@ -384,7 +384,7 @@ export class LevelSevenEncounters {
     this.advanceEncounters();
     this.recordArrivals();
     const finals = s.finalReady ? [] : s.arrivals.filter(a => a.group === l7Encounters.finalGroup);
-    s.finalReady ||= finals.filter(a => !a.alpha).length >= 120 && finals.filter(a => a.alpha).length >= 2;
+    s.finalReady ||= finals.filter(a => !a.alpha).length >= l7Encounters.finalReadyRegulars && finals.filter(a => a.alpha).length >= l7Encounters.finalReadyAlphas;
     const p = w.entities.get(1)!.transform;
     this.pressAndRecycle(p);
     for (const r of s.roster) {

@@ -2,6 +2,7 @@ import { arenaBoss, bossDetails, editBossDetails, setCarrierTarget } from './act
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
 import { l8PlazaCell, l8Route, inRect } from './data/bosses';
+import { l8Population } from './data';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
@@ -296,7 +297,7 @@ export class LevelEightZoo {
   }
   /** The zoo cap with get-ups holding their slot. */
   worldFlags(): LevelWorldFlags {
-    return { population: { levelCap: 200, strict: true } };
+    return { population: { levelCap: l8Population.concurrentCap, strict: true } };
   }
   prepare(): void {
     if (this.prepared) return;

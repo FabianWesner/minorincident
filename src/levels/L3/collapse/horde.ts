@@ -4,7 +4,7 @@ import { snapToClear } from '../../../core/findClear';
  * pressure fillers and their retirement, and clearing a street mouth. Functions of the LevelThreeCollapse controller.
  */
 import { Rng } from '../../../core/Rng';
-import { l3, l3Street, l3Segment } from '../data';
+import { l3, l3PopulationCount, l3Street, l3Segment } from '../data';
 import type { Point } from '../../../sim/npc/types';
 import { dist, ticks } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
@@ -32,7 +32,7 @@ export function emergenceCap(controller: LevelThreeCollapse, s1 = false, pressur
     s = controller.s;
   const x = controller.world.entities.get(1)!.transform.x;
   const opening = (s.phase === 'fallback' || s.phase === 'corridor') && x >= l3.map.corridor[0] && (s1 || x < l3.map.segments[0][1]);
-  return opening && !pressure && !announced ? Math.min(ai.population.cap, l3.density.s1LiveBudget) : ai.population.cap;
+  return opening && !pressure && !announced ? Math.min(ai.population.cap, l3PopulationCount(l3.density.s1LiveBudget)) : ai.population.cap;
 }
 
 export function insideYard(p: Point): boolean {
@@ -59,14 +59,14 @@ export function populate(controller: LevelThreeCollapse, segment: number): void 
   const planned: Pending[] = [];
   // L3-08 segment populations are absolute authored residents in both tiers. Low difficulty uses
   // lower attack damage and a lower live cap, not half-sized neighbourhoods.
-  const doors = controller.doors(),
-    scale = 1;
+  const doors = controller.doors();
   for (const [x, street, size] of l3.density.groups[segment]) {
+    const population = l3PopulationCount(size);
     const home = snapToClear(controller.world.systems.infected!.nav, { x, z: l3.map.streets[street] + (street === 'blvd' ? 0 : 0) }, 0.5);
     const highway = x > 128;
-    const clusterSize = Math.ceil(size * scale),
+    const clusterSize = population,
       offsets = [0, -24, -12, 12, 24];
-    for (let i = 0; i < 5 * Math.ceil(size * scale * (highway ? 1 : l3.density.streetMultiplier[segment] / 5)); i++) {
+    for (let i = 0; i < 5 * Math.ceil(population * (highway ? 1 : l3.density.streetMultiplier[segment] / 5)); i++) {
       // Five small clusters across the neighbourhood, with breathing room along the walking line (PO 10-09 lulls; the PO 10-12
       // "don't cluster" applies to the station attack, which streams in spread from five directions).
       const cluster = Math.floor(i / clusterSize) % offsets.length;
@@ -101,7 +101,6 @@ export function planHorde(controller: LevelThreeCollapse): void {
     skip = Math.floor(new Rng(controller.world.seed, 'l3-horde').next() * 3);
   s.hordeStreet = streets[skip];
   const h = l3.density.horde,
-    scale = 1,
     doors = controller.doors(),
     packs: Pending[] = [];
   for (const street of streets.filter((_, i) => i !== skip)) {
@@ -110,7 +109,7 @@ export function planHorde(controller: LevelThreeCollapse): void {
         .filter(d => l3Street(d.z) === street)
         .sort((a, b) => Math.abs(a.x - h.fromX) - Math.abs(b.x - h.fromX))
         .slice(0, 3);
-    for (let i = 0; i < 5 * Math.ceil((h.packSize / 5) * scale); i++)
+    for (let i = 0; i < 5 * Math.ceil(l3PopulationCount(h.packSize) / 5); i++)
       packs.push({ id: 0, door: near[i % near.length].name, home, segment: 2, at: 0, horde: true });
   }
   // The authored horde must arrive during the chase, ahead of optional street residents.
@@ -241,7 +240,9 @@ export function pressureUpdate(controller: LevelThreeCollapse): void {
   const doors = controller
     .doors()
     .filter(d => d.x <= s.furthest - b0 && d.x >= s.furthest - b1 && ai.director.offscreen(d) && dist(d, p) >= b0);
-  const [n0, n1] = l3.density.pressure.count,
+  const [rawN0, rawN1] = l3.density.pressure.count,
+    n0 = l3PopulationCount(rawN0),
+    n1 = l3PopulationCount(rawN1),
     n = Math.round((n0 + 5 * Math.floor(rng.next() * ((n1 - n0) / 5 + 1))) * (1 - mercyFraction(controller)));
   for (let i = 0; i < n && doors.length; i++) {
     const door = doors[Math.floor(rng.next() * doors.length)];

@@ -25,6 +25,11 @@ export const l7Encounters = {
   finalGroup: 700,
   firstStreetGroup: 701,
   concurrentCap: 200,
+  advanceThresholds: [225, 165, 140],
+  advanceRegularCount: 65,
+  advanceAlphaCounts: [2, 1, 2],
+  finalReadyRegulars: 120,
+  finalReadyAlphas: 2,
   horde: { x: -64, z: 46 },
   passage: { x: -76, z: 46 },
   // The party forms east of the courier, behind the westbound escape heading.

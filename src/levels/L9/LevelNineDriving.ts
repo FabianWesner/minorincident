@@ -1,7 +1,7 @@
 import { derivePopulationPolicy } from '../../sim/level/worldFlags';
 import { Boarding, boardingTicks, type BoardingState } from '../../sim/vehicles/Boarding';
 import * as RAPIER from '@dimforge/rapier3d-compat';
-import { l9Course as cfg, l9SetPieceTuning } from './data';
+import { l9Course as cfg, l9Population, l9SetPieceTuning } from './data';
 import { survivorRoster } from '../../data/survivorRoster';
 import { spawnSetPiece } from '../../sim/missions/kit/setPiece';
 import { updateAlly } from '../../sim/outbreak/Allies';
@@ -222,7 +222,7 @@ export class LevelNineDriving {
     w.systems.npcs!.setAmbient(0);
     const civilians = w.systems.npcs!.civilians, existingOutbreak = civilians.outbreak;
     const outbreak = (civilians.outbreak ??= new Outbreak(w, { refuges: [] }));
-    l9Of(this.mission)!.populationCap = existingOutbreak ? 200 : w.systems.infected!.population.levelCap;
+    l9Of(this.mission)!.populationCap = existingOutbreak ? l9Population.existingOutbreakCap : w.systems.infected!.population.levelCap;
     derivePopulationPolicy(w);
     w.systems.infected!.configureHumanBrain(outbreak.humans);
     w.systems.npcs!.companion.forceSafe = true;
@@ -262,7 +262,7 @@ export class LevelNineDriving {
     mega.infected!.hidden = true;
     delete mega.infected!.alphaType;
     mega.attachedTo = this.car.entity.id;
-    mega.health.current = mega.health.max = 3000;
+    mega.health.current = mega.health.max = l9Population.megaHp;
     w.spatial.delete(mega.id);
     // Warm the bus with the starting scene, before its offscreen road entry.
     const busAt = { x: -570, z: -120 };

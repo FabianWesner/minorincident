@@ -7,7 +7,7 @@ import { applyCampaign } from '../../sim/progression/apply';
 import { preset } from '../../sim/progression/Campaign';
 import { resolveCampaignMission } from '../../sim/missions/campaignMission';
 import { missionControls } from '../../sim/missions/controls';
-import { l3, l3Anchors } from './data';
+import { l3, l3Anchors, l3PopulationCount } from './data';
 import { l3BaseCollision } from './collision';
 export function setupFixture(world: SimWorld, spec: LabFixtureSpec): void {
   if (spec.l3Rendezvous) {
@@ -23,7 +23,7 @@ export function setupFixture(world: SimWorld, spec: LabFixtureSpec): void {
     state.pending = [];
     state.waves = [];
     state.populated = [true, true, true];
-    state.finalePacks = l3.finale.packs.map(p => p[1]);
+    state.finalePacks = l3.finale.packs.map(p => l3PopulationCount(p[1]));
     // Distinct clear road positions: stacking ten capsules at one point can reject a teleport
     // and strand an officer back at the station, correctly preventing the boom from closing.
     for (const [i, id] of state.officerIds.entries())

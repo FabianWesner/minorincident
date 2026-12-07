@@ -4,7 +4,7 @@ import { snapToClear } from '../../../core/findClear';
  * the LevelThreeCollapse controller.
  */
 import { ArmyCheckpointBoom } from '../ArmyCheckpointBoom';
-import { l3, l3ArmyOffset } from '../data';
+import { l3, l3ArmyOffset, l3PopulationCount } from '../data';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { isHealthySurvivor, type Point } from '../../../sim/npc/types';
 import { TICKS_PER_SECOND as TICKS, dist, ticks } from '../../../core/maths';
@@ -132,7 +132,7 @@ export function finaleSurge(controller: LevelThreeCollapse): void {
     w = controller.world,
     f = l3.finale.surge,
     released = (s.surgedIds ??= []);
-  const need = f.count,
+  const need = l3PopulationCount(f.count),
     staged: number[] = [];
   for (const id of s.finaleIds ?? []) {
     const e = w.entities.get(id);

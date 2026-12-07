@@ -1,5 +1,5 @@
 import { ArmyCheckpointBoom } from './ArmyCheckpointBoom';
-import { l3, l3Segment, l3WeaponPickup } from './data';
+import { l3, l3PopulationCount, l3Segment, l3WeaponPickup } from './data';
 import { l3AlarmCoverId, l3AlarmCoverBox } from './layout';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import type { Mission } from '../../sim/missions/Mission';
@@ -273,8 +273,8 @@ export class LevelThreeCollapse {
     // Spread streams (PO 10-12): every wave trickles in over streamS from all five directions; a rear station cohort complements the four street approaches.
     const a = l3.attack;
     for (const [w, wave] of a.waves.entries()) {
-      const n = wave.count,
-        police = Math.max(a.stationMinimum[w], Math.round(n * a.stationShare));
+      const n = l3PopulationCount(wave.count),
+        police = Math.max(l3PopulationCount(a.stationMinimum[w]), Math.round(n * a.stationShare));
       for (let i = 0; i < n; i++) {
         // Keep the opening alarm burst, then sustain the first wave across its
         // authored stream. Later waves retain their existing cubic schedule.
@@ -522,7 +522,7 @@ export class LevelThreeCollapse {
       .filter(d => Math.abs(d.x - link) <= sp.doorM && ai.director.offscreen(d) && dist(d, player) >= 18)
       .sort((a, b) => dist(a, at) - dist(b, at));
     // Death-loop relief (l3.mercy) also eases spills planned after the respawn, not only what was pending at it.
-    const size = Math.round(sp.size[seg - 1] * (1 - mercyFraction(this)));
+    const size = Math.round(l3PopulationCount(sp.size[seg - 1]) * (1 - mercyFraction(this)));
     // Brief l3-polish (newbie deaths at the cross-street turn into the Boulevard): the spill runs at the police line, the nearest
     // living squad officer near the shot, not at the courier; she only draws it herself once the squad is gone.
     const officer = s.squad
@@ -563,7 +563,7 @@ export class LevelThreeCollapse {
     if (pressure) retirePressureFillers(this);
     if (!ai.population.admits(1, 'reserved', { cap: emergenceCap(this, false, pressure) })) return;
     // Preserve the original yard hold/cap headroom. The additional street residents emerge after the fallback.
-    const preload = l3.density.s1Preload;
+    const preload = l3PopulationCount(l3.density.s1Preload);
     if (yard && s.segmentIds[0].length >= preload) return;
     const allowance = yard ? Math.min(3, preload - s.segmentIds[0].length) : all ? Infinity : 1;
     let spawned = 0;
