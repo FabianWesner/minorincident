@@ -1,3 +1,4 @@
+import { levelFoldersInPath } from '../../helpers/architecture/levelFolder';
 import { isLevelId } from '../../../src/sim/level/level';
 import { validateCatalogueLevels } from '../../../src/sim/level/seams';
 import { typedLevelMethodCalls } from '../../helpers/architecture/levelSeamSurfaceScanner';
@@ -337,7 +338,7 @@ test('LevelPackage singleton members are inventoried with exact type-discovered 
     if (!('readingLevels' in seam)) continue;
     const readers = new Set<string>();
     for (const source of program.getSourceFiles()) {
-      const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+      const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
       if (!level) continue;
       function visit(node: ts.Node): void {
         if (ts.isPropertyAccessExpression(node) && node.name.text === member) {

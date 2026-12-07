@@ -42,7 +42,7 @@ export function entityFieldWriters(program: ts.Program, includeShared = false): 
   const writers = new Map<string, Set<string>>();
   for (const file of program.getSourceFiles()) {
     const path = file.fileName.replaceAll('\\', '/');
-    const packageLevel = path.match(/(?:^|\/)src\/levels\/(L\d+)\//)?.[1];
+    const packageLevel = levelFoldersInPath(path, 'src/levels/')[0];
     if (!path.includes('/src/') || (!packageLevel && !includeShared)) continue;
     const level = packageLevel ?? 'shared';
     function recordWrite(key: string, value?: ts.Node): void {
