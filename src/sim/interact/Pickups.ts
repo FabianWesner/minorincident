@@ -3,7 +3,6 @@ import { clearPickupPosition } from '../steering/PickupPlacement';
 import { action } from '../../data/actions/catalog';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../root/SimWorld';
-import { dHypot } from '../../core/deterministicMath';
 export const pickupKinds = ['medkit', 'soda', 'energy-drink', 'throwable', 'weapon', 'item'] as const;
 export type PickupKind = (typeof pickupKinds)[number];
 /** `amount`: fixed heal in HP for survivors' medkits (E21: +40). The courier's medkit always heals to full (PO 2026-11-10); a soda heals 15 % of max. */
