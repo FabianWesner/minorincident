@@ -32,3 +32,20 @@ No simulation behavior or fingerprint fixture is intentionally changed. No rende
 Sandbox authorship is retained in core and checked by simulation boundaries, covering direct scenario assignment, mission loading, composition loading and assembleLevel. The four remote fixture failures have been corrected and their focused suites pass (48 tests). Local typechecks, lint, ratchet, full architecture (106 tests), and the remote engine/shared suite (473 tests) now pass. Final identity-first main merge and post-merge fingerprint/perturbation gates remain pending.
 
 Latest scanner follow-up: named callback consumption of the registry is rejected; focused registry/scanner tests pass (49 tests) and focused lint passes. The previously recorded full gate predates this guard-only follow-up; rerun the common gate after the identity merge.
+
+## Post-merge validation (in progress)
+
+- Merged main at `8023ca2d` with merge commit `22cf3f1f`; merged `fdccfaf8` with merge commit `f90cd5fb`. No rebase or hand-applied main diffs. The latter merge has the same tree as `17f36e78`.
+- Both TypeScript projects pass; full lint has 0 errors / 118 warnings; lint ratchet passes (1,994 files).
+- Full architecture passes: 110 tests, 13 files, 83.50 s. Program bounds are 839 for identity probes and 57 for registry fixtures; increase reasons are recorded in `eed96a39` and `17f36e78`.
+- Remote engine/shared: 475 passed / 2 timed out / 1 skipped, plus the old 55-program budget. All assertions in the registry suite passed. Corrected registry-cost rerun passes remotely (35 tests). Save/progression reruns pass locally (26 tests) and remotely (26 tests). The known slow L4 file passes locally (11 tests, 120.29 s), without timeout changes.
+- Strict sequential fingerprint run: L1–L5 passes, 30/30 identical. L6–L10 is still running; then the same remote job runs LEVEL_POSITION_OFFSET and LEVEL_ORDER_PAD.
+- Remaining evidence is monitored by execution cell 44 / remote job `r26-registry-138c73-85043-1796627205`; log `/private/tmp/r26-registry-postmerge-fingerprints.log`.
+
+## Final handoff
+
+- Main is merged through `fdccfaf8` via merge commits `22cf3f1f` and `f90cd5fb`; both lanes’ intent is retained.
+- Both tsc projects, lint (0 errors), lint ratchet and full architecture (110 tests) pass. Remote engine/shared assertions pass except two runner timeouts: save/progression passes on its isolated remote rerun (26 tests), and the known L4 outside-wire case passes locally with its full file (11 tests). The corrected registry-cost suite passes remotely (35 tests).
+- Sequential baseline fingerprints passed **60/60 identical**. Offset campaign/save tests passed before cancellation.
+- **fingerprints pending (orchestrator gate)** — the orchestrator owns final fingerprints plus both offset and pad gates. Lane waiting stopped at the orchestrator’s request; incomplete perturbation runs are not claimed as passing.
+- No fingerprint fixture was re-recorded. No source changes remain uncommitted.
