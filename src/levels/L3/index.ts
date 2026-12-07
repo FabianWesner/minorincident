@@ -105,6 +105,7 @@ export const levelThree: LevelPackage<'L3'> = {
     rackPickups: ['weapon.handgun'],
     /** The handgun from the armory is carried on (the next level starts with it). */
     unlocks: ['weapon.handgun'],
+    unlocksUpgradeFamilies: ['vehicle'],
     preset: level3Preset,
   },
 };

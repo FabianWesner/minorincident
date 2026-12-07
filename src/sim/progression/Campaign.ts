@@ -1,11 +1,12 @@
 import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { armedEntryRack } from '../../data/armedEntryRack';
-import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
+import { familyUnlockPrefix, upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { declaredLevel as readLevelNumber, declaredSupplier, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
 import { levelAt, levelNumber, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
 import { levelSeams } from '../level/seams';
+import { boundaryOf } from './campaignBoundary';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -148,9 +149,13 @@ export function validRacks(save: CampaignSave, racks: CampaignSave['racks'], lev
   );
 }
 export function meetsPrerequisite(save: Pick<CampaignSave, 'pending' | 'completedLevels' | 'upgrades' | 'ownedActions'>, id: string): boolean {
-  if (!id.startsWith('level.')) return save.upgrades.includes(id) || save.ownedActions.includes(id);
-  const required = readLevelNumber(Number(id.at(-1)));
-  return required !== undefined && (save.pending?.level ?? save.completedLevels) >= required;
+  if (id.startsWith(familyUnlockPrefix)) return upgradeFamilyUnlocked(save, id.slice(familyUnlockPrefix.length));
+  return save.upgrades.includes(id) || save.ownedActions.includes(id);
+}
+/** A family is available unless a level declares it locked until that level's completion (`campaign.unlocksUpgradeFamilies`). */
+export function upgradeFamilyUnlocked(save: Pick<CampaignSave, 'pending' | 'completedLevels'>, family: string): boolean {
+  const progress = { completedLevels: save.pending?.level ?? save.completedLevels };
+  return levelPackages().every(pkg => !pkg.campaign.unlocksUpgradeFamilies?.includes(family) || boundaryOf(progress, pkg.id) !== 'before');
 }
 export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
   return (
