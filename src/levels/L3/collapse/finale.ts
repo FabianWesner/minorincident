@@ -1,3 +1,4 @@
+import { snapToClear } from '../../../core/findClear';
 /**
  * L3 finale: pullback slots, the barrier, the finale and surge, the evacuation zone and the evacuation. Functions of
  * the LevelThreeCollapse controller.
@@ -64,7 +65,7 @@ export function finale(controller: LevelThreeCollapse): void {
       const [x, z] = sources[(s.finaleIds.length + i) % sources.length],
         at = { x, z };
       if (!w.systems.infected!.director.offscreen(at) || dist(at, p) <= 12) continue;
-      const snapped = controller.snap(at, 0.45),
+      const snapped = snapToClear(controller.world.systems.infected!.nav, at, 0.45),
         cell = nav.nearestCell(snapped.x, snapped.z);
       if (
         cell < 0 ||

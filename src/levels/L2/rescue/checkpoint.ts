@@ -68,8 +68,8 @@ export function trappedPanic(controller: LevelTwoRescue, tick: number): void {
   if (since(s.atDoorsAt, d.snarl.atS)) playCue(controller, 'street.panic.infected', d.snarl, 0.7);
   for (const [sec, x0, z0, x1, z1] of d.lurkers)
     if (since(s.atDoorsAt, sec)) {
-      const from = controller.snap({ x: x0, z: z0 }, 0.4),
-        to = controller.snap({ x: x1, z: z1 }, 0.4);
+      const from = snapToClear(controller.world.systems.infected!.nav, { x: x0, z: z0 }, 0.4),
+        to = snapToClear(controller.world.systems.infected!.nav, { x: x1, z: z1 }, 0.4);
       const id = controller.outbreak().spawnPedestrian(from, {
         walkSpeed: 1.05,
         yaw: -dAtan2(to.z - from.z, to.x - from.x),
@@ -153,7 +153,7 @@ export function checkpointGate(controller: LevelTwoRescue, tick: number, player:
       const e = controller.world.entities.get(id),
         h = e?.civilian?.panic?.haven;
       if (!e || !h || inZone(e.transform)) continue;
-      Object.assign(h, controller.snap({ x: g.x, z: g.z[0] + ((k % 9) / 8) * (g.z[1] - g.z[0]) }, 0.35), {
+      Object.assign(h, snapToClear(controller.world.systems.infected!.nav, { x: g.x, z: g.z[0] + ((k % 9) / 8) * (g.z[1] - g.z[0]) }, 0.35), {
         leg: Math.min(h.leg, h.route.length),
       });
       if (e.civilian!.state === 'calm' && dHypot(e.transform.x - h.x, e.transform.z - h.z) > 1.5 && h.leg > 0)
