@@ -283,8 +283,8 @@ test('browser pool admission backs off under WindowServer pressure, keeps a one-
   expect(followerPaceVerdict([one, seed(2, [], false), seed(3, [], false)]).pass).toBeUndefined();
   two.phases[0].followerSpeeds[0].samples = 9;
   three.phases[0].followerSpeeds = [];
-  const missing = followerPaceVerdict([one, two, three], { required: { phase: 'step/corridor', ids: [60] } });
-  expect(missing.flags).toContain('step/corridor:FOLLOWER_PACE_UNOBSERVED:60');
+  const missing = followerPaceVerdict([one, two, three], { required: { phase: 'step/corridor', members: 3 } });
+  expect(missing.flags).toContain('step/corridor:FOLLOWER_PACE_UNOBSERVED:2/3');
   expect(missing.rows.find(row => row.id === 60)?.measured).toBe(1);
   const boundary = [seed(1), seed(2), seed(3)];
   boundary.forEach(row => {

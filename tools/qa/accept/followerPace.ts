@@ -20,6 +20,14 @@ export function measureFollowerPaceGroup(
   };
 }
 
+/** How many human followers must have a measured pace in a phase. A count, because entity ids move with every spawn change. */
+export interface FollowerPaceCoverage {
+  phase: string;
+  members: number;
+}
+export const unobservedPaceFlag = (coverage: FollowerPaceCoverage, observed: number) =>
+  `${coverage.phase}:FOLLOWER_PACE_UNOBSERVED:${observed}/${coverage.members}`;
+
 /** Shared G-13 wait-share value and verdict. */
 export function measureFollowerWait(
   escortTicks: number,

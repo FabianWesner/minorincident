@@ -1,5 +1,5 @@
 import { followerSampleMinimum, type PhaseReceipt } from '../accept/census';
-import { measureFollowerPaceGroup } from '../accept/followerPace';
+import { measureFollowerPaceGroup, unobservedPaceFlag, type FollowerPaceCoverage } from '../accept/followerPace';
 import { seedVoteVerdict } from '../seedVote';
 
 export const followerPaceSeeds = [1, 2, 3] as const;
@@ -33,7 +33,7 @@ export interface FollowerPaceVerdict {
 export function followerPaceVerdict(
   seeds: FollowerPaceSeed[],
   options: {
-    required?: { phase: string; ids: readonly number[] };
+    required?: FollowerPaceCoverage;
     stepsOnly?: boolean;
     humansOnly?: boolean;
     humanGroup?: boolean;
@@ -53,11 +53,6 @@ export function followerPaceVerdict(
           ids.add(follower.id);
       if (ids.size) keys.set(phase.key, ids);
     }
-  if (options.required) {
-    const ids = keys.get(options.required.phase) ?? new Set<number>();
-    options.required.ids.forEach(id => ids.add(id));
-    keys.set(options.required.phase, ids);
-  }
   const rows: FollowerPaceRow[] = [];
   for (const [phase, ids] of keys)
     for (const id of ids) {
@@ -87,13 +82,16 @@ export function followerPaceVerdict(
   const flags = rows.flatMap(row =>
     row.pass === false
       ? [`${row.phase}:SLOW_FOLLOWER:${row.id}`]
-      : row.pass === undefined && options.required?.phase === row.phase && options.required.ids.includes(row.id)
-        ? [`${row.phase}:FOLLOWER_PACE_UNOBSERVED:${row.id}`]
-        : [],
+      : [],
   );
+  const required = options.required,
+    companions = new Set(selected.flatMap(seed => seed.companions));
+  const observed = rows.filter(row => row.phase === required?.phase && row.pass !== undefined && !companions.has(row.id)).length;
+  const unobserved = !!required && observed < required.members;
+  if (unobserved) flags.push(unobservedPaceFlag(required, observed));
   return {
     rows,
     flags,
-    pass: rows.some(row => row.pass === false) ? false : rows.length && rows.every(row => row.pass === true) ? true : undefined,
+    pass: rows.some(row => row.pass === false) ? false : !unobserved && rows.length && rows.every(row => row.pass === true) ? true : undefined,
   };
 }

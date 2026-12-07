@@ -9,7 +9,7 @@ import { type LevelProbe, type Point, type ProbeContext } from '../probe';
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export class L5Probe implements LevelProbe {
-  readonly followerPace = { phase: 'phase/search', ids: [28, 31] };
+  readonly followerPace = { phase: 'phase/search', members: 2 };
   private search = false;
   private searchRoute = {
     ticks: 0,
