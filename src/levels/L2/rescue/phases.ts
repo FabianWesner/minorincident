@@ -298,5 +298,7 @@ export function say(controller: LevelTwoRescue, id: number, text: string, second
   const e = controller.world.entities.get(id),
     tick = controller.world.tick;
   if (!e || e.hidden) return;
-  controller.s.say = speechBubble(controller.world, id, text, tick, tick + ticks(seconds));
+  const speech = speechBubble(controller.world, id, text, tick, tick + ticks(seconds))!;
+  controller.s.say = speech.bubble;
+  controller.world.events.emit(speech.event);
 }

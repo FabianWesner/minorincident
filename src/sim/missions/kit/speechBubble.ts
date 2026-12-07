@@ -14,6 +14,5 @@ export function speechBubble(
   if (!speaker) return undefined;
   const atPosition = position ?? { x: speaker.transform.x, z: speaker.transform.z };
   const bubble = { id, text, at, until };
-  world.events.emit({ type: 'story.say', tick: at, id, text, position: atPosition });
-  return bubble;
+  return { bubble, event: { type: 'story.say' as const, tick: at, id, text, position: atPosition } };
 }

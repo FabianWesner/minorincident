@@ -179,7 +179,11 @@ export class LevelSixSubway {
   }
   say(id: number, text: string): void {
     const e = this.w.entities.get(id);
-    if (e) this.s.say = speechBubble(this.w, id, text, this.w.tick, this.w.tick + ticks(4.5), e.transform);
+    if (e) {
+      const speech = speechBubble(this.w, id, text, this.w.tick, this.w.tick + ticks(4.5), e.transform)!;
+      this.s.say = speech.bubble;
+      this.w.events.emit(speech.event);
+    }
   }
   power(): void {
     const d = this.w.systems.districts!.districts[0];

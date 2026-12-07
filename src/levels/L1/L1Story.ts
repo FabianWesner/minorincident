@@ -96,7 +96,10 @@ export class L1Story {
     const text = storyLines[key],
       tick = this.world.tick;
     const bubble = speechBubble(this.world, speaker, text, tick, tick + readTicks(text), undefined, id);
-    if (bubble) this.l1.say = bubble;
+    if (bubble) {
+      this.l1.say = bubble.bubble;
+      this.world.events.emit(bubble.event);
+    }
   }
   /** True while the current bubble still needs reading time. */
   get reading(): boolean {

@@ -634,3 +634,21 @@ async function shelterRecoveryIsShared(): Promise<void> {
     w.dispose();
   }
 }
+
+
+test('speech listeners observe the checkpointed bubble before the story event', async () => {
+  const w = await loadMissionLevel('L6', 1);
+  try {
+    const mission = w.systems.missions!;
+    let observed = false;
+    w.events.on('story.say', event => {
+      if (event.type !== 'story.say') return;
+      expect(mission.state.l6!.say).toEqual({ id: event.id, text: event.text, at: event.tick, until: event.tick + 270 });
+      observed = true;
+    });
+    l6Of(mission)!.say(1, 'Keep moving.');
+    expect(observed).toBe(true);
+  } finally {
+    w.dispose();
+  }
+});
