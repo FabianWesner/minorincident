@@ -4,8 +4,9 @@ import { Combat } from '../combat/Combat';
 import { resolveCampaignMission } from '../missions/campaignMission';
 import { applyCampaign, campaignLoadout } from '../progression/apply';
 import { reservedCampaignIds, type CampaignSave } from '../progression/Campaign';
+import type { SandboxMissionId } from '../../core/ids';
 import type { LevelId } from '../level/level';
-import { levelPackage } from '../level/levelRegistry';
+import { assertSandboxMissionId, isLevelId, levelPackage } from '../level/levelRegistry';
 import type { SimWorld } from './SimWorld';
 
 export interface AssembleLevelOptions {
@@ -25,6 +26,7 @@ export function assembleLevel(world: SimWorld, worldOptions: AssembleLevelOption
   const { composition, layouts } = worldOptions;
   const seed = worldOptions.seed;
   const id = composition.id;
+  if (!isLevelId(id)) assertSandboxMissionId(id as SandboxMissionId);
   const pkg = levelPackage(id);
   const campaign = worldOptions.campaign;
   const carry = pkg?.campaign.carryIn?.(campaign) ?? { aftermath: null };

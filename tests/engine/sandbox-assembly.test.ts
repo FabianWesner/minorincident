@@ -28,6 +28,7 @@ test('Scene Lab assembly and sandbox scenarios have no campaign binding or effec
     expect(world.systems.missions).toBeFalsy();
     expect(levelPackage(sandboxMissionId('scene-lab'))).toBeUndefined();
     expect(levelPackage('L1')?.id).toBe('L1');
+    expect(() => world.setSandboxScenario(sandboxMissionId('L1'))).toThrow('overlaps registered level: L1');
   } finally { world.dispose(); }
 });
 

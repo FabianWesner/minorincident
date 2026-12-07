@@ -18,15 +18,14 @@ export interface UpgradeDef {
   description: string;
   family: UpgradeFamily;
   tier: number;
-  prerequisites: string[];
+  prerequisites: UpgradePrerequisite[];
   actions: string[];
   modifiers: Partial<Modifiers>;
   visualTags: string[];
   grant?: string;
   weapon?: string;
 }
-/** Tier-one prerequisite of every family; met unless a campaign package declares the family locked until its completion (`campaign.unlocksUpgradeFamilies`). */
-export const familyUnlockPrefix = 'family-unlock.';
+export type UpgradePrerequisite = string | { readonly kind: 'family'; readonly family: UpgradeFamily };
 const families: { family: UpgradeFamily; title: string; description: string; modifiers: Partial<Modifiers>; actions?: string[] }[] = [
   { family: 'health', title: 'Extra endurance', description: '+30 maximum health', modifiers: { health: 30 } },
   { family: 'speed', title: 'Fleet feet', description: '+0.22 m/s movement speed', modifiers: { speed: 0.22 } },
@@ -81,7 +80,7 @@ for (const f of families)
       ...f,
       id: `upgrade.${f.family}.${tier}`,
       tier,
-      prerequisites: tier > 1 ? [`upgrade.${f.family}.${tier - 1}`] : [`${familyUnlockPrefix}${f.family}`],
+      prerequisites: tier > 1 ? [`upgrade.${f.family}.${tier - 1}`] : [{ kind: 'family', family: f.family }],
       actions: f.actions ?? [],
       visualTags: [f.family],
       ...(f.family === 'perk' ? { weapon: 'weapon.bat' } : {}),
@@ -113,13 +112,19 @@ definitions.push({
   visualTags: ['bleed'],
 });
 export const upgrades: Readonly<Record<string, UpgradeDef>> = Object.fromEntries(definitions.map(d => [d.id, d]));
+const declaredFamilies = new Set<UpgradeFamily>([...families.map(item => item.family), 'specials']);
+if (declaredFamilies.size !== families.length + 1 || definitions.some(definition => !declaredFamilies.has(definition.family)))
+  throw new Error('Upgrade family catalogue contains duplicate or undeclared families');
+export function isUpgradeFamily(value: unknown): value is UpgradeFamily {
+  return typeof value === 'string' && declaredFamilies.has(value as UpgradeFamily);
+}
 for (const d of definitions) {
   if (
     !d.id ||
     !d.title ||
     !Number.isInteger(d.tier) ||
     d.tier < 1 ||
-    d.prerequisites.some(p => !upgrades[p] && !catalog[p] && !p.startsWith(familyUnlockPrefix)) ||
+    d.prerequisites.some(p => typeof p === 'string' && !upgrades[p] && !catalog[p]) ||
     d.actions.some(a => !catalog[a]) ||
     Object.values(d.modifiers).some(n => !Number.isFinite(n) || n < 0)
   )

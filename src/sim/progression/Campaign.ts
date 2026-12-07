@@ -1,7 +1,7 @@
 import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { armedEntryRack } from '../../data/armedEntryRack';
-import { familyUnlockPrefix, upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
+import { isUpgradeFamily, upgrades, type Modifiers, type UpgradeDef, type UpgradeFamily, type UpgradePrerequisite } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
 import { declaredLevel as readLevelNumber, declaredSupplier, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
 import { levelAt, levelNumber, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
@@ -148,12 +148,12 @@ export function validRacks(save: CampaignSave, racks: CampaignSave['racks'], lev
       r.every(id => save.ownedActions.includes(id)),
   );
 }
-export function meetsPrerequisite(save: Pick<CampaignSave, 'pending' | 'completedLevels' | 'upgrades' | 'ownedActions'>, id: string): boolean {
-  if (id.startsWith(familyUnlockPrefix)) return upgradeFamilyUnlocked(save, id.slice(familyUnlockPrefix.length));
+export function meetsPrerequisite(save: Pick<CampaignSave, 'pending' | 'completedLevels' | 'upgrades' | 'ownedActions'>, id: UpgradePrerequisite): boolean {
+  if (typeof id !== 'string') return id.kind === 'family' && isUpgradeFamily(id.family) && upgradeFamilyUnlocked(save, id.family);
   return save.upgrades.includes(id) || save.ownedActions.includes(id);
 }
 /** A family is available unless a level declares it locked until that level's completion (`campaign.unlocksUpgradeFamilies`). */
-export function upgradeFamilyUnlocked(save: Pick<CampaignSave, 'pending' | 'completedLevels'>, family: string): boolean {
+export function upgradeFamilyUnlocked(save: Pick<CampaignSave, 'pending' | 'completedLevels'>, family: UpgradeFamily): boolean {
   const progress = { completedLevels: save.pending?.level ?? save.completedLevels };
   return levelPackages().every(pkg => !pkg.campaign.unlocksUpgradeFamilies?.includes(family) || boundaryOf(progress, pkg.id) !== 'before');
 }
@@ -398,7 +398,9 @@ export function finaleRoster(save: CampaignSave, reader: LevelId): readonly Enti
 
 /** Campaign credits name the living, uninfected survivors of the finale roster. */
 export function creditsSurvivors(save: CampaignSave): string[] | undefined {
-  const reader = levelSeams.controllerContracts.LevelCampaign.memberOwners.finaleContribution.finaleReader;
+  const declaredReader = levelSeams.controllerContracts.LevelCampaign.memberOwners.finaleContribution.readingLevels[0];
+  const reader = typeof declaredReader === 'number' ? levelAt(readLevelNumber(declaredReader)!) : declaredReader;
+  if (!reader) throw new Error('Missing finaleContribution reader');
   const roster = finaleRoster(save, reader);
   if (roster === undefined) return undefined;
   return roster.filter(isHealthySurvivor).flatMap(e => (e.civilian?.survivor?.key ? [e.civilian.survivor.key] : []));

@@ -2,6 +2,7 @@ import { levelSeams } from '../../../src/sim/level/seams';
 import ts from 'typescript';
 import { resolve } from 'node:path';
 import * as core from './levelSeamScannerCore';
+import { isLevelIdType } from '../../../tools/lint/level/levelTypes.js';
 const { SymbolFlags, SyntaxKind, TypeFlags, add, architectureAliasNames, architectureProgram, architectureRootSymbol, callSignature, commandSignature, eventBusCall, forEachChild, isBinaryExpression, isBindingElement, isCallExpression, isElementAccessExpression, isExportSpecifier, isForOfStatement, isFunctionDeclaration, isFunctionLike, isIdentifier, isImportClause, isImportSpecifier, isInterfaceDeclaration, isPostfixUnaryExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isTypeNode, isVariableDeclaration, memberSymbol, methodCalls, possibleMember, serviceMembers } = core;
 
 export function typedLevelMethodCalls(
@@ -215,12 +216,11 @@ function registryIterationAllowed(node: ts.Expression, checker: ts.TypeChecker):
   const parent = node.parent;
   const methodName = isPropertyAccessExpression(parent) ? parent.name.text : '';
   const callbacks = isPropertyAccessExpression(parent) && isCallExpression(parent.parent) &&
-    ['map', 'flatMap', 'forEach', 'reduce', 'some', 'every', 'filter', 'find', 'findIndex'].includes(methodName)
+    ['map', 'flatMap', 'forEach', 'reduce', 'some', 'every', 'filter'].includes(methodName)
     ? parent.parent.arguments.slice(0, 1) : [];
   let allowed = false;
   if (callbacks.length) {
-    allowed = methodName !== 'some';
-    if (['find', 'findIndex', 'reduce'].includes(methodName)) allowed = false;
+    allowed = true;
     let chain: ts.Node = node;
     while (chain.parent && !ts.isExpressionStatement(chain.parent) && !ts.isVariableDeclaration(chain.parent) && !ts.isReturnStatement(chain.parent)) {
       chain = chain.parent;
@@ -236,13 +236,58 @@ function registryIterationAllowed(node: ts.Expression, checker: ts.TypeChecker):
     const binding = checker.getSymbolAtLocation(initializer);
     function captures(child: ts.Node): void {
       if (isFunctionLike(child)) return;
-      if (ts.isReturnStatement(child) || ts.isBreakStatement(child)) allowed = false;
+      if (ts.isReturnStatement(child) || ts.isBreakStatement(child) || ts.isYieldExpression(child)) allowed = false;
       forEachChild(child, captures);
     }
     captures(parent.statement);
     if (capturesOuterState(parent.statement, checker, binding, true)) allowed = false;
   }
   return allowed;
+}
+
+function registryDerived(expression: ts.Expression, context: RegistryScanContext): boolean {
+  let found = false;
+  function visit(node: ts.Node): void {
+    if (found) return;
+    if (isCallExpression(node) && registryCall(context, node.expression)) {
+      found = true;
+      return;
+    }
+    forEachChild(node, visit);
+  }
+  visit(expression);
+  return found;
+}
+
+function anchoredPackageLookup(node: ts.CallExpression, context: RegistryScanContext): boolean {
+  if (!levelPackageCall(context, node.expression)) return false;
+  const argument = node.arguments[0];
+  if (!argument || !isCallExpression(argument)) return false;
+  const location = isPropertyAccessExpression(argument.expression) ? argument.expression.name : argument.expression;
+  const symbol = context.checker.getSymbolAtLocation(location);
+  const resolved = symbol && symbol.flags & SymbolFlags.Alias ? context.checker.getAliasedSymbol(symbol) : symbol;
+  return ['firstLevel', 'lastLevel', 'nextLevel'].includes(resolved?.name ?? '') &&
+    resolved?.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/level/level.ts')) === true;
+}
+
+function collectionConsumerAllowed(expression: ts.Expression, context: RegistryScanContext): boolean {
+  const parent = expression.parent;
+  if (ts.isReturnStatement(parent) && parent.expression === expression) return true;
+  if (isForOfStatement(parent) && parent.expression === expression) return true;
+  if (isPropertyAccessExpression(parent) && parent.expression === expression) {
+    if (parent.name.text === 'length') return true;
+    if (isCallExpression(parent.parent) && parent.parent.expression === parent &&
+      ['map', 'filter', 'flatMap', 'forEach', 'reduce', 'some', 'every'].includes(parent.name.text)) return true;
+  }
+  // An expression can be an intermediate in a fluent collection chain; validate the outermost chain too.
+  if ((isCallExpression(parent) && isPropertyAccessExpression(parent.expression) && parent.expression.expression === expression) ||
+      (isPropertyAccessExpression(parent) && isCallExpression(parent.parent) && parent.parent.expression === parent)) {
+    let outer: ts.Node = expression;
+    while (outer.parent && (isPropertyAccessExpression(outer.parent) && outer.parent.expression === outer ||
+      isCallExpression(outer.parent) && isPropertyAccessExpression(outer.parent.expression) && outer.parent.expression.expression === outer)) outer = outer.parent;
+    if (outer !== expression && ts.isExpression(outer)) return collectionConsumerAllowed(outer, context);
+  }
+  return false;
 }
 
 function capturesOuterState(node: ts.Node, checker: ts.TypeChecker, iterationBinding?: ts.Symbol, skipNestedFunctions = false): boolean {
@@ -310,9 +355,12 @@ function levelPackageCall(context: RegistryScanContext, expression: ts.Expressio
 function declaredFoldCall(context: RegistryScanContext, node: ts.CallExpression): boolean {
   let owner: ts.Node | undefined = node.parent;
   while (owner) {
-    if (isFunctionDeclaration(owner) && owner.name) {
+    if (isFunctionDeclaration(owner) && owner.name || ts.isArrowFunction(owner) || ts.isFunctionExpression(owner) || ts.isMethodDeclaration(owner)) {
       const file = owner.getSourceFile().fileName;
-      const name = owner.name.text;
+      const declaration = owner.parent;
+      const name = isFunctionDeclaration(owner) || ts.isMethodDeclaration(owner) ? owner.name?.getText() :
+        ts.isVariableDeclaration(declaration) && ts.isIdentifier(declaration.name) ? declaration.name.text : undefined;
+      if (!name) { owner = owner.parent; continue; }
       const declared = Object.entries(levelSeams.campaignFolds).some(([foldName, seam]) =>
         file === resolve('file' in seam ? seam.file : 'src/sim/progression/Campaign.ts') &&
         name === ('function' in seam ? seam.function : foldName));
@@ -320,6 +368,7 @@ function declaredFoldCall(context: RegistryScanContext, node: ts.CallExpression)
         let selected: ts.CallExpression | undefined;
         let multiple = false;
         function visit(current: ts.Node): void {
+          if (current !== owner && isFunctionLike(current)) return;
           if (isCallExpression(current) && registryCall(context, current.expression)) {
             if (selected) multiple = true;
             else selected = current;
@@ -335,11 +384,35 @@ function declaredFoldCall(context: RegistryScanContext, node: ts.CallExpression)
   return false;
 }
 
+function insideDeclaredFold(context: RegistryScanContext, node: ts.Node): boolean {
+  let owner: ts.Node | undefined = node;
+  while (owner) {
+    if (isFunctionDeclaration(owner) || ts.isArrowFunction(owner) || ts.isFunctionExpression(owner) || ts.isMethodDeclaration(owner)) {
+      const declaration = owner.parent;
+      const name = isFunctionDeclaration(owner) || ts.isMethodDeclaration(owner) ? owner.name?.getText() :
+        ts.isVariableDeclaration(declaration) && ts.isIdentifier(declaration.name) ? declaration.name.text : undefined;
+      const declared = name && Object.entries(levelSeams.campaignFolds).some(([foldName, seam]) =>
+        owner!.getSourceFile().fileName === resolve('file' in seam ? seam.file : 'src/sim/progression/Campaign.ts') &&
+        name === ('function' in seam ? seam.function : foldName));
+      if (!declared) { owner = owner.parent; continue; }
+      let registryCalls = 0;
+      function find(current: ts.Node): void {
+        if (current !== owner && isFunctionLike(current)) return;
+        if (isCallExpression(current) && registryCall(context, current.expression)) registryCalls++;
+        forEachChild(current, find);
+      }
+      find(owner);
+      if (registryCalls === 1) return true;
+    }
+    owner = owner.parent;
+  }
+  return false;
+}
+
 function registryLevelIdIteration(node: ts.Node, checker: ts.TypeChecker): { body: ts.Node; binding: ts.Symbol } | undefined {
   const isLevelIdList = (type: ts.Type | undefined): boolean => {
     if (!type) return false;
-    const alternatives = type.isUnion() ? type.types : [type];
-    return alternatives.length > 0 && alternatives.every(item => !!(item.flags & TypeFlags.StringLiteral) && /^L\d+$/.test((item as ts.StringLiteralType).value));
+    return isLevelIdType(type);
   };
   let current: ts.Node | undefined = node.parent;
   while (current) {
@@ -361,6 +434,17 @@ function registryLevelIdIteration(node: ts.Node, checker: ts.TypeChecker): { bod
     current = current.parent;
   }
   return undefined;
+}
+
+function exitsIteration(body: ts.Node): boolean {
+  let exits = false;
+  function visit(node: ts.Node): void {
+    if (isFunctionLike(node)) return;
+    if (ts.isReturnStatement(node) || ts.isBreakStatement(node) || ts.isYieldExpression(node)) exits = true;
+    if (!exits) forEachChild(node, visit);
+  }
+  visit(body);
+  return exits;
 }
 
 function readsBinding(node: ts.Node, binding: ts.Symbol, checker: ts.TypeChecker): boolean {
@@ -410,6 +494,8 @@ function registrySourceViolations(source: ts.SourceFile, context: RegistryScanCo
       inspect(node.initializer);
       const symbol = checker.getSymbolAtLocation(node.name);
       if (registry && transformed && symbol) heldResults.add(symbol);
+      if (node.initializer && ts.isArrayBindingPattern(node.name) && registryDerived(node.initializer, context))
+        violations.push(`${source.fileName}:${node.getStart()}`);
     }
     forEachChild(node, findHeld);
   }
@@ -426,13 +512,19 @@ function registrySourceViolations(source: ts.SourceFile, context: RegistryScanCo
     }
     if (isCallExpression(node)) {
       const folded = declaredFoldCall(context, node);
-      if (registryCall(context, node.expression) && !folded && !registryIterationAllowed(node, checker)) violations.push(`${source.fileName}:${node.getStart()}`);
+      const inFold = folded || insideDeclaredFold(context, node);
+      if (registryCall(context, node.expression) && !folded && (!inFold || !registryIterationAllowed(node, checker)))
+        violations.push(`${source.fileName}:${node.getStart()}`);
+      if (registryDerived(node, context) && !inFold && !collectionConsumerAllowed(node, context))
+        violations.push(`${source.fileName}:${node.getStart()}`);
       if (levelPackageCall(context, node.expression)) {
         const iteration = registryLevelIdIteration(node, checker);
         if (iteration && readsBinding(node.arguments[0] ?? node, iteration.binding, checker)) {
-          if (capturesOuterState(iteration.body, checker, iteration.binding)) violations.push(`${source.fileName}:${node.getStart()}`);
+          if (!inFold || exitsIteration(iteration.body) || capturesOuterState(iteration.body, checker, iteration.binding)) violations.push(`${source.fileName}:${node.getStart()}`);
           else if (hasRegistrySelection(node)) violations.push(`${source.fileName}:${node.getStart()}`);
         }
+        // A shared anchored lookup must use declaredSupplier, which checks both owner and reader.
+        if (anchoredPackageLookup(node, context)) violations.push(`${source.fileName}:${node.getStart()}`);
       }
     }
     forEachChild(node, visit);
@@ -447,9 +539,9 @@ export function registrySearchViolations(root = process.cwd(), program = registr
   const violations = singletonReadViolations(program);
   const registry = program.getSourceFiles().find(source => source.fileName.endsWith('/sim/level/levelRegistry.ts'));
   const declaration = registry?.statements.find(node => isFunctionDeclaration(node) && node.name?.text === 'levelPackages');
-  if (!declaration || !isFunctionDeclaration(declaration) || !declaration.name) return violations;
+  if (!declaration || !isFunctionDeclaration(declaration) || !declaration.name) throw new Error('Missing typed level registry declaration');
   const symbol = checker.getSymbolAtLocation(declaration.name);
-  if (!symbol) return violations;
+  if (!symbol) throw new Error('Missing typed level registry symbol');
   const context: RegistryScanContext = {
     program, checker, registryFunction: declaration, registrySymbol: symbol,
     names: new Set([symbol.name, ...architectureAliasNames(program)]), imports: new Map(),

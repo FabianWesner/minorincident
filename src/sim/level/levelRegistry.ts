@@ -29,6 +29,12 @@ export function parseLevelId(id: unknown): LevelId {
   return id;
 }
 
+/** Simulation boundary check for callers that explicitly classify an id as sandbox-owned. */
+export function assertSandboxMissionId(id: SandboxMissionId): SandboxMissionId {
+  if (isLevelId(id)) throw new Error(`Sandbox mission id overlaps registered level: ${id}`);
+  return id;
+}
+
 /** Every registered level package (in level order). */
 export function levelPackages(): CampaignOrder<readonly LevelPackage[]> {
   if (!packages) throw new Error('level registry not installed: import src/levels/install first');

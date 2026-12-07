@@ -156,6 +156,12 @@ test.each([
   ['loop compounds an outer write', `for (const p of levelPackages()) count += Number(!!p.campaign.aftermathLayout);`],
   ['loop splices an outer array', `for (const p of levelPackages()) out.splice(0, 0, p.campaign.aftermathLayout);`],
   ['loop assigns into outer object', `for (const p of levelPackages()) Object.assign(state, { value: p.campaign.aftermathLayout });`],
+  ['early return from levelIds supplier loop', `for (const id of levelIds) { const p = levelPackage(id); if (p?.campaign.aftermathLayout) return p.campaign.aftermathLayout; }`],
+  ['destructured filtered package', `const [p] = levelPackages().filter(pkg => pkg.campaign.aftermathLayout); return p;`],
+  ['pop after map and filter', `return levelPackages().map(pkg => pkg.campaign.aftermathLayout).filter(Boolean).pop();`],
+  ['passed collection to helper', `function first(xs: readonly unknown[]) { return xs[0]; } return first(levelPackages().map(pkg => pkg.campaign.aftermathLayout).filter(Boolean));`],
+  ['generator yields package-loop results', `function* values() { for (const pkg of levelPackages()) yield pkg.campaign.aftermathLayout; } return values().next().value;`],
+  ['Map values extraction', `return new Map(levelPackages().map(pkg => [pkg.id, pkg.campaign.aftermathLayout])).values().next();`],
 ])('registry scanner rejects newly covered shape: %s', (_name, expression) => {
   const registryPath = resolve('src/sim/level/levelRegistry.ts');
   const consumerPath = resolve('src/sim/new-registry-fixture.ts');
