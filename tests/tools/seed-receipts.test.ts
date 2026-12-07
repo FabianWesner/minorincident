@@ -47,3 +47,20 @@ for (const [statuses, expected] of [
     expect(checks[1].status).toBe('FAIL');
     expect(checks[1].value).toBe(201);
   });
+
+import { voteSharedClauses } from '../../tools/qa/accept/seedClauses';
+for (const [statuses, expected] of [
+  [['PASS', 'PASS', 'PASS'], 'PASS'],
+  [['PASS', 'FAIL', 'PASS'], 'PASS'],
+  [['PASS', 'FAIL', 'FAIL'], 'FAIL'],
+  [['PASS', 'NOT CHECKED', 'NOT CHECKED'], 'NOT CHECKED'],
+] as const)
+  test(`shared combat votes ${statuses.join('/')}`, () => {
+    const base = receipt(1);
+    base.seedReceipts = [receipt(2), receipt(3)];
+    const clauses = statuses.map(status => [{ id: 'combat', clause: 'real player/group windups per minute', status, value: 3, target: '≥3' } as Clause]);
+    const fixed = { id: 'cap', clause: 'concurrent cap', status: 'FAIL', value: 201 } as Clause;
+    const result = voteSharedClauses(base, [...clauses[0], fixed], clauses.slice(1));
+    expect(result[0].status).toBe(expected);
+    expect(result[1]).toBe(fixed);
+  });

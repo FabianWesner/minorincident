@@ -1,3 +1,4 @@
+import { voteSharedClauses } from './seedClauses';
 import type { NativeRow, NativeRequirement } from '../acceptance/levels/evaluationPolicy';
 import type { NativeReceipt } from './probe';
 import type { PhaseReceipt } from './census';
@@ -46,7 +47,9 @@ export interface Clause {
 
 /** Each clause states its limited scope. Passing a subset never closes a compound source row. */
 export function evaluate(receipt: NativeReceipt, path: string): Clause[] {
-  return levelQa(receipt.level).evaluate(receipt, path, evaluateSeed);
+  const evaluateOne = (row: NativeReceipt) => levelQa(row.level).evaluate(row, path, evaluateSeed);
+  const base = evaluateOne(receipt);
+  return receipt.seedReceipts ? voteSharedClauses(receipt, base, receipt.seedReceipts.map(extra => evaluateOne({ ...extra, seedReceipts: undefined }))) : base;
 }
 function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
   const checks: Clause[] = [];

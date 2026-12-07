@@ -4,7 +4,7 @@
 
 **Status: partially addressed; remaining coverage is explicitly left open.** I consolidated the two-of-three counting rule in `tools/qa/seedVote.ts` and routed ordinary row votes and follower pace votes through it. Synthetic votes cover 3/3, 2/3, 1/3, and a missing seed; the follower pace option preserves its existing “two failures to fail” rule.
 
-**Row explanation (two lines):** The shared voter is done, but extending seed evidence to every bot-course verdict is not complete: non-L5/L3 rows still consume only seed 1 for combat rate, reach, deaths, and wave timing. Those rows remain single-seed; implementing them requires per-level receipt and threat-stage wiring, so no broader multi-seed pass is claimed here.
+**Row explanation (two lines):** The shared voter and shared course clauses are implemented; extending every level-specific bot-course verdict is not complete: shared combat, reach, follower pace/waiting and announcement timing now consume full seeds 1–3; level-specific death, route and wave clauses still need wiring. Those rows remain single-seed; implementing them requires per-level receipt and threat-stage wiring, so no broader multi-seed pass is claimed here.
 
 ## Row classes
 
@@ -15,7 +15,7 @@ Fixed-fact rows remain one-run checks: authored counts and identities, caps, fix
 | Shared G-13 follower pace, L5 G-13 waiting bound and L7-09 follower pace | Bot course | Two-of-three; shared voter now owns vote counting |
 | L3-06 army survival and L3-11 attack rate | Bot course | Existing L3 seed receipts and two-of-three verdicts; shared voter owns vote counting |
 | L5-05 combat, L5-09 route density, and L5-08 follower formation/rescue clauses | Bot course | Existing L5 three-seed acceptance receipts |
-| Other shared combat targets (attack rate, first attack, bounded reach), G-22 cohort timing, and per-level death, route, follower, and wave-course clauses | Bot course | **Left on one seed** |
+| Other shared combat targets (attack rate, first attack, bounded reach), G-22 cohort timing, and per-level death, route, follower, and wave-course clauses | Bot course | Shared clauses voted; level-specific clauses remain open |
 | Authored counts, caps, fixed marker/coordinate checks, identity censuses, fixtures, and exact authored-data assertions | Fixed fact | One run |
 | Clauses whose contract is explicitly inconclusive when their required window/sample is absent | Inconclusive by design | Unchanged |
 
@@ -23,27 +23,20 @@ The row-family inventory above marks each clause family by class; only the named
 
 ## Simulation cost
 
-For a fresh `qa:accept --level all --skip-browser`, seed-2/3 route invocations fall from **34 before / 24 after**, excluding data-dependent L3 survival fallbacks (unchanged). These counts include stationary/passive routes because they still invoke the complete bot runner. No new simulations are added.
+For a fresh `qa:accept --level all --skip-browser`, the original seed extras were 34 route invocations. L5 receipt reuse saves ten, then full extra receipts for the remaining nine levels add 72 (9 levels × 2 tiers × 2 policies × 2 seeds): **34 before / 96 after** extra simulations. Full seed receipts supply all shared clauses, rather than replaying per row.
 
-| Extra seed source | Before | After |
-|---|---:|---:|
-| L5 full acceptance receipts (two tiers × two policies × two seeds) | 8 | 8 |
-| L5 nested follower replays (low full extras: 4; high full base/extras: 6) | 10 | 0 |
-| L5 threat follower stages (skilled and passive) | 4 | 4 |
-| L7 threat follower stages plus high acceptance followers | 6 | 6 |
-| L3 threat skilled seeds plus low/high acceptance army extras | 6 | 6 |
-| **Total** | **34** | **24** |
+The baseline has at least 84 complete-runner invocations: 40 seed-1 acceptance routes + 20 threat routes − 10 shared low/complete routes + 34 seed extras. The new count is 146, below twice 84 (168). Unchanged kiting, controlled fixtures, checkpoints and data-dependent L3 survival fallbacks only increase that denominator; no local full run was used to measure elapsed cost. Stationary/passive routes count because they invoke the complete bot runner.
 
-L5 pace now reads the already observed full extra receipts; nested extra receipts do not start their own follower pairs. The fixed thresholds and per-follower/per-phase vote stay unchanged. Four synthetic receipt tests cover 3/3, 2/3, 1/3 and missing evidence. The overall run-doubling limit for broader coverage remains unproven until the remaining stage wiring is implemented.
+The shared native rows now vote combat windups/rates, bounded reach, first attack, follower waiting, per-follower/per-phase pace, and opening-wave attack timing. G-22 admission counts remain seed-1 fixed facts. L3 army-line voting now also calls the shared voter. Existing L5 row votes are retained without voting an already aggregated clause a second time.
 
 ## Checks
 
-- `node --import tsx/esm tools/qa/lint-ratchet.ts` — passed (2,001 files, 0 errors; 118 warnings).
+- `node --import tsx/esm tools/qa/lint-ratchet.ts` — passed (2,002 files, 0 errors; 118 warnings).
 - `npm run -s typecheck` — passed (both TypeScript configurations).
 - `npm run -s lint` — passed (0 errors, 118 warnings).
 - `npx vitest run tests/tools/gate-tools.test.ts --maxWorkers=1 --configLoader runner --reporter=default` — passed (8 tests).
 - `npx vitest run tests/shared/architecture --maxWorkers=1 --configLoader runner --reporter=default` — passed (13 files, 109 tests).
-- `npx vitest run tests/tools/seed-receipts.test.ts --maxWorkers=1 --configLoader runner` — passed (7 tests; full receipt reuse, waiting bounds and missing evidence).
+- `npx vitest run tests/tools/seed-receipts.test.ts --maxWorkers=1 --configLoader runner` — passed (11 tests; full receipt reuse, shared combat votes, waiting bounds and missing evidence).
 - No full local suite, browser run, or fingerprint run was started.
 
 Continuation: L5 receipt reuse is implemented; broad bot-course voting remains open; the 180-row source inventory is now explicit. No inability to implement those requirements has been established.
@@ -66,7 +59,7 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | G-10 | Fixed facts / controlled fixture | One run; outside seed voting |
 | G-11 | Fixed facts / controlled fixture | One run; outside seed voting |
 | G-12 | Browser / visual / performance / review | One run; outside seed voting |
-| G-13 | Bot course | Existing multi-seed clauses; remainder open |
+| G-13 | Bot course | Full-receipt pace and waiting votes; existing L5/L7 votes reused |
 | G-14 | Fixed facts / controlled fixture | One run; outside seed voting |
 | G-15 | Fixed facts / controlled fixture | One run; outside seed voting |
 | G-16 | Fixed facts / controlled fixture | One run; outside seed voting |
@@ -75,7 +68,7 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | G-19 | Bot course | One seed; bot-course clauses open |
 | G-20 | Fixed facts / controlled fixture | One run; outside seed voting |
 | G-21 | Fixed facts / controlled fixture | One run; outside seed voting |
-| G-22 | Bot course | One seed; bot-course clauses open |
+| G-22 | Bot course | Attack timing voted; admission counts remain seed 1 |
 | G-23 | Browser / visual / performance / review | One run; outside seed voting |
 | G-24 | Browser / visual / performance / review | One run; outside seed voting |
 | G-25 | Browser / visual / performance / review | One run; outside seed voting |
@@ -234,3 +227,7 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | L10-13 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L10-14 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L10-15 | Fixed facts / controlled fixture | One run; outside seed voting |
+
+Shared-clause continuation: full seed receipts and shared-course voting are implemented. Level-specific bot-course clauses remain open; the inventory above still labels those rows conservatively until each clause is wired.
+
+Validation for shared voting: both TypeScript configs and the two focused tool files pass (19 tests). Extra seed receipts are collected serially per base receipt; full acceptance execution is reserved for the orchestrator gate.

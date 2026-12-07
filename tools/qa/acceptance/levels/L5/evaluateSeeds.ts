@@ -13,6 +13,7 @@ export function evaluateReceipt(receipt: NativeReceipt, path: string, evaluateSe
     checks: evaluateSeed({ ...extra, seedReceipts: undefined }, path),
   }));
   const voted = (check: Clause) =>
+    (check.id === 'G-22' && check.clause.startsWith('announcement first attack ')) ||
     (check.id === 'G-13' && check.clause === 'stationary far-follower time upper bound') ||
     check.id === 'L5-05' ||
     check.id === 'L5-09' ||

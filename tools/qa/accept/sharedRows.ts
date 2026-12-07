@@ -138,8 +138,10 @@ function evaluateFollowerPaceRows({
           pass: follower.pass,
         }));
       });
-    const multiSeed = levelQa(receipt.level).native.verdict.multiSeedPace;
-    const paceVerdict = multiSeed ? followerPaceVerdict(receipt.followerPaceSeeds ?? [], { stepsOnly: true, humansOnly: true }) : null;
+    const multiSeed = !!receipt.seedReceipts || levelQa(receipt.level).native.verdict.multiSeedPace;
+    const paceVerdict = multiSeed ? followerPaceVerdict(receipt.followerPaceSeeds ?? (receipt.seedReceipts ? [receipt, ...receipt.seedReceipts].map(row => ({
+      seed: row.seed, valid: !!row.run?.completed && !row.error, companions: row.observation?.corgi.ids ?? [], phases: row.threat?.phases ?? [],
+    })) : []), { stepsOnly: true, humansOnly: true }) : null;
     const paceValues = multiSeed ? paceVerdict : paces;
     const pacePass = multiSeed
       ? paceVerdict?.pass
@@ -198,15 +200,17 @@ function evaluateThreatRows(context: SharedRowContext) {
       'G-22',
       `announcement cohort ${wave.key}`,
       { seconds: wave.observedSeconds, spawned: wave.spawned, firstAttackSeconds: wave.firstAttackSeconds, flags: wave.flags },
-      `≥${cohort.minMembers} admitted cohort members; real player windup within${cohort.firstAttackSeconds} s`,
-      opening && !competent
-        ? wave.firstAttackSeconds !== null
-          ? verdict.countPass === true && verdict.attackPass === true
-          : verdict.attackPass === false
-            ? false
-            : undefined
-        : verdict.countPass,
+      `≥${cohort.minMembers} admitted cohort members`,
+      verdict.countPass,
     );
+    if (opening && !competent)
+      add(
+        'G-22',
+        `announcement first attack ${wave.key}`,
+        { seconds: wave.observedSeconds, firstAttackSeconds: wave.firstAttackSeconds },
+        `real player windup within${cohort.firstAttackSeconds} s`,
+        verdict.attackPass,
+      );
   }
 
   const attack = combatTarget(receipt.level),
