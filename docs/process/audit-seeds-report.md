@@ -254,3 +254,7 @@ Before editing, captured all 178 clause-definition variants into `tests/fixtures
 No receipt generation, simulation policy, target, vote threshold or remote run changed in this follow-up. Final check results follow below.
 
 Review follow-up checks: `npm run -s typecheck` passed both configs; `npm run -s lint` passed with 0 errors / 118 existing warnings; `node --import tsx tools/qa/lint-ratchet.ts` passed (2,006 files); focused `clause-basis`, `seed-receipts` and `gate-tools` tests passed (62 tests, including the 40-case comparison); both architecture projects passed (13 files / 109 tests). Vitest used `--maxWorkers=1 --configLoader runner`. Checks ran serially. No browser, simulation, remote acceptance restart, target change or vote threshold change was made.
+
+## Orchestrator review
+
+The before/after comparison (178 clause definitions, identical set of voted clauses) was a one-off proof. Its snapshot, helper and test are removed: they would fail on every reworded row. `tests/tools/seed-receipts.test.ts` keeps covering the marker and the vote.
