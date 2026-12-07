@@ -1,8 +1,8 @@
 {
   "CampaignLevelRecords.shelterEntry": {
-    "declaringLevel": 4,
+    "declaringLevel": "L4",
     "readingLevels": [
-      5
+      "L5"
     ],
     "writingLevels": [],
     "reason": "L5 resumes from the shelter doorway reached and persisted by L4.",
@@ -11,13 +11,13 @@
     ]
   },
   "CampaignLevelRecords.survivors": {
-    "declaringLevel": 5,
+    "declaringLevel": "L5",
     "readingLevels": [
-      6,
-      9
+      "L6",
+      "L9"
     ],
     "writingLevels": [
-      6
+      "L6"
     ],
     "reason": "L5’s survivor roster is carried into the subway and the later campaign transport.",
     "members": [
@@ -25,9 +25,9 @@
     ]
   },
   "CampaignLevelRecords.stationOccupants": {
-    "declaringLevel": 5,
+    "declaringLevel": "L5",
     "readingLevels": [
-      6
+      "L6"
     ],
     "writingLevels": [],
     "reason": "L6 receives the civilians stationed in L5’s metro.",
@@ -36,9 +36,9 @@
     ]
   },
   "CampaignLevelRecords.rescuedSurvivors": {
-    "declaringLevel": 5,
+    "declaringLevel": "L5",
     "readingLevels": [
-      6
+      "L6"
     ],
     "writingLevels": [],
     "reason": "L6 receives the civilians rescued during L5’s metro hand-over.",
@@ -47,12 +47,12 @@
     ]
   },
   "CampaignLevelRecords.l7Companion": {
-    "declaringLevel": 7,
+    "declaringLevel": "L7",
     "readingLevels": [
-      8
+      "L8"
     ],
     "writingLevels": [
-      8
+      "L8"
     ],
     "reason": "L8 receives and carries forward the protected companion state from L7.",
     "members": [
@@ -60,13 +60,13 @@
     ]
   },
   "CampaignLevelRecords.crossingHandover": {
-    "declaringLevel": 9,
+    "declaringLevel": "L9",
     "readingLevels": [
-      8,
-      10
+      "L8",
+      "L10"
     ],
     "writingLevels": [
-      10
+      "L10"
     ],
     "reason": "The committed L9 crash hand-over prevents an L8 replay from replacing its transport and supplies L10’s axe-only continuation.",
     "members": [
@@ -74,9 +74,9 @@
     ]
   },
   "CampaignWorldRecords.L1": {
-    "declaringLevel": 1,
+    "declaringLevel": "L1",
     "readingLevels": [
-      2
+      "L2"
     ],
     "writingLevels": [],
     "reason": "The opening campaign record stores L1’s world state for the L2 rescue arrival.",

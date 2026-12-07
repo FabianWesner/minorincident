@@ -1,27 +1,27 @@
 {
   "finaleStart": {
-    "sourceLevel": 8,
-    "destinationLevel": 10,
+    "sourceLevel": "L8",
+    "destinationLevel": "L10",
     "reason": "L10 standalone entry starts from L8’s zoo campaign arsenal before the crossing strips it, retaining the rocket launcher in the lost-weapons history."
   },
   "tourStart1": {
-    "sourceLevel": 10,
-    "destinationLevel": 1,
+    "sourceLevel": "L10",
+    "destinationLevel": "L1",
     "reason": "The L1 A/B tour seeds from the final campaign preset so early routes are compared with the same progressed arsenal and upgrades."
   },
   "tourStart2": {
-    "sourceLevel": 10,
-    "destinationLevel": 2,
+    "sourceLevel": "L10",
+    "destinationLevel": "L2",
     "reason": "The L2 A/B tour seeds from the final campaign preset so early routes are compared with the same progressed arsenal and upgrades."
   },
   "tourStart3": {
-    "sourceLevel": 10,
-    "destinationLevel": 3,
+    "sourceLevel": "L10",
+    "destinationLevel": "L3",
     "reason": "The L3 A/B tour seeds from the final campaign preset so early routes are compared with the same progressed arsenal and upgrades."
   },
   "tourStart4": {
-    "sourceLevel": 10,
-    "destinationLevel": 4,
+    "sourceLevel": "L10",
+    "destinationLevel": "L4",
     "reason": "The L4 A/B tour seeds from the final campaign preset so early routes are compared with the same progressed arsenal and upgrades."
   }
 }

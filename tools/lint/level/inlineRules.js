@@ -113,6 +113,7 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
       create: context => {
         const file = context.filename.replaceAll('\\', '/');
         const owner = ownerLevel(file);
+        const ownerId = ownerLevel(file, true);
         const program = context.sourceCode.parserServices?.program;
         const checker = program?.getTypeChecker();
         const nodeMap = context.sourceCode.parserServices?.esTreeNodeToTSNodeMap;
@@ -130,7 +131,7 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
           const sceneOutput = parent?.type === 'CallExpression' && parent.callee?.name === 'out' && parent.arguments[0] === value &&
             value.type === 'TemplateLiteral' && sceneReferences.some(reference => {
               if (!reference.files.some(source => path.resolve(repoRoot, source) === path.resolve(file))) return false;
-              const ids = [...context.sourceCode.getText(value).matchAll(/[lL](10|[1-9])(?![0-9])/g)].map(match => Number(match[1]));
+              const ids = [...context.sourceCode.getText(value).matchAll(/[lL](?:10|[1-9])(?![0-9])/g)].map(match => match[0].toUpperCase());
               return ids.length > 0 && ids.every(id => id === reference.level || reference.reads.includes(id));
             });
           if (sceneOutput) return true;
@@ -151,8 +152,8 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
           const call = node.parent?.type === 'CallExpression' || node.parent?.type === 'NewExpression' ? node.parent : null;
           if (call?.callee?.type === 'Identifier' && call.callee.name === 'Rng' && call.arguments[1] === node) return;
           if (call?.callee?.name === 'crop' && call.arguments[0] === node && typeof value === 'string') {
-            const foreign = [...value.matchAll(/(?:^|[^A-Za-z0-9])[lL](10|[1-9])(?![0-9])/g)].map(match => Number(match[1]));
-            if (foreign.length && sceneReferences.some(reference => reference.level === Number(owner) && foreign.every(id => reference.reads.includes(id)) &&
+            const foreign = [...value.matchAll(/(?:^|[^A-Za-z0-9])([lL](?:10|[1-9]))(?![0-9])/g)].map(match => match[1].toUpperCase());
+            if (foreign.length && sceneReferences.some(reference => reference.level === ownerId && foreign.every(id => reference.reads.includes(id)) &&
               reference.files.some(source => path.resolve(repoRoot, source) === path.resolve(file)))) return;
           }
           if (qaDescription(node)) return;
@@ -169,13 +170,13 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
           if (!match || match[1] === owner) return;
           const sceneCall = node.parent?.type === 'CallExpression' ? node.parent : null;
           if (sceneCall?.callee?.name === 'crop' && sceneCall.arguments[0] === node &&
-              sceneReferences.some(reference => reference.level === Number(owner) && reference.reads.includes(Number(match[1])) &&
+              sceneReferences.some(reference => reference.level === ownerId && reference.reads.includes(match[0].toUpperCase()) &&
                 reference.files.some(source => path.resolve(repoRoot, source) === path.resolve(file)))) return;
           const member = node.parent?.type === 'MemberExpression' && node.parent.property === node ? node.parent : null;
           if (member) {
             const recordName = campaignRecordAt(context, node.range[0]);
             if (campaignHandovers.some(seam =>
-              seam.readingLevels.includes(Number(owner)) && seam.members.includes(value) &&
+              seam.readingLevels.includes(ownerId) && seam.members.includes(value) &&
               recordName === seam.field.split('.')[0],
             )) return;
           }

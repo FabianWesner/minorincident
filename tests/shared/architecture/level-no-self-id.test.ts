@@ -591,7 +591,6 @@ test('round-26 stored-position and level-id text probes are rejected while typed
     '[...new Set(levelIds)].indexOf(id) > 5', 'Object.entries(levelIds).length > 5',
     'const copied: LevelId[] = []; for (const item of levelIds) copied.push(item); copied.indexOf(id) > 5',
     `import { readStoredLevelNumber } from '${codec}'; readStoredLevelNumber(dynamic, levelIds);`,
-    `import { catalogueLevel } from '${seams}'; catalogueLevel(5);`,
   ];
   for (const expression of caught) {
     const [result] = await eslint.lintText(`${prelude} ${expression}`, { filePath: 'src/sim/sharedFixture.ts' });
@@ -599,10 +598,11 @@ test('round-26 stored-position and level-id text probes are rejected while typed
   }
   const [removedDecoder] = await eslint.lintText(`import { readLevelNumber } from '${level}'; readLevelNumber(dynamic);`, { filePath: 'src/sim/sharedFixture.ts' });
   expect(removedDecoder.messages.some(message => message.ruleId === 'typescript' || message.message.includes('has no exported member'))).toBe(true);
+  expect(readFileSync(path.resolve('src/sim/level/seams.ts'), 'utf8')).not.toContain('catalogueLevel');
   const allowed = [
     'levelAt(levelNumber(firstLevel())) ?? firstLevel()',
     `import { stableLevelKey } from '${codec}'; stableLevelKey(levelNumber(id));`,
-    `import { catalogueLevel } from '${seams}'; catalogueLevel(5);`,
+    `import { levelSeams } from '${seams}'; levelSeams.entityFields['entity.id'].levels.includes(id);`,
   ];
   for (const [index, expression] of allowed.entries()) {
     const filePath = index === 1 ? 'src/sim/progression/Campaign.ts' : index === 2 ? 'src/sim/level/seams.ts' : 'src/sim/sharedFixture.ts';
@@ -611,11 +611,11 @@ test('round-26 stored-position and level-id text probes are rejected while typed
   }
 });
 
-test('catalogue decoding and selection range validation retain their honest boundary operations', async () => {
+test('direct catalogue ids and selection range validation retain their honest boundary operations', async () => {
   const eslint = fixtureLint();
   const level = path.resolve('src/sim/level/level');
   const cases = [
-    { filePath: 'src/sim/level/seams.ts', code: `import { levelIds } from '${level}'; export function catalogueLevel(position: 1 | 2) { if (position > levelIds.length) throw Error(); return levelIds[position - 1]!; }` },
+    { filePath: 'src/sim/level/seams.ts', code: `import { isLevelId } from '${level}'; export const owner = isLevelId('L2') ? 'L2' : undefined;` },
     { filePath: 'tools/selectionFixture.ts', code: `import { levelsAfter, type LevelId } from '${level}'; declare const id: LevelId; declare const selected: LevelId[]; if (levelsAfter(id).length === selected.length) throw Error();` },
   ];
   for (const fixture of cases) {

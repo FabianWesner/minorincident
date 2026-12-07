@@ -1,8 +1,12 @@
 {
   "L5.recognition-pairs": {
-    "level": 5,
-    "reads": [4],
-    "files": ["tools/qa/acceptance/levels/L5/gen-scenes.mjs"],
+    "level": "L5",
+    "reads": [
+      "L4"
+    ],
+    "files": [
+      "tools/qa/acceptance/levels/L5/gen-scenes.mjs"
+    ],
     "reason": "L5 compares its recognition scene against the preceding L4 layout to document the campaign transition."
   }
 }

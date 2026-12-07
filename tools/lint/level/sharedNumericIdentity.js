@@ -191,9 +191,7 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
         const forbidden = value => typeof value === 'number';
         const numeric = node => forbidden(constant(node));
         const barePrefix = node => /^L$/i.test(String(constant(node)));
-        const catalogueDecode = node => context.filename.replaceAll('\\', '/').endsWith('/src/sim/level/seams.ts') &&
-          context.sourceCode.getAncestors(node).some(parent => parent.type === 'FunctionDeclaration' && parent.id?.name === 'catalogueLevel');
-        const report = node => !catalogueDecode(node) && context.report({ node, message: 'Numeric or foreign level identity: use the registry type and the owning level, or a declared campaign entry.' });
+        const report = node => context.report({ node, message: 'Numeric or foreign level identity: use the registry type and the owning level, or a declared campaign entry.' });
         const own = node => {
           if (constant(node) === ownerId) return true;
           const ids = parts(typeOf(node));
@@ -270,10 +268,6 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
           ExportAllDeclaration: checkCodecImport,
           CallExpression(node) {
             const result = typeOf(node), args = node.arguments;
-            let calleeSymbol = checker.getSymbolAtLocation(typed(node.callee));
-            if (calleeSymbol?.flags & ts.SymbolFlags.Alias) calleeSymbol = checker.getAliasedSymbol(calleeSymbol);
-            if (calleeSymbol?.name === 'catalogueLevel' && args.some(numeric) &&
-                !context.filename.replaceAll('\\', '/').endsWith('/src/sim/level/seams.ts')) report(node);
             const textReceiver = node.callee.type === 'MemberExpression' && node.callee.object;
             if (textReceiver && levelIdText(textReceiver) && ['slice', 'substring', 'substr', 'at', 'charAt', 'endsWith', 'startsWith', 'includes', 'indexOf', 'lastIndexOf', 'match', 'test'].includes(node.callee.property?.name)) report(node);
             if (codecCall(node)) report(node);

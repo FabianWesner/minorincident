@@ -72,7 +72,7 @@ export const campaignEight: import('../../types').LevelCampaign = { resume: resu
     expect([...(factoryOwners.get('speedScale') ?? [])].sort(), 'factory return members belong to the calling level').toEqual(['L9']);
     expect(factoryOwners.has('rogue'), 'members absent from factory output stay undiscovered').toBe(false);
     expect(() =>
-      assertOwnerSet([...(factoryOwners.get('speedScale') ?? [])], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'blanket factory owner fixture'),
+      assertOwnerSet([...(factoryOwners.get('speedScale') ?? [])], ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'], 'blanket factory owner fixture'),
     ).toThrow();
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true });

@@ -1,11 +1,10 @@
-import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
+import { levelIds, isLevelId } from '../../../src/sim/level/level';
 /** Level policy architecture measurements. Count actual rule values so defaults and data factories are included;
  * resolve hook symbols through TypeScript so imports, aliases, spreads and wrappers cannot hide a supplied method. */
 import ts from 'typescript';
 import { resolve } from 'node:path';
 import { suppliesBehavior } from './hookBranches';
 import { architectureProgram } from './architectureProgram';
-import { levelIds } from '../../../src/sim/level/level';
 import { importClosure, scopedIndexedLiterals } from './scopedLiteralTypes';
 
 /** Resolve nested rule interfaces and aliases as well as inline groups. */
@@ -99,7 +98,7 @@ export function booleanImplementations(paths: ReadonlySet<string>, rules: readon
     for (const [i, rule] of rules.entries()) {
       let value: unknown = rule;
       for (const name of path.split('.')) value = value && typeof value === 'object' ? (value as Record<string, unknown>)[name] : undefined;
-      if (value === enabled) levels.add(catalogueLevel((i + 1) as CatalogueLevel));
+      if (value === enabled) levels.add(levelIds.filter(isLevelId)[i]!);
     }
     implementations.set(path, levels);
   }
@@ -132,7 +131,7 @@ export function singleLevelLiterals(
             (current, key) => (current && typeof current === 'object' ? (current as Record<string, unknown>)[key] : undefined),
             rule,
           );
-        return Object.is(value, expected) ? [catalogueLevel((index + 1) as CatalogueLevel)] : [];
+        return Object.is(value, expected) ? [levelIds.filter(isLevelId)[index]!] : [];
       });
       const candidates = ownerCandidates.values(), owner = candidates.next().value;
       if (owner && candidates.next().done && !allowlist[`rules.${path}=${String(expected)}`] && !allowlist[`rules.${path}`])

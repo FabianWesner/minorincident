@@ -112,12 +112,12 @@ test('one-caller LevelViewHost commands are declared view seams', () => {
   expect(declaredHud, 'HUD catalogue matches every one-level host member').toEqual(singleHud);
   for (const name of declaredHud)
     expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual(
-      [...hud.get(name)!].map(owner => Number(owner.slice(1))),
+      [...hud.get(name)!].sort(),
     );
 
   for (const name of declared) {
     const owner = [...owners.get(name)!][0];
-    expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual([Number(owner.slice(1))]);
+    expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual([owner]);
   }
 });
 
@@ -133,7 +133,7 @@ test('one-caller commands exposed by LevelViewHost services are declared view se
   expect(declared, 'one-caller view service commands match the catalogue').toEqual(actual);
   for (const name of declared)
     expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual(
-      [...discovered.commands.get(name)!].map(owner => Number(owner.slice(1))),
+      [...discovered.commands.get(name)!].sort(),
     );
 });
 
@@ -230,7 +230,7 @@ test('one-implementer LevelView class slots are declared view seams', () => {
     .sort();
   expect(declared, 'view slot catalogue matches every one-implementer class slot').toEqual(singleImplementers);
   for (const name of declared) {
-    const levels = [...owners.get(name.slice('LevelView.'.length))!].map(owner => Number(owner.slice(1))).sort((a, b) => a - b);
+    const levels = [...owners.get(name.slice('LevelView.'.length))!].sort();
     expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual(levels);
   }
 });
@@ -285,7 +285,7 @@ test('one-implementer LevelViews registry slots are declared view seams', () => 
     .sort();
   expect(declared, 'LevelViews catalogue matches every one-implementer registry slot').toEqual(singleImplementers);
   for (const name of declared) {
-    const levels = [...owners.get(name.slice('LevelViews.'.length))!].map(owner => Number(owner.slice(1))).sort((a, b) => a - b);
+    const levels = [...owners.get(name.slice('LevelViews.'.length))!].sort();
     expect(levelViewSeams[name as keyof typeof levelViewSeams].levels, `${name} owner`).toEqual(levels);
   }
 });

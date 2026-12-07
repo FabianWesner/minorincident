@@ -1,4 +1,4 @@
-import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
+import { isLevelId } from '../../../src/sim/level/level';
 import ts from 'typescript';
 import { architectureRootSymbol } from './architectureProgram';
 import { entityFieldIdentity, entityFieldOwnerLevels, entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
@@ -16,7 +16,7 @@ export function sharedLevelReads(
   program: ts.Program,
   invocationFiles: ReadonlyMap<ts.Symbol, string> = new Map(),
   sourceFiles = program.getSourceFiles(),
-  crossLevelFields: Readonly<Record<string, { declaringLevel: number; readingLevels: readonly number[]; writingLevels: readonly number[] }>> = {},
+  crossLevelFields: Readonly<Record<string, { declaringLevel: string; readingLevels: readonly string[]; writingLevels: readonly string[] }>> = {},
   usedCrossLevelFields = new Set<string>(),
 ): string[] {
   const checker = program.getTypeChecker(), failures: string[] = [];
@@ -85,7 +85,8 @@ export function sharedLevelReads(
         .filter(file => file.includes('/src/levels/')))];
       const invocation = invocationFiles.get(symbol);
       if (!levelFiles.length && invocation === undefined) return;
-      const currentLevel = Number(path.match(/\/src\/levels\/L(\d+)\//)?.[1]);
+      const currentLevelId = path.match(/\/src\/levels\/(L(?:[1-9]|10))\//)?.[1];
+      const currentLevel = isLevelId(currentLevelId) ? currentLevelId : undefined;
       const declaredLevels = entityFieldOwnerLevels(checker, symbol);
       let access: ts.Node = node;
       while (ts.isNonNullExpression(access.parent) || ts.isAsExpression(access.parent) || ts.isParenthesizedExpression(access.parent)) access = access.parent;
@@ -93,15 +94,15 @@ export function sharedLevelReads(
       const write = ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node) || (ts.isBinaryExpression(parent) && parent.left === access && parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment) || ts.isDeleteExpression(parent) ||
         ((ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) && (parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken));
       const ownerLevel = declaredLevels[0];
-      const crossLevel = Number.isFinite(currentLevel) && ownerLevel !== undefined && currentLevel !== ownerLevel;
+      const crossLevel = currentLevel !== undefined && ownerLevel !== undefined && currentLevel !== ownerLevel;
       const fieldIdentity = entityFieldIdentity(checker, symbol);
       const seam = ownerLevel === undefined ? undefined : crossLevelFields[fieldIdentity];
-      const handoverDeclared = seam && seam.declaringLevel === ownerLevel && (write ? seam.writingLevels : seam.readingLevels).includes(currentLevel);
+      const handoverDeclared = seam && seam.declaringLevel === ownerLevel && (write ? seam.writingLevels : seam.readingLevels).includes(currentLevel!);
       if (handoverDeclared) usedCrossLevelFields.add(fieldIdentity);
       if (crossLevel && !handoverDeclared) {
         directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
-        failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> cross-level ${write ? 'write' : 'read'} ${fieldIdentity} declared by ${declaredLevels.map(level => catalogueLevel(level as CatalogueLevel)).join(',')}`);
-      } else if (!Number.isFinite(currentLevel) && (levelFiles.length || (invocation !== undefined && !(ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) && !ts.isDeleteExpression(node.parent) && !path.endsWith('/' + invocation)))) {
+        failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> cross-level ${write ? 'write' : 'read'} ${fieldIdentity} declared by ${declaredLevels.join(',')}`);
+      } else if (currentLevel === undefined && (levelFiles.length || (invocation !== undefined && !(ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) && !ts.isDeleteExpression(node.parent) && !path.endsWith('/' + invocation)))) {
         directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
         failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> ${levelFiles.join(',') || invocation}`);
       }
@@ -203,7 +204,7 @@ export function sharedLevelReads(
     // eslint-disable-next-line max-lines-per-function -- one AST visit keeps relation checks and ownership reads in a single checker pass.
     function visit(node: ts.Node): void {
       if (ts.isTypeNode(node)) return;
-      if (Number.isFinite(Number(path.match(/\/src\/levels\/L(\d+)\//)?.[1]))) {
+      if (path.match(/\/src\/levels\/(L(?:[1-9]|10))\//)) {
         if (ts.isPropertyAccessExpression(node)) check(node, checker.getSymbolAtLocation(node.name));
         if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) && ts.isObjectLiteralExpression(node.parent)) {
           const contextual = checker.getContextualType(node.parent);
