@@ -139,8 +139,7 @@ export class LabSampling {
         ['finished', 'down', 'rising', 'infected'].includes(e.civilian?.state ?? '') ||
         e.civilian?.story?.clip === 'npc-sit' ||
         (e.civilian?.schedule?.[e.civilian.scheduleStep ?? 0]?.activity === 'sit' && !!e.civilian.activityUntil) ||
-        e.infected?.perched ||
-        e.infected?.special === 'flock'
+        e.infected?.perched
       )
         continue;
       this.state.propPenetrationSamples++;

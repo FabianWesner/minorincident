@@ -70,7 +70,6 @@ export const infectedTicks = tickFields<InfectedState>({
   activeUntil: 'tick',
   grabUntil: 'tick',
   grabNextTick: 'tick',
-  scatterUntil: 'tick',
   recoverAt: 'tick',
   deadAt: 'tick',
   ...routeTicks,

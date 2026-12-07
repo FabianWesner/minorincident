@@ -13,7 +13,7 @@ export function actorRadius(e: EntitySnapshot): number {
   return e.companion ? 0.44 : e.survivor ? survivor.radius : (e.combat?.radius ?? 0.35);
 }
 export function solidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {
-  // The flock's dead birds are small; a pile of them must never wall the courier in (the flights leave 20+ corpses). The zoo flamingo (civilian) stays solid like before.
+  // Flamingo corpses do not block the courier; other zoo animals retain their authored solidity.
   if (infectedTraits(e.archetype)?.smallCorpse) return false;
   // Corpses on a high platform must not block its narrow stairs.
   const authored = world?.systems.infected?.prepareCorpseSolidity(e);

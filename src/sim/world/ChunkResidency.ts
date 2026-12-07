@@ -1,6 +1,5 @@
 import { EventBus } from '../../core/EventBus';
 import { dropPath } from '../../core/dropPath';
-import { populationWeight } from '../../data/infected';
 import type { Aabb, Point } from '../../content/districts/types';
 import type { ScenarioDefinition } from '../district/loader';
 import { NavGrid } from '../nav/NavGrid';
@@ -268,7 +267,7 @@ export class ChunkResidency {
       for (const e of candidates) {
         if (over <= 0) break;
         excess.add(e.id);
-        over -= populationWeight(e.archetype, e.infected!.birds);
+        over--;
       }
     }
     for (const e of this.world.entities.iterate())
@@ -306,7 +305,7 @@ export class ChunkResidency {
       const waiting: SleepingEntity[] = [];
       for (const record of JSON.parse(saved) as SleepingEntity[]) {
         const e = record.entity;
-        const weight = populationWeight(e.archetype, e.infected?.birds ?? 0);
+        const weight = 1;
         if (e.infected && !e.corpse && (!ai || !ai.population.admits(weight))) {
           waiting.push(record);
           continue;

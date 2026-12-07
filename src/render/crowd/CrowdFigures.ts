@@ -55,19 +55,6 @@ export class CrowdFigures {
     const dimensions = this.state.registry.definition(def.asset).dimensions;
     this.state.bounds.center.set(e.transform.x, e.transform.y - 0.7 + dimensions.y / 2, e.transform.z);
     this.state.bounds.radius = Math.hypot(dimensions.x, dimensions.y, dimensions.z) / 2 + 0.75;
-    if (infectedTraits(e.archetype)?.flock && e.infected)
-      for (let bird = 0; bird < 20; bird++) {
-        if (!e.infected.birdAlive[bird] && !((e.infected.birdDeadMask ?? 0) & (1 << bird))) continue;
-        const p = e.infected.birdPositions;
-        this.state.bounds.radius = Math.max(
-          this.state.bounds.radius,
-          Math.hypot(
-            p[bird * 3] - this.state.bounds.center.x,
-            p[bird * 3 + 1] - this.state.bounds.center.y,
-            p[bird * 3 + 2] - this.state.bounds.center.z,
-          ) + 0.5,
-        );
-      }
     if (view && !e.corpse && !this.state.frustum.intersectsSphere(this.state.bounds)) return undefined;
     let lod: 'lod0' | 'lod1' | 'lod2' = this.state.low
       ? this.state.nearIds.has(e.id)
@@ -114,8 +101,6 @@ export class CrowdFigures {
       special: '',
       detached: false,
       variant: '',
-      birdAlive: [],
-      birdPositions: [],
       dx: 0,
       dz: 0,
     };
@@ -382,53 +367,6 @@ export class CrowdFigures {
     }
     const blend = batch.poses.sample(e.id, clip, frame, renderTick / 60);
     return { tint, presented, resting, settle, x, z, blend };
-  }
-  /** The crow flock: dead birds freeze as static corpses, living birds draw from the flock batch. */
-  drawFlock(
-    e: CrowdFigure,
-    { key, batch }: FigurePick,
-    { b, feedback }: FigureState,
-    { clip }: AnimalClip,
-    { phase, frame }: FigurePhase,
-    { tint, blend }: FigurePlace,
-  ): void {
-    for (let bird = 0; bird < 20; bird++)
-      if ((e.infected?.birdDeadMask ?? 0) & (1 << bird)) {
-        const x = b.birdPositions[bird * 3],
-          z = b.birdPositions[bird * 3 + 2];
-        this.state.transform.makeTranslation(x, this.state.world.systems.districts?.groundHeight(x, z) ?? 0, z);
-        this.state.staticCorpses.place(
-          e,
-          `${key}:bird`,
-          batch.mesh.geometry,
-          batch.mesh.material as MeshLambertNodeMaterial,
-          batch.poses.clip,
-          infectedClips.indexOf('death-back') * framesPerClip + framesPerClip - 1,
-          this.state.transform,
-          tint,
-          [0, 0, 0],
-          `${e.id}/${bird}`,
-        );
-      }
-    for (let bird = 0; bird < 20; bird++)
-      if (b.birdAlive[bird]) {
-        this.state.transform.makeTranslation(b.birdPositions[bird * 3], b.birdPositions[bird * 3 + 1], b.birdPositions[bird * 3 + 2]);
-        batch.mesh.setMatrixAt(batch.count, this.state.transform);
-        writeCrowdAppearance(
-          batch.tint,
-          batch.count,
-          lookOf(e),
-          tint,
-          blend[0] * 2 + blend[1],
-          this.state.accessories?.slot(e),
-          this.state.accessories?.hidesHair(e, batch.lod),
-        );
-        batch.state.setXYZW(batch.count++, frame, 0, 0, this.services.flashStrength(e, feedback));
-        // Probe every submitted flock member, not the stationary leader.
-        batch.probe.add(e.id, clip, phase, this.state.transform, batch.poses, frame, 0, 1, batch.mesh.geometry);
-        const figure = batch.probe.figures.at(-1);
-        if (figure?.id === e.id) figure.instanceKey = `${e.id}/${bird}`;
-      }
   }
   /** A body figure: its transform, then a frozen corpse page or the posed living instance. False = frozen (no contact shadow). */
   drawBody(

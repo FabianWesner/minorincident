@@ -33,12 +33,12 @@ import { PopulationBudget } from '../../population/PopulationBudget';
 import { NavGrid } from '../../nav/NavGrid';
 import { NavSet } from '../../world/NavSet';
 import type { ContactDamageProfile, InfectedState } from '../types';
-import { perchFor, spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
+import { spawn, release, settle, settleBodies, pooledInfected, type InfectedSpawn } from './pool';
 import { alert, partyMember } from './awareness';
 import { provoke, hearNoise, pursueTarget, noticeDuringApproach, perceiveTargets } from './reactions';
 import { heldOrDead, authoredOrVault, farCrowdSlot, followScript, roarOrPinHold } from './gates';
 import { updateArchetype, attackObstacle } from './archetypeBrain';
-import { depenetrate, down, loseLeg, hitFlock } from './bodies';
+import { depenetrate, down, loseLeg } from './bodies';
 import { configureHumanBrain, updateHuman, SpeedTiers } from './humanBrain';
 import { rush, press, distraction, holding, PanicFlow } from './humanSearch';
 import { startSpecial, updateSpecial, playerPinned, playerSpeedScale } from './specials';
@@ -287,8 +287,6 @@ export class InfectedSystem {
   readonly active: EntitySnapshot[] = [];
   readonly pool: EntitySnapshot[] = [];
   readonly counters = { allocated: 0, reused: 0, released: 0 };
-  /** Authored perches (rooftop/ledge spawns) of the scenario. */
-  readonly perches: NonNullable<ScenarioDefinition['perches']>;
   /** Per tick: standing barricades, and the courier's party that can interrupt an authored approach. */
   readonly barricades: EntitySnapshot[] = [];
   readonly approachParty: EntitySnapshot[] = [];
@@ -317,7 +315,6 @@ export class InfectedSystem {
     mask: NavGrid['mask'] = null,
   ) {
     this.hearing = new Perception(world);
-    this.perches = definition.perches ?? [];
     installCharacterSeparation(world);
     installAgentMotion(world);
     validateInfected();
@@ -367,8 +364,6 @@ export class InfectedSystem {
       this.grids.setBlocker(event.id, event.wall, event.blocked);
       for (const entity of this.active) {
         dropPath(entity.infected!);
-        delete entity.infected!.birdMotion;
-        delete entity.infected!.birdVertical;
       }
     });
     this.world.events.on('noise', event => {
@@ -557,9 +552,6 @@ export class InfectedSystem {
 
   // ---- Public API (callers outside this folder)
   /** The director validates the same authored perch that spawn will use. */
-  perchFor(id: string, position: { x: number; z: number }, perched?: boolean): { x: number; z: number; y: number } | undefined {
-    return perchFor(this, id, position, perched);
-  }
   /** A conversion borrows the initialized record, then admits its existing
    * actor ID in Outbreak.rise; the temporary ID never needs a second position. */
   spawn(id: string, position: { x: number; y?: number; z: number }, opts: InfectedSpawn = {}, conversion = false): number {
@@ -613,7 +605,7 @@ export class InfectedSystem {
   }
   /**
    * Called by Damage on the hit that drops an infected to 0 HP. Returns the tick it gets up, or -1
-   * when it is dead for good (explosives, a lethal burn, a bursting bloater, a crow flock, an already settled corpse).
+   * when it is dead for good (explosives, a lethal burn, a bursting bloater, an already settled corpse).
    */
   down(e: EntitySnapshot, permanent: boolean): number {
     return down(this, e, permanent);
@@ -621,16 +613,6 @@ export class InfectedSystem {
   /** Gameplay conversion is independent of gore; renderer reads only the detached flag. */
   loseLeg(id: number, gore: 'Full' | 'Reduced' | 'Off'): void {
     return loseLeg(this, id, gore);
-  }
-  /** Individual blast/cone/ray bird damage, with survivors scattered for five seconds. */
-  hitFlock(
-    e: EntitySnapshot,
-    origin: { x: number; z: number },
-    direction: { x: number; z: number },
-    radius: number,
-    spread: number,
-  ): number {
-    return hitFlock(this, e, origin, direction, radius, spread);
   }
   playerSpeedScale(): number {
     return playerSpeedScale(this);

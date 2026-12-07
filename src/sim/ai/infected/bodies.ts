@@ -42,14 +42,14 @@ export function depenetrate(sys: BodiesContext, e: EntitySnapshot): void {
 }
 /**
  * Called by Damage on the hit that drops an infected to 0 HP. Returns the tick it gets up, or -1
- * when it is dead for good (explosives, a lethal burn, a bursting bloater, a crow flock, an already settled corpse).
+ * when it is dead for good (explosives, a lethal burn, a bursting bloater, an already settled corpse).
  * The down time is a deterministic per-entity draw (seed, id, knockdown count) that never consumes a shared stream.
  */
 export function down(sys: BodiesContext, e: EntitySnapshot, permanent: boolean): number {
   const b = e.infected!;
   if (b.specialAttack) cancelSpecial(sys, e.id);
   if (b.special === 'pin' || b.alphaType === 'leaper') releasePin(sys, e);
-  if (permanent || e.corpse || b.special === 'explode' || infectedTraits(e.archetype)?.flock) return (b.recoverAt = -1);
+  if (permanent || e.corpse || b.special === 'explode') return (b.recoverAt = -1);
   const [low, high] = infectedRecovery.downS;
   const u = new Rng(sys.world.seed, `infected-recover:${e.id}:${b.downs++}`).next();
   b.downedAt = sys.world.tick;
@@ -145,11 +145,6 @@ export function dead(sys: BodiesContext, e: EntitySnapshot): void {
       b.perched = false;
       e.transform.y = (sys.world.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
     }
-    if (infectedTraits(e.archetype)?.flock) {
-      for (let i = 0; i < 20; i++) if (b.birdAlive[i]) b.birdDeadMask = (b.birdDeadMask ?? 0) | (1 << i);
-      b.birds = 0;
-      b.birdAlive.fill(0);
-    }
     if (b.special === 'explode' && !worldFlag(sys.world, 'hostilesCalmed')) {
       b.attackId = sys.nextAttackId();
       b.until = sys.world.tick + 60;
@@ -209,39 +204,4 @@ export function loseLeg(sys: BodiesContext, id: number, gore: 'Full' | 'Reduced'
   e.infected.speed = 2;
   e.infected.special = 'grab';
   sys.world.events.emit({ type: 'infected.leg-lost', tick: sys.world.tick, sourceId: id, targetId: id });
-}
-/** Individual blast/cone/ray bird damage, with survivors scattered for five seconds. */
-export function hitFlock(
-  sys: BodiesContext,
-  e: EntitySnapshot,
-  origin: { x: number; z: number },
-  direction: { x: number; z: number },
-  radius: number,
-  spread: number,
-): number {
-  const b = e.infected!;
-  let killed = 0;
-  for (let i = 0; i < 20; i++)
-    if (b.birdAlive[i]) {
-      const dx = b.birdPositions[i * 3] - origin.x,
-        dz = b.birdPositions[i * 3 + 2] - origin.z,
-        distance = dHypot(dx, dz);
-      const along = dx * direction.x + dz * direction.z;
-      const inside =
-        spread === 0
-          ? along >= 0 && Math.abs(dx * direction.z - dz * direction.x) <= 0.2
-          : spread >= 360 || !distance || along / distance >= dCos((spread * Math.PI) / 360);
-      if (distance <= radius && inside) {
-        b.birdAlive[i] = 0;
-        b.birdDeadMask = (b.birdDeadMask ?? 0) | (1 << i);
-        killed++;
-        if (spread === 0) break;
-      }
-    }
-  b.birds -= killed;
-  if (b.birds > 0) {
-    b.state = 'scatter';
-    b.scatterUntil = sys.world.tick + 300;
-  }
-  return killed;
 }

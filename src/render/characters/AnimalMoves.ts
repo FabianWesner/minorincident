@@ -72,10 +72,10 @@ interface MoveInput {
 }
 export class AnimalMoves {
   private readonly input = {} as MoveInput;
-  private flockLandings: readonly { x: number; z: number }[] = [];
+  private herdLandings: readonly { x: number; z: number }[] = [];
   constructor(private readonly epochs: EpochClock = fixedEpoch) {}
   /** Authored landing points by arena slot; an empty list leaves flying actors at their simulated destination. */
-  setFlockLandings(points: readonly { x: number; z: number }[]): void { this.flockLandings = points; }
+  setHerdLandings(points: readonly { x: number; z: number }[]): void { this.herdLandings = points; }
   private readonly pose: AnimalPose = {
     crouch: 0,
     pitch: 0,
@@ -239,7 +239,7 @@ export class AnimalMoves {
       if (a.stage === 'telegraph') target = flamingoCruise + 0.9 * windup;
       else if (a.stage === 'active')
         target = flamingoCruise + 0.9 - (flamingoCruise + 0.5) * Math.sin(Math.PI * Math.min(1, travel * 1.05));
-      const pad = a.impactTick !== undefined && m.landingIndex !== undefined ? this.flockLandings[m.landingIndex] : undefined;
+      const pad = a.impactTick !== undefined && m.landingIndex !== undefined ? this.herdLandings[m.landingIndex] : undefined;
       if (a.impactTick !== undefined && pad) {
         target = flamingoCruise * Math.min(1, Math.hypot(e.transform.x - pad.x, e.transform.z - pad.z) / 3);
         // The lane impact happens before the return to the landing pad. Keep

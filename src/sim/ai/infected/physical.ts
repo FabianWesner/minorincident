@@ -1,5 +1,5 @@
 /**
- * Physical resolution of special moves: charges, leaps, grabs, throws and flock dives moving bodies and hitting
+ * Physical resolution of special moves: charges, leaps, grabs, throws and herd dives moving bodies and hitting
  * what they meet.
  * Context (`PhysicalContext`): world; plus what bodies.ts, routing.ts, specialLifecycle.ts need.
  */
@@ -8,7 +8,7 @@ import { storyProtected } from '../../targeting/storyProtection';
 import { infectedContactDistance } from '../CharacterSeparation';
 import { combatHeightReachable } from '../../targeting/height';
 import type { EntitySnapshot } from '../../world/types';
-import { steerFlockDive } from '../Flock';
+import { steerHerdDive } from '../HerdDive';
 import { place, type BodiesContext } from './bodies';
 import { specialHit, finishSpecial, cancelSpecial, type SpecialLifecycleContext } from './specialLifecycle';
 import { seek, type RoutingContext } from './routing';
@@ -249,8 +249,8 @@ function endTravel(sys: PhysicalContext, e: EntitySnapshot, a: SpecialAttack, t:
   }
   finishSpecial(sys, e.id);
 }
-/** Existing flock steering drives actual birds; one leader owns the flock hit set. */
-export function resolveFlockDive(sys: PhysicalContext, e: EntitySnapshot): void {
+/** Flamingo herd dive; one leader owns the shared attack. */
+export function resolveHerdDive(sys: PhysicalContext, e: EntitySnapshot): void {
   const a = e.infected!.specialAttack!,
     age = sys.world.tick - a.activeTick;
   const leader = sys.world.entities.get(a.leaderId ?? e.id),
@@ -266,15 +266,15 @@ export function resolveFlockDive(sys: PhysicalContext, e: EntitySnapshot): void 
     finishSpecial(sys, e.id);
     return;
   }
-  steerFlockDive(e, a.area, age, sys.world.tick, impactAge, a.members?.indexOf(e.id) ?? 0, sys.world.systems.combat!.query);
+  steerHerdDive(e, a.area, age, sys.world.tick, impactAge, a.members?.indexOf(e.id) ?? 0, sys.world.systems.combat!.query);
   place(sys, e);
   if (a.leaderId !== e.id || age < 24 || a.impactTick !== undefined) return;
-  const birds = (a.members ?? [])
+  const herd = (a.members ?? [])
     .map(id => sys.world.entities.get(id))
     .filter(member => member && member.health.current > 0 && member.infected?.specialAttack?.stage === 'active');
   if (
-    !birds.length ||
-    !birds.some(
+    !herd.length ||
+    !herd.some(
       member =>
         dHypot(member!.transform.x - a.area.x, member!.transform.z - a.area.z) <= 3 &&
         sys.world.systems.combat!.query.visible(member!.transform, a.area) &&
@@ -295,7 +295,7 @@ export function resolveFlockDive(sys: PhysicalContext, e: EntitySnapshot): void 
       dHypot(target.transform.x - a.area.x, target.transform.z - a.area.z) > 3 + 1e-8 ||
       !sys.world.systems.combat!.query.visible(a.area, target.transform) ||
       !physicalPropVisible(sys, a.area, target.transform) ||
-      !birds.some(
+      !herd.some(
         member =>
           sys.world.systems.combat!.query.visible(member!.transform, target.transform) &&
           physicalPropVisible(sys, member!.transform, target.transform),

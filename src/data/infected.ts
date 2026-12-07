@@ -44,10 +44,6 @@ export interface InfectedDef {
   barricadeFlat?: number;
   /** A directional riot shield (front-face cone from riotShieldResponse, glance chip and break). */
   riotShield?: true;
-  /** A flock of birds: weight and health per bird, hits resolve per bird, never recovers. */
-  flock?: true;
-  /** Ambusher: spawns hidden on the nearest authored perch. */
-  percher?: true;
   /** Ordinary infected: sprinter cadence and the least crowded regular model. */
   regular?: true;
   /** A nurse can revive it; a lost leg turns it into a crawler. */
@@ -101,7 +97,6 @@ const assetIds: Record<string, string> = {
   riot: 'inf.riot-cop',
   armored: 'inf.armored-football',
   dog: 'inf.dog',
-  cat: 'inf.cat-tabby',
 };
 function role(
   name: string,
@@ -221,8 +216,6 @@ function dogDef(): InfectedDef {
 }
 export const animalInfected: readonly InfectedDef[] = [
   dogDef(),
-  role('cat', 15, 6, 'cling', 0.2, 0.4, { percher: true, pawTracks: true }),
-  { ...role('crow', 20, 9, 'dive', 1, 0.6, { flock: true }), weight: 5 },
   {
     ...role('lion', 400, 7.5, 'pin', 0.6, 0.6, {
       vehicleBoarder: true,
@@ -292,10 +285,6 @@ export function infectedDef(id: string): InfectedDef {
   const def = infectedById.get(id);
   if (!def) throw new RangeError(`Unknown infected archetype: ${id}`);
   return def;
-}
-/** Population weight of one infected: a flock counts a quarter per bird. */
-export function populationWeight(archetype: string, birds: number): number {
-  return infectedTraits(archetype)?.flock ? birds * 0.25 : 1;
 }
 /** The archetype's data, or undefined for any other archetype (humans, dummies, props). */
 export function infectedTraits(archetype: string | undefined): InfectedDef | undefined {
@@ -418,7 +407,7 @@ export interface InfectedSpecialMoveDef {
   /** Reaction of a human it hits: knockback (m), stagger (s) and knockdown ticks (default 72; `playerKnockdownTicks` for the courier). */
   hit?: { knockback?: number; stagger?: number; knockdownTicks?: number; playerKnockdownTicks?: number };
   /** Resolved by its own resolver instead of the physical one. */
-  resolve?: 'flock' | 'human-grab';
+  resolve?: 'herd-dive' | 'human-grab';
   /** A thrown prop lobs in an arc at any target other than the courier. */
   lob?: true;
   /** Hits on the mover cancel it during the telegraph, or (bullets only) until its recovery (typed alphas only). */
@@ -585,7 +574,7 @@ const specialMoveTable = {
     close: { radius: 3, aim: 'at-target' },
     herd: { min: 3, limit: 8, shareArea: true },
     hit: { stagger: 0.6, knockdownTicks: 0 },
-    resolve: 'flock',
+    resolve: 'herd-dive',
   },
 } as const satisfies Record<string, InfectedSpecialMoveDef>;
 export type InfectedSpecialMove = keyof typeof specialMoveTable;

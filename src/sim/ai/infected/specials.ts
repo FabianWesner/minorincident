@@ -13,7 +13,7 @@ import type { EntitySnapshot } from '../../world/types';
 import { alphaTypes } from '../../../data/alphaTypes';
 import {
   resolvePhysical,
-  resolveFlockDive,
+  resolveHerdDive,
   resolveAlphaHumanGrab,
   physicalPropVisible,
   type PhysicalContext,
@@ -365,7 +365,7 @@ export function announceActiveSpecial(sys: SpecialsContext, e: EntitySnapshot): 
 }
 export function finishSpecialTick(sys: SpecialsContext, e: EntitySnapshot): boolean {
   const b = e.infected!, a = b.specialAttack!, tick = sys.world.tick, spec = infectedSpecialMoves[a.move];
-  if (a.stage === 'active' && spec.resolve === 'flock') resolveFlockDive(sys, e);
+  if (a.stage === 'active' && spec.resolve === 'herd-dive') resolveHerdDive(sys, e);
   if (a.stage === 'recovery' && tick >= a.recoveryUntil) {
     sys.world.events.emit({ type: 'infected.special', tick, sourceId: e.id, move: a.move, attackId: a.attackId, stage: 'expiry' });
     delete b.specialAttack;

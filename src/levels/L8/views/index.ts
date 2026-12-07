@@ -93,8 +93,8 @@ class ZooMissionUI implements LevelView {
 /** Author the flock's landing points once the shared crowd view is available. */
 function flamingoLandings(host: LevelViewHost): LevelView {
   const moves = host.crowd()?.animalMoves;
-  moves?.setFlockLandings(Array.from({ length: l8FlamingoLandingCount }, (_, slot) => l8FlamingoLanding(slot)));
-  return { dispose: () => moves?.setFlockLandings([]) };
+  moves?.setHerdLandings(Array.from({ length: l8FlamingoLandingCount }, (_, slot) => l8FlamingoLanding(slot)));
+  return { dispose: () => moves?.setHerdLandings([]) };
 }
 
 /** Hold the APC's driver marker until the group may board. */

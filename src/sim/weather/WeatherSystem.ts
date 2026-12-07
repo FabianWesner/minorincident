@@ -234,7 +234,7 @@ export class WeatherSystem {
         last.x = at.x;
         last.z = at.z;
         // perf-w6: the trail break needs neither foot class; the two pattern tests are memoized per string.
-        if (distance > 1 || e.riding !== undefined || e.infected?.vault || e.infected?.perched || infectedTraits(e.archetype)?.flock) {
+        if (distance > 1 || e.riding !== undefined || e.infected?.vault || e.infected?.perched) {
           last.distance = 0;
           continue;
         }

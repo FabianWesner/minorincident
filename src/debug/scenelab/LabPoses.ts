@@ -150,9 +150,9 @@ export class LabPoses {
       }
     }
   }
-  /** A crowd figure's drawn state, soles and joints (crows: every flock member's feet). */
-  figurePose(actor: LabActor, e: EntitySnapshot | undefined, frame: SampleFrame, pose: ActorPose): void {
-    const { figures, submittedFigures } = frame;
+  /** A crowd figure's drawn state, soles and joints. */
+  figurePose(actor: LabActor, _e: EntitySnapshot | undefined, frame: SampleFrame, pose: ActorPose): void {
+    const { figures } = frame;
     const f = figures.get(actor.entity);
     if (f) {
       pose.visible = f.drawn;
@@ -166,19 +166,6 @@ export class LabPoses {
           toe,
           yaw: footYaw(heel, toe),
         }));
-      if (e?.archetype === 'infected.crow')
-        pose.feet = submittedFigures
-          .filter(member => member.id === actor.entity)
-          .flatMap(member => {
-            const soles = member.soles;
-            return soles?.length
-              ? Array.from({ length: soles.length / 2 }, (_, i) => ({
-                  heel: soles[i * 2],
-                  toe: soles[i * 2 + 1],
-                  yaw: footYaw(soles[i * 2], soles[i * 2 + 1]),
-                }))
-              : member.feet.map(point => ({ heel: point, toe: point, yaw: 0 }));
-          });
     }
   }
   /** Fixed contact anchor used by the existing slide rule. Mesh depth is measured separately. A jointed leg's own paw
