@@ -8,10 +8,10 @@ test('supplier resolution rejects zero and multiple suppliers and delivers only 
   const prepare = vi.fn(layouts => layouts);
   const prepareWithAftermath = vi.fn(layouts => layouts);
   const supplier = { prepare: layouts => layouts, retires: () => false, shellAssets: [] } satisfies AftermathLayout;
-  const install = (count: number) => registerLevels(Object.fromEntries(levelIds.map((id, index) => [id, {
+  const install = (count: number) => registerLevels(Object.fromEntries(levelIds.map(id => [id, {
     id,
     hooks: { layout: { geometry: { prepare, ...(id === 'L7' ? { prepareWithAftermath } : {}) } } },
-    ...((count === 1 ? id === 'L5' : index < count) ? { aftermathLayout: supplier } : {}),
+    ...((count === 1 ? id === 'L5' : count > 1 && (id === 'L1' || id === 'L2')) ? { aftermathLayout: supplier } : {}),
   }])) as unknown as Parameters<typeof registerLevels>[0]);
   install(0);
   expect(declaredSupplier('aftermathLayout', 'L5')).toBeUndefined();

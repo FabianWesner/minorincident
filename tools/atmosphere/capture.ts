@@ -1,4 +1,5 @@
-import { levelAt, readLevelNumber } from '../../src/sim/level/level';
+import { declaredLevel as readLevelNumber } from '../../src/sim/level/levelRegistry';
+import { levelAt } from '../../src/sim/level/level';
 /** Game-camera campaign audit. Run after build, under tools/e2e-lock.sh with a private SCENE_PORT. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';

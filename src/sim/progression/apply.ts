@@ -6,6 +6,7 @@ import type { SimWorld } from '../root/SimWorld';
 import { gearTier, modifiers, powerScore, type CampaignSave } from './Campaign';
 import { restoreSelectedAction } from './selection';
 import { transactArsenal } from './arsenal';
+import { storedCampaign } from './levelNumberCodec';
 export { restoreSelectedAction } from './selection';
 /** Materialize once at a level/loadout boundary, never in a simulation/render tick. */
 function modifiedActions(save: CampaignSave): Record<string, ActionDef> {
@@ -52,7 +53,7 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
     snapshot() {
       return {
         pickups: [...this.pickups],
-        ...(this.campaign ? { campaign: structuredClone(this.campaign) } : {}),
+        ...(this.campaign ? { campaign: storedCampaign(structuredClone(this.campaign)) } : {}),
         ...(this.powerScore !== undefined ? { powerScore: this.powerScore } : {}),
       };
     },

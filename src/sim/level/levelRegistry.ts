@@ -4,7 +4,7 @@
  * loud error, never a silent fall-back to default behaviour.
  */
 import type { SandboxMissionId } from '../../core/ids';
-import { levelIds, levelNumber, writeLevelNumber, nextLevel, type LevelId, type CampaignOrder, type LevelPackage } from './level';
+import { levelIds, levelNumber, nextLevel, readLevelNumber, type LevelId, type CampaignOrder, type LevelPackage } from './level';
 import { dialogue } from '../../data/dialogue';
 import type { AnyTickFields } from '../../core/ticks';
 export let entityTickContributions: readonly AnyTickFields[] = [];
@@ -30,9 +30,9 @@ export function parseLevelId(id: unknown): LevelId {
 }
 
 /** Every registered level package (in level order). */
-export function levelPackages(): CampaignOrder<LevelPackage> {
+export function levelPackages(): CampaignOrder<readonly LevelPackage[]> {
   if (!packages) throw new Error('level registry not installed: import src/levels/install first');
-  return levelIds.map(id => packages![id]) as unknown as CampaignOrder<LevelPackage>;
+  return levelIds.map(id => packages![id]) as unknown as CampaignOrder<readonly LevelPackage[]>;
 }
 
 /** The package of a level id; undefined for any other scenario or mission id (fixtures, sandboxes). */
@@ -46,6 +46,9 @@ export function levelPackage<const Id extends LevelId>(id: Id | SandboxMissionId
 export function levelPackageOf(id: string | null | undefined): LevelPackage | undefined {
   return isLevelId(id) ? levelPackage(id) : undefined;
 }
+
+/** Resolve a stable stored campaign number through the registry's declared order. */
+export const declaredLevel = (value: unknown) => readLevelNumber(value);
 
 /** Navigation boundary for an untrusted or sandbox id. */
 export function nextLevelOf(id: string | null | undefined): LevelId | undefined {
@@ -65,10 +68,11 @@ export function declaredSupplier<K extends DeclaredMember>(member: K, reader: Le
   const seam = packageSeam ?? levelSeams.controllerContracts.LevelCampaign.memberOwners[member as CampaignMember];
   if (!('readingLevels' in seam)) throw new Error(`Missing declared readers for ${String(member)}`);
   const readers = seam.readingLevels as readonly (number | LevelId)[] | 'any';
-  if (readers !== 'any' && !readers.some(candidate => candidate === reader || candidate === writeLevelNumber(levelNumber(reader)))) return undefined;
+  if (readers !== 'any' && !readers.some(candidate => candidate === reader || typeof candidate === 'number' && declaredLevel(candidate) === levelNumber(reader))) return undefined;
   const suppliers = levelPackages().filter(candidate => (campaignMember ? candidate.campaign[member as keyof typeof candidate.campaign] : candidate[member as keyof LevelPackage]) !== undefined);
   if (suppliers.length !== 1) throw new Error(`Expected exactly one ${String(member)} supplier; found ${suppliers.length}`);
   const owners: readonly number[] = seam.levels;
-  if (!owners.includes(writeLevelNumber(levelNumber(suppliers[0].id)))) throw new Error(`Undeclared ${String(member)} supplier: ${suppliers[0].id}`);
-  return (campaignMember ? suppliers[0].campaign[member as keyof LevelPackage['campaign']] : suppliers[0][member as keyof LevelPackage]) as DeclaredValue<K>;
+  const supplier = suppliers[0]!;
+  if (!owners.some(owner => declaredLevel(owner) === levelNumber(supplier.id))) throw new Error(`Undeclared ${String(member)} supplier: ${supplier.id}`);
+  return (campaignMember ? supplier.campaign[member as keyof LevelPackage['campaign']] : supplier[member as keyof LevelPackage]) as DeclaredValue<K>;
 }
