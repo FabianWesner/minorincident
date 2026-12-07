@@ -169,7 +169,8 @@ function evaluateFollowerPaceRows({
       'stationary far-follower time upper bound',
       wait ?? null,
       `actual waiting ≤${globalTargets.followerPace.waitingShare * 100}%; a bound above ${globalTargets.followerPace.waitingShare * 100}% is inconclusive`,
-      waitVerdict.pass,
+      // The measurement is an upper bound: within the limit proves the row, above it stays inconclusive.
+      waitVerdict.pass === true ? true : undefined,
     );
   }
 }

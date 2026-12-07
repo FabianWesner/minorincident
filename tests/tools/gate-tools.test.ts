@@ -116,9 +116,26 @@ test('acceptance and threat use the same shared row verdicts for G-13, G-22, and
       acceptanceClauses.push({ id, clause, pass }),
     number: () => {},
   } as unknown as Parameters<typeof evaluateSharedRows>[0]);
+  const overLimit: { id: string; clause: string; pass: boolean | undefined }[] = [];
+  evaluateSharedRows({
+    receipt: { level: 'L1' },
+    observation: {
+      peakAlive: 0, markers: [], markerChanges: [], pickups: [], duplicatePickups: [],
+      corgi: { ids: [99], samples: 1, minimumHealthFraction: 1, targeted: 0, hit: 0 }, runOut: null,
+      initial: { racks: { LEFT: [], RIGHT: [] } }, final: { mission: {} },
+    },
+    threat: { phases, waves: [], followerWait: { escortTicks: 10, stationaryFarTicks: 5, upperBoundPercent: 50, arenaWaitTicks: 0, followers: [] } },
+    initial: { racks: { LEFT: [], RIGHT: [] } }, final: { mission: {} }, state: {}, competent: true,
+    phase: () => undefined,
+    add: (id: string, clause: string, _value: unknown, _target: string, pass: boolean | undefined) =>
+      overLimit.push({ id, clause, pass }),
+    number: () => {},
+  } as unknown as Parameters<typeof evaluateSharedRows>[0]);
+  expect(overLimit.find(row => row.clause.includes('upper bound'))?.pass, 'a bound above the limit is inconclusive, not a failure').toBeUndefined();
   const acceptancePace = acceptanceClauses.find(row => row.id === 'G-13' && row.clause.includes('each observed follower'));
   const threatPace = followerPaceVerdict([1, 2, 3].map(n => ({ seed: n, valid: true, companions: [99], phases })), { humanGroup: true });
   expect(acceptancePace?.pass).toBe(threatPace.pass);
+  expect(acceptanceClauses.find(row => row.clause.includes('upper bound'))?.pass).toBe(true);
   expect(threatPace.rows.find(row => row.id === 99)?.pass).toBe(true);
 });
 
