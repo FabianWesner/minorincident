@@ -2,7 +2,7 @@ import campaignEntries from './campaignEntries.json' with { type: 'json' };
 import { runtimeFieldSeams } from './runtimeFieldSeams';
 import crossLevelFields from './crossLevelFields.json' with { type: 'json' };
 import sceneReferences from './sceneReferences.json' with { type: 'json' };
-import { lastLevel, firstLevel, levelNumber, levelAt, type LevelNumber, type LevelId, type RegisteredLevelIds } from './level';
+import { lastLevel, levelIds, type LevelId, type RegisteredLevelIds } from './level';
 
 /** Resolve a numeric position written in the static seam catalogues, never a save value or runtime position. */
 type TuplePositions<T extends readonly unknown[], Count extends readonly unknown[] = []> = T extends readonly [unknown, ...infer Rest]
@@ -10,7 +10,7 @@ type TuplePositions<T extends readonly unknown[], Count extends readonly unknown
   : never;
 export type CatalogueLevel = TuplePositions<RegisteredLevelIds>;
 export function catalogueLevel(position: CatalogueLevel): LevelId {
-  const id = levelAt((position + levelNumber(firstLevel()) - 1) as LevelNumber);
+  const id = levelIds[position - 1];
   if (!id) throw new Error(`Unknown catalogue level: ${position}`);
   return id;
 }
@@ -265,7 +265,7 @@ export const levelSeams = {
     resetCampaignStoryForReplay: { file: 'src/sim/progression/Campaign.ts', function: 'resetCampaignStoryForReplay', policy: 'clear every package-owned level record before a replay starts', reason: 'Replay reset drops progress records owned by every campaign level.' },
     levelToolValues: { file: 'src/sim/level/levelTools.ts', function: 'levelToolValues', policy: 'collect the requested tool capability from every package in campaign order', reason: 'Campaign tooling exposes the tools each installed level package contributes.' },
     buildLevelPicker: { file: 'src/ui/GameUI.ts', function: 'buildLevels', policy: 'build one picker entry for every registered campaign package', reason: 'The level picker presents the authored title and replay action for every campaign level.' },
-    updateLevelPicker: { file: 'src/ui/GameUI.ts', function: 'show', policy: 'refresh lock and resume state for every registered picker entry', reason: 'The level picker reflects current campaign unlocks across every registered level.' },
+    updateLevelPicker: { file: 'src/ui/levelPicker.ts', function: 'refreshLevelPicker', policy: 'refresh lock and resume state for every registered picker entry', reason: 'The level picker reflects current campaign unlocks across every registered level.' },
   },
   vehiclePort: {
     owns: { levels: [8, 9], reason: 'L8 and L9 identify the transport owned by their mission.' },

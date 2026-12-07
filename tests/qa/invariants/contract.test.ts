@@ -1,4 +1,3 @@
-import { levelNumber } from '../../../src/sim/level/level';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 import { levelIds, levelsAfter } from '../../../src/sim/level/level';
@@ -488,7 +487,7 @@ describe('automatic regression invariants', () => {
     expect(violations, 'P1-114: objective routes and marker anchors must exist').toEqual([]);
     for (const level of levelsAfter('L1')) {
       const save = preset(`${level}-default`);
-      expect(save.unlockedLevel, `cold-load preset ${level}`).toBe(levelNumber(level));
+      expect(save.unlockedLevel, `cold-load preset ${level}`).toBe(level);
     }
   }, 300_000);
 

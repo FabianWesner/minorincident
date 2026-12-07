@@ -1,33 +1,25 @@
-import { levelNumber, nextLevelNumber, previousLevelNumber, noCompletedLevels, runtimeLevelNumber, type LevelId } from '../level/level';
+import { isAfter, isAtOrAfter, isLevelId, nextLevel, previousLevel, type LevelId } from '../level/level';
 import type { CampaignSave } from './Campaign';
 
 export type CampaignBoundary = 'before' | 'entering' | 'completed' | 'past';
-
-/** Read a campaign save or untrusted save record relative to one level's campaign boundary. */
 export function boundaryOf(saveOrRecord: unknown, ownId: LevelId): CampaignBoundary {
   if (!saveOrRecord || typeof saveOrRecord !== 'object') return 'before';
   const record = saveOrRecord as Record<string, unknown>;
-  const completed = runtimeLevelNumber(record.completedLevels);
-  const unlocked = runtimeLevelNumber(record.unlockedLevel);
-  const own = levelNumber(ownId);
-  if (completed === own) return 'completed';
-  if ((completed !== undefined && completed > own) || (unlocked !== undefined && unlocked > own)) return 'past';
-  if (unlocked === own || (completed === previousLevelNumber(own) && unlocked === previousLevelNumber(own))) return 'entering';
+  const completed = record.completedThrough;
+  const unlocked = record.unlockedLevel;
+  if (completed === ownId) return 'completed';
+  if ((isLevelId(completed) && isAfter(completed, ownId)) || (isLevelId(unlocked) && isAfter(unlocked, ownId))) return 'past';
+  if (unlocked === ownId || (completed === previousLevel(ownId) && unlocked === previousLevel(ownId))) return 'entering';
   return 'before';
 }
-
-/** Set campaign progress at the start of its own level, for a save or a raw migration record. */
 export function enterLevel(saveOrRecord: CampaignSave | Record<string, unknown>, ownId: LevelId): void {
-  const boundary = levelNumber(ownId);
-  saveOrRecord.completedLevels = previousLevelNumber(boundary);
-  saveOrRecord.unlockedLevel = boundary;
+  const record = saveOrRecord as Record<string, unknown>;
+  record.completedThrough = previousLevel(ownId) ?? null;
+  record.unlockedLevel = ownId;
 }
-
-/** Commit completion through the owning level and unlock its successor. */
 export function completeThrough(saveOrRecord: CampaignSave | Record<string, unknown>, ownId: LevelId): void {
-  const completed = levelNumber(ownId);
-  const current = runtimeLevelNumber(saveOrRecord.completedLevels) ?? noCompletedLevels;
-  const nextCompleted = current > completed ? current : completed;
-  saveOrRecord.completedLevels = nextCompleted;
-  saveOrRecord.unlockedLevel = nextLevelNumber(completed);
+  const record = saveOrRecord as Record<string, unknown>;
+  const current = record.completedThrough;
+  record.completedThrough = isLevelId(current) && isAtOrAfter(current, ownId) ? current : ownId;
+  record.unlockedLevel = nextLevel(ownId) ?? ownId;
 }

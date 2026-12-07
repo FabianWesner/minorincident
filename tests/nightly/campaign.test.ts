@@ -3,7 +3,7 @@ import { megaBuildingOverlap } from '../helpers/megaBuildingOverlap';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { arrivingSurvivors, newCampaign } from '../../src/sim/progression/Campaign';
-import { levelIds, levelNumber, nextLevelNumber, nextLevel } from '../../src/sim/level/level';
+import { levelIds, nextLevel } from '../../src/sim/level/level';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { validateSave } from '../../src/sim/progression/Save';
 import { runLevel, type LevelReport } from '../../tools/sim-runner/levels';
@@ -18,7 +18,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
   const out = 'test-results/nightly/campaign-seed-1.json';
   try {
     for (const level of levelIds) {
-      const n = levelNumber(level);
+      const n = level;
       const transport = structuredClone(save.transport);
       const abilities = save.ownedActions.filter(id => id.startsWith('ability.'));
       const racks = structuredClone(save.racks);
@@ -61,7 +61,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           expect(m.state.epilogue!.phase).toBe('done');
           expect(m.state.states['cure-released']).toBe(true);
           expect(l10PursuitOf(world)!.state.mode).toBe('dead');
-          expect(world.systems.progression!.campaign!.world?.infectionCleared?.level).toBe(10);
+          expect(world.systems.progression!.campaign!.world?.infectionCleared?.level).toBe('L10');
           expect(world.events.events().filter(e => e.type === 'level.completed' && e.id === 'L10')).toHaveLength(1);
         }
         completeCampaignLevel(save, level, result, world);
@@ -87,8 +87,8 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
       );
       expect(report.completed, JSON.stringify(report)).toBe(true);
       if (level === 'L10') expect(report.cureReleases).toBe(1);
-      expect(save.completedLevels).toBe(n);
-      expect(save.unlockedLevel).toBe(nextLevelNumber(n));
+      expect(save.completedThrough).toBe(n);
+      expect(save.unlockedLevel).toBe(nextLevel(n) ?? n);
       expect(save.pending).toBeUndefined();
       expect(validateSave(save)).toBe(true);
       if (level === 'L1') expect(save.world?.L1).toBeDefined();
@@ -112,7 +112,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
     expect(save.crossingHandover?.applied).toBe(true);
     expect(save.crossingHandover?.lostWeapons).toContain('weapon.rocket-launcher');
     expect(save.transport).toBeUndefined();
-    expect(save.completedLevels).toBe(10);
+    expect(save.completedThrough).toBe('L10');
     expect(nextLevel('L10')).toBeUndefined();
     expect(save.results!.L10.time).toBe(reports[9].time);
     expect(reports[9].regions).toHaveLength(7);

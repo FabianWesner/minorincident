@@ -1,4 +1,4 @@
-import { levelAt } from '../../src/sim/level/level';
+import { isLevelId } from '../../src/sim/level/level';
 import { diagnosticPackages } from './acceptance/levels/registry';
 // Decode every save in a directory at the CURRENT source and resume it natively (no browser).
 //   npx tsx tools/qa/r28-check-saves.ts <dir> [--no-resume] [--json out.json]
@@ -41,14 +41,14 @@ for (const f of files) {
   const save = r.save;
   Object.assign(row, {
     unlocked: save.unlockedLevel,
-    completed: save.completedLevels,
+    completed: save.completedThrough,
     ...Object.assign({}, ...diagnosticPackages().map(p => p.saveSummary(save))),
     levelResume: save.levelResume?.current.state.checkpoint,
     dropped: r.dropped,
   });
   if (!values['no-resume']) {
     try {
-      const level = levelAt(save.unlockedLevel);
+      const level = isLevelId(save.unlockedLevel) ? save.unlockedLevel : undefined;
       if (!level) throw new Error(`Invalid saved level: ${save.unlockedLevel}`);
       const world = await loadLevel(level, 1, save);
       try {

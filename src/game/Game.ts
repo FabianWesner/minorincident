@@ -10,7 +10,8 @@ import { GameUI } from '../ui/GameUI';
 import { debugFlagEnabled } from '../ui/debugFlag';
 import { CampaignUI } from '../ui/CampaignUI';
 import {
-  completePending, campaignStartLevel,
+  completePending,
+  campaignStartLevel,
   newCampaign,
   preset,
   type CampaignSave,
@@ -32,7 +33,7 @@ import { createViewQa } from '../debug/viewQa';
 import { AudioService } from '../audio/AudioService';
 // Adapted from folio-2025 by Bruno Simon (MIT).
 import { Matrix4 } from 'three';
-import { levelAt, levelNumber, nextLevel, type LevelId } from '../sim/level/level';
+import { isAfter, nextLevel, type LevelId } from '../sim/level/level';
 import { isLevelId, levelPackage, levelPackageOf, nextLevelOf } from '../sim/level/levelRegistry';
 import type { TelemetrySink } from '../telemetry/sink';
 import { InputSystem } from '../input/InputSystem';
@@ -199,7 +200,8 @@ export class Game {
         levelViews,
       ),
     );
-    this.ui = new GameUI(this, levelViews); this.view.attachHud(this.ui.hud);
+    this.ui = new GameUI(this, levelViews);
+    this.view.attachHud(this.ui.hud);
     this.transition = new LevelTransition(id => {
       void this.loadLevel(id).catch(() => {});
     });
@@ -281,7 +283,7 @@ export class Game {
     // While the player reads the menus, warm the HTTP cache with the level they will most likely start.
     // Load the likely new or continuing campaign behind the title; other levels only warm the HTTP cache.
     const first = campaignStartLevel(),
-      next = (saved.status === 'ok' && levelAt(saved.save.unlockedLevel)) || first;
+      next = (saved.status === 'ok' && saved.save.unlockedLevel) || first;
     if (!(__QA_HOOKS__ && this.params.get('test') === '1'))
       void this.audioLoad.then(() =>
         this.preloadForeground
@@ -649,7 +651,7 @@ export class Game {
   ): void {
     // Scene Lab / test setups are not player runs; the campaign handover's own setup (`record`) is, and a restart repeats it.
     this.levelStart =
-        !perf && !opts?.source && (!opts?.setup || opts.record) && isLevelId(id)
+      !perf && !opts?.source && (!opts?.setup || opts.record) && isLevelId(id)
         ? {
             id,
             seed: opts?.seed,
@@ -675,7 +677,7 @@ export class Game {
     this.campaign = newCampaign(character, Number(this.params.get('seed') ?? 1));
     this.campaign.settings = { ...this.audio.settings };
     this.saveCampaign();
-    await this.loadLevel(levelAt(this.campaign.unlockedLevel)!);
+    await this.loadLevel(this.campaign.unlockedLevel);
   }
   /** Late levels hand over directly: the next level when it exists, else the credits. */
   private async handOver(finished: LevelId): Promise<void> {
@@ -692,8 +694,7 @@ export class Game {
       this.saveCampaign();
     }
     // ?debug=1 starts locked levels from the level list (PO #76); the save's progress is not changed by it.
-    if (level && levelNumber(level) > save.unlockedLevel && !(__QA_HOOKS__ && debugFlagEnabled(this.params)))
-      throw new Error('Level is locked');
+    if (level && isAfter(level, save.unlockedLevel) && !(__QA_HOOKS__ && debugFlagEnabled(this.params))) throw new Error('Level is locked');
     const settings = {
       ...save.settings,
       quality:
@@ -708,8 +709,7 @@ export class Game {
     // Settings can save the previous live world: clear its resume only after those updates.
     // An explicit level is a whole-level restart; the menu's Resume action omits it.
     if (level !== undefined) resetCampaignStoryForReplay(this.campaign);
-    const target = level ?? levelAt(save.unlockedLevel);
-    if (!target) throw new RangeError(`Invalid campaign level ${save.unlockedLevel}`);
+    const target = level ?? save.unlockedLevel;
     await this.loadLevel(target);
     this.view.settings(settings);
   }
@@ -731,7 +731,7 @@ export class Game {
         liveCampaign &&
         !this.loading &&
         held &&
-        this.world.scenario === levelAt(this.campaign.unlockedLevel) &&
+        this.world.scenario === this.campaign.unlockedLevel &&
         (phase === 'playing' || phase === 'retry')
       ) {
         this.campaign.selectedAction = heldAction(held);

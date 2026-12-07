@@ -1,20 +1,19 @@
+import { completeThrough } from './campaignBoundary';
 import type { SimWorld } from '../root/SimWorld';
 import { missionStats, type MissionResult } from '../missions/types';
 import { levelPackage } from '../level/levelRegistry';
 import { autoRewards, carriedRackMax, isForwardCompletion, type CampaignSave } from './Campaign';
-import { nextLevelNumber, levelNumber, type LevelId } from '../level/level';
+import { type LevelId } from '../level/level';
 import { heldAction } from './selection';
 import { actionTraits } from '../../data/actions/catalog';
 
 /** Record the completed run before any result-screen navigation or level unload. Replays update aftermath without granting rewards again.
  *  The level's `campaign` decides what it records, how its racks are handed over and whether it grants rewards. */
 export function completeCampaignLevel(save: CampaignSave, level: LevelId, result: MissionResult, world: SimWorld): void {
-  const campaign = levelPackage(level)?.campaign,
-    n = levelNumber(level);
+  const campaign = levelPackage(level)?.campaign;
   campaign?.recordCompletion?.(save, result, world);
   if (isForwardCompletion(save, level)) {
-    if (result.escapedSurvivors !== undefined)
-      save.arrivingGroup = { from: level, survivors: structuredClone(result.escapedSurvivors) };
+    if (result.escapedSurvivors !== undefined) save.arrivingGroup = { from: level, survivors: structuredClone(result.escapedSurvivors) };
   }
   save.results ??= {};
   const stats: MissionResult = {
@@ -32,8 +31,7 @@ export function completeCampaignLevel(save: CampaignSave, level: LevelId, result
     return;
   }
   if (campaign?.directHandover) {
-    save.completedLevels = n;
-    save.unlockedLevel = save.unlockedLevel > n ? save.unlockedLevel : nextLevelNumber(n);
+    completeThrough(save, level);
     if (holding) carry(save, holding, !!campaign.exactRacks);
     campaign.handedOver?.(save);
     return;

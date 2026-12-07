@@ -1,4 +1,4 @@
-import { levelIds, levelNumber } from '../../src/sim/level/level';
+import { levelIds } from '../../src/sim/level/level';
 /** Architecture scanner regressions: defaults, imported objects, aliases, spreads, wrappers, and absent callbacks. */
 import { expect, test } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,13 @@ import {
 import { handRolledClaimSlots, typedPreparationEvents, typedPreparationEventClaims } from '../helpers/architecture/levelSeamClaimScanner';
 import { typedHostServiceCommands } from '../helpers/architecture/levelSeamViewScanner';
 import { typedInterfaceImplementers } from '../helpers/architecture/levelSeamContractScanner';
-import { typedLevelMethodCalls, typedLevelFieldWriters, typedHostMembers, typedLevelEvents, registrySearchViolations } from '../helpers/architecture/levelSeamSurfaceScanner';
+import {
+  typedLevelMethodCalls,
+  typedLevelFieldWriters,
+  typedHostMembers,
+  typedLevelEvents,
+  registrySearchViolations,
+} from '../helpers/architecture/levelSeamSurfaceScanner';
 import { ruleSentinels } from '../helpers/architecture/ruleSentinels';
 import { architectureProgram } from '../helpers/architecture/architectureProgram';
 import { forbiddenImportEdges, packageCycles, packageGraph, srcImportEdges } from '../helpers/architecture/packageGraph';
@@ -28,10 +34,12 @@ function fixture(run: (root: string, write: (path: string, text: string) => void
     writeFileSync(file, text);
   };
   try {
-    for (const id of levelIds) write(`src/levels/${id}/hooks.ts`, `export const level${levelNumber(id)}Hooks = {};`);
-    write('src/levels/registry.ts', levelIds.map(id =>
-      `import { level${levelNumber(id)}Hooks as ${id}Hooks } from './${id}/hooks';`).join('\n') +
-      `\nexport const levelPackages = { ${levelIds.map(id => `${id}: { hooks: ${id}Hooks }`).join(', ')} };`);
+    for (const id of levelIds) write(`src/levels/${id}/hooks.ts`, `export const level${id}Hooks = {};`);
+    write(
+      'src/levels/registry.ts',
+      levelIds.map(id => `import { level${id}Hooks as ${id}Hooks } from './${id}/hooks';`).join('\n') +
+        `\nexport const levelPackages = { ${levelIds.map(id => `${id}: { hooks: ${id}Hooks }`).join(', ')} };`,
+    );
     run(root, write);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -521,7 +529,7 @@ test('planted policy violations still fail the empty-guard contract for every sc
     write('src/sim/level/level.ts', `export interface LevelSimHooks { drive?(world: object, point: 'pose' | 'respawn'): boolean }`);
     write(
       'src/levels/L1/hooks.ts',
-      `export const level1Hooks = { drive(_world: object, point: 'pose' | 'respawn') { return point === 'respawn'; } };`,
+      `export const levelL1Hooks = { drive(_world: object, point: 'pose' | 'respawn') { return point === 'respawn'; } };`,
     );
     write(
       'src/sim/probe.ts',
@@ -644,10 +652,10 @@ test('hook counts follow imported aliases, local constants, spreads, and wrapper
       export const decoyHooks = { unregisteredBehavior() {} };
       import { strategy as imported } from '../parts';
       const local = { ...imported } as const;
-      export const level${levelNumber(id)}Hooks = { behavior: { ...local } } satisfies Record<string, unknown>;
+      export const level${id}Hooks = { behavior: { ...local } } satisfies Record<string, unknown>;
     `,
       );
-    write('src/levels/L1/hooks.ts', `export const level1Hooks = { behavior: { advance: undefined } };`);
+    write('src/levels/L1/hooks.ts', `export const levelL1Hooks = { behavior: { advance: undefined } };`);
     const implementations = levelHookImplementations(root);
     expect([...implementations.get('behavior.advance')!]).toEqual(['L2', 'L7']);
     expect(implementations.has('unregisteredBehavior')).toBe(false);
@@ -670,14 +678,14 @@ test('hook counts follow imported aliases, local constants, spreads, and wrapper
       import type { LevelSimHooks } from '../../sim/level/level';
       import { drive as imported } from '../parts';
       const local = { drive: imported };
-      export const level2Hooks: LevelSimHooks = { ...local };
+      export const levelL2Hooks: LevelSimHooks = { ...local };
     `,
     );
     write(
       'src/levels/L7/hooks.ts',
       `
       import type { LevelSimHooks } from '../../sim/level/level';
-      export const level7Hooks: LevelSimHooks = { drive(_world, renamed) {
+      export const levelL7Hooks: LevelSimHooks = { drive(_world, renamed) {
         switch (renamed) { case 'pose': return true; default: return false; }
       } };
     `,
@@ -686,14 +694,14 @@ test('hook counts follow imported aliases, local constants, spreads, and wrapper
       'src/levels/L3/hooks.ts',
       `
       import type { LevelSimHooks } from '../../sim/level/level';
-      export const level3Hooks: LevelSimHooks = { drive: () => false };
+      export const levelL3Hooks: LevelSimHooks = { drive: () => false };
     `,
     );
     write(
       'src/levels/L9/hooks.ts',
       `
       import type { LevelSimHooks } from '../../sim/level/level';
-      export const level9Hooks: LevelSimHooks = { drive: (_world, renamed) => renamed === null || renamed === undefined };
+      export const levelL9Hooks: LevelSimHooks = { drive: (_world, renamed) => renamed === null || renamed === undefined };
     `,
     );
     const values = new Map<string, Set<string>>();

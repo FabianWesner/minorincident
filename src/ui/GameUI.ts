@@ -1,12 +1,21 @@
+import { refreshLevelPicker } from './levelPicker';
+import { levelOrdinal } from './levelOrdinal';
 import type { LevelViewRegistry } from '../render/levelView';
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
 import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
-import { levelNumber, previousLevelNumber, type LevelId } from '../sim/level/level';
+import { previousLevel, type LevelId } from '../sim/level/level';
 import { isLevelId, levelPackages, nextLevelOf } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json' with { type: 'json' };
 import type { Game } from '../game/Game';
-import { campaignStartLevel, debugCampaign, newCampaign, resumableLevel, type CampaignSave, type Difficulty } from '../sim/progression/Campaign';
+import {
+  campaignStartLevel,
+  debugCampaign,
+  newCampaign,
+  resumableLevel,
+  type CampaignSave,
+  type Difficulty,
+} from '../sim/progression/Campaign';
 import { campaignLoadout } from '../sim/progression/apply';
 import { defaultBindings, type Action } from '../data/bindings';
 import { Hud } from './Hud';
@@ -48,7 +57,10 @@ export class GameUI {
   private readonly pauseButton = button('pause-button', 'Ⅱ Pause', () => this.pause());
   /** HUD Home button: one tap back to the initial menu; progress stays at the last checkpoint. */
   private readonly homeButton = homeButton('home-button', () => this.show('title'));
-  constructor(private readonly game: Game, levelViews: LevelViewRegistry = {}) {
+  constructor(
+    private readonly game: Game,
+    levelViews: LevelViewRegistry = {},
+  ) {
     this.debugInfoEnabled = debugFlagEnabled(game.params);
     this.debugEnabled = !!game.view.qa?.ui.unlockLevels;
     this.enabled = game.view.qa?.ui.fullUi ?? true;
@@ -65,7 +77,10 @@ export class GameUI {
   init(force = false): void {
     if (this.started) return;
     if (force) this.enabled = true;
-    if (!this.enabled) { this.hud.initCompact(); return; }
+    if (!this.enabled) {
+      this.hud.initCompact();
+      return;
+    }
     document.body.classList.add('full-ui');
     document.body.classList.toggle('debug-ui', !!this.game.view.qa?.ui.debugClass);
     document.body.classList.toggle('touch-ui', navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches);
@@ -169,14 +184,14 @@ export class GameUI {
     lockHint.className = 'lock-hint';
     lockHint.setAttribute('role', 'status');
     lockHint.hidden = true;
-    for (const level of levelPackages()) { if (!isLevelId(level.id)) continue;
+    for (const level of levelPackages()) {
       const id = level.id,
-        i = levelNumber(id);
+        i = levelOrdinal(id);
       const b = button(`level-${id}`, `${id} · ${level.title}`, () => {
         // Locked levels stay focusable (aria-disabled) so a tap or keyboard focus can explain why; activation is blocked.
         // Debug builds (?debug=1) keep the lock styling but let a click start the level anyway.
         if (b.getAttribute('aria-disabled') === 'true' && !this.debugEnabled) {
-          lockHint.textContent = `Complete Level ${previousLevelNumber(i)} first`;
+          lockHint.textContent = `Complete Level ${previousLevel(id)} first`;
           lockHint.hidden = false;
           return;
         }
@@ -184,7 +199,7 @@ export class GameUI {
       });
       b.addEventListener('focus', () => {
         if (b.getAttribute('aria-disabled') === 'true') {
-          lockHint.textContent = `Complete Level ${previousLevelNumber(i)} first`;
+          lockHint.textContent = `Complete Level ${previousLevel(id)} first`;
           lockHint.hidden = false;
         } else lockHint.hidden = true;
       });
@@ -550,35 +565,7 @@ export class GameUI {
     if (screen === 'title') {
       this.game.campaignUI.hide();
     }
-    if (screen === 'levels') {
-      const unlocked = this.game.campaign?.unlockedLevel ?? 1,
-        resume = resumeLevel(this.game.campaign);
-      this.root.querySelector<HTMLElement>('.lock-hint')!.hidden = true;
-      for (const level of levelPackages()) { if (!isLevelId(level.id)) continue;
-        const id = level.id,
-          i = levelNumber(id),
-          b = this.root.querySelector<HTMLButtonElement>(`[data-testid=level-${id}]`)!,
-          locked = i > unlocked;
-        if (locked) b.setAttribute('aria-disabled', 'true');
-        else b.removeAttribute('aria-disabled');
-        b.classList.toggle('is-locked', locked);
-        b.textContent = `${locked ? '🔒 ' : ''}${id} · ${level.title}`;
-        b.classList.toggle('is-recommended', i === unlocked);
-        if (!locked && id === resume) {
-          const tag = node('small', `level-resume-${id}`, 'Resume');
-          tag.className = 'resume-tag';
-          b.append(tag);
-        }
-        this.root.querySelector<HTMLButtonElement>(`[data-testid=level-restart-${id}]`)!.hidden = locked || id !== resume;
-        if (locked) {
-          b.title = `Complete Level ${previousLevelNumber(i)} first`;
-          b.setAttribute('aria-label', `Level ${i}, locked. Complete Level ${previousLevelNumber(i)} first`);
-        } else {
-          b.removeAttribute('title');
-          b.removeAttribute('aria-label');
-        }
-      }
-    }
+    if (screen === 'levels') refreshLevelPicker(this.root, this.game.campaign);
     if (screen === 'pause') {
       this.setRestartConfirm(false);
       this.screens.get('pause')!.querySelector('[data-testid=detail-pause]')!.textContent =
@@ -614,7 +601,7 @@ export class GameUI {
     if (!this.game.canRestartLevel) return;
     const id = this.game.world.systems.missions?.def.id ?? campaignStartLevel();
     this.root.querySelector('[data-testid=restart-confirm-text]')!.textContent =
-      `Restart Level ${isLevelId(id) ? levelNumber(id) : id}? Progress since the level start is lost.`;
+      `Restart Level ${isLevelId(id) ? levelOrdinal(id) : id}? Progress since the level start is lost.`;
     this.setRestartConfirm(true);
     this.root.querySelector<HTMLElement>('[data-testid=restart-confirm-cancel]')!.focus({ preventScroll: true });
   }
@@ -678,7 +665,10 @@ export class GameUI {
     this.pauseButton.style.visibility = '';
   }
   update(): void {
-    if (!this.enabled) { this.hud.updateCompact(); return; }
+    if (!this.enabled) {
+      this.hud.updateCompact();
+      return;
+    }
     const start = performance.now();
     const mission = this.game.world.systems.missions;
     if (mission?.state.phase !== this.missionPhase) {

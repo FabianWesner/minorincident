@@ -4,13 +4,13 @@ export function campaignEndingComplete(ending: {
   phase: string | null;
   creditsFinished: boolean;
   endingPhase: string | null;
-  completedLevels: number;
+  completedThrough: string | null;
 }): boolean {
   return (
     ending.level === 'L10' &&
     ending.phase === 'progression' &&
     ending.creditsFinished &&
     ending.endingPhase === 'done' &&
-    ending.completedLevels === 10
+    ending.completedThrough === 'L10'
   );
 }
