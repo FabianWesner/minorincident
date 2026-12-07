@@ -154,8 +154,6 @@ export const l4 = {
     waveScale: 1.67,
     /** Keep slots free for bites; downed infected retain their own slots until they recover. */
     headroom: 12,
-    /** Corpse-pile telemetry cells; bodies persist for the whole level (PO 10-14). */
-    heap: { },
     /** Seconds the streets keep emerging after the line break (collapse). */
     collapseWaveEveryS: 9,
     collapseWaveSize: 3,

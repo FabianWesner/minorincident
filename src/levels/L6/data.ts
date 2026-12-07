@@ -4,10 +4,8 @@ export const l6 = {
   shelter: 24,
   breach: {
     model: 'npc.civilian-man-a.aftermath',
-    first: [30, 40],
     firstCount: 4,
     secondCount: 5,
-    streamS: 10,
   },
   follow: {
     speed: 2.2,
@@ -15,7 +13,6 @@ export const l6 = {
     strayM: 15,
     regroupM: 10,
     strayDwellS: 2,
-    aheadM: 12,
     columnM: 25,
     gateGroupM: 8,
   },
@@ -59,7 +56,6 @@ export const l6InjuryLines = {
   treatment: 'That ankle is swollen. Keep the wrap tight; I will help you stand.',
   patient: 'It hurts to put weight on it. Please do not leave me behind.',
   retreat: 'Stay with the crowd. We keep moving together.',
-  straggler: 'My leg hurts, but I can keep up. Stay with the crowd!',
   rejoin: 'Lean on me. We will get you to the others.',
 };
 

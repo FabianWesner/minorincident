@@ -31,7 +31,6 @@ export const l2 = {
     forceDoorsS: 4,
     trapped: 30,
     releaseOverS: 11,
-    ambush: 24,
     /** Emergence points of the ambush (refuge doors 26-38 m from the front door, three directions >= 60 degrees apart). */
     // Numbers follow the D-GROVE door order (sorted by position); renumbered 2026-10-11 when the station returned (same three doors).
     ambushDoors: [
@@ -202,7 +201,7 @@ export const l2 = {
   },
   /** Section 5.5: the dense cluster on the Elm Street approach to the bridge and its two openings. */
   /** Home at the Elm/Larch junction: far enough (> 16 m) from the people behind the line that they never see them. */
-  cluster: { home: [48, 30] as P, count: 13, radiusM: 7, triggerM: 30 },
+  cluster: { home: [48, 30] as P, count: 13, triggerM: 30 },
   /** Section 5.6: the police bridge checkpoint at the east end of Elm Street. */
   /** Officers hold fire until the evacuee is this close to the gate (they do not clear the approach from the line). */
   checkpoint: {
