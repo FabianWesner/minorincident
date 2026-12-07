@@ -224,6 +224,8 @@ export class LevelNineDriving {
     derivePopulationPolicy(w);
     const civilians = w.systems.npcs!.civilians;
     const outbreak = (civilians.outbreak ??= new Outbreak(w, { refuges: [] }));
+    // Creating the outbreak installs its initial cap; Begin must retain that policy until the first route update.
+    l9Of(this.mission)!.populationCap = w.systems.infected!.population.levelCap;
     w.systems.infected!.configureHumanBrain(outbreak.humans);
     w.systems.npcs!.companion.forceSafe = true;
     if (s.prepared) {
