@@ -245,6 +245,7 @@ test('browser pool admission backs off under WindowServer pressure, keeps a one-
     [[true, false, null], false],
   ] as const)
     expect(seedVoteVerdict(votes.map((pass, i) => ({ seed: i + 1, valid: true, pass }))).pass).toBe(expected);
+  expect(seedVoteVerdict([{ seed: 1, valid: true, pass: true }, { seed: 3, valid: true, pass: false }]).pass).toBe(false);
   expect(
     seedVoteVerdict([
       { seed: 1, valid: true, pass: true },
