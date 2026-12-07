@@ -1,3 +1,4 @@
+import { seedVoteVerdict } from '../../targetPolicy';
 /**
  * L3-06 "≥ 2 at the army line" (PO 2026-11-07: the squad has a real chance; was "≤ 2" until then) over three seeds (fix66-a rule, shared by the qa:accept battery fixture, the qa:accept
  * native complete clause and the qa:threat criterion so all three give one verdict). One pushable bag shifts the squad's
@@ -22,7 +23,10 @@ export interface ArmyLineVerdict {
 }
 
 export function armyLineVerdict(seeds: ArmySeed[]): ArmyLineVerdict {
-  const valid = seeds.filter(s => s.valid && s.army !== null && s.army >= 0);
-  const within = valid.filter(s => s.army! >= armyLineMin).length;
-  return { seeds, measured: valid.length, within, pass: valid.length >= 2 ? within >= 2 : undefined };
+  const vote = seedVoteVerdict(seeds.map(row => ({
+    seed: row.seed,
+    valid: row.valid && row.army !== null && row.army >= 0,
+    pass: row.army === null ? null : row.army >= armyLineMin,
+  })));
+  return { seeds, measured: vote.measured, within: vote.within, pass: vote.pass };
 }

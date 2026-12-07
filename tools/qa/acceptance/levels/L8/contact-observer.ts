@@ -14,14 +14,18 @@ import { createContactProbe } from './contact-probe';
 const identity = provenance(undefined, 'L8'),
   rows = [];
 for (const tier of ['low', 'high'] as const)
-  for (const policy of ['complete', 'stationary'] as const) {
+  for (const policy of ['complete', 'stationary'] as const)
+   for (const seed of [1, 2, 3]) {
     const campaign = preset('L8-default');
     campaign.settings.quality = tier;
-    const control = JSON.parse(readFileSync(`${reportRoot}/receipts/L8-${tier}-${policy}.json`, 'utf8')) as NativeReceipt;
+    campaign.seed = seed;
+    const base = JSON.parse(readFileSync(`${reportRoot}/receipts/L8-${tier}-${policy}.json`, 'utf8')) as NativeReceipt;
+    const control = seed === 1 ? base : base.seedReceipts?.find(row => row.seed === seed);
+    assert.ok(control, `Missing canonical seed ${seed}`);
     assert.equal(control.sourceHash, identity.sourceHash);
     assert.equal(control.observerHash, identity.observerHash);
     let contact!: ReturnType<typeof createContactProbe>;
-    const run = await runLevel('L8', 'complete', 1, policy === 'stationary' ? 180 : undefined, 'auto', campaign, undefined, 0, {
+    const run = await runLevel('L8', 'complete', seed, policy === 'stationary' ? 180 : undefined, 'auto', campaign, undefined, 0, {
       quality: tier,
       passive: policy === 'stationary',
       beforeBegin: world => {
@@ -41,7 +45,7 @@ for (const tier of ['low', 'high'] as const)
     });
     const result = contact.result();
     assert.equal(result.nativeStateHash, control.nativeStateHash, 'additional observer must preserve the canonical final state');
-    rows.push({ tier, policy, run, ...result, controlIdentical: true });
+    rows.push({ tier, policy, seed, run, ...result, controlIdentical: true });
     console.log(tier, policy, { ...contact.counts(), controlIdentical: true });
   }
 atomicJson(process.env.FIX53_L8_OUT ?? 'docs/reports/fix53-c/L8-native-observation.json', {

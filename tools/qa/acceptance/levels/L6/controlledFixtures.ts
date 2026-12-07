@@ -1,3 +1,4 @@
+import { seedVoteVerdict } from '../../targetPolicy';
 import { edgeFixtures } from './edgeFixtures';
 /** Owns controlled fixture cases and their stable receipt clauses. */
 import { pickupApproachFixture, pickupApproachPass } from './pickup-approach-fixture';
@@ -21,12 +22,15 @@ export function fixtureTasks(context: FixtureContext): FixtureTasks {
   tasks['first-breach-arrivals'] = async () => {
     await fixture('actual first breach shelter-floor arrivals', async () => {
       const value = await l6Trajectories(tier);
+      const seeds = [value];
+      for (const seed of [2, 3]) seeds.push(await l6Trajectories(tier, seed));
+      const vote = seedVoteVerdict(seeds.map(row => ({ seed: row.seed, valid: true, pass: firstBreachPass(row) })));
       add(
         'L6-03',
         'actual first breach bang clock and six shelter-floor arrivals',
-        value,
+        { seeds, vote },
         'breach30–40s; bang≥1.5s before; at least3 of the 4 authored bodies reach the shelter floor (PO 2026-11-25 halved L6) before second breach; canonical control identical',
-        firstBreachPass(value),
+        vote.pass,
       );
     });
   };
