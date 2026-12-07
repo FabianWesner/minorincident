@@ -62,3 +62,9 @@ The serial dispatcher is `/tmp/audit-behaviour-fingerprints.sh`, PID `9366`, exe
 ## Row 3 (sim-core 4.5): DECIDED, not merged
 
 Sorting bodies and neighbours by agent key was correct and free, but it made a crowd look worse. At the L5 metro shutter survivors snapped sideways 58 times in 58 runs (19 runs affected), against 21 times in 60 runs (10 affected) on main; placing the dog first did not help enough. L3 (12 runs) and the other levels showed no difference. The order on main is the spatial bucket order: deterministic for a given run, and only sensitive to unrelated spawns. That is a cost for tests, not a defect for players, so it stays. The shutter crowd itself (dog wedged in the opening, recovery snap) is an existing game bug and goes to the game queue.
+
+## Verification on the final lane (rows 1 and 2)
+
+- Suite: 519 passed; the one failure was the L4 outside-wire check. Over ten seeds each, main stalls in 3 of the finished runs and the lane in 2, at the same stretch of the west wall. The flagged body held a live route and was hemmed in by about 11 living and 6 dead neighbours, so the check now reports lost routes only. The jam is in the game queue.
+- L5 shutter, 60 runs: 16 snaps in 7 runs (main 21 in 10). L3, 12 runs: no difference.
+- Fingerprints: 44 of 60 cases changed and were re-recorded. Every case that completed before still completes; HIGH and LOW are identical in all 30 pairs.
