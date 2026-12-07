@@ -125,5 +125,6 @@ B7 and the ranked moves of all three audits are covered by the rows above.
 ## Progress after the ledger
 
 - 1.6a (MAJOR) fixed 2026-12-07: `zoo/escape.ts` is the only owner of the L8 boarding line; the presentation shows it for the escape and depart steps. The test in `tests/engine/vehicles.test.ts` reads the text the player sees and fails on the old code.
-- B2 (MAJOR) and B1b: lane audit-qa. G-13 uses the median of human followers only (orchestrator decision).
+- B2 (MAJOR) and B1b fixed 2026-12-07 (lane audit-qa): follower pace and wait, announced cohorts and attack rates have one evaluator each in `tools/qa/accept`, used by both views; thresholds come from `targets.ts`. G-13 uses the median of human followers only (orchestrator decision). **No MAJOR row is open; 23 others are.**
+- Merge gate: the suite now includes `tests/tools`; three fingerprint-gate tests had been failing there unnoticed.
 - The other open rows follow as closed lists, one lane per area, after the lanes that are running now. No new review round.
