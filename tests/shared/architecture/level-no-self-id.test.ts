@@ -627,7 +627,7 @@ test('catalogue decoding and selection range validation retain their honest boun
 test('complete neutral tool fixture tables are allowed while partial level tables remain forbidden', async () => {
   const eslint = fixtureLint();
   const [complete] = await eslint.lintText(`const files = { L1: null, L2: 'a', L3: 'b', L4: 'c', L5: 'd', L6: 'e', L7: 'f', L8: 'g', L9: 'h', L10: 'i' };`, { filePath: 'tools/fixtureTable.ts' });
-  expect(complete.messages.filter(message => message.message.includes('Object keyed by level'))).toEqual([]);
+  expect(complete.messages.filter(message => message.ruleId === 'level/no-level-identity')).toEqual([]);
   const [partial] = await eslint.lintText(`const files = { L2: 'a' };`, { filePath: 'tools/fixtureTable.ts' });
   expect(partial.messages.some(message => message.message.includes('Object keyed by level'))).toBe(true);
 });

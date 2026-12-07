@@ -54,7 +54,7 @@ declare const levelNumberBrand: unique symbol;
 export type LevelNumber = number & { readonly [levelNumberBrand]: true };
 // Test-only campaign-position perturbation used by the permanent fingerprint gate.
 const testEnvironment = (globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }).process?.env;
-export const levelPositionOffset = Number(testEnvironment?.LEVEL_POSITION_OFFSET ?? 0);
+const levelPositionOffset = Number(testEnvironment?.LEVEL_POSITION_OFFSET ?? 0);
 export const levelOrderPadEnabled = testEnvironment?.LEVEL_ORDER_PAD === '1';
 /** The level after `id` in campaign order: undefined after the last level and for any id that is not a level. The one
  *  "next level" rule; the menus, the hand-over, prefetch and the progression screen all use it. */

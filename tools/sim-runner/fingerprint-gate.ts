@@ -1,4 +1,4 @@
-/** Runs both strict fingerprint halves in parallel with isolated evidence and explicit completion/exit status. */
+/** Runs campaign checks before parallel strict fingerprint halves, with isolated evidence and explicit exit status. */
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -55,7 +55,7 @@ function publish(): void {
 // including when an earlier run failed or a prerequisite prevented it from starting.
 publish();
 console.log(`[fingerprint-gate] running; evidence: ${out}/summary.json`);
-const jobs: Promise<void>[] = halves.map(async half => {
+const fingerprintJobs = (): Promise<void>[] => halves.map(async half => {
     const fd = openSync(half.log, 'wx');
     const code = await new Promise<number>(resolve => {
       const child = spawn(
@@ -78,7 +78,7 @@ const jobs: Promise<void>[] = halves.map(async half => {
     publish();
     console.log(`[fingerprint-gate] ${half.levels}: exit ${code}; ${half.log}`);
   });
-if (values['campaign-tests']) jobs.push((async () => {
+if (values['campaign-tests']) await (async () => {
   const { log } = summary.campaignTests!;
   const fd = openSync(log, 'wx');
   const code = await new Promise<number>(resolve => {
@@ -90,7 +90,7 @@ if (values['campaign-tests']) jobs.push((async () => {
       'tests/engine/campaign-preceding-entry.test.ts',
       'tests/shared/carried-save-artifact.test.ts',
       'tests/shared/campaign-boundary.test.ts',
-      '--maxWorkers=4',
+      '--maxWorkers=2',
     ], { env: childEnv, stdio: ['ignore', fd, fd] });
     closeSync(fd);
     child.once('error', error => { console.error(`[fingerprint-gate] campaign tests: ${error.message}`); resolve(127); });
@@ -99,8 +99,8 @@ if (values['campaign-tests']) jobs.push((async () => {
   summary.campaignTests!.exitCode = code;
   publish();
   console.log(`[fingerprint-gate] campaign/save tests: exit ${code}; ${log}`);
-})());
-await Promise.all(jobs);
+})();
+await Promise.all(fingerprintJobs());
 summary.status = 'complete';
 summary.finishedAt = new Date().toISOString();
 summary.ok = halves.every(half => half.exitCode === 0) && (summary.campaignTests?.exitCode ?? 0) === 0;

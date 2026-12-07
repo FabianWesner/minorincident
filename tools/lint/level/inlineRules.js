@@ -50,7 +50,9 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
             const completeTable = context.filename.replaceAll('\\', '/').includes('/tools/') &&
               node.parent.properties.every(property => property.value?.type === 'Literal' && (typeof property.value.value === 'string' || property.value.value === null)) &&
               registeredLevelIdValues.every(id => node.parent.properties.some(property => (property.key?.name ?? property.key?.value) === id));
-            if ((!node.computed || node.key.type === 'Literal') && levelKey(node.key) && !completeTable) report(node, `Object keyed by level '${node.key.name ?? node.key.value}'`);
+            if ((!node.computed || node.key.type === 'Literal') && levelKey(node.key)) {
+              if (!completeTable) report(node, `Object keyed by level '${node.key.name ?? node.key.value}'`);
+            }
             else if (memberName(node)) report(node, `Member named after a level '${node.key.name}'`);
           },
           MemberExpression: node =>
