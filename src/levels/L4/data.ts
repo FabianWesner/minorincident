@@ -361,6 +361,7 @@ export const l4 = {
   fuelTruck: l4FuelTruck,
   /** Beat 5-6: live damage and the collapse; the cellar marker appears at the line break. */
   collapse: {
+    emergenceExclusionM: 24,
     fires: 4,
     burningCars: 3,
     pendingPerTick: 3,

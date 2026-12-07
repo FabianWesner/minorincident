@@ -30,6 +30,7 @@ export const l3 = {
   armory: { interactS: 0.6, attackAfterS: 5, attackLatestS: 40, briefingAtS: 2 },
   /** Section 5.5: waves from three directions (river path, Boulevard, Oak Avenue); first-of fallback rule. */
   attack: {
+    emergence: { exclusionM: 25, pressureExclusionM: 15 },
     /** PO 2026-11-29 ("Amount of Zombies in L3 is too high. Let's cut by 50%."): every corridor count is halved
      * (residents, S1 budget/preload, horde, spills, pressure, finale packs); the station opening (waves, door share) and the live caps
      * stay (PO same day: "level three style is good, keep it as is" about the start; halving the waves left the yard fight harmless). */

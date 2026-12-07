@@ -460,7 +460,7 @@ export class LevelTwoRescue {
       const a = this.anchor(q.door);
       // Route corners use the director's normal 18 m exclusion: a courier waiting at the truck
       // is only 22 m from the first corner. The full silhouette must still be outside the frame.
-      const exclusionM = q.door.startsWith('l2-route-edge-') ? 18 : 25;
+      const exclusionM = q.door.startsWith('l2-route-edge-') ? l2.rescue.emergence.routeEdgeExclusionM : l2.rescue.emergence.exclusionM;
       if (!doorUsable(ai.director, a, p, exclusionM)) continue;
       const cluster = q.id === -2,
         id = emerge(this, q.door, q.home, q.home);

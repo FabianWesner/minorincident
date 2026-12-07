@@ -579,7 +579,7 @@ export class LevelThreeCollapse {
       // ten metres let a moving courier outrun its admitted pressure curve.
       if (q.id !== 0 || (yard && q.streetExtra) || (q.horde && p.x < l3.finale.startX) || closed.has(q.door)) continue;
       const a = this.anchor(q.door);
-      if (!doorUsable(ai.director, a, p, q.kind === 'pressure' ? 15 : 25)) {
+      if (!doorUsable(ai.director, a, p, q.kind === 'pressure' ? l3.attack.emergence.pressureExclusionM : l3.attack.emergence.exclusionM)) {
         closed.add(q.door);
         continue;
       }
