@@ -1,7 +1,16 @@
+import { levelOrdinal } from './levelOrdinal';
 import { nextLevel } from '../sim/level/level';
 import { isLevelId } from '../sim/level/levelRegistry';
 import type { Game } from '../game/Game';
-import { creditsSurvivors, revealCards, pickUpgrades, finishRewards, rackSize, powerScore, type CampaignSave } from '../sim/progression/Campaign';
+import {
+  creditsSurvivors,
+  revealCards,
+  pickUpgrades,
+  finishRewards,
+  rackSize,
+  powerScore,
+  type CampaignSave,
+} from '../sim/progression/Campaign';
 import { SAVE_ERROR, type SaveResult } from '../sim/progression/Save';
 import { upgrades } from '../data/upgrades';
 import { codeCredits, technologyCredits, toolchainCredits, originalCredit } from '../data/credits';
@@ -220,7 +229,7 @@ export class CampaignUI {
     if (p.phase === 'unlock') {
       this.screen('Well done, courier');
       const text = document.createElement('p');
-      text.textContent = `Level ${p.level} complete · Level ${save.unlockedLevel} unlocked · Racks ${rackSize(save.unlockedLevel)}/${rackSize(save.unlockedLevel)}`;
+      text.textContent = `Level ${levelOrdinal(p.level)} complete · Level ${levelOrdinal(save.unlockedLevel)} unlocked · Racks ${rackSize(save.unlockedLevel)}/${rackSize(save.unlockedLevel)}`;
       this.content.append(text);
       {
         const unlocked = document.createElement('p');

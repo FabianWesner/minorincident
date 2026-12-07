@@ -54,7 +54,7 @@ try {
       a.campaign.restore(s);
       a.campaign.save();
       const x = a.campaign.state()!;
-      return { character: x.character, unlocked: x.unlockedLevel, completed: x.completedLevels, racks: x.racks, owned: x.ownedActions };
+      return { character: x.character, unlocked: x.unlockedLevel, completed: x.completedThrough, racks: x.racks, owned: x.ownedActions };
     },
     playtestSave(save, heroine as typeof save.character, kind === 'fists' ? 'fists' : 'weapons'),
   );

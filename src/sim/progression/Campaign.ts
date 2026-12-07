@@ -1,13 +1,13 @@
 import { Rng } from '../../core/Rng';
 import { catalog } from '../../data/actions/catalog';
 import { armedEntryRack } from '../../data/armedEntryRack';
-import { isUpgradeFamily, upgrades, type Modifiers, type UpgradeDef, type UpgradeFamily, type UpgradePrerequisite } from '../../data/upgrades';
+import { upgrades, type Modifiers, type UpgradeDef, type UpgradeFamily, type UpgradePrerequisite } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import { declaredSupplier, declaredReaders, parseLevelId, isLevelId, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
-import { levelAt, levelNumber, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
+import { declaredSupplier, declaredReaders, parseLevelId, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
+import { firstLevel, previousLevel, isAfter, type LevelId } from '../level/level';
 import { levelSeams } from '../level/seams';
-import { stableLevelKey } from './levelNumberCodec';
-import { boundaryOf } from './campaignBoundary';
+import { storedLevel } from './levelNumberCodec';
+import { boundaryOf, completeThrough, unlockedAfter } from './campaignBoundary';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -43,9 +43,9 @@ export interface CampaignSave extends CampaignLevelRecords {
   version: 3;
   seed: number;
   character: SurvivorVariant;
-  /** Campaign progress as level numbers (`levelAt` / `levelNumber`): the furthest unlocked level and how many are done. */
-  unlockedLevel: LevelNumber;
-  completedLevels: LevelNumber;
+  /** Furthest unlocked level and the last completed level; null before the first completion. */
+  unlockedLevel: LevelId;
+  completedThrough: LevelId | null;
   /** s178 difficulty of this campaign; absent (older saves) = 'simple'. */
   difficulty?: Difficulty;
   ownedActions: string[];
@@ -56,7 +56,7 @@ export interface CampaignSave extends CampaignLevelRecords {
   selectedAction?: string;
   /** Survivor group recorded on forward completion and preserved when an earlier level is replayed. */
   arrivingGroup?: {
-    /** Provenance retained for save diagnostics; on replays `from` may be later than `completedLevels`. */
+    /** Provenance retained for save diagnostics; on replays `from` may be later than `completedThrough`. */
     from: LevelId;
     survivors: EntitySnapshot[];
   };
@@ -73,9 +73,9 @@ export interface CampaignSave extends CampaignLevelRecords {
   /** E31: the same unarmed APC and its complete living roster, retained across handover/save. */
   transport?: import('../vehicles/types').VehicleTransfer;
   results?: Record<string, import('../missions/types').MissionResult>;
-  pending?: { level: LevelNumber; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
+  pending?: { level: LevelId; cards: string[]; phase: 'unlock' | 'cards' | 'racks' };
   /** Campaign world-state continuity: what this run's left behind in the town (src/sim/district/continuity.ts). */
-  world?: CampaignWorldRecords & { infectionCleared?: { level: LevelNumber; releasedAt: number; epilogueSeen?: boolean } };
+  world?: CampaignWorldRecords & { infectionCleared?: { level: LevelId; releasedAt: number; epilogueSeen?: boolean } };
 }
 /** Entity IDs a level must keep free while it spawns its own cast: a level that restores the transport (APC + occupants) only after
  * the crossing's props and lamps exist, so a dressed district would otherwise hand out the incoming IDs first. */
@@ -95,8 +95,8 @@ export function newCampaign(character: SurvivorVariant = 'female', seed = 1): Ca
     version: 3,
     seed,
     character,
-    unlockedLevel: levelNumber(firstLevel()),
-    completedLevels: noCompletedLevels,
+    unlockedLevel: firstLevel(),
+    completedThrough: null,
     ownedActions: ['weapon.fists', 'weapon.kick'],
     upgrades: [],
     racks: { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
@@ -106,11 +106,11 @@ export function newCampaign(character: SurvivorVariant = 'female', seed = 1): Ca
 }
 /** The level where a new campaign starts. */
 export function campaignStartLevel(): LevelId {
-  return levelAt(newCampaign().unlockedLevel)!;
+  return newCampaign().unlockedLevel;
 }
 /** Exact successor relation, including replay after the finale. */
-export function isForwardCompletion(save: Pick<CampaignSave, 'completedLevels'>, ownId: LevelId): boolean {
-  return save.completedLevels === previousLevelNumber(levelNumber(ownId));
+export function isForwardCompletion(save: Pick<CampaignSave, 'completedThrough'>, ownId: LevelId): boolean {
+  return save.completedThrough === (previousLevel(ownId) ?? null);
 }
 
 /** A fresh QA or debug start at the requested level, using the level package's own campaign policy. */
@@ -132,8 +132,8 @@ export function adoptLiveArsenal(save: CampaignSave, live: CampaignSave): void {
   save.racks = structuredClone(live.racks);
 }
 /** Racks per side at level `level` (its package's `campaign.rackSize`). */
-export function rackSize(level: LevelNumber): number {
-  const pkg = levelPackage(levelAt(level));
+export function rackSize(level: LevelId): number {
+  const pkg = levelPackage(level);
   if (!pkg) throw new RangeError(`Invalid campaign level ${level}`);
   return pkg.campaign.rackSize;
 }
@@ -149,13 +149,16 @@ export function validRacks(save: CampaignSave, racks: CampaignSave['racks'], lev
       r.every(id => save.ownedActions.includes(id)),
   );
 }
-export function meetsPrerequisite(save: Pick<CampaignSave, 'pending' | 'completedLevels' | 'upgrades' | 'ownedActions'>, id: UpgradePrerequisite): boolean {
-  if (typeof id !== 'string') return id.kind === 'family' && isUpgradeFamily(id.family) && upgradeFamilyUnlocked(save, id.family);
+export function meetsPrerequisite(
+  save: Pick<CampaignSave, 'pending' | 'completedThrough' | 'upgrades' | 'ownedActions'>,
+  id: UpgradePrerequisite,
+): boolean {
+  if (typeof id !== 'string') return id.kind === 'family' && upgradeFamilyUnlocked(save, id.family);
   return save.upgrades.includes(id) || save.ownedActions.includes(id);
 }
 /** A family is available unless a level declares it locked until that level's completion (`campaign.unlocksUpgradeFamilies`). */
-export function upgradeFamilyUnlocked(save: Pick<CampaignSave, 'pending' | 'completedLevels'>, family: UpgradeFamily): boolean {
-  const progress = { completedLevels: save.pending?.level ?? save.completedLevels };
+export function upgradeFamilyUnlocked(save: Pick<CampaignSave, 'pending' | 'completedThrough'>, family: UpgradeFamily): boolean {
+  const progress = { completedThrough: save.pending?.level ?? save.completedThrough };
   return levelPackages().every(pkg => !pkg.campaign.unlocksUpgradeFamilies?.includes(family) || boundaryOf(progress, pkg.id) !== 'before');
 }
 export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
@@ -167,8 +170,11 @@ export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
   );
 }
 /** Save-seeded weighted sampling without replacement, isolated from combat RNG. */
-export function offer(save: CampaignSave, level: LevelNumber = nextLevelNumber(save.completedLevels)): string[] {
-  const rng = new Rng(save.seed, `upgrade-offer-${stableLevelKey(level)}`),
+export function offer(
+  save: CampaignSave,
+  level: LevelId = unlockedAfter(save.completedThrough),
+): string[] {
+  const rng = new Rng(save.seed, `upgrade-offer-${storedLevel(level)}`),
     pool = Object.values(upgrades).filter(d => eligible(save, d)),
     cards: string[] = [];
   while (cards.length < 3) {
@@ -232,17 +238,16 @@ export function gearTier(save: CampaignSave): GearTier {
   const score = powerScore(lost ? { ...save, ownedActions: [...new Set([...save.ownedActions, ...lost])] } : save);
   return score < 240 ? 0 : score < 400 ? 1 : score < 500 ? 2 : score < 640 ? 3 : 4;
 }
-/** The level numbers whose first completion runs the shared reward flow: the levels without a direct hand-over. */
-export function rewardLevels(): LevelNumber[] {
-  return levelPackages().flatMap(p => !isLevelId(p.id) || p.campaign.directHandover ? [] : [levelNumber(p.id)]);
+/** The level ids whose first completion runs the shared reward flow: the levels without a direct hand-over. */
+export function rewardLevels(): LevelId[] {
+  return levelPackages().flatMap(p => (p.campaign.directHandover ? [] : [p.id]));
 }
 export function beginRewards(save: CampaignSave, level: LevelId): void {
-  const n = levelNumber(level),
-    campaign = levelPackage(level)!.campaign;
+  const campaign = levelPackage(level)!.campaign;
   if (save.pending || !isForwardCompletion(save, level) || campaign.directHandover) throw new Error('Rewards unavailable');
   for (const id of campaign.unlocks ?? []) if (!save.ownedActions.includes(id)) save.ownedActions.push(id);
-  save.unlockedLevel = save.unlockedLevel > n ? save.unlockedLevel : nextLevelNumber(n);
-  save.pending = { level: n, cards: [], phase: 'unlock' };
+  save.unlockedLevel = isAfter(save.unlockedLevel, level) ? save.unlockedLevel : unlockedAfter(level);
+  save.pending = { level, cards: [], phase: 'unlock' };
 }
 export function revealCards(save: CampaignSave): void {
   if (!save.pending || save.pending.phase !== 'unlock') {
@@ -266,7 +271,7 @@ export function pickUpgrades(save: CampaignSave, picks: string[]): void {
     const grant = upgrades[id].grant;
     if (grant) save.ownedActions.push(grant);
   }
-  save.completedLevels = p.level;
+  save.completedThrough = p.level;
   p.phase = 'racks';
 }
 export function finishRewards(save: CampaignSave, racks: CampaignSave['racks']): void {
@@ -306,7 +311,7 @@ export function preset(name: ProgressionPreset, previous?: CampaignSave | null):
 /** Campaign history for a standalone entry, before the preceding transition.
  * Callers name their own entry; campaign order resolves the giving package. */
 export function precedingCampaignEntry(entry: LevelId, applyExit = false): CampaignSave {
-  const from = levelAt(previousLevelNumber(levelNumber(entry)));
+  const from = previousLevel(entry);
   if (!from) throw new Error('Campaign entry has no preceding level');
   const save = startCampaign(from);
   if (applyExit) levelPackage(from)?.campaign.handedOver?.(save);
@@ -332,7 +337,6 @@ export function rewardedRunBefore(entry: LevelId, pickupTiming: 'none' | 'before
   const save = newCampaign();
   let routePickup: string | undefined;
   for (const pkg of levelPackages()) {
-    if (!isLevelId(pkg.id)) continue;
     if (pkg.id === entry) break;
     const optionalPickup = pkg.campaign.optionalPickup;
     if (pickupTiming === 'after' && optionalPickup) routePickup = optionalPickup;
@@ -341,8 +345,7 @@ export function rewardedRunBefore(entry: LevelId, pickupTiming: 'none' | 'before
     }
     if (!pkg.campaign.directHandover) autoRewards(save, pkg.id);
     else {
-      save.completedLevels = levelNumber(pkg.id);
-      save.unlockedLevel = nextLevelNumber(save.completedLevels);
+      completeThrough(save, pkg.id);
     }
   }
   if (pickupTiming === 'after' && routePickup && !save.ownedActions.some(id => catalog[id]?.requiredArsenal)) {
@@ -361,10 +364,7 @@ export function armedRunBefore(entry: LevelId): CampaignSave {
 }
 
 /** Preset building block: keep the previous level's escaped group from `previous` when it has one. */
-export function keepArrivingGroup(
-  save: CampaignSave,
-  previous: CampaignSave | null | undefined,
-): void {
+export function keepArrivingGroup(save: CampaignSave, previous: CampaignSave | null | undefined): void {
   if (!previous) return;
   if (previous.arrivingGroup !== undefined) save.arrivingGroup = structuredClone(previous.arrivingGroup);
 }

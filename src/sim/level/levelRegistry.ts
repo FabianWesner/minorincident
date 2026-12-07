@@ -10,18 +10,8 @@ import type { AnyTickFields } from '../../core/ticks';
 export let entityTickContributions: readonly AnyTickFields[] = [];
 import { registerBarricadeTraits } from '../../data/barricades';
 import { levelSeams } from './seams';
-import { defaultLevelRules } from './levelRules';
 
 let packages: Readonly<Record<LevelId, LevelPackage>> | null = null;
-const orderPadPackage = {
-  id: 'LEVEL_ORDER_PAD',
-  title: '',
-  rules: defaultLevelRules,
-  mission: () => { throw new Error('The inert level-order pad cannot be played'); },
-  createController: () => null,
-  campaign: {},
-} as unknown as LevelPackage;
-
 export function registerLevels(all: Readonly<{ [Id in LevelId]: LevelPackage<Id> }>): void {
   packages = all;
   entityTickContributions = levelPackages().map(pkg => pkg.entityTicks ?? {});
@@ -39,7 +29,7 @@ export function parseLevelId(id: unknown): LevelId {
 /** Every registered level package (in level order). */
 export function levelPackages(): CampaignOrder<readonly LevelPackage[]> {
   if (!packages) throw new Error('level registry not installed: import src/levels/install first');
-  return levelIds.map(id => isLevelId(id) ? packages![id] : orderPadPackage) as unknown as CampaignOrder<readonly LevelPackage[]>;
+  return levelIds.map(id => packages![id]) as unknown as CampaignOrder<readonly LevelPackage[]>;
 }
 
 /** The package of a level id; undefined for any other scenario or mission id (fixtures, sandboxes). */
@@ -60,8 +50,16 @@ export function nextLevelOf(id: string | null | undefined): LevelId | undefined 
 }
 
 /** Resolve a declared single-supplier package member for one of its declared readers. */
-type CampaignMember = { [K in keyof typeof levelSeams.controllerContracts.LevelCampaign.memberOwners]: typeof levelSeams.controllerContracts.LevelCampaign.memberOwners[K] extends { readingLevels: unknown } ? K : never }[keyof typeof levelSeams.controllerContracts.LevelCampaign.memberOwners];
-type PackageMember = { [K in keyof typeof levelSeams.packageMembers]: typeof levelSeams.packageMembers[K] extends { readingLevels: unknown } ? K : never }[keyof typeof levelSeams.packageMembers];
+type CampaignMember = {
+  [K in keyof typeof levelSeams.controllerContracts.LevelCampaign.memberOwners]: (typeof levelSeams.controllerContracts.LevelCampaign.memberOwners)[K] extends {
+    readingLevels: unknown;
+  }
+    ? K
+    : never;
+}[keyof typeof levelSeams.controllerContracts.LevelCampaign.memberOwners];
+type PackageMember = {
+  [K in keyof typeof levelSeams.packageMembers]: (typeof levelSeams.packageMembers)[K] extends { readingLevels: unknown } ? K : never;
+}[keyof typeof levelSeams.packageMembers];
 type DeclaredMember = PackageMember | CampaignMember;
 type DeclaredValue<K extends DeclaredMember> = K extends CampaignMember
   ? LevelPackage['campaign'][K & keyof LevelPackage['campaign']]

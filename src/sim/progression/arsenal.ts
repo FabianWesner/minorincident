@@ -1,7 +1,7 @@
 import { levelPackage } from '../level/levelRegistry';
 import { byWeaponKey } from '../../data/weaponSlots';
 import { catalog } from '../../data/actions/catalog';
-import { levelAt, type LevelId } from '../level/level';
+import { type LevelId } from '../level/level';
 import type { SimWorld } from '../root/SimWorld';
 
 /** A level's rack weapon set, ordered by number key: its start racks plus its authored pickups (the HUD's fixed slots);
@@ -13,7 +13,11 @@ export function levelRackWeapons(level: LevelId | null | undefined): readonly st
 
 /** Apply an arsenal grant/removal before the mission captures its checkpoint. */
 export function transactArsenal(world: SimWorld, add: string[], remove: string[]): void {
-  if ([...add, ...remove].some(id => !catalog[id]) || add.some(id => remove.includes(id)) || remove.some(id => catalog[id]?.requiredArsenal))
+  if (
+    [...add, ...remove].some(id => !catalog[id]) ||
+    add.some(id => remove.includes(id)) ||
+    remove.some(id => catalog[id]?.requiredArsenal)
+  )
     throw new Error('Invalid arsenal transaction');
   const save = world.systems.progression?.campaign;
   if (!save || !world.systems.combat) throw new Error('Arsenal transaction needs campaign progression and combat');
@@ -22,7 +26,7 @@ export function transactArsenal(world: SimWorld, add: string[], remove: string[]
     acquired = add.filter(id => !save.ownedActions.includes(id)),
     owned = [...new Set([...save.ownedActions.filter(id => !remove.includes(id)), ...add])],
     racks = structuredClone(save.racks),
-    pkg = levelPackage(levelAt(save.unlockedLevel));
+    pkg = levelPackage(save.unlockedLevel);
   if (!pkg) throw new RangeError(`Invalid campaign level ${save.unlockedLevel}`);
   const size = pkg.campaign.rackSize;
   for (const side of ['LEFT', 'RIGHT'] as const)
@@ -42,6 +46,13 @@ export function transactArsenal(world: SimWorld, add: string[], remove: string[]
     world.systems.combat.runner.loadout.state[side].index = racks[side].indexOf(equipped);
   }
   for (const actionId of acquired)
-    world.events.emit({ type: 'pickup.collected', tick: world.tick, sourceId: 1, pickupId: 0,
-      side: catalog[actionId].category === 'melee' ? 'LEFT' : 'RIGHT', actionId, replaced: null });
+    world.events.emit({
+      type: 'pickup.collected',
+      tick: world.tick,
+      sourceId: 1,
+      pickupId: 0,
+      side: catalog[actionId].category === 'melee' ? 'LEFT' : 'RIGHT',
+      actionId,
+      replaced: null,
+    });
 }

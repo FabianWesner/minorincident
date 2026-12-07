@@ -254,7 +254,7 @@ export const levelSeams = {
     resetCampaignStoryForReplay: { file: 'src/sim/progression/Campaign.ts', function: 'resetCampaignStoryForReplay', policy: 'clear every package-owned level record before a replay starts', reason: 'Replay reset drops progress records owned by every campaign level.' },
     levelToolValues: { file: 'src/sim/level/levelTools.ts', function: 'levelToolValues', policy: 'collect the requested tool capability from every package in campaign order', reason: 'Campaign tooling exposes the tools each installed level package contributes.' },
     buildLevelPicker: { file: 'src/ui/GameUI.ts', function: 'buildLevels', policy: 'build one picker entry for every registered campaign package', reason: 'The level picker presents the authored title and replay action for every campaign level.' },
-    updateLevelPicker: { file: 'src/ui/GameUI.ts', function: 'show', policy: 'refresh lock and resume state for every registered picker entry', reason: 'The level picker reflects current campaign unlocks across every registered level.' },
+    updateLevelPicker: { file: 'src/ui/levelPicker.ts', function: 'refreshLevelPicker', policy: 'refresh lock and resume state for every registered picker entry', reason: 'The level picker reflects current campaign unlocks across every registered level.' },
   },
   vehiclePort: {
     owns: { levels: ['L8', 'L9'], reason: 'L8 and L9 identify the transport owned by their mission.' },

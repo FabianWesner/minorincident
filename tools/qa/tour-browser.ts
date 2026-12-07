@@ -74,7 +74,7 @@ export async function prepareStop(
     ...(Object.assign({}, ...policies.map(p => p.proof({ a, g, stop, state }))) as TourProofFields),
     campaign: {
       unlocked: a.campaign.state()?.unlockedLevel,
-      completed: a.campaign.state()?.completedLevels,
+      completed: a.campaign.state()?.completedThrough,
       character: a.campaign.state()?.character,
     },
     player: a.getState().player?.transform,
