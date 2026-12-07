@@ -177,8 +177,6 @@ export interface LevelRules {
 
     /** A* expansion budget per tick for the infected routes. */
     readonly routeBudget: number;
-    /** Alpha health factor. */
-    readonly alphaHpScale: number;
     /** The level's Alpha mix, in order (each Alpha's type is a stable pick by entity id); null = plain Alphas unless a
      *  spawn names its type. */
     readonly alphaMix: readonly AlphaType[] | null;
@@ -193,8 +191,6 @@ export interface LevelRules {
     readonly focusRetention: 'never' | 'authored-or-same-target';
     /** A press also sets the native archetypes' pressure target. */
     readonly pressHoldsTarget: boolean;
-    /** Pounce telegraph range (m). */
-    readonly pounceRangeM: number;
   };
   /** Damage-floor vehicle speed caps by authored surface; an empty table imposes no terrain cap. */
   readonly vehicles: {
@@ -276,14 +272,12 @@ export const defaultLevelRules: LevelRules = {
     outrunGapM: Infinity,
     retirementDistanceM: Infinity,
     routeBudget: 2000,
-    alphaHpScale: 1,
     alphaMix: null,
     ignoresDistantShots: false,
     alphaAuthoredSight: false,
     arrivalsKeepDestination: false,
     focusRetention: 'never',
     pressHoldsTarget: false,
-    pounceRangeM: 4,
   },
   vehicles: { surfaceCaps: [] },
   respawn: { threatDelayS: null, mercy: {} },

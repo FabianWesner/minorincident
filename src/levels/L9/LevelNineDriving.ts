@@ -22,6 +22,7 @@ import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { spawnSetPieces, seat, coverDoor, breakFree, course, waves } from './driving/course';
 import { busRoadTarget, bus } from './driving/bus';
 import { evacuate, publishSeparation } from './driving/evacuation';
+import { megaAlphaHp } from '../../data/megaAlpha';
 
 export interface L9DrivingState {
   prepared: boolean;
@@ -260,7 +261,7 @@ export class LevelNineDriving {
     mega.infected!.hidden = true;
     delete mega.infected!.alphaType;
     mega.attachedTo = this.car.entity.id;
-    mega.health.current = mega.health.max = 3000;
+    mega.health.current = mega.health.max = megaAlphaHp;
     w.spatial.delete(mega.id);
     // Warm the bus with the starting scene, before its offscreen road entry.
     const busAt = { x: -570, z: -120 };

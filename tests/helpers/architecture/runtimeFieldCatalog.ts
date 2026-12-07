@@ -597,16 +597,12 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Shared rule defaults and overrides supply director.frameRadiusM: Minimum camera radius (m) protected by off-screen tests, plus scale before camera position is known.',
   'src/sim/level/levelRules.ts:LevelRules.followers.briskSwayM':
     'Sway amplitude (m) while tracking briskly; the shared default uses the ordinary swayM.',
-  'src/sim/level/levelRules.ts:LevelRules.infected.alphaHpScale':
-    'Shared rule defaults and overrides supply infected.alphaHpScale: Alpha health factor.',
   'src/sim/level/levelRules.ts:LevelRules.infected.concealedPathCost':
     'Shared rule defaults and overrides supply infected.concealedPathCost: Infected navigation cost multiplier inside concealing cover; 1 is ordinary ground cost.',
   'src/sim/level/levelRules.ts:LevelRules.infected.courierRingMaxM':
     'Ring-slot radius (m) compared with the chaser distance by the shared human brain; the default admits no slots.',
   'src/sim/level/levelRules.ts:LevelRules.infected.outrunGapM':
     'Forward gap (m) compared with the chaser-to-courier distance before a region chaser releases its target.',
-  'src/sim/level/levelRules.ts:LevelRules.infected.pounceRangeM':
-    'Shared rule defaults and overrides supply infected.pounceRangeM: Pounce telegraph range (m).',
   'src/sim/level/levelRules.ts:LevelRules.infected.pressInterruptM':
     'Distance (m) inside which another noticed person interrupts a directed approach; shared reactions compare it.',
   'src/sim/level/levelRules.ts:LevelRules.infected.retirementDistanceM':

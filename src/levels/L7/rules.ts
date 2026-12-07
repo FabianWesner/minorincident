@@ -18,7 +18,6 @@ export const level7Rules = levelRules({
   companion: { clearRestingSpot: true, brakeResponse: motionLimits },
   infected: {
     alphaMix: ['brute', 'thrower', 'screamer'],
-    alphaHpScale: 1.5,
     focusRetention: 'never',
   },
 });
