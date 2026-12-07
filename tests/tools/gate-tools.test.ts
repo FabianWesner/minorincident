@@ -1,3 +1,4 @@
+import { l3 as l3Data } from '../../src/levels/L3/data';
 import { wreckGroundFailures } from '../../tools/scenelab/session';
 // Shared gate tools: browser/runner admission is used by every lane and gate. If it breaks, the Mac overloads
 // (WindowServer kills, see docs/process/lessons-learned.md) or remote runs lose their caches.
@@ -325,7 +326,7 @@ test('browser pool admission backs off under WindowServer pressure, keeps a one-
     seed,
     valid: true,
     s1: { completed: true, officerHits: 1, damage: seed === 1 ? 100 : 11 },
-    density: { near30: seed === 1 ? [2, 1, 3] : [1, 2, 3], maxConcurrent: 100, cap: 100 },
+    density: { near30: seed === 1 ? [2, 1, 3] : [1, 2, 3], maxConcurrent: l3Data.density.caps, cap: l3Data.density.caps },
   }));
   const seededRows = focusedCriteria([seeded]);
   for (const id of ['L3-07 squad hits and player damage', 'L3-08 segment density and concurrent cap', 'L3-11 native competent rate']) {

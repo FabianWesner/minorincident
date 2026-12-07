@@ -5,6 +5,7 @@ import type { CriterionPhase, Add } from '../../../threat/criteria';
 import { firstAttackCriterion } from '../../../threat/criteria';
 type Level = LevelReceipt | undefined;
 import { seedVoteVerdict } from '../../targetPolicy';
+import { densityTarget, densityVerdict, segmentOneTarget, segmentOneVerdict } from './survivalVerdicts';
 import { l3WaveCount } from '../../../../../src/levels/L3/data';
 function waveRows(l3: Level, add: Add): void {
   const waves = l3?.passiveObservation?.waves.filter(w => w.key.startsWith('station-'));
@@ -59,35 +60,19 @@ function squadRows(l3: Level, add: Add): void {
       : 'not measured',
   );
   const survival = l3?.l3SurvivalSeeds ?? [];
-  const s1Vote = seedVoteVerdict(
-    survival.map(seed => ({
-      seed: seed.seed,
-      valid: seed.valid && !!seed.s1?.completed,
-      pass: seed.s1?.completed ? seed.s1.officerHits > 0 && seed.s1.damage < 100 : null,
-    })),
-  );
+  const s1Vote = segmentOneVerdict(survival);
   add(
     'L3-07 squad hits and player damage',
     '—',
-    'officer hits>0; player damage<100HP; 2 of 3 valid seeds pass',
+    segmentOneTarget,
     s1Vote.pass,
     `${s1Vote.within}/${s1Vote.measured} seeds pass (${survival.map(seed => `s${seed.seed}:${seed.s1?.officerHits ?? '—'} hits, ${seed.s1?.damage ?? '—'}HP`).join(', ')})`,
   );
-  const densityVote = seedVoteVerdict(
-    survival.map(seed => ({
-      seed: seed.seed,
-      valid: seed.valid,
-      pass: seed.valid
-        ? seed.density.near30[0] < seed.density.near30[1] &&
-          seed.density.near30[1] < seed.density.near30[2] &&
-          seed.density.maxConcurrent <= 100
-        : null,
-    })),
-  );
+  const densityVote = densityVerdict(survival);
   add(
     'L3-08 segment density and concurrent cap',
     '—',
-    'medianS1<S2<S3;max≤100 low; 2 of 3 valid seeds pass',
+    densityTarget,
     densityVote.pass,
     `${densityVote.within}/${densityVote.measured} seeds pass (${survival.map(seed => `s${seed.seed}:${seed.density.near30.join('/')}`).join(', ')})`,
   );
