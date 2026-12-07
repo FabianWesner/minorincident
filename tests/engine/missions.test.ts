@@ -652,3 +652,15 @@ test('speech listeners observe the checkpointed bubble before the story event', 
     w.dispose();
   }
 });
+
+test('L9 retains the outbreak initialization cap until its first route update', async () => {
+  const w = await loadMissionLevel('L9', 1);
+  try {
+    expect(w.tick).toBe(1);
+    expect(w.systems.infected!.population.levelCap).toBe(60);
+    while (w.tick < 9) w.update();
+    expect(w.systems.infected!.population.levelCap).toBe(60);
+  } finally {
+    w.dispose();
+  }
+});

@@ -367,8 +367,8 @@ export const levelSeams = {
         noteCivilian: { levels: ['L1'], reason: 'L1 records its outbreak result counters for the opening mission.' },
         result: { levels: ['L1', 'L5', 'L6', 'L7', 'L8'], reason: 'L1,5,6,7,8 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         worldFlags: {
-          levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8'],
-          reason: 'L1,2,3,4,5,6,7,8 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.',
+          levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'],
+          reason: 'Every campaign controller supplies its population policy through this shared lifecycle contract.',
         },
         story: { levels: ['L1', 'L2', 'L4', 'L7', 'L8', 'L9', 'L10'], reason: 'L1,2,4,7,8,9,10 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         keepsWorldOnDeath: { levels: ['L1', 'L4'], reason: 'L1,4 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
