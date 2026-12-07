@@ -6,6 +6,20 @@ import { boundaryOf } from '../../sim/progression/campaignBoundary';
 export function migrateL8Seam(saved: unknown): unknown {
   if (!saved || typeof saved !== 'object') return saved;
   const data = structuredClone(saved) as Record<string, unknown>;
+  const state = data.state;
+  if (state && typeof state === 'object') {
+    const savedState = state as Record<string, unknown>;
+    savedState.plazaBursts ??= 0;
+    savedState.plazaWaveAt ??= 0;
+    savedState.sealedAt ??= 0;
+    savedState.routeStage ??= -1;
+    savedState.routeNode ??= 0;
+    savedState.legWaves ??= 0;
+    savedState.guideDone ??= 0;
+    savedState.guideLeg ??= 0;
+    savedState.guideArrivedAt ??= 0;
+    savedState.lionUntil ??= 0;
+  }
   delete data.tick;
   if (Array.isArray(data.doors))
     data.doors = data.doors.map(door => (Array.isArray(door) && door.length === 2 ? { id: String(door[0]), door: door[1] } : door));

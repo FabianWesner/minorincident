@@ -7,7 +7,8 @@ import { dHypot } from '../../core/deterministicMath';
 /** Shared control mechanics of the level bots (L2-L5): threat selection, strike/walk frames, medkit choice and stuck bookkeeping.
  * The level-specific decision trees stay in each bot. */
 export type P = { x: number; z: number };
-export const dist = (a: P, b: P) => dHypot(a.x - b.x, a.z - b.z);
+export { dist } from '../../core/maths';
+import { dist } from '../../core/maths';
 /** Bookkeeping of a jammed walker: where it stood at the last check and for how many checks. */
 export interface Stuck {
   at: P | null;

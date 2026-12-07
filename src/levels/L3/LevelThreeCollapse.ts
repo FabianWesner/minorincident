@@ -169,9 +169,6 @@ export class LevelThreeCollapse {
   outbreak(): Outbreak {
     return this.world.systems.npcs!.civilians.outbreak!;
   }
-  snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world.systems.infected!.nav, p, r);
-  }
   doors(): { name: string; x: number; z: number }[] {
     return Object.keys(this.mission.def.anchors)
       .filter(n => n.startsWith('refuge-door-'))
@@ -221,7 +218,7 @@ export class LevelThreeCollapse {
     spawnWaitingSurvivors(this);
     spawnCorpses(this);
     spawnFires(this);
-    spawnMedkits(this.world, l3.medkits, (p, r) => this.snap(p, r), this.s.medkitIds);
+    spawnMedkits(this.world, l3.medkits, (p, r) => snapToClear(this.world.systems.infected!.nav, p, r), this.s.medkitIds);
     this.mission.radio('L3.briefing');
     // Gunfire is a loud event (section 5.3): the player's handgun and every ally shot.
     world.events.on('combat.attack', e => {
@@ -365,14 +362,14 @@ export class LevelThreeCollapse {
       ai = world.systems.infected!,
       o = this.outbreak();
     if (!ai.population.admits(1, 'reserved', { cap: emergenceCap(this, s1, pressure, announced) })) return 0;
-    let out = this.snap(at, 0.45);
+    let out = snapToClear(this.world.systems.infected!.nav, at, 0.45);
     const clear = (point: Point) =>
       (ai.director.offscreen(point, world.systems.districts?.groundHeight(point.x, point.z) ?? 0) ||
         ((police || cover) && ai.director.occluded(point, cover ? this.alarmCoverWalls : []))) &&
       !ai.active.some(e => e.health.current > 0 && dist(e.transform, point) < 0.85);
     if (pressure && !clear(out))
       for (const offset of [-1.2, 1.2, -2.4, 2.4]) {
-        const candidate = this.snap({ x: at.x, z: at.z + offset }, 0.45),
+        const candidate = snapToClear(this.world.systems.infected!.nav, { x: at.x, z: at.z + offset }, 0.45),
           behind = this.s.furthest - candidate.x;
         // A crowded mouth can use its neighbouring clear exit positions, still
         // inside the authored rear source band and outside the actual camera.

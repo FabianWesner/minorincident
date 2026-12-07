@@ -7,6 +7,7 @@ import { angleDelta } from '../../../core/MotionResponse';
 import { convoyEvacueeSeed, l4, l4Cars, l4Crowd, l4RoutePose, l4ConvoyPose } from '../data';
 import { emitEngine, stopEngine } from '../../../sim/vehicles/EngineSound';
 import { spawnSetPiece } from '../../../sim/missions/kit/setPiece';
+import { relocatePlayer } from '../../../sim/missions/kit/placement';
 import type { Point } from '../../../sim/npc/types';
 import type { CoverWall } from '../../../sim/combat/HitQuery';
 import { ticks } from '../../../core/maths';
@@ -86,15 +87,9 @@ export function spawnCars(war: LevelFourWar): void {
 // ---------------------------------------------------------------------------------------------------------- the ride
 /** Seated courier and corgi ride with the bus (hidden, no input). */
 export function carry(war: LevelFourWar, x: number, z: number): void {
-  const { world } = war.mission,
-    player = world.entities.get(1)!;
+  const { world } = war.mission;
   if (war.s.seated) {
-    player.transform.x = x;
-    player.transform.z = z;
-    world.physics.playerBody!.setTranslation(player.transform, true);
-    world.physics.playerBody!.setNextKinematicTranslation(player.transform);
-    Object.assign(world.previousPlayer!, player.transform);
-    world.spatial.set(1, x, z);
+    relocatePlayer(world, x, z);
   }
   for (const e of world.entities.iterate())
     if (e.companion) {

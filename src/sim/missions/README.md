@@ -3,9 +3,8 @@
 `MissionDef` is validated before a level attaches it. Objectives form a graph through
 `start` triggers (`start`, or all/any completed objective IDs). Completion/failure
 triggers are `volume` edges, `interact` holds, named `state`/`count` conditions, `event`
-counts (optionally filtered by a named entity in `state.actors`) and `all` of these; an
-objective may carry a fail `timer`. A choice group cancels its alternative paths. Cheats
-complete exactly one active objective. Levels drive everything else from their controller.
+counts (optionally filtered by a named entity in `state.actors`) and `all` of these.
+Cheats complete exactly one active objective. Levels drive everything else from their controller.
 
 The controller runs in `SimPhase.missions` after combat. Gameplay ticks pause during
 briefings, retry/results/progression screens and cinematics. A cinematic counts

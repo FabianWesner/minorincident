@@ -85,9 +85,6 @@ export class LevelFiveAftermath {
   private outbreak(): Outbreak {
     return this.world.systems.npcs!.civilians.outbreak!;
   }
-  private snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world.systems.infected!.nav, p, r);
-  }
   private entity(id: number): EntitySnapshot | undefined {
     return this.world.entities.get(id);
   }
@@ -138,7 +135,7 @@ export class LevelFiveAftermath {
     this.spawnCorpses();
     this.spawnFires();
     this.spawnWanderers();
-    spawnMedkits(this.world, l5.medkits, (p, r) => this.snap(p, r), this.s.medkitIds);
+    spawnMedkits(this.world, l5.medkits, (p, r) => snapToClear(this.world.systems.infected!.nav, p, r), this.s.medkitIds);
     this.spawnStation();
     // Every machine-gun burst is a loud event (30 m, E21 section 5.3): non-chasing infected come to the shot.
     world.events.on('combat.attack', e => {
@@ -155,7 +152,7 @@ export class LevelFiveAftermath {
     this.teleport(player, inn);
     for (const e of world.entities.iterate())
       if (e.companion) {
-        const p = this.snap({ x: inn.x + 1.2, z: inn.z - 0.6 }, e.combat?.radius ?? 0.4);
+        const p = snapToClear(this.world.systems.infected!.nav, { x: inn.x + 1.2, z: inn.z - 0.6 }, e.combat?.radius ?? 0.4);
         Object.assign(e.transform, p);
         e.hidden = false;
         world.solids.admit(e, 'l5.cellar.companion');
@@ -180,7 +177,7 @@ export class LevelFiveAftermath {
     const o = this.outbreak(),
       s = this.s;
     for (const def of l5Survivors) {
-      const out = this.snap({ x: def.outAt[0], z: def.outAt[1] }, 0.4),
+      const out = snapToClear(this.world.systems.infected!.nav, { x: def.outAt[0], z: def.outAt[1] }, 0.4),
         hide = this.anchor(`l5-hide-${def.key}`);
       const id = o.spawnPedestrian(out, {
         role: 'cashier',
@@ -205,7 +202,7 @@ export class LevelFiveAftermath {
   private spawnLookout(): void {
     const o = this.outbreak(),
       door = this.anchor('l5-metro-shutter'),
-      at = this.snap({ x: door.x + 0.4, z: door.z - 4.8 }, 0.4);
+      at = snapToClear(this.world.systems.infected!.nav, { x: door.x + 0.4, z: door.z - 4.8 }, 0.4);
     const id = o.spawnPedestrian(at, { role: 'cashier', model: 'npc.marcus.aftermath', schedule: this.hiddenSchedule(at) });
     const e = this.entity(id)!;
     e.hidden = true;
@@ -216,7 +213,7 @@ export class LevelFiveAftermath {
   /** The same residents are checkpointed here and carried into L6, on both tiers. */
   private spawnStation(): void {
     for (let i = 0; i < l5.metro.occupants; i++) {
-      const at = this.snap({ x: l5.metro.stationX + [-10, -7, -3, 3, 7, 10][i % 6], z: -63.4 + Math.floor(i / 6) });
+      const at = snapToClear(this.world.systems.infected!.nav, { x: l5.metro.stationX + [-10, -7, -3, 3, 7, 10][i % 6], z: -63.4 + Math.floor(i / 6) });
       const id = this.outbreak().spawnPedestrian(at, {
         model: i % 2 ? 'npc.civilian-man-b.aftermath' : 'npc.civilian-woman-b.aftermath',
         schedule: this.hiddenSchedule(at),
@@ -232,7 +229,7 @@ export class LevelFiveAftermath {
     const o = this.outbreak();
     for (const d of l5Dressing)
       if (d.entity && d.kind === 'corpse') {
-        const p = this.snap({ x: d.x, z: d.z }, 0.35);
+        const p = snapToClear(this.world.systems.infected!.nav, { x: d.x, z: d.z }, 0.35);
         this.s.corpseIds.push(
           spawnCorpse(this.world, o, p, {
             model: d.assetId,
@@ -266,7 +263,7 @@ export class LevelFiveAftermath {
         // A point inside a shell can snap onto its inaccessible rear frontage.
         // Keep its slot for another authored street point instead.
         if (!alpha && !ai.nav.clear(source.x, source.z, 0.45)) continue;
-        const at = this.snap(source, alpha ? 0.8 : 0.45);
+        const at = snapToClear(this.world.systems.infected!.nav, source, alpha ? 0.8 : 0.45);
         // First rescue (PO 11-10): a quiet pocket round the first survivor and the way to it. The quota fills further out.
         if (this.inFirstRescueQuiet(at)) continue;
         // Public roads on either side remain populated; the back-of-block strip
@@ -323,7 +320,7 @@ export class LevelFiveAftermath {
       s = this.s,
       ai = world.systems.infected;
     if (!ai || s.searchRunnerId) return;
-    const at = this.snap({ x: l5SearchRunner.at[0], z: l5SearchRunner.at[1] }, 0.45);
+    const at = snapToClear(this.world.systems.infected!.nav, { x: l5SearchRunner.at[0], z: l5SearchRunner.at[1] }, 0.45);
     if (this.inFirstRescueQuiet(at)) return;
     const id = ai.spawn('infected.runner', at),
       e = this.entity(id);
@@ -396,7 +393,7 @@ export class LevelFiveAftermath {
     this.teleport(player, exit);
     for (const e of world.entities.iterate())
       if (e.companion) {
-        const p = this.snap({ x: exit.x - 1.2, z: exit.z + 0.8 }, 0.4);
+        const p = snapToClear(this.world.systems.infected!.nav, { x: exit.x - 1.2, z: exit.z + 0.8 }, 0.4);
         Object.assign(e.transform, p);
         world.solids.admit(e, 'l5.emerge.companion');
       }
@@ -471,7 +468,7 @@ export class LevelFiveAftermath {
       }
     for (const p of points.sort((a, b) => dist(a, at) - dist(b, at)).slice(0, cfg.count)) {
       if (!ai.population.admits(1, 'reserved')) break;
-      const id = ai.spawn('infected.runner', this.snap(p, 0.45)),
+      const id = ai.spawn('infected.runner', snapToClear(this.world.systems.infected!.nav, p, 0.45)),
         e = this.entity(id);
       if (!e?.infected) continue;
       s.infectedIds.push(id);
@@ -490,7 +487,7 @@ export class LevelFiveAftermath {
       tick = world.tick,
       e = this.entity(r.id);
     if (!e?.civilian?.survivor || r.status !== 'hidden') return;
-    const out = this.snap(this.anchor(`l5-ring-${r.key}`), 0.4),
+    const out = snapToClear(this.world.systems.infected!.nav, this.anchor(`l5-ring-${r.key}`), 0.4),
       c = e.civilian,
       sv = c.survivor!;
     Object.assign(e.transform, out);

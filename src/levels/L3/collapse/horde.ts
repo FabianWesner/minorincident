@@ -1,3 +1,4 @@
+import { snapToClear } from '../../../core/findClear';
 /**
  * L3 horde: emergence sources and caps, the yard test, street population and the horde plan, rush pursuers, Alphas,
  * pressure fillers and their retirement, and clearing a street mouth. Functions of the LevelThreeCollapse controller.
@@ -61,7 +62,7 @@ export function populate(controller: LevelThreeCollapse, segment: number): void 
   const doors = controller.doors(),
     scale = 1;
   for (const [x, street, size] of l3.density.groups[segment]) {
-    const home = controller.snap({ x, z: l3.map.streets[street] + (street === 'blvd' ? 0 : 0) }, 0.5);
+    const home = snapToClear(controller.world.systems.infected!.nav, { x, z: l3.map.streets[street] + (street === 'blvd' ? 0 : 0) }, 0.5);
     const highway = x > 128;
     const clusterSize = Math.ceil(size * scale),
       offsets = [0, -24, -12, 12, 24];
@@ -72,7 +73,7 @@ export function populate(controller: LevelThreeCollapse, segment: number): void 
       const spread =
         cluster === 0
           ? home
-          : controller.snap(
+          : snapToClear(controller.world.systems.infected!.nav,
               { x: clearMouth(home.x + offsets[cluster], street), z: home.z + ((i % clusterSize) - (clusterSize - 1) / 2) * 1.3 },
               0.5,
             );
@@ -104,7 +105,7 @@ export function planHorde(controller: LevelThreeCollapse): void {
     doors = controller.doors(),
     packs: Pending[] = [];
   for (const street of streets.filter((_, i) => i !== skip)) {
-    const home = controller.snap({ x: h.toX, z: l3.map.streets[street] }, 0.5),
+    const home = snapToClear(controller.world.systems.infected!.nav, { x: h.toX, z: l3.map.streets[street] }, 0.5),
       near = doors
         .filter(d => l3Street(d.z) === street)
         .sort((a, b) => Math.abs(a.x - h.fromX) - Math.abs(b.x - h.fromX))
@@ -162,7 +163,7 @@ export function alphas(controller: LevelThreeCollapse): void {
       if (player.x < a.x - l3.density.alphaAheadM || player.x > a.x || !ai.population.admits(1, 'reserved')) continue;
       // On the street the courier is walking (nearest of the three E-W lines), so the Alpha is met on her route.
       const lineZ = Object.values(l3.map.streets).sort((u, v) => Math.abs(u - player.z) - Math.abs(v - player.z))[0];
-      const home = controller.snap({ x: a.x, z: lineZ }, 0.8);
+      const home = snapToClear(controller.world.systems.infected!.nav, { x: a.x, z: lineZ }, 0.8);
       if (!ai.director.offscreen(home, world.systems.districts?.groundHeight(home.x, home.z) ?? 0)) continue;
       const id = ai.spawn('infected.alpha', home, { state: 'idle', alphaType: a.type, yaw: Math.PI });
       at[i] = tick;

@@ -35,9 +35,9 @@ import type {
 import { dHypot } from '../../core/deterministicMath';
 
 type Unticked<E> = E extends { tick: number } ? Omit<E, 'tick'> : never;
-/** Level-owned objective graph, script actions, checkpoints and result counters. */
 /** Hold timers survive stepping this far outside an interact ring. */
 const INTERACT_SLACK_M = 0.5;
+/** Level-owned objective graph, script actions, checkpoints and result counters. */
 export class Mission {
   readonly state: MissionState;
   private readonly stops: (() => void)[] = [];
@@ -244,10 +244,6 @@ export class Mission {
         this.fail(failure.reason, def);
         break;
       }
-      if (def.timer !== undefined && this.world.tick - step.started >= ticksCeil(def.timer)) {
-        this.fail('timeout', def);
-        break;
-      }
       if (alive && this.satisfied(def.complete, step)) this.complete(def);
       if (this.state.phase !== 'playing') break;
     }
@@ -281,9 +277,6 @@ export class Mission {
     this.state.completedObjectives.push(def.id);
     this.controller?.completed?.(def.id, cheat);
     if (def.optional && !this.state.stats.optionalObjectives.includes(def.id)) this.state.stats.optionalObjectives.push(def.id);
-    if (def.choice)
-      for (const sibling of this.def.steps)
-        if (sibling.id !== def.id && sibling.choice === def.choice) this.state.steps[sibling.id].status = 'cancelled';
     this.emit({ type: 'objective.completed', id: def.id });
     this.run(def.onComplete ?? []);
   }

@@ -49,6 +49,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.min(1, Math
 
 /** E31 L9-S6: fixed-tick, one-shot crash. Campaign equipment reset belongs to S7. */
 export class LevelNineCrash {
+  /** Last cap applied at the authored update points. A new Outbreak's own starting cap holds until the first route update; retries keep the live one. */
+  populationCap?: number;
   state: L9CrashState = {
     phase: 'driving',
     carId: 0,

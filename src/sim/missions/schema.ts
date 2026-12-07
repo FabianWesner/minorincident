@@ -31,7 +31,6 @@ export function validateMission(def: AnyMissionDef): string[] {
         trigger(f.trigger);
         if (!['timeout', 'escort-died', 'target-destroyed', 'player-died'].includes(f.reason)) errors.push('Unknown fail reason');
       });
-    if (s.timer !== undefined) positive(s.timer, 'objective timer');
     actions(s.onStart ?? []);
     actions(s.onComplete ?? []);
     actions(s.onFail ?? []);
@@ -40,18 +39,6 @@ export function validateMission(def: AnyMissionDef): string[] {
   def.finish.forEach(id => ref(id, [...ids], 'objective'));
   actions(def.onStart);
   actions(def.onComplete);
-  const requireCompatibleChoices = (required: string[]): void => {
-    const choices = new Set<string>();
-    for (const id of required) {
-      const choice = def.steps.find(s => s.id === id)?.choice;
-      if (choice) {
-        if (choices.has(choice)) errors.push(`Unreachable choice conjunction: ${choice}`);
-        choices.add(choice);
-      }
-    }
-  };
-  requireCompatibleChoices(def.finish);
-  for (const s of def.steps) if (s.start?.kind === 'objectives' && s.start.mode === 'all') requireCompatibleChoices(s.start.ids);
   const reachable = new Set<string>();
   for (let pass = 0; pass < def.steps.length; pass++)
     for (const s of def.steps) {

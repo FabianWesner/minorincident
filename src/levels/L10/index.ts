@@ -33,10 +33,10 @@ import { finaleGunPlacement } from './data/finale';
 import { TickSlot } from '../../core/SimPhase';
 import { curePursuitRoute } from './district';
 import { levelTenMission } from './mission';
-import { l10Services } from './services';
+import { l10EncountersOf, l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
-import { applyPopulationPolicy, type LevelFlag } from '../../sim/level/worldFlags';
+import { applyPopulationPolicy, type LevelFlag, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { levelTenDialogue } from './dialogue';
 import { dHypot } from '../../core/deterministicMath';
@@ -100,6 +100,9 @@ interface L10Retained {
 
 export class L10Controller implements LevelController {
   readonly id = 'L10';
+  worldFlags(): LevelWorldFlags {
+    return l10EncountersOf(this.mission.world)?.worldFlags() ?? {};
+  }
   constructor(
     readonly level: LevelTenFinale,
     private readonly mission: Mission,

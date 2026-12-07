@@ -1,3 +1,4 @@
+import { type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
 import { labTools } from './labApi';
@@ -48,6 +49,9 @@ export class L9Controller implements LevelController {
     readonly level: LevelNineCrash,
     private readonly mission: Mission,
   ) {}
+  worldFlags(): LevelWorldFlags {
+    return { population: { levelCap: this.level.populationCap } };
+  }
   prepare(): void {
     this.level.prepare();
   }

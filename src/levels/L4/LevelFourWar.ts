@@ -13,7 +13,6 @@ import {
   l4InfectedArchetypes,
   l4InfectedLooks,
   l4FirefighterLooks,
-  l4Anchors,
   l4CellarDistance,
   l4EncounterRoster,
   l4EncounterDraw,
@@ -222,8 +221,6 @@ export class LevelFourWar {
   outbreak(): Outbreak {
     return this.world.systems.npcs!.civilians.outbreak!;
   }
-  /** PO 2026-11-30 (binding): "Low and high should not make any difference to the gameplay." L4 plays the one (former high-tier) war
-   * on both quality tiers; the tier only changes rendering. Kept as a getter so the old tier branches read as one path. */
   /** The convoy ride holds the courier's input while she is seated. */
   story(): StoryShot | null {
     return this.mission.state.l4?.seated ? storyBeat('l4-convoy-ride') : null;
@@ -834,8 +831,6 @@ export class LevelFourWar {
     if (s.phase === 'collapse') escapeWindow(this, this.world.entities.get(1)!.survivor!.checkpoint);
   }
 }
-void l4Anchors;
-
 function freshPending() {
   return { breakRadioAt: 0, gateOpenAt: 0 };
 }

@@ -13,6 +13,7 @@ import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/wo
 import type { L6State } from './state';
 import { survivorName } from '../../sim/missions/survivorName';
 import { dist, ticks } from '../../core/maths';
+import { speechBubble } from '../../sim/missions/kit/speechBubble';
 import { dHypot } from '../../core/deterministicMath';
 import { installEscortAlarm } from '../../sim/npc/escortAlarm';
 import { prepareNav, shelterSurvivor, spawnHeadlamp } from './subway/survivors';
@@ -179,8 +180,9 @@ export class LevelSixSubway {
   say(id: number, text: string): void {
     const e = this.w.entities.get(id);
     if (e) {
-      this.s.say = { id, text, at: this.w.tick, until: this.w.tick + ticks(4.5) };
-      this.w.events.emit({ type: 'story.say', tick: this.w.tick, id, text, position: e.transform });
+      const speech = speechBubble(this.w, id, text, this.w.tick, this.w.tick + ticks(4.5), e.transform)!;
+      this.s.say = speech.bubble;
+      this.w.events.emit(speech.event);
     }
   }
   power(): void {

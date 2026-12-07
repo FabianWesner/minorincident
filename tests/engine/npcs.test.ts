@@ -19,6 +19,7 @@ import { updateAlly } from '../../src/sim/outbreak/Allies';
 import { idleEligible, idleLookYaw, looseSlotOffset, startDelayTicks, swayOffset } from '../../src/sim/group/groupNature';
 import { l9Of } from '../../src/levels/L9/access';
 import { npcStep } from '../../src/sim/locomotion/walk';
+import { spawnEscortFixture } from '../helpers/escortFixture';
 
 const worlds: SimWorld[] = [];
 afterEach(() => {
@@ -670,7 +671,7 @@ test('followers: opposing routes through the same corgi contact resolve with rea
 test('escort: follows through a maze, a 2 s stand revives to 50 %, unattended 20 s down fails the mission', async () => {
   const w = await world('maze');
   teleport(w, -23, 0);
-  const e = w.entities.get(w.systems.npcs!.escorts.spawn({ x: -25, z: 0 }))!;
+  const e = w.entities.get(spawnEscortFixture(w, { x: -25, z: 0 }))!;
   for (const target of [
     { x: -13, z: 4 },
     { x: -7, z: 4 },
@@ -699,7 +700,7 @@ test('escort: follows through a maze, a 2 s stand revives to 50 %, unattended 20
 
   for (const revive of [true, false]) {
     const r = await world('civ-street'),
-      id = r.systems.npcs!.escorts.spawn({ x: revive ? 1 : 10, z: 0 }),
+      id = spawnEscortFixture(r, { x: revive ? 1 : 10, z: 0 }),
       escort = r.entities.get(id)!;
     escort.health.current = 0;
     step(r, 1);
