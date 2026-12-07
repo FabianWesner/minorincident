@@ -8,7 +8,7 @@ export function l4Rows(ctx: RowContext): void {
 }
 /** The war beats after the first turn and the cellar bar (complete policy). */
 function timelineRows(ctx: RowContext): void {
-  const { receipt, add, number, observation, competent } = ctx;
+  const { course, receipt, add, number, observation, competent } = ctx;
   const s4 = ctx.state.l4;
   const turn = observation.ledger.find(event => event.type === 'l4.firstTurn');
   const beats = ['line-1', 'nests', 'armor'].map(beat => observation.ledger.find(event => event.type === 'l4.beat' && event.beat === beat));
@@ -25,14 +25,14 @@ function timelineRows(ctx: RowContext): void {
     );
   if (competent && oneTimeline) {
     for (let i = 0; i < beats.length; i++)
-      number(
+      course.number(
         'L4-09',
         `${['line1', 'nests', 'armor'][i]} actual beat after first turn`,
         turn && beats[i] ? (beats[i]!.tick - turn.tick) / 60 : null,
         [50, 110, 170][i],
         [62, 124, 182][i],
       );
-    number(
+    course.number(
       'L4-09',
       'fallback after third line break',
       s4?.director.fallBackAt && beats[2] ? (s4.director.fallBackAt - beats[2].tick) / 60 : null,
@@ -61,10 +61,10 @@ function timelineRows(ctx: RowContext): void {
 }
 /** Convoy, calm, war scale, hold, Alphas and the end-of-route damage. */
 function battleRows(ctx: RowContext): void {
-  const { receipt, add, number, observation, initial, competent } = ctx;
+  const { course, receipt, add, number, observation, initial, competent } = ctx;
   const s4 = ctx.state.l4;
   number('L4-01', 'convoy vehicle identities', initial.mission.l4?.convoyIds.length, 5, 5);
-  number('L4-01', 'convoy duration', s4?.arrivedAt ? (s4.arrivedAt - s4.rideAt) / 60 : null, 20, 35);
+  course.number('L4-01', 'convoy duration', s4?.arrivedAt ? (s4.arrivedAt - s4.rideAt) / 60 : null, 20, 35);
   add(
     'L4-02',
     'pre-pickup combat and living infected',
@@ -104,7 +104,7 @@ function battleRows(ctx: RowContext): void {
   number('L4-04', 'war living character identity census', scale?.ticks ? scale.peakCharacters?.ids.length : null, 0, 145);
   if (receipt.highHold) {
     const h = receipt.highHold;
-    number('L4-05', 'distinct arrival street edges', h.arrivalEdges.length, holdTargets.edges.min, Infinity);
+    course.number('L4-05', 'distinct arrival street edges', h.arrivalEdges.length, holdTargets.edges.min, Infinity);
     add(
       'L4-05',
       'separated directions and group limit',
@@ -112,15 +112,15 @@ function battleRows(ctx: RowContext): void {
       `≥${holdTargets.edges.min} directions ≥${holdTargets.edges.separationDeg}° apart; ≤${holdTargets.edges.maxGroup} at one source/tick`,
       h.threeDirectionsAtLeast60Degrees && h.maxGroupAtOneSourcePerTick <= holdTargets.edges.maxGroup,
     );
-    number(
+    course.number(
       'L4-06',
       'first physical breach level clock',
       h.firstBreachLevelSeconds,
       holdTargets.breach.levelSeconds.min,
       holdTargets.breach.levelSeconds.max,
     );
-    number('L4-06', 'living infected at first breach', h.aliveAtFirstBreach, holdTargets.breach.aliveAtBreach, Infinity);
-    number(
+    course.number('L4-06', 'living infected at first breach', h.aliveAtFirstBreach, holdTargets.breach.aliveAtBreach, Infinity);
+    course.number(
       'L4-06',
       'sustained plaza living minimum after +45 s',
       h.holdComplete && h.samplesAfter45Seconds ? h.minPlazaAliveAfter45Seconds : null,

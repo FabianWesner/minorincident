@@ -1,5 +1,6 @@
 /** Defines shared acceptance target fields and document fragments; per-level values live with their QA package. */
 import type { RunnerLevel } from '../../sim-runner/levels';
+export { seedVoteVerdict } from '../seedVote';
 export interface PassiveClocks {
   window: true;
 }
@@ -47,24 +48,6 @@ export interface ExtraThreatWindow {
   includeGroup: boolean;
   row: string;
   mode?: 'passive' | 'skilled';
-}
-/** Deduplicated majority vote for seed-sensitive QA clauses; callers own the measured predicates. */
-export interface SeedVote {
-  seed: number;
-  valid: boolean;
-  pass: boolean | null;
-}
-export interface SeedVerdict {
-  seeds: SeedVote[];
-  measured: number;
-  within: number;
-  pass: boolean | undefined;
-}
-export function seedVoteVerdict(seeds: SeedVote[]): SeedVerdict {
-  const unique = seeds.filter((row, i) => seeds.findIndex(other => other.seed === row.seed) === i),
-    valid = unique.filter(row => row.valid && row.pass !== null),
-    within = valid.filter(row => row.pass).length;
-  return { seeds: unique, measured: valid.length, within, pass: valid.length >= 2 ? within >= 2 : undefined };
 }
 export interface OrderedPrefix {
   prefix: string;

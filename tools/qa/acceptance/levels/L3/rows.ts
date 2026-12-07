@@ -5,7 +5,7 @@ import { l3WaveCount } from '../../../../../src/levels/L3/data';
 import type { RowContext } from '../../../accept/evaluate';
 
 export function l3Rows(ctx: RowContext): void {
-  const { receipt, add, number, observation, threat, initial, competent } = ctx;
+  const { course, receipt, add, number, observation, threat, initial, competent } = ctx;
   const s3 = ctx.state.l3;
   const destination = observation.markers.find(marker => marker.id === 'l3-zone');
   add(
@@ -19,16 +19,16 @@ export function l3Rows(ctx: RowContext): void {
   // retains the original level clock, including mortal high-tier retries.
   const handgun = observation.ledger.find(event => event.type === 'l3.handgun'),
     firstAttack = observation.ledger.find(event => event.type === 'l3.attack');
-  number('L3-01', 'actual handgun pickup clock', handgun ? handgun.tick / 60 : null, 0, 40);
+  course.number('L3-01', 'actual handgun pickup clock', handgun ? handgun.tick / 60 : null, 0, 40);
   number('L3-02', 'attack delay after handgun pickup', firstAttack && handgun ? (firstAttack.tick - handgun.tick) / 60 : null, 5, 5);
-  number('L3-02', 'latest attack clock', firstAttack ? firstAttack.tick / 60 : null, 0, 40);
+  course.number('L3-02', 'latest attack clock', firstAttack ? firstAttack.tick / 60 : null, 0, 40);
   const waves = threat?.waves.filter(wave => wave.key.startsWith('station-')) ?? [];
   for (let i = 0; i < 3; i++) {
     const wave = waves.find(w => w.key === `station-${i}`);
     number('L3-02', `wave ${i} actual admissions`, wave?.spawned, l3WaveCount(i), l3WaveCount(i));
   }
   const opening = waves.find(wave => wave.key === 'station-0');
-  add(
+  course.add(
     'L3-02',
     'opening wave visible within two seconds',
     opening ? { visible: opening.visibleWithinTwoSeconds, expected: opening.expected } : null,
@@ -50,14 +50,14 @@ export function l3Rows(ctx: RowContext): void {
       );
     }
   if (!competent) {
-    number(
+    course.number(
       'L3-04',
       'fallback within sixty seconds without player fire',
       s3?.fallbackAt && s3.attackAt ? (s3.fallbackAt - s3.attackAt) / 60 : null,
       0,
       60,
     );
-    number('L3-04', 'same-id turned officer ledger', s3?.turnedOfficers.length, 1, Infinity);
+    course.number('L3-04', 'same-id turned officer ledger', s3?.turnedOfficers.length, 1, Infinity);
   }
   const squad = threat?.l3Squad;
   if (competent) {

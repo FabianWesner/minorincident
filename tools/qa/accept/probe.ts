@@ -171,5 +171,17 @@ export async function probeLevel(
 ): Promise<NativeReceipt> {
   const receipt = await probeRun(level, tier, policy, identity, seed);
   await levelQa(level).native.probe.enrich(receipt, extra => probeLevel(level, tier, policy, identity, extra));
+  return addSeedReceipts(receipt);
+}
+
+/** Full extra receipts share all bot-course observations, including followers. */
+export async function addSeedReceipts(receipt: NativeReceipt): Promise<NativeReceipt> {
+  if (receipt.seed === 1 && !receipt.seedReceipts) {
+    receipt.seedReceipts = [];
+    for (const seed of [2, 3])
+      receipt.seedReceipts.push(await probeRun(receipt.level, receipt.tier, receipt.policy, {
+        sourceHash: receipt.sourceHash, observerHash: receipt.observerHash, revision: receipt.revision,
+      }, seed));
+  }
   return receipt;
 }
