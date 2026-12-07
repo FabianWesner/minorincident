@@ -6,7 +6,7 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
-import { lastLevelNumber, levelAt, levelIds, runtimeLevelNumber, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
+import { lastLevelNumber, levelAt, runtimeLevelNumber, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
 import { storedCampaign, runtimeCampaign } from './levelNumberCodec';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
@@ -268,7 +268,7 @@ export function migrate(raw: unknown): unknown {
   }
   if (isSaveRecord(raw) && raw.version === 1) raw = { ...raw, version: 2 };
   if (isSaveRecord(raw) && raw.version === 2) raw = { ...raw, version: 3 };
-  if (isSaveRecord(raw)) raw = runtimeCampaign(raw, levelIds);
+  if (isSaveRecord(raw)) raw = runtimeCampaign(raw);
   raw = migrateRetiredWeapons(raw);
   for (const level of levelPackages()) {
     const own = level.campaign.saveRecord;

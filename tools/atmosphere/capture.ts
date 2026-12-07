@@ -1,5 +1,5 @@
-import { declaredLevel as readLevelNumber } from '../../src/sim/level/levelRegistry';
-import { levelAt } from '../../src/sim/level/level';
+import { levelIds } from '../../src/sim/level/level';
+import { parseLevelSelection } from '../levelSelection';
 /** Game-camera campaign audit. Run after build, under tools/e2e-lock.sh with a private SCENE_PORT. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -11,7 +11,7 @@ const phase = process.argv[2] ?? 'before',
 const root = `${process.env.ATMOSPHERE_OUT ?? 'test-results/atmosphere'}/${phase}/${backend}`;
 const zooms = (process.env.ATMOSPHERE_ZOOMS ?? '0.5,1,1.5').split(',').map(Number);
 const tiers = (process.env.ATMOSPHERE_TIERS ?? 'high,low').split(',') as ('high' | 'low')[];
-const levels = (process.env.ATMOSPHERE_LEVELS ?? '1,2,3,4,5,6,7,8,9,10').split(',').map(Number);
+const levels = parseLevelSelection(process.env.ATMOSPHERE_LEVELS ?? levelIds.join(','));
 const rows: object[] = [];
 const look = JSON.parse(process.env.ATMOSPHERE_LOOK ?? '{}') as Record<string, Record<string, string | number>>;
 let baselineServer: ReturnType<typeof spawn> | undefined;
@@ -56,8 +56,7 @@ try {
     const session = new SceneSession({ backend, tier, viewport: { width: 960, height: 540 } });
     try {
       await session.open();
-      for (const n of levels) {
-        const level = levelAt(readLevelNumber(n)!)!;
+      for (const level of levels) {
         try {
           await session.page.evaluate(
             async ({ level, look }) => {

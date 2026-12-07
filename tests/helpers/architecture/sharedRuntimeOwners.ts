@@ -1,5 +1,4 @@
-import { declaredLevel as readLevelNumber } from '../../../src/sim/level/levelRegistry';
-import { levelAt } from '../../../src/sim/level/level';
+import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
 import ts from 'typescript';
 import { architectureProgram, architectureRootSymbol, architectureSymbol } from './architectureProgram';
 import { literalValues as typeLiteralValues } from './typescriptLiteralValues';
@@ -320,7 +319,7 @@ export function undeclaredSharedRuntimeFields(
 ): string[] {
   const failures = new Set<string>();
   for (const [field, levels] of owners) {
-    const declared = declarations[field]?.levels.map(level => levelAt(readLevelNumber(level)!)).sort();
+    const declared = declarations[field]?.levels.map(level => catalogueLevel(level as CatalogueLevel)).sort();
     if ((levels.size === 1 || singleValueFields.has(field) || declared) && declared?.join(',') !== [...levels].sort().join(','))
       failures.add(field);
   }

@@ -3,9 +3,10 @@ import { catalog } from '../../data/actions/catalog';
 import { armedEntryRack } from '../../data/armedEntryRack';
 import { isUpgradeFamily, upgrades, type Modifiers, type UpgradeDef, type UpgradeFamily, type UpgradePrerequisite } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import { declaredLevel as readLevelNumber, declaredSupplier, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
+import { declaredSupplier, isLevelId, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
 import { levelAt, levelNumber, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
-import { levelSeams } from '../level/seams';
+import { levelSeams, catalogueLevel, type CatalogueLevel } from '../level/seams';
+import { stableLevelKey } from './levelNumberCodec';
 import { boundaryOf } from './campaignBoundary';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
@@ -167,7 +168,7 @@ export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
 }
 /** Save-seeded weighted sampling without replacement, isolated from combat RNG. */
 export function offer(save: CampaignSave, level: LevelNumber = nextLevelNumber(save.completedLevels)): string[] {
-  const rng = new Rng(save.seed, `upgrade-offer-${levelAt(level)?.slice(1) ?? level}`),
+  const rng = new Rng(save.seed, `upgrade-offer-${stableLevelKey(level)}`),
     pool = Object.values(upgrades).filter(d => eligible(save, d)),
     cards: string[] = [];
   while (cards.length < 3) {
@@ -233,7 +234,7 @@ export function gearTier(save: CampaignSave): GearTier {
 }
 /** The level numbers whose first completion runs the shared reward flow: the levels without a direct hand-over. */
 export function rewardLevels(): LevelNumber[] {
-  return levelPackages().flatMap(p => (p.campaign.directHandover ? [] : [levelNumber(p.id)]));
+  return levelPackages().flatMap(p => !isLevelId(p.id) || p.campaign.directHandover ? [] : [levelNumber(p.id)]);
 }
 export function beginRewards(save: CampaignSave, level: LevelId): void {
   const n = levelNumber(level),
@@ -314,7 +315,7 @@ export function precedingCampaignEntry(entry: LevelId, applyExit = false): Campa
 
 /** Standalone campaign entries with an explicitly declared source and destination. */
 export function declaredCampaignEntry(name: keyof typeof levelSeams.campaignEntries): CampaignSave {
-  const source = levelAt(readLevelNumber(levelSeams.campaignEntries[name].sourceLevel)!);
+  const source = catalogueLevel(levelSeams.campaignEntries[name].sourceLevel as CatalogueLevel);
   if (!source) throw new Error(`Unknown source level in campaign entry ${name}`);
   return startCampaign(source);
 }
@@ -331,6 +332,7 @@ export function rewardedRunBefore(entry: LevelId, pickupTiming: 'none' | 'before
   const save = newCampaign();
   let routePickup: string | undefined;
   for (const pkg of levelPackages()) {
+    if (!isLevelId(pkg.id)) continue;
     if (pkg.id === entry) break;
     const optionalPickup = pkg.campaign.optionalPickup;
     if (pickupTiming === 'after' && optionalPickup) routePickup = optionalPickup;
@@ -399,7 +401,7 @@ export function finaleRoster(save: CampaignSave, reader: LevelId): readonly Enti
 /** Campaign credits name the living, uninfected survivors of the finale roster. */
 export function creditsSurvivors(save: CampaignSave): string[] | undefined {
   const declaredReader = levelSeams.controllerContracts.LevelCampaign.memberOwners.finaleContribution.readingLevels[0];
-  const reader = typeof declaredReader === 'number' ? levelAt(readLevelNumber(declaredReader)!) : declaredReader;
+  const reader = typeof declaredReader === 'number' ? catalogueLevel(declaredReader as CatalogueLevel) : declaredReader;
   if (!reader) throw new Error('Missing finaleContribution reader');
   const roster = finaleRoster(save, reader);
   if (roster === undefined) return undefined;

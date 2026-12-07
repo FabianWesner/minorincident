@@ -1,5 +1,4 @@
-import { declaredLevel as readLevelNumber } from '../../../src/sim/level/levelRegistry';
-import { levelAt } from '../../../src/sim/level/level';
+import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
 import {
   sharedRuntimeOwners,
   sharedRecordFields,
@@ -220,7 +219,7 @@ export const singleViewAllowlist: Record<string, string> = Object.fromEntries(
 );
 
 export function seamLevelLabels(levels: readonly number[]): string[] {
-  return levels.map(level => levelAt(readLevelNumber(level)!)!).sort();
+  return levels.map(level => catalogueLevel(level as CatalogueLevel)).sort();
 }
 
 export function assertOwnerSet(actual: readonly string[], declared: readonly number[], label: string): void {

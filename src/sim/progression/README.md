@@ -1,5 +1,7 @@
 # Campaign progression (E13)
 
+Campaign positions are stored as stable, one-based save numbers and converted to runtime positions only at the save boundary by the private `levelNumberCodec.ts` module. Runtime ordering changes such as test offsets never alter the persisted representation; other code should use level IDs and the registry order API rather than decoding stored numbers.
+
 `Campaign.ts` is pure, deterministic campaign data. Its seed and recorded weapon usage
 select three prerequisite-valid cards without replacement. `beginRewards` grants fixed
 story unlocks; `chooseWeapon` resolves L1/L2/L3 alternatives; `revealCards`, `pickUpgrades`
@@ -110,3 +112,5 @@ set the named `cureStates`; `charge-ready` must mean 3,600 eligible ticks and ex
 release is owned by S7. S1 supplies ordering and persistence, not those controllers.
 Scene Lab `cureProgression` exercises the preset/graph at an optional reached
 checkpoint on an existing slab; catalog names are `l10-progression-*`.
+
+The test-only order pad is inserted into the single runtime order before IDs, packages, and positions are derived. It is not a playable catalogue member; the persistence codec validates the decoded playable ID rather than treating the padded order length as a save range.

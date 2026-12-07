@@ -1,4 +1,4 @@
-import { missingTypeInfo, ownerLevel } from './levelTypes.js';
+import { missingTypeInfo, ownerLevel, registeredLevelIdValues } from './levelTypes.js';
 
 export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_ID, DISTRICT_ID, LEVEL_KEY, LEVEL_MEMBER, LEVEL_PATH_ROOTS, campaignRecordAt, sceneReferences, campaignHandovers, singleLevelMissionIds, sharedDistrictAnchors, levelGateIds }) {
   const plugin = { rules: {
@@ -25,7 +25,8 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
         };
       },
     },
-// Catch district ids, objects keyed by level, and members named after a level.
+    // Level identity the id rules above cannot see: district ids ('D-GROVE'), objects keyed by level (`{ L1: … }`) and
+    // members named after a level (`state.l1`, `l7Reservations`). Its own rule id gives it its own ratchet count.
 'no-level-identity': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
@@ -47,7 +48,12 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
           },
           Property: node => {
             if (node.parent.type !== 'ObjectExpression') return;
-            if ((!node.computed || node.key.type === 'Literal') && levelKey(node.key)) report(node, `Object keyed by level '${node.key.name ?? node.key.value}'`);
+            const completeTable = context.filename.replaceAll('\\', '/').includes('/tools/') &&
+              node.parent.properties.every(property => property.value?.type === 'Literal' && (typeof property.value.value === 'string' || property.value.value === null)) &&
+              registeredLevelIdValues.every(id => node.parent.properties.some(property => (property.key?.name ?? property.key?.value) === id));
+            if ((!node.computed || node.key.type === 'Literal') && levelKey(node.key)) {
+              if (!completeTable) report(node, `Object keyed by level '${node.key.name ?? node.key.value}'`);
+            }
             else if (memberName(node)) report(node, `Member named after a level '${node.key.name}'`);
           },
           MemberExpression: node =>
@@ -63,7 +69,8 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
         };
       },
     },
-// Catch variables, functions, and imported bindings named after a level.
+    // Level identity in a declared name the member rule above cannot see: variables, functions and imported bindings
+    // named after a level (`l6GateIsCurrent`, `l1Roles`, `l2Walk`). (An error since it reached 0.)
 'no-level-identifier': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {
@@ -269,7 +276,8 @@ export function createInlineLevelRules({ path, repoRoot, LEVEL_ID, SHARED_LEVEL_
         };
       },
     },
-// Mission-state and checkpoint names belong to level hooks, not shared systems.
+    // A mission-state or checkpoint name ('cure-released', `found-${id}`, checkpoint === 'cure-disperse-ready') in shared code
+    // is a level's story steering a shared system: the level answers a world flag instead (src/sim/level/worldFlags.ts).
 'no-mission-state-literal': {
       meta: { type: 'suggestion', schema: [] },
       create: context => {

@@ -31,10 +31,29 @@ export default defineConfig({
       },
       {
         extends: true,
-        // Architecture guards type-check the whole repository (one memoized program per worker). A single scan takes
-        // ~10 s on the Mac and 3-4x that on the 4-vCPU runners, so they get one declared budget here instead of
-        // per-test timeouts. Guard cost is reviewed with the guards; this budget is not for sim or engine tests.
-        test: { name: 'architecture', include: ['tests/shared/architecture/**/*.test.ts'], testTimeout: 120_000, hookTimeout: 120_000 },
+        // Architecture guards type-check the whole repository once per worker (shared program, isolate: false). Guard cost
+        // is ratcheted deterministically by tests/setup/architecture-cost.ts (TypeScript programs built per file).
+        test: {
+          name: 'architecture',
+          include: ['tests/shared/architecture/**/*.test.ts'],
+          exclude: ['tests/shared/architecture/cross-level-references.test.ts'],
+          isolate: false,
+          setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/architecture-cost.ts'],
+          testTimeout: 90_000,
+          hookTimeout: 90_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'architecture-fixtures',
+          include: ['tests/shared/architecture/cross-level-references.test.ts'],
+          isolate: true,
+          maxWorkers: 1,
+          setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/architecture-cost.ts'],
+          testTimeout: 90_000,
+          hookTimeout: 90_000,
+        },
       },
       {
         extends: true,

@@ -169,7 +169,7 @@ export class GameUI {
     lockHint.className = 'lock-hint';
     lockHint.setAttribute('role', 'status');
     lockHint.hidden = true;
-    for (const level of levelPackages()) {
+    for (const level of levelPackages()) { if (!isLevelId(level.id)) continue;
       const id = level.id,
         i = levelNumber(id);
       const b = button(`level-${id}`, `${id} · ${level.title}`, () => {
@@ -554,7 +554,7 @@ export class GameUI {
       const unlocked = this.game.campaign?.unlockedLevel ?? 1,
         resume = resumeLevel(this.game.campaign);
       this.root.querySelector<HTMLElement>('.lock-hint')!.hidden = true;
-      for (const level of levelPackages()) {
+      for (const level of levelPackages()) { if (!isLevelId(level.id)) continue;
         const id = level.id,
           i = levelNumber(id),
           b = this.root.querySelector<HTMLButtonElement>(`[data-testid=level-${id}]`)!,

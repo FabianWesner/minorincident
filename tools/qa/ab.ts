@@ -1,5 +1,4 @@
-import { declaredLevel as readLevelNumber } from '../../src/sim/level/levelRegistry';
-import { levelAt } from '../../src/sim/level/level';
+import { parseLevelSelection } from '../levelSelection';
 import { levelQa, levelQaPackages } from './acceptance/levels/registry';
 import { type Page } from '@playwright/test';
 import { launchBrowser } from '../browser-pool/client';
@@ -40,15 +39,7 @@ const threshold = Number(values.threshold),
   seed = Number(values.seed);
 if (!Number.isFinite(threshold) || threshold <= 0 || threshold > 1) throw new Error('--threshold must be a fraction between 0 and 1');
 if (!Number.isSafeInteger(seed) || seed < 0) throw new Error('--seed must be a nonnegative integer');
-const levels = [
-  ...new Set(
-    values.levels!.split(',').flatMap(part => {
-      const match = /^L(10|[1-9])(?:-L(10|[1-9]))?$/.exec(part.trim());
-      if (!match || Number(match[2] ?? match[1]) < Number(match[1])) throw new Error(`Invalid level selection: ${part}`);
-      return Array.from({ length: Number(match[2] ?? match[1]) - Number(match[1]) + 1 }, (_, i) => levelAt(readLevelNumber(Number(match[1]) + i)!)!);
-    }),
-  ),
-];
+const levels = [...new Set(parseLevelSelection(values.levels!))];
 const stops = tour.filter(
   s => levels.some(level => level === s.level) && (!values.stops || values.stops.split(',').some(part => s.id.includes(part.trim()))),
 );
