@@ -7,6 +7,7 @@ import { dropPath } from '../steering/route';
 import type { SimWorld } from '../root/SimWorld';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
+import { ordinalOf } from '../world/AgentKeys';
 
 /** Route search budget of a far follower's walk (cells): far walkers share the flow field instead of long searches. */
 export const farBudget = 400;
@@ -34,7 +35,7 @@ export class FarRoutes {
       return this.waypoint;
     }
     if (!c.panic!.target || dist(e.transform, c.panic!.target) <= 0.6) {
-      if ((this.world.tick + e.id) % 30 !== 0) return null;
+      if ((this.world.tick + ordinalOf(e)) % 30 !== 0) return null;
       const length = dist(e.transform, target);
       const local = {
         x: e.transform.x + ((target.x - e.transform.x) * 8) / length,

@@ -3,6 +3,7 @@ import type { Point } from '../npc/types';
 import type { SimWorld } from '../root/SimWorld';
 import { actorRadius } from '../world/SolidRegistry';
 import type { EntitySnapshot } from '../world/types';
+import { ordinalOf } from '../world/AgentKeys';
 import { planPace } from './pace';
 import type { CompanionFollow, FollowResult, PaceRule } from './types';
 
@@ -123,7 +124,7 @@ function followMove(
     const calm = !ai.active.some(
       en => en.health.current > 0 && !en.hidden && dHypot(en.transform.x - e.transform.x, en.transform.z - e.transform.z) < 12,
     );
-    if (calm && distance < 4 && (world.tick + e.id * 37) % 200 < 40) {
+    if (calm && distance < 4 && (world.tick + ordinalOf(e) * 37) % 200 < 40) {
       if (c.velocity) c.velocity.x = c.velocity.z = 0;
     } else walk(shoulder, { baseMs: 0, courierK: 1.2 }, 0);
   } else if (f.rider !== null) {

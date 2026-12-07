@@ -122,7 +122,7 @@ export class AlphaSupportMoves {
       }
     }
     let called = 0;
-    const limit = screamer ? 6 + ((e.id + a.attackId) % 5) : Infinity;
+    const limit = screamer ? 6 + ((e.agent!.key + a.attackId) % 5) : Infinity;
     for (const other of this.ai.active) {
       const eligible = this.regular(other);
       if (!eligible || called >= limit || !roarTargetReady(this.ai, e, other, a, radius)) continue;

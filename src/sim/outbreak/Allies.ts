@@ -12,6 +12,7 @@ import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
 import { callout, cadence, clearLine, rampPullback, tacticFor, tactics, allyOnScreen, playerSees } from './AllyTactics';
+import { ordinalOf } from '../world/AgentKeys';
 
 const civ = armedCivilians;
 /** The police tactics every officer uses (allyTactics.officer adds only its own stillS). */
@@ -254,7 +255,7 @@ function allyStaysCalm(t: AllyTick): boolean | undefined {
     !audibleThreat
   )
     return false;
-  if (!c.survivor && tick >= (c.dangerUntil ?? 0) && a.role === 'civilian' && a.engaged && !audibleThreat && (tick + e.id) % 6 === 0) {
+  if (!c.survivor && tick >= (c.dangerUntil ?? 0) && a.role === 'civilian' && a.engaged && !audibleThreat && (tick + ordinalOf(e)) % 6 === 0) {
     let close = 0;
     for (const o of ai.active)
       if (
@@ -294,7 +295,7 @@ function allyStaysCalm(t: AllyTick): boolean | undefined {
   const forcing = a.forceClip ?? 'ff-pry';
   if (c.story && c.story.clip === forcing && tick >= a.forceUntil) c.story = null;
   if (a.forceUntil > tick && !audibleThreat) {
-    if (c.story?.clip !== forcing) c.story = { clip: forcing, start: tick - ((e.id * 17) % 40) };
+    if (c.story?.clip !== forcing) c.story = { clip: forcing, start: tick - ((ordinalOf(e) * 17) % 40) };
     return true;
   }
   return undefined;
@@ -403,7 +404,7 @@ function allyFight(t: AllyTick, f: AllyFollow): boolean | undefined {
   if (
     c.state !== 'grabbed' &&
     !forced &&
-    (!target || target.health.current <= 0 || !target.infected || target.hidden || (tick + e.id) % (a.role === 'soldier' ? 15 : 6) === 0)
+    (!target || target.health.current <= 0 || !target.infected || target.hidden || (tick + ordinalOf(e)) % (a.role === 'soldier' ? 15 : 6) === 0)
   ) {
     target = allyRescan(t, reachM, post, gun);
   }
@@ -586,7 +587,7 @@ function allyStrikeHit(t: AllyTick, victim: EntitySnapshot, gun: AllyGun | undef
     world.events.emit({ type: 'ally.attack', tick, sourceId: e.id, targetId: victim.id, role: a.role });
   } else if (gun) {
     // v2 shot: one target, a seeded roll per shooter and shot, no pierce and no ammunition.
-    const hit = d <= gun.rangeM + 0.5 && new Rng(world.seed, `ally-shot:${e.id}:${a.hits}`).next() < gunHitChance(gun, d);
+    const hit = d <= gun.rangeM + 0.5 && new Rng(world.seed, `ally-shot:${ordinalOf(e)}:${a.hits}`).next() < gunHitChance(gun, d);
     world.events.emit({
       type: 'ally.attack',
       tick,

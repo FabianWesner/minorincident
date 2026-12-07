@@ -177,7 +177,7 @@ export interface LevelRules {
 
     /** A* expansion budget per tick for the infected routes. */
     readonly routeBudget: number;
-    /** The level's Alpha mix, in order (each Alpha's type is a stable pick by entity id); null = plain Alphas unless a
+    /** The level's Alpha mix, in order (each Alpha's type is a stable pick by agent key); null = plain Alphas unless a
      *  spawn names its type. */
     readonly alphaMix: readonly AlphaType[] | null;
     /** The human brain ignores distant shots (unless the campaign tuning lets the infected hear the courier). */

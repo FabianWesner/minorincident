@@ -202,3 +202,11 @@ Fixed per-caller budgets that stay immediate (`NavGrid.solve` / `path` wrapper i
 | Keep (id allocation)                       | 7                                           | –   | –                                       | –   | –   |
 | Shared-RNG draws (6 streams)               | 56                                          | 56  | (`routing.ts:374` passes the stream on) | 0   | 0   |
 | Budget / global-count / contact-flag items | 16 (+ item 17, immediate callers that stay) | 7   | 9                                       | 0   | 0   |
+
+## Audit closure 2026-12-07: remaining ally/follower/Alpha sites
+
+The missions/sim-core behaviour lane moved Allies' danger/target beats, story clip phase and shot rolls,
+AllyTactics' sides/spacing beat, FarRoutes' retry beat and the companion shoulder pause to `ordinalOf(e)`.
+Alpha type selection and screamer reinforcement count read the infected agent key. These named sites are
+closed; entity ids remain reference handles. `tests/engine/agent-decisions.test.ts` exercises the production
+choices in the same scene with an unrelated entity allocated first.
