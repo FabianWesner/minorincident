@@ -30,3 +30,8 @@ Row 2e: the lane's central table named every level in shared code and passed lin
 Row 3e: the `loud` noise argument, used only by the crows, is gone too.
 
 Row 3.4 is DECIDED the other way and the lane's 134-file edit was discarded. It removed tags by pattern, left broken sentences, and deleted the marks that say which values the PO asked for and which acceptance row needs them. Those marks prevent mistakes: on the same day one of them stopped the removal of the L7 Alpha health the PO had requested. Comments that name a PO request, an acceptance row or a measured reason stay. Lane and batch tags are dropped when a comment is edited anyway.
+
+## Verification
+
+- Same play as main in all 30 high cases (empty, complete, retry) when the removed crow fields, the marker storage and the unused `interaction` counter of the L8 escape step are ignored. All 60 fingerprints were re-recorded for the changed state shape: 50 differ, none in length or outcome, and HIGH equals LOW in all 30 pairs.
+- Suite 520 passed; the L4 outside-wire test timed out on the runner and passes locally. Smoke 7/7.
