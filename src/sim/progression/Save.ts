@@ -6,8 +6,8 @@ import { rocketZoomLimit } from '../../data/cameraFraming';
 import { catalog, mountedActions } from '../../data/actions/catalog';
 import { upgrades } from '../../data/upgrades';
 import { eligible, lostWeapons, meetsPrerequisite, rewardLevels, resumableLevel, validRacks, type CampaignSave } from './Campaign';
-import { lastLevelNumber, levelAt, levelIds, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
-import { readStoredLevelNumber as readLevelNumber, storedCampaign, runtimeCampaign } from './levelNumberCodec';
+import { lastLevelNumber, levelAt, levelIds, runtimeLevelNumber, nextLevelNumber, previousLevelNumber, type LevelId, type CarriedActorView } from '../level/level';
+import { storedCampaign, runtimeCampaign } from './levelNumberCodec';
 import type { EntitySnapshot } from '../world/types';
 import { currentTimeOfDay } from '../../data/timeOfDay';
 import { missionStatKeys } from '../missions/types';
@@ -320,7 +320,7 @@ export function migrate(raw: unknown): unknown {
     const resumeId = (resume as Record<string, unknown>).level;
     const level = isLevelId(resumeId)
       ? resumeId
-      : (resumableLevel(raw as unknown as CampaignSave) ?? levelAt(readLevelNumber(Number((raw as Record<string, unknown>).unlockedLevel), levelIds)!));
+      : (resumableLevel(raw as unknown as CampaignSave) ?? levelAt(runtimeLevelNumber((raw as Record<string, unknown>).unlockedLevel)!));
     if (!level) throw new Error('Resume record has no owning level');
     resume = { ...(resume as Record<string, unknown>), level };
     raw = { ...raw, levelResume: resumeCodec(level).migrate(resume) };

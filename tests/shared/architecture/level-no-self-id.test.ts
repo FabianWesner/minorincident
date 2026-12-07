@@ -592,3 +592,18 @@ test('round-25 persistence number codecs remain positional escape hatches', asyn
     expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), expression).toBe(true);
   }
 });
+
+test('round-25 codec module has a closed importer set for named, namespace, dynamic and re-export access', async () => {
+  const eslint = fixtureLint();
+  const codec = path.resolve('src/sim/progression/levelNumberCodec');
+  for (const code of [
+    `import { storedCampaign } from '${codec}';`,
+    `import * as persistence from '${codec}';`,
+    `const persistence = import('${codec}');`,
+    `export { storedCampaign } from '${codec}';`,
+    `export * from '${codec}';`,
+  ]) {
+    const [result] = await eslint.lintText(code, { filePath: 'src/sim/sharedFixture.ts' });
+    expect(result.messages.some(message => message.ruleId === 'level/no-shared-numeric-level-identity'), code).toBe(true);
+  }
+});

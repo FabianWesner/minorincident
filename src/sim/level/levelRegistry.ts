@@ -72,11 +72,7 @@ export function declaredSupplier<K extends DeclaredMember>(member: K, reader: Le
   const suppliers = levelPackages().filter(candidate => (campaignMember ? candidate.campaign[member as keyof typeof candidate.campaign] : candidate[member as keyof LevelPackage]) !== undefined);
   if (suppliers.length !== 1) throw new Error(`Expected exactly one ${String(member)} supplier; found ${suppliers.length}`);
   const owners: readonly number[] = seam.levels;
-  const supplier = onlySupplier(suppliers);
+  const supplier = suppliers[0]!;
   if (!owners.some(owner => declaredLevel(owner) === levelNumber(supplier.id))) throw new Error(`Undeclared ${String(member)} supplier: ${supplier.id}`);
   return (campaignMember ? supplier.campaign[member as keyof LevelPackage['campaign']] : supplier[member as keyof LevelPackage]) as DeclaredValue<K>;
-}
-
-function onlySupplier<T>(values: readonly T[]): T {
-  return values[0]!;
 }

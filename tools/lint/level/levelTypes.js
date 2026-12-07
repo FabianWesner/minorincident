@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const levelSource = resolve(root, 'src/sim/level/level.ts');
-const declaration = existsSync(levelSource) && /export const registeredLevelIds\s*=\s*\[([^\]]*)\]\s*as const/.exec(readFileSync(levelSource, 'utf8'));
+const declaration = existsSync(levelSource) && /(?:export )?const registeredLevelIds\s*=\s*\[([^\]]*)\]\s*as const/.exec(readFileSync(levelSource, 'utf8'));
 export const registeredLevelIdValues = declaration?.[1]?.match(/'([^']+)'/g)?.map(value => value.slice(1, -1)) ?? [];
 
 const registeredIds = new Set(registeredLevelIdValues);

@@ -206,7 +206,16 @@ export const sharedNumericIdentityRules = ({ repoRoot }) => ({
           return typeof value === 'string' && ids.some(id => id.startsWith(value));
         };
         const ownerId = ids.find(id => id.slice(1) === owner);
+        const checkCodecImport = node => {
+          if (!node.source || codecConsumers.has(path.relative(repoRoot, context.filename).replaceAll('\\', '/'))) return;
+          const module = checker.getSymbolAtLocation(typed(node.source));
+          if (module?.declarations?.some(declaration => declaration.getSourceFile().fileName.endsWith('/sim/progression/levelNumberCodec.ts'))) report(node);
+        };
         return {
+          ImportDeclaration: checkCodecImport,
+          ImportExpression: checkCodecImport,
+          ExportNamedDeclaration: checkCodecImport,
+          ExportAllDeclaration: checkCodecImport,
           CallExpression(node) {
             const result = typeOf(node), args = node.arguments;
             if (codecCall(node)) report(node);
