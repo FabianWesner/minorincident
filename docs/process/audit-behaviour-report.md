@@ -65,6 +65,6 @@ Sorting bodies and neighbours by agent key was correct and free, but it made a c
 
 ## Verification on the final lane (rows 1 and 2)
 
-- Suite: 519 passed; the one failure was the L4 outside-wire check. Over ten seeds each, main stalls in 3 of the finished runs and the lane in 2, at the same stretch of the west wall. The flagged body held a live route and was hemmed in by about 11 living and 6 dead neighbours, so the check now reports lost routes only. The jam is in the game queue.
+- Suite: 519 passed; the one failure was the L4 outside-wire check. Over ten seeds each, main and the lane both have stalls in 3 runs, mostly along the west wall. The flagged body held a live route and was hemmed in by about 11 living and 6 dead neighbours, so the check now reports lost routes only. The jam is in the game queue.
 - L5 shutter, 60 runs: 16 snaps in 7 runs (main 21 in 10). L3, 12 runs: no difference.
 - Fingerprints: 44 of 60 cases changed and were re-recorded. Every case that completed before still completes; HIGH and LOW are identical in all 30 pairs.
