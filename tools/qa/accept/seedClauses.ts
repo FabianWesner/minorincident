@@ -6,6 +6,21 @@ import { seedVoteVerdict } from '../seedVote';
 export function voteSharedClauses(receipt: NativeReceipt, base: Clause[], extras: Clause[][]): Clause[] {
   const selected = new Set([
     'combat hard rule on actual player windups',
+    'stationary first player attack from actual doors-open clock',
+    'stationary player windups/min after doors open',
+    'visible infected encountered per30m of actual bridge route',
+    'first alarm level clock (before any checkpoint rebasing)',
+    'actual departure-to-arrival route time',
+    'crew-exit start after arrival (not all-seven exit completion)',
+    'first release after doors open',
+    'gate delay after crossing',
+    'convoy duration',
+    'first physical breach level clock',
+    'living infected at first breach',
+    'sustained plaza living minimum after +45 s',
+    'fallback after third line break',
+    'native story route reaches credits',
+    'route duration near fifteen-minute target',
     'competent bridge player attack rate',
     'retreat player/group windups per minute',
     'actual HP lost during retreat',
@@ -27,7 +42,7 @@ export function voteSharedClauses(receipt: NativeReceipt, base: Clause[], extras
     'stationary far-follower time upper bound',
   ]);
   return base.map(check => {
-    if (!(selected.has(check.clause) || check.clause.startsWith('stationary first real player attack') || check.clause.startsWith('announcement first attack ') || check.clause.startsWith('stationary first attack after '))) return check;
+    if (!(selected.has(check.clause) || check.clause.startsWith('stationary first real player attack') || check.clause.startsWith('announcement first attack ') || check.clause.startsWith('stationary first attack after ') || check.clause.endsWith(' actual beat after first turn'))) return check;
     if (check.value && typeof check.value === 'object' && 'vote' in check.value) return check;
     const rows = [check, ...extras.map(checks => checks.find(other => other.id === check.id && other.clause === check.clause))];
     const seeds = [receipt.seed, ...(receipt.seedReceipts ?? []).map(extra => extra.seed)];

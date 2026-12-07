@@ -64,3 +64,22 @@ for (const [statuses, expected] of [
     expect(result[0].status).toBe(expected);
     expect(result[1]).toBe(fixed);
   });
+
+test('native wave timing and route pressure vote while census clauses stay single-run', () => {
+  const base = receipt(1);
+  base.seedReceipts = [receipt(2), receipt(3)];
+  for (const clause of [
+    'first physical breach level clock',
+    'sustained plaza living minimum after +45 s',
+    'stationary player windups/min after doors open',
+    'visible infected encountered per30m of actual bridge route',
+    'route duration near fifteen-minute target',
+    'line1 actual beat after first turn',
+  ]) {
+    const check = { id: 'course', clause, status: 'FAIL', value: 0, target: 'unchanged' } as Clause;
+    const pass = { ...check, status: 'PASS' } as Clause;
+    expect(voteSharedClauses(base, [check], [[pass], [pass]])[0].status, clause).toBe('PASS');
+  }
+  const count = { id: 'count', clause: 'actual Alpha identity count', status: 'FAIL', value: 4, target: '5' } as Clause;
+  expect(voteSharedClauses(base, [count], [[{ ...count, status: 'PASS' }], [{ ...count, status: 'PASS' }]])[0]).toBe(count);
+});

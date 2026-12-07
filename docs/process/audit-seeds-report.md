@@ -36,7 +36,7 @@ The shared native rows now vote combat windups/rates, bounded reach, first attac
 - `npm run -s lint` — passed (0 errors, 118 warnings).
 - `npx vitest run tests/tools/gate-tools.test.ts --maxWorkers=1 --configLoader runner --reporter=default` — passed (8 tests).
 - `npx vitest run tests/shared/architecture --maxWorkers=1 --configLoader runner --reporter=default` — passed (13 files, 109 tests).
-- `npx vitest run tests/tools/seed-receipts.test.ts --maxWorkers=1 --configLoader runner` — passed (11 tests; full receipt reuse, shared combat votes, waiting bounds and missing evidence).
+- `npx vitest run tests/tools/seed-receipts.test.ts --maxWorkers=1 --configLoader runner` — passed (12 tests; full receipt reuse, shared combat votes, waiting bounds and missing evidence).
 - No full local suite, browser run, or fingerprint run was started.
 
 Continuation: L5 receipt reuse is implemented; broad bot-course voting remains open; the 180-row source inventory is now explicit. No inability to implement those requirements has been established.
@@ -104,7 +104,7 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | L2-09 | Bot course | One seed; bot-course clauses open |
 | L2-10 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L2-11 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
-| L2-12 | Bot course | One seed; bot-course clauses open |
+| L2-12 | Bot course | Native rate and route density voted |
 | L2-13 | Bot course | One seed; bot-course clauses open |
 | L2-14 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L2-15 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
@@ -115,8 +115,8 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | L3-04 | Bot course | One seed; bot-course clauses open |
 | L3-05 | Browser / visual / performance / review | One run; outside seed voting |
 | L3-06 | Bot course | Existing multi-seed clauses; remainder open |
-| L3-07 | Bot course | One seed; bot-course clauses open |
-| L3-08 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L3-07 | Bot course | Existing three-seed controlled survival votes |
+| L3-08 | Mixed: fixed facts + bot course | Existing three-seed controlled density votes; authored counts stay single-run |
 | L3-09 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L3-10 | Bot course | One seed; bot-course clauses open |
 | L3-11 | Bot course | Existing multi-seed clauses; remainder open |
@@ -130,7 +130,7 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | L4-03 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L4-04 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L4-05 | Bot course | One seed; bot-course clauses open |
-| L4-06 | Bot course | One seed; bot-course clauses open |
+| L4-06 | Bot course | Native breach timing and sustained pressure voted |
 | L4-07 | Bot course | One seed; bot-course clauses open |
 | L4-08 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L4-09 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
@@ -214,7 +214,7 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | L9-18 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L10-01 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L10-02 | Bot course | One seed; bot-course clauses open |
-| L10-03 | Bot course | One seed; bot-course clauses open |
+| L10-03 | Bot course | Native completion and route duration voted |
 | L10-04 | Bot course | One seed; bot-course clauses open |
 | L10-05 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L10-06 | Fixed facts / controlled fixture | One run; outside seed voting |
@@ -233,3 +233,13 @@ Shared-clause continuation: full seed receipts and shared-course voting are impl
 Validation for shared voting: both TypeScript configs and the two focused tool files pass (19 tests). Extra seed receipts are collected serially per base receipt; full acceptance execution is reserved for the orchestrator gate.
 
 Remote acceptance gate submitted at commit `8ed24064`: `sh tools/remote/run.sh "$PWD" -- npm run qa:accept -- --level all --skip-browser --maxWorkers 1`. Status: **pending (orchestrator gate)**; local launcher session `8790`, log `/tmp/audit-seeds-remote-accept.log`. Not polled, per lane instructions. Local final checks passed: both TypeScript configs, lint (0 errors), lint ratchet, 19 focused tests and 109 architecture tests.
+
+## Native per-level continuation
+
+L2 door-contact first-attack/rate, bridge route density, alarm/ride/release/gate timing; L4 hold breach timing and sustained plaza pressure, convoy and line beats; and L10 credits/route duration now use the same full seed receipts and shared voter. These additions cost zero simulations beyond the 96 extra runs already reported. Fixed authored identity counts and caps retain their original clause objects and targets.
+
+The remote gate was submitted before this clause-selection extension. Its raw native seed receipts remain reusable (only the evaluator and tests changed here); the orchestrator must evaluate them with the final evaluator. No second remote job was started and the long run was not polled.
+
+Remaining audit: controlled fixtures that exercise an ordinary bot course (not arranged fixed mechanics) and externally loaded proof receipts. L6-11 is declared in nativeRows as a controlled-fixture requirement, but a repository search finds no producer for its exact clause `ordinary complete and evade-only rescue outcome`; no existing one-seed verdict can be converted without adding the missing producer. This lane does not claim that criterion passes. L6 fists-only mortal attempts remain inconclusive by design.
+
+Producer audit: `L3/batteries.ts` already reuses its three complete runs for squad survival, S1 survival/damage and density votes (`measurementRuns`, `seedVoteVerdict`); no extra L3 battery simulations are required for those verdicts.
