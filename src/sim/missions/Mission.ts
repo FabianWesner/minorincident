@@ -588,7 +588,7 @@ export class Mission {
   }
   /** Current location for an authored or runtime mission anchor. */
   anchor(name: string): Anchor {
-    return this.state.runtimeAnchors?.[name] ?? this.def.anchors[name];
+    return (this.state ? this.state.runtimeAnchors : this.anchorsBeforeState)?.[name] ?? this.def.anchors[name];
   }
   /** Places (or replaces) a named runtime anchor that a marker, ring or checkpoint reads by name. */
   placeAnchor(name: string, at: Anchor): void {

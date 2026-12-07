@@ -9,7 +9,7 @@ export const createSoftlock: SoftlockFactory = () => {
     sample({ m }, row) {
       if (m.state.l6) {
         const s = m.state.l6,
-          anchor = m.state.marker ? m.def.anchors[m.state.marker] : undefined;
+          anchor = m.state.marker ? m.anchor(m.state.marker) : undefined;
         row.l6 = {
           phase: s.phase,
           marker: m.state.marker,

@@ -57,7 +57,7 @@ for (const tier of ['low', 'high'] as const) {
         );
         const actorAt = (at: { x: number; z: number }) => ({ ...player, transform: { ...player.transform, ...at } });
         const interior = paths.distance(local, actorAt(start), inside),
-          escape = paths.distance(grid, actorAt(outside), world.systems.missions!.def.anchors.exit);
+          escape = paths.distance(grid, actorAt(outside), world.systems.missions!.anchor('exit'));
         const crossing = grid.visible(inside, outside, 1.25),
           endpoints = [start, inside, outside].every(p => grid.clear(p.x, p.z, 1.25));
         // An inserted full gate-width slab must invalidate this explicit crossing.

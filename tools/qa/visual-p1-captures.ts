@@ -32,7 +32,7 @@ async function arrowProbe(s: SceneSession, phase: string) {
   const saved = await s.page.evaluate(() => {
     const game = window.__SCENE__!.game,
       m = game.world.systems.missions!;
-    return { id: m.state.marker!, anchor: { ...m.def.anchors[m.state.marker!] } };
+    return { id: m.state.marker!, anchor: { ...m.anchor(m.state.marker!) } };
   });
   const evidence = [];
   try {
@@ -43,7 +43,7 @@ async function arrowProbe(s: SceneSession, phase: string) {
             const game = window.__SCENE__!.game,
               m = game.world.systems.missions!,
               p = game.world.entities.get(1)!.transform;
-            const anchor = m.def.anchors[id];
+            const anchor = m.anchor(id);
             anchor.x = p.x + Math.cos((direction * Math.PI) / 4) * distance;
             anchor.z = p.z + Math.sin((direction * Math.PI) / 4) * distance;
             game.view.refreshMissionUI();

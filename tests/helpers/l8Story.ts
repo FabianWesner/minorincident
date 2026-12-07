@@ -103,7 +103,7 @@ export async function checkL8Story(): Promise<void> {
     const cast = [zoo.state.keeperId, zoo.state.haleId, zoo.state.reyesId];
     let calmHealthy = true,
       leadGap = 0;
-    const plaza = mission.def.anchors['l8-route'];
+    const plaza = mission.anchor('l8-route');
     let plazaGroup = '';
     // The calm lasts through Nadia's one-way route to the zoo entry gate.
     for (let i = 0; i < 10800 && !mission.state.states.breached; i++) {

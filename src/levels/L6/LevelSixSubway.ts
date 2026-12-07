@@ -335,7 +335,7 @@ export class LevelSixSubway {
     // The escalator floor begins at x249.4 and spans z14.325..15.675;
     // approaching from the south otherwise meets its solid side.
     if (s.phase === 'exit' && p.x < 249.4) {
-      if (!anchors['l6-stair']) {
+      if (!m.anchor('l6-stair')) {
         const aligned = Math.abs(p.z - 15) <= 0.7;
         const spot = LevelSixSubway.stairSpots[aligned ? 0 : 1];
         m.placeAnchor('l6-stair', { x: spot.x, z: spot.z, y: aligned ? 1.0125 : 0.6, radius: 0.65 });

@@ -183,28 +183,26 @@ export function escapeMarker(controller: LevelEightZoo): void {
     s.escapeObjectiveText = text;
     controller.mission.setMarker('l8-route');
   } else {
-    {
-      const ids = controller.passengers(),
-        boarding = controller.boarding();
-      // Before boarding starts nobody rides yet (the service is created on the settled hull).
-      const { aboard: count, total } =
-        controller.boardingService || boarding ? apcBoarding(controller).status(ids) : { aboard: 0, total: ids.length };
-      const allAboard = count === total;
-      // PO 2026-11-30: name the farthest member still away from the APC (like L3's 'Waiting for your squad').
-      const door = w.systems.vehicles!.passengerDoor(s.carId);
-      const away = boarding
-        ? ids
-            .map(id => w.entities.get(id))
-            .filter((e): e is EntitySnapshot => !!e && e.passengerOf === undefined && distance(e.transform, door) > 12)
-            .sort((a, b) => distance(b.transform, door) - distance(a.transform, door))
-        : [];
-      const lag = away.length ? ` · ${away.length} still coming, farthest ${Math.round(distance(away[0].transform, door))} m away` : '';
-      s.escapeObjectiveText = allAboard
-        ? `Board the armored vehicle · ${count}/${total} aboard`
-        : boarding
-          ? `Cover the survivors while they board · ${count}/${total} aboard${lag}`
-          : 'Lead the group to the armored vehicle';
-    }
+    const ids = controller.passengers(),
+      boarding = controller.boarding();
+    // Before boarding starts nobody rides yet (the service is created on the settled hull).
+    const { aboard: count, total } =
+      controller.boardingService || boarding ? apcBoarding(controller).status(ids) : { aboard: 0, total: ids.length };
+    const allAboard = count === total;
+    // PO 2026-11-30: name the farthest member still away from the APC (like L3's 'Waiting for your squad').
+    const door = w.systems.vehicles!.passengerDoor(s.carId);
+    const away = boarding
+      ? ids
+          .map(id => w.entities.get(id))
+          .filter((e): e is EntitySnapshot => !!e && e.passengerOf === undefined && distance(e.transform, door) > 12)
+          .sort((a, b) => distance(b.transform, door) - distance(a.transform, door))
+      : [];
+    const lag = away.length ? ` · ${away.length} still coming, farthest ${Math.round(distance(away[0].transform, door))} m away` : '';
+    s.escapeObjectiveText = allAboard
+      ? `Board the armored vehicle · ${count}/${total} aboard`
+      : boarding
+        ? `Cover the survivors while they board · ${count}/${total} aboard${lag}`
+        : 'Lead the group to the armored vehicle';
     controller.mission.setMarker('exit');
   }
 }

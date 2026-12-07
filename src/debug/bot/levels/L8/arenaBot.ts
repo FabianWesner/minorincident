@@ -149,7 +149,7 @@ export class L8ArenaBot {
     const stage = l8Route.find(stage => stage.id === id)!;
     const inside = inRect(p.transform, stage.zone);
     const marker = w.systems.missions!.state.marker;
-    const approach = marker === 'l8-route' ? w.systems.missions!.def.anchors[marker] : def.entry;
+    const approach = marker === 'l8-route' ? w.systems.missions!.anchor(marker) : def.entry;
     // Fallen zoo animals remain solid; plan a route around them when leaving a previous arena.
     f.move = this.walker.step(w, inside ? def.centre : approach, inside ? 5 : 0.75, `arena-${id}-${inside}`, true) ?? f.move;
     if (intruder) {
