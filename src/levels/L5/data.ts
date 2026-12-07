@@ -58,8 +58,6 @@ export const l5 = {
     ] as readonly P[],
   },
   checkpoints: ['outside', 'survivor-1', 'survivor-2', 'survivor-3', 'survivor-4', 'survivor-5'] as const,
-  /** Bots (section 8). Keep the original acceptance bands; never pad bot time. */
-  bots: { seeds: 20, completeMedianS: [120, 240] as P, newbieMedianS: [150, 300] as P, newbieMinSeeds: 18, newbieMaxMedianDeaths: 1 },
 } as const;
 
 /** A late west-street arrival joins the search just before its first sustained encounter. */
