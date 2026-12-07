@@ -1,3 +1,4 @@
+import { seedVoteVerdict } from '../../targetPolicy';
 /** Owns controlled fixture cases and their stable receipt clauses. */
 import { loadLevel } from '../../../../sim-runner/load';
 import { runL1 } from './runner';
@@ -19,10 +20,15 @@ function spreadCensusTask(context: FixtureContext): FixtureTasks[string] {
     await fixture('L1 remote spread census', async () => {
       const spread = await l1SpreadProbe(tier),
         checks = l1SpreadChecks(spread);
+      const seeds = [spread];
+      for (const seed of [2, 3]) seeds.push(await l1SpreadProbe(tier, seed));
+      const vote = (key: 'at120' | 'at240' | 'observerSafe') => seedVoteVerdict(seeds.map(row => ({
+        seed: row.seed, valid: row.releasedAt > 0 && (key === 'observerSafe' || row.report.infectedAfterExit[key === 'at120' ? 120 : 240] !== undefined), pass: l1SpreadChecks(row)[key],
+      })));
       const counts = spread.report.infectedAfterExit;
       add('L1-07', 'remote idle initial five infected', counts[0], 'exactly5 at release', checks.initialFive);
-      add('L1-07', 'remote idle living infected at120s', counts[120], '≥15 at+120s', checks.at120);
-      add('L1-07', 'remote idle living infected at240s', counts[240], '≥25 at+240s', checks.at240);
+      add('L1-07', 'remote idle living infected at120s', vote('at120'), '≥15 at+120s; 2 of 3 seeds', vote('at120').pass);
+      add('L1-07', 'remote idle living infected at240s', vote('at240'), '≥25 at+240s; 2 of 3 seeds', vote('at240').pass);
       add(
         'L1-07',
         'remote idle every additional turn follows a bite',
@@ -35,7 +41,7 @@ function spreadCensusTask(context: FixtureContext): FixtureTasks[string] {
         'remote observer remains undisturbed',
         { deaths: spread.report.deaths, damage: spread.report.damage, knockdowns: spread.report.knockdowns, kills: spread.report.kills },
         'zero deaths, damage and player knockdowns/kills',
-        checks.observerSafe,
+        vote('observerSafe').pass,
       );
       add(
         'L1-05',
@@ -44,7 +50,7 @@ function spreadCensusTask(context: FixtureContext): FixtureTasks[string] {
         'flicker→blast→ringing→smoke→screams within8s',
         checks.accidentSequencePass,
       );
-      result.observations = { ...result.observations, spread };
+      result.observations = { ...result.observations, spread, spreadSeeds: seeds };
     });
   };
 }

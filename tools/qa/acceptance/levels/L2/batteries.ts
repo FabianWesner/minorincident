@@ -1,10 +1,11 @@
+import { seedVoteVerdict } from '../../targetPolicy';
 /** Owns level-specific controlled fixture inputs and their acceptance evidence. */
 import { runL2 } from './runner';
 import type { Tier } from '../../../accept/probe';
 import { loadMission } from '../../../../sim-runner/load';
 type Add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) => void;
-async function l2AxeBridge(add: Add, observations: Record<string, unknown>): Promise<void> {
-  const { world, mission } = await loadMission('L2', 1);
+async function l2AxeBridge(add: Add, observations: Record<string, unknown>, seed: number): Promise<void> {
+  const { world, mission } = await loadMission('L2', seed);
   try {
     const report = runL2(world, mission, 'complete', { maxSeconds: 600 }),
       radio = report.radio;
@@ -22,9 +23,9 @@ async function l2AxeBridge(add: Add, observations: Record<string, unknown>): Pro
 }
 
 /** PO 11-05: a real squad hit replaces the old kill-share floor; segment kills are not required. */
-export async function batteries(tier: Tier, add: Add, observations: Record<string, unknown>): Promise<void> {
+async function batterySeed(tier: Tier, add: Add, observations: Record<string, unknown>, seed: number): Promise<void> {
   for (const profile of ['no-axe', 'idle', 'aggressive'] as const) {
-    const { world, mission } = await loadMission('L2', 1);
+    const { world, mission } = await loadMission('L2', seed);
     try {
       const bench = mission.state.l2!.benchIds.filter(id => !!world.entities.get(id)?.civilian).length;
       const opening = { at: null as { x: number; z: number } | null };
@@ -242,7 +243,7 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
   // fighter killed the horde it was counting (15→9), so the census measured the
   // bot's own kills; the mortal aggressive death clause keeps the lesson's
   // mortality half.
-  const { world, mission } = await loadMission('L2', 1);
+  const { world, mission } = await loadMission('L2', seed);
   try {
     const route = { samples: 0, maxDoorDistanceM: 0, outside15mTicks: 0 };
     const doors = ['l2-door-front', 'l2-door-loading'].map(key => mission.def.anchors[key]);
@@ -284,7 +285,7 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
   // by the ordinary-route clause above on the same target; the bridge walk singles
   // it asserts come from the ordinary walk as well.
   for (const opening of ['side', 'alarm'] as const) {
-    const { world, mission } = await loadMission('L2', 1);
+    const { world, mission } = await loadMission('L2', seed);
     try {
       const trace: { tick: number; x: number; z: number }[] = [],
         alarms: { tick: number; sourceId: number; x: number; z: number }[] = [];
@@ -343,5 +344,40 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
       world.dispose();
     }
   }
-  await l2AxeBridge(add, observations);
+  await l2AxeBridge(add, observations, seed);
+}
+
+
+/** Each seed supplies every policy outcome; fixed census and mechanic clauses retain seed 1. */
+export async function batteries(tier: Tier, add: Add, observations: Record<string, unknown>): Promise<void> {
+  type Check = { id: string; clause: string; value: unknown; target: string; pass: boolean | undefined };
+  const runs: { seed: number; checks: Check[] }[] = [];
+  for (const seed of [1, 2, 3]) {
+    const checks: Check[] = [], evidence: Record<string, unknown> = {};
+    await batterySeed(tier, (id, clause, value, target, pass) => checks.push({ id, clause, value, target, pass }), evidence, seed);
+    runs.push({ seed, checks });
+    if (seed === 1) Object.assign(observations, evidence);
+    observations[`policy-seed-${seed}`] = evidence;
+  }
+  const course = new Set([
+    'native no-axe completion (rack pixels remain open)',
+    'first trapped civilian outside footprint',
+    'idle snowball live infected census',
+    'idle firefighter combat and turns',
+    'mortal aggressive axe lesson death',
+    'mortal aggressive live census at10/90s',
+    'uninterrupted protected camping live census at10/90s',
+  ]);
+  for (const check of runs[0].checks) {
+    if (!course.has(check.clause) && !check.clause.endsWith('approach completion and cluster kill share')) {
+      add(check.id, check.clause, check.value, check.target, check.pass);
+      continue;
+    }
+    const seeds = runs.map(run => {
+      const row = run.checks.find(row => row.id === check.id && row.clause === check.clause);
+      return { seed: run.seed, valid: row?.pass !== undefined, pass: row?.pass ?? null, value: row?.value ?? null };
+    });
+    const vote = seedVoteVerdict(seeds);
+    add(check.id, check.clause, { seeds, vote }, `${check.target}; 2 of 3 seeds`, vote.pass);
+  }
 }

@@ -82,7 +82,7 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | L1-04 | Browser / visual / performance / review | One run; outside seed voting |
 | L1-05 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L1-06 | Fixed facts / controlled fixture | One run; outside seed voting |
-| L1-07 | Bot course | One seed; bot-course clauses open |
+| L1-07 | Bot course | Spread growth and observer mortality voted; initial five and provenance fixed |
 | L1-08 | Bot course | One seed; bot-course clauses open |
 | L1-09 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L1-10 | Bot course | One seed; bot-course clauses open |
@@ -100,13 +100,13 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | L2-05 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L2-06 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L2-07 | Bot course | One seed; bot-course clauses open |
-| L2-08 | Bot course | One seed; bot-course clauses open |
-| L2-09 | Bot course | One seed; bot-course clauses open |
+| L2-08 | Bot course | Snowball and firefighter combat/turns voted; story-immunity invariant fixed |
+| L2-09 | Bot course | Mortal death and camping pressure voted; protected counts cannot prove death |
 | L2-10 | Fixed facts / controlled fixture | One run; outside seed voting |
 | L2-11 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L2-12 | Bot course | Native rate and route density voted |
 | L2-13 | Bot course | One seed; bot-course clauses open |
-| L2-14 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L2-14 | Mixed: fixed facts + bot course | Side/alarm course outcomes voted; authored cluster counts fixed |
 | L2-15 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L2-16 | Browser / visual / performance / review | One run; outside seed voting |
 | L3-01 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
@@ -159,7 +159,7 @@ Every numbered row of `docs/qa/level-acceptance.md` is listed below. Mixed rows 
 | L5-14 | Browser / visual / performance / review | One run; outside seed voting |
 | L6-01 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L6-02 | Fixed facts / controlled fixture | One run; outside seed voting |
-| L6-03 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
+| L6-03 | Mixed: fixed facts + bot course | Breach timing and floor-arrival course voted; authored body count fixed |
 | L6-04 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
 | L6-05 | Bot course | One seed; bot-course clauses open |
 | L6-06 | Mixed: fixed facts + bot course | One seed; bot-course clauses open |
@@ -243,3 +243,13 @@ The remote gate was submitted before this clause-selection extension. Its raw na
 Remaining audit: controlled fixtures that exercise an ordinary bot course (not arranged fixed mechanics) and externally loaded proof receipts. L6-11 is declared in nativeRows as a controlled-fixture requirement, but a repository search finds no producer for its exact clause `ordinary complete and evade-only rescue outcome`; no existing one-seed verdict can be converted without adding the missing producer. This lane does not claim that criterion passes. L6 fists-only mortal attempts remain inconclusive by design.
 
 Producer audit: `L3/batteries.ts` already reuses its three complete runs for squad survival, S1 survival/damage and density votes (`measurementRuns`, `seedVoteVerdict`); no extra L3 battery simulations are required for those verdicts.
+
+## Course fixture votes
+
+L1 remote idle spread now runs seeds 1–3 once each: +120/+240 live growth and observer mortality vote through `seedVoteVerdict`; missing time samples are unmeasured. The authored initial-five count and bite provenance remain single-run facts. L2's seven-policy battery now supplies three seed receipts for no-axe completion, release delay, idle snowball/turns, mortal axe deaths, camping pressure and side/alarm approach outcomes. Bench/source counts and fixed mechanic clauses keep seed 1. L6 first-breach floor arrivals now vote three observed runs, each compared with the existing matching canonical native receipt; no duplicate control run is added.
+
+This adds **36** route invocations: L1 4, L2 28 (7 policies × 2 extra seeds × 2 tiers), L6 4. Extra simulations are therefore **34 original / 132 final**. A conservative original total is at least **102** (the earlier 84 minimum plus L1's 2, L2's 14 and L6's 2 original fixtures); the new total is **182**, below twice 102 (204). Other unchanged fixtures and controls increase the denominator further.
+
+The earlier remote gate predates these producer changes and cannot qualify the final fixture wiring. It remains pending for the orchestrator; no duplicate job was launched. The final gate must run with final producer hashes. Still to audit: mixed L2 population/chase clauses and imported proof receipts; no full closure is claimed yet.
+
+Local course-fixture validation: both TypeScript configs, 20 focused tool tests, lint (0 errors), lint ratchet and 109 architecture tests passed for this change. Full fixture simulations are delegated to the final orchestrator gate.

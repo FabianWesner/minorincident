@@ -4,8 +4,8 @@ import { missionControls } from '../../../../../src/sim/missions/controls';
 import type { Tier } from '../../../accept/probe';
 
 /** Ordinary opening followed by the criterion's remote idle observer. The live courier is never invulnerable. */
-export async function l1SpreadProbe(tier: Tier) {
-  const world = await loadLevel('L1', 1, undefined, 0, { quality: tier });
+export async function l1SpreadProbe(tier: Tier, seed = 1) {
+  const world = await loadLevel('L1', seed, undefined, 0, { quality: tier });
   try {
     const mission = world.systems.missions!,
       bitten = new Set<number>(),
@@ -42,6 +42,7 @@ export async function l1SpreadProbe(tier: Tier) {
       spreadTurns = turns.filter(t => !seedIds.has(t.id));
     return {
       tier,
+      seed,
       protected: false,
       method: 'ordinary idle opening, then one remote-observer relocation',
       remote: { x: -80, z: 50 },
