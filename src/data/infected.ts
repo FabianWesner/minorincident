@@ -201,7 +201,8 @@ export const humanInfected: readonly InfectedDef[] = [
  * visible pounce telegraph, reach 1.1 m (<= 2 m), a 2 s cooldown after the strike (attack interval = windup + 2 s) and 10 HP per bite.
  */
 // PO 2026-11-20: "Zombie dogs should be 1.5x faster" → 1.1 × 1.5 = 1.65 × the nominal player run (same everywhere).
-export const dogTuning = { runFactor: 1.65, windupS: 0.65, cooldownS: 2, damage: 10, reachM: 1.1 } as const;
+/** `pounceStartM`: distance at which every dog starts its telegraphed leap; the bite keeps its own reach. */
+export const dogTuning = { runFactor: 1.65, windupS: 0.65, cooldownS: 2, damage: 10, reachM: 1.1, pounceStartM: 8 } as const;
 function dogDef(): InfectedDef {
   return {
     ...role('dog', 30, campaignTuning.player.runMs * dogTuning.runFactor, 'pounce', 0.3, dogTuning.windupS, {

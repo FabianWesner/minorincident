@@ -23,6 +23,7 @@ import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { spawnSetPieces, seat, coverDoor, breakFree, course, waves } from './driving/course';
 import { busRoadTarget, bus } from './driving/bus';
 import { evacuate, publishSeparation } from './driving/evacuation';
+import { megaAlphaHp } from '../../data/megaAlpha';
 
 export interface L9DrivingState {
   prepared: boolean;
@@ -236,8 +237,7 @@ export class LevelNineDriving {
       warmCell = nav.nearestCell(this.car.entity.transform.x, this.car.entity.transform.z, 0.35);
     if (warmCell < 0) throw new Error('L9 cast needs resident entry navigation');
     const warm = { x: nav.x(warmCell), z: nav.z(warmCell) };
-    // Standalone level starts use the surviving campaign keys; transferred
-    // occupants retain their identities and losses from the zoo.
+    // Standalone level starts use the surviving campaign keys; transferred occupants keep their identities and losses from the zoo.
     if (!w.systems.progression?.campaign?.transport)
       for (const [slot, def] of survivorRoster.entries()) {
         if (!(w.systems.progression?.campaign?.survivors ?? survivorRoster.map(r => r.key)).includes(def.key)) continue;
@@ -262,7 +262,7 @@ export class LevelNineDriving {
     mega.infected!.hidden = true;
     delete mega.infected!.alphaType;
     mega.attachedTo = this.car.entity.id;
-    mega.health.current = mega.health.max = l9Population.megaHp;
+    mega.health.current = mega.health.max = megaAlphaHp;
     w.spatial.delete(mega.id);
     // Warm the bus with the starting scene, before its offscreen road entry.
     const busAt = { x: -570, z: -120 };

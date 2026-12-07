@@ -605,8 +605,6 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Ring-slot radius (m) compared with the chaser distance by the shared human brain; the default admits no slots.',
   'src/sim/level/levelRules.ts:LevelRules.infected.outrunGapM':
     'Forward gap (m) compared with the chaser-to-courier distance before a region chaser releases its target.',
-  'src/sim/level/levelRules.ts:LevelRules.infected.pounceRangeM':
-    'Shared rule defaults and overrides supply infected.pounceRangeM: Pounce telegraph range (m).',
   'src/sim/level/levelRules.ts:LevelRules.infected.pressInterruptM':
     'Distance (m) inside which another noticed person interrupts a directed approach; shared reactions compare it.',
   'src/sim/level/levelRules.ts:LevelRules.infected.retirementDistanceM':

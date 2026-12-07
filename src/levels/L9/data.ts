@@ -4,7 +4,6 @@ import type { Point } from '../../content/districts/types';
 export const l9Population = {
   existingOutbreakCap: 200,
   authoredGroupCapMultiplier: 2,
-  megaHp: 3000,
 } as const;
 
 /**
