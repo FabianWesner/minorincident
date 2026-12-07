@@ -501,12 +501,12 @@ export class LevelOneOutbreak {
         }
       : null;
   }
-  /** Staff member `i` (1..4) of the accident: just inside the open annex doors, two abreast, running out. */
+  /** Staff member `i` (1..4) of the accident: two abreast behind the technician, so nobody blocks his way to the open annex doors. */
   private staffOut(tick: number, i: number): number {
     const exit = this.l1.labExit!,
       k = i - 1;
     const id = emergeResident(this.mission.world, exit, tick, {
-      inside: 0.5 + Math.floor(k / 2) * 0.75,
+      inside: l1v2.accident.staffInsideM + Math.floor(k / 2) * 0.75,
       lateral: k % 2 ? 0.42 : -0.42,
       look: {
         role: story.techRole,
@@ -517,7 +517,7 @@ export class LevelOneOutbreak {
     const walk = exit.walking?.find(entry => entry.id === id);
     if (walk) {
       // Hold the row inside until the technician clears the front-door plane.
-      walk.startAt = tick + 2 * TICKS;
+      walk.startAt = tick + Math.round((2 - (l1v2.accident.staffInsideM - 0.5) / exit.speedMs!) * TICKS);
       if (i <= 2) {
         walk.branchAt = 0.9;
         walk.route = this.labDepartureRoute(i);
