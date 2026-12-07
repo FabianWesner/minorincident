@@ -1,3 +1,4 @@
+import { levelFoldersInPath } from './levelFolder';
 import ts from 'typescript';
 import * as core from './levelSeamScannerCore';
 const { SyntaxKind, TypeFlags, architectureProgram, architectureSymbol, controllerSurfaces, forEachChild, isArrowFunction, isAsExpression, isCallExpression, isClassDeclaration, isFunctionDeclaration, isFunctionLike, isIdentifier, isInterfaceDeclaration, isMethodDeclaration, isNonNullExpression, isObjectLiteralExpression, isParenthesizedExpression, isPropertyAccessExpression, isPropertyAssignment, isPropertyDeclaration, isReturnStatement, isShorthandPropertyAssignment, isStringLiteral, isVariableDeclaration } = core;
@@ -28,7 +29,7 @@ export function typedInterfaceImplementers(
             clause.types.some(type => architectureSymbol(checker, type.expression) === symbol),
         )
       ) {
-        const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+        const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
         if (level) owners.add(level);
         else outsideLevels.push(source.fileName);
       }
@@ -51,7 +52,7 @@ export function typedInterfaceMemberOwners(
   const contractSymbol = checker.getSymbolAtLocation(contract.name);
   const owners = new Map<string, Set<string>>();
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {
@@ -133,7 +134,7 @@ export function typedNestedPolicyMemberOwners(
   }
 
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {
@@ -160,7 +161,7 @@ export function typedWorldFlagOwners(program = architectureProgram()): Map<strin
   if (!contract || !isInterfaceDeclaration(contract)) throw new Error('Missing LevelController');
   const symbol = checker.getSymbolAtLocation(contract.name);
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {
@@ -190,7 +191,7 @@ export function typedLevelPackageMemberOwners(root = process.cwd(), program = ar
   const checker = program.getTypeChecker();
   const result = new Map<string, Set<string>>();
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {
@@ -272,7 +273,7 @@ export function typedLevelCampaignMemberOwners(root = process.cwd(), program = a
     return Boolean(checker.getNonNullableType(current).flags & TypeFlags.BooleanLike);
   };
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {

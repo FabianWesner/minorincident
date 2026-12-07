@@ -1,3 +1,4 @@
+import { levelFoldersInPath } from './levelFolder';
 import { levelSeams } from '../../../src/sim/level/seams';
 import ts from 'typescript';
 import { resolve } from 'node:path';
@@ -18,7 +19,7 @@ export function typedLevelMethodCalls(
   const all = new Map<string, Set<string>>();
   const commands = new Map<string, Set<string>>();
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {
@@ -47,7 +48,7 @@ export function typedLevelFieldWriters(root = process.cwd(), program = architect
   const names = new Set([...inventory.fields.keys()].map(symbol => symbol.name));
   const result = new Map<string, Set<string>>();
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function record(expression: ts.Expression, throughReference = false): void {
@@ -104,7 +105,7 @@ export function typedHostMembers(
   const names = new Set([...members.keys()].map(symbol => symbol.name));
   const result = new Map<string, Set<string>>();
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {
@@ -142,7 +143,7 @@ export function typedLevelEvents(
   const events = new Map<string, Set<string>>();
   const unresolved: string[] = [];
   for (const source of program.getSourceFiles()) {
-    const level = source.fileName.match(/\/src\/levels\/(L\d+)\//)?.[1];
+    const level = levelFoldersInPath(source.fileName, '/src/levels/')[0];
     if (!level) continue;
     const owner = level;
     function visit(node: ts.Node): void {
