@@ -160,10 +160,6 @@ export class LevelTwoRescue {
   dispose(): void {
     this.world.systems.infected?.population.release('L2.arrivals');
   }
-  /** Nearest point with `r` clearance (ring search, 0.5 m steps up to 6 m). */
-  snap(p: Point, r = 0.4): Point {
-    return snapToClear(this.world.systems.infected!.nav, p, r);
-  }
   outbreak(): Outbreak {
     return this.world.systems.npcs!.civilians.outbreak!;
   }
@@ -243,9 +239,9 @@ export class LevelTwoRescue {
     // A few people still out on the streets, trying to get somewhere (civilians only: the town has no infected yet).
     // Never on or beside the truck's route lane (it is a kinematic ride that must not meet anybody).
     for (const [x, z] of l2.escape.civilians) {
-      const p = offRoute(this, this.snap({ x, z }, 0.4));
-      let q = offRoute(this, this.snap({ x: p.x + 6, z: p.z }, 0.4));
-      if (nearRoute(this, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 })) q = offRoute(this, this.snap({ x: p.x + 2, z: p.z + 2 }, 0.4));
+      const p = offRoute(this, snapToClear(this.world.systems.infected!.nav, { x, z }, 0.4));
+      let q = offRoute(this, snapToClear(this.world.systems.infected!.nav, { x: p.x + 6, z: p.z }, 0.4));
+      if (nearRoute(this, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 })) q = offRoute(this, snapToClear(this.world.systems.infected!.nav, { x: p.x + 2, z: p.z + 2 }, 0.4));
       this.outbreak().spawnPedestrian(p, { waypoints: [p, q] });
     }
     this.s.phase = 'alarm';
@@ -307,7 +303,7 @@ export class LevelTwoRescue {
     const t = world.entities.get(s.truckId)!.transform,
       player = world.entities.get(1)!;
     const side = (lx: number, lz: number) =>
-      this.snap({ x: t.x + dCos(t.yaw) * lx + dSin(t.yaw) * lz, z: t.z - dSin(t.yaw) * lx + dCos(t.yaw) * lz }, 0.45);
+      snapToClear(this.world.systems.infected!.nav, { x: t.x + dCos(t.yaw) * lx + dSin(t.yaw) * lz, z: t.z - dSin(t.yaw) * lx + dCos(t.yaw) * lz }, 0.45);
     const out = side(0.6, -1.9);
     if (world.systems.vehicles) setTransition(world.systems.vehicles, { carId: s.truckId, kind: 'exit', tick, side: -1, from: { ...t } });
     Object.assign(player.transform, { x: out.x, z: out.z });
@@ -347,7 +343,7 @@ export class LevelTwoRescue {
       if (elapsed === 0 || !s.crewExitTo?.[i]) {
         const lx = 2.8 - i * 1.15,
           lz = -1.9 - (i % 2) * 0.9;
-        (s.crewExitTo ??= [])[i] = this.snap(
+        (s.crewExitTo ??= [])[i] = snapToClear(this.world.systems.infected!.nav,
           { x: t.x + dCos(t.yaw) * lx + dSin(t.yaw) * lz, z: t.z - dSin(t.yaw) * lx + dCos(t.yaw) * lz },
           0.35,
         );
@@ -368,7 +364,7 @@ export class LevelTwoRescue {
       e.civilian.story = null;
       // Three to the chained front doors, three to the loading door: an urgent run, not a jog.
       const [x, z] = l2.rescue.crewDoors[i];
-      e.civilian!.ally.run = this.snap({ x, z }, 0.35);
+      e.civilian!.ally.run = snapToClear(this.world.systems.infected!.nav, { x, z }, 0.35);
       e.civilian!.ally.runSpeed = l2.rescue.crewRunMs;
       e.civilian!.pauseUntil = 0;
     }

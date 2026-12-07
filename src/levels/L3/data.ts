@@ -23,7 +23,6 @@ export const l3 = {
     ] as readonly P[],
     /** Entrance to the army compound; the rendezvous ring further inside ends the level. */
     zoneX: 140 + l3ArmyOffset,
-    zoneZ: [-4.4, 4.4] as P,
     /** Station yard fence (the "inside" of the 8-inside fallback rule). */
     yard: { x0: -160, x1: -126, z0: -22, z1: 22 },
   },
@@ -256,9 +255,6 @@ export const l3 = {
   checkpoints: ['armory', 'fallback', 'segment-2', 'segment-2b', 'segment-3', 'segment-3b'] as const,
   /** Corridor checkpoints by progress X (taken at the first calm moment after the courier passes the line, see LevelThreeCollapse.calmCheckpoint). */
   checkpointAt: { 'segment-2': -40, 'segment-2b': 8, 'segment-3': 50, 'segment-3b': 92 } as Record<string, number>,
-  /** Bots (section 8). Bands are provisional until the first green 20-seed run (staging decision section 6). */
-  // PO 2026-10-11: the route is 50–80 % longer; both profiles use the former upper band × 1.8 (E21 §5.1).
-  bots: { seeds: 1, completeMedianS: [120, 420] as P, newbieMedianS: [150, 486] as P, newbieMinSeeds: 1, newbieMaxMedianDeaths: 2 },
 } as const;
 
 /** Named world points authored into the L3 layout copy (resolved through the ordinary mission anchor lookup). */

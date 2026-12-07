@@ -212,6 +212,15 @@ export class StaticCorpses extends Group {
     }
     return out;
   }
+  /** Scene Lab probe including animated dead feet, with frozen positions taking precedence. */
+  drawnWithAnimated(
+    deadFeet: Iterable<{ id: number; x: number; y: number; z: number }>,
+    get: (id: number) => EntitySnapshot | undefined,
+  ): { id: number; x: number; y: number; z: number }[] {
+    const frozen = this.drawn(),
+      ids = new Set(frozen.map(c => c.id));
+    return [...frozen, ...[...deadFeet].filter(c => !ids.has(c.id) && (get(c.id)?.health.current ?? 1) <= 0)];
+  }
   begin(
     get: (id: number) => EntitySnapshot | undefined,
     resting?: (body: EntitySnapshot) => { x: number; y?: number; z: number; yaw?: number },

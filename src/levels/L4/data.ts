@@ -154,12 +154,9 @@ export const l4 = {
     waveScale: 1.67,
     /** Keep slots free for bites; downed infected retain their own slots until they recover. */
     headroom: 12,
-    /** Corpse-pile telemetry cells; bodies persist for the whole level (PO 10-14). */
-    heap: { cellM: 4 },
     /** Seconds the streets keep emerging after the line break (collapse). */
     collapseWaveEveryS: 9,
     collapseWaveSize: 3,
-    collapseCapInfected: 120,
     /** L4-04 (amended 2026-11-02 to retain ≥60 living at first breach): "downed/recoverable bodies excluded from low
      * living cap". Both tiers count living infected only (HIGH since PO 2026-11-30); a rising body waits for a free living slot and
      * character room like any admission (SpawnDirector.recoveryRoom), so living + reservations stay ≤ 64 / 56 and characters ≤ 156 / 96.
@@ -205,7 +202,7 @@ export const l4 = {
    */
   alphas: { count: 5, allyResist: 0.5, lineHp: 300 },
   /** Section 5.6 (changed by the l4-collapse design): the final "Fall back!" comes `fallBackS` after the third line broke, at the latest `defenseS` after the turn. */
-  lineBreak: { defenseS: 200, fallBackS: 8, mockupLatestS: 120 },
+  lineBreak: { defenseS: 200, fallBackS: 8 },
   /**
    * The collapse director (PO 2026-10-12, "the soldiers cannot hold the lines, but they do easily ... How should we solve that?", design approved "ok let's try that!").
    * Three lines break at fixed beats (seconds after the turn): a line breaks at the first of (from `earliestS`: half its soldiers down) or `dueS`.
@@ -423,8 +420,6 @@ export const l4 = {
     ] as readonly P[],
   },
   checkpoints: ['arrival', 'turn', 'line-1', 'nests', 'armor', 'line-break'] as const,
-  /** Bots (section 8). Bands are provisional until the first green run (staging decision section 6). */
-  bots: { seeds: 20, completeMedianS: [245, 460] as P, newbieMedianS: [275, 490] as P, newbieMinSeeds: 18, newbieMaxMedianDeaths: 2 },
 } as const;
 
 /** Convoy route and column stop geometry are unchanged. See `l4Route`. */

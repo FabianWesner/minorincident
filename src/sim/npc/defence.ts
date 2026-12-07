@@ -8,6 +8,7 @@ import type { FollowerDefence } from '../level/level';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { combatHeightReachable } from '../targeting/height';
+import { dist } from '../../core/maths';
 import { dHypot } from '../../core/deterministicMath';
 import { npcStep } from '../locomotion/walk';
 
@@ -15,7 +16,6 @@ import { npcStep } from '../locomotion/walk';
 export function defencePace(column: boolean, injured: boolean): number {
   return column ? survivorFollow.columnMs : injured ? survivorFollow.limpMs : survivorFollow.runMs;
 }
-const distance = (a: EntitySnapshot, b: EntitySnapshot) => dHypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
 
 /** Direct attacks and rescues interrupt routines and follower cover. The bite clock remains owned by the outbreak. */
 export function alarmVictim(world: SimWorld, e: EntitySnapshot, source: EntitySnapshot): void {
@@ -154,7 +154,7 @@ function nearestThreat(world: SimWorld, e: EntitySnapshot, a: NonNullable<Entity
   let threat: EntitySnapshot | undefined,
     best = range;
   for (const o of world.systems.infected!.active) {
-    const d = distance(e, o);
+    const d = dist(e.transform, o.transform);
     if (!a && (o.combat?.staggerUntil ?? 0) > world.tick) continue;
     if (
       o.health.current <= 0 ||

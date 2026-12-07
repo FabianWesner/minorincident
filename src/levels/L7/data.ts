@@ -24,7 +24,6 @@ export const l7Rocket = {
 export const l7Encounters = {
   finalGroup: 700,
   firstStreetGroup: 701,
-  authoredRegulars: { high: 560, low: 280 },
   concurrentCap: 200,
   horde: { x: -64, z: 46 },
   passage: { x: -76, z: 46 },

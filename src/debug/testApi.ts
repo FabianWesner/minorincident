@@ -281,7 +281,20 @@ function pending(epic: string, method: string): never {
 function npcApi(game: Game): SSTestApi['npcs'] {
   return {
     civilian: (role, pos, opts) => game.world.systems.npcs!.civilians.spawn(role, pos, opts),
-    escort: (pos, child) => game.world.systems.npcs!.escorts.spawn(pos, child),
+    escort: (pos, child = false) => {
+      const world = game.world;
+      const e = world.entities.create({
+        kind: 'escort',
+        archetype: child ? 'npc.brother' : 'npc.escort',
+        faction: 'escort',
+        health: { current: 100, max: 100 },
+        transform: { ...pos, y: 0.7, yaw: 0 },
+      });
+      world.systems.npcs!.escorts.attach(e, child);
+      world.entities.agentKeys.assign(e, 'escort', world.seed);
+      world.spatial.set(e.id, pos.x, pos.z);
+      return e.id;
+    },
     grab: (id, attacker) => game.world.systems.npcs!.civilians.grab(id, attacker, true),
     finish: id => {
       const e = game.world.entities.get(id);

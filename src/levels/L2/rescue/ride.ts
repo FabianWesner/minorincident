@@ -1,3 +1,4 @@
+import { snapToClear } from '../../../core/findClear';
 /**
  * L2 ride: crew boarding and seats, the axe pickup, boarding the truck, the route and the ride with its carried
  * bodies. Functions of the LevelTwoRescue controller.
@@ -43,7 +44,7 @@ export function seatCrew(controller: LevelTwoRescue, i: number): Point {
   const t = controller.world.entities.get(controller.s.truckId)!.transform,
     side = 1,
     along = -3.9 - (i % 2) * 0.6;
-  return controller.snap(
+  return snapToClear(controller.world.systems.infected!.nav,
     {
       x: t.x + dCos(t.yaw) * along + dSin(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),
       z: t.z - dSin(t.yaw) * along + dCos(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),

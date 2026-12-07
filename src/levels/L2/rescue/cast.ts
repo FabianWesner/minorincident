@@ -1,3 +1,4 @@
+import { snapToClear } from '../../../core/findClear';
 /**
  * L2 cast: the fire truck (kinematic body, park nav), the station crew, the checkpoint, corpses and the trapped
  * civilians. Functions of the LevelTwoRescue controller (src/levels/L2/LevelTwoRescue.ts).
@@ -58,7 +59,7 @@ export function spawnStation(controller: LevelTwoRescue): void {
   // Six named firefighters: checking gear, washing the truck, eating, chatting. Allies, not protected.
   const looks: Point[] = l2StationLooks.map(([x, z]) => ({ x, z }));
   for (let i = 1; i <= 6; i++) {
-    const p = controller.snap(controller.anchor(`l2-crew-${i}`));
+    const p = snapToClear(controller.world.systems.infected!.nav, controller.anchor(`l2-crew-${i}`));
     const id = o.spawnPedestrian(p, {
       role: 'firefighter',
       model: 'npc.firefighter-alive',
@@ -87,7 +88,7 @@ export function spawnStation(controller: LevelTwoRescue): void {
     // The hip target and the root lift come from the bench's own seat anchor (lift is relative to the ground the sitter stands on).
     const hip = prop && seatAnchor(prop.assetId, prop.position, prop.yaw, prop.scale, { x: ox, z: oz });
     const seat = { x: bench.x, z: bench.z },
-      p = controller.snap(seat, 0.35);
+      p = snapToClear(controller.world.systems.infected!.nav, seat, 0.35);
     const schedule = scheduleAt(p, { x: p.x + dCos(l2Station.yaw) * 3, z: p.z - dSin(l2Station.yaw) * 3 }, 'sit', seat);
     if (hip) schedule[0].seatLift = hip.lift;
     const id = o.spawnPedestrian(p, { tier: 'frail', schedule });
@@ -105,7 +106,7 @@ export function spawnCheckpoint(controller: LevelTwoRescue): void {
     { x: 80.6, z: 31.2 },
   ];
   for (const post of posts.slice(0, l2.checkpoint.officers)) {
-    const p = controller.snap(post, 0.35);
+    const p = snapToClear(controller.world.systems.infected!.nav, post, 0.35);
     const id = o.spawnPedestrian(p, {
       role: 'officer',
       model: 'npc.police-officer',
@@ -129,7 +130,7 @@ export function spawnCheckpoint(controller: LevelTwoRescue): void {
     { x: 84.4, z: 27.8 },
   ];
   for (const at of line.slice(0, l2.checkpoint.civilians)) {
-    const p = controller.snap(at, 0.35);
+    const p = snapToClear(controller.world.systems.infected!.nav, at, 0.35);
     controller.s.lineIds.push(
       o.spawnPedestrian(p, { schedule: [{ activity: 'look', anchor: 'l2/line', target: p, facing: { x: 95, z: 30 }, ticks: 60 * 60 }] }),
     );
@@ -141,13 +142,13 @@ export function spawnCorpses(controller: LevelTwoRescue): void {
   const o = controller.outbreak();
   for (const d of l2Dressing)
     if (d.entity && d.kind === 'corpse') {
-      const p = controller.snap({ x: d.x, z: d.z }, 0.35);
+      const p = snapToClear(controller.world.systems.infected!.nav, { x: d.x, z: d.z }, 0.35);
       spawnCorpse(controller.world, o, p, { model: d.assetId, yaw: d.yaw, schedule: scheduleAt(p, p) });
     }
   // Campaign continuity: the pedestrians who died in this run's L1 still lie where they fell (src/sim/district/continuity.ts).
   for (const body of controller.world.systems.aftermath?.bodies ?? [])
     if (clearOfL2Script(body)) {
-      const p = controller.snap({ x: body.x, z: body.z }, 0.35);
+      const p = snapToClear(controller.world.systems.infected!.nav, { x: body.x, z: body.z }, 0.35);
       spawnCorpse(controller.world, o, p, { model: body.model, tint: body.tint, yaw: body.yaw, schedule: scheduleAt(p, p) });
     }
 }
@@ -156,7 +157,7 @@ export function spawnCorpses(controller: LevelTwoRescue): void {
 export function spawnTrapped(controller: LevelTwoRescue, count: number): number[] {
   const o = controller.outbreak(),
     ids: number[] = [],
-    out = controller.snap({ x: -49.6, z: -42.2 });
+    out = snapToClear(controller.world.systems.infected!.nav, { x: -49.6, z: -42.2 });
   for (let i = 0; i < count; i++) {
     const glass = l2.rescue.atGlass[i];
     // Protected children use the authored child proportions at native scale (E08 rule).

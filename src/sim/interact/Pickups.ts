@@ -1,9 +1,8 @@
-import type { Vec2 } from '../../core/maths';
+import { dist, type Vec2 } from '../../core/maths';
 import { clearPickupPosition } from '../steering/PickupPlacement';
 import { action } from '../../data/actions/catalog';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../root/SimWorld';
-import { dHypot } from '../../core/deterministicMath';
 export const pickupKinds = ['medkit', 'soda', 'energy-drink', 'throwable', 'weapon', 'item'] as const;
 export type PickupKind = (typeof pickupKinds)[number];
 /** `amount`: fixed heal in HP for survivors' medkits (E21: +40). The courier's medkit always heals to full (PO 2026-11-10); a soda heals 15 % of max. */
@@ -41,7 +40,6 @@ export class Pickups {
   /** A live follower reserves nearby safe medicine; arbitration uses health fraction, then stable id.
    * Reservation lives on the pickup so checkpoint restores cannot leave a stale external claim. */
   seekSurvivorMedkit(survivor: EntitySnapshot): boolean {
-    const distance = (a: EntitySnapshot, b: EntitySnapshot) => dHypot(a.transform.x - b.transform.x, a.transform.z - b.transform.z);
     // PO 2026-11-28 (screenshot: "This one police man with almost no health should pickup the aid kit"): a following
     // squad member below half health also walks to a nearby safe medkit, like a following survivor below 70 %.
     // PO 2026-11-28 ("Let's have this for all survivors and all levels. They pick up aid kits; BUT they are not used
@@ -55,7 +53,7 @@ export class Pickups {
       ((e.civilian?.survivor?.mode === 'follow' && e.health.current / e.health.max < 0.7) ||
         (!!e.civilian?.ally?.follow && e.health.current / e.health.max < 0.5));
     const safe = (e: EntitySnapshot) =>
-      !this.world.systems.infected?.active.some(o => o.health.current > 0 && !o.hidden && !o.infected?.hidden && distance(o, e) <= 8);
+      !this.world.systems.infected?.active.some(o => o.health.current > 0 && !o.hidden && !o.infected?.hidden && dist(o.transform, e.transform) <= 8);
     if (!eligible(survivor) || !safe(survivor)) return false;
     for (const pack of this.world.entities.iterate()) {
       const p = pack.pickup;
@@ -65,16 +63,16 @@ export class Pickups {
         p.kind !== 'medkit' ||
         p.collected ||
         p.healedIds?.includes(survivor.id) ||
-        distance(pack, survivor) > 8 ||
+        dist(pack.transform, survivor.transform) > 8 ||
         !safe(pack)
       )
         continue;
       let owner = p.reservedFor === undefined ? undefined : this.world.entities.get(p.reservedFor);
-      if (!owner || !eligible(owner) || !safe(owner) || distance(owner, pack) > 8) {
+      if (!owner || !eligible(owner) || !safe(owner) || dist(owner.transform, pack.transform) > 8) {
         owner = undefined;
         delete p.reservedFor;
         for (const e of this.world.entities.iterate()) {
-          if (!eligible(e) || p.healedIds?.includes(e.id) || distance(e, pack) > 8 || !safe(e)) continue;
+          if (!eligible(e) || p.healedIds?.includes(e.id) || dist(e.transform, pack.transform) > 8 || !safe(e)) continue;
           if (
             !owner ||
             e.health.current / e.health.max < owner.health.current / owner.health.max ||
@@ -85,7 +83,7 @@ export class Pickups {
         if (owner) p.reservedFor = owner.id;
       }
       if (owner?.id !== survivor.id) continue;
-      if (distance(pack, survivor) <= p.radius) {
+      if (dist(pack.transform, survivor.transform) <= p.radius) {
         survivor.health.current = Math.min(survivor.health.max, survivor.health.current + (p.amount ?? survivor.health.max * 0.5));
         (p.healedIds ??= []).push(survivor.id);
         delete p.reservedFor;

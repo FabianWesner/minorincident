@@ -1,4 +1,5 @@
 import { bindL10LabFixture } from '../../src/levels/L10/labFixtures';
+import { spawnEscortFixture } from '../helpers/escortFixture';
 import { breachLeg, setBreachLeg } from '../../src/levels/L4/actorState';
 import { rebaseTicks } from '../../src/core/ticks';
 import { infectedTicks } from '../../src/sim/world/entityTicks';
@@ -393,7 +394,7 @@ async function scriptedPartyEngagement() {
       ai.release(noisy);
       if (level === 'L3' || level === 'L4' || level === 'L6') {
         Object.assign(p.transform, start);
-        const bystanderId = w.systems.npcs!.escorts.spawn({ x: start.x + 2, z: start.z });
+        const bystanderId = spawnEscortFixture(w, { x: start.x + 2, z: start.z });
         const bystander = w.entities.get(bystanderId)!;
         bystander.escort!.order = bystander.escort!.state = 'wait';
         for (const archetype of level === 'L4' ? l4InfectedArchetypes : ['infected.runner']) {
@@ -458,7 +459,7 @@ async function scriptedPartyEngagement() {
         }
       }
       Object.assign(p.transform, { x: start.x - 30, z: start.z });
-      const escortId = w.systems.npcs!.escorts.spawn(start),
+      const escortId = spawnEscortFixture(w, start),
         escort = w.entities.get(escortId)!;
       escort.escort!.order = escort.escort!.state = 'wait';
       const pursuer = w.entities.get(ai.spawn('infected.runner', { x: start.x + 1, z: start.z }, { yaw: Math.PI }))!;

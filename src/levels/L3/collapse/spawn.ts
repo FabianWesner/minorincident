@@ -1,3 +1,4 @@
+import { snapToClear } from '../../../core/findClear';
 /**
  * L3 cast: the scheduled officers, the soldiers, the waiting survivors, corpses and fires, and the handgun pickup.
  * Functions of the LevelThreeCollapse controller (src/levels/L3/LevelThreeCollapse.ts).
@@ -18,7 +19,7 @@ export function schedule(at: Point, facing: Point, kind: CivilianActivity['activ
 
 export function spawnOfficer(controller: LevelThreeCollapse, at: Point, facing: Point, post: boolean): number {
   const o = controller.outbreak(),
-    p = controller.snap(at, 0.35);
+    p = snapToClear(controller.world.systems.infected!.nav, at, 0.35);
   const id = o.spawnPedestrian(p, {
     role: 'officer',
     model: 'npc.police-officer',
@@ -63,7 +64,7 @@ export function spawnOfficers(controller: LevelThreeCollapse): void {
 export function spawnSoldiers(controller: LevelThreeCollapse): void {
   const o = controller.outbreak();
   for (let i = 1; i <= l3.soldiers.count; i++) {
-    const p = controller.snap(controller.anchor(`l3-soldier-${i}`), 0.35);
+    const p = snapToClear(controller.world.systems.infected!.nav, controller.anchor(`l3-soldier-${i}`), 0.35);
     const id = o.spawnPedestrian(p, {
       role: 'soldier',
       model: 'npc.national-guard',
@@ -88,7 +89,7 @@ export function spawnSoldiers(controller: LevelThreeCollapse): void {
     controller.s.soldierIds.push(id);
   }
   // The mounted gun: an HMG nest behind the sandbags at the zone line (the L4 HMG post, ground level).
-  const p = controller.snap(controller.anchor('l3-hmg'), 0.35);
+  const p = snapToClear(controller.world.systems.infected!.nav, controller.anchor('l3-hmg'), 0.35);
   const id = o.spawnPedestrian(p, {
     role: 'soldier',
     model: 'npc.national-guard',
@@ -113,7 +114,7 @@ export function spawnSoldiers(controller: LevelThreeCollapse): void {
 /** Evacuees already checked in at the bus: visible, idle and outside the outbreak target roster. */
 export function spawnWaitingSurvivors(controller: LevelThreeCollapse): void {
   for (let i = 0; i < 5; i++) {
-    const p = controller.snap({ x: 149 + l3ArmyOffset + (i % 3) * 1.3, z: 3.1 + Math.floor(i / 3) * 0.9 }, 0.35);
+    const p = snapToClear(controller.world.systems.infected!.nav, { x: 149 + l3ArmyOffset + (i % 3) * 1.3, z: 3.1 + Math.floor(i / 3) * 0.9 }, 0.35);
     const id = controller.outbreak().spawnPedestrian(p, { schedule: schedule(p, controller.anchor('l3-zone')) });
     const e = controller.world.entities.get(id)!;
     (controller.s.waitingIds ??= []).push(id);
@@ -126,7 +127,7 @@ export function spawnCorpses(controller: LevelThreeCollapse): void {
   const o = controller.outbreak();
   for (const d of l3Dressing)
     if (d.entity && d.kind === 'corpse') {
-      const p = controller.snap({ x: d.x, z: d.z }, 0.35);
+      const p = snapToClear(controller.world.systems.infected!.nav, { x: d.x, z: d.z }, 0.35);
       spawnCorpse(controller.world, o, p, {
         model: d.assetId,
         yaw: d.yaw,

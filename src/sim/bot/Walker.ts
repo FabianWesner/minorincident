@@ -3,7 +3,7 @@ import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
 import { NavGrid } from '../nav/NavGrid';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { steerRoute } from '../steering/steer';
-const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => dHypot(a.x - b.x, a.z - b.z);
+import { dist } from '../../core/maths';
 export class Walker {
   constructor(private readonly elevatedOrigin?: () => { x: number; z: number } | undefined) {}
   private route = { path: [] as number[], goal: -1, pathIndex: 0 };

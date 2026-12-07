@@ -25,7 +25,6 @@ export const l5 = {
   emerge: {
     interactS: 1.0,
     objectiveAfterS: 10,
-    captionS: 6,
     /** PO #33: the 150 m cellar-to-street jump hides behind a black dip: fade out, move while black, fade in. */ fadeOutS: 0.4,
     fadeHoldS: 0.25,
     fadeInS: 1,
@@ -43,7 +42,7 @@ export const l5 = {
   idleCall: { afterS: 4, everyS: 20, count: 2, moveM: 4, rescueM: 6, busyM: 6, spawnM: [18, 26] as const, maxSpawned: 6 },
   metro: l5Metro,
   /** Sunset gloom ramp: sun intensity factor from 1 to `endFactor` over the story (time share and the share of survivors accounted for). */
-  gloom: { rampS: 240, endFactor: 0.5, atMetroMax: 0.7 },
+  gloom: { rampS: 240, endFactor: 0.5 },
   /** Ambience only until the first survivor is found; preserve the existing L5 recording. */
   audio: { quietDb: -24 },
   medkits: {
@@ -59,8 +58,6 @@ export const l5 = {
     ] as readonly P[],
   },
   checkpoints: ['outside', 'survivor-1', 'survivor-2', 'survivor-3', 'survivor-4', 'survivor-5'] as const,
-  /** Bots (section 8). Keep the original acceptance bands; never pad bot time. */
-  bots: { seeds: 20, completeMedianS: [120, 240] as P, newbieMedianS: [150, 300] as P, newbieMinSeeds: 18, newbieMaxMedianDeaths: 1 },
 } as const;
 
 /** A late west-street arrival joins the search just before its first sustained encounter. */
