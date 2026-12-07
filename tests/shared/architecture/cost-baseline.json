@@ -1,5 +1,5 @@
 {
-  "comment": "programs: TypeScript programs each architecture file may build (deterministic ratchet, tests/setup/architecture-cost.ts). Lower a budget when a guard gets cheaper; never raise one without a reason in the commit.",
+  "comment": "programs: upper bound of TypeScript programs each architecture file builds (deterministic ratchet, tests/setup/architecture-cost.ts). Bounds are the highest count observed locally and remotely: ESLint's project service may reuse a program another file in the same worker built, so a file can come in under its bound. Lower a bound when a guard gets cheaper; never raise one without a reason in the commit.",
   "programs": {
     "concern-hooks.test.ts": 1,
     "cross-level-references.test.ts": 2,
@@ -9,7 +9,7 @@
     "level-no-self-id.test.ts": 818,
     "level-owned-reads.test.ts": 9,
     "level-rules-sentinels.test.ts": 1,
-    "packages-and-cycles.test.ts": 42,
+    "packages-and-cycles.test.ts": 44,
     "runtime-field-owners.test.ts": 1,
     "sim-seams.test.ts": 4,
     "tool-private-casts.test.ts": 10,
