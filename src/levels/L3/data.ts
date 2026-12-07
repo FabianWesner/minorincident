@@ -23,7 +23,6 @@ export const l3 = {
     ] as readonly P[],
     /** Entrance to the army compound; the rendezvous ring further inside ends the level. */
     zoneX: 140 + l3ArmyOffset,
-    zoneZ: [-4.4, 4.4] as P,
     /** Station yard fence (the "inside" of the 8-inside fallback rule). */
     yard: { x0: -160, x1: -126, z0: -22, z1: 22 },
   },

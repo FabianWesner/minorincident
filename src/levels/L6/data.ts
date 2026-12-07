@@ -7,8 +7,6 @@ export const l6 = {
     first: [30, 40],
     firstCount: 4,
     secondCount: 5,
-    secondDelay: [20, 30],
-    telegraphS: 2,
     streamS: 10,
   },
   follow: {

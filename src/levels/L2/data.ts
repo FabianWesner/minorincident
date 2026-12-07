@@ -16,7 +16,7 @@ export const l2WeaponPickup = 'weapon.fire-axe' as const;
 export const l2 = {
   marketShiftX: l2MarketShiftX,
   /** Beat 1-2: seeded calm, then the dispatch alarm independently of the optional fire axe. */
-  calm: { alarmS: [20, 30] as P, crewToTruckMaxS: 8, crewRunMs: 4.2, civiliansOnBenches: 4 },
+  calm: { alarmS: [20, 30] as P, crewRunMs: 4.2, civiliansOnBenches: 4 },
   /** Beat 3: drive from the original station apron through Elm, Juniper west and Main Row. */
   ride: {
     cruiseMs: 7.6,
@@ -24,9 +24,6 @@ export const l2 = {
     accelMs2: 2.6,
     brakeMs2: 4,
     yawRateDegS: 25,
-    zoomOut: 1.15,
-    exitWithinS: 4,
-    controlWithinS: 0.5,
     boardInteractS: 0.6,
   },
   /** Beat 4-5: arrival, doors, release and the ambush reveal. */
@@ -35,7 +32,6 @@ export const l2 = {
     trapped: 30,
     releaseOverS: 11,
     ambush: 24,
-    crewHp: 100,
     /** Emergence points of the ambush (refuge doors 26-38 m from the front door, three directions >= 60 degrees apart). */
     // Numbers follow the D-GROVE door order (sorted by position); renumbered 2026-10-11 when the station returned (same three doors).
     ambushDoors: [
@@ -212,11 +208,9 @@ export const l2 = {
   checkpoint: {
     gateX: 76,
     gateZ: [24.6, 35.6] as P,
-    closeWithinS: 1.5,
     holdS: 2,
     officers: 4,
     civilians: 8,
-    policeVehicles: 3,
     shootM: 15,
     coverM: 20,
     /** PO 2026-10-08: the officers visibly fire (allied fighters v2 handguns: seeded hit chance, muzzle flash, tracer); hits knock

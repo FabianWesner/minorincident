@@ -155,7 +155,7 @@ export const l4 = {
     /** Keep slots free for bites; downed infected retain their own slots until they recover. */
     headroom: 12,
     /** Corpse-pile telemetry cells; bodies persist for the whole level (PO 10-14). */
-    heap: { cellM: 4 },
+    heap: { },
     /** Seconds the streets keep emerging after the line break (collapse). */
     collapseWaveEveryS: 9,
     collapseWaveSize: 3,
@@ -204,7 +204,7 @@ export const l4 = {
    */
   alphas: { count: 5, allyResist: 0.5, lineHp: 300 },
   /** Section 5.6 (changed by the l4-collapse design): the final "Fall back!" comes `fallBackS` after the third line broke, at the latest `defenseS` after the turn. */
-  lineBreak: { defenseS: 200, fallBackS: 8, mockupLatestS: 120 },
+  lineBreak: { defenseS: 200, fallBackS: 8 },
   /**
    * The collapse director (PO 2026-10-12, "the soldiers cannot hold the lines, but they do easily ... How should we solve that?", design approved "ok let's try that!").
    * Three lines break at fixed beats (seconds after the turn): a line breaks at the first of (from `earliestS`: half its soldiers down) or `dueS`.

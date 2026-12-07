@@ -25,7 +25,6 @@ export const l5 = {
   emerge: {
     interactS: 1.0,
     objectiveAfterS: 10,
-    captionS: 6,
     /** PO #33: the 150 m cellar-to-street jump hides behind a black dip: fade out, move while black, fade in. */ fadeOutS: 0.4,
     fadeHoldS: 0.25,
     fadeInS: 1,
