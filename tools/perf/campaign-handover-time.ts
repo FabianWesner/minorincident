@@ -1,4 +1,3 @@
-import { declaredLevel as readLevelNumber } from '../../src/sim/level/levelRegistry';
 /** Campaign handover profiler. Loads the outgoing scene, then runs the same
  * continueCampaign path as CampaignUI with the actual final-playthrough save.
  * This keeps outgoing resource teardown, carried rosters and crash state in scope.
@@ -9,34 +8,29 @@ import { launchBrowser } from '../browser-pool/client';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { newCampaign, type CampaignSave } from '../../src/sim/progression/Campaign';
-import { levelAt } from '../../src/sim/level/level';
+import { previousLevel, levelsAfter, firstLevel, type LevelId } from '../../src/sim/level/level';
+import { parseLevelSelection } from '../levelSelection';
 
-const [origin, destination, targets = '2,3,4,5,6,7,8,9,10', quality = 'low', backend = 'webgl2'] = process.argv.slice(2);
+const [origin, destination, targetSpec = levelsAfter(firstLevel()).join(','), quality = 'low', backend = 'webgl2'] = process.argv.slice(2);
 if (!origin || !destination) throw new Error('Usage: campaign-handover-time.ts <origin> <out> [targets] [quality] [backend]');
 const out = resolve(destination);
 mkdirSync(out, { recursive: true });
 const runs: unknown[] = [];
-const files = [
-  'fresh-03',
-  'fresh-07',
-  'fresh-12-L3-FAIL-permitted-continuation',
-  'fresh-16',
-  'fresh-19',
-  'fresh-20',
-  'fresh-21',
-  'fresh-22',
-  'fresh-23',
-];
-const boundary = (level: number): CampaignSave =>
-  level === 1
+const files: Record<LevelId, string | null> = {
+  L1: null, L2: 'fresh-03', L3: 'fresh-07', L4: 'fresh-12-L3-FAIL-permitted-continuation', L5: 'fresh-16', L6: 'fresh-19',
+  L7: 'fresh-20', L8: 'fresh-21', L9: 'fresh-22', L10: 'fresh-23',
+};
+const boundary = (level: LevelId | undefined): CampaignSave =>
+  level === undefined || level === firstLevel()
     ? newCampaign()
-    : JSON.parse(readFileSync(`docs/reports/final-e2e/fresh/${files[level - 2]}-completion.json`, 'utf8')).campaign;
+    : JSON.parse(readFileSync(`docs/reports/final-e2e/fresh/${files[level]}-completion.json`, 'utf8')).campaign;
 const browser = await launchBrowser({
   headless: true,
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', ...(backend === 'webgpu' ? ['--enable-unsafe-webgpu'] : [])],
 });
 try {
-  for (const target of targets.split(',').map(Number)) {
+  for (const target of parseLevelSelection(targetSpec)) {
+    const outgoing = previousLevel(target);
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     page.setDefaultTimeout(120_000);
@@ -47,7 +41,7 @@ try {
     });
     try {
       await page.addInitScript('window.__name = fn => fn;');
-      const before = boundary(target - 1),
+      const before = boundary(outgoing),
         after = boundary(target);
       before.settings.quality = after.settings.quality = quality as 'low' | 'high';
       await page.addInitScript(save => localStorage.setItem('minor-incident.campaign', JSON.stringify(save)), before);
@@ -61,7 +55,7 @@ try {
           const g = window.__SCENE__!.game;
           await g.continueCampaign(save, level);
         },
-        { save: before, level: levelAt(readLevelNumber(target - 1)!)! },
+        { save: before, level: outgoing! },
       );
       // The outgoing level remains fully resident. Let ordinary background
       // streaming start, as it does during a real campaign, before the handover.
@@ -138,16 +132,16 @@ try {
             loading: !document.querySelector<HTMLElement>('[data-testid="level-transition"]')?.hidden,
           };
         },
-        { save: after, level: levelAt(readLevelNumber(target)!)! },
+        { save: after, level: target },
       );
       if (profiler) {
-        writeFileSync(resolve(out, `${levelAt(readLevelNumber(target - 1)!)}-${levelAt(readLevelNumber(target)!)}.cpuprofile`), JSON.stringify((await profiler.send('Profiler.stop')).profile));
+        writeFileSync(resolve(out, `${outgoing}-${target}.cpuprofile`), JSON.stringify((await profiler.send('Profiler.stop')).profile));
         await profiler.detach();
       }
-      await page.screenshot({ path: resolve(out, `${levelAt(readLevelNumber(target - 1)!)}-${levelAt(readLevelNumber(target)!)}.jpg`), type: 'jpeg', quality: 78 });
+      await page.screenshot({ path: resolve(out, `${outgoing}-${target}.jpg`), type: 'jpeg', quality: 78 });
       const row = {
-        from: levelAt(readLevelNumber(target - 1)!),
-        to: levelAt(readLevelNumber(target)!),
+        from: outgoing,
+        to: target,
         requestedQuality: quality,
         requestedBackend: backend,
         at: new Date().toISOString(),

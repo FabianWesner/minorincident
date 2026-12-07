@@ -1,4 +1,4 @@
-import type { LevelNumber } from '../level/level';
+import { levelAt, levelNumber, firstLevel, type LevelNumber } from '../level/level';
 
 type CampaignNumberFields = {
   completedLevels: LevelNumber;
@@ -12,19 +12,17 @@ export function writeLevelNumber(value: LevelNumber): number {
   return value === noCompletedLevels ? 0 : value - positionOffset();
 }
 
-/** Canonicalize a runtime campaign position found in a diagnostic/state snapshot. */
-export function writeRuntimeLevelNumber(value: unknown, registeredOrder: { readonly length: number }): number | undefined {
-  if (value === 0) return 0;
-  const offset = positionOffset();
-  if (!Number.isInteger(value) || Number(value) < 1 + offset || Number(value) > registeredOrder.length + offset) return undefined;
-  return Number(value) - offset;
+/** Stable campaign label used by Campaign's upgrade-offer RNG stream. */
+export function stableLevelKey(value: LevelNumber): string {
+  return levelAt(value)?.slice(1) ?? String(value);
 }
 
 /** Convert the stable persisted representation back to a runtime position. */
-export function readStoredLevelNumber(value: unknown, registeredOrder: { readonly length: number }): LevelNumber | undefined {
+function readStoredLevelNumber(value: unknown): LevelNumber | undefined {
   if (value === 0) return 0 as LevelNumber;
-  if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > registeredOrder.length) return undefined;
-  return (Number(value) + positionOffset()) as LevelNumber;
+  if (!Number.isInteger(value) || Number(value) < 1) return undefined;
+  const runtime = (Number(value) + positionOffset()) as LevelNumber;
+  return levelAt(runtime) === undefined ? undefined : runtime;
 }
 
 /** Stable storage representation for every persisted campaign position. */
@@ -41,23 +39,23 @@ export function storedCampaign<T>(save: T & CampaignNumberFields): T {
 }
 
 /** Restore persisted campaign positions once, before level-owned save migrations run. */
-export function runtimeCampaign(record: Record<string, unknown>, registeredOrder: { readonly length: number }): Record<string, unknown> {
+export function runtimeCampaign(record: Record<string, unknown>): Record<string, unknown> {
   const world = record.world && typeof record.world === 'object' ? record.world as Record<string, unknown> : undefined;
   const cleared = world?.infectionCleared && typeof world.infectionCleared === 'object'
     ? world.infectionCleared as Record<string, unknown> : undefined;
   return {
     ...record,
-    completedLevels: readStoredLevelNumber(record.completedLevels, registeredOrder) ?? record.completedLevels,
-    unlockedLevel: readStoredLevelNumber(record.unlockedLevel, registeredOrder) ?? record.unlockedLevel,
+    completedLevels: readStoredLevelNumber(record.completedLevels) ?? record.completedLevels,
+    unlockedLevel: readStoredLevelNumber(record.unlockedLevel) ?? record.unlockedLevel,
     ...(record.pending && typeof record.pending === 'object' ? {
-      pending: { ...(record.pending as Record<string, unknown>), level: readStoredLevelNumber((record.pending as Record<string, unknown>).level, registeredOrder) ?? (record.pending as Record<string, unknown>).level },
+      pending: { ...(record.pending as Record<string, unknown>), level: readStoredLevelNumber((record.pending as Record<string, unknown>).level) ?? (record.pending as Record<string, unknown>).level },
     } : {}),
-    ...(cleared ? { world: { ...world, infectionCleared: { ...cleared, level: readStoredLevelNumber(cleared.level, registeredOrder) ?? cleared.level } } } : {}),
+    ...(cleared ? { world: { ...world, infectionCleared: { ...cleared, level: readStoredLevelNumber(cleared.level) ?? cleared.level } } } : {}),
   };
 }
 
 const noCompletedLevels = 0;
 
 function positionOffset(): number {
-  return Number((globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }).process?.env?.LEVEL_POSITION_OFFSET ?? 0);
+  return levelNumber(firstLevel()) - 1;
 }

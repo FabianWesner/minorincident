@@ -1,6 +1,4 @@
-import { declaredLevel as readLevelNumber } from '../../../src/sim/level/levelRegistry';
-import { isLevelId } from '../../../src/sim/level/levelRegistry';
-import { levelAt } from '../../../src/sim/level/level';
+import { levelFromSourcePath } from '../../levelSelection';
 import { levelQa } from '../acceptance/levels/registry';
 import type { FollowerPaceSeed } from '../threat/followerPace';
 import { createHash } from 'node:crypto';
@@ -50,10 +48,7 @@ function hashFiles(paths: string[]): string {
 let sourceFiles: string[] | undefined;
 /** The level that owns a source file: `src/levels/LN/**` or a basename starting with `lN`/`LN` (l4Perimeter.ts, L1Arc.ts). */
 export function levelOwner(path: string): RunnerLevel | null {
-  const folder = /^src\/levels\/(L(?:10|[1-9]))\//.exec(path);
-  if (folder && isLevelId(folder[1])) return folder[1];
-  const name = /(?:^|\/)[lL](10|[1-9])(?![0-9])[^/]*$/.exec(path);
-  return path.startsWith('src/') && name ? (levelAt(readLevelNumber(Number(name[1]))!) ?? null) : null;
+  return levelFromSourcePath(path);
 }
 /**
  * Receipt identity. Without a level: the whole game source (src, layouts). With a level, per layer:

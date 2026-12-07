@@ -1,5 +1,4 @@
-import { declaredLevel as readLevelNumber } from '../../../src/sim/level/levelRegistry';
-import { levelAt } from '../../../src/sim/level/level';
+import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
 import ts from 'typescript';
 import { architectureRootSymbol, architectureSymbol } from './architectureProgram';
 
@@ -128,7 +127,7 @@ export function undeclaredEntityFields(
 ): string[] {
   return [...writers]
     .flatMap(([field, owners]) => {
-      const declared = seams[field]?.levels.map(level => levelAt(readLevelNumber(level)!)).sort();
+      const declared = seams[field]?.levels.map(level => catalogueLevel(level as CatalogueLevel)).sort();
       return declared?.join(',') === [...owners].sort().join(',') ? [] : [field];
     })
     .sort();
@@ -189,7 +188,7 @@ export function duplicateLevelMembers(program: ts.Program): string[] {
     };
     visit(source);
   }
-  return [...owners].filter(([, levels]) => levels.size > 1).map(([name, levels]) => `${name}: ${[...levels].sort().map(level => levelAt(readLevelNumber(level)!)).join(', ')}`).sort();
+  return [...owners].filter(([, levels]) => levels.size > 1).map(([name, levels]) => `${name}: ${[...levels].sort().map(level => catalogueLevel(level as CatalogueLevel)).join(', ')}`).sort();
 }
 
 /** Stable interface path for an augmented member, including nested fields and without embedding level ids. */

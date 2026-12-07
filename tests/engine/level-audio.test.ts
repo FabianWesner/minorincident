@@ -1,7 +1,7 @@
-import { levelIds } from '../../src/sim/level/level';
+import { firstLevel, levelIds } from '../../src/sim/level/level';
 import { expect, test, vi } from 'vitest';
 import '../../src/levels/audio';
-import { audioCategories, audioCues, eventCues, defaultScoreLevel } from '../../src/data/audioCues';
+import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues';
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
@@ -231,5 +231,5 @@ test('sandbox audio loads the default score without a campaign package', async (
   }) as AudioService;
   await service.load();
   expect(reset).toHaveBeenCalledOnce();
-  expect(prepare).toHaveBeenCalledWith(defaultScoreLevel, false);
+  expect(prepare).toHaveBeenCalledWith(firstLevel(), false);
 });

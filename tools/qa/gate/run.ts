@@ -122,6 +122,13 @@ const steps: Step[] = [
     commands: () => [{ label: 'position-offset-gate', cmd: ['npm', 'run', '-s', 'verify:level-position-offset'] }],
   },
   {
+    id: 'level-order-pad',
+    what: 'campaign fingerprints and save tests with an inert package prepended to registry order',
+    phase: 1,
+    lane: 'static',
+    commands: () => [{ label: 'order-pad-gate', cmd: ['npm', 'run', '-s', 'verify:level-order-pad'] }],
+  },
+  {
     id: 'smoke',
     what: 'npm run test:smoke (QA build + the public build above)',
     phase: 2,

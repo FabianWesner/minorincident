@@ -1,5 +1,4 @@
-import { declaredLevel as readLevelNumber } from '../../../src/sim/level/levelRegistry';
-import { levelAt } from '../../../src/sim/level/level';
+import { catalogueLevel, type CatalogueLevel } from '../../../src/sim/level/seams';
 import ts from 'typescript';
 import { architectureRootSymbol } from './architectureProgram';
 import { entityFieldIdentity, entityFieldOwnerLevels, entityFieldWriters, entityFieldSymbols } from './entityFieldWriters';
@@ -101,7 +100,7 @@ export function sharedLevelReads(
       if (handoverDeclared) usedCrossLevelFields.add(fieldIdentity);
       if (crossLevel && !handoverDeclared) {
         directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
-        failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> cross-level ${write ? 'write' : 'read'} ${fieldIdentity} declared by ${declaredLevels.map(level => levelAt(readLevelNumber(level)!)).join(',')}`);
+        failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> cross-level ${write ? 'write' : 'read'} ${fieldIdentity} declared by ${declaredLevels.map(level => catalogueLevel(level as CatalogueLevel)).join(',')}`);
       } else if (!Number.isFinite(currentLevel) && (levelFiles.length || (invocation !== undefined && !(ts.isBinaryExpression(node.parent) && node.parent.left === node && node.parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) && !ts.isDeleteExpression(node.parent) && !path.endsWith('/' + invocation)))) {
         directReads.add(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}:${symbol.name}`);
         failures.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${node.getText(source)} -> ${levelFiles.join(',') || invocation}`);
