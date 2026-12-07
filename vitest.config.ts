@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import ArchitectureCostReporter from './tools/qa/architectureCostReporter.js';
 
 // Test strategy: docs/qa/test-strategy.md. Budget: tools/qa/test-budget.mjs.
 // default: engine logic and code shared across levels (npm test, every change).
@@ -6,6 +7,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   define: { __QA_HOOKS__: 'true' },
   test: {
+    reporters: ['default', new ArchitectureCostReporter()],
     environment: 'node',
     pool: 'threads',
     // Each loaded campaign world is large; two workers avoid heap pressure on the
@@ -31,10 +33,27 @@ export default defineConfig({
       },
       {
         extends: true,
-        // Architecture guards type-check the whole repository (one memoized program per worker). A single scan takes
-        // ~10 s on the Mac and 3-4x that on the 4-vCPU runners, so they get one declared budget here instead of
-        // per-test timeouts. Guard cost is reviewed with the guards; this budget is not for sim or engine tests.
-        test: { name: 'architecture', include: ['tests/shared/architecture/**/*.test.ts'], testTimeout: 120_000, hookTimeout: 120_000 },
+        // Architecture guards type-check the whole repository once per worker. Per-file cost is ratcheted by the
+        // architecture cost reporter; this project's timeout is sized from measured guard durations.
+        test: {
+          name: 'architecture',
+          include: ['tests/shared/architecture/**/*.test.ts'],
+          exclude: ['tests/shared/architecture/cross-level-references.test.ts'],
+          isolate: false,
+          testTimeout: 90_000,
+          hookTimeout: 90_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'architecture-fixtures',
+          include: ['tests/shared/architecture/cross-level-references.test.ts'],
+          isolate: true,
+          maxWorkers: 1,
+          testTimeout: 90_000,
+          hookTimeout: 90_000,
+        },
       },
       {
         extends: true,
