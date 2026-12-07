@@ -145,40 +145,20 @@ test('shared preparation events and claims go through ClaimPoint', () => {
 
 function assertCampaignMemberReaders(
   program: ts.Program,
-  checker: ts.TypeChecker,
-  type: ts.Type,
   contract: typeof levelSeams.controllerContracts.LevelCampaign,
-  owners: Map<string, Set<string>>,
 ): void {
-  const singletonDeclarations = new Map<ts.Declaration, string>();
-  for (const property of checker.getPropertiesOfType(type)) {
-    if (owners.get(property.name)?.size === 1 && property.valueDeclaration)
-      singletonDeclarations.set(property.valueDeclaration, property.name);
-  }
-  const singletonNames = new Set(singletonDeclarations.values());
-  const sharedReads = new Set<string>();
-  for (const source of program.getSourceFiles()) {
-    if (source.isDeclarationFile || source.fileName.includes('/node_modules/') || source.fileName.includes('/src/levels/')) continue;
-    function visit(node: ts.Node): void {
-      if (ts.isPropertyAccessExpression(node) && singletonNames.has(node.name.text)) {
-        for (const declaration of checker.getSymbolAtLocation(node.name)?.declarations ?? []) {
-          const member = singletonDeclarations.get(declaration);
-          if (member) sharedReads.add(member);
-        }
-      }
-      ts.forEachChild(node, visit);
-    }
-    visit(source);
-  }
-  for (const member of singletonDeclarations.values()) {
-    const sharedRead = sharedReads.has(member);
-    if (sharedRead) {
-      const seam = contract.memberOwners[member as keyof typeof contract.memberOwners];
-      expect('readingLevels' in seam || 'readers' in seam, `single-supplier shared LevelCampaign.${member} declares its readers`).toBe(true);
-    }
-  }
+  expect(Object.values(contract.memberOwners).every(seam => !('readers' in seam)), 'reader declarations use one key').toBe(true);
+  expect(
+    Object.keys(contract.memberOwners).filter(member => 'readingLevels' in contract.memberOwners[member as keyof typeof contract.memberOwners]).sort(),
+    'only declaredSupplier campaign members declare readers',
+  ).toEqual(['finaleContribution', 'unlocksUpgradeFamilies']);
+  expect(
+    Object.keys(levelSeams.packageMembers).filter(member => 'readingLevels' in levelSeams.packageMembers[member as keyof typeof levelSeams.packageMembers]),
+    'only declaredSupplier package members declare readers',
+  ).toEqual(['aftermathLayout']);
+  expect(levelSeams.controllerContracts.LevelCampaign.memberOwners.finaleContribution.finaleReader).toBe('L10');
   for (const [member, seam] of Object.entries(contract.memberOwners)) {
-    if (!('readingLevels' in seam) || seam.readingLevels === 'any') continue;
+    if (!('readingLevels' in seam)) continue;
     const readers = new Set<string>();
     let matchedReaderCall = false;
     for (const source of program.getSourceFiles()) {
@@ -245,7 +225,7 @@ test('LevelController vehicle surfaces are discovered by type and completely dec
       expect(templateReasons.some(pattern => pattern.test(seam.reason)), `${name}.${member} reason is specific`).toBe(false);
       assertOwnerSet([...(owners.get(member) ?? [])], seam.levels, `${name}.${member} owners`);
     }
-    if (name === 'LevelCampaign') assertCampaignMemberReaders(program, checker, type, levelSeams.controllerContracts.LevelCampaign, owners);
+    if (name === 'LevelCampaign') assertCampaignMemberReaders(program, levelSeams.controllerContracts.LevelCampaign);
     if (name === 'LevelController') {
       const nested = controllerSurfaces(checker, type).filter(path => path.includes('.'));
       const expectedNested = Object.keys(levelSeams.vehiclePort).map(member => `vehicles.${member}`);

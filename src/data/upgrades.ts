@@ -79,7 +79,7 @@ for (const f of families)
       ...f,
       id: `upgrade.${f.family}.${tier}`,
       tier,
-      prerequisites: tier > 1 ? [`upgrade.${f.family}.${tier - 1}`] : f.family === 'vehicle' ? ['level.L3'] : [],
+      prerequisites: tier > 1 ? [`upgrade.${f.family}.${tier - 1}`] : f.family === 'vehicle' ? ['upgrade-family.vehicle'] : [],
       actions: f.actions ?? [],
       visualTags: [f.family],
       ...(f.family === 'perk' ? { weapon: 'weapon.bat' } : {}),
@@ -117,7 +117,7 @@ for (const d of definitions) {
     !d.title ||
     !Number.isInteger(d.tier) ||
     d.tier < 1 ||
-    d.prerequisites.some(p => !upgrades[p] && !catalog[p] && !/^level\.L[1-6]$/.test(p)) ||
+    d.prerequisites.some(p => !upgrades[p] && !catalog[p] && p !== 'upgrade-family.vehicle') ||
     d.actions.some(a => !catalog[a]) ||
     Object.values(d.modifiers).some(n => !Number.isFinite(n) || n < 0)
   )

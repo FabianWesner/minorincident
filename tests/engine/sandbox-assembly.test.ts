@@ -8,6 +8,7 @@ import { sandboxMissionId } from '../../src/core/ids';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
 
 test('Scene Lab assembly and sandbox scenarios have no campaign binding or effects', async () => {
+  expect(() => sandboxMissionId('L3')).toThrow(/Campaign level/);
   const world = new SimWorld();
   await world.init();
   try {

@@ -3,9 +3,10 @@ import { catalog } from '../../data/actions/catalog';
 import { armedEntryRack } from '../../data/armedEntryRack';
 import { upgrades, type Modifiers, type UpgradeDef } from '../../data/upgrades';
 import type { GearTier, SurvivorVariant } from '../../data/survivor';
-import { declaredSupplier, levelPackage, levelPackageOf, levelPackages } from '../level/levelRegistry';
+import { declaredSupplier, levelPackage, levelPackageOf, levelPackages, parseLevelId } from '../level/levelRegistry';
 import { levelAt, levelNumber, readLevelNumber, writeLevelNumber, firstLevel, noCompletedLevels, nextLevelNumber, previousLevelNumber, type LevelNumber, type LevelId } from '../level/level';
 import { levelSeams } from '../level/seams';
+import { boundaryOf } from './campaignBoundary';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 /** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
@@ -148,9 +149,20 @@ export function validRacks(save: CampaignSave, racks: CampaignSave['racks'], lev
   );
 }
 export function meetsPrerequisite(save: Pick<CampaignSave, 'pending' | 'completedLevels' | 'upgrades' | 'ownedActions'>, id: string): boolean {
-  if (!id.startsWith('level.')) return save.upgrades.includes(id) || save.ownedActions.includes(id);
-  const required = readLevelNumber(Number(id.at(-1)));
-  return required !== undefined && (save.pending?.level ?? save.completedLevels) >= required;
+  if (!id.startsWith('level.')) {
+    if (save.upgrades.includes(id) || save.ownedActions.includes(id)) return true;
+    if (!id.startsWith('upgrade-family.')) return false;
+    const family = id.slice('upgrade-family.'.length);
+    const unlocks = declaredSupplier('unlocksUpgradeFamilies', firstLevel()) ?? [];
+    const owner = declaredSupplier('unlocksUpgradeFamilies', firstLevel(), true);
+    return owner !== undefined && unlocks.includes(family) && boundaryOf({ completedLevels: save.pending?.level ?? save.completedLevels }, owner.id) !== 'before';
+  }
+  try {
+    const required = parseLevelId(id.slice('level.'.length));
+    return boundaryOf({ completedLevels: save.pending?.level ?? save.completedLevels }, required) !== 'before';
+  } catch {
+    return false;
+  }
 }
 export function eligible(save: CampaignSave, d: UpgradeDef): boolean {
   return (
@@ -322,9 +334,8 @@ export function handedOverFrom(from: LevelId): CampaignSave {
 }
 
 /** Rewards before the owner's entry, folding every preceding package's declared reward policy. */
-export function rewardedRunBefore(entry: LevelId, pickupTiming: 'none' | 'before' | 'after' = 'before', armed = false): CampaignSave {
+export function rewardedRunBefore(entry: LevelId, pickupTiming: 'none' | 'before' | 'after' = 'before'): CampaignSave {
   const save = newCampaign();
-  let foldedPickup: string | undefined;
   let routePickup: string | undefined;
   for (const pkg of levelPackages()) {
     if (pkg.id === entry) break;
@@ -332,7 +343,6 @@ export function rewardedRunBefore(entry: LevelId, pickupTiming: 'none' | 'before
     if (pickupTiming === 'after' && optionalPickup) routePickup = optionalPickup;
     if (pickupTiming === 'before' && optionalPickup && !save.ownedActions.some(id => catalog[id]?.requiredArsenal)) {
       save.ownedActions.push(optionalPickup);
-      foldedPickup = optionalPickup;
     }
     if (!pkg.campaign.directHandover) autoRewards(save, pkg.id);
     else {
@@ -342,18 +352,17 @@ export function rewardedRunBefore(entry: LevelId, pickupTiming: 'none' | 'before
   }
   if (pickupTiming === 'after' && routePickup && !save.ownedActions.some(id => catalog[id]?.requiredArsenal)) {
     save.ownedActions.push(routePickup);
-    foldedPickup = routePickup;
-  }
-  if (armed) {
-    if (!foldedPickup) throw new Error(`Armed campaign entry ${entry} has no folded optional pickup`);
-    save.racks = { LEFT: [foldedPickup, ...armedEntryRack.LEFT], RIGHT: [...armedEntryRack.RIGHT] };
   }
   return save;
 }
 
 /** Standalone armed entry: rewards on the preceding route, then the authored mid-campaign racks. */
 export function armedRunBefore(entry: LevelId): CampaignSave {
-  return rewardedRunBefore(entry, 'after', true);
+  const save = rewardedRunBefore(entry, 'after');
+  const pickup = [...save.ownedActions].reverse().find(id => catalog[id]?.requiredArsenal);
+  if (!pickup) throw new Error(`Armed campaign entry ${entry} has no folded optional pickup`);
+  save.racks = { LEFT: [pickup, ...armedEntryRack.LEFT], RIGHT: [...armedEntryRack.RIGHT] };
+  return save;
 }
 
 /** Preset building block: keep the previous level's escaped group from `previous` when it has one. */
@@ -396,7 +405,7 @@ export function finaleRoster(save: CampaignSave, reader: LevelId): readonly Enti
 
 /** Campaign credits name the living, uninfected survivors of the finale roster. */
 export function creditsSurvivors(save: CampaignSave): string[] | undefined {
-  const reader = levelSeams.controllerContracts.LevelCampaign.memberOwners.finaleContribution.readingLevels[0];
+  const reader = levelSeams.controllerContracts.LevelCampaign.memberOwners.finaleContribution.finaleReader;
   const roster = finaleRoster(save, reader);
   if (roster === undefined) return undefined;
   return roster.filter(isHealthySurvivor).flatMap(e => (e.civilian?.survivor?.key ? [e.civilian.survivor.key] : []));

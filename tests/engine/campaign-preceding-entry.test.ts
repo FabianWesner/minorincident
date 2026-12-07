@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { declaredCampaignEntry, precedingCampaignEntry, startCampaign, handedOverFrom, preset } from '../../src/sim/progression/Campaign';
+import { armedRunBefore, declaredCampaignEntry, precedingCampaignEntry, startCampaign, handedOverFrom, preset } from '../../src/sim/progression/Campaign';
 
 test('preceding entry resolves the same campaign payloads as explicit history selections', () => {
   expect(precedingCampaignEntry('L9')).toEqual(startCampaign('L8'));
@@ -11,4 +11,11 @@ test('preceding entry resolves the same campaign payloads as explicit history se
 test('declared finale hand-over preserves the zoo arsenal in the crash history', () => {
   expect(declaredCampaignEntry('finaleStart')).toEqual(preset('L8-default'));
   expect(preset('L10-default').crossingHandover?.lostWeapons).toContain('weapon.rocket-launcher');
+});
+
+test('armed campaign entry keeps the preceding pickup and authored mid-campaign racks', () => {
+  expect(armedRunBefore('L6').racks).toEqual({
+    LEFT: ['weapon.fire-axe', 'weapon.bat'],
+    RIGHT: ['weapon.army-mg', 'weapon.handgun', 'weapon.kick'],
+  });
 });
