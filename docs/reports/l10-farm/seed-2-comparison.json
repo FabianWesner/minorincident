@@ -1,0 +1,4165 @@
+[
+  {
+    "run": "main",
+    "seed": 2,
+    "stage": "hangar",
+    "clockSeconds": 525.7333333333333,
+    "player": {
+      "hp": {
+        "current": 99.74499999999225,
+        "max": 100
+      },
+      "at": {
+        "x": 2694.65576171875,
+        "y": 0.7099999785423279,
+        "z": 40.00234603881836,
+        "yaw": -0.9330329246856385
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.fists",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.kick",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 1653
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 20390
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 31200
+            }
+          ],
+          "index": 5,
+          "aim": {
+            "x": 0.3989010951610595,
+            "z": -0.9169939565118777
+          },
+          "aimPoint": {
+            "x": 2677.7507680843796,
+            "z": 14.670846705112684
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 4,
+          "id": "weapon.nail-gun"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 1,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 2613.143998034769,
+        "y": 0.7,
+        "z": -11.31938920966838,
+        "yaw": -0.5523401708281325
+      },
+      "state": {
+        "tick": 1,
+        "id": 20,
+        "mode": "close",
+        "introducedAt": 2701,
+        "introduceTick": 2701,
+        "x": 2613.143998034769,
+        "z": -11.31938920966838,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 2694.010498046875,
+          "z": 39.27254867553711
+        },
+        "route": [
+          "cure-route-30",
+          "cure-route-31",
+          "cure-route-32"
+        ],
+        "routeAt": 31532,
+        "passed": null,
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": 4034,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 2603.954531537949,
+            "z": -13.27096256161864,
+            "d": null,
+            "at": 31394,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 3629,
+          "amount": 300,
+          "sourceId": 1
+        },
+        "coarseM": 0,
+        "audio": {
+          "next": 32591,
+          "step": 31550,
+          "index": 19,
+          "last": {
+            "x": 2613.143998034769,
+            "z": -11.31938920966838
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 60,
+      "living": 8,
+      "reserved": 0,
+      "holds": [],
+      "pendingTurns": 0,
+      "room": 52,
+      "sleeping": 0,
+      "ordinary": 7
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 5,
+      "weapon": "weapon.assault-rifle",
+      "target": null,
+      "megaDistance": 96.25292333038888,
+      "clearDistance": null
+    },
+    "botInput": {
+      "move": {
+        "x": 0.5953999834821201,
+        "z": 0.8034294366461133
+      },
+      "aim": null,
+      "aimSource": null,
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "selector": 0,
+      "interact": false,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 12,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [
+          432459,
+          432460,
+          432461,
+          432462,
+          432463,
+          432464,
+          432465,
+          432466,
+          432467,
+          432468,
+          432469,
+          432470,
+          432471,
+          432472,
+          432473,
+          432474,
+          432475,
+          432476,
+          432477,
+          432478,
+          432479,
+          432480,
+          432481,
+          432482,
+          432483,
+          432484,
+          432485,
+          432486,
+          432487,
+          432488,
+          432489,
+          432490,
+          432491,
+          432492,
+          432493,
+          432494,
+          432495,
+          432496,
+          432497,
+          432498,
+          432499,
+          432500,
+          432501,
+          432502,
+          432503,
+          432504,
+          432505,
+          432506,
+          432507,
+          432508,
+          432509,
+          432510,
+          432511,
+          432512,
+          432513,
+          432514,
+          432515,
+          432516,
+          432517,
+          432518,
+          432519,
+          432520,
+          432521,
+          432522,
+          432523,
+          432524,
+          432525,
+          432526,
+          432527,
+          432528,
+          432529,
+          432530,
+          432531,
+          432532,
+          432533,
+          432534,
+          432535,
+          432536,
+          432537,
+          432538,
+          432539,
+          432540,
+          432541,
+          432542,
+          432543,
+          432544,
+          432545,
+          432546,
+          432547,
+          432548,
+          432549,
+          432550,
+          432551,
+          432552,
+          432553,
+          432554,
+          432555,
+          432556,
+          432557,
+          432558,
+          432559,
+          432560,
+          432561,
+          432562,
+          432563,
+          432564,
+          432565,
+          432566,
+          432567,
+          432568,
+          432569,
+          432570,
+          432571,
+          432572,
+          432573,
+          432574,
+          432575,
+          432576,
+          432577,
+          432578,
+          432579,
+          432580,
+          432581,
+          432582,
+          432583,
+          432584,
+          432585,
+          432586,
+          432587,
+          432588,
+          433588,
+          434588,
+          435588,
+          436588,
+          437588,
+          438588,
+          439588,
+          440588,
+          441588,
+          442588,
+          443588,
+          444588,
+          445588,
+          446588,
+          447588,
+          448588,
+          449588,
+          450588,
+          451588,
+          452588,
+          453588,
+          454588,
+          455588,
+          456588,
+          457588,
+          458588,
+          459588,
+          460588,
+          461588,
+          462588,
+          463588,
+          464588,
+          465588,
+          466588,
+          467588,
+          468588,
+          469588,
+          470588,
+          471588,
+          472588,
+          473588,
+          474588,
+          475588,
+          476588,
+          477588,
+          478588,
+          478589,
+          478590,
+          478591,
+          478592,
+          478593,
+          478594,
+          478595,
+          478596,
+          478597,
+          478598,
+          478599,
+          478600,
+          479600,
+          480600,
+          481600,
+          482600,
+          483600,
+          483601,
+          483602,
+          483603,
+          484603,
+          485603,
+          486603,
+          487603,
+          488603,
+          489603,
+          490603,
+          491603,
+          492603,
+          493603,
+          494603,
+          495603,
+          496603,
+          497603,
+          498603,
+          499603,
+          500603,
+          500604,
+          500605,
+          500606,
+          500607,
+          500608,
+          500609,
+          500610,
+          500611,
+          500612,
+          500613,
+          501613,
+          502613,
+          503613,
+          504613,
+          505613,
+          506613,
+          507613,
+          508613,
+          509613,
+          510613,
+          511613,
+          512613,
+          513613,
+          514613,
+          515613,
+          516613,
+          517613
+        ],
+        "goal": 518614,
+        "pathIndex": 213,
+        "hold": 0
+      },
+      "key": "research-hangar-12"
+    }
+  },
+  {
+    "run": "main",
+    "seed": 2,
+    "stage": "step:hold",
+    "clockSeconds": 884.1833333333333,
+    "player": {
+      "hp": {
+        "current": 100,
+        "max": 100
+      },
+      "at": {
+        "x": 4004.6220703125,
+        "y": 0.7099999785423279,
+        "z": -38.899417877197266,
+        "yaw": 0.05350830352200797
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 52979
+            },
+            {
+              "id": "weapon.handgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 46439
+            },
+            {
+              "id": "weapon.shotgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 34399
+            },
+            {
+              "id": "weapon.flamethrower",
+              "magazine": 96,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.rocket-launcher",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 44355
+            },
+            {
+              "id": "weapon.pipe-bomb",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 3,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 4,
+          "aim": {
+            "x": 0.3076578761319398,
+            "z": -0.9514970474226306
+          },
+          "aimPoint": {
+            "x": 4002.5579986544635,
+            "z": -50.96707730871521
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 5,
+          "id": "weapon.handgun"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 0,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 3475.2596366586477,
+        "y": 0.7,
+        "z": 94.33672952596382,
+        "yaw": 0.2588253314893097
+      },
+      "state": {
+        "tick": 1,
+        "id": 20,
+        "mode": "coarse",
+        "introducedAt": 2701,
+        "introduceTick": 2701,
+        "x": 3475.2596366586477,
+        "z": 94.33672952596382,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 4003.87255859375,
+          "z": -38.85932159423828
+        },
+        "route": [
+          "cure-route-41",
+          "cure-route-42",
+          "cure-route-43",
+          "cure-route-48",
+          "cure-route-49",
+          "cure-route-50",
+          "cure-route-51",
+          "cure-route-52",
+          "cure-route-53"
+        ],
+        "routeAt": 53042,
+        "passed": null,
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": 49929,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 3475.153618119524,
+            "z": 94.36479943300768,
+            "d": null,
+            "at": 53049,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 39235,
+          "amount": 13.901372047695023,
+          "sourceId": 1
+        },
+        "coarseM": 886.0012797443947,
+        "audio": {
+          "next": 53636,
+          "step": 53054,
+          "index": 32,
+          "last": {
+            "x": 3475.2084552949327,
+            "z": 94.3502805155712
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 70,
+      "living": 15,
+      "reserved": 0,
+      "holds": [],
+      "pendingTurns": 0,
+      "room": 55,
+      "sleeping": 0,
+      "ordinary": 14
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 4,
+      "weapon": "weapon.assault-rifle",
+      "target": null,
+      "megaDistance": 545.851475862561,
+      "clearDistance": null
+    },
+    "botInput": {
+      "move": {
+        "x": 0.998568772259599,
+        "z": -0.05348277356268351
+      },
+      "aim": null,
+      "aimSource": null,
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "selector": 0,
+      "interact": true,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 40,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [],
+        "goal": -1,
+        "pathIndex": 0
+      },
+      "key": "install-40"
+    }
+  },
+  {
+    "run": "main",
+    "seed": 2,
+    "stage": "step:mega",
+    "clockSeconds": 946.5833333333334,
+    "player": {
+      "hp": {
+        "current": 100,
+        "max": 100
+      },
+      "at": {
+        "x": 3989.5009765625,
+        "y": 3.7799999713897705,
+        "z": -32.400611877441406,
+        "yaw": 0.8764128329598453
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 52979
+            },
+            {
+              "id": "weapon.handgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 46439
+            },
+            {
+              "id": "weapon.shotgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 53398
+            },
+            {
+              "id": "weapon.flamethrower",
+              "magazine": 96,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.rocket-launcher",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 44355
+            },
+            {
+              "id": "weapon.pipe-bomb",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 3,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 9,
+          "aim": {
+            "x": -0.30559800080102995,
+            "z": 0.9521606282064039
+          },
+          "aimPoint": {
+            "x": 3988.2236391593774,
+            "z": -24.807515450194586
+          },
+          "swapUntil": 53403
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 6,
+          "id": "weapon.shotgun"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 0,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 3699.9981504722728,
+        "y": 0.7,
+        "z": 30.22172939614742,
+        "yaw": 1.625036021883555
+      },
+      "state": {
+        "tick": 1,
+        "id": 20,
+        "mode": "coarse",
+        "introducedAt": 2701,
+        "introduceTick": 2701,
+        "x": 3699.9981504722728,
+        "z": 30.22172939614742,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 3989.498956271457,
+          "z": -32.40220807793368
+        },
+        "route": [
+          "cure-route-43",
+          "cure-route-48",
+          "cure-route-49",
+          "cure-route-50",
+          "cure-route-51",
+          "cure-route-52",
+          "cure-route-53",
+          "cure-route-54"
+        ],
+        "routeAt": 56792,
+        "passed": null,
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": 49929,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 3700.008244037915,
+            "z": 30.556619657167726,
+            "d": null,
+            "at": 56788,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 39235,
+          "amount": 13.901372047695023,
+          "sourceId": 1
+        },
+        "coarseM": 1154.5733145284457,
+        "audio": {
+          "next": 57058,
+          "step": 56798,
+          "index": 34,
+          "last": {
+            "x": 3700.004200654676,
+            "z": 30.333165275885
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 22,
+      "living": 21,
+      "reserved": 12,
+      "holds": [
+        [
+          "L10.assault",
+          11
+        ],
+        [
+          "L10.finale-entry",
+          1
+        ]
+      ],
+      "pendingTurns": 0,
+      "room": -11,
+      "sleeping": 4,
+      "ordinary": 24
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 9,
+      "weapon": "weapon.pipe-bomb",
+      "target": {
+        "id": 258,
+        "type": "infected.sprinter",
+        "hp": 45,
+        "at": {
+          "x": 3988.2236391593774,
+          "y": 0.7,
+          "z": -24.807515450194586,
+          "yaw": 0.5389303408015353
+        },
+        "distance": 8.60407521476083
+      },
+      "megaDistance": 506.8913431342749,
+      "clearDistance": 8.60407521476083
+    },
+    "botInput": {
+      "move": {
+        "x": 0,
+        "z": 0
+      },
+      "aim": {
+        "x": 0.6399118080201782,
+        "z": -0.7684483573776097
+      },
+      "aimSource": "keyboard",
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": true,
+        "up": false
+      },
+      "selector": 0,
+      "interact": false,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 40,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [
+          535578,
+          535579,
+          535580,
+          535581,
+          535582,
+          535583,
+          535584,
+          535585,
+          535586,
+          535587,
+          535588,
+          535589,
+          535590,
+          535591,
+          535592,
+          535593,
+          535594,
+          535595,
+          535596,
+          535597,
+          535598,
+          535599,
+          535600,
+          535601,
+          535602,
+          535603,
+          536603,
+          537603,
+          538603,
+          539603,
+          540603,
+          541603,
+          542603,
+          543603,
+          544603,
+          545603
+        ],
+        "goal": 546604,
+        "pathIndex": 26,
+        "hold": 0
+      },
+      "key": "hold-40"
+    }
+  },
+  {
+    "run": "main",
+    "seed": 2,
+    "stage": "final",
+    "clockSeconds": 1250.0333333333333,
+    "player": {
+      "hp": {
+        "current": 100,
+        "max": 100
+      },
+      "at": {
+        "x": 3999.408203125,
+        "y": 0.7049999833106995,
+        "z": -29.08424949645996,
+        "yaw": 0.011556852633245799
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 65048
+            },
+            {
+              "id": "weapon.handgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 46439
+            },
+            {
+              "id": "weapon.shotgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 64999
+            },
+            {
+              "id": "weapon.flamethrower",
+              "magazine": 96,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.rocket-launcher",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 62690
+            },
+            {
+              "id": "weapon.pipe-bomb",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 3,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 4,
+          "aim": {
+            "x": -0.13115652592672783,
+            "z": -0.9913616725024382
+          },
+          "aimPoint": {
+            "x": 4001.8795444070693,
+            "z": -40.78080867506924
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 9,
+          "id": "weapon.pipe-bomb"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 0,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 0,
+        "max": 3000
+      },
+      "position": {
+        "x": 4003.4113530409513,
+        "y": 0.7,
+        "z": -30.690564827837036,
+        "yaw": 0.2859091446648631
+      },
+      "state": {
+        "tick": 1,
+        "id": 20,
+        "mode": "dead",
+        "introducedAt": 2701,
+        "introduceTick": 2701,
+        "x": 4003.423100745198,
+        "z": -30.721284047509425,
+        "hp": 0,
+        "maxHp": 3000,
+        "target": {
+          "x": 4008.06201171875,
+          "z": -31.698760986328125
+        },
+        "route": [],
+        "routeAt": 64952,
+        "passed": "cure-route-54",
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": 58575,
+          "noPath": 0,
+          "goal": null
+        },
+        "lastDamage": {
+          "tick": 64969,
+          "amount": 60,
+          "sourceId": 1
+        },
+        "coarseM": 1504.2381599952032,
+        "audio": {
+          "next": 65072,
+          "step": 65006,
+          "index": 39,
+          "last": {
+            "x": 4003.423100745198,
+            "z": -30.721284047509425
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 22,
+      "living": 0,
+      "reserved": 0,
+      "holds": [],
+      "pendingTurns": 0,
+      "room": 22,
+      "sleeping": 0,
+      "ordinary": 0
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 4,
+      "weapon": "weapon.assault-rifle",
+      "target": null,
+      "megaDistance": 4.313404478297642,
+      "clearDistance": null
+    },
+    "botInput": {
+      "move": {
+        "x": 0.9999332226655228,
+        "z": -0.01155639259207012
+      },
+      "aim": null,
+      "aimSource": null,
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "selector": 0,
+      "interact": false,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 40,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [
+          541598,
+          541599,
+          541600,
+          541601,
+          541602,
+          541603,
+          541604,
+          541605,
+          541606,
+          541607,
+          541608,
+          541609,
+          541610,
+          541611,
+          541612,
+          541613,
+          541614,
+          541615,
+          541616,
+          541617,
+          541618,
+          541619,
+          541620,
+          541621,
+          541622,
+          541623,
+          541624,
+          541625,
+          541626,
+          541627,
+          542627,
+          543627,
+          544627,
+          545627
+        ],
+        "goal": 546628,
+        "pathIndex": 29,
+        "hold": 0
+      },
+      "key": "credits-40"
+    }
+  },
+  {
+    "run": "prior-stall",
+    "seed": 2,
+    "stage": "hangar",
+    "clockSeconds": 525.7333333333333,
+    "player": {
+      "hp": {
+        "current": 78.26199999998262,
+        "max": 100
+      },
+      "at": {
+        "x": 2694.65576171875,
+        "y": 0.7099999785423279,
+        "z": 40.00234603881836,
+        "yaw": -0.9330329246856385
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.fists",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.kick",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 2200
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 20444
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 31264
+            }
+          ],
+          "index": 5,
+          "aim": {
+            "x": 0.2502936863466477,
+            "z": -0.968169959549978
+          },
+          "aimPoint": {
+            "x": 2680.6177328761523,
+            "z": 13.239277256473441
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 4,
+          "id": "weapon.nail-gun"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 1,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 2606.934809086299,
+        "y": 0.7,
+        "z": -13.00955513396716,
+        "yaw": -0.5340284039049464
+      },
+      "state": {
+        "tick": 1,
+        "id": 21,
+        "mode": "close",
+        "introducedAt": 2701,
+        "introduceTick": 2701,
+        "x": 2606.934809086299,
+        "z": -13.00955513396716,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 2694.010498046875,
+          "z": 39.27254867553711
+        },
+        "route": [
+          "cure-route-30",
+          "cure-route-31",
+          "cure-route-32"
+        ],
+        "routeAt": 31532,
+        "passed": null,
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": -1,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 2597.66813603083,
+            "z": -14.732640609803308,
+            "d": null,
+            "at": 31394,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 4904,
+          "amount": 300,
+          "sourceId": 1
+        },
+        "coarseM": 0,
+        "audio": {
+          "next": 32591,
+          "step": 31550,
+          "index": 19,
+          "last": {
+            "x": 2606.934809086299,
+            "z": -13.00955513396716
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 60,
+      "living": 7,
+      "reserved": 0,
+      "holds": [],
+      "pendingTurns": 0,
+      "room": 53,
+      "sleeping": 0,
+      "ordinary": 6
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 5,
+      "weapon": "weapon.assault-rifle",
+      "target": null,
+      "megaDistance": 102.42561107970693,
+      "clearDistance": null
+    },
+    "botInput": {
+      "move": {
+        "x": 0.5953999834821201,
+        "z": 0.8034294366461133
+      },
+      "aim": null,
+      "aimSource": null,
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "selector": 0,
+      "interact": false,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 12,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [
+          432459,
+          432460,
+          432461,
+          432462,
+          432463,
+          432464,
+          432465,
+          432466,
+          432467,
+          432468,
+          432469,
+          432470,
+          432471,
+          432472,
+          432473,
+          432474,
+          432475,
+          432476,
+          432477,
+          432478,
+          432479,
+          432480,
+          432481,
+          432482,
+          432483,
+          432484,
+          432485,
+          432486,
+          432487,
+          432488,
+          432489,
+          432490,
+          432491,
+          432492,
+          432493,
+          432494,
+          432495,
+          432496,
+          432497,
+          432498,
+          432499,
+          432500,
+          432501,
+          432502,
+          432503,
+          432504,
+          432505,
+          432506,
+          432507,
+          432508,
+          432509,
+          432510,
+          432511,
+          432512,
+          432513,
+          432514,
+          432515,
+          432516,
+          432517,
+          432518,
+          432519,
+          432520,
+          432521,
+          432522,
+          432523,
+          432524,
+          432525,
+          432526,
+          432527,
+          432528,
+          432529,
+          432530,
+          432531,
+          432532,
+          432533,
+          432534,
+          432535,
+          432536,
+          432537,
+          432538,
+          432539,
+          432540,
+          432541,
+          432542,
+          432543,
+          432544,
+          432545,
+          432546,
+          432547,
+          432548,
+          432549,
+          432550,
+          432551,
+          432552,
+          432553,
+          432554,
+          432555,
+          432556,
+          432557,
+          432558,
+          432559,
+          432560,
+          432561,
+          432562,
+          432563,
+          432564,
+          432565,
+          432566,
+          432567,
+          432568,
+          432569,
+          432570,
+          432571,
+          432572,
+          432573,
+          432574,
+          432575,
+          432576,
+          432577,
+          432578,
+          432579,
+          432580,
+          432581,
+          432582,
+          432583,
+          432584,
+          432585,
+          432586,
+          432587,
+          432588,
+          433588,
+          434588,
+          435588,
+          436588,
+          437588,
+          438588,
+          439588,
+          440588,
+          441588,
+          442588,
+          443588,
+          444588,
+          445588,
+          446588,
+          447588,
+          448588,
+          449588,
+          450588,
+          451588,
+          452588,
+          453588,
+          454588,
+          455588,
+          456588,
+          457588,
+          458588,
+          459588,
+          460588,
+          461588,
+          462588,
+          463588,
+          464588,
+          465588,
+          466588,
+          467588,
+          468588,
+          469588,
+          470588,
+          471588,
+          472588,
+          473588,
+          474588,
+          475588,
+          476588,
+          477588,
+          478588,
+          478589,
+          478590,
+          478591,
+          478592,
+          478593,
+          478594,
+          478595,
+          478596,
+          478597,
+          478598,
+          478599,
+          478600,
+          479600,
+          480600,
+          481600,
+          482600,
+          483600,
+          483601,
+          483602,
+          483603,
+          484603,
+          485603,
+          486603,
+          487603,
+          488603,
+          489603,
+          490603,
+          491603,
+          492603,
+          493603,
+          494603,
+          495603,
+          496603,
+          497603,
+          498603,
+          499603,
+          500603,
+          500604,
+          500605,
+          500606,
+          500607,
+          500608,
+          500609,
+          500610,
+          500611,
+          500612,
+          500613,
+          501613,
+          502613,
+          503613,
+          504613,
+          505613,
+          506613,
+          507613,
+          508613,
+          509613,
+          510613,
+          511613,
+          512613,
+          513613,
+          514613,
+          515613,
+          516613,
+          517613
+        ],
+        "goal": 518614,
+        "pathIndex": 213,
+        "hold": 0
+      },
+      "key": "research-hangar-12"
+    }
+  },
+  {
+    "run": "prior-stall",
+    "seed": 2,
+    "stage": "step:hold",
+    "clockSeconds": 880.0333333333333,
+    "player": {
+      "hp": {
+        "current": 84.44300000000617,
+        "max": 100
+      },
+      "at": {
+        "x": 4005.113525390625,
+        "y": 0.7099999785423279,
+        "z": -38.92570495605469,
+        "yaw": 0.053532166909020934
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 52710
+            },
+            {
+              "id": "weapon.handgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 46124
+            },
+            {
+              "id": "weapon.shotgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.flamethrower",
+              "magazine": 96,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.rocket-launcher",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 44009
+            },
+            {
+              "id": "weapon.pipe-bomb",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 3,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 4,
+          "aim": {
+            "x": 0.26621707749277806,
+            "z": -0.9639131017115621
+          },
+          "aimPoint": {
+            "x": 4000.812048302646,
+            "z": -50.35550578413236
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 5,
+          "id": "weapon.handgun"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 0,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 3269.5987621914796,
+        "y": 0.7,
+        "z": -5.1639342907600385,
+        "yaw": 0.05357964658068268
+      },
+      "state": {
+        "tick": 36128,
+        "id": 21,
+        "mode": "coarse",
+        "introducedAt": 3190,
+        "introduceTick": 3190,
+        "x": 3269.5987621914796,
+        "z": -5.1639342907600385,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 4003.23974609375,
+          "z": -38.82537841796875
+        },
+        "route": [
+          "cure-route-37",
+          "cure-route-38",
+          "cure-route-39",
+          "cure-route-40",
+          "cure-route-43",
+          "cure-route-48",
+          "cure-route-49",
+          "cure-route-50",
+          "cure-route-51",
+          "cure-route-52",
+          "cure-route-53",
+          "cure-route-54"
+        ],
+        "routeAt": 52778,
+        "passed": null,
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": -1,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 3269.5396179009435,
+            "z": -5.160762324657343,
+            "d": null,
+            "at": 52797,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 5393,
+          "amount": 300,
+          "sourceId": 1
+        },
+        "coarseM": 1148.6771129064975,
+        "audio": {
+          "next": 52899,
+          "step": 52823,
+          "index": 31,
+          "last": {
+            "x": 3269.5885068233465,
+            "z": -5.163384285344575
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 70,
+      "living": 17,
+      "reserved": 0,
+      "holds": [],
+      "pendingTurns": 0,
+      "room": 53,
+      "sleeping": 0,
+      "ordinary": 16
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 4,
+      "weapon": "weapon.assault-rifle",
+      "target": null,
+      "megaDistance": 736.2244392605696,
+      "clearDistance": null
+    },
+    "botInput": {
+      "move": {
+        "x": 0.9985674956951519,
+        "z": -0.053506602780524555
+      },
+      "aim": null,
+      "aimSource": null,
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "selector": 0,
+      "interact": true,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 40,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [],
+        "goal": -1,
+        "pathIndex": 0
+      },
+      "key": "install-40"
+    }
+  },
+  {
+    "run": "prior-stall",
+    "seed": 2,
+    "stage": "step:mega",
+    "clockSeconds": 942.4833333333333,
+    "player": {
+      "hp": {
+        "current": 69.99833333333733,
+        "max": 100
+      },
+      "at": {
+        "x": 3989.219970703125,
+        "y": 3.7799999713897705,
+        "z": -33.000030517578125,
+        "yaw": -4.1115549787500053e-05
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 52710
+            },
+            {
+              "id": "weapon.handgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 46124
+            },
+            {
+              "id": "weapon.shotgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 53613
+            },
+            {
+              "id": "weapon.flamethrower",
+              "magazine": 96,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.rocket-launcher",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 44009
+            },
+            {
+              "id": "weapon.pipe-bomb",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 3,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 6,
+          "aim": {
+            "x": -0.311405520343586,
+            "z": 0.9502771184762582
+          },
+          "aimPoint": {
+            "x": 3989.5359624228904,
+            "z": -27.664405578423512
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 8,
+          "id": "weapon.rocket-launcher"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 0,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 3313.8965277846823,
+        "y": 0.7,
+        "z": -7.363017621467513,
+        "yaw": 0.05811152401321612
+      },
+      "state": {
+        "tick": 36128,
+        "id": 21,
+        "mode": "coarse",
+        "introducedAt": 3190,
+        "introduceTick": 3190,
+        "x": 3313.8965277846823,
+        "z": -7.363017621467513,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 3989.220000000659,
+          "z": -33.000032070128825
+        },
+        "route": [
+          "cure-route-37",
+          "cure-route-38",
+          "cure-route-39",
+          "cure-route-40",
+          "cure-route-43",
+          "cure-route-48",
+          "cure-route-49",
+          "cure-route-50",
+          "cure-route-51"
+        ],
+        "routeAt": 56547,
+        "passed": null,
+        "blocked": {
+          "cure-route-37|cure-route-38": 57477
+        },
+        "breach": null,
+        "stuck": {
+          "level": 1,
+          "since": 56517,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 3313.8965277846823,
+            "z": -7.363017621467513,
+            "d": null,
+            "at": 56517,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 5393,
+          "amount": 300,
+          "sourceId": 1
+        },
+        "coarseM": 1193.048476967908,
+        "audio": {
+          "next": 57547,
+          "step": 56567,
+          "index": 34,
+          "last": {
+            "x": 3313.8965277846823,
+            "z": -7.363017621467513
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 22,
+      "living": 21,
+      "reserved": 11,
+      "holds": [
+        [
+          "L10.assault",
+          10
+        ],
+        [
+          "L10.finale-entry",
+          1
+        ]
+      ],
+      "pendingTurns": 0,
+      "room": -10,
+      "sleeping": 6,
+      "ordinary": 26
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 6,
+      "weapon": "weapon.shotgun",
+      "target": {
+        "id": 318,
+        "type": "infected.sprinter",
+        "hp": 45,
+        "at": {
+          "x": 3989.5359624228904,
+          "y": 0.7,
+          "z": -27.664405578423512,
+          "yaw": 6.689336109673796
+        },
+        "distance": 5.61474120081573
+      },
+      "megaDistance": 677.8728603589971,
+      "clearDistance": 5.61474120081573
+    },
+    "botInput": {
+      "move": {
+        "x": 0,
+        "z": 0
+      },
+      "aim": {
+        "x": 0.9999999991547559,
+        "z": 4.111554977591583e-05
+      },
+      "aimSource": "keyboard",
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": true,
+        "up": false
+      },
+      "selector": 0,
+      "interact": false,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 40,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [
+          535579,
+          535580,
+          535581,
+          535582,
+          535583,
+          535584,
+          535585,
+          535586,
+          535587,
+          535588,
+          535589,
+          535590,
+          535591,
+          535592,
+          535593,
+          535594,
+          535595,
+          535596,
+          535597,
+          535598,
+          535599,
+          535600,
+          535601,
+          535602,
+          535603,
+          536603,
+          537603,
+          538603,
+          539603,
+          540603,
+          541603,
+          542603,
+          543603,
+          544603,
+          545603
+        ],
+        "goal": 546604,
+        "pathIndex": 26,
+        "hold": 0
+      },
+      "key": "hold-40"
+    }
+  },
+  {
+    "run": "prior-stall",
+    "seed": 2,
+    "stage": "final",
+    "clockSeconds": 1800.0166666666667,
+    "player": {
+      "hp": {
+        "current": 100,
+        "max": 100
+      },
+      "at": {
+        "x": 4031.8603515625,
+        "y": 0.7099999785423279,
+        "z": -23.37158203125,
+        "yaw": 3.0975501591650794
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 77355
+            },
+            {
+              "id": "weapon.handgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 70769
+            },
+            {
+              "id": "weapon.shotgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 108016
+            },
+            {
+              "id": "weapon.flamethrower",
+              "magazine": 96,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.rocket-launcher",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 68654
+            },
+            {
+              "id": "weapon.pipe-bomb",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 3,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 9,
+          "aim": {
+            "x": -0.9990302861071368,
+            "z": -0.04402825729792505
+          },
+          "aimPoint": {
+            "x": 4024.03285293953,
+            "z": -23.7513069196557
+          },
+          "swapUntil": 108004
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 6,
+          "id": "weapon.shotgun"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 0,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 3313.8965277846823,
+        "y": 0.7,
+        "z": -7.363017621467513,
+        "yaw": 0.05811152401321612
+      },
+      "state": {
+        "tick": 77448,
+        "id": 21,
+        "mode": "coarse",
+        "introducedAt": 27835,
+        "introduceTick": 27835,
+        "x": 3313.8965277846823,
+        "z": -7.363017621467513,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 4031.357421875,
+          "z": -23.958980560302734
+        },
+        "route": [
+          "cure-route-37",
+          "cure-route-38",
+          "cure-route-39",
+          "cure-route-40",
+          "cure-route-43",
+          "cure-route-48",
+          "cure-route-49",
+          "cure-route-50",
+          "cure-route-51",
+          "cure-route-52"
+        ],
+        "routeAt": 107982,
+        "passed": null,
+        "blocked": {
+          "cure-route-37|cure-route-38": 108882
+        },
+        "breach": null,
+        "stuck": {
+          "level": 1,
+          "since": 107922,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 3313.8965277846823,
+            "z": -7.363017621467513,
+            "d": null,
+            "at": 107922,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 30038,
+          "amount": 300,
+          "sourceId": 1
+        },
+        "coarseM": 1148.6866983389573,
+        "audio": {
+          "next": 109177,
+          "step": 108044,
+          "index": 51,
+          "last": {
+            "x": 3313.8965277846823,
+            "z": -7.363017621467513
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 22,
+      "living": 21,
+      "reserved": 8,
+      "holds": [
+        [
+          "L10.assault",
+          7
+        ],
+        [
+          "L10.finale-entry",
+          1
+        ]
+      ],
+      "pendingTurns": 0,
+      "room": -7,
+      "sleeping": 6,
+      "ordinary": 26
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 6,
+      "weapon": "weapon.shotgun",
+      "target": {
+        "id": 319,
+        "type": "infected.sprinter",
+        "hp": 45,
+        "at": {
+          "x": 4024.03285293953,
+          "y": 0.7,
+          "z": -23.7513069196557,
+          "yaw": -12.530293844890608
+        },
+        "distance": 7.874685596244477
+      },
+      "megaDistance": 718.1825521319937,
+      "clearDistance": 7.874685596244477
+    },
+    "botInput": {
+      "move": {
+        "x": 0.9990302861071368,
+        "z": 0.04402825729792505
+      },
+      "aim": {
+        "x": -0.9990302861071368,
+        "z": -0.04402825729792505
+      },
+      "aimSource": "keyboard",
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": true,
+        "up": false
+      },
+      "selector": 0,
+      "interact": false,
+      "pause": false,
+      "selectedSlot": {
+        "side": "RIGHT",
+        "index": 6
+      },
+      "aimPoint": {
+        "x": 4024.03285293953,
+        "z": -23.7513069196557
+      }
+    },
+    "botWalker": {
+      "waypoint": 40,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [],
+        "goal": -1,
+        "pathIndex": 0
+      },
+      "key": "dodge"
+    }
+  },
+  {
+    "run": "fallback-fixed",
+    "seed": 2,
+    "stage": "hangar",
+    "clockSeconds": 525.7333333333333,
+    "player": {
+      "hp": {
+        "current": 78.26199999998262,
+        "max": 100
+      },
+      "at": {
+        "x": 2694.65576171875,
+        "y": 0.7099999785423279,
+        "z": 40.00234603881836,
+        "yaw": -0.9330329246856385
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.fists",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.kick",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 2200
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 20444
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 31264
+            }
+          ],
+          "index": 5,
+          "aim": {
+            "x": 0.2502936863466477,
+            "z": -0.968169959549978
+          },
+          "aimPoint": {
+            "x": 2680.6177328761523,
+            "z": 13.239277256473441
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 4,
+          "id": "weapon.nail-gun"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 1,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 2606.934809086299,
+        "y": 0.7,
+        "z": -13.00955513396716,
+        "yaw": -0.5340284039049464
+      },
+      "state": {
+        "tick": 1,
+        "id": 21,
+        "mode": "close",
+        "introducedAt": 2701,
+        "introduceTick": 2701,
+        "x": 2606.934809086299,
+        "z": -13.00955513396716,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 2694.010498046875,
+          "z": 39.27254867553711
+        },
+        "route": [
+          "cure-route-30",
+          "cure-route-31",
+          "cure-route-32"
+        ],
+        "routeAt": 31532,
+        "passed": null,
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": -1,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 2597.66813603083,
+            "z": -14.732640609803308,
+            "d": null,
+            "at": 31394,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 4904,
+          "amount": 300,
+          "sourceId": 1
+        },
+        "coarseM": 0,
+        "audio": {
+          "next": 32591,
+          "step": 31550,
+          "index": 19,
+          "last": {
+            "x": 2606.934809086299,
+            "z": -13.00955513396716
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 60,
+      "living": 7,
+      "reserved": 0,
+      "holds": [],
+      "pendingTurns": 0,
+      "room": 53,
+      "sleeping": 0,
+      "ordinary": 6
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 5,
+      "weapon": "weapon.assault-rifle",
+      "target": null,
+      "megaDistance": 102.42561107970693,
+      "clearDistance": null
+    },
+    "botInput": {
+      "move": {
+        "x": 0.5953999834821201,
+        "z": 0.8034294366461133
+      },
+      "aim": null,
+      "aimSource": null,
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "selector": 0,
+      "interact": false,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 12,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [
+          432459,
+          432460,
+          432461,
+          432462,
+          432463,
+          432464,
+          432465,
+          432466,
+          432467,
+          432468,
+          432469,
+          432470,
+          432471,
+          432472,
+          432473,
+          432474,
+          432475,
+          432476,
+          432477,
+          432478,
+          432479,
+          432480,
+          432481,
+          432482,
+          432483,
+          432484,
+          432485,
+          432486,
+          432487,
+          432488,
+          432489,
+          432490,
+          432491,
+          432492,
+          432493,
+          432494,
+          432495,
+          432496,
+          432497,
+          432498,
+          432499,
+          432500,
+          432501,
+          432502,
+          432503,
+          432504,
+          432505,
+          432506,
+          432507,
+          432508,
+          432509,
+          432510,
+          432511,
+          432512,
+          432513,
+          432514,
+          432515,
+          432516,
+          432517,
+          432518,
+          432519,
+          432520,
+          432521,
+          432522,
+          432523,
+          432524,
+          432525,
+          432526,
+          432527,
+          432528,
+          432529,
+          432530,
+          432531,
+          432532,
+          432533,
+          432534,
+          432535,
+          432536,
+          432537,
+          432538,
+          432539,
+          432540,
+          432541,
+          432542,
+          432543,
+          432544,
+          432545,
+          432546,
+          432547,
+          432548,
+          432549,
+          432550,
+          432551,
+          432552,
+          432553,
+          432554,
+          432555,
+          432556,
+          432557,
+          432558,
+          432559,
+          432560,
+          432561,
+          432562,
+          432563,
+          432564,
+          432565,
+          432566,
+          432567,
+          432568,
+          432569,
+          432570,
+          432571,
+          432572,
+          432573,
+          432574,
+          432575,
+          432576,
+          432577,
+          432578,
+          432579,
+          432580,
+          432581,
+          432582,
+          432583,
+          432584,
+          432585,
+          432586,
+          432587,
+          432588,
+          433588,
+          434588,
+          435588,
+          436588,
+          437588,
+          438588,
+          439588,
+          440588,
+          441588,
+          442588,
+          443588,
+          444588,
+          445588,
+          446588,
+          447588,
+          448588,
+          449588,
+          450588,
+          451588,
+          452588,
+          453588,
+          454588,
+          455588,
+          456588,
+          457588,
+          458588,
+          459588,
+          460588,
+          461588,
+          462588,
+          463588,
+          464588,
+          465588,
+          466588,
+          467588,
+          468588,
+          469588,
+          470588,
+          471588,
+          472588,
+          473588,
+          474588,
+          475588,
+          476588,
+          477588,
+          478588,
+          478589,
+          478590,
+          478591,
+          478592,
+          478593,
+          478594,
+          478595,
+          478596,
+          478597,
+          478598,
+          478599,
+          478600,
+          479600,
+          480600,
+          481600,
+          482600,
+          483600,
+          483601,
+          483602,
+          483603,
+          484603,
+          485603,
+          486603,
+          487603,
+          488603,
+          489603,
+          490603,
+          491603,
+          492603,
+          493603,
+          494603,
+          495603,
+          496603,
+          497603,
+          498603,
+          499603,
+          500603,
+          500604,
+          500605,
+          500606,
+          500607,
+          500608,
+          500609,
+          500610,
+          500611,
+          500612,
+          500613,
+          501613,
+          502613,
+          503613,
+          504613,
+          505613,
+          506613,
+          507613,
+          508613,
+          509613,
+          510613,
+          511613,
+          512613,
+          513613,
+          514613,
+          515613,
+          516613,
+          517613
+        ],
+        "goal": 518614,
+        "pathIndex": 213,
+        "hold": 0
+      },
+      "key": "research-hangar-12"
+    }
+  },
+  {
+    "run": "fallback-fixed",
+    "seed": 2,
+    "stage": "step:hold",
+    "clockSeconds": 880.0333333333333,
+    "player": {
+      "hp": {
+        "current": 84.44300000000617,
+        "max": 100
+      },
+      "at": {
+        "x": 4005.113525390625,
+        "y": 0.7099999785423279,
+        "z": -38.92570495605469,
+        "yaw": 0.053532166909020934
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 52710
+            },
+            {
+              "id": "weapon.handgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 46124
+            },
+            {
+              "id": "weapon.shotgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.flamethrower",
+              "magazine": 96,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.rocket-launcher",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 44009
+            },
+            {
+              "id": "weapon.pipe-bomb",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 3,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 4,
+          "aim": {
+            "x": 0.26621707749277806,
+            "z": -0.9639131017115621
+          },
+          "aimPoint": {
+            "x": 4000.812048302646,
+            "z": -50.35550578413236
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 5,
+          "id": "weapon.handgun"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 0,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 3269.5987621914796,
+        "y": 0.7,
+        "z": -5.1639342907600385,
+        "yaw": 0.05357964658068268
+      },
+      "state": {
+        "tick": 36128,
+        "id": 21,
+        "mode": "coarse",
+        "introducedAt": 3190,
+        "introduceTick": 3190,
+        "x": 3269.5987621914796,
+        "z": -5.1639342907600385,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 4003.23974609375,
+          "z": -38.82537841796875
+        },
+        "route": [
+          "cure-route-37",
+          "cure-route-38",
+          "cure-route-39",
+          "cure-route-40",
+          "cure-route-43",
+          "cure-route-48",
+          "cure-route-49",
+          "cure-route-50",
+          "cure-route-51",
+          "cure-route-52",
+          "cure-route-53",
+          "cure-route-54"
+        ],
+        "routeAt": 52778,
+        "passed": null,
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": -1,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 3269.5396179009435,
+            "z": -5.160762324657343,
+            "d": null,
+            "at": 52797,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 5393,
+          "amount": 300,
+          "sourceId": 1
+        },
+        "coarseM": 1148.6771129064975,
+        "audio": {
+          "next": 52899,
+          "step": 52823,
+          "index": 31,
+          "last": {
+            "x": 3269.5885068233465,
+            "z": -5.163384285344575
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 70,
+      "living": 17,
+      "reserved": 0,
+      "holds": [],
+      "pendingTurns": 0,
+      "room": 53,
+      "sleeping": 0,
+      "ordinary": 16
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 4,
+      "weapon": "weapon.assault-rifle",
+      "target": null,
+      "megaDistance": 736.2244392605696,
+      "clearDistance": null
+    },
+    "botInput": {
+      "move": {
+        "x": 0.9985674956951519,
+        "z": -0.053506602780524555
+      },
+      "aim": null,
+      "aimSource": null,
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "selector": 0,
+      "interact": true,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 40,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [],
+        "goal": -1,
+        "pathIndex": 0
+      },
+      "key": "install-40"
+    }
+  },
+  {
+    "run": "fallback-fixed",
+    "seed": 2,
+    "stage": "step:mega",
+    "clockSeconds": 942.4833333333333,
+    "player": {
+      "hp": {
+        "current": 69.99833333333733,
+        "max": 100
+      },
+      "at": {
+        "x": 3989.219970703125,
+        "y": 3.7799999713897705,
+        "z": -33.000030517578125,
+        "yaw": -4.1115549787500053e-05
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 52710
+            },
+            {
+              "id": "weapon.handgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 46124
+            },
+            {
+              "id": "weapon.shotgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 53613
+            },
+            {
+              "id": "weapon.flamethrower",
+              "magazine": 96,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.rocket-launcher",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 44009
+            },
+            {
+              "id": "weapon.pipe-bomb",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 3,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 6,
+          "aim": {
+            "x": -0.311405520343586,
+            "z": 0.9502771184762582
+          },
+          "aimPoint": {
+            "x": 3989.5359624228904,
+            "z": -27.664405578423512
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 8,
+          "id": "weapon.rocket-launcher"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 0,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 3000,
+        "max": 3000
+      },
+      "position": {
+        "x": 3370.6429734930794,
+        "y": 0.7,
+        "z": 122.70070624060969,
+        "yaw": 0.15058214385557592
+      },
+      "state": {
+        "tick": 36128,
+        "id": 21,
+        "mode": "coarse",
+        "introducedAt": 3190,
+        "introduceTick": 3190,
+        "x": 3370.6429734930794,
+        "z": 122.70070624060969,
+        "hp": 3000,
+        "maxHp": 3000,
+        "target": {
+          "x": 3989.2200016947604,
+          "z": -33.00162598374051
+        },
+        "route": [
+          "cure-route-39",
+          "cure-route-40",
+          "cure-route-43",
+          "cure-route-48",
+          "cure-route-49",
+          "cure-route-50",
+          "cure-route-51"
+        ],
+        "routeAt": 56528,
+        "passed": "cure-route-38",
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": 55197,
+          "noPath": 0,
+          "goal": null,
+          "stall": {
+            "x": 3367.8635338734734,
+            "z": 123.1224325919949,
+            "d": null,
+            "at": 56517,
+            "strikes": 0
+          }
+        },
+        "lastDamage": {
+          "tick": 5393,
+          "amount": 300,
+          "sourceId": 1
+        },
+        "coarseM": 1407.9945842314316,
+        "audio": {
+          "next": 57547,
+          "step": 56567,
+          "index": 34,
+          "last": {
+            "x": 3370.6069793559445,
+            "z": 122.70616765665127
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 22,
+      "living": 21,
+      "reserved": 11,
+      "holds": [
+        [
+          "L10.assault",
+          10
+        ],
+        [
+          "L10.finale-entry",
+          1
+        ]
+      ],
+      "pendingTurns": 0,
+      "room": -10,
+      "sleeping": 6,
+      "ordinary": 26
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 6,
+      "weapon": "weapon.shotgun",
+      "target": {
+        "id": 318,
+        "type": "infected.sprinter",
+        "hp": 45,
+        "at": {
+          "x": 3989.5359624228904,
+          "y": 0.7,
+          "z": -27.664405578423512,
+          "yaw": 6.689336109673796
+        },
+        "distance": 5.61474120081573
+      },
+      "megaDistance": 677.8728603589971,
+      "clearDistance": 5.61474120081573
+    },
+    "botInput": {
+      "move": {
+        "x": 0,
+        "z": 0
+      },
+      "aim": {
+        "x": 0.9999999991547559,
+        "z": 4.111554977591583e-05
+      },
+      "aimSource": "keyboard",
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": true,
+        "up": false
+      },
+      "selector": 0,
+      "interact": false,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 40,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [
+          535579,
+          535580,
+          535581,
+          535582,
+          535583,
+          535584,
+          535585,
+          535586,
+          535587,
+          535588,
+          535589,
+          535590,
+          535591,
+          535592,
+          535593,
+          535594,
+          535595,
+          535596,
+          535597,
+          535598,
+          535599,
+          535600,
+          535601,
+          535602,
+          535603,
+          536603,
+          537603,
+          538603,
+          539603,
+          540603,
+          541603,
+          542603,
+          543603,
+          544603,
+          545603
+        ],
+        "goal": 546604,
+        "pathIndex": 26,
+        "hold": 0
+      },
+      "key": "hold-40"
+    }
+  },
+  {
+    "run": "fallback-fixed",
+    "seed": 2,
+    "stage": "final",
+    "clockSeconds": 1325.7666666666667,
+    "player": {
+      "hp": {
+        "current": 100,
+        "max": 100
+      },
+      "at": {
+        "x": 4001.2001953125,
+        "y": 0.7049999833106995,
+        "z": -24.919588088989258,
+        "yaw": -3.025174439374415
+      },
+      "weapons": {
+        "selectedSide": "RIGHT",
+        "LEFT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 0,
+          "aim": {
+            "x": 1,
+            "z": 0
+          },
+          "aimPoint": null,
+          "swapUntil": 0
+        },
+        "RIGHT": {
+          "rack": [
+            {
+              "id": "weapon.machete",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.hunting-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.molotov",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.nail-gun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.assault-rifle",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 69592
+            },
+            {
+              "id": "weapon.handgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 46124
+            },
+            {
+              "id": "weapon.shotgun",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 69342
+            },
+            {
+              "id": "weapon.flamethrower",
+              "magazine": 96,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            },
+            {
+              "id": "weapon.rocket-launcher",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 0,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 67937
+            },
+            {
+              "id": "weapon.pipe-bomb",
+              "magazine": 0,
+              "reserve": "infinite",
+              "charges": 3,
+              "nextCharge": 0,
+              "reloadUntil": 0,
+              "readyAt": 0
+            }
+          ],
+          "index": 4,
+          "aim": {
+            "x": -0.6548881580549767,
+            "z": 0.7557258103567457
+          },
+          "aimPoint": {
+            "x": 3998.5222156484297,
+            "z": -20.58139969045808
+          },
+          "swapUntil": 0
+        },
+        "previous": {
+          "side": "RIGHT",
+          "index": 6,
+          "id": "weapon.shotgun"
+        }
+      }
+    },
+    "medkitCounts": {
+      "remaining": 0,
+      "collected": 0
+    },
+    "mega": {
+      "health": {
+        "current": 0,
+        "max": 3000
+      },
+      "position": {
+        "x": 4000.458589625082,
+        "y": 0.7,
+        "z": -3.4946946058813415,
+        "yaw": 1.6539019681950093
+      },
+      "state": {
+        "tick": 36128,
+        "id": 21,
+        "mode": "dead",
+        "introducedAt": 3190,
+        "introduceTick": 3190,
+        "x": 4000.4550395370716,
+        "z": -3.4486089171886634,
+        "hp": 0,
+        "maxHp": 3000,
+        "target": {
+          "x": 4006.704833984375,
+          "z": -2.0371687412261963
+        },
+        "route": [],
+        "routeAt": 69244,
+        "passed": null,
+        "blocked": {},
+        "breach": null,
+        "stuck": {
+          "level": 0,
+          "since": 63382,
+          "noPath": 0,
+          "goal": null
+        },
+        "lastDamage": {
+          "tick": 69258,
+          "amount": 85.5,
+          "sourceId": 1
+        },
+        "coarseM": 2051.259810956808,
+        "audio": {
+          "next": 70819,
+          "step": 69287,
+          "index": 42,
+          "last": {
+            "x": 4000.4550395370716,
+            "z": -3.4486089171886634
+          }
+        },
+        "sighted": true
+      }
+    },
+    "population": {
+      "cap": 22,
+      "living": 0,
+      "reserved": 0,
+      "holds": [],
+      "pendingTurns": 0,
+      "room": 22,
+      "sleeping": 0,
+      "ordinary": 0
+    },
+    "farmLiving": [],
+    "botChoice": {
+      "side": "RIGHT",
+      "index": 4,
+      "weapon": "weapon.assault-rifle",
+      "target": null,
+      "megaDistance": 21.43772468705881,
+      "clearDistance": null
+    },
+    "botInput": {
+      "move": {
+        "x": -0.9998800945704802,
+        "z": 0.01548536346772181
+      },
+      "aim": null,
+      "aimSource": null,
+      "left": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "right": {
+        "down": false,
+        "held": false,
+        "up": false
+      },
+      "selector": 0,
+      "interact": false,
+      "pause": false
+    },
+    "botWalker": {
+      "waypoint": 40,
+      "gateWait": 0,
+      "coolingGun": false,
+      "route": {
+        "path": [
+          440402,
+          440401,
+          440400,
+          440399,
+          440398,
+          440397,
+          440396,
+          440395,
+          440394,
+          440393,
+          440392,
+          440391,
+          440390,
+          440389,
+          440388,
+          440387,
+          440386,
+          440385,
+          440384,
+          440383,
+          440382,
+          440381,
+          440380,
+          439580,
+          438780,
+          437980,
+          437180
+        ],
+        "goal": 437180,
+        "pathIndex": 22,
+        "hold": 0
+      },
+      "key": "credits-40"
+    }
+  }
+]
