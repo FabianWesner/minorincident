@@ -91,6 +91,8 @@ const immediateSameGoalM = 0.25;
 /** Ticks (one call each) an immediate search may stay pending before it counts as failed. A failed pending search backs
  * off once per call it spent, so a hopeless search costs no more budgets over time than one failed call per back-off. */
 const pendingMaxTicks = 4;
+/** A failed search that explored fewer cells than this ended in a pocket the body may fit out of. */
+const pocketCells = 400;
 /** A pending search keeps its goal cell while the goal stays within this distance (m) of it (a moving formation slot). */
 const pendingGoalM = 2;
 
@@ -277,7 +279,7 @@ function solveQueued(world: SimWorld, e: EntitySnapshot, route: RouteState, o: S
       else {
         strike(route, e, tick, false);
         // A small explored component is a pocket (fence gap, porch alley): walk out of it.
-        if (done.search.size < 400) return escapeFrom(world, e, route, o, 'no-route', done.search);
+        if (done.search.size < pocketCells) return escapeFrom(world, e, route, o, 'no-route', done.search);
         return 'no-route';
       }
     }
@@ -361,8 +363,13 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
     if (since !== undefined) r.until = tick + (r.until - tick) * Math.min(pendingTicks, tick - since + 1);
   }
   // A body cut off on a grid pocket the body itself fits out of walks its leader's trail after 2 s without a route.
-  const trail = o.unstick.trail && tick - route.retry!.since >= 120 ? o.unstick.trail() : null;
-  if (!trail) return 'no-route';
+  if (o.unstick.trail && tick - route.retry!.since < 120) return 'no-route';
+  const trail = o.unstick.trail?.();
+  if (!trail) {
+    // A small explored component is a pocket, as for the crowd (`solveQueued`): walk out of it.
+    const failed = routeSearches.get(route)?.search;
+    return !waiting && failed?.state === 'failed' && failed.size < pocketCells ? escapeFrom(world, e, route, o, 'no-route', failed) : 'no-route';
+  }
   waypoint.x = trail.x;
   waypoint.z = trail.z;
   return 'ok';

@@ -109,7 +109,7 @@ export function arenaCast(
         ? 0
         : arena.id === 'flamingo' && (w.entities.get(l8Of(arenas.mission)!.state.animalInterceptionId)?.health.current ?? 0) > 0
           ? l8Of(arenas.mission)!.state.animalInterceptionId
-          : l8Of(arenas.mission)!.arenaCarrier(healthy[0]!.id);
+          : (l8Of(arenas.mission)!.arenaCarriers(healthy[0]!.id)[0] ?? 0);
   const carrier = w.entities.get(arena.carrier),
     victim = healthy[0];
   if (carrier?.infected && carrier.health.current > 0 && !carrier.emerging && victim) {

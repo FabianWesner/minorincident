@@ -7,16 +7,42 @@ export function measureFollowerPace(followerMedian: number, groupMedian: number 
   return { ratio, pass: ratio === null ? undefined : ratio >= globalTargets.followerPace.ratio };
 }
 
+/** One walking sample of a follower (m/s). */
+export interface PaceSample {
+  tick: number;
+  speed: number;
+}
+export interface FollowerSpeed {
+  id: number;
+  samples: number;
+  median: number;
+  /** Median pace of the human group between this follower's first and last sample: someone found late is compared with the
+   * stretch walked together, not with streets the others walked before. */
+  groupMedian?: number | null;
+}
+export function followerPaces(followers: ReadonlyMap<number, readonly PaceSample[]>, companion: (id: number) => boolean): FollowerSpeed[] {
+  const pace = (samples: readonly PaceSample[]) => median(samples.map(sample => sample.speed)),
+    people = [...followers].filter(([id]) => !companion(id)).map(([, samples]) => samples);
+  return [...followers].map(([id, samples]) => {
+    const from = samples[0].tick,
+      to = samples.at(-1)!.tick,
+      together = people
+        .map(other => other.filter(sample => sample.tick >= from && sample.tick <= to))
+        .filter(other => other.length >= globalTargets.followerPace.minSamples);
+    return { id, samples: samples.length, median: pace(samples)!, groupMedian: median(together.map(other => pace(other)!)) };
+  });
+}
+
 /** Shared G-13 phase measurement. The corgi is evaluated but never enters the human group median. */
 export function measureFollowerPaceGroup(
-  followers: readonly { id: number; samples: number; median: number }[],
+  followers: readonly FollowerSpeed[],
   companionIds: readonly number[] = [],
 ): { groupMedian: number | null; rows: { id: number; samples: number; median: number; ratio: number | null; pass: boolean | undefined }[] } {
   const qualified = followers.filter(follower => follower.samples >= globalTargets.followerPace.minSamples);
   const groupMedian = median(qualified.filter(follower => !companionIds.includes(follower.id)).map(follower => follower.median));
   return {
     groupMedian,
-    rows: qualified.map(follower => ({ ...follower, ...measureFollowerPace(follower.median, groupMedian) })),
+    rows: qualified.map(follower => ({ ...follower, ...measureFollowerPace(follower.median, follower.groupMedian ?? groupMedian) })),
   };
 }
 

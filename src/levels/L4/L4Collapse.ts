@@ -620,14 +620,24 @@ export class L4Collapse {
         for (const offset of [Math.max(-clearance, Math.min(clearance, along)), 0, 0.5, -0.5, 1, -1]) {
           const p = { x: centre.x - out.x * depth + out.z * offset, z: centre.z - out.z * depth - out.x * offset };
           if (!this.inside(p) || !ai.infectedNav.clear(p.x, p.z, e.combat!.radius)) continue;
-          if (world.solids.clear({ ...p, y: world.systems.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false)) {
+          // The way in must be clear as well: one fallen segment opens the site, and beside it the other may still stand.
+          if (
+            world.solids.clear({ ...p, y: world.systems.districts!.groundHeight(p.x, p.z) + 0.7 }, e.combat!.radius, e.id, false) &&
+            world.solids.clearLeg(e, e.transform, p, e.combat!.radius)
+          ) {
             landing = p;
             break;
           }
         }
         if (landing) break;
       }
+      // No straight way in from here: through the site's walkable mouth, like every other infected.
+      const mouth = this.s.breaches?.[breach]?.mouth;
       if (landing) b.scripted = landing;
+      else if (mouth) {
+        const aside = Math.abs((e.transform.x - mouth.outer.x) * out.z - (e.transform.z - mouth.outer.z) * out.x);
+        b.scripted = { ...(aside > 0.4 ? mouth.outer : mouth.inner) };
+      }
     }
   }
   /** Stage near the tank until arrival, a perceived human, or the armour beat ends. */

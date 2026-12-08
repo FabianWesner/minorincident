@@ -60,6 +60,9 @@ const windows: Record<StuckReason, { range: number; minRange: number }> = {
   'no-goal': { range: 8, minRange: 2.5 },
 };
 
+/** Walk through a gap in a wall: both clearance strips (0.65 m each) and the wall itself. */
+const mouthM = 3;
+
 const sweptSteps = [
   [0.5, 0],
   [-0.5, 0],
@@ -81,7 +84,9 @@ export function tryEscape(world: SimWorld, e: EntitySnapshot, nav: NavGrid, reas
     : -1;
   if (cell < 0) cell = nav.escapeCell(from, q.radius, w.range, explored, w.minRange, leg);
   if (cell >= 0) return { x: nav.x(cell), z: nav.z(cell) };
-  if (!q.sweptToward) return null;
+  const mouth = explored && pocketMouth(world, e, nav, explored, q.radius);
+  if (mouth) return mouth;
+  if (!q.sweptToward || reason !== 'no-cell') return null;
   // A narrow corner can hide every grid cell although a clear body-sized path leads round it: one swept step reveals it.
   const to = q.sweptToward;
   let step: Point | null = null;
@@ -96,6 +101,19 @@ export function tryEscape(world: SimWorld, e: EntitySnapshot, nav: NavGrid, reas
     if (!step || dHypot(at.x - to.x, at.z - to.z) < dHypot(step.x - to.x, step.z - to.z)) step = at;
   }
   return step;
+}
+
+/** No exit in sight from here: the nearest cell of the pocket (`explored`) that has one within `mouthM`,
+ * e.g. a gap that joins the pocket to the street only across a corner. The body walks there first and finds the way out from that cell. */
+function pocketMouth(world: SimWorld, e: EntitySnapshot, nav: NavGrid, explored: PathSearch, radius: number): Point | null {
+  const { x, z } = e.transform,
+    away = (cell: number) => dHypot(nav.x(cell) - x, nav.z(cell) - z);
+  for (const cell of [...explored.cells].sort((a, b) => away(a) - away(b) || a - b)) {
+    const at = { x: nav.x(cell), z: nav.z(cell) };
+    if (away(cell) > 0.3 && nav.escapeCell(at, radius, mouthM, explored, 0, (ox, oz) => world.solids.clearLeg(e, at, { x: ox, z: oz }, radius)) >= 0)
+      return at;
+  }
+  return null;
 }
 
 /** The one failed-route back-off: the tick from which the actor may search again after its `strikes`-th failure in a row. */

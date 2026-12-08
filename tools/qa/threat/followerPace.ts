@@ -88,10 +88,12 @@ export function followerPaceVerdict(
     companions = new Set(selected.flatMap(seed => seed.companions));
   const observed = rows.filter(row => row.phase === required?.phase && row.pass !== undefined && !companions.has(row.id)).length;
   const unobserved = !!required && observed < required.members;
+  // Someone who walks along in only one seed (a resident who dies in the others) cannot be voted on; a passing measurement is enough.
+  const settled = (row: FollowerPaceRow) => row.pass === true || (row.measured === 1 && row.failures === 0);
   if (unobserved) flags.push(unobservedPaceFlag(required, observed));
   return {
     rows,
     flags,
-    pass: rows.some(row => row.pass === false) ? false : !unobserved && rows.length && rows.every(row => row.pass === true) ? true : undefined,
+    pass: rows.some(row => row.pass === false) ? false : !unobserved && rows.length && rows.some(row => row.pass === true) && rows.every(settled) ? true : undefined,
   };
 }

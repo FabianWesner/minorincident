@@ -21,7 +21,10 @@ export function verifyPenFixtures(): void {
   assert(isConfinedInClosedL8Pen({ x: -60, z: -32 }, { arenas: arenaStates, sealed: false }));
   assert(!isConfinedInClosedL8Pen({ x: -40, z: -32 }, { arenas: arenaStates, sealed: false }));
   assert(!isConfinedInClosedL8Pen({ x: 0, z: -32 }, flamingoContext));
-  assert(isConfinedInClosedL8Pen({ x: 0, z: -32 }, { ...flamingoContext, sealed: true }));
+  // The pond exit stays open through the whole fight; the pen closes once the party stands in the next one.
+  assert(!isConfinedInClosedL8Pen({ x: 0, z: -32 }, { ...flamingoContext, sealed: true }));
+  const pondCleared = arenaStates.map(a => (a.id === 'flamingo' ? { ...a, phase: 3, armed: false } : a));
+  assert(isConfinedInClosedL8Pen({ x: 0, z: -32 }, { arenas: pondCleared, sealed: false }));
   const penWalls = (gap: boolean) => [
     { x: -60, z: 12, y: 1, halfX: 22, halfZ: 0.3, halfY: 1 },
     { x: -60, z: 52, y: 1, halfX: 22, halfZ: 0.3, halfY: 1 },

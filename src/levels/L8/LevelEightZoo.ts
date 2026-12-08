@@ -99,6 +99,8 @@ export interface L8ZooState {
   routeStage: number;
   routeNode: number;
   legWaves: number;
+  /** Next try for a leg cohort that found no entry point. */
+  legRetryAt?: number;
   plazaWaveAt: number;
   plazaBursts: number;
   driverAt?: number;
@@ -114,6 +116,7 @@ const l8ZooTicks = tickFields<L8ZooState>({
   startedAt: 'tick',
   breachedAt: 'tick',
   nextWave: 'tick',
+  legRetryAt: 'tick',
   arrivals: { each: { obj: { tick: 'tick' } } },
   broadcastAt: 'tick',
   greetingAt: 'tick',
@@ -412,12 +415,12 @@ export class LevelEightZoo {
     return { x: p.x + dCos(p.yaw) * def.doorX + dSin(p.yaw) * z, z: p.z - dSin(p.yaw) * def.doorX + dCos(p.yaw) * z };
   }
   /** Animal carriers enter through an already broken perimeter gate, never a service door. */
-  arenaCarrier(targetId: number): number {
+  arenaCarriers(targetId: number, count = 1): number[] {
     const nearest = perimeterGates
       .map((gate, index) => ({ index, d: distance(gate.spawn, this.w.entities.get(targetId)!.transform) }))
       .sort((a, b) => a.d - b.d)
       .find(row => !sIsClosed(this.state.perimeterGateBreaks?.[row.index], this.w.tick));
-    return nearest ? (releaseGate(this, nearest.index, 1, targetId)[0] ?? 0) : 0;
+    return nearest ? releaseGate(this, nearest.index, count, targetId) : [];
   }
   /** The living group: companions and rescued survivors that are not aboard. */
   followers(): EntitySnapshot[] {
