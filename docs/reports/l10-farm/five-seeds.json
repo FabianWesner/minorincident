@@ -1,0 +1,482 @@
+{
+  "status": "committed lane canonical 4/5 (seed4 collision); isolated pursuit repairs canonical 5/5; scope approval pending",
+  "baselineCommit": "53329ef9 (L10 sources identical to lane base 4584bdd3)",
+  "farmCommit": "0fe6e96c",
+  "botCommit": "81568d95",
+  "before": [
+    {
+      "seed": 1,
+      "completed": true,
+      "time": 1248.0166666666667,
+      "deaths": 0,
+      "nearPct": 17.976238305687883,
+      "attacksFarm": 5,
+      "longestGapSeconds": 54.06666666666667,
+      "ticks": 17423,
+      "outcome": "complete",
+      "furthestObjective": "credits",
+      "blocker": null
+    },
+    {
+      "seed": 2,
+      "completed": true,
+      "time": 1149.0166666666667,
+      "deaths": 0,
+      "nearPct": 18.9290018940481,
+      "attacksFarm": 5,
+      "longestGapSeconds": 59.86666666666667,
+      "ticks": 17423,
+      "outcome": "complete",
+      "furthestObjective": "credits",
+      "blocker": null
+    },
+    {
+      "seed": 3,
+      "completed": true,
+      "time": 1275.0166666666667,
+      "deaths": 1,
+      "nearPct": 18.481317798312574,
+      "attacksFarm": 4,
+      "longestGapSeconds": 60.666666666666664,
+      "ticks": 17423,
+      "outcome": "complete",
+      "furthestObjective": "credits",
+      "blocker": null
+    },
+    {
+      "seed": 4,
+      "completed": true,
+      "time": 1123.0166666666667,
+      "deaths": 0,
+      "nearPct": 18.848648338403258,
+      "attacksFarm": 5,
+      "longestGapSeconds": 60.2,
+      "ticks": 17423,
+      "outcome": "complete",
+      "furthestObjective": "credits",
+      "blocker": null
+    },
+    {
+      "seed": 5,
+      "completed": true,
+      "time": 1193.6666666666667,
+      "deaths": 0,
+      "nearPct": 17.562991448085864,
+      "attacksFarm": 5,
+      "longestGapSeconds": 60.7,
+      "ticks": 17423,
+      "outcome": "complete",
+      "furthestObjective": "credits",
+      "blocker": null
+    }
+  ],
+  "beforeCamera": [
+    {
+      "seed": 1,
+      "time": 318.43333333333334,
+      "deaths": 0,
+      "completed": false,
+      "furthestObjective": "restricted-zone",
+      "nearPct": 17.976238305687883,
+      "visiblePct": 6.284795959364059,
+      "peak": 13,
+      "attacksFarm": 5,
+      "longestGapSeconds": 54.06666666666667,
+      "ticks": 17423
+    },
+    {
+      "seed": 2,
+      "time": 318.43333333333334,
+      "deaths": 0,
+      "completed": false,
+      "furthestObjective": "restricted-zone",
+      "nearPct": 18.9290018940481,
+      "visiblePct": 7.122768753945934,
+      "peak": 13,
+      "attacksFarm": 5,
+      "longestGapSeconds": 59.86666666666667,
+      "ticks": 17423
+    },
+    {
+      "seed": 3,
+      "time": 318.43333333333334,
+      "deaths": 0,
+      "completed": false,
+      "furthestObjective": "restricted-zone",
+      "nearPct": 18.481317798312574,
+      "visiblePct": 6.99649888078976,
+      "peak": 13,
+      "attacksFarm": 4,
+      "longestGapSeconds": 60.666666666666664,
+      "ticks": 17423
+    },
+    {
+      "seed": 4,
+      "time": 318.43333333333334,
+      "deaths": 0,
+      "completed": false,
+      "furthestObjective": "restricted-zone",
+      "nearPct": 18.848648338403258,
+      "visiblePct": 5.573093037938357,
+      "peak": 13,
+      "attacksFarm": 5,
+      "longestGapSeconds": 60.2,
+      "ticks": 17423
+    },
+    {
+      "seed": 5,
+      "time": 318.43333333333334,
+      "deaths": 0,
+      "completed": false,
+      "furthestObjective": "restricted-zone",
+      "nearPct": 17.562991448085864,
+      "visiblePct": 7.868908913505137,
+      "peak": 13,
+      "attacksFarm": 5,
+      "longestGapSeconds": 60.7,
+      "ticks": 17423
+    }
+  ],
+  "after": [
+    {
+      "seed": 1,
+      "time": 1163.0166666666667,
+      "deaths": 1,
+      "completed": true,
+      "furthestObjective": null,
+      "outcome": "complete",
+      "failures": {
+        "player-died": 1
+      },
+      "blocker": null,
+      "collision": {
+        "failures": 0,
+        "pending": 0,
+        "admitted": 297,
+        "deferred": 0,
+        "requests": [],
+        "offenders": []
+      },
+      "nearPct": 43.379440968834295,
+      "visiblePct": 19.629225736095965,
+      "losPct": 32.835906560293864,
+      "peak": 12,
+      "peakAll": 13,
+      "violations": [],
+      "longestAt": {
+        "t": 89,
+        "x": 923.1974487304688,
+        "z": 49.90580368041992
+      },
+      "attacksFarm": 26,
+      "longestGapSeconds": 16.833333333333332,
+      "ticks": 17423
+    },
+    {
+      "seed": 2,
+      "time": 1196.4,
+      "deaths": 0,
+      "completed": true,
+      "furthestObjective": null,
+      "outcome": "complete",
+      "failures": {},
+      "blocker": null,
+      "collision": {
+        "failures": 0,
+        "pending": 0,
+        "admitted": 292,
+        "deferred": 0,
+        "requests": [],
+        "offenders": []
+      },
+      "nearPct": 37.54158540782379,
+      "visiblePct": 15.676264769989675,
+      "losPct": 27.566823448434096,
+      "peak": 13,
+      "peakAll": 14,
+      "violations": [],
+      "longestAt": {
+        "t": 217.71666666666667,
+        "x": 1435.7816162109375,
+        "z": 16.16352081298828
+      },
+      "attacksFarm": 17,
+      "longestGapSeconds": 19.133333333333333,
+      "ticks": 17434
+    },
+    {
+      "seed": 3,
+      "time": 1176.0166666666667,
+      "deaths": 0,
+      "completed": true,
+      "furthestObjective": null,
+      "outcome": "complete",
+      "failures": {},
+      "blocker": null,
+      "collision": {
+        "failures": 0,
+        "pending": 0,
+        "admitted": 286,
+        "deferred": 0,
+        "requests": [],
+        "offenders": []
+      },
+      "nearPct": 40.295515720749094,
+      "visiblePct": 17.977206345570128,
+      "losPct": 30.049825325010023,
+      "peak": 13,
+      "peakAll": 14,
+      "violations": [],
+      "longestAt": {
+        "t": 158.75,
+        "x": 1171.347900390625,
+        "z": -10.786524772644043
+      },
+      "attacksFarm": 20,
+      "longestGapSeconds": 18.2,
+      "ticks": 17461
+    },
+    {
+      "seed": 4,
+      "time": 1283.0166666666667,
+      "deaths": 1,
+      "completed": true,
+      "furthestObjective": null,
+      "outcome": "complete",
+      "failures": {
+        "player-died": 1
+      },
+      "blocker": null,
+      "collision": {
+        "failures": 0,
+        "pending": 0,
+        "admitted": 301,
+        "deferred": 0,
+        "requests": [],
+        "offenders": []
+      },
+      "nearPct": 42.95286638795029,
+      "visiblePct": 17.50186129087681,
+      "losPct": 32.55827272206632,
+      "peak": 12,
+      "peakAll": 13,
+      "violations": [],
+      "longestAt": {
+        "t": 284.6333333333333,
+        "x": 1710.0963134765625,
+        "z": -7.555028915405273
+      },
+      "attacksFarm": 20,
+      "longestGapSeconds": 16.833333333333332,
+      "ticks": 17461
+    },
+    {
+      "seed": 5,
+      "time": 1121.3333333333333,
+      "deaths": 0,
+      "completed": true,
+      "furthestObjective": null,
+      "outcome": "complete",
+      "failures": {},
+      "blocker": null,
+      "collision": {
+        "failures": 0,
+        "pending": 0,
+        "admitted": 290,
+        "deferred": 0,
+        "requests": [],
+        "offenders": []
+      },
+      "nearPct": 39.92997761579522,
+      "visiblePct": 18.073810480399473,
+      "losPct": 31.30344946335304,
+      "peak": 13,
+      "peakAll": 14,
+      "violations": [],
+      "longestAt": {
+        "t": 88.95,
+        "x": 923.0401611328125,
+        "z": 49.744956970214844
+      },
+      "attacksFarm": 25,
+      "longestGapSeconds": 18.133333333333333,
+      "ticks": 17423
+    }
+  ],
+  "committedLane": [
+    {
+      "seed": 1,
+      "time": 1165.2166666666667,
+      "deaths": 0,
+      "completed": true,
+      "furthestObjective": null,
+      "outcome": "complete",
+      "failures": {},
+      "blocker": null,
+      "collision": {
+        "failures": 0,
+        "pending": 0,
+        "admitted": 295,
+        "deferred": 0,
+        "requests": [],
+        "offenders": []
+      },
+      "nearPct": 43.379440968834295,
+      "visiblePct": 19.629225736095965,
+      "losPct": 32.835906560293864,
+      "peak": 12,
+      "peakAll": 13,
+      "violations": [],
+      "longestAt": {
+        "t": 89,
+        "x": 923.1974487304688,
+        "z": 49.90580368041992
+      },
+      "attacksFarm": 26,
+      "longestGapSeconds": 16.833333333333332,
+      "ticks": 17423
+    },
+    {
+      "seed": 2,
+      "time": 1196.4,
+      "deaths": 0,
+      "completed": true,
+      "furthestObjective": null,
+      "outcome": "complete",
+      "failures": {},
+      "blocker": null,
+      "collision": {
+        "failures": 0,
+        "pending": 0,
+        "admitted": 292,
+        "deferred": 0,
+        "requests": [],
+        "offenders": []
+      },
+      "nearPct": 37.54158540782379,
+      "visiblePct": 15.676264769989675,
+      "losPct": 27.566823448434096,
+      "peak": 13,
+      "peakAll": 14,
+      "violations": [],
+      "longestAt": {
+        "t": 217.71666666666667,
+        "x": 1435.7816162109375,
+        "z": 16.16352081298828
+      },
+      "attacksFarm": 17,
+      "longestGapSeconds": 19.133333333333333,
+      "ticks": 17434
+    },
+    {
+      "seed": 3,
+      "time": 1178.4833333333333,
+      "deaths": 0,
+      "completed": true,
+      "furthestObjective": null,
+      "outcome": "complete",
+      "failures": {},
+      "blocker": null,
+      "collision": {
+        "failures": 0,
+        "pending": 0,
+        "admitted": 283,
+        "deferred": 0,
+        "requests": [],
+        "offenders": []
+      },
+      "nearPct": 40.295515720749094,
+      "visiblePct": 17.977206345570128,
+      "losPct": 30.049825325010023,
+      "peak": 13,
+      "peakAll": 14,
+      "violations": [],
+      "longestAt": {
+        "t": 158.75,
+        "x": 1171.347900390625,
+        "z": -10.786524772644043
+      },
+      "attacksFarm": 20,
+      "longestGapSeconds": 18.2,
+      "ticks": 17461
+    },
+    {
+      "seed": 4,
+      "time": 1134.05,
+      "deaths": 0,
+      "completed": false,
+      "furthestObjective": null,
+      "outcome": "mission-failed",
+      "failures": {
+        "collision-invariant": 1
+      },
+      "blocker": {
+        "objective": "credits",
+        "detail": "{\"failures\":1,\"pending\":0,\"admitted\":293,\"deferred\":0,\"requests\":[],\"offenders\":[{\"tick\":32110,\"actor\":21,\"other\":\"blocker:1788357852\",\"depth\":1.1180389850856631,\"inside\":true,\"writer\":\"infected.update\"}]}"
+      },
+      "collision": {
+        "failures": 1,
+        "pending": 0,
+        "admitted": 293,
+        "deferred": 0,
+        "requests": [],
+        "offenders": [
+          {
+            "tick": 32110,
+            "actor": 21,
+            "other": "blocker:1788357852",
+            "depth": 1.1180389850856631,
+            "inside": true,
+            "writer": "infected.update"
+          }
+        ]
+      },
+      "nearPct": 42.95286638795029,
+      "visiblePct": 17.50186129087681,
+      "losPct": 32.55827272206632,
+      "peak": 12,
+      "peakAll": 13,
+      "violations": [],
+      "longestAt": {
+        "t": 284.6333333333333,
+        "x": 1710.0963134765625,
+        "z": -7.555028915405273
+      },
+      "attacksFarm": 20,
+      "longestGapSeconds": 16.833333333333332,
+      "ticks": 17461
+    },
+    {
+      "seed": 5,
+      "time": 1121.3333333333333,
+      "deaths": 0,
+      "completed": true,
+      "furthestObjective": null,
+      "outcome": "complete",
+      "failures": {},
+      "blocker": null,
+      "collision": {
+        "failures": 0,
+        "pending": 0,
+        "admitted": 290,
+        "deferred": 0,
+        "requests": [],
+        "offenders": []
+      },
+      "nearPct": 39.92997761579522,
+      "visiblePct": 18.073810480399473,
+      "losPct": 31.30344946335304,
+      "peak": 13,
+      "peakAll": 14,
+      "violations": [],
+      "longestAt": {
+        "t": 88.95,
+        "x": 923.0401611328125,
+        "z": 49.744956970214844
+      },
+      "attacksFarm": 25,
+      "longestGapSeconds": 18.133333333333333,
+      "ticks": 17423
+    }
+  ]
+}

@@ -5,6 +5,20 @@ import { cure } from '../district';
 export const RETIRED_SLOT = -1;
 /** Span the driveable district bounds on both sides of the road centre. */
 export const roadblockHalfZ = Math.max(...cure.bounds.map(([, z]) => Math.abs(z - 95))) + 1;
+/** Once-only farm groups own only their encounter, including an unseen straggler on exit. */
+export const farmsteadGroups = [
+  'farm-yard-stragglers',
+  'broken-paddock-group',
+  'orchard-fence-group',
+  'service-yard-stragglers',
+  'workshop-yard-group',
+  'broken-fence-group',
+  'field-edge-pair',
+  'military-verge-group',
+] as const;
+export function isFarmsteadHunter(playerX: number, slot: string | undefined): boolean {
+  return (playerX >= 660 && playerX <= 1860) || farmsteadGroups.some(id => slot?.startsWith(`${id}:`));
+}
 /** Farm set pieces that admit as assault-style waves rather than one whole-cohort dump.
  * A full dump released 120 m ahead disengages at walk pace: the faster members rush the
  * release-time spot, the rest starve the shared path budget behind the farm buildings and
@@ -14,6 +28,7 @@ export const pacedSetPieces = [
   'corn-field-horde',
   'farmhouse-defense',
   'shed-field-crossing',
+  ...farmsteadGroups,
   'depot-alpha',
   'setpiece-quarantine-gate',
   'setpiece-propaganda-billboard',
