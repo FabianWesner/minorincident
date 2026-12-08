@@ -99,6 +99,8 @@ export interface L8ZooState {
   routeStage: number;
   routeNode: number;
   legWaves: number;
+  /** Next try for a leg cohort that found no entry point. */
+  legRetryAt?: number;
   plazaWaveAt: number;
   plazaBursts: number;
   driverAt?: number;
@@ -114,6 +116,7 @@ const l8ZooTicks = tickFields<L8ZooState>({
   startedAt: 'tick',
   breachedAt: 'tick',
   nextWave: 'tick',
+  legRetryAt: 'tick',
   arrivals: { each: { obj: { tick: 'tick' } } },
   broadcastAt: 'tick',
   greetingAt: 'tick',
