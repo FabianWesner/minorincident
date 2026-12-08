@@ -1,6 +1,5 @@
 import { fork } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { reuseTenRunStages, saveTenRunStage } from './stageCache';
 import { fileURLToPath } from 'node:url';
 import { runLevel, type LevelReport, type RunnerLevel } from '../../sim-runner/levels';
 import { LevelRunStopped } from '../../sim-runner/load';
@@ -152,21 +151,7 @@ export async function runStages(levels: readonly RunnerLevel[], maxWorkers: numb
       ...Array.from({ length: 10 }, (_, i) => ({ ...template, seed: i + 1, id: stageId(level, false, i + 1) }))];
   });
   const results = new Map<string, StageResult>();
-  if (cacheRoot && reuseCached) {
-    for (let index = jobs.length - 1; index >= 0; index--) {
-      const job = jobs[index];
-      if (!job.quality || job.passive) continue;
-      const path = join(cacheRoot, `${job.level}-ten-run-${job.seed}.json`);
-      if (!existsSync(path)) continue;
-      const saved = JSON.parse(readFileSync(path, 'utf8')) as { sourceHash: string; observerHash: string; job: StageJob; result: StageResult };
-      const identity = provenance(undefined, job.level);
-      if (saved.sourceHash !== identity.sourceHash || saved.observerHash !== identity.observerHash || saved.job.id !== job.id || saved.job.quality !== job.quality) continue;
-      const endedAt = Date.now();
-      results.set(job.id, { ...saved.result, startedAt: endedAt - saved.result.seconds * 1000, endedAt });
-      jobs.splice(index, 1);
-      console.log(`[qa:threat:stage] ${job.id}: reuse matching ten-run receipt`);
-    }
-  }
+  reuseTenRunStages(jobs, results, cacheRoot, reuseCached);
   // Measured stage durations in seconds on a 4-vCPU runner running the pool of four workers (docs/reports/r23-threattime,
   // stages.json of the unbounded diagnostic run). Longest-first on these numbers is the classic LPT packing; the
   // old guesses put L7 passive seed 1 (240 s) and L8 skilled (454 s) last or in the middle and left two workers idle.
@@ -193,17 +178,11 @@ export async function runStages(levels: readonly RunnerLevel[], maxWorkers: numb
         .join('/')} s per worker`,
     );
   }
-  const save = (job: StageJob, result: StageResult) => {
-    if (!cacheRoot || !job.quality || job.passive) return;
-    mkdirSync(cacheRoot, { recursive: true });
-    const identity = provenance(undefined, job.level);
-    writeFileSync(join(cacheRoot, `${job.level}-ten-run-${job.seed}.json`), JSON.stringify({ ...identity, job, result }, null, 2) + '\n');
-  };
   if (maxWorkers === 1) {
     for (const job of jobs) {
       const result = await execute(job);
       results.set(job.id, result);
-      save(job, result);
+      saveTenRunStage(cacheRoot, job, result);
     }
     return results;
   }
@@ -236,7 +215,7 @@ export async function runStages(levels: readonly RunnerLevel[], maxWorkers: numb
         ]);
         if (result.job.id !== job.id || results.has(job.id)) throw new Error(`Invalid threat stage result for ${job.id}`);
         results.set(job.id, result);
-        save(job, result);
+        saveTenRunStage(cacheRoot, job, result);
       }
       child.disconnect();
       const code = await exited;

@@ -11,8 +11,6 @@ export interface VerdictPolicy {
   focus(phase: CriterionPhase, receipt: LevelReceipt | undefined, add: Add): void;
   source(stage: StageResult): NativeStage | undefined;
   multiSeedPace: boolean;
-  paceRunCount: number;
-  multiSeedRate: boolean;
   passiveCompletion: boolean;
   kitingOnFoot: boolean;
   completedWindows: boolean;
@@ -27,8 +25,6 @@ export const ordinaryVerdict: VerdictPolicy = {
   focus: () => {},
   source: stage => stage.native,
   multiSeedPace: false,
-  paceRunCount: 3,
-  multiSeedRate: false,
   passiveCompletion: false,
   kitingOnFoot: true,
   completedWindows: false,

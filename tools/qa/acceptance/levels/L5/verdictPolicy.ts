@@ -6,8 +6,6 @@ export const verdictPolicy: VerdictPolicy = {
   ...ordinaryVerdict,
   meanRows,
   multiSeedPace: true,
-  paceRunCount: 10,
-  multiSeedRate: true,
   skilledFloor: { key: lookTarget.window, rate: lookTarget.perMinute },
 
 };

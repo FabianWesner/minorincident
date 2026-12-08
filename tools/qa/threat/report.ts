@@ -158,7 +158,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
     ] as const)
       for (const vote of pace?.rows ?? []) {
         routePace.push(
-          `${level.level}/${policy}/${vote.phase}/${vote.id}: ${vote.seeds.map(s => `s${s.seed}=${s.valid ? (s.ratio! * 100).toFixed(1) + '%' : 'unmeasured'}(${s.samples})`).join(', ')}; ${vote.mean == null ? `${vote.failures}/${vote.measured} fail` : `mean ${(vote.mean * 100).toFixed(2)}%; ${vote.measured} measured; ${vote.pass === undefined ? 'NOT CHECKED' : vote.pass ? 'PASS' : 'FAIL'}`}`,
+          `${level.level}/${policy}/${vote.phase}/${vote.id}: ${vote.seeds.map(s => `s${s.seed}=${s.valid ? (s.ratio! * 100).toFixed(1) + '%' : 'unmeasured'}(${s.samples})`).join(', ')}; ${vote.failures}/${vote.measured} fail`,
         );
         if (vote.pass === false) followerFindings.set(vote.id, Math.min(...vote.seeds.filter(s => s.valid).map(s => s.ratio!)));
       }

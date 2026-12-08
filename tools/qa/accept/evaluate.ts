@@ -54,7 +54,7 @@ export function evaluate(receipt: NativeReceipt, path: string): Clause[] {
   const voted = receipt.seedReceipts ? voteSharedClauses(receipt, base, receipt.seedReceipts.map(extra => evaluateOne({ ...extra, seedReceipts: undefined }))) : base;
   if (receipt.policy !== 'complete') return voted;
   const definitions = levelQa(receipt.level).native.verdict.meanRows;
-  const retained = voted.filter(check => !definitions.some(row => row.id === check.id && row.replaces.includes(check.clause)));
+  const retained = voted.filter(check => !definitions.some(row => row.id === check.id && (row.clause === check.clause || row.replaces.includes(check.clause))));
   return [...retained, ...(receipt.meanRows ?? definitions.map(row => ({ ...row, pass: undefined, values: {}, validRuns: 0 }))).map(row => ({
     id: row.id, clause: row.clause, tier: receipt.tier, policy: receipt.policy, level: receipt.level,
     status: row.pass === undefined ? 'NOT CHECKED' as const : row.pass ? 'PASS' as const : 'FAIL' as const,

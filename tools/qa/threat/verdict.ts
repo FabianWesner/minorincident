@@ -67,7 +67,8 @@ export async function levelReceipts(
   };
   for (const level of selected) {
     const policy = levelQa(level).native.verdict;
-    const multiSeedPace = policy.multiSeedPace, multiSeedRate = policy.multiSeedRate;
+    const multiSeedPace = policy.multiSeedPace;
+    const multiSeedRate = policy.meanRows.some(row => row.replaces.includes('real player/group windups per minute'));
     const levelStages = [...stages.values()].filter(row => row.job.level === level);
     const wallSeconds = (Math.max(...levelStages.map(row => row.endedAt)) - Math.min(...levelStages.map(row => row.startedAt))) / 1000;
     const skilledStage = stage(stageId(level, false));
@@ -189,8 +190,8 @@ export async function levelReceipts(
     };
     policy.enrich(receipt, stage);
     if (multiSeedPace && !policy.meanRows.some(row => row.perFollower)) {
-      const extraSeeds = (passive: boolean, count: number): FollowerPaceSeed[] =>
-        Array.from({ length: count - 1 }, (_, i) => i + 2).map(seed => {
+      const extraSeeds = (passive: boolean): FollowerPaceSeed[] =>
+        [2, 3].map(seed => {
           const result = stage(stageId(level, passive, seed)), source = result.acceptance?.threat ?? result.native?.observation;
           return result.follower ?? (source ? {
             seed, valid: !!result.acceptance?.run?.completed || !!result.native?.run?.completed,
@@ -208,7 +209,7 @@ export async function levelReceipts(
           companions: observation?.companionIds ?? [],
           phases: observation?.phases ?? [],
         },
-        ...extraSeeds(false, policy.paceRunCount),
+        ...extraSeeds(false),
       ];
       receipt.passiveFollowerPaceSeeds = [
         {
@@ -218,14 +219,14 @@ export async function levelReceipts(
           companions: passiveObservation?.companionIds ?? [],
           phases: passiveObservation?.phases ?? [],
         },
-        ...extraSeeds(true, 3),
+        ...extraSeeds(true),
       ];
-      receipt.followerPace = followerPaceVerdict(receipt.followerPaceSeeds, { required: followerPaceChecks[level], humanGroup: true, runCount: policy.paceRunCount, mean: policy.paceRunCount === 10 });
-      receipt.passiveFollowerPace = followerPaceVerdict(receipt.passiveFollowerPaceSeeds, { humanGroup: true, runCount: 3 });
+      receipt.followerPace = followerPaceVerdict(receipt.followerPaceSeeds, { required: followerPaceChecks[level], humanGroup: true });
+      receipt.passiveFollowerPace = followerPaceVerdict(receipt.passiveFollowerPaceSeeds, { humanGroup: true });
       flags.push(...receipt.followerPace.flags);
       passiveFlags.push(...receipt.followerPace.flags, ...receipt.passiveFollowerPace.flags);
       console.log(
-        `[qa:threat] ${level} follower pace over seeds 1–10: skilled ${receipt.followerPace.flags.length}, passive ${receipt.passiveFollowerPace.flags.length} flags`,
+        `[qa:threat] ${level} follower pace over seeds 1–3: skilled ${receipt.followerPace.flags.length}, passive ${receipt.passiveFollowerPace.flags.length} flags`,
       );
     }
     for (const row of focusedCriteria([receipt])) if (row.verdict === 'FAIL') passiveFlags.push(`criterion/${row.id}:FAIL`);

@@ -3,6 +3,7 @@ import type { NativeReceipt } from '../../../accept/probe';
 import type { Clause } from '../../../accept/evaluate';
 import type { EvaluateSeed } from '../evaluationPolicy';
 import { seedVoteVerdict } from '../../targetPolicy';
+import { meanRows } from './meanRows';
 export function evaluateReceipt(receipt: NativeReceipt, path: string, evaluateSeed: EvaluateSeed): Clause[] {
   const base = evaluateSeed(receipt, path);
   if (!receipt.seedReceipts?.length) return base;
@@ -15,8 +16,7 @@ export function evaluateReceipt(receipt: NativeReceipt, path: string, evaluateSe
   }));
   return base.map(check => {
     if (check.basis !== 'course') return check;
-    if ((check.id === 'G-13' && check.clause === 'each observed follower median versus its phase group median') ||
-        (check.id === 'L5-08' && check.clause === 'observed human follower pace versus phase group median')) return check;
+    if (receipt.policy === 'complete' && meanRows.some(row => row.id === check.id && row.replaces.includes(check.clause))) return check;
     const allRows = [
       { seed: receipt.seed, check, valid: !!receipt.run?.completed && !receipt.error },
       ...extras.map(extra => ({

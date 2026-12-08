@@ -11,7 +11,7 @@ export interface TenRunMean {
 }
 
 /** Shared mean verdict for a ten-seed acceptance measurement. Invalid/incomplete runs never contribute. */
-export function tenRunMean(rows: readonly TenRunValue[], target: number, direction: 'at-least' | 'at-most' = 'at-least', minimumValidRuns = 8): TenRunMean {
+export function tenRunMean(rows: readonly TenRunValue[], target: number, minimumValidRuns = 8): TenRunMean {
   const seeds = Array.from({ length: 10 }, (_, index) => index + 1);
   const values = seeds.flatMap(seed => {
     const matches = rows.filter(row => row.seed === seed);
@@ -23,6 +23,6 @@ export function tenRunMean(rows: readonly TenRunValue[], target: number, directi
   return {
     mean,
     valid: values.length,
-    pass: values.length < minimumValidRuns ? undefined : direction === 'at-least' ? mean! >= target : mean! <= target,
+    pass: values.length < minimumValidRuns ? undefined : mean! >= target,
   };
 }

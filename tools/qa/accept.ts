@@ -82,7 +82,6 @@ async function sharedReceipt(level: RunnerLevel, tier: Tier): Promise<NativeRece
   const receipt = await levelQa(level).stageReceipt(base, {
     stage: seed => stages!.get(stageId(level, false, seed)),
     acceptance: seed => stages!.get(stageId(level, false, seed))?.acceptance,
-    paceRunCount: levelQa(level).native.verdict.paceRunCount,
   });
   const meanRows = collectMeanRows(levelQa(level).native.verdict.meanRows,
     Array.from({ length: 10 }, (_, i) => stages!.get(stageId(level, false, i + 1))?.acceptance).filter((run): run is NativeReceipt => !!run));

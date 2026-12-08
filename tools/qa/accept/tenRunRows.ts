@@ -33,7 +33,7 @@ export function collectMeanRows(rows: readonly MeanRow[], runs: readonly NativeR
     const keys = [...new Set(selected.flatMap(run => Object.keys(run.values[index])))];
     const values = Object.fromEntries(keys.map(key => {
       const seeds = selected.map(run => ({ seed: run.seed, valid: run.valid, value: run.values[index][key] ?? null }));
-      const mean = tenRunMean(seeds, row.target, 'at-least', row.perFollower ? 1 : 8);
+      const mean = tenRunMean(seeds, row.target, row.perFollower ? 1 : 8);
       return [key, { seeds, mean: mean.mean, pass: validRuns < 8 ? undefined : mean.pass }];
     }));
     const measured = Object.values(values);
