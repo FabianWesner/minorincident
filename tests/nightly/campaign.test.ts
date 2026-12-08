@@ -116,7 +116,9 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
     }
     expect(reports).toHaveLength(10);
     expect(save.crossingHandover?.applied).toBe(true);
-    expect(save.crossingHandover?.lostWeapons).toContain('weapon.rocket-launcher');
+    // PO 2026-11-19: the launcher already stays in the L8 armory; the crossing loses the rest.
+    expect(save.crossingHandover?.lostWeapons).toContain('weapon.assault-rifle');
+    expect(save.crossingHandover?.lostWeapons).not.toContain('weapon.rocket-launcher');
     expect(save.transport).toBeUndefined();
     expect(save.completedThrough).toBe('L10');
     expect(nextLevel('L10')).toBeUndefined();
