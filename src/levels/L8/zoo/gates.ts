@@ -67,6 +67,9 @@ export function syncPerimeterGates(controller: LevelEightZoo): void {
   });
 }
 
+/** Spare arrival spots along the cell fence (m from the entry point). */
+const fenceSpreads = [1.6, -1.6, 2.4, -2.4, 3.2, -3.2];
+
 /** Gate arrivals begin outside the zoo only when SpawnDirector confirms a safe, unseen, clear point. */
 export function releaseGate(controller: LevelEightZoo, index: number, count = 1, targetId = 1, archetype = 'infected.runner'): number[] {
   const w = controller.w,
@@ -78,14 +81,18 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
   // the courier. A cohort hunting her then climbs in over the cell fence nearest that gate, out of view.
   const fence = targetId === 1 && controller.state.sealedAt ? sealedEntry(controller, gate) : undefined;
   if (fence === null) return spawned;
-  for (let n = 0; n < count; n++) {
-    const spread = ((n % 3) - 1) * 0.8,
-      origin = fence ?? gate.spawn;
+  const origin = fence ?? gate.spawn,
+    spreads = Array.from({ length: count }, (_, n) => ((n % 3) - 1) * 0.8);
+  // A cohort over the cell fence stays complete: whoever finds its spot taken or in view uses the next one along the fence.
+  if (fence) spreads.push(...fenceSpreads);
+  for (const spread of spreads) {
+    if (spawned.length >= count) break;
     const at = gate.halfX > gate.halfZ ? { x: origin.x + spread, z: origin.z } : { x: origin.x, z: origin.z + spread };
     // Other arrivals and pending turns may fill the director between waves.
     // Keep the mission running and admit only the capacity that remains.
     if (!ai.population.admits(1, 'reserved')) break;
     if (!ai.director.safe(archetype, at)) continue;
+    if (fence && Math.abs(spread) > 1 && !ai.nav.visible(fence, at, 0.35)) continue;
     const target =
       targetId === 1 && controller.protecting()
         ? [...controller.followers(), w.entities.get(1)!]

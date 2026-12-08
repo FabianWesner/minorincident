@@ -233,10 +233,10 @@ export function tunnelPressure(controller: LevelEightZoo): void {
       releaseGate(controller, 1);
     }
   }
-  if (here && here !== 8 && !(s.legWaves & here)) {
-    s.legWaves |= here;
+  if (here && here !== 8 && !(s.legWaves & here) && t % 30 === 0) {
     const gate = here === 1 ? 0 : here === 2 ? 1 : here === 4 ? 3 : 2;
-    releaseGate(controller, gate, 4);
+    // Without an entry point out of view the cohort waits for the next one.
+    if (releaseGate(controller, gate, 4).length) s.legWaves |= here;
   }
   for (const arrival of s.arrivals) {
     const infected = w.entities.get(arrival.id)?.infected;

@@ -213,7 +213,8 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     for (const o of w.systems.infected!.active)
       if (o.health.current > 0 && !arenaBoss(o) && !o.hidden && dist(o.transform, e.transform) <= 30)
         w.systems.infected!.pursueTarget(o.id, 1);
-    for (let n = 0; n < 2; n++) l8Of(arenas.mission)!.arenaCarrier(1);
+    // Announced, so at least three (G-22).
+    l8Of(arenas.mission)!.arenaCarriers(1, 3);
     arenas.announce('The elephant trumpets — the infected are coming!');
     recover(arenas, e, 90);
     return true;
