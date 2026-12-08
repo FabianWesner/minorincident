@@ -318,6 +318,9 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/missions/types.ts:Trigger.seconds': 'Numeric duration evaluated by the common mission trigger clock.',
   'src/sim/missions/types.ts:Trigger.type': 'Trigger expression kind evaluated by the shared mission graph engine for every mission.',
   'src/sim/npc/Civilians.ts:CivilianSpawnOptions.model': 'Authored model identity supplied to the common civilian appearance factory.',
+  'src/sim/npc/types.ts:AllyState.follow.breakFree': 'Optional term of the common follow order: catch up after a broken grab.',
+  'src/sim/npc/types.ts:AllyState.follow.breakFree.beyondM': 'Leader distance from which the common follow order grants the catch-up.',
+  'src/sim/npc/types.ts:AllyState.follow.breakFree.graceS': 'Duration of the catch-up in the common follow order.',
   'src/sim/npc/types.ts:AllyState.follow.breakoutUntil': 'Deadline maintained by the common allied follow escape clock.',
   'src/sim/npc/types.ts:CivilianActivity.prop': 'Prop identity carried by the common civilian activity schedule.',
   'src/sim/outbreak/Outbreak.ts:PedestrianOptions.faces':

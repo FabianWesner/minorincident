@@ -18,8 +18,6 @@ export const level3Rules = levelRules({
     restingDeck,
     leaderRunFromMs: 0.5,
     regroupBeyondMaxM: 0,
-    officerBreakFreeGraceS: l3.officers.squad.breakFreeGraceS,
-    officerBreakFreeCatchupM: l3.officers.squad.breakFreeCatchupM,
     squadPace: { sidestepScale: 1, regroupScale: 1, leadBaseM: 0.15, leadDivisor: 12, leadMaxM: 0.6 },
   },
   weather: {

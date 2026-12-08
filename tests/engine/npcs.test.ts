@@ -151,7 +151,7 @@ test('L3 officers catch up under post-grab grace while L2 civilians keep the ord
   Object.assign(officer.transform, { x: -100, z: -28 });
   officer.civilian!.ally = { ...allyState('officer', null, false), runSpeed: 6.2 };
   Object.assign(officer.civilian!.ally!, {
-    follow: { targetId: 1, slot: 0, minM: 3, maxM: 6, engageM: 18, leashM: 8, moveMs: 6.2 },
+    follow: { targetId: 1, slot: 0, minM: 3, maxM: 6, engageM: 18, leashM: 8, moveMs: 6.2, breakFree: { graceS: 3, beyondM: 8 } },
   });
   l3.systems.npcs!.civilians.outbreak!.grab(officer, infected);
   infected.health.current = 0;

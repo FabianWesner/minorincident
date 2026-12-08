@@ -127,10 +127,6 @@ export interface LevelRules {
     };
     /** Extra distance (m) beyond the follow band that ends a remote fight while the leader moves. */
     readonly regroupBeyondMaxM: number;
-    /** After a remote officer grab breaks, time spent catching up without another grab. */
-    readonly officerBreakFreeGraceS: number;
-    /** Minimum leader distance (m) for the officer's post-grab catch-up order. */
-    readonly officerBreakFreeCatchupM: number;
     /** Civilian guard engagement radius (m) around the guard or its haven; shared defence compares distances. */
     readonly civilianGuardM: number;
     /** Leader speed (m/s) above which followers run and orient behind its travel direction. */
@@ -258,8 +254,6 @@ export const defaultLevelRules: LevelRules = {
     restingDeck: null,
     squadPace: { sidestepScale: 0.6, regroupScale: 0.9, leadBaseM: 0, leadDivisor: 12, leadMaxM: 0 },
     regroupBeyondMaxM: Infinity,
-    officerBreakFreeGraceS: 0,
-    officerBreakFreeCatchupM: Infinity,
     civilianGuardM: Infinity,
     leaderRunFromMs: Infinity,
     finishAreas: [],

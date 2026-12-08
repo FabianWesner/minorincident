@@ -25,6 +25,7 @@ export const setupLabAlly: LabAllySetup = (e, c, ally, leaderId) => {
       maxM: f.maxFollowM,
       engageM: f.engageM,
       leashM: f.leashM,
+      breakFree: { ...f.breakFree },
       moveMs: f.moveMs - slot * f.slowerMs,
     };
   e.health = {

@@ -1,4 +1,5 @@
 import { Rng } from '../../core/Rng';
+import { strandedByGrab } from '../npc/grabGrace';
 import { civicAllies } from '../../data/allyRoster';
 import { armedCivilians } from '../../data/allyRoster';
 import { policeTargetInView, policeShotRangeM } from '../../data/cameraFraming';
@@ -314,13 +315,8 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
   // Breakout (the first seconds after the fallback call): the squad gets out with the player instead of holding the yard.
   // Moving beyond the follow leash ends even an existing fight: the squad catches up through shared E08 navigation.
   const breakout = follower && (a.follow!.breakoutUntil ?? 0) > tick;
-  // A distant officer who has just broken a grab spends the grace catching up; near the leader the fight goes on.
-  if (
-    follower &&
-    c.ally?.role === 'officer' &&
-    tick < (c.panic?.graceUntil ?? 0) &&
-    dist(e.transform, leader!.transform) > world.rules.allies.officerBreakFreeCatchupM
-  ) {
+  // A fighter stranded by a grab spends the grace catching up; near the leader the fight goes on.
+  if (follower && tick < (c.panic?.graceUntil ?? 0) && strandedByGrab(world, e)) {
     a.targetId = 0;
     a.strikeAt = 0;
     a.baton = false;
