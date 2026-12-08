@@ -553,7 +553,8 @@ test('L4: the mortal cellar escape', async () => {
 
 test('L4: outside-wire routing reaches an entrance from the perimeter', async () => {
   await checkOutsideWireRouting();
-}, 300_000);
+  // About 90 s on the Mac; the runners need more than 5 minutes when both slots are busy.
+}, 900_000);
 
 test('followers: compact groups do not overlap; five keep full bars, larger groups use thin pips', () => {
   checkCompactFollowerOverlap();
