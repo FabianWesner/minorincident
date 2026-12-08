@@ -43,6 +43,7 @@ function waveRows(l3: Level, add: Add): void {
 function squadRows(l3: Level, add: Add): void {
   const squad = l3?.observation?.l3Squad;
   const army = l3?.l3Army;
+  const mean = Array.isArray(l3?.tenRunEvidence) ? l3.tenRunEvidence.find(row => row.id === 'L3-06') : undefined;
   add(
     'L3-06 squad counts/losses',
     '—',
@@ -52,12 +53,12 @@ function squadRows(l3: Level, add: Add): void {
       squad.initial >= 3 &&
       squad.initial <= 4 &&
       squad.losses.every(q => ['bite', 'kill', 'separated'].includes(q.cause))
-      ? army?.pass
+      ? mean ? mean.pass : army?.pass
       : squad
         ? false
         : undefined,
     squad
-      ? `${squad.initial} → army ${army ? army.seeds.map(q => `s${q.seed}:${q.valid ? q.army : 'invalid'}`).join('/') : 'not measured'} (mean ${army?.mean?.toFixed(2) ?? '—'}, ${army?.measured ?? 0} valid runs); ${squad.losses.map(q => q.cause).join(', ')}`
+      ? `${squad.initial} → army ${army ? army.seeds.map(q => `s${q.seed}:${q.valid ? q.army : 'invalid'}`).join('/') : 'not measured'} (mean ${mean ? mean.values.value.mean?.toFixed(2) ?? '—' : army?.mean?.toFixed(2) ?? '—'}, ${mean?.validRuns ?? army?.measured ?? 0} valid runs); ${squad.losses.map(q => q.cause).join(', ')}`
       : 'not measured',
   );
   const survival = l3?.l3SurvivalSeeds ?? [];

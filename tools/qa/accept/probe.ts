@@ -32,8 +32,8 @@ export interface NativeReceipt {
   /** Threat observer step inventory and population tier (the threat view reads them from the shared run). */
   threatDefinitions?: SimObserver['definitions'];
   threatQuality?: string;
+  meanRows?: import('./tenRunRows').MeanRowReceipt[];
   tenRunQuality?: 'high';
-  tenRunAttackStarts?: import('./tenRunMean').TenRunValue[];
 }
 const fileDigests = new Map<string, Buffer>();
 function hashFiles(paths: string[]): string {
@@ -77,6 +77,8 @@ export function provenance(revision = sourceRevision(), level?: RunnerLevel, lay
     'tools/qa/accept/acceptance-ledger.ts',
     'tools/qa/accept/census.ts',
     'tools/qa/accept/probe.ts',
+    'tools/qa/accept/tenRunRows.ts',
+    'tools/qa/accept/tenRunMean.ts',
     'tools/qa/acceptance/targets.ts',
     ...['tools/qa/acceptance/levels', 'tools/qa/threat', 'tools/sim-runner'].flatMap(dir =>
       readdirSync(dir, { recursive: true, encoding: 'utf8' })

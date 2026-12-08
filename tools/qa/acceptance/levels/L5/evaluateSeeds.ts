@@ -3,8 +3,6 @@ import type { NativeReceipt } from '../../../accept/probe';
 import type { Clause } from '../../../accept/evaluate';
 import type { EvaluateSeed } from '../evaluationPolicy';
 import { seedVoteVerdict } from '../../targetPolicy';
-import { tenRunMean } from '../../../accept/tenRunMean';
-import { lookTarget } from './targets';
 export function evaluateReceipt(receipt: NativeReceipt, path: string, evaluateSeed: EvaluateSeed): Clause[] {
   const base = evaluateSeed(receipt, path);
   if (!receipt.seedReceipts?.length) return base;
@@ -27,13 +25,6 @@ export function evaluateReceipt(receipt: NativeReceipt, path: string, evaluateSe
         valid: extra.valid,
       })),
     ];
-    if (check.id === lookTarget.id && check.clause === 'real player/group windups per minute') {
-      const values = receipt.tenRunAttackStarts ?? [];
-      const mean = tenRunMean(values, lookTarget.perMinute);
-      return { ...check, status: mean.pass === undefined ? 'NOT CHECKED' : mean.pass ? 'PASS' : 'FAIL',
-        target: `mean ≥${lookTarget.perMinute} player + group attack starts/min in ${lookTarget.window} over complete seeds 1–10`,
-        value: { measurementTier: receipt.tenRunQuality ?? 'unknown', mean: mean.mean, valid: mean.valid, seeds: values } } as Clause;
-    }
     const rows = allRows.slice(0, 3);
     const vote = seedVoteVerdict(
       rows.map(row => ({

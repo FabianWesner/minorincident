@@ -144,7 +144,13 @@ async function execute(job: StageJob): Promise<StageResult> {
 
 /** Independent routes share a fixed pool: no level worker can hold a core idle while its seed jobs run. */
 export async function runStages(levels: readonly RunnerLevel[], maxWorkers: number, shard?: ShardSpec, cacheRoot?: string, reuseCached = false): Promise<Map<string, StageResult>> {
-  const jobs = levels.flatMap(level => levelQa(level).native.stages.jobs());
+  const jobs = levels.flatMap(level => {
+    const scheduled = levelQa(level).native.stages.jobs();
+    const template = scheduled.find(job => job.quality === 'high' && !job.passive && job.seed === 1);
+    if (!template || !levelQa(level).native.verdict.meanRows.length) return scheduled;
+    return [...scheduled.filter(job => job.quality !== 'high' || job.passive),
+      ...Array.from({ length: 10 }, (_, i) => ({ ...template, seed: i + 1, id: stageId(level, false, i + 1) }))];
+  });
   const results = new Map<string, StageResult>();
   if (cacheRoot && reuseCached) {
     for (let index = jobs.length - 1; index >= 0; index--) {

@@ -134,7 +134,7 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
   }
   const followerFindings = new Map<number, number>();
   for (const level of audit.levels)
-    for (const row of level.passiveFollowerPace ? [] : (level.passiveObservation?.phases ?? [])) {
+    for (const row of levelQa(level.level).native.verdict.meanRows.some(row => row.perFollower) || level.passiveFollowerPace ? [] : (level.passiveObservation?.phases ?? [])) {
       const measured = measureFollowerPaceGroup(row.followerSpeeds, level.passiveObservation?.companionIds ?? []);
       for (const follower of measured.rows)
         if (follower.pass === false) followerFindings.set(follower.id, Math.min(followerFindings.get(follower.id) ?? 1, follower.ratio!));
@@ -143,6 +143,12 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
     routeWait: string[] = [];
   let waitNotProven = false;
   for (const level of audit.levels) {
+    if (levelQa(level.level).native.verdict.meanRows.some(row => row.perFollower)) {
+      const wait = level.observation?.followerWait;
+      routeWait.push(`${level.level}: ${wait?.upperBoundPercent == null ? 'unmeasured' : n(wait.upperBoundPercent) + '%'}`);
+      waitNotProven ||= followerWaitFlags(wait).length > 0;
+      continue;
+    }
     const check = followerPaceChecks[level.level],
       row = level.observation?.phases.find(p => p.key === check?.phase),
       pace = measureFollowerPaceGroup(row?.followerSpeeds ?? [], level.observation?.companionIds ?? []);
@@ -168,9 +174,10 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
       if (pass === false) followerFindings.set(id, ratio!);
     }
   }
+  const meanPaceFailure = audit.levels.some(level => Array.isArray(level.tenRunEvidence) && level.tenRunEvidence.some(row => row.id === 'G-13' && row.pass === false));
   const missingPace = audit.flags.some(flag => flag.includes('FOLLOWER_PACE_UNOBSERVED'));
-  const uncheckedPace = audit.levels.some(level => level.followerPace && level.followerPace.pass === undefined);
-  text += `| G-13 | ${[...followerFindings].map(([id, ratio]) => `${id} (${(ratio * 100).toFixed(0)}% of group median)`).join(', ') || 'none'} | ${routePace.join('; ') || '—'}; wait upper bounds: ${routeWait.join(', ') || '—'} | every follower ≥ ${globalTargets.followerPace.ratio * 100}% of group median; ≥${globalTargets.followerPace.minSamples} walking samples for each named follower; stationary >10m lag ≤${globalTargets.followerPace.waitingShare * 100}% of escort time | ${uncheckedPace ? 'NOT CHECKED' : followerFindings.size || missingPace || waitNotProven ? 'FAIL' : 'PASS'} |\n`;
+  const uncheckedPace = audit.levels.some(level => level.followerPace && level.followerPace.pass === undefined) || audit.flags.some(flag => flag.includes('NOT_CHECKED'));
+  text += `| G-13 | ${[...followerFindings].map(([id, ratio]) => `${id} (${(ratio * 100).toFixed(0)}% of group median)`).join(', ') || 'none'} | ${routePace.join('; ') || '—'}; wait upper bounds: ${routeWait.join(', ') || '—'} | every follower ≥ ${globalTargets.followerPace.ratio * 100}% of group median; ≥${globalTargets.followerPace.minSamples} walking samples for each named follower; stationary >10m lag ≤${globalTargets.followerPace.waitingShare * 100}% of escort time | ${uncheckedPace ? 'NOT CHECKED' : followerFindings.size || meanPaceFailure || missingPace || waitNotProven ? 'FAIL' : 'PASS'} |\n`;
   for (const row of focusedCriteria(audit.levels))
     text += `| ${row.id} | ${row.passive} | ${row.skilled} | ${row.expected} | ${row.verdict} |\n`;
   const reportRows = levelQaPackages().map(qa => qa.report.threatRows(audit.levels));

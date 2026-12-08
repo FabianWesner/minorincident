@@ -3,7 +3,7 @@ import { type StageReceipt } from '../stageReceipt';
 import { armyLineVerdict } from './armyLine';
 import type { ArmyLineVerdict } from './armyLine';
 export const stageReceipt: StageReceipt = async (base, context) => {
-  const highSeeds = Array.from({ length: 10 }, (_, i) => i + 1).map(seed => {
+  const highSeeds = [1, 2, 3].map(seed => {
     const result = context.stage(seed), army = result?.l3?.army;
     return army ?? { seed, valid: false, army: null, attacksPerMinute: null };
   });

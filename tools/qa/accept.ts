@@ -1,3 +1,4 @@
+import { collectMeanRows } from './accept/tenRunRows';
 import { levelQa } from './acceptance/levels/registry';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -83,7 +84,9 @@ async function sharedReceipt(level: RunnerLevel, tier: Tier): Promise<NativeRece
     acceptance: seed => stages!.get(stageId(level, false, seed))?.acceptance,
     paceRunCount: levelQa(level).native.verdict.paceRunCount,
   });
-  const tiered: NativeReceipt = { ...receipt, tier };
+  const meanRows = collectMeanRows(levelQa(level).native.verdict.meanRows,
+    Array.from({ length: 10 }, (_, i) => stages!.get(stageId(level, false, i + 1))?.acceptance).filter((run): run is NativeReceipt => !!run));
+  const tiered: NativeReceipt = { ...receipt, tier, meanRows };
   return levelQa(level).native.stages.tenRunQuality ? tiered : addSeedReceipts(tiered);
 }
 for (const level of selected) {

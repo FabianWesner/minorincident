@@ -1,15 +1,17 @@
+import { meanRows } from './meanRows';
 import { focusedCriteria } from './focusedCriteria';
 /** Owns this level's threat verdict evidence and exceptions. */
 import { ordinaryVerdict, type VerdictPolicy } from '../verdictPolicy';
 import { armyLineVerdict } from './armyLine';
 export const verdictPolicy: VerdictPolicy = {
   ...ordinaryVerdict,
+  meanRows,
   focus: focusedCriteria,
   source: stage => stage.l3 ?? stage.native,
   completedWindows: true,
   enrich(receipt, stage) {
     receipt.l3Army = armyLineVerdict(
-      Array.from({ length: 10 }, (_, i) => i + 1).map(seed => stage(`L3/skilled/${seed}`).l3?.army ?? { seed, valid: false, army: null, attacksPerMinute: null }),
+      [1, 2, 3].map(seed => stage(`L3/skilled/${seed}`).l3?.army ?? { seed, valid: false, army: null, attacksPerMinute: null }),
     );
     receipt.l3SurvivalSeeds = [1, 2, 3].map(
       seed =>

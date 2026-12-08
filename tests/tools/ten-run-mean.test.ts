@@ -1,57 +1,54 @@
-import { verdictPolicy as l5Verdict } from '../../tools/qa/acceptance/levels/L5/verdictPolicy';
-import type { StageResult } from '../../tools/qa/threat/stageJobs';
 import { describe, expect, it } from 'vitest';
-import { tenRunMean } from '../../tools/qa/accept/tenRunMean';
-import { followerPaceVerdict, type FollowerPaceSeed } from '../../tools/qa/threat/followerPace';
-import { stageReceipt as l6StageReceipt } from '../../tools/qa/acceptance/levels/L6/stageReceipt';
+import { collectMeanRows, type MeanRow } from '../../tools/qa/accept/tenRunRows';
+import { meanRows as searchRows } from '../../tools/qa/acceptance/levels/L5/meanRows';
+import { meanRows as retreatRows } from '../../tools/qa/acceptance/levels/L6/meanRows';
 import type { NativeReceipt } from '../../tools/qa/accept/probe';
-
-describe('ten-run acceptance mean', () => {
-  it('passes and fails at the mean target', () => {
-    expect(tenRunMean(Array.from({ length: 10 }, (_, i) => ({ seed: i + 1, valid: true, value: 3 })), 3).pass).toBe(true);
-    expect(tenRunMean(Array.from({ length: 10 }, (_, i) => ({ seed: i + 1, valid: true, value: 2.9 })), 3).pass).toBe(false);
+const runs = (value: number, valid = 10): NativeReceipt[] => Array.from({ length: 10 }, (_, i) => ({
+  seed: i + 1, run: { completed: i < valid }, error: null,
+  observation: { l6RetreatDamage: value },
+  threat: { companionIds: [], phases: [{ key: 'step/look', attacksPerMinute: value, groupAttacksPerMinute: 0,
+    followerSpeeds: [{ id: 1, samples: 10, median: 0.9, groupMedian: 1 }, { id: 2, samples: 10, median: 1.05, groupMedian: 1 }] }] },
+})) as unknown as NativeReceipt[];
+const row: MeanRow = { id: 'test', clause: 'damage', target: 3, replaces: [], read: run => ({ value: run.observation?.l6RetreatDamage ?? null }) };
+describe('shared ten-run collection', () => {
+  it('passes at the target and fails below it', () => {
+    expect(collectMeanRows([row], runs(3))[0].pass).toBe(true);
+    expect(collectMeanRows([row], runs(2.99))[0].pass).toBe(false);
   });
-  it('does not pass with fewer than eight valid runs', () => {
-    expect(tenRunMean(Array.from({ length: 7 }, (_, i) => ({ seed: i + 1, valid: true, value: 100 })), 3).pass).toBeUndefined();
+  it('requires eight completed runs and rejects errors and duplicates', () => {
+    expect(collectMeanRows([row], runs(100, 7))[0].pass).toBeUndefined();
+    const inputs = runs(3, 8);
+    expect(collectMeanRows([row], inputs)[0].pass).toBe(true);
+    inputs[0].error = 'failed';
+    expect(collectMeanRows([row], inputs)[0].pass).toBeUndefined();
+    expect(collectMeanRows([row], [...runs(3, 8), runs(3)[0]])[0].pass).toBeUndefined();
   });
-  it('lets one slow follower fail its own mean despite passing peers', () => {
-    const seeds: FollowerPaceSeed[] = Array.from({ length: 10 }, (_, i) => ({
-      seed: i + 1, valid: true, companions: [], phases: [{ key: 'step/look', followerSpeeds: [
-        { id: 1, samples: 10, median: 0.9, groupMedian: 1 },
-        { id: 2, samples: 10, median: 1.05, groupMedian: 1 },
-      ], followerMedian: 1 }],
-    }));
-    const verdict = followerPaceVerdict(seeds, { runCount: 10, mean: true });
-    expect(verdict.rows.find(row => row.id === 1)?.pass).toBe(false);
-    expect(verdict.rows.find(row => row.id === 2)?.pass).toBe(true);
+  it('reads the real search phase and retains all individual values', () => {
+    const result = collectMeanRows(searchRows, runs(3));
+    expect(result[0].pass).toBe(true);
+    expect(result[0].values.value.seeds).toHaveLength(10);
+    expect(result[1].values['step/look/1'].pass).toBe(false);
+    expect(result[1].values['step/look/2'].pass).toBe(true);
+    expect(result[1].pass).toBe(false);
+    expect(result[2].pass).toBe(false);
   });
-  it('reads the L5 step/look phase in the threat view', () => {
-    const result = l5Verdict.tenRun(id => ({
-      native: { run: { completed: true }, observation: { phases: [
-        { key: 'step/look', attacksPerMinute: 1, groupAttacksPerMinute: 2 },
-      ] } }, job: { seed: Number(id.split('/').at(-1)) },
-    }) as unknown as StageResult);
-    expect(result.flags).toEqual([]);
-    expect(result.evidence).toMatchObject({ mean: { mean: 3, valid: 10, pass: true } });
+  it('includes companions in the verdict without adding them to the human group', () => {
+    const inputs = runs(3);
+    inputs.forEach(input => { input.threat!.companionIds = [1]; });
+    const result = collectMeanRows(searchRows, inputs)[2];
+    expect(result.values['step/look/1'].pass).toBe(false);
+    expect(result.pass).toBe(false);
   });
-  it('keeps follower pace unchecked with only seven completed runs', () => {
-    const seeds: FollowerPaceSeed[] = Array.from({ length: 10 }, (_, i) => ({
-      seed: i + 1, valid: i < 7, companions: [], phases: [{ key: 'step/look',
-        followerSpeeds: [{ id: 1, samples: 10, median: 1, groupMedian: 1 }], followerMedian: 1 }],
-    }));
-    expect(followerPaceVerdict(seeds, { runCount: 10, mean: true }).pass).toBeUndefined();
+  it('averages a follower only over valid runs where measured', () => {
+    const inputs = runs(3);
+    inputs[0].threat!.phases[0].followerSpeeds.shift();
+    const result = collectMeanRows(searchRows, inputs)[1];
+    expect(result.values['step/look/1'].seeds.filter(seed => seed.value !== null)).toHaveLength(9);
+    expect(result.values['step/look/1'].mean).toBeCloseTo(0.9);
   });
-  it('uses the same high-tier ten-run evidence for a low-tier receipt', async () => {
-    const base = { seed: 1, run: { completed: true }, error: null, observation: { l6RetreatDamage: 99 },
-      threat: { phases: [{ key: 'step/retreat', groupAttacksPerMinute: 99 }] } } as unknown as NativeReceipt;
-    const acceptance = (seed: number) => ({
-      seed, run: { completed: true, damageTaken: 99 }, error: null,
-      observation: { l6RetreatDamage: seed === 1 ? 10 : 5 },
-      threat: { phases: [{ key: 'step/retreat', groupAttacksPerMinute: 2.5 }] },
-    }) as unknown as NativeReceipt;
-    await l6StageReceipt(base, { stage: () => undefined, acceptance });
-    expect(base.l6RetreatTenRun?.measurementTier).toBe('high');
-    expect(base.l6RetreatTenRun?.damageMean.mean).toBe(5.5);
-    expect(base.l6RetreatTenRun?.followerMean.mean).toBe(2.5);
+  it('reads retreat health loss rather than whole-run damage', () => {
+    const inputs = runs(5);
+    inputs.forEach(input => { input.run!.damageTaken = 99; });
+    expect(collectMeanRows(retreatRows, inputs)[0].values.value.mean).toBe(5);
   });
 });

@@ -1,11 +1,12 @@
+import { meanRows } from './meanRows';
 import { retreatTarget } from './targets';
 /** Owns this level's threat verdict evidence and exceptions. */
 import { ordinaryVerdict, type VerdictPolicy } from '../verdictPolicy';
 import { l6Entries } from '../../../../../src/levels/L6/data';
 import type { ThreatObservation } from '../../../accept/observer';
-import { tenRunMean } from '../../../accept/tenRunMean';
 export const verdictPolicy: VerdictPolicy = {
   ...ordinaryVerdict,
+  meanRows,
   early(stage, observation, passiveFlags) {
     const earlyStage = stage('L6/early-close/1');
     const l6EarlyClose = { run: earlyStage.native?.run ?? null, observation: earlyStage.native?.observation ?? null };
@@ -49,22 +50,7 @@ export const verdictPolicy: VerdictPolicy = {
     if (!retreat || retreat.attacksPerMinute < target.playerPerMinute)
       passiveFlags.push('step/retreat:SKILLED_PLAYER_ATTACKS_PER_MINUTE_BELOW_1_5');
   },
-  tenRun(stage) {
-    const rows = Array.from({ length: 10 }, (_, i) => {
-      const seed = i + 1, result = stage(`L6/skilled/${seed}`), run = result.native?.run, phase = result.native?.observation?.phases.find(row => row.key === 'step/retreat');
-      const valid = !!run?.completed && !result.error;
-      const acceptanceDamage = result.acceptance?.observation?.l6RetreatDamage;
-      return { seed, valid, damage: valid ? acceptanceDamage ?? null : null, followers: valid ? phase?.groupAttacksPerMinute ?? null : null };
-    });
-    const damage = tenRunMean(rows.map(row => ({ seed: row.seed, valid: row.valid, value: row.damage })), retreatTarget.damageHp),
-      followers = tenRunMean(rows.map(row => ({ seed: row.seed, valid: row.valid, value: row.followers })), retreatTarget.followerPerMinute);
-    return {
-      flags: [
-        ...(damage.pass === false ? [`L6-07:MEAN_DAMAGE_BELOW_${retreatTarget.damageHp}:${damage.mean}`] : damage.pass === undefined ? ['L6-07:MEAN_DAMAGE_NOT_CHECKED'] : []),
-        ...(followers.pass === false ? [`L6-07:MEAN_FOLLOWER_ATTACKS_BELOW_${retreatTarget.followerPerMinute}:${followers.mean}`] : followers.pass === undefined ? ['L6-07:MEAN_FOLLOWER_ATTACKS_NOT_CHECKED'] : []),
-      ], evidence: { measurementTier: 'high', rows, damage, followers },
-    };
-  },
+
 };
 
 import type { LevelReport } from '../../../../sim-runner/levels';

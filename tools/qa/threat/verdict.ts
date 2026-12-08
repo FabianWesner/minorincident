@@ -1,3 +1,4 @@
+import { collectMeanRows } from '../accept/tenRunRows';
 /**
  * Threat verdicts per level: turns the stage results of tools/qa/threat/stageJobs.ts into one LevelReceipt per level
  * (skilled/passive flags, kiting, follower pace, L3/L4 censuses, focused criteria). Used by `qa:threat` and by
@@ -122,7 +123,8 @@ export async function levelReceipts(
         passiveFlags.push(`${skilledFloors.key}:SKILLED_BELOW_ATTACKS_PER_MINUTE_${skilledFloors.rate}`);
     }
     policy.skilled(observation, run, passiveFlags);
-    const tenRun = policy.tenRun(stage);
+    const means = collectMeanRows(policy.meanRows, levelStages.flatMap(result => result.acceptance ? [result.acceptance] : []));
+    const tenRun = { evidence: means.length ? means : undefined, flags: means.flatMap(row => row.pass === true ? [] : [`${row.id}:${row.clause}:${row.pass === false ? 'FAIL' : 'NOT_CHECKED'}`]) };
     passiveFlags.push(...tenRun.flags);
     if (!passiveRun && !passiveObservation) passiveFlags.push('INCOMPLETE_PASSIVE_POLICY:error');
     if (!passiveObservation?.phases.length) passiveFlags.push('MISSING_PASSIVE_OBSERVATIONS');
@@ -186,7 +188,7 @@ export async function levelReceipts(
       tenRunEvidence: tenRun.evidence,
     };
     policy.enrich(receipt, stage);
-    if (multiSeedPace) {
+    if (multiSeedPace && !policy.meanRows.some(row => row.perFollower)) {
       const extraSeeds = (passive: boolean, count: number): FollowerPaceSeed[] =>
         Array.from({ length: count - 1 }, (_, i) => i + 2).map(seed => {
           const result = stage(stageId(level, passive, seed)), source = result.acceptance?.threat ?? result.native?.observation;

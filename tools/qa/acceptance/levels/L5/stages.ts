@@ -3,7 +3,7 @@ import { stagePolicy, stageJob } from '../stagePolicy';
 export const stages = stagePolicy('L5', {
   tenRunQuality: 'high',
   jobs: () => [
-    ...Array.from({ length: 10 }, (_, i) => stageJob('L5', false, i + 1, 'native', 'high')),
+    stageJob('L5', false, 1, 'native', 'high'),
     stageJob('L5', true),
     ...[2, 3].map(seed => stageJob('L5', true, seed, 'follower')),
   ],
