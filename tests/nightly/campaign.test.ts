@@ -29,7 +29,11 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
         // Match Game's completion callback, including the exact zoo APC payload.
         if (level === 'L6') {
           const held = world.entities.get(1)!.weapons!;
-          expect({ LEFT: held.LEFT.rack.map(s => s.id), RIGHT: held.RIGHT.rack.map(s => s.id) }).toEqual(racks);
+          // Every level starts with its fixed set (PO 2026-11-19), so the order may differ from the rack handed over.
+          expect({ LEFT: held.LEFT.rack.map(s => s.id).sort(), RIGHT: held.RIGHT.rack.map(s => s.id).sort() }).toEqual({
+            LEFT: [...racks.LEFT].sort(),
+            RIGHT: [...racks.RIGHT].sort(),
+          });
           expect(survivors).toEqual(save.survivors);
           const roster = world.systems.missions!.state.l6!.survivors;
           expect(roster.slice(0, save.stationOccupants!.length).map(e => e.id)).toEqual(save.stationOccupants!.map(e => e.id));

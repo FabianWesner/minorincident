@@ -439,8 +439,9 @@ export class LevelNineCrash {
         const wreck = w.entities.get(s.carId)!.transform;
         mega.hidden = false;
         mega.infected!.hidden = false;
-        delete mega.attachedTo;
         delete mega.contactExempt;
+        // It climbs out of the wreck, so the wreck must not push it to a side of its own choice until it stands clear.
+        mega.attachedTo = s.carId;
         mega.infected!.state = 'idle';
         mega.infected!.specialAttack = undefined;
         mega.infected!.scripted = { x: wreck.x + 10000, z: wreck.z };
@@ -452,6 +453,7 @@ export class LevelNineCrash {
     } else if (s.phase === 'mega-exit' && w.tick - s.startedAt >= MEGA_EXIT) {
       s.phase = 'mega-roar';
       s.startedAt = w.tick;
+      if (mega) delete mega.attachedTo;
       if (mega?.infected)
         mega.infected.specialAttack = {
           move: 'alpha.roar',
@@ -473,13 +475,15 @@ export class LevelNineCrash {
       if (mega) {
         mega.transform.x = wreck.x + f * 2;
         mega.transform.z = wreck.z - f * 2;
-        mega.transform.y = wreck.y + 1.5 * (1 - f) + 0.7 * f;
+        mega.transform.y = (wreck.y + 1.5) * (1 - f) + 0.7 * f;
         mega.transform.yaw = -dAtan2(p.transform.z - mega.transform.z, p.transform.x - mega.transform.x);
         w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
       }
     } else if (s.phase === 'mega-roar' && w.tick - s.startedAt >= MEGA_ROAR) {
       s.phase = 'mega-leap';
       s.startedAt = w.tick;
+      // Attached bodies keep their authored height; a free one is put back on the ground every tick and would slide away.
+      if (mega) mega.attachedTo = s.carId;
       this.sayEnding('L9.end-caption', MEGA_LEAP);
     } else if (s.phase === 'mega-leap') {
       const f = Math.min(1, (w.tick - s.startedAt) / MEGA_LEAP);
@@ -491,6 +495,7 @@ export class LevelNineCrash {
         mega.transform.yaw = 0;
         w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
         if (f >= 1) {
+          delete mega.attachedTo;
           mega.hidden = true;
           mega.infected!.hidden = true;
         }

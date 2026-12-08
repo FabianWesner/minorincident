@@ -2,6 +2,7 @@ import { bindL10LabFixture } from '../../src/levels/L10/labFixtures';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 import { expect } from 'vitest';
 import { emptyInput } from '../../src/core/InputFrame';
+import type { CoverWall } from '../../src/sim/combat/HitQuery';
 import { curePursuitRoute } from '../../src/levels/L10/district';
 import { boxContact } from '../../src/sim/world/SolidGeometry';
 import { megaAlpha } from '../../src/levels/L10/mega/constants';
@@ -23,6 +24,8 @@ async function detour(wall: boolean): Promise<{ ticks: number; path: number; sid
     if (wall) {
       const box = { x: 0, z: 0, y: 1, halfX: 1, halfZ: 4, halfY: 1 };
       world.solids.setBarrier('mega-test-house', box);
+      // A house blocks sight as well as walking; otherwise the Mega attacks through it instead of going round.
+      (world.systems.combat!.query.walls as CoverWall[]).push(box);
       world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id: 987656, blocked: true, wall: box });
     }
     bindL10LabFixture(world);

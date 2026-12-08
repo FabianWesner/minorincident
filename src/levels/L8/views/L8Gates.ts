@@ -85,7 +85,7 @@ export class L8Gates extends Group {
     const finalApproachOpen = !!arenas && arenas.filter(a => a.id !== 'elephant').every(a => a.phase === 3);
     const eastBreakAt = l8Of(this.world.systems.missions)?.state.perimeterGateBreaks?.[3];
     const eastBreachOpen = eastBreakAt != null && this.world.tick >= eastBreakAt;
-    const ctx = { arenas: arenas ?? [], sealed: !!l8Of(this.world.systems.missions)?.state.sealedAt };
+    const ctx = l8Of(this.world.systems.missions)?.bosses.gateContext() ?? { arenas: [], sealed: false };
     this.rods.forEach((rod, i) => {
       const outerIndex = rod.key?.startsWith('perimeter.') ? Number(rod.key.slice('perimeter.'.length)) : -1;
       const breakAt = outerIndex >= 0 ? l8Of(this.world.systems.missions)?.state.perimeterGateBreaks?.[outerIndex] : undefined;

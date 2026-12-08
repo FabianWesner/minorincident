@@ -44,8 +44,8 @@ for (const [index, point] of Object.entries({
   9: [904, 118],
   10: [1042, 118],
   11: [1042, 80],
-  25: [2140.4, -115],
-  26: [2140.4, -75],
+  25: [2157, -115],
+  26: [2157, -75],
   37: [3310, 95],
   38: [3310, 135],
   39: [3332.2, 135],
@@ -58,16 +58,19 @@ const pursuitNodeId = ([x, z]: Point) => `cure-route-${originalPursuitPoints.fin
 // These links retain the road graph (including saved node IDs) and its obstacles.
 const pursuitShortcuts: [Point, Point][] = [
   [cure.regions[5].route[1], [cureEscapeGaps[2].x - 5, cureEscapeGaps[2].z]],
-  [[cureEscapeGaps[2].x + 5, cureEscapeGaps[2].z], cure.anchors['r6-r7-seam']],
   [cure.anchors['r6-r7-seam'], cure.regions[6].route[5]],
 ];
+/** South round the sinkhole: the straight line from the last gap to the R7 seam would cross its bowl and rail. */
+const sinkholeSouth = { id: 'cure-route-sinkhole-south', x: 3488, z: -24 };
 export const curePursuitRoute = {
   // The final delivery approach closes the distant pursuit gap along these
   // reachable links; nearby pursuit uses the fast-stalker cruise speed.
   pressure: { from: pursuitNodeId(cure.regions[5].route[0]), trailM: 120 },
-  nodes: pursuitPoints.map(([x, z], i) => ({ id: `cure-route-${i}`, x, z })),
+  nodes: [...pursuitPoints.map(([x, z], i) => ({ id: `cure-route-${i}`, x, z })), sinkholeSouth],
   links: [
     ...pursuitPoints.slice(1).map((_, i) => [`cure-route-${i}`, `cure-route-${i + 1}`] as [string, string]),
     ...pursuitShortcuts.map(([a, b]) => [pursuitNodeId(a), pursuitNodeId(b)] as [string, string]),
+    [pursuitNodeId([cureEscapeGaps[2].x + 5, cureEscapeGaps[2].z]), sinkholeSouth.id] as [string, string],
+    [sinkholeSouth.id, pursuitNodeId(cure.anchors['r6-r7-seam'])] as [string, string],
   ],
 };

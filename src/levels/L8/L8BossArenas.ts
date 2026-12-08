@@ -5,6 +5,7 @@ import {
   l8BossArenas,
   l8EncounterGates,
   l8GateClosed,
+  type L8GateContext,
   l8PlazaGates,
   l8Route,
   l8YardGates,
@@ -48,6 +49,8 @@ export interface L8ArenaState {
   track?: { x: number; z: number; vx: number; vz: number; turn: number; at: number };
   /** The entry gate shuts behind the courier; the group waits outside until the cage clears. */
   armed?: boolean;
+  /** The cleared pen's exit has shut behind the party for good. */
+  shut?: boolean;
   /** First tick the courier stood inside the enclosure while no animal had turned yet. */
   zoneAt?: number;
 }
@@ -129,6 +132,11 @@ export class L8BossArenas {
       });
     }
   }
+  /** What `l8GateClosed` decides on, for the barriers and for the drawn fences. */
+  gateContext(): L8GateContext {
+    const zoo = l8Of(this.mission)!;
+    return { arenas: this.state, sealed: !!zoo.state.sealedAt, followers: zoo.followers().map(e => e.transform) };
+  }
   /** Every cell door follows `l8GateClosed`; the plaza and yard keep their own locks. */
   updateGates(): void {
     const breached = this.state.some(a => a.id === 'elephant' && !!a.breachAt);
@@ -145,13 +153,7 @@ export class L8BossArenas {
       );
       l8YardGates.forEach((gate, i) => this.barrier(`l8.yard-gate.${i}`, 900820 + i, { ...gate, y: 1.5, halfY: 1.5 }, yardClosed));
     }
-    const ctx = {
-      arenas: this.state,
-      sealed: !!l8Of(this.mission)!.state.sealedAt,
-      followers: l8Of(this.mission)!
-        .followers()
-        .map(e => e.transform),
-    };
+    const ctx = this.gateContext();
     const pathClosed = l8GateClosed('path.0', ctx);
     if (this.runtime.gateStates.get('pond-path') !== pathClosed) {
       this.runtime.gateStates.set('pond-path', pathClosed);
@@ -165,6 +167,7 @@ export class L8BossArenas {
         if (!box) continue;
         const key = `${stage.id}.${side}`,
           closed = l8GateClosed(key, ctx);
+        if (side === 'exit' && closed && this.state[i].phase === 3) this.state[i].shut = true;
         if (this.runtime.gateStates.get(key) === closed) continue;
         this.runtime.gateStates.set(key, closed);
         this.barrier(`l8.route-gate.${key}`, navId, { ...box, y: 1.5, halfY: 1.5 }, closed);
