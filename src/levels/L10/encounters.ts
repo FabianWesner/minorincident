@@ -1,10 +1,10 @@
 import { cure } from './district';
 import type { CureRegion } from './alphaContracts';
-import type { Point } from '../../content/districts/types';
+import type { DistrictLayout, Point } from '../../content/districts/types';
 import type { NavGrid } from '../../sim/nav/NavGrid';
 import { infectedDef } from '../../data/infected';
 import { finale } from './data/finale';
-import { dCos, dSin } from '../../core/deterministicMath';
+import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 
 /** Survival-horror encounters for the PO 2026-11-08 fifteen-minute route.
  * Small moving groups punctuate quiet travel; the final console assault remains the only crowd fight.
@@ -17,6 +17,10 @@ export interface CureEncounter {
   at: Point;
   /** Authored set-piece identity used by the L10 route review and content tests. */
   type?: 'lone-pursuer' | 'field-horde' | 'barn-defense' | 'alpha-ambush';
+  /** Side-yard cohorts retain a lateral approach to the route. */
+  approach?: 'route' | 'side';
+  /** New farm cohorts emerge from the verge, never the road surface. */
+  offRoad?: true;
   /** Separate formations can enter as one regional cohort without moving their stations. */
   releaseWith?: string;
   /** Authored dispersal story beat; presentation is fixed in the district and the cohort is admitted by route progress. */
@@ -42,6 +46,10 @@ export const cureEncounters: readonly CureEncounter[] = [
   { id: 'crash-bend', region: 'crash-outskirts', at: [652, 33], regular: 3, dogs: 0, alphas: 0 },
   { id: 'crash-road-pair', region: 'crash-outskirts', at: [622, -12.5], regular: 2, dogs: 0, alphas: 0, roles: ['infected.crawler'] },
   { id: 'crash-pair', region: 'crash-outskirts', at: [712, 33], regular: 2, dogs: 0, alphas: 0 },
+  // PO 2026-12-08: bring the farm route out of its long empty stretches.
+  // These small groups live beside the road in existing farm/yard scenery;
+  // their ordinary safe admission keeps arrivals off the camera and road.
+  { id: 'farm-yard-stragglers', type: 'lone-pursuer', offRoad: true, region: 'residential-fringe', at: [748, -35], regular: 2, dogs: 1, alphas: 0, roles: ['infected.runner', 'infected.sprinter'] },
   {
     id: 'farmhouse-defense',
     type: 'barn-defense',
@@ -52,6 +60,8 @@ export const cureEncounters: readonly CureEncounter[] = [
     alphas: 0,
     roles: ['infected.screamer'],
   },
+  { id: 'broken-paddock-group', type: 'barn-defense', offRoad: true, region: 'residential-fringe', at: [1090, -39], regular: 3, dogs: 1, alphas: 0, roles: ['infected.screamer', 'infected.runner', 'infected.firefighter'] },
+  { id: 'orchard-fence-group', type: 'field-horde', offRoad: true, region: 'residential-fringe', at: [1135, 63], regular: 3, dogs: 0, alphas: 0, roles: ['infected.crawler', 'infected.runner', 'infected.runner'] },
   {
     id: 'depot-alpha',
     type: 'alpha-ambush',
@@ -62,6 +72,8 @@ export const cureEncounters: readonly CureEncounter[] = [
     alphas: 1,
     roles: ['infected.bloated', 'infected.firefighter'],
   },
+  { id: 'workshop-yard-group', type: 'field-horde', offRoad: true, region: 'industrial-area', at: [1535, -28], regular: 4, dogs: 0, alphas: 0, roles: ['infected.firefighter', 'infected.runner', 'infected.runner', 'infected.sprinter'] },
+  { id: 'field-edge-pair', type: 'lone-pursuer', offRoad: true, region: 'industrial-area', at: [1740, 128], regular: 3, dogs: 0, alphas: 0, roles: ['infected.runner', 'infected.runner', 'infected.crawler'] },
   {
     id: 'military-breach',
     region: 'military-zone',
@@ -195,9 +207,12 @@ export const curePaceEncounters: readonly CureEncounter[] = [
   { id: 'corn-field-horde', type: 'field-horde', region: 'residential-fringe', at: [830, 80], regular: 14, dogs: 1, alphas: 0 },
   { id: 'shed-field-crossing', type: 'field-horde', region: 'residential-fringe', at: [1205, 25], regular: 12, dogs: 0, alphas: 0 },
   { id: 'farm-road-pair-3', region: 'industrial-area', at: [1305, 100], regular: 7, dogs: 0, alphas: 0 },
+  { id: 'service-yard-stragglers', type: 'lone-pursuer', approach: 'side', offRoad: true, region: 'industrial-area', at: [1355, -24], regular: 3, dogs: 0, alphas: 0, roles: ['infected.runner', 'infected.runner', 'infected.sprinter'] },
   // Keep the armored slot south of the warehouse footprint (ends at z=94).
   { id: 'farm-road-pair-4', region: 'industrial-area', at: [1400, 106], regular: 5, dogs: 0, alphas: 0 },
+  { id: 'broken-fence-group', type: 'barn-defense', approach: 'side', offRoad: true, region: 'industrial-area', at: [1625, 43], regular: 3, dogs: 0, alphas: 0, roles: ['infected.screamer', 'infected.runner', 'infected.runner'] },
   { id: 'farm-road-pair-5', region: 'industrial-area', at: [1690, 100], regular: 3, dogs: 1, alphas: 0 },
+  { id: 'military-verge-group', type: 'field-horde', offRoad: true, region: 'military-zone', at: [1810, -73], regular: 4, dogs: 0, alphas: 0, roles: ['infected.firefighter', 'infected.runner', 'infected.runner', 'infected.sprinter'] },
   { id: 'military-approach-pair', region: 'military-zone', at: [1855, 25], regular: 3, dogs: 0, alphas: 0 },
   { id: 'military-road-pair-1', region: 'military-zone', at: [2170, -75], regular: 3, dogs: 0, alphas: 0 },
   { id: 'military-road-pair-2', region: 'military-zone', at: [2450, -5], regular: 3, dogs: 0, alphas: 0 },
@@ -349,4 +364,14 @@ export function cureEncounterSpot(
     if (eligible(at.x, at.z) && nav.clear(at.x, at.z, radius)) return at;
   }
   return null;
+}
+
+/** Keep the whole body a metre clear of the authored paved lane, including bends and end caps. */
+export function cureRoadsideSpot(roads: DistrictLayout['roads'], x: number, z: number): boolean {
+  return roads.edges.every(edge => edge.points.slice(1).every((b, i) => {
+    const a = edge.points[i], dx = b[0] - a[0], dz = b[1] - a[1];
+    const lengthSq = dx * dx + dz * dz;
+    const t = lengthSq ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / lengthSq)) : 0;
+    return dHypot(x - a[0] - t * dx, z - a[1] - t * dz) > edge.laneWidth / 2 + 1;
+  }));
 }

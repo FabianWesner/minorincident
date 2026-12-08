@@ -226,13 +226,17 @@ export class LevelTenEncounters {
     const w = this.world,
       ai = w.systems.infected!,
       player = w.entities.get(1)!.transform;
+    // The farm admits small groups ahead; an unseen hunter already passed must not hold their living budget.
+    const farmstead = player.x >= 660 && player.x <= 1860;
+    const farmGroups = new Set([...cureEncounters, ...curePaceEncounters].filter(g => g.offRoad && g.at[0] <= 1860).map(g => g.id));
     const slotOf = new Map<number, string>();
     for (const [key, id] of Object.entries(this.state.spawned)) slotOf.set(id, key);
     for (const e of [...ai.active]) {
       if (e.corpse || e.health.current <= 0 || e.infected?.pursuit || e.emerging) continue;
-      if (e.transform.x > player.x - 40 || dHypot(e.transform.x - player.x, e.transform.z - player.z) <= lostStragglerM) continue;
-      if (ai.director.inFrame(e.transform, 1.1, true)) continue;
       const key = slotOf.get(e.id);
+      const farmHunter = farmstead || (key !== undefined && farmGroups.has(key.split(':')[0]));
+      if (e.transform.x > player.x - (farmHunter ? 0 : 40) || dHypot(e.transform.x - player.x, e.transform.z - player.z) <= (farmHunter ? 18 : lostStragglerM)) continue;
+      if (ai.director.inFrame(e.transform, 1.1, true)) continue;
       if (key?.startsWith('dispersal-assault:')) continue;
       if (key) this.state.spawned[key] = RETIRED_SLOT;
       ai.release(e);
