@@ -1,3 +1,4 @@
+import { walkers } from './driving/evacuation';
 import { CrossingDurability } from './durability';
 import type { EntitySnapshot } from '../../sim/world/types';
 import * as RAPIER from '@dimforge/rapier3d-compat';
@@ -218,6 +219,8 @@ export class LevelNineCrash {
       z: -dSin(s.from.yaw / 2) * dSin(roll / 2),
       w: dCos(s.from.yaw / 2) * dCos(roll / 2),
     });
+    // Evacuees who were still walking when she reached the bridge finish their walk to the trucks behind her.
+    if (this.driving.state.evacuationAt !== null) walkers(this.driving, w.tick - this.driving.state.evacuationAt);
     const mega = w.entities.get(this.driving.state.megaId);
     if (mega && s.phase === 'approach' && t >= 60 && s.megaLandedAt === undefined) {
       s.megaLandedAt = w.tick;

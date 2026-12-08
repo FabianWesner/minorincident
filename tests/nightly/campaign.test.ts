@@ -144,4 +144,5 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
     mkdirSync('test-results/nightly', { recursive: true });
     writeFileSync(out, JSON.stringify({ seed: 1, reports, save }, null, 2) + '\n');
   }
-}, 1_800_000);
+  // About 25 minutes on the Mac, up to 50 on a runner whose second slot is busy.
+}, 4_500_000);
