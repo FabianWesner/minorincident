@@ -2,6 +2,8 @@
 
 Status: farm candidate committed as WIP `0fe6e96c`; approved bot repair committed separately as `81568d95`; controller-size cleanup `f7201a80`. The two pursuit repairs described below are verified in an isolated checkout and await scope approval. The five-seed “after” receipt contains canonical runLevel validation of that provisional state: all five complete, zero collision failures. The lane has not installed those pursuit repairs.
 
+The final canonical check of the committed lane itself completes seeds 1, 2, 3, 5 with zero deaths; seed 4 reaches credits with zero deaths but fails the collision invariant at 535.17 s. Its gameplay times are 1165.22/1196.40/1178.48/1134.05/1121.33 seconds. The isolated repair below passes 5/5 with zero collision failures. Both results are preserved separately in the receipt; the provisional repair is not presented as an installed lane result.
+
 The PO directed this lane to stop encounter tuning and retain the candidate with gaps below 20 seconds and at least 17 attacks. Visibility remains below the original target and was explicitly declared nonblocking for this lane. No infected or weapon stats, authored route points, story weapon finds, checkpoints, Mega sighting triggers, or assets were changed. No browser or fingerprint checks ran.
 
 ## Authored groups
