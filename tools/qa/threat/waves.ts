@@ -88,7 +88,7 @@ export class WaveObserver {
     if (!e?.infected) return false;
     const token = this.identity(e);
     wave.members.set(token, id);
-    wave.births.set(token, this.world.tick);
+    wave.births.set(ledger, this.world.tick);
     this.assigned.add(key);
     return true;
   }
@@ -129,7 +129,8 @@ export class WaveObserver {
         startSeconds: wave.start / 60,
         observedSeconds: Math.max(0, this.world.tick - wave.start) / 60,
         expected: wave.expected,
-        spawned: wave.members.size,
+        // Ledger slots, not bodies: a checkpoint restore can hand a counted body's id to the next member.
+        spawned: wave.births.size,
         firstAttackSeconds: wave.firstAttack,
         members: [...wave.members.keys()],
         flags: [],
