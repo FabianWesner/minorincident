@@ -8,7 +8,7 @@ import {
   assaultWavePeriod,
   curePressureBudget,
   lostStragglerM,
-  isFarmsteadHunter,
+  stragglerLimits,
 } from './encounters/tuning';
 import { layoutHouseDoors, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { finale } from './data/finale';
@@ -216,17 +216,13 @@ export class LevelTenEncounters {
     const at = this.world.entities.get(1)!.transform;
     let n = this.world.systems.chunks?.sleepingInfectedNear(at) ?? 0;
     // A recovering body left far behind her stands up as a lost straggler (released below); it holds no slot meanwhile.
+    const recoversNear = (e: EntitySnapshot) =>
+      (e.infected?.recoverAt ?? -1) >= 0 && dHypot(e.transform.x - at.x, e.transform.z - at.z) <= lostStragglerM;
     for (const e of this.world.systems.infected!.active)
-      if (
-        !e.corpse &&
-        !e.infected?.pursuit &&
-        (e.health.current > 0 ||
-          ((e.infected?.recoverAt ?? -1) >= 0 && dHypot(e.transform.x - at.x, e.transform.z - at.z) <= lostStragglerM))
-      )
-        n++;
+      if (!e.corpse && !e.infected?.pursuit && (e.health.current > 0 || recoversNear(e))) n++;
     return n;
   }
-  /** Release living route hunters that fell far behind the courier out of her frame (see `lostStragglerM`). Their authored slot
+  /** Release living route hunters that fell far behind the courier out of her frame (see `stragglerLimits`). Their authored slot
    * stays consumed, so a cohort never re-spawns a member (a lost roadblock member counts as cleared: high/complete held the
    * quarantine gate shut with one runner searching 190 m back at the hangar while the Mega killed her 27 times at the barrier).
    * The Mega, emerging figures and the finale stay. */
@@ -238,12 +234,8 @@ export class LevelTenEncounters {
     for (const e of [...ai.active]) {
       if (e.corpse || e.health.current <= 0 || e.infected?.pursuit || e.emerging) continue;
       const key = slotOf.get(e.id);
-      const farmHunter = isFarmsteadHunter(player.x, key);
-      if (
-        e.transform.x > player.x - (farmHunter ? 0 : 40) ||
-        dHypot(e.transform.x - player.x, e.transform.z - player.z) <= (farmHunter ? 18 : lostStragglerM)
-      )
-        continue;
+      const { behind, away } = stragglerLimits(player.x, key);
+      if (e.transform.x > player.x - behind || dHypot(e.transform.x - player.x, e.transform.z - player.z) <= away) continue;
       if (ai.director.inFrame(e.transform, 1.1, true)) continue;
       if (key?.startsWith('dispersal-assault:')) continue;
       if (key) this.state.spawned[key] = RETIRED_SLOT;

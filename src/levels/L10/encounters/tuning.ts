@@ -16,7 +16,7 @@ export const farmsteadGroups = [
   'field-edge-pair',
   'military-verge-group',
 ] as const;
-export function isFarmsteadHunter(playerX: number, slot: string | undefined): boolean {
+function isFarmsteadHunter(playerX: number, slot: string | undefined): boolean {
   return (playerX >= 660 && playerX <= 1860) || farmsteadGroups.some(id => slot?.startsWith(`${id}:`));
 }
 /** Farm set pieces that admit as assault-style waves rather than one whole-cohort dump.
@@ -52,6 +52,10 @@ export const curePressureBudget = 6;
  * whole farmstead, so the cohorts ahead deferred and 100 s passed without a contact). It wanders off into the fields and frees
  * its route-budget slot for the next authored group ahead; no corpse is touched. */
 export const lostStragglerM = 110;
+/** How far behind (along the route) and away from the courier a hunter counts as lost; the farmstead lets go much sooner. */
+export function stragglerLimits(playerX: number, slot: string | undefined): { behind: number; away: number } {
+  return isFarmsteadHunter(playerX, slot) ? { behind: 0, away: 18 } : { behind: 40, away: lostStragglerM };
+}
 /** The charge gets a fresh escalation beat every four seconds. */
 export const assaultWavePeriod = 240;
 /** The staged opening cohort gets one full half-minute to meet the courier before charging. */
