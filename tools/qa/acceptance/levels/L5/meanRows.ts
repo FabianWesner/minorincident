@@ -5,8 +5,9 @@ import { lookTarget } from './targets';
 const pace: MeanRow['read'] = run => Object.fromEntries((run.threat?.phases ?? [])
   .filter(phase => phase.key.startsWith('step/'))
   .flatMap(phase => {
+    // Only pace measured against a group counts: before the first rescue the corgi walks alone.
     const measured = measureFollowerPaceGroup(phase.followerSpeeds, run.threat?.companionIds ?? []);
-    return phase.followerSpeeds.map(row => [`${phase.key}/${row.id}`, measured.rows.find(value => value.id === row.id)?.ratio ?? null]);
+    return measured.rows.filter(row => row.ratio !== null).map(row => [`${phase.key}/${row.id}`, row.ratio]);
   }));
 export const meanRows: readonly MeanRow[] = [
   { id: lookTarget.id, clause: 'mean player/group attack starts per minute', target: lookTarget.perMinute,

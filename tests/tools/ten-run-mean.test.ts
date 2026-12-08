@@ -39,6 +39,16 @@ describe('shared ten-run collection', () => {
     expect(result.values['step/look/1'].pass).toBe(false);
     expect(result.pass).toBe(false);
   });
+  it('leaves out a stretch where the companion walks without a group', () => {
+    const inputs = runs(3);
+    inputs.forEach(input => {
+      input.threat!.companionIds = [9];
+      const [look] = input.threat!.phases;
+      look.followerSpeeds = [{ id: 2, samples: 10, median: 1, groupMedian: 1 }];
+      input.threat!.phases.unshift({ ...look, key: 'step/emerge', followerSpeeds: [{ id: 9, samples: 10, median: 1, groupMedian: null }] });
+    });
+    expect(collectMeanRows(searchRows, inputs)[1].pass).toBe(true);
+  });
   it('averages a follower only over valid runs where measured', () => {
     const inputs = runs(3);
     inputs[0].threat!.phases[0].followerSpeeds.shift();
