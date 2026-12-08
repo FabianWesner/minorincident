@@ -637,15 +637,17 @@ test.each([
   'tests/helpers/architecture/probe.ts',
 ])('every round-22 review shape fails in %s', async filePath => {
   const eslint = fixtureLint();
-  const level = path.resolve('src/sim/level/level');
-  const campaign = path.resolve('src/sim/progression/Campaign');
-  const compositions = path.resolve('src/content/compositions');
-  const constants = path.resolve('tests/fixtures/level-identity/constants');
+  // Relative, because the checkout folder itself may be named after a level (lane worktrees).
+  const local = (file: string) => path.relative(path.dirname(filePath), file).replaceAll('\\', '/').replace(/^(?!\.)/, './');
+  const level = local('src/sim/level/level');
+  const campaign = local('src/sim/progression/Campaign');
+  const compositions = local('src/content/compositions');
+  const constants = local('tests/fixtures/level-identity/constants');
   const prelude = `import * as order from '${level}';
     import { campaignStartLevel, armedRunBefore, rewardedRunBefore } from '${campaign}';
     import { compositions } from '${compositions}'; import { FIVE } from '${constants}';
     const o = order; const k = 'levelIds'; const progressKey = 'completedThrough'; const n = Math.random();
-    ${filePath.endsWith('.ts') ? `declare const id: import('${level}').LevelId; declare const s: import('${campaign}').CampaignSave; declare const mission: import('${path.resolve('src/sim/missions/Mission')}').Mission; declare const bag: { id: order.LevelId; pkg: import('${level}').LevelPackage };` : `/** @type {import('${level}').LevelId} */ const id = 'L9';\n    /** @type {import('${campaign}').CampaignSave} */ const s = {};\n    /** @type {import('${path.resolve('src/sim/missions/Mission')}').Mission} */ const mission = {};\n    /** @type {{ id: order.LevelId, pkg: import('${level}').LevelPackage }} */ const bag = {};`}
+    ${filePath.endsWith('.ts') ? `declare const id: import('${level}').LevelId; declare const s: import('${campaign}').CampaignSave; declare const mission: import('${local('src/sim/missions/Mission')}').Mission; declare const bag: { id: order.LevelId; pkg: import('${level}').LevelPackage };` : `/** @type {import('${level}').LevelId} */ const id = 'L9';\n    /** @type {import('${campaign}').CampaignSave} */ const s = {};\n    /** @type {import('${local('src/sim/missions/Mission')}').Mission} */ const mission = {};\n    /** @type {{ id: order.LevelId, pkg: import('${level}').LevelPackage }} */ const bag = {};`}
     ${filePath.endsWith('.ts') ? 'const fields = { five: 5 } as const; const bounds = [4, 5] as const;' : '/** @type {{ readonly five: 5 }} */ const fields = { five: 5 };\n    /** @type {readonly [4, 5]} */ const bounds = [4, 5];'};`;
   const [baseline] = await eslint.lintText(prelude, { filePath });
   expect(
