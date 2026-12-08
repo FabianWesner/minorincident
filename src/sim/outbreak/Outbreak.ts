@@ -26,6 +26,7 @@ import type { LosBlockerRegistry, SpeedTier, Refuge, RefugeApproach } from './ty
 import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { walkNpc, npcStep } from '../locomotion/walk';
+import { grabGraceActive } from '../npc/grabGrace';
 
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
@@ -728,7 +729,7 @@ export class Outbreak {
   contact(e: EntitySnapshot): void {
     const ai = this.world.systems.infected!,
       civilians = this.world.systems.npcs!.civilians;
-    if (this.world.tick < (e.civilian!.panic!.graceUntil ?? 0)) return;
+    if (grabGraceActive(this.world, e)) return;
     for (const a of ai.active) {
       if (
         a.health.current <= 0 ||
@@ -835,6 +836,12 @@ export class Outbreak {
     c.story = null;
     c.panic!.repickAt = tick;
     c.panic!.graceUntil = tick + ticks(1);
+    const leader = c.ally?.role === 'officer' && c.ally.follow ? this.world.entities.get(c.ally.follow.targetId) : undefined;
+    if (
+      leader &&
+      dHypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) > this.world.rules.allies.officerBreakFreeCatchupM
+    )
+      c.panic!.graceUntil = tick + ticks(this.world.rules.allies.officerBreakFreeGraceS);
     this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
     this.world.systems.missions?.civilianSaved(e.id);
   }

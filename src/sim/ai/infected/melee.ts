@@ -18,6 +18,7 @@ import { lungeActiveTicks, movingReachBudget } from './constants';
 import { ticks, ticksCeil } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dAtan2, dSin, dCos } from '../../../core/deterministicMath';
+import { grabGraceActive } from '../../npc/grabGrace';
 
 export type MeleeContext = Pick<
   InfectedSystem,
@@ -384,7 +385,7 @@ export function nativeCivilianContact(sys: MeleeContext, e: EntitySnapshot, targ
   // that reaction releases an existing grab as though the player rescued it.
   if (c.state === 'grabbed') return true;
   if (
-    sys.world.tick < (c.panic.graceUntil ?? 0) ||
+    grabGraceActive(sys.world, target) ||
     !['calm', 'alarmed', 'flee'].includes(c.state) ||
     distance > strikeRange(sys, e, target) ||
     !sys.world.systems.combat!.query.visible(e.transform, target.transform)

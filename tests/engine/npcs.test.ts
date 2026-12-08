@@ -16,6 +16,7 @@ import { followerInCombat } from '../../src/sim/followers/pace';
 import { updateSurvivor } from '../../src/sim/followers/survivor';
 import { formationBack, formationSlot } from '../../src/sim/followers/formations';
 import { updateAlly } from '../../src/sim/outbreak/Allies';
+import { allyState } from '../../src/sim/npc/types';
 import { idleEligible, idleLookYaw, looseSlotOffset, startDelayTicks, swayOffset } from '../../src/sim/group/groupNature';
 import { l9Of } from '../../src/levels/L9/access';
 import { npcStep } from '../../src/sim/locomotion/walk';
@@ -135,6 +136,55 @@ test('civilians: a kill during the grab saves; a late kill does not', async () =
     ).toBe(mode !== 'late');
   }
 }, 60_000);
+
+test('L3 officers catch up under post-grab grace while L2 civilians keep the ordinary grab grace', async () => {
+  const l3 = await loadRunnerLevel('L3', 1, preset('L3-default'), 0, { quality: 'high' });
+  worlds.push(l3);
+  const officerId = l3.systems.npcs!.civilians.outbreak!.spawnPedestrian({ x: -100, z: -28 }, {
+      role: 'officer',
+      model: 'npc.police-officer',
+    }),
+    officer = l3.entities.get(officerId)!,
+    infectedId = l3.systems.infected!.spawn('infected.runner', { x: -98, z: -28 }),
+    infected = l3.entities.get(infectedId)!;
+  teleport(l3, -120, -28);
+  Object.assign(officer.transform, { x: -100, z: -28 });
+  officer.civilian!.ally = { ...allyState('officer', null, false), runSpeed: 6.2 };
+  Object.assign(officer.civilian!.ally!, {
+    follow: { targetId: 1, slot: 0, minM: 3, maxM: 6, engageM: 18, leashM: 8, moveMs: 6.2 },
+  });
+  l3.systems.npcs!.civilians.outbreak!.grab(officer, infected);
+  infected.health.current = 0;
+  step(l3, 1);
+  expect(officer.civilian!.panic!.graceUntil).toBe(l3.tick + 180);
+  expect(l3.systems.infected!.humanPerception!.humans.get(officer.id)).toBeDefined();
+  const releaseTick = l3.tick;
+  Object.assign(officer.transform, { x: -100, z: -28 });
+  const startDistance = Math.hypot(officer.transform.x - l3.entities.get(1)!.transform.x, officer.transform.z - l3.entities.get(1)!.transform.z);
+  updateAlly(l3, officer, () => true);
+  expect(Math.hypot(officer.transform.x - l3.entities.get(1)!.transform.x, officer.transform.z - l3.entities.get(1)!.transform.z)).toBeLessThan(startDistance);
+  step(l3, 30);
+  expect(
+    l3.events.events().filter(event => event.type === 'civilian.grabbed' && event.targetId === officer.id && event.tick > releaseTick),
+  ).toHaveLength(0);
+  l3.systems.npcs!.civilians.outbreak!.contact(officer);
+  expect(officer.civilian!.state).not.toBe('grabbed');
+
+  teleport(l3, 0, 0);
+  Object.assign(officer.transform, { x: 5, z: 0 });
+  const closeInfected = l3.entities.get(l3.systems.infected!.spawn('infected.runner', { x: 2, z: 0 }))!;
+  l3.systems.npcs!.civilians.outbreak!.grab(officer, closeInfected);
+  closeInfected.health.current = 0;
+  step(l3, 1);
+  expect(officer.civilian!.panic!.graceUntil).toBe(l3.tick + 60);
+  expect(l3.systems.infected!.humanPerception!.humans.get(officer.id)).toBeDefined();
+
+  const l2 = await loadRunnerLevel('L2', 1, preset('L2-default'), 0, { quality: 'high' });
+  worlds.push(l2);
+  const { e, attacker } = pair(l2);
+  expect(l2.systems.npcs!.civilians.grab(e.id, attacker.id, true)).toBe(true);
+  expect(e.civilian!.state).toBe('grabbed');
+});
 
 test('survivor sight caching keeps interleaved answers in a high-tier night crowd and invalidates on tick/power change', async () => {
   // Sight caching must retain interleaved survivor answers across a high-tier night crowd and invalidate on tick/power change.

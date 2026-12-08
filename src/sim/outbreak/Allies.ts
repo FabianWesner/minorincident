@@ -303,7 +303,7 @@ function allyStaysCalm(t: AllyTick): boolean | undefined {
 
 /** The squad follow state; regroups (ending the tick with a boolean) when the fighter falls behind its leader. */
 function allyFollowState(t: AllyTick): AllyFollow | boolean {
-  const { world, e, a, tick, ai, finishable, defence, heard, visible, policeCanEngage } = t;
+  const { world, e, c, a, tick, ai, finishable, defence, heard, visible, policeCanEngage } = t;
   const leader = a.follow ? world.entities.get(a.follow.targetId) : undefined,
     follower = !!a.follow && !!leader && leader.health.current > 0;
   const leaderSpeed = dHypot(leader?.survivor?.velocity.x ?? 0, leader?.survivor?.velocity.z ?? 0);
@@ -314,6 +314,19 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
   // Breakout (the first seconds after the fallback call): the squad gets out with the player instead of holding the yard.
   // Moving beyond the follow leash ends even an existing fight: the squad catches up through shared E08 navigation.
   const breakout = follower && (a.follow!.breakoutUntil ?? 0) > tick;
+  // A distant L3 officer who has just broken a grab spends the remaining grace catching up;
+  // nearby officers retain the ordinary close fight, and the level default disables this elsewhere.
+  if (
+    follower &&
+    c.ally?.role === 'officer' &&
+    tick < (c.panic?.graceUntil ?? 0) &&
+    dist(e.transform, leader!.transform) > world.rules.allies.officerBreakFreeCatchupM
+  ) {
+    a.targetId = 0;
+    a.strikeAt = 0;
+    a.baton = false;
+    return regroup(world, e, leader!.transform);
+  }
   // Engaged fighters already scan their targets below; only idle fighters and
   // followers considering regrouping consume the separate close-threat result.
   const closeThreat =

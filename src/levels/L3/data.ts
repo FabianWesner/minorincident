@@ -82,6 +82,9 @@ export const l3 = {
       moveMs: 6.2,
       slowerMs: 0,
       breakoutS: 12,
+      /** A distant officer who breaks a grab gets 3 s to regroup without being grabbed again. */
+      breakFreeGraceS: 3,
+      breakFreeCatchupM: 8,
     },
     moveMs: 3.6,
   },
