@@ -21,7 +21,7 @@ export type BitesContext = Pick<InfectedSystem, 'contactDamage' | 'hooks' | 'hum
 export function startBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, target: HumanTarget): void {
   const tick = sys.world.tick,
     victim = sys.world.entities.get(target.id);
-  // Keep the officer targetable so ordinary hits still land; only suppress starting the bite hold during L3's remote recovery.
+  // An officer catching up after a grab stays a target and can be hurt; only a new hold may not start.
   if (
     victim?.civilian?.ally?.role === 'officer' &&
     sys.world.rules.allies.officerBreakFreeGraceS > 0 &&

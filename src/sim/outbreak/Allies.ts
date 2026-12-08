@@ -314,8 +314,7 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
   // Breakout (the first seconds after the fallback call): the squad gets out with the player instead of holding the yard.
   // Moving beyond the follow leash ends even an existing fight: the squad catches up through shared E08 navigation.
   const breakout = follower && (a.follow!.breakoutUntil ?? 0) > tick;
-  // A distant L3 officer who has just broken a grab spends the remaining grace catching up;
-  // nearby officers retain the ordinary close fight, and the level default disables this elsewhere.
+  // A distant officer who has just broken a grab spends the grace catching up; near the leader the fight goes on.
   if (
     follower &&
     c.ally?.role === 'officer' &&
