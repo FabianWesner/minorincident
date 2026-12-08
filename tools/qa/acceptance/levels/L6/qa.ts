@@ -4,7 +4,7 @@ import { browserPolicy } from './browserPolicy';
 import { proveThreat } from './threatProof';
 import { tourData } from './tourData';
 import { ordinaryCheckpoint as checkpointPolicy } from '../checkpointPolicy';
-import { ordinaryStageReceipt as stageReceipt } from '../stageReceipt';
+import { stageReceipt } from './stageReceipt';
 import { diagnostics } from './diagnostics';
 import { targets } from './targets';
 import { acceptancePolicy } from './acceptancePolicy';

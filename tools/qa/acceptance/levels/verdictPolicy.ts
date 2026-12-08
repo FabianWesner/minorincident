@@ -5,7 +5,9 @@ import type { ThreatObservation } from '../../accept/observer';
 import type { LevelReport } from '../../../sim-runner/levels';
 export type StageLookup = (id: string) => StageResult;
 import type { Add, CriterionPhase } from '../../threat/criteria';
+import type { MeanRow } from '../../accept/tenRunRows';
 export interface VerdictPolicy {
+  meanRows: readonly MeanRow[];
   focus(phase: CriterionPhase, receipt: LevelReceipt | undefined, add: Add): void;
   source(stage: StageResult): NativeStage | undefined;
   multiSeedPace: boolean;
@@ -19,6 +21,7 @@ export interface VerdictPolicy {
   enrich(receipt: LevelReceipt, stage: StageLookup): void;
 }
 export const ordinaryVerdict: VerdictPolicy = {
+  meanRows: [],
   focus: () => {},
   source: stage => stage.native,
   multiSeedPace: false,

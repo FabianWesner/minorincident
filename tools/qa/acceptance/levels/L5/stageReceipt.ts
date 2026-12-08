@@ -1,14 +1,5 @@
-/** Adds the level's native stage evidence and seed receipts to its acceptance result. */
-import { type StageReceipt } from '../stageReceipt';
-import { addFollowerSeeds } from '../followerSeeds';
-import { probeLevel, provenance } from '../../../accept/probe';
+import type { StageReceipt } from '../stageReceipt';
 export const stageReceipt: StageReceipt = async (base, context) => {
-  base.seedReceipts = [
-    await probeLevel('L5', 'low', 'complete', provenance(context.revision, 'L5'), 2),
-    await probeLevel('L5', 'low', 'complete', provenance(context.revision, 'L5'), 3),
-  ];
-
-  await addFollowerSeeds(base);
-
+  if (!base.seedReceipts) base.seedReceipts = [2, 3].map(seed => context.acceptance(seed)).filter((run): run is NonNullable<typeof run> => !!run);
   return base;
 };

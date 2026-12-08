@@ -1,3 +1,4 @@
+import { meanRows } from './meanRows';
 import { retreatTarget } from './targets';
 /** Owns this level's threat verdict evidence and exceptions. */
 import { ordinaryVerdict, type VerdictPolicy } from '../verdictPolicy';
@@ -5,6 +6,7 @@ import { l6Entries } from '../../../../../src/levels/L6/data';
 import type { ThreatObservation } from '../../../accept/observer';
 export const verdictPolicy: VerdictPolicy = {
   ...ordinaryVerdict,
+  meanRows,
   early(stage, observation, passiveFlags) {
     const earlyStage = stage('L6/early-close/1');
     const l6EarlyClose = { run: earlyStage.native?.run ?? null, observation: earlyStage.native?.observation ?? null };
@@ -47,10 +49,8 @@ export const verdictPolicy: VerdictPolicy = {
       passiveFlags.push('step/retreat:SKILLED_FIRST_PLAYER_ATTACK_OVER_75_SECONDS');
     if (!retreat || retreat.attacksPerMinute < target.playerPerMinute)
       passiveFlags.push('step/retreat:SKILLED_PLAYER_ATTACKS_PER_MINUTE_BELOW_1_5');
-    if (!retreat || retreat.groupAttacksPerMinute < target.followerPerMinute)
-      passiveFlags.push('step/retreat:SKILLED_FOLLOWER_ATTACKS_PER_MINUTE_BELOW_5');
-    if ((run?.damageTaken ?? 0) < target.damageHp) passiveFlags.push('SKILLED_DAMAGE_BELOW_30_HP');
   },
+
 };
 
 import type { LevelReport } from '../../../../sim-runner/levels';

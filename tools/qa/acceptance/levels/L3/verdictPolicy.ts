@@ -1,9 +1,11 @@
+import { meanRows } from './meanRows';
 import { focusedCriteria } from './focusedCriteria';
 /** Owns this level's threat verdict evidence and exceptions. */
 import { ordinaryVerdict, type VerdictPolicy } from '../verdictPolicy';
 import { armyLineVerdict } from './armyLine';
 export const verdictPolicy: VerdictPolicy = {
   ...ordinaryVerdict,
+  meanRows,
   focus: focusedCriteria,
   source: stage => stage.l3 ?? stage.native,
   completedWindows: true,
@@ -20,7 +22,7 @@ export const verdictPolicy: VerdictPolicy = {
           density: { near30: [], maxConcurrent: 0, cap: 0 },
         },
     );
-    console.log(`[qa:threat] L3 army line over seeds 1–3: ${JSON.stringify(receipt.l3Army)}`);
+    console.log(`[qa:threat] L3 army line over seeds 1–10: ${JSON.stringify(receipt.l3Army)}`);
   },
 };
 

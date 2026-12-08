@@ -1,5 +1,4 @@
 /** Owns level-specific controlled fixture inputs and their acceptance evidence. */
-import { armyLineVerdict } from './armyLine';
 import { seedVoteVerdict } from '../../targetPolicy';
 import { densityTarget, densityVerdict, segmentOneTarget, segmentOneVerdict } from './survivalVerdicts';
 import { runL3 } from './runner';
@@ -226,9 +225,8 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
           r.atFallback <= 4 &&
           r.segmentEnds.every((n, i, a) => n >= 0 && n <= (i ? a[i - 1] : r.atFallback!)) &&
           r.losses.every(loss => ['bite', 'kill', 'separated'].includes(loss.cause));
-        const army = armyLineVerdict(seedRuns.map(r => ({ seed: r.seed, valid: valid(r), army: r.atCheckpoint })));
-        const armyOk = army.within,
-          measured = army.measured;
+        // How many reach the army is judged by the ten-run mean (meanRows.ts).
+        const completed = seedRuns.filter(valid);
         add(
           'L3-06',
           'native squad cardinality and loss causes (formation/teleport review open)',
@@ -242,10 +240,9 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
               segmentEnds: r.segmentEnds,
               lossCauses: r.losses.map(l => l.cause),
             })),
-            atArmyAtLeast2: `${armyOk}/${measured}`,
           },
-          'forms3–4;nonincreasing;≥2 atcheckpoint (PO 2026-11-07);loss causes bite/kill/separation (three seeds, at least two agree on the army line)',
-          army.pass === undefined ? undefined : seedRuns.filter(valid).every(seedOk) && army.pass,
+          'forms3–4;nonincreasing;loss causes bite/kill/separation in every completed seed (at least two of three)',
+          completed.length < 2 ? undefined : completed.every(seedOk),
         );
         const survival = measurementRuns.map(({ seed, report: r }) => ({ seed, valid: r.outcome === 'complete', s1: r.s1, density: r.density }));
         const s1Vote = segmentOneVerdict(survival);
