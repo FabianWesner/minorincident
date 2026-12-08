@@ -1,14 +1,21 @@
 /** Reviewed neutral geometry, numeric tuning, serialized state and measurements. Each field is named explicitly; new fields gain no exemption from their type alone. */
 export const sharedRuntimeData: Readonly<Record<string, string>> = {
-  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.label': 'Durability panel text consumed uniformly for ordinary and authored vehicle readouts.',
-  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.valueText': 'Accessible health description rendered as ordinary text for every vehicle readout.',
-  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.attributes': 'Panel metadata emitted uniformly as DOM attributes without selecting gameplay behavior.',
-  'src/data/audioCues.ts:TimedAudioCue.cue': 'Ordinary cue identity supplied by offline schedules and interpreted uniformly by the audio graph.',
+  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.label':
+    'Durability panel text consumed uniformly for ordinary and authored vehicle readouts.',
+  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.valueText':
+    'Accessible health description rendered as ordinary text for every vehicle readout.',
+  'src/presentation/levelPresentation.ts:VehicleDurabilityReadout.attributes':
+    'Panel metadata emitted uniformly as DOM attributes without selecting gameplay behavior.',
+  'src/data/audioCues.ts:TimedAudioCue.cue':
+    'Ordinary cue identity supplied by offline schedules and interpreted uniformly by the audio graph.',
   'src/data/audioCues.ts:TimedAudioCue.time': 'Absolute offline playback time used arithmetically to schedule each ordinary audio cue.',
-  'src/sim/ai/types.ts:InfectedSpecialAttack.projectile.radius': 'Physical collision radius carried by every common and arena projectile and used arithmetically for swept contact.',
-  'src/sim/ai/types.ts:InfectedSpecialAttack.projectile.range': 'Travel distance carried by every common and arena projectile and used arithmetically for motion and expiry.',
+  'src/sim/ai/types.ts:InfectedSpecialAttack.projectile.radius':
+    'Physical collision radius carried by every common and arena projectile and used arithmetically for swept contact.',
+  'src/sim/ai/types.ts:InfectedSpecialAttack.projectile.range':
+    'Travel distance carried by every common and arena projectile and used arithmetically for motion and expiry.',
 
-  'src/data/infected.ts:InfectedAreaStrike.damage': 'Damage magnitude supplied for every area-strike move and applied arithmetically by common hit resolution.',
+  'src/data/infected.ts:InfectedAreaStrike.damage':
+    'Damage magnitude supplied for every area-strike move and applied arithmetically by common hit resolution.',
   'src/sim/ai/infected/specials.ts:SpecialArea.dx': 'Unit x component of the attack direction, supplied by ordinary attack aiming.',
   'src/sim/ai/infected/specials.ts:SpecialArea.dz': 'Unit z component of the attack direction, supplied by ordinary attack aiming.',
   'src/sim/ai/infected/specials.ts:SpecialArea.radius': 'Physical attack radius used arithmetically by the common collision resolver.',
@@ -51,11 +58,11 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.speed':
     'Travel speed the follower strategy supplies to the shared steering and arrival calculation.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.flowFromM':
-    'Route distance beyond which the shared follower controller uses the strategy\'s flow field.',
+    "Route distance beyond which the shared follower controller uses the strategy's flow field.",
   'src/presentation/levelPresentation.ts:SurvivorPanel.cue.z':
-    'World Z of the survivor panel\'s authored cue, consumed by the shared HUD placement.',
+    "World Z of the survivor panel's authored cue, consumed by the shared HUD placement.",
   'src/presentation/levelPresentation.ts:SurvivorPanel.cue.x':
-    'World X of the survivor panel\'s authored cue, consumed by the shared HUD placement.',
+    "World X of the survivor panel's authored cue, consumed by the shared HUD placement.",
   'src/presentation/levelPresentation.ts:SurvivorPanel.cue.until':
     'Tick until which the panel cue stays visible; the shared HUD compares the world tick.',
   'src/presentation/levelPresentation.ts:LevelEnding.phaseTicks':
@@ -335,10 +342,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/world/ContactGeometry.ts:ContactGeometry.yield.inputMax':
     'Input magnitude threshold supplied by the declared courier-yield geometry seam.',
   'src/sim/world/Doors.ts:OpenDoor.at': 'Current door position consumed by common door animation and collision.',
-  'src/sim/world/types.ts:ProgressionSnapshot.campaign':
-    'Serialized campaign state carried by the common world snapshot lifecycle.',
-  'src/sim/world/types.ts:ProgressionSnapshot.pickups':
-    'Serialized pickup history carried by the common world snapshot lifecycle.',
+  'src/sim/world/types.ts:ProgressionSnapshot.campaign': 'Serialized campaign state carried by the common world snapshot lifecycle.',
+  'src/sim/world/types.ts:ProgressionSnapshot.pickups': 'Serialized pickup history carried by the common world snapshot lifecycle.',
   'src/content/districts/types.ts:PositionRef.x': 'Horizontal coordinate resolved by the common authored-position lookup.',
   'src/content/districts/types.ts:PositionRef.z': 'Depth coordinate resolved by the common authored-position lookup.',
   'src/data/actions/schema.ts:ActionDef.magazine': 'Magazine capacity supplied to the common ammunition and reload operation.',
@@ -355,6 +360,9 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/ai/Search.ts:HumanBrain.cueUntil': 'Herd-cue deadline maintained by the shared human brain.',
   'src/sim/ai/Search.ts:HumanBrain.focusBiasM':
     'Distance bias added to the shared human-brain target score; omission uses the common zero bias.',
+  'src/sim/ai/Search.ts:HumanBrain.seenTick': 'Tick of the last known target position of the shared human brain.',
+  'src/sim/ai/Search.ts:HumanBrain.seenX': 'Last known horizontal target position: where the shared human brain searches.',
+  'src/sim/ai/Search.ts:HumanBrain.seenZ': 'Last known depth target position: where the shared human brain searches.',
   'src/sim/ai/Search.ts:SearchPlan.originX': 'Horizontal origin of the shared search plan.',
   'src/sim/ai/Search.ts:SearchPlan.originZ': 'Depth origin of the shared search plan.',
   'src/sim/ai/types.ts:InfectedSpecialAttack.destination': 'Target position used by the shared special-attack movement step.',

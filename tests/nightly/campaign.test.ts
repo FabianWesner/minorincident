@@ -41,7 +41,9 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
         }
         if (level === 'L7') expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(arrivingSurvivors(save)!.map(e => e.id));
         if (level === 'L8') {
-          expect(l8Of(world.systems.missions!)!.state.roster).toEqual(arrivingSurvivors(save)!.map(e => e.id));
+          // Soldiers and residents join on the way; everybody who arrived stays on the roster.
+          const arrived = arrivingSurvivors(save)!.map(e => e.id);
+          expect(l8Of(world.systems.missions!)!.state.roster.slice(0, arrived.length)).toEqual(arrived);
           save.transport = l8Of(world.systems.missions!)!.transferOrNull() ?? undefined;
         }
         if (level === 'L9') {
