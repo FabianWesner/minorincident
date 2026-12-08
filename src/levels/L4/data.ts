@@ -598,6 +598,8 @@ export const l4Emergence: readonly { edge: number; at: P; door?: boolean }[] = [
   // the camp. SpawnDirector still applies its live frustum + 6 m guard.
   ...l4OffscreenMouths.map(({ edge, at }) => ({ edge, at })),
 ];
+/** War-0 runners use the closest out-of-view shoulder outside the west wire. */
+export const l4War0Mouth: P = [-37.5, 14];
 /** Follow-up groups approach the wall from the surrounding streets, then use
  * the physical breaches. Reception tent flaps are never infected sources. */
 export const l4BreachApproaches = [

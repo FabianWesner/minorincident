@@ -6,7 +6,7 @@ import { breachLeg, setBreachLeg } from '../actorState';
 import { phaseOf } from '../../../core/agent';
 import { keyedId } from '../../../sim/world/AgentKeys';
 import { Rng } from '../../../core/Rng';
-import { l4, l4InfectedArchetypes, l4CollapseGroups, l4Edges, l4Emergence, l4OffscreenMouths, l4BreachApproaches } from '../data';
+import { l4, l4InfectedArchetypes, l4CollapseGroups, l4Edges, l4Emergence, l4OffscreenMouths, l4BreachApproaches, l4War0Mouth } from '../data';
 import { l4AlphaEmergence } from '../layout';
 import { infectedDef } from '../../../data/infected';
 import type { Point } from '../../../sim/npc/types';
@@ -170,6 +170,7 @@ export function spawnAlarmStreet(war: LevelFourWar): number[] {
     player = world.entities.get(1)!.transform;
   const mouths = [
     ...l4Emergence.map((entry, index) => ({ index, at: war.snap({ x: entry.at[0], z: entry.at[1] }, 0.45) })),
+    { index: l4Emergence.length + l4BreachApproaches.length, at: war.snap({ x: l4War0Mouth[0], z: l4War0Mouth[1] }, 0.45) },
     ...l4BreachApproaches.map(({ at }, index) => ({ index: l4Emergence.length + index, at: war.snap({ x: at[0], z: at[1] }, 0.45) })),
   ]
     .filter(
