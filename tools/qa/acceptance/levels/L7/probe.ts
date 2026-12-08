@@ -20,7 +20,7 @@ export class L7Probe implements LevelProbe {
     { x: -50, z: 47 },
     { x: -74, z: 47 },
   ];
-  readonly followerPace = { phase: 'phase/encounters', ids: [60, 63] };
+  readonly followerPace = { phase: 'phase/encounters', members: 2 };
 
   /** Encounter and departure controller state (null on other levels). */
   capture(world: SimWorld) {

@@ -287,16 +287,16 @@ export async function proveThreatAudit(): Promise<void> {
   assert(!isVehicleHullAttacker(false, 1, true, true, false));
   assert(!isVehicleHullAttacker(true, 1, true, false, false));
   assert(!isVehicleHullAttacker(true, 1, true, true, true));
-  assert(phaseFlags({ ...good, followerSpeeds: [{ id: 2, median: 1.4, samples: 10 }] }).includes('SLOW_FOLLOWER:2'));
-  assert.deepEqual(phaseFlags({ ...good, followerSpeeds: [{ id: 2, median: 0.95 * 2.2, samples: 10 }] }), []);
+  const paceGroup = (firstMedian: number, size = 3) => Array.from({ length: size }, (_, i) => ({ id: 2 + i, median: i ? 2.2 : firstMedian, samples: 10 }));
+  assert(phaseFlags({ ...good, followerSpeeds: paceGroup(1.4) }).includes('SLOW_FOLLOWER:2'));
+  assert.deepEqual(phaseFlags({ ...good, followerSpeeds: paceGroup(0.951 * 2.2) }), []);
   for (const qa of levelQaPackages()) {
     const check = followerPaceChecks[qa.id];
     if (!check) continue;
-    assert.equal(followerCoverageFlags(qa.id, []).length, check.ids.length);
-    const valid = [{ key: check.phase, followerMedian: 2.2, followerSpeeds: check.ids.map(id => ({ id, median: 0.95 * 2.2, samples: 10 })) }];
-    assert.deepEqual(followerCoverageFlags(qa.id, valid), []);
-    const slow = [{ key: check.phase, followerMedian: 2.2, followerSpeeds: check.ids.map((id, index) => ({ id, median: index === 0 ? 0.94 * 2.2 : 0.95 * 2.2, samples: 10 })) }];
-    assert(followerCoverageFlags(qa.id, slow).includes(`SLOW_FOLLOWER:${check.ids[0]}`));
+    assert.equal(followerCoverageFlags(qa.id, []).length, 1);
+    const phase = (firstMedian: number) => [{ key: check.phase, followerMedian: 2.2, followerSpeeds: paceGroup(firstMedian, Math.max(3, check.members)) }];
+    assert.deepEqual(followerCoverageFlags(qa.id, phase(0.951 * 2.2)), []);
+    assert.deepEqual(followerCoverageFlags(qa.id, phase(0.94 * 2.2)), [`${check.phase}:SLOW_FOLLOWER:2`]);
   }
   assert.deepEqual(followerWaitFlags({ escortTicks: 1000, stationaryFarTicks: 100 }), []);
   assert(followerWaitFlags({ escortTicks: 1000, stationaryFarTicks: 101 }).includes('FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT'));

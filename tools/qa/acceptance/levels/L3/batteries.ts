@@ -1,6 +1,7 @@
 /** Owns level-specific controlled fixture inputs and their acceptance evidence. */
 import { armyLineVerdict } from './armyLine';
 import { seedVoteVerdict } from '../../targetPolicy';
+import { densityTarget, densityVerdict, segmentOneTarget, segmentOneVerdict } from './survivalVerdicts';
 import { runL3 } from './runner';
 import { l3, l3PopulationRange, l3Street, l3WaveCount } from '../../../../../src/levels/L3/data';
 import { l3CourierFight, testInternals as l3Internals } from '../../../../../src/levels/L3/LevelThreeCollapse';
@@ -14,10 +15,6 @@ export function l3HumanCensus(humans: { archetype: string; speed: number }[]) {
   return { count, sprinters, fraction: count ? sprinters / count : null };
 }
 export const l3HumansPass = (census: ReturnType<typeof l3HumanCensus>) => census.count > 0 && census.fraction! <= 0.05;
-
-export function l3SegmentOnePass(report: Pick<ReturnType<typeof runL3>, 's1' | 'outcome' | 'deaths'>): boolean | undefined {
-  return report.s1?.completed ? report.s1.officerHits > 0 && report.s1.damage < 100 : undefined;
-}
 
 export async function batteries(tier: Tier, add: Add, observations: Record<string, unknown>): Promise<void> {
   for (const profile of ['complete', 'newbie', 'idle'] as const) {
@@ -250,12 +247,8 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
           'forms3–4;nonincreasing;≥2 atcheckpoint (PO 2026-11-07);loss causes bite/kill/separation (three seeds, at least two agree on the army line)',
           army.pass === undefined ? undefined : seedRuns.filter(valid).every(seedOk) && army.pass,
         );
-        const s1Votes = measurementRuns.map(({ seed, report: r }) => ({
-          seed,
-          valid: r.outcome === 'complete' && !!r.s1?.completed,
-          pass: r.s1?.completed ? r.s1.officerHits > 0 && r.s1.damage < 100 : null,
-        }));
-        const s1Vote = seedVoteVerdict(s1Votes);
+        const survival = measurementRuns.map(({ seed, report: r }) => ({ seed, valid: r.outcome === 'complete', s1: r.s1, density: r.density }));
+        const s1Vote = segmentOneVerdict(survival);
         add(
           'L3-07',
           'mortal segment1 officers land hits and player damage',
@@ -263,26 +256,18 @@ export async function batteries(tier: Tier, add: Add, observations: Record<strin
             seeds: measurementRuns.map(({ seed, report: r }) => ({ seed, outcome: r.outcome, ...r.s1, deaths: r.deaths })),
             vote: `${s1Vote.within}/${s1Vote.measured}`,
           },
-          'officers land at least one hit and player damage<100HP; 2 of 3 valid seeds pass',
+          segmentOneTarget,
           s1Vote.pass,
         );
-        const densityVotes = measurementRuns.map(({ seed, report: r }) => {
-          const d = r.density,
-            pass =
-              r.outcome === 'complete'
-                ? d.near30[0] < d.near30[1] && d.near30[1] < d.near30[2] && d.maxConcurrent <= l3.density.caps
-                : null;
-          return { seed, valid: r.outcome === 'complete', pass, density: d };
-        });
-        const densityVote = seedVoteVerdict(densityVotes);
+        const densityVote = densityVerdict(survival);
         add(
           'L3-08',
           'median live within30m by traversed segment and concurrent cap',
           {
-            seeds: densityVotes.map(({ seed, density }) => ({ seed, ...density })),
+            seeds: survival.map(({ seed, density }) => ({ seed, ...density })),
             vote: `${densityVote.within}/${densityVote.measured}`,
           },
-          `medianS1<S2<S3;max≤${l3.density.caps}; 2 of 3 valid seeds pass`,
+          densityTarget,
           densityVote.pass,
         );
         const followSeeds = measurementRuns.map(({ seed, report: r }) => {

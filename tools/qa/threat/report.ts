@@ -6,7 +6,7 @@ import { measureFollowerPaceGroup } from '../accept/followerPace';
 import { evaluateRate } from '../accept/rateVerdict';
 import { focusedCriteria } from './criteria';
 import type { RunnerLevel } from '../../sim-runner/levels';
-import { followerSampleMinimum, followerWaitFlags } from '../accept/census';
+import { followerWaitFlags } from '../accept/census';
 import { levelQa, levelQaPackages, followerPaceChecks } from '../acceptance/levels/registry';
 
 const n = (value: number | null) => (value === null ? '—' : value.toFixed(2));
@@ -162,14 +162,10 @@ export function renderReport(audit: AuditReceipt, baseline = false): string {
       `${level.level}: ${wait?.upperBoundPercent == null ? 'unmeasured' : n(wait.upperBoundPercent) + '%'}; designed cage-wait ticks ${wait?.arenaWaitTicks ?? 0}`,
     );
     waitNotProven ||= followerWaitFlags(wait).length > 0;
-    for (const id of check.ids) {
-      const follower = row?.followerSpeeds.find(f => f.id === id),
-        ratio = follower ? pace.rows.find(measured => measured.id === id)?.ratio ?? null : null;
-      routePace.push(
-        `${level.level}/${id}: ${ratio === null ? 'unmeasured' : (ratio * 100).toFixed(1) + '%'} (${follower?.samples ?? 0} samples)`,
-      );
-      if (!level.followerPace && ratio !== null && follower!.samples >= followerSampleMinimum && pace.rows.find(measured => measured.id === id)?.pass === false)
-        followerFindings.set(id, ratio);
+    if (level.followerPace) continue;
+    for (const { id, ratio, pass } of pace.rows) {
+      routePace.push(`${level.level}/${id}: ${ratio === null ? 'unmeasured' : (ratio * 100).toFixed(1) + '%'}`);
+      if (pass === false) followerFindings.set(id, ratio!);
     }
   }
   const missingPace = audit.flags.some(flag => flag.includes('FOLLOWER_PACE_UNOBSERVED'));

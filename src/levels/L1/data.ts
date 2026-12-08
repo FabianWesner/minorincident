@@ -40,6 +40,8 @@ export const l1v2 = {
     calmS: [4, 6],
     blastShakeS: 1.5,
     exitDelayS: [8, 10],
+    /** First staff row behind the annex front door (m); the technician waits 1.6 m inside, in front of them. */
+    staffInsideM: 2.4,
     /** Event offsets from the flicker (t = 0). */
     eventAtS: { flicker: 0, blast: 1.5, ringing: 1.7, smoke: 2.9, screams: 3.5, infectedExit: 9 },
   },

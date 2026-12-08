@@ -8,6 +8,7 @@ import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../../../src/sim/world/types';
 import type { NavGrid } from '../../../../src/sim/nav/NavGrid';
 import type { PathProbe } from '../../accept/census';
+import type { FollowerPaceCoverage } from '../../accept/followerPace';
 
 export type Point = { x: number; z: number };
 
@@ -65,7 +66,7 @@ export interface LevelProbe {
   /** Authored escort polyline for the backtrack measurement. */
   readonly escortPath?: readonly Point[];
   /** Followers whose walking pace is reported (phase window and follower ids). */
-  readonly followerPace?: { phase: string; ids: readonly number[] };
+  readonly followerPace?: FollowerPaceCoverage;
   /** A follower deliberately held back by a level order (counted as arena waiting). */
   arenaWait?(world: SimWorld, e: EntitySnapshot): boolean;
   /** A follower outside this level's escort window. */

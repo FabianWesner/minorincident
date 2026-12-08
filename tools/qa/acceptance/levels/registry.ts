@@ -2,8 +2,7 @@
 import type { SimWorld } from '../../../../src/sim/root/SimWorld';
 import type { RunnerLevel } from '../../../sim-runner/levels';
 import type { PhaseReceipt } from '../../accept/census';
-import { followerSampleMinimum } from '../../accept/census';
-import { measureFollowerPaceGroup } from '../../accept/followerPace';
+import { measureFollowerPaceGroup, unobservedPaceFlag } from '../../accept/followerPace';
 import type { LevelProbe } from './probe';
 import { qa as qa1 } from './L1/qa';
 import { qa as qa2 } from './L2/qa';
@@ -69,7 +68,7 @@ export const followerPaceChecks = Object.fromEntries(
     return probe.followerPace ? [[qa.id, probe.followerPace]] : [];
   }),
 ) as Partial<Record<RunnerLevel, NonNullable<LevelProbe['followerPace']>>>;
-/** The moving native route must cover every reported follower, even when the
+/** The moving native route must measure the pace of enough followers, even when the
  * passive combat route keeps the courier still or loses the escort cohort. */
 export function followerCoverageFlags(
   level: RunnerLevel,
@@ -81,12 +80,9 @@ export function followerCoverageFlags(
   const row = phases.find(p => p.key === check.phase),
     flags: string[] = [];
   const pace = measureFollowerPaceGroup(row?.followerSpeeds ?? [], companionIds);
-  for (const id of check.ids) {
-    const follower = row?.followerSpeeds.find(f => f.id === id);
-    if (!follower || follower.samples < followerSampleMinimum || !pace.groupMedian)
-      flags.push(`${check.phase}:FOLLOWER_PACE_UNOBSERVED:${id}`);
-    else if (pace.rows.find(measured => measured.id === id)?.pass === false) flags.push(`${check.phase}:SLOW_FOLLOWER:${id}`);
-  }
+  const measured = pace.rows.filter(follower => !companionIds.includes(follower.id) && follower.pass !== undefined);
+  for (const follower of measured) if (!follower.pass) flags.push(`${check.phase}:SLOW_FOLLOWER:${follower.id}`);
+  if (measured.length < check.members) flags.push(unobservedPaceFlag(check, measured.length));
   return flags;
 }
 

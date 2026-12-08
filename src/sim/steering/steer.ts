@@ -49,8 +49,8 @@ export interface SteerOptions {
   gain: number;
   /** A goal in straight view is a melee target: stop radius + 0.36 short and arrive within one tick. */
   melee?: boolean;
-  /** Also cap speed at 4 × the waypoint distance (routed followers through narrow passages). */
-  waypointBrake?: boolean;
+  /** Also brake at every turn: speed <= waypoint distance × this gain (never on a melee approach). Without it a body with inertia overshoots a narrow doorway. */
+  waypointBrake?: number;
   solve: QueuedSolve | ImmediateSolve;
   /** District index: a changed district drops the cached route. */
   grid?: number;
@@ -153,7 +153,7 @@ export function steer(world: SimWorld, e: EntitySnapshot, route: RouteState, gx:
     dz = waypoint.z - p.z,
     toWaypoint = dHypot(dx, dz);
   if (toWaypoint < 0.01) return 'moving';
-  const velocity = Math.min(speed, remaining * (melee ? 60 : gain), o.waypointBrake ? toWaypoint * 4 : Infinity);
+  const velocity = Math.min(speed, remaining * (melee ? 60 : gain), o.waypointBrake && !melee ? toWaypoint * o.waypointBrake : Infinity);
   o.move((dx / toWaypoint) * velocity, (dz / toWaypoint) * velocity);
   if (escaping) return 'escaping';
   // A body walking a grid route whose steps the solid registry keeps rolling back against a solid corpse (no grid knows

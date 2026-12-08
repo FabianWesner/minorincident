@@ -97,7 +97,7 @@ export class L8Probe implements LevelProbe {
       z = (stage.zone.z0 + stage.zone.z1) / 2;
     return [...stage.nodes, { x, z }, ...(stage.exit ? [{ x: stage.exit.x, z: stage.exit.z }] : [])];
   });
-  readonly followerPace = { phase: 'phase/breached', ids: [354, 359, 362, 363, 364, 365, 366] };
+  readonly followerPace = { phase: 'phase/breached', members: 7 };
   readonly exclusionRows = ['step/escape', 'phase/breached'];
 
   /** Zoo controller state (null on other levels). */

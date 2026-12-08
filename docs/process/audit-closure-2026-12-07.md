@@ -139,3 +139,21 @@ B7 and the ranked moves of all three audits are covered by the rows above.
 - audit-behaviour merged 2026-12-07: 1.9b and 4.4 fixed. 4.5 DECIDED: the sorted separation order made the L5 shutter crowd snap more often, so the current order stays.
 - audit-structure merged 2026-12-07: 1.6b, 2e, 3e and 4.1/4.2 fixed; 1.7c fixed for the door rule and distances (L4 keeps its own queue, which follows different rules). 3.4 DECIDED: comments that name a PO request, an acceptance row or a measured reason stay.
 - **No row of the original audits is open.** Each is fixed or DECIDED with its reason above. Last step of the program: every level is re-measured against its acceptance targets.
+
+## Re-measurement (2026-12-07/08)
+
+Every level was measured on 1c113af1, compared with the status before the cleanup (1328304a, 2026-12-01), repaired, and measured again with the repairs (`docs/qa/acceptance-status.md`). Differences were judged over 10 to 20 seeds per version, not on the three acceptance seeds.
+
+Regressions caused by the cleanup, all fixed with a test or a shared rule:
+
+| Regression | Cause | Fix |
+|---|---|---|
+| L1: the technician left the lab behind the staff; one infected could stay stuck in the doorway | emerging bodies became solid in every level (d69fbf0b) | staff start behind the technician; `tests/engine/l1-lab-exit.test.ts` |
+| All levels: infected stepped back and forth in front of narrow doorways | the merged steering driver braked only at the final goal (d4b39a9a) | `waypointBrake` for both infected brains; `tests/engine/infected-doorways.test.ts` |
+| Threat check: L3-08 judged against the old cap of 100 | a second copy of the rule | `L3/survivalVerdicts.ts`, used by both checks |
+| Threat check: follower pace asked for entity ids that had moved | ids written into the L5, L7 and L8 probes | a required number of measured people |
+| L8-02 expected the marker at tick 1 | play starts at tick 2 since worlds are prepared before begin | the first observed marker |
+
+Machine rows that fail now: G-13, G-22, L3-06, L4-07 and L5-08 also failed on 2026-12-01. L5-05 and L6-07 passed then on lucky seeds: over ten seeds the old version missed them in most runs too. L3-02 fails because one infected of a wave is not admitted in about one run of ten, on main as well. L4-07's first attack is slower than on 2026-12-01 (median 11.4 s against 10.8 s, more slow runs), partly because panicking civilians now run away as intended. These are level tuning and stay on the game list; L10-11 passes now.
+
+**The cleanup program is complete.** No audit row is open and no known regression from it is left unfixed, apart from the L4-07 tuning above.

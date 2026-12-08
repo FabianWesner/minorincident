@@ -54,7 +54,7 @@ function arrivalRows(ctx: RowContext): void {
     'guided-tour marker, markerless protect hold, then APC route',
     { tour, hold, apc, noEarlyExit },
     'l8-route marker follows Nadia from the first observable tick; markerless protect hold for the 30 s (plus away pauses) after the breach; exit marker only in the escape step after the hold and the plaza rendezvous (complete policy)',
-    !!tour && tour.tick <= 1 && !!hold && noEarlyExit && (!competent || (!!apc && apc.tick >= (zoo?.breachedAt ?? 0) + 1800)),
+    !!tour && tour === markerChanges[0] && !!hold && noEarlyExit && (!competent || (!!apc && apc.tick >= (zoo?.breachedAt ?? 0) + 1800)),
   );
   number(
     'L8-03',

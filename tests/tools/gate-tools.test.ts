@@ -1,3 +1,4 @@
+import { l3 as l3Data } from '../../src/levels/L3/data';
 import { wreckGroundFailures } from '../../tools/scenelab/session';
 // Shared gate tools: browser/runner admission is used by every lane and gate. If it breaks, the Mac overloads
 // (WindowServer kills, see docs/process/lessons-learned.md) or remote runs lose their caches.
@@ -282,8 +283,8 @@ test('browser pool admission backs off under WindowServer pressure, keeps a one-
   expect(followerPaceVerdict([one, seed(2, [], false), seed(3, [], false)]).pass).toBeUndefined();
   two.phases[0].followerSpeeds[0].samples = 9;
   three.phases[0].followerSpeeds = [];
-  const missing = followerPaceVerdict([one, two, three], { required: { phase: 'step/corridor', ids: [60] } });
-  expect(missing.flags).toContain('step/corridor:FOLLOWER_PACE_UNOBSERVED:60');
+  const missing = followerPaceVerdict([one, two, three], { required: { phase: 'step/corridor', members: 3 } });
+  expect(missing.flags).toContain('step/corridor:FOLLOWER_PACE_UNOBSERVED:2/3');
   expect(missing.rows.find(row => row.id === 60)?.measured).toBe(1);
   const boundary = [seed(1), seed(2), seed(3)];
   boundary.forEach(row => {
@@ -325,7 +326,7 @@ test('browser pool admission backs off under WindowServer pressure, keeps a one-
     seed,
     valid: true,
     s1: { completed: true, officerHits: 1, damage: seed === 1 ? 100 : 11 },
-    density: { near30: seed === 1 ? [2, 1, 3] : [1, 2, 3], maxConcurrent: 100, cap: 100 },
+    density: { near30: seed === 1 ? [2, 1, 3] : [1, 2, 3], maxConcurrent: l3Data.density.caps, cap: l3Data.density.caps },
   }));
   const seededRows = focusedCriteria([seeded]);
   for (const id of ['L3-07 squad hits and player damage', 'L3-08 segment density and concurrent cap', 'L3-11 native competent rate']) {

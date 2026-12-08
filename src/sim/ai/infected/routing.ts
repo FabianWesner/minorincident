@@ -47,6 +47,7 @@ export function steerHuman(
     speed,
     radius,
     gain: 2,
+    waypointBrake: 2,
     melee: pursue,
     grid: sys.navigation.district(e.transform),
     directEvery: 6,
@@ -179,6 +180,7 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     speed: (specialSpeed ?? b.speed) * roar,
     radius,
     gain: specialSpeed === undefined ? 2 : 60,
+    waypointBrake: specialSpeed === undefined ? 2 : 60,
     // Scripted staging is a walking waypoint, not a melee target (the director's 1.2 m charge gate).
     melee: !heightGoal && !authoredRoute,
     grid: sys.navigation.district(e.transform),

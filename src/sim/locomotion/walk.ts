@@ -44,7 +44,7 @@ export function walkNpc(
     radius: footprint,
     stop,
     gain: 4,
-    waypointBrake: !!policy.routed,
+    waypointBrake: policy.routed ? 4 : undefined,
     solve: { budget, pendingTicks: e.civilian?.ally?.run ? Math.max(4, Math.ceil(48_000 / budget)) : undefined },
     flow: policy.flow ? 'first' : undefined,
     routeRadius: policy.routeRadius,
