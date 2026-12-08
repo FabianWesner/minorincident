@@ -54,7 +54,8 @@ export const nativeRows: NativeRow[] = [
     [
       'ordinary retreat route completion',
       'retreat player/group windups per minute',
-      'actual HP lost during retreat',
+      'mean actual HP lost during retreat over seeds 1–10',
+      'mean attacks on followers per minute during retreat over seeds 1–10',
       'retreat concurrent infected cap',
     ].map(clause => ({ clause, policy: 'complete' })),
   ],

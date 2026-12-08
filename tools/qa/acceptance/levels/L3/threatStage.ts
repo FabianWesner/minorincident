@@ -6,16 +6,17 @@ import { provenance } from '../../../accept/probe';
 /** L3 skilled seed: the shared runL3 route; seed 1 also carries the acceptance observer (same native state as runLevel). */
 export async function runL3Stage(job: StageJob, result: StageResult): Promise<void> {
   // Seed 1 is also the acceptance L3 low/complete run (runL3 and runLevel end in the same native state).
-  const withAcceptance = job.seed === 1;
-  const shared = (await l3SharedSeeds('low', campaignFor('L3', job.seed), [job.seed], withAcceptance))[0];
+  const withAcceptance = true;
+  const tier = job.quality ?? 'low';
+  const shared = (await l3SharedSeeds(tier, campaignFor('L3', job.seed), [job.seed], withAcceptance))[0];
   result.l3 = shared;
   if (withAcceptance)
     result.acceptance = {
       version: 2,
       level: 'L3',
-      tier: 'low',
+      tier,
       policy: 'complete',
-      seed: 1,
+      seed: job.seed,
       ...provenance(undefined, 'L3'),
       generatedAt: new Date().toISOString(),
       run: shared.run,

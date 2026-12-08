@@ -51,7 +51,15 @@ export interface Clause {
 export function evaluate(receipt: NativeReceipt, path: string): Clause[] {
   const evaluateOne = (row: NativeReceipt) => levelQa(row.level).evaluate(row, path, evaluateSeed);
   const base = evaluateOne(receipt);
-  return receipt.seedReceipts ? voteSharedClauses(receipt, base, receipt.seedReceipts.map(extra => evaluateOne({ ...extra, seedReceipts: undefined }))) : base;
+  const voted = receipt.seedReceipts ? voteSharedClauses(receipt, base, receipt.seedReceipts.map(extra => evaluateOne({ ...extra, seedReceipts: undefined }))) : base;
+  if (receipt.policy !== 'complete') return voted;
+  const definitions = levelQa(receipt.level).native.verdict.meanRows;
+  const retained = voted.filter(check => !definitions.some(row => row.id === check.id && (row.clause === check.clause || row.replaces.includes(check.clause))));
+  return [...retained, ...(receipt.meanRows ?? definitions.map(row => ({ ...row, pass: undefined, values: {}, validRuns: 0 }))).map(row => ({
+    id: row.id, clause: row.clause, tier: receipt.tier, policy: receipt.policy, level: receipt.level,
+    status: row.pass === undefined ? 'NOT CHECKED' as const : row.pass ? 'PASS' as const : 'FAIL' as const,
+    value: row, target: `mean ≥${row.target}; seeds 1–10 HIGH, reported for both tiers; at least 8 valid runs`, receipt: path,
+  }))];
 }
 function evaluateSeed(receipt: NativeReceipt, path: string): Clause[] {
   const checks: Clause[] = [];

@@ -8,7 +8,7 @@ export const targets: TargetPolicy = {
     window: 'step/look',
     passiveClock: 'l5-mia',
     firstAttackSeconds: 20,
-    perMinute: 3,
+    perMinute: lookTarget.perMinute,
     includeGroup: true,
     reachPercent: 90,
   }),

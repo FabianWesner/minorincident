@@ -1,0 +1,208 @@
+{
+  "sourceHash": "e34b8845e6b4c13e73f477e33b88a285d8209ad790e4d17901a39d958e1ffe38",
+  "observerHash": "a1cec1bde43a689c1c979a86c168c36355b211127644f437b8426587a7f39039",
+  "revision": "01b4341cdd7e679b09064bf7470eb64be0715d13",
+  "generatedAt": "2026-12-08T10:35:17.499Z",
+  "level": "L6",
+  "means": [
+    {
+      "id": "L6-07",
+      "clause": "mean actual HP lost during retreat over seeds 1–10",
+      "target": 5,
+      "measurementTier": "high",
+      "status": "PASS",
+      "validRuns": 10,
+      "values": {
+        "value": {
+          "seeds": [
+            {
+              "seed": 1,
+              "valid": true,
+              "value": 0
+            },
+            {
+              "seed": 2,
+              "valid": true,
+              "value": 0
+            },
+            {
+              "seed": 3,
+              "valid": true,
+              "value": 10
+            },
+            {
+              "seed": 4,
+              "valid": true,
+              "value": 0
+            },
+            {
+              "seed": 5,
+              "valid": true,
+              "value": 10
+            },
+            {
+              "seed": 6,
+              "valid": true,
+              "value": 0
+            },
+            {
+              "seed": 7,
+              "valid": true,
+              "value": 0
+            },
+            {
+              "seed": 8,
+              "valid": true,
+              "value": 30
+            },
+            {
+              "seed": 9,
+              "valid": true,
+              "value": 10
+            },
+            {
+              "seed": 10,
+              "valid": true,
+              "value": 0
+            }
+          ],
+          "mean": 6,
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    {
+      "id": "L6-07",
+      "clause": "mean attacks on followers per minute during retreat over seeds 1–10",
+      "target": 2,
+      "measurementTier": "high",
+      "status": "PASS",
+      "validRuns": 10,
+      "values": {
+        "value": {
+          "seeds": [
+            {
+              "seed": 1,
+              "valid": true,
+              "value": 3.9135752140236444
+            },
+            {
+              "seed": 2,
+              "valid": true,
+              "value": 1.4792494178879605
+            },
+            {
+              "seed": 3,
+              "valid": true,
+              "value": 2.9411764705882355
+            },
+            {
+              "seed": 4,
+              "valid": true,
+              "value": 3.4132466477041854
+            },
+            {
+              "seed": 5,
+              "valid": true,
+              "value": 0.9902351808554531
+            },
+            {
+              "seed": 6,
+              "valid": true,
+              "value": 2.4436600597339124
+            },
+            {
+              "seed": 7,
+              "valid": true,
+              "value": 1.9581180310035355
+            },
+            {
+              "seed": 8,
+              "valid": true,
+              "value": 2.4674434544208363
+            },
+            {
+              "seed": 9,
+              "valid": true,
+              "value": 3.2511933944007225
+            },
+            {
+              "seed": 10,
+              "valid": true,
+              "value": 2.962962962962963
+            }
+          ],
+          "mean": 2.5820860833581447,
+          "pass": true
+        }
+      },
+      "pass": true
+    }
+  ],
+  "reuse": {
+    "sameValues": true,
+    "sameRunTimestamps": true
+  },
+  "fullAcceptance": {
+    "policyErrors": [],
+    "unchangedThreatFlags": [
+      "early-close/step/exit:SLOW_FOLLOWER:2",
+      "early-close/phase/exit:SLOW_FOLLOWER:2",
+      "early-close/wave/l6.breach1:WAVE_FIRST_ATTACK_OVER_20_SECONDS",
+      "step/retreat:SKILLED_PLAYER_ATTACKS_PER_MINUTE_BELOW_1_5"
+    ]
+  },
+  "outcomes": [
+    {
+      "seed": 1,
+      "outcome": "complete",
+      "error": null
+    },
+    {
+      "seed": 2,
+      "outcome": "complete",
+      "error": null
+    },
+    {
+      "seed": 3,
+      "outcome": "complete",
+      "error": null
+    },
+    {
+      "seed": 4,
+      "outcome": "complete",
+      "error": null
+    },
+    {
+      "seed": 5,
+      "outcome": "complete",
+      "error": null
+    },
+    {
+      "seed": 6,
+      "outcome": "complete",
+      "error": null
+    },
+    {
+      "seed": 7,
+      "outcome": "complete",
+      "error": null
+    },
+    {
+      "seed": 8,
+      "outcome": "complete",
+      "error": null
+    },
+    {
+      "seed": 9,
+      "outcome": "complete",
+      "error": null
+    },
+    {
+      "seed": 10,
+      "outcome": "complete",
+      "error": null
+    }
+  ]
+}

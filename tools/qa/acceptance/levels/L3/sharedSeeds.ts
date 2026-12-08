@@ -94,7 +94,7 @@ export async function l3SharedSeeds(
     const world = await loadLevel('L3', seed, campaign, 0, {
       quality: tier,
       beforeBegin: value => {
-        if (seed === 1) {
+        if (seed === 1 || acceptance) {
           observer = new SimObserver(value, 'L3', { acceptance, quality: tier });
         } else armyObserver = new L3ArmyObservation(value);
       },
