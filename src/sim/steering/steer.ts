@@ -363,7 +363,8 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
     if (since !== undefined) r.until = tick + (r.until - tick) * Math.min(pendingTicks, tick - since + 1);
   }
   // A body cut off on a grid pocket the body itself fits out of walks its leader's trail after 2 s without a route.
-  const trail = o.unstick.trail && tick - route.retry!.since >= 120 ? o.unstick.trail() : null;
+  if (o.unstick.trail && tick - route.retry!.since < 120) return 'no-route';
+  const trail = o.unstick.trail?.();
   if (!trail) {
     // A small explored component is a pocket, as for the crowd (`solveQueued`): walk out of it.
     const failed = routeSearches.get(route)?.search;
