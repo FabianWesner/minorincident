@@ -156,4 +156,18 @@ Regressions caused by the cleanup, all fixed with a test or a shared rule:
 
 Machine rows that fail now: G-13, G-22, L3-06, L4-07 and L5-08 also failed on 2026-12-01. L5-05 and L6-07 passed then on lucky seeds: over ten seeds the old version missed them in most runs too. L3-02 fails because one infected of a wave is not admitted in about one run of ten, on main as well. L4-07's first attack is slower than on 2026-12-01 (median 11.4 s against 10.8 s, more slow runs), partly because panicking civilians now run away as intended. These are level tuning and stay on the game list; L10-11 passes now.
 
-**The cleanup program is complete.** No audit row is open and no known regression from it is left unfixed, apart from the L4-07 tuning above.
+## Follow-up on the rows that still failed (2026-12-08)
+
+The first closing statement came too early: following up the failing rows found further defects. Fixed, with every level measured again (`docs/qa/acceptance-status.md`):
+
+| Defect | Cause | Fix |
+|---|---|---|
+| A survivor could stay in a room for good and the level waited (L5, 1 run in 20) | only infected walked out of pockets the route grid cannot leave | followers do too, through the pocket cell that has an exit; `tests/engine/follower-pocket.test.ts` |
+| L4: the breach Alpha pushed against standing wire beside the gap | one fallen segment opened the whole site for the crossing code | the way in must be clear, else through the site's real mouth |
+| L8: the announced trumpet group had two infected; fence groups lost members | fixed count of two; unsafe spots dropped without replacement | three infected, spare spots along the fence, retry without an entry point |
+| L9: a road group stood 5.7 m from the detour (target 20 m) | road redrawn on 2026-11-22 | back on the road, 27 m away |
+| Checks: L3 wave size after a death, follower pace of people found late, one-seed residents in L6, the threat self-proof | counted bodies instead of slots; compared different stretches; stale fixtures | fixed, the self-proof runs in the suite |
+
+Failing machine rows: G-13 (tail of the L8 line, Dale in L5), L3-06, L4-07, L5-05, L5-08 and L6-07. The PO decided on 2026-12-08: L5-05, L3-06 and the L5 pace by the mean of ten runs, lower L6-07 targets, L4-07 tuned in the level.
+
+**No audit row is open.** The remaining rows are level tuning with a decision for each, except the L8 line, which is on the game list.
