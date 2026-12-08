@@ -259,11 +259,12 @@ export class LevelTenBot {
           bikeEntity.transform,
           this.profile === 'threat-passive' ? 0.5 : 1,
           'motorbike',
-          this.profile === 'threat-passive',
+          true,
         ) ?? f.move;
       f.interact = bike.canInteract() && tick % 30 === 0;
     }
     // Recover the same parked bike after a hard hit or a cleared roadblock.
+    // Use the shared corpse-aware player grid for the return, as on the gun stairs.
     // Keep aiming and firing while walking back so the rider can create
     // space, then remount with the normal E interaction.
     else if (!closedGate && !bike.riding) {
@@ -273,7 +274,7 @@ export class LevelTenBot {
           bikeEntity.transform,
           this.profile === 'threat-passive' ? 0.5 : 1,
           'motorbike',
-          this.profile === 'threat-passive',
+          true,
         ) ?? f.move;
       f.interact = bike.canInteract() && tick % 30 === 0;
     }

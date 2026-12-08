@@ -104,8 +104,11 @@ export class LevelEightBot {
     if (returning) target = arenaExit;
     if (!calm) this.fireAtNearest(f, player);
     // A boss corpse beside the APC (seed 3: elephant at 88,70) blocks the straight walk to the door; step around it like the group does.
+    // The shared corpse-aware walker also plans the approach through the fenced yard.
     if (!calm && boarded) target = corpseDetour(w, player, target)?.[0] ?? target;
-    f.move = this.walker.step(w, target, calm ? 1 : 0.35, calm ? 'explore' : `apc-${this.escapeLeg}`) ?? f.move;
+    f.move =
+      this.walker.step(w, target, calm ? 1 : 0.35, calm ? 'explore' : `apc-${this.escapeLeg}`, !calm && !zoo.protecting() && !unsealed) ??
+      f.move;
     if (!calm) {
       const cue = w.systems.infected!.active.find(
         e =>
