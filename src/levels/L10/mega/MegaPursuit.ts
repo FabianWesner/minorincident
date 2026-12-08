@@ -1,4 +1,4 @@
-import { preparePursuitActor } from './actor';
+import { preparePursuitActor, walkHiddenPursuerClear } from './actor';
 import { installPursuitSpecials } from './startSpecial';
 import { pursuitProfile, pursuitCruiseSpeed, megaProfiles } from './profile';
 import { megaRespawnPolicy } from '../megaIntroduction';
@@ -298,6 +298,7 @@ export class MegaPursuit {
       this.coarse(e, pressured);
       return true;
     }
+    if (walkHiddenPursuerClear(this.world, e, this.grid, this.radius, () => this.chase(e, dist(e.transform, player.transform)))) return true;
     b.hidden = false;
     // Coarse actors expose zero locomotion intent. Seed the detailed response
     // from their resolved travel only at the handoff, preserving that contract.
@@ -533,7 +534,7 @@ export class MegaPursuit {
     // after entering the 200 m cruise band; falling back to an old route node
     // there can send it back along the approach indefinitely.
     const holding = worldFlag(this.world, 'holdingPosition');
-    const target = holding || (farHidden && !this.coarseRouteFallback) || !s.route.length ? s.target : this.nodes.get(s.route[0])!;
+    const target = ((holding || farHidden) && !this.coarseRouteFallback) || !s.route.length ? s.target : this.nodes.get(s.route[0])!;
     const dx = target.x - p.x,
       dz = target.z - p.z,
       d = dHypot(dx, dz),

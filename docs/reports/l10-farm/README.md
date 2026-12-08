@@ -1,8 +1,6 @@
 # L10 farmstead: frozen encounters and stall investigation
 
-Status: farm candidate committed as WIP `0fe6e96c`; approved bot repair committed separately as `81568d95`; controller-size cleanup `f7201a80`. The two pursuit repairs described below are verified in an isolated checkout and await scope approval. The five-seed “after” receipt contains canonical runLevel validation of that provisional state: all five complete, zero collision failures. The lane has not installed those pursuit repairs.
-
-The final canonical check of the committed lane itself completes seeds 1, 2, 3, 5 with zero deaths; seed 4 reaches credits with zero deaths but fails the collision invariant at 535.17 s. Its gameplay times are 1165.22/1196.40/1178.48/1134.05/1121.33 seconds. The isolated repair below passes 5/5 with zero collision failures. Both results are preserved separately in the receipt; the provisional repair is not presented as an installed lane result.
+Status: encounters, bot repair and both pursuit repairs are installed. All five seeds complete without a collision failure. Without the pursuit repairs seed 4 recorded one Mega overlap at 535 s.
 
 The PO directed this lane to stop encounter tuning and retain the candidate with gaps below 20 seconds and at least 17 attacks. Visibility remains below the original target and was explicitly declared nonblocking for this lane. No infected or weapon stats, authored route points, story weapon finds, checkpoints, Mega sighting triggers, or assets were changed. No browser or fingerprint checks ran.
 
@@ -44,7 +42,6 @@ The farm changes expose existing navigation failure paths. They do not exhaust r
 
 **Earlier seed 2 Mega stall.** Main `53329ef9` seed 2 reaches credits. A prior farm candidate (new-group release at 60 m, workshop at x1570) repeatedly stalls the Mega at (3313.90, −7.36), over 700 m from the player, with 3000 HP through 1800 seconds. `coarseNavigate` forces the live player target while `holdingPosition` is true, overriding its own requested authored-route fallback. Honouring `coarseRouteFallback` during the hold makes the same failed case complete: 1224.75 gameplay seconds, one death. No route nodes, speed, health, or arrival timer changes are needed.
 
-[Main / stalled / repaired seed-2 snapshots](seed-2-comparison.json) include weapons and ammunition, player health, medkit census, Mega state/health/position/route, population ownership, and sampled bot choices and inputs.
 
 | Seed 2 stage | Main player HP / Mega position | Failed candidate player HP / Mega position |
 | --- | --- | --- |
@@ -76,4 +73,3 @@ No browser was run. Manually review the new groups' source places and off-road e
 
 Also review the motorbike remount by the sinkhole rim around x3386/z74, and the repaired offscreen pursuit handoff around x2402/z−33. These numeric checks do not prove the fights' visual feel.
 
-The uninstalled, regression-tested pursuit changes are available as [an applicable review patch](pursuit-repair.patch).
