@@ -1,7 +1,7 @@
 import { applyPopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { chargeArrival, chargeAt } from './encounters/assault';
 import { EncounterCohorts, type GroupTick } from './encounters/cohorts';
-import { RETIRED_SLOT, roadblockHalfZ, pacedSetPieces, assaultWavePeriod, curePressureBudget, lostStragglerM } from './encounters/tuning';
+import { RETIRED_SLOT, roadblockHalfZ, pacedSetPieces, assaultWavePeriod, curePressureBudget, lostStragglerM, isFarmsteadHunter } from './encounters/tuning';
 import { layoutHouseDoors, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { finale } from './data/finale';
 import { infectedDef } from '../../data/infected';
@@ -226,13 +226,13 @@ export class LevelTenEncounters {
     const w = this.world,
       ai = w.systems.infected!,
       player = w.entities.get(1)!.transform;
-    const slotOf = new Map<number, string>();
-    for (const [key, id] of Object.entries(this.state.spawned)) slotOf.set(id, key);
+    const slotOf = new Map(Object.entries(this.state.spawned).map(([key, id]) => [id, key]));
     for (const e of [...ai.active]) {
       if (e.corpse || e.health.current <= 0 || e.infected?.pursuit || e.emerging) continue;
-      if (e.transform.x > player.x - 40 || dHypot(e.transform.x - player.x, e.transform.z - player.z) <= lostStragglerM) continue;
-      if (ai.director.inFrame(e.transform, 1.1, true)) continue;
       const key = slotOf.get(e.id);
+      const farmHunter = isFarmsteadHunter(player.x, key);
+      if (e.transform.x > player.x - (farmHunter ? 0 : 40) || dHypot(e.transform.x - player.x, e.transform.z - player.z) <= (farmHunter ? 18 : lostStragglerM)) continue;
+      if (ai.director.inFrame(e.transform, 1.1, true)) continue;
       if (key?.startsWith('dispersal-assault:')) continue;
       if (key) this.state.spawned[key] = RETIRED_SLOT;
       ai.release(e);

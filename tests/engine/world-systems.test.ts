@@ -710,18 +710,27 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
   expect(encounterClock.state.hospitalOpenAt).toBe(1585);
   // PO 2026-11-30 (farmstead "no zombie"): hunters lost far behind her out of frame leave the route budget; their slot retires.
   const body = (id: number, x: number) => ({ id, transform: { x, z: 0 }, health: { current: 10 }, infected: {} });
-  const strays = [body(7, 860), body(8, 980), body(9, 1060)],
+  const strays = [body(7, 860), body(8, 980), body(9, 1060), body(10, 984), body(11, 975)],
     released: number[] = [];
+  const strayPlayer = { transform: { x: 1000, z: 0 } };
   const strayWorld = {
     tick: 0,
     events: { on: () => {} },
-    entities: { get: () => ({ transform: { x: 1000, z: 0 } }) },
-    systems: { infected: { active: strays, director: { inFrame: () => false }, release: (e: { id: number }) => released.push(e.id) } },
+    entities: { get: () => strayPlayer },
+    systems: { infected: { active: strays, director: { inFrame: (at: { x: number }) => at.x === strayPlayer.transform.x - 25 }, release: (e: { id: number }) => released.push(e.id) } },
   } as unknown as import('../../src/sim/root/SimWorld').SimWorld;
   const strayEncounters = new LevelTenEncounters(strayWorld);
   strayEncounters.state.spawned = { 'farmhouse-defense:3:0': 7, 'farmhouse-defense:4:0': 8 };
   l10Internals(strayEncounters).releaseLostStragglers();
-  expect(released, 'only the hunter 140 m behind her is lost').toEqual([7]);
+  expect(released, 'farm hunters beyond 18 m retire only behind her and outside the frame').toEqual([7, 8]);
+  released.length = 0;
+  strays.push(body(12, 980));
+  strayEncounters.state.spawned['service-yard-stragglers:infected.runner:0:0'] = 12;
+  strayPlayer.transform.x += 1200;
+  for (const stray of strays) stray.transform.x += 1200;
+  l10Internals(strayEncounters).releaseLostStragglers();
+  expect(released, 'outside the farm only its new cohort keeps the short retirement distance').toEqual([7, 12]);
+  expect(strayEncounters.state.spawned['service-yard-stragglers:infected.runner:0:0']).toBe(-1);
   expect(strayEncounters.state.spawned['farmhouse-defense:3:0']).toBe(-1);
   expect(dispersalBeats.map(g => g.setPiece)).toEqual([
     'quarantine-gate',
@@ -745,7 +754,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     );
     expect(nearest, `${group.id} is staged on the skilled corridor`).toBeLessThan(5);
   }
-  expect(farmGroups.reduce((sum, g) => sum + cureEncounterSlots(g).filter(s => s.archetype !== 'infected.dog').length, 0)).toBe(46);
+  expect(farmGroups.reduce((sum, g) => sum + cureEncounterSlots(g).filter(s => s.archetype !== 'infected.dog').length, 0)).toBe(54);
   const { placementColliders } = await import('../../src/content/districts/placementColliders');
   type P = [number, number];
   const cureLayout = (await import('../../public/assets/layouts/D-CURE.layout.json', { with: { type: 'json' } }))

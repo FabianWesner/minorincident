@@ -5,7 +5,7 @@ import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { finale } from '../data/finale';
 import { cure } from '../district';
-import { cureEncounters, curePaceEncounters, cureEncounterSlots, cureEncounterSpot, type CureEncounter } from '../encounters';
+import { cureEncounters, curePaceEncounters, cureEncounterSlots, cureEncounterSpot, cureRoadsideSpot, type CureEncounter } from '../encounters';
 import { cureAlphaCap } from '../alphaContracts';
 import { insideCureHangar } from '../data/story';
 import { dHypot } from '../../../core/deterministicMath';
@@ -47,6 +47,7 @@ export class EncounterCohorts {
     const { assaultActive, waveIndex, consoleAt, player, released } = c;
     const assault = !!group.assault;
     if (assaultActive && !assault) return;
+    if (group.offRoad && group.at[0] <= 1860 && player.transform.x > 1860) return;
     // The dispersal assault's opening wave paces itself on her arrival at the arena — the depot
     // ambush's own rule. The wave admits once she reaches the cure installation's apron (within
     // holdRadius - 20 of the console), so the cohort the console announces is already closing on her
@@ -115,7 +116,7 @@ export class EncounterCohorts {
     if (
       group.setPiece
         ? dHypot(player.transform.x - group.at[0], player.transform.z - group.at[1]) > releaseRadius
-        : Math.abs(player.transform.x - group.at[0]) > 120
+        : Math.abs(player.transform.x - group.at[0]) > (group.offRoad ? 40 : paced ? 60 : 120)
     )
       return true;
     released.push(group.id);
@@ -357,10 +358,13 @@ export class EncounterCohorts {
       // A roadblock member admitted past its own shut barrier can never reach her, and the gate opens only once it is down
       // (seed 2 low: one sprinter stood 8 m past the quarantine gate until the tick budget ran out).
       const nearSide = (x: number) => !roadblock || x < group.at[0] - 1;
+      const roadside = (x: number, z: number) => !group.offRoad || (w.systems.districts?.districts ?? []).every(
+        district => cureRoadsideSpot(district.layout.roads, x - district.origin[0], z - district.origin[1]),
+      );
       const at = cureEncounterSpot(
         ai.nav,
         slot,
-        (x, z) => nearSide(x) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(slot.archetype, { x, z }),
+        (x, z) => nearSide(x) && roadside(x, z) && !insideCureHangar({ x, z }) && chunks.resident(x, z) && ai.director.safe(slot.archetype, { x, z }),
         assault ? 129 : 33,
       );
       if (!at) continue;
@@ -374,6 +378,10 @@ export class EncounterCohorts {
   }
   /** The lane a group's members stage on: the courier's current lane, pulled whole for paced waves and capped for one-shot pace groups. */
   private lanePull(group: CureEncounter, player: EntitySnapshot, paced: boolean): number {
+    if (group.approach === 'side') {
+      const pull = player.transform.z - group.at[1];
+      return pull - Math.max(-15, Math.min(15, pull));
+    }
     const flank = group.id === 'depot-alpha' ? 8 : 0;
     const pull = Math.abs(player.transform.z - group.at[1]) > 15 ? player.transform.z - group.at[1] : 0;
     // Paced waves stage uncapped on the courier's current lane: each wave of
