@@ -1,4 +1,6 @@
 import { fork } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runLevel, type LevelReport, type RunnerLevel } from '../../sim-runner/levels';
 import { LevelRunStopped } from '../../sim-runner/load';
@@ -17,6 +19,7 @@ export interface StageJob {
   kind: 'native' | 'follower' | 'l3' | 'high-hold' | 'low-hold' | 'high-stationary' | 'low-stationary' | 'early-close';
   seed: number;
   passive: boolean;
+  quality?: 'low' | 'high';
 }
 export interface NativeStage {
   run: LevelReport | null;
@@ -63,7 +66,7 @@ async function execute(job: StageJob): Promise<StageResult> {
       if (!job.passive && job.kind === 'native') {
         // The skilled route is the acceptance low/complete run: one native run carries both observers, and qa:accept
         // takes its receipt from here (`acceptance`) instead of simulating the route again.
-        const receipt = await probeRun(job.level, 'low', 'complete', provenance(undefined, job.level), job.seed);
+        const receipt = await probeRun(job.level, job.quality ?? 'low', 'complete', provenance(undefined, job.level), job.seed);
         result.acceptance = receipt;
         native.run = receipt.run;
         native.observation = receipt.threat;
@@ -83,7 +86,7 @@ async function execute(job: StageJob): Promise<StageResult> {
           undefined,
           0,
           {
-            quality: 'low',
+            quality: job.quality ?? 'low',
             passive: job.passive,
             ...levelQa(job.level).native.stages.hooks(job),
             beforeBegin: world => {
@@ -106,7 +109,7 @@ async function execute(job: StageJob): Promise<StageResult> {
       if (!job.passive) {
         native.kiting = finishKitingReceipt(kiting);
       }
-      if (!job.passive && job.kind !== 'early-close' && levelQa(job.level).native.stages.kiting) {
+      if (!job.passive && job.kind !== 'early-close' && (!job.quality || job.seed === 1) && levelQa(job.level).native.stages.kiting) {
         // L9 is a driving/crawl route, explicitly exempt from the on-foot
         // kiting sample. Replaying its whole drive cannot collect that sample.
         let kitingComplete = () => false;
@@ -140,8 +143,24 @@ async function execute(job: StageJob): Promise<StageResult> {
 }
 
 /** Independent routes share a fixed pool: no level worker can hold a core idle while its seed jobs run. */
-export async function runStages(levels: readonly RunnerLevel[], maxWorkers: number, shard?: ShardSpec): Promise<Map<string, StageResult>> {
+export async function runStages(levels: readonly RunnerLevel[], maxWorkers: number, shard?: ShardSpec, cacheRoot?: string, reuseCached = false): Promise<Map<string, StageResult>> {
   const jobs = levels.flatMap(level => levelQa(level).native.stages.jobs());
+  const results = new Map<string, StageResult>();
+  if (cacheRoot && reuseCached) {
+    for (let index = jobs.length - 1; index >= 0; index--) {
+      const job = jobs[index];
+      if (!job.quality || job.passive) continue;
+      const path = join(cacheRoot, `${job.level}-ten-run-${job.seed}.json`);
+      if (!existsSync(path)) continue;
+      const saved = JSON.parse(readFileSync(path, 'utf8')) as { sourceHash: string; observerHash: string; job: StageJob; result: StageResult };
+      const identity = provenance(undefined, job.level);
+      if (saved.sourceHash !== identity.sourceHash || saved.observerHash !== identity.observerHash || saved.job.id !== job.id || saved.job.quality !== job.quality) continue;
+      const endedAt = Date.now();
+      results.set(job.id, { ...saved.result, startedAt: endedAt - saved.result.seconds * 1000, endedAt });
+      jobs.splice(index, 1);
+      console.log(`[qa:threat:stage] ${job.id}: reuse matching ten-run receipt`);
+    }
+  }
   // Measured stage durations in seconds on a 4-vCPU runner running the pool of four workers (docs/reports/r23-threattime,
   // stages.json of the unbounded diagnostic run). Longest-first on these numbers is the classic LPT packing; the
   // old guesses put L7 passive seed 1 (240 s) and L8 skilled (454 s) last or in the middle and left two workers idle.
@@ -168,9 +187,18 @@ export async function runStages(levels: readonly RunnerLevel[], maxWorkers: numb
         .join('/')} s per worker`,
     );
   }
-  const results = new Map<string, StageResult>();
+  const save = (job: StageJob, result: StageResult) => {
+    if (!cacheRoot || !job.quality || job.passive) return;
+    mkdirSync(cacheRoot, { recursive: true });
+    const identity = provenance(undefined, job.level);
+    writeFileSync(join(cacheRoot, `${job.level}-ten-run-${job.seed}.json`), JSON.stringify({ ...identity, job, result }, null, 2) + '\n');
+  };
   if (maxWorkers === 1) {
-    for (const job of jobs) results.set(job.id, await execute(job));
+    for (const job of jobs) {
+      const result = await execute(job);
+      results.set(job.id, result);
+      save(job, result);
+    }
     return results;
   }
   const worker = async () => {
@@ -202,6 +230,7 @@ export async function runStages(levels: readonly RunnerLevel[], maxWorkers: numb
         ]);
         if (result.job.id !== job.id || results.has(job.id)) throw new Error(`Invalid threat stage result for ${job.id}`);
         results.set(job.id, result);
+        save(job, result);
       }
       child.disconnect();
       const code = await exited;

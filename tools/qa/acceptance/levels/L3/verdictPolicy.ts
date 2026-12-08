@@ -9,7 +9,7 @@ export const verdictPolicy: VerdictPolicy = {
   completedWindows: true,
   enrich(receipt, stage) {
     receipt.l3Army = armyLineVerdict(
-      [1, 2, 3].map(seed => stage(`L3/skilled/${seed}`).l3?.army ?? { seed, valid: false, army: null, attacksPerMinute: null }),
+      Array.from({ length: 10 }, (_, i) => i + 1).map(seed => stage(`L3/skilled/${seed}`).l3?.army ?? { seed, valid: false, army: null, attacksPerMinute: null }),
     );
     receipt.l3SurvivalSeeds = [1, 2, 3].map(
       seed =>
@@ -20,7 +20,7 @@ export const verdictPolicy: VerdictPolicy = {
           density: { near30: [], maxConcurrent: 0, cap: 0 },
         },
     );
-    console.log(`[qa:threat] L3 army line over seeds 1–3: ${JSON.stringify(receipt.l3Army)}`);
+    console.log(`[qa:threat] L3 army line over seeds 1–10: ${JSON.stringify(receipt.l3Army)}`);
   },
 };
 

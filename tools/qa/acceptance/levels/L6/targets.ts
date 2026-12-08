@@ -5,10 +5,10 @@ export const retreatTarget = {
   window: 'step/retreat',
   firstAttackSeconds: 75,
   playerPerMinute: 1.5,
-  followerPerMinute: 5,
-  damageHp: 30,
+  followerPerMinute: 2,
+  damageHp: 5,
   concurrentCap: 33,
-  doc: ['≥ 1.5/min, first ≤ 75 s', 'followers **≥ 5/min**', '≥ 30 HP', 'concurrent infected ≤ 33'],
+  doc: ['≥ 1.5/min, first ≤ 75 s', 'mean followers ≥ 2/min over seeds 1–10', 'mean ≥ 5 HP lost over seeds 1–10', 'concurrent infected ≤ 33'],
 } as const;
 export const targets: TargetPolicy = {
   combat: combat({

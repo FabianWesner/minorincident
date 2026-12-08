@@ -32,6 +32,8 @@ export interface NativeReceipt {
   /** Threat observer step inventory and population tier (the threat view reads them from the shared run). */
   threatDefinitions?: SimObserver['definitions'];
   threatQuality?: string;
+  tenRunQuality?: 'high';
+  tenRunAttackStarts?: import('./tenRunMean').TenRunValue[];
 }
 const fileDigests = new Map<string, Buffer>();
 function hashFiles(paths: string[]): string {

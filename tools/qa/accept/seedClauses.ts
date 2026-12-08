@@ -7,8 +7,10 @@ export function voteSharedClauses(receipt: NativeReceipt, base: Clause[], extras
   return base.map(check => {
     if (check.basis !== 'course') return check;
     if (check.value && typeof check.value === 'object' && 'vote' in check.value) return check;
-    const rows = [check, ...extras.map(checks => checks.find(other => other.id === check.id && other.clause === check.clause))];
-    const seeds = [receipt.seed, ...(receipt.seedReceipts ?? []).map(extra => extra.seed)];
+    const allRows = [check, ...extras.map(checks => checks.find(other => other.id === check.id && other.clause === check.clause))];
+    const allSeeds = [receipt.seed, ...(receipt.seedReceipts ?? []).map(extra => extra.seed)];
+    // Other course clauses retain their established 2-of-3 rule.
+    const rows = allRows.slice(0, 3), seeds = allSeeds.slice(0, 3);
     const vote = seedVoteVerdict(rows.map((row, i) => ({
       seed: seeds[i], valid: !!row && row.status !== 'NOT CHECKED',
       pass: !row || row.status === 'NOT CHECKED' ? null : row.status === 'PASS',

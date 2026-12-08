@@ -63,7 +63,11 @@ export function l6Rows(ctx: RowContext): void {
       targets.extra![0].perMinute,
     );
     course.add('L6-07', 'retreat player/group windups per minute', retreatRate.value, `≥${targets.extra![0].perMinute}`, retreatRate.pass);
-    course.number('L6-07', 'actual HP lost during retreat', observation.l6RetreatDamage, retreatTarget.damageHp, Infinity);
+    const tenRun = receipt.l6RetreatTenRun;
+    course.add('L6-07', 'mean actual HP lost during retreat over seeds 1–10', tenRun ? { vote: 'ten-run mean', ...tenRun } : null,
+      `mean ≥${retreatTarget.damageHp} HP; at least 8 valid runs`, tenRun?.damageMean.pass);
+    course.add('L6-07', 'mean attacks on followers per minute during retreat over seeds 1–10', tenRun ? { vote: 'ten-run mean', ...tenRun } : null,
+      `mean ≥${retreatTarget.followerPerMinute}/min; at least 8 valid runs`, tenRun?.followerMean.pass);
     number('L6-07', 'retreat concurrent infected cap', observation.phasePeaks.retreat?.alive, 0, retreatTarget.concurrentCap);
     const result = state.result;
     add(

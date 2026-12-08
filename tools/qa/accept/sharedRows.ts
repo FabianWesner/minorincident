@@ -141,9 +141,10 @@ function evaluateFollowerPaceRows({
         }));
       });
     const multiSeed = !!receipt.seedReceipts || levelQa(receipt.level).native.verdict.multiSeedPace;
+    const paceRunCount = levelQa(receipt.level).native.verdict.paceRunCount;
     const paceVerdict = multiSeed ? followerPaceVerdict(receipt.followerPaceSeeds ?? (receipt.seedReceipts ? [receipt, ...receipt.seedReceipts].map(row => ({
       seed: row.seed, valid: !!row.run?.completed && !row.error, companions: row.observation?.corgi.ids ?? [], phases: row.threat?.phases ?? [],
-    })) : []), { stepsOnly: true, humansOnly: true }) : null;
+    })) : []), { stepsOnly: true, humansOnly: true, runCount: paceRunCount, mean: paceRunCount === 10 }) : null;
     const paceValues = multiSeed ? paceVerdict : paces;
     const pacePass = multiSeed
       ? paceVerdict?.pass

@@ -2,8 +2,9 @@
 import { stagePolicy, stageJob } from '../stagePolicy';
 import { runL3Stage } from './threatStage';
 export const stages = stagePolicy('L3', {
+  tenRunQuality: 'high',
   passiveSeconds: 70,
-  jobs: () => [stageJob('L3', false, 1, 'l3'), stageJob('L3', true), ...[2, 3].map(seed => stageJob('L3', false, seed, 'l3'))],
+  jobs: () => [stageJob('L3', false, 1, 'l3', 'high'), stageJob('L3', true), ...Array.from({ length: 9 }, (_, i) => stageJob('L3', false, i + 2, 'l3', 'high'))],
   async execute(job, result) {
     if (job.kind !== 'l3') return false;
     await runL3Stage(job, result);
