@@ -1,10 +1,13 @@
+import { meanRows } from './meanRows';
 import { retreatTarget } from './targets';
 /** Owns this level's threat verdict evidence and exceptions. */
 import { ordinaryVerdict, type VerdictPolicy } from '../verdictPolicy';
 import { l6Entries } from '../../../../../src/levels/L6/data';
 import type { ThreatObservation } from '../../../accept/observer';
+import { evaluateCohort } from '../../../accept/cohort';
 export const verdictPolicy: VerdictPolicy = {
   ...ordinaryVerdict,
+  meanRows,
   early(stage, observation, passiveFlags) {
     const earlyStage = stage('L6/early-close/1');
     const l6EarlyClose = { run: earlyStage.native?.run ?? null, observation: earlyStage.native?.observation ?? null };
@@ -31,10 +34,12 @@ export const verdictPolicy: VerdictPolicy = {
       };
       passiveFlags.push(...admissionFlags(observation, 'skilled'));
       passiveFlags.push(...admissionFlags(l6EarlyClose?.observation ?? null, 'early-close'));
+      // One run of the skilled bot: it may shoot a wave before the first attack (G-22 times a standing player), and follower pace
+      // needs several runs (G-13). Arrivals, reach and stuck chasers are judged here.
       for (const row of l6EarlyClose?.observation?.phases ?? [])
-        passiveFlags.push(...row.flags.map(flag => `early-close/${row.key}:${flag}`));
+        passiveFlags.push(...row.flags.filter(flag => !flag.startsWith('SLOW_FOLLOWER')).map(flag => `early-close/${row.key}:${flag}`));
       for (const wave of l6EarlyClose?.observation?.waves ?? [])
-        passiveFlags.push(...wave.flags.map(flag => `early-close/wave/${wave.key}:${flag}`));
+        if (evaluateCohort(wave).countPass === false) passiveFlags.push(`early-close/wave/${wave.key}:WAVE_FEWER_THAN_THREE_COHORT_MEMBERS`);
     }
 
     return { l6EarlyClose };
@@ -47,10 +52,8 @@ export const verdictPolicy: VerdictPolicy = {
       passiveFlags.push('step/retreat:SKILLED_FIRST_PLAYER_ATTACK_OVER_75_SECONDS');
     if (!retreat || retreat.attacksPerMinute < target.playerPerMinute)
       passiveFlags.push('step/retreat:SKILLED_PLAYER_ATTACKS_PER_MINUTE_BELOW_1_5');
-    if (!retreat || retreat.groupAttacksPerMinute < target.followerPerMinute)
-      passiveFlags.push('step/retreat:SKILLED_FOLLOWER_ATTACKS_PER_MINUTE_BELOW_5');
-    if ((run?.damageTaken ?? 0) < target.damageHp) passiveFlags.push('SKILLED_DAMAGE_BELOW_30_HP');
   },
+
 };
 
 import type { LevelReport } from '../../../../sim-runner/levels';

@@ -63,7 +63,6 @@ export function l6Rows(ctx: RowContext): void {
       targets.extra![0].perMinute,
     );
     course.add('L6-07', 'retreat player/group windups per minute', retreatRate.value, `≥${targets.extra![0].perMinute}`, retreatRate.pass);
-    course.number('L6-07', 'actual HP lost during retreat', observation.l6RetreatDamage, retreatTarget.damageHp, Infinity);
     number('L6-07', 'retreat concurrent infected cap', observation.phasePeaks.retreat?.alive, 0, retreatTarget.concurrentCap);
     const result = state.result;
     add(

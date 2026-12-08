@@ -20,7 +20,7 @@ export const nativeRows: NativeRow[] = [
       ...['complete', 'stationary'].flatMap(policy =>
         [
           'combat hard rule on actual player windups',
-          'real player/group windups per minute',
+          policy === 'complete' ? 'mean player/group attack starts per minute' : 'real player/group windups per minute',
           'minimum bounded-path reachable share within30m (path≤2.5×direct)',
         ].map(clause => ({ clause, policy })),
       ),

@@ -1,3 +1,4 @@
+import { collectMeanRows } from './accept/tenRunRows';
 import { levelQa } from './acceptance/levels/registry';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,8 +49,8 @@ let failed = false,
 // complete are requested, the threat stages (skilled, passive, kiting, extra seeds, L4 holds) run once in a worker pool,
 // the threat verdicts are written to <root>/threat (the same view `npm run qa:threat` prints) and the acceptance
 // low/complete receipts come from the skilled stages.
-const shared = tiers.includes('low') && policies.includes('complete');
-const stages = shared ? await runStages(selected, Number(values.maxWorkers)) : undefined;
+const shared = policies.includes('complete') && (tiers.includes('low') || selected.some(level => levelQa(level).native.stages.tenRunQuality));
+const stages = shared ? await runStages(selected, Number(values.maxWorkers), undefined, join(reportRoot, 'receipts'), !!values.reuse) : undefined;
 if (stages) {
   const out = join(reportRoot, 'threat');
   mkdirSync(out, { recursive: true });
@@ -72,13 +73,20 @@ if (stages) {
   console.log(`[qa:accept] threat view: ${audit.flags.length} flags; ${join(out, 'README.md')}`);
 }
 /** The acceptance low/complete receipt taken from the shared threat stage, plus the seed extras probeLevel adds. */
-async function sharedReceipt(level: RunnerLevel): Promise<NativeReceipt | null> {
-  const base = stages?.get(stageId(level, false))?.acceptance;
-  if (!base) return null;
-  return addSeedReceipts(await levelQa(level).stageReceipt(base, {
-    revision: identity.revision,
-    follower: seed => stages!.get(stageId(level, false, seed))?.follower,
-  }));
+async function sharedReceipt(level: RunnerLevel, tier: Tier): Promise<NativeReceipt | null> {
+  const staged = stages?.get(stageId(level, false))?.acceptance;
+  if (!staged) return null;
+  const base = tier === 'low' && levelQa(level).native.stages.tenRunQuality
+    ? await probeLevel(level, tier, 'complete', provenance(identity.revision, level))
+    : staged;
+  const receipt = await levelQa(level).stageReceipt(base, {
+    stage: seed => stages!.get(stageId(level, false, seed)),
+    acceptance: seed => stages!.get(stageId(level, false, seed))?.acceptance,
+  });
+  const meanRows = collectMeanRows(levelQa(level).native.verdict.meanRows,
+    Array.from({ length: 10 }, (_, i) => stages!.get(stageId(level, false, i + 1))?.acceptance).filter((run): run is NativeReceipt => !!run));
+  const tiered: NativeReceipt = { ...receipt, tier, meanRows };
+  return levelQa(level).native.stages.tenRunQuality ? tiered : addSeedReceipts(tiered);
 }
 for (const level of selected) {
   // Native, fixture and checkpoint receipts carry the level's sim-layer hash; browser receipts its view-layer hash.
@@ -104,7 +112,9 @@ for (const level of selected) {
       } else {
         console.log(`[qa:accept] ${level} ${tier}/${policy}: native global and level observation`);
         const receipt =
-          (tier === 'low' && policy === 'complete' ? await sharedReceipt(level) : null) ?? (await probeLevel(level, tier, policy, sim));
+          (policy === 'complete' && levelQa(level).native.stages.tenRunQuality ? await sharedReceipt(level, tier) : null) ??
+          (tier === 'low' && policy === 'complete' ? await sharedReceipt(level, tier) : null) ??
+          (await probeLevel(level, tier, policy, sim));
         atomicJson(path, receipt);
         console.log(
           `[qa:accept] ${level} ${tier}/${policy}: ${receipt.run?.outcome ?? 'error'}${receipt.error ? `; ${receipt.error}` : ''}`,

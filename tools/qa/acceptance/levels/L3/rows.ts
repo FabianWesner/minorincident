@@ -1,4 +1,5 @@
 import { checkpointTarget } from './targets';
+import { armyLineMin } from './armyLine';
 /** L3 acceptance rows: the level's clauses evaluated from one native receipt (tools/qa/accept/evaluate.ts runs the shared rows). */
 import { seedVoteVerdict } from '../../targetPolicy';
 import { l3WaveCount } from '../../../../../src/levels/L3/data';
@@ -65,9 +66,9 @@ export function l3Rows(ctx: RowContext): void {
     const army = receipt.l3Army;
     add(
       'L3-06',
-      'squad remaining at army arrival (seeds 1–3)',
-      army ?? { seed1: squad?.army ?? null },
-      '≥2 at the army line (PO 2026-11-07): ≥2 valid seeds, ≥2 of them ≥2',
+      'mean squad remaining at army arrival over complete seeds 1–10',
+      army ? { vote: 'ten-run mean', ...army } : { seed1: squad?.army ?? null },
+      `mean ≥${armyLineMin} at the army line; at least 8 valid runs (PO 2026-12-08; target unchanged)`,
       army?.pass,
     );
     add(
@@ -79,8 +80,9 @@ export function l3Rows(ctx: RowContext): void {
     );
     // The historical clause name counts infected windups against the courier.
     // Ceiling raised 2026-11-19 from 25 to 40 after the PO's 11-08/09/12 threat decisions (s166/s171).
+    const attackArmy = receipt.l3ArmyThreeSeed ?? receipt.l3Army;
     const attackVote = seedVoteVerdict(
-      (receipt.l3Army?.seeds ?? []).map(seed => ({
+      (attackArmy?.seeds ?? []).slice(0, 3).map(seed => ({
         seed: seed.seed,
         valid: seed.valid && seed.attacksPerMinute != null,
         pass:
@@ -93,7 +95,7 @@ export function l3Rows(ctx: RowContext): void {
       'L3-11',
       'competent player attack rate on checkpoint route',
       {
-        seeds: receipt.l3Army?.seeds.map(seed => ({ seed: seed.seed, attacksPerMinute: seed.attacksPerMinute ?? null })),
+        seeds: attackArmy?.seeds.slice(0, 3).map(seed => ({ seed: seed.seed, attacksPerMinute: seed.attacksPerMinute ?? null })),
         vote: `${attackVote.within}/${attackVote.measured}`,
       },
       `${checkpointTarget.perMinute.min}–${checkpointTarget.perMinute.max} infected attacks against player/min; 2 of 3 valid seeds pass`,

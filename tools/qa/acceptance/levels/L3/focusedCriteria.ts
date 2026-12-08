@@ -5,6 +5,7 @@ import type { CriterionPhase, Add } from '../../../threat/criteria';
 import { firstAttackCriterion } from '../../../threat/criteria';
 type Level = LevelReceipt | undefined;
 import { seedVoteVerdict } from '../../targetPolicy';
+import { armyLineMin } from './armyLine';
 import { densityTarget, densityVerdict, segmentOneTarget, segmentOneVerdict } from './survivalVerdicts';
 import { l3WaveCount } from '../../../../../src/levels/L3/data';
 function waveRows(l3: Level, add: Add): void {
@@ -42,21 +43,22 @@ function waveRows(l3: Level, add: Add): void {
 function squadRows(l3: Level, add: Add): void {
   const squad = l3?.observation?.l3Squad;
   const army = l3?.l3Army;
+  const mean = Array.isArray(l3?.tenRunEvidence) ? l3.tenRunEvidence.find(row => row.id === 'L3-06') : undefined;
   add(
     'L3-06 squad counts/losses',
     '—',
-    '3–4 at fallback; ≥2 at army (PO 2026-11-07; seeds 1–3: ≥2 valid, ≥2 of them ≥2); every loss a bite/kill/separation',
+    `3–4 at fallback; mean ≥${armyLineMin} at army over complete seeds 1–10 (PO 2026-12-08); every loss a bite/kill/separation`,
     squad &&
       squad.initial !== null &&
       squad.initial >= 3 &&
       squad.initial <= 4 &&
       squad.losses.every(q => ['bite', 'kill', 'separated'].includes(q.cause))
-      ? army?.pass
+      ? mean ? mean.pass : army?.pass
       : squad
         ? false
         : undefined,
     squad
-      ? `${squad.initial} → army ${army ? army.seeds.map(q => `s${q.seed}:${q.valid ? q.army : 'invalid'}`).join('/') : 'not measured'} (${army?.within ?? 0}/${army?.measured ?? 0} ≥2); ${squad.losses.map(q => q.cause).join(', ')}`
+      ? `${squad.initial} → army ${army ? army.seeds.map(q => `s${q.seed}:${q.valid ? q.army : 'invalid'}`).join('/') : 'not measured'} (mean ${mean ? mean.values.value.mean?.toFixed(2) ?? '—' : army?.mean?.toFixed(2) ?? '—'}, ${mean?.validRuns ?? army?.measured ?? 0} valid runs); ${squad.losses.map(q => q.cause).join(', ')}`
       : 'not measured',
   );
   const survival = l3?.l3SurvivalSeeds ?? [];
@@ -78,14 +80,14 @@ function squadRows(l3: Level, add: Add): void {
   );
   const band = checkpointTarget.perMinute;
   const attackSeeds =
-    army?.seeds.map(seed => ({
+    army?.seeds.slice(0, 3).map(seed => ({
       seed: seed.seed,
       valid: seed.valid && seed.attacksPerMinute != null,
       pass: seed.attacksPerMinute == null ? null : seed.attacksPerMinute >= band.min && seed.attacksPerMinute <= band.max,
     })) ?? [];
   const attackVote = seedVoteVerdict(attackSeeds);
   const attackValues =
-    army?.seeds
+    army?.seeds.slice(0, 3)
       .map(
         seed => `s${seed.seed}:${seed.valid && seed.attacksPerMinute != null ? seed.attacksPerMinute.toFixed(2) + '/min' : 'unmeasured'}`,
       )

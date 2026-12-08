@@ -2,8 +2,8 @@
 import type { NativeReceipt } from '../../accept/probe';
 import type { StageResult } from '../../threat/stageJobs';
 export interface StageReceiptContext {
-  revision: string;
-  follower(seed: number): StageResult['follower'];
+  stage(seed: number): StageResult | undefined;
+  acceptance(seed: number): NativeReceipt | undefined;
 }
 export type StageReceipt = (base: NativeReceipt, context: StageReceiptContext) => Promise<NativeReceipt>;
 export const ordinaryStageReceipt: StageReceipt = async base => base;
@@ -15,18 +15,21 @@ export function addFollowerSeeds(base: NativeReceipt, context: StageReceiptConte
       outcome: base.run?.outcome,
       nativeStateHash: base.nativeStateHash ?? undefined,
       valid: !!base.run?.completed && !base.error,
-      companions: base.observation?.corgi.ids ?? [],
+      companions: base.threat?.companionIds ?? [],
       phases: base.threat?.phases ?? [],
     },
-    ...[2, 3].map(
-      seed =>
-        context.follower(seed) ?? {
-          seed,
-          valid: false,
-          companions: [],
-          phases: [],
-          error: 'Missing seed stage',
-        },
-    ),
+    ...[2, 3].map(seed => {
+      const stage = context.stage(seed), receipt = context.acceptance(seed), observation = receipt?.threat ?? stage?.native?.observation;
+      if (stage?.follower) return stage.follower;
+      return {
+        seed,
+        valid: !!receipt?.run?.completed && !receipt.error,
+        companions: observation?.companionIds ?? [],
+        phases: observation?.phases ?? [],
+        outcome: receipt?.run?.outcome,
+        nativeStateHash: receipt?.nativeStateHash ?? undefined,
+        error: receipt?.error ?? stage?.error,
+      };
+    }),
   ];
 }

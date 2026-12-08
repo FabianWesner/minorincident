@@ -1,5 +1,4 @@
 /** Owns this level's stationary acceptance observation and optional census setup. */
-import { addFollowerSeeds } from '../followerSeeds';
 import type { ProbePolicy } from '../probePolicy';
 import { stationaryInputs } from '../stationary';
 import { l5 } from '../../../../../src/levels/L5/data';
@@ -10,7 +9,6 @@ export const probePolicy: ProbePolicy = {
       receipt.seedReceipts = [];
       for (const seed of [2, 3]) receipt.seedReceipts.push(await replay(seed));
     }
-    if (receipt.seed === 1 && receipt.policy === 'complete') await addFollowerSeeds(receipt);
   },
   stationarySeconds: 240,
   passiveHoldSeconds: undefined,
