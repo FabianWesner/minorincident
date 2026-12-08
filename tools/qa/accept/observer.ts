@@ -18,7 +18,7 @@ import { WaveObserver } from '../threat/waves';
 import { levelProbes, threatFields, type LevelProbes } from '../acceptance/levels/registry';
 import type { LevelProbe, ProbeContext } from '../acceptance/levels/probe';
 import { AcceptanceLedger, type AcceptanceObservation } from './acceptance-ledger';
-import { measureFollowerWait } from './followerPace';
+import { followerPaces, measureFollowerWait } from './followerPace';
 export type { AcceptanceObservation };
 export interface ObserverOptions {
   /** Acceptance observation (default on). */
@@ -366,7 +366,7 @@ class ThreatLedger {
     if (!isWalkingSample(speed, leaderSpeed, lagging, incapacitated)) return;
     for (const row of this.active) {
       const values = row.followers.get(e.id) ?? [];
-      values.push(speed);
+      values.push({ tick: w.tick, speed });
       row.followers.set(e.id, values);
     }
   }
@@ -582,7 +582,7 @@ class ThreatLedger {
 
   finishPhases(): PhaseReceipt[] {
     return [...this.rows.values()].map(row => {
-      const followerSpeeds = [...row.followers].map(([id, values]) => ({ id, samples: values.length, median: median(values)! }));
+      const followerSpeeds = followerPaces(row.followers, id => !!this.world.entities.get(id)?.companion);
       const speeds = followerSpeeds.filter(f => f.samples >= followerSampleMinimum).map(f => f.median),
         followerMedian = median(speeds);
       const receipt: PhaseReceipt = {

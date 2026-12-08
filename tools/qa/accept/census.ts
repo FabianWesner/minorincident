@@ -8,7 +8,7 @@ import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 import type { NavGrid } from '../../../src/sim/nav/NavGrid';
 import { armouredContacts } from '../../../src/data/vehicles';
-import { measureFollowerPaceGroup, measureFollowerWait } from './followerPace';
+import { measureFollowerPaceGroup, measureFollowerWait, type FollowerSpeed, type PaceSample } from './followerPace';
 export { median } from './statistics';
 /** Pool reuse is a new spawn; chunk and corpse clones retain the preceding spawn's identity. */
 export class SpawnIdentities {
@@ -99,7 +99,7 @@ export interface PhaseRow extends BlockedWindow {
   groupAttacks: number;
   firstAttack: number | null;
   firstGroupAttack: number | null;
-  followers: Map<number, number[]>;
+  followers: Map<number, PaceSample[]>;
   last: Snapshot | null;
   /** r42-arenas: ids of chasing infected within 6 m of the courier that did not move for 30 s. */
   stuckChasers?: Set<number>;
@@ -123,7 +123,7 @@ export interface PhaseReceipt {
   groupAttacks: number;
   groupAttacksPerMinute: number;
   firstGroupAttackSeconds: number | null;
-  followerSpeeds: { id: number; samples: number; median: number }[];
+  followerSpeeds: FollowerSpeed[];
   followerMin: number | null;
   followerMedian: number | null;
   maxBlockedSeconds: number;
