@@ -1,7 +1,15 @@
 import { applyPopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { chargeArrival, chargeAt } from './encounters/assault';
 import { EncounterCohorts, type GroupTick } from './encounters/cohorts';
-import { RETIRED_SLOT, roadblockHalfZ, pacedSetPieces, assaultWavePeriod, curePressureBudget, lostStragglerM, isFarmsteadHunter } from './encounters/tuning';
+import {
+  RETIRED_SLOT,
+  roadblockHalfZ,
+  pacedSetPieces,
+  assaultWavePeriod,
+  curePressureBudget,
+  lostStragglerM,
+  isFarmsteadHunter,
+} from './encounters/tuning';
 import { layoutHouseDoors, type HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { finale } from './data/finale';
 import { infectedDef } from '../../data/infected';
@@ -231,7 +239,11 @@ export class LevelTenEncounters {
       if (e.corpse || e.health.current <= 0 || e.infected?.pursuit || e.emerging) continue;
       const key = slotOf.get(e.id);
       const farmHunter = isFarmsteadHunter(player.x, key);
-      if (e.transform.x > player.x - (farmHunter ? 0 : 40) || dHypot(e.transform.x - player.x, e.transform.z - player.z) <= (farmHunter ? 18 : lostStragglerM)) continue;
+      if (
+        e.transform.x > player.x - (farmHunter ? 0 : 40) ||
+        dHypot(e.transform.x - player.x, e.transform.z - player.z) <= (farmHunter ? 18 : lostStragglerM)
+      )
+        continue;
       if (ai.director.inFrame(e.transform, 1.1, true)) continue;
       if (key?.startsWith('dispersal-assault:')) continue;
       if (key) this.state.spawned[key] = RETIRED_SLOT;
@@ -638,12 +650,6 @@ export class LevelTenEncounters {
           const actor = w.entities.get(id)!;
           actor.transform.y = support + 0.7;
           chargeArrival(ai, id, 1);
-          if (actor.infected?.human) {
-            actor.infected.human.mode = 'chase';
-            actor.infected.human.targetId = 1;
-            actor.infected.heardTargetId = 1;
-          }
-          actor.infected!.state = 'chase';
           entry.ids.push(id);
           this.state.finaleEntryNext = w.tick + 90;
           this.state.spawned[`dispersal-assault:service:${entry.ids.length}:${this.state.assaultWave ?? 0}`] = id;

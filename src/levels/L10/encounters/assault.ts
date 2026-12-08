@@ -4,8 +4,9 @@ import type { InfectedSystem } from '../../../sim/ai/infected/InfectedSystem';
 
 function charge(ai: InfectedSystem, id: number, targetId: number, until: number, send: () => boolean): boolean {
   const entity = ai.world.entities.get(id),
-    state = entity?.infected;
-  if (!entity || !state || entity.health.current <= 0 || !ai.world.entities.get(targetId)) return false;
+    state = entity?.infected,
+    target = ai.world.entities.get(targetId);
+  if (!entity || !state || entity.health.current <= 0 || !target) return false;
   state.pressureTarget = { id: targetId, until };
   const sent = send();
   if (!sent) return false;
@@ -15,6 +16,10 @@ function charge(ai: InfectedSystem, id: number, targetId: number, until: number,
   if (brain) {
     brain.mode = 'chase';
     brain.targetId = targetId;
+    // It charges without having seen her: where she is now is the spot it runs to when the view is blocked.
+    brain.seenX = target.transform.x;
+    brain.seenZ = target.transform.z;
+    brain.seenTick = ai.world.tick;
     brain.pauseUntil = 0;
     brain.looking = false;
     brain.hasGoal = false;
