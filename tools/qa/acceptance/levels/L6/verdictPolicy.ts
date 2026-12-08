@@ -4,6 +4,7 @@ import { retreatTarget } from './targets';
 import { ordinaryVerdict, type VerdictPolicy } from '../verdictPolicy';
 import { l6Entries } from '../../../../../src/levels/L6/data';
 import type { ThreatObservation } from '../../../accept/observer';
+import { evaluateCohort } from '../../../accept/cohort';
 export const verdictPolicy: VerdictPolicy = {
   ...ordinaryVerdict,
   meanRows,
@@ -33,10 +34,12 @@ export const verdictPolicy: VerdictPolicy = {
       };
       passiveFlags.push(...admissionFlags(observation, 'skilled'));
       passiveFlags.push(...admissionFlags(l6EarlyClose?.observation ?? null, 'early-close'));
+      // One run of the skilled bot: it may shoot a wave before the first attack (G-22 times a standing player), and follower pace
+      // needs several runs (G-13). Arrivals, reach and stuck chasers are judged here.
       for (const row of l6EarlyClose?.observation?.phases ?? [])
-        passiveFlags.push(...row.flags.map(flag => `early-close/${row.key}:${flag}`));
+        passiveFlags.push(...row.flags.filter(flag => !flag.startsWith('SLOW_FOLLOWER')).map(flag => `early-close/${row.key}:${flag}`));
       for (const wave of l6EarlyClose?.observation?.waves ?? [])
-        passiveFlags.push(...wave.flags.map(flag => `early-close/wave/${wave.key}:${flag}`));
+        if (evaluateCohort(wave).countPass === false) passiveFlags.push(`early-close/wave/${wave.key}:WAVE_FEWER_THAN_THREE_COHORT_MEMBERS`);
     }
 
     return { l6EarlyClose };
