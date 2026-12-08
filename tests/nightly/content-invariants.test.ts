@@ -1,4 +1,5 @@
 import { levelIds } from '../../src/sim/level/level';
+import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { cureVignetteDecals } from '../../src/levels/L10/vignettes';
 import { clearGroundCoverFromRoads } from '../../src/sim/district/groundCoverRoads';
 // Nightly content invariants (PO 10-13 "This isn't a bug that I should ever face"): baseline ratchets over ALL assets and
@@ -243,8 +244,16 @@ test('support seams: raised walkable supports have no seam an actor sinks into, 
   const seams: string[] = [];
   for (const file of layoutFiles) {
     const id = file.replace('.layout.json', ''),
-      composition = compositions[id];
-    if (!composition) continue;
+      probe = compositions[id];
+    if (!probe) continue;
+    // A district that belongs to one level has its gameplay in that level's package.
+    const composition = {
+      ...probe,
+      districts: probe.districts.map(d => ({
+        ...d,
+        gameplay: levelIds.map(level => levelPackage(level)?.districtGameplay).find(gameplay => gameplay?.id === d.id),
+      })),
+    };
     const w = new SimWorld();
     await w.init();
     w.loadComposition(composition, [loadLayout(file)], 1);

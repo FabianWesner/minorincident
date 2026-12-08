@@ -403,7 +403,9 @@ describe('automatic regression invariants', () => {
       const marker = new ObjectiveMarker(world);
       for (const step of mission.def.steps) {
         // Select this step independently; a convoy's initial lock is not the quartermaster/bar step's state.
+        // The same holds for its opening beat, which hides the HUD and the marker on purpose.
         world.storyLock = null;
+        if (mission.controller?.story) vi.spyOn(mission.controller, 'story').mockReturnValue(null);
         const state = mission.state.steps;
         for (const def of mission.def.steps) state[def.id].status = def.id === step.id ? 'pending' : 'completed';
         const internals = missionInternals(mission);

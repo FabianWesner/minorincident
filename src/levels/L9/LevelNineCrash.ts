@@ -109,8 +109,7 @@ export class LevelNineCrash {
     this.durability.install(this.state.carId);
     for (const actor of payload?.occupants ?? []) {
       const live = w.entities.get(actor.id);
-      if (live && (live.civilian || live.companion) && isHealthySurvivor(live))
-        live.health.current = live.health.max;
+      if (live && (live.civilian || live.companion) && isHealthySurvivor(live)) live.health.current = live.health.max;
     }
     const saved = w.systems.progression?.campaign?.l9Crash;
     if (saved) {

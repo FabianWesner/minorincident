@@ -280,10 +280,13 @@ export async function megaBuildingOverlap(): Promise<void> {
             const mega = id ? world.entities.get(id) : undefined;
             if (!mega || ((mega.hidden || mega.infected?.hidden) && !world.systems.infected!.director.inFrame(mega.transform))) return;
             samples++;
-            if (previous?.id === mega.id && previous.tick === world.tick - 1) {
+            // A courier death after the Mega's puts the whole scene back to the checkpoint: not a step it walked.
+            if (level === 'L10' && l10PursuitOf(world)?.state.mode === 'dead') previous = undefined;
+            else if (previous?.id === mega.id && previous.tick === world.tick - 1) {
               maxStep = Math.max(maxStep, Math.hypot(mega.transform.x - previous.x, mega.transform.z - previous.z));
             }
-            previous = { id: mega.id, tick: world.tick, x: mega.transform.x, z: mega.transform.z };
+            if (level !== 'L10' || l10PursuitOf(world)?.state.mode !== 'dead')
+              previous = { id: mega.id, tick: world.tick, x: mega.transform.x, z: mega.transform.z };
             for (const building of buildings.get(`${Math.floor(mega.transform.x / 16)},${Math.floor(mega.transform.z / 16)}`) ?? []) {
               const p = mega.transform,
                 box = building.box;

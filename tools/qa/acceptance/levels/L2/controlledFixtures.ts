@@ -54,7 +54,7 @@ function runnerPanicTask(context: FixtureContext): FixtureTasks[string] {
                 distance <= campaignTuning.civilians.noticeRangeM &&
                 facing >= Math.cos((campaignTuning.civilians.noticeConeDeg * Math.PI) / 360) &&
                 world.systems.combat!.query.visible(e.transform, p, runner.id) &&
-                (!outbreak.blockers || outbreak.blockers.clear(e.transform, p))
+                world.systems.infected!.hearing.los.clear(e.transform, p)
               ) {
                 exposed.set(id, { firstSeen: world.tick, reacted: null });
               }

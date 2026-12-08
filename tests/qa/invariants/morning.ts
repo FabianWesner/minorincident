@@ -52,7 +52,13 @@ export async function morningSweep(level: Parameters<typeof loadLevel>[0], tier:
           action = c?.schedule?.[c.scheduleStep ?? 0];
         if (!c) continue;
         if (sceneActor(e) && !tracked.has(e.id)) tracked.set(e.id, { seen: !e.hidden && !e.pendingAdmission });
-        if (e.hidden || e.health.current <= 0 || !(c?.story?.clip === 'npc-sit' || (action?.activity === 'sit' && c.activityUntil)))
+        // Somebody grabbed on the bench shows the grab pose, not the seated one.
+        if (
+          e.hidden ||
+          e.health.current <= 0 ||
+          c.state !== 'calm' ||
+          !(c?.story?.clip === 'npc-sit' || (action?.activity === 'sit' && c.activityUntil))
+        )
           continue;
         const target = action?.seat ?? e.transform;
         const prop = action?.seatProp

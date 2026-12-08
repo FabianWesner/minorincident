@@ -22,7 +22,7 @@ import { countActivePedestrians, HumanTargets } from './humans';
 import { defendHuman } from '../npc/defence';
 import { combatHeightReachable } from '../targeting/height';
 import { followSeat, leaveSeat } from '../npc/MorningRoutines';
-import type { LosBlockerRegistry, SpeedTier, Refuge, RefugeApproach } from './types';
+import type { SpeedTier, Refuge, RefugeApproach } from './types';
 import { ticks, type Vec2 } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
 import { walkNpc, npcStep } from '../locomotion/walk';
@@ -78,8 +78,6 @@ export class Outbreak {
   readonly stats = { bites: 0, turned: 0, killed: 0, escaped: 0, rescued: 0 };
   /** Tick of the first living infected in the level; -1 before the accident. */
   started = -1;
-  /** Optional dynamic line-of-sight blockers (gates, car-wash curtain) registered by lane C/F. */
-  blockers: LosBlockerRegistry | null = null;
   readonly refuges: Refuge[];
   readonly refugeApproaches = new Map<string, RefugeApproach>();
   readonly exitRefuges = new Set<string>();
@@ -521,8 +519,8 @@ export class Outbreak {
     this.state(e, 'alarmed', c.panic!.startleTicks);
   }
   private sees(a: Vec2, b: Vec2, ignoreId: number): boolean {
-    // Gates, fences and the car-wash curtain (lane C/F registry) block pedestrian sight too.
-    const los = this.blockers ?? this.world.systems.infected?.humanPerception?.los;
+    // Gates and the car-wash curtain block pedestrian sight too.
+    const los = this.world.systems.infected?.hearing.los;
     if (los && !los.clear(a, b)) return false;
     return this.world.systems.combat?.query.visible(a, b, ignoreId) ?? true;
   }

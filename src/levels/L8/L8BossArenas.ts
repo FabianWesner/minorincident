@@ -245,7 +245,15 @@ export class L8BossArenas {
       .map(id => w.entities.get(id))
       .find((v): v is EntitySnapshot => !!v?.infected && v.health.current > 0 && v.id !== targetId);
     const m = arenaBoss(mate);
-    if (!mate || !m || mate.infected!.specialAttack || m.hunt || mate.infected!.grabUntil > w.tick || w.tick < (bossDetails(mate).retaliateAt ?? 0)) return;
+    if (
+      !mate ||
+      !m ||
+      mate.infected!.specialAttack ||
+      m.hunt ||
+      mate.infected!.grabUntil > w.tick ||
+      w.tick < (bossDetails(mate).retaliateAt ?? 0)
+    )
+      return;
     editBossDetails(mate).retaliateAt = w.tick + 300;
     hunt(this, mate, true);
     arenaBoss(mate)!.hunt!.mate = true;

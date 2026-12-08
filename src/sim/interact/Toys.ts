@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../core/maths';
 import { campaignTuning } from '../../data/campaignTuning';
 import { inside } from '../../content/districts/validate';
-import type { LosBlocker, LosBlockerRegistry, LosShape } from '../outbreak/types';
+import type { LosBlockerRegistry, LosShape } from '../outbreak/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { dHypot, dSin } from '../../core/deterministicMath';
@@ -21,60 +21,11 @@ export interface ToyState {
   progress: number;
   pushing: boolean;
 }
-const cross = (a: Vec2, b: Vec2, c: Vec2) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
-const segments = (a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean =>
-  cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0;
 const insidePolygon = (p: Vec2, pts: readonly Vec2[]) =>
   inside(
     [p.x, p.z],
     pts.map(q => [q.x, q.z] as [number, number]),
   );
-/** Segment versus shape test shared by the LOS registry. */
-function blocked(shape: LosShape, a: Vec2, b: Vec2): boolean {
-  if (shape.kind === 'aabb') {
-    const { min, max } = shape;
-    let t0 = 0,
-      t1 = 1;
-    for (const [lo, hi, p, d] of [
-      [min.x, max.x, a.x, b.x - a.x],
-      [min.z, max.z, a.z, b.z - a.z],
-    ] as const) {
-      if (Math.abs(d) < 1e-9) {
-        if (p < lo || p > hi) return false;
-        continue;
-      }
-      let s = (lo - p) / d,
-        e = (hi - p) / d;
-      if (s > e) [s, e] = [e, s];
-      t0 = Math.max(t0, s);
-      t1 = Math.min(t1, e);
-      if (t0 > t1) return false;
-    }
-    return true;
-  }
-  const pts = shape.points;
-  if (insidePolygon(a, pts) || insidePolygon(b, pts)) return true;
-  for (let i = 0; i < pts.length; i++) if (segments(a, b, pts[i], pts[(i + 1) % pts.length])) return true;
-  return false;
-}
-/** Dynamic and static line-of-sight blockers (lane C reads `clear`; gates and the car-wash curtain toggle theirs). */
-export class LosRegistry implements LosBlockerRegistry {
-  private readonly items = new Map<string, LosBlocker>();
-  register(blocker: LosBlocker): void {
-    this.items.set(blocker.id, blocker);
-  }
-  setActive(id: string, active: boolean): void {
-    const b = this.items.get(id);
-    if (b) b.active = active;
-  }
-  get(id: string): LosBlocker | undefined {
-    return this.items.get(id);
-  }
-  clear(a: Vec2, b: Vec2): boolean {
-    for (const item of this.items.values()) if (item.active && blocked(item.shape, a, b)) return false;
-    return true;
-  }
-}
 const ALARM_RING_M = 3.2,
   ALARM_KICK_M = 3.6,
   GATE_HALF = 0.9,
@@ -92,7 +43,10 @@ const aabb = (x: number, z: number, hx: number, hz: number): LosShape => ({
  * prompt, instant `E` / stand-to-interact flow and the removable collider/nav occupancy are reused) plus derived state.
  */
 export class Toys {
-  readonly los = new LosRegistry();
+  /** The one sight registry: infected and pedestrians read it, gates and the car-wash curtain toggle their entries. */
+  private get los(): LosBlockerRegistry {
+    return this.world.systems.infected!.hearing.los;
+  }
   readonly gateIds: number[] = [];
   readonly dumpsterIds: number[] = [];
   readonly alarmIds: number[] = [];
