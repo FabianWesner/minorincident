@@ -197,6 +197,11 @@ function l8Yards(layout: DistrictLayout, add: ReturnType<typeof l8Adder>): void 
     add(`l8-primate-fence-${i}`, 'prop.crowd-fence', x, z, [1, 2.4, 1], yaw);
     layout.placements.at(-1)!.fixed = true;
   }
+  // The flamingo pen's side fences stop 1.1 m short of its south fence; without these corners she could walk into the shut pen.
+  for (const x of [-14, 14]) {
+    add(`l8-flamingo-corner-${x < 0 ? 'west' : 'east'}`, 'prop.crowd-fence', x, -45.43, [0.48, 2.4, 1], Math.PI / 2);
+    layout.placements.at(-1)!.fixed = true;
+  }
   add('l8-primate-climbing-tree', 'prop.tree.dead', primateClimbTree.x, primateClimbTree.z, [0.65, 0.7, 0.65]);
   const wall = worldAssets['prop.cure-garden-wall'].dimensions;
   add('l8-yard-north-wall', 'prop.cure-garden-wall', 88, 46, [8 / wall.x, 3 / wall.y, 0.5 / wall.z], 0, {

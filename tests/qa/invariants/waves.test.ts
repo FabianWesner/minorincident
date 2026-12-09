@@ -286,7 +286,10 @@ for (const tier of ['high', 'low'] as const)
           entry.closedAt = 0;
         }
         const before = w.systems.missions!.state.l6!.spawnLog.length;
+        // The shelter breaches come through watched doors once their announcement is 1.5 s old; this one is measured at that moment.
+        state.breach1At = state.breach2At = w.tick - 90;
         c.spawn(count, doors, wave);
+        state.breach1At = state.breach2At = Infinity;
         const ids = w.systems.missions!.state.l6!.spawnLog.slice(before).map(q => q.id);
         if (wave === 4) {
           // Q-327: admission beside the platform is insufficient. Put the courier
@@ -471,7 +474,6 @@ for (const tier of ['high', 'low'] as const)
         }, 0);
         const arrivals = c.state.arrivals.filter(a => packs.includes(a.group)),
           ids = arrivals.map(a => a.id);
-        const home = i === 0 ? l7Encounters.horde : l7Encounters.streets[i - 1];
         // These groups are authored idle at their destination: verify the admitted poses are in that area.
         // The second final Alpha now guards the eastern flank rather than the horde centre.
         const finalAlphaSpots = [
@@ -485,9 +487,8 @@ for (const tier of ['high', 'low'] as const)
         const atGoal = arrivals.filter(a =>
           i === 0 && a.alpha
             ? Math.min(...finalAlphaSpots.map(p => Math.hypot(a.x - p.x, a.z - p.z))) <= 6
-            : a.group >= l7Encounters.firstStreetGroup + 4
-              ? poses.get(a.group)!.some(p => Math.hypot(a.x - p.x, a.z - p.z) <= 20)
-              : Math.hypot(a.x - home.x, a.z - home.z) <= 20,
+            : // The rim slots of a full group lie just outside its 20 m circle; its authored poses are the goal area.
+              poses.get(a.group)!.some(p => Math.hypot(a.x - p.x, a.z - p.z) <= 20),
         ).length;
         // Ledger entries are the actual admitted director arrivals; not the requested count.
         receipt[`L7/cohort-${cohort}`] = { authored: expected, spawned: ids.length, admitted: ids.length, reached: atGoal };
@@ -517,6 +518,8 @@ for (const tier of ['high', 'low'] as const)
         w,
         initial.map(a => a.id),
         (id, x, z) => {
+          // One runner of the north cohort has its own story target: the escaped animal.
+          if (id === c.state.animalInterceptionId) return true;
           const door = gates[initial.find(a => a.id === id)!.outlet];
           return Math.hypot(x - door.x, z - door.z) < 12;
         },
@@ -524,7 +527,7 @@ for (const tier of ['high', 'low'] as const)
       );
       for (let gate = 0; gate < gates.length; gate++) {
         const ids = initial.filter(a => a.outlet === gate).map(a => a.id);
-        record(`L8/gate-breach-${gate}`, tier === 'low' ? 3 : 6, ids, w, {
+        record(`L8/gate-breach-${gate}`, 6, ids, w, {
           admitted: ids.filter(id => firstMovement.admittedIds.includes(id)).length,
           reached: ids.filter(id => firstMovement.reachedIds.includes(id)).length,
         });
@@ -542,10 +545,16 @@ for (const tier of ['high', 'low'] as const)
       for (const region of regions) {
         for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
         const p = w.entities.get(1)!;
-        Object.assign(p.transform, region.at);
-        w.spatial.set(1, p.transform.x, p.transform.z);
-        w.physics.playerBody!.setTranslation(p.transform, true);
-        w.physics.playerBody!.setNextKinematicTranslation(p.transform);
+        // The mission returns a courier who leaves the arrival early; each region is measured with her standing in it.
+        const stand = () => {
+          Object.assign(p.transform, region.at);
+          w.spatial.set(1, p.transform.x, p.transform.z);
+          w.physics.playerBody!.setTranslation(p.transform, true);
+          w.physics.playerBody!.setNextKinematicTranslation(p.transform);
+        };
+        stand();
+        c.state.legWaves = 0;
+        c.state.legRetryAt = 0;
         const before = c.state.arrivals.length;
         c.update();
         const cohort = c.state.arrivals
@@ -553,8 +562,8 @@ for (const tier of ['high', 'low'] as const)
           .filter(a => a.outlet === region.gate)
           .map(a => a.id);
         // After the seal the cohort hunts the courier from an out-of-view fence entry in her own cell.
-        const movement = reach(w, cohort, (_id, x, z) => Math.hypot(x - region.at.x, z - region.at.z) < 30, routeFrames, undefined, true);
-        record(`L8/region-${region.name}-gate-${region.gate}`, tier === 'low' ? 3 : 4, cohort, w, {
+        const movement = reach(w, cohort, (_id, x, z) => Math.hypot(x - region.at.x, z - region.at.z) < 30, routeFrames, stand, true);
+        record(`L8/region-${region.name}-gate-${region.gate}`, 4, cohort, w, {
           admitted: movement.admitted,
           reached: movement.reached,
         });

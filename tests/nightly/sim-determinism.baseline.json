@@ -1,5 +1,5 @@
 {
-  "source": "Linux x86-64 Node 26; s44 final3 exact per-tick traces",
+  "source": "Linux x86-64 Node 26; exact per-tick traces of 95305f57, identical on the Mac (2026-12-08)",
   "runs": [
     {
       "level": "L8",
@@ -8,7 +8,7 @@
       "policy": "complete",
       "ticks": 7200,
       "samples": 7200,
-      "sha256": "6d079765407cb433d9ab900a7dd9911284a0c40030cf6df61183c5da62bc21c3"
+      "sha256": "52c97c75f64ff0bd6b2e152cb7de62b415adbfe1a7e98629278130f7068019a1"
     },
     {
       "level": "L1",
@@ -17,7 +17,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "111315ee0840cbe649c2b0dadb8d08e78b24f28972464141d945cb1e7f3a9ea2"
+      "sha256": "e484b42c83a40754a2116c9185f205b64b9bec66ca978370d4ce4d83e03a9691"
     },
     {
       "level": "L4",
@@ -26,7 +26,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "89d406ae70db7e13d0a7a31425273a18f6e0c35b0c64b775e5c76c6ee0a63e29"
+      "sha256": "9e0aacb922bc57e2ed5d074fa27c0a08a1b627d6f71aa55e756839e678ac6b3c"
     },
     {
       "level": "L9",
@@ -35,7 +35,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "d8aaf1bcbaf4d7faaf4fd9fd3a540a5ecdb95a522b66acab4febc5ef41393298"
+      "sha256": "26a67e778de39b4f3383a408c234655877a8a634b28a66e8eb2fc7114874c110"
     },
     {
       "level": "L10",
@@ -44,7 +44,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "40606c9dd67f0d5fe52048728d21ff7831455c9e19ac7f83178d7d8010fdd191"
+      "sha256": "c41e0c9db98e8adf4df9de24bf00b8c904e01af16e7756a779524d7144b3c22b"
     }
   ]
 }

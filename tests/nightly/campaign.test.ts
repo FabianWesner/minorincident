@@ -29,7 +29,11 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
         // Match Game's completion callback, including the exact zoo APC payload.
         if (level === 'L6') {
           const held = world.entities.get(1)!.weapons!;
-          expect({ LEFT: held.LEFT.rack.map(s => s.id), RIGHT: held.RIGHT.rack.map(s => s.id) }).toEqual(racks);
+          // Every level starts with its fixed set (PO 2026-11-19), so the order may differ from the rack handed over.
+          expect({ LEFT: held.LEFT.rack.map(s => s.id).sort(), RIGHT: held.RIGHT.rack.map(s => s.id).sort() }).toEqual({
+            LEFT: [...racks.LEFT].sort(),
+            RIGHT: [...racks.RIGHT].sort(),
+          });
           expect(survivors).toEqual(save.survivors);
           const roster = world.systems.missions!.state.l6!.survivors;
           expect(roster.slice(0, save.stationOccupants!.length).map(e => e.id)).toEqual(save.stationOccupants!.map(e => e.id));
@@ -37,7 +41,9 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
         }
         if (level === 'L7') expect(l7EncountersOf(world)!.state.roster.map(r => r.id)).toEqual(arrivingSurvivors(save)!.map(e => e.id));
         if (level === 'L8') {
-          expect(l8Of(world.systems.missions!)!.state.roster).toEqual(arrivingSurvivors(save)!.map(e => e.id));
+          // Soldiers and residents join on the way; everybody who arrived stays on the roster.
+          const arrived = arrivingSurvivors(save)!.map(e => e.id);
+          expect(l8Of(world.systems.missions!)!.state.roster.slice(0, arrived.length)).toEqual(arrived);
           save.transport = l8Of(world.systems.missions!)!.transferOrNull() ?? undefined;
         }
         if (level === 'L9') {
@@ -110,7 +116,9 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
     }
     expect(reports).toHaveLength(10);
     expect(save.crossingHandover?.applied).toBe(true);
-    expect(save.crossingHandover?.lostWeapons).toContain('weapon.rocket-launcher');
+    // PO 2026-11-19: the launcher already stays in the L8 armory; the crossing loses the rest.
+    expect(save.crossingHandover?.lostWeapons).toContain('weapon.assault-rifle');
+    expect(save.crossingHandover?.lostWeapons).not.toContain('weapon.rocket-launcher');
     expect(save.transport).toBeUndefined();
     expect(save.completedThrough).toBe('L10');
     expect(nextLevel('L10')).toBeUndefined();
@@ -138,4 +146,5 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
     mkdirSync('test-results/nightly', { recursive: true });
     writeFileSync(out, JSON.stringify({ seed: 1, reports, save }, null, 2) + '\n');
   }
-}, 1_800_000);
+  // About 25 minutes on the Mac, up to 50 on a runner whose second slot is busy.
+}, 4_500_000);

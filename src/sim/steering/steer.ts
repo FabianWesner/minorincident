@@ -129,8 +129,17 @@ export function steer(world: SimWorld, e: EntitySnapshot, route: RouteState, gx:
     restartStall(route, p, tick);
     return 'arrived';
   }
-  const picked = escaping ? pickWaypoint(world, e, route, { ...o, flow: undefined, detour: undefined }) : pickWaypoint(world, e, route, o);
-  if (picked !== 'ok') return picked;
+  // A walk-out is a checked straight leg at the walk-out radius. Where the full body has no cell to start a route from, planning
+  // it again would find the same walk-out every tick and never take a step.
+  if (escaping && o.nav.startCell(p, o.radius) < 0) {
+    waypoint.x = gx;
+    waypoint.z = gz;
+  } else {
+    const picked = escaping
+      ? pickWaypoint(world, e, route, { ...o, flow: undefined, detour: undefined })
+      : pickWaypoint(world, e, route, o);
+    if (picked !== 'ok') return picked;
+  }
   let direct = waypoint.x === gx && waypoint.z === gz;
   if (!escaping && o.detour) {
     const side = o.detour(waypoint.x, waypoint.z);
@@ -368,7 +377,9 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
   if (!trail) {
     // A small explored component is a pocket, as for the crowd (`solveQueued`): walk out of it.
     const failed = routeSearches.get(route)?.search;
-    return !waiting && failed?.state === 'failed' && failed.size < pocketCells ? escapeFrom(world, e, route, o, 'no-route', failed) : 'no-route';
+    return !waiting && failed?.state === 'failed' && failed.size < pocketCells
+      ? escapeFrom(world, e, route, o, 'no-route', failed)
+      : 'no-route';
   }
   waypoint.x = trail.x;
   waypoint.z = trail.z;

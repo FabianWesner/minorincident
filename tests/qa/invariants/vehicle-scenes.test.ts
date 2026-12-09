@@ -42,8 +42,13 @@ test('4 vehicles: all level start poses, L8 evacuation vehicles and L9 scripted 
         const installed = prop && [{ min: prop.center.map((v, i) => v - prop.half[i]), max: prop.center.map((v, i) => v + prop.half[i]) }];
         const boxes =
           installed ??
-          authored?.boxes ??
-          (def ? [{ min: [-def.length / 2, -0.3, -def.width / 2], max: [def.length / 2, 0.3, def.width / 2] }] : []);
+          (authored?.boxes.length ? authored.boxes : undefined) ??
+          (def
+            ? [{ min: [-def.length / 2, -0.3, -def.width / 2], max: [def.length / 2, 0.3, def.width / 2] }]
+            : // A two-wheeler has no authored hull: its frame is 1.7 m long and solid as circles along it (Bicycle).
+              e.kind === 'bicycle'
+              ? [{ min: [-0.85, -0.3, -0.25], max: [0.85, 0.3, 0.25] }]
+              : []);
         expect(boxes.length, `${level}/${label}: vehicle hull must be available`).toBeGreaterThan(0);
         poses[level] = (poses[level] ?? 0) + 1;
         for (const b of boxes) {

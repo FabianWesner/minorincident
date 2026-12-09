@@ -224,7 +224,7 @@ export const l8ConnectorGates = [
 export const l8PlazaCell = { x0: -13, z0: -11, x1: 13, z1: 7 } as const;
 
 export interface L8GateContext {
-  arenas: readonly { id: L8BossId; phase: number; armed?: boolean }[];
+  arenas: readonly { id: L8BossId; phase: number; armed?: boolean; shut?: boolean }[];
   sealed: boolean;
   followers?: readonly { x: number; z: number }[];
 }
@@ -247,7 +247,9 @@ export function l8GateClosed(key: string, ctx: L8GateContext): boolean {
       // seal the cleared pen on both ends. The return door stays open until then.
       (arena.phase === 3 && (!!ctx.arenas[index + 1]?.armed || ctx.arenas[index + 1]?.phase === 3))
     );
-  // Keep a completed section's exit open until the whole party is through the next entry gate.
+  // Keep a completed section's exit open until the whole party is through the next entry gate. Once shut it stays shut: the
+  // pen has no other way out, so somebody passing its gate must not lead the group back in.
+  if (arena.shut) return true;
   const next = ctx.arenas[index + 1];
   if (arena.phase === 3 && next?.phase && (next.phase === 3 || next.armed)) {
     const stage = l8Route.find(route => route.id === id)!,

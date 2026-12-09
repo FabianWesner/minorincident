@@ -309,7 +309,7 @@ function l10Roadside(layout: DistrictLayout, kit: ReturnType<typeof l10Kit>): vo
   place('l10-setpiece-overpass-throwable-south', 'prop.crates', 3336, 55, [0.8, 0.5, 0.6], 0.1);
   // Triage fencing reads as a final roadblock while the central lane stays passable.
   roadside('hospital-fence-west', 'prop.cure-mil-fence', 3502, 86, [2.7, 1.2, 0.2], Math.PI / 2);
-  roadside('hospital-fence-east', 'prop.cure-mil-fence', 3502, 104, [2.7, 1.2, 0.2], Math.PI / 2);
+  roadside('hospital-fence-east', 'prop.cure-mil-fence', 3503, 104, [2.7, 1.2, 0.2], Math.PI / 2);
   roadside('medic-recorder', 'util.radio', 3492, 91, [0.3, 0.15, 0.2]);
   layout.lightGroups.push({ id: 'l10-complex-searchlight', offAt: 6 });
   const beacon = roadside('complex-searchlight', 'prop.light-tower', 3825, -60, [1.2, 9, 1.2], Math.PI, [1.2, 4, 1.2]);

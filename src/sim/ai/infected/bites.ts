@@ -5,6 +5,7 @@
 import { isCorgi, storyProtected } from '../../targeting/storyProtection';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanTarget } from '../../outbreak/types';
+import { grabGraceActive } from '../../npc/grabGrace';
 import { WorldHumans } from '../Perception';
 import type { HumanBrain } from '../Search';
 import { combatHeightReachable } from '../../targeting/height';
@@ -20,6 +21,8 @@ export type BitesContext = Pick<InfectedSystem, 'contactDamage' | 'hooks' | 'hum
 export function startBite(sys: BitesContext, e: EntitySnapshot, b: InfectedState, brain: HumanBrain, target: HumanTarget): void {
   const tick = sys.world.tick,
     victim = sys.world.entities.get(target.id);
+  // A fighter catching up after a grab stays a target and can be hurt; only a new hold may not start.
+  if (victim?.civilian?.ally?.follow?.breakFree && grabGraceActive(sys.world, victim)) return;
   brain.mode = 'bite';
   b.state = 'bite';
   brain.biteTargetId = target.id;

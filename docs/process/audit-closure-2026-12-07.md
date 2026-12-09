@@ -171,3 +171,20 @@ The first closing statement came too early: following up the failing rows found 
 Failing machine rows: G-13 (tail of the L8 line, Dale in L5), L3-06, L4-07, L5-05, L5-08 and L6-07. The PO decided on 2026-12-08: L5-05, L3-06 and the L5 pace by the mean of ten runs, lower L6-07 targets, L4-07 tuned in the level.
 
 **No audit row is open.** The remaining rows are level tuning with a decision for each, except the L8 line, which is on the game list.
+
+## Final check before the release (2026-12-08/09)
+
+The nightly tests had not been run in full during the cleanup. Running them found 14 failures, triaged against the version of 2026-12-01 (1328304a). Fixed in the game:
+
+| Defect | Cause | Fix |
+|---|---|---|
+| All levels: an infected could stand still for good after leaving a pocket | the escape step waited for a start cell at full body width | it walks the checked way out (`src/sim/steering/steer.ts`) |
+| All levels: wide infected stalled on the narrow fallback grid | it kept that grid after stalling | back to its own grid at once (`src/sim/ai/infected/routing.ts`) |
+| Two registries for what blocks sight | `Toys` and `Outbreak` each kept a list | one, `systems.infected.hearing.los` |
+| L8: way around the flamingo pen; a cleared pen could shut the player in | missing corner fences; two gate rules | fences added; one `gateContext()` for barriers and views |
+| L9: the Mega Alpha jumped 4 m when leaving the wreck; late evacuees missed the trucks | the wreck pushed it; walkers not driven in the bridge ending | attached to the wreck until its leap; walkers driven to the end |
+| L10: 4 of 10 final attackers wandered off | the charge gave them no target position | `charge()` sets it |
+
+Verified on 2bf3af72: suite 541 passed, L1 to credits in one piece, simulation identical on Linux and Mac, all ten levels measured. The status sheet carries that revision; 617a9919 only corrects the threat audit's wave size for L6 service doors (one infected each, L6-06) and renews the fingerprints.
+
+Machine rows that fail: G-13 (tail of the L8 line), L3-06 (an officer follows at up to 6.7 m, limit 6) and L4-07 (short paths). L5-05, L5-08 and L6-07 no longer fail. Three nightly art checks fail with the same entries as on 2026-12-01 (LOD fidelity 60, asset inventory 14, placement against solids 9). All of these are on the game list.

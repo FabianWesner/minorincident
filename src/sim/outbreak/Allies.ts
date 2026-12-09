@@ -1,4 +1,5 @@
 import { Rng } from '../../core/Rng';
+import { strandedByGrab } from '../npc/grabGrace';
 import { civicAllies } from '../../data/allyRoster';
 import { armedCivilians } from '../../data/allyRoster';
 import { policeTargetInView, policeShotRangeM } from '../../data/cameraFraming';
@@ -303,7 +304,7 @@ function allyStaysCalm(t: AllyTick): boolean | undefined {
 
 /** The squad follow state; regroups (ending the tick with a boolean) when the fighter falls behind its leader. */
 function allyFollowState(t: AllyTick): AllyFollow | boolean {
-  const { world, e, a, tick, ai, finishable, defence, heard, visible, policeCanEngage } = t;
+  const { world, e, c, a, tick, ai, finishable, defence, heard, visible, policeCanEngage } = t;
   const leader = a.follow ? world.entities.get(a.follow.targetId) : undefined,
     follower = !!a.follow && !!leader && leader.health.current > 0;
   const leaderSpeed = dHypot(leader?.survivor?.velocity.x ?? 0, leader?.survivor?.velocity.z ?? 0);
@@ -314,6 +315,13 @@ function allyFollowState(t: AllyTick): AllyFollow | boolean {
   // Breakout (the first seconds after the fallback call): the squad gets out with the player instead of holding the yard.
   // Moving beyond the follow leash ends even an existing fight: the squad catches up through shared E08 navigation.
   const breakout = follower && (a.follow!.breakoutUntil ?? 0) > tick;
+  // A fighter stranded by a grab spends the grace catching up; near the leader the fight goes on.
+  if (follower && tick < (c.panic?.graceUntil ?? 0) && strandedByGrab(world, e)) {
+    a.targetId = 0;
+    a.strikeAt = 0;
+    a.baton = false;
+    return regroup(world, e, leader!.transform);
+  }
   // Engaged fighters already scan their targets below; only idle fighters and
   // followers considering regrouping consume the separate close-threat result.
   const closeThreat =

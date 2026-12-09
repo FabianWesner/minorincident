@@ -179,6 +179,8 @@ export interface AllyState {
     maxM: number;
     engageM: number;
     leashM: number;
+    /** A fighter who breaks a grab farther than `beyondM` from the leader cannot be held again for `graceS` and catches up. */
+    breakFree?: { graceS: number; beyondM: number };
     moveMs: number;
     breakoutUntil?: number;
     spacingAt?: number;

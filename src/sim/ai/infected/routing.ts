@@ -173,6 +173,7 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
   const wide = !!sys.wideNav && nav === sys.wideNav;
   const breachApproach = authoredRoute && !!infectedTraits(e.archetype)?.alpha;
   const wideWindow = wide && (breachApproach || dHypot(at.x - courier.x, at.z - courier.z) < 2);
+  const fallback = !wide && tick < (b.wideFallbackUntil ?? 0);
   const roar =
     b.roar && tick < b.roar.until ? (b.roar.speedUntil === undefined || tick < b.roar.speedUntil ? (b.roar.speedScale ?? 1.25) : 1) : 1;
   const result = steer(world, e, b, at.x, at.z, {
@@ -186,7 +187,7 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     grid: sys.navigation.district(e.transform),
     flow: !wide && !heightGoal && seekUsesFlow(sys, e, at, goal) ? 'only' : undefined,
     solve: { lane: wide ? 'wide' : 'crowd', goalRadius, nearest: wide },
-    stall: wideWindow ? { ...wideStall, reachM: radius + 1.5 } : undefined,
+    stall: wideWindow || fallback ? { ...wideStall, reachM: radius + 1.5 } : undefined,
     unstick: { radius: radius * 0.6 },
     move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, tick, radius, specialSpeed !== undefined),
   });
@@ -195,6 +196,9 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
   if ((result === 'stuck' && wideWindow) || (result === 'no-route' && wide)) {
     delete b.escape;
     b.wideFallbackUntil = tick + 600;
+  } else if (result === 'stuck' && fallback) {
+    // The narrow route leads through a gap this body does not fit: back to the wide grid at once.
+    delete b.wideFallbackUntil;
   }
 }
 

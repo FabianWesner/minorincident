@@ -486,6 +486,7 @@ export class LevelThreeCollapse {
         maxM: f.maxFollowM,
         engageM: f.engageM,
         leashM: f.leashM,
+        breakFree: { ...f.breakFree },
         moveMs: f.moveMs - slot * f.slowerMs,
         breakoutUntil: tick + ticks(f.breakoutS),
       };

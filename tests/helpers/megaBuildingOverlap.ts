@@ -2,6 +2,7 @@ import { bindL10LabFixture } from '../../src/levels/L10/labFixtures';
 import { l10PursuitOf } from '../../src/levels/L10/services';
 import { expect } from 'vitest';
 import { emptyInput } from '../../src/core/InputFrame';
+import type { CoverWall } from '../../src/sim/combat/HitQuery';
 import { curePursuitRoute } from '../../src/levels/L10/district';
 import { boxContact } from '../../src/sim/world/SolidGeometry';
 import { megaAlpha } from '../../src/levels/L10/mega/constants';
@@ -23,6 +24,8 @@ async function detour(wall: boolean): Promise<{ ticks: number; path: number; sid
     if (wall) {
       const box = { x: 0, z: 0, y: 1, halfX: 1, halfZ: 4, halfY: 1 };
       world.solids.setBarrier('mega-test-house', box);
+      // A house blocks sight as well as walking; otherwise the Mega attacks through it instead of going round.
+      (world.systems.combat!.query.walls as CoverWall[]).push(box);
       world.events.emit({ type: 'world.blocker.changed', tick: world.tick, id: 987656, blocked: true, wall: box });
     }
     bindL10LabFixture(world);
@@ -277,10 +280,13 @@ export async function megaBuildingOverlap(): Promise<void> {
             const mega = id ? world.entities.get(id) : undefined;
             if (!mega || ((mega.hidden || mega.infected?.hidden) && !world.systems.infected!.director.inFrame(mega.transform))) return;
             samples++;
-            if (previous?.id === mega.id && previous.tick === world.tick - 1) {
+            // A courier death after the Mega's puts the whole scene back to the checkpoint: not a step it walked.
+            if (level === 'L10' && l10PursuitOf(world)?.state.mode === 'dead') previous = undefined;
+            else if (previous?.id === mega.id && previous.tick === world.tick - 1) {
               maxStep = Math.max(maxStep, Math.hypot(mega.transform.x - previous.x, mega.transform.z - previous.z));
             }
-            previous = { id: mega.id, tick: world.tick, x: mega.transform.x, z: mega.transform.z };
+            if (level !== 'L10' || l10PursuitOf(world)?.state.mode !== 'dead')
+              previous = { id: mega.id, tick: world.tick, x: mega.transform.x, z: mega.transform.z };
             for (const building of buildings.get(`${Math.floor(mega.transform.x / 16)},${Math.floor(mega.transform.z / 16)}`) ?? []) {
               const p = mega.transform,
                 box = building.box;

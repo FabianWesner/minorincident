@@ -91,6 +91,12 @@ export class Walker {
               0.2,
             )
           : source.forPlayer(0.35).withClearance(0.35);
+        // A loose prop that was thrown or knocked into a passage slides ahead of the courier, so it does not close the way.
+        for (const item of world.systems.props?.items ?? []) {
+          const wall = world.systems.props!.navWalls.get(item.entityId);
+          const moved = dHypot(item.pose.p[0] - item.home.p[0], item.pose.p[2] - item.home.p[2]) > 1;
+          if (wall && moved && !item.fixed && !item.braced && item.metadata.class !== 'heavy') grid.setBlocker(item.entityId, wall, false);
+        }
         // A square around a round corpse falsely sealed the narrow return
         // beside the platform. Short inscribed strips follow its real disc.
         for (const body of bodies) {

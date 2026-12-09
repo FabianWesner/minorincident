@@ -38,8 +38,9 @@ export const verdictPolicy: VerdictPolicy = {
       // needs several runs (G-13). Arrivals, reach and stuck chasers are judged here.
       for (const row of l6EarlyClose?.observation?.phases ?? [])
         passiveFlags.push(...row.flags.filter(flag => !flag.startsWith('SLOW_FOLLOWER')).map(flag => `early-close/${row.key}:${flag}`));
+      // A service door sends exactly one infected (L6-06), so an announced group smaller than the G-22 minimum is judged by its own size.
       for (const wave of l6EarlyClose?.observation?.waves ?? [])
-        if (evaluateCohort(wave).countPass === false) passiveFlags.push(`early-close/wave/${wave.key}:WAVE_FEWER_THAN_THREE_COHORT_MEMBERS`);
+        if (evaluateCohort(wave).countPass === false && wave.spawned < (wave.expected ?? Infinity)) passiveFlags.push(`early-close/wave/${wave.key}:WAVE_FEWER_THAN_THREE_COHORT_MEMBERS`);
     }
 
     return { l6EarlyClose };
