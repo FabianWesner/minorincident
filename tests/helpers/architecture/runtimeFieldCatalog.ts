@@ -57,6 +57,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Physical threshold multiplier used in the shared height comparison for barricade bracing; L4 and L6 tune the geometry of their distinct structures.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.speed':
     'Travel speed the follower strategy supplies to the shared steering and arrival calculation.',
+  'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.waypointBrake':
+    'Distance before a routed waypoint where the shared walk starts braking the follower.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.flowFromM':
     "Route distance beyond which the shared follower controller uses the strategy's flow field.",
   'src/presentation/levelPresentation.ts:SurvivorPanel.cue.z':
