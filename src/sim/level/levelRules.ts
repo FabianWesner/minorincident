@@ -124,6 +124,8 @@ export interface LevelRules {
       readonly leadBaseM: number;
       readonly leadDivisor: number;
       readonly leadMaxM: number;
+      /** Pace multiplier of a calm officer at or beyond the outer edge of the follow band. */
+      readonly catchUpScale: number;
     };
     /** Extra distance (m) beyond the follow band that ends a remote fight while the leader moves. */
     readonly regroupBeyondMaxM: number;
@@ -205,7 +207,6 @@ export interface LevelRules {
     /** Checkpoint-specific retry clear radius, pursuit radius and delay. Missing entries use the ordinary retry values. */
     readonly mercy: Readonly<Record<string, { readonly clearM: number; readonly pursueM: number; readonly delayS: number }>>;
   };
-
 }
 
 export const defaultLevelRules: LevelRules = {
@@ -252,7 +253,7 @@ export const defaultLevelRules: LevelRules = {
   },
   allies: {
     restingDeck: null,
-    squadPace: { sidestepScale: 0.6, regroupScale: 0.9, leadBaseM: 0, leadDivisor: 12, leadMaxM: 0 },
+    squadPace: { sidestepScale: 0.6, regroupScale: 0.9, leadBaseM: 0, leadDivisor: 12, leadMaxM: 0, catchUpScale: 1 },
     regroupBeyondMaxM: Infinity,
     civilianGuardM: Infinity,
     leaderRunFromMs: Infinity,

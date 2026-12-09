@@ -26,7 +26,7 @@ export interface FollowerCatchUpStrategy {
   speed(world: SimWorld, e: EntitySnapshot, previous: { x: number; z: number }, baseMs: number, perceivedMs: number): number;
 }
 
-/** @levelStrategy Which following bodies route round corners, and their requested travel pace. */
+/** @levelStrategy Which following bodies route round corners (and how late they brake for one), and their requested travel pace. */
 export interface FollowerTravelStrategy {
   plan(
     world: SimWorld,
@@ -34,7 +34,7 @@ export interface FollowerTravelStrategy {
     goal: { x: number; z: number },
     speed: number,
     stop: number,
-  ): { routed: boolean; speed: number; flowFromM?: number };
+  ): { routed: boolean; speed: number; flowFromM?: number; waypointBrake?: number };
 }
 
 /** Travel routed followers that are companions; levels share the implementation by function identity. */
