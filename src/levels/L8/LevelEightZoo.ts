@@ -161,14 +161,15 @@ export const perimeterGates = [
   { x: 116, z: 80, halfX: 0.4, halfZ: 2.7, spawn: { x: 126.8, z: 80 } },
 ];
 /** The breached party's walked trail (FollowPlan formation; level8Rules.followers.trail records a point every 0.5 m):
- * three columns 1.2 m apart from 2.3 m back. */
+ * Three columns 1.2 m apart, with a uniform 0.9 m row pitch from 2.3 m back.
+ * Loose offsets on compressed rows put targets inside body contact at cage turns. */
 const l8Trail = {
   firstM: 2.3,
   rowM: 1.2,
   sideM: 1.2,
-  natural: true,
-  compressAfterRows: 3,
-  compressM: 0.45,
+  natural: false,
+  compressAfterRows: 0,
+  compressM: 0.3,
 };
 /** The zoo's one escort pace: 4.8 m/s plus 0.6 per metre beyond 2 m of the slot, at most 6.4; near a moving courier at most
  * 1.12x her pace (1.2x beyond 5 m) so nearby evacuees walk with her instead of sprinting into their slots. */
@@ -653,17 +654,17 @@ export class LevelEightZoo {
       mode: 'formation',
       ...common,
       // While the courier walks, the breached group walks her trail: a rigid formation swung its rear rows round every
-      // bend of the zoo's gated lanes faster than she walked. Rows past the fourth sit closer, so even a full roster
-      // regroups during real stops; the formation sits 0.9 m closer to her, and a resident recruited off the route
-      // catches the moving party on a short slot before taking its tail slot.
+      // bend of the zoo's gated lanes faster than she walked. Uniform rows retain body clearance through the turns.
+      // Regroup outside the full line's span so rear followers do not alternate between their tail slot and the
+      // courier's shoulder. The formation sits 0.9 m closer to her.
       formation: this.breached
         ? {
             trail: { ...l8Trail, active: dHypot(p.survivor!.velocity.x, p.survivor!.velocity.z) > 0.8 },
-            natural: true,
-            compressAfterRows: 3,
-            compressM: 0.45,
+            natural: false,
+            compressAfterRows: 0,
+            compressM: 0.3,
             forwardM: 0.9,
-            regroup: { beyondM: 10, backM: 2.5, sideM: 1.1 },
+            regroup: { beyondM: 14, backM: 2.5, sideM: 1.1 },
             blocked: 'courier',
             reachM: 0,
             startM: 0.3,
