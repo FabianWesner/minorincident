@@ -83,11 +83,11 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
         : leader.transform.yaw;
     // The closer rest slots fix the 3–6 m calm-follow band. During a fight
     // retain the prior depth so officers do not move into the infected line.
-    // With calmGapRow the calm second row walks in the gap between the first row instead of its lanes.
+    // The calm second row takes its depth and lane from the level's squad pace (a level can walk it in the first row's gaps).
     const row = Math.floor((f.slot % 6) / 2),
-      gapRow = calm && pace.calmGapRow && row === 1,
-      behind = gapRow ? 3.9 : calm ? 3.8 + row * 0.6 : 4 + row,
-      lane = gapRow ? 0.7 : 1.8;
+      secondRow = calm && row === 1,
+      behind = secondRow ? pace.calmSecondRow.behindM : calm ? 3.8 + row * 0.6 : 4 + row,
+      lane = secondRow ? pace.calmSecondRow.laneM : 1.8;
     const side = (f.slot % 2 ? 1 : -1) * (lane + Math.floor(f.slot / 6) * 1.8);
     const at = (b: number, s: number): Point => ({
       x: p.x - dCos(forward) * b + dSin(forward) * s,

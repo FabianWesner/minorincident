@@ -126,8 +126,8 @@ export interface LevelRules {
       readonly leadMaxM: number;
       /** Pace multiplier of a calm officer at or beyond the outer edge of the follow band. */
       readonly catchUpScale: number;
-      /** Calm second row walks in the gap between the first row's lanes (narrow streets). */
-      readonly calmGapRow: boolean;
+      /** Depth behind the leader and side offset (m) of the calm second formation row. */
+      readonly calmSecondRow: { readonly behindM: number; readonly laneM: number };
     };
     /** Extra distance (m) beyond the follow band that ends a remote fight while the leader moves. */
     readonly regroupBeyondMaxM: number;
@@ -255,7 +255,7 @@ export const defaultLevelRules: LevelRules = {
   },
   allies: {
     restingDeck: null,
-    squadPace: { sidestepScale: 0.6, regroupScale: 0.9, leadBaseM: 0, leadDivisor: 12, leadMaxM: 0, catchUpScale: 1, calmGapRow: false },
+    squadPace: { sidestepScale: 0.6, regroupScale: 0.9, leadBaseM: 0, leadDivisor: 12, leadMaxM: 0, catchUpScale: 1, calmSecondRow: { behindM: 3.8 + 0.6, laneM: 1.8 } },
     regroupBeyondMaxM: Infinity,
     civilianGuardM: Infinity,
     leaderRunFromMs: Infinity,

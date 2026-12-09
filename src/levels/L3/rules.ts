@@ -18,7 +18,7 @@ export const level3Rules = levelRules({
     restingDeck,
     leaderRunFromMs: 0.5,
     regroupBeyondMaxM: 0,
-    squadPace: { sidestepScale: 1, regroupScale: 1, leadBaseM: 0.65, leadDivisor: 12, leadMaxM: 1.1, catchUpScale: 1.15, calmGapRow: true },
+    squadPace: { sidestepScale: 1, regroupScale: 1, leadBaseM: 0.65, leadDivisor: 12, leadMaxM: 1.1, catchUpScale: 1.15, calmSecondRow: { behindM: 3.9, laneM: 0.7 } },
   },
   weather: {
     timeline: [
