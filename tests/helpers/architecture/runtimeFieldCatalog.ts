@@ -580,6 +580,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Attack reach (m) within an authored finishing area; shared combat compares it with the target distance.',
   'src/sim/level/levelRules.ts:LevelRules.allies.regroupBeyondMaxM':
     'Extra distance (m) beyond the follow band that ends a remote fight while the leader moves.',
+  'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.calmGapRow':
+    'Formation switch read by the shared squad slot arithmetic for the calm second row.',
   'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.catchUpScale':
     'Pace multiplier of a calm officer at the outer edge of the follow band, applied by the shared formation solver.',
   'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.leadBaseM':
