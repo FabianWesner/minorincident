@@ -83,8 +83,12 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
         : leader.transform.yaw;
     // The closer rest slots fix the 3–6 m calm-follow band. During a fight
     // retain the prior depth so officers do not move into the infected line.
-    const behind = calm ? 3.8 + Math.floor((f.slot % 6) / 2) * 0.6 : 4 + Math.floor((f.slot % 6) / 2);
-    const side = (f.slot % 2 ? 1 : -1) * (1.8 + Math.floor(f.slot / 6) * 1.8);
+    // The calm second row takes its depth and lane from the level's squad pace (a level can walk it in the first row's gaps).
+    const row = Math.floor((f.slot % 6) / 2),
+      secondRow = calm && row === 1,
+      behind = secondRow ? pace.calmSecondRow.behindM : calm ? 3.8 + row * 0.6 : 4 + row,
+      lane = secondRow ? pace.calmSecondRow.laneM : 1.8;
+    const side = (f.slot % 2 ? 1 : -1) * (lane + Math.floor(f.slot / 6) * 1.8);
     const at = (b: number, s: number): Point => ({
       x: p.x - dCos(forward) * b + dSin(forward) * s,
       z: p.z + dSin(forward) * b + dCos(forward) * s,
@@ -126,7 +130,7 @@ export function squadRegroup(world: SimWorld, e: EntitySnapshot, p: Point, unthr
       !world.followers.move(
         e,
         goal,
-        d > f.maxM + 2 ? f.moveMs : f.moveMs * (moving ? pace.regroupScale : 0.9),
+        f.moveMs * (d > f.maxM + 2 ? 1 : moving ? pace.regroupScale : 0.9) * (calm && d > f.maxM - 0.5 ? pace.catchUpScale : 1),
         e.civilian!,
         goal === p ? f.minM : spread ? 0.15 : 0.5,
       ) &&

@@ -15,11 +15,13 @@ import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
 
-/** How a walker routes: `routed` = body-clear corner routing with waypoint braking (narrow passages); `flow` = take the
+/** How a walker routes: `routed` = body-clear corner routing with waypoint braking (narrow passages; `waypointBrake` = its
+ * gain, higher brakes later); `flow` = take the
  * courier's reverse flow field first (far followers); `routeRadius` = first search clearance; `trail` = the companion's
  * courier trail for Unstick. */
 export interface WalkPolicy {
   routed?: boolean;
+  waypointBrake?: number;
   flow?: boolean;
   routeRadius?: number;
   trail?: () => Point | null;
@@ -44,7 +46,7 @@ export function walkNpc(
     radius: footprint,
     stop,
     gain: 4,
-    waypointBrake: policy.routed ? 4 : undefined,
+    waypointBrake: policy.routed ? (policy.waypointBrake ?? 4) : undefined,
     solve: { budget, pendingTicks: e.civilian?.ally?.run ? Math.max(4, Math.ceil(48_000 / budget)) : undefined },
     flow: policy.flow ? 'first' : undefined,
     routeRadius: policy.routeRadius,

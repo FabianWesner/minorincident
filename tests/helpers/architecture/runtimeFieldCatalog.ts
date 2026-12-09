@@ -57,6 +57,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Physical threshold multiplier used in the shared height comparison for barricade bracing; L4 and L6 tune the geometry of their distinct structures.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.speed':
     'Travel speed the follower strategy supplies to the shared steering and arrival calculation.',
+  'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.waypointBrake':
+    'Distance before a routed waypoint where the shared walk starts braking the follower.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.flowFromM':
     "Route distance beyond which the shared follower controller uses the strategy's flow field.",
   'src/presentation/levelPresentation.ts:SurvivorPanel.cue.z':
@@ -578,6 +580,14 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Attack reach (m) within an authored finishing area; shared combat compares it with the target distance.',
   'src/sim/level/levelRules.ts:LevelRules.allies.regroupBeyondMaxM':
     'Extra distance (m) beyond the follow band that ends a remote fight while the leader moves.',
+  'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.calmSecondRow':
+    'Calm second-row slot geometry read by the shared squad formation arithmetic.',
+  'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.calmSecondRow.behindM':
+    'Depth behind the leader of the calm second formation row in the shared slot arithmetic.',
+  'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.calmSecondRow.laneM':
+    'Side offset of the calm second formation row in the shared slot arithmetic.',
+  'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.catchUpScale':
+    'Pace multiplier of a calm officer at the outer edge of the follow band, applied by the shared formation solver.',
   'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.leadBaseM':
     'Base lead distance (m) of a moving squad slot, added by the shared formation solver.',
   'src/sim/level/levelRules.ts:LevelRules.allies.squadPace.leadDivisor':

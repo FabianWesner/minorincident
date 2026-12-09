@@ -27,6 +27,7 @@ export interface FollowerGoal {
   routed?: boolean;
   /** Distance at which a routed goal uses the shared flow field; ordinary goals use the far-route distance. */
   flowFromM?: number;
+  waypointBrake?: number;
 }
 
 /** This tick's goal, stop distance and pace for follower `e` asked to walk to `target`, or null (no way round a field fire). */
@@ -72,7 +73,15 @@ export function followerGoal(
       stop = 0.1;
     }
   }
-  return { x: target.x, z: target.z, stop, speed, routed: travel?.routed, flowFromM: travel?.flowFromM };
+  return {
+    x: target.x,
+    z: target.z,
+    stop,
+    speed,
+    routed: travel?.routed,
+    flowFromM: travel?.flowFromM,
+    waypointBrake: travel?.waypointBrake,
+  };
 }
 
 /** A large corpse is a physical body outside the route grid: a following survivor whose way to its goal a corpse
@@ -112,6 +121,7 @@ export function followerRoute(world: SimWorld, e: EntitySnapshot, goal: Follower
     aheadPoints = Math.round(2 / world.rules.followers.trail.stepM);
   return {
     routed,
+    waypointBrake: goal.waypointBrake,
     flow,
     routeRadius,
     trail: companion ? () => world.followers.trail.ahead(companion.transform, 3, aheadPoints) : undefined,

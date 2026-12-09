@@ -14,6 +14,7 @@ export const squadTravel: FollowerTravelStrategy = {
       if (leaderSpeed > 0.5 && dHypot(e.transform.x - leader.transform.x, e.transform.z - leader.transform.z) <= follow.maxM + 2)
         speed = Math.min(speed, leaderSpeed + headroom);
     }
-    return { routed: !!(follow || e.companion), speed };
+    // Street corners are wide: the door brake held the squad at 3 m/s while the courier ran on.
+    return { routed: !!(follow || e.companion), speed, waypointBrake: 10 };
   },
 };
