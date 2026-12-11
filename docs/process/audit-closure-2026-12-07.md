@@ -208,3 +208,13 @@ Machine verdict on the status sheet: no fresh failing clause. Full suite on main
 - Nightly on main 4b886395: campaign L1 → credits PASS; sim-budget (determinism + tick budget) PASS on the Mac (the cx33 runner exceeds its 600 s limit even alone).
 
 **Cleanup goal closed.**
+
+## Row-by-row check, 2026-12-11
+
+Each of the 74 ledger rows was matched to its final entry. The 48 rows FIXED or DECIDED at ledger time stand as written. The 26 rows OPEN at ledger time are resolved:
+
+- Fixed: 1.4d, 1.7b, 2b, 3.1, 3.2, 3.3 and 2.8 (audit-neutral); 1.6a (MAJOR); 1.6b, 1.7c, 2e, 3e and 4.1/4.2 (audit-structure); 1.9b and 4.4 (audit-behaviour); 4.10 (audit-seeds); B2 (MAJOR) and B1b (audit-qa); B6b (archive).
+- Fixed in part and DECIDED for the rest: 2c ("as far as the code is the same"); A4b (corpse probe fixed; vehicle caches DECIDED: two views, different vehicles).
+- DECIDED, with the reason in the entry: 2.3 (body layers stay separate, order documented), 3d (survivor start-up), 3.4 (comments that cite a PO request or a measured reason stay), 4.5 (sorted order made L5 snap more often), 4.9 (per-tick cache would be wrong).
+
+0 rows open.
