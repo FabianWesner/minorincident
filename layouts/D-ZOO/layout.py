@@ -826,6 +826,18 @@ habitat_oval('flamingo-water', 'blood', 0, -32, 7.2, 5.1, .158)
 habitat_oval('flamingo-island', 'khakiLight', 1.0, -32, 1.55, 1.05, .165)
 l.box('habitat-elephant-water', 'backpackTealDark', [4, .015, 3], [87, .157, 61])
 
+# art-nightly (nightly placement-vs-solids): the fence run ends at the gorilla night-house wall (x 52.425) instead of cutting into it.
+for _p in l.data['placements']:
+    if _p['id'] == 'prop.crowd-fence:1932':
+        _lo, _hi = _p['visualAabb']['min'][0], _p['visualAabb']['max'][0]
+        _k = 0.72 / _p['scale'][0]
+        _c0, _c1 = (_lo + _hi) / 2, 51.543
+        _p['scale'][0] = 0.72
+        _p['position'][0] = _c1
+        _p['visualAabb']['min'][0] = _c1 - (_c0 - _lo) * _k
+        _p['visualAabb']['max'][0] = _c1 + (_hi - _c0) * _k
+        break
+else: raise SystemExit('crowd-fence:1932 missing')
 # Static layout pieces with identical material/attribute layouts share a program.
 # PreRenderer still draws every piece, including its shadows, during warm-up.
 for _piece in l.layers[0]: _piece['preRenderShared'] = True

@@ -165,6 +165,12 @@
   "prop.recycling-bin": [
    "lod2 front silhouette IoU"
   ],
+  "veg.corn-block": [
+   "lod1 front silhouette IoU",
+   "lod1 side silhouette IoU",
+   "lod2 front silhouette IoU",
+   "lod2 side silhouette IoU"
+  ],
   "veh.courier-bike": [
    "lod1 material pal_asphalt gone",
    "lod2 game silhouette IoU",
@@ -178,5 +184,8 @@
    "lod1 side silhouette IoU",
    "lod2 side silhouette IoU"
   ]
+ },
+ "decided": {
+  "veg.corn-block": "DECIDED 2026-12-11 (orchestrator): sparse corn far tiers would need about 10x triangles for IoU 0.8; perf over silhouette fidelity"
  }
 }

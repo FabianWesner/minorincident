@@ -62,19 +62,11 @@ def fold_palette(obj):
     data.materials.append(white)
 
 
-LEAF_WIDEN = 1.6
-FAR_GRID = (12, 14)
-FAR_WIDEN = 1.0
-FAR_LEAVES = 4
-
-
 def corn(root, lod):
     """Volumetric stalks, curled ribbons, dry soil and stubble in one coloured mesh."""
     detail_lod = lod
     # Keep hero and near plants in the same places; simplify their geometry only.
     if lod == 1: lod = 0
-    far = lod == 2
-    if far: lod, detail_lod = 0, 1
     rng = random.Random(1029)
     vertices, faces, colors, smooth_faces, roots = [], [], [], [], []
     stalk_root = None
@@ -99,7 +91,7 @@ def corn(root, lod):
         if caps:
             polygons += [(0,2,1),(3,4,5)]
         if detail_lod == 1 and stalk_root is not None:
-            part([points[0],points[1],points[2],points[4],points[5]],[(0,1,3),(1,4,3),(1,2,4)],['leatherShadow']*3+[token]*2)
+            part([points[0],points[1],points[4]],[(0,1,2)],['leatherShadow','leatherShadow',token])
         else:
             part(points,polygons,['leatherShadow']*3+[token]*3)
     # Sculpted soil beds/furrows stay below the wind weight. One mesh, no extra draw.
@@ -111,7 +103,7 @@ def corn(root, lod):
               (x+.19,-5,.027),(x+.19,5,.027)],[(0,1,2,3),(1,4,5,2)],
              ['leather','trouserSeam','trouserSeam','leather','leather','leather'])
     stalks=leaves=broken=ears=0
-    if False:
+    if lod == 2:
         # Far field: tapered clump silhouettes, coloured by row, with earth furrows.
         # 48 clumps x 3 triangles + 50 soil triangles = 194 triangles.
         for row in range(8):
@@ -128,7 +120,6 @@ def corn(root, lod):
                 stalks+=1
     else:
         rows,columns=(12,14) if lod==0 else (9,9)
-        if far: rows,columns=FAR_GRID
         for row in range(rows):
             for col in range(columns):
                 edge=row in (0,rows-1) or col in (0,columns-1)
@@ -151,7 +142,7 @@ def corn(root, lod):
                     prism((x,y,.07),tip,radius,.008,token,lod==0)
                 stalks+=1
                 broken+=int(snapped)
-                for k in range(FAR_LEAVES if far else 4 if lod==0 else 3):
+                for k in range(4 if lod==0 else 3):
                     angle=k*2.4+rng.uniform(-.45,.45)+row*.31
                     direction=Vector((math.cos(angle),math.sin(angle),0))
                     across=Vector((-direction.y,direction.x,0))
@@ -175,16 +166,12 @@ def corn(root, lod):
                     leaf_token=rng.choice(['canvasTan','khakiLight','brass','woodWarm','khakiSeam'])
                     tip_token='woodWarm' if rng.random()<.3 else leaf_token
                     if detail_lod == 1:
-                        # Near tier: the hero ribbon without its second ring (crest and drooping tip stay where they are).
-                        if far:
-                            middle=(Vector(points[4])+Vector(points[5]))*.5
-                            points=[points[0],tuple(middle+(Vector(points[4])-middle)*FAR_WIDEN),points[6],tuple(middle+(Vector(points[5])-middle)*FAR_WIDEN)]
-                            polygons=[(0,1,2,3)]
-                            part(points,polygons,[leaf_token]*4,True)
-                        else:
-                            points=[points[0],points[1],points[4],points[5],points[6],points[7]]
-                            polygons=[(0,1,3,2),(2,3,5,4)]
-                            part(points,polygons,[leaf_token]*6,True)
+                        middle=(Vector(points[2])+Vector(points[3]))*.5
+                        left=middle+(Vector(points[2])-middle)*1.6
+                        right=middle+(Vector(points[3])-middle)*1.6
+                        points=[points[0],tuple(left),points[6],tuple(right)]
+                        polygons=[(0,1,2,3)]
+                        part(points,polygons,[leaf_token]*4,True)
                     else:
                         part(points,polygons,['khakiSeam']*2+[leaf_token]*(len(points)-4)+[tip_token]*2,True)
                     leaves+=1
@@ -192,14 +179,12 @@ def corn(root, lod):
                     # Forked tassels have narrow branches; ears are closed tetrahedral husks.
                     for side in ([-1,1] if lod==0 else [1] if rng.random()<.5 else []):
                         a=tip+Vector((0,0,-.03));b=tip+Vector((side*.14,.045,.22))
-                        # The forked tassels set the top of the field in every silhouette; the near tier keeps them.
-                        part([tuple(a+Vector((-.009,0,0))),tuple(a+Vector((.009,0,0))),tuple(b)],[(0,1,2)],token)
+                        if detail_lod != 1: part([tuple(a+Vector((-.009,0,0))),tuple(a+Vector((.009,0,0))),tuple(b)],[(0,1,2)],token)
                     if rng.random() < (.5 if lod==0 else .08):
                         c=Vector((x+.07,y,h*.64))
                         if detail_lod != 1: part([tuple(c+Vector((-.065,0,0))),tuple(c+Vector((.065,0,0))),
                               tuple(c+Vector((0,.08,.1))),tuple(c+Vector((.07,0,.34)))],
                              [(0,1,2),(0,3,1),(1,3,2),(2,3,0)],'brass')
-                        else: part([tuple(c+Vector((-.065,0,0))),tuple(c+Vector((.065,0,0))),tuple(c+Vector((.07,0,.34)))],[(0,1,2)],'brass')
                         ears+=1
         for k in range(12 if lod==0 else 3):
             x,y=rng.uniform(-4.8,4.8),rng.uniform(-4.8,4.8)
