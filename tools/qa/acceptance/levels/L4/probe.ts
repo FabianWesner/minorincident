@@ -4,6 +4,9 @@ import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
 import type { NavGrid } from '../../../../../src/sim/nav/NavGrid';
 import { infectedDef } from '../../../../../src/data/infected';
+import { l4 } from '../../../../../src/levels/L4/data';
+import { blockerIds } from '../../../../../src/levels/L4/ids';
+import { convoyNavMargin } from '../../../../../src/levels/L4/war/convoy';
 import type { LevelProbe, Point, ProbeContext } from '../probe';
 
 export class L4Probe implements LevelProbe {
@@ -27,6 +30,8 @@ export class L4Probe implements LevelProbe {
     }
   >();
   private readonly watchedBarrierGrids = new WeakSet<NavGrid>();
+  private readonly convoyGrids = new WeakMap<NavGrid, { revision: number; x: number; z: number; grids: Map<number, NavGrid> }>();
+  private readonly watchedConvoyGrids = new WeakSet<NavGrid>();
 
   calm(world: SimWorld): boolean {
     const s = world.systems.missions?.state;
@@ -98,6 +103,66 @@ export class L4Probe implements LevelProbe {
   authoredRoute(_world: SimWorld, e: EntitySnapshot): { authored: Point[] } {
     const vault = e.infected?.vault;
     return { authored: vault ? [vault.to] : [] };
+  }
+  /** L4-07: the parked convoy's nav boxes already carry `convoyNavMargin` (posed-body radius plus vehicle clearance) on top of
+   * the rendered hull, sized for the 0.35 m AI capsule. The strict census inflates every wall by the body's own radius, so a
+   * 0.6 m brute saw hull + 0.85 + 0.6 and the 2.9 m gaps between parked vehicles closed, although brutes walk through them
+   * (seed 2: 11 bodies >= 0.5 m entered the courier's lane beside the convoy). Census the convoy against the same hull
+   * inflation the AI grid uses (margin + AI clearance); a body wider than that keeps its own radius. Every other wall keeps
+   * the body radius. */
+  pursuitRoute(world: SimWorld, e: EntitySnapshot, player: Point): { goal: Point; source: NavGrid } | undefined {
+    const native = world.systems.infected!.navigation,
+      at = e.infected?.vault?.to ?? e.transform,
+      source = native.grid(at),
+      bodyClearance = Math.max(source.clearance, e.combat?.radius ?? 0.35),
+      shrink = Math.min(convoyNavMargin, bodyClearance - source.clearance);
+    if (shrink <= 0) return undefined;
+    return { goal: native.target(at, player, { x: 0, z: 0 }), source: this.convoyGrid(world, source, shrink) };
+  }
+  private static convoyId(id: number): boolean {
+    return id >= blockerIds.navConvoy && id < blockerIds.navConvoy + l4.convoy.vehicles.length;
+  }
+  private static shrunk<W extends { halfX: number; halfZ: number }>(wall: W, shrink: number): W {
+    return { ...wall, halfX: wall.halfX - shrink, halfZ: wall.halfZ - shrink };
+  }
+  private convoyGrid(world: SimWorld, source: NavGrid, shrink: number): NavGrid {
+    this.watchConvoyGrid(source);
+    let cache = this.convoyGrids.get(source);
+    if (!cache || cache.revision !== source.revision || cache.x !== source.center.x || cache.z !== source.center.z) {
+      cache = { revision: source.revision, x: source.center.x, z: source.center.z, grids: new Map() };
+      this.convoyGrids.set(source, cache);
+    }
+    let grid = cache.grids.get(shrink);
+    if (!grid) {
+      grid = source.withClearance(source.clearance);
+      for (const id of world.systems.missions?.state.l4?.convoyIds ?? []) {
+        const vehicle = world.entities.get(id);
+        if (!vehicle) continue;
+        const walls = new Map<number, Parameters<NavGrid['setBlocker']>[1]>();
+        source.visitSolids(vehicle.transform.x, vehicle.transform.z, 0, (wall, key) => {
+          const blocker = key.startsWith('blocker:') ? Number(key.slice(8)) : NaN;
+          if (L4Probe.convoyId(blocker)) walls.set(blocker, wall);
+        });
+        for (const [blocker, wall] of walls) grid.setBlocker(blocker, L4Probe.shrunk(wall, shrink), true);
+      }
+      cache.grids.set(shrink, grid);
+    }
+    return grid;
+  }
+  /** Forward live blocker changes into the convoy census grids (the rest of the district is not re-baked per census). */
+  private watchConvoyGrid(source: NavGrid): void {
+    if (this.watchedConvoyGrids.has(source)) return;
+    this.watchedConvoyGrids.add(source);
+    const setBlocker = source.setBlocker.bind(source);
+    source.setBlocker = (id, wall, blocked) => {
+      const before = source.revision;
+      setBlocker(id, wall, blocked);
+      const cache = this.convoyGrids.get(source);
+      if (cache?.revision !== before || cache.x !== source.center.x || cache.z !== source.center.z) return;
+      for (const [shrink, grid] of cache.grids)
+        grid.setBlocker(id, blocked && L4Probe.convoyId(id) ? L4Probe.shrunk(wall, shrink) : wall, blocked);
+      cache.revision = source.revision;
+    };
   }
   private watchBarrierGrid(source: NavGrid): void {
     if (this.watchedBarrierGrids.has(source)) return;

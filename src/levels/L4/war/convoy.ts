@@ -160,6 +160,10 @@ export function convoySound(war: LevelFourWar, tick: number): void {
     for (const id of s.convoyIds) stopEngine(world, id);
 }
 
+/** NPC routes use a .35 m capsule. The parked-convoy nav box adds the remaining posed-body radius plus vehicle clearance to
+ * the rendered hull, so their paths agree with the rendered-hull guard. */
+export const convoyNavMargin = 0.85;
+
 export function parkNav(war: LevelFourWar, blocked: boolean): void {
   const { world } = war.mission,
     s = war.s;
@@ -168,9 +172,7 @@ export function parkNav(war: LevelFourWar, blocked: boolean): void {
     if (!e) continue;
     const c = Math.abs(dCos(e.transform.yaw)),
       n = Math.abs(dSin(e.transform.yaw));
-    // NPC routes use a .35 m capsule. Add the remaining posed-body radius
-    // plus vehicle clearance, so their paths agree with the rendered-hull guard.
-    const margin = 0.85;
+    const margin = convoyNavMargin;
     const wall: CoverWall = {
       x: e.transform.x,
       y: 0.9,

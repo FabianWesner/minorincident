@@ -61,6 +61,9 @@ type PaceWindow = {
 };
 type WaitWindow = NonNullable<FollowerWaitReceipt['windows']>[number];
 
+/** An attack on the courier counts as reach for this long (10 s at 60 Hz). */
+const ATTACKER_REACH_TICKS = 600;
+
 /** Threat accounting shared by every level: windows, attacks, spawns, reachability, followers, stuck chasers. */
 class ThreatLedger {
   readonly followerWait = {
@@ -83,6 +86,8 @@ class ThreatLedger {
   });
   readonly paths = new PathProbe();
   readonly chaseWatch = new Map<number, { x: number; z: number; at: number; flagged: boolean }>();
+  /** Last tick each infected started an attack on the courier: an attacker has reached the player (PO 2026-12-09, L4-07). */
+  readonly playerAttacks = new Map<number, number>();
   readonly context: ProbeContext;
   private entityRevision = -1;
   private entityRows: EntitySnapshot[] = [];
@@ -151,7 +156,10 @@ class ThreatLedger {
     const world = this.world;
     // An attack aimed at the courier is engagement, not a stationary safe pocket.
     // Some special moves retain the chase state throughout their animation.
-    if (targetId === 1) this.chaseWatch.delete(sourceId);
+    if (targetId === 1) {
+      this.chaseWatch.delete(sourceId);
+      this.playerAttacks.set(sourceId, tick);
+    }
     const target = world.entities.get(targetId);
     const groupTarget =
       !!target &&
@@ -435,15 +443,30 @@ class ThreatLedger {
             stretch * Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z),
           ),
         );
-      let boundedPath = false;
-      if (
+      const nearby =
         Math.hypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) <= 30 &&
         !this.probe.skipBoundedSample?.(e) &&
-        !excluded.has(token)
-      ) {
+        !excluded.has(token);
+      const boundedPath =
+        nearby && !!((routable && this.paths.query(source, routed, player.transform, 2.5, authored, destinationRadiusM)) || legalBarrierPath(2.5));
+      // A strict level needs a continuous path at the actual body radius too, rather than only A* connectivity on the
+      // narrower AI bake. A body-clear route within 2.5x direct distance already proves the unbounded route to that
+      // same destination: reuse the witness instead of a second independent A* / destructible-barrier search.
+      const strict = !!this.probe.strictLegalPaths;
+      const legal =
+        (boundedPath &&
+          (strict || (e.combat?.radius ?? 0.35) <= source.clearance) &&
+          goal.x === player.transform.x &&
+          goal.z === player.transform.z) ||
+        (routable && this.paths.query(source, routed, goal, strict ? 1e9 : Infinity, authored, destinationRadiusM)) ||
+        legalBarrierPath(Infinity);
+      if (nearby) {
         bounded.nearby++;
-        boundedPath = !!((routable && this.paths.query(source, routed, player.transform, 2.5, authored, destinationRadiusM)) || legalBarrierPath(2.5));
-        if (boundedPath) bounded.reachable++;
+        // A strict level proves a body-clear legal route for every infected, so reach counts that route at any length
+        // (PO 2026-12-09, L4-07): a long way around parked vehicles is a detour, not a trap.
+        // An infected that attacked the courier within the last 10 s has reached them, whatever the path probe says.
+        const attacker = strict && w.tick - (this.playerAttacks.get(e.id) ?? -Infinity) <= ATTACKER_REACH_TICKS;
+        if (boundedPath || (strict && legal) || attacker) bounded.reachable++;
         else {
           bounded.blockedIds.push(e.id);
           bounded.blockedPositions.push({
@@ -456,19 +479,7 @@ class ThreatLedger {
           });
         }
       }
-      // A strict level needs a continuous path at the actual body radius too, rather than only A* connectivity on the
-      // narrower AI bake. A body-clear route within 2.5x direct distance already proves the unbounded route to that
-      // same destination: reuse the witness instead of a second independent A* / destructible-barrier search.
-      const strict = !!this.probe.strictLegalPaths;
-      if (
-        (boundedPath &&
-          (strict || (e.combat?.radius ?? 0.35) <= source.clearance) &&
-          goal.x === player.transform.x &&
-          goal.z === player.transform.z) ||
-        (routable && this.paths.query(source, routed, goal, strict ? 1e9 : Infinity, authored, destinationRadiusM)) ||
-        legalBarrierPath(Infinity)
-      )
-        reachable.add(token);
+      if (legal) reachable.add(token);
       else
         positions.push({
           identity: token,
