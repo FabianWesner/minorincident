@@ -74,8 +74,8 @@ def prepare(l, residential=False):
     for o in list(l.layers[0]):
         if o.name.startswith(('road-', 'curb', 'lane-mark', 'crosswalk', 'collapse-canopy')):
             l.layers[0].remove(o); bpy.data.objects.remove(o, do_unlink=True)
-    # Keep the removable canopy contract used by later decay tiers.
-    l.box('collapse-canopy', 'schoolBusYellow', [5,.2,2], [14,3,-8])
+    # Keep the removable canopy contract used by later decay tiers (Layout canopy='slab'; see Layout.__init__).
+    if l.canopy=='slab': l.box('collapse-canopy', 'schoolBusYellow', [5,.2,2], [14,3,-8])
     l.data['surfaces']=[s for s in l.data['surfaces'] if s['surface'] not in ['asphalt','tile']]
     axes=[0] if residential else [0,2]
     for axis in axes:

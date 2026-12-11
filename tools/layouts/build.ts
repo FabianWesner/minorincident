@@ -2,6 +2,7 @@ import { districtIds } from '../../src/content/districts/types';
 import { levelQaPackages } from '../qa/acceptance/levels/registry';
 import { layoutSpec } from '../qa/acceptance/levels/layoutBuild';
 import { writePhysicsMetadata } from '../assets/physics-metadata';
+import { glbDifference, layoutDifference } from './equivalent';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -97,19 +98,53 @@ function outputFiles(id: string): string[] {
     .flatMap(e => (e.isDirectory() ? files(`${root}/${e.name}`, () => true) : [`${root}/${e.name}`]))
     .sort();
 }
+/** One checked-in output that a forced rebuild does not reproduce byte for byte. */
+export interface LayoutDrift {
+  path: string;
+  /** Null: real drift. Otherwise why the bytes differ although the decoded content is the same (tools/layouts/equivalent.ts). */
+  equivalent: string | null;
+  detail: string;
+}
 /**
  * Rebuilds a district from its sources and reports every output that differs from the checked-in one, then puts the
  * checked-in outputs back. The committed layout is the truth: a difference means the generator drifted (or an output was
- * hand-edited) and must be fixed at the source.
+ * hand-edited) and must be fixed at the source. A GLB with the same decoded geometry in another face order or encoding, and a
+ * layout.json that differs only in geometryHash, are reported as equivalent (Blender 5.2 primitive face order is not stable
+ * across processes; see equivalent.ts), not as drift.
  */
-export function checkLayout(id: string): string[] {
+export async function checkLayout(id: string): Promise<LayoutDrift[]> {
   const before = new Map(outputFiles(id).map(path => [path, readFileSync(path)]));
   try {
     buildLayout(id, true);
     const after = outputFiles(id);
-    return [...new Set([...before.keys(), ...after])]
+    const changed = [...new Set([...before.keys(), ...after])]
       .sort()
       .filter(path => !before.has(path) || !existsSync(path) || !before.get(path)!.equals(readFileSync(path)));
+    const drifts: LayoutDrift[] = [];
+    for (const path of changed) {
+      if (!before.has(path) || !existsSync(path)) {
+        drifts.push({ path, equivalent: null, detail: before.has(path) ? 'not rebuilt' : 'new output' });
+        continue;
+      }
+      const committed = before.get(path)!,
+        rebuilt = readFileSync(path);
+      const detail = path.endsWith('.glb')
+        ? await glbDifference(committed, rebuilt)
+        : path.endsWith('.layout.json')
+          ? layoutDifference(committed, rebuilt)
+          : 'bytes differ';
+      drifts.push({
+        path,
+        equivalent: detail === null ? (path.endsWith('.glb') ? 'same decoded geometry' : 'only geometryHash') : null,
+        detail: detail ?? '',
+      });
+    }
+    // geometryHash alone is only harmless when every GLB of the district decodes to the same geometry.
+    if (drifts.some(d => d.equivalent === null && d.path.endsWith('.glb')))
+      for (const d of drifts)
+        if (d.path.endsWith('.layout.json') && d.equivalent)
+          Object.assign(d, { equivalent: null, detail: 'geometryHash with differing GLB geometry' });
+    return drifts;
   } finally {
     for (const path of outputFiles(id)) if (!before.has(path)) rmSync(path);
     for (const [path, bytes] of before) {
@@ -126,14 +161,24 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (process.argv.includes('--check')) {
     let drifted = 0;
     for (const district of selected) {
-      let diffs: string[];
+      let diffs: LayoutDrift[];
       try {
-        diffs = checkLayout(district);
+        diffs = await checkLayout(district);
       } catch (error) {
-        diffs = [`build failed: ${String(error).trim().split('\n').slice(-6).join('\n    ')}`];
+        diffs = [{ path: 'build failed', equivalent: null, detail: String(error).trim().split('\n').slice(-6).join('\n    ') }];
       }
-      drifted += diffs.length ? 1 : 0;
-      console.log(district, diffs.length ? `DRIFT in ${diffs.length} output(s):\n  ${diffs.join('\n  ')}` : 'reproduces');
+      const real = diffs.filter(d => d.equivalent === null),
+        same = diffs.filter(d => d.equivalent !== null);
+      drifted += real.length ? 1 : 0;
+      const line = (d: LayoutDrift) => `${d.path}${d.equivalent ? ` (equivalent: ${d.equivalent})` : d.detail ? ` (${d.detail})` : ''}`;
+      console.log(
+        district,
+        real.length
+          ? `DRIFT in ${real.length} output(s):\n  ${diffs.map(line).join('\n  ')}`
+          : same.length
+            ? `reproduces (decoded; ${same.length} output(s) differ only in byte order/encoding):\n  ${same.map(line).join('\n  ')}`
+            : 'reproduces',
+      );
     }
     process.exitCode = drifted ? 1 : 0;
   } else for (const district of selected) console.log(district, buildLayout(district, process.argv.includes('--force')));

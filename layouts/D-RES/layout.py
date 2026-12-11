@@ -2,7 +2,9 @@
 import bpy
 import math
 from sslib.layout import Layout
-l = Layout('D-RES', 'Juniper Crescent')
+l = Layout('D-RES', 'Juniper Crescent', canopy='stripped')  # decay canopy as shipped (sslib/layout.py)
+# The shipped district was dressed before the entrance-hedge door lane (cfbf895be, 2026-10-08) and never re-dressed.
+l.door_lane = False
 from sslib.l1_dressing import prepare, dress
 prepare(l, residential=True)
 l.building('bld.house-a', -14, -14, 'safe-house-door', 'Your House')

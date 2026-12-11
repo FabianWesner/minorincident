@@ -1,7 +1,7 @@
 """Grove Shopping Center: static layout. Gameplay tuning is in src/levels/districts/D-SHOP.ts."""
 from sslib.layout import Layout
 from sslib.l1_dressing import prepare, dress
-l = Layout('D-SHOP', 'Grove Shopping Center')
+l = Layout('D-SHOP', 'Grove Shopping Center', canopy='stripped')  # decay canopy as shipped (sslib/layout.py)
 prepare(l)
 l.building('bld.supermarket', -14, -14, 'market-door', 'Grove Market')
 l.building('bld.pharmacy', 14, -14, 'pharmacy-door', 'Grove Pharmacy')
