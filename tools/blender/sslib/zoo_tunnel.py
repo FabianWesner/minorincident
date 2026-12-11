@@ -45,11 +45,11 @@ def tunnel_mouth(s):
     for sign in (-1, 1):
         s.box('plinth side', ((X0 + X1 - .4) / 2, sign * (HALF + .04), .36), (X1 - X0 - .4, .1, .5), STONE, d=1)
         lo, hi = (APERTURE, HALF) if sign > 0 else (-HALF, -APERTURE)
-        s.box('plinth front', (X1 + .04, (lo + hi) / 2, .36), (.1, hi - lo, .5), STONE, d=1)
+        s.box('plinth front', (X1 + .04, (lo + hi) / 2, .36), (.1, hi - lo, .5), STONE)
         s.box('cornice side', ((X0 + X1 - .4) / 2, sign * (HALF + .05), H - .12), (X1 - X0 - .4, .14, .24), STONE, d=1)
         # Hazard stripes either side of the door.
         s.box('hazard stripe', (X1 + .03, sign * (APERTURE + .17), 1.3), (.06, .24, DOOR_TOP - .12), HAZARD, bevel=0, d=1)
-    s.box('cornice front', (X1 + .05, 0, H - .12), (.14, 2 * HALF + .1, .24), STONE, d=1)
+    s.box('cornice front', (X1 + .05, 0, H - .12), (.14, 2 * HALF + .1, .24), STONE)
     s.tube('conduit', (X1 + .1, HALF - .45, 1.7), .06, 3.2, DARK, d=1)
     # Service sign above the door.
     s.box('sign plate', (X1 + .04, 0, DOOR_TOP + .5), (.06, 1.7, .5), HAZARD, bevel=0, d=1)
