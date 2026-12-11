@@ -74,14 +74,8 @@ def prepare(l, residential=False):
     for o in list(l.layers[0]):
         if o.name.startswith(('road-', 'curb', 'lane-mark', 'crosswalk', 'collapse-canopy')):
             l.layers[0].remove(o); bpy.data.objects.remove(o, do_unlink=True)
-    # Keep the removable canopy contract used by later decay tiers. 4a2063721 (2026-10-11, "the unsupported demo slab must never
-    # render") stripped the slab from the shipped D-RES/D-SCHOOL/D-SHOP base GLBs without re-dressing them; those districts set
-    # canopy_slab=False. The others still ship the slab.
-    if getattr(l,'canopy_slab',True): l.box('collapse-canopy', 'schoolBusYellow', [5,.2,2], [14,3,-8])
-    else:
-        # The hand edit dropped the slab's mesh but kept its node, which still carries the slab's quantization scale (2.5).
-        for o in l.empties:
-            if o.name=='collapse-canopy': o.scale=(2.5,2.5,2.5)
+    # Keep the removable canopy contract used by later decay tiers (Layout canopy='slab'; see Layout.__init__).
+    if l.canopy=='slab': l.box('collapse-canopy', 'schoolBusYellow', [5,.2,2], [14,3,-8])
     l.data['surfaces']=[s for s in l.data['surfaces'] if s['surface'] not in ['asphalt','tile']]
     axes=[0] if residential else [0,2]
     for axis in axes:

@@ -1,6 +1,12 @@
 """Rail and River Edge: static layout. Gameplay tuning is in src/levels/districts/D-EDGE.ts."""
 from sslib.layout import Layout
-l = Layout('D-EDGE', 'Rail and River Edge')
+l = Layout('D-EDGE', 'Rail and River Edge', canopy='slab')  # decay canopy as shipped (sslib/layout.py)
+# The shipped district was dressed before the entrance-hedge door lane (cfbf895be, 2026-10-08) and never re-dressed.
+l.door_lane = False
+# Baked before box surfaces carried a height.
+l.surface_heights = False
+# Asset dimensions the shipped dressing was drawn with (manifest of e18fef0c6, 2026-10-06); later model deliveries were not re-dressed.
+l.dressed_dims = {'bld.substation': (8, 4, 7), 'prop.flower': (0.6320115327835083, 0.39080512523651123, 0.22027122974395752)}
 l.building('bld.substation', -14, -14, 'substation-door', 'Grove Power')
 l.box('river','backpackTeal',[20,.04,8],[15,.01,-16])
 l.box('river-bridge','sidewalk',[8,.3,10],[15,.15,-16])

@@ -34,7 +34,8 @@ def empty(name, pos, yaw=0, scale=(1,1,1)):
     return o
 
 class Layout:
-    def __init__(self, district, title, size=None):
+    def __init__(self, district, title, size=None, canopy='marker'):
+        self.canopy = canopy
         # size=(width, depth) selects the flat L1 v2 mode: one rectangular ground slab, one W-E road axis, no default props.
         flat = size is not None
         W, D = size or (56, 56)
@@ -72,7 +73,11 @@ class Layout:
                 self.box(f'board-{tier}', 'woodWarm', [3,.25,.2], [-14,1.5,9.9], tier)
         # Retain the legacy decay target as an inert marker; its unsupported
         # demo slab must never render in the delivered districts.
-        self.empties.append(empty('collapse-canopy', [14,3,-8]))
+        # canopy (4a2063721, 2026-10-11): 'marker' (default) is that empty. 'slab' keeps the demo slab for districts shipped
+        # before it and never re-baked (D-MAIN, D-EDGE, D-CIVIC, D-PARK). 'stripped' is the hand edit 4a2063721 made to the
+        # D-RES/D-SCHOOL/D-SHOP base GLBs: slab mesh removed, its node kept with the slab's quantization scale 2.5.
+        if canopy=='slab': self.box('collapse-canopy', 'schoolBusYellow', [5,.2,2], [14,3,-8])
+        else: self.empties.append(empty('collapse-canopy', [14,3,-8], scale=(2.5,2.5,2.5) if canopy=='stripped' else (1,1,1)))
         self.data['layers'][4]['remove'].append('collapse-canopy')
         self.data['layers'][2]['disableLights'] = ['block-0','block-2']
         self.data['layers'][4]['disableLights'] = ['block-1','block-3']
@@ -130,7 +135,10 @@ class Layout:
         self.empties.append(empty('anchor:'+name,pos))
     def place(self,asset,pos,yaw=0,tier=0,allowed=False,scale=(1,1,1),tint=None):
         id=f'{asset}:{len(self.data["placements"])}'
-        m=self.manifest[asset]; dims=[m['dimensions'][a]*scale[i] for i,a in enumerate(['x','y','z'])]
+        m=self.manifest[asset]
+        # dressed_dims: asset dimensions a legacy district was dressed with (placeholders or older models); see building().
+        source=dict(zip('xyz',self.dressed_dims[asset])) if asset in getattr(self,'dressed_dims',{}) else m['dimensions']
+        dims=[source[a]*scale[i] for i,a in enumerate(['x','y','z'])]
         # exact_trig: correctly rounded sin/cos (sslib/crmath.py) for districts whose committed bake came from a host with a
         # correctly rounded libm; the others keep the host libm they were baked with (macOS), so their digits stay put.
         trig=crmath if getattr(self,'exact_trig',False) else math
@@ -173,6 +181,17 @@ class Layout:
         for j in range(4):
             self.box('fallen-facade', 'brick', [.7+j*.12,.25+j*.07,.5], [x-width*.35+j*width*.22,.2,aabb['max'][2]+.8],5)
         self.box('broken-roof', 'uiDark', [width*.45,.25,1.2], [x+width*.2,height*.72,z],5)
+        if asset in getattr(self,'dressed_dims',{}):
+            # 23fdbb7d1 (2026-10-07, delivered art registered) fitted the real model into the placeholder footprint the
+            # district was dressed around, without re-dressing: uniform scale, centred, and the building's own boxes (visual,
+            # collider, building, acoustic zone, floor tile) follow; the dressing, door anchor and GLB empty keep the
+            # placeholder.
+            real=self.manifest[asset]['dimensions']; px,py,pz=self.dressed_dims[asset]
+            k=min(px/real['x'],pz/real['z'])
+            next(p for p in self.data['placements'] if p['id']==id)['scale']=[k,k,k]
+            aabb['min'][0],aabb['max'][0]=x-real['x']*k/2,x+real['x']*k/2
+            aabb['min'][2],aabb['max'][2]=z-real['z']*k/2,z+real['z']*k/2
+            aabb['max'][1]=real['y']*k
         self.data['acousticZones'].append(dict(id=id,preset='interior-large' if asset in ['bld.supermarket','bld.school','bld.gym','bld.hospital'] else 'interior-small',polygon=[[aabb['min'][0],aabb['min'][2]],[aabb['max'][0],aabb['min'][2]],[aabb['max'][0],aabb['max'][2]],[aabb['min'][0],aabb['max'][2]],[aabb['min'][0],aabb['min'][2]]]))
         self.data['surfaces'].append(dict(surface='tile',polygon=self.data['acousticZones'][-1]['polygon']))
 
@@ -201,4 +220,7 @@ class Layout:
             for o in merged + (self.empties if tier==0 else []): o.select_set(True)
             suffix='base' if tier==0 else f'w{tier}'
             bpy.ops.export_scene.gltf(filepath=str(out/f'{self.data["district"]}.{suffix}.glb'),export_format='GLB',use_selection=True,export_extras=True,export_yup=True)
+        # Districts baked before box surfaces carried a height (D-EDGE, D-SCHOOL, D-CIVIC, D-PARK) ship without the key.
+        if not getattr(self,'surface_heights',True):
+            for surface in self.data['surfaces']: surface.pop('height',None)
         (out/f'{self.data["district"]}.layout.json').write_text(json.dumps(self.data,sort_keys=True,indent=2)+'\n')
