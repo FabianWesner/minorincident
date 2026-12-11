@@ -3,7 +3,7 @@ import { levelQaPackages } from '../qa/acceptance/levels/registry';
 import { layoutSpec } from '../qa/acceptance/levels/layoutBuild';
 import { writePhysicsMetadata } from '../assets/physics-metadata';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -11,9 +11,9 @@ import { resolve } from 'node:path';
 const specs = new Map(districtIds.map((id, order) => [id as string, layoutSpec(id, order)]));
 for (const qa of levelQaPackages()) for (const spec of qa.layoutBuildSpecs) specs.set(spec.id, spec);
 export const districts = [...specs.values()].sort((a, b) => a.order - b.order).map(spec => spec.id);
-const files = (path: string): string[] =>
+const files = (path: string, keep = (name: string) => name.endsWith('.py')): string[] =>
   readdirSync(path, { withFileTypes: true }).flatMap(e =>
-    e.isDirectory() ? files(`${path}/${e.name}`) : e.name.endsWith('.py') ? [`${path}/${e.name}`] : [],
+    e.isDirectory() ? files(`${path}/${e.name}`, keep) : keep(e.name) ? [`${path}/${e.name}`] : [],
   );
 /** Only authoring inputs and referenced asset bytes enter this key. TS gameplay never does. */
 export function layoutSourceHash(id: string): string {
@@ -40,7 +40,8 @@ export function layoutSourceHash(id: string): string {
   const manifest = Object.fromEntries(
     JSON.parse(readFileSync('src/assets/manifest.json', 'utf8')).map((asset: { id: string }) => [asset.id, asset]),
   );
-  for (const asset of ids) {
+  // A string such as 'bld.house-' (a prefix test in a dressing file) is not an asset id.
+  for (const asset of ids.filter(id => id in manifest)) {
     const path = `assets/${asset}/model.glb`;
     hash
       .update(asset)
@@ -88,9 +89,52 @@ export function buildLayout(id: string, force = false): { rebuilt: boolean; sour
   writeFileSync(cache, JSON.stringify({ sourceHash }) + '\n');
   return { rebuilt: true, sourceHash };
 }
+/** Every committed output of a district: layout.json, GLBs and terrain chunks. */
+function outputFiles(id: string): string[] {
+  const root = 'public/assets/layouts';
+  return readdirSync(root, { withFileTypes: true })
+    .filter(e => e.name.startsWith(`${id}.`))
+    .flatMap(e => (e.isDirectory() ? files(`${root}/${e.name}`, () => true) : [`${root}/${e.name}`]))
+    .sort();
+}
+/**
+ * Rebuilds a district from its sources and reports every output that differs from the checked-in one, then puts the
+ * checked-in outputs back. The committed layout is the truth: a difference means the generator drifted (or an output was
+ * hand-edited) and must be fixed at the source.
+ */
+export function checkLayout(id: string): string[] {
+  const before = new Map(outputFiles(id).map(path => [path, readFileSync(path)]));
+  try {
+    buildLayout(id, true);
+    const after = outputFiles(id);
+    return [...new Set([...before.keys(), ...after])]
+      .sort()
+      .filter(path => !before.has(path) || !existsSync(path) || !before.get(path)!.equals(readFileSync(path)));
+  } finally {
+    for (const path of outputFiles(id)) if (!before.has(path)) rmSync(path);
+    for (const [path, bytes] of before) {
+      mkdirSync(resolve(path, '..'), { recursive: true });
+      writeFileSync(path, bytes);
+    }
+    rmSync(`.cache/layouts/${id}.json`, { force: true });
+  }
+}
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await writePhysicsMetadata();
   const id = process.argv.slice(2).find(arg => !arg.startsWith('--'));
-  for (const district of id && id !== '--changed' ? [id] : districts)
-    console.log(district, buildLayout(district, process.argv.includes('--force')));
+  const selected = id && id !== '--changed' ? [id] : districts;
+  if (process.argv.includes('--check')) {
+    let drifted = 0;
+    for (const district of selected) {
+      let diffs: string[];
+      try {
+        diffs = checkLayout(district);
+      } catch (error) {
+        diffs = [`build failed: ${String(error).trim().split('\n').slice(-6).join('\n    ')}`];
+      }
+      drifted += diffs.length ? 1 : 0;
+      console.log(district, diffs.length ? `DRIFT in ${diffs.length} output(s):\n  ${diffs.join('\n  ')}` : 'reproduces');
+    }
+    process.exitCode = drifted ? 1 : 0;
+  } else for (const district of selected) console.log(district, buildLayout(district, process.argv.includes('--force')));
 }

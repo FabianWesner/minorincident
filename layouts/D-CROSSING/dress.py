@@ -16,7 +16,12 @@ ROUTES = [(r['points'], r['width'] / 2) for r in source['routes']]
 DETOURS = [r['detour'] for r in source['routes']]
 CROSS = [[[0, -330], [0, 240]], [[-300, 240], [250, -30]], [[350, -330], [-250, -30]]]
 SIGHT = [(v['from'], v['to']) for v in source['viewpoints']]
-RISKS = [p for r in source['routes'] for p in r['risks']]
+# Dressing clearance keeps the risk points the shipped dressing was drawn around. f5c487ff (2026-12-08, L9-02) moved the road
+# group risk-road-1 from (240,-307) to (240,-328) in routes.json (gameplay and its anchor) without re-dressing; the layout on PROD
+# keeps the clearance at the old point, and clearing around the new point reshuffles every later draw from R (3 buildings
+# lost, ~20 ids renumbered). Re-dressing around a moved risk is its own reviewed layout change: add or drop an entry here then.
+DRESSED_AT = {(240, -328): (240, -307)}
+RISKS = [list(DRESSED_AT.get(tuple(p), p)) for r in source['routes'] for p in r['risks']]
 BX, BZ = 600, 400
 
 

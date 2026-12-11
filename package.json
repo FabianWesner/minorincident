@@ -42,6 +42,7 @@
     "assets:build": "tsx tools/assets/build.ts",
     "assets:bake-civilians": "tsx tools/assets/bake-civilians.ts",
     "layouts:build": "tsx tools/layouts/build.ts",
+    "layouts:check": "tsx tools/layouts/build.ts --check",
     "assets:collision": "tsx tools/assets/bake-static-collision.ts",
     "assets:pack": "tsx tools/assets/pack.ts",
     "look:capture": "LOOK_LEVEL=L1 sh tools/e2e-lock.sh tsx tools/look/capture.ts",
