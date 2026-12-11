@@ -295,6 +295,16 @@ l.anchor('crawl-fallback',[GULLY_X+GULLY_HALF+3.5,0,-3.2])
 l.anchor('crawl-end',[547,0,0])               # safe L10 on-foot start, in sight of the city
 # L9 dress-l9: fields, vegetation, farms, road furniture, the next city and the ground beyond the edge (shares this module's globals).
 exec(compile((l.root/'layouts/D-CROSSING/dress.py').read_text(),'dress.py','exec'))
+# art-nightly (nightly placement-vs-solids): one cone and one pallet were scattered into tree trunks; move them the minimum off those solids.
+for _id, _x, _z in [('prop.traffic-cone:362', 217.12711965388286, 226.9991626526421), ('prop.pallet:479', 94.87559719603901, -31.59553130408987)]:
+    for _p in l.data['placements']:
+        if _p['id'] == _id:
+            _dx, _dz = _x - _p['position'][0], _z - _p['position'][2]
+            _p['position'][0] = _x; _p['position'][2] = _z
+            for _a in ('min', 'max'):
+                _p['visualAabb'][_a][0] += _dx; _p['visualAabb'][_a][2] += _dz
+            break
+    else: raise SystemExit(_id + ' missing')
 for p in l.data['placements']: p['maxTier']=6
 for c in l.data['colliders']: c['maxTier']=6
 emit_surfaces()
