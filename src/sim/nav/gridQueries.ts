@@ -42,20 +42,9 @@ export function reachableFrom(grid: NavGrid, from: number): Uint8Array {
   return seen;
 }
 
+/** The nearest unblocked cell in straight reach of `position` (a closest cell across a collider corner is not a
+ * reachable starting point), searched six cells each way; -1 when there is none. The one answer for routing, the
+ * walk-out guard and level reachability checks. */
 export function startCell(grid: NavGrid, position: { x: number; z: number }, radius: number): number {
-  const nearest = grid.nearestCell(position.x, position.z);
-  if (nearest < 0 || grid.visible(position, { x: grid.x(nearest), z: grid.z(nearest) }, radius)) return nearest;
-  let best = -1,
-    distance = Infinity;
-  for (let dz = -3; dz <= 3; dz++)
-    for (let dx = -3; dx <= 3; dx++) {
-      const cell = grid.cell(position.x + dx * grid.cellSize, position.z + dz * grid.cellSize);
-      if (cell < 0 || grid.blocked[cell]) continue;
-      const d = (grid.x(cell) - position.x) ** 2 + (grid.z(cell) - position.z) ** 2;
-      if (d < distance && grid.visible(position, { x: grid.x(cell), z: grid.z(cell) }, radius)) {
-        best = cell;
-        distance = d;
-      }
-    }
-  return best;
+  return grid.nearestCell(position.x, position.z, radius);
 }
