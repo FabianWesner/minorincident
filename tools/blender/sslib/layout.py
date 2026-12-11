@@ -164,7 +164,9 @@ class Layout:
             self.place('prop.tree',[tx,0,z],scale=(tree_scale,1,tree_scale))
             for dz in [-2,2]: self.place('prop.garden-bush-small',[x+side*(width*.65),0,z+dz])
             # Entrance hedges keep a DOOR_LANE-wide lane clear in front of the door (the door anchor must stay on walkable nav cells).
-            self.place('prop.hedge',[x+side*max(width*.34,DOOR_LANE/2+self.manifest['prop.hedge']['dimensions']['x']/2),0,front+.55])
+            # Districts dressed before the door-lane rule (cfbf895be, 2026-10-08) set door_lane=False and keep width*.34.
+            hedge_x=max(width*.34,DOOR_LANE/2+self.manifest['prop.hedge']['dimensions']['x']/2) if getattr(self,'door_lane',True) else width*.34
+            self.place('prop.hedge',[x+side*hedge_x,0,front+.55])
             for j in range(8): self.place('prop.flower',[x+side*(width*.32)+j*.25-.9,0,front+1.2])
         self.data['lawns'].append(dict(min=[x-width*.5,front+1.5],max=[x+width*.5,front+2.7]))
         self.box('burned-facade', 'uiDark', [width*.8,height*.5,.035], [x,height*.32,aabb['max'][2]+.055],3)
