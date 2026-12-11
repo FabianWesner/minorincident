@@ -200,3 +200,11 @@ All three machine rows that failed above are fixed and merged; main e9115e99:
 | L4-07 | census counts legal detours of any length and recent attackers (PO 2026-12-09), and inflates the parked convoy like the AI grid (it was padded twice for bodies ≥ 0.45 m) | 44b9f552 | 3/3 seeds, both tiers, 97.6–100 % |
 
 Machine verdict on the status sheet: no fresh failing clause. Full suite on main 44b9f552: 542 passed, 1 skipped. An Opus review of `0eadc6a8^1..main` found no major finding (one catalogue wording nit, fixed in e9115e99). **Audit program closed: 0 MAJOR open.**
+
+## PO decisions, 2026-12-11
+
+- L4 fence climbing: parked (branch `lane/l4-climb` 9bbf3acf, report docs/reports/l4-climb/README.md). The code cleanup counts as done without it.
+- Nightly art checks (LOD fidelity 60, asset inventory 14, placement vs solids 9; same entries as on 2026-12-01): asset work on the game list, handled in a separate asset lane; they do not block the cleanup.
+- Nightly on main 4b886395: campaign L1 → credits PASS; sim-budget (determinism + tick budget) PASS on the Mac (the cx33 runner exceeds its 600 s limit even alone).
+
+**Cleanup goal closed.**
