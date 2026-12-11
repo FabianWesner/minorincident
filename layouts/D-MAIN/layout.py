@@ -1,7 +1,9 @@
 """Maple Main Street: static layout. Gameplay tuning is in src/levels/districts/D-MAIN.ts."""
 from sslib.layout import Layout
 from sslib.l1_dressing import prepare, dress
-l = Layout('D-MAIN', 'Maple Main Street')
+l = Layout('D-MAIN', 'Maple Main Street', canopy='slab')  # decay canopy as shipped (sslib/layout.py)
+# The shipped district was dressed before the entrance-hedge door lane (cfbf895be, 2026-10-08) and never re-dressed.
+l.door_lane = False
 prepare(l)
 l.building('bld.joes-diner', -14, -14, 'diner-door', 'Joe’s Diner')
 l.building('bld.maple-hardware', 14, -14, 'hardware-display', 'Maple Hardware')
