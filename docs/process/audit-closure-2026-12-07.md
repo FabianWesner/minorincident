@@ -188,3 +188,15 @@ The nightly tests had not been run in full during the cleanup. Running them foun
 Verified on 2bf3af72: suite 541 passed, L1 to credits in one piece, simulation identical on Linux and Mac, all ten levels measured. The status sheet carries that revision; 617a9919 only corrects the threat audit's wave size for L6 service doors (one infected each, L6-06) and renews the fingerprints.
 
 Machine rows that fail: G-13 (tail of the L8 line), L3-06 (an officer follows at up to 6.7 m, limit 6) and L4-07 (short paths). L5-05, L5-08 and L6-07 no longer fail. Three nightly art checks fail with the same entries as on 2026-12-01 (LOD fidelity 60, asset inventory 14, placement against solids 9). All of these are on the game list.
+
+## Closure of the remaining machine rows, 2026-12-11
+
+All three machine rows that failed above are fixed and merged; main e9115e99:
+
+| Row | Fix | Merge | Measured |
+|---|---|---|---|
+| L3-06 | L3 squad pace as numeric `squadPace` data (catch-up scale, calm second row), `waypointBrake` from L3's travel strategy | 0eadc6a8 | PASS clauses, row NOT CHECKED (browser) |
+| G-13 | L8 line keeps even 0.9 m rows, regroup beyond 14 m | 23734cfe | PASS clauses, row NOT CHECKED (browser) |
+| L4-07 | census counts legal detours of any length and recent attackers (PO 2026-12-09), and inflates the parked convoy like the AI grid (it was padded twice for bodies ≥ 0.45 m) | 44b9f552 | 3/3 seeds, both tiers, 97.6–100 % |
+
+Machine verdict on the status sheet: no fresh failing clause. Full suite on main 44b9f552: 542 passed, 1 skipped. An Opus review of `0eadc6a8^1..main` found no major finding (one catalogue wording nit, fixed in e9115e99). **Audit program closed: 0 MAJOR open.**
