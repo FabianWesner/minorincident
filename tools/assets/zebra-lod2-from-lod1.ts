@@ -6,7 +6,7 @@
  */
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { prune, reorder } from '@gltf-transform/functions';
+import { prune } from '@gltf-transform/functions';
 import { assetIO } from './io';
 
 const [lod1, out, targetArg] = process.argv.slice(2);
