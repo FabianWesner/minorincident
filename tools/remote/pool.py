@@ -5,7 +5,7 @@
   pool.py try                print a currently free runner IPv4, or exit 3 without waiting/scaling
   pool.py status             servers + slots (used by status.sh)
   pool.py create [NAME]      add a runner (hard cap MI_MAX_RUNNERS=3), from the newest snapshot if there is one
-  pool.py snapshot [NAME]    snapshot a runner (default mi-runner-1) as the boot image for new runners
+  pool.py snapshot [NAME]    snapshot a runner (default MI_KEEP, mi-runner-2) as the boot image for new runners
   pool.py reap               delete runners (except MI_KEEP) with no job for MI_IDLE_HOURS (default 4)
   pool.py delete NAME|--all [--snapshots]
   pool.py cost
@@ -19,7 +19,9 @@ MAX = min(3, int(os.environ.get("MI_MAX_RUNNERS", "3")))
 SLOTS = int(os.environ.get("RUNNER_SLOTS", "2"))
 SCALE_WAIT = int(os.environ.get("MI_SCALE_WAIT", "300"))
 IDLE_H = float(os.environ.get("MI_IDLE_HOURS", "4"))
-KEEP = os.environ.get("MI_KEEP", "mi-runner-1").split(",")
+# PO 2026-12-11: mi-runner-1 now belongs to another project. The pool never lists, uses, names, snapshots or deletes it.
+RETIRED = set(os.environ.get("MI_RETIRED", "mi-runner-1").split(","))
+KEEP = os.environ.get("MI_KEEP", "mi-runner-2").split(",")
 KEY = os.path.expanduser(os.environ.get("MI_RUNNER_KEY", "~/.ssh/mi-runner"))
 HOSTS = os.path.expanduser("~/.ssh/known_hosts_mi-runner")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -59,7 +61,7 @@ def api(method, path, body=None):
 
 def servers():
     out = api("GET", f"/servers?label_selector={LABEL}&per_page=50")["servers"]
-    return sorted((s for s in out if s["name"].startswith(PREFIX)), key=lambda s: s["name"])
+    return sorted((s for s in out if s["name"].startswith(PREFIX) and s["name"] not in RETIRED), key=lambda s: s["name"])
 
 def ip(s): return s["public_net"]["ipv4"]["ip"]
 
@@ -128,7 +130,8 @@ def create(name=None):
         ss = servers()
         if len(ss) >= MAX: sys.exit(f"pool.py: cap of {MAX} runners reached")
         names = {s["name"] for s in ss}
-        name = name or next(f"{PREFIX}{i}" for i in range(1, MAX + 1) if f"{PREFIX}{i}" not in names)
+        name = name or next(f"{PREFIX}{i}" for i in range(1, MAX + len(RETIRED) + 1) if f"{PREFIX}{i}" not in names | RETIRED)
+        if name in RETIRED: sys.exit(f"pool.py: {name} is retired (MI_RETIRED)")
         pub = open(KEY + ".pub").read().strip()
         img = snapshot_image()
         ud = open(os.path.join(HERE, "cloud-init.yaml")).read().replace("__PUB__", pub)
@@ -252,7 +255,7 @@ if __name__ == "__main__":
     elif c == "try": sys.exit(pick_now())
     elif c == "status": status()
     elif c == "create": create(a[1] if len(a) > 1 else None)
-    elif c == "snapshot": snapshot(a[1] if len(a) > 1 else "mi-runner-1")
+    elif c == "snapshot": snapshot(a[1] if len(a) > 1 else KEEP[0])
     elif c == "reap": reap()
     elif c == "cost": cost()
     elif c == "delete":

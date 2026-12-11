@@ -1,7 +1,7 @@
 # Remote runner pool (Hetzner)
 
 The Mac is the bottleneck for heavy tests. `tools/remote/` runs a command for your worktree on Hetzner `cx33` servers
-(4 shared vCPU, 8 GB, Ubuntu 24.04, Node 26.0.0, Playwright Chromium + deps, FFmpeg for the existing audio measurements, 4 GB swap), named `mi-runner-1..3`,
+(4 shared vCPU, 8 GB, Ubuntu 24.04, Node 26.0.0, Playwright Chromium + deps, FFmpeg for the existing audio measurements, 4 GB swap), named `mi-runner-2..4` (`mi-runner-1` was handed to another project on 2026-12-11 and is excluded via `MI_RETIRED`; never touch it),
 all labelled `project=minor-incident`. Each runner has 2 job slots (like `sim-lock.sh`).
 
 Lanes run focused tests plus `npm test`. The orchestrator runs the full suite plus `npm run test:nightly` once per merge batch. Use the pool for CPU suites (unit, levels and sim; at most four Vitest workers). The deploy browser gate stays local with at most two GPU browsers. Remote SwiftShader browser runs are opt-in through `npm run scene:matrix:remote` and `npm run test:e2e:remote`; the full remote matrix is too slow for the gate. See [deploy gate](../qa/deploy-gate.md).
@@ -40,9 +40,9 @@ sh tools/remote/status.sh        # servers, slots, queue, load, price
 
 ## Pool and scaling
 `run.sh` asks `pool.py try` for an already-free slot before doing sync work. Queued remote jobs and actual held slot locks count against capacity, including a single timing job that reserves both slots. When all are busy/unreachable it can admit an eligible local CPU suite; otherwise it waits in the shared FIFO queue. It never scales the pool while waiting. The pool cap is three existing-size runners; there is no limit-increase request. Provisioning remains an explicit orchestrator operation.
-Runners other than `mi-runner-1` are deleted after 4 h without any job (`MI_IDLE_HOURS`); `run.sh` triggers that check after every run, and `sh tools/remote/scale.sh watch` does it every 10 min.
+Runners other than `mi-runner-2` are deleted after 4 h without any job (`MI_IDLE_HOURS`); `run.sh` triggers that check after every run, and `sh tools/remote/scale.sh watch` does it every 10 min.
 
-Orchestrator commands: `sh tools/remote/provision.sh [name]` (add one), `provision.sh --snapshot` (refresh the base snapshot from mi-runner-1), `sh tools/remote/scale.sh add|reap|watch`,
+Orchestrator commands: `sh tools/remote/provision.sh [name]` (add one), `provision.sh --snapshot` (refresh the base snapshot from mi-runner-2), `sh tools/remote/scale.sh add|reap|watch`,
 `sh tools/remote/teardown.sh <name>|--all [--snapshots]`. Pricing: `python3 tools/remote/pool.py cost` (cx33 gross about 0.0162 EUR/h, 10.10 EUR/month per runner; billed hourly, delete rather than stop).
 
 ## Setup (already done once)
