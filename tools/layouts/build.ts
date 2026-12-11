@@ -126,7 +126,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (process.argv.includes('--check')) {
     let drifted = 0;
     for (const district of selected) {
-      const diffs = checkLayout(district);
+      let diffs: string[];
+      try {
+        diffs = checkLayout(district);
+      } catch (error) {
+        diffs = [`build failed: ${String(error).trim().split('\n').slice(-6).join('\n    ')}`];
+      }
       drifted += diffs.length ? 1 : 0;
       console.log(district, diffs.length ? `DRIFT in ${diffs.length} output(s):\n  ${diffs.join('\n  ')}` : 'reproduces');
     }
