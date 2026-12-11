@@ -58,7 +58,7 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.speed':
     'Travel speed the follower strategy supplies to the shared steering and arrival calculation.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.waypointBrake':
-    'Distance before a routed waypoint where the shared walk starts braking the follower.',
+    'Waypoint braking gain for routed walking (higher brakes later); the shared walk defaults to 4.',
   'src/sim/followers/motionStrategy.ts:FollowerTravelStrategy.plan.flowFromM':
     "Route distance beyond which the shared follower controller uses the strategy's flow field.",
   'src/presentation/levelPresentation.ts:SurvivorPanel.cue.z':
