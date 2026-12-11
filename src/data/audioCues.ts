@@ -1,4 +1,5 @@
 import type { NoiseKind } from './noise';
+import { firstLevel } from '../sim/level/level';
 import { infectedDefinitions } from './infected';
 import { catalog, balanceActions, mountedActions, action } from './actions/catalog';
 import type { GameEvent } from '../sim/world/types';
@@ -79,7 +80,7 @@ function cue(id: string, bus: AudioBus, shape: SoundShape, duration = 0.3, frequ
     antiSpam: 0.08,
     rateSpread: 0.06,
     loop: false,
-    initial: (!category.startsWith('music-L') && !lazyCategories.has(category)) || category === 'music-L1',
+    initial: (!category.startsWith('music-L') && !lazyCategories.has(category)) || category === `music-${firstLevel()}`,
     ...options,
   };
   offsets.set(category, offset + duration + 0.08);
@@ -664,8 +665,34 @@ export const noiseCues = {
 } satisfies Record<NoiseKind, string>;
 
 export const megaCueRates: Record<string, number> = {};
-export const megaAudioCues: Record<string, AudioCue> = {};
-export const resolvedAudioCue = (id: string): AudioCue | undefined => megaAudioCues[id] ?? audioCues[id];
+/** Cues that replay the exact sprite slice of a stock cue with their own caption, priority and bus. The stock cue may
+ * be a level's music stem, which registers only when that level's audio registers, so an alias is composed on first
+ * lookup after its stock exists, never at module load. */
+const stockAliases = new Map<string, { stock: string; caption: string | undefined; priority: number }>();
+const composedAliases = new Map<string, AudioCue>();
+export const resolvedAudioCue = (id: string): AudioCue | undefined => {
+  const alias = stockAliases.get(id);
+  if (!alias) return audioCues[id];
+  const cached = composedAliases.get(id);
+  if (cached) return cached;
+  const stock = audioCues[alias.stock];
+  if (!stock) return undefined;
+  const cue: AudioCue = {
+    ...stock,
+    id,
+    caption: alias.caption,
+    priority: alias.priority,
+    bus: id === 'cure.recording' ? 'dialogue' : stock.bus,
+    rateSpread: 0,
+    loop: false,
+    initial: false,
+    gain: 0.6,
+  };
+  composedAliases.set(id, cue);
+  return cue;
+};
+/** The stock cue an alias replays (its bank is the stock's category). */
+export const aliasStock = (id: string): string | undefined => stockAliases.get(id)?.stock;
 /** Process the existing licensed stock in the live graph; share its exact sprite slices. No bank offsets change. */
 for (const [id, stock, caption, rate, priority] of [
   ['mega.roar', 'telegraph.brute', 'Mega Alpha roaring', 0.48, 110],
@@ -680,17 +707,7 @@ for (const [id, stock, caption, rate, priority] of [
   ['mega.leap', 'telegraph.lion.pounce', 'Mega Alpha leaping: clear the landing ring', 0.5, 150],
   ['cure.recording', 'music.L6.base', undefined, 1, 120],
 ] as const) {
-  megaAudioCues[id] = {
-    ...audioCues[stock],
-    id,
-    caption,
-    priority,
-    bus: id === 'cure.recording' ? 'dialogue' : audioCues[stock].bus,
-    rateSpread: 0,
-    loop: false,
-    initial: false,
-    gain: 0.6,
-  };
+  stockAliases.set(id, { stock, caption, priority });
   // The per-cue playback rate belongs to the presentation recipe, not to sprite duration/offset.
   megaCueRates[id] = rate;
 }
