@@ -1,5 +1,5 @@
 {
-  "source": "Linux x86-64 Node 26; exact per-tick traces of 95305f57, identical on the Mac (2026-12-08)",
+  "source": "Linux x86-64 Node 26; exact per-tick traces of 95305f57, identical on the Mac (2026-12-08); L8 renewed on e9115e99 after G-13, Linux = Mac (2026-12-11)",
   "runs": [
     {
       "level": "L8",
@@ -8,7 +8,7 @@
       "policy": "complete",
       "ticks": 7200,
       "samples": 7200,
-      "sha256": "52c97c75f64ff0bd6b2e152cb7de62b415adbfe1a7e98629278130f7068019a1"
+      "sha256": "600613ad849fc378f93f519cd492b9b3daec7537b8dff3f47667e37a47627adf"
     },
     {
       "level": "L1",
