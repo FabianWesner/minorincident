@@ -62,6 +62,9 @@ def fold_palette(obj):
     data.materials.append(white)
 
 
+LEAF_WIDEN = 1.6
+
+
 def corn(root, lod):
     """Volumetric stalks, curled ribbons, dry soil and stubble in one coloured mesh."""
     detail_lod = lod
@@ -166,9 +169,10 @@ def corn(root, lod):
                     leaf_token=rng.choice(['canvasTan','khakiLight','brass','woodWarm','khakiSeam'])
                     tip_token='woodWarm' if rng.random()<.3 else leaf_token
                     if detail_lod == 1:
-                        middle=(Vector(points[2])+Vector(points[3]))*.5
-                        left=middle+(Vector(points[2])-middle)*1.6
-                        right=middle+(Vector(points[3])-middle)*1.6
+                        # Through the third centre of the curled ribbon (where the leaf crests), so the drooping tip lines up with the hero tier.
+                        middle=(Vector(points[4])+Vector(points[5]))*.5
+                        left=middle+(Vector(points[4])-middle)*LEAF_WIDEN
+                        right=middle+(Vector(points[5])-middle)*LEAF_WIDEN
                         points=[points[0],tuple(left),points[6],tuple(right)]
                         polygons=[(0,1,2,3)]
                         part(points,polygons,[leaf_token]*4,True)
@@ -179,12 +183,14 @@ def corn(root, lod):
                     # Forked tassels have narrow branches; ears are closed tetrahedral husks.
                     for side in ([-1,1] if lod==0 else [1] if rng.random()<.5 else []):
                         a=tip+Vector((0,0,-.03));b=tip+Vector((side*.14,.045,.22))
-                        if detail_lod != 1: part([tuple(a+Vector((-.009,0,0))),tuple(a+Vector((.009,0,0))),tuple(b)],[(0,1,2)],token)
+                        # The forked tassels set the top of the field in every silhouette; the near tier keeps them.
+                        part([tuple(a+Vector((-.009,0,0))),tuple(a+Vector((.009,0,0))),tuple(b)],[(0,1,2)],token)
                     if rng.random() < (.5 if lod==0 else .08):
                         c=Vector((x+.07,y,h*.64))
                         if detail_lod != 1: part([tuple(c+Vector((-.065,0,0))),tuple(c+Vector((.065,0,0))),
                               tuple(c+Vector((0,.08,.1))),tuple(c+Vector((.07,0,.34)))],
                              [(0,1,2),(0,3,1),(1,3,2),(2,3,0)],'brass')
+                        else: part([tuple(c+Vector((-.065,0,0))),tuple(c+Vector((.065,0,0))),tuple(c+Vector((.07,0,.34)))],[(0,1,2)],'brass')
                         ears+=1
         for k in range(12 if lod==0 else 3):
             x,y=rng.uniform(-4.8,4.8),rng.uniform(-4.8,4.8)

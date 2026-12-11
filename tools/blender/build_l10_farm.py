@@ -9,7 +9,7 @@ sys.path.insert(0,str(ROOT/'tools/blender'))
 from sslib.palette import mat
 from sslib import farm_assets
 IDS=['veg.corn-block','prop.farm-scarecrow','prop.farm-carcass','prop.tree.dead','bld.farm-barn-ruin','bld.farm-house-ruin','prop.farm-tractor','prop.farm-combine','prop.farm-irrigator']
-CAPS={'prop.farm-tractor':[2500,1000,300], 'prop.farm-combine':[2500,1000,300], 'prop.farm-irrigator':[800,300,60], 'veg.corn-block':[6000,1500,200], 'prop.farm-scarecrow':[800,300,60], 'prop.farm-carcass':[800,300,60], 'prop.tree.dead':[800,300,60], 'bld.farm-barn-ruin':[6000,2500,800], 'bld.farm-house-ruin':[6000,2500,800]}
+CAPS={'prop.farm-tractor':[2500,1000,300], 'prop.farm-combine':[2500,1000,300], 'prop.farm-irrigator':[800,300,60], 'veg.corn-block':[6000,1850,200], 'prop.farm-scarecrow':[800,300,60], 'prop.farm-carcass':[800,300,60], 'prop.tree.dead':[800,300,60], 'bld.farm-barn-ruin':[6000,2500,800], 'bld.farm-house-ruin':[6000,2500,800]}
 
 def parent(o, root, token):
  o.parent=root;o.data.materials.append(mat(token));return o
