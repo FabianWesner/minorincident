@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 
+from sslib import crmath
 from sslib.palette import mat
 
 def material(token):
@@ -130,7 +131,11 @@ class Layout:
     def place(self,asset,pos,yaw=0,tier=0,allowed=False,scale=(1,1,1),tint=None):
         id=f'{asset}:{len(self.data["placements"])}'
         m=self.manifest[asset]; dims=[m['dimensions'][a]*scale[i] for i,a in enumerate(['x','y','z'])]
-        sx=abs(math.cos(yaw))*dims[0]+abs(math.sin(yaw))*dims[2]; sz=abs(math.sin(yaw))*dims[0]+abs(math.cos(yaw))*dims[2]
+        # exact_trig: correctly rounded sin/cos (sslib/crmath.py) for districts whose committed bake came from a host with a
+        # correctly rounded libm; the others keep the host libm they were baked with (macOS), so their digits stay put.
+        trig=crmath if getattr(self,'exact_trig',False) else math
+        c,s=trig.cos(yaw),trig.sin(yaw)
+        sx=abs(c)*dims[0]+abs(s)*dims[2]; sz=abs(s)*dims[0]+abs(c)*dims[2]
         aabb=dict(min=[pos[0]-sx/2,pos[1],pos[2]-sz/2],max=[pos[0]+sx/2,pos[1]+dims[1],pos[2]+sz/2])
         p=dict(id=id,assetId=asset,position=pos,yaw=yaw,scale=list(scale),minTier=tier,maxTier=5,allowRoad=allowed,visualAabb=aabb,lightGroup=f'block-{len(self.data["placements"])%4}')
         if tint: p['tint']=tint

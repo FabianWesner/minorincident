@@ -8,7 +8,18 @@ from sslib.layout import Layout, material
 
 l = Layout('D-CURE', 'The Cure — crash through research and destroyed corridor', size=(3700,600))
 l.yaw_matches_collision = True
+# The shipped bake's rotated visualAabb digits are the correctly rounded ones (4 trees differ by 1 ulp with macOS libm).
+l.exact_trig = True
 source = json.loads((l.root / 'layouts/D-CURE/routes.json').read_text())
+# The shipped district (PROD) was dressed from routes.json as of fd14f73f (2026-11-08). Two later gameplay commits edited
+# routes.json and patched only the anchor in D-CURE.layout.json by hand: 6c7fdb37 (2026-11-19) moved the machete pickup from
+# barn-machete (940,-12) to crash-machete (552,0.5), and b6acacd8 (2026-11-21, sinkhole beat) added six R6 route points between
+# (3317,95) and (3577,95). Re-dressing around either reshuffles every later random draw (lamps, houses, ids). The layout keeps the
+# route roads it shipped with and clears dressing around the old machete spot; the anchor itself takes the live position.
+# Re-dressing for a moved route or anchor is its own reviewed layout change: drop the entry here then.
+UNDRESSED_ROUTE_POINTS = {(3370, 95), (3374, 95), (3370, 74), (3382, 74), (3406, 74), (3406, 95)}
+DRESSED_ANCHOR_AT = {'crash-machete': (940, -12)}
+for _r in source['regions']: _r['route'] = [p for p in _r['route'] if tuple(p) not in UNDRESSED_ROUTE_POINTS]
 # l10-narrow-roads (PO 2026-10-29 "Narrow roads + verges"): a two-lane 6 m carriageway (was 8 m: 2 x 2.5 m lanes plus kerbed
 # sidewalks to 4 m) and the verge dressing pulled in by INSET metres per region, so fields, camps, wrecks and power lines reach
 # the zoom-1/1.5 frame. Rural R1/R3/R4 lose the sidewalk (gravel shoulder from the asphalt edge); R2/R5 keep a .8 m kerbed
@@ -281,9 +292,14 @@ def _overshoot():
         if ux*vx + uz*vz < .94: out.append((tuple(p1), (p1[0]+ux*12, p1[1]+uz*12)))
     return out
 overshoot_segments = _overshoot()
-encounter_text = (l.root / 'src/levels/L10/encounters.ts').read_text()
-spots = [(float(x), float(z)) for x, z in re.findall(r"at: \[(-?[\d.]+), (-?[\d.]+)\]", encounter_text)]
-spots += [tuple(p) for p in anc.values()]
+# Encounter and medkit spots the shipped dressing keeps clear: src/levels/L10/encounters.ts as of fd14f73f (2026-11-08). Later
+# encounter retunes (14 groups moved or added up to 0fe6e96c) did not re-dress the district; reading the live file would.
+DRESSED_SPOTS = [(592, -8), (652, 33), (622, -12.5), (712, 33), (982, 80), (1517, 100), (2012, -75), (2327, -75), (2857, -5),
+                 (3180, 95), (3510, 95), (3820, -41), (830, 80), (1125, 25), (1305, 100), (1400, 100), (1690, 100), (1855, 25),
+                 (2170, -75), (2450, -5), (2600, 25), (2730, 25), (2995, 95), (3090, 95), (3330, 95), (3410, 95), (3650, 25),
+                 (3740, -41), (732, 29), (937, 76), (1517, -55), (2137, 110)]
+spots = [(float(x), float(z)) for x, z in DRESSED_SPOTS]
+spots += [tuple(DRESSED_ANCHOR_AT.get(name, p)) for name, p in anc.items()]
 console = anc['cure-console']
 def seg_point(a, b, p):
     dx, dz = b[0]-a[0], b[1]-a[1]; d2 = dx*dx+dz*dz
@@ -999,8 +1015,10 @@ print('look-l10-l8-2 field placements', len(l.data['placements']) - fields_befor
 # EntityStore gives props placement-keyed auxiliary IDs and actors a fixed level sequence, so fewer props
 # no longer shift infected/Mega timing. Do not fail a dressing build on this historical census.
 PUSHABLE_COUNT = 97
-_phys = (l.root / 'src/data/physicsAssets.ts').read_text()
-_phys = json.loads(_phys[_phys.index('{'):_phys.rindex('}') + 1])
+# src/data/physicsAssets.ts spreads its JSON parts in import order (split on 2026-12-02, 9823473b); merge them the same way.
+_phys = {}
+for _part in re.findall(r"from '\./(physicsAssets/[\w-]+\.json)'", (l.root / 'src/data/physicsAssets.ts').read_text()):
+    _phys.update(json.loads((l.root / 'src/data' / _part).read_text()))
 PUSHABLE = {k for k, v in _phys.items() if k.startswith(('prop.', 'haz.')) and v.get('pushable') and v.get('class') != 'fixed' and v.get('mass', 0) > 0 and v.get('boxes')}
 _push = [p for p in l.data['placements'] if p['assetId'] in PUSHABLE]
 _spare = [p['id'] for p in _push if (p.get('worldFill') or p.get('fieldDressing')) and p['position'][0] < 2467]
