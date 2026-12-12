@@ -14,7 +14,8 @@ import { checkL7Navigation } from '../helpers/l7Uat';
 import { PathProbe } from '../../tools/qa/accept/census';
 import { loadLevel, loadMission } from '../../tools/sim-runner/load';
 import { l4Of } from '../../src/levels/L4/access';
-import { steerRoute } from '../../src/sim/steering/steer';
+import { steer, steerRoute } from '../../src/sim/steering/steer';
+import { freshRoute } from '../../src/sim/steering/route';
 import { testInternals as navInternals } from '../../src/sim/nav/NavGrid';
 
 const worlds: SimWorld[] = [];
@@ -105,6 +106,36 @@ function checkDirectedReach(): void {
     ).toEqual(expected);
   }
 }
+
+test('a walk-out with a blocked exit queues a route from the visible end of a narrow passage', async () => {
+  const w = await arena('horde-arena');
+  const ai = w.systems.infected!;
+  const actor = w.entities.get(ai.spawn('infected.crawler', { x: 0.25, z: 0.25 }))!;
+  Object.assign(actor.transform, { x: 0.25, z: 0.25 });
+  const nav = new NavGrid(
+    { width: 10, depth: 10 },
+    [-0.35, 0.85].map(z => ({ x: 0.25, y: 1, z, halfX: 1.25, halfY: 1, halfZ: 0.05 })),
+  );
+  // The closest baked cell is across a wall. The body fits along the passage to a cell four steps away.
+  const radius = actor.combat!.radius;
+  const start = nav.cell(-1.75, 0.25);
+  expect(nav.startCell(actor.transform, radius)).toBe(start);
+  const route = freshRoute();
+  route.escape = { x: 0.25, z: -1.25, until: w.tick + 120 };
+  const result = steer(w, actor, route, 4, 4, {
+    nav,
+    radius,
+    speed: 2,
+    gain: 2,
+    solve: { lane: 'crowd' },
+    unstick: { radius },
+    move: () => {
+      throw new Error('walked straight at the wall');
+    },
+  });
+  expect(result).toBe('waiting');
+  expect(ai.paths.get(actor.agent!.key, w.tick)?.from).toBe(start);
+});
 
 test('capsule moves: a body inside the wall margin slides out and never moves deeper or crosses the solid', () => {
   checkDirectedReach();

@@ -1232,6 +1232,27 @@ test('every human and animal role validates and spawns with its catalog health a
   }
 });
 
+test('a crawler drops its pursuit assignment when the target starts turning or has turned between brain ticks', async () => {
+  const { world, mission } = await loadMission('L4', 1);
+  worlds.push(world);
+  mission.loadCheckpoint('turn');
+  const ai = world.systems.infected!;
+  const outbreak = world.systems.npcs!.civilians.outbreak!;
+  for (const immediate of [false, true]) {
+    const target = world.entities.get(outbreak.spawnPedestrian({ x: -64, z: -39.5 }, { model: 'npc.national-guard' }))!;
+    const crawler = spawn(world, 'crawler', -66, -39.5);
+    expect(ai.press(crawler.id, target.id, world.tick + 600)).toBe(true);
+    expect(crawler.infected!.pressureTarget?.id).toBe(target.id);
+    if (immediate) outbreak.turnNow(target);
+    else outbreak.infect(target, crawler.id);
+    expect(target.health.current).toBeGreaterThan(0);
+    ai.update();
+    expect(crawler.infected!.heardTargetId).not.toBe(target.id);
+    expect(crawler.infected!.pressureTarget).toBeUndefined();
+    ai.release(crawler);
+  }
+});
+
 test('perception: sight cone, facing-independent gunshots, silent melee misses, bounded kill noise, screamer radius', async () => {
   // Finale reservations must not sleep their own admitted members.
   {
