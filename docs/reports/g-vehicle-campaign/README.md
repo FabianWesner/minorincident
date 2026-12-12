@@ -41,9 +41,11 @@ Contact fixtures (`contact-summary.json`): **16/16 pass**. All 68 walker checks 
 
 Fingerprints and native acceptance: see "Remote checks" below.
 
-## Remote checks
+## Remote checks (not run: handed over)
 
-Pending: one queued run.sh job (focused engine tests, `fingerprint.ts --levels L1..L10 --tiers high --compare base.json`, `accept.ts --level L4 --skip-browser`). Results are added below when it finishes.
+The single `run.sh` job (focused engine tests, `fingerprint.ts --levels L1..L10 --tiers high --compare tests/fixtures/sim-fingerprint/base.json`, `accept.ts --level L4 --skip-browser --maxWorkers 1`) sat in the FIFO for 47 min (mi-runner-2 2/2 slots busy, Mac fallback never admitted it) and was cancelled at the time box. Fingerprints and L4 native acceptance are **not measured**. Expected: L4 changes wherever an infected vaults a wire rail (tank fixture shows it); other levels only if they have vaultable barricades or sandbags. Re-record only the cases that differ, after checking each is a vault actor.
+
+Measured locally (one process): `tests/engine/vault-commit.test.ts` passes with the fix and fails on main (1.64 m step).
 
 ## Browser QA needed
 
