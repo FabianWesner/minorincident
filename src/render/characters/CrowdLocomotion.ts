@@ -217,6 +217,10 @@ export class CrowdLocomotion {
   /** Rest ankle height in foot-local units (sole contact offset for probes). */
   readonly sole: number;
   private readonly solePoints?: Vector3[][];
+  /** An authored sole box that does not span its own ankle (the shared Alpha body's right foot reaches 0.3-1.05 m
+   * ahead of it) has no toe edge the heel-to-toe roll can pivot on: rolled about the generic toe, its far edge sank
+   * up to 40 cm and `ground` lifted the whole figure off its plants. Such soles plant flat, like the Mega's. */
+  private readonly flatSoles: boolean;
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   constructor(
     private readonly model: Object3D,
@@ -235,6 +239,7 @@ export class CrowdLocomotion {
       model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true && !model.getObjectByName('root')?.userData.animalSoles;
     model.updateMatrixWorld(true);
     this.solePoints = authoredSoles(model);
+    this.flatSoles = !!this.solePoints?.some(points => points.every(p => p.x > 0) || points.every(p => p.x < 0));
     const originals = clip.parts.map(name => model.getObjectByName(name)!);
     this.nodes = originals.map(node => {
       const copy = new Object3D();
@@ -905,7 +910,7 @@ export class CrowdLocomotion {
         footwork.weight,
         moving ? speed : 0,
         dt,
-        { ...style, stance: style?.stance ?? footwork.stance, knee: style?.knee ?? gait?.knee, maxSwing: style?.maxSwing ?? 0.4 },
+        { ...style, stance: style?.stance ?? footwork.stance, knee: style?.knee ?? gait?.knee, maxSwing: style?.maxSwing ?? 0.4, ...(this.flatSoles ? { footRoll: 0 } : {}) },
         true,
         input.travel,
       );
