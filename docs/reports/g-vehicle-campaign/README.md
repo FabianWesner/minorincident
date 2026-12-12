@@ -64,9 +64,14 @@ Targeted runs of the campaign tool (`CAMPAIGN_CAPTURE_FROM`, six consecutive fra
 - L9 HIGH frames 5909–5914 and LOW (JPGs are git-ignored under docs/reports; kept at `/private/tmp/claude-501/s/703325048040/scratchpad/L9-high-5909.jpg`, `L9-low-5909.jpg`, `L9-high-6037.jpg`): 5909 the leaper clings at the rear-left rail of the APC; 5910–5914 it is in its knockdown pose beside the hull, still at rail height and drifting outward and down a few centimetres per frame. No frame on the floor 1.5 m away. LOW is the same.
 - L9 HIGH frames 6037–6042: the leaper is at the top edge of the crop (partly cut off), standing; its feet and the shadow/blood under them are on the road, with no visible gap. The crop does not show it fully; the numbers above (soles 0.00–0.04 m) are the evidence.
 
-## Fingerprints and native acceptance
+## Fingerprints and native acceptance (one bundled remote job, 20:16-21:34)
 
-REMOTE_PENDING
+`sh tools/qa/batch-check.sh L4,L9 --fingerprints L4,L9 --shared` on the branch head 771ef8d6 (main already merged); summary in `batch-check-summary.json`. I added L9 to the acceptance list because the shake-off fall changes L9's sim. Exit 1, step by step:
+
+- **unit: 450/451 pass, 1 FAIL**: `tests/engine/navigation.test.ts` "chasers path through a maze and an offset district…" **timed out at 30 s** (33.2 s, no assertion failed). It ran with 3 workers on the shared runner. I could not re-run it alone (no local node runs tonight), so I can't say whether my separation change slows it or the runner was simply loaded. **Open: run it alone once.**
+- **architecture: 109/109 pass.**
+- **fingerprints: 4/12 identical, 8 diverged, all expected**: L4 complete and retry from tick 2040 (both tier labels), where the first wire vault happens; L9 complete and retry from tick 1800 (both tiers), from the shake-off fall. The L4 and L9 empty-input cases are identical. **Not re-recorded** (the batch tool only compares, and no local runs tonight). Re-record exactly these 8 cases in `tests/fixtures/sim-fingerprint/base.json`, and renew the L4/L9 nightly determinism trace (`tests/nightly/sim-determinism.baseline.json`; see lessons 12-11).
+- **acceptance (native, --skip-browser): L4 0 fresh failing rows (14 incomplete = browser/PO review rows); L9 0 fresh failing rows (17 incomplete)**; all L4 checkpoint fixtures PASS. The threat audit reports **1 passive flag on L4** (passive route hit its tick budget at "hide"). I have not compared that flag with main; check whether it is new before merging.
 
 ## Browser QA needed
 
@@ -75,6 +80,10 @@ REMOTE_PENDING
 - Any level, close zoom: Alpha bodies (`inf.alpha*`, `inf.alpha-worker`) and `inf.suburban-mom` walking slowly now plant flat instead of rolling heel to toe; check that this reads fine and that no foot pokes through the floor.
 
 ## Open items
+
+- Re-record the 8 diverged L4/L9 fingerprint cases and the L4/L9 nightly determinism trace (intended changes, listed above).
+- `navigation.test.ts` maze test timed out (30 s) in the shared batch: re-run alone.
+- L4 threat audit: 1 passive flag, not yet compared with main.
 
 - Asset: the shared Alpha body (and mega/worker variants, suburban-mom left foot) declares sole boxes that do not contain the ankle. The runtime rule plants them flat; a skin rebuild with sane foot ownership would let them roll again.
 - Separate from these findings: the 8-tick hit knockback slide on 214 at 5919–5926 (also before) and the 0.6 m one-tick hit knockback on riot 315 in the tank window are ordinary combat knockback.
