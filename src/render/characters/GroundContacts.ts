@@ -97,13 +97,14 @@ export class GroundContacts {
       this.lateral.set(0, 0, foot.z * this.scale.y).applyQuaternion(this.frame);
       if (foot.phase < 0 || p < foot.phase) {
         // Admission and touchdown keep the drawn contact, rather than jumping to a theoretical stride plant.
-        if (foot.phase < 0) foot.planted.setFromMatrixPosition(foot.ik.end.matrixWorld);
-        else foot.planted.copy(foot.target);
+        if (foot.phase < 0) {
+          foot.planted.setFromMatrixPosition(foot.ik.end.matrixWorld);
+          foot.rotation.copy(this.frame);
+        } else foot.planted.copy(foot.target);
         foot.planted.y = this.origin.y + this.sole * this.scale.y;
         foot.landed = false;
         foot.swinging = false;
         foot.release = -1;
-        foot.rotation.copy(this.frame);
       }
       // A reversal releases the old support in a lifted step instead of rotating a planted shoe with the body.
       if (p <= stance && foot.release < 0 && foot.rotation.angleTo(this.frame) > 0.2) foot.release = p;
@@ -164,8 +165,9 @@ export class GroundContacts {
           foot.target.z = this.joint.z + (dz * allowed) / horizontal;
         }
       }
-      // Delay sole yaw until the swing clears the ground, matching its travel window.
-      if (foot.phase > support)
+      // Turn only during the lifted travel window. Once the landing point is latched,
+      // retain its heading through touchdown and the following stance, even while the body turns.
+      if (foot.phase > support && !foot.landed)
         foot.rotation.slerp(this.frame, Math.max(0, Math.min(1, ((foot.phase - support) / (1 - support) - 0.18) / 0.5)));
       foot.ik.solve(foot.target, this.pole, foot.rotation, weight, true);
     }
