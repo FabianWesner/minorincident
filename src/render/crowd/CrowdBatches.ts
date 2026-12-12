@@ -9,6 +9,7 @@ import { crowdModelKey } from '../crowdModels';
 import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 
 import { repairDeathPoses } from '../characters/deathPose';
+import { assetView } from '../../assets/viewTraits';
 import { CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
 import {
@@ -248,7 +249,7 @@ export class CrowdBatches {
       return null;
     }
     // Alphas fall onto their faces (live and frozen share the clip).
-    repairDeathPoses(baked.clip, baked.geometry, { prone: alpha });
+    repairDeathPoses(baked.clip, baked.geometry, { prone: alpha || !!assetView(asset)?.proneDeath });
     await yieldIfNeeded();
     if (this.state.disposed) {
       baked.geometry.dispose();
@@ -336,7 +337,7 @@ export class CrowdBatches {
           const body =
             cachedBody ??
             bakeInfected(bodyModel!, this.state.registry.definition(asset).animatedNodes, false, undefined, undefined, true, textured);
-          repairDeathPoses(body.clip, body.geometry, { prone: alpha });
+          repairDeathPoses(body.clip, body.geometry, { prone: alpha || !!assetView(asset)?.proneDeath });
           if (!cachedBody) deinterleaveGeometry(body.geometry);
           const corpse = cachedBody ? body.geometry : mergeCrowdVertices(body.geometry);
           if (!cachedBody) body.geometry.dispose();

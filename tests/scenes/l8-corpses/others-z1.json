@@ -1,0 +1,143 @@
+{
+ "name": "l8-other-corpses-z1",
+ "note": "g-l8-corpses: settled zoo corpses at night, game camera.",
+ "seed": 22,
+ "ground": "asphalt",
+ "time": "night",
+ "size": 60,
+ "dof": false,
+ "actors": [
+  {
+   "id": "courier",
+   "kind": "courier",
+   "at": [
+    -8,
+    10
+   ],
+   "state": "idle"
+  },
+  {
+   "id": "lion",
+   "kind": "infected",
+   "archetype": "infected.lion",
+   "look": {
+    "model": "infected.lion"
+   },
+   "at": [
+    -4,
+    -1
+   ],
+   "yaw": 0,
+   "state": "idle"
+  },
+  {
+   "id": "lioness",
+   "kind": "infected",
+   "archetype": "infected.lioness",
+   "look": {
+    "model": "infected.lioness"
+   },
+   "at": [
+    -1,
+    1.5
+   ],
+   "yaw": 60,
+   "state": "idle"
+  },
+  {
+   "id": "elephant",
+   "kind": "infected",
+   "archetype": "infected.elephant",
+   "look": {
+    "model": "infected.elephant"
+   },
+   "at": [
+    4,
+    1.5
+   ],
+   "yaw": 0,
+   "state": "idle"
+  },
+  {
+   "id": "monkey",
+   "kind": "infected",
+   "archetype": "infected.monkey",
+   "look": {
+    "model": "infected.monkey"
+   },
+   "at": [
+    -3.5,
+    2.5
+   ],
+   "yaw": 30,
+   "state": "idle"
+  },
+  {
+   "id": "flamingo",
+   "kind": "infected",
+   "archetype": "infected.flamingo",
+   "look": {
+    "model": "infected.flamingo"
+   },
+   "at": [
+    1,
+    -3
+   ],
+   "yaw": 0,
+   "state": "idle"
+  }
+ ],
+ "camera": {
+  "mode": "game",
+  "target": [
+   0,
+   0.2,
+   0
+  ],
+  "zoom": 1
+ },
+ "frames": 82,
+ "shots": [
+  80
+ ],
+ "script": [
+  {
+   "frame": 5,
+   "actor": "lion",
+   "do": {
+    "corpse": true
+   }
+  },
+  {
+   "frame": 5,
+   "actor": "lioness",
+   "do": {
+    "corpse": true
+   }
+  },
+  {
+   "frame": 5,
+   "actor": "elephant",
+   "do": {
+    "corpse": true
+   }
+  },
+  {
+   "frame": 5,
+   "actor": "monkey",
+   "do": {
+    "corpse": true
+   }
+  },
+  {
+   "frame": 5,
+   "actor": "flamingo",
+   "do": {
+    "corpse": true
+   }
+  }
+ ],
+ "expect": {
+  "consoleErrors": 0
+ }
+}
