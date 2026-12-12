@@ -61,9 +61,7 @@ export class CrowdBatches {
     const role = dogCoat(def.id) ? 'dog' : def.id.startsWith('infected.') ? def.id.slice(9) : 'runner',
       asset = def.asset;
     const cpuKey = `${def.id}|${asset}|${def.decay ?? ''}|${lod}|${this.state.low ? 'low' : 'high'}`;
-    // The retained far surface of an ordinary body is LOD2. The zebra's LOD2 (647 triangles of thin leg and flank strips, hooves
-    // cut loose) read as a pile of striped shards once frozen; its permanent corpse is the 1.7k-triangle LOD1.
-    const corpseLod: CrowdLod = role === 'zebra' ? 'lod1' : 'lod2';
+    const requiredCorpseLod = this.state.registry.definition(asset).corpseLod;
     // Keep the selected CPU data across the async model load. The zoo can
     // evict it from the bounded cache meanwhile; a second lookup then used
     // neither the cached body nor a delivery and rebaked every Alpha.
@@ -94,8 +92,8 @@ export class CrowdBatches {
       await this.services.requestBatch(def, 'lod0');
       if (this.state.disposed) return;
     }
-    if (corpseLod === 'lod1' && lod === 'lod2') {
-      await this.services.requestBatch(def, 'lod1');
+    if (requiredCorpseLod && lod !== requiredCorpseLod) {
+      await this.services.requestBatch(def, requiredCorpseLod);
       if (this.state.disposed) return;
     }
     // Level handover (10-20): the finished batch geometry (baked, merged, simplified, packed, appearance-marked) is
@@ -119,7 +117,7 @@ export class CrowdBatches {
       enclosureBoss,
       textured,
       infectedAtlas,
-      corpseLod,
+      corpseLod: requiredCorpseLod ?? 'lod2',
       model,
     };
     // Texture ownership stays with this.state view's registry, never the CPU geometry cache.
@@ -371,6 +369,8 @@ export class CrowdBatches {
         packCrowdParts(corpse);
         if (human) markCrowdAppearance(corpse);
         this.state.corpseGeometry.set(key, corpse);
+        corpseClip = baked.clip;
+        this.state.corpseClips.set(key, corpseClip);
         createdCorpse = corpse;
       }
     }
