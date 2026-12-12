@@ -1,6 +1,6 @@
-# Vehicle campaign motion: L4 tank fixed, L9 hatch traced
+# Vehicle campaign motion: all 8 windows pass
 
-`qa:vehicle-campaign-motion` now passes **6/8 windows** (was 4/8). The L4 tank windows pass in both tiers; the L9 hatch row is unchanged and its two remaining causes are traced below. One sim change, no gate, sample set, classification, limit or zombie stat changed.
+`qa:vehicle-campaign-motion` now passes **8/8 windows** (was 4/8), one runtime hash, HIGH and LOW. Three causes fixed: a shared sim fix (barricade vault), an L9-only sim fix (shake-off fall) and a render fix (authored soles that cannot roll). No gate, sample set, classification, limit or zombie stat changed.
 
 ## L4 tank collisionM/198 and /282: a barricade vault that the tick undid
 
@@ -16,43 +16,65 @@ Fix (`src/sim/ai/CharacterSeparation.ts`, `src/sim/locomotion/AgentMotion.ts`): 
 
 Regression test `tests/engine/vault-commit.test.ts` (L4 `l4-wall-7`, butcher, full `world.update()` ticks): **fails on main** (largest single-tick step 1.64 m), passes with the fix (step < 0.2 m, committed peak > 1.7 m, lands within 0.3 m of `to`).
 
-## L9 hatch/hull-ground/214: two causes, neither fixed here
+## L9 hatch/hull-ground/214: two causes, both fixed
 
-Trace of leaper Alpha 214 (L9 window, seed 1, HIGH; LOW identical):
+Trace of leaper Alpha 214 (L9 window, seed 1, HIGH; LOW identical), instrumented copies only (not committed).
 
-1. **Shake-off pop (the P3 queue note).** The pounce lands on the APC at tick 5910 and clings at the side rail (`l9.leaper-flight` → slot, y 1.80, `attached` sample, passes as airborne-attachment). At tick 5911 the APC throws its boarders (`ApcContacts` steering/handbrake/contact impulse → `Vehicles.release`): x/z jump 0.9 m sideways, `L9 durability.releasedBoarder` sets y to the ground and applies knockback 0.5 m in one tick. Net: **1.1 m drop plus 1.5 m sideways in one tick** (sample speed 84 m/s), then the knockdown clip on the floor. These frames are matched-unplanted (heavy reaction), so they do not fail the gate, but it is the pop the player sees. The old "lurch 1.1 m above the ground" frame is the one attached frame at the rail.
-   Proposed fix (L9-owned, not started): in `releasedBoarder` keep the height and put the body into a short fall (thrownBy/perched freeze like the leaper flight, ~25 ticks under gravity, the 0.9 + 0.5 m outward offset as horizontal velocity, heavy reaction starting at release), then admit on touchdown. Changes L9 fingerprints only.
-2. **Gate failure: floating shamble after the crouch (frames 6035–6045).** After the get-up (ends 5990) the leaper stands in its crouch (`alpha-pounce` phase 0.22 with `contactClip = 'idle'`), hip 1.05 m, both detailed footwork contacts locked at ankle y 0.274 (soles at 0). When it starts to shamble (0.2–1.2 m/s, LOD2 but detailed footwork, weight 1) the hip rises 1.04 → 1.43 m over 10 frames and both soles lift 0.15 → 0.45 m while the locked ankle target stays at 0.28: the legs no longer reach their plants, so the track has zero grounded contacts and stays `unproven`. Sim y is 0.70 throughout, so this is render-side. A temporary probe in `CourierGroundContacts.settlePelvis` (reverted, not committed) shows the settled pelvis is **not** the cause: its height stays 1.02–1.06 m (min 0.46–0.99, max 1.05–1.07) for every frame 6028–6046, while the drawn hip reaches 1.43 m. The extra 0.12–0.40 m is added after `settlePelvis`. The only later step in that class that raises the hip is `liftSunkSoles` (crowds with `maxSwing` always run it): it lifts the pelvis by the deepest heel/toe found below the ground after IK, so an IK solution that leaves a shoe well under the floor (the leaper's first shamble frames after the crouch, `lean = -0.24` running layer) would produce exactly this rise. Next step: log `deficit` there for actor 214 at ticks 6035–6045, and the IK end vs target per foot.
+### Floating shamble after the get-up (the gate failure): authored sole box that cannot roll
+
+After the get-up the leaper stands in its crouch, both detailed footwork contacts locked at ankle y 0.274 (soles on the floor). When it starts to shamble (6033–6045, 0.2–1.2 m/s) the drawn hip rose 1.04 → 1.43 m and both soles lifted 0.15 → 0.45 m, so the track had no grounded contact and stayed `unproven`. Sim y is 0.70 throughout.
+
+Probes, frame by frame, 6030–6046:
+- `CourierGroundContacts`: hip after `settlePelvis` 1.03–1.06 m, after `solveLegs` the same (IK ends on their targets within 2 cm), after `liftSunkSoles` the same. **The `liftSunkSoles` suspect is rejected**: it never lifts here.
+- `CrowdLocomotion.ground` (runs after the contact solve and lifts the hip by the deepest authored sole point below the floor): deficit **0.12 → 0.39 m**, always from the two front corners of the **right** sole box, while the right foot is the locked stance foot in its heel-off roll (pitch −0.125 → −0.415 rad = the 24° heel-off maximum).
+- The model is `inf.alpha-suit`. Its declared `soleBounds` (foot-local x): left −0.511…0.207, **right 0.305…1.052**. The right box does not contain its own ankle: it starts 0.3 m ahead and reaches 1.05 m ahead. The contact solver rolls the heel off about a generic toe 8.5 cm ahead of the ankle, so this box's front edge sinks by ~0.9 m × sin(roll) and `ground` lifts the whole figure off its plants.
+- Over all 55 skinned lod0 GLBs with authored soles, the boxes that do not span their ankle are: the four `inf.alpha*` bodies, the three `inf.mega-alpha*` (right foot), `inf.alpha-worker` (both feet), `inf.suburban-mom` (left) and `amb.flamingo` (an animal, not on this path). The Mega already plants flat (`footRoll = 0` in its heavy gait), which is why it never showed this.
+
+Fix (`src/render/characters/CrowdLocomotion.ts`): a figure whose authored sole box does not span its ankle has no toe edge the heel-to-toe roll can pivot on, so its detailed footwork plants flat (`footRoll: 0`, the existing Mega mechanism). Result for 214: soles 0.00–0.04 m at frames 6040–6044 (were 0.24–0.45), track `grounded` with contacts, slide max 0.0–0.1 cm. The underlying asset data (right-foot skin ownership of the shared Alpha body) is still odd and is listed as an asset follow-up; the runtime rule does not depend on it being fixed.
+
+### Shake-off pop (the P3 queue note): the knockdown now starts on the rail and falls
+
+The pounce lands on the APC at tick 5910 and clings at the side rail (y 1.80). At tick 5911 the APC throws its boarders: `Vehicles.release` stepped 0.9 m outward, L9 `releasedBoarder` snapped y to the ground and applied a 0.5 m one-tick knockback, so the body was **on the floor 1.5 m away in the next tick** (84 m/s sample).
+
+Fix (L9 only, `src/levels/L9/durability.ts`): a boarder released from above the floor starts its knockdown on the rail (heavy reaction at release, knockback 0), is put back on the rail pose and falls under gravity (9.81 m/s², from 1.8 m ≈ 0.47 s) while travelling the same 0.9 + 0.5 m outward. During the fall `thrownBy` holds the brain, spacing and hull contact exactly like the scripted leaper flight; the fall state lives in the APC's vehicle state (`shakenFalls`, velocities only, no tick fields) and is integrated in the policy's `beforePhysics`. Boarders released at floor height keep the old knockback. In the campaign run 214 now falls from y 1.80 at 5910 to the floor at 5938 in its knockdown clip, with per-frame steps of ~5 cm (frames 5919–5926 add a separate 8-tick hit knockback slide, which also existed before).
+
+Regression test `tests/engine/l9-shake-fall.test.ts` (L9, a runner clung at the rail exactly like `leaperLand`, then `Vehicles.release`): fails on main (y 0.7 in the throw tick), passes with the fix (no step > 0.15 m, no drop > 0.35 m per tick, lands in 16–45 ticks, > 1 m outward, heavy reaction from the rail).
 
 ## Numbers
 
-Campaign windows (`campaign-summary.json`; after = this branch, one runtime hash `bfff95da…`, sourceStable true, original frame counts/samples):
+Campaign windows (`campaign-summary.json`; after = this branch at the render + L9 commits, one runtime hash `253a8fc9…`, sourceStable true, original frame counts and samples):
 
 | Window | Before HIGH / LOW | After HIGH p95 / max cm | After LOW p95 / max cm | Result |
 | --- | --- | --- | --- | --- |
-| L9 | FAIL / FAIL (hatch/214) | 2.3 / 5.9 | 2.3 / 5.9 | FAIL: same hatch/214 row (cause 2 above) |
+| L9 | FAIL / FAIL (hatch/214) | 1.4 / 2.1 | 1.4 / 2.1 | **PASS** (was 2.3 / 5.9) |
 | L7 bus | PASS / PASS | 0.4 / 0.8 | 0.2 / 0.8 | PASS, unchanged |
 | L4 parked | PASS / PASS | 0.7 / 0.9 | 0.5 / 1.4 | PASS, unchanged |
 | L4 tank | FAIL / FAIL (collisionM/198, /282) | 0.8 / 11.5 | 0.7 / 11.5 | **PASS** |
 
-The L4 tank max of 11.5 cm (limit 15; before 2.2) belongs to staged riot 315 at frame 867: a soldier hit shoves it 0.6 m in one tick (light reaction, 36 m/s) while one shoe is planted. That event exists only because the run diverges after the vault change (198 now lands and lives on). It is ordinary hit knockback, not a vault or collision correction. p95 improved 1.4 → 0.8 / 1.2 → 0.7.
+L9 actor 214 now: `hatch/hull-ground/214` grounded (1 contact, slide 0.0 cm), `hatch/attached/214` airborne-attachment, `driving/hull-ground/214` matched-unplanted. The L4 tank max of 11.5 cm (limit 15; before 2.2) belongs to staged riot 315 at frame 867: a soldier hit shoves it 0.6 m in one tick (light reaction, 36 m/s) while one shoe is planted. That event exists only because the run diverges after the vault change (198 now lands and lives on); it is ordinary hit knockback, not a vault or collision correction. Tank p95 improved 1.4 → 0.8 / 1.2 → 0.7.
 
-Contact fixtures (`contact-summary.json`): **16/16 pass**. All 68 walker checks were compared with g-vehicle-slip's fixed values: every p95 is identical (max delta 0.0 cm, allowed 0.3), highest p95 1.1 cm.
+Contact fixtures (`contact-summary.json`, re-run after all three fixes): **16/16 pass**. All 68 walker checks compared with g-vehicle-slip's fixed values: every p95 identical (max delta 0.0 cm, allowed 0.3), highest p95 1.1 cm.
 
-Fingerprints and native acceptance: see "Remote checks" below.
+Local focused tests (one process): `vault-commit` and `l9-shake-fall` pass and each fails on main; `tests/shared/render-contracts` 45/45; `vehicles.test.ts -t "APC|L9"` 11/11; typecheck and eslint on the touched files clean.
 
-## Remote checks (not run: handed over)
+## Captures (looked at)
 
-The single `run.sh` job (focused engine tests, `fingerprint.ts --levels L1..L10 --tiers high --compare tests/fixtures/sim-fingerprint/base.json`, `accept.ts --level L4 --skip-browser --maxWorkers 1`) sat in the FIFO for 47 min (mi-runner-2 2/2 slots busy, Mac fallback never admitted it) and was cancelled at the time box. Fingerprints and L4 native acceptance are **not measured**. Expected: L4 changes wherever an infected vaults a wire rail (tank fixture shows it); other levels only if they have vaultable barricades or sandbags. Re-record only the cases that differ, after checking each is a vault actor.
+Targeted runs of the campaign tool (`CAMPAIGN_CAPTURE_FROM`, six consecutive frames, the tool's fixed crop at the game camera, zoom 1.5):
 
-Measured locally (one process): `tests/engine/vault-commit.test.ts` passes with the fix and fails on main (1.64 m step).
+- L9 HIGH frames 5909–5914 and LOW (JPGs are git-ignored under docs/reports; kept at `/private/tmp/claude-501/s/703325048040/scratchpad/L9-high-5909.jpg`, `L9-low-5909.jpg`, `L9-high-6037.jpg`): 5909 the leaper clings at the rear-left rail of the APC; 5910–5914 it is in its knockdown pose beside the hull, still at rail height and drifting outward and down a few centimetres per frame. No frame on the floor 1.5 m away. LOW is the same.
+- L9 HIGH frames 6037–6042: the leaper is at the top edge of the crop (partly cut off), standing; its feet and the shadow/blood under them are on the road, with no visible gap. The crop does not show it fully; the numbers above (soles 0.00–0.04 m) are the evidence.
+
+## Fingerprints and native acceptance
+
+REMOTE_PENDING
 
 ## Browser QA needed
 
-- L4 (tank fixture or the natural turn), the `l4-wall-*` wire line beside the tank post around (-12.7, 21.6 → 23.4), HIGH then LOW, zoom 1.5: a butcher/frailer vaulting the wire rises, crosses on its arc and lands on the far side with no stand-still at the wire and no 2 m jump.
-- L9, ticks 5905–5915 near (376, -222), zoom 1.5: the leaper clings for one tick and is thrown to the ground (known pop, not fixed). Ticks 6033–6046 near (372.4, -223.9): the leaper's shamble floats 25–45 cm (known, not fixed).
+- L4 (tank fixture or the natural turn), the `l4-wall-*` wire line beside the tank post around (-12.7, 21.6 → 23.4), HIGH then LOW, zoom 1.5: a butcher or frailer vaulting the wire rises, crosses on its arc and lands on the far side, with no stand-still at the wire and no 2 m jump.
+- L9 ticks 5905–5940 near (375, -223), zoom 1.5: the leaper thrown off the APC rail falls beside the hull in its knockdown (about half a second) and gets up later. Ticks 6033–6046 near (372.4, -223.9): its shamble stays on the road.
+- Any level, close zoom: Alpha bodies (`inf.alpha*`, `inf.alpha-worker`) and `inf.suburban-mom` walking slowly now plant flat instead of rolling heel to toe; check that this reads fine and that no foot pokes through the floor.
 
 ## Open items
 
-- L9 hatch/214 gate row: render pelvis rise after the leaper crouch (cause 2).
-- L9 shake-off pop: fall from the rail instead of a one-tick drop (cause 1, proposed design above).
+- Asset: the shared Alpha body (and mega/worker variants, suburban-mom left foot) declares sole boxes that do not contain the ankle. The runtime rule plants them flat; a skin rebuild with sane foot ownership would let them roll again.
+- Separate from these findings: the 8-tick hit knockback slide on 214 at 5919–5926 (also before) and the 0.6 m one-tick hit knockback on riot 315 in the tank window are ordinary combat knockback.
