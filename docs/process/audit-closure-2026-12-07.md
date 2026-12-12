@@ -218,3 +218,10 @@ Each of the 74 ledger rows was matched to its final entry. The 48 rows FIXED or 
 - DECIDED, with the reason in the entry: 2.3 (body layers stay separate, order documented), 3d (survivor start-up), 3.4 (comments that cite a PO request or a measured reason stay), 4.5 (sorted order made L5 snap more often), 4.9 (per-tick cache would be wrong).
 
 0 rows open.
+
+## Final whole-codebase review, 2026-12-12
+
+An Opus review of the whole codebase (major findings only, ledger rows excluded) reported two:
+1. Shared audio named L6's music bank for L10's pursuit band, so two owners declared one fact. Fixed: L10 declares `levelCues: ['cure.recording']` (L10 view seam) and AudioService loads the bank each cue lives in. The fix also exposed a live bug: the cure recording was composed at module load, before the L6 stem registered, so it had no bank and never played. Stock-alias cues now compose on first lookup; a regression test covers it. The eager first-level music bank moved to AudioRegistry, and data no longer imports sim.
+2. Two copies of "route start cell" in steer.ts and gridQueries with different reach. Merged into one function with an explicit `reach: 'near' | 'wide'`. Both reaches are load-bearing: a wide walk-out guard strands L4's outside-wire attackers (l4-contact), and narrow planning changes L3/L4 play. Behaviour is identical to before (60/60 fingerprints).
+Verification: full suite 544 passed / 1 skipped (default + architecture), 60/60 fingerprints identical.
