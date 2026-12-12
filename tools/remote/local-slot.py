@@ -189,29 +189,52 @@ def live_tickets():
             live.append((path, data))
         except (ProcessLookupError, ValueError, FileNotFoundError): path.unlink(missing_ok=True)
         except PermissionError: live.append((path, data))
-    yield from sorted(live, key=lambda item: (item[1].get('dispatchNs', item[1]['queuedNs']), item[0].name))
+    # Arrival order only. (Older clients wrote a 'dispatchNs' that moved a waiting head behind younger tickets every
+    # 60 s, so whoever happened to be head when a slot freed got it; it is ignored now.)
+    yield from sorted(live, key=lambda item: (item[1]['queuedNs'], item[0].name))
 
 
-def first(ticket):
+STALL_NS = 60_000_000_000
+
+
+def stalled(data, now):
+    """A ticket whose owner has not polled for 60 s (hung or suspended run.sh). Waiting owners poll every few seconds."""
+    return now - data.get('polledNs', data['queuedNs']) >= STALL_NS
+
+
+def poll(ticket, live, now, **marks):
+    """Record the owner's poll (and optional marks such as local eligibility) in its own ticket."""
+    for path, data in live:
+        if path == ticket:
+            data['polledNs'] = now
+            data.update(marks)
+            with contextlib.suppress(FileNotFoundError): path.write_text(json.dumps(data))
+            return
+
+
+def first(ticket, **marks):
+    """True when `ticket` is the oldest live ticket whose owner is still polling: strict FIFO, and a hung head is
+    skipped (not reordered) so it regains its place as soon as it polls again."""
     with mutex():
         live = list(live_tickets())
         if not live: return False
         now = time.time_ns()
-        head, data = live[0]
-        since = data.get('headSinceNs', now)
-        if 'headSinceNs' not in data:
-            data['headSinceNs'] = now
-            head.write_text(json.dumps(data))
-        if len(live) > 1 and now - since >= 60_000_000_000:
-            # Keep the ticket path and original wait receipt, but yield this
-            # unsuccessful turn. Any waiter can advance a stalled head.
-            data['dispatchNs'] = now
-            del data['headSinceNs']
-            head.write_text(json.dumps(data))
-            head, data = live[1]
-            data['headSinceNs'] = now
-            head.write_text(json.dumps(data))
-        return head == ticket
+        poll(ticket, live, now, **marks)
+        for path, data in live:
+            if path != ticket and stalled(data, now): continue
+            return path == ticket
+        return False
+
+
+def first_local(ticket):
+    """True when `ticket` is the oldest polling ticket that the local Mac slot can run (an older ticket that can only
+    run remotely does not keep a CPU suite off an idle Mac slot)."""
+    with mutex():
+        now = time.time_ns()
+        for path, data in live_tickets():
+            if path != ticket and (stalled(data, now) or not data.get('localEligible')): continue
+            return path == ticket
+        return False
 
 
 def record_wait(ticket, kind):
@@ -257,14 +280,21 @@ UNAVAILABLE = 'unavailable'
 
 
 def choose(ticket, wt, command):
-    """Return a runner IP, 'local', None (keep waiting) or UNAVAILABLE (nothing can ever run it: fail fast)."""
-    if not first(ticket): return None
-    remote = remote_pick()
-    if remote: return remote if first(ticket) else None
+    """Return a runner IP, 'local', None (keep waiting) or UNAVAILABLE (nothing can ever run it: fail fast).
+    Remote slots go strictly to the oldest polling ticket. The local Mac slot goes to the oldest polling ticket whose
+    command it can run, once the pool is full."""
+    local_ok = os.environ.get('MI_LOCAL_FALLBACK', '1') != '0' and sys.platform == 'darwin' and cpu_command(wt, command) is not None
+    head = first(ticket, localEligible=local_ok)
+    if head:
+        remote = remote_pick()
+        if remote: return remote if first(ticket) else None
+    elif not local_ok or not first_local(ticket):
+        return None
+    else:
+        remote_pick()  # a younger ticket takes the Mac slot only while the pool is full or unreachable
+        if last_pick_rc == 0: return None
     no_runner = last_pick_rc in NO_RUNNER_CODES
-    if os.environ.get('MI_LOCAL_FALLBACK', '1') == '0' or sys.platform != 'darwin':
-        return UNAVAILABLE if no_runner else None
-    if cpu_command(wt, command) is None:
+    if not local_ok:
         # With no healthy runner this command can never be admitted: do not hold the FIFO head forever.
         return UNAVAILABLE if no_runner else None
     ok, why = admitted()
@@ -274,7 +304,7 @@ def choose(ticket, wt, command):
     f = slot_lock()
     if f is None: return None
     f.close()
-    return 'local' if first(ticket) else None
+    return 'local' if (first(ticket) or first_local(ticket)) else None
 
 
 def run_local(ticket, wt, command):
