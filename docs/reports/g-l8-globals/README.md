@@ -46,9 +46,56 @@ The reproducible reported seed-1 failure here was the threat audit's real zero-h
 - The remote threat audit passed with zero flags (skilled complete, bounded passive observed; 747.7 s for both stages).
 - Remote low/high complete seeds 1–3 all completed without errors at 389.5333 / 384.7000 / 383.2833 s, matching local measurements. Seed-1 full-observer state hash `158cc664` matches Mac and Linux.
 - **Full remote acceptance passed (exit 0): native machine G-13 PASS, G-22 PASS; zero failing machine rows, zero fresh failing L8 rows, zero threat flags.** Ten L8 browser/PO rows remain incomplete. Whole compound G-13/G-22 status remains NOT CHECKED for open review clauses; their native machine verdict is PASS. Both fixture sets: 4 clauses, zero errors. Both checkpoint sets: 15 clauses, identical control, zero errors. Output: `test-results/g-l8-globals-2/final`; one worker, 4 GB heap; 5,042 s remote wall time including the matrix. Expected Git-history warnings come from manifest-only remote jobs, not failed sim checks.
-- All-level fingerprint comparison is queued after acceptance, with the same heap setting. No fingerprint case has been re-recorded yet.
+- Full remote all-level fingerprint comparison completed: **26/60 identical, 34 divergent**, all outcomes unchanged, exit 1 against the old fixture. Seed 1, every 120 ticks, 240-second native profile budgets, Node v26.0.0/Linux x64 match baseline metadata. High/low core streams agree for all 30 profile pairs in both captures. Baseline-source controls passed (17 high-profile controls, exit 0); all 34 divergent tier cases are attributed to the intended changes and selectively re-recorded. The other 26 cases and all fixture metadata remain unchanged.
 
 Earlier queued attempts never started simulation; they were cancelled to refresh output paths and the source manifest. Original runner scarcity and failed pool placement are recorded in `b6be7a85`; this continuation has acquired a slot. Runner-1 was never contacted.
+
+## Fingerprint attribution and selective update
+
+The full remote comparison used all 60 existing cases, seed 1, every 120 ticks, the original 1,800-tick empty / 240-second policy budgets and both tiers. It returned exit 1 against the old fixture: 26 identical, 34 divergent, **no changed outcomes**. This broad drift is expected from correcting shared ordinary-lunge contact in every level, rather than tuning L8 zombies separately.
+
+To avoid absorbing unrelated drift, a separate `dac8092b` checkout ran 17 high-profile baseline controls remotely, one process at a time with the same 4 GB heap (exit 0; 712 s execution after queue/sync). For L1–L9 the controls extend two seconds beyond each first divergent sample. Every baseline prefix matches the old fixture through that sample, while the candidate differs there. These bounded controls are diagnostic only; they do not replace qualification cases or golden captures. L10 ran all three full profiles: **each complete baseline case is exactly equal to its old fixture**, including full digests and outcome. Thus the suspected earlier L10 route drift is not present in these cases. Both original and candidate full captures have identical high/low core streams for all 30 profile pairs, so the high-profile controls cover the paired low-tier witnesses.
+
+Only the 34 cases below were replaced, using the full remote candidate capture. “Lunge contact” means the shared active-burst soft-spacing correction; the L8 moving cases additionally include the declared trail-centre fallback. No prefix capture was used as golden data.
+
+| Level | Tier | Input | First changed tick | Intended cause |
+| --- | --- | --- | ---: | --- |
+| L1 | high | complete | 5280 | Lunge contact |
+| L1 | high | retry | 5280 | Lunge contact |
+| L1 | low | complete | 5280 | Lunge contact |
+| L1 | low | retry | 5280 | Lunge contact |
+| L2 | high | complete | 4680 | Lunge contact |
+| L2 | high | retry | 4680 | Lunge contact |
+| L2 | low | complete | 4680 | Lunge contact |
+| L2 | low | retry | 4680 | Lunge contact |
+| L3 | high | complete | 1680 | Lunge contact |
+| L3 | high | retry | 1680 | Lunge contact |
+| L3 | low | complete | 1680 | Lunge contact |
+| L3 | low | retry | 1680 | Lunge contact |
+| L4 | high | complete | 8880 | Lunge contact |
+| L4 | low | complete | 8880 | Lunge contact |
+| L5 | high | complete | 5280 | Lunge contact |
+| L5 | low | complete | 5280 | Lunge contact |
+| L6 | high | complete | 7800 | Lunge contact |
+| L6 | low | complete | 7800 | Lunge contact |
+| L7 | high | complete | 2160 | Lunge contact |
+| L7 | high | retry | 2160 | Lunge contact |
+| L7 | low | complete | 2160 | Lunge contact |
+| L7 | low | retry | 2160 | Lunge contact |
+| L8 | high | complete | 3240 | Trail-centre fallback and lunge contact |
+| L8 | high | retry | 3240 | Trail-centre fallback and lunge contact |
+| L8 | low | complete | 3240 | Trail-centre fallback and lunge contact |
+| L8 | low | retry | 3240 | Trail-centre fallback and lunge contact |
+| L9 | high | retry | 3840 | Lunge contact |
+| L9 | low | retry | 3840 | Lunge contact |
+| L10 | high | empty | 1800 | Lunge contact |
+| L10 | high | complete | 600 | Lunge contact |
+| L10 | high | retry | 600 | Lunge contact |
+| L10 | low | empty | 1800 | Lunge contact |
+| L10 | low | complete | 600 | Lunge contact |
+| L10 | low | retry | 600 | Lunge contact |
+
+Artifact verification after selective replacement: all 60 case objects equal the completed full remote candidate capture; the 26 unselected case objects equal the original fixture byte-for-byte when serialized, and metadata is unchanged. This is a receipt comparison, not a second simulation run against the updated fixture. Runtime source remained frozen throughout acceptance, fingerprints and controls. Captures and control receipts are ignored under `test-results/g-l8-globals-2/`; the temporary baseline worktree was removed after preserving them.
 
 ## Reproduction and artifacts
 
@@ -79,4 +126,4 @@ Run `tools/qa/acceptance/levels/L8/globals-trace.ts [seed]` under `node --import
 
 ## Browser QA needed
 
-No browser was started. L8, both low and high quality, zoom 1.5: inspect the escorted party through cage doors and turns, especially actor 7 (slot 4), and late recruits around the gorilla approach. Confirm blocked side slots follow the walked centre line without a rush toward the courier or visible body overlap. Inspect seed-1 opening retreat ticks 1930–3129, from (0,70) southwest, especially lunge contact around tick 2120 at approximately (-3,64.7). Also inspect melee crowd contact in other levels affected by the shared lunge correction. Check the post-elephant APC queue for regression around x 87–98, z 66–73.
+No browser was started. L8, both low and high quality, zoom 1.5: inspect the escorted party through cage doors and turns, especially actor 7 (slot 4) at ticks 3300–4500 around x 0–22, z -5–63, and late recruits at ticks 13000–14000 near the gorilla approach (58,-15). Confirm blocked side slots follow the walked centre line without a rush toward the courier or visible body overlap. Inspect seed-1 opening retreat ticks 1930–3129, from (0,70) southwest, especially lunge contact around tick 2120 at approximately (-3,64.7). Also inspect melee crowd contact in other levels affected by the shared lunge correction. Check the post-elephant APC queue for regression around x 87–98, z 66–73.
