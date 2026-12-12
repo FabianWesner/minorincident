@@ -21,6 +21,8 @@ export interface AssetDef {
   routineSeat?: true;
   /** Welded crowd body on the production joints; selected directly without a query flag. */
   crowdSkin?: boolean;
+  /** Required corpse surface; load it before a batch can freeze a fallback mesh. */
+  corpseLod?: 'lod0' | 'lod1' | 'lod2';
   /** Opaque figure atlas; low-tier siblings use the .low.glb suffix. */
   textureMode?: 'baseColor';
   /** Optional lower-resolution atlas image for one shared textured-figure map. */

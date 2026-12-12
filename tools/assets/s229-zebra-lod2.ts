@@ -16,7 +16,7 @@ const sha = (file: string) => createHash('sha256').update(readFileSync(file)).di
 if (sha(source) !== expected) throw Error('Retained zebra source hash changed');
 if (sha(rig) !== rigHash) throw Error('Production zebra rig hash changed');
 const output = process.argv[2];
-if (!output) throw Error('Usage: tsx tools/assets/s229-zebra-lod2.ts <output.glb>');
+if (!output) throw Error('Usage: tsx tools/assets/s229-zebra-lod2.ts <output.glb> [--healthy]');
 const temp = mkdtempSync(join(tmpdir(), 's229-zebra-'));
 try {
   const skin = join(temp, 'skin.glb'),
@@ -45,7 +45,7 @@ try {
   );
   const io = await assetIO(),
     document = await io.read(skin);
-  paintAnimalDetails(document, false, undefined, undefined, false, { species: 'zebra', infected: true });
+  paintAnimalDetails(document, false, undefined, undefined, false, { species: 'zebra', infected: !process.argv.includes('--healthy') });
   await io.write(painted, document);
   process.env.CROWD_Q = '128';
   process.env.CROWD_WEIGHT_BITS = '8';
