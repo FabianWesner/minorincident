@@ -3,16 +3,18 @@
 #   sh tools/qa/batch-check.sh [L4,L8]            batch: full Vitest suite (default + batch + architecture projects),
 #                                                  all-level fingerprint compare (parallel) and native acceptance for
 #                                                  the given levels (none if omitted). Holds both runner slots.
-#   sh tools/qa/batch-check.sh --fast              per merge: npm test, plus the architecture projects only when the
+#   sh tools/qa/batch-check.sh --fast              per merge: npm test (4 workers, both slots), plus the architecture projects only when the
 #                                                  branch (vs main) or the working tree adds/removes import lines.
 # Options: --fingerprints all|none|L1,L4 (default all; --fast: none)  --jobs N (fingerprint children, default 3)
-#          --shared (batch mode: do not hold the second runner slot)
+#          --shared (do not hold the second runner slot; Vitest then uses 3 workers instead of 4)
+# Both modes hold both runner slots by default: measured 12-12, npm test beside another runner job ran out of its
+# 240 s budget with 75 of 101 files done; alone with 4 workers the default project needs ~600 CPU-s.
 # Writes test-results/batch-check/{summary.json,summary.md,<step>.log} and acceptance receipts under
 # test-results/batch-check/acceptance (QA_ACCEPT_ROOT). Exit 0 only when every step passed. docs/tools/remote-runner.md
 set -u
 if [ "${1:-}" = --inner ]; then
   shift
-  MODE=$1 ARCH=$2 FP=$3 JOBS=$4 LEVELS=$5
+  MODE=$1 ARCH=$2 FP=$3 JOBS=$4 LEVELS=$5 WORKERS=$6
   OUT=test-results/batch-check
   rm -rf "$OUT"; mkdir -p "$OUT"
   export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=4096}"
@@ -32,9 +34,9 @@ if [ "${1:-}" = --inner ]; then
   }
   T0=$(date +%s)
   if [ "$MODE" = fast ]; then
-    step unit npm test
+    step unit npm test -- --maxWorkers="$WORKERS"
   else
-    step unit node node_modules/vitest/vitest.mjs run --project default --project batch --configLoader runner
+    step unit node node_modules/vitest/vitest.mjs run --project default --project batch --configLoader runner --maxWorkers="$WORKERS"
   fi
   # The architecture guards type-check the whole repository; one worker keeps them inside 8 GB.
   [ "$ARCH" = 1 ] && step architecture node node_modules/vitest/vitest.mjs run --project architecture --project architecture-fixtures --configLoader runner --maxWorkers=1
@@ -75,7 +77,6 @@ done
 ARCH=1
 if [ "$MODE" = fast ]; then
   [ -n "$FP" ] || FP=none
-  ISOLATE=0
   # Architecture guards only when import edges can have changed (committed branch diff or working tree).
   base=$(git -C "$WT" merge-base HEAD main 2>/dev/null || echo HEAD)
   if { git -C "$WT" diff -U0 "$base" -- '*.ts' '*.mts' '*.js' '*.mjs'; git -C "$WT" ls-files -o --exclude-standard -- '*.ts' '*.mts' | sed 's/^/+import /'; } \
@@ -85,8 +86,8 @@ fi
 [ -n "$FP" ] || FP=all
 case "$JOBS" in ''|*[!0-9]*|0) echo "batch-check: --jobs must be a positive integer" >&2; exit 64 ;; esac
 if [ "$ISOLATE" = 1 ]; then
-  set -- bash tools/remote/timing-isolated.sh --whole-run sh tools/qa/batch-check.sh --inner "$MODE" "$ARCH" "$FP" "$JOBS" "$LEVELS"
+  set -- bash tools/remote/timing-isolated.sh --whole-run sh tools/qa/batch-check.sh --inner "$MODE" "$ARCH" "$FP" "$JOBS" "$LEVELS" 4
 else
-  set -- sh tools/qa/batch-check.sh --inner "$MODE" "$ARCH" "$FP" "$JOBS" "$LEVELS"
+  set -- sh tools/qa/batch-check.sh --inner "$MODE" "$ARCH" "$FP" "$JOBS" "$LEVELS" 3
 fi
 exec sh "$WT/tools/remote/run.sh" "$WT" --pull test-results/batch-check --env NODE_OPTIONS=--max-old-space-size=4096 -- "$@"
