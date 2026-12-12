@@ -228,7 +228,7 @@ const vehicleContact =
     ? spawnSync('npm', ['run', 'qa:vehicle-motion'], { stdio: 'inherit', env: { ...process.env, VEHICLE_MOTION_SCENE: '' } })
     : undefined;
 const vehicleCampaign =
-  vehicleContact?.status === 0
+  mode === 'gate' && !flag('filter') && !shard
     ? spawnSync('npm', ['run', 'qa:vehicle-campaign-motion'], { stdio: 'inherit', env: { ...process.env, VEHICLE_CAMPAIGN_CASE: '' } })
     : undefined;
 const lines = [
