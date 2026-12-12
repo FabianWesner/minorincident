@@ -108,6 +108,14 @@ const steps: Step[] = [
     ],
   },
   {
+    id: 'batch',
+    what: 'npm run test:batch: the slow engine files moved out of npm test (remote, after interactions)',
+    phase: 0,
+    lane: 'interactions',
+    commands: () => [{ label: 'remote test:batch', cmd: remote(['npm', 'run', 'test:batch']) }],
+    localFallback: { when: noVitestVerdict, commands: () => [{ label: 'local test:batch', cmd: ['npm', 'run', 'test:batch'] }] },
+  },
+  {
     id: 'build',
     what: 'public production build (reused by smoke)',
     phase: 2,

@@ -4,6 +4,10 @@ import { defineConfig } from 'vitest/config';
 // default: engine logic and code shared across levels (npm test, every change).
 // nightly: the full-campaign bot, perf budgets and the QA invariants (npm run test:nightly).
 // Lint fixtures that use ESLint's own project service: another lint test in the same worker changes what it sees.
+// batch: engine files that each replay long real-level runs (4-5 min each on a runner). They keep their full coverage but
+// run once per merge batch (`npm run test:batch`, `tools/qa/batch-check.sh`, deploy gate), so the per-merge `npm test`
+// stays inside its 4-min budget (docs/tools/remote-runner.md "Fast and batch checks").
+const batchFiles = ['tests/engine/l4-contact.test.ts', 'tests/engine/determinism.test.ts', 'tests/engine/vehicles.test.ts', 'tests/engine/tick-fields.test.ts'];
 const isolatedLintFixtures = ['tests/shared/architecture/cross-level-references.test.ts', 'tests/shared/architecture/json-import-attributes.test.ts'];
 
 export default defineConfig({
@@ -29,8 +33,12 @@ export default defineConfig({
             'tests/shared/**/*.test.ts',
             'tests/tools/**/*.test.ts',
           ],
-          exclude: ['tests/shared/architecture/**'],
+          exclude: ['tests/shared/architecture/**', ...batchFiles],
         },
+      },
+      {
+        extends: true,
+        test: { name: 'batch', include: batchFiles },
       },
       {
         extends: true,

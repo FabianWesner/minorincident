@@ -108,6 +108,7 @@ while :; do
   fi
   sleep 3
 done
+TQ=$(date +%s)   # admitted by the Mac FIFO: queue wait = TQ - T0, sync = T1 - TQ
 HOST="runner@$IP"
 SSHO="-i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=$HOME/.ssh/known_hosts_mi-runner -o LogLevel=ERROR -o ControlMaster=auto -o ControlPath=$HOME/.ssh/cm-mir-%C -o ControlPersist=5m -o ServerAliveInterval=15 -o ServerAliveCountMax=8"
 
@@ -164,7 +165,7 @@ T1=$(date +%s)
 ARGS=""; for a in "$@"; do ARGS="$ARGS $(sq "$a")"; done
 ENVARGS=""; OLDIFS=$IFS; IFS='
 '; for e in $ENVS; do [ -n "$e" ] && ENVARGS="$ENVARGS $(sq "$e")"; done; IFS=$OLDIFS
-echo "[remote] sync $((T1 - T0))s, $(tr -cd '\0' < "$LIST" | wc -c | tr -d ' ') files; job $JOB; queueing for a slot"
+echo "[remote] queue $((TQ - T0))s, sync $((T1 - TQ))s, $(tr -cd '\0' < "$LIST" | wc -c | tr -d ' ') files; job $JOB; queueing for a slot"
 # The job is started detached (own session, output to $RUN/log, exit code to $RUN/exit), so a dropped ssh cannot kill it.
 # Launch is idempotent (skipped when $RUN/pid exists), so ssh retries cannot start the job twice.
 MI_QUEUE_ID="$SLUG-$$-$(date +%s)"
@@ -220,5 +221,12 @@ for p in $PULL; do
 done
 IFS=$OLDIFS
 python3 -I "$D/pool.py" reap >/dev/null 2>&1 &
-echo "[remote] done exit=$RC (runner $IP, sync $((T1 - T0))s, remote total $((T2 - T1))s)"
+# exec.sh writes the epoch of its slot admission to $RUN/slot: split runner-side queueing from the command's run time.
+SLOT_AT=$(ssh $SSHO "$HOST" "cat $RUN/slot 2>/dev/null" 2>/dev/null | tr -cd '0-9')
+if [ -n "$SLOT_AT" ] && [ "$SLOT_AT" -ge "$T1" ] 2>/dev/null; then
+  RUNNER_SPLIT="runner queue $((SLOT_AT - T1))s, run $((T2 - SLOT_AT))s"
+else
+  RUNNER_SPLIT="remote total $((T2 - T1))s"
+fi
+echo "[remote] done exit=$RC (runner $IP, queue $((TQ - T0))s, sync $((T1 - TQ))s, $RUNNER_SPLIT)"
 exit $RC

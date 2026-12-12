@@ -27,6 +27,7 @@ Not allowed as tests: level-specific tuning checks, numbers or pixels pinned wit
 | ---------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
 | `tests/engine/*.test.ts`                                   | every change                         | `npm test` (Vitest project `default`)                                                                   |
 | `tests/shared/*.test.ts`                                   | every change                         | `npm test`                                                                                              |
+| `tests/engine/{l4-contact,determinism,vehicles,tick-fields}.test.ts` | once per merge batch (Vitest project `batch`) | `npm run test:batch`, `sh tools/qa/batch-check.sh`, deploy gate step `batch` |
 | `tests/tools/*.test.ts`                                    | every change                         | `npm test`                                                                                              |
 | `tests/e2e/*.spec.ts`                                      | every change touching runtime/render | `npm run test:smoke` (builds `build:qa` first; inside `npm run gate` it reuses the gate's public build) |
 | `tests/nightly/*.test.ts`, `tests/qa/invariants/*.test.ts` | nightly, once per merged batch       | `npm run test:nightly` (remote: `npm run test:nightly:remote`)                                          |
