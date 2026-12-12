@@ -212,7 +212,7 @@ function pickWaypoint(world: SimWorld, e: EntitySnapshot, route: RouteState, o: 
     return 'ok';
   }
   if (o.flow) {
-    const from = nav.nearestCell(p.x, p.z, o.radius),
+    const from = nav.startCell(p, o.radius),
       next = from < 0 ? -1 : nav.flowWaypoint(from, p, o.radius);
     if (next >= 0 && next !== from) {
       waypoint.x = nav.x(next);
@@ -303,16 +303,13 @@ function solveQueued(world: SimWorld, e: EntitySnapshot, route: RouteState, o: S
   }
   const stale = route.pathIndex >= route.path.length || route.goal === -1 || (route.goal !== to && onBeat(keyed(e), tick, 15));
   if (stale && !paths.get(owner, tick) && !backingOff(route, tick, goal.x, goal.z, Infinity)) {
-    let start = nav.startCell(p, o.radius);
+    const start = nav.startCell(p, o.radius);
     if (start < 0) {
-      // No cell in straight reach (a slot narrower than the baked clearance): walk out; with no way out, search from the
-      // nearest cell anyway and let the stall detector decide.
+      // No cell in straight reach (a slot narrower than the baked clearance): walk out or back off.
       dropPath(route);
       if (escapeFrom(world, e, route, o, 'no-cell', null) === 'escaping') return 'escaping';
-      start = nav.nearestCell(p.x, p.z, o.radius);
-    }
-    if (start >= 0) paths.request(owner, s.lane, nav, start, to, tick);
-    else strike(route, e, tick, false);
+      strike(route, e, tick, false);
+    } else paths.request(owner, s.lane, nav, start, to, tick);
   }
   if (route.pathIndex >= route.path.length) return 'waiting';
   if (!followPath(nav, p, route, o.radius, waypoint, 1600, o.lookAhead ?? 40, o.reach)) {
@@ -344,7 +341,7 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
     nav = o.nav,
     p = e.transform,
     tick = world.tick;
-  if (nav.nearestCell(p.x, p.z, o.radius) < 0) {
+  if (nav.startCell(p, o.radius) < 0) {
     // Rounded bodies can enter an alley narrower than the grid's clearance. Walk out; never teleport.
     if (backingOff(route, tick, goal.x, goal.z, Infinity)) return 'no-route';
     strike(route, e, tick, true);
@@ -603,7 +600,7 @@ function install(route: Routed, from: number, cells: number[], goalCell: number)
 
 /** The `nearest` route (player clicks): toward the reachable cell closest to `target`. */
 function reachRoute(nav: NavGrid, position: Point, target: Point, route: Routed, radius: number, budget: number): 'found' | 'none' {
-  const from = nav.startCell(position, radius, 'wide');
+  const from = nav.startCell(position, radius);
   if (!nav.reachPath(from, target, searched, budget)) return 'none';
   install(route, from, searched, nav.nearestCell(target.x, target.z, radius));
   return 'found';
@@ -625,7 +622,7 @@ function searchRoute(
 ): 'found' | 'pending' | 'none' {
   const p = tick === undefined ? undefined : route.pending,
     resume = !!p && sameGoal(nav, to, p.to),
-    from = resume ? p!.from : nav.startCell(position, radius, 'wide'),
+    from = resume ? p!.from : nav.startCell(position, radius),
     goalCell = resume ? p!.to : to,
     state = routeSearch(nav, route, from, goalCell, budget);
   if (state === 'found') {
@@ -641,5 +638,5 @@ function searchRoute(
     return 'pending';
   }
   delete route.pending;
-  return !lost && resume && from !== nav.startCell(position, radius, 'wide') ? 'pending' : 'none';
+  return !lost && resume && from !== nav.startCell(position, radius) ? 'pending' : 'none';
 }
