@@ -25,6 +25,7 @@ npm run gate -- --list                    # step ids
 | `acceptance-doc` | `npx tsx tools/qa/acceptance/check-doc.ts`: every target in `tools/qa/acceptance/targets.ts` matches its row text in `docs/qa/level-acceptance.md` (a number changed in one place only fails)                              | Mac                   |
 | `unit`           | `npm test` (engine/shared/tools Vitest, 240 s wall-time budget)                                                                                                                                                            | Hetzner, Mac fallback |
 | `interactions`   | `tests/nightly/mission-interactions.test.ts`                                                                                                                                                                               | Hetzner               |
+| `batch`          | `npm run test:batch`: the four slow engine files (l4-contact, determinism, vehicles, tick-fields) that `npm test` leaves out; same runner lane as `interactions` | Hetzner, Mac fallback |
 | `build`          | `npm run build` (public build, QA-hook check); copied to `test-results/gate/dist-public`                                                                                                                                   | Mac                   |
 | `level-position-offset` | Campaign/save tests and fingerprint halves with `LEVEL_POSITION_OFFSET=1`                                                                                                                                             | Mac                   |
 | `level-order-pad` | Campaign/save tests and fingerprint halves with one inert package prepended                                                                                                                                             | Mac                   |
@@ -32,7 +33,7 @@ npm run gate -- --list                    # step ids
 | `scene`          | `npm run scene:gate`: curated rows in `specs/scenes/gate-list.json`, then `qa:vehicle-motion` (vehicle-contact fixtures) and `qa:vehicle-campaign-motion` (native L9/L7/L4 windows); ~10 min idle, ~28 min under lane load | Mac, 1 GPU browser    |
 | `threat`         | `qa:threat` in two shards + merge; also fails when any level's skilled route is not complete                                                                                                                               | Mac                   |
 
-The runner steps (`unit`, `interactions`) start at once and run beside the local steps; locally the static steps run first, then the browser lane (build, smoke, scene) next to the threat audit. Ports: `GATE_PORT_BASE` (default 4860; smoke +1, scene +2).
+The runner steps (`unit`, `interactions` then `batch`) start at once and run beside the local steps; locally the static steps run first, then the browser lane (build, smoke, scene) next to the threat audit. Ports: `GATE_PORT_BASE` (default 4860; smoke +1, scene +2).
 
 **Flake policy.** A failing step is retried once automatically only when its log shows a known transient signature; the retry and the matched text are recorded in the step's `note` and `attempts`. Anything else fails at once.
 

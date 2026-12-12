@@ -120,14 +120,38 @@ if 'MI_STATE' in command:
         with patch.object(slot.time, 'time_ns', return_value=start + 59_000_000_000):
             self.assertFalse(slot.first(b))
         with patch.object(slot.time, 'time_ns', return_value=start + 60_000_000_000):
-            self.assertTrue(slot.first(b))  # A different waiter advances a hung head.
-            self.assertFalse(slot.first(a))
+            self.assertTrue(slot.first(b))  # A different waiter skips a head that stopped polling.
         self.assertEqual(json.loads(a.read_text())['queuedNs'], queued)
         self.assertTrue(a.exists())
-        with patch.object(slot.time, 'time_ns', return_value=start + 120_000_000_000):
-            self.assertTrue(slot.first(c))
-        c.unlink()
-        self.assertTrue(slot.first(a))  # Yielded jobs retain a future turn.
+        with patch.object(slot.time, 'time_ns', return_value=start + 61_000_000_000):
+            self.assertTrue(slot.first(a))  # Polling again restores its place at once (arrival order).
+            self.assertFalse(slot.first(b))
+            self.assertFalse(slot.first(c))
+
+    def test_polling_head_keeps_its_place_over_younger_tickets(self):
+        # 2026-12-12: an older ticket waited while younger tickets got the slot, because a waiting head was moved
+        # behind the others every 60 s. A head that keeps polling must stay head however long the runner is full.
+        a, b = self.ticket(), self.ticket()
+        start = time.time_ns()
+        for second in range(0, 600, 3):
+            with patch.object(slot.time, 'time_ns', return_value=start + second * 1_000_000_000):
+                self.assertTrue(slot.first(a), second)
+                self.assertFalse(slot.first(b), second)
+        with patch.object(slot, 'remote_pick', return_value='192.0.2.1'):
+            self.assertIsNone(slot.choose(b, self.wt, ['true']))
+            self.assertEqual(slot.choose(a, self.wt, ['true']), '192.0.2.1')
+
+    def test_local_slot_goes_to_oldest_eligible_ticket(self):
+        # An older remote-only command (shell wrapper) does not keep a CPU suite off an idle Mac slot; two CPU suites
+        # take it in arrival order.
+        a, b, c = self.ticket(), self.ticket(), self.ticket()
+        def full():
+            slot.last_pick_rc = 3
+            return ''
+        with patch.object(slot.sys, 'platform', 'darwin'), patch.object(slot, 'remote_pick', side_effect=full), patch.object(slot, 'processes', return_value=[]), patch.object(slot.os, 'getloadavg', return_value=(1, 1, 1)), patch.object(slot, 'free_gb', return_value=8):
+            self.assertIsNone(slot.choose(a, self.wt, ['sh', '-c', 'true']))
+            self.assertEqual(slot.choose(b, self.wt, ['npm', 'run', 'test:gate']), 'local')
+            self.assertIsNone(slot.choose(c, self.wt, ['npm', 'run', 'test:gate']))  # b is the older CPU suite
 
     def test_remote_probe_timeout_and_selection_race(self):
         with patch.object(slot.subprocess, 'run', side_effect=subprocess.TimeoutExpired('pool', 45)):
