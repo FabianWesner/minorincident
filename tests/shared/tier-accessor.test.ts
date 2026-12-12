@@ -5,6 +5,9 @@
 import { expect, test } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { SimWorld } from '../../src/sim/root/SimWorld';
+import { startCampaign } from '../../src/sim/progression/Campaign';
+import { stateHash } from '../../src/sim/world/stateHash';
+import { runLevel } from '../../tools/sim-runner/levels';
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
@@ -39,3 +42,29 @@ test('the sim stores no tier field', async () => {
   const residency = readFileSync('src/sim/world/ChunkResidency.ts', 'utf8');
   expect(residency).not.toMatch(/\btier\b|QualityTier|setQuality/);
 });
+
+// The one place a tier label enters a native run is the campaign's quality setting (qa:accept, checkpoints). Fingerprints
+// and qa:accept run each route once and report it for both tiers (tools/sim-runner/fingerprint.ts,
+// tools/qa/accept/tierLabel.ts); this short real-level run keeps that sharing honest: apart from the stored setting
+// itself, LOW and HIGH produce the same state at every second.
+test('the campaign quality setting does not change the simulation (L1 bot, 12 s)', async () => {
+  const run = async (quality: 'low' | 'high') => {
+    const campaign = startCampaign('L1', 1);
+    campaign.settings.quality = quality;
+    const hashes: string[] = [];
+    await runLevel('L1', 'complete', 1, 12, 'auto', campaign, undefined, 0, {
+      quality,
+      onTick(world) {
+        if (world.tick % 60 !== 0) return;
+        const state = world.getState() as { progression?: { campaign?: { settings?: { quality?: string } } } };
+        expect(state.progression?.campaign?.settings?.quality, 'the label is stored where this test neutralises it').toBe(quality);
+        state.progression!.campaign!.settings!.quality = 'neutral';
+        hashes.push(stateHash(state as Parameters<typeof stateHash>[0]));
+      },
+    });
+    return hashes;
+  };
+  const low = await run('low');
+  expect(low.length).toBeGreaterThan(10);
+  expect(await run('high')).toEqual(low);
+}, 120_000);
