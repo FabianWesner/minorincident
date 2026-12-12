@@ -1,5 +1,4 @@
 import type { NoiseKind } from './noise';
-import { firstLevel } from '../sim/level/level';
 import { infectedDefinitions } from './infected';
 import { catalog, balanceActions, mountedActions, action } from './actions/catalog';
 import type { GameEvent } from '../sim/world/types';
@@ -80,7 +79,7 @@ function cue(id: string, bus: AudioBus, shape: SoundShape, duration = 0.3, frequ
     antiSpam: 0.08,
     rateSpread: 0.06,
     loop: false,
-    initial: (!category.startsWith('music-L') && !lazyCategories.has(category)) || category === `music-${firstLevel()}`,
+    initial: !category.startsWith('music-L') && !lazyCategories.has(category),
     ...options,
   };
   offsets.set(category, offset + duration + 0.08);

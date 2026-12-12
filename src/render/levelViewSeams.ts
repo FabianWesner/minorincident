@@ -195,6 +195,10 @@ export const levelViewSeams = {
     dispatch: 'level', levels: ['L6'],
     reason: "L6 supplies AudioViewConfig.beds: Ambience beds instead of the tier's beds.",
   },
+  'src/presentation/levelViewConfig.ts:AudioViewConfig.levelCues': {
+    dispatch: 'level', levels: ['L10'],
+    reason: 'L10 supplies AudioViewConfig.levelCues: Shared cues it plays from its own views (the cure recording replays the L6 stem); their banks load with the level.',
+  },
   'src/presentation/levelViewConfig.ts:AudioViewConfig.scareCues': {
     dispatch: 'level', levels: ['L10'],
     reason: 'L10 supplies AudioViewConfig.scareCues: Cues of the `scare` stinger (one picked per second of sim time).',

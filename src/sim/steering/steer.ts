@@ -603,7 +603,7 @@ function install(route: Routed, from: number, cells: number[], goalCell: number)
 
 /** The `nearest` route (player clicks): toward the reachable cell closest to `target`. */
 function reachRoute(nav: NavGrid, position: Point, target: Point, route: Routed, radius: number, budget: number): 'found' | 'none' {
-  const from = nav.startCell(position, radius);
+  const from = nav.startCell(position, radius, 'wide');
   if (!nav.reachPath(from, target, searched, budget)) return 'none';
   install(route, from, searched, nav.nearestCell(target.x, target.z, radius));
   return 'found';
@@ -625,7 +625,7 @@ function searchRoute(
 ): 'found' | 'pending' | 'none' {
   const p = tick === undefined ? undefined : route.pending,
     resume = !!p && sameGoal(nav, to, p.to),
-    from = resume ? p!.from : nav.startCell(position, radius),
+    from = resume ? p!.from : nav.startCell(position, radius, 'wide'),
     goalCell = resume ? p!.to : to,
     state = routeSearch(nav, route, from, goalCell, budget);
   if (state === 'found') {
@@ -641,5 +641,5 @@ function searchRoute(
     return 'pending';
   }
   delete route.pending;
-  return !lost && resume && from !== nav.startCell(position, radius) ? 'pending' : 'none';
+  return !lost && resume && from !== nav.startCell(position, radius, 'wide') ? 'pending' : 'none';
 }
