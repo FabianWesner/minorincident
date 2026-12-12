@@ -11,6 +11,7 @@
     "lint": "eslint src tests tools functions *.config.ts eslint.config.js",
     "lint:ratchet": "tsx tools/qa/lint-ratchet.ts",
     "test": "node tools/qa/test-budget.mjs --name test --max-seconds 240 -- node node_modules/vitest/vitest.mjs run --project default --configLoader runner",
+    "test:batch": "node tools/qa/test-budget.mjs --name test-batch --max-seconds 900 -- node node_modules/vitest/vitest.mjs run --project batch --configLoader runner",
     "gate": "tsx tools/qa/gate/run.ts",
     "test:smoke": "node tools/qa/test-budget.mjs --name smoke --max-seconds 240 -- sh tools/qa/smoke.sh",
     "test:nightly": "node tools/qa/test-budget.mjs --name nightly --max-seconds 1200 -- sh tools/qa/nightly.sh",
