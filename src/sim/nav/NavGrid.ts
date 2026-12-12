@@ -717,8 +717,8 @@ export class NavGrid {
     return reachableFrom(this, from);
   }
   /** Nearest walkable starting cell that the body can reach directly. */
-  startCell(position: { x: number; z: number }, radius: number): number {
-    return startCell(this, position, radius);
+  startCell(position: { x: number; z: number }, radius: number, reach: 'near' | 'wide' = 'near'): number {
+    return startCell(this, position, radius, reach);
   }
   /**
    * The nearest walkable cell within `range` metres (at least `minRange` away) that the body (`radius`) can walk to in a

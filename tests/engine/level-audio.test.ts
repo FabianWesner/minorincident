@@ -1,7 +1,7 @@
 import { firstLevel, levelIds } from '../../src/sim/level/level';
 import { expect, test, vi } from 'vitest';
 import '../../src/levels/audio';
-import { audioCategories, audioCues, eventCues } from '../../src/data/audioCues';
+import { audioCategories, audioCues, eventCues, resolvedAudioCue } from '../../src/data/audioCues';
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import { levelConfig } from '../../src/presentation/levelPresentation';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
@@ -232,4 +232,16 @@ test('sandbox audio loads the default score without a campaign package', async (
   await service.load();
   expect(reset).toHaveBeenCalledOnce();
   expect(prepare).toHaveBeenCalledWith(firstLevel(), false);
+});
+
+test('every shared cue a level declares resolves to a loadable bank (L10 cure recording replays the L6 stem)', () => {
+  const cure = resolvedAudioCue('cure.recording');
+  expect(cure?.category).toBe('music-L6');
+  expect(cure?.bus).toBe('dialogue');
+  expect(cure?.duration).toBeGreaterThan(0);
+  for (const id of levelIds) {
+    const audio = levelConfig(levelPackage(id)).audio;
+    for (const cue of audio.levelCues ?? []) expect(audioCategories, `${id} ${cue}`).toContain(resolvedAudioCue(cue)?.category);
+  }
+  expect(levelConfig(levelPackage('L10')).audio.levelCues).toContain('cure.recording');
 });

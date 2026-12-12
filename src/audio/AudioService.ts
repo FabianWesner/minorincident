@@ -6,7 +6,7 @@ import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
-import { audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare } from '../data/audioCues';
+import { audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, resolvedAudioCue } from '../data/audioCues';
 import { AudioGraph, type GraphVoice, type PlayOptions } from './AudioGraph';
 import { AudioRegistry } from './AudioRegistry';
 import { fromDistricts, surfaceAt, zoneAt, dbGain } from './acoustics';
@@ -24,6 +24,17 @@ import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
 import { type AudioViewConfig, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import { storyShot } from '../sim/missions/story';
+
+/** Banks a level loads before play: its own banks plus the banks holding the shared cues it plays. */
+function levelLoadBanks(audio: AudioViewConfig): string[] {
+  const banks = new Set(audio.levelBanks);
+  for (const cue of audio.levelCues ?? []) {
+    // Unresolved only without installed level audio (headless views); play() then reports the missing cue.
+    const category = resolvedAudioCue(cue)?.category;
+    if (category) banks.add(category);
+  }
+  return [...banks];
+}
 /** E16 ownership: one context/graph for the game, rebind after sim resets, no simulation decisions.
  * Background behavior ports Bruno setMute, extending it to suspend/pagehide/freeze/interrupted. */
 export class AudioService implements Lifecycle {
@@ -182,7 +193,7 @@ export class AudioService implements Lifecycle {
   prefetchLevelBanks(): void {
     const scenario = this.world.level?.id, audio = viewConfigOf(this.world).audio;
     if (!scenario) return;
-    const tasks = [() => this.registry.prepare(scenario, false), ...audio.levelBanks.map(bank => () => this.registry.load(bank))];
+    const tasks = [() => this.registry.prepare(scenario, false), ...levelLoadBanks(audio).map(bank => () => this.registry.load(bank))];
     void Promise.all(tasks.slice(0, audio.prefetchTaskBudget).map(task => task())).catch(() => {});
   }
   /** The audio choices of the scored level (the default score's for worlds without their own). */
@@ -212,9 +223,8 @@ export class AudioService implements Lifecycle {
     // Lazy banks a level needs from its first action (a pickup fanfare, a launch, an animal tell): decoding them on
     // demand can hitch that action or drop the tell while the background bank queue still runs.
     const audio = this.audio;
-    if (audio.levelBanks.length) await Promise.all(audio.levelBanks.map(bank => this.registry.load(bank)));
-    if (!this.levelScore?.pursuit && levelMusic(this.world.level?.id)?.pursuit?.band?.(this.world))
-      await Promise.all(['telegraph', 'music-L6'].map(bank => this.registry.load(bank)));
+    const banks = levelLoadBanks(audio);
+    if (banks.length) await Promise.all(banks.map(bank => this.registry.load(bank)));
     // reset() or dispose() ran while the banks were loading: this world is gone, bind nothing.
     if (generation !== this.generation || this.disposed || !this.world.entities.get(1)) return;
     this.loaded = true;

@@ -42,7 +42,15 @@ export function reachableFrom(grid: NavGrid, from: number): Uint8Array {
   return seen;
 }
 
-export function startCell(grid: NavGrid, position: { x: number; z: number }, radius: number): number {
+/** The nearest cell to start a route from in straight reach of `position` (a closest cell across a collider corner is
+ * not a reachable starting point), or -1.
+ * - `near` (default; queued planning, the walk-out guard, level reachability): the nearest unblocked cell when it is in
+ *   reach, else the nearest in-reach cell within three cells.
+ * - `wide` (searchRoute/reachRoute): the nearest in-reach cell within six cells.
+ * Both are measured contracts: making the guard wide strands L4's outside-wire attackers (tests/engine/l4-contact
+ * "outside-wire routing"), and making planning near changes L3/L4 play. */
+export function startCell(grid: NavGrid, position: { x: number; z: number }, radius: number, reach: 'near' | 'wide' = 'near'): number {
+  if (reach === 'wide') return grid.nearestCell(position.x, position.z, radius);
   const nearest = grid.nearestCell(position.x, position.z);
   if (nearest < 0 || grid.visible(position, { x: grid.x(nearest), z: grid.z(nearest) }, radius)) return nearest;
   let best = -1,

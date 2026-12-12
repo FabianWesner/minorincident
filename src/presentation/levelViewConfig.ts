@@ -112,6 +112,9 @@ export interface BaseAlarmTuning {
 export interface AudioViewConfig {
   /** Banks that load with the level before play (first actions and tells must not decode on demand). */
   readonly levelBanks: readonly string[];
+  /** Shared cues the level plays from its own views (a cue may live in another level's bank); their banks load with
+   * `levelBanks`. */
+  readonly levelCues?: readonly string[];
   /** Maximum audio preparation tasks started while the view loads. */
   readonly prefetchTaskBudget: number;
   /** Ambient one-shots and radio dialogue play this many dB quieter; undefined = full level. */

@@ -436,27 +436,6 @@ function routeSearch(nav: NavGrid, route: RouteState, from: number, to: number, 
   return nav.search(own.search, from, to, budget, searched);
 }
 
-/** The nearest cell to start a route from in straight reach of `position` (a closest cell across a collider corner is
- * not a reachable starting point), or -1. */
-function startCell(nav: NavGrid, position: Point, radius: number): number {
-  const from = nav.nearestCell(position.x, position.z, radius);
-  if (from < 0 || nav.visible(position, { x: nav.x(from), z: nav.z(from) }, radius)) return from;
-  let best = -1,
-    distance = Infinity;
-  for (let dz = -3; dz <= 3; dz++)
-    for (let dx = -3; dx <= 3; dx++) {
-      const cell = nav.cell(position.x + dx * nav.cellSize, position.z + dz * nav.cellSize);
-      if (cell < 0 || nav.blocked[cell]) continue;
-      const point = { x: nav.x(cell), z: nav.z(cell) },
-        d = (point.x - position.x) ** 2 + (point.z - position.z) ** 2;
-      if (d < distance && nav.visible(position, point, radius)) {
-        best = cell;
-        distance = d;
-      }
-    }
-  return best;
-}
-
 /**
  * Follow a cached route: advance past reached cells, then cut corners to the farthest node in straight view within
  * `window` cells (finite budget: sampled and bisected, re-run every fourth tick; infinite: exact scan). Writes the
@@ -624,7 +603,7 @@ function install(route: Routed, from: number, cells: number[], goalCell: number)
 
 /** The `nearest` route (player clicks): toward the reachable cell closest to `target`. */
 function reachRoute(nav: NavGrid, position: Point, target: Point, route: Routed, radius: number, budget: number): 'found' | 'none' {
-  const from = startCell(nav, position, radius);
+  const from = nav.startCell(position, radius, 'wide');
   if (!nav.reachPath(from, target, searched, budget)) return 'none';
   install(route, from, searched, nav.nearestCell(target.x, target.z, radius));
   return 'found';
@@ -646,7 +625,7 @@ function searchRoute(
 ): 'found' | 'pending' | 'none' {
   const p = tick === undefined ? undefined : route.pending,
     resume = !!p && sameGoal(nav, to, p.to),
-    from = resume ? p!.from : startCell(nav, position, radius),
+    from = resume ? p!.from : nav.startCell(position, radius, 'wide'),
     goalCell = resume ? p!.to : to,
     state = routeSearch(nav, route, from, goalCell, budget);
   if (state === 'found') {
@@ -662,5 +641,5 @@ function searchRoute(
     return 'pending';
   }
   delete route.pending;
-  return !lost && resume && from !== startCell(nav, position, radius) ? 'pending' : 'none';
+  return !lost && resume && from !== nav.startCell(position, radius, 'wide') ? 'pending' : 'none';
 }

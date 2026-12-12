@@ -48,7 +48,8 @@ export class AudioRegistry {
       Object.values(audioCues)
         .filter(
           c =>
-            (c.initial && (beds || (c.category !== 'ambience' && !c.category.startsWith('music-L')))) ||
+            // The campaign's first level's music is part of the initial set (the title and the first level start on it).
+            ((c.initial || c.category === `music-${firstLevel()}`) && (beds || (c.category !== 'ambience' && !c.category.startsWith('music-L')))) ||
             (beds && c.category === `music-${level}`),
         )
         .map(c => c.category),
