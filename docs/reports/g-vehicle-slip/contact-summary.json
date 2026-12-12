@@ -1,0 +1,555 @@
+{
+  "baseline": "a4fe5318",
+  "fixtures": 16,
+  "walkers": 60,
+  "maxDeltaCm": 0.1,
+  "rows": [
+    {
+      "fixture": "high-clinging",
+      "actor": "infected-0",
+      "baselineP95Cm": null,
+      "fixedP95Cm": null,
+      "maxCm": 0,
+      "deltaCm": null
+    },
+    {
+      "fixture": "high-clinging",
+      "actor": "infected-1",
+      "baselineP95Cm": 0,
+      "fixedP95Cm": 0,
+      "maxCm": 0,
+      "deltaCm": 0
+    },
+    {
+      "fixture": "high-clinging",
+      "actor": "infected-2",
+      "baselineP95Cm": 0,
+      "fixedP95Cm": 0,
+      "maxCm": 0,
+      "deltaCm": 0
+    },
+    {
+      "fixture": "high-clinging",
+      "actor": "infected-3",
+      "baselineP95Cm": 0,
+      "fixedP95Cm": 0,
+      "maxCm": 0,
+      "deltaCm": 0
+    },
+    {
+      "fixture": "high-prop-momentum",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.5,
+      "maxCm": 0.6,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-prop-push",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.7,
+      "fixedP95Cm": 0.7,
+      "maxCm": 2.4,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-push",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "high-push",
+      "actor": "infected-1",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.5,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "high-push",
+      "actor": "infected-2",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.4,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "high-push",
+      "actor": "infected-3",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": -0.1
+    },
+    {
+      "fixture": "high-push",
+      "actor": "infected-4",
+      "baselineP95Cm": 0.3,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-push",
+      "actor": "infected-5",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.4,
+      "deltaCm": -0.1
+    },
+    {
+      "fixture": "high-ram-survivor",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram-survivor",
+      "actor": "infected-1",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.4,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram-survivor",
+      "actor": "infected-2",
+      "baselineP95Cm": 0.3,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.6,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram-survivor",
+      "actor": "infected-3",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.4,
+      "maxCm": 0.6,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram-survivor",
+      "actor": "infected-4",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.7,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram-survivor",
+      "actor": "infected-5",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram",
+      "actor": "infected-1",
+      "baselineP95Cm": 0.6,
+      "fixedP95Cm": 0.6,
+      "maxCm": 0.8,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram",
+      "actor": "infected-2",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.5,
+      "maxCm": 2.7,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram",
+      "actor": "infected-3",
+      "baselineP95Cm": 0.8,
+      "fixedP95Cm": 0.8,
+      "maxCm": 3.8,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram",
+      "actor": "infected-4",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.4,
+      "maxCm": 0.4,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-ram",
+      "actor": "infected-5",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.4,
+      "maxCm": 0.8,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-reach-recovery",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.5,
+      "maxCm": 0.5,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-reach-recovery",
+      "actor": "infected-1",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "high-reach-recovery",
+      "actor": "infected-2",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "high-reach-recovery",
+      "actor": "infected-3",
+      "baselineP95Cm": 1,
+      "fixedP95Cm": 1,
+      "maxCm": 1.3,
+      "deltaCm": 0
+    },
+    {
+      "fixture": "high-reach-recovery",
+      "actor": "infected-4",
+      "baselineP95Cm": 0.3,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": -0.1
+    },
+    {
+      "fixture": "high-reach-recovery",
+      "actor": "infected-5",
+      "baselineP95Cm": 0.9,
+      "fixedP95Cm": 1,
+      "maxCm": 1.2,
+      "deltaCm": 0.1
+    },
+    {
+      "fixture": "high-surrounded",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.7,
+      "fixedP95Cm": 0.6,
+      "maxCm": 1.4,
+      "deltaCm": -0.1
+    },
+    {
+      "fixture": "high-surrounded",
+      "actor": "infected-1",
+      "baselineP95Cm": 1.1,
+      "fixedP95Cm": 1.1,
+      "maxCm": 1.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "high-surrounded",
+      "actor": "infected-2",
+      "baselineP95Cm": 5.1,
+      "fixedP95Cm": 0.5,
+      "maxCm": 0.6,
+      "deltaCm": -4.6
+    },
+    {
+      "fixture": "high-surrounded",
+      "actor": "infected-3",
+      "baselineP95Cm": 2.8,
+      "fixedP95Cm": 0.9,
+      "maxCm": 0.9,
+      "deltaCm": -1.9
+    },
+    {
+      "fixture": "low-clinging",
+      "actor": "infected-0",
+      "baselineP95Cm": null,
+      "fixedP95Cm": null,
+      "maxCm": 0,
+      "deltaCm": null
+    },
+    {
+      "fixture": "low-clinging",
+      "actor": "infected-1",
+      "baselineP95Cm": 0,
+      "fixedP95Cm": 0,
+      "maxCm": 0,
+      "deltaCm": 0
+    },
+    {
+      "fixture": "low-clinging",
+      "actor": "infected-2",
+      "baselineP95Cm": 0,
+      "fixedP95Cm": 0,
+      "maxCm": 0,
+      "deltaCm": 0
+    },
+    {
+      "fixture": "low-clinging",
+      "actor": "infected-3",
+      "baselineP95Cm": 0,
+      "fixedP95Cm": 0,
+      "maxCm": 0,
+      "deltaCm": 0
+    },
+    {
+      "fixture": "low-prop-momentum",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.4,
+      "maxCm": 2.1,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-prop-push",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.5,
+      "maxCm": 2.4,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-push",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "low-push",
+      "actor": "infected-1",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "low-push",
+      "actor": "infected-2",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "low-push",
+      "actor": "infected-3",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "low-push",
+      "actor": "infected-4",
+      "baselineP95Cm": 0.3,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-push",
+      "actor": "infected-5",
+      "baselineP95Cm": 0.3,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram-survivor",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram-survivor",
+      "actor": "infected-1",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.4,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram-survivor",
+      "actor": "infected-2",
+      "baselineP95Cm": 0.3,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.6,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram-survivor",
+      "actor": "infected-3",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.4,
+      "maxCm": 0.6,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram-survivor",
+      "actor": "infected-4",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.7,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram-survivor",
+      "actor": "infected-5",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.2,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram",
+      "actor": "infected-1",
+      "baselineP95Cm": 0.3,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.6,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram",
+      "actor": "infected-2",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.5,
+      "maxCm": 2.7,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram",
+      "actor": "infected-3",
+      "baselineP95Cm": 0.6,
+      "fixedP95Cm": 0.6,
+      "maxCm": 1.4,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram",
+      "actor": "infected-4",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.5,
+      "maxCm": 1,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-ram",
+      "actor": "infected-5",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.5,
+      "maxCm": 0.8,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-reach-recovery",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.5,
+      "fixedP95Cm": 0.5,
+      "maxCm": 0.5,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-reach-recovery",
+      "actor": "infected-1",
+      "baselineP95Cm": 0.4,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": -0.2
+    },
+    {
+      "fixture": "low-reach-recovery",
+      "actor": "infected-2",
+      "baselineP95Cm": 0.6,
+      "fixedP95Cm": 0.3,
+      "maxCm": 0.3,
+      "deltaCm": -0.3
+    },
+    {
+      "fixture": "low-reach-recovery",
+      "actor": "infected-3",
+      "baselineP95Cm": 1,
+      "fixedP95Cm": 1,
+      "maxCm": 1.3,
+      "deltaCm": 0
+    },
+    {
+      "fixture": "low-reach-recovery",
+      "actor": "infected-4",
+      "baselineP95Cm": 0.7,
+      "fixedP95Cm": 0.2,
+      "maxCm": 0.3,
+      "deltaCm": -0.5
+    },
+    {
+      "fixture": "low-reach-recovery",
+      "actor": "infected-5",
+      "baselineP95Cm": 0.9,
+      "fixedP95Cm": 1,
+      "maxCm": 1.2,
+      "deltaCm": 0.1
+    },
+    {
+      "fixture": "low-surrounded",
+      "actor": "infected-0",
+      "baselineP95Cm": 0.7,
+      "fixedP95Cm": 0.7,
+      "maxCm": 2.3,
+      "deltaCm": 0.0
+    },
+    {
+      "fixture": "low-surrounded",
+      "actor": "infected-1",
+      "baselineP95Cm": 0.8,
+      "fixedP95Cm": 0.4,
+      "maxCm": 0.7,
+      "deltaCm": -0.4
+    },
+    {
+      "fixture": "low-surrounded",
+      "actor": "infected-2",
+      "baselineP95Cm": 4.4,
+      "fixedP95Cm": 0.4,
+      "maxCm": 0.4,
+      "deltaCm": -4.0
+    },
+    {
+      "fixture": "low-surrounded",
+      "actor": "infected-3",
+      "baselineP95Cm": 2.5,
+      "fixedP95Cm": 0.5,
+      "maxCm": 0.6,
+      "deltaCm": -2.0
+    }
+  ],
+  "backend": "headless WebGL2 / ANGLE Metal",
+  "maxAllowedRegressionCm": 0.3,
+  "allFixturesPass": true
+}

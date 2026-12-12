@@ -1,0 +1,44 @@
+[
+  {
+    "before": {
+      "commit": "0164ccd12a3a2e2203039b33a4c916447f340661",
+      "p95Cm": 1.1,
+      "contacts": 27,
+      "subject": "feat(K): agent identity on EntitySnapshot.agent, ordinals in checkpoints; delete actorEpoch (F1 scaffold)"
+    },
+    "after": {
+      "commit": "7f98cde901fb67fb8c46b7f861b0310db1d3671d",
+      "p95Cm": 1.5,
+      "contacts": 20,
+      "subject": "feat(K): per-entity RNG streams replace the shared infected, infected-l1, outbreak, npc, combat and mounted-gun streams (F1)"
+    }
+  },
+  {
+    "before": {
+      "commit": "9de3df7f4129e561b12ebdfa50f82ce5f70baaaf",
+      "p95Cm": 1.5,
+      "contacts": 24,
+      "subject": "test(cleanup): re-record the sim fingerprint baseline on main after F4 + S1-S4 (core identical to F4 base; L9/L10 chunk snapshot lost its tier key)"
+    },
+    "after": {
+      "commit": "d4b39a9ad7a2d011d084ccf7e823438cee34f1f6",
+      "p95Cm": 3.4,
+      "contacts": 20,
+      "subject": "feat(F4b): one RouteState and one steer() driver for the infected brains, Npcs.move and the Mega Alpha"
+    }
+  },
+  {
+    "before": {
+      "commit": "1c113af1efc96b75f257d7e9f06bc077b2cbfe7a",
+      "p95Cm": 3.4,
+      "contacts": 20,
+      "subject": "docs: original audit list closed; level re-measurement next"
+    },
+    "after": {
+      "commit": "92ccfde877a2b86e5ca0ff75a537537564252519",
+      "p95Cm": 5.1,
+      "contacts": 21,
+      "subject": "Merge branch 'lane/accept-fixes': infected brake at turns, L1 lab exit, one L3 verdict; every level re-measured"
+    }
+  }
+]
