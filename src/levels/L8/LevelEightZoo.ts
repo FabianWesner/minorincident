@@ -163,7 +163,9 @@ export const perimeterGates = [
 /** The breached party's walked trail (FollowPlan formation; level8Rules.followers.trail records a point every 0.5 m):
  * Three columns 1.2 m apart, with a uniform 0.9 m row pitch from 2.3 m back.
  * Loose offsets on compressed rows put targets inside body contact at cage turns. */
+// At cage walls, use the walked centre line instead of sending a blocked side slot toward the courier.
 const l8Trail = {
+  centreFallback: true,
   firstM: 2.3,
   rowM: 1.2,
   sideM: 1.2,

@@ -2,11 +2,23 @@
 import { runLevel } from '../../../../sim-runner/levels';
 import { startCampaign } from '../../../../../src/sim/progression/Campaign';
 import { l8Of } from '../../../../../src/levels/L8/access';
+import { stateHash } from '../../../../../src/sim/world/stateHash';
 import { SimObserver } from '../../../accept/observer';
 const seed = Number(process.argv[2] ?? 1);
 let observer: SimObserver;
-await runLevel('L8', 'complete', seed, 1200, 'auto', startCampaign('L8', seed), undefined, 0, {
+const run = await runLevel('L8', 'complete', seed, 1200, 'auto', startCampaign('L8', seed), undefined, 0, {
   beforeBegin(world) {
+    // Causal control: retain the production planner and change only this routing datum.
+    const formation = world.hooks.followers?.formation;
+    if (process.argv.includes('--without-centre-fallback') && formation?.plan) {
+      const plan = formation.plan;
+      formation.plan = (...args) => {
+        const result = plan(...args);
+        return result?.formation?.trail
+          ? { ...result, formation: { ...result.formation, trail: { ...result.formation.trail, centreFallback: false } } }
+          : result;
+      };
+    }
     observer = new SimObserver(world, 'L8', { acceptance: false, paths: false, followersOnly: true });
     world.events.on('sim.tick', () => {
       if (world.tick % 30) return;
@@ -31,7 +43,10 @@ await runLevel('L8', 'complete', seed, 1200, 'auto', startCampaign('L8', seed), 
       }));
     });
   },
-  beforeDispose() {
+  beforeDispose(world) {
+    console.log('STATE_HASH', stateHash(world.getState()));
     console.log('PACE', JSON.stringify(observer.finishThreat().phases));
   },
 });
+
+console.log('RESULT', JSON.stringify({ completed: run.completed, time: run.time, outcome: run.outcome }));
