@@ -9,6 +9,7 @@ import { corpsePose } from '../characters/CorpseLayout';
 import { infectedContactDistance } from '../../sim/ai/CharacterSeparation';
 import { crowdLod, canHoldCrowdPose, crowdStandingLodHeight } from '../lodPolicy';
 import { deathReach } from '../characters/deathPose';
+import { assetView } from '../../assets/viewTraits';
 import { animalSpecies } from '../characters/AnimalMoves';
 import { InfectedMoves, getUpSpan } from '../characters/InfectedMoves';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
@@ -340,7 +341,12 @@ export class CrowdFigures {
     const presented = this.state.presentation.sample(e.id, e.transform, this.state.world.tick, alpha);
     const resting =
       (b.state === 'dead' || e.squashed) && !e.knockbackSlide
-        ? this.services.corpsePosition(e, b.deadAt, alphaLookAssets.includes(def.asset) ? deathReach.get(batch.poses.clip) : undefined)
+        ? this.services.corpsePosition(
+            e,
+            b.deadAt,
+            // Prone bodies (Alphas, the gorilla) reach past their feet; corpse placement keeps that strip clear.
+            alphaLookAssets.includes(def.asset) || assetView(def.asset)?.proneDeath ? deathReach.get(batch.poses.clip) : undefined,
+          )
         : { ...e.transform, y: e.transform.y - 0.7 };
     const settle = e.squashed
       ? 1
@@ -400,8 +406,7 @@ export class CrowdFigures {
     const scale = presentationOf(this.state.world).actor?.traits?.(e)?.scale ?? 1;
     if (scale !== 1) this.state.transform.scale(this.state.arenaScale.setScalar(scale));
     // Type silhouette (Brute biggest, Thrower lanky, Screamer thin, Armoured bulky); presentation only.
-    const alphaShape =
-      e.infected?.alphaType && b.state !== 'dead' ? alphaSilhouette[e.infected.alphaType] : undefined;
+    const alphaShape = e.infected?.alphaType && b.state !== 'dead' ? alphaSilhouette[e.infected.alphaType] : undefined;
     if (alphaShape) this.state.transform.scale(this.state.silhouette.set(alphaShape[0], alphaShape[1], alphaShape[0]));
     // Cosmetic squash on every boss hit (<= 0.15 s), matrix only; sim pose, attacks and stagger are untouched.
     if (presentationOf(this.state.world).actor?.traits?.(e)?.boss && feedback && feedback.strength > 1) {
@@ -439,8 +444,7 @@ export class CrowdFigures {
       ? (this.state.accessories?.corpseSource(e, source, def.asset, batch.poses.clip.parts.indexOf('head')) ?? source)
       : source;
     const nearBatch =
-      regularInfectedModels.some(id => id === def.asset) ||
-      (!batch.animal && !alphaLookAssets.includes(def.asset))
+      regularInfectedModels.some(id => id === def.asset) || (!batch.animal && !alphaLookAssets.includes(def.asset))
         ? this.state.batches.get(`${key}:lod1`)
         : undefined;
     const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
