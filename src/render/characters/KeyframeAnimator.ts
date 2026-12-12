@@ -10,7 +10,7 @@ import {
 } from 'three';
 import { meleeChains } from '../../data/meleeCombos';
 import type { AnimationState, SurvivorState } from '../../data/survivor';
-import { authoredClips, retargetClip, skinClips, skinGait, settleGroundPose, strides, strideScale } from './clips';
+import { authoredClips, isAnimalDeath, retargetClip, skinClips, skinGait, settleGroundPose, strides, strideScale } from './clips';
 import type { CharacterRig } from './rig';
 import { CourierGroundContacts } from './CourierGroundContacts';
 import { chainNodes, courierBones, shoulderOffset, type CourierBones } from './CourierRig';
@@ -139,7 +139,7 @@ export class KeyframeAnimator {
     this.backpack = rig.root.getObjectByName('backpackSocket');
     this.backpackRest = this.backpack?.rotation.z ?? 0;
     for (const name of authoredClips.keys()) {
-      if (name.startsWith('corgi-') || name === 'infected-flight' || name === 'animal-death') continue;
+      if (name.startsWith('corgi-') || name === 'infected-flight' || isAnimalDeath(name)) continue;
       this.actions.set(name, this.mixer.clipAction(retargetClip(rig.root, name, false, clipSource)));
       if (/^(unarmed-|fists-|bat-|crowbar-|machete-|swing|shoot|throw)/.test(name)) {
         const clip = retargetClip(rig.root, name, true, clipSource);

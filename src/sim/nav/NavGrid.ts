@@ -1,4 +1,4 @@
-import { neighbor, reachableFrom, startCell } from './gridQueries';
+import { neighbor, reachableFrom } from './gridQueries';
 import { PathSearch, SearchRevisions } from './SearchState';
 import { heapPush, heapPop } from './searchHeap';
 import { segmentIntersectsWall } from './wallSegments';
@@ -716,9 +716,9 @@ export class NavGrid {
   reachableFrom(from: number): Uint8Array {
     return reachableFrom(this, from);
   }
-  /** Nearest walkable starting cell that the body can reach directly. */
-  startCell(position: { x: number; z: number }, radius: number, reach: 'near' | 'wide' = 'near'): number {
-    return startCell(this, position, radius, reach);
+  /** Nearest walkable cell in straight reach of the body within six cells each way, or -1. */
+  startCell(position: { x: number; z: number }, radius: number): number {
+    return this.nearestCell(position.x, position.z, radius);
   }
   /**
    * The nearest walkable cell within `range` metres (at least `minRange` away) that the body (`radius`) can walk to in a

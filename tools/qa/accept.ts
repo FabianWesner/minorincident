@@ -13,6 +13,7 @@ import { atomicJson, reportRoot } from './accept/output';
 import { fixtureHash, runFixtures, type FixtureReceipt } from './accept/fixtures';
 import { checkpointHash, checkpointProbe, type CheckpointReceipt } from './accept/checkpoints';
 import { browserHash, browserProbes } from './accept/browser';
+import { relabelTier } from './accept/tierLabel';
 
 const { values } = parseArgs({
   options: {
@@ -21,6 +22,8 @@ const { values } = parseArgs({
     browser: { type: 'boolean' },
     'skip-browser': { type: 'boolean' },
     tier: { type: 'string', default: 'both' },
+    // once: native routes and checkpoint probes run on low only and are reported for both tiers (accept/tierLabel.ts).
+    'tier-runs': { type: 'string', default: 'once' },
     policy: { type: 'string', default: 'both' },
     backend: { type: 'string', default: 'webgl2' },
     zoom: { type: 'string', default: '1.5' },
@@ -31,15 +34,18 @@ const selected = values.level === 'all' ? [...runnerLevels] : runnerLevels.filte
 if (
   !selected.length ||
   !['both', 'low', 'high'].includes(values.tier!) ||
+  !['once', 'each'].includes(values['tier-runs']!) ||
   !['both', 'complete', 'stationary'].includes(values.policy!) ||
   !['webgl2', 'webgpu'].includes(values.backend!) ||
   !['0.5', '1.5'].includes(values.zoom!) ||
   (values.browser && values['skip-browser'])
 )
   throw new Error(
-    'Usage: npm run qa:accept -- --level L1[,L2…]|all [--reuse] [--skip-browser] [--tier both|low|high] [--policy both|complete|stationary] [--backend webgl2|webgpu] [--zoom 0.5|1.5]',
+    'Usage: npm run qa:accept -- --level L1[,L2…]|all [--reuse] [--skip-browser] [--tier both|low|high] [--tier-runs once|each] [--policy both|complete|stationary] [--backend webgl2|webgpu] [--zoom 0.5|1.5]',
   );
 const tiers: Tier[] = values.tier === 'both' ? ['low', 'high'] : [values.tier as Tier];
+/** The tier whose simulation is reused for `tier` (low for high when both run and --tier-runs once), or null. */
+const sharedFrom = (tier: Tier): Tier | null => (values['tier-runs'] === 'once' && tier === 'high' && tiers.includes('low') ? 'low' : null);
 const policies: NativeReceipt['policy'][] =
   values.policy === 'both' ? ['complete', 'stationary'] : [values.policy as NativeReceipt['policy']];
 const identity = provenance();
@@ -109,6 +115,11 @@ for (const level of selected) {
         saved.threat
       ) {
         console.log(`[qa:accept] ${level} ${tier}/${policy}: reuse matching receipt`);
+      } else if (sharedFrom(tier) && existsSync(join(reportRoot, 'receipts', `${level}-${sharedFrom(tier)}-${policy}.json`))) {
+        const from = sharedFrom(tier)!;
+        const measured = JSON.parse(readFileSync(join(reportRoot, 'receipts', `${level}-${from}-${policy}.json`), 'utf8')) as NativeReceipt;
+        atomicJson(path, relabelTier(measured, level, from, tier));
+        console.log(`[qa:accept] ${level} ${tier}/${policy}: same simulation as ${from} (relabelled; --tier-runs each runs it)`);
       } else {
         console.log(`[qa:accept] ${level} ${tier}/${policy}: native global and level observation`);
         const receipt =
@@ -150,6 +161,10 @@ for (const level of selected) {
     if (!native?.nativeStateHash) continue;
     const path = join(reportRoot, 'receipts', `${level}-${tier}-checkpoints.json`);
     const saved = values.reuse && existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as CheckpointReceipt) : null;
+    const from = sharedFrom(tier);
+    const measured = from && existsSync(join(reportRoot, 'receipts', `${level}-${from}-checkpoints.json`))
+      ? (JSON.parse(readFileSync(join(reportRoot, 'receipts', `${level}-${from}-checkpoints.json`), 'utf8')) as CheckpointReceipt)
+      : null;
     const receipt =
       saved?.sourceHash === sim.sourceHash &&
       saved.fixtureHash === fixtureHash() &&
@@ -157,7 +172,9 @@ for (const level of selected) {
       saved.control.observed === native.nativeStateHash &&
       !saved.errors.length
         ? saved
-        : await checkpointProbe(native, path, fixtureHash());
+        : measured
+          ? relabelTier(measured, level, from!, tier)
+          : await checkpointProbe(native, path, fixtureHash());
     atomicJson(path, receipt);
     fixtures.push({ path, receipt });
     console.log(

@@ -47,7 +47,7 @@ export interface AssetViewTraits {
   readonly nightFill?: 'armored' | 'heavy';
   /** Wears the K9 vest. */
   readonly k9Vest?: true;
-  /** Falls prone on its back (Alpha bodies). */
+  /** Falls prone, face down with limbs laid out (Alpha bodies, the knuckle-walking gorilla). */
   readonly proneDeath?: true;
   /** The courier's body for tier gear on a vehicle seat. */
   readonly courierBody?: 'female' | 'male';
@@ -176,7 +176,8 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.house-d': gable,
   'bld.house-e': gable,
   'bld.park-lodge': gable,
-  'inf.gorilla': { fullAtlasOnLow: true },
+  'inf.gorilla': { fullAtlasOnLow: true, proneDeath: true },
+  'amb.gorilla': { proneDeath: true },
   'char.corgi': { wholeBounds: true },
   'prop.fence': { gateCut: true },
   'veh.courier-van': { followsFrontage: true },

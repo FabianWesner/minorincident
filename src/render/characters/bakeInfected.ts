@@ -58,7 +58,11 @@ export function bakeInfected(...args: Parameters<typeof bakeInfectedSteps>): Bak
 }
 /** Same bake, paced behind a loading card. Keep each CPU slice short without
  * changing any sampled frame, vertex, material or retained clip. */
-export async function bakeInfectedAsync(pause: () => Promise<void>, budgetMs: number, ...args: Parameters<typeof bakeInfectedSteps>): Promise<BakedCrowd> {
+export async function bakeInfectedAsync(
+  pause: () => Promise<void>,
+  budgetMs: number,
+  ...args: Parameters<typeof bakeInfectedSteps>
+): Promise<BakedCrowd> {
   const steps = bakeInfectedSteps(...args);
   let start = performance.now(),
     step = steps.next();
@@ -337,17 +341,19 @@ function hoofProbes(root: Group): { paw: Object3D; point: Vector3 }[] {
 /** The authored clip a crowd clip samples (animals map the shared crowd set onto their own few clips). */
 function sourceClip(clip: string, animalRig: boolean, flying: boolean, crawlingRestPose: boolean): string {
   return animalRig
-    ? /^(die|death-|flung|knockdown)/.test(clip)
-      ? 'animal-death'
-      : /^(idle|infected-idle|infected-search|civ-startle|civ-grabbed)$/.test(clip)
-        ? 'corgi-idle'
-        : /^(windup|swing|zebra-rear-kick|zebra-stampede)$/.test(clip)
+    ? /^death-(side|crumple)$/.test(clip)
+      ? `animal-${clip}`
+      : /^(die|death-|flung|knockdown)/.test(clip)
+        ? 'animal-death'
+        : /^(idle|infected-idle|infected-search|civ-startle|civ-grabbed)$/.test(clip)
           ? 'corgi-idle'
-          : /^dog-/.test(clip)
-            ? 'corgi-gallop'
-            : flying
-              ? 'infected-flight'
-              : 'corgi-trot'
+          : /^(windup|swing|zebra-rear-kick|zebra-stampede)$/.test(clip)
+            ? 'corgi-idle'
+            : /^dog-/.test(clip)
+              ? 'corgi-gallop'
+              : flying
+                ? 'infected-flight'
+                : 'corgi-trot'
     : /^(zebra-|dog-)/.test(clip)
       ? 'idle'
       : crawlingRestPose && clip === 'crawl'

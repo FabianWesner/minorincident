@@ -56,6 +56,12 @@ export type ArchetypeBrainContext = Pick<
 /** Stop point short of a lure (scratch, written before each read). */
 const lureTarget = { x: 0, z: 0 };
 export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState): void {
+  // A turning civilian keeps their id and positive health. The assignment would override
+  // the loss of the heard target below, even after the civilian has joined the infected.
+  if (b.pressureTarget && sys.world.tick < b.pressureTarget.until) {
+    const target = sys.world.entities.get(b.pressureTarget.id);
+    if (target?.infection || target?.infected) delete b.pressureTarget;
+  }
   if (b.heardTargetId && !sys.hearing.humans.get(b.heardTargetId)) {
     b.heardTargetId = 0;
     b.grabUntil = 0;

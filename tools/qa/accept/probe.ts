@@ -84,7 +84,9 @@ export function provenance(revision = sourceRevision(), level?: RunnerLevel, lay
       readdirSync(dir, { recursive: true, encoding: 'utf8' })
         .filter(file => file.endsWith('.ts') && !['report.ts', 'criteria.ts', 'verdict.ts', 'rows.ts'].includes(basename(file)))
         .sort()
-        .map(file => join(dir, file)),
+        .map(file => join(dir, file))
+        // The fingerprint tools are not observers: changing them must not invalidate acceptance receipts.
+        .filter(path => !path.startsWith('tools/sim-runner/fingerprint')),
     ),
   ];
   return { sourceHash: hashFiles(files), observerHash: hashFiles(toolFiles), revision };

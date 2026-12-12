@@ -37,6 +37,26 @@ if (proneGetUp)
 for (const clip of alphaMoveClipData) authoredClips.set(clip.name, clip);
 /** Skin pilot: Mesh2Motion CC0 clips retargeted offline (tools/skinpilot/retarget.ts); same schema, overrides by name. */
 export const skinClips: typeof authoredClips = new Map(skinLibrary.map(clip => [clip.name, clip as unknown as (typeof library)[number]]));
+/** The quadruped fall: one authored clip, sampled as three corpse arrangements (crowd death-back/side/crumple). */
+export const isAnimalDeath = (name: string): boolean => /^animal-death(-side|-crumple)?$/.test(name);
+/**
+ * Settled limb arrangement of a four-legged corpse, degrees about each bone's sagittal axis (+ swings the hoof toward
+ * the head). The rolled body keeps its authored fall; fore legs reach forward and hind legs back by different amounts
+ * (no crossed leg) and the knees (fore: foreArm, hind: shin) fold differently, so the legs never lie like a comb.
+ * L legs lie on the upper side of the roll. Each crowd death pose gets its own arrangement for herd variety.
+ */
+const quadrupedRest: Record<string, Record<string, number>> = {
+  'animal-death': { legFL: 20, legFR: 8, legBL: -6, legBR: -22, foreArmL: -35, foreArmR: -12, shinL: 25, shinR: 8 },
+  'animal-death-side': { legFL: 6, legFR: 22, legBL: -20, legBR: -4, foreArmL: -15, foreArmR: -45, shinL: 10, shinR: 38 },
+  'animal-death-crumple': { legFL: 14, legFR: -2, legBL: -14, legBR: -10, foreArmL: -55, foreArmR: -25, shinL: 40, shinR: 15 },
+};
+const animalDeath = authoredClips.get('animal-death');
+if (animalDeath) for (const name of ['animal-death-side', 'animal-death-crumple']) authoredClips.set(name, { ...animalDeath, name });
+/** Fore knee under legF*, hind knee under legB*: only four-legged rigs carry this chain. */
+function quadrupedKnee(root: Object3D, nodeName: string): boolean {
+  const parent = root.getObjectByName(nodeName)?.parent?.name ?? '';
+  return nodeName.startsWith('foreArm') ? /^legF[LR]$/.test(parent) : nodeName.startsWith('shin') ? /^legB[LR]$/.test(parent) : true;
+}
 export const strides: Record<string, number> = {
   walk: 0.9,
   run: 1.17,
@@ -189,7 +209,7 @@ export function retargetClip(root: Object3D, name: string, additive = false, ove
 }
 /** The rig nodes a clip animates: quadruped bodies for the corgi/animal clips, the humanoid set otherwise. */
 function clipContract(name: string, skinned: boolean): string[] {
-  return name === 'infected-flight' || name === 'animal-death'
+  return name === 'infected-flight' || isAnimalDeath(name)
     ? ['body', 'head', 'tail', 'packSocket', 'legFL', 'legFR', 'legBL', 'legBR', 'wingL', 'wingR']
     : name.startsWith('corgi-')
       ? ['body', 'head', 'tail', 'packSocket', 'legFL', 'legFR', 'legBL', 'legBR']
@@ -247,11 +267,13 @@ function buildRetargetedClip(
   const skinLocomotion = !!gait;
   const skinPlanted = skinned && /^(unarmed-(jab|cross|uppercut)|bat-|hurt)/.test(name);
   const skinnedAnimal = root.getObjectByName('root')?.userData.crowdQuadruped === true;
-  const contract = clipContract(name, skinned);
+  // Four-legged skins settle with their knees folded too (see quadrupedRest).
+  const settled = skinnedAnimal && isAnimalDeath(name) && !!root.getObjectByName('legFL') ? quadrupedRest[name] : undefined;
+  const contract = clipContract(name, skinned).concat(settled ? ['foreArmL', 'foreArmR', 'shinL', 'shinR'] : []);
   for (const nodeName of contract) {
     // Converted quadrupeds put limbs beside body under hip/torso. Roll their whole rig for death.
     const wholeAnimal =
-      name === 'animal-death' &&
+      isAnimalDeath(name) &&
       nodeName === 'body' &&
       (root.getObjectByName('body')?.parent?.name === 'torso' || (skinnedAnimal && !root.getObjectByName('body')));
     const node = root.getObjectByName(wholeAnimal ? 'hip' : nodeName);
@@ -283,7 +305,15 @@ function buildRetargetedClip(
           // Continuous animal anatomy cannot separate at the rigid clip's
           // exaggerated neck/paw folds. Retain the whole-body fall and soften
           // local articulation, so the mane and limb roots stay connected.
-          if (skinnedAnimal && name === 'animal-death' && !wholeAnimal) q.slerp(new Quaternion(), 0.75);
+          if (skinnedAnimal && isAnimalDeath(name) && !wholeAnimal) q.slerp(new Quaternion(), 0.75);
+          // The legs relax into their own resting bend as the body settles (full at the frozen last frame).
+          const bend = settled && !wholeAnimal && quadrupedKnee(root, nodeName) ? settled[nodeName] : undefined;
+          if (bend) {
+            const settle = Math.max(0, Math.min(1, (times[i] / source.duration - 0.3) / 0.7));
+            q.multiply(
+              new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (bend * settle * settle * (3 - 2 * settle) * Math.PI) / 180),
+            );
+          }
           // Source-fitted head dressings must leave the face visible while
           // cowering. This authored fit is shared by live and offline samples.
           if (name === 'npc-cower' && nodeName === 'head' && typeof node.userData.cowerHeadLift === 'number')
@@ -701,7 +731,7 @@ export function sampleClip(root: Object3D, name: string, seconds: number): void 
   action.clampWhenFinished = true;
   action.play();
   sampler.mixer.setTime(Math.max(0, Math.min(clip.duration, seconds)));
-  if (groundClips.test(name) || name === 'animal-death')
+  if (groundClips.test(name) || isAnimalDeath(name))
     settleGroundPose(root, /^(die|death-|animal-death)/.test(name) && seconds >= clip.duration * 0.95);
 }
 export type Clip = (rig: CharacterRig, seconds: number) => void;

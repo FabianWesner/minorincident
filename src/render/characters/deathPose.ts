@@ -68,6 +68,13 @@ const spread: Record<Death, { arm: (side: number) => number; leg: (side: number)
   'death-side': { arm: side => (side > 0 ? 50 : 15), leg: side => (side > 0 ? 24 : 4) },
   'death-crumple': { arm: () => 40, leg: () => 14 },
 };
+/** A knuckle-walker (rest spine further off vertical than any standing figure: the gorilla) lies face down with its long
+ * arms flung out toward the head and its legs splayed, the silhouette that reads as a great ape rather than a dark lump. */
+const sprawl: Record<Death, { arm: (side: number) => number; leg: (side: number) => number }> = {
+  'death-back': { arm: side => (side > 0 ? 125 : 100), leg: () => 28 },
+  'death-side': { arm: side => (side > 0 ? 150 : 85), leg: side => (side > 0 ? 36 : 14) },
+  'death-crumple': { arm: side => (side > 0 ? 95 : 135), leg: side => (side > 0 ? 20 : 32) },
+};
 const limbs = [
   ['armL', 'foreArmL', 'handL', 'arm', 1],
   ['armR', 'foreArmR', 'handR', 'arm', -1],
@@ -84,6 +91,8 @@ interface DeathRig {
   m: number[];
   rest: (Matrix4 | null)[];
   spineRest: Vector3;
+  /** Knuckle-walking rest pose: lays its limbs out by `sprawl`. */
+  knuckles: boolean;
   axes: Map<number, Vector3>;
 }
 /** Repairs the three humanoid death clips in place. Returns false when the rig is not a human (animals keep their own fall). */
@@ -106,7 +115,9 @@ export function repairDeathPoses(clip: CrowdClip, geometry?: BufferGeometry, opt
     return new Vector3().setFromMatrixPosition(w.invert());
   };
   const spineRest = restAt('head').sub(restAt('hip'));
-  if (spineRest.y < 1.2 * Math.hypot(spineRest.x, spineRest.z)) return false;
+  // A prone body (Alpha, knuckle-walking gorilla) is straightened about the hip first, so its hunch may exceed this.
+  const knuckles = spineRest.y < 1.2 * Math.hypot(spineRest.x, spineRest.z);
+  if (knuckles && !prone) return false;
   repaired.set(clip, { prone });
   const m = clip.matrices as unknown as number[],
     binds = clip.binds as unknown as number[];
@@ -115,7 +126,7 @@ export function repairDeathPoses(clip: CrowdClip, geometry?: BufferGeometry, opt
     const w = new Matrix4().fromArray(binds, p * 16);
     return Math.abs(w.determinant()) > 1e-9 ? w.invert() : null;
   });
-  const rig: DeathRig = { clip, geometry, prone, P, index, m, rest, spineRest, axes: new Map() };
+  const rig: DeathRig = { clip, geometry, prone, P, index, m, rest, spineRest, knuckles, axes: new Map() };
   for (const death of deaths) layDeath(rig, death, names.indexOf(death) * framesPerClip);
   // Alpha corpse-placement strip: furthest joint from the feet along the floor in the face-down pose.
   const last = names.indexOf('death-back') * framesPerClip + framesPerClip - 1;
@@ -230,7 +241,8 @@ function lay(rig: DeathRig, death: Death, lie: Matrix4, last: number, tilts: num
     }
     reach[limbIndex] = 2 * axis.length();
     heights[limbIndex] = joint.y;
-    const angle = ((kind === 'arm' ? spread[death].arm(side) : spread[death].leg(side)) * Math.PI) / 180;
+    const layout = (rig.knuckles ? sprawl : spread)[death];
+    const angle = ((kind === 'arm' ? layout.arm(side) : layout.leg(side)) * Math.PI) / 180;
     const tilt = tilts[limbIndex] ?? 0,
       want = new Vector3(Math.cos(tilt) * Math.cos(angle), -Math.sin(tilt), Math.cos(tilt) * side * Math.sin(angle));
     const full = new Quaternion().setFromUnitVectors(axis.normalize(), want),
@@ -243,6 +255,17 @@ function lay(rig: DeathRig, death: Death, lie: Matrix4, last: number, tilts: num
       .multiply(new Matrix4().makeTranslation(-joint.x, -joint.y, -joint.z));
     for (const p of unit) lifted[p]!.premultiply(about);
   });
+  // A face-down knuckle-walker rests on its cheek: the head turns about the spine so the pale face shows in profile.
+  if (rig.knuckles && lifted[index.head]) {
+    const joint = new Vector3().setFromMatrixPosition(lifted[index.head]!),
+      roll = ((death === 'death-side' ? -70 : 70) * Math.PI) / 180;
+    lifted[index.head]!.premultiply(
+      new Matrix4()
+        .makeTranslation(joint.x, joint.y, joint.z)
+        .multiply(new Matrix4().makeRotationX(roll))
+        .multiply(new Matrix4().makeTranslation(-joint.x, -joint.y, -joint.z)),
+    );
+  }
   const { drop, extent } = floorFit(rig, lifted, last, exact);
   return { lifted, drop, reach, heights, extent };
 }
