@@ -90,26 +90,26 @@ Continuous fields are held for every tick of the step; one-shot fields act on th
 
 ### Other requests
 
-| Request                                             | Effect                                                                                                                        |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `observe`                                           | Observation without stepping.                                                                                                 |
-| `bot` (`ticks`, `policy`, `until`)                  | The level's QA bot (the driver the browser's `?bot=` installs) plays; `release` gives control back. Useful to skip to a part. |
-| `retry`                                             | The Retry button after a failed mission (`phase: "retry"`): back to the last checkpoint. A death respawns by itself.          |
-| `continue` / `next`                                 | Result screen Continue; `next` loads the next level with the carried campaign save.                                           |
-| `checkpoints`                                       | Authored checkpoint ids and the current one (load one with `load ... checkpoint`).                                            |
-| `snapshot` / `restore`                              | The game's mid-level Resume record plus the campaign (branch and retry from any moment).                                      |
-| `save`                                              | The campaign save as the browser stores it.                                                                                   |
-| `speed`                                             | Ticks simulated, wall seconds, ticks/s and the multiple of real time.                                                         |
-| `config` (`radius`, `maxActors`, `frustum`, `zoom`) | Observation radius (default 40 m) and actor count (24), spawn camera.                                                         |
-| `quit`                                              |                                                                                                                               |
+| Request                                                       | Effect                                                                                                                        |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `observe`                                                     | Observation without stepping.                                                                                                 |
+| `bot` (`ticks`, `policy`, `until`)                            | The level's QA bot (the driver the browser's `?bot=` installs) plays; `release` gives control back. Useful to skip to a part. |
+| `retry`                                                       | The Retry button after a failed mission (`phase: "retry"`): back to the last checkpoint. A death respawns by itself.          |
+| `continue` / `next`                                           | Result screen Continue; `next` loads the next level with the carried campaign save.                                           |
+| `checkpoints`                                                 | Authored checkpoint ids and the current one (load one with `load ... checkpoint`).                                            |
+| `snapshot` / `restore`                                        | The game's mid-level Resume record plus the campaign (branch and retry from any moment).                                      |
+| `save`                                                        | The campaign save as the browser stores it.                                                                                   |
+| `speed`                                                       | Ticks simulated, wall seconds, ticks/s and the multiple of real time.                                                         |
+| `config` (`radius`, `maxActors`, `filter`, `frustum`, `zoom`) | Observation radius (default 40 m), actor count (24), visibility filter (`screen`, `sight`, `all`), spawn camera and zoom.     |
+| `quit`                                                        |                                                                                                                               |
 
 ### Observation
 
 `phase`: `playing`, `cinematic` (any input after 0.5 s skips it), `retry` (failed: send `retry`), `result` /
 `progression` (level done; `done: "complete"`). `objective` is the HUD tracker: the active step, its text, the
 marker `target`, `distance`, compass `dir` and `bearing` (degrees clockwise from north), and `ring.progress` while
-standing in an objective ring. `prompt` is the interaction prompt; `story` is a scripted beat on screen (`lockInput`: the script holds the controls, a press asks to skip; `caption`). `actors` are the live, visible actors within the
-radius, nearest first, with `role` (`enemy`, `civilian`, `ally`, `companion`, `pet`, `vehicle`, `bicycle`, `pickup`,
+standing in an objective ring. `cues` are the HUD's survivor and alarm cues (found count, a heard sign of life, the person to find or rejoin, an alarm callout such as "Survivor under attack! Turn back!", each with a world point, distance and direction). `open` gives, per compass direction, the metres the courier can run before a wall, fence, obstacle or the level edge (max 20): the walls a player sees. `prompt` is the interaction prompt; `story` is a scripted beat on screen (`lockInput`: the script holds the controls, a press asks to skip; `caption`). `actors` are the live actors within the
+radius that the player would see (default filter `screen`: inside the follow camera's view; `sight`: also no wall between; `all`: everything in the radius), nearest first, with `role` (`enemy`, `civilian`, `ally`, `companion`, `pet`, `vehicle`, `bicycle`, `pickup`,
 `device`, `hazard`, ...), type, position, distance/direction from the courier, health and state (AI state, escort
 state, vehicle damage). `events` lists what happened since the previous observation: damage taken, hits and kills by
 the courier, objectives started/completed, checkpoints, deaths/respawns, mission failed, level completed, dialogue
@@ -147,7 +147,9 @@ measured numbers per level are in `docs/reports/g-headless-game/README.md`.
 
 ## Limits
 
-- Observations are ground truth within a radius, not a screen: there is no line-of-sight or off-screen filtering.
+- Actors are filtered to the camera view (and optionally line of sight), but walls come only as `open` distances per
+  direction, not as a map; the HUD's sign-of-life ping is shown for its simulated duration (the browser also ends it
+  with the audio voice).
 - `routeTo` is an assist (the bots' planner), not something the browser offers; pure `move`/`keys`/`moveTo` play is
   the strict player vocabulary.
 - Graphics-only settings (quality tier, gore, bloom) do not exist here; they never change gameplay (PO 11-30).

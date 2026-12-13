@@ -94,6 +94,67 @@ headless layer (observation, control mapping, frustum) does not appear in the to
 optimisation (crowd AI, nav) or parallel processes (`--jobs N`, one level per core); neither changes gameplay.
 Crowd-heavy levels (L4, L7, L8) are the slow ones; the runner is about 3–4x slower per core than the Mac.
 
+## Sim speed (second BUILD step, behaviour-preserving)
+
+Coordinator: make the crowd-heavy levels faster without changing behaviour; proof = identical fingerprints and identical
+headless bot ticks. Profiles (`node --cpu-prof`, headless bot) pointed at work the sim repeated although the answer could
+not change. Every change only reorders or skips pure reads, or copies less of the same data:
+
+| Commit | Change | Hot spot it removes |
+| --- | --- | --- |
+| e7a04d3b | `SpawnDirector.update` stops the queue pass at the first `admits() === false` (a pure read; nothing in the pass changes the population before a spawn) | at a full cap every queued request (44-77 in L7) re-counted the population |
+| e7a04d3b | `corpseDetour` collects bodies in one loop instead of spreading every entity into an array | per follower per tick |
+| e7a04d3b | `InfectedSystem.prepareCorpseSolidity` returns undefined without a lifecycle hook; `decide` passes ClaimPoint's `hasListener` | an event object + claim per entity per corpse scan |
+| e7a04d3b | `PropThrows.nearestLiving`: the O(active) reservation scan and the targeting claim run only for a candidate close enough to win | O(active²) per throw search |
+| e7a04d3b | `defence.nearestThreat`: distance test before the floor test | |
+| 74c7fe76 | `NavGrid`: an evicted resident A* frontier is parked incrementally (positions changed since its rehydration + newer cells) instead of recopying its whole explored set; the copy loops moved to `SearchState.ts` (`parkFrontier`/`rehydrateFrontier`), NavGrid.ts 946 -> 934 lines | `park` was 14.6% of L8 (every queued route, every tick) |
+| fd4ec542 | `L8 gates.reachable` fallback skips rows whose z gap alone cannot beat the best distance (same pick) | 9-11% of L8 in `NavGrid.x` |
+
+Equivalence evidence (local, Mac): a scratch harness runs the headless bot for 150 s game time (330 s for one L8 pair)
+on a clean baseline worktree (HEAD before the changes) and on the lane, hashing the full state (`stateHash(getState())`)
+every 600 ticks. All 10 levels: identical hash traces and tick counts. New unit test `tests/engine/nav-frontier.test.ts`:
+an incrementally parked frontier equals a full copy at every eviction, and interleaved searches find the same routes as
+solo searches. `tests/engine/navigation.test.ts` 5/5.
+
+Ticks per second, headless bot, 150 s game time, Mac (one process each, measured alternately; the Mac is shared, so
+single measurements vary by about ±25%; repeated pairs for L3/L5 below):
+
+| Level | Before | After | Ratio |
+| --- | --- | --- | --- |
+| L1 | 515 | 655 | 1.27 |
+| L2 | 436 | 598 | 1.37 |
+| L3 | 445 / 500 / 324 | 394 / 518 / 581 | ~1.1 (noisy) |
+| L4 | 211 (169 earlier) | 350 (317-336) | 1.7-1.9 |
+| L5 | 818 / 824 / 719 | 554 / 881 / 855 | ~1.1 (noisy) |
+| L6 | 1372 | 1783 | 1.30 |
+| L7 | 231 (206, 212) | 297 (284, 289) | 1.3-1.4 |
+| L8 | 143 (138, 158) | 199 (253, 261) | 1.4-1.8; 330 s run 209 -> 300 |
+| L9 | 504 | 542 | 1.08 |
+| L10 | 2657 | 2670 | 1.0 |
+
+REMOTE_SPEED_PLACEHOLDER
+
+Not touched on purpose: `CharacterSeparation` (changed by lane/g-l8-globals in parallel), `SolidRegistry.commit`,
+the follower/ally brains. What remains in the profiles is spread thin (no function above ~5% self time in L4/L7); the
+largest leftover is A* frontier rehydration in L8 (~10%, inherent to the fair per-request path queue).
+
+## Player-faithful observation and the generic policy (third step)
+
+- `actors` are filtered to what the player sees: default `screen` (inside the follow camera frame, the pure projection of
+  `tools/qa/acceptance/frustum.ts`), `sight` (also a clear line of sight from the courier, the infected perception's
+  `lineOfSight`: cover walls and dynamic blockers), `all` (old behaviour). Set with `config {filter}`.
+- `open`: metres the courier's body can run in each of 8 compass directions before a wall, fence, obstacle or the level
+  edge (nav grid clearance, max 20 m) - the walls a player sees, in eight numbers.
+- `cues`: the HUD's survivor and alarm cues from the level presentation (`survivorPanel`, `alarm`): found count, a heard
+  sign of life, the person to find or rejoin, alarm callouts ("Survivor under attack! Turn back!").
+- Unit test: the filters and wall probes only read the world (identical state hash with `all` and `sight`).
+- `tools/headless/examples/objective-runner.ts` (level-agnostic, observation only) now moves while it shoots, switches
+  weapons with hysteresis, backs off toward open ground when surrounded and hurt, takes pickups, boards a car or the bike
+  for long legs, follows HUD call-backs and sign-of-life cues, searches unvisited ground when there is no marker, and
+  rotates through open directions when stuck. Deterministic (no Math.random).
+
+RUNNER_PLACEHOLDER
+
 ## Tests run (BUILD phase, isolated)
 
 - `npx vitest run tests/tools/headless-controls.test.ts --maxWorkers=1`: 12 passed (control mapping, edges, driving,
