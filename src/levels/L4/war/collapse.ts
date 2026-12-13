@@ -8,10 +8,9 @@ import type { L4State } from '../state';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { Point } from '../../../sim/npc/types';
 import { dist, ticks } from '../../../core/maths';
-import { dHypot } from '../../../core/deterministicMath';
 import type { LevelFourWar } from '../LevelFourWar';
 import { reserveSlots } from './waves';
-import { inGap } from './line';
+import { escapeDistance, inGap } from './line';
 import { doorUsable } from '../../../sim/missions/kit/emergence';
 
 /** Cars along the streets catch fire from the shockwave and the burning wreckage (E09 car explosions: fires persist). */
@@ -25,17 +24,7 @@ export function burnCars(war: LevelFourWar): void {
   }
   // l4-fewer round 3: the car parked at the escape street's corner (-6, 43.3) burned 2 m from the route and its fire (radius 1.8 +
   // spread) sat on the courier's way out; the native bot died to it every ~6.6 s. Cars within 4 m of the escape route never burn.
-  const route = l4.director.escape.route,
-    offRoute = (p: Point) =>
-      Math.min(
-        ...route.slice(1).map(([bx, bz], i) => {
-          const [ax, az] = route[i],
-            dx = bx - ax,
-            dz = bz - az,
-            t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)));
-          return dHypot(p.x - ax - t * dx, p.z - az - t * dz);
-        }),
-      ) >= 4;
+  const offRoute = (p: Point) => escapeDistance(p) >= 4;
   const near = s.carIds
     .filter(id => v.cars.has(id) && !s.burning.includes(id) && offRoute(v.cars.get(id)!.entity.transform))
     .sort((a, b) => dist(v.cars.get(a)!.entity.transform, l4.map.centre) - dist(v.cars.get(b)!.entity.transform, l4.map.centre));
