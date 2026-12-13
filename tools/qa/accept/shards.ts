@@ -87,14 +87,11 @@ export function planShards(
         : [];
     add(
       `complete:${level}`,
-      ['--level', level, '--only', 'native', '--tier', 'low', '--policy', 'complete', '--reuse', '--stage-cache', '--maxWorkers', '1'],
+      // Both tiers: high is the relabelled low receipt (as in the serial run), and fixtures of some levels read it.
+      ['--level', level, '--only', 'native', '--policy', 'complete', '--reuse', '--stage-cache', '--maxWorkers', '1'],
       [...stages, ...seeds('complete')],
     );
-    add(
-      `stationary:${level}`,
-      ['--level', level, '--only', 'native', '--tier', 'low', '--policy', 'stationary', '--maxWorkers', '1'],
-      seeds('stationary'),
-    );
+    add(`stationary:${level}`, ['--level', level, '--only', 'native', '--policy', 'stationary', '--maxWorkers', '1'], seeds('stationary'));
     for (const tier of ['low', 'high']) {
       // Expensive fixture tasks (measured >= splitSeconds) get their own unit; the cheap rest shares one process.
       const keys = fixtureKeys(level);
@@ -105,7 +102,8 @@ export function planShards(
         add(
           `fixtures:${level}:${tier}:${group.length === 1 && own.includes(group[0]) ? group[0] : 'rest'}`,
           ['--level', level, '--only', 'fixtures', '--tier', tier, '--fixtures', group.join(','), '--maxWorkers', '1'],
-          [],
+          // Fixtures run after the native receipts in the serial order; L6/L7 fixtures read <level>-<tier>-complete.json.
+          [`complete:${level}`],
           own.includes(group[0]) ? cost(`fixtures:${level}:${tier}:${group[0]}`) : restCost,
         );
     }
@@ -117,7 +115,7 @@ export function planShards(
   }
   add(
     'assemble',
-    ['--level', levels.join(','), '--reuse', '--stage-cache', '--skip-browser', '--maxWorkers', '1'],
+    ['--level', levels.join(','), '--reuse', '--stage-cache', '--sharded', '--skip-browser', '--maxWorkers', '1'],
     units.map(unit => unit.id),
   );
   return units;

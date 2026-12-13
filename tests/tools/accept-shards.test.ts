@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
+import type { FixtureReceipt } from '../../tools/qa/accept/fixtures';
 import { assemblyOnly, compareRoots, partitionLevels, planShards, simulate, unitsOfLevels } from '../../tools/qa/accept/shards';
 
 const dirs: string[] = [];
@@ -37,8 +38,19 @@ test('every level gets its stages, complete after its stages, checkpoints after 
   ]);
   expect(byId.get('complete:L1')!.after).toEqual(['stage:L1/skilled/1', 'stage:L1/passive/1']);
   expect(byId.get('checkpoints:L4')!.after).toEqual(['complete:L4']);
+  // Fixtures follow the native receipts, as in the serial run (L6/L7 fixtures read <level>-<tier>-complete.json).
+  expect(byId.get('fixtures:L1:high:rest')!.after).toEqual(['complete:L1']);
   expect(byId.get('assemble')!.after).toHaveLength(13);
-  expect(byId.get('assemble')!.args).toEqual(['--level', 'L1,L4', '--reuse', '--stage-cache', '--skip-browser', '--maxWorkers', '1']);
+  expect(byId.get('assemble')!.args).toEqual([
+    '--level',
+    'L1,L4',
+    '--reuse',
+    '--stage-cache',
+    '--sharded',
+    '--skip-browser',
+    '--maxWorkers',
+    '1',
+  ]);
   expect(byId.get('stage:L1/passive/1')!.args).toContain('--stages');
   expect(byId.get('fixtures:L1:low:rest')!.args).toContain('a,b');
   // Seed extras become units the native receipt waits for.
@@ -151,4 +163,29 @@ test('machines get whole levels (dependencies never cross machines), balanced by
   const mine = unitsOfLevels(units, new Set(split.get('mac')));
   expect(mine.every(u => u.id.includes('L2') || u.id.includes('L3'))).toBe(true);
   expect(assemblyOnly(units)).toEqual([expect.objectContaining({ id: 'assemble', after: [] })]);
+});
+
+test('fixture parts merge like the sequential run: checks in plan order, observations extended or replaced', async () => {
+  const { fixtureKeys, mergeFixtureParts } = await import('../../tools/qa/accept/fixtures');
+  const plan = fixtureKeys('L1');
+  const part = (key: string, extra: Partial<FixtureReceipt> = {}): FixtureReceipt => ({
+    version: 1,
+    level: 'L1',
+    tier: 'low',
+    sourceHash: 's',
+    fixtureHash: 'f',
+    checks: [{ id: key, clause: key, value: null, target: '', status: 'PASS', tier: 'low', policy: 'controlled-fixture', receipt: 'r' }],
+    errors: [],
+    ...extra,
+  });
+  const parts = new Map(plan.map(key => [key, part(key)] as const));
+  expect(mergeFixtureParts('L1', 'low', new Map([...parts].slice(1)))).toBeUndefined();
+  parts.set(plan[0], part(plan[0], { observations: { a: 1 } }));
+  parts.set(plan[1], part(plan[1], { observations: { b: 2 } }));
+  const extended = mergeFixtureParts('L1', 'low', parts)!;
+  expect(extended.checks.map(c => c.id)).toEqual([...plan]);
+  expect(extended.observations).toEqual({ a: 1, b: 2 });
+  parts.set(plan[1], part(plan[1], { observations: { c: 3 }, observationsReplaced: true }));
+  expect(mergeFixtureParts('L1', 'low', parts)!.observations).toEqual({ c: 3 });
+  expect('observationsReplaced' in mergeFixtureParts('L1', 'low', parts)!).toBe(false);
 });

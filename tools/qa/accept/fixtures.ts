@@ -35,7 +35,11 @@ export interface FixtureReceipt {
   checks: Clause[];
   errors: string[];
   observations?: Record<string, unknown>;
+  /** Part receipts only (one task): the task replaced the observations instead of extending them. */
+  observationsReplaced?: boolean;
 }
+/** Placed in a part's starting observations: still present afterwards = the task extended what it found. */
+const priorMark = '__prior_observations__';
 /** The fixture task keys of a level, in plan order (sharded acceptance runs them as separate units). */
 export const fixtureKeys = (level: RunnerLevel): readonly string[] => levelQa(level).native.fixturePlan;
 
@@ -60,7 +64,9 @@ export function mergeFixtureParts(level: RunnerLevel, tier: Tier, parts: Readonl
     const part = parts.get(key)!;
     merged.checks.push(...part.checks);
     merged.errors.push(...part.errors);
-    if (part.observations) merged.observations = { ...merged.observations, ...part.observations };
+    // A task either extends the observations it found (spread or in-place) or replaces them (`= {}`); see runFixtures.
+    if (part.observationsReplaced) merged.observations = part.observations;
+    else if (part.observations) merged.observations = { ...merged.observations, ...part.observations };
   }
   return merged;
 }
@@ -98,7 +104,15 @@ export async function runFixtures(
     const task = tasks[key];
     if (!task) throw new Error(`Unknown fixture: ${key}`);
     const started = performance.now();
+    const part = keys?.length === 1;
+    if (part) result.observations = { [priorMark]: true };
     await task();
+    if (part) {
+      const extended = !!result.observations && priorMark in result.observations;
+      if (extended) delete result.observations![priorMark];
+      if (!extended) result.observationsReplaced = true;
+      if (extended && !Object.keys(result.observations!).length) delete result.observations;
+    }
     console.log(`[qa:accept:time] ${level} ${tier}/fixture ${key}: ${((performance.now() - started) / 1000).toFixed(1)} s`);
   }
   return result;

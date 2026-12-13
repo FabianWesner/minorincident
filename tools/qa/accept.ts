@@ -38,6 +38,9 @@ const { values } = parseArgs({
     // With --only fixtures: run just these fixture tasks and write a part receipt (merged by the assembling run).
     fixtures: { type: 'string' },
     'stage-cache': { type: 'boolean' },
+    // The assembling run of a sharded acceptance: receipts in this root were measured by its units for this source, so
+    // they are reused even when they carry errors (re-running would reproduce the same errors).
+    sharded: { type: 'boolean' },
   },
 });
 const parts = new Set(values.only === 'all' ? ['stages', 'native', 'fixtures', 'checkpoints', 'report'] : values.only!.split(','));
@@ -78,6 +81,7 @@ let failed = false,
 // the threat verdicts are written to <root>/threat (the same view `npm run qa:threat` prints) and the acceptance
 // low/complete receipts come from the skilled stages.
 const shared =
+  !values.seed &&
   (part('stages') || part('native') || part('report')) &&
   policies.includes('complete') &&
   (tiers.includes('low') || selected.some(level => levelQa(level).native.stages.tenRunQuality));
@@ -162,7 +166,7 @@ for (const level of selected) {
         saved.level === level &&
         saved.tier === tier &&
         saved.policy === policy &&
-        !saved.error &&
+        (!saved.error || values.sharded) &&
         saved.run &&
         saved.observation &&
         saved.threat
@@ -221,7 +225,7 @@ for (const level of selected) {
       saved.fixtureHash === fixtureHash() &&
       saved.level === level &&
       saved.tier === tier &&
-      !saved.errors.length
+      (!saved.errors.length || values.sharded)
         ? saved
         : await timed(`${level} ${tier}/fixtures`, () => runFixtures(level, tier, sim.sourceHash, path));
     atomicJson(path, receipt);
@@ -243,7 +247,7 @@ for (const level of selected) {
       saved.fixtureHash === fixtureHash() &&
       saved.checkpointHash === checkpointHash() &&
       saved.control.observed === native.nativeStateHash &&
-      !saved.errors.length
+      (!saved.errors.length || values.sharded)
         ? saved
         : measured
           ? relabelTier(measured, level, from!, tier)
