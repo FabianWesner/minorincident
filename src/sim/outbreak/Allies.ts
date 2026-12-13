@@ -11,6 +11,7 @@ import type { AllyGun, AllyState, Civilian, Point } from '../npc/types';
 import { combatHeightReachable } from '../targeting/height';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
+import { withinUninfectedHearing } from '../ai/Perception';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
 import { callout, cadence, clearLine, rampPullback, tacticFor, tactics, allyOnScreen, playerSees } from './AllyTactics';
 import { ordinalOf } from '../world/AgentKeys';
@@ -238,23 +239,16 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
     (!shooter || dist(target.transform, e.transform) <= pt.batonReachM * 1.15 || inView(target));
   // Hearing only controls civilian panic and forced work. An ordinary soldier
   // already fighting has no use for this extra line-of-sight scan.
-  // perf: an uninfected listener hears only within 2 m (Perception.hears); the same squared distance test runs first.
+  // perf: an uninfected listener hears only within 2 m; the shared range rule of Perception.hears runs first.
   const audibleThreat =
     (a.role === 'civilian' || a.forceUntil > tick) &&
     ai.active.some(
       o =>
-        (e.infected || hearsWithin2m(e, o)) &&
+        (e.infected || withinUninfectedHearing(e, o.transform)) &&
         isLiveInfected(o, { notEmerging: true }) &&
         heard(o),
     );
   return { ...b, player, visible, finishable, heard, defence, inView, policeCanEngage, audibleThreat };
-}
-
-/** perf prefilter, exactly the uninfected listener's range test in `Perception.hears` (same operands and order). */
-function hearsWithin2m(e: EntitySnapshot, o: EntitySnapshot): boolean {
-  const dx = o.transform.x - e.transform.x,
-    dz = o.transform.z - e.transform.z;
-  return dx * dx + dz * dz <= 4;
 }
 
 /** Armed-civilian panic, the calm reset, clip expiry and door forcing; a boolean ends the tick. */
