@@ -121,3 +121,16 @@ test('helpers: level names, name matches, data stems', () => {
   expect(stemOf('layouts/D-FAIR/build.py')).toBe('D-FAIR');
   expect(stemOf('tools/qa/changed/timings.json')).toBeUndefined();
 });
+
+test('acceptance outcome keeps machine failures, threat flags and open review rows apart', async () => {
+  const { classifyAcceptance } = await import('../../tools/qa/accept/outcome');
+  const review = { failing: [], reviewRows: [{}, {}, {}] };
+  const reports = [{ level: 'L4', policies: [{ policy: 'complete', tier: 'low' }] }];
+  expect(classifyAcceptance(review, reports, []).verdict).toBe('PASS');
+  expect(classifyAcceptance(review, reports, []).reviewRows).toBe(3);
+  expect(classifyAcceptance(review, reports, ['L4/wave/war-0:WAVE_FIRST_ATTACK_OVER_20_SECONDS']).verdict).toBe('THREAT');
+  expect(classifyAcceptance({ failing: ['L4-03'] }, reports, []).verdict).toBe('FAIL');
+  expect(
+    classifyAcceptance(review, [{ level: 'L4', policies: [{ policy: 'complete', tier: 'low', error: 'boom' }] }], []).policyErrors,
+  ).toEqual(['L4 low/complete: boom']);
+});
