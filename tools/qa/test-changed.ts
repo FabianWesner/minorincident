@@ -43,7 +43,7 @@ if (values['record-timings']) {
   const current = JSON.parse(readFileSync(timingsPath, 'utf8')) as { source: string; seconds: Record<string, number> };
   const root = process.cwd() + '/';
   for (const result of report.testResults)
-    current.seconds[result.name.replace(root, '')] = Math.round((result.endTime - result.startTime) / 100) / 10;
+    current.seconds[result.name.replace(root, '').replace(/^.*?\/(?=tests\/)/, '')] = Math.round((result.endTime - result.startTime) / 100) / 10;
   current.source = `${values['record-timings']} (${new Date().toISOString().slice(0, 10)}); runner seconds per file`;
   current.seconds = Object.fromEntries(Object.entries(current.seconds).sort(([a], [b]) => a.localeCompare(b)));
   writeFileSync(timingsPath, JSON.stringify(current, null, 1) + '\n');
