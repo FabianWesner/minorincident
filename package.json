@@ -33,6 +33,7 @@
     "playtest": "npm run build:qa && tsx tools/playtest/play.ts",
     "telemetry:stats": "tsx tools/replay/stats.ts",
     "sim": "tsx tools/sim-runner/index.ts",
+    "play:headless": "tsx tools/headless/cli.ts",
     "diag": "tsx tools/diag/cli.ts",
     "assets:optimize": "tsx tools/assets/optimize.ts",
     "assets:validate": "tsx tools/assets/validate.ts",
