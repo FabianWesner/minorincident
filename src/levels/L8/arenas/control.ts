@@ -19,6 +19,11 @@ export function controlFight(arenas: L8BossArenas, e: EntitySnapshot, c: BossTic
   const { boss, arena, p } = c;
   boss.engaged = arena.phase !== 3 && !(arena.id === 'monkey' && boss.slot === 6 && arena.phase < 2);
   if (p.health.current <= 0 || arena.phase === 3) return true;
+  // A flamingo's fly-home arc (moves.ts) lands even when its dive was cancelled mid-flight.
+  if (arena.id === 'flamingo' && boss.traversal && !e.infected!.specialAttack) {
+    traverseStep(arenas, e);
+    return true;
+  }
   return (
     controlEngaged(arenas, e, c) ??
     controlRecovery(arenas, e, c) ??

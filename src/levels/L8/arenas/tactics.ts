@@ -124,7 +124,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     // dives immediately colliding with its own members or the enclosure.
     const p = arenas.w.entities.get(1)!;
     const lanes = live
-      .filter(bird => !bird.infected!.specialAttack)
+      .filter(bird => !bird.infected!.specialAttack && !arenaBoss(bird)!.traversal)
       .map(bird => {
         const target = predict(arenas, bird, Math.min(2.5, 0.6 + dist(bird.transform, p.transform) / 17), arena);
         const dx = target.x - bird.transform.x,
@@ -294,18 +294,31 @@ export function hunt(arenas: L8BossArenas, e: EntitySnapshot, flank: boolean): v
   if (!flank) arenas.announce('A low growl behind the rocks — watch for the pounce.');
 }
 
-/** Existing roof is real cover; the fixed climb/drop arc is body-clear and serialized, with no position jump. */
-export function traverse(arenas: L8BossArenas, e: EntitySnapshot, to: { x: number; y: number; z: number }, roof: boolean): void {
+/** Existing roof is real cover; the fixed climb/drop arc is body-clear and serialized, with no position jump. A `flight`
+ * sets its own length and height and eases its ground track (slow take-off and touchdown), so it clears a fence beside
+ * its take-off spot instead of being held against it. */
+export function traverse(
+  arenas: L8BossArenas,
+  e: EntitySnapshot,
+  to: { x: number; y: number; z: number },
+  roof: boolean,
+  flight?: { ticks: number; height: number },
+): void {
   const boss = arenaBoss(e)!;
   boss.traversal = { start: arenas.w.tick, from: { x: e.transform.x, y: e.transform.y, z: e.transform.z }, to, roof };
+  if (flight) boss.traversal.flight = flight;
   e.infected!.perched = true;
   e.combat!.attacking = false;
 }
 
 export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
   const boss = arenaBoss(e)!,
-    t = boss.traversal!,
-    f = Math.min(1, (arenas.w.tick - t.start) / 90);
+    t = boss.traversal!;
+  if (t.flight) {
+    flightStep(arenas, e);
+    return;
+  }
+  const f = Math.min(1, (arenas.w.tick - t.start) / 90);
   arenas.w.solids.wrote(e, 'l8.monkey-roof');
   Object.assign(e.transform, {
     x: t.from.x + (t.to.x - t.from.x) * f,
@@ -318,9 +331,42 @@ export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
     e.infected!.perched = t.roof;
     delete boss.traversal;
     // The descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
-    // for minutes. Settle on the nearest clear floor instead.
-    if (!t.roof) arenas.w.solids.relocate(e, { x: t.to.x, y: 0.7, z: t.to.z }, 'l8.gorilla-landing', 6);
+    // for minutes. Settle on the nearest clear floor instead (at the arc's ground height: 0.7 for every climb and vault).
+    if (!t.roof) arenas.w.solids.relocate(e, { x: t.to.x, y: t.to.y, z: t.to.z }, 'l8.gorilla-landing', 6);
   }
+}
+
+/** Ground distance a flight covers at most in one tick (18 m/s, below the flamingo's 21 m/s phase-2 dive). */
+const flightStepM = 0.3;
+/** A flight held back longer than this past its planned length lands where it is. */
+const flightGraceTicks = 120;
+
+/** One tick of a flight: the ground track follows the eased arc but moves at most `flightStepM` from where the body
+ * actually is, so a tick the solids held it back (a fence post, a body below 1.2 m of height) is caught up over the next
+ * ticks instead of in one jump. Lands on its clear mark; a flight held back past its grace lands where it is. */
+function flightStep(arenas: L8BossArenas, e: EntitySnapshot): void {
+  const boss = arenaBoss(e)!,
+    t = boss.traversal!,
+    flight = t.flight!,
+    f = Math.min(1, (arenas.w.tick - t.start) / flight.ticks),
+    g = f * f * (3 - 2 * f),
+    dx = t.from.x + (t.to.x - t.from.x) * g - e.transform.x,
+    dz = t.from.z + (t.to.z - t.from.z) * g - e.transform.z,
+    d = dHypot(dx, dz),
+    k = d > flightStepM ? flightStepM / d : 1;
+  arenas.w.solids.wrote(e, 'l8.flight');
+  Object.assign(e.transform, {
+    x: e.transform.x + dx * k,
+    y: t.from.y + (t.to.y - t.from.y) * g + dSin(Math.PI * f) * flight.height,
+    z: e.transform.z + dz * k,
+  });
+  arenas.w.spatial.set(e.id, e.transform.x, e.transform.z);
+  const arrived = f === 1 && d <= flightStepM;
+  if (!arrived && arenas.w.tick - t.start < flight.ticks + flightGraceTicks) return;
+  boss.roof = false;
+  e.infected!.perched = false;
+  delete boss.traversal;
+  arenas.w.solids.relocate(e, { x: e.transform.x, y: t.to.y, z: e.transform.z }, 'l8.flight-landing', arrived ? 0.5 : 6);
 }
 
 /** A body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot

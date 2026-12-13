@@ -38,7 +38,15 @@ export interface L8ArenaBoss {
   roof?: boolean;
   barrage?: number;
   hunt?: { x: number; z: number; until: number; flank: boolean; mate?: boolean };
-  traversal?: { start: number; from: { x: number; y: number; z: number }; to: { x: number; y: number; z: number }; roof: boolean };
+  traversal?: {
+    start: number;
+    from: { x: number; y: number; z: number };
+    to: { x: number; y: number; z: number };
+    roof: boolean;
+    /** A flight (flamingo fly-home): its length in ticks and peak height, eased so the bird climbs before it travels.
+     * Without it, the fixed 90-tick, 2 m linear arc of the monkey and gorilla climbs and vaults. */
+    flight?: { ticks: number; height: number };
+  };
 }
 const bossDetailKeys = [
   'scattered',

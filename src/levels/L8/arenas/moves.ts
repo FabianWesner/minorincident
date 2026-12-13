@@ -14,8 +14,17 @@ import { dist } from '../../../core/maths';
 import { l8Of } from '../access';
 import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import { walkNpc } from '../../../sim/locomotion/walk';
+import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
-import { predict } from './tactics';
+import { predict, traverse, traverseStep } from './tactics';
+
+/** A flamingo that cannot walk back to its pad flies home at this mean ground speed (m/s; eased, its peak is 1.5x that:
+ * still below its 17-21 m/s dive; its walk is 6). */
+const flamingoFlightSpeed = 10;
+/** Peak height of the fly-home arc (m): over the pond fences and the other birds (bodies 1.2 m apart in height pass). */
+const flamingoFlightHeight = 3;
+/** Shortest fly-home arc (0.75 s), so the climb never rises faster than a dive. */
+const flamingoFlightMinTicks = 45;
 
 export function start(
   arenas: L8BossArenas,
@@ -210,12 +219,27 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     // A dive has one damaging outbound lane. Its return is a visible flight
     // to this bird's lit pad, never another pass through the courier.
     const landing = l8FlamingoLanding(boss.slot);
-    if (dist(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300) {
+    if (boss.traversal) {
+      traverseStep(arenas, e);
+      if (!boss.traversal) recover(arenas, e, 120);
+    } else if (dist(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300) {
       // g-l8-uat (probe softlock: one bird at (9.2, -27.2), out of her sight, could neither walk home nor dive out and
       // "dived" on the spot for minutes: "Phase 2 · 1 left" forever): a bird that has not reached its pad in 5 s flies
-      // the rest of the way (the pad is lit and open).
-      if (dist(e.transform, landing) > 2) w.solids.relocate(e, { x: landing.x, y: e.transform.y, z: landing.z }, 'l8.flamingo-home', 3);
-      recover(arenas, e, 120);
+      // the rest of the way (the pad is lit and open) on a visible arc, never faster than its dive.
+      // It lands on the clear spot nearest its pad (a prop shoved onto the pad must not pop it sideways on touchdown).
+      const pad = dist(e.transform, landing) > 2 ? w.solids.find({ x: landing.x, y: e.transform.y, z: landing.z }, actorRadius(e), e.id, 3) : null;
+      if (pad)
+        traverse(
+          arenas,
+          e,
+          { x: pad.x, y: e.transform.y, z: pad.z },
+          false,
+          {
+            ticks: Math.max(flamingoFlightMinTicks, Math.ceil((dist(e.transform, pad) / flamingoFlightSpeed) * 60)),
+            height: flamingoFlightHeight,
+          },
+        );
+      else recover(arenas, e, 120);
     } else walk(arenas, e, landing, 6);
     return true;
   }

@@ -140,6 +140,8 @@ export async function scriptedFight(
     dodge?: boolean;
     log?: boolean;
     world?: SimWorld;
+    /** Called after every sim tick (probes that watch or nudge the animals). */
+    onTick?: (w: SimWorld) => void;
   } = {},
 ): Promise<FightResult> {
   const w = opts.world ?? (await loadL8(opts.seed ?? 1));
@@ -185,6 +187,7 @@ export async function scriptedFight(
     minHp = Math.min(minHp, p.health.current);
     w.applyInput(f, 'keyboard');
     w.update();
+    opts.onTick?.(w);
     if (opts.log && (w.tick - start) % 300 === 0)
       console.log(
         't',
