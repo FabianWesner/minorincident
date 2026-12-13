@@ -101,8 +101,7 @@ function observe(world: SimWorld, t: Tally): void {
     }
     if (enc.state.started && tail > 25) t.tailFarTicks += 30;
     t.maxTail = Math.max(t.maxTail, tail);
-    for (const e of world.entities.iterate())
-      if (e.civilian?.ally?.role === 'soldier' && e.faction !== 'infected') t.soldiers.add(e.id);
+    for (const e of world.entities.iterate()) if (e.civilian?.ally?.role === 'soldier' && e.faction !== 'infected') t.soldiers.add(e.id);
     for (const id of t.soldiers) {
       const e = world.entities.get(id);
       if (e && (e.health.current <= 0 || e.faction === 'infected')) t.soldiersDown.add(id);
@@ -113,7 +112,21 @@ function observe(world: SimWorld, t: Tally): void {
 
 export async function escortRun(seed: number, saveKind: 'default' | 'progressed', maxSeconds = 600): Promise<EscortRun> {
   const game = new HeadlessGame();
-  const t: Tally = { evacuees: 0, boarded: 0, dead: 0, turned: 0, soldiers: new Set(), soldiersDown: new Set(), lastHit: new Map(), causes: {}, counted: new Set(), losses: [], soldiersLost: 0, tailFarTicks: 0, maxTail: 0 };
+  const t: Tally = {
+    evacuees: 0,
+    boarded: 0,
+    dead: 0,
+    turned: 0,
+    soldiers: new Set(),
+    soldiersDown: new Set(),
+    lastHit: new Map(),
+    causes: {},
+    counted: new Set(),
+    losses: [],
+    soldiersLost: 0,
+    tailFarTicks: 0,
+    maxTail: 0,
+  };
   const save = saveKind === 'progressed' ? progressedSave('L7', seed) : defaultSave('L7', seed);
   const load = async () => {
     const o = await game.load({ level: 'L7', seed, save });
@@ -151,7 +164,11 @@ export async function escortRun(seed: number, saveKind: 'default' | 'progressed'
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { seeds: { type: 'string', default: '1' }, saves: { type: 'string', default: 'default' }, 'max-seconds': { type: 'string', default: '600' } },
+    options: {
+      seeds: { type: 'string', default: '1' },
+      saves: { type: 'string', default: 'default' },
+      'max-seconds': { type: 'string', default: '600' },
+    },
   });
   for (const seed of values.seeds!.split(',').map(Number))
     for (const save of values.saves!.split(',') as ('default' | 'progressed')[])

@@ -19,10 +19,10 @@ cannot finish L7 in 600 s: 10 courier deaths each.
 
 ## What changed (this branch)
 
-| Commit | What |
-| --- | --- |
+| Commit                                               | What                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `feat(qa): L7 escort measurement ...` (+1 follow-up) | `tools/headless/qa/l7-escort.ts`: plays L7 with its QA bot through the headless game and counts the 24 roster evacuees (not the soldier escort): boarded, dead, turned, each loss with game second, place, distance to the courier and cause (regular, alpha, turned evacuee, soldier, courier); soldiers lost; seconds with an evacuee > 25 m behind; the largest tail distance. One JSON line per run. |
-| `docs(g-l7-escort): ...` | This report, the candidate patches (`candidate-*.patch`), every run (`runs/*.jsonl`), the batch script `l7eval.sh` and the paired comparison `cmp.py`. |
+| `docs(g-l7-escort): ...`                             | This report, the candidate patches (`candidate-*.patch`), every run (`runs/*.jsonl`), the batch script `l7eval.sh` and the paired comparison `cmp.py`.                                                                                                                                                                                                                                                   |
 
 Usage: `npx tsx tools/headless/qa/l7-escort.ts --seeds 1,2 --saves default,progressed` (about 34 s per run on the Mac).
 Batch: `sh docs/reports/g-l7-escort/l7eval.sh "$PWD" out.jsonl "1 2 3" 2`, compare:
@@ -48,15 +48,15 @@ Batch: `sh docs/reports/g-l7-escort/l7eval.sh "$PWD" out.jsonl "1 2 3" 2`, compa
 Columns: completed runs both sets finished (paired); mean/median/min boarding of the 24 evacuees; runs below 60 %;
 evacuees lost (dead + turned); split by save; courier deaths.
 
-| Candidate | Paired runs | Mean % | Median % | Min % | Runs < 60 % | Lost | Lost default / progressed | Courier deaths | Verdict |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Baseline**, seeds 1-30 | 58 | 85.8 | 95.8 | 8 | 5 | 198 | 33 / 165 | 47 (+2 runs not finished) | |
-| **D** flee radius 2.2 → 3.5 m (L7 data) | 58 | **89.8** | 95.8 | **17** | 4 | **142** | 58 / 84 | 41 (finishes all 60) | best; not clearly better (see below) |
-| **R** flee to the least crowded side of the courier (shared reaction, L7-only user) | 58 | 87.7 | 95.8 | 0 | 5 | 171 | 43 / 128 | 49 | not shipped |
-| **A** far-follower flow field anchored on the courier, re-anchored every 3 m (the previous lane's (a)) | 20 (seeds 1-10) | 84.8 | 95.8 | 46 | 2 | 73 (base 48) | | 29 (base 13) | worse, reverted |
-| **A + E** A plus rear guard: column soldiers 4-7 follow the rearmost evacuee > 12 m behind | 20 | 75.0 | 83.3 | 12 | 6 | 120 (base 48) | | 17 | much worse |
-| **D + R** | 31 (seeds 1-15, stopped) | 82.8 | 91.7 | 33 | 5 | 128 (base 100) | | 25 | worse |
-| **C** neighbours step away from a turning evacuee | not run | | | | | | | | targets 3 of 147 losses |
+| Candidate                                                                                              | Paired runs              | Mean %   | Median % | Min %  | Runs < 60 % | Lost           | Lost default / progressed | Courier deaths            | Verdict                              |
+| ------------------------------------------------------------------------------------------------------ | ------------------------ | -------- | -------- | ------ | ----------- | -------------- | ------------------------- | ------------------------- | ------------------------------------ |
+| **Baseline**, seeds 1-30                                                                               | 58                       | 85.8     | 95.8     | 8      | 5           | 198            | 33 / 165                  | 47 (+2 runs not finished) |                                      |
+| **D** flee radius 2.2 → 3.5 m (L7 data)                                                                | 58                       | **89.8** | 95.8     | **17** | 4           | **142**        | 58 / 84                   | 41 (finishes all 60)      | best; not clearly better (see below) |
+| **R** flee to the least crowded side of the courier (shared reaction, L7-only user)                    | 58                       | 87.7     | 95.8     | 0      | 5           | 171            | 43 / 128                  | 49                        | not shipped                          |
+| **A** far-follower flow field anchored on the courier, re-anchored every 3 m (the previous lane's (a)) | 20 (seeds 1-10)          | 84.8     | 95.8     | 46     | 2           | 73 (base 48)   |                           | 29 (base 13)              | worse, reverted                      |
+| **A + E** A plus rear guard: column soldiers 4-7 follow the rearmost evacuee > 12 m behind             | 20                       | 75.0     | 83.3     | 12     | 6           | 120 (base 48)  |                           | 17                        | much worse                           |
+| **D + R**                                                                                              | 31 (seeds 1-15, stopped) | 82.8     | 91.7     | 33     | 5           | 128 (base 100) |                           | 25                        | worse                                |
+| **C** neighbours step away from a turning evacuee                                                      | not run                  |          |          |        |             |                |                           |                           | targets 3 of 147 losses              |
 
 D in detail (paired, per run better / worse / same vs baseline): seeds 1-10 10/5/4 (19 paired), 1-20
 20/12/8, 21-30 7/6/5, all 27/18/13. Seeds 1-15 alone: D and baseline both lose 100.
@@ -71,68 +71,68 @@ then has no escort at the next street.
 
 ### Seed table (evacuees boarded of 24; "bot stuck" = the QA bot did not finish L7 in 600 s)
 
-| seed | save | base | A | A+E | R | D |
-|---|---|---|---|---|---|---|
-| 1 | defa | 21 | 24 | 21 | 24 | 22 |
-| 1 | prog | 19 | 11 | 3 | 23 | 24 |
-| 2 | defa | 24 | 13 | 24 | 20 | 24 |
-| 2 | prog | 16 | 17 | 13 | 20 | 21 |
-| 3 | defa | 15 | 14 | 16 | 24 | 21 |
-| 3 | prog | 22 | 17 | 8 | 23 | 23 |
-| 4 | defa | 24 | 24 | 20 | 24 | 23 |
-| 4 | prog | 22 | 24 | 15 | 24 | 23 |
-| 5 | defa | 24 | 24 | 23 | 24 | 24 |
-| 5 | prog | 18 | 18 | 14 | 22 | 24 |
-| 6 | defa | 24 | 24 | 24 | 24 | 24 |
-| 6 | prog | 19 | 23 | 23 | 21 | 24 |
-| 7 | defa | 23 | 24 | 24 | 24 | 24 |
-| 7 | prog | 20 | 20 | 11 | 17 | 22 |
-| 8 | defa | 24 | 24 | 23 | 24 | 24 |
-| 8 | prog | 24 | 23 | 15 | 24 | 19 |
-| 9 | defa | 24 | 24 | 24 | 24 | 21 |
-| 9 | prog | 22 | 22 | 20 | 23 | 21 |
-| 10 | defa | 23 | 23 | 18 | 23 | 9 |
-| 10 | prog | 24 | 14 | 21 | 13 | 22 |
-| 11 | defa | 24 |  |  | 24 | 17 |
-| 11 | prog | 22 |  |  | 19 | 10 |
-| 12 | defa | 24 |  |  | 15 | 23 |
-| 12 | prog | 20 |  |  | 22 | 24 |
-| 13 | defa | 23 |  |  | 21 | 23 |
-| 13 | prog | 24 |  |  | 24 | 14 |
-| 14 | defa | 24 |  |  | 24 | 4 |
-| 14 | prog | 17 |  |  | 24 | 21 |
-| 15 | defa | 24 |  |  | 18 | 24 |
-| 15 | prog | 2 |  |  | 18 | 24 |
-| 16 | defa | 24 |  |  | 16 | 24 |
-| 16 | prog | 8 |  |  | 24 | 21 |
-| 17 | defa | 24 |  |  | 24 | 23 |
-| 17 | prog | 13 |  |  | 23 | 16 |
-| 18 | defa | 24 |  |  | 24 | 24 |
-| 18 | prog | 6 |  |  | 15 | 22 |
-| 19 | defa | 18 |  |  | 23 | 24 |
-| 19 | prog | 17 |  |  | 0 | 24 |
-| 20 | defa | 23 |  |  | 23 | 24 |
-| 20 | prog | 20 |  |  | 23 | 23 |
-| 21 | defa | 0 (bot stuck) |  |  | 20 | 24 |
-| 21 | prog | 23 |  |  | 22 | 20 |
-| 22 | defa | 24 |  |  | 24 | 23 |
-| 22 | prog | 15 |  |  | 23 | 20 |
-| 23 | defa | 24 |  |  | 19 | 23 |
-| 23 | prog | 24 |  |  | 13 | 24 |
-| 24 | defa | 17 |  |  | 24 | 24 |
-| 24 | prog | 24 |  |  | 24 | 18 |
-| 25 | defa | 24 |  |  | 20 | 23 |
-| 25 | prog | 24 |  |  | 24 | 24 |
-| 26 | defa | 21 |  |  | 24 | 24 |
-| 26 | prog | 19 |  |  | 24 | 22 |
-| 27 | defa | 0 (bot stuck) |  |  | 23 | 24 |
-| 27 | prog | 20 |  |  | 15 | 22 |
-| 28 | defa | 24 |  |  | 24 | 24 |
-| 28 | prog | 13 |  |  | 24 | 23 |
-| 29 | defa | 23 |  |  | 23 | 23 |
-| 29 | prog | 23 |  |  | 9 | 18 |
-| 30 | defa | 24 |  |  | 24 | 24 |
-| 30 | prog | 15 |  |  | 12 | 23 |
+| seed | save | base          | A   | A+E | R   | D   |
+| ---- | ---- | ------------- | --- | --- | --- | --- |
+| 1    | defa | 21            | 24  | 21  | 24  | 22  |
+| 1    | prog | 19            | 11  | 3   | 23  | 24  |
+| 2    | defa | 24            | 13  | 24  | 20  | 24  |
+| 2    | prog | 16            | 17  | 13  | 20  | 21  |
+| 3    | defa | 15            | 14  | 16  | 24  | 21  |
+| 3    | prog | 22            | 17  | 8   | 23  | 23  |
+| 4    | defa | 24            | 24  | 20  | 24  | 23  |
+| 4    | prog | 22            | 24  | 15  | 24  | 23  |
+| 5    | defa | 24            | 24  | 23  | 24  | 24  |
+| 5    | prog | 18            | 18  | 14  | 22  | 24  |
+| 6    | defa | 24            | 24  | 24  | 24  | 24  |
+| 6    | prog | 19            | 23  | 23  | 21  | 24  |
+| 7    | defa | 23            | 24  | 24  | 24  | 24  |
+| 7    | prog | 20            | 20  | 11  | 17  | 22  |
+| 8    | defa | 24            | 24  | 23  | 24  | 24  |
+| 8    | prog | 24            | 23  | 15  | 24  | 19  |
+| 9    | defa | 24            | 24  | 24  | 24  | 21  |
+| 9    | prog | 22            | 22  | 20  | 23  | 21  |
+| 10   | defa | 23            | 23  | 18  | 23  | 9   |
+| 10   | prog | 24            | 14  | 21  | 13  | 22  |
+| 11   | defa | 24            |     |     | 24  | 17  |
+| 11   | prog | 22            |     |     | 19  | 10  |
+| 12   | defa | 24            |     |     | 15  | 23  |
+| 12   | prog | 20            |     |     | 22  | 24  |
+| 13   | defa | 23            |     |     | 21  | 23  |
+| 13   | prog | 24            |     |     | 24  | 14  |
+| 14   | defa | 24            |     |     | 24  | 4   |
+| 14   | prog | 17            |     |     | 24  | 21  |
+| 15   | defa | 24            |     |     | 18  | 24  |
+| 15   | prog | 2             |     |     | 18  | 24  |
+| 16   | defa | 24            |     |     | 16  | 24  |
+| 16   | prog | 8             |     |     | 24  | 21  |
+| 17   | defa | 24            |     |     | 24  | 23  |
+| 17   | prog | 13            |     |     | 23  | 16  |
+| 18   | defa | 24            |     |     | 24  | 24  |
+| 18   | prog | 6             |     |     | 15  | 22  |
+| 19   | defa | 18            |     |     | 23  | 24  |
+| 19   | prog | 17            |     |     | 0   | 24  |
+| 20   | defa | 23            |     |     | 23  | 24  |
+| 20   | prog | 20            |     |     | 23  | 23  |
+| 21   | defa | 0 (bot stuck) |     |     | 20  | 24  |
+| 21   | prog | 23            |     |     | 22  | 20  |
+| 22   | defa | 24            |     |     | 24  | 23  |
+| 22   | prog | 15            |     |     | 23  | 20  |
+| 23   | defa | 24            |     |     | 19  | 23  |
+| 23   | prog | 24            |     |     | 13  | 24  |
+| 24   | defa | 17            |     |     | 24  | 24  |
+| 24   | prog | 24            |     |     | 24  | 18  |
+| 25   | defa | 24            |     |     | 20  | 23  |
+| 25   | prog | 24            |     |     | 24  | 24  |
+| 26   | defa | 21            |     |     | 24  | 24  |
+| 26   | prog | 19            |     |     | 24  | 22  |
+| 27   | defa | 0 (bot stuck) |     |     | 23  | 24  |
+| 27   | prog | 20            |     |     | 15  | 22  |
+| 28   | defa | 24            |     |     | 24  | 24  |
+| 28   | prog | 13            |     |     | 24  | 23  |
+| 29   | defa | 23            |     |     | 23  | 23  |
+| 29   | prog | 23            |     |     | 9   | 18  |
+| 30   | defa | 24            |     |     | 24  | 24  |
+| 30   | prog | 15            |     |     | 12  | 23  |
 
 Runs are deterministic (seed 3 default re-run: identical). All runs on the Mac (darwin); Linux may differ per seed.
 "default" is the L7 level-select preset; after one courier death the bot restarts from the start checkpoint, so most
