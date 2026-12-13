@@ -13,9 +13,9 @@ import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
  * swept, body-clear step around it before asking the ordinary route to resume. */
 export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): Point[] | undefined {
   if ((goal.x - e.transform.x) ** 2 + (goal.z - e.transform.z) ** 2 < 0.01) return;
-  const bodies = [...world.entities.iterate()].filter(
-    body => solidLargeCorpse(body, world) && !body.hidden && Math.abs(body.transform.y - e.transform.y) <= 1.2,
-  );
+  const bodies: EntitySnapshot[] = [];
+  for (const body of world.entities.iterate())
+    if (solidLargeCorpse(body, world) && !body.hidden && Math.abs(body.transform.y - e.transform.y) <= 1.2) bodies.push(body);
   const clearOfCorpses = (from: Point, to: Point) =>
     bodies.every(body => {
       const x = to.x - from.x,

@@ -155,20 +155,26 @@ export class PropThrows {
         !!infectedTraits(e.archetype)?.alpha ||
         this.world.hooks.infected?.reservesActor?.(this.world, e) ||
         e.attachedTo !== undefined ||
-        this.reserved(e.id) ||
         !e.infected ||
         e.health.current <= 0 ||
         e.corpse ||
         e.infected.hidden ||
         e.infected.specialAttack ||
-        this.world.systems.infected!.holdsTargeting(e.id, 'throwable') ||
         e.infectionRise
       )
         continue;
       const dx = e.transform.x - source.transform.x,
         dz = e.transform.z - source.transform.z,
         d = dx * dx + dz * dz;
-      if (d > best || !this.world.systems.infected!.hearing.lineOfSight(source.transform, e.transform)) continue;
+      // The reservation scan (over every active infected) and the targeting claim are pure reads: ask them only for a
+      // candidate that is close enough to win (perf; same pick).
+      if (
+        d > best ||
+        this.reserved(e.id) ||
+        this.world.systems.infected!.holdsTargeting(e.id, 'throwable') ||
+        !this.world.systems.infected!.hearing.lineOfSight(source.transform, e.transform)
+      )
+        continue;
       if (d < best || (d === best && e.id < (found?.id ?? Infinity))) {
         found = e;
         best = d;
