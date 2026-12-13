@@ -10,7 +10,7 @@ import { placementColliders } from '../../src/content/districts/placementCollide
 import { SimWorld } from '../../src/sim/root/SimWorld';
 
 import { survivor } from '../../src/data/survivor';
-import { checkL7Navigation } from '../helpers/l7Uat';
+import { l7NavigationChecks } from '../helpers/l7Uat';
 import { PathProbe } from '../../tools/qa/accept/census';
 import { loadLevel, loadMission } from '../../tools/sim-runner/load';
 import { l4Of } from '../../src/levels/L4/access';
@@ -490,8 +490,9 @@ test('dynamic blockers: a rebake after doors and carts open and close matches a 
   }
 }, 240_000);
 
+for (const [name, check] of Object.entries(l7NavigationChecks)) test(`L7 navigation: ${name}`, check);
+
 test('chasers path through a maze and an offset district without ever overlapping a static collider', async () => {
-  await checkL7Navigation();
   const w = await arena('maze');
   expect(w.systems.infected!.navigation.districts).toHaveLength(3);
   const e = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: -20, z: 0 }, { state: 'chase' }))!;
