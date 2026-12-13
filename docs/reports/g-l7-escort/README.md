@@ -19,10 +19,10 @@ cannot finish L7 in 600 s: 10 courier deaths each.
 
 ## What changed (this branch)
 
-| Commit                                               | What                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Commit                                                                                                                                | What                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `feat(qa): L7 escort measurement ...` (+1 follow-up, then moved into the L7 QA folder: shared tooling may not import a level package) | `tools/qa/acceptance/levels/L7/escortRuns.ts`: plays L7 with its QA bot through the headless game and counts the 24 roster evacuees (not the soldier escort): boarded, dead, turned, each loss with game second, place, distance to the courier and cause (regular, alpha, turned evacuee, soldier, courier); soldiers lost; seconds with an evacuee > 25 m behind; the largest tail distance. One JSON line per run. |
-| `docs(g-l7-escort): ...`                             | This report, the candidate patches (`candidate-*.patch`), every run (`runs/*.jsonl`), the batch script `l7eval.sh` and the paired comparison `cmp.py`.                                                                                                                                                                                                                                                   |
+| `docs(g-l7-escort): ...`                                                                                                              | This report, the candidate patches (`candidate-*.patch`), every run (`runs/*.jsonl`), the batch script `l7eval.sh` and the paired comparison `cmp.py`.                                                                                                                                                                                                                                                                |
 
 Usage: `npx tsx tools/qa/acceptance/levels/L7/escortRuns.ts --seeds 1,2 --saves default,progressed` (about 34 s per run on the Mac).
 Batch: `sh docs/reports/g-l7-escort/l7eval.sh "$PWD" out.jsonl "1 2 3" 2`, compare:
@@ -168,6 +168,8 @@ This branch (from `npm run test:changed -- --plan --base lane/g-headless-qa`):
 - Architecture guards: yes (an import line changed: the new tool imports L7 services)
 - Fingerprint levels: none
 - Acceptance: none
+- Note (lessons 2026-12-09): a new file under `tools/qa` may change the acceptance observer hash and empty the status
+  sheet; the file is a standalone script that no acceptance run imports.
 
 If `lane/g-l7-escort-flee35` is taken: fingerprints **L7** (expected to change from the first biter within 3.5 m of an
 evacuee, ~t 20 s), its nightly determinism trace for L7, deferred tests `tests/qa/invariants/waves.test.ts`,
