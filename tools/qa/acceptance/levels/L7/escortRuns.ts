@@ -13,6 +13,17 @@ import { defaultSave, progressedSave } from '../../../../headless/qa/probe';
 import { l7DepartureOf, l7EncountersOf } from '../../../../../src/levels/L7/services';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import { dist } from '../../../../../src/core/maths';
+import { observeAttackStarts } from '../../../threat/attackStarts';
+
+/** Route bands by courier x (east to west): opening street, two streets, the junction leg, the corridor and bus. */
+const bands = [
+  { name: 's1', fromX: 190 },
+  { name: 's2', fromX: 140 },
+  { name: 's3', fromX: 90 },
+  { name: 'junction', fromX: 0 },
+  { name: 'corridor', fromX: -Infinity },
+] as const;
+const bandOf = (x: number) => bands.find(b => x > b.fromX)!.name;
 
 export interface EscortRun {
   seed: number;
@@ -32,6 +43,8 @@ export interface EscortRun {
   causes: Record<string, number>;
   /** Each loss: game second, place, distance to the courier, cause. */
   losses: { t: number; x: number; z: number; courierM: number; cause: string }[];
+  /** Attack starts aimed at the courier per route band, and per minute the courier spent in that band (armed). */
+  threat: Record<string, { attacks: number; seconds: number; perMin: number }>;
 }
 
 interface Tally {
@@ -48,6 +61,7 @@ interface Tally {
   causes: Record<string, number>;
   counted: Set<number>;
   losses: EscortRun['losses'];
+  threat: Record<string, { attacks: number; ticks: number }>;
 }
 
 function causeOf(world: SimWorld, sourceId: number | undefined, roster: Set<number>, soldiers: Set<number>): string {
@@ -63,6 +77,10 @@ function causeOf(world: SimWorld, sourceId: number | undefined, roster: Set<numb
 }
 
 function observe(world: SimWorld, t: Tally): void {
+  const band = (name: string) => (t.threat[name] ??= { attacks: 0, ticks: 0 });
+  observeAttackStarts(world, (_source, target) => {
+    if (target === 1 && l7EncountersOf(world)?.state.started) band(bandOf(world.entities.get(1)!.transform.x)).attacks++;
+  });
   world.events.on('combat.hit', e => {
     if (e.type === 'combat.hit' && !e.blocked) t.lastHit.set(e.targetId, e.sourceId);
   });
@@ -99,6 +117,7 @@ function observe(world: SimWorld, t: Tally): void {
       if (r.status !== 'following' || !e || e.hidden || boarded.has(r.id)) continue;
       tail = Math.max(tail, dist(e.transform, p));
     }
+    if (enc.state.started) band(bandOf(p.x)).ticks += 30;
     if (enc.state.started && tail > 25) t.tailFarTicks += 30;
     t.maxTail = Math.max(t.maxTail, tail);
     for (const e of world.entities.iterate()) if (e.civilian?.ally?.role === 'soldier' && e.faction !== 'infected') t.soldiers.add(e.id);
@@ -123,6 +142,7 @@ export async function escortRun(seed: number, saveKind: 'default' | 'progressed'
     causes: {},
     counted: new Set(),
     losses: [],
+    threat: {},
     soldiersLost: 0,
     tailFarTicks: 0,
     maxTail: 0,
@@ -138,6 +158,7 @@ export async function escortRun(seed: number, saveKind: 'default' | 'progressed'
     t.counted.clear();
     t.causes = {};
     t.losses = [];
+    t.threat = {};
     t.maxTail = 0;
     observe(game.world!, t);
     return o;
@@ -159,6 +180,16 @@ export async function escortRun(seed: number, saveKind: 'default' | 'progressed'
     maxTailM: Math.round(t.maxTail),
     causes: t.causes,
     losses: t.losses,
+    threat: Object.fromEntries(
+      Object.entries(t.threat).map(([k, v]) => [
+        k,
+        {
+          attacks: v.attacks,
+          seconds: Math.round(v.ticks / 6) / 10,
+          perMin: v.ticks ? Math.round((v.attacks / (v.ticks / 3600)) * 10) / 10 : 0,
+        },
+      ]),
+    ),
   };
 }
 
