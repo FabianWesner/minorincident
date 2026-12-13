@@ -177,7 +177,7 @@ function navigate(o: Observation): Decision {
         if (m < 3) continue;
         const v = unit[dir],
           ahead = cellKey(p.x + v.x * Math.min(m, 12), p.z + v.z * Math.min(m, 12));
-        const score = m / 4 - (memory.visited.get(ahead) ?? 0) / 30 + (((o.tick * 7919 + dir.length * 104729) % 1000) / 1000) * 0.5; // deterministic jitter
+        const score = m / 4 - (memory.visited.get(ahead) ?? 0) / 10 + (((o.tick * 7919 + dir.length * 104729) % 1000) / 1000) * 0.5; // deterministic jitter
         if (score > best) {
           best = score;
           memory.searchDir = dir;
