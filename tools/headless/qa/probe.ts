@@ -70,8 +70,9 @@ const isDog = (archetype: string) => /corgi|dog/.test(archetype);
 
 /** Hooks the probe into a loaded world: a sample every `sampleTicks` ticks and the courier-centric events. */
 export function attachProbe(world: SimWorld, samples: Sample[], events: ProbeEvent[]): void {
+  const followersSeen = new Set<number>();
   world.events.on('sim.tick', event => {
-    if (event.tick % sampleTicks === 0) samples.push(sample(world, event.tick));
+    if (event.tick % sampleTicks === 0) samples.push(sample(world, event.tick, followersSeen));
   });
   world.events.on('player.damaged', e => {
     if (e.type === 'player.damaged' && e.id === 1) events.push({ tick: e.tick, kind: 'damage', amount: e.amount });
@@ -102,7 +103,7 @@ export function attachProbe(world: SimWorld, samples: Sample[], events: ProbeEve
   });
 }
 
-function sample(world: SimWorld, tick: number): Sample {
+function sample(world: SimWorld, tick: number, followersSeen: Set<number>): Sample {
   const player = world.entities.get(1)!,
     p = player.transform,
     mission = world.systems.missions ?? null;
@@ -120,10 +121,17 @@ function sample(world: SimWorld, tick: number): Sample {
     } else if (followerOf(e)) {
       if (isDog(e.archetype)) dog = Math.round(d * 10) / 10;
       else {
+        followersSeen.add(e.id);
         followers++;
         if (d > farFollower) farFollowers++;
       }
     }
+  }
+  let followerDeaths = 0;
+  for (const id of followersSeen) {
+    // Removed (boarded, left the level) is not a death; a follower that turned is.
+    const f = world.entities.get(id);
+    if (f && (f.health.current <= 0 || f.faction === 'infected')) followerDeaths++;
   }
   const story = storyShot(world);
   const vehicleId = world.systems.vehicles?.active ?? player.riding ?? null,
@@ -139,6 +147,7 @@ function sample(world: SimWorld, tick: number): Sample {
     nearestEnemy,
     followers,
     farFollowers,
+    followerDeaths,
     dog,
     vehicleHp: vehicle?.vehicle ? vehicle.health.current : null,
   };

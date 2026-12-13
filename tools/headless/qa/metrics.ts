@@ -21,6 +21,8 @@ export interface Sample {
   /** Live followers (escorts, companions without the dog) and how many are more than `farFollower` m away. */
   followers: number;
   farFollowers: number;
+  /** Followers dead so far (people ever seen following who have died; boarding or leaving is not a death). */
+  followerDeaths?: number;
   /** The dog's distance (null without a dog). */
   dog: number | null;
   /** Health of the car the courier is in (null on foot). */
@@ -66,6 +68,8 @@ export interface SectionMetrics {
   /** Most followers alive / lost (alive at entry minus alive at exit) and the longest stretch with a follower far away. */
   followersIn: number;
   followersOut: number;
+  /** Followers who died in this section. */
+  followersDied: number;
   longestFar: number;
   dogMax: number | null;
   /** Health the courier's car lost in this section (hits, rams), from consecutive samples in the same car. */
@@ -115,6 +119,7 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
         longestQuiet: 0,
         followersIn: s.followers,
         followersOut: s.followers,
+        followersDied: 0,
         longestFar: 0,
         dogMax: null,
         vehicleDamage: 0,
@@ -127,6 +132,9 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
     m.to = s.tick;
     m.seconds += dt;
     m.followersOut = s.followers;
+    const prior = samples[i - 1];
+    if (prior && s.followerDeaths !== undefined && prior.followerDeaths !== undefined && s.followerDeaths > prior.followerDeaths)
+      m.followersDied += s.followerDeaths - prior.followerDeaths;
     const before = samples[i - 1];
     if (before?.vehicleHp != null && s.vehicleHp != null && s.vehicleHp < before.vehicleHp) m.vehicleDamage += before.vehicleHp - s.vehicleHp;
     if (s.dog !== null) m.dogMax = Math.max(m.dogMax ?? 0, s.dog);
@@ -234,8 +242,8 @@ export function flags(sections: readonly SectionMetrics[], scripted: ReadonlySet
       out.push({ section: m.section, kind: 'hazard', detail: `${m.hazardDamage} HP from ${m.hazards.join(', ')}` });
     if (m.deaths >= 2) out.push({ section: m.section, kind: 'deaths', detail: `${m.deaths} deaths` });
     if (m.failures.length) out.push({ section: m.section, kind: 'failed', detail: m.failures.join(', ') });
-    if (m.followersIn - m.followersOut >= Math.max(2, Math.ceil(m.followersIn * 0.25)))
-      out.push({ section: m.section, kind: 'follower-lost', detail: `${m.followersIn} → ${m.followersOut} followers` });
+    if (m.followersDied >= Math.max(2, Math.ceil(m.followersIn * 0.25)))
+      out.push({ section: m.section, kind: 'follower-lost', detail: `${m.followersDied} of ${m.followersIn} followers died` });
     if (m.longestFar >= 30) out.push({ section: m.section, kind: 'follower-far', detail: `a follower > ${farFollower} m away for ${m.longestFar} s` });
     if (m.dogMax !== null && m.dogMax > 40) out.push({ section: m.section, kind: 'dog-far', detail: `dog up to ${m.dogMax} m away` });
   }
