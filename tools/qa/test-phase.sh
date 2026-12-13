@@ -41,10 +41,12 @@ if [ "${1:-}" = --inner ]; then
     echo "[test-phase] $id: exit $rc in $((t1 - t0)) s"
     printf '{"id":"%s","exit":%s,"seconds":%s}\n' "$id" "$rc" "$((t1 - t0))" >> "$OUT/steps.jsonl"
   }
+  # TEST_PHASE_SKIP=unit,architecture,acceptance skips steps (re-runs of one part, local smoke tests of the driver).
+  skip() { case ",${TEST_PHASE_SKIP:-}," in *",$1,"*) echo "[test-phase] $1: skipped (TEST_PHASE_SKIP)"; return 0 ;; esac; return 1; }
   vitest() { node node_modules/vitest/vitest.mjs run --configLoader runner "$@"; }
   # Three workers on the 4-vCPU runner: four starved long tests into their 30 s timeout (12-12).
-  step unit vitest --project default --project batch --maxWorkers=3 --reporter=default --reporter=json --outputFile="$OUT/unit.json"
-  step architecture vitest --project architecture --project architecture-fixtures --maxWorkers=1 --reporter=default --reporter=json --outputFile="$OUT/architecture.json"
+  skip unit || step unit vitest --project default --project batch --maxWorkers=3 --reporter=default --reporter=json --outputFile="$OUT/unit.json"
+  skip architecture || step architecture vitest --project architecture --project architecture-fixtures --maxWorkers=1 --reporter=default --reporter=json --outputFile="$OUT/architecture.json"
   DIVERGED=""
   if [ "$FP" != none ]; then
     step fingerprints npx tsx tools/sim-runner/fingerprint.ts --levels "$FP" --jobs "$JOBS" --compare tests/fixtures/sim-fingerprint/base.json
@@ -84,7 +86,7 @@ if [ "${1:-}" = --inner ]; then
   printf '{"fingerprintLevels":%s,"acceptanceLevels":%s}\n' \
     "$(node -e 'console.log(JSON.stringify(process.argv[1] === "none" ? [] : process.argv[1].split(",")))' "$FP")" \
     "$(node -e 'console.log(JSON.stringify(process.argv[1] ? process.argv[1].split(",") : []))' "$ACCEPT_LEVELS")" > "$OUT/plan.json"
-  if [ -n "$ACCEPT_LEVELS" ]; then
+  if [ -n "$ACCEPT_LEVELS" ] && ! skip acceptance; then
     export QA_ACCEPT_ROOT="$OUT/acceptance"
     accept_machine() { # machine rows and policy errors; threat flags are their own step; review rows never fail
       node --import tsx/esm tools/qa/accept.ts --level "$ACCEPT_LEVELS" --skip-browser --maxWorkers "$JOBS"; arc=$?
@@ -137,9 +139,11 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
 T0=$(date +%s)
-git worktree add -q -b "$BRANCH" "$WT" main || exit 1
-sh "$REPO/tools/ops/slim-worktree.sh" "$WT" >/dev/null
-ln -s "$MAIN_CHECKOUT/node_modules" "$WT/node_modules"
+# Slim before the checkout (no QA evidence binaries; assets stay, the suite reads GLBs). The post-checkout hook
+# provides node_modules; the symlink is only a fallback.
+git worktree add -q --no-checkout -b "$BRANCH" "$WT" main || exit 1
+sh "$REPO/tools/ops/slim-worktree.sh" "$WT" >/dev/null && git -C "$WT" checkout -q -f HEAD || exit 1
+[ -e "$WT/node_modules" ] || ln -s "$MAIN_CHECKOUT/node_modules" "$WT/node_modules"
 mkdir -p "$WT/$IN_REL/patches" "$RESULTS"
 g() { git -C "$WT" "$@"; }
 i=0
