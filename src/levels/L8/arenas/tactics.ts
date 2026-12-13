@@ -40,7 +40,14 @@ export function gorillaCover(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
     c.until = Math.min(c.until, (c.hold ?? w.tick) + 90);
     return true;
   }
-  if (arena.phase < 1 || w.tick < (bossDetails(e).coverAt ?? 0) || gap <= 6 || !mark || mark.hp - e.health.current < 90 || w.tick - mark.at > 90)
+  if (
+    arena.phase < 1 ||
+    w.tick < (bossDetails(e).coverAt ?? 0) ||
+    gap <= 6 ||
+    !mark ||
+    mark.hp - e.health.current < 90 ||
+    w.tick - mark.at > 90
+  )
     return false;
   // Hide spot: a point beside a standing pillar that the courier's rifle line does not reach (the pillars are thin in x and long in z, so the spot depends on where she stands).
   const spots = (w.systems.destruction?.objects.filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed) ?? [])
@@ -130,8 +137,14 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     for (const { bird } of lanes.slice(0, 3)) start(arenas, bird, 'flamingo.dive', 36, 15, 1.1);
   } else if (arena.id === 'zebra') {
     const side = arena.cycle % 2 ? 1 : -1,
-      predicted = predict(arenas, e, 2.2, arena);
-    arena.lane = { x: Math.max(46, Math.min(74, predicted.x)), side, staging: true, startedAt: arenas.w.tick };
+      predicted = predict(arenas, e, 2.2, arena),
+      zone = l8Route.find(r => r.id === 'zebra')!.zone;
+    // PO UAT 7: outside the paddock there is no fence line to stage on; the free zebras stampede straight at her.
+    if (!inRect(arenas.w.entities.get(1)!.transform, zone)) {
+      for (const member of live) if (!member.infected!.specialAttack) start(arenas, member, 'zebra.stampede', 60, 36, 0.9);
+      return;
+    }
+    arena.lane = { x: Math.max(zone.x0 + 2, Math.min(zone.x1 - 2, predicted.x)), side, staging: true, startedAt: arenas.w.tick };
   } else if (arena.id === 'lion') {
     if (live.length > 1 && arena.cycle % 2 === 0) {
       start(arenas, e, 'lion.roar', 36, 0, 8);
@@ -177,11 +190,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
             arenas,
             arena,
             live.filter(
-              m =>
-                !arenaBoss(m)!.roof &&
-                !arenaBoss(m)!.traversal &&
-                ![2, 5, 6].includes(arenaBoss(m)!.slot) &&
-                !m.infected!.specialAttack,
+              m => !arenaBoss(m)!.roof && !arenaBoss(m)!.traversal && ![2, 5, 6].includes(arenaBoss(m)!.slot) && !m.infected!.specialAttack,
             ),
           )
         : undefined;
@@ -205,7 +214,12 @@ export function lobAtGroup(arenas: L8BossArenas, arena: L8ArenaState, candidates
   const w = arenas.w,
     stage = l8Route.find(r => r.id === arena.id)!,
     gate = stage.entry;
-  if (!gate || arena.phase < 1 || arena.phase > 2 || arena.ids.some(id => !!(w.entities.get(id) && bossDetails(w.entities.get(id)!).throwAt)))
+  if (
+    !gate ||
+    arena.phase < 1 ||
+    arena.phase > 2 ||
+    arena.ids.some(id => !!(w.entities.get(id) && bossDetails(w.entities.get(id)!).throwAt))
+  )
     return undefined;
   const group = l8Of(arenas.mission)!
     .followers()

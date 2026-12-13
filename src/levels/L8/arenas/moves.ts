@@ -3,7 +3,7 @@ import { arenaBoss, bossDetails, editBossDetails } from '../actorState';
  * L8 boss moves: starting, advancing, activating and striking a move, contact hits, travel, the elephant's barrier,
  * hits and recovery, orbit and walk. Functions of the L8BossArenas controller.
  */
-import { l8FlamingoLanding, l8BossArenas } from '../data/bosses';
+import { l8FlamingoLanding, l8BossArenas, l8MoveSpeed, l8ElephantImpactShare } from '../data/bosses';
 import type { InfectedSpecialMove } from '../../../data/infected';
 import { propFootprint } from '../../../sim/interact/PropSystem';
 import { boxContact, type SolidBox } from '../../../sim/world/SolidGeometry';
@@ -385,22 +385,24 @@ export function finishTravel(
       arena.wallHits++;
       arena.counters++;
       arenas.announce('Elephant staggered — fire now!');
-      if (arena.wallHits >= 3)
-        w.systems.combat!.damage.apply({
-          sourceId: 1,
-          targetId: e.id,
-          attackId: a.attackId,
-          actionId: 'arena.elephant.wall',
-          arenaScenery: true,
-          origin: p.transform,
-          direction: { x: a.area.dx, z: a.area.dz },
-          base: e.health.max * 10,
-          multiplier: 1,
-          type: 'status',
-          knockback: 0,
-          stagger: 0,
-          permanent: true,
-        });
+      // PO UAT 9 ('Elephant died after 4-5 shots. Far too easy and zero challenge'): the third impact used to kill him
+      // outright (10x his health), so a fight near a wall ended after three charges whatever she fired. Each impact now
+      // takes a fixed share of his health and opens the usual recovery window (1.8x damage); the gun finishes him.
+      w.systems.combat!.damage.apply({
+        sourceId: 1,
+        targetId: e.id,
+        attackId: a.attackId,
+        actionId: 'arena.elephant.wall',
+        arenaScenery: true,
+        origin: p.transform,
+        direction: { x: a.area.dx, z: a.area.dz },
+        base: e.health.max * l8ElephantImpactShare,
+        multiplier: 1,
+        type: 'status',
+        knockback: 0,
+        stagger: 0,
+        permanent: true,
+      });
     }
     if (a.move === 'flamingo.dive') a.impactTick = w.tick;
     else recover(arenas, e, leap && b.grabUntil <= w.tick ? 90 : 120);
@@ -535,6 +537,8 @@ export function orbit(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaSta
 }
 
 export function walk(arenas: L8BossArenas, e: EntitySnapshot, at: { x: number; z: number }, speed: number): void {
-  const budget = ['elephant', 'gorilla'].includes(arenaBoss(e)!.arena) && arenaBoss(e)!.engaged ? 48000 : 1600;
-  walkNpc(arenas.w, e, at, speed, e.infected!, 0.2, budget, undefined, { routed: true });
+  const boss = arenaBoss(e)!;
+  const budget = ['elephant', 'gorilla'].includes(boss.arena) && boss.engaged ? 48000 : 1600;
+  const def = l8BossArenas.find(a => a.id === boss.arena);
+  walkNpc(arenas.w, e, at, speed * (def ? l8MoveSpeed(def) : 1), e.infected!, 0.2, budget, undefined, { routed: true });
 }

@@ -9,6 +9,7 @@ import { spawnCorpse } from '../../../sim/missions/kit/props';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { isHealthySurvivor, type Point } from '../../../sim/npc/types';
 import { zooStaffLook } from '../data/zooStaff';
+import { l8LegWaves } from '../data/legWaves';
 import { readyCarriedAlly } from '../../../sim/outbreak/Allies';
 import { surrenderHeavyWeapons, gateToastDelay } from '../L8Gate';
 import { dist as distance } from '../../../core/maths';
@@ -234,9 +235,10 @@ export function tunnelPressure(controller: LevelEightZoo): void {
     }
   }
   if (here && here !== 8 && !(s.legWaves & here) && t >= (s.legRetryAt ?? 0)) {
-    const gate = here === 1 ? 0 : here === 2 ? 1 : here === 4 ? 3 : 2;
+    const leg = l8LegWaves.find(row => row.bit === here);
+    const gate = leg ? leg.gate : here === 1 ? 0 : here === 2 ? 1 : here === 4 ? 3 : 2;
     // At once, while she is still in this region; without an entry point out of view it tries again every half second.
-    if (releaseGate(controller, gate, 4).length) s.legWaves |= here;
+    if (releaseGate(controller, gate, leg?.count ?? 4).length) s.legWaves |= here;
     else s.legRetryAt = t + 30;
   }
   for (const arrival of s.arrivals) {

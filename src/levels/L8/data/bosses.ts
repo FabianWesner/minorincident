@@ -19,6 +19,8 @@ export const l8BossArenas = [
     name: 'Lion and lioness',
     count: 2,
     hp: 1000,
+    // PO UAT 2026-12-12 ("Lions need more health, fight was too easy. 4x for the male and 3x for the female.").
+    hpByAnimal: { 'infected.lion': 4000, 'infected.lioness': 3000 },
     centre: { x: -60, z: -32 },
     entry: { x: -46, z: -32 },
     radius: 14,
@@ -49,6 +51,8 @@ export const l8BossArenas = [
     name: 'Gorilla',
     count: 1,
     hp: 1200,
+    // PO UAT 2026-12-12 ("Make the gorilly 25% faster, maybe that makes it a bit harder."): every walk of the gorilla.
+    moveSpeed: 1.25,
     centre: { x: 60, z: -32 },
     entry: { x: 60, z: -18 },
     radius: 14,
@@ -58,14 +62,42 @@ export const l8BossArenas = [
     id: 'elephant',
     name: 'Elephant',
     count: 1,
-    hp: 2400,
+    hp: 12000,
     centre: { x: 96, z: 64 },
     entry: { x: 96, z: 39 },
     radius: 14,
-    counter: 'Lure his charge into the truck or perimeter wall. Leave the stomp ring. Three impacts stop him.',
+    counter: 'Lure his charge into the truck or perimeter wall: each impact dazes him. Leave the stomp ring and fire while he reels.',
   },
 ] as const;
 export type L8BossId = (typeof l8BossArenas)[number]['id'];
+export type L8BossDef = (typeof l8BossArenas)[number];
+
+/** Health of one turned arena animal: a per-animal value where the PO set one, else the arena's authored HP. */
+export function l8AnimalHp(def: L8BossDef, archetype: string | undefined): number {
+  const byAnimal = 'hpByAnimal' in def ? (def.hpByAnimal as Record<string, number>) : undefined;
+  return byAnimal?.[archetype ?? ''] ?? def.hp;
+}
+/** Walk-speed factor of an arena's animals (1 unless the PO asked for a faster animal). */
+export function l8MoveSpeed(def: L8BossDef): number {
+  return 'moveSpeed' in def ? def.moveSpeed : 1;
+}
+
+/** PO UAT 2026-12-12 ("they should attack as soon as they get aware of me (like any regular Zombie)"): the arena animals
+ * notice the courier the way ordinary infected do, not only once she stands in their enclosure. Sight is the shared
+ * infected vision (`seesPlayer`: 14 m, 110 degree cone, cover and smoke); `shotHearingM` matches the zoo's shot answer
+ * (shotResponse.ts); a hit by her is always noticed. `memoryTicks`: how long a hit keeps an animal aware; `lookEveryTicks`:
+ * the sight/hearing check cadence (the shared look-around also runs at 0.25 s). */
+export const l8AnimalAwareness = { shotHearingM: 30, memoryTicks: 300, lookEveryTicks: 15 } as const;
+
+/** PO UAT 9: share of the elephant's health one lured wall/truck impact takes (was: the third impact killed him). */
+export const l8ElephantImpactShare = 0.1;
+
+/** PO UAT 6: the zebra herd's stampede staging lines run 2.5 m inside the paddock fences (side 1: south fence, -1: north).
+ * They were 2 m outside the fences (z 16 / 48), so a herd that could not reach its line charged from wherever it stood. */
+export function zebraLaneZ(side: 1 | -1): number {
+  const zone = l8Route.find(r => r.id === 'zebra')!.zone;
+  return side === 1 ? zone.z0 + 2.5 : zone.z1 - 2.5;
+}
 
 /** The service yard has two public approaches. Its keeper gates hold the
  * vehicle route until the five enclosure fights are cleared. */
@@ -222,6 +254,11 @@ export const l8ConnectorGates = [
 ] as const;
 /** The plaza cell: the group must be inside it for the gates to shut. */
 export const l8PlazaCell = { x0: -13, z0: -11, x1: 13, z1: 7 } as const;
+/** When the plaza doors may shut with members still outside (seconds after the breach hold). PO UAT 1 ("The gate closed
+ * and divided my group....", tick 6062: ~12 soldiers and civilians shut outside the east door): the 75 s straggler timeout
+ * also fired on members walking up to the door. A member within `arrivingM` of the cell keeps the doors open until
+ * `capS`; only one farther away (stuck) is left to rejoin later after `stragglerS`. */
+export const l8PlazaSeal = { stragglerS: 75, arrivingM: 15, capS: 150 } as const;
 
 export interface L8GateContext {
   arenas: readonly { id: L8BossId; phase: number; armed?: boolean; shut?: boolean }[];

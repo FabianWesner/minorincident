@@ -2,6 +2,7 @@ import { arenaBoss, bossDetails, editBossDetails, carrierTarget, clearCarrierTar
 import {
   l8PathWalls,
   l8ConnectorGates,
+  l8AnimalHp,
   l8BossArenas,
   l8EncounterGates,
   l8GateClosed,
@@ -53,6 +54,8 @@ export interface L8ArenaState {
   shut?: boolean;
   /** First tick the courier stood inside the enclosure while no animal had turned yet. */
   zoneAt?: number;
+  /** Last tick the courier hit one of this arena's animals before its fight (PO UAT 7: being shot makes them aware). */
+  awareAt?: number;
 }
 /** Tick fields of one boss arena (rebased with the L8 seam). */
 export const arenaTicks = tickFields<L8ArenaState>({
@@ -67,6 +70,7 @@ export const arenaTicks = tickFields<L8ArenaState>({
   lane: { obj: { startedAt: 'tick' } },
   diveAt: 'tick',
   zoneAt: 'tick',
+  awareAt: 'tick',
 });
 /** The last gate state each arena gate announced, and the tick since which a live arena animal has stood outside its
  * shut enclosure (stray clocks of a discarded timeline go with a restore). */
@@ -238,6 +242,8 @@ export class L8BossArenas {
   animalHit(targetId: number, sourceId: number): void {
     const w = this.w,
       boss = arenaBoss(w.entities.get(targetId));
+    const hitArena = sourceId === 1 && this.state.find(a => a.ids.includes(targetId));
+    if (hitArena && hitArena.phase === 0) hitArena.awareAt = w.tick;
     if (sourceId !== 1 || boss?.arena !== 'lion') return;
     const arena = this.state.find(a => a.id === 'lion')!;
     if (arena.phase < 1 || arena.phase > 2) return;
@@ -269,7 +275,7 @@ export class L8BossArenas {
       e = this.w.entities.get(id);
     if (!arena || !e?.infected || arena.phase === 3) return;
     const def = l8BossArenas.find(a => a.id === arena.id)!;
-    e.health.current = e.health.max = def.hp;
+    e.health.current = e.health.max = l8AnimalHp(def, e.archetype);
     setArenaBoss(e, { arena: arena.id, slot: arena.ids.indexOf(id), engaged: arena.phase > 0, exposedUntil: 0, readyAt: 0 });
     e.combat!.allyResist = 0.1;
     e.infected.grabUntil = 0;

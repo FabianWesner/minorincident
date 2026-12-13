@@ -2,7 +2,7 @@
  * L8 boss control steps: one boss tick through fight, lane and roof, staging, engaged, recovery, approach, scavenge and
  * lead (the steps of L8BossArenas.control).
  */
-import { l8Route, inRect } from '../data/bosses';
+import { l8Route, inRect, zebraLaneZ } from '../data/bosses';
 import { arenaBoss, bossDetails, bossScattered, editBossDetails } from '../actorState';
 import { Status } from '../../../sim/status/Status';
 import { animalSpine, infectedContactDistance } from '../../../sim/ai/CharacterSeparation';
@@ -12,6 +12,7 @@ import { dHypot } from '../../../core/deterministicMath';
 import type { L8BossArenas, BossTick } from '../L8BossArenas';
 import { gorillaCover, predict, beginCycle, hunt, traverse, traverseStep, unwedge, scavenge } from './tactics';
 import { start, advanceMove, recover, orbit, walk } from './moves';
+import { recentlyHit } from './awareness';
 
 /** From the engaged flag on: the fight steps in order; the first one that decides ends the tick. */
 export function controlFight(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): boolean {
@@ -33,14 +34,10 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
   if (arena.id === 'zebra' && arena.phase > 0 && arena.phase < 3) {
     const stage = l8Route.find(r => r.id === 'zebra')!;
     if (!inRect(p.transform, stage.zone)) {
-      // A courier who backs out of the paddock cannot be the target of a
-      // fence-side staging line. Drop that lane and return the herd to its
-      // spaced home positions until she re-enters.
-      arena.lane = undefined;
-      if (b.specialAttack) w.systems.infected!.cancelSpecial(e.id);
-      const slot = boss.slot - (def.count - 1) / 2;
-      walk(arenas, e, { x: def.centre.x + slot * 4, z: def.centre.z }, 2);
-      return true;
+      // A courier outside the paddock cannot be the target of a staging line along its fences. PO UAT 7/6 ('they should
+      // attack as soon as they get aware of me'; 'not dangerous bc not attacking me'): drop that lane and let the herd come
+      // for her through the open gate (the ordinary fight steps: close in, rear kick, a stampede aimed at her).
+      if (arena.lane) arena.lane = undefined;
     }
   }
   if (roofHarasser) {
@@ -106,6 +103,19 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
     return true;
   }
   if (!arena.phase) {
+    // PO UAT 2 ('I was able to shoot three of them without any reaction'): a cage whose fight cannot start yet (an earlier
+    // enclosure is still open) answers her hit: its animals come to the fence nearest her. The bull is still in its pocket.
+    if (arena.id !== 'elephant' && recentlyHit(w.tick, arena.awareAt)) {
+      const stage = l8Route.find(r => r.id === arena.id)!,
+        z = stage.zone;
+      walk(
+        arenas,
+        e,
+        { x: Math.max(z.x0 + 1.5, Math.min(z.x1 - 1.5, c.p.transform.x)), z: Math.max(z.z0 + 1.5, Math.min(z.z1 - 1.5, c.p.transform.z)) },
+        4.5,
+      );
+      return true;
+    }
     const victim = arena.ids.map(id => w.entities.get(id)).find(v => v?.civilian && !v.infection && v.health.current > 0);
     if (arena.id === 'zebra') {
       // Keep converted zebras grazing in a spaced home line even while a
@@ -137,7 +147,8 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
   const { boss, w, arena, def, p, b } = c;
   if (arena.id === 'zebra' || arena.id === 'elephant') {
     const progress = bossDetails(e).motionProgress;
-    if (!progress || b.specialAttack || dist(e.transform, progress) > 0.02) editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
+    if (!progress || b.specialAttack || dist(e.transform, progress) > 0.02)
+      editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
     else if (w.tick - progress.at >= 90 && w.tick >= (arena.id === 'elephant' ? (arena.graceAt ?? 0) : 0)) {
       // A blocked fence approach becomes a new, visible charge at the courier.
       // Never leave a large animal waiting indefinitely for its navigation goal.
@@ -280,7 +291,8 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
       // it strikes from where it stands if the area reaches her (the pound/roar radius, plus its 2 m body reach), and otherwise throws
       // a prop over the group (the barrage cycle); with nothing to throw it pounds regardless, so the fight always advances.
       const stuck = bossDetails(e).approachProgress;
-      if (!stuck || dist(e.transform, stuck) > 0.25) editBossDetails(e).approachProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
+      if (!stuck || dist(e.transform, stuck) > 0.25)
+        editBossDetails(e).approachProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
       else if (w.tick - stuck.at >= 90) {
         delete editBossDetails(e).approachProgress;
         b.path.length = 0;
@@ -361,7 +373,8 @@ export function controlScavenge(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
   if (scavengeId) {
     if (arena.id === 'gorilla' || arena.id === 'monkey') {
       const progress = bossDetails(e).scavengeProgress;
-      if (!progress || dist(e.transform, progress) > 0.25) editBossDetails(e).scavengeProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
+      if (!progress || dist(e.transform, progress) > 0.25)
+        editBossDetails(e).scavengeProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
       else if (w.tick - progress.at >= 120) {
         // A displaced prop can leave a locally blocked route. Resume the fight
         // rather than spending the whole phase trying to walk through cover.
@@ -424,10 +437,12 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
     return true;
   }
   if (arena.id === 'zebra' && arena.lane?.staging) {
-    const lane = arena.lane;
-    const aim = predict(arenas, e, 1 + Math.abs(p.transform.z - (lane.side === 1 ? 16 : 48)) / 15, arena);
-    lane.x = Math.max(46, Math.min(74, aim.x));
-    const goal = { x: lane.x + (boss.slot - 1.5) * 0.95, z: lane.side === 1 ? 16 : 48 };
+    const lane = arena.lane,
+      stage = l8Route.find(r => r.id === 'zebra')!;
+    const lineZ = zebraLaneZ(lane.side);
+    const aim = predict(arenas, e, 1 + Math.abs(p.transform.z - lineZ) / 15, arena);
+    lane.x = Math.max(stage.zone.x0 + 2, Math.min(stage.zone.x1 - 2, aim.x));
+    const goal = { x: lane.x + (boss.slot - 1.5) * 0.95, z: lineZ };
     walk(arenas, e, goal, 7);
     const members = arena.ids.map(id => w.entities.get(id)).filter((v): v is EntitySnapshot => !!v?.infected && v.health.current > 0);
     const ready = members.every(v => !v.infected!.specialAttack && w.tick >= arenaBoss(v)!.readyAt);
@@ -436,7 +451,9 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
     if ((ready && aligned) || w.tick - (lane.startedAt ?? w.tick) >= 90) {
       lane.staging = false;
       arena.nextAt = w.tick + (arena.phase === 2 ? 360 : 480);
-      for (const member of members) start(arenas, member, 'zebra.stampede', 60, 36, 0.9, { x: 0, z: lane.side });
+      // PO UAT 6 ('All Zebras are attacking to the left, although I am standing right of them'): the herd charged along the
+      // lane axis from wherever it stood, so a zebra that had not reached the line ran past her. Each now charges at her.
+      for (const member of members) start(arenas, member, 'zebra.stampede', 60, 36, 0.9);
     }
     return true;
   }
@@ -445,11 +462,6 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
       const member = w.entities.get(id);
       return member && member.health.current > 0 && !arenaBoss(member)?.roof && !arenaBoss(member)?.traversal;
     }) === e.id;
-  // The flock stays home until the courier comes (it used to chase her to the plaza, where the soldiers shot it before its title showed).
-  if (arena.id === 'flamingo' && dist(p.transform, def.centre) > def.radius + 12) {
-    orbit(arenas, e, arena, def.centre, 5);
-    return true;
-  }
   if (lead && w.tick >= arena.nextAt && (arena.id !== 'elephant' || w.tick >= (arena.graceAt ?? 0))) {
     arena.cycle++;
     arena.nextAt =
@@ -489,7 +501,9 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
       start(arenas, e, 'flamingo.dive', 36, 15, 1.1);
       arena.diveAt = w.tick + (arena.phase === 2 ? 40 : 55);
       boss.readyAt = w.tick + 150;
-    } else orbit(arenas, e, arena, def.centre, 6);
+    } else if (inRect(p.transform, l8Route.find(r => r.id === 'flamingo')!.zone)) orbit(arenas, e, arena, def.centre, 6);
+    // PO UAT 7: a flock that noticed her outside the pond comes for her (it used to circle the pond while she shot it).
+    else walk(arenas, e, p.transform, 6);
   } else if (arena.id === 'zebra') walk(arenas, e, p.transform, 7);
   else orbit(arenas, e, arena, p.transform, 4);
   return true;

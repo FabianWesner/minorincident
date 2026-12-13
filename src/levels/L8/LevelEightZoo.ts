@@ -12,6 +12,7 @@ import type { NavGrid } from '../../sim/nav/NavGrid';
 import type { Point } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { zooStaffLook } from './data/zooStaff';
+import { l8LegWaves } from './data/legWaves';
 import { allyState, isHealthySurvivor } from '../../sim/npc/types';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
@@ -438,12 +439,12 @@ export class LevelEightZoo {
     this.mission.radio(alive ? key : `${key}.soldier`);
   }
   /** Tunnel runners that walk in from the region the courier is crossing (north path, south field, east lane); the plaza, the lion and the primate leg have none. */
-  region(p: Point): 0 | 1 | 2 | 4 | 8 {
+  region(p: Point): number {
     if (inRect(p, l8PlazaCell)) return 8;
     if (p.x >= 82) return p.z > -64 ? 4 : 0;
     if (p.z < -52 && p.x < 14) return 1;
     if (p.z > 12 && !inRect(p, l8Route[2].zone) && !inRect(p, l8Route[3].zone)) return 2;
-    return 0;
+    return l8LegWaves.find(leg => inRect(p, leg.rect))?.bit ?? 0;
   }
   /** The opening shock keeps the group in the plaza before the APC route appears. */
   protecting(): boolean {

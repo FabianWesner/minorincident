@@ -34,9 +34,10 @@ export function step(w: SimWorld, ticks: number, each?: (w: SimWorld) => boolean
 export function breachAndSeal(w: SimWorld, opts: StageOptions = {}): void {
   const zoo = l8Of(w.systems.missions!)!,
     player = w.entities.get(1)!;
-  if (!opts.waves) zoo.state.nextWave = Number.MAX_SAFE_INTEGER;
   if (!opts.mortal) w.systems.combat!.damage.god = true;
   zoo.advance();
+  // The breach schedules the next perimeter release; push it out after the breach has run.
+  if (!opts.waves) zoo.state.nextWave = Number.MAX_SAFE_INTEGER;
   zoo.state.breachedAt = w.tick - 30 * 60;
   w.solids.relocate(player, { x: 0, z: 0, y: player.transform.y }, 'fixture.uat', 20, false);
   zoo
