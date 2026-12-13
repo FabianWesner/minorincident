@@ -8,6 +8,7 @@
  */
 import { createInterface } from 'node:readline';
 import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -41,6 +42,7 @@ const { values, positionals } = parseArgs({
     'no-frustum': { type: 'boolean', default: false },
     zoom: { type: 'string' },
     campaign: { type: 'boolean', default: false },
+    jobs: { type: 'string', default: '1' },
   },
 });
 const mode = positionals[0] ?? (process.stdin.isTTY ? 'repl' : 'stdio');
@@ -157,6 +159,69 @@ async function serve(): Promise<void> {
 async function run(): Promise<void> {
   const levels = values.levels ? parseLevels(values.levels) : values.level ? parseLevels(values.level) : null;
   if (!levels) throw new Error('run needs --level or --levels');
+  const started = performance.now();
+  const jobs = Math.max(1, Number(values.jobs));
+  const summaries: RunSummary[] =
+    jobs > 1 && !values.campaign && levels.length > 1 ? await runParallel(levels, jobs) : await runSequential(levels);
+  const total = summaries.reduce((a, s) => ({ ticks: a.ticks + s.ticks, wall: a.wall + s.wallSeconds }), { ticks: 0, wall: 0 });
+  const elapsed = (performance.now() - started) / 1000;
+  const report = {
+    completed: summaries.filter(s => s.completed).length,
+    runs: summaries.length,
+    ticks: total.ticks,
+    /** Sum of per-level tick time, and the multiple of real time per process. */
+    wallSeconds: Math.round(total.wall * 10) / 10,
+    realtime: total.wall > 0 ? Math.round((total.ticks / 60 / total.wall) * 10) / 10 : 0,
+    /** Whole batch, loads and processes included: with --jobs the levels run side by side. */
+    elapsedSeconds: Math.round(elapsed * 10) / 10,
+    jobs,
+    summaries,
+  };
+  if (values.out) {
+    mkdirSync(dirname(values.out), { recursive: true });
+    writeFileSync(values.out, JSON.stringify(report, null, 2) + '\n');
+  }
+  console.log(JSON.stringify({ ...report, summaries: undefined }));
+  if (report.completed !== report.runs) process.exitCode = 1;
+}
+
+/** Levels side by side, one child process per level (the sim is single-threaded); same options, one level each. */
+async function runParallel(levels: LevelId[], jobs: number): Promise<RunSummary[]> {
+  const own = new Set(['--levels', '--level', '--jobs', '--out']);
+  const args: string[] = [];
+  for (let i = 1, argv = process.argv.slice(2); i < argv.length; i++) {
+    const [flag] = argv[i]!.split('=');
+    if (own.has(flag!)) {
+      if (!argv[i]!.includes('=')) i++;
+      continue;
+    }
+    args.push(argv[i]!);
+  }
+  const results = new Map<LevelId, RunSummary>();
+  const queue = [...levels];
+  const worker = async () => {
+    for (let level = queue.shift(); level; level = queue.shift()) {
+      const output = await new Promise<string>((done, fail) => {
+        const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, 'run', '--level', level, ...args], {
+          stdio: ['ignore', 'pipe', 'inherit'],
+        });
+        let text = '';
+        child.stdout.on('data', chunk => (text += chunk));
+        child.on('error', fail);
+        child.on('close', () => done(text));
+      });
+      const line = output.split('\n').find(l => l.startsWith('{"level"'));
+      if (!line) throw new Error(`${level}: no run summary\n${output}`);
+      const summary = JSON.parse(line) as RunSummary;
+      results.set(level, summary);
+      console.log(line);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(jobs, levels.length) }, worker));
+  return levels.map(level => results.get(level)!);
+}
+
+async function runSequential(levels: LevelId[]): Promise<RunSummary[]> {
   const summaries: RunSummary[] = [];
   const game = new HeadlessGame();
   configure(game);
@@ -188,23 +253,7 @@ async function run(): Promise<void> {
   } finally {
     game.dispose();
   }
-  const total = summaries.reduce((a, s) => ({ ticks: a.ticks + s.ticks, wall: a.wall + s.wallSeconds }), { ticks: 0, wall: 0 });
-  const report = {
-    completed: summaries.filter(s => s.completed).length,
-    runs: summaries.length,
-    ticks: total.ticks,
-    wallSeconds: Math.round(total.wall * 10) / 10,
-    realtime: total.wall > 0 ? Math.round((total.ticks / 60 / total.wall) * 10) / 10 : 0,
-    summaries,
-  };
-  if (values.out) {
-    mkdirSync(dirname(values.out), { recursive: true });
-    writeFileSync(values.out, JSON.stringify(report, null, 2) + '\n');
-  }
-  console.log(
-    JSON.stringify({ completed: report.completed, runs: report.runs, realtime: report.realtime, wallSeconds: report.wallSeconds }),
-  );
-  if (report.completed !== report.runs) process.exitCode = 1;
+  return summaries;
 }
 
 /** A script: typed commands or JSON requests, one per line, run in order after the level loads. */

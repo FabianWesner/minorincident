@@ -29,6 +29,7 @@ npm run play:headless -- run --levels all               # each level's QA bot pl
 npm run play:headless -- run --level L1 --policy tools/headless/examples/objective-runner.ts
 npm run play:headless -- run --level L1 --script tools/headless/examples/l1-opening.txt --verbose
 npm run play:headless -- run --levels L1-L10 --campaign # one campaign: each level starts from the previous level's save
+npm run play:headless -- run --levels all --jobs 4      # levels side by side, one process each (the sim is single-threaded)
 ```
 
 Shared options: `--level L3` / `--levels L1-L10|L2,L5|all`, `--seed N` (deterministic: same seed + same inputs = same
