@@ -223,3 +223,25 @@ test('corpseDetour candidates: every solid large corpse of the store, in store o
     w.dispose();
   }
 });
+
+test('Pickups: the cached weapon-pickup list equals a store scan through spawns, collections and item pickups', async () => {
+  const { SimWorld } = await import('../../src/sim/root/SimWorld');
+  const w = new SimWorld();
+  await w.init();
+  try {
+    w.loadScenario('horde-arena', 1);
+    const pickups = w.systems.combat!.pickups;
+    const cached = () => (pickups as unknown as { weaponPickups(): EntitySnapshot[] }).weaponPickups();
+    const scan = () => [...w.entities.iterate()].filter(e => e.pickup && 'actionId' in e.pickup);
+    expect(cached()).toEqual(scan());
+    const ids = [0, 1, 2].map(i => pickups.spawn('weapon.hunting-rifle', { x: 3 + i, z: 3 }, false, { retain: true }));
+    w.systems.pickups?.spawn('soda', { x: -3, z: -3 });
+    expect(cached()).toEqual(scan());
+    w.entities.remove(ids[1]!);
+    expect(cached()).toEqual(scan());
+    for (let i = 0; i < 30; i++) w.update(1 / 60);
+    expect(cached()).toEqual(scan());
+  } finally {
+    w.dispose();
+  }
+});

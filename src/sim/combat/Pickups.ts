@@ -33,6 +33,18 @@ export class Pickups {
     this.world.spatial.set(entity.id, position.x, position.z);
     return entity.id;
   }
+  /** perf: the store's weapon pickups in store order, re-read whenever the store's membership changes (a ground weapon
+   * is always its own entity, created with its pickup; the scan below still checks every field live). */
+  private weapons: { revision: number; items: EntitySnapshot[] } | null = null;
+  private weaponPickups(): EntitySnapshot[] {
+    const store = this.world.entities;
+    if (!this.weapons || this.weapons.revision !== store.revision) {
+      const items: EntitySnapshot[] = [];
+      for (const item of store.iterate()) if (item.pickup && 'actionId' in item.pickup) items.push(item);
+      this.weapons = { revision: store.revision, items };
+    }
+    return this.weapons.items;
+  }
   /** One ground firearm per living follower. Mission/courier pickups and discarded courier weapons remain reserved. */
   armSurvivor(e: EntitySnapshot): boolean {
     const c = e.civilian;
@@ -48,7 +60,7 @@ export class Pickups {
       !['calm', 'alarmed', 'flee', 'hide'].includes(c.state)
     )
       return false;
-    for (const item of this.world.entities.iterate()) {
+    for (const item of this.weaponPickups()) {
       const p = item.pickup;
       if (
         !p ||
