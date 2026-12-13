@@ -15,6 +15,7 @@ test('every level gets its stages, complete after its stages, checkpoints after 
     ['L1', 'L4'],
     level => (level === 'L1' ? ['L1/skilled/1', 'L1/passive/1'] : ['L4/skilled/1']),
     () => ['a', 'b'],
+    () => [],
     {},
   );
   const byId = new Map(units.map(u => [u.id, u]));
@@ -40,11 +41,36 @@ test('every level gets its stages, complete after its stages, checkpoints after 
   expect(byId.get('assemble')!.args).toEqual(['--level', 'L1,L4', '--reuse', '--stage-cache', '--skip-browser', '--maxWorkers', '1']);
   expect(byId.get('stage:L1/passive/1')!.args).toContain('--stages');
   expect(byId.get('fixtures:L1:low:rest')!.args).toContain('a,b');
+  // Seed extras become units the native receipt waits for.
+  const seeded = planShards(
+    ['L4'],
+    () => ['L4/skilled/1'],
+    () => [],
+    () => ['complete', 'stationary'],
+    {},
+  );
+  expect(seeded.find(u => u.id === 'complete:L4')!.after).toEqual(['stage:L4/skilled/1', 'seed:L4:complete:2', 'seed:L4:complete:3']);
+  expect(seeded.find(u => u.id === 'stationary:L4')!.after).toEqual(['seed:L4:stationary:2', 'seed:L4:stationary:3']);
+  expect(seeded.find(u => u.id === 'seed:L4:stationary:3')!.args).toEqual([
+    '--level',
+    'L4',
+    '--only',
+    'native',
+    '--tier',
+    'low',
+    '--policy',
+    'stationary',
+    '--seed',
+    '3',
+    '--maxWorkers',
+    '1',
+  ]);
   // A measured expensive task gets its own unit; the rest stays grouped.
   const split = planShards(
     ['L1'],
     () => [],
     () => ['a', 'b', 'c'],
+    () => [],
     { 'fixtures:L1:low:b': 200 },
   );
   expect(split.filter(u => u.id.startsWith('fixtures:L1:low')).map(u => [u.id, u.args.at(-3)])).toEqual([
@@ -108,6 +134,7 @@ test('machines get whole levels (dependencies never cross machines), balanced by
     ['L1', 'L2', 'L3'],
     level => [`${level}/skilled/1`],
     () => ['a'],
+    () => [],
     {
       'stage:L1/skilled/1': 900,
       'stage:L2/skilled/1': 100,

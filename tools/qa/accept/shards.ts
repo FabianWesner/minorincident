@@ -7,8 +7,9 @@
  *
  * Units per level L:
  *   stage:<id>         one threat stage (skilled/passive/ten-run seeds/holds), cached under receipts/stage-*.json
- *   complete:L         low/complete receipt from the cached stages (ten-run levels: plus their own native probe)
- *   stationary:L       low/stationary native probe
+ *   seed:L:<policy>:<2|3>  the seed extras of a native receipt (receipts/seed-parts, used with QA_ACCEPT_SEED_PARTS=1)
+ *   complete:L         low/complete receipt from the cached stages and seed parts (ten-run levels: plus their own probe)
+ *   stationary:L       low/stationary native probe (seed extras from the seed parts)
  *   fixtures:L:<tier>:<task|rest>  controlled fixture tasks per tier: each task measured >= splitSeconds alone, the
  *                      cheap rest together (part receipts per task, merged in plan order by the assembly)
  *   checkpoints:L      checkpoint probes on low (needs complete:L); high is relabelled in the assembly
@@ -22,12 +23,22 @@ export type Unit = { id: string; args: string[]; after: string[]; cost: number }
 /** Default runner seconds when a unit has no measurement yet. */
 /** Fixture tasks measured at least this long run as their own unit. */
 export const splitSeconds = 45;
-const fallbackCost: Record<string, number> = { complete: 60, stationary: 150, fixtures: 60, checkpoints: 200, assemble: 60, stage: 120 };
+const fallbackCost: Record<string, number> = {
+  seed: 200,
+  complete: 60,
+  stationary: 150,
+  fixtures: 60,
+  checkpoints: 200,
+  assemble: 60,
+  stage: 120,
+};
 
 export function planShards(
   levels: readonly string[],
   stageIds: (level: string) => readonly string[],
   fixtureKeys: (level: string) => readonly string[],
+  /** Policies whose low receipt adds seed 2/3 extras (addSeedReceipts): those seeds become their own units. */
+  seedPolicies: (level: string) => readonly string[],
   costs: Readonly<Record<string, number>>,
   stageCost: (id: string) => number | undefined = () => undefined,
 ): Unit[] {
@@ -53,12 +64,37 @@ export function planShards(
         '--maxWorkers',
         '1',
       ]);
+    const seeds = (policy: string) =>
+      seedPolicies(level).includes(policy)
+        ? [2, 3].map(seed => {
+            const id = `seed:${level}:${policy}:${seed}`;
+            add(id, [
+              '--level',
+              level,
+              '--only',
+              'native',
+              '--tier',
+              'low',
+              '--policy',
+              policy,
+              '--seed',
+              String(seed),
+              '--maxWorkers',
+              '1',
+            ]);
+            return id;
+          })
+        : [];
     add(
       `complete:${level}`,
       ['--level', level, '--only', 'native', '--tier', 'low', '--policy', 'complete', '--reuse', '--stage-cache', '--maxWorkers', '1'],
-      stages,
+      [...stages, ...seeds('complete')],
     );
-    add(`stationary:${level}`, ['--level', level, '--only', 'native', '--tier', 'low', '--policy', 'stationary', '--maxWorkers', '1']);
+    add(
+      `stationary:${level}`,
+      ['--level', level, '--only', 'native', '--tier', 'low', '--policy', 'stationary', '--maxWorkers', '1'],
+      seeds('stationary'),
+    );
     for (const tier of ['low', 'high']) {
       // Expensive fixture tasks (measured >= splitSeconds) get their own unit; the cheap rest shares one process.
       const keys = fixtureKeys(level);

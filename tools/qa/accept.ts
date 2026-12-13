@@ -7,7 +7,8 @@ import { runnerLevels, type RunnerLevel } from '../sim-runner/levels';
 import { runStages, stageId } from './threat/stageJobs';
 import { levelReceipts, type AuditReceipt } from './threat/verdict';
 import { renderReport } from './threat/report';
-import { addSeedReceipts, probeLevel, provenance, type NativeReceipt, type Tier } from './accept/probe';
+import { addSeedReceipts, probeLevel, probeRun, provenance, type NativeReceipt, type Tier } from './accept/probe';
+import { storeSeed } from './accept/seedParts';
 import { buildLevelReport, isMachineRow, machineVerdict, writeIndexes } from './accept/report';
 import { atomicJson, reportRoot } from './accept/output';
 import { fixtureHash, fixtureKeys, mergeFixtureParts, runFixtures, type FixtureReceipt } from './accept/fixtures';
@@ -32,6 +33,8 @@ const { values } = parseArgs({
     // with --reuse --stage-cache that recomputes nothing and writes the reports. Parts: stages,native,fixtures,checkpoints,report.
     only: { type: 'string', default: 'all' },
     stages: { type: 'string' },
+    // With --only native: run only this extra seed (2 or 3) of each requested tier/policy and store it as a seed part.
+    seed: { type: 'string' },
     // With --only fixtures: run just these fixture tasks and write a part receipt (merged by the assembling run).
     fixtures: { type: 'string' },
     'stage-cache': { type: 'boolean' },
@@ -132,6 +135,22 @@ for (const level of selected) {
   // Native, fixture and checkpoint receipts carry the level's sim-layer hash; browser receipts its view-layer hash.
   const sim = provenance(identity.revision, level),
     view = provenance(identity.revision, level, 'view');
+  if (values.seed && part('native')) {
+    for (const tier of tiers)
+      for (const policy of policies) {
+        const extra = await timed(`${level} ${tier}/${policy} seed ${values.seed}`, () =>
+          probeRun(
+            level,
+            tier,
+            policy,
+            { sourceHash: sim.sourceHash, observerHash: sim.observerHash, revision: sim.revision },
+            Number(values.seed),
+          ),
+        );
+        storeSeed(extra);
+      }
+    continue;
+  }
   for (const tier of part('native') ? tiers : [])
     for (const policy of policies) {
       const path = join(reportRoot, 'receipts', `${level}-${tier}-${policy}.json`);

@@ -53,11 +53,14 @@ const slots = Number(values.slots);
 const costs = existsSync(costsPath) ? (JSON.parse(readFileSync(costsPath, 'utf8')) as { seconds: Record<string, number> }).seconds : {};
 const stagesOf = new Map(levels.map(level => [level as string, stageJobIds([level])]));
 const measured: Record<string, number> = Object.assign({}, ...levels.map(level => levelQa(level).native.stages.measured));
+const tenRun = new Set<string>(levels.filter(level => levelQa(level).native.stages.tenRunQuality));
 const fixturesOf = new Map(levels.map(level => [level as string, fixtureKeys(level)]));
 let units = planShards(
   levels,
   level => stagesOf.get(level) ?? [],
   level => fixturesOf.get(level) ?? [],
+  // Ten-run levels build low/complete without seed extras; every level's stationary probe adds seeds 2 and 3.
+  level => (tenRun.has(level) ? ['stationary'] : ['complete', 'stationary']),
   costs,
   id => measured[id],
 );
@@ -108,7 +111,7 @@ await new Promise<void>(resolve => {
     const log = openSync(join(root, 'shards', `${unit.id.replaceAll(/[/:]/g, '_')}.log`), 'w');
     console.log(`[accept-sharded] start ${unit.id}`);
     const child = spawn(process.execPath, ['--import', 'tsx/esm', 'tools/qa/accept.ts', ...unit.args], {
-      env: { ...process.env, QA_ACCEPT_ROOT: root },
+      env: { ...process.env, QA_ACCEPT_ROOT: root, QA_ACCEPT_SEED_PARTS: '1' },
       stdio: ['ignore', log, log],
     });
     child.on('exit', code => {
