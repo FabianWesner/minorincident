@@ -1,5 +1,5 @@
-import { neighbor, reachableFrom } from './gridQueries';
-import { PathSearch, SearchRevisions, parkFrontier, rehydrateFrontier, type Frontier } from './SearchState';
+import { blockerKey, neighbor, reachableFrom } from './gridQueries';
+import { PathSearch, SearchRevisions, clearPathSearch, parkFrontier, rehydrateFrontier, touchCell, type Frontier } from './SearchState';
 import { heapPush, heapPop } from './searchHeap';
 import { segmentIntersectsWall } from './wallSegments';
 import { ReachFlood } from './ReachFlood';
@@ -134,7 +134,7 @@ export class NavGrid {
     this.open = new Uint8Array(count);
     this.pathSeen = new Uint32Array(count);
     this.searchIndex = new Int32Array(count);
-    this.frontier = { heap: this.heap, cells: this.searchCells, parent: this.parent, cost: this.cost, open: this.open, seen: this.pathSeen, index: this.searchIndex, dirty: this.residentDirty };
+    this.frontier = { heap: this.heap, cells: this.searchCells, parent: this.parent, cost: this.cost, open: this.open, seen: this.pathSeen, index: this.searchIndex, dirty: this.residentDirty, prefix: null, slots: null };
     this.distance.fill(-1);
     this.indexWalls();
     this.bake();
@@ -345,7 +345,7 @@ export class NavGrid {
         for (const [id, w] of this.blockerBuckets.get(cx)?.get(cz) ?? [])
           if (!seen?.has(w)) {
             seen?.add(w);
-            visit(w, `blocker:${id}`);
+            visit(w, blockerKey(id));
           }
       }
   }
@@ -801,8 +801,9 @@ export class NavGrid {
     const resident = this.resident;
     if (!resident) return;
     this.resident = null;
-    this.park(resident, resident.from, resident.to, resident.cells.length === this.residentBase ? this.residentBase : 0);
+    this.park(resident, resident.from, resident.to);
     this.residentBase = this.residentDirty.length = 0;
+    this.frontier.prefix = null;
   }
   private stampVisits(): void {
     this.pathStamp = this.nextStamp = (this.nextStamp + 1) >>> 0;
@@ -820,6 +821,7 @@ export class NavGrid {
     this.searchCells.length = 0;
     this.searchCells.push(from);
     this.searchIndex[from] = this.residentBase = this.residentDirty.length = 0;
+    this.frontier.prefix = null;
     this.heap.length = 0;
     heapPush(this.heap, from, 0);
     // As with reachPath, stamp visited cells instead of clearing the entire district for each agent.
@@ -829,10 +831,10 @@ export class NavGrid {
     this.parent[from] = -1;
     this.open[from] = 1;
   }
-  /** Saves the workspace frontier into `saved`; with `base`, `saved` already holds the first `base` cells as rehydrated. */
-  private park(saved: PathSearch, from: number, to: number, base = 0): void {
+  /** Saves the workspace frontier into `saved` (the rehydrated prefix comes from the session's own search). */
+  private park(saved: PathSearch, from: number, to: number): void {
     Object.assign(saved, { from, to, revision: this.searchRevision, size: this.searchSize, stamp: this.pathStamp, stampEpoch: this.stampEpoch });
-    parkFrontier(saved, this.frontier, base);
+    parkFrontier(saved, this.frontier, this.residentBase);
   }
   private rehydrate(saved: PathSearch): void {
     this.evict();
@@ -842,7 +844,7 @@ export class NavGrid {
     const own = saved.stamp > 0 && saved.stampEpoch === this.stampEpoch;
     if (own) this.pathStamp = saved.stamp;
     else this.stampVisits();
-    rehydrateFrontier(saved, this.frontier, this.pathStamp);
+    rehydrateFrontier(saved, this.frontier); // perf: lazy, cells are restored on first touch
     this.residentBase = saved.cells.length;
   }
   /** Run the started workspace A* for up to `budget` expansions (`expansions` counts this call). */
@@ -853,6 +855,7 @@ export class NavGrid {
       let best = -1;
       while (this.heap.length) {
         const candidate = heapPop(this.heap);
+        touchCell(this.frontier, candidate, this.pathStamp);
         if (this.open[candidate] === 1) {
           best = candidate;
           break;
@@ -864,7 +867,7 @@ export class NavGrid {
       this.open[best] = 2;
       if (this.searchIndex[best] < this.residentBase) this.residentDirty.push(this.searchIndex[best]);
       if (best === to) {
-        for (let cell = to; cell !== from; cell = this.parent[cell]) result.push(cell);
+        for (let cell = to; cell !== from; cell = this.parent[cell], touchCell(this.frontier, cell, this.pathStamp)) result.push(cell);
         result.reverse();
         return 'found';
       }
@@ -879,8 +882,9 @@ export class NavGrid {
         const n = nz * this.width + nx;
         if (this.blocked[n]) continue;
         const cost = this.cost[best] + (this.movementCost?.(this.x(n), this.z(n)) ?? 1);
+        touchCell(this.frontier, n, this.pathStamp);
         if (this.pathSeen[n] !== this.pathStamp || (this.open[n] !== 2 && cost < this.cost[n])) {
-          if (this.pathSeen[n] !== this.pathStamp) this.searchIndex[n] = this.searchCells.push(n) - 1;
+          if (this.pathSeen[n] !== this.pathStamp) this.searchIndex[n] = this.residentBase + this.searchCells.push(n) - 1;
           else if (this.searchIndex[n] < this.residentBase) this.residentDirty.push(this.searchIndex[n]);
           this.pathSeen[n] = this.pathStamp;
           this.cost[n] = cost;
@@ -915,7 +919,7 @@ export class NavGrid {
       s.to = to;
       s.revision = this.revision;
       s.size = 0;
-      s.heap.length = s.cells.length = s.parents.length = s.costs.length = s.states.length = 0;
+      clearPathSearch(s);
       return (s.state = 'failed');
     }
     const resumes = s.state === 'partial' && s.from === from && s.to === to && this.revisions.canResume(s, this.revision);
@@ -931,7 +935,7 @@ export class NavGrid {
     s.to = to;
     s.revision = this.searchRevision;
     s.size = this.searchSize;
-    if (state === 'found') s.heap.length = s.cells.length = s.parents.length = s.costs.length = s.states.length = 0;
+    if (state === 'found') clearPathSearch(s);
     else if (state === 'failed') this.park(s, from, to);
     else this.resident = s;
     return (s.state = state);

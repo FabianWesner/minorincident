@@ -1,0 +1,137 @@
+// g-sim-speed-2: behaviour-preserving shortcuts must answer exactly like the code they replace.
+import { expect, test } from 'vitest';
+import { infectedTraits } from '../../src/data/infected';
+import { solidLargeCorpse } from '../../src/sim/world/actorContact';
+import type { SimWorld } from '../../src/sim/root/SimWorld';
+import { NavGrid } from '../../src/sim/nav/NavGrid';
+import { PathSearch, restorePathSearch, snapshotPathSearch } from '../../src/sim/nav/SearchState';
+import type { EntitySnapshot } from '../../src/sim/world/types';
+
+/** The pre-change `solidLargeCorpse` (reference). */
+function referenceSolidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {
+  if (infectedTraits(e.archetype)?.smallCorpse) return false;
+  const authored = world?.systems.infected?.prepareCorpseSolidity(e);
+  if (authored !== undefined) return authored;
+  return e.health.current <= 0 && (!!e.civilian?.enclosureAnimal || !!infectedTraits(e.archetype)?.solidCorpse);
+}
+
+test('solidLargeCorpse: the living-body shortcut answers like the full checks, with and without a lifecycle hook', () => {
+  const asked: number[] = [];
+  const worldWith = (lifecycle: boolean, answer?: boolean) =>
+    ({
+      systems: {
+        infected: {
+          prepareCorpseSolidity: (e: EntitySnapshot) => {
+            asked.push(e.id);
+            return lifecycle ? answer : undefined;
+          },
+        },
+      },
+      hooks: lifecycle ? { lifecycle: () => undefined } : {},
+    }) as unknown as SimWorld;
+  const worlds: (SimWorld | undefined)[] = [
+    undefined,
+    { systems: {}, hooks: {} } as unknown as SimWorld,
+    worldWith(false),
+    worldWith(true, true),
+    worldWith(true, false),
+    worldWith(true, undefined),
+  ];
+  let id = 0;
+  for (const archetype of [undefined, 'walker', 'alpha', 'flamingo', 'zebra'])
+    for (const hp of [50, 0.001, 0, -5, Number.NaN])
+      for (const enclosureAnimal of [false, true])
+        for (const world of worlds) {
+          const e = {
+            id: ++id,
+            archetype,
+            health: { current: hp, max: 50 },
+            ...(enclosureAnimal ? { civilian: { enclosureAnimal: true } } : {}),
+          } as unknown as EntitySnapshot;
+          asked.length = 0;
+          const expected = referenceSolidLargeCorpse(e, world);
+          const referenceAsked = [...asked];
+          asked.length = 0;
+          expect(solidLargeCorpse(e, world), `${archetype} hp ${hp}`).toBe(expected);
+          // A lifecycle hook is still asked exactly as before (it may claim an answer).
+          if (world && (world.hooks as { lifecycle?: unknown }).lifecycle) expect(asked).toEqual(referenceAsked);
+        }
+});
+
+// ---- NavGrid lazy frontier rehydration: interleaved searches park exactly what solo searches park.
+
+const mazeWalls = [
+  { x: 0, y: 0.7, z: -4, halfX: 0.3, halfY: 1, halfZ: 12 },
+  { x: 6, y: 0.7, z: 6, halfX: 8, halfY: 1, halfZ: 0.3 },
+  { x: -7, y: 0.7, z: 3, halfX: 0.3, halfY: 1, halfZ: 6 },
+  { x: -10, y: 0.7, z: -9, halfX: 6, halfY: 1, halfZ: 0.3 },
+];
+const mazeGrid = () => new NavGrid({ width: 40, depth: 40 }, mazeWalls, 0.4);
+/** Deterministic pseudo-random sequence for the interleaving schedule. */
+const lcg = (seed: number) => () => (seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32;
+
+test('NavGrid: lazily rehydrated frontiers park, checkpoint and route exactly like solo searches', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const shared = mazeGrid(),
+      rand = lcg(seed);
+    const cell = (g: NavGrid, x: number, z: number) => g.nearestCell(x, z, 0.4);
+    const ends = [
+      [-15, -15, 15, 15],
+      [15, -15, -15, 15],
+      [-15, 15, 15, -12],
+      [12, 12, -14, -3],
+      [-3, -14, 4, 14],
+    ];
+    // Each job also runs alone on its own grid with the same budgets and the same blocker edits: the reference.
+    const jobs = ends.map(([ax, az, bx, bz]) => {
+      const solo = mazeGrid();
+      return {
+        from: cell(shared, ax, az),
+        to: cell(shared, bx, bz),
+        s: new PathSearch(),
+        path: [] as number[],
+        state: 'idle',
+        solo,
+        soloS: new PathSearch(),
+        soloPath: [] as number[],
+      };
+    });
+    const grids = [shared, ...jobs.map(j => j.solo)];
+    for (let round = 0; round < 20000 && jobs.some(j => j.state !== 'found' && j.state !== 'failed'); round++) {
+      const job = jobs[Math.floor(rand() * jobs.length)]!;
+      if (job.state === 'found' || job.state === 'failed') continue;
+      const budget = 1 + Math.floor(rand() * 12);
+      job.state = shared.search(job.s, job.from, job.to, budget, job.path);
+      const soloState = job.solo.search(job.soloS, job.from, job.to, budget, job.soloPath);
+      expect(job.state).toBe(soloState);
+      expect(job.path).toEqual(job.soloPath);
+      const roll = rand();
+      if (roll < 0.15) {
+        // A checkpoint copy (route snapshot) of the resident search, restored as a fresh object later.
+        const copy = snapshotPathSearch(shared.checkpointSearch(job.s));
+        expect(copy).toEqual(snapshotPathSearch(job.solo.checkpointSearch(job.soloS)));
+        if (rand() < 0.5 && job.state === 'partial') {
+          job.s = restorePathSearch(copy);
+          job.soloS = restorePathSearch(snapshotPathSearch(job.solo.checkpointSearch(job.soloS)));
+        }
+      } else if (roll < 0.25)
+        shared.path(jobs[0]!.from, jobs[1]!.to, [], 3); // another use evicts the resident
+      else if (roll < 0.3) {
+        // A live blocker edit away from (or across) the routes, on every grid alike.
+        const id = 900 + Math.floor(rand() * 3),
+          wall = { x: -18 + rand() * 36, y: 0.7, z: -18 + rand() * 36, halfX: 0.5, halfY: 1, halfZ: 0.5 },
+          blocked = rand() < 0.7;
+        for (const g of grids) g.setBlocker(id, wall, blocked);
+      } else if (roll < 0.33) shared.escapeCell({ x: 0.5, z: 0.5 }, 0.4, 3, job.s);
+      // Every parked frontier equals its solo twin once evicted.
+      if (roll < 0.33)
+        for (const j of jobs)
+          if (j.state === 'partial' || j.state === 'failed') {
+            shared.path(j.from, j.from, [], 1);
+            j.solo.path(j.from, j.from, [], 1);
+            expect(snapshotPathSearch(j.s)).toEqual(snapshotPathSearch(j.soloS));
+          }
+    }
+    expect(jobs.every(j => j.state === 'found' || j.state === 'failed')).toBe(true);
+  }
+});

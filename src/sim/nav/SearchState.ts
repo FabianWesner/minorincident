@@ -16,6 +16,24 @@ export class PathSearch {
   readonly parents: number[] = [];
   readonly costs: number[] = [];
   readonly states: number[] = [];
+  /** perf: position of each cell in `cells` (built on demand, kept in step by this module; null = not built). */
+  slots: Map<number, number> | null = null;
+}
+
+/** Empties the frontier (heap and cell arrays) of `s`. */
+export function clearPathSearch(s: PathSearch): void {
+  s.heap.length = s.cells.length = s.parents.length = s.costs.length = s.states.length = 0;
+  s.slots?.clear();
+}
+
+/** Cell -> position in `s.cells`. */
+export function slotsOf(s: PathSearch): Map<number, number> {
+  let slots = s.slots;
+  if (!slots) {
+    slots = s.slots = new Map();
+    for (let i = 0; i < s.cells.length; i++) slots.set(s.cells[i], i);
+  }
+  return slots;
 }
 
 /** Plain-data form carried by checkpointed route state. */
@@ -70,12 +88,12 @@ export class SearchRevisions {
   canResume(search: PathSearch, current: number): boolean {
     if (search.revision === current) return true;
     if (search.revision < this.historyFloor) return false;
-    let discovered: Set<number> | undefined;
+    let discovered: Map<number, number> | undefined;
     for (let revision = search.revision + 1; revision <= current; revision++) {
       const changed = this.changedCells.get(revision);
       if (!changed) return false;
       if (changed.length) {
-        discovered ??= new Set(search.cells);
+        discovered ??= slotsOf(search);
         if (changed.some(cell => discovered!.has(cell))) return false;
       }
     }
@@ -83,35 +101,58 @@ export class SearchRevisions {
   }
 }
 
-/** The NavGrid A* workspace a frontier is parked from and rehydrated into: per-cell arrays plus the search lists. */
+/** The NavGrid A* workspace a frontier is parked from and lazily rehydrated into: per-cell arrays plus the search lists. */
 export interface Frontier {
   heap: number[];
+  /** The cells this workspace session added, at positions `offset` and up (`offset` = the rehydrated prefix length). */
   cells: number[];
   parent: Int32Array;
   cost: Float64Array;
   open: Uint8Array;
   seen: Uint32Array;
-  /** Position of each searched cell in `cells`. */
+  /** Position of each searched cell in the search's full cell list. */
   index: Int32Array;
-  /** Positions below the rehydrated base whose parent/cost/state changed since. */
+  /** Positions below the rehydrated prefix whose parent/cost/state changed since. */
   dirty: number[];
+  /** The search this session was rehydrated from (its cells are restored on first touch, `touchCell`), else null. */
+  prefix: PathSearch | null;
+  slots: Map<number, number> | null;
 }
 
-/** Copies the workspace frontier into `saved`. With `base` > 0, `saved` already holds the first `base` cells exactly as
- * they were rehydrated: only the `dirty` positions are rewritten and the newer cells appended (perf; same arrays). */
-export function parkFrontier(saved: PathSearch, w: Frontier, base: number): void {
+/**
+ * Copies the workspace frontier into `saved`. Positions below `offset` belong to `prefix`, the search this session was
+ * rehydrated from (its arrays are unchanged since: a resident search is never edited outside the workspace); `dirty`
+ * names the ones the session changed. Parking a search back into itself rewrites the dirty positions and appends the new
+ * cells (perf); any other target gets the prefix copied first. Same arrays as a full copy of the old eager workspace.
+ */
+export function parkFrontier(saved: PathSearch, w: Frontier, offset: number): void {
+  const prefix = w.prefix;
+  if (offset > 0 && (!prefix || prefix.cells.length !== offset))
+    throw new Error('NavGrid frontier: the rehydrated prefix changed while resident');
+  if (saved !== prefix) {
+    clearPathSearch(saved);
+    const slots = offset || saved.slots ? (saved.slots ??= new Map()) : null;
+    for (let i = 0; i < offset; i++) {
+      const cell = prefix!.cells[i];
+      saved.cells.push(cell);
+      saved.parents.push(prefix!.parents[i]);
+      saved.costs.push(prefix!.costs[i]);
+      saved.states.push(prefix!.states[i]);
+      slots!.set(cell, i);
+    }
+  }
   saved.heap.length = 0;
   for (const value of w.heap) saved.heap.push(value);
-  if (!base) saved.cells.length = saved.parents.length = saved.costs.length = saved.states.length = 0;
-  else
-    for (const i of w.dirty) {
-      const cell = w.cells[i];
-      saved.parents[i] = w.parent[cell];
-      saved.costs[i] = w.cost[cell];
-      saved.states[i] = w.open[cell];
-    }
-  for (let i = base; i < w.cells.length; i++) {
-    const cell = w.cells[i];
+  for (const i of w.dirty) {
+    const cell = saved.cells[i];
+    saved.parents[i] = w.parent[cell];
+    saved.costs[i] = w.cost[cell];
+    saved.states[i] = w.open[cell];
+  }
+  const slots = saved.slots;
+  for (let j = 0; j < w.cells.length; j++) {
+    const cell = w.cells[j];
+    if (slots) slots.set(cell, saved.cells.length);
     saved.cells.push(cell);
     saved.parents.push(w.parent[cell]);
     saved.costs.push(w.cost[cell]);
@@ -119,20 +160,25 @@ export function parkFrontier(saved: PathSearch, w: Frontier, base: number): void
   }
 }
 
-/** Restores `saved` into the workspace under visit `stamp` (its own parked stamp, or a fresh one). */
-export function rehydrateFrontier(saved: PathSearch, w: Frontier, stamp: number): void {
+/** Starts a workspace session on `saved`: only its heap is copied; cells are restored on first touch (`touchCell`). */
+export function rehydrateFrontier(saved: PathSearch, w: Frontier): void {
   w.heap.length = 0;
   for (const value of saved.heap) w.heap.push(value);
   w.cells.length = w.dirty.length = 0;
-  for (let i = 0; i < saved.cells.length; i++) {
-    const cell = saved.cells[i];
-    w.cells.push(cell);
-    w.index[cell] = i;
-    // A cell still carrying `stamp` was last written by this same search: it already holds the parked values.
-    if (w.seen[cell] === stamp) continue;
-    w.seen[cell] = stamp;
-    w.parent[cell] = saved.parents[i];
-    w.cost[cell] = saved.costs[i];
-    w.open[cell] = saved.states[i];
-  }
+  w.prefix = saved;
+  w.slots = slotsOf(saved);
+}
+
+/** Before the workspace reads `cell`: a parked cell of the session's search not restored yet is restored under `stamp`
+ * (a cell already carrying `stamp` holds the search's values), exactly as the eager copy wrote it. */
+export function touchCell(w: Frontier, cell: number, stamp: number): void {
+  const saved = w.prefix;
+  if (w.seen[cell] === stamp || !saved) return;
+  const i = w.slots!.get(cell);
+  if (i === undefined) return;
+  w.seen[cell] = stamp;
+  w.index[cell] = i;
+  w.parent[cell] = saved.parents[i];
+  w.cost[cell] = saved.costs[i];
+  w.open[cell] = saved.states[i];
 }
