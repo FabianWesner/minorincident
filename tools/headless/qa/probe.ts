@@ -20,7 +20,17 @@ import { preset, newCampaign, gearTier, type CampaignSave } from '../../../src/s
 import { levelPackage } from '../../../src/sim/level/levelRegistry';
 import { upgrades } from '../../../src/data/upgrades';
 import { observeAttackStarts } from '../../qa/threat/attackStarts';
-import { aggregate, flags, farFollower, sampleTicks, type Flag, type ProbeEvent, type Sample, type SectionMetrics } from './metrics';
+import {
+  aggregate,
+  flags,
+  farFollower,
+  sampleTicks,
+  teleportM,
+  type Flag,
+  type ProbeEvent,
+  type Sample,
+  type SectionMetrics,
+} from './metrics';
 
 export interface ProbeRun {
   level: LevelId;
@@ -73,9 +83,10 @@ const isDog = (archetype: string) => /corgi|dog/.test(archetype);
 
 /** Hooks the probe into a loaded world: a sample every `sampleTicks` ticks and the courier-centric events. */
 export function attachProbe(world: SimWorld, samples: Sample[], events: ProbeEvent[]): void {
-  const followersSeen = new Set<number>();
+  const followersSeen = new Set<number>(),
+    dogAt = { x: NaN, z: NaN };
   world.events.on('sim.tick', event => {
-    if (event.tick % sampleTicks === 0) samples.push(sample(world, event.tick, followersSeen));
+    if (event.tick % sampleTicks === 0) samples.push(sample(world, event.tick, followersSeen, dogAt));
   });
   world.events.on('player.damaged', e => {
     if (e.type === 'player.damaged' && e.id === 1) events.push({ tick: e.tick, kind: 'damage', amount: e.amount });
@@ -106,7 +117,7 @@ export function attachProbe(world: SimWorld, samples: Sample[], events: ProbeEve
   });
 }
 
-function sample(world: SimWorld, tick: number, followersSeen: Set<number>): Sample {
+function sample(world: SimWorld, tick: number, followersSeen: Set<number>, dogAt: { x: number; z: number }): Sample {
   const player = world.entities.get(1)!,
     p = player.transform,
     mission = world.systems.missions ?? null;
@@ -115,15 +126,20 @@ function sample(world: SimWorld, tick: number, followersSeen: Set<number>): Samp
   let nearestEnemy = Infinity,
     followers = 0,
     farFollowers = 0,
-    dog: number | null = null;
+    dog: number | null = null,
+    dogJumped = false;
   for (const e of world.entities.iterate()) {
     if (e.id === 1) continue;
     const d = Math.hypot(e.transform.x - p.x, e.transform.z - p.z);
     if (e.faction === 'infected') {
       if (e.health.current > 0 && !e.corpse && !e.hidden && !e.infected?.hidden && d < nearestEnemy) nearestEnemy = d;
     } else if (followerOf(e)) {
-      if (isDog(e.archetype)) dog = Math.round(d * 10) / 10;
-      else {
+      if (isDog(e.archetype)) {
+        dog = Math.round(d * 10) / 10;
+        dogJumped = Math.hypot(e.transform.x - dogAt.x, e.transform.z - dogAt.z) > teleportM;
+        dogAt.x = e.transform.x;
+        dogAt.z = e.transform.z;
+      } else {
         followersSeen.add(e.id);
         followers++;
         if (d > farFollower) farFollowers++;
@@ -152,6 +168,7 @@ function sample(world: SimWorld, tick: number, followersSeen: Set<number>): Samp
     farFollowers,
     followerDeaths,
     dog,
+    dogJumped,
     vehicleHp: vehicle?.vehicle ? vehicle.health.current : null,
   };
 }

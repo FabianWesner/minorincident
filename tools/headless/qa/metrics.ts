@@ -25,6 +25,8 @@ export interface Sample {
   followerDeaths?: number;
   /** The dog's distance (null without a dog). */
   dog: number | null;
+  /** The dog moved more than `teleportM` since the previous sample (a rejoin teleport, not a run). */
+  dogJumped?: boolean;
   /** Health of the car the courier is in (null on foot). */
   vehicleHp?: number | null;
 }
@@ -72,6 +74,9 @@ export interface SectionMetrics {
   followersDied: number;
   longestFar: number;
   dogMax: number | null;
+  /** Seconds the dog was more than `dogFarM` from the courier, and its rejoin teleports. */
+  dogFarSeconds: number;
+  dogTeleports: number;
   /** Health the courier's car lost in this section (hits, rams), from consecutive samples in the same car. */
   vehicleDamage: number;
 }
@@ -79,6 +84,9 @@ export interface SectionMetrics {
 export const sampleTicks = 30;
 export const quietRadius = 20;
 export const farFollower = 25;
+export const dogFarM = 10;
+/** Farther than the dog can run in one sample (0.5 s). */
+export const teleportM = 6;
 const stuckWindow = 180;
 const stuckMetres = 0.6;
 
@@ -120,6 +128,8 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
         followersDied: 0,
         longestFar: 0,
         dogMax: null,
+        dogFarSeconds: 0,
+        dogTeleports: 0,
         vehicleDamage: 0,
       };
       out.set(s.section, m);
@@ -136,6 +146,8 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
     const before = samples[i - 1];
     if (before?.vehicleHp != null && s.vehicleHp != null && s.vehicleHp < before.vehicleHp)
       m.vehicleDamage += before.vehicleHp - s.vehicleHp;
+    if (s.dog !== null && s.dog > dogFarM) m.dogFarSeconds += dt;
+    if (s.dogJumped) m.dogTeleports++;
     if (s.dog !== null) m.dogMax = Math.max(m.dogMax ?? 0, s.dog);
     const quiet = !s.dead && s.nearestEnemy > quietRadius;
     quietRun = quiet ? quietRun + dt : 0;
@@ -171,6 +183,7 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
     m.longestQuiet = round(m.longestQuiet);
     m.longestFar = round(m.longestFar);
     if (m.dogMax !== null) m.dogMax = round(m.dogMax);
+    m.dogFarSeconds = round(m.dogFarSeconds);
   }
   return [...out.values()];
 }
