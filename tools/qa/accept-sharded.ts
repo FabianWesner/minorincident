@@ -35,7 +35,7 @@ const costsPath = 'tools/qa/accept/shard-costs.json';
 
 if (values.compare) {
   const [a, b] = positionals;
-  const diff = compareRoots(a, b);
+  const diff = compareRoots(a, b, values.level ? values.level.split(',') : undefined);
   for (const line of diff) console.log(`[accept-sharded] DIFF ${line}`);
   console.log(
     `[accept-sharded] compare ${a} vs ${b}: ${diff.length ? `${diff.length} difference(s)` : 'identical rows, globals, policies, threat flags and machine verdicts'}`,
@@ -66,10 +66,17 @@ let units = planShards(
 );
 const assembleOnly = !!values['assemble-from'];
 if (values.groups && values.group) {
-  const groups = values.groups.split(',').map(g => ({ name: g.split('=')[0], slots: Number(g.split('=')[1]) }));
+  // name=slots[@speed], e.g. runner=3,mac=2@2.5
+  const groups = values.groups.split(',').map(g => {
+    const [name, spec] = g.split('=');
+    const [slotCount, speed] = spec.split('@');
+    return { name, slots: Number(slotCount), speed: speed ? Number(speed) : 1 };
+  });
   const mine = new Set(partitionLevels(levels, units, groups).get(values.group) ?? []);
   console.log(`[accept-sharded] group ${values.group}: levels ${[...mine].join(',') || 'none'}`);
-  units = unitsOfLevels(units, mine);
+  // Plan in this machine's seconds: its slots run `speed` times faster than the runner the costs were measured on.
+  const speed = groups.find(g => g.name === values.group)?.speed ?? 1;
+  units = unitsOfLevels(units, mine).map(u => ({ ...u, cost: u.cost / speed }));
 }
 if (assembleOnly) units = assemblyOnly(units);
 const planned = simulate(units, slots);

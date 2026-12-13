@@ -135,14 +135,15 @@ export const assemblyOnly = (units: readonly Unit[]): Unit[] => units.filter(u =
 export function partitionLevels(
   levels: readonly string[],
   units: readonly Unit[],
-  groups: readonly { name: string; slots: number }[],
+  groups: readonly { name: string; slots: number; speed?: number }[],
 ): Map<string, string[]> {
   const levelCost = (level: string) => units.filter(u => u.args[1] === level && u.id !== 'assemble').reduce((sum, u) => sum + u.cost, 0);
   const load = new Map(groups.map(g => [g.name, 0]));
   const out = new Map(groups.map(g => [g.name, [] as string[]]));
   for (const level of [...levels].sort((a, b) => levelCost(b) - levelCost(a) || a.localeCompare(b))) {
     const best = groups
-      .map(g => ({ g, finish: (load.get(g.name)! + levelCost(level)) / g.slots }))
+      // speed: how much faster than the runner one slot of this machine is (the Mac ran L1 2.5x faster on 12-13).
+      .map(g => ({ g, finish: (load.get(g.name)! + levelCost(level)) / (g.slots * (g.speed ?? 1)) }))
       .sort((a, b) => a.finish - b.finish || a.g.name.localeCompare(b.g.name))[0].g;
     load.set(best.name, load.get(best.name)! + levelCost(level));
     out.get(best.name)!.push(level);
@@ -216,13 +217,13 @@ export function comparable(report: { rows: Row[]; globals: Row[]; policies?: { p
 }
 
 /** Differences between two acceptance roots: per level rows/globals/policies, threat flags, machine verdicts. */
-export function compareRoots(a: string, b: string): string[] {
+export function compareRoots(a: string, b: string, only?: readonly string[]): string[] {
   const read = (root: string, file: string) =>
     existsSync(join(root, file)) ? JSON.parse(readFileSync(join(root, file), 'utf8')) : undefined;
   const strip = (text: string) => text.replaceAll(a, '<root>').replaceAll(b, '<root>');
-  const levels = [
-    ...new Set([a, b].flatMap(root => (existsSync(root) ? readdirSync(root).filter(f => /^L\d+\.json$/.test(f)) : []))),
-  ].sort();
+  const levels = [...new Set([a, b].flatMap(root => (existsSync(root) ? readdirSync(root).filter(f => /^L\d+\.json$/.test(f)) : [])))]
+    .filter(file => !only || only.includes(file.replace('.json', '')))
+    .sort();
   const out: string[] = [];
   for (const file of levels) {
     const [ra, rb] = [read(a, file), read(b, file)];
@@ -241,10 +242,15 @@ export function compareRoots(a: string, b: string): string[] {
     }
     if (JSON.stringify(ca.policies) !== JSON.stringify(cb.policies)) out.push(`${file} policies differ`);
   }
-  const flags = (root: string) => JSON.stringify(read(root, 'threat/audit.json')?.flags ?? null);
+  // With `only`, roots may cover different level sets: compare those levels' flags and skip the all-level machine index.
+  const flags = (root: string) =>
+    JSON.stringify(
+      ((read(root, 'threat/audit.json')?.flags ?? null) as string[] | null)?.filter(f => !only || only.some(l => f.startsWith(`${l}/`))) ??
+        null,
+    );
   if (flags(a) !== flags(b)) out.push(`threat flags: ${flags(a)} != ${flags(b)}`);
   const machine = (root: string) =>
     JSON.stringify(((read(root, 'machine.json')?.rows ?? []) as { id: string; verdict: string }[]).map(r => [r.id, r.verdict]));
-  if (machine(a) !== machine(b)) out.push('machine.json verdicts differ');
+  if (!only && machine(a) !== machine(b)) out.push('machine.json verdicts differ');
   return out;
 }

@@ -238,7 +238,7 @@ if [ "$SIM_ACCEPT" = defer ]; then
   LEVELS_ACC=$(node -e 'try { console.log(require(process.argv[1]).acceptanceLevels.join(",")) } catch { console.log("") }' "$WT/$OUT_REL/sim/plan.json")
   if [ -n "$LEVELS_ACC" ]; then
     MACOK=${MAC_OK:-/private/tmp/claude-501/s/703325048040/scratchpad/mac-ok.sh}
-    if [ -f "$MACOK" ] && sh "$MACOK" heavy >/dev/null; then SPLIT="runner=3,mac=$MAC"; else SPLIT="runner=3"; fi
+    if [ -f "$MACOK" ] && sh "$MACOK" heavy >/dev/null; then SPLIT="runner=3,mac=$MAC@${TEST_PHASE_MAC_SPEED:-2.5}"; else SPLIT="runner=3"; fi
     echo "[test-phase] acceptance $LEVELS_ACC split $SPLIT"
     ta=$(date +%s)
     remote accept "$LEVELS_ACC" "$SPLIT" & ACC_PID=$!
