@@ -10,8 +10,10 @@ The orchestrator runs this on `main` before every PROD deploy (PO rules 10-07 / 
 
 1. BUILD (~12 h): lanes test only what they changed (`npm run test:changed`), no gate steps, no browsers.
 2. TEST (3–6 h, from 22:00): `sh tools/qa/test-phase.sh <lanes>` integrates every lane branch onto a temporary
-   branch from main and runs one remote job (full Vitest suite, fingerprints with per-lane attribution, sharded native
-   acceptance for the levels whose fingerprints changed). `test-results/test-phase/<stamp>/summary.md` names the owner of
+   branch from main and runs two one-slot remote jobs side by side (full Vitest suite | fingerprints with per-lane
+   attribution and sharded native acceptance for the levels whose fingerprints changed; `--mac 2` adds Mac slots for
+   acceptance when mac-ok.sh is GREEN). Start it when the runner queue is empty (`sh tools/remote/status.sh`); lane
+   jobs then only share, never block, it. `test-results/test-phase/<stamp>/summary.md` names the owner of
    every failing test and changed fingerprint; lanes are resumed for those fixes; clean lanes are merged.
 3. Before PROD: this gate on merged main (below). The `unit`/`batch` runner steps then re-run the suite the TEST phase
    already ran; on an unchanged merge result the TEST-phase report may stand in for them (orchestrator decision, note it in
