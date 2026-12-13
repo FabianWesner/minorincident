@@ -46,10 +46,18 @@ sh tools/remote/status.sh        # servers, slots, queue, load, price
   deferred). `--plan` prints the plan and the "For the TEST phase" block (deferred files, full suite yes/no,
   architecture yes/no, fingerprint levels, acceptance candidates). `--remote` sends the chosen + deferred files as ONE
   run.sh job.
-* Orchestrator, TEST phase: `sh tools/qa/test-phase.sh <lane branch>...` merges the lanes onto a temporary integration
-  branch (one /tmp worktree, removed afterwards) and runs ONE remote job: suite, fingerprints for the union of reachable
-  levels with per-lane attribution, acceptance for diverged levels. Report: `test-results/test-phase/<stamp>/summary.md`.
-  Details and numbers: docs/reports/g-test-flow/README.md.
+* Orchestrator, TEST phase: `sh tools/qa/test-phase.sh [--mac 2] <lane branch>...` merges the lanes onto a temporary
+  integration branch (one /tmp worktree, removed afterwards) and runs two one-slot remote jobs side by side (no
+  both-slot wait): the suite (2 workers + architecture) and the simulation part (fingerprints for the union of reachable
+  levels with per-lane attribution, sharded acceptance for diverged levels; with `--mac N` the acceptance levels are
+  split between the runner and N Mac slots when mac-ok.sh is GREEN). Report: `test-results/test-phase/<stamp>/summary.md`.
+  Details and numbers: docs/reports/g-test-flow/README.md, docs/reports/g-test-flow-2/README.md.
+* Sharded acceptance: `node --import tsx/esm tools/qa/accept-sharded.ts --level L1,L4|all [--slots 3]` runs every
+  acceptance part (threat stage, seed extra, native receipt, fixture task, checkpoints) as its own `accept.ts --only`
+  process into one root and assembles the reports with `--reuse --sharded`; same rows as `qa:accept --skip-browser`
+  (`--compare <rootA> <rootB>` proves it). `--groups runner=4,mac=2@2.5 --group mac` runs one machine's whole levels;
+  `--assemble-from <roots>` builds the reports from several machines' receipts. Costs: tools/qa/accept/shard-costs.json
+  (`--record` refreshes them).
 * Acceptance in `batch-check.sh`/`test-phase.sh`: the `acceptance` step fails only on machine rows or policy errors; the
   `threat` step lists threat-view flags; open review rows are counted, never a FAIL (`tools/qa/accept/outcome.ts`).
 

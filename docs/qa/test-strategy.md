@@ -2,6 +2,23 @@
 
 PO 2026-10-27: "Let an agent reduce the overall number of tests by a full rewrite. We have far too much tests. Even the shorter 16m is ridiculous slow. I think we should have 3-5% of all tests and only test cover that represent game engine logic or code that is used on more than one place to avoid side effects. Also make sure the new test strategy is applied afterwards so it doesn't grow fast again."
 
+## BUILD and TEST phases (PO 2026-12-13)
+
+PO: "Highly optimize how we test things (try to not block any agents or make them idle). Trust them more to do build proper software and test things on bulk and less often; not one by one. Think more of building phases (like 12h of building, then 3-6h of testing and rapid fixing. Make sure things are tested in isolation; not the full test suite each time."
+
+| Phase | Who | What runs | Command |
+|---|---|---|---|
+| BUILD (~12 h) | each lane | only the tests its diff reaches, in isolation, locally with 1 worker (never waits: busy Mac = "deferred") | `npm run test:changed` (`--plan` for the README block) |
+| BUILD | each lane | `tsc` a few times, eslint on changed files; at most one remote job per ~4 h when a focused sim check is too heavy locally | `npm run test:changed -- --remote` |
+| TEST (3–6 h) | orchestrator | all lane branches integrated, ONE bundled remote run: full suite (default + batch + architecture), fingerprints for the union of reachable levels with per-lane attribution, native acceptance for changed levels; one report with owners | `sh tools/qa/test-phase.sh <lane branch>...` |
+| TEST | lanes (resumed) | rapid fixes for the findings they own, again with `test:changed` | |
+| before PROD | orchestrator | the deploy gate ([deploy-gate.md](deploy-gate.md)) on merged main | `npm run gate` |
+
+Never during BUILD: the full suite, all-level fingerprints, native acceptance, `test:gate`, `batch-check.sh`, browsers.
+A lane's README carries the "For the TEST phase" block that `test:changed --plan` prints (deferred files, full suite
+yes/no, architecture yes/no, fingerprint levels, acceptance candidates). Selection rules and numbers:
+[g-test-flow report](../reports/g-test-flow/README.md).
+
 ## The rule
 
 **Keep only tests for game-engine logic, or for code used in more than one place (to catch side effects).**
@@ -25,7 +42,7 @@ Not allowed as tests: level-specific tuning checks, numbers or pixels pinned wit
 
 | Path                                                       | Runs                                 | Command                                                                                                 |
 | ---------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `tests/engine/*.test.ts`                                   | every change                         | `npm test` (Vitest project `default`)                                                                   |
+| `tests/engine/*.test.ts`                                   | every change: the files it reaches; all in the TEST phase | `npm run test:changed`; `npm test` (Vitest project `default`)                       |
 | `tests/shared/*.test.ts`                                   | every change                         | `npm test`                                                                                              |
 | `tests/engine/{l4-contact,determinism,vehicles,tick-fields}.test.ts` | once per merge batch (Vitest project `batch`) | `npm run test:batch`, `sh tools/qa/batch-check.sh`, deploy gate step `batch` |
 | `tests/tools/*.test.ts`                                    | every change                         | `npm test`                                                                                              |
