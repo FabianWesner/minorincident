@@ -6,6 +6,7 @@
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
 import { objectiveView } from '../../src/presentation/objectiveView';
+import { storyShot } from '../../src/sim/missions/story';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { action } from '../../src/data/actions/catalog';
 import { bearingOf, compassOf, type Compass } from './controls';
@@ -58,6 +59,8 @@ export interface Observation {
   optional: string[];
   checkpoint: string | null;
   failure: string | null;
+  /** A scripted story beat on screen: `lockInput` = controls are held by the script (a press asks to skip); its caption. */
+  story: { id: string; lockInput: boolean; caption?: string } | null;
   /** The interaction prompt the HUD shows (nearest usable device). */
   prompt: { id: number; label: string; progress: number } | null;
   player: {
@@ -241,6 +244,11 @@ function playerOf(world: SimWorld): Observation['player'] {
   };
 }
 
+function storyOf(world: SimWorld): Observation['story'] {
+  const shot = storyShot(world);
+  return shot ? { id: shot.id, lockInput: shot.lockInput, ...(shot.caption ? { caption: shot.caption } : {}) } : null;
+}
+
 export function observe(world: SimWorld, events: CompactEvent[] = [], options: ObserveOptions = {}): Observation {
   const mission = world.systems.missions ?? null,
     p = world.entities.get(1)?.transform;
@@ -255,6 +263,7 @@ export function observe(world: SimWorld, events: CompactEvent[] = [], options: O
     ...objectiveOf(mission, p),
     checkpoint: mission?.state.checkpoint ?? null,
     failure: mission?.state.failure ?? null,
+    story: storyOf(world),
     prompt: device && activeId != null ? { id: activeId, label: device.hint || device.label, progress: round(device.progress, 2) } : null,
     player: playerOf(world),
     ...(p ? actorsNear(world, p, options.radius ?? 40, options.maxActors ?? 24) : { actors: [], counts: { enemies: 0, allies: 0 } }),

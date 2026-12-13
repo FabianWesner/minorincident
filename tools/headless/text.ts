@@ -170,6 +170,10 @@ export function formatObservation(o: Observation & { ran?: number; stoppedBy?: s
     const others = p.weapons.filter(w => !w.selected).map(w => `${w.id}${w.key !== undefined ? `[${w.key}]` : ''}`);
     if (others.length) lines.push(`  Carried: ${others.join(', ')}`);
   }
+  if (o.story)
+    lines.push(
+      `Story: ${o.story.id}${o.story.lockInput ? ' (input held by the script)' : ''}${o.story.caption ? ` "${o.story.caption}"` : ''}`,
+    );
   if (o.prompt) lines.push(`Prompt: ${o.prompt.label} (${Math.round(o.prompt.progress * 100)}%)`);
   lines.push(`Near (${o.counts.enemies} enemies, ${o.counts.allies} allies within radius):`);
   // Threats first, then the rest by distance (the observation itself is nearest first).

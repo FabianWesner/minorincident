@@ -50,7 +50,7 @@ Load a level, then repeat: read the observation, send a `step` with controls hel
 > {"cmd":"load","level":"L2","seed":1}
 < {"ok":true,"tick":1,"time":0,"level":"L2","phase":"playing",
    "objective":{"step":"...","text":"Reach the ...","target":{"x":12.3,"z":-40},"distance":55,"dir":"NE","bearing":32},
-   "optional":[],"checkpoint":null,"failure":null,"prompt":null,
+   "optional":[],"checkpoint":null,"failure":null,"story":null,"prompt":null,
    "player":{"x":-66.4,"z":9,"y":0,"yaw":0,"hp":100,"max":100,"dead":false,"vehicle":null,
              "weapon":{"id":"weapon.bat","key":2,"side":"LEFT","category":"melee","selected":true},"weapons":[...],
              "character":"female","gearTier":1},
@@ -108,7 +108,7 @@ Continuous fields are held for every tick of the step; one-shot fields act on th
 `phase`: `playing`, `cinematic` (any input after 0.5 s skips it), `retry` (failed: send `retry`), `result` /
 `progression` (level done; `done: "complete"`). `objective` is the HUD tracker: the active step, its text, the
 marker `target`, `distance`, compass `dir` and `bearing` (degrees clockwise from north), and `ring.progress` while
-standing in an objective ring. `prompt` is the interaction prompt. `actors` are the live, visible actors within the
+standing in an objective ring. `prompt` is the interaction prompt; `story` is a scripted beat on screen (`lockInput`: the script holds the controls, a press asks to skip; `caption`). `actors` are the live, visible actors within the
 radius, nearest first, with `role` (`enemy`, `civilian`, `ally`, `companion`, `pet`, `vehicle`, `bicycle`, `pickup`,
 `device`, `hazard`, ...), type, position, distance/direction from the courier, health and state (AI state, escort
 state, vehicle damage). `events` lists what happened since the previous observation: damage taken, hits and kills by
