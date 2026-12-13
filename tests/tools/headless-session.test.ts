@@ -88,3 +88,18 @@ describe('determinism', () => {
     expect(await play()).toBe(await play());
   });
 });
+
+describe('start anywhere', () => {
+  test('an authored checkpoint and save overrides load through the game restore', async () => {
+    const g = new HeadlessGame();
+    try {
+      const o = await g.load({ level: 'L5', seed: 1, checkpoint: 'survivor-3', character: 'male', gearTier: 4 });
+      expect(o.checkpoint).toBe('survivor-3');
+      expect(o.player).toMatchObject({ character: 'male', gearTier: 4 });
+      expect(g.step({ move: 'E' }, 30).player!.x).toBeGreaterThan(o.player!.x);
+      await expect(g.load({ level: 'L5', checkpoint: 'nowhere' })).rejects.toThrow(/Unknown checkpoint/);
+    } finally {
+      g.dispose();
+    }
+  });
+});
