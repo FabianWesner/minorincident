@@ -114,7 +114,8 @@ export function vitestFailures(
 ): Failure[] {
   const out: Failure[] = [];
   for (const file of report.testResults ?? []) {
-    const rel = file.name.startsWith(root) ? file.name.slice(root.length).replace(/^\//, '') : file.name;
+    // Reports come from runner job dirs: keep the repository-relative part (tests/...).
+    const rel = (file.name.startsWith(root) ? file.name.slice(root.length).replace(/^\//, '') : file.name).replace(/^.*?\/(?=tests\/)/, '');
     const failed = (file.assertionResults ?? []).filter(row => row.status === 'failed');
     for (const row of failed)
       out.push({ file: rel, name: row.fullName, message: (row.failureMessages?.[0] ?? '').split('\n')[0].slice(0, 200) });

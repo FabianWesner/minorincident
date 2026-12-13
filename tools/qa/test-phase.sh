@@ -5,10 +5,11 @@
 #    (/tmp/mi-test-phase, fixed path so the runner's sync cache is reused; removed afterwards). A branch that conflicts is
 #    skipped and reported as CONFLICT.
 # 2. Plans per lane with `npm run test:changed -- --branch <lane> --json` (changed files, reachable fingerprint levels).
-# 3. ONE tools/remote/run.sh job holding both runner slots: full Vitest suite (default + batch with 3 workers, architecture
-#    with 1), fingerprint compare for the union of reachable levels, attribution of every diverged level (a level only
-#    one lane can reach is attributed to it; otherwise each candidate lane is applied ALONE onto main and that level is
-#    re-run; main itself is checked when every candidate diverges), native acceptance for the diverged levels.
+# 3. Two one-slot tools/remote/run.sh jobs side by side (one sync): the full Vitest suite (default + batch with 2
+#    workers, architecture with 1) and the simulation part: fingerprint compare for the union of reachable levels,
+#    attribution of every diverged level (a level only one lane can reach is attributed to it; otherwise each candidate
+#    lane is applied ALONE onto main and that level is re-run; main itself is checked when every candidate diverges),
+#    sharded native acceptance (tools/qa/accept-sharded.ts, 3 parallel parts) for the diverged levels.
 # 4. One report: test-results/test-phase/<stamp>/summary.md (per lane: verdict, failing tests it owns, fingerprints it
 #    changed; failing tests with owner; acceptance machine rows / threat flags / open review rows kept apart).
 # Options: --fingerprints auto|all|none|L1,L4 (default auto = union of the lanes' reach)
@@ -21,9 +22,13 @@ OUT_REL=test-results/test-phase/out
 IN_REL=.test-phase-in   # untracked, not ignored: run.sh syncs it (test-results/ is git-ignored and never synced)
 
 if [ "${1:-}" = --inner ]; then
-  # Runs on the runner inside the integration tree. Arguments: <fingerprint levels|none> <accept extra|auto|none> <jobs> <sha>
-  FP=$2 ACCEPT=$3 JOBS=$4 SHA=$5
-  IN=$IN_REL OUT=$OUT_REL
+  # Runs on the runner inside the integration tree, as one of two one-slot jobs that run side by side:
+  #   --inner suite <workers>                         Vitest default + batch, then architecture
+  #   --inner sim <fp levels|none> <accept> <jobs>    fingerprints, attribution, sharded acceptance
+  PART=$2
+  if [ "$PART" = suite ]; then WORKERS=$3 FP=none ACCEPT=none JOBS=1; else FP=$3 ACCEPT=$4 JOBS=$5; fi
+  ACCEPT_SLOTS=${TEST_PHASE_ACCEPT_SLOTS:-3}
+  IN=$IN_REL OUT=$OUT_REL/$PART
   # The driver's own tooling (copied by the Mac side into $IN/tooling) runs the bookkeeping; the product under test
   # (Vitest suites, fingerprint.ts, accept.ts) comes from the integration tree.
   TOOLS=$(cd "$(dirname "$0")/../.." && pwd)
@@ -44,9 +49,14 @@ if [ "${1:-}" = --inner ]; then
   # TEST_PHASE_SKIP=unit,architecture,acceptance skips steps (re-runs of one part, local smoke tests of the driver).
   skip() { case ",${TEST_PHASE_SKIP:-}," in *",$1,"*) echo "[test-phase] $1: skipped (TEST_PHASE_SKIP)"; return 0 ;; esac; return 1; }
   vitest() { node node_modules/vitest/vitest.mjs run --configLoader runner "$@"; }
-  # Three workers on the 4-vCPU runner: four starved long tests into their 30 s timeout (12-12).
-  skip unit || step unit vitest --project default --project batch --maxWorkers=3 --reporter=default --reporter=json --outputFile="$OUT/unit.json"
-  skip architecture || step architecture vitest --project architecture --project architecture-fixtures --maxWorkers=1 --reporter=default --reporter=json --outputFile="$OUT/architecture.json"
+  if [ "$PART" = suite ]; then
+    # Never four workers on the 4-vCPU runner: they starved long tests into their 30 s timeout (12-12).
+    skip unit || step unit vitest --project default --project batch --maxWorkers="$WORKERS" --reporter=default --reporter=json --outputFile="$OUT/unit.json"
+    skip architecture || step architecture vitest --project architecture --project architecture-fixtures --maxWorkers=1 --reporter=default --reporter=json --outputFile="$OUT/architecture.json"
+    node -e 'process.exit(require("fs").readFileSync(process.argv[1], "utf8").split("\n").filter(Boolean).every(l => JSON.parse(l).exit === 0) ? 0 : 1)' "$OUT/steps.jsonl"
+    exit $?
+  fi
+  : > "$OUT/steps.jsonl"
   DIVERGED=""
   if [ "$FP" != none ]; then
     step fingerprints npx tsx tools/sim-runner/fingerprint.ts --levels "$FP" --jobs "$JOBS" --compare tests/fixtures/sim-fingerprint/base.json
@@ -89,7 +99,12 @@ if [ "${1:-}" = --inner ]; then
   if [ -n "$ACCEPT_LEVELS" ] && ! skip acceptance; then
     export QA_ACCEPT_ROOT="$OUT/acceptance"
     accept_machine() { # machine rows and policy errors; threat flags are their own step; review rows never fail
-      node --import tsx/esm tools/qa/accept.ts --level "$ACCEPT_LEVELS" --skip-browser --maxWorkers "$JOBS"; arc=$?
+      # Sharded (parts in parallel processes, same rows) when the integration tree has it; else the serial qa:accept.
+      if [ -f tools/qa/accept-sharded.ts ]; then
+        node --import tsx/esm tools/qa/accept-sharded.ts --level "$ACCEPT_LEVELS" --slots "$ACCEPT_SLOTS" --root "$QA_ACCEPT_ROOT"; arc=$?
+      else
+        node --import tsx/esm tools/qa/accept.ts --level "$ACCEPT_LEVELS" --skip-browser --maxWorkers "$JOBS"; arc=$?
+      fi
       node --import tsx/esm "$TOOLS/tools/qa/accept/outcome.ts" "$QA_ACCEPT_ROOT" > "$OUT/acceptance-outcome.json"; orc=$?
       cat "$OUT/acceptance-outcome.json"
       [ "$orc" = 1 ] && return 1
@@ -100,7 +115,6 @@ if [ "${1:-}" = --inner ]; then
     step threat node -e 'const o = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); o.threatFlags.forEach(f => console.log(f));
       console.log(`${o.threatFlags.length} threat flag(s)`); process.exit(o.threatFlags.length ? 1 : 0)' "$OUT/acceptance-outcome.json"
   fi
-  report collect "$IN" "$OUT" "$SHA"
   node -e 'process.exit(require("fs").readFileSync(process.argv[1], "utf8").split("\n").filter(Boolean).every(l => JSON.parse(l).exit === 0) ? 0 : 1)' "$OUT/steps.jsonl"
   exit $?
 fi
@@ -188,18 +202,30 @@ cp "$WT/$IN_REL/lanes.json" "$RESULTS/lanes.json"
 echo "[test-phase] integration $SHA ($BRANCH, $(($(date +%s) - T0)) s): fingerprints $FP, acceptance $ACCEPT"
 node -e 'for (const l of JSON.parse(process.argv[1])) console.log(`  ${l.merged ? "merged  " : "CONFLICT"} ${l.branch} ${l.head.slice(0, 8)}: ${l.changed.length} files, fingerprints ${l.fingerprintLevels.join(",") || "none"}`)' "$LANES"
 if [ "$DRY" = 1 ]; then
-  echo "[test-phase] dry run: would run sh tools/remote/run.sh $WT ... -- sh $IN_REL/tooling/tools/qa/test-phase.sh --inner $FP $ACCEPT $JOBS $SHA"
+  echo "[test-phase] dry run: would run two one-slot jobs: --inner suite 2 | --inner sim $FP $ACCEPT $JOBS"
   ls -la "$WT/$IN_REL/patches" | tail -n +2
   exit 0
 fi
-sh "$WT/tools/remote/run.sh" "$WT" --pull "$OUT_REL" --env NODE_OPTIONS=--max-old-space-size=4096 --env QA_ACCEPT_REVISION="$SHA" \
-  -- bash tools/remote/timing-isolated.sh --whole-run sh "$IN_REL/tooling/tools/qa/test-phase.sh" --inner "$FP" "$ACCEPT" "$JOBS" "$SHA"
-RC=$?
-cp -R "$WT/$OUT_REL/." "$RESULTS/" 2>/dev/null
-if [ -f "$RESULTS/result.json" ]; then
-  (cd "$WT" && node --import tsx/esm "$REPO/tools/qa/test-phase/report.ts" summary "$RESULTS" "$RESULTS" "$WT")
-else
-  echo "[test-phase] no result.json pulled (remote exit $RC)"
-fi
-echo "[test-phase] done exit=$RC in $(($(date +%s) - T0)) s; report $RESULTS/summary.md"
+# Two one-slot jobs side by side instead of one job holding both slots (which waited ~63 min for the second slot on
+# 12-13): the suite (2 Vitest workers, then architecture) and the simulation part (fingerprints, attribution, sharded
+# acceptance). Each takes the next free slot in the runner FIFO; a lane job in the other slot only slows them down.
+remote() { # remote <part> <args...>
+  part=$1; shift
+  sh "$WT/tools/remote/run.sh" "$WT" --pull "$OUT_REL/$part" --env NODE_OPTIONS=--max-old-space-size=4096 --env QA_ACCEPT_REVISION="$SHA" \
+    ${TEST_PHASE_ACCEPT_SLOTS:+--env TEST_PHASE_ACCEPT_SLOTS=$TEST_PHASE_ACCEPT_SLOTS} ${TEST_PHASE_SKIP:+--env TEST_PHASE_SKIP=$TEST_PHASE_SKIP} \
+    -- sh "$IN_REL/tooling/tools/qa/test-phase.sh" --inner "$part" "$@" > "$RESULTS/remote-$part.log" 2>&1
+}
+remote suite "${TEST_PHASE_SUITE_WORKERS:-2}" & SUITE_PID=$!
+sleep 20   # let the suite job win the sync lock; the second sync is then a no-op rsync
+remote sim "$FP" "$ACCEPT" "$JOBS" & SIM_PID=$!
+echo "[test-phase] remote jobs running: suite (log $RESULTS/remote-suite.log), sim (log $RESULTS/remote-sim.log)"
+wait $SUITE_PID; RC_SUITE=$?
+wait $SIM_PID; RC_SIM=$?
+grep -h '^\[remote\] done' "$RESULTS/remote-suite.log" "$RESULTS/remote-sim.log"
+for part in suite sim; do cp -R "$WT/$OUT_REL/$part/." "$RESULTS/" 2>/dev/null; done
+cat "$WT/$OUT_REL/suite/steps.jsonl" "$WT/$OUT_REL/sim/steps.jsonl" > "$RESULTS/steps.jsonl" 2>/dev/null
+RC=$((RC_SUITE || RC_SIM))
+(cd "$WT" && node --import tsx/esm "$REPO/tools/qa/test-phase/report.ts" collect "$RESULTS" "$RESULTS" "$SHA" &&
+  node --import tsx/esm "$REPO/tools/qa/test-phase/report.ts" summary "$RESULTS" "$RESULTS" "$WT")
+echo "[test-phase] done exit=$RC (suite $RC_SUITE, sim $RC_SIM) in $(($(date +%s) - T0)) s; report $RESULTS/summary.md"
 exit "$RC"
