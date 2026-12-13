@@ -87,19 +87,41 @@ L10 code measured 0.91-1.07 across rounds; a profile pair of base and new L10 ra
 | L9 | 9000 | 580 | 718 | 1.24 | 452 | 533 | 1.18 | identical (15 hashes) |
 | L10 | 9000 | 2650 | 2834 | 1.07 | 1612 | 1698 | 1.05 | identical (15 hashes) |
 
+All alternating base/new pairs of the final code (rounds v7-v9 at f7296213/f42c058e; f42c058e only adds the L7
+catch-up reorder, its L7 trace is identical too), median and range per level:
+
+| Level | pairs | wall ratio median (min-max) | CPU ratio median (min-max) | base wall t/s median | new wall t/s median | hashes |
+| --- | --- | --- | --- | --- | --- | --- |
+| L1 | 1 | 1.16 (1.16-1.16) | 1.08 (1.08-1.08) | 844 | 975 | identical |
+| L2 | 1 | 1.22 (1.22-1.22) | 1.15 (1.15-1.15) | 602 | 732 | identical |
+| L3 | 1 | 1.20 (1.20-1.20) | 1.14 (1.14-1.14) | 606 | 730 | identical |
+| L4 | 5 | 1.03 (0.81-1.12) | 1.03 (0.89-1.12) | 384 | 405 | identical |
+| L5 | 5 | 1.08 (1.07-1.12) | 1.07 (1.05-1.11) | 897 | 975 | identical |
+| L6 | 1 | 1.13 (1.13-1.13) | 1.09 (1.09-1.09) | 1845 | 2081 | identical |
+| L7 | 4 | 1.30 (1.10-1.38) | 1.21 (1.03-1.31) | 340 | 450 | identical |
+| L8 | 3 | 1.58 (1.57-2.03) | 1.43 (1.41-1.77) | 292 | 471 | identical |
+| L9 | 3 | 1.24 (1.06-1.33) | 1.18 (1.03-1.24) | 580 | 710 | identical |
+| L10 | 1 | 1.07 (1.07-1.07) | 1.05 (1.05-1.05) | 2650 | 2834 | identical |
+
+L4 measured in parallel (base and new started together, same load, twice): 317 -> 337 and 324 -> 347 t/s wall
+(1.06-1.07), 247 -> 251 and 249 -> 262 CPU t/s. So L4 gained only ~5%: its remaining time is a long tail (allies
+rescanning all infected every tick while they have no target, contact commits, separation, sight lines, A*), see
+below.
+
 Earlier rounds of the same harness (same base, earlier lane states) also gave identical traces on every level run:
-v3 (at 8b3572cc) and v5 (at bc41e40d) all ten levels, v4 (at 3f6bb88b) L3, L4, L5, L7, L8, L10. Round-to-round ratios for the target
-levels: L8 1.42-1.56 (lazy rehydration is the big step), L7 1.01 -> 1.20-1.27 once corpseDetour stopped scanning the
-whole store, L5 1.00 -> 1.15-1.27 (same step: its survivors follow too), L4 1.07-1.23, L9 1.06-1.10, L10 unchanged.
+v3 (at 8b3572cc) and v5 (at bc41e40d) all ten levels, v4 (at 3f6bb88b) L3, L4, L5, L7, L8, L10.
 
 Unit tests (`tests/engine/sim-speed-equivalence.test.ts`): `solidLargeCorpse` equals the old function for every
 archetype/health/enclosure/world/hook combination and asks a lifecycle hook exactly as before; interleaved A\*
 searches (random budgets, evictions, checkpoint copies, snapshot restores, live blocker edits, `escapeCell`) park,
 checkpoint and route exactly like the same searches alone on their own grid (also passes on the pre-change code);
-`CellTable` and `CellSlots` answer like a `Map` across growth and clear. `nav-frontier`, `navigation`, `core`
-(SpatialHash) pass. `npx tsc --noEmit -p .` clean; eslint and prettier clean on the changed files.
+`CellTable` and `CellSlots` answer like a `Map` across growth and clear; the corpse-candidate and weapon-pickup lists
+equal a store scan through spawns, deaths, settles, releases and removals; `rayBox` equals the old function on 20k
+rays; `Destruction.trace` with the reach cull returns the same hit as the full trace on 3000 rays in L3. The walk-grid
+hashes of all ten levels are identical before and after the `bakeWalkGrid` change. `nav-frontier`, `navigation`
+(walk-grid cases), `core` (SpatialHash), `shared-correctness`, `ally-recovery-data` pass. `npx tsc --noEmit -p .` clean; eslint and prettier clean on the changed files.
 
-Remote proof (one bundled `tools/remote/run.sh` job at f7296213, `docs/reports/g-sim-speed-2/remote/run.sh`): all-level,
+Remote proof (one bundled `tools/remote/run.sh` job of the lane HEAD at sync time, f42c058e or a later docs commit, `docs/reports/g-sim-speed-2/remote/run.sh`): all-level,
 all-tier fingerprints against `tests/fixtures/sim-fingerprint/base.json`, the QA-bot battery
 (`tools/headless/cli.ts run --levels all --jobs 2`, ticks and ticks/s vs `docs/reports/g-headless-game/bots-after-perf.json`)
 and the `test:changed` run-now files plus `navigation`, `combat`, `npcs` (41 files).
@@ -115,6 +137,13 @@ REMOTE_STATUS
   appears or moves; it could use the same corpse candidate list and a blocker edit instead of a new grid.
 - `StaticSolids.solids` loops every barrier per contact test (L4); a barrier bucket index would need the visit order
   kept (the shared `contact` record is last-write-wins).
+- L4 allies (`allyRescan`, 3.5% of L4 after this lane): an ally without a target rescans every infected every tick
+  (the 15/6-tick cadence only applies while it has one). A per-tick "nearest candidates" index would need the active
+  order kept for score ties.
+- The runner runs the sim through tsx, which compiles with `keepNames`: every named closure created per tick (e.g. the
+  ten filters `allyFilters` builds per ally) also calls `__name` (`Object.defineProperty`), ~1.5% of L4 in a tsx
+  profile; the browser build has no such cost. Hoisting those closures, or running the headless tools through a
+  loader without `keepNames`, would remove it.
 - `NavGrid.visible` allocates a Set and a closure per multi-bucket segment (L4 2.5% in `collect`); NavGrid.ts is at
   its size limit, so this needs the segment walk moved out first.
 
