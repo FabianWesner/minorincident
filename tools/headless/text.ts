@@ -175,7 +175,13 @@ export function formatObservation(o: Observation & { ran?: number; stoppedBy?: s
       `Story: ${o.story.id}${o.story.lockInput ? ' (input held by the script)' : ''}${o.story.caption ? ` "${o.story.caption}"` : ''}`,
     );
   if (o.prompt) lines.push(`Prompt: ${o.prompt.label} (${Math.round(o.prompt.progress * 100)}%)`);
-  lines.push(`Near (${o.counts.enemies} enemies, ${o.counts.allies} allies within radius):`);
+  if (o.open)
+    lines.push(
+      `Open: ${Object.entries(o.open)
+        .map(([dir, m]) => `${dir} ${m}`)
+        .join(' ')} (m to a wall)`,
+    );
+  lines.push(`Near (${o.counts.enemies} enemies, ${o.counts.allies} allies in view):`);
   // Threats first, then the rest by distance (the observation itself is nearest first).
   const listed = [...o.actors.filter(a => a.role === 'enemy'), ...o.actors.filter(a => a.role !== 'enemy')].slice(0, nearby);
   for (const a of listed)

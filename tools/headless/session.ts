@@ -126,7 +126,7 @@ export class HeadlessGame {
   }
   observe(): Observation {
     const world = this.requireWorld();
-    return observe(world, this.events.drain(), this.observeOptions);
+    return observe(world, this.events.drain(), { zoom: this.zoom, ...this.observeOptions });
   }
   /** One browser tick: spawn frustum, the input frame, the sim update and the respawn input release. */
   private tick(frame: (world: SimWorld) => InputFrame, scheme: 'keyboard' | 'mouse-keyboard'): void {

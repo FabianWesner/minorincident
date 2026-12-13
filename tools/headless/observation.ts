@@ -10,6 +10,7 @@ import { storyShot } from '../../src/sim/missions/story';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { action } from '../../src/data/actions/catalog';
 import { bearingOf, compassOf, type Compass } from './controls';
+import { openDistances, seen, type VisibilityFilter } from './surroundings';
 
 export interface ActorView {
   id: number;
@@ -82,6 +83,8 @@ export interface Observation {
   actors: ActorView[];
   /** Counts within the radius (all of them, not only the listed ones). */
   counts: { enemies: number; allies: number };
+  /** Metres the courier can run in each compass direction before a wall, fence, obstacle or the level edge (max 20). */
+  open: Record<Compass, number> | null;
   stats: { kills: number; deaths: number; damage: number };
   /** What happened since the previous observation. */
   events: CompactEvent[];
@@ -143,6 +146,10 @@ export function weaponsOf(world: SimWorld): WeaponView[] {
 export interface ObserveOptions {
   radius?: number;
   maxActors?: number;
+  /** Which actors are listed: `screen` (default, inside the camera view), `sight` (on screen and no wall between) or `all`. */
+  filter?: VisibilityFilter;
+  /** Camera zoom for the `screen`/`sight` filters (1 = default, 1.5 = close). */
+  zoom?: number;
 }
 
 type Mission = NonNullable<SimWorld['systems']['missions']>;
@@ -173,12 +180,14 @@ function objectiveOf(mission: Mission | null, p: { x: number; z: number } | unde
   };
 }
 
-/** Live actors within `radius` of the courier, nearest first, plus enemy/ally counts. */
+/** Live actors within `radius` of the courier that pass the visibility filter, nearest first, plus enemy/ally counts. */
 function actorsNear(
   world: SimWorld,
-  p: { x: number; z: number },
+  p: { x: number; y: number; z: number },
   radius: number,
   maxActors: number,
+  filter: VisibilityFilter,
+  zoom: number,
 ): Pick<Observation, 'actors' | 'counts'> {
   const actors: ActorView[] = [];
   let enemies = 0,
@@ -189,7 +198,7 @@ function actorsNear(
     const dx = e.transform.x - p.x,
       dz = e.transform.z - p.z,
       d = Math.hypot(dx, dz);
-    if (d > radius) continue;
+    if (d > radius || !seen(world, p, e, filter, zoom)) continue;
     if (role === 'enemy') enemies++;
     else if (role === 'ally' || role === 'companion' || role === 'civilian') allies++;
     const state = stateOf(e),
@@ -266,7 +275,10 @@ export function observe(world: SimWorld, events: CompactEvent[] = [], options: O
     story: storyOf(world),
     prompt: device && activeId != null ? { id: activeId, label: device.hint || device.label, progress: round(device.progress, 2) } : null,
     player: playerOf(world),
-    ...(p ? actorsNear(world, p, options.radius ?? 40, options.maxActors ?? 24) : { actors: [], counts: { enemies: 0, allies: 0 } }),
+    ...(p
+      ? actorsNear(world, p, options.radius ?? 40, options.maxActors ?? 24, options.filter ?? 'screen', options.zoom ?? 1)
+      : { actors: [], counts: { enemies: 0, allies: 0 } }),
+    open: p ? openDistances(world, p) : null,
     stats: mission
       ? { kills: mission.state.stats.kills, deaths: mission.state.stats.deaths, damage: Math.round(mission.state.stats.damage) }
       : { kills: 0, deaths: 0, damage: 0 },

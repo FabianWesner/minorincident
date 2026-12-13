@@ -33,7 +33,7 @@ export type Request =
   | { cmd: 'restore'; snapshot: Snapshot | string }
   | { cmd: 'save' }
   | { cmd: 'speed' }
-  | { cmd: 'config'; radius?: number; maxActors?: number; frustum?: boolean; zoom?: number }
+  | { cmd: 'config'; radius?: number; maxActors?: number; filter?: 'all' | 'screen' | 'sight'; frustum?: boolean; zoom?: number }
   | { cmd: 'quit' };
 export type Response = ({ ok: true } & Record<string, unknown>) | { ok: false; error: string };
 
@@ -110,12 +110,17 @@ export async function handle(game: HeadlessGame, raw: unknown): Promise<Response
       case 'config':
         if (request.radius !== undefined) game.observeOptions.radius = request.radius;
         if (request.maxActors !== undefined) game.observeOptions.maxActors = request.maxActors;
+        if (request.filter !== undefined) {
+          if (!['all', 'screen', 'sight'].includes(request.filter)) throw new TypeError('filter must be all, screen or sight');
+          game.observeOptions.filter = request.filter;
+        }
         if (request.frustum !== undefined) game.frustum = request.frustum;
         if (request.zoom !== undefined) game.zoom = request.zoom;
         return {
           ok: true,
           radius: game.observeOptions.radius ?? 40,
           maxActors: game.observeOptions.maxActors ?? 24,
+          filter: game.observeOptions.filter ?? 'screen',
           frustum: game.frustum,
           zoom: game.zoom,
         };

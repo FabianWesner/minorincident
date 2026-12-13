@@ -219,6 +219,7 @@ describe('typed commands', () => {
         { id: 40, role: 'enemy', type: 'infected.walker', x: 2, z: 0, d: 2, dir: 'E', bearing: 90, hp: 30, max: 30, state: 'chase' },
       ],
       counts: { enemies: 1, allies: 0 },
+      open: { N: 20, NE: 3.5, E: 0.5, SE: 20, S: 20, SW: 20, W: 20, NW: 12 },
       stats: { kills: 1, deaths: 0, damage: 20 },
       events: [{ t: 590, e: 'player.damaged', amount: 10 }],
       done: null,
@@ -230,5 +231,6 @@ describe('typed commands', () => {
     expect(text).toContain('weapon.bat (key 2)');
     expect(text).toContain('#40 enemy infected.walker 2 m E hp 30/30 chase');
     expect(text).toContain('player.damaged amount=10');
+    expect(text).toContain('Open: N 20 NE 3.5 E 0.5');
   });
 });

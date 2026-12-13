@@ -4,6 +4,7 @@
 import { afterAll, describe, expect, test } from 'vitest';
 import { HeadlessGame } from '../../tools/headless/session';
 import { handle } from '../../tools/headless/protocol';
+import { stateHash } from '../../src/sim/world/stateHash';
 
 const game = new HeadlessGame();
 afterAll(() => game.dispose());
@@ -101,5 +102,29 @@ describe('start anywhere', () => {
     } finally {
       g.dispose();
     }
+  });
+});
+
+describe('player-faithful observation', () => {
+  test('visibility filters and wall distances only read the world', async () => {
+    const play = async (filter: 'all' | 'screen' | 'sight') => {
+      const g = new HeadlessGame();
+      g.observeOptions.filter = filter;
+      try {
+        let o = await g.load({ level: 'L1', seed: 2 });
+        for (let i = 0; i < 6; i++) o = g.step(o.objective?.target ? { routeTo: o.objective.target } : {}, 40);
+        return { o, hash: stateHash(g.world!.getState()) };
+      } finally {
+        g.dispose();
+      }
+    };
+    const all = await play('all'),
+      sight = await play('sight');
+    expect(sight.hash).toBe(all.hash);
+    expect(sight.o.actors.length).toBeLessThanOrEqual(all.o.actors.length);
+    expect(sight.o.actors.every(a => all.o.actors.some(b => b.id === a.id))).toBe(true);
+    const open = all.o.open!;
+    expect(Object.keys(open)).toEqual(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
+    expect(Object.values(open).every(m => m >= 0 && m <= 20)).toBe(true);
   });
 });
