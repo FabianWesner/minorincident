@@ -2,7 +2,7 @@
 // newer cells). The parked frontier must equal a full copy, and interleaved searches must find the same routes as solo ones.
 import { expect, test } from 'vitest';
 import { NavGrid } from '../../src/sim/nav/NavGrid';
-import { PathSearch, snapshotPathSearch } from '../../src/sim/nav/SearchState';
+import { PathSearch, snapshotPathSearch, parkFrontier, frontierChecks, type Frontier } from '../../src/sim/nav/SearchState';
 
 const walls = [
   { x: 0, y: 0.7, z: -4, halfX: 0.3, halfY: 1, halfZ: 12 },
@@ -40,4 +40,37 @@ test('an evicted, rehydrated frontier parks exactly like a full copy and routes 
     while (state === 'partial') state = solo.search(s, job.from, job.to, 7, path);
     expect(job.path).toEqual(path);
   }
+});
+
+test('a prefix that changed while resident throws under test checks and parks an unresumable empty frontier in production', () => {
+  const prefix = new PathSearch();
+  prefix.cells.push(1, 2, 3);
+  prefix.parents.push(-1, 1, 2);
+  prefix.costs.push(0, 1, 2);
+  prefix.states.push(2, 2, 1);
+  const w: Frontier = {
+    heap: [3],
+    cells: [4],
+    parent: new Int32Array(8),
+    cost: new Float64Array(8),
+    open: new Uint8Array(8),
+    seen: new Uint32Array(8),
+    index: new Int32Array(8),
+    dirty: [],
+    prefix,
+    slots: null,
+  };
+  const saved = new PathSearch();
+  saved.revision = 5;
+  saved.cells.push(9);
+  expect(frontierChecks.strict).toBe(true);
+  // The session was rehydrated from a 2-cell prefix; the prefix now holds 3.
+  expect(() => parkFrontier(saved, w, 2)).toThrow(/rehydrated prefix changed/);
+  frontierChecks.strict = false;
+  try {
+    parkFrontier(saved, w, 2);
+  } finally {
+    frontierChecks.strict = true;
+  }
+  expect(snapshotPathSearch(saved)).toMatchObject({ revision: -1, size: 0, heap: [], cells: [], parents: [], costs: [], states: [] });
 });

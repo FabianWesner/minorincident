@@ -21,6 +21,9 @@ export class PathSearch {
   slots: CellSlots | null = null;
 }
 
+/** Invariant checks the tests turn on (tests/setup/strict-invariants.ts); production falls back instead of throwing. */
+export const frontierChecks = { strict: false };
+
 /** Empties the frontier (heap and cell arrays) of `s`. */
 export function clearPathSearch(s: PathSearch): void {
   s.heap.length = s.cells.length = s.parents.length = s.costs.length = s.states.length = 0;
@@ -128,8 +131,15 @@ export interface Frontier {
  */
 export function parkFrontier(saved: PathSearch, w: Frontier, offset: number): void {
   const prefix = w.prefix;
-  if (offset > 0 && (!prefix || prefix.cells.length !== offset))
-    throw new Error('NavGrid frontier: the rehydrated prefix changed while resident');
+  if (offset > 0 && (!prefix || prefix.cells.length !== offset)) {
+    if (frontierChecks.strict) throw new Error('NavGrid frontier: the rehydrated prefix changed while resident');
+    // Production: the session's prefix positions can no longer be trusted, so nothing of it is kept. The search parks
+    // empty under an unresumable revision and its next request starts afresh (the eager full-copy semantics from zero).
+    clearPathSearch(saved);
+    saved.size = 0;
+    saved.revision = -1;
+    return;
+  }
   if (saved !== prefix) {
     clearPathSearch(saved);
     const slots = offset || saved.slots ? (saved.slots ??= new CellSlots()) : null;
