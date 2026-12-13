@@ -119,25 +119,13 @@ export function stemOf(file: string): string | undefined {
 export const namesStem = (source: string, stem: string): boolean =>
   new RegExp(`['"\`/]${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[.'"\`/]`).test(source);
 
-export function planTests(input: PlanInput): Plan {
-  const budget = input.budgetSeconds ?? 120,
-    cap = input.maxTestsPerChange ?? 12,
-    fallback = input.defaultSeconds ?? 5;
-  const graph = withoutCompositionRoots(input.graph);
-  const tests = [...input.testProjects.keys()].filter(file => input.testProjects.get(file) !== 'none');
-  const seconds = (file: string) => input.timings[file] ?? fallback;
-  // file -> reason and priority (0 changed test, 1 name match, 2 direct importer / level folder, n = import chain length).
-  const picks = new Map<string, { reason: string; priority: number }>();
-  const notes: string[] = [];
-  const pick = (file: string, reason: string, priority: number) => {
-    const prior = picks.get(file);
-    if (!prior || prior.priority > priority) picks.set(file, { reason, priority });
-  };
-  let fullSuite = { needed: false, reason: 'no suite-wide file changed and no broad change exceeded the cap' };
+type Pick = { reason: string; priority: number };
+type Selection = { picks: Map<string, Pick>; fullSuite: { needed: boolean; reason: string } };
+type Context = { input: PlanInput; graph: Graph; tests: string[]; cap: number; seconds: (file: string) => number };
 
-  // Non-code files stand for the code files that name them.
+/** Changed files plus, for data/asset files, the code files that name them (label says why). */
+function effectiveChanges(input: PlanInput): Map<string, string> {
   const effective = new Map<string, string>();
-  const fingerprintLevels = () => fingerprintReach(input.graph, [...effective.keys()], input.levels);
   for (const file of input.changed) {
     if (isCode(file) || file.endsWith('.json')) effective.set(file, file);
     if (isCode(file)) continue;
@@ -146,75 +134,70 @@ export function planTests(input: PlanInput): Plan {
     for (const [code, source] of input.sources)
       if (isCode(code) && !isTest(code) && namesStem(source, stem)) effective.set(code, `${code} (names ${stem} of ${file})`);
   }
+  return effective;
+}
 
-  for (const file of input.changed) {
-    if (suiteWide.some(pattern => pattern.test(file))) fullSuite = { needed: true, reason: `${file} affects every test` };
-  }
-  for (const [file, label] of effective) {
-    if (isTest(file) && input.testProjects.has(file)) {
-      pick(file, 'changed test file', 0);
-      continue;
-    }
-    const level = levelOf(file);
-    if (level) {
-      const levelTests = tests
-        .filter(
-          test => test.startsWith(`tests/levels/${level}/`) || levelsNamed(input.sources.get(test) ?? '', input.levels).includes(level),
-        )
-        .map(test => ({ test, named: levelsNamed(input.sources.get(test) ?? '', input.levels).length || 1 }))
-        // Most specific first: the level's own folder, then tests naming fewest levels, then cheapest.
-        .sort(
-          (a, b) =>
-            Number(!a.test.startsWith('tests/levels/')) - Number(!b.test.startsWith('tests/levels/')) ||
-            a.named - b.named ||
-            seconds(a.test) - seconds(b.test),
-        );
-      const kept = levelTests.slice(0, cap);
-      for (const { test, named } of kept)
-        pick(
-          test,
-          test.startsWith(`tests/levels/${level}/`)
-            ? `level folder of ${label}`
-            : `names '${level}' (${named} level${named > 1 ? 's' : ''}) for ${label}`,
-          test.startsWith(`tests/levels/${level}/`) ? 2 : 2 + named,
-        );
-      if (levelTests.length > cap) {
-        fullSuite = { needed: true, reason: `${label}: ${levelTests.length} tests load ${level}, ${cap} most specific run now` };
-      }
-    }
-    const target = new Set([file]);
-    const reached = tests
-      .map(test => ({ test, chain: importChain(graph, test, target) }))
-      .filter((row): row is { test: string; chain: string[] } => !!row.chain && row.test !== file)
-      .sort(
-        (a, b) =>
-          Number(!nameMatches(a.test, file)) - Number(!nameMatches(b.test, file)) ||
-          a.chain.length - b.chain.length ||
-          seconds(a.test) - seconds(b.test),
-      );
-    if (!reached.length) continue;
-    // Always the direct importers and name matches; then whole distance tiers while they fit the cap.
-    const kept = reached.filter(row => row.chain.length <= 2 || nameMatches(row.test, file));
-    for (const depth of [...new Set(reached.map(row => row.chain.length))].sort((a, b) => a - b)) {
-      const tier = reached.filter(row => row.chain.length === depth && !kept.includes(row));
-      if (kept.length + tier.length > cap) break;
-      kept.push(...tier);
-    }
-    for (const row of kept)
-      pick(
-        row.test,
-        `imports ${label}${row.chain.length > 2 ? ` via ${row.chain.slice(1, -1).join(' → ')}` : ''}${nameMatches(row.test, file) ? ' (name match)' : ''}`,
-        nameMatches(row.test, file) ? 1 : row.chain.length,
-      );
-    if (kept.length < reached.length) {
-      fullSuite = { needed: true, reason: `${label} is imported by ${reached.length} tests; the ${kept.length} nearest run now` };
-    }
-  }
+const pick = (selection: Selection, file: string, reason: string, priority: number) => {
+  const prior = selection.picks.get(file);
+  if (!prior || prior.priority > priority) selection.picks.set(file, { reason, priority });
+};
 
-  // Budget: most relevant first (then cheapest) within the time budget; batch/nightly projects and the overflow go to the
-  // TEST phase.
+/** Level code: tests in tests/levels/LN first, then tests naming the fewest levels, within the cap. */
+function selectLevelTests(ctx: Context, selection: Selection, level: string, label: string) {
+  const named = (test: string) => levelsNamed(ctx.input.sources.get(test) ?? '', ctx.input.levels);
+  const own = (test: string) => test.startsWith(`tests/levels/${level}/`);
+  const levelTests = ctx.tests
+    .filter(test => own(test) || named(test).includes(level))
+    .map(test => ({ test, count: named(test).length || 1 }))
+    .sort((a, b) => Number(!own(a.test)) - Number(!own(b.test)) || a.count - b.count || ctx.seconds(a.test) - ctx.seconds(b.test));
+  for (const { test, count } of levelTests.slice(0, ctx.cap))
+    pick(
+      selection,
+      test,
+      own(test) ? `level folder of ${label}` : `names '${level}' (${count} level${count > 1 ? 's' : ''}) for ${label}`,
+      own(test) ? 2 : 2 + count,
+    );
+  if (levelTests.length > ctx.cap)
+    selection.fullSuite = { needed: true, reason: `${label}: ${levelTests.length} tests load ${level}, ${ctx.cap} most specific run now` };
+}
+
+/** Importers: always the direct ones and name matches, then whole distance tiers while they fit the cap. */
+function selectImporters(ctx: Context, selection: Selection, file: string, label: string) {
+  const target = new Set([file]);
+  const reached = ctx.tests
+    .map(test => ({ test, chain: importChain(ctx.graph, test, target) }))
+    .filter((row): row is { test: string; chain: string[] } => !!row.chain && row.test !== file)
+    .sort(
+      (a, b) =>
+        Number(!nameMatches(a.test, file)) - Number(!nameMatches(b.test, file)) ||
+        a.chain.length - b.chain.length ||
+        ctx.seconds(a.test) - ctx.seconds(b.test),
+    );
+  const kept = reached.filter(row => row.chain.length <= 2 || nameMatches(row.test, file));
+  for (const depth of [...new Set(reached.map(row => row.chain.length))].sort((a, b) => a - b)) {
+    const tier = reached.filter(row => row.chain.length === depth && !kept.includes(row));
+    if (kept.length + tier.length > ctx.cap) break;
+    kept.push(...tier);
+  }
+  for (const row of kept) {
+    const via = row.chain.length > 2 ? ` via ${row.chain.slice(1, -1).join(' → ')}` : '';
+    const match = nameMatches(row.test, file);
+    pick(selection, row.test, `imports ${label}${via}${match ? ' (name match)' : ''}`, match ? 1 : row.chain.length);
+  }
+  if (kept.length < reached.length)
+    selection.fullSuite = { needed: true, reason: `${label} is imported by ${reached.length} tests; the ${kept.length} nearest run now` };
+}
+
+/** Most relevant first (then cheapest) within the budget; batch/nightly/architecture projects and the overflow wait. */
+function applyBudget(ctx: Context, picks: Map<string, Pick>, budget: number): { run: TestChoice[]; deferred: TestChoice[] } {
   const chosen = [...picks]
-    .map(([file, { reason, priority }]) => ({ file, reason, priority, project: input.testProjects.get(file)!, seconds: seconds(file) }))
+    .map(([file, { reason, priority }]) => ({
+      file,
+      reason,
+      priority,
+      project: ctx.input.testProjects.get(file)!,
+      seconds: ctx.seconds(file),
+    }))
     .sort((a, b) => a.priority - b.priority || a.seconds - b.seconds || a.file.localeCompare(b.file));
   const run: TestChoice[] = [],
     deferred: TestChoice[] = [];
@@ -229,9 +212,35 @@ export function planTests(input: PlanInput): Plan {
       spent += choice.seconds;
     }
   }
-  if (input.changed.some(file => file.startsWith('tests/shared/architecture/'))) notes.push('architecture guard files changed');
-  const reach = fingerprintLevels();
+  return { run, deferred };
+}
 
+export function planTests(input: PlanInput): Plan {
+  const ctx: Context = {
+    input,
+    graph: withoutCompositionRoots(input.graph),
+    tests: [...input.testProjects.keys()].filter(file => input.testProjects.get(file) !== 'none'),
+    cap: input.maxTestsPerChange ?? 12,
+    seconds: (file: string) => input.timings[file] ?? input.defaultSeconds ?? 5,
+  };
+  const selection: Selection = {
+    picks: new Map(),
+    fullSuite: { needed: false, reason: 'no suite-wide file changed and no broad change exceeded the cap' },
+  };
+  for (const file of input.changed)
+    if (suiteWide.some(pattern => pattern.test(file))) selection.fullSuite = { needed: true, reason: `${file} affects every test` };
+  const effective = effectiveChanges(input);
+  for (const [file, label] of effective) {
+    if (isTest(file) && input.testProjects.has(file)) {
+      pick(selection, file, 'changed test file', 0);
+      continue;
+    }
+    const level = levelOf(file);
+    if (level) selectLevelTests(ctx, selection, level, label);
+    selectImporters(ctx, selection, file, label);
+  }
+  const { run, deferred } = applyBudget(ctx, selection.picks, input.budgetSeconds ?? 120);
+  const reach = fingerprintReach(input.graph, [...effective.keys()], input.levels);
   return {
     base: input.base,
     changed: input.changed,
@@ -240,10 +249,10 @@ export function planTests(input: PlanInput): Plan {
     architecture: input.importLinesChanged
       ? { needed: true, reason: 'an import/export-from line changed (architecture guards read the import graph)' }
       : { needed: false, reason: 'no import line changed' },
-    fullSuite,
+    fullSuite: selection.fullSuite,
     fingerprintLevels: reach,
     acceptanceCandidates: reach.map(row => row.level),
-    notes,
+    notes: input.changed.some(file => file.startsWith('tests/shared/architecture/')) ? ['architecture guard files changed'] : [],
   };
 }
 
