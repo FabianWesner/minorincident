@@ -541,6 +541,27 @@ function stallCharge(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): bool
       editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
       return true;
     }
+    // g-l8-uat (set run: a courier in the pocket behind the yard block took no damage in 83 s; the 1.2 m bull cannot fit
+    // round it): an unreachable courier within 10 m gets a rearing stomp whose shock ring reaches her across the block.
+    const gap = dist(e.transform, p.transform);
+    if (
+      arena.id === 'elephant' &&
+      gap <= 10 &&
+      w.solids.sweep(
+        e,
+        { x: (p.transform.x - e.transform.x) / (gap || 1), z: (p.transform.z - e.transform.z) / (gap || 1) },
+        gap,
+        e.combat!.radius,
+        false,
+        false,
+      ) +
+        2 <
+        gap
+    ) {
+      start(arenas, e, 'elephant.stomp', 60, 0, gap + 1);
+      editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
+      return true;
+    }
     start(
       arenas,
       e,

@@ -510,7 +510,8 @@ export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stu
   const w = arenas.w,
     a = e.infected!.specialAttack!,
     p = w.entities.get(1)!;
-  if (a.hitIds.includes(1) || !w.systems.combat!.query.visible(e.transform, p.transform)) return;
+  // The elephant's stomp is a ground shock ring: cover between them does not stop it (g-l8-uat); every other blow needs a line.
+  if (a.hitIds.includes(1) || (a.move !== 'elephant.stomp' && !w.systems.combat!.query.visible(e.transform, p.transform))) return;
   if (arenas.state.find(s => s.id === 'elephant')?.openingAttack === a.attackId) return;
   a.hitIds.push(1);
   // L8-11 (PO: 'the player must have a fair chance'): the herd runs one stampede abreast at 0.95 m spacing, so two or three
