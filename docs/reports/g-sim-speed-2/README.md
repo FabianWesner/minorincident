@@ -136,7 +136,10 @@ checkpoint and route exactly like the same searches alone on their own grid (als
 equal a store scan through spawns, deaths, settles, releases and removals; `rayBox` equals the old function on 20k
 rays; `Destruction.trace` with the reach cull returns the same hit as the full trace on 3000 rays in L3. The walk-grid
 hashes of all ten levels are identical before and after the `bakeWalkGrid` change. `nav-frontier`, `navigation`
-(walk-grid cases), `core` (SpatialHash), `shared-correctness`, `ally-recovery-data` pass. `npx tsc --noEmit -p .` clean; eslint and prettier clean on the changed files.
+(walk-grid cases), `core` (SpatialHash), `shared-correctness`, `ally-recovery-data` pass. Locally (Mac, 1 worker, 64 s) the
+`test:changed` run-now files plus `navigation`, `combat`, `npcs` (41 files, `remote/runnow.txt`): 226 passed, 2 failed,
+both ENOENT on GLB assets this `--no-assets` worktree does not check out (`render-contracts` flamingo atlas,
+`layout-source-hash` river terrain); no render, asset or layout file changed. `npx tsc --noEmit -p .` clean; eslint and prettier clean on the changed files.
 
 Remote proof (one bundled `tools/remote/run.sh` job of the lane HEAD at sync time, f42c058e or a later docs commit, `docs/reports/g-sim-speed-2/remote/run.sh`): all-level,
 all-tier fingerprints against `tests/fixtures/sim-fingerprint/base.json`, the QA-bot battery
