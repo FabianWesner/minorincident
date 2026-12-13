@@ -22,7 +22,8 @@ that decides gameplay is the production code, called the way the browser calls i
 | HUD tracker line (`objectiveView`), prompt (`interactables.activeId`), story beat (`storyShot`)   | the same functions feed the observation                                                                                                  |
 | Resume save (`mission.saveResume` / `loadResume`), stored save text (`decodeSave` / `encodeSave`) | `snapshot` / `restore`, `--save <file>`, `save`                                                                                          |
 
-No gameplay was forked and no production file changed: the coupling the brief worried about does not exist on the sim
+No gameplay was forked, and the first step changed no production file (the later sim-speed step changes production
+hot paths, behaviour-identical, see below): the coupling the brief worried about does not exist on the sim
 side. The world already runs in Node (the native acceptance and fingerprints use it); the only per-tick render input is
 the spawn frustum, which the sim takes as plain numbers (`SpawnDirector.setFrustum`) and which the QA tools already
 compute without a renderer. The lane therefore adds a front door, not a seam.
