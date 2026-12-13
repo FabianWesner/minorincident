@@ -54,20 +54,24 @@ export function installApproachOrders(world: SimWorld): void {
     for (const actor of ai.active) {
       const b = actor.infected!;
       const breach = state?.director.alphaJobs.find(job => job.alphaId === actor.id)?.breach;
+      // perf: each actor-state read once, in the order the order literal first read them (they upgrade old saves once).
+      const leg = breachLeg(actor),
+        clearing = clearingStreet(actor),
+        army = armyApproach(actor);
       ai.setAuthoredOrder(actor.id, {
         point: b.scripted ?? actor.transform,
-        ...(breachLeg(actor) ? { leg: breachLeg(actor) } : {}),
-        paceMs: clearingStreet(actor)
+        ...(leg ? { leg } : {}),
+        paceMs: clearing
           ? (b.human?.runSpeed ?? Math.max(b.speed, 4.8))
-          : armyApproach(actor) && state?.phase === 'collapse'
+          : army && state?.phase === 'collapse'
             ? (b.human?.runSpeed ?? Math.max(b.speed, 3.4))
-            : breachLeg(actor) ? b.human?.runSpeed : undefined,
+            : leg ? b.human?.runSpeed : undefined,
         paceScale: state?.director.lines[2].brokeAt ? 1 : 0.85,
         arrivalM: breach && !state?.breaches?.[breach]?.openAt ? 0.1 : 0.6,
         goalRadiusM: actor.combat!.radius,
-        navigationRadiusM: armyApproach(actor) || breachLeg(actor) ? actor.combat!.radius : undefined,
+        navigationRadiusM: army || leg ? actor.combat!.radius : undefined,
         detourRadiusM: state?.phase === 'war' || state?.phase === 'collapse' ? 2.5 : 0,
-        hitPolicy: breachLeg(actor) ? 'keep-until-breach' : 'interrupt',
+        hitPolicy: leg ? 'keep-until-breach' : 'interrupt',
       });
     }
   });
