@@ -36,8 +36,43 @@ export interface FixtureReceipt {
   errors: string[];
   observations?: Record<string, unknown>;
 }
-export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: string, path: string): Promise<FixtureReceipt> {
-  const plan = levelQa(level).native.fixturePlan;
+/** The fixture task keys of a level, in plan order (sharded acceptance runs them as separate units). */
+export const fixtureKeys = (level: RunnerLevel): readonly string[] => levelQa(level).native.fixturePlan;
+
+/**
+ * One receipt from per-task part receipts, in plan order: the same checks, errors and observations a sequential
+ * `runFixtures` collects (each task only appends to them). Undefined when a part is missing.
+ */
+export function mergeFixtureParts(level: RunnerLevel, tier: Tier, parts: ReadonlyMap<string, FixtureReceipt>): FixtureReceipt | undefined {
+  const plan = fixtureKeys(level);
+  if (!plan.every(key => parts.has(key))) return undefined;
+  const first = parts.get(plan[0])!;
+  const merged: FixtureReceipt = {
+    version: 1,
+    level,
+    tier,
+    sourceHash: first.sourceHash,
+    fixtureHash: first.fixtureHash,
+    checks: [],
+    errors: [],
+  };
+  for (const key of plan) {
+    const part = parts.get(key)!;
+    merged.checks.push(...part.checks);
+    merged.errors.push(...part.errors);
+    if (part.observations) merged.observations = { ...merged.observations, ...part.observations };
+  }
+  return merged;
+}
+
+export async function runFixtures(
+  level: RunnerLevel,
+  tier: Tier,
+  sourceHash: string,
+  path: string,
+  keys?: readonly string[],
+): Promise<FixtureReceipt> {
+  const plan = keys ?? levelQa(level).native.fixturePlan;
   const result: FixtureReceipt = { version: 1, level, tier, sourceHash, fixtureHash: fixtureHash(), checks: [], errors: [] };
   const add = (id: string, clause: string, value: unknown, target: string, pass: boolean | undefined) =>
     result.checks.push({

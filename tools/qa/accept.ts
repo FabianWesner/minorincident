@@ -10,7 +10,7 @@ import { renderReport } from './threat/report';
 import { addSeedReceipts, probeLevel, provenance, type NativeReceipt, type Tier } from './accept/probe';
 import { buildLevelReport, isMachineRow, machineVerdict, writeIndexes } from './accept/report';
 import { atomicJson, reportRoot } from './accept/output';
-import { fixtureHash, runFixtures, type FixtureReceipt } from './accept/fixtures';
+import { fixtureHash, fixtureKeys, mergeFixtureParts, runFixtures, type FixtureReceipt } from './accept/fixtures';
 import { checkpointHash, checkpointProbe, type CheckpointReceipt } from './accept/checkpoints';
 import { browserHash, browserProbes } from './accept/browser';
 import { relabelTier } from './accept/tierLabel';
@@ -32,6 +32,8 @@ const { values } = parseArgs({
     // with --reuse --stage-cache that recomputes nothing and writes the reports. Parts: stages,native,fixtures,checkpoints,report.
     only: { type: 'string', default: 'all' },
     stages: { type: 'string' },
+    // With --only fixtures: run just these fixture tasks and write a part receipt (merged by the assembling run).
+    fixtures: { type: 'string' },
     'stage-cache': { type: 'boolean' },
   },
 });
@@ -178,6 +180,22 @@ for (const level of selected) {
   const fixtures: { path: string; receipt: FixtureReceipt }[] = [];
   for (const tier of part('fixtures') ? tiers : []) {
     const path = join(reportRoot, 'receipts', `${level}-${tier}-fixtures.json`);
+    const partPath = (key: string) => join(reportRoot, 'receipts', 'fixture-parts', `${level}-${tier}-${key}.json`);
+    if (values.fixtures) {
+      // A shard: these tasks only, written as part receipts; the assembling run merges them in plan order.
+      for (const key of values.fixtures.split(',').filter(key => fixtureKeys(level).includes(key))) {
+        const partial = await timed(`${level} ${tier}/fixture ${key}`, () => runFixtures(level, tier, sim.sourceHash, path, [key]));
+        atomicJson(partPath(key), partial);
+      }
+      continue;
+    }
+    const parts = new Map(
+      fixtureKeys(level)
+        .filter(key => values.reuse && existsSync(partPath(key)))
+        .map(key => [key, JSON.parse(readFileSync(partPath(key), 'utf8')) as FixtureReceipt] as const),
+    );
+    const merged = mergeFixtureParts(level, tier, parts);
+    if (merged && !existsSync(path)) atomicJson(path, merged);
     const saved = values.reuse && existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as FixtureReceipt) : null;
     const receipt =
       saved?.sourceHash === sim.sourceHash &&

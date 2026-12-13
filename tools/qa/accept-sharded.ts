@@ -10,7 +10,7 @@
  * Units and dependencies: tools/qa/accept/shards.ts.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { compareRoots, planShards, priorities, simulate, type Unit } from './accept/shards';
@@ -41,15 +41,18 @@ if (values.compare) {
 const { runnerLevels } = await import('../sim-runner/levels');
 const { stageJobIds } = await import('./threat/stageJobs');
 const { levelQa } = await import('./acceptance/levels/registry');
+const { fixtureKeys } = await import('./accept/fixtures');
 const levels = values.level === 'all' ? [...runnerLevels] : runnerLevels.filter(level => values.level?.split(',').includes(level));
 if (!levels.length) throw new Error('usage: accept-sharded.ts --level L1,L4|all [--slots N] [--root dir] [--plan] [--record]');
 const slots = Number(values.slots);
 const costs = existsSync(costsPath) ? (JSON.parse(readFileSync(costsPath, 'utf8')) as { seconds: Record<string, number> }).seconds : {};
 const stagesOf = new Map(levels.map(level => [level as string, stageJobIds([level])]));
 const measured: Record<string, number> = Object.assign({}, ...levels.map(level => levelQa(level).native.stages.measured));
+const fixturesOf = new Map(levels.map(level => [level as string, fixtureKeys(level)]));
 const units = planShards(
   levels,
   level => stagesOf.get(level) ?? [],
+  level => fixturesOf.get(level) ?? [],
   costs,
   id => measured[id],
 );
@@ -112,6 +115,12 @@ if (values.record) {
     ? (JSON.parse(readFileSync(costsPath, 'utf8')) as { seconds: Record<string, number> })
     : { seconds: {} };
   for (const [id, r] of results) if (r.exit === 0 || id === 'assemble') current.seconds[id] = r.seconds;
+  // Per fixture task (grouped units log each task): decides which tasks get their own unit next time.
+  for (const file of readdirSync(join(root, 'shards')))
+    for (const match of readFileSync(join(root, 'shards', file), 'utf8').matchAll(
+      /^\[qa:accept:time\] (L\d+) (low|high)\/fixture (\S+): ([\d.]+) s$/gm,
+    ))
+      current.seconds[`fixtures:${match[1]}:${match[2]}:${match[3]}`] = Number(match[4]);
   writeFileSync(
     costsPath,
     JSON.stringify(

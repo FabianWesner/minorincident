@@ -11,21 +11,26 @@ afterEach(() => {
 });
 
 test('every level gets its stages, complete after its stages, checkpoints after complete, one assembly after all', () => {
-  const units = planShards(['L1', 'L4'], level => (level === 'L1' ? ['L1/skilled/1', 'L1/passive/1'] : ['L4/skilled/1']), {});
+  const units = planShards(
+    ['L1', 'L4'],
+    level => (level === 'L1' ? ['L1/skilled/1', 'L1/passive/1'] : ['L4/skilled/1']),
+    () => ['a', 'b'],
+    {},
+  );
   const byId = new Map(units.map(u => [u.id, u]));
   expect(units.map(u => u.id)).toEqual([
     'stage:L1/skilled/1',
     'stage:L1/passive/1',
     'complete:L1',
     'stationary:L1',
-    'fixtures:L1:low',
-    'fixtures:L1:high',
+    'fixtures:L1:low:rest',
+    'fixtures:L1:high:rest',
     'checkpoints:L1',
     'stage:L4/skilled/1',
     'complete:L4',
     'stationary:L4',
-    'fixtures:L4:low',
-    'fixtures:L4:high',
+    'fixtures:L4:low:rest',
+    'fixtures:L4:high:rest',
     'checkpoints:L4',
     'assemble',
   ]);
@@ -34,6 +39,18 @@ test('every level gets its stages, complete after its stages, checkpoints after 
   expect(byId.get('assemble')!.after).toHaveLength(13);
   expect(byId.get('assemble')!.args).toEqual(['--level', 'L1,L4', '--reuse', '--stage-cache', '--skip-browser', '--maxWorkers', '1']);
   expect(byId.get('stage:L1/passive/1')!.args).toContain('--stages');
+  expect(byId.get('fixtures:L1:low:rest')!.args).toContain('a,b');
+  // A measured expensive task gets its own unit; the rest stays grouped.
+  const split = planShards(
+    ['L1'],
+    () => [],
+    () => ['a', 'b', 'c'],
+    { 'fixtures:L1:low:b': 200 },
+  );
+  expect(split.filter(u => u.id.startsWith('fixtures:L1:low')).map(u => [u.id, u.args.at(-3)])).toEqual([
+    ['fixtures:L1:low:b', 'b'],
+    ['fixtures:L1:low:rest', 'a,c'],
+  ]);
 });
 
 test('scheduling respects dependencies and takes the critical path first', () => {

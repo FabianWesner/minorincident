@@ -9,7 +9,8 @@
  *   stage:<id>         one threat stage (skilled/passive/ten-run seeds/holds), cached under receipts/stage-*.json
  *   complete:L         low/complete receipt from the cached stages (ten-run levels: plus their own native probe)
  *   stationary:L       low/stationary native probe
- *   fixtures:L:<tier>  controlled fixtures, per tier
+ *   fixtures:L:<tier>:<task|rest>  controlled fixture tasks per tier: each task measured >= splitSeconds alone, the
+ *                      cheap rest together (part receipts per task, merged in plan order by the assembly)
  *   checkpoints:L      checkpoint probes on low (needs complete:L); high is relabelled in the assembly
  *   assemble           every level: --reuse --stage-cache, threat audit, reports, indexes (needs all)
  */
@@ -19,18 +20,21 @@ import { join } from 'node:path';
 export type Unit = { id: string; args: string[]; after: string[]; cost: number };
 
 /** Default runner seconds when a unit has no measurement yet. */
-const fallbackCost: Record<string, number> = { complete: 60, stationary: 150, fixtures: 200, checkpoints: 200, assemble: 60, stage: 120 };
+/** Fixture tasks measured at least this long run as their own unit. */
+export const splitSeconds = 45;
+const fallbackCost: Record<string, number> = { complete: 60, stationary: 150, fixtures: 60, checkpoints: 200, assemble: 60, stage: 120 };
 
 export function planShards(
   levels: readonly string[],
   stageIds: (level: string) => readonly string[],
+  fixtureKeys: (level: string) => readonly string[],
   costs: Readonly<Record<string, number>>,
   stageCost: (id: string) => number | undefined = () => undefined,
 ): Unit[] {
   const units: Unit[] = [];
   const cost = (id: string) =>
     costs[id] ?? (id.startsWith('stage:') ? stageCost(id.slice(6)) : undefined) ?? fallbackCost[id.split(':')[0]];
-  const add = (id: string, args: string[], after: string[] = []) => units.push({ id, args, after, cost: cost(id) });
+  const add = (id: string, args: string[], after: string[] = [], seconds = cost(id)) => units.push({ id, args, after, cost: seconds });
   for (const level of levels) {
     const stages = stageIds(level).map(id => `stage:${id}`);
     for (const stage of stages)
@@ -55,8 +59,20 @@ export function planShards(
       stages,
     );
     add(`stationary:${level}`, ['--level', level, '--only', 'native', '--tier', 'low', '--policy', 'stationary', '--maxWorkers', '1']);
-    for (const tier of ['low', 'high'])
-      add(`fixtures:${level}:${tier}`, ['--level', level, '--only', 'fixtures', '--tier', tier, '--maxWorkers', '1']);
+    for (const tier of ['low', 'high']) {
+      // Expensive fixture tasks (measured >= splitSeconds) get their own unit; the cheap rest shares one process.
+      const keys = fixtureKeys(level);
+      const own = keys.filter(key => (costs[`fixtures:${level}:${tier}:${key}`] ?? 0) >= splitSeconds);
+      const rest = keys.filter(key => !own.includes(key));
+      const restCost = rest.reduce((sum, key) => sum + (costs[`fixtures:${level}:${tier}:${key}`] ?? fallbackCost.fixtures), 0);
+      for (const group of [...own.map(key => [key]), ...(rest.length ? [rest] : [])])
+        add(
+          `fixtures:${level}:${tier}:${group.length === 1 && own.includes(group[0]) ? group[0] : 'rest'}`,
+          ['--level', level, '--only', 'fixtures', '--tier', tier, '--fixtures', group.join(','), '--maxWorkers', '1'],
+          [],
+          own.includes(group[0]) ? cost(`fixtures:${level}:${tier}:${group[0]}`) : restCost,
+        );
+    }
     add(
       `checkpoints:${level}`,
       ['--level', level, '--only', 'checkpoints', '--tier', 'low', '--policy', 'complete', '--reuse', '--maxWorkers', '1'],
