@@ -4,7 +4,7 @@ WT=$1; OUT=$2; SEEDS=${3:-"1 2 3 4 5 6 7 8 9 10"}; J=${4:-3}
 cd "$WT" || exit 1
 : > "$OUT"
 for s in $SEEDS; do for v in default progressed; do echo "$s $v"; done; done | \
-  xargs -P "$J" -n 2 sh -c 'npx tsx tools/headless/qa/l7-escort.ts --seeds $0 --saves $1 2>/dev/null' >> "$OUT"
+  xargs -P "$J" -n 2 sh -c 'npx tsx tools/qa/acceptance/levels/L7/escortRuns.ts --seeds $0 --saves $1 2>/dev/null' >> "$OUT"
 python3 - "$OUT" <<'PY'
 import json,sys,statistics as st
 rows=[json.loads(l) for l in open(sys.argv[1]) if l.startswith('{')]

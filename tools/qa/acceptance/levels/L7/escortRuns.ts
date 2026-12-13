@@ -3,16 +3,16 @@
  * (the L7 roster, not the soldier escort) who board the bus, die or turn, plus soldier deaths and the tail distance.
  * One JSON line per run on stdout; run seeds in parallel with xargs:
  *
- *   npx tsx tools/headless/qa/l7-escort.ts --seeds 1,2 --saves default,progressed
+ *   npx tsx tools/qa/acceptance/levels/L7/escortRuns.ts --seeds 1,2 --saves default,progressed
  */
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { HeadlessGame } from '../session';
-import { runPolicy } from '../run';
-import { defaultSave, progressedSave } from './probe';
-import { l7DepartureOf, l7EncountersOf } from '../../../src/levels/L7/services';
-import type { SimWorld } from '../../../src/sim/root/SimWorld';
-import { dist } from '../../../src/core/maths';
+import { HeadlessGame } from '../../../../headless/session';
+import { runPolicy } from '../../../../headless/run';
+import { defaultSave, progressedSave } from '../../../../headless/qa/probe';
+import { l7DepartureOf, l7EncountersOf } from '../../../../../src/levels/L7/services';
+import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
+import { dist } from '../../../../../src/core/maths';
 
 export interface EscortRun {
   seed: number;
