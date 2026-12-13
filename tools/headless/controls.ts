@@ -86,7 +86,7 @@ export function compassOf(dx: number, dz: number): Compass | null {
   if (Math.hypot(dx, dz) < 1e-9) return null;
   return compassWords[Math.round(bearingDegrees(dx, dz) / 45) % 8]!;
 }
-const bearingDegrees = (dx: number, dz: number) => (((Math.atan2(dx, -dz) * 180) / Math.PI) % 360 + 360) % 360;
+const bearingDegrees = (dx: number, dz: number) => ((((Math.atan2(dx, -dz) * 180) / Math.PI) % 360) + 360) % 360;
 /** Bearing in whole degrees clockwise from north (-z), 0..359. */
 export function bearingOf(dx: number, dz: number): number {
   return Math.round(bearingDegrees(dx, dz)) % 360;
@@ -113,7 +113,23 @@ const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
 const button = (down: boolean, held: boolean, up: boolean): Button => ({ down, held, up });
 
 const controlKeys = new Set([
-  'move', 'keys', 'moveTo', 'routeTo', 'walk', 'aim', 'attack', 'assist', 'weapon', 'swap', 'cycle', 'interact', 'holdInteract', 'lure', 'drive', 'handbrake', 'boost',
+  'move',
+  'keys',
+  'moveTo',
+  'routeTo',
+  'walk',
+  'aim',
+  'attack',
+  'assist',
+  'weapon',
+  'swap',
+  'cycle',
+  'interact',
+  'holdInteract',
+  'lure',
+  'drive',
+  'handbrake',
+  'boost',
 ]);
 /** Rejects unknown or malformed control fields so a typo never silently does nothing. */
 export function validateControls(raw: unknown): Controls {
@@ -132,7 +148,8 @@ export function validateControls(raw: unknown): Controls {
   if (c.moveTo !== undefined) point(c.moveTo, 'moveTo');
   if (c.routeTo !== undefined) point(c.routeTo, 'routeTo');
   if (c.aim !== undefined) point(c.aim, 'aim');
-  if (c.weapon !== undefined && !(Number.isInteger(c.weapon) && c.weapon >= 1 && c.weapon <= 10)) throw new TypeError('weapon must be 1..10');
+  if (c.weapon !== undefined && !(Number.isInteger(c.weapon) && c.weapon >= 1 && c.weapon <= 10))
+    throw new TypeError('weapon must be 1..10');
   if (c.drive !== undefined && !(Number.isFinite(c.drive?.throttle) && Number.isFinite(c.drive?.steer)))
     throw new TypeError('drive must be {throttle, steer}');
   return c;

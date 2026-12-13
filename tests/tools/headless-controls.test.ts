@@ -84,7 +84,14 @@ describe('ControlMapper', () => {
     const m = new ControlMapper();
     const controls = { interact: true, weapon: 3, swap: true, cycle: true, lure: true };
     const first = m.frame(controls, onFoot, true);
-    expect(first).toMatchObject({ interact: true, selectedWeaponKey: 3, swapLast: true, selector: 1, selectorActive: true, corgiLure: true });
+    expect(first).toMatchObject({
+      interact: true,
+      selectedWeaponKey: 3,
+      swapLast: true,
+      selector: 1,
+      selectorActive: true,
+      corgiLure: true,
+    });
     const second = m.frame(controls, onFoot, false);
     expect(second.interact).toBe(false);
     expect(second.selectedWeaponKey).toBeUndefined();
@@ -96,7 +103,6 @@ describe('ControlMapper', () => {
     expect(hold2.interact).toBe(false);
     expect(hold2.interactHeld).toBe(true);
   });
-
 });
 
 describe('ControlMapper in vehicles and on respawn', () => {
@@ -150,7 +156,13 @@ describe('validation and bearings', () => {
 
 describe('typed commands', () => {
   test('parse into protocol requests', () => {
-    expect(parseCommand('load L3 seed=2 checkpoint=gate gear=3')).toEqual({ cmd: 'load', level: 'L3', seed: 2, checkpoint: 'gate', gearTier: 3 });
+    expect(parseCommand('load L3 seed=2 checkpoint=gate gear=3')).toEqual({
+      cmd: 'load',
+      level: 'L3',
+      seed: 2,
+      checkpoint: 'gate',
+      gearTier: 3,
+    });
     expect(parseCommand('move ne 90 walk')).toEqual({ cmd: 'step', controls: { move: 'NE', walk: true }, ticks: 90 });
     expect(parseCommand('move 0.5,-1')).toEqual({ cmd: 'step', controls: { move: { x: 0.5, z: -1 } }, ticks: 30 });
     expect(parseCommand('keys wd 10')).toEqual({ cmd: 'step', controls: { keys: 'WD' }, ticks: 10 });
@@ -177,7 +189,15 @@ describe('typed commands', () => {
       time: 10,
       level: 'L2',
       phase: 'playing',
-      objective: { step: 'gate', text: 'Open the gate', target: { x: 5, z: -5 }, distance: 7.1, dir: 'NE', bearing: 45, ring: { progress: 40 } },
+      objective: {
+        step: 'gate',
+        text: 'Open the gate',
+        target: { x: 5, z: -5 },
+        distance: 7.1,
+        dir: 'NE',
+        bearing: 45,
+        ring: { progress: 40 },
+      },
       optional: [],
       checkpoint: null,
       failure: null,
@@ -194,7 +214,9 @@ describe('typed commands', () => {
         weapon: { id: 'weapon.bat', key: 2, side: 'LEFT', category: 'melee', selected: true },
         weapons: [{ id: 'weapon.bat', key: 2, side: 'LEFT', category: 'melee', selected: true }],
       },
-      actors: [{ id: 40, role: 'enemy', type: 'infected.walker', x: 2, z: 0, d: 2, dir: 'E', bearing: 90, hp: 30, max: 30, state: 'chase' }],
+      actors: [
+        { id: 40, role: 'enemy', type: 'infected.walker', x: 2, z: 0, d: 2, dir: 'E', bearing: 90, hp: 30, max: 30, state: 'chase' },
+      ],
       counts: { enemies: 1, allies: 0 },
       stats: { kills: 1, deaths: 0, damage: 20 },
       events: [{ t: 590, e: 'player.damaged', amount: 10 }],

@@ -135,7 +135,12 @@ async function serve(): Promise<void> {
         let response: Response;
         try {
           const body = Buffer.concat(chunks).toString('utf8').trim();
-          const request: unknown = req.method === 'GET' ? { cmd: (req.url ?? '/').replace(/^\//, '') || 'observe' } : body.startsWith('{') ? JSON.parse(body) : parseCommand(body);
+          const request: unknown =
+            req.method === 'GET'
+              ? { cmd: (req.url ?? '/').replace(/^\//, '') || 'observe' }
+              : body.startsWith('{')
+                ? JSON.parse(body)
+                : parseCommand(body);
           response = await handle(game, request);
         } catch (error) {
           response = { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -162,14 +167,21 @@ async function run(): Promise<void> {
     for (const [index, level] of levels.entries()) {
       // --campaign: L(n+1) starts from L(n)'s completed save, as the browser campaign does.
       const chained = values.campaign && index > 0 && summaries.at(-1)?.completed;
-      const load = chained ? () => game.next() : async () => {
-        const r = await handle(game, loadRequest(level));
-        if (!r.ok) throw new Error(r.error);
-        return r as unknown as Observation;
-      };
+      const load = chained
+        ? () => game.next()
+        : async () => {
+            const r = await handle(game, loadRequest(level));
+            if (!r.ok) throw new Error(r.error);
+            return r as unknown as Observation;
+          };
       let summary: RunSummary;
       if (values.script) summary = await runScript(game, level, load, values.script);
-      else summary = await runPolicy(game, level, load, policy, { maxSeconds, botPolicy: values['bot-policy'] as never, verbose: values.verbose });
+      else
+        summary = await runPolicy(game, level, load, policy, {
+          maxSeconds,
+          botPolicy: values['bot-policy'] as never,
+          verbose: values.verbose,
+        });
       summaries.push(summary);
       console.log(JSON.stringify(summary));
     }
@@ -189,7 +201,9 @@ async function run(): Promise<void> {
     mkdirSync(dirname(values.out), { recursive: true });
     writeFileSync(values.out, JSON.stringify(report, null, 2) + '\n');
   }
-  console.log(JSON.stringify({ completed: report.completed, runs: report.runs, realtime: report.realtime, wallSeconds: report.wallSeconds }));
+  console.log(
+    JSON.stringify({ completed: report.completed, runs: report.runs, realtime: report.realtime, wallSeconds: report.wallSeconds }),
+  );
   if (report.completed !== report.runs) process.exitCode = 1;
 }
 
@@ -228,7 +242,8 @@ async function runScript(game: HeadlessGame, level: LevelId, load: () => Promise
   };
 }
 
-const main = mode === 'repl' ? () => lines(true) : mode === 'stdio' ? () => lines(false) : mode === 'serve' ? serve : mode === 'run' ? run : null;
+const main =
+  mode === 'repl' ? () => lines(true) : mode === 'stdio' ? () => lines(false) : mode === 'serve' ? serve : mode === 'run' ? run : null;
 if (!main) {
   console.error(`unknown mode ${mode}: repl | stdio | serve | run`);
   process.exit(2);

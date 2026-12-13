@@ -37,7 +37,23 @@ export type Request =
   | { cmd: 'quit' };
 export type Response = ({ ok: true } & Record<string, unknown>) | { ok: false; error: string };
 
-const commands = ['load', 'step', 'observe', 'bot', 'release', 'retry', 'continue', 'next', 'checkpoints', 'snapshot', 'restore', 'save', 'speed', 'config', 'quit'];
+const commands = [
+  'load',
+  'step',
+  'observe',
+  'bot',
+  'release',
+  'retry',
+  'continue',
+  'next',
+  'checkpoints',
+  'snapshot',
+  'restore',
+  'save',
+  'speed',
+  'config',
+  'quit',
+];
 const fileOrValue = <T>(value: T | string): T | string =>
   typeof value === 'string' && value.startsWith('@') ? readFileSync(value.slice(1), 'utf8') : value;
 
@@ -96,7 +112,13 @@ export async function handle(game: HeadlessGame, raw: unknown): Promise<Response
         if (request.maxActors !== undefined) game.observeOptions.maxActors = request.maxActors;
         if (request.frustum !== undefined) game.frustum = request.frustum;
         if (request.zoom !== undefined) game.zoom = request.zoom;
-        return { ok: true, radius: game.observeOptions.radius ?? 40, maxActors: game.observeOptions.maxActors ?? 24, frustum: game.frustum, zoom: game.zoom };
+        return {
+          ok: true,
+          radius: game.observeOptions.radius ?? 40,
+          maxActors: game.observeOptions.maxActors ?? 24,
+          frustum: game.frustum,
+          zoom: game.zoom,
+        };
       case 'quit':
         game.dispose();
         return { ok: true, quit: true };

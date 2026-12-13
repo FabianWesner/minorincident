@@ -53,8 +53,12 @@ export async function runPolicy(
   let retries = 0,
     o: Observation;
   const collect = (obs: Observation) => {
-    for (const e of obs.events) if (e.e === 'objective.completed') objectives.push({ id: String(e.id), t: Math.round((e.t / 60) * 10) / 10 });
-    if (options.verbose) console.error(JSON.stringify({ tick: obs.tick, phase: obs.phase, objective: obs.objective?.step, hp: obs.player?.hp, events: obs.events.length }));
+    for (const e of obs.events)
+      if (e.e === 'objective.completed') objectives.push({ id: String(e.id), t: Math.round((e.t / 60) * 10) / 10 });
+    if (options.verbose)
+      console.error(
+        JSON.stringify({ tick: obs.tick, phase: obs.phase, objective: obs.objective?.step, hp: obs.player?.hp, events: obs.events.length }),
+      );
   };
   if (policy === 'bot') {
     // Chunks of 10 s so a verbose run can follow progress; the bot itself keeps its state across chunks.

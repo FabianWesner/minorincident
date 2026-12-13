@@ -284,7 +284,13 @@ export class HeadlessGame {
   speed(): { ticks: number; simSeconds: number; wallSeconds: number; ticksPerSecond: number; realtime: number } {
     const wall = this.simMs / 1000;
     const tps = wall > 0 ? this.ticks / wall : 0;
-    return { ticks: this.ticks, simSeconds: this.ticks / 60, wallSeconds: Math.round(wall * 100) / 100, ticksPerSecond: Math.round(tps), realtime: Math.round((tps / 60) * 10) / 10 };
+    return {
+      ticks: this.ticks,
+      simSeconds: this.ticks / 60,
+      wallSeconds: Math.round(wall * 100) / 100,
+      ticksPerSecond: Math.round(tps),
+      realtime: Math.round((tps / 60) * 10) / 10,
+    };
   }
   /** Drained events so far (used by scripted runs that do not observe every step). */
   drainEvents(): CompactEvent[] {

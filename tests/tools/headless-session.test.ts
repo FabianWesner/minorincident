@@ -46,7 +46,10 @@ describe('headless session (L1)', () => {
 
   test('protocol: errors come back as data, observe and speed answer', async () => {
     expect(await handle(game, { cmd: 'nope' })).toMatchObject({ ok: false, error: expect.stringMatching(/unknown cmd/) });
-    expect(await handle(game, { cmd: 'step', controls: { fly: true } })).toMatchObject({ ok: false, error: expect.stringMatching(/unknown control/) });
+    expect(await handle(game, { cmd: 'step', controls: { fly: true } })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/unknown control/),
+    });
     expect(await handle(game, { cmd: 'retry' })).toMatchObject({ ok: false, error: expect.stringMatching(/retry needs phase retry/) });
     expect(await handle(game, { cmd: 'load', level: 'L99' })).toMatchObject({ ok: false });
     expect(await handle(game, { cmd: 'observe' })).toMatchObject({ ok: true, level: 'L1', phase: 'playing' });
@@ -63,5 +66,25 @@ describe('headless session (L1)', () => {
     game.releaseBot();
     const next = game.step({ move: 'stop' }, 1);
     expect(next.ran).toBe(1);
+  });
+});
+
+describe('determinism', () => {
+  test('same level, seed and inputs give the same observations', async () => {
+    const play = async () => {
+      const g = new HeadlessGame();
+      try {
+        let o = await g.load({ level: 'L1', seed: 3 });
+        const trace: unknown[] = [];
+        for (let i = 0; i < 8; i++) {
+          o = g.step(o.objective?.target ? { routeTo: o.objective.target, ...(i % 4 === 3 ? { interact: true } : {}) } : { move: 'E' }, 45);
+          trace.push(o);
+        }
+        return JSON.stringify(trace);
+      } finally {
+        g.dispose();
+      }
+    };
+    expect(await play()).toBe(await play());
   });
 });

@@ -164,12 +164,19 @@ function objectiveOf(mission: Mission | null, p: { x: number; z: number } | unde
       bearing: anchor && p ? bearingOf(anchor.x - p.x, anchor.z - p.z) : null,
       ...(ringStep ? { ring: { progress: ringProgress } } : {}),
     },
-    optional: mission.def.steps.filter(s => s.optional && s !== view.active && mission.state.steps[s.id].status === 'active').map(s => s.text),
+    optional: mission.def.steps
+      .filter(s => s.optional && s !== view.active && mission.state.steps[s.id].status === 'active')
+      .map(s => s.text),
   };
 }
 
 /** Live actors within `radius` of the courier, nearest first, plus enemy/ally counts. */
-function actorsNear(world: SimWorld, p: { x: number; z: number }, radius: number, maxActors: number): Pick<Observation, 'actors' | 'counts'> {
+function actorsNear(
+  world: SimWorld,
+  p: { x: number; z: number },
+  radius: number,
+  maxActors: number,
+): Pick<Observation, 'actors' | 'counts'> {
   const actors: ActorView[] = [];
   let enemies = 0,
     allies = 0;
@@ -221,7 +228,12 @@ function playerOf(world: SimWorld): Observation['player'] {
     max: Math.round(player.health.max),
     dead: player.survivor?.diedAt != null || player.health.current <= 0,
     vehicle: vehicle
-      ? { id: vehicle.id, type: vehicle.archetype, speed: round(vehicle.vehicle?.speed ?? 0), ...(vehicle.vehicle ? { damage: vehicle.vehicle.damage } : {}) }
+      ? {
+          id: vehicle.id,
+          type: vehicle.archetype,
+          speed: round(vehicle.vehicle?.speed ?? 0),
+          ...(vehicle.vehicle ? { damage: vehicle.vehicle.damage } : {}),
+        }
       : null,
     weapon: weapons.find(w => w.selected) ?? null,
     weapons,
@@ -259,9 +271,12 @@ const compactors: Partial<Record<GameEvent['type'], (e: GameEvent) => Record<str
   'player.damaged': e => (e.type === 'player.damaged' ? { amount: round(e.amount) } : null),
   'player.died': () => ({}),
   'player.respawned': () => ({}),
-  'combat.hit': e => (e.type === 'combat.hit' && e.sourceId === 1 ? { target: e.targetId, amount: round(e.amount), weapon: e.actionId } : null),
+  'combat.hit': e =>
+    e.type === 'combat.hit' && e.sourceId === 1 ? { target: e.targetId, amount: round(e.amount), weapon: e.actionId } : null,
   'combat.kill': e =>
-    e.type === 'combat.kill' && e.sourceId === 1 ? { target: e.targetId, weapon: e.actionId, ...(e.downed !== undefined ? { downed: true } : {}) } : null,
+    e.type === 'combat.kill' && e.sourceId === 1
+      ? { target: e.targetId, weapon: e.actionId, ...(e.downed !== undefined ? { downed: true } : {}) }
+      : null,
   'combat.empty': () => ({}),
   'objective.started': e => (e.type === 'objective.started' ? { id: e.id } : null),
   'objective.completed': e => (e.type === 'objective.completed' ? { id: e.id } : null),

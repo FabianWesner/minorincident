@@ -83,7 +83,8 @@ export function parseCommand(line: string): Request | null {
     case 'move': {
       const target = args[0]?.toUpperCase();
       if (!target) throw new TypeError('move needs a direction');
-      const move: Controls['move'] = target === 'STOP' ? 'stop' : compassWords.includes(target as Compass) ? (target as Compass) : parsePoint(args[0], 'move');
+      const move: Controls['move'] =
+        target === 'STOP' ? 'stop' : compassWords.includes(target as Compass) ? (target as Compass) : parsePoint(args[0], 'move');
       return step({ move }, args[1], 30);
     }
     case 'keys':
@@ -149,7 +150,9 @@ export function formatObservation(o: Observation & { ran?: number; stoppedBy?: s
   lines.push(head + (o.done ? ' LEVEL COMPLETE' : '') + (o.failure ? ` FAILED: ${o.failure}` : ''));
   if (o.objective) {
     const where =
-      o.objective.distance !== null ? ` · ${Math.round(o.objective.distance)} m ${o.objective.dir ?? ''} (bearing ${o.objective.bearing})` : '';
+      o.objective.distance !== null
+        ? ` · ${Math.round(o.objective.distance)} m ${o.objective.dir ?? ''} (bearing ${o.objective.bearing})`
+        : '';
     const ring = o.objective.ring ? ` [in ring ${o.objective.ring.progress}%: hold still or E]` : '';
     const at = o.objective.target ? ` @ ${o.objective.target.x},${o.objective.target.z}` : '';
     lines.push(`Objective [${o.objective.step}]: ${o.objective.text}${where}${at}${ring}`);
@@ -157,8 +160,12 @@ export function formatObservation(o: Observation & { ran?: number; stoppedBy?: s
   for (const text of o.optional) lines.push(`  Optional: ${text}`);
   if (o.player) {
     const p = o.player;
-    const weapon = p.weapon ? `${p.weapon.id}${p.weapon.key !== undefined ? ` (key ${p.weapon.key})` : ''}${p.weapon.ammo !== undefined ? ` ammo ${p.weapon.ammo}` : ''}` : 'none';
-    const vehicle = p.vehicle ? ` | in ${p.vehicle.type} #${p.vehicle.id} ${p.vehicle.speed} m/s${p.vehicle.damage ? ` ${p.vehicle.damage}` : ''}` : '';
+    const weapon = p.weapon
+      ? `${p.weapon.id}${p.weapon.key !== undefined ? ` (key ${p.weapon.key})` : ''}${p.weapon.ammo !== undefined ? ` ammo ${p.weapon.ammo}` : ''}`
+      : 'none';
+    const vehicle = p.vehicle
+      ? ` | in ${p.vehicle.type} #${p.vehicle.id} ${p.vehicle.speed} m/s${p.vehicle.damage ? ` ${p.vehicle.damage}` : ''}`
+      : '';
     lines.push(`HP ${p.hp}/${p.max}${p.dead ? ' DEAD' : ''} | at ${p.x},${p.z} | weapon ${weapon}${vehicle}`);
     const others = p.weapons.filter(w => !w.selected).map(w => `${w.id}${w.key !== undefined ? `[${w.key}]` : ''}`);
     if (others.length) lines.push(`  Carried: ${others.join(', ')}`);
