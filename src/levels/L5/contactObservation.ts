@@ -121,7 +121,9 @@ export function shouldYieldContact(e: EntitySnapshot): boolean {
 
 /** A follower column uses a shoulder position beside the courier. */
 export function escortBesideM(world: SimWorld): number | undefined {
-  return world.entities.values().some(f => f.civilian?.survivor?.mode === 'follow' && !f.hidden && f.health.current > 0) ? 1.6 : undefined;
+  // perf: store order is enough for `some` (values() sorted the whole store by id first).
+  for (const f of world.entities.iterate()) if (f.civilian?.survivor?.mode === 'follow' && !f.hidden && f.health.current > 0) return 1.6;
+  return undefined;
 }
 
 function yieldsTo(e: EntitySnapshot): boolean {
