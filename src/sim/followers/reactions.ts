@@ -47,21 +47,17 @@ export function fleeBiter(world: SimWorld, e: EntitySnapshot, nav: NavGrid, radi
   const p = world.entities.get(1)!.transform;
   let biter: EntitySnapshot | undefined,
     best = radiusM * radiusM;
+  const ex = e.transform.x,
+    ey = e.transform.y,
+    ez = e.transform.z;
   for (const o of world.systems.infected!.active) {
-    if (
-      o.health.current <= 0 ||
-      o.hidden ||
-      o.corpse ||
-      o.infected?.hidden ||
-      o.infectionRise ||
-      Math.abs(o.transform.y - e.transform.y) > 1.2
-    )
-      continue;
-    const d = (o.transform.x - e.transform.x) ** 2 + (o.transform.z - e.transform.z) ** 2;
-    if (d < best) {
-      best = d;
-      biter = o;
-    }
+    // perf: the distance test first (pure reads; the same body wins).
+    const t = o.transform,
+      d = (t.x - ex) ** 2 + (t.z - ez) ** 2;
+    if (!(d < best)) continue;
+    if (o.health.current <= 0 || o.hidden || o.corpse || o.infected?.hidden || o.infectionRise || Math.abs(t.y - ey) > 1.2) continue;
+    best = d;
+    biter = o;
   }
   if (!biter) return undefined;
   let ux = p.x - biter.transform.x,

@@ -238,9 +238,23 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
     (!shooter || dist(target.transform, e.transform) <= pt.batonReachM * 1.15 || inView(target));
   // Hearing only controls civilian panic and forced work. An ordinary soldier
   // already fighting has no use for this extra line-of-sight scan.
+  // perf: an uninfected listener hears only within 2 m (Perception.hears); the same squared distance test runs first.
   const audibleThreat =
-    (a.role === 'civilian' || a.forceUntil > tick) && ai.active.some(o => isLiveInfected(o, { notEmerging: true }) && heard(o));
+    (a.role === 'civilian' || a.forceUntil > tick) &&
+    ai.active.some(
+      o =>
+        (e.infected || hearsWithin2m(e, o)) &&
+        isLiveInfected(o, { notEmerging: true }) &&
+        heard(o),
+    );
   return { ...b, player, visible, finishable, heard, defence, inView, policeCanEngage, audibleThreat };
+}
+
+/** perf prefilter, exactly the uninfected listener's range test in `Perception.hears` (same operands and order). */
+function hearsWithin2m(e: EntitySnapshot, o: EntitySnapshot): boolean {
+  const dx = o.transform.x - e.transform.x,
+    dz = o.transform.z - e.transform.z;
+  return dx * dx + dz * dz <= 4;
 }
 
 /** Armed-civilian panic, the calm reset, clip expiry and door forcing; a boolean ends the tick. */
