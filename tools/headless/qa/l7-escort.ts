@@ -28,6 +28,10 @@ export interface EscortRun {
   /** Seconds with a following evacuee more than 25 m from the courier (escape running, before boarding). */
   tailFarSeconds: number;
   maxTailM: number;
+  /** Evacuee losses by cause: the biter/killer's kind (alpha, regular, turned evacuee, soldier, courier, other). */
+  causes: Record<string, number>;
+  /** Each loss: game second, place, distance to the courier, cause. */
+  losses: { t: number; x: number; z: number; courierM: number; cause: string }[];
 }
 
 interface Tally {
@@ -40,9 +44,28 @@ interface Tally {
   soldiersLost: number;
   tailFarTicks: number;
   maxTail: number;
+  lastHit: Map<number, number>;
+  causes: Record<string, number>;
+  counted: Set<number>;
+  losses: EscortRun['losses'];
+}
+
+function causeOf(world: SimWorld, sourceId: number | undefined, roster: Set<number>, soldiers: Set<number>): string {
+  if (sourceId === undefined) return 'unknown';
+  if (sourceId === 1) return 'courier';
+  if (roster.has(sourceId)) return 'turned-evacuee';
+  if (soldiers.has(sourceId)) return 'soldier';
+  const e = world.entities.get(sourceId);
+  if (!e) return 'gone';
+  if (e.archetype === 'infected.alpha') return 'alpha';
+  if (e.faction === 'infected') return e.civilian ? 'turned-civilian' : 'regular';
+  return e.archetype;
 }
 
 function observe(world: SimWorld, t: Tally): void {
+  world.events.on('combat.hit', e => {
+    if (e.type === 'combat.hit' && !e.blocked) t.lastHit.set(e.targetId, e.sourceId);
+  });
   world.events.on('sim.tick', event => {
     if (event.tick % 30 !== 0) return;
     const enc = l7EncountersOf(world);
@@ -53,6 +76,22 @@ function observe(world: SimWorld, t: Tally): void {
     t.boarded = roster.filter(r => boarded.has(r.id) && r.status === 'following').length;
     t.dead = roster.filter(r => r.status === 'dead').length;
     t.turned = roster.filter(r => r.status === 'turned').length;
+    const ids = new Set(roster.map(r => r.id));
+    for (const r of roster) {
+      if (r.status === 'following' || t.counted.has(r.id)) continue;
+      t.counted.add(r.id);
+      const e = world.entities.get(r.id);
+      const cause = causeOf(world, e?.infection?.biteSourceId ?? t.lastHit.get(r.id), ids, t.soldiers);
+      t.causes[cause] = (t.causes[cause] ?? 0) + 1;
+      if (e)
+        t.losses.push({
+          t: Math.round(world.tick / 6) / 10,
+          x: Math.round(e.transform.x),
+          z: Math.round(e.transform.z),
+          courierM: Math.round(dist(e.transform, world.entities.get(1)!.transform)),
+          cause,
+        });
+    }
     const p = world.entities.get(1)!.transform;
     let tail = 0;
     for (const r of roster) {
@@ -74,7 +113,7 @@ function observe(world: SimWorld, t: Tally): void {
 
 export async function escortRun(seed: number, saveKind: 'default' | 'progressed', maxSeconds = 600): Promise<EscortRun> {
   const game = new HeadlessGame();
-  const t: Tally = { evacuees: 0, boarded: 0, dead: 0, turned: 0, soldiers: new Set(), soldiersDown: new Set(), soldiersLost: 0, tailFarTicks: 0, maxTail: 0 };
+  const t: Tally = { evacuees: 0, boarded: 0, dead: 0, turned: 0, soldiers: new Set(), soldiersDown: new Set(), lastHit: new Map(), causes: {}, counted: new Set(), losses: [], soldiersLost: 0, tailFarTicks: 0, maxTail: 0 };
   const save = saveKind === 'progressed' ? progressedSave('L7', seed) : defaultSave('L7', seed);
   const load = async () => {
     const o = await game.load({ level: 'L7', seed, save });
@@ -82,6 +121,10 @@ export async function escortRun(seed: number, saveKind: 'default' | 'progressed'
     t.soldiers.clear();
     t.soldiersDown.clear();
     t.tailFarTicks = 0;
+    t.lastHit.clear();
+    t.counted.clear();
+    t.causes = {};
+    t.losses = [];
     t.maxTail = 0;
     observe(game.world!, t);
     return o;
@@ -101,6 +144,8 @@ export async function escortRun(seed: number, saveKind: 'default' | 'progressed'
     soldiersLost: t.soldiersLost,
     tailFarSeconds: Math.round(t.tailFarTicks / 6) / 10,
     maxTailM: Math.round(t.maxTail),
+    causes: t.causes,
+    losses: t.losses,
   };
 }
 
