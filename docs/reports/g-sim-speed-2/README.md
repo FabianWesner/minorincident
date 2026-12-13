@@ -146,7 +146,18 @@ all-tier fingerprints against `tests/fixtures/sim-fingerprint/base.json`, the QA
 (`tools/headless/cli.ts run --levels all --jobs 2`, ticks and ticks/s vs `docs/reports/g-headless-game/bots-after-perf.json`)
 and the `test:changed` run-now files plus `navigation`, `combat`, `npcs` (41 files).
 
-REMOTE_STATUS
+Result (queued 54 min behind another lane's job, then 24 min on the runner, two slots):
+
+- **Fingerprints: `[fingerprint] 60/60 cases identical`, exit 0** (all ten levels, both tier labels, empty/complete/retry
+  inputs; no fixture re-recorded).
+- **QA-bot battery: 10/10 complete, 196 898 ticks in total, exactly the branch point's total** (`bots-after-perf.json`:
+  L1 6918 ... L10 81673). Tick time of the whole battery 1032.9 s -> 961.8 s (1.07x; `--jobs 2`, the runner was shared
+  at the start of the job). L10: 601 -> 607 t/s, same 81 673 ticks.
+- The per-level battery lines and the Vitest step are lost: the file list for the Vitest step was a git-ignored `.txt`
+  the runner never received, so `vitest run` started without files (= the whole suite); I stopped the job at once,
+  and the stop also discarded the job directory before the pull. `remote/run.sh` now refuses to start without its list.
+  The same 41 files ran locally instead (above). Per-level runner ticks/s are therefore not measured by this lane;
+  the Mac whole-level runs above are the per-level evidence.
 
 ## Ideas not done (for the CharacterSeparation lane and later)
 
