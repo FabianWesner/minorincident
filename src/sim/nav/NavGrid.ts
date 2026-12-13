@@ -31,6 +31,9 @@ export class NavGrid {
   private readonly searchIndex: Int32Array; // position in `searchCells` while `pathSeen` holds the current stamp
   private readonly frontier: Frontier;
   private pathStamp = 0;
+  /** Stamps are never reused by a new search (a parked one returns to its own); a wrap starts a new epoch. */
+  private nextStamp = 0;
+  private stampEpoch = 0;
   // Interleaved cell/score pairs avoid an object allocation for every A* push
   // when the alarm sends the crowd along fresh paths in the same tick.
   private readonly heap: number[] = [];
@@ -802,10 +805,11 @@ export class NavGrid {
     this.residentBase = this.residentDirty.length = 0;
   }
   private stampVisits(): void {
-    this.pathStamp = (this.pathStamp + 1) >>> 0;
+    this.pathStamp = this.nextStamp = (this.nextStamp + 1) >>> 0;
     if (!this.pathStamp) {
       this.pathSeen.fill(0);
-      this.pathStamp = 1;
+      this.pathStamp = this.nextStamp = 1;
+      this.stampEpoch++;
     }
   }
 
@@ -827,14 +831,17 @@ export class NavGrid {
   }
   /** Saves the workspace frontier into `saved`; with `base`, `saved` already holds the first `base` cells as rehydrated. */
   private park(saved: PathSearch, from: number, to: number, base = 0): void {
-    Object.assign(saved, { from, to, revision: this.searchRevision, size: this.searchSize });
+    Object.assign(saved, { from, to, revision: this.searchRevision, size: this.searchSize, stamp: this.pathStamp, stampEpoch: this.stampEpoch });
     parkFrontier(saved, this.frontier, base);
   }
   private rehydrate(saved: PathSearch): void {
     this.evict();
     this.searchRevision = saved.revision;
     this.searchSize = saved.size;
-    this.stampVisits();
+    // perf: cells still stamped with this search's own stamp hold its parked values; only the others are rewritten.
+    const own = saved.stamp > 0 && saved.stampEpoch === this.stampEpoch;
+    if (own) this.pathStamp = saved.stamp;
+    else this.stampVisits();
     rehydrateFrontier(saved, this.frontier, this.pathStamp);
     this.residentBase = saved.cells.length;
   }
@@ -895,6 +902,7 @@ export class NavGrid {
     const saved = new PathSearch();
     this.park(saved, s.from, s.to);
     saved.state = s.state;
+    saved.stamp = 0; // a copy: only `s` itself may claim the workspace cells it owns
     return saved;
   }
   search(s: PathSearch, from: number, to: number, budget: number, out: number[]): 'found' | 'failed' | 'partial' {

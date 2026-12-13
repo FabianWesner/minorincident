@@ -8,6 +8,9 @@ export class PathSearch {
   revision = -1;
   size = 0;
   state: 'idle' | 'partial' | 'found' | 'failed' = 'idle';
+  /** Workspace visit stamp (and stamp epoch) it was parked under: cells still carrying it hold its values (not saved). */
+  stamp = 0;
+  stampEpoch = -1;
   readonly heap: number[] = [];
   readonly cells: number[] = [];
   readonly parents: number[] = [];
@@ -116,7 +119,7 @@ export function parkFrontier(saved: PathSearch, w: Frontier, base: number): void
   }
 }
 
-/** Restores `saved` into the workspace under visit `stamp`. */
+/** Restores `saved` into the workspace under visit `stamp` (its own parked stamp, or a fresh one). */
 export function rehydrateFrontier(saved: PathSearch, w: Frontier, stamp: number): void {
   w.heap.length = 0;
   for (const value of saved.heap) w.heap.push(value);
@@ -124,8 +127,10 @@ export function rehydrateFrontier(saved: PathSearch, w: Frontier, stamp: number)
   for (let i = 0; i < saved.cells.length; i++) {
     const cell = saved.cells[i];
     w.cells.push(cell);
-    w.seen[cell] = stamp;
     w.index[cell] = i;
+    // A cell still carrying `stamp` was last written by this same search: it already holds the parked values.
+    if (w.seen[cell] === stamp) continue;
+    w.seen[cell] = stamp;
     w.parent[cell] = saved.parents[i];
     w.cost[cell] = saved.costs[i];
     w.open[cell] = saved.states[i];
