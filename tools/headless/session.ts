@@ -17,6 +17,7 @@ import type { InputDriver } from '../../src/input/InputDriver';
 import { startBot, type BotOptions, type BotPolicy } from '../../src/debug/bot/registry';
 import type { InputFrame } from '../../src/core/InputFrame';
 import { ControlMapper, validateControls, type Controls } from './controls';
+import { Walker } from '../../src/sim/bot/Walker';
 import { EventLog, observe, type CompactEvent, type Observation, type ObserveOptions } from './observation';
 
 export interface LoadOptions {
@@ -62,6 +63,7 @@ export class HeadlessGame {
   zoom = 1;
   observeOptions: ObserveOptions = {};
   private readonly mapper = new ControlMapper();
+  private readonly walker = new Walker();
   private readonly events = new EventLog();
   private driver: InputDriver | null = null;
   private wasDead = false;
@@ -149,11 +151,16 @@ export class HeadlessGame {
     this.requireWorld();
     if (!Number.isSafeInteger(ticks) || ticks < 0 || ticks > 60 * 60 * 60) throw new RangeError('ticks must be 0..216000');
     const controls = validateControls(raw);
+    const routeKey = controls.routeTo ? `${controls.routeTo.x},${controls.routeTo.z}` : '';
     return this.run(ticks, until, controls, first =>
       this.tick(w => {
         const player = w.entities.get(1)!,
           car = w.systems.vehicles?.active != null && player.hidden ? w.entities.get(w.systems.vehicles.active) : null;
-        return this.mapper.frame(controls, { player: player.transform, driving: !!car, vehicleYaw: car?.transform.yaw }, first);
+        // routeTo: the route planner turns the destination into this tick's stick vector (zero when no route exists).
+        const held: Controls = controls.routeTo
+          ? { ...controls, move: this.walker.step(w, controls.routeTo, 0.8, routeKey) ?? 'stop', routeTo: undefined }
+          : controls;
+        return this.mapper.frame(held, { player: player.transform, driving: !!car, vehicleYaw: car?.transform.yaw }, first);
       }, 'mouse-keyboard'),
     );
   }
@@ -198,9 +205,10 @@ export class HeadlessGame {
         let reason = hit;
         if (!reason && until.includes('phase') && mission?.state.phase !== phase) reason = 'phase';
         if (!reason && until.includes('death') && world.entities.get(1)?.survivor?.diedAt != null) reason = 'death';
-        if (!reason && until.includes('arrive') && controls.moveTo) {
+        const goal = controls.moveTo ?? controls.routeTo;
+        if (!reason && until.includes('arrive') && goal) {
           const p = world.entities.get(1)!.transform;
-          if (Math.hypot(controls.moveTo.x - p.x, controls.moveTo.z - p.z) <= 1) reason = 'arrive';
+          if (Math.hypot(goal.x - p.x, goal.z - p.z) <= 1) reason = 'arrive';
         }
         return reason;
       },

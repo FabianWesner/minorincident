@@ -11,6 +11,7 @@ export const textHelp = `Commands (ticks: 60 = 1 s; options as key=value; every 
   move N|NE|..|x,z [ticks]     walk/run like a stick (compass: N = -z, E = +x)
   keys WD [ticks]              hold movement keys as on the keyboard (W = screen up = NW)
   goto x z [ticks]             head straight for a point; stops on arrival (until=arrive)
+  route x z [ticks]            follow the street network to a point (navigation assist); stops on arrival
   attack x z [ticks]           hold LMB with the cursor at x,z (fire/swing at it)
   assist [ticks]               hold Space (aim-assisted attack)
   e | interact                 tap E (use, talk, mount/dismount)
@@ -89,6 +90,8 @@ export function parseCommand(line: string): Request | null {
       return step({ keys: (args[0] ?? '').toUpperCase() }, args[1], 30);
     case 'goto':
       return step({ moveTo: { x: parseNumber(args[0], 'x'), z: parseNumber(args[1], 'z') } }, args[2], 600, ['arrive']);
+    case 'route':
+      return step({ routeTo: { x: parseNumber(args[0], 'x'), z: parseNumber(args[1], 'z') } }, args[2], 1200, ['arrive']);
     case 'attack':
       return step({ aim: { x: parseNumber(args[0], 'x'), z: parseNumber(args[1], 'z') }, attack: true }, args[2], 30);
     case 'assist':

@@ -25,6 +25,10 @@ export interface Controls {
   /** Head for a world point in a straight line (stick toward it; no pathfinding). On foot it stops within 0.5 m; in a car it
    *  steers toward the point like the mouse-drive scheme. */
   moveTo?: Point;
+  /** Navigation assist: follow the street/route network to a world point (the QA bots' route planner, src/sim/bot/Walker.ts,
+   *  over the game's player nav grid). The browser has no click-to-move; this stands in for the map a player can see.
+   *  Resolved by the session into a `move` vector every tick. */
+  routeTo?: Point;
   /** Hold-to-walk modifier (C / Alt). */
   walk?: boolean;
   /** Mouse cursor on the ground (world point). Used by `attack`; kept between steps. */
@@ -109,7 +113,7 @@ const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
 const button = (down: boolean, held: boolean, up: boolean): Button => ({ down, held, up });
 
 const controlKeys = new Set([
-  'move', 'keys', 'moveTo', 'walk', 'aim', 'attack', 'assist', 'weapon', 'swap', 'cycle', 'interact', 'holdInteract', 'lure', 'drive', 'handbrake', 'boost',
+  'move', 'keys', 'moveTo', 'routeTo', 'walk', 'aim', 'attack', 'assist', 'weapon', 'swap', 'cycle', 'interact', 'holdInteract', 'lure', 'drive', 'handbrake', 'boost',
 ]);
 /** Rejects unknown or malformed control fields so a typo never silently does nothing. */
 export function validateControls(raw: unknown): Controls {
@@ -126,6 +130,7 @@ export function validateControls(raw: unknown): Controls {
   } else if (c.move !== undefined) point(c.move, 'move');
   if (c.keys !== undefined && !(typeof c.keys === 'string' && keyPattern.test(c.keys))) throw new TypeError(`keys must be W/A/S/D letters`);
   if (c.moveTo !== undefined) point(c.moveTo, 'moveTo');
+  if (c.routeTo !== undefined) point(c.routeTo, 'routeTo');
   if (c.aim !== undefined) point(c.aim, 'aim');
   if (c.weapon !== undefined && !(Number.isInteger(c.weapon) && c.weapon >= 1 && c.weapon <= 10)) throw new TypeError('weapon must be 1..10');
   if (c.drive !== undefined && !(Number.isFinite(c.drive?.throttle) && Number.isFinite(c.drive?.steer)))
