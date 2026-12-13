@@ -8,13 +8,34 @@ import type { SimWorld } from '../root/SimWorld';
 import type { Point } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
 import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
+import { infectedTraits } from '../../data/infected';
+
+const candidates = new WeakMap<object, { revision: number; bodies: EntitySnapshot[] }>();
+/**
+ * perf: the entities that can be a solid large corpse, in store order. Without a lifecycle hook only an enclosure animal
+ * or a `solidCorpse` archetype can be one (`solidLargeCorpse`); both are fixed while a record is in the store (a turn
+ * or a pool spawn changes the archetype together with a membership change), so the list is re-read whenever the
+ * store's membership revision changes. With a hook every entity stays a candidate.
+ */
+export function corpseCandidates(world: SimWorld): Iterable<EntitySnapshot> {
+  const store = world.entities;
+  if (world.systems.infected && world.hooks.lifecycle) return store.iterate();
+  let cached = candidates.get(store);
+  if (!cached || cached.revision !== store.revision) {
+    const bodies: EntitySnapshot[] = [];
+    for (const body of store.iterate())
+      if (body.civilian?.enclosureAnimal || infectedTraits(body.archetype)?.solidCorpse) bodies.push(body);
+    candidates.set(store, (cached = { revision: store.revision, bodies }));
+  }
+  return cached.bodies;
+}
 
 /** A large corpse is a physical body outside the static route grid. Find a
  * swept, body-clear step around it before asking the ordinary route to resume. */
 export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): Point[] | undefined {
   if ((goal.x - e.transform.x) ** 2 + (goal.z - e.transform.z) ** 2 < 0.01) return;
   const bodies: EntitySnapshot[] = [];
-  for (const body of world.entities.iterate())
+  for (const body of corpseCandidates(world))
     if (solidLargeCorpse(body, world) && !body.hidden && Math.abs(body.transform.y - e.transform.y) <= 1.2) bodies.push(body);
   const clearOfCorpses = (from: Point, to: Point) =>
     bodies.every(body => {

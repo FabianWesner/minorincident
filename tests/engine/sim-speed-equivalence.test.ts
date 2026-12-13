@@ -191,3 +191,35 @@ test('CellSlots answers like a Map for grid cells across growth and clear', () =
     expect(slots.get(0)).toBe(-1);
   }
 });
+
+test('corpseDetour candidates: every solid large corpse of the store, in store order, through deaths, settles and spawns', async () => {
+  const { SimWorld } = await import('../../src/sim/root/SimWorld');
+  const { corpseCandidates } = await import('../../src/sim/steering/corpseDetour');
+  const w = new SimWorld();
+  await w.init();
+  try {
+    w.loadScenario('horde-arena', 1);
+    const ai = w.systems.infected!;
+    const solid = (list: Iterable<EntitySnapshot>) => [...list].filter(b => solidLargeCorpse(b, w));
+    const check = () => expect(solid(corpseCandidates(w))).toEqual(solid(w.entities.iterate()));
+    check();
+    const alpha = w.entities.get(ai.spawn('infected.alpha', { x: 2.6, z: 1 }, { state: 'idle' }))!;
+    const walkers = [0, 1, 2].map(i => w.entities.get(ai.spawn('infected.runner', { x: -4 + i, z: 4 }, { state: 'idle' }))!);
+    check();
+    // Deaths change no membership: the candidate list still holds them.
+    alpha.health.current = 0;
+    walkers[0]!.health.current = 0;
+    check();
+    Object.assign(alpha.infected!, { state: 'dead', deadAt: w.tick - 120, recoverAt: -1 });
+    ai.settle(alpha);
+    check();
+    ai.release(walkers[1]!);
+    const late = w.entities.get(ai.spawn('infected.zebra', { x: 6, z: -2 }, { state: 'idle' }))!;
+    late.health.current = 0;
+    check();
+    for (let i = 0; i < 30; i++) w.update(1 / 60);
+    check();
+  } finally {
+    w.dispose();
+  }
+});
