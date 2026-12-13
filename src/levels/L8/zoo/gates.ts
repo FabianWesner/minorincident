@@ -72,7 +72,15 @@ export function syncPerimeterGates(controller: LevelEightZoo): void {
 const fenceSpreads = [1.6, -1.6, 2.4, -2.4, 3.2, -3.2];
 
 /** Gate arrivals begin outside the zoo only when SpawnDirector confirms a safe, unseen, clear point. */
-export function releaseGate(controller: LevelEightZoo, index: number, count = 1, targetId = 1, archetype = 'infected.runner'): number[] {
+export function releaseGate(
+  controller: LevelEightZoo,
+  index: number,
+  count = 1,
+  targetId = 1,
+  archetype = 'infected.runner',
+  /** An authored climb-in point (a leg's ambush ahead of the courier) instead of the fence nearest the gate. */
+  at?: Point,
+): number[] {
   const w = controller.w,
     ai = w.systems.infected!,
     gate = perimeterGates[index],
@@ -80,7 +88,7 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
   if (!gate) return spawned;
   // After the seal a broken perimeter gate opens only onto the outer ring, which the closed route gates cut off from
   // the courier. A cohort hunting her then climbs in over the cell fence nearest that gate, out of view.
-  const fence = targetId === 1 && controller.state.sealedAt ? sealedEntry(controller, gate) : undefined;
+  const fence = at ?? (targetId === 1 && controller.state.sealedAt ? sealedEntry(controller, gate) : undefined);
   if (fence === null) return spawned;
   const origin = fence ?? gate.spawn,
     spreads = Array.from({ length: count }, (_, n) => ((n % 3) - 1) * 0.8);

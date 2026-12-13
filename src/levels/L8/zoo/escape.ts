@@ -234,6 +234,14 @@ export function tunnelPressure(controller: LevelEightZoo): void {
       releaseGate(controller, 1);
     }
   }
+  // A leg with an ambush releases its cohort ahead of her as soon as the arena before it is cleared.
+  for (const leg of l8LegWaves) {
+    // Once she stands on the leg itself the ordinary walk-in below takes over (no ambush point is out of view by then).
+    if (!leg.ambush || s.legWaves & leg.bit || here === leg.bit || t < (s.legRetryAt ?? 0)) continue;
+    if (s.arenas.find(a => a.id === leg.ambush!.afterArena)?.phase !== 3) continue;
+    if (releaseGate(controller, leg.gate, leg.count, 1, 'infected.runner', leg.ambush.at).length) s.legWaves |= leg.bit;
+    else s.legRetryAt = t + 30;
+  }
   if (here && here !== 8 && !(s.legWaves & here) && t >= (s.legRetryAt ?? 0)) {
     const leg = l8LegWaves.find(row => row.bit === here);
     const gate = leg ? leg.gate : here === 1 ? 0 : here === 2 ? 1 : here === 4 ? 3 : 2;

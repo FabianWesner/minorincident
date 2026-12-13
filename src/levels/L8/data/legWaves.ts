@@ -13,10 +13,21 @@ export interface L8LegWave {
   gate: number;
   count: number;
   rect: { x0: number; z0: number; x1: number; z1: number };
+  /** Ambush ahead: once `afterArena` is cleared (she is still inside it, her group waiting outside its entry) the cohort
+   * climbs in at `at`, out of her view on the leg ahead, and meets her at the exit before the group's guns. */
+  ambush?: { afterArena: string; at: { x: number; z: number } };
 }
 export const l8LegWaves: readonly L8LegWave[] = [
   // Pond exit (-14, -32) to the lion entry (-46, -32): the cell between the two enclosures.
-  { bit: 16, gate: 2, count: 4, rect: { x0: -45, z0: -50, x1: -16.5, z1: -14 } },
+  // Coordinator 2026-12-13: 'the soldiers kill the runners before they reach her' -> six, waiting ahead at the lion end
+  // (the strip west of the corridor wall, out of view from the pond; they come through the wall gap at z -34..-30).
+  {
+    bit: 16,
+    gate: 2,
+    count: 6,
+    rect: { x0: -45, z0: -50, x1: -16.5, z1: -14 },
+    ambush: { afterArena: 'flamingo', at: { x: -43, z: -42 } },
+  },
   // Lion exit (-60, -18) to the primate entry (-20, 20): the connector north of the lion habitat, west of the plaza.
   { bit: 32, gate: 2, count: 4, rect: { x0: -74, z0: -16, x1: -23, z1: 10 } },
 ];
