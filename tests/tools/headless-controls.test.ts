@@ -97,6 +97,9 @@ describe('ControlMapper', () => {
     expect(hold2.interactHeld).toBe(true);
   });
 
+});
+
+describe('ControlMapper in vehicles and on respawn', () => {
   test('driving: no walking vector, drive axes, handbrake on RIGHT, boost on LEFT, moveTo steers', () => {
     const m = new ControlMapper();
     const car = { player: { x: 0, z: 0 }, driving: true, vehicleYaw: 0 };
