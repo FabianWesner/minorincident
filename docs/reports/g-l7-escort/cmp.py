@@ -24,3 +24,13 @@ if len(sets)==2:
   a,b=list(sets)
   better=sum(1 for k in ok if sets[b][k]['boarded']>sets[a][k]['boarded']); worse=sum(1 for k in ok if sets[b][k]['boarded']<sets[a][k]['boarded'])
   print(f"{b} vs {a}: better {better}, worse {worse}, same {len(ok)-better-worse}")
+# threat per band (attacks on the courier per minute in that band, pooled over paired runs)
+print("threat per band (attacks/min on courier, pooled; attacks/seconds):")
+for n,d in sets.items():
+  rs=[d[k] for k in ok if 'threat' in d[k]]
+  if not rs: continue
+  out=[]
+  for b in ['s1','s2','s3','junction','corridor']:
+    a=sum(r['threat'].get(b,{}).get('attacks',0) for r in rs); sec=sum(r['threat'].get(b,{}).get('seconds',0) for r in rs)
+    out.append(f"{b} {a/(sec/60) if sec else 0:.1f} ({a}/{sec:.0f}s)")
+  print(f"  {n}: "+'; '.join(out))

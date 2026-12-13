@@ -17,11 +17,15 @@ runs, all ≥ 63 %. Over 60 runs (seeds 1-30, default and progressed save), 5 co
 (2/24, 6/24, 8/24, 13/24, 13/24 evacuees), all on the progressed save. In 2 more runs (21 and 27 default) the QA bot
 cannot finish L7 in 600 s: 10 courier deaths each.
 
+**Round 2 (level design, below): none of 8 candidates met the orchestrator's targets; the best (W, waves wait for the
+group) only wins by lowering the threat on the courier. No game code committed.**
+
 ## What changed (this branch)
 
 | Commit                                                                                                                                | What                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `feat(qa): L7 escort measurement ...` (+1 follow-up, then moved into the L7 QA folder: shared tooling may not import a level package) | `tools/qa/acceptance/levels/L7/escortRuns.ts`: plays L7 with its QA bot through the headless game and counts the 24 roster evacuees (not the soldier escort): boarded, dead, turned, each loss with game second, place, distance to the courier and cause (regular, alpha, turned evacuee, soldier, courier); soldiers lost; seconds with an evacuee > 25 m behind; the largest tail distance. One JSON line per run. |
+| `feat(qa): L7 escort measurement counts attack starts on the courier per route band`                                                  | Round 2 threat check: attack starts aimed at the courier and her seconds per route band (s1, s2, s3, junction, corridor).                                                                                                                                                                                                                                                                                             |
 | `docs(g-l7-escort): ...`                                                                                                              | This report, the candidate patches (`candidate-*.patch`), every run (`runs/*.jsonl`), the batch script `l7eval.sh` and the paired comparison `cmp.py`.                                                                                                                                                                                                                                                                |
 
 Usage: `npx tsx tools/qa/acceptance/levels/L7/escortRuns.ts --seeds 1,2 --saves default,progressed` (about 34 s per run on the Mac).
@@ -150,10 +154,59 @@ default numbers are a second attempt. "progressed" adds two tiers of health, mel
 - The acceptance target (≥ 60 % boarding) should be measured over ≥ 10 seeds of the **progressed** save: it is where
   the misses are.
 
+## Round 2: L7 level design (orchestrator decision, 2026-12-13 evening)
+
+Allowed: wave composition, timing and spawn positions at the first streets and the junction, a protected bus queue,
+combined with D. Targets on the same 60 runs (seeds 1-30 × default/progressed): every run finishes; 0 finished runs
+below 60 %; evacuee losses better on **both** saves; courier deaths not worse; attacks per minute on the courier per
+street not lower. **No candidate met them. Nothing from round 2 is committed as game code.**
+
+New measurement: `escortRuns.ts` now also counts attack starts aimed at the courier per route band (by courier x:
+s1 > 190, s2 140-190, s3 90-140, junction 0-90, corridor ≤ 0) and the courier's seconds there. Baseline re-run
+(`runs/r2-base60.jsonl`): identical evacuee results to round 1 (deterministic).
+
+| Candidate (patch in this folder)                                                                     | Paired runs  | Mean %       | Min % | Runs < 60 % | Lost (default / progressed)  | Courier deaths              | Unfinished | Attacks/min s2 / s3 / junction / corridor    | Verdict                                                            |
+| ---------------------------------------------------------------------------------------------------- | ------------ | ------------ | ----- | ----------- | ---------------------------- | --------------------------- | ---------- | -------------------------------------------- | ------------------------------------------------------------------ |
+| Baseline                                                                                             | 58           | 85.8         | 8     | 5           | 198 (33 / 165)               | 47                          | 2          | 181 / 155 / 46 / 161                         |                                                                    |
+| **W** a street wave waits (up to 30 m more courier progress) while part of the column is > 18 m away | 58           | 87.4         | 8     | 5           | 175 (30 / 145)               | 41                          | 0          | 179 / **121** / **34** / **144**             | best; fails: threat lower at s3, junction, corridor; 5 runs < 60 % |
+| T trailing waves enter 35 m behind their street (was 10 m)                                           | 58           | 85.9         | 17    | 8           | 196 (22 / 174)               | 41                          | 1          | 180 / 155 / 47 / 143                         | neutral; more runs < 60 %                                          |
+| H opening press only from runners not east of the courier                                            | 57           | 85.6         | 29    | 6           | 197 (53 / 144)               | 62                          | 1          | 171 / 152 / 49 / 148                         | trades saves; courier deaths up                                    |
+| F2 trailing waves enter 45 m **ahead** on the next road                                              | 58           | 71.3         | 17    | 19          | 400 (118 / 282)              | 42                          | 1          | 181 / 155 / 48 / 188                         | much worse                                                         |
+| Q column waits at the corridor mouth (x -24) until boarding starts                                   | 24 (stopped) | 85.4 vs 92.0 | 21    | 2           | 84 vs 46                     | 48 vs 19                    | 1          |                                              | much worse: courier alone in the horde                             |
+| G four boarding guards on the bus-queue flanks                                                       | 24 (stopped) | 81.9 vs 90.6 | 17    | 4           | 104 vs 54                    | 23 vs 19                    | 0          |                                              | worse                                                              |
+| D + W                                                                                                | 30 (stopped) | 87.2 vs 88.3 | 17    | 3           | 92 (50 / 42) vs 84 (15 / 69) | 24 vs 24                    | 0          | 159 / 130 / 45 / 156 vs 192 / 151 / 48 / 172 | trades saves (default 15 → 50)                                     |
+| F (F2 plus the opening's rear wave ahead)                                                            | 1 seed       |              |       |             |                              | 12 courier deaths on seed 1 |            |                                              | dropped before the batch                                           |
+
+(Stopped batches compare against the baseline on the same paired runs; their numbers are not comparable with the 58-run rows.)
+
+What this says about the level:
+
+- **Infected that arrive from behind are the cheaper ones.** Moving the trailing waves ahead (F, F2) doubles the
+  losses: the column meets them head-on with the courier, and they bite whoever is nearest.
+- **Every change that reduces losses does it by removing threat.** W is the only candidate that improves both saves
+  and courier deaths and finishes every run, but it does so because held waves arrive later and fewer reach the courier:
+  attacks on her drop 22 % at s3, 26 % at the junction and 10 % in the corridor. That is the "harmless" failure the PO
+  rejects.
+- **The default save flips with any change.** Almost every default run has one courier death and a restart from the
+  rocket checkpoint, so its numbers come from a second attempt and move by ±20 evacuees between candidates for reasons
+  unrelated to the change (D, H, D + W all trade default against progressed).
+- **Runs below 60 % survive every candidate** (5-8 of 58). They are progressed-save runs where the courier never dies
+  and outruns a tail that gets surrounded at two or three streets in a row.
+
+What would meet the targets, in my judgement (needs a PO decision; not level data I can tune):
+
+- a reason for the player to wait: the bot never waits, a player might, and the measurement cannot tell. Something like
+  "the next street is released when the group is together" changes the pacing (W), so the waves need more infected to
+  keep the threat. That is a difficulty decision, not a tuning one;
+- or accept that the 60 % line is for an attentive player and measure it with a bot that turns back on
+  "Survivor under attack!".
+
 ## Tests run in BUILD
 
 - `tests/engine/follower-flow-anchor.test.ts` (candidate A) and `tests/engine/follower-flee-biter.test.ts` (candidate R)
   passed with their candidate and failed (A) on the baseline; both were removed with their candidates.
+- Round 2: ~430 more headless runs (baseline re-run, F, F2, H, T, Q, G, W, D + W), at most 2-3 in parallel and only
+  after `mac-ok.sh heavy` said GO (batches waited when it did not).
 - 300 headless L7 runs (baseline 60, D 60, R 60, A 20, A+E 20, D+R 31 partial, plus traces).
 - The remote bundle (one job, all candidates) waited 90 min in the runner FIFO behind another lane and was cancelled;
   everything above ran locally, at most 2-3 runs in parallel when `mac-ok.sh heavy` said GO (I overran that once
