@@ -137,7 +137,18 @@ Earlier rounds on single steps (same harness): L8 158 -> 261 after the increment
 stamp-preserving rehydrate (1.9x); L4 169 -> 317 and L7 206 -> 284 after the first commit. A 330 s L8 run
 (escape phase included): 209 -> 300.
 
-REMOTE_SPEED_PLACEHOLDER
+Same Hetzner runner, same command (`run --levels all --jobs 2`, the browser QA bot playing each level to the end),
+morning run before the perf commits (`bots.json`) vs afternoon run after them (`bots-after-perf.json`). Tick counts per
+level are identical (L1 6918 … L10 81673); the whole battery went from 1253 to 1033 s of tick time (2.6x -> 3.2x real time):
+
+| Level          | L1   | L2   | L3   | L4   | L5   | L6   | L7   | L8   | L9   | L10  |
+| -------------- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| ticks/s before | 166  | 123  | 99   | 80   | 191  | 337  | 63   | 75   | 118  | 582  |
+| ticks/s after  | 192  | 150  | 129  | 85   | 203  | 412  | 84   | 116  | 125  | 601  |
+| ratio          | 1.16 | 1.22 | 1.30 | 1.06 | 1.06 | 1.22 | 1.33 | 1.55 | 1.06 | 1.03 |
+
+Fingerprints (same remote job): `npx tsx tools/sim-runner/fingerprint.ts --compare tests/fixtures/sim-fingerprint/base.json --jobs 2`
+-> **60/60 cases identical** (all levels, both tier labels, empty/complete/retry inputs). No fixture was re-recorded.
 
 Not touched on purpose: `CharacterSeparation` (changed by lane/g-l8-globals in parallel), `SolidRegistry.commit`,
 the follower/ally brains. What remains in the profiles is spread thin (no function above ~5% self time in L4/L7); the
@@ -158,7 +169,25 @@ largest leftover is A\* frontier rehydration in L8 (~10%, inherent to the fair p
   for long legs, follows HUD call-backs and sign-of-life cues, searches unvisited ground when there is no marker, and
   rotates through open directions when stuck. Deterministic (no Math.random).
 
-RUNNER_PLACEHOLDER
+Generic runner, remote battery (`run --levels all --jobs 2 --policy tools/headless/examples/objective-runner.ts
+--max-seconds 900`, `runner-2.json`) vs the morning version (`runner.json`, 600 s cap):
+
+| Level | Morning                          | Now (900 s cap)                                                                         |
+| ----- | -------------------------------- | --------------------------------------------------------------------------------------- |
+| L1    | complete 171 s                   | complete 133 s                                                                          |
+| L2    | complete 271 s                   | complete 114 s                                                                          |
+| L3    | stuck at `checkpoint`, 12 deaths | **complete 156 s**                                                                      |
+| L4    | stuck at `hide`                  | stuck at `hide` (dies running through the horde to the cellar)                          |
+| L5    | stuck at `look`                  | stuck at `look` (finds 3-4 of 5 survivors by searching and following sign-of-life cues) |
+| L6    | stuck at `retreat`               | stuck at `retreat` (escort: covers and rejoins the group, dies often)                   |
+| L7    | stuck at `corridor`              | reaches `departure` (boarding the bus)                                                  |
+| L8    | stuck at `escape`                | stuck at `escape` (clears flamingo/lion/monkey arenas, zebras open)                     |
+| L9    | complete 170 s                   | complete 179 s                                                                          |
+| L10   | stuck at `farmstead`             | reaches `restricted-zone`                                                               |
+
+4 of 10 levels finish with a level-agnostic, observation-only agent (L1, L2, L3, L9; L3 is new). The rest need level
+knowledge (hiding from the Mega, escort pacing, arena moves) or better fighting; every level still finishes with the
+QA bots, and an agent can hand any section to the bot (`bot` request) and take control back.
 
 ## Tests run (BUILD phase, isolated)
 
@@ -175,6 +204,15 @@ RUNNER_PLACEHOLDER
   files on Linux (29 passed). Its exit code 1 came only from a final `tail -3` on the runner (shell syntax), after all
   runs and the pull.
 
+- Second remote bundle (one `tools/remote/run.sh` job, 50 min run after 2 h 15 min queue): fingerprints 60/60
+  identical; QA-bot battery 10/10 complete with identical ticks; generic runner battery above; Vitest
+  `nav-frontier, navigation, headless-{controls,session,levels}, world-systems, missions, refuge-ownership,
+ally-recovery-data, render-contracts`: 107 passed, 1 failed - `render-contracts` "flamingo keeps its animated feather
+  pivots" fails with ENOENT `assets/inf.flamingo/model.skin.glb`: the remote copy of this `--no-assets` worktree has no
+  GLB assets; unrelated to this lane (render test, no render file changed).
+- Locally: the `test:changed` "run now" set (21 files, 94 tests) passed; `nav-frontier` + `navigation` 13/13 after the
+  last NavGrid change.
+
 ## Gaps
 
 - Observations are ground truth within a radius (default 40 m), not a screen: no line-of-sight or off-screen filtering,
@@ -190,13 +228,21 @@ RUNNER_PLACEHOLDER
 
 ## For the TEST phase
 
-- No production code changed (only `tools/headless`, three new test files and one `package.json` script), so no
-  fingerprints, no native acceptance and no nightly determinism trace are affected. Nothing to re-record.
-- The three new test files are in the default project (`tests/tools/**`); `headless-levels.test.ts` loads all ten
-  levels (~7 s). The architecture suite should run once (new tool files import `levelIds`, `src/debug/bot/registry`
-  and `src/sim/bot/Walker`; eslint with typed rules is clean on them).
-- Optional: `npm run play:headless -- run --levels all --jobs 2 --out test-results/headless/bots.json` as a cheap
-  every-level can-it-be-finished check (the browser bots, render-free).
+- Production sim code changed (perf only, behaviour-preserving): `src/sim/ai/SpawnDirector.ts`,
+  `src/sim/ai/PropThrows.ts`, `src/sim/ai/infected/InfectedSystem.ts`, `src/sim/npc/defence.ts`,
+  `src/sim/steering/corpseDetour.ts`, `src/sim/nav/NavGrid.ts`, `src/sim/nav/SearchState.ts`,
+  `src/levels/L8/zoo/gates.ts`. Expected: **all fingerprints unchanged** (checked remotely 60/60 at the lane head
+  before the last two policy-only commits) and no acceptance row changes. If any fingerprint differs after merging
+  with other lanes, it is the other lane or an interaction; these commits were measured alone.
+- `npm run test:changed -- --plan` lists the deferred set: full suite, architecture guards (NavGrid/SearchState imports
+  changed; NavGrid.ts got shorter: 946 -> 942 lines), batch (`vehicles`, `l4-contact`, `tick-fields`, `determinism`),
+  nightly (`mission-interactions`, invariants waves/war-waves/escape-waves/scripted-scenes), fingerprints all levels.
+- Merge note: lane/g-l8-globals edits `src/levels/L8/zoo/gates.ts` (sealedEntry, releaseGate) and
+  `CharacterSeparation.ts`; this lane changes only the `reachable()` fallback loop in gates.ts (different hunk) and does
+  not touch CharacterSeparation.
+- New tests: `tests/engine/nav-frontier.test.ts` (default project, < 1 s) and the headless tests in `tests/tools/`.
+- The nightly determinism trace (`tests/nightly/sim-determinism.baseline.json`) should stay identical (no behaviour
+  change); renew nothing.
 
 ## Browser QA needed
 

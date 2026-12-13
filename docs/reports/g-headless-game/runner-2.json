@@ -1,0 +1,299 @@
+{
+  "completed": 4,
+  "runs": 10,
+  "ticks": 358928,
+  "wallSeconds": 2497,
+  "realtime": 2.4,
+  "elapsedSeconds": 1289.2,
+  "jobs": 2,
+  "summaries": [
+    {
+      "level": "L1",
+      "mode": "policy",
+      "completed": true,
+      "phase": "result",
+      "objective": null,
+      "ticks": 7961,
+      "simSeconds": 132.7,
+      "wallSeconds": 44.4,
+      "loadSeconds": 0.66,
+      "ticksPerSecond": 179,
+      "realtime": 3,
+      "deaths": 1,
+      "kills": 0,
+      "damage": 182,
+      "objectives": [
+        {
+          "id": "pickup",
+          "t": 13.8
+        },
+        {
+          "id": "deliver",
+          "t": 55.3
+        },
+        {
+          "id": "escape",
+          "t": 69.3
+        },
+        {
+          "id": "weapon",
+          "t": 88.8
+        },
+        {
+          "id": "firestation",
+          "t": 127.7
+        }
+      ]
+    },
+    {
+      "level": "L2",
+      "mode": "policy",
+      "completed": true,
+      "phase": "progression",
+      "objective": null,
+      "ticks": 6858,
+      "simSeconds": 114.3,
+      "wallSeconds": 38.64,
+      "loadSeconds": 2.23,
+      "ticksPerSecond": 177,
+      "realtime": 3,
+      "deaths": 0,
+      "kills": 0,
+      "damage": 40,
+      "objectives": [
+        {
+          "id": "calm",
+          "t": 23.2
+        },
+        {
+          "id": "board",
+          "t": 28.5
+        },
+        {
+          "id": "ride",
+          "t": 58.3
+        },
+        {
+          "id": "doors",
+          "t": 71
+        },
+        {
+          "id": "bridge",
+          "t": 109.3
+        }
+      ]
+    },
+    {
+      "level": "L3",
+      "mode": "policy",
+      "completed": true,
+      "phase": "progression",
+      "objective": null,
+      "ticks": 9368,
+      "simSeconds": 156.1,
+      "wallSeconds": 77.43,
+      "loadSeconds": 1.79,
+      "ticksPerSecond": 121,
+      "realtime": 2,
+      "deaths": 1,
+      "kills": 0,
+      "damage": 375,
+      "objectives": [
+        {
+          "id": "armory",
+          "t": 4.1
+        },
+        {
+          "id": "defend",
+          "t": 18.6
+        },
+        {
+          "id": "checkpoint",
+          "t": 156.2
+        }
+      ]
+    },
+    {
+      "level": "L4",
+      "mode": "policy",
+      "completed": false,
+      "phase": "playing",
+      "objective": "hide",
+      "ticks": 54000,
+      "simSeconds": 900,
+      "wallSeconds": 700,
+      "loadSeconds": 1.09,
+      "ticksPerSecond": 77,
+      "realtime": 1.3,
+      "deaths": 57,
+      "kills": 0,
+      "damage": 5868,
+      "objectives": [
+        {
+          "id": "ride",
+          "t": 30.5
+        },
+        {
+          "id": "quartermaster",
+          "t": 32.5
+        },
+        {
+          "id": "hold",
+          "t": 223.3
+        }
+      ]
+    },
+    {
+      "level": "L5",
+      "mode": "policy",
+      "completed": false,
+      "phase": "playing",
+      "objective": "look",
+      "ticks": 54000,
+      "simSeconds": 900,
+      "wallSeconds": 270.76,
+      "loadSeconds": 1.18,
+      "ticksPerSecond": 199,
+      "realtime": 3.3,
+      "deaths": 2,
+      "kills": 0,
+      "damage": 663,
+      "objectives": [
+        {
+          "id": "emerge",
+          "t": 0.8
+        }
+      ]
+    },
+    {
+      "level": "L6",
+      "mode": "policy",
+      "completed": false,
+      "phase": "playing",
+      "objective": "retreat",
+      "ticks": 54000,
+      "simSeconds": 900,
+      "wallSeconds": 111.46,
+      "loadSeconds": 0.34,
+      "ticksPerSecond": 484,
+      "realtime": 8.1,
+      "deaths": 32,
+      "kills": 0,
+      "damage": 3241,
+      "objectives": [
+        {
+          "id": "shelter",
+          "t": 33.2
+        },
+        {
+          "id": "stop",
+          "t": 54.2
+        }
+      ]
+    },
+    {
+      "level": "L7",
+      "mode": "policy",
+      "completed": false,
+      "phase": "playing",
+      "objective": "departure",
+      "ticks": 54000,
+      "simSeconds": 900,
+      "wallSeconds": 638.89,
+      "loadSeconds": 1.16,
+      "ticksPerSecond": 85,
+      "realtime": 1.4,
+      "deaths": 40,
+      "kills": 49,
+      "damage": 4262,
+      "objectives": [
+        {
+          "id": "rocket",
+          "t": 0.3
+        },
+        {
+          "id": "corridor",
+          "t": 307.3
+        }
+      ]
+    },
+    {
+      "level": "L8",
+      "mode": "policy",
+      "completed": false,
+      "phase": "playing",
+      "objective": "escape",
+      "ticks": 54000,
+      "simSeconds": 900,
+      "wallSeconds": 421.85,
+      "loadSeconds": 0.89,
+      "ticksPerSecond": 128,
+      "realtime": 2.1,
+      "deaths": 20,
+      "kills": 30,
+      "damage": 2452,
+      "objectives": [
+        {
+          "id": "sanctuary",
+          "t": 20
+        }
+      ]
+    },
+    {
+      "level": "L9",
+      "mode": "policy",
+      "completed": true,
+      "phase": "result",
+      "objective": null,
+      "ticks": 10741,
+      "simSeconds": 179,
+      "wallSeconds": 95.88,
+      "loadSeconds": 2.39,
+      "ticksPerSecond": 112,
+      "realtime": 1.9,
+      "deaths": 1,
+      "kills": 0,
+      "damage": 155,
+      "objectives": [
+        {
+          "id": "approach",
+          "t": 163.4
+        },
+        {
+          "id": "reach-outskirts",
+          "t": 179
+        }
+      ]
+    },
+    {
+      "level": "L10",
+      "mode": "policy",
+      "completed": false,
+      "phase": "playing",
+      "objective": "restricted-zone",
+      "ticks": 54000,
+      "simSeconds": 900,
+      "wallSeconds": 97.71,
+      "loadSeconds": 2.4,
+      "ticksPerSecond": 553,
+      "realtime": 9.2,
+      "deaths": 4,
+      "kills": 6,
+      "damage": 732,
+      "objectives": [
+        {
+          "id": "crash",
+          "t": 22.7
+        },
+        {
+          "id": "farmstead",
+          "t": 648.7
+        },
+        {
+          "id": "farmstead",
+          "t": 770
+        }
+      ]
+    }
+  ]
+}
