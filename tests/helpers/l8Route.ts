@@ -5,6 +5,7 @@ import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { objectiveText } from '../../src/presentation/objectiveText';
 import { l8Of } from '../../src/levels/L8/access';
 import { arenaBoss, carrierTarget } from '../../src/levels/L8/actorState';
+import { infectedSightM } from '../../src/sim/ai/infected/awareness';
 
 /** The courier enters each cage alone; the corgi and survivor group wait outside until it clears. */
 export async function checkL8Route(): Promise<void> {
@@ -111,9 +112,9 @@ export async function checkL8Route(): Promise<void> {
         // While no zebra has noticed her, that leaves the encounter dormant and
         // the herd away from both fences until she steps through the gate.
         // g-l8-uat (PO UAT 7): a herd that sees, hears or is hit by her engages
-        // like ordinary infected, so the courier waits out of its sight (16 m
-        // outside the gate, beyond the 14 m infected vision from the home line).
-        const outside = at(-16);
+        // like ordinary infected, so the courier waits out of its sight (2 m
+        // beyond the infected vision range outside the gate, measured from the home line).
+        const outside = at(-(infectedSightM + 2));
         expect(w.solids.relocate(player, { ...outside, y: player.transform.y }, 'fixture.l8-route', 20, false)).toBe(true);
         const firstZebra = w.entities.get(arena.ids[0])!;
         // The paddock attackers may already have turned this animal while

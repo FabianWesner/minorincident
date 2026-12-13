@@ -52,13 +52,16 @@ export function partyMember(e: EntitySnapshot): boolean {
   );
 }
 
+/** Clear-weather, lit range of the archetype vision in `seesPlayer` (m), before the level's open/concealed sight caps. */
+export const infectedSightM = 14;
+
 /** Existing archetype vision: 110 degrees / 14 m, weather, light and smoke unchanged. */
 export function seesPlayer(sys: AwarenessContext, e: EntitySnapshot, player: EntitySnapshot): boolean {
   const dx = player.transform.x - e.transform.x,
     dz = player.transform.z - e.transform.z,
     distance = dHypot(dx, dz);
   const range =
-    14 * (sys.world.systems.weather?.modifiers.infectedSight ?? 1) * (sys.world.systems.lightPower?.sightMultiplier(player.transform) ?? 1);
+    infectedSightM * (sys.world.systems.weather?.modifiers.infectedSight ?? 1) * (sys.world.systems.lightPower?.sightMultiplier(player.transform) ?? 1);
   const { concealedSightM, openSightM } = sys.world.rules.perception;
   const concealed = (p: { x: number; z: number }) => concealedAt(sys.world, p.x, p.z);
   return (
