@@ -1,4 +1,5 @@
 /** Caller-owned A* frontiers and the bounded cell-edit history that decides whether a frontier may resume. */
+import { CellSlots } from './CellSlots';
 /** One caller-owned budgeted A* search (a PathQueue request, a follower route): the open heap plus parent/cost/state
  * of every cell it touched, valid while grid edits leave those cells unchanged. After a failed search `cells` is the explored start pocket
  * (`escapeCell` reads it) and `size` the cells it expanded. */
@@ -17,7 +18,7 @@ export class PathSearch {
   readonly costs: number[] = [];
   readonly states: number[] = [];
   /** perf: position of each cell in `cells` (built on demand, kept in step by this module; null = not built). */
-  slots: Map<number, number> | null = null;
+  slots: CellSlots | null = null;
 }
 
 /** Empties the frontier (heap and cell arrays) of `s`. */
@@ -27,10 +28,10 @@ export function clearPathSearch(s: PathSearch): void {
 }
 
 /** Cell -> position in `s.cells`. */
-export function slotsOf(s: PathSearch): Map<number, number> {
+export function slotsOf(s: PathSearch): CellSlots {
   let slots = s.slots;
   if (!slots) {
-    slots = s.slots = new Map();
+    slots = s.slots = new CellSlots();
     for (let i = 0; i < s.cells.length; i++) slots.set(s.cells[i], i);
   }
   return slots;
@@ -88,7 +89,7 @@ export class SearchRevisions {
   canResume(search: PathSearch, current: number): boolean {
     if (search.revision === current) return true;
     if (search.revision < this.historyFloor) return false;
-    let discovered: Map<number, number> | undefined;
+    let discovered: CellSlots | undefined;
     for (let revision = search.revision + 1; revision <= current; revision++) {
       const changed = this.changedCells.get(revision);
       if (!changed) return false;
@@ -116,7 +117,7 @@ export interface Frontier {
   dirty: number[];
   /** The search this session was rehydrated from (its cells are restored on first touch, `touchCell`), else null. */
   prefix: PathSearch | null;
-  slots: Map<number, number> | null;
+  slots: CellSlots | null;
 }
 
 /**
@@ -131,7 +132,7 @@ export function parkFrontier(saved: PathSearch, w: Frontier, offset: number): vo
     throw new Error('NavGrid frontier: the rehydrated prefix changed while resident');
   if (saved !== prefix) {
     clearPathSearch(saved);
-    const slots = offset || saved.slots ? (saved.slots ??= new Map()) : null;
+    const slots = offset || saved.slots ? (saved.slots ??= new CellSlots()) : null;
     for (let i = 0; i < offset; i++) {
       const cell = prefix!.cells[i];
       saved.cells.push(cell);
@@ -184,7 +185,7 @@ export function touchCell(w: Frontier, cell: number, stamp: number): void {
   const saved = w.prefix;
   if (w.seen[cell] === stamp || !saved) return;
   const i = w.slots!.get(cell);
-  if (i === undefined) return;
+  if (i < 0) return;
   w.seen[cell] = stamp;
   w.index[cell] = i;
   w.parent[cell] = saved.parents[i];

@@ -7,6 +7,7 @@ import { NavGrid } from '../../src/sim/nav/NavGrid';
 import { PathSearch, restorePathSearch, snapshotPathSearch } from '../../src/sim/nav/SearchState';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 import { CellTable } from '../../src/sim/spatial/CellTable';
+import { CellSlots } from '../../src/sim/nav/CellSlots';
 
 /** The pre-change `solidLargeCorpse` (reference). */
 function referenceSolidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {
@@ -166,5 +167,27 @@ test('CellTable answers like a Map for spatial cell keys (negative, -0, huge, no
     map.clear();
     expect(table.get(0)).toBeUndefined();
     expect(table.get(NaN)).toBeUndefined();
+  }
+});
+
+test('CellSlots answers like a Map for grid cells across growth and clear', () => {
+  const slots = new CellSlots(),
+    map = new Map<number, number>(),
+    rand = lcg(11);
+  for (let round = 0; round < 3; round++) {
+    for (let i = 0; i < 20000; i++) {
+      const cell = rand() < 0.05 ? Math.floor(rand() * 4) : Math.floor(rand() * 2_000_000);
+      if (rand() < 0.6) {
+        slots.set(cell, i);
+        map.set(cell, i);
+      }
+      expect(slots.get(cell)).toBe(map.get(cell) ?? -1);
+      const probe = Math.floor(rand() * 2_000_000);
+      expect(slots.has(probe)).toBe(map.has(probe));
+    }
+    for (const [cell, i] of map) expect(slots.get(cell)).toBe(i);
+    slots.clear();
+    map.clear();
+    expect(slots.get(0)).toBe(-1);
   }
 });
