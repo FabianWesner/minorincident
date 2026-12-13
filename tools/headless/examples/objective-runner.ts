@@ -160,6 +160,9 @@ function navigate(o: Observation): Decision {
   memory.visited.set(here, (memory.visited.get(here) ?? 0) + decisionTicks);
   const unstick = stuck(o);
   if (unstick) return unstick;
+  // The HUD calls back to the group: a survivor under attack, or one left behind (escorts end only with the group).
+  const callback = o.cues?.alarm ?? (o.cues?.find && o.cues.find.d > 12 ? o.cues.find : undefined);
+  if (callback) return { routeTo: { x: callback.x, z: callback.z } };
   if (!target) {
     // The HUD's survivor cues: a heard sign of life or the next person to find.
     const cue = o.cues?.find ?? o.cues?.heard;
