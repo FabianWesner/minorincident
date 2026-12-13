@@ -6,6 +6,7 @@ import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { NavGrid } from '../../src/sim/nav/NavGrid';
 import { PathSearch, restorePathSearch, snapshotPathSearch } from '../../src/sim/nav/SearchState';
 import type { EntitySnapshot } from '../../src/sim/world/types';
+import { CellTable } from '../../src/sim/spatial/CellTable';
 
 /** The pre-change `solidLargeCorpse` (reference). */
 function referenceSolidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {
@@ -133,5 +134,37 @@ test('NavGrid: lazily rehydrated frontiers park, checkpoint and route exactly li
           }
     }
     expect(jobs.every(j => j.state === 'found' || j.state === 'failed')).toBe(true);
+  }
+});
+
+test('CellTable answers like a Map for spatial cell keys (negative, -0, huge, non-finite), across growth and clear', () => {
+  const table = new CellTable<{ v: number }>(),
+    map = new Map<number, { v: number }>(),
+    rand = lcg(7);
+  const special = [0, -0, NaN, Infinity, -Infinity, 2 ** 40, -(2 ** 40), 65536, -65536, 4294967296, -4294967297];
+  const keyOf = () => {
+    const r = rand();
+    if (r < 0.1) return special[Math.floor(rand() * special.length)]!;
+    const cx = Math.floor((rand() - 0.5) * 400),
+      cz = Math.floor((rand() - 0.5) * 400);
+    return cx * 65536 + cz;
+  };
+  for (let round = 0; round < 3; round++) {
+    for (let i = 0; i < 5000; i++) {
+      const key = keyOf();
+      if (rand() < 0.5) {
+        const value = { v: i };
+        table.set(key, value);
+        map.set(key, value);
+      }
+      expect(table.get(key)).toBe(map.get(key));
+      const probe = keyOf();
+      expect(table.get(probe)).toBe(map.get(probe));
+    }
+    for (const [key, value] of map) expect(table.get(key)).toBe(value);
+    table.clear();
+    map.clear();
+    expect(table.get(0)).toBeUndefined();
+    expect(table.get(NaN)).toBeUndefined();
   }
 });
