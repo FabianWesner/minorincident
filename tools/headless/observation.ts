@@ -38,6 +38,8 @@ export interface WeaponView {
   category: string;
   /** Rounds in the magazine (ranged), charges (abilities); absent for melee. */
   ammo?: number;
+  /** Blast radius (m) of an explosive weapon: it hurts the courier too inside it. */
+  splash?: number;
   selected: boolean;
 }
 export interface Observation {
@@ -151,6 +153,7 @@ export function weaponsOf(world: SimWorld): WeaponView[] {
         side,
         category: def.category,
         ...(ammo !== undefined ? { ammo } : {}),
+        ...(def.splash ? { splash: def.splash.radius } : {}),
         selected: loadout.selectedSide === side && loadout[side].index === index,
       };
     }),

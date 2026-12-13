@@ -33,9 +33,11 @@ function betterWeapon(o: Observation, d: number): WeaponView | undefined {
   const p = o.player!,
     weapons = p.weapons.filter(w => w.key !== undefined);
   const current = p.weapon;
-  if (ranged(current)) return undefined;
-  const gun = weapons.find(ranged);
+  const safe = (w: WeaponView | null) => ranged(w) && (!w!.splash || d > w!.splash + 1.5);
+  if (safe(current)) return undefined;
+  const gun = weapons.find(safe);
   if (gun && d > 4) return gun;
+  if (ranged(current)) return gun ?? weapons.find(w => w.category === 'melee'); // an explosive too close: change weapons
   if (!current || (current.category !== 'melee' && !ranged(current))) return weapons.find(w => w.category === 'melee');
   return undefined;
 }
@@ -87,8 +89,9 @@ function fightFirst(o: Observation, enemies: ActorView[]): Decision | null {
 /** Keep heading for the objective while shooting (or swinging at) the nearest threat in reach. */
 function withAttack(o: Observation, enemies: ActorView[], d: Decision): Decision {
   const nearest = enemies[0];
-  const reach = ranged(o.player!.weapon) ? 14 : 2.4;
-  if (!nearest || nearest.d > reach) return d;
+  const w = o.player!.weapon;
+  const reach = ranged(w) ? 14 : 2.4;
+  if (!nearest || nearest.d > reach || (w?.splash && nearest.d <= w.splash + 1.5)) return d;
   const wrapped = 'controls' in d || 'ticks' in d || 'until' in d;
   const controls = wrapped ? (d as { controls?: Controls }).controls : (d as Controls);
   if (controls?.interact || controls?.holdInteract || controls?.weapon) return d;
