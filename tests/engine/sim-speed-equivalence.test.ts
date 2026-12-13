@@ -217,7 +217,7 @@ test('corpseDetour candidates: every solid large corpse of the store, in store o
     const late = w.entities.get(ai.spawn('infected.zebra', { x: 6, z: -2 }, { state: 'idle' }))!;
     late.health.current = 0;
     check();
-    for (let i = 0; i < 30; i++) w.update(1 / 60);
+    for (let i = 0; i < 30; i++) w.update();
     check();
   } finally {
     w.dispose();
@@ -239,7 +239,7 @@ test('Pickups: the cached weapon-pickup list equals a store scan through spawns,
     expect(cached()).toEqual(scan());
     w.entities.remove(ids[1]!);
     expect(cached()).toEqual(scan());
-    for (let i = 0; i < 30; i++) w.update(1 / 60);
+    for (let i = 0; i < 30; i++) w.update();
     expect(cached()).toEqual(scan());
   } finally {
     w.dispose();
