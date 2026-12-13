@@ -215,16 +215,16 @@ ally-recovery-data, render-contracts`: 107 passed, 1 failed - `render-contracts`
 
 ## Gaps
 
-- Observations are ground truth within a radius (default 40 m), not a screen: no line-of-sight or off-screen filtering,
-  no minimap image. Walls are not described; `routeTo` (the bots' route planner) stands in for the map a player sees.
-  Strict real-input play uses only `move`/`keys`/`moveTo`.
-- The spawn frustum follows the gameplay camera pose from `tools/qa/acceptance/frustum.ts` at a given zoom; the browser's
-  per-level camera presets and story cameras are not reproduced (`--no-frustum` gives the native runner's envelope).
-- Speed is the sim's: 1–10x real time on the runner, 2–41x on the Mac. No sim optimisation in this lane.
-- The generic example policy completes L1, L2 and L9 only; it is an example, not a completion bot. Full playthroughs of
-  every level are the QA bots (`run --policy bot`, or `bot` steps inside an agent session).
-- Not built: replaying browser telemetry recordings headless, a pause/settings menu, audio/visual-only settings (they
-  do not affect gameplay).
+- Actors are filtered to the camera view and optionally line of sight, but walls come as eight `open` distances, not a
+  map; `routeTo` (the bots' route planner) stands in for reading the streets off the screen.
+- The spawn frustum follows the gameplay camera pose from `tools/qa/acceptance/frustum.ts` at a given zoom; per-level
+  camera presets and story cameras are not reproduced (`--no-frustum` gives the native runner's envelope).
+- Speed: 1.0-1.55x faster on the runner (Mac 1.0-1.9x), behaviour-identical. Remaining cost is spread over crowd AI,
+  separation and the solid registry; the largest single leftover is A\* frontier work in the fair path queue. Faster
+  batches: `--jobs N` (one level per core).
+- The generic runner finishes 4/10 levels; L5 search can perch on an obstacle edge (courier not grounded, running into
+  it does nothing) before its search moves on. Full playthroughs of every level are the QA bots.
+- Not built: replaying browser telemetry recordings headless, a pause/settings menu, audio/visual-only settings.
 
 ## For the TEST phase
 

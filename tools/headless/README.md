@@ -16,7 +16,7 @@ maps the player's controls to `InputFrame`s, reads observations, and presses the
 | `protocol.ts`       | JSON request → JSON response; used by every mode.                                                                                       |
 | `text.ts`           | Typed commands → requests; observations → readable lines. Pure.                                                                         |
 | `run.ts` / `cli.ts` | Scripted runs (bot, TS policy, command script) and the four modes.                                                                      |
-| `examples/`         | `objective-runner.ts` (observation-only policy, completes L1), `l1-opening.txt` (command script).                                       |
+| `examples/`         | `objective-runner.ts` (observation-only, level-agnostic policy; finishes L1, L2, L3, L9), `l1-opening.txt` (command script).            |
 
 ## Modes
 
