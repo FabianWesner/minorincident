@@ -23,11 +23,15 @@ export interface Sample {
   farFollowers: number;
   /** The dog's distance (null without a dog). */
   dog: number | null;
+  /** Health of the car the courier is in (null on foot). */
+  vehicleHp?: number | null;
 }
 export type ProbeEvent =
   | { tick: number; kind: 'damage'; amount: number }
   | { tick: number; kind: 'attack'; source: number; onPlayer: boolean }
   | { tick: number; kind: 'hit'; source: number }
+  /** A damaging hit on the courier from a level hazard (fire, toxic, wire ...), including its burn ticks. */
+  | { tick: number; kind: 'hazard'; amount: number; source: string }
   | { tick: number; kind: 'kill' }
   | { tick: number; kind: 'death' }
   | { tick: number; kind: 'failed'; reason: string };
@@ -42,6 +46,9 @@ export interface SectionMetrics {
   /** Hits that landed on the courier and the distinct infected that landed them. */
   hitsTaken: number;
   attackers: number;
+  /** Damage the courier took from hazards (fire and its burn, toxic, wires), and the hazard ids. */
+  hazardDamage: number;
+  hazards: string[];
   /** Attack windups aimed at the courier and the distinct infected that started them (threats met). */
   attackStarts: number;
   threats: number;
@@ -61,6 +68,8 @@ export interface SectionMetrics {
   followersOut: number;
   longestFar: number;
   dogMax: number | null;
+  /** Health the courier's car lost in this section (hits, rams), from consecutive samples in the same car. */
+  vehicleDamage: number;
 }
 
 export const sampleTicks = 30;
@@ -95,6 +104,8 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
         attackStarts: 0,
         threats: 0,
         followerAttacks: 0,
+        hazardDamage: 0,
+        hazards: [],
         kills: 0,
         deaths: 0,
         failures: [],
@@ -106,6 +117,7 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
         followersOut: s.followers,
         longestFar: 0,
         dogMax: null,
+        vehicleDamage: 0,
       };
       out.set(s.section, m);
     }
@@ -115,6 +127,8 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
     m.to = s.tick;
     m.seconds += dt;
     m.followersOut = s.followers;
+    const before = samples[i - 1];
+    if (before?.vehicleHp != null && s.vehicleHp != null && s.vehicleHp < before.vehicleHp) m.vehicleDamage += before.vehicleHp - s.vehicleHp;
     if (s.dog !== null) m.dogMax = Math.max(m.dogMax ?? 0, s.dog);
     const quiet = !s.dead && s.nearestEnemy > quietRadius;
     quietRun = quiet ? quietRun + dt : 0;
@@ -165,6 +179,9 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
         m.attackStarts++;
         setOf(threats, m.section).add(e.source);
       } else m.followerAttacks++;
+    } else if (e.kind === 'hazard') {
+      m.hazardDamage += e.amount;
+      if (!m.hazards.includes(e.source)) m.hazards.push(e.source);
     } else if (e.kind === 'kill') m.kills++;
     else if (e.kind === 'death') m.deaths++;
     else if (e.kind === 'failed') m.failures.push(e.reason);
@@ -173,6 +190,8 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
     m.attackers = attackers.get(m.section)?.size ?? 0;
     m.threats = threats.get(m.section)?.size ?? 0;
     m.damage = Math.round(m.damage);
+    m.vehicleDamage = Math.round(m.vehicleDamage);
+    m.hazardDamage = Math.round(m.hazardDamage);
     m.seconds = round(m.seconds);
     m.stuckSeconds = round(m.stuckSeconds);
     m.quietSeconds = round(m.quietSeconds);
@@ -191,7 +210,7 @@ const round = (v: number) => Math.round(v * 10) / 10;
 
 export interface Flag {
   section: string;
-  kind: 'boring' | 'harmless' | 'stuck' | 'deaths' | 'failed' | 'follower-lost' | 'follower-far' | 'dog-far';
+  kind: 'boring' | 'harmless' | 'hazard' | 'stuck' | 'deaths' | 'failed' | 'follower-lost' | 'follower-far' | 'dog-far';
   detail: string;
 }
 /** Sections shorter than this are transitions (cinematics, one-step pickups) and never flagged boring/harmless. */
@@ -204,13 +223,15 @@ export function flags(sections: readonly SectionMetrics[], scripted: ReadonlySet
     const story = scripted.has(m.section);
     if (!story && m.seconds >= minSection) {
       if (m.longestQuiet >= 45) out.push({ section: m.section, kind: 'boring', detail: `${m.longestQuiet} s without an infected within ${quietRadius} m` });
-      if (m.attackStarts === 0 && m.followerAttacks === 0)
+      if (m.attackStarts === 0 && m.followerAttacks === 0 && m.vehicleDamage === 0)
         out.push({ section: m.section, kind: 'harmless', detail: `${m.seconds} s, no attack on courier or followers` });
-      else if (m.kills >= 5 && m.damage === 0 && m.attackStarts > 0)
+      else if (m.kills >= 5 && m.damage === 0 && m.vehicleDamage === 0 && m.followerAttacks === 0)
         out.push({ section: m.section, kind: 'harmless', detail: `${m.kills} kills, ${m.attackStarts} windups, 0 damage` });
     }
     if (m.stuckAt && m.stuckAt.seconds >= 10)
       out.push({ section: m.section, kind: 'stuck', detail: `${m.stuckAt.seconds} s still at (${m.stuckAt.x}, ${m.stuckAt.z}), ${m.stuckSeconds} s total` });
+    if (m.hazardDamage >= 100)
+      out.push({ section: m.section, kind: 'hazard', detail: `${m.hazardDamage} HP from ${m.hazards.join(', ')}` });
     if (m.deaths >= 2) out.push({ section: m.section, kind: 'deaths', detail: `${m.deaths} deaths` });
     if (m.failures.length) out.push({ section: m.section, kind: 'failed', detail: m.failures.join(', ') });
     if (m.followersIn - m.followersOut >= Math.max(2, Math.ceil(m.followersIn * 0.25)))

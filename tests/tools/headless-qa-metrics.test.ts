@@ -65,3 +65,15 @@ describe('headless QA metrics', () => {
     ).toEqual(['follower-lost', 'follower-far']);
   });
 });
+
+describe('headless QA hazard metrics', () => {
+  it('sums hazard damage per section and flags 100 HP or more', () => {
+    const [m] = aggregate(stretch('hide', 0, 10), [
+      { tick: 60, kind: 'hazard', amount: 35, source: 'hazard.fire (-6, 31)' },
+      { tick: 120, kind: 'hazard', amount: 35, source: 'hazard.fire (-6, 31)' },
+      { tick: 180, kind: 'hazard', amount: 35, source: 'hazard.fire (-6, 31)' },
+    ]);
+    expect(m).toMatchObject({ hazardDamage: 105, hazards: ['hazard.fire (-6, 31)'], hitsTaken: 0 });
+    expect(flags([m]).map(f => f.kind)).toContain('hazard');
+  });
+});

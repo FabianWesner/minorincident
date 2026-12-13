@@ -52,8 +52,20 @@ export function progressedSave(level: LevelId, seed: number): CampaignSave {
   return save;
 }
 
-const followerOf = (e: { companion?: unknown; escort?: unknown; hidden?: boolean; health: { current: number } }) =>
-  (e.companion !== undefined || e.escort !== undefined) && !e.hidden && e.health.current > 0;
+/** People and the dog who travel with the courier: companions, escorts, found survivors (mode follow) and allies that
+ *  follow her (the same set FollowerNavs.returning treats as followers). */
+const followerOf = (e: {
+  companion?: unknown;
+  escort?: unknown;
+  civilian?: { survivor?: { mode: string }; ally?: { follow?: { targetId: number } } };
+  faction: string;
+  hidden?: boolean;
+  health: { current: number };
+}) =>
+  (e.companion !== undefined || e.escort !== undefined || e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1) &&
+  e.faction !== 'infected' &&
+  !e.hidden &&
+  e.health.current > 0;
 const isDog = (archetype: string) => /corgi|dog/.test(archetype);
 
 /** Hooks the probe into a loaded world: a sample every `sampleTicks` ticks and the courier-centric events. */
@@ -65,7 +77,12 @@ export function attachProbe(world: SimWorld, samples: Sample[], events: ProbeEve
     if (e.type === 'player.damaged' && e.id === 1) events.push({ tick: e.tick, kind: 'damage', amount: e.amount });
   });
   world.events.on('combat.hit', e => {
-    if (e.type === 'combat.hit' && e.targetId === 1 && !e.blocked) events.push({ tick: e.tick, kind: 'hit', source: e.sourceId });
+    if (e.type !== 'combat.hit' || e.targetId !== 1 || e.blocked) return;
+    if (e.actionId.startsWith('hazard.')) {
+      const h = world.entities.get(e.sourceId)?.transform;
+      const at = h ? ` (${Math.round(h.x)}, ${Math.round(h.z)})` : '';
+      events.push({ tick: e.tick, kind: 'hazard', amount: e.amount, source: `${e.actionId}${at}` });
+    } else events.push({ tick: e.tick, kind: 'hit', source: e.sourceId });
   });
   world.events.on('combat.kill', e => {
     if (e.type === 'combat.kill' && e.sourceId === 1) events.push({ tick: e.tick, kind: 'kill' });
@@ -109,6 +126,8 @@ function sample(world: SimWorld, tick: number): Sample {
     }
   }
   const story = storyShot(world);
+  const vehicleId = world.systems.vehicles?.active ?? player.riding ?? null,
+    vehicle = vehicleId != null ? world.entities.get(vehicleId) : null;
   return {
     tick,
     section,
@@ -121,6 +140,7 @@ function sample(world: SimWorld, tick: number): Sample {
     followers,
     farFollowers,
     dog,
+    vehicleHp: vehicle?.vehicle ? vehicle.health.current : null,
   };
 }
 
