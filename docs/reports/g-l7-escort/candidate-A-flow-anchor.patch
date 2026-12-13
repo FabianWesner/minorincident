@@ -1,0 +1,54 @@
+diff --git a/src/sim/followers/navs.ts b/src/sim/followers/navs.ts
+index ab713ae1..3a4c03c4 100644
+--- a/src/sim/followers/navs.ts
++++ b/src/sim/followers/navs.ts
+@@ -1,9 +1,14 @@
+ import { segmentIntersectsWall } from '../nav/wallSegments';
+ import type { NavGrid } from '../nav/NavGrid';
++import { dHypot } from '../../core/deterministicMath';
+ import type { SimWorld } from '../root/SimWorld';
+ import type { EntitySnapshot } from '../world/types';
+ import { actorRadius, solidLargeCorpse } from '../world/SolidRegistry';
+ 
++/** Courier travel (m) before the follower flow field re-anchors on her: at 6.5 m/s about 28 ticks of 1500-cell
++ * expansion (a ~55 m radius), where re-anchoring on every 0.5 m cell reached only ~20 m. */
++const flowReanchorM = 3;
++
+ /**
+  * The follower route grids a level plan can name (`FollowNav`): the courier grid with every solid large corpse closed
+  * (a dead Alpha can close a whole alley; the column routes round it before it packs against the body), flowing to the
+@@ -14,6 +19,9 @@ export class FollowerNavs {
+   private corpseRoutes?: { source: NavGrid; revision: number; bodies: string; nav: NavGrid };
+   private corpseTick = -1;
+   private corpseNav?: NavGrid;
++  /** Where the follower flow field is anchored: the courier, re-anchored only after she moved `flowReanchorM` away, so the
++   * budgeted expansion completes and reaches far followers instead of restarting on every cell she enters. */
++  private flowAnchor: { x: number; z: number; nav: NavGrid | null } = { x: 0, z: 0, nav: null };
+   private bodyCache: { revision: number; tick: number; source: NavGrid; grid: NavGrid } | null = null;
+   constructor(private readonly world: SimWorld) {}
+   /** Followers may return across artificial crowd edges, using the courier floor when a nav-only edge separates them from their leader. */
+@@ -45,7 +53,6 @@ export class FollowerNavs {
+     if (this.corpseTick === w.tick && this.corpseNav) return this.corpseNav;
+     this.corpseTick = w.tick;
+     const bodies = [...w.entities.iterate()].filter(body => !body.hidden && solidLargeCorpse(body, this.world));
+-    if (!bodies.length) return (this.corpseNav = source);
+     const key = bodies.map(body => `${body.id}:${body.transform.x}:${body.transform.z}:${actorRadius(body)}`).join('|');
+     if (
+       !this.corpseRoutes ||
+@@ -65,8 +72,14 @@ export class FollowerNavs {
+       this.corpseRoutes = { source, revision: source.revision, bodies: key, nav };
+     }
+     const nav = this.corpseRoutes.nav,
+-      p = w.entities.get(1)!.transform;
+-    nav.flow(p.x, p.z, 1500);
++      p = w.entities.get(1)!.transform,
++      anchor = this.flowAnchor;
++    if (anchor.nav !== nav || dHypot(p.x - anchor.x, p.z - anchor.z) > flowReanchorM) {
++      anchor.x = p.x;
++      anchor.z = p.z;
++      anchor.nav = nav;
++    }
++    nav.flow(anchor.x, anchor.z, 1500);
+     return (this.corpseNav = nav);
+   }
+   /** Survivor-body (0.4 m) variant of the infected grid, rebuilt from the live grid at most once a second after it
