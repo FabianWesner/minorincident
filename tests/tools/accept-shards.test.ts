@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { compareRoots, planShards, simulate } from '../../tools/qa/accept/shards';
+import { assemblyOnly, compareRoots, partitionLevels, planShards, simulate, unitsOfLevels } from '../../tools/qa/accept/shards';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -101,4 +101,27 @@ test('comparing roots ignores receipt paths and timestamps but reports any row d
   expect(compareRoots(a, b)).toEqual([]);
   write(b, 'FAIL');
   expect(compareRoots(a, b)).toHaveLength(1);
+});
+
+test('machines get whole levels (dependencies never cross machines), balanced by cost per slot', () => {
+  const units = planShards(
+    ['L1', 'L2', 'L3'],
+    level => [`${level}/skilled/1`],
+    () => ['a'],
+    {
+      'stage:L1/skilled/1': 900,
+      'stage:L2/skilled/1': 100,
+      'stage:L3/skilled/1': 100,
+    },
+  );
+  const split = partitionLevels(['L1', 'L2', 'L3'], units, [
+    { name: 'runner', slots: 3 },
+    { name: 'mac', slots: 1 },
+  ]);
+  // L1 (1430 s) and L3 (630 s) on 3 runner slots finish at 687 s; L2 alone on the Mac slot at 630 s.
+  expect(split.get('runner')).toEqual(['L1', 'L3']);
+  expect(split.get('mac')).toEqual(['L2']);
+  const mine = unitsOfLevels(units, new Set(split.get('mac')));
+  expect(mine.every(u => u.id.includes('L2') || u.id.includes('L3'))).toBe(true);
+  expect(assemblyOnly(units)).toEqual([expect.objectContaining({ id: 'assemble', after: [] })]);
 });

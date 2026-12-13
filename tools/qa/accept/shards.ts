@@ -87,6 +87,35 @@ export function planShards(
   return units;
 }
 
+/**
+ * Split levels between machines (e.g. runner=3,mac=2 slots) so each level's units stay on one machine (their
+ * dependencies never cross machines): longest level first onto the machine that finishes it earliest per slot.
+ */
+/** The units of these levels without the assembly (one machine's share). */
+export const unitsOfLevels = (units: readonly Unit[], levels: ReadonlySet<string>): Unit[] =>
+  units.filter(u => u.id !== 'assemble' && levels.has(u.args[1]));
+
+/** Only the assembly, with its dependencies already satisfied elsewhere. */
+export const assemblyOnly = (units: readonly Unit[]): Unit[] => units.filter(u => u.id === 'assemble').map(u => ({ ...u, after: [] }));
+
+export function partitionLevels(
+  levels: readonly string[],
+  units: readonly Unit[],
+  groups: readonly { name: string; slots: number }[],
+): Map<string, string[]> {
+  const levelCost = (level: string) => units.filter(u => u.args[1] === level && u.id !== 'assemble').reduce((sum, u) => sum + u.cost, 0);
+  const load = new Map(groups.map(g => [g.name, 0]));
+  const out = new Map(groups.map(g => [g.name, [] as string[]]));
+  for (const level of [...levels].sort((a, b) => levelCost(b) - levelCost(a) || a.localeCompare(b))) {
+    const best = groups
+      .map(g => ({ g, finish: (load.get(g.name)! + levelCost(level)) / g.slots }))
+      .sort((a, b) => a.finish - b.finish || a.g.name.localeCompare(b.g.name))[0].g;
+    load.set(best.name, load.get(best.name)! + levelCost(level));
+    out.get(best.name)!.push(level);
+  }
+  return out;
+}
+
 /** Longest remaining path first (critical path), then cost: the order a free slot takes ready units in. */
 export function priorities(units: readonly Unit[]): Map<string, number> {
   const byId = new Map(units.map(unit => [unit.id, unit]));

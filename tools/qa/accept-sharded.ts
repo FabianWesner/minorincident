@@ -10,10 +10,10 @@
  * Units and dependencies: tools/qa/accept/shards.ts.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { compareRoots, planShards, priorities, simulate, type Unit } from './accept/shards';
+import { assemblyOnly, compareRoots, partitionLevels, unitsOfLevels, planShards, priorities, simulate, type Unit } from './accept/shards';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -24,6 +24,11 @@ const { values, positionals } = parseArgs({
     plan: { type: 'boolean', default: false },
     compare: { type: 'boolean', default: false },
     record: { type: 'boolean', default: false },
+    // Several machines: --groups runner=3,mac=2 --group mac runs only the levels assigned to mac (whole levels), without
+    // the assembly; --assemble-from <rootA,rootB> copies their receipts into --root and runs only the assembly.
+    groups: { type: 'string' },
+    group: { type: 'string' },
+    'assemble-from': { type: 'string' },
   },
 });
 const costsPath = 'tools/qa/accept/shard-costs.json';
@@ -49,13 +54,21 @@ const costs = existsSync(costsPath) ? (JSON.parse(readFileSync(costsPath, 'utf8'
 const stagesOf = new Map(levels.map(level => [level as string, stageJobIds([level])]));
 const measured: Record<string, number> = Object.assign({}, ...levels.map(level => levelQa(level).native.stages.measured));
 const fixturesOf = new Map(levels.map(level => [level as string, fixtureKeys(level)]));
-const units = planShards(
+let units = planShards(
   levels,
   level => stagesOf.get(level) ?? [],
   level => fixturesOf.get(level) ?? [],
   costs,
   id => measured[id],
 );
+const assembleOnly = !!values['assemble-from'];
+if (values.groups && values.group) {
+  const groups = values.groups.split(',').map(g => ({ name: g.split('=')[0], slots: Number(g.split('=')[1]) }));
+  const mine = new Set(partitionLevels(levels, units, groups).get(values.group) ?? []);
+  console.log(`[accept-sharded] group ${values.group}: levels ${[...mine].join(',') || 'none'}`);
+  units = unitsOfLevels(units, mine);
+}
+if (assembleOnly) units = assemblyOnly(units);
 const planned = simulate(units, slots);
 console.log(
   `[accept-sharded] ${units.length} units for ${levels.join(',')} on ${slots} slots; planned wall ${Math.round(planned.seconds)} s (sum ${Math.round(units.reduce((s, u) => s + u.cost, 0))} s)`,
@@ -69,6 +82,9 @@ if (values.plan) {
 const root = values.root ?? process.env.QA_ACCEPT_ROOT ?? 'test-results/accept-sharded';
 rmSync(root, { recursive: true, force: true });
 mkdirSync(join(root, 'shards'), { recursive: true });
+// Receipts measured elsewhere (other machines' groups): the assembly reuses them when their hashes match this source.
+for (const from of values['assemble-from']?.split(',').filter(Boolean) ?? [])
+  if (existsSync(join(from, 'receipts'))) cpSync(join(from, 'receipts'), join(root, 'receipts'), { recursive: true });
 const priority = priorities(units);
 const results = new Map<string, { seconds: number; exit: number; start: number }>();
 const t0 = Date.now();
@@ -134,4 +150,4 @@ if (values.record) {
   );
 }
 // A failed unit leaves its receipt missing; the assembly then computes that part itself, so its verdicts stay complete.
-process.exit(results.get('assemble')?.exit ?? 1);
+process.exit(results.has('assemble') ? results.get('assemble')!.exit : failedUnits.length ? 1 : 0);
