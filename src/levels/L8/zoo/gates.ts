@@ -31,11 +31,15 @@ export function reachable(controller: LevelEightZoo, e: EntitySnapshot, at: Poin
     let distance = Infinity;
     const flood = controller.reach!.flood;
     // Row by row in cell order; a row whose own z gap already reaches the best distance cannot improve it (perf, same pick).
+    // perf: a cell's x depends only on its column and its z only on its row: both are read once (same values).
+    const xs = new Float64Array(nav.width);
+    for (let column = 0; column < nav.width; column++) xs[column] = nav.x(column);
     for (let row = 0; row * nav.width < flood.length; row++) {
-      if ((nav.z(row * nav.width) - at.z) ** 2 >= distance) continue;
+      const dz2 = (nav.z(row * nav.width) - at.z) ** 2;
+      if (dz2 >= distance) continue;
       for (let candidate = row * nav.width; candidate < Math.min(flood.length, (row + 1) * nav.width); candidate++) {
         if (!flood[candidate]) continue;
-        const d = (nav.x(candidate) - at.x) ** 2 + (nav.z(candidate) - at.z) ** 2;
+        const d = (xs[candidate - row * nav.width] - at.x) ** 2 + dz2;
         if (d < distance) {
           distance = d;
           cell = candidate;
