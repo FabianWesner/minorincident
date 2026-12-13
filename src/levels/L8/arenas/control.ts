@@ -40,6 +40,13 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
       if (arena.lane) arena.lane = undefined;
     }
   }
+  // A monkey vaulting the fence (g-l8-uat) finishes its leap before anything else.
+  if (arena.id === 'monkey' && !roofHarasser && boss.traversal) {
+    traverseStep(arenas, e);
+    // Landed beside her: a quick lunge-and-grab follows (0.3 s tell) before she can turn the gun on it.
+    if (!boss.traversal && dist(e.transform, p.transform) <= 6) start(arenas, e, 'monkey.grab', 18, 6, 0.8);
+    return true;
+  }
   if (roofHarasser) {
     const inArena = dist(p.transform, def.centre) <= def.radius;
     if (arena.phase > 0 && arena.phase < 3 && inArena && !boss.roof && !boss.traversal && !bossScattered(e) && w.tick >= boss.readyAt)
@@ -232,6 +239,14 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
   if (b.specialAttack) {
     advanceMove(arenas, e, arena);
     return true;
+  }
+  const hop = bossDetails(e).hop;
+  if (hop) {
+    if (w.tick < hop.until && dist(e.transform, hop) > 0.4) {
+      walk(arenas, e, hop, 9);
+      return true;
+    }
+    delete editBossDetails(e).hop;
   }
   return undefined;
 }
@@ -472,8 +487,8 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
           : 450
         : arena.id === 'monkey'
           ? arena.phase === 2
-            ? 210
-            : 300
+            ? 180
+            : 240
           : arena.phase === 2
             ? 300
             : 420);
@@ -505,6 +520,7 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
     // PO UAT 7: a flock that noticed her outside the pond comes for her (it used to circle the pond while she shot it).
     else walk(arenas, e, p.transform, 6);
   } else if (arena.id === 'zebra') walk(arenas, e, p.transform, 7);
-  else orbit(arenas, e, arena, p.transform, 4);
+  // Monkeys circle her at a run (g-l8-uat: agile pack; the old 4 m/s walk let her pick them off one by one).
+  else orbit(arenas, e, arena, p.transform, arena.id === 'monkey' ? 7 : 4);
   return true;
 }

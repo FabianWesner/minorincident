@@ -23,7 +23,7 @@ import { l8Of } from './access';
 import { walkNpc } from '../../sim/locomotion/walk';
 import { updateArena } from './arenas/fight';
 import { controlFight, controlLaneAndRoof, controlStaging } from './arenas/control';
-import { hunt } from './arenas/tactics';
+import { hunt, monkeyHop } from './arenas/tactics';
 
 export interface L8ArenaState {
   id: L8BossId;
@@ -244,6 +244,7 @@ export class L8BossArenas {
       boss = arenaBoss(w.entities.get(targetId));
     const hitArena = sourceId === 1 && this.state.find(a => a.ids.includes(targetId));
     if (hitArena && hitArena.phase === 0) hitArena.awareAt = w.tick;
+    if (sourceId === 1 && boss?.arena === 'monkey') monkeyHop(this, w.entities.get(targetId)!);
     if (sourceId !== 1 || boss?.arena !== 'lion') return;
     const arena = this.state.find(a => a.id === 'lion')!;
     if (arena.phase < 1 || arena.phase > 2) return;

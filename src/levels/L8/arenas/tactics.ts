@@ -202,8 +202,31 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
         (arenaBoss(member)!.slot === 6 && arena.phase < 2)
       )
         continue;
-      if ((arena.cycle + phaseOf(keyed(member), 3)) % 3 === 0) scavenge(arenas, member);
-      else start(arenas, member, 'monkey.grab', 48 + arenaBoss(member)!.slot * 2, 10, 0.8);
+      // g-l8-uat: with the courier outside the pen, one monkey too far for its dash throws debris at her over the fence (one
+      // at a time: several monkeys sent to the same prop jammed round it); the others leap at her.
+      const outside = !inRect(arenas.w.entities.get(1)!.transform, l8Route.find(r => r.id === 'monkey')!.zone),
+        far = dist(member.transform, arenas.w.entities.get(1)!.transform) > 10,
+        throwing = live.some(m => m !== member && (!!bossDetails(m).scavengeId || m.infected!.specialAttack?.move === 'monkey.debris'));
+      // Every other monkey of the pack vaults the fence and lands beside her (a 1.5 s leap arc, 4 m to her side): she cannot hold
+      // the doorway against the pack.
+      const pt = arenas.w.entities.get(1)!.transform,
+        gap = dist(member.transform, pt);
+      if (
+        outside &&
+        arenaBoss(member)!.slot % 2 === 0 &&
+        gap <= 16 &&
+        inRect(member.transform, l8Route.find(r => r.id === 'monkey')!.zone)
+      ) {
+        const side = (arenaBoss(member)!.slot / 2 + arena.cycle) % 2 ? 1 : -1,
+          ux = (pt.x - member.transform.x) / (gap || 1),
+          uz = (pt.z - member.transform.z) / (gap || 1);
+        traverse(arenas, member, { x: pt.x - uz * side * 4, y: 0.7, z: pt.z + ux * side * 4 }, false);
+        continue;
+      }
+      if (outside ? far && !throwing : (arena.cycle + phaseOf(keyed(member), 3)) % 3 === 0) scavenge(arenas, member);
+      // A rolling pack attack: the dashes leave one after another (0.2 s apart) from round her, not all on one breath.
+      // The leap covers the gap to her (6-14 m) instead of a fixed 10 m that fell short from across the pen.
+      else start(arenas, member, 'monkey.grab', 40 + arenaBoss(member)!.slot * 12, Math.max(6, Math.min(14, gap + 1)), 0.8);
     }
   }
 }
@@ -342,4 +365,23 @@ export function scavenge(arenas: L8BossArenas, e: EntitySnapshot): void {
     if (e.archetype === 'infected.monkey') start(arenas, e, 'monkey.grab', 60, 10, 0.8);
     else editBossDetails(e).approach = 'gorilla.pound';
   }
+}
+
+/** PO UAT 2026-12-12 ("monkeys are far too simple"): a monkey she hits springs sideways out of her line of fire (3.5 m
+ * across it, 0.5 s, at most every 1.5 s) instead of standing in the stream; it is not hopping while it attacks, grabs or
+ * climbs. The side alternates with its slot, so the pack scatters both ways. */
+export function monkeyHop(arenas: L8BossArenas, e: EntitySnapshot): void {
+  const w = arenas.w,
+    boss = arenaBoss(e),
+    b = e.infected;
+  if (!boss || !b || e.health.current <= 0 || b.specialAttack || b.grabUntil > w.tick || boss.roof || boss.traversal) return;
+  const arena = arenas.state.find(a => a.id === 'monkey');
+  if (!arena || arena.phase < 1 || arena.phase > 2 || w.tick < (bossDetails(e).hopAt ?? 0)) return;
+  const p = w.entities.get(1)!.transform,
+    dx = e.transform.x - p.x,
+    dz = e.transform.z - p.z,
+    d = dHypot(dx, dz) || 1,
+    side = (boss.slot + arena.counters) % 2 ? 1 : -1;
+  editBossDetails(e).hop = { x: e.transform.x + (-dz / d) * side * 3.5, z: e.transform.z + (dx / d) * side * 3.5, until: w.tick + 30 };
+  editBossDetails(e).hopAt = w.tick + 90;
 }

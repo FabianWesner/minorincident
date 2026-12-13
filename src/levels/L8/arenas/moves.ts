@@ -533,7 +533,10 @@ export function orbit(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaSta
   // and the slam punishes a courier who walks into it.
   const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? 12 : 7;
   const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r };
-  walk(arenas, e, dist(e.transform, def.centre) > def.radius ? def.centre : target, speed);
+  // An animal straying beyond its arena radius walks home, unless the fight is with a courier outside the pen (PO UAT 7:
+  // the pack that noticed her comes out for her instead of circling its own centre).
+  const courierAway = arena.phase > 0 && arena.phase < 3 && dist(arenas.w.entities.get(1)!.transform, def.centre) > def.radius + 2;
+  walk(arenas, e, dist(e.transform, def.centre) > def.radius && !courierAway ? def.centre : target, speed);
 }
 
 export function walk(arenas: L8BossArenas, e: EntitySnapshot, at: { x: number; z: number }, speed: number): void {

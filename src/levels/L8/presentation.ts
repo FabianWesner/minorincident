@@ -114,7 +114,8 @@ export const levelEightPresentation: LevelPresentation = {
     // The objective line already shows the exact aboard count. The remaining passengers are escorted by the boarding AI,
     // so a nearest-person "Find" cue would send the player away from the APC while they queue there.
     survivorPanel: world => {
-      const mission = world.systems.missions, zoo = l8Of(mission);
+      const mission = world.systems.missions,
+        zoo = l8Of(mission);
       return mission && zoo && (mission.state.steps.depart?.status === 'active' || zoo.boarding())
         ? { kind: 'none', clear: true }
         : undefined;

@@ -19,10 +19,10 @@ function zooExitView(host: LevelViewHost): LevelView {
     scenery() {
       const world = host.world,
         departure = l8Of(world.systems.missions)?.state;
-      const districts = host.districts(), at = world.entities.get(1)?.transform;
-      const arena = world.scenario === 'L8' && at
-        ? l8BossArenas.find(a => dHypot(at.x - a.centre.x, at.z - a.centre.z) < a.radius + 2)
-        : undefined;
+      const districts = host.districts(),
+        at = world.entities.get(1)?.transform;
+      const arena =
+        world.scenario === 'L8' && at ? l8BossArenas.find(a => dHypot(at.x - a.centre.x, at.z - a.centre.z) < a.radius + 2) : undefined;
       districts?.setCanopyThinning(arena?.centre.x ?? 0, arena?.centre.z ?? 0, arena?.radius ?? 0);
       const escapeOpen = departure?.departureFrom ? Math.min(1, (world.tick - departure.chaseAt) / 90) : 0;
       let open: number | undefined = departure ? escapeOpen : undefined;
@@ -60,34 +60,56 @@ class ZooMissionUI implements LevelView {
       if (frame.objectiveChanged && frame.objective && !frame.boundary) ui.announce(frame.objective.text);
     });
   }
-  update(): void { this.prepareConversation(); }
-  prewarm(): void { this.prepareConversation(); }
+  update(): void {
+    this.prepareConversation();
+  }
+  prewarm(): void {
+    this.prepareConversation();
+  }
   private prepareConversation(): void {
-    const { world } = this.host, state = world.systems.missions?.state;
-    this.participants.clear(); this.starts.clear(); this.spokenClips.clear();
+    const { world } = this.host,
+      state = world.systems.missions?.state;
+    this.participants.clear();
+    this.starts.clear();
+    this.spokenClips.clear();
     let id: number | undefined;
     if (world.scenario === 'L8' && state?.phase === 'briefing') id = zooSoldier(world, 'L8.gate-soldier', 0);
-    else if (world.scenario === 'L8' && state?.subtitle?.id === 'L8.gate-soldier') id = zooSoldier(world, state.subtitle.id, state.subtitle.until);
+    else if (world.scenario === 'L8' && state?.subtitle?.id === 'L8.gate-soldier')
+      id = zooSoldier(world, state.subtitle.id, state.subtitle.until);
     if (id !== undefined) {
       this.participants.add(id);
-      const actor = world.entities.get(id), player = world.entities.get(1)?.transform;
+      const actor = world.entities.get(id),
+        player = world.entities.get(1)?.transform;
       if (actor && player) {
-        const dx = actor.transform.x - player.x, dz = actor.transform.z - player.z, length = Math.hypot(dx, dz) || 1;
-        this.starts.set(id, [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI].map(angle => ({
-          x: player.x + ((dx * Math.cos(angle) - dz * Math.sin(angle)) / length) * 3,
-          z: player.z + ((dx * Math.sin(angle) + dz * Math.cos(angle)) / length) * 3,
-        })));
+        const dx = actor.transform.x - player.x,
+          dz = actor.transform.z - player.z,
+          length = Math.hypot(dx, dz) || 1;
+        this.starts.set(
+          id,
+          [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI].map(angle => ({
+            x: player.x + ((dx * Math.cos(angle) - dz * Math.sin(angle)) / length) * 3,
+            z: player.z + ((dx * Math.sin(angle) + dz * Math.cos(angle)) / length) * 3,
+          })),
+        );
       }
     }
-    if (state?.subtitle?.id === 'L8.hale-dying') for (const entity of world.entities.iterate()) {
-      const story = entity.civilian?.story;
-      if (story?.clip === 'npc-give' && entity.health.current > 0) this.spokenClips.set(entity.id, { clip: story.clip, start: story.start });
-    }
+    if (state?.subtitle?.id === 'L8.hale-dying')
+      for (const entity of world.entities.iterate()) {
+        const story = entity.civilian?.story;
+        if (story?.clip === 'npc-give' && entity.health.current > 0)
+          this.spokenClips.set(entity.id, { clip: story.clip, start: story.start });
+      }
     this.host.npcs()?.setConversationParticipants(this.participants);
     this.host.npcs()?.setConversationStarts(this.starts);
     this.host.npcs()?.setSpokenStoryClips(this.spokenClips);
   }
-  dispose(): void { this.stop?.(); this.participants.clear(); this.starts.clear(); this.spokenClips.clear(); this.vehicles?.selectOccupantPrewarmVehicle(undefined); }
+  dispose(): void {
+    this.stop?.();
+    this.participants.clear();
+    this.starts.clear();
+    this.spokenClips.clear();
+    this.vehicles?.selectOccupantPrewarmVehicle(undefined);
+  }
 }
 
 /** Author the flock's landing points once the shared crowd view is available. */
@@ -108,7 +130,14 @@ function zooDoorMarker(host: LevelViewHost): LevelView {
     previous = zoo && !zoo.canBoardDriver() ? zoo.state.carId : undefined;
     if (previous !== undefined) markers.add(previous);
   };
-  return { stage: 'early', update, prewarm: update, dispose: () => { if (previous !== undefined) host.vehicles()?.hiddenDoorMarkers.delete(previous); } };
+  return {
+    stage: 'early',
+    update,
+    prewarm: update,
+    dispose: () => {
+      if (previous !== undefined) host.vehicles()?.hiddenDoorMarkers.delete(previous);
+    },
+  };
 }
 
 export const levelEightViews: LevelViews = {
@@ -119,7 +148,12 @@ export const levelEightViews: LevelViews = {
     if (host.world.scenario !== 'L8') return [zooExitView(host), new ZooMissionUI(host), flamingoLandings(host)];
     // No arena-centre pull in L8: the camera follows the courier with free zoom; a pull made the view 'scripted' and
     // locked the zoom ("The camera should not move when I enter an animal [cage]").
-    const views: LevelView[] = [zooExitView(host), new ZooMissionUI(host), flamingoLandings(host), { camera: () => host.view.pull(0, 0, 0, 0), dispose: () => {} }];
+    const views: LevelView[] = [
+      zooExitView(host),
+      new ZooMissionUI(host),
+      flamingoLandings(host),
+      { camera: () => host.view.pull(0, 0, 0, 0), dispose: () => {} },
+    ];
     if (!host.materials) return views;
     const landings = new L8FlamingoLandings(host.world);
     const gates = new L8Gates(host.world, host.materials);

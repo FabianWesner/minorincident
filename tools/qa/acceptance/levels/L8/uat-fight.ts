@@ -3,7 +3,7 @@
  * hold WEAPON on the nearest live arena animal without moving. Reports when the fight engaged, the clear time, her hits,
  * and the damage the arena animals dealt her (absorbed by god mode unless MORTAL=1).
  *
- * Usage: ARENA=elephant [WEAPON=weapon.army-mg] [SPOT=inside|outside|x,z] [CAP=240] [SEED=1] [MORTAL=1] [LOG=1]
+ * Usage: ARENA=elephant [WEAPON=weapon.army-mg] [SPOT=inside|outside|x,z] [CAP=240] [SEED=1] [MORTAL=1] [DODGE=1] [LOG=1]
  *   node --import tsx/esm tools/qa/acceptance/levels/L8/uat-fight.ts
  */
 import { loadL8, stageArena } from './uat-stage';
@@ -22,6 +22,8 @@ export interface FightResult {
   animalDamageOnCourier: number;
   telegraphs: number;
   died: boolean;
+  minHp: number;
+  movedS: number;
   hpLeft: string;
 }
 
@@ -66,6 +68,37 @@ export function holdOnNearest(w: SimWorld, ids: readonly number[], weapon: strin
   return f;
 }
 
+/** DODGE=1: like the playtest driver, sidestep a telegraphed move whose area reaches her (a throw within 16 m), and step
+ * back from an animal closer than 3 m; she keeps firing. Returns whether she moved this frame. */
+export function dodgeTelegraphs(w: SimWorld, ids: readonly number[], f: ReturnType<typeof emptyInput>): boolean {
+  const p = w.entities.get(1)!;
+  for (const id of ids) {
+    const e = w.entities.get(id),
+      a = e?.infected?.specialAttack;
+    if (!e || e.health.current <= 0 || !a || a.stage !== 'telegraph') continue;
+    const tx = e.transform.x - p.transform.x,
+      tz = e.transform.z - p.transform.z,
+      td = Math.hypot(tx, tz) || 1;
+    if (td >= (/throw|debris/.test(a.move) ? 16 : a.area.radius + 4)) continue;
+    // Perpendicular to the attack line, to the side away from the arena wall slot order (deterministic per attack).
+    const side = a.attackId % 2 ? 1 : -1;
+    f.move = { x: (-tz / td) * side, z: (tx / td) * side };
+    return true;
+  }
+  for (const id of ids) {
+    const e = w.entities.get(id);
+    if (!e?.infected || e.health.current <= 0) continue;
+    const tx = e.transform.x - p.transform.x,
+      tz = e.transform.z - p.transform.z,
+      td = Math.hypot(tx, tz) || 1;
+    if (td < 3) {
+      f.move = { x: -tx / td, z: -tz / td };
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function scriptedFight(
   id: L8BossId,
   opts: {
@@ -74,6 +107,7 @@ export async function scriptedFight(
     capS?: number;
     seed?: number;
     mortal?: boolean;
+    dodge?: boolean;
     log?: boolean;
     world?: SimWorld;
   } = {},
@@ -94,7 +128,9 @@ export async function scriptedFight(
     animalHits = 0,
     animalDamage = 0,
     telegraphs = 0,
-    died = false;
+    died = false,
+    movedTicks = 0,
+    minHp = Infinity;
   const mine = (sourceId: number | undefined) => arena.ids.includes(sourceId ?? -1);
   w.events.on('combat.hit', e => {
     if (e.type !== 'combat.hit') return;
@@ -115,6 +151,8 @@ export async function scriptedFight(
       break;
     }
     const f = holdOnNearest(w, arena.ids, weapon);
+    if (opts.dodge && dodgeTelegraphs(w, arena.ids, f)) movedTicks++;
+    minHp = Math.min(minHp, p.health.current);
     w.applyInput(f, 'keyboard');
     w.update();
     if (opts.log && (w.tick - start) % 300 === 0)
@@ -142,6 +180,8 @@ export async function scriptedFight(
     animalDamageOnCourier: Math.round(animalDamage),
     telegraphs,
     died,
+    minHp: Math.round(minHp),
+    movedS: Math.round(movedTicks / 6) / 10,
     hpLeft: arena.ids
       .map(aid => w.entities.get(aid))
       .map(
@@ -166,6 +206,7 @@ if (process.argv[1]?.endsWith('uat-fight.ts')) {
     capS: Number(process.env.CAP ?? 240),
     seed: Number(process.env.SEED ?? 1),
     mortal: process.env.MORTAL === '1',
+    dodge: process.env.DODGE === '1',
     log: process.env.LOG === '1',
   });
   console.log(JSON.stringify(result));

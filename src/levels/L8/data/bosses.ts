@@ -30,7 +30,8 @@ export const l8BossArenas = [
     id: 'monkey',
     name: 'Monkey pack',
     count: 7,
-    hp: 80,
+    // g-l8-uat (PO UAT 5, "monkeys are far too simple"; the scripted fight lasted 9 s with no hit on her): 80 -> 260.
+    hp: 260,
     centre: { x: -6, z: 20 },
     entry: { x: -20, z: 20 },
     radius: 12,
