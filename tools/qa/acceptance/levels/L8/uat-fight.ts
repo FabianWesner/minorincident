@@ -69,8 +69,33 @@ export function holdOnNearest(w: SimWorld, ids: readonly number[], weapon: strin
 }
 
 /** DODGE=1: like the playtest driver, sidestep a telegraphed move whose area reaches her (a throw within 16 m), and step
- * back from an animal closer than 3 m; she keeps firing. Returns whether she moved this frame. */
-export function dodgeTelegraphs(w: SimWorld, ids: readonly number[], f: ReturnType<typeof emptyInput>): boolean {
+ * back from an animal closer than 6 m; she keeps firing. Returns whether she moved this frame. */
+export function dodgeTelegraphs(
+  w: SimWorld,
+  ids: readonly number[],
+  f: ReturnType<typeof emptyInput>,
+  room?: { x0: number; z0: number; x1: number; z1: number },
+): boolean {
+  const moved = dodgeStep(w, ids, f);
+  if (moved && room && f.move) {
+    // Near a fence the retreat bends toward the middle of the enclosure (a player circles; she does not back into a corner).
+    const p = w.entities.get(1)!.transform,
+      edge = Math.min(p.x - room.x0, room.x1 - p.x, p.z - room.z0, room.z1 - p.z);
+    if (edge < 5) {
+      const cx = (room.x0 + room.x1) / 2 - p.x,
+        cz = (room.z0 + room.z1) / 2 - p.z,
+        cd = Math.hypot(cx, cz) || 1,
+        k = (5 - edge) / 2.5,
+        mx = f.move.x + (cx / cd) * k,
+        mz = f.move.z + (cz / cd) * k,
+        md = Math.hypot(mx, mz) || 1;
+      f.move = { x: mx / md, z: mz / md };
+    }
+  }
+  return moved;
+}
+
+function dodgeStep(w: SimWorld, ids: readonly number[], f: ReturnType<typeof emptyInput>): boolean {
   const p = w.entities.get(1)!;
   for (const id of ids) {
     const e = w.entities.get(id),
@@ -80,9 +105,13 @@ export function dodgeTelegraphs(w: SimWorld, ids: readonly number[], f: ReturnTy
       tz = e.transform.z - p.transform.z,
       td = Math.hypot(tx, tz) || 1;
     if (td >= (/throw|debris/.test(a.move) ? 16 : a.area.radius + 4)) continue;
-    // Perpendicular to the attack line, to the side away from the arena wall slot order (deterministic per attack).
-    const side = a.attackId % 2 ? 1 : -1;
-    f.move = { x: (-tz / td) * side, z: (tx / td) * side };
+    // A travelling move (dash, charge, stampede, throw): step across its line. An area strike centred on the animal (pound,
+    // slam, roar, stomp, swipe): back straight out of its ring, which a sidestep never leaves.
+    const travels = !!a.destination && Math.hypot(a.destination.x - a.area.x, a.destination.z - a.area.z) > 1;
+    if (travels || /throw|debris/.test(a.move)) {
+      const side = a.attackId % 2 ? 1 : -1;
+      f.move = { x: (-tz / td) * side, z: (tx / td) * side };
+    } else f.move = { x: -tx / td, z: -tz / td };
     return true;
   }
   for (const id of ids) {
@@ -91,7 +120,8 @@ export function dodgeTelegraphs(w: SimWorld, ids: readonly number[], f: ReturnTy
     const tx = e.transform.x - p.transform.x,
       tz = e.transform.z - p.transform.z,
       td = Math.hypot(tx, tz) || 1;
-    if (td < 3) {
+    // Kite: keep 6 m from any animal (a player backs off while firing, she does not stand in its reach).
+    if (td < 6) {
       f.move = { x: -tx / td, z: -tz / td };
       return true;
     }
@@ -151,7 +181,7 @@ export async function scriptedFight(
       break;
     }
     const f = holdOnNearest(w, arena.ids, weapon);
-    if (opts.dodge && dodgeTelegraphs(w, arena.ids, f)) movedTicks++;
+    if (opts.dodge && dodgeTelegraphs(w, arena.ids, f, stage.zone)) movedTicks++;
     minHp = Math.min(minHp, p.health.current);
     w.applyInput(f, 'keyboard');
     w.update();

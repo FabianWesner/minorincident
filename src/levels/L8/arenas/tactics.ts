@@ -134,7 +134,8 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
         return { bird, length, clear };
       })
       .sort((a, b) => b.clear / b.length - a.clear / a.length || a.length - b.length);
-    for (const { bird } of lanes.slice(0, 3)) start(arenas, bird, 'flamingo.dive', 36, 15, 1.1);
+    // A bird with no free first half of its lane (cover between them) sits this volley out instead of diving into the obstacle.
+    for (const { bird } of lanes.filter(l => l.clear >= l.length * 0.5).slice(0, 3)) start(arenas, bird, 'flamingo.dive', 36, 15, 1.1);
   } else if (arena.id === 'zebra') {
     const side = arena.cycle % 2 ? 1 : -1,
       predicted = predict(arenas, e, 2.2, arena),

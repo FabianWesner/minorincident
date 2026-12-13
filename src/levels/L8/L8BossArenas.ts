@@ -227,11 +227,11 @@ export class L8BossArenas {
     this.w.solids.setBarrier(id, closed ? wall : null);
     this.w.events.emit({ type: 'world.blocker.changed', tick: this.w.tick, id: navId, blocked: closed, wall });
   }
-  /** A landed gorilla hit (any source, thrown props included) gives the courier 2.5 s before its next move. */
+  /** A landed gorilla hit (any source, thrown props included) gives the courier 1.5 s before its next move (was 2.5 s; g-l8-uat). */
   courierHit(sourceId: number): void {
     const house = this.state.find(a => a.id === 'gorilla');
     const from = arenaBoss(this.w.entities.get(sourceId))?.arena;
-    if (house && from === 'gorilla') house.graceAt = Math.max(house.graceAt ?? 0, this.w.tick + 150);
+    if (house && from === 'gorilla') house.graceAt = Math.max(house.graceAt ?? 0, this.w.tick + 90);
     // PO 11-30 rebalance (flock, pride and pack now press her): a landed hit still buys her a short beat to answer it, so
     // two animals never land on the same breath (lion 4 s: pounce + pin is the big one; a bird 1.25 s; a monkey 1 s).
     const arena = (from === 'lion' || from === 'flamingo' || from === 'monkey') && this.state.find(a => a.id === from);

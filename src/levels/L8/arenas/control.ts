@@ -2,7 +2,7 @@
  * L8 boss control steps: one boss tick through fight, lane and roof, staging, engaged, recovery, approach, scavenge and
  * lead (the steps of L8BossArenas.control).
  */
-import { l8Route, inRect, zebraLaneZ } from '../data/bosses';
+import { l8Route, inRect, zebraLaneZ, l8YardWalls } from '../data/bosses';
 import { arenaBoss, bossDetails, bossScattered, editBossDetails } from '../actorState';
 import { Status } from '../../../sim/status/Status';
 import { animalSpine, infectedContactDistance } from '../../../sim/ai/CharacterSeparation';
@@ -152,25 +152,7 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
 /** Stall recovery, the monkey leader entry, grabs, lion exposure, the chest-beat interrupt and moves in progress. */
 export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): boolean | undefined {
   const { boss, w, arena, def, p, b } = c;
-  if (arena.id === 'zebra' || arena.id === 'elephant') {
-    const progress = bossDetails(e).motionProgress;
-    if (!progress || b.specialAttack || dist(e.transform, progress) > 0.02)
-      editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
-    else if (w.tick - progress.at >= 90 && w.tick >= (arena.id === 'elephant' ? (arena.graceAt ?? 0) : 0)) {
-      // A blocked fence approach becomes a new, visible charge at the courier.
-      // Never leave a large animal waiting indefinitely for its navigation goal.
-      start(
-        arenas,
-        e,
-        arena.id === 'elephant' ? 'elephant.charge' : 'zebra.stampede',
-        60,
-        arena.id === 'elephant' ? 44 : 36,
-        arena.id === 'elephant' ? 1.75 : 0.9,
-      );
-      editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
-      return true;
-    }
-  }
+  if ((arena.id === 'zebra' || arena.id === 'elephant') && stallCharge(arenas, e, c)) return true;
 
   if (arena.id === 'monkey' && boss.slot === def.count - 1 && arena.phase < 2) {
     walk(arenas, e, { x: -22, z: 14 }, 3.5);
@@ -325,6 +307,7 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
           unwedge(arenas, e, p.transform)
         )
           return true;
+        if (arena.id === 'gorilla' && leapWedged(arenas, e, p, gap, radius)) return true;
         if (gap <= radius + 2) {
           delete editBossDetails(e).approach;
           start(arenas, e, move, 40, 0, radius + 2);
@@ -489,9 +472,14 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
           ? arena.phase === 2
             ? 180
             : 240
-          : arena.phase === 2
-            ? 300
-            : 420);
+          : arena.id === 'gorilla'
+            ? // g-l8-uat (PO: 'Still easy to win without taking any damage'): the gorilla's next move comes sooner.
+              arena.phase === 2
+              ? 180
+              : 240
+            : arena.phase === 2
+              ? 300
+              : 420);
     beginCycle(arenas, e, arena);
   } else if (arena.id === 'lion' && arena.phase === 2 && boss.slot === 1 && w.tick >= boss.readyAt) {
     hunt(arenas, e, true);
@@ -516,11 +504,64 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
       start(arenas, e, 'flamingo.dive', 36, 15, 1.1);
       arena.diveAt = w.tick + (arena.phase === 2 ? 40 : 55);
       boss.readyAt = w.tick + 150;
-    } else if (inRect(p.transform, l8Route.find(r => r.id === 'flamingo')!.zone)) orbit(arenas, e, arena, def.centre, 6);
+    } else if (
+      inRect(p.transform, l8Route.find(r => r.id === 'flamingo')!.zone) &&
+      // g-l8-uat (set run: one bird sat on its pad behind cover, out of her sight, and dived into the obstacle for minutes,
+      // "Phase 2 · 1 left"): a bird that cannot see her leaves its pad and comes round to her.
+      w.systems.combat!.query.visible(e.transform, p.transform)
+    )
+      orbit(arenas, e, arena, def.centre, 6);
     // PO UAT 7: a flock that noticed her outside the pond comes for her (it used to circle the pond while she shot it).
     else walk(arenas, e, p.transform, 6);
   } else if (arena.id === 'zebra') walk(arenas, e, p.transform, 7);
   // Monkeys circle her at a run (g-l8-uat: agile pack; the old 4 m/s walk let her pick them off one by one).
   else orbit(arenas, e, arena, p.transform, arena.id === 'monkey' ? 7 : 4);
+  return true;
+}
+
+/** A zebra or the bull that has not moved for 1.5 s charges (through the yard breach when the north wall is between them). */
+function stallCharge(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): boolean {
+  const { w, arena, p, b } = c;
+  const progress = bossDetails(e).motionProgress;
+  if (!progress || b.specialAttack || dist(e.transform, progress) > 0.02)
+    editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
+  else if (w.tick - progress.at >= 90 && w.tick >= (arena.id === 'elephant' ? (arena.graceAt ?? 0) : 0)) {
+    // A blocked fence approach becomes a new, visible charge at the courier.
+    // Never leave a large animal waiting indefinitely for its navigation goal.
+    // g-l8-uat: with the yard's north wall between them (she in the entry strip, he in the yard or the other way round;
+    // his 1.2 m body cannot path the breach), the bull charges through the breach toward her side instead of into the wall.
+    if (
+      arena.id === 'elephant' &&
+      arena.breachAt &&
+      Math.sign(e.transform.z - l8YardWalls[2].z) !== Math.sign(p.transform.z - l8YardWalls[2].z)
+    ) {
+      const through = { x: l8YardWalls[2].x, z: l8YardWalls[2].z + Math.sign(p.transform.z - l8YardWalls[2].z) * 3 },
+        d = dist(e.transform, through) || 1;
+      start(arenas, e, 'elephant.charge', 48, d, 1.75, { x: (through.x - e.transform.x) / d, z: (through.z - e.transform.z) / d });
+      editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
+      return true;
+    }
+    start(
+      arenas,
+      e,
+      arena.id === 'elephant' ? 'elephant.charge' : 'zebra.stampede',
+      60,
+      arena.id === 'elephant' ? 44 : 36,
+      arena.id === 'elephant' ? 1.75 : 0.9,
+    );
+    editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
+    return true;
+  }
+  return false;
+}
+
+/** g-l8-uat: a gorilla wedged against cover out of reach (r 5) used to pound the air from 6.3 m four times in a row (probe
+ * after the ledge descent); it now leaps the obstacle to land beside her and keeps its approach move. */
+function leapWedged(arenas: L8BossArenas, e: EntitySnapshot, p: EntitySnapshot, gap: number, radius: number): boolean {
+  const ux = (p.transform.x - e.transform.x) / (gap || 1),
+    uz = (p.transform.z - e.transform.z) / (gap || 1);
+  if (gap <= radius || arenas.w.solids.sweep(e, { x: ux, z: uz }, gap, e.combat!.radius, false, false) + 0.5 >= gap - radius) return false;
+  const k = Math.max(0, gap - 2.5);
+  traverse(arenas, e, { x: e.transform.x + ux * k, y: 0.7, z: e.transform.z + uz * k }, false);
   return true;
 }

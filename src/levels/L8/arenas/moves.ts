@@ -138,6 +138,13 @@ export function advanceMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     }
   }
 
+  // g-l8-uat (item 2, a moving courier took no monkey damage): a monkey's leap bends toward her in flight (up to 2.4 rad/s),
+  // so a late sidestep is not enough; an early one still is.
+  if (arena.id === 'monkey' && a.move === 'monkey.grab') steerToward(a.area, p.transform, e.transform, 0.04);
+  // g-l8-uat (item 4: a moving courier took no elephant damage at all): the charge bends after her (1.2 rad/s, a heavy bull),
+  // except the opening wall breach, which is a story beat aimed at the yard.
+  if (arena.id === 'elephant' && a.move === 'elephant.charge' && a.attackId !== arena.openingAttack)
+    steerToward(a.area, p.transform, e.transform, 0.02);
   const staticClear = w.solids.sweep(e, { x: a.area.dx, z: a.area.dz }, step, e.combat!.radius, false, false);
   let clear = w.solids.sweep(
     e,
@@ -191,9 +198,11 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     return true;
   }
   if (a.move === 'gorilla.grab-slam') {
+    gorillaLunge(arenas, e, p, a.area.radius, 1.5);
     const d = dist(e.transform, p.transform),
       dot = ((p.transform.x - e.transform.x) * a.area.dx + (p.transform.z - e.transform.z) * a.area.dz) / (d || 1);
     if (d <= a.area.radius && dot > 0.45) hit(arenas, e, bossDetails(e).enraged ? 72 : 54, 150);
+    delete editBossDetails(e).combo;
     recover(arenas, e, 150);
     return true;
   }
@@ -201,8 +210,13 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     // A dive has one damaging outbound lane. Its return is a visible flight
     // to this bird's lit pad, never another pass through the courier.
     const landing = l8FlamingoLanding(boss.slot);
-    if (dist(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300) recover(arenas, e, 120);
-    else walk(arenas, e, landing, 6);
+    if (dist(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300) {
+      // g-l8-uat (probe softlock: one bird at (9.2, -27.2), out of her sight, could neither walk home nor dive out and
+      // "dived" on the spot for minutes: "Phase 2 · 1 left" forever): a bird that has not reached its pad in 5 s flies
+      // the rest of the way (the pad is lit and open).
+      if (dist(e.transform, landing) > 2) w.solids.relocate(e, { x: landing.x, y: e.transform.y, z: landing.z }, 'l8.flamingo-home', 3);
+      recover(arenas, e, 120);
+    } else walk(arenas, e, landing, 6);
     return true;
   }
   if (a.move === 'lion.roar') {
@@ -235,6 +249,38 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     return true;
   }
   return false;
+}
+
+/** Turn a move's travel direction toward `to` by at most `maxRad` this tick (deterministic trig). */
+export function steerToward(
+  area: { dx: number; dz: number },
+  to: { x: number; z: number },
+  from: { x: number; z: number },
+  maxRad: number,
+): void {
+  const want = dAtan2(to.z - from.z, to.x - from.x),
+    have = dAtan2(area.dz, area.dx);
+  let delta = want - have;
+  while (delta > Math.PI) delta -= 2 * Math.PI;
+  while (delta < -Math.PI) delta += 2 * Math.PI;
+  const turn = have + Math.max(-maxRad, Math.min(maxRad, delta));
+  area.dx = dCos(turn);
+  area.dz = dSin(turn);
+}
+
+/** g-l8-uat: a courier who stepped up to `beyond` metres out of a gorilla strike's reach during the tell is followed by a
+ * lunge before the blow lands (stopped by walls, cover and her own body, never through them). */
+export function gorillaLunge(arenas: L8BossArenas, e: EntitySnapshot, p: EntitySnapshot, reach: number, beyond: number): void {
+  const w = arenas.w,
+    dx = p.transform.x - e.transform.x,
+    dz = p.transform.z - e.transform.z,
+    d = dHypot(dx, dz);
+  if (d <= reach || d > reach + beyond) return;
+  const step = w.solids.sweep(e, { x: dx / d, z: dz / d }, d - reach + 0.5, e.combat!.radius, false, true);
+  w.solids.wrote(e, 'l8.gorilla-lunge');
+  e.transform.x += (dx / d) * step;
+  e.transform.z += (dz / d) * step;
+  w.spatial.set(e.id, e.transform.x, e.transform.z);
 }
 
 /** The telegraph ends: the move becomes active (thrown props announced); true while it must still wait for its active tick. */
@@ -283,6 +329,8 @@ export function strikeMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     }
     delete editBossDetails(e).smashId;
   }
+  // g-l8-uat (PO: 'Still easy to win without taking any damage'): the gorilla's pound tracks her (see gorillaLunge).
+  if (a.move === 'gorilla.pound') gorillaLunge(arenas, e, p, a.area.radius, 1.5);
   const dx = p.transform.x - e.transform.x,
     dz = p.transform.z - e.transform.z,
     d = dHypot(dx, dz);
@@ -317,6 +365,16 @@ export function strikeMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     a.impactTick = w.tick;
     return;
   }
+  // Combo: a pound that caught her, with her still within 4.5 m, chains straight into a grab-slam (0.4 s tell) instead of a
+  // recovery pause. A courier who dodged the pound gets the usual opening.
+  if (a.move === 'gorilla.pound' && a.hitIds.includes(1) && !bossDetails(e).combo && dist(e.transform, p.transform) <= 4.5) {
+    editBossDetails(e).combo = true;
+    w.events.emit({ type: 'infected.special', tick: w.tick, sourceId: e.id, attackId: a.attackId, move: a.move, stage: 'expiry' });
+    delete b.specialAttack;
+    start(arenas, e, 'gorilla.grab-slam', 24, 0, 2.8);
+    return;
+  }
+  if (a.move === 'gorilla.pound') delete editBossDetails(e).combo;
   recover(arenas, e, a.move === 'lion.swipe' ? 90 : 120);
 }
 
