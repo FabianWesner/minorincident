@@ -15,7 +15,8 @@
 import { closure, importChain, type Graph } from './graph';
 
 export type Project = { name: string; include: string[]; exclude: string[] };
-export type TestChoice = { file: string; project: string; seconds: number; reason: string };
+/** priority: 0 changed test, 1 name match, 2 direct importer or level folder, n import chain length (lower runs first). */
+export type TestChoice = { file: string; project: string; seconds: number; reason: string; priority: number };
 export type Plan = {
   base: string;
   changed: string[];
@@ -185,7 +186,7 @@ export function planTests(input: PlanInput): Plan {
   const run: TestChoice[] = [],
     deferred: TestChoice[] = [];
   let spent = 0;
-  for (const { priority: _priority, ...choice } of chosen) {
+  for (const choice of chosen) {
     if (deferredProjects.has(choice.project) || choice.project.startsWith('architecture')) deferred.push({ ...choice, reason: `${choice.reason}; project ${choice.project} runs in the TEST phase` });
     else if (spent + choice.seconds > budget && run.length) deferred.push({ ...choice, reason: `${choice.reason}; over the ${budget} s budget` });
     else {
