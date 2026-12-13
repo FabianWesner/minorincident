@@ -8,7 +8,8 @@
 # Options: --fingerprints all|none|L1,L4 (default all; --fast: none)  --jobs N (fingerprint children, default 3)
 #          --shared (do not hold the second runner slot; Vitest still uses 3 workers)
 # Both modes hold both runner slots by default: measured 12-12, npm test beside another runner job ran out of its
-# 240 s budget with 75 of 101 files done; alone with 4 workers the default project needs ~600 CPU-s.
+# 240 s budget with 75 of 101 files done; the default project needs ~600 CPU-s. Vitest uses 3 workers (4 starved long
+# tests into their 30 s timeout, 12-12).
 # Writes test-results/batch-check/{summary.json,summary.md,<step>.log} and acceptance receipts under
 # test-results/batch-check/acceptance (QA_ACCEPT_ROOT). Exit 0 only when every step passed. docs/tools/remote-runner.md
 set -u
