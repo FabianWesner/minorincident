@@ -286,7 +286,7 @@ export class HeadlessGame {
     const tps = wall > 0 ? this.ticks / wall : 0;
     return {
       ticks: this.ticks,
-      simSeconds: this.ticks / 60,
+      simSeconds: Math.round((this.ticks / 60) * 10) / 10,
       wallSeconds: Math.round(wall * 100) / 100,
       ticksPerSecond: Math.round(tps),
       realtime: Math.round((tps / 60) * 10) / 10,
