@@ -62,7 +62,10 @@ const followerOf = (e: {
   hidden?: boolean;
   health: { current: number };
 }) =>
-  (e.companion !== undefined || e.escort !== undefined || e.civilian?.survivor?.mode === 'follow' || e.civilian?.ally?.follow?.targetId === 1) &&
+  (e.companion !== undefined ||
+    e.escort !== undefined ||
+    e.civilian?.survivor?.mode === 'follow' ||
+    e.civilian?.ally?.follow?.targetId === 1) &&
   e.faction !== 'infected' &&
   !e.hidden &&
   e.health.current > 0;

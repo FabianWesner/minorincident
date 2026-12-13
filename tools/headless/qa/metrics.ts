@@ -87,8 +87,6 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
   const out = new Map<string, SectionMetrics>();
   const dt = sampleTicks / ticksPerSecond;
   const sectionAt: { tick: number; section: string }[] = [];
-  const attackers = new Map<string, Set<number>>(),
-    threats = new Map<string, Set<number>>();
   let quietRun = 0,
     farRun = 0,
     stuckRun = 0,
@@ -136,7 +134,8 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
     if (prior && s.followerDeaths !== undefined && prior.followerDeaths !== undefined && s.followerDeaths > prior.followerDeaths)
       m.followersDied += s.followerDeaths - prior.followerDeaths;
     const before = samples[i - 1];
-    if (before?.vehicleHp != null && s.vehicleHp != null && s.vehicleHp < before.vehicleHp) m.vehicleDamage += before.vehicleHp - s.vehicleHp;
+    if (before?.vehicleHp != null && s.vehicleHp != null && s.vehicleHp < before.vehicleHp)
+      m.vehicleDamage += before.vehicleHp - s.vehicleHp;
     if (s.dog !== null) m.dogMax = Math.max(m.dogMax ?? 0, s.dog);
     const quiet = !s.dead && s.nearestEnemy > quietRadius;
     quietRun = quiet ? quietRun + dt : 0;
@@ -161,7 +160,28 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
       if (!m.stuckAt || stuckRun > m.stuckAt.seconds) m.stuckAt = { x: round(s.x), z: round(s.z), seconds: round(stuckRun) };
     }
   }
-  // Events belong to the section of the latest sample at or before their tick (first section before any sample).
+  assignEvents(out, sectionAt, events);
+  for (const m of out.values()) {
+    m.damage = Math.round(m.damage);
+    m.vehicleDamage = Math.round(m.vehicleDamage);
+    m.hazardDamage = Math.round(m.hazardDamage);
+    m.seconds = round(m.seconds);
+    m.stuckSeconds = round(m.stuckSeconds);
+    m.quietSeconds = round(m.quietSeconds);
+    m.longestQuiet = round(m.longestQuiet);
+    m.longestFar = round(m.longestFar);
+    if (m.dogMax !== null) m.dogMax = round(m.dogMax);
+  }
+  return [...out.values()];
+}
+/** Events belong to the section of the latest sample at or before their tick (the first section before any sample). */
+function assignEvents(
+  out: Map<string, SectionMetrics>,
+  sectionAt: readonly { tick: number; section: string }[],
+  events: readonly ProbeEvent[],
+): void {
+  const attackers = new Map<string, Set<number>>(),
+    threats = new Map<string, Set<number>>();
   const sectionOf = (tick: number): SectionMetrics | undefined => {
     let lo = 0,
       hi = sectionAt.length - 1,
@@ -197,17 +217,7 @@ export function aggregate(samples: readonly Sample[], events: readonly ProbeEven
   for (const m of out.values()) {
     m.attackers = attackers.get(m.section)?.size ?? 0;
     m.threats = threats.get(m.section)?.size ?? 0;
-    m.damage = Math.round(m.damage);
-    m.vehicleDamage = Math.round(m.vehicleDamage);
-    m.hazardDamage = Math.round(m.hazardDamage);
-    m.seconds = round(m.seconds);
-    m.stuckSeconds = round(m.stuckSeconds);
-    m.quietSeconds = round(m.quietSeconds);
-    m.longestQuiet = round(m.longestQuiet);
-    m.longestFar = round(m.longestFar);
-    if (m.dogMax !== null) m.dogMax = round(m.dogMax);
   }
-  return [...out.values()];
 }
 const setOf = (map: Map<string, Set<number>>, key: string): Set<number> => {
   let set = map.get(key);
@@ -230,21 +240,27 @@ export function flags(sections: readonly SectionMetrics[], scripted: ReadonlySet
   for (const m of sections) {
     const story = scripted.has(m.section);
     if (!story && m.seconds >= minSection) {
-      if (m.longestQuiet >= 45) out.push({ section: m.section, kind: 'boring', detail: `${m.longestQuiet} s without an infected within ${quietRadius} m` });
+      if (m.longestQuiet >= 45)
+        out.push({ section: m.section, kind: 'boring', detail: `${m.longestQuiet} s without an infected within ${quietRadius} m` });
       if (m.attackStarts === 0 && m.followerAttacks === 0 && m.vehicleDamage === 0)
         out.push({ section: m.section, kind: 'harmless', detail: `${m.seconds} s, no attack on courier or followers` });
       else if (m.kills >= 5 && m.damage === 0 && m.vehicleDamage === 0 && m.followerAttacks === 0)
         out.push({ section: m.section, kind: 'harmless', detail: `${m.kills} kills, ${m.attackStarts} windups, 0 damage` });
     }
     if (m.stuckAt && m.stuckAt.seconds >= 10)
-      out.push({ section: m.section, kind: 'stuck', detail: `${m.stuckAt.seconds} s still at (${m.stuckAt.x}, ${m.stuckAt.z}), ${m.stuckSeconds} s total` });
+      out.push({
+        section: m.section,
+        kind: 'stuck',
+        detail: `${m.stuckAt.seconds} s still at (${m.stuckAt.x}, ${m.stuckAt.z}), ${m.stuckSeconds} s total`,
+      });
     if (m.hazardDamage >= 100)
       out.push({ section: m.section, kind: 'hazard', detail: `${m.hazardDamage} HP from ${m.hazards.join(', ')}` });
     if (m.deaths >= 2) out.push({ section: m.section, kind: 'deaths', detail: `${m.deaths} deaths` });
     if (m.failures.length) out.push({ section: m.section, kind: 'failed', detail: m.failures.join(', ') });
     if (m.followersDied >= Math.max(2, Math.ceil(m.followersIn * 0.25)))
       out.push({ section: m.section, kind: 'follower-lost', detail: `${m.followersDied} of ${m.followersIn} followers died` });
-    if (m.longestFar >= 30) out.push({ section: m.section, kind: 'follower-far', detail: `a follower > ${farFollower} m away for ${m.longestFar} s` });
+    if (m.longestFar >= 30)
+      out.push({ section: m.section, kind: 'follower-far', detail: `a follower > ${farFollower} m away for ${m.longestFar} s` });
     if (m.dogMax !== null && m.dogMax > 40) out.push({ section: m.section, kind: 'dog-far', detail: `dog up to ${m.dogMax} m away` });
   }
   return out;

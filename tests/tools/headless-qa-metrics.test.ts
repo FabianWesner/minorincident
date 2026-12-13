@@ -15,7 +15,13 @@ const base: Omit<Sample, 'tick' | 'section'> = {
 /** `seconds` of samples in one section, moving 1 m per sample unless `still`. */
 function stretch(section: string, fromTick: number, seconds: number, over: Partial<Sample> = {}, still = false): Sample[] {
   const n = (seconds * 60) / sampleTicks;
-  return Array.from({ length: n }, (_, i) => ({ ...base, section, tick: fromTick + i * sampleTicks, x: still ? 0 : fromTick + i, ...over }));
+  return Array.from({ length: n }, (_, i) => ({
+    ...base,
+    section,
+    tick: fromTick + i * sampleTicks,
+    x: still ? 0 : fromTick + i,
+    ...over,
+  }));
 }
 
 describe('headless QA metrics', () => {
@@ -55,11 +61,17 @@ describe('headless QA metrics', () => {
   });
 
   it('flags lost and far followers', () => {
-    const samples = [...stretch('escort', 0, 20, { followers: 10, followerDeaths: 0 }), ...stretch('escort', 1200, 40, { followers: 6, farFollowers: 1, followerDeaths: 3 })];
+    const samples = [
+      ...stretch('escort', 0, 20, { followers: 10, followerDeaths: 0 }),
+      ...stretch('escort', 1200, 40, { followers: 6, farFollowers: 1, followerDeaths: 3 }),
+    ];
     const [m] = aggregate(samples, []);
     expect(m).toMatchObject({ followersIn: 10, followersOut: 6, followersDied: 3, longestFar: 40 });
     // Boarding a bus (followers leave the count) is not a loss.
-    const [boarded] = aggregate([...stretch('board', 0, 10, { followers: 10, followerDeaths: 0 }), ...stretch('board', 600, 10, { followers: 0, followerDeaths: 0 })], []);
+    const [boarded] = aggregate(
+      [...stretch('board', 0, 10, { followers: 10, followerDeaths: 0 }), ...stretch('board', 600, 10, { followers: 0, followerDeaths: 0 })],
+      [],
+    );
     expect(flags([boarded]).some(f => f.kind === 'follower-lost')).toBe(false);
     expect(
       flags([m])
