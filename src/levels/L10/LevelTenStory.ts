@@ -1,6 +1,6 @@
 import { l10PursuitOf } from './services';
 import { publishCombatStaging } from './combatStaging';
-import { cureEscapeGaps, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
+import { cureEscapeGaps, cureFringeCheckpoint, cureHangar, cureHangarConversation, insideCureHangar } from './data/story';
 import { megaAlpha } from './mega/constants';
 import { cure } from './district';
 import { allyState, isHealthySurvivor } from '../../sim/npc/types';
@@ -85,6 +85,9 @@ export class LevelTenStory {
         state.counters['story-region'] = i;
         this.mission.requestCheckpoint(cure.regions[i].checkpoint);
       }
+    const mid = cureFringeCheckpoint;
+    if (state.checkpoint === mid.after && state.counters['story-region'] === 1 && p.transform.x >= mid.x)
+      this.mission.requestCheckpoint(mid.id, mid.at);
     this.previous = { x: p.transform.x, z: p.transform.z };
     this.setPieceCheckpoints(p);
     if (!state.states['hangar-radio'] && p.transform.x >= 2300) {
