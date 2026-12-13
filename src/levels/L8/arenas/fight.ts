@@ -157,7 +157,9 @@ export function arenaCast(
     arena.phase === 0 &&
     routeOpen &&
     live.length &&
-    ((deep && !followersInside) || noticed) &&
+    (deep || noticed) &&
+    // A follower in the cage or its doorway still holds the start: the fight must not begin around a member of the group.
+    !followersInside &&
     !flockTurning &&
     !l8Of(arenas.mission)!.protecting()
   )
