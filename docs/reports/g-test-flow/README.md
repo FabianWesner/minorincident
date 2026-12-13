@@ -54,7 +54,42 @@ What it does:
 
 ## Numbers
 
-RESULTS_PLACEHOLDER
+### A lane's focused check, before / after
+
+| Lane change | Before (12-12 practice) | After: `npm run test:changed` |
+|---|---|---|
+| This lane (navigation test split + tooling, 13 files) | `batch-check --fast` remote: queue 432–3,485 s + sync 312–361 s + `npm test` 240 s budget (over budget beside another job, 75/101 files) → **~16–68 min**, lane idle or context-switching | 4 files chosen (2 changed tool tests, navigation.test.ts, combat.test.ts via `l7Uat.ts`), local, 1 worker: **28 s** wall, 33 tests pass |
+| A typical sim lane (astra-startcell's diff: NavGrid, steer, archetypeBrain, 2 tests; replayed with `--branch lane/astra-startcell --base 1677e996~1`) | same as above | 10 files chosen (both changed tests, 3 name matches, 5 nearest importers), 6 deferred (2 nightly, 2 batch, npcs/world-systems over budget), local, 1 worker: **29 s** wall, 41 tests pass. Plan: full suite yes (steer.ts reaches 92 tests), architecture yes, fingerprints all 10 levels |
+| Render-only lane (g-l8-corpses' diff) | same | 8 files ~101 runner-s, 5 deferred, **fingerprints none, acceptance none** |
+
+Planning itself takes 0.8 s (graph of ~3,000 files in 0.15 s).
+
+### TEST phase: current main + this lane + 2 dummy branches (one remote job)
+
+Branches: `lane/g-test-flow`, `lane/tp-dummy-a` (comment in `src/levels/L1/data.ts`), `lane/tp-dummy-b`
+(`src/levels/L1/LevelOneOutbreak.ts` takeBoxS 1.5 → 1.6). Both dummies reach L1, so L1 had two candidates and was bisected.
+
+| Phase | Wall |
+|---|---|
+| Mac: worktree (slimmed) + 3 merges + 3 plans + patches | 37 s |
+| run.sh queue / sync (11,213 files, first sync of the fixed `/tmp/mi-test-phase` cache) | 1 s / 312 s |
+| Waiting for the second runner slot (another job held it) | ~63 min |
+| `unit` default + batch projects, 3 workers: 108 files, 472 pass, 0 fail (navigation.test.ts passes; 12-12: 640 s with the maze timeout) | 508 s |
+| `architecture` (13 files) | 217 s |
+| `fingerprints` L1 `--jobs 3`: 4 of 6 cases DIVERGED (complete/retry, first tick 3000) | 59 s |
+| `attribution`: dummy-a alone → identical, dummy-b alone → 4 DIVERGED → **L1 owner lane/tp-dummy-b** | 124 s |
+| `acceptance` L1 native (machine rows: none failing; 0 policy errors; 160 open review rows reported, not failed) | 1,481 s |
+| `threat` L1: 0 flags | 0 s |
+| **Active test time** | **2,389 s (40 min)** |
+| run.sh "run" incl. the slot wait / whole driver | 6,152 s / 6,504 s |
+
+Summary verdict: g-test-flow PASS, tp-dummy-a PASS, tp-dummy-b CHECK (L1 fingerprints); exit 1 because the
+fingerprint step diverged (as intended). Worktree and integration branch were removed afterwards.
+
+Scaling estimate for a real TEST phase (10 levels reachable): suite ~12 min + fingerprints all levels `--jobs 3`
+~15 min + attribution (only diverged levels with ≥2 candidate lanes, one level run per candidate) + acceptance
+~25–85 min per diverged level (L1 25 min; L4 70–85 min on 12-12). With 2–3 diverged levels that is 2–4.5 h, inside the
+3–6 h TEST window; `--accept none` and a second run for acceptance only (`TEST_PHASE_SKIP=unit,architecture`) split it.
 
 ## Queue items fixed
 
@@ -90,7 +125,18 @@ RESULTS_PLACEHOLDER
   attributed, dummy-a cleared, copies removed); one real remote TEST-phase run (above).
 
 ## Open items
-OPEN_PLACEHOLDER
+- The bundled job waits until it holds BOTH runner slots (`timing-isolated.sh --whole-run`); this run waited ~63 min
+  behind another job. Start the TEST phase when no lane job is queued (the 22:00 cut-off), or lanes' remote jobs wait
+  behind it for its whole duration.
+- Acceptance dominates (25 min for L1). Several diverged levels run in one `qa:accept --maxWorkers 3`; no per-level
+  parallelism beyond that was measured.
+- Attribution assumes a lane's plan names every level it can reach. A level that diverges with no candidate lane is
+  checked on main and otherwise reported "missed reach?" — the planner's reach rules may then need a new edge
+  (e.g. data read with readFileSync instead of import).
+- `test:changed` budget uses runner seconds from 12-12 (`timings.json`); refresh after a TEST phase with
+  `npm run test:changed -- --record-timings test-results/test-phase/<stamp>/unit.json`.
+- `docs/qa/test-strategy.md`/deploy-gate.md not rewritten for the BUILD/TEST phases; the orchestrator's rules file is the
+  place for the lane usage block above.
 
 ## Browser QA needed
 None (tooling only).
