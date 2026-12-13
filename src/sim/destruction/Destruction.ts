@@ -60,7 +60,12 @@ export function rotate(v: readonly number[], q: readonly number[]): [number, num
     tz = 2 * (qx * y - qy * x);
   return [x + qw * tx + qy * tz - qz * ty, y + qw * ty + qz * tx - qx * tz, z + qw * tz + qx * ty - qy * tx];
 }
-export function rayBox(at: number[], way: number[], box: Aabb, range: number): { distance: number; normal: [number, number, number] } | null {
+export function rayBox(
+  at: number[],
+  way: number[],
+  box: Aabb,
+  range: number,
+): { distance: number; normal: [number, number, number] } | null {
   // perf: the entry axis is tracked and the normal built once at a hit (it was an array plus fill(0) per entry).
   let near = 0,
     far = range,
@@ -85,6 +90,37 @@ export function rayBox(at: number[], way: number[], box: Aabb, range: number): {
   const normal: [number, number, number] = axis < 0 ? [0, 1, 0] : [0, 0, 0];
   if (axis >= 0) normal[axis] = sign;
   return { distance: near, normal };
+}
+const reaches = new WeakMap<DestructionObject, number>();
+/** perf: a radius around an object's pose that holds every query box (largest box-corner distance times the largest
+ * |scale|, plus a margin); -1 when the scale cannot bound it (zero or non-finite: such objects are never culled). */
+function queryReach(object: DestructionObject): number {
+  let reach = reaches.get(object);
+  if (reach === undefined) {
+    const scale = object.placement.scale.map(Math.abs);
+    let corner = 0;
+    for (const { box } of object.query)
+      for (const x of [box.min[0], box.max[0]])
+        for (const y of [box.min[1], box.max[1]])
+          for (const z of [box.min[2], box.max[2]]) corner = Math.max(corner, Math.sqrt(x * x + y * y + z * z));
+    reach = scale.every(v => Number.isFinite(v) && v > 1e-6) && Number.isFinite(corner) ? corner * Math.max(...scale) * 1.001 + 0.01 : -1;
+    reaches.set(object, reach);
+  }
+  return reach;
+}
+/** True when the shot segment `origin + direction * t`, t in [0, range], stays farther than `reach` from `p` (a part
+ * there could not be hit: rayBox works in the object's frame, where every hit point lies within `reach` of `p`). */
+function beyondReach(origin: Point, direction: Point, range: number, p: readonly number[], reach: number): boolean {
+  if (!(range >= 0)) return false;
+  const ox = p[0] - origin.x,
+    oy = p[1] - origin.y,
+    oz = p[2] - origin.z,
+    dd = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
+  const t = dd > 0 ? Math.max(0, Math.min(range, (ox * direction.x + oy * direction.y + oz * direction.z) / dd)) : 0;
+  const ex = direction.x * t - ox,
+    ey = direction.y * t - oy,
+    ez = direction.z * t - oz;
+  return ex * ex + ey * ey + ez * ez > reach * reach;
 }
 /** Placement-owned, fixed-tick destruction. Rendering and debris never decide damage, breaches or fire timing. */
 export class Destruction {
@@ -290,9 +326,18 @@ export class Destruction {
     let nearest: WorldHit | null = null;
     for (const object of this.objects) {
       if (!object.present || (object.protected && !this.propLinks.has(object.id))) continue;
-      const pose = this.pose(object),
-        q = pose.q,
-        inverse = [-q[0], -q[1], -q[2], q[3]],
+      const pose = this.pose(object);
+      // perf: a part out of the shot's reach cannot be hit (no frame transform, no slab tests). Only for a unit pose
+      // quaternion: `rotate` preserves lengths only then.
+      const q = pose.q,
+        reach = queryReach(object);
+      if (
+        reach >= 0 &&
+        Math.abs(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] - 1) < 1e-4 &&
+        beyondReach(origin, direction, range, pose.p, reach)
+      )
+        continue;
+      const inverse = [-q[0], -q[1], -q[2], q[3]],
         scale = object.placement.scale;
       const at = rotate([origin.x - pose.p[0], origin.y - pose.p[1], origin.z - pose.p[2]], inverse).map((v, i) => v / scale[i]);
       const way = rotate([direction.x, direction.y, direction.z], inverse).map((v, i) => v / scale[i]);

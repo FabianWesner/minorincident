@@ -286,3 +286,53 @@ test('Destruction rayBox: the tracked entry axis gives the old distance and norm
   }
   expect(hits).toBeGreaterThan(1000);
 });
+
+test('Destruction.trace: the reach cull returns the same hit as tracing every object (L3, 176 destructibles)', async () => {
+  const { HeadlessGame } = await import('../../tools/headless/session');
+  const { rotate, rayBox } = await import('../../src/sim/destruction/Destruction');
+  const game = new HeadlessGame();
+  await game.load({ level: 'L3' as never });
+  const d = game.world!.systems.destruction!;
+  type P = { x: number; y: number; z: number };
+  /** The pre-change trace (reference). */
+  const reference = (origin: P, direction: P, range: number) => {
+    let nearest: { object: unknown; part: number; distance: number; local: number[]; normal: number[] } | null = null;
+    for (const object of d.objects) {
+      if (!object.present || (object.protected && !(d as unknown as { propLinks: Map<string, unknown> }).propLinks.has(object.id)))
+        continue;
+      const pose = d.pose(object),
+        q = pose.q,
+        inverse = [-q[0], -q[1], -q[2], q[3]],
+        scale = object.placement.scale;
+      const at = rotate([origin.x - pose.p[0], origin.y - pose.p[1], origin.z - pose.p[2]], inverse).map((v, i) => v / scale[i]!);
+      const way = rotate([direction.x, direction.y, direction.z], inverse).map((v, i) => v / scale[i]!);
+      for (const { part, box } of object.query) {
+        if (object.state.hp[part]! <= 0) continue;
+        const hit = rayBox(at, way, box, nearest?.distance ?? range);
+        if (!hit) continue;
+        if (nearest && hit.distance >= nearest.distance - 1e-5) continue;
+        nearest = { object, part, distance: hit.distance, local: at.map((v, i) => v + way[i]! * hit.distance), normal: hit.normal };
+      }
+    }
+    return nearest;
+  };
+  const rand = lcg(31);
+  let hits = 0;
+  for (let i = 0; i < 3000; i++) {
+    const target = d.objects[Math.floor(rand() * d.objects.length)]!.home.p;
+    const origin = { x: target[0]! + (rand() - 0.5) * 30, y: 0.2 + rand() * 2.5, z: target[2]! + (rand() - 0.5) * 30 };
+    const aim = {
+      x: target[0]! + (rand() - 0.5) * 4 - origin.x,
+      y: target[1]! + rand() * 2 - origin.y,
+      z: target[2]! + (rand() - 0.5) * 4 - origin.z,
+    };
+    const length = Math.hypot(aim.x, aim.y, aim.z) || 1,
+      direction = rand() < 0.5 ? { x: aim.x / length, y: aim.y / length, z: aim.z / length } : aim;
+    const range = [5, 20, 60, Infinity][Math.floor(rand() * 4)]!;
+    const expected = reference(origin, direction, range);
+    if (expected) hits++;
+    expect(d.trace(origin, direction, range)).toEqual(expected);
+  }
+  expect(hits).toBeGreaterThan(300);
+  game.dispose();
+}, 60_000);
