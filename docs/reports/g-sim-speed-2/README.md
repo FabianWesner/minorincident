@@ -4,6 +4,18 @@ Lane `lane/g-sim-speed-2` (Opus, BUILD phase 2026-12-13), branched from `lane/g-
 that barely gained in the first sim-speed step (L4, L7, L8, L9, L5, L10) faster without changing any result.
 `CharacterSeparation.ts` was not touched (another lane owns it; ideas below).
 
+## Result
+
+- 19 perf commits (e8e9d50d .. f42c058e), no behaviour change: remote fingerprints 60/60 identical, QA-bot battery
+  ticks identical (196 898), whole-level state-hash traces identical on all ten levels (Mac).
+- Mac, whole levels (QA bot to the end), new vs base wall ticks/s: L8 1.50, L3 1.40, L1 1.33, L7 1.28, L9 1.13, L6 1.13,
+  L4 1.07, L5 1.07, L10 1.05, L2 1.02 (single pairs; +-15% run-to-run noise, medians of repeated 150 s pairs below:
+  L8 1.58, L7 1.30, L9 1.24, L5 1.08, L4 1.03-1.07).
+- Runner: battery tick time 1032.9 -> 961.8 s; per-level runner numbers were lost (see Proof) and are left to the
+  TEST-phase battery.
+- L4 stayed the slowest gainer (~5%): its time is a long tail (ally rescans, contact commits, separation, sight lines,
+  A*); next steps under "Ideas not done".
+
 ## How it was found
 
 `node --cpu-prof` on the headless QA bot (150 s game time per level, `tools/headless/_bench.ts`, a scratch harness
@@ -187,7 +199,8 @@ For the TEST phase (from `npm run test:changed -- --plan`):
 - Fingerprint levels: L1,L2,L3,L4,L5,L6,L7,L8,L9,L10
 - Acceptance: levels among L1,L2,L3,L4,L5,L6,L7,L8,L9,L10 whose fingerprints change
 
-Expected: nothing changes. Fingerprints identical for every level and tier (no fixture may be re-recorded for this
+Runner ticks/s per level: compare the TEST-phase QA-bot battery with `docs/reports/g-headless-game/bots-after-perf.json`
+(this lane's own per-level runner lines were lost). Expected: nothing changes. Fingerprints identical for every level and tier (no fixture may be re-recorded for this
 lane), headless QA-bot ticks identical, so acceptance should not need re-running (no fingerprint changes). The new
 unit file is `tests/engine/sim-speed-equivalence.test.ts`. `sim-budget` / timing: the lane only gets faster; if the
 orchestrator has a quiet window, `tests/nightly/sim-determinism.baseline.json` stays valid (no sim change).
