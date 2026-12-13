@@ -10,6 +10,7 @@ import { vehicleSurfaceCap } from '../../sim/vehicles/vehicleSurface';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { dCos, dSin } from '../../core/deterministicMath';
 import { resetResponse } from '../../core/MotionResponse';
+import { FIXED_DT } from '../../core/Clock';
 import { armouredContacts, vehicleOverspeedDamp } from '../../data/vehicles';
 /** Crossing-owned floor, stage and obstacle contact tuning. */
 /** A boarder shaken off the rail: gravity (m/s^2), the shared release step off the rail (Vehicles.release) and the
@@ -90,7 +91,7 @@ export class CrossingDurability {
     const falls = car.entity.vehicle!.shakenFalls;
     if (!falls?.length) return;
     const w = this.world,
-      dt = 1 / 60;
+      dt = FIXED_DT;
     for (let i = falls.length - 1; i >= 0; i--) {
       const f = falls[i],
         e = w.entities.get(f.id);
