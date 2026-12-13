@@ -36,7 +36,9 @@ const extensions = ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.json', '/index.t
 export function resolveSpecifier(from: string, spec: string, has: (path: string) => boolean): string | undefined {
   if (!spec.startsWith('.')) return undefined;
   const base = normalize(join(dirname(from), spec.split('?')[0]));
-  const candidates = /\.(m?js)$/.test(base) ? [base.replace(/\.(m?)js$/, '.$1ts'), ...extensions.map(ext => base + ext)] : extensions.map(ext => base + ext);
+  const candidates = /\.(m?js)$/.test(base)
+    ? [base.replace(/\.(m?)js$/, '.$1ts'), ...extensions.map(ext => base + ext)]
+    : extensions.map(ext => base + ext);
   return candidates.find(has);
 }
 

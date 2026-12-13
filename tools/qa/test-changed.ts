@@ -37,10 +37,13 @@ const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8',
 const lines = (text: string) => text.split('\n').filter(Boolean);
 
 if (values['record-timings']) {
-  const report = JSON.parse(readFileSync(values['record-timings'], 'utf8')) as { testResults: { name: string; startTime: number; endTime: number }[] };
+  const report = JSON.parse(readFileSync(values['record-timings'], 'utf8')) as {
+    testResults: { name: string; startTime: number; endTime: number }[];
+  };
   const current = JSON.parse(readFileSync(timingsPath, 'utf8')) as { source: string; seconds: Record<string, number> };
   const root = process.cwd() + '/';
-  for (const result of report.testResults) current.seconds[result.name.replace(root, '')] = Math.round((result.endTime - result.startTime) / 100) / 10;
+  for (const result of report.testResults)
+    current.seconds[result.name.replace(root, '')] = Math.round((result.endTime - result.startTime) / 100) / 10;
   current.source = `${values['record-timings']} (${new Date().toISOString().slice(0, 10)}); runner seconds per file`;
   current.seconds = Object.fromEntries(Object.entries(current.seconds).sort(([a], [b]) => a.localeCompare(b)));
   writeFileSync(timingsPath, JSON.stringify(current, null, 1) + '\n');
@@ -56,9 +59,12 @@ const changed = [
     ...(values.branch ? [] : [...lines(git('diff', '--name-only', 'HEAD')), ...lines(git('ls-files', '-o', '--exclude-standard'))]),
   ]),
 ].sort();
-const importDiff = values.branch ? git('diff', '-U0', base, head, '--', '*.ts', '*.mts', '*.js', '*.mjs') : git('diff', '-U0', base, '--', '*.ts', '*.mts', '*.js', '*.mjs');
+const importDiff = values.branch
+  ? git('diff', '-U0', base, head, '--', '*.ts', '*.mts', '*.js', '*.mjs')
+  : git('diff', '-U0', base, '--', '*.ts', '*.mts', '*.js', '*.mjs');
 const importLinesChanged =
-  /^[+-]\s*(import|export[^=]*from)\s/m.test(importDiff) || changed.some(file => /\.(ts|mts)$/.test(file) && !lines(git('ls-files', '--', file)).length);
+  /^[+-]\s*(import|export[^=]*from)\s/m.test(importDiff) ||
+  changed.some(file => /\.(ts|mts)$/.test(file) && !lines(git('ls-files', '--', file)).length);
 
 // Sources of the tree the plan is for (this worktree; with --branch, that branch's tree).
 const sources = new Map<string, string>();
@@ -68,23 +74,32 @@ if (values.branch) {
     sources.set(file, /\.(ts|tsx|mts|js|mjs)$/.test(file) ? git('show', `${head}:${file}`) : '');
   }
 } else {
-  for (const file of [...lines(git('ls-files', '--', ...scanned)), ...lines(git('ls-files', '-o', '--exclude-standard', '--', ...scanned))]) {
+  for (const file of [
+    ...lines(git('ls-files', '--', ...scanned)),
+    ...lines(git('ls-files', '-o', '--exclude-standard', '--', ...scanned)),
+  ]) {
     if (!existsSync(file)) continue;
     sources.set(file, /\.(ts|tsx|mts|js|mjs)$/.test(file) ? readFileSync(file, 'utf8') : '');
   }
 }
 
-const config = (await import('../../vitest.config')).default as { test: { projects: { test: { name: string; include?: string[]; exclude?: string[] } }[] } };
-const projects: Project[] = config.test.projects.map(p => ({ name: p.test.name, include: p.test.include ?? [], exclude: p.test.exclude ?? [] }));
+const config = (await import('../../vitest.config')).default as {
+  test: { projects: { test: { name: string; include?: string[]; exclude?: string[] } }[] };
+};
+const projects: Project[] = config.test.projects.map(p => ({
+  name: p.test.name,
+  include: p.test.include ?? [],
+  exclude: p.test.exclude ?? [],
+}));
 const testProjects = new Map<string, string>();
 for (const file of sources.keys()) {
   if (!file.endsWith('.test.ts')) continue;
   const project = projects.find(p => p.include.some(g => matchesGlob(file, g)) && !p.exclude.some(g => matchesGlob(file, g)));
   testProjects.set(file, project?.name ?? 'none');
 }
-const levels = [...new Set([...sources.keys()].map(file => /^src\/levels\/(L\d+)\/index\.ts$/.exec(file)?.[1]).filter((l): l is string => !!l))].sort(
-  (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
-);
+const levels = [
+  ...new Set([...sources.keys()].map(file => /^src\/levels\/(L\d+)\/index\.ts$/.exec(file)?.[1]).filter((l): l is string => !!l)),
+].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 const timings = (JSON.parse(readFileSync(timingsPath, 'utf8')) as { seconds: Record<string, number> }).seconds;
 
 const plan = planTests({
@@ -144,7 +159,8 @@ if (!local.length && !values.remote) {
   process.exit(0);
 }
 const kind = local.length > 1 || est(plan.run) > 30 ? 'heavy' : 'light';
-const headroom = !existsSync(macOk) || spawnSync('sh', [macOk, kind], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' }).status === 0;
+const headroom =
+  !existsSync(macOk) || spawnSync('sh', [macOk, kind], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' }).status === 0;
 if (values.remote || !headroom) {
   if (!values.remote) {
     console.log(`[test:changed] deferred: the Mac has no headroom for ${kind} work now. Keep coding and rerun later, or add --remote.`);
@@ -152,7 +168,11 @@ if (values.remote || !headroom) {
   }
   const files = [...local, ...plan.deferred.filter(t => !t.project.startsWith('architecture')).map(t => t.file)];
   console.log(`[test:changed] remote: ${files.length} files in one run.sh job`);
-  const run = spawnSync('sh', ['tools/remote/run.sh', process.cwd(), '--env', 'NODE_OPTIONS=--max-old-space-size=4096', '--', ...vitest(files, 1)], { stdio: 'inherit' });
+  const run = spawnSync(
+    'sh',
+    ['tools/remote/run.sh', process.cwd(), '--env', 'NODE_OPTIONS=--max-old-space-size=4096', '--', ...vitest(files, 1)],
+    { stdio: 'inherit' },
+  );
   process.exit(run.status ?? 1);
 }
 console.log(`[test:changed] local (${kind}, Mac ok): ${local.length} files, --maxWorkers=1`);

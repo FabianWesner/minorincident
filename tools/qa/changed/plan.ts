@@ -86,14 +86,32 @@ export function nameMatches(test: string, changed: string): boolean {
     theirs = tokens(changed.split('/').pop()!).filter(token => !commonWords.has(token));
   return mine.some(a => theirs.some(b => a.startsWith(b)));
 }
-const commonWords = new Set(['level', 'levels', 'data', 'types', 'type', 'state', 'system', 'systems', 'utils', 'util', 'helpers', 'config', 'runner', 'world']);
+const commonWords = new Set([
+  'level',
+  'levels',
+  'data',
+  'types',
+  'type',
+  'state',
+  'system',
+  'systems',
+  'utils',
+  'util',
+  'helpers',
+  'config',
+  'runner',
+  'world',
+]);
 
 /** Data and asset files (layouts, public/, assets/) are reached through the code that names their stem. */
 export function stemOf(file: string): string | undefined {
   const layout = /^layouts\/([^/]+)\//.exec(file)?.[1];
   if (layout) return layout;
   if (!/^(public|assets)\//.test(file)) return undefined;
-  const name = file.split('/').pop()!.replace(/(\.layout)?\.[a-z0-9]+$/i, '');
+  const name = file
+    .split('/')
+    .pop()!
+    .replace(/(\.layout)?\.[a-z0-9]+$/i, '');
   return name.length >= 4 ? name : undefined;
 }
 
@@ -125,7 +143,8 @@ export function planTests(input: PlanInput): Plan {
     if (isCode(file)) continue;
     const stem = stemOf(file);
     if (!stem) continue;
-    for (const [code, source] of input.sources) if (isCode(code) && !isTest(code) && namesStem(source, stem)) effective.set(code, `${code} (names ${stem} of ${file})`);
+    for (const [code, source] of input.sources)
+      if (isCode(code) && !isTest(code) && namesStem(source, stem)) effective.set(code, `${code} (names ${stem} of ${file})`);
   }
 
   for (const file of input.changed) {
@@ -139,15 +158,24 @@ export function planTests(input: PlanInput): Plan {
     const level = levelOf(file);
     if (level) {
       const levelTests = tests
-        .filter(test => test.startsWith(`tests/levels/${level}/`) || levelsNamed(input.sources.get(test) ?? '', input.levels).includes(level))
+        .filter(
+          test => test.startsWith(`tests/levels/${level}/`) || levelsNamed(input.sources.get(test) ?? '', input.levels).includes(level),
+        )
         .map(test => ({ test, named: levelsNamed(input.sources.get(test) ?? '', input.levels).length || 1 }))
         // Most specific first: the level's own folder, then tests naming fewest levels, then cheapest.
-        .sort((a, b) => Number(!a.test.startsWith('tests/levels/')) - Number(!b.test.startsWith('tests/levels/')) || a.named - b.named || seconds(a.test) - seconds(b.test));
+        .sort(
+          (a, b) =>
+            Number(!a.test.startsWith('tests/levels/')) - Number(!b.test.startsWith('tests/levels/')) ||
+            a.named - b.named ||
+            seconds(a.test) - seconds(b.test),
+        );
       const kept = levelTests.slice(0, cap);
       for (const { test, named } of kept)
         pick(
           test,
-          test.startsWith(`tests/levels/${level}/`) ? `level folder of ${label}` : `names '${level}' (${named} level${named > 1 ? 's' : ''}) for ${label}`,
+          test.startsWith(`tests/levels/${level}/`)
+            ? `level folder of ${label}`
+            : `names '${level}' (${named} level${named > 1 ? 's' : ''}) for ${label}`,
           test.startsWith(`tests/levels/${level}/`) ? 2 : 2 + named,
         );
       if (levelTests.length > cap) {
@@ -158,7 +186,12 @@ export function planTests(input: PlanInput): Plan {
     const reached = tests
       .map(test => ({ test, chain: importChain(graph, test, target) }))
       .filter((row): row is { test: string; chain: string[] } => !!row.chain && row.test !== file)
-      .sort((a, b) => Number(!nameMatches(a.test, file)) - Number(!nameMatches(b.test, file)) || a.chain.length - b.chain.length || seconds(a.test) - seconds(b.test));
+      .sort(
+        (a, b) =>
+          Number(!nameMatches(a.test, file)) - Number(!nameMatches(b.test, file)) ||
+          a.chain.length - b.chain.length ||
+          seconds(a.test) - seconds(b.test),
+      );
     if (!reached.length) continue;
     // Always the direct importers and name matches; then whole distance tiers while they fit the cap.
     const kept = reached.filter(row => row.chain.length <= 2 || nameMatches(row.test, file));
@@ -187,8 +220,10 @@ export function planTests(input: PlanInput): Plan {
     deferred: TestChoice[] = [];
   let spent = 0;
   for (const choice of chosen) {
-    if (deferredProjects.has(choice.project) || choice.project.startsWith('architecture')) deferred.push({ ...choice, reason: `${choice.reason}; project ${choice.project} runs in the TEST phase` });
-    else if (spent + choice.seconds > budget && run.length) deferred.push({ ...choice, reason: `${choice.reason}; over the ${budget} s budget` });
+    if (deferredProjects.has(choice.project) || choice.project.startsWith('architecture'))
+      deferred.push({ ...choice, reason: `${choice.reason}; project ${choice.project} runs in the TEST phase` });
+    else if (spent + choice.seconds > budget && run.length)
+      deferred.push({ ...choice, reason: `${choice.reason}; over the ${budget} s budget` });
     else {
       run.push(choice);
       spent += choice.seconds;
@@ -222,7 +257,11 @@ export function fingerprintReach(graph: Graph, changed: readonly string[], level
   for (const level of levels) {
     if (reasons.has(level)) continue;
     // The level's simulation package is what src/levels/LN/index.ts reaches; its views/ are render-only.
-    const reach = closure(graph, [`src/levels/${level}/index.ts`], file => (levelOf(file) !== undefined && levelOf(file) !== level) || compositionRoots.has(file));
+    const reach = closure(
+      graph,
+      [`src/levels/${level}/index.ts`],
+      file => (levelOf(file) !== undefined && levelOf(file) !== level) || compositionRoots.has(file),
+    );
     const own = changed.find(file => levelOf(file) === level && reach.has(file));
     if (own) reasons.set(level, `${own} is in the ${level} simulation package`);
     const via = own ? undefined : changed.find(file => reach.has(file));
