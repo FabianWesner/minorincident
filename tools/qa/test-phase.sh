@@ -13,6 +13,7 @@
 # 4. One report: test-results/test-phase/<stamp>/summary.md (per lane: verdict, failing tests it owns, fingerprints it
 #    changed; failing tests with owner; acceptance machine rows / threat flags / open review rows kept apart).
 # Options: --fingerprints auto|all|none|L1,L4 (default auto = union of the lanes' reach)
+#          --mac N (acceptance split by whole levels: runner 3 slots + N Mac slots when mac-ok.sh is GREEN; default off)
 #          --accept auto|none|L4,L8 (default auto = diverged levels; a list is added to them)
 #          --jobs N (fingerprint/acceptance children, default 3)   --dry-run (merge + plan + patches, no remote job)
 #          --keep (keep the worktree and the integration branch)
@@ -26,6 +27,13 @@ if [ "${1:-}" = --inner ]; then
   #   --inner suite <workers>                         Vitest default + batch, then architecture
   #   --inner sim <fp levels|none> <accept> <jobs>    fingerprints, attribution, sharded acceptance
   PART=$2
+  if [ "$PART" = accept ]; then
+    # Acceptance only, the runner's share of a runner+Mac split (levels and groups decided on the Mac).
+    OUT=$OUT_REL/accept; rm -rf "$OUT"; mkdir -p "$OUT"
+    NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=4096}" node --import tsx/esm tools/qa/accept-sharded.ts --level "$3" --groups "$4" --group runner \
+      --slots "$(echo "$4" | sed 's/.*runner=\([0-9]*\).*/\1/')" --root "$OUT/acceptance" > "$OUT/accept-runner.log" 2>&1
+    rc=$?; tail -n 3 "$OUT/accept-runner.log"; exit $rc
+  fi
   if [ "$PART" = suite ]; then WORKERS=$3 FP=none ACCEPT=none JOBS=1; else FP=$3 ACCEPT=$4 JOBS=$5; fi
   ACCEPT_SLOTS=${TEST_PHASE_ACCEPT_SLOTS:-3}
   IN=$IN_REL OUT=$OUT_REL/$PART
@@ -91,6 +99,7 @@ if [ "${1:-}" = --inner ]; then
   case "$ACCEPT" in
     none) ACCEPT_LEVELS="" ;;
     auto) ACCEPT_LEVELS=$DIVERGED ;;
+    defer) ACCEPT_LEVELS=$DIVERGED; TEST_PHASE_SKIP="${TEST_PHASE_SKIP:-},acceptance" ;;  # the Mac runs it split
     *) ACCEPT_LEVELS=$(printf '%s,%s' "$DIVERGED" "$ACCEPT" | tr ',' '\n' | grep . | sort -u -t L -k2 -n | paste -sd, -) ;;
   esac
   printf '{"fingerprintLevels":%s,"acceptanceLevels":%s}\n' \
@@ -120,7 +129,7 @@ if [ "${1:-}" = --inner ]; then
 fi
 
 # ---- Mac side ----
-FPOPT=auto ACCEPT=auto JOBS=3 DRY=0 KEEP=0
+FPOPT=auto ACCEPT=auto JOBS=3 DRY=0 KEEP=0 MAC=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --fingerprints) FPOPT=$2; shift 2 ;;
@@ -128,6 +137,7 @@ while [ $# -gt 0 ]; do
     --jobs) JOBS=$2; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --keep) KEEP=1; shift ;;
+    --mac) MAC=$2; shift 2 ;;
     -*) echo "test-phase: unknown option $1" >&2; exit 64 ;;
     *) break ;;
   esac
@@ -217,10 +227,40 @@ remote() { # remote <part> <args...>
 }
 remote suite "${TEST_PHASE_SUITE_WORKERS:-2}" & SUITE_PID=$!
 sleep 20   # let the suite job win the sync lock; the second sync is then a no-op rsync
-remote sim "$FP" "$ACCEPT" "$JOBS" & SIM_PID=$!
+# --mac N: acceptance runs after the sim job, split by whole levels between the runner (3 slots) and N Mac slots
+# (only when mac-ok.sh says GREEN at that moment; Mac and runner gave identical L1 rows on 12-13).
+SIM_ACCEPT=$ACCEPT
+[ "$MAC" != 0 ] && [ "$ACCEPT" = auto ] && SIM_ACCEPT=defer
+remote sim "$FP" "$SIM_ACCEPT" "$JOBS" & SIM_PID=$!
 echo "[test-phase] remote jobs running: suite (log $RESULTS/remote-suite.log), sim (log $RESULTS/remote-sim.log)"
-wait $SUITE_PID; RC_SUITE=$?
 wait $SIM_PID; RC_SIM=$?
+if [ "$SIM_ACCEPT" = defer ]; then
+  LEVELS_ACC=$(node -e 'try { console.log(require(process.argv[1]).acceptanceLevels.join(",")) } catch { console.log("") }' "$WT/$OUT_REL/sim/plan.json")
+  if [ -n "$LEVELS_ACC" ]; then
+    MACOK=${MAC_OK:-/private/tmp/claude-501/s/703325048040/scratchpad/mac-ok.sh}
+    if [ -f "$MACOK" ] && sh "$MACOK" heavy >/dev/null; then SPLIT="runner=3,mac=$MAC"; else SPLIT="runner=3"; fi
+    echo "[test-phase] acceptance $LEVELS_ACC split $SPLIT"
+    ta=$(date +%s)
+    remote accept "$LEVELS_ACC" "$SPLIT" & ACC_PID=$!
+    MAC_ROOT="$RESULTS/accept-mac"
+    case "$SPLIT" in *mac=*)
+      (cd "$WT" && QA_ACCEPT_REVISION="$SHA" NODE_OPTIONS=--max-old-space-size=4096 node --import tsx/esm tools/qa/accept-sharded.ts \
+        --level "$LEVELS_ACC" --groups "$SPLIT" --group mac --slots "$MAC" --root "$MAC_ROOT" > "$RESULTS/accept-mac.log" 2>&1) ;;
+    esac
+    wait $ACC_PID
+    (cd "$WT" && QA_ACCEPT_REVISION="$SHA" node --import tsx/esm tools/qa/accept-sharded.ts --level "$LEVELS_ACC" --slots 1 \
+      --assemble-from "$WT/$OUT_REL/accept/acceptance,$MAC_ROOT" --root "$RESULTS/acceptance" > "$RESULTS/accept-assemble.log" 2>&1)
+    arc=$?
+    node --import tsx/esm "$REPO/tools/qa/accept/outcome.ts" "$RESULTS/acceptance" > "$RESULTS/acceptance-outcome.json"; orc=$?
+    # acceptance fails on machine rows/policy errors (or a crash), threat on flags; review rows never fail.
+    acc=0; [ "$orc" = 1 ] && acc=1; [ "$arc" != 0 ] && [ "$orc" = 0 ] && acc=$arc
+    thr=0; [ "$orc" = 2 ] && thr=1
+    printf '{"id":"acceptance","exit":%s,"seconds":%s}\n{"id":"threat","exit":%s,"seconds":0}\n' "$acc" "$(($(date +%s) - ta))" "$thr" \
+      >> "$WT/$OUT_REL/sim/steps.jsonl"
+    [ "$acc" = 0 ] && [ "$thr" = 0 ] || RC_SIM=1
+  fi
+fi
+wait $SUITE_PID; RC_SUITE=$?
 grep -h '^\[remote\] done' "$RESULTS/remote-suite.log" "$RESULTS/remote-sim.log"
 for part in suite sim; do cp -R "$WT/$OUT_REL/$part/." "$RESULTS/" 2>/dev/null; done
 cat "$WT/$OUT_REL/suite/steps.jsonl" "$WT/$OUT_REL/sim/steps.jsonl" > "$RESULTS/steps.jsonl" 2>/dev/null
