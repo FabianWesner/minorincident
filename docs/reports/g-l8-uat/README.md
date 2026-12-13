@@ -310,23 +310,23 @@ below. If the PO finds it unfair, the first lever to take back is the lunge (1.5
 Seed 1, army MG, each fight from its inside spot. "god" = god mode standing (hits counted, nothing absorbed); "stand" /
 "moving" = real damage, standing / the dodging bot. Time to kill in seconds (— = she died or ran out of time).
 
-| Fight                             | god: time to kill / hits / damage | stand: died? (animal HP left) | moving: died? / hits / damage                                                            |
-| --------------------------------- | --------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
-| Flamingo flock (8 x 170)          | 13 s / 8 / 240                    | dies (3 birds left)           | before the pad fix: one bird stuck, never cleared; after: cleared in 24 s, down to 20 HP |
-| Monkey pack (6 x 260, leader 520) | 39 s / 7 / 185                    | lives, down to 15 HP          | lives, 1 hit / 30, 49 s                                                                  |
-| Lion + lioness (4000 + 3000)      | 46 s / 43 / 1112                  | dies (2807 + 1924 left)       | dies (2840 + 1849 left), 3 hits / 118                                                    |
-| Zebra herd (4 x 2000)             | 62 s / 12 / 380                   | dies (all 4 above 1000)       | dies (395–865 left), 4 hits / 127                                                        |
-| Gorilla (1200, 0.08/0.28 damage)  | 61 s / 15 / 558                   | dies early (1032 left)        | dies 3/3 (488–918 left)                                                                  |
-| Elephant (12000)                  | 93 s / 10 / 440                   | dies (9185 left)              | lives, 0 hits, 83 s (see below)                                                          |
+| Fight                             | god: time to kill / hits / damage                    | stand: died? (animal HP left) | moving: died? / hits / damage                                                            |
+| --------------------------------- | ---------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
+| Flamingo flock (8 x 170)          | 13 s / 8 / 240                                       | dies (3 birds left)           | before the pad fix: one bird stuck, never cleared; after: cleared in 24 s, down to 20 HP |
+| Monkey pack (6 x 260, leader 520) | 39 s / 7 / 185                                       | lives, down to 15 HP          | lives, 1 hit / 30, 49 s                                                                  |
+| Lion + lioness (4000 + 3000)      | 46 s / 43 / 1112                                     | dies (2807 + 1924 left)       | dies (2840 + 1849 left), 3 hits / 118                                                    |
+| Zebra herd (4 x 2000)             | 62 s / 12 / 380                                      | dies (all 4 above 1000)       | dies (395–865 left), 4 hits / 127                                                        |
+| Gorilla (1200, 0.08/0.28 damage)  | 61 s / 15 / 558                                      | dies early (1032 left)        | dies 3/3 (488–918 left)                                                                  |
+| Elephant (12000)                  | 93 s / 10 / 440; after the stomp fix 94 s / 10 / 630 | dies (9185 left)              | first 0 hits (lives, 83 s); after the fixes below dies with 2641 left, 6 hits / 144      |
 
 - Hardest by time to kill: the elephant (93 s), then zebras (62 s) and gorilla (61 s).
-- "Win without taking any damage": only the elephant against the moving bot. The bot backed through the opened north
-  wall into the entry strip, where the yard truck/block stands between them; the bull could not path round it with its
-  1.2 m body and charged into the wall and the block (each impact now costs him 10 %). Two fixes went in: his charge
-  bends after her (1.2 rad/s) and, with the north wall between them, his stall charge goes through the breach instead
-  of into the wall. He still could not reach the bot behind the block in that run. In the real game his trumpet calls
-  the yard's infected and two runners to her; the probe has every ordinary wave switched off, so this row is the
-  worst case. Open: an elephant path round the strip block, or a stomp/swipe reach that covers it.
+- "Win without taking any damage": at first only the elephant against the moving bot. The bot backed through the
+  opened north wall into the entry strip and stood in the 3–4 m pocket between the yard block (x 102–106, z 41–43) and
+  the east wall; the 1.2 m bull cannot fit round the block and charged into the wall and the block. Three fixes: his
+  charge bends after her (1.2 rad/s); with the north wall between them his stall charge goes through the breach; and an
+  unreachable courier within 10 m gets a rearing stomp whose shock ring reaches her (the stomp is a ground ring, so cover
+  no longer stops it; other blows still need a line). After them: 6 hits, the bot dies with 2641/12000 left. In the
+  real game his trumpet also calls the yard's infected and two runners to her; the probe has every ordinary wave off.
 - Monkeys: a moving courier took 0 damage before the leap homing (2.4 rad/s in flight) and 1 hit after.
 - The dodging bot is a weak player: it loses the lion, zebra and gorilla fights, so these rows show pressure, not
   fairness. The PO's own play decides fairness (Browser QA below).
@@ -338,6 +338,14 @@ metre was the first guess and did not help: the bird sat on its own pad behind c
 that cannot see her leaves its pad and comes round to her, a volley launches only birds whose lane is at least half
 free, and a bird that has not reached its pad 5 s after a dive flies the rest of the way. Same run after the fix: the
 flock is cleared in 24 s.
+
+### Item 5 — further non-visual gameplay items
+
+Taken: two defects the boss-set runs found themselves (both above): the flamingo pad softlock ("Phase 2 · 1 left"
+forever) and the elephant's unreachable pocket behind the yard block. Not taken from `epics-pipeline/queue.md`: the
+remaining non-visual L8 entries (evac group idling ~75 s after the elephant, P2 from r26 in November; zebra carrier
+stuck "attracted", P3) need a full level run to reproduce, which the BUILD-phase rules leave to the TEST phase; the other
+open non-visual P1/P2 lines are L4/L9 vehicle work or old L6/L7/L10 sweep notes outside this lane.
 
 ## Open questions
 
