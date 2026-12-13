@@ -245,3 +245,44 @@ test('Pickups: the cached weapon-pickup list equals a store scan through spawns,
     w.dispose();
   }
 });
+
+test('Destruction rayBox: the tracked entry axis gives the old distance and normal', async () => {
+  const { rayBox } = await import('../../src/sim/destruction/Destruction');
+  /** The pre-change rayBox (reference). */
+  const reference = (at: number[], way: number[], box: { min: number[]; max: number[] }, range: number) => {
+    let near = 0,
+      far = range;
+    const normal: [number, number, number] = [0, 1, 0];
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(way[i]!) < 1e-9) {
+        if (at[i]! < box.min[i]! || at[i]! > box.max[i]!) return null;
+        continue;
+      }
+      const a = (box.min[i]! - at[i]!) / way[i]!,
+        b = (box.max[i]! - at[i]!) / way[i]!,
+        entry = Math.min(a, b);
+      if (entry > near) {
+        near = entry;
+        normal.fill(0);
+        normal[i] = way[i]! > 0 ? -1 : 1;
+      }
+      far = Math.min(far, Math.max(a, b));
+      if (near > far) return null;
+    }
+    return { distance: near, normal };
+  };
+  const rand = lcg(23);
+  const pick = () => (rand() < 0.15 ? [0, -0, 1e-12, -1][Math.floor(rand() * 4)]! : (rand() - 0.5) * 8);
+  let hits = 0;
+  for (let i = 0; i < 20000; i++) {
+    const lo = [pick(), pick(), pick()].map(v => v - 1),
+      box = { min: lo, max: lo.map(v => v + 0.2 + rand() * 3) },
+      at = [pick(), pick(), pick()],
+      way = [pick(), pick(), pick()],
+      range = rand() < 0.1 ? Infinity : rand() * 20;
+    const expected = reference(at, way, box, range);
+    if (expected) hits++;
+    expect(rayBox(at, way, box as never, range)).toEqual(expected);
+  }
+  expect(hits).toBeGreaterThan(1000);
+});

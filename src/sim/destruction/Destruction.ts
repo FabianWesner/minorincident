@@ -60,10 +60,12 @@ export function rotate(v: readonly number[], q: readonly number[]): [number, num
     tz = 2 * (qx * y - qy * x);
   return [x + qw * tx + qy * tz - qz * ty, y + qw * ty + qz * tx - qx * tz, z + qw * tz + qx * ty - qy * tx];
 }
-function rayBox(at: number[], way: number[], box: Aabb, range: number): { distance: number; normal: [number, number, number] } | null {
+export function rayBox(at: number[], way: number[], box: Aabb, range: number): { distance: number; normal: [number, number, number] } | null {
+  // perf: the entry axis is tracked and the normal built once at a hit (it was an array plus fill(0) per entry).
   let near = 0,
-    far = range;
-  const normal: [number, number, number] = [0, 1, 0];
+    far = range,
+    axis = -1,
+    sign = 0;
   for (let i = 0; i < 3; i++) {
     if (Math.abs(way[i]) < 1e-9) {
       if (at[i] < box.min[i] || at[i] > box.max[i]) return null;
@@ -74,12 +76,14 @@ function rayBox(at: number[], way: number[], box: Aabb, range: number): { distan
       entry = Math.min(a, b);
     if (entry > near) {
       near = entry;
-      normal.fill(0);
-      normal[i] = way[i] > 0 ? -1 : 1;
+      axis = i;
+      sign = way[i] > 0 ? -1 : 1;
     }
     far = Math.min(far, Math.max(a, b));
     if (near > far) return null;
   }
+  const normal: [number, number, number] = axis < 0 ? [0, 1, 0] : [0, 0, 0];
+  if (axis >= 0) normal[axis] = sign;
   return { distance: near, normal };
 }
 /** Placement-owned, fixed-tick destruction. Rendering and debris never decide damage, breaches or fire timing. */
