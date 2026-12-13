@@ -8,15 +8,16 @@ browser sets every tick (`tools/qa/acceptance/frustum.ts`). There is no forked g
 maps the player's controls to `InputFrame`s, reads observations, and presses the menu buttons a person would press
 (Begin, Retry, Continue).
 
-| File                | Role                                                                                                                                    |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `controls.ts`       | The player's control vocabulary → `InputFrame` (WASD + mouse scheme, button edges as `src/input/Buttons.ts`). Pure.                     |
-| `observation.ts`    | One compact JSON observation per step (objective line from `src/presentation/objectiveView.ts`, player, nearby actors, prompt, events). |
-| `session.ts`        | `HeadlessGame`: load (level, seed, checkpoint, save), step, bot, retry, continue, next, snapshot/restore, speed.                        |
-| `protocol.ts`       | JSON request → JSON response; used by every mode.                                                                                       |
-| `text.ts`           | Typed commands → requests; observations → readable lines. Pure.                                                                         |
-| `run.ts` / `cli.ts` | Scripted runs (bot, TS policy, command script) and the four modes.                                                                      |
-| `examples/`         | `objective-runner.ts` (observation-only policy, completes L1), `l1-opening.txt` (command script).                                       |
+| File                | Role                                                                                                                                                                                                                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `controls.ts`       | The player's control vocabulary → `InputFrame` (WASD + mouse scheme, button edges as `src/input/Buttons.ts`). Pure.                                                                                                                                                                                             |
+| `observation.ts`    | One compact JSON observation per step (objective line from `src/presentation/objectiveView.ts`, player, nearby actors, prompt, events).                                                                                                                                                                         |
+| `session.ts`        | `HeadlessGame`: load (level, seed, checkpoint, save), step, bot, retry, continue, next, snapshot/restore, speed.                                                                                                                                                                                                |
+| `protocol.ts`       | JSON request → JSON response; used by every mode.                                                                                                                                                                                                                                                               |
+| `text.ts`           | Typed commands → requests; observations → readable lines. Pure.                                                                                                                                                                                                                                                 |
+| `run.ts` / `cli.ts` | Scripted runs (bot, TS policy, command script) and the four modes.                                                                                                                                                                                                                                              |
+| `qa/`               | Gameplay probe (`qa/probe.ts`, metrics in `qa/metrics.ts`): bot/runner runs measured per objective section (damage, threats, stuck, quiet, followers, hazards) with boring/harmless/stuck flags. `npx tsx tools/headless/qa/probe.ts --levels L4 --seeds 1,2 --policies bot,runner --saves default,progressed`. |
+| `examples/`         | `objective-runner.ts` (observation-only policy, completes L1), `l1-opening.txt` (command script).                                                                                                                                                                                                               |
 
 ## Modes
 
