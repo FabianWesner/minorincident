@@ -141,8 +141,11 @@ export function parkFrontier(saved: PathSearch, w: Frontier, offset: number): vo
       slots!.set(cell, i);
     }
   }
-  saved.heap.length = 0;
-  for (const value of w.heap) saved.heap.push(value);
+  // A rehydrated session runs on the search's own heap array: parking it into itself copies nothing.
+  if (saved.heap !== w.heap) {
+    saved.heap.length = 0;
+    for (const value of w.heap) saved.heap.push(value);
+  }
   for (const i of w.dirty) {
     const cell = saved.cells[i];
     saved.parents[i] = w.parent[cell];
@@ -160,13 +163,19 @@ export function parkFrontier(saved: PathSearch, w: Frontier, offset: number): vo
   }
 }
 
-/** Starts a workspace session on `saved`: only its heap is copied; cells are restored on first touch (`touchCell`). */
+/** Starts a workspace session on `saved`: it runs on the search's own heap array; cells are restored on first touch (`touchCell`). */
 export function rehydrateFrontier(saved: PathSearch, w: Frontier): void {
-  w.heap.length = 0;
-  for (const value of saved.heap) w.heap.push(value);
+  w.heap = saved.heap;
   w.cells.length = w.dirty.length = 0;
   w.prefix = saved;
   w.slots = slotsOf(saved);
+}
+
+/** Starts a fresh workspace session on the workspace's own (emptied) heap. */
+export function beginFrontier(w: Frontier, heap: number[]): void {
+  w.heap = heap;
+  heap.length = w.cells.length = w.dirty.length = 0;
+  w.prefix = w.slots = null;
 }
 
 /** Before the workspace reads `cell`: a parked cell of the session's search not restored yet is restored under `stamp`

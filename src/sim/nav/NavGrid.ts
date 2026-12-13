@@ -1,5 +1,5 @@
 import { blockerKey, neighbor, reachableFrom } from './gridQueries';
-import { PathSearch, SearchRevisions, clearPathSearch, parkFrontier, rehydrateFrontier, touchCell, type Frontier } from './SearchState';
+import { PathSearch, SearchRevisions, beginFrontier, clearPathSearch, parkFrontier, rehydrateFrontier, touchCell, type Frontier } from './SearchState';
 import { heapPush, heapPop } from './searchHeap';
 import { segmentIntersectsWall } from './wallSegments';
 import { ReachFlood } from './ReachFlood';
@@ -818,11 +818,9 @@ export class NavGrid {
     this.evict();
     this.searchSize = 0;
     this.searchRevision = this.revision;
-    this.searchCells.length = 0;
+    beginFrontier(this.frontier, this.heap);
     this.searchCells.push(from);
-    this.searchIndex[from] = this.residentBase = this.residentDirty.length = 0;
-    this.frontier.prefix = null;
-    this.heap.length = 0;
+    this.searchIndex[from] = this.residentBase = 0;
     heapPush(this.heap, from, 0);
     // As with reachPath, stamp visited cells instead of clearing the entire district for each agent.
     this.stampVisits();
@@ -850,11 +848,12 @@ export class NavGrid {
   /** Run the started workspace A* for up to `budget` expansions (`expansions` counts this call). */
   private expand(from: number, to: number, result: number[], budget: number): 'found' | 'failed' | 'partial' {
     const tx = to % this.width,
-      tz = Math.floor(to / this.width);
+      tz = Math.floor(to / this.width),
+      heap = this.frontier.heap; // perf: a rehydrated search runs on its own heap array (no copies)
     while (this.expansions < budget) {
       let best = -1;
-      while (this.heap.length) {
-        const candidate = heapPop(this.heap);
+      while (heap.length) {
+        const candidate = heapPop(heap);
         touchCell(this.frontier, candidate, this.pathStamp);
         if (this.open[candidate] === 1) {
           best = candidate;
@@ -890,7 +889,7 @@ export class NavGrid {
           this.cost[n] = cost;
           this.parent[n] = best;
           this.open[n] = 1;
-          heapPush(this.heap, n, cost + (Math.abs(nx - tx) + Math.abs(nz - tz)) * 1.00001);
+          heapPush(heap, n, cost + (Math.abs(nx - tx) + Math.abs(nz - tz)) * 1.00001);
         }
       }
     }
