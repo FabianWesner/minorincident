@@ -6,7 +6,7 @@ that barely gained in the first sim-speed step (L4, L7, L8, L9, L5, L10) faster 
 
 ## Result
 
-- 19 perf commits (e8e9d50d .. f42c058e), no behaviour change: remote fingerprints 60/60 identical, QA-bot battery
+- 20 perf commits (e8e9d50d .. f42c058e), no behaviour change: remote fingerprints 60/60 identical, QA-bot battery
   ticks identical (196 898), whole-level state-hash traces identical on all ten levels (Mac).
 - Mac, whole levels (QA bot to the end), new vs base wall ticks/s: L8 1.50, L3 1.40, L1 1.33, L7 1.28, L9 1.13, L6 1.13,
   L4 1.07, L5 1.07, L10 1.05, L2 1.02 (single pairs; +-15% run-to-run noise, medians of repeated 150 s pairs below:
@@ -56,6 +56,7 @@ Remaining profile per level before this lane (self time, Mac):
 | 5115a734 | `bakeWalkGrid` tests only the excluded areas whose z range holds the row (walk-grid hashes of all ten levels identical) | 2.2% of L9 |
 | f7296213 | `allyRescan` rejects bodies beyond the widest reach (+0.5 m hysteresis, outside officer defence) before the other pure candidate tests | allyRescan 4.5% of L4 |
 | 5a5caae7 | L5 `escortBesideM` walks the store instead of sorting it for a `some()` | 0.8% of L5 |
+| f42c058e | L7 follower catch-up tests its two ranges before `isLiveInfected` and the sight lines | 0.8% of L7 |
 
 Design notes:
 
