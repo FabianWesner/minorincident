@@ -69,6 +69,23 @@ Equivalence, local (Mac): headless bot, 150 s game time, full state hash (`state
 on a clean worktree at the branch point (base) and on the lane (new), alternating, one process at a time, each run
 only when `mac-ok.sh heavy` is GREEN.
 
+**Whole levels** (the QA bot plays each level to its end; f42c058e vs base, one alternating pair per level): every
+level's full state-hash trace is identical, and the bot's tick count equals the runner battery of the branch point
+(`docs/reports/g-headless-game/bots-after-perf.json`):
+
+| Level | Bot ticks base / new / battery | Base wall t/s | New wall t/s | Ratio | CPU ratio | Hash trace |
+| --- | --- | --- | --- | --- | --- | --- |
+| L1 | 6918 / 6918 / 6918 | 725 | 964 | 1.33 | 1.24 | identical (12 hashes) |
+| L2 | 8882 / 8882 / 8882 | 604 | 617 | 1.02 | 0.98 | identical (15 hashes) |
+| L3 | 11536 / 11536 / 11536 | 468 | 657 | 1.40 | 1.30 | identical (20 hashes) |
+| L4 | 18726 / 18726 / 18726 | 323 | 347 | 1.07 | 1.06 | identical (32 hashes) |
+| L5 | 14691 / 14691 / 14691 | 837 | 896 | 1.07 | 1.04 | identical (25 hashes) |
+| L6 | 11995 / 11995 / 11995 | 1623 | 1833 | 1.13 | 1.07 | identical (20 hashes) |
+| L7 | 8994 / 8994 / 8994 | 353 | 453 | 1.28 | 1.21 | identical (15 hashes) |
+| L8 | 22863 / 22863 / 22863 | 405 | 608 | 1.50 | 1.42 | identical (39 hashes) |
+| L9 | 10620 / 10620 / 10620 | 554 | 627 | 1.13 | 1.08 | identical (18 hashes) |
+| L10 | 81673 / 81673 / 81673 | 2862 | 3017 | 1.05 | 1.03 | identical (137 hashes) |
+
 Final round at f7296213 (all commits), base = 51e5cdaf (the branch point), Mac, headless QA bot, first 150 s of
 game per level. "CPU t/s" divides by the process's user+system CPU time (less sensitive to the shared Mac's load than
 wall time; it counts GC threads too, so it is lower). Single runs vary by about +-15% on this shared Mac (the same
