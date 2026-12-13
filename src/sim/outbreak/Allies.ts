@@ -479,6 +479,10 @@ function allyRescan(t: AllyTick, reachM: number, post: Point, gun: AllyGun | und
   const fx = dCos(e.transform.yaw),
     fz = -dSin(e.transform.yaw);
   for (const o of ai.active) {
+    // perf: bodies beyond the widest reach (the 0.5 m hysteresis) and outside officer defence are skipped first; every
+    // test below is a pure read, so the same candidates remain in the same order.
+    const far = dHypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z);
+    if (far > reachM + 0.5 && !(a.role === 'officer' && far <= pt.defendM)) continue;
     if (
       (o.health.current <= 0 && !finishable(o)) ||
       o.hidden ||
