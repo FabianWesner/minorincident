@@ -25,6 +25,11 @@ export const cureEscapeGaps = [
   { x: 925, z: -12, detourZ: -52 },
   { x: 2110, z: -2, detourZ: 38 },
 ] as const;
+/** Midway recovery point on the ~600 m residential-fringe route (`cure-residential` at x 740 to `cure-industrial` at x
+ * 1237): committed when the courier first passes `x` while the residential checkpoint is current, at the authored route
+ * point `at` (the farm road after the fence gate). Without it a death near the industrial edge cost a ~430 m walk back
+ * (g-headless-qa, orchestrator decision 2026-12-13). */
+export const cureFringeCheckpoint = { id: 'cure-fringe-mid', after: 'cure-residential', x: 990, at: { x: 990, z: 80 } } as const;
 /** L10 rack capacity: leaves room for carried actions and checkpoint compatibility. */
 export const cureRackCapacity = 32;
 /** The weapons the courier can gain in L10 (the hangar armory, the farm and the route); the HUD's rack slots. */

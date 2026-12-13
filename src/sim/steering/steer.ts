@@ -355,8 +355,12 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
   let step: RouteStep = 'none';
   if (!waiting && !expired) {
     step = routeStep(nav, p, goal, route, o.routeRadius ?? o.radius, waypoint, s.budget, false, o.lookAhead, tick);
-    if (step === 'none' && o.routeRadius !== undefined && o.routeRadius !== o.radius)
-      step = routeStep(nav, p, goal, route, o.radius, waypoint, s.budget, false, o.lookAhead, tick);
+    if (o.routeRadius !== undefined && o.routeRadius !== o.radius) {
+      const held = step === 'ok' && wideHeldAtNode(nav, p, route, o);
+      // The own-radius pass re-runs the look-ahead (not the wide pass's straight-segment hold).
+      if (held) route.hold = 0;
+      if (step === 'none' || held) step = routeStep(nav, p, goal, route, o.radius, waypoint, s.budget, false, o.lookAhead, tick);
+    }
   }
   if (step === 'ok') {
     delete route.retry;
@@ -381,6 +385,21 @@ function solveImmediate(world: SimWorld, e: EntitySnapshot, route: RouteState, o
   waypoint.x = trail.x;
   waypoint.z = trail.z;
   return 'ok';
+}
+
+/**
+ * The wide route clearance holds the body at its current path node: the waypoint is that node and the next node is out of
+ * straight view at the wide radius but in view at the body's own radius (a courier-width gap the wide body cannot see
+ * through). Walking on at the wide radius would re-aim at the same node after every re-plan and orbit it under the
+ * companion's acceleration limit (g-headless-qa: L10 farm gate, ~11 s per run); the caller steps at the own radius.
+ */
+function wideHeldAtNode(nav: NavGrid, p: Point, route: RouteState, o: SteerOptions): boolean {
+  const i = route.pathIndex,
+    node = route.path[i],
+    next = route.path[i + 1];
+  if (node === undefined || next === undefined || waypoint.x !== nav.x(node) || waypoint.z !== nav.z(node)) return false;
+  const ahead = { x: nav.x(next), z: nav.z(next) };
+  return !nav.visible(p, ahead, o.routeRadius!) && nav.visible(p, ahead, o.radius);
 }
 
 /** A goal walled off from the body: the reachable cell nearest it (within 8 m), or -1. */
