@@ -194,6 +194,10 @@ constant). Expected changes:
 - Nightly `tests/helpers/l8Route.ts` passes locally with the moved zebra waiting spot (see Tests).
   `tests/qa/invariants/waves.test.ts` lists the regions; adding the two leg regions there (bits 16/32, gate 2) would
   cover UAT 4 in the wave census (not done: nightly, not runnable in BUILD).
+- Round 2 (gorilla, monkeys, flamingo pad, elephant tracking, pond-leg ambush) changes only L8 again; expect the L8
+  complete/retry fingerprints to move further, deaths in the complete run to rise in the gorilla and monkey fights,
+  and the L8 wave census (`tests/qa/invariants/waves.test.ts`, now with the two leg regions) to count 6 for leg 16.
+  qa:threat: the pond-leg ambush cohort is a new announced-less cohort of 6 at (-43, -42).
 - The complete-run bot (`src/debug/bot/levels/L8/arenaBot.ts`) fights longer lion and elephant fights; watch for cap
   timeouts and deaths in the complete runs.
 
@@ -216,6 +220,124 @@ High first, then low; zoom 1 and 1.5; seed 1.
 6. Legs pond → lion (x -40..-20, z -32) and lion → primates (about (-50, -8)): a few runners climb in out of view and come
    at the group.
 7. Plaza seal (tick ~6000, group trailing her to the east plaza door (14, 0)): the doors wait until the group is in.
+8. Gorilla (round 2): its pace (a move every 4 s), the lunge before a pound/slam, the pound-to-slam combo and the
+   leap over cover after the ledge descent. Main question for the PO: hard but fair when moving?
+9. Monkeys (round 2): side hop when hit, the fence vault and lunge with her outside the pen, leaps that curve after
+   her, one debris thrower. Check the vault arc reads as a leap (no slide through the fence).
+10. Pond leg (round 2): after the flock, six runners come at her from the lion end of the corridor as she leaves the
+    pond (not from behind the group).
+
+## Orchestrator decisions (2026-12-13)
+
+- Animals leaving their pen through the open gate and fighting the group once they notice her: accepted ("that is what
+  'like any regular Zombie' asks for"). Kept.
+- Elephant 12000 HP: accepted; the orchestrator tells the PO.
+
+## Round 2 (coordinator items, 2026-12-13)
+
+Probe additions: `MORTAL=1` (real damage, the run ends on her death), `DODGE=1` (a moving player: backs straight out of a
+telegraphed ring strike, steps across a dash/charge/throw line, keeps 6 m from any animal and bends toward the middle of
+the enclosure near a fence; she keeps firing). It is a crude player model: it still eats most throws and gets caught by
+fences, so its deaths say more than the PO's skill would.
+
+### Item 2 — monkeys (PO: "monkeys are far too simple"; fight only, the look is the visual agent's)
+
+Before: 9 s to clear from outside (0 hits on her), 11 s from inside, 0 hits.
+
+Changes (all monkey-only, `src/levels/L8/arenas/*`):
+
+- 80 → 260 HP (leader 2x = 520): the pack was dead before its first attack cycle ended.
+- Agile: a monkey she hits springs 3.5 m sideways out of her line (0.5 s, at most every 1.5 s) instead of standing in
+  the stream (`monkeyHop`).
+- Pack pressure: the attack cycle comes every 4 s (3 s in phase 2; was 5/3.5 s); the dashes leave one after another
+  (0.2 s apart) and cover the real gap to her (6–14 m; the fixed 10 m dash fell short from across the pen); between
+  attacks they circle her at a run (7 m/s, was 4).
+- Level geometry: with her outside the pen, every other monkey vaults the fence in a 1.5 s leap arc, lands 4 m to her
+  side and lunges with a 0.3 s tell; one monkey too far for a dash throws debris at her over the fence (one at a time:
+  several monkeys sent to the same prop jammed round it, found in the probe). A pack that noticed her outside no longer
+  circles its own centre (`orbit` keeps animals home only while the courier is in their arena).
+
+After (god mode, standing): inside 26–39 s with 3–8 hits on her (90–215 damage); from outside 23–26 s with 2–4 hits.
+
+### Item 3 — the pond leg
+
+Coordinator: "the soldiers kill the runners before they reach her ... the PO's point was 'without meeting a single
+Zombie'". The first leg cohort climbed in 36–40 m behind her (north), so the group's guns met it first.
+
+Change (`data/legWaves.ts`, `zoo/escape.ts`, `releaseGate(…, at)`): the pond-to-lion leg is now an ambush of 6 runners
+(was 4). As soon as the flock is cleared, while she is still in the pond and the group waits at the pond entry, they
+climb in at the lion end of the corridor (-43, -42), the strip west of the corridor wall that is out of view from the
+pond (checked with the spawn director's view test on a 2 m grid), and come through the wall gap at her as she leaves the
+pond. If no point is out of view (she already stands on the leg), the ordinary walk-in of round 1 takes over.
+
+Probe `test-results/leg-walk.mts` (flock cleared with her inside the pond, group at the pond entry, she walks west to
+the lion gate firing at anything within 14 m), seeds 1 and 2: 6 arrivals, she meets and kills all 6 herself (before: the
+soldiers killed the cohort 20 m away, she met none), 1–2 within 4 m of her. A standing MG still kills runners before
+they bite (0 hits), as with any runner cohort on an open lane.
+
+### Item 1 — gorilla harder without health
+
+PO: "Still easy to win without taking any damage. Make the gorilla 25% faster, maybe that makes it a bit harder." Health
+(1200) and its damage factors are unchanged. What the trace showed (`test-results/gor.mts`, god mode, standing): its
+grab-slams fired at 3.3–4.2 m with a 2.8 m reach and never landed; after the ledge descent it stood wedged against a
+pillar 6.3 m away and pounded the air four times in a row (5 m ring); a landed hit bought her 2.5 s; a new move came
+every 7 s (5 s in phase 2).
+
+Changes (gorilla only):
+
+- Shorter pauses: next move every 4 s (3 s in phase 2; was 7/5 s); the grace after one of its hits lands 1.5 s (was 2.5 s).
+- Tracking: a pound or slam lunges after a courier who stepped up to 1.5 m out of its reach during the tell (stopped by
+  walls, cover and her body). 1.5 m, not more: with 3 m the probe's dodging courier could no longer leave a pound at all.
+- Combo: a pound that caught her, with her still within 4.5 m, chains into a grab-slam with a 0.4 s tell. A dodged pound
+  gives the usual opening.
+- Unwedge: a gorilla stuck against cover out of reach leaps the obstacle (the existing 1.5 s traversal arc) to land
+  2.5 m from her, keeping its approach move.
+
+| Gorilla, MG, seed                                       | Before (UAT 8 only)                                              | After                                  |
+| ------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------- |
+| god mode, standing: hits on her / damage / time to kill | 12 / 264 / 71 s                                                  | 15 / 558 / 61 s                        |
+| mortal, standing (seeds 1–3)                            | dies 2 of 3 (gorilla 292, 822 HP left; seed 3 survives)          | dies 3 of 3, early (1032–1112 HP left) |
+| mortal, moving bot (seeds 1–3)                          | dies 1 of 3, wins 1 of 3 at 152 s (2 of 3 run out of time alive) | dies 3 of 3 (488–918 HP left)          |
+
+Standing still now loses, early. The moving-player row is the weak point: the probe bot loses every time. Its deaths
+come mostly from thrown props it cannot dodge (18 each, from 16–21 m) and from backing into the south fence. With the
+same bot the lion fight is also lost and the zebra fight is lost 1 of 1, so the bot is far below the PO ("easy to win
+without taking any damage"). Winnable for a real moving player is NOT proven by this probe; it needs the browser check
+below. If the PO finds it unfair, the first lever to take back is the lunge (1.5 → 0), then the 4 s cycle.
+
+### Item 4 — the animal fights as a set
+
+Seed 1, army MG, each fight from its inside spot. "god" = god mode standing (hits counted, nothing absorbed); "stand" /
+"moving" = real damage, standing / the dodging bot. Time to kill in seconds (— = she died or ran out of time).
+
+| Fight                             | god: time to kill / hits / damage | stand: died? (animal HP left) | moving: died? / hits / damage                                                            |
+| --------------------------------- | --------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
+| Flamingo flock (8 x 170)          | 13 s / 8 / 240                    | dies (3 birds left)           | before the pad fix: one bird stuck, never cleared; after: cleared in 24 s, down to 20 HP |
+| Monkey pack (6 x 260, leader 520) | 39 s / 7 / 185                    | lives, down to 15 HP          | lives, 1 hit / 30, 49 s                                                                  |
+| Lion + lioness (4000 + 3000)      | 46 s / 43 / 1112                  | dies (2807 + 1924 left)       | dies (2840 + 1849 left), 3 hits / 118                                                    |
+| Zebra herd (4 x 2000)             | 62 s / 12 / 380                   | dies (all 4 above 1000)       | dies (395–865 left), 4 hits / 127                                                        |
+| Gorilla (1200, 0.08/0.28 damage)  | 61 s / 15 / 558                   | dies early (1032 left)        | dies 3/3 (488–918 left)                                                                  |
+| Elephant (12000)                  | 93 s / 10 / 440                   | dies (9185 left)              | lives, 0 hits, 83 s (see below)                                                          |
+
+- Hardest by time to kill: the elephant (93 s), then zebras (62 s) and gorilla (61 s).
+- "Win without taking any damage": only the elephant against the moving bot. The bot backed through the opened north
+  wall into the entry strip, where the yard truck/block stands between them; the bull could not path round it with its
+  1.2 m body and charged into the wall and the block (each impact now costs him 10 %). Two fixes went in: his charge
+  bends after her (1.2 rad/s) and, with the north wall between them, his stall charge goes through the breach instead
+  of into the wall. He still could not reach the bot behind the block in that run. In the real game his trumpet calls
+  the yard's infected and two runners to her; the probe has every ordinary wave switched off, so this row is the
+  worst case. Open: an elephant path round the strip block, or a stomp/swipe reach that covers it.
+- Monkeys: a moving courier took 0 damage before the leap homing (2.4 rad/s in flight) and 1 hit after.
+- The dodging bot is a weak player: it loses the lion, zebra and gorilla fights, so these rows show pressure, not
+  fairness. The PO's own play decides fairness (Browser QA below).
+
+Flamingo softlock found by the set run (fixed): with the dodging bot one bird (52) sat at (9.2, -27.2), out of her line
+of sight, and "dived" on the spot every few seconds for 3 minutes (its dive's first metre was not walkable, so the
+travel stopped at 0 m and it never flew home): "Phase 2 · 1 left" forever. A bird whose dive cannot leave its first
+metre was the first guess and did not help: the bird sat on its own pad behind cover and dived into it. Fix: a bird
+that cannot see her leaves its pad and comes round to her, a volley launches only birds whose lane is at least half
+free, and a bird that has not reached its pad 5 s after a dive flies the rest of the way. Same run after the fix: the
+flock is cleared in 24 s.
 
 ## Open questions
 
