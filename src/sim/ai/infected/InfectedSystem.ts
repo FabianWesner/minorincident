@@ -119,10 +119,12 @@ export class InfectedSystem {
     return slot.ask(id, () => {
       const reply = hook?.(this.world, event), value = reply && select(reply);
       if (value !== undefined) slot.claim(id, value);
-    });
+    }, () => hook !== undefined);
   }
   private readonly corpseSolidity = new ClaimPoint<number, boolean>();
   prepareCorpseSolidity(actor: EntitySnapshot): boolean | undefined {
+    // Asked for every entity by corpse scans: without a lifecycle hook nobody can answer, so skip building the event.
+    if (!this.world.hooks.lifecycle) return undefined;
     return this.decide(this.corpseSolidity, this.world.hooks.lifecycle, { type: 'corpse.solidity.considering', tick: this.world.tick, actor }, reply => reply.result);
   }
   private readonly solidRepair = new ClaimPoint<number>();

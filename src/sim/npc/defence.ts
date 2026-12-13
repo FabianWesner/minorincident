@@ -161,8 +161,8 @@ function nearestThreat(world: SimWorld, e: EntitySnapshot, a: NonNullable<Entity
       o.hidden ||
       o.infected?.hidden ||
       o.infectionRise ||
-      !combatHeightReachable(e, o) ||
       d > best ||
+      !combatHeightReachable(e, o) ||
       !world.systems.infected!.nav.visible(e.transform, o.transform, 0)
     )
       continue;
