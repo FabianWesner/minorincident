@@ -1,0 +1,87 @@
+// Sharded acceptance planning (tools/qa/accept/shards.ts): units, dependencies, scheduling, root comparison.
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, expect, test } from 'vitest';
+import { compareRoots, planShards, simulate } from '../../tools/qa/accept/shards';
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+test('every level gets its stages, complete after its stages, checkpoints after complete, one assembly after all', () => {
+  const units = planShards(['L1', 'L4'], level => (level === 'L1' ? ['L1/skilled/1', 'L1/passive/1'] : ['L4/skilled/1']), {});
+  const byId = new Map(units.map(u => [u.id, u]));
+  expect(units.map(u => u.id)).toEqual([
+    'stage:L1/skilled/1',
+    'stage:L1/passive/1',
+    'complete:L1',
+    'stationary:L1',
+    'fixtures:L1:low',
+    'fixtures:L1:high',
+    'checkpoints:L1',
+    'stage:L4/skilled/1',
+    'complete:L4',
+    'stationary:L4',
+    'fixtures:L4:low',
+    'fixtures:L4:high',
+    'checkpoints:L4',
+    'assemble',
+  ]);
+  expect(byId.get('complete:L1')!.after).toEqual(['stage:L1/skilled/1', 'stage:L1/passive/1']);
+  expect(byId.get('checkpoints:L4')!.after).toEqual(['complete:L4']);
+  expect(byId.get('assemble')!.after).toHaveLength(13);
+  expect(byId.get('assemble')!.args).toEqual(['--level', 'L1,L4', '--reuse', '--stage-cache', '--skip-browser', '--maxWorkers', '1']);
+  expect(byId.get('stage:L1/passive/1')!.args).toContain('--stages');
+});
+
+test('scheduling respects dependencies and takes the critical path first', () => {
+  const units = [
+    { id: 'a', args: [], after: [], cost: 10 },
+    { id: 'b', args: [], after: ['a'], cost: 10 },
+    { id: 'c', args: [], after: [], cost: 5 },
+    { id: 'd', args: [], after: ['b', 'c'], cost: 1 },
+  ];
+  const run = simulate(units, 2);
+  expect(run.seconds).toBe(21);
+  expect(run.order[0].id).toBe('a');
+  expect(run.order.find(o => o.id === 'b')!.start).toBe(10);
+  expect(simulate(units, 1).seconds).toBe(26);
+});
+
+test('comparing roots ignores receipt paths and timestamps but reports any row difference', () => {
+  const root = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mi-accept-cmp-'));
+    dirs.push(dir);
+    mkdirSync(join(dir, 'threat'));
+    return dir;
+  };
+  const write = (dir: string, status: string) => {
+    writeFileSync(
+      join(dir, 'L1.json'),
+      JSON.stringify({
+        generatedAt: Math.random(),
+        policies: [{ policy: 'complete', tier: 'low' }],
+        globals: [],
+        rows: [
+          {
+            id: 'L1-01',
+            status,
+            currentStatus: status,
+            value: 'v',
+            receipt: [join(dir, 'r.json')],
+            checks: [{ clause: 'c', status, value: 1, receipt: join(dir, 'r.json') }],
+          },
+        ],
+      }),
+    );
+    writeFileSync(join(dir, 'threat/audit.json'), JSON.stringify({ flags: [] }));
+  };
+  const [a, b] = [root(), root()];
+  write(a, 'PASS');
+  write(b, 'PASS');
+  expect(compareRoots(a, b)).toEqual([]);
+  write(b, 'FAIL');
+  expect(compareRoots(a, b)).toHaveLength(1);
+});

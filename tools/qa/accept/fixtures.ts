@@ -62,7 +62,9 @@ export async function runFixtures(level: RunnerLevel, tier: Tier, sourceHash: st
   for (const key of plan) {
     const task = tasks[key];
     if (!task) throw new Error(`Unknown fixture: ${key}`);
+    const started = performance.now();
     await task();
+    console.log(`[qa:accept:time] ${level} ${tier}/fixture ${key}: ${((performance.now() - started) / 1000).toFixed(1)} s`);
   }
   return result;
 }

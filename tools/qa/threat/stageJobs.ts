@@ -142,16 +142,37 @@ async function execute(job: StageJob): Promise<StageResult> {
 }
 
 /** Independent routes share a fixed pool: no level worker can hold a core idle while its seed jobs run. */
-export async function runStages(levels: readonly RunnerLevel[], maxWorkers: number, shard?: ShardSpec, cacheRoot?: string, reuseCached = false): Promise<Map<string, StageResult>> {
-  const jobs = levels.flatMap(level => {
+/** `cache.all`: save and reuse every stage, not only the ten-run ones; `cache.only`: run just these stage ids (a shard). */
+export type StageCacheOptions = { all?: boolean; only?: ReadonlySet<string> };
+
+/** Stage ids `runStages` schedules for these levels (sharded acceptance plans one unit per id). */
+export function stageJobIds(levels: readonly RunnerLevel[]): string[] {
+  return scheduledJobs(levels).map(job => job.id);
+}
+
+function scheduledJobs(levels: readonly RunnerLevel[]): StageJob[] {
+  return levels.flatMap(level => {
     const scheduled = levelQa(level).native.stages.jobs();
     const template = scheduled.find(job => job.quality === 'high' && !job.passive && job.seed === 1);
     if (!template || !levelQa(level).native.verdict.meanRows.length) return scheduled;
-    return [...scheduled.filter(job => job.quality !== 'high' || job.passive),
-      ...Array.from({ length: 10 }, (_, i) => ({ ...template, seed: i + 1, id: stageId(level, false, i + 1) }))];
+    return [
+      ...scheduled.filter(job => job.quality !== 'high' || job.passive),
+      ...Array.from({ length: 10 }, (_, i) => ({ ...template, seed: i + 1, id: stageId(level, false, i + 1) })),
+    ];
   });
+}
+
+export async function runStages(
+  levels: readonly RunnerLevel[],
+  maxWorkers: number,
+  shard?: ShardSpec,
+  cacheRoot?: string,
+  reuseCached = false,
+  cache: StageCacheOptions = {},
+): Promise<Map<string, StageResult>> {
+  const jobs = scheduledJobs(levels).filter(job => !cache.only || cache.only.has(job.id));
   const results = new Map<string, StageResult>();
-  reuseTenRunStages(jobs, results, cacheRoot, reuseCached);
+  reuseTenRunStages(jobs, results, cacheRoot, reuseCached, cache.all);
   // Measured stage durations in seconds on a 4-vCPU runner running the pool of four workers (docs/reports/r23-threattime,
   // stages.json of the unbounded diagnostic run). Longest-first on these numbers is the classic LPT packing; the
   // old guesses put L7 passive seed 1 (240 s) and L8 skilled (454 s) last or in the middle and left two workers idle.
@@ -182,7 +203,7 @@ export async function runStages(levels: readonly RunnerLevel[], maxWorkers: numb
     for (const job of jobs) {
       const result = await execute(job);
       results.set(job.id, result);
-      saveTenRunStage(cacheRoot, job, result);
+      saveTenRunStage(cacheRoot, job, result, cache.all);
     }
     return results;
   }
@@ -215,7 +236,7 @@ export async function runStages(levels: readonly RunnerLevel[], maxWorkers: numb
         ]);
         if (result.job.id !== job.id || results.has(job.id)) throw new Error(`Invalid threat stage result for ${job.id}`);
         results.set(job.id, result);
-        saveTenRunStage(cacheRoot, job, result);
+        saveTenRunStage(cacheRoot, job, result, cache.all);
       }
       child.disconnect();
       const code = await exited;

@@ -1,0 +1,171 @@
+/**
+ * Sharded native acceptance (pure planning + scheduling). `qa:accept` used to run every level's parts one after another
+ * in one process (only the threat stages were parallel). Each part is independent or depends only on files earlier parts
+ * write into the shared QA_ACCEPT_ROOT, so they run as separate `accept.ts --only <part>` processes, in parallel, and one
+ * assembling run (`--reuse --stage-cache`) then builds the reports from those receipts without recomputing anything.
+ * Same computations, same receipts, same rows: tools/qa/accept-sharded.ts --compare proves it row by row.
+ *
+ * Units per level L:
+ *   stage:<id>         one threat stage (skilled/passive/ten-run seeds/holds), cached under receipts/stage-*.json
+ *   complete:L         low/complete receipt from the cached stages (ten-run levels: plus their own native probe)
+ *   stationary:L       low/stationary native probe
+ *   fixtures:L:<tier>  controlled fixtures, per tier
+ *   checkpoints:L      checkpoint probes on low (needs complete:L); high is relabelled in the assembly
+ *   assemble           every level: --reuse --stage-cache, threat audit, reports, indexes (needs all)
+ */
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+export type Unit = { id: string; args: string[]; after: string[]; cost: number };
+
+/** Default runner seconds when a unit has no measurement yet. */
+const fallbackCost: Record<string, number> = { complete: 60, stationary: 150, fixtures: 200, checkpoints: 200, assemble: 60, stage: 120 };
+
+export function planShards(
+  levels: readonly string[],
+  stageIds: (level: string) => readonly string[],
+  costs: Readonly<Record<string, number>>,
+  stageCost: (id: string) => number | undefined = () => undefined,
+): Unit[] {
+  const units: Unit[] = [];
+  const cost = (id: string) =>
+    costs[id] ?? (id.startsWith('stage:') ? stageCost(id.slice(6)) : undefined) ?? fallbackCost[id.split(':')[0]];
+  const add = (id: string, args: string[], after: string[] = []) => units.push({ id, args, after, cost: cost(id) });
+  for (const level of levels) {
+    const stages = stageIds(level).map(id => `stage:${id}`);
+    for (const stage of stages)
+      add(stage, [
+        '--level',
+        level,
+        '--only',
+        'stages',
+        '--stages',
+        stage.slice(6),
+        '--stage-cache',
+        '--tier',
+        'low',
+        '--policy',
+        'complete',
+        '--maxWorkers',
+        '1',
+      ]);
+    add(
+      `complete:${level}`,
+      ['--level', level, '--only', 'native', '--tier', 'low', '--policy', 'complete', '--reuse', '--stage-cache', '--maxWorkers', '1'],
+      stages,
+    );
+    add(`stationary:${level}`, ['--level', level, '--only', 'native', '--tier', 'low', '--policy', 'stationary', '--maxWorkers', '1']);
+    for (const tier of ['low', 'high'])
+      add(`fixtures:${level}:${tier}`, ['--level', level, '--only', 'fixtures', '--tier', tier, '--maxWorkers', '1']);
+    add(
+      `checkpoints:${level}`,
+      ['--level', level, '--only', 'checkpoints', '--tier', 'low', '--policy', 'complete', '--reuse', '--maxWorkers', '1'],
+      [`complete:${level}`],
+    );
+  }
+  add(
+    'assemble',
+    ['--level', levels.join(','), '--reuse', '--stage-cache', '--skip-browser', '--maxWorkers', '1'],
+    units.map(unit => unit.id),
+  );
+  return units;
+}
+
+/** Longest remaining path first (critical path), then cost: the order a free slot takes ready units in. */
+export function priorities(units: readonly Unit[]): Map<string, number> {
+  const byId = new Map(units.map(unit => [unit.id, unit]));
+  const dependents = new Map<string, string[]>();
+  for (const unit of units) for (const before of unit.after) dependents.set(before, [...(dependents.get(before) ?? []), unit.id]);
+  const memo = new Map<string, number>();
+  const tail = (id: string): number => {
+    if (memo.has(id)) return memo.get(id)!;
+    const value = byId.get(id)!.cost + Math.max(0, ...(dependents.get(id) ?? []).map(tail));
+    memo.set(id, value);
+    return value;
+  };
+  return new Map(units.map(unit => [unit.id, tail(unit.id)]));
+}
+
+/** Simulated wall time of a plan on `slots` parallel slots (list scheduling by priority); used for --plan. */
+export function simulate(units: readonly Unit[], slots: number): { seconds: number; order: { id: string; slot: number; start: number }[] } {
+  const priority = priorities(units);
+  const done = new Map<string, number>();
+  const free = new Array<number>(slots).fill(0);
+  const pending = [...units];
+  const order: { id: string; slot: number; start: number }[] = [];
+  while (pending.length) {
+    const slot = free.indexOf(Math.min(...free));
+    const now = free[slot];
+    const ready = pending.filter(unit => unit.after.every(id => done.has(id) && done.get(id)! <= now));
+    if (!ready.length) {
+      // Wait for the next unit to finish.
+      const next = Math.min(...[...done.values()].filter(t => t > now), ...free.filter(t => t > now));
+      free[slot] = Number.isFinite(next) ? next : now + 1;
+      continue;
+    }
+    ready.sort((a, b) => priority.get(b.id)! - priority.get(a.id)! || a.id.localeCompare(b.id));
+    const unit = ready[0];
+    pending.splice(pending.indexOf(unit), 1);
+    order.push({ id: unit.id, slot, start: now });
+    free[slot] = now + unit.cost;
+    done.set(unit.id, free[slot]);
+  }
+  return { seconds: Math.max(...done.values()), order };
+}
+
+type Row = {
+  id: string;
+  status?: string;
+  currentStatus?: string;
+  value?: unknown;
+  checks?: { clause?: string; status?: string; value?: unknown; tier?: string; policy?: string }[];
+};
+/** Comparable view of a level report: rows and globals without receipt paths or timestamps. */
+export function comparable(report: { rows: Row[]; globals: Row[]; policies?: { policy: string; tier?: string; error?: string }[] }) {
+  const row = (r: Row) => ({
+    id: r.id,
+    status: r.status,
+    currentStatus: r.currentStatus,
+    value: r.value,
+    checks: (r.checks ?? []).map(c => ({ clause: c.clause, status: c.status, value: c.value, tier: c.tier, policy: c.policy })),
+  });
+  return {
+    rows: report.rows.map(row),
+    globals: report.globals.map(row),
+    policies: (report.policies ?? []).map(p => ({ policy: p.policy, tier: p.tier, error: p.error ?? null })),
+  };
+}
+
+/** Differences between two acceptance roots: per level rows/globals/policies, threat flags, machine verdicts. */
+export function compareRoots(a: string, b: string): string[] {
+  const read = (root: string, file: string) =>
+    existsSync(join(root, file)) ? JSON.parse(readFileSync(join(root, file), 'utf8')) : undefined;
+  const strip = (text: string) => text.replaceAll(a, '<root>').replaceAll(b, '<root>');
+  const levels = [
+    ...new Set([a, b].flatMap(root => (existsSync(root) ? readdirSync(root).filter(f => /^L\d+\.json$/.test(f)) : []))),
+  ].sort();
+  const out: string[] = [];
+  for (const file of levels) {
+    const [ra, rb] = [read(a, file), read(b, file)];
+    if (!ra || !rb) {
+      out.push(`${file}: missing in ${ra ? b : a}`);
+      continue;
+    }
+    const [ca, cb] = [comparable(ra), comparable(rb)];
+    for (const key of ['rows', 'globals'] as const) {
+      const ids = [...new Set([...ca[key], ...cb[key]].map(r => r.id))];
+      for (const id of ids) {
+        const [x, y] = [ca[key].find(r => r.id === id), cb[key].find(r => r.id === id)];
+        if (strip(JSON.stringify(x)) !== strip(JSON.stringify(y)))
+          out.push(`${file} ${key} ${id}: ${strip(JSON.stringify(x)).slice(0, 300)} != ${strip(JSON.stringify(y)).slice(0, 300)}`);
+      }
+    }
+    if (JSON.stringify(ca.policies) !== JSON.stringify(cb.policies)) out.push(`${file} policies differ`);
+  }
+  const flags = (root: string) => JSON.stringify(read(root, 'threat/audit.json')?.flags ?? null);
+  if (flags(a) !== flags(b)) out.push(`threat flags: ${flags(a)} != ${flags(b)}`);
+  const machine = (root: string) =>
+    JSON.stringify(((read(root, 'machine.json')?.rows ?? []) as { id: string; verdict: string }[]).map(r => [r.id, r.verdict]));
+  if (machine(a) !== machine(b)) out.push('machine.json verdicts differ');
+  return out;
+}

@@ -1,0 +1,128 @@
+/**
+ * Sharded native acceptance: same rows and verdicts as `qa:accept --skip-browser`, in parallel processes.
+ *   node --import tsx/esm tools/qa/accept-sharded.ts --level L1,L4|all [--slots 3] [--root <dir>]
+ *   ... --plan                      print the units and the simulated wall time, run nothing
+ *   ... --compare <rootA> <rootB>   row-by-row comparison of two acceptance roots (exit 1 on any difference)
+ *   ... --record                    write the measured unit seconds into tools/qa/accept/shard-costs.json
+ * Writes into --root (default QA_ACCEPT_ROOT or test-results/accept-sharded; emptied first): the usual receipts and
+ * reports, plus shards.json (per unit: seconds, exit) and shards/<unit>.log. Exit code = the assembling run's
+ * (1 = a machine row failed, a policy errored or a threat flag was raised; review rows never fail).
+ * Units and dependencies: tools/qa/accept/shards.ts.
+ */
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { compareRoots, planShards, priorities, simulate, type Unit } from './accept/shards';
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    level: { type: 'string' },
+    slots: { type: 'string', default: '3' },
+    root: { type: 'string' },
+    plan: { type: 'boolean', default: false },
+    compare: { type: 'boolean', default: false },
+    record: { type: 'boolean', default: false },
+  },
+});
+const costsPath = 'tools/qa/accept/shard-costs.json';
+
+if (values.compare) {
+  const [a, b] = positionals;
+  const diff = compareRoots(a, b);
+  for (const line of diff) console.log(`[accept-sharded] DIFF ${line}`);
+  console.log(
+    `[accept-sharded] compare ${a} vs ${b}: ${diff.length ? `${diff.length} difference(s)` : 'identical rows, globals, policies, threat flags and machine verdicts'}`,
+  );
+  process.exit(diff.length ? 1 : 0);
+}
+
+const { runnerLevels } = await import('../sim-runner/levels');
+const { stageJobIds } = await import('./threat/stageJobs');
+const { levelQa } = await import('./acceptance/levels/registry');
+const levels = values.level === 'all' ? [...runnerLevels] : runnerLevels.filter(level => values.level?.split(',').includes(level));
+if (!levels.length) throw new Error('usage: accept-sharded.ts --level L1,L4|all [--slots N] [--root dir] [--plan] [--record]');
+const slots = Number(values.slots);
+const costs = existsSync(costsPath) ? (JSON.parse(readFileSync(costsPath, 'utf8')) as { seconds: Record<string, number> }).seconds : {};
+const stagesOf = new Map(levels.map(level => [level as string, stageJobIds([level])]));
+const measured: Record<string, number> = Object.assign({}, ...levels.map(level => levelQa(level).native.stages.measured));
+const units = planShards(
+  levels,
+  level => stagesOf.get(level) ?? [],
+  costs,
+  id => measured[id],
+);
+const planned = simulate(units, slots);
+console.log(
+  `[accept-sharded] ${units.length} units for ${levels.join(',')} on ${slots} slots; planned wall ${Math.round(planned.seconds)} s (sum ${Math.round(units.reduce((s, u) => s + u.cost, 0))} s)`,
+);
+if (values.plan) {
+  for (const row of planned.order)
+    console.log(`  slot ${row.slot} @${Math.round(row.start)} s ${row.id} (~${Math.round(units.find(u => u.id === row.id)!.cost)} s)`);
+  process.exit(0);
+}
+
+const root = values.root ?? process.env.QA_ACCEPT_ROOT ?? 'test-results/accept-sharded';
+rmSync(root, { recursive: true, force: true });
+mkdirSync(join(root, 'shards'), { recursive: true });
+const priority = priorities(units);
+const results = new Map<string, { seconds: number; exit: number; start: number }>();
+const t0 = Date.now();
+await new Promise<void>(resolve => {
+  const started = new Set<string>();
+  let running = 0;
+  const launch = () => {
+    const ready = units
+      .filter(unit => !started.has(unit.id) && unit.after.every(id => results.has(id)))
+      .sort((a, b) => priority.get(b.id)! - priority.get(a.id)! || a.id.localeCompare(b.id));
+    while (running < slots && ready.length) {
+      const unit = ready.shift()!;
+      started.add(unit.id);
+      running++;
+      start(unit);
+    }
+    if (!running && started.size === units.length) resolve();
+  };
+  const start = (unit: Unit) => {
+    const began = Date.now();
+    const log = openSync(join(root, 'shards', `${unit.id.replaceAll(/[/:]/g, '_')}.log`), 'w');
+    console.log(`[accept-sharded] start ${unit.id}`);
+    const child = spawn(process.execPath, ['--import', 'tsx/esm', 'tools/qa/accept.ts', ...unit.args], {
+      env: { ...process.env, QA_ACCEPT_ROOT: root },
+      stdio: ['ignore', log, log],
+    });
+    child.on('exit', code => {
+      const seconds = Math.round((Date.now() - began) / 100) / 10;
+      results.set(unit.id, { seconds, exit: code ?? 1, start: Math.round((began - t0) / 1000) });
+      console.log(`[accept-sharded] ${unit.id}: exit ${code} in ${seconds} s`);
+      running--;
+      launch();
+    });
+  };
+  launch();
+});
+const wall = Math.round((Date.now() - t0) / 1000);
+const summary = { levels, slots, wall, planned: Math.round(planned.seconds), units: Object.fromEntries(results) };
+writeFileSync(join(root, 'shards.json'), JSON.stringify(summary, null, 1) + '\n');
+const failedUnits = [...results].filter(([id, r]) => r.exit !== 0 && id !== 'assemble').map(([id]) => id);
+console.log(`[accept-sharded] wall ${wall} s (planned ${summary.planned} s); unit failures: ${failedUnits.join(', ') || 'none'}`);
+if (values.record) {
+  const current = existsSync(costsPath)
+    ? (JSON.parse(readFileSync(costsPath, 'utf8')) as { seconds: Record<string, number> })
+    : { seconds: {} };
+  for (const [id, r] of results) if (r.exit === 0 || id === 'assemble') current.seconds[id] = r.seconds;
+  writeFileSync(
+    costsPath,
+    JSON.stringify(
+      {
+        source: `accept-sharded ${levels.join(',')} ${new Date().toISOString().slice(0, 10)}, ${slots} slots`,
+        seconds: Object.fromEntries(Object.entries(current.seconds).sort()),
+      },
+      null,
+      1,
+    ) + '\n',
+  );
+}
+// A failed unit leaves its receipt missing; the assembly then computes that part itself, so its verdicts stay complete.
+process.exit(results.get('assemble')?.exit ?? 1);
