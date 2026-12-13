@@ -16,6 +16,11 @@ const candidates = new WeakMap<object, { revision: number; bodies: EntitySnapsho
  * or a `solidCorpse` archetype can be one (`solidLargeCorpse`); both are fixed while a record is in the store (a turn
  * or a pool spawn changes the archetype together with a membership change), so the list is re-read whenever the
  * store's membership revision changes. With a hook every entity stays a candidate.
+ * Invariant (checked 2026-12-13): `enclosureAnimal` and a `solidCorpse` archetype only change together with a store
+ * membership change: a pool spawn adopts the record (`pool.spawn`), a release deletes it, a turn deletes the pooled id
+ * (`InfectionLifecycle`); level code that re-archetypes resident entities (L4 walls, L6 gates, L10 cured people) never
+ * makes a solid corpse, and L10 runs a lifecycle hook (no cache). Any new writer that does must bump `store.revision`.
+ * Proof: tests/engine/sim-speed-equivalence.test.ts ("corpseDetour candidates ...").
  */
 export function corpseCandidates(world: SimWorld): Iterable<EntitySnapshot> {
   const store = world.entities;

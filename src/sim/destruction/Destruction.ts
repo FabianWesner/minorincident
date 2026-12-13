@@ -91,6 +91,10 @@ export function rayBox(
   if (axis >= 0) normal[axis] = sign;
   return { distance: near, normal };
 }
+/** Memo of `queryReach`, keyed by object identity. Assumption: an object's `query` boxes (the per-asset template built
+ * at load and shared, never mutated) and its `placement.scale` (district data) are fixed for the object's lifetime;
+ * damage, collapse and HP never touch them, and a rebuilt object is a new key. A writer that edits either in place
+ * must delete the object's entry here. */
 const reaches = new WeakMap<DestructionObject, number>();
 /** perf: a radius around an object's pose that holds every query box (largest box-corner distance times the largest
  * |scale|, plus a margin); -1 when the scale cannot bound it (zero or non-finite: such objects are never culled). */

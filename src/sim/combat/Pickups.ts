@@ -34,7 +34,11 @@ export class Pickups {
     return entity.id;
   }
   /** perf: the store's weapon pickups in store order, re-read whenever the store's membership changes (a ground weapon
-   * is always its own entity, created with its pickup; the scan below still checks every field live). */
+   * is always its own entity, created with its pickup; the scan below still checks every field live).
+   * Invariant: `pickup.actionId` only ever appears on an entity as it enters the store (`spawn` here); no code adds it to
+   * a resident entity (other `pickup` writes are items, props or the corgi's carry id, never `actionId`). A writer that
+   * gives a resident entity an `actionId` must bump `store.revision`. Proof: tests/engine/sim-speed-equivalence.test.ts
+   * ("Pickups: the cached weapon-pickup list equals a store scan ..."). */
   private weapons: { revision: number; items: EntitySnapshot[] } | null = null;
   private weaponPickups(): EntitySnapshot[] {
     const store = this.world.entities;
