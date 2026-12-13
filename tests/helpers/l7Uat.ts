@@ -44,13 +44,21 @@ const pharmacyColumn = {
   followers: pharmacyColumnLedger.followers.map(f => ({ ...f, id: f.id - l7LegacyEpoch })),
 };
 
-export async function checkL7Navigation() {
-  checkWallGeometry();
-  await checkFollowerBites();
-  await checkCorpseCatchup();
-  await checkPharmacyCatchup();
-  await checkL7CourierYield();
-  await checkPharmacyCourier();
+/**
+ * The L7 navigation UAT as independent checks, each loading its own L7 world: navigation.test.ts registers one test per
+ * entry so each has its own timeout (they used to share one 30 s test with the maze arena and timed out on a busy runner).
+ */
+export const l7NavigationChecks: Readonly<Record<string, () => void | Promise<void>>> = {
+  'lake wall removal keeps the neighbouring wall': checkWallGeometry,
+  'follower bites': checkFollowerBites,
+  'corpse catch-up': checkCorpseCatchup,
+  'pharmacy catch-up': checkPharmacyCatchup,
+  'courier yield': checkL7CourierYield,
+  'pharmacy courier': checkPharmacyCourier,
+  'launcher approach, checkpoint reach, walk graph and Northgate shoulders': checkL7Route,
+};
+
+async function checkL7Route() {
   const w = await loadLevel('L7', 29);
   try {
     const launcher = [...w.entities.iterate()].find(

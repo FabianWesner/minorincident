@@ -39,11 +39,33 @@ sh tools/remote/status.sh        # servers, slots, queue, load, price
 * ssh and rsync use `ServerAliveInterval=15`, `ServerAliveCountMax=8`. The sync steps (connect, rsync, manifest, job copy) are retried up to 3 times when ssh exits 255; the follow loop retries up to 10 times with backoff. The remote command itself is never retried.
 * Never put secrets in the command or `--env`. The runner has no `.env`.
 
+## Changed-only checks and the TEST phase (PO 12-13)
+
+* Lanes, during BUILD: `npm run test:changed` runs only the Vitest files the diff vs main can reach (import graph, level
+  names, name matches; budget 120 runner-s), locally with `--maxWorkers=1` after `mac-ok.sh`; never waits (exit 75 =
+  deferred). `--plan` prints the plan and the "For the TEST phase" block (deferred files, full suite yes/no,
+  architecture yes/no, fingerprint levels, acceptance candidates). `--remote` sends the chosen + deferred files as ONE
+  run.sh job.
+* Orchestrator, TEST phase: `sh tools/qa/test-phase.sh [--mac 2] <lane branch>...` merges the lanes onto a temporary
+  integration branch (one /tmp worktree, removed afterwards) and runs two one-slot remote jobs side by side (no
+  both-slot wait): the suite (2 workers + architecture) and the simulation part (fingerprints for the union of reachable
+  levels with per-lane attribution, sharded acceptance for diverged levels; with `--mac N` the acceptance levels are
+  split between the runner and N Mac slots when mac-ok.sh is GREEN). Report: `test-results/test-phase/<stamp>/summary.md`.
+  Details and numbers: docs/reports/g-test-flow/README.md, docs/reports/g-test-flow-2/README.md.
+* Sharded acceptance: `node --import tsx/esm tools/qa/accept-sharded.ts --level L1,L4|all [--slots 3]` runs every
+  acceptance part (threat stage, seed extra, native receipt, fixture task, checkpoints) as its own `accept.ts --only`
+  process into one root and assembles the reports with `--reuse --sharded`; same rows as `qa:accept --skip-browser`
+  (`--compare <rootA> <rootB>` proves it). `--groups runner=4,mac=2@2.5 --group mac` runs one machine's whole levels;
+  `--assemble-from <roots>` builds the reports from several machines' receipts. Costs: tools/qa/accept/shard-costs.json
+  (`--record` refreshes them).
+* Acceptance in `batch-check.sh`/`test-phase.sh`: the `acceptance` step fails only on machine rows or policy errors; the
+  `threat` step lists threat-view flags; open review rows are counted, never a FAIL (`tools/qa/accept/outcome.ts`).
+
 ## Fast and batch checks (one job, not one job per suite)
 The pool is one cx33 runner (2 slots; Hetzner refuses more IPs), so every separate `run.sh` call queues and syncs again. Bundle:
 
 ```sh
-sh tools/qa/batch-check.sh --fast            # per merge: npm test, 4 workers, both slots (+ architecture projects only if an import line changed vs main)
+sh tools/qa/batch-check.sh --fast            # per merge: npm test, 3 workers, both slots (+ architecture projects only if an import line changed vs main)
 sh tools/qa/batch-check.sh L4,L8             # per batch: default + batch + architecture projects, all-level fingerprint compare
                                              # (--jobs 3), native acceptance for L4,L8; both modes hold both slots (--shared: one slot, 3 workers)
 sh tools/qa/batch-check.sh --fingerprints L4 --fast   # per merge plus one level's fingerprints

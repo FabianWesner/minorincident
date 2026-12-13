@@ -21,6 +21,7 @@ import { defaultBindings, type Action } from '../data/bindings';
 import { Hud } from './Hud';
 import { debugFlagEnabled } from './debugFlag';
 import { button, node, setHidden } from './dom';
+import { pauseDebugPanel } from './pauseDebugPanel';
 import { Settings, type UISettings } from './Settings';
 import { codeCredits, technologyCredits, toolchainCredits, originalCredit, type Credit } from '../data/credits';
 import { audioCredits } from '../data/credits/audio';
@@ -29,6 +30,7 @@ import './ui.css';
 const resumeLevel = (save: CampaignSave | null): LevelId | null => (save ? resumableLevel(save) : null);
 
 type Screen = 'title' | 'character' | 'levels' | 'pause' | 'settings' | 'credits' | 'upgrades' | 'rack' | 'loading' | null;
+
 export class GameUI {
   readonly root = node('div', 'menus');
   enabled: boolean;
@@ -235,20 +237,11 @@ export class GameUI {
       homeButton('pause-title', () => this.show('title'), true),
     );
     if (this.debugInfoEnabled) {
-      const debug = node('section', 'pause-debug');
-      debug.className = 'pause-debug';
-      debug.dataset.testid = 'pause-debug';
-      const heading = node('h2', 'pause-debug-heading', 'Debug info');
-      this.debugText = node('pre', 'pause-debug-text');
-      this.debugText.setAttribute('aria-label', 'Copyable debug information');
-      debug.append(
-        heading,
-        this.debugText,
-        button('pause-debug-copy', 'Copy', () => {
-          void this.copyDebug();
-        }),
-      );
-      pause.append(debug);
+      const debug = pauseDebugPanel(() => {
+        void this.copyDebug();
+      });
+      this.debugText = debug.text;
+      pause.append(debug.section);
       void this.debugInfoModule!.then(({ DebugInfo }) => {
         this.debugInfo = new DebugInfo(this.debugText!);
       });

@@ -9,6 +9,7 @@ import { runLevel, type RunnerLevel, type LevelReport } from '../../sim-runner/l
 import { startCampaign } from '../../../src/sim/progression/Campaign';
 import { stateHash } from '../../../src/sim/world/stateHash';
 import { SimObserver, type AcceptanceObservation, type ThreatObservation } from './observer';
+import { storedSeed } from './seedParts';
 
 export type Tier = 'low' | 'high';
 export interface NativeReceipt {
@@ -185,7 +186,7 @@ export async function addSeedReceipts(receipt: NativeReceipt): Promise<NativeRec
   if (receipt.seed === 1 && !receipt.seedReceipts) {
     receipt.seedReceipts = [];
     for (const seed of [2, 3])
-      receipt.seedReceipts.push(await probeRun(receipt.level, receipt.tier, receipt.policy, {
+      receipt.seedReceipts.push(storedSeed(receipt.level, receipt.tier, receipt.policy, seed, receipt) ?? await probeRun(receipt.level, receipt.tier, receipt.policy, {
         sourceHash: receipt.sourceHash, observerHash: receipt.observerHash, revision: receipt.revision,
       }, seed));
   }
