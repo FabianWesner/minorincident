@@ -395,7 +395,9 @@ export function flushGroups(war: LevelFourWar): void {
         soldiers = defenders.filter(x => insideRing(x.transform));
       const soldier = soldiers.slice().sort((a, b) => dist(a.transform, at) - dist(b.transform, at))[0];
       const courierGroup = (s.edgeCursor[i] + s.wave + i) % 2 === 0;
-      const target = opening || courierGroup ? world.entities.get(1)! : (soldier ?? world.entities.get(1)!);
+      // The opening keeps the courier/soldier alternation: sending every opening group at her (the old dead branch) made
+      // one front from the nearest mouths that a retreating, firing courier cleared without a bite (L4 kiting 0/min).
+      const target = courierGroup ? world.entities.get(1)! : (soldier ?? world.entities.get(1)!);
       const to = target
         ? { x: target.transform.x, z: target.transform.z }
         : { x: centre.x + (at.x - centre.x) * 0.25, z: centre.z + (at.z - centre.z) * 0.25 };

@@ -10,9 +10,9 @@ import { followFrustum } from '../../tools/qa/acceptance/frustum';
 
 // g-threat-main round 2: waves() counts war-0 before its first flush, so the opening branches keyed on `s.wave === 0` never
 // ran (the war-0 cohort's first windup came at 20.1 s from a far mouth). The opening flush must use the nearest legal mouth
-// per edge, send every group at the courier, grace its first three courier-bound bodies, and walk them by the ordinary press
-// (no scripted inside leg for bodies that emerge outside the wire).
-test('L4 war-0 opening flush: nearest mouths, courier-bound groups, graced spearhead', async () => {
+// per edge, grace its first three courier-bound bodies, and walk them by the ordinary press (no scripted inside leg for bodies
+// that emerge outside the wire). Groups keep the authored courier/soldier alternation.
+test('L4 war-0 opening flush: nearest mouths, graced courier-bound spearhead', async () => {
   const w = await loadLevel('L4', 1, 'high');
   try {
     const m = w.systems.missions!,
@@ -49,8 +49,9 @@ test('L4 war-0 opening flush: nearest mouths, courier-bound groups, graced spear
     flushGroups(war);
     const bodies = s.emergedIds.map(id => ({ id, e: w.entities.get(id)!, origin: s.origin[id] }));
     expect(bodies.length).toBeGreaterThan(0);
-    // Every opening group presses the courier.
-    for (const { id } of bodies) expect(pressed.get(id), `#${id} target`).toBe(1);
+    // Groups alternate between the courier and the soldiers; both kinds are in the opening.
+    expect(bodies.some(b => pressed.get(b.id) === 1)).toBe(true);
+    expect(bodies.some(b => pressed.get(b.id) !== 1)).toBe(true);
     // No scripted inside leg for a body outside the wire (it froze the groups at their mouths).
     for (const { e } of bodies) expect(breachLeg(e), `#${e.id} breach leg`).toBeUndefined();
     // Each edge's group comes from its nearest eligible mouth: the west edge uses the west door (21.6 m), not its street mouth (31.1 m).
@@ -59,7 +60,7 @@ test('L4 war-0 opening flush: nearest mouths, courier-bound groups, graced spear
     expect(new Set(west.map(b => b.origin))).toEqual(new Set([1]));
     // The first three courier-bound bodies carry the spearhead grace.
     const graced = bodies.filter(b => (b.e.infected!.spearheadUntil ?? 0) > w.tick);
-    expect(graced.map(b => b.id)).toEqual(bodies.slice(0, 3).map(b => b.id));
+    expect(graced.map(b => b.id)).toEqual(bodies.filter(b => pressed.get(b.id) === 1).slice(0, 3).map(b => b.id));
     expect(s.war0Spear).toBe(3);
     expect(l4.war.spearhead.untilS).toBeGreaterThan(0);
   } finally {
