@@ -12,7 +12,7 @@ import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
  * r32-l9fun (PO 2026-11-10 "some real fight action not just dumb zombies"): authored L9 set pieces on top of the
  * ambient groups. Leapers (L9 Alpha type) wait at the verge, crouch and pounce onto the APC (swerve, brake or shoot them
  * off); Throwers hurl barricades, bins and concrete blocks into the road ahead (dodge or smash); a roadblock horde to
- * plough through; dog/runner packs that close on the hull. The rail stall gets a leaper, a thrower and a mixed rush.
+ * plough through; dog/runner packs that close on the hull. The rail stall gets a leaper and a thrower.
  * Deterministic: every decision reads the native world; state lives in the L9 mission snapshot.
  */
 export interface L9ScriptedAlpha {
@@ -41,7 +41,8 @@ export interface L9SetPieceState {
   alphas: L9ScriptedAlpha[];
   flights: L9Flight[];
   packs: number[];
-  stall?: { leaper: boolean; thrower: boolean; rush: boolean };
+  /** The rail crew (see l9SetPieceTuning.stall.crew): held at their posts along the tracks until the stall releases them. */
+  crew?: { id: number; releaseTicks: number }[];
 }
 /** Tick fields of the scripted set pieces (in-flight objects land on a restore). */
 export const setPieceTicks = tickFields<L9SetPieceState>({
@@ -133,7 +134,7 @@ export class LevelNineSetPieces {
       ...(opts.alphaType ? { alphaType: opts.alphaType } : {}),
     });
   }
-  update(s: L9SetPieceState, stallAt: number | null, holding: boolean): void {
+  update(s: L9SetPieceState, holding: boolean, stallAt: number | null): void {
     const w = this.w,
       car = this.car,
       p = car.entity.transform;
@@ -146,11 +147,45 @@ export class LevelNineSetPieces {
         this.signal(`setpiece.${piece.id}`);
       }
     }
-    if (stallAt !== null) this.stall(s, stallAt);
+    this.railCrew(s, stallAt);
     if (w.tick % 10 === 0) for (const id of s.packs) pursueCrossingVehicle(w, id);
     this.flights(s);
     for (const a of s.alphas) this.alpha(s, a);
     s.alphas = s.alphas.filter(a => a.phase !== 'free' || a.at > w.tick - 600);
+  }
+  /** The rail stall's waiting ambush: a leaper and a thrower beside the crossing and the rail crew along the tracks. */
+  private stageStall(s: L9SetPieceState, piece: string): boolean {
+    const side = (lane: Lane, off: number) => ({ x: lane.x - lane.dz * off, z: lane.z + lane.dx * off });
+    // Staged where this lane crosses the railway, i.e. where the engine stalls; both wait at their posts.
+    let rail: Lane | null = null;
+    for (let m = 60; m <= 260 && !rail; m += 4) {
+      const at = this.lane(m);
+      if (at && at.x >= l9Course.railX - 3) rail = at;
+    }
+    if (!rail) return false;
+    let n = 0;
+    for (const [role, off] of [
+      ['leaper', tune.stall.ambushLeaperSideM],
+      ['thrower', -tune.stall.ambushThrowerSideM],
+    ] as const) {
+      const post = side(rail, off),
+        id = this.spawn('infected.alpha', post, { alphaType: role });
+      if (id) {
+        n++;
+        this.hold(id, post);
+        s.alphas.push({ id, role, piece, phase: 'wait', at: this.w.tick, post: this.at(id), uses: 0 });
+      }
+    }
+    // g-l9-rails: the hatch fight's boarders are authored, not left to chance: a rail crew waits along the tracks.
+    for (const member of tune.stall.crew) {
+      const post = side(rail, member.alongM),
+        id = this.spawn(member.type, post);
+      if (id) {
+        this.hold(id, post);
+        (s.crew ??= []).push({ id, releaseTicks: member.releaseTicks });
+      }
+    }
+    return n > 0;
   }
   private stage(s: L9SetPieceState, kind: string, piece: string): boolean {
     const ahead = this.lane(tune.aheadM);
@@ -192,29 +227,7 @@ export class LevelNineSetPieces {
       }
       return !!id;
     }
-    if (kind === 'stall-ambush') {
-      // Staged where this lane crosses the railway, i.e. where the engine stalls; both wait at their posts.
-      let rail: Lane | null = null;
-      for (let m = 60; m <= 260 && !rail; m += 4) {
-        const at = this.lane(m);
-        if (at && at.x >= l9Course.railX - 3) rail = at;
-      }
-      if (!rail) return false;
-      let n = 0;
-      for (const [role, off] of [
-        ['leaper', tune.stall.ambushLeaperSideM],
-        ['thrower', -tune.stall.ambushThrowerSideM],
-      ] as const) {
-        const post = side(rail, off),
-          id = this.spawn('infected.alpha', post, { alphaType: role });
-        if (id) {
-          n++;
-          this.hold(id, post);
-          s.alphas.push({ id, role, piece, phase: 'wait', at: this.w.tick, post: this.at(id), uses: 0 });
-        }
-      }
-      return n > 0;
-    }
+    if (kind === 'stall-ambush') return this.stageStall(s, piece);
     if (kind === 'smash') {
       let n = 0;
       for (const [i, off] of tune.smash.slots.entries()) {
@@ -249,26 +262,52 @@ export class LevelNineSetPieces {
     }
     return false;
   }
-  /** The rail stall's hatch defence: a leaper, a thrower and a late mixed rush arrive from beyond the frame. */
-  private stall(s: L9SetPieceState, stallAt: number): void {
+  /**
+   * Clings a body to the hull's side rail (the slot ApcContacts.apcClimbers poses) when a boarder slot is free and the boarding spacing
+   * allows. L9-11: it climbs for 3 s before its first bite, like every hull boarder (the leaper used to land already climbed and bit after
+   * 1 s, which made the stalled hatch's ambush leaper the deadliest thing at the rails; g-l9-rails).
+   */
+  private cling(e: EntitySnapshot): boolean {
     const w = this.w,
-      p = this.car.entity.transform,
-      st = (s.stall ??= { leaper: false, thrower: false, rush: false });
-    const ring = (angle: number, m: number) => ({ x: p.x + dCos(angle) * m, z: p.z + dSin(angle) * m });
-    if (!st.rush && w.tick - stallAt >= tune.stall.rushAtTicks) {
-      let n = 0;
-      for (const [i, type] of tune.stall.rush.entries()) {
-        const at = ring(Math.PI * (0.75 + i * 0.1), 106),
-          id = this.spawn(type, at);
-        if (id) {
-          this.w.systems.infected!.pursueTarget(id, 1);
-          pursueCrossingVehicle(w, id);
-          s.packs.push(id);
-          n++;
-        }
-      }
-      st.rush = true;
-      if (n) this.signal('setpiece.stall-rush');
+      car = this.car,
+      tick = w.tick,
+      p = car.entity.transform,
+      vehicle = car.entity.vehicle!;
+    if (vehicle.attached.length >= 8 || w.systems.vehicles!.active !== car.entity.id || tick < (vehicle.nextBoardAt ?? 0)) return false;
+    const c = dCos(p.yaw),
+      sn = dSin(p.yaw),
+      side = (e.transform.x - p.x) * sn + (e.transform.z - p.z) * c >= 0 ? 1 : -1;
+    // Clinging at the side rail, as the hull's boarder slots pose it; left at the landing point (inside the hull) a
+    // shake-off on the next tick dropped it under the APC and the ram killed it outright.
+    const along = -car.physics.def.length * 0.25 + Math.floor(vehicle.attached.length / 2) * 0.65,
+      reach = car.physics.def.width / 2 + 0.12;
+    Object.assign(e.transform, { x: p.x + c * along + sn * side * reach, z: p.z - sn * along + c * side * reach, y: p.y + 0.1 });
+    w.spatial.set(e.id, e.transform.x, e.transform.z);
+    vehicle.attached.push(e.id);
+    e.attachedTo = car.entity.id;
+    if (vehicle.boardSpacing) vehicle.nextBoardAt = tick + vehicle.boardSpacing;
+    (vehicle.apcBoarders ??= {})[e.id] = { startedAt: tick, nextHit: tick + 180, side };
+    w.events.emit({ type: 'vehicle.grabbed', tick, sourceId: car.entity.id, targetId: e.id });
+    return true;
+  }
+  /**
+   * g-l9-rails (PO 2026-12-14: rail stall "Far too hard"): the rail crew holds its posts along the tracks and walks in along them in
+   * two pairs during the stall (`releaseTicks` after its start), one side after the other, in view before they reach the hull.
+   */
+  private railCrew(s: L9SetPieceState, stallAt: number | null): void {
+    const w = this.w;
+    for (const member of s.crew ?? []) {
+      const e = w.entities.get(member.id);
+      if (!e?.infected || e.health.current <= 0) continue;
+      if (stallAt !== null && w.tick - stallAt >= member.releaseTicks) {
+        if (e.infected.scripted) {
+          delete e.infected.scripted;
+          w.systems.infected!.pursueTarget(e.id, 1);
+          pursueCrossingVehicle(w, e.id);
+          s.packs.push(e.id);
+          this.signal('rail-crew', e.id);
+        } else if (e.attachedTo === undefined && this.car.physics.hullDistance(e.transform.x, e.transform.z) <= 1.3) this.cling(e);
+      } else if (stallAt === null && w.tick % 10 === 0) this.hold(e.id, e.infected.scripted ?? this.at(e.id));
     }
   }
   private at(id: number) {
@@ -428,27 +467,7 @@ export class LevelNineSetPieces {
       p = car.entity.transform,
       L = tune.leaper;
     this.freeze(e, false);
-    const vehicle = car.entity.vehicle!;
-    if (
-      car.physics.hullDistance(e.transform.x, e.transform.z) <= 1.4 &&
-      vehicle.attached.length < 8 &&
-      this.w.systems.vehicles!.active === car.entity.id &&
-      tick >= (vehicle.nextBoardAt ?? 0)
-    ) {
-      const c = dCos(p.yaw),
-        sn = dSin(p.yaw),
-        side = (e.transform.x - p.x) * sn + (e.transform.z - p.z) * c >= 0 ? 1 : -1;
-      // Clinging at the side rail, as the hull's boarder slots pose it; left at the landing point (inside the hull) a
-      // shake-off on the next tick dropped it under the APC and the ram killed it outright.
-      const along = -car.physics.def.length * 0.25 + Math.floor(vehicle.attached.length / 2) * 0.65,
-        reach = car.physics.def.width / 2 + 0.12;
-      Object.assign(e.transform, { x: p.x + c * along + sn * side * reach, z: p.z - sn * along + c * side * reach, y: p.y + 0.8 });
-      w.spatial.set(e.id, e.transform.x, e.transform.z);
-      vehicle.attached.push(e.id);
-      e.attachedTo = car.entity.id;
-      if (vehicle.boardSpacing) vehicle.nextBoardAt = tick + vehicle.boardSpacing;
-      (vehicle.apcBoarders ??= {})[e.id] = { startedAt: tick - 180, nextHit: tick + 60, side };
-      w.events.emit({ type: 'vehicle.grabbed', tick, sourceId: car.entity.id, targetId: e.id });
+    if (car.physics.hullDistance(e.transform.x, e.transform.z) <= 1.4 && this.cling(e)) {
       // PO durability billing treats a leaper landing as an attack transaction.
       this.hullHit(10, e.id);
       a.phase = 'hull';

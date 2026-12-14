@@ -8,10 +8,10 @@ import { updateAlly } from '../../sim/outbreak/Allies';
 import { allyState, isHealthySurvivor } from '../../sim/npc/types';
 import { emitEngine } from '../../sim/vehicles/EngineSound';
 import type { Mission } from '../../sim/missions/Mission';
-import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { DriveIntent } from '../../sim/vehicles/VehicleBody';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
+import { stallHint } from './driving/stallHint';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { clearThreat } from '../../sim/missions/Respawn';
 import { LevelNineSetPieces, emptySetPieces, setPieceTicks, type L9SetPieceState } from './LevelNineSetPieces';
@@ -159,10 +159,7 @@ const emptyDriving = (): L9DrivingState => ({
 /** Total number of damaging bus rams per level (40 durability each). */
 const tuneStall = l9SetPieceTuning.stall;
 export const busRamCap = 3;
-const stallTicks = 20 * 60;
-/** Hold hint: on the hatch she may climb out; on foot she gets back in at the door. */
-const w1 = (w: SimWorld) =>
-  w.systems.vehicles?.active != null ? 'shoot boarders · E climb out and fight' : 'fight around the APC · E next to it to get back in';
+const stallTicks = tuneStall.seconds * 60;
 export const busTelegraphTicks = 90;
 /**
  * l9-evac-redesign (PO 2026-11-30: "I'm somehow stuck, I cannot move the car anymore ... not clear for how long I need to do it"; "the
@@ -585,11 +582,7 @@ export class LevelNineDriving {
     course(this);
     bus(this);
     breakFree(this);
-    this.setPieces.update(
-      (s.setPieces ??= emptySetPieces()),
-      s.restarted ? null : s.stallAt,
-      this.holding(car.entity.id) && s.stallAt === null,
-    );
+    this.setPieces.update((s.setPieces ??= emptySetPieces()), this.holding(car.entity.id) && s.stallAt === null, s.restarted ? null : s.stallAt);
     if (tick % 10 === 0) for (const id of [...s.waves, ...s.busPassengers.slice(0, s.busReleased)]) pursueCrossingVehicle(w, id);
     if (p.x >= cfg.gate.announceX && s.gateAt === null) {
       s.gateAt = tick;
@@ -608,6 +601,7 @@ export class LevelNineDriving {
       s.stallAt = tick;
       s.hatchOpen = true;
       s.hatchInteractHeld = false;
+      car.entity.vehicle!.nextBoardAt = tick + tuneStall.firstBoardTicks;
       this.line('L9.stall.sam');
       this.signal('rail-stall');
       this.checkpoint('mid-crossing');
@@ -618,7 +612,11 @@ export class LevelNineDriving {
       this.signal('engine-restarted');
     }
     car.entity.vehicle!.boardSpacing =
-      (s.stallAt !== null && !s.restarted) || (s.evacuationAt !== null && !s.evacuationDone) ? tuneStall.boardSpacingTicks : 0;
+      s.stallAt !== null && !s.restarted
+        ? tuneStall.stallBoardSpacingTicks
+        : s.evacuationAt !== null && !s.evacuationDone
+          ? tuneStall.boardSpacingTicks
+          : 0;
     s.repairActive = this.canRepair() && (w.inputFrame.interactHeld ?? w.inputFrame.interact);
     if (s.repairActive) {
       s.repairTicks++;
@@ -805,7 +803,7 @@ export class LevelNineDriving {
         seconds = Math.ceil(remaining / 60),
         filled = Math.ceil((remaining / stallTicks) * 10);
       const bar = `[${'■'.repeat(filled)}${'·'.repeat(10 - filled)}]`;
-      return `Engine stalled — hold out (0:${String(seconds).padStart(2, '0')}) ${bar} · ${w1(this.w)}`;
+      return `Engine stalled — hold out (0:${String(seconds).padStart(2, '0')}) ${bar} · ${stallHint(this)}`;
     }
     if ((s.busRamAt ?? 0) > tick && !this.holding(this.car.entity.id))
       return `School bus lining up a ram · dodge now! ${Math.ceil(((s.busRamAt ?? tick) - tick) / 60)} s`;
