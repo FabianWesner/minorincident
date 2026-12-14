@@ -16,7 +16,7 @@ import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import { walkNpc } from '../../../sim/locomotion/walk';
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
-import { predict, traverse, traverseStep } from './tactics';
+import { predict, traverse, traverseStep, settleLanding } from './tactics';
 
 /** A flamingo that cannot walk back to its pad flies home at this mean ground speed (m/s; eased, its peak is 1.5x that:
  * still below its 17-21 m/s dive; its walk is 6). */
@@ -311,6 +311,7 @@ export function gorillaLunge(arenas: L8BossArenas, e: EntitySnapshot, p: EntityS
   e.transform.x += (dx / d) * step;
   e.transform.z += (dz / d) * step;
   w.spatial.set(e.id, e.transform.x, e.transform.z);
+  settleLanding(arenas, e, 'l8.arena-landing');
 }
 
 /** The telegraph ends: the move becomes active (thrown props announced); true while it must still wait for its active tick. */
@@ -465,6 +466,8 @@ export function finishTravel(
     leap && dist(e.transform, p.transform) <= infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + 0.05;
   if (landed || clear + 0.001 < step || travelled + step >= range || w.tick - a.activeTick > (range / speed + 1) * 60) {
     if (leap) e.transform.y = (w.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
+    // Leaps (lion pounce and flank, monkey grab) land where she can reach them (settleLanding).
+    if (leap || a.move === 'monkey.grab') settleLanding(arenas, e, 'l8.arena-landing');
     const side = Math.abs((p.transform.x - a.area.x) * a.area.dz - (p.transform.z - a.area.z) * a.area.dx);
     const barrier = arena.id === 'elephant' && staticClear + 0.001 < step ? elephantBarrier(arenas, e) : undefined;
     // A near wall/truck still counts after a real lured run and sidestep; the elephant need not pass the old bait pose.

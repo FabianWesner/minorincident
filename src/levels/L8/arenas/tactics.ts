@@ -332,7 +332,10 @@ export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
     delete boss.traversal;
     // The descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
     // for minutes. Settle on the nearest clear floor instead (at the arc's ground height: 0.7 for every climb and vault).
-    if (!t.roof) arenas.w.solids.relocate(e, { x: t.to.x, y: t.to.y, z: t.to.z }, 'l8.gorilla-landing', 6);
+    if (!t.roof) {
+      arenas.w.solids.relocate(e, { x: t.to.x, y: t.to.y, z: t.to.z }, 'l8.gorilla-landing', 6);
+      settleLanding(arenas, e, 'l8.arena-landing');
+    }
   }
 }
 
@@ -367,6 +370,27 @@ function flightStep(arenas: L8BossArenas, e: EntitySnapshot): void {
   e.infected!.perched = false;
   delete boss.traversal;
   arenas.w.solids.relocate(e, { x: e.transform.x, y: t.to.y, z: e.transform.z }, 'l8.flight-landing', arrived ? 0.5 : 6);
+}
+
+/** Within this distance of the courier, a landing must also be in her line of reach (body-clear nav sight). */
+const landingNearM = 6;
+/** How far a bad landing may be moved to the nearest spot on her side. */
+const landingSearchM = 4;
+
+/** Orchestrator decision 2026-12-14 (g-l8-globals round 5, L8-06 seed 3: a lion's flank leap ended beside a shoved prop,
+ * 2 m from her on a spot with no path to her): every arena leap, lunge or vault that relocates an animal gets the
+ * flamingo's clear-landing check. It keeps a landing on clear navigation that, near her, she can reach in a straight
+ * body-clear line; otherwise it lands on the nearest such spot (within 4 m), or stays where it is if there is none. */
+export function settleLanding(arenas: L8BossArenas, e: EntitySnapshot, writer: string): void {
+  const w = arenas.w,
+    nav = w.systems.infected?.nav,
+    courier = w.entities.get(1);
+  if (!nav || !courier || e.health.current <= 0) return;
+  const r = actorRadius(e),
+    near = dist(e.transform, courier.transform) <= landingNearM;
+  if (nav.clear(e.transform.x, e.transform.z, r) && (!near || nav.visible(courier.transform, e.transform, r))) return;
+  const to = w.solids.find({ x: e.transform.x, y: e.transform.y, z: e.transform.z }, r, e.id, landingSearchM, true, 0, true);
+  if (to) w.solids.relocate(e, to, writer, 0);
 }
 
 /** A body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
