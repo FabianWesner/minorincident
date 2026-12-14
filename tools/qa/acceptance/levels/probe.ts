@@ -78,7 +78,8 @@ export interface LevelProbe {
   /** Infected confined away from the courier by the level's design (spawn tokens), for the rows in `exclusionRows`. */
   censusExclusions?(ctx: ProbeContext, alive: EntitySnapshot[], activeKeys: readonly string[]): Set<string>;
   readonly exclusionRows?: readonly string[];
-  /** The authored walk an actor still owns before ordinary navigation, and a tunnel entrance it starts from. */
+  /** The authored walk an actor still owns before ordinary navigation, and a ground point it is measured from instead of its
+   * body (a tunnel entrance, a fixed drop point off a perch). */
   authoredRoute?(world: SimWorld, e: EntitySnapshot): { authored: Point[]; entrance?: { ox: number; oz: number } };
   /** A body that is not a ground sample for the bounded census (e.g. mid-climb). */
   skipBoundedSample?(e: EntitySnapshot): boolean;

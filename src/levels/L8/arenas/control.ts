@@ -2,7 +2,7 @@
  * L8 boss control steps: one boss tick through fight, lane and roof, staging, engaged, recovery, approach, scavenge and
  * lead (the steps of L8BossArenas.control).
  */
-import { l8Route, inRect, zebraLaneZ, l8YardWalls } from '../data/bosses';
+import { l8Route, inRect, zebraLaneZ, l8YardWalls, monkeyRoofDrop } from '../data/bosses';
 import { arenaBoss, bossDetails, bossScattered, editBossDetails } from '../actorState';
 import { Status } from '../../../sim/status/Status';
 import { animalSpine, infectedContactDistance } from '../../../sim/ai/CharacterSeparation';
@@ -58,7 +58,7 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
       traverse(arenas, e, { x: -12, y: 4.8, z: boss.slot === 2 ? 12.5 : 15.5 }, true);
     if ((!inArena || bossScattered(e)) && (boss.roof || boss.traversal?.roof) && (!boss.traversal || boss.traversal.roof)) {
       w.systems.infected!.cancelSpecial(e.id);
-      traverse(arenas, e, { x: -6, y: 0.7, z: 14 }, false);
+      traverse(arenas, e, { ...monkeyRoofDrop }, false);
     }
     if (boss.traversal) {
       traverseStep(arenas, e);
@@ -71,7 +71,7 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
           start(arenas, e, 'monkey.debris', 48, 0, 1.2);
           boss.readyAt = w.tick + 120;
         } else {
-          traverse(arenas, e, { x: -6, y: 0.7, z: 14 }, false);
+          traverse(arenas, e, { ...monkeyRoofDrop }, false);
           boss.readyAt = w.tick + 360;
         }
       }

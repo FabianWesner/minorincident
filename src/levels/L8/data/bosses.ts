@@ -231,6 +231,8 @@ export const l8Route: readonly L8RouteStage[] = [
 /** Enclosure footprints (habitat plus its fence line) in world metres: layout dressing and the threat audit's sealed-pen proof. */
 /** The dead tree the primate-house monkeys climb (they face it while up). */
 export const primateClimbTree = { x: -16, z: 27 } as const;
+/** Where a primate roof harasser lands when it drops off the roof to attack (its only way down). */
+export const monkeyRoofDrop = { x: -6, y: 0.7, z: 14 } as const;
 export const l8EnclosureFootprints = [
   { id: 'lion', x0: -82, z0: -54, x1: -38, z1: -10 },
   { id: 'flamingo', x0: -16, z0: -54, x1: 16, z1: -10 },
