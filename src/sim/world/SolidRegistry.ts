@@ -1,6 +1,6 @@
 import { survivor } from '../../data/survivor';
-import { actor, actorRadius, courierFollower, exemption, layers, pairExempt } from './actorContact';
-export { actorRadius, courierFollower, solidLargeCorpse } from './actorContact';
+import { actor, actorRadius, courierFollower, exemption, layers, lyingHuman, pairExempt } from './actorContact';
+export { actorRadius, courierFollower, lyingHuman, solidLargeCorpse } from './actorContact';
 import { ContactGeometry } from './ContactGeometry';
 import { ClearanceVolumes } from './ClearanceVolumes';
 import { SolidPlacement } from './SolidPlacement';
@@ -64,19 +64,19 @@ export class SolidRegistry {
   blockingBody(id: number): EntitySnapshot | undefined {
     return this.live[this.bodyRejections[id]];
   }
-  /**
-   * True when the last commit rolled this body's step back against a solid large corpse: a body that never walks away and
-   * that no route grid knows. Living neighbours are crowd contact; statics, hulls and barriers are projected along
-   * (pressing on a closed barrier is a wait, not a stall).
-   */
   /** The body the last commit rolled this body's step back against (undefined when its step went through). */
   rejectedBy(id: number): EntitySnapshot | undefined {
     return this.rejected[id] ? this.live[this.bodyRejections[id]] : undefined;
   }
+  /**
+   * True when the last commit rolled this body's step back against a body that never walks away: a solid large corpse or
+   * a downed human who cannot rise (`lyingHuman`). Other living neighbours are crowd contact; statics, hulls and barriers
+   * are projected along (pressing on a closed barrier is a wait, not a stall).
+   */
   pinned(id: number): boolean {
     if (!this.rejected[id]) return false;
     const blocker = this.live[this.bodyRejections[id]];
-    return !!blocker && blocker.health.current <= 0;
+    return !!blocker && (blocker.health.current <= 0 || lyingHuman(blocker, this.world.tick));
   }
   private readonly movedIds: boolean[] = [];
   private unreservedMoving = 0;

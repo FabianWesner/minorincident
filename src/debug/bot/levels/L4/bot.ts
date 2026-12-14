@@ -18,6 +18,7 @@ import {
   type P,
 } from '../../../../sim/bot/helpers';
 import { Walker } from '../../../../sim/bot/Walker';
+import { solidLargeCorpse } from '../../../../sim/world/SolidRegistry';
 import { dHypot } from '../../../../core/deterministicMath';
 
 /** E22 section 8 bot profiles. `evade-only` never attacks; `idle` goes to the quartermaster and stays there. */
@@ -25,6 +26,8 @@ export type L4Profile = 'complete' | 'newbie' | 'evade-only' | 'idle';
 /** Route to Kessler Lane (AC01): Harbor Street in the north, Lakeshore Avenue in the south; `auto` picks the emptier one at the line break. */
 export type L4RouteChoice = 'auto' | 'harbor' | 'lakeshore';
 type L4BotOptions = { route?: L4RouteChoice };
+/** Distance from the corpse that held her beyond which the courier plans on the plain route grid again. */
+const corpseClearM = 8;
 const ROUTES: Record<'harbor' | 'lakeshore', P[]> = {
   harbor: [
     { x: -39.2, z: -36.4 },
@@ -72,6 +75,8 @@ export class LevelFourBot {
   private picked = false;
   private stuck = newStuck();
   private medkit = 0;
+  /** The solid large corpse that last held the courier; she plans around corpses while it is near. */
+  private heldBy: EntitySnapshot | null = null;
   constructor(
     private readonly world: SimWorld,
     readonly profile: L4Profile = 'complete',
@@ -82,6 +87,16 @@ export class LevelFourBot {
   }
   debug() {
     return { route: this.route, leg: this.leg, detour: this.detour, medkit: this.medkit, stuck: this.stuck.n };
+  }
+  /** A solid large corpse (a fallen Alpha in the mouth of a wire gap) is not on the route grid: once one holds the
+   * courier, plan around corpses until she is well clear of it. The corpse planner uses a tighter body clearance and
+   * ignores displaced loose props, so keeping it on for the whole run made her shove a bench along the finale street
+   * into a corner (round 3). */
+  private avoidCorpses(p: P): boolean {
+    const blocker = this.world.solids.blockingBody(1);
+    if (blocker && solidLargeCorpse(blocker, this.world)) this.heldBy = blocker;
+    if (this.heldBy && dist(this.heldBy.transform, p) > corpseClearM) this.heldBy = null;
+    return !!this.heldBy;
   }
   private threats(p: P, radius: number): EntitySnapshot[] {
     return visibleThreats(this.world, p, radius);
@@ -98,6 +113,7 @@ export class LevelFourBot {
       this.detour = null;
       this.leg = 0;
       this.picked = false;
+      this.heldBy = null;
     }
     if (m.state.phase === 'briefing') m.begin();
     if (m.state.phase === 'cinematic') return { ...emptyInput(), interact: true };
@@ -111,7 +127,7 @@ export class LevelFourBot {
       p = player.transform,
       a = m.def.anchors;
     if (player.health.current <= 0 || s.phase === 'convoy') return frame;
-    const go = walkTo(this.walker, w, frame);
+    const go = walkTo(this.walker, w, frame, this.avoidCorpses(p));
     const strike = (target: EntitySnapshot, side: 'LEFT' | 'RIGHT') => strikeAt(frame, target, side, p);
     const fights = this.profile !== 'evade-only',
       skip = newbie && this.rng.next() < 0.15;

@@ -50,9 +50,10 @@ export function strikeAt(frame: InputFrame, target: EntitySnapshot, side: 'LEFT'
   else frame.right.held = true;
 }
 /** `go(target, stop, key)`: walk toward the target on the connected route; true once within `stop` (or when no route exists). */
-export function walkTo(walker: Walker, w: SimWorld, frame: InputFrame) {
+/** `avoidCorpses`: plan around solid large corpses too (the walker's private body grid), e.g. while one holds the courier. */
+export function walkTo(walker: Walker, w: SimWorld, frame: InputFrame, avoidCorpses = false) {
   return (target: P, stop: number, key: string): boolean => {
-    const dir = walker.step(w, target, stop, key);
+    const dir = walker.step(w, target, stop, key, avoidCorpses);
     if (dir) frame.move = dir;
     return !dir;
   };

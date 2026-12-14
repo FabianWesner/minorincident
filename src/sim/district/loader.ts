@@ -25,6 +25,8 @@ export interface ScenarioDefinition extends InteractionPlacements {
     playerHalfZ?: number;
     navBlocker?: boolean;
     navOnly?: boolean;
+    /** A live route blocker with no exact contact: its owner is a body the solid registry already holds others off. */
+    routeOnly?: boolean;
     navFootprint?: { x: number; z: number; halfX: number; halfZ: number; yaw: number };
     x: number;
     y: number;

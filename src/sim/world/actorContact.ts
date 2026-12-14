@@ -24,6 +24,16 @@ export function solidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {
   if (authored !== undefined) return authored;
   return e.health.current <= 0 && (!!e.civilian?.enclosureAnimal || !!traits?.solidCorpse);
 }
+/**
+ * A downed human who cannot rise: still lying after his down time while the population cap, the turn chain or the
+ * outbreak's rise hold keeps him down (often for half a minute). He never walks away while he lies, so for steering, stall
+ * detection and walk-out legs he is a solid body like a large corpse, and the infected route grids close the ground he
+ * covers (`LyingBlockers`).
+ */
+export function lyingHuman(e: EntitySnapshot, tick: number): boolean {
+  const c = e.civilian;
+  return !!c && c.state === 'down' && tick >= c.until && !e.hidden && e.health.current > 0;
+}
 // A courage-hiding pet is invisible and follows without crowd contact; navigation still keeps it outside static walls.
 export function actor(e: EntitySnapshot, world?: SimWorld): boolean {
   return (

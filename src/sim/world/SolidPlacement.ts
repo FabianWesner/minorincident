@@ -7,6 +7,7 @@ import type { StaticSolids } from './StaticSolids';
 import { boxContact, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { tolerance, skin, type Point } from './solidTypes';
+import { lyingHuman } from './actorContact';
 interface PlacementControls {
   maxActor(): number;
   committing(): boolean;
@@ -50,8 +51,8 @@ export class SolidPlacement {
   /**
    * Whether body `e` can walk straight from `from` to `to` past the dynamic solids the route grids do not know: no static
    * or hull stops a `reach`-radius sweep (callers pass a fraction of the body for a body pressed against a wall), and its
-   * full footprint never goes deeper into a solid large corpse (a body touching one may walk along or away from it).
-   * Living bodies are not counted (they make room).
+   * full footprint never goes deeper into a solid large corpse or a downed human who cannot rise (`lyingHuman`; a body
+   * touching one may walk along or away from it). Other living bodies are not counted (they make room).
    */
   clearLeg(e: EntitySnapshot, from: { x: number; z: number }, to: { x: number; z: number }, reach: number): boolean {
     const dx = to.x - from.x,
@@ -70,7 +71,13 @@ export class SolidPlacement {
       );
     for (const id of near) {
       const body = this.world.entities.get(id);
-      if (!body || body === e || body.health.current > 0 || !this.controls.actor(body) || !this.controls.layers(start, body.transform))
+      if (
+        !body ||
+        body === e ||
+        (body.health.current > 0 && !lyingHuman(body, this.world.tick)) ||
+        !this.controls.actor(body) ||
+        !this.controls.layers(start, body.transform)
+      )
         continue;
       const need = radius + this.controls.actorRadius(body),
         bx = body.transform.x - from.x,
