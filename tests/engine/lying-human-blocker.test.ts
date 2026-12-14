@@ -87,3 +87,28 @@ test('a chaser whose way runs through a gap closed by a lying human takes the ot
   expect(reached, 'the chaser reached the courier through the other opening').toBeGreaterThanOrEqual(0);
   expect(human.civilian!.state, 'the lying human stayed down').toBe('down');
 }, 60_000);
+
+test('a lying human beside a target closes no route cells; away from every target he does', async () => {
+  const w = await arena();
+  place(w, 1, 1.2, 0.5);
+  const civilians = w.systems.npcs!.civilians,
+    nav = w.systems.infected!.infectedNav;
+  vi.spyOn(w.systems.infected!.population, 'riseRoom').mockReturnValue(false);
+  const human = w.entities.get(civilians.spawn('cashier', { x: 0, z: 0 }))!;
+  civilians.state(human, 'down', 30);
+  for (let i = 0; i < 40; i++) w.update();
+  expect(lyingHuman(human, w.tick)).toBe(true);
+  expect(civilians.lying.size, 'within 2 m of the courier').toBe(0);
+  expect(nav.clear(human.transform.x, human.transform.z, 0.35)).toBe(true);
+  // The courier walks off: he blocks again, unless an infected is after someone beside him.
+  place(w, 1, 14, 14);
+  w.update();
+  expect(civilians.lying.size, 'away from every target').toBe(1);
+  expect(nav.clear(human.transform.x, human.transform.z, 0.35)).toBe(false);
+  const bystander = w.entities.get(civilians.spawn('cashier', { x: human.transform.x + 1.5, z: human.transform.z }))!;
+  const chaser = w.entities.get(w.systems.infected!.spawn('infected.runner', { x: -8, z: 0 }, { state: 'idle' }))!;
+  chaser.infected!.targetId = bystander.id;
+  w.update();
+  expect(chaser.infected!.targetId).toBe(bystander.id);
+  expect(civilians.lying.size, 'within 2 m of a chaser target').toBe(0);
+}, 60_000);
