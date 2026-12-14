@@ -88,7 +88,7 @@ const colors = {
   shirt: shirtTones.map(c => new Color(c)),
 };
 /** _variant.xyz: shirt RGB in the remainder modulo 2; hair/skin/trousers in integer pairs.
- * X also contains five accessory slot bits and a covered hair/headwear bit above the three hair bits. Z also carries the accessory tint palette index above the trouser bits. W remains the pose blend. */
+ * X also contains five accessory slot bits and a covered hair/headwear bit above the three hair bits. Z also carries the accessory tint palette index above the trouser bits. W keeps the vec4 padding for the existing interleaved layout. */
 export function packedAppearance(id: number, shirt: Color, accessory = 0, hidesHair = false): [number, number, number] {
   const a = crowdAppearance(id);
   // Keep the remainder strictly below 2, including HDR story tints.
@@ -103,13 +103,12 @@ export function writeCrowdAppearance(
   index: number,
   id: number,
   shirt: Color,
-  blend: number,
   accessory = 0,
   hidesHair = false,
   charred = false,
 ): void {
   const [x, y, z] = packedAppearance(id, shirt, accessory, hidesHair);
-  target.setXYZW(index, x + (charred ? 1024 : 0), y, z, blend);
+  target.setXYZW(index, x + (charred ? 1024 : 0), y, z, 1);
 }
 export function crowdShirt(id: number): Color {
   return colors.shirt[crowdAppearance(id).shirt];
@@ -132,31 +131,37 @@ export function crowdAppearanceColor(infected = false) {
     source = attribute('color', 'vec3');
   const shirt = variant.xyz.mod(2);
   const hair = pickColor(colors.hair, variant.x.div(2).floor().mod(8));
-  const skin = pickColor(infected ? colors.infected : colors.skin, variant.y.div(2).floor().mod(6));
+  const selectedSkin = pickColor(infected ? colors.infected : colors.skin, variant.y.div(2).floor().mod(6));
+  // -31 is only the campaign's fitted human infected skin. Preserve the
+  // sculpt's local light and keep even the lowest swatch visibly pallid.
+  const skin = infected ? parts.y.equal(-31).select(vec3(0.35, 0.56, 0.43).add(selectedSkin.mul(0.12)), selectedSkin) : selectedSkin;
   const trousers = pickColor(colors.trousers, variant.z.div(2).floor().mod(8));
   const accessory = pickColor(colors.shirt, variant.z.div(16).floor().mod(12));
-  const garment = parts.y.greaterThan(0).select(shirt.mul(parts.y), source);
+  // The fitted street infected retain palette control beneath the common
+  // atlas shader. Their reserved tags bypass the original image on each LOD.
+  const role = infected ? parts.y.lessThanEqual(-29).select(parts.y.add(30), parts.y) : parts.y;
+  const garment = role.greaterThan(0).select(shirt.mul(role), source);
   // Preserve the authored highlights and seams instead of flattening every material to one tone.
   const shade = source.dot(vec3(0.2126, 0.7152, 0.0722));
   // Palette selection belongs to the vertices: repeating eight-tone branches for every shaded pixel costs frame time.
   return varying(
-    parts.y
+    role
       .equal(-1)
       .select(
         skin.mul(shade.div(infected ? 0.35 : 0.45).clamp(0.65, 1.2)),
-        parts.y
+        role
           .equal(-4)
           .select(
             source.mul(accessory),
-            parts.y
+            role
               .equal(-5)
               .select(
                 source.mul(hair),
-                parts.y
+                role
                   .equal(-2)
                   .select(
                     hair.mul(shade.div(0.12).clamp(0.65, 1.3)),
-                    parts.y.equal(-3).select(trousers.mul(shade.div(0.1).clamp(0.65, 1.25)), garment),
+                    role.equal(-3).select(trousers.mul(shade.div(0.1).clamp(0.65, 1.25)), garment),
                   ),
               ),
           ),
@@ -194,6 +199,7 @@ export function crowdRegionColours(infected = false) {
 }
 /** Annotate the authored skinned atlas without replacing skin, eye or garment ownership. */
 export function markCrowdAppearance(geometry: BufferGeometry): void {
+  if (geometry.userData.sculptedCrown) return; // the removable crown is already tagged as whole triangles
   const parts = geometry.getAttribute('_parts'),
     position = geometry.getAttribute('position');
   if (!geometry.userData.crowdAtlas || !geometry.userData.crowdBinds)

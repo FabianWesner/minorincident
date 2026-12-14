@@ -1,6 +1,6 @@
 {
   "name": "l9-dress-crash",
-  "note": "L9 crash site (L9-A2) before the crash: the game camera looks at the broken road lip (x 508) with the courier standing 8 m short of it. The road ends in a ragged lip, the 16 m gully with fallen deck slabs and pier stubs lies beyond, the far lip and the city outskirts continue on the other side, two wrecks and barricades flank the approach. Look for: the gap reading as a collapsed bridge from the game camera at zoom 1 and 0.5 on both tiers, the road surface ending at the teeth (no flat ground showing through the gap), no flicker on the banks, the courier clear of every wreck.",
+  "note": "L9 crash site (L9-A2) before the crash: the game camera looks at the broken road lip (x 508) with the courier standing 8 m short of it. The road ends in a ragged lip, the 16 m gully with fallen deck slabs and pier stubs lies beyond, the far lip and the city outskirts continue on the other side, two wrecks and barricades flank the approach. Look for: the gap reading as a collapsed bridge from the game camera at zoom 1 and 0.5 on both tiers, the road surface ending at the teeth (no flat ground showing through the gap), no flicker on the banks, the courier clear of every wreck. Check the collapsed rack and the open bridge after impact and on replay.",
   "seed": 31,
   "ground": "district",
   "time": "moonlit-crossing",

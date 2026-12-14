@@ -30,11 +30,14 @@ export const levelNinePresentation: LevelPresentation = {
     damageVisibility: entity => entity.vehicle?.floor ? { door: false, smoke: false } : undefined,
   },
   config: {
+    district: {
+    },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
       checkpointNames: { start: 'the crossing', 'crossing-start': 'the crossing', 'outskirts-approach': 'the outskirts' },
     },
     actors: {
+      modelAssets: { 'veh.fuel-truck': 'veh.bowser' },
       futurePetModels: dogCoats.map(coat => `amb.dog${coat ? `.${coat}` : ''}`),
     },
     // Crossing set pieces spawn dog packs after the render cast is assembled: register their rig and coats now.

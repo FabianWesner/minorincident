@@ -1,0 +1,96 @@
+{
+  "id": "decay.bent-waymark",
+  "errors": [],
+  "triangles": 432,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 37.28515625,
+  "dimensions": [
+    1.5139039754867554,
+    1.9989320039749146,
+    0.7548650205135345
+  ],
+  "hash": "d5f8a9838279c232caead60b69072f329e6392d90a9c421c72ba2804dc29eece",
+  "runtime": {
+    "id": "decay.bent-waymark",
+    "errors": [],
+    "triangles": 432,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 12.71875,
+    "dimensions": [
+      1.5138858183734085,
+      1.9989320039749146,
+      0.7548687587263281
+    ],
+    "hash": "030a290a0b4576e13f02ea3addd3df5588a4d995edb6596f703e72fd0c75f6fe"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brass",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.7569519877433777,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

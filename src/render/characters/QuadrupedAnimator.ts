@@ -1,5 +1,10 @@
 import { AnimationMixer, LoopOnce, Quaternion, Vector3, type AnimationAction, type Object3D } from 'three';
-import { cadenceStride, retargetClip, strides, strideScale } from './clips';
+import { cadenceStride, strides, strideScale } from './clips';
+import { dogClip } from './motion/dogs';
+import type { DeliveryLook } from './motion/handoff';
+import { type Noise, CorgiReaction } from './motion/startle';
+import { lowerTread, type StreetHeight } from '../GroundField';
+import { standOnStreet } from './pawSoles';
 import { GaitPhase } from './GaitPhase';
 import { PawContacts } from './PawContacts';
 
@@ -28,6 +33,10 @@ export class QuadrupedAnimator {
   private speed = 0;
   private readonly phase = new GaitPhase();
   private readonly contacts: PawContacts;
+  private reaction?: CorgiReaction;
+  parcel?: DeliveryLook;
+  attention = 0;
+  noise?: Noise;
   gaitPhase = 0;
   clip = 'corgi-idle';
   /** Seconds standing still before the corgi sits (the release sits it down almost at once). */
@@ -35,7 +44,7 @@ export class QuadrupedAnimator {
   constructor(private readonly root: Object3D) {
     this.mixer = new AnimationMixer(root);
     for (const name of ['corgi-idle', 'corgi-walk', 'corgi-trot', 'corgi-gallop', 'corgi-sit', ...Object.values(warningClips)])
-      this.actions.set(name, this.mixer.clipAction(retargetClip(root, name)));
+      this.actions.set(name, this.mixer.clipAction(dogClip(root, name)));
     this.head = root.getObjectByName('head');
     this.contacts = new PawContacts(root);
   }
@@ -43,7 +52,9 @@ export class QuadrupedAnimator {
   limbGapCm(): number {
     return this.contacts.limbGapCm();
   }
-  update(time: number, speed: number, distance: number, warning?: CorgiWarning | null): void {
+  update(time: number, speed: number, distance: number, warning?: CorgiWarning | null, street?: StreetHeight): void {
+    this.contacts.street = street;
+    if (street) standOnStreet(this.root, street);
     const dt = Math.max(0, time - this.time);
     this.time = time;
     // Smoothed ground speed: follow-steering noise must not flip gaits.
@@ -73,15 +84,23 @@ export class QuadrupedAnimator {
       previous?.crossFadeTo(this.action, name === 'corgi-bark' || name === 'corgi-stiffen' ? 0.08 : 0.16, false);
       this.clip = name;
     }
-    const phase = this.phase.sample(0, distance, name, strideScale(this.root), speed);
+    const cadence = name !== 'corgi-walk' ? (name === 'corgi-gallop' ? 3.46 : 3.12) : undefined;
+    const phase = this.phase.sample(0, distance, name, strideScale(this.root), speed, cadence);
     this.gaitPhase = phase;
     if (strides[name]) {
       this.action.time = phase * this.action.getClip().duration;
       this.action.setEffectiveTimeScale(0);
     } else this.action.setEffectiveTimeScale(1);
     this.contacts.restore();
+    this.reaction?.restore();
     this.mixer.update(dt);
-    if (strides[name]) this.contacts.update(phase, cadenceStride(name, strideScale(this.root), speed), name, dt);
+    if (lowerTread(street, this.root.position.x, this.root.position.z))
+      (this.reaction ??= new CorgiReaction(this.root)).brace();
+    this.attention = 0;
+    if (this.noise) (this.reaction ??= new CorgiReaction(this.root)).startle(this.noise, name === 'corgi-idle');
+    else if (this.parcel && (!warning || warning.stage === 'none'))
+      this.attention = (this.reaction ??= new CorgiReaction(this.root)).watch(this.parcel) ?? 0;
+    if (strides[name]) this.contacts.update(phase, cadenceStride(name, strideScale(this.root), speed, cadence), name, dt);
     else this.contacts.hold(dt, name === 'corgi-idle' || name === 'corgi-sit');
     // Head look: yaw toward the threat, capped at ±50°, eased over ~200 ms.
     let target = 0;

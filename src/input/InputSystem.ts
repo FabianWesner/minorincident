@@ -95,6 +95,8 @@ export class InputSystem implements Lifecycle {
     private readonly camera: Camera,
     private readonly zoom: (delta: number) => void = () => {},
     private readonly controlAzimuth?: () => number,
+    private readonly cycleCamera?: () => void,
+    projectFrom?: () => Camera,
   ) {
     let storage: Storage | undefined;
     try {
@@ -103,7 +105,7 @@ export class InputSystem implements Lifecycle {
       /* Defaults work with storage disabled. */
     }
     this.bindings = new Bindings(storage);
-    this.cursor = new RayCursor(camera, canvas);
+    this.cursor = new RayCursor(projectFrom ?? camera, canvas);
     this.picker = new ClickPick(camera, canvas);
     this.keyboard = new Keyboard(window, this.key);
     this.pointer = new Pointer(canvas, window, this.mouseActivity, this.token);
@@ -240,7 +242,7 @@ export class InputSystem implements Lifecycle {
   private boundAction(code: string): Action | null {
     // Driving: Space is the handbrake (RIGHT), as in most driving games; K still works. On foot Space keeps its LEFT binding.
     if (this.drivingContext && code === 'Space') return 'right';
-    return (!this.drivingContext && !this.mountedGunContext && arrowMovement[code]) || this.bindings.action(code);
+    return (!this.drivingContext && !this.mountedGunContext && !this.pointer.onDelta && arrowMovement[code]) || this.bindings.action(code);
   }
   private readonly key = (code: string, held: boolean): void => {
     if (code === 'ShiftLeft' || code === 'ShiftRight') return;
@@ -263,6 +265,10 @@ export class InputSystem implements Lifecycle {
       return;
     }
     const action = held ? this.boundAction(code) : this.heldTokens.get(code);
+    if (action === 'cycleCamera') {
+      if (held) this.cycleCamera?.();
+      return;
+    }
     if (held && action) {
       // Q-196: a keyboard attack key (J/K/Space) fires along the keyboard facing, never toward a resting cursor. The pointer
       // stayed valid after any menu click, so keyboard shots flew at wherever the idle cursor sat; moving the mouse restores it.
@@ -310,6 +316,12 @@ export class InputSystem implements Lifecycle {
   private shift(): boolean {
     return this.keyboard.pressed.has('ShiftLeft') || this.keyboard.pressed.has('ShiftRight');
   }
+  get aimX(): number {
+    return this.axis('aimRight', 'aimLeft');
+  }
+  get aimY(): number {
+    return this.axis('aimDown', 'aimUp');
+  }
   private axis(positive: Action, negative: Action): number {
     return Number(this.active.has(positive)) - Number(this.active.has(negative));
   }
@@ -348,7 +360,9 @@ export class InputSystem implements Lifecycle {
       return this.injected;
     }
     const frame = this.frame;
-    const mouseAim = !this.drivingContext && this.scheme !== 'touch';
+    const relativeAim = !!this.pointer.onDelta;
+    if (!relativeAim) this.pointer.unlock();
+    const mouseAim = !relativeAim && !this.drivingContext && this.scheme !== 'touch';
     this.resetFrame(frame, mouseAim);
     frame.cancelMove = this.cancelMove;
     this.cancelMove = false;
@@ -360,12 +374,21 @@ export class InputSystem implements Lifecycle {
       frame.aim = null;
       frame.aimSource = 'assist';
     }
-    this.sampleAim(frame, player, dt, keyboardFireOwnsAim);
+    if (!relativeAim) this.sampleAim(frame, player, dt, keyboardFireOwnsAim);
     if (this.scheme === 'touch') this.sampleTouch(frame);
     frame.left = this.left.sample();
     frame.right = this.right.sample();
     const space = this.space.sample();
     if (space.down || space.held || space.up) frame.activeAttack = true;
+    // Relative aim uses the same forward vector as movement.
+    if (relativeAim) {
+      frame.strafe = true;
+      this.screenVector(0, -1, this.aim);
+      frame.aim = this.aim;
+      frame.aimSource = this.scheme === 'touch' ? 'touch' : this.scheme === 'keyboard' ? 'keyboard' : 'pointer';
+      if (this.clicks.length) frame.mouseAttack = frame.cancelMove = true;
+      this.clicks.length = 0;
+    }
     const candidates = this.clicks.length ? Array.from(targets) : null;
     for (const click of this.clicks) {
       const point = this.cursor.project(click.x, click.y);
@@ -406,6 +429,7 @@ export class InputSystem implements Lifecycle {
       frame.right.held = this.touch.holdingRight;
     }
     this.takeQueuedActions(frame);
+    if (frame.pause) this.pointer.unlock();
     this.updateWalkHint(frame);
     this.recorder.capture(frame, this.scheme);
     this.tap?.(frame, this.scheme);

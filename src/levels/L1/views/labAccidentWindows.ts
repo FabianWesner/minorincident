@@ -8,10 +8,12 @@ import type { DistrictWorld } from '../../../sim/world/DistrictWorld';
  * flickers: that mesh gets a private basic material (vertex colours x intensity) the first time the flicker starts, and
  * the blast turns it dark (blown windows). Other buildings keep their shared window material. */
 const GLOW = 3.5;
+export type DisplayWindow = Pick<LabAccidentTargets, 'windowLight' | 'windowFire' | 'windowGlass'>;
 export function labAccidentTargets(
   scene: Object3D,
   shake: (strength: number) => void,
   camera?: (x: number, z: number, weight: number) => void,
+  display?: DisplayWindow,
 ): LabAccidentTargets & { prewarmWindows(): () => void; dispose(): void } {
   const meshes = new Set<Mesh>();
   const lit = new MeshBasicNodeMaterial({ vertexColors: true });
@@ -69,14 +71,17 @@ export function labAccidentTargets(
     shake,
     camera,
     windowLight(intensity) {
+      display?.windowLight?.(intensity);
       use(lit);
       lit.color.setScalar(GLOW * intensity);
     },
     windowFire(intensity) {
+      display?.windowFire?.(intensity);
       use(fire);
       fire.color.setRGB(1, 0.48, 0.13).multiplyScalar(2.2 * Math.max(0.1, intensity));
     },
-    windowGlass(state) {
+    windowGlass(state, amount) {
+      display?.windowGlass?.(state, amount);
       if (state === 'shatter') use(broken);
       else if (current === lit) lit.color.setScalar(GLOW * 2);
     },

@@ -32,7 +32,7 @@
     570,
     630
   ],
-  "note": "Moving production first-bus ride: fixed convoy lens and tick-sampled rigid actors through the Lakeshore facade crossing. Compare game-camera high/low at zoom 1 and 0.5 on both backends.",
+  "note": "Moving production first-bus ride: fixed convoy lens and tick-sampled rigid actors through the Lakeshore facade crossing. Compare game-camera high/low at zoom 1 and 0.5 on both backends. Watch for passengers detaching or clipping through trim on a change of detail.",
   "expect": {
     "consoleErrors": 0
   },

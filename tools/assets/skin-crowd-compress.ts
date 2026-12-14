@@ -8,7 +8,7 @@ import { KHRMeshQuantization, KHRTextureBasisu, EXTMeshoptCompression } from '@g
 import { dedup, prune, quantize, reorder, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import { assetIO } from './io';
-import type { Accessor } from '@gltf-transform/core';
+import type { Accessor, Document } from '@gltf-transform/core';
 import { Vector3 } from 'three';
 
 interface Encoder {
@@ -256,27 +256,29 @@ export async function compressSkin(
       }
     }
     doc.createExtension(KHRTextureBasisu).setRequired(true);
-    await doc.transform(
-      weld(),
-      dedup(),
-      prune({ keepLeaves: true, keepAttributes: true }),
-      // Positions stay in the bind frame: position quantization rescales the mesh node outside its skin.
-      quantize({
-        pattern: /^(NORMAL|TEXCOORD_0|WEIGHTS_0|COLOR_0)$/,
-        quantizeNormal: 10,
-        quantizeTexcoord: 14,
-        quantizeWeight: Number(process.env.CROWD_WEIGHT_BITS ?? 16),
-        quantizeColor: 16,
-      }),
-      reorder({ encoder: MeshoptEncoder }),
-    );
-    doc.createExtension(KHRMeshQuantization).setRequired(true);
-    doc
-      .createExtension(EXTMeshoptCompression)
-      .setRequired(true)
-      .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+    await packSkinGeometry(doc);
     await io.write(output, doc);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+}
+
+/** Share the skin-preserving compression pass with vertex-painted Blender exports. */
+export async function packSkinGeometry(doc: Document): Promise<void> {
+  await doc.transform(
+    weld(),
+    dedup(),
+    prune({ keepLeaves: true, keepAttributes: true }),
+    // Positions stay in the bind frame: position quantization rescales the mesh node outside its skin.
+    quantize({
+      pattern: /^(NORMAL|TEXCOORD_0|WEIGHTS_0|COLOR_0)$/,
+      quantizeNormal: 10,
+      quantizeTexcoord: 14,
+      quantizeWeight: Number(process.env.CROWD_WEIGHT_BITS ?? 16),
+      quantizeColor: 16,
+    }),
+    reorder({ encoder: MeshoptEncoder }),
+  );
+  doc.createExtension(KHRMeshQuantization).setRequired(true);
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 }

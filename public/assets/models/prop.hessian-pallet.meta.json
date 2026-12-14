@@ -1,0 +1,96 @@
+{
+  "id": "prop.hessian-pallet",
+  "errors": [],
+  "triangles": 4768,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 435.16015625,
+  "dimensions": [
+    1.4746599793434143,
+    1.1598180532455444,
+    1.2082789540290833
+  ],
+  "hash": "6dcf830dbaac9f7d3dc917fb978fcbd91090162c29983e88334ba0690bf2dd8b",
+  "runtime": {
+    "id": "prop.hessian-pallet",
+    "errors": [],
+    "triangles": 4768,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 116.71484375,
+    "dimensions": [
+      1.4746599793434143,
+      1.1598090251673674,
+      1.2082787904114503
+    ],
+    "hash": "8bf67b0ef0730ebfd53bcc632a0f7176630447c754d6aeb2e752572d24e0cfe9"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_brass",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khaki",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiSeam",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.7372210025787354,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

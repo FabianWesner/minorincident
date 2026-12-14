@@ -134,6 +134,52 @@ interface Batch {
   material: ReturnType<Materials['shaded']>;
 }
 export class Foliage extends Group {
+  private readonly cover: { geometry: BufferGeometry; mesh: InstancedMesh; placements: Matrix4[]; tall: boolean }[] = [];
+  private coverCell = '';
+  /** Solid stems and petals need the same frustum as the cutout crowns.
+   * Their materials are borrowed from the district palette. */
+  addGroundCover(geometry: BufferGeometry, material: import('three').Material, placements: Matrix4[], tall: boolean) {
+    const mesh = new InstancedMesh(geometry, material, placements.length);
+    mesh.frustumCulled = false;
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.count = 0;
+    this.cover.push({ geometry, mesh, placements, tall });
+    this.coverCell = '';
+    this.add(mesh);
+  }
+  private updateCover(camera: View['camera']) {
+    if (!this.cover.length) return;
+    const { x, y, z } = camera.position,
+      q = camera.quaternion;
+    // Repack only when crossing a quarter metre or changing the lens. Cull
+    // against the presented camera, including dialogue and vehicle framing.
+    const low = this.low;
+    const cell = [Number(low), x * 4, y * 4, z * 4, q.x * 100, q.y * 100, q.z * 100, q.w * 100, camera.fov * 2, camera.aspect * 100]
+      .map(Math.round)
+      .join(',');
+    if (cell === this.coverCell) return;
+    this.coverCell = cell;
+    for (const b of this.cover) {
+      const mesh = b.mesh;
+      let count = 0;
+      // Kerbs and litter already have contact shading. On LOW reserve
+      // shadow draws for overhead objects, and tighten the extra caster margin.
+      mesh.castShadow = b.tall || (!low && b.geometry.boundingSphere!.center.y > 0.1);
+      const margin = mesh.castShadow ? (b.tall ? (low ? 1.83 : 4.35) : 1.48) : 0.88;
+      for (const pose of b.placements) {
+        this.bounds.copy(b.geometry.boundingSphere!).applyMatrix4(pose);
+        this.bounds.radius += margin;
+        if (this.frustum.intersectsSphere(this.bounds)) mesh.setMatrixAt(count++, pose);
+      }
+      mesh.count = count;
+      mesh.visible = count > 0;
+      mesh.instanceMatrix.clearUpdateRanges();
+      if (count) {
+        mesh.instanceMatrix.addUpdateRange(0, count * 16);
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
   private readonly geometry = crownGeometry();
   private readonly sdf = new DataTexture(leafClusterSdf(), 128, 128, RGBAFormat);
   private readonly batches: Batch[] = [];
@@ -283,7 +329,11 @@ export class Foliage extends Group {
               view.camera.position.distanceTo(this.point.set(player.x, player.y, player.z))),
         )
       : 0;
-    this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse));
+    this.frustum.setFromProjectionMatrix(
+      this.projection.multiplyMatrices(view.camera.projectionMatrix, view.camera.matrixWorldInverse),
+      view.camera.coordinateSystem,
+    );
+    this.updateCover(view.camera);
     for (const { mesh, references } of this.batches) {
       let count = 0;
       const limit = Math.ceil(references.length * this.materials.look.values.foliageDensity);
@@ -368,6 +418,11 @@ export class Foliage extends Group {
       material.dispose();
     }
     this.geometry.dispose();
+    for (const { mesh, geometry } of this.cover) {
+      mesh.dispose();
+      geometry.dispose();
+    }
+    this.cover.length = 0;
     this.sdf.dispose();
     this.clear();
   }

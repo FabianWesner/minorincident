@@ -68,6 +68,8 @@ export interface CrowdViewConfig {
   readonly runnerGait?: { readonly lurchScale: number; readonly maxLeanDeg: number };
   /** Maximum frames between crowd membership refreshes; entity revisions always refresh immediately. */
   readonly castRefreshFrames: number;
+  /** Visible cast size at which the middle tier switches to contact shadows and shared stride cadence. */
+  readonly fullRateCastLimit?: number;
   /** Pose rows per civilian model by tier (the level's population bound). */
   readonly civilianCapacity: { readonly low: number; readonly high: number };
   /** The tier settled civilian bodies freeze in, by tier. */
@@ -76,7 +78,7 @@ export interface CrowdViewConfig {
   readonly civilianModels?: readonly string[] | 'resident';
   /** Civilian models the staged loading card prepares besides the nearby ones. */
   readonly stagedModels: readonly string[];
-  /** Civilian models whose far corpse tier the loading card prepares (the whole cast freezes there). */
+  /** Civilian models whose configured corpse tier the loading card prepares. */
   readonly corpseTierModels: readonly string[];
   /** Civilian models loaded behind the loading card (a later story actor). */
   readonly loadingModels: readonly string[];
@@ -178,7 +180,34 @@ export interface BoundaryRail {
   readonly widthExtra: number;
   readonly depthExtra: number;
 }
+/**
+ * Rendered cross section of a raised threshold with a positive-Z approach.
+ * The lip and landing are higher than the paving in front. All dimensions in metres.
+ */
+export interface SurfaceStep {
+  readonly x: number;
+  readonly halfWidth: number;
+  readonly height: number;
+  readonly landingZ: number;
+  readonly lipZ: number;
+  readonly edgeZ: number;
+  readonly pavingZ: number;
+  readonly apronEndZ: number;
+}
 export interface DistrictViewConfig {
+  readonly courierLettering?: string;
+  /** Render asset by layout id. Markers, physics, lamps and animation still use the placed id. */
+  readonly modelAssets?: Readonly<Record<string, string>>;
+  /** Static wreck placement ids to roll onto the passenger side, centred over their original footprints. */
+  readonly vehiclesOnSide?: readonly string[];
+  /** District placement height offsets by model in metres. Only the rendered reference moves. */
+  readonly modelBaseOffsetsM?: Readonly<Record<string, number>>;
+  /** Leaf radius multiplier by district/placement key. Does not scale the trunk or move sockets. */
+  readonly crownRadiusScale?: Readonly<Record<string, number>>;
+  /** Visual support for soles where a walkable pad extends past the stonework. */
+  readonly steps?: readonly SurfaceStep[];
+  /** Natural stone courses in place of luminous step markings. */
+  readonly copingStone?: PaletteToken;
   /** Grove instancing, spawn focus, prepared district views and route preparation of the outbreak-town districts. */
   readonly townInstancing: boolean;
   /** Every decay placement gets its own reference node (keyed by composition). */
@@ -200,6 +229,10 @@ export interface DistrictViewConfig {
 export interface LightingViewConfig {
   /** Cellar colour grade (PostFx flag and the cellar bounds). */
   readonly indoorGrade: boolean;
+  /** Width of the transition into shadow beyond the indoor cutaway footprint. */
+  readonly cutawayFadeM?: number;
+  /** Depth-neighbour pairs for contact shadows, HIGH and LOW. Zero omits the pass. */
+  readonly contactSamples: { readonly high: number; readonly low: number };
 }
 
 /** Camera reveal configuration. */
@@ -226,6 +259,8 @@ export interface HeadAccessory {
 
 /** The courier model: variant, headlamp, story prop. */
 export interface CourierViewConfig {
+  /** Wardrobe worn by either playable survivor. */
+  readonly outfit: 'courier' | 'survivor';
   /** Maximum character variants prepared during foreground and background loading. */
   readonly characterVariantBudget: { readonly foreground: number; readonly background: number };
   /** Head-mounted models available to the courier. */
@@ -245,6 +280,10 @@ export interface HudViewConfig {
 
 /** NPC, passenger, escort and corpse staging. */
 export interface ActorViewConfig {
+  /** Visual replacements for scripted actors. Passengers and gameplay retain the source asset key. */
+  readonly modelAssets?: Readonly<Record<string, string>>;
+  /** A handoff object carried between both grips, in world metres. */
+  readonly twoHandedProp?: import('../sim/npc/types').CivilianProp;
   /** Interactable archetypes drawn by a level view of their own: the shared interaction view gives them no body (keyed by scenario). */
   readonly bodilessArchetypes: readonly string[];
   /** Pet models to load and warm for walkers that can appear later. */
@@ -253,10 +292,29 @@ export interface ActorViewConfig {
   readonly initialEscortModels: readonly string[];
   /** Companion figure fill at night (moon bounce) and its own material key; undefined = none. */
   readonly companionFill?: number;
+  /** Coat and harness fitted to the companion. */
+  readonly companionModel: 'corgi' | 'companion';
+}
+
+/** Render-only persistent fire (Blasts flame cards, smoke, embers and a flickering pool). */
+export interface AccentFire {
+  /** Fill a column up to this age on first sight, within the shared puff budget. */
+  readonly preburnS?: number;
+  /** Relative brightness of the fire cards and their light on nearby surfaces. */
+  readonly radiance?: number;
+  x: number;
+  z: number;
+  radius: number;
+  car: boolean;
+  /** Road-life dressing fire (barrel, verge car): sits just outside the 6 m clearance, not in the scar/corridor bands. */ life?: boolean;
 }
 
 /** Effects: melee splash, missile trails, smoke plumes, ground fog, flock landings. */
 export interface EffectsViewConfig {
+  /** Fraction of the settled ash that remains visible on exposed surfaces. */
+  readonly ashOpacity: number;
+  /** Burning props for a particular visit to a district that has several missions. */
+  readonly ambientFires?: readonly AccentFire[];
   /** Minimum radius of an infected melee telegraph, in metres. */
   readonly meleeTellMinRadius: number;
   /** Persistent smoke columns east of `fromX` (authored plumes chosen by their projected stems). */
@@ -358,11 +416,13 @@ export const defaultViewConfig: LevelViewConfig = {
   },
   lighting: {
     indoorGrade: false,
+    contactSamples: { high: 0, low: 0 },
   },
   camera: {
     revealRadiusM: 3.2,
   },
   courier: {
+    outfit: 'survivor',
     characterVariantBudget: { foreground: 2, background: 2 },
     headAccessories: [],
   },
@@ -370,11 +430,13 @@ export const defaultViewConfig: LevelViewConfig = {
     checkpointNames: {},
   },
   actors: {
+    companionModel: 'companion',
     bodilessArchetypes: [],
     futurePetModels: [],
     initialEscortModels: ['npc.civilian-man-a'],
   },
   effects: {
+    ashOpacity: 1,
     meleeTellMinRadius: 2,
     groundFog: [],
   },

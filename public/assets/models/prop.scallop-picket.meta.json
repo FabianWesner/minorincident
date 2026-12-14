@@ -1,0 +1,80 @@
+{
+  "id": "prop.scallop-picket",
+  "errors": [],
+  "triangles": 1584,
+  "materials": 3,
+  "drawCalls": 3,
+  "animatedDrawCalls": 0,
+  "fileKB": 104.12890625,
+  "dimensions": [
+    0.25200000405311584,
+    1.3329999446868896,
+    2.6749119758605957
+  ],
+  "hash": "a29b45e1eeaf70f19b92949b8d93f86ff3e614a00f74898b562e4f7a62ace171",
+  "runtime": {
+    "id": "prop.scallop-picket",
+    "errors": [],
+    "triangles": 1584,
+    "materials": 3,
+    "drawCalls": 3,
+    "animatedDrawCalls": 0,
+    "fileKB": 25.125,
+    "dimensions": [
+      0.25200516585228,
+      1.3330069171369874,
+      2.6749119758605957
+    ],
+    "hash": "2ce6fbbf108e22dadb914d528a3c76100b10135ed9ea9dc4b72173633a379342"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_brass",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.12600000202655792,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

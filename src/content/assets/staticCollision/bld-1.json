@@ -1,6 +1,6 @@
 {
   "bld.house-a": {
-    "source": "public/assets/models/bld.house-a.glb",
+    "source": "assets/collision/bld.house-a.glb",
     "hash": "eadf752e1cbef961122a9df35c5fdbfd1988a78ef4a0b1ffef5daa9c7424f36d",
     "boxes": [
       { "min": [2.7187, 0.18, -2.335], "max": [3.2587, 0.29, -0.825] },
@@ -10,7 +10,7 @@
     ]
   },
   "bld.house-b": {
-    "source": "public/assets/models/bld.house-b.glb",
+    "source": "assets/collision/bld.house-b.glb",
     "hash": "7b4cf846d23185b46f9c42b5b4bb2f3d5f550c89c1adb053623274c0ac751ef6",
     "boxes": [
       { "min": [-0.6799, 0.26, 4.345], "max": [1.0801, 0.4399, 4.915] },
@@ -19,7 +19,7 @@
     ]
   },
   "bld.house-c": {
-    "source": "public/assets/models/bld.house-c.glb",
+    "source": "assets/collision/bld.house-c.glb",
     "hash": "a18227d1a35946962d1afb8d909b59ec0c4c0fdf2dc0f684e7a8ad3095301c2d",
     "boxes": [
       { "min": [4.595, 0.18, -1.9601], "max": [4.985, 0.2501, -0.48] },
@@ -27,7 +27,7 @@
     ]
   },
   "bld.shed": {
-    "source": "public/assets/models/bld.shed.glb",
+    "source": "assets/collision/bld.shed.glb",
     "hash": "bdb51d9b3549a1f2fe778c07f925875151b74e7e0fcb21b8419beb4984651a76",
     "boxes": [
       { "min": [-1.485, 0.25, -1.485], "max": [1.485, 0.35, 1.485] },
@@ -144,7 +144,7 @@
     ]
   },
   "bld.joes-diner": {
-    "source": "public/assets/models/bld.joes-diner.glb",
+    "source": "assets/collision/bld.joes-diner.glb",
     "hash": "691c724bc8e983375fc3a3f676caecf965d8f98008bfebb19fc63e34cf843987",
     "boxes": [
       { "min": [-3.295, 0.18, -5.7125], "max": [3.395, 0.24, 2.8276] },
@@ -206,7 +206,7 @@
     ]
   },
   "bld.gas-station": {
-    "source": "public/assets/models/bld.gas-station.glb",
+    "source": "assets/collision/bld.gas-station.glb",
     "hash": "3f4ddd754bcca63a5c957b3b006cbf4cc3897af6a0498708c13b79ab6e8be1b7",
     "boxes": [
       { "min": [-4.23, 0.2875, -2.6699], "max": [-1.33, 0.3525, 4.06] },
@@ -355,7 +355,7 @@
     ]
   },
   "bld.maple-hardware": {
-    "source": "public/assets/models/bld.maple-hardware.glb",
+    "source": "assets/collision/bld.maple-hardware.glb",
     "hash": "71790cb0223d5d4a686b05bc8550de04acad54df5101931cfb3c65c66c1557cd",
     "boxes": [
       { "min": [-3.135, 0.2801, -5.09], "max": [1.965, 0.4, 5.09] },
@@ -483,7 +483,7 @@
     ]
   },
   "bld.mainstreet-brick": {
-    "source": "public/assets/models/bld.mainstreet-brick.glb",
+    "source": "assets/collision/bld.mainstreet-brick.glb",
     "hash": "b93408a55e7ef4ea40940fdef667a2dd7740d552178e45bc5cc4d4fe5ab3c1b6",
     "boxes": [
       { "min": [-3.3631, 0.18, 3.975], "max": [-2.637, 0.4, 4.725] },
@@ -500,7 +500,7 @@
     ]
   },
   "bld.bus-stop": {
-    "source": "public/assets/models/bld.bus-stop.glb",
+    "source": "assets/collision/bld.bus-stop.glb",
     "hash": "944e12c3c1e08220879e294d218677bcaad1db5e02709de35237ed5ff0655f09",
     "boxes": [
       { "min": [-0.69, 0.3525, 2.048], "max": [0.69, 0.4475, 2.3309] },
@@ -517,7 +517,7 @@
     ]
   },
   "bld.fire-station": {
-    "source": "public/assets/models/bld.fire-station.glb",
+    "source": "assets/collision/bld.fire-station.glb",
     "hash": "dbca1eff5b7955bd352297c6ed046a5148088d40b7c3921d67bbc2a8fc87f059",
     "boxes": [
       { "min": [-5.7999, 0.18, -6.1001], "max": [5.8, 0.3, 6.1] },

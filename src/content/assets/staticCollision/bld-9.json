@@ -1,6 +1,6 @@
 {
   "bld.park-lodge": {
-    "source": "public/assets/models/bld.park-lodge.glb",
+    "source": "assets/collision/bld.park-lodge.glb",
     "hash": "802c5596bc2004206bd1fc28a73fe6afaa54a7c8f965bcb1fd4837f969cd9902",
     "boxes": [
       { "min": [3.36, 0.18, -1.0251], "max": [4, 0.22, 1.0251] },
@@ -12,7 +12,7 @@
     ]
   },
   "bld.zoo-gate": {
-    "source": "public/assets/models/bld.zoo-gate.glb",
+    "source": "assets/collision/bld.zoo-gate.glb",
     "hash": "0d14f519fee24eb55dc64b7ee3a7d35098721b0b61e3f368d7583106c8d635f9",
     "boxes": [
       { "min": [-5, 0.18, -3], "max": [5, 0.24, 3] },
@@ -31,7 +31,7 @@
     ]
   },
   "bld.reptile-house": {
-    "source": "public/assets/models/bld.reptile-house.glb",
+    "source": "assets/collision/bld.reptile-house.glb",
     "hash": "cb0a0e8c71cb27a1b1ad19246523b18ad84508c29dcae5ac9b952af9d14a1dee",
     "boxes": [{ "min": [-5.01, 0.18, -4.03], "max": [5.05, 1.65, 4.03] }]
   }

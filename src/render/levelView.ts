@@ -6,7 +6,7 @@ import type { ApcDamage } from './apcDamage';
  * during setup and at the early and actor insertion points, then drives their views through one lifecycle.
  */
 import type { QualityTier } from '../core/Quality';
-import type { Object3D, PerspectiveCamera, Scene, Vector3 } from 'three/webgpu';
+import type { Object3D, PerspectiveCamera, RenderTarget, Scene, Vector3 } from 'three/webgpu';
 import type { Vfx } from './vfx/Vfx';
 import type { ActionView } from './ActionView';
 import type { PostFx } from './PostFx';
@@ -57,7 +57,10 @@ export interface LevelMarkerPresentation {
 
 /** A level-authored courier pose and optional physical seat. */
 export interface StagedCourier {
-  readonly pose: import('../data/survivor').SurvivorState;
+  readonly exchange?: { step?: ReturnType<typeof import('./characters/motion/handoff').deliveryStep> };
+  readonly facingYaw?: number;
+  readonly snapFacing?: boolean;
+  readonly pose: import('../data/survivor').SurvivorState & { shieldPhase?: number; greeting?: import('./characters/motion/briefingPose').Greeting };
   readonly seat?: { x: number; z: number; y: number; yaw: number };
   readonly stowed?: boolean;
   readonly downed?: boolean;
@@ -160,6 +163,8 @@ export interface LevelView {
   /** District set pieces (posed placements, hidden story props, machinery) each frame, before the district LODs
    *  partition. */
   scenery?(): void;
+  /** Render a secondary view into a level-owned texture before the main draw. */
+  capture?(draw: (camera: PerspectiveCamera, target: RenderTarget) => void): void;
   /** Synchronize world overlays and animated district parts after shared door updates. */
   overlay?(): void;
   /** Update level-owned light rig state after the mission lighting preset is synchronized. */

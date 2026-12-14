@@ -1,6 +1,16 @@
+import { synthesize } from './synthesis';
 import { firstLevel } from '../sim/level/level';
 // Registry, anti-spam, distance fade and rate variation adapted from Bruno Simon Audio.js (MIT, 41046b5).
-import { audioCues, resolvedAudioCue, audioFile, audioVariationPools, type AudioCue } from '../data/audioCues';
+import {
+  proceduralBanks,
+  infectedSound,
+  audioCues,
+  resolvedAudioCue,
+  audioFile,
+  categoryDuration,
+  audioVariationPools,
+  type AudioCue,
+} from '../data/audioCues';
 import { Rng } from '../core/Rng';
 import { assetUrl } from '../render/assets/assetUrl';
 /** Plain Web Audio loader (09 §9 escape hatch): Howler's private node graph would conflict with
@@ -20,20 +30,36 @@ export class AudioRegistry {
       return r.arrayBuffer();
     },
   ) {}
+  private async buildBank(category: string, decoded?: AudioBuffer): Promise<AudioBuffer> {
+    // Mono effects have no useful content above 12 kHz. Yield between slices on slower devices.
+    const rate = decoded?.sampleRate ?? 24_000;
+    const buffer = decoded ?? this.context.createBuffer(1, Math.ceil(categoryDuration(category) * rate), rate);
+
+    const sliceBudgetMs = 5;
+    let start = performance.now();
+    for (const cue of Object.values(audioCues)) {
+      if (cue.category !== category || (decoded && !infectedSound(cue))) continue;
+      buffer.getChannelData(0).set(synthesize(cue, rate), Math.round(cue.offset * rate));
+      if (performance.now() - start > sliceBudgetMs) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        start = performance.now();
+      }
+    }
+    this.buffers.set(category, buffer);
+    return buffer;
+  }
   load(category: string): Promise<AudioBuffer> {
     if (!this.loads.has(category))
       this.loads.set(
         category,
         (async () => {
-          // AAC preserves the high-frequency transients in the recorded gunshots
-          // more faithfully; retain Opus as a fallback on unsupported browsers.
-          const formats: readonly ('webm' | 'm4a')[] = category === 'weapons' ? ['m4a', 'webm'] : ['webm', 'm4a'];
+          if (proceduralBanks.has(category)) return this.buildBank(category);
+          const formats = ['webm', 'm4a'] as const;
           for (const [index, format] of formats.entries())
             try {
               const bytes = await this.read(audioFile(category, format)),
                 buffer = await this.context.decodeAudioData(bytes);
-              this.buffers.set(category, buffer);
-              return buffer;
+              return this.buildBank(category, buffer);
             } catch (error) {
               if (index === formats.length - 1) throw error;
             }
@@ -49,11 +75,13 @@ export class AudioRegistry {
         .filter(
           c =>
             // The campaign's first level's music is part of the initial set (the title and the first level start on it).
-            ((c.initial || c.category === `music-${firstLevel()}`) && (beds || (c.category !== 'ambience' && !c.category.startsWith('music-L')))) ||
+            ((c.initial || c.category === `music-${firstLevel()}`) &&
+              (beds || (c.category !== 'ambience' && !c.category.startsWith('music-L')))) ||
             (beds && c.category === `music-${level}`),
         )
         .map(c => c.category),
     );
+    for (const bank of proceduralBanks) categories.add(bank);
     await Promise.all([...categories].map(c => this.load(c)));
   }
   /** Background load of the lazy banks (props, vehicles, dialogue) one after another, so they never compete with level start. */

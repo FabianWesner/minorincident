@@ -1,0 +1,80 @@
+{
+  "id": "prop.kettle-grill",
+  "errors": [],
+  "triangles": 1240,
+  "materials": 3,
+  "drawCalls": 3,
+  "animatedDrawCalls": 0,
+  "fileKB": 86.95703125,
+  "dimensions": [
+    0.7360000014305115,
+    1.2009999752044678,
+    0.8759999871253967
+  ],
+  "hash": "3c47ddc624166710ef149c61a8642efc1b8445d340c0c043678031ae45aba497",
+  "runtime": {
+    "id": "prop.kettle-grill",
+    "errors": [],
+    "triangles": 1240,
+    "materials": 3,
+    "drawCalls": 3,
+    "animatedDrawCalls": 0,
+    "fileKB": 22.90625,
+    "dimensions": [
+      0.7359868008089149,
+      1.2009999752044678,
+      0.8760002260624037
+    ],
+    "hash": "bc027bab1348d0b1ffb4f97c9acf3e0388b5f5a67837103b56264361ea05ce99"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.36800000071525574,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 import { authoredSoles } from './footSoles';
+import { lowerTread, type StreetHeight } from '../GroundField';
+import { padHeight, pawLift, reachableAnkle, supportTime } from './pawSoles';
 import { Box3, Mesh, Quaternion, Vector3, type Matrix4, type Object3D, type SkinnedMesh } from 'three';
 
 /** Swinging paw clearance above the floor (m). */
@@ -167,6 +169,9 @@ function pawFoot(rig: PawRig, name: string) {
 /** Single-joint animal legs retain the authored rotations. A small positional
  * correction pins the paw during support, then eases away during swing. */
 export class PawContacts {
+  street?: StreetHeight;
+  private readonly corgi: boolean;
+  private readonly pelvis?: Object3D;
   private readonly point = new Vector3();
   private readonly origin = new Vector3();
   private readonly offset = new Vector3();
@@ -182,7 +187,10 @@ export class PawContacts {
     private readonly root: Object3D,
     template = root,
   ) {
-    this.pelvisHeight = template.getObjectByName('hip')?.position.y ?? 0;
+    this.corgi = !!template.getObjectByName('pawFL') && !template.getObjectByName('hip');
+    const joint = this.corgi ? 'body' : 'hip';
+    this.pelvis = root.getObjectByName(joint);
+    this.pelvisHeight = template.getObjectByName(joint)?.position.y ?? 0;
     template.updateWorldMatrix(true, true);
     template.getWorldPosition(this.origin);
     const body = template.getObjectByName('skin_body') as SkinnedMesh | undefined;
@@ -219,7 +227,7 @@ export class PawContacts {
     }
   }
   restore(): void {
-    const pelvis = this.root.getObjectByName('hip');
+    const pelvis = this.pelvis;
     if (pelvis) pelvis.position.y += this.pelvisDrop;
     this.pelvisDrop = 0;
     for (const foot of this.feet) {
@@ -286,18 +294,34 @@ export class PawContacts {
     }
     const target = this.target.copy(world);
     if (foot.step >= 0) target.y = Math.max(target.y, floor + arc(foot.step));
+    if (this.street) {
+      // Shorten the stride before the 27 cm riser. Keep the rounded
+      // toes on the same paving as the haunches during the long wait.
+      const step = this.corgi && lowerTread(this.street, this.origin.x, this.origin.z);
+      const pawClearance = 0.01;
+      if (step) target.z = Math.max(step.edgeZ + pawClearance, target.z);
+      const height = this.street(target.x, target.z);
+      if (height !== null && Math.abs(height - floor) < 0.2) {
+        target.y = height + Math.max(0, target.y - floor);
+        floor = height;
+      }
+    }
     const heading = this.root.getWorldQuaternion(new Quaternion()).multiply(foot.bindAnkle);
     // A support sole keeps its world orientation as the body turns above it.
     const desired = foot.orientation ?? heading;
     target.sub(foot.pawAnkle.clone().multiply(foot.ankle.getWorldScale(new Vector3())).applyQuaternion(desired));
+    if (this.corgi) reachableAnkle(target, foot.leg.getWorldPosition(this.hip), foot.chainLength);
     const orient = () => {
       foot.ankle!.quaternion.copy(foot.ankle!.parent!.getWorldQuaternion(new Quaternion()).invert().multiply(desired));
       foot.ankle!.updateWorldMatrix(false, true);
     };
     this.solve(foot, target);
     orient();
+    if (this.street) floor = padHeight(this.street, foot.ankle.matrixWorld, foot.ankleSoles ?? [], floor, this.offset);
     const bottom = this.lowest(foot.ankleSoles ?? [], foot.ankle.matrixWorld);
     if (bottom < floor) {
+      // If the reach was clipped, lift the actual ankle, not the unreachable target.
+      if (this.street) foot.ankle.getWorldPosition(target);
       target.y += floor - bottom;
       this.solve(foot, target);
       orient();
@@ -393,7 +417,7 @@ export class PawContacts {
   }
   update(phase: number, stride: number, clip: string, dt = 1 / 60): void {
     const offsets = clip === 'corgi-walk' ? [0, 0.5, 0.75, 0.25] : clip === 'corgi-gallop' ? [0, 0.1, 0.5, 0.6] : [0, 0.5, 0.5, 0];
-    const stance = this.stance(stride);
+    const stance = this.corgi ? supportTime(clip, stride) : this.stance(stride);
     this.root.updateWorldMatrix(true, true);
     this.root.getWorldPosition(this.origin);
     this.forward.set(1, 0, 0).applyQuaternion(this.root.getWorldQuaternion(this.turn));
@@ -438,12 +462,16 @@ export class PawContacts {
             : this.pawWorld(foot, new Vector3())
           : foot.planted.clone();
       target.y = this.origin.y + foot.sole;
+      if (this.street) {
+        const height = this.street(target.x, target.z);
+        if (height !== null && Math.abs(height - target.y) < 0.2) target.y = height;
+      }
       const orientation = this.root.getWorldQuaternion(new Quaternion()).multiply(foot.bindAnkle);
       target.sub(foot.pawAnkle.clone().multiply(foot.ankle.getWorldScale(new Vector3())).applyQuaternion(orientation));
       const hip = foot.leg.getWorldPosition(new Vector3());
       let horizontal = Math.hypot(target.x - hip.x, target.z - hip.z);
       let vertical = Math.sqrt(Math.max(0, (foot.chainLength * 0.999) ** 2 - horizontal ** 2));
-      if (this.liveSkin && hip.y - target.y - vertical > 0.08) {
+      if (this.liveSkin && !this.corgi && hip.y - target.y - vertical > 0.08) {
         // A sharp turn can leave the old support point beyond the attached leg's reach.
         // Step to the new stance rather than burying the pelvis to keep that old point.
         foot.from.copy(foot.last ?? foot.planted);
@@ -458,7 +486,7 @@ export class PawContacts {
     return supportDrop;
   }
   private lowerPelvis(supportDrop: number, dt: number): void {
-    const pelvis = this.root.getObjectByName('hip');
+    const pelvis = this.pelvis;
     if (this.liveSkin) {
       // Unreachable support becomes a catch-up step, not a body-length drop.
       // Ease across stance boundaries rather than removing support in one frame.
@@ -496,7 +524,7 @@ export class PawContacts {
       if (this.liveSkin && p <= stance) {
         foot.from.copy(foot.last!).setY(sole);
         landing(foot, foot.planted);
-        foot.step = 0;
+        if (!this.corgi) foot.step = 0;
       }
     }
     if (fresh) {
@@ -509,7 +537,7 @@ export class PawContacts {
       foot.fadeStart = stance;
       foot.step = -1;
       // Touchdown away from where a grounded paw is drawn (after a gait change): a short lifted catch-up step.
-      if (foot.last && foot.last.y < sole + 0.015 && Math.hypot(foot.last.x - foot.planted.x, foot.last.z - foot.planted.z) > 0.03) {
+      if (!this.corgi && foot.last && foot.last.y < sole + 0.015 && Math.hypot(foot.last.x - foot.planted.x, foot.last.z - foot.planted.z) > 0.03) {
         foot.from.copy(foot.last).setY(sole);
         foot.step = 0;
       }
@@ -530,6 +558,7 @@ export class PawContacts {
     const world = this.point;
     if (p <= stance) {
       world.copy(foot.planted);
+      if (this.street) world.y = sole;
       if (foot.step >= 0) {
         foot.step = Math.min(1, foot.step + dt / catchUpTime);
         world.lerpVectors(foot.from, foot.planted, smooth(foot.step));
@@ -542,7 +571,7 @@ export class PawContacts {
         swing = (p - stance) / Math.max(0.001, 1 - stance);
       const progress = this.liveSkin ? (p - foot.fadeStart) / Math.max(0.001, 1 - foot.fadeStart) : (p - stance) / 0.15;
       world.lerpVectors(foot.planted, raw, smooth(Math.max(0, Math.min(1, progress))));
-      world.y = sole + swingLift * Math.min(1, Math.max(0.4, swing / 0.1));
+      world.y = sole + (this.corgi ? pawLift(this.clip, swing) : swingLift * Math.min(1, Math.max(0.4, swing / 0.1)));
     }
     this.placeAnkle(foot, world, sole);
     foot.phase = p;
@@ -605,7 +634,7 @@ export class PawContacts {
   hold(dt: number, grounded = false): void {
     if (this.liveSkin && this.supportOffset > 0) {
       this.supportOffset = Math.max(0, this.supportOffset - dt * 0.5);
-      const pelvis = this.root.getObjectByName('hip');
+      const pelvis = this.pelvis;
       this.pelvisDrop = pelvis ? this.supportOffset / pelvis.parent!.getWorldScale(new Vector3()).y : 0;
       if (pelvis) {
         const before = pelvis.position.y;

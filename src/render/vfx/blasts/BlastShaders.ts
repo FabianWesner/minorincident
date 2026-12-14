@@ -84,7 +84,7 @@ export class BlastShaders {
       host = this.state.host;
     const n = mx_noise_float(
       positionGeometry
-        .mul(2.3)
+        .mul(3.35)
         .add(seed)
         .add(vec3(0, clock.mul(-2), 0)),
     )
@@ -102,11 +102,12 @@ export class BlastShaders {
     // materials. Apply the same clean courier silhouette cut to every
     // blast layer, including opaque fire and the flash core.
     dither.greaterThan(blastHole()).discard();
-    // Round 3: hot lobes read orange/yellow with white only in small pockets, so a close camera sees fire, not a white wipe.
-    const h = n.mul(float(1).sub(progress).pow(1.25)).mul(1.3);
+    // Deep vermilion between lobes. Retain the hot front where the
+    // breakup reaches the core, then cool it towards the silhouette.
+    const h = n.mul(1.7).sub(0.32).add(normalView.z.abs().mul(0.096)).mul(float(1).sub(progress).pow(1.15));
     const sootTone = vec3(0.07, 0.055, 0.05),
-      red = vec3(0.85, 0.16, 0.04),
-      orange = vec3(1, 0.45, 0.08),
+      red = vec3(0.76, 0.055, 0.012),
+      orange = vec3(1, 0.265, 0.023),
       yellow = vec3(1, 0.82, 0.32),
       white = vec3(1, 0.97, 0.85);
     let c = mix(sootTone, red, smoothstep(0.05, 0.2, h));
@@ -129,7 +130,7 @@ export class BlastShaders {
     const under = float(1).sub(progress).pow(2).mul(normalWorld.y.negate().mul(0.5).add(0.5));
     const pocket = smoothstep(0.74, 0.96, n).mul(float(1).sub(progress.mul(3.2)).clamp(0, 1));
     // Dark albedo reflects sun and practical light alike: field radiance multiplies it instead of adding a bright veil.
-    const albedo = vec3(0.046, 0.04, 0.037),
+    const albedo = vec3(0.054, 0.043, 0.053).mul(n.add(0.48)),
       lit = host.field ? host.field.sample().mul(0.8) : vec3(0);
     const sootColor = mix(
       albedo.mul(mix(0.42, 1.55, sun).mul(ambient).add(lit)).add(vec3(0.95, 0.34, 0.08).mul(under.mul(0.4).mul(heat))),
@@ -168,8 +169,24 @@ export class BlastShaders {
       const shape = positionGeometry.mul(st.z.greaterThan(1.5).select(vec3(0.8, 1, 0.8), vec3(1, st.z.lessThan(-1.5).select(0.14, 1), 1)));
       return o.xyz.add(drift).add(shape.mul(size).mul(bump));
     })();
-    puffMaterial.outputNode = Fn(() => this.puffOutput(f))();
+    puffMaterial.outputNode = Fn(() => {
+      // The first progress read is in the street-only colour branch.
+      // Hoist both values so ordinary plumes and mist also get a clock.
+      const age = f.age.toVar('puffAge');
+      const progress = age.div(f.m.w.max(0.001)).clamp(0, 1).toVar('puffProgress');
+      return this.puffOutput({ ...f, age, progress, alive: age.lessThan(f.m.w).select(1, 0) });
+    })();
     this.state.puffs.renderOrder = 3;
+  }
+  /** Side-lit smoke, with a warm lower lip over the source and a cool
+   * core. Use the existing puff surface so the light follows the lobes. */
+  private columnLight(progress: Node<'float'>) {
+    const facing = normalWorld.dot(vec3(-0.74, 0.53, 0.41)).mul(0.5).add(0.5);
+    const edge = normalView.z.abs().oneMinus().mul(0.42).add(0.58);
+    const cinder = normalWorld.y.negate().mul(0.5).add(0.5).mul(smoothstep(0.04, 0.56, progress).oneMinus());
+    const soot = mix(vec3(0.024, 0.027, 0.055), vec3(0.165, 0.118, 0.103), facing);
+    return soot.add(vec3(0.46, 0.225, 0.083).mul(facing.pow(3)).mul(edge))
+      .add(vec3(0.42, 0.081, 0.012).mul(cinder));
   }
   /** Puff color: soot/mist tones, fire glow from below and the practical light field (damped on the player ray). */
   puffColor({ st, progress }: ReturnType<BlastShaders['puffNodes']>) {
@@ -198,7 +215,7 @@ export class BlastShaders {
     // Round 3: the glow hugs the flames (below 3 m) so the column above them stays dark instead of peach.
     const ember = st.z
       .mul(float(1).sub(progress).pow(2.5))
-      .mul(smoothstep(3, 0.5, positionWorld.y))
+      .mul(smoothstep(0.5, 3, positionWorld.y).oneMinus())
       .mul(normalWorld.y.negate().mul(0.35).add(0.75))
       .mul(streetSmoke.select(0, 1));
     const smokeColor = st.z.lessThan(-2.5).select(
@@ -223,17 +240,27 @@ export class BlastShaders {
         ? host.field.sample().mul(positionWorld.y.smoothstep(3.5, 1.5)).mul(nearRay.select(0.25, 3)).mul(st.w.mul(1.4).min(1))
         : vec3(0),
     );
-    return { color, nearRay, streetSmoke, vehicleSmoke };
+    const lit = streetSmoke.and(vehicleSmoke.not()).select(this.columnLight(progress), color);
+    return { color: lit, nearRay, streetSmoke, vehicleSmoke };
   }
   puffOutput(f: ReturnType<BlastShaders['puffNodes']>) {
     const { st, age, progress, alive, seed } = f,
       { color, nearRay, streetSmoke, vehicleSmoke } = this.puffColor(f);
     // Street columns get a softer rim so stacked puffs blend instead of drawing ring arcs.
-    const rim = normalView.z.abs().smoothstep(0.05, 0.7),
+    const rim = normalView.z.abs().smoothstep(0.08, 0.84),
       edge = st.z.greaterThan(1.5).select(rim.mul(rim), rim);
-    const grain = mx_noise_float(positionWorld.mul(0.9).add(seed)).mul(0.25).add(0.85);
+    // Carry the texture with the expanding lobe. A world-space pattern
+    // makes rising smoke look as though it is passing behind a screen.
+    const noise = mx_noise_float(
+      positionGeometry
+        .mul(2.85)
+        .add(seed)
+        .add(vec3(0, age.mul(-0.53), 0)),
+    );
+    const hotSmoke = st.z.greaterThan(0).and(streetSmoke.not());
+    const grain = noise.mul(hotSmoke.select(0.49, 0.25)).add(hotSmoke.select(0.68, 0.85)).clamp(0, 1);
     // Dark (soot) puffs stay dense for most of their life and fade late, so a blast column reads as a solid dark plume.
-    const dark = smoothstep(0.16, 0.07, st.w).mul(st.z.greaterThanEqual(0).select(1, 0));
+    const dark = smoothstep(0.07, 0.16, st.w).oneMinus().mul(st.z.greaterThanEqual(0).select(1, 0));
     // Not hanging teardrops (densest, rounded bottoms fading upward). Rise from the base:
     // a thin wispy stem that thickens over its first quarter, then widens and fades from mid-height to the top.
     const streetFade = smoothstep(0, 0.28, progress)
@@ -261,22 +288,18 @@ export class BlastShaders {
     const mistOpacity = st.z.lessThan(-2.5).select(0.12, playableMist.select(0.13, 0.2));
     // A nonzero alpha floor accumulated across overlapping puffs until the
     // courier disappeared. Every foreground layer clears the subject disc.
-    // Street columns hid the attackers around her (health bars over grey smoke). Follow the
-    // view ray through each street-smoke fragment down to her body-centre plane; where it lands within ~10 m of her the
-    // smoke keeps 65%; the separate one-metre subject-ray dither protects the courier. The former30% veil erased
-    // both complete columns at close zoom, where the whole viewport lands inside this.state neighborhood.
+    // Feather the authored street plumes over the squad. Project the fragment
+    // back to the courier's plane so the clear area tracks zoom and elevation.
+    // Vehicle exhaust uses the wider veil for its silhouettes.
     const plane = this.state.playerNode.y,
       lens = cameraPosition,
       above = positionWorld.y.greaterThan(plane);
     const reach = lens.y.sub(plane).div(lens.y.sub(positionWorld.y).max(0.01));
     const landing = above.select(lens.add(positionWorld.sub(lens).mul(reach)), positionWorld);
-    const veil = mix(
-      0.8,
-      1,
-      smoothstep(9, 14, vec2(landing.x.sub(this.state.playerNode.x), landing.z.sub(this.state.playerNode.z)).length()),
-    );
+    const radius = vec2(landing.x.sub(this.state.playerNode.x), landing.z.sub(this.state.playerNode.z)).length();
+    const veil = vehicleSmoke.select(mix(0.8, 1, smoothstep(9, 14, radius)), mix(0.015, 0.68, smoothstep(2.4, 6.8, radius)));
     return vec4(
-      color,
+      color.mul(hotSmoke.select(noise.mul(0.43).add(0.95), 1)),
       edge
         .mul(grain)
         .mul(fade)

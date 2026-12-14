@@ -12,7 +12,7 @@ import type { Anchor } from '../sim/missions/types';
 import type { Mission } from '../sim/missions/Mission';
 import type { LevelPackage } from '../sim/level/level';
 
-import { defaultViewConfig, type LevelViewConfig, type LevelViewSettings } from './levelViewConfig';
+import { defaultViewConfig, type AccentFire, type LevelViewConfig, type LevelViewSettings } from './levelViewConfig';
 export * from './levelViewConfig';
 
 type Point = { x: number; z: number };
@@ -86,6 +86,8 @@ export interface CameraPresentation {
 
 /** Lighting and grade. */
 export interface LightingPresentation {
+  /** Visit-specific fire columns whose sources change as the story progresses. */
+  fireSources?(world: SimWorld): readonly AccentFire[];
   /** The courier is inside the cellar (indoor grade). */
   indoor?(world: SimWorld): boolean;
 }

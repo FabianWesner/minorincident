@@ -15,7 +15,7 @@
         "max": [0.293495968773665, 0.9975058297673373, 0.4173319935798645]
       }
     ],
-    "source": "public/assets/models/prop.medical-cooler.glb",
+    "source": "assets/collision/prop.medical-cooler.glb",
     "hash": "4194e42784b69e3454250977da2b4cc56ece85127a4f5d2d1c8cff5630b84b98"
   }
 }

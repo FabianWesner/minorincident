@@ -1,27 +1,68 @@
 {
   "id": "kit.highway-onramp",
-  "tier": "Hero",
-  "triangles": 34236,
-  "draw_calls": 13,
-  "materials": [
-    "emi_windowGlow",
-    "pal_asphalt",
-    "pal_backpackTeal",
-    "pal_foliage",
-    "pal_grass",
-    "pal_navySeam",
-    "pal_picketWhite",
-    "pal_schoolBusYellow",
-    "pal_sidewalk",
-    "pal_uiDark",
-    "pal_woodWarm"
-  ],
-  "nodes_ok": true,
-  "within_budget": true,
-  "rounds": 5,
-  "webgpu_ok": true,
-  "webgl2_ok": true,
-  "gaps": [
-    "Road weathering is simplified to physical expansion joints for stable distant rendering."
+  "tiers": [
+    {
+      "tier": "lod0",
+      "path": "public/assets/models/kit.highway-onramp.glb",
+      "triangles": 29764,
+      "materials": 9,
+      "draws": 11,
+      "bytes": 534184,
+      "bounds": {
+        "min": [
+          -14.162879943847656,
+          -0.002866880234150493,
+          -8.299994104945466
+        ],
+        "max": [
+          14.162879943847656,
+          9.456054128438055,
+          7.222249144160554
+        ]
+      },
+      "hash": "9df469d81a50656fdbd5906589cca3f80ad4ef1268e8a987a67e14db197b259b"
+    },
+    {
+      "tier": "lod1",
+      "path": "public/assets/models/kit.highway-onramp.lod1.glb",
+      "triangles": 17034,
+      "materials": 9,
+      "draws": 11,
+      "bytes": 317940,
+      "bounds": {
+        "min": [
+          -14.162879943847656,
+          -0.0029440362612298543,
+          -8.299914326314017
+        ],
+        "max": [
+          14.162879943847656,
+          9.459434812297165,
+          7.218871082905815
+        ]
+      },
+      "hash": "af4fc006ae41dff60146ca7ee852fbf769dcb1101179a7507a0fdbd062073068"
+    },
+    {
+      "tier": "lod2",
+      "path": "public/assets/models/kit.highway-onramp.lod2.glb",
+      "triangles": 9296,
+      "materials": 9,
+      "draws": 11,
+      "bytes": 189304,
+      "bounds": {
+        "min": [
+          -14.162879943847656,
+          -0.0029440362612298543,
+          -8.299925980512779
+        ],
+        "max": [
+          14.162879943847656,
+          9.459434812297165,
+          7.19292562956063
+        ]
+      },
+      "hash": "5bc381b9222d8dfa8120fb17a8654770fc9d59fbacf8681c5e1270a89e653285"
+    }
   ]
 }

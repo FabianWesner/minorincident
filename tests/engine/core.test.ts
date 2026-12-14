@@ -1,7 +1,8 @@
+import { surfaceAt } from '../../src/audio/acoustics';
 import { AudioEventMapper, type AudioEventHost } from '../../src/audio/AudioEventMapper';
 import type { GameEvent } from '../../src/sim/world/types';
 
-function checkWeaponAudioEvents(): void {
+function audioEventFixture() {
   const target = {
     id: 2,
     faction: 'infected',
@@ -13,6 +14,7 @@ function checkWeaponAudioEvents(): void {
   const play = vi.fn(),
     loop = vi.fn(),
     stopLoop = vi.fn();
+  const entities = new Map<number, object>([[2, target]]);
   const host = {
     available: () => true,
     level: () => 'L1',
@@ -24,12 +26,17 @@ function checkWeaponAudioEvents(): void {
     loop,
     stopLoop,
     alarm: { onEvent: () => false },
-    world: { entities: new Map([[2, target]]) },
+    world: { entities },
     offscreen: () => true,
     caption: vi.fn(),
     graph: { buses: { ambience: { gain: { setTargetAtTime: vi.fn() } } } },
   } as unknown as AudioEventHost;
   const mapper = new AudioEventMapper(host);
+  return { target, play, mapper, entities, loop, stopLoop, context };
+}
+
+function checkWeaponAudioEvents(): void {
+  const { target, play, mapper, loop, stopLoop, context } = audioEventFixture();
   for (const [animal, move] of [
     ['zebra', 'zebra.stampede'],
     ['gorilla', 'gorilla.roar'],
@@ -59,8 +66,6 @@ function checkWeaponAudioEvents(): void {
       weapon,
     ).toBe(true);
   }
-  play.mockClear();
-  play.mockClear();
   mapper.event({
     type: 'noise',
     tick: 1,
@@ -205,25 +210,32 @@ test('event bus skips observation history and ClaimPoint observation without lis
   expect(copy).toHaveBeenCalledTimes(1);
 });
 
+function testAudioContext(): BaseAudioContext {
+  return {
+    decodeAudioData: async () => ({ sampleRate: 24000, getChannelData: () => new Float32Array(24000 * 120) }),
+    createBuffer: (_channels: number, length: number, sampleRate: number) => {
+      const samples = new Float32Array(length);
+      return { sampleRate, getChannelData: () => samples };
+    },
+  } as unknown as BaseAudioContext;
+}
+
 test('rng streams are seeded per name; services respect lifecycle order and audio rejects recurring background noise', async () => {
   {
-    // Weapon audio prefers AAC and falls back to Opus when decoding fails (w1, PO weapon picks 2026-11-28).
-    const paths: string[] = [],
-      buffer = {} as AudioBuffer;
-    const registry = new AudioRegistry(
-      {
-        decodeAudioData: async () => {
-          if (paths.length === 1) throw new Error('AAC unavailable');
-          return buffer;
-        },
-      } as unknown as BaseAudioContext,
-      async path => {
-        paths.push(path);
-        return new ArrayBuffer(0);
-      },
-    );
-    expect(await registry.load('weapons')).toBe(buffer);
-    expect(paths).toEqual(['/assets/audio/weapons.m4a', '/assets/audio/weapons.webm']);
+    const read = vi.fn();
+    const registry = new AudioRegistry(testAudioContext(), read);
+    const bank = await registry.load('weapons');
+    expect(await registry.load('weapons')).toBe(bank);
+    expect(read).not.toHaveBeenCalled();
+    const take = registry.get('action.weapon.army-mg', 1)!;
+    expect(registry.get('action.weapon.army-mg', 2)?.variant).not.toBe(take.variant);
+    const begin = Math.round(take.cue.offset * bank.sampleRate);
+    expect(
+      bank
+        .getChannelData(0)
+        .subarray(begin, begin + 2400)
+        .some(x => Math.abs(x) > 0.3),
+    ).toBe(true);
   }
   const a = new Rng(1, 'fixture'),
     b = new Rng(1, 'fixture'),
@@ -279,9 +291,10 @@ test('rng streams are seeded per name; services respect lifecycle order and audi
   ])
     expect(play(id), id).toBeNull();
   checkWeaponAudioEvents();
-  const buffer = {} as AudioBuffer,
-    registry = new AudioRegistry({ decodeAudioData: async () => buffer } as unknown as BaseAudioContext, async () => new ArrayBuffer(0));
+  const registry = new AudioRegistry(testAudioContext(), async () => new ArrayBuffer(0));
   await registry.prepare('L1', false);
+  const buffer = registry.buffers.get('vehicle-squash');
+  expect(buffer).toBeDefined();
   expect(registry.get('vehicle.zombie-hit', 0)?.buffer).toBe(buffer);
   expect(registry.get('vehicle.zombie-runover', 0)?.buffer).toBe(buffer);
   expect(play('ambient.gunshot', true)).toBeNull();
@@ -341,4 +354,63 @@ test('spatial hash: negative cells, moves, stable insertion order, no stale ids,
   radii.set(1, 2);
   contacts.epoch++;
   expect(hash.query(wide, [], false, undefined, contacts)).toEqual([1]);
+});
+
+test('bat contact follows the surface and kill noise does not replay the swing', () => {
+  const { target, play, mapper, entities } = audioEventFixture();
+  for (const surface of ['hard', 'car']) {
+    entities.set(2, { ...target, faction: 'environment', vehicle: surface === 'car' ? {} : undefined });
+
+    play.mockClear();
+    mapper.event({
+      type: 'combat.hit',
+      tick: 2,
+      attackId: 2,
+      sourceId: 1,
+      targetId: 2,
+      actionId: 'weapon.bat',
+      amount: 1,
+      damageType: 'melee',
+      position: target.transform,
+    } as GameEvent);
+    expect(play.mock.calls.map(([cue]) => cue)).toContain('weapon.impact.bat.' + surface);
+  }
+  play.mockClear();
+
+  mapper.event({
+    type: 'noise',
+    actionId: 'weapon.bat',
+    tick: 3,
+    sourceId: 1,
+    radius: 5,
+    loudness: 1,
+    kind: 'melee',
+    position: target.transform,
+  });
+  expect(play).not.toHaveBeenCalled();
+});
+
+test('walking and rolling use the top surface over district terrain', () => {
+  const square = (r: number): [number, number][] => [[-r, -r], [r, -r], [r, r], [-r, r]];
+  const map = {
+    buildings: [], zones: [],
+    surfaces: [
+      { surface: 'grass' as const, polygon: square(10) },
+      { surface: 'tile' as const, polygon: square(2) },
+    ],
+  };
+  expect(surfaceAt(map, { x: 1, z: 0 })).toBe('tile');
+  expect(surfaceAt(map, { x: 3, z: 0 })).toBe('grass');
+});
+
+test('infected warnings retain direction and a fall replaces the hit vocal after combat resolves', () => {
+  const { mapper, target, play } = audioEventFixture();
+  Object.assign(target, { infected: {}, combat: {} });
+  mapper.event({ type: 'telegraph', tick: 1, attackId: 7, sourceId: 2, special: 'lunge', duration: .35, target: { id: 1, x: 0, z: 0 } });
+  expect(play).toHaveBeenCalledWith('telegraph.runner', expect.objectContaining({ position: target.transform, offscreen: true }), 2);
+  mapper.event({ type: 'combat.hit', tick: 2, sourceId: 1, attackId: 8, targetId: 2, amount: 2, actionId: 'weapon.bat', damageType: 'melee', position: target.transform } as GameEvent);
+  Object.assign(target, { combat: { reaction: { started: 2, heavy: true } } });
+  mapper.advance();
+  mapper.advance();
+  expect(play.mock.calls.filter(([id]) => id.startsWith('infected.')).map(([id]) => id)).toEqual(['infected.down']);
 });

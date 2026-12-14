@@ -2,6 +2,7 @@ import { writeGeneratedTable } from './write-generated-table';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Matrix4, Vector3 } from 'three';
+import sources from '../../assets/collision/catalogue.json' with { type: 'json' };
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import { assetIO } from './io';
@@ -76,55 +77,63 @@ export async function bakeStaticCollision(path: string): Promise<Aabb[]> {
       for (let i = 0; i < (indices?.getCount() ?? lookup.length); i += 3)
         triangles.push([0, 1, 2].map(j => lookup[indices ? indices.getScalar(i + j) : i + j]));
     }
-    const parents = vertices.map((_, i) => i);
-    const root = (i: number): number => {
-      while (parents[i] !== i) {
-        parents[i] = parents[parents[i]];
-        i = parents[i];
-      }
-      return i;
-    };
-    for (const t of triangles) {
-      parents[root(t[1])] = root(t[0]);
-      parents[root(t[2])] = root(t[0]);
-    }
-    const components = new Map<number, Aabb>();
-    for (const triangle of triangles) {
-      let polygon = triangle.map(i => vertices[i]);
-      for (const [height, above] of [
-        [0.18, true],
-        [1.65, false],
-      ] as const) {
-        const clipped: number[][] = [];
-        for (let i = 0; i < polygon.length; i++) {
-          const a = polygon[i],
-            b = polygon[(i + 1) % polygon.length],
-            inside = above ? a[1] >= height : a[1] <= height,
-            next = above ? b[1] >= height : b[1] <= height;
-          if (inside) clipped.push(a);
-          if (inside !== next) {
-            const t = (height - a[1]) / (b[1] - a[1]);
-            clipped.push(a.map((v, j) => v + (b[j] - v) * t));
-          }
-        }
-        polygon = clipped;
-      }
-      if (!polygon.length) continue;
-      const id = root(triangle[0]),
-        box = components.get(id) ?? { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
-      for (const p of polygon)
-        for (let axis = 0; axis < 3; axis++) {
-          box.min[axis] = Math.min(box.min[axis], p[axis]);
-          box.max[axis] = Math.max(box.max[axis], p[axis]);
-        }
-      components.set(id, box);
-    }
-    for (const box of components.values()) {
-      // Thin decal faces are decoration. Solid walls/posts have volume in X/Z.
-      if (box.max[0] - box.min[0] < 0.025 || box.max[2] - box.min[2] < 0.025 || box.max[1] - box.min[1] < 0.025) continue;
-      boxes.push({ min: box.min.map(v => +v.toFixed(4)) as Aabb['min'], max: box.max.map(v => +v.toFixed(4)) as Aabb['max'] });
-    }
+    appendComponentBounds(vertices, triangles, boxes);
   }
+  return mergeCollisionBoxes(boxes, authoredShell);
+}
+
+function appendComponentBounds(vertices: number[][], triangles: number[][], boxes: Aabb[]): void {
+  const parents = vertices.map((_, i) => i);
+  const root = (i: number): number => {
+    while (parents[i] !== i) {
+      parents[i] = parents[parents[i]];
+      i = parents[i];
+    }
+    return i;
+  };
+  for (const t of triangles) {
+    parents[root(t[1])] = root(t[0]);
+    parents[root(t[2])] = root(t[0]);
+  }
+  const components = new Map<number, Aabb>();
+  for (const triangle of triangles) {
+    let polygon = triangle.map(i => vertices[i]);
+    for (const [height, above] of [
+      [0.18, true],
+      [1.65, false],
+    ] as const) {
+      const clipped: number[][] = [];
+      for (let i = 0; i < polygon.length; i++) {
+        const a = polygon[i],
+          b = polygon[(i + 1) % polygon.length],
+          inside = above ? a[1] >= height : a[1] <= height,
+          next = above ? b[1] >= height : b[1] <= height;
+        if (inside) clipped.push(a);
+        if (inside !== next) {
+          const t = (height - a[1]) / (b[1] - a[1]);
+          clipped.push(a.map((v, j) => v + (b[j] - v) * t));
+        }
+      }
+      polygon = clipped;
+    }
+    if (!polygon.length) continue;
+    const id = root(triangle[0]),
+      box = components.get(id) ?? { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (const p of polygon)
+      for (let axis = 0; axis < 3; axis++) {
+        box.min[axis] = Math.min(box.min[axis], p[axis]);
+        box.max[axis] = Math.max(box.max[axis], p[axis]);
+      }
+    components.set(id, box);
+  }
+  for (const box of components.values()) {
+    // Thin decal faces are decoration. Solid walls/posts have volume in X/Z.
+    if (box.max[0] - box.min[0] < 0.025 || box.max[2] - box.min[2] < 0.025 || box.max[1] - box.min[1] < 0.025) continue;
+    boxes.push({ min: box.min.map(v => +v.toFixed(4)) as Aabb['min'], max: box.max.map(v => +v.toFixed(4)) as Aabb['max'] });
+  }
+}
+
+function mergeCollisionBoxes(boxes: Aabb[], authoredShell?: Aabb[]): Aabb[] {
   const ground = boxes.filter(box => box.max[1] < 0.45);
   if (authoredShell) return ground.filter(box => (box.max[0] - box.min[0]) * (box.max[2] - box.min[2]) >= 0.15).concat(authoredShell);
   for (let i = boxes.length - 1; i >= 0; i--) if (boxes[i].max[1] < 0.45) boxes.splice(i, 1);
@@ -173,56 +182,21 @@ export async function bakeStaticCollision(path: string): Promise<Aabb[]> {
   );
 }
 
-export async function writeStaticCollision(ids: readonly string[] = []): Promise<void> {
+export async function writeStaticCollision(ids: readonly string[] = [], check = false): Promise<void> {
   const assets: Record<string, { source: string; hash: string; boxes: Aabb[] }> = ids.length ? { ...staticCollision } : {};
-  const aliases: Record<string, string> = { 'prop.tree': 'prop.street-tree' };
-  // Include delivered solid dressing even before a district starts using it.
-  // Pickups/equipment/decals are not static district obstacles.
-  // kit.market-doors: the L2 door leaves swing out of the doorway; the mission's own door walls (LevelTwoRescue) are its only collision.
-  for (const def of manifest.filter(
-    a =>
-      (('world' in a && a.world) || a.id.startsWith('prop.') || a.id.startsWith('veh.') || a.id === 'decay.rubble-pile') &&
-      a.id !== 'prop.flower' &&
-      a.id !== 'kit.market-doors',
-  )) {
-    if (ids.length && !ids.includes(def.id)) continue;
-    const source = manifest.find(a => a.id === (aliases[def.id] ?? def.id))!;
-    if (source.status !== 'integrated' && source.status !== 'final') continue;
-    const hash = createHash('sha256').update(readFileSync(source.glb)).digest('hex');
-    // Only the L2 annex opts into this bake; existing L5 rubble keeps its district collision.
-    const collisionId = def.id === 'decay.rubble-pile' ? 'carry.annex-rubble' : def.id;
-    const cached = staticCollision[collisionId];
-    // Alias fitting depends on manifest dimensions as well as source bytes.
-    if (
-      def.id !== 'bld.fire-station' &&
-      def.id !== 'kit.guard-tower' &&
-      def.id !== 'kit.army-checkpoint' &&
-      def.id !== 'int.basement-cellar' &&
-      !aliases[def.id] &&
-      cached?.source === source.glb &&
-      cached.hash === hash
-    ) {
-      assets[collisionId] = cached;
-      continue;
-    }
-    let boxes = await bakeStaticCollision(source.glb);
+  for (const [id, source] of Object.entries(sources.static)) {
+    if (ids.length && !ids.includes(id)) continue;
+    const def = manifest.find(entry => entry.id === id);
+    if (!def) throw new Error('Missing static asset ' + id);
+    const hash = createHash('sha256').update(readFileSync(source)).digest('hex');
+    const collisionId = id === 'decay.rubble-pile' ? 'carry.annex-rubble' : id;
+    let boxes = await bakeStaticCollision(source);
     // Keep the closed boom arm; elevated wire rails stay decorative. Open placements remove only this arm at runtime.
     if (def.id === 'kit.army-checkpoint')
       boxes = boxes.filter(box => box.min[1] < 1.0 || (box.min[0] < -5.9 && box.max[0] > -6.1 && box.min[2] < -1 && box.max[2] > 1));
     // The cellar is an enterable interior: only its floor is baked. The layout authors its walls, shelves and stair (layouts/D-FAIR/layout.py).
     if (def.id === 'int.basement-cellar') boxes = boxes.filter(box => box.max[1] < 0.45);
-    if (def.id === 'bld.pharmacy') {
-      const straight = Math.min(1, def.dimensions.x / source.dimensions.x, def.dimensions.z / source.dimensions.z),
-        turned = Math.min(1, def.dimensions.x / source.dimensions.z, def.dimensions.z / source.dimensions.x);
-      const fit = Math.max(straight, turned);
-      boxes = boxes.map(box =>
-        turned > straight
-          ? { min: [box.min[2] * fit, box.min[1], -box.max[0] * fit], max: [box.max[2] * fit, box.max[1], -box.min[0] * fit] }
-          : { min: [box.min[0] * fit, box.min[1], box.min[2] * fit], max: [box.max[0] * fit, box.max[1], box.max[2] * fit] },
-      );
-    }
-    assets[collisionId] = { source: source.glb, hash, boxes };
-    console.log(def.id, boxes.length);
+    assets[collisionId] = { source, hash, boxes };
   }
   await writeGeneratedTable(
     'src/content/assets/staticCollision.ts',
@@ -231,7 +205,13 @@ export async function writeStaticCollision(ids: readonly string[] = []): Promise
     'Record<string, { source: string; hash: string; boxes: Aabb[] }>',
     'export const staticCollision: Record<string, { source: string; hash: string; boxes: Aabb[] }>',
     assets,
+    false,
+    check,
   );
 }
 
-if (process.argv[1]?.endsWith('bake-static-collision.ts')) await writeStaticCollision(process.argv.slice(2));
+if (process.argv[1]?.endsWith('bake-static-collision.ts'))
+  await writeStaticCollision(
+    process.argv.slice(2).filter(id => id !== '--check'),
+    process.argv.includes('--check'),
+  );

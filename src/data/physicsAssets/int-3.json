@@ -197,7 +197,7 @@
       { "min": [-5.9999998092651365, -0.9499999761581419, -1.65], "max": [-3.399999809265137, 4.650000023841858, 1.65] },
       { "min": [-0.09, -1.15, -3.1500000953674316], "max": [0.09, 3.15, -1.1500000953674316] }
     ],
-    "source": "public/assets/models/int.metro-exit.glb",
+    "source": "assets/collision/int.metro-exit.glb",
     "hash": "4fdc2e94f4daca8e092f26534f82b4c080e4a1239cd49899ee60be39acfb7b3b"
   }
 }

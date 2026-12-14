@@ -1,0 +1,96 @@
+{
+  "id": "prop.bottle-bank",
+  "errors": [],
+  "triangles": 1292,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 92.2265625,
+  "dimensions": [
+    0.6565000116825104,
+    1.127500057220459,
+    0.7620000243186951
+  ],
+  "hash": "39b8486c7f33a42c4dc802c3910134c6a7eaf448f3c4a637416b6d43a55e31f0",
+  "runtime": {
+    "id": "prop.bottle-bank",
+    "errors": [],
+    "triangles": 1292,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 24.66015625,
+    "dimensions": [
+      0.6565011625021863,
+      1.127500057220459,
+      0.7620010610415071
+    ],
+    "hash": "5a89d75b286704111c5f263616bbfcdf69d7dc9a138b6aa6acbf96f42bbe13e1"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.3345000147819519,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

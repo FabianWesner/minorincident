@@ -10,10 +10,10 @@ import type { AudioGraph, GraphVoice, PlayOptions } from './AudioGraph';
 import { surfaceAt, zoneAt, dbGain } from './acoustics';
 import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
-import { humanInfected } from '../data/infected';
+
 import type { SoundArc } from '../presentation/soundArc';
 import type { BaseAlarm } from './BaseAlarm';
-import { levelAudios, levelMusic } from './levelAudio';
+import { levelAudio, levelAudios, levelMusic } from './levelAudio';
 import { presentationOf, levelConfig } from '../presentation/levelPresentation';
 
 /** What every cue handler of one event shares: the audio clock, the source entity and the sound position. */
@@ -48,18 +48,27 @@ export interface AudioEventHost {
   pickupFanfare(actionId: string): void;
 }
 
-/** Recorded infected voice cues (alert, hurt, death) are human performances: animals keep their own telegraphs. */
-const voicedInfected = new Set(humanInfected.map(d => d.id));
+const pitchByRole: Record<string, number> = {
+  crawler: .77, brute: .65, sprinter: 1.21, screamer: 1.53, bloated: .69, firefighter: .84,
+  riot: .9, hazmat: 1.08, armored: .72, butcher: .61, nurse: 1.35, alpha: .68, armoured: .68, thrower: .79, leaper: 1.14, lioness: 1.16,
+};
+const pitchByVariant: Record<string, number> = {
+  'inf.teen-skater': 1.24, 'inf.college-student': 1.16, 'inf.bbq-dad': .87,
+  'inf.suburban-mom': 1.18, 'inf.common-worker': .94, 'inf.dog-k9': .91,
+};
+export function infectedPitch(body: CueContext['entity']): number {
+  const role = body?.infected?.legLost ? 'crawler' : body?.infected?.alphaType ?? body?.archetype.split('.')[1] ?? '';
+  return isMega(body) ? .52 : (pitchByRole[role] ?? pitchByVariant[body?.infected?.variant ?? ''] ?? 1);
+}
 export const animalVoice = (archetype?: string): string | undefined => {
   const name = archetype?.replace(/^infected\./, '');
-  return name === 'lioness'
-    ? 'lion'
-    : name && ['lion', 'flamingo', 'zebra', 'gorilla', 'monkey', 'elephant'].includes(name)
-      ? name
-      : undefined;
+  return name === 'lioness' ? 'lion' : name && audioCues[`animal.${name}.idle`] ? name : undefined;
 };
 /** Maps the real producer events and lab events through the same ordered cue path. */
 export class AudioEventMapper {
+  // combat.hit arrives before the simulation assigns its flinch or fall.
+  private readonly reactions = new Map<number, number>();
+  private readonly throws = new Map<number, string>();
   private vehicleHitAt = -Infinity;
   private ambienceDuckUntil = 0;
   private readonly corgiWarnAt = new Map<string, number>();
@@ -89,11 +98,15 @@ export class AudioEventMapper {
   }
   /** A new level's events are bound: forget the previous level's rate-limit clocks. */
   beginLevel(): void {
+    this.throws.clear();
+    this.reactions.clear();
     this.corgiWarnAt.clear();
     this.vehicleHitAt = -Infinity;
   }
   /** Level change or teardown: the music policy starts over (a pending ambience duck still expires in `advance`). */
   reset(): void {
+    this.throws.clear();
+    this.reactions.clear();
     if (this.flameUntil) this.host.stopLoop(`flame:${this.flameSource}`);
     this.flameUntil = 0;
     this.external = null;
@@ -103,6 +116,15 @@ export class AudioEventMapper {
   }
   /** Per service update: the combat duck of the ambience bus lasts 0.5 s, then it recovers. */
   advance(): void {
+    for (const [id, tick] of this.reactions) {
+      const body = this.host.world.entities.get(id);
+      if (!body?.infected || body.health.current <= 0) continue;
+      const reaction = body.combat?.reaction;
+      const state = reaction?.started === tick && reaction.heavy ? 'down' :
+        (body.combat?.staggerUntil ?? 0) > tick ? 'stagger' : 'hurt';
+      this.host.play(`infected.${state}`, { position: body.transform, rate: infectedPitch(body) }, id);
+    }
+    this.reactions.clear();
     if (this.flameUntil && this.host.context.currentTime > this.flameUntil) {
       this.host.stopLoop(`flame:${this.flameSource}`);
       this.host.play('weapon.flame-stop', { position: this.host.world.entities.get(this.flameSource)?.transform }, this.flameSource);
@@ -132,6 +154,7 @@ export class AudioEventMapper {
     // The levels' own events and lines (each package answers only for its own).
     for (const audio of levelAudios()) if (audio.event?.(event, this.host, t)) return;
     if (this.host.alarm.onEvent(event, t)) return;
+    if (event.type === 'combat.exploded') this.throws.delete(event.attackId);
     const cue: CueContext = { t, source, entity, position };
     if (this.actorCue(event, cue)) return;
     if (this.actionCue(event, cue)) return;
@@ -198,15 +221,17 @@ export class AudioEventMapper {
                   : event.special === 'alpha.pounce'
                     ? 'mega.leap'
                     : 'mega.roar');
-        this.host.play(cue, { gain: 1, rate: megaCueRates[cue], priority: 150, dry: true }, source);
+        this.host.play(cue, { position, gain: 1, rate: megaCueRates[cue], priority: 150 }, source);
         return true;
       }
       const special = 'special' in event ? event.special : event.kind;
       const animal = animalVoice(entity?.archetype);
+      const priority = 'target' in event && event.target?.id === 1 ? 112 : 90;
+      const offscreen = position ? this.host.offscreen(position) : false;
       if (animal) {
         const caption = audioCues[telegraphCues[special] ?? telegraphCues[entity?.archetype ?? '']]?.caption;
         if (caption) this.host.caption(caption, position, 'duration' in event ? event.duration : undefined);
-        this.host.play(`animal.${animal}.tell`, { position, offscreen: position ? this.host.offscreen(position) : false }, source);
+        this.host.play(`animal.${animal}.tell`, { position, rate: infectedPitch(entity), priority, offscreen }, source);
         // The species voice carries the snort/hoot; these movement
         // cues add the hoofbeat or chest drum promised by the tell.
         if (special === 'zebra.stampede' || special === 'gorilla.roar')
@@ -214,7 +239,7 @@ export class AudioEventMapper {
         return true;
       }
       const id =
-        telegraphCues[special] ?? telegraphCues[entity?.archetype ?? ''] ?? telegraphCues[`infected.${special}`] ?? eventCues.telegraph;
+        telegraphCues[special] ?? telegraphCues[entity?.infected?.legLost ? 'infected.crawler' : entity?.archetype ?? ''] ?? telegraphCues[`infected.${special}`] ?? eventCues.telegraph;
       if ('duration' in event && (special === 'alpha.charge' || special === 'alpha.ground-slam'))
         this.host.caption(
           special === 'alpha.charge' ? 'Alpha charging: clear the marked path' : 'Alpha ground slam: leave the marked circle',
@@ -229,16 +254,32 @@ export class AudioEventMapper {
         'alpha.shield-bash': 'Alpha raising its arm: step back',
       };
       if (alphaCaption[special] && 'duration' in event) this.host.caption(alphaCaption[special], position, event.duration);
-      const animalTelegraph = /^(lion|flamingo|zebra|gorilla|monkey|elephant)\./.test(special);
-      this.host.play(id, { position, offscreen: animalTelegraph && position ? this.host.offscreen(position) : false }, source);
+      this.host.play(id, { position, priority, offscreen }, source);
       return true;
     }
     return false;
   }
   /** Noises, attack swings and footsteps. True when the event is handled. */
   private actionCue(event: GameEvent, { t, source, position }: CueContext): boolean {
+    if (event.type === 'combat.landed') {
+      const cue = this.throws.get(event.attackId);
+      this.throws.delete(event.attackId);
+      if (cue) this.host.play(cue, { position: event.position }, source);
+      return true;
+    }
+    if (event.type === 'combat.empty') {
+      const dry = `weapon.dry.${event.actionId.split('.').at(-1)}`;
+      this.host.play(audioCues[dry] ? dry : 'weapon.dry', { position: event.position }, source);
+      return true;
+    }
     if (event.type === 'noise') {
-      const sound = actionTraits(event.actionId)?.sound;
+      const def = actionTraits(event.actionId);
+      // A kill or fuse can emit a second hearing signal well after the original swing or toss.
+      if (def?.category === 'melee' || def?.category === 'throwable') {
+        if (source === 1) this.host.ring(event.position, event.radius);
+        return true;
+      }
+      const sound = def?.sound;
       if (sound?.flameLoop && source !== undefined) {
         if (!this.flameUntil) this.host.play('weapon.flame-ignite', { position: event.position }, source);
         this.flameSource = source;
@@ -264,7 +305,7 @@ export class AudioEventMapper {
         this.host.play('weapon.pump', { position: event.position, time: this.host.context.currentTime + sound.pumpAfterS }, source);
       if (event.kind === 'ranged' && !sound?.noRoomTail)
         this.host.play(
-          `tail.${zone.startsWith('interior') || zone === 'tunnel' ? 'interior' : zone === 'park' || zone === 'suburb-open' ? 'open' : 'street'}`,
+          `tail.${source === 1 && this.host.world.systems?.vehicles?.active != null ? 'cab' : zone.startsWith('interior') || zone === 'tunnel' ? 'interior' : zone === 'park' || zone === 'suburb-open' ? 'open' : 'street'}`,
           { position: event.position, ...(sound?.tailPriority !== undefined ? { priority: sound.tailPriority } : {}) },
           source,
         );
@@ -276,7 +317,9 @@ export class AudioEventMapper {
         this.attackUntil = t + 0.2;
         this.host.musicIntensity({ alerted: 0, danger: true });
       }
-      if (!['ranged', 'throwable'].includes(action(event.actionId).category))
+      const category = action(event.actionId).category;
+      if (category === 'throwable') this.throws.set(event.attackId, `weapon.impact.${event.actionId.split('.').at(-1)}.hard`);
+      if (category !== 'ranged')
         this.host.play(
           `action.${event.actionId}`,
           {
@@ -503,12 +546,11 @@ export class AudioEventMapper {
     if (event.type === 'combat.hit' || event.type === 'combat.kill') {
       const target = this.host.world.entities.get(event.targetId);
       const sound = actionTraits(event.actionId)?.sound;
-      const surfaceImpacts = !!sound?.surfaceImpacts;
-      if (event.type === 'combat.hit' && surfaceImpacts && sound?.impactCue && event.amount > 0 && event.damageType !== 'melee') {
-        const cue = sound?.impactCue;
-        if (target?.infected) this.host.play(`${cue}.infected`, { position: target.transform }, source);
-        else if (event.cause === 'prop' || target?.faction === 'environment')
-          this.host.play(`${cue}.hard`, { position: target?.transform ?? position }, source);
+      if (event.type === 'combat.hit' && event.amount > 0 && !event.blocked && !event.shieldGlance) {
+        const surface = target?.vehicle ? '.car' : target?.faction === 'environment' || event.cause === 'prop' ? '.hard' : '';
+        const impact = `weapon.impact.${event.actionId.split('.').at(-1)}${surface}`;
+        if (audioCues[impact])
+          this.host.play(impact, { position: event.position ?? target?.transform, gain: sound?.heavyMelee ? 1.15 : 1 }, source);
       }
       if (target?.faction === 'environment' || target?.vehicle) return true;
       if (event.type === 'combat.hit' && event.blocked) {
@@ -520,25 +562,15 @@ export class AudioEventMapper {
       const animal = animalVoice(target?.archetype);
       if (target?.infected && animal && (event.type === 'combat.kill' || (event.amount > 0 && target.health.current > 0)))
         this.host.play(`animal.${animal}.${event.type === 'combat.kill' ? 'death' : 'hurt'}`, { position: target.transform }, target.id);
-      if (target?.infected && voicedInfected.has(target.archetype)) {
-        if (event.type === 'combat.kill') this.host.play('infected.death', { position: target.transform }, target.id);
-        else if (event.amount > 0 && target.health.current > 0) this.host.play('infected.hurt', { position: target.transform }, target.id);
+      if (target?.infected && !animal) {
+        if (event.type === 'combat.kill') {
+          this.reactions.delete(target.id);
+          this.host.play('infected.death', { position: target.transform, rate: infectedPitch(target) }, target.id);
+        } else if (event.amount > 0 && target.health.current > 0) this.reactions.set(target.id, event.tick);
       }
       if (event.type === 'combat.hit' && event.amount > 0 && event.damageType === 'melee') {
-        const targetPosition = target?.transform ?? position;
-        this.host.play(sound?.meleeCue ?? 'flesh.fists', { position: targetPosition }, source);
-        // Layered hit: transient (flesh) + body of the weapon + low thump, each with its own variation.
-        const body = sound?.meleeBody ?? 'punch',
-          heavy = !!sound?.heavyMelee || event.amount >= 20;
-        this.host.play(`impact.body.${body}`, { position: targetPosition, gain: heavy ? 1 : 0.8 }, source);
-        this.host.play('impact.thump', { position: targetPosition, gain: heavy ? 1 : 0.6 }, source);
         this.host.graph.buses.ambience.gain.setTargetAtTime(0.7, this.host.context.currentTime, 0.02);
         this.ambienceDuckUntil = this.host.context.currentTime + 0.5;
-      }
-      if (event.type === 'combat.hit' && event.amount > 0 && event.damageType !== 'melee') {
-        const cue = sound?.impactCue;
-        if (cue && (!surfaceImpacts || !target?.infected) && audioCues[cue])
-          this.host.play(cue, { position: target?.transform ?? position }, source);
       }
     }
     if (event.type === 'infected.attack') {
@@ -547,7 +579,8 @@ export class AudioEventMapper {
         if (!entity?.infected?.specialAttack) this.host.play(`animal.${animal}.attack`, { position }, source);
         return true;
       }
-      // Close individual vocals are bounded by the horde manager; a landed melee attack adds only the bite.
+      if (entity?.infected && !['prop-throw', 'explode', 'scream'].includes(event.special))
+        this.host.play('infected.attack', { position, rate: infectedPitch(entity) }, source);
       if (event.amount > 0 && !['barricade', 'prop-throw', 'explode'].includes(event.special))
         this.host.play('infected.bite', { position: this.host.world.entities.get(event.targetId)?.transform ?? position }, source);
       return true;
@@ -556,6 +589,10 @@ export class AudioEventMapper {
   }
   /** Ally attacks, groans, alerts, objective starts and pickups. True when the event is handled. */
   private alertCue(event: GameEvent, { source }: CueContext): boolean {
+    if (event.type === 'ally.attack' && !event.from && event.role === 'firefighter') {
+      this.host.play('action.weapon.fire-axe', { position: this.host.world.entities.get(event.sourceId)?.transform }, source);
+      return true;
+    }
     if (event.type === 'ally.attack' && event.from) {
       // An armed officer, soldier or civilian (allied fighters v2/v3): a gunshot at the shooter, not a fist swing. The HMG and the door gun are
       // machine guns, the soldiers' rifles assault rifles; the tank's round has its own explosion beats.
@@ -571,26 +608,23 @@ export class AudioEventMapper {
               : event.weapon === 'hunting-rifle'
                 ? 'action.weapon.hunting-rifle'
                 : 'action.weapon.pistol',
-        { position: event.from, gain: machine ? 0.85 : 0.8 },
+        { position: event.from, gain: (machine ? 0.85 : 0.8) * (levelAudio(this.host.level())?.alliedFireGain ?? 1) },
         source,
       );
       return true;
     }
     if (event.type === 'infected.groan' || event.type === 'infected.recovered') {
       const body = this.host.world.entities.get(event.sourceId);
-      if (body && !isMega(body) && voicedInfected.has(body.archetype))
-        this.host.play(eventCues[event.type], { position: body.transform, gain: event.type === 'infected.groan' ? 0.7 : 1 }, body.id);
+      if (body?.infected && !animalVoice(body.archetype))
+        this.host.play(eventCues[event.type], { position: body.transform, rate: infectedPitch(body), gain: event.type === 'infected.groan' ? 0.7 : 1 }, body.id);
       return true;
     }
     if (event.type === 'ai.alerted') {
-      const animal = animalVoice(this.host.world.entities.get(event.targetId)?.archetype);
-      if (animal) {
-        this.host.play(`animal.${animal}.idle`, { position: event.position }, event.targetId);
-        return true;
-      }
-      // One shared anti-spam key: a gunshot that alerts a whole street yields a few snarls, not a wall.
-      if (voicedInfected.has(this.host.world.entities.get(event.targetId)?.archetype ?? ''))
-        this.host.play('infected.alert', { position: event.position });
+      const body = this.host.world.entities.get(event.targetId);
+      const animal = animalVoice(body?.archetype);
+      // One shared key per species keeps a street-wide alert bounded.
+      if (body?.infected)
+        this.host.play(animal ? `animal.${animal}.alert` : 'infected.alert', { position: body.transform, rate: infectedPitch(body) });
       return true;
     }
     if (event.type === 'objective.started' && event.id !== 'breakfast') {

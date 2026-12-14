@@ -1,6 +1,6 @@
 {
   "prop.hmg-nest": {
-    "source": "public/assets/models/prop.hmg-nest.glb",
+    "source": "assets/collision/prop.hmg-nest.glb",
     "hash": "975d5ba48fb195370fdd0a5dbbae93558eec3033aec70ee98de6da62b0dea419",
     "boxes": [
       { "min": [-0.0167, 0.18, 0.7088], "max": [0.6471, 0.285, 1.2314] },

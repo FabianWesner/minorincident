@@ -36,7 +36,8 @@ import { Matrix4 } from 'three';
 import { isAfter, nextLevel, type LevelId } from '../sim/level/level';
 import { isLevelId, levelPackage, levelPackageOf, nextLevelOf } from '../sim/level/levelRegistry';
 import type { TelemetrySink } from '../telemetry/sink';
-import { InputSystem } from '../input/InputSystem';
+import { playerInput, updateAim } from './playerInput';
+import type { InputSystem } from '../input/InputSystem';
 import { Clock, SIM_FRAME_BUDGET_MS } from '../core/Clock';
 import { Services } from '../core/Services';
 import { Ticker } from '../core/Ticker';
@@ -148,24 +149,12 @@ export class Game {
     this.clock = new Clock(__QA_HOOKS__ && params.get('test') === '1' ? 20 : 5, SIM_FRAME_BUDGET_MS);
     this.view = this.services.add(new GameView(this.world, this.quality.tier, __QA_HOOKS__ ? createViewQa(params) : null, levelViews));
     this.view.onMissionChange = () => {
-      // Begin/retry is a UI handoff. Its synchronous work is not elapsed play
-      // time, and the active ticker will render the changed scene next frame.
+      // Starting or retrying must not charge the UI handoff to elapsed play time.
       this.ticker.reset();
       if (this.world.systems.missions?.state.phase === 'playing') this.view.refreshMissionUI();
       else this.view.update(1);
     };
-    this.input = this.services.add(
-      new InputSystem(
-        this.view.renderer.domElement,
-        this.view.camera,
-        delta => {
-          this.telemetry?.zoom(delta);
-          this.view.view.zoom(delta);
-        },
-        () => this.view.view.azimuth,
-      ),
-    );
-    this.input.cursor.setHeightField((x, z) => this.world.systems.districts?.pavingHeight(x, z) ?? 0);
+    this.input = this.services.add(playerInput(this));
     this.audio = this.services.add(
       new AudioService(
         this.world,
@@ -849,7 +838,9 @@ export class Game {
     } else if (this.inspect?.enabled) this.world.clearInput();
     else if (player) {
       this.input.cursor.setGroundHeight(this.world.systems.districts?.groundHeight(player.x, player.z) ?? 0);
-      const frame = this.input.sample(player, 1 / 60, this.world.entities.iterate());
+      const dt = 1 / 60;
+      updateAim(this, dt);
+      const frame = this.input.sample(player, dt, this.world.entities.iterate());
       if (frame.pause && this.ui.enabled) {
         this.ui.pause();
         return;

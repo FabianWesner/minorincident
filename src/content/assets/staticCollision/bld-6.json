@@ -1,6 +1,6 @@
 {
   "bld.backdrop-houses": {
-    "source": "public/assets/models/bld.house-a.glb",
+    "source": "assets/collision/bld.house-a.glb",
     "hash": "eadf752e1cbef961122a9df35c5fdbfd1988a78ef4a0b1ffef5daa9c7424f36d",
     "boxes": [
       { "min": [2.7187, 0.18, -2.335], "max": [3.2587, 0.29, -0.825] },

@@ -1,0 +1,104 @@
+{
+  "id": "prop.cure-iso-tent",
+  "errors": [],
+  "triangles": 1396,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 72.0078125,
+  "dimensions": [
+    6.39148211479187,
+    3.069000005722046,
+    7.585999965667725
+  ],
+  "hash": "020ee8048d110e494ddf00b9db97832b95307267e6c47a81e96b8107d73dd5bc",
+  "runtime": {
+    "id": "prop.cure-iso-tent",
+    "errors": [],
+    "triangles": 1396,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 17.96484375,
+    "dimensions": [
+      6.391390760588058,
+      3.0689417873131912,
+      7.585999965667725
+    ],
+    "hash": "58db06bf573742e657a4514d00caad8a1ec3b9885ebe076fdcec57ee74b8a58d"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:annex",
+      "pivot": [
+        2.950000047683716,
+        1,
+        0
+      ]
+    },
+    {
+      "name": "col:body",
+      "pivot": [
+        0,
+        1.600000023841858,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.124000072479248,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

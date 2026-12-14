@@ -1,0 +1,64 @@
+{
+  "id": "prop.l10-field-stretcher",
+  "errors": [],
+  "triangles": 1288,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 82.87890625,
+  "dimensions": [
+    2.081820011138916,
+    1.690000057220459,
+    1.3668197393417358
+  ],
+  "hash": "5b13880f3a8afe374794b5d2f79feb1b8e90d161c490d5f720072013954ee531",
+  "runtime": {
+    "id": "prop.l10-field-stretcher",
+    "errors": [],
+    "triangles": 1288,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 13.97265625,
+    "dimensions": [
+      2.081820011138916,
+      1.6900055634112112,
+      1.3668078829197516
+    ],
+    "hash": "063fcfb63027e9297fbb6894d503a74b16cfc04ef618eb0a7db841197f25ab71"
+  },
+  "nodes": [
+    {
+      "name": "body-shell",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "id": "veh.interceptor",
+  "errors": [],
+  "triangles": 9708,
+  "materials": 8,
+  "drawCalls": 8,
+  "animatedDrawCalls": 0,
+  "fileKB": 695.13671875,
+  "dimensions": [
+    5.349499940872192,
+    2.486999988555908,
+    2.556044101715088
+  ],
+  "hash": "df71231a04207f928f1c7e55a5a5e0ec53d1651c1aee35b7dd2cd0b21d6a8956",
+  "runtime": {
+    "id": "veh.interceptor",
+    "errors": [],
+    "triangles": 9708,
+    "materials": 8,
+    "drawCalls": 8,
+    "animatedDrawCalls": 0,
+    "fileKB": 157.6015625,
+    "dimensions": [
+      5.349499940872192,
+      2.4869207617208193,
+      2.555979219162421
+    ],
+    "hash": "4f40b40d1b035459d32553a258bf24ef705379bbe3fc99bc4cb070fc19e7748b"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_policeBlue",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "driverSeat",
+      "pivot": [
+        0.0024999999441206455,
+        1.1019999980926514,
+        -0.4000000059604645
+      ]
+    },
+    {
+      "name": "exitL",
+      "pivot": [
+        0.05249999836087227,
+        0.052000001072883606,
+        -1.4199999570846558
+      ]
+    },
+    {
+      "name": "exitR",
+      "pivot": [
+        0.05249999836087227,
+        0.052000001072883606,
+        1.4199999570846558
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        2.677000045776367,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

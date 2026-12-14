@@ -10,7 +10,7 @@ export class RayCursor {
   private readonly elevated = new Plane(new Vector3(0, 1, 0), 0);
   readonly point = new Vector3();
   constructor(
-    private readonly camera: Camera,
+    private readonly camera: Camera | (() => Camera),
     private readonly element: HTMLElement,
   ) {}
   /** Fixed floor in flat scenes; lower-bound hint for height-field queries. */
@@ -26,8 +26,9 @@ export class RayCursor {
     const rect = this.element.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
     this.ndc.set(((x - rect.left) / rect.width) * 2 - 1, 1 - ((y - rect.top) / rect.height) * 2);
-    this.camera.updateMatrixWorld();
-    this.raycaster.setFromCamera(this.ndc, this.camera);
+    const camera = typeof this.camera === 'function' ? this.camera() : this.camera;
+    camera.updateMatrixWorld();
+    this.raycaster.setFromCamera(this.ndc, camera);
     const ray = this.raycaster.ray;
     if (height !== undefined) {
       this.elevated.constant = -height;

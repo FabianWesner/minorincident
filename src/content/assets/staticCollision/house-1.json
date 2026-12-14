@@ -26,7 +26,7 @@
     ]
   },
   "house.garage.half": {
-    "source": "public/assets/models/house.garage.half.glb",
+    "source": "assets/collision/house.garage.half.glb",
     "hash": "2b75049234b89863deb3752421b79eedddbe5a76eeb07e42f7a40acec3d2c42d",
     "boxes": [
       { "min": [0.2264, 0.18, 1.0445], "max": [0.5058, 1.65, 1.2243] },
@@ -44,7 +44,7 @@
     ]
   },
   "house.garage.open": {
-    "source": "public/assets/models/house.garage.open.glb",
+    "source": "assets/collision/house.garage.open.glb",
     "hash": "adb8d51568571de47f28fcec85ae82c3c7fb22177c26f77d6dd1af9b53cf10ef",
     "boxes": [
       { "min": [0.2264, 0.18, 1.0445], "max": [0.5058, 1.65, 1.2243] },

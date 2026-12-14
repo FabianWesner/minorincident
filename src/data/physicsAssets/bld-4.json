@@ -16,7 +16,7 @@
       { "min": [-4.4, 6.09, -0.4099998474121094], "max": [4.4, 6.41, 12.09000015258789] },
       { "min": [-4.4, 6.09, -12.09000015258789], "max": [4.4, 6.41, 0.4099998474121094] }
     ],
-    "source": "public/assets/models/bld.apartment-block-a.glb",
+    "source": "assets/collision/bld.apartment-block-a.glb",
     "hash": "a871ddb2ca85cdc2673efb359fcc598572d8c832da9ea1edd6446af19b1c268e"
   },
   "bld.apartment-block-b": {
@@ -36,7 +36,7 @@
       { "min": [-4.4, 7.4900000953674315, -1.8099998474121097], "max": [4.4, 7.810000095367432, 13.490000152587891] },
       { "min": [-4.4, 7.4900000953674315, -13.490000152587891], "max": [4.4, 7.810000095367432, 1.8099998474121097] }
     ],
-    "source": "public/assets/models/bld.apartment-block-b.glb",
+    "source": "assets/collision/bld.apartment-block-b.glb",
     "hash": "e109ada9775baa2652974b5869a27753d1c875645f32b0744b3cbf16e9eb2022"
   },
   "bld.town-hall": {
@@ -56,7 +56,7 @@
       { "min": [-4.8, 3.689999904632568, 3.6899999618530273], "max": [4.8, 4.0099999046325685, 11.389999961853027] },
       { "min": [-4.8, 3.689999904632568, -11.389999961853027], "max": [4.8, 4.0099999046325685, -3.6899999618530273] }
     ],
-    "source": "public/assets/models/bld.town-hall.glb",
+    "source": "assets/collision/bld.town-hall.glb",
     "hash": "ba64f57c861e135af8327b7c7414f26c16e4ffe1e5b2abc85a6bd247cd680ea8"
   },
   "bld.church": {
@@ -76,7 +76,7 @@
       { "min": [-7.8, 2.59, 2.0900001525878906], "max": [7.8, 2.91, 7.590000152587891] },
       { "min": [-7.8, 2.59, -7.590000152587891], "max": [7.8, 2.91, -2.0900001525878906] }
     ],
-    "source": "public/assets/models/bld.church.glb",
+    "source": "assets/collision/bld.church.physics.glb",
     "hash": "3a012c6a4ff4dcc3510c48b26326fd2a9a938978d064fe92df00d6c846cfaac6"
   }
 }

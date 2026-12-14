@@ -10,7 +10,7 @@
     "flammable": false,
     "sounds": "prop.metal-heavy",
     "boxes": [{ "min": [-4.6, 0.2749999761581421, -1.525], "max": [4.6, 2.774999976158142, 1.525] }],
-    "source": "public/assets/models/veh.evac-bus.glb",
+    "source": "assets/collision/veh.evac-bus.physics.glb",
     "hash": "ff61f315f5ecbb9ef439b39d5cee671719899c8e6d5bbf5d93431b27c27dc2cf"
   }
 }

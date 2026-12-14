@@ -240,7 +240,7 @@ export class CrowdGunAim {
   /** Small hand props (cup, phone): the right elbow is bent, the hand rests at chest height in front of the body (`sip` 0) and a
    * cup-sized offset raises it to the mouth (`sip` 1). Offsets are in torso axes (+X forward, +Y up, +Z the figure's right) and
    * measured in arm lengths, so every body size gets the same pose. `socket` is the prop's offset from the hand (cup centre). */
-  hold(pose: Float32Array, sip = 0, socket: [number, number, number] = [0, 0, 0]): void {
+  hold(pose: Float32Array, sip = 0, socket: [number, number, number] = [0, 0, 0], sipGrip?: Vector3): void {
     this.load(pose);
     this.root.updateMatrixWorld(true);
     const torso = this.nodes[this.parts.indexOf('torso')],
@@ -250,7 +250,7 @@ export class CrowdGunAim {
     torso.getWorldQuaternion(this.frameQ);
     upper.getWorldPosition(this.shoulder);
     const chest = new Vector3(0.55 * length, -0.12 * length, -0.14 * length - socket[2] * 0.6);
-    const mouth = head
+    const mouth = sipGrip ?? head
       .getWorldPosition(new Vector3())
       .add(new Vector3(0.12, -0.05, 0).applyQuaternion(this.frameQ))
       .sub(new Vector3(socket[0] + 0.04, socket[1] + 0.02, socket[2]).applyQuaternion(this.frameQ));

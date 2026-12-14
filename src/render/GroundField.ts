@@ -1,4 +1,5 @@
-import { type BufferAttribute, type InterleavedBufferAttribute, type Mesh } from 'three/webgpu';
+import type { SurfaceStep } from '../presentation/levelViewConfig';
+import { type Box3, type BufferAttribute, type InterleavedBufferAttribute, type Mesh } from 'three/webgpu';
 
 const CELL = 2;
 /**
@@ -124,6 +125,17 @@ export class GroundField {
   private static key(x: number, z: number): number {
     return (x + 32768) * 65536 + (z + 32768);
   }
+  /** Conservative height for an entire footprint, including sloping
+   * faces and the same edge tolerance used by the point query. */
+  upperBound({ min, max }: Box3): number {
+    let peak = -Infinity;
+    for (let z = Math.floor(min.z / CELL); z <= Math.floor(max.z / CELL); z++)
+      for (let x = Math.floor(min.x / CELL); x <= Math.floor(max.x / CELL); x++) {
+        const ids = this.cells.get(GroundField.key(x, z));
+        if (ids) for (const id of ids) peak = Math.max(peak, this.tris[id * 15 + 10]);
+      }
+    return peak;
+  }
   /** Highest drawn ground point at (x, z), or null where the district draws none of its own (off-slice backdrop). */
   height(x: number, z: number, ceiling = Infinity): number | null {
     const key = GroundField.key(Math.floor(x / CELL), Math.floor(z / CELL)),
@@ -175,4 +187,30 @@ export class GroundField {
     }
     return best;
   }
+}
+
+export type StreetHeight = ((x: number, z: number) => number | null) & { steps?: readonly SurfaceStep[] };
+
+/** Include raised district supports over the grass that extends under buildings. */
+export function walkingSurface(
+  drawn: StreetHeight,
+  support: (x: number, z: number) => number,
+  steps?: readonly SurfaceStep[],
+): StreetHeight {
+  const height: StreetHeight = (x, z) => {
+    const top = support(x, z);
+    const street = drawn(x, z);
+    return top > 0 && (street === null || top > street) ? top : street;
+  };
+  height.steps = steps;
+  return height;
+}
+
+export function stepAt(street: StreetHeight | undefined, x: number, z: number) {
+  return street?.steps?.find(step => Math.abs(x - step.x) < step.halfWidth && z > step.landingZ && z < step.apronEndZ);
+}
+
+export function lowerTread(street: StreetHeight | undefined, x: number, z: number) {
+  const step = stepAt(street, x, z);
+  return step && z >= step.edgeZ ? step : undefined;
 }

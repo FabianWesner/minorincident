@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import '../../src/levels/audio';
-import { audioCategories, audioCues, categoryDuration } from '../../src/data/audioCues';
+import { proceduralBanks, audioCategories, audioCues, categoryDuration } from '../../src/data/audioCues';
 import { levelAudioSynthesis, levelAudios } from '../../src/audio/levelAudio';
 import { synthesize, wave } from '../../src/audio/synthesis';
 import imports from '../../assets/audio/imports.json' with { type: 'json' };
@@ -26,7 +26,7 @@ const licenses = [
   '# Audio sources and licenses',
   '',
   'Built with `npx tsx tools/audio/build.ts`; source recipes: `assets/audio/imports.json`.',
-  'CC-BY recordings remain under their own license. Edits: excerpts, EQ, fades, loudness normalization, Opus/AAC encoding. Animal voices also use pitch shifting, distortion, echo and a wet layer.',
+  'CC-BY recordings remain under their own license. Edits: excerpts, EQ, fades, loudness normalization, Opus/AAC encoding.',
   'Residual synthesized system cues: Minor Incident contributors, self-made (MIT), `src/audio/synthesis.ts`.',
   'No Bruno SFX or John Murphy recordings/samples are used.',
   '',
@@ -208,6 +208,7 @@ function notice(sourceIds: string[]): string {
 }
 try {
   for (const category of audioCategories) {
+    if (proceduralBanks.has(category)) continue; // Generated in AudioRegistry for the native graph.
     if (selected.has(category)) {
       const samples = new Float32Array(Math.ceil(categoryDuration(category) * rate));
       for (const cue of Object.values(audioCues)) {
@@ -225,14 +226,7 @@ try {
           mkdirSync(process.env.AUDIO_PCM_DIR, { recursive: true });
           writeFileSync(join(process.env.AUDIO_PCM_DIR, `${cue.id}.f32le`), Buffer.from(body.buffer, body.byteOffset, body.byteLength));
         }
-        if (category === 'animal-voices') {
-          const wet = recording(
-            { source: 'zsp-16', start: 0, filter: 'asetrate=32000,aresample=48000,lowpass=f=800', level: -24 },
-            cue.duration,
-          );
-          const mixed = Float32Array.from(body, (value, i) => value + wet[i] * 0.22);
-          samples.set(capPeak(mixed, 0.6), Math.round(cue.offset * rate));
-        } else samples.set(body, Math.round(cue.offset * rate));
+        samples.set(body, Math.round(cue.offset * rate));
       }
       if (!category.startsWith('music')) capPeak(samples, 0.6); // sprite ceiling: about -4.4 dBFS before Opus/AAC overshoot, so every file stays under -1 dBTP
       // Streamed stereo score is 96k. Compact mono sprites keep both codecs below 4MB.
@@ -248,7 +242,6 @@ try {
           const recipe = (imports.cues as Record<string, Recipe>)[c.id];
           return recipe ? [recipe.source] : (fanfareLayers[c.id] ?? []).map(layer => layer.source);
         });
-      if (category === 'animal-voices') ids.push('zsp-16');
       licenses.push(
         `| ${file} | ${ids.length ? 'CC0 / CC-BY / self-made (MIT); see segment map' : 'self-made (MIT)'} | ${synthesisByCategory.has(category) ? `Minor Incident contributors; ${synthesisByCategory.get(category)!.sourcePath}` : notice(ids)} | ${hash(`${output}/${file}`)} |`,
       );

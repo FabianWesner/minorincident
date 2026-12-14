@@ -1,0 +1,88 @@
+{
+  "id": "prop.cycle-stand",
+  "errors": [],
+  "triangles": 4092,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 303.94140625,
+  "dimensions": [
+    1.2395679950714111,
+    1.0358459949493408,
+    2.4000000953674316
+  ],
+  "hash": "0ffd0a553a5088a191165e2cd336fa5c1ea26f84fc94d36cc6c4c824270815b0",
+  "runtime": {
+    "id": "prop.cycle-stand",
+    "errors": [],
+    "triangles": 4092,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 75.3203125,
+    "dimensions": [
+      1.2395886597490893,
+      1.0358226675828188,
+      2.4000000953674316
+    ],
+    "hash": "46fcde30905b64f30bd469f578212a9ce1496cca35cf5814fecdbfac3e4d6fec"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.6197839975357056,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -162,7 +162,7 @@ export function cornMaterial(materials: Materials) {
   // Retain the authored straw/ochre/soil RGB and root gradients. Interpolating swatch
   // indices across a curved leaf would sample unrelated palette colours between them.
   const ground = positionLocal.y.lessThan(0.12);
-  const material = materials.shaded(attribute('color', 'vec3'), undefined, ground.select(1, 1));
+  const material = materials.shaded(attribute('color', 'vec3'), undefined, { opacity: ground.select(1, 1) });
   const placement = mat4(
     attribute('_placement0', 'vec4'),
     attribute('_placement1', 'vec4'),

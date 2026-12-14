@@ -1,3 +1,4 @@
+import { streetMap } from './minimapSurface';
 import type { LevelHudWidget, LevelViewRegistry, LevelWorldCue, LevelMapRegion } from '../render/levelView';
 import { survivorCuePosition } from './hud/survivorCuePosition';
 import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
@@ -28,7 +29,6 @@ const text: typeof domText = (element, value) => domText(element, devicePrompt(v
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 export class Hud {
   private prepared = false;
-  private preparedImages: HTMLImageElement[] = [];
   readonly root = node('div', 'hud');
   readonly onboarding: Onboarding;
   private readonly portrait = node('div', 'survivor-portrait');
@@ -53,6 +53,7 @@ export class Hud {
   /** E23: the direction of the sign of life the courier just heard (4 s), and the survivors counter beside the objective. */
   private readonly cuePin = this.pin('cue', '♪');
   private readonly survivorVitals = node('div', 'survivor-vitals');
+  private streetSurface?: ReturnType<typeof streetMap>;
   private mapRegion: LevelMapRegion | undefined;
   private mapMarkers: ReadonlyMap<number, string> | undefined;
   private worldCue: LevelWorldCue | undefined;
@@ -104,7 +105,10 @@ export class Hud {
   private loadedScenario: string | null = null;
   private readonly weapons: HudWeapons;
   private readonly vehicleIndicators: HudVehicleIndicators;
-  constructor(private readonly game: Game, private readonly levelViews: LevelViewRegistry = {}) {
+  constructor(
+    private readonly game: Game,
+    private readonly levelViews: LevelViewRegistry = {},
+  ) {
     this.weapons = new HudWeapons(game, this.root);
     this.vehicleIndicators = new HudVehicleIndicators(game, {
       durability: this.durability,
@@ -162,8 +166,7 @@ export class Hud {
     this.civilianBark.style.cssText = 'position:absolute;pointer-events:none';
     this.civilianBark.hidden = true;
     this.root.append(this.civilianBark);
-    this.vehicleHint.style.cssText =
-      'position:absolute;left:50%;bottom:118px;transform:translateX(-50%);padding:7px 14px;border-radius:10px;background:#171b20d8;color:#ffd083;font:700 15px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap';
+    this.vehicleHint.className = 'hud-vehicle-hint';
     this.vehicleHint.hidden = true;
     this.root.append(this.vehicleHint);
     this.checkpointToast.style.cssText =
@@ -221,7 +224,6 @@ export class Hud {
     companion.className = 'hud-companion hud-panel';
     const face = node('div', 'corgi-portrait');
     face.className = 'hud-portrait';
-    face.style.backgroundImage = 'url(/assets/ui/portrait-corgi.png)';
     companion.append(face, this.companion);
     this.root.append(this.survivorVitals);
     return { vitals, companion };
@@ -311,9 +313,13 @@ export class Hud {
     this.root.querySelector('.hud-navigation')!.append(this.tracker);
     document.querySelector('#game')!.append(this.root);
   }
-  initCompact(): void { document.querySelector('#game')!.append(this.tracker); }
+  initCompact(): void {
+    document.querySelector('#game')!.append(this.tracker);
+  }
   updateCompact(): void {
-    const world = this.game.world, player = world.entities.get(1), mission = world.systems.missions;
+    const world = this.game.world,
+      player = world.entities.get(1),
+      mission = world.systems.missions;
     if (!player || !mission || !['playing', 'cinematic'].includes(mission.state.phase) || storyHidesHud(world)) {
       this.tracker.hidden = true;
       return;
@@ -328,13 +334,14 @@ export class Hud {
     for (const stop of this.stops) stop();
     this.stops.length = 0;
     this.levelWidget?.dispose();
+    this.streetSurface?.dispose();
+    this.streetSurface = undefined;
     this.levelWidget = undefined;
     this.widgetLevel = undefined;
     this.suppressedBark = undefined;
     this.onboarding.clear();
     this.detail.close();
     this.prepared = false;
-    this.preparedImages = [];
     this.root.hidden = true;
     text(this.trackerText, '');
     text(this.survivorText, '');
@@ -347,14 +354,8 @@ export class Hud {
     if (!this.game.world.entities.get(1)) return;
     this.prepared = true;
     this.update(true);
-    const variant = this.game.world.entities.get(1)!.survivor?.variant === 'male' ? 'm' : 'f';
-    this.preparedImages = [`/assets/ui/portrait-survivor-${variant}.png`, '/assets/ui/portrait-corgi.png'].map(url => {
-      const image = new Image();
-      image.src = url;
-      return image;
-    });
     await Promise.all(
-      [...this.preparedImages, ...this.root.querySelectorAll<HTMLImageElement>('img[src]')].map(image => image.decode().catch(() => {})),
+      [...this.root.querySelectorAll<HTMLImageElement>('img[src]')].map(image => image.decode().catch(() => {})),
     );
     await document.fonts.ready;
     this.onboarding.prepare(this.game.input.scheme);
@@ -372,14 +373,7 @@ export class Hud {
     if (!this.loadedScenario) return;
     this.onboarding.reset();
     this.ensureLevelWidget();
-    for (const type of [
-      'combat.hit',
-      'combat.empty',
-      'corgi.sound',
-      'civilian.bark',
-      'ally.callout',
-      'pickup.collected',
-    ] as const)
+    for (const type of ['combat.hit', 'combat.empty', 'corgi.sound', 'civilian.bark', 'ally.callout', 'pickup.collected'] as const)
       this.stops.push(this.game.world.events.on(type, this.event, 20));
   }
   private readonly event = (event: GameEvent): void => {
@@ -496,8 +490,6 @@ export class Hud {
     const gun = this.vehicleIndicators.updateMinigunHeat(world);
     this.vehicleIndicators.updateVehicleHint(world, gun);
     attribute(this.portrait, 'data-variant', player.survivor?.variant ?? 'female');
-    const portrait = `url("/assets/ui/portrait-survivor-${player.survivor?.variant === 'male' ? 'm' : 'f'}.png")`;
-    style(this.portrait, 'background-image', portrait);
     style(this.vignette, 'opacity', String(clamp((0.3 - hp) / 0.3)));
     const px = player.transform.x,
       pz = player.transform.z;
@@ -524,6 +516,11 @@ export class Hud {
       discoveryCount = 0;
     const px = player.transform.x,
       pz = player.transform.z;
+    const district = world.systems.districts?.districts[0];
+    if (district && world.systems.districts?.districts.length === 1 && !this.mapRegion) {
+      this.streetSurface ??= streetMap(district.layout, this.map);
+      this.streetSurface.move(px - district.origin[0], pz - district.origin[1]);
+    }
     const arenaZone = this.mapRegion?.bounds;
     setHidden(this.arenaBoundary, !arenaZone);
     if (arenaZone) {
@@ -603,7 +600,8 @@ export class Hud {
     setHidden(this.tracker, !objective);
     if (!objective) text(this.trackerText, '');
     const distance = this.objectiveDistance !== undefined ? this.objectiveDistance : view.distance;
-    if (objective) text(this.trackerText, `${this.objectiveText ?? view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
+    if (objective)
+      text(this.trackerText, `${this.objectiveText ?? view.text}${distance !== null ? ` · ${Math.round(distance)}\u00a0m` : ''}`);
     this.widgetTracker = { base: this.trackerText.textContent ?? '', ring: null, progress: 0 };
     // Explain standing interactions in their ring; optional objectives remain visible alongside the main task.
     if (objective && mission) {
@@ -649,37 +647,66 @@ export class Hud {
       attribute(this.interaction, 'data-progress', '0');
     }
   }
-  presentObjectiveText(value: string): void { this.objectiveText = value; }
-  presentObjectiveDistance(value: number | null): void { this.objectiveDistance = value; }
-  hideObjectiveTracker(): void { this.tracker.hidden = this.map.hidden = true; }
+  presentObjectiveText(value: string): void {
+    this.objectiveText = value;
+  }
+  presentObjectiveDistance(value: number | null): void {
+    this.objectiveDistance = value;
+  }
+  hideObjectiveTracker(): void {
+    this.tracker.hidden = this.map.hidden = true;
+  }
   /** Install the active level's HUD widget before it receives events or updates. */
   private ensureLevelWidget(): void {
     const level = this.game.world.level?.id;
     if (level !== this.widgetLevel) {
       this.levelWidget?.dispose();
+      this.streetSurface?.dispose();
+      this.streetSurface = undefined;
       this.widgetLevel = level;
-      this.levelWidget = level ? this.levelViews[level]?.hudWidget?.(this.game.world, {
-        interact: () => this.game.input.interactOnce(),
-        suppressBark: event => { this.suppressedBark = event; },
-        showToast: (message, untilTick) => {
-          text(this.checkpointToast, message);
-          this.checkpointToastUntil = untilTick;
-          this.checkpointToast.hidden = false;
-        },
-        homePin: this.homePin,
-        weaponPanel: this.weapons.weapon.root,
-        onboarding: this.onboarding,
-        presentWorldCue: cue => { this.worldCue = cue; },
-        presentInteractionHint: hint => { this.interactionHint = hint; },
-        presentVehicle: entity => { this.presentedVehicle = entity; },
-        presentVehicleHint: action => this.vehicleIndicators.presentVehicleHint(action),
-        presentMapRegion: region => { this.mapRegion = region; },
-        presentMapMarkers: markers => { this.mapMarkers = markers; },
-        presentCompletedObjective: value => { this.tracker.hidden = false; text(this.trackerText, `✓ ${value}`); },
-        presentObjectiveDistance: distance => { this.objectiveDistance = distance; },
-        presentObjectiveText: value => { this.objectiveText = value; },
-        tracker: () => ({ element: this.trackerText, ...this.widgetTracker }),
-      }) : undefined;
+      this.levelWidget = level
+        ? this.levelViews[level]?.hudWidget?.(this.game.world, {
+            interact: () => this.game.input.interactOnce(),
+            suppressBark: event => {
+              this.suppressedBark = event;
+            },
+            showToast: (message, untilTick) => {
+              text(this.checkpointToast, message);
+              this.checkpointToastUntil = untilTick;
+              this.checkpointToast.hidden = false;
+            },
+            homePin: this.homePin,
+            weaponPanel: this.weapons.weapon.root,
+            onboarding: this.onboarding,
+            presentWorldCue: cue => {
+              this.worldCue = cue;
+            },
+            presentInteractionHint: hint => {
+              this.interactionHint = hint;
+            },
+            presentVehicle: entity => {
+              this.presentedVehicle = entity;
+            },
+            presentVehicleHint: action => this.vehicleIndicators.presentVehicleHint(action),
+            presentMapRegion: region => {
+              this.mapRegion = region;
+            },
+            presentMapMarkers: markers => {
+              this.mapMarkers = markers;
+            },
+            presentCompletedObjective: value => {
+              this.tracker.hidden = false;
+              text(this.trackerText, `✓ ${value}`);
+            },
+            presentObjectiveDistance: distance => {
+              this.objectiveDistance = distance;
+            },
+            presentObjectiveText: value => {
+              this.objectiveText = value;
+            },
+            tracker: () => ({ element: this.trackerText, ...this.widgetTracker }),
+          })
+        : undefined;
       if (this.levelWidget) this.survivorVitals.append(this.levelWidget.root);
     }
   }
@@ -773,7 +800,10 @@ export class Hud {
     const ping = this.worldCue;
     const alarm = warning && tick < warning.until ? warning : undefined;
     const source = alarm && 'id' in alarm ? this.game.world.entities.get(alarm.id) : undefined;
-    const fromPing = !!ping?.cue && tick < ping.cue.until && Math.hypot(ping.cue.x - px, ping.cue.z - pz) <= ping.rangeM &&
+    const fromPing =
+      !!ping?.cue &&
+      tick < ping.cue.until &&
+      Math.hypot(ping.cue.x - px, ping.cue.z - pz) <= ping.rangeM &&
       (!alarm || (ping.priority ?? 0) > 1);
     const cue = fromPing ? ping!.cue : alarm && source && !source.hidden ? { ...alarm, ...source.transform } : alarm;
     attribute(this.survivorCue, 'data-alarm', String(!!alarm));
@@ -881,6 +911,8 @@ export class Hud {
   dispose(): void {
     this.clear();
     this.levelWidget?.dispose();
+    this.streetSurface?.dispose();
+    this.streetSurface = undefined;
     this.onboarding.dispose();
     this.root.remove();
   }

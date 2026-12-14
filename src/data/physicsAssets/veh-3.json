@@ -9,7 +9,7 @@
     "kickable": false,
     "flammable": true,
     "boxes": [{ "min": [-3.3299999993294476, 0.5299999713897705, -1.775], "max": [3.270000000670552, 3.0299999713897705, 1.775] }],
-    "source": "public/assets/models/veh.military-truck.glb",
+    "source": "assets/collision/veh.military-truck.glb",
     "hash": "806aeb2ec7dc06694f74b4466894f1d46f230712985bb61954bb45e5defc3f4d"
   },
   "veh.box-truck": {
@@ -26,7 +26,7 @@
       { "min": [-3.199999988079071, 1.4399999141693116, -1.305], "max": [1.300000011920929, 3.7399999141693114, 1.305] },
       { "min": [-3.3000000014901163, 0.06499999523162847, -1.09], "max": [3.099999998509884, 1.1949999952316284, 1.09] }
     ],
-    "source": "public/assets/models/veh.box-truck.glb",
+    "source": "assets/collision/veh.box-truck.physics.glb",
     "hash": "c1d6939071bb092117f678ab14c8f8150f86129a389b0a2e51e01465d42faf28"
   },
   "veh.semi-trailer": {
@@ -44,7 +44,7 @@
       { "min": [6.024999904632568, 1.05, -1.05], "max": [8.174999904632568, 2.45, 1.05] },
       { "min": [-8.399999952316284, 1.7799999713897705, -1.525], "max": [2.8000000476837155, 4.2799999713897705, 1.525] }
     ],
-    "source": "public/assets/models/veh.semi-trailer.glb",
+    "source": "assets/collision/veh.semi-trailer.physics.glb",
     "hash": "f7546a6613c938bc956f74d6f1873b50f5e7be6f962af798c6539c74fd87a9d4"
   },
   "veh.helicopter": {
@@ -75,7 +75,7 @@
       { "min": [-11.784000492095947, 0.9299999999999999, -2.05], "max": [-1.0840004920959476, 4.07, 2.05] },
       { "min": [-0.48400020599365234, 0.9299999999999999, -2.1], "max": [12.015999794006348, 4.07, 2.1] }
     ],
-    "source": "public/assets/models/veh.train-freight.glb",
+    "source": "assets/collision/veh.train-freight.physics.glb",
     "hash": "c8d0e10bb68d07295241d2821b5ae07d26c25d29fb77a56de3d55bcfccf301cc"
   }
 }

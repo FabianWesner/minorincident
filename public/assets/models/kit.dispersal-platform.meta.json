@@ -1,31 +1,31 @@
 {
   "id": "kit.dispersal-platform",
   "errors": [],
-  "triangles": 880,
+  "triangles": 900,
   "materials": 1,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 62.1171875,
+  "fileKB": 62.68359375,
   "dimensions": [
-    12.303123474121094,
-    4.164999961853027,
-    4.400000095367432
+    12.247499465942383,
+    4.131999969482422,
+    4.410999774932861
   ],
-  "hash": "e248668d920710eb6abe20b77ab17680114bd86fe47b1a1b0f407f1833c57dbe",
+  "hash": "597dce5f5227b2df24b2a87ecc96d39d63fb459b7d8b2c40a00ecfdc51fbac7f",
   "runtime": {
     "id": "kit.dispersal-platform",
     "errors": [],
-    "triangles": 880,
+    "triangles": 900,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 15.15234375,
+    "fileKB": 15.578125,
     "dimensions": [
-      12.303123474121094,
-      4.165121881723238,
-      4.4001679736693955
+      12.247499465942383,
+      4.13208736216294,
+      4.41092383183038
     ],
-    "hash": "a331e00a7169493693449d4c12af42ecde19171b349ee450b2efd9678373261d"
+    "hash": "ad8baebb7372e28ed3d27ab621cd766caaf6538095bccd572d3265732c341fe8"
   },
   "nodes": [
     {

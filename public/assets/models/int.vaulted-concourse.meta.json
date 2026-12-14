@@ -1,0 +1,216 @@
+{
+  "id": "int.vaulted-concourse",
+  "errors": [],
+  "triangles": 24114,
+  "materials": 5,
+  "drawCalls": 8,
+  "animatedDrawCalls": 2,
+  "fileKB": 1885.11328125,
+  "dimensions": [
+    60.016000747680664,
+    5.75,
+    36.00450038909912
+  ],
+  "hash": "428448addd0e572b62dda73a21a75b58471543e1e3e383133309ea33c93a79fa",
+  "runtime": {
+    "id": "int.vaulted-concourse",
+    "errors": [],
+    "triangles": 24114,
+    "materials": 5,
+    "drawCalls": 8,
+    "animatedDrawCalls": 2,
+    "fileKB": 407.41796875,
+    "dimensions": [
+      60.016000747680664,
+      5.749388907955247,
+      36.00373933216831
+    ],
+    "hash": "d9a5de51ebaf599bd2f644cf660a0e484b4b5a50350cfc7d4874851534ef81a5"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_sidewalk",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "concoursePlatformSocket",
+      "pivot": [
+        0,
+        0.6000000238418579,
+        10
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        30.016000747680664,
+        0,
+        7.997250080108643
+      ]
+    },
+    {
+      "name": "interior",
+      "pivot": [
+        0,
+        0.6000000238418579,
+        0
+      ]
+    },
+    {
+      "name": "maintenanceDoorA_pal_navy",
+      "pivot": [
+        -11.100000381469727,
+        0.6000000238418579,
+        -9.670000076293945
+      ]
+    },
+    {
+      "name": "maintenanceDoorA",
+      "pivot": [
+        -11.100000381469727,
+        0.6000000238418579,
+        -9.670000076293945
+      ]
+    },
+    {
+      "name": "maintenanceDoorASocket",
+      "pivot": [
+        -10,
+        0.6000000238418579,
+        -10
+      ]
+    },
+    {
+      "name": "maintenanceDoorB_pal_navy",
+      "pivot": [
+        8.899999618530273,
+        0.6000000238418579,
+        -9.670000076293945
+      ]
+    },
+    {
+      "name": "maintenanceDoorB",
+      "pivot": [
+        8.899999618530273,
+        0.6000000238418579,
+        -9.670000076293945
+      ]
+    },
+    {
+      "name": "maintenanceDoorBSocket",
+      "pivot": [
+        10,
+        0.6000000238418579,
+        -10
+      ]
+    },
+    {
+      "name": "roof_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "sealedStreetStairSocket",
+      "pivot": [
+        6,
+        4.400000095367432,
+        -8.5
+      ]
+    },
+    {
+      "name": "shelterCampSocket",
+      "pivot": [
+        0,
+        0.6000000238418579,
+        -1
+      ]
+    },
+    {
+      "name": "stairsArrivalSocket",
+      "pivot": [
+        6,
+        0.6000000238418579,
+        -2
+      ]
+    },
+    {
+      "name": "tunnelEndSocket",
+      "pivot": [
+        30,
+        0.6000000238418579,
+        23
+      ]
+    },
+    {
+      "name": "tunnelStartSocket",
+      "pivot": [
+        -30,
+        0.6000000238418579,
+        23
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

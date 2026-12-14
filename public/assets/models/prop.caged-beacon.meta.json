@@ -1,0 +1,104 @@
+{
+  "id": "prop.caged-beacon",
+  "errors": [],
+  "triangles": 516,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 39.51953125,
+  "dimensions": [
+    0.2914999946951866,
+    0.7200000286102295,
+    0.3799999952316284
+  ],
+  "hash": "d39ab68eae6b61a50f280be71d4fdc9a8e6fbc555251078386c06533a7b82a08",
+  "runtime": {
+    "id": "prop.caged-beacon",
+    "errors": [],
+    "triangles": 516,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 12.62109375,
+    "dimensions": [
+      0.2914981652132726,
+      0.7200000286102295,
+      0.38000672917219486
+    ],
+    "hash": "2c28225841b73a9d4cfc86b4be78b792f24ce344c2d5b5497fba6141e7a72b2a"
+  },
+  "nodes": [
+    {
+      "name": "body_emi_sirenRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.21899999678134918,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "light:emergency",
+      "pivot": [
+        0.23000000417232513,
+        0.36000001430511475,
+        0
+      ]
+    },
+    {
+      "name": "mountSocket",
+      "pivot": [
+        -0.07500000298023224,
+        0.36000001430511475,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

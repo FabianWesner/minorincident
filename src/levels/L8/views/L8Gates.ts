@@ -1,4 +1,6 @@
-import { Box3, BoxGeometry, Color, Group, InstancedMesh, Matrix4, Quaternion, Ray, Vector3 } from 'three/webgpu';
+import { palette } from '../../../data/palette';
+import { Sculpt } from '../../../render/props/Sculpt';
+import { Box3, Group, InstancedMesh, Matrix4, Quaternion, Ray, Vector3 } from 'three/webgpu';
 import {
   l8PathWalls,
   l8ConnectorGates,
@@ -13,17 +15,49 @@ import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
 import { l8Of } from '../access';
 
+/** A 2 m keeper door. Each run divides its own span between the piers.
+ * The origin is at the threshold so a broken section sinks into the paving. */
+function keeperDoor() {
+  const panel = new Sculpt();
+  const pine = palette.backpackTealDark,
+    gold = palette.schoolBusYellow;
+  for (const x of [-0.458, 0.458]) {
+    panel.box(pine, [x, 1.39, 0], [0.076, 2.77, 0.172]);
+    for (const h of [0.255, 2.535]) panel.box(gold, [x, h, 0], [0.082, 0.141, 0.182]);
+  }
+  for (const h of [0.263, 2.39, 2.746]) panel.box(pine, [0, h, 0], [0.947, 0.11, 0.129]);
+  for (let i = -2; i <= 2; i++) panel.box(pine, [i * 0.152, 1.529, 0], [0.016, 2.284, 0.042]);
+  panel.box(palette.woodWarm, [0, 0.82, 0], [0.909, 0.202, 0.094]);
+  panel.box(palette.hairShadow, [0, 1.246, 0], [0.411, 0.667, 0.128]);
+  for (const side of [-1, 1]) {
+    const z = side * 0.067;
+    panel.rod(gold, [-0.157, 1.053, z], [0.151, 1.417, z], 0.033, 0.033, 6);
+    panel.rod(gold, [0.157, 1.053, z], [-0.151, 1.417, z], 0.033, 0.033, 6);
+  }
+  return panel.geometry();
+}
+
+const bayWidthM = 2.35;
+const crosswise = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
+const straight = new Quaternion();
+
 /** Keeper fences draw the same boxes that own physical route admission (the cell doors follow `l8GateClosed`, the same rule as the sim barriers). */
 export class L8Gates extends Group {
-  private readonly geometry = new BoxGeometry(1, 1, 1);
-  private readonly rods: { p: Vector3; s: Vector3; gate: boolean; breach: boolean; key?: string; panel: number }[] = [];
+  private readonly geometry = keeperDoor();
+  private readonly bays: { p: Vector3; span: number; rotation: Quaternion }[] = [];
   private readonly mesh: InstancedMesh;
   private readonly poseMatrix = new Matrix4();
-  private readonly poseRotation = new Quaternion();
-  private readonly hiddenScale = new Vector3();
   private readonly collapseScale = new Vector3(1, 1, 1);
-  /** One drawn panel per gate/wall (its rods share the flag), for the courier x-ray test. */
-  private readonly panels: { bounds: Box3; shown: boolean }[] = [];
+  /** One drawn panel per gate/wall (its bays share the flag), for the courier x-ray test. */
+  private readonly panels: {
+    bounds: Box3;
+    shown: boolean;
+    first: number;
+    height?: number;
+    gate: boolean;
+    breach: boolean;
+    key?: string;
+  }[] = [];
   private readonly ray = new Ray();
   private readonly target = new Vector3();
   private readonly hit = new Vector3();
@@ -36,25 +70,27 @@ export class L8Gates extends Group {
     const fence = (box: { x: number; z: number; halfX: number; halfZ: number }, gate: boolean, breach = false, key?: string) => {
       const horizontal = box.halfX > box.halfZ,
         length = 2 * (horizontal ? box.halfX : box.halfZ);
-      const panel = this.panels.length;
       this.panels.push({
         bounds: new Box3(
           new Vector3(box.x - (horizontal ? box.halfX : 0.09), 0, box.z - (horizontal ? 0.09 : box.halfZ)),
           new Vector3(box.x + (horizontal ? box.halfX : 0.09), 2.8, box.z + (horizontal ? 0.09 : box.halfZ)),
         ),
         shown: true,
+        first: this.bays.length,
+        gate,
+        breach,
+        key,
       });
-      const add = (along: number, y: number, width: number, height: number) =>
-        this.rods.push({
-          p: new Vector3(box.x + (horizontal ? along : 0), y, box.z + (horizontal ? 0 : along)),
-          s: new Vector3(horizontal ? width : 0.18, height, horizontal ? 0.18 : width),
-          gate,
-          breach,
-          key,
-          panel,
+      const count = Math.ceil(length / bayWidthM),
+        span = length / count;
+      for (let i = 0; i < count; i++) {
+        const along = (i + 0.5) * span - length / 2;
+        this.bays.push({
+          p: new Vector3(box.x + (horizontal ? along : 0), 0, box.z + (horizontal ? 0 : along)),
+          span,
+          rotation: horizontal ? straight : crosswise,
         });
-      for (const y of [0.65, 1.55, 2.5]) add(0, y, length, 0.16);
-      for (let along = -length / 2; along <= length / 2; along += 1) add(along, 1.4, 0.12, 2.8);
+      }
     };
     l8PathWalls.forEach((box, i) => fence(box, i === 0, false, i === 0 ? 'path.0' : undefined));
     l8YardWalls.forEach((box, i) => {
@@ -73,8 +109,8 @@ export class L8Gates extends Group {
     fence({ x: 0, z: -86, halfX: 2.7, halfZ: 0.4 }, true, false, 'perimeter.0');
     fence({ x: 0, z: 86, halfX: 2.7, halfZ: 0.4 }, true, false, 'perimeter.1');
     fence({ x: -116, z: 0, halfX: 0.4, halfZ: 2.7 }, true, false, 'perimeter.2');
-    fence({ x: 116, z: 80, halfX: 0.4, halfZ: 2.7 }, true, false, 'perimeter.3');
-    this.mesh = new InstancedMesh(this.geometry, materials.fromColor('l8-keeper-fence', new Color('#b7a269'), 0, true), this.rods.length);
+    // The east service gate has its own articulated leaves in the baked district.
+    this.mesh = new InstancedMesh(this.geometry, materials.fromVertexColors('keeper-door'), this.bays.length);
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.add(this.mesh);
     this.update();
@@ -86,31 +122,51 @@ export class L8Gates extends Group {
     const eastBreakAt = l8Of(this.world.systems.missions)?.state.perimeterGateBreaks?.[3];
     const eastBreachOpen = eastBreakAt != null && this.world.tick >= eastBreakAt;
     const ctx = l8Of(this.world.systems.missions)?.bosses.gateContext() ?? { arenas: [], sealed: false };
-    this.rods.forEach((rod, i) => {
-      const outerIndex = rod.key?.startsWith('perimeter.') ? Number(rod.key.slice('perimeter.'.length)) : -1;
+    // Repack only when a door changes state or a breach is moving.
+    let changed = false;
+    this.panels.forEach(panel => {
+      const outerIndex = panel.key?.startsWith('perimeter.') ? Number(panel.key.slice('perimeter.'.length)) : -1;
       const breakAt = outerIndex >= 0 ? l8Of(this.world.systems.missions)?.state.perimeterGateBreaks?.[outerIndex] : undefined;
       const elapsed = breakAt == null ? -1 : this.world.tick - breakAt;
       const collapsing = elapsed >= 0 && elapsed < 24;
       const hidden =
         outerIndex >= 0
           ? elapsed >= 24
-          : rod.key === 'elephant'
+          : panel.key === 'elephant'
             ? !this.world.systems.missions?.state.states.breached || arenas?.find(a => a.id === 'elephant')?.phase === 3 || eastBreachOpen
-            : rod.key === 'elephantEntry'
+            : panel.key === 'elephantEntry'
               ? finalApproachOpen && !arenas?.some(a => a.id === 'elephant' && a.phase > 0 && a.phase < 3 && a.armed)
-              : rod.key === 'elephantExit'
+              : panel.key === 'elephantExit'
                 ? arenas?.find(a => a.id === 'elephant')?.phase === 3
-                : rod.key?.startsWith('connector.')
-                  ? !arenas || !l8GateClosed(rod.key, ctx) || finalApproachOpen
-                  : rod.key
-                    ? !arenas || !l8GateClosed(rod.key, ctx)
-                    : (rod.gate && !closed) || (rod.breach && !!arenas?.some(a => a.id === 'elephant' && a.phase > 0));
-      this.panels[rod.panel].shown = !hidden;
-      const scale = collapsing ? this.collapseScale.set(rod.s.x, rod.s.y * Math.max(0, 1 - elapsed / 24), rod.s.z) : rod.s;
-      this.poseMatrix.compose(rod.p, this.poseRotation, hidden ? this.hiddenScale : scale);
-      this.mesh.setMatrixAt(i, this.poseMatrix);
+                : panel.key?.startsWith('connector.')
+                  ? !arenas || !l8GateClosed(panel.key, ctx) || finalApproachOpen
+                  : panel.key
+                    ? !arenas || !l8GateClosed(panel.key, ctx)
+                    : (panel.gate && !closed) || (panel.breach && !!arenas?.some(a => a.id === 'elephant' && a.phase > 0));
+      const height = hidden ? 0 : collapsing ? 1 - elapsed / 24 : 1;
+      if (panel.height === height) return;
+      panel.shown = !hidden;
+      panel.height = height;
+      changed = true;
     });
+    if (changed) this.packVisibleBays();
+  }
+
+  /** Open doors must submit no triangles, including in the moon shadow pass. */
+  private packVisibleBays(): void {
+    let count = 0;
+    this.panels.forEach((panel, index) => {
+      if (!panel.height) return;
+      const end = this.panels[index + 1]?.first ?? this.bays.length;
+      for (let i = panel.first; i < end; i++) {
+        const { p, span, rotation } = this.bays[i];
+        this.poseMatrix.compose(p, rotation, this.collapseScale.set(span, panel.height, 1));
+        this.mesh.setMatrixAt(count++, this.poseMatrix);
+      }
+    });
+    this.mesh.count = count;
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.computeBoundingSphere();
   }
   /** The panels stand inside the sim barrier, so she never
    * overlaps one, but a 2.8 m lattice between the camera and her chest or head hides her behind its rods. Like a vehicle hull,

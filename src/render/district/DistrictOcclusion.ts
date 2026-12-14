@@ -7,6 +7,7 @@ import type { AssetDef } from '../../assets/types';
 import type { View } from '../View';
 import { occluderMinHeight, projectReveal, seeThrough } from '../SeeThrough';
 import type { DistrictParts, DressingEntry, LodBatch } from './DistrictBuild';
+import { viewConfigOf } from '../../presentation/levelPresentation';
 import { assetView } from '../../assets/viewTraits';
 
 /** Distance (m) beyond a tall prop's footprint within which a courier it covers counts as tucked against it. */
@@ -419,7 +420,7 @@ export class DistrictOcclusion {
   private readonly holeTarget = new Vector3();
   private readonly holeCorner = new Vector3();
   private readonly subjectBox = new Box3();
-  private readonly subjectPoints = Array.from({ length: 9 }, () => new Vector3());
+  private readonly subjectPoints = Array.from({ length: 14 }, () => new Vector3());
   /** Segment (camera to chest) against conservative upright boxes of the tall instanced placements nearby. */
   private occluded(view: View, player: { x: number; y: number; z: number }): boolean {
     return this.cutBlockers(view, player, [this.subjectPoints[0].set(player.x, player.y + 0.2, player.z)], 1);
@@ -438,6 +439,14 @@ export class DistrictOcclusion {
     points[n++].copy(centre);
     for (const x of [subject.min.x, subject.max.x])
       for (const y of [subject.min.y, subject.max.y]) for (const z of [subject.min.z, subject.max.z]) points[n++].set(x, y, z);
+    // A picket can cover a wheel between the eight box corners. Check
+    // the centre of each tyre-height edge as well as the ground under the seat.
+    if (view.driving) {
+      const axle = subject.min.y + 0.32;
+      points[n++].set(centre.x, axle, centre.z);
+      for (const x of [subject.min.x, subject.max.x]) points[n++].set(x, axle, centre.z);
+      for (const z of [subject.min.z, subject.max.z]) points[n++].set(centre.x, axle, z);
+    }
     // Buildings are revealed as a placement. A hit on a single generous
     // subject corner is not enough to cut the whole house: the camera-to-
     // subject centre or feet segment must cross its enclosure. Other occluders still
@@ -456,9 +465,17 @@ export class DistrictOcclusion {
     companion?: { x: number; y: number; z: number },
   ): boolean {
     const o = view.camera.position;
+    const models = viewConfigOf(this.world).district.modelAssets;
     let blocked = false;
     for (const entry of this.parts.lodBatches) {
       if (entry.height < occluderMinHeight && !isStructuralOccluder(entry.id)) continue;
+      // In portrait, 2% of the long follow ray can span a whole
+      // picket panel. Limit its end margin to the width of one slat.
+      const traits = assetView(entry.id);
+      const pickets = traits?.border?.paving;
+      // Open framing leaves the space between uprights playable. Its visual
+      // enclosure can differ from the original placement's bounding box.
+      const open = traits?.notTucked || assetView(models?.[entry.id] ?? worldAssets[entry.id]?.aliasOf)?.notTucked;
       for (const ref of entry.refs) {
         // Reject distant placements before deriving their oriented centre. Include the
         // entire centre offset so this preserves the exact 24 m test below at every yaw.
@@ -492,7 +509,7 @@ export class DistrictOcclusion {
           // The open gun platform is a deck, not an enclosing vessel.
           // Clearing its whole foreground leaves the mounted gun floating.
           tucked =
-            !assetView(entry.id)?.notTucked &&
+            !open &&
             entry.height * ref.scale.y >= 4 &&
             ux < entry.foot.hx + tuckMargin &&
             uz < entry.foot.hz + tuckMargin;
@@ -536,7 +553,8 @@ export class DistrictOcclusion {
             exit = Math.min(exit, Math.max(a, b));
             if (enter > exit) break;
           }
-          if (enter <= exit && enter < 0.98 && (!contact || exit < 1)) {
+          const end = pickets ? 1 - Math.min(0.02, 0.12 / Math.max(Math.abs(dx), Math.abs(dz))) : 0.98;
+          if (enter <= exit && enter < end && (!contact || exit < 1)) {
             if (this.vehicleSilhouette && entry.id.startsWith('veh.')) this.courierOccluded = true;
             // Static wrecks need the same cut eligibility as other foreground
             // solids. Keep the courier behind the hull while opening its surface.
@@ -545,8 +563,8 @@ export class DistrictOcclusion {
             if (
               'hero' in entry &&
               (tucked ||
-                ((entry.id.startsWith('bld.') || entry.id.startsWith('veh.') || assetView(entry.id)?.occluderLensFraction !== undefined) &&
-                  this.coversLens(view, entry, ref, assetView(entry.id)?.occluderLensFraction ?? 2 / 3)))
+                ((entry.id.startsWith('bld.') || entry.id.startsWith('veh.') || traits?.occluderLensFraction !== undefined) &&
+                  this.coversLens(view, entry, ref, traits?.occluderLensFraction ?? 2 / 3)))
             )
               this.lensPlacements.add(ref);
             this.occluderId = `${entry.id}@${x.toFixed(1)},${z.toFixed(1)}`;
@@ -619,17 +637,16 @@ export class DistrictOcclusion {
       }
     for (const entry of this.parts.lodBatches) {
       if ((entry.height < occluderMinHeight && !isStructuralOccluder(entry.id)) || !worldAssets[entry.id].world.solid) continue;
-      for (let i = 0; i < entry.refs.length; i++) {
-        const ref = entry.refs[i],
-          band = entry.bands[i];
-        if (band === undefined || ref.userData.propEnabled === false) continue;
+      // The instance partitions already contain exactly the drawn placements.
+      // Avoid testing every hidden fence section for every health bar.
+      for (const batch of [entry.hero, entry.near, entry.far]) for (const ref of batch.references) {
+        if (ref.userData.propEnabled === false) continue;
         const x = ref.position.x + entry.origin[0],
           z = ref.position.z + entry.origin[1];
         const half = entry.half * Math.max(ref.scale.x, ref.scale.z);
         this.barBox.min.set(x - half, ref.position.y, z - half);
         this.barBox.max.set(x + half, ref.position.y + entry.height * ref.scale.y, z + half);
         if (!this.barRay.ray.intersectBox(this.barBox, this.barHit) || this.barHit.distanceTo(camera.position) > this.barRay.far) continue;
-        const batch = band === 'lod0' ? entry.hero : band === 'lod1' ? entry.near : entry.far;
         if (batch.occludesReference(this.barRay, ref)) return true;
       }
     }

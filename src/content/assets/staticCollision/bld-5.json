@@ -1,6 +1,6 @@
 {
   "bld.house-d": {
-    "source": "public/assets/models/bld.house-d.glb",
+    "source": "assets/collision/bld.house-d.glb",
     "hash": "4e05b84ff88efa2a42a66cba5bcff7345c260f37785ba191da8f0203d639f827",
     "boxes": [
       { "min": [3.295, 0.19, -0.8338], "max": [3.965, 0.24, 0.8161] },
@@ -50,7 +50,7 @@
     ]
   },
   "bld.house-e": {
-    "source": "public/assets/models/bld.house-e.glb",
+    "source": "assets/collision/bld.house-e.glb",
     "hash": "9da7dc2eda274b83ac9873da327054d729c6118b6ec4db349247ec356e92f2f9",
     "boxes": [
       { "min": [-4.2787, 0.18, 3.675], "max": [-3.6368, 0.35, 3.995] },

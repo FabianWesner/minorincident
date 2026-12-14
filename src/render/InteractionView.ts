@@ -6,6 +6,7 @@ import { isRingedInteraction } from '../sim/missions/interaction';
 import { devicePrompt } from '../ui/devicePrompt';
 // Adapted from Bruno Simon InteractivePoints.js / RayCursor.js (MIT):
 // highlighted active point above geometry, range-based reveal, separate presentation state.
+import { firstAidCase } from './actions/carriedProps';
 import { PaletteMaterial } from './PaletteMaterial';
 import { modelLod } from './lodPolicy';
 import {
@@ -454,6 +455,12 @@ export class InteractionView extends Group {
     const def = this.registry.definition(id),
       canonical = (lod === 'lod1' || lod === 'lod2') && !def.lods?.[lod] ? 'lod0' : lod;
     const key = `${id}:${canonical}`;
+    if (!this.prototypes.has(key) && assetView(id)?.firstAidCase) {
+      const body = new Mesh(firstAidCase(), this.materials.fromVertexColors('surface:first-aid'));
+      body.receiveShadow = body.castShadow = true;
+      this.geometries.add(body.geometry);
+      this.prototypes.set(key, Promise.resolve(new Group().add(body)));
+    }
     if (!this.prototypes.has(key))
       this.prototypes.set(
         key,

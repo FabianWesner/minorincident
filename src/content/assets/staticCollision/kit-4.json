@@ -1,6 +1,6 @@
 {
   "kit.army-checkpoint": {
-    "source": "public/assets/models/kit.army-checkpoint.glb",
+    "source": "assets/collision/kit.army-checkpoint.glb",
     "hash": "1103720d1f823ceb378170152bc4955c6dbb2fd3cfb7f4e1f9eaa1fd0ad81e9d",
     "boxes": [
       { "min": [-8.4, 0.18, 3.6001], "max": [-5.6, 0.2399, 4.8001] },

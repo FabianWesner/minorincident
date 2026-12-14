@@ -597,7 +597,36 @@ def build(ctx):
     # =========================================================================== REAR FACE
     RX = px(105)
     box('rear_door', (RX - 0.01, 0, 1.6), (0.02, 1.8, 2.0), 'red', 'rear_compartment', bevel=0.01)
-    frame_pts = None
+    # Keep the reflective V and the silver roller shutter legible from a
+    # following camera. All depths measured back from the rear body panel.
+    rear = 'rear_compartment'
+    shutter_y = .11
+    shutter_w = 1.42
+    box('roller_seal', (RX-.044, shutter_y, 2.035), (.036, shutter_w+.10, 1.27), 'black', rear, bevel=0)
+    box('roller', (RX-.071, shutter_y, 2.035), (.032, shutter_w, 1.17), 'alu', rear, bevel=0)
+    if DISTANCE != 2:
+        for i in range(8):
+            box('roller_ridge', (RX-.094, shutter_y, 1.51+i*.143), (.023, shutter_w-.035, .031),
+                'chrome', rear, bevel=0)
+        box('pull', (RX-.121, shutter_y, 1.59), (.046, .51, .082), 'rubber', rear, bevel=.012)
+        for end in [-1, 1]:
+            box('pull_cap', (RX-.128, shutter_y+end*.28, 1.59), (.067,.052,.098), 'flame', rear, bevel=0)
+    # A strip is two flat pieces of vinyl, winding outwards on the -X face.
+    stripe_width = .163
+    for i in range(4):
+        strip = bmesh.new()
+        z = .56 + stripe_width*i
+        points = [(-.89,.302),(0,0),(.89,.302)]
+        low, high = [[strip.verts.new((RX-.041, y, z+rise+offset)) for y,rise in points]
+                     for offset in (0,stripe_width)]
+        for k in range(2):
+            strip.faces.new((low[k],high[k],high[k+1],low[k+1]))
+        finish(from_bm('rear_reflective',strip), 'flame' if i%2 else 'red_dark', rear, smooth=False)
+    if DISTANCE != 2:
+        for side, sname in SIDES:
+            box('beacon_gasket', (RX-.035,side*1.105,2.77), (.044,.196,.25), 'rubber', rear, bevel=.015)
+            box('beacon_lens', (RX-.081,side*1.105,2.77), (.072,.154,.18), 'lamp', rear, bevel=.016)
+            box('tail_ribbon', (RX-.047,side*1.15,1.98), (.029,.071,1.24), 'white', rear, bevel=0)
     for side, sname in SIDES:
         box(f'tail_lamp_{sname}', (RX - 0.03, side * 1.03, 0.85), (0.05, 0.22, 0.34), 'lamp', 'rear_compartment', bevel=0.02)
         box(f'tail_indicator_{sname}', (RX - 0.03, side * 1.03, 1.14), (0.05, 0.22, 0.16), 'amber', 'rear_compartment', bevel=0.02)

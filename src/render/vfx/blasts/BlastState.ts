@@ -32,6 +32,9 @@ export class BlastState extends Group {
   readonly scorch = new FxPool(64, 'ground');
   rng!: Rng;
   readonly puffSources = new Set<PuffSource>();
+  // Storage is fixed. A draw can end well before the allocation limit.
+  fireballCap = FIREBALLS;
+  puffCap = PUFFS;
   fbCursor = 0;
   puffCursor = 0;
   debrisCursor = 0;

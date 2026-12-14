@@ -1,0 +1,144 @@
+{
+  "id": "veh.crawler",
+  "errors": [],
+  "triangles": 6236,
+  "materials": 4,
+  "drawCalls": 6,
+  "animatedDrawCalls": 3,
+  "fileKB": 431.4921875,
+  "dimensions": [
+    9.578883295319859,
+    3.4979999740608037,
+    3.4210000038146973
+  ],
+  "hash": "9540f63ae40fff9cef3e2bb63e52a130c94807f57c3dfc1d2aeddb297c84baa6",
+  "runtime": {
+    "id": "veh.crawler",
+    "errors": [],
+    "triangles": 6236,
+    "materials": 4,
+    "drawCalls": 6,
+    "animatedDrawCalls": 3,
+    "fileKB": 99.0234375,
+    "dimensions": [
+      9.578878807858612,
+      3.498036632657378,
+      3.4210976604925367
+    ],
+    "hash": "acb3ba24265090b4d3adc93f382745559b0330e3fc4119dfa872f50193bc7697"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        5.860383033752441,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "lightsBrake",
+      "pivot": [
+        -3.4200000762939453,
+        0.8500000238418579,
+        0
+      ]
+    },
+    {
+      "name": "lightsFront",
+      "pivot": [
+        3.299999952316284,
+        1.2999999523162842,
+        0
+      ]
+    },
+    {
+      "name": "gun_pal_uiDark",
+      "pivot": [
+        1.2937266877108353,
+        2.120000123977661,
+        -0.13931175824770903
+      ]
+    },
+    {
+      "name": "muzzle",
+      "pivot": [
+        5.861535262654097,
+        1.2948933696946434,
+        -0.5515281492579203
+      ]
+    },
+    {
+      "name": "gun",
+      "pivot": [
+        1.2937266877108353,
+        2.120000123977661,
+        -0.13931175824770903
+      ]
+    },
+    {
+      "name": "turret_pal_picketWhite",
+      "pivot": [
+        -0.25,
+        1.7200000286102295,
+        0
+      ]
+    },
+    {
+      "name": "turret_pal_uiDark",
+      "pivot": [
+        -0.25,
+        1.7200000286102295,
+        0
+      ]
+    },
+    {
+      "name": "turret",
+      "pivot": [
+        -0.25,
+        1.7200000286102295,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

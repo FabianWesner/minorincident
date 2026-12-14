@@ -2,9 +2,9 @@
  * Run after assets/l10-vignettes/build.py --batch. No browser or living sim entity is used. */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { spawnSync } from 'node:child_process';
+import { MeshoptSimplifier } from 'meshoptimizer';
 import { Document } from '@gltf-transform/core';
-import { getBounds } from '@gltf-transform/functions';
+import { getBounds, prune, compactPrimitive, transformMesh } from '@gltf-transform/functions';
 import { Quaternion, Vector3 } from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { decodeCivilianBake } from '../../src/render/assets/civilianBakeData';
@@ -18,27 +18,19 @@ import { assetIO } from './io';
 import { optimizeAsset } from './optimize';
 import { triangleCount } from './delivery';
 import { validateDocument } from './validate';
-import { writeStaticCollision } from './bake-static-collision';
 
 Object.assign(globalThis, { __QA_HOOKS__: false });
 const { StaticCorpses } = await import('../../src/render/characters/StaticCorpses');
 const io = await assetIO();
-const worker = await io.read('assets/inf.common-worker/model.skin.glb'),
-  atlas = worker.getRoot().listTextures()[0];
-mkdirSync('.cache/assets', { recursive: true });
-const atlasPath = '.cache/assets/l10-worker.webp';
-writeFileSync(atlasPath, atlas.getImage()!);
-const [width, height] = spawnSync('magick', ['identify', '-format', '%w %h', atlasPath], { encoding: 'utf8' })
-  .stdout.split(' ')
-  .map(Number);
-const decoded = spawnSync('magick', [atlasPath, '-depth', '8', 'rgba:-'], { maxBuffer: 16 * 1024 * 1024 });
-if (decoded.status !== 0 || decoded.stdout.length !== width * height * 4) throw Error('Could not decode the reused worker atlas');
-const linear = (n: number) => {
-  const v = n / 255;
-  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-};
+await MeshoptSimplifier.ready;
+function footprint(id: string) {
+  const entry = manifest.find(a => a.id === id);
+  if (!entry) throw Error('Missing source footprint ' + id);
+  const { x, y, z } = entry.dimensions;
+  return [x, y, z] as const;
+}
 const poses = ['death-back', 'death-side', 'death-crumple'] as const;
-const sourcePath = 'public' + bakes['inf.common-worker:lod2:infected'];
+const sourcePath = 'public' + bakes['inf.common-worker:lod0:infected'];
 const bytes = gunzipSync(readFileSync(sourcePath));
 const baked = decodeCivilianBake(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
 repairDeathPoses(baked.clip, baked.geometry);
@@ -47,16 +39,12 @@ const frozen = new StaticCorpses(),
   material = new MeshLambertNodeMaterial();
 const dimensions: Record<string, number[]> = {};
 const reused = [
-  ['prop.l10-abandoned-sedan-blue', 'veh.sedan-blue', 'wrecked'],
-  ['prop.l10-abandoned-sedan-white', 'veh.sedan-white', 'wrecked'],
+  ['prop.l10-abandoned-sedan-blue', 'veh.touring', 'wrecked'],
+  ['prop.l10-abandoned-sedan-white', 'veh.taxi', 'wrecked'],
   ['prop.l10-crashed-helicopter', 'veh.helicopter-military', ''],
 ] as const;
 for (const [id, base, decay] of reused)
-  for (const [lod, suffix] of [
-    [0, ''],
-    [1, '.lod1'],
-    [2, '.lod2'],
-  ] as const) {
+  for (const suffix of ['', '.lod1', '.lod2']) {
     const doc = await io.read(`assets/${base}/model${decay ? '.' + decay : ''}${suffix}.glb`),
       scene = doc.getRoot().listScenes()[0];
     if (decay)
@@ -95,65 +83,88 @@ for (const [id, base, decay] of reused)
         if (material.getEmissiveFactor().some(v => v > 0))
           material.setName('pal_uiDark').setEmissiveFactor([0, 0, 0]).setBaseColorFactor([0.025, 0.03, 0.025, 1]);
     }
-    const b = getBounds(scene),
-      shift = doc.createNode('resting').setTranslation([-(b.min[0] + b.max[0]) / 2, -b.min[1], -(b.min[2] + b.max[2]) / 2]);
+    const b = getBounds(scene);
+    const [x, y, z] = footprint(id);
+    const fit = doc.createNode('fit').setScale([x / (b.max[0] - b.min[0]), y / (b.max[1] - b.min[1]), z / (b.max[2] - b.min[2])]);
+    const shift = doc.createNode('resting').setTranslation([-(b.min[0] + b.max[0]) / 2, -b.min[1], -(b.min[2] + b.max[2]) / 2]);
     for (const child of scene.listChildren()) shift.addChild(child);
-    scene.addChild(shift);
+    fit.addChild(shift);
+    scene.addChild(fit);
+    if (!decay) {
+      // The aircraft is permanently on its side. Bake the roll into the
+      // vertices so broad-phase bounds cannot include the upright rotor.
+      const meshes = doc
+        .getRoot()
+        .listNodes()
+        .filter(n => n.getMesh());
+      const transforms = meshes.map(n => n.getWorldMatrix());
+      for (const [i, node] of meshes.entries()) {
+        const mesh = node.getMesh()!;
+        transformMesh(mesh, transforms[i]);
+        node.setMesh(null);
+        scene.addChild(doc.createNode('wreck-' + i).setMesh(mesh));
+      }
+    }
     for (const node of doc.getRoot().listNodes()) if (node.getName() === 'front') node.setName('source-front');
-    scene.addChild(doc.createNode('front').setTranslation([(b.max[0] - b.min[0]) / 2 + 0.5, 0.1, 0]));
-    if (lod === 0) dimensions[id] = b.max.map((v, i) => v - b.min[i]);
+    scene.addChild(doc.createNode('front').setTranslation([x / 2 + 0.5, 0.1, 0]));
+    dimensions[id] = [x, y, z];
     const directory = `assets/${id}`;
     mkdirSync(directory, { recursive: true });
     await io.write(`${directory}/model${suffix}.glb`, doc);
   }
-for (const pose of poses) {
-  const id = `prop.l10-corpse-${pose.slice(6)}`;
-  const geometry = frozen.prepare(
-    pose,
-    baked.geometry,
-    material,
-    baked.clip,
-    infectedClips.indexOf(pose) * framesPerClip + framesPerClip - 1,
-  ).geometry;
-  const doc = new Document(),
-    buffer = doc.createBuffer(),
-    primitive = doc.createPrimitive();
-  for (const [key, name] of [
-    ['position', 'POSITION'],
-    ['normal', 'NORMAL'],
-    ['color', 'COLOR_0'],
+for (const pose of poses)
+  for (const [suffix, cap] of [
+    ['', 1000],
+    ['.lod1', 830],
+    ['.lod2', 410],
   ] as const) {
-    const a = geometry.getAttribute(key),
-      size = 3;
-    const values = new Float32Array(a.count * size);
-    for (let i = 0; i < a.count; i++) for (let j = 0; j < size; j++) values[i * size + j] = a.getComponent(i, j);
-    if (key === 'color') {
-      const uv = geometry.getAttribute('uv');
-      for (let i = 0; i < a.count; i++) {
-        const x = Math.min(width - 1, Math.max(0, Math.floor(uv.getX(i) * width))),
-          y = Math.min(height - 1, Math.max(0, Math.floor(uv.getY(i) * height)));
-        const rgb = [0, 1, 2].map(c => linear(decoded.stdout[(y * width + x) * 4 + c])),
-          gray = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
-        rgb.forEach((v, c) => (values[i * 3 + c] = gray + (v - gray) * 0.45));
-      }
+    const id = `prop.l10-corpse-${pose.slice(6)}`;
+    const geometry = frozen.prepare(
+      pose,
+      baked.geometry,
+      material,
+      baked.clip,
+      infectedClips.indexOf(pose) * framesPerClip + framesPerClip - 1,
+    ).geometry;
+    const doc = new Document(),
+      buffer = doc.createBuffer(),
+      primitive = doc.createPrimitive();
+    for (const [key, name] of [
+      ['position', 'POSITION'],
+      ['normal', 'NORMAL'],
+      ['color', 'COLOR_0'],
+    ] as const) {
+      const a = geometry.getAttribute(key),
+        size = 3;
+      const values = new Float32Array(a.count * size);
+      for (let i = 0; i < a.count; i++) for (let j = 0; j < size; j++) values[i * size + j] = a.getComponent(i, j);
+      primitive.setAttribute(name, doc.createAccessor().setType('VEC3').setArray(values).setBuffer(buffer));
     }
-    primitive.setAttribute(name, doc.createAccessor().setType('VEC3').setArray(values).setBuffer(buffer));
+    const positions = primitive.getAttribute('POSITION')!.getArray() as Float32Array;
+    const source = geometry.index
+      ? Uint32Array.from(geometry.index.array)
+      : Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);
+    const [triangles] = MeshoptSimplifier.simplify(source, positions, 3, cap * 3, 0.06, ['Permissive']);
+    if (triangles.length > cap * 3) throw Error('Pose over budget ' + id + suffix + ' ' + triangles.length / 3);
+    primitive.setIndices(doc.createAccessor().setType('SCALAR').setArray(triangles).setBuffer(buffer));
+    compactPrimitive(primitive);
+    primitive.setMaterial(doc.createMaterial('pal_canvasTan').setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(1));
+    const root = doc.createNode('root'),
+      body = doc.createNode('body').setMesh(doc.createMesh().addPrimitive(primitive));
+    root.addChild(body).addChild(doc.createNode('front').setTranslation([0.5, 0.1, 0]));
+    doc.createScene().addChild(root);
+    const b = getBounds(body),
+      [x, y, z] = footprint(id);
+    const sx = x / (b.max[0] - b.min[0]),
+      sy = y / (b.max[1] - b.min[1]),
+      sz = z / (b.max[2] - b.min[2]);
+    body.setScale([sx, sy, sz]).setTranslation([(-sx * (b.min[0] + b.max[0])) / 2, -sy * b.min[1], (-sz * (b.min[2] + b.max[2])) / 2]);
+    dimensions[id] = [x, y, z];
+    await doc.transform(prune());
+    const directory = `assets/${id}`;
+    mkdirSync(directory, { recursive: true });
+    await io.write(`${directory}/model${suffix}.glb`, doc);
   }
-  if (geometry.index)
-    primitive.setIndices(doc.createAccessor().setType('SCALAR').setArray(Uint32Array.from(geometry.index.array)).setBuffer(buffer));
-  primitive.setMaterial(doc.createMaterial('pal_canvasTan').setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(1));
-  const root = doc.createNode('root'),
-    body = doc.createNode('body').setMesh(doc.createMesh().addPrimitive(primitive));
-  root.addChild(body).addChild(doc.createNode('front').setTranslation([0.5, 0.1, 0]));
-  doc.createScene().addChild(root);
-  geometry.computeBoundingBox();
-  const box = geometry.boundingBox!;
-  body.setTranslation([-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2]);
-  dimensions[id] = [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z];
-  const directory = `assets/${id}`;
-  mkdirSync(directory, { recursive: true });
-  for (const suffix of ['', '.lod1', '.lod2']) await io.write(`${directory}/model${suffix}.glb`, doc);
-}
 frozen.dispose();
 material.dispose();
 baked.geometry.dispose();
@@ -189,5 +200,5 @@ for (const id of ids) {
   }
 }
 writeFileSync('assets/l10-vignettes/delivery-report.json', JSON.stringify(rows, null, 2) + '\n');
-await writeStaticCollision(reused.map(r => r[0]));
+
 console.log(`L10 vignette delivery: ${rows.length} tiers validated`);

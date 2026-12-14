@@ -1,6 +1,6 @@
 {
   "bld.cure-lab-main": {
-    "source": "public/assets/models/bld.cure-lab-main.glb",
+    "source": "assets/collision/bld.cure-lab-main.glb",
     "hash": "e5c6e0a706c1b3bcf841935820380086060e7ea7cfa93c3c952385359a3fcc0a",
     "boxes": [
       { "min": [-10.3002, 0.18, -7.3001], "max": [10.3, 0.3002, 7.3001] },
@@ -11,7 +11,7 @@
     ]
   },
   "bld.cure-lab-annex": {
-    "source": "public/assets/models/bld.cure-lab-annex.glb",
+    "source": "assets/collision/bld.cure-lab-annex.glb",
     "hash": "65c4bcb5567a5074094cc6e5a13efbb827559ba785e2a992b88d5aa9b556705b",
     "boxes": [
       { "min": [-5.3, 0.18, -4.8], "max": [5.2999, 0.3001, 4.7999] },

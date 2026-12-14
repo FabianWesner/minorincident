@@ -176,7 +176,7 @@ export class VfxGore {
         0,
         0,
         0.09,
-        5,
+        this.state.colorblind ? 0 : 5,
         color,
       );
     this.state.lastSpray = { actionId: event.actionId, direction, droplets: n, chunks, gravity: 9.81 };

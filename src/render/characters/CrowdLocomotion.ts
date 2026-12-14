@@ -222,6 +222,8 @@ export class CrowdLocomotion {
     private readonly model: Object3D,
     clip: CrowdClip,
     readonly footwork = new CrowdFootwork(),
+    private readonly strikePose?: (rig: CharacterRig, phase: number) => void,
+    private readonly footRise?: (side: number, matrix: Matrix4, floor: number) => number,
   ) {
     this.openWingRest = model.getObjectByName('root')?.userData.openWingRest === true;
     this.fourLegs = !!model.getObjectByName('legFL');
@@ -404,8 +406,7 @@ export class CrowdLocomotion {
   private layer(layers: CrowdLayers, phase: number): void {
     const { hip, torso, head } = this.rig;
     if (!hip || !torso) return;
-    // Ordinary contacts never alter the arms. Retain their atlas matrices;
-    // special upper-body layers acquire TRS only when they actually change it.
+    // Acquire arm TRS only for special upper-body layers.
     if (layers.throwPose || layers.chestBeat || layers.shieldBreak || layers.heavyGait || layers.attack !== undefined)
       for (const node of [this.rig.armL, this.rig.armR, this.rig.foreArmL, this.rig.foreArmR]) {
         if (node && !node.matrixAutoUpdate) {
@@ -466,8 +467,7 @@ export class CrowdLocomotion {
     if (layers.attack !== undefined) this.attackLayer(layers.attack, layers.attackStyle ?? 0);
     if (layers.chestBeat) this.chestBeatLayer(layers.chestBeat);
     if (layers.shieldBreak) {
-      // The authored riot shield is carried on the left arm. Sweep it away
-      // from the chest, hold it open, then recover with the gameplay window.
+      // Sweep the left-arm shield open, hold, then recover.
       const weight = layers.shieldBreak;
       this.rig.armL?.quaternion
         .premultiply(this.rotation.setFromAxisAngle(Z, -0.95 * weight))
@@ -479,6 +479,7 @@ export class CrowdLocomotion {
   }
   /** Coil, strike and recover the upper body over an attack (style 1 swipe, 2 ground, 3 shield). */
   private attackLayer(attack: number, style: number): void {
+    if (this.strikePose) return this.strikePose(this.rig, attack);
     const { torso, head } = this.rig;
     const p = Math.max(0, Math.min(1, attack)),
       coil = 1 - Math.min(1, p * 2),
@@ -676,16 +677,14 @@ export class CrowdLocomotion {
    * independently, retaining its steady pelvis instead of bobbing the whole body. */
   private ground(style?: GaitStyle): void {
     const { hip, footL, footR } = this.rig;
-    // Some skinned run soles reach below the rigid contact probes (the elderly's by 0.53 mm): the model's contact target
-    // gets its clearance for the weighted shoe edge.
+    // Preserve the model's additional clearance at the weighted shoe edge.
     const soleClearance = assetView(this.model.userData.assetId as string | undefined)?.soleClearanceM ?? 0;
     if (hip && this.pawSoles.length) {
       let bottom = Infinity;
       for (const { node, points } of this.pawSoles)
         for (const point of points) bottom = Math.min(bottom, this.point.copy(point).applyMatrix4(node.matrixWorld).y);
       const delta = this.frame.matrixWorld.elements[13] - bottom;
-      // Test the four drawn paws, rather than dummy humanoid sole offsets.
-      // Keep swing clearance after the per-paw stance solve.
+      // Check the drawn paws and keep their swing clearance.
       if (delta > 1e-4) {
         hip.position.y += delta / this.scale.setFromMatrixScale(hip.parent!.matrixWorld).y;
         updateWorldTranslation(hip);
@@ -696,14 +695,14 @@ export class CrowdLocomotion {
     const floor = this.frame.matrixWorld.elements[13] + soleClearance;
     let deficit = 0;
     for (const [side, foot] of [footL, footR].entries()) {
-      let footDeficit = 0;
+      let footDeficit = this.footRise?.(side, foot.matrixWorld, floor) ?? 0;
       if (this.solePoints)
         for (const point of this.solePoints[side])
           footDeficit = Math.max(footDeficit, floor - this.point.copy(point).applyMatrix4(foot.matrixWorld).y);
       else
         for (const x of [-0.05, 0.085])
           footDeficit = Math.max(footDeficit, floor - this.point.set(x, -this.sole, 0).applyMatrix4(foot.matrixWorld).y);
-      if (style?.pelvisHeight !== undefined && footDeficit > 1e-4) {
+      if ((this.footRise || style?.pelvisHeight !== undefined) && footDeficit > 1e-4) {
         const leg = (this.soleLegs[side] ??= new LimbIK(
           side ? this.rig.legR : this.rig.legL,
           side ? this.rig.shinR : this.rig.shinL,

@@ -11,12 +11,12 @@
     ]
   },
   "prop.privacy-fence": {
-    "source": "public/assets/models/prop.privacy-fence.glb",
+    "source": "assets/collision/prop.privacy-fence.glb",
     "hash": "b30e2948f5cde1a7110b9db9be1eba4c4f53b1c0124976d4c4d3c8411592f628",
     "boxes": [{ "min": [-0.125, 0.18, -1.28], "max": [0.121, 1.65, 1.28] }]
   },
   "prop.bike-rack": {
-    "source": "public/assets/models/prop.bike-rack.glb",
+    "source": "assets/collision/prop.bike-rack.glb",
     "hash": "6ffa358eb1b38184fce07132439eb0eedb77991b68bb1f2b6f6e299af56f518f",
     "boxes": [
       { "min": [-0.407, 0.185, 0.753], "max": [0.407, 1.042, 0.847] },
@@ -25,7 +25,7 @@
     ]
   },
   "prop.flower-bed": {
-    "source": "public/assets/models/prop.flower-bed.large.glb",
+    "source": "assets/collision/prop.flower-bed.large.glb",
     "hash": "0329bbedb26f2b503521bb9229db973f2bd6b848ed8d94f19501bd68a068a67f",
     "boxes": [
       { "min": [-0.3483, 0.3476, -0.9974], "max": [0.3113, 0.4224, 0.9426] },

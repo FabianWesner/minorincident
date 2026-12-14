@@ -1,0 +1,80 @@
+{
+  "id": "decay.shards",
+  "errors": [],
+  "triangles": 1144,
+  "materials": 3,
+  "drawCalls": 3,
+  "animatedDrawCalls": 0,
+  "fileKB": 96.3671875,
+  "dimensions": [
+    1.9358089566230774,
+    0.07700000004842877,
+    1.579925000667572
+  ],
+  "hash": "ffd4fa70bce31fd0af2c92c1f6d798057b23cfd146d724ee89a6df9d137e41f3",
+  "runtime": {
+    "id": "decay.shards",
+    "errors": [],
+    "triangles": 1144,
+    "materials": 3,
+    "drawCalls": 3,
+    "animatedDrawCalls": 0,
+    "fileKB": 26.76171875,
+    "dimensions": [
+      1.9358089566230774,
+      0.07697863919430736,
+      1.5799230606088734
+    ],
+    "hash": "92c9e7bf9558d22a7737363a415014749835a9ab7cd79317f37139a3c5fbdc56"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.997219979763031,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

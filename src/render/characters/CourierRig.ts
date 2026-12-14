@@ -112,6 +112,7 @@ export interface PresentInput {
   lookWeight: number;
   /** Starts a blink when it changes (hurt reactions). */
   hurtTick: number;
+  eyeOpening?: number;
   /** Floor height (world) for the toe roll; undefined while riding. */
   ground?: number;
 }
@@ -211,8 +212,8 @@ export class CourierLiving {
     if (dt > 0) this.stepLook(input, dt);
     this.applyLook(input.look);
     if (dt > 0) this.stepBlink(input);
-    const closed = 1 - 0.9 * this.blink;
-    bones.eyeL.scale.y = bones.eyeR.scale.y = closed;
+    const aperture = (input.eyeOpening ?? 1) * (1 - 0.9 * this.blink);
+    bones.eyeL.scale.y = bones.eyeR.scale.y = Math.max(0.077, aperture);
     // Secondary motion steps at 1/120 s on the presentation clock. Only what it reads is refreshed here (the head
     // with its hair/eyes, the bag socket); the arms below the turned chest are propagated by the renderer.
     rig.head.updateMatrixWorld(true);

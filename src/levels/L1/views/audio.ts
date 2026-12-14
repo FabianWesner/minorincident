@@ -1,4 +1,5 @@
 import { scoreRecordings } from '../../../content/scoreRecordings';
+import { levelOneDialogue } from '../dialogue';
 import { deliveryConfirmationId } from '../../../data/dialogue';
 /**
  * Level 1's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the sound-arc bank (calm layer, accident beats, chaos layer, fire-station interior), the accident
@@ -57,6 +58,13 @@ export const levelOneAudio: LevelAudio = {
     if (event.type === 'dialogue.line' && event.id === deliveryConfirmationId) {
       // The same short phone vibration closes the first and last delivery.
       host.play('ui.switch', { dry: true, rate: 0.25, gain: 2.5 });
+      host.caption(event.text, undefined, 4);
+      return true;
+    }
+    if (event.type === 'dialogue.line' && Object.hasOwn(levelOneDialogue, event.id)) {
+      // Dispatch texts arrive on the courier phone. Leave room for the blast and fighting.
+      const urgent = event.id === 'L1.bang' || event.id === 'L1.fire';
+      host.play('ui.switch', { dry: true, rate: urgent ? 0.75 : 0.45, gain: 2 });
       host.caption(event.text, undefined, 4);
       return true;
     }

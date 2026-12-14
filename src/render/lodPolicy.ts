@@ -7,6 +7,12 @@ export type Lod = 'lod0' | 'lod1' | 'lod2';
 export const lodPolicy = { lod1From: 8, lod2From: 24, hysteresis: 2 } as const;
 /** Low tier (phones) keeps its measured budget: LOD1 near, LOD2 beyond 16 m (props always LOD2). */
 export const lowLodPolicy = { lod1From: 0, lod2From: 16, hysteresis: 2 } as const;
+// Repeated fence panels dominated V1 (109k faces in each view/shadow pass).
+// Preserve the adjacent panels; farther boards need their silhouette, not fine bevels.
+export const privacyFenceLodPolicy = { lod1From: 6, lod2From: 45, hysteresis: 2 };
+// Large props such as stacked sandbags lose their silhouette and cross
+// braces on the far tier. Keep their lightweight middle profile on phones.
+export const featureLodPolicy = { lod1From: 14, lod2From: 40, hysteresis: 2, lowNearM: 32 };
 /** Initial phone download: props only draw LOD2; LOD1 is needed only around the spawn.
  * Other buildings start with LOD2 and acquire their close tier after play starts. */
 export function initialDistrictLods(low: boolean, prop: boolean, distance: number, streaming = false): Lod[] {
@@ -44,25 +50,31 @@ export function modelLod(distance: number, previous: string | undefined, low: bo
  * figure is 120-180 CSS px (2-3x that on retina/phones), where LOD2 reads as a broken kite torso with floating parts
  * (PROD "this guy looks terrible"). Both tiers therefore keep LOD1 down to ~96 px; the low tier used to force LOD2. */
 export const crowdLodPixels = { enter: 104, leave: 88 } as const;
+// The fitted middle tier has only about a thousand triangles. Use its
+// silhouette at street distance and reserve the coarsest tier for a crowd.
+export const residentLodPixels = { enter: 46, leave: 38 } as const;
+export const portraitPixels = { enter: 74, leave: 61 } as const;
 /** A standing human figure is sized for its LOD band by at least this height (m). Several authored infected
  * (nurse 1.33 m, jogger 1.17 m, cashier 1.30 m bind-pose boxes) are hunched or short in the manifest, but stand at the
  * reference runner's height (inf.common-worker 1.62 m) in their gait: sizing by the box dropped them to the crude LOD2 at
  * the default low-tier zoom while a runner beside them kept LOD1 ("This type of Zombie looks strange and walks strange"). */
 export const crowdStandingLodHeight = 1.6;
-export function crowdLod(pixels: number, previous?: 'lod1' | 'lod2'): 'lod1' | 'lod2' {
-  return pixels >
-    (previous === 'lod1'
-      ? crowdLodPixels.leave
-      : previous === 'lod2'
-        ? crowdLodPixels.enter
-        : (crowdLodPixels.enter + crowdLodPixels.leave) / 2)
+export function crowdLod(
+  pixels: number,
+  previous?: 'lod1' | 'lod2',
+  { enter, leave }: { enter: number; leave: number } = crowdLodPixels,
+): 'lod1' | 'lod2' {
+  return pixels > (previous === 'lod1' ? leave : previous === 'lod2' ? enter : (enter + leave) / 2)
     ? 'lod1'
     : 'lod2';
 }
 
-/** High-tier settled infected enter detailed pages inside 8 m; the 2 m exit margin prevents page churn. Low keeps its measured far pages. */
-export function corpseLod(distance: number, previous?: 'lod1' | 'lod2'): 'lod1' | 'lod2' {
-  return distance < (previous === 'lod1' ? 10 : 8) ? 'lod1' : 'lod2';
+// Measure from a one-metre footprint. Large fitted bodies have visible
+// extremities further away and keep their coat for the same angular size.
+const closeBodyM = 8;
+export const distantBodyM = 10;
+export function corpseLod(distance: number, previous?: 'lod1' | 'lod2', footprint = 1): 'lod1' | 'lod2' {
+  return distance < (previous === 'lod1' ? distantBodyM : closeBodyM) * footprint ? 'lod1' : 'lod2';
 }
 
 /** Small dressing keeps its authored silhouette while avoiding subpixel detail.

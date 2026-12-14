@@ -13,12 +13,13 @@ import {
   type Texture,
   type WebGPURenderer,
 } from 'three/webgpu';
-import { attribute, color, mix, positionGeometry, positionLocal, sin, uniform, vec2, vec3, texture, luminance, varying } from 'three/tsl';
+import { attribute, color, float, mix, positionGeometry, positionLocal, sin, uniform, vec2, vec3, texture, luminance, varying } from 'three/tsl';
 import { palette, paletteTokens, type PaletteToken } from '../data/palette';
+import { lawn, paving } from './district/surfacePaint';
 import { surfaceDetail } from './SurfaceDetail';
 import { worldPalette, worldPaletteKeys } from '../data/worldLook';
 import { timeOfDay } from '../data/timeOfDay';
-import { PaletteMaterial } from './PaletteMaterial';
+import { PaletteMaterial, type ShadingMasks } from './PaletteMaterial';
 import type { Lighting } from './Lighting';
 
 /** Shared palette texture/material cache. Occluders request owned copies so fading cannot affect other props. */
@@ -98,6 +99,11 @@ export class Materials {
       ),
     ).rgb;
   }
+  /** District-owned road material with a local wear mask for deposited ash. */
+  sweptAsphalt(ashSweep: Node<'float'>): PaletteMaterial {
+    const base = surfaceDetail('asphalt', color(palette.asphalt).rgb, this.look.nodes);
+    return this.shaded(paving(base, true), undefined, { road: float(1), ashSweep });
+  }
   world(
     token: PaletteToken,
     emissive = 0,
@@ -112,7 +118,13 @@ export class Materials {
     let material = this.cache.get(key);
     if (!material) {
       const swatch = this.sample(uniform(paletteTokens.indexOf(token)));
-      const base = vertexColors ? swatch.mul(attribute('color', 'vec3')) : surfaceDetail(token, swatch, this.look.nodes);
+      const original = vertexColors ? swatch.mul(attribute('color', 'vec3')) : surfaceDetail(token, swatch, this.look.nodes);
+      const base =
+        token === 'grass'
+          ? lawn(original)
+          : !vertexColors && (token === 'asphalt' || token === 'sidewalk')
+            ? paving(token === 'asphalt' ? original : this.look.nodes.sidewalk.rgb, token === 'asphalt')
+            : original;
       material = new PaletteMaterial(token, this.texture, this.lighting, 0, undefined, false, {
         base,
         surface: surfaceClass ? uniform(surfaceClass) : undefined,
@@ -283,28 +295,8 @@ export class Materials {
     return material;
   }
   /** Owned GPU crowd/prop graph: same light as heroes, with caller-authored swatches/eyes. */
-  shaded(
-    base: Node<'vec3'>,
-    glow?: Node<'vec3'>,
-    opacity?: Node<'float'>,
-    surface?: Node<'float'>,
-    road?: Node<'float'>,
-    emissiveOnly?: Node<'float'>,
-    figureMask?: Node<'float'>,
-    shadowReceiver?: Node<'float'>,
-    threat?: Node<'float'>,
-  ): PaletteMaterial {
-    return new PaletteMaterial('picketWhite', this.texture, this.lighting, 0, undefined, false, {
-      base,
-      glow,
-      opacity,
-      surface,
-      road,
-      emissiveOnly,
-      figureMask,
-      shadowReceiver,
-      threat,
-    });
+  shaded(base: Node<'vec3'>, glow?: Node<'vec3'>, masks?: ShadingMasks): PaletteMaterial {
+    return new PaletteMaterial('picketWhite', this.texture, this.lighting, 0, undefined, false, { base, glow, ...masks });
   }
   /** One shared material for every tree/hedge LOD; bottom vertices remain rooted. */
   foliage(world = false): PaletteMaterial {

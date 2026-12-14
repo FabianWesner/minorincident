@@ -1,4 +1,4 @@
-// Generated from production GLB ss_physics by tools/assets/physics-metadata.ts.
+// Generated from collision catalogue GLB ss_physics by tools/assets/physics-metadata.ts.
 import type { PhysicsAsset } from './pushableProps';
 import part0 from './physicsAssets/thr-1.json' with { type: 'json' };
 import part1 from './physicsAssets/pick-1.json' with { type: 'json' };

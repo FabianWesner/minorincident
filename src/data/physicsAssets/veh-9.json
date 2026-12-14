@@ -10,7 +10,7 @@
     "flammable": false,
     "sounds": "prop.metal-heavy",
     "boxes": [{ "min": [-3.550000000745058, 0, -1.65], "max": [3.449999999254942, 2, 1.65] }],
-    "source": "public/assets/models/veh.tank.glb",
+    "source": "assets/collision/veh.tank.physics.glb",
     "hash": "fe152c3066b6f15c232d0326fa6583bec404d570b103ee59a99851ac02f2064a"
   },
   "veh.helicopter-military": {
@@ -27,7 +27,7 @@
       { "min": [-2.069999986886978, 0.6799999475479126, -1.15], "max": [2.7300000131130218, 2.6799999475479126, 1.15] },
       { "min": [-5.799999952316284, 2.1600000762939455, -0.26], "max": [-1.7999999523162842, 2.680000076293945, 0.26] }
     ],
-    "source": "public/assets/models/veh.helicopter-military.glb",
+    "source": "assets/collision/veh.helicopter-military.physics.glb",
     "hash": "d8560f98479e6f853775582a551e68c97c1325e2d938bf01aa6edc9a74ac1857"
   }
 }

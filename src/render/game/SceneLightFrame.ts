@@ -32,11 +32,13 @@ export class SceneLightFrame {
     if (world.systems.lightPower) lighting.field.syncPower(id => world.systems.lightPower!.isOn(id));
     let flashlight: ReturnType<typeof footprint> | null = null;
     const field = lighting.field,
-      hero = character?.visible && world.entities.get(1) ? character.position : null;
+      hero = character && (character.visible || view.eye) && world.entities.get(1) ? character.position : null;
     // Only the underground preset owns the emergency-darkness grade (the mission may continue on an exterior preset).
     lighting.undergroundDarkness.value = timeOfDayPresets[lighting.preset].underground ? 1 : 0;
     lighting.headlampOn.value = headlamp ? 1 : 0;
-    const headlampYaw = (character?.visible ? character.headYaw() : null) ?? world.entities.get(1)?.transform.yaw ?? 0;
+    const headlampYaw = view.eye
+      ? -view.eye.heading
+      : (character?.visible ? character.headYaw() : null) ?? world.entities.get(1)?.transform.yaw ?? 0;
     lighting.headlampAim.value.set(Math.cos(headlampYaw), -Math.sin(headlampYaw));
     if (hero) lighting.hero.value.copy(hero);
     else lighting.hero.value.set(0, -100, 0);
@@ -47,9 +49,12 @@ export class SceneLightFrame {
       if (hero && aura > 0) field.push(auraLight(hero.x, hero.z, aura));
       flashlight = frame.fieldLights() ?? null;
       if (hero && headlamp) {
-        flashlight = footprint({ type: 'spot', color: 'light_led_white', intensity: 9, range: 18, angle: 48,
+        const tilt = view.eye?.pitch;
+        const down = tilt === undefined ? 0.3 : Math.max(0.12, Math.tan(tilt));
+        const spill = tilt === undefined ? 9 : 6 * Math.max(0, Math.min(1, 1 + tilt * 3));
+        flashlight = footprint({ type: 'spot', color: 'light_led_white', intensity: spill, range: 18, angle: 48,
           flicker: 'none', shadow: 'hero', position: [hero.x, hero.y + 1, hero.z],
-          direction: [Math.cos(headlampYaw), -0.3, -Math.sin(headlampYaw)] });
+          direction: [Math.cos(headlampYaw), -down, -Math.sin(headlampYaw)] });
         flashlight.id = 'headlamp';
         field.push(flashlight);
       }

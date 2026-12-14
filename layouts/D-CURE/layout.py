@@ -771,7 +771,9 @@ def fill_put(asset, a_, F, s, lat, side, yaw=None, decay=None, scale=1.0):
     d_, ux, uz, nx, nz = F
     lat -= lane_inset(a_, ux, uz, s)   # l10-narrow-roads
     x, z = at(a_, ux, uz, nx, nz, s, side*lat)
-    if decay and decay not in l.manifest[asset].get('decayVariants', []): decay = None
+    # A standalone wreck already depicts the damaged body. Keep its original placement state.
+    if asset == 'veh.wreck' or decay not in l.manifest[asset].get('decayVariants', []):
+        decay = None
     if x >= FINALE_X - 12: return None
     if yaw == 'face': yaw = face((nx*side, nz*side))
     elif yaw == 'along': yaw = math.atan2(-uz, ux) + (math.pi if fill.random() < .5 else 0) + fill.uniform(-.12, .12)

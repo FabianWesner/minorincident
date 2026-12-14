@@ -1,0 +1,111 @@
+import { Euler, Matrix4, Vector3 } from 'three';
+import type { CrowdClip } from '../../assets/crowd';
+import { framesPerClip, alphaCrowdClips } from '../crowdClipNames';
+import { supportCrawler } from './crawler';
+import { ease, pulse, tau } from './pose';
+
+import { carriageOf } from './carriage';
+export { streetInfected, specialInfected } from './carriage';
+
+// The baked rows are joint-world transforms. Rotate whole chains about their
+// current pivot in actor coordinates. Preserve the planted feet on the upright rigs.
+// The live renderer still supplies gait distance, contact reach and the blend.
+export function streetPerformance<T extends CrowdClip>(clip: T, model: string): T {
+  const [side, cant, drag, strike] = carriageOf(model);
+  const crawler = strike === 'crawl',
+    howler = strike === 'scream';
+  const matrices = new Float32Array(clip.matrices);
+  const arms = ['L', 'R'].map(s => ['arm', 'foreArm', 'hand', 'weaponSocket'].map(n => clip.parts.indexOf(n + s)));
+  const head = [clip.parts.indexOf('head')];
+  const torso = [clip.parts.indexOf('torso'), ...head, ...arms.flat(), clip.parts.indexOf('backpackSocket')];
+  const delta = new Matrix4(),
+    joint = new Matrix4(),
+    origin = new Vector3(),
+    offset = new Vector3(),
+    angles = new Euler(0, 0, 0, 'YXZ');
+  let base = 0;
+  function rotate(chain: number[], start: number, roll: number, yaw: number, pitch: number) {
+    if (chain[start] < 0) return;
+    origin.setFromMatrixPosition(joint.fromArray(matrices, base + chain[start] * 16));
+    delta.makeRotationFromEuler(angles.set(roll, yaw, pitch));
+    delta.setPosition(offset.copy(origin).sub(origin.applyMatrix4(delta)));
+    for (let i = start; i < chain.length; i++) {
+      if (chain[i] < 0) continue;
+      const index = base + chain[i] * 16;
+      joint.fromArray(matrices, index).premultiply(delta).toArray(matrices, index);
+    }
+  }
+  for (let frame = 0; frame < clip.frames; frame++) {
+    base = frame * clip.parts.length * 16;
+    const name = alphaCrowdClips[Math.floor(frame / framesPerClip)];
+    if (!name || /^(zebra|dog|npc|civ|infection)/.test(name)) continue;
+    const t = (frame % framesPerClip) / (framesPerClip - 1),
+      beat = t * tau;
+    if (name.startsWith('alpha-')) {
+      // Retain every authored strike and landing. Let the gaze anticipate
+      // the shoulders and the wrists trail the deceleration.
+      const lead = pulse(0, 0.19, 0.44, t),
+        tail = pulse(0.81, 0.898, 1, t);
+      rotate(head, 0, -side * cant * tail, side * 0.18 * lead, 0.21 * lead - 0.17 * tail);
+      for (const arm of arms) rotate(arm, 2, 0, 0, drag * (0.32 * tail - 0.16 * lead));
+      continue;
+    }
+    const laying = /die|death|knockdown|flung|get-up/.test(name);
+    const startle = /hurt|stagger/.test(name);
+    const sprint = /run|sprint/.test(name);
+    const stride = sprint || /lurch|frail|shamble|walk/.test(name);
+    const reach = name === 'windup';
+    const brace = reach ? pulse(0, 0.78, 1, t) : 0;
+    const settling = name === 'get-up' ? ease(0.49, 1, t) : laying ? 1 - ease(0.04, 0.44, t) : 1;
+    const echo = laying && name !== 'get-up' ? pulse(0, 0.16, 0.51, t) : startle ? pulse(0, 0.19, 0.81, t) : 0;
+    const direction = name === 'stagger-left' ? -1 : name === 'stagger-right' ? 1 : side;
+    const pace = stride ? Math.sin(beat) * side : 0;
+    const cock = settling * side * cant;
+    const sway = (stride ? 0.122 : 0.048) * Math.sin(beat - 0.69);
+    const glance = (name === 'infected-search' ? 0.44 : stride ? 0.133 : 0.087) * Math.sin(beat - 0.83);
+    if (crawler || name === 'crawl') {
+      // The palms are the supporting feet here. Keep the arm chains intact.
+      if (crawler) rotate(head, 0, cock + sway * settling, glance * settling, 0.12 * settling + 0.27 * brace + 0.32 * echo);
+      continue;
+    }
+    const inhale = howler ? settling * (0.16 + 0.061 * Math.cos(beat)) + 0.18 * brace : 0;
+    rotate(
+      torso,
+      0,
+      cock * 0.44 + settling * sway * 0.38 + direction * 0.16 * echo,
+      0.124 * pace + side * 0.18 * brace,
+      settling * (-0.064 + 0.043 * Math.cos(beat * 2)) + 0.162 * brace + 0.128 * echo + inhale,
+    );
+    rotate(
+      head,
+      0,
+      cock + settling * sway - 0.22 * direction * echo,
+      settling * glance - 0.29 * direction * echo,
+      settling * (0.072 + 0.063 * Math.sin(2 * beat - 0.95)) - 0.23 * brace + 0.271 * echo + inhale,
+    );
+    for (let i = 0; i < 2; i++) {
+      const k = i === 0 ? -1 : 1,
+        lead = k === side;
+      const arm = arms[i];
+      const lift = stride ? (sprint ? 0.15 : 0.37) + (lead ? 0.18 : -0.26) + k * 0.137 * Math.sin(beat - 0.6) : lead ? 0.142 : -0.046;
+      const curl = settling * drag * (lead ? 0.38 : 0.136);
+      rotate(
+        arm,
+        0,
+        -0.074 * k * settling - k * inhale * 1.8,
+        0.092 * k * pace,
+        settling * drag * lift + (lead ? 0.41 : -0.19) * brace - 0.181 * echo,
+      );
+      rotate(arm, 1, 0.072 * k * settling, -k * 0.162 * brace, curl + 0.173 * k * pace + 0.32 * echo + 0.32 * brace);
+      rotate(
+        arm,
+        2,
+        -0.163 * settling * k,
+        0.118 * k * settling,
+        -0.23 * settling + drag * 0.173 * Math.sin(beat - 1.42) * settling - 0.36 * echo,
+      );
+    }
+  }
+  if (crawler) supportCrawler(clip, matrices);
+  return { ...clip, matrices };
+}

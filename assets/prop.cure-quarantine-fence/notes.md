@@ -1,11 +1,11 @@
 # Quarantine fence panel (R5 research campus)
 
-L10 (The Cure), epic 32 row L10-A5, kit `kit.cure-research`. 3.0 m panel along local x (placed in a row), origin on the ground at the panel centre, size 3.18 x 0.9 m, height 2.1 m. Fixed collider.
+Opaque screen with folded seams, braced feet, striped header, red seal and double-sided exclusion mark.
 
-White sheeting between two steel posts on feet, hazard-yellow top and bottom bands, dark top rail, biohazard sign on the +Y face (fictional marking). Materials: picketWhite, schoolBusYellow, uiDark.
+The origin sits at ground level. The model measures 3.18 × 2.10 × 0.90 m on the X, Y and Z axes.
 
-Tiers: LOD0 / LOD1 / LOD2 triangles 268 / 136 / 84 (caps 1,000 / 400 / 150). Authored closed solids at every tier.
+The three authored LODs have 500 / 324 / 120 triangles. They share the original collision and placement contract.
 
-Rebuild: `python3 tools/blender/run.py assets/prop.cure-quarantine-fence/build.py`, then `npm run assets:pack -- prop.cure-quarantine-fence` and `npm run assets:validate -- --ids prop.cure-quarantine-fence`.
+Rebuild with `npm run assets:build -- prop.cure-quarantine-fence`. The Blender recipe lives in `tools/blender/sslib/cure_kits_a5.py`. Refresh the static delivery with `node --import tsx/esm --import ./src/levels/install.ts tools/assets/bake-statics.ts prop.cure-quarantine-fence`.
 
-Recipes: `tools/blender/sslib/cure_kits_a5.py`. Tests: `tests/unit/assets/cure-kits.test.ts`; Scene Lab: `cure-research-lineup`, `cure-res-lab-front`, `cure-res-annex-airlock`.
+Scene Lab: `cure-research-lineup`, `cure-res-lab-front`, `cure-res-annex-airlock`.

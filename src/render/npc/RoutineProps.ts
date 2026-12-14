@@ -1,9 +1,12 @@
+import { carton } from '../actions/carriedProps';
 import {
   Box3,
   BoxGeometry,
   BufferAttribute,
   Color,
+  CubicBezierCurve3,
   CylinderGeometry,
+  TubeGeometry,
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -26,19 +29,32 @@ import { viewProbes } from '../../presentation/ViewQa';
 import type { Clip } from './civilian/shared';
 
 /** An authored talking animation and a weighted world-space gaze direction. */
-export interface TalkGesture { readonly clip: Clip; readonly yaw: number; readonly weight: number }
+export interface TalkGesture {
+  readonly clip: Clip;
+  readonly yaw: number;
+  readonly weight: number;
+}
 /** An authored clip and its start tick that remain visible during a spoken line. */
-export interface SpokenStoryClip { readonly clip: Clip; readonly start: number }
+export interface SpokenStoryClip {
+  readonly clip: Clip;
+  readonly start: number;
+}
 /** A rendered actor pose and travel distance, with the path that must remain clear. */
 export interface StagedActorMotion {
-  readonly x: number; readonly z: number; readonly yaw: number; readonly speed: number; readonly distance: number;
-  readonly clearance: { readonly x: number; readonly z: number }; readonly radius: number;
+  readonly x: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly speed: number;
+  readonly distance: number;
+  readonly clearance: { readonly x: number; readonly z: number };
+  readonly radius: number;
 }
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
 export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];
 /** Small shared rigid accessories follow the same baked hand matrix as the GPU civilian. */
 export class RoutineProps extends Group {
+  benchTime = 0;
   /** Per-actor prop choices submitted by a level view. */
   preferred: ReadonlyMap<number, CivilianProp> = new Map();
   conversationObstacles: ReadonlyMap<number, readonly { x: number; z: number }[]> = new Map();
@@ -95,16 +111,28 @@ export class RoutineProps extends Group {
     // A human mug is about 10 cm tall. Keep its loop sized for the existing
     // finger curl, while moving the body close enough that the loop actually
     // meets the hand instead of reading as a floating prop.
-    const handle = (color: string) => [
-      bar(0.1, 0.035, -0.045, 0, color),
-      bar(0.1, 0.035, -0.145, 0, color),
-      part(new CylinderGeometry(0.008, 0.008, 0.1, 8), color, 0.035, -0.095, 0.05),
-    ];
     const shapes: Record<CivilianProp, BufferGeometry[]> = {
       coffee: [
         part(new CylinderGeometry(0.04, 0.035, 0.1, 12), '#f5e6c7', ...cupSocket),
         part(new CylinderGeometry(0.038, 0.038, 0.008, 12), '#563c2c', cupSocket[0], cupSocket[1] + 0.054, cupSocket[2]),
-        ...handle('#f5e6c7'),
+        part(new CylinderGeometry(0.041, 0.04, 0.016, 16), '#16616a', 0.035, -0.085, -0.07),
+        part(new CylinderGeometry(0.042, 0.041, 0.009, 16), '#f2a94c', 0.035, -0.048, -0.07),
+        part(new CylinderGeometry(0.036, 0.036, 0.012, 16), '#176268', 0.035, -0.14, -0.07),
+        part(
+          new TubeGeometry(
+            new CubicBezierCurve3(
+              new Vector3(0, 0.034, 0.026),
+              new Vector3(0, 0.085, 0.125),
+              new Vector3(0, -0.085, 0.125),
+              new Vector3(0, -0.034, 0.026),
+            ),
+            20,
+            0.013,
+            8,
+          ),
+          '#f5e6c7',
+          ...cupSocket,
+        ),
       ],
       bag: [
         part(new BoxGeometry(0.26, 0.34, 0.18), '#ba8c53', 0.035, -0.32),
@@ -121,14 +149,7 @@ export class RoutineProps extends Group {
         bar(0.16, 0.035, -0.045, 0.025, '#493d34'),
         part(new CylinderGeometry(0.027, 0.027, 0.035, 8), '#292537', 0.035, -0.795, 0.105),
       ],
-      // E19 story beats: the courier parcel (cardboard, teal Sunset Grove tape), held at the hands.
-      parcel: [
-        part(new BoxGeometry(0.3, 0.24, 0.26), '#b98a55', 0.035, -0.32),
-        part(new BoxGeometry(0.31, 0.045, 0.08), '#2aa198', 0.035, -0.195),
-        part(new BoxGeometry(0.12, 0.006, 0.09), '#f3efe2', 0.035, -0.198, 0.08),
-        bar(0.16, 0.035, -0.045, 0, '#2aa198'),
-        ...[-0.08, 0.08].map(z => part(new CylinderGeometry(0.01, 0.01, 0.16, 8), '#2aa198', 0.035, -0.125, z)),
-      ],
+      parcel: [carton()],
       // E22 weapons (code art, held at the right hand): long guns point along the forearm's forward axis, bats and pipes hang along the hand.
       rifle: [],
       pistol: [],

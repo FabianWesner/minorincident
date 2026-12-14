@@ -1,3 +1,5 @@
+import { courierHeight, rootHeight, StepHeight } from './footSupport';
+import type { StreetHeight } from '../GroundField';
 import { Quaternion, Vector3 } from 'three';
 import { lerp } from '../../core/maths';
 import type { SurvivorState } from '../../data/survivor';
@@ -31,6 +33,7 @@ export class CourierPresenter {
   private wasPointerFacing = false;
   private readonly bikeOrientation = new Quaternion();
   private readonly seat = new Vector3();
+  private readonly ground = new StepHeight();
   private readonly glance = new Vector3();
   private readonly gripL = new Vector3();
   private readonly gripR = new Vector3();
@@ -52,11 +55,14 @@ export class CourierPresenter {
     carPose: ReturnType<typeof carTransitionPose>,
     alpha: number,
     aspect: number,
+    street?: StreetHeight,
   ): void {
     const current = this.world.entities.get(1)!.transform,
       previous = this.world.previousPlayer;
     // Portrait hero readability supplements the seven-metre camera floor; collision stays in metres.
-    character.scale.setScalar(aspect < 1 ? 1.25 : 1);
+    const exchange = this.presentedStage?.exchange;
+    const approach = exchange?.step?.weight ?? (exchange ? 1 : 0);
+    character.scale.setScalar(aspect < 1 ? 1.25 - 0.25 * approach : 1);
     character.position.set(
       lerp(previous?.x ?? current.x, current.x, alpha),
       lerp(previous?.y ?? current.y, current.y, alpha) - 0.7,
@@ -71,6 +77,20 @@ export class CourierPresenter {
     const resumeWalking = this.wasPointerFacing && !pointerFacing && Math.hypot(survivor.velocity.x, survivor.velocity.z) > 0.1;
     this.wasPointerFacing = !!pointerFacing;
     const riding = this.world.entities.get(1)?.riding;
+    const pavement = street;
+    if (riding !== undefined || carPose || this.presentedStage?.seat) street = undefined;
+    if (street) {
+      const { x, y, z } = character.position;
+      const base = rootHeight(x, y, z, street);
+      const step = exchange?.step;
+      if (step) {
+        character.position.x += step.x;
+        character.position.z += step.z;
+      }
+      const floor = step ? lerp(base, street(x + step.x, z + step.z) ?? base, step.weight) : base;
+      const height = courierHeight(character.position.x, character.position.z, floor, street);
+      character.position.y = this.ground.follow(height, (this.world.tick + alpha) / 60);
+    } else this.ground.reset();
     const mountedFrame = riding !== undefined && bicycle?.frameOrientation(this.bikeOrientation);
     const stopped = vfx?.hitStop.active(vfx.time) ?? false;
     if (stopped && vfx!.hitStop.started !== this.frozenStarted && this.frozenPose) {
@@ -85,20 +105,20 @@ export class CourierPresenter {
       Object.assign(checkpoint, survivor.checkpoint);
     }
     character.face(
-      carPose
+      this.presentedStage?.facingYaw ?? (carPose
         ? carPose.yaw
         : mountedFrame
           ? current.yaw
           : pointerFacing
             ? -Math.atan2(pointerFacing.z, pointerFacing.x)
-            : from + Math.atan2(Math.sin(current.yaw - from), Math.cos(current.yaw - from)) * alpha,
+            : from + Math.atan2(Math.sin(current.yaw - from), Math.cos(current.yaw - from)) * alpha),
       (this.world.tick + alpha) / 60,
       striking,
       mountedFrame ? this.bikeOrientation : undefined,
       striking && survivor.attack!.style === 'roundhouse'
         ? roundhouseSpin(survivor.attack!, (stopped ? this.hitStopTick : this.world.tick) + (stopped ? 1 : alpha) - 1)
         : 0,
-      resumeWalking,
+      resumeWalking || this.presentedStage?.snapFacing,
     );
     // E19 courier: the bicycle sim (lane F) marks the rider; the bike's crank/steer drive the pose.
     const bike =
@@ -119,15 +139,17 @@ export class CourierPresenter {
             steer: bicycle?.presentedRide?.steer ?? bike?.steer ?? 0,
           },
       !!input.strafe && !carPose && riding === undefined,
+      street,
     );
     if (seat) character.position.set(seat.x, seat.y, seat.z);
     if (character.skinActive) character.glanceAt(this.threat(current));
     // Riding: the pelvis sits on the saddle, measured from the bike's `seat` node every frame (any heading, lean or turn).
-    if (character.skinActive) character.applyRideContacts(riding !== undefined ? bicycle?.riderContacts() : undefined);
+    if (character.skinActive) character.applyRideContacts(riding !== undefined ? bicycle?.riderContacts() : undefined, pavement);
     else if (riding !== undefined && bicycle?.seatWorld(this.seat)) {
       character.seatPelvis(this.seat, -0.04);
       if (bicycle.gripsWorld(this.gripL, this.gripR)) character.holdHandlebar(this.gripL, this.gripR);
     }
+    bicycle?.carry(character.carriedParcel);
   }
   /** Presentation glance target for the courier: the nearest live infected within 6 m (head height). */
   private threat(player: { x: number; z: number }): Vector3 | null {

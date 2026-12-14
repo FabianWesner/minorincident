@@ -1,144 +1,144 @@
-"""Small civic buildings in the existing house/street-frontage palette and style.
-
-Closed roof volumes, recessed framed glazing and structural timber/brick trim
-are authored at all three distances. Fine siding and roof seams disappear first.
-"""
+"""Ticket halls and keeper pavilions. The inside of the entrance faces +Y."""
 import argparse
 import json
 import math
 import sys
-from pathlib import Path
 import bpy
+from pathlib import Path
+from . import export, sockets, ao
+from .street_frontages import lettering
 from .rescue_assets import Scene
-from . import export, sockets, ao, colliders
+from . import colliders
+from .grounds import PINE, CEDAR, GREEN, STONE, GOLD, SIDES
+
+LAMP='windowGlow'
+RED='brick'
 
 
-def pitched(s, name, cx, cy, width, depth, eave, ridge, token, parent):
-    # A closed gable prism, with +X-facing end walls.
-    vs = [(x, y, z) for x in (cx-width/2, cx+width/2)
-          for y, z in ((cy-depth/2, eave), (cy, ridge), (cy+depth/2, eave))]
-    ob = s.mesh(name, vs, [(1, 2, 0), (5, 4, 3), (3, 4, 1, 0),
-                          (4, 5, 2, 1), (5, 3, 0, 2)], token)
-    ob.parent = parent
-    return ob
+def plaque(s, label, y, z, size, side=1):
+    if s.lod==2:
+        return
+    ob=lettering(s,label,(0,y,z),size,STONE)
+    ob.rotation_euler.z+=side*math.pi/2
 
 
-def window(s, x, y, z, width=1.15, height=1.25, side=1, axis='x'):
-    # Full solid frame plus inset contrasting glass; mullions remain at LOD2.
-    def panel(name, outward, w, h, thickness, token):
-        pos = (x+outward*side, y, z) if axis == 'x' else (x, y+outward*side, z)
-        size = (thickness, w, h) if axis == 'x' else (w, thickness, h)
-        s.box(name, pos, size, token)
-    panel('windowCasing', .035, width+.20, height+.20, .13, 'picketWhite')
-    panel('windowRecess', .108, width, height, .035, 'uiDark')
-    panel('windowGlass', .131, width-.10, height-.10, .025, 'backpackTeal')
-    panel('windowMullion', .153, .055, height-.10, .035, 'picketWhite')
-    if s.lod < 2:
-        panel('windowTransom', .156, width-.10, .055, .035, 'picketWhite')
-    sillpos = (x+.12*side,y,z-height/2-.13) if axis=='x' else (x,y+.12*side,z-height/2-.13)
-    s.box('windowSill', sillpos, (.26,width+.32,.10) if axis=='x' else (width+.32,.26,.10), 'picketWhite')
-
-
-def door(s, x, y, width=1.1, side=1):
-    s.box('entryCasing',(x,y,1.30),(.18,width+.26,2.50),'picketWhite')
-    s.box('entryLeaf',(x+.11*side,y,1.25),(.08,width,2.30),'woodWarm')
-    s.box('entryGlass',(x+.16*side,y,1.72),(.035,width-.25,.95),'backpackTeal')
-    s.box('entryRail',(x+.19*side,y,1.2),(.045,width,.10),'picketWhite')
-    if s.lod < 2:
-        s.box('doorHandle',(x+.22*side,y+width*.32,.99),(.08,.055,.23),'picketWhite')
-
-
-def lodge(s):
-    roof=s.joint('roof')
-    s.box('stonePlinth',(0,0,.12),(8,7,.24),'sidewalk')
-    s.box('timberHall',(-.40,0,1.47),(6.65,6.25,2.65),'woodWarm')
-    pitched(s,'gableRoof',-.2,0,7.6,6.85,2.80,4,'asphalt',roof)
-    # The veranda's load-bearing columns, beams and real treads match the house kit.
-    s.box('porchDeck',(3.05,0,.27),(1.75,6.4,.18),'woodWarm')
-    s.box('porchStep',(3.68,0,.11),(.64,2.05,.22),'sidewalk')
-    s.box('porchCanopy',(3.12,0,2.64),(1.65,6.75,.17),'asphalt',roof,angle=0)
-    for y in (-2.9,2.9):
-        s.box('porchColumn',(3.66,y,1.42),(.22,.22,2.36),'picketWhite')
-        s.beam('porchBrace',(3.66,y,2.12),(3.66,y-side_sign(y)*.52,2.56),.12,'woodWarm')
-    s.box('verandaBeam',(3.66,0,2.53),(.24,6.18,.22),'picketWhite')
-    door(s,2.98,0)
-    for y in (-2,2): window(s,2.94,y,1.64,.95,1.18)
-    for y in (-1.9,1.9): window(s,-3.73,y,1.58,1.1,1.15,-1)
-    for y,side in ((-3.13,-1),(3.13,1)):
-        for x in (-2.2,.4): window(s,x,y,1.6,1.15,1.2,side,'y')
-        s.box('eaveFascia',(-.2,y*1.085,2.79),(7.58,.12,.18),'picketWhite')
-    for x in (-3.7,2.85):
-        for y in (-3.1,3.1): s.box('cornerTimber',(x,y,1.5),(.16,.16,2.65),'picketWhite')
-    for z in (.45,2.7):
-        for y in (-3.15,3.15): s.box('wallCourse',(-.40,y,z),(6.65,.10,.12),'woodWarm')
-    s.box('chimney',(-2.1,1.1,3.26),(.65,.62,1.23),'brick')
-    s.box('chimneyCap',(-2.1,1.1,3.9),(.78,.75,.14),'sidewalk')
-    s.box('lodgeSign',(3.05,0,2.58),(.12,1.7,.28),'woodWarm')
-    if s.lod == 0:
-        for z in [ .6+i*.22 for i in range(9) ]:
-            for y in (-3.145,3.145): s.box('siding',(-.4,y,z),(6.6,.025,.025),'picketWhite')
-        for x in [-3.7+i*.42 for i in range(18)]:
-            for side in (-1,1): s.beam('roofSeam',(x,side*.06,3.99),(x,side*3.4,2.81),.022,'uiDark')
-    return s
-
-
-def side_sign(y):
-    return 1 if y>0 else -1
-
-
-def reptile(s):
-    roof=s.joint('roof')
-    s.box('foundation',(0,0,.14),(10,8,.28),'sidewalk')
-    s.box('exhibitHall',(0,0,1.65),(9.5,7.5,3.0),'picketWhite')
-    for y in (-3.78,3.78):
-        s.box('tealBase',(0,y,.6),(9.55,.14,.55),'backpackTeal')
-        s.box('cornice',(0,y,3.07),(9.68,.17,.22),'woodWarm')
-        for x in (-3.2,0,3.2): window(s,x,y,2.03,1.50,1.40,side_sign(y),'y')
-    for x,side in ((-4.76,-1),(4.76,1)):
-        for y in (-2.5,2.5): window(s,x,y,2.04,1.34,1.40,side)
-        for y in (-3.5,3.5): s.box('pier',(x,y,1.68),(.24,.30,3.08),'woodWarm')
-    door(s,4.79,0,1.45)
-    pitched(s,'lowRoof',0,0,9.9,7.9,3.18,3.56,'asphalt',roof)
-    # Raised greenhouse monitor: substantial end walls, glazing and roof ribs.
-    s.box('monitorBase',(-.35,0,3.58),(6.8,2.8,.20),'woodWarm')
-    pitched(s,'monitor',-.35,0,6.8,2.8,3.68,4,'backpackTeal',s.body)
-    for x in (-3.68,-2,-.35,1.3,2.98):
-        for side in (-1,1): s.beam('monitorRib',(x,side*1.4,3.68),(x,0,4),.08,'picketWhite')
-    for y in (-1.4,1.4): s.box('monitorRail',(-.35,y,3.7),(6.84,.12,.10),'picketWhite',roof)
-    s.box('entryAwning',(4.42,0,2.75),(1.12,2.15,.18),'backpackTeal')
-    s.box('reptileSign',(4.89,0,3.0),(.09,1.70,.38),'woodWarm')
+def hips(s, parent, x, y, w, d, z, h, tile):
+    """Hipped roof with folded standing seams and exposed copper fascia."""
+    top=(w-min(w,d)*.78)*.5
+    rim=[(x+u*w*.5,y+v*d*.5,z) for u,v in ((-1,-1),(1,-1),(1,1),(-1,1))]
+    peak=[(x+k*top,y,z+h) for k in SIDES]
+    roof=s.mesh('slopes',rim+peak,[(3,2,1,0),(0,1,5,4),(1,2,5),(2,3,4,5),(3,0,4)],tile)
+    roof.parent=parent
+    s.box('ridge',(x,y,z+h),(2*top+.163,.145,.09),PINE,parent)
+    s.box('fascia',(x,y,z-.063),(w,d,.145),PINE,parent)
     if s.lod<2:
-        # A small sculpted reptile emblem on the entrance sign.
-        for y in (-.46,0,.46): s.tube('geckoBody',(4.955,y,3.01),.11,.045,'schoolBusYellow',rotation=(0,math.pi/2,0))
-        for y in (-.28,.28):
-            for z in (2.88,3.14): s.box('geckoFoot',(4.95,y,z),(.05,.16,.06),'schoolBusYellow')
-    return s
+        for i,p in enumerate(rim):
+            s.beam('hip',p,peak[int(i in (1,2))],.086,PINE).parent=parent
+    if not s.lod:
+        for k in SIDES:
+            for i in range(-5,6):
+                a=(x+i*w*.083,y+k*d*.5,z)
+                b=(x+i*top*.179,y,z+h)
+                s.beam('seam',a,b,.037,PINE).parent=parent
+
+
+def booth(s,roof,x):
+    s.box('brickwork',(x,0,1.255),(2.162,5.23,2.51),RED)
+    s.box('plinth',(x,0,.255),(2.414,5.338,.511),PINE)
+    for k in SIDES:
+        s.box('hatch',(x,k*2.636,1.62),(1.741,.136,1.25),PINE)
+        s.box('counter',(x,k*2.706,1),(1.978,.532,.136),CEDAR)
+        s.box('awning',(x,k*2.729,2.301),(2.026,.531,.136),PINE)
+        for j in SIDES:
+            s.box('jamb',(x+.929*j,2.583*k,1.415),(.227,.337,2.772),STONE)
+            s.box('light',(x+.388*j,2.698*k,1.65),(.692,.068,1.033),LAMP)
+            if s.lod<2:
+                s.box('trim',(x+.928*j,2.584*k,.569),(.309,.41,.162),CEDAR)
+                s.box('shutter',(x+j*.389,2.75*k,1.847),(.73,.079,.047),PINE)
+        if not s.lod:
+            for j in range(7):
+                s.box('valance',(x+.26*(j-3),2.961*k,2.21),(.248,.062,.166),STONE if j%2 else GOLD)
+            for i in range(4):
+                s.box('course',(x+1.061*k,0,.739+i*.37),(.073,5.101,.065),CEDAR)
+    hips(s,roof,x,0,2.575,5.868,2.757,.61,GREEN)
 
 
 def zoo(s):
     roof=s.joint('roof')
-    s.box('ticketPlinth',(0,0,.12),(10,6,.24),'sidewalk')
-    # Two ticket pavilions flank the central gate; both have glazing on all exposed sides.
-    for y in (-2.02,2.02):
-        s.box('ticketOffice',(0,y,1.47),(7.95,1.83,2.7),'schoolBusYellow')
-        pitched(s,'pavilionRoof',0,y,8.7,1.95,2.91,3.56,'asphalt',roof)
-        for x,side in ((4,1),(-4,-1)): window(s,x,y,1.7,1.25,1.45,side)
-        window(s,-1.8,y+side_sign(y)*.93,1.65,1.55,1.30,side_sign(y),'y')
-        for x in (-3.85,3.85):
-            for yy in (y-.79,y+.79): s.box('brickPier',(x,yy,1.45),(.28,.24,2.6),'brick')
-        for z in (.4,2.74): s.box('pavilionCourse',(0,y+side_sign(y)*.94,z),(7.96,.10,.17),'picketWhite')
-    # Deep lintel and columns; closed prism canopy, never a floating sign panel.
-    for y in (-1.06,1.06): s.box('gateColumn',(4.39,y,1.61),(.42,.28,3.05),'brick')
-    s.box('gateLintel',(4.39,0,3.15),(.45,2.42,.40),'woodWarm')
-    pitched(s,'gateCanopy',4.2,0,1.20,2.9,3.43,4,'asphalt',roof)
-    s.box('gateSign',(4.64,0,3.21),(.08,1.94,.38),'backpackTeal')
-    for y in (-.94,.94): s.box('gateRail',(4.15,y,1.15),(.13,.13,2.10),'uiDark')
-    for z in (.37,1.83): s.box('gateCrossbar',(4.15,0,z),(.13,1.94,.12),'uiDark')
-    for y in (-.64,-.32,0,.32,.64): s.box('gatePicket',(4.15,y,1.13),(.07,.07,1.56),'uiDark')
-    if s.lod<2:
-        s.tube('gateBadge',(4.71,0,3.21),.13,.06,'schoolBusYellow',rotation=(0,math.pi/2,0))
-        for y in (-.72,.72): s.box('ticketCounter',(4.17,y+side_sign(y)*1.27,.91),(.36,1.26,.11),'woodWarm')
+    for k in SIDES:
+        booth(s,roof,3.682*k)
+        x=2.245*k
+        s.box('gatepost',(x,0,1.713),(.704,1.505,3.426),CEDAR)
+        s.box('stone',(x,0,.366),(.891,1.677,.732),STONE)
+        s.box('collar',(x,0,3.316),(.938,1.622,.248),PINE)
+        s.box('lantern',(x,0,3.57),(.484,.513,.413),LAMP)
+        s.box('cowl',(x,0,3.845),(.634,.694,.158),PINE)
+        for i in range(8):
+            s.box('wrought iron',((i+.5)*.242*k,0,1.259),(.084,.083,2.509),PINE)
+        for z in (.356,1.926,2.258):
+            s.box('bar',(.975*k,0,z),(1.944,.127,.093),PINE)
+        if s.lod<2:
+            for i in range(5):
+                s.box('course',(x,0,1.035+i*.447),(.78,1.571,.305),RED)
+            for j in SIDES:
+                s.beam('hanger',(x,j*.48,1.87),(x*.446,j*.48,2.804),.141,CEDAR)
+    s.box('enamel',(0,0,2.967),(4.044,.891,.921),PINE,roof)
+    for y in SIDES:
+        plaque(s,'Z O O',.482*y,2.945,.849,y)
+        for z in (2.513,3.398):
+            s.box('lip',(0,y*.441,z),(4.161,.168,.075),GOLD)
+        for x in SIDES:
+            s.tube('boss',(1.652*x,y*.452,2.961),.107,.11,GOLD,(math.pi/2,0,0))
+    s.tube('medallion',(0,0,3.571),.495,.342,PINE,(math.pi/2,0,0),roof)
+    s.tube('pad',(0,0,3.475),.158,.393,GOLD,(math.pi/2,0,0))
+    for i in range(4):
+        s.tube('toe',((i-1.5)*.155,0,3.782-.08*abs(i-1.5)),.067,.402,GOLD,(math.pi/2,0,0))
     return s
+
+
+def pavilion(s, staff):
+    roof=s.joint('roof')
+    w,d=(8,7) if staff else (10,8)
+    y=d*.5
+    s.box('foundation',(0,0,.174),(w-.26,d-.281,.348),PINE)
+    s.box('hall',(0,0,1.425),(w-.84,d-1.011,2.85),CEDAR if staff else RED)
+    s.box('lintel',(0,0,2.486),(w-.618,d-.841,.245),STONE)
+    for k in SIDES:
+        for i in (-2,-1,0,1,2):
+            x=i*(w-1.925)/5
+            z=1.3 if i==0 else 1.57
+            s.box('frame',(x,k*(y-.494),z),(1.187,.201,1.329 if i else 2.301),PINE)
+            s.box('pane',(x,k*(y-.396),1.558),(.99,.112,1.113),LAMP if i or staff else GREEN)
+            if s.lod<2:
+                s.box('mullion',(x,k*(y-.326),1.55),(.072,.062,1.24),PINE)
+                s.box('transom',(x,k*(y-.327),1.792),(1.1,.059,.068),PINE)
+                s.box('sill',(x,k*(y-.371),.927),(1.151,.389,.132),CEDAR)
+        for j in SIDES:
+            s.box('corner',(k*(w*.5-.51),j*(y-.466),1.47),(.394,.536,2.827),STONE)
+            if not s.lod:
+                for i in range(6):
+                    s.box('band',(k*(w*.5-.481),j*(y-.46),.661+.328*i),(.421,.589,.112),CEDAR)
+        s.box('porch',(0,k*(y-.42),2.212),(2.633,.818,.18),GREEN)
+        s.box('name',(0,k*(y-.346),2.644),(3.689,.224,.709),PINE)
+        plaque(s,'KEEPERS' if staff else 'PRIMATES',k*(y-.207),2.658,.53,k)
+        if s.lod<2:
+            for j in (-1,0,1):
+                s.box('side',(k*(w*.5-.42),j*1.654,1.399),(.19,1.187,1.45),PINE)
+                s.box('bay',(k*(w*.5-.321),j*1.654,1.456),(.069,.995,1.197),GREEN)
+    hips(s,roof,0,0,w,d,2.964,.914,GREEN if staff else PINE)
+    if not s.lod:
+        for i in range(8):
+            x=(i-3.5)*.668
+            s.box('skylight',(x,.923,3.673),(.591,1.461,.074),GREEN).rotation_euler.x=-.224
+    return s
+
+
+def lodge(s):
+    return pavilion(s,True)
+
+
+def reptile(s):
+    return pavilion(s,False)
 
 
 def run(asset, source):

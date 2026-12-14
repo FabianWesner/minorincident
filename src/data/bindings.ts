@@ -15,6 +15,8 @@ export const defaultBindings = {
   pause: ['Escape', 'KeyP'],
   /** Hold to walk; running is the default. */
   walk: ['KeyC', 'AltLeft', 'AltRight'],
+  /** Cycle available display cameras without changing the control scheme. */
+  cycleCamera: ['KeyV'],
 } satisfies Record<string, string[]>;
 export type Action = keyof typeof defaultBindings;
 export type BindingMap = Record<Action, string[]>;

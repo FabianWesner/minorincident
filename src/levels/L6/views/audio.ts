@@ -19,17 +19,20 @@ const eventCues = {
 } satisfies Record<LevelEventMap['L6']['type'], string>;
 
 class ShelterAudio implements LevelAudioLayer {
-  private radioAt = -600;
+  private static readonly interval = 600;
+  private radioAt = -ShelterAudio.interval;
   constructor(private readonly host: LevelAudioLayerHost) {}
   update(): void {}
   ambient(): void {
     const { world } = this.host, metro = world.systems.missions?.state.l6;
     if (!metro) return;
     this.host.muteAmbientOneShots();
-    if (metro.phase === 'shelter' && world.tick - this.radioAt >= 600) {
-      this.radioAt = world.tick;
-      this.host.play('dialogue.radio', { position: { x: -4, z: 2 }, gain: 0.15, lowpass: 1800 });
-    }
+    if (metro.phase !== 'shelter' || world.tick - this.radioAt < ShelterAudio.interval) return;
+    const position = { x: -4, z: 2 };
+    // After the first transmission only the receiver switch clicks in the quiet hall.
+    if (this.radioAt < 0) this.host.play('dialogue.radio', { position, gain: 0.15, lowpass: 1800 });
+    else this.host.play('ui.switch', { position, gain: 0.9, rate: 0.58, lowpass: 1400 });
+    this.radioAt = world.tick;
   }
   dispose(): void {}
 }

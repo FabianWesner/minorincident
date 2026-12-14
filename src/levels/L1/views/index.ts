@@ -1,31 +1,197 @@
+import { palette } from '../../../data/palette';
 /**
  * Level 1 views: the fire station bay shutter that rolls down behind the courier at the end of the level, the lab
  * accident (LabAccidentView) and the L1 music arc director (L1Arc) that the audio service builds for this level.
  */
-import { BoxGeometry, Color, Group, Mesh, Vector3 } from 'three/webgpu';
-import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
+import { BoxGeometry, Color, Group, MathUtils, Mesh, Vector3 } from 'three/webgpu';
+import { ParcelCompanion } from './parcelCompanion';
+import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
+import { ticks } from '../../../core/maths';
+import { l1v2 } from '../data';
+import { anchorLookup } from './labAccidentWindows';
 import { L1ArcDirector } from './L1Arc';
 import { LabAccidentView } from './LabAccidentView';
+import { Greeting } from '../../../render/characters/motion/briefingPose';
+import { Frontages } from './Frontages';
+import { DeliveryExit, deliveryLook, deliveryStep } from '../../../render/characters/motion/handoff';
+import { frameArrival, frameExchange } from './frameArrival';
+import { rollerTrim } from '../../../render/district/bayTrim';
+import { frontGardens } from './frontGardens';
+import { Street } from '../../../render/district/StreetPlanting';
 import { onboardingWidget } from './onboardingWidget';
+import { parcelAccepted } from './completedObjective';
 
-/** Close the bay only after the player enters. No ending camera, fade or scripted movement. */
-class FireShutter implements LevelView {
+/** Courier staging, the story lens and the bay closing after the player enters. */
+const arrivalTicks = 48;
+const focusLift = 0.65;
+const streetPitch = 0.136;
+const shoulderRoom = 0.114;
+const amber = new Color(palette.corgiOrange);
+const skylight = new Color(palette.lavenderLight);
+const shade = new Color(palette.lavenderShadow);
+const morning = new Color(palette.canvasTan);
+class DeliveryView implements LevelView {
+  private approach = 0;
   private shutter: Group | null = null;
   private closedAt: number | null = null;
   private framing = false;
+  private readonly companion = new ParcelCompanion();
+  private readonly delivery = new DeliveryExit();
+  private readonly partnerPoses = new Map<number, import('../../../sim/world/types').Transform>();
+  private briefingTick = -Infinity;
+  private readonly welcome = new Greeting();
+
   private readonly focus = new Vector3();
   private readonly offset = new Vector3();
-  constructor(private readonly host: LevelViewHost) {}
-  camera(): void {
+  constructor(private readonly host: LevelViewHost) {
+    const { view } = host;
+    view.composeFollow = (camera, target, radius, zoom) => {
+      target.y += focusLift;
+      const pitch = view.polar + streetPitch;
+      // Keep the full wheel range and phone margins. Bring the walkers
+      // forward at the default framing without changing the simulation lens.
+      const landscape = MathUtils.smoothstep(camera.aspect, 0.7, 1.3);
+      const middle = Math.max(0, 1 - 4 * (zoom - 1) ** 2);
+      const distance = radius * (1 - shoulderRoom * middle * landscape);
+      if (this.approach > 0) frameArrival(camera, target, distance, pitch, view.azimuth, zoom, this.approach, view.viewportHeight);
+      else camera.position.setFromSphericalCoords(distance, pitch, view.azimuth).add(target);
+    };
+  }
+  lighting(): void {
+    const light = this.host.lighting();
+    if (!light) return;
+    const { values, nodes } = light.look;
+    light.rimColor.value.set(palette.windowGlow);
+    light.heroRim.value = Math.max(light.heroRim.value, 0.2);
+    light.rim.value = Math.max(light.rim.value, 0.1);
+    light.skyAmbient.value.set(values.skyAmbient).lerp(skylight, 0.19);
+    light.groundAmbient.value.set(values.groundAmbient).lerp(amber, 0.22);
+    nodes.gradeShadow.value.set(values.gradeShadow).lerp(shade, 0.44);
+    nodes.gradeHighlight.value.set(values.gradeHighlight).lerp(morning, 0.46);
+  }
+  frame(seconds: number): void {
+    if (this.host.world.systems.missions?.state.phase === 'briefing') this.welcome.seconds += seconds;
+  }
+  private arrival() {
+    const { world } = this.host;
+    const waiting = world.systems.missions?.state.phase === 'briefing';
+    if (waiting) this.briefingTick = world.tick;
+    const since = Math.max(0, world.tick - this.briefingTick);
+    const t = Math.min(1, since / arrivalTicks);
+    this.approach = 1 - t * t * (3 - 2 * t);
+    this.welcome.leave(since);
+    const npcs = this.host.npcs();
+    if (npcs) npcs.greeting = this.welcome.release ? this.welcome : undefined;
+    if (!this.welcome.release) return;
+    const pose = world.entities.get(1)?.survivor;
+    if (!pose || pose.attack || world.inputFrame.strafe || !['idle', 'walk', 'run'].includes(pose.animation)) return;
+    return { pose: { ...pose, greeting: this.welcome }, facingYaw: waiting ? -0.34 : undefined, snapFacing: waiting };
+  }
+  private response() {
+    const { world } = this.host;
+    const npcs = this.host.npcs();
+    if (npcs) npcs.noise = undefined;
+    const story = world.systems.missions?.state.l1;
+    if (story?.phase !== 'accident') return;
+    const at = story.flickerAt + ticks(l1v2.accident.eventAtS.blast);
+    const shieldPhase = (world.tick - at) / 146;
+    if (shieldPhase < 0 || shieldPhase >= 1) return;
+    const vent = anchorLookup(world.systems)('lab-smoke-vent');
+    if (npcs && vent) npcs.noise = { tick: world.tick - at, source: vent };
+    const player = world.entities.get(1)!;
+    const pose = player.survivor;
+    if (!pose || player.riding || pose.attack || world.inputFrame.strafe) return;
+    // Sample the event clock so a large frame step cannot lose the
+    // reaction. A moving courier keeps her stride underneath it.
+    if (!vent || Math.hypot(player.transform.x - vent.x, player.transform.z - vent.z) > 12) return;
+    if (pose.animation === 'idle' || pose.animation === 'walk' || pose.animation === 'run') return { pose: { ...pose, shieldPhase } };
+  }
+  camera({ companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
     const beat = world.systems.missions?.state.l1?.beat;
+    // The simulation locks input but keeps the player's approach heading.
+    // Let the courier turn to her partner for the visual exchange.
+    const player = world.entities.get(1);
+    const partner = world.storyLock && beat?.actor ? world.entities.get(beat.actor) : undefined;
+    const at = partner?.transform;
+    const pose = player?.survivor;
+    const mission = world.systems.missions?.state.l1;
+    const story = partner?.civilian?.story;
+    const leaving = story?.clip === 'npc-carry' ? world.tick - story.start : undefined;
+    const step =
+      player && mission && beat?.id === 'handover'
+        ? deliveryStep(player.transform, mission.hx, mission.hz, world.tick - beat.start, leaving)
+        : undefined;
+    const handingOver = beat?.id === 'handover' && partner;
+    const look =
+      handingOver && player && story && at ? deliveryLook(story, world.tick, mission?.say?.until, player.transform, step, at) : undefined;
+    this.companion.update(world.tick, world.entities.get(companionId), handingOver ? player?.transform : undefined);
+    this.host.presentHeroStages(this.companion.stages);
+    if (handingOver) this.delivery.hold(world.tick, partner.id, step, look);
+    const exit = !handingOver
+      ? this.delivery.sample(world.tick, !world.storyLock && mission?.handoverAt && !mission.delivered ? mission.techId : undefined)
+      : undefined;
+    // When the player stops on the last route tile, the simulation
+    // defers admission of the technician. The backward step clears
+    // this space on screen. Only stage this specific locked partner.
+    this.partnerPoses.clear();
+    if (
+      step &&
+      player &&
+      partner &&
+      at &&
+      story &&
+      !partner.pendingAdmission?.hidden &&
+      (story.clip === 'npc-sign' || story.clip === 'npc-glance' || partner.pendingAdmission)
+    ) {
+      const yaw = -Math.atan2(player.transform.z + step.z - at.z, player.transform.x + step.x - at.x);
+      this.partnerPoses.set(partner.id, { ...at, yaw: story.clip === 'npc-carry' || story.clip === 'npc-walk' ? at.yaw : yaw });
+    }
+    if (exit?.step && mission) {
+      const tech = world.entities.get(mission.techId);
+      if (tech?.pendingAdmission && !tech.pendingAdmission.hidden && tech.civilian?.story) this.partnerPoses.set(tech.id, tech.transform);
+    }
+    const npcs = this.host.npcs();
+    if (npcs) {
+      npcs.setStagedPoses(this.partnerPoses);
+      npcs.parcel = look ?? exit?.look;
+    }
+    const exchange =
+      pose && at && partner?.civilian
+        ? {
+            pose,
+            exchange: beat?.id === 'pickup' || beat?.id === 'handover' ? { step } : undefined,
+            facingYaw: -Math.atan2(at.z - player.transform.z - (step?.z ?? 0), at.x - player.transform.x - (step?.x ?? 0)),
+          }
+        : undefined;
+    const lift =
+      player && pose && beat?.id === 'garage' && pose.animation === 'rack-grab'
+        ? {
+            pose: { ...pose, animationTick: beat.start },
+            facingYaw: -Math.atan2(beat.fz - player.transform.z, beat.fx - player.transform.x),
+          }
+        : undefined;
+    const reaction = this.response();
+    const returning = exit?.step && pose && !pose.attack && !player.riding ? { pose, exchange: { step: exit.step } } : undefined;
+    this.host.presentCourierStage(this.arrival() ?? lift ?? exchange ?? reaction ?? returning);
     if (beat && world.storyLock && !view.spot) {
       this.focus.set(beat.fx, 0.8, beat.fz);
       this.offset.setFromSphericalCoords(13, view.polar, view.azimuth);
-      view.cinematic({ position: this.focus.clone().add(this.offset).toArray() as [number, number, number],
-        target: this.focus.toArray() as [number, number, number] });
+      const position = this.offset.add(this.focus).toArray();
+      const target = this.focus.toArray();
+      const display =
+        beat.id === 'pickup' || beat.id === 'handover'
+          ? frameExchange(this.focus, this.offset, world.entities.get(1)!.transform, view.camera.aspect, beat.id === 'pickup')
+          : undefined;
+      view.cinematic({ position, target }, false, display);
       this.framing = true;
-    } else if (this.framing) { this.framing = false; view.follow(); }
+    } else if (this.framing) {
+      this.framing = false;
+      view.follow();
+    }
+  }
+  update(): void {
+    if (parcelAccepted(this.host.world.systems.missions)) this.host.presentMarker({ hideMarker: true });
   }
   story(): void {
     const { world, materials, scene } = this.host;
@@ -46,6 +212,7 @@ class FireShutter implements LevelView {
         seam.position.set(0, -1.6 + i * 0.4, -0.067);
         shutter.add(seam);
       }
+      shutter.add(new Mesh(rollerTrim(), materials.fromVertexColors('grove:roller')));
       shutter.position.y = 3.5;
       shutter.scale.y = 0.001;
       shutter.name = 'bay-shutter';
@@ -70,6 +237,16 @@ class FireShutter implements LevelView {
     }
   }
   dispose(): void {
+    this.host.view.composeFollow = undefined;
+    this.partnerPoses.clear();
+    const npcs = this.host.npcs();
+    if (npcs) {
+      npcs.greeting = undefined;
+      npcs.parcel = undefined;
+      npcs.noise = undefined;
+    }
+    this.companion.stages.clear();
+    this.host.presentCourierStage(undefined);
     if (!this.shutter) return;
     this.shutter.removeFromParent();
     this.shutter.traverse(o => {
@@ -84,12 +261,29 @@ export const levelOneViews: LevelViews = {
   create: (host, stage) => {
     if (stage === 'early') {
       host.postEffect(effect => effect.setDof(true));
-      return [{ stage: 'early', update: () => host.setCourierOverlaysVisible(!(host.world.systems.missions?.state.l1 &&
-        host.world.systems.missions.state.gates['fire-shutter'] === false)),
-      dispose: () => host.setCourierOverlaysVisible(true) }];
+      return [
+        {
+          stage: 'early',
+          update: () =>
+            host.setCourierOverlaysVisible(
+              !(host.world.systems.missions?.state.l1 && host.world.systems.missions.state.gates['fire-shutter'] === false),
+            ),
+          dispose: () => host.setCourierOverlaysVisible(true),
+        },
+      ];
     }
     if (stage !== 'actors') return [];
-    return [new FireShutter(host), new LabAccidentView(host)];
+    const alarmAt = () => {
+      const story = host.world.systems.missions?.state.l1;
+      return story && (story.phase === 'accident' || story.phase === 'spread') ? story.flickerAt : null;
+    };
+    const front = new Frontages(host, alarmAt);
+    return [
+      new DeliveryView(host),
+      new LabAccidentView(host, front.dispensary),
+      new Street(host, undefined, 'summer', frontGardens(host.districts()!.world.districts[0].layout.placements)),
+      front,
+    ];
   },
   soundArc: (seed, epoch) => new L1ArcDirector(seed, epoch),
 };

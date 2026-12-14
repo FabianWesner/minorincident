@@ -1,168 +1,250 @@
 """L10 field remains. Headless, deterministic, authored 800/300/60 triangle caps.
 
 python3 tools/blender/run.py assets/l10-vignettes/build.py --batch [--sheet]
-The cow is a frozen, stockier derivative of the existing amb.zebra quadruped builder.
 """
-import argparse
+
 import json
 import math
-import runpy
 import sys
 from pathlib import Path
 import bpy
-from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'tools/blender'))
-from sslib import palette, export
+sys.path.insert(0, str(ROOT / "tools/blender"))
+from sslib import export, palette
+from sslib.farm_assets import stock, box, rod, mesh
 
-IDS = ['prop.l10-grave-cross', 'decay.body-bag', 'prop.l10-quarantine-tape', 'prop.l10-cow-carcass', 'prop.l10-shovel']
+IDS = [
+    "prop.l10-grave-cross",
+    "decay.body-bag",
+    "prop.l10-quarantine-tape",
+    "prop.l10-cow-carcass",
+    "prop.l10-shovel",
+]
+
 
 def empty(name):
-    o = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(o); return o
-
-def box(root, name, at, size, token):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=at)
-    o = bpy.context.object; o.name = name; o.dimensions = size
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    o.data.materials.append(palette.mat(token)); o.parent = root; return o
-
-def mesh(root, name, verts, faces, tokens, colors=None):
-    d = bpy.data.meshes.new(name); d.from_pydata(verts, [], faces); d.update()
-    o = bpy.data.objects.new(name, d); bpy.context.collection.objects.link(o); o.parent = root
-    for token in tokens: d.materials.append(palette.mat(token))
-    if colors:
-        for f, c in zip(d.polygons, colors): f.material_index = c
+    o = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(o)
     return o
 
-def build_asset(asset, lod, root=None):
-    root = root or empty('root'); root.name = 'root'; root['asset_id'] = asset
-    if asset == 'prop.l10-grave-cross':
-        box(root, 'upright', (0, 0, .48), (.09, .09, .96), 'woodWarm')
-        box(root, 'crossbar', (0, -.01, .69), (.56, .075, .085), 'woodWarm')
-        box(root, 'nameboard', (0, -.06, .48), (.25, .035, .12), 'canvasTan')
-        if lod == 0:
-            for x in [-.07, .07]: box(root, 'nail', (x, -.083, .48), (.015, .012, .015), 'asphalt')
-    elif asset == 'decay.body-bag':
-        n, rings = [(10, 7), (8, 5), (8, 4)][lod]
-        verts, faces = [], []
-        for j in range(rings):
-            x = -1.05 + 2.1*j/(rings-1)
-            envelope = .28 + .72*math.sin(math.pi*j/(rings-1))**.35
-            for i in range(n):
-                a = math.tau*i/n
-                verts.append((x, .36*envelope*math.cos(a), .18+.16*envelope*math.sin(a)))
-        for j in range(rings-1):
-            for i in range(n): faces.append((j*n+i, j*n+(i+1)%n, (j+1)*n+(i+1)%n, (j+1)*n+i))
-        faces += [tuple(reversed(range(n))), tuple((rings-1)*n+i for i in range(n))]
-        mesh(root, 'canvas', verts, faces, ['olive','uiDark'] if lod==2 else ['olive'], [0]*(len(faces)-1)+[1] if lod==2 else None)
-        if lod<2:box(root, 'zipper', (0, 0, .343), (1.65, .015, .008), 'canvasTan')
-        if lod < 2:
-            for x in [-.65, .65]:
-                for y in [-.33, .33]: box(root, 'handle', (x, y, .1), (.16, .1, .035), 'uiDark')
-    elif asset == 'prop.l10-quarantine-tape':
-        for x in [-1.4, 1.4]: box(root, 'stake', (x, 0, .65), (.05, .05, 1.3), 'woodWarm')
-        verts, faces, colors = [], [], []
-        for slope in [-.15, .15]:
-            for j in range(8):
-                a, b = -1.4+j*.35, -1.4+(j+1)*.35
-                k = len(verts); verts += [(a, 0, .85+a*slope-.035), (b, 0, .85+b*slope-.035), (b, 0, .85+b*slope+.035), (a, 0, .85+a*slope+.035)]
-                faces.append((k,k+1,k+2,k+3)); colors.append(j%2)
-        o = mesh(root, 'tape', verts, faces, ['schoolBusYellow', 'uiDark'], colors)
-        for m in o.data.materials: m.surface_render_method = 'DITHERED'; m.use_backface_culling = False
-    elif asset == 'prop.l10-shovel':
-        # Low-poly scenery counterpart of the existing wpn.shovel, lying beside a field grave.
-        box(root,'shaft',(-.02,0,.045),(.9,.035,.035),'woodWarm')
-        box(root,'blade',(.49,0,.025),(.24,.24,.03),'asphalt')
-        for y in [-.075,.075]: box(root,'grip_side',(-.49,y,.045),(.16,.025,.035),'woodWarm')
-        box(root,'grip_end',(-.56,0,.045),(.025,.175,.035),'woodWarm')
-    elif asset == 'prop.l10-cow-carcass':
+
+def memorial(root, lod):
+    box(root, "post", (0, 0, 0.48), (0.087, 0.084, 0.96), "trouserSeam")
+    box(root, "beam", (0, -0.015, 0.69), (0.56, 0.074, 0.086), "woodWarm", (0, 0.04, 0))
+    box(root, "brass plate", (0, -0.056, 0.47), (0.252, 0.024, 0.126), "brass")
+    if lod == 2:
+        box(root, "foot", (0, 0, 0.085), (0.127, 0.109, 0.17), "pantsDark")
+        box(root, "binding", (0, -0.065, 0.69), (0.033, 0.027, 0.233), "canvasTan", (0, 0.65, 0))
+        return
+    box(root, "foot", (0, 0, 0.085), (0.127, 0.109, 0.17), "pantsDark")
+    box(root, "cap", (0, 0, 0.937), (0.102, 0.102, 0.046), "khaki")
+    for k in (-1, 1):
+        rod(root, "plate rivet", (0.1 * k, -0.079, 0.47), (0.1 * k, -0.062, 0.47), 0.009, "asphalt", 6)
+        rod(root, "binding", (0.068 * k, -0.065, 0.6), (-0.068 * k, -0.065, 0.785), 0.016, "canvasTan", 6)
+    if not lod:
+        for i in range(3):
+            box(
+                root,
+                "incision",
+                (0.012, -0.069, 0.44 + i * 0.029),
+                (0.097 + 0.022 * i, 0.006, 0.009),
+                "trouserSeam",
+            )
+
+
+def canvas(root, lod):
+    profiles = (
+        (-0.99, 0.37),
+        (-0.86, 0.8),
+        (-0.69, 0.99),
+        (-0.45, 1),
+        (-0.05, 0.94),
+        (0.28, 0.92),
+        (0.5, 0.8),
+        (0.75, 0.72),
+        (0.94, 0.49),
+        (1, 0.31),
+    )
+    sections = (
+        profiles if lod == 0 else profiles[::2] + profiles[-1:] if lod == 1 else [profiles[i] for i in (0, 2, 6, 9)]
+    )
+    sides = (14, 10, 8)[lod]
+    verts, faces = [], []
+    for j, (x, r) in enumerate(sections):
+        for i in range(sides):
+            a = math.tau * i / sides
+            sag = 1 + 0.07 * math.sin(5 * a + 2 * j)
+            verts.append((x * 1.05, 0.373 * r * math.cos(a), r * (0.16 + 0.159 * math.sin(a)) * sag))
+            if j:
+                a0 = (j - 1) * sides + i
+                a1 = (j - 1) * sides + (i + 1) % sides
+                faces.append((a0, a1, a1 + sides, a0 + sides))
+    faces.extend([tuple(reversed(range(sides))), tuple(range(len(verts) - sides, len(verts)))])
+    obj = mesh(root, "oilcloth", verts, faces, "apronOlive")
+    obj.data.materials.append(palette.mat("oliveSeam"))
+    for face in obj.data.polygons:
+        face.material_index = int(face.center.z < 0.1)
+    if lod == 2:
+        obj.data.materials.append(palette.mat("pantsDark"))
+        for face in obj.data.polygons:
+            if abs(face.center.x) > .84 and face.center.z < .2:
+                face.material_index = 2
+        return
+    for (x, r), (x2, r2) in zip(sections, sections[1:]):
+        rod(root, "piping", (x * 1.05, 0, r * 0.322), (x2 * 1.05, 0, r2 * 0.322), 0.013, "uiDark", 4)
+    for x in (-0.65, 0.53):
+        for y in (-0.318, 0.318):
+            box(root, "handle", (x, y, 0.076), (0.19, 0.109, 0.046), "pantsDark")
+    if not lod:
+        box(root, "tag", (-0.645, -0.108, 0.301), (0.17, 0.088, 0.023), "bone", (0.36, 0, -0.11))
+        for x in (-0.36, 0.27):
+            for side in (-1, 1):
+                rod(root, "fastener", (x, 0, 0.304), (x, side * 0.305, 0.252), 0.021, "khakiSeam", 5)
+
+
+def tape(root, lod):
+    for x in [-1.4, 1.4]:
+        width = .058 if lod == 2 else .05
+        stake = box(root, "stake", (x, 0, 0.65), (width, width, 1.3), "trouser")
         if lod == 2:
-            # Closed coarse masses preserve the body/hooves/horns; global reduction made disconnected shards.
-            box(root, 'torso', (-.2,0,.42), (1.7,.85,.65), 'woodWarm')
-            box(root, 'head', (.85,.08,.35), (.65,.4,.4), 'canvasTan')
-            def tetra(name, pts, token): mesh(root,name,pts,[(0,2,1),(0,1,3),(0,3,2),(1,2,3)],[token])
-            for i,x in enumerate([-.78,-.5,.45,.65]):
-                tetra('leg',[(x,-.05,.3),(x+.13,.15,.55),(x+.1,1.55-i*.08,.35),(x-.06,.3,.3)],'woodWarm')
-            for side in [-1,1]: tetra('horn',[(.8,.08+side*.1,.5),(.95,.08+side*.1,.5),(.87,.08+side*.22,.9),(.9,.08+side*.18,.55)],'canvasTan')
-            tetra('tail',[(-1.03,-.05,.35),(-1.03,.06,.4),(-1.27,.2,.2),(-1.03,.02,.3)],'uiDark')
-            bpy.context.view_layer.update()
-        else:
-            return build_cow(asset, lod)
-    else: raise ValueError(asset)
+            stake.data.materials.append(palette.mat("pantsDark"))
+            for face in stake.data.polygons:
+                if abs(face.normal.x) > .5:
+                    face.material_index = 1
+        if lod < 2:
+            for z in (0.08, 1.18):
+                box(root, "collar", (x, 0, z), (0.068, 0.056, 0.16), "pantsDark")
+            box(root, "tip", (x, 0, 1.264), (0.071, 0.058, 0.063), "schoolBusYellow")
+    verts, faces = [], []
+    segments = (24, 16, 8)[lod]
+    for side in (-1, 1):
+        for i in range(segments + 1):
+            t = i / segments
+            x = (t - 0.5) * 2.8
+            top = 0.91 + x * side * 0.17 - 0.119 * math.sin(math.pi * t)
+            n = len(verts)
+            verts.extend([(x - 0.009, side * 0.015, top - 0.052), (x + 0.009, side * 0.015, top + 0.052)])
+            if i:
+                faces.append((n - 2, n, n + 1, n - 1))
+    obj = mesh(root, "cordon", verts, faces, "schoolBusYellow")
+    obj.data.materials.append(palette.mat("navySeam"))
+    for face in obj.data.polygons:
+        face.material_index = face.index % 2
+
+
+def spade(root, lod):
+    rod(root, "wood", (-0.46, 0, 0.032), (0.42, 0, 0.021), 0.017, "woodWarm", (9, 6, 4)[lod])
+    rim = [
+        (0.358, -0.094),
+        (0.484, -0.12),
+        (0.578, -0.082),
+        (0.61, 0),
+        (0.578, 0.082),
+        (0.484, 0.12),
+        (0.358, 0.094),
+    ]
+    n = len(rim)
+    verts = [(x, y, 0.019 * abs(y) / 0.12 + dz) for dz in (0, 0.013) for x, y in rim]
+    faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))]
+    faces.extend((i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n))
+    blade = mesh(root, "pressed blade", verts, faces, "denimLight")
+    if lod == 2:
+        blade.data.materials.append(palette.mat("silver"))
+        for face in list(blade.data.polygons)[2:]:
+            face.material_index = 1
+    for y in (-0.082, 0.082):
+        rod(root, "fork", (-0.422, 0, 0.031), (-0.55, y, 0.032), 0.019, "pantsDark", 3 if lod == 2 else 6)
+    rod(root, "handle", (-0.55, -0.094, 0.032), (-0.55, 0.094, 0.032), 0.021, "brick", 3 if lod == 2 else 6)
+    if lod < 2:
+        rod(root, "ferrule", (0.32, 0, 0.025), (0.48, 0, 0.023), 0.022, "silver", 8)
+
+
+def build_asset(asset, lod, root=None):
+    root = root or empty("root")
+    root.name = "root"
+    root["asset_id"] = asset
+    if asset == "prop.l10-cow-carcass":
+        stock(root, lod, dairy=True)
+    else:
+        recipe = {
+            "prop.l10-grave-cross": memorial,
+            "decay.body-bag": canvas,
+            "prop.l10-quarantine-tape": tape,
+            "prop.l10-shovel": spade,
+        }
+        recipe[asset](root, lod)
     return finish(root, asset, lod)
 
-def build_cow(asset, lod):
-        # Reuse the closed quadruped anatomy and joint hierarchy, then freeze it.
-        parts = runpy.run_path(str(ROOT/'assets/amb.zebra/build.py'), run_name='l10_cow_base')['build_zebra'](2, False)
-        root = parts['root']; root.name = 'root'; root['asset_id'] = asset
-        brown, cream = palette.mat('woodWarm'), palette.mat('canvasTan')
-        for o in list(bpy.context.scene.objects):
-            if o.type != 'MESH': continue
-            if o.name.startswith('stump_'): bpy.data.objects.remove(o, do_unlink=True); continue
-            o.data.materials.clear(); o.data.materials.append(brown); o.data.materials.append(cream)
-            for f in o.data.polygons:
-                c = f.center; f.material_index = int(math.sin(c.x*3.4+c.z*2)+math.cos(c.y*4-c.z*3) > .9)
-        # Shorten the long equine neck, broaden the torso and add bovine horns.
-        parts['neck'].scale = (.7, .85, .7)
-        head = parts['head']; bpy.context.view_layer.update(); at = head.matrix_world.translation
-        for side in [-1, 1]:
-            bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=.065, radius2=0, depth=.22, location=(at.x, at.y+side*.2, at.z+.13))
-            horn = bpy.context.object; horn.name = 'horn'; horn.rotation_euler.x = side*.6; horn.data.materials.append(cream); horn.parent = root
-        root.scale = (.94, 1.2, .94); root.rotation_euler.x = math.pi/2
-        bpy.context.view_layer.update()
-        # Static corpse: remove all rig nodes after evaluating the posed geometry.
-        obs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
-        for o in obs:
-            world = o.matrix_world.copy(); o.parent = None; o.matrix_world = world
-        for o in list(bpy.context.scene.objects):
-            if o.type != 'MESH': bpy.data.objects.remove(o, do_unlink=True)
-        root = empty('root'); root['asset_id'] = asset
-        for o in obs: o.parent = root
-        return finish(root,asset,lod)
 
-def finish(root,asset,lod):
+def finish(root, asset, lod):
     bpy.context.view_layer.update()
-    obs = [o for o in root.children_recursive if o.type == 'MESH']
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in obs: o.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join()
-    body = bpy.context.object; body.name = 'body'
-    bpy.context.scene.cursor.location = (0,0,0); bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
+    obs = [o for o in root.children_recursive if o.type == "MESH"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in obs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+    bpy.ops.object.join()
+    body = bpy.context.object
+    body.name = "body"
+    bpy.context.scene.cursor.location = (0, 0, 0)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     # Ground every frozen asset without moving its authored pivot off the origin.
     floor = min(v.co.z for v in body.data.vertices)
-    cx=(min(v.co.x for v in body.data.vertices)+max(v.co.x for v in body.data.vertices))/2
-    cy=(min(v.co.y for v in body.data.vertices)+max(v.co.y for v in body.data.vertices))/2
-    for v in body.data.vertices: v.co.z -= floor; v.co.x -= cx; v.co.y -= cy
-    if asset.endswith('cow-carcass'):
-        count = sum(len(p.vertices)-2 for p in body.data.polygons)
-        cap = [800,300,60][lod]
-        if count > cap:
-            mod = body.modifiers.new('authored distance reduction','DECIMATE'); mod.ratio = (cap-4)/count
-            bpy.ops.object.modifier_apply(modifier=mod.name)
+    cx = (min(v.co.x for v in body.data.vertices) + max(v.co.x for v in body.data.vertices)) / 2
+    cy = (min(v.co.y for v in body.data.vertices) + max(v.co.y for v in body.data.vertices)) / 2
+    for v in body.data.vertices:
+        v.co.z -= floor
+        v.co.x -= cx
+        v.co.y -= cy
+    # Fit the authored remains into their exact envelope at all three distances.
+    entry = next(row for row in json.loads((ROOT / "src/assets/manifest.json").read_text()) if row["id"] == asset)
+    target = entry["dimensions"]
+    for i, axis in enumerate(("x", "z", "y")):
+        extent = max(v.co[i] for v in body.data.vertices) - min(v.co[i] for v in body.data.vertices)
+        for v in body.data.vertices:
+            v.co[i] *= target[axis] / extent
     body.data.calc_loop_triangles()
     count = len(body.data.loop_triangles)
-    if count > [800,300,60][lod]: raise ValueError(f'{asset} LOD{lod}: {count} triangles')
-    front = empty('front'); front.parent = root
-    front.location = (max(v.co.x for v in body.data.vertices)+.5, (min(v.co.y for v in body.data.vertices)+max(v.co.y for v in body.data.vertices))/2, .1)
+    if count > [800, 300, 60][lod]:
+        raise ValueError(f"{asset} LOD{lod}: {count} triangles")
+    front = empty("front")
+    front.parent = root
+    front.location = (
+        max(v.co.x for v in body.data.vertices) + 0.5,
+        (min(v.co.y for v in body.data.vertices) + max(v.co.y for v in body.data.vertices)) / 2,
+        0.1,
+    )
     return root
+
 
 def build(ctx):
     return build_asset(ctx.root.name, 0, ctx.root)
 
-if __name__ == '__main__':
-    args = sys.argv[sys.argv.index('--')+1:]
+
+if __name__ == "__main__":
+    args = sys.argv[sys.argv.index("--") + 1 :]
     report = []
-    selected=IDS if '--only' not in args else args[args.index('--only')+1].split(',')
+    selected = IDS if "--only" not in args else args[args.index("--only") + 1].split(",")
     for asset in selected:
         for lod in range(3):
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            root = build_asset(asset,lod)
-            out = ROOT/'assets'/asset/('model.glb' if lod == 0 else f'model.lod{lod}.glb'); out.parent.mkdir(exist_ok=True)
-            export.glb(root,out)
-            body = root.children[0]; points = [body.matrix_world@v.co for v in body.data.vertices]
-            lo = [min(v[i] for v in points) for i in range(3)]; hi = [max(v[i] for v in points) for i in range(3)]
-            report.append({'id':asset,'lod':lod,'triangles':len(body.data.loop_triangles),'dimensions':[hi[0]-lo[0],hi[2]-lo[2],hi[1]-lo[1]]})
-    (ROOT/'assets/l10-vignettes/build-report.json').write_text(json.dumps(report,indent=2)+'\n')
-    print('L10 asset batch: 15 authored exports; caps 800/300/60')
+            root = build_asset(asset, lod)
+            out = ROOT / "assets" / asset / ("model.glb" if lod == 0 else f"model.lod{lod}.glb")
+            out.parent.mkdir(exist_ok=True)
+            export.glb(root, out)
+            body = root.children[0]
+            points = [body.matrix_world @ v.co for v in body.data.vertices]
+            lo = [min(v[i] for v in points) for i in range(3)]
+            hi = [max(v[i] for v in points) for i in range(3)]
+            report.append(
+                {
+                    "id": asset,
+                    "lod": lod,
+                    "triangles": len(body.data.loop_triangles),
+                    "dimensions": [hi[0] - lo[0], hi[2] - lo[2], hi[1] - lo[1]],
+                }
+            )
+    (ROOT / "assets/l10-vignettes/build-report.json").write_text(json.dumps(report, indent=2) + "\n")
+    print("L10 asset batch: 15 authored exports; caps 800/300/60")

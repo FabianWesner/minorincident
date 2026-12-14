@@ -1,0 +1,128 @@
+{
+  "id": "bld.ironmongers",
+  "errors": [],
+  "triangles": 13808,
+  "materials": 6,
+  "drawCalls": 8,
+  "animatedDrawCalls": 0,
+  "fileKB": 978.9609375,
+  "dimensions": [
+    7.42549991607666,
+    7.064055178314447,
+    11.406000137329102
+  ],
+  "hash": "a6fa3dfe51cdf8583857b64828eec51f661c43ebe37b7312c68d458ca9fe0795",
+  "runtime": {
+    "id": "bld.ironmongers",
+    "errors": [],
+    "triangles": 13808,
+    "materials": 6,
+    "drawCalls": 8,
+    "animatedDrawCalls": 0,
+    "fileKB": 205.953125,
+    "dimensions": [
+      7.425543837687442,
+      7.064063284454786,
+      11.406000137329102
+    ],
+    "hash": "a76c03d40a54a154ab19e634162e7d86c6ab4429500b7f353941116c46f70f08"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        3.8550000190734863,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

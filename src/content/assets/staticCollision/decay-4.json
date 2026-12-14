@@ -1,6 +1,6 @@
 {
   "decay.fuel-truck-crater": {
-    "source": "public/assets/models/decay.fuel-truck-crater.glb",
+    "source": "assets/collision/decay.fuel-truck-crater.glb",
     "hash": "4e3d9746c76166ddcf0ac5a9c7c1c7e280004e69db04ada9bfae4123ec09d10f",
     "boxes": [
       { "min": [-4.2301, 0.18, -2.8478], "max": [4.5911, 0.3796, 3.281] },
@@ -22,7 +22,7 @@
     ]
   },
   "decay.blown-sandbags": {
-    "source": "public/assets/models/decay.blown-sandbags.glb",
+    "source": "assets/collision/decay.blown-sandbags.glb",
     "hash": "85c947146ea0e4300d25e8d77a7cd944257c95d05925311e4947e66d7f53324c",
     "boxes": [
       { "min": [-0.7987, 0.18, 0.1819], "max": [-0.1013, 0.255, 0.7981] },

@@ -1,3 +1,4 @@
+import { palette } from '../../../data/palette';
 import {
   AdditiveBlending,
   Color,
@@ -41,6 +42,8 @@ export class GlowPuffs extends InstancedMesh {
   private n = 0;
   private readonly slot = new Object3D();
   private readonly tint = new Color();
+  private readonly pollen = new Color(palette.windowGlow);
+  private readonly vapour = new Color(palette.foliageLight).lerp(new Color(palette.picketWhite), 0.19);
   private readonly facing = new Quaternion();
   /** Added to every puff (the montage draws its dust wall at the far stage). */
   readonly offset = new Vector3();
@@ -79,7 +82,7 @@ export class GlowPuffs extends InstancedMesh {
     this.slot.scale.setScalar(size);
     this.slot.updateMatrix();
     this.setMatrixAt(this.n, this.slot.matrix);
-    this.setColorAt(this.n, this.tint.setScalar(brightness));
+    this.setColorAt(this.n, this.tint.copy(size < 0.44 ? this.pollen : this.vapour).multiplyScalar(brightness));
     this.n++;
   }
   end(): void {

@@ -1,0 +1,96 @@
+{
+  "id": "prop.l10-field-tent",
+  "errors": [],
+  "triangles": 1522,
+  "materials": 1,
+  "drawCalls": 3,
+  "animatedDrawCalls": 2,
+  "fileKB": 122.359375,
+  "dimensions": [
+    4.375684022903442,
+    3.1788318157196045,
+    6.803999900817871
+  ],
+  "hash": "594f10bc07cd625f2ed766dd11eb40a3d553037474dfd3fa652c50d3681756f5",
+  "runtime": {
+    "id": "prop.l10-field-tent",
+    "errors": [],
+    "triangles": 1522,
+    "materials": 1,
+    "drawCalls": 3,
+    "animatedDrawCalls": 2,
+    "fileKB": 20.6015625,
+    "dimensions": [
+      4.375764943691366,
+      3.17888224377028,
+      6.803999900817871
+    ],
+    "hash": "17a2de67eba56079dab6ebba469742aa3bba6efa0eb9b42a197109c19676453d"
+  },
+  "nodes": [
+    {
+      "name": "body-shell",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "flapL-shell",
+      "pivot": [
+        2.119999885559082,
+        0,
+        2.5999999046325684
+      ]
+    },
+    {
+      "name": "flapL",
+      "pivot": [
+        2.119999885559082,
+        0,
+        2.5999999046325684
+      ]
+    },
+    {
+      "name": "flapR-shell",
+      "pivot": [
+        2.119999885559082,
+        0,
+        -2.5999999046325684
+      ]
+    },
+    {
+      "name": "flapR",
+      "pivot": [
+        2.119999885559082,
+        0,
+        -2.5999999046325684
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

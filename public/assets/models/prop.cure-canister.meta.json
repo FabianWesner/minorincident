@@ -1,31 +1,31 @@
 {
   "id": "prop.cure-canister",
   "errors": [],
-  "triangles": 520,
+  "triangles": 504,
   "materials": 2,
   "drawCalls": 2,
   "animatedDrawCalls": 0,
-  "fileKB": 34.6328125,
+  "fileKB": 33.8671875,
   "dimensions": [
-    0.4449999928474426,
-    0.7250000238418579,
+    0.4505000114440918,
+    0.7225000262260437,
     0.3400000035762787
   ],
-  "hash": "44cb48366959d8b4ffaa5f3715ce0ccefa40c72ae9ed9c7a1be4a44e2a29bed6",
+  "hash": "806942e4d32bd420df2437b4442bace9b53fec63100c695617187ffe4eba54dc",
   "runtime": {
     "id": "prop.cure-canister",
     "errors": [],
-    "triangles": 520,
+    "triangles": 504,
     "materials": 2,
     "drawCalls": 2,
     "animatedDrawCalls": 0,
-    "fileKB": 11.04296875,
+    "fileKB": 11.83984375,
     "dimensions": [
-      0.4449965050052628,
-      0.7250000238418579,
-      0.3400090141416008
+      0.45050317375931603,
+      0.7225000262260437,
+      0.34000520048846694
     ],
-    "hash": "62a316ad0b55f4f1199fd5ae9a148e189ff8c4fc274af01aabcc4c5391ee0fd2"
+    "hash": "35a8c0262cf28cd9c9285453ecbffe7d46f0c9685af2d903dffac19b3be7e868"
   },
   "nodes": [
     {
@@ -74,6 +74,14 @@
         0.30000001192092896,
         0.33000001311302185,
         3.6739405434313346e-17
+      ]
+    },
+    {
+      "name": "light:equipment",
+      "pivot": [
+        0.15299999713897705,
+        0.32999998331069946,
+        1.8737095676580243e-17
       ]
     },
     {

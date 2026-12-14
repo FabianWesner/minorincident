@@ -1,8 +1,9 @@
 import { writeGeneratedTable } from './write-generated-table';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sources from '../../assets/collision/catalogue.json' with { type: 'json' };
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import type { PhysicsAsset } from '../../src/data/pushableProps';
@@ -10,13 +11,14 @@ import type { PhysicsAsset } from '../../src/data/pushableProps';
 /** Bake GLB extras at layout build time so Node and browser use identical authored data. */
 export function physicsMetadata(): Record<string, PhysicsAsset> {
   const result: Record<string, PhysicsAsset> = {};
-  for (const asset of manifest) {
-    if (!asset.glb || !existsSync(asset.glb)) continue;
-    const bytes = readFileSync(asset.glb);
+  for (const [id, source] of Object.entries(sources.physics)) {
+    const asset = manifest.find(entry => entry.id === id);
+    if (!asset) throw new Error('Missing physics asset ' + id);
+    const bytes = readFileSync(source);
     const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString());
     const nodes = json.nodes as { name?: string; translation?: number[]; extras?: Record<string, unknown> }[];
     const raw = nodes.find(n => n.extras?.ss_physics)?.extras?.ss_physics;
-    if (!raw) continue;
+    if (!raw) throw new Error('Missing ss_physics in ' + source);
     const physics = typeof raw === 'string' ? JSON.parse(raw) : raw;
     // JSON.stringify writes -0 as 0; canonicalize authored centres before freshness comparisons.
     if (Array.isArray(physics.centerOfMass)) physics.centerOfMass = physics.centerOfMass.map((v: number) => (v === 0 ? 0 : v));
@@ -39,20 +41,23 @@ export function physicsMetadata(): Record<string, PhysicsAsset> {
     result[asset.id] = {
       ...physics,
       boxes: authored.length ? authored : boxes,
-      source: asset.glb,
+      source,
       hash: createHash('sha256').update(bytes).digest('hex'),
     };
   }
   return result;
 }
-export async function writePhysicsMetadata(): Promise<void> {
+export async function writePhysicsMetadata(check = false): Promise<void> {
   await writeGeneratedTable(
     'src/data/physicsAssets.ts',
-    '// Generated from production GLB ss_physics by tools/assets/physics-metadata.ts.',
+    '// Generated from collision catalogue GLB ss_physics by tools/assets/physics-metadata.ts.',
     "import type { PhysicsAsset } from './pushableProps';",
     'Record<string, PhysicsAsset>',
     'export default',
     physicsMetadata(),
+    false,
+    check,
   );
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await writePhysicsMetadata();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  await writePhysicsMetadata(process.argv.includes('--check'));

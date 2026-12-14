@@ -16406,6 +16406,57 @@
       "id": "prop.vending-machine:1313",
       "maxTier": 5,
       "minTier": 0
+    },
+    {
+      "aabb": {
+        "max": [
+          -75.6649989,
+          3.20609565,
+          45.74033815
+        ],
+        "min": [
+          -81.2350011,
+          0.534,
+          44.159661850000006
+        ]
+      },
+      "id": "veh.fire-engine:1314",
+      "maxTier": 5,
+      "minTier": 1
+    },
+    {
+      "aabb": {
+        "max": [
+          -44.85119999660977,
+          2.37116,
+          -45.12223999679874
+        ],
+        "min": [
+          -46.84880000339023,
+          0.0,
+          -47.23776000320126
+        ]
+      },
+      "id": "prop.vending-cart:1317",
+      "maxTier": 5,
+      "minTier": 1
+    },
+    {
+      "aabb": {
+        "max": [
+          82.65570400337735,
+          3.7337997251013952,
+          24.67638860056757
+        ],
+        "min": [
+          80.94429599662264,
+          0.0,
+          22.383611399432432
+        ]
+      },
+      "id": "prop.light-tower:1327",
+      "maxTier": 5,
+      "minTier": 1
     }
   ],
   "decorations": [
@@ -18979,7 +19030,7 @@
     }
   ],
   "district": "D-GROVE",
-  "geometryHash": "e208a5c5a17ed5739a9fa6c266d1da2bafdd06436aa44abbd20f92ead2da375a",
+  "geometryHash": "237cc3e889502235c310dc3601130fe9d69413f93df098148c1a0fccb690c702",
   "lawns": [
     {
       "max": [
@@ -60265,6 +60316,483 @@
         ]
       },
       "yaw": 1.5707963267948966
+    },
+    {
+      "allowRoad": false,
+      "assetId": "veh.fire-engine",
+      "id": "veh.fire-engine:1314",
+      "lightGroup": "block-2",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        -78.45,
+        0.534,
+        44.95
+      ],
+      "scale": [
+        0.752703,
+        0.752703,
+        0.752703
+      ],
+      "visualAabb": {
+        "max": [
+          -75.6649989,
+          3.20609565,
+          45.74033815
+        ],
+        "min": [
+          -81.2350011,
+          0.534,
+          44.159661850000006
+        ]
+      },
+      "yaw": 0.0
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.traffic-cone",
+      "decor": true,
+      "id": "prop.traffic-cone:1315",
+      "lightGroup": "block-3",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        -75.66,
+        0.534,
+        40.55
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ],
+      "visualAabb": {
+        "max": [
+          -75.47280000418424,
+          1.0378800215721131,
+          40.73719999581575
+        ],
+        "min": [
+          -75.84719999581576,
+          0.534,
+          40.362800004184244
+        ]
+      },
+      "yaw": 0.0
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.orchard-stall",
+      "decor": true,
+      "id": "prop.orchard-stall:1316",
+      "lightGroup": "block-0",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        -48.73,
+        0.0,
+        -45.48
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visualAabb": {
+        "max": [
+          -47.10999999729169,
+          2.56,
+          -44.63499999480773
+        ],
+        "min": [
+          -50.350000002708306,
+          0.0,
+          -46.325000005192265
+        ]
+      },
+      "yaw": -1.57079633
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.vending-cart",
+      "id": "prop.vending-cart:1317",
+      "lightGroup": "block-1",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        -45.85,
+        0.0,
+        -46.18
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ],
+      "visualAabb": {
+        "max": [
+          -44.85119999660977,
+          2.37116,
+          -45.12223999679874
+        ],
+        "min": [
+          -46.84880000339023,
+          0.0,
+          -47.23776000320126
+        ]
+      },
+      "yaw": -1.57079633
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.crates",
+      "decor": true,
+      "id": "prop.crates:1318",
+      "lightGroup": "block-2",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        -46.32,
+        0.0,
+        -44.54
+      ],
+      "scale": [
+        0.77,
+        0.77,
+        0.77
+      ],
+      "visualAabb": {
+        "max": [
+          -45.7913696104303,
+          0.51359,
+          -44.05815747925942
+        ],
+        "min": [
+          -46.8486303895697,
+          0.0,
+          -45.02184252074058
+        ]
+      },
+      "yaw": -0.18
+    },
+    {
+      "allowRoad": false,
+      "assetId": "decay.dropped-belongings",
+      "decor": true,
+      "id": "decay.dropped-belongings:1319",
+      "lightGroup": "block-3",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        -68.14,
+        0.0,
+        14.76
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ],
+      "visualAabb": {
+        "max": [
+          -67.40390001810638,
+          0.3588000065088272,
+          15.454685161914792
+        ],
+        "min": [
+          -68.87609998189362,
+          0.0,
+          14.065314838085207
+        ]
+      },
+      "yaw": 0.64
+    },
+    {
+      "allowRoad": false,
+      "assetId": "decay.broken-glass",
+      "decor": true,
+      "id": "decay.broken-glass:1320",
+      "lightGroup": "block-0",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        -68.16,
+        0.0,
+        13.27
+      ],
+      "scale": [
+        0.71,
+        0.71,
+        0.71
+      ],
+      "visualAabb": {
+        "max": [
+          -67.39102143868035,
+          0.053959998264908784,
+          13.946462757400413
+        ],
+        "min": [
+          -68.92897856131964,
+          0.0,
+          12.593537242599586
+        ]
+      },
+      "yaw": -0.15
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.trash-bags",
+      "decor": true,
+      "id": "prop.trash-bags:1321",
+      "lightGroup": "block-1",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        -17.11,
+        0.0,
+        45.29
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visualAabb": {
+        "max": [
+          -16.6445,
+          0.8,
+          45.7415
+        ],
+        "min": [
+          -17.575499999999998,
+          0.0,
+          44.838499999999996
+        ]
+      },
+      "yaw": 0.0
+    },
+    {
+      "allowRoad": false,
+      "assetId": "decay.broken-glass",
+      "decor": true,
+      "id": "decay.broken-glass:1322",
+      "lightGroup": "block-2",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        -14.1,
+        0.0,
+        47.49
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visualAabb": {
+        "max": [
+          -12.831110970006762,
+          0.07599999755620956,
+          48.746732447221774
+        ],
+        "min": [
+          -15.368889029993237,
+          0.0,
+          46.23326755277823
+        ]
+      },
+      "yaw": 0.73
+    },
+    {
+      "allowRoad": false,
+      "assetId": "decay.broken-glass",
+      "decor": true,
+      "id": "decay.broken-glass:1323",
+      "lightGroup": "block-3",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        43.86,
+        0.0,
+        46.47
+      ],
+      "scale": [
+        0.83,
+        0.83,
+        0.83
+      ],
+      "visualAabb": {
+        "max": [
+          44.8605909004515,
+          0.06307999797165394,
+          47.398722755232
+        ],
+        "min": [
+          42.8594090995485,
+          0.0,
+          45.541277244768
+        ]
+      },
+      "yaw": 0.38
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.recycling-bin",
+      "decor": true,
+      "id": "prop.recycling-bin:1324",
+      "lightGroup": "block-0",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        53.42,
+        0.0,
+        45.61
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visualAabb": {
+        "max": [
+          53.83298309864054,
+          1.117,
+          46.057138032164715
+        ],
+        "min": [
+          53.007016901359464,
+          0.0,
+          45.16286196783528
+        ]
+      },
+      "yaw": 0.27
+    },
+    {
+      "allowRoad": false,
+      "assetId": "decay.dropped-belongings",
+      "decor": true,
+      "id": "decay.dropped-belongings:1325",
+      "lightGroup": "block-1",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        59.16,
+        0.0,
+        45.22
+      ],
+      "scale": [
+        0.83,
+        0.83,
+        0.83
+      ],
+      "visualAabb": {
+        "max": [
+          59.85188623739373,
+          0.3818000069260597,
+          45.719354415414166
+        ],
+        "min": [
+          58.468113762606265,
+          0.0,
+          44.72064558458583
+        ]
+      },
+      "yaw": -0.1
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.trash-bags",
+      "decor": true,
+      "id": "prop.trash-bags:1326",
+      "lightGroup": "block-2",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        69.25,
+        0.0,
+        45.26
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visualAabb": {
+        "max": [
+          69.7155,
+          0.8,
+          45.7115
+        ],
+        "min": [
+          68.7845,
+          0.0,
+          44.808499999999995
+        ]
+      },
+      "yaw": 0.0
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.light-tower",
+      "id": "prop.light-tower:1327",
+      "lightGroup": "block-3",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        81.8,
+        0.0,
+        23.53
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "visualAabb": {
+        "max": [
+          82.65570400337735,
+          3.7337997251013952,
+          24.67638860056757
+        ],
+        "min": [
+          80.94429599662264,
+          0.0,
+          22.383611399432432
+        ]
+      },
+      "yaw": -1.57079633
+    },
+    {
+      "allowRoad": false,
+      "assetId": "prop.crates",
+      "decor": true,
+      "id": "prop.crates:1328",
+      "lightGroup": "block-0",
+      "maxTier": 5,
+      "minTier": 1,
+      "position": [
+        80.8,
+        0.0,
+        21.69
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ],
+      "visualAabb": {
+        "max": [
+          81.34178759636873,
+          0.5202600000000001,
+          22.185771112490194
+        ],
+        "min": [
+          80.25821240363126,
+          0.0,
+          21.19422888750981
+        ]
+      },
+      "yaw": 0.2
     }
   ],
   "roads": {

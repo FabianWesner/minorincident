@@ -130,8 +130,13 @@ export interface VehicleViewTraits {
   /** Carries a roof ladder (drawn on the placeholder). */
   ladder?: true;
 }
+// Evacuation coach window glass begins at 1.165 m. Leave room for elbows
+// and hair outside the torso while keeping the seated hips on the cushion.
+export const coachSeat = { window: 0.86, aisle: 0.43, height: 1.64, fit: 0.85 } as const;
+
 export const vehicles: readonly VehicleDef[] = [
-  { ...sedan, view: { seat: { fit: 0.85 } } },
+  // The sedan roof starts at 1.522 m, only 0.652 m above its hip socket.
+  { ...sedan, view: { seat: { fit: 0.68 } } },
   {
     ...sedan,
     id: 'vehicle.military-apc',
@@ -199,7 +204,8 @@ export const vehicles: readonly VehicleDef[] = [
     asset: 'veh.police-sedan',
     emergency: true,
     hp: 400,
-    view: { seat: { fit: 0.62 } },
+    // The light bar sits on a low curved roof above the raised driver seat.
+    view: { seat: { fit: 0.55 } },
   },
   {
     ...sedan,

@@ -1,3 +1,4 @@
+import { synthesize } from '../../src/audio/synthesis';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +8,7 @@ import { catalog, mountedActions } from '../../src/data/actions/catalog';
 import { loudness } from './measure';
 /**
  * Offline loudness per weapon class (PO 10-15: "Loudness-matched (offline LUFS per weapon class, the shotgun louder than the handgun)").
- * Each cue's sprite slice is cut from the SHIPPED weapons.webm, padded with silence and measured with FFmpeg EBU R128 (integrated LUFS and true peak).
+ * Each cue is rendered by the game's procedural generator, padded with silence and measured with FFmpeg EBU R128 (integrated LUFS and true peak).
  * `lufs` is the sprite; `played` adds the cue's runtime gain (20 log10 gain), which is what the listener hears at the source.
  * Usage: npx tsx tools/audio/weapon-loudness.ts [--json]
  */
@@ -86,6 +87,16 @@ export function measureCue(
 ): { lufs: number; truePeak: number; crest: number; clip: number } {
   const cue = audioCues[id],
     key = cue.category;
+  if (key === 'weapons') {
+    const rate = 24_000;
+    const pcm = Buffer.from(synthesize(cue, rate).buffer);
+    const pad = Buffer.alloc(rate * 4);
+    const wav = join(dir, `${id}.wav`);
+    spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'f32le', '-ar', String(rate), '-ac', '1', '-i', '-', wav], {
+      input: Buffer.concat([pad, pcm, pad]),
+    });
+    return { ...loudness(wav), ...shape(pcm) };
+  }
   if (!sprites.has(key))
     sprites.set(
       key,

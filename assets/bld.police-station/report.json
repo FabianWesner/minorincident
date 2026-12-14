@@ -4,65 +4,65 @@
     {
       "tier": "lod0",
       "path": "public/assets/models/bld.police-station.glb",
-      "triangles": 8002,
-      "materials": 6,
+      "triangles": 25256,
+      "materials": 7,
       "draws": 8,
-      "bytes": 130660,
+      "bytes": 378560,
       "bounds": {
         "min": [
           -5.999938962981048,
-          -7.520905237212716e-05,
+          0.00009074488197535757,
           -8
         ],
         "max": [
           5.999938962981048,
-          6.849936656258921,
+          6.8499091597505934,
           8
         ]
       },
-      "hash": "4b033f56b25c60951e9738519750ec1b2c154ac3efa324b2b4d7c6883bfb9a0d"
+      "hash": "7626076a36eb86571ef9155210b5e2f6e408e3c68a3c101302f694abb693b33d"
     },
     {
       "tier": "lod1",
       "path": "public/assets/models/bld.police-station.lod1.glb",
-      "triangles": 2370,
-      "materials": 6,
+      "triangles": 7160,
+      "materials": 7,
       "draws": 8,
-      "bytes": 37324,
+      "bytes": 98828,
       "bounds": {
         "min": [
           -5.999938962981048,
-          -7.520905237212716e-05,
+          0.00009074488197535757,
           -8
         ],
         "max": [
           5.999938962981048,
-          6.849936656258921,
+          6.8499091597505934,
           8
         ]
       },
-      "hash": "f450a496eff39f7cb826275179349a501a2212f2c99a470480e018470ac04319"
+      "hash": "29cc14c84836e104b8ccd1ab683bb3729ebfe8d373df120f57c49661b433b015"
     },
     {
       "tier": "lod2",
       "path": "public/assets/models/bld.police-station.lod2.glb",
-      "triangles": 1974,
-      "materials": 6,
+      "triangles": 3840,
+      "materials": 7,
       "draws": 8,
-      "bytes": 32824,
+      "bytes": 58744,
       "bounds": {
         "min": [
           -5.999938962981048,
-          -7.520905237212716e-05,
+          0.00009074488197535757,
           -8
         ],
         "max": [
           5.999938962981048,
-          6.849936656258921,
+          6.8499091597505934,
           8
         ]
       },
-      "hash": "b52c725d55494608cededf2fe71975d6e2c7fc93f68bdb5a84980d638bd978da"
+      "hash": "04d94883690ebf4782e308fb9e83cd9769306e3c3674114f2a03735fa3d4b10d"
     }
   ]
 }

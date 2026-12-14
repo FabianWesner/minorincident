@@ -6,6 +6,8 @@ import { float, luminance, vec3 } from 'three/tsl';
 import manifest from '../assets/manifest.json' with { type: 'json' };
 import { footprint, type FieldLight, type LightField } from './LightField';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
+import type { AccentFire } from '../presentation/levelViewConfig';
+export type { AccentFire } from '../presentation/levelViewConfig';
 import { districtArts } from './districtArt';
 
 export type P2 = [number, number];
@@ -22,14 +24,6 @@ export interface Accent {
   flicker: 0 | 1;
   strobe: boolean;
   pool?: { color: string; intensity: number; range: number };
-}
-/** Render-only persistent fire (Blasts flame cards, smoke, embers and a flickering pool). */
-export interface AccentFire {
-  x: number;
-  z: number;
-  radius: number;
-  car: boolean;
-  /** Road-life dressing fire (barrel, verge car): sits just outside the 6 m clearance, not in the scar/corridor bands. */ life?: boolean;
 }
 export interface AccentSet {
   points: Accent[];

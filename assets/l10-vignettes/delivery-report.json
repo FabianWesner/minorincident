@@ -2,232 +2,232 @@
   {
     "id": "prop.l10-grave-cross",
     "lod": 0,
-    "triangles": 60,
-    "bytes": 3384,
+    "triangles": 176,
+    "bytes": 6172,
     "errors": []
   },
   {
     "id": "prop.l10-grave-cross",
     "lod": 1,
-    "triangles": 36,
-    "bytes": 2844,
+    "triangles": 140,
+    "bytes": 5860,
     "errors": []
   },
   {
     "id": "prop.l10-grave-cross",
     "lod": 2,
-    "triangles": 36,
-    "bytes": 2844,
+    "triangles": 60,
+    "bytes": 4284,
     "errors": []
   },
   {
     "id": "decay.body-bag",
     "lod": 0,
-    "triangles": 196,
-    "bytes": 5224,
+    "triangles": 508,
+    "bytes": 10192,
     "errors": []
   },
   {
     "id": "decay.body-bag",
     "lod": 1,
-    "triangles": 88,
-    "bytes": 3540,
+    "triangles": 224,
+    "bytes": 5984,
     "errors": []
   },
   {
     "id": "decay.body-bag",
     "lod": 2,
-    "triangles": 40,
-    "bytes": 3000,
+    "triangles": 60,
+    "bytes": 3652,
     "errors": []
   },
   {
     "id": "prop.l10-quarantine-tape",
     "lod": 0,
-    "triangles": 56,
-    "bytes": 3404,
+    "triangles": 192,
+    "bytes": 5104,
     "errors": []
   },
   {
     "id": "prop.l10-quarantine-tape",
     "lod": 1,
-    "triangles": 56,
-    "bytes": 3404,
+    "triangles": 160,
+    "bytes": 4816,
     "errors": []
   },
   {
     "id": "prop.l10-quarantine-tape",
     "lod": 2,
     "triangles": 56,
-    "bytes": 3404,
+    "bytes": 3836,
     "errors": []
   },
   {
     "id": "prop.l10-cow-carcass",
     "lod": 0,
-    "triangles": 616,
-    "bytes": 7608,
+    "triangles": 712,
+    "bytes": 8492,
     "errors": []
   },
   {
     "id": "prop.l10-cow-carcass",
     "lod": 1,
-    "triangles": 292,
-    "bytes": 5616,
+    "triangles": 288,
+    "bytes": 5364,
     "errors": []
   },
   {
     "id": "prop.l10-cow-carcass",
     "lod": 2,
-    "triangles": 52,
-    "bytes": 3808,
+    "triangles": 60,
+    "bytes": 4020,
     "errors": []
   },
   {
     "id": "prop.l10-shovel",
     "lod": 0,
-    "triangles": 60,
-    "bytes": 3108,
+    "triangles": 144,
+    "bytes": 5212,
     "errors": []
   },
   {
     "id": "prop.l10-shovel",
     "lod": 1,
-    "triangles": 60,
-    "bytes": 3108,
+    "triangles": 132,
+    "bytes": 5116,
     "errors": []
   },
   {
     "id": "prop.l10-shovel",
     "lod": 2,
     "triangles": 60,
-    "bytes": 3108,
+    "bytes": 4412,
     "errors": []
   },
   {
     "id": "prop.l10-corpse-back",
     "lod": 0,
-    "triangles": 840,
-    "bytes": 17728,
+    "triangles": 1000,
+    "bytes": 9848,
     "errors": []
   },
   {
     "id": "prop.l10-corpse-back",
     "lod": 1,
-    "triangles": 840,
-    "bytes": 17728,
+    "triangles": 830,
+    "bytes": 8836,
     "errors": []
   },
   {
     "id": "prop.l10-corpse-back",
     "lod": 2,
-    "triangles": 840,
-    "bytes": 17728,
+    "triangles": 410,
+    "bytes": 5956,
     "errors": []
   },
   {
     "id": "prop.l10-corpse-side",
     "lod": 0,
-    "triangles": 840,
-    "bytes": 17748,
+    "triangles": 1000,
+    "bytes": 9856,
     "errors": []
   },
   {
     "id": "prop.l10-corpse-side",
     "lod": 1,
-    "triangles": 840,
-    "bytes": 17748,
+    "triangles": 830,
+    "bytes": 8844,
     "errors": []
   },
   {
     "id": "prop.l10-corpse-side",
     "lod": 2,
-    "triangles": 840,
-    "bytes": 17748,
+    "triangles": 410,
+    "bytes": 5948,
     "errors": []
   },
   {
     "id": "prop.l10-corpse-crumple",
     "lod": 0,
-    "triangles": 840,
-    "bytes": 17740,
+    "triangles": 1000,
+    "bytes": 9844,
     "errors": []
   },
   {
     "id": "prop.l10-corpse-crumple",
     "lod": 1,
-    "triangles": 840,
-    "bytes": 17740,
+    "triangles": 830,
+    "bytes": 8908,
     "errors": []
   },
   {
     "id": "prop.l10-corpse-crumple",
     "lod": 2,
-    "triangles": 840,
-    "bytes": 17740,
+    "triangles": 410,
+    "bytes": 5940,
     "errors": []
   },
   {
     "id": "prop.l10-abandoned-sedan-blue",
     "lod": 0,
-    "triangles": 2964,
-    "bytes": 52504,
+    "triangles": 8914,
+    "bytes": 156912,
     "errors": []
   },
   {
     "id": "prop.l10-abandoned-sedan-blue",
     "lod": 1,
-    "triangles": 2904,
-    "bytes": 50868,
+    "triangles": 2514,
+    "bytes": 46756,
     "errors": []
   },
   {
     "id": "prop.l10-abandoned-sedan-blue",
     "lod": 2,
-    "triangles": 1856,
-    "bytes": 35736,
+    "triangles": 929,
+    "bytes": 22748,
     "errors": []
   },
   {
     "id": "prop.l10-abandoned-sedan-white",
     "lod": 0,
-    "triangles": 8220,
-    "bytes": 218376,
+    "triangles": 8914,
+    "bytes": 155472,
     "errors": []
   },
   {
     "id": "prop.l10-abandoned-sedan-white",
     "lod": 1,
-    "triangles": 4786,
-    "bytes": 123788,
+    "triangles": 2514,
+    "bytes": 45320,
     "errors": []
   },
   {
     "id": "prop.l10-abandoned-sedan-white",
     "lod": 2,
-    "triangles": 1726,
-    "bytes": 51072,
+    "triangles": 929,
+    "bytes": 22008,
     "errors": []
   },
   {
     "id": "prop.l10-crashed-helicopter",
     "lod": 0,
     "triangles": 6160,
-    "bytes": 120392,
+    "bytes": 120228,
     "errors": []
   },
   {
     "id": "prop.l10-crashed-helicopter",
     "lod": 1,
     "triangles": 2864,
-    "bytes": 61032,
+    "bytes": 59508,
     "errors": []
   },
   {
     "id": "prop.l10-crashed-helicopter",
     "lod": 2,
     "triangles": 1616,
-    "bytes": 36576,
+    "bytes": 34880,
     "errors": []
   }
 ]

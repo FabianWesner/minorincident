@@ -1,5 +1,14 @@
 /** Frame submission, panorama actor visibility, projected heat haze and the post-processing health-bar pass. */
-import { Vector3, NoToneMapping, ColorManagement, type Scene, type PerspectiveCamera, type Object3D } from 'three/webgpu';
+import {
+  Vector3,
+  NoToneMapping,
+  ColorManagement,
+  type Scene,
+  type RenderTarget,
+  type PerspectiveCamera,
+  type Object3D,
+} from 'three/webgpu';
+import type { LevelView } from '../levelView';
 import type { Renderer } from '../Renderer';
 import type { View } from '../View';
 import type { SceneActors } from './SceneActors';
@@ -50,8 +59,20 @@ export class SceneRenderFrame {
     }
     for (let i = n; i < postFx.heat.length; i++) postFx.heat[i].w = 0;
   }
+  private readonly capture = (camera: PerspectiveCamera, target: RenderTarget): void => {
+    const { renderer, scene } = this.host;
+    const previous = renderer.getRenderTarget();
+    try {
+      // Scene materials sampling depth share a pipeline with the main pass.
+      target.samples = renderer.samples;
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+  };
   /** Panorama hiding, the production (or QA probe) render and the bar overlay. */
-  draw(profileStart: number): void {
+  draw(profileStart: number, views: readonly LevelView[]): void {
     // A teleport snap can follow another render in the same browser frame (checkpoint/test teleports render at once).
     // FRAME-updated nodes, such as the PostFx scene pass, would keep that earlier camera's image: draw this pose.
     if (this.host.view.consumeSnap()) this.host.renderer.nextNodeFrame();
@@ -85,6 +106,7 @@ export class SceneRenderFrame {
     }
     // A QA probe pass (id/mask/weather) replaces the production frame.
     if (!this.host.probes?.render()) {
+      for (const view of views) view.capture?.(this.capture);
       if (this.host.districtScene.postFx) {
         this.updateHeatHaze(this.host.districtScene.postFx);
         this.host.districtScene.postFx.render();

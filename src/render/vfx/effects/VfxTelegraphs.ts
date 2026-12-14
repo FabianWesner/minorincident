@@ -441,7 +441,7 @@ export class VfxTelegraphs {
           for (const side of [-1, 1]) {
             const x = p.x + fx * 0.85 - fz * side * 0.09,
               z = p.z + fz * 0.85 + fx * side * 0.09;
-            state.particles.spawn(state.time, 0.35, x, ground(p.x, p.z) + 0.72, z, 0, 0, 0, 0.34, particleShape.flash, 0xffd25a);
+            state.particles.spawn(state.time, 0.35, x, ground(p.x, p.z) + 0.72, z, 0, 0, 0, 0.34, particleShape.glint, 0xffd25a);
           }
       }
     } else {

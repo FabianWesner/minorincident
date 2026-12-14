@@ -1,0 +1,96 @@
+{
+  "id": "prop.coneflower",
+  "errors": [],
+  "triangles": 1000,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 83.14453125,
+  "dimensions": [
+    0.5476299822330475,
+    0.3634719967376441,
+    0.25189998745918274
+  ],
+  "hash": "215441203f59dae37d5ebf94e0a194f5a87a966d884aa4b5b68f9da985f6b195",
+  "runtime": {
+    "id": "prop.coneflower",
+    "errors": [],
+    "triangles": 1000,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 24.328125,
+    "dimensions": [
+      0.5476299822330475,
+      0.3634710792444935,
+      0.2518960872895441
+    ],
+    "hash": "1cf75b3b415798a45dce44272f690c00fce6ed4403db3c0d1f01d00762faad4f"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_foliage",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_foliageDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.27649998664855957,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "id": "decay.tanker-pit",
+  "errors": [],
+  "triangles": 5668,
+  "materials": 6,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 444.921875,
+  "dimensions": [
+    9.312681198120117,
+    1.8724599480628967,
+    6.596116065979004
+  ],
+  "hash": "5ffe6c606002c4c1d00e720e92d0b1bd06d2f220bbf5ba4572806c372af1223e",
+  "runtime": {
+    "id": "decay.tanker-pit",
+    "errors": [],
+    "triangles": 5668,
+    "materials": 6,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 109.8046875,
+    "dimensions": [
+      9.312681198120117,
+      1.8723698761929786,
+      6.596210148233582
+    ],
+    "hash": "f78a9cd1450abafa3d3195384d90b390b2343d135d843fd7461e866ce656706b"
+  },
+  "nodes": [
+    {
+      "name": "blastCenterSocket",
+      "pivot": [
+        0,
+        -0.8199999928474426,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_leather",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.940423965454102,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "fuelTruckRemnantSocket",
+      "pivot": [
+        -2.0999999046325684,
+        0.1599999964237213,
+        -0.6499999761581421
+      ]
+    },
+    {
+      "name": "rimGroundSocket",
+      "pivot": [
+        4.679999828338623,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "terrainCutoutSocket",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

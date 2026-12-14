@@ -15,6 +15,7 @@ import { bossWidget } from './bossWidget';
 import { ArenaSwitch } from './ArenaSwitch';
 import { BossOverlay } from './BossOverlay';
 import { epiloguePull } from '../LevelTenEpilogue';
+import { CureRoad } from './CureRoad';
 import { L10Perimeter } from './L10Perimeter';
 import { L10Arena } from './L10Arena';
 import { CureMist } from './CureMist';
@@ -22,7 +23,7 @@ import { LevelTenEndingView } from './LevelTenEndingView';
 import { LevelTenOverview } from './LevelTenOverview';
 import { l10Of } from '../access';
 import { l10EncountersOf } from '../services';
-import { cureDawn, cureRoadDust } from './cureLighting';
+import { sunrise } from './cureLighting';
 import { l10Framing, l10RoadFraming } from '../cameraFraming';
 import { l10ClosingPoses } from '../closing';
 import { closingStages } from './closingStages';
@@ -70,9 +71,7 @@ class LevelTenSetPieces implements LevelView {
     const state = world.systems.missions?.state;
     this.host
       .character()
-      ?.showStoryProp(
-        !!(state?.items.includes('cure-canister') && state.states['cure-carried'] && !state.states['cure-installed']),
-      );
+      ?.showStoryProp(!!(state?.items.includes('cure-canister') && state.states['cure-carried'] && !state.states['cure-installed']));
     for (const id of l10EncountersOf(world)?.state.convoyCrates ?? [])
       this.host.interactions()?.presentInteraction(id, { assetId: 'prop.crates' });
     const tide = !!world.systems.missions?.state.cureFront;
@@ -220,9 +219,7 @@ class LevelTenSetPieces implements LevelView {
       lighting = this.host.lighting(),
       front = world.systems.missions?.state.cureFront;
     if (!lighting) return;
-    if (weatherDrawn && courier)
-      cureRoadDust(lighting, front ? 0 : Math.max(0, Math.min(1, (courier.x - 2880) / 120, (3650 - courier.x) / 120)));
-    if (front) cureDawn(lighting, front.elapsed / (8 * 60));
+    if ((weatherDrawn && courier) || front) sunrise(lighting, courier?.x ?? this.host.view.focus.x, front?.elapsed);
   }
   dispose(): void {
     resetCorn();
@@ -357,8 +354,7 @@ class LevelTenCamera implements LevelView {
       const k = Math.min(1, released / 120);
       view.epilogueScale = 1 + 1.3 * k * k * (3 - 2 * k);
     }
-    const reveal =
-      world.systems.missions?.state.states['mega-reveal-active'] ? l10PursuitOf(world)?.entity() : null;
+    const reveal = world.systems.missions?.state.states['mega-reveal-active'] ? l10PursuitOf(world)?.entity() : null;
     if (reveal && !view.spot) {
       const at = player.transform;
       // Lean toward the Mega but keep the courier near the centre (she was pushed off screen while being attacked).
@@ -445,7 +441,8 @@ export const levelTenViews: LevelViews = {
       new LevelTenCamera(host),
       new CureMist(host),
     );
+    if (host.materials && host.districts()) views.push(new CureRoad(host));
     return views;
   },
-  overview: (world, materials) => new LevelTenOverview(world, materials),
+  overview: world => new LevelTenOverview(world),
 };

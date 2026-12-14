@@ -1,7 +1,6 @@
 import { Group, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three/webgpu';
 
-/** The W0 bake merges the steel leaves into its silver mesh. Split only the two
- * authored gate leaves, retaining the piers, lintel, material and shared source. */
+/** Attach each half of the steel grille to the outer pier without mutating its source. */
 export function zooExitGate(root: Object3D): { leaves: Group[]; geometry: BufferGeometry[] } {
   const leaves = [-1, 1].map(side => {
     const leaf = new Group();

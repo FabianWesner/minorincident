@@ -1,4 +1,4 @@
-import { audioBuses, audioCues, type AudioBus, type AudioCue } from '../data/audioCues';
+import { infectedSound, audioBuses, audioCues, type AudioBus, type AudioCue } from '../data/audioCues';
 import type { SoundPosition } from '../data/audioEvents';
 import { dbGain, dopplerRate, impulse, occlusions, reverbPresets, zoneAt, type AcousticMap, type ReverbPreset } from './acoustics';
 import { VoiceLimiter } from './VoiceLimiter';
@@ -40,6 +40,13 @@ export interface GraphVoice {
 /** The same graph is used for live playback and OfflineAudioContext acceptance renders. */
 /** Master ceiling about -1.4 dBFS: with the 4x oversampled shaper the true peak stays under -1 dBTP. */
 const CEILING = 0.85;
+const releaseSeconds = .006;
+function releaseVoice(source: AudioBufferSourceNode, gain: AudioParam, when: number): void {
+  gain.cancelScheduledValues(when);
+  gain.setValueAtTime(gain.value, when);
+  gain.linearRampToValueAtTime(0, when + releaseSeconds);
+  source.stop(when + releaseSeconds);
+}
 /** Repeated scenery placeholders all synthesize the same decaying random-noise puff.
  * Keep their sprite declarations/offsets; real combat, prop and weather events use
  * their own short cues. Wind changes still drive the visual/physics simulation. */
@@ -252,6 +259,35 @@ export class AudioGraph {
     } else if (slot.gain.gain.value === 0) slot.gain.gain.setValueAtTime(1, time);
     return slot.node;
   }
+  /** Retire the oldest fading report before a sustained burst crowds out speech and signals. */
+  private trimBurst(id: string, time: number): void {
+    // Preserve the last reflection of a burst without stacking a full room decay per shot.
+    const cap = id.startsWith('tail.') ? 3 : this.tier === 'low' ? 4 : 7;
+    let first: GraphVoice | undefined;
+    let count = 0;
+    for (const voice of this.active.values()) {
+      if (voice.cue !== id || voice.end <= time) continue;
+      first ??= voice;
+      if (++count === cap) {
+        first.stop(time);
+        return;
+      }
+    }
+  }
+  private admitInfected(priority: number, time: number): boolean {
+    const cap = this.tier === 'low' ? 6 : 12;
+    let count = 0, weakest: GraphVoice | undefined;
+    for (const voice of this.active.values()) {
+      const cue = audioCues[voice.cue];
+      if (!cue || !infectedSound(cue) || voice.end <= time) continue;
+      count++;
+      if (!weakest || voice.priority < weakest.priority) weakest = voice;
+    }
+    if (count < cap || !weakest) return true;
+    if (weakest.priority >= priority) return false;
+    weakest.stop(time);
+    return true;
+  }
   play(cue: AudioCue, buffer: AudioBuffer, options: PlayOptions = {}): GraphVoice | null {
     if (BACKGROUND_NOISE_CUES.has(cue.id)) return null;
     // Ambient loops (including procedural horde/rain beds) add a continuous
@@ -259,11 +295,13 @@ export class AudioGraph {
     // weapon/prop loops; retain cue declarations to preserve sprite offsets.
     if ((options.loop ?? cue.loop) && (cue.bus === 'ambience' || NOISE_FLOOR_LOOPS.has(cue.id))) return null;
     if (!this.limiter.canAdd(options.priority ?? cue.priority)) return null;
+    if (infectedSound(cue) && !this.admitInfected(options.priority ?? cue.priority, options.time ?? this.context.currentTime)) return null;
     const t = options.time ?? this.context.currentTime,
       source = this.context.createBufferSource(),
       gain = this.context.createGain(),
       filter = this.context.createBiquadFilter(),
       send = this.context.createGain();
+    if (cue.category === 'weapons' && (cue.shape === 'shot' || cue.id.startsWith('tail.'))) this.trimBurst(cue.id, t);
     source.buffer = buffer;
     source.loop = options.loop ?? cue.loop;
     source.loopStart = cue.offset;
@@ -310,7 +348,8 @@ export class AudioGraph {
         if (voice.stopped) return;
         voice.stopped = true;
         try {
-          source.stop(when);
+          if (cue.category === 'weapons' || infectedSound(cue)) releaseVoice(source, gain.gain, when);
+          else source.stop(when);
         } catch {
           source.disconnect();
           filter.disconnect();

@@ -1,11 +1,12 @@
 /** Infected crowd geometry baking, batch preparation and mesh construction. */
 import { crowdTexture, interleaveTexturedCrowd, crowdSurfaceBindings } from '../characters/crowdTexture';
 import { dogCoat } from '../../data/dogAppearance';
-import { regularInfectedModels } from '../../data/crowdAppearance';
 import { markCrowdAppearance } from '../characters/CrowdAppearance';
 import { corpsePoses } from '../characters/CorpseLayout';
 import { deinterleaveGeometry } from 'three/addons/utils/BufferGeometryUtils.js';
-import { crowdModelKey } from '../crowdModels';
+import { infectedSurface } from '../assets/figure';
+import { restoreStanding } from '../npc/prepareCivilianGeometry';
+import { crowdBakeId, crowdModelKey, crowdSkinName } from '../crowdModels';
 import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
 
 import { repairDeathPoses } from '../characters/deathPose';
@@ -30,10 +31,12 @@ import { CrowdPosePalette } from '../characters/CrowdPosePalette';
 import { loadMeasure } from '../../assets/loadTiming';
 import { alphaLooks, alphaLookAssets } from '../../data/alphaLooks';
 import { mergeCrowdVertices } from '../characters/mergeCrowdVertices';
+import { infectedReach } from '../characters/motion/infectedReach';
+import { streetPerformance } from '../characters/motion/infectedPoses';
+import { animalPerformance } from '../characters/motion/animalPoses';
 import { loadSkinnedCrowdBake } from '../assets/civilianBake';
 import { awaitBakeDelivery } from './bakeDelivery';
 import {
-  CrowdLod,
   BakedBatch,
   PreparedBatch,
   preparedBatches,
@@ -57,18 +60,18 @@ export class CrowdBatches {
     def: { id: string; asset: string; windup: number; decay?: string; enclosureAnimal?: true },
     lod: 'lod0' | 'lod1' | 'lod2',
   ): Promise<void> {
-    const key = crowdModelKey(def),
-      crowd = this.state.crowd;
+    const key = crowdModelKey(def);
+    const { crowd } = this.state;
     const role = dogCoat(def.id) ? 'dog' : def.id.startsWith('infected.') ? def.id.slice(9) : 'runner',
       asset = def.asset;
-    const cpuKey = `${def.id}|${asset}|${def.decay ?? ''}|${lod}|${this.state.low ? 'low' : 'high'}`;
+    const preparedKey = `${def.id}|${asset}|${def.decay ?? ''}|${lod}|${this.state.low ? 'low' : 'high'}`;
     const requiredCorpseLod = this.state.registry.definition(asset).corpseLod;
     // Keep the selected CPU data across the async model load. The zoo can
     // evict it from the bounded cache meanwhile; a second lookup then used
     // neither the cached body nor a delivery and rebaked every Alpha.
-    const prepared = preparedBatches.get(cpuKey);
-    const prebuilt = !prepared ? loadSkinnedCrowdBake(asset, lod) : undefined;
-    const [loaded, delivered] = await Promise.all([
+    const prepared = preparedBatches.get(preparedKey);
+    const prebuilt = !prepared ? loadSkinnedCrowdBake(crowdBakeId(def), lod) : undefined;
+    const [model, delivered] = await Promise.all([
       this.state.registry.loadAsset(asset, lod, def.decay) as Promise<Group>,
       awaitBakeDelivery(prebuilt, crowd.bakeDeliveryWaitMs),
     ]);
@@ -77,8 +80,7 @@ export class CrowdBatches {
     // but no extra render-frame wait for CPU baking at each new horde LOD.
     if (!delivered) await loadGate.wait();
     if (this.state.disposed) return;
-    if (loaded.userData.placeholder) throw new Error(`${asset} is required for the skinned crowd`);
-    const model = loaded;
+    if (model.userData.placeholder) throw new Error(`${asset} is required for the skinned crowd`);
     const atlas = model.userData.assetTextureMode === 'baseColor' ? crowdTexture(model) : undefined;
     const healthy = def.id.startsWith('healthy.'),
       human = !dogCoat(def.id) && !/^(infected|healthy)\.(dog|cat|crow|lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
@@ -101,7 +103,6 @@ export class CrowdBatches {
     // immutable CPU data that depends only on the model, LOD and tier. Reusing it across levels skips ~1 s of main-thread
     // work per level at 1x (bake + mergeVertices + marking), four times that on a throttled CPU; the scene gets clones.
     const textured = model.userData.assetTextureMode === 'baseColor';
-    const infectedAtlas = textured && human && !healthy;
     const look: BatchLook = {
       def,
       lod,
@@ -117,16 +118,15 @@ export class CrowdBatches {
       capacity,
       enclosureBoss,
       textured,
-      infectedAtlas,
+      infectedAtlas: textured && human && !healthy,
       corpseLod: requiredCorpseLod ?? 'lod2',
       model,
     };
     // Texture ownership stays with this.state view's registry, never the CPU geometry cache.
-    const preparedKey = cpuKey;
     const baked = prepared ? this.reusePrepared(look, prepared, preparedKey) : await this.bakeBatch(look, preparedKey, delivered, prebuilt);
     if (!baked) return;
     baked.geometry.userData.crowdLod = lod;
-    const { locomotion, probe } = this.batchLocomotion(model, baked, lod, asset);
+    const { locomotion, probe } = this.batchLocomotion(look, baked);
     if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin')) throw new Error(`${asset} is missing the v2 skinned crowd contract`);
     this.state.accessories?.registerSkull(asset, baked.geometry);
     const poses = new CrowdPosePalette(baked.clip, capacity, undefined, this.state.epoch),
@@ -168,8 +168,11 @@ export class CrowdBatches {
     await this.prepareCorpsePages(look, baked, mesh, material);
   }
   /** The batch's foot locomotion and its figure probe (animal soles for quadrupeds and the Mega). */
-  batchLocomotion(model: Group, baked: BakedBatch, lod: CrowdLod, asset: string) {
-    const locomotion = new CrowdLocomotion(model, baked.clip, this.state.footwork);
+  private batchLocomotion({ model, lod, asset, human }: BatchLook, baked: BakedBatch) {
+    // Primates also have a biped skeleton. Use the same species decision
+    // for procedural reach as for the baked walk and contact poses.
+    const reach = human && baked.geometry.userData.sculptedCrown ? infectedReach(asset) : undefined;
+    const locomotion = new CrowdLocomotion(model, baked.clip, this.state.footwork, reach);
     const probe = new CrowdFigureProbe();
     probe.lod = lod;
     probe.sole = locomotion.sole;
@@ -229,7 +232,14 @@ export class CrowdBatches {
     ] as const;
     const bakeStarted = performance.now();
     const shipped = delivered ?? (await prebuilt);
-    const baked = shipped ? { ...shipped, texture: atlas } : await bakeInfectedAsync(() => loadGate.wait(), crowd.bakeSliceMs, ...args);
+    const skin = crowdBakeId(look.def);
+    const fitted = this.state.registry.has('skin.' + crowdSkinName(skin));
+    if (!shipped && asset.startsWith('npc.')) restoreStanding(model);
+    const baked = shipped
+      ? { ...shipped, texture: atlas }
+      : await bakeInfectedAsync(() => loadGate.wait(), crowd.bakeSliceMs, ...args, await infectedSurface(this.state.registry, skin, lod));
+    if (fitted)
+      baked.clip = human ? streetPerformance(baked.clip, asset) : animalPerformance(baked.clip, !look.healthy, asset, baked.geometry);
     let sliceStarted = performance.now();
     const yieldIfNeeded = async (): Promise<void> => {
       if (performance.now() - sliceStarted < crowd.bakeSliceMs) return;
@@ -321,7 +331,7 @@ export class CrowdBatches {
       const intactSource = role === 'dog' || role === 'firefighter';
       if (intactSource || alpha) {
         // Dogs, industrial firefighters and Alphas retain their intact skinned LOD0.
-        const cachedBody = await loadSkinnedCrowdBake(asset, 'lod0');
+        const cachedBody = await loadSkinnedCrowdBake(crowdBakeId(def), 'lod0');
         const bodyModel = cachedBody ? undefined : ((await this.state.registry.loadAsset(asset, 'lod0', def.decay)) as Group);
         if (this.state.disposed) {
           baked.geometry.dispose();
@@ -334,9 +344,19 @@ export class CrowdBatches {
           createdCorpse = existing;
           corpseClip = this.state.corpseClips.get(key);
         } else {
+          const skin = crowdBakeId(def);
           const body =
             cachedBody ??
-            bakeInfected(bodyModel!, this.state.registry.definition(asset).animatedNodes, false, undefined, undefined, true, textured);
+            bakeInfected(
+              bodyModel!,
+              this.state.registry.definition(asset).animatedNodes,
+              false,
+              undefined,
+              undefined,
+              true,
+              textured,
+              await infectedSurface(this.state.registry, skin, 'lod0'),
+            );
           repairDeathPoses(body.clip, body.geometry, { prone: alpha || !!assetView(asset)?.proneDeath });
           if (!cachedBody) deinterleaveGeometry(body.geometry);
           const corpse = cachedBody ? body.geometry : mergeCrowdVertices(body.geometry);
@@ -494,7 +514,7 @@ export class CrowdBatches {
     // every combat scene so the first settled blast victims cannot link it
     // synchronously during play. Waiting for this.state batch also guarantees the
     // intact corpse geometry exists before the loading draw.
-    if (lod === 'lod2' || (alpha && lod === 'lod0')) {
+    if (lod === look.corpseLod || (alpha && lod === 'lod0')) {
       // The Mega falls face down like the Alpha. Its side fall read as a red lump at the game camera; prone,
       // the splayed legs, arms and spine ridge read as a fallen giant.
       const deaths: (typeof infectedClips)[number][] = alpha ? ['death-back'] : role === 'crawler' ? ['death-side'] : [...corpsePoses];
@@ -505,7 +525,7 @@ export class CrowdBatches {
         corpsePages.add(this.state.staticCorpses.prepare(`${key}:${death}:0`, source, material, corpseClip, frame));
       }
     }
-    if (lod === 'lod1' && (regularInfectedModels.some(id => id === asset) || (human && !alpha)))
+    if (lod !== look.corpseLod && lod === this.state.nearCorpseTier(key, asset, human && !alpha))
       for (const death of corpsePoses) {
         const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
         corpsePages.add(this.state.staticCorpses.prepare(`${key}:${death}:0:near`, mesh.geometry, material, baked.clip, frame, true));

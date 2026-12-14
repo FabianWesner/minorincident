@@ -15,7 +15,7 @@
         "max": [3.3000000000000003, 3.799999976158142, 2.8000000000000003]
       }
     ],
-    "source": "public/assets/models/kit.zoo-tunnel-mouth.glb",
+    "source": "assets/collision/kit.zoo-tunnel-mouth.glb",
     "hash": "0d7e0e6971b4fb06ddac002fd106ff2eea6037a6a48546641feadf43fcf7dc71"
   }
 }

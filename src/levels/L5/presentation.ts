@@ -9,17 +9,21 @@ import { dHypot } from '../../core/deterministicMath';
 
 export const levelFivePresentation: LevelPresentation = {
   config: {
+    effects: { ashOpacity: 0.21 },
     loading: {
       fullShaderWarmUp: true,
       prewarmMedkits: true,
       pacedLoadHigh: true,
     },
     district: {
+      modelAssets: { 'decay.damaged-sign': 'decay.bent-waymark' },
       decayReferences: true,
       townInstancing: true,
+      copingStone: 'asphalt',
     },
     lighting: {
       indoorGrade: true,
+      cutawayFadeM: 6.2,
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
@@ -56,9 +60,14 @@ export const levelFivePresentation: LevelPresentation = {
         l5 = mission?.state.l5;
       // The cut clears the Metro kiosk only while the group is on its stairs: on the approach it reads as the entrance,
       // and once the shutter rolls the closing leaf stays drawn through the result.
-      const keepWhole = l5 && (step || l5.shutterAt) && !(l5.metroAt && !l5.shutterAt) ? 'bld.metro-entrance' : null;
+      const entrance = l5 && (step || l5.shutterAt) && !(l5.metroAt && !l5.shutterAt);
+      // The remote platform is a cutaway with a playable deck. A whole
+      // building fade here would make the platform vanish under the crowd.
+      const keepWhole = entrance ? 'bld.metro-entrance' : 'int.metro-station';
       const reveal = anchor && !l5?.shutterAt && dHypot(anchor.x - at.x, anchor.z - at.z) <= 35 ? anchor : undefined;
-      return { keepWhole, reveal };
+      // The tall broken shells leave isolated triangles when cut at eye
+      // depth. Dissolve the obstructing shell, preserving the stair sequence.
+      return { keepWhole, reveal, wholeBuildings: !reveal };
     },
   },
   lighting: {

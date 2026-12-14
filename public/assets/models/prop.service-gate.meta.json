@@ -1,33 +1,43 @@
 {
   "id": "prop.service-gate",
   "errors": [],
-  "triangles": 1036,
-  "materials": 5,
-  "drawCalls": 6,
-  "fileKB": 80.21484375,
+  "triangles": 1392,
+  "materials": 4,
+  "drawCalls": 7,
+  "animatedDrawCalls": 4,
+  "fileKB": 109.140625,
   "dimensions": [
-    0.4350000023841858,
+    0.43400001525878906,
     2.5799999237060547,
     2.559999942779541
   ],
-  "hash": "f31d5fabcd9f064af2f77f3943d9594b27bbff156750c1bc2a741f229e28fede",
+  "hash": "7d272746f176813e74c525d564a497020d42dfb97632b7644efada38ad1a483c",
   "runtime": {
     "id": "prop.service-gate",
     "errors": [],
-    "triangles": 1036,
-    "materials": 5,
-    "drawCalls": 6,
-    "fileKB": 23.06640625,
+    "triangles": 1392,
+    "materials": 4,
+    "drawCalls": 7,
+    "animatedDrawCalls": 4,
+    "fileKB": 28.45703125,
     "dimensions": [
-      0.43500133357711535,
+      0.43400812638257247,
       2.5799999237060547,
       2.560000534667652
     ],
-    "hash": "33a4aa9dcfc1f385fe458176e4ce960ce7645474cd1f69f11fe057d2a8711e26"
+    "hash": "698930cecf835f0aac41ff1e670e41eb2ef822af522e8e4ed3c01e3eb93bfb87"
   },
   "nodes": [
     {
-      "name": "body_pal_olive",
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
       "pivot": [
         0,
         0,
@@ -77,7 +87,7 @@
     {
       "name": "front",
       "pivot": [
-        0.2549999952316284,
+        0.2540000081062317,
         1.2899999618530273,
         0
       ]
@@ -91,7 +101,7 @@
       ]
     },
     {
-      "name": "gate_pal_oliveLight",
+      "name": "gate_pal_backpackTeal",
       "pivot": [
         0,
         0,
@@ -99,7 +109,7 @@
       ]
     },
     {
-      "name": "gate_pal_picketWhite",
+      "name": "gate_pal_schoolBusYellow",
       "pivot": [
         0,
         0,
@@ -107,7 +117,7 @@
       ]
     },
     {
-      "name": "gate_pal_silver",
+      "name": "gate_pal_sidewalk",
       "pivot": [
         0,
         0,

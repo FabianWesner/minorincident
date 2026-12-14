@@ -23,8 +23,9 @@ interface Entry {
   skinPartsReady?: boolean;
   boundsReady?: boolean;
   vertices?: Float32Array;
-  fullVertices?: boolean;
   verticesReady?: boolean;
+  fullSamples?: Float64Array;
+  fullVertices?: Float32Array;
   cutMask?: number;
   revision?: number;
   worldBounds?: Box3;
@@ -42,7 +43,7 @@ export class PickBodies {
   epochs: EpochClock = fixedEpoch;
   private readonly entries = new EntityCache<Entry>(() => this.epochs());
   private frame = 0;
-  private readonly skinSupports = new WeakMap<BufferGeometry, Map<number, Uint32Array>>();
+  private readonly skinSupports = new WeakMap<BufferGeometry, Map<number, Float64Array>>();
   private readonly topBounds = new Box3();
   private readonly part = new Matrix4();
   private readonly world = new Matrix4();
@@ -90,12 +91,15 @@ export class PickBodies {
     entry.pose = pose;
     entry.outgoing = outgoing;
     entry.weight = weight;
+    if (entry.geometry !== geometry || entry.cutMask !== cutMask) {
+      entry.fullSamples = undefined;
+      entry.fullVertices = undefined;
+    }
     entry.geometry = geometry;
     entry.cutMask = cutMask;
     entry.revision = revision;
     if (!unchanged) {
       entry.boundsReady = false;
-      entry.fullVertices = false;
       entry.verticesReady = false;
       entry.worldBoundsReady = false;
       entry.projectedTop = undefined;
@@ -142,7 +146,7 @@ export class PickBodies {
   /** Single-joint vertices undergo one affine transform: only their convex hull
    * can contribute an extreme. Blended seam vertices remain explicit. This
    * preserves exact bounds while avoiding full body skinning for every bar. */
-  private skinSupport(geometry: BufferGeometry, cutMask = 0): Uint32Array {
+  private skinSupport(geometry: BufferGeometry, cutMask = 0): Float64Array {
     let byMask = this.skinSupports.get(geometry);
     if (!byMask) {
       byMask = new Map();
@@ -211,7 +215,7 @@ export class PickBodies {
         } while (edge !== face.edge);
       }
     }
-    const result = new Uint32Array(selected);
+    const result = samples(geometry, cutMask, selected);
     byMask.set(cutMask, result);
     return result;
   }
@@ -223,10 +227,10 @@ export class PickBodies {
     let top = -Infinity,
       lowW = Infinity,
       highW = -Infinity;
-    for (const i of this.skinSupport(entry.geometry!, entry.cutMask)) {
-      const x = vertices[i * 3],
-        y = vertices[i * 3 + 1],
-        z = vertices[i * 3 + 2];
+    for (let i = 0; i < vertices.length; i += 3) {
+      const x = vertices[i],
+        y = vertices[i + 1],
+        z = vertices[i + 2];
       const w = p[3] * x + p[7] * y + p[11] * z + p[15];
       lowW = Math.min(lowW, w);
       highW = Math.max(highW, w);
@@ -240,56 +244,11 @@ export class PickBodies {
     }
     return result;
   }
-  /** Reduce bounds in scalar locals. Updating six Vector3 fields per vertex
-   * otherwise creates substantial temporary-number traffic in skinned queries. */
-  private vertexBounds(entry: Entry, out: Box3, selected?: Uint32Array, projection?: Matrix4): void {
-    const geometry = entry.geometry!,
-      positions = geometry.getAttribute('position'),
-      parts = geometry.getAttribute('_parts'),
-      skin = geometry.getAttribute('_skin');
-    const vertices = entry.vertices!,
-      p = projection?.elements;
-    let minX = Infinity,
-      minY = Infinity,
-      minZ = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity,
-      maxZ = -Infinity;
-    for (let k = 0; k < (selected?.length ?? positions.count); k++) {
-      const i = selected ? selected[k] : k;
-      if (!selected && (parts.getW(i) >= 1024 || parts.getZ(i) > 1.5 || (entry.cutMask && Math.floor(skin.getW(i)) & entry.cutMask)))
-        continue;
-      let x = vertices[i * 3],
-        y = vertices[i * 3 + 1],
-        z = vertices[i * 3 + 2];
-      if (p) {
-        const w = 1 / (p[3] * x + p[7] * y + p[11] * z + p[15]);
-        const px = (p[0] * x + p[4] * y + p[8] * z + p[12]) * w;
-        const py = (p[1] * x + p[5] * y + p[9] * z + p[13]) * w;
-        z = (p[2] * x + p[6] * y + p[10] * z + p[14]) * w;
-        x = px;
-        y = py;
-      }
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      minZ = Math.min(minZ, z);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
-      maxZ = Math.max(maxZ, z);
-    }
-    out.min.set(minX, minY, minZ);
-    out.max.set(maxX, maxY, maxZ);
-  }
   private skinBounds(entry: Entry, out: Box3, projection?: Matrix4): Box3 | null {
     if (!projection && entry.worldBoundsReady) return entry.worldBounds!.isEmpty() ? null : out.copy(entry.worldBounds!);
     const geometry = entry.geometry!,
       clip = entry.palette.clip,
-      positions = geometry.getAttribute('position');
-    const parts = geometry.getAttribute('_parts'),
-      skin = geometry.getAttribute('_skin');
-    const support = this.skinSupport(entry.geometry!, entry.cutMask);
-    const vertices =
-      entry.vertices?.length === positions.count * 3 ? entry.vertices : (entry.vertices = new Float32Array(positions.count * 3));
+      support = this.skinSupport(geometry, entry.cutMask);
     const matrices = (entry.worldParts ??= []);
     if (!entry.boundsReady) {
       const skinParts = (entry.skinParts ??= []);
@@ -306,75 +265,23 @@ export class PickBodies {
       }
       entry.skinPartsReady = true;
       entry.boundsReady = true;
-      entry.fullVertices = false;
       entry.verticesReady = false;
     }
-    // Affine skin matrices have W=1. Evaluate their weighted xyz directly:
-    // health bars ask this for every visible animal, so avoid a closure and
-    // four Vector3 perspective transforms per vertex on every frame.
-    const writeVertices = (selection?: Uint32Array) => {
-      for (let k = 0; k < (selection?.length ?? positions.count); k++) {
-        const i = selection ? selection[k] : k;
-        if (!selection && (parts.getW(i) >= 1024 || parts.getZ(i) > 1.5 || (entry.cutMask && Math.floor(skin.getW(i)) & entry.cutMask)))
-          continue;
-        const packed = skin.getX(i),
-          w1 = skin.getY(i),
-          w2 = skin.getZ(i),
-          w3 = skin.getW(i) % 1;
-        const x = positions.getX(i),
-          y = positions.getY(i),
-          z = positions.getZ(i);
-        const m = matrices[parts.getX(i)].elements,
-          w0 = 1 - w1 - w2 - w3;
-        let px = (m[0] * x + m[4] * y + m[8] * z + m[12]) * w0;
-        let py = (m[1] * x + m[5] * y + m[9] * z + m[13]) * w0;
-        let pz = (m[2] * x + m[6] * y + m[10] * z + m[14]) * w0;
-        if (w1 > 0) {
-          const n = matrices[packed % 32].elements;
-          px += (n[0] * x + n[4] * y + n[8] * z + n[12]) * w1;
-          py += (n[1] * x + n[5] * y + n[9] * z + n[13]) * w1;
-          pz += (n[2] * x + n[6] * y + n[10] * z + n[14]) * w1;
-        }
-        if (w2 > 0) {
-          const n = matrices[Math.floor(packed / 32) % 32].elements;
-          px += (n[0] * x + n[4] * y + n[8] * z + n[12]) * w2;
-          py += (n[1] * x + n[5] * y + n[9] * z + n[13]) * w2;
-          pz += (n[2] * x + n[6] * y + n[10] * z + n[14]) * w2;
-        }
-        if (w3 > 0) {
-          const n = matrices[Math.floor(packed / 1024)].elements;
-          px += (n[0] * x + n[4] * y + n[8] * z + n[12]) * w3;
-          py += (n[1] * x + n[5] * y + n[9] * z + n[13]) * w3;
-          pz += (n[2] * x + n[6] * y + n[10] * z + n[14]) * w3;
-        }
-        vertices[i * 3] = px;
-        vertices[i * 3 + 1] = py;
-        vertices[i * 3 + 2] = pz;
-      }
-    };
     if (!entry.verticesReady) {
-      writeVertices(support);
+      if (!entry.vertices || entry.vertices.length !== (support.length / stride) * 3)
+        entry.vertices = new Float32Array((support.length / stride) * 3);
+      skinPoints(support, matrices, entry.vertices);
       entry.verticesReady = true;
     }
-    // A perspective pole through the figure breaks convex projected extrema.
-    // Keep the exact full-vertex path for that rare camera/figure intersection.
-    let selected: Uint32Array | undefined = support;
-    if (projection) {
-      const p = projection.elements;
-      let low = Infinity,
-        high = -Infinity;
-      for (const i of support) {
-        const w = p[3] * vertices[i * 3] + p[7] * vertices[i * 3 + 1] + p[11] * vertices[i * 3 + 2] + p[15];
-        low = Math.min(low, w);
-        high = Math.max(high, w);
-      }
-      if (low <= 0 && high >= 0) {
-        if (!entry.fullVertices) writeVertices();
-        entry.fullVertices = true;
-        selected = undefined;
-      }
-    }
-    this.vertexBounds(entry, out, selected, projection);
+    const vertices = entry.vertices!;
+    if (projection && crossesPole(vertices, projection)) {
+      // Only a camera plane cutting the figure can make an interior point
+      // exceed the hull in projection. Retain all visible vertices in this case.
+      const all = (entry.fullSamples ??= samples(geometry, entry.cutMask));
+      const full = (entry.fullVertices ??= new Float32Array((all.length / stride) * 3));
+      skinPoints(all, matrices, full);
+      vertexBounds(full, out, projection);
+    } else vertexBounds(vertices, out, projection);
     if (!projection) {
       (entry.worldBounds ??= new Box3()).copy(out);
       entry.worldBoundsReady = true;
@@ -383,5 +290,111 @@ export class PickBodies {
   }
 }
 
+// Consecutive xyz, primary joint and three optional (joint, weight) pairs.
+// Decode once per geometry/cut combination. Posed output stays float32,
+// identical to the vertex path, with no gaps for discarded vertices.
+const stride = 10;
+function samples(geometry: BufferGeometry, cutMask = 0, selection?: Set<number>) {
+  const pos = geometry.getAttribute('position'),
+    parts = geometry.getAttribute('_parts'),
+    skin = geometry.getAttribute('_skin');
+  const data = new Float64Array(stride * (selection?.size ?? pos.count));
+  let k = 0;
+  for (let i = 0; i < pos.count; i++) {
+    if (selection ? !selection.has(i) : parts.getW(i) >= 1024 || parts.getZ(i) > 1.5 || (cutMask && Math.floor(skin.getW(i)) & cutMask))
+      continue;
+    const packed = skin.getX(i);
+    data[k++] = pos.getX(i);
+    data[k++] = pos.getY(i);
+    data[k++] = pos.getZ(i);
+    data[k++] = parts.getX(i);
+    data[k++] = packed % 32;
+    data[k++] = skin.getY(i);
+    data[k++] = Math.floor(packed / 32) % 32;
+    data[k++] = skin.getZ(i);
+    data[k++] = Math.floor(packed / 1024);
+    data[k++] = skin.getW(i) % 1;
+  }
+  return data.subarray(0, k);
+}
+
+function skinPoints(points: Float64Array, matrices: Matrix4[], vertices: Float32Array) {
+  for (let k = 0, i = 0; k < points.length; k += stride, i += 3) {
+    const x = points[k],
+      y = points[k + 1],
+      z = points[k + 2],
+      m = matrices[points[k + 3]].elements,
+      w1 = points[k + 5],
+      w2 = points[k + 7],
+      w3 = points[k + 9],
+      w0 = 1 - w1 - w2 - w3;
+    let px = (m[0] * x + m[4] * y + m[8] * z + m[12]) * w0;
+    let py = (m[1] * x + m[5] * y + m[9] * z + m[13]) * w0;
+    let pz = (m[2] * x + m[6] * y + m[10] * z + m[14]) * w0;
+    if (w1 > 0) {
+      const n = matrices[points[k + 4]].elements;
+      px += (n[0] * x + n[4] * y + n[8] * z + n[12]) * w1;
+      py += (n[1] * x + n[5] * y + n[9] * z + n[13]) * w1;
+      pz += (n[2] * x + n[6] * y + n[10] * z + n[14]) * w1;
+    }
+    if (w2 > 0) {
+      const n = matrices[points[k + 6]].elements;
+      px += (n[0] * x + n[4] * y + n[8] * z + n[12]) * w2;
+      py += (n[1] * x + n[5] * y + n[9] * z + n[13]) * w2;
+      pz += (n[2] * x + n[6] * y + n[10] * z + n[14]) * w2;
+    }
+    if (w3 > 0) {
+      const n = matrices[points[k + 8]].elements;
+      px += (n[0] * x + n[4] * y + n[8] * z + n[12]) * w3;
+      py += (n[1] * x + n[5] * y + n[9] * z + n[13]) * w3;
+      pz += (n[2] * x + n[6] * y + n[10] * z + n[14]) * w3;
+    }
+    vertices[i] = px;
+    vertices[i + 1] = py;
+    vertices[i + 2] = pz;
+  }
+}
+
+function crossesPole(vertices: Float32Array, projection: Matrix4) {
+  const p = projection.elements;
+  let low = Infinity,
+    high = -Infinity;
+  for (let i = 0; i < vertices.length; i += 3) {
+    const w = p[3] * vertices[i] + p[7] * vertices[i + 1] + p[11] * vertices[i + 2] + p[15];
+    low = Math.min(low, w);
+    high = Math.max(high, w);
+  }
+  return low <= 0 && high >= 0;
+}
+function vertexBounds(vertices: Float32Array, out: Box3, projection?: Matrix4) {
+  const p = projection?.elements;
+  let minX = Infinity,
+    minY = Infinity,
+    minZ = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity,
+    maxZ = -Infinity;
+  for (let i = 0; i < vertices.length; i += 3) {
+    let x = vertices[i],
+      y = vertices[i + 1],
+      z = vertices[i + 2];
+    if (p) {
+      const w = 1 / (p[3] * x + p[7] * y + p[11] * z + p[15]);
+      const px = (p[0] * x + p[4] * y + p[8] * z + p[12]) * w;
+      const py = (p[1] * x + p[5] * y + p[9] * z + p[13]) * w;
+      z = (p[2] * x + p[6] * y + p[10] * z + p[14]) * w;
+      x = px;
+      y = py;
+    }
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    minZ = Math.min(minZ, z);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+    maxZ = Math.max(maxZ, z);
+  }
+  out.min.set(minX, minY, minZ);
+  out.max.set(maxX, maxY, maxZ);
+}
 /** One game view draws one crowd; the input system reads it on click. */
 export const pickBodies = new PickBodies();

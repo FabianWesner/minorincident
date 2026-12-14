@@ -1,3 +1,23 @@
+import { dogCoat, dogCoats } from '../data/dogAppearance';
+
+/** Coats share a pose rig, but their vertex colours live in distinct bakes. */
+export function crowdBakeId(def: { id: string; asset: string }) {
+  return dogCoat(def.id) ? def.id : def.asset;
+}
+// A resident keeps the same fitted surface when they turn. Only the
+// animation bake keeps the complete NPC id (including its namespace).
+export function crowdSkinName(bakeId: string) {
+  return bakeId.replace(/^npc\./, '');
+}
+
+export function crowdBakeVariants(id: string, registry: { has(name: string): boolean }) {
+  const skins = dogCoats.flatMap(coat => {
+    const variant = id + '.' + coat;
+    return coat && dogCoat(variant) && registry.has('skin.' + variant) ? [variant] : [];
+  });
+  return [id, ...skins];
+}
+
 /** Converted variant textures keep the same runtime identity as palette variants. */
 export function isCrowdVariant(
   asset: { id: string; status: string; category: string; textureMode?: string; crowdSkin?: boolean },

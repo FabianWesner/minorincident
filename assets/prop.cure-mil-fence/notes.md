@@ -1,11 +1,11 @@
 # Perimeter fence panel (R4 military zone)
 
-L10 (The Cure), epic 32 row L10-A5, kit `kit.cure-military`. 3.0 m panel along local x (placed in a row), origin on the ground at the panel centre, size 3.34 x 0.42 m, height 2.48 m. Fixed collider (fence line blocks the player and infected, like the garden wall).
+Open diagonal steel mesh between concrete feet and capped steel posts. A warning plate and reflectors face both directions.
 
-Two olive posts on concrete bases, dark chain-link panel, top/mid/low rails and a razor-wire coil along the top (wire rings at LOD0). Materials: olive, khaki, uiDark.
+The origin sits at ground level. The model measures 3.34 × 2.48 × 0.42 m on the X, Y and Z axes.
 
-Tiers: LOD0 / LOD1 / LOD2 triangles 476 / 124 / 92 (caps 1,000 / 400 / 150). Authored closed solids at every tier.
+The three authored LODs have 540 / 288 / 144 triangles. They share the original collision and placement contract.
 
-Rebuild: `python3 tools/blender/run.py assets/prop.cure-mil-fence/build.py`, then `npm run assets:pack -- prop.cure-mil-fence` and `npm run assets:validate -- --ids prop.cure-mil-fence`.
+Rebuild with `npm run assets:build -- prop.cure-mil-fence`. The Blender recipe lives in `tools/blender/sslib/cure_kits_a5.py`. Refresh the static delivery with `node --import tsx/esm --import ./src/levels/install.ts tools/assets/bake-statics.ts prop.cure-mil-fence`.
 
-Recipes: `tools/blender/sslib/cure_kits_a5.py`. Tests: `tests/unit/assets/cure-kits.test.ts`; Scene Lab: `cure-mil-lineup`, `cure-mil-shelter`.
+Scene Lab: `cure-mil-lineup`, `cure-mil-shelter`.

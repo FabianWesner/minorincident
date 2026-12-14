@@ -1,12 +1,12 @@
 /** The L10 cure route's night accents (district art of D-CURE, drawn by src/render/NightAccents.ts). */
 import { accentDims as dims, lineDistance, type Accent, type AccentFire, type AccentSet, type P2 } from '../../../render/NightAccents';
 import type { DistrictArt } from '../../../render/districtArt';
+import { palette } from '../../../data/palette';
 import { Rng } from '../../../core/Rng';
 import type { Placement } from '../../../content/districts/types';
 import { cure } from '../district';
 import { cureEncounters } from '../encounters';
 import { cureBeltGroundLantern } from '../roadsideBelt';
-import { cureAprons } from '../forecourts';
 import { cureEvacuationLane, cureVignetteDecals } from '../vignettes';
 
 /** Shared state of the accent passes: keyed stream, output lists, lane/story clearances and the placement test. */
@@ -51,7 +51,7 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
   brushFires(c);
   workLamps(c);
   roadLife(c);
-  refugeLanterns(c);
+  porches(c);
   substationLantern(c);
   fieldCamps(c);
   return { points: c.points, fires: c.fires };
@@ -223,31 +223,41 @@ function roadLife(c: Ctx): void {
     }
   }
 }
-// The finale refuge (bld.cure-service-building beside the dispersal arena) read as a featureless black slab
-// at the edge of the epilogue view. Three warm window lanterns (two low, one high on the near corner) light the facade; render-only.
-function refugeLanterns(c: Ctx): void {
-  const { put, consoleAt, placements } = c;
-  for (const p of placements) {
-    if (p.assetId !== 'bld.cure-service-building' || Math.hypot(p.position[0] - consoleAt[0], p.position[2] - consoleAt[1]) > 70) continue;
-    const [x, , z] = p.position,
-      w = p.visualAabb.max[0] - p.visualAabb.min[0],
-      d = p.visualAabb.max[2] - p.visualAabb.min[2];
-    for (const [ox, oz] of [
-      [w / 2 + 0.6, d / 4],
-      [w / 4, d / 2 + 0.6],
-      [w / 2 + 0.6, d / 2 + 0.6],
-    ] as const)
+const lampFinish: Record<string, 'warm' | 'cool'> = {
+  'bld.cure-service-building': 'warm',
+  'bld.cure-duplex': 'warm',
+  'bld.cure-warehouse': 'warm',
+  'bld.cure-guard-post': 'cool',
+  'bld.cure-security-post': 'cool',
+  'bld.cure-lab-main': 'cool',
+  'bld.cure-lab-annex': 'cool',
+};
+function porches({ placements, put }: Ctx): void {
+  for (const {
+    assetId,
+    visualAabb: { min, max },
+  } of placements) {
+    const finish = lampFinish[assetId];
+    if (!finish) continue;
+    const warm = finish === 'warm',
+      sillM = 2.45,
+      hoodM = 0.24;
+    const corners = [
+      [min[0] * 0.26 + max[0] * 0.74, max[2] + hoodM],
+      [max[0] + hoodM, min[2] * 0.6 + max[2] * 0.4],
+    ];
+    for (const [x, z] of corners)
       put({
         kind: 'lantern',
-        x: x + ox,
-        y: ox === w / 2 + 0.6 && oz === d / 2 + 0.6 ? 5.4 : 2.4,
-        z: z + oz,
+        x,
+        y: min[1] + sillM,
+        z,
         yaw: 0,
-        color: '#ffc070',
-        glow: 8,
+        color: warm ? palette.windowGlow : palette.teeLavender,
+        glow: 5,
         flicker: 1,
         strobe: false,
-        pool: { color: 'light_window_warm', intensity: 5, range: 9 },
+        pool: { color: warm ? 'light_window_warm' : 'light_led_white', intensity: 3.1, range: 7.5 },
       });
   }
 }
@@ -299,14 +309,14 @@ function fieldCamps(c: Ctx): void {
   }
 }
 
-/** D-CURE: the route's fires and lamps, the service aprons, the evacuation lane and the vignette decals. */
+/** D-CURE: the route's fires and lamps, the evacuation lane and the vignette decals. */
 export const cureArt: DistrictArt = {
+  heightOnlyTerrain: true,
   accents: (_world, d) =>
     cureAccents(
       d.decay.placements.filter(p => !d.decay.removed.includes(p.id)),
       d.origin as P2,
     ),
-  aprons: cureAprons,
   surfaces: cureEvacuationLane,
   decals: cureVignetteDecals,
   decalAtlas: '/assets/decals/l10-stories.png',

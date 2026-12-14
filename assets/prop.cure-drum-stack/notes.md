@@ -1,17 +1,11 @@
 # Two pallets of four drums each (R3 service prop)
 
-L10 (The Cure), epic 32 row L10-A4, kit `kit.cure-industrial`. Forward +X, origin on the ground at the footprint centre, size 1.3 x 1.1 m, height 2.1 m (low-rise: PO "There should be no skyscrapers").
+Eight fuel drums sit in a two-tier timber carrier. Close views include seals, steel hoops and raised stencils.
 
-pallet stringers and deck boards, banded drums in two colours. Materials: woodWarm, survivorRed, backpackTeal, uiDark.
+The origin sits at ground level. The model measures 1.28 × 2.14 × 1.10 m on the X, Y and Z axes.
 
-Tiers: LOD0 / LOD1 / LOD2 triangles 1,056 / 640 / 264 (caps 3,000 / 1,000 / 300). Every tier is authored (not decimated) from closed solids: boxes, prisms and cylinders; LOD1 drops frames/fittings, LOD2 keeps the same extents and the main silhouette parts. Vertex AO is baked after cutting the mesh on a regular grid (big walls otherwise inherit four dark corner values) with a 0.55 floor.
+The three authored LODs have 1,920 / 768 / 184 triangles. They share the original collision and placement contract.
 
-Rebuild:
+Rebuild with `npm run assets:build -- prop.cure-drum-stack`. The Blender recipe lives in `tools/blender/sslib/cure_kits.py`. Refresh the static delivery with `node --import tsx/esm --import ./src/levels/install.ts tools/assets/bake-statics.ts prop.cure-drum-stack`.
 
-```sh
-python3 tools/blender/run.py assets/prop.cure-drum-stack/build.py
-npm run assets:pack -- prop.cure-drum-stack
-npm run assets:validate -- --ids prop.cure-drum-stack
-```
-
-Recipes live in `tools/blender/sslib/cure_kits.py`. Tests: `tests/unit/assets/cure-kits.test.ts`; Scene Lab: `cure-residential-lineup`, `cure-industrial-lineup`, `cure-res-duplex-door`, `cure-res-security-lane`, `cure-ind-dock`, `cure-ind-stacks`.
+Scene Lab: `cure-residential-lineup`, `cure-industrial-lineup`, `cure-res-duplex-door`, `cure-res-security-lane`, `cure-ind-dock`, `cure-ind-stacks`.

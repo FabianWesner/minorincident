@@ -1,0 +1,144 @@
+{
+  "id": "prop.orchard-cherry",
+  "errors": [],
+  "triangles": 3402,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 215.578125,
+  "dimensions": [
+    6.199999624490744,
+    5.605092953890562,
+    6.199999809265137
+  ],
+  "hash": "9cce8714a23a2d6c616c60db54f5acb7b95e24c3f931b4ad5d3ec9c4b20e0169",
+  "runtime": {
+    "id": "prop.orchard-cherry",
+    "errors": [],
+    "triangles": 3402,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 54.80859375,
+    "dimensions": [
+      6.199999809265137,
+      5.605092953890562,
+      6.199999809265137
+    ],
+    "hash": "4ecda878bb32ad7685478d522e75abd0d20ad6d77cea2633ada41561a748ae71"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_flamingoBlush",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_flamingoPink",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_foliageDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:trunk",
+      "pivot": [
+        0,
+        1.2000000476837158,
+        0
+      ]
+    },
+    {
+      "name": "crown:0",
+      "pivot": [
+        0.03200000151991844,
+        4.2820000648498535,
+        0
+      ]
+    },
+    {
+      "name": "crown:1",
+      "pivot": [
+        -1.1469999551773071,
+        3.575000047683716,
+        0.29100000858306885
+      ]
+    },
+    {
+      "name": "crown:2",
+      "pivot": [
+        0.8820000290870667,
+        3.1670000553131104,
+        0.8790000081062317
+      ]
+    },
+    {
+      "name": "crown:3",
+      "pivot": [
+        0.6039999723434448,
+        3.683000087738037,
+        -0.871999979019165
+      ]
+    },
+    {
+      "name": "crown:4",
+      "pivot": [
+        -0.6320000290870667,
+        3.3929998874664307,
+        -0.9169999957084656
+      ]
+    },
+    {
+      "name": "crownProxy",
+      "pivot": [
+        0,
+        3.7249999046325684,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        3.0999999046325684,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

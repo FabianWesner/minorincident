@@ -2,11 +2,25 @@
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l3EvacuationText } from './LevelThreeCollapse';
 import { pedestrianLooks } from '../../data/npcs';
-import { l3SmokePlumes } from './data';
+import { onSide } from './responsePosts';
+import { l3, l3SmokePlumes } from './data';
 
 /** The complete cast: all corridor pedestrians, officers and checkpoint soldiers (laboratory, depot and firefighter
  * batches are discovered if a future authored entity needs them). */
 const castModels = [...pedestrianLooks.models, 'npc.police-officer', 'npc.national-guard'];
+
+// Keep smoke on alternating verges. The centre of each road and the
+// alleys must stay readable when the camera travels through a plume.
+const streetLines = Object.values(l3.map.streets);
+const vergeM = 4;
+const spacingM = 13;
+const intersectionClearanceM = 7;
+const crossStreets = [-120, -55, 40, 128, -90, -15, 85];
+const vergeScale = 0.62;
+const kerbSmoke = l3SmokePlumes.filter(({ x, z }) =>
+  crossStreets.every(at => Math.abs(x - at) > intersectionClearanceM) &&
+  streetLines.some(centre => Math.abs(z - centre) === vergeM && (x + (z > centre ? 4 : 0)) % spacingM === 0),
+).map(plume => ({ ...plume, size: plume.size * vergeScale }));
 
 export const levelThreePresentation: LevelPresentation = {
   config: {
@@ -16,6 +30,38 @@ export const levelThreePresentation: LevelPresentation = {
       soloPreRender: true,
     },
     district: {
+      // The glass is placed at grade on the two raised shopping pavements.
+      modelBaseOffsetsM: {
+        'decay.broken-glass': 0.13,
+        'decay.looted-store': 0.13,
+        'decal.blood-trail': 0.074,
+        'wpn.police-baton': 0.13,
+        'prop.tear-gas-canister': 0.05,
+      },
+      modelAssets: { 'decay.blown-sandbags': 'decay.breached-line', 'wpn.police-baton': 'prop.lost-truncheon' },
+      // Retaining panels, steel coping and a narrow amber harbour stripe.
+      boundaryRails: [
+        {
+          token: 'navySeam',
+          heightScale: 1,
+          heightOffset: -0.14,
+          centerScale: 0.5,
+          centerOffset: -0.07,
+          widthExtra: 0.037,
+          depthExtra: 0.037,
+        },
+        { token: 'khaki', heightScale: 0, heightOffset: 0.181, centerScale: 1, centerOffset: -0.118, widthExtra: 0.101, depthExtra: 0.101 },
+        {
+          token: 'schoolBusYellow',
+          heightScale: 0,
+          heightOffset: 0.094,
+          centerScale: 1,
+          centerOffset: -0.37,
+          widthExtra: 0.048,
+          depthExtra: 0.048,
+        },
+      ],
+      vehiclesOnSide: onSide,
       lowBatchShadowsOff: true,
       lowMergedShadowBudget: 0,
       decayReferences: true,
@@ -36,16 +82,22 @@ export const levelThreePresentation: LevelPresentation = {
     },
     effects: {
       // Wreck smoke columns stand along the streets east of the station.
-      smokePlumes: { fromX: -126, plumes: l3SmokePlumes },
+      smokePlumes: { fromX: -126, plumes: kerbSmoke },
     },
     crowd: {
       castOnly: true,
       heroTiers: true,
-      // Every cast member freezes in the far corpse tier: stage the whole authored cast before the loading draw.
-      civilianCorpseLod: { low: 'lod2', high: 'lod2' },
+      // Warm the same detailed bodies used when a falling pedestrian settles.
       civilianModels: castModels,
       corpseTierModels: castModels,
     },
+  },
+  camera: {
+    // At the shop row the foreground roofs can span both the squad and
+    // the dog. Fade the obstructing building as one piece on this stretch.
+    occlusion: (_world, at) => ({
+      wholeBuildings: at.z < l3.map.streets.blvd + 7 && at.x > l3.map.corridor[0] && at.x < l3.map.corridor[1],
+    }),
   },
   story: {
     /** In-person and radio speakers the authored lines omit. */

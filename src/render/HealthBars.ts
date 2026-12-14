@@ -16,10 +16,11 @@ import {
   SRGBColorSpace,
   type PerspectiveCamera,
 } from 'three/webgpu';
-import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
+import { storyHidesHud } from '../presentation/objectiveView';
 import { presentationOf } from '../presentation/levelPresentation';
 import type { HealthBarDiagnostics } from './game/viewDiagnostics';
-import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard } from 'three/tsl';
+import { attribute, vec4, renderOutput, texture, viewportUV, Fn, Discard, fwidth, uv } from 'three/tsl';
+import { BarClearance } from './actions/barClearance';
 import { Ray, ShapeType, type Collider } from '@dimforge/rapier3d-compat';
 import { infectedDefinitions, infectedTraits } from '../data/infected';
 import { healthBarColors, healthFraction, nightHealthBarGains } from '../ui/health';
@@ -177,6 +178,8 @@ export class HealthBars extends Group {
   private readonly screenPoint = new Vector3();
   private readonly heroBounds = new Box3();
   private readonly heroScreen = { left: 0, top: 0, right: 0, bottom: 0 };
+  private readonly clearance?: BarClearance;
+  private readonly rows: { e: EntitySnapshot; slot: BarSlot; depth: number; from: number }[] = [];
   private readonly ray = new Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
   private readonly solidCollider = (c: Collider) => !c.isSensor() && c.shapeType() === ShapeType.Cuboid;
   private readonly definitions = new Map(infectedDefinitions.map(def => [def.id, { ...def }]));
@@ -199,8 +202,10 @@ export class HealthBars extends Group {
   constructor(
     private readonly world: SimWorld,
     private readonly courierBounds?: (out: Box3) => boolean,
+    private readonly companionHead?: (out: Vector3) => boolean,
   ) {
     super();
+    if (companionHead) this.clearance = new BarClearance();
     this.name = 'infected-health-bars';
     this.unoccluded.needsUpdate = true;
     this.stopHit = world.events.on('combat.hit', event => {
@@ -231,9 +236,19 @@ export class HealthBars extends Group {
     material.userData.batchFeatures = 'health-bars';
     // Convert each bar fragment directly; a full-screen output transform would overwrite the game image.
     material.fragmentNode = Fn(() => {
+      const tone = attribute('_placementColor', 'vec3');
+      if (companionHead) {
+        const mask = this.courierMask.sample(viewportUV).a.toVar();
+        // Radius in device pixels, including the short end of a nearly empty bar.
+        const size = fwidth(uv()).max(0.00001).reciprocal();
+        const radius = size.x.min(size.y).mul(0.46);
+        const corner = uv().sub(0.5).abs().sub(0.5).mul(size).add(radius).max(0);
+        Discard(corner.length().greaterThan(radius).or(mask.lessThan(0.5)));
+        return renderOutput(vec4(tone.mul(uv().y.mul(0.52).add(0.69)), 1), NoToneMapping, SRGBColorSpace);
+      }
       // The foreground courier also occludes world bars behind her face/body.
       Discard(this.courierMask.sample(viewportUV).a.lessThan(0.5));
-      return renderOutput(vec4(attribute('_placementColor', 'vec3'), 1), NoToneMapping, SRGBColorSpace);
+      return renderOutput(vec4(tone, 1), NoToneMapping, SRGBColorSpace);
     })();
     this.material = material;
     const makeMeshes = (colors: readonly string[]) =>
@@ -248,7 +263,11 @@ export class HealthBars extends Group {
         this.add(mesh);
         return mesh;
       });
-    this.enemyMeshes = makeMeshes([healthBarColors.outline, healthBarColors.background, healthBarColors.fill, '#ffd45a']);
+    this.enemyMeshes = makeMeshes(
+      companionHead
+        ? ['#ffebb9', '#1c303b', '#fc5849', '#ffd45a']
+        : [healthBarColors.outline, healthBarColors.background, healthBarColors.fill, '#ffd45a'],
+    );
     this.followerMeshes = makeMeshes([healthBarColors.survivorOutline, healthBarColors.survivorBackground, healthBarColors.survivorFill]);
     this.tint(1, 1);
   }
@@ -268,7 +287,7 @@ export class HealthBars extends Group {
     this.tint(cityNight ? nightHealthBarGains.outline : 1, cityNight ? nightHealthBarGains.fill : 1);
     this.probes.length = 0;
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) layer.count = 0;
-    if (storyHidesHud(this.world) || endingRuns(this.world)) return;
+    if (storyHidesHud(this.world)) return;
     const player = this.world.entities.get(1);
     if (!player) return;
     // "show a health bar for 'my' police officers" — the squad uses the follower bars.
@@ -281,6 +300,7 @@ export class HealthBars extends Group {
     this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projection);
     this.measureHeroScreen(camera, player, width, height);
+    if (this.companionHead) this.clearance!.update(camera, width, height, this.companionHead);
     // In wave levels many ordinary infected can target the courier at once. Showing
     // every healthy nearby attacker makes a red bar thicket around the player.
     // Keep the six closest healthy attackers; damaged and mandatory bars are
@@ -295,8 +315,24 @@ export class HealthBars extends Group {
     );
     const c: BarContext = { camera, width, height, occluded, player, squad, ally, compactFollowers, excluded, nearbyAttackerIds };
     for (const e of this.world.entities.iterate()) {
+      const civi = e.civilian;
+      if (
+        this.clearance && civi && !e.infected && e.health.current > 0 &&
+        (civi.ally || civi.state === 'grabbed' || civi.state === 'bitten') && pickBodies.body(e.id, this.clearance.body)
+      )
+        this.clearance.reserve(camera, width, height);
       const slot = this.barSlot(e, c);
-      if (slot && this.barVisible(e, c, slot)) this.emitBar(e, c, slot);
+      if (!slot || !this.barVisible(e, c, slot)) continue;
+      if (this.clearance) this.rows.push({ e, slot, depth: this.point.z, from: slot.y });
+      else this.emitBar(e, c, slot);
+    }
+    if (this.clearance) {
+      this.clearance.arrange(this.rows, this.world.tick, this.heroScreen);
+      for (const { e, slot, depth } of this.rows) {
+        this.point.z = depth;
+        this.emitBar(e, c, slot);
+      }
+      this.rows.length = 0;
     }
     for (const layer of [...this.enemyMeshes, ...this.followerMeshes]) {
       layer.visible = layer.count > 0;
@@ -391,6 +427,7 @@ export class HealthBars extends Group {
     const pip = follower && compactFollowers;
     const displaySize = pip ? followerPipSize : size;
     if (pip) y = top - 2 - displaySize.height / 2;
+    if (this.clearance) y = this.clearance.lift(x, y, displaySize.width, displaySize.height);
     // A visible body can extend above the frame at close zoom. Keep its
     // health UI inside the viewport, including the five follower bars.
     if (e.faction === 'infected' || follower) {

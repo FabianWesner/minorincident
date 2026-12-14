@@ -1,17 +1,18 @@
 import {
-  BoxGeometry,
+  type BufferGeometry,
   CanvasTexture,
+  DoubleSide,
   Group,
   Mesh,
   MeshBasicNodeMaterial,
   PlaneGeometry,
   Quaternion,
-  SRGBColorSpace,
   Vector3,
   type PerspectiveCamera,
 } from 'three/webgpu';
 import { materialOpacity } from 'three/tsl';
 import { seeThroughHole } from '../../../render/SeeThrough';
+import { billow, chip } from './blastDebris';
 import { Rng } from '../../../core/Rng';
 
 /** Opaque accident props that the shared soft particle pool cannot do: dark smoke puffs (alpha-faded billboards with a
@@ -48,29 +49,13 @@ interface Piece {
   glass: boolean;
 }
 
-function puffTexture(): CanvasTexture | null {
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  if (!g) return null;
-  const grad = g.createRadialGradient(32, 32, 4, 32, 32, 31);
-  grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.55, 'rgba(255,255,255,0.92)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  return t;
-}
-
 export class SmokeColumn extends Group {
   private readonly puffMeshes: Mesh[] = [];
   private readonly pieceMeshes: Mesh[] = [];
   private readonly puffs: Puff[] = [];
   private readonly pieces: Piece[] = [];
-  private readonly texture = puffTexture();
+  private readonly texture: CanvasTexture | null;
+  private readonly chips: BufferGeometry[];
   private readonly axis = new Vector3();
   private readonly spin = new Quaternion();
   private readonly forward = new Vector3();
@@ -78,9 +63,10 @@ export class SmokeColumn extends Group {
   camera: PerspectiveCamera | null = null;
   constructor() {
     super();
+    this.texture = billow();
+    this.chips = Array.from({ length: 6 }, (_, i) => chip(i < 3, i % 3));
     this.name = 'lab-accident-fx';
-    const plane = new PlaneGeometry(1, 1),
-      box = new BoxGeometry(1, 1, 0.35);
+    const plane = new PlaneGeometry(1, 1);
     const opacity = materialOpacity.mul(seeThroughHole());
     for (let i = 0; i < PUFFS; i++) {
       const material = new MeshBasicNodeMaterial({
@@ -97,10 +83,9 @@ export class SmokeColumn extends Group {
       this.puffMeshes.push(m);
       this.add(m);
     }
-    const glass = new MeshBasicNodeMaterial({ color: 0xd5f3fa }),
-      dark = new MeshBasicNodeMaterial({ color: 0x25252a });
+    const material = new MeshBasicNodeMaterial({ vertexColors: true, side: DoubleSide });
     for (let i = 0; i < PIECES; i++) {
-      const m = new Mesh(box, i % 3 === 0 ? dark : glass);
+      const m = new Mesh(this.chips[i % 6], material);
       m.visible = false;
       this.pieceMeshes.push(m);
       this.add(m);
@@ -166,8 +151,7 @@ export class SmokeColumn extends Group {
       i++;
       const k = age / p.life,
         m = this.puffMeshes[n++],
-        grow = p.size * (1 + k * 0.9),
-        shade = 0.16 + p.shade * 0.1;
+        grow = p.size * (1 + k * 0.9) * 0.86;
       m.visible = true;
       m.position.set(p.x + p.vx * age, p.y + p.vy * age + 0.05 * age * age, p.z + p.vz * age);
       m.quaternion.copy(facing);
@@ -188,7 +172,12 @@ export class SmokeColumn extends Group {
       }
       m.visible = near > 0;
       mat.opacity = 0.92 * Math.min(1, age / 0.5) * Math.min(1, (1 - k) * 3.5) * near;
-      mat.color.setRGB(shade * 0.9, shade * 1.05, shade * 0.92);
+      const a = (p.shade - 0.5) * (0.63 + age * 0.26);
+      m.rotateZ(a);
+      m.scale.x *= 0.79 + 0.21 * p.shade;
+      // Allow the darker plume to carry wisps of back-lit dust.
+      mat.opacity *= 0.57;
+      mat.color.setScalar(0.74 + p.shade * 0.51);
     }
     for (let i = n; i < PUFFS; i++) this.puffMeshes[i].visible = false;
     n = 0;
@@ -215,7 +204,16 @@ export class SmokeColumn extends Group {
         size = q.size * Math.min(1, (q.life - age) / 0.6);
       m.visible = true;
       m.position.set(q.x, q.y, q.z);
-      m.scale.setScalar(size);
+      // Keep one of the six shared prisms on each moving piece even as
+      // earlier fragments expire and the active pool compacts.
+      const index = (q.glass ? 0 : 3) + (Math.floor(Math.abs(q.spin)) % 3);
+      m.geometry = this.chips[index];
+      m.scale.setScalar(size * (q.glass ? 1 : 0.65));
+      if (q.landed) {
+        m.position.y = 0.035;
+        m.rotation.set(0, q.rot, 0);
+        continue;
+      }
       m.quaternion.copy(this.spin.setFromAxisAngle(this.axis.set(0.4, 1, 0.3).normalize(), q.rot));
     }
     for (let i = n; i < PIECES; i++) {
@@ -232,7 +230,8 @@ export class SmokeColumn extends Group {
   dispose(): void {
     this.reset();
     this.texture?.dispose();
-    const seen = new Set<unknown>();
+    const seen = new Set<unknown>(this.chips);
+    for (const piece of this.chips) piece.dispose();
     for (const m of [...this.puffMeshes, ...this.pieceMeshes]) {
       for (const part of [m.geometry, m.material])
         if (!seen.has(part)) {

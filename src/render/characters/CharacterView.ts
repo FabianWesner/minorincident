@@ -1,8 +1,9 @@
-import { Box3, BoxGeometry, Color, Group, Mesh, Quaternion, SkinnedMesh, Vector3, type Material } from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import manifest from '../../assets/manifest.json' with { type: 'json' };
-import { atLeast, type AssetDef } from '../../assets/types';
+import type { StreetHeight } from '../GroundField';
+import { carton } from '../actions/carriedProps';
+import { AssetRegistry } from '../assets/registry';
+import { loadSurvivor, tierGearOf, displayTier, type TierGear } from './wardrobe';
+import { Box3, Color, Group, Mesh, Quaternion, Vector3, type Material } from 'three/webgpu';
+import type { AssetDef } from '../../assets/types';
 import { palette, type PaletteToken } from '../../data/palette';
 import { characterNodes } from '../../data/survivor';
 import { batchRigidParts } from './batchRigidParts';
@@ -10,8 +11,7 @@ import type { GearTier, SurvivorState, SurvivorVariant } from '../../data/surviv
 import type { Materials } from '../Materials';
 import type { PaletteMaterial } from '../PaletteMaterial';
 import { KeyframeAnimator, type RidePose } from './KeyframeAnimator';
-import { disposeCharacter, loadCharacter, loadTierGear } from './rig';
-import { alignSkeleton } from './skin';
+import { disposeCharacter, loadCharacter } from './rig';
 import { skinClips } from './clips';
 import { GunAim, type LongGunHold } from './GunAim';
 import { LimbIK } from './LimbIK';
@@ -66,6 +66,16 @@ function bodySurface(mesh: Mesh): Vector3[] {
   }
   return out;
 }
+// The shoulder pivot of each skinned rig, and the frame below the eye
+// reserved for the sleeve. The original skeleton supplies the motion.
+const shoulderHeight = { female: 0.927, male: 0.99 };
+const sleeveDrop = 0.187;
+// In close view the unbraced shoulder sits higher than the aimed stance.
+// Translate and pitch the entire sleeve rig. The hand socket keeps its clip.
+const carryDrop = 0.18;
+const carryReach = 0.203;
+const phoneInset = 0.193;
+const phoneAspect = 0.47;
 type VariantModel = Awaited<ReturnType<typeof loadCharacter>>;
 interface VariantOptions {
   materials: Materials;
@@ -76,14 +86,12 @@ interface VariantOptions {
   /** Asset id of the carried story prop (on the backpack socket); undefined = none. */
   storyProp: string | undefined;
   headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[];
-  loader: GLTFLoader;
 }
 type LoadedCharacter = Awaited<ReturnType<typeof loadCharacter>> & {
   assetId: string;
   animator: KeyframeAnimator;
   living?: CourierLiving;
-  gear: Group[];
-  tierGear?: { mesh: SkinnedMesh; tierTris: number[] };
+  tierGear?: TierGear;
   body: Set<Mesh>;
   headAccessories: Map<string, Group>;
   storyProp?: Group;
@@ -92,6 +100,7 @@ type LoadedCharacter = Awaited<ReturnType<typeof loadCharacter>> & {
 };
 /** Hero hierarchy presentation. Cosmetic variants share identical sim state and attachment rules. */
 export class CharacterView extends Group {
+  private readonly registry = new AssetRegistry(() => {});
   constructor() {
     super();
     this.userData.nodeBuildScope = 'character';
@@ -109,6 +118,20 @@ export class CharacterView extends Group {
     });
   }
   private readonly characters = new Map<SurvivorVariant, LoadedCharacter>();
+  private readonly eye = { heading: 0, pitch: 0, y: 0, melee: false, inset: 0 };
+  sight?: typeof this.eye;
+  /** Sample the displayed pose after camera interpolation so the wrist cannot
+   * turn a frame before the scenery on high-refresh screens. */
+  setSight(camera?: import('three').PerspectiveCamera, melee = false) {
+    this.sight = camera ? this.eye : undefined;
+    if (!camera) return;
+    const facing = camera.getWorldDirection(this.scratchB);
+    this.eye.heading = Math.atan2(facing.z, facing.x);
+    this.eye.pitch = -Math.asin(Math.min(1, Math.max(-1, facing.y)));
+    this.eye.y = camera.position.y;
+    this.eye.melee = melee;
+    this.eye.inset = phoneInset * Math.min(1, Math.max(0, (1 - camera.aspect) / (1 - phoneAspect)));
+  }
   private variant: SurvivorVariant = 'female';
   private tier: GearTier = 0;
   private readonly facingAxis = new Vector3(0, 1, 0);
@@ -124,8 +147,6 @@ export class CharacterView extends Group {
   private readonly pole = new Vector3();
   private readonly contactRotation = new Quaternion();
   private readonly gripRotation = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
-  private readonly riderLean = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -0.7);
-  private readonly riderGaze = this.riderLean.clone().invert();
   private readonly mountOffset = new Vector3();
   private readonly transitionOffset = new Vector3();
   private readonly lastPresented = new Vector3();
@@ -140,9 +161,13 @@ export class CharacterView extends Group {
   get skinActive(): boolean {
     return this.riders.has(this.variant);
   }
-  get loadedVariantCount(): number { return this.characters.size; }
+  get loadedVariantCount(): number {
+    return this.characters.size;
+  }
   /** QA animation capture: the loaded variant's rig and animator (tools/playeranim/record). */
-  characterFor(variant: SurvivorVariant) { return this.characters.get(variant); }
+  characterFor(variant: SurvivorVariant) {
+    return this.characters.get(variant);
+  }
   /** Rest-pose ankle height above the sole (rig units) of the drawn skinned courier: the ground contacts' own sole. */
   get restSole(): number | undefined {
     return this.riders.get(this.variant)?.soleHeight;
@@ -175,8 +200,7 @@ export class CharacterView extends Group {
     headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[] = [],
   ): Promise<void> {
     this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories);
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories, loader };
+    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories };
     for (const variant of variants) {
       if (this.characters.has(variant)) continue;
       await this.initVariant(variant, options);
@@ -184,9 +208,9 @@ export class CharacterView extends Group {
     if (!this.parcel) this.makeParcel(materials);
   }
   private async initVariant(variant: SurvivorVariant, o: VariantOptions): Promise<void> {
-    const { materials, bloodFeedback, low, outfit, storyProp, headAccessories, loader } = o;
+    const { outfit, storyProp, headAccessories } = o;
     const id = `char.${outfit}-${variant}`,
-      def = (manifest as AssetDef[]).find(asset => asset.id === id);
+      def = this.registry.definition(id);
     const { character, isSkin } = await this.loadVariantModel(variant, o, def);
     this.skinned ||= isSkin;
     if (character.source === 'placeholder') console.info(JSON.stringify({ type: 'asset.placeholder', id, reason: character.reason }));
@@ -199,35 +223,14 @@ export class CharacterView extends Group {
         character.model.updateMatrixWorld(true);
       }
     }
-    const vertexMaterial = this.figureMaterials(character, variant, def, o);
-    // The old tier 1-4 boxes and the rigid tier-2 GLB floated off the skinned body.
-    // Tier gear is now one skinned mesh (assets/acc.courier-gear) bound to the body's own skeleton with the body's skin weights,
-    // so it deforms with the figure; the tier only moves its draw range (1 extra draw call, the body's vertex-colour material).
-    const gear: Group[] = [];
+    this.figureMaterials(character, variant, def, o);
     // Everything the survivor GLB itself draws; any later mesh on the rig is an attachment (see looseAttachments).
     const body = new Set<Mesh>();
     character.model.traverse(node => {
       if (node instanceof Mesh) body.add(node);
     });
-    let tierGear: LoadedCharacter['tierGear'];
-    // Tier gear is ray-fitted to each body's own surface (assets/acc.courier-gear/build.py), the textured female included.
-    if (isSkin)
-      tierGear = await loadTierGear(loader, variant, low, body, vertexMaterial, map => {
-        const textured = materials.fromTexture(`character:${variant}:gear`, map);
-        textured.userData.sharedPalette = true;
-        textured.movingFigure.value = 1;
-        textured.heroFigure.value = 1;
-        const lift = textured.heroNightLift;
-        if (lift) lift.value = variant === 'female' ? 1 : 0; // same night read as her body
-        if (bloodFeedback) this.bloodMaterials.push(textured);
-        this.textureReleases.push(() => {
-          materials.releaseTexture(map);
-          map.dispose();
-        });
-        return textured;
-      });
-    const pilot = isSkin;
-    if (pilot) {
+    const tierGear = tierGearOf(character.model);
+    if (isSkin) {
       const r = character.rig;
       this.riders.set(variant, {
         arms: [new LimbIK(r.armL, r.foreArmL, r.handL), new LimbIK(r.armR, r.foreArmR, r.handR)],
@@ -238,14 +241,13 @@ export class CharacterView extends Group {
     const prop = storyProp ? await this.loadStoryProp(o, storyProp, character) : undefined;
     const mounted = new Map<string, Group>();
     for (const accessory of headAccessories) mounted.set(accessory.id, await this.loadHeadAccessory(o, variant, character, accessory));
-    const animator = new KeyframeAnimator(character.rig, pilot ? skinClips : undefined, character.model);
+    const animator = new KeyframeAnimator(character.rig, isSkin ? skinClips : undefined, character.model);
     const living = animator.bones ? new CourierLiving(character.rig, animator.bones, variant === 'female' ? 1 : 2) : undefined;
     this.characters.set(variant, {
       ...character,
       assetId: isSkin ? `${id}.skin` : id,
       animator,
       living,
-      gear,
       tierGear,
       body,
       headAccessories: mounted,
@@ -271,43 +273,22 @@ export class CharacterView extends Group {
     });
   }
   /** The survivor GLB (skinned courier body when requested), or the placeholder when the asset is not integrated. */
-  private async loadVariantModel(variant: SurvivorVariant, o: VariantOptions, def: AssetDef | undefined) {
-    const { low, outfit, skin, loader } = o;
-    let isSkin = false;
+  private async loadVariantModel(variant: SurvivorVariant, o: VariantOptions, def: AssetDef) {
+    const { low, outfit, skin } = o;
+    let isSkin = skin;
     const character = await loadCharacter(
       variant,
       async () => {
-        if (!def || !atLeast(def.status, 'integrated')) {
-          const reason = def ? `status ${def.status}` : 'missing manifest entry';
-          throw new Error(reason);
-        }
-        const skinned = skin && outfit === 'courier';
-        const scene = (
-          await loader.loadAsync(
-            '/' +
-              (skinned
-                ? def.glb.replace(/\.glb$/, low ? '.skin.low.glb' : '.skin.glb')
-                : low
-                  ? (def.lods?.lod1 ?? def.glb)
-                  : def.glb
-              ).replace(/^public\//, ''),
-          )
-        ).scene;
-        if (skinned && alignSkeleton(scene).length) isSkin = true;
-        return scene;
+        if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier');
+        return this.registry.loadRigPart(def.id, low);
       },
-      def?.dimensions.y,
+      skin ? 1.49 : def?.dimensions.y,
     );
     isSkin &&= character.source === 'glb';
     return { character, isSkin };
   }
   /** Batched rigid parts on the shared vertex-colour material; every other source material becomes a palette/texture copy. */
-  private figureMaterials(
-    character: VariantModel,
-    variant: SurvivorVariant,
-    def: AssetDef | undefined,
-    o: VariantOptions,
-  ): PaletteMaterial {
+  private figureMaterials(character: VariantModel, variant: SurvivorVariant, def: AssetDef | undefined, o: VariantOptions): void {
     const { materials, bloodFeedback } = o;
     const vertexMaterial = materials.fromVertexColors(`character:${variant}`);
     vertexMaterial.movingFigure.value = 1;
@@ -373,13 +354,11 @@ export class CharacterView extends Group {
       object.castShadow = object.receiveShadow = true;
     });
     for (const material of oldMaterials) material.dispose();
-    return vertexMaterial;
   }
   /** The carried story prop on the backpack socket (hidden until the story shows it). */
   private async loadStoryProp(o: VariantOptions, assetId: string, character: VariantModel): Promise<Group> {
-    const { materials, low, loader } = o;
-    const def = (manifest as AssetDef[]).find(asset => asset.id === assetId)!;
-    const canister = (await loader.loadAsync('/' + (low ? (def.lods?.lod1 ?? def.glb) : def.glb).replace(/^public\//, ''))).scene;
+    const { materials, low } = o;
+    const canister = await this.registry.loadRigPart(assetId, low);
     canister.traverse(node => {
       if (!(node instanceof Mesh)) return;
       const remap = (source: Material): Material => {
@@ -414,11 +393,13 @@ export class CharacterView extends Group {
     return canister;
   }
   private async loadHeadAccessory(
-    o: VariantOptions, variant: SurvivorVariant, character: VariantModel,
+    o: VariantOptions,
+    variant: SurvivorVariant,
+    character: VariantModel,
     accessory: import('../../presentation/levelViewConfig').HeadAccessory,
   ): Promise<Group> {
-    const { materials, low, loader } = o;
-    const model = (await loader.loadAsync(`/assets/models/${accessory.id}${low ? '.lod1' : ''}.glb`)).scene;
+    const { materials, low } = o;
+    const model = await this.registry.loadRigPart(accessory.id, low);
     model.name = accessory.name;
     model.visible = false;
     const fit = accessory.fits[this.textured.has(variant) && variant === 'female' ? 'texturedFemale' : variant];
@@ -428,7 +409,11 @@ export class CharacterView extends Group {
     model.traverse(node => {
       if (node instanceof Mesh) {
         const source = node.material as import('three').MeshStandardMaterial;
-        node.material = materials.fromColor(`${accessory.materialKey}:${source.name}`, source.color, source.name.startsWith('emi_') ? 0.8 : 0);
+        node.material = materials.fromColor(
+          `${accessory.materialKey}:${source.name}`,
+          source.color,
+          source.name.startsWith('emi_') ? 0.8 : 0,
+        );
         node.material.movingFigure.value = 1;
         node.material.heroFigure.value = 1;
         node.material.userData.sharedPalette = true;
@@ -439,7 +424,7 @@ export class CharacterView extends Group {
     character.rig.head.add(model);
     return model;
   }
-  update(pose: SurvivorState, tick: number, alpha: number, ride?: RidePose, strafe = false): void {
+  update(pose: SurvivorState, tick: number, alpha: number, ride?: RidePose, strafe = false, street?: StreetHeight): void {
     const started = performance.now();
     const before = this.characters.get(pose.variant)?.animator.evaluations;
     if (this.variant !== pose.variant) {
@@ -454,14 +439,26 @@ export class CharacterView extends Group {
     if (pose.animation === 'hurt') this.hurtTick = pose.animationTick;
     for (const [variant, character] of this.characters) {
       character.model.visible = variant === pose.variant;
-      for (const gear of character.gear) gear.visible = gear.userData.tier <= pose.gearTier;
-      if (character.tierGear) {
-        const { mesh, tierTris } = character.tierGear,
-          count = pose.gearTier > 0 ? (tierTris[Math.min(pose.gearTier, tierTris.length) - 1] ?? 0) : 0;
-        mesh.visible = count > 0;
-        mesh.geometry.setDrawRange(0, count * 3);
+      const eyeView = !!this.sight && character.model.visible;
+      if (eyeView) {
+        const eye = this.eye,
+          pitch = eye.pitch;
+        const height = eye.y - this.position.y;
+        const forward = eye.melee ? carryReach : 0;
+        const pivot = eye.melee ? shoulderHeight[variant] + carryDrop + eye.inset * 0.75 + sleeveDrop : sleeveDrop;
+        const lift = eye.melee ? height : height - shoulderHeight[variant];
+        character.model.rotation.z = eye.melee ? -pitch : 0;
+        character.model.position.set(
+          forward * Math.cos(pitch) - pivot * Math.sin(pitch),
+          lift - pivot * Math.cos(pitch) - forward * Math.sin(pitch),
+          eye.melee ? -eye.inset : 0,
+        );
+      } else if (character.tierGear?.sleeves?.active) {
+        character.model.rotation.z = 0;
+        character.model.position.set(0, 0, 0);
       }
-      if (character.model.visible) character.animator.update(pose, tick, alpha, this.turn, ride, strafe);
+      displayTier(character.tierGear, pose.gearTier, eyeView);
+      if (character.model.visible) character.animator.update(pose, tick, alpha, this.turn, ride, strafe, street);
     }
     // E19 story: the courier parcel sits between her hands while she carries it.
     const character = this.characters.get(this.variant);
@@ -475,8 +472,7 @@ export class CharacterView extends Group {
     }
     if (this.characters.get(pose.variant)?.animator.evaluations !== before) this.cpuMs = performance.now() - started;
   }
-  /** Mission inventory is authoritative through death, save/load and installation. */
-  /** While ready, a hidden accessory stays collapsed so its materials link during loading. */
+  /** Mission inventory owns this accessory. Keep it collapsed when hidden so materials link while loading. */
   showHeadAccessory(id: string, carried: boolean, ready = false): void {
     for (const character of this.characters.values()) {
       const lamp = character.headAccessories.get(id);
@@ -518,9 +514,8 @@ export class CharacterView extends Group {
       node.rotateZ(bend * (i >= 3 ? 2 : -1));
     }
   }
-  /** Seat and limb contacts are applied after the mixer. Mount/dismount fades
-   * use the presentation clock; the bike and survivor simulation never change. */
-  applyRideContacts(contacts?: RiderContacts): void {
+  /** Seat and limb contacts follow the mixer on the presentation clock. */
+  applyRideContacts(contacts?: RiderContacts, street?: StreetHeight): void {
     const character = this.characters.get(this.variant),
       rider = this.riders.get(this.variant);
     if (!rider || !character) return;
@@ -557,8 +552,6 @@ export class CharacterView extends Group {
       this.position.addScaledVector(this.mountOffset, weight);
     }
     if (weight > 0) {
-      character.rig.torso.quaternion.slerp(this.riderLean, weight);
-      character.rig.head.quaternion.premultiply(this.contactRotation.identity().slerp(this.riderGaze, weight));
       this.updateMatrixWorld(true);
       const c = this.lastContacts,
         scale = this.scale.y;
@@ -581,6 +574,7 @@ export class CharacterView extends Group {
       }
       this.updateMatrixWorld(true);
     }
+    if (street && (contacts || weight > 0) && weight < 1) character.animator.plantRider(street);
     this.appliedOffset.add(this.position);
     this.appliedRotation.copy(this.quaternion);
     this.lastPresented.copy(this.position);
@@ -603,6 +597,7 @@ export class CharacterView extends Group {
     if (!character.living) return;
     character.model.updateWorldMatrix(true, true);
     character.living.present({
+      eyeOpening: character.animator.eyeOpening,
       time: character.animator.time,
       evaluation: character.animator.evaluations,
       look: this.looking ? this.lookTarget : null,
@@ -652,21 +647,18 @@ export class CharacterView extends Group {
     this.updateMatrixWorld(true);
   }
   private parcel: Group | null = null;
+  get carriedParcel() {
+    return this.parcel;
+  }
   private readonly scratchA = new Vector3();
   private readonly scratchB = new Vector3();
   /** Cardboard parcel with the teal depot tape (matches the clerk's hand prop). */
-  /** Skinned tier gear: re-binds the gear GLB's vertices to the body's skeleton by bone name. Missing file = no gear, not a failed load. */
   private makeParcel(materials: Materials): void {
     const group = new Group();
     group.name = 'carried-parcel';
     group.visible = false;
-    const box = new Mesh(new BoxGeometry(0.3, 0.24, 0.26), materials.fromColor('parcel:card', new Color('#b98a55')));
-    const tape = new Mesh(new BoxGeometry(0.31, 0.045, 0.08), materials.fromColor('parcel:tape', new Color('#2aa198')));
-    tape.position.y = 0.12;
-    for (const mesh of [box, tape]) {
-      mesh.castShadow = true;
-      group.add(mesh);
-    }
+    group.add(new Mesh(carton(), materials.fromVertexColors('handheld:carton')));
+    for (const mesh of group.children) mesh.castShadow = true;
     this.parcel = group;
     this.add(group);
   }
@@ -771,14 +763,12 @@ export class CharacterView extends Group {
     this.quaternion.setFromAxisAngle(this.facingAxis, this.facing + spin);
     this.facingTime = time;
   }
-  /** Applied after living/ride layers, preserving the animated legs. */
   aimGun(direction: { x: number; z: number }, elevation = 0, reach = 0.995, turnTorso = true, lateral = 0, hold?: LongGunHold): void {
     this.lookWeight = 0;
     this.characters.get(this.variant)?.aim.apply(direction, undefined, elevation, reach, turnTorso, lateral, hold);
     this.updateMatrixWorld(true);
   }
   private facing = 0;
-  /** Held views borrow these nodes; CharacterView retains ownership of the rig. */
   /** Rig node of the visible variant (kick trails follow the foot). */
   node(name: keyof LoadedCharacter['rig']) {
     return this.characters.get(this.variant)?.rig[name];
@@ -812,7 +802,10 @@ export class CharacterView extends Group {
           )
         : null,
       modelId: character?.assetId,
-      gearMeshes: character?.gear.filter(g => g.visible).map(g => g.name) ?? [],
+      gearMeshes:
+        character?.tierGear && character.tierGear.mesh.geometry.drawRange.count > character.tierGear.end[0]
+          ? [character.tierGear.mesh.name]
+          : [],
       position: this.position.toArray(),
       orientation: this.quaternion.toArray(),
       yaw: this.facing,
@@ -836,6 +829,7 @@ export class CharacterView extends Group {
     };
   }
   dispose(): void {
+    void this.registry.dispose();
     for (const character of this.characters.values()) disposeCharacter(character.model);
     for (const release of this.textureReleases.splice(0)) release();
     this.textured.clear();

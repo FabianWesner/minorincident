@@ -1,0 +1,184 @@
+{
+  "id": "prop.quad-flood",
+  "errors": [],
+  "triangles": 5832,
+  "materials": 5,
+  "drawCalls": 8,
+  "animatedDrawCalls": 0,
+  "fileKB": 429.52734375,
+  "dimensions": [
+    3.212999939918518,
+    4.458746910095215,
+    2.680000066757202
+  ],
+  "hash": "073c9f4da6fd157d7a369387832b80c1795568fa3e36fea3473a06a090759576",
+  "runtime": {
+    "id": "prop.quad-flood",
+    "errors": [],
+    "triangles": 5832,
+    "materials": 5,
+    "drawCalls": 8,
+    "animatedDrawCalls": 0,
+    "fileKB": 107.6015625,
+    "dimensions": [
+      3.2129866036307324,
+      4.458746910095215,
+      2.679983532039102
+    ],
+    "hash": "64c8847a5e2a0e86d1386fc6c2f6384d7ed91995f572b7829a55097b618e1d07"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.6139999628067017,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lamp0_L_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lamp0_L",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lamp0_R_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lamp0_R",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lamp1_L_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lamp1_L",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lamp1_R_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_lamp1_R",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "light:lamp0_L",
+      "pivot": [
+        0.20999999344348907,
+        3.4000000953674316,
+        0.5199999809265137
+      ]
+    },
+    {
+      "name": "light:lamp0_R",
+      "pivot": [
+        0.20999999344348907,
+        3.4000000953674316,
+        -0.5199999809265137
+      ]
+    },
+    {
+      "name": "light:lamp1_L",
+      "pivot": [
+        0.20999999344348907,
+        4.119999885559082,
+        0.5199999809265137
+      ]
+    },
+    {
+      "name": "light:lamp1_R",
+      "pivot": [
+        0.20999999344348907,
+        4.119999885559082,
+        -0.5199999809265137
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

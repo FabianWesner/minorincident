@@ -30,6 +30,7 @@ export function requiredLods(def: AssetDef, triangles: number): ('lod1' | 'lod2'
 
 /** Tiny meshes cost less than aggressive decimation; retain their complete silhouette. */
 export function lodTriangleLimit(triangles: number, lod: number, def?: AssetDef): number {
+  if (def?.vertexSkin) return Math.floor(triangles * (lod === 1 ? 0.155 : 0.045));
   const smallItem = def && ((def.category === 'prop' && triangles <= 12000) || (/^(wpn|thr|pick)\./.test(def.id) && triangles <= 6000));
   const articulatedFloor = def && (def.category === 'character' || def.category === 'infected') ? 4000 : 3000;
   return triangles <= 3000 || smallItem ? triangles : Math.max(articulatedFloor, Math.ceil(triangles * (lod === 1 ? 0.155 : 0.045)));

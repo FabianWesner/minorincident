@@ -3,6 +3,7 @@
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
+import { levelFourDialogue } from '../dialogue';
 import { l4 } from '../data';
 
 /** The cue each of the level's story events plays. */
@@ -40,6 +41,7 @@ class ConvoyRadio implements LevelAudioLayer {
 }
 
 export const levelFourAudio: LevelAudio = {
+  alliedFireGain: 0.42,
   createLayer: host => new ConvoyRadio(host),
   eventCues,
   music: {
@@ -51,6 +53,12 @@ export const levelFourAudio: LevelAudio = {
     },
   },
   event: (event, host, t) => {
+    if (event.type === 'dialogue.line' && Object.hasOwn(levelFourDialogue, event.id)) {
+      if (event.id === 'L4.fallback' || event.id === 'L4.break')
+        host.play('ui.switch', { gain: 2, rate: 0.66 });
+      host.caption(event.text, undefined, 4);
+      return true;
+    }
     if (event.type !== 'l4.battle' && event.type !== 'l4.doorBarred') return false;
     if (event.type === 'l4.doorBarred') host.play('door.gate', {});
     // The cellar is a separate nav island, beyond the live plaza's

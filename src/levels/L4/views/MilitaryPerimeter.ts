@@ -1,6 +1,4 @@
 import {
-  BoxGeometry,
-  CanvasTexture,
   Color,
   DoubleSide,
   Group,
@@ -12,6 +10,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three/webgpu';
+import { casting, coils, panelHeight, panelWidth, panelY, shoulder, warningBoard } from './lineCastings';
 import { l4PerimeterSegments, l4Wall, l4WallSlots } from '../perimeter';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -19,42 +18,20 @@ import type { SimWorld } from '../../../sim/root/SimWorld';
 /** Three batched draws at both tiers. Geometry shares l4PerimeterSegments with the wall's E26 slots: each segment shows its
  * damage stage (intact, cracked, sagging inward, fallen) and shakes when hit. */
 export class MilitaryPerimeter extends Group {
-  private readonly concrete = new MeshStandardNodeMaterial({ color: '#c8c4ae', roughness: 0.95 });
-  private readonly wireMaterial = new MeshStandardNodeMaterial({ color: '#4d5350', metalness: 0.6, roughness: 0.5 });
-  private readonly box = new BoxGeometry(1, 1, 1);
-  private readonly barrierBox = new BoxGeometry(1, 1, 1);
-  private readonly plane = new PlaneGeometry(1.8, 0.65);
-  private readonly texture: CanvasTexture;
-  private readonly signMaterial: MeshBasicNodeMaterial;
-  private readonly barriers = new InstancedMesh(this.barrierBox, this.concrete, l4PerimeterSegments.length);
-  private readonly wire = new InstancedMesh(this.box, this.wireMaterial, l4PerimeterSegments.length * 7);
+  private readonly concrete = new MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.93 });
+  private readonly wireMaterial = new MeshStandardNodeMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.62 });
+  private readonly plane = new PlaneGeometry(panelWidth, panelHeight);
+  private readonly texture = warningBoard();
+  private readonly signMaterial = new MeshBasicNodeMaterial({ map: this.texture });
+  private readonly barriers = new InstancedMesh(casting(), this.concrete, l4PerimeterSegments.length);
+  private readonly wire = new InstancedMesh(coils(), this.wireMaterial, l4PerimeterSegments.length);
   private readonly signs: InstancedMesh;
   private readonly normal = new Color('#ffffff');
   private readonly highlight = new Color('#ffd166');
   constructor(private readonly world: SimWorld) {
     super();
-    const vertices = this.barrierBox.getAttribute('position');
-    for (let i = 0; i < vertices.count; i++) if (vertices.getY(i) > 0) vertices.setZ(i, vertices.getZ(i) * 0.45);
-    this.barrierBox.computeVertexNormals();
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 192;
-    const c = canvas.getContext('2d')!;
-    c.fillStyle = '#e9c957';
-    c.fillRect(0, 0, 512, 192);
-    c.strokeStyle = '#252b25';
-    c.lineWidth = 12;
-    c.strokeRect(8, 8, 496, 176);
-    c.fillStyle = '#252b25';
-    c.textAlign = 'center';
-    c.font = 'bold 48px sans-serif';
-    c.fillText('MILITARY ZONE', 256, 80);
-    c.font = 'bold 36px sans-serif';
-    c.fillText('STAY INSIDE', 256, 140);
-    this.texture = new CanvasTexture(canvas);
-    this.signMaterial = new MeshBasicNodeMaterial({ map: this.texture, side: DoubleSide });
     const signSegments = l4PerimeterSegments.filter((_, i) => i % 4 === 1);
-    this.signs = new InstancedMesh(this.plane, this.signMaterial, signSegments.length);
+    this.signs = new InstancedMesh(this.plane, this.signMaterial, signSegments.length * 2);
     l4PerimeterSegments.forEach((_, i) => {
       this.place(i, 0, 0);
       this.barriers.setColorAt(i, this.normal);
@@ -66,6 +43,8 @@ export class MilitaryPerimeter extends Group {
   private readonly part = new Matrix4();
   private readonly q = new Quaternion();
   private readonly tilt = new Quaternion();
+  private readonly reverse = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI);
+  private readonly back = new Quaternion();
   private readonly pos = new Vector3();
   private readonly size = new Vector3();
   private readonly axis = new Vector3();
@@ -89,30 +68,36 @@ export class MilitaryPerimeter extends Group {
     const sign = Math.sign(-this.axis.z * inward.x + this.axis.x * inward.z) || 1;
     this.tilt.setFromAxisAngle(this.axis, sign * angle);
     this.q.setFromAxisAngle(this.yAxis, s.yaw).premultiply(this.tilt);
-    // Pivot on the outer foot (0.2 m outside the centre line), shaken along the inward normal on a hit.
-    const fx = s.x - inward.x * 0.2 + inward.x * shake,
-      fz = s.z - inward.z * 0.2 + inward.z * shake;
+    // The local Z direction points away from camp on the south and east sides.
+    const inset = slot.depth / 2;
+    const centre = sign * inset;
+    const fx = s.x + inward.x * (shake - inset),
+      fz = s.z + inward.z * (shake - inset);
     const at = (lx: number, ly: number, lz: number) =>
       this.pos
         .set(lx, ly, lz)
         .applyQuaternion(this.q)
         .add(this.upDir.set(fx, -drop, fz));
-    this.m.compose(at(0, 0.4, 0.2), this.q, this.size.set(s.length - 0.025, 0.8, 0.4));
+    const jointGap = 0.025;
+    this.m.compose(at(0, 0, centre), this.q, this.size.set(s.length - jointGap, 1, 1));
     this.barriers.setMatrixAt(i, this.m);
-    for (let j = 0; j < 7; j++) {
-      const offset = j < 3 ? 0 : ((j - 4.5) * s.length) / 4,
-        droop = stage >= 2 && j < 3 ? 0.12 * (3 - j) : 0;
-      const visible = stage < 3;
-      this.part.compose(
-        at(offset, (j < 3 ? 0.88 + j * 0.1 : 0.99) - droop, 0.2),
-        this.q,
-        this.size.set(visible ? (j < 3 ? s.length : 0.04) : 0, visible ? (j < 3 ? 0.018 : 0.26) : 0, visible ? (j < 3 ? 0.018 : 0.2) : 0),
-      );
-      this.wire.setMatrixAt(i * 7 + j, this.part);
-    }
+    const standing = stage < 3;
+    this.part.compose(
+      at(0, shoulder, centre),
+      this.q,
+      standing ? this.size.set(s.length, stage === 2 ? 0.54 : 1, 1) : this.size.setScalar(0),
+    );
+    this.wire.setMatrixAt(i, this.part);
     if (i % 4 === 1) {
-      this.part.compose(at(0, 1.25, 0.2), this.q, this.size.setScalar(stage < 3 ? 1 : 0));
-      this.signs.setMatrixAt((i - 1) / 4, this.part);
+      // Printed on both sides. Don't mirror the text on the far face.
+      const first = (i - 1) / 2;
+      const height = panelY - (stage === 2 ? 0.144 : 0);
+      const offset = 0.054;
+      this.size.setScalar(standing ? 1 : 0);
+      this.part.compose(at(0, height, centre + offset), this.q, this.size);
+      this.signs.setMatrixAt(first, this.part);
+      this.part.compose(at(0, height, centre - offset), this.back.copy(this.q).multiply(this.reverse), this.size);
+      this.signs.setMatrixAt(first + 1, this.part);
     }
   }
   private segment(i: number): EntitySnapshot | undefined {
@@ -171,8 +156,8 @@ export class MilitaryPerimeter extends Group {
     this.barriers.dispose();
     this.wire.dispose();
     this.signs.dispose();
-    this.box.dispose();
-    this.barrierBox.dispose();
+    this.wire.geometry.dispose();
+    this.barriers.geometry.dispose();
     this.plane.dispose();
     this.concrete.dispose();
     this.wireMaterial.dispose();

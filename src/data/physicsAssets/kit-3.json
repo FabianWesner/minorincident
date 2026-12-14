@@ -48,7 +48,7 @@
         "max": [2.699999976158142, 1.924999976158142, -2.0750000953674315]
       }
     ],
-    "source": "public/assets/models/kit.metro-tunnel.glb",
+    "source": "assets/collision/kit.metro-tunnel.glb",
     "hash": "45b70a84728a1d50979f0318ddc6b8b6a8a3fa24042d2c62a34c02015ffc112e"
   },
   "kit.metro-track": {
@@ -62,7 +62,7 @@
     "flammable": false,
     "sounds": "prop.stone-heavy",
     "boxes": [{ "min": [-6, -0.35000000298023226, -3.8], "max": [6, 0.19999999701976778, 3.8] }],
-    "source": "public/assets/models/kit.metro-track.glb",
+    "source": "assets/collision/kit.metro-track.glb",
     "hash": "9ac275582878c1f1295aca79392fc72ca1ebf99aa4c46841599f13d02edde261"
   },
   "kit.market-doors": {
@@ -124,7 +124,7 @@
         "max": [2.199999976158142, 2.199999952316284, -0.30000009536743155]
       }
     ],
-    "source": "public/assets/models/kit.maintenance-corridor.glb",
+    "source": "assets/collision/kit.maintenance-corridor.glb",
     "hash": "e3fc68fbd9798560c3de0027c01d7dba4da83ee83ad82f0a1d00fa042058e26d"
   },
   "kit.shelter-camp": {
@@ -138,7 +138,7 @@
     "flammable": false,
     "sounds": "prop.stone-heavy",
     "boxes": [{ "min": [-2.8, -1.341104505225843e-9, -2.8], "max": [2.8, 0.11999999865889549, 2.8] }],
-    "source": "public/assets/models/kit.shelter-camp.glb",
+    "source": "assets/collision/kit.shelter-camp.glb",
     "hash": "b3f0f010828f3c09836390ca0892bc0708dedd65673da5decccbc8f66cbfd505"
   }
 }

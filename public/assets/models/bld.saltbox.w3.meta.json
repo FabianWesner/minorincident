@@ -1,0 +1,160 @@
+{
+  "id": "bld.saltbox",
+  "errors": [],
+  "triangles": 16268,
+  "materials": 5,
+  "drawCalls": 8,
+  "animatedDrawCalls": 0,
+  "fileKB": 1214.34765625,
+  "dimensions": [
+    7.506500005722046,
+    6.8264010469429195,
+    11.264078140258789
+  ],
+  "hash": "d041f23bebf5d8a3213a7b23d1dce1dfefc100bca9004fa05bf5e229f9a3dbf1",
+  "runtime": {
+    "id": "bld.saltbox",
+    "errors": [],
+    "triangles": 16268,
+    "materials": 5,
+    "drawCalls": 8,
+    "animatedDrawCalls": 0,
+    "fileKB": 263.78515625,
+    "dimensions": [
+      7.506462874540452,
+      6.826327509415347,
+      11.264078140258789
+    ],
+    "hash": "307a4004e78f0be6abaae8558b408219fdb6d0b27a665753e07d2cb8625d9b9f"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiSeam",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "door_entry_pal_brick",
+      "pivot": [
+        0.15000000596046448,
+        0.7099999785423279,
+        2.6500000953674316
+      ]
+    },
+    {
+      "name": "door_entry",
+      "pivot": [
+        0.15000000596046448,
+        0.7099999785423279,
+        2.6500000953674316
+      ]
+    },
+    {
+      "name": "door_garage_pal_picketWhite",
+      "pivot": [
+        2.490000009536743,
+        2.7200000286102295,
+        -4.050000190734863
+      ]
+    },
+    {
+      "name": "door_garage",
+      "pivot": [
+        2.490000009536743,
+        2.7200000286102295,
+        -4.050000190734863
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.081500053405762,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "lamp_garage",
+      "pivot": [
+        2.700000047683716,
+        2.450000047683716,
+        -5.489999771118164
+      ]
+    },
+    {
+      "name": "lamp_porch",
+      "pivot": [
+        -0.5600000023841858,
+        2.450000047683716,
+        2.799999952316284
+      ]
+    },
+    {
+      "name": "roof_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

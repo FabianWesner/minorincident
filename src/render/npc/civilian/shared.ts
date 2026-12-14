@@ -6,7 +6,11 @@ import { civilianClips } from '../../characters/bakeInfected';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { type PreparedCivilian } from '../prepareCivilianGeometry';
 import { assetView } from '../../../assets/viewTraits';
+import type { CivilianPose } from './batch/CivilianPose';
 import type { CivilianRoutine } from './batch/CivilianRoutine';
+// A held world pose can span a single jog step. Changes in clip, speed
+// and stance are resolved by the locomotion solver.
+export const jogStepM = 5 / 60;
 export const coffeeGripInset: Record<string, readonly [number, number]> = {
   'npc.civilian-man-b': [0.005, 0.0075],
   'npc.civilian-woman-a': [0.002, 0.002],
@@ -90,9 +94,9 @@ export type ConversationStep = ReturnType<CivilianRoutine['conversationStep']>;
 export type WorkSpot = ReturnType<CivilianRoutine['workSpot']>;
 export type PersonActivity = ReturnType<CivilianRoutine['personActivity']>;
 export type PersonClip = ReturnType<CivilianRoutine['personClip']>;
-export type PersonPhase = ReturnType<CivilianRoutine['personPhase']>;
-export type PersonTransform = ReturnType<CivilianRoutine['personTransform']>;
-export type PersonProp = ReturnType<CivilianRoutine['personProp']>;
-export type PersonLocomotion = ReturnType<CivilianRoutine['personLocomotion']>;
-export type PersonGesture = ReturnType<CivilianRoutine['personGesture']>;
-export type PersonHold = ReturnType<CivilianRoutine['personHold']>;
+export type PersonPhase = ReturnType<CivilianPose['personPhase']>;
+export type PersonTransform = ReturnType<CivilianPose['personTransform']>;
+export type PersonProp = ReturnType<CivilianPose['personProp']>;
+export type PersonLocomotion = ReturnType<CivilianPose['personLocomotion']>;
+export type PersonGesture = ReturnType<CivilianPose['personGesture']>;
+export type PersonHold = ReturnType<CivilianPose['personHold']>;

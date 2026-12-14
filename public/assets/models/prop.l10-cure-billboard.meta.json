@@ -1,0 +1,64 @@
+{
+  "id": "prop.l10-cure-billboard",
+  "errors": [],
+  "triangles": 2144,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 0,
+  "fileKB": 131.5703125,
+  "dimensions": [
+    0.7580000162124634,
+    5.582499980926514,
+    7.432000160217285
+  ],
+  "hash": "a5ca0c9ad767461ecf2b034cbd6db60c12ae207c4f5451a17a35f3a8de30f35e",
+  "runtime": {
+    "id": "prop.l10-cure-billboard",
+    "errors": [],
+    "triangles": 2144,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 0,
+    "fileKB": 18.046875,
+    "dimensions": [
+      0.7580109419674114,
+      5.582562332329113,
+      7.432000160217285
+    ],
+    "hash": "f9070e975e0c2d1a9db0ce69558e940071ab22461d21bff7bd760e13247ac2f4"
+  },
+  "nodes": [
+    {
+      "name": "body-shell",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

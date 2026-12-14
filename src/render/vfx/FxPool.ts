@@ -19,12 +19,9 @@ import {
   DepthStencilFormat,
   UnsignedInt248Type,
   ViewportDepthTextureNode,
-  TextureLoader,
-  SRGBColorSpace,
   type Texture,
 } from 'three/webgpu';
-import manifest from '../../assets/manifest.json' with { type: 'json' };
-import type { AssetDef } from '../../assets/types';
+import { wetPaint } from './wetPaint';
 import {
   atan,
   texture,
@@ -47,7 +44,7 @@ import {
 /** Half a 60 Hz interval: a fresh shot remains in view on its first advancing frame at closest zoom. */
 export const tracerLaunchS = 1 / 120;
 /** Shared quad silhouettes. Spark/drop aspect is trail length in metres; gravity remains ballistic. */
-export const particleShape = { tracer: 11, spark: 12, flash: 13, smoke: 14, drop: 15 } as const;
+export const particleShape = { tracer: 11, spark: 12, flash: 13, smoke: 14, drop: 15, glint: 16 } as const;
 export const groundShape = { pressure: 12, scorch: 13, cracks: 14 } as const;
 // The canvas and HDR scene pass both carry the living-figure stencil. WebGPU depth copies must match that format.
 const depthCopy = () => Object.assign(new DepthTexture(1, 1, UnsignedInt248Type), { format: DepthStencilFormat });
@@ -108,15 +105,7 @@ export class FxPool {
     this.colors = new InterleavedBufferAttribute(colorVisibility, 3, 0);
     this.visibility = new InterleavedBufferAttribute(colorVisibility, 1, 3);
     for (let i = 0; i < cap; i++) this.visibility.setX(i, 1);
-    this.bloodTextures =
-      bloodDecals && typeof document !== 'undefined'
-        ? ['splats', 'pool', 'trail'].map(kind => {
-            const def = (manifest as AssetDef[]).find(asset => asset.id === `decal.blood-${kind}`)!;
-            const map = new TextureLoader().load('/' + def.decalTexture!.replace(/^public\//, ''));
-            map.colorSpace = SRGBColorSpace;
-            return map;
-          })
-        : [];
+    this.bloodTextures = bloodDecals && typeof document !== 'undefined' ? [wetPaint('splats'), wetPaint('pool'), wetPaint('trail')] : [];
     this.depthNode = mode === 'particle' ? new OwnedDepth() : null;
     const geometry = new PlaneGeometry(1, 1);
     this.origin = new InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(DynamicDrawUsage);
@@ -247,17 +236,22 @@ export class FxPool {
       const flight = age.sub(tracerLaunchS).max(0).div(life.sub(tracerLaunchS).max(0.001)).clamp(0, 1);
       const endFade = float(1).sub(flight).mul(5).clamp(0, 1);
       const opacity = tracer.select(ribbon.mul(endFade).mul(alive), mask.mul(fade));
-      const emissive = shape.equal(particleShape.spark).or(shape.equal(particleShape.flash));
+      const flash = shape.equal(particleShape.flash);
+      const emissive = shape.equal(particleShape.spark).or(flash).or(shape.equal(particleShape.glint));
       const hot = color.r
         .greaterThan(color.b)
         .select(mix(color, vec3(1, 0.16, 0.015), progress.mul(0.85)), color)
         .mul(this.emission)
         .mul(2.2);
+      // Ivory core over an amber rim. Both follow the same emission
+      // uniform as sparks, including reduced flash and LOW.
+      const rim = mix(vec3(1, 0.17, 0.025), vec3(1, 0.88, 0.53), uvs.r.smoothstep(0.04, 0.44).oneMinus());
+      const bloom = flash.select(rim.mul(this.emission).mul(2.4), hot);
       // Round 3: the tracer ribbon is HDR with a white-hot centre line, so bloom gives it punch at the pinned length and width.
       const bolt = mix(color, vec3(1, 0.97, 0.9), float(1).sub(p.y.abs()).pow(5))
         .mul(this.emission.max(0.5))
         .mul(2.6);
-      return vec4(tracer.select(bolt, emissive.select(hot, color.mul(lit))).mul(opacity), tracer.or(emissive).select(0, opacity));
+      return vec4(tracer.select(bolt, emissive.select(bloom, color.mul(lit))).mul(opacity), tracer.or(emissive).select(0, opacity));
     }
     return vec4(color.mul(lit), mask.mul(fade));
   }
@@ -275,6 +269,15 @@ export class FxPool {
       .sub(p.x.abs().mul(p.y.abs()).mul(32).add(r.mul(0.7)))
       .clamp(0, 1)
       .pow(2);
+    // Offset each short burst by its birth time. The seven unequal
+    // spokes close towards the centre before the last visible frame.
+    const theta = atan(p.y, p.x.add(0.00001)).add(origin.w.mul(0.4));
+    const petal = cos(theta.mul(7))
+      .max(0)
+      .pow(3)
+      .mul(cos(theta.mul(3)).mul(0.18).add(0.48));
+    const reach = petal.add(0.29).mul(n.progress.mul(-0.53).add(1));
+    const sun = float(1).sub(r.div(reach)).max(0).add(edge.mul(0.15)).min(1);
     const streakMask = float(1).sub(p.y.abs()).max(0).pow(1.5).mul(float(1).sub(p.x.abs()).max(0));
     const drop = float(1)
       .sub(vec2(p.x, p.y.mul(p.x.mul(0.3).add(1.2))).length())
@@ -287,10 +290,15 @@ export class FxPool {
         shape
           .equal(particleShape.flash)
           .select(
-            star,
+            sun,
             shape
-              .equal(particleShape.spark)
-              .select(streakMask, shape.equal(particleShape.drop).select(drop, edge.mul(mix(0.65, 1, noise)))),
+              .equal(particleShape.glint)
+              .select(
+                star,
+                shape
+                  .equal(particleShape.spark)
+                  .select(streakMask, shape.equal(particleShape.drop).select(drop, edge.mul(mix(0.65, 1, noise)))),
+              ),
           ),
       )
       .mul(depth);
@@ -344,17 +352,14 @@ export class FxPool {
   }
   private shockwaveMask({ p, r }: ReturnType<FxPool['fxUv']>, shape: Shape, previous: Node<'float'>) {
     let mask = previous;
-    const breakup = sin(p.x.mul(19).add(p.y.mul(11)))
-      .mul(0.1)
-      .add(0.9);
-    // Bright leading edge over a broader feathered dust band behind it.
-    const pressure = r
-      .smoothstep(0.6, 0.86)
-      .mul(0.5)
-      .add(r.smoothstep(0.8, 0.88).mul(0.5))
-      .mul(float(1).sub(r.smoothstep(0.965, 1)))
-      .mul(breakup);
     const angle = atan(p.y, p.x);
+    // The thin front always stops at the original radius. A slower band
+    // of dust breaks into separate curls behind it.
+    const curl = sin(angle.mul(17).add(r.mul(13))).mul(sin(angle.mul(9).sub(r.mul(23))));
+    const inside = r.add(curl.mul(0.047));
+    const dust = inside.smoothstep(0.64, 0.81).mul(inside.smoothstep(0.83, 0.96).oneMinus()).mul(curl.mul(0.28).add(0.39));
+    const front = r.smoothstep(0.88, 0.945).mul(r.smoothstep(0.946, 1).oneMinus());
+    const pressure = front.mul(0.78).add(dust).mul(r.smoothstep(0.975, 1).oneMinus());
     const radial = sin(angle.mul(13))
       .mul(sin(angle.mul(7).add(1)))
       .mul(0.16);

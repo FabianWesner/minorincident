@@ -1,7 +1,7 @@
 import type { LevelId } from '../../sim/level/level';
-import { prefetchLevelAssets } from './prefetchAssets';
+import { prefetchLevelAssets, type ViewPrefetch } from './prefetchAssets';
 import { levelPackage } from '../../sim/level/levelRegistry';
-import type { LevelPrefetch } from '../../sim/missions/levelShell';
+import { levelConfig } from '../../presentation/levelPresentation';
 
 const started = new Set<string>();
 /** Warm the same HTTP assets off the gameplay thread, with bounded request concurrency. */
@@ -11,8 +11,13 @@ export async function prefetchLevel(level: LevelId, concurrency = 4, quality: 'h
   started.add(key);
   try {
     // The level's own asset list (plain data, posted to the worker): the worker never loads level code.
-    const own = levelPackage(level)?.prefetch?.();
-    const extra: LevelPrefetch | null = own ? { ...own, assets: own.assets.map(({ assetId, decay }) => ({ assetId, decay })) } : null;
+    const pkg = levelPackage(level);
+    const own = pkg?.prefetch?.();
+    const extra: ViewPrefetch = {
+      ...own,
+      modelAssets: levelConfig(pkg).district.modelAssets,
+      assets: (own?.assets ?? []).map(({ assetId, decay }) => ({ assetId, decay })),
+    };
     if (typeof document !== 'undefined' && typeof Worker !== 'undefined') {
       // A level may warm the next one during play (a ride). JSON parsing and response consumption
       // must not compete with that frame on the main thread.

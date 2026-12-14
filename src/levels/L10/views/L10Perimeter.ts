@@ -1,84 +1,82 @@
-import { BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
-import { attribute } from 'three/tsl';
-import { perimeterBoxes } from '../LevelTenFinale';
-import type { SimWorld } from '../../../sim/root/SimWorld';
+import { Group, InstancedMesh, Object3D } from 'three/webgpu';
+import { palette as p } from '../../../data/palette';
+import { Sculpt } from '../../../render/props/Sculpt';
 import type { Materials } from '../../../render/Materials';
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import { perimeterBoxes } from '../LevelTenFinale';
 
-/** Damaged jersey blocks and patched chain-link panels on the live L10 arena barrier line. */
+const panelM = 3.2;
+function bay() {
+  const s = new Sculpt(6);
+  s.box(p.pantsCargo, [0, 0.089, 0], [3.17, 0.178, 0.5]);
+  s.box(p.pantsLight, [0, 0.428, 0], [3.15, 0.608, 0.365]);
+  s.box(p.silver, [0, 0.761, 0], [3.16, 0.098, 0.439]);
+  for (const sign of [-1, 1]) {
+    const x = sign * 1.53;
+    s.box(p.navy, [x, 1.691, 0], [0.112, 2.008, 0.153]);
+    s.box(p.khaki, [x, 2.627, 0], [0.124, 0.142, 0.162]);
+    s.box(p.denim, [x, 0.581, 0], [0.135, 0.51, 0.472]);
+    s.box(p.schoolBusYellow, [sign * 1.281, 0.49, 0], [0.193, 0.136, 0.395]);
+  }
+  for (const y of [0.895, 2.493]) s.box(p.navy, [0, y, 0], [3.02, 0.083, 0.086]);
+  // Opposite faces of the welded mesh. End the last diamonds on the posts.
+  for (const dir of [-1, 1]) {
+    for (let i = -1; i <= 1; i++) {
+      const x = i * 1.48;
+      const a = Math.max(-1.48, x - 0.74),
+        b = Math.min(1.48, x + 0.74);
+      const y = (u: number) => 1.694 + dir * (u - x) * 1.08;
+      s.rod(p.denimStitch, [a, y(a), 0.024 * dir], [b, y(b), 0.024 * dir], 0.026, 0.026, 4);
+    }
+  }
+  return s.geometry();
+}
+
+/** One repeated bay, fitted between the exact two ends of each barrier. */
 export class L10Perimeter extends Group {
-  private readonly geometry = new BoxGeometry(1, 1, 1);
-  private readonly mesh: InstancedMesh | null = null;
-  private readonly pieces: { p: Vector3; s: Vector3; yaw: number; angle: number; color: Color }[] = [];
-  private readonly hidden = new Vector3();
-  private shown: boolean | null = null;
+  private screen?: InstancedMesh;
   constructor(
     private readonly world: SimWorld,
     materials: Materials,
   ) {
     super();
     this.name = 'l10-perimeter';
-    const c = world.systems.missions?.def.anchors['cure-console'];
-    if (!c) return;
-    for (const box of perimeterBoxes(c)) {
-      const horizontal = box.halfX > box.halfZ,
-        length = 2 * (horizontal ? box.halfX : box.halfZ);
-      const add = (along: number, y: number, width: number, height: number, depth: number, tint: string, angle = 0) =>
-        this.pieces.push({
-          p: new Vector3(box.x + (horizontal ? along : 0), y, box.z + (horizontal ? 0 : along)),
-          s: new Vector3(width, height, depth),
-          yaw: horizontal ? 0 : Math.PI / 2,
-          angle,
-          color: new Color(tint),
-        });
-      // Repeated crash blocks form the base; alternating concrete tones and hazard paint break the long silhouette.
-      for (let along = -length / 2 + 1.5, index = 0; along < length / 2; along += 3.2, index++) {
-        add(along, 0.43, 2.85, 0.86, 0.72, index % 3 === 0 ? '#706f68' : '#85847a');
-        add(along, 0.89, 2.45, 0.12, 0.46, '#9a9583');
-        if (index % 2 === 0) add(along, 0.66, 1.1, 0.09, 0.76, '#b2a05d');
-      }
-      // Salvaged chain-link frames keep the original 2.8 m screening height and sit on the same barrier centerline.
-      for (let along = -length / 2; along <= length / 2; along += 3.2) {
-        add(along, 1.75, 0.13, 1.8, 0.13, '#514d43');
-        add(along, 2.62, 0.16, 0.12, 0.16, '#8e7652');
-      }
-      for (const y of [1.06, 2.42])
-        for (let along = -length / 2 + 1.6; along < length / 2; along += 3.2) add(along, y, 3.15, 0.1, 0.12, '#625c4e');
-      // Cross-braces read as patched wire panels. They share the single instanced draw with every other piece.
-      for (let along = -length / 2 + 1.6; along < length / 2 - 1.5; along += 6.4) {
-        add(along + 1.6, 1.75, 2.15, 0.075, 0.08, '#76664c', Math.PI / 4);
-        add(along + 1.6, 1.75, 2.15, 0.075, 0.08, '#76664c', -Math.PI / 4);
+    const centre = world.systems.missions?.def.anchors['cure-console'];
+    if (!centre) return;
+    const runs = perimeterBoxes(centre).map(box => {
+      const length = 2 * Math.max(box.halfX, box.halfZ);
+      return { box, length, count: Math.ceil(length / panelM) };
+    });
+    const m = materials.fromVertexColors('compound:wire');
+    m.seeThrough(true);
+    const screen = (this.screen = new InstancedMesh(
+      bay(),
+      m,
+      runs.reduce((n, r) => n + r.count, 0),
+    ));
+    const at = new Object3D();
+    let index = 0;
+    for (const { box, length, count } of runs) {
+      const step = length / count,
+        across = box.halfX > box.halfZ;
+      at.rotation.y = across ? 0 : -Math.PI / 2;
+      at.scale.x = step / panelM;
+      for (let i = 0; i < count; i++) {
+        const d = step * (i + 0.5) - length / 2;
+        at.position.set(box.x + (across ? d : 0), 0, box.z + (across ? 0 : d));
+        at.updateMatrix();
+        screen.setMatrixAt(index++, at.matrix);
       }
     }
-    this.geometry.setAttribute(
-      '_edgeColor',
-      new InstancedBufferAttribute(new Float32Array(this.pieces.flatMap(piece => piece.color.toArray())), 3),
-    );
-    const material = materials.shaded(attribute('_edgeColor', 'vec3'));
-    material.name = 'l10-perimeter-fence';
-    this.mesh = new InstancedMesh(this.geometry, material, this.pieces.length);
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false;
-    this.add(this.mesh);
+    screen.castShadow = screen.receiveShadow = true;
+    this.add(screen);
     this.update();
   }
   update(): void {
-    const up = !!this.world.systems.missions?.state.states['perimeter-up'];
-    if (!this.mesh || up === this.shown) return;
-    this.shown = up;
-    const matrix = new Matrix4(),
-      rotation = new Quaternion(),
-      axis = new Vector3(0, 1, 0),
-      braceAxis = new Vector3(0, 0, 1),
-      brace = new Quaternion();
-    this.pieces.forEach((piece, i) => {
-      rotation.setFromAxisAngle(axis, piece.yaw).multiply(brace.setFromAxisAngle(braceAxis, piece.angle));
-      matrix.compose(piece.p, rotation, up ? piece.s : this.hidden);
-      this.mesh!.setMatrixAt(i, matrix);
-    });
-    this.mesh.instanceMatrix.needsUpdate = true;
+    this.visible = !!this.world.systems.missions?.state.states['perimeter-up'];
   }
   dispose(): void {
-    this.geometry.dispose();
-    this.mesh?.dispose();
+    this.screen?.geometry.dispose();
+    this.screen?.dispose();
   }
 }

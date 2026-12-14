@@ -3,8 +3,15 @@
  * rescue zoom floor and the camera focus while the courier rides in the fire truck.
  */
 import type { Vector3 } from 'three/webgpu';
+import { Color, MathUtils } from 'three';
+import { lightPalette } from '../../../data/lights';
+import { palette } from '../../../data/palette';
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { l2RescueView } from '../data';
+import { Street } from '../../../render/district/StreetPlanting';
+import { RescueDistrict, rescuePaving } from './RescueDistrict';
+import { roadWear } from './roadWear';
+import { rescueFraming } from './rescueFraming';
 import { L2Props } from './L2Props';
 
 /** Submit the fire truck's crew before vehicle animation and loading warm-up. */
@@ -25,8 +32,44 @@ function fireTruckCrew(host: LevelViewHost): LevelView {
   return { stage: 'early', update: sync, story: sync, prewarm: sync, dispose: () => { const vehicle = host.vehicles(); if (vehicle) vehicle.presentedCrew = undefined; host.presentBoardingRoute([]); } };
 }
 
+const sunlitEdge = new Color(palette.corgiOrangeLight);
+const smokeShade = new Color(palette.tealDark);
+const skyFill = new Color(lightPalette.light_moon);
+const smokePolar = MathUtils.degToRad(62);
+const smokeBearing = MathUtils.degToRad(132);
+
 class LevelTwoCamera implements LevelView {
-  constructor(private readonly host: LevelViewHost) {}
+  private readonly compose: ReturnType<typeof rescueFraming>;
+  constructor(private readonly host: LevelViewHost) {
+    this.compose = rescueFraming(host.view);
+    host.view.composeFollow = this.compose;
+  }
+  lighting(): void {
+    const light = this.host.lighting();
+    if (!light) return;
+    // Keep the first layer of haze behind the actors even on the long
+    // service lane and when pulling out to reveal the apparatus bays.
+    const { camera, cameraTarget } = this.host.view;
+    const distanceM = camera.position.distanceTo(cameraTarget);
+    const { nodes, values } = light.look;
+    light.hazeNear.value = Math.max(light.hazeNear.value, distanceM * values.hazeStart);
+    light.hazeFar.value = Math.max(light.hazeFar.value, distanceM * values.hazeEnd);
+    light.rimColor.value.copy(sunlitEdge);
+    light.direction.value.setFromSphericalCoords(1, smokePolar, smokeBearing);
+    light.color.value.set(lightPalette.light_sun_golden);
+    light.sun.color.copy(light.color.value);
+    light.sun.intensity = light.intensity.value = 1.14;
+    light.skyAmbient.value.set(values.skyAmbient).lerp(skyFill, 0.72);
+    light.groundAmbient.value.set(palette.hairCopper);
+    light.hemisphere.intensity = values.hemisphereIntensity * 0.68;
+    light.heroRim.value = 0.57;
+    light.rim.value = 0.14;
+    nodes.gradeShadow.value.set(values.gradeShadow).lerp(smokeShade, 0.76);
+    nodes.gradeHighlight.value.set(values.gradeHighlight).lerp(sunlitEdge, 0.31);
+    nodes.gradeContrast.value = 1.16;
+    nodes.gradeSaturation.value = 1.09;
+    nodes.hazeAmount.value = 0.084;
+  }
   courierOccluded(): boolean {
     const world = this.host.world;
     return world.systems.missions?.state.l2?.phase === 'arrived' &&
@@ -56,7 +99,9 @@ class LevelTwoCamera implements LevelView {
     );
     return true;
   }
-  dispose(): void {}
+  dispose(): void {
+    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
+  }
 }
 
 export const levelTwoViews: LevelViews = {
@@ -65,8 +110,14 @@ export const levelTwoViews: LevelViews = {
     if (stage !== 'actors') return [];
     const views: LevelView[] = [new LevelTwoCamera(host)];
     if (host.world.scenario === 'L2' && host.materials) {
+      if (host.districts()) views.push(new Street(host, rescuePaving), new RescueDistrict(host), roadWear(host));
       const props = new L2Props(host.world, host.materials);
-      views.push({ object: props, update: () => props.update(), dispose: () => props.dispose() });
+      views.push({
+        object: props,
+        update: () => props.update(),
+        fieldLights: () => props.fieldLights(host.lighting()?.field),
+        dispose: () => props.dispose(),
+      });
     }
     return views;
   },

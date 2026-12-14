@@ -1,3 +1,6 @@
+import { BikeTransfer } from './vehicles/BikeTransfer';
+import { bikeGlint, livery } from './vehicles/bicycleTrim';
+import { carton } from './actions/carriedProps';
 import { devicePrompt } from '../ui/devicePrompt';
 import {
   Box3,
@@ -7,7 +10,6 @@ import {
   Group,
   Mesh,
   MeshBasicNodeMaterial,
-  OctahedronGeometry,
   Quaternion,
   SphereGeometry,
   SpotLight,
@@ -213,15 +215,8 @@ function cargoParcel(model: Object3D, lean: Group, find: (name: string) => Objec
   }
   const parcel = new Group();
   parcel.visible = false;
-  for (const [w, h, d, color, y] of [
-    [0.3, 0.24, 0.26, '#b98a55', 0.12],
-    [0.31, 0.045, 0.08, '#2aa198', 0.24],
-  ] as const) {
-    const m = new Mesh(new BoxGeometry(w, h, d), new MeshBasicNodeMaterial({ color }));
-    m.position.y = y;
-    m.castShadow = true;
-    parcel.add(m);
-  }
+  parcel.add(new Mesh(carton().translate(0, 0.12, 0), new MeshBasicNodeMaterial({ vertexColors: true })));
+    parcel.children[0].castShadow = true;
   lean.add(parcel);
   return { top, parcel };
 }
@@ -249,7 +244,6 @@ interface Rig {
   parcel: Group;
   top: Vector3;
   glint: Mesh;
-  placed: number;
   offset: number;
   wheelAngle: number;
   last: { x: number; z: number } | null;
@@ -264,18 +258,21 @@ interface Rig {
  */
 export class BicycleView extends Group {
   private readonly registry: AssetRegistry;
+  private readonly transfer: BikeTransfer;
+  private releaseLivery?: () => void;
   private rig: Rig | null = null;
   private loading = false;
   private disposed = false;
   constructor(
     private readonly world: SimWorld,
-    materials: Materials,
+    private readonly materials: Materials,
     private readonly low = false,
   ) {
     super();
+    this.transfer = new BikeTransfer(world.systems.districts?.districts[0]?.layout.placements);
     this.name = 'bicycle';
     this.userData.nodeBuildScope = 'vehicle';
-    this.prompt.className = 'interaction-prompt';
+    this.prompt.className = 'interaction-prompt bike-prompt';
     this.prompt.dataset.testid = 'bike-prompt';
     this.prompt.hidden = true;
     this.prompt.innerHTML = '<strong>Cargo bike</strong><span>Stand here or press E to ride</span>';
@@ -328,19 +325,12 @@ export class BicycleView extends Group {
     });
     // Courier parcel that rides on the cargo box lid while she carries it (dropped in when she mounts), and a glint above the parked bike.
     const { top, parcel } = cargoParcel(model, lean, find);
-    const glint = new Mesh(
-      new OctahedronGeometry(0.22),
-      new MeshBasicNodeMaterial({ color: '#58ffe0', depthTest: false, transparent: true, opacity: 0.9 }),
-    );
-    glint.renderOrder = 80;
+    const glint = bikeGlint();
     root.add(glint);
-    const seat = find('seat') ?? find('driverSeat'),
-      saddle = new Vector3();
-    if (seat) {
-      seat.getWorldPosition(saddle);
-      lean.worldToLocal(saddle);
-    }
+    const seat = find('seat') ?? find('driverSeat'), saddle = new Vector3();
+    if (seat) lean.worldToLocal(seat.getWorldPosition(saddle));
     const profiles: [Profile, Profile] = [tyreProfile(wheelR, SCALE), tyreProfile(wheelF, SCALE)];
+    this.releaseLivery = livery(model, this.materials.fromVertexColors('surface:dispatch'));
     this.rig = {
       rings: [tyreRing(profiles[0], SCALE), tyreRing(profiles[1], SCALE)],
       profiles,
@@ -353,7 +343,6 @@ export class BicycleView extends Group {
       parcel,
       top,
       glint,
-      placed: 0,
       root,
       model,
       wheelF,
@@ -513,17 +502,13 @@ export class BicycleView extends Group {
   private readonly prompt = document.createElement('div');
   private readonly projection = new Vector3();
   private readonly presented = { x: 0, y: 0, z: 0, yaw: 0 };
-  private parkedPose: {
-    x: number;
-    y: number;
-    z: number;
-    yaw: number;
+  private parkedPose: (Presented & {
     steer: number;
     pedal: number;
     speed: number;
     ground: SimWorld['systems']['districts'];
     sampler: BicycleView['ground'];
-  } | null = null;
+  }) | null = null;
   update(camera?: Camera, alpha = 1): void {
     const bike = this.world.systems.vehicles?.bicycle.entity;
     if (!bike?.bicycle) return;
@@ -532,15 +517,13 @@ export class BicycleView extends Group {
       return;
     }
     // Ridden, the sim pins the bike onto the rider after physics: render it at the rider's interpolated transform.
-    // The pin runs before the rider's post-physics sync, so `bike.transform` trails her by a tick: interpolate between the
-    // rider's own last two ticks (as the courier and the camera do). Lerping previousPlayer -> bike.transform spanned ~0 m,
-    // so bike and rider snapped per tick and juddered whenever frames ran 0/2 ticks (flicker on the bike after a pause).
+    // The sim pins before post-physics sync. Use the same two rider ticks as the camera to avoid judder.
     const rig = this.rig,
       b = bike.bicycle,
       rider = this.world.entities.get(1)?.transform,
       from = b.mounted && rider ? this.world.previousPlayer : null,
       to = bike.transform;
-    const t =
+    const target =
       from && rider
         ? Object.assign(this.presented, {
             x: lerp(from.x, rider.x, alpha),
@@ -549,12 +532,12 @@ export class BicycleView extends Group {
             yaw: from.yaw + Math.atan2(Math.sin(to.yaw - from.yaw), Math.cos(to.yaw - from.yaw)) * alpha,
           })
         : to;
+    const t = this.transfer.frame(target, b.mounted, this.world.tick + alpha - 1, !!b.fallen) ?? target;
     const ride = this.presentRide(b, alpha);
     const riding = b.mounted,
       cached = this.parkedPose;
     const settled =
-      !riding &&
-      !b.fallen &&
+      !riding && !this.transfer.seat && !b.fallen &&
       cached &&
       cached.x === t.x &&
       cached.y === t.y &&
@@ -618,7 +601,7 @@ export class BicycleView extends Group {
       }
     }
     this.parkedPose =
-      !riding && !fallen
+      !riding && !this.transfer.seat && !fallen
         ? {
             x: t.x,
             y: t.y,
@@ -634,7 +617,7 @@ export class BicycleView extends Group {
   }
   /** Each wheel rests on the drawn ground under its own contact point; the frame pitches between them. Spins wheels and cranks. */
   private bikeContacts(rig: Rig, b: Bike, t: Presented, ride: Ride) {
-    rig.model.position.x = b.mounted ? rig.offset : 0;
+    rig.model.position.x = (this.transfer.seat) * rig.offset;
     // Each wheel rests on the paving under its own contact point (kerbs, crosswalk slabs): the frame pitches between them.
     const districts = this.world.systems.districts,
       fx = Math.cos(t.yaw),
@@ -705,27 +688,24 @@ export class BicycleView extends Group {
     }
     if (rig.headlight) rig.headlight.intensity = this.world.systems.lightPower?.night ? 8 : 0;
     const carrying = !!this.world.entities.get(1)?.survivor?.carrying;
-    rig.placed = riding && carrying ? Math.min(1, rig.placed + 1 / 21) : 0;
-    rig.parcel.visible = rig.placed > 0;
-    if (rig.parcel.visible) {
-      const k = rig.placed,
-        e = 1 - (1 - k) ** 2;
-      rig.parcel.position.set(rig.top.x + rig.model.position.x, rig.top.y + (1 - e) * 0.7, rig.top.z);
-      rig.parcel.scale.setScalar(0.6 + 0.4 * e);
-    }
+    rig.parcel.visible = riding && carrying;
+  }
+  carry(held: Object3D | null): void {
+    if (this.rig) this.transfer.carry(held, this.rig);
   }
   private parkedPrompt(rig: Rig, t: Presented, riding: boolean, camera: Camera | undefined): void {
     // Parked bike: floating teal glint (readable from the start) and a ride prompt when close.
     const player = this.world.entities.get(1)?.transform,
       dist = player ? Math.hypot(player.x - t.x, player.z - t.z) : Infinity;
-    rig.glint.visible = !riding && dist < 30;
+    const bike = this.world.systems.vehicles?.bicycle;
+    const near = !riding && !!camera && (bike ? bike.canInteract() && !this.world.systems.missions?.interactionAvailable() : dist <= 1.6);
+    rig.glint.visible = !riding && dist < 30 && !near && this.transfer.seat < 0.2;
     rig.glint.position.set(0, 1.5 + Math.sin(this.world.tick / 20) * 0.08, 0);
     rig.glint.rotation.y = this.world.tick / 25;
-    const near = !riding && dist <= 1.6 && !!camera;
     if (this.prompt.hidden === near) this.prompt.hidden = !near;
     if (near && camera) {
       this.prompt.querySelector('span')!.textContent = devicePrompt(
-        'Stand here or press E to ride',
+        bike && !bike.entity?.bicycle?.armed ? 'Press E to ride' : 'Stand here or press E to ride',
         document.body.classList.contains('touch-ui'),
       );
       this.projection.set(t.x, 1.9, t.z).project(camera);
@@ -762,6 +742,7 @@ export class BicycleView extends Group {
   }
   dispose(): void {
     this.prompt.remove();
+    this.releaseLivery?.();
     this.disposed = true;
     if (this.rig) {
       const roots = [

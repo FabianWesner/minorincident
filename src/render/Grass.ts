@@ -8,6 +8,7 @@ import type { DistrictLayout } from '../content/districts/types';
 import type { Materials } from './Materials';
 import { lawnCellId, lawnGrid } from '../sim/district/lawnFire';
 import { assetView } from '../assets/viewTraits';
+import { shoots } from './district/grassDetail';
 
 /** Dense, crossed tapered blades. Sparse prefix covers every lawn for mobile. */
 export class Grass extends Mesh {
@@ -19,19 +20,20 @@ export class Grass extends Mesh {
     const tip = attribute('tip', 'float'),
       burn = attribute('burn', 'float'),
       weight = tip.mul(tip).mul(0.08).mul(materials.look.nodes.windStrength).mul(weatherSurface.windStrength).mul(float(1).sub(burn));
-    const material = materials.shaded(
-      mix(mix(materials.look.nodes.grassRoot, materials.look.nodes.grassTip, tip), vec3(0.045, 0.035, 0.025), burn),
-    );
+    const blade = shoots(materials.look.nodes, tip);
+    const color = blade.color;
+    const material = materials.shaded(mix(color, vec3(0.045, 0.035, 0.025), burn));
     material.side = DoubleSide;
     material.normalNode = vec3(0, 1, 0).transformDirection(cameraViewMatrix);
     const gust = sin(positionLocal.x.mul(0.8).add(positionLocal.z.mul(0.35)).add(phase.mul(1.6))).add(
       sin(positionLocal.z.mul(1.7).sub(phase.mul(0.9))).mul(0.35),
     );
-    material.positionNode = vec3(
+    const position = vec3(
       positionLocal.x.add(gust.mul(weight)),
       positionLocal.y.mul(materials.look.nodes.grassHeight.div(0.41)).mul(mix(float(1), float(0.2), burn)),
       positionLocal.z.add(cos(phase.add(positionLocal.x)).mul(weight).mul(0.45)),
     );
+    material.positionNode = position.mul(vec3(1, blade.height, 1)).add(vec3(blade.lean.x, 0, blade.lean.y).mul(burn.oneMinus()));
     return material;
   }
   /** Lawns longer than this are cut into tiles, so frustum culling drops the grass far from the camera (one district-wide mesh drew every blade, ~200k triangles). */

@@ -13,10 +13,12 @@ import {
 } from 'three/webgpu';
 import type { Materials } from '../Materials';
 import { facadeSign, type CentreXSign, type XFaceSign } from '../../data/facadeSigns';
+import { enamel, streetQuad } from './streetPlates';
+import { assetView } from '../../assets/viewTraits';
 import { artsOf } from '../districtArt';
 import type { DistrictParts } from './DistrictBuild';
 type SignBuilding = { id: string; assetId: string; label: string; aabb: { min: number[]; max: number[] } };
-type SignPlacement = { id: string; position: [number, number, number]; yaw: number; scale: [number, number, number] };
+type SignPlacement = { assetId: string; id: string; position: [number, number, number]; yaw: number; scale: [number, number, number] };
 /** Shared state of one district's sign batch while it is assembled. */
 interface SignAtlas {
   canvas: HTMLCanvasElement;
@@ -40,24 +42,24 @@ export function buildFacadeSigns(
   // A district art's freestanding signs (DistrictArt.freestandingSigns) stand on two posts in front of their building.
   const freestanding = (id: string) => artsOf(district).some(art => art.freestandingSigns?.some(prefix => id.startsWith(prefix)));
   const rows = facadeSignRows(buildings);
-  if (!rows.length) return;
+  const names = artsOf(district).find(art => art.streetNames)?.streetNames;
+  const posts = names
+    ? placements.filter(p => assetView(p.assetId)?.streetPost).map(p => ({ p, labels: names(p.position[0], p.position[2]) }))
+    : [];
+  const labels = [...new Set(posts.flatMap(post => post.labels))];
+  const cells = rows.length + labels.length;
+  if (!cells) return;
   const canvas = document.createElement('canvas');
   canvas.width = SIGN_CELL_W * SIGN_COLUMNS;
-  canvas.height = SIGN_CELL_H * Math.ceil(rows.length / SIGN_COLUMNS);
+  canvas.height = SIGN_CELL_H * Math.ceil(cells / SIGN_COLUMNS);
   const atlas: SignAtlas = { canvas, positions: [], uvs: [], indices: [] };
   const ctx = canvas.getContext('2d')!;
   rows.forEach((b, i) => {
     const px = (i % SIGN_COLUMNS) * SIGN_CELL_W,
       py = Math.floor(i / SIGN_COLUMNS) * SIGN_CELL_H;
     parts.signs.push(drawSignCell(ctx, b, px, py));
-    const base = atlas.positions.length / 3,
-      u0 = (px + 1) / canvas.width,
-      u1 = (px + SIGN_CELL_W - 1) / canvas.width;
-    const v0 = 1 - (py + SIGN_CELL_H - 1) / canvas.height,
-      v1 = 1 - (py + 1) / canvas.height;
+    appendCell(atlas, atlas.indices, i);
     pushSignQuad(atlas.positions, b, placements, freestanding(b.id));
-    atlas.uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
-    atlas.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   });
   const indicesBySign = rows.map((_, i) => atlas.indices.slice(i * 6, i * 6 + 6));
   // The lodge entrance marker is freestanding; its two posts share the sign batch.
@@ -68,7 +70,45 @@ export function buildFacadeSigns(
     const sign = facadeSign(b.id);
     if (sign?.face === 'centre-x' && sign.brackets) addSignBrackets(atlas, indicesBySign[i], i, b, sign);
   });
-  addSignBatchMesh(parts, root, { district, origin, rows, placements, materials, atlas, indicesBySign });
+  labels.forEach((name, index) => {
+    const i = rows.length + index;
+    ctx.save();
+    ctx.translate((i % SIGN_COLUMNS) * SIGN_CELL_W, Math.floor(i / SIGN_COLUMNS) * SIGN_CELL_H);
+    enamel(ctx, name, SIGN_CELL_W, SIGN_CELL_H);
+    ctx.restore();
+  });
+  for (const { p, labels: pair } of posts) {
+    const indices: number[] = [];
+    indicesBySign.push(indices);
+    pair.forEach((name, blade) => {
+      for (const side of [-1, 1]) {
+        appendCell(atlas, indices, rows.length + labels.indexOf(name));
+        streetQuad(atlas.positions, p, blade, side);
+      }
+    });
+  }
+  addSignBatchMesh(parts, root, {
+    district,
+    origin,
+    rows: [...rows, ...posts.map(post => post.p)],
+    placements,
+    materials,
+    atlas,
+    indicesBySign,
+  });
+}
+
+function appendCell(atlas: SignAtlas, indices: number[], i: number) {
+  const px = (i % SIGN_COLUMNS) * SIGN_CELL_W,
+    py = Math.floor(i / SIGN_COLUMNS) * SIGN_CELL_H;
+  const { canvas } = atlas;
+  const base = atlas.positions.length / 3,
+    u0 = (px + 1) / canvas.width,
+    u1 = (px + SIGN_CELL_W - 1) / canvas.width;
+  const v0 = 1 - (py + SIGN_CELL_H - 1) / canvas.height,
+    v1 = 1 - (py + 1) / canvas.height;
+  atlas.uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
+  indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
 }
 /** The buildings that get an atlas sign: one per distinct label, minus generic names and assets with their own boards. */
 function facadeSignRows(buildings: SignBuilding[]): SignBuilding[] {
@@ -255,7 +295,7 @@ function addSignBatchMesh(
   batch: {
     district: string;
     origin: [number, number];
-    rows: SignBuilding[];
+    rows: Pick<SignBuilding, 'id' | 'assetId'>[];
     placements: SignPlacement[];
     materials: Materials;
     atlas: SignAtlas;

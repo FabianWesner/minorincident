@@ -1,12 +1,12 @@
 import { firstLevel } from '../sim/level/level';
 import type { AudioSettings, CueLog, AudioHost } from './types';
 import { AudioFeedback } from './AudioFeedback';
-import { AudioEventMapper, animalVoice } from './AudioEventMapper';
+import { AudioEventMapper, animalVoice, infectedPitch } from './AudioEventMapper';
 import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
-import { audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, resolvedAudioCue } from '../data/audioCues';
+import { infectedSound, audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, resolvedAudioCue } from '../data/audioCues';
 import { AudioGraph, type GraphVoice, type PlayOptions } from './AudioGraph';
 import { AudioRegistry } from './AudioRegistry';
 import { fromDistricts, surfaceAt, zoneAt, dbGain } from './acoustics';
@@ -390,12 +390,15 @@ export class AudioService implements Lifecycle {
   }
   play(id: string, options: PlayOptions = {}, sourceId?: number): GraphVoice | null {
     if (!this.available()) return null;
+    const proximity = this.horde.voiceGain(audioCues[id], options, this.graph.listener);
     const t = options.time ?? this.context.currentTime,
-      result = this.registry.get(id, t, `${id}:${sourceId ?? 0}`, options.loop);
+      result = proximity && this.registry.get(id, t, `${id}:${sourceId ?? 0}`, options.loop);
     if (!result) return null;
     if (this.storyGated && result.cue.bus === 'music' && !this.levelScore?.ready?.(this.world)) return null;
     if (result.cue.bus === 'gore' && this.settings.gore === 'Off') return null;
-    const gain = (options.gain ?? 1) * result.gain * (result.cue.bus === 'gore' && this.settings.gore === 'Reduced' ? 0.4 : 1);
+    const gain = proximity * (options.gain ?? 1) * result.gain * (result.cue.bus === 'gore' && this.settings.gore === 'Reduced' ? 0.4 : 1);
+    if (infectedSound(result.cue) && options.position && this.world.systems?.vehicles?.active != null)
+      options = { ...options, zone: 'interior-small', lowpass: Math.min(options.lowpass ?? Infinity, 2450) };
     const v = this.graph.play(result.cue, result.buffer, { ...options, gain, rate: (options.rate ?? 1) * result.rate });
     if (!v) return null;
     this.log.push({
@@ -414,6 +417,7 @@ export class AudioService implements Lifecycle {
     if (result.cue.caption) this.feedback.caption(result.cue.caption, options.position, Math.min(4, result.cue.duration + 1));
     return v;
   }
+  private readonly equipped = new WeakMap<object, string>();
   private readonly reloading = new WeakMap<object, number>();
   private loop(key: string, id: string, options: PlayOptions, sourceId?: number): GraphVoice | null {
     let voice = this.loops.get(key);
@@ -713,13 +717,23 @@ export class AudioService implements Lifecycle {
       }
     } else this.stopLoop('minigun:whir');
   }
-  // Reload: the player's slot starts its reload this tick -> magazine sound (rifles, SMGs and MGs use the long rifle reload).
+  /** A hand change can equip a different item without either rack moving. */
   private reloadSounds(player: EntitySnapshot): void {
-    for (const side of player.weapons ? [player.weapons.LEFT, player.weapons.RIGHT] : [])
+    const loadout = player.weapons;
+    if (!loadout) return;
+    const hand = loadout[loadout.selectedSide];
+    const current = (hand.index === -1 ? hand.unarmed : hand.rack[hand.index])?.id;
+    const previous = this.equipped.get(player);
+    if (current && previous && previous !== current) {
+      const id = `weapon.equip.${current.split('.').at(-1)}`;
+      if (audioCues[id]) this.play(id, { position: player.transform }, 1);
+    }
+    if (current) this.equipped.set(player, current);
+    for (const side of [loadout.LEFT, loadout.RIGHT]) {
       for (const slot of side.rack) {
         const was = this.reloading.get(slot) ?? 0;
         if (slot.reloadUntil && !was) {
-          const ownCue = `weapon.reload.${slot.id.replace(/^weapon\./, '')}`;
+          const ownCue = `weapon.reload.${slot.id.split('.').at(-1)}`;
           this.play(
             audioCues[ownCue] ? ownCue : /rifle|machine-gun|army-mg|smg/.test(slot.id) ? 'weapon.reload-rifle' : 'weapon.reload',
             { position: player.transform, gain: 0.8 },
@@ -728,6 +742,7 @@ export class AudioService implements Lifecycle {
         }
         this.reloading.set(slot, slot.reloadUntil);
       }
+    }
   }
   /** Listener and emitter positions, rocket whooshes (every sixth tick). */
   private spatialPoll(player: EntitySnapshot): void {
@@ -760,28 +775,29 @@ export class AudioService implements Lifecycle {
     if (this.world.tick % 12 === 0) {
       alerted = collectMusicThreats(this.world, player, this.points, this.pointPool, p => this.host.offscreen(p));
       danger ||= alerted > 0;
+      let visible = 0;
+      for (const point of this.points) {
+        const body = this.world.entities.get(point.id);
+        if (!body?.hidden && !body?.infected?.hidden) this.points[visible++] = point;
+      }
+      this.points.length = visible;
       this.horde.update(this.points, player.transform);
-      let audibleCount = 0;
-      for (const c of this.horde.clusters) audibleCount += c.count;
-      for (const c of this.horde.clusters)
-        this.loop(
-          `horde:${c.id}`,
-          `horde.loop.${surfaceAt(this.graph.map, c)}`,
-          { position: c, gain: this.horde.gain(audibleCount) },
-          c.id + 100000,
-        );
-      for (const key of this.loops.keys())
-        if (key.startsWith('horde:') && !this.horde.clusters.some(c => key === `horde:${c.id}`)) this.stopLoop(key);
+      const crowd = this.horde.swell(t);
+      if (crowd) this.play('infected.horde', { position: crowd, gain: this.horde.gain(), lowpass: 1500 });
       for (const [id, v] of this.individualVocals)
         if (v.stopped || !this.horde.nearby.some(p => p.id === id)) {
           v.stop();
           this.individualVocals.delete(id);
         }
       for (const p of this.horde.nearby) {
-        const archetype = this.world.entities.get(p.id)?.archetype;
+        const body = this.world.entities.get(p.id);
+        if (!body?.infected || body.infected.state === 'attack') continue;
+        const archetype = body.archetype;
         if (!this.individualVocals.has(p.id, archetype) && this.individualVocals.size < 4) {
           const animal = animalVoice(archetype);
-          const v = this.play(animal ? `animal.${animal}.idle` : 'infected.vocal', { position: p }, p.id);
+          const chase = body.infected.state === 'chase';
+          const cue = animal ? `animal.${animal}.${chase ? 'chase' : 'idle'}` : chase ? 'infected.chase' : 'infected.vocal';
+          const v = this.play(cue, { position: body.transform, rate: infectedPitch(body) }, p.id);
           if (v) this.individualVocals.set(p.id, v, archetype);
         }
       }
@@ -804,7 +820,20 @@ export class AudioService implements Lifecycle {
         const d = Math.hypot(p.x - prev.x, p.z - prev.z);
         prev.x = p.x;
         prev.z = p.z;
+        const bike = e.riding === undefined ? undefined : this.world.entities.get(e.riding)?.bicycle;
+        if (e.hidden || e.passengerOf !== undefined || (e.id === 1 && this.world.systems.vehicles?.active != null) || bike?.motorbike) {
+          prev.distance = 0;
+          continue;
+        }
         if (d < 1) prev.distance += d;
+        if (bike) {
+          const rollDistance = 1.4;
+          if (prev.distance >= rollDistance) {
+            prev.distance %= rollDistance;
+            this.play(`footstep.tires.${surfaceAt(this.graph.map, p)}`, { position: p, gain: 0.45 }, e.id);
+          }
+          continue;
+        }
         if (prev.distance >= 0.85) {
           prev.distance %= 0.85;
           this.event({ type: 'footstep', tick: this.world.tick, sourceId: e.id, position: p, actor: 'survivor' });

@@ -82,7 +82,7 @@
         "max": [-2.9800001049041747, 2.200000047683716, 3.199999952316284]
       }
     ],
-    "source": "public/assets/models/int.basement-cellar.glb",
+    "source": "assets/collision/int.basement-cellar.physics.glb",
     "hash": "6c0817cd2532318abdbedbc93fd8858218e084bb33639d6b01375b259cc09ce3"
   }
 }

@@ -1,8 +1,13 @@
+import type { DistrictView } from './DistrictView';
+import { assetViewTraits } from '../assets/viewTraits';
 import { groundDepth, groundLayers } from './GroundLayers';
-import { InstancedMesh, Matrix4, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu';
+import { InstancedMesh, Matrix4, MeshBasicNodeMaterial, PlaneGeometry, Vector3, type Object3D } from 'three/webgpu';
 import { color, uv, vec4 } from 'three/tsl';
 import type { SimWorld } from '../sim/root/SimWorld';
 import { MotionPresentation } from './characters/MotionPresentation';
+import type { CharacterView } from './characters/CharacterView';
+import type { NpcView } from './npc/NpcView';
+import type { StreetHeight } from './GroundField';
 
 /** A smooth radial footprint, shared by all figure types; one draw for companions and humans. */
 export function contactShadowMaterial(): MeshBasicNodeMaterial {
@@ -13,29 +18,85 @@ export function contactShadowMaterial(): MeshBasicNodeMaterial {
   material.outputNode = vec4(color('#50375f'), opacity);
   return material;
 }
+// Frozen bodies use posed bounds because the feet can be well away from
+// the centre of mass. Reuse the crowd upload and the caller's scratch space.
+export function appendBodyContact(
+  shadows: InstancedMesh,
+  diameterM: number,
+  mesh: InstancedMesh,
+  index: number,
+  matrix: Matrix4,
+  scale: Vector3,
+) {
+  const liftM = 0.018,
+    feather = 1.16;
+  const { geometry } = mesh;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  const bounds = geometry.boundingBox!;
+  mesh.getMatrixAt(index, matrix);
+  bounds.getCenter(scale).setY(liftM).applyMatrix4(matrix);
+  matrix.setPosition(scale);
+  bounds.getSize(scale).multiplyScalar(feather / diameterM);
+  matrix.scale(scale.setY(1));
+  shadows.setMatrixAt(shadows.count++, matrix);
+}
+const actorCapacity = 512;
+const footprintSize = 1.4;
+const flatThreshold = 0.988;
+type ParkedContact = { ref: Object3D; marks: Matrix4[]; origin: readonly [number, number] };
+
+/** Use the same unit quad and upload as the feet. Wheels have four contact
+ * points in the vehicle frame plus a broad, soft undercarriage footprint. */
+function parkedContacts(district?: DistrictView | null) {
+  const cars: ParkedContact[] = [];
+  if (!district) return cars;
+  for (const [asset, traits] of Object.entries(assetViewTraits)) {
+    if (!traits.carProfileM) continue;
+    const [rear, front, r, side] = traits.carProfileM;
+    const footprint = (x: number, z: number, width: number, depth: number, y: number) =>
+      new Matrix4().makeScale(width / footprintSize, 1, depth / footprintSize).setPosition(x, y, z);
+    const marks = [footprint((front + rear) / 2, 0, front - rear + 3.4, side * 4.52, 0.008)];
+    for (const x of [rear, front]) for (const z of [-side, side]) marks.push(footprint(x, z, r * 3.48, r * 2.52, 0.009));
+    district.eachPlacement(asset, (ref, _groups, _index, origin) => {
+      cars.push({ ref, marks, origin });
+    });
+  }
+  return cars;
+}
+
 export class ContactShadows extends InstancedMesh {
+  private readonly parked: ParkedContact[];
+  private readonly chassis = new Matrix4();
   private readonly transform = new Matrix4();
-  constructor(private readonly world: SimWorld) {
-    const geometry = new PlaneGeometry(1.4, 1.4);
+  private readonly point = new Vector3();
+  constructor(
+    private readonly world: SimWorld,
+    district?: DistrictView | null,
+  ) {
+    const parked = parkedContacts(district);
+    const geometry = new PlaneGeometry(footprintSize, footprintSize);
     geometry.rotateX(-Math.PI / 2);
-    super(geometry, contactShadowMaterial(), 512);
+    super(geometry, contactShadowMaterial(), actorCapacity + parked.reduce((n, car) => n + car.marks.length, 0));
+    this.parked = parked;
     this.name = 'figure-contact-shadows';
     this.frustumCulled = false;
     this.count = 0;
   }
   private readonly presentation = new MotionPresentation(Infinity, () => this.world.entities.restoreEpoch);
   /** Footprints sit under the presented (alpha-interpolated) figures, not their tick transforms, or they stair-step under them. */
-  update(alpha = 1): void {
+  update(alpha = 1, npcs?: NpcView | null, courier?: CharacterView | null): void {
     this.count = 0;
+    const street = npcs?.street;
     for (const entity of this.world.entities.iterate()) {
       // Infected use CrowdView's pooled footprint (including its culling and corpse policy).
       if (
         entity.hidden ||
         entity.faction === 'infected' ||
         !(entity.survivor || entity.civilian || entity.escort || entity.companion) ||
-        this.count === 512
+        this.count >= actorCapacity
       )
         continue;
+      if (street && entity.companion && (entity.companion.riding || entity.companion.state === 'hide')) continue;
       const pet = entity.companion || entity.civilian?.pet;
       this.transform.makeScale(pet ? 0.85 : 1, 1, pet ? 0.6 : 0.8);
       const previous = entity.id === 1 ? this.world.previousPlayer : null,
@@ -43,15 +104,48 @@ export class ContactShadows extends InstancedMesh {
       const at = previous
         ? { x: previous.x + (t.x - previous.x) * alpha, z: previous.z + (t.z - previous.z) * alpha }
         : this.presentation.sample(entity.id, t, this.world.tick, alpha);
-      this.transform.setPosition(at.x, (this.world.systems.districts?.groundHeight(at.x, at.z) ?? 0) + 0.022, at.z);
+      const height = street?.(at.x, at.z);
+      const floor = height == null ? (this.world.systems.districts?.groundHeight(at.x, at.z) ?? 0) + 0.022 : height + 0.006;
+      this.transform.setPosition(at.x, floor, at.z);
       this.setMatrixAt(this.count++, this.transform);
+      if (!street) continue;
+      if (entity.companion) {
+        const dog = npcs?.heroRoot(entity.id);
+        if (dog?.visible) for (const paw of ['pawFL', 'pawFR', 'pawBL', 'pawBR']) this.pad(street, dog.getObjectByName(paw), 0.081, 0.33);
+      } else if (entity.id === 1 && courier?.visible) {
+        this.pad(street, courier.node('footL'), 0.104, 0.43);
+        this.pad(street, courier.node('footR'), 0.104, 0.43);
+      }
     }
+    this.addParked();
     this.visible = this.count > 0;
     if (this.count) {
       this.instanceMatrix.clearUpdateRanges();
       this.instanceMatrix.addUpdateRange(0, this.count * 16);
       this.instanceMatrix.needsUpdate = true;
     }
+  }
+  private addParked() {
+    for (const { ref, marks, origin } of this.parked) {
+      const { propEnabled, destructed, occluder } = ref.userData;
+      if (propEnabled === false || destructed || occluder || !ref.visible) continue;
+      if (this.point.set(0, 1, 0).applyQuaternion(ref.quaternion).y < flatThreshold) continue;
+      this.chassis.compose(ref.position, ref.quaternion, ref.scale);
+      this.chassis.elements[12] += origin[0];
+      this.chassis.elements[14] += origin[1];
+      for (const mark of marks) this.setMatrixAt(this.count++, this.transform.multiplyMatrices(this.chassis, mark));
+    }
+  }
+  /** Smaller, darker contacts follow the posed feet. Retract each as it lifts.
+   * These are instances of the same feathered quad as the broad body shadow. */
+  private pad(street: StreetHeight, joint: Object3D | undefined, depth: number, width: number) {
+    if (!joint || this.count >= actorCapacity) return;
+    const { x, y, z } = joint.localToWorld(this.point.set(0.05, -depth, 0));
+    const h = street(x, z);
+    if (h === null || Math.abs(y - h) > 0.12) return;
+    const size = width * (1 - Math.max(0, y - h) / 0.12);
+    this.transform.makeScale(size, 1, size).setPosition(x, h + 0.007, z);
+    this.setMatrixAt(this.count++, this.transform);
   }
   /** First footprints' world positions (x, z), for presentation tests. */
   getState() {

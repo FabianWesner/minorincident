@@ -170,6 +170,10 @@ export class InstancedGroup extends Group {
   override updateMatrixWorld(force?: boolean): void {
     if (!this.frozenWorld) super.updateMatrixWorld(force);
   }
+  /** Placement-space contact data without allocating one vector per vertex. */
+  get contactSurfaces(): readonly { mesh: InstancedMesh; local: Matrix4 }[] {
+    return this.batches;
+  }
   /** Prototype vertices in placement space, cached for drawn-ground contact probes. */
   contactPoints(): readonly Vector3[] {
     if (!this.points) {

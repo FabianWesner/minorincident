@@ -1,17 +1,11 @@
 # Sandbagged guard post (R4 military zone, checkpoint MG pickup anchor)
 
-L10 (The Cure), epic 32 row L10-A5, kit `kit.cure-military`. Forward +X, origin on the ground at the footprint centre, size 9.0 x 9.35 m, height 7.2 m with the radio mast (blockhouse roof at 3.4 m; low-rise).
+A second observation deck and rain canopy cover the watch box. Staggered courses of sandbags line the approach.
 
-Concrete-pad blockhouse with steel door, gun slits on four sides, roof parapet, camouflage net on four poles, radio mast and floodlight; open sandbag enclosure in front (two runs with a lane gap for the door, two returns). Reuse `prop.jersey-barrier`, `decay.blown-sandbags`, `kit.guard-tower` and the military vehicles around it. Materials: olive, khaki, uiDark, sidewalk.
+The origin sits at ground level. The model measures 9.00 × 7.20 × 9.33 m on the X, Y and Z axes.
 
-Tiers: LOD0 / LOD1 / LOD2 triangles 4,556 / 1,320 / 284 (caps 8,000 / 3,000 / 1,000). Every tier is authored from closed solids (LOD0 stacks single bags, LOD1 one slab per row, LOD2 one block); the mast stays at every tier so the extents match.
+The three authored LODs have 4,658 / 1,438 / 296 triangles. They share the original collision and placement contract.
 
-Rebuild:
+Rebuild with `npm run assets:build -- bld.cure-guard-post`. The Blender recipe lives in `tools/blender/sslib/cure_kits_a5.py`. Refresh the static delivery with `node --import tsx/esm --import ./src/levels/install.ts tools/assets/bake-statics.ts bld.cure-guard-post`.
 
-```sh
-python3 tools/blender/run.py assets/bld.cure-guard-post/build.py
-npm run assets:pack -- bld.cure-guard-post
-npm run assets:validate -- --ids bld.cure-guard-post
-```
-
-Recipes live in `tools/blender/sslib/cure_kits_a5.py` (on top of `cure_kits.py`). Tests: `tests/unit/assets/cure-kits.test.ts`; Scene Lab: `cure-mil-lineup`, `cure-mil-post-lane`.
+Scene Lab: `cure-mil-lineup`, `cure-mil-post-lane`.

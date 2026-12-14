@@ -1,53 +1,69 @@
 {
   "id": "prop.zoo-rock-cover",
   "errors": [],
-  "triangles": 240,
-  "materials": 2,
-  "drawCalls": 2,
+  "triangles": 1470,
+  "materials": 3,
+  "drawCalls": 3,
   "animatedDrawCalls": 0,
-  "fileKB": 26.171875,
+  "fileKB": 122.796875,
   "dimensions": [
-    3.5788780450820923,
-    1.1399999856948853,
-    1.2251909971237183
+    3.668450951576233,
+    1.439851999282837,
+    1.3578460216522217
   ],
-  "hash": "abb6a73bea24e1f71845d98f1af2186c2c10f8987679cf79caf605edc70288aa",
+  "hash": "cb74bb0a796a1ad2a3c02940bb782f54161baf76772f757139acc2402f22c698",
   "runtime": {
     "id": "prop.zoo-rock-cover",
     "errors": [],
-    "triangles": 240,
-    "materials": 2,
-    "drawCalls": 2,
+    "triangles": 1470,
+    "materials": 3,
+    "drawCalls": 3,
     "animatedDrawCalls": 0,
-    "fileKB": 8.18359375,
+    "fileKB": 33.95703125,
     "dimensions": [
-      3.5788780450820923,
-      1.139950259606366,
-      1.2251434379615413
+      3.668450951576233,
+      1.4398616806000528,
+      1.3577981853912948
     ],
-    "hash": "d5d28c2808e8c9f8cc719b8baeafff7ce0b2348436b5cb17b40942e459e0c406"
+    "hash": "052f638a97cc951ae385f8241705dc1445b9f540ff206b084b189d5a540926da"
   },
   "nodes": [
     {
+      "name": "body_pal_khaki",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiSeam",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "name": "front",
       "pivot": [
-        1.75,
-        0.5,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_khaki",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_khakiSeam",
-      "pivot": [
-        0,
+        1.8497569561004639,
         0,
         0
       ]

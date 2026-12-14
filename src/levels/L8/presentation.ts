@@ -37,6 +37,8 @@ export const levelEightPresentation: LevelPresentation = {
       soloPreRender: true,
     },
     district: {
+      lowBatchShadowsOff: true,
+      modelAssets: { 'prop.crowd-fence': 'prop.keeper-rail' },
       decayReferences: true,
     },
     hud: {
@@ -50,6 +52,8 @@ export const levelEightPresentation: LevelPresentation = {
     },
     crowd: {
       castOnly: true,
+      // A full escort enters the plaza together during the briefing.
+      fullRateCastLimit: 16,
       futureAlphas: true,
       // Story actors entering after Begin register their models behind the loading card with the sanctuary animals.
       castRoles: () => ['infected.dog', 'inf.dog-k9', 'inf.mega-alpha'],

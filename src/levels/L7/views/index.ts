@@ -1,15 +1,33 @@
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { l7DepartureOf } from '../services';
+import { streetCamera, streetLight } from './nightWatch';
+import { Street } from '../../../render/district/StreetPlanting';
+import { RuinedCity } from './RuinedCity';
 import { isFollower } from '../../../render/HealthBars';
 
+const shadowIntervalTicks = 6;
+const crushSize = 76;
+const redrawDistanceM = 0.6;
+
 class DepartureLighting implements LevelView {
+  private readonly compose;
+  private shadowTick = -Infinity;
+  private shadowX = 0;
+  private shadowZ = 0;
   constructor(private readonly host: LevelViewHost) {
+    this.compose = streetCamera(host.view);
+    host.view.composeFollow = this.compose;
     const districts = host.districts();
     if (districts)
-      districts.occlusion.setTerrainHeight(Math.max(0, ...districts.world.districts.flatMap(d => [
-        ...d.layout.surfaces.map(surface => surface.height ?? 0),
-        ...d.decay.colliders.filter(collider => collider.walkable).map(collider => collider.aabb.max[1]),
-      ])));
+      districts.occlusion.setTerrainHeight(
+        Math.max(
+          0,
+          ...districts.world.districts.flatMap(d => [
+            ...d.layout.surfaces.map(surface => surface.height ?? 0),
+            ...d.decay.colliders.filter(collider => collider.walkable).map(collider => collider.aabb.max[1]),
+          ]),
+        ),
+      );
   }
   update(): void {
     const followers = [];
@@ -20,16 +38,50 @@ class DepartureLighting implements LevelView {
     this.host.districts()?.northgate(false);
   }
   fieldLights(): void {
-    const lighting = this.host.lighting(), focus = this.host.view.focus;
+    const lighting = this.host.lighting(),
+      focus = this.host.view.focus;
     if (lighting) lighting.field.groundHeight.value = this.host.world.systems.districts?.groundHeight(focus.x, focus.z) ?? 0;
   }
-  lightRig(): void {
-    const lighting = this.host.lighting();
-    if (lighting) lighting.backdropHaze.value = l7DepartureOf(this.host.world)?.cinematic ? 1 : 0;
+  lighting(): void {
+    const light = this.host.lighting();
+    if (!light) return;
+    const departure = !!l7DepartureOf(this.host.world)?.cinematic;
+    streetLight(light, departure);
+    const { tick, systems } = this.host.world;
+    const { x, z } = this.host.view.focus;
+    const crowded = (systems.infected?.active.length ?? 0) >= crushSize;
+    // The light rig selects its active source anew each frame. Retain the
+    // moon's last projection briefly in the crush. Local pools and contact
+    // shadows continue at refresh rate, as does a moving spotlight.
+    const age = tick - this.shadowTick;
+    const shadow = light.sun.shadow;
+    if (
+      crowded &&
+      !departure &&
+      shadow.map &&
+      age >= 0 &&
+      age < shadowIntervalTicks &&
+      Math.hypot(x - this.shadowX, z - this.shadowZ) < redrawDistanceM
+    ) {
+      shadow.autoUpdate = shadow.needsUpdate = false;
+    } else {
+      this.shadowTick = tick;
+      this.shadowX = x;
+      this.shadowZ = z;
+    }
   }
-  dispose(): void { this.host.healthBars()?.setUnoccludedEntities([]); this.host.districts()?.occlusion.setTerrainHeight(0); }
+  dispose(): void {
+    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
+    this.host.healthBars()?.setUnoccludedEntities([]);
+    this.host.districts()?.occlusion.setTerrainHeight(0);
+  }
 }
 
 export const levelSevenViews: LevelViews = {
-  create: (host, stage) => stage === 'actors' && host.world.scenario === 'L7' ? [new DepartureLighting(host)] : [],
+  create: (host, stage) => {
+    if (stage !== 'actors' || !l7DepartureOf(host.world)) return [];
+    const views: LevelView[] = [new DepartureLighting(host)];
+    if (host.materials && host.districts()) views.push(new Street(host, undefined, 'ash'), new RuinedCity(host));
+    return views;
+  },
 };

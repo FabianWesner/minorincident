@@ -92,6 +92,13 @@ export const wind = { x: 0.55, z: 0.25 };
 export const castsColumnShadow = (c: { cloud?: number; size: number }): boolean => !c.cloud && c.size >= 1;
 export const identity = new Matrix4();
 export const up = new Vector3(0, 1, 0);
+/** Drop the expired tail without moving a single live particle. Interior holes
+ * must keep their slot until reuse, including delayed emissions. */
+export function trimExpired(mesh: InstancedMesh, expiry: Float64Array, now: number) {
+  while (mesh.count && expiry[mesh.count - 1] <= now) mesh.count--;
+  mesh.visible = mesh.count > 0;
+}
+
 export function instanced(
   geometry: BufferGeometry,
   material: MeshBasicNodeMaterial | MeshLambertNodeMaterial,

@@ -102,7 +102,7 @@ import { VehicleOccupant } from '../../src/render/characters/VehicleOccupant';
 import { createSurvivorPlaceholder } from '../../src/render/characters/placeholder';
 import { prepareTransportModel } from '../../src/render/transportModel';
 import { vehicleDef } from '../../src/data/vehicles';
-import type { AssetRegistry } from '../../src/render/assets/registry';
+import { AssetRegistry } from '../../src/render/assets/registry';
 import { GroundContacts } from '../../src/render/characters/GroundContacts';
 import { vehicleTrackVerdict, type VehicleMotionFrame } from '../../tools/scenelab/vehicle-motion-verdict';
 import { resolveRig, disposeCharacter } from '../../src/render/characters/rig';
@@ -700,13 +700,74 @@ function checkChangingSupport(): void {
   }
 }
 
+function checkClosedRoof(materials: Materials): void {
+  // PO 11-29 "No roof" (P1, L2 fire engine "convertible" since 11-08): riders stay under the closed roof. Neither the seated L2
+  // ride nor the crew left aboard at arrival may switch the truck's reveal into a roof cut (any `on` other than 0/1 cuts geometry).
+  const truck = new Group();
+  truck.userData.assetId = 'veh.fire-engine';
+  const truckParent = new Group();
+  truckParent.add(truck);
+  const rider = Object.assign(new Group(), { actorId: 2, dispose: () => {} });
+  truck.add(rider);
+  const crewAboard = new Map([
+    [1, { id: 1, hidden: true }],
+    [2, { id: 2, passengerOf: 9 }],
+  ]);
+  for (const phase of ['ride', 'arrived'] as const) {
+    const l2 = { truckId: 9, phase, seated: phase === 'ride', crewIds: [2] };
+    const rideWorld = {
+      entities: { get: (id: number) => crewAboard.get(id) },
+      systems: { vehicles: { cars: new Map() }, missions: { state: { l2 } } },
+      scenario: 'L2',
+    } as unknown as SimWorld;
+    const rideView = new VehicleView(rideWorld, materials, {} as ConstructorParameters<typeof VehicleView>[2]);
+    vehicleViewInternals(rideView).records.set(9, {
+      model: truck,
+      parent: truckParent,
+      bounds: new Box3(new Vector3(-4, 0, -1.3), new Vector3(4, 3, 1.3)),
+    } as never);
+    // Cut uniforms stay supplied so a reintroduced cut path fails on the assertion, not on a missing uniform.
+    vehicleViewInternals(rideView).cars.set(9, {
+      variants: new Map(),
+      paintCopies: new Map(),
+      reveal: {
+        on: uniform(0),
+        mask: float(1),
+        cutInverse: uniform(new Matrix4()),
+        cutMin: uniform(new Vector3()),
+        cutMax: uniform(new Vector3()),
+      } as never,
+    });
+    vehicleViewInternals(rideView).occupants.adopt(rider as never);
+    try {
+      rideView.updateReveal();
+      expect(vehicleViewInternals(rideView).cars.get(9)!.reveal!.on.value, `${phase}: occupied fire engine keeps its roof`).toBe(0);
+    } finally {
+      vehicleViewInternals(rideView).records.clear();
+      rideView.dispose();
+    }
+  }
+}
+
 async function checkSeatedBodyFrame(): Promise<void> {
-  const source = createSurvivorPlaceholder('male');
-  source.scale.setScalar(1.8);
-  const standingHeight = new Box3().setFromObject(source).getSize(new Vector3()).y;
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const registry = new AssetRegistry(
+    event => {
+      throw Error(JSON.stringify(event));
+    },
+    {
+      load: async url => {
+        const { scene } = await loader.parseAsync(new Uint8Array(readFileSync('public' + url)).buffer, '');
+        scene.scale.setScalar(1.8);
+        return scene;
+      },
+    },
+  );
+  const source = await registry.loadSkin('civilian-man-a', 'lod1');
+  const standingHeight = new Box3().setFromObject(source.getObjectByName('skin_body')!).getSize(new Vector3()).y;
+  disposeCharacter(source);
   const lighting = new Lighting(new Scene()),
     materials = new Materials(lighting);
-  const registry = { loadAsset: async () => source } as unknown as AssetRegistry;
   const occupant = await VehicleOccupant.load(registry, 4, 'npc.civilian-man-a', materials);
   const hull = new Group();
   prepareTransportModel(hull, vehicleDef('vehicle.military-apc'));
@@ -753,54 +814,10 @@ async function checkSeatedBodyFrame(): Promise<void> {
       load.mockRestore();
       view.dispose();
     }
-    // PO 11-29 "No roof" (P1, L2 fire engine "convertible" since 11-08): riders stay under the closed roof. Neither the seated L2
-    // ride nor the crew left aboard at arrival may switch the truck's reveal into a roof cut (any `on` other than 0/1 cuts geometry).
-    const truck = new Group();
-    truck.userData.assetId = 'veh.fire-engine';
-    const truckParent = new Group();
-    truckParent.add(truck);
-    const rider = Object.assign(new Group(), { actorId: 2, dispose: () => {} });
-    truck.add(rider);
-    const crewAboard = new Map([
-      [1, { id: 1, hidden: true }],
-      [2, { id: 2, passengerOf: 9 }],
-    ]);
-    for (const phase of ['ride', 'arrived'] as const) {
-      const l2 = { truckId: 9, phase, seated: phase === 'ride', crewIds: [2] };
-      const rideWorld = {
-        entities: { get: (id: number) => crewAboard.get(id) },
-        systems: { vehicles: { cars: new Map() }, missions: { state: { l2 } } },
-        scenario: 'L2',
-      } as unknown as SimWorld;
-      const rideView = new VehicleView(rideWorld, materials, {} as ConstructorParameters<typeof VehicleView>[2]);
-      vehicleViewInternals(rideView).records.set(9, {
-        model: truck,
-        parent: truckParent,
-        bounds: new Box3(new Vector3(-4, 0, -1.3), new Vector3(4, 3, 1.3)),
-      } as never);
-      // Cut uniforms stay supplied so a reintroduced cut path fails on the assertion, not on a missing uniform.
-      vehicleViewInternals(rideView).cars.set(9, {
-        variants: new Map(),
-        paintCopies: new Map(),
-        reveal: {
-          on: uniform(0),
-          mask: float(1),
-          cutInverse: uniform(new Matrix4()),
-          cutMin: uniform(new Vector3()),
-          cutMax: uniform(new Vector3()),
-        } as never,
-      });
-      vehicleViewInternals(rideView).occupants.adopt(rider as never);
-      try {
-        rideView.updateReveal();
-        expect(vehicleViewInternals(rideView).cars.get(9)!.reveal!.on.value, `${phase}: occupied fire engine keeps its roof`).toBe(0);
-      } finally {
-        vehicleViewInternals(rideView).records.clear();
-        rideView.dispose();
-      }
-    }
+    checkClosedRoof(materials);
   } finally {
     occupant.dispose();
+    await registry.dispose();
     materials.dispose();
     lighting.dispose();
   }
@@ -997,7 +1014,7 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
 
   const lighting = new Lighting(new Scene()),
     shading = new Materials(lighting),
-    material = shading.fromColor('joint', new Color('#999996'), 0, true);
+    material = shading.fromVertexColors('joint');
   const root = new Group(),
     geometries = addHighwayRailJoints(root, material);
   const a = new InstancedGroup(root, [new Object3D()]),
@@ -1020,7 +1037,8 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
       expect(mesh.material).toBe(other.material);
       expect(mesh.geometry.getAttribute('_placement0')).toBeDefined();
       expect(mesh.castShadow && mesh.receiveShadow).toBe(true);
-      expect(mesh.geometry.index!.count).toBe(36);
+      expect(mesh.geometry.index!.count).toBe(geometries[index].index!.count);
+      expect(mesh.geometry.hasAttribute('color')).toBe(true);
     });
     expect(posts.map(mesh => mesh.count)).toEqual([1, 2, 1]);
     expect(new Set(posts.map(mesh => mesh.material)).size).toBe(1);
@@ -1126,11 +1144,7 @@ test('a held cane reaches the floor across rig scales without moving its fitted 
 });
 
 test('authored aftermath and skinned infected headwear survives variation and accepts explicit accessories', async () => {
-  const shaded = vi.fn((...args: unknown[]) => {
-    expect(args[5], 'headwear declares no emissive eye surface').toBeDefined();
-    expect(args[8], 'headwear reads each instance’s infected flag').toBeDefined();
-    return new MeshLambertNodeMaterial();
-  });
+  const shaded = vi.fn<(...args: Parameters<Materials['shaded']>) => MeshLambertNodeMaterial>(() => new MeshLambertNodeMaterial());
   const accessories = new CrowdAccessories({ shaded } as unknown as Materials);
   accessories.ids.splice(0, accessories.ids.length, 'acc.placeholder-hair');
   const poses = new CrowdPosePalette({ parts: ['head'], frames: 1, duration: 1, matrices: new Float32Array(new Matrix4().elements) }, 2);
@@ -1152,7 +1166,12 @@ test('authored aftermath and skinned infected headwear survives variation and ac
     expect([threat.getX(0), threat.getX(1)]).toEqual([0, 1]);
     expect(threat.updateRanges).toEqual([{ start: 0, count: 2 }]);
     expect(accessories.snapshot().every(s => s.layout.webgpu && s.layout.webgl2)).toBe(true);
-    expect(shaded.mock.calls.every(args => args.length === 9 && args[5] && args[8])).toBe(true);
+    expect(shaded).toHaveBeenCalled();
+    for (const args of shaded.mock.calls) {
+      expect(args).toHaveLength(3);
+      expect(args[2]?.emissiveOnly).toBeTruthy();
+      expect(args[2]?.threat).toBeTruthy();
+    }
   } finally {
     accessories.dispose();
     poses.texture.dispose();
@@ -2585,13 +2604,13 @@ test('level-selected held props override routine props but not story props', () 
   const person = { id: 7, appearance: { handProp: 'coffee' } }, civilian = { state: 'calm', ally: { gun: true, weapon: 'rifle' } };
   const activity = { activity: undefined, performing: false, noticingSeated: false }, clip = { clip: 'idle' };
   const transform = { presented: { x: 0, z: 0 }, frame: 0 };
-  const args = [person, civilian, false, activity, clip, transform] as unknown as Parameters<CivilianRoutine['personProp']>;
-  expect(routine.personProp(...args).handProp).toBe('rifle');
+  const args = [person, civilian, false, activity, clip, transform] as unknown as Parameters<CivilianRoutine['pose']['personProp']>;
+  expect(routine.pose.personProp(...args).handProp).toBe('rifle');
   preferred.clear();
-  expect(routine.personProp(...args).handProp).toBe('coffee');
+  expect(routine.pose.personProp(...args).handProp).toBe('coffee');
   preferred.set(7, 'rifle');
   Object.assign(civilian, { story: { prop: 'phone' } });
-  expect(routine.personProp(...args).handProp).toBe('phone');
+  expect(routine.pose.personProp(...args).handProp).toBe('phone');
 });
 
 test('conversation routes around level-supplied obstacles', () => {

@@ -4,7 +4,7 @@ Authored per tier with the shared Army builder (explicit closed solids, no decim
 +X forward, Z up, metres, ground at Z=0. Spinning parts are their own owner nodes.
 """
 import math
-from mathutils import Euler, Matrix, Vector
+from mathutils import Vector
 
 STEEL, DARK, STRUCT, SAFETY, CONCRETE = 'silver', 'uiDark', 'oliveSeam', 'schoolBusYellow', 'sidewalk'
 
@@ -198,509 +198,559 @@ def wpn_minigun_mounted(s):
 
 
 # ------------------------------------------------------------------------------ cure canister
-def _canister(s, owner='body', straps=True):
-    """Pressurised canister: body Z-axis cylinder at the origin column, window facing -X."""
-    L = s.lod
-    s.frustum('canister body', (0, 0, .10), (0, 0, .56), .15, None, 'silver', owner, seg=16)
-    s.frustum('canister dome', (0, 0, .56), (0, 0, .64), .15, .07, 'silver', owner, seg=16)
-    s.frustum('canister foot', (0, 0, .10), (0, 0, .0), .15, .11, DARK, owner, seg=12)
-    for z in (.17, .49):
-        s.cyl('canister band', (0, 0, z), .158, .035, 'backpackTealDark', owner, seg=pick(s, 16, 12, 8))
-    s.box('window frame', (-.17, 0, .33), (.04, .15, .34), DARK, owner, bevel=0)
-    s.box('agent window', (-.187, 0, .33), (.016, .10, .28), 'tealLight', owner, bevel=0, emissive=True)
-    s.cyl('valve stem', (0, 0, .67), .035, .06, 'brass', owner, seg=8)
-    if L < 2:
-        s.cyl('valve wheel', (0, 0, .715), .075, .02, 'survivorRed', owner, seg=pick(s, 12, 8, 8))
-        s.box('valve spout', (-.06, 0, .67), (.10, .04, .04), 'brass', owner, bevel=0)
-    if L == 0:
-        s.cyl('gauge', (-.17, .10, .52), .035, .03, 'bone', owner, axis='X', seg=10)
-        s.rod('hose', (-.05, 0, .68), (-.16, .10, .54), .015, DARK, owner, seg=5)
+def _canister(s):
+    """Cold glass core suspended between two insulated bumpers."""
+    n = pick(s, 16, 10, 8)
+    s.cyl("ampoule", (0, 0, 0.334), 0.143, 0.488, "polo", seg=n)
+    s.cyl("thermal heel", (0, 0, 0.062), 0.124, 0.124, "navySeam", seg=n, r2=0.164)
+    s.cyl("shoulder", (0, 0, 0.572), 0.164, 0.144, "bone", seg=n, r2=0.076)
+    s.cyl("ring", (0, 0, 0.67), 0.076, 0.105, "brass", seg=8)
+    s.box("slot", (-0.153, 0, 0.33), (0.088, 0.09, 0.282), "tealLight", bevel=0, emissive=True)
+    if s.lod < 2:
+        for z in (0.145, 0.488):
+            s.cyl("clasp", (0, 0, z), 0.155, 0.044, "silver", seg=n)
+    if not s.lod:
+        for k in range(4):
+            s.box("scale", (-0.154, 0.071, 0.206 + 0.061 * k), (0.029, 0.069, 0.024), "bone", bevel=0)
+        s.cyl("cap", (0, 0, 0.695), 0.087, 0.052, "survivorRed", seg=12)
 
 
 def prop_cure_canister(s):
-    s.owner('body')
-    s.ao_floor = .45
+    s.owner("body")
+    s.ao_floor = 0.49
     _canister(s)
-    # backpack frame on the +X face, shoulder straps and a carry handle
-    s.box('back frame', (.19, 0, .33), (.04, .34, .58), 'backpackTealDark', 'body', bevel=0)
-    s.box('frame foot', (.17, 0, .06), (.12, .34, .06), 'backpackTealDark', 'body', bevel=0)
-    for sg in (-1, 1):
-        s.box('strap', (.225, sg * .11, .33), (.025, .06, .60), 'backpackTeal', 'body', bevel=0)
+    s.box("padded spine", (0.179, 0, 0.33), (0.057, 0.31, 0.567), "tealDark", bevel=0)
+    for y in (-0.127, 0.127):
+        s.box("webbing", (0.22, y, 0.336), (0.053, 0.081, 0.575), "poloLight", bevel=0)
         if s.lod < 2:
-            s.box('strap buckle', (.24, sg * .11, .12), (.02, .07, .05), 'brass', 'body', bevel=0)
-    if s.lod < 2:
-        s.box('top bar', (.17, 0, .64), (.08, .30, .04), 'backpackTealDark', 'body', bevel=0)
-    s.physics('light', 6, 'prop.metal-medium', False, (0, .3, 0))
-    s.collider('body', (.42, .36, .72), (.0, 0, .36))
-    s.socket('backSocket', (.215, 0, .33))
-    s.socket('front', (-.3, 0, .33))
+            s.box("tab", (0.238, y, 0.166), (0.031, 0.077, 0.064), "brass", bevel=0)
+    s.box("clip", (0.149, 0, 0.592), (0.094, 0.34, 0.061), "pantsDark", bevel=0)
+    s.physics("light", 6, "prop.metal-medium", False, (0, 0.3, 0))
+    s.collider("body", (0.42, 0.36, 0.72), (0.0, 0, 0.36))
+    s.socket("backSocket", (0.215, 0, 0.33))
+    s.socket("front", (-0.3, 0, 0.33))
 
 
 def prop_cure_canister_pedestal(s):
-    s.owner('body')
-    s.ao_floor = .40
-    L = s.lod
-    s.frustum('plinth', (0, 0, .06), (0, 0, .24), .62, .52, CONCRETE, 'body', seg=8)
-    s.cyl('plinth step', (0, 0, .03), .70, .06, STRUCT, 'body', seg=8)
-    s.frustum('column', (0, 0, .24), (0, 0, .92), .30, .24, CONCRETE, 'body', seg=8)
-    s.frustum('top plate', (0, 0, .92), (0, 0, .98), .40, None, STEEL, 'body', seg=pick(s, 12, 10, 8))
-    s.cyl('glow band', (0, 0, .62), .31, .05, 'tealLight', 'body', seg=8, emissive=True)
-    if L < 2:
-        for a in (0, 120, 240):
-            r = math.radians(a)
-            s.box('clamp arm', (.19 * math.cos(r), .19 * math.sin(r), 1.18), (.04, .035, .36), DARK, 'body', rot=(0, 0, r), bevel=0)
-    with s.frame((0, 0, .98), math.pi):
+    s.owner("body")
+    s.ao_floor = 0.5
+    s.cyl("socket base", (0, 0, 0.067), 0.7, 0.134, "navySeam", seg=16, r2=0.632)
+    s.cyl("funnel", (0, 0, 0.435), 0.536, 0.612, "poloDark", seg=12, r2=0.334)
+    s.cyl("cradle", (0, 0, 0.846), 0.334, 0.268, "silver", seg=12, r2=0.46)
+    s.cyl("light seal", (0, 0, 0.786), 0.391, 0.044, "tealLight", seg=12, emissive=True)
+    if s.lod < 2:
+        for side in (-1, 1):
+            s.rod("lock", (0, side * 0.356, 0.924), (0, side * 0.243, 1.29), 0.058, "brass")
+            s.cyl("cup", (0, side * 0.243, 1.29), 0.087, 0.165, "pantsDark", axis="Y", seg=8)
+        if not s.lod:
+            for i in range(6):
+                with s.frame(yaw=math.pi * i / 3):
+                    s.box(
+                        "foot",
+                        (0.484, 0, 0.252),
+                        (0.203, 0.098, 0.26),
+                        "denimLight",
+                        rot=(0, -0.254, 0),
+                        bevel=0.024,
+                    )
+    with s.frame((0, 0, 0.98), math.pi):
         _canister(s)
-    s.physics('fixed', 0, 'prop.metal-heavy', False, (0, .5, 0))
-    s.collider('body', (1.3, 1.3, 1.0), (0, 0, .5))
-    s.socket('front', (.9, 0, .5))
-    s.socket('pickupSocket', (0, 0, 1.45))
+    s.physics("fixed", 0, "prop.metal-heavy", False, (0, 0.5, 0))
+    s.collider("body", (1.3, 1.3, 1.0), (0, 0, 0.5))
+    s.socket("front", (0.9, 0, 0.5))
+    s.socket("pickupSocket", (0, 0, 1.45))
 
 
 # ------------------------------------------------------------------------------ dispersal kit
-PIPE_Z, PIPE_R = 2.4, 1.0
+PIPE_Z = 2.4
 
 
-def valve_wheel(s, x, y, z, r=.6):
+def valve_wheel(s, x, y, z, r=0.6):
     """Spoked hand wheel about +Z as its own owner `valveWheel` (pivot at the hub), so it can turn."""
-    s.owner('valveWheel', (x, y, z))
+    s.owner("valveWheel", (x, y, z))
     n = pick(s, 16, 10, 8)
     outer, inner = [], []
-    for rr, ring in ((r, outer), (r - .09, inner)):
-        for zz in (-.05, .05):
-            ring.append([(x + rr * math.cos(i * math.tau / n), y + rr * math.sin(i * math.tau / n), z + zz) for i in range(n)])
+    for rr, ring in ((r, outer), (r - 0.09, inner)):
+        for zz in (-0.05, 0.05):
+            ring.append(
+                [
+                    (x + rr * math.cos(i * math.tau / n), y + rr * math.sin(i * math.tau / n), z + zz)
+                    for i in range(n)
+                ]
+            )
     rings = [outer[0], outer[1], inner[1], inner[0]]
     verts = [v for ring in rings for v in ring]
-    faces = [(j * n + i, j * n + (i + 1) % n, ((j + 1) % 4) * n + (i + 1) % n, ((j + 1) % 4) * n + i) for j in range(4) for i in range(n)]
+    faces = [
+        (j * n + i, j * n + (i + 1) % n, ((j + 1) % 4) * n + (i + 1) % n, ((j + 1) % 4) * n + i)
+        for j in range(4)
+        for i in range(n)
+    ]
     if s.lod < 2:
-        s.add('wheel rim', verts, faces, 'survivorRed', 'valveWheel')
-        s.cyl('wheel hub', (x, y, z), .16, .22, DARK, 'valveWheel', seg=pick(s, 10, 8, 6))
+        s.add("wheel rim", verts, faces, "survivorRed", "valveWheel")
+        s.cyl("wheel hub", (x, y, z), 0.16, 0.22, DARK, "valveWheel", seg=pick(s, 10, 8, 6))
     for k in range(pick(s, 4, 2, 2)):
         a = k * math.pi / pick(s, 4, 2, 2)
-        s.box('wheel spoke', (x, y, z), (2 * r - .1, .09, .09), 'survivorRed' if s.lod == 2 else 'brass', 'valveWheel', rot=(0, 0, a), bevel=0)
+        s.box(
+            "wheel spoke",
+            (x, y, z),
+            (2 * r - 0.1, 0.09, 0.09),
+            "survivorRed" if s.lod == 2 else "brass",
+            "valveWheel",
+            rot=(0, 0, a),
+            bevel=0,
+        )
 
 
-def _flange(s, x, y, z, axis, r=1.22, depth=.2, bolts=True):
-    s.cyl('flange', (x, y, z), r, depth, DARK, 'body', axis=axis, seg=pick(s, 20, 12, 8))
-    if bolts and s.lod == 0:
-        for i in range(12):
-            a = i * math.tau / 12
-            off = r - .1
-            if axis == 'X':
-                s.box('bolt', (x, y + off * math.cos(a), z + off * math.sin(a)), (depth + .08, .1, .1), 'brass', 'body', bevel=0)
-            else:
-                s.box('bolt', (x + off * math.cos(a), y, z + off * math.sin(a)), (.1, depth + .08, .1), 'brass', 'body', bevel=0)
+def _coupling(s, x, y, axis):
+    s.cyl("flange", (x, y, PIPE_Z), 1.22, 0.212, "navy", axis=axis, seg=pick(s, 20, 12, 8))
+    if s.lod < 2:
+        s.cyl("copper seal", (x * 0.946, y * 0.946, PIPE_Z), 1.085, 0.173, "brass", axis=axis, seg=8)
+    if not s.lod:
+        for i in range(8):
+            t = math.pi * i / 4
+            d = 1.124 * math.cos(t)
+            p = (x + (d if axis == "Y" else 0), y + (d if axis == "X" else 0), PIPE_Z + 1.124 * math.sin(t))
+            s.cyl("stud", p, 0.072, 0.288, "silver", axis=axis, seg=5)
 
 
-def _saddle(s, x, y, z=PIPE_Z, axis='X'):
-    s.box('support', (x, y, (z - PIPE_R + .1) / 2), (1.0, 1.9, z - PIPE_R + .1) if axis == 'X' else (1.9, 1.0, z - PIPE_R + .1), CONCRETE, 'body', bevel=.04)
-    s.cyl('clamp band', (x, y, z), PIPE_R + .08, .28, SAFETY, 'body', axis='X' if axis == 'X' else 'Y', seg=pick(s, 20, 12, 8))
-    s.box('footing', (x, y, .1), (2.2, 2.6, .2) if axis == 'X' else (2.6, 2.2, .2), STRUCT, 'body', bevel=0)
+def _cradle(s, x, y):
+    s.extrude_yz(
+        "concrete bed", [(-1.3, 0), (1.3, 0), (0.885, 1.83), (-0.885, 1.83)], x - 0.535, x + 0.535, "sidewalk"
+    )
+    if s.lod < 2:
+        s.cyl("rest", (x, y, PIPE_Z), 1.053, 0.52, "khakiSeam", axis="X", seg=12)
+        s.box("plinth", (x, y, 0.17), (1.328, 2.612, 0.34), "pantsDark", bevel=0)
 
 
 def kit_dispersal_pipe_straight(s):
-    s.owner('body')
-    s.ao_floor = .35
-    s.frustum('pipe', (-3.95, 0, PIPE_Z), (3.95, 0, PIPE_Z), PIPE_R, None, STEEL, 'body', seg=20)
-    for x in (-3.9, 3.9):
-        _flange(s, x, 0, PIPE_Z, 'X')
-    for x in (-2.0, 2.0):
-        _saddle(s, x, 0)
-    if s.lod < 2:
-        s.cyl('inspection collar', (0, 0, PIPE_Z), PIPE_R + .06, .5, STRUCT, 'body', axis='X', seg=pick(s, 20, 12, 8))
-        s.cyl('inspection hatch', (0, 0, PIPE_Z + PIPE_R + .08), .42, .16, DARK, 'body', seg=pick(s, 12, 10, 8))
+    s.owner("body")
+    s.ao_floor = 0.49
+    s.cyl("pressure hose", (0, 0, PIPE_Z), 0.96, 7.88, "poloLight", axis="X", seg=20)
+    for side in (-1, 1):
+        _coupling(s, side * 3.93, 0, "X")
+        _cradle(s, side * 2.15, 0)
+        if s.lod < 2:
+            s.cyl("cuff", (side * 0.28, 0, PIPE_Z), 1.052, 0.168, "navy", axis="X", seg=12)
+            s.rod("bypass", (side * 3.63, -0.69, 3.124), (0, -0.69, 3.124), 0.088, "brass", seg=6)
+            if not s.lod:
+                for i in range(3):
+                    s.cyl("rib", (side * (0.66 + i * 0.42), 0, PIPE_Z), 1.005, 0.09, "tealDark", axis="X", seg=16)
     fixed_physics(s)
-    s.collider('pipe', (8, 2.4, 2.4), (0, 0, PIPE_Z))
-    s.socket('portA', (-4, 0, PIPE_Z))
-    s.socket('portB', (4, 0, PIPE_Z))
-    s.socket('front', (4.2, 0, PIPE_Z))
+    s.collider("pipe", (8, 2.4, 2.4), (0, 0, PIPE_Z))
+    s.socket("portA", (-4, 0, PIPE_Z))
+    s.socket("portB", (4, 0, PIPE_Z))
+    s.socket("front", (4.2, 0, PIPE_Z))
 
 
 def kit_dispersal_pipe_elbow(s):
-    s.owner('body')
-    s.ao_floor = .35
-    steps = pick(s, 10, 6, 4)
-    c = (-3.0, 3.0)
-    pts = [(-3.95, 0, PIPE_Z), (-3, 0, PIPE_Z)]
-    for k in range(1, steps):
-        a = math.radians(-90 + 90 * k / steps)
-        pts.append((c[0] + 3 * math.cos(a), c[1] + 3 * math.sin(a), PIPE_Z))
-    pts += [(0, 3, PIPE_Z), (0, 3.95, PIPE_Z)]
-    sweep(s, 'elbow pipe', pts, PIPE_R, STEEL, 'body', seg=20)
-    _flange(s, -3.9, 0, PIPE_Z, 'X')
-    _flange(s, 0, 3.9, PIPE_Z, 'Y')
-    _saddle(s, -3.4, 0)
-    _saddle(s, 0, 3.4, axis='Y')
+    s.owner("body")
+    s.ao_floor = 0.52
+    radius = 2.43
+    steps = pick(s, 11, 5, 3)
+    pts = [(-3.98, 0, PIPE_Z)]
+    for i in range(steps + 1):
+        t = math.pi * i / (2 * steps)
+        pts.append((radius * (math.sin(t) - 1), radius * (1 - math.cos(t)), PIPE_Z))
+    pts.append((0, 3.98, PIPE_Z))
+    sweep(s, "enamel return", pts, 0.98, "poloLight", seg=18)
+    _coupling(s, -3.93, 0, "X")
+    _coupling(s, 0, 3.93, "Y")
+    _cradle(s, -3, 0)
+    with s.frame(yaw=math.pi / 2):
+        _cradle(s, 3, 0)
+    if not s.lod:
+        sweep(s, "feed", [(x, y, z + 0.962) for x, y, z in pts], 0.114, "brass", seg=8)
+        for i in (3, 6, 9):
+            s.rod("compression", pts[i], pts[i + 1], 1.082, "navySeam", seg=16)
     fixed_physics(s)
-    s.collider('stub a', (2.0, 2.4, 2.4), (-3.2, 0, PIPE_Z))
-    s.collider('stub b', (2.4, 2.0, 2.4), (0, 3.2, PIPE_Z))
-    s.collider('arc', (3.2, 3.2, 2.4), (-1.5, 1.5, PIPE_Z))
-    s.socket('portA', (-4, 0, PIPE_Z))
-    s.socket('portB', (0, 4, PIPE_Z))
-    s.socket('front', (1.5, 1.5, PIPE_Z))
+    s.collider("stub a", (2.0, 2.4, 2.4), (-3.2, 0, PIPE_Z))
+    s.collider("stub b", (2.4, 2.0, 2.4), (0, 3.2, PIPE_Z))
+    s.collider("arc", (3.2, 3.2, 2.4), (-1.5, 1.5, PIPE_Z))
+    s.socket("portA", (-4, 0, PIPE_Z))
+    s.socket("portB", (0, 4, PIPE_Z))
+    s.socket("front", (1.5, 1.5, PIPE_Z))
 
 
 def kit_dispersal_pipe_tee(s):
-    s.owner('body')
-    s.ao_floor = .35
-    s.frustum('run', (-3.95, 0, PIPE_Z), (3.95, 0, PIPE_Z), PIPE_R, None, STEEL, 'body', seg=20)
-    s.frustum('branch', (0, 0, PIPE_Z), (0, 3.95, PIPE_Z), .85, None, STEEL, 'body', seg=20)
-    for x in (-3.9, 3.9):
-        _flange(s, x, 0, PIPE_Z, 'X')
-    _flange(s, 0, 3.9, PIPE_Z, 'Y', r=1.05)
-    _saddle(s, -2.4, 0)
-    _saddle(s, 2.4, 0)
+    s.owner("body")
+    s.ao_floor = 0.52
+    s.cyl("supply", (0, 0, PIPE_Z), 0.96, 7.9, "poloLight", axis="X", seg=20)
+    s.cyl("return", (0, 2, PIPE_Z), 0.905, 3.9, "poloLight", axis="Y", seg=20)
+    for side in (-1, 1):
+        _coupling(s, side * 3.93, 0, "X")
+        _cradle(s, side * 2.41, 0)
+    _coupling(s, 0, 3.93, "Y")
+    s.cyl("pin", (0, 2.2, 3.76), 0.139, 1.16, "silver", seg=8)
     if s.lod < 2:
-        s.cyl('junction collar', (0, 0, PIPE_Z), PIPE_R + .12, .6, STRUCT, 'body', axis='X', seg=pick(s, 20, 12, 8))
-        s.cyl('valve body', (0, 2.2, PIPE_Z), .95, .5, STRUCT, 'body', axis='Y', seg=pick(s, 16, 10, 8))
-    s.cyl('valve stem', (0, 2.2, PIPE_Z + 1.2), .12, 1.4, DARK, 'body', seg=8)
+        s.cyl("apron", (0, 2.2, 2.4), 1.061, 0.84, "navy", axis="Y")
+        s.cyl("reducer", (0, 2.2, 3.5), 0.44, 0.43, "brass", seg=12, r2=0.235)
     valve_wheel(s, 0, 2.2, PIPE_Z + 1.95)
     fixed_physics(s)
-    s.collider('run', (8, 2.4, 2.4), (0, 0, PIPE_Z))
-    s.collider('branch', (2.0, 4, 2.4), (0, 2, PIPE_Z))
-    s.socket('portA', (-4, 0, PIPE_Z))
-    s.socket('portB', (4, 0, PIPE_Z))
-    s.socket('portC', (0, 4, PIPE_Z))
-    s.socket('valveAxis', (0, 2.2, PIPE_Z + 1.95), 'valveWheel')
-    s.socket('front', (4.2, 0, PIPE_Z))
+    s.collider("run", (8, 2.4, 2.4), (0, 0, PIPE_Z))
+    s.collider("branch", (2.0, 4, 2.4), (0, 2, PIPE_Z))
+    s.socket("portA", (-4, 0, PIPE_Z))
+    s.socket("portB", (4, 0, PIPE_Z))
+    s.socket("portC", (0, 4, PIPE_Z))
+    s.socket("valveAxis", (0, 2.2, PIPE_Z + 1.95), "valveWheel")
+    s.socket("front", (4.2, 0, PIPE_Z))
 
 
 FAN_Z, FAN_R = 5.2, 4.2
 
 
+def _impeller(s, owner, centre, radius):
+    count = 12 if owner == "fanRotor" else pick(s, 12, 10, 8)
+    # Start the far blades just under the bearing rim. Deeper roots overlap
+    # their neighbours when all twelve vanes share the same plane.
+    inset = .033 if owner == "fanRotor" and s.lod == 2 else 0
+    # Give the simplified rotor a shallow pitch so adjacent vanes remain distinct.
+    pitch = math.radians(9) if inset else 0
+    axial = Vector((1, 0, 0))
+    s.cyl("bearing", centre, radius * 0.285, radius * 0.324, "navySeam", owner, axis="X", seg=20)
+    for k in range(count):
+        a = k * math.tau / count
+        u = Vector((0, math.cos(a), math.sin(a)))
+        v = Vector((0, -math.sin(a), math.cos(a)))
+        blade = Vector(centre) + u * (radius * (0.593 + inset))
+        obox(
+            s,
+            "vane",
+            blade,
+            [axial * math.cos(pitch) - v * math.sin(pitch), u, v * math.cos(pitch) + axial * math.sin(pitch)],
+            (radius * 0.055, radius * (0.389 - inset), radius * 0.107),
+            "denimLight" if k % 2 else "poloLight",
+            owner,
+        )
+        if s.lod < 2:
+            obox(
+                s,
+                "tip",
+                blade + u * (radius * 0.364),
+                [(1, 0, 0), u, v],
+                (radius * 0.061, radius * 0.041, radius * 0.112),
+                "brass",
+                owner,
+            )
+
+
 def kit_dispersal_fan_housing(s):
-    L = s.lod
-    s.owner('body')
-    s.owner('fanRotor', (0, 0, FAN_Z))
-    s.ao_floor = .35
-    s.box('plinth', (0, 0, .55), (6.2, 9.4, 1.1), CONCRETE, 'body', bevel=.06)
-    s.box('plinth step', (0, 0, .15), (7.2, 10.2, .3), STRUCT, 'body', bevel=0)
-    # duct shell and flanges
-    ring_x(s, 'duct shell', -1.2, 1.2, 3.85, FAN_R, STEEL, 'body', center=(0, FAN_Z), seg=32)
-    for x in (-1.15, 1.15):
-        ring_x(s, 'duct flange', x - .15, x + .15, 3.80, FAN_R + .35, DARK, 'body', center=(0, FAN_Z), seg=32)
-    ring_x(s, 'safety band', -.35, .35, FAN_R - .02, FAN_R + .12, SAFETY, 'body', center=(0, FAN_Z), seg=32)
-    if L == 0:
-        for k in range(24):
-            a = k * math.tau / 24
-            for x in (-1.15, 1.15):
-                s.box('flange bolt', (x, (FAN_R + .2) * math.cos(a), FAN_Z + (FAN_R + .2) * math.sin(a)), (.4, .16, .16), 'brass', 'body',
-                      rot=(a, 0, 0), bevel=0)
-    # cradle feet bolting the ring to the plinth
-    for sy in (-1, 1):
-        s.box('cradle', (0, sy * 3.0, 1.9), (2.4, .7, 1.6), STRUCT, 'body', rot=(sy * -.35, 0, 0), bevel=.03)
-    # motor nacelle on stator vanes, behind the rotor
-    s.cyl('motor nacelle', (-1.3, 0, FAN_Z), .85, 1.3, STRUCT, 'body', axis='X', seg=pick(s, 16, 10, 8))
-    nv = pick(s, 6, 4, 3)
-    for k in range(nv):
-        a = k * math.tau / nv + .3
-        r = Vector((0, math.cos(a), math.sin(a)))
-        t = Vector((0, -math.sin(a), math.cos(a)))
-        obox(s, 'stator vane', (-.9, 2.3 * r.y, FAN_Z + 2.3 * r.z), ((1, 0, 0), t, r), (.3, .08, 1.5), STRUCT)
-    # guard grille on the front face: concentric rings and spokes
-    for rr in (1.6, 2.8):
-        ring_x(s, 'guard ring', 1.32, 1.42, rr - .06, rr + .06, DARK, 'body', center=(0, FAN_Z), seg=24)
-    ns = 8
-    for k in range(ns):
-        a = k * math.tau / ns
-        r = Vector((0, math.cos(a), math.sin(a)))
-        t = Vector((0, -math.sin(a), math.cos(a)))
-        obox(s, 'guard spoke', (1.36, 2.4 * r.y, FAN_Z + 2.4 * r.z), ((1, 0, 0), t, r), (.04, .06, 1.9), DARK)
-    # rotor: hub, nose cone and pitched blades (spins about X)
-    s.cyl('rotor hub', (0, 0, FAN_Z), .72, .9, DARK, 'fanRotor', axis='X', seg=pick(s, 16, 10, 8))
-    s.frustum('rotor nose', (.45, 0, FAN_Z), (1.0, 0, FAN_Z), .72, .12, 'oliveSeam', 'fanRotor', seg=pick(s, 16, 10, 8))
-    nb = 8
-    pitch = math.radians(28)
-    for k in range(nb):
-        a = k * math.tau / nb
-        r = Vector((0, math.cos(a), math.sin(a)))
-        t = Vector((0, -math.sin(a), math.cos(a)))
-        x = Vector((1, 0, 0))
-        chord = t * math.cos(pitch) + x * math.sin(pitch)
-        thick = -t * math.sin(pitch) + x * math.cos(pitch)
-        obox(s, 'rotor blade', (0, 2.25 * r.y, FAN_Z + 2.25 * r.z), (chord, r, thick), (.55, 1.5, .07), 'orange' if k % 2 == 0 else 'brass', 'fanRotor')
+    s.owner("body")
+    s.owner("fanRotor", (0, 0, FAN_Z))
+    s.ao_floor = 0.54
+    s.box("raft", (0, 0, 0.332), (7.2, 10.2, 0.664), "denimLight", bevel=0.135 if s.lod < 2 else 0)
+    for side in (-1, 1):
+        y = side * 3.48
+        s.extrude_xz(
+            "flared bearing",
+            [(-2.532, 0.634), (2.532, 0.634), (0.792, 4.522), (-0.792, 4.522)],
+            y - 0.57,
+            y + 0.57,
+            "poloDark",
+        )
+        s.box("foot", (0, y, 0.789), (5.64, 1.66, 0.35), "navySeam", bevel=0)
+    ring_x(s, "intake barrel", -1.36, 1.36, 3.713, FAN_R, "poloLight", center=(0, FAN_Z), seg=32)
+    for sign in (-1, 1):
+        x = 1.42 * sign
+        ring_x(s, "rolled rim", x - 0.212, x + 0.212, 3.644, 4.55, "shirt", center=(0, FAN_Z), seg=32)
+        if s.lod < 2:
+            ring_x(s, "reveal", x - 0.227, x + 0.227, 3.805, 4.352, "poloDark", center=(0, FAN_Z), seg=32)
+            for k in range(12):
+                t = math.pi * k / 6
+                with s.frame((x + sign * 0.262, 4.044 * math.cos(t), FAN_Z + 4.044 * math.sin(t))):
+                    s.box("stud", (0, 0, 0), (0.142, 0.23, 0.23), "brass", rot=(t, 0, 0), bevel=0)
+    if not s.lod:
+        for k in range(12):
+            t = math.pi * k / 6
+            s.box(
+                "fin",
+                (0, 4.225 * math.cos(t), FAN_Z + 4.225 * math.sin(t)),
+                (2.42, 0.206, 0.266),
+                "navy",
+                rot=(t, 0, 0),
+                bevel=0.052,
+            )
+    _impeller(s, "fanRotor", (0, 0, FAN_Z), 3.58)
+    s.cyl("nose", (1.069, 0, FAN_Z), 0.866, 1.06, "schoolBusYellow", "fanRotor", axis="X", r2=0.421, seg=20)
     fixed_physics(s, 2.0)
-    s.collider('plinth', (7.2, 10.2, 1.1), (0, 0, .55))
-    s.collider('duct', (3.0, 9.0, 8.8), (0, 0, FAN_Z))
-    s.socket('portIntake', (-1.8, 0, FAN_Z))
-    s.socket('portExhaust', (1.6, 0, FAN_Z))
-    s.socket('front', (4.0, 0, FAN_Z))
-    s.socket('rotorAxis', (0, 0, FAN_Z), 'fanRotor')
+    s.collider("plinth", (7.2, 10.2, 1.1), (0, 0, 0.55))
+    s.collider("duct", (3.0, 9.0, 8.8), (0, 0, FAN_Z))
+    s.socket("portIntake", (-1.8, 0, FAN_Z))
+    s.socket("portExhaust", (1.6, 0, FAN_Z))
+    s.socket("front", (4.0, 0, FAN_Z))
+    s.socket("rotorAxis", (0, 0, FAN_Z), "fanRotor")
 
 
 def kit_dispersal_turbine_hall(s):
-    L = s.lod
-    s.owner('body')
-    s.ao_floor = .40
-    s.box('slab', (0, -.5, .2), (16.8, 12.2, .4), CONCRETE, 'body', bevel=0)
-    # hall block: y from -2 to 5
-    s.box('hall base', (0, 1.5, 1.2), (16.2, 7.2, 1.6), STRUCT, 'body', bevel=.03)
-    s.box('hall walls', (0, 1.5, 3.7), (16.0, 7.0, 4.6), 'khaki', 'body', bevel=.03)
-    s.box('hall cornice', (0, 1.5, 6.15), (16.5, 7.5, .35), 'khakiSeam', 'body', bevel=0)
-    s.box('hall roof', (0, 1.5, 6.5), (15.4, 6.6, .5), 'asphalt', 'body', bevel=0)
-    s.box('monitor roof', (0, 1.5, 7.9), (12.4, 3.2, 2.3), 'khakiLight', 'body', bevel=.02)
-    s.box('monitor cap', (0, 1.5, 9.15), (12.8, 3.6, .3), 'asphalt', 'body', bevel=0)
-    for sy in (-1, 1):
-        s.box('monitor louvre', (0, 1.5 + sy * 1.62, 7.9), (11.0, .06, 1.2), 'tealLight', 'body', bevel=0, emissive=True)
-    npil = pick(s, 5, 3, 2)
-    for i in range(npil):
-        x = -7.4 + i * 14.8 / max(1, npil - 1)
-        for sy in (-1, 1):
-            s.box('pilaster', (x, 1.5 + sy * 3.62, 3.7), (.7, .35, 4.8), STRUCT, 'body', bevel=0)
-    # end wall: big roller door, framed in hazard yellow
-    s.box('door frame', (8.05, 1.5, 2.6), (.12, 5.8, 4.4), SAFETY, 'body', bevel=0)
-    s.box('roller door', (8.12, 1.5, 2.45), (.10, 5.0, 4.1), DARK, 'body', bevel=0)
-    if L < 2:
-        for z in (1.0, 1.9, 2.8, 3.7):
-            s.box('door rib', (8.2, 1.5, z), (.06, 5.0, .12), STRUCT, 'body', bevel=0)
-    for sx in (-4.5, -1.5, 1.5, 4.5):
-        s.box('slit window', (sx, 5.02, 4.4), (1.8, .06, .9), 'windowGlow', 'body', bevel=0, emissive=True)
-    # exposed turbine train along the south wall
-    for x0 in (-5.2, -2.9, 0.9, 3.2):
-        s.box('cradle block', (x0, -3.9, .9), (1.6, 3.0, 1.0), CONCRETE, 'body', bevel=.03)
-    # casing is open mid-train: two bladed stages on the shaft turn in the gap (`turbineRotor`)
-    s.owner('turbineRotor', (-1.0, -3.9, 2.6))
-    s.cyl('turbine casing in', (-4.1, -3.9, 2.6), 1.7, 3.8, STEEL, 'body', axis='X', seg=pick(s, 20, 12, 8))
-    s.cyl('turbine casing out', (2.1, -3.9, 2.6), 1.7, 3.8, STEEL, 'body', axis='X', seg=pick(s, 20, 12, 8))
-    for x in (-5.0, -3.2, -2.2, 0.2, 1.6, 3.2):
-        s.cyl('casing flange', (x, -3.9, 2.6), 1.88, .22, DARK, 'body', axis='X', seg=pick(s, 20, 12, 8))
-    s.box('steam chest', (-1.0, -3.9, 4.15), (2.4, 3.0, .3), STRUCT, 'body', bevel=.03)
-    s.cyl('rotor shaft', (-1.0, -3.9, 2.6), .38, 2.6, 'brass', 'turbineRotor', axis='X', seg=pick(s, 12, 8, 6))
-    for k, x in enumerate(((-1.7, -1.0, -0.3), (-1.4, -0.6), (-1.0,))[s.lod]):
-        s.cyl('rotor disc', (x, -3.9, 2.6), .9, .14, 'brass', 'turbineRotor', axis='X', seg=pick(s, 20, 12, 8))
-        nb = pick(s, 16, 12, 8)
-        for b in range(nb):
-            a = b * math.tau / nb + k * .2
-            r = Vector((0, math.cos(a), math.sin(a)))
-            tt = Vector((0, -math.sin(a), math.cos(a)))
-            xx = Vector((1, 0, 0))
-            pitch = math.radians(25)
-            chord = tt * math.cos(pitch) + xx * math.sin(pitch)
-            thick = -tt * math.sin(pitch) + xx * math.cos(pitch)
-            obox(s, 'rotor blade', (x, -3.9 + 1.05 * r.y, 2.6 + 1.05 * r.z), (chord, r, thick), (.16, .28, .035), 'orange' if b % 2 == 0 else 'brass', 'turbineRotor')
-    s.cyl('generator', (6.0, -3.9, 2.6), 2.05, 3.2, 'oliveLight', 'body', axis='X', seg=pick(s, 20, 12, 8))
-    s.cyl('generator band', (6.0, -3.9, 2.6), 2.1, .3, SAFETY, 'body', axis='X', seg=pick(s, 20, 12, 8))
-    s.frustum('exhaust nozzle', (-6.0, -3.9, 2.6), (-7.0, -3.9, 2.6), 1.7, 1.2, STRUCT, 'body', seg=pick(s, 16, 10, 8))
-    # steam line into the hall wall and roof stacks
-    s.frustum('steam riser', (-1.0, -3.9, 4.1), (-1.0, -3.9, 5.0), .5, None, STEEL, 'body', seg=pick(s, 12, 8, 8))
-    s.frustum('steam crossover', (-1.0, -3.9, 5.0), (-1.0, -1.8, 5.0), .5, None, STEEL, 'body', seg=pick(s, 12, 8, 8))
-    for x in (-5.0, 5.0):
-        s.frustum('stack', (x, 4.0, 6.7), (x, 4.0, 11.0), .85, .7, STEEL, 'body', seg=pick(s, 16, 10, 8))
-        s.cyl('stack band', (x, 4.0, 10.2), .78, .35, SAFETY, 'body', seg=pick(s, 16, 10, 8))
-        s.frustum('stack cap', (x, 4.0, 11.0), (x, 4.0, 11.5), .8, .45, DARK, 'body', seg=pick(s, 16, 10, 8))
+    s.owner("body")
+    s.owner("turbineRotor", (-1, -3.9, 2.6))
+    s.ao_floor = 0.56
+    s.box("raft", (0, 0.05, 0.255), (16.8, 12.2, 0.51), "denimLight", bevel=0.107 if s.lod < 2 else 0)
+    s.extrude_yz(
+        "vault",
+        [(-2.014, 0.505), (5.326, 0.505), (5.326, 7.613), (0.6, 9.247), (-2.014, 7.635)],
+        -8.1,
+        8.1,
+        "poloDark",
+    )
+    for y, z, angle, d in ((-0.717, 8.49, 0.553, 3.443), (3, 8.49, -0.336, 5.488)):
+        s.box("zinc roof", (0, y, z), (16.64, d, 0.281), "denim", rot=(angle, 0, 0), bevel=0)
+        if s.lod < 2:
+            for i in range(-4, 5):
+                s.box("seam", (i * 1.965, y, z + 0.145), (0.086, d, 0.136), "silver", rot=(angle, 0, 0), bevel=0)
+    for x in (-5.85, -1.7, 2.45):
+        s.box("light well", (x, 2.162, 8.956), (3.345, 1.665, 0.257), "navySeam", rot=(-0.336, 0, 0), bevel=0)
+        s.box("clerestory", (x, 2.17, 9.071), (2.905, 1.332, 0.218), "poloLight", rot=(-0.336, 0, 0), bevel=0)
+    for y in (-2.09, 5.356):
+        for k in range(6):
+            x = 2.719 * (k - 2.5)
+            s.box("recess", (x, y, 5.867), (2.509, 0.174, 1.892), "navySeam", bevel=0)
+            s.box("glass", (x, y, 5.867), (2.235, 0.237, 1.624), "tealLight", bevel=0)
+            if not s.lod:
+                for d in (-0.39, 0.39):
+                    s.box("mullion", (x + d, y, 5.867), (0.066, 0.293, 1.704), "bone", bevel=0)
+                s.box("pier", (x - 1.281, y, 4.045), (0.228, 0.352, 7.033), "silver", bevel=0.047)
+    s.box("shutter", (8.157, 1.5, 2.77), (0.23, 4.134, 4.535), "denimLight", bevel=0)
+    if s.lod < 2:
+        for i in range(10):
+            s.box("slat", (8.278, 1.5, 0.75 + i * 0.429), (0.094, 4.01, 0.058), "pantsCargo", bevel=0)
+    s.cyl("stack", (6.504, 3.54, 9.372), 0.743, 3.822, "survivorRed", r2=0.58, seg=16)
+    s.cyl("cap", (6.504, 3.54, 11.233), 0.861, 0.534, "silver", seg=16)
+    s.cyl("flue", (6.504, 3.54, 11.491), 0.614, 0.082, "navySeam")
+    for x in (-4.886, 4.142):
+        s.cyl("compressor", (x, -3.9, 2.6), 2.012, 6.873, "silver", axis="X", seg=20)
+        for dx in (-2.817, 2.817):
+            s.cyl("clamp", (x + dx, -3.9, 2.6), 2.145, 0.304, "brass", axis="X", seg=16)
+        if not s.lod:
+            for i in range(9):
+                s.cyl("cooler", (x + (i - 4) * 0.437, -3.9, 2.6), 2.075, 0.136, "denimLight", axis="X", seg=16)
+    _impeller(s, "turbineRotor", (-1, -3.9, 2.6), 2.057)
     fixed_physics(s, 3.0)
-    s.collider('hall', (16.2, 7.2, 6.4), (0, 1.5, 3.2))
-    s.collider('turbine', (16.0, 4.2, 4.8), (0, -3.9, 2.6))
-    s.socket('door', (8.4, 1.5, 0))
-    s.socket('steamPort', (-7.0, -3.9, 2.6))
-    s.socket('rotorAxis', (-1.0, -3.9, 2.6), 'turbineRotor')
-    s.socket('front', (9.0, 1.5, 1.0))
+    s.collider("hall", (16.2, 7.2, 6.4), (0, 1.5, 3.2))
+    s.collider("turbine", (16.0, 4.2, 4.8), (0, -3.9, 2.6))
+    s.socket("door", (8.4, 1.5, 0))
+    s.socket("steamPort", (-7.0, -3.9, 2.6))
+    s.socket("rotorAxis", (-1.0, -3.9, 2.6), "turbineRotor")
+    s.socket("front", (9.0, 1.5, 1.0))
 
 
 def kit_dispersal_tank_sphere(s):
-    L = s.lod
-    s.owner('body')
-    s.ao_floor = .35
-    zc, R = 7.6, 3.6
-    sphere(s, 'sphere shell', (0, 0, zc), R, STEEL, 'body', seg=22)
-    s.cyl('equator band', (0, 0, zc), R + .08, .35, SAFETY, 'body', seg=pick(s, 22, 14, 8))
-    nl = 8
-    for k in range(nl):
-        a = k * math.tau / nl + math.pi / 8
-        top = Vector(((R - .2) * math.cos(a), (R - .2) * math.sin(a), zc))
-        foot = Vector((4.05 * math.cos(a), 4.05 * math.sin(a), .0))
-        s.rod('leg', foot + Vector((0, 0, .25)), top, .26, STRUCT, 'body', seg=pick(s, 8, 6, 6))
-        s.box('footing', (foot.x, foot.y, .15), (1.0, 1.0, .3), CONCRETE, 'body', rot=(0, 0, a), bevel=0)
-    if L == 0:
-        for k in range(nl):
-            a0, a1 = k * math.tau / nl + math.pi / 8, (k + 1) * math.tau / nl + math.pi / 8
-            p0 = Vector((3.2 * math.cos(a0), 3.2 * math.sin(a0), 2.0))
-            p1 = Vector((2.8 * math.cos(a1), 2.8 * math.sin(a1), 5.8))
-            s.rod('leg brace', p0, p1, .07, DARK, 'body', seg=5)
-    # top nozzle, relief valve and a ladder up the +X leg
-    s.frustum('top nozzle', (0, 0, zc + R - .3), (0, 0, zc + R + .6), .55, None, STRUCT, 'body', seg=pick(s, 12, 8, 6))
-    s.cyl('top flange', (0, 0, zc + R + .6), .72, .16, DARK, 'body', seg=pick(s, 14, 10, 8))
-    if L < 2:
-        s.rod('relief pipe', (1.6, 0, zc + R - .6), (1.6, 0, zc + R + 1.6), .2, SAFETY, 'body', seg=8)
-        for sy in (-.22, .22):
-            s.rod('ladder rail', (4.4, sy, .3), (3.8, sy, zc + .5), .035, DARK, 'body', seg=5)
-    if L == 0:
-        for i in range(18):
-            t = i / 17
-            s.box('ladder rung', (4.4 - 0.6 * t, 0, .3 + t * (zc + .2)), (.05, .5, .05), DARK, 'body', bevel=0)
-    # outlet line from the bottom pole to a ground port
-    s.frustum('drain pipe', (0, 0, zc - R + .2), (0, 0, .9), .42, None, STEEL, 'body', seg=pick(s, 12, 8, 6))
-    s.frustum('outlet pipe', (0, 0, .9), (6.0, 0, .9), .42, None, STEEL, 'body', seg=pick(s, 12, 8, 6))
-    s.cyl('outlet flange', (6.0, 0, .9), .6, .16, DARK, 'body', axis='X', seg=pick(s, 12, 8, 6))
-    s.cyl('drain valve', (3.0, 0, 1.1), .6, .5, STRUCT, 'body', axis='Z', seg=pick(s, 12, 8, 6))
+    s.owner("body")
+    s.ao_floor = 0.52
+    zc = 7.6
+    sphere(s, "porcelain reservoir", (0, 0, zc), 3.6, "shirt", seg=24)
+    s.cyl("broad belt", (0, 0, zc), 3.687, 0.87, "poloDark", seg=24)
+    s.cyl("cap", (0, 0, 11.548), 0.716, 1.237, "denimLight", seg=16)
+    s.cyl("beacon", (0, 0, 12.407), 0.347, 0.612, "brass", r2=0.288, seg=12)
+    s.cyl("slab", (0, 0, 0.236), 4.381, 0.472, "silver", seg=24)
+    s.cyl("neck", (0, 0, 2.38), 1.108, 3.985, "polo", seg=16, r2=1.834)
+    s.cyl("outlet", (3, 0, 0.91), 0.472, 6.044, "navy", axis="X", seg=16)
+    s.cyl("collar", (5.816, 0, 0.91), 0.65, 0.43, "brass", axis="X", seg=12)
+    for i in range(8):
+        with s.frame(yaw=math.pi * (i + 0.5) / 4):
+            s.box(
+                "leg",
+                (3.696, 0, 3.59),
+                (0.526, 0.411, 6.518),
+                "tealDark",
+                rot=(0, -0.106, 0),
+                bevel=0.047 if not s.lod else 0,
+            )
+            if s.lod < 2:
+                s.rod("brace", (3.817, 0, 1.613), (2.414, 2.414, 5.746), 0.103, "denimLight")
+                s.box("ankle", (3.911, 0, 0.733), (0.668, 0.714, 0.546), "navySeam", bevel=0)
+                s.box("pad", (3.642, 0, 7.601), (0.174, 0.911, 0.416), "brass", bevel=0)
+            if not s.lod:
+                s.rod("lightning strip", (1, 0, 11.087), (3.274, 0, 9.247), 0.094, "silver")
+                s.rod("lower strip", (3.274, 0, 9.247), (3.652, 0, 7.593), 0.087, "silver")
     fixed_physics(s, 4.0)
-    s.collider('legs', (8.4, 8.4, 4.4), (0, 0, 2.2))
-    s.collider('sphere', (7.2, 7.2, 7.2), (0, 0, zc))
-    s.socket('portOutlet', (6.0, 0, .9))
-    s.socket('front', (6.5, 0, .9))
+    s.collider("legs", (8.4, 8.4, 4.4), (0, 0, 2.2))
+    s.collider("sphere", (7.2, 7.2, 7.2), (0, 0, zc))
+    s.socket("portOutlet", (6.0, 0, 0.9))
+    s.socket("front", (6.5, 0, 0.9))
 
 
 def kit_dispersal_tank_bullet(s):
-    L = s.lod
-    s.owner('body')
-    s.ao_floor = .35
-    zc = 3.7
-    for sy in (-3.0, 3.0):
-        vessel_x(s, 'vessel', -5.0, 5.0, 2.2, sy, zc, 1.1, STEEL, 'body', seg=20)
-        for x in (-2.8, 2.8):
-            s.box('saddle', (x, sy, 1.6), (1.2, 3.6, 3.2), CONCRETE, 'body', bevel=.03)
-        s.cyl('manway', (0, sy, zc + 2.25), .6, .35, DARK, 'body', seg=pick(s, 12, 8, 6))
-        s.cyl('hazard ring', (0, sy, zc), 2.28, .3, SAFETY, 'body', axis='X', seg=pick(s, 20, 12, 8))
-        if L < 2:
-            for x in (-1.6, 1.6):
-                s.cyl('hoop', (x, sy, zc), 2.24, .16, DARK, 'body', axis='X', seg=pick(s, 20, 12, 8))
-    s.box('footing', (0, 0, .15), (11.5, 10.6, .3), STRUCT, 'body', bevel=0)
-    # catwalk bridging both vessels
-    s.box('catwalk', (0, 0, 6.2), (10.0, 2.4, .2), 'oliveLight', 'body', bevel=0)
-    for sx in (-4.4, 4.4):
-        s.box('catwalk leg', (sx, 0, 3.1), (.35, .35, 6.1), STRUCT, 'body', bevel=0)
-    railing(s, (-5, -1.2, 6.3), (5, -1.2, 6.3), 1.0, SAFETY, 'body', 2.5)
-    railing(s, (-5, 1.2, 6.3), (5, 1.2, 6.3), 1.0, SAFETY, 'body', 2.5)
-    # manifold pipe linking both vessels at the +X end
-    s.frustum('manifold', (4.2, -3.0, 1.2), (4.2, 3.0, 1.2), .4, None, STEEL, 'body', seg=pick(s, 12, 8, 6))
-    s.frustum('outlet', (4.2, 0, 1.2), (6.0, 0, 1.2), .45, None, STEEL, 'body', seg=pick(s, 12, 8, 6))
-    s.cyl('outlet flange', (6.0, 0, 1.2), .62, .16, DARK, 'body', axis='X', seg=pick(s, 12, 8, 6))
-    for sy in (-3.0, 3.0):
-        s.frustum('riser', (4.2, sy, 1.2), (4.2, sy, 2.0), .3, None, STEEL, 'body', seg=pick(s, 10, 8, 6))
+    s.owner("body")
+    s.ao_floor = 0.52
+    s.box("slab", (-0.261, 0, 0.224), (11.077, 10.6, 0.448), "silver", bevel=0.099 if not s.lod else 0)
+    for y in (-3, 3):
+        vessel_x(s, "pressure hull", -5.44, 5.23, 2.074, y, 3.482, 1.333, "shirt" if y < 0 else "poloLight")
+        for x in (-2.835, 2.835):
+            s.cyl("binding", (x, y, 3.482), 2.166, 0.344, "navy", axis="X", seg=16)
+            s.box("plinth", (x, y, 1.106), (0.953, 3.148, 1.424), "denimLight", bevel=0)
+            if s.lod < 2:
+                s.cyl("lock", (x + 0.125, y, 3.482), 2.212, 0.139, "brass", axis="X", seg=16)
+                s.box("bed", (x, y, 0.655), (1.389, 3.92, 0.441), "pantsCargo", bevel=0)
+        s.cyl("gauge", (0, y, 5.965), 0.582, 1.618, "tealDark", seg=16)
+        s.cyl("vent", (0, y, 6.966), 0.773, 0.637, "brass", r2=0.363, seg=12)
+        if not s.lod:
+            for i in range(12):
+                t = math.pi * i / 6
+                s.rod(
+                    "stud",
+                    (0.266 * math.cos(t), y + 0.266 * math.sin(t), 7.254),
+                    (0.266 * math.cos(t), y + 0.266 * math.sin(t), 7.336),
+                    0.052,
+                    "navy",
+                    seg=5,
+                )
+    s.cyl("union", (3, 0, 1.224), 0.526, 6.064, "polo", axis="X", seg=12)
+    if s.lod < 2:
+        s.cyl("cross feed", (0, 0, 1.224), 0.296, 6, "brass", axis="Y", seg=12)
     fixed_physics(s, 3.0)
-    s.collider('left', (10.4, 4.6, 5.8), (0, -3.0, 2.9))
-    s.collider('right', (10.4, 4.6, 5.8), (0, 3.0, 2.9))
-    s.socket('portOutlet', (6.0, 0, 1.2))
-    s.socket('front', (6.5, 0, 1.2))
+    s.collider("left", (10.4, 4.6, 5.8), (0, -3.0, 2.9))
+    s.collider("right", (10.4, 4.6, 5.8), (0, 3.0, 2.9))
+    s.socket("portOutlet", (6.0, 0, 1.2))
+    s.socket("front", (6.5, 0, 1.2))
 
 
 def kit_dispersal_filtration_tower(s):
-    L = s.lod
-    s.owner('body')
-    s.ao_floor = .35
-    s.frustum('plinth', (0, 0, 0), (0, 0, .8), 4.3, 4.0, CONCRETE, 'body', seg=pick(s, 12, 10, 8))
-    stages = [(.8, 6.6, 3.0, STEEL), (6.6, 12.0, 2.7, 'oliveLight'), (12.0, 16.0, 2.35, STEEL)]
-    for z0, z1, r, tok in stages:
-        s.frustum('stage', (0, 0, z0), (0, 0, z1), r, None, tok, 'body', seg=pick(s, 24, 14, 8))
-    s.frustum('top cone', (0, 0, 16.0), (0, 0, 16.9), 2.35, .9, STRUCT, 'body', seg=pick(s, 24, 14, 8))
-    s.frustum('vent stack', (0, 0, 16.9), (0, 0, 17.8), .5, None, DARK, 'body', seg=pick(s, 12, 8, 6))
-    for z, r in ((6.6, 3.1), (12.0, 2.8), (3.6, 3.06)):
-        s.cyl('stage band', (0, 0, z), r + .08, .45, SAFETY, 'body', seg=pick(s, 24, 14, 8))
-    # catwalk rings with railings
-    for z, r in ((6.7, 3.9), (12.1, 3.5)):
-        s.frustum('catwalk deck', (0, 0, z), (0, 0, z + .14), r, None, STRUCT, 'body', seg=pick(s, 24, 14, 8))
-        if L < 2:
-            n = pick(s, 16, 8, 8)
-            for i in range(n):
-                a = i * math.tau / n
-                s.box('rail post', ((r - .1) * math.cos(a), (r - .1) * math.sin(a), z + .62), (.09, .09, 1.0), SAFETY, 'body', bevel=0)
-    # glowing status slits on the middle stage
-    for k in range(4):
-        a = math.radians(-60 + k * 40)
-        s.box('status slit', (2.7 * math.cos(a), 2.7 * math.sin(a), 9.2), (.12, .35, 2.4), 'tealLight', 'body', rot=(0, 0, a), bevel=0, emissive=True)
-    # side duct (port) and vertical riser pipe on the -X side
-    s.frustum('side duct', (2.8, 0, 3.0), (7.5, 0, 3.0), 1.0, None, STEEL, 'body', seg=pick(s, 16, 10, 8))
-    s.cyl('duct flange', (7.5, 0, 3.0), 1.22, .2, DARK, 'body', axis='X', seg=pick(s, 16, 10, 8))
-    s.cyl('duct support', (5.5, 0, 1.2), .6, 2.4, CONCRETE, 'body', seg=pick(s, 10, 8, 6))
-    s.frustum('riser pipe', (-3.5, 0, .9), (-3.5, 0, 14.5), .45, None, STEEL, 'body', seg=pick(s, 14, 8, 6))
-    s.frustum('riser elbow', (-3.5, 0, 14.5), (-2.2, 0, 14.5), .45, None, STEEL, 'body', seg=pick(s, 14, 8, 6))
-    if L < 2:
-        for z in (3.0, 7.5, 11.5):
-            s.box('riser bracket', (-3.1, 0, z), (.9, .25, .2), DARK, 'body', bevel=0)
-    # access ladder
-    if L < 2:
-        for sx in (-.28, .28):
-            s.rod('ladder rail', (sx, -3.4, .8), (sx, -3.4, 12.0), .03, DARK, 'body', seg=5)
-    if L == 0:
-        for i in range(30):
-            s.box('ladder rung', (0, -3.4, 1.0 + i * .37), (.5, .05, .05), DARK, 'body', bevel=0)
+    s.owner("body")
+    s.ao_floor = 0.54
+    s.cyl("plinth", (0, 0, 0.489), 4.288, 0.978, "silver", r2=3.884, seg=24)
+    for i, (z, r, r2, d) in enumerate(
+        ((0.978, 3.213, 2.922, 5.803), (6.781, 2.87, 2.573, 5.278), (12.059, 2.529, 1.918, 4.453))
+    ):
+        s.cyl("separator", (0, 0, z + d / 2), r, d, ("poloDark", "poloLight", "bone")[i], seg=24, r2=r2)
+        s.cyl("catwalk", (0, 0, z + 0.252), r + 0.611, 0.372, "navy", seg=24)
+        s.cyl("edge", (0, 0, z + 0.401), r + 0.624, 0.114, "brass", seg=24)
+        if s.lod < 2:
+            for j in range(12):
+                with s.frame(yaw=math.pi * j / 6):
+                    s.box(
+                        "spine",
+                        ((r + r2) / 2, 0, z + d / 2),
+                        (0.183, 0.199, d),
+                        "silver",
+                        rot=(0, math.atan2(r2 - r, d), 0),
+                        bevel=0,
+                    )
+                    if not s.lod:
+                        s.box("baluster", (r + 0.511, 0, z + 0.965), (0.107, 0.099, 1.154), "navySeam", bevel=0)
+                        s.box(
+                            "rail", (r + 0.511, 0, z + 1.497), (0.099, (r + 0.511) * 0.538, 0.102), "brass", bevel=0
+                        )
+    s.cyl("vent", (0, 0, 17.114), 1.916, 1.248, "tealDark", r2=2.416, seg=24)
+    s.cyl("shaft", (0, 0, 17.737), 2.029, 0.047, "navySeam", seg=24)
+    s.cyl("intake", (5.034, 0, 3), 1.228, 5.084, "denimLight", axis="X", seg=16)
+    s.cyl("intake flange", (7.371, 0, 3), 1.411, 0.356, "brass", axis="X", seg=16)
+    s.box("rest", (6, 0, 1), (0.812, 2.23, 2), "navy", bevel=0)
     fixed_physics(s, 8.0)
-    s.collider('tower', (6.4, 6.4, 17.0), (0, 0, 8.5))
-    s.collider('duct', (5.0, 2.4, 4.4), (5.5, 0, 2.4))
-    s.socket('portDuct', (7.5, 0, 3.0))
-    s.socket('front', (8.0, 0, 3.0))
+    s.collider("tower", (6.4, 6.4, 17.0), (0, 0, 8.5))
+    s.collider("duct", (5.0, 2.4, 4.4), (5.5, 0, 2.4))
+    s.socket("portDuct", (7.5, 0, 3.0))
+    s.socket("front", (8.0, 0, 3.0))
 
 
 def kit_dispersal_platform(s):
-    L = s.lod
-    s.owner('body')
-    s.ao_floor = .40
+    s.owner("body")
+    s.ao_floor = 0.52
     h = 3.0
-    s.box('deck', (0, 0, h), (8.0, 4.0, .16), STRUCT, 'body', bevel=0)
-    if L == 0:
-        for i in range(-7, 8):
-            s.box('grating rib', (i * .5, 0, h + .09), (.06, 3.8, .04), DARK, 'body', bevel=0)
-    for sx in (-3.6, 3.6):
-        for sy in (-1.8, 1.8):
-            s.box('column', (sx, sy, h / 2), (.3, .3, h), STEEL, 'body', bevel=0)
-            s.box('column footing', (sx, sy, .1), (.8, .8, .2), CONCRETE, 'body', bevel=0)
-    for sy in (-1.8, 1.8):
-        s.box('beam', (0, sy, h - .25), (8.0, .24, .3), STEEL, 'body', bevel=0)
-        s.rod('x brace', (-3.6, sy, .3), (3.6, sy, h - .3), .06, DARK, 'body', seg=5)
-        s.rod('x brace', (3.6, sy, .3), (-3.6, sy, h - .3), .06, DARK, 'body', seg=5)
-    railing(s, (-4, -2, h + .08), (4, -2, h + .08), 1.05, SAFETY, 'body', 2.0)
-    railing(s, (-4, 2, h + .08), (4, 2, h + .08), 1.05, SAFETY, 'body', 2.0)
-    railing(s, (-4, -2, h + .08), (-4, 2, h + .08), 1.05, SAFETY, 'body', 2.0)
-    # stair run down the +X end, centred on y = 0
-    steps = pick(s, 15, 8, 6)
-    rise = h / (steps if steps > 1 else 1)
-    run = 4.2 / (steps if steps > 1 else 1)
-    if steps > 1:
-        for i in range(steps):
-            s.box('tread', (4.0 + run * (i + .5), 0, h - rise * (i + 1) + .05), (run + .02, 1.3, .1), STRUCT, 'body', bevel=0)
-        for sy in (-.7, .7):
-            ang = math.atan2(h, 4.2)
-            ln = math.hypot(h, 4.2)
-            s.box('stringer', (4.0 + 2.1, sy, h / 2 + .1), (ln, .1, .2), STEEL, 'body', rot=(0, ang, 0), bevel=0)
-    else:
-        ang = math.atan2(h, 4.2)
-        ln = math.hypot(h, 4.2)
-        s.box('stair ramp', (4.0 + 2.1, 0, h / 2 + .1), (ln, 1.4, .2), STRUCT, 'body', rot=(0, ang, 0), bevel=0)
-    for sy in (-.75, .75):
-        s.rod('stair rail', (4.0, sy, h + 1.0), (8.2, sy, 1.0), .035, SAFETY, 'body', seg=5)
-        s.rod('stair post', (4.0, sy, h), (4.0, sy, h + 1.0), .035, SAFETY, 'body', seg=5)
-        s.rod('stair post', (8.2, sy, 0.0), (8.2, sy, 1.0), .035, SAFETY, 'body', seg=5)
+    s.box("tray", (0, 0, h - 0.136), (8, 4.4, 0.272), "denimLight", bevel=0)
+    for side in (-1, 1):
+        y = side * 1.789
+        for x in (-3.546, 3.546):
+            s.box("foot", (x, y, 0.159), (0.85, 0.788, 0.318), "silver", bevel=0)
+            s.box("column", (x, y, 1.533), (0.385, 0.353, 2.658), "poloDark", bevel=0)
+            if s.lod < 2:
+                s.rod("brace", (x, y, 1.094), (x * 0.472, y, 2.841), 0.105, "brass", seg=6)
+        s.box("beam", (0, y, 2.721), (7.861, 0.212, 0.357), "navy", bevel=0)
+        s.box("lip", (0, side * 2.159, h), (7.912, 0.093, 0.239), "schoolBusYellow", bevel=0)
+        railing(s, (-3.92, side * 2.073, h), (3.92, side * 2.073, h), 1.097, spacing=2.614)
+        s.rod(
+            "stair rail", (4, side * 0.801, h + 1.031), (8.2, side * 0.801, 1.031), 0.067, "schoolBusYellow", seg=6
+        )
+        for x, z in ((4, h), (8.2, 0)):
+            s.box("post", (x, side * 0.801, z + 0.542), (0.095, 0.095, 1.084), "navy", bevel=0)
+    if s.lod < 2:
+        for j in range(12):
+            x = 4.175 + 0.35 * j
+            z = h - 0.111 - j * 0.25
+            s.box("tread", (x, 0, z), (0.402, 1.644, 0.18), "silver", bevel=0)
+            if not s.lod:
+                s.box("nose", (x + 0.193, 0, z + 0.04), (0.047, 1.688, 0.143), "brass", bevel=0)
+        for j in range(13):
+            s.box("drain", ((j - 6) * 0.593, 0, h + 0.016), (0.043, 3.714, 0.053), "pantsCargo", bevel=0)
+    s.box(
+        "runner", (6.084, 0, h / 2 + 0.083), (5.179, 1.622, 0.171), "navy", rot=(0, math.atan2(h, 4.2), 0), bevel=0
+    )
     fixed_physics(s)
-    s.collider('deck', (8.0, 4.0, .3), (0, 0, h))
-    s.socket('stairTop', (4.0, 0, h))
-    s.socket('stairBottom', (8.2, 0, 0))
-    s.socket('front', (8.6, 0, .5))
+    s.collider("deck", (8.0, 4.0, 0.3), (0, 0, h))
+    s.socket("stairTop", (4.0, 0, h))
+    s.socket("stairBottom", (8.2, 0, 0))
+    s.socket("front", (8.6, 0, 0.5))
 
 
 def kit_dispersal_console(s):
-    L = s.lod
-    s.owner('body')
-    s.owner('screen', (-.45, 0, 1.55))
-    s.ao_floor = .45
-    s.box('cabinet', (0, 0, .45), (1.5, 3.2, .9), STRUCT, 'body', bevel=.03)
-    s.box('kick plate', (0, 0, .05), (1.6, 3.3, .1), DARK, 'body', bevel=0)
-    desk = [(.75, .9), (.75, 1.0), (-.1, 1.22), (-.75, 1.22), (-.75, .9)]
-    s.extrude_xz('desk', desk, -1.62, 1.62, 'olive', 'body')
-    # progress screen (own owner so the runtime can drive it) and side monitors
-    s.box('screen bezel', (-.50, 0, 1.55), (.12, 1.9, .95), DARK, 'body', rot=(0, -.25, 0), bevel=0)
-    s.box('progress screen', (-.435, 0, 1.55), (.04, 1.6, .7), 'tealLight', 'screen', rot=(0, -.25, 0), bevel=0, emissive=True)
-    for sy in (-1.3, 1.3):
-        s.box('side bezel', (-.5, sy, 1.5), (.1, .6, .7), DARK, 'body', rot=(0, -.25, .0), bevel=0)
-        s.box('side screen', (-.44, sy, 1.5), (.03, .46, .5), 'windowGlow' if sy < 0 else 'orange', 'body', rot=(0, -.25, 0), bevel=0, emissive=True)
-    if L < 2:
-        for sy in (-.7, 0, .7):
-            s.box('console support', (-.62, sy, 1.2), (.14, .2, .25), DARK, 'body', bevel=0)
-    if L == 0:
-        cols = ['survivorRed', SAFETY, 'brass', 'bone']
-        slope = (1.22 - 1.0) / .85
-        for i in range(10):
-            x = .25
-            s.box('button', (x, -1.2 + i * .27, 1.0 + (.75 - x) * slope + .03), (.1, .12, .05), cols[i % 4], 'body', bevel=0)
-        s.box('big handle', (.45, 1.15, 1.0 + .3 * slope + .05), (.1, .2, .1), 'survivorRed', 'body', bevel=0)
-    # front cabinet panels (inset grilles) read as machinery from the operator side
-    for sy in (-1.05, 0, 1.05):
-        s.box('front panel', (.77, sy, .45), (.04, .9, .6), DARK, 'body', bevel=0)
-        if L == 0:
-            for z in (.28, .38, .48, .58):
-                s.box('panel slat', (.8, sy, z), (.03, .78, .04), 'oliveSeam', 'body', bevel=0)
+    s.owner("body")
+    s.owner("screen", (-0.45, 0, 1.55))
+    s.ao_floor = 0.55
+    s.box("rubber floor seal", (0, 0, 0.09), (1.6, 3.3, 0.18), "navySeam", bevel=0)
+    s.extrude_xz(
+        "enamel case",
+        [(-0.74, 0.178), (0.61, 0.178), (0.6, 0.81), (0.77, 0.94), (0.77, 1.04), (-0.21, 1.218), (-0.74, 1.14)],
+        -1.561,
+        1.561,
+        "poloDark",
+    )
+    s.box(
+        "key bed",
+        (0.294, 0, 1.146),
+        (0.91, 3.21, 0.084),
+        "silver",
+        rot=(0, 0.174, 0),
+        bevel=0.032 if not s.lod else 0,
+    )
+    s.box("CRT hood", (-0.46, 0, 1.575), (0.46, 2.287, 0.863), "pantsCargo", bevel=0.098 if not s.lod else 0)
+    s.box("smoked glass", (-0.208, 0, 1.564), (0.063, 2.064, 0.714), "tealDark", "screen", bevel=0)
+    for i in range((8, 5, 3)[s.lod]):
+        j = i / (8, 5, 3)[s.lod]
+        s.box(
+            "phosphor trace",
+            (-0.166, j * 1.725 - 0.826, 1.508 + 0.112 * math.sin(8 * j)),
+            (0.031, 0.105, 0.044),
+            "tealLight",
+            "screen",
+            bevel=0,
+            emissive=True,
+        )
+    for side in (-1, 1):
+        y = side * 1.389
+        s.box("clamshell", (-0.423, y, 1.373), (0.537, 0.384, 0.53), "bone", bevel=0)
+        s.box(
+            "tell tale",
+            (-0.148, y, 1.421),
+            (0.041, 0.207, 0.082),
+            "schoolBusYellow" if side < 0 else "tealLight",
+            bevel=0,
+        )
+        if s.lod < 2:
+            s.box(
+                "key tray",
+                (0.336, 0.587 * side, 1.138),
+                (0.495, 0.908, 0.067),
+                "navySeam",
+                rot=(0, 0.174, 0),
+                bevel=0,
+            )
+            s.box("foot", (0.59, 1.387 * side, 0.537), (0.134, 0.146, 0.82), "silver", bevel=0)
+            if not s.lod:
+                for j in range(3):
+                    s.box(
+                        "louvre", (0.614, 0.84 * side, 0.42 + j * 0.108), (0.054, 0.723, 0.049), "navySeam", bevel=0
+                    )
+                    s.box(
+                        "keys",
+                        (0.195 + j * 0.142, 0.587 * side, 1.203 - 0.025 * j),
+                        (0.061, 0.722, 0.042),
+                        "denimStitch",
+                        rot=(0, 0.174, 0),
+                        bevel=0,
+                    )
+                s.cyl("knob", (0.424, 1.244 * side, 1.137), 0.102, 0.125, "survivorRed", seg=8)
     fixed_physics(s)
-    s.collider('body', (1.6, 3.3, 1.3), (0, 0, .65))
-    s.collider('screen', (.6, 3.0, 1.0), (-.5, 0, 1.55))
-    s.socket('progressScreen', (-.40, 0, 1.55), 'screen')
-    s.socket('operator', (1.0, 0, 0))
-    s.socket('front', (1.2, 0, .6))
+    s.collider("body", (1.6, 3.3, 1.3), (0, 0, 0.65))
+    s.collider("screen", (0.6, 3.0, 1.0), (-0.5, 0, 1.55))
+    s.socket("progressScreen", (-0.40, 0, 1.55), "screen")
+    s.socket("operator", (1.0, 0, 0))
+    s.socket("front", (1.2, 0, 0.6))

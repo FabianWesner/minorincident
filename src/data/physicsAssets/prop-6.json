@@ -40,7 +40,7 @@
       { "min": [-1.2, 0.3500000238418579, -0.81], "max": [1.2, 1.850000023841858, 0.81] },
       { "min": [0.6299999976158142, 3.4299999618530275, -0.87], "max": [1.2499999976158143, 4.149999961853028, 0.87] }
     ],
-    "source": "public/assets/models/prop.light-tower.glb",
+    "source": "assets/collision/prop.light-tower.physics.glb",
     "hash": "477496fc3915b06fc7f79ff9be4144cd749fcf0f08880e9c649e4880b3a11f29"
   },
   "prop.porta-potty": {
@@ -69,7 +69,7 @@
     "flammable": false,
     "sounds": "prop.metal-heavy",
     "boxes": [{ "min": [-0.35, 4.2915344167226976e-8, -0.5], "max": [0.35, 2.1600000429153443, 0.5] }],
-    "source": "public/assets/models/prop.vending-machine.glb",
+    "source": "assets/collision/prop.vending-machine.physics.glb",
     "hash": "a5a07e4a6a27d65cf0bcec1eab7e52d84752d428b86b299843e3ead0c5b493a9"
   },
   "prop.barricade": {
@@ -89,7 +89,7 @@
     "sounds": "prop.wood-medium",
     "reset": "spawn",
     "boxes": [{ "min": [-0.58051997423172, 0, -1.1250001192092896], "max": [0.58051997423172, 1.8040308952331543, 1.1250001192092896] }],
-    "source": "public/assets/models/prop.barricade.glb",
+    "source": "assets/collision/prop.barricade.glb",
     "hash": "f1e403b2c74a9603b2c3877a0a36fed441ca08e4f170646502d14b8ca80b2f3d"
   },
   "prop.bench": {
@@ -113,7 +113,7 @@
       { "min": [-0.33, 4.1723251242853365e-9, -0.77], "max": [0.33, 0.4600000041723251, 0.77] },
       { "min": [-0.315, 0.3900000095367432, -0.95], "max": [0.315, 0.5900000095367431, 0.95] }
     ],
-    "source": "public/assets/models/prop.bench.glb",
+    "source": "assets/collision/prop.bench.glb",
     "hash": "2613806d58ca2d59ece3fe574094f9a2e8ac278b3faf99d610876cf2a151df67"
   },
   "prop.traffic-cone": {
@@ -134,7 +134,7 @@
     "boxes": [
       { "min": [-0.24000004079339196, 0, -0.24000004079339196], "max": [0.24000004079339196, 0.6460000276565552, 0.24000004079339196] }
     ],
-    "source": "public/assets/models/prop.traffic-cone.glb",
+    "source": "assets/collision/prop.traffic-cone.glb",
     "hash": "720ceb0c0e3d21569d7224f70dd774a6261d4619d0c9df84f6af27c08c4a6c7f"
   },
   "prop.trash-bin": {
@@ -153,7 +153,7 @@
         "max": [0.3540069735917522, 1.2179918669789749, 0.968500018119812]
       }
     ],
-    "source": "public/assets/models/prop.trash-bin.glb",
+    "source": "assets/collision/prop.trash-bin.glb",
     "hash": "d14f84d7b30df56ca30b8a7a7851165221e2cc57f1f9a38735b186117012e84a"
   }
 }

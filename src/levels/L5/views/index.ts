@@ -1,3 +1,7 @@
+import { UnderTheShop } from './UnderTheShop';
+import { dustLight, lastSun, searchCamera } from './dustLight';
+import { Street } from '../../../render/district/StreetPlanting';
+import { Aftermath } from './Aftermath';
 import { poseMetroShutter } from '../metroShutter';
 import { survivorWidget } from './survivorWidget';
 /**
@@ -7,28 +11,37 @@ import { survivorWidget } from './survivorWidget';
  */
 import { Vector3 } from 'three/webgpu';
 import { timeOfDay } from '../../../data/timeOfDay';
-import { footprint } from '../../../render/LightField';
+import { distressSignal } from './lastOrders';
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 
 class MetroGloom implements LevelView {
   private shown = 1;
-  constructor(private readonly host: LevelViewHost) {}
+  private readonly compose;
+  constructor(private readonly host: LevelViewHost) {
+    host.view.composeFollow = this.compose = searchCamera(host);
+  }
+  lighting(): void {
+    const light = this.host.lighting();
+    const state = this.host.world.systems.missions?.state.l5;
+    if (light?.preset === 'sunset' && state) dustLight(light, state.phase === 'cellar');
+  }
   fieldLights(): void {
     const world = this.host.world;
-    if (!this.host.lighting()?.field.active) return;
+    const light = this.host.lighting();
     const sam = world.systems.missions?.state.l5?.survivors.find(r => r.key === 'sam');
-    const bus = world.systems.missions?.def.anchors['l5-ring-sam'];
-    if (sam?.status !== 'hidden' || !bus || world.tick % 90 >= 45) return;
-    this.host.lighting()?.field.push(footprint({ type: 'point', color: 'light_led_white', intensity: 8, range: 5,
-      flicker: 'none', shadow: 'none', position: [bus.x, 1.2, bus.z], direction: [0, -1, 0] }));
+    if (light?.field.active && sam?.status === 'hidden') distressSignal(light, world.tick);
   }
   lightRig(): void {
     const lighting = this.host.lighting();
     const target = lighting && timeOfDay[lighting.preset].storyGloom ? (this.host.world.systems.missions?.state.l5?.gloom ?? 1) : 1;
     this.shown += (target - this.shown) * (Math.abs(target - this.shown) < 0.002 ? 1 : 0.04);
     lighting?.setGloom(this.shown);
+    if (lighting?.preset === 'sunset') lastSun(lighting, this.host.world.systems.missions?.state.l5?.phase === 'cellar');
   }
-  dispose(): void { this.host.lighting()?.setGloom(1); }
+  dispose(): void {
+    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
+    this.host.lighting()?.setGloom(1);
+  }
 }
 
 /** The shutter lowers over two seconds once the group is through. */
@@ -48,7 +61,7 @@ class MetroFinaleCamera implements LevelView {
   constructor(private readonly host: LevelViewHost) {}
   camera({ player, seconds, companionId }: LevelCameraFrame): void {
     const { world, view } = this.host;
-    const metro = world.scenario === 'L5' ? world.systems.missions?.state.l5 : null;
+    const metro = world.systems.missions?.state.l5;
     const door = metro?.metroAt ? world.systems.missions?.def.anchors['l5-metro-shutter'] : undefined;
     if (!door || !metro) {
       if (this.focus) {
@@ -91,19 +104,20 @@ class MetroFinaleCamera implements LevelView {
     const k = 1 - Math.exp(-2.5 * seconds),
       f = this.focus;
     f.x += (x - f.x) * k;
-    f.y += (feet - f.y) * k;
+    // Lift the frame up the closing leaf so the gable stays inside the shot.
+    f.y += ((metro.shutterAt ? 2.67 : feet) - f.y) * k;
     f.z += (z - f.z) * k;
-    // Look along the front of the stairs rather than down the queue: the five unchanged simulation slots then have
-    // distinct screen silhouettes.
+    // Clear the brick parapet on the east. Keep a little parallax during
+    // the descent, then hold the face of the shutter through the fade.
     const arrival = Math.min(1, Math.max(0, (world.tick - metro.metroAt) / 120));
-    const angle = view.azimuth + (Math.PI * 0.43 - view.azimuth) * arrival * arrival * (3 - 2 * arrival);
+    const angle = view.azimuth + (Math.PI * 0.095 - view.azimuth) * arrival * arrival * (3 - 2 * arrival);
     this.offset.setFromSphericalCoords(view.radius, view.polar, angle).add(f);
     view.cinematic({ position: this.offset.toArray() as [number, number, number], target: f.toArray() as [number, number, number] });
   }
   dispose(): void {}
 }
 
-export const levelFiveViews: LevelViews = {
+export const levelFiveViews = (square: (c: CanvasRenderingContext2D) => void): LevelViews => ({
   hudWidget: survivorWidget,
   create: (host, stage) => {
     if (stage !== 'actors') return [];
@@ -111,7 +125,10 @@ export const levelFiveViews: LevelViews = {
       update: () => host.presentMarker({ hideMarker: !!host.world.systems.missions?.state.l5?.shutterAt }),
       dispose: () => {},
     }];
-    if (host.world.scenario === 'L5') views.push(new MetroShutter(host), new MetroFinaleCamera(host), new MetroGloom(host));
+    if (host.world.systems.missions?.state.l5) {
+      views.push(new MetroShutter(host), new MetroFinaleCamera(host), new MetroGloom(host));
+      if (host.materials && host.districts()) views.push(new Street(host, undefined, 'ash'), new UnderTheShop(host), new Aftermath(host, square));
+    }
     return views;
   },
-};
+});

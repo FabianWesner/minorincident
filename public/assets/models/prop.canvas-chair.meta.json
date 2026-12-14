@@ -1,0 +1,88 @@
+{
+  "id": "prop.canvas-chair",
+  "errors": [],
+  "triangles": 648,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 49.5546875,
+  "dimensions": [
+    0.645986020565033,
+    1.0244549931958318,
+    0.5690000057220459
+  ],
+  "hash": "7e9c65064b871c249c4f180f2b20a676e62bbe84dc9c4bb65328d7f27a723306",
+  "runtime": {
+    "id": "prop.canvas-chair",
+    "errors": [],
+    "triangles": 648,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 14.484375,
+    "dimensions": [
+      0.6459941120460303,
+      1.0244549931958318,
+      0.5689888125605317
+    ],
+    "hash": "3aad1b7f148fb7a5e1a57d0eae4413bb67313886cf2a31818714cadbeeb602fa"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.3229930102825165,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

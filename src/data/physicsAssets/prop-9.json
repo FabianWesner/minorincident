@@ -41,7 +41,7 @@
     "flammable": false,
     "sounds": "prop.metal-heavy",
     "boxes": [{ "min": [-1.5, -5.960464455334602e-9, -0.36], "max": [1.5, 0.9499999940395355, 0.36] }],
-    "source": "public/assets/models/prop.jersey-barrier.glb",
+    "source": "assets/collision/prop.jersey-barrier.glb",
     "hash": "f7ecb9b84e9cf2b90ac23a0de55b720a7918f8d254ed1120dd73d55621a88e45"
   },
   "prop.crowd-fence": {
@@ -56,7 +56,7 @@
     "sounds": "prop.metal-heavy",
     "reset": "spawn",
     "boxes": [{ "min": [-1.15, 2.38418573772492e-9, -0.325], "max": [1.15, 1.1200000023841858, 0.325] }],
-    "source": "public/assets/models/prop.crowd-fence.glb",
+    "source": "assets/collision/prop.crowd-fence.glb",
     "hash": "6bfefd2bfc32e25afb7050b68cee010c1d4f415a7240e3e5f4b9acead3bb51ce"
   },
   "prop.armory-table": {
@@ -70,7 +70,7 @@
     "flammable": true,
     "sounds": "prop.wood-medium",
     "boxes": [{ "min": [-1, 9.536743172944284e-9, -0.4], "max": [1, 0.9800000095367432, 0.4] }],
-    "source": "public/assets/models/prop.armory-table.glb",
+    "source": "assets/collision/prop.armory-table.glb",
     "hash": "972a44de6e8092c8a9c79831fe6bbf9caefd4ab3762eb5e8f3c6207469893037"
   }
 }

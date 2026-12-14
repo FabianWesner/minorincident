@@ -12,9 +12,10 @@ import bpy
 from mathutils import Matrix
 from . import palette, sockets, colliders, export, ao
 from .rescue_assets import Scene
+from .precinct import station
 
 
-def lettering(s, label, pos, size, token='picketWhite', parent=None, side=1):
+def lettering(s, label, pos, size, token='picketWhite', parent=None, side=1, resolution=1):
     bpy.ops.object.text_add(location=pos)
     obj = bpy.context.object
     obj.name = 'sign_' + label
@@ -22,107 +23,13 @@ def lettering(s, label, pos, size, token='picketWhite', parent=None, side=1):
     obj.data.size = size
     obj.data.align_x = 'CENTER'
     obj.data.align_y = 'CENTER'
-    obj.data.resolution_u = 1
+    obj.data.resolution_u = resolution
     # Local horizontal +Y, up +Z, outward +X.
     obj.rotation_euler = Matrix(((0,0,side),(side,0,0),(0,1,0))).to_euler()
     obj.data.materials.append(palette.mat(token))
     bpy.ops.object.convert(target='MESH')
     obj.parent = parent or s.body
-
-
-def station(s):
-    L = s.lod
-    roof = s.joint('roof')
-    interior = s.joint('interior')
-    s.box('pavement',(0,0,.10),(12,16,.20),'picketWhite')
-    # Main civic block, open +X entry, continuous rear and side walls.
-    s.box('rearWall',(-4.85,-3,3.15),(.30,8,6.10),'brick')
-    for y in (-6.85,.85):
-        s.box('sideWall',(-1,y,3.15),(8,.30,6.10),'brick')
-    for y in (-5.50,-.50):
-        s.box('entryJamb',(2.85,y,3.15),(.30,3,6.10),'brick')
-    s.box('entryLintel',(2.85,-3,4.55),(.30,2,3.30),'brick')
-    s.box('civicFloor',(-1,-3,.24),(7.5,7.5,.08),'picketWhite',interior)
-    # Distinct lower armory wing and open armory threshold.
-    s.box('armoryRear',(-4.85,3,1.60),(.30,4,2.80),'brick')
-    for y in (1.15,4.85):s.box('armorySide',(-2,y,1.60),(6,.30,2.80),'brick')
-    for y in (1.70,4.30):s.box('armoryJamb',(.85,y,1.60),(.30,1.40,2.80),'brick')
-    s.box('armoryLintel',(.85,3,2.70),(.30,1.20,.60),'brick')
-    s.box('armoryFloor',(-2,3,.24),(5.5,3.5,.08),'picketWhite',interior)
-    for x,y,w,d,z in [(-1,-3,8.3,8.3,6.35),(-2,3,6.3,4.3,3.15)]:
-        s.box('flatRoof',(x,y,z),(w,d,.30),'asphalt',roof)
-        for yy in (y-d/2+.10,y+d/2-.10):s.box('parapet',(x,yy,z+.20),(w,.20,.20),'asphalt',roof)
-        for xx in (x-w/2+.10,x+w/2-.10):s.box('parapet',(xx,y,z+.20),(.20,d,.20),'asphalt',roof)
-        s.box('roofVent',(x-.8,y+.7,z+.30),(1.2,.8,.4),'asphalt',roof)
-    # Broad cream courses and corner pilasters communicate civic brickwork.
-    for z in (.45,3.08,6.10):s.box('frontCourse',(3.025,-3,z),(.10,8,.22),'picketWhite')
-    for y in (-6.5,.5):s.box('frontPilaster',(3.08,y,3.22),(.16,.32,5.65),'picketWhite')
-    s.box('blueEntranceCanopy',(3.48,-3,2.95),(1.30,2.95,.30),'policeBlue')
-    s.box('stationSign',(4.145,-3,2.96),(.035,2.65,.38),'policeBlue')
-    lettering(s,'SUNSET GROVE POLICE',(4.17,-3,2.96),.20)
-    s.box('armorySign',(1.07,3,2.76),(.10,1.45,.32),'policeBlue')
-    lettering(s,'ARMORY',(1.13,3,2.76),.24)
-    for y in (-4.10,-1.90):s.box('blueEntryBorder',(3.05,y,1.58),(.16,.18,2.45),'policeBlue')
-    door = s.joint('doorMain',(3,-4,.28))
-    s.box('openBlueDoor',(0,.90,1.18),(.13,1.8,2.36),'policeBlue',door)
-    door.rotation_euler.z = -math.pi/2
-    colliders.cuboid('doorMain',(.13,1.8,2.36),(0,.90,1.18),door)
-    door['ss_door'] = json.dumps({'axis':'Y','openAngle':-90,'initialState':'open'})
-    for y in (1.70,4.30):
-        s.box('armoryWindow',(1.025,y,1.72),(.06,.70,.80),'policeBlue')
-        s.box('armoryGlass',(1.07,y,1.72),(.025,.50,.60),'uiDark')
-    # Large windows are raised glazing inside solid frames, never loose thin strips.
-    for z in (1.60,4.50):
-        for y in (-5.55,-.45):
-            s.box('windowBorder',(3.03,y,z),(.10,1.10,1.60),'picketWhite')
-            s.box('blueWindowFrame',(3.095,y,z),(.07,.90,1.38),'policeBlue')
-            s.box('glazing',(3.14,y,z),(.025,.68,1.15),'uiDark')
-            if L<2:s.box('windowMullion',(3.162,y,z),(.02,.06,1.15),'policeBlue')
-    for x in (-3.6,-.8,1.7):
-        for y in (-7.01,1.01):
-            s.box('sideWindow',(x,y,4.50),(1.10,.035,1.35),'policeBlue')
-            s.box('sideGlass',(x,y+(-.025 if y<0 else .025),4.5),(.85,.02,1.08),'uiDark')
-    # Carry the front's civic courses and framed glazing around the rear block.
-    for z in (.45,3.08,6.10):
-        s.box('rearCourse',(-5.025,-3,z),(.10,8,.22),'picketWhite')
-    for y in (-6.5,.5):
-        s.box('rearPilaster',(-5.08,y,3.22),(.16,.32,5.65),'picketWhite')
-    for z in (1.60,4.50):
-        for y in (-5.55,-3,-.45):
-            s.box('rearWindowBorder',(-5.03,y,z),(.10,1.10,1.60),'picketWhite')
-            s.box('rearWindowFrame',(-5.095,y,z),(.07,.90,1.38),'policeBlue')
-            s.box('rearGlazing',(-5.14,y,z),(.025,.68,1.15),'uiDark')
-            if L<2:
-                s.box('rearMullion',(-5.162,y,z),(.02,.06,1.15),'policeBlue')
-    for y in (2,4):
-        s.box('armoryRearFrame',(-5.04,y,1.75),(.10,.95,.90),'picketWhite')
-        s.box('armoryRearGlass',(-5.105,y,1.75),(.03,.72,.68),'uiDark')
-    # Badge shield and star are readable even when the sign lettering is subpixel.
-    vs=[(3.16,y,z) for y,z in [(-3.6,5.75),(-2.4,5.75),(-2.50,5.08),(-3,4.80),(-3.50,5.08)]]
-    s.mesh('civicShield',vs,[(0,1,2,3,4)],'policeBlue')
-    star=[]
-    for i in range(10):
-        angle=math.pi/2+i*math.pi/5;r=.40 if i%2==0 else .18
-        star.append((3.175,-3+r*math.cos(angle),5.35+r*math.sin(angle)))
-    s.mesh('badgeStar',star,[tuple(range(10))],'khaki')
-    # Yard surrounds the wing with an open route at +X. Chunky rail kit, not a new gate.
-    for y in (5.15,7.60):
-        for x in (-4.9,-2.4,.1,2.6,5.1):s.box('yardPost',(x,y,1.15),(.13,.13,1.9),'uiDark')
-        for z in (.55,1.3,2.05):s.box('yardRail',(.1,y,z),(10,.08,.08),'uiDark')
-        for x in [i*.50-4.9 for i in range(21)]:s.box('yardPicket',(x,y,1.28),(.045,.06,1.40),'uiDark')
-    for z in (.55,1.3,2.05):s.box('rearYardRail',(-4.9,6.375,z),(.08,2.45,.08),'uiDark')
-    for y in (-5.6,-.4,6.3):
-        for row in range(3):
-            for i in range(3 if L<2 else 2):
-                s.box('sandbag',(4.9-row*.07,y+(i-1)*.62+(.18 if row%2 else 0),.34+row*.25),(.65,.59,.25),'khaki')
-    if L<2:
-        for z in (.85,1.6,2.35,3.7,5.2):
-            for y in (-6.2,-5.4,-.6,.2):s.box('brickCourse',(3.012,y,z),(.035,.55,.09),'khaki')
-    for name,pos in [('entranceSocket',(3.25,-3,.2)),('armorySocket',(1.3,3,.2)),('yardEntrySocket',(5.5,6.3,.2)),('coverLeftSocket',(4.25,-5.6,.2)),('coverRightSocket',(4.25,-.4,.2))]:sockets.empty(name,pos,s.root)
-    # Wall proxies preserve both apertures; the yard and entrance remain navigable.
-    for name,size,pos in [('rear',( .3,8,6.1),(-4.85,-3,3.15)),('sideL',(8,.3,6.1),(-1,-6.85,3.15)),('sideR',(8,.3,6.1),(-1,.85,3.15)),('entryL',(.3,3,6.1),(2.85,-5.5,3.15)),('entryR',(.3,3,6.1),(2.85,-.5,3.15)),('lintel',(.3,2,3.3),(2.85,-3,4.55)),('armoryRear',(.3,4,2.8),(-4.85,3,1.6)),('armorySide',(6,.3,2.8),(-2,4.85,1.6))]:colliders.cuboid(name,size,pos,s.root)
-    s.physics()
-    return s
+    return obj
 
 
 def shelter(s, decay):
@@ -222,23 +129,41 @@ def finish(s,path):
     export.merge_by_material(s.root,s.protected)
     bpy.context.view_layer.update()
     meshes=[o for o in s.root.children_recursive if o.type=='MESH']
+    if hasattr(s,'finish_normals'):
+        s.finish_normals(meshes)
     points=[o.matrix_world@v.co for o in meshes for v in o.data.vertices]
     low=[min(v[k] for v in points) for k in range(3)];high=[max(v[k] for v in points) for k in range(3)]
-    sockets.empty('front',(high[0],0,0),s.root)
-    physics=json.loads(s.root['ss_physics']);physics['centerOfMass']=[(low[0]+high[0])/2,(low[2]+high[2])/2,-(low[1]+high[1])/2];s.root['ss_physics']=json.dumps(physics)
+    # Forward is measured from the centre of the bounds. A long crossarm
+    # can put that centre outside the base of its pole.
+    front_y = (low[1]+high[1])/2 if getattr(s,'asymmetric_front',False) else 0
+    sockets.empty('front',(high[0],front_y,0),s.root)
+    if 'ss_physics' in s.root:
+        physics=json.loads(s.root['ss_physics'])
+        physics['centerOfMass']=[(low[0]+high[0])/2,(low[2]+high[2])/2,-(low[1]+high[1])/2]
+        s.root['ss_physics']=json.dumps(physics)
     ao.bake_all(meshes,16)
     for obj in meshes:
+        # Palette-driven brick, glass and roof detail need a stable token. AO
+        # on the raised frames and mouldings still grounds them on these panels.
+        if obj.active_material.name in getattr(s, 'surface_keys', ()):
+            obj.data.color_attributes.remove(obj.data.color_attributes['ao'])
+            continue
         for color in obj.data.color_attributes['ao'].data:color.color=tuple(.55+.45*c for c in color.color[:3])+(1,)
     export.glb(s.root,path)
     for obj in meshes:obj.data.calc_loop_triangles()
     triangles=sum(len(o.data.loop_triangles) for o in meshes)
-    cap=([1500,600,200] if s.asset=='decay.burned-facade' else [30000,12000,4000])[s.lod]
+    manifest = Path(__file__).resolve().parents[3] / 'src/assets/manifest.json'
+    spec = next(d for d in json.loads(manifest.read_text()) if d['id']==s.asset)
+    budget = spec['budget']
+    lod = 'lod'+str(s.lod)
+    cap = spec.get('authoredLodTriangles',{}).get(lod,budget['triangles'])
     assert triangles<=cap,(s.asset,s.lod,triangles,cap)
-    assert len(meshes)<=8,(s.asset,s.lod,len(meshes))
+    # Each independently powered assembly has to keep its own light node.
+    assert len(meshes)<=budget['drawCalls'],(s.asset,s.lod,len(meshes),budget['drawCalls'])
     return {'triangles':triangles,'draws':len(meshes),'materials':len({m.name for o in meshes for m in o.data.materials}),'bytes':Path(path).stat().st_size,'dimensions':{'x':high[0]-low[0],'y':high[2]-low[2],'z':high[1]-low[1],'tolerance':.015}}
 
 
-def run(asset,source,default_decay=None):
+def run(asset,source,default_decay=None,*,recipe=None,physics=True):
     parser=argparse.ArgumentParser();parser.add_argument('--glb',required=True);parser.add_argument('--quality',default='high');parser.add_argument('--decay',default=default_decay);parser.add_argument('--distance-tier',type=int,choices=(0,1,2))
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     directory=Path(source).resolve().parent
@@ -248,7 +173,17 @@ def run(asset,source,default_decay=None):
     for lod in ((args.distance_tier,) if args.distance_tier is not None else (0,1,2)):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         scene=Scene(asset,lod)
-        scene=station(scene) if asset=='bld.police-station' else shelter(scene,args.decay) if asset=='bld.bus-stop' else facade(scene)
+        if recipe:
+            scene.decay = args.decay
+            recipe(scene)
+            if physics:
+                scene.physics()
+        elif asset == 'bld.police-station':
+            station(scene)
+        elif asset == 'bld.bus-stop':
+            shelter(scene,args.decay)
+        else:
+            facade(scene)
         path=directory/('model'+suffix+('' if lod==0 else '.lod'+str(lod))+'.glb')
         stats['lod'+str(lod)]=finish(scene,path)
         if lod==(args.distance_tier or 0):

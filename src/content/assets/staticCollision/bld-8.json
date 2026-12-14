@@ -1,6 +1,6 @@
 {
   "bld.apartment-block-a": {
-    "source": "public/assets/models/bld.apartment-block-a.glb",
+    "source": "assets/collision/bld.apartment-block-a.glb",
     "hash": "a871ddb2ca85cdc2673efb359fcc598572d8c832da9ea1edd6446af19b1c268e",
     "boxes": [
       { "min": [-4.8001, 0.18, -6.3001], "max": [4.8001, 0.26, 6.3001] },
@@ -14,7 +14,7 @@
     ]
   },
   "bld.apartment-block-b": {
-    "source": "public/assets/models/bld.apartment-block-b.glb",
+    "source": "assets/collision/bld.apartment-block-b.glb",
     "hash": "e109ada9775baa2652974b5869a27753d1c875645f32b0744b3cbf16e9eb2022",
     "boxes": [
       { "min": [-4.7999, 0.18, -6.3], "max": [4.7999, 0.2601, 6.3] },
@@ -28,7 +28,7 @@
     ]
   },
   "bld.town-hall": {
-    "source": "public/assets/models/bld.town-hall.glb",
+    "source": "assets/collision/bld.town-hall.glb",
     "hash": "ba64f57c861e135af8327b7c7414f26c16e4ffe1e5b2abc85a6bd247cd680ea8",
     "boxes": [
       { "min": [6.2001, 0.18, -3.0999], "max": [6.5499, 0.4, 3.0999] },
@@ -36,7 +36,7 @@
     ]
   },
   "bld.church": {
-    "source": "public/assets/models/bld.church.glb",
+    "source": "assets/collision/bld.church.glb",
     "hash": "e1990a41ecb215411ceebb3b06f80da09fd5d132b6ea30fdd4409fb3b3ffd6a0",
     "boxes": [
       { "min": [-9, 0.18, -5.3001], "max": [9, 0.3999, 5.2999] },

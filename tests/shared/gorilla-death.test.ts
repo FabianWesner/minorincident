@@ -16,12 +16,13 @@ function delivered(model: string, lod: string) {
   return bake;
 }
 
-// g-l8-corpses (QA 12-12: "the gorilla reads as a dark blob"): the knuckle-walking gorilla lies face down with its long
-// arms flung out and its silver back up, instead of the human fall folding its limbs under a dark lump.
-test('gorilla corpse lies face down with its arms laid out wide', () => {
-  expect(assetView('inf.gorilla')?.proneDeath).toBe(true);
+test.each([
+  ['inf.gorilla', 1],
+  ['inf.monkey', 0.55],
+] as const)('%s settles prone with arms laid out wide', (model, size) => {
+  expect(assetView(model)?.proneDeath).toBe(true);
   for (const lod of ['lod0', 'lod1', 'lod2']) {
-    const { clip, geometry } = delivered('inf.gorilla', lod);
+    const { clip, geometry } = delivered(model, lod);
     expect(repairDeathPoses(clip, geometry, { prone: true }), `${lod}: repaired`).toBe(true);
     const P = clip.parts.length;
     for (const death of ['death-back', 'death-side', 'death-crumple'] as const) {
@@ -31,22 +32,21 @@ test('gorilla corpse lies face down with its arms laid out wide', () => {
       const hip = at('hip'),
         head = at('head');
       // Spine along the floor, head ahead of the hip.
-      expect(Math.hypot(head.x - hip.x, head.z - hip.z), `${lod} ${death}: lying spine`).toBeGreaterThan(0.6);
-      expect(Math.abs(head.y - hip.y), `${lod} ${death}: head beside the hip height`).toBeLessThan(0.4);
+      expect(Math.hypot(head.x - hip.x, head.z - hip.z), `${lod} ${death}: lying spine`).toBeGreaterThan(0.6 * size);
+      expect(Math.abs(head.y - hip.y), `${lod} ${death}: head beside the hip height`).toBeLessThan(0.4 * size);
       // Both hands far out to the sides of the spine (the arms read apart from the body).
       const spine = new Vector3(head.x - hip.x, 0, head.z - hip.z).normalize();
       for (const hand of ['handL', 'handR']) {
         const offset = at(hand).sub(hip);
         const lateral = Math.abs(offset.x * spine.z - offset.z * spine.x);
-        expect(lateral, `${lod} ${death} ${hand}: arm laid out`).toBeGreaterThan(0.8);
+        expect(lateral, `${lod} ${death} ${hand}: arm laid out`).toBeGreaterThan(0.8 * size);
       }
     }
   }
 });
 
 test('hunched rigs without a prone death keep their own fall (crawler rule)', () => {
-  // The monkey shares the gorilla rig but keeps its authored fall; only a declared prone body is laid out.
-  expect(assetView('inf.monkey')?.proneDeath).toBeUndefined();
+  // Opting out of a prone pose still preserves the authored fall.
   const { clip, geometry } = delivered('inf.monkey', 'lod2');
   expect(repairDeathPoses(clip, geometry, { prone: false })).toBe(false);
 });

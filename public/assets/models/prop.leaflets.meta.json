@@ -1,0 +1,72 @@
+{
+  "id": "prop.leaflets",
+  "errors": [],
+  "triangles": 352,
+  "materials": 2,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 30.68359375,
+  "dimensions": [
+    0.9948900043964386,
+    0.03500000113854185,
+    1.0389250218868256
+  ],
+  "hash": "ffedeb1f19e886374940b7cc68455858bcb98679d981ea4fd5584672e0c81cf5",
+  "runtime": {
+    "id": "prop.leaflets",
+    "errors": [],
+    "triangles": 352,
+    "materials": 2,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 9.56640625,
+    "dimensions": [
+      0.9948847723857788,
+      0.03500391321033526,
+      1.0389250218868256
+    ],
+    "hash": "8d76139649e0a88cb2409165d55787cddd8af581887b0d49b883656f2ab6ab70"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.5102350115776062,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -51,15 +51,7 @@ export function objectiveView(mission: Mission | null | undefined, player: { x: 
   };
 }
 
-/**
- * A story shot owns the screen (src/sim/missions/story.ts). The objective marker, the mission marker, the health bars and
- * the cinematic UI mode hide on it (bars and UI mode also on the epilogue).
- */
+// Story shots and the ending own the entire frame, including the 3D waypoint.
 export function storyHidesHud(world: SimWorld): boolean {
-  return !!storyShot(world)?.hideHud;
-}
-
-/** The level's ending runs: the health bars and the cinematic UI mode stay hidden through all of it. */
-export function endingRuns(world: SimWorld): boolean {
-  return !!presentationOf(world).story?.ending?.(world);
+  return !!storyShot(world)?.hideHud || !!presentationOf(world).story?.ending?.(world);
 }

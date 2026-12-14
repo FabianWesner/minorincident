@@ -21,6 +21,8 @@ export interface AssetDef {
   routineSeat?: true;
   /** Welded crowd body on the production joints; selected directly without a query flag. */
   crowdSkin?: boolean;
+  /** Skinned glTF with linear vertex colours and per-vertex costume roles. */
+  vertexSkin?: true;
   /** Required corpse surface; load it before a batch can freeze a fallback mesh. */
   corpseLod?: 'lod0' | 'lod1' | 'lod2';
   /** Opaque figure atlas; low-tier siblings use the .low.glb suffix. */
@@ -43,6 +45,8 @@ export interface AssetDef {
   id: string;
   /** Alternate inventory ID sharing a canonical model and its node/LOD contract. */
   aliasOf?: string;
+  /** Stable placement anchors survive a change of visual model. */
+  lightAnchorId?: string;
   /** Living skin: per-owner material batches and per-tier draws cannot exceed this shipped rig. */
   rigidDrawBase?: string;
   /** Living rigid skins must not exceed their shipped base's draws at any tier. */
@@ -55,6 +59,8 @@ export interface AssetDef {
   presentationSource?: string;
   /** District code placeholder palette and collision ownership. */
   world?: {
+    /** Retain authored layout extents when replacement artwork changes its silhouette. */
+    footprint?: AssetDef['dimensions'];
     token: import('../data/palette').PaletteToken;
     solid: boolean;
     vegetationFire?: 'tree' | 'low';

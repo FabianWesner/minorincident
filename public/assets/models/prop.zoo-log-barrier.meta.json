@@ -1,53 +1,69 @@
 {
   "id": "prop.zoo-log-barrier",
   "errors": [],
-  "triangles": 144,
-  "materials": 2,
-  "drawCalls": 2,
+  "triangles": 312,
+  "materials": 3,
+  "drawCalls": 3,
   "animatedDrawCalls": 0,
-  "fileKB": 10.66015625,
+  "fileKB": 22.46875,
   "dimensions": [
-    3.5999999046325684,
-    1.350000023841858,
-    0.5706340074539185
+    3.696000099182129,
+    1.3695000410079956,
+    0.7110000252723694
   ],
-  "hash": "63f31b1b80ed8a95c163a4524007b01d65aed7ddc4b27e20d3bde710e93f81f4",
+  "hash": "e9fdf1ffe09401688e1390d7a9be5995d6d57773929e91e5b97923bebc301f27",
   "runtime": {
     "id": "prop.zoo-log-barrier",
     "errors": [],
-    "triangles": 144,
-    "materials": 2,
-    "drawCalls": 2,
+    "triangles": 312,
+    "materials": 3,
+    "drawCalls": 3,
     "animatedDrawCalls": 0,
-    "fileKB": 3.97265625,
+    "fileKB": 7.36328125,
     "dimensions": [
-      3.5999999046325684,
-      1.3500411642239145,
-      0.570647282468995
+      3.696000099182129,
+      1.369461262983191,
+      0.7109557977582617
     ],
-    "hash": "5cb7ab0f2894416cf3e519c18ca682f64e0ac455cf0011fdc53b00b9bf49b32a"
+    "hash": "9fa8d5a6adacd4678ea5f6cd3e125e1e780c80702c8e6475cb19706e050353c7"
   },
   "nodes": [
     {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "name": "front",
       "pivot": [
-        1.7999999523162842,
-        0.6000000238418579,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_hairBrown",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_woodWarm",
-      "pivot": [
-        0,
+        1.8480000495910645,
         0,
         0
       ]

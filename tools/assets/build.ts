@@ -6,6 +6,7 @@ import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { variantPath, type AssetDef } from '../../src/assets/types';
 import { assetIO } from './io';
 import { requiredLods, triangleCount } from './delivery';
+import { packGeneratedLod } from './pack-generated';
 import { geometryHash, validateDocument } from './validate';
 import { normalizeForward, normalizeScale, generateStumpCaps, optimizeAsset } from './optimize';
 
@@ -48,12 +49,11 @@ async function stageLod(
       .some(scene => scene.getExtras().deliveryLodGenerated === true);
   const useSupplied = !generated && generatedRatio === undefined && existsSync(supplied);
   if (def.authoredLodTriangles && !useSupplied) throw new Error(`${def.id}: missing authored ${lod} (${supplied})`);
-  await optimizeAsset(
-    useSupplied ? supplied : raw,
-    staged,
-    def,
-    useSupplied ? 1 : (generatedRatio ?? (lod === 'lod1' && def.category === 'infected' ? 0.1 : ratio)),
-  );
+  if (useSupplied) await optimizeAsset(supplied, staged, def);
+  else {
+    const target = generatedRatio ?? (lod === 'lod1' && def.category === 'infected' ? 0.1 : ratio);
+    await packGeneratedLod(def, raw, `${stage}/${basename(variantPath(def.glb, decay))}`, staged, lod, target);
+  }
   const validation = validateDocument(
     await io.read(staged),
     def,

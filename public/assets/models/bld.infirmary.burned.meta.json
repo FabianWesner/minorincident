@@ -1,0 +1,112 @@
+{
+  "id": "bld.infirmary",
+  "errors": [],
+  "triangles": 3240,
+  "materials": 4,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 246.11328125,
+  "dimensions": [
+    7.895999908447266,
+    5.204999923706055,
+    9.694999694824219
+  ],
+  "hash": "071c5ceb86bcc4a5e193e94c4af9c456c1b3f32bdfb6cb75edbdd6ece242b1d2",
+  "runtime": {
+    "id": "bld.infirmary",
+    "errors": [],
+    "triangles": 3240,
+    "materials": 4,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 58.421875,
+    "dimensions": [
+      7.895995549288028,
+      5.205050223055665,
+      9.694999694824219
+    ],
+    "hash": "991fcbafaeba33353920baf1475cf07a7a5f8b606741a8c88d7c8eb17c159aec"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_denimLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        3.9779999256134033,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

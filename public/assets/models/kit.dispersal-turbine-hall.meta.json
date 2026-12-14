@@ -1,49 +1,33 @@
 {
   "id": "kit.dispersal-turbine-hall",
   "errors": [],
-  "triangles": 2780,
-  "materials": 3,
-  "drawCalls": 4,
+  "triangles": 3624,
+  "materials": 1,
+  "drawCalls": 2,
   "animatedDrawCalls": 0,
-  "fileKB": 178.578125,
+  "fileKB": 232.84765625,
   "dimensions": [
     16.799999237060547,
-    11.5,
-    12.199999809265137
+    11.532000541687012,
+    12.200000286102295
   ],
-  "hash": "13f2995711736fc6d9ab64e06217ae2714a4821d1697e8467e88712fb5151cc9",
+  "hash": "fc9585fd3a4960907ce69026b0875e3fb4d552948fdf2c088cf9897cb0d63996",
   "runtime": {
     "id": "kit.dispersal-turbine-hall",
     "errors": [],
-    "triangles": 2780,
-    "materials": 3,
-    "drawCalls": 4,
+    "triangles": 3624,
+    "materials": 1,
+    "drawCalls": 2,
     "animatedDrawCalls": 0,
-    "fileKB": 44.2578125,
+    "fileKB": 55.55078125,
     "dimensions": [
       16.799999237060547,
-      11.500106292528095,
+      11.5318943705547,
       12.19995672004931
     ],
-    "hash": "e61741f10d4ea44ac68ad4d71b21573b1c2e03170b7b5b00ac12067403e32e5e"
+    "hash": "e64f96f721e05fcdd5765a3c3d8a9275fee2caf466752445a06c28b885cc79db"
   },
   "nodes": [
-    {
-      "name": "body_emi_tealLight",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "body_emi_windowGlow",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
     {
       "name": "body_pal_picketWhite",
       "pivot": [

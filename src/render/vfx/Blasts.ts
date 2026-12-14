@@ -33,6 +33,7 @@ import {
   GLOWS,
   PARTS,
   instanced,
+  trimExpired,
   panelMesh,
 } from './blasts/shared';
 import { BlastState } from './blasts/BlastState';
@@ -54,7 +55,7 @@ export class Blasts extends BlastState {
     services.writeFireShadow = (...args) => this.writeFireShadow(...args);
     services.writeFireColumn = (...args) => this.writeFireColumn(...args);
     services.clearFlameJet = (...args) => this.clearFlameJet(...args);
-    this.burningOnArrival = loadedArts(world.systems.districts).some(art => art.burningOnArrival);
+    this.burningOnArrival = !!viewConfigOf(world).effects.ambientFires?.length || loadedArts(world.systems.districts).some(art => art.burningOnArrival);
     this.name = 'e27-blasts';
     this.rng = new Rng(world.seed, 'blasts');
     // Fireballs: origin(x,y,z,birth), params(size, life, delay, rise), style(drift x, drift z, kind, unused).
@@ -101,6 +102,7 @@ export class Blasts extends BlastState {
       dColor: 3,
     }));
     this.services.shaders.shadeDebris(debrisMaterial);
+    this.puffs.count = this.fireballs.count = this.debris.count = 0;
     this.parts = panelMesh();
     this.columnShadows = this.services.shaders.columnShadowMesh();
     this.add(this.scorch.mesh, this.glows, this.fireballs, this.debris, this.puffs, this.flames, this.parts, this.columnShadows);
@@ -116,10 +118,15 @@ export class Blasts extends BlastState {
         this.jetBirth.fill(-Infinity);
         this.jetCursor = 0;
         this.jetNext = this.time;
+        this.quality = patch.quality;
+        this.puffCap = patch.quality === 'low' ? PUFFS_LOW : PUFFS;
+        this.fireballCap = patch.quality === 'low' ? FIREBALLS_LOW : FIREBALLS;
+        // A return to HIGH can restore still-live slots outside the LOW limits.
+        this.puffs.count = this.puffCap;
+        this.fireballs.count = this.fireballCap;
+        trimExpired(this.puffs, this.puffExpiry, this.time);
+        trimExpired(this.fireballs, this.fbExpiry, this.time);
       }
-      this.quality = patch.quality;
-      this.puffs.count = patch.quality === 'low' ? PUFFS_LOW : PUFFS;
-      this.fireballs.count = patch.quality === 'low' ? FIREBALLS_LOW : FIREBALLS;
     }
     if (patch.flashReduction !== undefined) {
       this.flashReduction = patch.flashReduction;
@@ -286,7 +293,7 @@ export class Blasts extends BlastState {
     if (this.burningOnArrival) {
       this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       if (!this.fireColumns.size) this.services.sources.syncSources(this.time);
-      for (const column of this.fireColumns.values()) if (column.ambient?.car) this.emit(column, 0);
+      for (const column of this.fireColumns.values()) if (column.ambient?.car || column.ambient?.preburnS) this.emit(column, 0);
       this.services.flames.writeFlamesAndGlows(this.time);
       return;
     }
@@ -349,15 +356,13 @@ export class Blasts extends BlastState {
     }
     this.services.flames.writeFlamesAndGlows(now);
     this.syncParts();
-    let fb = false,
-      pf = false;
-    for (let i = 0; i < FIREBALLS && !fb; i++) fb = this.fbExpiry[i] > now;
-    for (let i = 0; i < this.puffs.count && !pf; i++) pf = this.puffExpiry[i] > now;
-    let db = false;
-    for (let i = 0; i < DEBRIS && !db; i++) db = this.debrisExpiry[i] > now;
-    this.fireballs.visible = fb;
-    this.puffs.visible = pf;
-    this.debris.visible = db;
+    trimExpired(this.fireballs, this.fbExpiry, now);
+    trimExpired(this.puffs, this.puffExpiry, now);
+    trimExpired(this.debris, this.debrisExpiry, now);
+    // Restart an empty ring at the front. Preserve the order of every active batch.
+    if (!this.fireballs.count) this.fbCursor = 0;
+    if (!this.puffs.count) this.puffCursor = 0;
+    if (!this.debris.count) this.debrisCursor = 0;
   }
   private emit(c: Column, seconds: number): void {
     // Keep the emitter alive in the sim; distant columns must not consume the
@@ -369,7 +374,8 @@ export class Blasts extends BlastState {
     }
     // The wreck was already burning off camera: show smoke on its first visible
     // frame instead of waiting for the next emission interval. Pool caps stay fixed.
-    if (this.burningOnArrival && c.ambient?.car && !c.visible) c.acc = Math.max(2, c.acc);
+    if (!c.visible && c.ambient?.preburnS) c.acc = Math.max(c.acc, Math.ceil(c.ambient.preburnS * c.rate));
+    else if (this.burningOnArrival && c.ambient?.car && !c.visible) c.acc = Math.max(2, c.acc);
     c.visible = true;
     c.acc += c.rate * seconds;
     for (; c.acc >= 1; c.acc--) {
@@ -421,11 +427,11 @@ export class Blasts extends BlastState {
           ground + 0.2,
           c.z + j() * 0.4,
           j() * 0.22,
-          1 + this.rng.next() * 0.3,
+          1.22 + this.rng.next() * 0.36,
           j() * 0.22,
           6,
-          c.size * 0.35,
-          c.size * 1.95,
+          c.size * 0.24,
+          c.size * 1.28,
           c.heat,
           c.shade,
           born,
@@ -489,6 +495,7 @@ export class Blasts extends BlastState {
       field = id <= -3_000_000 && id > -5_000_000;
     if (!e && !c.ambient && !field) return;
     if (!this.services.sources.sourceVisible(c.x, c.z, (field ? 3 : (c.ambient?.radius ?? e?.hazard?.radius ?? 1.6)) * 3.2 + 3)) return;
+    const radiance = c.ambient?.radiance ?? 1;
     const big = c.ambient ? c.ambient.car : !!e?.vehicle,
       radius = c.lawn ? 1 : field ? 3 : c.ambient && !c.ambient.car ? c.ambient.radius : (e?.hazard?.radius ?? (big ? 1.6 : 0.8)),
       n = c.lawn ? 2 : field ? 6 : big ? 6 : Math.max(3, Math.round(radius * 3));
@@ -506,7 +513,7 @@ export class Blasts extends BlastState {
         sid * 0.13 + i * 0.37,
         (big ? 1.1 : 0.75) * grow * (0.7 + 0.3 * ((i * 7) % 3)),
         (big ? 2.4 : 1.5) * grow * (i === 0 ? 1.25 : 0.8) * (0.4 + 0.6 * life),
-        c.crop ? 0.45 : field ? 0.65 : 0.8 + 0.4 * life,
+        c.crop ? 0.45 : field ? 0.65 : (0.8 + 0.4 * life) * radiance,
       );
     }
     this.services.flames.writeGlow(
@@ -514,7 +521,7 @@ export class Blasts extends BlastState {
       c.z,
       radius * (c.lawn ? 1.5 : 3.2),
       0xff7a2a,
-      (0.55 + 0.1 * Math.sin(this.time * 13 + sid)) * (0.3 + 0.7 * life) * (c.lawn ? 0.2 : field ? 0.55 : 1),
+      (0.55 + 0.1 * Math.sin(this.time * 13 + sid)) * (0.3 + 0.7 * life) * (c.lawn ? 0.2 : field ? 0.55 : radiance),
     );
   };
   private syncParts(): void {
@@ -608,6 +615,8 @@ export class Blasts extends BlastState {
     }
     this.poolOverwrites.fireballs = this.poolOverwrites.chunks = 0;
     for (const c of this.fireColumns.values()) c.light?.remove();
+    this.puffs.count = this.fireballs.count = this.debris.count = 0;
+    this.fbCursor = this.puffCursor = this.debrisCursor = 0;
     this.fbExpiry.fill(0);
     this.puffExpiry.fill(0);
     this.debrisExpiry.fill(0);
@@ -645,9 +654,9 @@ export class Blasts extends BlastState {
       wind: { x: this.windNode.value.x, z: this.windNode.value.z },
       blasts: this.blasts,
       puffs,
-      puffCap: this.puffs.count,
+      puffCap: this.puffCap,
       fireballs,
-      fireballCap: this.fireballs.count,
+      fireballCap: this.fireballCap,
       chunks,
       chunkCap: DEBRIS,
       poolOverwrites: { ...this.poolOverwrites },

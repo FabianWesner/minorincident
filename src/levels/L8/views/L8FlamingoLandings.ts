@@ -1,30 +1,47 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { basinHeight } from './basins';
+import { palette } from '../../../data/palette';
 import { arenaBoss } from '../actorState';
 import { Color, DoubleSide, Group, InstancedMesh, Matrix4, MeshBasicNodeMaterial, RingGeometry, Vector3 } from 'three/webgpu';
 import { l8FlamingoLanding, l8FlamingoLandingCount } from '../data/bosses';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import { l8Of } from '../access';
 
+// The landing ring lies on the painted bank. Keep the centre transparent
+// for feet, and leave gaps so the expanding ripple reads over sand as well.
+const rippleRadiusM = 0.46;
+const rippleLiftM = 0.021;
+function ripple() {
+  const segments = 8,
+    span = (Math.PI * 2) / segments;
+  const rings = [new RingGeometry(0.361, 0.443, 36)];
+  for (let i = 0; i < segments; i++) rings.push(new RingGeometry(0.681, 0.756, 7, 1, span * i, span * 0.788));
+  const result = mergeGeometries(rings);
+  for (const band of rings) band.dispose();
+  return result;
+}
+
 /** The flock destinations stay authored in the sim; this is only their fight telegraph. */
 export class L8FlamingoLandings extends Group {
-  private readonly geometry = new RingGeometry(0.55, 0.75, 24);
+  private readonly geometry = ripple();
   private readonly material = new MeshBasicNodeMaterial({
-    color: 0xffd692,
+    color: palette.picketWhite,
     side: DoubleSide,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.73,
     depthWrite: false,
   });
   private readonly pads = new InstancedMesh(this.geometry, this.material, l8FlamingoLandingCount);
   private readonly pose = new Matrix4();
   private readonly padScale = new Vector3();
-  private readonly dim = new Color(0x776246);
-  private readonly bright = new Color(0xffe3aa);
+  private readonly dim = new Color(palette.apronSage);
+  private readonly bright = new Color(palette.mustardLight);
   constructor(world: SimWorld) {
     super();
     for (let slot = 0; slot < l8FlamingoLandingCount; slot++) {
       const at = l8FlamingoLanding(slot);
       this.pose.makeRotationX(-Math.PI / 2);
-      this.pose.setPosition(at.x, (world.systems.districts?.groundHeight(at.x, at.z) ?? 0) + 0.065, at.z);
+      this.pose.setPosition(at.x, Math.max(basinHeight, world.systems.districts?.groundHeight(at.x, at.z) ?? 0) + rippleLiftM, at.z);
       this.pads.setMatrixAt(slot, this.pose);
       this.pads.setColorAt(slot, this.dim);
     }
@@ -49,9 +66,9 @@ export class L8FlamingoLandings extends Group {
       const scale = scaleBySlot.get(slot) ?? 0;
       const at = l8FlamingoLanding(slot);
       this.pose.makeRotationX(-Math.PI / 2);
-      this.padScale.setScalar(scale ? 0.46 * scale : 0.46);
+      this.padScale.setScalar(rippleRadiusM * (scale || 1));
       this.pose.scale(this.padScale);
-      this.pose.setPosition(at.x, (world.systems.districts?.groundHeight(at.x, at.z) ?? 0) + 0.065, at.z);
+      this.pose.setPosition(at.x, Math.max(basinHeight, world.systems.districts?.groundHeight(at.x, at.z) ?? 0) + rippleLiftM, at.z);
       this.pads.setMatrixAt(slot, this.pose);
       this.pads.setColorAt(slot, scale ? this.bright : this.dim);
     }

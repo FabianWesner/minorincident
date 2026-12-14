@@ -11,6 +11,7 @@ import {
   LoopOnce,
   type Object3D,
 } from 'three';
+import { poseBounds } from './poseBounds';
 import library from './library.json' with { type: 'json' };
 import skinLibrary from './library.skin.json' with { type: 'json' };
 import type { CharacterRig } from './rig';
@@ -703,7 +704,8 @@ export function settleGroundPose(root: Object3D, resting = false): void {
     if (!visible || mesh.userData.crowdEye) continue;
     if (mesh instanceof SkinnedMesh) {
       mesh.skeleton.update();
-      mesh.computeBoundingBox();
+      if (mesh.userData.outfitCounts) poseBounds(mesh);
+      else mesh.computeBoundingBox();
       if (mesh.boundingBox) bounds.union(partBounds.copy(mesh.boundingBox).applyMatrix4(mesh.matrixWorld));
     } else if (mesh.geometry.boundingBox) bounds.union(partBounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
   }

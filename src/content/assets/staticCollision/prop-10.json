@@ -1,6 +1,6 @@
 {
   "prop.flower-bed.large": {
-    "source": "public/assets/models/prop.flower-bed.large.glb",
+    "source": "assets/collision/prop.flower-bed.large.glb",
     "hash": "0329bbedb26f2b503521bb9229db973f2bd6b848ed8d94f19501bd68a068a67f",
     "boxes": [
       { "min": [-0.3483, 0.3476, -0.9974], "max": [0.3113, 0.4224, 0.9426] },
@@ -56,7 +56,7 @@
     ]
   },
   "prop.flower-bed.small": {
-    "source": "public/assets/models/prop.flower-bed.small.glb",
+    "source": "assets/collision/prop.flower-bed.small.glb",
     "hash": "6c433c0785636081213c6002244953cdc7994df645195cf32507e55ef3ee6617",
     "boxes": [
       { "min": [-0.2905, 0.2674, -0.7083], "max": [0.2692, 0.3426, 0.6317] },
@@ -78,12 +78,12 @@
     ]
   },
   "prop.flower-box": {
-    "source": "public/assets/models/prop.flower-box.glb",
+    "source": "assets/collision/prop.flower-box.glb",
     "hash": "6665b72268ddcac1f01eb15c494a8e265fd32f3eeb39d7ce4dbbb5f1e702cf0b",
     "boxes": []
   },
   "prop.bbq": {
-    "source": "public/assets/models/prop.bbq.glb",
+    "source": "assets/collision/prop.bbq.glb",
     "hash": "4bb245b9e8b15c1abd1ce540461f3798b2aae692eacd58d30531aa5b1e89034c",
     "boxes": [
       { "min": [-0.33, 0.18, -0.33], "max": [0.33, 1.2025, 0.33] },
@@ -92,17 +92,17 @@
     ]
   },
   "prop.lawn-chair-a": {
-    "source": "public/assets/models/prop.lawn-chair-a.glb",
+    "source": "assets/collision/prop.lawn-chair-a.glb",
     "hash": "977616e7d457bb45eab1f7eb162194e6ef5a57a5c5ddd3bb05b153118c0bf3f9",
     "boxes": [{ "min": [-0.3209, 0.3907, -0.321], "max": [0.2908, 1.1812, 0.321] }]
   },
   "prop.lawn-chair-b": {
-    "source": "public/assets/models/prop.lawn-chair-b.glb",
+    "source": "assets/collision/prop.lawn-chair-b.glb",
     "hash": "4a0ea7ecb845d843cb98d6eda6ef91ef34f5985826e1635f7c58e31667c1a96b",
     "boxes": [{ "min": [-0.3209, 0.3907, -0.321], "max": [0.2908, 1.1812, 0.321] }]
   },
   "prop.kiddie-pool": {
-    "source": "public/assets/models/prop.kiddie-pool.glb",
+    "source": "assets/collision/prop.kiddie-pool.glb",
     "hash": "95211d7adbb00e945d18720290a4cb44c743ff890f7146f9322362ece1ddd4b5",
     "boxes": [
       { "min": [-1.0065, 0.18, -1], "max": [0.9935, 0.3198, 1] },
@@ -110,7 +110,7 @@
     ]
   },
   "prop.gnome": {
-    "source": "public/assets/models/prop.gnome.glb",
+    "source": "assets/collision/prop.gnome.glb",
     "hash": "962fc3b2c9f07a532374ebc1010cd1517d5358aa1cbeec2b2bbd9dc03b10f363",
     "boxes": [
       { "min": [-0.118, 0.2399, 0.121], "max": [0.082, 0.638, 0.28] },
@@ -119,7 +119,7 @@
     ]
   },
   "prop.flamingo": {
-    "source": "public/assets/models/prop.flamingo.glb",
+    "source": "assets/collision/prop.flamingo.glb",
     "hash": "8269cfd69a7c896a84bebfb100fa4a6c7bd1885d8037f10261cd129a3cf5f263",
     "boxes": [
       { "min": [-0.3403, 0.5643, -0.1371], "max": [0.1597, 0.8643, 0.1371] },
@@ -128,12 +128,12 @@
     ]
   },
   "prop.sprinkler": {
-    "source": "public/assets/models/prop.sprinkler.glb",
+    "source": "assets/collision/prop.sprinkler.glb",
     "hash": "bb360bc5f197426e5ebfb4d84483bc390461e21b9f7bd5088d77fc2bcb39fcda",
     "boxes": []
   },
   "prop.hose-reel": {
-    "source": "public/assets/models/prop.hose-reel.glb",
+    "source": "assets/collision/prop.hose-reel.glb",
     "hash": "08e260f1c093b3dfe79e18f4c1a49544d4da3957fe15ef8a782187d7cb523821",
     "boxes": [
       { "min": [-0.1601, 0.2142, -0.1127], "max": [0.3315, 0.7058, 0.2523] },
@@ -150,7 +150,7 @@
     ]
   },
   "prop.wheelbarrow": {
-    "source": "public/assets/models/prop.wheelbarrow.glb",
+    "source": "assets/collision/prop.wheelbarrow.glb",
     "hash": "db49c9557f23a146dbf34fef07ecbb205d1b250154289f5b4118ef9842859756",
     "boxes": [
       { "min": [-0.6923, 0.2036, 0.2002], "max": [0.5012, 0.6476, 0.2562] },
@@ -159,7 +159,7 @@
     ]
   },
   "prop.crates": {
-    "source": "public/assets/models/prop.crates.glb",
+    "source": "assets/collision/prop.crates.glb",
     "hash": "b2e2420ca395fa334e442106268c4a43cdd37e0cbc0302c8ed197bf05c1a40b3",
     "boxes": [
       { "min": [-0.6018, 0.18, -0.399], "max": [0.1179, 0.6674, 0.3168] },
@@ -167,12 +167,12 @@
     ]
   },
   "prop.carpet": {
-    "source": "public/assets/models/prop.carpet.glb",
+    "source": "assets/collision/prop.carpet.glb",
     "hash": "88ee66a3b9a3d6dfdd7ca76b33fbcfe2c48d018050ba359bd49d2e79d0ab98aa",
     "boxes": [{ "min": [-0.4209, 0.18, -0.5726], "max": [0.0589, 0.4929, 0.5474] }]
   },
   "prop.trash-bags": {
-    "source": "public/assets/models/prop.trash-bags.glb",
+    "source": "assets/collision/prop.trash-bags.glb",
     "hash": "30fe7e5ad7deaa5844261ea48794539d0f87bf5762d5c19c3fcfa54f2b922017",
     "boxes": [
       { "min": [-0.4657, 0.18, -0.4516], "max": [0.4657, 0.8, 0.0292] },
@@ -180,17 +180,17 @@
     ]
   },
   "prop.broken-chair": {
-    "source": "public/assets/models/prop.broken-chair.glb",
+    "source": "assets/collision/prop.broken-chair.glb",
     "hash": "f8ef9e2fff205c743d82b9af64459ef68be17206b8d3847de729cf5a2f7b1a65",
     "boxes": [{ "min": [-0.3267, 0.18, -0.3006], "max": [0.3052, 1.0363, 0.3006] }]
   },
   "prop.recycling-bin": {
-    "source": "public/assets/models/prop.recycling-bin.glb",
+    "source": "assets/collision/prop.recycling-bin.glb",
     "hash": "5566429d6c85787d1bc385242ba63f843c1487b4d5894f477cf97f47d1e6f4d0",
     "boxes": [{ "min": [-0.325, 0.18, -0.325], "max": [0.325, 1.1165, 0.325] }]
   },
   "prop.laundry-line": {
-    "source": "public/assets/models/prop.laundry-line.glb",
+    "source": "assets/collision/prop.laundry-line.glb",
     "hash": "f79f79d382254a5ca0fb4cf12629abe6bf56fe9dd91d7a0d2bfd62dcd44081f9",
     "boxes": [
       { "min": [-0.0648, 1.09, -0.8783], "max": [-0.0288, 1.65, -0.3642] },

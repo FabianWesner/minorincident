@@ -78,6 +78,8 @@ export interface AudioSynthesisSource {
   synthesize(cue: import('../data/audioCues').AudioCue, rate: number): Float32Array;
 }
 export interface LevelAudio {
+  /** Mix trim for friendly gunfire when many allied units share the sound field. */
+  readonly alliedFireGain?: number;
   /** Content-owned procedural source builders keyed by their shipped category. */
   readonly synthesis?: Readonly<Record<string, AudioSynthesisSource>>;
   /** Authored engine layers and roughness; true retains the package's complete engine response. */

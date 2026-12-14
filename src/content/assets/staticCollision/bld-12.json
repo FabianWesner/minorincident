@@ -1,6 +1,6 @@
 {
   "bld.cure-guard-post": {
-    "source": "public/assets/models/bld.cure-guard-post.glb",
+    "source": "assets/collision/bld.cure-guard-post.glb",
     "hash": "94eacf5938edc3b6aca3c1c6d4061d224af4b3d7e07de65c4d3f4326abba8fc7",
     "boxes": [
       { "min": [1, 0.18, -0.9], "max": [1.9, 0.4199, 0.9] },
@@ -13,7 +13,7 @@
     ]
   },
   "bld.cure-motor-shelter": {
-    "source": "public/assets/models/bld.cure-motor-shelter.glb",
+    "source": "assets/collision/bld.cure-motor-shelter.glb",
     "hash": "e56db414b33c50d492202b34a6826df5b6a500e57cab94bd9dfa19e92c01e582",
     "boxes": [
       { "min": [-2.85, 0.18, 1.45], "max": [-2.55, 0.44, 4.0499] },

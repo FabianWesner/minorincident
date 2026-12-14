@@ -1,0 +1,208 @@
+{
+  "id": "veh.windhover",
+  "errors": [],
+  "triangles": 3088,
+  "materials": 4,
+  "drawCalls": 8,
+  "animatedDrawCalls": 4,
+  "fileKB": 220.43359375,
+  "dimensions": [
+    11.105999946594238,
+    4.2977420459501445,
+    9.656999588012695
+  ],
+  "hash": "b12fd263811ea399723142573c272ce95d60e0266f861c0013166fbd65da582a",
+  "runtime": {
+    "id": "veh.windhover",
+    "errors": [],
+    "triangles": 3088,
+    "materials": 4,
+    "drawCalls": 8,
+    "animatedDrawCalls": 4,
+    "fileKB": 55.46875,
+    "dimensions": [
+      11.105999946594238,
+      4.297647952676915,
+      9.656999588012695
+    ],
+    "hash": "3ae8963d02db44d831ee1634ce5e8bbaef53bb7f2a2f306f5c29d1ebd26339ee"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_apronOlive",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "doorGun_pal_uiDark",
+      "pivot": [
+        0,
+        1.3799999952316284,
+        -0.949999988079071
+      ]
+    },
+    {
+      "name": "muzzle",
+      "pivot": [
+        1.4299999475479126,
+        1.399999976158142,
+        -0.949999988079071
+      ]
+    },
+    {
+      "name": "doorGun",
+      "pivot": [
+        0,
+        1.3799999952316284,
+        -0.949999988079071
+      ]
+    },
+    {
+      "name": "doorGunR_pal_uiDark",
+      "pivot": [
+        0,
+        1.3799999952316284,
+        0.949999988079071
+      ]
+    },
+    {
+      "name": "muzzleR",
+      "pivot": [
+        1.4299999475479126,
+        1.399999976158142,
+        0.949999988079071
+      ]
+    },
+    {
+      "name": "doorGunR",
+      "pivot": [
+        0,
+        1.3799999952316284,
+        0.949999988079071
+      ]
+    },
+    {
+      "name": "driverSeat",
+      "pivot": [
+        1,
+        1.5,
+        -0.4000000059604645
+      ]
+    },
+    {
+      "name": "exitL",
+      "pivot": [
+        0.10000000149011612,
+        0,
+        1.600000023841858
+      ]
+    },
+    {
+      "name": "exitR",
+      "pivot": [
+        0.10000000149011612,
+        0,
+        -1.600000023841858
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.528499603271484,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "lightsBrake",
+      "pivot": [
+        -5.96999979019165,
+        4.239999771118164,
+        0
+      ]
+    },
+    {
+      "name": "lightsFront",
+      "pivot": [
+        2.299999952316284,
+        0.7200000286102295,
+        0
+      ]
+    },
+    {
+      "name": "mainRotor_pal_uiDark",
+      "pivot": [
+        -0.30000001192092896,
+        3.990000009536743,
+        0
+      ]
+    },
+    {
+      "name": "mainRotor",
+      "pivot": [
+        -0.30000001192092896,
+        3.990000009536743,
+        0
+      ]
+    },
+    {
+      "name": "tailRotor_pal_uiDark",
+      "pivot": [
+        -5.590000152587891,
+        2.7200000286102295,
+        -0.25
+      ]
+    },
+    {
+      "name": "tailRotor",
+      "pivot": [
+        -5.590000152587891,
+        2.7200000286102295,
+        -0.25
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

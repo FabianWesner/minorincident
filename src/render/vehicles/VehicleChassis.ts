@@ -1,17 +1,19 @@
 import { presentationOf } from '../../presentation/levelPresentation';
 /** Wheel sampling, suspension interpolation and chassis settling on the rendered ground. */
-import { Matrix4, Vector3, Group, Mesh, type SphereGeometry, type MeshBasicNodeMaterial, type Object3D } from 'three/webgpu';
+import { Matrix4, Vector3, Group, Mesh, type Object3D } from 'three/webgpu';
 import type { VehicleDef } from '../../data/vehicles';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { lerp } from '../../core/maths';
 import { tyreSurface, updateTyreMatrices } from '../TyreContact';
 import type { Car, VehicleRecord as Record, GroundHeight } from './types';
+import { WreckEffect } from './WreckEffect';
 export class VehicleChassis {
+  readonly wreck = new WreckEffect();
   private readonly tyreContacts = new Map<string, Vector3[]>();
   private readonly contact = new Vector3();
   constructor(private readonly world: SimWorld) {}
   /** Ordinary chassis effects with the owning package's explicit visibility overrides. */
-  poseDamage(entity: Car['entity'], record: Pick<Record, 'door' | 'smoke' | 'fire'>): void {
+  poseDamage(entity: Car['entity'], record: Pick<Record, 'door' | 'smoke' | 'fire'>, alpha: number): void {
     const state = entity.vehicle!;
     record.smoke.visible = state.damage !== 'normal';
     const visibility = presentationOf(this.world).vehicle?.damageVisibility?.(entity);
@@ -20,7 +22,7 @@ export class VehicleChassis {
       record.smoke.visible = visibility.smoke;
     }
     record.fire.visible = state.damage === 'burning' || state.damage === 'exploded';
-    record.smoke.position.y = (this.world.tick % 60) / 120;
+    this.wreck.pose(record.smoke, record.fire, this.world.tick + alpha, entity.id);
   }
   clear(): void {
     this.tyreContacts.clear();
@@ -136,24 +138,15 @@ export class VehicleChassis {
     return [this.spot.x, this.spot.z];
   }
   /** Damage smoke puffs and the engine fire. */
-  carEffects(
-    parent: Group,
-    def: VehicleDef,
-    puffGeometry: SphereGeometry,
-    smokeMaterial: MeshBasicNodeMaterial,
-    fireMaterial: MeshBasicNodeMaterial,
-  ): { smoke: Group; fire: Mesh } {
+  carEffects(parent: Group, def: VehicleDef): { smoke: Group; fire: Mesh } {
     const smoke = new Group();
+    smoke.position.x = def.length * 0.3;
     parent.add(smoke);
     for (let i = 0; i < 5; i++) {
-      const mesh = new Mesh(puffGeometry, smokeMaterial);
-      mesh.position.set(def.length * 0.3, 1 + i * 0.32, (i % 2 ? 1 : -1) * 0.12);
-      mesh.scale.setScalar(1 + i * 0.25);
-      smoke.add(mesh);
+      smoke.add(new Mesh(this.wreck.puff, this.wreck.ash));
     }
-    const fire = new Mesh(puffGeometry, fireMaterial);
+    const fire = new Mesh(this.wreck.fire, this.wreck.heat);
     fire.position.set(def.length * 0.3, 0.9, 0);
-    fire.scale.set(1.8, 2.8, 1.3);
     parent.add(fire);
     return { smoke, fire };
   }

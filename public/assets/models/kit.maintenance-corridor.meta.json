@@ -1,29 +1,31 @@
 {
   "id": "kit.maintenance-corridor",
   "errors": [],
-  "triangles": 2844,
+  "triangles": 4844,
   "materials": 7,
   "drawCalls": 7,
-  "fileKB": 197.33984375,
+  "animatedDrawCalls": 0,
+  "fileKB": 323.99609375,
   "dimensions": [
     10,
     3.9000000953674316,
     4.599999904632568
   ],
-  "hash": "9f98f45ab1002d7ea92a1b3f0dcffaac180205a63a0609d7f5ab6c7ff76c005d",
+  "hash": "ddbf0c4598fdaba8606a2a9908047361d5ee4b06bcff192a83e556cf37bff185",
   "runtime": {
     "id": "kit.maintenance-corridor",
     "errors": [],
-    "triangles": 2844,
+    "triangles": 4844,
     "materials": 7,
     "drawCalls": 7,
-    "fileKB": 51.69140625,
+    "animatedDrawCalls": 0,
+    "fileKB": 68.5859375,
     "dimensions": [
       10,
       3.8999603259376814,
       4.6000549333170575
     ],
-    "hash": "959eb1a9dbfb9913ba26dc5d337cdc3994ec7426a5497decfc6389b211b342b9"
+    "hash": "2cd2dc5cf87997ee0bb671703053c606817b75f424dff4a9cb0fbef3f29f2a84"
   },
   "nodes": [
     {
@@ -67,7 +69,7 @@
       ]
     },
     {
-      "name": "body_pal_survivorRed",
+      "name": "body_pal_sidewalk",
       "pivot": [
         0,
         0,

@@ -1,6 +1,7 @@
 import {
   AdditiveAnimationBlendMode,
   AnimationMixer,
+  AnimationClip,
   LoopOnce,
   LoopRepeat,
   Quaternion,
@@ -8,18 +9,28 @@ import {
   type AnimationAction,
   type Object3D,
 } from 'three';
+import { fieldMove, loadedArm } from './motion/gearPoses';
+import { Grasp } from './motion/grasp';
+import { CourierExpression } from './motion/expressions';
+import { CourierLocomotion } from './CourierLocomotion';
+import { ease, movementClip } from './motion/pose';
+import { ShoeContacts } from './footSupport';
+import type { StreetHeight } from '../GroundField';
+import { courierGait, travel } from './motion/travel';
+import { strikes, upperBody } from './motion/strike';
+import { reactions } from './motion/impact';
+import { shots } from './motion/ranged';
 import { meleeChains } from '../../data/meleeCombos';
-import type { AnimationState, SurvivorState } from '../../data/survivor';
-import { authoredClips, isAnimalDeath, retargetClip, skinClips, skinGait, settleGroundPose, strides, strideScale } from './clips';
+import { actionTicks, type AnimationState, type SurvivorState } from '../../data/survivor';
+import { authoredClips, isAnimalDeath, retargetClip, skinClips, skinGait, settleGroundPose, strides } from './clips';
 import type { CharacterRig } from './rig';
 import { CourierGroundContacts } from './CourierGroundContacts';
-import { chainNodes, courierBones, shoulderOffset, type CourierBones } from './CourierRig';
+import { chainNodes, courierBones, type CourierBones } from './CourierRig';
 
+type PresentedPose = import('../levelView').StagedCourier['pose'];
+const attackMotions = { ...strikes, ...shots };
+const survivorMotions = { ...travel, ...reactions, ...attackMotions };
 const locoStates = new Set(['idle', 'walk', 'run', 'start', 'stop', 'turn-left', 'turn-right']);
-const smooth = (a: number, b: number, x: number): number => {
-  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 /** Rider state from the bicycle (crank angle in radians, steer −1..1). */
 export interface RidePose {
   pedal: number;
@@ -33,22 +44,22 @@ export class KeyframeAnimator {
   private base: AnimationAction | undefined;
   private overlay: AnimationAction | undefined;
   private attackTick = -1;
+  private readonly expression?: CourierExpression;
+  private readonly grasp?: Grasp;
+  eyeOpening = 1;
   private actionTick = -1;
   private lastTime = 0;
+  private waiting = 0;
   /** Presentation clock of the last evaluation (s). */
   get time(): number {
-    return this.lastTime;
+    return this.waiting || this.lastTime;
   }
-  private moving = false;
   private phase = 0;
   /** Story stride phase in [0,1) for the animation-capture tool (read-only). */
   get phaseValue(): number {
-    return this.phase;
+    return this.locomotion.phase;
   }
-  private readonly worldPosition = new Vector3();
-  private lastPosition: { x: number; z: number } | undefined;
   private readonly travel = { x: 0, z: 0 };
-  private transitionUntil = 0;
   private secondary = 0;
   private secondaryVelocity = 0;
   private readonly backpack: Object3D | undefined;
@@ -56,14 +67,8 @@ export class KeyframeAnimator {
   private carryWeight = 0;
   private contactWeight = 1;
   private mode = '';
-  private locoSpeed = 0;
-  private locoWeight = 1;
   private lunge = 0;
   private readonly scaleScratch = new Vector3();
-  private readonly chest = new Vector3();
-  private readonly spine = new Vector3();
-  private readonly postureRotation = new Quaternion();
-  private readonly postureAxis = new Vector3(0, 0, 1);
   private readonly carryPose: [Object3D, Quaternion][] = [];
   state: AnimationState = 'idle';
   clip = 'idle';
@@ -75,6 +80,9 @@ export class KeyframeAnimator {
   private riding = false;
   private rideChangedAt = -1;
   rideWeight = 0;
+  private readonly shoes?: ShoeContacts;
+  private readonly locomotion: CourierLocomotion;
+  private readonly supportLoad: ReturnType<typeof loadedArm>;
   private readonly ground: CourierGroundContacts | undefined;
   /** World foot plants for the existing rendered-pose diagnostics. */
   footContacts() {
@@ -135,19 +143,34 @@ export class KeyframeAnimator {
     if (this.skin) this.ground = new CourierGroundContacts(rig);
     this.strides =
       clipSource === skinClips ? { ...strides, ...Object.fromEntries(Object.entries(skinGait).map(([k, g]) => [k, g.stride])) } : strides;
+    this.supportLoad = loadedArm(rig);
+    this.locomotion = new CourierLocomotion(rig.root, this.actions, this.strides, this.ground);
     this.mixer = new AnimationMixer(rig.root);
     this.backpack = rig.root.getObjectByName('backpackSocket');
     this.backpackRest = this.backpack?.rotation.z ?? 0;
-    for (const name of authoredClips.keys()) {
+    if (this.skin) this.shoes = new ShoeContacts(rig, model);
+    if (rig.root.getObjectByName('thumbR')) this.grasp = new Grasp(rig.root);
+    if (rig.root.getObjectByName('mouth')) this.expression = new CourierExpression(rig.root);
+    const library = new Set([...authoredClips.keys(), ...Object.keys(survivorMotions)]);
+    for (const name of library) {
       if (name.startsWith('corgi-') || name === 'infected-flight' || isAnimalDeath(name)) continue;
-      this.actions.set(name, this.mixer.clipAction(retargetClip(rig.root, name, false, clipSource)));
-      if (/^(unarmed-|fists-|bat-|crowbar-|machete-|swing|shoot|throw)/.test(name)) {
+      const field = rig.root.userData.fieldVariant;
+      const source = survivorMotions[name];
+      const motion = field && source ? fieldMove(name, source, field === 'male') : source;
+      const duration = authoredClips.get(name)?.duration ?? (name.startsWith('shoot-') ? 0.22 : 0.54);
+      const base = motion ? movementClip(rig.root, name, duration, motion) : retargetClip(rig.root, name, false, clipSource);
+      this.actions.set(name, this.mixer.clipAction(base));
+      if (attackMotions[name]) {
+        // An empty action shares the exact strike clock. Its joint targets
+        // override the sampled running arms after the locomotion blend.
+        this.actions.set(name + ':upper', this.mixer.clipAction(new AnimationClip(name + ':upper', duration, [])));
+      } else if (/^(unarmed-|fists-|bat-|crowbar-|machete-|swing|shoot|throw)/.test(name)) {
         const clip = retargetClip(rig.root, name, true, clipSource);
         clip.blendMode = AdditiveAnimationBlendMode;
         this.actions.set(`${name}:upper`, this.mixer.clipAction(clip));
       }
     }
-    const carry = retargetClip(rig.root, 'carry', false, clipSource);
+    const carry = this.actions.get('carry')!.getClip();
     for (const node of ['armL', 'armR', 'foreArmL', 'foreArmR', 'handL', 'handR'] as const) {
       const track = carry.tracks.find(t => t.name === `${node}.quaternion`);
       if (track) this.carryPose.push([rig[node], new Quaternion().fromArray(track.values, 0)]);
@@ -168,28 +191,23 @@ export class KeyframeAnimator {
     action.play();
     return action;
   }
-  update(pose: SurvivorState, tick: number, alpha = 1, turn = 0, ride?: RidePose, strafe = false): void {
-    const time = (tick + alpha - 1) / 60,
-      dt = Math.max(0, time - this.lastTime);
+  update(pose: PresentedPose, tick: number, alpha = 1, turn = 0, ride?: RidePose, strafe = false, street?: StreetHeight): void {
+    const time = (tick + alpha - 1) / 60;
+    const wait = pose.greeting?.release === 1 ? pose.greeting.seconds : 0;
+    const dt = Math.max(0, wait ? wait - this.waiting : time - this.lastTime);
+    this.waiting = wait;
     this.lastTime = time;
     if (dt === 0 && this.evaluations > 0) return;
     this.state = pose.animation;
-    const speed = this.measureSpeed(pose, dt);
-    let name = speed > 2.5 ? 'run' : speed > (this.moving ? 0.06 : 0.16) ? 'walk' : 'idle';
-    const moving = name !== 'idle';
-    if (moving !== this.moving) {
-      this.moving = moving;
-      this.transitionUntil = time + (moving ? 0.18 : 0.22);
-      name = moving ? 'start' : 'stop';
-      // Fitted courier: start mid-stance so the first step is a real step (one foot swings at once, the other releases within reach).
-      if (moving && this.skin) this.phase = 0.26;
-    } else if (time < this.transitionUntil) name = this.clip === 'start' ? 'start' : 'stop';
-    if (!moving && turn) name = turn > 0 ? 'turn-left' : 'turn-right';
+    const speed = this.locomotion.measureSpeed(pose, dt);
+    let name = this.locomotion.select(speed, time, turn, this.clip);
+    const moving = this.locomotion.isMoving;
     const combat = pose.attack;
     // Bat roundhouse (00 §6.2): the forehand held at full extension while the body turns a full circle (GameView spin).
     const roundhouse = combat?.style === 'roundhouse' && ['swing', 'kick', 'shoot', 'throw'].includes(pose.animation);
     const strike = this.strikeClip(pose, combat, roundhouse);
-    const upper = strike && moving && !roundhouse && pose.animation !== 'kick' && !/kick|knee/.test(strike);
+    const upper =
+      strike && moving && !roundhouse && pose.animation !== 'kick' && !/kick|knee/.test(strike) && strike !== 'unarmed-spinning-backfist';
     if (strike && !upper) name = strike;
     else if (!strike && !['idle', 'walk', 'run'].includes(pose.animation)) name = pose.animation;
     // E19 courier: seated pedalling while riding (mount/dismount play as actions).
@@ -199,17 +217,23 @@ export class KeyframeAnimator {
     // smoothed ground speed, all on one stride-matched phase), never discrete clip restarts; start/stop/turn
     // pops are gone. Other actions fade over it.
     if (pose.scriptedClip) name = pose.scriptedClip;
+    const shield = !strike && !ride && pose.shieldPhase !== undefined;
+    const grabbing = name === 'rack-grab';
+    if (shield && !moving) name = 'shield';
     const proneGetUp = name === 'get-up-prone';
     const loco = locoStates.has(name),
-      fade = strike
-        ? Math.min(0.05, (Math.max(1, (combat?.activeAt ?? tick + 4) - (combat?.started ?? tick)) / 60) * 0.55)
-        : name === 'hurt' || name === 'knockdown' || name === 'get-up' || proneGetUp
-          ? 0.055
-          : 0.2;
-    this.locoSpeed += (speed - this.locoSpeed) * (1 - Math.exp(-dt / 0.1));
+      fade =
+        shield || grabbing
+          ? 0.056
+          : strike
+            ? Math.min(0.05, (Math.max(1, (combat?.activeAt ?? tick + 4) - (combat?.started ?? tick)) / 60) * 0.55)
+            : name === 'hurt' || name === 'knockdown' || name === 'get-up' || proneGetUp
+              ? 0.055
+              : 0.2;
     this.switchBaseAction(pose, name, loco, fade, strike, upper, proneGetUp);
-    this.locoWeight = Math.max(0, Math.min(1, this.locoWeight + ((loco ? 1 : -1) * dt) / (loco ? 0.2 : fade)));
-    const { groundStride, groundRun } = this.blendLocomotion(speed, dt, loco);
+    const { groundStride, groundRun, clip, move, run, weight } = this.locomotion.blend(speed, dt, time, loco, turn, fade);
+    if (clip) this.clip = clip;
+    if (grabbing || name === 'shield') this.presentGesture(pose, tick + alpha - 1);
     if (name === 'ride' && this.base && ride) {
       // Pedalling follows the bike's crank; no stride accumulation while seated.
       this.base.time = ((((ride.pedal / (Math.PI * 2)) % 1) + 1) % 1) * this.base.getClip().duration;
@@ -238,13 +262,15 @@ export class KeyframeAnimator {
       p.position.copy(p.node.position);
       p.rotation.copy(p.node.quaternion);
     }
-    if (this.skin && !['die', 'knockdown', 'get-up', 'get-up-prone'].includes(name)) this.keepTorsoForward();
+    const carryingItem = !!this.grasp?.occupied && loco && !pose.carrying && !pose.greeting && !shield && !strike && !ride;
+    this.supportLoad(carryingItem, dt, this.locomotion.phase, move, run, weight);
+    this.presentUpperBody(pose, shield, moving, strike, upper);
     const plantedAction = !ride && (name === 'hurt' || (!!strike && !/kick|knee|spinning/.test(strike)));
     if (this.skin && this.lunge > 0 && !upper) {
       const scale = (this.rig.hip.parent ?? this.rig.root).getWorldScale(this.scaleScratch).y || 1;
       this.rig.hip.position.x += (0.09 / scale) * this.lunge * this.lunge * (3 - 2 * this.lunge);
     }
-    if (this.ground) this.updateContacts(this.ground, loco || plantedAction, ride, groundStride, groundRun, speed, dt, strafe);
+    if (this.ground) this.updateContacts(this.ground, loco || plantedAction || shield, ride, groundStride, groundRun, speed, dt, strafe);
     // Parcel carry: arms hold the box over any lower-body motion, eased in/out over 150 ms.
     const holding = !!pose.carrying && !strike && name !== 'hand-over' && name !== 'ride';
     this.carryWeight = Math.max(0, Math.min(1, this.carryWeight + ((holding ? 1 : -1) * dt) / 0.15));
@@ -257,10 +283,58 @@ export class KeyframeAnimator {
     if (proneGetUp) this.ground?.groundProneRise();
     else if (!ride && strike && /kick|knee|spinning/.test(strike)) this.ground?.groundPose();
     for (const node of Object.values(this.rig)) node.quaternion.normalize();
-    if (this.skin && (pose.scriptedClip === 'crawl' || proneGetUp)) settleGroundPose(this.model);
-    else if (pose.animation === 'die' || pose.animation === 'knockdown') settleGroundPose(this.rig.root);
+    this.finishGroundPose(pose, name, ride ? undefined : street);
     if (!this.bones) this.swingBackpack(dt);
+    this.finishGesture(pose, shield ? 'shield' : (strike ?? name), dt, !!strike, holding, strafe && loco, !!upper);
     this.evaluations++;
+  }
+  /** During the transfer the saddle and pedals move the hips and feet
+   * after the mixer. Check the blended pose before the last toe lifts. */
+  plantRider(street: StreetHeight) {
+    this.shoes?.update(street);
+  }
+
+  private finishGroundPose(pose: SurvivorState, name: string, street?: StreetHeight) {
+    if (this.skin && (pose.scriptedClip === 'crawl' || name === 'get-up-prone')) settleGroundPose(this.model);
+    else if (['die', 'knockdown', 'get-up'].includes(name)) settleGroundPose(this.model, true);
+    else if (pose.animation === 'die' || pose.animation === 'knockdown') settleGroundPose(this.rig.root);
+    else if (street && this.rideWeight === 0) this.shoes?.update(street, locoStates.has(name) ? this.ground : undefined);
+  }
+  private finishGesture(
+    pose: PresentedPose,
+    name: string,
+    dt: number,
+    striking: boolean,
+    holding: boolean,
+    aiming: boolean,
+    upper: boolean,
+  ): void {
+    if (this.expression) {
+      const action = upper ? this.overlay : this.base;
+      const phase = pose.shieldPhase ?? (action ? action.time / action.getClip().duration : this.locomotion.phase);
+      this.grasp?.pose(name, phase, dt, striking, holding, pose.greeting);
+      this.eyeOpening = this.expression.apply(name, phase, this.time, dt, striking, aiming);
+    }
+  }
+  private presentUpperBody(
+    pose: PresentedPose,
+    shield: boolean,
+    moving: boolean,
+    strike: string | undefined,
+    upper: string | boolean | undefined,
+  ): void {
+    if (pose.greeting) pose.greeting.courier(this.rig.root);
+    else if (shield && moving) upperBody(this.rig.root, reactions.shield, pose.shieldPhase!);
+    else if (strike && upper && this.overlay && attackMotions[strike])
+      upperBody(this.rig.root, attackMotions[strike], this.overlay.time / this.overlay.getClip().duration);
+  }
+  /** A hit can interrupt the pickup. Resume on the story clock so the
+   * hand doesn't reach a second time after flinching. */
+  private presentGesture(pose: SurvivorState & { shieldPhase?: number }, time: number) {
+    if (!this.base) return;
+    const phase = pose.shieldPhase ?? (time - pose.animationTick) / actionTicks['rack-grab'];
+    this.base.time = Math.max(0, Math.min(0.999, phase)) * this.base.getClip().duration;
+    this.base.setEffectiveTimeScale(0);
   }
   /** Non-locomotion clips restart on a new action/strike/hurt; locomotion hands over to the blend space. */
   private switchBaseAction(
@@ -295,28 +369,13 @@ export class KeyframeAnimator {
       this.mode = 'loco';
     }
   }
-  /** Ground speed of the drawn figure (world travel of the view parent, else the sim velocity); also records twin-stick travel. */
-  private measureSpeed(pose: SurvivorState, dt: number): number {
-    // The view parent follows the collision-resolved, interpolated sim position.
-    const position = this.rig.root.parent ? this.rig.root.getWorldPosition(this.worldPosition) : undefined;
-    let traveled: number | undefined;
-    this.travel.x = pose.velocity.x;
-    this.travel.z = pose.velocity.z;
-    if (position) {
-      if (this.lastPosition && dt > 0) {
-        this.travel.x = (position.x - this.lastPosition.x) / dt;
-        this.travel.z = (position.z - this.lastPosition.z) / dt;
-      }
-      if (this.lastPosition && dt > 0) traveled = Math.hypot(position.x - this.lastPosition.x, position.z - this.lastPosition.z);
-      this.lastPosition = { x: position.x, z: position.z };
-    }
-    return traveled !== undefined && dt > 0 ? (traveled > 3 ? 0 : traveled / dt) : Math.hypot(pose.velocity.x, pose.velocity.z);
-  }
   /** The strike clip for an attack animation (unarmed chain, kicks, weapon combos, the roundhouse). */
   private strikeClip(pose: SurvivorState, combat: SurvivorState['attack'], roundhouse: boolean): string | undefined {
     let strike: string | undefined;
     if (['swing', 'kick', 'shoot', 'throw'].includes(pose.animation)) {
       const weapon = combat?.actionId.replace('weapon.', '') ?? 'swing';
+      const variant = pose.animation + '-' + weapon;
+      if (attackMotions[variant] && !roundhouse) return variant;
       const combo = combat?.combo ?? 0,
         unarmed = `unarmed-${meleeChains['weapon.fists'][combo] ?? 'jab'}`;
       strike = roundhouse
@@ -343,45 +402,9 @@ export class KeyframeAnimator {
       this.riding = !!ride;
       this.rideChangedAt = time;
     }
-    const progress = smooth(0, 0.4, time - this.rideChangedAt);
+    const progress = ease(0, 0.4, time - this.rideChangedAt);
     this.rideWeight = this.riding ? progress : this.rideChangedAt < 0 ? 0 : 1 - progress;
     return this.rideChangedAt >= 0 && time - this.rideChangedAt < 0.4 && !strike && pose.animation !== 'die' && pose.animation !== 'hurt';
-  }
-  /** Locomotion blend space: idle/walk/run weights on one stride-matched phase. */
-  private blendLocomotion(speed: number, dt: number, loco: boolean): { groundStride: number; groundRun: number } {
-    let groundStride = 0,
-      groundRun = 0;
-    const s = this.locoSpeed,
-      move = smooth(0.04, 0.55, s),
-      run = smooth(1.9, 3.3, s);
-    // PO 27 (walk micro-vibration): stride-matching the short chibi legs gave 9 steps/s walking and up to 15 steps/s
-    // running, which reads as the figure vibrating. Cadence is capped (rigid walk/run 2.0/2.7, fitted skin 2.9/2.9 cycles/s);
-    // above that the stride lengthens instead (small slide at the game camera beats a buzzing gait).
-    const stride = Math.max(
-      (this.strides.walk + (this.strides.run - this.strides.walk) * run) * strideScale(this.rig.root),
-      s / (this.skin ? 2.9 : 2 + 0.7 * run),
-    );
-    groundStride = stride;
-    groundRun = run;
-    if (s > 0.01) this.phase = (this.phase + ((this.skin ? speed : s) * dt) / stride) % 1;
-    const weights: [string, number][] = [
-      ['idle', 1 - move],
-      ['walk', move * (1 - run)],
-      ['run', move * run],
-    ];
-    for (const [clip, w] of weights) {
-      const action = this.actions.get(clip)!;
-      if (!action.isRunning()) action.reset().setLoop(LoopRepeat, Infinity).play();
-      action.enabled = true;
-      action.stopFading();
-      if (clip !== 'idle') {
-        action.time = this.phase * action.getClip().duration;
-        action.setEffectiveTimeScale(0);
-      } else action.setEffectiveTimeScale(1);
-      action.setEffectiveWeight(w * this.locoWeight);
-    }
-    if (loco) this.clip = weights.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
-    return { groundStride, groundRun };
   }
   // Authored contact sits at 20 % of every strike clip: warp anticipation onto the
   // sim windup and follow-through onto recovery, so the hit lands on the damage tick.
@@ -452,7 +475,17 @@ export class KeyframeAnimator {
     const grounded = contact && !ride;
     this.contactWeight = Math.max(0, Math.min(1, this.contactWeight + ((grounded ? 1 : -1) * dt) / 0.1));
     if (grounded)
-      ground.update(this.phase, groundStride, groundRun, this.contactWeight, speed, dt, undefined, false, strafe ? this.travel : undefined);
+      ground.update(
+        this.locomotion.phase,
+        groundStride,
+        groundRun,
+        this.contactWeight,
+        speed,
+        dt,
+        courierGait,
+        false,
+        strafe ? this.locomotion.travel : undefined,
+      );
     else ground.reset();
   }
   // Skeleton v2 swings the bag with a 2-DOF pendulum after the ride contacts (CourierLiving).
@@ -462,28 +495,5 @@ export class KeyframeAnimator {
     this.secondaryVelocity += ((target - this.secondary) * 90 - this.secondaryVelocity * 15) * springDt;
     this.secondary += this.secondaryVelocity * springDt;
     if (this.backpack) this.backpack.rotation.z = this.backpackRest + this.secondary;
-  }
-  /** A forward support line also survives action fades and hit recoil. Source
-   * twist and roll remain; only backward pitch is softly limited. Use the
-   * anatomical shoulders rather than an Euler angle or a camera projection. */
-  private keepTorsoForward(): void {
-    const r = this.rig;
-    this.postureRotation.copy(r.hip.quaternion).multiply(r.torso.quaternion);
-    shoulderOffset(r, this.bones, this.chest).applyQuaternion(this.postureRotation);
-    this.spine.copy(r.torso.position).applyQuaternion(r.hip.quaternion);
-    const pitch = Math.atan2(this.chest.x + this.spine.x, this.chest.y + this.spine.y);
-    if (pitch >= 0.12) return;
-    const target = 0.015 + 0.025 * Math.log1p(Math.exp((pitch - 0.015) / 0.025));
-    const angle =
-      Math.atan2(this.chest.x, this.chest.y) -
-      target +
-      Math.asin(
-        Math.max(
-          -1,
-          Math.min(1, (this.spine.x * Math.cos(target) - this.spine.y * Math.sin(target)) / Math.hypot(this.chest.x, this.chest.y)),
-        ),
-      );
-    this.postureAxis.set(0, 0, 1).applyQuaternion(this.postureRotation.copy(r.hip.quaternion).invert());
-    r.torso.quaternion.premultiply(this.postureRotation.setFromAxisAngle(this.postureAxis, angle));
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "l3-highway-entry-medkit",
-  "note": "The existing entry ramp medkit lies on the walking line. Inspect its height on the ramp, collection and grounded walking at both tiers and zooms. The production L3-follow regression verifies the +40 HP pickup; this isolated view uses the existing pickup mesh and collection system.",
+  "note": "The existing entry ramp medkit lies on the walking line. Inspect its height on the ramp, collection and grounded walking at both tiers and zooms. The production L3-follow regression verifies the +40 HP pickup; this isolated view uses the existing pickup mesh and collection system. Inspect the passage between the bridge rails and the approach to the tower.",
   "ground": "district",
   "time": "smoky-afternoon",
   "tier": 2,

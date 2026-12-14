@@ -1,4 +1,5 @@
 // Adapted from Bruno Simon folio-2025 Materials/MeshDefaultMaterial.js (MIT).
+import { canopyLight } from './lighting/surfaceLight';
 import { tideSurface } from './GroundTide';
 import { courierForegroundOn, courierXray } from './characters/courierDepth';
 import { weatherSurface, trackMask, weatherMaterialFlags } from './WeatherView';
@@ -33,6 +34,21 @@ import type { Lighting } from './Lighting';
 import { bloodSplatMask, cloudShadowMask, noise, surfaceDetail } from './SurfaceDetail';
 import { seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull } from './SeeThrough';
 import { hashArray, hashString } from 'three/src/nodes/core/NodeUtils.js';
+
+export interface ShadingMasks {
+  /** 1 where a merged batch draws asphalt (palette attribute): the night road lift applies there. */ road?: Node<'float'>;
+  /** Skin on a living, untextured figure. Fades as the infection takes hold. */
+  livingSkin?: Node<'float'>;
+  /** Exclude lit surface/bounce/rim on emissive eye vertices in a merged figure. */ emissiveOnly?: Node<'float'>;
+  /** 0 healthy, 1 infected: keep underground body highlights below the red eyes. */ threat?: Node<'float'>;
+  opacity?: Node<'float'>;
+  surface?: Node<'float'>;
+  /** Preserve separate figure/headwear lighting inside one draw. */ figureMask?: Node<'float'>;
+  shadowReceiver?: Node<'float'>;
+  interior?: Node<'float'>;
+  /** Fraction of deposited ash swept off a busy surface. Snow and footprints remain independent. */
+  ashSweep?: Node<'float'>;
+}
 
 /** Node cache keys use node ids: one shared mask lets every placement batch share its shadow and beauty builds. */
 let placementShadowMask: Node | undefined;
@@ -83,17 +99,9 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     emissive = 0,
     swatch?: Color,
     vertexSwatches = false,
-    nodes?: {
+    nodes?: ShadingMasks & {
       base: Node<'vec3'>;
-      /** 1 where a merged batch draws asphalt (palette attribute): the night road lift applies there. */ road?: Node<'float'>;
       glow?: Node<'vec3'>;
-      /** Exclude lit surface/bounce/rim on emissive eye vertices in a merged figure. */ emissiveOnly?: Node<'float'>;
-      /** 0 healthy, 1 infected: keep underground body highlights below the red eyes. */ threat?: Node<'float'>;
-      opacity?: Node<'float'>;
-      surface?: Node<'float'>;
-      /** Preserve separate figure/headwear lighting inside one draw. */ figureMask?: Node<'float'>;
-      shadowReceiver?: Node<'float'>;
-      interior?: Node<'float'>;
     },
   ) {
     super();
@@ -118,7 +126,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       caughtShadow.mulAssign(mix(1, shadow.r, nodes?.shadowReceiver ?? 1));
       return float(1);
     }) as unknown as NonNullable<MeshLambertNodeMaterial['receivedShadowNode']>;
-    this._graph = { lighting, nodes, token, emissive, base, caughtShadow };
+    this._graph = { lighting, nodes, token, emissive, base, caughtShadow, vertexSwatches };
     this.outputFor = (mode, corpse = false) => Fn(() => this.outputGraph(mode, corpse))();
     lighting.paletteMaterials.add(this);
     this.addEventListener('dispose', () => lighting.paletteMaterials.delete(this));
@@ -160,6 +168,33 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     const result = this.atmosphere(p, terms, field, shaded);
     this.subwayDark(p, surface, field, result);
     const { graded, courierRead } = this.courierGrade(p, surface, result, facing);
+    if (p.vertexSwatches || nodes?.livingSkin) {
+      // The night key was tuned for a painted texture with its own baked
+      // shading. Restore planes on the new unlit swatches, including the
+      // backs of the ears. Preserve the local pools of light and fog.
+      const light = normalView
+        .dot(vec3(-0.67, 0.69, 0.27))
+        .mul(0.5)
+        .add(0.5);
+      const bounce = mix(vec3(0.44, 0.44, 0.55), vec3(1.21, 1.04, 0.83), light);
+      const glint = normalView
+        .dot(vec3(0.55, 0.73, -0.4))
+        .max(0)
+        .pow(3);
+      const edge = vec3(1, 0.55, 0.26).mul(glint.mul(0.26));
+      const form = surface.mul(bounce).add(edge);
+      const portraitBounce = 0.28;
+      if (nodes?.livingSkin) {
+        // Use the same soft key under brims and on hands. Keep local light pools
+        // and never use this fill to see through the underground blackout.
+        const weight = nodes.livingSkin.mul(lighting.undergroundDarkness.oneMinus()).mul(portraitBounce);
+        result.assign(mix(result, form, weight));
+      } else {
+        const lead = mix(result, form, float(portraitBounce).add(courierRead.mul(0.25)));
+        const dog = mix(result, form, 0.46);
+        result.assign(mix(mix(result, lead, this.heroFigure), dog, this.companion));
+      }
+    }
     // The final composite's shoulder lowered dense-fog courier contrast just
     // below 3:1. Keep a small, hue-preserving visibility margin on her figure
     // after the fog/night key, without lifting the surrounding ground ring.
@@ -237,7 +272,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       If(weatherSurface.accumulation.greaterThan(0), () => {
         const coating = weatherSurface.accumulation;
         snow.assign(
-          mix(coating, coating.min(0.03), weatherSurface.ash.mul(this.movingFigure))
+          mix(coating, coating.min(0.03), weatherSurface.ash.mul(nodes?.ashSweep ?? this.movingFigure))
             .mul(normalWorld.y.smoothstep(0.5, 0.75))
             .mul(trackMask().oneMinus()),
         );
@@ -323,7 +358,20 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       .mul(this.heroFigure)
       .mul(lighting.heroSurfaceFill)
       .mul(normalWorld.y.mul(0.3).add(0.7));
-    const shaded = mix(lit, surface.mul(lighting.shadow), shadow)
+    const key = lighting.canopyShade
+      ? canopyLight(
+          lighting,
+          surface,
+          p.caughtShadow.mul(
+            cloudShadowMask({
+              strength: lighting.look.nodes.cloudShadow,
+              point: positionWorld.xz.mul(0.43).add(lighting.clock.mul(0.1)),
+            }).oneMinus(),
+          ),
+          max(max(this.heroFigure, this.movingFigure), figureFillAmount.mul(0.25).saturate()),
+        )
+      : mix(lit, surface.mul(lighting.shadow), shadow);
+    const shaded = key
       .add(surface.mul(field.add(fill)))
       .add(heroSurfaceFill)
       .add(figureFill)
@@ -477,7 +525,11 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
         const offset = positionWorld.xz.sub(lighting.hero.xz),
           reach = offset.length();
         const facing = offset.dot(lighting.headlampAim).div(reach.max(0.01));
-        const cone = facing.smoothstep(0.78, 0.92).mul(reach.smoothstep(18, 14)).mul(lighting.headlampOn);
+        // At eye height the headlamp follows the optical axis, including
+        // elevation. A distant camera keeps the character's horizontal beam.
+        const atEye = cameraPosition.xz.distance(lighting.hero.xz).lessThan(0.6);
+        const focus = atEye.select(positionViewDirection.z.smoothstep(0.89, 0.974), facing.smoothstep(0.78, 0.92));
+        const cone = focus.mul(reach.smoothstep(18, 14)).mul(lighting.headlampOn);
         const courierGlow = reach.smoothstep(2.4, 0.8);
         // Preserve small coloured practical pools and emissive infected eyes.
         const accent = max(
@@ -497,7 +549,9 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
           .mul(normalWorld.y.abs().mul(0.45).add(0.55))
           .mul(positionWorld.y.smoothstep(0.15, 0.3));
         const dark = max(mix(vec3(luminance(result)).mul(0.5).add(0.012), result, colour), emergency);
-        result.assign(mix(result, dark, lighting.undergroundDarkness));
+        const lamp = cone.mul(atEye.select(0.48, 0)).mul(reach.smoothstep(0.85, 2.4)).mul(reach.smoothstep(17, 5));
+        const reflection = surface.mul(lamp).mul(normalView.z.clamp(0.24, 1));
+        result.assign(mix(result, dark.add(reflection), lighting.undergroundDarkness));
       });
   }
   private courierGrade(

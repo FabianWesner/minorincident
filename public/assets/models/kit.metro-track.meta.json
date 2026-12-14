@@ -1,35 +1,43 @@
 {
   "id": "kit.metro-track",
   "errors": [],
-  "triangles": 1952,
+  "triangles": 2968,
   "materials": 4,
   "drawCalls": 4,
   "animatedDrawCalls": 0,
-  "fileKB": 146.41796875,
+  "fileKB": 214.04296875,
   "dimensions": [
     12,
-    0.9699999988079071,
+    0.9510000050067902,
     7.599999904632568
   ],
-  "hash": "565436d6b765e511b8f32412eee2bb49eccf86f11b510e7458618a9eeb498747",
+  "hash": "ca024238f00554bbaefd852e1df8a743c88b48663a4e0f2e5325560f4f944e78",
   "runtime": {
     "id": "kit.metro-track",
     "errors": [],
-    "triangles": 1952,
+    "triangles": 2968,
     "materials": 4,
     "drawCalls": 4,
     "animatedDrawCalls": 0,
-    "fileKB": 36.38671875,
+    "fileKB": 48.609375,
     "dimensions": [
       12,
-      0.9701223792229987,
+      0.9510788293099766,
       7.599841303750725
     ],
-    "hash": "fbe8c30a41f700becf02083cfd9dcff94cfc0aa744ac5e51118996912ec67bca"
+    "hash": "dfb92b729f447405ca4e6195071874e642c41d05c8c0b0b378eb1c14a045e010"
   },
   "nodes": [
     {
-      "name": "body_pal_khakiLight",
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
       "pivot": [
         0,
         0,
@@ -46,14 +54,6 @@
     },
     {
       "name": "body_pal_uiDark",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "body_pal_woodWarm",
       "pivot": [
         0,
         0,

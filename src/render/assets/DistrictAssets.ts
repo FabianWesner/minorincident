@@ -1,7 +1,13 @@
+import { carFinish, carMaterial } from '../vehicles/vehicleFinish';
+import { cedar, cedarFences, houseGlass, paneCoordinates } from '../district/houseFinishes';
+import { streetMetal } from '../district/streetMetal';
+import { lanternReveal } from '../district/lampOcclusion';
+import { parcelPanel } from '../district/mailboxes';
+import { entryGlass, roofTiles, shopFinish } from '../district/surfacePaint';
 import { cornMaterial } from '../Corn';
 import { groundDepth } from '../GroundLayers';
 import { spinNodes } from '../../data/spinNodes';
-import { Box3, Color, Group, Mesh, Object3D, Vector3, type BufferGeometry, type WebGPURenderer, type Material } from 'three/webgpu';
+import { Box3, Group, Mesh, Object3D, Vector3, type BufferGeometry, type WebGPURenderer, type Material } from 'three/webgpu';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -15,7 +21,7 @@ import { AssetRegistry } from './registry';
 import { atLeast, variantPath } from '../../assets/types';
 import type { AssetQuality } from '../../assets/types';
 import { dinerSign } from '../DinerSign';
-import { attribute } from 'three/tsl';
+import { attribute, varying } from 'three/tsl';
 import { surfaceDetail } from '../SurfaceDetail';
 import { anchorsFor } from '../../data/placedLights';
 import { staticBatchSharingKey, staticBatch, staticBatchAsync } from './staticBatch';
@@ -50,7 +56,7 @@ export function districtAssetUrls(
       lods
         .map(lod => {
           const canonical = def.lods?.[lod] ? lod : 'lod0';
-          const baked = (staticBakes as Record<string, string>)[`${id}:${canonical}:${decay ?? ''}`];
+          const baked = (staticBakes as Record<string, string>)[`${def.aliasOf ?? id}:${canonical}:${decay ?? ''}`];
           const path = def.lods?.[lod] ?? def.glb;
           return (
             baked ??
@@ -93,12 +99,15 @@ export class DistrictAssets {
   /** One material per static-batch graph (staticBatchMaterial): identical batches share a node build. */
   private readonly batchMaterialCache = new Map<string, Material>();
   private dinerArtwork?: ReturnType<typeof dinerSign>;
+  private readonly delivery = new Map<string, NonNullable<ReturnType<typeof parcelPanel>>>();
   private readonly assets: AssetRegistry;
   private readonly ktx?: KTX2Loader;
   constructor(
     private readonly materials: Materials,
     private readonly renderer?: WebGPURenderer,
     private readonly sourceLoader?: (url: string) => Promise<Object3D>,
+    private readonly modelAssets: Readonly<Record<string, string>> = {},
+    private readonly courierLettering?: string,
   ) {
     this.assets = new AssetRegistry(event => console.info(JSON.stringify(event)), { renderer, materials, load: sourceLoader });
     if (renderer) {
@@ -227,30 +236,44 @@ export class DistrictAssets {
       if (child.material instanceof PaletteMaterial && child.material.userData.batchFeatures !== 'corn-field') child.material.seeThrough();
     }
   }
+  private prototypeId(id: string) {
+    return this.modelAssets[id] ?? productionIds[id] ?? worldAssets[id]?.aliasOf ?? id;
+  }
+  /** Crown locations belong to the same render asset as its trunk. */
+  foliage(id: string) {
+    const model = this.modelAssets[id];
+    return (model ? this.assets.definition(model).foliage : undefined) ?? worldAssets[id]?.foliage;
+  }
   /** Start download, parse and batching of a placement prototype before its layout GLB arrives. */
   prefetch(id: string, lod: AssetQuality = 'lod1', decay?: string): void {
     try {
-      if (worldAssets[id] && atLeast(this.assets.definition(productionIds[id] ?? id).status, 'integrated'))
+      if (worldAssets[id] && atLeast(this.assets.definition(this.prototypeId(id)).status, 'integrated'))
         void this.base(id, lod, decay).catch(() => {});
     } catch {
       /* unknown ids report through asset() */
     }
   }
   private canonical(id: string, lod: AssetQuality): AssetQuality {
-    const assetDef = this.assets.definition(productionIds[id] ?? id);
+    const assetDef = this.assets.definition(this.prototypeId(id));
     return (lod === 'lod1' || lod === 'lod2') && !assetDef.lods?.[lod] ? 'lod0' : lod;
   }
   /** Powered and unpowered placements share their large diffuse geometry. */
   private base(id: string, lod: AssetQuality, decay?: string): Promise<Group> {
     const def = worldAssets[id],
-      productionId = productionIds[id] ?? id,
+      productionId = this.prototypeId(id),
       canonical = this.canonical(id, lod);
     const baseKey = `${id}:batch:${canonical}:${decay ?? ''}`;
     if (!this.cache.has(baseKey))
       this.cache.set(
         baseKey,
         (async () => {
-          const url = !this.sourceLoader && (staticBakes as Record<string, string>)[`${id}:${canonical}:${decay ?? ''}`];
+          // A baked prototype includes the source geometry. Never borrow
+          // an older model under the placement's semantic key.
+          // A wreck with a replacement model uses the damaged prototype, including in the bake cache.
+          if (!decay && productionId !== id && assetView(id)?.wreck && this.assets.definition(productionId).decayVariants.includes('wrecked'))
+            decay = 'wrecked';
+          const bakeId = this.modelAssets[id] ?? def?.aliasOf ?? id;
+          const url = !this.sourceLoader && (staticBakes as Record<string, string>)[`${bakeId}:${canonical}:${decay ?? ''}`];
           if (url) {
             try {
               const response = await fetch(url);
@@ -261,14 +284,14 @@ export class DistrictAssets {
                 anchorsFor(id).length > 0,
                 this.batchMaterialCache,
               );
-              return this.finishBatch(id, this.remember(root, assetView(id)?.lod === 'crop'));
+              return this.finishBatch(id, this.remember(root, assetView(id)?.lod === 'crop'), canonical);
             } catch {
               /* Source loading remains the quality-preserving fallback. */
             }
           }
           const asset = await this.assets.loadAsset(productionId, canonical, decay);
           await loadGate.wait();
-          if (productionId !== id) {
+          if (productionIds[id] && !this.modelAssets[id]) {
             const source = this.assets.definition(productionId).dimensions,
               target = def.dimensions;
             const straight = Math.min(1, target.x / source.x, target.z / source.z),
@@ -319,7 +342,7 @@ export class DistrictAssets {
             }
           }
           root.userData.placeholder = asset.userData.placeholder === true;
-          return this.finishBatch(id, root);
+          return this.finishBatch(id, root, canonical);
         })(),
       );
     return this.cache.get(baseKey)!;
@@ -328,6 +351,12 @@ export class DistrictAssets {
   private readonly uncutMaterials = new Map<Material, PaletteMaterial>();
   private readonly deckMaterials = new Map<Material, PaletteMaterial>();
   private highwayRoad?: PaletteMaterial;
+  private vehicles?: PaletteMaterial;
+  private windows?: PaletteMaterial;
+  private wood?: PaletteMaterial;
+  private shop?: PaletteMaterial;
+  private tileRoof?: PaletteMaterial;
+  private frostedGlass?: PaletteMaterial;
   private deckCut(material: PaletteMaterial): PaletteMaterial {
     let twin = this.deckMaterials.get(material);
     if (!twin) {
@@ -349,8 +378,28 @@ export class DistrictAssets {
     }
     return twin;
   }
-  private finishBatch(id: string, root: Group): Group {
-    if (assetView(id)?.lod === 'crop') {
+  /** Share the layout's asphalt detail across all adjoining decks. */
+  private finishRoad(root: Group) {
+    if (!this.highwayRoad) {
+      // Ambient occlusion can give neighbour vertices different swatches.
+      // Interpolate the sampled colours, never the atlas addresses.
+      const index = attribute('_palette', 'float');
+      const base = varying(this.materials.sample(index), 'worldPaletteColor');
+      const road = varying(index.sub(paletteTokens.indexOf('asphalt')).abs().lessThan(0.5).select(1, 0));
+      const lit = road.greaterThan(0.5).select(surfaceDetail('asphalt', base, this.materials.look.nodes), base);
+      this.highwayRoad = this.materials.shaded(lit, undefined, { road });
+      this.highwayRoad.userData.worldPaletteOnly = true;
+      this.batchMaterials.add(this.highwayRoad);
+    }
+    root.traverse(node => {
+      if (node instanceof Mesh && node.name === 'static-body') node.material = this.highwayRoad!;
+    });
+  }
+  private finishBatch(id: string, root: Group, lod: AssetQuality): Group {
+    const modelId = this.prototypeId(id);
+    const placement = assetView(id);
+    const model = assetView(modelId);
+    if (placement?.lod === 'crop') {
       let material = this.sharedMaterials.get(id);
       if (!material) {
         material = cornMaterial(this.materials);
@@ -365,34 +414,28 @@ export class DistrictAssets {
       });
     }
     this.share(root);
-    if (assetView(id)?.highwaySurface) {
-      // The joining layout slab uses Materials.world's asphalt detail. The
-      // merged ramp previously sampled only the swatch, leaving a dark wedge
-      // exactly along its tilted boundary even with all shadows disabled.
-      if (!this.highwayRoad) {
-        const index = attribute('_palette', 'float'),
-          base = this.materials.sample(index);
-        const road = index.sub(paletteTokens.indexOf('asphalt')).abs().lessThan(0.5);
-        this.highwayRoad = this.materials.shaded(
-          road.select(surfaceDetail('asphalt', base, this.materials.look.nodes), base),
-          undefined,
-          undefined,
-          undefined,
-          road.select(1, 0),
-        );
-        this.highwayRoad.userData.worldPaletteOnly = true;
-        this.batchMaterials.add(this.highwayRoad);
-      }
-      root.traverse(node => {
-        if (node instanceof Mesh && node.name === 'static-body') node.material = this.highwayRoad!;
-      });
-    }
-    if (assetView(id)?.neonSign) {
+    if (placement?.highwaySurface || model?.highwaySurface) this.finishRoad(root);
+    if (placement?.neonSign) {
       // The artwork is identical at every LOD. New maps/materials per streamed
-      // prototype rebuilt the same neon shader during the L3 station fight.
+      // prototype rebuilt the same neon shader when the district changed.
       const sign = (this.dinerArtwork ??= dinerSign());
       root.add(sign.root.clone());
       this.geometries.add(sign.geometry);
+    }
+    const sign = this.delivery.get(id) ?? parcelPanel(id, this.materials, this.courierLettering);
+    if (sign) {
+      this.delivery.set(id, sign);
+      root.add(sign.root.clone());
+      this.geometries.add(sign.geometry);
+    }
+    const trim = streetMetal(modelId, lod !== 'lod0');
+    if (trim) {
+      this.geometries.add(trim);
+      const metal = new Mesh(trim, this.materials.fromVertexColors('surface:street-metal'));
+      metal.material.userData.batchFeatures = 'surface:street-metal';
+      metal.castShadow = metal.receiveShadow = true;
+      metal.name = 'street-metal';
+      root.add(metal);
     }
     // Furniture lower than an occluder (benches, hydrants, beds) is never cut by the courier hole: it cannot hide her,
     // and the group-sized hole at close zoom otherwise dissolved everything above 0.3 m (bench without planks).
@@ -400,22 +443,51 @@ export class DistrictAssets {
     // fix68-a (L3-13): the raised ramp is a deck the courier walks ON: the full courier hole dissolved the near jersey rail into a sawtooth
     // fan, cut the inner edge away and left a lighter slab beside her. Its materials keep everything within 1.6 m of her feet; only the
     // gantry sign above her head still dissolves (it did hide her at x 150).
-    const deck = !!assetView(id)?.deckSurface;
+    const deck = placement?.deckSurface || model?.deckSurface;
     root.traverse(node => {
       if (node instanceof Mesh) {
-        // A shut metro leaf must read as a solid barrier even with the courier behind it.
-        if (node.material instanceof PaletteMaterial && assetView(id)?.lod !== 'crop') {
-          const solidLeaf = assetView(id)?.solidLeaf;
-          if (solidLeaf !== undefined && node.userData.door === solidLeaf) node.material = node.material.frozenCopy().seeThrough(false);
-          else if (solid) node.material = this.uncut(node.material);
+        if (node.material instanceof PaletteMaterial && placement?.lod !== 'crop') {
+          if (!node.userData.interior && node.geometry.hasAttribute('_palette')) {
+            // The instance path checks each placement before cutting away a
+            // foreground surface. Without it even a door behind the dog was cut.
+            const house = placement?.placeholder === 'gable';
+            if (house && node.name === 'window-light' && paneCoordinates(node.geometry)) {
+              node.material = this.windows ??= houseGlass(this.materials);
+            } else if (node.name === 'static-body' && carFinish(placement?.carProfileM ? id : modelId, node.geometry)) {
+              node.material = this.vehicles ??= carMaterial(this.materials);
+            } else if (node.name === 'static-body' && cedarFences.has(id)) {
+              this.wood ??= this.materials.shaded(cedar(this.materials.sample(attribute('_palette', 'float'))));
+              this.wood.userData.batchFeatures = 'surface:cedar';
+              node.material = this.wood;
+            } else if (
+              (placement?.darkRoofDeck || placement?.brickCladding || model?.brickCladding) &&
+              (node.name === 'roof' || node.name === 'static-body')
+            ) {
+              this.shop ??= this.materials.shaded(shopFinish(this.materials.sample(attribute('_palette', 'float'))));
+              this.shop.userData.batchFeatures = 'surface:storefront';
+              node.material = this.shop;
+            } else if (house && (node.name === 'roof' || node.name === 'static-body')) {
+              this.tileRoof ??= this.materials.shaded(roofTiles(this.materials.sample(attribute('_palette', 'float'))));
+              this.tileRoof.userData.batchFeatures = 'surface:roof-tiles';
+              node.material = this.tileRoof;
+            } else if (node.userData.door?.startsWith('door_main') && node.name === 'static-body') {
+              this.frostedGlass ??= this.materials.shaded(entryGlass(this.materials.sample(attribute('_palette', 'float'))));
+              this.frostedGlass.userData.batchFeatures = 'surface:glass';
+              node.material = this.frostedGlass;
+            }
+          }
+          // A cutaway model can already omit the camera-side wall. Its roof
+          // retains normal reveal until the player steps inside.
+          if (solid || (model?.uncut && node.name !== 'roof')) node.material = this.uncut(node.material);
           else if (deck) node.material = this.deckCut(node.material);
           else node.material.seeThrough();
+          if (placement?.metalwork === 'lantern') node.material = lanternReveal(this.materials.look).fitting(node.material);
         }
         this.batchMaterials.add(node.material as Material);
       }
     });
-    if (assetView(id)?.railJoints) {
-      const material = this.uncut(this.materials.fromColor('highway-rail-joint', new Color('#999996'), 0, true));
+    if (placement?.railJoints) {
+      const material = this.uncut(this.materials.fromVertexColors('highway-rail-joint'));
       for (const geometry of addHighwayRailJoints(root, material)) this.geometries.add(geometry);
     }
     return root;
@@ -430,8 +502,8 @@ export class DistrictAssets {
       if (!this.cache.has(key))
         this.cache.set(
           key,
-          this.assets.loadAsset(id, lod, decay).then(root => {
-            if (anchorsFor(id).length && !/^veh\./.test(id)) {
+          this.assets.loadAsset(this.prototypeId(id), lod, decay).then(root => {
+            if (assetView(id)?.staticDressing || (anchorsFor(id).length && !/^veh\./.test(id))) {
               root.userData.assetId = id;
               const batch = staticBatch(root, true, this.materials, false, this.batchMaterialCache);
               this.share(batch);
@@ -444,7 +516,7 @@ export class DistrictAssets {
         );
       return this.cache.get(key)!;
     }
-    const productionId = productionIds[id] ?? id;
+    const productionId = this.prototypeId(id);
     if (atLeast(this.assets.definition(productionId).status, 'integrated')) {
       const canonical = this.canonical(id, lod);
       const key = `${id}:${lit}:${canonical}:${decay ?? ''}`;
@@ -487,6 +559,8 @@ export class DistrictAssets {
     this.deckMaterials.clear();
     this.batchMaterialCache.clear();
     this.dinerArtwork?.texture.dispose();
+    for (const sign of this.delivery.values()) sign.texture.dispose();
+    this.delivery.clear();
     this.dinerArtwork = undefined;
     this.cache.clear();
     this.glbLeases.clear();

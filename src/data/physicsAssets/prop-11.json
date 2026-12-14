@@ -14,7 +14,7 @@
       { "min": [-0.1, 1.1999999618530273, -0.16999999523162845], "max": [0.1, 1.3799999618530274, 2.4100000047683716] },
       { "min": [-0.0525, 0.2799999809265137, -2.140000009536743], "max": [0.0525, 2.259999980926514, 0.15999999046325675] }
     ],
-    "source": "public/assets/models/prop.service-gate.glb",
+    "source": "assets/collision/prop.service-gate.glb",
     "hash": "b614b3b2a5290dcb4e8a1d3cb27e6338254e5282673f6631e3e8c0059ad7d433"
   },
   "prop.fluorescent-strip": {
@@ -46,7 +46,7 @@
     "boxes": [
       { "min": [-0.07500000298023224, 0, -0.1899999976158142], "max": [0.2175000011920929, 0.7200000286102295, 0.1899999976158142] }
     ],
-    "source": "public/assets/models/prop.emergency-light.glb",
+    "source": "assets/collision/prop.emergency-light.physics.glb",
     "hash": "461eb77b0316c2eea1c75e8f83920bedda5a415678e334c3e6fd795e95ad0759"
   }
 }

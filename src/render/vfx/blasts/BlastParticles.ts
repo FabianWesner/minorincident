@@ -216,7 +216,7 @@ export class BlastParticles {
     driftZ = 0,
     kind = 0,
   ): void {
-    const cap = this.state.fireballs.count;
+    const cap = this.state.fireballCap;
     let slot = this.state.fbCursor++ % cap;
     for (let n = 0; n < cap && this.state.fbExpiry[slot] > this.state.time; n++) slot = this.state.fbCursor++ % cap;
     if (this.state.fbExpiry[slot] > this.state.time) this.state.poolOverwrites.fireballs++;
@@ -225,6 +225,7 @@ export class BlastParticles {
     this.state.fb.fbStyle.setXYZW(slot, driftX, driftZ, kind, this.state.closeness);
     this.state.fbExpiry[slot] = this.state.time + life + delay;
     this.state.fb.fbOrigin.needsUpdate = this.state.fb.fbParams.needsUpdate = this.state.fb.fbStyle.needsUpdate = true;
+    this.state.fireballs.count = Math.max(this.state.fireballs.count, slot + 1);
     this.state.fireballs.visible = true;
   }
   chunk(x: number, ground: number, z: number, r: number, i: number, rng = this.state.rng): void {
@@ -251,6 +252,7 @@ export class BlastParticles {
     this.state.db.dColor.setXYZ(slot, ((color >> 16) & 255) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255);
     this.state.debrisExpiry[slot] = this.state.time + life;
     for (const attr of Object.values(this.state.db)) attr.needsUpdate = true;
+    this.state.debris.count = Math.max(this.state.debris.count, slot + 1);
     this.state.debris.visible = true;
   }
   /** One puff in the shared smoke pool (400 high / 120 low, a ring): heat < -1.5 draws a low ground mist. */
@@ -268,13 +270,14 @@ export class BlastParticles {
     shade: number,
     born = this.state.time,
   ): void {
-    const cap = this.state.puffs.count,
+    const cap = this.state.puffCap,
       slot = this.state.puffCursor++ % cap;
     this.state.pf.pOrigin.setXYZW(slot, x, y, z, born);
     this.state.pf.pMotion.setXYZW(slot, vx, vy, vz, life);
     this.state.pf.pStyle.setXYZW(slot, size0, size1, heat, shade);
     this.state.puffExpiry[slot] = born + life;
     this.state.pf.pOrigin.needsUpdate = this.state.pf.pMotion.needsUpdate = this.state.pf.pStyle.needsUpdate = true;
+    this.state.puffs.count = Math.max(this.state.puffs.count, slot + 1);
     this.state.puffs.visible = true;
   }
 }

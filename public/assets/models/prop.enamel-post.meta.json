@@ -1,0 +1,88 @@
+{
+  "id": "prop.enamel-post",
+  "errors": [],
+  "triangles": 1252,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 88.10546875,
+  "dimensions": [
+    0.3400000035762787,
+    2.8949999809265137,
+    1.343999981880188
+  ],
+  "hash": "a10541c5cadc014620d841eb4f827c2c177fd6c7a5e19d597df0b3417fa030f7",
+  "runtime": {
+    "id": "prop.enamel-post",
+    "errors": [],
+    "triangles": 1252,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 21.62109375,
+    "dimensions": [
+      0.33997497258233056,
+      2.8949999809265137,
+      1.343996695146157
+    ],
+    "hash": "e2020d4ebacb86935a38f8c47c1cca35a8af55bbcc8a3a838b2301a73f6c8112"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_brass",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.17000000178813934,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

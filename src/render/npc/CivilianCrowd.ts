@@ -3,6 +3,7 @@ import type { QualityTier } from '../../core/Quality';
 import { viewConfigOf } from '../../presentation/levelPresentation';
 import type { CrowdAccessories } from '../characters/CrowdAccessories';
 import { CrowdVisibility } from '../CrowdVisibility';
+import { portraitPixels } from '../lodPolicy';
 import { CrowdFootwork } from '../characters/CrowdLocomotion';
 import { InfectedMoves } from '../characters/InfectedMoves';
 import { GaitPhase } from '../characters/GaitPhase';
@@ -23,6 +24,7 @@ import { CivilianBatch } from './civilian/CivilianBatch';
 export class CivilianCrowd extends Group {
   private readonly batches: CivilianBatch[];
   private readonly props: RoutineProps;
+  set benchTime(seconds: number) { this.props.benchTime = seconds; }
   setPreferredProps(props: ReadonlyMap<number, import('../../sim/npc/types').CivilianProp>): void { this.props.preferred = props; }
   setConversationObstacles(points: ReadonlyMap<number, readonly { x: number; z: number }[]>): void { this.props.conversationObstacles = points; }
   setTalkGestures(gestures: ReadonlyMap<number, import('./RoutineProps').TalkGesture>): void { this.props.talkGestures = gestures; }
@@ -46,10 +48,12 @@ export class CivilianCrowd extends Group {
   private low = false;
   setQuality(tier: 'high' | 'low'): void {
     this.low = tier === 'low';
-    this.footwork.cap = this.low ? 4 : 48;
+    this.footwork.cap = this.low ? CivilianCrowd.solveSlots.low : CivilianCrowd.solveSlots.normal;
   }
-  /** E18 low tier: at most this many crowd figures draw near detail (LOD1, ~7k triangles) per frame; the rest the far LOD2.
-   * The 5x hordes otherwise put 70+ LOD1 figures in a phone frame (546k > 500k triangles; 36 still peaked there, 16 measured 481k). */
+  /** Bound close geometry independently of the size of the horde.
+   * LOD0 costs about ten times as much as the fitted middle tier. */
+  private static readonly closeBudget = { low: 4, high: 9 };
+  private static readonly holdDistance = 0.75;
   static readonly lowNearBudget = 16;
   private readonly ranked: { id: number; score: number }[] = [];
   private budgetNear(): void {
@@ -155,42 +159,55 @@ export class CivilianCrowd extends Group {
       () => this.low,
     );
   }
-  /** The near band is the ~7k-triangle LOD1, so the few
-   * figures that fill the screen (the CrowdView infected hero rule: > 196 px tall, 164 px to leave, at most 4, nearest
-   * to the camera) draw the full LOD0 model. Its batch per model is loaded on first use (desktop tier only). */
+  /** Share foreground slots between living and turned people. A falling
+   * person holds their slot until the end of the animation. */
+  private static readonly crowdReleaseFraction = 0.75;
+  private static readonly solveSlots = { low: 4, crowded: 12, normal: 48 };
   private readonly heroLoads = new Map<string, Promise<void>>();
   private selectHeroes(camera?: import('three').Camera): void {
     // camera = the LOD camera (game camera while a free camera inspects)
     const v = this.visibility,
       previous = new Set(v.heroes);
     v.heroes.clear();
-    if (this.low || !camera) return;
+    if (!camera) {
+      v.crowded = false;
+      return;
+    }
+    let visible = 0;
+    const focus = this.world.entities.get(1)?.transform ?? camera.position;
+    const budget = CivilianCrowd.closeBudget[this.low ? 'low' : 'high'];
     const picks: { id: number; model: string; d: number }[] = [];
     for (const e of this.world.entities.iterate()) {
-      if (e.corpse || e.hidden || e.infected?.hidden || e.civilian?.pet || (e.health?.current ?? 1) <= 0) continue;
+      if (e.corpse || e.hidden || e.infected?.hidden || e.civilian?.pet || e.civilian?.state === 'finished') continue;
       const turned = !e.civilian && !!e.infected && keepsLook(e);
       if (!turned && (!e.civilian || e.civilian.state === 'infected')) continue;
       const model = crowdModelOf(e);
       if (!model || !v.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)) continue;
+      visible++;
       const pixels = v.pixels(e.transform.x, e.transform.y, e.transform.z, e.civilian?.adult === false ? 1.3 : 1.8);
-      if (pixels <= (previous.has(e.id) ? 164 : 196)) continue;
+      if (pixels <= (previous.has(e.id) ? portraitPixels.leave : portraitPixels.enter)) continue;
+      if (v.demoted.has(e.id)) continue;
       picks.push({
         id: e.id,
         model,
         d:
-          Math.hypot(e.transform.x - camera.position.x, e.transform.y - camera.position.y, e.transform.z - camera.position.z) -
-          (previous.has(e.id) ? 0.75 : 0),
+          Math.hypot(e.transform.x - focus.x, e.transform.z - focus.z) -
+          (previous.has(e.id) ? CivilianCrowd.holdDistance : 0),
       });
     }
+    const limit = viewConfigOf(this.world).crowd.fullRateCastLimit ?? Infinity;
+    v.crowded = visible > limit * (v.crowded ? CivilianCrowd.crowdReleaseFraction : 1);
+    const slots = CivilianCrowd.solveSlots;
+    this.footwork.cap = this.low ? slots.low : v.crowded ? slots.crowded : slots.normal;
     picks.sort((a, b) => a.d - b.d || a.id - b.id);
-    for (const pick of picks.slice(0, 4)) {
+    for (const pick of picks.slice(0, budget)) {
       v.heroes.add(pick.id);
       this.loadHero(pick.model);
     }
   }
   /** Starts the LOD0 batch of a model once (the first hero of a model would otherwise hitch the frame it appears in). */
   private loadHero(model: string): void {
-    if (this.low || this.heroLoads.has(model)) return;
+    if (this.heroLoads.has(model)) return;
     const hero = this.batch(model, 'lod0');
     this.heroLoads.set(
       model,
@@ -244,7 +261,7 @@ export class CivilianCrowd extends Group {
       const model = crowdModelOf(e);
       // Small, fixed cast includes the hidden survivors, lookout and wanderers.
       // Bake their close models before shader warm-up: meeting one during play must not parse/bake a rig.
-      // Large escort uses the existing four visible hero slots. Warming
+      // Large escorts use the visible hero slots. Warming
       // every follower's LOD0 also retained rigs that never reached the close band.
       if (!model) continue;
       if (!e.corpse && (livingHeroModels.has(model) || livingHeroModels.size < crowd.livingHeroModelBudget)) livingHeroModels.add(model);
@@ -319,7 +336,8 @@ export class CivilianCrowd extends Group {
       // authored cast before the loading draw so streamed actors cannot first
       // create their frozen corpse material after play begins.
       const crowd = viewConfigOf(this.world).crowd;
-      for (const model of crowd.corpseTierModels) this.loadTier(model, 'lod2');
+      const corpseTier = crowd.civilianCorpseLod[this.low ? 'low' : 'high'];
+      for (const model of crowd.corpseTierModels) this.loadTier(model, corpseTier);
       for (const model of crowd.loadingModels) this.loadModel(model);
       // A level opens in combat, with the launcher only a few steps away. Its
       // nearby escort/infected tiers (including frozen corpse pages) cannot
@@ -345,7 +363,7 @@ export class CivilianCrowd extends Group {
     loadMeasure('view:civilian-crowd', started);
     this.update(1, this.staged ? camera : undefined);
   }
-  update(alpha = 1, camera?: import('three').Camera, lodCamera = camera): void {
+  update(alpha = 1, camera?: import('three').Camera, lodCamera = camera, street?: import('../GroundField').StreetHeight): void {
     this.offscreenMuzzleSolves = 0;
     // People retain their model through infection. EntityStore revisions
     // cover births, replacement and checkpoint restore; live poses still update.
@@ -379,7 +397,10 @@ export class CivilianCrowd extends Group {
         this.figureRevision = this.world.entities.revision;
         this.framesSinceFigureRefresh = 0;
       }
-      for (const b of this.batches) b.update(alpha, this.low, undefined, this.figures.get(b.model) ?? noFigures);
+      for (const b of this.batches) {
+        b.street = street;
+        b.update(alpha, this.low, undefined, this.figures.get(b.model) ?? noFigures);
+      }
     }
     for (const e of this.world.entities.iterate()) if (e.droppedProp) this.props.dropped(e.droppedProp, e.transform);
     this.props.finish();

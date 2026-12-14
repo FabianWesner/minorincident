@@ -5,6 +5,7 @@ import type { Vec2 } from '../../core/maths';
 import { actionIconUrl } from '../../assets/icons';
 import { node, text, setHidden, attribute, style } from '../../ui/dom';
 
+
 type TouchAction = 'left' | 'right' | 'selector' | 'pause' | 'interact';
 interface Contact {
   action: TouchAction;
@@ -42,8 +43,10 @@ export class Touch {
   private readonly groundContacts = new Map<number, { x: number; y: number }>();
   private pinchDistance = 0;
   private pinching = false;
+  private dragId: number | null = null;
   private stickId: number | null = null;
   private readonly contacts = new Map<number, Contact>();
+  onDelta?: (dx: number, dy: number) => void;
   constructor(
     private readonly canvas: HTMLElement,
     private readonly activity: () => void,
@@ -134,7 +137,14 @@ export class Touch {
       this.contacts.set(event.pointerId, { action, x: event.clientX, y: event.clientY, dx: 0, dy: 0, started: performance.now() });
     else if (event.target === this.canvas) {
       this.groundContacts.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (this.groundContacts.size === 2) {
+      // Two thumbs can move and look concurrently. A pair on the same side still zooms.
+      const left = event.clientX < innerWidth / 2;
+      if (this.onDelta && !this.pinching && !left && this.dragId === null) this.dragId = event.pointerId;
+      else if (this.dragId !== null && left && this.stickId === null) {
+        this.stickId = event.pointerId;
+        this.stick.start(event.clientX, event.clientY);
+      } else if (this.groundContacts.size === 2) {
+        this.dragId = null;
         this.pinching = true;
         this.stick.release();
         this.stickId = null;
@@ -147,7 +157,12 @@ export class Touch {
   };
   private readonly move = (event: PointerEvent): void => {
     if (event.pointerType !== 'touch') return;
-    if (this.groundContacts.has(event.pointerId)) {
+    const previous = this.groundContacts.get(event.pointerId);
+    if (previous) {
+      if (this.dragId === event.pointerId) {
+        this.onDelta?.(event.clientX - previous.x, event.clientY - previous.y);
+        event.preventDefault();
+      }
       this.groundContacts.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (this.pinching) {
         const distance = this.distance();
@@ -185,6 +200,7 @@ export class Touch {
     return points.length === 2 ? Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) : 0;
   }
   private end(event: PointerEvent, fire: boolean): void {
+    if (event.pointerId === this.dragId) this.dragId = null;
     this.groundContacts.delete(event.pointerId);
     if (!this.groundContacts.size) {
       this.pinching = false;
@@ -216,6 +232,7 @@ export class Touch {
     }
   }
   release(): void {
+    this.dragId = null;
     this.groundContacts.clear();
     this.pinching = false;
     this.pinchDistance = 0;

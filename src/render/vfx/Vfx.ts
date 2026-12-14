@@ -766,8 +766,8 @@ export class Vfx extends VfxState {
             0,
             0,
             0.25,
-            7,
-            0xb3121f,
+            this.colorblind ? 0 : 7,
+            this.colorblind ? 0xffba48 : 0xb3121f,
           );
     }
   }

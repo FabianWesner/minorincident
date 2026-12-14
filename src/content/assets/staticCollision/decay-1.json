@@ -1,6 +1,6 @@
 {
   "decay.dropped-belongings": {
-    "source": "public/assets/models/decay.dropped-belongings.glb",
+    "source": "assets/collision/decay.dropped-belongings.glb",
     "hash": "ebc710dafbbfb79a4c69ed3652f606da29b5153ddd1e0813f0babf1e1a5252d8",
     "boxes": [
       { "min": [-0.7583, 0.18, -0.2801], "max": [-0.0418, 0.31, 0.2801] },
@@ -8,7 +8,7 @@
     ]
   },
   "decay.broken-glass": {
-    "source": "public/assets/models/decay.broken-glass.glb",
+    "source": "assets/collision/decay.broken-glass.glb",
     "hash": "7cf7aa8398351b4c5286dad701a92c5fd471aea496702f7bb24e925f283b2dd4",
     "boxes": []
   },

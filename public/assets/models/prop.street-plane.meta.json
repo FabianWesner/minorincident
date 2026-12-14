@@ -1,0 +1,136 @@
+{
+  "id": "prop.street-plane",
+  "errors": [],
+  "triangles": 2490,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 166.9921875,
+  "dimensions": [
+    6.199999624490744,
+    5.855092953890562,
+    6.199999809265137
+  ],
+  "hash": "b2c75576a5ccfe779d07f75611f68f345ae418ccd39b8bc41c6323f0f100628b",
+  "runtime": {
+    "id": "prop.street-plane",
+    "errors": [],
+    "triangles": 2490,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 44.45703125,
+    "dimensions": [
+      6.199999809265137,
+      5.855092953890562,
+      6.199999809265137
+    ],
+    "hash": "8b5b7a278987a6f2fb9e6f16555768439f82387863ba784b3b6ee067bb9cd72c"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_foliageDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:trunk",
+      "pivot": [
+        0,
+        1.2000000476837158,
+        0
+      ]
+    },
+    {
+      "name": "crown:0",
+      "pivot": [
+        0.18700000643730164,
+        4.335999965667725,
+        -0.12200000137090683
+      ]
+    },
+    {
+      "name": "crown:1",
+      "pivot": [
+        -1.1610000133514404,
+        3.506999969482422,
+        0.33399999141693115
+      ]
+    },
+    {
+      "name": "crown:2",
+      "pivot": [
+        0.7329999804496765,
+        3.1989998817443848,
+        1.0470000505447388
+      ]
+    },
+    {
+      "name": "crown:3",
+      "pivot": [
+        1.2699999809265137,
+        3.7179999351501465,
+        -0.7009999752044678
+      ]
+    },
+    {
+      "name": "crown:4",
+      "pivot": [
+        -0.40799999237060547,
+        3.3940000534057617,
+        -1.024999976158142
+      ]
+    },
+    {
+      "name": "crownProxy",
+      "pivot": [
+        0,
+        3.8499999046325684,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        3.0999999046325684,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

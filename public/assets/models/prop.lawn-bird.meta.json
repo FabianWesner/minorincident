@@ -1,0 +1,88 @@
+{
+  "id": "prop.lawn-bird",
+  "errors": [],
+  "triangles": 876,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 68.421875,
+  "dimensions": [
+    0.8771419823169708,
+    1.312000036239624,
+    0.27399998903274536
+  ],
+  "hash": "992556ae7031728fbe2af429eed5c10c021dd54baa21b015ac394c26bd2ecd26",
+  "runtime": {
+    "id": "prop.lawn-bird",
+    "errors": [],
+    "triangles": 876,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 19.5546875,
+    "dimensions": [
+      0.87712249500611,
+      1.312000036239624,
+      0.27399567393987084
+    ],
+    "hash": "17488221544b4a5ee02562e5665de9c5655f9bdd2e1947d7f0f088e64a5a3402"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_corgiPink",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_corgiTongue",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.44022199511528015,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

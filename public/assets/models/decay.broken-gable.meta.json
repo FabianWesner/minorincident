@@ -1,0 +1,104 @@
+{
+  "id": "decay.broken-gable",
+  "errors": [],
+  "triangles": 2244,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 155.3828125,
+  "dimensions": [
+    2.6462290287017822,
+    4.984499976970255,
+    6.005462884902954
+  ],
+  "hash": "65803555c8166703d2033487729e7c25b6e37379995bc739706421b77fb11487",
+  "runtime": {
+    "id": "decay.broken-gable",
+    "errors": [],
+    "triangles": 2244,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 42.078125,
+    "dimensions": [
+      2.6461645293200124,
+      4.984422395026115,
+      6.005462884902954
+    ],
+    "hash": "390574e344853e17eb7a9edb6de57ef528c6337a1b5ef4efcbaf9290c32940b0"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_leather",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        2.044229030609131,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "rubbleSocket",
+      "pivot": [
+        1.2000000476837158,
+        0,
+        -1.2000000476837158
+      ]
+    },
+    {
+      "name": "wallAttachSocket",
+      "pivot": [
+        -0.4000000059604645,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

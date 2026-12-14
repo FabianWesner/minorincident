@@ -1,69 +1,77 @@
 {
   "id": "prop.zoo-feeder",
   "errors": [],
-  "triangles": 156,
+  "triangles": 480,
   "materials": 4,
   "drawCalls": 4,
   "animatedDrawCalls": 0,
-  "fileKB": 14.8984375,
+  "fileKB": 39.85546875,
   "dimensions": [
-    2.200000047683716,
-    0.9549999833106995,
-    0.8999999761581421
+    2.194999933242798,
+    0.9934999709366821,
+    0.8889999985694885
   ],
-  "hash": "6d2801647119c5e0b30937d489e91a247d1c5ae35f0591adb9182b9532e4bdc7",
+  "hash": "e30b26ebf8ae57abaf5aa4d75828a9f0ccdc8c1dd6b473cc6a644abe5de44469",
   "runtime": {
     "id": "prop.zoo-feeder",
     "errors": [],
-    "triangles": 156,
+    "triangles": 480,
     "materials": 4,
     "drawCalls": 4,
     "animatedDrawCalls": 0,
-    "fileKB": 4.9609375,
+    "fileKB": 11.99609375,
     "dimensions": [
-      2.200000047683716,
-      0.9550096340297607,
-      0.9000213824640708
+      2.194999933242798,
+      0.9935009005988933,
+      0.8889994236294189
     ],
-    "hash": "d9a6c41490b21f432b2cbf98a89f330fcba8fec88fcb7f2def866681164c9ca2"
+    "hash": "3c7cbd919a796a5431cf7d0f19da8478ef405b5ed338db9cd2f02c39ae2be9b2"
   },
   "nodes": [
     {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "name": "front",
       "pivot": [
-        1.100000023841858,
-        0.5,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_hairBrown",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_khakiLight",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_mustard",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_woodWarm",
-      "pivot": [
-        0,
+        1.097499966621399,
         0,
         0
       ]

@@ -1,0 +1,80 @@
+{
+  "id": "prop.l10-hazmat-scarecrow",
+  "errors": [],
+  "triangles": 2016,
+  "materials": 1,
+  "drawCalls": 2,
+  "animatedDrawCalls": 0,
+  "fileKB": 83.61328125,
+  "dimensions": [
+    1.2179999947547913,
+    2.5500000715255737,
+    1.106073796749115
+  ],
+  "hash": "40224434b1ef46533aff5c31555fc5efbf8517f172824d9bc5f38967b4c3367b",
+  "runtime": {
+    "id": "prop.l10-hazmat-scarecrow",
+    "errors": [],
+    "triangles": 2016,
+    "materials": 1,
+    "drawCalls": 2,
+    "animatedDrawCalls": 0,
+    "fileKB": 16.4296875,
+    "dimensions": [
+      1.2179750023236857,
+      2.5500000715255737,
+      1.106083884231775
+    ],
+    "hash": "029d003f7f7f1e84b970cb8b0725c0390e027046425288fa27acd3c1d94a9337"
+  },
+  "nodes": [
+    {
+      "name": "body-shell",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "swing-shell",
+      "pivot": [
+        0,
+        2.549999952316284,
+        0
+      ]
+    },
+    {
+      "name": "swing",
+      "pivot": [
+        0,
+        2.549999952316284,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

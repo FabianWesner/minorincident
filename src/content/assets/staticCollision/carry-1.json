@@ -1,6 +1,6 @@
 {
   "carry.annex-rubble": {
-    "source": "public/assets/models/decay.rubble-pile.glb",
+    "source": "assets/collision/decay.rubble-pile.glb",
     "hash": "c5a81a19b51f583ec1095ea11722dcb84bc47463b74e9103f43c6cf4b4e7395d",
     "boxes": [
       { "min": [0.5122, 0.18, -0.7629], "max": [1.1719, 0.419, -0.2026] },

@@ -3,10 +3,11 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
 /** Freeze the last displayed pose when a clip changes, including interrupted fades.
- * Extra atlas rows keep animation transitions in the existing single crowd draw. */
+ * Keep the transitions on the CPU and publish the finished rows in a single draw. */
 export class CrowdPosePalette {
   readonly texture;
   private readonly rows: Float32Array;
+  private readonly upload: Float32Array;
   private readonly rowRevisions: Float64Array;
   private revisionSequence = 0;
   /** atlas row holding every part's inverse bind (read by the vertex shader). */
@@ -32,13 +33,34 @@ export class CrowdPosePalette {
     this.width = clip.parts.length * 16;
     // one extra row holds the inverse binds; the shader multiplies joint·bind⁻¹ per influence,
     // so CPU rows and uploads stay exactly the rigid ones (a CPU premultiply cost +2.7 ms p95 on the 4x phone proxy).
-    this.bindRow = clip.frames + capacity * 2;
-    this.rows = new Float32Array((this.bindRow + (clip.binds ? 1 : 0)) * this.width);
-    this.rowRevisions = new Float64Array(this.bindRow + 1);
+    const cpuRows = clip.frames + capacity * 2;
+    this.bindRow = capacity;
+    const frames = this.bindRow + (clip.binds ? 1 : 0);
+    this.rows = new Float32Array(cpuRows * this.width);
+    this.rowRevisions = new Float64Array(cpuRows + 1);
     this.rows.set(clip.matrices);
-    if (clip.binds) this.rows.set(clip.binds, this.bindRow * this.width);
-    // The GPU copy keeps joint-world rows and the inverse binds in their separate final row.
-    this.texture = clipTexture({ ...clip, frames: this.bindRow + (clip.binds ? 1 : 0), matrices: this.rows });
+    this.upload = new Float32Array(frames * this.width);
+    if (clip.binds) this.upload.set(clip.binds, this.bindRow * this.width);
+    this.texture = clipTexture({ ...clip, frames, matrices: this.upload });
+  }
+  /** Backends that replace an entire texture on write need only the final
+   * joint matrices, never the source clip library or outgoing transitions.
+   * Keep the authoritative CPU rows for contacts, held props and picking. */
+  publish(index: number, frame: number, outgoing: number, weight: number): void {
+    const start = index * this.width;
+    if (index >= this.capacity) throw new RangeError('Missing crowd instance row');
+    if (weight === 1 && Number.isInteger(frame)) {
+      const from = frame * this.width;
+      this.upload.set(this.rows.subarray(from, from + this.width), start);
+    } else this.pose(frame, outgoing, weight, this.upload, start);
+  }
+  /** One contiguous update through TextureRanges. Its cold upload also
+   * supplies the immutable bind row when a device or map is recreated. */
+  submit(count: number): void {
+    this.texture.clearUpdateRanges();
+    if (!count) return;
+    this.texture.addUpdateRange(0, count * this.width);
+    this.texture.needsUpdate = true;
   }
   sample(id: number, clip: string, frame: number, time: number): [number, number] {
     let state = this.states.get(id);
@@ -67,7 +89,6 @@ export class CrowdPosePalette {
       for (let i = 0; i < this.width; i++)
         this.rows[offset + i] =
           (this.rows[from + i] * (1 - alpha) + this.rows[to + i] * alpha) * state.weight + this.rows[offset + i] * (1 - state.weight);
-      // clipTexture owns its upload buffer; update only on clip changes.
       this.dirty(state.row);
       state.clip = clip;
       state.started = time;
@@ -128,7 +149,6 @@ export class CrowdPosePalette {
     this.states.get(id)!.weight = 1;
     return row;
   }
-  /** Only mutable pose rows change; the baked atlas stays resident on both backends. */
   /** Latest write to any row sampled by this displayed pose; baked rows are immutable. */
   revision(frame: number, outgoing: number, weight: number): number {
     return Math.max(
@@ -139,8 +159,6 @@ export class CrowdPosePalette {
   }
   private dirty(row: number): void {
     this.rowRevisions[row] = ++this.revisionSequence;
-    this.texture.addUpdateRange(row * this.width, this.width);
-    this.texture.needsUpdate = true;
   }
   /** True when every matrix component of atlas row `row` is finite. */
   finite(row: number): boolean {
@@ -168,11 +186,10 @@ export class CrowdPosePalette {
         this.rows[outgoing * this.width + base + i] * (1 - weight);
     return out;
   }
-  /** CPU counterpart of the shader for regression probes. */
-  pose(frame: number, outgoing: number, weight: number): Float32Array {
-    const result = new Float32Array(this.width);
+  /** CPU counterpart of the shader, shared by instance packing and probes. */
+  pose(frame: number, outgoing: number, weight: number, result: Float32Array = new Float32Array(this.width), start = 0): Float32Array {
     for (let i = 0; i < this.width; i++)
-      result[i] =
+      result[start + i] =
         weight === 1 ? this.component(frame, i) : this.component(frame, i) * weight + this.rows[outgoing * this.width + i] * (1 - weight);
     return result;
   }

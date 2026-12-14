@@ -1,3 +1,5 @@
+import { reduceSkin } from './skin-crowd-lod';
+import { packSkinGeometry } from './skin-crowd-compress';
 // Adapted from Bruno Simon's scripts/compress.js (MIT): raw export → compression.
 import { mkdirSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -734,10 +736,36 @@ export async function optimizeDocument(document: Document, def: AssetDef, ratio 
       throw new Error(`Optimization moved/lost pivot ${name}`);
   }
 }
+/**
+ * Collapse edges on the complete skin. Per-part floors would spend the distance
+ * budget on buttons. Keep original bind positions, influence pairs and paint tags.
+ */
+async function optimizeSkin(document: Document, ratio: number): Promise<void> {
+  await MeshoptSimplifier.ready;
+  removeDegenerateTriangles(document);
+  const paint = document.createMaterial('tex_vertexColor');
+  const body = document
+    .getRoot()
+    .listNodes()
+    .find(n => n.getName() === 'skin_body')!
+    .getMesh()!
+    .listPrimitives()[0];
+  let sections = 0;
+  for (const mesh of document.getRoot().listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) {
+      primitive.setMaterial(paint);
+      if (primitive !== body) sections += primitive.getIndices()!.getCount() / 3;
+    }
+  }
+  if (ratio < 1) reduceSkin(body, Math.floor((body.getIndices()!.getCount() / 3 + sections) * ratio) - sections);
+  await packSkinGeometry(document);
+}
+
 export async function optimizeAsset(raw: string, output: string, def: AssetDef, ratio = 1): Promise<void> {
   const io = await assetIO(),
     document = await io.read(raw);
-  await optimizeDocument(document, def, ratio);
+  if (def.vertexSkin) await optimizeSkin(document, ratio);
+  else await optimizeDocument(document, def, ratio);
   if (ratio < 1) for (const scene of document.getRoot().listScenes()) scene.setExtras({ ...scene.getExtras(), deliveryLodGenerated: true });
   mkdirSync(dirname(output), { recursive: true });
   writeFileSync(output, await consolidateMeshopt(await io.writeBinary(document), def.compactMeshopt));

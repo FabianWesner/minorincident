@@ -1,0 +1,73 @@
+import { expect, test } from 'vitest';
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three/webgpu';
+import { EntityAssets } from '../../../src/render/EntityAssets';
+
+test.each([
+  ['veh.evac-bus', 1.25],
+  ['veh.sedan', 0.25],
+] as const)('camera clearance for %s follows the actual vehicle in world space', (id, floor) => {
+  const model = new Group();
+  model.userData.assetId = id;
+  model.position.set(1, 1.25, 8);
+  const body = new Mesh(new BoxGeometry(9, 4, 2), new MeshBasicMaterial());
+  body.position.y = 1;
+  model.add(body);
+  const assets = Object.assign(Object.create(EntityAssets.prototype), {
+    presentedCourierVehicle: 4,
+    world: { entities: new Map() },
+    records: new Map([[4, { model }]]),
+  });
+  const bounds = new Box3();
+  expect(assets.playerBounds(bounds)).toBe(true);
+  expect(bounds.min.y).toBeCloseTo(floor);
+  expect(bounds.max.y).toBeCloseTo(4.25);
+  expect(bounds.max.z).toBeCloseTo(9);
+  body.geometry.dispose();
+  body.material.dispose();
+});
+
+test('the same seat and passenger rejoin the new coach LOD after disembarking', () => {
+  const passenger = { hidden: true, health: { current: 100 } };
+  const seat = new Group();
+  let poses = 0;
+  const copy = Object.assign(new Group(), {
+    actorId: 7,
+    pose: (slot: Group) => {
+      expect(copy.parent).toBe(slot.parent);
+      copy.position.copy(slot.position);
+      poses++;
+    },
+  });
+  const coach = () => {
+    const model = new Group();
+    model.userData.assetId = 'veh.evac-bus';
+    return model;
+  };
+  const record = { model: coach() };
+  const assets: EntityAssets = Object.assign(Object.create(EntityAssets.prototype), {
+    world: {
+      level: { presentation: { vehicle: { coachRoster: () => [7] } } },
+      entities: new Map([[7, passenger]]),
+    },
+    records: new Map([[2, record]]),
+    passengers: { get: () => copy, values: () => [copy], seat: () => seat },
+  });
+  const { updatePassengers } = assets.labControls();
+  updatePassengers();
+  updatePassengers();
+  expect(poses).toBe(1);
+  const position = copy.position.clone();
+  expect(copy.parent).toBe(record.model);
+  passenger.hidden = false;
+  updatePassengers();
+  expect(copy.parent).toBeNull();
+  expect(copy.visible).toBe(false);
+  expect(assets.diagnostics().passengers.get(7)).toBe(copy);
+  record.model = coach();
+  passenger.hidden = true;
+  updatePassengers();
+  expect(copy.parent).toBe(record.model);
+  expect(copy.position).toEqual(position);
+  expect(poses).toBe(2);
+  expect(copy.visible).toBe(true);
+});

@@ -551,11 +551,12 @@ function audioApi(game: Game): SSTestApi['audio'] {
     },
     render: renderAudio,
     decode: async format => {
-      const { audioCategories, audioCues, audioFile } = await import('../data/audioCues');
+      const { audioCategories, audioCues, audioFile, proceduralBanks } = await import('../data/audioCues');
       const result = [];
       for (const category of audioCategories) {
-        const response = await fetch(audioFile(category, format));
-        const buffer = await game.audio.context.decodeAudioData(await response.arrayBuffer());
+        const buffer = proceduralBanks.has(category)
+          ? await game.audio.registry.load(category)
+          : await game.audio.context.decodeAudioData(await (await fetch(audioFile(category, format))).arrayBuffer());
         for (const cue of Object.values(audioCues))
           if (cue.category === category) {
             if (buffer.duration + 0.03 < cue.offset + cue.duration) throw new Error(`Sprite decode truncated: ${cue.id}`);

@@ -1,3 +1,5 @@
+import { marketFronts, windowBays } from './shopDisplays';
+import { footprint, type FieldLight, type LightField } from '../../../render/LightField';
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -18,17 +20,31 @@ import { stationApronY, axeStandX, l2, l2Anchors, l2Beacons, l2Station } from '.
 import { l2Dressing } from '../layout';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { Materials } from '../../../render/Materials';
+import { paint } from '../../../render/district/signCanvas';
+import { gatePanel } from './gatePanel';
+import { dutyBoard } from './rescuePaving';
 import { L2RescueProps } from './L2RescueProps';
 import { markerSurfaceY } from '../../../render/ObjectiveMarker';
 import { objectiveRingRadius } from '../../../presentation/markerAnchor';
 
-type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number; gate?: number };
+type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number };
 type Instanced = (material: MeshBasicNodeMaterial | ReturnType<Materials['get']>, count: number) => InstancedMesh;
-/**
- * E20 code-art set dressing driven by the L2 sim state (placeholders until the art lane's assets land): the station's red
- * rotating alarm beacons, police light bars on the lit emergency vehicles, the fire axe on its wall rack, and the striped
- * checkpoint gates that slide shut behind the courier. Instanced by colour (a handful of draws); unlit colours read at midday.
- */
+const pulseTicks = 15;
+const beaconHeightM = 3.3;
+
+function spill(x: number, y: number, z: number, blue = false) {
+  return footprint({
+    type: 'point',
+    color: blue ? 'light_siren_blue' : 'light_siren_red',
+    range: 7.6,
+    intensity: 22,
+    position: [x, y, z],
+    direction: [0, -1, 0],
+    flicker: 'none',
+  });
+}
+
+/** The lamps and their spill share the same world positions and visible phase. */
 export class L2Props extends Group {
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly red = new MeshBasicNodeMaterial({ color: '#ff2a1a' });
@@ -39,7 +55,7 @@ export class L2Props extends Group {
   private readonly scaleV = new Vector3();
   private readonly turn = new Quaternion();
   /** Alarm beacons on the station front (station-local x 1.7, see l2Beacons): housing, red dome with a bright lens, rotating flare fan. */
-  private readonly beacons: { root: Group; dome: Mesh; fan: Group }[] = [];
+  private readonly beacons: { root: Group; dome: Mesh; fan: Group; light: FieldLight }[] = [];
   private readonly beaconGeo = {
     housing: new CylinderGeometry(0.2, 0.24, 0.14, 14),
     dome: new SphereGeometry(0.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
@@ -59,12 +75,10 @@ export class L2Props extends Group {
       side: DoubleSide,
     }),
   };
-  private readonly bars: { mesh: InstancedMesh; boxes: Box[] }[] = [];
-  private readonly stripes: { mesh: InstancedMesh; boxes: Box[] }[] = [];
+  private readonly bars: { mesh: InstancedMesh; boxes: Box[]; lights: FieldLight[] }[] = [];
   /** Per gate: open and closed offsets of its panel. */
-  private readonly gates: { open: [number, number]; closed: [number, number] }[] = [];
+  private readonly gates: { mesh: Mesh; open: [number, number]; closed: [number, number] }[] = [];
   private readonly axe = new Group();
-  private readonly brickMat = new MeshBasicNodeMaterial({ color: '#d9a17f' });
   private readonly shopGlass = new MeshBasicNodeMaterial({ color: '#a9d4e6', transparent: true, opacity: 0.08, depthWrite: false });
   /** The optional rack keeps its item frame and ground ring while boarding owns the main objective marker. */
   private readonly glint = new Group();
@@ -81,7 +95,7 @@ export class L2Props extends Group {
     toneMapped: false,
     fog: false,
   });
-  private readonly board = new MeshBasicNodeMaterial({ color: '#aebbd0' });
+  private readonly board = new MeshBasicNodeMaterial({ map: paint(600, 520, dutyBoard) });
   private readonly frame = new MeshBasicNodeMaterial({ color: '#e9dfc4' });
   private readonly haft = new MeshBasicNodeMaterial({ color: '#c98a4b' });
   private readonly rescue: L2RescueProps;
@@ -103,8 +117,8 @@ export class L2Props extends Group {
     this.buildBeacons();
     this.lightBars(instanced);
     this.axeRack(world);
-    this.storefronts();
-    this.checkpointGates(instanced, materials);
+    this.marketGlass(instanced);
+    this.checkpointGates(materials);
     this.brokenWindows(instanced, materials);
     this.update();
   }
@@ -112,7 +126,7 @@ export class L2Props extends Group {
   private buildBeacons(): void {
     for (const [bx, bz] of l2Beacons) {
       const root = new Group();
-      root.position.set(bx, 3.3, bz);
+      root.position.set(bx, beaconHeightM, bz);
       root.rotation.y = l2Station.yaw;
       root.visible = false;
       const housing = new Mesh(this.beaconGeo.housing, this.beaconMat.housing);
@@ -135,7 +149,7 @@ export class L2Props extends Group {
       lens.position.x = 0.2;
       root.add(housing, bracket, dome, lens, fan);
       this.add(root);
-      this.beacons.push({ root, dome, fan });
+      this.beacons.push({ root, dome, fan, light: spill(bx, beaconHeightM, bz) });
     }
   }
   // Light bars on every lit police car / ambulance of the dressing and the checkpoint: red and blue halves.
@@ -153,7 +167,19 @@ export class L2Props extends Group {
         ] as const)
           list.push({ x: d.x - az * side * 0.35 + ax * 0.2, y, z: d.z + ax * side * 0.35 + az * 0.2, sx: 0.3, sy: 0.14, sz: 0.3 });
       }
-    this.bars.push({ mesh: instanced(this.red, red.length), boxes: red }, { mesh: instanced(this.blue, blue.length), boxes: blue });
+    for (const [material, boxes] of [
+      [this.red, red],
+      [this.blue, blue],
+    ] as const) {
+      const lights = boxes.map(({ x, y, z }) => spill(x, y, z, material === this.blue));
+      this.bars.push({ mesh: instanced(material, boxes.length), boxes, lights });
+    }
+  }
+
+  fieldLights(field?: LightField): void {
+    if (!field?.active) return;
+    for (const bar of this.bars) if (bar.mesh.visible) for (const light of bar.lights) field.push(light);
+    for (const beacon of this.beacons) if (beacon.root.visible) field.push(beacon.light);
   }
   // The fire axe on its rack, mounted on the station front facing the street: a dark board with a pale frame, a wooden
   // haft and a big red head so it reads at game-camera size. Unlit colours (the bay is dark). Head and haft hide once taken.
@@ -200,67 +226,45 @@ export class L2Props extends Group {
     this.add(this.glint);
     this.add(this.axe);
   }
-  // Grove Market outer walls on the two sides the model leaves open: brick bulkhead, glass above, lintel, a doorway with glass doors.
-  private storefronts(): void {
-    const wallPiece = (mat: MeshBasicNodeMaterial, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
-      const m = new Mesh(this.box, mat);
-      m.scale.set(sx, sy, sz);
-      m.position.set(x, y, z);
-      this.add(m);
-    };
-    const storefront = (along: 'z' | 'x', fixed: number, from: number, to: number, doorAt: number) => {
-      const d = 0.2,
-        w = 2.6,
-        pos = (a: number, y: number, len: number, h: number, mat: MeshBasicNodeMaterial) =>
-          along === 'z' ? wallPiece(mat, fixed, y, a, d, h, len) : wallPiece(mat, a, y, fixed, len, h, d);
-      for (const [a0, a1] of [
-        [from, doorAt - w / 2],
-        [doorAt + w / 2, to],
-      ] as const) {
-        const len = a1 - a0,
-          mid = (a0 + a1) / 2,
-          n = Math.max(1, Math.round(len / 2.2));
-        pos(mid, 0.5, len, 1, this.brickMat);
-        pos(mid, 2.05, len, 2.1, this.shopGlass);
-        for (let k = 0; k <= n; k++) pos(a0 + (len * k) / n, 1.6, 0.1, 3.2, this.frame);
-      }
-      pos((from + to) / 2, 3.3, to - from, 0.3, this.brickMat);
-      // The doorway itself is kit.market-doors (frame and two glazed leaves, a layout placement posed by DistrictView.marketDoors).
-    };
-    storefront('z', -51.35, -46.7, -37.7, -42.2);
-    storefront('x', -37.65, -59.9, -51.35, -55.6);
-  }
-  // Checkpoint gates: striped panels (stripes relative to the panel centre), moved between open and closed.
-  private checkpointGates(instanced: Instanced, materials: Materials): void {
-    const [z0, z1] = l2.checkpoint.gateZ,
-      x = l2.checkpoint.gateX,
-      white: Box[] = [],
-      redStripes: Box[] = [];
-    const panel = (w: number, d: number, open: [number, number], closed: [number, number]) => {
-      const gate = this.gates.length;
-      this.gates.push({ open, closed });
-      const count = Math.max(2, Math.round(Math.max(w, d) / 0.8));
-      for (let k = 0; k < count; k++) {
-        const t = (k + 0.5) / count - 0.5;
-        (k % 2 ? redStripes : white).push({
-          x: w > d ? t * w : 0,
-          y: 0.85,
-          z: d > w ? t * d : 0,
-          sx: w > d ? w / count : w,
-          sy: 0.9,
-          sz: d > w ? d / count : d,
-          gate,
+  // The shopfront batch owns the masonry and jambs. Only the glass needs
+  // a translucent draw. Keep both moving doors separate from the fixed panes.
+  private marketGlass(instanced: Instanced): void {
+    const glassHeightM = 2.1,
+      sillM = 1;
+    const panes: Box[] = [];
+    for (const front of marketFronts) {
+      const { x, z, east } = front;
+      for (const [a, b] of windowBays(front)) {
+        const centre = (a + b) / 2,
+          width = b - a;
+        panes.push({
+          x: x + (east ? 0 : centre),
+          y: sillM + glassHeightM / 2,
+          z: z + (east ? centre : 0),
+          sx: east ? 0.2 : width,
+          sy: glassHeightM,
+          sz: east ? width : 0.2,
         });
       }
+    }
+    const glass = instanced(this.shopGlass, panes.length);
+    this.place(glass, panes);
+    glass.frustumCulled = true;
+  }
+  private checkpointGates(materials: Materials): void {
+    const [z0, z1] = l2.checkpoint.gateZ,
+      x = l2.checkpoint.gateX;
+    const material = materials.fromVertexColors('rescue:panels');
+    const panel = (length: number, yaw: number, open: [number, number], closed: [number, number]) => {
+      const mesh = new Mesh(gatePanel(length), material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.rotation.y = yaw;
+      mesh.position.set(open[0], 0, open[1]);
+      this.gates.push({ mesh, open, closed });
+      this.add(mesh);
     };
-    panel(0.16, z1 - z0 - 2.4, [x - 0.2, z1 + 4.6], [x, (z0 + z1) / 2]);
-    // Match the closed contact span through the eastern fence post; retain the
-    // open panel's right edge so the riverside approach remains clear.
-    panel(3.4, 0.16, [79.75, 37.4], [81.9, 35.05]);
-    this.stripes.push(
-      { mesh: instanced(materials.get('picketWhite'), white.length), boxes: white },
-      { mesh: instanced(this.red, redStripes.length), boxes: redStripes },
-    );
+    panel(z1 - z0 - 2.4, Math.PI / 2, [x - 0.2, z1 + 4.6], [x, (z0 + z1) / 2]);
+    panel(3.4, 0, [79.75, 37.4], [81.9, 35.05]);
   }
   // Broken windows: a dark pane on the facade and pale glass shards on the pavement in front of it.
   private brokenWindows(instanced: Instanced, materials: Materials): void {
@@ -282,14 +286,13 @@ export class L2Props extends Group {
       }
     const paneMesh = instanced(materials.get('uiDark'), panes.length);
     paneMesh.name = 'l2-broken-window-panes';
-    this.place(paneMesh, panes, () => [0, 0]);
-    this.place(instanced(this.glass, shards.length), shards, () => [0, 0]);
-    for (const { mesh, boxes } of this.bars) this.place(mesh, boxes, () => [0, 0]);
+    this.place(paneMesh, panes);
+    this.place(instanced(this.glass, shards.length), shards);
+    for (const { mesh, boxes } of this.bars) this.place(mesh, boxes);
   }
-  private place(mesh: InstancedMesh, boxes: Box[], offset: (b: Box) => [number, number]): void {
+  private place(mesh: InstancedMesh, boxes: Box[]): void {
     boxes.forEach((b, i) => {
-      const [ox, oz] = offset(b);
-      this.m4.compose(this.at.set(b.x + ox, b.y, b.z + oz), this.turn.identity(), this.scaleV.set(b.sx, b.sy, b.sz));
+      this.m4.compose(this.at.set(b.x, b.y, b.z), this.turn.identity(), this.scaleV.set(b.sx, b.sy, b.sz));
       mesh.setMatrixAt(i, this.m4);
     });
     mesh.instanceMatrix.needsUpdate = true;
@@ -309,7 +312,7 @@ export class L2Props extends Group {
       b.dome.scale.setScalar(Math.floor(tick / 12) % 2 ? 1.12 : 1);
     });
     // Light bars alternate red and blue every quarter second.
-    const phase = Math.floor(tick / 15) % 2;
+    const phase = Math.floor(tick / pulseTicks) % 2;
     this.bars[0].mesh.visible = phase === 0;
     this.bars[1].mesh.visible = phase === 1;
     this.axe.children[2].visible = this.axe.children[3].visible = !s.axe;
@@ -319,22 +322,22 @@ export class L2Props extends Group {
       hint && this.world.systems.missions?.state.phase === 'playing' && this.world.systems.missions.state.marker !== 'l2-axe-rack';
     if (hint) this.gold.opacity = 0.55 + 0.15 * Math.sin(tick * 0.1);
     const closing = s.crossedAt > 0 ? Math.min(1, (tick - s.crossedAt) / 36) : 0;
-    for (const { mesh, boxes } of this.stripes)
-      this.place(mesh, boxes, b => {
-        const g = this.gates[b.gate!];
-        return [g.open[0] + (g.closed[0] - g.open[0]) * closing, g.open[1] + (g.closed[1] - g.open[1]) * closing];
-      });
+    for (const { mesh, open, closed } of this.gates) {
+      mesh.position.set(open[0] + (closed[0] - open[0]) * closing, 0, open[1] + (closed[1] - open[1]) * closing);
+    }
   }
   dispose(): void {
+    for (const { mesh } of this.gates) mesh.geometry.dispose();
+    for (const mesh of this.children) if (mesh instanceof InstancedMesh) mesh.dispose();
     this.rescue.dispose();
     this.axeRing.geometry.dispose();
     this.axeRing.material.dispose();
     for (const g of Object.values(this.beaconGeo)) g.dispose();
     for (const m of Object.values(this.beaconMat)) m.dispose();
     this.gold.dispose();
+    this.board.map?.dispose();
     this.board.dispose();
     this.frame.dispose();
-    this.brickMat.dispose();
     this.shopGlass.dispose();
     this.haft.dispose();
     this.box.dispose();

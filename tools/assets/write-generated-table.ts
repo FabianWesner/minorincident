@@ -1,5 +1,5 @@
 /** Writes generated asset tables as bounded, formatted modules while preserving authored entry order. */
-import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 
@@ -11,6 +11,7 @@ export async function writeGeneratedTable(
   declaration: string,
   data: Record<string, unknown>,
   perAsset = false,
+  check = false,
 ): Promise<void> {
   const folder = path.replace(/\.ts$/, ''),
     config = (await resolveConfig(path)) ?? {},
@@ -29,15 +30,22 @@ export async function writeGeneratedTable(
     group.entries.push(entry);
     group.lines += row.split('\n').length;
   }
-  mkdirSync(folder, { recursive: true });
+  function emit(file: string, contents: string): void {
+    if (!check) writeFileSync(file, contents);
+    else if (readFileSync(file, 'utf8') !== contents) throw new Error('Generated data drift in ' + file);
+  }
+  if (!check) mkdirSync(folder, { recursive: true });
   const expected = new Set(groups.map(g => `${g.name}.json`));
   for (const file of readdirSync(folder))
-    if ((file.endsWith('.ts') || file.endsWith('.json')) && !expected.has(file)) unlinkSync(join(folder, file));
+    if ((file.endsWith('.ts') || file.endsWith('.json')) && !expected.has(file)) {
+      if (check) throw new Error('Unexpected generated file ' + join(folder, file));
+      unlinkSync(join(folder, file));
+    }
   for (const group of groups) {
     const body = JSON.stringify(Object.fromEntries(group.entries));
-    writeFileSync(join(folder, `${group.name}.json`), await format(body, { ...config, parser: 'json' }));
+    emit(join(folder, `${group.name}.json`), await format(body, { ...config, parser: 'json' }));
   }
   const rootImports = groups.map((g, i) => `import part${i} from './${basename(folder)}/${g.name}.json' with { type: 'json' };`).join('\n');
   const body = `${header}\n${imports}\n${rootImports}\n${declaration}${declaration === 'export default' ? '' : ' ='} {${groups.map((_, i) => `...part${i}`).join(',')}} as unknown as ${type};\n`;
-  writeFileSync(path, await format(body, { ...config, parser: 'typescript' }));
+  emit(path, await format(body, { ...config, parser: 'typescript' }));
 }

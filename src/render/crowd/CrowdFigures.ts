@@ -3,7 +3,6 @@ import { lookOf } from '../../sim/world/AgentKeys';
 import { presentationOf } from '../../presentation/levelPresentation';
 import { crowdLimbParts } from '../assets/crowdParts';
 import { isMega } from '../../data/megaPresentation';
-import { regularInfectedModels } from '../../data/crowdAppearance';
 import { resolveCrowdAppearance, crowdShirt, writeCrowdAppearance, renderedCrowdLook } from '../characters/CrowdAppearance';
 import { corpsePose } from '../characters/CorpseLayout';
 import { infectedContactDistance } from '../../sim/ai/CharacterSeparation';
@@ -435,7 +434,7 @@ export class CrowdFigures {
     return true;
   }
   /** A permanent corpse freezes into a static corpse page (with its near-detail source and the crawler's lost legs). */
-  freezeCorpse(e: CrowdFigure, { key, def, batch }: FigurePick, { b, death }: FigureState, { tint }: FigurePlace): void {
+  freezeCorpse(e: CrowdFigure, { key, def, batch, dimensions }: FigurePick, { b, death }: FigureState, { tint }: FigurePlace): void {
     // Start with the intact corpse source; ordinary limb severance is
     // applied below, while the Mega keeps its complete creature outline.
     const look = resolveCrowdAppearance(e),
@@ -443,16 +442,18 @@ export class CrowdFigures {
     const frozenSource = !batch.animal
       ? (this.state.accessories?.corpseSource(e, source, def.asset, batch.poses.clip.parts.indexOf('head')) ?? source)
       : source;
-    const nearBatch =
-      regularInfectedModels.some(id => id === def.asset) || (!batch.animal && !alphaLookAssets.includes(def.asset))
-        ? this.state.batches.get(`${key}:lod1`)
-        : undefined;
+    const tier = this.state.nearCorpseTier(key, def.asset, !batch.animal && !alphaLookAssets.includes(def.asset));
+    const nearBatch = tier && this.state.batches.get(`${key}:${tier}`);
     const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
     const near = nearBatch
       ? {
-          source:
-            this.state.accessories?.corpseSource(e, nearBatch.mesh.geometry, def.asset, nearBatch.poses.clip.parts.indexOf('head')) ??
-            nearBatch.mesh.geometry,
+          footprint: tier === 'lod0' ? Math.max(1, dimensions.x, dimensions.z) : undefined,
+          source: batch.animal
+            ? this.state.registry.definition(def.asset).corpseLod === tier
+              ? frozenSource
+              : nearBatch.mesh.geometry
+            : (this.state.accessories?.corpseSource(e, nearBatch.mesh.geometry, def.asset, nearBatch.poses.clip.parts.indexOf('head')) ??
+              nearBatch.mesh.geometry),
           material: nearBatch.mesh.material as MeshLambertNodeMaterial,
           clip: nearBatch.poses.clip,
           frame,
@@ -691,19 +692,20 @@ export class CrowdFigures {
   ): void {
     const { state, services } = this;
     batch.mesh.setMatrixAt(batch.count, state.transform);
+    const row = batch.count;
+    batch.poses.publish(row, frame, ...blend);
     writeCrowdAppearance(
       batch.tint,
       batch.count,
       lookOf(e),
       tint,
-      blend[0] * 2 + blend[1],
       state.accessories?.slot(e),
       state.accessories?.hidesHair(e, batch.lod),
       !!e.ashDeath,
     );
     batch.state.setXYZW(
       batch.count++,
-      frame,
+      row,
       Number(b.detached && state.goreEnabled),
       e.civilian?.enclosureAnimal ? (e.infection?.progress ?? 0) : (feedback?.mask ?? 0),
       services.flashStrength(e, feedback) + Math.round(fade * 255) * 2,

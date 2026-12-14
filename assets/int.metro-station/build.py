@@ -3,5 +3,5 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'tools/blender'))
 from sslib.fairhaven import run
-from sslib.l5_arrival import station
+from sslib.lakeshore import station
 run('int.metro-station',__file__,station,'interior')

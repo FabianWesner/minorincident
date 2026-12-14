@@ -1,6 +1,7 @@
 /** Level 8 views: the flamingo landing pads, the arena/perimeter gates, and a camera that never pulls to an arena. */
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { L8FlamingoLandings } from './L8FlamingoLandings';
+import { Sanctuary } from './Sanctuary';
 import { L8Gates } from './L8Gates';
 import { vehicleWidget } from './vehicleWidget';
 import { l8Of } from '../access';
@@ -155,6 +156,7 @@ export const levelEightViews: LevelViews = {
       { camera: () => host.view.pull(0, 0, 0, 0), dispose: () => {} },
     ];
     if (!host.materials) return views;
+    if (host.districts()) views.push(new Sanctuary(host));
     const landings = new L8FlamingoLandings(host.world);
     const gates = new L8Gates(host.world, host.materials);
     views.push(

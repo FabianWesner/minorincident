@@ -42,6 +42,11 @@ class Layout:
         bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
         self.root = Path(__file__).resolve().parents[3]
         self.manifest = {a['id']: a for a in json.loads((self.root / 'src/assets/manifest.json').read_text())}
+        # Layouts and clearance use the authored world envelope even when the render model changes.
+        for model in self.manifest.values():
+            footprint = model.get('world', {}).get('footprint')
+            if footprint:
+                model['dimensions'] = footprint
         self.layers = [[] for _ in range(6)]
         self.empties = []
         self.data = dict(version=1, district=district, title=title, bounds=[[-W/2,-D/2],[W/2,-D/2],[W/2,D/2],[-W/2,D/2],[-W/2,-D/2]], roads={'nodes': [], 'edges': []}, placements=[], anchors={}, buildings=[], colliders=[], lawns=[], walkable={'cellSize': 1, 'excluded': []}, lightGroups=[], acousticZones=[], surfaces=[], layers=[dict(tier=i, remove=[], disableLights=[]) for i in range(1,6)])

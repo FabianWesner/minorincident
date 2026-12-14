@@ -1,0 +1,96 @@
+{
+  "id": "prop.keeper-rail",
+  "errors": [],
+  "triangles": 1700,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 134.06640625,
+  "dimensions": [
+    2.5067050457000732,
+    1.125,
+    0.6399999856948853
+  ],
+  "hash": "3466b09751919e797ab55435b9cee1e41d9878cc5d4e068aa7f9270d223ca15c",
+  "runtime": {
+    "id": "prop.keeper-rail",
+    "errors": [],
+    "triangles": 1700,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 33.2421875,
+    "dimensions": [
+      2.5067050457000732,
+      1.1250222602638411,
+      0.6400065435446276
+    ],
+    "hash": "0c3571e7911996f74ee560fc29076aae71d1b1a038a05886939f832632bff4ad"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTealDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.3117049932479858,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

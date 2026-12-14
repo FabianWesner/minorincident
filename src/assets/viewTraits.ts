@@ -4,9 +4,22 @@
  * (lint `catalogIds/no-id-branch`). Simulation never reads this table.
  */
 export interface AssetViewTraits {
-  /** District LOD policy: a crop field (full detail on high, LOD1 on low, burns per field cell), the sandbag line (keeps its folds
+  /** Merge moving parts when this vehicle is placed as static set dressing. */
+  readonly staticDressing?: true;
+  readonly brickCladding?: true;
+  /** Red case with raised clasp and inset cross, shared by every pickup LOD. */
+  readonly firstAidCase?: true;
+  readonly parcelPanel?: 'collection' | 'van' | 'depot';
+  readonly metalwork?: 'crossingPost' | 'lantern' | 'hydrant';
+  /** Local offsets from a fence or hedge, in metres. */
+  readonly border?: { readonly side: number; readonly rail?: number; readonly paving?: number };
+  /** Perennial planting around the base of a fixture or tree, or along a frontage. */
+  readonly planting?: 'porch' | 'side' | 'pots' | 'base';
+  /** Contact shadows and glazed panels share one set of asset-local measurements. */
+  readonly carProfileM?: readonly [rear: number, front: number, axle: number, side: number, sill: number, eave: number];
+  /** District LOD policy: a crop field (full detail on high, LOD1 on low, burns per field cell), large features (keep their silhouette
    * further out, also on low) or the privacy fence (adjacent panels only at full detail). */
-  readonly lod?: 'crop' | 'sandbag' | 'privacy-fence';
+  readonly lod?: 'crop' | 'feature' | 'privacy-fence';
   /** Scales with the look's foliage height like the foliage assets, without authored crowns of its own. */
   readonly foliageHeight?: true;
   /** Grass grows through it (no grass clearing around the placement). */
@@ -55,8 +68,8 @@ export interface AssetViewTraits {
   readonly uncut?: true;
   /** Nodes kept out of static batching so they can move (doors, gates, flaps, swings). */
   readonly splitDoors?: readonly string[];
-  /** This door leaf stays opaque under the see-through cut (a shut barrier reads as solid). */
-  readonly solidLeaf?: string;
+  /** Two enamel street-name blades on a single pole, labelled by district art. */
+  readonly streetPost?: true;
   /** Carries the shared neon diner sign (one artwork for every LOD). */
   readonly neonSign?: true;
   /** Keeps its high texture atlas on the low tier (the reduced atlas shifts its night coat colour). */
@@ -116,22 +129,48 @@ const gable: AssetViewTraits = { placeholder: 'gable' };
 
 export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'veg.corn-block': { lod: 'crop' },
-  'prop.sandbag-pallet': { lod: 'sandbag' },
-  'prop.privacy-fence': { lod: 'privacy-fence' },
-  'prop.tree.dead': { foliageHeight: true },
+  'prop.sandbag-pallet': { lod: 'feature' },
+  'prop.zoo-log-barrier': { lod: 'feature' },
+  'prop.zoo-rock-cover': { lod: 'feature' },
+  'prop.zoo-climbing-frame': { lod: 'feature' },
+  'prop.zoo-shelter': { lod: 'feature' },
+  'prop.zoo-feeder': { lod: 'feature' },
+  'prop.zoo-trough': { lod: 'feature' },
+  'prop.zoo-reeds': { lod: 'feature' },
+  'pick.medkit': { firstAidCase: true },
+  'prop.hedge': { border: { side: 0.49 } },
+  'prop.privacy-fence': { lod: 'privacy-fence', border: { side: 0.2, rail: 1.663 } },
+  'prop.picket-fence': { border: { side: 0.2, rail: 1.135, paving: 0.17 } },
+  'prop.bench': { planting: 'pots' },
+  'prop.tree': { planting: 'base' },
+  'prop.street-tree': { planting: 'base' },
+  'prop.street-tree-blossom': { planting: 'base' },
+  'prop.garden-bush': { planting: 'base' },
+  'prop.garden-bush-small': { planting: 'base' },
+  'bld.mainstreet-brick': { planting: 'base' },
+  'prop.tree.dead': { foliageHeight: true, planting: 'base' },
   'prop.flower': { grassThrough: true },
   'prop.hmg-nest': { machineGunMount: true },
-  'prop.mailbox-blue': { uncut: true },
-  'prop.fire-hydrant': { hydrantPalette: true },
-  'prop.street-lamp': { singleLight: true },
+  'prop.mailbox-blue': { uncut: true, planting: 'pots', parcelPanel: 'collection' },
+  'prop.fire-hydrant': { hydrantPalette: true, metalwork: 'hydrant' },
+  'prop.street-sign': { streetPost: true, metalwork: 'crossingPost', planting: 'base' },
+  'decay.rummaged': { notTucked: true },
+  'decay.desk-pile': { notTucked: true },
+  'prop.line-mast': { notTucked: true },
+  'prop.street-lamp': { singleLight: true, metalwork: 'lantern', planting: 'base' },
   'prop.checkpoint-gate': { splitDoors: ['gateArm'] },
+  'kit.evacuation-lane': { notTucked: true },
+  'kit.observation-deck': { notTucked: true },
   'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'boom-gate' },
   'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'swing-doors' },
   'int.metro-exit': { splitDoors: ['exitGate'], mechanism: 'gate-leaf' },
   'kit.dispersal-platform': { deckSurface: true, notTucked: true },
   'kit.dispersal-console': { occluderLensFraction: 0.25 },
+  'bld.canal-span': { deckSurface: true, highwaySurface: true },
   'kit.highway-onramp': { deckSurface: true, highwaySurface: true, railJoints: true },
   'kit.rail-crossing': { wideCrossing: true },
+  'int.stock-cellar': { uncut: true },
+  'bld.station-steps': { deckSurface: true },
   'int.basement-cellar': { interiorGrade: true, splitRoof: true },
   'pickup.headlamp': { pickupGlow: true },
   'wpn.rocket-launcher': {
@@ -161,29 +200,54 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   },
   'wpn.fists': { smallActionPlaceholder: true },
   'wpn.kick': { smallActionPlaceholder: true },
-  'bld.metro-entrance': { splitDoors: ['shutter'], solidLeaf: 'shutter' },
+  'bld.metro-entrance': { splitDoors: ['shutter'] },
   'prop.l10-warning-effigy': { splitDoors: ['swing'] },
   'prop.l10-field-tent': { splitDoors: ['flapL', 'flapR'] },
   'bld.joes-diner': { neonSign: true },
   'bld.garage-detached': { splitRoof: true },
-  'bld.courier-depot': { splitRoof: true },
+  'bld.courier-depot': { splitRoof: true, parcelPanel: 'depot' },
   'bld.clinic-annex': { splitRoof: true },
-  'bld.cafe-corner': { splitRoof: true },
+  'bld.redstone-walkup': { brickCladding: true },
+  'bld.harbour-flats': { brickCladding: true },
+  'bld.arcade-shops': { brickCladding: true },
+  'bld.corner-supply': { brickCladding: true },
+  'bld.bell-tower': { brickCladding: true },
+  'bld.civic-centre': { brickCladding: true },
+  'bld.ironmongers': { brickCladding: true },
+  'bld.mercantile': { brickCladding: true },
+  'bld.soda-fountain': { brickCladding: true },
+  'bld.police-station': { brickCladding: true },
+  'bld.cafe-corner': { splitRoof: true, brickCladding: true },
   'bld.fire-station': { openBays: ['door_bay_L', 'door_bay_R'], splitRoof: true, concreteInteriorFloor: true },
   'bld.house-a': gable,
   'bld.house-b': gable,
-  'bld.house-c': gable,
+  'bld.house-c': { ...gable, planting: 'porch' },
   'bld.house-d': gable,
-  'bld.house-e': gable,
+  'bld.house-e': { ...gable, planting: 'side' },
   'bld.park-lodge': gable,
   'inf.gorilla': { fullAtlasOnLow: true, proneDeath: true },
   'amb.gorilla': { proneDeath: true },
+  'inf.monkey': { proneDeath: true },
+  'amb.monkey': { proneDeath: true },
   'char.corgi': { wholeBounds: true },
   'prop.fence': { gateCut: true },
-  'veh.courier-van': { followsFrontage: true },
+  'veh.fire-engine': { staticDressing: true },
+  'veh.patrol': { carProfileM: [-1.59, 1.32, 0.4, 0.93, 1.101, 1.607] },
+  'veh.interceptor': { carProfileM: [-1.66, 1.31, 0.46, 1.02, 1.32, 2.045] },
+  'veh.sedan-red': { carProfileM: [-1.32, 1.34, 0.37, 0.913, 1.1, 1.53] },
+  'veh.sedan-blue': { carProfileM: [-1.36, 1.34, 0.415, 0.81, 1.13, 1.58] },
+  'veh.sedan-white': { carProfileM: [-1.413, 1.386, 0.392, 0.831, 1.2, 1.76] },
+  'veh.sedan-green': { carProfileM: [-1.3, 1.3, 0.42, 0.69, 1.24, 1.775] },
+  'veh.suv-green': { carProfileM: [-1.28, 1.28, 0.44, 0.76, 1.08, 1.569] },
+  'veh.suv-dark': { carProfileM: [-1.441, 1.379, 0.53, 1.029, 1.46, 1.963] },
+  'veh.pickup-white': { carProfileM: [-1.334, 1.305, 0.505, 0.7, 1.303, 1.737] },
+  'veh.pickup-red': { carProfileM: [-1.465, 1.384, 0.474, 0.79, 1.33, 2.053] },
+  'veh.courier-van': { followsFrontage: true, parcelPanel: 'van', carProfileM: [-1.635, 1.645, 0.468, 0.96, 1.6, 2.47] },
   'veh.train-freight': { ownGround: true },
   'veh.helicopter': { ownGround: true },
+  'veh.windhover': { ownGround: true, unbatched: true },
   'veh.helicopter-military': { ownGround: true, unbatched: true },
+  'veh.relief-coach': { hingedWheels: true, clearPanes: true },
   'veh.evac-bus': { hingedWheels: true, coachRoster: true, clearPanes: true },
   'veh.school-bus': { hingedWheels: true },
   'veh.wreck': { wreck: true },

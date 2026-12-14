@@ -14,7 +14,7 @@
     "sounds": "prop.metal-medium",
     "reset": "spawn",
     "boxes": [{ "min": [-0.625, 2.1457672083613488e-8, -0.345], "max": [0.625, 1.0800000214576722, 0.345] }],
-    "source": "public/assets/models/prop.shopping-cart.glb",
+    "source": "assets/collision/prop.shopping-cart.glb",
     "hash": "8366d070a9515a724de4974374a12fc74049c814873bf10cf46dec70124fefe0"
   },
   "prop.folding-chair": {
@@ -29,7 +29,7 @@
     "sounds": "prop.metal-light",
     "reset": "spawn",
     "boxes": [{ "min": [-0.33, 0.007211079597473136, -0.285], "max": [0.33, 1.0272110795974732, 0.285] }],
-    "source": "public/assets/models/prop.folding-chair.glb",
+    "source": "assets/collision/prop.folding-chair.glb",
     "hash": "d9bd9a6e6a83bceb3cf7d6358f04a6a5cf546e7431f5b2e70db6db0bb9df8458"
   }
 }

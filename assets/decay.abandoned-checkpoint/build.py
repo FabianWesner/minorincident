@@ -4,60 +4,75 @@ import shutil
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'tools/blender'))
 from sslib.army_core import Army, build_set
-from sslib import palette
 
 HERE=Path(__file__).resolve().parent
 
+def sandbag(s, x, y, z, width, depth, h, pigment):
+    # A pinched gusset on each end, with the belly sitting over the course below.
+    ends = ((-1,-.60),(-.86,-1),(.86,-1),(1,-.58),(1,.57),(.82,1),(-.81,1),(-1,.62))
+    layers = ((0,.84),(.46,1),(.88,.9),(1,.66)) if not s.lod else ((0,.93),(1,.84))
+    s.loft('filled hessian', [[(x+a*width*k/2, y+b*depth*k/2, z+d*h) for a,b in ends]
+                              for d,k in layers], pigment)
+
+
+def boom(s):
+    s.box('drive casing',(-2.575,1.1,.56),(.51,.55,1.12),'schoolBusYellow',bevel=.047)
+    s.box('cap',(-2.575,1.1,1.155),(.54,.56,.09),'uiDark',bevel=.014)
+    s.box('skirt',(-2.575,1.1,.081),(.59,.62,.162),'uiDark',bevel=.006)
+    s.box('bent signal arm',(-1.345,.746,.564),(2.55,.137,.16),'picketWhite',rot=(0,.34,-.16),bevel=.009)
+    if s.lod==2:
+        return
+    s.cyl('clutch',(-2.54,.851,1),.161,.23,'uiDark',axis='Y',seg=10)
+    s.cyl('boss',(-2.54,.716,1),.096,.04,'silver',axis='Y',seg=8)
+    for i in range(-2,3):
+        s.box('reflector',(-1.345+i*.447,.746-i*.072,.564-i*.16),(.236,.15,.174),
+              'survivorRed',rot=(0,.34,-.16),bevel=0)
+    if not s.lod:
+        for i in range(5):
+            s.box('vent',(-2.574,.817,.31+.057*i),(.327,.03,.021),'uiDark',bevel=0)
+
+
+def roadblock(s):
+    # A concrete shoe and the sheared fragment use the same footing and section.
+    profile=[(-2,0),(-2,.16),(-1.74,.44),(-1.72,.62),(-1.19,.62),(-1.16,.44),(-.9,.16),(-.9,0)]
+    s.extrude_yz('cast base',profile,-2.65,-.35,'sidewalk')
+    s.extrude_yz('fracture',[(y*.6-.69,z*.61) for y,z in profile],.24,.84,'sidewalk')
+    s.box('warning rail',(-1.58,-1.449,.717),(2.17,.47,.2),'schoolBusYellow',rot=(0,.067,0),bevel=.015)
+    if s.lod<2:
+        for i in range(-2,3):
+            s.box('diagonal ink',(-1.58+i*.383,-1.449,.717-i*.0257),(.167,.51,.216),
+                  'uiDark',rot=(0,.067,.36),bevel=0)
+    if not s.lod:
+        for x in (-2.22,-.91):
+            s.tube('tie',[(x-.068,-1.049,.232),(x-.067,-1.049,.381),
+                          (x+.067,-1.049,.38),(x+.067,-1.049,.224)],.018,'oliveSeam')
+
+
 def recipe(s):
-    l=s.lod
     s.owner('body')
-    # Semantic owner remains available to placement, but wrecked gate is static.
     s.socket('gateArm',(-2.5,1,1.0))
     s.socket('hmgPosition',(.5,1.05,.5))
     s.socket('braceSlot',(0,-1.7,.5))
     s.socket('front',(2.70,0,1))
-    # Bent barrier boom, a fallen barricade and empty open-backed sandbag nest.
-    s.box('gate motor',(-2.60,1.10,.60),(.55,.55,1.2),'oliveSeam',bevel=.04)
-    s.rod('bent boom first',(-2.5,1,1.10),(-.65,.70,.46),.075,'sidewalk',seg=5 if l==2 else 8)
-    s.rod('bent boom second',(-.65,.70,.46),(1.30,.25,.16),.075,'sidewalk',seg=5 if l==2 else 8)
-    if l<2:
-        for i in range(3 if l==0 else 2):s.box('boom warning',(-1.95+i*.51,.87-i*.083,.89-i*.17),(.18,.17,.16),'woodWarm',rot=(0,.33,-.16),bevel=0)
-    segs=(5,3,1)[l]; x=-2.65; step=(2.30)/segs
-    for i in range(segs):
-        s.extrude_yz('toppled jersey barrier',[(-2.0,0),(-.90,0),(-.90,.22),(-1.35,.22),(-1.50,.62),(-2.0,.62)],x+i*step,x+(i+1)*step-(.012 if l<2 else 0),'woodWarm' if i%2==0 else 'sidewalk')
-    s.extrude_yz('broken barrier end',[(-1.90,0),(-1.24,0),(-1.24,.13),(-1.49,.13),(-1.57,.38),(-1.90,.38)],.24,.84,'sidewalk')
-    bags=[(.4,.84,.18),(1.32,.84,.18),(2.2,.84,.18),(.4,1.49,.18),(2.2,1.49,.18)]
-    if l==2:bags=bags[:4]
-    if l==0:bags += [(.83,.84,.46),(1.74,.84,.46),(2.2,1.42,.46)]
-    for i,p in enumerate(bags):s.box('dark sandbag',p,(.86,.54,.36),'khakiSeam',rot=(0,0,i*.08),bevel=.075 if l==0 else 0)
-    # Abandoned bent HMG, receiver slumped sideways, barrel broken downward.
-    s.box('gun receiver',(1.40,1.22,.79),(.52,.22,.24),'uiDark',rot=(0,.24,.4),bevel=.015)
-    s.rod('broken hmg barrel',(1.57,1.3,.82),(2.18,1.46,.49),.045,'uiDark',seg=8)
-    # Collapsed tent canopy: ridge slumped from the standing pole end to the ground, solid sheet.
-    top=[(-2.7,-.55,.07),(-.3,-.60,.07),(-.5,-.10,.20),(-.25,.30,.07),(-2.7,.40,.07),(-2.5,-.10,.74)]
-    low=[(x,y,max(.02,z-.05)) for x,y,z in top]
-    n=len(top)
-    faces=[(0,1,2,5),(5,2,3,4)]+[(n+3,n+2,n+1,n+0)[::-1] if False else f for f in []]
-    faces+=[(n+5,n+2,n+1,n+0),(n+4,n+3,n+2,n+5)]
-    faces+=[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
-    s.add('collapsed tarp',top+low,faces,'policeBlue')
-    if l<2:
-        s.rod('gun stand',(1.36,1.22,.16),(1.40,1.22,.76),.055,'oliveSeam')
-        # Collapsed checkpoint tarp, jagged solid folded cloth, recognizable blue.
-        for a,b in [((-2.8,-.55,.05),(-2.4,-.32,1.05)),((-2.4,-.32,1.05),(-1.35,.08,.38)),((-1.35,.08,.38),(-.30,.36,.12))]:s.rod('snapped canopy frame',a,b,.025,'sidewalk',seg=6)
-        for i in range(6 if l==0 else 2):s.box('scattered hardware',(-.6+i*.31,-.7+.12*(i%2),.05),(.20,.15,.10),'oliveSeam',rot=(0,0,i*.7),bevel=0)
-        for i in range(3 if l==0 else 1):s.box('barrier paint chip',(-2.25+i*.58,-2.012,.35),(.25,.016,.23),'woodWarm',rot=(0,-.20,0),bevel=0)
-    if l<2:
-        for i,(cx,cy,sz,rz) in enumerate([(-.1,-1.25,(.44,.30,.26),.5),(.55,-1.05,(.36,.28,.24),-.3),(-.35,-.15,(.40,.26,.22),1.1)][:3 if l==0 else 2]):
-            s.box('spilled ammo crate',(cx,cy,sz[2]/2),sz,'oliveSeam',rot=(0,0,rz),bevel=0 if l else .02)
-        if l==0:
-            s.cyl('toppled drum',(.95,-.55,.17),.15,.40,'uiDark',axis='Y',seg=10)
-            for i,(cx,cy) in enumerate([(2.0,.25),(2.1,-.5),(.1,1.45)]):s.box('fallen sandbag',(cx,cy,.13),(.62,.36,.20),'khakiSeam',rot=(0,.1,i*1.0+.4),bevel=.04)
-    # Cool soot and dust dim the abandoned line without losing palette identity.
-    for token in ['khakiSeam','oliveSeam','sidewalk','policeBlue','woodWarm']:
-        mat=palette.mat(token);rgb=mat.diffuse_color[:3];mean=sum(rgb)/3
-        mat.diffuse_color=tuple((c*.75+mean*.25)*(.40 if token in ['khakiSeam','oliveSeam'] else .65) for c in rgb)+(1,)
-        mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=mat.diffuse_color
+    s.ao_floor=.22
+    boom(s)
+    roadblock(s)
+    if s.lod==2:
+        sandbag(s,1.31,1.23,.0,2.77,1.30,.411,'khakiSeam')
+        sandbag(s,1.55,1.46,.4,1.98,.93,.26,'khakiLight')
+    else:
+        for i in range(3):
+            for j in range(2):
+                sandbag(s,.433+i*.88,.87+j*.602,0,.927,.625,.334,'khakiLight' if i==j else 'khakiSeam')
+        for x in (.88,1.78):
+            sandbag(s,x,1.546,.312,.967,.655,.285,'khakiLight')
+        if not s.lod:
+            s.cyl('fallen marker',(.118,-.27,.206),.207,.522,'policeBlue',axis='X',seg=12)
+            for x in (-.123,.351):
+                s.cyl('marker bands',(x,-.27,.206),.21,.041,'silver',axis='X',seg=12)
+            for i in range(4):
+                s.box('loose paver',(-.25+i*.174,-1.18+i*.105,.063),(.14,.155,.126),
+                      'woodWarm',rot=(0,0,i*.8),bevel=0)
     s.physics('fixed',0,'prop.metal-heavy',False,(0,.5,0))
     s.collider('line',(2.3,1.1,.62),(-1.50,-1.45,.31))
     s.collider('gateMotor',(.55,.55,1.2),(-2.60,1.10,.60))

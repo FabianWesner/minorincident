@@ -10,7 +10,7 @@
     "flammable": true,
     "sounds": "prop.metal-heavy",
     "boxes": [{ "min": [-2.125, 0.13999999761581416, -0.825], "max": [2.125, 1.7399999976158143, 0.825] }],
-    "source": "public/assets/models/veh.sedan-green.wrecked.glb",
+    "source": "assets/collision/veh.sedan-green.wrecked.physics.glb",
     "hash": "e892309328f4be35620cca6b147b1ed4091e3708036ccbdbe1c8012a4318fed4"
   }
 }

@@ -1,0 +1,88 @@
+{
+  "id": "prop.reflective-cone",
+  "errors": [],
+  "triangles": 392,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 29.2890625,
+  "dimensions": [
+    0.47999998927116394,
+    0.6480000019073486,
+    0.47999998927116394
+  ],
+  "hash": "3ccdc3f5378f0c31d408d1370767ad262edeeb2f92a04afc3dad1970c231b2f5",
+  "runtime": {
+    "id": "prop.reflective-cone",
+    "errors": [],
+    "triangles": 392,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 9.43359375,
+    "dimensions": [
+      0.48000293118976917,
+      0.6480000019073486,
+      0.48000293118976917
+    ],
+    "hash": "e67b18cfd975cab5abefe4405015563650a88395bb23319632287d0c1770927a"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_corgiOrange",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_redDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.23999999463558197,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

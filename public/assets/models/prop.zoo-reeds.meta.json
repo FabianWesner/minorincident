@@ -1,61 +1,69 @@
 {
   "id": "prop.zoo-reeds",
   "errors": [],
-  "triangles": 280,
+  "triangles": 624,
   "materials": 3,
   "drawCalls": 3,
   "animatedDrawCalls": 0,
-  "fileKB": 24.98046875,
+  "fileKB": 51.0078125,
   "dimensions": [
-    0.8049820065498352,
-    2.3499999046325684,
-    0.7145379781723022
+    0.8871119916439056,
+    2.2909998893737793,
+    0.8045880198478699
   ],
-  "hash": "80817eeead7c17b5d47fc08618ecfb9227121f25983580eba294b8410d64065a",
+  "hash": "937b5eb39a8034ef8c362c344c6a5ae7a6438a1dda1d3947e60392a32a2e78d3",
   "runtime": {
     "id": "prop.zoo-reeds",
     "errors": [],
-    "triangles": 280,
+    "triangles": 624,
     "materials": 3,
     "drawCalls": 3,
     "animatedDrawCalls": 0,
-    "fileKB": 7.37890625,
+    "fileKB": 16.5625,
     "dimensions": [
-      0.8049683806755561,
-      2.3499999046325684,
-      0.7145313592899649
+      0.8871183384616996,
+      2.2909998893737793,
+      0.8046152142983323
     ],
-    "hash": "5a43ed7bb24afe108793e5db92f93053121172f126910d5a1c958323c304c7b4"
+    "hash": "5990ec4147193ef0b8d7b095056c929add8765cfacd8e71c5de72ca0578b71ed"
   },
   "nodes": [
     {
+      "name": "body_pal_foliage",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_foliageDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "name": "front",
       "pivot": [
-        0.4000000059604645,
-        0.699999988079071,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_apronOlive",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_hairBrown",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_khakiSeam",
-      "pivot": [
-        0,
+        0.45124998688697815,
         0,
         0
       ]

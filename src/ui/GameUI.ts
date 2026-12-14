@@ -3,7 +3,7 @@ import { levelOrdinal } from './levelOrdinal';
 import type { LevelViewRegistry } from '../render/levelView';
 // Adapted from folio-2025 Menu.js / Modals.js by Bruno Simon (MIT, 41046b5):
 // named screens, visibility classes, first focus, and separate gameplay input context.
-import { endingRuns, storyHidesHud } from '../presentation/objectiveView';
+import { storyHidesHud } from '../presentation/objectiveView';
 import { type LevelId } from '../sim/level/level';
 import { isLevelId, levelPackages, nextLevelOf } from '../sim/level/levelRegistry';
 import homePlaceholders from '../../public/ui/home/placeholders.json' with { type: 'json' };
@@ -672,7 +672,7 @@ export class GameUI {
         this.show('upgrades');
       }
     }
-    document.body.classList.toggle('cinematic-ui', storyHidesHud(this.game.world) || endingRuns(this.game.world));
+    document.body.classList.toggle('cinematic-ui', storyHidesHud(this.game.world));
     this.hud.update();
     setHidden(
       this.pauseButton,

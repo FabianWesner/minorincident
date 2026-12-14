@@ -1,0 +1,128 @@
+{
+  "id": "kit.sheared-abutments",
+  "errors": [],
+  "triangles": 7544,
+  "materials": 6,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 551.25390625,
+  "dimensions": [
+    36.20000076293945,
+    7.100000023841858,
+    15.010000228881836
+  ],
+  "hash": "b64ed0c92f3600f60687bf426792d1e910206f6947146b8c625c186a2e921aa7",
+  "runtime": {
+    "id": "kit.sheared-abutments",
+    "errors": [],
+    "triangles": 7544,
+    "materials": 6,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 122.41796875,
+    "dimensions": [
+      36.20000076293945,
+      7.1003572162056905,
+      15.010510891020182
+    ],
+    "hash": "d8904d8098564c46d435e68d62e4f56576856163bd76f040caf378dc412adc87"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_sidewalk",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "debrisOrigin",
+      "pivot": [
+        -7,
+        2.200000047683716,
+        0
+      ]
+    },
+    {
+      "name": "explosionSocket",
+      "pivot": [
+        1.5,
+        -4,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        18.100000381469727,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "smokeSocket",
+      "pivot": [
+        0,
+        -4.5,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

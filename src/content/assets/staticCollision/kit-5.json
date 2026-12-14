@@ -1,6 +1,6 @@
 {
   "kit.reception-plaza": {
-    "source": "public/assets/models/kit.reception-plaza.glb",
+    "source": "assets/collision/kit.reception-plaza.glb",
     "hash": "001c8f09a0349ab23ce6af2a335dcc98d819a470557e8ca439bc5260c5965e4a",
     "boxes": [
       { "min": [-1.3684, 0.18, -3.9155], "max": [-0.9315, 0.3401, -3.2845] },

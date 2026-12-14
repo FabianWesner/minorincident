@@ -47,6 +47,12 @@ export interface AudioCue {
 }
 export const audioCues: Record<string, AudioCue> = {};
 /** Banks nothing needs at the first frame: loaded in the background shortly after the level starts (AudioService.load). */
+export const proceduralBanks = new Set(['weapons', 'infected', 'animal-voices', 'telegraph', 'gore', 'vehicle-squash']);
+/** Shared recorded banks keep the original slice boundaries of unrelated human and scenery cues. */
+export function infectedSound(c: AudioCue): boolean {
+  return (proceduralBanks.has(c.category) && c.category !== 'weapons') ||
+    /^(infected\.vocal|footstep\.infected\.|street\.panic\.infected|civilian\.transform)/.test(c.id);
+}
 export const lazyCategories = new Set(['props', 'vehicles', 'dialogue', 'music', 'telegraph', 'weapons', 'gore', 'infected', 'pickups']);
 const offsets = new Map<string, number>();
 function cue(id: string, bus: AudioBus, shape: SoundShape, duration = 0.3, frequency = 250, options: Partial<AudioCue> = {}): void {
@@ -149,7 +155,7 @@ for (const [move, caption, duration] of [
     antiSpam: 0,
   });
 }
-// Reuse shipped telegraph recordings for the new humanoid Alpha moves.
+// Each Alpha move borrows its family’s attack cue.
 // r32-alphas: one sound family per Alpha type. Brute: its bellow (charge, grab) and a ground thud for the slam; Thrower: the
 // heave grunt for every throw; Screamer: the inhale; Leaper: the pounce growl; Armoured: the shield step.
 for (const move of ['alpha.living-missile', 'alpha.barrage']) telegraphCues[move] = telegraphCues['alpha.grab-throw'];
@@ -169,11 +175,50 @@ for (const name of ['civilian', 'explosive']) {
     gain: 0.6,
   });
 }
-/**
- * Weapon audio pass (PO 10-15 "That shutgun sounds lsuper lightM not like an actual shotcun. For all weapons make sure we use proper sounds"):
- * every catalogued action has a recorded cue with four takes. [duration s, antiSpam s]: a shot keeps its natural tail (shotgun, rifles, rocket long),
- * rapid-fire guns keep it short so 10-20 rounds a second do not smear. Per-class loudness is baked into the sprites (tools/audio/weapons_recipes.py LEVEL).
- */
+export function mechanismBeats(id: string): number[] {
+  if (id.includes('.dry')) return [0, 0.027];
+  if (id === 'weapon.pump') return [0, 0.043, 0.212, 0.237];
+  if (id.includes('.equip')) return [0, 0.078, 0.132];
+  if (/shotgun|hunting-rifle/.test(id)) return [0, 0.18, 0.228, 0.45, 0.498, 0.73];
+  if (/machine-gun|army-mg|minigun/.test(id)) return [0, 0.16, 0.2, 0.25, 0.31, 0.56, 0.8];
+  if (/pistol|handgun|smg/.test(id)) return [0, 0.048, 0.29, 0.42, 0.48];
+  return [0, 0.09, 0.37, 0.44, 0.71, 0.78];
+}
+
+// Peak time, width (seconds), resonance (Hz), high-frequency air gain.
+export const swings: Record<string, readonly [number, number, number, number]> = {
+  fists: [0.062, 0.029, 148, 0.09],
+  kick: [0.12, 0.065, 73, 0.05],
+  bat: [0.104, 0.052, 121, 0.14],
+  crowbar: [0.084, 0.042, 486, 0.22],
+  machete: [0.09, 0.048, 870, 0.26],
+  knife: [0.055, 0.026, 1340, 0.32],
+  'nail-bat': [0.115, 0.06, 104, 0.23],
+  shovel: [0.128, 0.069, 323, 0.2],
+  'police-baton': [0.073, 0.035, 212, 0.18],
+  'fire-axe': [0.141, 0.072, 187, 0.17],
+  katana: [0.08, 0.04, 1130, 0.29],
+};
+
+// Pitch, body decay, brightness, and peak before the mix bus.
+export const reportProfiles: Record<string, [number, number, number, number]> = {
+  'action.weapon.handgun': [112, 0.054, 0.78, 0.77],
+  'action.weapon.pistol': [129, 0.043, 0.83, 0.72],
+  'action.weapon.shotgun': [62, 0.129, 0.69, 0.97],
+  'action.weapon.hunting-rifle': [82, 0.087, 0.86, 0.71],
+  'action.weapon.nail-gun': [220, 0.027, 0.96, 0.41],
+  'action.weapon.smg': [143, 0.033, 0.63, 0.57],
+  'action.weapon.assault-rifle': [97, 0.059, 0.81, 0.79],
+  'action.weapon.machine-gun': [90, 0.028, 0.48, 0.64],
+  'action.weapon.army-mg': [77, 0.031, 0.45, 0.64],
+  'action.weapon.rotary-minigun': [118, 0.022, 0.41, 0.48],
+  'weapon.hmg': [72, 0.071, 0.59, 0.7],
+  'action.ability.turret': [136, 0.041, 0.72, 0.59],
+  'action.weapon.rocket-launcher': [51, 0.17, 0.42, 0.97],
+  'action.weapon.test-projectile': [160, 0.045, 0.72, 0.67],
+};
+
+/** Duration and minimum separation of the procedural action cues, in seconds. */
 export const weaponSlices: Readonly<Record<string, readonly [duration: number, antiSpam: number]>> = {
   'weapon.handgun': [0.6, 0.05],
   'weapon.pistol': [0.6, 0.05],
@@ -200,8 +245,7 @@ export const weaponSlices: Readonly<Record<string, readonly [duration: number, a
   'weapon.katana': [0.24, 0.025],
   'ability.ground-slam': [0.45, 0.1],
 };
-/** Runtime gain per class (offline loudness order, see docs/reports/weapon-audio): melee swings sit 3+ LU below the quietest firearm, the shotgun and rocket are the loudest. The E05 test fixture keeps 0.8 (E16 probes). */
-/** Final-mix trims for shots whose sprite sits below the army MG even after the offline rebuild (long quiet tails, low crest); PO 11-30 L10: the hunting rifle was inaudible next to the MG. */
+/** Mix trims for the shorter action envelopes. */
 const weaponTrim: Readonly<Record<string, number>> = { 'weapon.hunting-rifle': 1.3, 'weapon.nail-gun': 1.5 };
 const weaponGain = (id: string, category: string, curated: boolean): number =>
   category === 'melee'
@@ -226,7 +270,7 @@ for (const def of [...Object.values(catalog), ...Object.values(mountedActions), 
     },
   );
 }
-for (const env of ['street', 'interior', 'open'])
+for (const env of ['street', 'interior', 'open', 'cab'])
   cue(`tail.${env}`, 'weapons', 'noise', env === 'interior' ? 0.65 : 0.25, 500, {
     gain: env === 'interior' ? 0.5 : 0.35,
     rateSpread: 0.02,
@@ -237,12 +281,16 @@ cue('weapon.flame-loop', 'weapons', 'noise', 2, 300, { gain: 0.8, loop: true, an
 cue('weapon.flame-stop', 'weapons', 'noise', 0.4, 300, { gain: 0.6, antiSpam: 0, rateSpread: 0 });
 cue('weapon.reload', 'weapons', 'step', 1, 800, { gain: 0.5 });
 cue('weapon.reload-rifle', 'weapons', 'step', 1, 800, { gain: 0.5 });
-for (const weapon of ['shotgun', 'hunting-rifle', 'nail-gun', 'assault-rifle'])
-  cue(`weapon.reload.${weapon}`, 'weapons', 'step', 1, 800, { gain: 0.5 });
-for (const weapon of ['fire-axe', 'handgun', 'army-mg', 'shotgun', 'hunting-rifle', 'nail-gun', 'assault-rifle', 'flamethrower'])
-  cue(`weapon.impact.${weapon}`, 'impacts', 'step', 0.35, 150, { category: 'weapons', gain: 0.45, antiSpam: 0.12, rateSpread: 0 });
-cue('weapon.impact.nail-gun.infected', 'impacts', 'step', 0.25, 120, { category: 'weapons', gain: 0.45, antiSpam: 0.04, rateSpread: 0.04 });
-cue('weapon.impact.nail-gun.hard', 'impacts', 'step', 0.18, 1800, { category: 'weapons', gain: 0.35, antiSpam: 0.04, rateSpread: 0.04 });
+for (const actionId of Object.keys(audioCues).filter(id => id.startsWith('action.'))) {
+  const name = actionId.split('.').at(-1);
+  cue(`weapon.reload.${name}`, 'weapons', 'step', .92, 800, { gain: .5 });
+  cue(`weapon.equip.${name}`, 'weapons', 'step', .23, 650, { gain: .38 });
+  cue(`weapon.dry.${name}`, 'weapons', 'step', .13, 1000, { gain: .52 });
+  for (const suffix of ['', '.hard', '.car'])
+    cue(`weapon.impact.${name}${suffix}`, 'impacts', 'step', .28, 150, {
+      category: 'weapons', gain: suffix ? .4 : .62, antiSpam: .06, rateSpread: .12,
+    });
+}
 cue('weapon.dry', 'weapons', 'step', 0.2, 1000, { gain: 0.5 });
 /** Shotgun pump/rack after each shell, 0.45 s behind the shot. */
 cue('weapon.pump', 'weapons', 'step', 0.47, 700, { gain: 0.6, antiSpam: 0.2 });
@@ -353,24 +401,50 @@ export function pickupFanfare(actionId: string): PickupFanfare {
   return category === 'ranged' ? 'gun' : category === 'throwable' ? 'throwable' : category === 'ability' ? 'ability' : 'melee';
 }
 cue('civilian.hey', 'barks', 'vocal', 0.75, 200, { gain: 0.5, antiSpam: 0.3, caption: 'Hey!' });
-cue('infected.vocal', 'barks', 'vocal', 1.5, 130, { gain: 0.12, antiSpam: 0.9, rateSpread: 0.12 });
-/** Recorded infected voices (lazy bank): alert snarl, hit pain, death, bite on a landed attack. Humanoid archetypes only. */
+cue('infected.vocal', 'barks', 'vocal', 1.5, 130, { gain: 0.16, antiSpam: 3.2, rateSpread: 0.12 });
+// Shared reactions retain the individual pitch of the emitter.
+for (const [state, duration, gain, antiSpam] of [
+  ['chase', .74, .15, 1.65], ['attack', .33, .29, .45], ['down', .82, .31, .9],
+  ['stagger', .42, .24, .48], ['horde', 2.45, .46, 2.2],
+] as const) cue(`infected.${state}`, 'animal', state === 'horde' ? 'bed' : 'vocal', duration, 115, {
+  category: 'infected', gain, antiSpam, rateSpread: .16, priority: state === 'horde' ? 32 : 65,
+});
 for (const [id, duration, gain, antiSpam] of [
-  ['alert', 0.55, 0.3, 0.2],
+  ['alert', 0.55, 0.25, 1.15],
   ['hurt', 0.5, 0.22, 0.3],
   ['death', 0.85, 0.3, 0.1],
-  ['bite', 0.6, 0.45, 0.25],
+  ['bite', 0.32, 0.33, 0.25],
 ] as const)
   cue(`infected.${id}`, 'barks', 'vocal', duration, 140, { category: 'infected', gain, antiSpam, rateSpread: 0.14 });
-for (const animal of ['lion', 'flamingo', 'zebra', 'gorilla', 'monkey', 'elephant'])
-  for (const voice of ['idle', 'tell', 'attack', 'hurt', 'death'])
-    cue(`animal.${animal}.${voice}`, 'animal', 'vocal', 1, 140, {
+for (const animal of ['lion', 'flamingo', 'zebra', 'gorilla', 'monkey', 'elephant', 'dog'])
+  for (const voice of ['idle', 'alert', 'chase', 'tell', 'attack', 'hurt', 'death'])
+    cue(`animal.${animal}.${voice}`, voice === 'tell' ? 'telegraph' : 'animal', 'vocal', voice === 'tell' ? .4 : 1, 140, {
       category: 'animal-voices',
       priority: voice === 'tell' ? 90 : 70,
-      gain: voice === 'tell' ? 0.65 : 0.35,
-      antiSpam: voice === 'idle' ? 4 : 0.25,
+      gain: voice === 'tell' ? 0.55 : voice === 'chase' ? .14 : 0.25,
+      // Let one-second pain calls finish between hits. Warning and attack cues stay responsive.
+      antiSpam: voice === 'idle' ? 4 : voice === 'chase' ? 2 : voice === 'hurt' ? 1.1 : 0.25,
       rateSpread: 0.06,
     });
+export const megaCueRates: Record<string, number> = {};
+
+for (const [id, caption, rate, priority] of [
+  ['mega.roar', 'Mega Alpha roaring', 0.48, 110],
+  ['mega.impact', 'Mega Alpha distant impact', 0.55, 100],
+  ['mega.step', 'Mega Alpha heavy footstep', 0.65, 100],
+  ['mega.charge', 'Mega Alpha charging: clear the marked path', 0.5, 150],
+  ['mega.slam', 'Mega Alpha slam: leave the marked circle', 0.55, 150],
+  ['mega.grab', 'Mega Alpha grabbing: get out of its reach', 0.5, 150],
+  ['mega.rip', 'Mega Alpha ripping up debris', 0.65, 150],
+  ['mega.throw-whoosh', 'Mega Alpha hurling a projectile', 0.8, 150],
+  ['mega.zombie-throw', 'Mega Alpha throwing an infected', 0.55, 150],
+  ['mega.leap', 'Mega Alpha leaping: clear the landing ring', 0.5, 150],
+] as const) {
+  cue(id, 'telegraph', 'vocal', id === 'mega.roar' ? .95 : .49, 80, {
+    caption, priority, gain: .6, rateSpread: .05,
+  });
+  megaCueRates[id] = rate;
+}
 cue('horde.loop', 'ambience', 'bed', 2, 150, { loop: true, gain: 0.3, antiSpam: 0 });
 cue('bed.zoo-animals', 'ambience', 'chatter', 6, 620, { gain: 0.14, loop: true, antiSpam: 0, rateSpread: 0 });
 for (const [i, surface] of surfaces.entries())
@@ -429,9 +503,9 @@ cue('bike.bell', 'props', 'tone', 0.9, 2000, { gain: 0.4, antiSpam: 0.3 });
 const variedFamilies =
   /^(footstep\.|impact\.|prop\.(wood|metal|plastic|glass|rubber|sandbag|break|creak|brace)|lamp\.(break|power)|bark\.|door\.|bike\.)/;
 for (const c of Object.values(audioCues)) if (variedFamilies.test(c.id) && !c.loop) c.rateSpread = 0.14;
-/** Weapon cues with recorded takes: every catalogued action with a slice, the pump and the HMG. */
+/** Independent procedural variations of each action and mechanical accent. */
 const weaponPooled = (id: string): boolean =>
-  id === 'weapon.pump' || id === 'weapon.hmg' || (id.startsWith('action.') && id.slice(7) in weaponSlices);
+  id === 'weapon.pump' || id === 'weapon.hmg' || id.startsWith('action.');
 /** Four independent sprite slices per repeated one-shot; selection never repeats its last slice. */
 export const audioVariationPools: Record<string, string[]> = {};
 for (const original of Object.values(audioCues)) {
@@ -440,7 +514,7 @@ for (const original of Object.values(audioCues)) {
     !(
       /^(footstep\.|flesh\.|gore\.|corgi\.|civilian\.|infected\.(vocal|alert|hurt|death|bite)|telegraph\.|screamer\.scream|ambient\.(shout|scream)|ui\.(click|switch|pickup)|impact\.|prop\.(wood|metal|plastic|glass|rubber|sandbag|break|creak|brace)|lamp\.(break|power|flicker)|bark\.|door\.|bike\.|explosion\.(crack|boom|debris)|vehicle\.(crash|grab))/.test(
         original.id,
-      ) || weaponPooled(original.id)
+      ) || weaponPooled(original.id) || original.category === 'animal-voices' || original.category === 'infected'
     )
   )
     continue;
@@ -663,7 +737,7 @@ export const noiseCues = {
   barricade: 'prop.creak',
 } satisfies Record<NoiseKind, string>;
 
-export const megaCueRates: Record<string, number> = {};
+
 /** Cues that replay the exact sprite slice of a stock cue with their own caption, priority and bus. The stock cue may
  * be a level's music stem, which registers only when that level's audio registers, so an alias is composed on first
  * lookup after its stock exists, never at module load. */
@@ -692,24 +766,7 @@ export const resolvedAudioCue = (id: string): AudioCue | undefined => {
 };
 /** The stock cue an alias replays (its bank is the stock's category). */
 export const aliasStock = (id: string): string | undefined => stockAliases.get(id)?.stock;
-/** Process the existing licensed stock in the live graph; share its exact sprite slices. No bank offsets change. */
-for (const [id, stock, caption, rate, priority] of [
-  ['mega.roar', 'telegraph.brute', 'Mega Alpha roaring', 0.48, 110],
-  ['mega.impact', 'telegraph.gorilla', 'Mega Alpha distant impact', 0.55, 100],
-  ['mega.step', 'telegraph.gorilla', 'Mega Alpha heavy footstep', 0.65, 100],
-  ['mega.charge', 'telegraph.brute', 'Mega Alpha charging: clear the marked path', 0.5, 150],
-  ['mega.slam', 'telegraph.gorilla', 'Mega Alpha slam: leave the marked circle', 0.55, 150],
-  ['mega.grab', 'telegraph.alpha.grab-throw', 'Mega Alpha grabbing: get out of its reach', 0.5, 150],
-  ['mega.rip', 'prop.break', 'Mega Alpha ripping up debris', 0.65, 150],
-  ['mega.throw-whoosh', 'weapon.rocket-whoosh', 'Mega Alpha hurling a projectile', 0.8, 150],
-  ['mega.zombie-throw', 'telegraph.gorilla.grab-throw', 'Mega Alpha throwing an infected', 0.55, 150],
-  ['mega.leap', 'telegraph.lion.pounce', 'Mega Alpha leaping: clear the landing ring', 0.5, 150],
-  ['cure.recording', 'music.L6.base', undefined, 1, 120],
-] as const) {
-  stockAliases.set(id, { stock, caption, priority });
-  // The per-cue playback rate belongs to the presentation recipe, not to sprite duration/offset.
-  megaCueRates[id] = rate;
-}
+stockAliases.set('cure.recording', { stock: 'music.L6.base', caption: undefined, priority: 120 });
 
 /** An ordinary audio cue scheduled at an absolute time in an offline render. */
 export interface TimedAudioCue { cue: string; time: number }

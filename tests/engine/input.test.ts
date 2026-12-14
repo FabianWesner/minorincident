@@ -25,9 +25,10 @@ afterEach(() => vi.unstubAllGlobals());
 function element() {
   return Object.assign(new EventTarget(), {
     dataset: {},
-    style: {},
+    style: { setProperty() {} },
     textContent: '',
     hidden: false,
+    closest: () => null,
     setAttribute() {},
     append() {},
     replaceChildren() {},
@@ -39,7 +40,7 @@ function element() {
 function setup(azimuth: number) {
   const target = new EventTarget(),
     canvas = element();
-  vi.stubGlobal('document', { createElement: element });
+  vi.stubGlobal('document', { createElement: element, body: element() });
   vi.stubGlobal('window', target);
   vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
   vi.stubGlobal('performance', { now: () => 0 });
@@ -65,6 +66,8 @@ function setup(azimuth: number) {
       return [(v.x + 1) * 800, (1 - v.y) * 450] as const;
     },
     key: (code: string, held: boolean) => send(target, held ? 'keydown' : 'keyup', { code }),
+    touch: (type: 'pointermove' | 'pointerdown' | 'pointerup', pointerId: number, x: number, y: number) =>
+      send(type === 'pointerdown' ? canvas : target, type, { pointerType: 'touch', pointerId, clientX: x, clientY: y }),
     pointer: (x: number, y: number) => send(canvas, 'pointermove', { pointerType: 'mouse', clientX: x, clientY: y, shiftKey: false }),
     click: (x: number, y: number) => send(canvas, 'mousedown', { button: 0, clientX: x, clientY: y, shiftKey: false }),
     pointerUp: () => send(target, 'mouseup', { button: 0 }),
@@ -119,6 +122,9 @@ test('keyboard aim (Q-196): WASD/arrows follow the screen at every camera yaw; k
     expect(c.sample().aimSource, label).toBe('assist');
     vi.unstubAllGlobals();
   }
+});
+
+test('Mouse attacks, active selection and keyboard transitions survive recording', () => {
   const c = setup(0);
   c.pointer(1100, 430);
   c.click(1100, 430);
@@ -213,6 +219,10 @@ test('keyboard aim (Q-196): WASD/arrows follow the screen at every camera yaw; k
   expect(c.sample().move).toBeTruthy();
   c.key('ArrowRight', false);
   c.input.release();
+});
+
+test('Driving consumes the same buttons with vehicle-relative steering', () => {
+  const c = setup(0);
   c.input.setDriving(true);
   c.pointer(1100, 430);
   c.click(1100, 430);
@@ -420,6 +430,9 @@ test('weapon selection: one fixed order drives number keys, cycling and touch sl
   c.key('Digit1', true);
   expect(c.sample().selectedWeaponKey).toBe(1);
 
+});
+
+test('Numeric slots, legacy replays and level racks use a stable selection order', () => {
   const ids = Object.keys(catalog).filter(id => id.startsWith('weapon.') && id !== 'weapon.kick' && id !== 'weapon.pistol');
   expect(Object.keys(weaponKeys)).toContain('weapon.nail-gun');
   expect(weaponKey('weapon.nail-gun')).toBe(7);

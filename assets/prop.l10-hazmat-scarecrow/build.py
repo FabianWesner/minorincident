@@ -1,7 +1,8 @@
-"""Grounded stake variant of the TRELLIS-derived quarantine warning suit."""
-import runpy, sys
+"""Rebuild prop.l10-hazmat-scarecrow and both authored distance tiers."""
+import sys
 from pathlib import Path
-here=Path(__file__).resolve().parent
-sys.argv.append('--field')
-if '--glb' not in sys.argv: sys.argv.extend(['--glb',str(here/'model.glb')])
-runpy.run_path(str(here.parent/'prop.l10-warning-effigy/build.py'),run_name='__main__')
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender"))
+from sslib.quarantine import warning, deliver
+
+deliver(__file__, warning)

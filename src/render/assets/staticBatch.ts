@@ -619,6 +619,14 @@ function roadMask(): Node<'float'> {
   return is('asphalt').select(float(1), is('picketWhite').and(positionWorld.y.lessThan(0.03)).select(float(1.4), float(0)));
 }
 
+/** Local anchor indices map into the placement's current light circuit. */
+export function staticLightPower(materials: Materials) {
+  const local = attribute('_light', 'float');
+  return materials.lamps.sample(
+    local.lessThan(0).select(0, attribute('_lightBase', 'float').greaterThan(0).select(attribute('_lightBase', 'float').add(local), 0)),
+  );
+}
+
 /** Rebuild exactly the same graph for runtime batches and lossless build output.
  * `cache` (level handover, 10-20): the graph depends only on these arguments, yet every batch got its own material and so
  * its own node build (138-176 identical `pal_picketWhite` builds per level, ~0.7 s at 1x, ~3 s at 4x CPU). A caller that
@@ -655,14 +663,7 @@ export function staticBatchMaterial(
     materials && world
       ? varying(materials.sample(attribute('_palette', 'float')), 'worldPaletteColor').mul(emissive && !lit && !anchors ? 0.08 : 1)
       : attribute('color', 'vec3');
-  const local = attribute('_light', 'float'),
-    power = materials
-      ? materials.lamps.sample(
-          local
-            .lessThan(0)
-            .select(0, attribute('_lightBase', 'float').greaterThan(0).select(attribute('_lightBase', 'float').add(local), 0)),
-        )
-      : undefined;
+  const power = materials && staticLightPower(materials);
   const view = cameraPosition.sub(positionWorld).normalize(),
     tangent = vec3(0, 1, 0).cross(normalWorld).normalize();
   const parallax = view.dot(tangent).div(view.dot(normalWorld).abs().max(0.2)).mul(0.3);
@@ -681,13 +682,10 @@ export function staticBatchMaterial(
   const material = materials
     ? foliage
       ? materials.foliage(world)
-      : materials.shaded(
-          hasWindows ? base.mul(attribute('_window', 'float').greaterThan(0.5).select(0.025, 1)) : base,
-          glow,
-          undefined,
-          hasSurface ? attribute('_surface', 'float') : undefined,
-          world && !emissive ? roadMask() : undefined,
-        )
+      : materials.shaded(hasWindows ? base.mul(attribute('_window', 'float').greaterThan(0.5).select(0.025, 1)) : base, glow, {
+          surface: hasSurface ? attribute('_surface', 'float') : undefined,
+          road: world && !emissive ? roadMask() : undefined,
+        })
     : emissive && lit
       ? new MeshBasicNodeMaterial({ vertexColors: true })
       : new MeshLambertNodeMaterial({ vertexColors: true });

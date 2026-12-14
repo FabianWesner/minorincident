@@ -933,7 +933,7 @@ usable = lambda a: a in M and 'world' in M[a] and 'dimensions' in M[a]
 WRECKS = [('veh.sedan-red', 'burned'), ('veh.sedan-white', 'burned'), ('veh.pickup-red', 'burned'), ('veh.sedan-blue', 'wrecked'),
           ('veh.sedan-green', 'wrecked'), ('veh.suv-dark', 'burned'), ('veh.suv-dark', 'wrecked'), ('veh.wreck', None), ('veh.wreck', None),
           ('veh.police-sedan', 'wrecked'), ('veh.police-sedan', 'burned'), ('veh.ambulance', 'wrecked'), ('veh.school-bus', 'burned'),
-          ('veh.military-truck', 'wrecked'), ('veh.fire-engine', 'burned')]
+          ('veh.military-truck', 'wrecked')]
 RUBBLE = ['prop.crates', 'prop.pallet', 'prop.trash-bags', 'prop.plank-stack', 'prop.sofa', 'prop.broken-chair', 'prop.dumpster',
           'prop.shopping-cart', 'prop.recycling-bin', 'prop.carpet', 'prop.wheelbarrow']
 

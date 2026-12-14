@@ -1,6 +1,6 @@
 {
   "decay.looted-store": {
-    "source": "public/assets/models/decay.looted-store.glb",
+    "source": "assets/collision/decay.looted-store.glb",
     "hash": "aed7c0833d5df11720005bdcfea7561be95a7fc2057ca8f61dfce1dca2c69fc3",
     "boxes": [
       { "min": [-0.691, 0.18, 0.7049], "max": [1.0911, 0.22, 1.7951] },
@@ -11,12 +11,12 @@
     ]
   },
   "decay.damaged-sign": {
-    "source": "public/assets/models/decay.damaged-sign.glb",
+    "source": "assets/collision/decay.damaged-sign.glb",
     "hash": "086308496ddb15fafb68879bee991d16670da01af774edb9a5a690492a5bd6a2",
     "boxes": [{ "min": [-0.6459, 0.18, -0.1503], "max": [0.7459, 1.65, 0.1503] }]
   },
   "decay.makeshift-barricade": {
-    "source": "public/assets/models/decay.makeshift-barricade.glb",
+    "source": "assets/collision/decay.makeshift-barricade.glb",
     "hash": "1c633cbd17b3134ee25607695b62f74501238d33912114b6c17fbfd38a247045",
     "boxes": [
       { "min": [-1, 0.18, -0.43], "max": [1, 1.25, 0.4] },

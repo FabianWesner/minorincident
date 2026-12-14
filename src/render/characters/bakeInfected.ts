@@ -83,6 +83,7 @@ function* bakeInfectedSteps(
   cacheKey?: string,
   preserveIndices = false,
   preserveUV = false,
+  surface?: Group,
 ): Generator<void, BakedCrowd> {
   requireSkinnedMesh(root);
   preserveUV ||= root.userData.assetTextureMode === 'baseColor' || root.getObjectByName('root')?.userData.crowdAtlas === true;
@@ -112,10 +113,13 @@ function* bakeInfectedSteps(
   const transforms = template?.transforms ?? [];
   // Welded bodies keep vertices in world rest space. The shader combines unchanged joint rows with inverse binds.
   const binds = restInverses(parts);
+  // A vertex-painted costume shares the animation rig's palette and exact
+  // inverse binds. Bind rigid cut caps by joint name on the costume itself.
+  const source = surface ?? root;
   const bake: MeshBake = {
-    root,
+    root: source,
     rig,
-    parts,
+    parts: surface ? parts.map(part => surface.getObjectByName(part.name) ?? part) : parts,
     animalRig,
     preserveUV,
     preserveIndices,
@@ -128,7 +132,7 @@ function* bakeInfectedSteps(
     texture: undefined,
     doubleSided: false,
   };
-  root.traverse(node => {
+  source.traverse(node => {
     if (node instanceof Mesh) bakeMesh(bake, node);
   });
   yield;
@@ -149,6 +153,7 @@ function* bakeInfectedSteps(
   clip.binds = binds;
   geometry.userData.crowdBinds = Array.from(binds);
   if (preserveUV) geometry.userData.crowdAtlas = true;
+  if (surface) geometry.userData.sculptedCrown = !animalRig;
   const spectacleTop = root.getObjectByName('root')?.userData.spectacleTop;
   if (typeof spectacleTop === 'number') geometry.userData.crowdGlassesTop = spectacleTop;
   const { shirtColor, doubleSided, texture } = bake;
@@ -522,7 +527,21 @@ function bakeMesh(bake: MeshBake, node: Mesh): void {
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
   geometry.setAttribute('_emissive', new BufferAttribute(emissive, 1));
   geometry.setAttribute('_part_index', new BufferAttribute(indices, 1));
-  if (preserveUV) geometry.setAttribute('_vein', new BufferAttribute(new Float32Array(count).fill(cap ? 1024 + capIndex : 0), 1));
+  if (preserveUV) {
+    const cover = new Float32Array(count).fill(cap ? 1024 + capIndex : 0);
+    const paint = geometry.getAttribute('_role');
+    if (paint) {
+      // Negative regions bypass the atlas. Crown paint tucks under a hat.
+      for (let i = 0; i < count; i++) {
+        const role = paint.getX(i);
+        shirt[i] = bake.animalRig || role === 2 || role === -6 ? -10 : role - 30;
+        cover[i] = role === -2 || role === -6 ? 4 : 0;
+        emissive[i] = role === 2 ? (bake.animalRig ? 1 : 2) : 0;
+      }
+      geometry.deleteAttribute('_role');
+    }
+    geometry.setAttribute('_vein', new BufferAttribute(cover, 1));
+  }
   if (!preserveUV) geometry.deleteAttribute('uv');
   bake.geometries.push(geometry);
 }
@@ -554,6 +573,7 @@ function restGeometry(bake: MeshBake, node: Mesh, cap: boolean): BufferGeometry 
   // Meshopt GLBs may use normalized integer attributes; transforms must write floats.
   for (const name of ['position', 'normal', ...(bake.preserveUV ? ['uv'] : [])]) {
     const attribute = geometry.getAttribute(name);
+    if (!attribute && name === 'uv') continue;
     if (attribute.array instanceof Float32Array && !attribute.normalized) continue;
     const values = new Float32Array(attribute.count * attribute.itemSize);
     for (let i = 0; i < attribute.count; i++)
@@ -581,7 +601,11 @@ function crowdSkin(bake: MeshBake, node: Mesh, geometry: BufferGeometry, part: n
   const { parts } = bake;
   const skinIndex = geometry.getAttribute('skinIndex'),
     skinWeight = geometry.getAttribute('skinWeight');
-  const map = (node as SkinnedMesh).skeleton?.bones.map(bone => parts.findIndex(p => p.name === bone.name)) ?? [];
+  const map =
+    (node as SkinnedMesh).skeleton?.bones.map(bone => {
+      const name = bone.userData.crowdJoint ?? bone.name;
+      return parts.findIndex(p => p.name === name);
+    }) ?? [];
   if (map.some(part => part < 0 || part >= 32))
     throw new Error(
       `Crowd skin joints must belong to the 32-part pose contract (parts=${parts.map(p => p.name).join(',')}; map=${map.join(',')})`,

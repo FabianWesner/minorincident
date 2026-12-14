@@ -1,7 +1,7 @@
 {
   "extends": "../l7-corridor/corridor.json",
   "name": "qa-l7-entry-corridor",
-  "note": "Production corridor checkpoint approach; inspect the walkable lane and bus after retry. Follow the courier during the approach so close zoom does not crop the subject; the bus departure retains its authored cinematic.",
+  "note": "Production corridor checkpoint approach; inspect the walkable lane and bus after retry. Follow the courier during the approach so close zoom does not crop the subject; the bus departure retains its authored cinematic. Check the wheel lanes at the landing and the road studs against the debris.",
   "camera": {
     "mode": "follow",
     "actor": "courier",

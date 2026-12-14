@@ -1,5 +1,5 @@
 import { Frustum, Matrix4, Sphere, Vector3, type Camera } from 'three/webgpu';
-import { crowdLod } from './lodPolicy';
+import { crowdLod, residentLodPixels } from './lodPolicy';
 import { EntityCache, fixedEpoch, type EpochClock } from './EntityCache';
 
 /** Shared render-only culling/LOD state. Simulation and animation remain independent. */
@@ -36,11 +36,12 @@ export class CrowdVisibility {
     return !this.camera || this.frustum.intersectsSphere(this.bounds);
   }
   lod(id: number, pixels: number): 'lod1' | 'lod2' {
-    const band = crowdLod(pixels, this.bands.get(id));
+    const band = crowdLod(pixels, this.bands.get(id), residentLodPixels);
     this.bands.set(id, band);
     return band;
   }
-  /** Close figures drawn with the full model this frame (picked by the owner), and the models whose LOD0 is loaded. */
+  /** Tighten the secondary pose and shadow work without changing which bodies are visible. */
+  crowded = false;
   readonly heroes = new Set<number>();
   /** E18 far-crowd budget: figures beyond the per-frame near-detail budget draw the far LOD2 (picked by the owner). */
   readonly demoted = new Set<number>();

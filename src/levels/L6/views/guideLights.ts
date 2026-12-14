@@ -1,0 +1,98 @@
+import { palette } from '../../../data/palette';
+import { Sculpt } from '../../../render/props/Sculpt';
+import { l6 } from '../data';
+import { carriageCentres, sidingZ } from './siding';
+
+const { navySeam, brass, windowGlow, picketWhite, backpackTeal, schoolBusYellow } = palette;
+const sides = [-1, 1];
+const centreZ = 15;
+const rim = 3.31;
+const lampPitch = 6;
+const railHeight = 4.26;
+
+// Two rows of shaded troughs running along the evacuation path. Only the
+// diffusers and train destination strips are supplied by the mains.
+function troughs(trim: Sculpt, mains: Sculpt) {
+  for (let x = -24; x <= 24; x += lampPitch) {
+    for (const z of [4.1, 9.16]) {
+      trim.box(navySeam, [x, railHeight, z], [3.47, 0.188, 0.48]);
+      trim.box(brass, [x, railHeight - 0.079, z], [3.52, 0.051, 0.516]);
+      mains.box(picketWhite, [x, railHeight - 0.143, z], [3.27, 0.106, 0.407]);
+      for (const side of sides) {
+        const u = x + side * 1.49;
+        trim.rod(navySeam, [u, railHeight, z], [u, 5.34, z], 0.045);
+      }
+    }
+  }
+  for (const x of carriageCentres) {
+    mains.box(picketWhite, [x, 3.947, sidingZ - 1.542], [11.77, 0.079, 0.064]);
+    for (const sign of sides) {
+      mains.box(picketWhite, [x + sign * 4.02, 3.855, sidingZ - 1.624], [1.71, 0.092, 0.048]);
+    }
+  }
+}
+
+// Clear the train's walkable side and all the cross-passage mouths.
+// The battery bands point to the moving gate without crossing the leaf.
+function edgeLights(trim: Sculpt, battery: Sculpt) {
+  // Inset between the tactile rows on the 66 cm platform lip.
+  const edgeZ = 11.535;
+  for (let i = -29; i < 30; i++) battery.box(windowGlow, [i + 0.5, 0.668, edgeZ], [0.76, 0.019, 0.113]);
+  for (const gate of l6.gates) {
+    const x = gate - 1.31;
+    for (const side of sides) {
+      const z = centreZ + side * rim;
+      trim.box(backpackTeal, [x, 2.04, z], [0.41, 3.38, 0.31]);
+      trim.box(schoolBusYellow, [x, 1.01, z], [0.448, 1.28, 0.33]);
+      for (const y of [0.68, 0.96, 1.24, 1.52]) trim.box(navySeam, [x, y, z], [0.461, 0.138, 0.35]);
+      battery.box(windowGlow, [x - 0.221, 2.51, z], [0.076, 1.44, 0.121]);
+      const knee: [number, number, number] = [x, 3.48, z];
+      const head: [number, number, number] = [x, 4.53, centreZ + side * 1.82];
+      trim.rod(navySeam, knee, head, 0.207);
+      battery.rod(windowGlow, [x - 0.21, knee[1], z], [x - 0.21, head[1], head[2]], 0.056);
+    }
+    trim.box(navySeam, [x, 4.53, centreZ], [0.454, 0.816, 3.83]);
+  }
+}
+
+/** Low strips let the eye follow the escalator pitch past the escort. */
+function escalator(battery: Sculpt) {
+  const landingX = 252,
+    beltZ = 15,
+    edge = 0.741;
+  for (const side of sides) {
+    const z = beltZ + side * edge;
+    battery.rod(windowGlow, [landingX - 2.712, 1.54, z], [landingX + 3.484, 4.948, z], 0.037);
+  }
+}
+
+// Mount paired chevrons on the wall cable runs, halfway between the
+// service openings. Their colour changes after each blast door.
+export function sectorGuides() {
+  const tones = ['backpackTeal', 'survivorRed', 'windowGlow', 'backpackTeal'] as const;
+  const strips = new Map<(typeof tones)[number], Sculpt>();
+  for (let x = 36; x < 246; x += 12) {
+    const tone = tones[l6.gates.filter(g => x > g).length];
+    const s = strips.get(tone) ?? new Sculpt(6);
+    strips.set(tone, s);
+    for (const k of sides) {
+      const z = centreZ + k * 3.424;
+      for (const offset of [-0.62, 0]) {
+        const u = x + offset;
+        for (const end of sides) s.rod(picketWhite, [u, 2.11 + end * 0.37, z], [u + 0.33, 2.11, z], 0.066);
+      }
+      s.box(picketWhite, [x, 0.783, z - k * 0.075], [6.8, 0.064, 0.068]);
+    }
+  }
+  return strips;
+}
+
+export function guideLights() {
+  const trim = new Sculpt(6),
+    mains = new Sculpt(6),
+    battery = new Sculpt(6);
+  troughs(trim, mains);
+  edgeLights(trim, battery);
+  escalator(battery);
+  return { trim, mains, battery };
+}

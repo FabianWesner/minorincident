@@ -2,6 +2,7 @@
  * Level 3's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts).
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
+import { levelThreeDialogue } from '../dialogue';
 import type { LevelAudio } from '../../../audio/levelAudio';
 
 /** The cue each of the level's story events plays. */
@@ -38,6 +39,19 @@ const beats: Readonly<Record<string, number>> = {
 
 export const levelThreeAudio: LevelAudio = {
   eventCues,
+  event(event, host) {
+    if (event.type === 'l3.attack') {
+      // A single warning sweep leaves the rest of the defence clear for nearby threats.
+      host.play(eventCues[event.type], { loop: false, gain: 0.52 });
+      return true;
+    }
+    if (event.type !== 'dialogue.line' || !Object.hasOwn(levelThreeDialogue, event.id)) return false;
+    if (event.id === 'L3.dispatch' || event.id === 'L3.alone')
+      host.play('dialogue.radio', { gain: 0.24, lowpass: 1500 });
+    else if (event.id === 'L3.fallback') host.play('ui.switch', { gain: 2, rate: 0.73 });
+    host.caption(event.text, undefined, 4);
+    return true;
+  },
   music: {
     streams: { calm: 'calm-L3', tension: 'tension-L3' },
     stems: { bpm: 128 },

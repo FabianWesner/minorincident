@@ -1,0 +1,87 @@
+import { Vector3 } from 'three';
+import type { LevelViewHost } from '../../../render/levelView';
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import { l9Of } from '../access';
+
+export type DriveMode = 'chase' | 'cab' | 'map';
+export function driver(world: SimWorld) {
+  const level = l9Of(world.systems.missions);
+  const id = level?.state.carId;
+  if (!level || !id || level.state.phase !== 'driving' || world.systems.vehicles?.active !== id || level.driving.holding(id)) return;
+  return world.systems.vehicles.cars.get(id);
+}
+
+const roadFarPlaneM = 100;
+const chaseDampingPerS = 11;
+const portraitAspect = 1.25;
+const rideHeightM = 0.8;
+const cabPose = { back: -2.45, lift: 2.16, ahead: 13, focus: 0.44, fov: 64 };
+const chasePose = { back: 9.4, lift: 6, ahead: 6, focus: 0.12, fov: 52 };
+const zoomResponse = { back: 3.4, lift: 2.6, fov: 8 };
+const portraitResponse = { back: 4, lift: 2, fov: 14 };
+
+export class RoadLens {
+  mode: DriveMode = 'cab';
+  available = false;
+  readonly next = () => {
+    this.mode = this.mode === 'cab' ? 'map' : this.mode === 'map' ? 'chase' : 'cab';
+  };
+  readonly position = new Vector3();
+  readonly target = new Vector3();
+  readonly origin = new Vector3();
+  private cab = false;
+  private heading?: number;
+  private far?: number;
+  release(host: LevelViewHost) {
+    if (host.view.cycleCamera === this.next) host.view.cycleCamera = undefined;
+    if (host.view.playLens === this) host.view.playLens = undefined;
+    if (this.far !== undefined) {
+      host.camera.far = this.far;
+      host.camera.updateProjectionMatrix();
+      this.far = undefined;
+    }
+    this.heading = undefined;
+  }
+  update(host: LevelViewHost, dt: number) {
+    const { world, view } = host;
+    const mode = this.mode;
+    const car = driver(world);
+    this.available = !!car && !view.spot && !view.inspectionPose;
+    if (!this.available || !car || mode === 'map') {
+      this.release(host);
+      if (this.available) view.cycleCamera = this.next;
+      return;
+    }
+    const { x, y, z, yaw } = car.entity.transform;
+    const cab = mode === 'cab';
+    this.origin.set(x, y, z);
+    this.cab = cab;
+    const delta = yaw - (this.heading ?? yaw);
+    this.heading =
+      this.heading === undefined || cab
+        ? yaw
+        : this.heading + Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-chaseDampingPerS * dt));
+    if (this.far === undefined) {
+      this.far = host.camera.far;
+      host.camera.far = roadFarPlaneM;
+      host.camera.updateProjectionMatrix();
+    }
+    view.cycleCamera = this.next;
+    view.playLens = this;
+  }
+  frame(zoom: number, aspect: number) {
+    const { x, y, z } = this.origin;
+    const cab = this.cab;
+    const yaw = this.heading ?? 0;
+    const ux = Math.cos(yaw),
+      uz = -Math.sin(yaw);
+    const pose = cab ? cabPose : chasePose;
+    const extra = Math.max(0, portraitAspect - aspect);
+    const back = pose.back + (cab ? 0 : zoomResponse.back * (zoom - 1) + extra * portraitResponse.back);
+    const lift = pose.lift + (cab ? 0 : zoomResponse.lift * (zoom - 1) + extra * portraitResponse.lift);
+    const height = Math.max(0, y - rideHeightM);
+    this.position.set(x - back * ux, height + lift, z - back * uz);
+    this.target.set(x + pose.ahead * ux, height + pose.focus, z + pose.ahead * uz);
+    return pose.fov + extra * portraitResponse.fov + (zoom - 1) * zoomResponse.fov;
+  }
+}

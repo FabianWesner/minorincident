@@ -1,4 +1,3 @@
-import { fract, normalWorld, positionWorld, vec2 } from 'three/tsl';
 import { Mesh, type Object3D } from 'three/webgpu';
 import type { AssetQuality } from '../../../assets/types';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -44,14 +43,6 @@ function prepare(object: Object3D): void {
     const swap = (material: import('three').Material) => {
       if (!(material instanceof PaletteMaterial)) return material;
       const copy = material.frozenCopy().seeThrough(false);
-      if (material.name === 'pal_picketWhite') {
-        // The infill is a steel grid; the frame and fittings remain solid.
-        const along = positionWorld.xz.dot(vec2(normalWorld.z.negate(), normalWorld.x));
-        copy.maskNode = fract(along.mul(5))
-          .lessThan(0.2)
-          .or(fract(positionWorld.y.mul(5)).lessThan(0.2))
-          .or(normalWorld.y.abs().greaterThan(0.7));
-      }
       copies.add(copy);
       return copy;
     };

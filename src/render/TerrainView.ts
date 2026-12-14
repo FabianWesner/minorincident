@@ -7,7 +7,7 @@ import { InstancedGroup } from './InstancedGroup';
 import { GroundField } from './GroundField';
 
 interface Resident {
-  batch: InstancedGroup;
+  batch?: InstancedGroup;
   ground: GroundField;
   release: () => void;
   chunk: TerrainChunk;
@@ -31,6 +31,7 @@ export class TerrainView extends Group {
     private readonly url: (id: string) => string,
     private readonly registry: Pick<DistrictAssets, 'leaseGlb'>,
     private tier: QualityTier,
+    private readonly heightOnly = false,
   ) {
     super();
   }
@@ -41,8 +42,8 @@ export class TerrainView extends Group {
     this.desired = new Map(selectTerrainChunks(this.chunks, this.size, focus, velocity, this.tier).map(c => [c.id, c]));
     for (const [id, cell] of this.resident)
       if (!this.desired.has(id)) {
-        cell.batch.removeFromParent();
-        cell.batch.dispose();
+        cell.batch?.removeFromParent();
+        cell.batch?.dispose();
         cell.release();
         this.resident.delete(id);
         this.unloaded++;
@@ -79,16 +80,20 @@ export class TerrainView extends Group {
       if (this.disposed || !this.desired.has(chunk.id)) return;
       const ref = new Object3D();
       ref.position.set(chunk.origin[0], 0, chunk.origin[1]);
-      batch = new InstancedGroup(source, [ref]);
-      batch.name = `terrain:${chunk.id}`;
-      batch.traverse(node => {
-        if (node instanceof Mesh) node.castShadow = false;
-      });
-      if (this.warm) await this.warm(batch);
-      if (this.swap) await this.swap();
+      if (!this.heightOnly) {
+        batch = new InstancedGroup(source, [ref]);
+        batch.name = `terrain:${chunk.id}`;
+        batch.traverse(node => {
+          if (node instanceof Mesh) node.castShadow = false;
+        });
+        if (this.warm) await this.warm(batch);
+        if (this.swap) await this.swap();
+      }
       if (this.disposed || !this.desired.has(chunk.id) || this.resident.size >= terrainChunkBudgets[this.tier]) return;
-      this.add(batch);
-      batch.freezeWorld();
+      if (batch) {
+        this.add(batch);
+        batch.freezeWorld();
+      }
       // GroundField reads ordinary prototype meshes, using the same cell transform.
       const groundRoot = source.clone(true);
       groundRoot.position.copy(ref.position);
@@ -136,7 +141,7 @@ export class TerrainView extends Group {
     this.disposed = true;
     this.desired.clear();
     for (const cell of this.resident.values()) {
-      cell.batch.dispose();
+      cell.batch?.dispose();
       cell.release();
     }
     this.resident.clear();

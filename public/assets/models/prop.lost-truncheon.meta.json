@@ -1,0 +1,96 @@
+{
+  "id": "prop.lost-truncheon",
+  "errors": [],
+  "triangles": 400,
+  "materials": 3,
+  "drawCalls": 3,
+  "animatedDrawCalls": 0,
+  "fileKB": 30.54296875,
+  "dimensions": [
+    0.8320000171661377,
+    0.0820000022649765,
+    0.2669999971985817
+  ],
+  "hash": "e4572dfbf9500f0ff04d1ad9efd50306b7a87975ce5a32dc5a2ff5d46608e2f3",
+  "runtime": {
+    "id": "prop.lost-truncheon",
+    "errors": [],
+    "triangles": 400,
+    "materials": 3,
+    "drawCalls": 3,
+    "animatedDrawCalls": 0,
+    "fileKB": 8.84375,
+    "dimensions": [
+      0.8320000171661377,
+      0.08198883191715625,
+      0.266990575289222
+    ],
+    "hash": "983c44a4e36090d4476604f81b934b0f2b54283d312baec0b021d7f3b15eb7e2"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.41600000858306885,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "grip",
+      "pivot": [
+        -0.11699999868869781,
+        0.04100000113248825,
+        -0.0820000022649765
+      ]
+    },
+    {
+      "name": "tip",
+      "pivot": [
+        0.4169999957084656,
+        0.04100000113248825,
+        -0.0820000022649765
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

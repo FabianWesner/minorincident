@@ -2,5 +2,4 @@
 export const productionIds: Record<string, string> = {
   'bld.school': 'bld.school-elementary',
   'bld.hospital': 'bld.hospital-exterior',
-  'bld.substation': 'bld.power-substation',
 };

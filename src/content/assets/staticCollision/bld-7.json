@@ -1,6 +1,6 @@
 {
   "bld.police-station": {
-    "source": "public/assets/models/bld.police-station.glb",
+    "source": "assets/collision/bld.police-station.glb",
     "hash": "5453203fd610597516dea0498d3de3e34912e14d4b755022b618fe059195e8ad",
     "boxes": [
       { "min": [3, 0.28, 3.935], "max": [4.8, 1.65, 4.065] },
@@ -24,7 +24,7 @@
     ]
   },
   "bld.storefront-row": {
-    "source": "public/assets/models/bld.storefront-row.glb",
+    "source": "assets/collision/bld.storefront-row.glb",
     "hash": "d434ed4ed409386ebbdf38115ab69e6df7dd9d964924bef04610b2a737182b88",
     "boxes": [
       { "min": [-4.7, 0.2, 4.0501], "max": [-4.1001, 0.3999, 5.55] },
@@ -37,7 +37,7 @@
     ]
   },
   "bld.kessler-hardware": {
-    "source": "public/assets/models/bld.kessler-hardware.glb",
+    "source": "assets/collision/bld.kessler-hardware.glb",
     "hash": "6b78ab8c02ac38bccba54ee58c6f9fe6fc2d639454e34d5f6456ca8036cdf008",
     "boxes": [
       { "min": [-4.3749, 0.2001, -2.6], "max": [-3.5251, 0.4201, -0.6] },
@@ -59,7 +59,7 @@
     ]
   },
   "bld.metro-entrance": {
-    "source": "public/assets/models/bld.metro-entrance.glb",
+    "source": "assets/collision/bld.metro-entrance.glb",
     "hash": "f3c16653ef8781dd33c7d0b63730140ee0def4eac4791b77dc8d2b867c9bfc18",
     "boxes": [{ "min": [-3.32, 0.18, -2.425], "max": [4.2, 1.65, 2.425] }]
   }

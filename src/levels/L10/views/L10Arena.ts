@@ -4,16 +4,18 @@
  * the blast rings around the fuel tanks. Render only: they follow the mission state; the switch pedestal itself is an
  * interaction object (InteractionView).
  */
-import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicNodeMaterial, RingGeometry, SphereGeometry } from 'three/webgpu';
+import { OctahedronGeometry, CylinderGeometry, Group, Mesh, MeshBasicNodeMaterial, RingGeometry, SphereGeometry } from 'three/webgpu';
+import { gateTower } from './plant';
 import type { Materials } from '../../../render/Materials';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 
 export class L10Arena extends Group {
-  private readonly box = new BoxGeometry(1, 1, 1);
+  private readonly tower = gateTower();
+  private readonly spark = new OctahedronGeometry(0.144);
+  private readonly cable = new CylinderGeometry(0.043, 0.043, 8, 6).rotateZ(Math.PI / 2);
   private readonly led = new SphereGeometry(0.06, 8, 6);
   private readonly brush = new CylinderGeometry(0.18, 0.18, 2.2, 8);
   private readonly ringGeometries: RingGeometry[] = [];
-  private readonly stripeMaterial = new MeshBasicNodeMaterial({ color: '#ffc533', toneMapped: false });
   private readonly wireOff = new MeshBasicNodeMaterial({ color: '#39414f' });
   private readonly wireOn = new MeshBasicNodeMaterial({ color: '#a6fbff', toneMapped: false });
   private readonly lampRed = new MeshBasicNodeMaterial({ color: '#ff3322', toneMapped: false });
@@ -51,17 +53,10 @@ export class L10Arena extends Group {
       sparks: Mesh[] = [],
       lamps: Mesh[] = [];
     for (const side of [-1, 1]) {
-      const post = new Mesh(this.box, this.materials.get('uiDark'));
-      post.scale.set(0.7, 3.6, 0.7);
-      post.position.set(gate.x + side * 4, 1.8, gate.z);
-      post.castShadow = true;
+      const post = new Mesh(this.tower, this.materials.fromVertexColors('compound:gate'));
+      post.position.set(gate.x + side * 4, 0, gate.z);
+      post.castShadow = post.receiveShadow = true;
       root.add(post);
-      for (const y of [0.5, 1.0]) {
-        const stripe = new Mesh(this.box, this.stripeMaterial);
-        stripe.scale.set(0.74, 0.22, 0.74);
-        stripe.position.set(gate.x + side * 4, y + 0.35, gate.z);
-        root.add(stripe);
-      }
       const lamp = new Mesh(this.led, this.lampRed);
       lamp.scale.setScalar(3);
       lamp.position.set(gate.x + side * 4, 3.85, gate.z);
@@ -69,15 +64,15 @@ export class L10Arena extends Group {
       lamps.push(lamp);
     }
     for (const y of [0.9, 1.8, 2.7]) {
-      const wire = new Mesh(this.box, this.wireOff);
-      wire.scale.set(8, 0.06, 0.06);
+      const wire = new Mesh(this.cable, this.wireOff);
       wire.position.set(gate.x, y, gate.z);
       root.add(wire);
       wires.push(wire);
     }
     for (let i = 0; i < 8; i++) {
-      const spark = new Mesh(this.box, this.wireOn);
-      spark.scale.set(0.18, 0.18, 0.18);
+      const spark = new Mesh(this.spark, this.wireOn);
+      spark.scale.set(0.36, 1.82, 0.42);
+      spark.rotation.z = i * 2.4;
       spark.visible = false;
       root.add(spark);
       sparks.push(spark);
@@ -146,17 +141,8 @@ export class L10Arena extends Group {
     this.hazardRing.opacity = 0.35 + 0.25 * Math.sin(tick / 12);
   }
   dispose(): void {
-    for (const geometry of [this.box, this.led, this.brush, ...this.ringGeometries]) geometry.dispose();
-    for (const m of [
-      this.stripeMaterial,
-      this.wireOff,
-      this.wireOn,
-      this.lampRed,
-      this.lampArmed,
-      this.lampDark,
-      this.hazardRing,
-      this.beaconMaterial,
-    ])
+    for (const geometry of [this.tower, this.spark, this.cable, this.led, this.brush, ...this.ringGeometries]) geometry.dispose();
+    for (const m of [this.wireOff, this.wireOn, this.lampRed, this.lampArmed, this.lampDark, this.hazardRing, this.beaconMaterial])
       m.dispose();
   }
 }

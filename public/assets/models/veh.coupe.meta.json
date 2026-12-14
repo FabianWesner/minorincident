@@ -1,0 +1,128 @@
+{
+  "id": "veh.coupe",
+  "errors": [],
+  "triangles": 8288,
+  "materials": 6,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 589.21875,
+  "dimensions": [
+    4.684999942779541,
+    1.6775000095367432,
+    2.2850000858306885
+  ],
+  "hash": "277c6a2e28d5033053d60c203c24b3b80ef59bce147a70138889405b5b135914",
+  "runtime": {
+    "id": "veh.coupe",
+    "errors": [],
+    "triangles": 8288,
+    "materials": 6,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 135.03515625,
+    "dimensions": [
+      4.684999942779541,
+      1.677432152125296,
+      2.284950837292393
+    ],
+    "hash": "c3835483b812040fecbfbd44a5d1c92d0acca21b51b1d03bf83844d7b15ce195"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "driverSeat",
+      "pivot": [
+        0.20000000298023224,
+        0.8700000047683716,
+        0.4000000059604645
+      ]
+    },
+    {
+      "name": "exitL",
+      "pivot": [
+        0.3499999940395355,
+        0,
+        1.350000023841858
+      ]
+    },
+    {
+      "name": "exitR",
+      "pivot": [
+        0.3499999940395355,
+        0,
+        -1.350000023841858
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        2.3424999713897705,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

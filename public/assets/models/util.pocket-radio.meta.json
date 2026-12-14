@@ -1,0 +1,104 @@
+{
+  "id": "util.pocket-radio",
+  "errors": [],
+  "triangles": 632,
+  "materials": 5,
+  "drawCalls": 5,
+  "animatedDrawCalls": 0,
+  "fileKB": 49.78125,
+  "dimensions": [
+    0.2604999989271164,
+    0.7850000215694308,
+    0.3179999887943268
+  ],
+  "hash": "be1277056f58e1419150c3dbefcb81eb671c54d5b8f124456ddf53c7e6bcc739",
+  "runtime": {
+    "id": "util.pocket-radio",
+    "errors": [],
+    "triangles": 632,
+    "materials": 5,
+    "drawCalls": 5,
+    "animatedDrawCalls": 0,
+    "fileKB": 14.21875,
+    "dimensions": [
+      0.2605087507109589,
+      0.7850000215694308,
+      0.31800562414357814
+    ],
+    "hash": "5b2c54ee06a5f7c81beb12a31f65f446726d7c2fb6fc82dbf9b6c44219948a42"
+  },
+  "nodes": [
+    {
+      "name": "audioSocket",
+      "pivot": [
+        0.11999999731779099,
+        0.1599999964237213,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_asphalt",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.13249999284744263,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

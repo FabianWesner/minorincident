@@ -1,6 +1,6 @@
 {
   "prop.scoreboard": {
-    "source": "public/assets/models/prop.scoreboard.glb",
+    "source": "assets/collision/prop.scoreboard.glb",
     "hash": "b5f657459ae191d64e6097ff73cbd673c1976a70668e44c51570841610c27500",
     "boxes": [
       { "min": [-0.325, 0.18, 1.445], "max": [0.325, 0.38, 2.095] },
@@ -12,7 +12,7 @@
     ]
   },
   "prop.medical-cooler": {
-    "source": "public/assets/models/prop.medical-cooler.glb",
+    "source": "assets/collision/prop.medical-cooler.glb",
     "hash": "4194e42784b69e3454250977da2b4cc56ece85127a4f5d2d1c8cff5630b84b98",
     "boxes": [{ "min": [-0.248, 0.18, -0.4055], "max": [0.2865, 0.9975, 0.4055] }]
   }

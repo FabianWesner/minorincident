@@ -1,29 +1,31 @@
 {
   "id": "decay.abandoned-checkpoint",
   "errors": [],
-  "triangles": 1188,
+  "triangles": 1268,
   "materials": 1,
   "drawCalls": 1,
-  "fileKB": 87.16015625,
+  "animatedDrawCalls": 0,
+  "fileKB": 89.45703125,
   "dimensions": [
-    5.544512033462524,
-    1.2000000476837158,
-    3.877964973449707
+    5.52649998664856,
+    1.2040000478737056,
+    3.8734999895095825
   ],
-  "hash": "b858ffb31c0913055f26af4b85e2ffc38b385decc14a8cca1e1a79ee67bc9d28",
+  "hash": "6c45067709211f7438b56861e9790aa4b744dbeb67601948320c48b0175aac11",
   "runtime": {
     "id": "decay.abandoned-checkpoint",
     "errors": [],
-    "triangles": 1188,
+    "triangles": 1268,
     "materials": 1,
     "drawCalls": 1,
-    "fileKB": 24.2734375,
+    "animatedDrawCalls": 0,
+    "fileKB": 23.46875,
     "dimensions": [
-      5.544512033462524,
-      1.200039043590082,
-      3.8779603498304436
+      5.52649998664856,
+      1.2040676108488437,
+      3.87345801243235
     ],
-    "hash": "5cd4524258c0f3c702cf55c6ef2496470c562e0622284454b8cfb4eee314aaa4"
+    "hash": "741e7eca2dd49280e752976ebdf870e2a2871599b3f77d6abf3d53ae1d4944bc"
   },
   "nodes": [
     {

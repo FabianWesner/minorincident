@@ -191,9 +191,14 @@ function layDeath(rig: DeathRig, death: Death, first: number): void {
   // (the hunched Alpha) also tries lowering the head end, and keeps the flattest result.
   const settle = (pitch: number) => {
     const flat = lay(rig, death, lie, last, [], pitch);
-    const tilts = flat.reach.map((length, k) =>
-      length > 0 ? Math.asin(Math.max(0, Math.min(prone ? 0.85 : 0.5, (flat.heights[k] + flat.drop - 0.15 * length) / length))) : 0,
-    );
+    const tilts = flat.reach.map((length, k) => {
+      if (length <= 0) return 0;
+      // The heavy palms sit below the wrist. Allow for their thickness
+      // before rolling the arm down, so they don't prop up the ribcage.
+      const padRatio = rig.knuckles ? (limbs[k][3] === 'arm' ? 0.276 : 0.092) : 0.15;
+      const slope = (flat.heights[k] + flat.drop) / length - padRatio;
+      return Math.asin(Math.max(0, Math.min(prone ? 0.85 : 0.5, slope)));
+    });
     return { ...(geometry ? lay(rig, death, lie, last, tilts, pitch) : flat), tilts, pitch };
   };
   let best = settle(0);
@@ -225,14 +230,22 @@ function lay(rig: DeathRig, death: Death, lie: Matrix4, last: number, tilts: num
   const lifted = rest.map(w => (w ? lie.clone().multiply(w) : null));
   const reach: number[] = [],
     heights: number[] = [];
-  // Turn each limb as one rigid unit about its root joint so its mesh axis (root joint to the centre of its vertices) lies flat.
+  // Turn each limb around its root joint. A knuckle walker's long arms keep
+  // the same shoulder-to-wrist direction across LODs, even when decimation
+  // moves the vertex centroid toward the elbow. Reach uses twice the midpoint.
   const hipAt = new Vector3().setFromMatrixPosition(lifted[index.hip]!);
   const straightenRotation = straightenUpper(rig, lifted, lie, hipAt, pitch);
   limbs.forEach(([root, mid, end, kind, nominal], limbIndex) => {
     const unit = [index[root], index[mid], index[end]],
       joint = new Vector3().setFromMatrixPosition(lifted[index[root]]!);
     const side = Math.sign(joint.z - hipAt.z) || nominal;
-    const axis = limbAxis(rig, index[root], unit).applyMatrix4(new Matrix4().extractRotation(lie));
+    const shoulder = rig.rest[index[root]],
+      wrist = rig.rest[index[end]];
+    const axis =
+      rig.knuckles && kind === 'arm' && shoulder && wrist
+        ? new Vector3().setFromMatrixPosition(wrist).sub(new Vector3().setFromMatrixPosition(shoulder)).multiplyScalar(0.5)
+        : limbAxis(rig, index[root], unit);
+    axis.applyMatrix4(new Matrix4().extractRotation(lie));
     if (kind === 'arm') axis.applyMatrix4(straightenRotation);
     if (axis.lengthSq() < 1e-8) {
       reach[limbIndex] = 0;
@@ -266,8 +279,26 @@ function lay(rig: DeathRig, death: Death, lie: Matrix4, last: number, tilts: num
         .multiply(new Matrix4().makeTranslation(-joint.x, -joint.y, -joint.z)),
     );
   }
+  if (rig.knuckles) restTail(rig, lifted, hipAt, death);
   const { drop, extent } = floorFit(rig, lifted, last, exact);
   return { lifted, drop, reach, heights, extent };
+}
+/** The prehensile tail is weighted to the pack pivot. Rotate its curl
+ * about the pelvis so the base stays attached through the roll. */
+function restTail(rig: DeathRig, lifted: (Matrix4 | null)[], hip: Vector3, death: Death) {
+  const tail = rig.index.backpackSocket;
+  const bind = rig.rest[tail];
+  if (!bind) return;
+  const base = new Vector3().setFromMatrixPosition(rig.rest[rig.index.hip]!);
+  const spreadRad = death === 'death-side' ? 0.66 : 0.43;
+  const slopeRad = -0.29;
+  lifted[tail] = new Matrix4()
+    .makeTranslation(hip.x, hip.y, hip.z)
+    .multiply(new Matrix4().makeRotationZ(slopeRad))
+    .multiply(new Matrix4().makeRotationY(Math.PI + spreadRad))
+    .multiply(new Matrix4().makeRotationX(-Math.PI / 2))
+    .multiply(new Matrix4().makeTranslation(-base.x, -base.y, -base.z))
+    .multiply(bind);
 }
 /** A hunched rest pose (Alpha) leans the chest 40-60 degrees off the pelvis: straighten the upper body about the hip first.
  * Returns the straightening rotation (the arms' axes turn with it). */

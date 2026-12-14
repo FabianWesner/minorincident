@@ -1,73 +1,61 @@
-/**
- * Level 10 lighting: the road dust of the dispersal road (a golden blend into the night key) and the dawn after the cure is
- * released (uniform/light changes only, retaining the warmed shader and shadow graphs). Written by the L10 set-piece view
- * as the frame's final lighting write.
- */
-import { Color } from 'three/webgpu';
+import { Color, MathUtils } from 'three/webgpu';
 import type { Lighting } from '../../../render/Lighting';
+import { palette as ink } from '../../../data/palette';
 import { timeOfDay } from '../../../data/timeOfDay';
+import { cure } from '../district';
 
 const tint = new Color();
+const approach = cure.regions[4].envelope;
+const ruins = cure.regions[5].envelope;
+const releaseTicks = 8 * 60;
+const dustBankM = 120;
+const moonPolar = MathUtils.degToRad(55);
+const sunrisePolar = MathUtils.degToRad(69);
+const eastBearing = MathUtils.degToRad(118);
 
-/** Blend the existing golden preset into the road fog without changing its night key. */
-export function cureRoadDust(lighting: Lighting, amount: number): void {
-  const t = Math.max(0, Math.min(1, amount)),
-    night = timeOfDay['night-run'],
-    dust = timeOfDay.golden,
-    warm = timeOfDay['smoky-afternoon'];
-  const nightLook = night.look!,
-    warmLook = warm.look!;
-  lighting.look.nodes.dust.value.set(nightLook.dust!).lerp(tint.set(timeOfDay.sunset.look!.dust!), t);
-  lighting.color.value.set(night.sun).lerp(tint.set(dust.sun), t * 0.55);
+/** The moon still casts the shadows. Skylight turns mauve on the approach and
+ * the first direct sunlight arrives with the release, even on a seek. */
+export function sunrise(lighting: Lighting, x: number, elapsed?: number) {
+  const { smoothstep, lerp } = MathUtils;
+  const dawn = elapsed === undefined ? 0 : smoothstep(elapsed, 0, releaseTicks);
+  const approachLight = elapsed === undefined ? smoothstep(x, approach[0][0], ruins[1][0]) : 1;
+  const dust = (1 - dawn) * smoothstep(Math.min(x - ruins[0][0], ruins[1][0] - x), 0, dustBankM);
+  const light = 0.38 * approachLight + 0.62 * dawn;
+  const moon = timeOfDay['night-run'],
+    day = timeOfDay.golden;
+  const grade = lighting.look.nodes;
+  lighting.direction.value.setFromSphericalCoords(1, lerp(moonPolar, sunrisePolar, dawn), eastBearing);
+  lighting.rimColor.value.set(ink.windowGlow);
+  lighting.heroRim.value = lerp(0.61, 0.43, dawn);
+  lighting.color.value
+    .set(moon.sun)
+    .lerp(tint.set(day.sun), light)
+    .lerp(tint.set(ink.windowGlow), dust * 0.3);
   lighting.sun.color.copy(lighting.color.value);
-  lighting.intensity.value = night.intensity + (dust.intensity - night.intensity) * t * 0.35;
-  lighting.sun.intensity = lighting.intensity.value;
-  lighting.shadow.value.set(night.shadow).lerp(tint.set(dust.shadow), t * 0.55);
-  const shadow = lighting.shadow.value;
-  lighting.shadowHue.value.copy(shadow).multiplyScalar(1 / Math.max(shadow.r, shadow.g, shadow.b, 1e-3));
-  lighting.skyAmbient.value.set(lighting.look.values.skyAmbient).lerp(tint.set(warmLook.skyAmbient!), t);
-  lighting.groundAmbient.value.set(lighting.look.values.groundAmbient).lerp(tint.set(warmLook.groundAmbient!), t);
-  lighting.look.nodes.gradeShadow.value.set(nightLook.gradeShadow!).lerp(tint.set(warmLook.gradeShadow!), t);
-  lighting.look.nodes.gradeHighlight.value.set(nightLook.gradeHighlight!).lerp(tint.set(warmLook.gradeHighlight!), t);
-  lighting.look.nodes.gradeSaturation.value = nightLook.gradeSaturation! + (warmLook.gradeSaturation! - nightLook.gradeSaturation!) * t;
-  lighting.look.nodes.haze.value.set(nightLook.haze!).lerp(tint.set(warmLook.haze!), t);
-  lighting.look.nodes.hazeAmount.value = nightLook.hazeAmount! + (warmLook.hazeAmount! - nightLook.hazeAmount!) * t;
-  // The standard haze begins beyond the 19 m follow lens, so the close
-  // corridor ground never receives the warm preset's dust colour.
-  lighting.hazeNear.value *= 1 - 0.65 * t;
-  lighting.fogColor.value.set(night.fog).lerp(tint.set(dust.fog), t);
-  lighting.fogColorA.value.set(night.sky).lerp(tint.set(dust.sky), t);
-  lighting.fogNear.value = night.fogNear + (dust.fogNear - night.fogNear) * t;
-  lighting.fogFar.value = night.fogFar + (dust.fogFar - night.fogFar) * t;
+  lighting.sun.intensity = lighting.intensity.value = lerp(0.89, 1.47, light);
+  const shade = lighting.shadow.value.set(ink.denimLight).lerp(tint.set(ink.lavender), light);
+  lighting.shadowHue.value.copy(shade).multiplyScalar(1 / Math.max(shade.r, shade.g, shade.b));
+  lighting.skyAmbient.value.set(moon.sun).lerp(tint.set(ink.picketWhite), light);
+  lighting.groundAmbient.value.set(ink.woodWarm).lerp(tint.set(ink.brass), light);
+  lighting.hemisphere.intensity = lighting.look.values.hemisphereIntensity * lerp(0.91, 1.18, light);
+  lighting.fogColor.value.set(ink.denimLight).lerp(tint.set(ink.bandage), light);
+  lighting.fogColorA.value.set(ink.capNavy).lerp(tint.set(day.sky), light);
+  // Lighting.fit has already widened both planes for the aerial lens.
+  if (!lighting.panorama) {
+    lighting.fogNear.value = lerp(moon.fogNear, day.fogNear, light);
+    lighting.fogFar.value = lerp(moon.fogFar, day.fogFar, light);
+  }
+  lighting.field.strength.value = (moon.practical ?? 1) * (1 - dawn);
+  lighting.nightThreat.value = 1 - dawn;
+  lighting.rim.value = (moon.rim ?? 0) * (1 - dawn);
+  lighting.roadLift.value = (moon.roadLift ?? 0) * (1 - dawn);
+  grade.dust.value.set(moon.sun).lerp(tint.set(ink.windowGlow), Math.max(light, dust));
+  grade.haze.value.set(ink.lavenderShadow).lerp(tint.set(ink.bandage), Math.max(light, dust));
+  grade.hazeAmount.value = 0.055 + dust * 0.11;
+  grade.gradeShadow.value.set(ink.tealDark).lerp(tint.set(ink.denim), light);
+  grade.gradeHighlight.value.set(ink.bandage).lerp(tint.set(ink.mustardLight), light);
+  grade.gradeAmount.value = lerp(0.37, 0.2, light);
+  grade.gradeContrast.value = lerp(1.14, 1.13, light);
+  grade.gradeSaturation.value = lerp(1.12, 1.06, light);
   lighting.syncSceneFog();
-}
-/** Release-relative dawn: uniform/light changes only, retaining the warmed shader and shadow graphs. */
-export function cureDawn(lighting: Lighting, amount: number): void {
-  const t = Math.max(0, Math.min(1, amount)),
-    p = timeOfDay[lighting.preset],
-    dawn = timeOfDay.golden;
-  lighting.color.value.set(p.sun).lerp(tint.set(dawn.sun), t);
-  lighting.sun.color.copy(lighting.color.value);
-  lighting.intensity.value = p.intensity + (dawn.intensity - p.intensity) * t;
-  lighting.sun.intensity = lighting.intensity.value;
-  lighting.shadow.value.set(p.shadow).lerp(tint.set(dawn.shadow), t);
-  const s = lighting.shadow.value;
-  lighting.shadowHue.value.copy(s).multiplyScalar(1 / Math.max(s.r, s.g, s.b, 1e-3));
-  lighting.skyAmbient.value.set(lighting.look.values.skyAmbient).lerp(tint.set('#c7d9e3'), t);
-  lighting.groundAmbient.value.set(lighting.look.values.groundAmbient).lerp(tint.set('#d2bd95'), t);
-  lighting.fogColor.value.set(p.fog).lerp(tint.set(dawn.fog), t);
-  lighting.fogColorA.value.set(p.sky).lerp(tint.set(dawn.sky), t);
-  lighting.field.strength.value = (p.practical ?? 0) * (1 - t);
-  lighting.nightThreat.value = 1 - t;
-  // The sunrise fills the shadows too (the closing shot read as night).
-  lighting.hemisphere.intensity = lighting.look.values.hemisphereIntensity * (1 + 0.7 * t);
-  lighting.rim.value = (p.rim ?? 0) * (1 - t);
-  lighting.roadLift.value = (p.roadLift ?? 0) * (1 - t);
-  const grade = lighting.look.nodes,
-    values = lighting.look.values;
-  grade.gradeShadow.value.set(values.gradeShadow).lerp(tint.set('#927b69'), t);
-  grade.gradeHighlight.value.set(values.gradeHighlight).lerp(tint.set('#ffe2ad'), t);
-  grade.gradeAmount.value = values.gradeAmount * (1 - t * 0.55);
-  grade.gradeContrast.value = values.gradeContrast + (1.05 - values.gradeContrast) * t;
-  grade.gradeSaturation.value = values.gradeSaturation + (0.9 - values.gradeSaturation) * t;
 }

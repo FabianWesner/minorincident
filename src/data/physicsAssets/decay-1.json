@@ -12,7 +12,7 @@
     "boxes": [
       { "min": [-0.7582550048828125, 0, -0.39020198583602905], "max": [0.8117820024490356, 0.46000000834465027, 0.6615740060806274] }
     ],
-    "source": "public/assets/models/decay.dropped-belongings.glb",
+    "source": "assets/collision/decay.dropped-belongings.glb",
     "hash": "ebc710dafbbfb79a4c69ed3652f606da29b5153ddd1e0813f0babf1e1a5252d8"
   },
   "decay.boarded-windows": {
@@ -81,7 +81,7 @@
     "flammable": false,
     "sounds": "prop.stone-heavy",
     "boxes": [{ "min": [-0.9000000014901162, 4.7683715642676816e-8, -3], "max": [0.6999999985098839, 4.650000047683716, 3] }],
-    "source": "public/assets/models/decay.collapsed-facade.glb",
+    "source": "assets/collision/decay.collapsed-facade.glb",
     "hash": "6b3f25dcfb5fcbf624273f4e86a7ad6064419fd8a59c1ada19981bc7ce6055ec"
   },
   "decay.rubble-pile": {
@@ -124,7 +124,7 @@
         "max": [0.6559044218063355, 1.0533153891563416, 0.1039288941770792]
       }
     ],
-    "source": "public/assets/models/decay.rubble-pile.glb",
+    "source": "assets/collision/decay.rubble-pile.glb",
     "hash": "c5a81a19b51f583ec1095ea11722dcb84bc47463b74e9103f43c6cf4b4e7395d"
   },
   "decay.crater": {
@@ -138,7 +138,7 @@
     "flammable": false,
     "sounds": "prop.stone-heavy",
     "boxes": [],
-    "source": "public/assets/models/decay.crater.glb",
+    "source": "assets/collision/decay.crater.glb",
     "hash": "1a0d4a7207549d592e84b48ae557044413c77ab29c6638b0364f70b83d9454a0"
   },
   "decay.abandoned-checkpoint": {
@@ -166,7 +166,7 @@
         "max": [2.6299999523162843, 0.8200000041723251, -0.9299999666213989]
       }
     ],
-    "source": "public/assets/models/decay.abandoned-checkpoint.glb",
+    "source": "assets/collision/decay.abandoned-checkpoint.glb",
     "hash": "442a631e829f07a571a990e18d97be07966094fe78156e85f880cab3d38cd3c1"
   }
 }

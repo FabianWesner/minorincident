@@ -139,8 +139,6 @@ export class SceneReveal {
         presentationOf(this.world).actor?.occludesCourier?.(this.world, this.view.camera.position, current) ?? false,
         behindHull,
       );
-    // The seated copy shares the courier's prewarmed depth slice: retain her
-    // silhouette among the crew as the scripted truck turns under the camera.
-    this.actors.character?.setForeground(this.courierForeground || !!this.actors.vehicles?.presentedCrew?.seated);
+    this.actors.character?.setForeground(this.courierForeground);
   }
 }

@@ -299,9 +299,13 @@ export class BlastSources {
       if (!low || Math.floor(now * 4) % 2 === 0) this.embers(now, c, 2, low);
     }
   }
-  // Night accents: authored render-only fires (farm brush fires, burning wrecks, the city edge) share the flame/smoke/ember path.
+  // Authored fires share the flame, smoke and ember path with the active visit.
   syncAccentFires(now: number, low: boolean, seen: Set<number>): void {
-    const accents = nightAccents(this.state.world.systems.districts).fires;
+    const { world } = this.state;
+    const accents =
+      presentationOf(world).lighting?.fireSources?.(world) ??
+      viewConfigOf(world).effects.ambientFires ??
+      nightAccents(world.systems.districts).fires;
     for (let i = 0; i < accents.length; i++) {
       const f = accents[i],
         key = -1_000_000 - i;
@@ -313,7 +317,7 @@ export class BlastSources {
         const landmark = f.radius >= 2,
           debris = !!f.life && !f.car && f.radius < 1;
         c = {
-          born: this.state.burningOnArrival && f.car ? now - 2 : now,
+          born: now - (f.preburnS ?? (this.state.burningOnArrival && f.car ? 2 : 0)),
           x: f.x,
           z: f.z,
           ground: this.state.world.systems.districts?.groundHeight(f.x, f.z) ?? 0,
@@ -326,7 +330,8 @@ export class BlastSources {
           cloud: 0,
           ambient: f,
         };
-        c.light = this.state.host.light?.(c.x, c.z, '#ff8a3a', f.car ? 5 : 3 + f.radius, f.radius * 4, Infinity, true) ?? null;
+        const strength = (f.car ? 5 : 3 + f.radius) * (f.radiance ?? 1);
+        c.light = this.state.host.light?.(c.x, c.z, '#ff8a3a', strength, f.radius * 4, Infinity, true) ?? null;
         this.state.fireColumns.set(key, c);
       }
       // Debris fires (life) skip embers on low: the flame cards and pool carry them, the particle budget stays for combat.

@@ -1,6 +1,6 @@
 {
   "name": "l10-d3-research-entry",
-  "note": "R5/R6 greybox: review clear story/pickup lane, low campus or ruined corridor silhouette, continuous seam and supported feet at all tiers/zooms.",
+  "note": "R5/R6 greybox: review clear story/pickup lane, low campus or ruined corridor silhouette, continuous seam and supported feet at all tiers/zooms. Check the lab approach for overhanging trim and unobstructed faces.",
   "seed": 32,
   "ground": "district",
   "layout": {

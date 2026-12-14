@@ -1,5 +1,5 @@
 """Sunset Grove Coffee. Deterministic hero building, +X front, Z up, metres.
-Run only through experiment/tools/blender_run.py. Export + LODs are local to this asset.
+Build with tools/blender/run.py. Export + LODs are local to this asset.
 """
 import argparse
 import hashlib
@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 
 import bpy
-import bmesh
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
@@ -177,22 +176,6 @@ def build(level=0):
         o = bpy.data.objects.new(name, me)
         bpy.context.collection.objects.link(o)
         return finish(o, name, token, parent, bevel)
-
-    def ico(name, loc, radius, token):
-        key=('ico',token)
-        if key not in cache:
-            bm=bmesh.new()
-            bmesh.ops.create_icosphere(bm,subdivisions=0,radius=1)
-            me=bpy.data.meshes.new(name)
-            bm.to_mesh(me)
-            bm.free()
-            me.materials.append(material(token))
-            cache[key]=me
-        o=bpy.data.objects.new(name,cache[key])
-        bpy.context.collection.objects.link(o)
-        o.location=loc
-        o.scale=(radius,)*3
-        return finish(o,name,token,body)
 
     def text(word, loc, width, height, token, parent=body, script=False):
         bpy.ops.object.select_all(action='DESELECT')
@@ -401,65 +384,67 @@ def build(level=0):
         for z in [1.51+j*.09 for j in range(6)]:
             box('rear_vent_louver', (-2.31, -.75, z), (.04, .84, .033), 'sidewalk')
 
-    # Patio furniture and eight-panel orange umbrella roofs.
+    # Canvas panels bow between the ribs. The outer ring hangs below the
+    # scalloped edge, so even the silhouette tier casts a striped valance.
+    def parasol(y):
+        slices = (6, 4, 2)[level]
+        rings = [(.36, 2.98), (.76, 2.82), (1.06, 2.56), (1.06, 2.44)]
+        if level == 2:
+            rings.pop(1)
+        for panel in range(8):
+            vertices = [(1.45, y, 3.04)]
+            faces = []
+            for j in range(slices + 1):
+                u = j / slices
+                a = (panel + u) * math.tau / 8
+                bow = math.sin(u * math.pi)
+                for k, (radius, z) in enumerate(rings):
+                    r = radius * (1 - .042 * bow)
+                    height = z + bow * (.043 if k < len(rings)-1 else -.063)
+                    vertices.append((1.45 + r*math.cos(a), y + r*math.sin(a), height))
+                if j:
+                    i = 1 + (j-1)*len(rings)
+                    n = i + len(rings)
+                    faces.append((0, i, n))
+                    faces.extend((i+k, i+k+1, n+k+1, n+k) for k in range(len(rings)-1))
+            mesh('scalloped_canvas', vertices, faces, 'picketWhite' if panel%2 else 'orange')
+            mesh('inner_canvas', vertices, [f[::-1] for f in faces], 'woodWarm')
+            if high:
+                tube('piping', vertices[:1+len(rings)], .014, 'picketWhite')
+        cyl('umbrella_pole', (1.45, y, 1.65), .038, 2.76, 'woodWarm')
+        cyl('umbrella_finial', (1.45, y, 3.067), .074, .10, 'brass', n=12)
+
+    def bentwood(y, side):
+        yy = y + side*.82
+        cyl('seat', (1.45, yy, .70), .258, .085, 'woodWarm', n=(24, 14, 9)[level])
+        for sx in (-1, 1):
+            x = 1.45 + sx*.158
+            tube('sled', [(x, yy-side*.206, .28), (x, yy-side*.137, .694),
+                          (x, yy+side*.137, .694), (x, yy+side*.206, .28)], .028, 'uiDark')
+        # A continuous steam-bent hoop wrapping the seat and an inset rail.
+        def curve(u, z):
+            a = math.pi * u
+            return (1.45+.224*math.cos(a), yy+side*(.04+.194*math.sin(a)), z)
+        steps = (12, 6, 3)[level]
+        arch = [curve(j/steps, 1.18+.046*math.sin(math.pi*j/steps)) for j in range(steps+1)]
+        tube('bow', [curve(0,.71), *arch, curve(1,.71)], .042, 'woodWarm')
+        if level < 2:
+            tube('back_rail', [curve(j/steps, .99) for j in range(steps+1)], .04, 'woodWarm')
+
     for y in [-5.40, 5.40]:
         cyl('patio_table_base', (1.45, y, .34), .29, .12, 'uiDark')
         cyl('patio_table_stem', (1.45, y, .74), .063, .76, 'uiDark')
-        cyl('patio_tabletop', (1.45, y, 1.16), .55, .10, 'woodWarm')
-        cyl('umbrella_pole', (1.45, y, 1.53), .033, 2.55, 'woodWarm')
-        verts = [(1.45, y, 2.97)]
-        for radius, z in [( .36, 2.91), (1.03, 2.62)]:
-            verts += [(1.45+radius*math.cos(j*math.tau/8), y+radius*math.sin(j*math.tau/8), z) for j in range(8)]
-        for j in range(8):
-            k = (j+1)%8
-            token = 'schoolBusYellow' if j%2 else 'orange'
-            mesh('umbrella_sector', verts, [(0,j+1,k+1), (j+1,j+9,k+9,k+1)], token)
-        # Backface culling remains ON: explicit underside, no double-sided material.
-        mesh('umbrella_underside', verts, [(0,(j+1)%8+1,j+1) for j in range(8)]+[(j+1,(j+1)%8+1,(j+1)%8+9,j+9) for j in range(8)], 'woodWarm')
-        cyl('umbrella_finial', (1.45, y, 3.005), .065, .08, 'woodWarm')
-        if high or mid:
-            for j in range(8):
-                a = j*math.tau/8
-                tube('umbrella_rib', [(1.45, y, 2.87), (1.45+.97*math.cos(a), y+.97*math.sin(a), 2.59)], .013, 'woodWarm')
-        for yy in [y-.80, y+.80]:
-            box('patio_seat', (1.53, yy, .70), (.51, .49, .09), 'woodWarm')
-            backy = yy + (.20 if yy>y else -.20)
-            for z in [.94, 1.18]:
-                box('chair_back_slat', (1.53, backy, z), (.49, .07, .13), 'woodWarm')
-            if level==2:
-                box('distant_chair_support',(1.53,yy,.48),(.16,.16,.43),'uiDark')
-                continue
-            for x in [1.30, 1.76]:
-                for yyy in [yy-.21, yy+.21]:
-                    cyl('chair_leg', (x, yyy, .49), .026, .44, 'uiDark', n=8)
-                tube('chair_frame', [(x, yy-.21, .72), (x, yy+.21, .72), (x, backy, 1.34)], .025, 'uiDark')
-        if high:
-            cyl('patio_cup', (1.61, y+.22, 1.28), .055, .12, 'picketWhite', n=12)
-            cyl('patio_coffee', (1.61, y+.22, 1.346), .045, .007, 'uiDark', n=12)
-    # Hollow wooden planter boxes with leafy/flowering masses.
-    def foliage(x, y, z, radius, count, flowers=True):
-        if level == 2:
-            count = 1
-        elif mid:
-            count = max(4, count//5)
-        for j in range(count):
-            a = rng.uniform(0, math.tau)
-            r = radius*math.sqrt(rng.random())
-            loc = (x+r*math.cos(a), y+r*math.sin(a), z+rng.uniform(0, radius*.85))
-            o = ico('leaf',loc,1,'foliage' if j%3 else 'foliageDark')
-            o.scale = (.17, .14, .23) if high else (.30, .28, .32) if mid else (radius*.85, radius*.75, radius*.8)
-            if level==2:
-                o.scale.z=min(o.scale.z,max(.08,loc[2]-.29))
-            tilt=(rng.uniform(-.6,.6),rng.uniform(-.6,.6))
-            o.rotation_euler=(0,0,a) if level==2 else (*tilt,a)
+        cyl('table_band', (1.45, y, 1.115), .559, .066, 'brass', n=(32,20,12)[level])
+        cyl('patio_tabletop', (1.45, y, 1.18), .55, .064, 'woodWarm', n=(32,20,12)[level])
+        parasol(y)
+        for side in (-1,1):
+            bentwood(y, side)
+        if level < 2:
+            cyl('saucer', (1.67, y+.22, 1.23), .103, .024, 'picketWhite', n=12)
+            cyl('patio_cup', (1.67, y+.22, 1.30), .065, .12, 'picketWhite', n=12)
+            cyl('patio_coffee', (1.67, y+.22, 1.364), .049, .007, 'uiDark', n=12)
 
-            if flowers and high and j%6 == 0:
-                xx, yy, zz = loc
-                color = 'cardiganRose' if j%3 else 'picketWhite'
-                for k in range(5):
-                    a = k*math.tau/5
-                    ico('petal',(xx+.055*math.cos(a), yy+.055*math.sin(a), zz+.18),.035,color)
-                cyl('flower_core', (xx, yy, zz+.20), .027, .025, 'schoolBusYellow', n=8)
+    # Leaf-card crowns occupy these beds at every distance.
     for x, y, width in [(2.83,-1.37,.72), (2.83,1.37,.72), (2.78,-3.6,.78), (1.85,6.64,.92), (1.85,-6.64,.92)]:
         box('planter_bottom', (x,y,.36), (.58,width,.15), 'woodWarm')
         for xx in [x-.28,x+.28]:
@@ -472,18 +457,17 @@ def build(level=0):
                 box('planter_front_slat', (x+.33,y,z), (.07,width+.09,.13), 'woodWarm')
             for yy in [y-width*.38,y+width*.38]:
                 box('planter_strap', (x+.374,yy,.59), (.02,.045,.45), 'brass')
-        foliage(x,y,.82,.40,24)
-    for y in [-7.75,7.75,-6.4,6.4,-4.8,4.8]:
-        foliage(-.25,y,.39,.68,30)
-        foliage(-1.3,y,.49,.78,32)
-        foliage(-1.75,y,1.02,.80,28)
-        foliage(-1.83,y,1.72,.74,28)
-        if abs(y)<6.5:
-            foliage(-1.88,y,2.42,.65,18)
-    # Hanging ivy at upper left of the storefront.
-    if high or mid:
-        for z in [1.02+j*.30 for j in range(9)]:
-            foliage(2.31,-1.39,z,.17,7,False)
+    # Espalier behind each terrace, visible through the climbing roses.
+    for sign in (-1,1):
+        for offset in (4.39, 6.29, 8.19):
+            box('trellis_post', (-1.88, sign*offset, 1.52), (.096,.096,2.50), 'woodWarm')
+        for z in (.52, 1.42, 2.39):
+            box('trellis_rail', (-1.81, sign*6.29, z), (.064,3.88,.085), 'woodWarm')
+        if high:
+            for j in range(9):
+                for slope in (-1,1):
+                    y = sign*(4.84+.36*j)
+                    tube('lattice', [(-1.77,y-.44*slope,.43),(-1.77,y+.44*slope,2.58)],.023,'woodWarm')
     # Small curb weeds (seeded and kept away from the entrance).
     if high:
         for j in range(32):
@@ -521,8 +505,9 @@ def build(level=0):
         finish(bpy.context.object,'lantern_roof','uiDark',body)
         cyl('lantern_finial',(x,y,z+h/2+r*.80),r*.14,r*.32,'brass',n=8)
     for y in [-7.31,7.31]:
-        box('lamp_foot',(1.85,y,.40),(.45,.45,.26),'uiDark')
-        box('lamp_plinth',(1.85,y,.69),(.29,.29,.36),'asphalt')
+        cyl('lamp_foot',(1.85,y,.35),.254,.166,'uiDark')
+        cyl('lamp_plinth',(1.85,y,.68),.15,.297,'asphalt')
+        cyl('lamp_belt',(1.85,y,.475),.195,.122,'brass')
         cyl('lamp_pole',(1.85,y,1.91),.061,2.15,'uiDark')
         for z in [.88,2.58,2.94]:
             cyl('lamp_collar',(1.85,y,z),.105,.10,'brass')
@@ -599,8 +584,8 @@ def build(level=0):
         a = empty('light:'+name,loc,root)
         a['ss_light'] = json.dumps({'type':'window' if name=='windows' else 'neon' if name=='sign' else 'point','color':'light_window_warm','intensity':1.8,'range':5,'pool':True,'beam':'none','flare':False,'reflect':True,'shadow':'none','heroPriority':1,'flicker':'none','animation':None,'powerGroup':'self','breakable':True,'emissiveNodes':[o.name for o in meshes if o.parent.name in emission_nodes and o.data.materials[0].name.startswith('emi_')],'tiers':'all'})
     bpy.context.view_layer.update()
-    points = [o.matrix_world @ v.co for o in meshes for v in o.data.vertices]
-    center = [(min(p[k] for p in points)+max(p[k] for p in points))/2 for k in [0,1]]
+    # Retain the shipped entry and collider anchors across re-exports.
+    center = [(.69870162, .70000005, .69282603)[level], 0]
     for child in root.children:
         child.location.x -= center[0]
         child.location.y -= center[1]

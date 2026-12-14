@@ -1,29 +1,31 @@
 {
   "id": "kit.shelter-camp",
   "errors": [],
-  "triangles": 2668,
-  "materials": 8,
-  "drawCalls": 8,
-  "fileKB": 176.30859375,
+  "triangles": 5116,
+  "materials": 6,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 337.95703125,
   "dimensions": [
     5.599999904632568,
-    1.0499999523162842,
+    1.0464999675750732,
     5.599999904632568
   ],
-  "hash": "66b29be7249185dfad00d8d308db9a0a9df3d98d503c4b9ff16817922cca9e87",
+  "hash": "f3511db58a7b8d427d4cee2b60a5835d9b404eb6cd419c577fb38ef1ba92bc10",
   "runtime": {
     "id": "kit.shelter-camp",
     "errors": [],
-    "triangles": 2668,
-    "materials": 8,
-    "drawCalls": 8,
-    "fileKB": 45.7578125,
+    "triangles": 5116,
+    "materials": 6,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 80.578125,
     "dimensions": [
       5.599999904632568,
-      1.0500320265530108,
+      1.0464430498997532,
       5.599999904632568
     ],
-    "hash": "d8e0898cb211bad9645465913549c8046d47992755f15e9d61268a47074a122f"
+    "hash": "ae320b63291aae8107188e6e4981a174333bb82cbd19dfd9f325d627347bb8a7"
   },
   "nodes": [
     {
@@ -75,14 +77,6 @@
       ]
     },
     {
-      "name": "body_pal_picketWhite",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
       "name": "body_pal_schoolBusYellow",
       "pivot": [
         0,
@@ -92,14 +86,6 @@
     },
     {
       "name": "body_pal_uiDark",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "body_pal_woodWarm",
       "pivot": [
         0,
         0,

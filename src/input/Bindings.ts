@@ -18,6 +18,11 @@ export class Bindings {
           const used = new Set(Object.values(saved.bindings as Record<string, unknown>).flat());
           saved.bindings.walk = defaultBindings.walk.filter(code => !used.has(code));
         }
+        // Preserve custom keys from earlier versions, including an existing binding on V.
+        if (saved?.bindings && typeof saved.bindings === 'object' && !saved.bindings.cycleCamera) {
+          const used = new Set(Object.values(saved.bindings as Record<string, unknown>).flat());
+          saved.bindings.cycleCamera = defaultBindings.cycleCamera.filter(code => !used.has(code));
+        }
         if (saved.version === 1 && this.valid(saved.bindings)) {
           this.map = saved.bindings;
           for (const name of Object.keys(this.map) as Action[])
@@ -25,7 +30,7 @@ export class Bindings {
           this.map.selector.unshift('Mouse2');
           const used = new Set(Object.values(this.map).flat());
           for (const name of Object.keys(this.map) as Action[])
-            if (!this.map[name].length) {
+            if (name !== 'cycleCamera' && !this.map[name].length) {
               const replacement = [...defaultBindings[name], ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(letter => `Key${letter}`)].find(
                 code => !used.has(code) && code !== 'KeyQ' && code !== 'KeyG',
               );
@@ -44,7 +49,7 @@ export class Bindings {
     if (!map || Object.keys(map).length !== Object.keys(defaultBindings).length) return false;
     const seen = new Set<string>();
     for (const action of Object.keys(defaultBindings) as Action[]) {
-      if (!Array.isArray(map[action]) || !map[action].length) return false;
+      if (!Array.isArray(map[action]) || (action !== 'cycleCamera' && !map[action].length)) return false;
       for (const code of map[action]) {
         if (typeof code !== 'string' || !validCode(code) || /^(Digit[1-9]|ShiftLeft|ShiftRight)$/.test(code) || seen.has(code))
           return false;

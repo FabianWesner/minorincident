@@ -1,31 +1,31 @@
 {
   "id": "kit.dispersal-pipe-tee",
   "errors": [],
-  "triangles": 1452,
+  "triangles": 1328,
   "materials": 1,
   "drawCalls": 2,
   "animatedDrawCalls": 0,
-  "fileKB": 91.8046875,
+  "fileKB": 81.94921875,
   "dimensions": [
-    8.079999923706055,
+    8.14799976348877,
     4.459999904036522,
-    5.3399999141693115
+    5.379999876022339
   ],
-  "hash": "6b4e6e8de5c6c0b7d31ba600b35240c8c1e4893540cad7cddc3556b9bc03b7de",
+  "hash": "5f022e7f5e37ec9c023ff71c95a8cfa0f6443276abb57e9c6afff4b93b14325a",
   "runtime": {
     "id": "kit.dispersal-pipe-tee",
     "errors": [],
-    "triangles": 1452,
+    "triangles": 1328,
     "materials": 1,
     "drawCalls": 2,
     "animatedDrawCalls": 0,
-    "fileKB": 23.15234375,
+    "fileKB": 21.69921875,
     "dimensions": [
-      8.079999923706055,
-      4.460008948887657,
-      5.339896797016955
+      8.14799976348877,
+      4.459968091508971,
+      5.380111785724754
     ],
-    "hash": "de10f50fec677b75ad3802aadbe35ceef7430f8f8e8fa545da5eff4b0abfe87f"
+    "hash": "8445587f7540f32d1d33e2a2a3cd6a29c516121ae2b7f2232e3c1a6a50772b4b"
   },
   "nodes": [
     {

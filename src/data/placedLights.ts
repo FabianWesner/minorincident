@@ -5,11 +5,16 @@ import { productionIds } from '../assets/productionIds';
 import { dCos, dSin } from '../core/deterministicMath';
 
 const anchors = table as unknown as Record<string, LightAnchor[]>;
-const glbs = new Map((manifest as { id: string; glb?: string }[]).map(asset => [asset.id, asset.glb]));
-/** Authored anchors of a placement asset (aliases resolve to their production export). */
+const anchorIds = new Map(
+  (manifest as { id: string; glb?: string; lightAnchorId?: string }[]).map(asset => [
+    asset.id,
+    asset.lightAnchorId ?? (asset.glb ? glbId(asset.glb) : undefined),
+  ]),
+);
+/** Light anchors are owned by the placement even when the mesh is shared. */
 export function anchorsFor(assetId: string): LightAnchor[] {
-  const glb = glbs.get(productionIds[assetId] ?? assetId);
-  return glb ? (anchors[glbId(glb)] ?? []) : [];
+  const id = anchorIds.get(productionIds[assetId] ?? assetId);
+  return id ? (anchors[id] ?? []) : [];
 }
 /** Asset-frame anchor → world, for a placement at `position` with yaw (three's rotation.y) and scale. */
 export function placeAnchor(

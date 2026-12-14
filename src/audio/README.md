@@ -65,7 +65,23 @@ the AudioContext. Filtered recorded excerpts supply low-level accent layers.
 applies ±1 dB gain and ±3% pitch variation to core Foley. Telegraph gain/pitch
 remain stable for information and timing. Cue logs retain logical cue IDs and
 record the physical `variant` slice. Hit events play flesh impacts at the target;
-swing events play separate recorded bamboo swooshes.
+swing events have separate synthesized transients.
+
+## Infected audio
+
+The registry renders the infected, animal, telegraph, gore and vehicle contact banks
+once at 24 kHz. In the mixed banks it replaces only the infected steps, transformation,
+panic and idle slices at the decoded sample rate. Shared recordings retain their
+offsets. The old mixed-bank credits cover the original files. No recorded voice feeds
+the infected synthesizer. Seeded throat pulses, noise, moving resonances and separate
+contact envelopes live in `infectedSynthesis.ts`.
+
+The event mapper waits until the next service update to read the hit reaction, because
+combat emits the hit before assigning stagger or knockdown. Player-directed warnings
+outrank incidental calls. Four close emitters share the graph's six LOW or twelve HIGH
+infected slots with transient reactions and a short directional group call from
+HordeClusters when at least nine are within 30 m. The existing zone send supplies
+the tunnel decay. Vehicle interiors attenuate high frequencies on exterior calls.
 
 Rebuild with `npx tsx tools/audio/build.ts` (FFmpeg, curl, bsdtar required). Masters
 are cached outside git at `AUDIO_MASTER_CACHE` or the system temporary directory.
@@ -168,3 +184,9 @@ The existing vehicles bank and its LICENSES.md segment records cover these runti
 EQ/rate variants; no new recording or sample is added. `vehicle.damage-stage` alone
 plays the short transition and caption. Restore/rebuild reads the stage directly
 and does not replay thresholds. Existing E16 pause/focus and 32/16 voice limits apply.
+
+## Procedural action cues
+
+The weapons category uses the same offsets, variant selector, graph and limiter as the other banks. AudioRegistry builds it once per context at 24 kHz mono during preparation. It yields between groups of cues. The offline render and the loudness tool call the same synthesis functions. There are no weapon bank downloads. The master recordings for music, voices and environmental sounds still use the codec fallback.
+
+The attack event starts a swing or toss. A later melee kill or fuse noise still drives hearing and the noise ring. The ranged noise event owns the report. Contact events select a body, hard surface or vehicle sound. Thrown items use the attack ID to associate the landing with the throw. Reload and equip transitions are read from the player's existing racks. The graph limits concurrent reports per cue and fades stolen voices over six milliseconds. Keep these changes on the playback side of the event bus.

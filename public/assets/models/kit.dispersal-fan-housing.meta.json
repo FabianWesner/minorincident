@@ -1,31 +1,31 @@
 {
   "id": "kit.dispersal-fan-housing",
   "errors": [],
-  "triangles": 2572,
+  "triangles": 2628,
   "materials": 1,
   "drawCalls": 2,
   "animatedDrawCalls": 1,
-  "fileKB": 155.703125,
+  "fileKB": 164.6640625,
   "dimensions": [
     7.199999809265137,
     9.75,
     10.199999809265137
   ],
-  "hash": "212853741b6a172531c716b299f1df43b8e05d4077fda0fc4d65c030c40ecd04",
+  "hash": "0698b8a163e30010704b2e623dae222c009cc51bbd7fe7712733417fc456c74f",
   "runtime": {
     "id": "kit.dispersal-fan-housing",
     "errors": [],
-    "triangles": 2572,
+    "triangles": 2628,
     "materials": 1,
     "drawCalls": 2,
     "animatedDrawCalls": 1,
-    "fileKB": 36.578125,
+    "fileKB": 37.39453125,
     "dimensions": [
       7.200109731995686,
       9.749876217718842,
       10.199999809265137
     ],
-    "hash": "7637d5843e80d7ff99242486bfecc18bded46c3d85440484cd9dcbb2e9a9e91a"
+    "hash": "cb8aa144e6be7230980e8beed9f62e0b7b89fec7deb9f47bbc25bc259c46c65d"
   },
   "nodes": [
     {

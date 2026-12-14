@@ -1,0 +1,88 @@
+{
+  "id": "kit.observation-deck",
+  "errors": [],
+  "triangles": 3960,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 301.83984375,
+  "dimensions": [
+    3.0170000791549683,
+    4.901000022888184,
+    2.805000066757202
+  ],
+  "hash": "3ea0d6d24a28792c7c43696315afeb5f00fa6ea017d3d5c0d694099fabb178d7",
+  "runtime": {
+    "id": "kit.observation-deck",
+    "errors": [],
+    "triangles": 3960,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 71.35546875,
+    "dimensions": [
+      3.017000990682014,
+      4.901000022888184,
+      2.8050585781196022
+    ],
+    "hash": "18cceaa5616a1b349a4681ff8f27a53f41a703ef5cabf6c4d4f01bb1c5ac919e"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_apronOlive",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.6160000562667847,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { pushVehicleLights } from './vehicles/vehicleLights';
+import { viewConfigOf } from '../presentation/levelPresentation';
 import { assetView } from '../assets/viewTraits';
 import { VehicleChassis } from './vehicles/VehicleChassis';
 import type { Car, CarState, Occupancy, VehicleRecord as Record } from './vehicles/types';
@@ -22,7 +23,6 @@ import {
   MeshBasicNodeMaterial,
   MeshLambertNodeMaterial,
   Quaternion,
-  SphereGeometry,
   TorusGeometry,
   Vector3,
   type Object3D,
@@ -74,9 +74,6 @@ export class VehicleView extends Group {
   private propStamp = 0;
   private readonly debris: Mesh[] = [];
   private readonly propGeometry = new BoxGeometry(1, 1, 1);
-  private readonly puffGeometry = new SphereGeometry(0.3, 8, 6);
-  private readonly smokeMaterial = new MeshBasicNodeMaterial({ color: '#696073', transparent: true, opacity: 0.6 });
-  private readonly fireMaterial = new MeshBasicNodeMaterial({ color: '#ff7d22' });
   private bloodEnabled = true;
   private disposed = false;
   private readonly chassisRotation = new Quaternion();
@@ -92,7 +89,6 @@ export class VehicleView extends Group {
     this.chassis = new VehicleChassis(world);
     this.userData.nodeBuildScope = 'vehicle';
     this.registry = new AssetRegistry(() => {}, { materials: materials });
-    this.fireMaterial.color.multiplyScalar(3);
   }
   private prewarmVehicleId: number | undefined;
   readonly hiddenDoorMarkers = new Set<number>();
@@ -273,7 +269,8 @@ export class VehicleView extends Group {
       if (activate) this.activateCached(id, cached);
       return;
     }
-    const asset = def.asset,
+    // Keep the physics identity below, including across a switch to the damaged shell.
+    const asset = viewConfigOf(this.world).actors.modelAssets?.[def.asset] ?? def.asset,
       shell =
         decay ?? (def.bodyVariant && this.registry.definition(asset).decayVariants.includes(def.bodyVariant) ? def.bodyVariant : undefined);
     const model = atLeast(this.registry.definition(asset).status, 'integrated')
@@ -317,7 +314,7 @@ export class VehicleView extends Group {
     door.position.set(0.2, 0.025, def.width / 2 + 0.55);
     door.position.x = def.doorX;
     model.add(door);
-    const { smoke, fire } = this.chassis.carEffects(parent, def, this.puffGeometry, this.smokeMaterial, this.fireMaterial);
+    const { smoke, fire } = this.chassis.carEffects(parent, def);
     const apc = this.createDamageModel?.(car.entity, model);
     const record = {
       bounds,
@@ -514,7 +511,7 @@ export class VehicleView extends Group {
       record.charred = state.damage === 'exploded';
       for (const m of record.paint) if ('char' in m) (m as unknown as { char: { value: number } }).char.value = record.charred ? 0.88 : 0;
     }
-    this.chassis.poseDamage(car.entity, record);
+    this.chassis.poseDamage(car.entity, record, alpha);
   }
   /** Placeholder obstacle props and pooled obstacle debris. */
   private updateObstacles(): void {
@@ -894,9 +891,7 @@ export class VehicleView extends Group {
     this.occupants.dispose();
     this.registry.dispose();
     this.propGeometry.dispose();
-    this.puffGeometry.dispose();
-    this.smokeMaterial.dispose();
-    this.fireMaterial.dispose();
+    this.chassis.wreck.dispose();
     this.records.clear();
     this.cars.clear();
     this.chassis.clear();

@@ -53,7 +53,7 @@ function civilianAttributes() {
   return { parts, variant, overlay, grip, dirt, turning, eyeGlow, eye, vein, blood, socket, decay };
 }
 /** Albedo (clothing, ash-green skin shift, blood, sockets, eyes) and the eye/skin glow. */
-function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { atlas?: Texture; toyEyes?: boolean }) {
+function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { atlas?: Texture; toyEyes?: boolean }, sculpted = false) {
   const { parts, variant, dirt, turning, eyeGlow, eye, blood, socket, decay } = n;
   // parts.y > 0: tinted garment, value = the shade's brightness relative to the main garment colour.
   const atlas = options.atlas ? crowdTextureForDraw(sampleTexture(options.atlas, attribute('uv', 'vec2'))) : undefined;
@@ -89,13 +89,24 @@ function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { at
           .mul(scalp.oneMinus())
           .mul(parts.z.lessThan(1.5).select(1, 0)),
       )
-    : parts.y.equal(-1).select(1, 0);
+    : parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
   const sick = mix(
       vec3(luminance(clothing)).mul(0.6),
       options.atlas ? vec3(0.42, 0.49, 0.35).mul(luminance(clothing).max(0.2)) : crowdSkinColor(true),
       0.8,
     ),
     skinShift = skinMask.mul(decay.mul(2.5).min(1));
+  if (sculpted && !options.atlas) {
+    // Narrow the value range as the colour drains. A wound must read as
+    // infection in shadow, regardless of the living person's complexion.
+    const pallor = vec3(0.35, 0.565, 0.44).mul(luminance(clothing).mul(0.12).add(0.95));
+    const drained = mix(clothing, pallor, skinShift);
+    const base = drained.mul(dirt.mul(-0.32).add(1)).mul(eye.mul(eyeGlow).oneMinus());
+    const glow = vec3(5, 0.095, 0.024)
+      .mul(eye.mul(eyeGlow))
+      .add(vec3(0.08, 0.21, 0.04).mul(turning).mul(skinMask));
+    return { atlas, covered, base, livingSkin: skinMask.sub(skinShift), glow: glow.add(vec3(0.021, 0.055, 0.036).mul(skinShift)) };
+  }
   const sunken = mix(sick, vec3(0.18, 0.02, 0.03), socket.mul(0.9));
   const grimy = parts.y.lessThan(-3).select(clothing, clothing.mul(dirt.mul(-0.42).add(1)));
   const skin = mix(grimy, sunken, skinShift);
@@ -135,14 +146,14 @@ function newCivilianGraph(
   shading: Materials | undefined,
   doubleSided: boolean,
   initialTexture: DataTexture,
-  options: { bindRow: number; atlas?: Texture; toyEyes?: boolean },
+  options: { bindRow: number; atlas?: Texture; toyEyes?: boolean; sculpted?: boolean },
 ) {
   const pose = crowdTextureForDraw(poseTexture(initialTexture), true);
   const n = civilianAttributes(),
-    { parts, variant, overlay, grip, eyeGlow, eye, vein, decay } = n;
-  const { atlas, covered, base, glow } = civilianSurface(n, options);
+    { parts, overlay, grip, eyeGlow, eye, vein, decay } = n;
+  const { atlas, covered, base, glow, livingSkin } = civilianSurface(n, options, options.sculpted);
   const material =
-    shading?.shaded(base, glow, undefined, undefined, undefined, eye.mul(eyeGlow), undefined, undefined, eyeGlow.clamp(0, 1)) ??
+    shading?.shaded(base, glow, { livingSkin, emissiveOnly: eye.mul(eyeGlow), threat: eyeGlow.clamp(0, 1) }) ??
     Object.assign(new MeshLambertNodeMaterial(), { colorNode: base, emissiveNode: glow });
   // E25 night readability: crowd silhouettes take the preset's moonlit rim.
   livingStencil(material);
@@ -159,9 +170,7 @@ function newCivilianGraph(
       attribute('_crowd3', 'vec4'),
     ),
     part = parts.x;
-  const outgoing = variant.w.div(2).floor(),
-    weight = variant.w.mod(2);
-  const matrix = skinnedCrowdMatrix(pose, part, overlay.w, outgoing, weight, options.bindRow);
+  const matrix = skinnedCrowdMatrix(pose, part, overlay.w, options.bindRow);
   const alternate = parts.x.equal(3).select(covered.select(1, 0), grip);
   const position = mix(positionGeometry, attribute('_gripPosition', 'vec3'), alternate);
   // A skinned vertex is in world bind space. Collapsing hidden crown vertices
@@ -184,6 +193,9 @@ function newCivilianGraph(
       .and(vein.lessThan(0.5).or(decay.greaterThan(0.25)));
     material.maskNode = material.maskNode ? (material.maskNode as Node<'bool'>).and(visible) : visible;
   }
+  if (options.sculpted && !options.atlas) {
+    material.maskNode = (material.maskNode as Node<'bool'>).and(parts.y.notEqual(-20).or(eyeGlow.greaterThan(0.25)));
+  }
   return { material, pose, atlas };
 }
 /** Share shader nodes for each side/skin/sampler layout. Retain per-atlas
@@ -192,7 +204,7 @@ export function civilianMaterial(
   shading: Materials | undefined,
   doubleSided: boolean,
   initialTexture: DataTexture,
-  options: { bindRow: number; atlas?: Texture; toyEyes?: boolean } = { bindRow: 0 },
+  options: { bindRow: number; atlas?: Texture; toyEyes?: boolean; sculpted?: boolean } = { bindRow: 0 },
 ) {
   let cache = shading && caches.get(shading);
   if (!cache) {
@@ -209,6 +221,7 @@ export function civilianMaterial(
     doubleSided,
     options.bindRow,
     !!options.toyEyes,
+    !!options.sculpted,
     map && [
       map.colorSpace,
       map.type,

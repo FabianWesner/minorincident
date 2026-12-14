@@ -1,6 +1,6 @@
 {
   "bld.river-bridge": {
-    "source": "public/assets/models/bld.river-bridge.glb",
+    "source": "assets/collision/bld.river-bridge.glb",
     "hash": "4e3c64ffcc99e0a0633212242cd36f90ceea7e6c93ae33e7829fcf5d42523b8e",
     "boxes": [
       { "min": [-4.9999, 0.2802, -6.0001], "max": [4.9999, 0.4199, 6] },

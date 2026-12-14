@@ -1,3 +1,4 @@
+import { campaignHeadwear } from './hatShapes';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { livingStencil } from './figureStencil';
 import { skinnedBrow, referenceSkullWidth } from './headMeasurements';
@@ -198,17 +199,10 @@ export class CrowdAccessories extends Group {
   private material(): MeshLambertNodeMaterial {
     if (!this.sharedMaterial) {
       const material = (this.sharedMaterial =
-        this.shading?.shaded(
-          attribute('color', 'vec3').mul(instanceColor),
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          float(0),
-          undefined,
-          undefined,
-          attribute('_crowdThreat', 'float'),
-        ) ?? new MeshLambertNodeMaterial({ vertexColors: true }));
+        this.shading?.shaded(attribute('color', 'vec3').mul(instanceColor), undefined, {
+          emissiveOnly: float(0),
+          threat: attribute('_crowdThreat', 'float'),
+        }) ?? new MeshLambertNodeMaterial({ vertexColors: true }));
       livingStencil(material);
       material.userData.batchFeatures = 'crowd-accessories';
     }
@@ -263,6 +257,20 @@ export class CrowdAccessories extends Group {
       });
       geometry = mergeGeometries(pieces)!;
       pieces.forEach(g => g.dispose());
+      const rounded = campaignHeadwear(id, lod === 'lod1');
+      if (rounded) {
+        // Fit the sculpt in the authored attachment frame before retargeting the skull.
+        geometry.computeBoundingBox();
+        rounded.computeBoundingBox();
+        const target = geometry.boundingBox!;
+        const box = rounded.boundingBox!;
+        const scale = target.getSize(new Vector3()).divide(box.getSize(new Vector3()));
+        const offset = target.min.clone().sub(box.min.clone().multiply(scale));
+        rounded.scale(scale.x, scale.y, scale.z);
+        rounded.translate(offset.x, offset.y, offset.z);
+        geometry.dispose();
+        geometry = rounded;
+      }
     }
     // A shared accessory draw can contain both healthy and infected people.
     // Inherit the body's underground highlight limit per instance.
@@ -310,13 +318,12 @@ export class CrowdAccessories extends Group {
       head = poses.clip.parts.indexOf('head');
     if (!slot || head < 0 || hiddenHead || e.corpse) return;
     const model = this.look(e).model;
-    const mesh = this.batches.get(
-      `${this.ids[slot - 1]}:${this.measuredModels.has(model) && definitions.get(this.ids[slot - 1])?.slot === 'hat' ? 'lod0' : lod === 'lod2' ? 'lod1' : lod}`,
-    );
+    const id = this.ids[slot - 1];
+    const measuredHat = this.measuredModels.has(model) && definitions.get(id)?.slot === 'hat';
+    const mesh = this.batches.get(`${id}:${measuredHat ? 'lod0' : lod === 'lod2' ? 'lod1' : lod}`);
     if (!mesh || mesh.count >= 350) return;
     poses.part(frame, blend[0], blend[1], head, this.headTransform).premultiply(transform);
-    const id = this.ids[slot - 1];
-    if (this.measuredModels.has(model) && definitions.get(id)?.slot === 'hat' && e.faction === 'infected') {
+    if (measuredHat && e.faction === 'infected') {
       // Keep the brim level through the infected hunch, rotating about the skull rather than the neck pivot.
       const skull = this.brows.get(model)?.centre ?? new Vector3();
       const centre = skull.clone().applyMatrix4(this.headTransform),

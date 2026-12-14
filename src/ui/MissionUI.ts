@@ -165,7 +165,8 @@ export class MissionUI {
     attribute(this.subtitle, 'data-line-id', state.subtitle?.id ?? '');
     setHidden(this.panel, playing || !!cinematic);
     if (this.panel.hidden && this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
-    setHidden(this.map, !playing);
+    const hideNavigation = !playing || storyHidesHud(this.world);
+    setHidden(this.map, hideNavigation);
     setHidden(this.result, state.phase !== 'result');
     if (this.phase !== state.phase) this.showPhase(mission);
     if (state.result) this.showResult(state.result);
@@ -174,7 +175,7 @@ export class MissionUI {
       objective = view.active,
       anchor = view.anchor;
     setHidden(this.routePin, true);
-    setHidden(this.marker, storyShot || storyHidesHud(this.world) || !playing || !anchor || !player);
+    setHidden(this.marker, storyShot || hideNavigation || !anchor || !player);
     let objectiveChanged = false, boundary = false;
     if (player && objective && playing) {
       // The route marker may follow a walkable waypoint while the distance stays measured to the objective.
@@ -185,7 +186,7 @@ export class MissionUI {
       }
       boundary = !!this.world.controls.blockedMove && this.world.controls.blockedMove.until > this.world.tick;
       if (boundary) this.text(this.toast, 'MILITARY ZONE · Stay inside the perimeter');
-      setHidden(this.toast, !boundary && this.world.tick - state.steps[objective.id].started >= 180);
+      setHidden(this.toast, hideNavigation || (!boundary && this.world.tick - state.steps[objective.id].started >= 180));
       if (anchor) this.placeMarker(camera, width, height, anchor, state.marker!);
       this.placeMapPins(mission, player, anchor);
     } else {
@@ -214,6 +215,7 @@ export class MissionUI {
   private showPhase(mission: Mission): void {
     const state = mission.state;
     this.phase = state.phase;
+    this.panel.dataset.phase = state.phase;
     const presentation = presentationOf(mission.world).objective;
     const card = presentation?.resultCard?.(mission);
     const last = !!card?.campaignEnd && !nextLevelOf(mission.def.id);

@@ -13,10 +13,17 @@ import { presentServiceGate } from './serviceGatePrompt';
 import { weatherMaterialFlags } from '../../../render/WeatherView';
 import type { CivilianProp } from '../../../sim/npc/types';
 import { regroupWidget } from './regroupWidget';
+import { hatchFrame, vent } from './ironwork';
+import { PlatformView } from './PlatformView';
+import { Street } from '../../../render/district/StreetPlanting';
+import { avenue } from './nightStreet';
+import { Lakeshore } from './Lakeshore';
 import { serviceGateObjects } from './serviceGateLeaf';
 
 class LevelSixHatches extends Group {
   private readonly box = new BoxGeometry(1, 1, 1);
+  private readonly grille = vent();
+  private readonly frame = hatchFrame();
   private readonly led = new SphereGeometry(0.06, 8, 6);
   private readonly white = new MeshBasicNodeMaterial({ color: '#ffffff', depthTest: false, depthWrite: false, transparent: true });
   private readonly teal = new MeshBasicNodeMaterial({ color: '#58ffe0', depthTest: false, depthWrite: false, transparent: true });
@@ -35,29 +42,17 @@ class LevelSixHatches extends Group {
         leaf = new Group();
       hatch.name = `l6-entry-${entry.door}`;
       hatch.position.set(source.x, 0.6, source.z < 15 ? 11.65 : 18.35);
-      const backing = new Mesh(this.box, materials.get('uiDark'));
-      backing.scale.set(1.5, 1.9, 0.08);
-      backing.position.y = 0.95;
-      hatch.add(backing);
-      for (const x of [-0.7, 0.7]) {
-        const frame = new Mesh(this.box, materials.get('policeBlue'));
-        frame.scale.set(0.12, 2, 0.12);
-        frame.position.set(x, 1, 0);
-        hatch.add(frame);
-      }
-      for (let i = 0; i < 5; i++) {
-        const slat = new Mesh(this.box, materials.get('policeBlue'));
-        slat.scale.set(1.3, 0.12, 0.14);
-        slat.position.set(0, 0.25 + i * 0.35, 0);
-        leaf.add(slat);
-      }
+      hatch.rotation.y = source.z < 15 ? 0 : Math.PI;
+      const steel = materials.fromVertexColors('hatch-steel');
+      hatch.add(new Mesh(this.frame, steel));
+      leaf.add(new Mesh(this.grille, steel));
       const signal = new Mesh(this.led, entry.door % 2 ? this.teal : this.white);
-      signal.position.set(0.6, 2.1, 0);
+      signal.position.set(0.62, 2.33, 0.183);
       hatch.add(signal, leaf);
       // A yellow drop bar across the closed hatch reads as "locked" in the dark (albedo-lit by the emergency fill).
       const bar = new Mesh(this.box, materials.get('schoolBusYellow'));
       bar.scale.set(1.7, 0.16, 0.1);
-      bar.position.set(0, 1.05, source.z < 15 ? 0.12 : -0.12);
+      bar.position.set(0, 1.05, 0.254);
       bar.visible = false;
       hatch.add(bar);
       this.hatches.push({ door: entry.door, leaf, bar });
@@ -114,6 +109,8 @@ class LevelSixHatches extends Group {
   dispose(): void {
     this.box.dispose();
     this.led.dispose();
+    this.grille.dispose();
+    this.frame.dispose();
     this.white.dispose();
     this.teal.dispose();
   }
@@ -155,7 +152,7 @@ class LevelSixPower implements LevelView {
     const metro = this.host.world.systems.missions?.state.l6;
     const lamp = metro ? !!metro.flashlight : undefined;
     this.host.setCourierLampState(lamp);
-    this.host.character()?.showHeadAccessory('acc.headlamp', !!lamp, lamp !== undefined);
+    this.host.character()?.showHeadAccessory('acc.headlamp', !!lamp && !this.host.view.eye, lamp !== undefined);
   }
   warm(): () => void {
     this.lightRig();
@@ -190,7 +187,7 @@ class LevelSixPower implements LevelView {
     this.prepareProps();
     const restore = await this.host.interactions()?.prewarmLevelObjects();
     try {
-      if (this.host.world.scenario === 'L6') this.apply(true, false);
+      if (this.host.world.systems.missions?.state.l6) this.apply(true, false);
       return restore;
     } catch (error) {
       restore?.();
@@ -211,7 +208,9 @@ export const levelSixViews: LevelViews = {
   create: (host: LevelViewHost, stage) => {
     if (stage !== 'actors') return [];
     const views: LevelView[] = [new LevelSixPower(host)];
-    if (host.world.scenario === 'L6' && host.materials) {
+    if (host.world.systems.missions?.state.l6 && host.materials) {
+      views.push(new PlatformView(host));
+      if (host.districts()) views.push(new Lakeshore(host), new Street(host, undefined, 'summer', avenue));
       const hatches = new LevelSixHatches(host.world, host.materials);
       views.push({ object: hatches, update: () => hatches.update(), dispose: () => hatches.dispose() });
     }

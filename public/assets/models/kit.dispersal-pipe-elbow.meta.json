@@ -1,31 +1,31 @@
 {
   "id": "kit.dispersal-pipe-elbow",
   "errors": [],
-  "triangles": 1220,
+  "triangles": 1500,
   "materials": 1,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 85.84375,
+  "fileKB": 101.16796875,
   "dimensions": [
-    5.799999952316284,
+    5.379999876022339,
     3.619999885559082,
-    5.799999952316284
+    5.379999876022339
   ],
-  "hash": "6b8c86a3e67508bb8b19b3980e32be7951b30e47753b2b3729dd79a3eb598075",
+  "hash": "6ec8aeebe9b67fb04d97aa43f692c5a42cb209198063f78937baaee9094da911",
   "runtime": {
     "id": "kit.dispersal-pipe-elbow",
     "errors": [],
-    "triangles": 1220,
+    "triangles": 1500,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 23.8046875,
+    "fileKB": 28.09375,
     "dimensions": [
-      5.799999952316284,
-      3.619977386541958,
-      5.799999952316284
+      5.379999876022339,
+      3.620051798045001,
+      5.379999876022339
     ],
-    "hash": "3d618108ac47ff5f0cd9d5e7fe415240ce6fbfee5fcce44e3f94b664ba837764"
+    "hash": "20146f2864ed4d7d2d5b2c5bdb8127b5dea5a4132eaa3835892624fa88d5db0c"
   },
   "nodes": [
     {

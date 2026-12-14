@@ -699,6 +699,8 @@ export async function validateAssets(manifest: AssetDef[], production = true): P
             validation.errors.push('delivery: missing meshopt/quantization');
           if (base && lod > 0 && requiredLods(def, base.triangles).includes(lod === 1 ? 'lod1' : 'lod2')) {
             const ratio = validation.triangles / base.triangles;
+            if (def.vertexSkin && lod === 1 && validation.fileKB > base.fileKB * 0.25)
+              validation.errors.push('delivery: LOD1 exceeds one quarter of skin bytes');
             const authoredLimit = def.authoredLodRatios?.[lod === 1 ? 'lod1' : 'lod2'];
             // Below 3k triangles, preserving the whole mesh is cheaper than losing readable parts.
             const limit =

@@ -1,6 +1,6 @@
 {
   "kit.guard-tower": {
-    "source": "public/assets/models/kit.guard-tower.glb",
+    "source": "assets/collision/kit.guard-tower.glb",
     "hash": "7b53b9d7648e58db6815143c3db554b875fe8570104374fe5fdfa838d3a97419",
     "boxes": [
       { "min": [-1.4, 4.04, -1.4], "max": [1.4, 4.26, 1.4] },

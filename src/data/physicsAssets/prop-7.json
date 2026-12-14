@@ -14,7 +14,7 @@
       { "min": [-0.15, 1.0000000047683715, -3.3093999576568605], "max": [0.15, 1.2400000047683717, -1.0693999576568602] },
       { "min": [-0.15, 1.0000000047683715, 1.0693999576568602], "max": [0.15, 1.2400000047683717, 3.3093999576568605] }
     ],
-    "source": "public/assets/models/bld.bus-stop.glb",
+    "source": "assets/collision/bld.bus-stop.glb",
     "hash": "944e12c3c1e08220879e294d218677bcaad1db5e02709de35237ed5ff0655f09"
   },
   "prop.tent": {
@@ -28,7 +28,7 @@
     "flammable": true,
     "sounds": "prop.wood-medium",
     "boxes": [{ "min": [-1.5, 0.00500001907348635, -1.45], "max": [1.5, 1.9550000190734864, 1.45] }],
-    "source": "public/assets/models/prop.tent.glb",
+    "source": "assets/collision/prop.tent.glb",
     "hash": "7e09c53008957938d9e46fe5e77e1bea95d4d6fa933fbe5ba6e774a84be5d298"
   }
 }

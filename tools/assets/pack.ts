@@ -5,6 +5,7 @@ import { variantPath, type AssetDef } from '../../src/assets/types';
 import { assetIO } from './io';
 import { optimizeAsset } from './optimize';
 import { requiredLods, triangleCount, lodTriangleLimit } from './delivery';
+import { packGeneratedLod } from './pack-generated';
 import { packStatic } from './pack-static';
 import { writeStaticCollision } from './bake-static-collision';
 import { completeSchoolBusNodes } from './complete-school-bus-nodes';
@@ -47,7 +48,7 @@ export async function packAsset(def: AssetDef, regenerate = false): Promise<numb
       }
       continue;
     }
-    const ratio = lod === 'lod1' ? 0.12 : 0.03;
+    const ratio = def.generatedLodRatios?.[lod] ?? (lod === 'lod1' ? 0.12 : 0.03);
     const triangleLimit = lodTriangleLimit(triangles, lod === 'lod1' ? 1 : 2, def);
     const cheap = triangleLimit >= triangles;
     const generated =
@@ -66,19 +67,7 @@ export async function packAsset(def: AssetDef, regenerate = false): Promise<numb
       count > triangleLimit ||
       (!cheap && lod === 'lod1' && statSync(output).size > statSync(def.glb).size * 0.25)
     ) {
-      let target = ratio;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        await optimizeAsset(source, output, def, target);
-        const actual = triangleCount(await io.read(output)) / triangles;
-        const byteRatio = statSync(output).size / statSync(def.glb).size;
-        if (actual * triangles <= triangleLimit && (cheap || lod !== 'lod1' || byteRatio <= 0.25)) break;
-        const next = Math.max(
-          lod === 'lod1' ? 0.08 : 0.015,
-          target * Math.min(0.8, (lod === 'lod1' ? 0.14 : 0.035) / actual, lod === 'lod1' ? 0.23 / byteRatio : 1),
-        );
-        if (next === target) break; // A repeated clamped target would produce identical bytes.
-        target = next;
-      }
+      await packGeneratedLod(def, source, def.glb, output, lod, ratio);
       if (!existsSync(supplied)) added++;
       copyFileSync(output, supplied);
     }

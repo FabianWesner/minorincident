@@ -6,7 +6,6 @@ export const layoutBuildSpecs: LayoutBuildSpec[] = [
       'layouts/D-CROSSING/routes.json',
       'layouts/D-CROSSING/dress.py',
       'assets/kit.river-terrain/model.glb',
-      'assets/kit.crossing-crash/model.glb',
       'tools/layouts/compress.ts',
     ],
     // dress.py places most of the district's stock (city edge, farm sheds, wrecks): its asset ids belong in the cache key too.

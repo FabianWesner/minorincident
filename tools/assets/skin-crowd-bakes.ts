@@ -1,3 +1,7 @@
+import manifest from '../../src/assets/manifest.json' with { type: 'json' };
+import { infectedSurface } from '../../src/render/assets/figure';
+import { crowdBakeVariants, crowdSkinName } from '../../src/render/crowdModels';
+import { bindNeighbor } from '../../src/render/npc/paintedCivilian';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -32,7 +36,7 @@ export async function skinCrowdBakes(
       throw Error(JSON.stringify(event));
     },
     {
-      manifest: [def],
+      manifest: [def, ...(manifest as AssetDef[]).filter(row => row.vertexSkin)],
       load: async url => {
         const data = readFileSync(`public${url}`),
           parsed = await loader.parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), '');
@@ -46,34 +50,38 @@ export async function skinCrowdBakes(
     },
   );
   try {
-    for (const lod of lods)
-      for (const civilian of def.id.startsWith('npc.') ? [false, true] : [false]) {
-        const root = (await registry.loadAsset(def.id, lod)) as Group;
-        if (civilian) prepareCivilianRig(root, def.id);
-        else if (def.id.startsWith('npc.')) restoreStanding(root);
-        const baked = civilian
-          ? await prepareCivilianGeometry(root, def.id)
-          : bakeInfected(
-              root,
-              def.animatedNodes,
-              def.id === 'inf.crawler',
-              alphaLooks['inf.alpha'].includes(def.id) ? alphaCrowdClips : undefined,
-              undefined,
-              true,
-              true,
-            );
-        if (!civilian) {
-          deinterleaveGeometry(baked.geometry);
-          const merged = mergeCrowdVertices(baked.geometry);
+    for (const id of crowdBakeVariants(def.id, registry))
+      for (const lod of lods)
+        for (const civilian of def.id.startsWith('npc.') ? [false, true] : [false]) {
+          const root = (await registry.loadAsset(def.id, lod)) as Group;
+          if (civilian) prepareCivilianRig(root, def.id);
+          else if (def.id.startsWith('npc.')) restoreStanding(root);
+          const surface = civilian ? await registry.loadSkin(crowdSkinName(id), lod) : await infectedSurface(registry, id, lod);
+          const baked = civilian
+            ? await prepareCivilianGeometry(root, def.id)
+            : bakeInfected(
+                root,
+                def.animatedNodes,
+                def.id === 'inf.crawler',
+                alphaLooks['inf.alpha'].includes(def.id) ? alphaCrowdClips : undefined,
+                undefined,
+                true,
+                true,
+                surface,
+              );
+          if (civilian && surface) bindNeighbor(baked, surface, id);
+          if (!civilian) {
+            deinterleaveGeometry(baked.geometry);
+            const merged = mergeCrowdVertices(baked.geometry);
+            baked.geometry.dispose();
+            baked.geometry = merged;
+          }
+          const bytes = gzipSync(encodeCivilianBake({ ...baked, rig: root }), { level: 9 });
+          const filename = `${id}.${lod}${civilian ? '' : '.infected'}.${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}.bin.gz`;
+          writeFileSync(`${directory}/${filename}`, bytes);
+          files[`${id}:${lod}${civilian ? '' : ':infected'}`] = `/assets/civilians/${filename}`;
           baked.geometry.dispose();
-          baked.geometry = merged;
         }
-        const bytes = gzipSync(encodeCivilianBake({ ...baked, rig: root }), { level: 9 });
-        const name = `${def.id}.${lod}${civilian ? '' : '.infected'}.${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}.bin.gz`;
-        writeFileSync(`${directory}/${name}`, bytes);
-        files[`${def.id}:${lod}${civilian ? '' : ':infected'}`] = `/assets/civilians/${name}`;
-        baked.geometry.dispose();
-      }
   } finally {
     await registry.dispose();
   }

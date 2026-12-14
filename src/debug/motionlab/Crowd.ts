@@ -14,6 +14,8 @@ import {
   attribute,
   cameraViewMatrix,
   instancedBufferAttribute,
+  instanceIndex,
+  float,
   mat4,
   normalGeometry,
   positionGeometry,
@@ -55,7 +57,6 @@ export class LabCrowd {
     this.texture = this.palette.texture;
     this.bytes = this.texture.image.data!.byteLength;
     this.pose = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
-    geometry.setAttribute('_lab_pose', this.pose);
     const material = new MeshLambertNodeMaterial({ vertexColors: true, side: baked.doubleSided ? DoubleSide : FrontSide });
     if (baked.texture) material.colorNode = attribute('color', 'vec3').mul(texture(baked.texture, uv()).rgb);
     this.mesh = new InstancedMesh(geometry, material, capacity);
@@ -65,9 +66,8 @@ export class LabCrowd {
       matrices.version = this.mesh.instanceMatrix.version;
     };
     const column = (offset: number) => instancedBufferAttribute(matrices, 'vec4' as const, 16, offset);
-    const instance = mat4(column(0), column(4), column(8), column(12)),
-      state = attribute('_lab_pose', 'vec3');
-    const skin = skinnedCrowdMatrix(this.texture, attribute('_parts', 'vec4').x, state.x, state.y, state.z, this.palette.bindRow);
+    const instance = mat4(column(0), column(4), column(8), column(12));
+    const skin = skinnedCrowdMatrix(this.texture, attribute('_parts', 'vec4').x, float(instanceIndex), this.palette.bindRow);
     material.positionNode = instance.mul(skin.mul(vec4(positionGeometry, 1))).xyz;
     material.normalNode = cameraViewMatrix
       .mul(instance)
@@ -84,12 +84,14 @@ export class LabCrowd {
       const phase = strides[clip] ? (m.distance / (strides[clip] * this.scale)) % 1 : (m.distance + i * 0.137) % 1;
       const frame = names.indexOf(clip) * framesPerClip + phase * (framesPerClip - 1);
       const [outgoing, weight] = this.prototype ? this.palette.sample(i, clip, frame, this.time) : [frame, 1];
+      this.palette.publish(i,frame,outgoing,weight);
       this.pose.setXYZ(i, frame, outgoing, weight);
       this.matrix.makeRotationY(m.yaw);
       this.matrix.setPosition(positions[i]);
       this.mesh.setMatrixAt(i, this.matrix);
     }
-    this.mesh.instanceMatrix.needsUpdate = this.pose.needsUpdate = true;
+    this.palette.submit(states.length);
+    this.mesh.instanceMatrix.needsUpdate = true;
   }
   landmark(index: number, name: string, world = true): Vector3 {
     this.palette.part(this.pose.getX(index), this.pose.getY(index), this.pose.getZ(index), this.parts.indexOf(name), this.matrix);

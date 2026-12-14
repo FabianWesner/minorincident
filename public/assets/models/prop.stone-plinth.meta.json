@@ -1,0 +1,80 @@
+{
+  "id": "prop.stone-plinth",
+  "errors": [],
+  "triangles": 2068,
+  "materials": 3,
+  "drawCalls": 3,
+  "animatedDrawCalls": 0,
+  "fileKB": 156.8125,
+  "dimensions": [
+    3.5399999618530273,
+    1.9265000561717898,
+    0.5519999861717224
+  ],
+  "hash": "0798877f49b9521528a340bc664af4860a3c1635fdda17a4f30df12e63593dad",
+  "runtime": {
+    "id": "prop.stone-plinth",
+    "errors": [],
+    "triangles": 2068,
+    "materials": 3,
+    "drawCalls": 3,
+    "animatedDrawCalls": 0,
+    "fileKB": 39.1015625,
+    "dimensions": [
+      3.5399999618530273,
+      1.9264894350951622,
+      0.5519534838437183
+    ],
+    "hash": "3326602122a504e1acef864563c24ef3b94d7f6ed18538757cb596f267761173"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.7699999809265137,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -49,9 +49,10 @@ export class AssetMaterials {
         for (let part: Object3D | null = node; part; part = part.parent) parts.push(part.userData.name ?? part.name);
         const label = parts.join(' ');
         const metal = /chrome|metal|grill|rim|bumper/i.test(label) || (vehicle && source.name === 'pal_sidewalk');
-        // Vehicle cloth keeps its authored folds without the paint shader's
-        // sharp environment highlight (L4 canvas otherwise reads as chrome).
-        const reflective = vehicle && !/wheel|tire|rubber|seat|interior|emi_|canvas|khaki|cloth|fabric|tarp/i.test(label);
+        // Material-batched vehicles lose the individual tyre and seal
+        // names. Their dark rubber swatch must stay matte at grazing angles.
+        const rubber = source.name === 'pal_uiDark' && label.includes('body_pal_uiDark');
+        const reflective = vehicle && !rubber && !/wheel|tyre|tire|rubber|seat|interior|emi_|canvas|khaki|cloth|fabric|tarp/i.test(label);
         const mallFloor = /mall/.test(root.userData.assetId ?? '') && /floor|tile/i.test(label);
         const surfaceClass = metal ? 2 : reflective || mallFloor ? 1 : 0;
         const token = match[2] as PaletteToken;

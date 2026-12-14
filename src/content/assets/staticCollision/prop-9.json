@@ -1,6 +1,6 @@
 {
   "prop.lab-signs": {
-    "source": "public/assets/models/prop.lab-signs.glb",
+    "source": "assets/collision/prop.lab-signs.glb",
     "hash": "afdaf73708e01b26ccb36d18df13ae6aeee5f25b8087961368cb383526253acf",
     "boxes": [
       { "min": [-0.148, 0.18, -2.0262], "max": [0.082, 1.155, -1.5763] },

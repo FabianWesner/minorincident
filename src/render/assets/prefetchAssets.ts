@@ -7,6 +7,8 @@ import { atLeast, type AssetDef } from '../../assets/types';
 import { catalog } from '../../data/actions/catalog';
 import type { LevelPrefetch } from '../../sim/missions/levelShell';
 
+export type ViewPrefetch = LevelPrefetch & { readonly modelAssets?: Readonly<Record<string, string>> };
+
 const definitions = new Map((manifest as AssetDef[]).map(def => [def.id, def]));
 const definition = (id: string): AssetDef => {
   const def = definitions.get(id);
@@ -21,7 +23,7 @@ export async function prefetchLevelAssets(
   level: string,
   concurrency: number,
   quality: 'high' | 'low',
-  extra: LevelPrefetch | null = null,
+  extra: ViewPrefetch | null = null,
 ): Promise<void> {
   const composition = compositions[level];
   if (!composition) return;
@@ -32,7 +34,13 @@ export async function prefetchLevelAssets(
   const urls = new Set<string>(composition.districts.map(({ id }) => `/assets/layouts/${id}.base.glb`));
   const add = (id: string, decay?: string) => {
     try {
-      for (const url of districtAssetUrls(id, definition, quality === 'low' ? ['lod1', 'lod2'] : ['lod2'], decay)) urls.add(url);
+      for (const url of districtAssetUrls(
+        extra?.modelAssets?.[id] ?? id,
+        definition,
+        quality === 'low' ? ['lod1', 'lod2'] : ['lod2'],
+        decay,
+      ))
+        urls.add(url);
       const decal = definitions.get(id)?.decalTexture;
       if (decal) urls.add('/' + decal.replace(/^public\//, ''));
     } catch {

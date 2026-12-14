@@ -1,5 +1,4 @@
-import { BoxGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
-import { l2 } from '../data';
+import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 
 /** Front doors (east face) and loading door (south face) of Grove Market: outer face of the L2Props storefront wall. */
@@ -8,8 +7,7 @@ const DOORS = [
   { axis: 'x' as const, face: -37.55, centre: -55.6 },
 ];
 const CHAIN_Y = 1.05;
-const SPARKS = 9,
-  PUFFS = 22;
+const SPARKS = 9;
 const hash = (n: number): number => {
   let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
   x ^= x >>> 13;
@@ -21,48 +19,40 @@ const hash = (n: number): number => {
 /**
  * E20 rescue set piece code art, driven by the L2 sim state: the chains across Grove
  * Market's glass doors (walls and doors are L2Props'), jerking and spitting sparks while the crew heaves on their halligan
- * bars, dropping to the ground at `l2.doorsOpen`, and a smoke column rising
- * from a side street behind the market from the ride on. Instanced boxes and puffs, unlit colours (read at midday).
- */
+ * bars and dropping to the ground as the doors open. */
 export class L2RescueProps extends Group {
   private readonly box = new BoxGeometry(1, 1, 1);
-  private readonly puff = new IcosahedronGeometry(1, 0);
   private readonly frameMat = new MeshBasicNodeMaterial({ color: '#2c3036' });
   private readonly chainMat = new MeshBasicNodeMaterial({ color: '#8d9399' });
   private readonly lockMat = new MeshBasicNodeMaterial({ color: '#c9a338' });
   private readonly sparkMat = new MeshBasicNodeMaterial({ color: '#ffd77a' });
   private readonly barMat = new MeshBasicNodeMaterial({ color: '#4a4f57' });
-  private readonly smokeDark = new MeshBasicNodeMaterial({ color: '#45464a' });
-  private readonly smokeLight = new MeshBasicNodeMaterial({ color: '#6e6f73' });
   private readonly frames: InstancedMesh;
   private readonly chains: InstancedMesh;
   private readonly locks: InstancedMesh;
   private readonly sparks: InstancedMesh;
   private readonly bars: InstancedMesh;
-  private readonly smoke: InstancedMesh[];
   private readonly m4 = new Matrix4();
   private readonly q = new Quaternion();
   private readonly v = new Vector3();
   private readonly sv = new Vector3();
   private readonly dir = new Vector3();
-  private readonly yUp = new Vector3(0, 1, 0);
   private readonly xAxis = new Vector3(1, 0, 0);
   constructor(private readonly world: SimWorld) {
     super();
     this.name = 'l2-rescue-props';
-    const mesh = (geometry: BoxGeometry | IcosahedronGeometry, material: MeshBasicNodeMaterial, count: number) => {
-      const m = new InstancedMesh(geometry, material, count);
+    const mesh = (material: MeshBasicNodeMaterial, count: number) => {
+      const m = new InstancedMesh(this.box, material, count);
       m.count = 0;
       m.frustumCulled = false;
       this.add(m);
       return m;
     };
-    this.frames = mesh(this.box, this.frameMat, 4);
-    this.chains = mesh(this.box, this.chainMat, 48);
-    this.locks = mesh(this.box, this.lockMat, 2);
-    this.sparks = mesh(this.box, this.sparkMat, SPARKS * 2 * 2);
-    this.bars = mesh(this.box, this.barMat, 6);
-    this.smoke = [mesh(this.puff, this.smokeDark, PUFFS), mesh(this.puff, this.smokeLight, PUFFS)];
+    this.frames = mesh(this.frameMat, 4);
+    this.chains = mesh(this.chainMat, 48);
+    this.locks = mesh(this.lockMat, 2);
+    this.sparks = mesh(this.sparkMat, SPARKS * 2 * 2);
+    this.bars = mesh(this.barMat, 6);
     this.update();
   }
   /** Axis-aligned box on a door face: `u` along the face, `y` up, `n` outward offset from the face. */
@@ -168,7 +158,6 @@ export class L2RescueProps extends Group {
           }
     }
     const b = forcing ? this.halliganBars(s, tick) : 0;
-    this.marketSmoke(s, tick);
     this.frames.count = f;
     this.chains.count = c;
     this.locks.count = 2;
@@ -195,29 +184,8 @@ export class L2RescueProps extends Group {
     }
     return b;
   }
-  /** Smoke from a side street behind the market, from the ride on: two shades of rising, growing puffs. */
-  private marketSmoke(s: NonNullable<NonNullable<SimWorld['systems']['missions']>['state']['l2']>, tick: number): void {
-    const smokeOn = s.departAt > 0 || s.arrivedAt > 0,
-      [sx, sz] = l2.rescue.danger.smoke;
-    for (const [m, mesh] of this.smoke.entries()) {
-      let n = 0;
-      if (smokeOn)
-        for (let i = 0; i < PUFFS; i++) {
-          const life = 7.5,
-            age = ((tick / 60 + ((i + m * 0.5) * life) / PUFFS) % life) / life,
-            h = hash(i * 17 + m * 5);
-          const size = (0.7 + age * 2.6) * (1 - Math.max(0, (age - 0.82) / 0.18)) * (0.8 + h * 0.4);
-          this.v.set(sx + age * 5 + Math.sin(age * 6 + i) * 0.5, 1 + age * 13, sz + age * 2.2 + Math.cos(age * 5 + i) * 0.5);
-          this.m4.compose(this.v, this.q.setFromAxisAngle(this.yUp, i), this.sv.setScalar(Math.max(0.01, size)));
-          mesh.setMatrixAt(n++, this.m4);
-        }
-      mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = true;
-    }
-  }
   dispose(): void {
     this.box.dispose();
-    this.puff.dispose();
-    for (const m of [this.frameMat, this.chainMat, this.lockMat, this.sparkMat, this.barMat, this.smokeDark, this.smokeLight]) m.dispose();
+    for (const m of [this.frameMat, this.chainMat, this.lockMat, this.sparkMat, this.barMat]) m.dispose();
   }
 }

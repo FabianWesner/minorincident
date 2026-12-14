@@ -20,6 +20,7 @@ import { MotionPhase } from '../../../characters/MotionPhase';
 import { EntityCache, fixedEpoch } from '../../../EntityCache';
 import { ConversationPosition } from '../shared';
 export class CivilianState extends Group {
+  street?: import('../../../GroundField').StreetHeight;
   readonly corpses = new StaticCorpses();
   readonly probe = new CrowdFigureProbe();
   locomotion!: CrowdLocomotion;
@@ -28,6 +29,7 @@ export class CivilianState extends Group {
   mesh!: InstancedMesh;
   releaseMaterial?: () => void;
   bakedClip!: CrowdClip;
+  sculpted = false;
   readonly hand = new Matrix4();
   readonly gunDirection = new Vector3();
   readonly squashScale = new Vector3(1.16, 0.08, 1.16);

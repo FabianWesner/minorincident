@@ -16,7 +16,7 @@ export function survivorWidget(world: SimWorld, host: LevelHudHost): LevelHudWid
     card.className = 'hud-survivor-card hud-panel';
     card.hidden = true;
     face.className = 'hud-portrait';
-    face.style.backgroundImage = `url(/assets/ui/portrait-survivor-${['rosa', 'mia'].includes(def.key) ? 'f' : 'm'}.png)`;
+    face.dataset.variant = ['rosa', 'mia'].includes(def.key) ? 'female' : 'male';
     face.setAttribute('aria-label', def.name);
     face.title = def.name;
     bar.className = `hud-bar hud-survivor-health-${def.key}`;

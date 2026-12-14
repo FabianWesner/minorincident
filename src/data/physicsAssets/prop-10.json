@@ -14,7 +14,7 @@
       { "min": [-1, 0.17000000596046447, -1.4199999809265136], "max": [1, 0.6300000059604645, -0.6199999809265136] },
       { "min": [-1, 0.17000000596046447, 0.6199999809265136], "max": [1, 0.6300000059604645, 1.4199999809265136] }
     ],
-    "source": "public/assets/models/prop.hmg-nest.glb",
+    "source": "assets/collision/prop.hmg-nest.glb",
     "hash": "975d5ba48fb195370fdd0a5dbbae93558eec3033aec70ee98de6da62b0dea419"
   }
 }

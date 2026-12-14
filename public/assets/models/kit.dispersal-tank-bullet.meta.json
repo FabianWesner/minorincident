@@ -1,31 +1,31 @@
 {
   "id": "kit.dispersal-tank-bullet",
   "errors": [],
-  "triangles": 1932,
+  "triangles": 2092,
   "materials": 1,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 125.01953125,
+  "fileKB": 132.21484375,
   "dimensions": [
-    11.829999923706055,
-    7.335000038146973,
+    11.831500053405762,
+    7.335999965667725,
     10.600000381469727
   ],
-  "hash": "7d252b77f334824dc2267270d0ea7ea7f10428322fb516ad5a2e6ab35d9c4f96",
+  "hash": "574409784f8d5d5170b406701fbfd29a990a0da1b0813f298dd694e511e506c7",
   "runtime": {
     "id": "kit.dispersal-tank-bullet",
     "errors": [],
-    "triangles": 1932,
+    "triangles": 2092,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 29.75,
+    "fileKB": 31.5390625,
     "dimensions": [
-      11.829999923706055,
-      7.335127062286322,
-      10.59995720572557
+      11.831500053405762,
+      7.336057209541455,
+      10.59985703811089
     ],
-    "hash": "b432d0c58494af78c9417358987fee9b9120cb74ac694e369bbca3e4c79eb49b"
+    "hash": "c96ccf865ec82e9e6f4c4dc7275f53bce28598eeede54be9f0ef090cf68b29f1"
   },
   "nodes": [
     {

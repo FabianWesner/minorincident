@@ -1,29 +1,31 @@
 {
   "id": "kit.metro-tunnel",
   "errors": [],
-  "triangles": 3418,
-  "materials": 7,
+  "triangles": 7700,
+  "materials": 6,
   "drawCalls": 8,
-  "fileKB": 259.06640625,
+  "animatedDrawCalls": 0,
+  "fileKB": 534.6484375,
   "dimensions": [
     12,
-    5,
+    5.039000034332275,
     7.599999904632568
   ],
-  "hash": "8c9b9e313eb79dc42acc9b198d03c04d85c6e17663cebe1145c0a1f1833d209d",
+  "hash": "5160c96695ba7c977a4e318147a9c9ff8ffa6115db2ebb86317431e8941e6482",
   "runtime": {
     "id": "kit.metro-tunnel",
     "errors": [],
-    "triangles": 3418,
-    "materials": 7,
+    "triangles": 7700,
+    "materials": 6,
     "drawCalls": 8,
-    "fileKB": 67.26171875,
+    "animatedDrawCalls": 0,
+    "fileKB": 119.16015625,
     "dimensions": [
       12,
-      5.000072689828645,
+      5.0390753418131675,
       7.599841303750725
     ],
-    "hash": "9938f3ccfa8404112e9bfd36bbec328b287193c0700278da15d379d39302caca"
+    "hash": "0667e01df93722ad0da3d814768c33852e6713e7f9728ad97391ef5317402733"
   },
   "nodes": [
     {
@@ -43,7 +45,7 @@
       ]
     },
     {
-      "name": "body_pal_khakiLight",
+      "name": "body_pal_backpackTeal",
       "pivot": [
         0,
         0,
@@ -68,14 +70,6 @@
     },
     {
       "name": "body_pal_uiDark",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "body_pal_woodWarm",
       "pivot": [
         0,
         0,
@@ -323,7 +317,15 @@
       ]
     },
     {
-      "name": "roof_pal_khakiLight",
+      "name": "roof_pal_sidewalk",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "roof_pal_uiDark",
       "pivot": [
         0,
         0,

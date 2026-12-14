@@ -1,0 +1,112 @@
+{
+  "id": "prop.petunia-bed",
+  "errors": [],
+  "triangles": 3072,
+  "materials": 7,
+  "drawCalls": 7,
+  "animatedDrawCalls": 0,
+  "fileKB": 193.2578125,
+  "dimensions": [
+    0.9419999718666077,
+    0.6844729781150818,
+    2.141119956970215
+  ],
+  "hash": "d11709fa3f31b34542b5099d04a6f6d8fa3e06fe8c4eab261adf2d2f57f689d9",
+  "runtime": {
+    "id": "prop.petunia-bed",
+    "errors": [],
+    "triangles": 3072,
+    "materials": 7,
+    "drawCalls": 7,
+    "animatedDrawCalls": 0,
+    "fileKB": 45.47265625,
+    "dimensions": [
+      0.9419960722581444,
+      0.6844761970660422,
+      2.141119956970215
+    ],
+    "hash": "9dfff3166777ea6d071c87d9c8d190ff9e0d4582f0f2395fa41581aec4fd7212"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_foliage",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.47099998593330383,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

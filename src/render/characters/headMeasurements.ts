@@ -18,7 +18,7 @@ export function skinnedBrow(geometry: BufferGeometry): { width: number; depth: n
     if (parts.getX(i) === head && parts.getW(i) < 1024) {
       point.fromBufferAttribute(position, i).applyMatrix4(inverse);
       if (parts.getZ(i) > 1.5) eyes.expandByPoint(point);
-      else if (parts.getY(i) === -1) skin.expandByPoint(point);
+      else if (parts.getY(i) === -1 || parts.getY(i) === -31) skin.expandByPoint(point);
     }
   if (skin.isEmpty()) return null;
   const y = eyes.isEmpty() ? skin.min.y + (skin.max.y - skin.min.y) * 0.7 : eyes.max.y;

@@ -1,5 +1,5 @@
 /**
- * District art: render-only dressing a level package contributes for a district it owns (night accents, ground aprons,
+ * District art: render-only dressing a level package contributes for a district it owns (night accents,
  * extra ground surfaces, decals), keyed by DistrictId. Shared views (NightAccents, DistrictBuild, Blasts) ask this registry
  * instead of importing level data; the composition root registers the packages' art through src/levels/views.ts.
  */
@@ -7,10 +7,8 @@ import type { BufferGeometry, Group, Material, Object3D } from 'three/webgpu';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
 import type { DistrictLayout, Placement } from '../content/districts/types';
 import type { AccentSet } from './NightAccents';
+import type { Foliage } from './Foliage';
 import type { Materials } from './Materials';
-
-/** A ground box [x, y, z, size] in district-local coordinates. */
-export type ArtGroundBox = [number, number, number, [number, number, number]];
 
 /** One decal of a district's atlas (wall paint, spent casings), district-local. */
 export interface DistrictDecal {
@@ -30,22 +28,21 @@ export interface DistrictArtBuild {
   readonly world: DistrictWorld;
   readonly district: DistrictWorld['districts'][number];
   readonly materials: Materials;
+  readonly foliage: Pick<Foliage, 'addCrowns'>;
   /** Materials the hook creates; the district view disposes them with the district. */
   readonly ownedMaterials: Material[];
   /** Keep a built part under a key; the level's views find it with `DistrictView.artParts(key)` and pose it. */
   keep(key: string, part: Object3D): void;
 }
 
+export type PlantingBed = readonly [west: number, east: number, north: number, south: number, attempts: number];
 export interface DistrictArt {
+  readonly groundCover?: readonly PlantingBed[];
+  /** Lower and upper blade text, in district-local coordinates. */
+  streetNames?(x: number, z: number): readonly [string, string];
   /** Night accents (lamps, flares, render-only fires) of this district in the loaded world; null = none. The first district
    *  art that answers wins (registration order). */
   accents?(world: DistrictWorld, district: DistrictWorld['districts'][number]): AccentSet | null;
-  /** Paved aprons, kerbs and puddles (district-local ground boxes). */
-  readonly aprons?: {
-    readonly paving: readonly ArtGroundBox[];
-    readonly kerbs: readonly ArtGroundBox[];
-    readonly puddles: readonly ArtGroundBox[];
-  };
   /** Extra ground surfaces drawn as asphalt and kept out of the grass (an evacuation lane). */
   surfaces?(placements: readonly Placement[]): DistrictLayout['surfaces'];
   /** Decals of the district's vignettes. */
@@ -64,6 +61,8 @@ export interface DistrictArt {
   dressing?(root: Group, build: DistrictArtBuild): BufferGeometry[];
   /** A sunken stretch the backdrop plane must leave open, district-local [x0, x1, z0, z1]. */
   readonly backdropHole?: readonly [number, number, number, number];
+  /** The district supplies the complete visible ground. Stream the original cells for support heights only. */
+  readonly heightOnlyTerrain?: boolean;
   /** Scatter index of a decor placement (LOW draws only the even ones); undefined = not scattered. */
   scatterIndex?(placementId: string): number | undefined;
   /** The courier reveal uses the clean silhouette cut and the wide keep band in this district, except west of

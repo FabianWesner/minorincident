@@ -1,0 +1,136 @@
+{
+  "id": "prop.twin-flood",
+  "errors": [],
+  "triangles": 4156,
+  "materials": 5,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 301.5,
+  "dimensions": [
+    2.557581901550293,
+    4.1637468338012695,
+    1.9790000319480896
+  ],
+  "hash": "bb444fce5457a3d4567287feccf9457fb0682eff54ded28a999a1ad6a586c1c3",
+  "runtime": {
+    "id": "prop.twin-flood",
+    "errors": [],
+    "triangles": 4156,
+    "materials": 5,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 75.109375,
+    "dimensions": [
+      2.55756500515513,
+      4.1637468338012695,
+      1.9790091613397922
+    ],
+    "hash": "bd135e47f90f404d6d41c863d56b3c5ba0265feb4c570c743b5e5e0f9c87c84d"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.2575819492340088,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_flood_L_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_flood_L",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_flood_R_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "head_flood_R",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "light:flood_L",
+      "pivot": [
+        1.1330000162124634,
+        3.825000047683716,
+        0.5070000290870667
+      ]
+    },
+    {
+      "name": "light:flood_R",
+      "pivot": [
+        1.11899995803833,
+        3.825000047683716,
+        -0.5659999847412109
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -9,7 +9,7 @@
     "kickable": false,
     "flammable": true,
     "boxes": [{ "min": [-2.2, 0.03999997138977052, -0.9], "max": [2.2, 1.5199999713897705, 0.9] }],
-    "source": "public/assets/models/veh.sedan-red.glb",
+    "source": "assets/collision/veh.sedan-red.physics.glb",
     "hash": "555d40d5981d1432ea58add70248e602351e43cadd1e6ae65d55e69fefb80107"
   },
   "veh.sedan-blue": {
@@ -22,7 +22,7 @@
     "kickable": false,
     "flammable": true,
     "boxes": [{ "min": [-2.175, 0.014999973773956343, -0.875], "max": [2.175, 1.6649999737739563, 0.875] }],
-    "source": "public/assets/models/veh.sedan-blue.glb",
+    "source": "assets/collision/veh.sedan-blue.physics.glb",
     "hash": "7ad99096957122b9c416661dec958dcc43387511cf5c7b993e1bc8e0b709867a"
   },
   "veh.sedan-white": {
@@ -37,7 +37,7 @@
     "burnTime": 45,
     "sounds": "vehicle.metal-heavy",
     "boxes": [{ "min": [-2.3817500829696656, 0.21699995517730708, -0.915], "max": [2.3182499170303346, 1.8269999551773073, 0.915] }],
-    "source": "public/assets/models/veh.sedan-white.glb",
+    "source": "assets/collision/veh.sedan-white.physics.glb",
     "hash": "d42998e35dbd02b034d3a47729b88228fab8252ad09d46bdbe5b5b8de1bc21bb"
   },
   "veh.school-bus": {
@@ -55,7 +55,7 @@
       { "min": [-4.1999999523162845, 0.7499999523162841, -1.475], "max": [2.1000000476837157, 3.349999952316284, 1.475] },
       { "min": [2.0499999046325685, 0.6, -1.2], "max": [4.149999904632568, 1.9, 1.2] }
     ],
-    "source": "public/assets/models/veh.school-bus.glb",
+    "source": "assets/collision/veh.school-bus.physics.glb",
     "hash": "74635e303f7969cc98c80a8ba7857585bce08ba979de4edfd2a73f09ed0f740e"
   },
   "veh.suv-dark": {
@@ -68,7 +68,7 @@
     "kickable": false,
     "flammable": true,
     "boxes": [{ "min": [-2.4, 0.12999998092651377, -1.27], "max": [2.4, 2.4099999809265134, 1.27] }],
-    "source": "public/assets/models/veh.suv-dark.glb",
+    "source": "assets/collision/veh.suv-dark.physics.glb",
     "hash": "a33f8b058c9d6e27fa7b32ff4067e5f254e3d17fcddef757de470709b580091f"
   },
   "veh.pickup-red": {
@@ -83,7 +83,7 @@
     "burnTime": 45,
     "sounds": "vehicle.metal-heavy",
     "boxes": [{ "min": [-2.445500040054321, 0.2842244386672974, -1.1], "max": [2.3544999599456786, 2.1842244386672975, 1.1] }],
-    "source": "public/assets/models/veh.pickup-red.glb",
+    "source": "assets/collision/veh.pickup-red.physics.glb",
     "hash": "819df79deda0a526339a884037783d17fd9255cd37c3811cf654493cc93ff6f8"
   },
   "veh.pickup-white": {
@@ -96,7 +96,7 @@
     "kickable": false,
     "flammable": true,
     "boxes": [{ "min": [-2.125, 0.17499998807907102, -0.875], "max": [2.125, 1.724999988079071, 0.875] }],
-    "source": "public/assets/models/veh.pickup-white.glb",
+    "source": "assets/collision/veh.pickup-white.physics.glb",
     "hash": "93bb1f8bf0f32efe5727378d780c35a481d50fae4ec805dfcfeea3f6f7011089"
   },
   "veh.sedan-green": {
@@ -109,7 +109,7 @@
     "kickable": false,
     "flammable": true,
     "boxes": [{ "min": [-2.125, 0.13267381191253658, -0.825], "max": [2.125, 1.7326738119125367, 0.825] }],
-    "source": "public/assets/models/veh.sedan-green.glb",
+    "source": "assets/collision/veh.sedan-green.physics.glb",
     "hash": "aababf6d7edf5cc967cb419c90cd2cf24a69bd71a840a04ffb03ec76868621c8"
   },
   "veh.suv-green": {
@@ -122,7 +122,7 @@
     "kickable": false,
     "flammable": true,
     "boxes": [{ "min": [-2.15, 0.008258390426635787, -0.825], "max": [2.15, 1.6582583904266357, 0.825] }],
-    "source": "public/assets/models/veh.suv-green.glb",
+    "source": "assets/collision/veh.suv-green.physics.glb",
     "hash": "0dbe0849a9b8483529f22e31ee0a5b1fa7e0b58916dd1997bf69973873f69006"
   },
   "veh.police-sedan": {
@@ -135,7 +135,7 @@
     "kickable": false,
     "flammable": true,
     "boxes": [{ "min": [-2.669999997317791, 0.11499999761581425, -0.925], "max": [2.430000002682209, 1.7649999976158142, 0.925] }],
-    "source": "public/assets/models/veh.police-sedan.glb",
+    "source": "assets/collision/veh.police-sedan.physics.glb",
     "hash": "f7cf8e33b82adcbc72aa77c45df9fa3046a6854ec13dfc67f8599a4365795687"
   },
   "veh.police-suv": {
@@ -148,7 +148,7 @@
     "kickable": false,
     "flammable": true,
     "boxes": [{ "min": [-2.647499918937683, 0.05699996948242192, -1.1], "max": [2.352500081062317, 2.206999969482422, 1.1] }],
-    "source": "public/assets/models/veh.police-suv.glb",
+    "source": "assets/collision/veh.police-suv.physics.glb",
     "hash": "6950402d63ed1af93f3280a9ac4d346fba0a28c930e2f8adb747ea90fbf78592"
   },
   "veh.ambulance": {
@@ -165,7 +165,7 @@
       { "min": [-3.1050000190734863, 0.7699999856948851, -1.39], "max": [0.6449999809265137, 3.0099999856948854, 1.39] },
       { "min": [0.674999976158142, 0.5100000190734864, -1.02], "max": [3.124999976158142, 2.450000019073486, 1.02] }
     ],
-    "source": "public/assets/models/veh.ambulance.glb",
+    "source": "assets/collision/veh.ambulance.physics.glb",
     "hash": "9ec92a303ea5cc929277b36426de9aec1a480473ead1cb870f9509107c9272bd"
   },
   "veh.jeep-red": {

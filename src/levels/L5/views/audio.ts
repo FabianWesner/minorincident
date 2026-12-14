@@ -4,6 +4,7 @@
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
 import type { LevelAudio } from '../../../audio/levelAudio';
+import { levelFiveDialogue } from '../dialogue';
 import { viewConfigOf } from '../../../presentation/levelPresentation';
 
 /** Signs of life: each survivor's sound is an existing cue (knock, clang, radio, a soft voice, a flashlight click). */
@@ -36,6 +37,11 @@ export const levelFiveAudio: LevelAudio = {
     ready: world => (world.systems.missions?.state.l5?.found ?? 0) > 0,
   },
   event: (event, host) => {
+    // Keep the search radio local to Mia. Narration and nearby survivors have no transmitter.
+    if (event.type === 'dialogue.line' && Object.hasOwn(levelFiveDialogue, event.id)) {
+      host.caption(event.text, undefined, 4);
+      return true;
+    }
     if (event.type !== 'l5.cue') return false;
     // A sign of life: the knock, the clang, the radio, the voice or the flashlight click of that survivor, positional, with its caption.
     const sound = signOfLife[event.key] ?? { cue: 'door.wood', gain: 0.8, rate: 1 };

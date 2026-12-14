@@ -622,4 +622,28 @@ from pathlib import Path
 out = Path(__file__).resolve().parents[2] / '.cache/layouts'
 out.mkdir(parents=True, exist_ok=True)
 (out / 'D-GROVE.problems.txt').write_text('\n'.join(g.problems) + '\n')
+
+# Additional street furniture from W1. Append after clearance to keep existing placement IDs stable.
+# The shared placement collider builder refines these fallback volumes with baked compound boxes.
+for asset, x, y, z, yaw, scale in [
+    ('veh.fire-engine', -78.45000, 0.5340, 44.95000, 0.00000000, 0.752703),
+    ('prop.traffic-cone', -75.66000, 0.5340, 40.55000, 0.00000000, 0.780000),
+    ('prop.orchard-stall', -48.73000, 0.0000, -45.48000, -1.57079633, 1.000000),
+    ('prop.vending-cart', -45.85000, 0.0000, -46.18000, -1.57079633, 0.880000),
+    ('prop.crates', -46.32000, 0.0000, -44.54000, -0.18000000, 0.770000),
+    ('decay.dropped-belongings', -68.14000, 0.0000, 14.76000, 0.64000000, 0.780000),
+    ('decay.broken-glass', -68.16000, 0.0000, 13.27000, -0.15000000, 0.710000),
+    ('prop.trash-bags', -17.11000, 0.0000, 45.29000, 0.00000000, 1.000000),
+    ('decay.broken-glass', -14.10000, 0.0000, 47.49000, 0.73000000, 1.000000),
+    ('decay.broken-glass', 43.86000, 0.0000, 46.47000, 0.38000000, 0.830000),
+    ('prop.recycling-bin', 53.42000, 0.0000, 45.61000, 0.27000000, 1.000000),
+    ('decay.dropped-belongings', 59.16000, 0.0000, 45.22000, -0.10000000, 0.830000),
+    ('prop.trash-bags', 69.25000, 0.0000, 45.26000, 0.00000000, 1.000000),
+    ('prop.light-tower', 81.80000, 0.0000, 23.53000, -1.57079633, 0.900000),
+    ('prop.crates', 80.80000, 0.0000, 21.69000, 0.20000000, 0.780000),
+]:
+    l.place(asset, [x, y, z], yaw=yaw, scale=(scale,) * 3, tier=1)
+    placement = l.data['placements'][-1]
+    if not l.manifest[asset]['world']['solid']:
+        placement['decor'] = True
 l.export()

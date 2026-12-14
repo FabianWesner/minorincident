@@ -21,11 +21,17 @@ export interface CameraPose {
 }
 /** Narrow-FOV follow camera. Presentation seconds are supplied by Game; never read by sim. */
 export class View {
+  /** Composition after follow and before scripted poses. Only affects the displayed camera. */
+  composeFollow?: (camera: PerspectiveCamera, target: Vector3, radius: number, zoom: number) => void;
   readonly camera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   /** What the simulation may see of the camera (spawn director): the follow rig from tick-driven state only (focus, zoom,
    * driving, cinematic blend). Pull, shake and roll are presentation effects driven by render time (the lab accident
    * pulls the camera on wall-clock seconds); letting them steer spawns made replays of the same inputs diverge. */
   readonly simCamera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
+  /** A switchable driving lens never moves the steering plane above the horizon. */
+  get pointerCamera(): PerspectiveCamera {
+    return this.cycleCamera ? this.simCamera : this.camera;
+  }
   private readonly simTarget = new Vector3();
   /** CSS pixels for projected-size LOD selection, independent of render DPR. */
   viewportHeight = 900;
@@ -93,6 +99,11 @@ export class View {
   framing: ((x: number, z: number) => { scale: number; fovDeg: number }) | null = null;
   regionScale = 1;
   private cinematicFov: number | undefined;
+  /** A playable level lens changes only the display. The director keeps the
+   * original follow pose and projection, even while the player changes views. */
+  cycleCamera?: () => void;
+  eye?: { readonly heading: number; readonly pitch: number; turn(x: number, y: number): void };
+  playLens?: { position: Vector3; target: Vector3; frame(zoom: number, aspect: number): number };
   private applyFraming(seconds: number): void {
     const target = this.framing?.(this.focus.x, this.focus.z),
       scale = target?.scale ?? 1,
@@ -100,12 +111,16 @@ export class View {
     const k = seconds > 0 ? 1 - Math.exp(-2 * seconds) : 1;
     this.regionScale += (scale - this.regionScale) * k;
     if (Math.abs(this.regionScale - scale) < 1e-4) this.regionScale = scale;
-    let next = this.camera.fov + (fov - this.camera.fov) * k;
+    let next = this.simCamera.fov + (fov - this.simCamera.fov) * k;
     if (Math.abs(next - fov) < 1e-4) next = fov;
-    if (next !== this.camera.fov) {
-      this.camera.fov = this.simCamera.fov = next;
-      this.camera.updateProjectionMatrix();
+    if (next !== this.simCamera.fov) {
+      this.simCamera.fov = next;
       this.simCamera.updateProjectionMatrix();
+    }
+    const display = this.playLens && !this.spot && !this.inspectionPose ? this.playLens.frame(this.zoomRatio, this.camera.aspect) : next;
+    if (display !== this.camera.fov) {
+      this.camera.fov = display;
+      this.camera.updateProjectionMatrix();
     }
   }
   driving = false;
@@ -120,6 +135,9 @@ export class View {
   private readonly target = new Vector3();
   private readonly offset = new Vector3();
   private readonly cinematicCamera = new PerspectiveCamera();
+  private readonly displayTarget = new Vector3();
+  private readonly displayPosition = new Vector3();
+  private hasDisplayPose = false;
   /** Story pull (accident): shifts the framing toward a world point by weight 0..1 without moving the player. */
   private pullX = 0;
   private pullZ = 0;
@@ -153,7 +171,7 @@ export class View {
         ? cameraFraming.radiusM
         : Math.max(
             cameraFraming.radiusM,
-            cameraFraming.portraitWidthM / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect),
+            cameraFraming.portraitWidthM / (2 * Math.tan((this.simCamera.fov * Math.PI) / 360) * this.camera.aspect),
           );
     this.radius = this.defaultRadius * this.zoomRatio * this.encounterScale * this.epilogueScale * this.regionScale;
     this.camera.updateProjectionMatrix();
@@ -162,6 +180,9 @@ export class View {
     this.update({ x: this.focus.x, z: this.focus.z, y: this.focus.y + feetOffset }, 0);
   }
   reset(player: { x: number; z: number; y?: number }, preserveZoom = false): void {
+    this.eye = undefined;
+    this.playLens = undefined;
+    this.cycleCamera = undefined;
     this.maxZoom = zoomLimits[1];
     this.zoomReturn = 0;
     this.encounterScale = this.epilogueScale = 1;
@@ -178,6 +199,7 @@ export class View {
     this.shakeStrength = this.shakeTime = 0;
     this.rollAngle = this.rollSpeed = 0;
     this.pullWeight = 0;
+    this.composeFollow = undefined;
     this.update(player, 0);
   }
   /** Re-pose at an authored restore point (checkpoint or respawn) before it is presented. */
@@ -191,11 +213,18 @@ export class View {
     this.spot = name;
     this.cinematic(pose, true);
   }
-  cinematic(pose: CameraPose, instant = false): void {
+  /** The authored pose also frames the spawn director. An optional display
+   * pose changes only the rendered blend, including the return to play. */
+  cinematic(pose: CameraPose, instant = false, display?: { position: Vector3; target: Vector3 }): void {
     this.cinematicFov = pose.fovDeg;
     this.cinematicCamera.position.fromArray(pose.position);
     this.target.fromArray(pose.target);
     this.cinematicCamera.lookAt(this.target);
+    this.hasDisplayPose = !!display;
+    if (display) {
+      this.displayPosition.copy(display.position);
+      this.displayTarget.copy(display.target);
+    }
     this.blendTarget = 1;
     if (instant) this.blend = 1;
     this.update({ x: this.focus.x, z: this.focus.z, y: this.focus.y + feetOffset }, 0);
@@ -309,14 +338,25 @@ export class View {
             this.focus.z + (this.pullZ - this.focus.z) * weight,
           )
         : this.cameraTarget.copy(this.focus);
-    this.camera.position.copy(pulled).add(this.offset);
+    if (this.composeFollow) this.composeFollow(this.camera, pulled, this.radius * this.driveScale, this.zoomRatio);
+    else this.camera.position.copy(pulled).add(this.offset);
+    if (this.playLens && !this.spot && !this.inspectionPose) {
+      this.camera.position.copy(this.playLens.position);
+      pulled.copy(this.playLens.target);
+    }
     this.camera.lookAt(pulled);
     this.blend += Math.sign(this.blendTarget - this.blend) * Math.min(Math.abs(this.blendTarget - this.blend), seconds);
     if (this.blend > 0) {
       const t = this.blend * this.blend * (3 - 2 * this.blend);
-      this.cameraTarget.lerp(this.target, t);
-      this.camera.position.lerp(this.cinematicCamera.position, t);
-      this.camera.quaternion.slerp(this.cinematicCamera.quaternion, t);
+      if (this.hasDisplayPose) {
+        this.cameraTarget.lerp(this.displayTarget, t);
+        this.camera.position.lerp(this.displayPosition, t);
+        this.camera.lookAt(this.cameraTarget);
+      } else {
+        this.cameraTarget.lerp(this.target, t);
+        this.camera.position.lerp(this.cinematicCamera.position, t);
+        this.camera.quaternion.slerp(this.cinematicCamera.quaternion, t);
+      }
     }
     // Sim pose: the same rig without pull (and, below, without shake and roll).
     const sim = this.simCamera;

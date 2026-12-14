@@ -41,8 +41,10 @@ export function fromDistricts(world: DistrictWorld | null): AcousticMap {
           min: { x: b.aabb.min[0] + d.origin[0], z: b.aabb.min[2] + d.origin[1] },
           max: { x: b.aabb.max[0] + d.origin[0], z: b.aabb.max[2] + d.origin[1] },
         });
-      for (const z of d.layout.acousticZones)
-        map.zones.push({ preset: z.preset in reverbPresets ? (z.preset as ReverbPreset) : 'street', polygon: polygon(z.polygon) });
+      for (const z of d.layout.acousticZones) {
+        const preset = z.preset === 'interior' ? 'interior-large' : z.preset;
+        map.zones.push({ preset: Object.hasOwn(reverbPresets, preset) ? (preset as ReverbPreset) : 'street', polygon: polygon(z.polygon) });
+      }
       for (const s of d.layout.surfaces) map.surfaces.push({ surface: s.surface, polygon: polygon(s.polygon) });
     }
   return map;
@@ -57,7 +59,11 @@ export function contains(p: SoundPosition, polygon: readonly [number, number][])
   return inside;
 }
 export function surfaceAt(map: AcousticMap, p: SoundPosition): Surface {
-  for (const s of map.surfaces) if (contains(p, s.polygon)) return s.surface;
+  // Layouts paint the base terrain first, then roads, paths and other overlays.
+  for (let i = map.surfaces.length - 1; i >= 0; i--) {
+    const s = map.surfaces[i];
+    if (contains(p, s.polygon)) return s.surface;
+  }
   return 'asphalt';
 }
 export function zoneAt(map: AcousticMap, p: SoundPosition): ReverbPreset {

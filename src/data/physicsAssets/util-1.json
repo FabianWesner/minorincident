@@ -10,7 +10,7 @@
     "flammable": false,
     "sounds": "prop.metal-light",
     "boxes": [{ "min": [-0.1599999998882413, -2.384185793236071e-9, -0.065], "max": [0.1500000001117587, 0.1299999976158142, 0.065] }],
-    "source": "public/assets/models/util.flashlight.glb",
+    "source": "assets/collision/util.flashlight.glb",
     "hash": "6e1fda3285b4e4c0fbef2b369baff6f7289cc7b45982aebf68222d1bc53990a9"
   },
   "util.radio": {
@@ -26,7 +26,7 @@
     "boxes": [
       { "min": [-0.12999999523162842, 0, -0.1745000034570694], "max": [0.1274999976158142, 0.7900000214576721, 0.14499999582767487] }
     ],
-    "source": "public/assets/models/util.radio.glb",
+    "source": "assets/collision/util.radio.glb",
     "hash": "b6788b4697fbfe202c8256b92343076c567412d30f65615b3de3bb2f51d9a97b"
   }
 }

@@ -1,5 +1,10 @@
 /* Adapted from Bruno folio-2025 menu/modals/controls styles: hidden panels and focus. */
-:root{--text-scale:1;--ui-ink:#fff4df;--ui-dark:#182333;--ui-warm:#f8bf70}
+:root{--text-scale:1;--ui-ink:#fff4df;--ui-dark:#182333;--ui-warm:#f8bf70;
+  --pine: #12363e;
+  --lake: #195359;
+  --paper: #fff3d4;
+  --honey: #ffc971;
+  --lift: 0 3px 0 #1524336b, 0 6px 16px #28162624}
 .full-ui *{box-sizing:border-box}
 .full-ui [hidden]{display:none!important}
 .full-ui:not(.debug-ui) [data-input-hint],.full-ui [data-audio-pause]{display:none!important}
@@ -62,17 +67,22 @@ body.full-ui:not([data-ui-screen=game]) [data-touch-controls],body.full-ui:not([
 .hud-bar-fill{height:100%;background:linear-gradient(#ef6670,#d9363e);width:100%;border-radius:4px}
 .hud-bar-label{position:absolute;inset:0;text-align:center;line-height:20px;font-size:calc(11px * var(--text-scale));text-shadow:0 1px 2px #111}
 .hud-companion{position:absolute;top:130px;left:24px;display:flex;align-items:center;gap:8px;padding:6px 12px}
-.hud-companion .hud-portrait{width:42px;height:42px;font-size:26px;background:#355465}
-.hud-map{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));width:168px;height:168px;border-radius:50%;background:repeating-linear-gradient(45deg,#3e455780 0 18px,#50506580 18px 36px),#293447;border:3px solid #fff0d4;box-shadow:0 4px 0 #10182488}
+.hud-companion .hud-portrait{width:42px;height:42px;font-size:26px;background:#355465;
+  background-image: url('./portrait-dog.webp');
+  background-color: #87ddce}
+.hud-map{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));width:168px;height:168px;border-radius:50%;
+  background: var(--pine);
+  border: 3px solid var(--paper);
+  box-shadow: 0 0 0 3px var(--pine), var(--lift)}
 .minimap-arena-boundary{position:absolute;z-index:1;box-sizing:border-box;transform:translate(-50%,-50%);border:2px solid #f4d88a;border-radius:4px;background:#f4d88a18;pointer-events:none}
-.hud-map-n{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#182333;border:2px solid #fff0d4;border-radius:6px;padding:0 4px}
+.hud-map-n{position:absolute;top:-10px;left:50%;transform:translateX(-50%); background: var(--pine);border:2px solid #fff0d4; border-radius:50%;padding:0 4px; border-color:var(--paper)}
 .hud-pin{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border:1px solid #182333;border-radius:50%;background:#ee4350}
 .hud-pin-threat[data-mega="true"]{width:16px;height:16px;background:#ff1428;border:2px solid #fff0d4;box-shadow:0 0 0 3px #ff142888,0 0 12px #ff1428;animation:mega-dot-pulse .8s ease-in-out infinite alternate;z-index:4}
 @keyframes mega-dot-pulse{to{box-shadow:0 0 0 8px #ff142833,0 0 18px #ff1428;transform:translate(-50%,-50%) scale(.82)}}
 @media(prefers-reduced-motion:reduce){.hud-pin-threat[data-mega="true"]{animation:none}}
-.hud-pin-player{background:#ffcc66;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);width:18px;height:20px;border:0}
-.hud-pin-objective{background:#ffcf77;border:2px solid #fff0d4;width:14px;height:14px}
-.hud-pin-home{color:#7ce088;background:transparent;border:0;font-size:23px;width:24px;height:24px}
+.hud-pin-player{ background: #fff2a1;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);width:18px;height:20px;border:0}
+.hud-pin-objective{background:#ffcf77;border:2px solid #fff0d4;width:14px;height:14px; box-shadow:0 0 0 2px var(--pine),0 0 8px #ffc753}
+.hud-pin-home{color:#7ce088;background:transparent;border:0;font-size:23px;width:24px;height:24px; text-shadow: 0 1px 3px #000}
 /* E23: the heard sign of life (a short-lived ping at the map edge in its direction) */
 .hud-pin-cue{color:#ffd9a0;background:#3a2a18cc;border:2px solid #ffd9a0;width:20px;height:20px;font-size:12px;line-height:16px;text-align:center;animation:cue-ping 1.2s ease-in-out infinite}
 @keyframes cue-ping{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.3)}}
@@ -133,7 +143,9 @@ body.full-ui:not([data-ui-screen=game]) [data-touch-controls],body.full-ui:not([
 .touch-ui .hud-bars{gap:3px}
 .touch-ui .hud-bar{height:18px;border-width:1px;border-radius:5px}
 .touch-ui .hud-bar-label{line-height:16px;font-size:calc(9px * var(--text-scale))}
-.touch-ui .hud-corgi-badge{display:grid;place-items:center;position:absolute;left:29px;bottom:0;width:22px;height:22px;font-size:15px;border:1px solid #f8bf70;border-radius:50%;background:#182333}
+.touch-ui .hud-corgi-badge{display:grid;place-items:center;position:absolute;left:29px;bottom:0;width:22px;height:22px;
+  font-size: 0;border:1px solid #f8bf70;border-radius:50%;
+  background: #87ddce url('./portrait-dog.webp') center / cover}
 .touch-ui .hud-corgi-badge[data-state=following]{border-color:#64dccc}
 .touch-ui .hud-map{top:var(--hud-top);right:var(--hud-right);width:var(--hud-map-size);height:var(--hud-map-size);border-width:2px;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 .touch-ui .hud-map-n{top:0;font-size:10px}
@@ -180,12 +192,17 @@ body.full-ui:not([data-ui-screen=game]) [data-touch-controls],body.full-ui:not([
 /* Gameplay uses pause > Settings; development panels require ?debug. */
 body:not(.debug-ui) [data-input-hint]{display:none!important}
 [data-touch-action] img[hidden]{display:none!important}
-.hud-vitals .hud-portrait,.hud-companion .hud-portrait{background-size:cover;background-position:center;background-repeat:no-repeat}
-.hud-vitals .hud-portrait{background-size:128%;background-position:50% 45%;background-color:#f6dcb8;filter:brightness(1.12) contrast(1.06) saturate(1.05);box-shadow:0 0 0 2px #182333,0 0 8px #ffd9a066}
+.hud-vitals .hud-portrait,.hud-companion .hud-portrait{
+  background-size: 105%;
+  background-position: center top;background-repeat:no-repeat;
+  box-shadow: 0 1px 0 2px var(--pine);
+  filter: none;
+  border-color: var(--paper)}
+:is(.hud-vitals,.hud-survivor-card) .hud-portrait{background-image:url('./portrait-f.webp');background-color:#ffce75}
 /* Active weapon: one small icon beside the health bar; the ring is the cooldown/reload progress. */
 .hud-weapon{box-sizing:border-box;position:relative;width:48px;height:48px;border-radius:50%;background:conic-gradient(#ffcd79 calc(var(--progress,1) * 360deg),#4a5568 0);padding:3px;pointer-events:auto;cursor:pointer;display:grid;place-items:center}
 .hud-weapon[data-state=ready]{background:#64dccc}.hud-weapon[data-state=empty]{background:#4a5568}
-.hud-weapon-icon{width:100%;height:100%;border-radius:50%;background:#232d40;padding:5px;box-sizing:border-box;object-fit:contain}
+.hud-weapon-icon{width:100%;height:100%;border-radius:50%;background:#232d40;padding:5px;box-sizing:border-box;object-fit:contain; background-color: var(--pine)}
 .hud-weapon-hint{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(max(20px,env(safe-area-inset-top)) + 76px);right:auto;box-sizing:border-box;width:min(360px,calc(100vw - 24px));max-height:30vh;overflow:auto;margin:0;padding:4px 8px;border-radius:8px;background:#182333f2;border:1px solid #b7a38a;font-size:calc(12px * var(--text-scale));line-height:1.3;white-space:normal;pointer-events:none;text-transform:capitalize}
 @media(max-width:600px){.hud-weapon-hint{width:min(220px,55vw)}}
 .hud-weapon[hidden],.hud-weapon-hint[hidden]{display:none}
@@ -352,8 +369,12 @@ body.debug-tools::before{content:"";position:fixed;inset:0 0 auto;height:var(--d
 /* Keep radar, weather and objective in document flow so badges never cover either neighbour. */
 .hud-navigation{position:absolute;top:max(20px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));width:168px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .hud-navigation .hud-map{position:relative;inset:auto;flex-shrink:0;margin:0}
-.hud-weather{display:block;box-sizing:border-box;max-width:100%;padding:4px 8px;border-radius:6px;color:white;background:#182333;text-align:center;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
-.hud-navigation .hud-tracker{position:relative;inset:auto;align-self:flex-end;box-sizing:border-box;width:max-content;max-width:min(300px,calc(100vw - 24px));margin:0}
+.hud-weather{display:block;box-sizing:border-box;max-width:100%; padding:4px 11px; border-radius:20px;color:white;background:#182333;text-align:center; font-size:12px;line-height:1.3;overflow-wrap:anywhere; border:0}
+.hud-navigation .hud-tracker{position:relative;inset:auto;align-self:flex-end;box-sizing:border-box;width:max-content;max-width:min(300px,calc(100vw - 24px));margin:0;
+  border-left:5px solid var(--honey);
+  padding:9px 13px;
+  text-shadow:none;
+  text-wrap:pretty}
 @media(max-width:600px){.hud-navigation{top:12px;right:12px;width:116px}}
 @media(max-height:500px) and (min-width:601px){.hud-navigation{top:12px;right:12px;width:100px}}
 .touch-ui .hud-navigation{top:var(--hud-top);right:var(--hud-right);width:var(--hud-map-size);gap:6px}
@@ -370,14 +391,14 @@ body.debug-tools .hud-navigation{margin-top:var(--debug-row)}
   .touch-ui .hud-navigation .hud-tracker{width:min(260px,calc(100vw - var(--hud-left) - var(--hud-right) - 68px))}
 }
 /* DOM icons and opaque key badges keep the shortcuts readable at every render tier/zoom. */
-.hud-weapon-rack{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));max-width:calc(100vw - 56px);display:flex;flex-wrap:wrap;gap:4px;padding:6px}
-.hud-weapon-choice{pointer-events:auto;cursor:pointer;font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;position:relative;display:grid;place-items:center;box-sizing:border-box;width:32px;height:36px;padding:2px 2px 9px;border:1px solid #8b8175;border-radius:5px;background:#111b29}
+.hud-weapon-rack{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));max-width:calc(100vw - 56px);display:flex;flex-wrap:wrap;gap:4px;padding:6px; border-radius: 16px}
+.hud-weapon-choice{pointer-events:auto;cursor:pointer;font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;position:relative;display:grid;place-items:center;box-sizing:border-box;width:32px;height:36px;padding:2px 2px 9px;border:1px solid #8b8175; border-radius: 9px; background: #112d38}
 .hud-weapon-choice:hover:not(:disabled){border-color:#ffe0a0;background:#2a3a52}
 .hud-weapon-choice:active:not(:disabled){transform:translateY(1px);background:#495040}
 .hud-weapon-choice:disabled{cursor:default}
 .hud-weapon-choice[aria-disabled=true]{cursor:default;opacity:.55}
 .hud-weapon-choice img{pointer-events:none;width:24px;height:24px;object-fit:contain}
-.hud-weapon-choice[data-selected=true]{border-color:#ffe0a0;background:#495040;box-shadow:0 0 0 1px #ffe0a0}
+.hud-weapon-choice[data-selected=true]{ border-color: var(--honey); background: #26636a;box-shadow:0 0 0 1px #ffe0a0}
 .hud-weapon-key{position:absolute;right:0;bottom:0;min-width:13px;border-radius:3px;background:#0b111c;color:#fff3da;text-align:center;font:700 12px/14px system-ui,sans-serif}
 .hud-weapon-choice[data-empty=true]::after{content:'!';position:absolute;left:1px;top:0;color:#ffbc84;font:700 13px/14px system-ui,sans-serif}
 .hud-weapon-choice[data-hole=true]{opacity:.28;filter:grayscale(1);border-style:dashed;cursor:default}
@@ -394,3 +415,73 @@ body.debug-tools .hud-navigation{margin-top:var(--debug-row)}
 
 body:not(.full-ui) > #game > .hud-tracker{position:fixed;left:24px;right:auto;top:104px;z-index:22;max-width:min(340px,calc(100vw - 165px));padding:6px 10px;color:#fff4df;font:600 14px/1.3 system-ui,sans-serif;background:#18233370;border:1px solid #5d697b;border-left:3px solid #f4bd66;border-radius:8px;box-shadow:none;text-shadow:0 1px 3px #101824}
 @media(max-width:600px){body:not(.full-ui) > #game > .hud-tracker{top:106px;left:12px;max-width:calc(100vw - 132px);padding:5px 8px;font-size:12px}}
+/* Painted enamel, brass and cream stock. Keep all existing hit targets,
+   text scaling, touch layouts, status conditions and accessibility controls. */
+:is(.hud-panel,.onboarding,.mission-toast,.hud-weather,.mission-subtitle) {
+  background: linear-gradient(112deg, #123f45f5, #112c39f5);
+  color: #fff6e2;
+  border: 1.5px solid #ffebbfdb;
+  box-shadow: var(--lift);
+  border-radius: 12px;
+}
+:is(.hud-vitals,.hud-survivor-card) .hud-portrait[data-variant=male] { background-image: url('./portrait-m.webp'); }
+.hud-vitals .hud-bar {
+  border-radius: 24px;
+  border-color: #081e2b;
+  background: #482e3e;
+}
+.hud-health .hud-bar-fill {
+  background: linear-gradient(#ff9669 0%, #fb6552 24%, #e7413a 75%, #c23538);
+  border-radius: inherit;
+}
+.hud-atlas { position:absolute; inset:0; border-radius:50%; overflow:hidden; pointer-events:none; }
+.hud-atlas canvas { position:absolute; top:50%; left:50%; }
+.hud-atlas::after {
+  content: '';
+  position:absolute; inset:0;
+  background:radial-gradient(circle,#19273424 35%,#10293973 71%);
+  border-radius:50%;
+  box-shadow:inset 0 0 0 2px #122b35a6,inset 0 0 16px #02222a9e;
+}
+/* Mail at the curb. Keep the same text, actions, focus and scroll behavior. */
+@media(min-width:740px) and (min-height:540px) {
+  body:not(.touch-ui) .hud-vitals {border-radius:46px 28px 28px 46px; gap:10px; padding:6px 10px 6px 6px;}
+  body:not(.touch-ui) .hud-bars::before {
+    content:'COURIER'; font:900 11px/1 system-ui,sans-serif; letter-spacing:0.15em; color:var(--honey); margin-left:6px;
+  }
+  body:not(.touch-ui) .hud-companion {top:120px; border-radius:30px; padding:4px 16px 4px 4px; font-size:14px;}
+  .full-ui:not(.touch-ui) .onboarding {top:188px; border:0; border-left:4px solid #8ce2ce; border-radius:7px; padding:9px 13px;}
+  .full-ui:not(.touch-ui) .mission-subtitle {
+    width:max-content;max-width:min(660px,70vw);padding:12px 24px;
+    bottom:max(6vh,42px);line-height:1.42;text-wrap:balance;
+    font-size:calc(17px * var(--text-scale));
+    border-color:#ffebbf99;
+    border-radius:16px;
+  }
+}
+.interaction-prompt {
+  color:var(--paper); background:linear-gradient(112deg,#123f45f5,#112c39f5);
+  border-color:var(--paper); box-shadow:var(--lift);
+}
+.interaction-prompt strong { color:var(--honey); }
+.bike-prompt {
+  width:max-content; padding:8px 14px; text-align:center;
+  border-width:1.5px; border-radius:15px;
+}
+.bike-prompt strong { font-weight:850; letter-spacing:0.01em; }
+.bike-prompt span { margin-top:2px; }
+/* The touch control samples availability at the start of the tick. */
+.touch-ui:has([data-touch-action=interact]:disabled) .bike-prompt { visibility:hidden; }
+.hud-vehicle-hint {position:absolute;left:50%;bottom:118px;transform:translateX(-50%);padding:7px 14px;font:700 15px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap;
+  color:var(--paper);
+  background:linear-gradient(112deg,#123f45f5,#112c39f5);
+  box-shadow:var(--lift);
+  border:1.5px solid #ffebbfdb;
+  border-radius:24px;
+}
+.hud-vehicle-hint::before {
+  content:''; display:inline-block; width:15px; height:14px; margin-right:8px;
+  background:var(--honey); vertical-align:-2px;
+  clip-path:polygon(0 60%,40% 20%,40% 49%,80% 49%,80% 0,100% 0,100% 70%,40% 70%,40% 100%);
+}
+.interaction-prompt[data-hint="locked"] { border-color:var(--honey); }

@@ -1,69 +1,77 @@
 {
   "id": "prop.zoo-climbing-frame",
   "errors": [],
-  "triangles": 508,
+  "triangles": 1060,
   "materials": 4,
   "drawCalls": 4,
   "animatedDrawCalls": 0,
-  "fileKB": 34.65625,
+  "fileKB": 73.28515625,
   "dimensions": [
-    3.9200000762939453,
-    3.509999990463257,
-    2.5199999809265137
+    4.214000225067139,
+    3.566490888595581,
+    2.4700000286102295
   ],
-  "hash": "fde8bd4f25bf02653f83e6db8c5c7c13ce1eb862e555396cff81a072570ccfd0",
+  "hash": "ab1e0649fb700f5337776d08994546396837dfb1bb279e40f588d412f94eb31a",
   "runtime": {
     "id": "prop.zoo-climbing-frame",
     "errors": [],
-    "triangles": 508,
+    "triangles": 1060,
     "materials": 4,
     "drawCalls": 4,
     "animatedDrawCalls": 0,
-    "fileKB": 8.375,
+    "fileKB": 19.7109375,
     "dimensions": [
-      3.9200000762939453,
-      3.5100192949755655,
-      2.5199402327663707
+      4.214000225067139,
+      3.56647402086129,
+      2.4699877414056663
     ],
-    "hash": "d2c74daaf4f9cbf13d695b1fa35d80384b24d4988fef8e5ff15e80cdba90b189"
+    "hash": "c563eaf8296ebb75f184f4e1cf38712924c4596cf03d74f86cdac2a379867131"
   },
   "nodes": [
     {
+      "name": "body_pal_backpackTealDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_khakiLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "name": "front",
       "pivot": [
-        2.049999952316284,
-        1.7000000476837158,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_canvasTan",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_khakiLight",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_uiDark",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "root_pal_woodWarm",
-      "pivot": [
-        0,
+        2.1070001125335693,
         0,
         0
       ]

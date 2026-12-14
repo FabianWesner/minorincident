@@ -1,3 +1,7 @@
+import { precinctPools } from './precinctFront';
+import { waiting } from './commandPost';
+import { footprint, type LightField } from '../../../render/LightField';
+import { coachSeat } from '../../../data/vehicles';
 import {
   BoxGeometry,
   Color,
@@ -17,7 +21,11 @@ import type { Materials } from '../../../render/Materials';
 import { AssetRegistry } from '../../../render/assets/registry';
 import { VehicleOccupant } from '../../../render/characters/VehicleOccupant';
 
-type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number };
+type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number; yaw?: number };
+
+const up = new Vector3(0, 1, 0);
+// Lens centres, housing clearance and face size in the patrol models' local frame.
+const lightBar = { x: 0.2, offset: 0.443, sedanY: 1.789, wagonY: 2.227, sx: 0.314, sy: 0.162, sz: 0.636 };
 /** A faded three-piece turn arrow, worn through in two cracks, lying flat. */
 function turnLaneGeometry(): ShapeGeometry {
   const piece = (points: [number, number][]) => {
@@ -59,9 +67,10 @@ function turnLaneGeometry(): ShapeGeometry {
  * the squad. Same pattern as L2Props.
  */
 export class L3Props extends Group {
+  private readonly spill = [[], []] as ReturnType<typeof footprint>[][];
+  private static readonly pulseTicks = 15;
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly red = new MeshBasicNodeMaterial({ color: '#ff2a1a' });
-  private readonly blue = new MeshBasicNodeMaterial({ color: '#2f6bff' });
   private readonly detourGeometry: ShapeGeometry;
   private readonly m4 = new Matrix4();
   private readonly at = new Vector3();
@@ -71,9 +80,11 @@ export class L3Props extends Group {
   private readonly gates: InstancedMesh[] = [];
   private readonly registry: AssetRegistry;
   private readonly passengers: VehicleOccupant[] = [];
+  private readonly queue: VehicleOccupant[] = [];
   constructor(
     private readonly world: SimWorld,
     private readonly materials: Materials,
+    private readonly low: boolean,
   ) {
     super();
     this.name = 'l3-props';
@@ -83,7 +94,7 @@ export class L3Props extends Group {
       mesh.count = boxes.length;
       mesh.frustumCulled = false;
       boxes.forEach((b, i) => {
-        this.m4.compose(this.at.set(b.x, b.y, b.z), this.turn.identity(), this.scaleV.set(b.sx, b.sy, b.sz));
+        this.m4.compose(this.at.set(b.x, b.y, b.z), this.turn.setFromAxisAngle(up, b.yaw ?? 0), this.scaleV.set(b.sx, b.sy, b.sz));
         mesh.setMatrixAt(i, this.m4);
       });
       mesh.instanceMatrix.needsUpdate = true;
@@ -94,16 +105,31 @@ export class L3Props extends Group {
       blue: Box[] = [];
     for (const d of l3Dressing)
       if (d.lit) {
-        const ax = Math.cos(d.yaw ?? 0),
-          az = -Math.sin(d.yaw ?? 0),
-          y = d.assetId === 'veh.police-suv' ? 2.2 : 1.75;
-        for (const [side, list] of [
-          [-1, red],
-          [1, blue],
-        ] as const)
-          list.push({ x: d.x - az * side * 0.35 + ax * 0.2, y, z: d.z + ax * side * 0.35 + az * 0.2, sx: 0.3, sy: 0.14, sz: 0.3 });
+        const yaw = d.yaw ?? 0;
+        const ax = Math.cos(yaw);
+        const az = -Math.sin(yaw);
+        const { offset, sedanY, wagonY, x, sx, sy, sz } = lightBar;
+        const y = d.assetId === 'veh.police-suv' ? wagonY : sedanY;
+        for (const [side, list] of [[-1, red], [1, blue]] as const) {
+          list.push({ x: d.x - az * side * offset + ax * x, y, z: d.z + ax * side * offset + az * x, sx, sy, sz, yaw });
+        }
       }
-    this.bars.push(instanced(this.red, red), instanced(this.blue, blue));
+    // Match the car's reveal mask when the courier is on the far side.
+    const lens = (tint: string) => materials.fromColor('patrol-lens', new Color(tint), 7.5).seeThrough();
+    this.bars.push(instanced(lens('#ff423e'), red), instanced(lens('#295fff'), blue));
+    for (const [phase, lamps] of [red, blue].entries()) {
+      // The visible lens and the light on uniforms and pavement share a phase.
+      for (const lamp of lamps)
+        this.spill[phase].push(footprint({
+          position: [lamp.x, lamp.y, lamp.z],
+          type: 'point',
+          color: phase ? 'light_siren_blue' : 'light_siren_red',
+          intensity: 29,
+          range: 6.4,
+          direction: [0,-1,0],
+          flicker: 'none',
+        }));
+    }
     // Old turn-lane paint at the open cross-links: part of the street, not navigation UI (G-08 no route
     // steering). Lit like the asphalt, faded and low contrast, and worn through in two cracks; it never glows.
     this.detourGeometry = turnLaneGeometry();
@@ -174,9 +200,9 @@ export class L3Props extends Group {
           this.add(bus);
           await Promise.all(
             [-2.4, -0.6, 1.25].flatMap((x, row) =>
-              [-0.94, 0.94].map(async (z, side) => {
+              [-coachSeat.window, coachSeat.window].map(async (z, side) => {
                 const seat = new Group();
-                seat.position.set(x, 1.65, z);
+                seat.position.set(x, coachSeat.height, z);
                 bus.add(seat);
                 const passenger = await VehicleOccupant.load(
                   this.registry,
@@ -185,33 +211,58 @@ export class L3Props extends Group {
                   this.materials,
                 );
                 bus.add(passenger);
-                passenger.pose(seat, undefined, 0.85);
+                passenger.pose(seat, undefined, coachSeat.fit);
                 this.passengers.push(passenger);
               }),
             ),
           );
         }),
     );
+    // Seated families share the same rig and material registry as the bus
+    // occupants. Keep their seat indices out of the transport diagnostics.
+    const facingStreet = -Math.PI / 2;
+    const riders = await Promise.all(Array.from({ length: waiting.seats }, (_, i) =>
+      VehicleOccupant.load(this.registry, -1 - this.passengers.length - i, models[i % models.length], this.materials, this.low),
+    ));
+    const seat = new Group();
+    this.add(seat);
+    for (const [i, rider] of riders.entries()) {
+      seat.position.set(waiting.centreX + (i - (waiting.seats - 1) / 2) * waiting.step, waiting.hipY, waiting.front + waiting.inset);
+      seat.rotation.y = facingStreet + (i % 2 ? 0.17 : -0.17);
+      this.add(rider);
+      rider.pose(seat, undefined, waiting.fit);
+      this.queue.push(rider);
+    }
+    seat.removeFromParent();
   }
   /** QA view of the static checkpoint passengers (GameView.diagnostics().levels). */
   diagnostics() {
     return { passengers: this.passengers };
   }
+  fieldLights(field?: LightField): void {
+    if (!field?.active) return;
+    for (const pool of precinctPools) field.push(pool);
+    for (const pool of this.spill[this.phase]) field.push(pool);
+  }
+  private get phase() {
+    return Math.floor(this.world.tick / L3Props.pulseTicks) % 2;
+  }
   update(): void {
-    const s = this.world.systems.missions?.state.l3,
-      tick = this.world.tick;
-    // Light bars alternate red and blue every quarter second.
-    const phase = Math.floor(tick / 15) % 2;
+    const s = this.world.systems.missions?.state.l3;
+    const phase = this.phase;
     this.bars[0].visible = phase === 0;
     this.bars[1].visible = phase === 1;
+    const nearBoarding = (this.world.entities.get(1)?.transform.x ?? 0) > waiting.centreX - 40;
+    if (nearBoarding)
+      for (const [index, rider] of this.queue.entries()) rider.speak(this.world.tick / 60, this.queue[index ^ 1]);
     for (const g of this.gates) g.visible = !!s?.gatesClosedAt;
   }
   dispose(): void {
+    for (const passenger of this.queue) passenger.dispose();
     for (const passenger of this.passengers) passenger.dispose();
     this.registry.dispose();
     this.box.dispose();
     this.red.dispose();
-    this.blue.dispose();
     this.detourGeometry.dispose();
   }
 }

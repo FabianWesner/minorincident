@@ -1,4 +1,6 @@
+import { coachSeat } from '../data/vehicles';
 import { presentationOf } from '../presentation/levelPresentation';
+import { coachTrim } from './vehicles/busTrim';
 import { PaletteMaterial } from './PaletteMaterial';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { modelLod } from './lodPolicy';
@@ -58,6 +60,8 @@ interface ActorRecord {
   copies: Map<PaletteMaterial, PaletteMaterial>;
   bounds: Box3;
   pose?: Pose;
+  mainRotor?: Object3D;
+  tailRotor?: Object3D;
   wheels: { node: Object3D; radius: number; spin: number; steer: number; front: boolean }[];
 }
 /** Widen the authored 4.3 m crossing for the lanes. Translate the outer
@@ -114,7 +118,7 @@ export class EntityAssets extends Group {
   private readonly pending = new EntityCache<Promise<void>>(this.epoch);
   /** Coach passengers; the asset is the owner key, so a reused id with another look rebuilds its copy. */
   private readonly passengers = new OccupantStore(this.epoch, (actorId, asset) =>
-    VehicleOccupant.load(this.registry, actorId, asset, this.shading!),
+    VehicleOccupant.load(this.registry, actorId, asset, this.shading!, this.low),
   );
   /** QA negative captures replace the passenger placement for one audit; production keeps null. */
   private passengerPlacement: (() => void) | null = null;
@@ -140,6 +144,7 @@ export class EntityAssets extends Group {
     private readonly world: SimWorld,
     private readonly low = false,
     private readonly shading?: Materials,
+    private readonly modelAssets?: Readonly<Record<string, string>>,
   ) {
     super();
     this.registry = new AssetRegistry(event => this.logs.push(event), { materials: shading });
@@ -154,27 +159,34 @@ export class EntityAssets extends Group {
     this.update();
   }
   private async actorModel(id: string, lod: AssetQuality): Promise<Group> {
-    const def = this.registry.definition(id),
+    const asset = this.modelAssets?.[id] ?? id;
+    const def = this.registry.definition(asset),
       canonical = (lod === 'lod1' || lod === 'lod2') && !def.lods?.[lod] ? 'lod0' : lod;
-    const key = `${id}:${canonical}`;
+    const key = `${asset}:${canonical}`;
     if (!this.prototypes.has(key))
       this.prototypes.set(
         key,
-        this.registry.loadAsset(id, canonical).then(source => {
+        this.registry.loadAsset(asset, canonical).then(source => {
           if (this.disposed) return source as Group;
           // Authored mission actors currently move as rigid objects; preserve their
           // production swatches with two draws instead of one draw per Blender part.
           // The helicopter keeps its rotor nodes (spun every frame, update); its <= 8 draws are cheap enough unmerged.
           // Reuse the hinge batching path: one palette batch per wheel, plus the rigid body/glow.
-          const wheelNames = assetView(id)?.hingedWheels
+          const wheelNames = assetView(asset)?.hingedWheels
             ? ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].filter(name => source.getObjectByName(name))
             : [];
           source.userData.splitDoors = wheelNames;
           const radii = new Map(
             wheelNames.map(name => [name, new Box3().setFromObject(source.getObjectByName(name)!).getSize(new Vector3()).y / 2]),
           );
-          const model = assetView(id)?.unbatched ? (source as Group) : staticBatch(source, true, this.shading, false, this.materialGraphs);
+          const model = assetView(asset)?.unbatched
+            ? (source as Group)
+            : staticBatch(source, true, this.shading, false, this.materialGraphs);
           model.userData = { ...source.userData };
+          if (this.shading && assetView(asset)?.coachRoster && canonical !== 'lod2') {
+            const material = this.shading.fromVertexColors('motor pool').frozenCopy();
+            model.add(new Mesh(coachTrim(canonical === 'lod1').geometry(), material));
+          }
           model.traverse(node => {
             const name = node.userData.door as string | undefined;
             if (name && radii.has(name)) {
@@ -336,7 +348,18 @@ export class EntityAssets extends Group {
             // The view's materials set retains ownership until level disposal.
             const copies = previous?.copies ?? this.preparedVehicleCopies.get(id) ?? new Map<PaletteMaterial, PaletteMaterial>();
             const reveal = /^(npc|char)\./.test(id) ? [] : this.revealModel(model, copies);
-            const record = { model, lod, reveal, copies, bounds: new Box3().setFromObject(model), pose: previous?.pose, wheels };
+            // Resolve the moving parts once per LOD, before the full passenger rigs are attached.
+            const record = {
+              model,
+              lod,
+              reveal,
+              copies,
+              bounds: new Box3().setFromObject(model),
+              pose: previous?.pose,
+              wheels,
+              mainRotor: model.getObjectByName('mainRotor'),
+              tailRotor: model.getObjectByName('tailRotor'),
+            };
             this.records.set(entity.id, record);
             if (id.startsWith('veh.')) {
               let variants = this.vehicleVariants.get(entity.id);
@@ -409,15 +432,18 @@ export class EntityAssets extends Group {
           centre = Math.floor((rows - 1) / 2);
         const seatRow = centre + (row % 2 ? Math.ceil(row / 2) : -Math.ceil(row / 2));
         const x = -4.25 + (seatRow + 0.5) * (7.37 / rows),
-          z = [0.94, -0.94, 0.48, -0.48][index % 4];
+          z = [coachSeat.window, -coachSeat.window, coachSeat.aisle, -coachSeat.aisle][index % 4];
         const changed = copy.parent !== record.model || seat.position.x !== x || seat.position.z !== z;
-        seat.position.set(x, 1.64, z);
+        seat.position.set(x, coachSeat.height, z);
         if (seat.parent !== record.model) record.model.add(seat);
         if (copy.parent !== record.model) record.model.add(copy);
-        if (changed) copy.pose(seat, undefined, 0.85);
+        if (changed) copy.pose(seat, undefined, coachSeat.fit);
         copy.visible = true;
       }
     }
+    // Invisible descendants still participate in three.js matrix propagation.
+    // Keep disembarked passengers in the store, off the live scene graph.
+    for (const copy of this.passengers.values()) if (!copy.visible && copy.parent) copy.removeFromParent();
   }
   /** Capture scripted actors after each fixed tick, alongside the camera history. */
   advance(): void {
@@ -554,10 +580,8 @@ export class EntityAssets extends Group {
         wheel.node.rotation.z = wheel.spin - distance / wheel.radius;
         wheel.node.rotation.y = wheel.steer + (wheel.front ? pose.steer : 0);
       }
-      const main = model.getObjectByName('mainRotor'),
-        tail = model.getObjectByName('tailRotor');
-      if (main) main.rotation.y = this.world.tick * 0.62;
-      if (tail) tail.rotation.z = this.world.tick * 0.83;
+      if (rec.mainRotor) rec.mainRotor.rotation.y = this.world.tick * 0.62;
+      if (rec.tailRotor) rec.tailRotor.rotation.z = this.world.tick * 0.83;
       model.rotation.z = entity.health.current > 0 ? 0 : Math.PI / 2;
     }
     const player = this.world.entities.get(1);
@@ -593,6 +617,9 @@ export class EntityAssets extends Group {
       record = id === undefined ? undefined : this.records.get(id);
     if (!record) return false;
     out.setFromObject(record.model);
+    // The coach bounds reach a metre below the tyres, even when empty.
+    // Stop the silhouette cut at the drawn chassis datum so the road stays solid.
+    if (assetView(record.model.userData.assetId)?.coachRoster) out.min.y = Math.max(out.min.y, record.model.matrixWorld.elements[13]);
     return !out.isEmpty();
   }
   getState() {

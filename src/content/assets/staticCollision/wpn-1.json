@@ -1,6 +1,6 @@
 {
   "wpn.minigun-mounted": {
-    "source": "public/assets/models/wpn.minigun-mounted.glb",
+    "source": "assets/collision/wpn.minigun-mounted.glb",
     "hash": "07069fa2eff122f49a3222c9f1dd29a2408f93fd70f81329f0a8ade2f1f46e2b",
     "boxes": [
       { "min": [0.0018, 0.18, 0.7659], "max": [0.6657, 0.279, 1.2884] },

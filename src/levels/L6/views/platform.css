@@ -1,0 +1,36 @@
+.platform-reticle {
+  position: fixed;
+  pointer-events: none;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  transform: translate(-50%, -50%);
+  color: #fff3cc;
+  background: currentColor;
+  border-radius: 50%;
+  filter: drop-shadow(0 1px 2px #131819) drop-shadow(0 0 1px #131819);
+}
+
+.platform-reticle::before,
+.platform-reticle::after {
+  content: '';
+  position: absolute;
+  inset: -1px -12px;
+  background: linear-gradient(currentColor, currentColor) no-repeat center / 100% 2px;
+  mask: linear-gradient(90deg, black 0 25%, transparent 25% 75%, black 75%);
+}
+
+.platform-reticle::after {
+  transform: rotate(90deg);
+}
+
+#game:has(.platform-reticle:not([hidden])) canvas {
+  cursor: none;
+}
+
+/* The touch radar is narrower than its single-word location label. */
+body.touch-ui:has(.platform-reticle:not([hidden])) .hud-weather {
+  align-self: flex-end;
+  min-width: max-content;
+}

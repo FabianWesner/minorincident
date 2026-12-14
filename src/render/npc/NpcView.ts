@@ -1,5 +1,6 @@
 import type { QualityTier } from '../../core/Quality';
 import { livingStencil } from '../characters/figureStencil';
+import { listen, type Noise } from '../characters/motion/startle';
 import { useCourierDepth } from '../characters/courierDepth';
 import { PaletteMaterial } from '../PaletteMaterial';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -19,7 +20,6 @@ import {
   type Object3D,
   type Material,
 } from 'three/webgpu';
-import { batchRigidParts } from '../characters/batchRigidParts';
 import { AssetRegistry } from '../assets/registry';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -29,7 +29,9 @@ import { createCivilianPlaceholder, createCorgiPlaceholder } from './placeholder
 import { restoreStanding } from './prepareCivilianGeometry';
 import { CivilianCrowd } from './CivilianCrowd';
 import { QuadrupedAnimator } from '../characters/QuadrupedAnimator';
-import { CorgiTongue, markCorgiTongue } from '../characters/CorgiTongue';
+import { passengerModel } from '../characters/passengers';
+import { ears } from './earMotion';
+import { CorgiTongue } from '../characters/CorgiTongue';
 import { MotionPresentation } from '../characters/MotionPresentation';
 import { MotionPhase } from '../characters/MotionPhase';
 import { viewConfigOf } from '../../presentation/levelPresentation';
@@ -59,10 +61,22 @@ export class NpcView extends Group {
   private stagedPoses: ReadonlyMap<number, import('../../sim/world/types').Transform> = new Map();
   /** Seconds of inactivity before the companion settles. */
   private companionSitDelayS = 4;
+  greeting?: import('../characters/motion/briefingPose').Greeting;
+  noise?: Noise;
+  parcel?: import('../characters/motion/handoff').DeliveryLook;
   setCompanionRestDelay(seconds: number): void {
     this.companionSitDelayS = seconds;
   }
   sidecarSeat?: (out: Vector3) => boolean;
+  street?: import('../GroundField').StreetHeight;
+  companionHead(out: Vector3): boolean {
+    for (const [id, hero] of this.heroes) {
+      if (!hero.root.visible || !hero.head || !this.world.entities.get(id)?.companion) continue;
+      hero.head.localToWorld(out.set(0.152, 0.116, 0));
+      return true;
+    }
+    return false;
+  }
   private readonly civilians: CivilianCrowd;
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** Owner key: the drawn model, so an id that now belongs to another look rebuilds its figure. */
@@ -92,7 +106,7 @@ export class NpcView extends Group {
     accessories?: CrowdAccessories,
     warmCrowd?: (batch: Group) => Promise<void>,
     crowdRegistry?: AssetRegistry,
-    quality: QualityTier = 'high',
+    private quality: QualityTier = 'high',
   ) {
     super();
     this.registry = new AssetRegistry(() => {}, { materials: materials });
@@ -119,6 +133,7 @@ export class NpcView extends Group {
     });
   }
   setQuality(tier: 'high' | 'low'): void {
+    this.quality = tier;
     this.civilians.setQuality(tier);
   }
   /** Supply held props for actors whose story staging overrides their ordinary routine. */
@@ -190,7 +205,8 @@ export class NpcView extends Group {
   }
   async init(camera?: import('three').Camera): Promise<void> {
     await this.civilians.init(camera);
-    const loaded = await this.registry.loadAsset('char.corgi', 'lod1');
+    const coatId = viewConfigOf(this.world).actors.companionModel;
+    const loaded = await this.registry.loadSkin(coatId, this.quality === 'low' ? 'lod1' : 'lod0');
     this.dog = loaded.userData.placeholder ? createCorgiPlaceholder() : (loaded as Group);
     this.dogSource = loaded.userData.placeholder ? 'placeholder' : 'glb';
     if (loaded.userData.placeholder) this.placeholders.push(this.dog);
@@ -202,76 +218,34 @@ export class NpcView extends Group {
     const humanModels = new Set(viewConfigOf(this.world).actors.initialEscortModels);
     if ([...this.world.entities.iterate()].some(e => e.escort && !e.escort.child)) humanModels.add('npc.civilian-man-a');
     await Promise.all([...humanModels].map(model => this.loadHuman(model)));
-    this.child = (await this.registry.loadAsset('npc.brother', 'lod1')) as Group;
+    this.child = (await (passengerModel(this.registry, this.materials, 'npc.brother', this.quality === 'low') ??
+      this.registry.loadAsset('npc.brother', 'lod1'))) as Group;
     fitCivilianHeight(this.child, 'npc.brother');
     this.child.traverse(node => {
       if (node instanceof Mesh) node.castShadow = node.receiveShadow = true;
     });
-    markCorgiTongue(this.dog);
-    this.dog.traverse(node => {
-      if (!(node instanceof Mesh)) return;
-      const remap = (old: Material) => {
-        if (this.dog.userData.assetTextureMode === 'baseColor' && (old as import('three').MeshStandardMaterial).map) {
-          const material = old as import('../PaletteMaterial').PaletteMaterial;
-          material.movingFigure.value = 1;
-          livingStencil(material);
-          const fill = viewConfigOf(this.world).actors.companionFill;
-          if (fill !== undefined) {
-            material.figureFill.value = fill;
-            material.figureRim.value = 0.5;
-            material.companion.value = 1;
-          }
-          return material;
-        }
-        const color = (old as import('three').MeshBasicMaterial).color ?? new Color('#e5d9b9');
-        const material = this.materials.fromColor(`npc:${old.name}:${old.side}`, old.name === 'emi_eyes' ? new Color('#302539') : color);
-        material.movingFigure.value = 1;
-        livingStencil(material);
-        material.side = old.side;
-        material.userData.sharedPalette = true;
-        return material;
-      };
-      const old = node.material;
-      node.material = Array.isArray(old) ? old.map(remap) : remap(old);
-      if (this.dogSource === 'placeholder') for (const m of Array.isArray(old) ? old : [old]) m.dispose();
-      node.castShadow = node.receiveShadow = true;
-    });
-    const companionFill = viewConfigOf(this.world).actors.companionFill;
-    if (companionFill !== undefined) {
-      const material = this.materials.fromVertexColors(`npc:${this.world.scenario!.toLowerCase()}-corgi`);
-      material.movingFigure.value = 1;
-      livingStencil(material);
-      // Continuous moon bounce keeps the companion legible beyond the courier/lamp pools.
-      material.figureFill.value = companionFill;
-      material.figureRim.value = 0.5;
-      material.companion.value = 1;
-      material.userData.sharedPalette = true;
-      const def = this.registry.definition('char.corgi');
-      // The tongue stays its own mesh (batching skips hidden meshes) so it can retract (CorgiTongue).
-      const tongues: Object3D[] = [];
-      this.dog.traverse(node => {
-        if (node.userData.corgiTongue && node.visible) {
-          node.visible = false;
-          tongues.push(node);
-        }
-      });
-      batchRigidParts(
-        this.dog,
-        [...def.requiredNodes, ...def.animatedNodes, ...def.sockets],
-        material,
-        source => (source as import('three').MeshBasicMaterial).color,
-      );
-      for (const node of tongues) node.visible = true;
-    }
+    const body = this.dog.getObjectByName('skin_body') as Mesh;
+    (body.material as Material).dispose();
+    const coat = this.materials.fromVertexColors('surface:corgi');
+    coat.companion.value = coat.movingFigure.value = 1;
+    const fill = viewConfigOf(this.world).actors.companionFill ?? 1.8;
+    coat.figureFill.value = fill;
+    coat.figureRim.value = fill > 0 ? 0.5 : 0;
+    coat.userData.sharedPalette = true;
+    livingStencil(coat);
+    body.material = coat;
   }
   private loadPet(model: string): Promise<void> {
     let pending = this.petLoads.get(model);
     if (!pending) {
-      pending = this.registry.loadAsset('amb.dog', 'lod1', dogCoat(model)).then(root => {
-        root.traverse(node => {
-          if (node instanceof Mesh) node.castShadow = node.receiveShadow = true;
-        });
-        this.pets.set(model, root as Group);
+      pending = this.registry.loadSkin('hound-' + (dogCoat(model) ?? 'brown'), this.quality === 'low' ? 'lod2' : 'lod1').then(root => {
+        const body = root.getObjectByName('skin_body') as Mesh;
+        (body.material as Material).dispose();
+        const fur = this.materials.fromVertexColors('surface:hound');
+        fur.movingFigure.value = 1;
+        fur.userData.sharedPalette = true;
+        body.material = fur;
+        this.pets.set(model, root);
       });
       this.petLoads.set(model, pending);
     }
@@ -280,12 +254,14 @@ export class NpcView extends Group {
   private loadHuman(model: string): Promise<void> {
     let pending = this.humanLoads.get(model);
     if (!pending) {
-      pending = this.registry.loadAsset(model, 'lod1').then(loaded => {
+      pending = (
+        passengerModel(this.registry, this.materials, model, this.quality === 'low') ?? this.registry.loadAsset(model, 'lod1')
+      ).then(loaded => {
         const root = loaded.userData.placeholder ? createCivilianPlaceholder() : (loaded as Group);
         if (loaded.userData.placeholder) {
           root.userData.placeholder = true;
           this.placeholders.push(root);
-        } else restoreStanding(root);
+        } else if (!root.userData.fieldResident) restoreStanding(root);
         fitCivilianHeight(root, model);
         root.traverse(node => {
           if (!(node instanceof Mesh)) return;
@@ -316,11 +292,13 @@ export class NpcView extends Group {
   }
   private dropHero(hero: Hero): void {
     this.remove(hero.root);
+    (hero.root.getObjectByName('skin_body') as import('three').SkinnedMesh | undefined)?.skeleton?.dispose();
     hero.humanAnimator?.dispose();
     hero.badge?.remove();
   }
   update(camera: Camera, alpha = 1, lodCamera = camera): void {
-    this.civilians.update(alpha, camera, lodCamera);
+    if (this.greeting) this.civilians.benchTime = this.greeting.seconds;
+    this.civilians.update(alpha, camera, lodCamera, this.street);
     let cars = 0;
     for (const [id, hero] of this.heroes) {
       const e = this.world.entities.get(id);
@@ -437,9 +415,21 @@ export class NpcView extends Group {
       hero.z = e.transform.z;
       hero.tick = this.world.tick;
     }
-    const presented = this.presentation.sample(e.id, e.transform, this.world.tick, alpha);
+    const turn = this.street && e.companion && !e.companion.riding ? 9.5 : Infinity;
+    const stagedHero = this.heroStages.get(e.id);
+    // A precise head contact pins the whole pose. Otherwise the mark
+    // follows the same turn limits, interpolation and paw solver as play.
+    const pinned = stagedHero?.headTarget !== undefined;
+    const mark = !pinned && e.companion ? stagedHero : undefined;
+    const rootOffset = e.escort || e.civilian?.pet === 'dog' ? 0.7 : 0.3;
+    // Marks are at the paws, live snapshots at the body centre. Interpolate
+    // in the same space even as the live dog climbs a different tread.
+    const body = mark
+      ? { x: mark.x, y: (this.street?.(mark.x, mark.z) ?? mark.y) + rootOffset, z: mark.z, yaw: mark.yaw }
+      : e.transform;
+    const presented = this.presentation.sample(e.id, body, this.world.tick, alpha, turn);
     hero.root.visible = !e.hidden && e.companion?.state !== 'hide';
-    hero.root.position.set(presented.x, presented.y - (e.escort || e.civilian?.pet === 'dog' ? 0.7 : 0.3), presented.z);
+    hero.root.position.set(presented.x, presented.y - rootOffset, presented.z);
     hero.root.rotation.set(0, presented.yaw, 0);
     if (e.companion?.riding && this.sidecarSeat?.(this.point)) hero.root.position.copy(this.point);
     const stagedPose = this.stagedPoses.get(e.id);
@@ -447,8 +437,7 @@ export class NpcView extends Group {
       hero.root.position.set(stagedPose.x, stagedPose.y - 0.7, stagedPose.z);
       hero.root.rotation.y = stagedPose.yaw;
     }
-    const stagedHero = this.heroStages.get(e.id);
-    if (stagedHero) {
+    if (stagedHero && !mark) {
       hero.root.position.set(stagedHero.x, stagedHero.y, stagedHero.z);
       hero.root.rotation.y = stagedHero.yaw;
     }
@@ -462,20 +451,32 @@ export class NpcView extends Group {
       hero.root.rotation.z = Math.PI / 2;
       hero.root.position.y = 0.25;
     }
-    const motion = e.motion ?? this.motion.sample(e.id, this.world.tick, e.transform.x, e.transform.z);
-    const time = Math.max(0, this.world.tick + alpha - 1) / 60,
+    const motion = stagedHero ?? e.motion ?? this.motion.sample(e.id, this.world.tick, e.transform.x, e.transform.z);
+    const waiting = e.companion && this.greeting?.release === 1;
+    const time = waiting ? this.greeting!.seconds : Math.max(0, this.world.tick + alpha - 1) / 60,
       distance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60);
     const warn = e.companion?.warn;
     // The corgi sits down next to her as the cure is released (story-script epilogue beat 1).
-    if (hero.animator && e.companion) hero.animator.sitAfter = e.companion.riding ? 0 : this.companionSitDelayS;
+    if (hero.animator && e.companion) {
+      hero.animator.sitAfter = waiting ? Infinity : e.companion.riding ? 0 : this.companionSitDelayS;
+      const free = !pinned && !e.companion.riding && (!warn || warn.stage === 'none');
+      hero.animator.noise = free ? this.noise : undefined;
+      hero.animator.parcel = free ? this.parcel : undefined;
+    }
     if (hero.animator)
       hero.animator.update(
         time,
-        stagedHero?.speed ?? motion.speed,
-        stagedHero?.distance ?? distance,
+        motion.speed,
+        distance,
         warn && { stage: warn.stage, toward: this.world.entities.get(warn.threat)?.transform ?? null },
+        e.companion && !pinned && !e.companion.riding ? this.street : undefined,
       );
     else hero.humanAnimator!.update(time, stagedPose ? 0 : motion.speed, distance, down);
+    if (e.companion) {
+      ears(hero.root, time, motion.speed, !!warn && warn.stage !== 'none', hero.animator?.parcel?.tick, hero.animator?.attention);
+      if (hero.animator?.noise) listen(hero.root, hero.animator.noise.tick);
+      this.greeting?.corgi(hero.root);
+    }
     if (stagedHero?.headTarget && hero.head) {
       const target = stagedHero.headTarget;
       hero.head.userData.stagedRestY ??= hero.head.position.y;
@@ -592,13 +593,13 @@ export class NpcView extends Group {
   dispose(): void {
     this.off();
     this.bark.remove();
-    for (const h of this.heroes.values()) {
-      h.humanAnimator?.dispose();
-      h.badge?.remove();
-    }
+    for (const h of this.heroes.values()) this.dropHero(h);
     this.heroes.clear();
     for (const material of this.companionMaterials) material.dispose();
     this.companionMaterials.clear();
+    if (this.dog) disposeCharacter(this.dog);
+    for (const pet of this.pets.values()) disposeCharacter(pet);
+    for (const root of [this.child, ...this.humans.values()]) if (root?.userData.fieldResident) disposeCharacter(root);
     this.civilians.dispose();
     for (const root of this.placeholders) disposeCharacter(root);
     this.cars.geometry.dispose();

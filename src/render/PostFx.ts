@@ -1,3 +1,4 @@
+import { contactLight, streetFocus } from './lighting/surfaceLight';
 import { qualityBudgets, type QualityTier } from '../core/Quality';
 // Adapted from folio-2025 Rendering.js / Passes/cheapDOF.js by Bruno Simon (MIT), commit 41046b5.
 import {
@@ -34,6 +35,7 @@ export class PostFx {
   readonly bloomEnabled = uniform(1);
   /** Eased world-space cellar mask; HUD overlays remain outside the scene composite. */
   readonly cellarMask = uniform(0);
+  private readonly cutawayFadeM = uniform(0.18);
   /** World X/Z centre and half extents from the cellar placement's authored bounds. */
   readonly cellarBounds = uniform(new Vector4());
   private readonly sharpOutput;
@@ -54,6 +56,7 @@ export class PostFx {
     tier: QualityTier = 'high',
     readonly look = new LookUniforms(),
     cellarScene = false,
+    contactPairs = 0,
   ) {
     const depthTexture = new DepthTexture(1, 1, UnsignedInt248Type);
     depthTexture.format = DepthStencilFormat;
@@ -90,13 +93,23 @@ export class PostFx {
         vec4(getViewPosition(uv(), this.scenePass.getTextureNode('depth').r, uniform(camera.projectionMatrixInverse)), 1),
       );
       const edge = worldPosition.xz.sub(this.cellarBounds.xy).abs().sub(this.cellarBounds.zw);
-      cellar = max(edge.x, edge.y).smoothstep(0, 0.18).mul(this.cellarMask);
+      cellar = max(edge.x, edge.y).smoothstep(0, this.cutawayFadeM).mul(this.cellarMask);
     }
-    const present = (input: Node<'vec4'>) => (cellarScene ? vec4(input.rgb.mul(cellar.oneMinus()), 1) : input);
+    const depth = this.scenePass.getTextureNode('depth');
+    const contact = contactPairs > 0 ? contactLight(depth, camera, contactPairs) : null;
+    // Resolve focus at full resolution, even when the blur buffer is half size.
+    const blend = strength.mul(streetFocus(depth, camera));
+    const present = (input: Node<'vec4'>) => {
+      if (!contact) return cellarScene ? vec4(input.rgb.mul(cellar.oneMinus()), 1) : input;
+      // Soft highlight shoulder keeps detail in the painted trim in full sun.
+      const rgb = input.rgb.mul(contact).max(0);
+      const over = rgb.sub(0.64).max(0);
+      return vec4(rgb.min(0.64).add(over.div(over.mul(2.4).add(1))), 1);
+    };
     this.sharpOutput = present(vec4(this.grade(source).add(this.bloomPass.mul(this.bloomEnabled)).mul(vignette).rgb, 1));
     this.blurredOutput = present(
       vec4(
-        this.grade(mix(source, this.lowBlur ?? blur, strength))
+        this.grade(mix(source, this.lowBlur ?? blur, blend))
           .add(this.bloomPass.mul(this.bloomEnabled))
           .mul(vignette).rgb,
         1,
@@ -201,7 +214,8 @@ export class PostFx {
     this.pipeline.outputNode = enabled ? this.blurredOutput : this.sharpOutput;
     this.pipeline.needsUpdate = true;
   }
-  setCellarMask(amount: number, bounds: Vector4): void {
+  setCellarMask(amount: number, bounds: Vector4, fadeM = 0.18): void {
+    this.cutawayFadeM.value = fadeM;
     this.cellarMask.value = amount;
     this.cellarBounds.value.copy(bounds);
   }

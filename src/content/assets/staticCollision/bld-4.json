@@ -1,6 +1,6 @@
 {
   "bld.clinic-annex": {
-    "source": "public/assets/models/bld.clinic-annex.glb",
+    "source": "assets/collision/bld.clinic-annex.glb",
     "hash": "6c929e5d0d8aef863f81c5c88d8ac388a4f9b9468d84ce988de32dce0b534dd3",
     "boxes": [
       { "min": [-3.2899, 0.18, 3.85], "max": [-2.36, 0.235, 4.7901] },
@@ -165,7 +165,7 @@
     ]
   },
   "bld.garage-detached": {
-    "source": "public/assets/models/bld.garage-detached.glb",
+    "source": "assets/collision/bld.garage-detached.glb",
     "hash": "dcdf366fe61ff198af15fe8fdbeba268e47fd8dc2796632f27dc447c352427b7",
     "boxes": [
       { "min": [-2.5924, 0.18, -3.3558], "max": [-1.7994, 0.245, -2.6807] },
@@ -343,7 +343,7 @@
     ]
   },
   "bld.cafe-corner": {
-    "source": "public/assets/models/bld.cafe-corner.glb",
+    "source": "assets/collision/bld.cafe-corner.glb",
     "hash": "26373015a38fb1d1c2553b5077e816fda18012ed335c762a7c0c60f3f3fcefbb",
     "boxes": [
       { "min": [-3.6925, 0.18, -8.9938], "max": [2.7951, 0.2202, 8.9938] },
@@ -392,7 +392,7 @@
     ]
   },
   "bld.courier-depot": {
-    "source": "public/assets/models/bld.courier-depot.glb",
+    "source": "assets/collision/bld.courier-depot.glb",
     "hash": "55031eb7d9d84ab438c9595ff9e495207be10a6f486fe8e274c5d2ee71024e81",
     "boxes": [
       { "min": [-1.898, 0.18, 1.881], "max": [-1.022, 0.27, 2.479] },

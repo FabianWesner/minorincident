@@ -377,7 +377,7 @@ export class GameView implements Lifecycle {
       const enabled = this.districtScene.postFx.bloomEnabled.value;
       this.districtScene.postFx.dispose();
       this.districtScene.retiredPostFx = this.districtScene.postFx.diagnostics();
-      this.districtScene.postFx = new PostFx(this.renderer, this.scene, this.camera, tier, this.look, this.config().lighting.indoorGrade);
+      this.districtScene.postFx = new PostFx(this.renderer, this.scene, this.camera, tier, this.look, this.config().lighting.indoorGrade, this.config().lighting.contactSamples[tier]);
       this.districtScene.postFx.bloomEnabled.value = enabled;
       this.districtScene.postFx.setDof(this.districtScene.dofEnabled);
       this.districtScene.postFx.applyLook();
@@ -422,7 +422,7 @@ export class GameView implements Lifecycle {
     // The actors' load stays pending (wrapped: an awaited promise would adopt it) until assembleActors.
     const { actors } = await this.districtScene.loadBaseScene(player);
     if (this.actors.character) {
-      this.actors.contactShadows = new ContactShadows(this.world);
+      this.actors.contactShadows = new ContactShadows(this.world,this.districtScene.districts);
       this.scene.add(this.actors.contactShadows);
     }
     await this.levelScene.add('early');
@@ -488,11 +488,7 @@ export class GameView implements Lifecycle {
     // The crossing survey views span hundreds of metres, including portrait framing.
     this.camera.far = this.world.systems.districts?.districts.some(d => !!d.layout.terrainChunks?.length) ? 1600 : 600;
     this.camera.updateProjectionMatrix();
-    const districts = this.world.systems.districts?.composition.districts
-      .map(d => `${d.id}:${d.origin.join(',')}`)
-      .sort()
-      .join('|');
-    const districtKey = districts || undefined;
+    const districtKey = this.districtScene.resourceKey();
     this.reset(districtKey);
     this.districtScene.resourceDistricts = districtKey ?? '';
     this.cellarBounds.set(0, 0, 0, 0);
@@ -809,7 +805,7 @@ export class GameView implements Lifecycle {
     if (this.view.inspectionPose) this.view.present(alpha);
     this.vfx?.blasts.refreshStreetCamera();
     const current = this.world.entities.get(1)?.transform;
-    this.districtScene.postFx?.setCellarMask(this.cellarBlend, this.cellarBounds);
+    this.districtScene.postFx?.setCellarMask(this.cellarBlend, this.cellarBounds, this.config().lighting.cutawayFadeM);
     const survivor = this.world.entities.get(1)?.survivor;
     const carPose = carTransitionPose(this.world, alpha, this.actors.boardingRoute);
     this.actors.presentCourier(alpha, carPose);
@@ -819,7 +815,7 @@ export class GameView implements Lifecycle {
     this.revealState.updateOcclusion(current);
     this.revealState.updateCourierForeground(current);
     this.updateOverlays();
-    this.renderFrame.draw(profileStart);
+    this.renderFrame.draw(profileStart, this.levelScene.list);
   }
   /** Flash overlay, hazards, props, destruction, power, lighting, weather and district LOD/culling. */
   private updateSceneryAndLights(current: Transform | undefined, walkVelocity: Parameters<DistrictView['updateLods']>[1]): void {
@@ -912,6 +908,7 @@ export class GameView implements Lifecycle {
     if (this.qa?.testMode && !this.productionPacing && this.world.systems.missions?.state.phase !== 'briefing')
       await this.levelScene.preparation;
     await this.sceneWarmup.settle();
+    await this.weather?.tracksReady;
   }
   /** Same-district transitions reuse decoded prototypes; leaving the district retires the cache. */
   reset(nextDistricts?: string): void {

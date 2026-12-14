@@ -6,7 +6,7 @@
 import { BufferAttribute, DataTexture, Matrix4 } from 'three';
 import { float, Fn, If, attribute, int, ivec2, mat4, normalFlat, textureLoad } from 'three/tsl';
 import type { Node, TextureNode } from 'three/webgpu';
-import { crowdBlendedMatrix, poseTexture, type CrowdClip } from '../assets/crowd';
+import { poseTexture, type CrowdClip } from '../assets/crowd';
 
 /** Inverse rest (bind) matrices of every clip part, in the bake's world frame. */
 export function restInverses(parts: { matrixWorld: Matrix4 }[]): Float32Array {
@@ -49,8 +49,8 @@ export function packSkin(
   return { dominant, skin };
 }
 
-/** One part's inverse bind from the atlas bind row (4 texels). */
-export function crowdBind(texture: DataTexture | TextureNode, part: Node<'float'>, bindRow: number | Node<'float'>) {
+/** One joint or inverse bind from a complete instance row (four texels). */
+function jointMatrix(texture: DataTexture | TextureNode, part: Node<'float'>, bindRow: number | Node<'float'>) {
   const atlas = texture instanceof DataTexture ? poseTexture(texture) : texture,
     start = int(part).mul(4),
     row = typeof bindRow === 'number' ? int(bindRow) : int(bindRow);
@@ -62,15 +62,13 @@ export function crowdBind(texture: DataTexture | TextureNode, part: Node<'float'
   );
 }
 /** One influence: joint(frame) · bind⁻¹. */
-export function crowdSkinJoint(
+function crowdSkinJoint(
   texture: DataTexture | TextureNode,
   part: Node<'float'>,
   frame: Node<'float'>,
-  outgoing: Node<'float'>,
-  weight: Node<'float'>,
   bindRow: number | Node<'float'>,
 ) {
-  return crowdBlendedMatrix(texture, part, frame, outgoing, weight).mul(crowdBind(texture, part, bindRow));
+  return jointMatrix(texture, part, frame).mul(jointMatrix(texture, part, bindRow));
 }
 /** GPU skin matrix: sum of w_i * joint_i(frame) * bind_i^-1. Influences with zero weight are skipped, so a vertex deep
  * inside one part costs one rigid fetch plus its bind. */
@@ -78,8 +76,6 @@ export function skinnedCrowdMatrix(
   texture: DataTexture | TextureNode,
   dominant: Node<'float'>,
   frame: Node<'float'>,
-  outgoing: Node<'float'>,
-  weight: Node<'float'>,
   bindRow: number | Node<'float'>,
 ) {
   return Fn(() => {
@@ -89,13 +85,13 @@ export function skinnedCrowdMatrix(
       w2 = skin.z,
       w3 = skin.w.fract(),
       w0 = float(1).sub(w1).sub(w2).sub(w3);
-    const matrix = crowdSkinJoint(texture, dominant, frame, outgoing, weight, bindRow).mul(w0).toVar();
+    const matrix = crowdSkinJoint(texture, dominant, frame, bindRow).mul(w0).toVar();
     If(w1.greaterThan(0), () => {
-      matrix.assign(matrix.add(crowdSkinJoint(texture, packed.mod(32), frame, outgoing, weight, bindRow).mul(w1)));
+      matrix.assign(matrix.add(crowdSkinJoint(texture, packed.mod(32), frame, bindRow).mul(w1)));
       If(w2.greaterThan(0), () => {
-        matrix.assign(matrix.add(crowdSkinJoint(texture, packed.div(32).floor().mod(32), frame, outgoing, weight, bindRow).mul(w2)));
+        matrix.assign(matrix.add(crowdSkinJoint(texture, packed.div(32).floor().mod(32), frame, bindRow).mul(w2)));
         If(w3.greaterThan(0), () => {
-          matrix.assign(matrix.add(crowdSkinJoint(texture, packed.div(1024).floor(), frame, outgoing, weight, bindRow).mul(w3)));
+          matrix.assign(matrix.add(crowdSkinJoint(texture, packed.div(1024).floor(), frame, bindRow).mul(w3)));
         });
       });
     });

@@ -1,3 +1,4 @@
+import { prepareVertexSkin } from './figure';
 import { groundDepth, groundLayers } from '../GroundLayers';
 // Adapted from Bruno Simon's ResourcesLoader (MIT): loaders + promise cache.
 import {
@@ -27,6 +28,21 @@ import { assetView } from '../../assets/viewTraits';
 
 export type PlaceholderLog = { type: 'asset.placeholder'; id: string; reason: string };
 type Loader = (url: string) => Promise<Object3D>;
+
+/** Match the validator's visible rest geometry. Belts and packs contribute
+ * to character bounds. Dormant pose meshes can extend far beyond them. */
+function costumeBounds(root: Object3D) {
+  const box = new Box3();
+  const part = new Box3();
+  root.updateWorldMatrix(true, true);
+  root.traverseVisible(node => {
+    if (!(node instanceof Mesh)) return;
+    if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
+    box.union(part.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld));
+  });
+  return box;
+}
+
 export class AssetRegistry {
   private readonly definitions: Map<string, AssetDef>;
   private readonly cache = new Map<string, Promise<Object3D>>();
@@ -73,6 +89,11 @@ export class AssetRegistry {
     if (!def) throw new Error(`Unknown asset ID ${id}`);
     return def;
   }
+  async loadSkin(name: string, lod: AssetQuality): Promise<Group> {
+    const root = await this.loadAsset('skin.' + name, lod);
+    if (!(root instanceof Group) || root.userData.placeholder) throw Error('Missing vertex skin ' + name);
+    return root;
+  }
   async loadAsset(id: string, quality: AssetQuality = 'high', decay?: string): Promise<Object3D> {
     const def = this.definition(id);
     id = def.id;
@@ -94,9 +115,28 @@ export class AssetRegistry {
       this.cache.set(key, pending);
     }
     const prototype = await pending;
+    if (def.vertexSkin && !prototype.userData.placeholder) return prepareVertexSkin(cloneSkeleton(prototype) as Group);
     return def.crowdSkin ? cloneSkeleton(prototype) : prototype.clone(true);
   }
-  private async prototype(def: AssetDef, lod: 'lod0' | 'lod1' | 'lod2', decay?: string, lowGlb?: string): Promise<Object3D> {
+  /** The character rig batches, remaps and disposes its own attachments.
+   * Keep the manifest, node checks and LOD fallback but never mutate a shared prototype. */
+  async loadRigPart(id: string, low: boolean): Promise<Group> {
+    const def = this.definition(id);
+    const root = await this.prototype(def, low && def.lods?.lod1 ? 'lod1' : 'lod0', undefined, undefined, 'rig');
+    if (!(root instanceof Group) || root.userData.placeholder) throw Error('Missing rig part ' + id);
+    return root;
+  }
+  private async prototype(
+    def: AssetDef,
+    lod: 'lod0' | 'lod1' | 'lod2',
+    decay?: string,
+    lowGlb?: string,
+    owner: 'registry' | 'rig' = 'registry',
+  ): Promise<Object3D> {
+    const finer = () => {
+      const next = lod === 'lod2' ? 'lod1' : 'lod0';
+      return owner === 'rig' ? this.prototype(def, next, decay, undefined, owner) : this.loadAsset(def.id, next, decay);
+    };
     const fallback = (reason: string): Group => {
       this.log({ type: 'asset.placeholder', id: def.id, reason });
       console.warn(`[assets] ${def.id}${decay ? ':' + decay : ''} fell back to a PLACEHOLDER BOX (${reason}). Never ship this.`);
@@ -125,10 +165,8 @@ export class AssetRegistry {
         if (node.name.startsWith('stump_') || node.userData.hidden) node.visible = false;
       });
       if (lod !== 'lod0' && def.lods?.[lod]) {
-        const bounds = new Box3().setFromObject(
-            def.crowdSkin && !assetView(def.id)?.wholeBounds ? (root.getObjectByName('skin_body') ?? root) : root,
-          ),
-          size = bounds.getSize(new Vector3());
+        const bounds = def.crowdSkin && !assetView(def.id)?.wholeBounds ? costumeBounds(root) : new Box3().setFromObject(root);
+        const size = bounds.getSize(new Vector3());
         const dimensions = decay ? { ...def.dimensions, ...def.decayDimensions } : def.dimensions;
         if (
           bounds.isEmpty() ||
@@ -144,10 +182,11 @@ export class AssetRegistry {
             }
           });
           console.info(JSON.stringify({ type: 'asset.lod-fallback', id: def.id, lod, reason: 'dimensions' }));
-          return this.loadAsset(def.id, lod === 'lod2' ? 'lod1' : 'lod0', decay);
+          return finer();
         }
       }
       root.userData.assetId = def.id;
+      if (def.vertexSkin || owner === 'rig') return root;
       root.userData.assetTextureMode = def.textureMode;
       if (def.textureMode) await this.prepareTextureMode(root, def);
       root.userData.diner = !!assetView(def.id)?.neonSign;
@@ -165,7 +204,7 @@ export class AssetRegistry {
       });
       if (lod !== 'lod0') {
         console.info(JSON.stringify({ type: 'asset.lod-fallback', id: def.id, lod, reason: String(error) }));
-        return this.loadAsset(def.id, lod === 'lod2' ? 'lod1' : 'lod0', decay);
+        return finer();
       }
       // A broken decay variant of a vehicle must never become a box: reuse the intact shell with the damage tint instead.
       if (decay && def.category === 'vehicle' && !vehicleDecayFallback(def, decay)) {

@@ -20,13 +20,14 @@ import {
 } from 'three/webgpu';
 import { renderGroup, uniform, mix, vec2, viewportUV, Fn, If, texture, reference, float, pmremTexture } from 'three/tsl';
 import { cameraFraming } from '../data/cameraFraming';
-import { currentTimeOfDay, timeOfDay, type TimeOfDay } from '../data/timeOfDay';
+import { currentTimeOfDay, moonRimColor, timeOfDay, type TimeOfDay } from '../data/timeOfDay';
 import type { View } from './View';
 import { worldLook } from '../data/worldLook';
 import { LookUniforms } from './LookUniforms';
 import { Environment } from './lighting/Environment';
 import { PracticalEffects } from './lighting/PracticalEffects';
 import { LampPowerView } from './lighting/LampPowerView';
+import { canopy } from './lighting/canopy';
 import { LightField } from './LightField';
 import { weatherMaterialFlags } from './WeatherView';
 import type { PaletteMaterial } from './PaletteMaterial';
@@ -94,6 +95,12 @@ const softOpenGroundSpotShadow = activeShadowFilter(liteSpotShadow);
 export class Lighting {
   private environment?: Environment;
   private readonly fallbackEnvironment = new DataTexture(new Uint8Array([45, 45, 60, 255]), 1, 1, RGBAFormat, UnsignedByteType);
+  private projectedLeaves?: Awaited<ReturnType<typeof canopy>>;
+  get canopyShade() { return timeOfDay[this.preset].canopyShade ?? 0; }
+  get leaves() { return this.projectedLeaves!; }
+  async loadCanopy() {
+    if (this.canopyShade && !this.projectedLeaves) this.projectedLeaves = await canopy();
+  }
   readonly environmentNode = pmremTexture(this.fallbackEnvironment);
   readonly sun = new DirectionalLight(0xffffff, 1);
   readonly hemisphere = new HemisphereLight(worldLook.skyAmbient, worldLook.groundAmbient, 0.5);
@@ -156,7 +163,7 @@ export class Lighting {
   readonly headlampAim = uniform(new Vector2(1, 0)).setGroup(renderGroup);
   readonly hero = uniform(new Vector3(0, -100, 0));
   readonly rim = uniform(0);
-  readonly rimColor = uniform(new Color('#b9c6ff'));
+  readonly rimColor = uniform(new Color(moonRimColor));
   readonly corpseRim = uniform(0);
   /** Survivor-only fill at night (preset `aura`), warm lantern white. */
   readonly heroFill = uniform(0);
@@ -306,6 +313,7 @@ export class Lighting {
     (this.spot.shadow as typeof this.spot.shadow & { filterNode: typeof stableSunShadow }).filterNode =
       p.shadowFilter === 'soft-open-ground' ? softOpenGroundSpotShadow : p.shadowFilter === 'active' ? activeSpotShadow : stableSunShadow;
     this.look.setPreset(p.look ?? {});
+    this.rimColor.value.set(p.rimColor ?? moonRimColor);
     this.roadLiftColor.value.set(p.roadColor ?? '#86a8c0');
     if (this.environment) {
       this.environmentNode.value = this.environment.get(name).texture;
@@ -618,6 +626,7 @@ export class Lighting {
     this.scene.remove(this.sun, this.sun.target, this.hemisphere);
     this.sun.dispose();
     if (!this.sharedEnvironment) this.environment?.dispose();
+    this.projectedLeaves?.dispose();
     this.fallbackEnvironment.dispose();
     this.field.dispose();
     this.lamps.dispose();

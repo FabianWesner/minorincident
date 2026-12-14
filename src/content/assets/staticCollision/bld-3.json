@@ -1,6 +1,6 @@
 {
   "bld.supermarket": {
-    "source": "public/assets/models/bld.supermarket.glb",
+    "source": "assets/collision/bld.supermarket.glb",
     "hash": "c2798a0a3551ac3a25605c4217b0ccb743428d2946a7ef3508997b0e021d0b68",
     "boxes": [
       { "min": [-4.2001, 0.18, -4.5], "max": [4.2001, 0.26, 4.5] },
@@ -198,7 +198,7 @@
     ]
   },
   "bld.school": {
-    "source": "public/assets/models/bld.school-elementary.glb",
+    "source": "assets/collision/bld.school-elementary.glb",
     "hash": "d7902f5d371334ff2ace4bb103c562baa2a2d9388afaf9a086221ca0a34fec09",
     "boxes": [
       { "min": [2.8488, 0.18, 1.9701], "max": [3.3837, 0.2601, 2.93] },
@@ -229,12 +229,12 @@
     ]
   },
   "bld.gym": {
-    "source": "public/assets/models/bld.gym.glb",
+    "source": "assets/collision/bld.gym.glb",
     "hash": "b2f41a10d5362edeb279a9313a43d32a5e768d497908c944c9dc7f932bef3632",
     "boxes": [{ "min": [-8, 0.3, -7], "max": [8, 1.65, 7] }]
   },
   "bld.pharmacy": {
-    "source": "public/assets/models/bld.pharmacy.glb",
+    "source": "assets/collision/bld.pharmacy.glb",
     "hash": "6875c70a1f57be13fcaa2bfca22c2cb1641b63449a63c2ef2bb48fae640488a4",
     "boxes": [
       { "min": [-3.114, 0.255, -3.114], "max": [-2.346, 0.315, -2.346] },
@@ -380,7 +380,7 @@
     ]
   },
   "bld.hospital": {
-    "source": "public/assets/models/bld.hospital-exterior.glb",
+    "source": "assets/collision/bld.hospital-exterior.glb",
     "hash": "8ac485396a745efe59dd2a90a90b9d1d48c6cd813e3d112a5e88db408daf3b51",
     "boxes": [
       { "min": [-7.9969, 0.18, -10.9968], "max": [11.9969, 0.2399, 10.997] },
@@ -405,7 +405,7 @@
     ]
   },
   "bld.substation": {
-    "source": "public/assets/models/bld.power-substation.glb",
+    "source": "assets/collision/bld.power-substation.glb",
     "hash": "d98d0f4e0d829dc32fa24dfcf520815a2da4172963b55c38e7a1bc89efa94415",
     "boxes": [{ "min": [-3.33, 0.23, -3.5209], "max": [3.341, 1.65, 3.5005] }]
   }

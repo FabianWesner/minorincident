@@ -1,7 +1,6 @@
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
-import { paintedSkinMask } from '../characters/paintedSkin';
-import { crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
+import { crowdRegionOf, crowdRegionTint } from '../characters/crowdRegions';
 import { crowdTextureForDraw, crowdSurfaceBindings } from '../characters/crowdTexture';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { crowdAppearanceColor, crowdHeadwearVisibility } from '../characters/CrowdAppearance';
@@ -54,9 +53,15 @@ export class CrowdMaterials {
   batchSurface(look: BatchLook, baked: BakedBatch, poses: CrowdPosePalette) {
     const texture = poses.texture;
     const { def, lod, asset, crowd, healthy, human, alpha, regularAlpha, capacity, infectedAtlas } = look;
-    const speciesParts = def.id.split('.'), [kind, species] = speciesParts;
-    const pairedAnimalSurface = speciesParts.length === 2 && (kind === 'infected' || kind === 'healthy') && crowd.pairedAnimalSpecies.includes(species);
-    const sharedPose = baked.texture ? (pairedAnimalSurface ? crowdTextureForDraw(poseTexture(texture), true) : poseTexture(texture)) : undefined;
+    const speciesParts = def.id.split('.'),
+      [kind, species] = speciesParts;
+    const pairedAnimalSurface =
+      speciesParts.length === 2 && (kind === 'infected' || kind === 'healthy') && crowd.pairedAnimalSpecies.includes(species);
+    const sharedPose = baked.texture
+      ? pairedAnimalSurface
+        ? crowdTextureForDraw(poseTexture(texture), true)
+        : poseTexture(texture)
+      : undefined;
     const instanceData = new InstancedInterleavedBuffer(new Float32Array(capacity * 8), 8, 1).setUsage(StreamDrawUsage);
     const tint = new InterleavedBufferAttribute(instanceData, 4, 4);
     // Pack frame, detached leg, gore mask and flash into one slot: WebGL2 guarantees 16 attributes.
@@ -85,7 +90,9 @@ export class CrowdMaterials {
     const sharedAlpha = !!crowd.sharedAlphaSurface && alpha,
       everyLodAlpha = crowd.sharedAlphaSurface === 'every-lod';
     const sharedSurface =
-      ((crowd.sharedHumanSurface || ordinarySurface) && infectedAtlas) || pairedAnimalSurface || (sharedAlpha && (everyLodAlpha || lod === 'lod1'));
+      ((crowd.sharedHumanSurface || ordinarySurface) && infectedAtlas) ||
+      pairedAnimalSurface ||
+      (sharedAlpha && (everyLodAlpha || lod === 'lod1'));
     // Zoo joint names and atlas widths are data addressed through integer
     // texels. They do not change the skinning graph; each draw binds its rig.
     const rigKey = pairedAnimalSurface ? 'zoo' : baked.clip.parts.join('|');
@@ -94,7 +101,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${asset.startsWith('npc.')}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${fillVariant}`
+        ? `${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${fillVariant}`
         : undefined;
     return {
       pairedAnimalSurface,
@@ -134,7 +141,7 @@ export class CrowdMaterials {
     }
     return { material, sharedSkin };
   }
-  /** The surface albedo: palette and atlas colours, the sick NPC skin, the eye mask and the gorilla's fur. */
+  /** The surface albedo: palette and atlas colours, the eye mask and the gorilla's fur. */
   surfaceColor(look: BatchLook, spec: BatchSurface, baked: BakedBatch) {
     const { asset, atlas, healthy, human, enclosureBoss, textured, infectedAtlas } = look;
     const { pairedAnimalSurface, feedbackState, parts, variant, dogPalette } = spec;
@@ -168,29 +175,13 @@ export class CrowdMaterials {
     const region = texelSample ? crowdRegionOf(texelSample, uv()) : undefined;
     const texel = texelSample ? crowdRegionTint(texelSample.rgb, region!, true) : undefined;
     const capSurface = parts.w.greaterThanEqual(1024);
-    const painted = texel
+    const surface = texel
       ? mix(
           sourceColor,
           texel.pow(0.85).mul(mix(vec3(1), sourceColor, 0.08)),
           parts.y.equal(-4).or(parts.y.equal(-5)).or(parts.y.lessThanEqual(-10)).select(0, parts.w.mod(128).lessThan(8).select(1, 0)),
         )
       : sourceColor;
-    const sick = vec3(luminance(painted)).mul(vec3(0.62, 0.75, 0.51));
-    const surface = asset.startsWith('npc.')
-      ? mix(
-          painted,
-          sick,
-          texelSample
-            ? parts.y
-                .equal(-11)
-                .select(
-                  1,
-                  crowdRegionSkin(region!, () => paintedSkinMask(texelSample)),
-                )
-                .mul(0.85)
-            : parts.y.equal(-1).select(0.85, 0),
-        )
-      : painted;
     // The approved atlas has bright orange/red eye paint. Restrict the mask to the head,
     // so the red tie and blood never emit. White teeth and pale skin fail the saturation gate.
     const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), surface);
@@ -295,17 +286,12 @@ export class CrowdMaterials {
     const { asset, healthy, human, regularAlpha, enclosureBoss } = look;
     const { figureMask, shadowReceiver } = spec;
     const material =
-      this.state.shading?.shaded(
-        charredBase,
-        glow,
-        undefined,
-        undefined,
-        undefined,
-        healthy ? undefined : eye.mul(charred.select(0, 1)),
+      this.state.shading?.shaded(charredBase, glow, {
+        emissiveOnly: healthy ? undefined : eye.mul(charred.select(0, 1)),
         figureMask,
         shadowReceiver,
-        healthy ? undefined : float(1),
-      ) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
+        threat: healthy ? undefined : float(1),
+      }) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
     // E25 night readability: crowd silhouettes take the preset's moonlit rim.
     livingStencil(material);
     // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
@@ -370,15 +356,13 @@ export class CrowdMaterials {
   /** GPU skinning from the pose atlas (bind row per zoo draw), limb and cap cuts, headwear and per-vertex normals. */
   surfaceSkinning(material: CrowdMaterial, spec: BatchSurface, poses: CrowdPosePalette, { capSurface }: SurfaceColor): void {
     const texture = poses.texture;
-    const { pairedAnimalSurface, sharedPose, feedbackState, parts, variant } = spec;
-    const outgoing = variant.w.div(2).floor(),
-      weight = variant.w.mod(2);
-    // Bind rows depend on clip length/capacity, not shader structure. Zoo
+    const { pairedAnimalSurface, sharedPose, feedbackState, parts } = spec;
+    // Bind rows depend on batch capacity, not shader structure. Zoo
     // draws select their own row through the same object update as textures.
     const bindRow = pairedAnimalSurface
       ? uniform(poses.bindRow).onObjectUpdate(({ object }) => crowdSurfaceBindings.get((object as Mesh).geometry)?.bindRow ?? poses.bindRow)
       : poses.bindRow;
-    const matrix: TslNode<'mat4'> = skinnedCrowdMatrix(sharedPose ?? texture, parts.x, feedbackState.x, outgoing, weight, bindRow);
+    const matrix: TslNode<'mat4'> = skinnedCrowdMatrix(sharedPose ?? texture, parts.x, feedbackState.x, bindRow);
     const column = (offset: number) => attribute(`_crowd${offset / 4}`, 'vec4');
     const instance = mat4(column(0), column(4), column(8), column(12));
     material.positionNode = instance.mul(matrix.mul(vec4(positionGeometry, 1))).xyz;

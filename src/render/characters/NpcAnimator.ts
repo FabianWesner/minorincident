@@ -1,5 +1,9 @@
 import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type Object3D } from 'three';
 import { cadenceStride, retargetClip, settleGroundPose, strideScale, strides } from './clips';
+import { movementClip } from './motion/pose';
+import { residents } from './motion/residents';
+import { turned } from './motion/infected';
+import { fieldBearing, personalize } from './motion/bearing';
 import { GroundContacts } from './GroundContacts';
 import { GaitPhase } from './GaitPhase';
 import type { CharacterRig } from './rig';
@@ -25,7 +29,19 @@ export class NpcAnimator {
       (rig.legL.getWorldPosition(new Vector3()).distanceTo(rig.shinL.getWorldPosition(new Vector3())) +
         rig.shinL.getWorldPosition(new Vector3()).distanceTo(rig.footL.getWorldPosition(new Vector3()))) /
       root.getWorldScale(this.scale).y;
-    for (const name of ['idle', 'npc-walk', 'run', 'death-side']) this.actions.set(name, this.mixer.clipAction(retargetClip(root, name)));
+    const id = root.userData.fieldResident;
+    for (const name of ['idle', 'npc-walk', 'run', 'death-side']) {
+      const base = retargetClip(root, name);
+      const clip = id
+        ? movementClip(root, name, base.duration, t => {
+            const p = (residents[name] ?? turned[name])(t);
+            personalize(p, id, name, t);
+            fieldBearing(p, id, name, t);
+            return p;
+          })
+        : base;
+      this.actions.set(name, this.mixer.clipAction(clip));
+    }
   }
   get currentClip(): string {
     return this.clip;

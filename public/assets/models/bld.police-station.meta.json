@@ -1,29 +1,31 @@
 {
-  "id": "bld.police",
+  "id": "bld.police-station",
   "errors": [],
-  "triangles": 8002,
-  "materials": 6,
+  "triangles": 25256,
+  "materials": 7,
   "drawCalls": 8,
-  "fileKB": 591.37890625,
+  "animatedDrawCalls": 1,
+  "fileKB": 1727.765625,
   "dimensions": [
     12,
     6.849999904632568,
     16
   ],
-  "hash": "1c4ed49c930b24925fb723e72582a6680a2513b1c044c641131fa95be5be0075",
+  "hash": "6b9bea7ff13267d559419635c12059872adaeb6fb60ead12074439c96c53a8e6",
   "runtime": {
-    "id": "bld.police",
+    "id": "bld.police-station",
     "errors": [],
-    "triangles": 8002,
-    "materials": 6,
+    "triangles": 25256,
+    "materials": 7,
     "drawCalls": 8,
-    "fileKB": 127.59765625,
+    "animatedDrawCalls": 1,
+    "fileKB": 369.6875,
     "dimensions": [
       11.999877925962096,
-      6.850011865311293,
+      6.8498184148686185,
       16
     ],
-    "hash": "4b033f56b25c60951e9738519750ec1b2c154ac3efa324b2b4d7c6883bfb9a0d"
+    "hash": "7626076a36eb86571ef9155210b5e2f6e408e3c68a3c101302f694abb693b33d"
   },
   "nodes": [
     {
@@ -35,6 +37,14 @@
       ]
     },
     {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "name": "body_pal_brick",
       "pivot": [
         0,
@@ -43,7 +53,7 @@
       ]
     },
     {
-      "name": "body_pal_khaki",
+      "name": "body_pal_navy",
       "pivot": [
         0,
         0,
@@ -59,15 +69,7 @@
       ]
     },
     {
-      "name": "body_pal_policeBlue",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "body_pal_uiDark",
+      "name": "body_pal_windowGlow",
       "pivot": [
         0,
         0,
@@ -171,7 +173,7 @@
       ]
     },
     {
-      "name": "doorMain_pal_policeBlue",
+      "name": "doorMain_pal_denimBlue",
       "pivot": [
         3,
         0.2800000011920929,

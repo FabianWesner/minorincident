@@ -1,3 +1,7 @@
+import { infectedSound, type AudioCue } from '../data/audioCues';
+import type { SoundPosition } from '../data/audioEvents';
+import type { PlayOptions } from './AudioGraph';
+
 export interface HordePoint {
   id: number;
   x: number;
@@ -27,7 +31,26 @@ export class HordeClusters {
     }
     return best;
   }
-  gain(count: number): number {
+  /** Cull before variation and anti-spam so a distant fight cannot consume the next nearby notice. */
+  voiceGain(cue: AudioCue | undefined, options: PlayOptions, listener: SoundPosition): number {
+    if (!options.position || !cue || !infectedSound(cue)) return 1;
+    const playerWarningPriority = 112;
+    if ((options.priority ?? cue.priority) >= playerWarningPriority || cue.shape === 'bed') return 1;
+    const distance = Math.hypot(options.position.x - listener.x, options.position.z - listener.z);
+    const warning = cue.bus === 'telegraph';
+    const radius = warning ? 25 : 16;
+    const near = 5;
+    const fade = Math.max(0, Math.min(1, (radius - distance) / (radius - near)));
+    return warning ? fade * .65 : fade;
+  }
+  /** Alternate the direction of distant voices, leaving the close four individually localised. */
+  swell(time: number): HordeCluster | undefined {
+    const minCrowd = 9;
+    if (this.points.length < minCrowd) return;
+    const index = Math.floor(time / 2.2) % this.clusters.length;
+    return this.clusters[index];
+  }
+  gain(count = this.points.length): number {
     return 0.08 + Math.min(1, Math.log2(count + 1) / 8) * 0.42;
   }
   update(

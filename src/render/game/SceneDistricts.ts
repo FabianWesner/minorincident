@@ -64,6 +64,13 @@ export class SceneDistricts {
     grassMaterial: ReturnType<typeof Grass.material>;
   } | null = null;
   resourceDistricts = '';
+  resourceKey(): string | undefined {
+    const districts = this.host.world.systems.districts?.composition.districts
+      .map(d => `${d.id}:${d.origin.join(',')}`)
+      .sort()
+      .join('|');
+    return districts || undefined;
+  }
   districts: DistrictView | null = null;
   postFx: PostFx | null = null;
   retiredPostFx: ReturnType<PostFx['diagnostics']> | null = null;
@@ -72,10 +79,8 @@ export class SceneDistricts {
   pendingPreparation: { shared: NonNullable<SceneDistricts['districtResources']>; instanceCapacity?: number } | null = null;
   async loadDistrictScene(player: ReturnType<SimWorld['entities']['get']>): Promise<{ actors: Promise<unknown> }> {
     const shared = this.installDistrictLighting();
-    // Share D-GROVE (E20), another level plays the same outbreak town style on D-CORRIDOR (E21): the same instancing
-    // path, spawn focus and close-view warm-up.
-    const grove = this.host.config().district.townInstancing;
-    const instanceCapacity = grove ? this.host.renderer.attributeInstanceCapacity() : undefined;
+    const townInstancing = this.host.config().district.townInstancing;
+    const instanceCapacity = townInstancing ? this.host.renderer.attributeInstanceCapacity() : undefined;
     const t = performance.now();
     this.districts = new DistrictView(
       this.host.world.systems.districts!,
@@ -105,9 +110,7 @@ export class SceneDistricts {
       this.materials!,
       Boolean(this.host.world.systems.combat),
       this.host.quality === 'low',
-      isLevelId(this.host.world.systems.districts!.composition.id) || this.host.world.systems.districts!.composition.scene?.courier
-        ? 'courier'
-        : 'survivor',
+      this.host.world.systems.districts!.composition.scene?.courier ? 'courier' : this.host.config().courier.outfit,
       this.host.qa?.skinnedCourier ?? true,
       viewConfigOf(this.host.world).courier.storyProp,
       characterVariants.slice(0, budget),
@@ -117,12 +120,13 @@ export class SceneDistricts {
     const actors = this.host.actors.start(character);
     actors.catch(() => {}); // a district failure must not leave it unhandled
     const initialFocus =
-      grove || this.host.world.systems.districts!.districts.some(d => !!d.layout.terrainChunks?.length)
+      townInstancing || this.host.world.systems.districts!.districts.some(d => !!d.layout.terrainChunks?.length)
         ? this.host.view.cameraTarget
         : undefined;
     const heroAtSpawn = this.host.quality === 'high' && this.host.renderer.selectedBackend === 'webgl';
     await Promise.all([
       this.districts.load(1, initialFocus, heroAtSpawn),
+      shared.lighting.loadCanopy(),
       character,
       ...variants.map(variant => variant.load(1, initialFocus, heroAtSpawn)),
     ]);
@@ -131,7 +135,7 @@ export class SceneDistricts {
       this.districts.swapSlot = () => this.host.swapSlot();
     }
     loadMeasure('view:districts+character', t);
-    if (grove) await this.prepareDistrictViews(variants, shared, instanceCapacity);
+    if (townInstancing) await this.prepareDistrictViews(variants, shared, instanceCapacity);
     this.host.scene.add(this.districts);
     this.lighting!.field.setStatic(layoutLights(this.host.world.systems.districts!));
     this.lighting!.practicalEffects.install(this.host.world.systems.districts!);
@@ -142,6 +146,7 @@ export class SceneDistricts {
       this.host.quality,
       this.host.look,
       this.host.config().lighting.indoorGrade,
+      this.host.config().lighting.contactSamples[this.host.quality],
     );
     this.postFx.setDof(this.dofEnabled);
     this.host.scene.add(this.host.actors.character);
@@ -163,7 +168,8 @@ export class SceneDistricts {
           (this.environment ??= new Environment(this.host.renderer)),
         ),
         materials = new Materials(lighting, this.host.renderer),
-        registry = new DistrictAssets(materials, this.host.renderer),
+        district = this.host.config().district,
+        registry = new DistrictAssets(materials, this.host.renderer, undefined, district.modelAssets, district.courierLettering),
         phase = materials.wind;
       this.districtResources = { lighting, materials, registry, phase, grassMaterial: Grass.material(materials, phase) };
     }

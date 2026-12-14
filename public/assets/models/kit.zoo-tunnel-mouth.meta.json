@@ -1,0 +1,176 @@
+{
+  "id": "kit.zoo-tunnel-mouth",
+  "errors": [],
+  "triangles": 1580,
+  "materials": 4,
+  "drawCalls": 8,
+  "animatedDrawCalls": 4,
+  "fileKB": 123.421875,
+  "dimensions": [
+    6.5915000438690186,
+    4.751999855041504,
+    5.575999975204468
+  ],
+  "hash": "76d2e5dd7a91bb9b2218be86cbdec1b959af81078e550c9a023a2b01d8f9c0fa",
+  "runtime": {
+    "id": "kit.zoo-tunnel-mouth",
+    "errors": [],
+    "triangles": 1580,
+    "materials": 4,
+    "drawCalls": 8,
+    "animatedDrawCalls": 4,
+    "fileKB": 32.7421875,
+    "dimensions": [
+      6.5915000438690186,
+      4.752067797977167,
+      5.576030448805363
+    ],
+    "hash": "d7dc23670db6a676d47dbba3ada9408a26bfbc8f99447236a78ea302ad031a8c"
+  },
+  "nodes": [
+    {
+      "name": "body_emi_windowGlow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_backpackTealDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_brick",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_sidewalk",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:hull",
+      "pivot": [
+        0,
+        1.899999976158142,
+        0
+      ]
+    },
+    {
+      "name": "door_main_pal_backpackTealDark",
+      "pivot": [
+        3.049999952316284,
+        0.11999999731779099,
+        0.8999999761581421
+      ]
+    },
+    {
+      "name": "door_main_pal_sidewalk",
+      "pivot": [
+        3.049999952316284,
+        0.11999999731779099,
+        0.8999999761581421
+      ]
+    },
+    {
+      "name": "door_main",
+      "pivot": [
+        3.049999952316284,
+        0.11999999731779099,
+        0.8999999761581421
+      ]
+    },
+    {
+      "name": "door_main_right_pal_backpackTealDark",
+      "pivot": [
+        3.049999952316284,
+        0.11999999731779099,
+        -0.8999999761581421
+      ]
+    },
+    {
+      "name": "door_main_right_pal_sidewalk",
+      "pivot": [
+        3.049999952316284,
+        0.11999999731779099,
+        -0.8999999761581421
+      ]
+    },
+    {
+      "name": "door_main_right",
+      "pivot": [
+        3.049999952316284,
+        0.11999999731779099,
+        -0.8999999761581421
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        3.2980000972747803,
+        0,
+        -0.004000067710876465
+      ]
+    },
+    {
+      "name": "light:vestibule",
+      "pivot": [
+        2.190000057220459,
+        2.312999963760376,
+        -2.760999917984009
+      ]
+    },
+    {
+      "name": "outletInside",
+      "pivot": [
+        1.9500000476837158,
+        0.11999999731779099,
+        0
+      ]
+    },
+    {
+      "name": "outletThreshold",
+      "pivot": [
+        3.0999999046325684,
+        0.11999999731779099,
+        0
+      ]
+    },
+    {
+      "name": "outletTunnel",
+      "pivot": [
+        -1.7999999523162842,
+        0.11999999731779099,
+        -1.4500000476837158
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

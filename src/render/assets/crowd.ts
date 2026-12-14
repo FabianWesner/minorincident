@@ -82,22 +82,6 @@ export function crowdMatrix(texture: DataTexture | TextureNode, part: Parameters
     return result;
   })();
 }
-/** Outgoing atlas rows are fetched only while an actor is transitioning. */
-export function crowdBlendedMatrix(
-  texture: DataTexture | TextureNode,
-  part: Parameters<typeof int>[0],
-  frame: Parameters<typeof int>[0],
-  outgoing: Parameters<typeof int>[0],
-  weight: Node<'float'>,
-) {
-  return Fn(() => {
-    const current = crowdMatrix(texture, part, frame).toVar();
-    If(weight.lessThan(1), () => {
-      current.assign(crowdMatrix(texture, part, outgoing).mul(weight.oneMinus()).add(current.mul(weight)));
-    });
-    return current;
-  })();
-}
 /** Pose in part-local space before applying the instance's movement/heading. */
 export function crowdPosition(
   instance: Node<'mat4'>,

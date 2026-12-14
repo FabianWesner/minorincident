@@ -20,10 +20,17 @@ import {
  * (billboard, hospital), the road dust, the quarantine gantry / zoo tunnel kept whole and the rifle torch.
  */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
+import { cure } from './district';
+import { finale } from './data/finale';
 import { cureFinaleText } from './LevelTenFinale';
 import { cureWeaponPickups, cureEncounters, cureEncounterSlots } from './encounters';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { alphaLooks } from '../../data/alphaLooks';
+
+// The road sectors overlap at their hand-offs. Use the incoming sector's start.
+const [, , , checkpointSector, researchSector] = cure.regions;
+const checkpointStart = checkpointSector.envelope[0][0];
+const researchStart = researchSector.envelope[0][0];
 
 const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
   'L10.voss-intro': 'voss',
@@ -56,6 +63,8 @@ export const levelTenPresentation: LevelPresentation = {
     threatDistance: pursuitThreatDistance,
   },
   config: {
+    district: {
+    },
     loading: {
       openingPickup: 'weapon.machete',
       fullShaderWarmUp: true,
@@ -128,10 +137,27 @@ export const levelTenPresentation: LevelPresentation = {
     },
   },
   camera: {
-    occlusion: (_world, at) => ({
-      wholeBuildings: true,
-      keepWhole: at.x >= 2990 && at.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth',
-    }),
+    occlusion: (world, at) => {
+      // The condenser, tanks and raised service deck are registered buildings.
+      // Let the bounded foreground cut keep the floor under a mounted courier.
+      const centre = world.systems.missions?.def.anchors['cure-console'];
+      const insidePlant = centre && Math.max(Math.abs(at.x - centre.x), Math.abs(at.z - centre.z)) <= finale.perimeterHalf;
+      const stair = finale.platformStair;
+      const stairHalfWidthM = 0.81;
+      const onSteps =
+        centre &&
+        Math.abs(at.z - centre.z - stair.at[1]) <= stairHalfWidthM &&
+        at.x >= centre.x + stair.top[0] &&
+        at.x <= centre.x + stair.at[0];
+      if (onSteps) return { wholeBuildings: false, keepWhole: 'kit.dispersal-platform' };
+      // Open checkpoints span both sides of the road. A whole-building fade
+      // erases the lights' mounting towers even when the centre lane is clear.
+      const byCheckpoints = at.x >= checkpointStart && at.x < researchStart;
+      return {
+        wholeBuildings: !insidePlant && !byCheckpoints,
+        keepWhole: at.x >= 2990 && at.x <= 3025 ? 'prop.l10-quarantine-gantry' : 'kit.zoo-tunnel-mouth',
+      };
+    },
   },
   story: {
     speaking: (world, id) => {

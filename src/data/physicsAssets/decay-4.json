@@ -27,7 +27,7 @@
       { "min": [-2.9233, 0.3926, -1.3352], "max": [-1.5076, 0.9705, -0.4246] },
       { "min": [1.1423, 0.3926, 0.5387], "max": [2.4129, 0.9705, 1.8904] }
     ],
-    "source": "public/assets/models/decay.fuel-truck-crater.glb",
+    "source": "assets/collision/decay.fuel-truck-crater.glb",
     "hash": "4e3d9746c76166ddcf0ac5a9c7c1c7e280004e69db04ada9bfae4123ec09d10f"
   },
   "decay.blown-sandbags": {
@@ -44,7 +44,7 @@
       { "min": [0.6250000381469727, 0.19499999284744263, -0.445], "max": [2.0450000381469726, 0.6949999928474426, 0.445] },
       { "min": [-2.0450000381469726, 0.19499999284744263, -0.445], "max": [-0.6250000381469727, 0.6949999928474426, 0.445] }
     ],
-    "source": "public/assets/models/decay.blown-sandbags.glb",
+    "source": "assets/collision/decay.blown-sandbags.glb",
     "hash": "85c947146ea0e4300d25e8d77a7cd944257c95d05925311e4947e66d7f53324c"
   }
 }

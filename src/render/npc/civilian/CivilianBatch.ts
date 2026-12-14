@@ -1,3 +1,5 @@
+import { crowdSkinName } from '../../crowdModels';
+import { crowdShoes, rootHeight } from '../../characters/footSupport';
 import { lookOf } from '../../../sim/world/AgentKeys';
 import { crowdTexture, crowdSurfaceBindings } from '../../characters/crowdTexture';
 import { idleOffset } from '../waitingIdle';
@@ -12,7 +14,7 @@ import {
 } from '../../characters/CrowdAppearance';
 import type { CrowdAccessories } from '../../characters/CrowdAccessories';
 import { infectedContactDistance } from '../../../sim/ai/CharacterSeparation';
-import { canHoldCrowdPose } from '../../lodPolicy';
+import { canHoldCrowdPose, isSimpleCrowdPose } from '../../lodPolicy';
 import { CrowdVisibility } from '../../CrowdVisibility';
 import { corpseLayout, corpsePose, corpsePoses } from '../../characters/CorpseLayout';
 import { CrowdFootwork, CrowdLocomotion } from '../../characters/CrowdLocomotion';
@@ -44,8 +46,13 @@ import { keepsLook } from '../../../sim/outbreak/appearance';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import { prepareCivilianGeometry, prepareCivilianRig, type PreparedCivilian } from '../prepareCivilianGeometry';
 import { EntityCache, fixedEpoch } from '../../EntityCache';
+import { campaignTuning } from '../../../data/campaignTuning';
+import { civilianPoseAtlas } from '../../characters/motion/civilianPoses';
+import { lungeLayer } from '../../characters/motion/infected';
+import { bindNeighbor } from '../paintedCivilian';
 import { assetView } from '../../../assets/viewTraits';
 import {
+  jogStepM,
   coffeeGripInset,
   finishedPose,
   preparedCrowds,
@@ -126,17 +133,21 @@ export class CivilianBatch extends CivilianState {
     await loadGate.wait();
     const key = `${this.model}:${this.lod}`;
     const { model, cached, baked } = await this.loadBakedBody(key);
-    this.gunAim = new CrowdGunAim(model, baked.clip.parts);
     this.strideScale = baked.strideScale;
+    if (key) rememberPreparedCrowd(key, cached, baked);
+    const fitted = !!baked.geometry.userData.vertexSkin;
+    this.sculpted = fitted;
+    if (fitted) baked.clip = civilianPoseAtlas(baked, model, this.model);
+    this.gunAim = new CrowdGunAim(model, baked.clip.parts);
     // Retargeted bodies have different pelvis heights. Seat anchors describe
     // the shared authored rig; compensate once from this body's baked sit pose.
     const hip = baked.clip.parts.indexOf('hip');
     if (hip >= 0)
       this.seatHipCorrection =
         sitHipHeight - baked.clip.matrices[(civilianClips.indexOf('npc-sit') * framesPerClip * baked.clip.parts.length + hip) * 16 + 13];
-    this.locomotion = new CrowdLocomotion(model, baked.clip, this.footwork);
+    const soles = fitted ? crowdShoes(baked, () => this.street) : undefined;
+    this.locomotion = new CrowdLocomotion(model, baked.clip, this.footwork, fitted ? lungeLayer : undefined, soles);
     this.probe.sole = this.locomotion.sole;
-    if (key) rememberPreparedCrowd(key, cached, baked);
     this.gripTriangles = baked.gripTriangles!;
     this.gripReach = baked.gripReach!;
     this.coffeeReach = this.gripReach - (this.lod === 'lod2' ? 0 : (coffeeGripInset[this.model]?.[this.lod === 'lod0' ? 0 : 1] ?? 0));
@@ -177,7 +188,7 @@ export class CivilianBatch extends CivilianState {
     const cached = preparedCrowds.get(key) ?? (await loadCivilianBake(this.model, this.lod));
     // Level handover (10-20): the appearance marking is a pure function of the baked vertices. Mark the retained copy
     // once; every level then clones an already marked geometry instead of re-marking it (~50-150 ms per model at 1x).
-    if (cached && !cached.marked) {
+    if (cached && !cached.marked && !cached.geometry.userData.vertexSkin) {
       markCrowdAppearance(cached.geometry);
       cached.marked = true;
     }
@@ -200,7 +211,13 @@ export class CivilianBatch extends CivilianState {
       : await prepareCivilianGeometry(model, this.model);
     if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin'))
       throw new Error(`${this.model} is missing the v2 skinned crowd contract`);
-    baked.texture = crowdTexture(model);
+    const skin = crowdSkinName(this.model);
+    if (!baked.geometry.userData.vertexSkin && this.registry.has('skin.' + skin))
+      bindNeighbor(baked, await this.registry.loadSkin(skin, this.lod), this.model);
+    if (baked.geometry.userData.vertexSkin) {
+      baked.texture = undefined;
+      baked.marked = true;
+    } else baked.texture = crowdTexture(model);
     if (!baked.marked) {
       markCrowdAppearance(baked.geometry);
       baked.marked = true;
@@ -212,6 +229,7 @@ export class CivilianBatch extends CivilianState {
     const shared = civilianMaterial(this.shading, baked.doubleSided, this.texture, {
       bindRow: this.poses.bindRow,
       atlas: baked.texture,
+      sculpted: this.sculpted,
       toyEyes: toyEyeModels.has(this.model),
     });
     const material = shared.material;
@@ -270,10 +288,12 @@ export class CivilianBatch extends CivilianState {
     if (shotId !== undefined) return; // The next render rebuilds the complete batch once.
     // Full sun silhouettes matter in the close game camera (high tier; low keeps the shared contact shadows). Wider views retain
     // the shared contact shadows; hysteresis prevents caster toggling at an edge.
-    this.mesh.castShadow = !low && !this.distant && shadowPixels > (this.mesh.castShadow ? 128 : 156);
+    const caster = !this.visibility.crowded || this.lod === 'lod0';
+    this.mesh.castShadow = caster && !low && !this.distant && shadowPixels > (this.mesh.castShadow ? 128 : 156);
     this.mesh.count = index;
     this.mesh.visible = index > 0;
     if (index) {
+      this.poses.submit(index);
       this.mesh.instanceMatrix.clearUpdateRanges();
       this.mesh.instanceMatrix.addUpdateRange(0, index * 16);
       this.mesh.instanceMatrix.needsUpdate = true;
@@ -282,6 +302,20 @@ export class CivilianBatch extends CivilianState {
       data.addUpdateRange(0, index * data.stride);
       data.needsUpdate = true;
     }
+  }
+  private visiblePixels(e: EntitySnapshot, drawTransform: EntitySnapshot['transform'], shotId?: number) {
+    // Conservative animated bounds retain limbs, falling bodies and interpolated motion.
+    if (shotId === undefined && !this.visibility.visible(drawTransform.x, drawTransform.y + 0.2, drawTransform.z, 1.8)) return undefined;
+    const pixels = this.visibility.pixels(drawTransform.x, drawTransform.y, drawTransform.z, e.civilian?.adult === false ? 1.3 : 1.8);
+    // Downed figures keep the same projected detail band as their living
+    // neighbours; halving their size estimate made close bodies look shredded.
+    if (
+      (shotId !== undefined && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)
+        ? 'lod1'
+        : this.visibility.band(e.id, pixels, this.model)) !== this.lod
+    )
+      return undefined;
+    return pixels;
   }
   /** One person of this batch's model: staging, the finished body, culling and LOD band, then the clip, pose, held prop and
    * instance at `index`. Returns the projected pixels when an instance was written, else undefined. */
@@ -301,6 +335,17 @@ export class CivilianBatch extends CivilianState {
     const c = e.civilian;
     const model = crowdModelOf(e);
     if (model !== this.model) return undefined;
+    // A turned person uses the authoritative body. Do not prepare conversation,
+    // gesture and work poses for every detail tier of a background horde.
+    if (!c) {
+      if (!e.infected || !keepsLook(e) || e.ashDeath) return undefined;
+      if (e.corpse) {
+        if (this.lod === this.corpseLod) this.place(e, index, alpha);
+        return undefined;
+      }
+      const pixels = this.visiblePixels(e, this.props?.stagedPoses?.get(e.id) ?? e.transform, shotId);
+      return pixels !== undefined && this.place(e, index, alpha, low) ? pixels : undefined;
+    }
     const personCues = routine.personCues(e, c);
     const conversationStart = routine.conversationStart(e, c, personCues);
     const conversationStep = routine.conversationStep(e, personCues, conversationStart);
@@ -311,8 +356,8 @@ export class CivilianBatch extends CivilianState {
     if (c?.state === 'finished' && !e.infected && e.health.current <= 0 && this.world.tick - c.entered >= 120) {
       if (this.lod === this.corpseLod && !e.hidden && !this.corpses.has(e.id)) {
         const pose = finishedPose(e);
-        this.transform.makeRotationY(pose.yaw).setPosition(pose.x, pose.y, pose.z);
-        this.tintOf(e, index, 1);
+        this.transform.makeRotationY(pose.yaw).setPosition(pose.x, rootHeight(pose.x, pose.y, pose.z, this.street), pose.z);
+        this.tintOf(e, index);
         const source =
           this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
         if (this.surface) crowdSurfaceBindings.set(source, this.surface);
@@ -333,36 +378,18 @@ export class CivilianBatch extends CivilianState {
       }
       return undefined;
     }
-    // Settled corpses become static instances once, wherever the camera is; they are never culled or LOD-switched.
-    if (e.ashDeath) return undefined; // CrowdView owns the char, crumble and retained heap.
-    if (e.corpse) {
-      if (this.lod === this.corpseLod && !e.civilian && e.infected && keepsLook(e)) this.place(e, index, alpha);
-      return undefined;
-    }
-    // Conservative animated bounds retain limbs, falling bodies and interpolated motion.
-    if (shotId === undefined && !this.visibility.visible(drawTransform.x, drawTransform.y + 0.2, drawTransform.z, 1.8)) return undefined;
-    const pixels = this.visibility.pixels(drawTransform.x, drawTransform.y, drawTransform.z, e.civilian?.adult === false ? 1.3 : 1.8);
-    // Downed figures keep the same projected detail band as their living
-    // neighbours; halving their size estimate made close bodies look shredded.
-    if (
-      (shotId !== undefined && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 1.8)
-        ? 'lod1'
-        : this.visibility.band(
-            e.id,
-            pixels,
-            this.model,
-          )) !== this.lod
-    )
-      return undefined;
-    if (!e.civilian && e.infected && keepsLook(e)) return this.place(e, index, alpha, low) ? pixels : undefined;
-    if (!c || c.pet || e.hidden || c.state === 'infected') return undefined;
+    if (e.corpse || e.ashDeath) return undefined;
+    const pixels = this.visiblePixels(e, drawTransform, shotId);
+    if (pixels === undefined) return undefined;
+    const staged = personCues.stagedPose && e.pendingAdmission && !e.pendingAdmission.hidden;
+    if (c.pet || (e.hidden && !staged) || c.state === 'infected') return undefined;
     const person = e as CivilianPerson;
     const personActivity = routine.personActivity(person, c, personCues, conversationStep, workSpot);
     const personClip = routine.personClip(person, c, personCues, conversationStep, workSpot, personActivity);
-    const personPhase = routine.personPhase(person, c, alpha, renderTick, conversationStep, workSpot, personActivity, personClip);
-    const personTransform = routine.personTransform(person, c, alpha, conversationStep, workSpot, personActivity, personClip, personPhase);
-    const personProp = routine.personProp(person, c, low, personActivity, personClip, personTransform);
-    const personLocomotion = routine.personLocomotion(
+    const personPhase = routine.pose.personPhase(person, c, alpha, renderTick, conversationStep, workSpot, personActivity, personClip);
+    const personTransform = routine.pose.personTransform(person, c, alpha, conversationStep, workSpot, personActivity, personClip, personPhase);
+    const personProp = routine.pose.personProp(person, c, low, personActivity, personClip, personTransform);
+    const personLocomotion = routine.pose.personLocomotion(
       person,
       renderTick,
       personCues,
@@ -372,9 +399,9 @@ export class CivilianBatch extends CivilianState {
       personTransform,
       personProp,
     );
-    const personGesture = routine.personGesture(person, c, renderTick, personCues, personActivity, personLocomotion, personProp);
-    const personHold = routine.personHold(person, c, renderTick, personActivity, personGesture, personProp, personLocomotion);
-    routine.personWrite(
+    const personGesture = routine.pose.personGesture(person, c, renderTick, personCues, personActivity, personLocomotion, personProp);
+    const personHold = routine.pose.personHold(person, c, renderTick, personActivity, personGesture, personProp, personLocomotion);
+    routine.pose.personWrite(
       person,
       c,
       index,
@@ -388,7 +415,7 @@ export class CivilianBatch extends CivilianState {
     );
     return pixels;
   }
-  private tintOf(e: EntitySnapshot, index: number, blend: number): void {
+  private tintOf(e: EntitySnapshot, index: number): void {
     if (e.appearance) this.shirt.set(e.appearance.tint);
     else this.shirt.copy(crowdShirt(lookOf(e)));
     writeCrowdAppearance(
@@ -396,7 +423,6 @@ export class CivilianBatch extends CivilianState {
       index,
       lookOf(e),
       this.shirt,
-      blend,
       this.accessories?.slot(e),
       this.accessories?.hidesHair(e, this.lod),
     );
@@ -449,11 +475,14 @@ export class CivilianBatch extends CivilianState {
           : undefined;
       pose.style = style;
       pose.procedural = true;
-      pose.cadence = low && canHoldCrowdPose(e, tick) ? 2 : 1;
-      pose.holdDistanceM = undefined;
+      const stagger = low ? canHoldCrowdPose(e, tick) : this.visibility.crowded && this.lod !== 'lod0' && isSimpleCrowdPose(e, tick);
+      pose.cadence = stagger ? 2 : 1;
+      pose.holdDistanceM = this.visibility.crowded && this.lod !== 'lod0' ? jogStepM : undefined;
       frame = this.locomotion.present(e.id, this.poses, pose);
     }
-    if (!e.corpse && !heavy) frame = this.keepGazeForward(e.id, frame, blend, presented.yaw);
+    // The rig keys the gaze, jaw, brow and eyes as a family. Adjusting just
+    // the head matrix leaves those features behind in the old pose.
+    if (!e.corpse && !heavy && !this.sculpted) frame = this.keepGazeForward(e.id, frame, blend, presented.yaw);
     if (!e.corpse && authoredCane) {
       this.poses.part(frame, ...blend, this.bakedClip.parts.indexOf('handR'), this.hand).premultiply(this.transform);
       this.props!.held('cane', this.hand, e.id, this.gripTriangles, this.gripReach);
@@ -466,8 +495,9 @@ export class CivilianBatch extends CivilianState {
     this.probe.add(e.id, clip, phase, this.transform, this.poses, frame, ...blend, this.mesh.geometry);
     this.mesh.setMatrixAt(index, this.transform);
     this.frame.setX(index, sourceFrame);
-    this.overlay.setW(index, frame);
-    this.tintOf(e, index, blend[0] * 2 + blend[1]);
+    this.poses.publish(index, frame, ...blend);
+    this.overlay.setW(index, index);
+    this.tintOf(e, index);
     this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, 1);
     return true;
   }
@@ -489,11 +519,17 @@ export class CivilianBatch extends CivilianState {
     if (b.state === 'dead') clip = corpsePose(e.id);
     // Heavy reactions (deaths, finishers, blasts) knock the body down and get it up again; light hits flinch (InfectedMoves).
     const heavy = !!reaction?.heavy && tick < reaction.until && b.state !== 'dead';
+    const biting = this.sculpted && b.state === 'bite' && b.grabUntil > tick;
+    if (biting) clip = 'swing';
     if (heavy) clip = age < 0.7 ? 'knockdown' : 'get-up';
     const stagger = motion.speed <= 0.06 ? InfectedMoves.staggerClip(e, tick, e.transform.yaw) : undefined;
     if (stagger) clip = stagger;
     const duration = authoredClips.get(clip)!.duration,
       renderTick = Math.max(0, tick + alpha - 1);
+    if (biting && clip === 'swing') {
+      const phase = Math.max(0, Math.min(1, 1 - (b.grabUntil - renderTick) / (60 * campaignTuning.civilians.grabS)));
+      return { clip, phase, heavy, renderTick };
+    }
     const phase =
       b.state === 'dead'
         ? (reaction?.groundDeath ? 1 : Math.min(1, (tick - b.deadAt) / 60 / duration)) - InfectedMoves.stir(e, renderTick, duration)
@@ -573,13 +609,19 @@ export class CivilianBatch extends CivilianState {
       tick = this.world.tick,
       reaction = e.combat?.reaction,
       t = tick / 60 + e.id * 0.71;
-    this.transform.makeRotationY(presented.yaw + (still ? Math.sin(t * 1.7) * 0.14 + (Math.sin(t * 7.3) > 0.93 ? 0.18 : 0) : 0));
+    const biting = this.sculpted && b.state === 'bite';
+    const sway = still && !biting ? Math.sin(t * 1.7) * 0.14 + (Math.sin(t * 7.3) > 0.93 ? 0.18 : 0) : 0;
+    this.transform.makeRotationY(presented.yaw + sway);
     if (b.state !== 'dead' && !heavy && still) {
       // The hunch bends at the hips over planted feet (a standing clip is always on the near path).
       // The authored pose already hunches. A second whole-body bend at contact
       // sent heads through hull panels and forearms through the courier's pack.
       layers.lean = contact ? -0.15 : 0.34 + 0.14 + Math.abs(Math.sin(t * 2.3)) * 0.1;
       layers.roll = (e.id % 2 ? 0.17 : -0.17) + Math.sin(t * 1.3) * 0.04;
+      if (this.sculpted) {
+        layers.lean = biting ? 0 : layers.lean * 0.53;
+        layers.roll *= biting ? 0.16 : 0.67;
+      }
     }
     // The baked walking hunch also reaches beyond the roots while approaching a
     // neighbour. Yield that upper-body pose before two otherwise clear feet meet.
@@ -601,6 +643,10 @@ export class CivilianBatch extends CivilianState {
       (presented.y - 0.7) * (1 - settle) + (b.state === 'dead' || e.squashed ? resting.y : presented.y - 0.7) * settle,
       presented.z + (resting.z - presented.z) * settle,
     );
+    if (this.street) {
+      const m = this.transform.elements;
+      m[13] = rootHeight(m[12], m[13], m[14], this.street);
+    }
     if (e.squashed) this.transform.scale(this.squashScale);
     if (b.state === 'dead')
       this.deadFeet.set(e.id, { id: e.id, x: this.transform.elements[12], y: this.transform.elements[13], z: this.transform.elements[14] });
@@ -622,7 +668,7 @@ export class CivilianBatch extends CivilianState {
   }
   /** Hands a dead infected pedestrian to the static corpse batch in its death pose. */
   private freezeInfectedCorpse(e: EntitySnapshot, index: number): void {
-    this.tintOf(e, index, 1);
+    this.tintOf(e, index);
     const source =
       this.accessories?.corpseSource(e, this.mesh.geometry, this.model, this.bakedClip.parts.indexOf('head')) ?? this.mesh.geometry;
     const death = corpsePose(e.id);

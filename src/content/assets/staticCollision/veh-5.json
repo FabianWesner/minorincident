@@ -1,6 +1,6 @@
 {
   "veh.courier-bike": {
-    "source": "public/assets/models/veh.courier-bike.glb",
+    "source": "assets/collision/veh.courier-bike.glb",
     "hash": "ee6d5cdbf3ff40b8cef07a124268654be8b2a1034e2c175c69d7c749d5bb0535",
     "boxes": [
       { "min": [-1.3857, 0.18, -0.0435], "max": [0.0309, 1.1686, 0.0435] },

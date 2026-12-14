@@ -4,6 +4,13 @@
  */
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { l3AttackView, l3ViewScale } from '../data';
+import { Street } from '../../../render/district/StreetPlanting';
+import { occupiedGround } from './outskirts';
+import { afternoon } from './afternoon';
+import { porchBeds } from './porchBeds';
+import { evidence } from './streetEvidence';
+import { responseFraming } from './responseFraming';
+import { StationYard } from './StationYard';
 import { L3Props } from './L3Props';
 import { objectiveDistance } from './objectiveDistance';
 import { objectiveText } from '../../../presentation/objectiveText';
@@ -32,11 +39,22 @@ class ObjectiveDistance implements LevelView {
 class LevelThreeCamera implements LevelView {
   private attackScale = 1;
   private readonly participants = new Set<number>();
-  constructor(private readonly host: LevelViewHost) {}
+  private readonly compose: ReturnType<typeof responseFraming>;
+  constructor(private readonly host: LevelViewHost) {
+    this.compose = responseFraming(host.view);
+    host.view.composeFollow = this.compose;
+  }
   update(): void {
     this.prepareConversation();
     this.host.presentMarker({ hidden: false, scale: this.host.view.encounterScale });
     this.host.healthBars()?.setAlliedEntities(this.host.world.systems.missions?.state.l3?.squadIds ?? []);
+  }
+  lighting(courier: { x: number; z: number } | undefined): void {
+    const lighting = this.host.lighting();
+    if (courier && lighting && lighting.preset === 'smoky-afternoon') {
+      const { camera, cameraTarget } = this.host.view;
+      afternoon(lighting, courier.x, camera.position.distanceTo(cameraTarget));
+    }
   }
   private prepareConversation(): void {
     const { world } = this.host, state = world.systems.missions?.state;
@@ -68,7 +86,11 @@ class LevelThreeCamera implements LevelView {
     const yardAttack = l3AttackView(world);
     view.pull(rescue ? 202 : -130, 0, rescue ? (view.camera.aspect < 1 ? 0.45 : 0.8) : yardAttack ? 0.55 : 0, rescue ? 1.6 : undefined);
   }
-  dispose(): void { this.participants.clear(); this.host.healthBars()?.setAlliedEntities([]); }
+  dispose(): void {
+    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
+    this.participants.clear();
+    this.host.healthBars()?.setAlliedEntities([]);
+  }
 }
 
 export const levelThreeViews: LevelViews = {
@@ -87,11 +109,18 @@ export const levelThreeViews: LevelViews = {
     if (host.world.scenario !== 'L3') return views;
     views.push(new LevelThreeCamera(host));
     if (host.materials) {
-      const props = new L3Props(host.world, host.materials);
+      const district = host.districts()?.world.districts[0];
+      if (district) {
+        const beds = porchBeds(district.decay.placements);
+        const street = new Street(host, occupiedGround, 'summer', beds);
+        views.push(street, new StationYard(host), evidence(host));
+      }
+      const props = new L3Props(host.world, host.materials, host.quality() === 'low');
       views.push({
         object: props,
         load: () => props.load(),
         update: () => props.update(),
+        fieldLights: () => props.fieldLights(host.lighting()?.field),
         diagnostics: () => props.diagnostics(),
         dispose: () => props.dispose(),
       });

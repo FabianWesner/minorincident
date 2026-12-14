@@ -28,6 +28,8 @@ import {
   dot,
   Fn,
   fract,
+  sin,
+  cos,
   mix,
   normalWorld,
   positionWorld,
@@ -46,6 +48,7 @@ import type { SimWorld } from '../sim/root/SimWorld';
 import type { Transform } from '../sim/world/types';
 import type { Lighting } from './Lighting';
 import type { View } from './View';
+import { TrackStream } from './TrackStream';
 import { rasterFootprints, TRACK_HEIGHT, TRACK_SIZE, TRACK_SPAN } from './FootprintMask';
 
 /** Surface graph flags; state changes reuse Three node materials and cached output graphs. */
@@ -111,8 +114,15 @@ export class WeatherView extends Group {
   private readonly breath = new Mesh(this.breathGeometry, this.breathMaterial);
   private reducedFlash = false;
   private lastTrackTick = -1;
+  private requestX = 0;
+  private requestZ = 0;
+  private stream?: TrackStream;
+  private workerFailed = false;
+  get tracksReady() {
+    return this.stream?.ready;
+  }
   private trackPixels = 0;
-  private trackPrevious = new Uint8Array(0);
+  private trackPrevious = new Uint32Array(0);
   private trackRows = new Set<number>();
   private trackNextRows = new Set<number>();
   private readonly boltGeometry = new BufferGeometry();
@@ -138,8 +148,18 @@ export class WeatherView extends Group {
     for (let i = 0; i < seeds.length; i++) seeds[i] = (((Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1) + 1) % 1;
     g.setAttribute('seed', new InstancedBufferAttribute(seeds, 3));
     const seed = attribute('seed', 'vec3');
-    const local = attribute('position', 'vec3').mul(vec3(this.flake.mul(4).add(1), this.flake.mul(-0.88).add(1), 1));
-    const speed = mix(mix(16, 0.8, this.flake), 0, this.windLine);
+    // Unequal sizes and descent rates within the existing particle cap.
+    const ash = weatherSurface.ash.mul(7).min(1);
+    const spread = seed.z.mul(seed.z).mul(0.99).add(0.63);
+    const local = attribute('position', 'vec3')
+      .mul(vec3(this.flake.mul(4).add(1), this.flake.mul(-0.88).add(1), 1))
+      .mul(spread);
+    const speed = mix(mix(16, seed.x.mul(0.68).add(0.39), this.flake), 0, this.windLine);
+    const t = this.clock.mul(seed.x.add(1.13)).add(seed.y.mul(18));
+    const drift = vec3(sin(t), 0, cos(t.mul(0.73))).mul(this.flake.mul(ash.mul(0.17).add(0.21)));
+    const shear = this.wind.mul(local.y.negate()).mul(this.flake.oneMinus()).mul(0.49);
+    const turn = t.mul(ash).mul(this.flake);
+    const x = local.x.mul(mix(1, sin(turn.mul(1.7)).abs().mul(0.58).add(0.17), ash.mul(this.flake)));
     const offset = vec3(
       fract(seed.x.add(this.clock.mul(this.wind.x).div(40)))
         .sub(0.5)
@@ -150,7 +170,8 @@ export class WeatherView extends Group {
         .mul(40),
     );
     this.material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: 2 });
-    const billboard = cameraWorldMatrix.mul(vec4(local, 0)).xyz;
+    const corner = vec4(x.mul(cos(turn)).sub(local.y.mul(sin(turn))), x.mul(sin(turn)).add(local.y.mul(cos(turn))), 0, 0);
+    const billboard = cameraWorldMatrix.mul(corner).xyz.add(shear).add(drift);
     this.material.positionNode = mix(
       billboard,
       cameraWorldMatrix.mul(vec4(local.x, 0, 0, 0)).xyz.add(this.wind.mul(local.y).mul(5)),
@@ -161,8 +182,11 @@ export class WeatherView extends Group {
     this.material.colorNode = mix(vec3(0.55, 0.72, 0.85), mix(vec3(0.65), vec3(0.62, 0.59, 0.57), weatherSurface.ash), this.flake);
     this.material.opacityNode = Fn(() => {
       Discard(precipitationKeep().not());
-      Discard(this.flake.greaterThan(0.5).and(uv().sub(0.5).length().greaterThan(0.5)));
-      return mix(mix(0.14, 0.5, this.flake), 0.08, this.windLine).mul(this.precipitation);
+      const radius = uv().sub(0.5).length();
+      const puff = radius.smoothstep(0.22, 0.51).oneMinus().mul(0.59);
+      const cinder = uv().y.mul(4.5).sin().mul(0.17).add(0.54);
+      const rain = uv().y.smoothstep(0, 0.1).mul(uv().y.smoothstep(0.18, 1).oneMinus()).mul(0.225);
+      return mix(mix(rain, mix(puff, cinder, ash), this.flake), 0.08, this.windLine).mul(this.precipitation);
     })();
     this.mesh = new Mesh(g, this.material);
     this.mesh.frustumCulled = false;
@@ -274,7 +298,8 @@ export class WeatherView extends Group {
     this.breath.visible = w.snow > 0 && !!player;
     if (player && this.breath.visible) this.updateBreath(player, w.snow);
     weatherSurface.wetness.value = w.wetness;
-    weatherSurface.accumulation.value = w.accumulation;
+    const { ashOpacity } = viewConfigOf(this.world).effects;
+    weatherSurface.accumulation.value = w.accumulation * (1 - w.ash * (1 - ashOpacity));
     weatherSurface.ash.value = w.ash;
     weatherSurface.fog.value = w.fog;
     this.flash = this.world.tick < w.flashUntil ? ((reduced ? 0.025 : 0.22) * (w.flashUntil - this.world.tick)) / 8 : 0;
@@ -365,44 +390,78 @@ export class WeatherView extends Group {
     // Low W6 uses a 256² ash/snow track mask; the world span, lifetime and
     // bilinear filtering stay identical while horde raster work falls by 16x.
     const trackSize = tier === 'low' ? viewConfigOf(this.world).district.lowTrackResolution : TRACK_SIZE;
+    if (tier === 'low' && this.stream) {
+      this.stream.dispose();
+      this.stream = undefined;
+      this.lastTrackTick = -1;
+    }
     if (weatherSurface.tracks.image.width !== trackSize) {
       // WebGPU never resizes an uploaded texture in place; dispose so the next upload allocates the new size.
       weatherSurface.tracks.dispose();
       weatherSurface.tracks.image = { data: new Uint8Array(trackSize * trackSize * 4), width: trackSize, height: trackSize };
       weatherSurface.tracks.needsUpdate = true;
+      this.stream?.dispose();
+      this.stream = undefined;
       this.lastTrackTick = -1;
       this.trackRows.clear();
       this.trackNextRows.clear();
     }
     const center = weatherSurface.trackCenter.value;
     const trackTick = Math.floor(this.world.tick / 6);
-    if ((w.tracks.length > 0 || this.trackPixels > 0) && (trackTick !== this.lastTrackTick || center.x !== cx || center.y !== cz)) {
-      center.set(cx, cz);
-      const data = weatherSurface.tracks.image.data as Uint8Array,
-        rowSize = trackSize * 4;
-      if (this.trackPrevious.length !== data.length) this.trackPrevious = new Uint8Array(data.length);
-      this.trackNextRows.clear();
-      this.trackPixels = rasterFootprints(data, w.tracks, this.world.tick, cx, cz, this.trackNextRows, this.trackRows);
-      // The old and new stamp rows cover every byte that can change, including
-      // cleared/expired prints. Preserve the exact mask; do not resend 4 MiB for
-      // an unchanged field or a few fading soles (WebGL command-buffer stalls).
-      for (const z of this.trackNextRows) this.trackRows.add(z);
-      for (const z of this.trackRows) {
-        const start = z * rowSize,
-          end = start + rowSize;
-        for (let i = start; i < end; i++)
-          if (data[i] !== this.trackPrevious[i]) {
-            weatherSurface.tracks.addUpdateRange(start, rowSize);
-            break;
-          }
-        this.trackPrevious.set(data.subarray(start, end), start);
-      }
-      if (weatherSurface.tracks.updateRanges.length) weatherSurface.tracks.needsUpdate = true;
-      const oldRows = this.trackRows;
-      this.trackRows = this.trackNextRows;
-      this.trackNextRows = oldRows;
-      this.lastTrackTick = trackTick;
+    if (!w.tracks.length && !this.trackPixels && !this.stream?.ready) return;
+    if (trackTick === this.lastTrackTick && this.requestX === cx && this.requestZ === cz) return;
+    this.requestX = cx;
+    this.requestZ = cz;
+    this.lastTrackTick = trackTick;
+    // Keep small masks on the main thread. Once the horde passes, let the
+    // worker finish fading the same prints until this level or tier ends.
+    if (tier === 'high' && !this.workerFailed && typeof Worker !== 'undefined' && (this.stream || w.tracks.length >= 192)) {
+      this.stream ??= new TrackStream(
+        (job, result) => {
+          center.set(job.x, job.z);
+          this.trackPixels = result.pixels;
+          (weatherSurface.tracks.image.data as Uint8Array).set(result.data);
+          this.trackNextRows = result.rows;
+          this.uploadTracks(trackSize);
+        },
+        () => {
+          this.workerFailed = true;
+          this.stream = undefined;
+          this.lastTrackTick = -1;
+          this.updateTracks(view, tier, w);
+        },
+      );
+      this.stream.request(w.tracks, this.world.tick, cx, cz);
+      return;
     }
+    center.set(cx, cz);
+    const data = weatherSurface.tracks.image.data as Uint8Array;
+    this.trackNextRows.clear();
+    this.trackPixels = rasterFootprints(data, w.tracks, this.world.tick, cx, cz, this.trackNextRows, this.trackRows);
+    this.uploadTracks(trackSize);
+  }
+  private uploadTracks(trackSize: number) {
+    const data = weatherSurface.tracks.image.data as Uint8Array,
+      texels = new Uint32Array(data.buffer, data.byteOffset, data.length / 4);
+    if (this.trackPrevious.length !== texels.length) this.trackPrevious = new Uint32Array(texels.length);
+    // The old and new stamp rows cover every byte that can change, including
+    // cleared/expired prints. Preserve the exact mask; do not resend 4 MiB for
+    // an unchanged field or a few fading soles (WebGL command-buffer stalls).
+    for (const z of this.trackNextRows) this.trackRows.add(z);
+    for (const z of this.trackRows) {
+      const start = z * trackSize,
+        end = start + trackSize;
+      for (let i = start; i < end; i++)
+        if (texels[i] !== this.trackPrevious[i]) {
+          weatherSurface.tracks.addUpdateRange(start * 4, trackSize * 4);
+          this.trackPrevious.set(texels.subarray(start, end), start);
+          break;
+        }
+    }
+    if (weatherSurface.tracks.updateRanges.length) weatherSurface.tracks.needsUpdate = true;
+    const oldRows = this.trackRows;
+    this.trackRows = this.trackNextRows;
+    this.trackNextRows = oldRows;
   }
   snapshot() {
     return {
@@ -416,6 +475,7 @@ export class WeatherView extends Group {
     };
   }
   dispose(): void {
+    this.stream?.dispose();
     weatherSurface.clouds.value = 0;
     weatherRayDither.value = weatherSurface.windStrength.value = 1;
     this.stop();

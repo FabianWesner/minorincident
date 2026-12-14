@@ -1,11 +1,13 @@
 // Adapted from folio-2025 by Bruno Simon (MIT).
 // Source: Inputs/Pointer.js, commit 41046b5.
+
 /** Canvas-scoped mouse coordinates and buttons, with outside-canvas release. */
 export class Pointer {
   x = 0;
   y = 0;
   valid = false;
   private readonly pressed = new Set<number>();
+  onDelta?: (dx: number, dy: number) => void;
   constructor(
     private readonly element: HTMLElement,
     private readonly target: Window,
@@ -27,6 +29,7 @@ export class Pointer {
   };
   private readonly move = (event: PointerEvent): void => {
     if (event.pointerType !== 'mouse') return;
+    if (event.type === 'pointermove') this.onDelta?.(event.movementX, event.movementY);
     this.coordinates(event);
   };
   private coordinates(event: MouseEvent): void {
@@ -41,6 +44,9 @@ export class Pointer {
     this.activity();
     this.element.focus({ preventScroll: true });
     event.preventDefault();
+    // A denied lock (including embedded play) still leaves ordinary canvas motion.
+    if (event.button === 0 && this.onDelta && !document.pointerLockElement)
+      this.element.requestPointerLock?.()?.catch(() => {});
     this.pressed.add(event.button);
     this.change(`Mouse${event.button}`, true);
   };
@@ -54,7 +60,11 @@ export class Pointer {
   isHeld(button: number): boolean {
     return this.pressed.has(button);
   }
+  unlock(): void {
+    if (document.pointerLockElement === this.element) document.exitPointerLock();
+  }
   release(): void {
+    this.unlock();
     for (const button of this.pressed) this.change(`Mouse${button}`, false);
     this.pressed.clear();
     this.valid = false;

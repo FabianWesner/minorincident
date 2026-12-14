@@ -25,7 +25,8 @@ import { CrowdFigureProbe } from './CrowdFigureProbe';
 import { PaletteMaterial } from '../PaletteMaterial';
 import { staticInstanceAttributes } from '../StaticInstanceAttributes';
 import { SpatialHash } from '../../sim/spatial/SpatialHash';
-import { corpseLod } from '../lodPolicy';
+import { corpseLod, distantBodyM } from '../lodPolicy';
+import { appendBodyContact } from '../ContactShadows';
 import { corpseStencil } from './figureStencil';
 
 const CELL = 40;
@@ -44,6 +45,7 @@ interface Chunk {
   spheres: Sphere[];
 }
 interface CorpseSurface {
+  footprint?: number;
   source: BufferGeometry;
   material: MeshLambertNodeMaterial;
   clip: CrowdClip;
@@ -195,7 +197,7 @@ export class StaticCorpses extends Group {
   private readonly detailSpatial = new SpatialHash();
   private readonly detailed = new Set<number>();
   private readonly detailNeighbors: number[] = [];
-  private readonly detailQuery = { x: Infinity, z: Infinity, r: 8 };
+  private readonly detailQuery = { x: Infinity, z: Infinity, r: distantBodyM };
   private detailDirty = false;
   has(id: number): boolean {
     return this.bodies.has(String(id));
@@ -307,6 +309,7 @@ export class StaticCorpses extends Group {
     if (near) {
       const x = instance.elements[12],
         z = instance.elements[14];
+      this.detailQuery.r = Math.max(this.detailQuery.r, distantBodyM * (near.footprint ?? 1));
       this.detailBodies.set(e.id, {
         e,
         key,
@@ -362,7 +365,7 @@ export class StaticCorpses extends Group {
     this.slots.set(instanceKey, { page, index });
     page.keys[index] = instanceKey;
     page.mesh.setMatrixAt(index, instance);
-    writeCrowdAppearance(page.tint, index, lookOf(e), tint, 1, look?.slot, look?.hidesHair);
+    writeCrowdAppearance(page.tint, index, lookOf(e), tint, look?.slot, look?.hidesHair);
     if (page.mesh.instanceColor) {
       page.mesh.instanceColor.setXYZ(index, 0.64, 0.64, 0.64);
       page.mesh.instanceColor.needsUpdate = true;
@@ -484,13 +487,33 @@ export class StaticCorpses extends Group {
     this.detailSpatial.query(this.detailQuery, this.detailNeighbors, false);
     const candidates = this.detailNeighbors
       .map(id => this.detailBodies.get(id)!)
-      .filter(body => corpseLod(Math.hypot(body.x - focus.x, body.z - focus.z), body.detailed ? 'lod1' : 'lod2') === 'lod1')
+      .filter(body => {
+        const distance = Math.hypot(body.x - focus.x, body.z - focus.z);
+        return corpseLod(distance, body.detailed ? 'lod1' : 'lod2', body.near.footprint) === 'lod1';
+      })
       .sort((a, b) => Math.hypot(a.x - focus.x, a.z - focus.z) - Math.hypot(b.x - focus.x, b.z - focus.z));
     const detailed = new Set(candidates.slice(0, detailBudget).map(body => body.e.id));
     for (const id of this.detailed) if (!detailed.has(id)) this.switchDetail(this.detailBodies.get(id)!, false);
     for (const body of candidates.slice(0, detailBudget)) if (!body.detailed) this.switchDetail(body, true);
   }
+  /** A broad fallen animal keeps its ground contact on the same pooled
+   * shadow draw. Centre the patch under the posed bounds, not the feet. */
+  addGroundContacts(shadows: InstancedMesh, diameterM: number) {
+    for (const id of this.detailed) {
+      if (shadows.count >= shadows.instanceMatrix.count) break;
+      const body = this.detailBodies.get(id);
+      if (!body?.near.footprint) continue;
+      const slot = this.slots.get(String(id));
+      if (!slot || slot.index >= slot.page.mesh.count) continue;
+      appendBodyContact(shadows, diameterM, slot.page.mesh, slot.index, this.moved, this.movedScale);
+    }
+  }
   private switchDetail(body: DetailBody, near: boolean): void {
+    body.detailed = near;
+    if (near) this.detailed.add(body.e.id);
+    else this.detailed.delete(body.e.id);
+    // A single retained surface can gain or lose its soft contact in place.
+    if (body.near.source === body.far.source) return;
     const instanceKey = String(body.e.id),
       slot = this.slots.get(instanceKey)!;
     // removeSlot uses its own scratch matrix during swap-removal.
@@ -512,9 +535,6 @@ export class StaticCorpses extends Group {
       body.hiddenParts,
       body.look,
     );
-    body.detailed = near;
-    if (near) this.detailed.add(body.e.id);
-    else this.detailed.delete(body.e.id);
   }
   /** Prepare a cast member's frozen death page before shader warm-up. */
   prepare(
@@ -733,6 +753,7 @@ export class StaticCorpses extends Group {
     this.slots.clear();
     this.detailBodies.clear();
     this.detailSpatial.reset();
+    this.detailQuery.r = distantBodyM;
     this.detailed.clear();
     this.detailDirty = false;
   }
@@ -763,6 +784,7 @@ export class StaticCorpses extends Group {
     this.clear();
     this.detailBodies.clear();
     this.detailSpatial.reset();
+    this.detailQuery.r = distantBodyM;
     this.detailed.clear();
     this.detailDirty = false;
   }

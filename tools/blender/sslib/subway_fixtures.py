@@ -9,6 +9,7 @@ import bpy
 from mathutils import Vector
 from . import palette, sockets, colliders, export, ao
 from .rescue_assets import Scene
+from .lodbox import box
 
 
 def own(obj, parent):
@@ -49,32 +50,39 @@ def gate(s):
     hinge = sockets.empty('gate', (0,-.99,0), s.root)
     s.protected.add('gate')
     hinge['closedYaw'] = 0.0; hinge['openYaw'] = -math.pi/2
+    # A riveted sliding grille, framed by painted cast shoes. The grid has
+    # a real aperture at all three distances, including on the far hinge.
     for y in (-1.12,1.12):
-        s.box('jamb',(0,y,1.29),(.20,.18,2.58),'olive')
-        s.box('foot',(0,y,.045),(.36,.32,.09),'uiDark')
-    s.box('lintel',(0,0,2.49),(.20,2.12,.18),'olive')
-    own(s.box('opaqueSteel',(0,0,1.27),(.105,1.98,2.30),'picketWhite'),hinge)
-    for y in (-.92,.92):
-        own(s.box('leafStile',(.085,y,1.27),(.07,.12,2.30),'oliveLight'),hinge)
-    for z in (.18,2.36):
-        own(s.box('leafRail',(.085,0,z),(.07,1.74,.12),'oliveLight'),hinge)
-    # Bold X braces remain visible on the opaque front; no perforated panel.
-    for a,b in [((.092,-.83,.30),(.092,.83,2.24)),((.098,.83,.30),(.098,-.83,2.24))]:
-        own(s.beam('diagonalBrace',a,b,.105,'oliveLight'),hinge)
-    own(s.box('latch',(.205 if L==2 else .155,.80,1.15),(.10,.20,.32),'uiDark'),hinge)
-    for z in (.56,1.94):
-        own(s.tube('hingeBarrel',(.09,-1.02,z),.082,.26,'uiDark'),hinge)
-    if L < 2:
-        own(s.box('latchGrip',(.225,.80,1.15),(.06,.07,.19),'silver'),hinge)
-        own(s.box('braceReceiver',(.155,.58,.80),(.11,.26,.12),'uiDark'),hinge)
-        for z in (.56,1.94):
-            s.box('hingePlate',(.105,-1.10,z),(.05,.17,.35),'uiDark')
-        if L == 0:
-            for y in (-.92,.92):
-                for z in (.22,2.32):
-                    own(s.tube('rivet',(.13,y,z),.028,.025,'silver',(0,math.pi/2,0)),hinge)
-            for z in (.56,1.94):
-                own(s.tube('hingeCollar',(.09,-1.02,z),.092,.06,'silver'),hinge)
+        if L == 2:
+            box(s.root, 'stanchion',(0,y,1.29),(.204,.171,2.58),'backpackTeal',('bottom',))
+        else:
+            s.box('stanchion',(0,y,1.29),(.204,.171,2.58),'backpackTeal')
+        s.box('shoe',(0,y,.126),(.36,.32,.252),'uiDark')
+        if L<2:
+            for z in (.445,1.99):
+                s.box('stripe',(0,y,z),(.222,.189,.119),'schoolBusYellow')
+    s.box('joist',(0,0,2.477),(.217,2.092,.194),'backpackTeal')
+    def part(name,pos,size,mat):
+        own(s.box(name,pos,size,mat),hinge)
+    for y in (-.936,.936):
+        part('frame',(0,y,1.26),(.109,.112,2.297),'uiDark')
+    for z in (.144,1.082,2.353):
+        part('tie',(0,0,z),(.092,1.804,.129),'schoolBusYellow')
+    count=9
+    for i in range(count):
+        y=(i-(count-1)*.5)*1.681/count
+        if L == 2:
+            # The ties cover both ends. Retain the grille spacing at distance.
+            own(box(s.root, 'blade', (0,y,1.256), (.056,.05,2.197), 'sidewalk', ('top','bottom')),hinge)
+        else:
+            part('blade',(0,y,1.256),(.056,.05,2.197),'sidewalk')
+    part('lockBox',(.167,.79,1.117),(.174,.236,.332),'backpackTeal')
+    if L<2:
+        for y in (-.742,-.478,-.214,.05,.314):
+            part('hash',(.049,y,1.082),(.038,.133,.107),'uiDark')
+        for z in (.582,1.972):
+            own(s.tube('pivot',(.086,-1.032,z),.078,.246,'uiDark'),hinge)
+        part('loop',(.212,.727,1.124),(.061,.193,.088),'schoolBusYellow')
     closed = sockets.empty('gateClosed',(0,0,1.27),s.root)
     opened = sockets.empty('gateOpen',(.99,-.99,1.27),s.root)
     opened.rotation_euler.z = -math.pi/2
@@ -186,8 +194,6 @@ def build_set(asset, directory):
         for obj in meshes:
             for value in obj.data.color_attributes['ao'].data:
                 shade = [.60+.40*c for c in value.color[:3]]
-                if asset=='prop.service-gate' and obj.name=='gate_pal_picketWhite':
-                    shade = [c*t for c,t in zip(shade,(.72,.91,.65))]
                 value.color = (*shade,1)
         triangles = 0
         for obj in meshes:obj.data.calc_loop_triangles();triangles+=len(obj.data.loop_triangles)

@@ -27,7 +27,7 @@
         "max": [0.5000000119209289, 0.879999989271164, -3.2999999046325685]
       }
     ],
-    "source": "public/assets/models/kit.reception-plaza.glb",
+    "source": "assets/collision/kit.reception-plaza.glb",
     "hash": "001c8f09a0349ab23ce6af2a335dcc98d819a470557e8ca439bc5260c5965e4a"
   }
 }

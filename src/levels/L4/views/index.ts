@@ -1,5 +1,12 @@
 /** Level 4 views: the military perimeter wall (added early, before the courier pin, and updated at the start of the frame). */
+import { convoyWake } from './convoyWake';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
+import { Street } from '../../../render/district/StreetPlanting';
+import { siegeLight, siegeRig } from './siegeLight';
+import { paradeCamera, settleTicks } from './paradeCamera';
+import { ShopFloor } from './ShopFloor';
+import { peaceGarden } from './peaceGarden';
+import { Fairhaven } from './Fairhaven';
 import { MilitaryPerimeter } from './MilitaryPerimeter';
 import { corpseLayout } from '../../../render/characters/CorpseLayout';
 import { objectiveView } from '../../../presentation/objectiveView';
@@ -16,9 +23,11 @@ const corpseSearch = {
 
 class FullFrameCinematics implements LevelView {
   private readonly stop: (() => void) | undefined;
+  private readonly compose: ReturnType<typeof paradeCamera>;
   private readonly corpses: ReturnType<typeof corpseLayout> | undefined;
   constructor(private readonly host: LevelViewHost) {
     this.world = host.world;
+    host.view.composeFollow = this.compose = paradeCamera(host);
     this.corpses = corpseLayout(this.world);
     this.corpses?.configureGroundSearch(corpseSearch);
     const ui = host.missionUI();
@@ -27,6 +36,27 @@ class FullFrameCinematics implements LevelView {
   private readonly world: LevelViewHost['world'];
   async prewarm(): Promise<void> {
     await this.host.prewarmFutureVehicles([l4.tank.asset, l4.heli.asset]);
+  }
+  story() {
+    const light = this.host.lighting();
+    const state = this.world.systems.missions?.state.l4;
+    if (light && state) light.panorama = !!state.seated || (!!state.arrivedAt && this.world.tick - state.arrivedAt < settleTicks);
+  }
+  private readonly phase = { ash: 0, fire: 0 };
+  lightRig() {
+    const light = this.host.lighting();
+    const state = this.world.systems.missions?.state.l4;
+    if (light && light.preset === 'clear-afternoon' && state) {
+      siegeRig(light, this.phase, this.world.tick, state.warAt, state.lineBreakAt, !!state.descendAt);
+    }
+  }
+  lighting() {
+    const light = this.host.lighting();
+    const state = this.world.systems.missions?.state.l4;
+    if (light && light.preset === 'clear-afternoon' && state) {
+      const { camera, cameraTarget } = this.host.view;
+      siegeLight(light, camera.position.distanceTo(cameraTarget), this.phase);
+    }
   }
   update(): void {
     const mission = this.world.systems.missions,
@@ -43,6 +73,7 @@ class FullFrameCinematics implements LevelView {
       });
   }
   dispose(): void {
+    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
     this.stop?.();
     this.corpses?.configureGroundSearch();
   }
@@ -50,7 +81,18 @@ class FullFrameCinematics implements LevelView {
 
 export const levelFourViews: LevelViews = {
   create: (host, stage) => {
-    if (stage === 'actors') return [new FullFrameCinematics(host)];
+    if (stage === 'actors') {
+      const landing = { x: 75, z: -4 };
+      const views: LevelView[] = [new FullFrameCinematics(host)];
+      if (host.world.systems.missions?.state.l4 && host.materials && host.districts())
+        views.push(
+          new Street(host, (x, z) => x > -37 && x < 3 && z > -22 && z < 36, 'summer', peaceGarden),
+          new Fairhaven(host),
+          convoyWake(host),
+          new ShopFloor(host, landing),
+        );
+      return views;
+    }
     if (stage !== 'early') return [];
     if (!host.world.systems.missions?.state.l4) return [];
     const perimeter = new MilitaryPerimeter(host.world);

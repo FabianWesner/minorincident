@@ -10,19 +10,18 @@ import {
   type AnimationAction,
   type Object3D,
 } from 'three/webgpu';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { batchRigidParts } from './batchRigidParts';
 import { courierBones, driveHelpers, type CourierBones } from './CourierRig';
-import { alignSkeleton } from './skin';
-import { disposeCharacter, loadTierGear, type CharacterRig } from './rig';
+import { passengerModel } from './passengers';
+import { loadSurvivor, tierGearOf, displayTier, type TierGear } from './wardrobe';
+import { disposeCharacter, type CharacterRig } from './rig';
 import { characterNodes } from '../../data/survivor';
 import type { Materials } from '../Materials';
 import { retargetClip, sampleClip } from './clips';
 import { LimbIK } from './LimbIK';
 import type { AssetRegistry } from '../assets/registry';
 import { prepareCivilianRig } from '../npc/prepareCivilianGeometry';
-import { useCourierDepth } from './courierDepth';
+import { livingStencil } from './figureStencil';
 import { talkClip } from '../npc/talkingNpc';
 import { idleOffset } from '../npc/waitingIdle';
 import { assetView } from '../../assets/viewTraits';
@@ -56,7 +55,7 @@ export class VehicleOccupant extends Group {
     readonly asset: string,
     readonly model: Object3D,
     private readonly ownsModel = false,
-    private readonly tierGear?: Awaited<ReturnType<typeof loadTierGear>>,
+    private readonly tierGear?: TierGear,
   ) {
     super();
     this.add(model);
@@ -80,55 +79,22 @@ export class VehicleOccupant extends Group {
   static async load(registry: AssetRegistry, actorId: number, asset: string, materials: Materials, low = false): Promise<VehicleOccupant> {
     const courierBody = assetView(asset)?.courierBody;
     if (courierBody) {
-      const url = registry
-        .definition(asset)
-        .glb.replace(/\.glb$/, '.skin.glb')
-        .replace(/^public\//, '/');
-      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-      const model = (await loader.loadAsync(url)).scene;
-      alignSkeleton(model);
+      const model = await loadSurvivor(registry, courierBody, low, false);
       const material = materials.fromVertexColors(`vehicle:${asset}`);
+      // Seated bodies share ordinary scene depth with their cab. Only the
+      // on-foot courier may enter the foreground slice when surrounded.
       material.movingFigure.value = 1;
       material.userData.sharedPalette = true;
-      const old = new Set<import('three').Material>(),
-        releases: (() => void)[] = [];
-      const body = new Set<Mesh>();
-      model.traverse(node => {
-        if (!(node instanceof Mesh)) return;
-        body.add(node);
-        const source = (Array.isArray(node.material) ? node.material[0] : node.material) as import('three').MeshStandardMaterial;
-        for (const m of Array.isArray(node.material) ? node.material : [node.material]) old.add(m);
-        // Textured bodies (female courier) keep their map through the shared texture route.
-        const map = source.name === 'tex_baseColor' ? (source.map as import('three/webgpu').Texture | null) : null;
-        if (map) {
-          const textured = materials.fromTexture(`vehicle:${asset}:tex`, map);
-          textured.movingFigure.value = 1;
-          textured.userData.sharedPalette = true;
-          node.material = textured;
-          releases.push(() => {
-            materials.releaseTexture(map);
-            map.dispose();
-          });
-        } else node.material = material;
-        for (const m of Array.isArray(node.material) ? node.material : [node.material]) useCourierDepth(m);
-        node.castShadow = node.receiveShadow = true;
-      });
-      for (const m of old) m.dispose();
-      const tierGear = await loadTierGear(loader, courierBody, low, body, material, map => {
-        const textured = materials.fromTexture(`vehicle:${asset}:gear`, map);
-        textured.movingFigure.value = 1;
-        textured.userData.sharedPalette = true;
-        useCourierDepth(textured);
-        releases.push(() => {
-          materials.releaseTexture(map);
-          map.dispose();
-        });
-        return textured;
-      });
-      const occupant = new VehicleOccupant(actorId, asset, model, true, tierGear);
-      occupant.releases = releases;
-      return occupant;
+      livingStencil(material);
+      const gear = tierGearOf(model);
+      if (!gear) throw new Error('Missing seated survivor outfit on ' + asset);
+      const skin = gear.mesh;
+      for (const source of Array.isArray(skin.material) ? skin.material : [skin.material]) source.dispose();
+      skin.material = material;
+      return new VehicleOccupant(actorId, asset, model, true, gear);
     }
+    const passenger = passengerModel(registry, materials, asset, low);
+    if (passenger) return new VehicleOccupant(actorId, asset, await passenger, true);
     const model = await registry.loadAsset(asset, 'lod1');
     // Match the on-foot body size and restore sitting/lying exports before
     // sampling the common seated clip. Otherwise the vehicle copy uses a
@@ -176,12 +142,10 @@ export class VehicleOccupant extends Group {
     });
     return new VehicleOccupant(actorId, asset, model, true);
   }
-  private releases: (() => void)[] = [];
   dispose(): void {
     this.speechMixer?.stopAllAction();
     this.speechMixer?.uncacheRoot(this.model);
     if (this.ownsModel) disposeCharacter(this.model as Group);
-    for (const release of this.releases.splice(0)) release();
     this.removeFromParent();
   }
   /** Existing upper-body gesture on a seated passenger; legs stay in their seat pose. */
@@ -219,12 +183,7 @@ export class VehicleOccupant extends Group {
   }
   /** Hip at the seat node, both shoes forward in the footwell; drivers grip the authored wheel. */
   pose(seat: Object3D, wheel?: Vector3, fit = 1, driverLean = -0.5, driverSlide = 0.2, gearTier = 0): void {
-    if (this.tierGear) {
-      const { mesh, tierTris } = this.tierGear;
-      const count = gearTier > 0 ? (tierTris[Math.min(gearTier, tierTris.length) - 1] ?? 0) : 0;
-      mesh.visible = count > 0;
-      mesh.geometry.setDrawRange(0, count * 3);
-    }
+    displayTier(this.tierGear, gearTier);
     // Compact car cushions/roofs are authored for smaller seated figures than the standing hero.
     this.scale.setScalar(fit);
     seat.updateWorldMatrix(true, false);

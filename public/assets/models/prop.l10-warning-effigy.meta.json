@@ -1,0 +1,72 @@
+{
+  "id": "prop.l10-warning-effigy",
+  "errors": [],
+  "triangles": 1896,
+  "materials": 1,
+  "drawCalls": 1,
+  "animatedDrawCalls": 1,
+  "fileKB": 74.4609375,
+  "dimensions": [
+    1.2179999947547913,
+    2.5320000648498535,
+    1.106073796749115
+  ],
+  "hash": "8bb99c0f1b0f03662c9aa0ec8f0086046f591d9244aaf742235c639425eca260",
+  "runtime": {
+    "id": "prop.l10-warning-effigy",
+    "errors": [],
+    "triangles": 1896,
+    "materials": 1,
+    "drawCalls": 1,
+    "animatedDrawCalls": 1,
+    "fileKB": 14.81640625,
+    "dimensions": [
+      1.2179749449801138,
+      2.5320000648498535,
+      1.1060838321561572
+    ],
+    "hash": "a8a1e2fc44fd101c1c1fd14079d2fc90a161a8cbe110870aeb348e05e8dd9f03"
+  },
+  "nodes": [
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "swing-shell",
+      "pivot": [
+        0,
+        5.159999847412109,
+        0
+      ]
+    },
+    {
+      "name": "swing",
+      "pivot": [
+        0,
+        5.159999847412109,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

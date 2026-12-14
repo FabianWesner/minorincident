@@ -1,0 +1,200 @@
+{
+  "id": "veh.school-coach",
+  "errors": [],
+  "triangles": 8486,
+  "materials": 6,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 575.55078125,
+  "dimensions": [
+    8.121500015258789,
+    3.43149995803833,
+    3.2690000534057617
+  ],
+  "hash": "540fb6c923fd240e44cce2dded4e57c4367ffd896410e1db06cbc1392c213d55",
+  "runtime": {
+    "id": "veh.school-coach",
+    "errors": [],
+    "triangles": 8486,
+    "materials": 6,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 122.1171875,
+    "dimensions": [
+      8.121500015258789,
+      3.4315673607976906,
+      3.2689737754828996
+    ],
+    "hash": "3661188925b32e3d590f53d4bcfefeccb6c3723363910cd13a9afcb30e6a4d1f"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_silver",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "driverSeat",
+      "pivot": [
+        1.1916999816894531,
+        1.5399999618530273,
+        0.6233000159263611
+      ]
+    },
+    {
+      "name": "exitL",
+      "pivot": [
+        1.375,
+        0.3666999936103821,
+        -1.5125000476837158
+      ]
+    },
+    {
+      "name": "exitR",
+      "pivot": [
+        1.375,
+        0.3666999936103821,
+        1.5125000476837158
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        4.038000106811523,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "passengerSeat0L",
+      "pivot": [
+        -3.254199981689453,
+        1.4850000143051147,
+        0.7057999968528748
+      ]
+    },
+    {
+      "name": "passengerSeat0R",
+      "pivot": [
+        -3.254199981689453,
+        1.4850000143051147,
+        -0.7057999968528748
+      ]
+    },
+    {
+      "name": "passengerSeat1L",
+      "pivot": [
+        -2.245800018310547,
+        1.4850000143051147,
+        0.7057999968528748
+      ]
+    },
+    {
+      "name": "passengerSeat1R",
+      "pivot": [
+        -2.245800018310547,
+        1.4850000143051147,
+        -0.7057999968528748
+      ]
+    },
+    {
+      "name": "passengerSeat2L",
+      "pivot": [
+        -1.2374999523162842,
+        1.4850000143051147,
+        0.7057999968528748
+      ]
+    },
+    {
+      "name": "passengerSeat2R",
+      "pivot": [
+        -1.2374999523162842,
+        1.4850000143051147,
+        -0.7057999968528748
+      ]
+    },
+    {
+      "name": "passengerSeat3L",
+      "pivot": [
+        -0.22920000553131104,
+        1.4850000143051147,
+        0.7057999968528748
+      ]
+    },
+    {
+      "name": "passengerSeat3R",
+      "pivot": [
+        -0.22920000553131104,
+        1.4850000143051147,
+        -0.7057999968528748
+      ]
+    },
+    {
+      "name": "steeringWheel",
+      "pivot": [
+        1.604200005531311,
+        1.9433000087738037,
+        0.6233000159263611
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

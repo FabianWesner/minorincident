@@ -1,6 +1,6 @@
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { LevelHudHost, LevelHudWidget } from '../../../render/levelView';
-import { completedObjective } from './completedObjective';
+import { completedObjective, parcelAccepted } from './completedObjective';
 import type { GameEvent } from '../../../sim/world/types';
 
 /** Keep the unarmed control visible while the courier learns to use weapons. */
@@ -13,6 +13,12 @@ export function onboardingWidget(world: SimWorld, host: LevelHudHost): LevelHudW
   const stops = [world.events.on('civilian.bark', suppressCaptionedBark, 19), world.events.on('ally.callout', suppressCaptionedBark, 19)];
   return {
     root,
+    prepare() {
+      if (parcelAccepted(world.systems.missions)) {
+        host.presentObjectiveText('The technician has the parcel');
+        host.presentObjectiveDistance(null);
+      }
+    },
     update() {
       const player = world.entities.get(1);
       const mission = world.systems.missions;

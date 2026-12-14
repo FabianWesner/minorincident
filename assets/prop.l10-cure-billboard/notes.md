@@ -1,3 +1,5 @@
-# Public health billboard
+# prop.l10-cure-billboard
 
-Original 7.5 m wide roadside board with raised public-health copy on its +X face. Rebuild with `python3 tools/blender/run.py assets/prop.l10-cure-billboard/build.py`, then `npm run assets:pack -- prop.l10-cure-billboard`. This is a static preliminary asset; the official portrait, light and collapse are not yet implemented.
+Run `npm run assets:build -- prop.l10-cure-billboard` to generate and validate all three tiers.
+The original Blender geometry and colour palette are local to the project. The entry
+point delegates to `board` in `tools/blender/sslib/quarantine.py`.

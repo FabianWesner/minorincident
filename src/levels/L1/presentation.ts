@@ -15,6 +15,9 @@ const stagedModels = [
   'npc.firefighter-alive',
 ];
 
+const entrancePadM = { halfWidth: 1.94, depth: 2.26, overhang: 0.53 };
+const bayRevealDistanceM = 24;
+
 export const levelOnePresentation: LevelPresentation = {
   reviewSpots: { spots: () => lookViewpoints },
   config: {
@@ -22,10 +25,26 @@ export const levelOnePresentation: LevelPresentation = {
       fullShaderWarmUp: true,
     },
     district: {
+      courierLettering: 'S U N S E T   G R O V E',
       runtimeFrontageEdits: 'l1-',
       townInstancing: true,
+      // Cross-section of the Annex entrance. The walkable pad extends to the paving.
+      steps: [
+        {
+          x: 66.13,
+          halfWidth: 1.24,
+          height: 0.32,
+          landingZ: -13.65,
+          lipZ: -13.12,
+          edgeZ: -12.91,
+          pavingZ: -12.63,
+          apronEndZ: -12.5,
+        },
+      ],
     },
+    lighting: { contactSamples: { high: 12, low: 6 } },
     courier: {
+      outfit: 'courier',
       characterVariantBudget: { foreground: 1, background: 0 },
     },
     hud: {
@@ -34,6 +53,9 @@ export const levelOnePresentation: LevelPresentation = {
       onboardingLessons: [0, 7],
     },
     actors: {
+      companionModel: 'corgi',
+      twoHandedProp: 'parcel',
+      companionFill: 0,
       initialEscortModels: [],
     },
     effects: {
@@ -45,8 +67,19 @@ export const levelOnePresentation: LevelPresentation = {
   camera: {
     // The fire station facade and roof stay whole near the bays (entry and shutter beat).
     occlusion: (world, at) => {
+      // The approach pad overlaps the bounds used to lift the roof.
+      // The camera is still outside while it pulls back from the landing.
+      const mission = world.systems.missions;
+      const door = mission?.def.anchors['lab-door'];
+      const outside =
+        door &&
+        Math.abs(at.x - door.x) < entrancePadM.halfWidth &&
+        at.z >= door.z - entrancePadM.depth &&
+        at.z <= door.z + entrancePadM.overhang;
+      if (outside || (world.storyLock && mission?.state.l1?.beat?.id === 'handover'))
+        return { keepWhole: 'bld.clinic-annex', keepRoof: 'bld.clinic-annex' };
       const bay = world.systems.missions?.def.anchors['fire-bay-door'];
-      const near = dHypot(at.x - (bay?.x ?? Infinity), at.z - (bay?.z ?? Infinity)) <= 24 ? 'bld.fire-station' : null;
+      const near = dHypot(at.x - (bay?.x ?? Infinity), at.z - (bay?.z ?? Infinity)) <= bayRevealDistanceM ? 'bld.fire-station' : null;
       return { keepWhole: near, keepRoof: near };
     },
   },
@@ -56,12 +89,14 @@ export const levelOnePresentation: LevelPresentation = {
   objective: {
     resultRows: mission => {
       const result = mission.state.result;
-      return result ? [
-        { label: 'Delivery', value: result.delivered ? '✓' : '✗' },
-        { label: 'Infected now', value: result.infected ?? 0 },
-        { label: 'Pedestrians turned', value: result.turned ?? 0 },
-        { label: 'Pedestrians escaped', value: result.escaped ?? 0 },
-      ] : [];
+      return result
+        ? [
+            { label: 'Delivery', value: result.delivered ? '✓' : '✗' },
+            { label: 'Infected now', value: result.infected ?? 0 },
+            { label: 'Pedestrians turned', value: result.turned ?? 0 },
+            { label: 'Pedestrians escaped', value: result.escaped ?? 0 },
+          ]
+        : [];
     },
     resultCard: mission =>
       mission.state.l1

@@ -1,7 +1,10 @@
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { CharacterRig } from './rig';
 import { LimbIK } from './LimbIK';
+import type { GaitStyle } from './GaitStyle';
 import { updateWorldTranslation } from './updateWorldTranslation';
+
+export type { GaitStyle } from './GaitStyle';
 
 /** World-locked feet with stepping release. A locked foot never translates or
  * yaws; it leaves the ground only by a gait swing (distance-driven phase) or by a
@@ -22,6 +25,7 @@ interface Swing {
   dip: number;
   land: Vector3 | undefined;
   releaseP: number;
+  landingHeight?: number;
   landYaw?: number;
   last?: Vector3;
   approach?: { from: Vector3; v: Vector3; to: Vector3; u0: number; T: number };
@@ -54,26 +58,6 @@ const toeOut = 0.09,
   twistStep = 24 * DEG,
   twistStepMoving = 32 * DEG,
   twistPivot = 70 * DEG;
-/** Optional per-figure gait style (crowds). Defaults reproduce the courier exactly. */
-export interface GaitStyle {
-  /** Stance fraction of the gait cycle (default .52 - .25 * run). */
-  stance?: number;
-  /** Swing knee peak multiplier (default 1). */
-  knee?: number;
-  /** Dragged foot (0 = left, 1 = right) and how much it drags (0..1): low knee, low clearance, toes scraping. */
-  dragFoot?: number;
-  drag?: number;
-  /** Longest gait swing (s): an early (out-of-reach) release lands in time instead of hanging for the rest of the cycle. */
-  maxSwing?: number;
-  /** Locomotion cycles/s; phase and contacts use the same distance-derived stride. */
-  stepRate?: number;
-  /** Swing clearance ceiling in world metres for large, heavy figures. */
-  maxLift?: number;
-  /** Stable hip height above the actor's ground, in metres (heavy locomotion). */
-  pelvisHeight?: number;
-  /** Heel strike/toe-off roll gain; broad creature soles plant flat. */
-  footRoll?: number;
-}
 /** Per-frame inputs and derived gait values shared by the update steps (one reused object per solver). */
 interface FrameState {
   phase: number;
@@ -194,6 +178,10 @@ export class CourierGroundContacts {
     this.shift = 0;
   }
   readonly contactDimensions = () => ({ sole: this.sole, feet: this.feet.map(f => ({ a: f.a, b: f.b })) });
+  swinging(index: number) {
+    return !!this.feet[index].swing;
+  }
+
   /** Ankle target (world), yaw, pitch and lock state of foot `index`, for tests and evidence. */
   contact(index: number): { target: Vector3; anchor: Vector3; yaw: number; locked: boolean; pitch: number } {
     const f = this.feet[index];
@@ -332,8 +320,8 @@ export class CourierGroundContacts {
     c.heelOff = (24 - 8 * run) * DEG * alignment * (style?.footRoll ?? 1);
     c.heelStrike = (10 - 4 * run) * DEG * alignment * (style?.footRoll ?? 1);
     c.strikeWindow = stance * (0.18 + 0.22 * run);
-    c.toe = 0.085 * s;
-    c.heel = 0.05 * s;
+    c.toe = (style?.shoe?.toe ?? 0.085) * s;
+    c.heel = (style?.shoe?.heel ?? 0.05) * s;
     c.soleDepth = this.sole * s;
     return c;
   }
@@ -357,6 +345,10 @@ export class CourierGroundContacts {
   }
   private neutralOf(c: FrameState, foot: Foot, out: Vector3): Vector3 {
     out.set(foot.rest.x, 0, foot.rest.z).multiplyScalar(c.s).applyQuaternion(this.frame).add(this.origin);
+    if (c.style?.plantOffset) {
+      out.x += c.style.plantOffset.x;
+      out.z += c.style.plantOffset.z;
+    }
     out.y = c.ground;
     return out;
   }
@@ -424,19 +416,18 @@ export class CourierGroundContacts {
     }
   }
   private finishStoppedSwings(c: FrameState): void {
+    // When braking in flight, the lower shoe lands first. Without a
+    // descending path both legs start a second knee lift in mid-air.
+    const [a, b] = this.feet, shoe = c.style?.shoe;
+    const lead = shoe && a.swing?.gait && b.swing?.gait ? (a.target.y < b.target.y ? a : b) : null;
     for (const foot of this.feet) {
       if (!foot.swing?.gait) continue;
       Object.assign(foot.swing, {
-        gait: false,
-        start: this.time,
-        duration: 0.15,
-        u: 0,
-        knee0: this.kneeNow(c, foot),
-        fromYaw: foot.yaw,
-        fromPitch: foot.pitch,
-        land: undefined,
-        releaseP: 0,
+        gait: false, start: this.time, u: 0, releaseP: 0, land: undefined,
+        duration: foot === lead ? shoe!.brakeS : 0.15,
+        knee0: this.kneeNow(c, foot), fromYaw: foot.yaw, fromPitch: foot.pitch,
       });
+      if (foot === lead) foot.swing.landingHeight = Math.max(0, foot.target.y - c.ground);
       foot.swing.from.copy(foot.target);
     }
   }
@@ -483,10 +474,13 @@ export class CourierGroundContacts {
       if (!foot.locked) continue;
       const twist = Math.abs(wrap(c.heading + toeOut * foot.side - foot.plantYaw));
       this.delta.copy(foot.planted).sub(this.neutralOf(c, foot, this.neutral));
-      this.delta.y = 0;
+      // An explicit landing on a step must release a shoe left on the
+      // previous tread, even when it is already over the new footprint.
+      const precise = !moving && c.style?.plantOffset;
+      if (!precise) this.delta.y = 0;
       const drift = this.delta.length() / s,
         limit = moving ? twistStepMoving : twistStep;
-      if (!(twist > limit || (!moving && drift > 0.055 && this.time - this.lastLanding > 0.08))) continue;
+      if (!(twist > limit || (!moving && drift > (precise ? 0.016 : 0.055) && this.time - this.lastLanding > 0.08))) continue;
       if (anyAir && twist < twistPivot && !(moving && run > 0.5)) continue;
       // Crowds at a run: the next gait swing (a few tenths of a second away) re-aims the foot; a timed step there trips over the stride.
       if (c.style?.maxSwing && moving && (run > 0.5 || anyAir) && twist < twistPivot) continue;
@@ -649,10 +643,13 @@ export class CourierGroundContacts {
   /** Timed step progress (1 = landed): travel and yaw happen mid-step, once the foot is off the ground. */
   private timedSwing(c: FrameState, foot: Foot, swing: Swing, p: number, stepFrom: number, stepSpan: number): number {
     const u = Math.min(1, (this.time - swing.start) / swing.duration);
-    if (u < 0.5 || !swing.land) {
-      swing.land = this.gaitPlant(c, foot, p, swing.land ?? new Vector3());
-      // Crowds stepping while on the move aim where the body will be when the step lands.
-      if (c.style?.maxSwing && c.moving) swing.land.addScaledVector(this.forward, c.speed * (1 - u) * swing.duration);
+    // A takeoff during a braking step invalidates its old landing. Aim a
+    // quarter stance ahead and let the shoe support the next stride.
+    const restarting = c.style?.shoe && c.moving;
+    if (restarting || u < 0.5 || !swing.land) {
+      swing.land = this.gaitPlant(c, foot, restarting ? c.stance / 4 : p, swing.land ?? new Vector3());
+      if (restarting || (c.style?.maxSwing && c.moving)) swing.land.addScaledVector(this.forward, c.speed * (1 - u) * swing.duration);
+      if (restarting && u === 1 && p > c.stance) foot.hold = true;
     }
     foot.target.copy(swing.from).lerp(swing.land, ease((u - stepFrom) / stepSpan));
     return u;
@@ -670,6 +667,9 @@ export class CourierGroundContacts {
     }
     foot.yaw = foot.plantYaw;
     foot.target.copy(foot.planted);
+    // Fitted shoes solve the exact tread height after this pass. Pin the
+    // horizontal contact here without trapping the pelvis on the old step.
+    if (c.style?.shoe) foot.target.y = c.ground;
     foot.pitch = 0;
     if (c.moving && p <= stance) {
       // Heel-to-toe roll: the heel strike settles flat, then the heel rises towards toe-off.
@@ -817,13 +817,11 @@ export class CourierGroundContacts {
     // foot at a running toe-off folds less rather than kicking up to a hard height cap.
     const horizontalNow = Math.hypot(dx, dz),
       ceiling = this.kneeOf(c, foot, Math.hypot(horizontalNow, Math.max(0.1 * s, this.joint.y - floor - 0.14 * s)));
-    const knee = Math.max(
-      needed,
-      14 * DEG,
-      Math.min(Math.max(needed, ceiling), u < 0.5 ? profile : profile + (landing - profile) * ease((u - 0.5) / 0.5)),
-    );
+    const flex = u < 0.5 ? profile : profile + (landing - profile) * ease((u - 0.5) / 0.5);
+    const knee = Math.max(needed, 14 * DEG, Math.min(Math.max(needed, ceiling), flex));
     const length = this.legLength(c, foot, knee);
     foot.target.y = Math.max(floor + clearance, this.joint.y - Math.sqrt(Math.max(0, length * length - dx * dx - dz * dz)));
+    if (swing.landingHeight !== undefined) foot.target.y = Math.min(foot.target.y, floor + swing.landingHeight * ease(1 - u));
     // Crowds: a foot the leg cannot reach trails low (the reach clamp below) instead of kicking up towards the hip.
     if (style?.maxSwing) foot.target.y = Math.min(foot.target.y, floor + Math.max(clearance, style.maxLift ?? 0.15 * s));
     // Out of reach (fast toe-off at a run): the foot trails closer under the body at this height,
@@ -850,11 +848,10 @@ export class CourierGroundContacts {
       const end = foot.ik.end;
       this.joint.setFromMatrixPosition(end.matrixWorld);
       end.getWorldQuaternion(this.footFrame);
-      for (const x of [-heel, toe])
-        deficit = Math.max(
-          deficit,
-          ground - soleDepth - (this.joint.y + this.delta.set(x, -soleDepth, 0).applyQuaternion(this.footFrame).y),
-        );
+      for (const x of [-heel, toe]) {
+        const y = this.joint.y + this.delta.set(x, -soleDepth, 0).applyQuaternion(this.footFrame).y;
+        deficit = Math.max(deficit, ground - soleDepth - y);
+      }
     }
     if (deficit > 1e-4) {
       rig.hip.position.y += deficit / rig.hip.parent!.getWorldScale(this.delta).y;

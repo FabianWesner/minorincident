@@ -1,9 +1,5 @@
-"""Authored L10 farm silhouettes. Metres, Z up, +X vehicle nose.
+"""Farmyard stock. Metres, Z up, +X forward."""
 
-Building apertures and pitched panel roofs follow bld.house-a's native recipe;
-the old farm plot sizes and open north/south escape doors remain authoritative.
-All detail is geometry and shared palette material, with no image dependencies.
-"""
 import math
 import random
 import bpy
@@ -36,11 +32,10 @@ def box(root, name, at, size, token, rotation=(0, 0, 0)):
 
 def rod(root, name, a, b, radius, token, sides=6):
     a, b = Vector(a), Vector(b)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=sides, radius=radius,
-                                      depth=(b-a).length, location=(a+b)/2)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=sides, radius=radius, depth=(b - a).length, location=(a + b) / 2)
     obj = bpy.context.object
     obj.name = name
-    obj.rotation_euler = (b-a).to_track_quat('Z', 'Y').to_euler()
+    obj.rotation_euler = (b - a).to_track_quat("Z", "Y").to_euler()
     obj.parent = root
     obj.data.materials.append(mat(token))
     return obj
@@ -48,401 +43,519 @@ def rod(root, name, a, b, radius, token, sides=6):
 
 def fold_palette(obj):
     """Bake rigid palette faces to one material; district batching retains their RGB."""
-    data=obj.data
-    white=mat('picketWhite')
-    base=white.diffuse_color[:3]
-    layer=data.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='CORNER')
+    data = obj.data
+    white = mat("picketWhite")
+    base = white.diffuse_color[:3]
+    layer = data.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="CORNER")
     for polygon in data.polygons:
-        rgb=data.materials[polygon.material_index].diffuse_color[:3]
+        rgb = data.materials[polygon.material_index].diffuse_color[:3]
         for loop in polygon.loop_indices:
-            layer.data[loop].color=(*[rgb[i]/base[i] for i in range(3)],1)
-        polygon.material_index=0
-    data.color_attributes.active_color=layer
+            layer.data[loop].color = (*[rgb[i] / base[i] for i in range(3)], 1)
+        polygon.material_index = 0
+    data.color_attributes.active_color = layer
     data.materials.clear()
     data.materials.append(white)
 
 
-def corn(root, lod):
-    """Volumetric stalks, curled ribbons, dry soil and stubble in one coloured mesh."""
-    detail_lod = lod
-    # Keep hero and near plants in the same places; simplify their geometry only.
-    if lod == 1: lod = 0
-    rng = random.Random(1029)
-    vertices, faces, colors, smooth_faces, roots = [], [], [], [], []
-    stalk_root = None
-    white = mat('picketWhite').diffuse_color[:3]
-    swatches = {token: tuple(mat(token).diffuse_color[i]/white[i] for i in range(3))
-                for token in ['canvasTan','khakiLight','brass','woodWarm','khakiSeam','leatherShadow','leather','trouserSeam']}
-    def part(points, polygons, tokens, smooth=False):
-        n=len(vertices)
-        vertices.extend(points)
-        roots.extend([stalk_root if stalk_root is not None else (0, 0, 0)] * len(points))
-        faces.extend(tuple(n+i for i in face) for face in polygons)
-        smooth_faces.extend([smooth]*len(polygons))
-        colors.extend(swatches[token] for token in ([tokens]*len(points) if isinstance(tokens,str) else tokens))
-    def prism(a,b,r0,r1,token,caps=False):
-        a,b=Vector(a),Vector(b)
-        axis=(b-a).normalized()
-        side=axis.cross(Vector((1,0,0)) if abs(axis.x)<.8 else Vector((0,1,0))).normalized()
-        other=axis.cross(side)
-        points=[tuple(center+(side*math.cos(k*math.tau/3)+other*math.sin(k*math.tau/3))*r)
-                for center,r in [(a,r0),(b,r1)] for k in range(3)]
-        polygons=[(k,(k+1)%3,(k+1)%3+3,k+3) for k in range(3)]
-        if caps:
-            polygons += [(0,2,1),(3,4,5)]
-        if detail_lod == 1 and stalk_root is not None:
-            part([points[0],points[1],points[4]],[(0,1,2)],['leatherShadow','leatherShadow',token])
-        else:
-            part(points,polygons,['leatherShadow']*3+[token]*3)
-    # Sculpted soil beds/furrows stay below the wind weight. One mesh, no extra draw.
-    part([(-5,-5,.024),(5,-5,.024),(5,5,.024),(-5,5,.024)],[(0,1,2,3)],'leather')
-    soil_rows=9 if lod==1 else 12
-    for row in range(soil_rows):
-        x=-4.5+row*9/(soil_rows-1)
-        part([(x-.19,-5,.027),(x,-5,.095),(x,5,.095),(x-.19,5,.027),
-              (x+.19,-5,.027),(x+.19,5,.027)],[(0,1,2,3),(1,4,5,2)],
-             ['leather','trouserSeam','trouserSeam','leather','leather','leather'])
-    stalks=leaves=broken=ears=0
+SIDES = (-1, 1)
+
+
+def bulb(root, centre, radii, token, sides, bands=4):
+    """Latitude rings and single poles, also used for distant closed shapes."""
+    verts, faces = [], []
+
+    def add(x, y, z):
+        verts.append(tuple(a + b * c for a, b, c in zip(centre, radii, (x, y, z))))
+
+    add(0, 0, -1)
+    for row in range(1, bands):
+        phi = -math.pi / 2 + row * math.pi / bands
+        start = len(verts)
+        for k in range(sides):
+            a = math.tau * k / sides
+            add(math.cos(phi) * math.cos(a), math.cos(phi) * math.sin(a), math.sin(phi))
+            i, j = start + k, start + (k + 1) % sides
+            faces.append((0, j, i) if row == 1 else (i - sides, j - sides, j, i))
+    peak = len(verts)
+    add(0, 0, 1)
+    for k in range(sides):
+        faces.append((start + k, start + (k + 1) % sides, peak))
+    skin = mesh(root, "rounded", verts, faces, token)
+    for face in skin.data.polygons:
+        face.use_smooth = True
+
+
+def stock(root, lod, dairy=False):
+    """Animals on one flank with the lower feet ahead of the trailing pair."""
+    coat = "woodWarm" if dairy else "khaki"
+    socks = "hairChestnut"
+    pale = "bandage"
     if lod == 2:
-        # Far field: tapered clump silhouettes, coloured by row, with earth furrows.
-        # 48 clumps x 3 triangles + 50 soil triangles = 194 triangles.
-        for row in range(8):
-            for col in range(6):
-                x,y=-4.6+row*9.2/7,-4.6+col*9.2/5
-                stalk_root=(x,y,0)
-                h=rng.uniform(2.1,2.65)
-                angle=(row%2)*math.pi/2+.3
-                dx,dy=math.cos(angle),math.sin(angle)
-                profile=[(-.025,0),(.025,0),(.65,h*.53),(.02,h),(-.65,h*.72)]
-                token=rng.choice(['canvasTan','khakiLight','brass','woodWarm'])
-                part([(x+dx*a,y+dy*a,z+.1) for a,z in profile],[(0,1,2),(0,2,3),(0,3,4)],
-                     ['leatherShadow','leatherShadow',token,token,token])
-                stalks+=1
-    else:
-        rows,columns=(12,14) if lod==0 else (9,9)
-        for row in range(rows):
-            for col in range(columns):
-                edge=row in (0,rows-1) or col in (0,columns-1)
-                if rng.random() < (.20 if edge else .025 if lod==0 else .1):
-                    continue
-                x=-4.5+row*9/(rows-1)+rng.uniform(-.07,.07)
-                y=-4.6+col*9.2/(columns-1)+rng.uniform(-.1,.1)
-                stalk_root=(x,y,0)
-                snapped=rng.random()<.14
-                h=rng.uniform(.65,1.65) if snapped else rng.uniform(2.25,2.6)
-                lean=rng.uniform(-.36,.36)
-                radius=(.018 if edge else .027)*rng.uniform(.85,1.15)
-                token=rng.choice(['canvasTan','khakiLight','brass','khakiSeam','woodWarm'])
-                tip=Vector((x+lean,y+rng.uniform(-.18,.18),h))
-                if lod==0 and rng.random()<.18:
-                    bend=Vector((x+lean*.25,y,h*.58))
-                    prism((x,y,.07),bend,radius,radius*.65,token,True)
-                    prism(bend,tip,radius*.65,.009,token,True)
+        from .lodbox import lens, beam
+
+        lens(root, "flank", (-0.23, -0.27, 0.356), (0.926, 0.55, 0.356), coat, 6, ((-0.59, 0.94), (0.58, 0.93)), 0.32)
+        lens(root, "head", (0.846, -0.244, 0.25), (0.424, 0.301, 0.26), socks, 6, ())
+        for side in SIDES:
+            beam(
+                root,
+                "legs",
+                (side * 0.55 - 0.18, 0.02, 0.319),
+                (side * 0.682 - 0.18, 0.943, 0.161),
+                0.327,
+                socks,
+                caps=(),
+            )
+        lens(root, "muzzle", (1.048, -0.18, 0.175), (0.191, 0.211, 0.144), pale, 4, ())
+        return
+    n = (12, 8)[lod]
+    bulb(root, (-0.23, -0.27, 0.356), (0.89, 0.51, 0.356), coat, n, (6, 4)[lod])
+    bulb(root, (0.81, -0.24, 0.241), (0.37, 0.26, 0.24), socks, n, (5, 4)[lod])
+    for side in SIDES:
+        for i in SIDES:
+            hip = (side * 0.55 - 0.18 + i * 0.06, 0.024, 0.31 + i * 0.144)
+            knee = (hip[0] + side * 0.12, 0.468, hip[2] - 0.07)
+            foot = (knee[0] - i * 0.126, 0.82 + i * 0.065, 0.123 + i * 0.05)
+            rod(root, "thigh", hip, knee, 0.136, coat, 6 if not lod else 4)
+            rod(root, "ankle", knee, foot, 0.079, socks, 6 if not lod else 4)
+            if not lod:
+                bulb(root, foot, (0.097, 0.12, 0.064), "uiDark", 6, 3)
+    bulb(root, (0.56, -0.32, 0.27), (0.34, 0.24, 0.214), coat, n, 3)
+    bulb(root, (1.05, -0.182, 0.175), (0.171, 0.211, 0.144), pale, n, 3)
+    bulb(root, (0.745, -0.43, 0.418), (0.155, 0.185, 0.087), socks, n, 3)
+    if not lod:
+        bulb(root, (0.914, -0.337, 0.468), (0.043, 0.024, 0.015), "uiDark", 6, 2)
+        for x, y, z in [(-0.59, -0.34, 0.624), (0.108, -0.14, 0.616)]:
+            bulb(root, (x, y, z), (0.235, 0.163, 0.056), pale, 8, 3)
+        if dairy:
+            rod(root, "horn", (0.68, -0.125, 0.391), (0.625, -0.09, 0.683), 0.042, pale)
+
+
+def scarecrow(root, lod):
+    if lod == 2:
+        from .lodbox import lens, beam
+
+        beam(root, "post", (0, 0, 0), (0, 0, 1.4), 0.111, "woodWarm", caps=(), spin=0)
+        beam(root, "sleeves", (-0.824, 0, 1.47), (0.824, 0, 1.68), 0.223, "poloDark", caps=())
+        lens(root, "shirt", (0, 0, 1.36), (0.371, 0.192, 0.452), "tealDark", 5)
+        lens(root, "head", (0, 0, 1.98), (0.212, 0.193, 0.31), "canvasTan", 4)
+        mesh(
+            root,
+            "brim",
+            [(0.31 * math.cos(i * math.pi / 4), 0.31 * math.sin(i * math.pi / 4), 2.071) for i in range(8)]
+            + [(0, 0, 2.172)],
+            [(i, (i + 1) % 8, 8) for i in range(8)],
+            "woodWarm",
+        )
+        return
+    n = (10, 6)[lod]
+    wood = "khakiSeam"
+    rod(root, "stake", (0, 0, 0), (0, 0, 1.9), 0.056, wood, n)
+    rod(root, "yoke", (-0.824, 0, 1.47), (0.824, 0, 1.68), 0.054, wood, n)
+    bulb(root, (0, 0, 1.36), (0.365, 0.202, 0.448), "tealDark", n, 4)
+    bulb(root, (0, 0, 1.94), (0.211, 0.176, 0.263), "canvasTan", n, 4)
+    rod(root, "brim", (0, 0, 2.079), (0.015, 0, 2.134), 0.31, wood, n)
+    rod(root, "crown", (0, 0, 2.096), (0.03, 0, 2.287), 0.168, "trouser", n)
+    for side in SIDES:
+        rod(root, "sleeve", (0, 0, 1.581), (side * 0.62, 0, 1.56 + side * 0.082), 0.116, "poloDark", n)
+        for y in SIDES:
+            bulb(root, (side * 0.09, y * 0.165, 1.986), (0.037, 0.023, 0.039), "uiDark", 4, 2)
+    if not lod:
+        rod(root, "kerchief", (0, 0, 1.721), (0, 0, 1.807), 0.193, "survivorRed", n)
+        for side in SIDES:
+            box(root, "patch", (0.143, 0.147 * side, 1.331), (0.102, 0.053, 0.131), "brass", (0, 0.3, 0))
+            for j in range(4):
+                rod(
+                    root,
+                    "straw",
+                    (0.53 * side, 0, 1.555 + side * 0.074),
+                    (0.786 * side, 0.074 * (j - 2), 1.417 + j * 0.062),
+                    0.019,
+                    "khakiLight",
+                    4,
+                )
+
+
+def irrigator(root, lod):
+    if lod:
+        from .lodbox import beam
+
+        beam(root, "trunk", (-6, 0, 2.045), (6, 0, 2.045), 0.187, "plaidBlue", caps=())
+        for x in (-5, 0, 5):
+            for side in SIDES:
+                y = side * 0.6
+                if lod == 1:
+                    beam(root, "outrigger", (x, 0, 2.045), (x, y, 0.071), 0.144, "poloDark", spin=0)
+                    rod(root, "wheel", (x, 0.538 * side, 0.24), (x, 0.689 * side, 0.24), 0.239, "uiDark", 6)
                 else:
-                    prism((x,y,.07),tip,radius,.008,token,lod==0)
-                stalks+=1
-                broken+=int(snapped)
-                for k in range(4 if lod==0 else 3):
-                    angle=k*2.4+rng.uniform(-.45,.45)+row*.31
-                    direction=Vector((math.cos(angle),math.sin(angle),0))
-                    across=Vector((-direction.y,direction.x,0))
-                    z=h*(.26+k*(.16 if lod==0 else .25))
-                    base=Vector((x+lean*z/h,y,z))
-                    length=rng.uniform(.58,.88)*(.72 if edge else 1)
-                    width=rng.uniform(.038,.075)*(.7 if edge else 1)
-                    centers=([base,base+direction*length*.28+Vector((0,0,.17)),
-                              base+direction*length*.62+across*.04+Vector((0,0,.11)),
-                              base+direction*length+across*.09+Vector((0,0,-rng.uniform(.25,.48)))] if lod==0 else
-                             [base,base+direction*length*.48+Vector((0,0,.18)),
-                              base+direction*length+across*.07+Vector((0,0,-rng.uniform(.25,.48)))])
-                    widths=[.006,width*.8,width,.003] if lod==0 else [.006,width,.003]
-                    for center in centers:
-                        center.z=max(.1,center.z)
-                    points=[]
-                    for j,(center,w) in enumerate(zip(centers,widths)):
-                        twist=(across+Vector((0,0,.18*math.sin(j*math.pi/2+angle)))).normalized()
-                        points.extend([tuple(center-twist*w),tuple(center+twist*w)])
-                    polygons=[(j*2,j*2+1,(j+1)*2+1,(j+1)*2) for j in range(len(centers)-1)]
-                    leaf_token=rng.choice(['canvasTan','khakiLight','brass','woodWarm','khakiSeam'])
-                    tip_token='woodWarm' if rng.random()<.3 else leaf_token
-                    if detail_lod == 1:
-                        middle=(Vector(points[2])+Vector(points[3]))*.5
-                        left=middle+(Vector(points[2])-middle)*1.6
-                        right=middle+(Vector(points[3])-middle)*1.6
-                        points=[points[0],tuple(left),points[6],tuple(right)]
-                        polygons=[(0,1,2,3)]
-                        part(points,polygons,[leaf_token]*4,True)
-                    else:
-                        part(points,polygons,['khakiSeam']*2+[leaf_token]*(len(points)-4)+[tip_token]*2,True)
-                    leaves+=1
-                if not snapped:
-                    # Forked tassels have narrow branches; ears are closed tetrahedral husks.
-                    for side in ([-1,1] if lod==0 else [1] if rng.random()<.5 else []):
-                        a=tip+Vector((0,0,-.03));b=tip+Vector((side*.14,.045,.22))
-                        if detail_lod != 1: part([tuple(a+Vector((-.009,0,0))),tuple(a+Vector((.009,0,0))),tuple(b)],[(0,1,2)],token)
-                    if rng.random() < (.5 if lod==0 else .08):
-                        c=Vector((x+.07,y,h*.64))
-                        if detail_lod != 1: part([tuple(c+Vector((-.065,0,0))),tuple(c+Vector((.065,0,0))),
-                              tuple(c+Vector((0,.08,.1))),tuple(c+Vector((.07,0,.34)))],
-                             [(0,1,2),(0,3,1),(1,3,2),(2,3,0)],'brass')
-                        ears+=1
-        for k in range(12 if lod==0 else 3):
-            x,y=rng.uniform(-4.8,4.8),rng.uniform(-4.8,4.8)
-            stalk_root=(x,y,0)
-            stubble_height=.16+rng.random()*.18
-            if detail_lod != 1: prism((x,y,.03),(x+.04,y,stubble_height),.018,.008,'woodWarm')
-    obj=mesh(root,'dry-corn-volume-and-furrows',vertices,faces,'picketWhite')
-    for face,smooth in zip(obj.data.polygons,smooth_faces):
-        face.use_smooth=smooth
-    layer=obj.data.color_attributes.new(name='Color',type='FLOAT_COLOR',domain='POINT')
-    for i,rgb in enumerate(colors):
-        layer.data[i].color=(*rgb,1)
-    obj.data.color_attributes.active_color=layer
-    # Shared root for every vertex of a stalk, including its leaves and tassels.
-    # Blender exports custom attributes beginning with an underscore to glTF.
-    root_layer=obj.data.attributes.new(name='_STALK_ROOT',type='FLOAT_VECTOR',domain='POINT')
-    for i,root_position in enumerate(roots):
-        # glTF custom vectors are exported verbatim; match the Y-up position conversion.
-        root_layer.data[i].vector=(root_position[0], root_position[2], -root_position[1])
-    root['cornStalks']=stalks
-    root['cornCurledLeaves']=leaves
-    root['cornBrokenStalks']=broken
-    root['cornEars']=ears
-    root['cornFurrows']=soil_rows
-    root['cornPaletteSwatches']=len(set(colors))
+                    mesh(
+                        root,
+                        "outrigger",
+                        [(x + dx, 0, 2.045) for dx in (-0.08, 0.08)]
+                        + [(x + dx, y, 0.071) for dx in (-0.08, 0.08)]
+                        + [(x - side * 0.074, dy, 2.045) for dy in (-0.074, 0.074)]
+                        + [(x - side * 0.074, y + dy, 0.071) for dy in (-0.074, 0.074)],
+                        [(0, 1, 3, 2), (4, 5, 7, 6)],
+                        "poloDark",
+                    )
+                    mesh(
+                        root,
+                        "wheel",
+                        [
+                            (x + dx, y + (0.014 + dz * sign) * side, z)
+                            for dx, sign in ((-0.235, 1), (0.235, -1))
+                            for dz, z in ((-0.075, 0), (0.075, 0.478))
+                        ],
+                        [(0, 1, 3, 2)],
+                        "uiDark",
+                    )
+            mesh(
+                root, "brace", [(x, y, z) for y in (-0.54, 0.54) for z in (0.455, 0.525)], [(0, 1, 3, 2)], "denimLight"
+            )
+        for x in range(-5, 6, 2):
+            if lod == 1:
+                beam(root, "hose", (x, 0, 2.03), (x, 0, 1.29), 0.088, "navy", caps=(), spin=0)
+            elif abs(x) == 3:
+                mesh(
+                    root,
+                    "hose",
+                    [(x + dx, 0, z) for dx in (-0.091, 0.091) for z in (1.29, 2.03)],
+                    [(0, 1, 3, 2)],
+                    "navy",
+                )
+        if lod == 2:
+            for x in (-1, 1):
+                mesh(root, "drop", [(x - 0.082, 0, 2.04), (x + 0.082, 0, 2.04), (x, 0, 1.29)], [(0, 1, 2)], "navy")
+        for x in (-5, 0):
+            for end in (x, x + 5):
+                if lod == 1:
+                    beam(root, "wire", (end, 0, 2.023), (x + 2.5, 0, 1.31), 0.063, "silver", caps=())
+                else:
+                    mesh(
+                        root, "wire", [(end, 0, 2.023), (x + 2.5, 0, 1.239), (x + 2.5, 0, 1.389)], [(0, 1, 2)], "silver"
+                    )
+        return
+    n = 10
+    rod(root, "trunk", (-6, 0, 2.045), (6, 0, 2.045), 0.092, "plaidBlue", n)
+    for x in (-5, 0, 5):
+        for side in SIDES:
+            rod(root, "outrigger", (x, 0, 2.045), (x, side * 0.6, 0.071), 0.072, "poloDark", n)
+            rod(root, "wheel", (x, 0.538 * side, 0.24), (x, 0.689 * side, 0.24), 0.239, "uiDark", 8)
+        box(root, "brace", (x, 0, 0.49), (0.09, 1, 0.067), "denimLight")
+    for x in range(-5, 6, 2):
+        rod(root, "hose", (x, 0, 2.03), (x, 0, 1.32), 0.036, "navy", 4)
+        rod(root, "nozzle", (x, 0, 1.39), (x, 0, 1.29), 0.088, "brass", 4)
+    for x in (-5, 0):
+        rod(root, "wire", (x, 0, 2.023), (x + 2.5, 0, 1.31), 0.031, "silver", 4)
+        rod(root, "wire", (x + 2.5, 0, 1.31), (x + 5, 0, 2.023), 0.031, "silver", 4)
+
+
+def corn(root, lod):
+    """Amber tassels above curved leaves. The same seed preserves each row on approach."""
+    rng = random.Random(261)
+    verts, faces = [], []
+
+    def blade(start, end, width, arc):
+        axis = Vector(end) - Vector(start)
+        sideways = Vector((axis.y, -axis.x, 0)).normalized() * width
+        last = len(verts)
+        for i in range(3):
+            p = Vector(start) + axis * (i * 0.5)
+            if i == 1:
+                p.z += arc
+            if i == 2:
+                verts.append(p)
+                faces.append((last + 2, last + 3, last + 4))
+            else:
+                verts.extend([p - sideways, p + sideways])
+        faces.append((last, last + 1, last + 3, last + 2))
+
+    for row in range(10):
+        for k in range(10):
+            x = -4.89 + row * 1.08 + rng.uniform(-0.135, 0.135)
+            y = -4.9 + k * 1.09 + rng.uniform(-0.11, 0.11)
+            h = 1.69 + rng.random() * 0.73
+            # Paired outer leaves give each tuft a continuous windward face.
+            # Keep their position, lean and colour when inner detail drops out.
+            a = len(verts)
+            bend = 0.57 if (row + k) % 2 else -0.57
+            verts.extend(
+                [
+                    (x - bend, y - 0.56, 0.14),
+                    (x + bend, y - 0.56, h + 0.19),
+                    (x + bend, y + 0.56, 0.4),
+                    (x - bend, y + 0.56, h - 0.12),
+                ]
+            )
+            faces.extend([(a, a + 1, a + 2), (a, a + 2, a + 3)])
+            if lod == 2:
+                continue
+            blade((x, y, 0), (x + 0.12, y - 0.04, h), 0.05, 0)
+            for i in range(9 if lod == 0 else 3):
+                t = i * 2.39 + k * 1.39
+                height = h * (0.14 + i * (0.086 if lod == 0 else 0.25))
+                blade((x, y, height), (x + 0.66 * math.cos(t), y + 0.66 * math.sin(t), height - 0.14), 0.147, 0.32)
+            if not lod:
+                blade((x + 0.08, y, h - 0.26), (x + 0.21, y + 0.09, h + 0.22), 0.087, 0.092)
+    shades = ("apronOlive", "apronSage", "oliveLight", "khaki", "brass", "canvasTan")
+    obj = mesh(root, "maize", verts, faces, shades[0])
+    for color in shades[1:]:
+        obj.data.materials.append(mat(color))
+    # A blade has a triangle and a quad. Keep both the same colour, even at the tassel.
+    bands = ((2, 0, 0, 1, 1, 2, 1, 2, 3, 3, 4, 5), (2, 0, 1, 3, 4), (2,))[lod]
+    for face in obj.data.polygons:
+        obj_blade = (face.index // 2) % len(bands)
+        face.material_index = bands[obj_blade]
+
+
+def casting(root, at, length, beam, height, token, lod):
+    """Fold the four shoulders of a sheet-metal cover."""
+    if lod == 2:
+        box(root, "casting", at, (length, beam, height), token)
+        return
+    x, y, z = at
+    rim = 0.16 * min(length, beam, height)
+    points = []
+    for h, cut in ((-height / 2, 0), (height / 2 - rim, 0), (height / 2, rim)):
+        a, b = length / 2 - cut, beam / 2 - cut
+        for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            points.append((x + sx * a, y + sy * b, z + h))
+    faces = [(3, 2, 1, 0), (8, 9, 10, 11)]
+    for i in range(8):
+        j = i + 1 if i % 4 != 3 else i - 3
+        faces.append((i, j, j + 4, i + 4))
+    mesh(root, "casting", points, faces, token)
+
+
+def wheels(root, lod, axles, paint):
+    rubber = "uiDark"
+    for x, gauge, r in axles:
+        for side in SIDES:
+            n = (16, 9, 6)[lod]
+            y = gauge * side
+
+            def hub(d1, d2, radius, tint):
+                rod(root, "wheel", (x, y + d1 * side, r), (x, y + d2 * side, r), radius, tint, n)
+
+            hub(-0.232, 0.183, r, rubber)
+            hub(0.161, 0.197, r * 0.64, paint)
+            if lod == 2:
+                continue
+            hub(0.186, 0.219, r * 0.39, "trouser")
+            hub(0.212, 0.234, r * 0.21, "silver")
+            if lod:
+                continue
+            for j in range(14):
+                a = j * math.tau / 14
+                box(
+                    root,
+                    "tyre lug",
+                    (x + (r - 0.012) * math.sin(a), y, r + (r - 0.012) * math.cos(a)),
+                    (0.104, 0.385, 0.063),
+                    "leatherEdge",
+                    (0, a, 0.268 * side),
+                )
 
 
 def vehicle(root, lod, combine, burned):
-    rust, tire, paint, detail = 'leatherShadow', 'asphalt', 'khakiSeam', 'brick'
-    paint = tire if burned else paint
-    sides = [12, 8, 6][lod]
-    for sign in [-1,1]:
-        box(root,'mud-wheel-rut',(0,sign*.8,.025),(5.8 if combine else 3.7,.23,.025),'leather')
+    paint = "pantsDark" if burned else "hoodieShade" if combine else "tealLight"
+    iron = "navy"
+    trim = "trouserSeam" if burned else "canvasTan"
+    glass = "uiDark" if burned else "blueTrim"
+    centre = -0.51
+    axles = (
+        ((-2.13, 1.08, 0.46), (0.63, 1.08, 0.782)) if combine else ((-1.09, 0.864, 0.735), (1.134, 0.861, 0.448))
+    )
+    wheels(root, lod, axles, trim)
+    casting(root, (centre if combine else 0, 0, 0.667), 4.4 if combine else 3.48, 1.435, 0.38, iron, lod)
     if combine:
-        box(root,'inclined-header-feeder',(2.0,0,.88),(1.5,.75,.38),rust,(0,.42,0))
-    # The combine's large drive tyres are at the header; the tractor's are at the rear.
-    wheels = [(-1.12,.77),(1.15,.43)] if not combine else [(-1.95,.48),(.95,.82)]
-    for x, radius in wheels:
-        for sign in [-1,1]:
-            y = sign*(.79 if not combine else .88)
-            rod(root,'tyre',(x,y-.20,radius),(x,y+.20,radius),radius,tire,sides)
-            if lod < 2:
-                rod(root,'recessed-rusted-hub',(x,y+sign*.205,radius),
-                    (x,y+sign*.235,radius),radius*.44,detail,sides)
-            if lod == 0:
-                for k in range(10):
-                    a = k*math.tau/10
-                    box(root,'chevron-tread',(x+math.sin(a)*radius,y,radius+math.cos(a)*radius),
-                        (.15,.43,.085),tire,(0,a,sign*.18))
-    if lod == 2:
-        box(root,'chassis',(0,0,.75),(3.5 if not combine else 5.25,.7,.25),rust)
-        if combine:
-            box(root,'thresher-body',(-1.25,0,1.6),(3.2,1.25,1.4),paint)
-            if not burned:
-                box(root,'cab',(.9,0,2.1),(1.0,1.15,1.1),tire)
-            else:
-                box(root,'cab-floor',(.9,0,1.53),(1.0,1.15,.12),tire)
-                for x in [.4,1.4]:
-                    for y in [-.52,.52]:
-                        rod(root,'charred-cab-post',(x,y,1.53),(x,y,2.6),.05,rust,3)
-            box(root,'cab-roof',(.9,0,2.7),(1.25,1.3,.1),paint)
-            box(root,'hopper-rim',(-1.4,0,2.36),(2.4,1.45,.15),paint)
-            box(root,'hopper-mouth',(-1.4,0,2.45),(2.05,1.1,.025),tire)
-            box(root,'header',(3.05,0,.4),(.65,3.5,.45),rust)
-            rod(root,'header-reel',(3.12,-1.6,.86),(3.12,1.6,.86),.1,rust,4)
-            rod(root,'auger',(-1.8,.6,2.1),(-2.9,1.6,2.65),.085,rust,4)
-            rod(root,'exhaust',(-.75,-.5,2.0),(-.75,-.5,2.7),.065,rust,4)
-        else:
-            box(root,'hood',(.7,0,1.3),(1.55,.84,.75),paint)
-            for x in [-1.5,-.15]:
-                for y in [-.46,.46]:
-                    rod(root,'cab-frame',(x,y,1.3),(x,y,2.7),.045,rust,3)
-            box(root,'cab-roof',(-.82,0,2.72),(1.5,1.12,.09),paint)
-            rod(root,'exhaust',(.36,.3,1.6),(.36,.3,2.65),.06,rust,4)
-        return
-    box(root,'chassis',(0,0,.68),(3.7 if not combine else 5.55,.7,.26),rust)
-    if not combine:
-        # Tapered engine housing, radiator grille, rear mudguards and a visibly open cab.
-        mesh(root,'tapered-hood',[(-.15,-.48,.95),(-.15,.48,.95),(1.5,.4,.95),(1.5,-.4,.95),
-                                (-.15,-.43,1.7),(-.15,.43,1.7),(1.5,.34,1.48),(1.5,-.34,1.48)],
-             [(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],paint)
-        box(root,'radiator',(1.51,0,1.2),(.045,.62,.48),tire)
-        box(root,'front-bumper',(1.82,0,.55),(.16,1.35,.18),rust)
-        box(root,'rear-hitch',(-1.93,0,.42),(.25,.38,.14),rust)
-        for y in [-.73,.73]:
-            box(root,'rear-fender',(-1.1,y,1.59),(1.5,.45,.12),paint)
-            box(root,'cab-step',(-.35,y, .8),(.5,.45,.08),rust)
-        for x in [-1.5,-.15]:
-            for y in [-.46,.46]:
-                rod(root,'cab-post',(x,y,1.3),(x,y,2.72),.045,rust,4)
-        box(root,'cab-roof',(-.82,0,2.75),(1.5,1.12,.10),paint,(.13 if burned else 0,.06 if burned else 0,0))
-        box(root,'seat',(-.96,0,1.35),(.45,.5,.14),tire)
-        box(root,'seat-back',(-1.16,0,1.58),(.12,.49,.43),tire,(0,-.14,0))
-        rod(root,'exhaust',(.36,.3,1.6),(.36,.3,2.65),.065,rust,sides)
-        if lod == 0:
-            for y in [-.27,.27]:
-                box(root,'headlight',(1.56,y,1.42),(.07,.16,.12),detail)
-            for k in range(7):
-                box(root,'grille-slat',(1.542,-.25+k*.083,1.2),(.018,.025,.42),rust)
-            rod(root,'steering-column',(-.37,0,1.0),(-.47,0,1.65),.035,rust)
-            rod(root,'steering-wheel',(-.47,-.18,1.65),(-.47,.18,1.65),.025,rust)
+        casting(root, (-1.64, 0, 1.394), 2.71, 2.035, 1.35, paint, lod)
+        casting(root, (-1.45, 0, 2.166), 2.102, 2.217, 0.46, trim, lod)
+        casting(root, (1.574, 0, 0.75), 1.515, 1.639, 0.628, paint, lod)
+        x = 0.39
+        box(root, "tray", (2.75, 0, 0.37), (1.105, 3.588, 0.165), iron)
+        rod(root, "reel", (2.803, -1.69, 0.75), (2.803, 1.69, 0.75), 0.335, paint, (12, 8, 4)[lod])
+        if lod < 2:
+            for i in range(8):
+                box(root, "rake", (3.236, -1.59 + i * 0.452, 0.367), (0.35, 0.04, 0.05), trim)
+            for k in SIDES:
+                rod(root, "bearing", (2.801, 1.64 * k, 0.75), (2.801, 1.753 * k, 0.75), 0.391, iron, 8)
+            rod(root, "auger", (-1.578, 0.96, 2.051), (-3.03, 1.148, 2.309), 0.133, paint, 8)
+            rod(root, "discharge", (-3.03, 1.148, 2.309), (-3.148, 1.148, 1.982), 0.151, iron, 8)
     else:
-        box(root,'engine-housing',(-1.3,0,1.45),(3.25,1.3,1.35),paint)
-        # Sloping grain hopper rim, high cab and a projecting harvesting reel.
-        box(root,'grain-hopper',(-1.45,0,2.35),(2.4,1.55,.35),paint)
-        box(root,'hopper-mouth',(-1.45,0,2.54),(1.95,1.16,.035),tire)
+        casting(root, (1.032, 0, 1.19), 1.55, 1.15, 0.733, paint, lod)
+        box(root, "grille", (1.813, 0, 1.196), (0.072, 0.93, 0.533), iron)
+        x = -0.396
+        if lod < 2:
+            rod(root, "stack", (0.631, 0.448, 1.46), (0.631, 0.448, 2.294), 0.077, iron, 10)
+            rod(root, "cap", (0.61, 0.448, 2.251), (0.771, 0.448, 2.353), 0.091, iron, 8)
+            box(root, "bumper", (1.811, 0, 0.678), (0.221, 1.46, 0.236), trim)
+            for i in range(7):
+                box(root, "fin", (1.856, -0.375 + i * 0.125, 1.207), (0.021, 0.055, 0.439), paint)
+            for side in SIDES:
+                box(root, "lamp", (1.803, 0.443 * side, 1.495), (0.095, 0.221, 0.135), trim)
+                casting(root, (-1.105, 0.746 * side, 1.519), 1.45, 0.611, 0.156, paint, lod)
+    casting(root, (x, 0, 1.22), 1.249, 1.323, 0.714, paint, lod)
+    casting(root, (x, 0, 2.045), 1.193, 1.262, 1.067, glass, lod)
+    casting(root, (x, 0, 2.633), 1.473, 1.56, 0.214, trim, lod)
+    if lod == 2:
+        return
+    for side in SIDES:
+        y = 0.634 * side
+        box(root, "belt", (x, y, 1.54), (1.263, 0.08, 0.096), trim)
+        for k in SIDES:
+            box(root, "post", (x + 0.569 * k, y, 2.053), (0.078, 0.073, 1.045), paint)
+        if lod:
+            continue
+        box(root, "mirror", (x + 0.519, side * 0.859, 2.214), (0.114, 0.162, 0.26), iron)
+        rod(root, "support", (x + 0.52, y, 2.326), (x + 0.52, side * 0.894, 2.326), 0.027, trim)
+        box(root, "step", (x + 0.39, side * 0.79, 0.574), (0.676, 0.259, 0.07), trim)
+        box(root, "handle", (x - 0.308, side * 0.677, 1.708), (0.245, 0.062, 0.047), trim)
+        box(root, "window", (x - 0.143, y, 2.103), (0.054, 0.046, 0.908), paint)
         if not burned:
-            box(root,'cab-dark-glass',(.88,0,2.0),(1.15,1.15,1.1),tire)
-        else:
-            box(root,'burned-cab-floor',(.88,0,1.48),(1.15,1.15,.12),tire)
-        box(root,'cab-roof',(.88,0,2.61),(1.45,1.42,.12),paint)
-        for x in [.29,1.47]:
-            for y in [-.59,.59]:
-                rod(root,'cab-post',(x,y,1.48),(x,y,2.58),.045,rust,4)
-        box(root,'header-trough',(2.97,0,.37),(.72,3.5,.38),rust)
-        rod(root,'reel-axle',(3.12,-1.6,.86),(3.12,1.6,.86),.075,rust,sides)
-        for a in range(3 if lod == 1 else 4):
-            angle=a*math.tau/(3 if lod == 1 else 4)
-            x,z=3.12+math.sin(angle)*.30,.86+math.cos(angle)*.30
-            rod(root,'reel-bar',(x,-1.6,z),(x,1.6,z),.025,detail,4)
-            for y in [-1.58,1.58]:
-                rod(root,'reel-spoke',(3.12,y,.86),(x,y,z),.025,rust,4)
-        rod(root,'unloading-auger',(-1.8,.6,2.0),(-2.9,1.6,2.65),.09,rust,6)
-        rod(root,'exhaust',(-.75,-.5,2.0),(-.75,-.5,2.7),.065,rust,6)
-        if lod == 0:
-            for k in range(16):
-                y=-1.58+k*.21
-                mesh(root,'cutter-tooth',[(3.34,y-.06,.28),(3.34,y+.06,.28),(3.56,y,.18)],[(0,1,2)],detail)
-            for k in range(5):
-                box(root,'access-ladder',(.05,-.85,.42+k*.23),(.5,.09,.05),rust)
-    if lod == 0:
-        rng=random.Random(823)
-        # Raised flaking paint/rust patches and seams, with no coplanar decals.
-        for k in range(9):
-            x=rng.uniform(-1.2,1.2)
-            box(root,'rust-flake',(x,-(.491 if not combine else .661),rng.uniform(1.0,1.5)),
-                (rng.uniform(.10,.26),.025,rng.uniform(.06,.16)),rust)
+            rod(
+                root,
+                "light",
+                (x + 0.707, 0.441 * side, 2.637),
+                (x + 0.783, 0.441 * side, 2.637),
+                0.102,
+                "windowGlow",
+                10,
+            )
+
+
+def gables(root, lod, width, depth, eave, ridge, gap, wall, trim, burned):
+    half = width / 2
+    for side in SIDES:
+        y = side * depth / 2
+        face = y + side * 0.122
+        for sign in SIDES:
+            w = (width - gap) / 2
+            x = sign * (gap + w) / 2
+            box(root, "portal", (x, y, eave / 2), (w, 0.18, eave), wall)
+            box(root, "jamb", (sign * (gap / 2 + 0.088), face, 1.128), (0.154, 0.104, 2.25), trim)
+            box(root, "corner", (sign * half, face, eave / 2), (0.215, 0.15, eave), trim)
+            if lod == 2:
+                continue
+            box(root, "shutter", (x, face, 1.437), (0.955, 0.045, 1.213), trim)
+            box(root, "reveal", (x, face + 0.033 * side, 1.437), (0.813, 0.07, 1.05), "navy")
+            box(root, "transom", (x, face + 0.08 * side, 1.469), (0.921, 0.065, 0.096), trim)
+            if burned:
+                box(
+                    root,
+                    "repair",
+                    (x, face + 0.13 * side, 1.212),
+                    (1.2, 0.061, 0.17),
+                    "trouserSeam",
+                    (0, 0.43 * side, 0),
+                )
+            else:
+                box(root, "mullion", (x, face + 0.089 * side, 1.44), (0.081, 0.042, 1.09), trim)
+                box(root, "sill", (x, face + 0.117 * side, 0.803), (1.127, 0.254, 0.092), "silver")
+            if not lod:
+                for k in range(10):
+                    box(
+                        root,
+                        "rib",
+                        (x - w * 0.44 + k * w * 0.097, y + 0.093 * side, eave / 2),
+                        (0.031, 0.033, eave - 0.066),
+                        "pantsCargo" if burned else "trouser",
+                    )
+        box(root, "beam", (0, y, (eave + 2.2) / 2), (gap, 0.196, eave - 2.2), wall)
+        box(root, "lintel", (0, face, 2.255), (gap + 0.33, 0.138, 0.145), trim)
+        mesh(root, "loft", [(-half, y, eave), (half, y, eave), (0, y, ridge)], [(0, 1, 2)], wall)
+        box(root, "stringer", (0, face, eave), (width + 0.09, 0.15, 0.142), trim)
+        if lod == 2:
+            continue
+        for sign in SIDES:
+            rod(root, "truss", (sign * half, face, eave), (0, face, ridge), 0.102, trim, 5)
+            rod(
+                root,
+                "strut",
+                (sign * 0.65, face, eave),
+                (sign * half * 0.52, face, eave + (ridge - eave) * 0.48),
+                0.064,
+                trim,
+                5,
+            )
+        rod(root, "roundel", (0, y, eave + 0.42), (0, face + side * 0.067, eave + 0.42), 0.273, trim, 12)
+        rod(root, "vent", (0, face, eave + 0.42), (0, face + side * 0.084, eave + 0.42), 0.198, "navy", 12)
 
 
 def building(root, lod, house, burned):
-    # The original ten-metre barn plot now includes its grain silo and hay stack.
-    w,d = (8,7) if house else (7,8)
-    eave,ridge = (2.55,3.72) if house else (3.35,5.18)
-    wall = 'asphalt' if burned else 'khakiSeam' if house else 'brick'
-    char,wood,roof = 'asphalt','woodWarm','leatherShadow'
-    opening = 1.8 if house else 2.8
-    # Solid side walls; both gable ends have a real escape opening at ground level.
-    for x in [-w/2,w/2]:
-        box(root,'side-wall',(x,0,eave/2),(.18,d,eave),wall)
-    for y in [-d/2,d/2]:
-        for side in [-1,1]:
-            width=(w-opening)/2
-            box(root,'door-pier',(side*(opening/2+width/2),y,eave/2),(width,.18,eave),wall)
-        box(root,'door-header',(0,y,(eave+2.2)/2),(opening,.2,eave-2.2),wall)
-        mesh(root,'gable',[(-w/2,y,eave),(0,y,ridge),(w/2,y,eave)],[(0,1,2)],wall)
+    """Match both clearances and the independent destruction zones of the farm."""
+    w, d, eave, ridge, gap = (8, 7, 2.55, 3.72, 1.8) if house else (7, 8, 3.35, 5.18, 2.8)
+    wall = "pantsDark" if burned else "poloDark" if house else "brick"
+    trim = "trouserSeam" if burned else "shirt"
+    roof = "uiDark" if burned else "denim"
+    gables(root, lod, w, d, eave, ridge, gap, wall, trim, burned)
+    pitch = math.atan2(ridge - eave, w / 2)
+    span = math.hypot(w / 2, ridge - eave)
+    for side in SIDES:
+        x = side * w / 2
+        box(root, "wall", (x, 0, eave / 2), (0.18, d, eave), wall)
+        box(root, "foundation", (x, 0, 0.19), (0.285, d, 0.38), "pantsCargo")
+        box(root, "gutter", (x + side * 0.14, 0, eave - 0.08), (0.153, d + 0.47, 0.19), roof)
+        for k in range(6):
+            y = (k - 2.5) * d / 6
+            box(root, "batten", (x + side * 0.096, y, eave / 2), (0.117, 0.098, eave), trim)
+        count = (13, 7, 4)[lod]
+        for k in range(count):
+            y = (k + 0.5 - count / 2) * (d + 0.38) / count
+            # A missing lower course shows the truss, never a white roof gap.
+            broken = burned and (k + side) % 3 == 1
+            r = 0.52 if broken else 1
+            box(
+                root,
+                "pitch",
+                (x * r / 2, y, ridge - (ridge - eave) * r / 2),
+                ((span + 0.29) * r, (d + 0.38) / count, 0.135),
+                roof,
+                (0, pitch * side, 0),
+            )
+            if lod == 2:
+                continue
+            box(
+                root,
+                "standing seam",
+                (x / 2, y, ridge - (ridge - eave) / 2 + 0.075),
+                (span + 0.22, 0.044, 0.116),
+                "navySeam" if burned else "denimLight",
+                (0, pitch * side, 0),
+            )
+        if not lod:
+            for i in range(13):
+                box(
+                    root,
+                    "siding",
+                    (x + side * 0.092, 0, 0.451 + i * (eave - 0.44) / 13),
+                    (0.035, d - 0.26, 0.05),
+                    "trouserSeam" if burned else "hairCopper" if not house else "tealDark",
+                )
+    rod(root, "ridge", (0, -d / 2 - 0.24, ridge), (0, d / 2 + 0.24, ridge), 0.137, roof, 8)
+    if house:
+        box(root, "stack", (-2, d * 0.22, 2.2), (0.65, 0.65, 3.8), "trouser" if burned else "brick")
+        box(root, "coping", (-2, d * 0.22, 4.017), (0.75, 0.75, 0.146), trim)
         if lod < 2:
-            # Open, charred double doors hang at each jamb, never close the authored escape gap.
-            for side in [-1,1]:
-                box(root,'hanging-door',(side*(opening/2+.35),y-.18,1.0),(.64,.14,2.0),wood,(0,.04*side,side*.08))
-            if not house:
-                rod(root,'barn-lintel',(-opening/2-.2,y-.16,2.3),(opening/2+.2,y-.16,2.3),.065,char,4)
-    # Pitched roof panel recipe derived from bld.house-a, with a sagged centre bay.
-    def roof_z(x,y):
-        return ridge-(ridge-eave)*abs(x)/(w/2)-(.24 if burned else .14)*max(0,1-abs(y)/(d/2))
-    bays=6 if lod == 0 else 4 if lod == 1 else 3
-    for k in range(bays):
-        ya=-d/2-.08+k*(d+.16)/bays
-        yb=-d/2-.08+(k+1)*(d+.16)/bays
-        for side in [-1,1]:
-            missing = (not house or burned) and side==1 and abs((k+.5)/bays-.5)<.18
-            if not missing:
-                xa,xb=0,side*(w/2+.10)
-                mesh(root,'sagging-roof-panel',[(xa,ya,roof_z(xa,ya)),(xb,ya,roof_z(xb,ya)),
-                                             (xb,yb,roof_z(xb,yb)),(xa,yb,roof_z(xa,yb))],[(0,1,2,3)],roof)
-            if lod < 2:
-                rod(root,'exposed-rafter',(0,ya,roof_z(0,ya)-.07),(side*w/2,ya,eave-.08),.07,char,4)
-                if missing:
-                    # Splintered roof boards project into the hole at different lengths.
-                    for j in range(3 if lod==0 else 1):
-                        x=side*(.45+j*.62)
-                        mesh(root,'torn-roof-edge',[(x,ya,roof_z(x,ya)),(x+.24,ya,roof_z(x+.24,ya)),
-                                                 (x+.12,ya+.20+j*.09,roof_z(x+.12,ya)-.14)],[(0,1,2)],roof)
-    # End caps extend beyond the gable plane instead of overlapping its coloured face.
-    rod(root,'ridge-pole',(0,-d/2-.12,ridge),(0,d/2+.12,ridge),.08,char,4)
-    if lod < 2:
-        for x in [-w/2,w/2]:
-            for y in [-d/2,d/2]:
-                box(root,'corner-upright',(x,y,eave/2+.045),(.22,.22,eave-.03),char)
-        # Window recesses and broken frames are proud of the wall, including the far side.
-        for side in [-1,1]:
-            for y in [-d*.27,d*.27]:
-                x=side*(w/2+.11)
-                box(root,'window-recess',(x,y,1.65),(.025,1.0,.83),char)
-                for dy in [-.54,.54]:
-                    box(root,'window-jamb',(x+side*.025,y+dy,1.65),(.06,.08,.95),wood)
-                box(root,'window-sill',(x+side*.035,y,1.2),(.12,1.18,.10),wood)
-                box(root,'diagonal-board',(x+side*.04,y,1.64),(.08,1.05,.13),roof,(.24,0,0))
-        if house:
-            box(root,'brick-chimney',(-2,d*.22,2.2),(.65,.65,3.8),'brick' if burned else wood)
-    if lod == 0:
-        # Siding seams, torn roof edges, fallen charred planks and a collapsed porch.
-        for side in [-1,1]:
-            for k in range(9 if not house else 7):
-                y=-d/2+.3+k*(d-.6)/(8 if not house else 6)
-                box(root,'siding-batten',(side*(w/2+.115),y,eave/2),(.035,.065,eave-.15),wood)
-            for k in range(8):
-                y=-d/2+.35+k*(d-.7)/7
-                height=.45+(k%2)*.25
-                box(root,'scorched-siding',(side*(w/2+.135),y,height/2+.035+(k%3)*.06),
-                    (.025,.22,height),char)
-        for k in range(8):
-            y=-d/2+.2+k*(d-.4)/7
-            rod(root,'roof-standing-seam',(-w/2,y,eave+.03),(0,y,ridge+.03),.018,char,4)
-        if house:
-            for x in [-1.5,1.5]:
-                rod(root,'broken-porch-post',(x,-d/2-.12,0),(x,-d/2-.12,1.65),.075,wood,4)
-        rng=random.Random(341)
-        for k in range(7):
-            box(root,'fallen-charred-timber',(rng.uniform(-w*.4,w*.4),rng.uniform(-d*.4,d*.4),.14),
-                (.13,rng.uniform(1.0,2.6),.12),char,(0,.03,rng.uniform(-1.4,1.4)))
-    for side in [-1,1]:
-        box(root,'mud-cart-rut',(side*.48,0,.025),(.24,d,.025),'leather')
-    if not house:
-        # Corrugated grain bin, rusted ladder and split straw bales share this asset's
-        # original plot, rigid owner and single folded material: no new placements.
-        metal='asphalt' if burned else 'silver'
-        segments=[16,12,8][lod]
-        rod(root,'grain-silo',(4.3,2.55,.12),(4.3,2.55,4.35),.78,metal,segments)
-        bpy.ops.mesh.primitive_cone_add(vertices=segments,radius1=.84,radius2=.07,depth=.75,location=(4.3,2.55,4.72))
-        obj=bpy.context.object
-        obj.name='silo-cap'
-        obj.parent=root
-        obj.data.materials.append(mat('leatherShadow'))
-        for k in range([10,5,2][lod]):
-            z=.3+k*3.9/([10,5,2][lod]-1)
-            bpy.ops.mesh.primitive_torus_add(major_radius=.805,minor_radius=.018,major_segments=segments,minor_segments=3,location=(4.3,2.55,z))
-            obj=bpy.context.object
-            obj.name='corrugated-silo-hoop'
-            obj.parent=root
-            obj.data.materials.append(mat('leatherShadow'))
-        if lod<2:
-            for y in [2.28,2.82]:
-                rod(root,'silo-ladder-rail',(5.12,y,.2),(5.12,y,4.35),.023,char,4)
-            for k in range(12 if lod==0 else 6):
-                z=.3+k*3.9/(11 if lod==0 else 5)
-                rod(root,'silo-ladder-rung',(5.13,2.28,z),(5.13,2.82,z),.02,char,4)
-        for y in [-2.2,-.75]:
-            rod(root,'round-hay-bale',(4.32,y-.55,.58),(4.32,y+.55,.58),.55,'brass',[12,8,6][lod])
-            if lod<2:
-                for offset in [-.35,.35]:
-                    bpy.ops.mesh.primitive_torus_add(major_radius=.55,minor_radius=.024,major_segments=[12,8][lod],minor_segments=3,location=(4.32,y+offset,.58),rotation=(math.pi/2,0,0))
-                    obj=bpy.context.object
-                    obj.name='hay-bale-binding'
-                    obj.parent=root
-                    obj.data.materials.append(mat('leatherShadow'))
-        for y in [1.0,2.3,3.6]:
-            box(root,'broken-paddock-post',(-4.7,y,.65),(.13,.14,1.3),wood,(0,.06,0))
-        for z in [.5,1.05]:
-            box(root,'paddock-rail',(-4.7,2.3,z),(.09,2.6,.10),roof,(.05,0,0))
-        root['farmSilo']=True
-        root['farmHayBales']=2
+            for k in range(5):
+                box(root, "course", (-2, d * 0.22, 3.26 + k * 0.14), (0.667, 0.667, 0.038), trim)
+    else:
+        n = (18, 10, 6)[lod]
+        rod(root, "silo", (4.3, 2.55, 0), (4.3, 2.55, 3.79), 0.78, "pantsDark" if burned else "plaidBlue", n)
+        bulb(root, (4.3, 2.55, 3.73), (0.788, 0.788, 0.618), roof, n, 4)
+        if lod < 2:
+            for k in range(6):
+                h = 0.3 + k * 0.645
+                rod(root, "band", (4.3, 2.55, h), (4.3, 2.55, h + 0.074), 0.795, trim, n)
+        for y in (-0.75, -2.2):
+            rod(
+                root,
+                "bale",
+                (4.32, y - 0.54, 0.55),
+                (4.32, y + 0.54, 0.55),
+                0.55,
+                "trouser" if burned else "khaki",
+                n,
+            )
+            if not lod:
+                for k in SIDES:
+                    rod(root, "binding", (4.32, y + 0.29 * k, 0.55), (4.32, y + 0.34 * k, 0.55), 0.561, trim, n)

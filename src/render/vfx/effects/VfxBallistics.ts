@@ -3,6 +3,9 @@ import type { EntitySnapshot } from '../../../sim/world/types';
 import { particleShape, tracerLaunchS } from '../FxPool';
 import type { VfxState } from './VfxState';
 import type { VfxServices } from './VfxServices';
+// Cap the angular size of an effect close to the camera. Distant shots keep the
+// authored world size, including in the elevated follow view.
+const fullFlashDistanceM = 5;
 export class VfxBallistics {
   constructor(
     private readonly state: VfxState,
@@ -87,10 +90,12 @@ export class VfxBallistics {
       9.81,
     );
   }
-  /** Spark burst, flash star, muzzle tongue, light and smoke at the barrel. */
+  /** Spark burst, flash, muzzle tongue, light and smoke at the barrel. */
   muzzleFlash(muzzle: { x: number; y: number; z: number }, direction: { x: number; y?: number; z: number }, slope: number): void {
     this.services.gore.burst(muzzle.x, muzzle.y, muzzle.z, 0xffe3a0, 3, 0.045, 0.12, 0, particleShape.spark);
-    // Round 3 punch: a bigger star with a white-hot centre a little ahead of the barrel, readable at zoom 1 and 0.5 on low too.
+    const eye = this.state.targets.camera?.().position;
+    const scale = eye ? Math.min(1, Math.hypot(muzzle.x - eye.x, muzzle.y - eye.y, muzzle.z - eye.z) / fullFlashDistanceM) : 1;
+    // A warm burst with a white-hot centre a little ahead of the barrel, readable at zoom 1 and 0.5 on low too.
     this.state.particles.spawn(
       this.state.time,
       0.07,
@@ -100,7 +105,7 @@ export class VfxBallistics {
       direction.x * 0.8,
       0,
       direction.z * 0.8,
-      1.05,
+      1.05 * scale,
       particleShape.flash,
       0xffd890,
     );
@@ -114,7 +119,7 @@ export class VfxBallistics {
         0,
         0,
         0,
-        0.45,
+        0.45 * scale,
         particleShape.flash,
         0xfff8e8,
       );
@@ -128,7 +133,7 @@ export class VfxBallistics {
       direction.x * 30,
       slope * 30,
       direction.z * 30,
-      0.11,
+      0.11 * scale,
       particleShape.spark,
       0xfff2c0,
       0,
@@ -145,7 +150,7 @@ export class VfxBallistics {
         direction.x * 0.4,
         0.6,
         direction.z * 0.4,
-        0.38,
+        0.38 * scale,
         particleShape.smoke,
         0x827a70,
       );

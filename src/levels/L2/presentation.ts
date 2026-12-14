@@ -1,5 +1,6 @@
 /** Level 2 presentation: the fire-truck ride and dismount, the market doors and rescue cutaway, the fire-station facade. */
 import type { LevelPresentation } from '../../presentation/levelPresentation';
+import { bridgeApproachM, rescueFires } from './rescueDressing';
 import { l2Station } from './data';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
@@ -32,7 +33,20 @@ export const levelTwoPresentation: LevelPresentation = {
     loading: {
       fullShaderWarmUp: true,
     },
+    effects: { ambientFires: rescueFires },
     district: {
+      courierLettering: 'S U N S E T   G R O V E',
+      copingStone: 'khakiLight',
+      modelAssets: { 'decay.rubble-pile': 'decay.masonry', 'wpn.police-baton': 'prop.lost-truncheon' },
+      // The tree on the outside of the bend at (24, 51.8) overhangs the lane.
+      crownRadiusScale: { 'D-GROVE/prop.street-tree:1137': 0.56 },
+      modelBaseOffsetsM: { 'bld.river-bridge': -bridgeApproachM.deckY },
+      boundaryRails: [
+        {token: 'navy', heightScale: 0, heightOffset: 0.39, centerScale: 0, centerOffset: 0.205, widthExtra: 0.14, depthExtra: 0.14},
+        {token: 'silver', heightScale: 0, heightOffset: 0.12, centerScale: 0, centerOffset: 0.451, widthExtra: 0.17, depthExtra: 0.17},
+        {token: 'navy', heightScale: 0, heightOffset: 0.23, centerScale: 1, centerOffset: -0.32, widthExtra: 0.01, depthExtra: 0.01},
+        {token: 'schoolBusYellow', heightScale: 0, heightOffset: 0.065, centerScale: 1, centerOffset: -0.175, widthExtra: 0.04, depthExtra: 0.04},
+      ],
       decayReferences: true,
       townInstancing: true,
     },
@@ -46,8 +60,6 @@ export const levelTwoPresentation: LevelPresentation = {
         cluster: 'the survivors',
       },
       onboardingLessons: [5, 7],
-    },
-    actors: {
     },
     crowd: { castOnly: true, heroTiers: true },
   },

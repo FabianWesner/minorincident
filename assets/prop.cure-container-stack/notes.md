@@ -1,17 +1,11 @@
 # Stack of three shipping containers (R3 stack prop, top box rotated 90 degrees)
 
-L10 (The Cure), epic 32 row L10-A4, kit `kit.cure-industrial`. Forward +X, origin on the ground at the footprint centre, size 6.1 x 6.1 m, height 5.0 m (low-rise: PO "There should be no skyscrapers").
+Three marked containers stack crosswise on corner guides. Doors, locking rods and ribbed panels follow the orientation of each module.
 
-corrugation ribs, corner castings, door ends with lock rods. Materials: survivorRed, backpackTeal, uiDark.
+The origin sits at ground level. The model measures 6.16 × 4.99 × 6.16 m on the X, Y and Z axes.
 
-Tiers: LOD0 / LOD1 / LOD2 triangles 2,484 / 936 / 144 (caps 3,000 / 1,000 / 300). Every tier is authored (not decimated) from closed solids: boxes, prisms and cylinders; LOD1 drops frames/fittings, LOD2 keeps the same extents and the main silhouette parts. Vertex AO is baked after cutting the mesh on a regular grid (big walls otherwise inherit four dark corner values) with a 0.55 floor.
+The three authored LODs have 1,908 / 972 / 252 triangles. They share the original collision and placement contract.
 
-Rebuild:
+Rebuild with `npm run assets:build -- prop.cure-container-stack`. The Blender recipe lives in `tools/blender/sslib/cure_kits.py`. Refresh the static delivery with `node --import tsx/esm --import ./src/levels/install.ts tools/assets/bake-statics.ts prop.cure-container-stack`.
 
-```sh
-python3 tools/blender/run.py assets/prop.cure-container-stack/build.py
-npm run assets:pack -- prop.cure-container-stack
-npm run assets:validate -- --ids prop.cure-container-stack
-```
-
-Recipes live in `tools/blender/sslib/cure_kits.py`. Tests: `tests/unit/assets/cure-kits.test.ts`; Scene Lab: `cure-residential-lineup`, `cure-industrial-lineup`, `cure-res-duplex-door`, `cure-res-security-lane`, `cure-ind-dock`, `cure-ind-stacks`.
+Scene Lab: `cure-residential-lineup`, `cure-industrial-lineup`, `cure-res-duplex-door`, `cure-res-security-lane`, `cure-ind-dock`, `cure-ind-stacks`.

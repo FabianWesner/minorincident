@@ -1,0 +1,104 @@
+{
+  "id": "prop.garden-keeper",
+  "errors": [],
+  "triangles": 1196,
+  "materials": 6,
+  "drawCalls": 6,
+  "animatedDrawCalls": 0,
+  "fileKB": 84.93359375,
+  "dimensions": [
+    0.4829999804496765,
+    1.1660000085830688,
+    0.5619999766349792
+  ],
+  "hash": "325fddc14659c71edc8f7b1834cc6f4e89ce2406d8432e9d7388c5f8eed625bc",
+  "runtime": {
+    "id": "prop.garden-keeper",
+    "errors": [],
+    "triangles": 1196,
+    "materials": 6,
+    "drawCalls": 6,
+    "animatedDrawCalls": 0,
+    "fileKB": 23.63671875,
+    "dimensions": [
+      0.48298953570659486,
+      1.1660000085830688,
+      0.5619873084369154
+    ],
+    "hash": "c60950a4da77d274ea8352d7e8fd6395f9e47cbdd77fc4ab66983e4cde1992fb"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_picketWhite",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_schoolBusYellow",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_skinWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_tealLight",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.25099998712539673,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

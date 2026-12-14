@@ -6,7 +6,7 @@ import { crowdVertexLayout } from './characters/CrowdAppearance';
 import type { CrowdAccessories } from './characters/CrowdAccessories';
 import { ashPosition, corpseLayout } from './characters/CorpseLayout';
 import { crowdModelKey, registerCrowdModel } from './crowdModels';
-import { crowdLod, crowdStandingLodHeight } from './lodPolicy';
+import { crowdLod, crowdStandingLodHeight, portraitPixels, residentLodPixels } from './lodPolicy';
 import { contactShadowMaterial } from './ContactShadows';
 import { qualityBudgets, type QualityTier } from '../core/Quality';
 import { BufferGeometry, PlaneGeometry, InstancedMesh, Mesh, MeshLambertNodeMaterial, MeshBasicNodeMaterial } from 'three/webgpu';
@@ -37,12 +37,14 @@ import {
   crowdDefinitions,
   CrowdFigure,
 } from './crowd/shared';
+import type { StreetHeight } from './GroundField';
 import { CrowdState } from './crowd/CrowdState';
 import type { CrowdServices } from './crowd/CrowdServices';
 import { CrowdBatches } from './crowd/CrowdBatches';
 import { CrowdMaterials } from './crowd/CrowdMaterials';
 import { CrowdFigures } from './crowd/CrowdFigures';
 export class CrowdView extends CrowdState {
+  street?: StreetHeight;
   private readonly services: CrowdServices;
   constructor(world: SimWorld, low = false, shading?: Materials, accessories?: CrowdAccessories, sharedRegistry?: AssetRegistry) {
     super(world, low, shading, accessories, sharedRegistry);
@@ -62,22 +64,16 @@ export class CrowdView extends CrowdState {
     // must not force every permanent corpse page's world matrix each frame.
     this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false;
     this.staticCorpses.matrixAutoUpdate = this.staticCorpses.matrixWorldAutoUpdate = false;
-    this.caps.frustumCulled = false;
-    this.caps.count = 0;
-    this.add(this.caps);
-    this.nails.frustumCulled = false;
-    this.nails.count = 0;
-    this.add(this.nails);
     // Allocate the colour attribute before shader compilation, including warm-up draws.
     this.ashHeaps.setColorAt(0, this.ashSwatch.set('#77746d'));
-    for (const mesh of [this.ashHeaps, this.ashBones]) {
+    for (const mesh of [this.caps, this.nails, this.ashHeaps, this.ashBones]) {
       mesh.frustumCulled = false;
       mesh.count = 0;
       this.add(mesh);
     }
     this.registry =
       sharedRegistry ?? new AssetRegistry(event => this.logs.push(event), { materials: this.shading, textureSize: this.low ? 512 : 1024 });
-    const shadow = new PlaneGeometry(1.2, 1.2);
+    const shadow = new PlaneGeometry(this.shadowDiameterM, this.shadowDiameterM);
     shadow.rotateX(-Math.PI / 2);
     this.shadows = new InstancedMesh(shadow, contactShadowMaterial(), 350);
     this.shadows.frustumCulled = false;
@@ -195,10 +191,10 @@ export class CrowdView extends CrowdState {
   /** Records each model's LOD prewarm plan; unstaged loads request all of it now. */
   private async planBatches(definitions: ReturnType<typeof crowdDefinitions>): Promise<void> {
     const crowd = this.crowd,
-      grove = crowd.heroTiers,
+      heroTiers = crowd.heroTiers,
       alphaLevel = crowd.futureAlphas;
     // Both tiers need a clean near silhouette; Alpha bodies and corpses retain the authored model.
-    const lods: ('lod0' | 'lod1' | 'lod2')[] = !this.low && grove ? ['lod0', 'lod1', 'lod2'] : ['lod1', 'lod2'];
+    const lods: ('lod0' | 'lod1' | 'lod2')[] = !this.low && heroTiers ? ['lod0', 'lod1', 'lod2'] : ['lod1', 'lod2'];
     // Preserve the full prewarm plan for each model. Campaign startup requests
     // only the selected visible tiers; the rest follow after Begin.
     const residents = new Set<string>();
@@ -210,13 +206,13 @@ export class CrowdView extends CrowdState {
     }
     await Promise.all(
       definitions.flatMap(def => {
-        const warmHero = !this.low && !grove && residents.has(this.modelAliases.get(def.id)!);
-        // A zoo turn can put the infected body in the close band immediately.
+        const warmHero = !this.low && !heroTiers && residents.has(this.modelAliases.get(def.id)!);
+        // A conversion can put the infected body in the close band immediately.
         // Prepare both forms behind the loading card, including their LOD0 material.
         const parts = def.id.split('.'),
           [kind, species] = parts;
         const pairedAnimalHero =
-          !this.low && parts.length === 2 && (kind === 'infected' || kind === 'healthy') && crowd.pairedAnimalSpecies.includes(species);
+          parts.length === 2 && (kind === 'infected' || kind === 'healthy') && crowd.pairedAnimalSpecies.includes(species);
         // perf-w6: Alpha bodies draw LOD0 (heroes, and their corpses on both tiers). The Alphas arrive during play
         // (the waves); the first death baked that batch synchronously (~200 ms at low/4x CPU). Bake it while loading there too.
         const alpha =
@@ -224,6 +220,7 @@ export class CrowdView extends CrowdState {
           (residents.has(this.modelAliases.get(def.id)!) || alphaLevel);
         const planned = [...new Set(warmHero || pairedAnimalHero || alpha ? ['lod0' as const, ...lods] : lods)];
         const key = crowdModelKey(def);
+        if (pairedAnimalHero) this.pairedAnimalModels.add(key);
         this.plannedLods.set(key, planned);
         return this.staged ? [] : planned.map(lod => this.requestBatch(def, lod));
       }),
@@ -410,6 +407,7 @@ export class CrowdView extends CrowdState {
     this.rolePixels.clear();
     this.nearBodies.length = 0;
     this.nearIds.clear();
+    const foregroundBudget = this.low ? 4 : 8;
     const dense = !this.low && (this.world.systems.infected?.active.length ?? 0) >= denseCrowdLod2;
     for (const e of this.figures) {
       if (
@@ -433,6 +431,7 @@ export class CrowdView extends CrowdState {
       if (!this.visibility.visible(e.transform.x, e.transform.y - 0.7 + d.y / 2, e.transform.z, Math.hypot(d.x, d.y, d.z) / 2 + 0.75))
         continue;
       const standing = standingHumans.has(e.archetype) && !e.infected?.legLost;
+      const portrait = standing || this.pairedAnimalModels.has(key);
       const pixels = this.visibility.pixels(
         e.transform.x,
         e.transform.y,
@@ -440,19 +439,20 @@ export class CrowdView extends CrowdState {
         standing ? Math.max(d.y, crowdStandingLodHeight) : d.y,
       );
       this.rolePixels.set(key, Math.max(this.rolePixels.get(key) ?? 0, pixels));
-      if ((this.low || dense) && crowdLod(pixels, this.footBands.get(e.id)) === 'lod1') this.nearBodies.push({ id: e.id, distance });
-      if (this.low && !infectedTraits(e.archetype)?.alpha) continue;
+      if ((this.low || dense) && crowdLod(pixels, this.footBands.get(e.id), portrait ? residentLodPixels : undefined) === 'lod1') this.nearBodies.push({ id: e.id, distance });
+      if (this.low && !portrait && !infectedTraits(e.archetype)?.alpha) continue;
       if (distance > (this.previousHeroes.has(e.id) ? 13 : 12)) continue;
-      const hero = !view || pixels > (this.heroBands.get(e.id) ? 164 : 196);
+      const band = portrait ? portraitPixels : { enter: 196, leave: 164 };
+      const hero = !view || pixels > (this.heroBands.get(e.id) ? band.leave : band.enter);
       this.heroBands.set(e.id, hero);
       if (!hero) continue;
       // Hold an existing hero until a replacement is clearly closer.
       const score = distance - (this.previousHeroes.has(e.id) ? 0.75 : 0);
       let at = 0;
       while (at < this.nearest.length && this.nearest[at].distance <= score) at++;
-      if (at < 8) {
+      if (at < foregroundBudget) {
         this.nearest.splice(at, 0, { id: e.id, distance: score, role: key });
-        if (this.nearest.length > 8) this.nearest.pop();
+        if (this.nearest.length > foregroundBudget) this.nearest.pop();
       }
     }
     // Bound phone geometry while retaining near detail for the closest sixteen bodies.
@@ -476,10 +476,12 @@ export class CrowdView extends CrowdState {
   private finishFrame(view: View | undefined, player: EntitySnapshot): void {
     this.staticCorpses.updateDetail(player.transform, this.low ? this.crowd.humanCorpseDetailBudget : Infinity);
     if (view) this.staticCorpses.cull(this.frustum);
+    if (this.pairedAnimalModels.size) this.staticCorpses.addGroundContacts(this.shadows, this.shadowDiameterM);
     for (const batch of this.batches.values()) {
       batch.mesh.count = batch.count;
       batch.mesh.visible = batch.count > 0;
       if (batch.count) {
+        batch.poses.submit(batch.count);
         batch.mesh.instanceMatrix.clearUpdateRanges();
         batch.mesh.instanceMatrix.addUpdateRange(0, batch.count * 16);
         batch.mesh.instanceMatrix.needsUpdate = true;
@@ -546,7 +548,7 @@ export class CrowdView extends CrowdState {
     if (!this.services.figures.drawBody(figure, distance, ashProgress, pick, state, clip, animal, phase, place)) return;
     this.transform.makeTranslation(
       e.transform.x,
-      (this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
+      this.shadowHeight(e.transform.x, e.transform.z),
       e.transform.z,
     );
     this.shadows.setMatrixAt(this.shadows.count++, this.transform);
@@ -645,13 +647,18 @@ export class CrowdView extends CrowdState {
     this.ashHeaps = grow(this.ashHeaps);
     this.ashBones = grow(this.ashBones);
   }
+  private readonly shadowDiameterM = 1.2;
+  private shadowHeight(x: number, z: number) {
+    const h = this.street?.(x, z);
+    return h == null ? (this.world.systems.districts?.groundHeight(x, z) ?? 0) + 0.018 : h + 0.006;
+  }
   /** A pedestrian who turned keeps its own body and clothes (NpcView's civilian crowd); only the contact shadow is drawn here. */
   private drawKeptLook(e: EntitySnapshot): boolean {
     if (!e.ashDeath && keepsLook(e) && !assetView(e.appearance?.asset)?.roleModel) {
       if (!e.corpse && this.shadows.count < 350) {
         this.transform.makeTranslation(
           e.transform.x,
-          (this.world.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.018,
+          this.shadowHeight(e.transform.x, e.transform.z),
           e.transform.z,
         );
         this.shadows.setMatrixAt(this.shadows.count++, this.transform);

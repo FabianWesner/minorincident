@@ -12,6 +12,7 @@ import {
   type Node,
 } from 'three/webgpu';
 import { attribute, mix, cos, fract, positionGeometry, sin, uniform, uniformArray, vec3 } from 'three/tsl';
+import { airborne, tumble } from './vfx/windDebris';
 import { Rng } from '../core/Rng';
 import { worldLook } from '../data/worldLook';
 import type { Materials } from './Materials';
@@ -32,20 +33,27 @@ export class AmbientLife extends Group {
         colors: number[] = [],
         petals: number[] = [];
       const count = counts[kind];
+      const folded = kind === 'leaf';
       if (!count) continue;
       for (let i = 0; i < count; i++) {
         const offset = [rng.next() * 25, rng.next() * Math.PI * 2, rng.next() * 25];
         // Atmosphere 2: sized to read at the default zoom (~3-5 px at 960x540), not only close in.
         const size = kind === 'bird' ? 0.23 : kind === 'leaf' ? 0.06 + rng.next() * 0.06 : 0.05 + rng.next() * 0.03;
         const c = new Color(kind === 'leaf' && i % 3 === 0 ? worldLook.petal : worldLook[kind]);
+        const r = size * (kind === 'leaf' ? 0.68 : 0.28);
         const vertices =
           kind === 'bird'
             ? [-size, 0, 0, 0, 0.06, 0.1, 0, 0, 0, 0, 0, 0, 0, 0.06, 0.1, size, 0, 0]
-            : [-size, 0, 0, size, 0, 0, 0, size * 1.4, size * 0.6];
+            : folded
+              ? airborne(r * 1.12, i % 3 === 0)
+              : [-r, 0, 0, 0, r * 0.52, r * 0.44, r, 0, 0, -r, 0, 0, r, 0, 0, 0, -r * 0.58, r * 0.22];
         positions.push(...vertices);
         for (let v = 0; v < vertices.length / 3; v++) {
           offsets.push(...offset);
-          colors.push(...c.toArray());
+          if (folded) {
+            const shade = v % 3 === 0 ? 0.63 : 1.047 + 0.16 * Math.cos(i * 2.4);
+            colors.push(1.11 * shade, shade, 0.951 * shade);
+          } else colors.push(...c.toArray());
           petals.push(kind === 'leaf' && i % 3 === 0 ? 1 : 0);
         }
       }
@@ -58,7 +66,8 @@ export class AmbientLife extends Group {
       const petal = attribute('_petal', 'float');
       // `glow` lifts dust into HDR so embers/fireflies/motes catch the existing bloom at night (unlit basic material).
       const glow = kind === 'dust' ? (counts.glow ?? 1) : 1;
-      material.colorNode = mix(materials.look.nodes[kind], materials.look.nodes.petal, petal).mul(glow);
+      const tone = mix(materials.look.nodes[kind], materials.look.nodes.petal, petal).mul(glow);
+      material.colorNode = folded ? tone.mul(attribute('color', 'vec3')) : tone;
       const seed = attribute('_drift', 'vec3'),
         t = materials.wind;
       // World trajectories only recycle by a whole field width at the perimeter.
@@ -78,12 +87,15 @@ export class AmbientLife extends Group {
                 .mul(0.6)
                 .add(kind === 'dust' ? 1.2 : 0.9);
       const flutter = sin(t.mul(kind === 'bird' ? 8 : 2).add(seed.y));
-      material.positionNode = vec3(
-        positionGeometry.x.mul(cos(t.add(seed.y))).add(x),
-        positionGeometry.y.add(y).add(positionGeometry.x.abs().mul(flutter)),
-        positionGeometry.z.add(z),
-      );
+      material.positionNode = folded
+        ? vec3(x, y, z).add(tumble(t, seed))
+        : vec3(
+            positionGeometry.x.mul(cos(t.add(seed.y))).add(x),
+            positionGeometry.y.add(y).add(positionGeometry.x.abs().mul(flutter)),
+            positionGeometry.z.add(z),
+          );
       const mesh = new Mesh(geometry, material);
+      if (folded) mesh.userData.lowVertices = 15 * (positions.length / (3 * count));
       mesh.frustumCulled = false;
       this.meshes.push(mesh);
       this.add(mesh);
@@ -91,7 +103,10 @@ export class AmbientLife extends Group {
   }
   setQuality(low: boolean): void {
     for (const mesh of this.meshes)
-      mesh.geometry.setDrawRange(0, low ? Math.min(90, mesh.geometry.getAttribute('position').count) : Infinity);
+      mesh.geometry.setDrawRange(
+        0,
+        low ? Math.min(mesh.userData.lowVertices ?? 90, mesh.geometry.getAttribute('position').count) : Infinity,
+      );
   }
   dispose(): void {
     for (const mesh of this.meshes) {

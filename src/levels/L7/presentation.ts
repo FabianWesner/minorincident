@@ -14,8 +14,19 @@ export const levelSevenPresentation: LevelPresentation = {
     },
     district: {
       boundaryRails: [
-        { token: 'sidewalk', heightScale: 1, heightOffset: 0, centerScale: 0.5, centerOffset: 0, widthExtra: 0, depthExtra: 0 },
-        { token: 'schoolBusYellow', heightScale: 0, heightOffset: 0.12, centerScale: 1, centerOffset: -0.3, widthExtra: 0.02, depthExtra: 0.02 },
+        { token: 'sidewalk', heightScale: 0.23, heightOffset: 0, centerScale: 0.115, centerOffset: 0, widthExtra: 0.08, depthExtra: 0.08 },
+        { token: 'navySeam', heightScale: 0, heightOffset: 0.098, centerScale: 0.23, centerOffset: 0, widthExtra: 0.13, depthExtra: 0.13 },
+        { token: 'hairSilver', heightScale: 0.23, heightOffset: 0, centerScale: 0.57, centerOffset: 0, widthExtra: 0, depthExtra: 0 },
+        {
+          token: 'schoolBusYellow',
+          heightScale: 0,
+          heightOffset: 0.111,
+          centerScale: 0.61,
+          centerOffset: 0,
+          widthExtra: 0.036,
+          depthExtra: 0.036,
+        },
+        { token: 'navy', heightScale: 0, heightOffset: 0.167, centerScale: 1, centerOffset: -0.07, widthExtra: 0.09, depthExtra: 0.09 },
       ],
       lowBatchShadowsOff: true,
       decayReferences: true,
@@ -45,6 +56,8 @@ export const levelSevenPresentation: LevelPresentation = {
       backgroundBatchBudget: 0,
       warmCorpsePages: true,
       // A strict infected pool plus at most 35 incoming survivors.
+      castRefreshFrames: Infinity,
+      fullRateCastLimit: 48,
       civilianCapacity: { low: 135, high: 235 },
       civilianCorpseLod: { low: 'lod2', high: 'lod1' },
       civilianModels: 'resident',
@@ -55,8 +68,6 @@ export const levelSevenPresentation: LevelPresentation = {
     },
     // The first objective collects the rocket: its fanfare and launch banks load (and prefetch) with the level.
     audio: { levelBanks: ['pickups', 'weapons'], prefetchTaskBudget: 3 },
-  },
-  lighting: {
   },
   objective: {
     resultRows: mission => {

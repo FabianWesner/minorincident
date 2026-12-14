@@ -1,0 +1,136 @@
+{
+  "id": "prop.privet",
+  "errors": [],
+  "triangles": 2236,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 149.68359375,
+  "dimensions": [
+    2.5280460557923874,
+    1.5696675009094179,
+    0.8810849189758301
+  ],
+  "hash": "f41b74186980b6c5583aa35deee50a643c74643c5de987c87818ea54e77e1b7c",
+  "runtime": {
+    "id": "prop.privet",
+    "errors": [],
+    "triangles": 2236,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 39.6875,
+    "dimensions": [
+      2.528046131134033,
+      1.569659782268642,
+      0.8810849189758301
+    ],
+    "hash": "e3a0d9bf84b8f7e9f2bd8e72c9c8f2f0124b72a0b0487847ed31b7df3a404c17"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_foliageDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_hairChestnut",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:bush",
+      "pivot": [
+        0,
+        0.7816102504730225,
+        0
+      ]
+    },
+    {
+      "name": "crown:0",
+      "pivot": [
+        -0.8230000138282776,
+        0.7020000219345093,
+        0.014999999664723873
+      ]
+    },
+    {
+      "name": "crown:1",
+      "pivot": [
+        0,
+        0.7730000019073486,
+        0.029999999329447746
+      ]
+    },
+    {
+      "name": "crown:2",
+      "pivot": [
+        0.7829999923706055,
+        0.6830000281333923,
+        -0.03099999949336052
+      ]
+    },
+    {
+      "name": "crown:3",
+      "pivot": [
+        -0.4399999976158142,
+        1.1380000114440918,
+        -0.035999998450279236
+      ]
+    },
+    {
+      "name": "crown:4",
+      "pivot": [
+        0.45500001311302185,
+        1.1790000200271606,
+        0.027000000700354576
+      ]
+    },
+    {
+      "name": "crownProxy",
+      "pivot": [
+        0,
+        0.7816102504730225,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        1.2640230655670166,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

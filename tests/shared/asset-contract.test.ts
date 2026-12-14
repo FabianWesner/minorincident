@@ -622,10 +622,10 @@ test('the asset validator rejects every contract violation, and every production
     seatPattern = /^(driverSeat|crewSeat\d+|passenger\d+|seat_\d+)$/,
     down = new Vector3(0, -1, 0);
   const uncovered: string[] = [];
-  for (const asset of new Set(vehicles.map(v => v.asset)))
-    for (const suffix of ['', '.lod1', '.lod2']) {
-      const file = `${asset}${suffix}.glb`,
-        doc = await io.read(`public/assets/models/${file}`),
+  for (const asset of new Set(vehicles.map(v => v.asset))) {
+    const def = assets.find(entry => entry.id === asset)!;
+    for (const file of [def.glb, def.lods!.lod1!, def.lods!.lod2!]) {
+      const doc = await io.read(file),
         nodes = doc.getRoot().listNodes();
       const opaque: Triangle[] = [];
       for (const node of nodes) {
@@ -653,5 +653,6 @@ test('the asset validator rejects every contract violation, and every production
           uncovered.push(`${file} ${seat.getName()}`);
       }
     }
+  }
   expect(uncovered, 'seats without an opaque roof above them').toEqual([]);
 }, 120_000);

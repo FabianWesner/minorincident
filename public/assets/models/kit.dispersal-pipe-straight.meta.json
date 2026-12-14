@@ -1,31 +1,31 @@
 {
   "id": "kit.dispersal-pipe-straight",
   "errors": [],
-  "triangles": 900,
+  "triangles": 1164,
   "materials": 1,
   "drawCalls": 1,
   "animatedDrawCalls": 0,
-  "fileKB": 57.52734375,
+  "fileKB": 69.98046875,
   "dimensions": [
-    8.079999923706055,
+    8.14799976348877,
     3.619999885559082,
-    2.5999999046325684
+    2.611999988555908
   ],
-  "hash": "a23e111fb5271e3a6b1003ca873f97b767b90650f98ddf0928d4afc2bdabc38f",
+  "hash": "865bf5e2c45c19f58ae3efe617d646c238f718077416357efdb8e9c4b28e75fd",
   "runtime": {
     "id": "kit.dispersal-pipe-straight",
     "errors": [],
-    "triangles": 900,
+    "triangles": 1164,
     "materials": 1,
     "drawCalls": 1,
     "animatedDrawCalls": 0,
-    "fileKB": 15.046875,
+    "fileKB": 18.265625,
     "dimensions": [
-      8.079999923706055,
-      3.6199346562091392,
-      2.600040259882096
+      8.14799976348877,
+      3.620062274754158,
+      2.6119751431527463
     ],
-    "hash": "5467a1af1824e47998de209ac497c2e6a2241215b068b2e7b8ab90cbce6e4728"
+    "hash": "81fc842b78054a2651c88673b972d2788e82ac19e733010a3a618c8ebc492c2b"
   },
   "nodes": [
     {

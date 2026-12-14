@@ -48,7 +48,7 @@ for (const id of [...ids].sort()) {
     for (const lod of ['lod0', 'lod1', 'lod2'] as const) {
       const canonical = def.lods?.[lod] ? lod : 'lod0';
       for (const decay of ['', ...def.decayVariants]) {
-        const key = `${id}:${canonical}:${decay}`;
+        const key = `${def.aliasOf ?? id}:${canonical}:${decay}`;
         if (!selected.size && files[key]) continue;
         const root = await registry.asset(id, true, lod, decay || undefined);
         if (root.userData.placeholder || root.children.some(child => !(child instanceof Mesh) || child.children.length)) continue;
@@ -57,7 +57,7 @@ for (const id of [...ids].sort()) {
         // Keep the lossless CPU shortcut only while its transfer is at most twice the source.
         const source = def.lods?.[lod] ?? def.glb;
         if (source && bytes.length > readFileSync(variantPath(source, decay || undefined)).length * 2) continue;
-        const name = `${id}.${canonical}.${decay || 'base'}.${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}.bin.gz`;
+        const name = `${def.aliasOf ?? id}.${canonical}.${decay || 'base'}.${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}.bin.gz`;
         writeFileSync(`${directory}/${name}`, bytes);
         files[key] = `/assets/statics/${name}`;
         total += bytes.length;

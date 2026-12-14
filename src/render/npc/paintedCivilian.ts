@@ -1,0 +1,82 @@
+import { fitResident } from '../characters/complexions';
+import { Vector3, type Group, type Material, type SkinnedMesh, type BufferGeometry, Float32BufferAttribute, Matrix4 } from 'three';
+import type { PreparedCivilian } from './prepareCivilianGeometry';
+
+export function crowdGeometry(baked: PreparedCivilian, g: BufferGeometry, joint: (i: number) => string, roleOf: (i: number) => number) {
+  const { parts, binds } = baked.clip;
+  const count = g.getAttribute('position').count;
+  const flags = new Float32Array(count * 4);
+  const uv = new Float32Array(count * 2);
+  const joints = new Map(parts.map((part, i) => [part, i]));
+  for (let i = 0; i < count; i++) {
+    const name = joint(i);
+    // Facial weights join the private animation palette in civilianPoseAtlas.
+    flags[i * 4] = joints.get(name) ?? joints.get('head')!;
+    const role = roleOf(i);
+    flags[i * 4 + 1] = role === 2 || role === -21 ? 0 : role;
+    flags[i * 4 + 3] = role === -21 ? 4 : 0; // hair accessories disappear under headwear
+    flags[i * 4 + 2] = role === 2 ? 1 : 0;
+    uv[i * 2] = uv[i * 2 + 1] = 0.5;
+  }
+  g.setAttribute('_parts', new Float32BufferAttribute(flags, 4));
+  g.setAttribute('_skin', new Float32BufferAttribute(new Float32Array(flags.length), 4));
+  // The head reuses the crowd's alternate bind stream when a fitted
+  // accessory replaces the hair. Ease the crown under its brim.
+  const covered = g.getAttribute('position').clone();
+  const brow = new Matrix4().fromArray(binds!, parts.indexOf('head') * 16).invert().elements[13] + 0.19;
+  for (let i = 0; i < covered.count; i++) {
+    if (joint(i) !== 'head' || (roleOf(i) !== -1 && roleOf(i) !== -26)) continue;
+    const rise = covered.getY(i) - brow;
+    if (rise > 0) covered.setY(i, brow + rise * 0.46);
+  }
+  g.setAttribute('_gripPosition', covered);
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  g.userData.crowdBinds = Array.from(binds!);
+  baked.geometry.dispose();
+  baked.geometry = g;
+  g.userData.vertexSkin = true;
+  baked.doubleSided = false;
+  baked.texture = undefined;
+}
+
+/** The exported skeleton order is depth first. Map by name to the order in
+ * the clip palette before passing the geometry to the instanced renderer. */
+export function bindNeighbor(baked: PreparedCivilian, scene: Group, campaignModel: string) {
+  const body = scene.getObjectByName('skin_body') as SkinnedMesh;
+  fitResident(body, campaignModel);
+  const g = body.geometry;
+  const joints = g.getAttribute('skinIndex');
+  const roles = g.getAttribute('_role');
+  const weights = g.getAttribute('skinWeight');
+  const names = body.skeleton.bones.map(b => b.name);
+  g.deleteAttribute('skinIndex').deleteAttribute('skinWeight').deleteAttribute('_role');
+  crowdGeometry(
+    baked,
+    g,
+    i => names[joints.getX(i)],
+    i => (roles.getX(i) === -6 ? 0 : roles.getX(i)),
+  );
+  {
+    // When the crown is replaced, tuck the original blond locks into
+    // the skull. Leave the beard and the low hairline behind the ears.
+    const head = body.skeleton.getBoneByName('head')!.getWorldPosition(new Vector3());
+    const alternate = g.getAttribute('_gripPosition');
+    for (let i = 0; i < roles.count; i++) {
+      if (roles.getX(i) !== -5 || names[joints.getX(i)] !== 'head') continue;
+      const x = alternate.getX(i) - head.x,
+        y = alternate.getY(i) - head.y,
+        z = alternate.getZ(i) - head.z;
+      const front = x > 0 && y > 0.067;
+      alternate.setXYZ(i, head.x + x * (front ? 0.78 : 0.97), head.y + 0.105 + (y - 0.105) * 0.8, head.z + z * (front ? 0.86 : 0.983));
+    }
+  }
+  // Blender sorts each pair by weight. Translate the second joint from
+  // skeleton order into the palette read by skinnedCrowdMatrix.
+  const skin = g.getAttribute('_skin');
+  const parts = names.map(name => baked.clip.parts.indexOf(name));
+  for (let i = 0; i < skin.count; i++) {
+    if (weights.getY(i)) skin.setXY(i, parts[joints.getY(i)], weights.getY(i));
+  }
+  (body.material as Material).dispose();
+  body.skeleton.dispose();
+}

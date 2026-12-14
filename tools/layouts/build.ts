@@ -39,11 +39,11 @@ export function layoutSourceHash(id: string): string {
     spec.dressingFiles.map(file => readFileSync(file, 'utf8')).join('');
   const ids = [...new Set([...source.matchAll(/['"]((?:bld|prop|veh)\.[\w-]+)['"]/g)].map(m => m[1]).concat(spec.extraAssets))].sort();
   const manifest = Object.fromEntries(
-    JSON.parse(readFileSync('src/assets/manifest.json', 'utf8')).map((asset: { id: string }) => [asset.id, asset]),
+    JSON.parse(readFileSync('src/assets/manifest.json', 'utf8')).map((asset: { id: string; sourceGlb?: string }) => [asset.id, asset]),
   );
   // A string such as 'bld.house-' (a prefix test in a dressing file) is not an asset id.
   for (const asset of ids.filter(id => id in manifest)) {
-    const path = `assets/${asset}/model.glb`;
+    const path = manifest[asset].sourceGlb ?? `assets/${asset}/model.glb`;
     hash
       .update(asset)
       .update(JSON.stringify(manifest[asset]))
@@ -155,7 +155,7 @@ export async function checkLayout(id: string): Promise<LayoutDrift[]> {
   }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await writePhysicsMetadata();
+  await writePhysicsMetadata(process.argv.includes('--check'));
   const id = process.argv.slice(2).find(arg => !arg.startsWith('--'));
   const selected = id && id !== '--changed' ? [id] : districts;
   if (process.argv.includes('--check')) {

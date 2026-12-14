@@ -1,3 +1,5 @@
+import { DistrictFire } from './district/DistrictFire';
+import { parkedGap } from './district/parkedContact';
 import { assetView } from '../assets/viewTraits';
 import { districtLodState, districtPlaceholderDraws, wreckGroundGaps } from './district/diagnostics';
 import { DistrictMechanisms } from './district/DistrictMechanisms';
@@ -24,11 +26,12 @@ import type { PushProp } from '../sim/interact/PropSystem';
 import type { DistrictAssets } from './assets/DistrictAssets';
 import type { Materials } from './Materials';
 import { worldAssets } from '../content/assets/worldDefinitions';
+import { OcclusionStream } from './OcclusionGeometry';
 import { InstancedGroup } from './InstancedGroup';
 import type { Grass, windPhase } from './Grass';
 import type { View } from './View';
 import { Foliage } from './Foliage';
-import { pickLod, propLod, lodPolicy, type Lod } from './lodPolicy';
+import { pickLod, propLod, lodPolicy, privacyFenceLodPolicy, featureLodPolicy, type Lod } from './lodPolicy';
 import { seeThrough } from './SeeThrough';
 import { terrainPrefetchSeconds } from '../sim/world/TerrainChunks';
 import type { NightAccents } from './NightAccents';
@@ -38,20 +41,11 @@ import type { DistrictOverview, LevelViews } from './levelView';
 import { districtArts } from './districtArt';
 import type { DistrictDiagnostics } from './game/viewDiagnostics';
 
-// Repeated fence panels dominated V1 (109k faces in each view/shadow pass).
-// Preserve the adjacent panels; farther boards need their silhouette, not fine bevels.
-const privacyFenceLodPolicy = { lod1From: 6, lod2From: 45, hysteresis: 2 };
-// Repeated sandbag lines are a key read. Keep their fabric folds and timber
-// tones at the game-camera distances where the generic small-prop LOD2 becomes
-// a nearly flat silhouette; the repeated meshes are instanced, so this costs
-// little compared with promoting other prop families.
-const sandbagLodPolicy = { lod1From: 14, lod2From: 40, hysteresis: 2 };
 /** Low tier: hero interiors whose LOD1 alone is ≥ 50 k triangles (supermarket, civic centre) stay on their shadowless LOD2
  * even up close; the E20 rescue peak at the Grove Market otherwise spends ~100 k of the 500 k phone budget on one building. */
 const heavyOnLow = (id: string) =>
   ((worldAssets[id] as { authoredLodTriangles?: { lod1?: number } }).authoredLodTriangles?.lod1 ?? 0) >= 50_000;
 
-/** QA view of the built district (GameView.diagnostics().districts). */
 /** Shared static instances; detailed prototypes stream only into the close view. */
 export class DistrictView extends Group {
   /** Built by load() (see district/DistrictBuild); the fields below alias its collections. */
@@ -71,6 +65,7 @@ export class DistrictView extends Group {
    * authored placements every frame; fresh partition containers create GC load. */
   private readonly partitionScratch = new WeakMap<LodBatch, { hero: Object3D[]; near: Object3D[]; far: Object3D[] }>();
   private disposed = false;
+  private readonly stream = new OcclusionStream();
   private readonly frustum = new Frustum();
   private readonly projection = new Matrix4();
   private readonly bounds = new Sphere(new Vector3(), 1);
@@ -82,7 +77,7 @@ export class DistrictView extends Group {
   private cameraGameLod = false;
 
   private readonly grass = this.parts.grass;
-  private readonly foliage: Foliage;
+  readonly foliage: Foliage;
   /** Night accents (studs, flares, lanterns, blinkers); render-only. */
   get accents(): NightAccents | undefined {
     return this.parts.accents;
@@ -140,6 +135,7 @@ export class DistrictView extends Group {
     this.name = 'sunset-grove';
     this.matrixAutoUpdate = false;
     this.foliage = new Foliage(materials, phase);
+    this.fire = new DistrictFire(this.parts, this.foliage, this.dirtyEntries);
     this.add(this.foliage);
     this.foliage.setQuality(low);
   }
@@ -181,6 +177,7 @@ export class DistrictView extends Group {
   }
   async load(seed: number, focus?: { x: number; z: number }, heroAtSpawn = false): Promise<void> {
     this.phase.value = 0;
+    this.fire.reset();
     await buildDistrict(
       this.parts,
       {
@@ -275,15 +272,14 @@ export class DistrictView extends Group {
   seeThroughAudit() {
     return this.occlusion.seeThroughAudit();
   }
-  /** Door openness (0 closed .. 1 open) per doored placement, eased toward its target. */
   /** Visit every placement of an asset with its three LOD groups (a level view poses its set pieces through this; cache
    * the applied pose on `ref.userData` so a late-streamed placement still receives it). A visit that moves the
    * placement itself returns true: its batch is recomposed. */
-  eachPlacement(assetId: string, visit: (ref: Object3D, groups: readonly InstancedGroup[], index: number) => boolean | void): void {
+  eachPlacement(assetId: string, visit: (ref: Object3D, groups: readonly InstancedGroup[], index: number, origin: readonly [number, number]) => boolean | void): void {
     for (const entry of this.lodBatches)
       if (entry.id === assetId)
         for (const [index, ref] of entry.refs.entries())
-          if (visit(ref, [entry.hero, entry.near, entry.far], index)) this.dirtyEntries.add(entry);
+          if (visit(ref, [entry.hero, entry.near, entry.far], index, entry.origin)) this.dirtyEntries.add(entry);
   }
   private readonly hiddenAssets = new Set<string>();
   /** Hide or show every placement of an asset (a story prop the courier carried away). */
@@ -374,43 +370,12 @@ export class DistrictView extends Group {
     this.mechanisms.updateSigns(this.overview);
     this.dirtyEntries.clear();
   }
-  /** Collapse and darken crop instances as their field cells burn. */
+  private readonly fire: DistrictFire;
   syncFieldFire(cells: readonly import('../sim/interact/FieldFire').FieldCell[]): void {
-    const states = new Map(cells.map(cell => [cell.id, cell.state]));
-    for (const grass of this.grass) grass.syncFire(states);
-    for (const entry of this.lodBatches)
-      if (assetView(entry.id)?.lod === 'crop') {
-        let changed = false;
-        for (const ref of entry.refs) {
-          const state = states.get(ref.userData.placementId as string) ?? 'intact';
-          if (ref.userData.fieldFireState === state) continue;
-          ref.userData.fieldFireState = state;
-          ref.userData.fieldOriginalHeight ??= ref.scale.y;
-          ref.scale.y = ref.userData.fieldOriginalHeight * (state === 'scorched' ? 0.12 : state === 'burning' ? 0.65 : 1);
-          ref.userData.tint = state === 'scorched' ? '#29231c' : state === 'burning' ? '#9c6030' : '#ffffff';
-          ref.updateMatrix();
-          changed = true;
-        }
-        if (changed) {
-          for (const batch of [entry.hero, entry.near, entry.far]) if (batch.references.length) batch.update();
-          this.dirtyEntries.add(entry);
-        }
-      }
+    this.fire.syncFieldFire(cells);
   }
   syncVegetationFire(objects: readonly import('../sim/interact/VegetationFire').BurningObject[]): void {
-    const states = new Map(objects.map(o => [o.id, o.state]));
-    this.foliage.syncFire(states);
-    for (const entry of this.lodBatches) {
-      let changed = false;
-      for (const ref of entry.refs) {
-        const state = states.get(ref.userData.placementId as string);
-        if (!state || ref.userData.vegetationFireState === state) continue;
-        ref.userData.vegetationFireState = state;
-        ref.userData.tint = state === 'charred' ? '#27231f' : state === 'burning' ? '#a36035' : '#ffffff';
-        changed = true;
-      }
-      if (changed) for (const batch of [entry.hero, entry.near, entry.far]) if (batch.references.length) batch.update();
-    }
+    this.fire.syncVegetationFire(objects);
   }
   /** Keep each atlas quad only while its supporting building has a real drawn LOD. */
   private partitionDressing(entry: DressingEntry): void {
@@ -463,34 +428,28 @@ export class DistrictView extends Group {
           : Math.hypot(x - view.cameraTarget.x, z - view.cameraTarget.z);
       // Bound detail by distance and projected size; preserve the independent low-tier policy.
       const prop = worldAssets[entry.id].category === 'prop',
-        factor = prop && lodKind !== 'sandbag' ? Math.min(1, radius / 5) : 1;
+        factor = prop && lodKind !== 'feature' ? Math.min(1, radius / 5) : 1;
       const detailDistance = distance / factor;
       // Warm only tiers reachable within the shared two-second travel horizon, before
-      // frustum entry or a band promotion can draw a coarser stand-in. Sandbags are the one low-tier prop exception.
-      const policy = lodKind === 'privacy-fence' ? privacyFenceLodPolicy : lodKind === 'sandbag' ? sandbagLodPolicy : lodPolicy;
+      // frustum entry or a band promotion can draw a coarser stand-in. Large feature props keep their middle tier on phones.
+      const policy = lodKind === 'privacy-fence' ? privacyFenceLodPolicy : lodKind === 'feature' ? featureLodPolicy : lodPolicy;
       if (this.lodPrefetchMetres > 0) {
         if (this.low)
           prefetchNear ||=
-            (lodKind === 'crop' && distance < 50) || (!prop && !heavyOnLow(entry.id) && distance <= 16 + this.lodPrefetchMetres);
+            (lodKind === 'crop' && distance < 50) ||
+            (lodKind === 'feature' && distance <= featureLodPolicy.lowNearM + this.lodPrefetchMetres) ||
+            (!prop && !heavyOnLow(entry.id) && distance <= 16 + this.lodPrefetchMetres);
         else {
           prefetchNear ||= distance <= policy.lod2From * factor + this.lodPrefetchMetres;
           prefetchHero ||= distance <= policy.lod1From * factor + this.lodPrefetchMetres;
         }
       }
       if (!this.frustum.intersectsSphere(this.bounds)) continue;
-      let band = this.low
-        ? lodKind === 'crop'
-          ? 'lod1'
-          : lodKind === 'sandbag'
-            ? distance > 32
-              ? 'lod2'
-              : 'lod1'
-            : distance > 16 || worldAssets[entry.id].category === 'prop' || heavyOnLow(entry.id)
-              ? 'lod2'
-              : 'lod1'
-        : lodKind === 'crop'
-          ? 'lod0'
-          : pickLod(detailDistance, entry.bands[index], policy);
+      let band: Lod;
+      if (lodKind === 'crop') band = this.low ? 'lod1' : 'lod0';
+      else if (!this.low) band = pickLod(detailDistance, entry.bands[index], policy);
+      else if (lodKind === 'feature') band = distance > featureLodPolicy.lowNearM ? 'lod2' : 'lod1';
+      else band = distance > 16 || worldAssets[entry.id].category === 'prop' || heavyOnLow(entry.id) ? 'lod2' : 'lod1';
       if (!this.low && lodKind !== 'crop' && !foliage && worldAssets[entry.id].category === 'prop')
         band = this.screenSizedBand(entry, ref, index, band, view);
       if (this.overview) band = 'lod2';
@@ -499,7 +458,7 @@ export class DistrictView extends Group {
       if (ref.userData.propEnabled && (ref.userData.propContactDirty || ref.userData.propContactBatch !== selected)) {
         ref.position.y = ref.userData.propSimY;
         // Preserve body rotation; the selected mesh's seat/back can support a tipped chair.
-        const gap = this.propGap(entry, ref, selected);
+        const gap = this.propGap(entry, ref, selected, true);
         if (Number.isFinite(gap)) ref.position.y -= ref.userData.propAwake ? Math.min(0, gap) : gap;
         ref.userData.propContactDirty = false;
         ref.userData.propContactBatch = selected;
@@ -518,7 +477,7 @@ export class DistrictView extends Group {
     this.viewPoint.copy(this.bounds.center).applyMatrix4(view.lodCamera.matrixWorldInverse);
     const pixels = (extent * view.lodCamera.projectionMatrix.elements[5] * view.viewportHeight) / (2 * Math.max(0.1, -this.viewPoint.z));
     const screenBand =
-      assetView(entry.id)?.lod === 'sandbag'
+      assetView(entry.id)?.lod === 'feature'
         ? pixels > 112
           ? 'lod0'
           : pixels > 24
@@ -572,6 +531,9 @@ export class DistrictView extends Group {
       if (link === undefined) {
         link = this.linkProp(item);
         this.propLinks.set(item.id, link);
+        // Build the elevated-road index when vehicle placements are linked
+        // during setup. Waiting for the first visible wreck stalls the drive.
+        if (link && !this.wreckSupport && worldAssets[link.entry.id].category === 'vehicle') this.vehicleField();
       }
       if (!link) continue;
       const { ref, entry } = link;
@@ -669,14 +631,17 @@ export class DistrictView extends Group {
     this.destructionLoads.set(o.id, load);
   }
   private readonly propPoint = new Vector3();
-  private propGap(entry: LodBatch, ref: Object3D, batch: InstancedGroup): number {
+  private propGap(entry: LodBatch, ref: Object3D, batch: InstancedGroup, bounded = false): number {
     ref.updateMatrix();
+    // The bound follows the current pose even while awake. Terrain may add unindexed heights.
+    if (bounded && worldAssets[entry.id].category === 'vehicle' && !this.parts.terrain)
+      return parkedGap(batch, ref.matrix, entry.origin, this.vehicleField(), this.ground, (x, z) => this.vehicleSupportAt(x, z));
     let gap = Infinity;
     for (const point of batch.contactPoints()) {
       const v = this.propPoint.copy(point).applyMatrix4(ref.matrix);
       v.x += entry.origin[0];
       v.z += entry.origin[1];
-      const ground = entry.id.startsWith('veh.') ? this.vehicleSupportAt(v.x, v.z) : this.groundAt(v.x, v.z);
+      const ground = worldAssets[entry.id].category === 'vehicle' ? this.vehicleSupportAt(v.x, v.z) : this.groundAt(v.x, v.z);
       if (ground !== null) gap = Math.min(gap, v.y - ground);
     }
     return gap;
@@ -699,12 +664,15 @@ export class DistrictView extends Group {
   }
   private wreckSupport?: GroundField;
   /** Vehicle contacts include elevated road triangles; the support ceiling excludes overhead geometry. */
-  private vehicleSupportAt(x: number, z: number): number | null {
+  private vehicleField(): GroundField {
     if (!this.wreckSupport) {
       this.wreckSupport = new GroundField();
       for (const mesh of this.parts.mergedLayout) this.wreckSupport.add(mesh, Infinity);
     }
-    return this.wreckSupport.height(x, z, this.world.pavingHeight(x, z) + 0.1) ?? this.groundAt(x, z);
+    return this.wreckSupport;
+  }
+  private vehicleSupportAt(x: number, z: number): number | null {
+    return this.vehicleField().height(x, z, this.world.pavingHeight(x, z) + 0.1) ?? this.groundAt(x, z);
   }
   /** Read-only campaign wreck audit of resident mesh contacts. */
   wreckGroundGaps() {
@@ -732,6 +700,10 @@ export class DistrictView extends Group {
   private async loadHero(entry: LodBatch, lod: Lod = 'lod0'): Promise<void> {
     const prototype = await this.registry.asset(entry.id, entry.lit, lod, entry.decay);
     if (this.disposed) return;
+    if (this.warmHero) {
+      await this.stream.prepare(prototype);
+      if (this.disposed) return;
+    }
     await this.swapTier(entry, lod, lod, prototype);
     // The hero slot shows a LOD2 stand-in until its LOD0 arrives; once LOD1 is resident it shows that instead.
     if (lod === 'lod1' && !this.disposed && !entry.loaded && entry.heroShown === 'lod2')
@@ -915,6 +887,7 @@ export class DistrictView extends Group {
   dispose(): void {
     this.overviewView?.dispose();
     this.disposed = true;
+    this.stream.dispose();
     this.mechanisms.dispose();
     this.foliage.dispose();
     this.destructionView.dispose();

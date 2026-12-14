@@ -1,0 +1,96 @@
+{
+  "id": "prop.cure-drum-stack",
+  "errors": [],
+  "triangles": 1920,
+  "materials": 4,
+  "drawCalls": 4,
+  "animatedDrawCalls": 0,
+  "fileKB": 118.20703125,
+  "dimensions": [
+    1.2799999713897705,
+    2.1414999961853027,
+    1.0989999771118164
+  ],
+  "hash": "5781055eff25db7a6ff6ba5872494e03270ae131413d560c0df6351e396a774c",
+  "runtime": {
+    "id": "prop.cure-drum-stack",
+    "errors": [],
+    "triangles": 1920,
+    "materials": 4,
+    "drawCalls": 4,
+    "animatedDrawCalls": 0,
+    "fileKB": 28.76171875,
+    "dimensions": [
+      1.279985272539114,
+      2.1414999961853027,
+      1.099016203370832
+    ],
+    "hash": "7c0eaa0a84a3587c25282060c45997e89ac4cb859be9ba97c350144d6dc3be0a"
+  },
+  "nodes": [
+    {
+      "name": "body_pal_backpackTeal",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_survivorRed",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_uiDark",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_woodWarm",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "col:body",
+      "pivot": [
+        0,
+        1.100000023841858,
+        0
+      ]
+    },
+    {
+      "name": "front",
+      "pivot": [
+        0.6399999856948853,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "root",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

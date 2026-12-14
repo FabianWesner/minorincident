@@ -30,12 +30,14 @@ import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { AlphaMoves } from '../characters/AlphaMoves';
 import { MotionPresentation, crowdTurnRate } from '../characters/MotionPresentation';
+import { regularInfectedModels } from '../../data/crowdAppearance';
 import { MotionPhase } from '../characters/MotionPhase';
 import { EntityCache } from '../EntityCache';
 import { Batch, CrowdDef, CrowdLod, BakedBatch, ashGeometry } from './shared';
 export class CrowdState extends Group {
   registry!: AssetRegistry;
   readonly definitions = new Map<string, CrowdDef>();
+  readonly pairedAnimalModels = new Set<string>();
   readonly plannedLods = new Map<string, CrowdLod[]>();
   streaming = false;
   streamingReady?: Promise<void>;
@@ -114,6 +116,13 @@ export class CrowdState extends Group {
   readonly logs: { id: string; reason: string }[] = [];
   /** Scene Lab probe: frozen corpses as drawn (feet position). */
   readonly deadFeet = new EntityCache<{ id: number; x: number; y: number; z: number }>(this.epoch);
+  /** Share the tier choice between page warm-up and the last moving pose.
+   * Printed coats need their own high-detail mesh and matching UV atlas. */
+  nearCorpseTier(key: string, asset: string, ordinaryHuman: boolean): CrowdLod | undefined {
+    if (this.pairedAnimalModels.has(key)) return 'lod0';
+    if (ordinaryHuman || regularInfectedModels.some(id => id === asset)) return 'lod1';
+    return undefined;
+  }
   get staged(): boolean {
     return /^L(?:[1-9]|10)$/.test(this.world.scenario ?? '') && !!this.world.systems.missions;
   }

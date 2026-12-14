@@ -1,3 +1,5 @@
+import { action } from '../../data/actions/catalog';
+import { walkingSurface } from '../GroundField';
 import type { VfxSettings } from '../vfx/effects/shared';
 /** Actor and effect view construction, presentation, diagnostics and resource lifecycle for the active scene. */
 import type { RenderSettings } from './renderSettings';
@@ -133,8 +135,19 @@ export class SceneActors {
         this.host.quality,
       );
       this.npcs.heroStages = this.heroStages;
+      this.npcs.street = walkingSurface(
+        this.host.ground,
+        (x, z) => this.host.world.systems.districts?.groundHeight(x, z) ?? 0,
+        this.host.config().district.steps,
+      );
     }
-    if (this.character) this.entityAssets = new EntityAssets(this.host.world, this.host.quality === 'low', this.host.materials!);
+    if (this.character)
+      this.entityAssets = new EntityAssets(
+        this.host.world,
+        this.host.quality === 'low',
+        this.host.materials!,
+        this.host.config().actors.modelAssets,
+      );
     if (this.host.world.systems.combat && this.character) {
       this.actions = new ActionView(
         this.host.world,
@@ -148,7 +161,11 @@ export class SceneActors {
     }
     if (this.character && this.host.world.systems.combat) {
       this.crowd = new CrowdView(this.host.world, this.host.quality === 'low', this.host.materials!, this.accessories, registry);
-      this.healthBars = new HealthBars(this.host.world, bounds => this.character?.healthBarBounds(bounds) ?? false);
+      this.healthBars = new HealthBars(
+        this.host.world,
+        bounds => this.character?.healthBarBounds(bounds) ?? false,
+        out => this.npcs?.companionHead(out) ?? false,
+      );
       this.host.barScene.add(this.healthBars);
     }
     if (this.host.world.systems.props && !this.host.world.systems.districts && this.host.materials) {
@@ -166,8 +183,9 @@ export class SceneActors {
       this.host.scene.add(this.interactions);
     }
     if (this.host.world.systems.vehicles?.cars.size && this.host.materials) {
-      this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low',
-        (entity, model) => this.host.levelScene.vehicleDamageModel(entity, model));
+      this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low', (entity, model) =>
+        this.host.levelScene.vehicleDamageModel(entity, model),
+      );
       this.vehicles.ground = this.host.ground;
     }
     if (this.host.world.systems.vehicles?.bicycle.entity && this.host.materials) {
@@ -176,7 +194,10 @@ export class SceneActors {
     }
     if (this.npcs) this.npcs.sidecarSeat = out => this.bicycle?.sidecarSeatWorld(out) ?? false;
     const actions = this.actions;
-    if (this.crowd) this.crowd.warmBatch = batch => (this.host.scenePrepared ? this.host.warmHidden(batch) : Promise.resolve());
+    if (this.crowd) {
+      this.crowd.street = this.npcs?.street;
+      this.crowd.warmBatch = batch => (this.host.scenePrepared ? this.host.warmHidden(batch) : Promise.resolve());
+    }
     return Promise.all([
       this.accessories.init(),
       this.npcs?.init(this.host.camera),
@@ -315,7 +336,20 @@ export class SceneActors {
     }
     this.bicycle?.update(this.host.camera, alpha); // Sample one bike frame for its saddle, lean and rider.
     if (this.character && current && survivor) {
-      this.host.courier.present(this.character, survivor, this.bicycle, this.host.vfx, carPose, alpha, this.host.camera.aspect);
+      const eye = this.host.view.eye ? this.host.camera : undefined;
+      const slots = eye && this.host.world.systems.combat?.runner.loadout;
+      this.character.setSight(eye, !!slots && action(slots.current(slots.state.selectedSide).id).category === 'melee');
+      this.host.courier.present(
+        this.character,
+        survivor,
+        this.bicycle,
+        this.host.vfx,
+        carPose,
+        alpha,
+        this.host.camera.aspect,
+        this.npcs?.street,
+      );
+      if (this.character.sight) this.character.rotation.y = -this.character.sight.heading;
     }
     if (this.character && carPose) {
       this.character.position.set(carPose.x, carPose.y, carPose.z);
@@ -356,8 +390,9 @@ export class SceneActors {
   updateEntityViews(alpha: number): void {
     if (this.crowd) this.crowd.visible = !this.host.hideCrowd;
     if (!this.vehicles && this.host.world.systems.vehicles?.cars.size && this.host.materials) {
-      this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low',
-        (entity, model) => this.host.levelScene.vehicleDamageModel(entity, model));
+      this.vehicles = new VehicleView(this.host.world, this.host.materials, this.host.view, this.host.quality === 'low', (entity, model) =>
+        this.host.levelScene.vehicleDamageModel(entity, model),
+      );
       this.vehicles.ground = this.host.ground;
       this.host.scene.add(this.vehicles);
     }
@@ -379,12 +414,12 @@ export class SceneActors {
     pickBodies.begin();
     this.accessories?.begin();
     this.crowd?.update(this.host.view, alpha);
-    this.contactShadows?.update(alpha);
     this.actions?.update();
     this.entityAssets?.update(alpha);
     this.syncMountedGun();
     this.interactions?.update(this.host.camera);
     this.npcs?.update(this.host.camera, alpha, this.host.view.lodCamera);
+    this.contactShadows?.update(alpha, this.npcs, this.character);
     this.accessories?.finish();
   }
   createVfx(materials: Materials): void {

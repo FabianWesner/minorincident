@@ -2,14 +2,11 @@ import { cloneLayoutGeometry, freezeBatch, freezeLayout } from './layoutGeometry
 export { freezeBatch } from './layoutGeometry';
 import { buildFacadeSigns } from './DistrictSigns';
 import { viewConfigOf } from '../../presentation/levelPresentation';
-import { groundDepth, groundLayers } from '../GroundLayers';
 
 import { worldTiers } from '../../content/districts/types';
 // Assembly/reference pattern adapted from folio-2025 World.js / References.js (Bruno Simon, MIT).
 import {
   BoxGeometry,
-  CircleGeometry,
-  FrontSide,
   PlaneGeometry,
   Path,
   Shape,
@@ -34,9 +31,8 @@ import type { DistrictAssets } from '../assets/DistrictAssets';
 import type { Materials } from '../Materials';
 import { anchorsFor, placedLightId } from '../../data/placedLights';
 
+import { restOnGround, rollOntoSide } from './parkedContact';
 import { worldAssets } from '../../content/assets/worldDefinitions';
-import manifest from '../../assets/manifest.json' with { type: 'json' };
-import type { AssetDef } from '../../assets/types';
 import type { PaletteToken } from '../../data/palette';
 import { InstancedGroup } from '../InstancedGroup';
 import { Grass } from '../Grass';
@@ -59,11 +55,7 @@ import { DistrictDecals } from './DistrictDecals';
 import { artsOf, districtArt, districtArts, type DistrictArt, type DistrictArtBuild } from '../districtArt';
 import { assetView } from '../../assets/viewTraits';
 
-const crownTokens = new Map<string, [PaletteToken, PaletteToken]>(
-  Object.values(worldAssets).flatMap(asset =>
-    asset.foliage ? [[asset.foliage.colors.join(':'), asset.foliage.tokens ?? ['foliageDark', 'foliageLight']]] : [],
-  ),
-);
+type CrownGroups = Map<string, { tokens: [PaletteToken, PaletteToken]; refs: Object3D[] }>;
 
 export interface LodBatch {
   hero: InstancedGroup;
@@ -249,7 +241,12 @@ async function buildDecals(parts: DistrictParts, deps: DistrictBuildDeps, focus:
 function buildAtmosphere(parts: DistrictParts, deps: DistrictBuildDeps): void {
   const steps = heightSteps(deps.world);
   if (steps.length) {
-    parts.stepEdges = new HeightStepEdges(steps, deps.materials);
+    parts.stepEdges = new HeightStepEdges(
+      steps,
+      deps.materials,
+      timeOfDay[deps.world.composition.timeOfDay].underground,
+      viewConfigOf(deps.world).district.copingStone,
+    );
     deps.view.add(parts.stepEdges);
   }
   const ambient = timeOfDay[deps.world.composition.timeOfDay].ambient;
@@ -293,26 +290,20 @@ function buildBackdrop(parts: DistrictParts, deps: DistrictBuildDeps): void {
   deps.view.add(backdrop);
 }
 
-/** Bound the slice with a visible fence on the actual terrain perimeter (Scene Lab flat ground, boundary rails and posts,
- * district art aprons and puddles). Every collider has matching rails and posts; internal seams stay open. */
+/** Draw the boundary rails on their colliders and leave internal seams open. */
 function buildPerimeter(parts: DistrictParts, deps: DistrictBuildDeps, lab: DistrictBuildPass['lab']): void {
   const perimeter = new Group();
   perimeter.name = 'slice-perimeter';
   deps.view.add(perimeter);
   if (lab && !lab.glb && lab.ground !== 'grass') buildLabGround(parts, deps, lab.ground);
   const posts = new Map<number, [number, number, number][]>();
-  const rails = new Map<string, { token: PaletteToken; layer: number; row: PerimeterBox[] }>();
-  const rail = (token: PaletteToken, size: [number, number, number], p: [number, number, number], layer = 0) => {
-    const key = `${token}:${layer}`;
-    let batch = rails.get(key);
-    if (!batch) {
-      batch = { token, layer, row: [] };
-      rails.set(key, batch);
-    }
-    batch.row.push([...p, size]);
+  const rails = new Map<PaletteToken, PerimeterBox[]>();
+  const rail: PerimeterRail = (token, size, p) => {
+    const row = rails.get(token) ?? [];
+    row.push([...p, size]);
+    rails.set(token, row);
   };
   for (const fence of lab && !lab.perimeter ? [] : deps.world.boundaries) fenceRails(deps, fence, rail, posts);
-  for (const district of deps.world.districts) apronRails(parts, deps, perimeter, district, rail);
   for (const [height, row] of posts) {
     const geometry = new BoxGeometry(0.16, height, 0.16);
     parts.ownedGeometry.push(geometry);
@@ -320,12 +311,10 @@ function buildPerimeter(parts: DistrictParts, deps: DistrictBuildDeps, lab: Dist
     parts.perimeterPosts.push(...batches);
     perimeter.add(...batches);
   }
-  for (const { token, layer, row } of rails.values()) {
+  for (const [token, row] of rails) {
     const geometry = new BoxGeometry(1, 1, 1);
     parts.ownedGeometry.push(geometry);
-    const material = layer ? groundDepth(deps.materials.get(token).frozenCopy(), layer) : deps.materials.get(token);
-    if (layer) parts.ownedMaterials.push(material);
-    const batches = batchPerimeterPosts(row, geometry, material);
+    const batches = batchPerimeterPosts(row, geometry, deps.materials.get(token));
     parts.perimeterPosts.push(...batches);
     perimeter.add(...batches);
   }
@@ -349,7 +338,7 @@ function buildLabGround(parts: DistrictParts, deps: DistrictBuildDeps, ground: P
   }
 }
 
-type PerimeterRail = (token: PaletteToken, size: [number, number, number], p: [number, number, number], layer?: number) => void;
+type PerimeterRail = (token: PaletteToken, size: [number, number, number], p: [number, number, number]) => void;
 
 /** One boundary collider's rails (concrete barricades or a picket fence) and its posts. */
 function fenceRails(
@@ -365,8 +354,11 @@ function fenceRails(
   const height = fence.max[1] - fence.min[1],
     base = fence.min[1];
   for (const row of viewConfigOf(deps.world).district.boundaryRails)
-    rail(row.token, [width + row.widthExtra, height * row.heightScale + row.heightOffset, depth + row.depthExtra],
-      [x, base + height * row.centerScale + row.centerOffset, z]);
+    rail(
+      row.token,
+      [width + row.widthExtra, height * row.heightScale + row.heightOffset, depth + row.depthExtra],
+      [x, base + height * row.centerScale + row.centerOffset, z],
+    );
   const length = Math.max(width, depth),
     count = Math.ceil(length / 2);
   let row = posts.get(height);
@@ -380,36 +372,6 @@ function fenceRails(
       base + height / 2,
       depth > width ? fence.min[2] + (length * i) / count : z,
     ]);
-}
-
-/** A district art's paved aprons, kerbs and extra asphalt surfaces as rails, and its puddles. */
-function apronRails(parts: DistrictParts, deps: DistrictBuildDeps, perimeter: Group, district: District, rail: PerimeterRail): void {
-  const art = districtArt(district.id),
-    aprons = art?.aprons;
-  if (!aprons) return;
-  const [ox, oz] = district.origin;
-  for (const [x, y, z, size] of [...aprons.paving, ...aprons.kerbs]) rail('sidewalk', size, [x + ox, y, z + oz], groundLayers.paving);
-  for (const surface of art.surfaces?.(district.decay.placements) ?? []) {
-    const xs = surface.polygon.map(p => p[0]),
-      zs = surface.polygon.map(p => p[1]),
-      minX = Math.min(...xs),
-      maxX = Math.max(...xs),
-      minZ = Math.min(...zs),
-      maxZ = Math.max(...zs);
-    rail('asphalt', [maxX - minX, 0.008, maxZ - minZ], [(minX + maxX) / 2 + ox, 0, (minZ + maxZ) / 2 + oz], groundLayers.paving);
-  }
-  const geometry = new CircleGeometry(1, 9);
-  geometry.rotateX(-Math.PI / 2);
-  parts.ownedGeometry.push(geometry);
-  const puddleMaterial = groundDepth(deps.materials.world('tealDark', 0, false, FrontSide, 1).frozenCopy(), groundLayers.puddle);
-  parts.ownedMaterials.push(puddleMaterial);
-  const puddles = batchPerimeterPosts(
-    aprons.puddles.map(([x, y, z, size]) => [x + ox, y, z + oz, size]),
-    geometry,
-    puddleMaterial,
-  );
-  parts.perimeterPosts.push(...puddles);
-  perimeter.add(...puddles);
 }
 
 /** Placement asset ids are known from the layout JSON: start their downloads now instead of after each multi-megabyte layout
@@ -453,15 +415,22 @@ async function buildOneDistrict(parts: DistrictParts, deps: DistrictBuildDeps, d
   const { seed, lab, initialLods } = pass;
   const root = districtRoot(parts, deps, d);
   const { scenes, arts } = await addBakedLayout(parts, deps, d, root, pass);
-  const { references, crowns } = markerReferences(deps, d, scenes[0]);
-  applyFrontageEdits(deps, d, references, crowns);
-  placementCrowns(d, crowns);
+  const references = markerReferences(deps, d, scenes[0]);
+  applyFrontageEdits(deps, d, references);
+  const crowns = placementCrowns(d, deps.registry, viewConfigOf(deps.world).district.crownRadiusScale);
   if (d.layout.terrainChunks?.length || viewConfigOf(deps.world).district.decayReferences || lab)
     placementReferences(deps, d, arts, references);
   // Static vehicles (parked cars, wrecks, the APC) are authored on the y = 0 plane: rest them on the drawn road or paving under their wheels.
-  for (const [key, refs] of references)
-    if (/^veh\./.test(key)) for (const ref of refs) restOnGround(parts.ground, ref, key.split(':')[0], d.origin);
-  for (const [colors, refs] of crowns) deps.foliage.addCrowns(refs, crownTokens.get(colors) ?? ['foliageDark', 'foliageLight'], d.origin);
+  const rolled = viewConfigOf(deps.world).district.vehiclesOnSide;
+  for (const [key, refs] of references) {
+    const id = key.split(':')[0];
+    if (worldAssets[id]?.category !== 'vehicle') continue;
+    for (const ref of refs) {
+      restOnGround(parts.ground, ref, id, d.origin);
+      if (rolled?.includes(ref.userData.placementId)) rollOntoSide(ref, worldAssets[id].dimensions);
+    }
+  }
+  for (const { tokens, refs } of crowns.values()) deps.foliage.addCrowns(refs, tokens, d.origin);
   await Promise.all([...references].map(([key, refs]) => addInstanceBatch(parts, deps, d, root, key, refs, initialLods)));
   // Dynamic nav-blockers use the same positions/extents as their Rapier colliders.
   for (const blocker of d.blockers) {
@@ -545,10 +514,12 @@ async function addBakedLayout(parts: DistrictParts, deps: DistrictBuildDeps, d: 
             ),
         );
   const arts = artsOf(d.id);
+  const heightOnly = !lab && !!d.layout.terrainChunks?.length && arts.some(art => art.heightOnlyTerrain);
   const build: DistrictArtBuild = {
     world: deps.world,
     district: d,
     materials: deps.materials,
+    foliage: deps.foliage,
     ownedMaterials: parts.ownedMaterials,
     keep: (key, part) => {
       if (!parts.artParts.has(key)) parts.artParts.set(key, []);
@@ -569,7 +540,8 @@ async function addBakedLayout(parts: DistrictParts, deps: DistrictBuildDeps, d: 
     // Baked daisies on paths/paving are dropped (shared soil rule with the sim).
     stripStrayDecorations(clone, d.layout);
     root.add(clone);
-    if (d.layout.terrainChunks?.length) parts.terrainHorizon = clone;
+    if (heightOnly && scene === scenes[0]) clone.visible = false;
+    else if (!heightOnly && d.layout.terrainChunks?.length) parts.terrainHorizon = clone;
   }
   // Base paving (tier 0): roads top out at 5 cm, road paint and kerbs above them; decay-removed nodes are not ground.
   root.updateMatrixWorld(true);
@@ -593,6 +565,7 @@ async function addBakedLayout(parts: DistrictParts, deps: DistrictBuildDeps, d: 
       id => `/assets/layouts/${d.id}.chunks/${id}.glb`,
       deps.registry,
       deps.low() ? 'low' : 'high',
+      heightOnly,
     );
     deps.view.add(parts.terrain);
     parts.terrain.update(focus ? [focus.x, focus.z] : deps.world.playerStart);
@@ -601,23 +574,11 @@ async function addBakedLayout(parts: DistrictParts, deps: DistrictBuildDeps, d: 
   return { scenes, arts };
 }
 
-/** Instance references and foliage crowns from the baked layout markers (exporter TRS records, else the GLB empties). */
+/** Instance references from the baked layout markers (exporter TRS records, else the GLB empties). */
 function markerReferences(deps: DistrictBuildDeps, d: District, base: Object3D | undefined) {
   const references = new Map<string, Object3D[]>();
-  const crowns = new Map<string, Object3D[]>();
   base?.updateMatrixWorld(true);
   const reference = (o: Pick<Object3D, 'userData' | 'name' | 'matrixWorld'>) => {
-    if (
-      o.userData.foliageColors &&
-      o.userData.minTier <= deps.world.composition.tier &&
-      o.userData.maxTier >= deps.world.composition.tier
-    ) {
-      const key = o.userData.foliageColors.join(':'),
-        ref = new Object3D();
-      o.matrixWorld.decompose(ref.position, ref.quaternion, ref.scale);
-      if (!crowns.has(key)) crowns.set(key, []);
-      crowns.get(key)!.push(ref);
-    }
     if (
       typeof o.userData.assetId !== 'string' ||
       o.userData.minTier > deps.world.composition.tier ||
@@ -654,17 +615,11 @@ function markerReferences(deps: DistrictBuildDeps, d: District, base: Object3D |
       reference({ name, userData: { name, ...markers.extras[extras] }, matrixWorld: transform.matrix });
     }
   } else base?.traverse(reference);
-  return { references, crowns };
+  return references;
 }
 
-/** A level that keeps the baked Grove markers draws its few runtime frontage edits (levels/L1/layout.ts) on top: the added
- * hedge rows, and the courier van turned into its passage. */
-function applyFrontageEdits(
-  deps: DistrictBuildDeps,
-  d: District,
-  references: Map<string, Object3D[]>,
-  crowns: Map<string, Object3D[]>,
-): void {
+/** Apply any edited frontages that overlay baked markers. */
+function applyFrontageEdits(deps: DistrictBuildDeps, d: District, references: Map<string, Object3D[]>): void {
   const frontageEdits = viewConfigOf(deps.world).district.runtimeFrontageEdits;
   if (frontageEdits)
     for (const p of d.decay.placements) {
@@ -683,43 +638,43 @@ function applyFrontageEdits(
         ref.scale.fromArray(p.scale);
         if (!references.has(key)) references.set(key, []);
         references.get(key)!.push(ref);
-        // Hedge foliage is drawn as crowns, as the placement path does.
-        for (const crown of worldAssets[p.assetId]?.foliage?.crowns ?? []) {
-          const colors = worldAssets[p.assetId].foliage!.colors.join(':'),
-            c = new Object3D(),
-            [cx, cy, cz] = crown.position.map((v, a) => v * p.scale[a]);
-          c.position.set(
-            p.position[0] + cx * Math.cos(p.yaw) + cz * Math.sin(p.yaw),
-            p.position[1] + cy,
-            p.position[2] - cx * Math.sin(p.yaw) + cz * Math.cos(p.yaw),
-          );
-          c.scale.set(crown.radius[0] * p.scale[0], crown.radius[1] * p.scale[1], crown.radius[2] * p.scale[2]);
-          if (!crowns.has(colors)) crowns.set(colors, []);
-          crowns.get(colors)!.push(c);
-        }
       }
     }
 }
 
-/** Crowns need placement identities to follow fire and checkpoint state: build them from the resolved placements, including
- * runtime layout edits. */
-function placementCrowns(d: District, crowns: Map<string, Object3D[]>): void {
-  crowns.clear();
-  for (const p of d.decay.placements)
-    for (const crown of worldAssets[p.assetId]?.foliage?.crowns ?? []) {
-      const key = worldAssets[p.assetId].foliage!.colors.join(':'),
-        ref = new Object3D();
-      const [cx, cy, cz] = crown.position.map((v, a) => v * p.scale[a]);
-      ref.position.set(
-        p.position[0] + cx * Math.cos(p.yaw) + cz * Math.sin(p.yaw),
-        p.position[1] + cy,
-        p.position[2] - cx * Math.sin(p.yaw) + cz * Math.cos(p.yaw),
-      );
-      ref.scale.set(crown.radius[0] * p.scale[0], crown.radius[1] * p.scale[1], crown.radius[2] * p.scale[2]);
-      ref.userData.placementId = `${d.id}/${p.id}`;
-      if (!crowns.has(key)) crowns.set(key, []);
-      crowns.get(key)!.push(ref);
-    }
+/** Resolve crowns once after layout edits. A placement id lets the existing
+ * foliage batch follow fire and checkpoint changes on simulated plants. */
+function placementCrowns(d: District, registry: DistrictAssets, pruning?: Readonly<Record<string, number>>) {
+  const crowns: CrownGroups = new Map();
+  for (const p of d.decay.placements) {
+    const key = `${d.id}/${p.id}`;
+    addCrowns(crowns, registry.foliage(p.assetId), p.position, p.yaw, p.scale, key, pruning?.[key]);
+  }
+  return crowns;
+}
+
+function addCrowns(
+  crowns: CrownGroups,
+  foliage: ReturnType<DistrictAssets['foliage']>,
+  at: readonly number[],
+  yaw: number,
+  scale: readonly number[],
+  placementId?: string,
+  radiusScale = 1,
+) {
+  if (!foliage) return;
+  const tokens: [PaletteToken, PaletteToken] = foliage.tokens ?? ['foliageDark', 'foliageLight'];
+  const key = tokens.join(':');
+  const batch = crowns.get(key) ?? { tokens, refs: [] };
+  for (const crown of foliage.crowns) {
+    const ref = new Object3D();
+    const [cx, cy, cz] = crown.position.map((v, a) => v * scale[a]);
+    ref.position.set(at[0] + cx * Math.cos(yaw) + cz * Math.sin(yaw), at[1] + cy, at[2] - cx * Math.sin(yaw) + cz * Math.cos(yaw));
+    ref.scale.set(crown.radius[0] * scale[0], crown.radius[1] * scale[1], crown.radius[2] * scale[2]).multiplyScalar(radiusScale);
+    ref.userData.placementId = placementId;
+    batch.refs.push(ref);
+  }
+  crowns.set(key, batch);
 }
 
 /** Author their dressing (and its per-placement decay variants) in the loaded layout copy: the references use those
@@ -731,11 +686,13 @@ function placementReferences(
   references: Map<string, Object3D[]>,
 ): void {
   references.clear();
+  const offsets = viewConfigOf(deps.world).district.modelBaseOffsetsM;
   for (const p of d.decay.placements) {
     const lit = d.decay.lights.includes(p.lightGroup),
       key = `${p.assetId}:${lit}:${p.decay ?? ''}`;
     const reference = new Object3D();
     reference.position.fromArray(p.position);
+    reference.position.y += offsets?.[p.assetId] ?? 0;
     reference.rotation.y = p.yaw;
     reference.scale.fromArray(p.scale);
     if (p.highOnly) reference.userData.highOnly = true;
@@ -911,28 +868,6 @@ async function addLodBatch(
   }
 }
 
-function restOnGround(ground: GroundField, ref: Object3D, id: string, origin: [number, number]): void {
-  const size = (manifest as AssetDef[]).find(a => a.id === id)?.dimensions;
-  if (!size || ref.position.y > 0.01 || assetView(id)?.ownGround) return;
-  const hx = size.x * ref.scale.x * 0.32,
-    hz = size.z * ref.scale.z * 0.4,
-    c = Math.cos(ref.rotation.y),
-    s = Math.sin(ref.rotation.y);
-  const heights = [
-    [hx, hz],
-    [hx, -hz],
-    [-hx, hz],
-    [-hx, -hz],
-  ]
-    .map(([x, z]) => ground.height(origin[0] + ref.position.x + x * c + z * s, origin[1] + ref.position.z - x * s + z * c))
-    .filter((h): h is number => h !== null)
-    .sort((a, b) => a - b);
-  if (heights.length < 2) return;
-  // Median of the four wheel spots: a lane stripe or a kerb under one wheel does not lift the whole car.
-  const middle = heights.length / 2,
-    height = heights.length % 2 ? heights[Math.floor(middle)] : (heights[middle - 1] + heights[middle]) / 2;
-  ref.position.y = Math.max(ref.position.y, height);
-}
 function box(
   parts: DistrictParts,
   materials: Materials,

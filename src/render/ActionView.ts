@@ -1,5 +1,7 @@
 import { ActionPickups } from './actions/ActionPickups';
-import { restTilt, holsters, torchGlowTexture } from './actionAppearance';
+import { trailWriter } from './vfx/meleeTrail';
+import { aimMotion, raiseWeight } from './characters/motion/ranged';
+import { gripTilt, holsters, torchGlowTexture } from './actionAppearance';
 import { viewConfigOf } from '../presentation/levelPresentation';
 import { useCourierDepth } from './characters/courierDepth';
 import { gunCarryElevation, gunHoldOffset, longGunHolds, mountedGunHold } from './characters/GunAim';
@@ -51,7 +53,7 @@ export class ActionView extends Group {
   private readonly assets = new Map<string, LoadedActionAsset>();
   private readonly heldMaterials = new Map<Material, Material>();
   private readonly bloodMaterials: PaletteMaterial[] = [];
-  private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tilt: number }>> = {};
+  private readonly held: Partial<Record<Side, { id: string; model: Object3D; holder: Group; tiltTick: number }>> = {};
   /** Same drawn paving height field used by vehicles; sim support height is the fallback. */
   ground: ((x: number, z: number) => number | null) | null = null;
   private readonly pickupView: ActionPickups;
@@ -88,6 +90,7 @@ export class ActionView extends Group {
     depthWrite: false,
     side: DoubleSide,
   });
+  private readonly drawTrail: ReturnType<typeof trailWriter>;
   private readonly trail = new Mesh(this.trailGeometry, this.trailMaterial);
   /** Roundhouse ribbon state: unwrapped bat-tip heading around the courier, sampled every frame. */
   private readonly arc = { id: -1, start: 0, angle: 0, raw: 0, inner: 0.5, outer: 1.2, y: 0.9, until: -1 };
@@ -150,7 +153,7 @@ export class ActionView extends Group {
     this.indicator.frustumCulled = false;
     this.indicator.renderOrder = 2;
     this.add(this.indicator);
-    this.trailGeometry.setAttribute('position', new BufferAttribute(this.trailPositions, 3));
+    this.drawTrail = trailWriter(this.trail, this.trailPositions);
     this.trailGeometry.setDrawRange(0, 0);
     this.trail.frustumCulled = false;
     this.trail.renderOrder = 3;
@@ -477,18 +480,10 @@ export class ActionView extends Group {
       this.gunDirection.x = Math.cos(next);
       this.gunDirection.z = Math.sin(next);
     }
-    // Keep the whole grip/barrel frame rigid in the palm. Lower the arm, never
-    // rotate a gun independently through the fingers. Ease back to low ready.
-    const release = Math.max(0, Math.min(1, (age - 12) / 24));
-    const shotWeight = aiming || age < 36 ? 1 - release * release * (3 - 2 * release) : 0;
     const pending = combat.runner.running[selectedSide];
     const raising = pending?.def.category === 'ranged' && !pending.resolved;
-    const preparation = combat.runner.gunReady.ticks / 6;
-    const progress = raising
-      ? Math.min(1, (6 - (pending.activeAt - pending.started) + this.world.tick - pending.started) / 6)
-      : preparation;
-    const raiseWeight = progress * progress * (3 - 2 * progress);
-    const weight = Math.max(raiseWeight, shotWeight);
+    const sight = this.character.sight;
+    const weight = sight ? 1 : raiseWeight(age, aiming, combat.runner.gunReady.ticks, raising ? pending : undefined, this.world.tick);
     if (raising) Object.assign(this.gunDirection, pending.aim);
     const direction = this.handPosition.set(1, 0, 0).applyQuaternion(this.character.quaternion);
     if (raising && pending.id !== this.raiseId) {
@@ -497,15 +492,20 @@ export class ActionView extends Group {
     }
     const facing = raising ? this.raiseYaw : Math.atan2(direction.z, direction.x),
       target = Math.atan2(this.gunDirection.z, this.gunDirection.x);
-    const heading = facing + Math.atan2(Math.sin(target - facing), Math.cos(target - facing)) * weight;
+    const heading = sight?.heading ?? facing + Math.atan2(Math.sin(target - facing), Math.cos(target - facing)) * weight;
     this.carryYaw = heading;
     direction.set(Math.cos(heading), 0, Math.sin(heading));
-    const recoil = age > 0 && age < 8 ? Math.sin((Math.PI * age) / 8) * 0.035 : 0;
-    // Long stocks/tubes extend behind the palm. Hold them outside the
-    // shoulder line instead of letting the stock sweep through torso/head.
     const asset = action(selectedId).viewAssetId,
       lateral = gunHoldOffset(asset);
-    this.character.aimGun(direction, gunCarryElevation(asset) * (1 - weight), 0.995 - recoil, weight > 0.001, lateral, longGunHolds[asset]);
+    const aim = aimMotion(selectedId, age, weight, gunCarryElevation(asset));
+    this.character.aimGun(
+      direction,
+      aim.elevation - (sight?.pitch ?? 0),
+      aim.reach,
+      weight > 0.001,
+      lateral,
+      longGunHolds[asset],
+    );
   }
   /** Selected weapon in the hand, the other slot holstered (or hidden while downed, riding, gunning or in the ending). */
   private updateHeld(
@@ -518,7 +518,7 @@ export class ActionView extends Group {
     aiming: boolean,
   ): void {
     const loadout = combat.runner.loadout;
-    const striking = Object.keys(combat.runner.running).length > 0;
+    const striking = Object.keys(combat.runner.running).length > 0 || player.survivor?.animation === 'rack-grab';
     for (const side of sides) {
       const def = action(loadout.current(side).id);
       let held = this.held[side];
@@ -539,7 +539,7 @@ export class ActionView extends Group {
               : (this.heldMaterials.get(node.material) ?? node.material);
         });
         holder.add(clone);
-        held = { id: def.id, model: clone, holder, tilt: 0 };
+        held = { id: def.id, model: clone, holder, tiltTick: -1 };
         this.held[side] = held;
         this.applyRifleTorch(held);
       }
@@ -555,13 +555,13 @@ export class ActionView extends Group {
       if (mount && held.holder.parent !== mount) mount.add(held.holder);
       const pose = endingAxe ? holsters.back : inHand ? null : holsters[def.category === 'ranged' ? 'hip' : 'back'];
       if (pose) {
+        held.tiltTick = -1;
         held.holder.rotation.set(pose.rot[0], pose.rot[1], pose.rot[2]);
         held.holder.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
       } else {
-        // Melee rests tilted away from the body; gun pitch belongs to the arm pose.
-        held.tilt += ((striking || aiming ? 0 : def.category === 'melee' ? restTilt : 0) - held.tilt) * 0.25;
-        if (aiming && def.category === 'ranged') held.tilt = 0;
-        held.holder.rotation.set(0, 0, held.tilt);
+        const resting = !striking && !aiming && def.category === 'melee';
+        held.holder.rotation.set(0, 0, gripTilt(held.holder.rotation.z, held.tiltTick, this.world.tick, resting));
+        held.tiltTick = this.world.tick;
         held.holder.position.set(0, 0, 0);
       }
       held.holder.scale.setScalar(inHand ? (longGunHolds[def.viewAssetId]?.scale ?? def.view?.heldScale ?? 1) : 1);
@@ -767,9 +767,7 @@ export class ActionView extends Group {
       }
       previous = point;
     }
-    this.trail.visible = this.trailVertices > 0;
-    this.trailGeometry.setDrawRange(0, this.trailVertices);
-    this.trailGeometry.getAttribute('position').needsUpdate = true;
+    this.drawTrail(this.trailVertices);
   }
   /** Bat roundhouse (00 §6.2): one wide, smooth ribbon that follows the bat tip round the courier through the spin,
    * tapering at its tail and fading out over a few ticks of the follow-through. */
@@ -828,9 +826,7 @@ export class ActionView extends Group {
         }
       }
     this.trailTick = tick;
-    this.trail.visible = this.trailVertices > 0;
-    this.trailGeometry.setDrawRange(0, this.trailVertices);
-    this.trailGeometry.getAttribute('position').needsUpdate = true;
+    this.drawTrail(this.trailVertices, true);
   }
   setBlood(coverage: number): void {
     for (const material of this.bloodMaterials) material.bloodCoverage.value = coverage;

@@ -80,14 +80,37 @@ function trackStamp(t: Track, size: number, texel: number, cx: number, cz: numbe
   if (
     cached &&
     cached.size === size &&
-    cached.cx === cx &&
-    cached.cz === cz &&
     cached.yaw === t.yaw &&
     cached.length === t.length &&
     cached.paw === t.paw &&
     cached.side === t.side
-  )
-    return cached;
+  ) {
+    const dx = cx - cached.cx,
+      dz = cz - cached.cz;
+    if (dx === 0 && dz === 0) return cached;
+    // The camera pans by 4 m (a whole number of texels). Reuse all four
+    // subpixel probes if neither the old nor the new rectangle was clipped.
+    const { x0, z0, width, coverage } = cached;
+    const height = coverage.length / width;
+    if (
+      Number.isInteger(dx) &&
+      Number.isInteger(dz) &&
+      x0 > 0 &&
+      z0 > 0 &&
+      x0 + width < size &&
+      z0 + height < size &&
+      x0 + dx > 0 &&
+      z0 + dz > 0 &&
+      x0 + dx + width < size &&
+      z0 + dz + height < size
+    ) {
+      cached.x0 += dx;
+      cached.z0 += dz;
+      cached.cx = cx;
+      cached.cz = cz;
+      return cached;
+    }
+  }
   const radius = Math.ceil((t.length * 0.6) / texel) + 1,
     c = Math.cos(t.yaw),
     s = Math.sin(t.yaw),
@@ -165,4 +188,29 @@ export function rasterFootprints(
     }
   }
   return pixels;
+}
+
+export type PrintWindow = { tracks: Track[]; tick: number; x: number; z: number };
+export type PrintResult = { data: Uint8Array; pixels: number; rows: Set<number> };
+
+export type PrintDelta = PrintWindow & { retained: number };
+
+/** The weather system appends immutable prints and expires the oldest.
+ * Send only the new suffix. Fall back to the full window after a reset. */
+export function printDelta(prior: Track[], job: PrintWindow): PrintDelta {
+  const { tracks } = job;
+  const start = tracks.length ? prior.indexOf(tracks[0]) : -1;
+  let retained = start < 0 ? 0 : prior.length - start;
+  for (let i = 0; i < retained; i++) if (prior[start + i] !== tracks[i]) retained = 0;
+  return { ...job, retained, tracks: retained ? tracks.slice(retained) : tracks };
+}
+
+export class TrackRaster {
+  private prior: Track[] = [];
+  paint({ retained, tracks, tick, x, z }: PrintDelta, data: Uint8Array): PrintResult {
+    this.prior = retained ? this.prior.slice(-retained).concat(tracks) : tracks;
+    const rows = new Set<number>();
+    const pixels = rasterFootprints(data, this.prior, tick, x, z, rows);
+    return { data, pixels, rows };
+  }
 }
