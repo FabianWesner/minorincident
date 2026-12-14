@@ -19,13 +19,16 @@ export function vehicleWidget(world: SimWorld, host: LevelHudHost): LevelHudWidg
       const active = l8Of(mission)?.state.arenas.find(arena => arena.phase > 0 && arena.phase < 3);
       const arena = active && l8BossArenas.find(row => row.id === active.id);
       const bounds = arena ? l8Route.find(stage => stage.id === arena.id)!.zone : undefined;
+      // Only a live arena fight narrows the minimap to its pen (docs/design/l8-redesign-1111.md §2). Between arenas, in
+      // the breach and on the escape the map shows every nearby infected like every other level (PO 12-14: "Zombies
+      // don't show up on the map"); an empty region here used to hide them all.
+      if (!bounds) return;
       const threatIds = new Set<number>();
-      if (bounds)
-        for (const entity of world.entities.iterate()) {
-          if (entity.faction !== 'infected') continue;
-          const { x, z } = entity.transform;
-          if (x >= bounds.x0 && x <= bounds.x1 && z >= bounds.z0 && z <= bounds.z1) threatIds.add(entity.id);
-        }
+      for (const entity of world.entities.iterate()) {
+        if (entity.faction !== 'infected') continue;
+        const { x, z } = entity.transform;
+        if (x >= bounds.x0 && x <= bounds.x1 && z >= bounds.z0 && z <= bounds.z1) threatIds.add(entity.id);
+      }
       host.presentMapRegion({ bounds, threatIds });
     },
     update() {
