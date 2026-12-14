@@ -22,7 +22,7 @@ test('the escape-route retry point waits until every arena is cleared (the APC s
 test('the front row keeps pace with the group behind a walking courier (no 94 % front row)', async () => {
   const { l8FollowerPace } = await import('../../../src/levels/L8/LevelEightZoo');
   const { planPace } = await import('../../../src/sim/followers/pace');
-  // Passive threat route: courier 4.05 m/s; the rows beyond 5 m walk the 4.8 base, the front row 3 m behind her is capped.
+  // A 4.05 m/s courier: the rows beyond 5 m walk the 4.8 base, the front row 3 m behind her is capped.
   const back = planPace(l8FollowerPace, 0.5, 4.05, 8),
     front = planPace(l8FollowerPace, 2.5, 4.05, 3);
   expect(back).toBeCloseTo(4.8, 5);

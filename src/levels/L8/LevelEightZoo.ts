@@ -169,9 +169,10 @@ export function escapeRouteCheckpointDue(arenas: readonly { phase: number }[], d
 /** The breached party's walked trail (FollowPlan formation; level8Rules.followers.trail records a point every 0.5 m):
  * Three columns 1.2 m apart, with a uniform 0.9 m row pitch from 2.3 m back.
  * Loose offsets on compressed rows put targets inside body contact at cage turns. */
-// At cage walls, use the walked centre line instead of sending a blocked side slot toward the courier.
+// g-l8-globals 12-14: no trail-centre fallback. It kept a late recruit exactly in its rear slot at the courier's pace while
+// the rest of the column walked the 4.8 base, so that recruit read as a slow follower (passive threat route, follower 24 at
+// 94 % of the group); without it the passive column is within 97.5 % and the skilled route is main's.
 const l8Trail = {
-  centreFallback: true,
   firstM: 2.3,
   rowM: 1.2,
   sideM: 1.2,
@@ -181,8 +182,8 @@ const l8Trail = {
 };
 /** The zoo's one escort pace: 4.8 m/s plus 0.6 per metre beyond 2 m of the slot, at most 6.4; near a moving courier at most
  * 1.18x her pace (1.2x beyond 5 m) so nearby evacuees walk with her instead of sprinting into their slots.
- * g-l8-globals 12-14: 1.12x held the front row at 4.54 m/s behind a 4.05 m/s courier while the rows behind (trail centre
- * fallback) walked the 4.8 base: the front row fell to 94.6 % of the group (passive threat route, followers 5/6/24). */
+ * g-l8-globals 12-14: was 1.12x; the front row capped at 1.12x fell below 95 % of the group on the passive threat route
+ * (followers 5/6). 1.18x stays below the 1.2x catch-up beyond 5 m. */
 export const l8FollowerPace: PaceRule = {
   baseMs: 4.8,
   ramp: { fromM: 2, perM: 0.6 },

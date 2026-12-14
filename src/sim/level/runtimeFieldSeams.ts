@@ -571,8 +571,8 @@ export const runtimeFieldSeams = {
     reason: 'L8 caps its formation pace against the nearby moving courier using its authored distance bands.',
   },
   'src/sim/followers/types.ts:TrailFormation.centreFallback': {
-    levels: ['L7', 'L8'],
-    reason: 'L7 and L8 fall back to the trail centre when a side-slot approach is blocked.',
+    levels: ['L7'],
+    reason: 'L7 falls back to the trail centre when a side-slot approach is blocked.',
   },
   'src/sim/followers/types.ts:TrailFormation.natural': {
     levels: ['L7', 'L8'],
