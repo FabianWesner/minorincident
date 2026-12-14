@@ -18,6 +18,7 @@ import {
   type P,
 } from '../../../../sim/bot/helpers';
 import { Walker } from '../../../../sim/bot/Walker';
+import { solidLargeCorpse } from '../../../../sim/world/SolidRegistry';
 import { dHypot } from '../../../../core/deterministicMath';
 
 /** E22 section 8 bot profiles. `evade-only` never attacks; `idle` goes to the quartermaster and stays there. */
@@ -72,6 +73,7 @@ export class LevelFourBot {
   private picked = false;
   private stuck = newStuck();
   private medkit = 0;
+  private avoidCorpses = false;
   constructor(
     private readonly world: SimWorld,
     readonly profile: L4Profile = 'complete',
@@ -82,6 +84,12 @@ export class LevelFourBot {
   }
   debug() {
     return { route: this.route, leg: this.leg, detour: this.detour, medkit: this.medkit, stuck: this.stuck.n };
+  }
+  /** A solid large corpse (a fallen Alpha in the mouth of a wire gap) is not on the route grid: once one holds the
+   * courier, plan around corpses for the rest of the run (as the L7 bot does). */
+  private heldByCorpse(): void {
+    const blocker = this.world.solids.blockingBody(1);
+    if (blocker && solidLargeCorpse(blocker, this.world)) this.avoidCorpses = true;
   }
   private threats(p: P, radius: number): EntitySnapshot[] {
     return visibleThreats(this.world, p, radius);
@@ -111,7 +119,8 @@ export class LevelFourBot {
       p = player.transform,
       a = m.def.anchors;
     if (player.health.current <= 0 || s.phase === 'convoy') return frame;
-    const go = walkTo(this.walker, w, frame);
+    this.heldByCorpse();
+    const go = walkTo(this.walker, w, frame, () => this.avoidCorpses);
     const strike = (target: EntitySnapshot, side: 'LEFT' | 'RIGHT') => strikeAt(frame, target, side, p);
     const fights = this.profile !== 'evade-only',
       skip = newbie && this.rng.next() < 0.15;
