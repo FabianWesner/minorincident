@@ -661,10 +661,13 @@ _arena_first_id = len(l.data['placements'])
 
 # Compact inner fighting pens are appended after the existing placement set,
 # preserving every generated placement ID. Dynamic L8 gate panels occupy gaps.
-def _arena_wall(cx, cz, half, entry_side, exit_side, gate_half=3):
+def _arena_wall(cx, cz, half, entry_side, exit_side, gate_half=3, door=None):
     def across_x(z, side):
         if side in (entry_side, exit_side):
             _fence(cx-half, z, cx-gate_half, z); _fence(cx+gate_half, z, cx+half, z)
+        elif side == door:
+            # An always-open 3.2 m door (same piece count as the closed run, so later placement IDs keep their numbers).
+            _fence(cx-half, z, cx-1.6, z); _fence(cx+1.6, z, cx+half, z)
         else: _fence(cx-half, z, cx+half, z)
     def across_z(x, side):
         if side in (entry_side, exit_side):
@@ -679,7 +682,10 @@ def _arena_wall(cx, cz, half, entry_side, exit_side, gate_half=3):
 for _cx, _cz, _in, _out in [(0, -32, 'south', 'west'), (-60, -32, 'east', 'south'),
                             (60, 32, 'west', 'north'), (60, -32, 'south', 'east'),
                             (-6, 20, 'west', 'east'), (96, 53, 'south', 'north')]:
-    _arena_wall(_cx, _cz, 14, _in, _out, 5 if _cx == 96 else 3)
+    # g-l8-globals round 6 (orchestrator decision 2026-12-14, L8-06 seed 2): the pond keeper's yard (x -3.1..3.1 behind the
+    # pond's far fence) opens into the pond through a door, so the keeper, once turned, comes at the courier through the pond
+    # instead of a 550 m walk round the zoo. Its opening onto the outer road stays (the K9 dog reaches the keeper that way).
+    _arena_wall(_cx, _cz, 14, _in, _out, 5 if _cx == 96 else 3, 'north' if (_cx, _cz) == (0, -32) else None)
     # Continuous low ground strip makes the bounded combat floor readable at
     # night. It is visual only and lies inside the fence, including gate gaps.
     for _side in (-1, 1):
