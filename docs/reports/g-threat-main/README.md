@@ -278,3 +278,103 @@ gtm-probes/ (seed 1, god, maxSeconds 520).
 - L4, high, zoom 1: the war turn (+0 to +12 s). The opening comes from the nearest mouths: the west door group
   (-42, 10) reaches the courier at about 8–11 s; the other groups take on soldiers. Check that no body pops in visibly at
   the west door (it must be off screen or occluded), and that nothing freezes at a mouth.
+
+## Round 3 (L4 only; the L3 and L7 parts are merged separately)
+
+Goal: make the L4 part merge-ready (500815f2 opening flush, 69d2d083 alternation, bb86a333 bot join). Open item from round 2:
+`tests/engine/l4-contact.test.ts` "outside-wire routing" failed. Two army-approach infected stood still for 5 s outside the north
+wire with a live route (#293 at (-17.6, -17.5), #201 at (-13.8, -17.5)).
+
+### Cause: two latent defects that main has too; the opening shift only exposed them
+
+Neither is caused by the opening change. The lane changes neither the steering, the contact solver nor the collapse orders.
+Both mechanisms reproduce on main code (see "Main" below). Main's own replay misses them only by timing.
+
+1. **#293: pressed into downed soldiers, with no stall reaction.** Traced per tick: the firefighter (a native with an archetype
+   brain, no human stall window) walks its collapse order to soldier 81 at (-4.8, -34.5). It reaches the east end of the open
+   north breach, next to the indestructible segment 8. Two soldiers lie there in the `down` state (bitten and turning, alive):
+   78 at (-18.11, -18.02) and 89 at (-17.27, -18.11). Each step toward its route waypoint (-19.25, -26.25) is rolled back by the
+   solid registry against soldier 78 (`blockingBody` = 78), so the velocity stays 0 from tick 14296. The steering has a stall
+   reaction for exactly this case (a body no grid knows and that never walks away: `pinnedStall` → walk-out and re-plan). But
+   `SolidRegistry.pinned` counted only dead blockers. A downed human does not walk away during its down phase either (soldiers
+   78/89 stayed down for more than 20 s). Gunfire noise from the camp also briefly sent #293 back toward the shooter
+   (`hearNoise` interruption) before the collapse order re-issued its goal every second. That is the ping-pong before the
+   stall, not the cause.
+2. **#201 (and #331 once #293 is fixed): goal snapped into a sealed pocket.** `nativeJoinsRetreat` aims natives at
+   `war.snap(soldier)`. `snap` tests clearance on the main infected grid. The native routes on its district grid, where the
+   goal's nearest cell at radius 0.35 (4.75, -1.75) is a sealed pocket: the reachable component of 39,303 cells, which holds
+   the native, the player and every soldier, does not contain it (`nav.reachableFrom`). Every queued crowd search exhausted
+   the component and failed. `seek` reacts to `no-route` only for wide bodies, so the crawler stood `idle` with path 0, and
+   the order re-issued the same unreachable point every second.
+
+### Fix (shared steering code, gated on L4's authored orders; no level names, no stat or target change)
+
+Both fixes take effect only for authored orders with a navigation radius (`navigationRadiusM`). Only L4 sets one (army
+approach and breach legs), so no other level's simulation changes (fingerprints below).
+
+- `dfa5991b` `seek`: such an order uses the nearest-reachable-cell fallback that wide bodies already use (`solve.nearest`).
+  New test `tests/engine/l4-collapse-stalls.test.ts`: a native whose army-approach goal lies in a sealed pocket walks to
+  reachable ground beside it. Without the fix it stays idle with path 0.
+- `e5ab9989` `seek` gives such an order a stall window while its step is rolled back against a downed human
+  (`SolidRegistry.rejectedBy`, new). After 2×0.5 s under 0.2 m it walks out and re-plans (the existing steer stall /
+  `tryEscape` path). This replaces `89f95ec4`: that commit widened `SolidRegistry.pinned` to downed blockers for every body.
+  The remote fingerprints showed it also moved L2 complete/retry (from tick 4320/4680) and L7 retry (9720), so it is reverted.
+  The steering-solids test from 89f95ec4 is removed with it.
+
+Rejected: making downed humans non-solid for the infected, so they walk over them like a corpse. It is physically cleaner but
+changes every outbreak contact with a bitten victim in every level.
+
+### Numbers (L4 god-mode complete replay, the l4-contact stall detector; probe gtm-probes/l4stall.ts)
+
+| tree | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| main (d299e8e3 at run time) | complete 301.4 s, 0 stalls | complete 297.8 s, 0 stalls | **timeout at 520 s**, 0 stalls |
+| lane round 2 (7be794ea) | complete 309.1 s, **2 stalls** (#293, #201) | complete 298.4 s, 0 stalls | — |
+| lane + pinned fix only (89f95ec4) | complete 309.1 s, 1 stall (#331, pocket goal) | — | — |
+| lane + scoped downed stall only | complete 309.1 s, 1 stall (#201, pocket goal) | — | — |
+| lane + pocket fix only | complete 299.4 s, 0 stalls | — | — |
+| lane, both fixes (pinned variant) | complete 300.5 s, 0 stalls | complete 299.3 s, 0 stalls | complete 298.5 s, 0 stalls |
+| **lane round 3 final (scoped)** | **complete 300.2 s, 0 stalls** | not re-run | not re-run |
+
+Main seed 3 does not finish the god-mode run inside 520 s. The l4-contact test uses seed 1 only. The lane finishes seed 3,
+most likely through the bot join fix bb86a333 (not traced).
+
+**Main** (current main code, same scenarios, script scratchpad gtm/r3/main-repro.mts): a native with an army-approach goal in
+the sealed pocket stays `idle` with path 0 for 2400 ticks (closest approach 21.9 m). With the lane it reaches the pocket's
+edge (≤ 3 m). So the pocket stall is main behaviour that only needs the timing. The downed-human pin needs the exact replay
+corner (an arena variant did not pin on either tree). The l4-contact replay guards it, together with the per-fix isolation
+runs above.
+
+### Verification
+
+Remote bundle (Hetzner, test-results/gtm3; ran on the **pinned variant** 89f95ec4 + dfa5991b):
+- tsc clean. Vitest: l4-contact (incl. outside-wire routing), l4-opening-flush, l4-collapse-stalls, steering-solids,
+  infected-doorways, war-waves (nightly): **6 files, 19/19 PASS**.
+- `qa:threat --levels L4`: **0 flags**. L4-07 524/min, reach 100 %, first attack 7.73 s; war-0 first windup 10.53 s; hold:
+  first breach 50.15 s with 41 alive, three directions, line break at turn + 190 s.
+- `accept-sharded --level L4`: unit failures none, **0 fresh FAILs**. L4-01..11, 14, 16, 18 PASS; L4-12/13/15/17 stay NOT
+  CHECKED (browser clauses).
+- Fingerprints `--tiers high` vs **main's** base.json (cae4ab93): L1, L5, L6, L9, L10 identical. L8 diverges in all 3 inputs from
+  tick 1440 = main's L8 merge (identical to the lane's own base). L2 complete/retry and L7 retry diverged = the pinned
+  variant. That is why it was replaced.
+
+Local, final scoped variant (Mac, after mac-ok): tsc clean, eslint clean. Vitest l4-collapse-stalls + steering-solids 3/3 PASS,
+l4-contact "outside-wire routing" PASS. Fingerprints L2 + L7 `--tiers high` **6/6 identical** with base.json. L4 re-recorded to
+test-results/gtm3/fp-L4-scoped.json: complete/retry diverge from tick 2040 (war-0 flush, as in round 2), empty identical.
+The scoped variant differs from the remote L4 run only in the downed-stall scope. Threat/acceptance were **not** re-run on it,
+because the time box was spent.
+
+L3 was not compared (merged separately with its own fingerprints). L4 needs re-recording on merge.
+
+### For the TEST phase (round 3)
+
+- Re-record the **L4** fingerprints (fp-L4-scoped.json is the lane's) and the nightly determinism traces. L1, L2, L5–L10
+  should stay identical with main's base (L8 per main).
+- Re-run `qa:threat --levels L4` and `accept-sharded --level L4` on the final commit. Expected: same as above (0 flags,
+  0 fresh FAILs), because the scoped stall only changes stalls against downed humans in the collapse.
+- tests/engine/l4-contact.test.ts (batch), tests/engine/l4-collapse-stalls.test.ts.
+
+## Browser QA needed (round 3)
+
+- L4 collapse, high, zoom 1: after "Fall back!", around the north breach (x -20..-17, z -18), infected that run into downed
+  soldiers step back and go round instead of pressing in place. No body should stand still beside soldiers for seconds.
