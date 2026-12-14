@@ -156,6 +156,9 @@ export function giveUp(sys: RoutingContext, e: EntitySnapshot, brain: HumanBrain
  * its wide grid leaves a pocket no wide path enters, so it walks the admission grid for the next 10 s.
  */
 const wideStall = { mode: 'closing', ticks: 240, minM: 0.5, strikes: 1, withinM: 10 } as const;
+/** An authored approach pressed into a downed (turning) human: like a body pinned against a solid corpse, the human never walks
+ * away during its down phase and no grid knows it, so two 0.5 s windows under 0.2 m of travel walk it out and re-plan. */
+const downedStall = { mode: 'moved', ticks: 30, minM: 0.2, strikes: 2 } as const;
 
 /** The archetype brain's move toward `goal`: straight when visible, else flow field or a queued A* route. */
 export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; y?: number; z: number }, specialSpeed?: number): void {
@@ -186,8 +189,15 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     melee: !heightGoal && !authoredRoute,
     grid: sys.navigation.district(e.transform),
     flow: !wide && !heightGoal && seekUsesFlow(sys, e, at, goal) ? 'only' : undefined,
-    solve: { lane: wide ? 'wide' : 'crowd', goalRadius, nearest: wide },
-    stall: wideWindow || fallback ? { ...wideStall, reachM: radius + 1.5 } : undefined,
+    // An authored order with a navigation radius (an army approach) whose goal snapped into a sealed pocket of this grid
+    // routes to the reachable cell nearest it, as wide bodies do: a failed search otherwise left the body idle for good.
+    solve: { lane: wide ? 'wide' : 'crowd', goalRadius, nearest: wide || (authoredRoute && goalRadius !== undefined) },
+    stall:
+      wideWindow || fallback
+        ? { ...wideStall, reachM: radius + 1.5 }
+        : goalRadius !== undefined && authoredRoute && world.solids.rejectedBy(e.id)?.civilian?.state === 'down'
+          ? downedStall
+          : undefined,
     unstick: { radius: radius * 0.6 },
     move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, tick, radius, specialSpeed !== undefined),
   });

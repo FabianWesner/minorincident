@@ -143,7 +143,10 @@ export class LevelFourBot {
     if (!this.picked && this.leg === 0 && !this.detour) {
       this.picked = true;
       if (this.forced === 'auto') this.route = 'lakeshore';
-      this.leg = joinLeg(ROUTES[this.route], p);
+      // Inside the camp the route starts at its first leg (the escape gap): the nearest segment can lie beyond the wire
+      // (the Lakeshore loop returns along z = -37.4 north of the camp), and walking at it pinned the courier on the wire.
+      const c = l4.perimeter;
+      this.leg = p.x >= c.x0 && p.x <= c.x1 && p.z >= c.z0 && p.z <= c.z1 ? 0 : joinLeg(ROUTES[this.route], p);
     }
     // A jammed walker steps aside along a connected route.
     if (jammed(this.stuck, w.tick, p, near.length > 0 || frame.left.held || frame.right.held)) {

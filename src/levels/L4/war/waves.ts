@@ -352,6 +352,8 @@ export function flushGroups(war: LevelFourWar): void {
     centre = l4.map.centre,
     tick = world.tick,
     w = l4.war;
+  // `waves()` counts a wave when it announces it, before this flush: the opening (war-0) cohort flushes while `s.wave` is 1.
+  const opening = s.wave === 1;
   const groupReserve = s.perimeterPending && Object.values(s.breaches ?? {}).some(b => b?.openAt) ? Math.min(s.perimeterPending, 10) : 0;
   for (let i = 0; i < l4Edges.length - 1; i++) {
     if (s.pend[i] <= 0 || tick < s.edgeNext[i]) continue;
@@ -370,7 +372,7 @@ export function flushGroups(war: LevelFourWar): void {
           !inGap(war, x.at),
       )
       .sort((a, b) =>
-        s.wave === 0
+        opening
           ? dist(a.at, p) - dist(b.at, p) ||
             dist(a.at, { x: intended[0], z: intended[1] }) - dist(b.at, { x: intended[0], z: intended[1] }) ||
             a.k - b.k
@@ -393,7 +395,9 @@ export function flushGroups(war: LevelFourWar): void {
         soldiers = defenders.filter(x => insideRing(x.transform));
       const soldier = soldiers.slice().sort((a, b) => dist(a.transform, at) - dist(b.transform, at))[0];
       const courierGroup = (s.edgeCursor[i] + s.wave + i) % 2 === 0;
-      const target = s.wave === 0 || courierGroup ? world.entities.get(1)! : (soldier ?? world.entities.get(1)!);
+      // The opening keeps the courier/soldier alternation: sending every opening group at her (the old dead branch) made
+      // one front from the nearest mouths that a retreating, firing courier cleared without a bite (L4 kiting 0/min).
+      const target = courierGroup ? world.entities.get(1)! : (soldier ?? world.entities.get(1)!);
       const to = target
         ? { x: target.transform.x, z: target.transform.z }
         : { x: centre.x + (at.x - centre.x) * 0.25, z: centre.z + (at.z - centre.z) * 0.25 };
@@ -417,17 +421,15 @@ export function flushGroups(war: LevelFourWar): void {
         else ai.rush(id, goal, until, true);
         const body = world.entities.get(id)!,
           state = body.infected!;
-        if (s.wave === 0 && target?.id === 1) {
-          setBreachLeg(body, 'inside');
-          state.scripted = war.snap(target.transform, 0.45);
-        }
         // An authored wave must finish its street approach; the ordinary
         // ten-second investigation cutoff stranded the new distant sources.
+        // Opening bodies walk in by the ordinary press: every mouth lies outside the wire, so a scripted straight
+        // "inside" leg to the courier froze them at their mouths (g-threat-main round 2).
         const brain = world.entities.get(id)?.infected?.human;
         if (brain) brain.search.completeApproach = true;
         // PO 2026-11-30 (smaller living cap): the first three courier-bound bodies of the opening wave get the spearhead grace
         // (allies engage them only at contact until their first windup), so the thinner opening still reaches her (G-22 <= 20 s).
-        if (s.wave === 1 && target?.id === 1 && (s.war0Spear ?? 0) < 3) {
+        if (opening && target?.id === 1 && (s.war0Spear ?? 0) < 3) {
           s.war0Spear = (s.war0Spear ?? 0) + 1;
           state.spearheadUntil = tick + ticks(l4.war.spearhead.untilS);
         }
