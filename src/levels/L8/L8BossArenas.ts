@@ -2,6 +2,7 @@ import { arenaBoss, bossDetails, editBossDetails, carrierTarget, clearCarrierTar
 import {
   l8PathWalls,
   l8ConnectorGates,
+  l8AnimalHp,
   l8BossArenas,
   l8EncounterGates,
   l8GateClosed,
@@ -22,7 +23,7 @@ import { l8Of } from './access';
 import { walkNpc } from '../../sim/locomotion/walk';
 import { updateArena } from './arenas/fight';
 import { controlFight, controlLaneAndRoof, controlStaging } from './arenas/control';
-import { hunt } from './arenas/tactics';
+import { hunt, monkeyHop } from './arenas/tactics';
 
 export interface L8ArenaState {
   id: L8BossId;
@@ -53,6 +54,8 @@ export interface L8ArenaState {
   shut?: boolean;
   /** First tick the courier stood inside the enclosure while no animal had turned yet. */
   zoneAt?: number;
+  /** Last tick the courier hit one of this arena's animals before its fight (PO UAT 7: being shot makes them aware). */
+  awareAt?: number;
 }
 /** Tick fields of one boss arena (rebased with the L8 seam). */
 export const arenaTicks = tickFields<L8ArenaState>({
@@ -67,6 +70,7 @@ export const arenaTicks = tickFields<L8ArenaState>({
   lane: { obj: { startedAt: 'tick' } },
   diveAt: 'tick',
   zoneAt: 'tick',
+  awareAt: 'tick',
 });
 /** The last gate state each arena gate announced, and the tick since which a live arena animal has stood outside its
  * shut enclosure (stray clocks of a discarded timeline go with a restore). */
@@ -223,11 +227,11 @@ export class L8BossArenas {
     this.w.solids.setBarrier(id, closed ? wall : null);
     this.w.events.emit({ type: 'world.blocker.changed', tick: this.w.tick, id: navId, blocked: closed, wall });
   }
-  /** A landed gorilla hit (any source, thrown props included) gives the courier 2.5 s before its next move. */
+  /** A landed gorilla hit (any source, thrown props included) gives the courier 1.5 s before its next move (was 2.5 s; g-l8-uat). */
   courierHit(sourceId: number): void {
     const house = this.state.find(a => a.id === 'gorilla');
     const from = arenaBoss(this.w.entities.get(sourceId))?.arena;
-    if (house && from === 'gorilla') house.graceAt = Math.max(house.graceAt ?? 0, this.w.tick + 150);
+    if (house && from === 'gorilla') house.graceAt = Math.max(house.graceAt ?? 0, this.w.tick + 90);
     // PO 11-30 rebalance (flock, pride and pack now press her): a landed hit still buys her a short beat to answer it, so
     // two animals never land on the same breath (lion 4 s: pounce + pin is the big one; a bird 1.25 s; a monkey 1 s).
     const arena = (from === 'lion' || from === 'flamingo' || from === 'monkey') && this.state.find(a => a.id === from);
@@ -238,6 +242,9 @@ export class L8BossArenas {
   animalHit(targetId: number, sourceId: number): void {
     const w = this.w,
       boss = arenaBoss(w.entities.get(targetId));
+    const hitArena = sourceId === 1 && this.state.find(a => a.ids.includes(targetId));
+    if (hitArena && hitArena.phase === 0) hitArena.awareAt = w.tick;
+    if (sourceId === 1 && boss?.arena === 'monkey') monkeyHop(this, w.entities.get(targetId)!);
     if (sourceId !== 1 || boss?.arena !== 'lion') return;
     const arena = this.state.find(a => a.id === 'lion')!;
     if (arena.phase < 1 || arena.phase > 2) return;
@@ -269,7 +276,7 @@ export class L8BossArenas {
       e = this.w.entities.get(id);
     if (!arena || !e?.infected || arena.phase === 3) return;
     const def = l8BossArenas.find(a => a.id === arena.id)!;
-    e.health.current = e.health.max = def.hp;
+    e.health.current = e.health.max = l8AnimalHp(def, e.archetype);
     setArenaBoss(e, { arena: arena.id, slot: arena.ids.indexOf(id), engaged: arena.phase > 0, exposedUntil: 0, readyAt: 0 });
     e.combat!.allyResist = 0.1;
     e.infected.grabUntil = 0;

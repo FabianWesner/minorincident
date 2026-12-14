@@ -13,6 +13,7 @@ import { dHypot, dAtan2 } from '../../../core/deterministicMath';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
 import { observeMotion } from './tactics';
 import { start } from './moves';
+import { courierNoticed } from './awareness';
 
 /** One arena tick: the doorway and follower state, the elephant housing, then the cast and the fight. */
 export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8BossArenas['w'], player: EntitySnapshot): void {
@@ -149,7 +150,19 @@ export function arenaCast(
   // Finish any visible first infection before the flock fight begins; a
   // later bird turns without a collapse/rise once the encounter is active.
   const flockTurning = arena.id === 'flamingo' && arena.ids.some(id => !!w.entities.get(id)?.infection);
-  if (arena.phase === 0 && routeOpen && live.length && deep && !followersInside && !flockTurning && !l8Of(arenas.mission)!.protecting())
+  // PO UAT 7: an animal that sees or hears her, or that she hits, starts the fight wherever she stands (like an ordinary
+  // infected noticing her). Stepping deep into the cage alone still starts it as before.
+  const noticed = arena.phase === 0 && routeOpen && live.length > 0 && courierNoticed(w, arena.awareAt, live, player);
+  if (
+    arena.phase === 0 &&
+    routeOpen &&
+    live.length &&
+    (deep || noticed) &&
+    // A follower in the cage or its doorway still holds the start: the fight must not begin around a member of the group.
+    !followersInside &&
+    !flockTurning &&
+    !l8Of(arenas.mission)!.protecting()
+  )
     engageArena(arenas, arena, w, player, def, live);
   if (
     arena.phase > 0 &&
@@ -237,6 +250,7 @@ export function arenaFight(
   live: EntitySnapshot[],
 ): void {
   const { def, entryGate, doorway } = ctx;
+  const stage = l8Route.find(r => r.id === arena.id)!;
   // Any authored animals that have not yet turned still belong to the
   // fixed encounter; make them hostile rather than opening around them.
   for (const e of healthy) w.systems.npcs!.civilians.outbreak!.infect(e!, arena.carrier || 1);
@@ -252,7 +266,15 @@ export function arenaFight(
         entryGate.halfX < entryGate.halfZ
           ? Math.sign(e.transform.x - entryGate.x) !== Math.sign(def.centre.x - entryGate.x)
           : Math.sign(e.transform.z - entryGate.z) !== Math.sign(def.centre.z - entryGate.z);
-      if (!across || dist(e.transform, entryGate) > 14 || doorway(e) || e.infected!.specialAttack) {
+      // PO UAT 6 (two zebras behind the north rail, 'not dangerous bc not attacking me'): an animal anywhere beyond its
+      // enclosure fence (the zone edges are the fence lines; 1.5 m slack) is also a stray, not only one near the entry gate.
+      const beyondFence = !inRect(e.transform, {
+        x0: stage.zone.x0 - 1.5,
+        z0: stage.zone.z0 - 1.5,
+        x1: stage.zone.x1 + 1.5,
+        z1: stage.zone.z1 + 1.5,
+      });
+      if (!((across && dist(e.transform, entryGate) <= 14) || beyondFence) || doorway(e) || e.infected!.specialAttack) {
         arenas.runtime.strays.delete(e.id);
         continue;
       }

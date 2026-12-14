@@ -12,6 +12,7 @@ import type { NavGrid } from '../../sim/nav/NavGrid';
 import type { Point } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { zooStaffLook } from './data/zooStaff';
+import { l8LegWaves } from './data/legWaves';
 import { allyState, isHealthySurvivor } from '../../sim/npc/types';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
@@ -160,9 +161,17 @@ export const perimeterGates = [
   { x: -116, z: 0, halfX: 0.4, halfZ: 2.7, spawn: { x: -126.8, z: 0 } },
   { x: 116, z: 80, halfX: 0.4, halfZ: 2.7, spawn: { x: 126.8, z: 80 } },
 ];
+/** The APC-approach retry point: only at the vehicle door (12 m) once every animal arena is cleared (phase 3). */
+export function escapeRouteCheckpointDue(arenas: readonly { phase: number }[], doorM: number): boolean {
+  return doorM < 12 && arenas.every(arena => arena.phase === 3);
+}
+
 /** The breached party's walked trail (FollowPlan formation; level8Rules.followers.trail records a point every 0.5 m):
  * Three columns 1.2 m apart, with a uniform 0.9 m row pitch from 2.3 m back.
  * Loose offsets on compressed rows put targets inside body contact at cage turns. */
+// g-l8-globals 12-14: no trail-centre fallback. It kept a late recruit exactly in its rear slot at the courier's pace while
+// the rest of the column walked the 4.8 base, so that recruit read as a slow follower (passive threat route, follower 24 at
+// 94 % of the group); without it the passive column is within 97.5 % and the skilled route is main's.
 const l8Trail = {
   firstM: 2.3,
   rowM: 1.2,
@@ -172,12 +181,14 @@ const l8Trail = {
   compressM: 0.3,
 };
 /** The zoo's one escort pace: 4.8 m/s plus 0.6 per metre beyond 2 m of the slot, at most 6.4; near a moving courier at most
- * 1.12x her pace (1.2x beyond 5 m) so nearby evacuees walk with her instead of sprinting into their slots. */
-const l8FollowerPace: PaceRule = {
+ * 1.18x her pace (1.2x beyond 5 m) so nearby evacuees walk with her instead of sprinting into their slots.
+ * g-l8-globals 12-14: was 1.12x; the front row capped at 1.12x fell below 95 % of the group on the passive threat route
+ * (followers 5/6). 1.18x stays below the 1.2x catch-up beyond 5 m. */
+export const l8FollowerPace: PaceRule = {
   baseMs: 4.8,
   ramp: { fromM: 2, perM: 0.6 },
   capMs: 6.4,
-  courier: { nearK: 1.12, farK: 1.2, splitM: 5, withinM: 10, movingMs: 0.8 },
+  courier: { nearK: 1.18, farK: 1.2, splitM: 5, withinM: 10, movingMs: 0.8 },
 };
 const sIsClosed = (breakAt: number | null | undefined, tick: number) => breakAt == null || tick < breakAt;
 /** Zoo story owns timing/entrances; the shared outbreak owns all bites, rescues and same-id transformations. */
@@ -436,12 +447,12 @@ export class LevelEightZoo {
     this.mission.radio(alive ? key : `${key}.soldier`);
   }
   /** Tunnel runners that walk in from the region the courier is crossing (north path, south field, east lane); the plaza, the lion and the primate leg have none. */
-  region(p: Point): 0 | 1 | 2 | 4 | 8 {
+  region(p: Point): number {
     if (inRect(p, l8PlazaCell)) return 8;
     if (p.x >= 82) return p.z > -64 ? 4 : 0;
     if (p.z < -52 && p.x < 14) return 1;
     if (p.z > 12 && !inRect(p, l8Route[2].zone) && !inRect(p, l8Route[3].zone)) return 2;
-    return 0;
+    return l8LegWaves.find(leg => inRect(p, leg.rect))?.bit ?? 0;
   }
   /** The opening shock keeps the group in the plaza before the APC route appears. */
   protecting(): boolean {
@@ -555,7 +566,14 @@ export class LevelEightZoo {
       }
     }
     const player = w.entities.get(1)!;
-    if (!s.escapeCheckpoint && this.mission.state.steps.escape.status === 'active' && distance(player.transform, this.door()) < 12) {
+    // The APC stands in the elephant yard: while an animal fight is still open, a courier passing its door must keep the
+    // arena checkpoint, or a death there restores the elephant unwounded (retainOnRetry keys on arena checkpoints) and the
+    // retries never end (g-l8-globals seed 1: 12 deaths, tick budget).
+    if (
+      !s.escapeCheckpoint &&
+      this.mission.state.steps.escape.status === 'active' &&
+      escapeRouteCheckpointDue(s.arenas, distance(player.transform, this.door()))
+    ) {
       s.escapeCheckpoint = true;
       this.mission.checkpoint('escape-route');
     }

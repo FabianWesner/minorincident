@@ -5,6 +5,7 @@ import { markerAnchor } from '../../src/presentation/markerAnchor';
 import { objectiveText } from '../../src/presentation/objectiveText';
 import { l8Of } from '../../src/levels/L8/access';
 import { arenaBoss, carrierTarget } from '../../src/levels/L8/actorState';
+import { infectedSightM } from '../../src/sim/ai/infected/awareness';
 
 /** The courier enters each cage alone; the corgi and survivor group wait outside until it clears. */
 export async function checkL8Route(): Promise<void> {
@@ -108,9 +109,12 @@ export async function checkL8Route(): Promise<void> {
       });
       if (stage.id === 'zebra') {
         // A zebra can turn while the courier is still outside its paddock.
-        // That must leave the encounter dormant and the herd away from both
-        // fences until she steps through the gate.
-        const outside = at(-5);
+        // While no zebra has noticed her, that leaves the encounter dormant and
+        // the herd away from both fences until she steps through the gate.
+        // g-l8-uat (PO UAT 7): a herd that sees, hears or is hit by her engages
+        // like ordinary infected, so the courier waits out of its sight (2 m
+        // beyond the infected vision range outside the gate, measured from the home line).
+        const outside = at(-(infectedSightM + 2));
         expect(w.solids.relocate(player, { ...outside, y: player.transform.y }, 'fixture.l8-route', 20, false)).toBe(true);
         const firstZebra = w.entities.get(arena.ids[0])!;
         // The paddock attackers may already have turned this animal while
@@ -118,7 +122,7 @@ export async function checkL8Route(): Promise<void> {
         if (firstZebra.civilian && !firstZebra.infection) w.systems.npcs!.civilians.outbreak!.infect(firstZebra, player.id);
         for (let tick = 0; tick < 600; tick++) w.update();
         const herd = arena.ids.map(id => w.entities.get(id)!).filter(e => arenaBoss(e)?.arena === 'zebra' && e.health.current > 0);
-        expect(arena.phase, 'zebra encounter stays dormant while the courier is beyond the entry fence').toBe(0);
+        expect(arena.phase, 'zebra encounter stays dormant while the courier is beyond the entry fence and unseen').toBe(0);
         expect(herd.length, 'a zebra has turned before the courier enters').toBeGreaterThan(0);
         expect(
           herd.every(e => e.transform.z > 20 && e.transform.z < 44),

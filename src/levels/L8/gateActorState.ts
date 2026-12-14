@@ -11,8 +11,12 @@ export function gateLeg(actor: EntitySnapshot): string | undefined {
   const old = actor.infected as (NonNullable<EntitySnapshot['infected']> & { breachApproach?: string }) | undefined;
   if (old?.breachApproach !== undefined) {
     const legacy: Record<string, string> = {
-      'l8-gate': 'gate', 'l8-south-gate': 'south-gate', 'l8-west-gate': 'west-gate',
-      'l8-north-gate': 'north-gate', 'l8-north-side': 'north-side', 'l8-north-attack': 'north-attack',
+      'l8-gate': 'gate',
+      'l8-south-gate': 'south-gate',
+      'l8-west-gate': 'west-gate',
+      'l8-north-gate': 'north-gate',
+      'l8-north-side': 'north-side',
+      'l8-north-attack': 'north-attack',
     };
     ((actor.levelActor ??= {}).l8Gate ??= {}).leg ??= legacy[old.breachApproach] ?? old.breachApproach;
     delete old.breachApproach;

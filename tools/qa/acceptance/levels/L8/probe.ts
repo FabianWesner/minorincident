@@ -6,7 +6,7 @@ import { levelEightPresentation } from '../../../../../src/levels/L8/presentatio
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
 import { NavGrid } from '../../../../../src/sim/nav/NavGrid';
-import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, type L8GateContext } from '../../../../../src/levels/L8/data/bosses';
+import { l8GateClosed, l8Route, l8EnclosureFootprints, inRect, monkeyRoofDrop, type L8GateContext } from '../../../../../src/levels/L8/data/bosses';
 import { l8Of } from '../../../../../src/levels/L8/access';
 import { physicalPathEntry } from '../../../accept/census';
 import type { LevelProbe, Point, ProbeContext } from '../probe';
@@ -75,6 +75,12 @@ export function isSealedInL8Enclosure(grid: NavGrid, at: { x: number; z: number 
     }
   }
   return true;
+}
+
+/** The fixed ground point a monkey perched on the primate roof drops to (undefined for any other body or while it climbs). */
+export function perchedDropPoint(e: EntitySnapshot): { x: number; z: number } | undefined {
+  const boss = arenaBoss(e);
+  return boss?.arena === 'monkey' && boss.roof && !boss.traversal ? { x: monkeyRoofDrop.x, z: monkeyRoofDrop.z } : undefined;
 }
 
 export class L8Probe implements LevelProbe {
@@ -172,6 +178,12 @@ export class L8Probe implements LevelProbe {
   }
   authoredRoute(world: SimWorld, e: EntitySnapshot): { authored: Point[]; entrance?: { ox: number; oz: number } } {
     const authored: Point[] = [];
+    // Orchestrator decision 2026-12-14 (g-l8-globals round 5, L8-06 seed 1): perching on the primate roof is a designed
+    // mechanic and the monkey comes down at one fixed drop point to attack. A perched roof harasser is measured from that
+    // drop point, so it counts only when the drop point itself has a reasonable path to her. This corrects where the body
+    // is measured from (a roof cell has no ground path), not the target.
+    const perched = perchedDropPoint(e);
+    if (perched) return { authored, entrance: { ox: perched.x, oz: perched.z } };
     // Keep entrance actors in the denominator. Their native path is the
     // authored tunnel walk followed by ordinary navigation from its exit.
     const entrance = e.emerging
@@ -188,8 +200,11 @@ export class L8Probe implements LevelProbe {
     return { authored, entrance };
   }
   /** The primate roof harassers sampled mid-way up their scripted climb are airborne, not ground bodies with a path to
-   * measure; on the roof and on the way down they count as before (the descent above). */
+   * measure; on the roof and on the way down they count as before (the descent above). Orchestrator decision 2026-12-14
+   * (g-l8-globals round 6, L8-06 seed 3): a flamingo in flight (its fly-home arc) is airborne the same way; once it lands
+   * it counts as before. */
   skipBoundedSample(e: EntitySnapshot): boolean {
-    return !!arenaBoss(e)?.traversal?.roof;
+    const traversal = arenaBoss(e)?.traversal;
+    return !!traversal?.roof || (arenaBoss(e)?.arena === 'flamingo' && !!traversal?.flight);
   }
 }

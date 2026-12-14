@@ -5,8 +5,9 @@ import { ringPoints } from '../../../core/findClear';
  * L8 zoo gates: reachability, moved anchors, the boarding ring, the perimeter gates (sync, release, sealed entries,
  * seal) and recycling stranded infected. Functions of the LevelEightZoo controller.
  */
-import { dCos, dSin } from '../../../core/deterministicMath';
-import { l8PlazaCell, l8Route, inRect } from '../data/bosses';
+import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
+import { l8PlazaCell, l8PlazaSeal, l8Route, inRect } from '../data/bosses';
+import { l8SealedEntryRings, l8SealedEntryWalk } from '../data/legWaves';
 import type { Anchor } from '../../../sim/missions/types';
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -80,7 +81,15 @@ export function syncPerimeterGates(controller: LevelEightZoo): void {
 const fenceSpreads = [1.6, -1.6, 2.4, -2.4, 3.2, -3.2];
 
 /** Gate arrivals begin outside the zoo only when SpawnDirector confirms a safe, unseen, clear point. */
-export function releaseGate(controller: LevelEightZoo, index: number, count = 1, targetId = 1, archetype = 'infected.runner'): number[] {
+export function releaseGate(
+  controller: LevelEightZoo,
+  index: number,
+  count = 1,
+  targetId = 1,
+  archetype = 'infected.runner',
+  /** An authored climb-in point (a leg's ambush ahead of the courier) instead of the fence nearest the gate. */
+  at?: Point,
+): number[] {
   const w = controller.w,
     ai = w.systems.infected!,
     gate = perimeterGates[index],
@@ -88,7 +97,7 @@ export function releaseGate(controller: LevelEightZoo, index: number, count = 1,
   if (!gate) return spawned;
   // After the seal a broken perimeter gate opens only onto the outer ring, which the closed route gates cut off from
   // the courier. A cohort hunting her then climbs in over the cell fence nearest that gate, out of view.
-  const fence = targetId === 1 && controller.state.sealedAt ? sealedEntry(controller, gate) : undefined;
+  const fence = at ?? (targetId === 1 && controller.state.sealedAt ? sealedEntry(controller, gate) : undefined);
   if (fence === null) return spawned;
   const origin = fence ?? gate.spawn,
     spreads = Array.from({ length: count }, (_, n) => ((n % 3) - 1) * 0.8);
@@ -173,26 +182,45 @@ export function sealedEntry(controller: LevelEightZoo, gate: (typeof perimeterGa
     mouth = grid.nearestCell(inner.x, inner.z);
   if (mouth >= 0 && reach[mouth]) return undefined;
   const route: number[] = [];
-  let best: Point | null = null,
-    bestGap = Infinity;
-  ringPoints(p, { from: 18, to: 26, step: 2, rays: 24 }, (at, r) => {
-    const cell = grid.cell(at.x, at.z),
-      gap = distance(at, inner);
-    if (
-      gap >= bestGap ||
-      cell < 0 ||
-      !reach[cell] ||
-      grid.blocked[cell] ||
-      l8Route.some(stage => inRect(at, stage.zone)) ||
-      !ai.director.safe('infected.runner', at) ||
-      !grid.path(cell, from, route, 20000) ||
-      route.length * grid.cellSize > 2 * r
-    )
+  // PO UAT 4 ('I walked to Flamingos and then to Lions without meeting a single Zombie'): in the short cells between two
+  // enclosures every point 18-26 m from her is in view, so no cohort ever came. The far ring (26-40 m) is tried only then.
+  // g-l8-globals round 4 (L8-06 seed 2): a point whose walk to her was just under 2x its distance lay behind the fence of a
+  // parallel lane; she walked on up her lane and the cohort trailed a 3.5x detour. A point with a near-direct walk
+  // (l8SealedEntryWalk.direct) wins; the 2x point is the fallback, so a cohort still comes wherever one did before.
+  let best: Point | null = null;
+  for (const ring of l8SealedEntryRings) {
+    if (best) break;
+    const pick: { direct: Point | null; directGap: number; fallback: Point | null; fallbackGap: number } = {
+      direct: null,
+      directGap: Infinity,
+      fallback: null,
+      fallbackGap: Infinity,
+    };
+    ringPoints(p, { from: ring.from, to: ring.to, step: 2, rays: 24 }, (at, r) => {
+      const cell = grid.cell(at.x, at.z),
+        gap = distance(at, inner);
+      if (
+        gap >= pick.directGap ||
+        cell < 0 ||
+        !reach[cell] ||
+        grid.blocked[cell] ||
+        l8Route.some(stage => inRect(at, stage.zone)) ||
+        !ai.director.safe('infected.runner', at) ||
+        !grid.path(cell, from, route, 20000)
+      )
+        return false;
+      const walk = route.length * grid.cellSize;
+      if (walk <= l8SealedEntryWalk.direct * r) {
+        pick.direct = at;
+        pick.directGap = gap;
+      } else if (walk <= l8SealedEntryWalk.fallback * r && gap < pick.fallbackGap) {
+        pick.fallback = at;
+        pick.fallbackGap = gap;
+      }
       return false;
-    best = at;
-    bestGap = gap;
-    return false;
-  });
+    });
+    best = pick.direct ?? pick.fallback;
+  }
   return best;
 }
 
@@ -227,7 +255,9 @@ export function recycleStranded(controller: LevelEightZoo): void {
       e.pendingAdmission ||
       arenaBoss(e) ||
       (carrierTarget(e) && !freeDog) ||
-      b.scripted
+      // The free dog's walk-in point is its old keeper run: a retry restores it idle there, outside the wall (seed 1 after the
+      // lion retries: one of three living infected unreachable for 30 s), so it is recycled like any other stranded body.
+      (b.scripted && !freeDog)
     )
       continue;
     // The flamingo interceptor keeps its job only while its bird is still an unbitten civilian.
@@ -245,14 +275,32 @@ export function recycleStranded(controller: LevelEightZoo): void {
   }
 }
 
+/** Distance (m) from a point to an axis-aligned rect (0 inside). */
+export function distanceToRect(p: Point, r: { x0: number; z0: number; x1: number; z1: number }): number {
+  const dx = Math.max(r.x0 - p.x, 0, p.x - r.x1),
+    dz = Math.max(r.z0 - p.z, 0, p.z - r.z1);
+  return dHypot(dx, dz);
+}
+/** Whether the plaza doors may shut, given the distances (m) of the members still outside the cell and the ticks since the
+ * breach hold began (l8PlazaSeal): at once with everybody in; after `stragglerS` only if nobody outside is still arriving;
+ * after `capS` regardless (a member stuck near the cell must not hold the level forever). */
+export function plazaMaySeal(outsideM: readonly number[], elapsedTicks: number): boolean {
+  if (!outsideM.length) return true;
+  if (elapsedTicks >= l8PlazaSeal.capS * 60) return true;
+  return elapsedTicks >= l8PlazaSeal.stragglerS * 60 && outsideM.every(m => m > l8PlazaSeal.arrivingM);
+}
+
 /** After the opening hold the plaza doors shut once the courier and the whole group stand inside the plaza cell (a straggler stuck outside for 45 s is left to rejoin later). */
 export function trySeal(controller: LevelEightZoo): void {
   const s = controller.state,
     w = controller.w,
     p = w.entities.get(1)!.transform;
   if (s.sealedAt || !controller.breached || controller.protecting() || !inRect(p, l8PlazaCell)) return;
-  const outside = controller.followers().filter(e => !inRect(e.transform, l8PlazaCell));
-  if (outside.length && w.tick < s.breachedAt + (s.protectAway ?? 0) + 75 * 60) return;
+  const outside = controller
+    .followers()
+    .filter(e => !inRect(e.transform, l8PlazaCell))
+    .map(e => distanceToRect(e.transform, l8PlazaCell));
+  if (!plazaMaySeal(outside, w.tick - s.breachedAt - (s.protectAway ?? 0))) return;
   s.sealedAt = w.tick;
   controller.bosses.updateGates();
   controller.mission.checkpoint('sealed');

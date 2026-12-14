@@ -4,13 +4,14 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { dHypot } from '../../core/deterministicMath';
 import { answerCourierShot } from '../../sim/ai/infected/reactions';
+import { l8AnimalAwareness } from './data/bosses';
 
 function courierShotNearby(world: SimWorld, actor: EntitySnapshot): boolean {
   const player = world.entities.get(1);
   return (
     !!player &&
     world.systems.infected!.hearing.shotActive(1) &&
-    dHypot(player.transform.x - actor.transform.x, player.transform.z - actor.transform.z) <= 30
+    dHypot(player.transform.x - actor.transform.x, player.transform.z - actor.transform.z) <= l8AnimalAwareness.shotHearingM
   );
 }
 

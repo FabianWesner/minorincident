@@ -3,7 +3,7 @@ import { arenaBoss, bossDetails, editBossDetails } from '../actorState';
  * L8 boss moves: starting, advancing, activating and striking a move, contact hits, travel, the elephant's barrier,
  * hits and recovery, orbit and walk. Functions of the L8BossArenas controller.
  */
-import { l8FlamingoLanding, l8BossArenas } from '../data/bosses';
+import { l8FlamingoLanding, l8BossArenas, l8MoveSpeed, l8ElephantImpactShare } from '../data/bosses';
 import type { InfectedSpecialMove } from '../../../data/infected';
 import { propFootprint } from '../../../sim/interact/PropSystem';
 import { boxContact, type SolidBox } from '../../../sim/world/SolidGeometry';
@@ -14,8 +14,20 @@ import { dist } from '../../../core/maths';
 import { l8Of } from '../access';
 import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import { walkNpc } from '../../../sim/locomotion/walk';
+import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
-import { predict } from './tactics';
+import { predict, traverse, traverseStep, settleLanding } from './tactics';
+
+/** A flamingo that cannot walk back to its pad flies home at this mean ground speed (m/s; eased, its peak is 1.5x that:
+ * still below its 17-21 m/s dive; its walk is 6). */
+const flamingoFlightSpeed = 10;
+/** Peak height of the fly-home arc (m): over the pond fences and the other birds (bodies 1.2 m apart in height pass). */
+const flamingoFlightHeight = 3;
+/** Shortest fly-home arc (0.75 s), so the climb never rises faster than a dive. */
+const flamingoFlightMinTicks = 45;
+/** A bird whose walk home has gained under `minM` metres in `ticks` is wedged (by the courier's own group at the pond
+ * gate, by other birds, by props) and flies the rest of the way at once instead of waiting out the 5 s cap. */
+const flamingoWedged = { ticks: 30, minM: 0.25 };
 
 export function start(
   arenas: L8BossArenas,
@@ -138,6 +150,13 @@ export function advanceMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     }
   }
 
+  // g-l8-uat (item 2, a moving courier took no monkey damage): a monkey's leap bends toward her in flight (up to 2.4 rad/s),
+  // so a late sidestep is not enough; an early one still is.
+  if (arena.id === 'monkey' && a.move === 'monkey.grab') steerToward(a.area, p.transform, e.transform, 0.04);
+  // g-l8-uat (item 4: a moving courier took no elephant damage at all): the charge bends after her (1.2 rad/s, a heavy bull),
+  // except the opening wall breach, which is a story beat aimed at the yard.
+  if (arena.id === 'elephant' && a.move === 'elephant.charge' && a.attackId !== arena.openingAttack)
+    steerToward(a.area, p.transform, e.transform, 0.02);
   const staticClear = w.solids.sweep(e, { x: a.area.dx, z: a.area.dz }, step, e.combat!.radius, false, false);
   let clear = w.solids.sweep(
     e,
@@ -191,9 +210,11 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     return true;
   }
   if (a.move === 'gorilla.grab-slam') {
+    gorillaLunge(arenas, e, p, a.area.radius, 1.5);
     const d = dist(e.transform, p.transform),
       dot = ((p.transform.x - e.transform.x) * a.area.dx + (p.transform.z - e.transform.z) * a.area.dz) / (d || 1);
     if (d <= a.area.radius && dot > 0.45) hit(arenas, e, bossDetails(e).enraged ? 72 : 54, 150);
+    delete editBossDetails(e).combo;
     recover(arenas, e, 150);
     return true;
   }
@@ -201,8 +222,31 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     // A dive has one damaging outbound lane. Its return is a visible flight
     // to this bird's lit pad, never another pass through the courier.
     const landing = l8FlamingoLanding(boss.slot);
-    if (dist(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300) recover(arenas, e, 120);
-    else walk(arenas, e, landing, 6);
+    if (boss.traversal) {
+      traverseStep(arenas, e);
+      if (!boss.traversal) recover(arenas, e, 120);
+    } else if (dist(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300 || wedgedHome(e, w.tick, a.impactTick)) {
+      delete editBossDetails(e).motionProgress;
+      // g-l8-uat (probe softlock: one bird at (9.2, -27.2), out of her sight, could neither walk home nor dive out and
+      // "dived" on the spot for minutes: "Phase 2 · 1 left" forever): a bird that has not reached its pad in 5 s flies
+      // the rest of the way (the pad is lit and open) on a visible arc, never faster than its dive.
+      // g-l8-globals round 4 (L8-06 seed 3: a bird that dived at the courier in the pond gate stood wedged in her waiting
+      // group for 4.5 s, 3 m from her with no path): a bird whose walk home is stuck flies at once (flamingoWedged).
+      // It lands on the clear spot nearest its pad (a prop shoved onto the pad must not pop it sideways on touchdown).
+      const pad = dist(e.transform, landing) > 2 ? w.solids.find({ x: landing.x, y: e.transform.y, z: landing.z }, actorRadius(e), e.id, 3) : null;
+      if (pad)
+        traverse(
+          arenas,
+          e,
+          { x: pad.x, y: e.transform.y, z: pad.z },
+          false,
+          {
+            ticks: Math.max(flamingoFlightMinTicks, Math.ceil((dist(e.transform, pad) / flamingoFlightSpeed) * 60)),
+            height: flamingoFlightHeight,
+          },
+        );
+      else recover(arenas, e, 120);
+    } else walk(arenas, e, landing, 6);
     return true;
   }
   if (a.move === 'lion.roar') {
@@ -235,6 +279,39 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     return true;
   }
   return false;
+}
+
+/** Turn a move's travel direction toward `to` by at most `maxRad` this tick (deterministic trig). */
+export function steerToward(
+  area: { dx: number; dz: number },
+  to: { x: number; z: number },
+  from: { x: number; z: number },
+  maxRad: number,
+): void {
+  const want = dAtan2(to.z - from.z, to.x - from.x),
+    have = dAtan2(area.dz, area.dx);
+  let delta = want - have;
+  while (delta > Math.PI) delta -= 2 * Math.PI;
+  while (delta < -Math.PI) delta += 2 * Math.PI;
+  const turn = have + Math.max(-maxRad, Math.min(maxRad, delta));
+  area.dx = dCos(turn);
+  area.dz = dSin(turn);
+}
+
+/** g-l8-uat: a courier who stepped up to `beyond` metres out of a gorilla strike's reach during the tell is followed by a
+ * lunge before the blow lands (stopped by walls, cover and her own body, never through them). */
+export function gorillaLunge(arenas: L8BossArenas, e: EntitySnapshot, p: EntitySnapshot, reach: number, beyond: number): void {
+  const w = arenas.w,
+    dx = p.transform.x - e.transform.x,
+    dz = p.transform.z - e.transform.z,
+    d = dHypot(dx, dz);
+  if (d <= reach || d > reach + beyond) return;
+  const step = w.solids.sweep(e, { x: dx / d, z: dz / d }, d - reach + 0.5, e.combat!.radius, false, true);
+  w.solids.wrote(e, 'l8.gorilla-lunge');
+  e.transform.x += (dx / d) * step;
+  e.transform.z += (dz / d) * step;
+  w.spatial.set(e.id, e.transform.x, e.transform.z);
+  settleLanding(arenas, e, 'l8.arena-landing');
 }
 
 /** The telegraph ends: the move becomes active (thrown props announced); true while it must still wait for its active tick. */
@@ -283,6 +360,8 @@ export function strikeMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     }
     delete editBossDetails(e).smashId;
   }
+  // g-l8-uat (PO: 'Still easy to win without taking any damage'): the gorilla's pound tracks her (see gorillaLunge).
+  if (a.move === 'gorilla.pound') gorillaLunge(arenas, e, p, a.area.radius, 1.5);
   const dx = p.transform.x - e.transform.x,
     dz = p.transform.z - e.transform.z,
     d = dHypot(dx, dz);
@@ -317,6 +396,16 @@ export function strikeMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     a.impactTick = w.tick;
     return;
   }
+  // Combo: a pound that caught her, with her still within 4.5 m, chains straight into a grab-slam (0.4 s tell) instead of a
+  // recovery pause. A courier who dodged the pound gets the usual opening.
+  if (a.move === 'gorilla.pound' && a.hitIds.includes(1) && !bossDetails(e).combo && dist(e.transform, p.transform) <= 4.5) {
+    editBossDetails(e).combo = true;
+    w.events.emit({ type: 'infected.special', tick: w.tick, sourceId: e.id, attackId: a.attackId, move: a.move, stage: 'expiry' });
+    delete b.specialAttack;
+    start(arenas, e, 'gorilla.grab-slam', 24, 0, 2.8);
+    return;
+  }
+  if (a.move === 'gorilla.pound') delete editBossDetails(e).combo;
   recover(arenas, e, a.move === 'lion.swipe' ? 90 : 120);
 }
 
@@ -377,6 +466,8 @@ export function finishTravel(
     leap && dist(e.transform, p.transform) <= infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + 0.05;
   if (landed || clear + 0.001 < step || travelled + step >= range || w.tick - a.activeTick > (range / speed + 1) * 60) {
     if (leap) e.transform.y = (w.systems.districts?.supportBelow(e.transform.x, e.transform.z, e.transform.y - 0.7) ?? 0) + 0.7;
+    // Leaps (lion pounce and flank, monkey grab) land where she can reach them (settleLanding).
+    if (leap || a.move === 'monkey.grab') settleLanding(arenas, e, 'l8.arena-landing');
     const side = Math.abs((p.transform.x - a.area.x) * a.area.dz - (p.transform.z - a.area.z) * a.area.dx);
     const barrier = arena.id === 'elephant' && staticClear + 0.001 < step ? elephantBarrier(arenas, e) : undefined;
     // A near wall/truck still counts after a real lured run and sidestep; the elephant need not pass the old bait pose.
@@ -385,22 +476,24 @@ export function finishTravel(
       arena.wallHits++;
       arena.counters++;
       arenas.announce('Elephant staggered — fire now!');
-      if (arena.wallHits >= 3)
-        w.systems.combat!.damage.apply({
-          sourceId: 1,
-          targetId: e.id,
-          attackId: a.attackId,
-          actionId: 'arena.elephant.wall',
-          arenaScenery: true,
-          origin: p.transform,
-          direction: { x: a.area.dx, z: a.area.dz },
-          base: e.health.max * 10,
-          multiplier: 1,
-          type: 'status',
-          knockback: 0,
-          stagger: 0,
-          permanent: true,
-        });
+      // PO UAT 9 ('Elephant died after 4-5 shots. Far too easy and zero challenge'): the third impact used to kill him
+      // outright (10x his health), so a fight near a wall ended after three charges whatever she fired. Each impact now
+      // takes a fixed share of his health and opens the usual recovery window (1.8x damage); the gun finishes him.
+      w.systems.combat!.damage.apply({
+        sourceId: 1,
+        targetId: e.id,
+        attackId: a.attackId,
+        actionId: 'arena.elephant.wall',
+        arenaScenery: true,
+        origin: p.transform,
+        direction: { x: a.area.dx, z: a.area.dz },
+        base: e.health.max * l8ElephantImpactShare,
+        multiplier: 1,
+        type: 'status',
+        knockback: 0,
+        stagger: 0,
+        permanent: true,
+      });
     }
     if (a.move === 'flamingo.dive') a.impactTick = w.tick;
     else recover(arenas, e, leap && b.grabUntil <= w.tick ? 90 : 120);
@@ -450,7 +543,8 @@ export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stu
   const w = arenas.w,
     a = e.infected!.specialAttack!,
     p = w.entities.get(1)!;
-  if (a.hitIds.includes(1) || !w.systems.combat!.query.visible(e.transform, p.transform)) return;
+  // The elephant's stomp is a ground shock ring: cover between them does not stop it (g-l8-uat); every other blow needs a line.
+  if (a.hitIds.includes(1) || (a.move !== 'elephant.stomp' && !w.systems.combat!.query.visible(e.transform, p.transform))) return;
   if (arenas.state.find(s => s.id === 'elephant')?.openingAttack === a.attackId) return;
   a.hitIds.push(1);
   // L8-11 (PO: 'the player must have a fair chance'): the herd runs one stampede abreast at 0.95 m spacing, so two or three
@@ -531,10 +625,26 @@ export function orbit(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaSta
   // and the slam punishes a courier who walks into it.
   const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? 12 : 7;
   const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r };
-  walk(arenas, e, dist(e.transform, def.centre) > def.radius ? def.centre : target, speed);
+  // An animal straying beyond its arena radius walks home, unless the fight is with a courier outside the pen (PO UAT 7:
+  // the pack that noticed her comes out for her instead of circling its own centre).
+  const courierAway = arena.phase > 0 && arena.phase < 3 && dist(arenas.w.entities.get(1)!.transform, def.centre) > def.radius + 2;
+  walk(arenas, e, dist(e.transform, def.centre) > def.radius && !courierAway ? def.centre : target, speed);
 }
 
 export function walk(arenas: L8BossArenas, e: EntitySnapshot, at: { x: number; z: number }, speed: number): void {
-  const budget = ['elephant', 'gorilla'].includes(arenaBoss(e)!.arena) && arenaBoss(e)!.engaged ? 48000 : 1600;
-  walkNpc(arenas.w, e, at, speed, e.infected!, 0.2, budget, undefined, { routed: true });
+  const boss = arenaBoss(e)!;
+  const budget = ['elephant', 'gorilla'].includes(boss.arena) && boss.engaged ? 48000 : 1600;
+  const def = l8BossArenas.find(a => a.id === boss.arena);
+  walkNpc(arenas.w, e, at, speed * (def ? l8MoveSpeed(def) : 1), e.infected!, 0.2, budget, undefined, { routed: true });
+}
+
+/** True when a diving bird's walk home since its impact has stalled (flamingoWedged); tracks progress in `motionProgress`
+ * (only the zebra and the bull use it otherwise). */
+function wedgedHome(e: EntitySnapshot, tick: number, impactTick: number): boolean {
+  const progress = bossDetails(e).motionProgress;
+  if (!progress || progress.at < impactTick || dist(e.transform, progress) > flamingoWedged.minM) {
+    editBossDetails(e).motionProgress = { x: e.transform.x, z: e.transform.z, at: tick };
+    return false;
+  }
+  return tick - progress.at >= flamingoWedged.ticks;
 }

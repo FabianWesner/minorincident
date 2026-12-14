@@ -40,7 +40,14 @@ export function gorillaCover(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
     c.until = Math.min(c.until, (c.hold ?? w.tick) + 90);
     return true;
   }
-  if (arena.phase < 1 || w.tick < (bossDetails(e).coverAt ?? 0) || gap <= 6 || !mark || mark.hp - e.health.current < 90 || w.tick - mark.at > 90)
+  if (
+    arena.phase < 1 ||
+    w.tick < (bossDetails(e).coverAt ?? 0) ||
+    gap <= 6 ||
+    !mark ||
+    mark.hp - e.health.current < 90 ||
+    w.tick - mark.at > 90
+  )
     return false;
   // Hide spot: a point beside a standing pillar that the courier's rifle line does not reach (the pillars are thin in x and long in z, so the spot depends on where she stands).
   const spots = (w.systems.destruction?.objects.filter(o => o.id.includes('l8-gorilla-pillar') && !o.state.collapsed) ?? [])
@@ -117,7 +124,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     // dives immediately colliding with its own members or the enclosure.
     const p = arenas.w.entities.get(1)!;
     const lanes = live
-      .filter(bird => !bird.infected!.specialAttack)
+      .filter(bird => !bird.infected!.specialAttack && !arenaBoss(bird)!.traversal)
       .map(bird => {
         const target = predict(arenas, bird, Math.min(2.5, 0.6 + dist(bird.transform, p.transform) / 17), arena);
         const dx = target.x - bird.transform.x,
@@ -127,11 +134,18 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
         return { bird, length, clear };
       })
       .sort((a, b) => b.clear / b.length - a.clear / a.length || a.length - b.length);
-    for (const { bird } of lanes.slice(0, 3)) start(arenas, bird, 'flamingo.dive', 36, 15, 1.1);
+    // A bird with no free first half of its lane (cover between them) sits this volley out instead of diving into the obstacle.
+    for (const { bird } of lanes.filter(l => l.clear >= l.length * 0.5).slice(0, 3)) start(arenas, bird, 'flamingo.dive', 36, 15, 1.1);
   } else if (arena.id === 'zebra') {
     const side = arena.cycle % 2 ? 1 : -1,
-      predicted = predict(arenas, e, 2.2, arena);
-    arena.lane = { x: Math.max(46, Math.min(74, predicted.x)), side, staging: true, startedAt: arenas.w.tick };
+      predicted = predict(arenas, e, 2.2, arena),
+      zone = l8Route.find(r => r.id === 'zebra')!.zone;
+    // PO UAT 7: outside the paddock there is no fence line to stage on; the free zebras stampede straight at her.
+    if (!inRect(arenas.w.entities.get(1)!.transform, zone)) {
+      for (const member of live) if (!member.infected!.specialAttack) start(arenas, member, 'zebra.stampede', 60, 36, 0.9);
+      return;
+    }
+    arena.lane = { x: Math.max(zone.x0 + 2, Math.min(zone.x1 - 2, predicted.x)), side, staging: true, startedAt: arenas.w.tick };
   } else if (arena.id === 'lion') {
     if (live.length > 1 && arena.cycle % 2 === 0) {
       start(arenas, e, 'lion.roar', 36, 0, 8);
@@ -177,11 +191,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
             arenas,
             arena,
             live.filter(
-              m =>
-                !arenaBoss(m)!.roof &&
-                !arenaBoss(m)!.traversal &&
-                ![2, 5, 6].includes(arenaBoss(m)!.slot) &&
-                !m.infected!.specialAttack,
+              m => !arenaBoss(m)!.roof && !arenaBoss(m)!.traversal && ![2, 5, 6].includes(arenaBoss(m)!.slot) && !m.infected!.specialAttack,
             ),
           )
         : undefined;
@@ -193,8 +203,31 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
         (arenaBoss(member)!.slot === 6 && arena.phase < 2)
       )
         continue;
-      if ((arena.cycle + phaseOf(keyed(member), 3)) % 3 === 0) scavenge(arenas, member);
-      else start(arenas, member, 'monkey.grab', 48 + arenaBoss(member)!.slot * 2, 10, 0.8);
+      // g-l8-uat: with the courier outside the pen, one monkey too far for its dash throws debris at her over the fence (one
+      // at a time: several monkeys sent to the same prop jammed round it); the others leap at her.
+      const outside = !inRect(arenas.w.entities.get(1)!.transform, l8Route.find(r => r.id === 'monkey')!.zone),
+        far = dist(member.transform, arenas.w.entities.get(1)!.transform) > 10,
+        throwing = live.some(m => m !== member && (!!bossDetails(m).scavengeId || m.infected!.specialAttack?.move === 'monkey.debris'));
+      // Every other monkey of the pack vaults the fence and lands beside her (a 1.5 s leap arc, 4 m to her side): she cannot hold
+      // the doorway against the pack.
+      const pt = arenas.w.entities.get(1)!.transform,
+        gap = dist(member.transform, pt);
+      if (
+        outside &&
+        arenaBoss(member)!.slot % 2 === 0 &&
+        gap <= 16 &&
+        inRect(member.transform, l8Route.find(r => r.id === 'monkey')!.zone)
+      ) {
+        const side = (arenaBoss(member)!.slot / 2 + arena.cycle) % 2 ? 1 : -1,
+          ux = (pt.x - member.transform.x) / (gap || 1),
+          uz = (pt.z - member.transform.z) / (gap || 1);
+        traverse(arenas, member, { x: pt.x - uz * side * 4, y: 0.7, z: pt.z + ux * side * 4 }, false);
+        continue;
+      }
+      if (outside ? far && !throwing : (arena.cycle + phaseOf(keyed(member), 3)) % 3 === 0) scavenge(arenas, member);
+      // A rolling pack attack: the dashes leave one after another (0.2 s apart) from round her, not all on one breath.
+      // The leap covers the gap to her (6-14 m) instead of a fixed 10 m that fell short from across the pen.
+      else start(arenas, member, 'monkey.grab', 40 + arenaBoss(member)!.slot * 12, Math.max(6, Math.min(14, gap + 1)), 0.8);
     }
   }
 }
@@ -205,7 +238,12 @@ export function lobAtGroup(arenas: L8BossArenas, arena: L8ArenaState, candidates
   const w = arenas.w,
     stage = l8Route.find(r => r.id === arena.id)!,
     gate = stage.entry;
-  if (!gate || arena.phase < 1 || arena.phase > 2 || arena.ids.some(id => !!(w.entities.get(id) && bossDetails(w.entities.get(id)!).throwAt)))
+  if (
+    !gate ||
+    arena.phase < 1 ||
+    arena.phase > 2 ||
+    arena.ids.some(id => !!(w.entities.get(id) && bossDetails(w.entities.get(id)!).throwAt))
+  )
     return undefined;
   const group = l8Of(arenas.mission)!
     .followers()
@@ -256,18 +294,31 @@ export function hunt(arenas: L8BossArenas, e: EntitySnapshot, flank: boolean): v
   if (!flank) arenas.announce('A low growl behind the rocks — watch for the pounce.');
 }
 
-/** Existing roof is real cover; the fixed climb/drop arc is body-clear and serialized, with no position jump. */
-export function traverse(arenas: L8BossArenas, e: EntitySnapshot, to: { x: number; y: number; z: number }, roof: boolean): void {
+/** Existing roof is real cover; the fixed climb/drop arc is body-clear and serialized, with no position jump. A `flight`
+ * sets its own length and height and eases its ground track (slow take-off and touchdown), so it clears a fence beside
+ * its take-off spot instead of being held against it. */
+export function traverse(
+  arenas: L8BossArenas,
+  e: EntitySnapshot,
+  to: { x: number; y: number; z: number },
+  roof: boolean,
+  flight?: { ticks: number; height: number },
+): void {
   const boss = arenaBoss(e)!;
   boss.traversal = { start: arenas.w.tick, from: { x: e.transform.x, y: e.transform.y, z: e.transform.z }, to, roof };
+  if (flight) boss.traversal.flight = flight;
   e.infected!.perched = true;
   e.combat!.attacking = false;
 }
 
 export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
   const boss = arenaBoss(e)!,
-    t = boss.traversal!,
-    f = Math.min(1, (arenas.w.tick - t.start) / 90);
+    t = boss.traversal!;
+  if (t.flight) {
+    flightStep(arenas, e);
+    return;
+  }
+  const f = Math.min(1, (arenas.w.tick - t.start) / 90);
   arenas.w.solids.wrote(e, 'l8.monkey-roof');
   Object.assign(e.transform, {
     x: t.from.x + (t.to.x - t.from.x) * f,
@@ -280,9 +331,66 @@ export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
     e.infected!.perched = t.roof;
     delete boss.traversal;
     // The descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
-    // for minutes. Settle on the nearest clear floor instead.
-    if (!t.roof) arenas.w.solids.relocate(e, { x: t.to.x, y: 0.7, z: t.to.z }, 'l8.gorilla-landing', 6);
+    // for minutes. Settle on the nearest clear floor instead (at the arc's ground height: 0.7 for every climb and vault).
+    if (!t.roof) {
+      arenas.w.solids.relocate(e, { x: t.to.x, y: t.to.y, z: t.to.z }, 'l8.gorilla-landing', 6);
+      settleLanding(arenas, e, 'l8.arena-landing');
+    }
   }
+}
+
+/** Ground distance a flight covers at most in one tick (18 m/s, below the flamingo's 21 m/s phase-2 dive). */
+const flightStepM = 0.3;
+/** A flight held back longer than this past its planned length lands where it is. */
+const flightGraceTicks = 120;
+
+/** One tick of a flight: the ground track follows the eased arc but moves at most `flightStepM` from where the body
+ * actually is, so a tick the solids held it back (a fence post, a body below 1.2 m of height) is caught up over the next
+ * ticks instead of in one jump. Lands on its clear mark; a flight held back past its grace lands where it is. */
+function flightStep(arenas: L8BossArenas, e: EntitySnapshot): void {
+  const boss = arenaBoss(e)!,
+    t = boss.traversal!,
+    flight = t.flight!,
+    f = Math.min(1, (arenas.w.tick - t.start) / flight.ticks),
+    g = f * f * (3 - 2 * f),
+    dx = t.from.x + (t.to.x - t.from.x) * g - e.transform.x,
+    dz = t.from.z + (t.to.z - t.from.z) * g - e.transform.z,
+    d = dHypot(dx, dz),
+    k = d > flightStepM ? flightStepM / d : 1;
+  arenas.w.solids.wrote(e, 'l8.flight');
+  Object.assign(e.transform, {
+    x: e.transform.x + dx * k,
+    y: t.from.y + (t.to.y - t.from.y) * g + dSin(Math.PI * f) * flight.height,
+    z: e.transform.z + dz * k,
+  });
+  arenas.w.spatial.set(e.id, e.transform.x, e.transform.z);
+  const arrived = f === 1 && d <= flightStepM;
+  if (!arrived && arenas.w.tick - t.start < flight.ticks + flightGraceTicks) return;
+  boss.roof = false;
+  e.infected!.perched = false;
+  delete boss.traversal;
+  arenas.w.solids.relocate(e, { x: e.transform.x, y: t.to.y, z: e.transform.z }, 'l8.flight-landing', arrived ? 0.5 : 6);
+}
+
+/** Within this distance of the courier, a landing must also be in her line of reach (body-clear nav sight). */
+const landingNearM = 6;
+/** How far a bad landing may be moved to the nearest spot on her side. */
+const landingSearchM = 4;
+
+/** Orchestrator decision 2026-12-14 (g-l8-globals round 5, L8-06 seed 3: a lion's flank leap ended beside a shoved prop,
+ * 2 m from her on a spot with no path to her): every arena leap, lunge or vault that relocates an animal gets the
+ * flamingo's clear-landing check. It keeps a landing on clear navigation that, near her, she can reach in a straight
+ * body-clear line; otherwise it lands on the nearest such spot (within 4 m), or stays where it is if there is none. */
+export function settleLanding(arenas: L8BossArenas, e: EntitySnapshot, writer: string): void {
+  const w = arenas.w,
+    nav = w.systems.infected?.nav,
+    courier = w.entities.get(1);
+  if (!nav || !courier || e.health.current <= 0) return;
+  const r = actorRadius(e),
+    near = dist(e.transform, courier.transform) <= landingNearM;
+  if (nav.clear(e.transform.x, e.transform.z, r) && (!near || nav.visible(courier.transform, e.transform, r))) return;
+  const to = w.solids.find({ x: e.transform.x, y: e.transform.y, z: e.transform.z }, r, e.id, landingSearchM, true, 0, true);
+  if (to) w.solids.relocate(e, to, writer, 0);
 }
 
 /** A body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
@@ -328,4 +436,23 @@ export function scavenge(arenas: L8BossArenas, e: EntitySnapshot): void {
     if (e.archetype === 'infected.monkey') start(arenas, e, 'monkey.grab', 60, 10, 0.8);
     else editBossDetails(e).approach = 'gorilla.pound';
   }
+}
+
+/** PO UAT 2026-12-12 ("monkeys are far too simple"): a monkey she hits springs sideways out of her line of fire (3.5 m
+ * across it, 0.5 s, at most every 1.5 s) instead of standing in the stream; it is not hopping while it attacks, grabs or
+ * climbs. The side alternates with its slot, so the pack scatters both ways. */
+export function monkeyHop(arenas: L8BossArenas, e: EntitySnapshot): void {
+  const w = arenas.w,
+    boss = arenaBoss(e),
+    b = e.infected;
+  if (!boss || !b || e.health.current <= 0 || b.specialAttack || b.grabUntil > w.tick || boss.roof || boss.traversal) return;
+  const arena = arenas.state.find(a => a.id === 'monkey');
+  if (!arena || arena.phase < 1 || arena.phase > 2 || w.tick < (bossDetails(e).hopAt ?? 0)) return;
+  const p = w.entities.get(1)!.transform,
+    dx = e.transform.x - p.x,
+    dz = e.transform.z - p.z,
+    d = dHypot(dx, dz) || 1,
+    side = (boss.slot + arena.counters) % 2 ? 1 : -1;
+  editBossDetails(e).hop = { x: e.transform.x + (-dz / d) * side * 3.5, z: e.transform.z + (dx / d) * side * 3.5, until: w.tick + 30 };
+  editBossDetails(e).hopAt = w.tick + 90;
 }

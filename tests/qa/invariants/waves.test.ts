@@ -1,3 +1,4 @@
+import { l8LegWaves } from '../../../src/levels/L8/data/legWaves';
 import { expect, test, vi } from 'vitest';
 import { loadLevel } from './world';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
@@ -538,9 +539,16 @@ for (const tier of ['high', 'low'] as const)
       c.state.breachedAt = (w.tick || 1) - 2000;
       c.state.arenas[0]!.phase = 1;
       const regions = [
-        { name: 'north', at: { x: 0, z: -70 }, gate: 0 },
-        { name: 'south', at: { x: 20, z: 30 }, gate: 1 },
-        { name: 'east', at: { x: 90, z: 0 }, gate: 3 },
+        { name: 'north', at: { x: 0, z: -70 }, gate: 0, count: 4 },
+        { name: 'south', at: { x: 20, z: 30 }, gate: 1, count: 4 },
+        { name: 'east', at: { x: 90, z: 0 }, gate: 3, count: 4 },
+        // g-l8-uat (PO UAT 4): the two route legs between enclosures (src/levels/L8/data/legWaves.ts).
+        ...l8LegWaves.map(leg => ({
+          name: `leg-${leg.bit}`,
+          at: { x: (leg.rect.x0 + leg.rect.x1) / 2, z: (leg.rect.z0 + leg.rect.z1) / 2 },
+          gate: leg.gate,
+          count: leg.count,
+        })),
       ];
       for (const region of regions) {
         for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
@@ -563,7 +571,7 @@ for (const tier of ['high', 'low'] as const)
           .map(a => a.id);
         // After the seal the cohort hunts the courier from an out-of-view fence entry in her own cell.
         const movement = reach(w, cohort, (_id, x, z) => Math.hypot(x - region.at.x, z - region.at.z) < 30, routeFrames, stand, true);
-        record(`L8/region-${region.name}-gate-${region.gate}`, 4, cohort, w, {
+        record(`L8/region-${region.name}-gate-${region.gate}`, region.count, cohort, w, {
           admitted: movement.admitted,
           reached: movement.reached,
         });
