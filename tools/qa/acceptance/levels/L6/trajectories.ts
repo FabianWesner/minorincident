@@ -9,6 +9,7 @@ import { l6Doors } from '../../../../../src/levels/L6/data';
 import { provenance } from '../../../accept/probe';
 import { reportRoot } from '../../../accept/output';
 import type { EntitySnapshot } from '../../../../../src/sim/world/types';
+import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
 const layout = JSON.parse(readFileSync('public/assets/layouts/D-SUBWAY.layout.json', 'utf8')) as {
   surfaces: { surface: string; height: number; polygon: number[][] }[];
 };
@@ -26,6 +27,13 @@ const inside = (surface: typeof shelter, e: EntitySnapshot, height = surface.hei
     Math.abs(e.transform.y - 0.7 - height) <= 0.1
   );
 };
+/** A high receipt relabelled from the low run (accept/tierLabel.ts) keeps the low run's hash, and the hash includes the
+ * campaign's quality setting: hash the observed state under that same label (the simulation is tier-independent). */
+function labelledHash(world: SimWorld, derivedFrom?: 'low' | 'high'): string {
+  const state = structuredClone(world.getState());
+  if (derivedFrom && state.progression?.campaign) state.progression.campaign.settings.quality = derivedFrom;
+  return stateHash(state);
+}
 export async function l6Trajectories(tier: 'low' | 'high', seed = 1) {
   const campaign = preset('L6-default');
   campaign.settings.quality = tier;
@@ -50,6 +58,7 @@ export async function l6Trajectories(tier: 'low' | 'high', seed = 1) {
     observedHash = '',
     samples = 0;
   const paths = new PathProbe();
+  const base = JSON.parse(readFileSync(`${reportRoot}/receipts/L6-${tier}-complete.json`, 'utf8'));
   const run = await runLevel('L6', 'complete', seed, undefined, 'auto', campaign, undefined, 0, {
     quality: tier,
     beforeBegin: world => {
@@ -103,10 +112,9 @@ export async function l6Trajectories(tier: 'low' | 'high', seed = 1) {
       );
     },
     beforeDispose: world => {
-      observedHash = stateHash(world.getState());
+      observedHash = labelledHash(world, base.derivedFrom);
     },
   });
-  const base = JSON.parse(readFileSync(`${reportRoot}/receipts/L6-${tier}-complete.json`, 'utf8'));
   const control = seed === 1 ? base : base.seedReceipts?.find((row: { seed: number }) => row.seed === seed);
   assert.ok(control, `Missing canonical seed ${seed}`);
   assert.equal(control.sourceHash, provenance(undefined, 'L6').sourceHash);
