@@ -298,7 +298,6 @@ export class Civilians {
   }
   update(): void {
     if (this.outbreak) this.outbreak.update();
-    this.lying.sweep();
     const ai = this.world.systems.infected!,
       tick = this.world.tick;
     for (const e of this.world.entities.iterate()) {
@@ -361,6 +360,8 @@ export class Civilians {
             break;
       }
     }
+    // After both state writers (the outbreak above, this loop): a human who rose this tick frees his ground this tick.
+    this.lying.sweep();
   }
   /** The infection chain of a held or bitten civilian: saved or bitten, down (eyes glow), rising, turned. */
   private advanceInfection(e: EntitySnapshot, c: Civilian, tick: number): void {

@@ -4,8 +4,11 @@
  * off him, but no route grid knew him, so a route through the gap he lies in (a gap in a wire line) was planned again and
  * again and the bodies on it pressed into him or walked back and forth. While he lies, his footprint is a nav blocker on
  * the infected grids (scope `'infected'` and the wide-body grid; route only: his body circle stays the contact), so
- * routes, straight-view tests and the courier flow field go around him. It is removed the tick he leaves `down` (rising,
- * saved, finished) and on the periodic sweep (hidden, removed).
+ * routes, straight-view tests and the courier flow field go around him. The sweep at the end of every civilian update
+ * (after the outbreak and the civilian loop, the two state writers) removes it once he is no longer a lying human (rising, saved, finished, hidden, removed).
+ *
+ * No event listener and no snapshot field: levels where nobody lies keep the full-state digest (which counts event
+ * listeners) bit-identical.
  *
  * Measured (L4 line-break fixture, 5-run ensembles): blocking every downed human, also during his down phase, made the
  * collapse worse (more route churn around soldiers who rise or turn within seconds); only the held ones are blocked.
@@ -17,17 +20,10 @@ import { actorRadius, lyingHuman } from '../world/SolidRegistry';
 
 /** A lying body pushed further than this (crowd separation) moves its blocker. */
 const moveM = 0.25;
-/** Sweep period (ticks) for blockers whose human vanished without a state change. */
-const sweepTicks = 30;
 
 export class LyingBlockers {
   private readonly walls = new Map<number, CoverWall>();
-  constructor(private readonly world: SimWorld) {
-    // Every civilian state writer (Civilians, the outbreak) announces the change: leaving `down` frees the ground at once.
-    world.events.on('civilian.state', event => {
-      if (event.type === 'civilian.state' && event.state !== 'down') this.release(event.id);
-    });
-  }
+  constructor(private readonly world: SimWorld) {}
   /** Number of lying humans that currently block the infected grids (QA, tests). */
   get size(): number {
     return this.walls.size;
@@ -52,9 +48,9 @@ export class LyingBlockers {
     this.walls.delete(id);
     this.apply(id, wall, false);
   }
-  /** On the sweep beat: drop blockers whose human is no longer a lying human (hidden, removed, healed). */
+  /** Every tick, after the state writers: drop blockers whose human is no longer a lying human (rose, saved, finished, hidden, removed). */
   sweep(): void {
-    if (!this.walls.size || this.world.tick % sweepTicks) return;
+    if (!this.walls.size) return;
     for (const id of [...this.walls.keys()]) {
       const e = this.world.entities.get(id);
       if (!e || !lyingHuman(e, this.world.tick)) this.release(id);
