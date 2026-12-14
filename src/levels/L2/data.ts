@@ -174,15 +174,22 @@ export const l2 = {
       [6, 26.5, 1],
       [25, 26.5, 1],
     ] as readonly (readonly [number, number, number])[],
-    /** Group homes of the wandering infected (x, z, size); spawned at emergence doors when the escape starts. */
+    /**
+     * Group homes of the wandering infected (x, z, size); spawned at emergence doors when the escape starts.
+     * g-l2-bridge-margin (L2-12): the two Maple groups (-64, 8/25) stood in the 6 m street the courier breaks away
+     * through, so the market pursuers caught up while she was pinned between them (attack rate 13–50/min from 0.2 m
+     * nudges of the corgi). Maple now carries the pursuit alone; one group moves to the side path on the north edge
+     * (20, 48), met later and on its own, the other to the cross street between Juniper and Larch (10, -17), seen from
+     * Main Row. Still three groups of four plus the Elm cluster (L2-11).
+     */
     groups: [
-      [-64, 8, 4],
-      [-64, 25, 4],
+      [10, -17, 4],
+      [20, 48, 4],
       [4, 48, 1],
       [48, 48, 1],
       [40, -31, 4],
     ] as readonly (readonly [number, number, number])[],
-    /** Both street routes carry small groups; the central junctions remain open for breaking away. */
+    /** The central junctions remain open for breaking away. */
     /** People still out on the streets (from the alarm on), kept away from the bridge cluster. */
     leashM: 6,
     streetLookS: 15,

@@ -61,7 +61,7 @@ export const l2Routes: Record<L2Opening, readonly P[]> = {
 };
 /** Route index at which the `alarm` opening sets the car off. */
 const ALARM_AT = 6;
-// The finale street groups now occupy Maple's eastern side (-64, 8/25). Take its western curb instead of walking through them.
+// Complete runs keep Maple's western curb (x -69). It was chosen to pass street groups that have since moved off Maple (g-l2-bridge-margin).
 // Keep the newbie's authored route and the game's population unchanged.
 const completeSideRoute = l2Routes.side.map(p => (p.x === -66 && p.z >= 2 ? { ...p, x: -69 } : p));
 
