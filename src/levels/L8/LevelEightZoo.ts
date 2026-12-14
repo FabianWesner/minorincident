@@ -180,12 +180,14 @@ const l8Trail = {
   compressM: 0.3,
 };
 /** The zoo's one escort pace: 4.8 m/s plus 0.6 per metre beyond 2 m of the slot, at most 6.4; near a moving courier at most
- * 1.12x her pace (1.2x beyond 5 m) so nearby evacuees walk with her instead of sprinting into their slots. */
-const l8FollowerPace: PaceRule = {
+ * 1.18x her pace (1.2x beyond 5 m) so nearby evacuees walk with her instead of sprinting into their slots.
+ * g-l8-globals 12-14: 1.12x held the front row at 4.54 m/s behind a 4.05 m/s courier while the rows behind (trail centre
+ * fallback) walked the 4.8 base: the front row fell to 94.6 % of the group (passive threat route, followers 5/6/24). */
+export const l8FollowerPace: PaceRule = {
   baseMs: 4.8,
   ramp: { fromM: 2, perM: 0.6 },
   capMs: 6.4,
-  courier: { nearK: 1.12, farK: 1.2, splitM: 5, withinM: 10, movingMs: 0.8 },
+  courier: { nearK: 1.18, farK: 1.2, splitM: 5, withinM: 10, movingMs: 0.8 },
 };
 const sIsClosed = (breakAt: number | null | undefined, tick: number) => breakAt == null || tick < breakAt;
 /** Zoo story owns timing/entrances; the shared outbreak owns all bites, rescues and same-id transformations. */
