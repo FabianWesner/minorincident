@@ -151,8 +151,13 @@ Fixes (L8 code only, no shared code, no stat, target or measurement change):
    1 of 3 living infected unreachable for 30 s (`phase/breached:UNREACHABLE_SHARE_OVER_30_PERCENT_FOR_OVER_20_SECONDS`).
    The free dog is now recycled like any other stranded body.
 
-The leg waves, plaza seal, centre fallback and follower pace rules needed no retune: with the retries fixed, the follower
-paces are inside the band.
+4. **Escort front row held below the group** (`LevelEightZoo.ts`, `l8FollowerPace.courier.nearK` 1.12 -> 1.18). With the trail
+   centre fallback the rows behind walk the 4.8 m/s base, while the front row within 5 m of the walking courier (4.05 m/s on
+   the passive threat route) was capped at 1.12x = 4.54 m/s: 94.6 % of the group median, the passive `SLOW_FOLLOWER` 5/6/24
+   flags. 1.18x keeps them with the group and still below the 1.2x catch-up beyond 5 m. A follower-pace *rule* change, not a
+   target change.
+
+The leg waves, plaza seal and centre fallback needed no retune.
 
 ### Before / after (native skilled route, low, `tools/qa/accept/probe.ts probeRun`; same rows the threat audit reads)
 
@@ -167,7 +172,25 @@ paces are inside the band.
 | lane final, seed 2 | 518.50 s | breached:3 (94.7 %), breached:6 (94.4 %) | 339 / 8371 = 4.05 % | none |
 | lane final, seed 3 | 529.13 s | **none** | 440 / 8427 = 5.22 % | none |
 
-The threat audit gates L8 on seed 1: the lane now has no follower or reachability flag there, which also clears main's
+**Real `qa:threat --levels L8` (remote, final tree b044171e):** skilled complete in 552.88 s, wait upper bound 6.94 %,
+skilled G-13 row: every follower 97.4-113.4 % of the group median (main: 2 at 94.4 %, 7 at 95.0 %). Fail flags:
+
+| Flag | main | lane before (7e4bd9a8) | lane final |
+|---|---|---|---|
+| `L8/KITING_LANDED_HITS_BELOW_2:0.00` | yes | yes | yes (unchanged) |
+| `L8/phase/breached:SLOW_FOLLOWER:7` (skilled coverage) | yes | — | **cleared** |
+| `SLOW_FOLLOWER` 5 / 6 (passive, escape + breached) | — | yes | **cleared** |
+| `SLOW_FOLLOWER:24` (passive, escape + breached) | — | yes | **still open** (94.0 %) |
+| `FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT` | — | yes | **cleared** |
+| `phase/breached:UNREACHABLE_...` (after merging main) | — | yes | **cleared** |
+
+Open: passive follower 24 walks 4.51 m/s against a passive group median of 4.80 (threshold 4.56). It walked 4.50 on main
+too, where the passive group median was 4.53 (most of the group was held at the courier by the old blocked-slot fallback); the
+lane's centre fallback lifted the rest of the group to the 4.8 base, so 24 now shows as the outlier. It is not the front-row
+cap (unchanged by the 1.18x change), so its own limit still has to be found (next step: trace 24's slot, mode and pace cap on
+the passive route, probe scripts in the orchestrator scratchpad `l8g/scripts/` (skilled.mts, dog.mts, who.mts, wound.mts; run from the tree root, copy into an untracked non-ignored dir for run.sh); passive stage is 270 s on the runner).
+
+Seed-1 native probes (`probeRun`, skilled stage only) before the last pace change: the lane had no follower or reachability flag there, which also clears main's
 `phase/breached:SLOW_FOLLOWER:7`. Seeds 2-3 are context: main flags two followers on each, the lane two on seed 2 and none on
 seed 3 (all misses are 90-95 % of the group median, the usual noise band). Completion is ~2.5 min longer than main because of
 the PO's harder lions and gorilla and the 12000 HP elephant (one or two arena deaths per run, each retried against the wounded
@@ -183,7 +206,8 @@ as main's open flag.
 
 - L1-L7, L9, L10 `--tiers high` vs `tests/fixtures/sim-fingerprint/base.json` (main fe50f738, which already holds the re-recorded
   L4/L9): **27/27 cases identical** (empty, complete and retry for each level; remote, `test-results/l8g-fp/fp.log`).
-- L8 diverges by design (lane L8 changes). Re-recorded L8 cases: see below.
+- L8 diverges by design. The six L8 cases (high/low x empty/complete/retry) are re-recorded in `base.json` from the final tree
+  (remote fingerprint run, `--levels L8 --tiers high,low`); every other case of the file is byte-identical to main's.
 
 ### Tests run
 
@@ -195,7 +219,9 @@ as main's open flag.
 - Full suite: y (L8 code only, but the batch needs it). Architecture: y (no new seam writers).
 - Fingerprints: L8 only (high and low). Every other level was proven identical above.
 - Acceptance candidates: L8 (all S/L/O rows; expect G-13 PASS on seed 1, G-22 unchanged, completion about 555 s).
-- `qa:threat --levels L8`: expected flags = main's kiting flag only.
+- `qa:threat --levels L8`: measured above: kiting (as main) + passive `SLOW_FOLLOWER:24` (open, see above).
+- Seeds 2-3 after the last pace change (context, not gating): seed 2 breached:21 (94.6 %), seed 3 breached:16 (94.0 %),
+  breached:31 (91.3 %); completions 528.7 / 561.1 s; wait 5.2 / 6.5 %.
 
 ### Browser QA needed (additions)
 
