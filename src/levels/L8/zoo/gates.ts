@@ -232,7 +232,9 @@ export function recycleStranded(controller: LevelEightZoo): void {
       e.pendingAdmission ||
       arenaBoss(e) ||
       (carrierTarget(e) && !freeDog) ||
-      b.scripted
+      // The free dog's walk-in point is its old keeper run: a retry restores it idle there, outside the wall (seed 1 after the
+      // lion retries: one of three living infected unreachable for 30 s), so it is recycled like any other stranded body.
+      (b.scripted && !freeDog)
     )
       continue;
     // The flamingo interceptor keeps its job only while its bird is still an unbitten civilian.
