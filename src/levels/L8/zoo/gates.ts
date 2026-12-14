@@ -7,7 +7,7 @@ import { ringPoints } from '../../../core/findClear';
  */
 import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { l8PlazaCell, l8PlazaSeal, l8Route, inRect } from '../data/bosses';
-import { l8SealedEntryRings } from '../data/legWaves';
+import { l8SealedEntryRings, l8SealedEntryWalk } from '../data/legWaves';
 import type { Anchor } from '../../../sim/missions/types';
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -182,30 +182,44 @@ export function sealedEntry(controller: LevelEightZoo, gate: (typeof perimeterGa
     mouth = grid.nearestCell(inner.x, inner.z);
   if (mouth >= 0 && reach[mouth]) return undefined;
   const route: number[] = [];
-  let best: Point | null = null,
-    bestGap = Infinity;
   // PO UAT 4 ('I walked to Flamingos and then to Lions without meeting a single Zombie'): in the short cells between two
   // enclosures every point 18-26 m from her is in view, so no cohort ever came. The far ring (26-40 m) is tried only then.
+  // g-l8-globals round 4 (L8-06 seed 2): a point whose walk to her was just under 2x its distance lay behind the fence of a
+  // parallel lane; she walked on up her lane and the cohort trailed a 3.5x detour. A point with a near-direct walk
+  // (l8SealedEntryWalk.direct) wins; the 2x point is the fallback, so a cohort still comes wherever one did before.
+  let best: Point | null = null;
   for (const ring of l8SealedEntryRings) {
     if (best) break;
+    const pick: { direct: Point | null; directGap: number; fallback: Point | null; fallbackGap: number } = {
+      direct: null,
+      directGap: Infinity,
+      fallback: null,
+      fallbackGap: Infinity,
+    };
     ringPoints(p, { from: ring.from, to: ring.to, step: 2, rays: 24 }, (at, r) => {
       const cell = grid.cell(at.x, at.z),
         gap = distance(at, inner);
       if (
-        gap >= bestGap ||
+        gap >= pick.directGap ||
         cell < 0 ||
         !reach[cell] ||
         grid.blocked[cell] ||
         l8Route.some(stage => inRect(at, stage.zone)) ||
         !ai.director.safe('infected.runner', at) ||
-        !grid.path(cell, from, route, 20000) ||
-        route.length * grid.cellSize > 2 * r
+        !grid.path(cell, from, route, 20000)
       )
         return false;
-      best = at;
-      bestGap = gap;
+      const walk = route.length * grid.cellSize;
+      if (walk <= l8SealedEntryWalk.direct * r) {
+        pick.direct = at;
+        pick.directGap = gap;
+      } else if (walk <= l8SealedEntryWalk.fallback * r && gap < pick.fallbackGap) {
+        pick.fallback = at;
+        pick.fallbackGap = gap;
+      }
       return false;
     });
+    best = pick.direct ?? pick.fallback;
   }
   return best;
 }

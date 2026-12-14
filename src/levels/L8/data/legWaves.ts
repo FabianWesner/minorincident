@@ -38,3 +38,7 @@ export const l8SealedEntryRings = [
   { from: 18, to: 26 },
   { from: 26, to: 40 },
 ] as const;
+
+/** Walk from a post-seal climb-in point to the courier, as a multiple of its straight distance (zoo/gates.ts sealedEntry):
+ * a point within `direct` wins over a closer-to-the-gate one within `fallback` (a detour round a parallel fence). */
+export const l8SealedEntryWalk = { direct: 1.5, fallback: 2 } as const;

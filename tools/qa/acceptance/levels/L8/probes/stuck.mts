@@ -8,6 +8,7 @@ const { SimObserver } = await import(`${R}/tools/qa/accept/observer.ts`);
 const { arenaBoss } = await import(`${R}/src/levels/L8/actorState.ts`);
 const { l8FlamingoLanding } = await import(`${R}/src/levels/L8/data/bosses.ts`);
 const { navFor } = await import(`${R}/src/sim/steering/grids.ts`);
+const { physicalPathEntry } = await import(`${R}/tools/qa/accept/census.ts`);
 const seed = Number(process.argv[2] ?? 1), id = Number(process.argv[3]), at = Number(process.argv[4]);
 const campaign = startCampaign('L8', 1);
 campaign.settings.quality = 'low';
@@ -38,6 +39,11 @@ await runLevel('L8', 'complete', seed, Math.ceil(at / 60) + 2, 'auto', campaign,
       console.log('solids.find nearest clear', JSON.stringify(near));
       for (const o of world.entities.iterate()) { if (o.id === id || o.health?.current <= 0) continue; const d = Math.hypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z); if (d < 2) console.log('NEAR', o.id, o.kind ?? o.archetype, r(o.transform.x), r(o.transform.z), 'd', r(d), 'rad', o.combat?.radius ?? o.collider?.radius ?? '', 'passenger', o.passengerOf ?? '', 'hidden', !!o.hidden); }
       const sol = world.solids; console.log('SOLIDS API', Object.getOwnPropertyNames(Object.getPrototypeOf(sol)).join(','));
+      const g = inf.navigation.grid(e.transform);
+      console.log('ENTRY', JSON.stringify(physicalPathEntry(world, e, g)), 'gridClear', g.clear(e.transform.x, e.transform.z, rad), 'solidsClear', world.solids.clear(e.transform, rad, e.id, false, 0.02), 'ground', world.systems.districts?.groundHeight(e.transform.x, e.transform.z), 'perched', !!e.infected?.perched);
+      const from = g.nearestCell(e.transform.x, e.transform.z), to = g.nearestCell(p.transform.x, p.transform.z), path: number[] = [];
+      const ok = from >= 0 && to >= 0 && g.path(from, to, path, 60000);
+      console.log('GRIDPATH', ok, 'len', r(path.length * g.cellSize), 'direct', r(Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z)), 'reachFrom', from >= 0 ? g.reachableFrom(from)[to] : null);
       console.log('route', JSON.stringify(e.infected?.route ?? e.infected?.path ?? null)?.slice(0, 400));
     });
   },
