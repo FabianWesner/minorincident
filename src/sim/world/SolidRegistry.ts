@@ -65,14 +65,18 @@ export class SolidRegistry {
     return this.live[this.bodyRejections[id]];
   }
   /**
-   * True when the last commit rolled this body's step back against a body that never walks away and that no route grid
-   * knows: a solid large corpse, or a human lying down (bitten, turning). Other living neighbours are crowd contact;
-   * statics, hulls and barriers are projected along (pressing on a closed barrier is a wait, not a stall).
+   * True when the last commit rolled this body's step back against a solid large corpse: a body that never walks away and
+   * that no route grid knows. Living neighbours are crowd contact; statics, hulls and barriers are projected along
+   * (pressing on a closed barrier is a wait, not a stall).
    */
+  /** The body the last commit rolled this body's step back against (undefined when its step went through). */
+  rejectedBy(id: number): EntitySnapshot | undefined {
+    return this.rejected[id] ? this.live[this.bodyRejections[id]] : undefined;
+  }
   pinned(id: number): boolean {
     if (!this.rejected[id]) return false;
     const blocker = this.live[this.bodyRejections[id]];
-    return !!blocker && (blocker.health.current <= 0 || blocker.civilian?.state === 'down');
+    return !!blocker && blocker.health.current <= 0;
   }
   private readonly movedIds: boolean[] = [];
   private unreservedMoving = 0;
