@@ -6,6 +6,11 @@ import { actorRadius } from '../../sim/world/SolidRegistry';
 import { inRect, l8EncounterGates, l8Route } from './data/bosses';
 import { l8Of } from './access';
 import { dHypot } from '../../core/deterministicMath';
+/** From inside a pen the corgi's outside lookout must be a short walk: path length <= detourFactor x direct + detourSlackM. */
+export const l8CompanionLookout = { detourFactor: 2, detourSlackM: 8 } as const;
+export function lookoutWalkOk(pathM: number, directM: number): boolean {
+  return pathM <= l8CompanionLookout.detourFactor * directM + l8CompanionLookout.detourSlackM;
+}
 /** The last lookout per companion controller: reused for 30 ticks while the courier stays within 1.5 m. Restore-safe: an
  *  entry from before a checkpoint restore (another restore epoch) or from a later tick is never reused. */
 const lookoutCache = new WeakMap<object, { id: string; x: number; z: number; at: { x: number; z: number }; tick: number; epoch: number }>();
@@ -71,11 +76,20 @@ function arenaLookout(world: SimWorld, player: EntitySnapshot, dog: EntitySnapsh
     from = nav.nearestCell(dog.transform.x, dog.transform.z, actorRadius(dog)),
     path: number[] = [];
   candidates.sort((a, b) => dHypot(a.x - gate.x, a.z - gate.z) - dHypot(b.x - gate.x, b.z - gate.z));
-  const reachable = candidates.slice(0, 12).find(candidate => from >= 0 && nav.path(from, candidate.cell, path, 16000));
+  // A checkpoint restore snaps the corgi beside the courier inside the shut pen. The rim outside is then only reachable by
+  // a detour round the zoo: the corgi ran 100 m off and stayed lost there until boarding (g-l8-globals seed 1, elephant
+  // retries). Inside the pen its lookout must be a short walk; confined with her, it waits where it was put.
+  const inside = inRect(dog.transform, stage.zone);
+  const usable = (candidate: { x: number; z: number; cell: number }) =>
+    from >= 0 &&
+    nav.path(from, candidate.cell, path, 16000) &&
+    (!inside || lookoutWalkOk(path.length * nav.cellSize, dHypot(candidate.x - dog.transform.x, candidate.z - dog.transform.z)));
+  const reachable = candidates.slice(0, 12).find(usable);
   const dx = gate.x - (bounds.x0 + bounds.x1) / 2,
     dz = gate.z - (bounds.z0 + bounds.z1) / 2;
   const length = dHypot(dx, dz) || 1;
-  const at = reachable ?? { x: gate.x + (dx / length) * 2.8, z: gate.z + (dz / length) * 2.8 };
+  const at =
+    reachable ?? (inside ? { x: dog.transform.x, z: dog.transform.z } : { x: gate.x + (dx / length) * 2.8, z: gate.z + (dz / length) * 2.8 });
   lookoutCache.set(owner, {
     id: stage.id,
     x: player.transform.x,

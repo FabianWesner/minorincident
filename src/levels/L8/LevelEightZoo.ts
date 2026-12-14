@@ -161,6 +161,11 @@ export const perimeterGates = [
   { x: -116, z: 0, halfX: 0.4, halfZ: 2.7, spawn: { x: -126.8, z: 0 } },
   { x: 116, z: 80, halfX: 0.4, halfZ: 2.7, spawn: { x: 126.8, z: 80 } },
 ];
+/** The APC-approach retry point: only at the vehicle door (12 m) once every animal arena is cleared (phase 3). */
+export function escapeRouteCheckpointDue(arenas: readonly { phase: number }[], doorM: number): boolean {
+  return doorM < 12 && arenas.every(arena => arena.phase === 3);
+}
+
 /** The breached party's walked trail (FollowPlan formation; level8Rules.followers.trail records a point every 0.5 m):
  * Three columns 1.2 m apart, with a uniform 0.9 m row pitch from 2.3 m back.
  * Loose offsets on compressed rows put targets inside body contact at cage turns. */
@@ -558,7 +563,14 @@ export class LevelEightZoo {
       }
     }
     const player = w.entities.get(1)!;
-    if (!s.escapeCheckpoint && this.mission.state.steps.escape.status === 'active' && distance(player.transform, this.door()) < 12) {
+    // The APC stands in the elephant yard: while an animal fight is still open, a courier passing its door must keep the
+    // arena checkpoint, or a death there restores the elephant unwounded (retainOnRetry keys on arena checkpoints) and the
+    // retries never end (g-l8-globals seed 1: 12 deaths, tick budget).
+    if (
+      !s.escapeCheckpoint &&
+      this.mission.state.steps.escape.status === 'active' &&
+      escapeRouteCheckpointDue(s.arenas, distance(player.transform, this.door()))
+    ) {
       s.escapeCheckpoint = true;
       this.mission.checkpoint('escape-route');
     }
