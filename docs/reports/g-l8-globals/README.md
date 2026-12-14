@@ -223,7 +223,48 @@ as main's open flag.
 - Seeds 2-3 after the last pace change (context, not gating): seed 2 breached:21 (94.6 %), seed 3 breached:16 (94.0 %),
   breached:31 (91.3 %); completions 528.7 / 561.1 s; wait 5.2 / 6.5 %.
 
-### Browser QA needed (additions)
+### Round 3 (12-14 morning): follower 24, bundled threat + acceptance vs main (NOT merge-ready)
+
+Main moved to f187e028 (88 commits incl. sim speed round 2, corgi wide-gap steering) and is merged (8012f125).
+
+**Follower 24 traced** (passive route, `scratch` probe, seed 1): a zoo resident (`npc.cashier`) picked up at tick 5190 on the
+plaza-to-flamingo leg, rear slot 20, joined right at its slot and walked exactly in formation at the courier's 4.5 m/s. With
+the lane's trail-centre fallback the rest of the column stayed ~1 m behind its slots and walked the 4.8 m/s base, so the one
+follower in perfect formation read as 94 % of the group. Main: same 4.5 m/s, but the column median was 4.53. Experiments
+(remote/local, passive seed 1): catch-up ramp from 0.75 m instead of 2 m -> worse (19 and 24 flagged); **no centre fallback ->
+no passive flag, column within 97.5 %**. Commit a2de7885: L8 drops `centreFallback` (L8 back to main's trail behaviour; seam
+declaration and the lane's centre-fallback test reverted). The 1.18x front-row cap stays (its old comment overstated the
+cause: the passive courier walks 4.5 m/s, not 4.05; corrected).
+
+**Bundled remote runs** (lane 8012f125 and main f187e028, same commands: `qa:threat --levels L8`,
+`accept-sharded.ts --level L8 --slots 2`; outputs `test-results/l8g-r3/` and main's `test-results/l8g-main-r3/`):
+
+| Threat flag | main | lane |
+|---|---|---|
+| `KITING_LANDED_HITS_BELOW_2:0.00` | yes | yes |
+| `phase/breached:SLOW_FOLLOWER:7` (skilled) | yes | — |
+| `phase/breached:SLOW_FOLLOWER:16` (skilled, 94.4 %) | — | **yes** |
+| `phase/breached:SLOW_FOLLOWER:21` (skilled, 94.9 %) | — | **yes** |
+| passive `SLOW_FOLLOWER` (5/6/24) | — | — (cleared) |
+| `FOLLOWER_WAIT` / `UNREACHABLE` | — | — |
+
+Skilled completion: main 381.05 s, lane 534.48 s. The skilled per-follower pace row is a single-seed 95 % edge on both
+branches (main's own seeds 2/3 flag 21/26 and 21/26); each lane change reshuffles which IDs dip below.
+
+| Acceptance row (machine) | main | lane |
+|---|---|---|
+| G-13 | FAIL | FAIL |
+| **G-22** | NOT CHECKED | **FAIL**: reinforcement@29641 admitted 2 (target >= 3); the lane's longer route reaches a late reinforcement clock that main never reaches |
+| **L8-06** | PASS | **FAIL**: bounded-path reachable share seeds 1/2/3 = 100 / 75 / 83 % (target >= 90, 2 of 3) |
+| all other G-xx and L8-xx | NOT CHECKED | NOT CHECKED (identical) |
+
+Open (next round): (1) L8-06 reachability on seeds 2-3: which infected are unreachable (likely retry-restored arrivals or
+leg cohorts; `blockedEvidence` in the receipts); (2) G-22: the late `tunnel-reinforcement` clock admitting 2 under the
+population cap on the longer route; (3) skilled-route pace edge (16/21 vs main's 7).
+
+Fingerprints: L8 high/low re-recorded from 8012f125; every other case equals main's base.json.
+
+## Browser QA needed (additions)
 
 - L8 high, zoom 1.5: die once in the elephant yard (let the bull trample her), retry. The elephant must come back with its
   wounds, the corgi must stay in the yard near the courier (not run off west), and the objective must not jump to the APC.
