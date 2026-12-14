@@ -97,3 +97,42 @@ round (time box). Options for the follow-up (decision needed):
 Unchanged from round 2 (L4 line-break checkpoint, HIGH then LOW, zoom 1 and 1.5). Add: L7 corridor, stationary courier
 with downed group members beside her, check that the infected still reach and attack her.
 
+
+## Round 4: no route blocker beside a target (coordinator decision: option 1)
+Worktree recreated from the branch, main 791fca4b (unchanged since round 3) merged, slimmed.
+
+**Change** (src/sim/npc/lyingBlockers.ts): a lying human closes no route cells while he lies within 2 m of a target:
+the courier, or the current `targetId` of any living, visible infected. The target positions are gathered once per tick
+on first use, only while someone lies. A blocker placed earlier is removed when a target comes within 2 m and comes back
+when it leaves. Away from targets (the wire gaps) nothing changed.
+
+New test (tests/engine/lying-human-blocker.test.ts): a held human 1.3 m from the courier blocks nothing, blocks once she
+walks off, and is released again when an infected targets a bystander 1.5 m from him.
+
+**Results** (one remote bundle, receipts in /private/tmp/claude-501/s/703325048040/scratchpad/l4jam/r4/):
+- Focused (lying-human-blocker 3/3, l4-opening-flush, l4-collapse-stalls): green. l4-contact 11/11 green.
+- Fingerprints `--tiers high` vs base.json: 22/30 identical, no "full-state digest differs" line. L3, L5, L6, L8, L9,
+  L10 and all `empty` cases are identical in core and full digest. L1, L2, L4, L7 diverge at the same first ticks as
+  round 3 (5040, 4560, 4560/4440, 5640/6720). Recorded to
+  /private/tmp/claude-501/s/703325048040/scratchpad/l4jam/fingerprint-high-r4.json.
+- qa:threat L1, L2, L4, L7: **0 fail flags**; the L7 corridor reachability flag is gone.
+- accept-sharded L1, L2, L4, L7: unit failures none, 0 fresh FAILs, the same 16 fresh complete-row passes as round 3;
+  NO-GO for incomplete coverage only (164 NOT CHECKED rows: browser/timing clauses).
+
+**L4 jam A/B** (line-break fixture, 5 start delays x 40 s, courier takes no damage; same probes as round 2):
+
+| target (5 runs x 40 s) | stand PROD | stand r3 | stand r4 | move PROD | move r3 | move r4 |
+|---|---|---|---|---|---|---|
+| stalls >= 5 s within 1 m of a human (runs / body-s) | 35 / 360 | 1 / 5 | 1 / 5 | 19 / 233 | 15 / 152 | 15 / 152 |
+| back-and-forth windows (3 s) | 1258 | 834 | 834 | 1051 | 1020 | 1020 |
+| windups on her | 427 | 671 | 671 | 37 | 37 | 37 |
+| windups on soldiers | 125 | 68 | 68 | 218 | 202 | 202 |
+
+The r4 probe output is byte-identical to round 2's final ensemble. In this fixture no lying soldier ever lies within 2 m
+of a target (a counter probe: lying humans = blockers at every sample, max 7), and the round-3 cleanup timing does not
+reach it either, so r3 equals r4 here (r3 was not run separately: it differs from r4 only by the new rule, which never
+fires in this fixture). The gains over PROD stay as in round 2.
+
+## For the TEST phase (round 4)
+- Re-record L1, L2, L4, L7 from fingerprint-high-r4.json after review; the other six stay as in base.json.
+- Full suite: yes (Civilians/SolidRegistry). Architecture guards: yes.

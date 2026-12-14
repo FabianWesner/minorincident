@@ -1,7 +1,8 @@
 # g-l4-collapse-jam: the L4 collapse jam after "Fall back!" (QA batch226)
 
 Round 2 (lying-human route blockers, measurements, fingerprints): round2.md.
-Round 3 (L4 bot timeout after the main merge, full-state digest, open L7 reachability flag): round3.md.
+Round 3 (L4 bot timeout after the main merge, full-state digest, L7 reachability flag) and round 4 (no blocker
+beside a target; flag gone): round3.md.
 
 Result: **pre-existing, not a regression** from lane g-threat-l4. No fix is merged-ready: the obvious fix for the
 soldier gap moves the jam onto a second defect (downed soldiers who never rise). Both causes are below, with the evidence
