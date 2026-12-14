@@ -22,3 +22,9 @@ export function authoredSoles(root: Object3D): Vector3[][] | undefined {
     return [bounds.min.x, bounds.max.x].flatMap(x => [bounds.min.z, bounds.max.z].map(z => new Vector3(x, bounds.min.y, z)));
   });
 }
+/** An authored sole box that does not span its own ankle (the shared Alpha body's right foot reaches 0.3-1.05 m
+ * ahead of it) has no toe edge the heel-to-toe roll can pivot on: rolled about the generic toe, its far edge sank
+ * up to 40 cm and the sole clearance lifted the whole figure off its plants. Such soles plant flat, like the Mega's. */
+export function rollableSoles(soles: Vector3[][] | undefined): boolean {
+  return !soles?.some(points => points.every(p => p.x > 0) || points.every(p => p.x < 0));
+}

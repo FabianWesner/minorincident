@@ -6,7 +6,7 @@ import type { CharacterRig } from './rig';
 import { cadenceStride, gaitShape, strides } from './clips';
 import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
-import { authoredSoles } from './footSoles';
+import { authoredSoles, rollableSoles } from './footSoles';
 import { LimbIK } from './LimbIK';
 import type { CrowdPosePalette } from './CrowdPosePalette';
 import type { AnimalPose } from './AnimalMoves';
@@ -187,7 +187,6 @@ export class CrowdLocomotion {
     time: 0,
     near: false,
   };
-
   private readonly frame = new Group();
   private readonly nodes: Object3D[];
   private readonly parents: number[];
@@ -217,6 +216,7 @@ export class CrowdLocomotion {
   /** Rest ankle height in foot-local units (sole contact offset for probes). */
   readonly sole: number;
   private readonly solePoints?: Vector3[][];
+  private readonly soleRoll: { footRoll?: number }; // computed once with solePoints: soles with no toe edge plant flat
   private readonly pawSoles: { node: Object3D; points: Vector3[] }[];
   constructor(
     private readonly model: Object3D,
@@ -234,7 +234,7 @@ export class CrowdLocomotion {
     this.preserveAnimalJoints =
       model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true && !model.getObjectByName('root')?.userData.animalSoles;
     model.updateMatrixWorld(true);
-    this.solePoints = authoredSoles(model);
+    this.soleRoll = rollableSoles((this.solePoints = authoredSoles(model))) ? {} : { footRoll: 0 };
     const originals = clip.parts.map(name => model.getObjectByName(name)!);
     this.nodes = originals.map(node => {
       const copy = new Object3D();
@@ -905,7 +905,7 @@ export class CrowdLocomotion {
         footwork.weight,
         moving ? speed : 0,
         dt,
-        { ...style, stance: style?.stance ?? footwork.stance, knee: style?.knee ?? gait?.knee, maxSwing: style?.maxSwing ?? 0.4 },
+        { ...style, stance: style?.stance ?? footwork.stance, knee: style?.knee ?? gait?.knee, maxSwing: style?.maxSwing ?? 0.4, ...this.soleRoll },
         true,
         input.travel,
       );

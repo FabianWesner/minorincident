@@ -81,6 +81,8 @@ function forced(e: EntitySnapshot, tick: number, world: SimWorld): boolean {
     (e.infectionRise && tick < e.infectionRise.until) ||
     e.infected?.hidden ||
     e.infected?.perched ||
+    // A barricade vault places the body on its authored arc every tick.
+    e.infected?.vault ||
     (e.infected && e.infected.grabUntil > tick) ||
     (e.combat && e.combat.staggerUntil > tick) ||
     ['grabbed', 'down', 'rising', 'finished', 'infected'].includes(e.civilian?.state ?? '') ||
