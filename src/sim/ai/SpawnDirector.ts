@@ -230,8 +230,10 @@ export class SpawnDirector {
     for (let i = 0; i < this.queue.length; ) {
       const request = this.queue[i],
         weight = 1;
+      // admits() is a pure read and nothing below changes the population until a spawn: once it says no, every
+      // later request in this pass fails the same check (perf: no room scan per queued request at a full cap).
+      if (!population.admits(weight)) break;
       if (
-        !population.admits(weight) ||
         !(request.turning
           ? this.ai.infectedNav.clear(request.position.x, request.position.z, infectedDef(request.archetype).radius)
           : this.safe(request.archetype, request.position))

@@ -79,3 +79,55 @@ export class SearchRevisions {
     return true;
   }
 }
+
+/** The NavGrid A* workspace a frontier is parked from and rehydrated into: per-cell arrays plus the search lists. */
+export interface Frontier {
+  heap: number[];
+  cells: number[];
+  parent: Int32Array;
+  cost: Float64Array;
+  open: Uint8Array;
+  seen: Uint32Array;
+  /** Position of each searched cell in `cells`. */
+  index: Int32Array;
+  /** Positions below the rehydrated base whose parent/cost/state changed since. */
+  dirty: number[];
+}
+
+/** Copies the workspace frontier into `saved`. With `base` > 0, `saved` already holds the first `base` cells exactly as
+ * they were rehydrated: only the `dirty` positions are rewritten and the newer cells appended (perf; same arrays). */
+export function parkFrontier(saved: PathSearch, w: Frontier, base: number): void {
+  saved.heap.length = 0;
+  for (const value of w.heap) saved.heap.push(value);
+  if (!base) saved.cells.length = saved.parents.length = saved.costs.length = saved.states.length = 0;
+  else
+    for (const i of w.dirty) {
+      const cell = w.cells[i];
+      saved.parents[i] = w.parent[cell];
+      saved.costs[i] = w.cost[cell];
+      saved.states[i] = w.open[cell];
+    }
+  for (let i = base; i < w.cells.length; i++) {
+    const cell = w.cells[i];
+    saved.cells.push(cell);
+    saved.parents.push(w.parent[cell]);
+    saved.costs.push(w.cost[cell]);
+    saved.states.push(w.open[cell]);
+  }
+}
+
+/** Restores `saved` into the workspace under visit `stamp`. */
+export function rehydrateFrontier(saved: PathSearch, w: Frontier, stamp: number): void {
+  w.heap.length = 0;
+  for (const value of saved.heap) w.heap.push(value);
+  w.cells.length = w.dirty.length = 0;
+  for (let i = 0; i < saved.cells.length; i++) {
+    const cell = saved.cells[i];
+    w.cells.push(cell);
+    w.seen[cell] = stamp;
+    w.index[cell] = i;
+    w.parent[cell] = saved.parents[i];
+    w.cost[cell] = saved.costs[i];
+    w.open[cell] = saved.states[i];
+  }
+}

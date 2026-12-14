@@ -1,0 +1,391 @@
+{
+  "completed": 10,
+  "runs": 10,
+  "ticks": 196898,
+  "wallSeconds": 1252.8,
+  "realtime": 2.6,
+  "elapsedSeconds": 665.9,
+  "jobs": 2,
+  "summaries": [
+    {
+      "level": "L1",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "result",
+      "objective": null,
+      "ticks": 6918,
+      "simSeconds": 115.3,
+      "wallSeconds": 41.62,
+      "loadSeconds": 0.67,
+      "ticksPerSecond": 166,
+      "realtime": 2.8,
+      "deaths": 0,
+      "kills": 0,
+      "damage": 60,
+      "objectives": [
+        {
+          "id": "pickup",
+          "t": 15.5
+        },
+        {
+          "id": "deliver",
+          "t": 55.5
+        },
+        {
+          "id": "escape",
+          "t": 69.5
+        },
+        {
+          "id": "weapon",
+          "t": 85.6
+        },
+        {
+          "id": "firestation",
+          "t": 110.3
+        }
+      ]
+    },
+    {
+      "level": "L2",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "progression",
+      "objective": null,
+      "ticks": 8882,
+      "simSeconds": 148,
+      "wallSeconds": 72.32,
+      "loadSeconds": 2.25,
+      "ticksPerSecond": 123,
+      "realtime": 2,
+      "deaths": 0,
+      "kills": 0,
+      "damage": 60,
+      "objectives": [
+        {
+          "id": "axe",
+          "t": 23.1
+        },
+        {
+          "id": "calm",
+          "t": 23.2
+        },
+        {
+          "id": "board",
+          "t": 24.7
+        },
+        {
+          "id": "ride",
+          "t": 51.9
+        },
+        {
+          "id": "doors",
+          "t": 64.6
+        },
+        {
+          "id": "bridge",
+          "t": 148.1
+        }
+      ]
+    },
+    {
+      "level": "L3",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "progression",
+      "objective": null,
+      "ticks": 11536,
+      "simSeconds": 192.3,
+      "wallSeconds": 116.92,
+      "loadSeconds": 1.67,
+      "ticksPerSecond": 99,
+      "realtime": 1.6,
+      "deaths": 1,
+      "kills": 0,
+      "damage": 205,
+      "objectives": [
+        {
+          "id": "armory",
+          "t": 4.5
+        },
+        {
+          "id": "defend",
+          "t": 29.9
+        },
+        {
+          "id": "checkpoint",
+          "t": 192.3
+        }
+      ]
+    },
+    {
+      "level": "L4",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "progression",
+      "objective": null,
+      "ticks": 18726,
+      "simSeconds": 312.1,
+      "wallSeconds": 233.73,
+      "loadSeconds": 1.02,
+      "ticksPerSecond": 80,
+      "realtime": 1.3,
+      "deaths": 10,
+      "kills": 0,
+      "damage": 1229,
+      "objectives": [
+        {
+          "id": "ride",
+          "t": 30.5
+        },
+        {
+          "id": "quartermaster",
+          "t": 32.9
+        },
+        {
+          "id": "hold",
+          "t": 222.9
+        },
+        {
+          "id": "hide",
+          "t": 304
+        },
+        {
+          "id": "bar",
+          "t": 305.1
+        },
+        {
+          "id": "wait",
+          "t": 312.1
+        }
+      ]
+    },
+    {
+      "level": "L5",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "progression",
+      "objective": null,
+      "ticks": 14691,
+      "simSeconds": 244.9,
+      "wallSeconds": 76.78,
+      "loadSeconds": 1.19,
+      "ticksPerSecond": 191,
+      "realtime": 3.2,
+      "deaths": 0,
+      "kills": 0,
+      "damage": 50,
+      "objectives": [
+        {
+          "id": "emerge",
+          "t": 1
+        },
+        {
+          "id": "look",
+          "t": 182.9
+        },
+        {
+          "id": "metro",
+          "t": 244.9
+        }
+      ]
+    },
+    {
+      "level": "L6",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "result",
+      "objective": null,
+      "ticks": 11995,
+      "simSeconds": 199.9,
+      "wallSeconds": 35.55,
+      "loadSeconds": 0.32,
+      "ticksPerSecond": 337,
+      "realtime": 5.6,
+      "deaths": 0,
+      "kills": 0,
+      "damage": 40,
+      "objectives": [
+        {
+          "id": "shelter",
+          "t": 33.2
+        },
+        {
+          "id": "stop",
+          "t": 68.5
+        },
+        {
+          "id": "retreat",
+          "t": 191.1
+        },
+        {
+          "id": "exit",
+          "t": 199.4
+        }
+      ]
+    },
+    {
+      "level": "L7",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "result",
+      "objective": null,
+      "ticks": 8994,
+      "simSeconds": 149.9,
+      "wallSeconds": 142.28,
+      "loadSeconds": 1.19,
+      "ticksPerSecond": 63,
+      "realtime": 1.1,
+      "deaths": 1,
+      "kills": 383,
+      "damage": 320,
+      "objectives": [
+        {
+          "id": "rocket",
+          "t": 0.3
+        },
+        {
+          "id": "corridor",
+          "t": 113.9
+        },
+        {
+          "id": "departure",
+          "t": 144.9
+        }
+      ]
+    },
+    {
+      "level": "L8",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "progression",
+      "objective": null,
+      "ticks": 22863,
+      "simSeconds": 381.1,
+      "wallSeconds": 303.02,
+      "loadSeconds": 0.86,
+      "ticksPerSecond": 75,
+      "realtime": 1.3,
+      "deaths": 0,
+      "kills": 23,
+      "damage": 79,
+      "objectives": [
+        {
+          "id": "sanctuary",
+          "t": 20
+        },
+        {
+          "id": "escape",
+          "t": 373.1
+        },
+        {
+          "id": "depart",
+          "t": 381.1
+        }
+      ]
+    },
+    {
+      "level": "L9",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "result",
+      "objective": null,
+      "ticks": 10620,
+      "simSeconds": 177,
+      "wallSeconds": 90.16,
+      "loadSeconds": 2.11,
+      "ticksPerSecond": 118,
+      "realtime": 2,
+      "deaths": 0,
+      "kills": 0,
+      "damage": 45,
+      "objectives": [
+        {
+          "id": "approach",
+          "t": 162
+        },
+        {
+          "id": "reach-outskirts",
+          "t": 177
+        }
+      ]
+    },
+    {
+      "level": "L10",
+      "mode": "bot:complete",
+      "completed": true,
+      "phase": "progression",
+      "objective": null,
+      "ticks": 81673,
+      "simSeconds": 1361.2,
+      "wallSeconds": 140.38,
+      "loadSeconds": 2.6,
+      "ticksPerSecond": 582,
+      "realtime": 9.7,
+      "deaths": 1,
+      "kills": 10,
+      "damage": 575,
+      "objectives": [
+        {
+          "id": "crash",
+          "t": 24
+        },
+        {
+          "id": "farmstead",
+          "t": 318
+        },
+        {
+          "id": "restricted-zone",
+          "t": 473.8
+        },
+        {
+          "id": "research-hangar",
+          "t": 531.5
+        },
+        {
+          "id": "research",
+          "t": 568.5
+        },
+        {
+          "id": "cure",
+          "t": 569.4
+        },
+        {
+          "id": "research-exit",
+          "t": 595
+        },
+        {
+          "id": "delivery-corridor",
+          "t": 622.4
+        },
+        {
+          "id": "dispersal-complex",
+          "t": 807
+        },
+        {
+          "id": "install",
+          "t": 897.7
+        },
+        {
+          "id": "hold",
+          "t": 960.1
+        },
+        {
+          "id": "mega",
+          "t": 1192
+        },
+        {
+          "id": "release",
+          "t": 1195.2
+        },
+        {
+          "id": "epilogue",
+          "t": 1260.2
+        },
+        {
+          "id": "credits",
+          "t": 1361.2
+        }
+      ]
+    }
+  ]
+}

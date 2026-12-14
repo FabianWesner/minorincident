@@ -1,6 +1,6 @@
 import { allyOnScreen } from '../../sim/outbreak/AllyTactics';
 import { Rng } from '../../core/Rng';
-import { l4, l4FuelCrater, l4Edges, l4Emergence, l4Glass } from './data';
+import { l4, l4FireSpots, l4FuelCrater, l4Edges, l4Emergence, l4Glass } from './data';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { L4State } from './state';
@@ -369,16 +369,9 @@ export class L4Spectacle {
   }
   /** Fires on the plaza edge buildings and the streets: E27 fire hazards (flame cards, light, smoke column), they burn all level and kill infected. */
   fires(): void {
-    const s = this.s(),
-      spots: Point[] = [
-        { x: 7, z: -24 },
-        { x: -6, z: 31 },
-        { x: 17, z: 20 },
-        { x: -18, z: -30 },
-        { x: 30, z: -36 },
-        { x: 8, z: 42 },
-      ];
-    for (const p of spots.slice(0, l4.collapse.fires)) {
+    const s = this.s();
+    for (const [x, z] of l4FireSpots.slice(0, l4.collapse.fires)) {
+      const p = { x, z };
       this.world.systems.hazards?.spawn('fire', p, { radius: 1.3, duration: 3600 });
       s.fires++;
     }
