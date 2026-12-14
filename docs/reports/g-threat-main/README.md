@@ -138,3 +138,143 @@ diff is saved at /private/tmp/claude-501/s/703325048040/scratchpad/gtm/l4-attemp
   arrivals (east gate, x ≈ -122..-126, z ≈ 13..17) still emerge off screen and that no body pops in at the gate when a
   neighbouring source is used.
 - No browser QA for L7 (audit-only change).
+
+## Round 2
+
+Orchestrator decisions after round 1: the L7 audit change (5997fbe3) and L3-02 (a491ac5b) stay. Round 2 fixes the L3-06
+regression that a491ac5b exposed, and the L4 war-0 ordering bug.
+
+### 1. L3-06 squad regroup: kerb lamps in the alley mouths (commits da3a17a9, 4bcd8844)
+
+**Cause.** I traced every out-of-band calm run on seeds 1–3, tick by tick. On main seed 1 and on lane seeds 1–2, the
+large miss is the same moment. The courier walks north out of Commerce Street into the x = -90 mid-block alley. The
+squad rests on the north sidewalk west of the alley mouth. A kerb lamp at (-93, 3) and the protruding corner frontage
+(x -93.5..-92, z ≥ 4.5) leave one 0.5 m nav cell (z ≈ 4.0) between them. All four officers queue through that gap single
+file, then round the alley corner where no slot is visible (goal = courier, stop 3 m). The rear officers (9 and 12) stand
+6–7 m back for 75–87 ticks (budget per seed ≈ 27–33 ticks). This is a placement defect, not follower pace: the generator
+skips lamps near the cross streets but not near the three alleys. Officer 12 was the last in the queue because he is
+slot 3.
+
+**Fix (level design, generator).** `layouts/D-CORRIDOR/layout.py`: a kerb lamp within 4.5 m of an alley line that faces
+the alley moves along the kerb to the nearest spot 6.5–10.5 m from the alley that keeps 2 m off every refuge door. The
+lamp is moved, not dropped, so placement ids and light groups are unchanged. Six lamps move: (-93 → -96.5, -24),
+(-93 → -98.5, 3), (-13 → -8.5, -24 and 3), (83 → 78.5, -24), (83 → 74.5, 3). The rebuilt `D-CORRIDOR.layout.json`
+differs only in those six placements. `base.glb` differs only in their instance nodes (`glbDifference`). Shared
+follower code is unchanged, so other levels are untouched: D-CORRIDOR is used only by L3.
+
+**Numbers** (`runL3` complete, mortal, maxSeconds 600, the L3-06 rule: ≥ 95 % in 3–6 m, no run > 120 ticks):
+
+| seed | main f187e028 | lane round 1 (a491ac5b) | round 2 |
+|---|---|---|---|
+| 1 | FAIL (9 92.3 %, 11 88.4 %, 12 81.5 %) | FAIL (10 94.6 %, 12 84.3 %) | **PASS** (11 95.6 %, worst run 26 ticks; others 100 %) |
+| 2 | PASS | FAIL (12 88.7 %) | **PASS** (11 96.4 %, worst run 24 ticks; others 100 %) |
+| 3 | PASS | PASS | **PASS** (100 %, 47 samples) |
+| vote | 2/3 | 1/3 | **3/3** (local probe; remote acceptance below) |
+
+**Remaining margin.** Seeds 1–2 now pass with a thin margin. The remaining miss is officer 11 (outer slot, lane +1.8 m)
+bumping the next kerb lamp west of the alley while the courier walks near the north kerb. The same effect happens at the
+(-109, 3) lamp on main seed 1 (11, 47 ticks). Ordinary sidewalk furniture inside the outer slot lane is a general
+follower trait (shared slot lanes, used by L7 too). I did not change it.
+
+### 2. L4 war-0 first windup: the opening flush runs its authored branches (commits 500815f2, 69d2d083)
+
+**Cause.** `waves()` increments `s.wave` when it announces a wave. `flushGroups` runs after it in the same tick, so the
+war-0 cohort flushes while `s.wave === 1`, and every `s.wave === 0` branch was dead. Because of that, the war-0 cohort
+used the edge-cursor mouths (far street mouths) instead of each edge's nearest legal mouth. The spearhead grace then went
+to walkers from the far south-west mouth (-40, -35), 39 m out, behind the solid perimeter until breach-west opened. The
+fastest one wound up at 20.12 s.
+
+**Who kills the fast arrivals (traced, main code).** The ungraced war-0 bodies that reach her from the north and east
+doors (origins 9, 13, 37, 38) are shot by the soldiers' pistols from about 4 s on, at 2–7 m from the courier
+(`combat.hit` from soldiers 78–96). The graced bodies are only engaged at contact, as designed. Soldiers were not changed.
+
+**Fix.** `const opening = s.wave === 1` (the flush window of the announced war-0 cohort):
+- The opening sorts each edge's eligible mouths by distance to the courier (authored intent: "selecting their nearest
+  legal approach so opening cohorts reach the courier inside the 20-second contact window"). The west edge now uses the
+  west door (-42.3, 10.2), 21.6 m out, instead of its street mouth (31 m).
+- The first three courier-bound opening bodies keep the spearhead grace. They now come from the west door.
+- The scripted 'inside' leg those branches set is removed. Every flushGroups mouth lies outside the wire, so a scripted
+  straight walk at her froze the groups at their mouths (round-1 attempt 1: 31.15 s). The ordinary press walks them in.
+- "Every opening group targets the courier" is **not** revived. The audit showed why (trade-off below). Groups keep the
+  authored courier/soldier alternation. No alarm runner is counted as war-0, and counts, mouths, caps and soldier
+  stats are unchanged.
+
+| variant (L4, seed 1, passive low unless noted) | war-0 first windup | L4-07 first attack | kiting probe (retreat, 20 s) | breach-west first |
+|---|---|---|---|---|
+| main f187e028 | 20.12 s (flag) | 8.15 s | 2 attack starts, 1 landed hit (3.06/min PASS) | 5.18 s |
+| v1: dead branches revived, all opening groups at the courier | 7.57 s | 7.33 s | **0 attacks, 0 hits (2 flags)** | 5.08 s |
+| v2: v1 + grace on each group's lead | 8.18 s | — | 0 attacks | — |
+| **v3 (committed): nearest mouths + grace, authored alternation** | **10.53 s** | **7.73 s** | **2 attack starts, 1 landed hit (3.00/min PASS)** | 7.05 s |
+
+The v1 full remote audit (test-results/gtm2/threat-L4-v1): every L4 row PASS (L4-07 536/min, reach 100 %, first attack
+7.33 s; breach-west 5.08 s, breach-south 7.25 s, breach-north 10.57 s; war-0 7.57 s), but two new flags:
+`KITING_BELOW_ATTACKS_PER_MINUTE_2` and `KITING_LANDED_HITS_BELOW_2`. With every opening group courier-bound, the
+≥ 3-horde trigger fires 1.4 s earlier, with the whole front on one side. The retreating courier's army MG then kills all
+graced runners at 10–13 m (traced kills by `weapon.army-mg`). v3 keeps the kiting sample at main's level.
+
+New test: `tests/engine/l4-opening-flush.test.ts`. It fails on main (the west edge uses origin 0) and passes on the lane.
+
+### 3. L4 bot: escape route join inside the camp (commit bb86a333, QA tool only)
+
+The bundle's `tests/engine/l4-contact.test.ts` "outside-wire routing" test (god-mode complete run, 520 s limit) timed
+out on the lane. Trace: the courier holds the line at (-15.6, -15.3) instead of main's (-14.7, -14.7). At the break,
+`joinLeg` picks the route segment nearest to her, which is the Lakeshore loop's return leg along z = -37.4, beyond the
+north wire. She then walks at the wire beside a dead Alpha and two soldiers, swinging at an endless god-mode stream, and
+never moves again (stuck in `hide` until the limit). This is a bot defect that the shifted opening exposed: inside the
+camp the route now starts at its first leg (the escape gap). Outside, the nearest-leg join is unchanged. God-mode
+complete seed 1 on the lane: 309.1 s, was a timeout. On main code: 302.8 s (was 301.4 s), so the bot change alone also
+changes the L4 complete input.
+
+### Verification (remote bundle, Hetzner; test-results/gtm2 in the lane worktree)
+
+- `qa:threat --levels L3`: 0 flags. L3 army line over seeds 1–3: 4 / 4 / 3 officers.
+- `qa:threat --levels L7`: 0 flags (L7 follower pace seeds 1–3: 0 flags).
+- `qa:threat --levels L4` (v3, before bb86a333): **0 flags** (main: 1). war-0 10.53 s; L4-07 first attack 7.73 s
+  (main 8.15 s); breach-west 7.05 s; breach-south 6.10 s; breach-north 10.70 s (main 10.32 s); kiting 2 starts /
+  1 landed hit, PASS; hold: first breach 50.7 s with 42 alive, plaza minimum 34 after 45 s, ≥ 3 directions.
+- `accept-sharded --level L3,L4`: unit failures none, **0 fresh FAILs**. L3-06 "calm squad following distance by
+  member": **3/3 seeds PASS** (seed 1: 11 at 563/589, worst run 26; seed 2: 11 at 648/672, worst run 24; seed 3: 100 %).
+  L3-06 squad at army arrival, mean over high seeds 1–10: 3.5 (≥ 2). The row stays NOT CHECKED only for its open
+  real-input trajectory clause.
+- Fingerprints `--tiers high`: L1, L2, L5–L10: **24/24 identical** with base.json. L3 diverges in all three inputs (the
+  layout change; `empty` from tick 1). L4 complete/retry diverge from tick 2040 (war-0 flush). L4 empty is identical.
+  L3/L4 recorded to test-results/gtm2/fp-L3L4.json (before bb86a333; re-record on merge).
+- Vitest (remote): l4-opening-flush, infected-doorways, war-waves (nightly, high and low) PASS. l4-contact: 1 FAIL
+  (outside-wire routing timeout). bb86a333 fixes that timeout (follow-up run below).
+
+**Follow-up run after bb86a333** (test-results/gtm2b): `qa:threat --levels L4` **0 flags**, with the same numbers as
+above (war-0 10.53 s, L4-07 7.73 s, kiting 2/1 PASS). L3/L4 fingerprints were recorded to test-results/gtm2b/fp-L3L4.json.
+`l4-contact` "outside-wire routing": the run now **completes**, but the test's second assertion **fails**. Two
+army-approach infected stall outside the north wire with a live route, which the test forbids:
+- #293 (firefighter) at (-17.63, -17.50), ticks 14292–14593. State `attracted`, scripted goal (-4.8, -34.5), path of
+  68 nodes. Soldiers 78 and 89 stand 0.7 m from it outside the wire, and it does not attack them.
+- #201 (crawler, revived) at (-13.75, -17.52), ticks 14814–15115. State `idle`, scripted goal about (4.5, -1.9),
+  path 0, nothing within 1.3 m, nav and solids clear.
+
+Both follow `armyApproach` collapse orders (src/levels/L4/war/retreat.ts and approachOrders), which this lane did not
+touch. The god-mode timeline differs from main's, so main's run never produced this. I see it as a latent collapse-
+routing defect that the shifted run exposed. It is **not root-caused** (time box reached). Repro: the probe
+/private/tmp/claude-501/s/703325048040/scratchpad/gtm/r2probes/gtm-probes/l4stuck.ts, copied into the worktree root's
+gtm-probes/ (seed 1, god, maxSeconds 520).
+
+### For the TEST phase
+
+- Re-record fingerprints for **L3** (layout) and **L4** (war-0 flush + bot join), plus both nightly determinism traces.
+  Everything else stays identical.
+- Acceptance: L3 and L4. Expected: no fresh FAIL. L3-06 calm-follow 3/3 with a thin margin (officer 11 at 95.6–96.4 %).
+- qa:threat L3/L4/L7: 0 flags expected. Re-run L4 after bb86a333, because the bot change moves the skilled route.
+- Full suite: tests/engine/l4-contact.test.ts (batch; currently 1 FAIL, see above), tests/qa/invariants/war-waves.test.ts (nightly),
+  tests/engine/determinism.test.ts.
+- `npm run layouts:check D-CORRIDOR`: the outputs were rebuilt by the generator (6 lamp placements changed).
+
+## Browser QA needed (round 2)
+
+- L3, high then low, zoom 1 and 1.5: the six moved kerb lamps. Commerce north at x = -98.5 and -8.5 (z = 3),
+  x = 74.5 (z = 3); Grove Boulevard north at x = -96.5, -8.5 and 78.5 (z = -24). Check that no lamp stands in a doorway,
+  intersects a shop front or floats, and that the alley mouths at x = -90, -15 and 85 now look intentionally clear.
+  Also check that the night light pools still read along both streets.
+- L3: the squad following the courier through the x = -90 alley from Commerce Street north (about 45 s after the
+  fallback). All four officers should stay within about 6 m, with no single-file queue at the corner.
+- L4, high, zoom 1: the war turn (+0 to +12 s). The opening comes from the nearest mouths: the west door group
+  (-42, 10) reaches the courier at about 8–11 s; the other groups take on soldiers. Check that no body pops in visibly at
+  the west door (it must be off screen or occluded), and that nothing freezes at a mouth.
