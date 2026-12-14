@@ -72,7 +72,7 @@ export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8Boss
     }
   }
   if (arena.id === 'elephant' && !routeOpen) return;
-  const ctx = { def, routeOpen, inZone, deep, entryGate, followersInside, doorway };
+  const ctx = { def, routeOpen, inZone, deep, entryGate, followersInside };
   const roster = arenaCast(arenas, arena, w, player, ctx);
   if (!roster) return;
   const { healthy, live } = roster;
@@ -93,7 +93,6 @@ export function arenaCast(
     deep: boolean;
     entryGate: { x: number; z: number; halfX: number; halfZ: number } | undefined;
     followersInside: boolean;
-    doorway: (e: EntitySnapshot) => boolean;
   },
 ) {
   const { def, routeOpen, inZone, deep, entryGate, followersInside } = ctx;
@@ -244,12 +243,11 @@ export function arenaFight(
     deep: boolean;
     entryGate: { x: number; z: number; halfX: number; halfZ: number } | undefined;
     followersInside: boolean;
-    doorway: (e: EntitySnapshot) => boolean;
   },
   healthy: (EntitySnapshot | undefined)[],
   live: EntitySnapshot[],
 ): void {
-  const { def, entryGate, doorway } = ctx;
+  const { def, entryGate } = ctx;
   const stage = l8Route.find(r => r.id === arena.id)!;
   // Any authored animals that have not yet turned still belong to the
   // fixed encounter; make them hostile rather than opening around them.
@@ -274,13 +272,17 @@ export function arenaFight(
         x1: stage.zone.x1 + 1.5,
         z1: stage.zone.z1 + 1.5,
       });
-      if (!((across && dist(e.transform, entryGate) <= 14) || beyondFence) || doorway(e) || e.infected!.specialAttack) {
+      // g-l8-zebra-gate (pre-deploy QA: zebras #48/#49 stood ~40 s at (45.3, 30.1) outside the shut west gate, pressed into
+      // the escort group): the armed entry gate is shut, so a body in its doorway on the far side is shut out like any other
+      // stray (the doorway used to exempt it). A move in progress only pauses the 2 s count: the stall charge restarted a
+      // stampede into the gate every 1.5 s, and resetting the count on each one meant the 2 s were never reached.
+      if (!((across && dist(e.transform, entryGate) <= 14) || beyondFence)) {
         arenas.runtime.strays.delete(e.id);
         continue;
       }
       const since = arenas.runtime.strays.get(e.id) ?? w.tick;
       arenas.runtime.strays.set(e.id, since);
-      if (w.tick - since < 120) continue;
+      if (w.tick - since < 120 || e.infected!.specialAttack) continue;
       const dx = def.centre.x - entryGate.x,
         dz = def.centre.z - entryGate.z,
         d = dHypot(dx, dz) || 1;
