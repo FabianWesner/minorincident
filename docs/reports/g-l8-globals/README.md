@@ -264,7 +264,101 @@ population cap on the longer route; (3) skilled-route pace edge (16/21 vs main's
 
 Fingerprints: L8 high/low re-recorded from 8012f125; every other case equals main's base.json.
 
+### Round 4 (12-14): L8-06 reachability, G-22 cohort count, pace edge
+
+Probe scripts (replay the acceptance low/complete run with the observer; run from the tree root with
+`node --import tsx/esm`): `tools/qa/acceptance/levels/L8/probes/` — `seed.mts <seed>` (completion, deaths, bounded reach,
+cohorts, breached pace rows, wait share), `reach.mts` / `stuck.mts` (one body over a tick window / at one tick: boss state,
+nav grid, neighbours, physical path entry, grid path vs direct), `cap.mts` (arrival batches with the population state),
+`grid.mts` (nav dump); plus the orchestrator's `skilled/dog/who/wound/p24.mts`, copied so remote runs find them.
+
+**1. L8-06 (bounded-path reach >= 90 %, 2 of 3 seeds).** The share is the *minimum over every sample* with an infected
+within 30 m, so one blocked body in one sample fails a seed. Round-3 misses, traced:
+- seed 3, tick 5161 (83 %): flamingo 53 dived at the courier in the pond gate, where her group waits, and stood wedged
+  between civilians 5/6, the corgi and bird 57 for 4.5 s (its walk home could not move; the 5 s fly-home cap was the only
+  way out). **Fix** `0d98af92`: a bird whose walk home gains < 0.25 m in 0.5 s flies home at once (existing eased flight,
+  `motionProgress` tracker). Replay: it leaves at tick ~4920 instead of standing until 5190.
+- seed 2, tick 24121 (75 %): runner 158 of the east (region 4) cohort. The post-seal climb-in point (`sealedEntry`) only
+  needs a walk <= 2x its distance; the chosen point lay in the fenced cell west of the service lane (x 83-92, open only to
+  the north). She walked on up the lane and the runner trailed a 44.5 m path for 12.7 m direct (3.5x). Same identity
+  (158@79) in round 3 and round 4 replays, so systematic. **Fix** `f03ad229`: a point with a near-direct walk (<= 1.5x)
+  wins; the 2x point stays the fallback, so a cohort still comes wherever one did before (PO UAT 4 unchanged).
+- Other single-sample misses seen in replays (not changed, same code as main): a monkey perched on the primate roof
+  (debris thrower; a perched body has no path entry, `isSealedInL8Enclosure` needs an open start cell); an alerted
+  monkey prowling inside its pen while she stands at its gate (path 3.3x for a few seconds); a lion in flank recovery
+  next to a shoved prop (nav cell inflated, 2 m from her, it had just hit her). Main samples these less because its bot
+  never dies (no retries) and finishes ~2.5 min sooner (51-57 bounded samples vs 84-151).
+
+**2. G-22 tunnel-reinforcement@29641 = 2 (target >= 3).** Not the population cap (living 7 of 200). Cause: a
+**measurement miscount after a retry**. The elephant trumpet (`arenaCarriers(1, 3)`) admitted 3 both at 27752 and 29641.
+The death at 27224 restored the `arena-elephant` checkpoint (24570), rolling the zoo's arrival log back by the 4 rows
+admitted at 24594; the L8 wave hook's cursor (`arrivals.slice(cursor)`) stayed 4 ahead, so the 27752 cohort was not seen
+and the 29641 cohort counted 2 of 3. **Fix** `edb279cc` (tools only): the hook resumes at the restored end
+(`min(cursor, arrivals.length)`), ledger key `tick:id`; unit test `tests/levels/L8/wave-cursor.test.ts` (old hook: [0, 2],
+new: [3, 3]). L4 (`emergedIds`) and L6 (`spawnLog`) hooks use the same cursor pattern; L4's war state survives retries,
+L6 was not checked.
+
+**Seeds 1-3 after both fixes** (native `seed.mts`, remote, tree f03ad229; reinforcement cohorts all >= 3 on every seed,
+including the post-retry ones):
+
+| Seed | Completion | Deaths | L8-06 min reach | Worst sample |
+|---|---|---|---|---|
+| 1 | 521.2 s | 3 | 50 % | tick 11041: monkey 61 perched on the primate roof + monkey 65 prowling in its pen, she at its gate |
+| 2 | 761.7 s | 3 | 80 % | tick 5041: ordinary infected 69 south of the pond's south fence, 28 m from her inside the pond (flamingo fight); no short grid path (likely an arena carrier walking round to the group; not traced further) |
+| 3 | 599.3 s | 5 | 50 % | tick 12361: lion 58 in flank recovery beside a shoved prop, 2 m from her, after hitting her |
+| main 1/2/3 | 381 / 405 / 383 s | 0 / 1 / 1 | 100 / 100 / 100 % | (51-57 samples) |
+
+L8-06 therefore stays FAIL. The two misses I could attribute to a lane defect are fixed; what is left is single samples
+inside the lane's harder animal fights (PO UAT monkey/lion behaviour, more deaths and retries, ~2-6 min more route).
+Main's monkey-roof and reach logic is identical, so these are sampling exposure, not new rules. Candidate next steps (each
+a design decision, not done here): count a perched roof harasser by its authored drop point (as the probe already does
+for a monkey on its way down); give arena leaps the flamingo's nav-clear landing check; or decide whether L8-06's
+"minimum over every sample" should apply to animal-boss bodies inside an engaged arena (target change: orchestrator/PO).
+
+**3. Skilled-route pace edge (G-13, seeds 1-3, breached phase, followers below 95 % of the group median).**
+
+| Run | Seed 1 | Seed 2 | Seed 3 | Fail 2 of 3 |
+|---|---|---|---|---|
+| main f187e028 (acceptance receipt) | 7 = 95.0 % (edge) | 26 = 94.8, 21 = 95.0 | 26 = 90.0, 21 = 93.2 | 21, 26 |
+| lane round 3 (8012f125) | 16 = 94.4, 21 = 94.9 | invalid (group median 0; corgi stood far at boarding for 6871 ticks, wait bound 44.9 %) | 21 = 75.9, 41 = 86.9, 16 = 89.8, 31 = 91.0, 29 = 94.5 | 16, 21 |
+| lane round 4 (f03ad229, probe) | 4 = 94.1, 7 = 93.9, 8 = 93.9 | 26 = 90.4 | 7 = 94.7 | 7 |
+
+Every run, main included, has 1-3 followers within 90-95 % per seed, and the IDs reshuffle with any change; the 2-of-3
+vote fails on two IDs for main and on one ID for round 4. Round 3's seed-2 corgi boarding stall and seed-3 21 = 75.9 %
+did not reproduce in round 4 (no code aimed at them; trajectory change).
+
+**Bundled verification (remote, one job, tree 5db462ee, `test-results/l8g-r4b/`, run 2519 s):** tsc clean;
+`tests/levels/L8` + `tests/engine/l8-uat-1212.test.ts` 14/14; eslint clean on changed files (local).
+
+| Check | main f187e028 | lane round 3 | lane round 4 |
+|---|---|---|---|
+| L8-06 reach seeds 1/2/3 | 100 / 100 / 100 PASS | 100 / 75 / 83 FAIL | 50 / 80 / 50 FAIL |
+| G-22 (L8) | NOT CHECKED | FAIL (@29641 = 2) | NOT CHECKED (no failing cohort; all reinforcements 3-6) |
+| G-13 pace vote (2 of 3) | FAIL: 21, 26 | FAIL: 16, 21 | FAIL: 7 |
+| G-13 wait bound seeds 1/2/3 | 2.5 / 2.3 / 2.4 % | 1.7 / 44.9 / 6.4 % | 5.9 / 3.3 / 4.9 % (all <= 10) |
+| Skilled completion seeds 1/2/3 | 381 / 405 / 383 s | 534 / 662 / 536 s | 521 / 762 / 599 s |
+| qa:threat skilled flags | SLOW_FOLLOWER 2, 7; breach WAVE_NO_ATTACK | SLOW 2, 16, 21; breach WAVE_NO_ATTACK | SLOW 4, 7, 8; breach WAVE_NO_ATTACK |
+| qa:threat passive flags | KITING 0.00, SLOW 7 | KITING, SLOW 16/21 | KITING 0.00, SLOW 4, 7, 8 |
+
+Fingerprints: non-L8 `--tiers high` vs `base.json`: **27/27 identical**. L8 high/low re-recorded from 5db462ee (complete
+and retry changed, outcomes unchanged `tick-budget`; empty unchanged); every non-L8 case equals main's base.json.
+
+**Merge readiness: not yet.** G-22 and the G-13 pace vote are no worse than main; L8-06 is worse (main passes all three
+seeds). The remaining L8-06 misses are listed above with their causes; none is a stuck body, each is one sample.
+
+### For the TEST phase (round 4)
+- Full suite: y. Architecture: y (no new seams; L8 data/code and L8 QA hook only). Nightly: renew the L8 entry of
+  `tests/nightly/sim-determinism.baseline.json` if it carries L8 (sim change in L8).
+- Fingerprints: L8 only (re-recorded); others proven identical.
+- Acceptance: L8 (expect L8-06 FAIL as above, G-22 no FAIL, G-13 FAIL on follower 7 only).
+- Observer hash changes (tools/qa/acceptance/levels/L8/waves.ts).
+
 ## Browser QA needed (additions)
+
+- L8 high, zoom 1.5, pond fight: a flamingo that dives into the group at the pond gate should lift off and fly home within
+  about half a second instead of standing in the crowd.
+- L8, east service lane (x 94-98, z -30..60) after the gorilla: the post-seal runners should come at her up the lane,
+  not trail behind the fence of the cell west of it (x 83-92).
 
 - L8 high, zoom 1.5: die once in the elephant yard (let the bull trample her), retry. The elephant must come back with its
   wounds, the corgi must stay in the yard near the courier (not run off west), and the objective must not jump to the APC.
