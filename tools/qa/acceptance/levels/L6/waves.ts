@@ -1,5 +1,5 @@
 import { l6 } from '../../../../../src/levels/L6/data';
-import type { LevelWaveHook, WaveHookContext } from '../../../threat/waveHooks';
+import { resumeCursor, type LevelWaveHook, type WaveHookContext } from '../../../threat/waveHooks';
 import type { WaveReceipt } from '../../../threat/waves';
 import assert from 'node:assert/strict';
 
@@ -31,9 +31,10 @@ export const l6WaveHooks: LevelWaveHook = {
     });
   },
   afterTick({ world, wave: ensureWave, findWave, add, cursors }: WaveHookContext): void {
-    cursors.l6 ??= 0;
     const subway = world.systems.missions!.state.l6;
     if (!subway) return;
+    // A retry restores the checkpoint's spawn log (L6 restores its world on a death).
+    resumeCursor(cursors, 'l6', subway.spawnLog.length);
     for (const entry of subway.entries ?? [])
       if (entry.warnedAt && entry.remaining > 0)
         ensureWave(`entry-${entry.door}@${entry.warnedAt}`, entry.warnedAt, 'L6 maintenance entry.warnedAt', entry.remaining);

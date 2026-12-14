@@ -23,6 +23,13 @@ export interface WaveHookContext {
   cursors: Record<string, number>;
   edgeQueues: Map<number, { wave: Wave; remaining: number }[]>;
 }
+/** Read position in a level's append-only admission log (L4 `emergedIds`, L6 `spawnLog`, L8 `arrivals`), resumed after a
+ * retry. A checkpoint retry restores the log to its checkpoint copy, dropping the rows admitted after it; a cursor left past
+ * the restored end skips that many rows of every later cohort (g-l8-globals round 4, L8 G-22: a cohort of 3 counted 2).
+ * Returns the index to read from and stores it under `key`. */
+export function resumeCursor(cursors: Record<string, number>, key: string, logLength: number): number {
+  return (cursors[key] = Math.min(cursors[key] ?? 0, logLength));
+}
 export interface LevelWaveHook {
   bind?(context: WaveHookContext): void;
   beforeTick?(context: WaveHookContext): void;

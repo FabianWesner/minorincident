@@ -2,7 +2,7 @@ import { breachLeg } from '../../../../../src/levels/L4/actorState';
 import { l4BreachApproaches, l4Emergence } from '../../../../../src/levels/L4/data';
 import { l4BreachSite } from '../../../../../src/levels/L4/perimeter';
 import type { L4State } from '../../../../../src/levels/L4/state';
-import type { WaveHookContext } from '../../../threat/waveHooks';
+import { resumeCursor, type WaveHookContext } from '../../../threat/waveHooks';
 
 /** L4 wave admission hooks: route cohorts follow the authored breach and emergence queues. */
 export function observeWaves(
@@ -10,7 +10,8 @@ export function observeWaves(
   war: L4State,
   tick: number,
 ): void {
-  cursors.l4 ??= 0;
+  // A retry before the war restores the checkpoint's emergence log (war and collapse keep the live world on a death).
+  resumeCursor(cursors, 'l4', war.emergedIds.length);
   for (const side of ['west', 'north', 'south'] as const) {
     const breach = war.breaches?.[side];
     if (!breach?.openAt) continue;
