@@ -332,7 +332,9 @@ export class LevelThreeCollapse {
           coverEntry = false;
         }
         if (!pts.length) continue;
-        const id = this.emerge(pts[0], undefined, true, q.dir === 'station', true, false, coverEntry, true);
+        // Nearest usable source first, then its neighbours: emerge() re-checks the crowd at the wall-snapped point (L3-02).
+        let id = 0;
+        for (const pt of pts) if ((id = this.emerge(pt, undefined, true, q.dir === 'station', true, false, coverEntry, true))) break;
         if (!id) {
           if (!ai.population.admits(1, 'reserved')) break;
           continue;

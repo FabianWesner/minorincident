@@ -363,7 +363,17 @@ for r in g.road_list:
         for side in (-1, 1):
             p = x + (7 if side > 0 else 0)
             if any(abs(p - c) < 6.5 for c in (XS, XA, XB, XE)): continue
-            g.place('prop.street-lamp', p, z + side * (r['w'] / 2 + .5), 0, 1.0, soft=True)
+            lz = z + side * (r['w'] / 2 + .5)
+            # A lamp beside an alley mouth left a one-body gap to the corner frontage: the L3 squad queued through it
+            # single file and fell 6-7 m behind the courier turning into the alley (L3-06). Such a lamp moves along the
+            # kerb to the nearest spot 6.5-10.5 m from the alley line that keeps 2 m off every door (moved, not dropped,
+            # so placement ids and light groups stay as they were).
+            for a in ALLEYS:
+                if ZB + 5.5 - 2 < lz < ZO - 4.5 + 2 and abs(p - a) < 4.5:
+                    sgn = 1 if p > a else -1
+                    spots = [a + k * off for off in (6.5, 8.5, 10.5) for k in (sgn, -sgn)]
+                    p = next((q for q in spots if all(math.hypot(q - dx, lz - dz) >= 2 for dx, dz in doors)), spots[0])
+            g.place('prop.street-lamp', p, lz, 0, 1.0, soft=True)
         x += 16.0
 for cx in (XS, XA, XB, XE):
     for cz in (ZB, ZO):
