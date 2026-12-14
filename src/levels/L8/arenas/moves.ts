@@ -25,6 +25,9 @@ const flamingoFlightSpeed = 10;
 const flamingoFlightHeight = 3;
 /** Shortest fly-home arc (0.75 s), so the climb never rises faster than a dive. */
 const flamingoFlightMinTicks = 45;
+/** A bird whose walk home has gained under `minM` metres in `ticks` is wedged (by the courier's own group at the pond
+ * gate, by other birds, by props) and flies the rest of the way at once instead of waiting out the 5 s cap. */
+const flamingoWedged = { ticks: 30, minM: 0.25 };
 
 export function start(
   arenas: L8BossArenas,
@@ -222,10 +225,13 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     if (boss.traversal) {
       traverseStep(arenas, e);
       if (!boss.traversal) recover(arenas, e, 120);
-    } else if (dist(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300) {
+    } else if (dist(e.transform, landing) <= 0.6 || w.tick - a.impactTick >= 300 || wedgedHome(e, w.tick, a.impactTick)) {
+      delete editBossDetails(e).motionProgress;
       // g-l8-uat (probe softlock: one bird at (9.2, -27.2), out of her sight, could neither walk home nor dive out and
       // "dived" on the spot for minutes: "Phase 2 · 1 left" forever): a bird that has not reached its pad in 5 s flies
       // the rest of the way (the pad is lit and open) on a visible arc, never faster than its dive.
+      // g-l8-globals round 4 (L8-06 seed 3: a bird that dived at the courier in the pond gate stood wedged in her waiting
+      // group for 4.5 s, 3 m from her with no path): a bird whose walk home is stuck flies at once (flamingoWedged).
       // It lands on the clear spot nearest its pad (a prop shoved onto the pad must not pop it sideways on touchdown).
       const pad = dist(e.transform, landing) > 2 ? w.solids.find({ x: landing.x, y: e.transform.y, z: landing.z }, actorRadius(e), e.id, 3) : null;
       if (pad)
@@ -627,4 +633,15 @@ export function walk(arenas: L8BossArenas, e: EntitySnapshot, at: { x: number; z
   const budget = ['elephant', 'gorilla'].includes(boss.arena) && boss.engaged ? 48000 : 1600;
   const def = l8BossArenas.find(a => a.id === boss.arena);
   walkNpc(arenas.w, e, at, speed * (def ? l8MoveSpeed(def) : 1), e.infected!, 0.2, budget, undefined, { routed: true });
+}
+
+/** True when a diving bird's walk home since its impact has stalled (flamingoWedged); tracks progress in `motionProgress`
+ * (only the zebra and the bull use it otherwise). */
+function wedgedHome(e: EntitySnapshot, tick: number, impactTick: number): boolean {
+  const progress = bossDetails(e).motionProgress;
+  if (!progress || progress.at < impactTick || dist(e.transform, progress) > flamingoWedged.minM) {
+    editBossDetails(e).motionProgress = { x: e.transform.x, z: e.transform.z, at: tick };
+    return false;
+  }
+  return tick - progress.at >= flamingoWedged.ticks;
 }
