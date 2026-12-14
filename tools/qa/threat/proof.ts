@@ -13,6 +13,7 @@ import {
   phaseFlags,
   isVehicleHullAttacker,
   isWithinChaserDetectionRange,
+  isQueuedBehindAttackers,
   followerWaitFlags,
   observeBlocked,
   SpawnIdentities,
@@ -278,6 +279,14 @@ export async function proveThreatAudit(): Promise<void> {
   assert(phaseFlags({ ...good, maxBlockedSeconds: 20.01 }).some(flag => flag.startsWith('UNREACHABLE')));
   assert.deepEqual(phaseFlags({ ...good, stuckChasers: [42] }), ['STUCK_CHASER_OVER_30_SECONDS']);
   assert(isWithinChaserDetectionRange(5)); // L4 shop-shelf pocket remains in the on-foot detection window.
+  // A body queued behind an active attacker on its straight approach is crowd, not a pocket (L7 bus stop).
+  const alpha = { x: 3, z: 0, radius: 0.6 },
+    courier = { x: 0, z: 0 };
+  assert(isQueuedBehindAttackers(alpha, courier, [{ x: 0.8, z: 0.5, radius: 0.35 }]));
+  assert(!isQueuedBehindAttackers(alpha, courier, []), 'a walled-off crowd attacks nobody: its front body keeps the flag');
+  assert(!isQueuedBehindAttackers(alpha, courier, [{ x: -0.8, z: 0, radius: 0.35 }]), 'an attacker on the far side does not block');
+  assert(!isQueuedBehindAttackers(alpha, courier, [{ x: 1.5, z: 1.2, radius: 0.35 }]), 'an attacker beside the line does not block');
+  assert(!isQueuedBehindAttackers(alpha, courier, [{ x: 4, z: 0, radius: 0.35 }]), 'an attacker behind the chaser does not block');
   assert(isWithinChaserDetectionRange(2.8));
   assert(isWithinChaserDetectionRange(6));
   assert(!isWithinChaserDetectionRange(2.79));

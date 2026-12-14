@@ -232,6 +232,32 @@ export function isWithinChaserDetectionRange(distance: number): boolean {
   return distance >= 2.8 && distance <= 6;
 }
 
+/** Seconds an attack start on the courier keeps its source counted as an active attacker (the census samples at 2 Hz). */
+export const queueAttackerSeconds = 3;
+/**
+ * A chaser queued behind active attackers is in the crowd, not in a safe pocket: some body that is attacking the
+ * courier right now stands on the chaser's straight approach (between it and the courier, within both radii of the
+ * line). L7's passive bus stop held two screamer Alphas 3-4 m out behind ~30 runners in her contact ring for 1,000 s.
+ * The front body of a crowd walled off from the courier attacks nobody, so it and everyone behind it still count.
+ */
+export function isQueuedBehindAttackers(
+  chaser: { x: number; z: number; radius: number },
+  courier: { x: number; z: number },
+  attackers: readonly { x: number; z: number; radius: number }[],
+): boolean {
+  const dx = courier.x - chaser.x,
+    dz = courier.z - chaser.z,
+    length2 = dx * dx + dz * dz;
+  if (length2 <= 0) return false;
+  return attackers.some(a => {
+    const t = ((a.x - chaser.x) * dx + (a.z - chaser.z) * dz) / length2;
+    if (t <= 0 || t >= 1) return false;
+    const px = chaser.x + dx * t - a.x,
+      pz = chaser.z + dz * t - a.z;
+    return px * px + pz * pz < (chaser.radius + a.radius) ** 2;
+  });
+}
+
 /** Read-only queries run on a separate native NavGrid, retaining the exact baked mask/walls/live blockers.
  * Calling path() on the live grid changes resumable A* work and can change the completion policy's outcome. */
 export class PathProbe {
