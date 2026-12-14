@@ -353,7 +353,104 @@ seeds). The remaining L8-06 misses are listed above with their causes; none is a
 - Acceptance: L8 (expect L8-06 FAIL as above, G-22 no FAIL, G-13 FAIL on follower 7 only).
 - Observer hash changes (tools/qa/acceptance/levels/L8/waves.ts).
 
+### Round 5 (12-14): orchestrator decisions 1-5
+
+New probe `probes/misses.mts <seed>` prints every bounded-reach sample below 90 % (the receipt keeps only the worst), with
+each blocked body's arena role; `brain.mts`, `pond.mts`, `pen.mts` trace single bodies. Raw outputs: `test-results/l8g-r5*/`.
+
+**1. Arena landings (decision 1).** `settleLanding` (src/levels/L8/arenas/tactics.ts): a landing off the nav grid, or within
+6 m of her without a body-clear nav line to her, moves to the nearest spot she can reach (`solids.find` with
+`reachableFromPlayer`, 4 m search); if there is none it stays. Applied to lion pounce/flank and monkey grab (end of the
+travel move), the gorilla lunge, and the non-roof traversal landings (monkey fence vault, roof drop, gorilla descents).
+Unit test `tests/levels/L8/arena-landing.test.ts` (4). Seed 3's lion sample (tick 12361) no longer occurs. Commits
+34273414, 94a1a76f.
+
+**2. Perched roof monkey (decision 2).** The drop point is now a named constant `monkeyRoofDrop` (behaviour-identical).
+The L8 probe measures a perched harasser from it via the existing entrance seam (`perchedDropPoint`), so it counts only
+when the drop point itself has a 2.5x path to her. Unit test `tests/levels/L8/perched-drop.test.ts`: open drop point
+passes, a fenced one and one behind a long fence (only a far detour) still fail. Commit a8732274.
+
+**3. Seed-1 pen monkey 65 (traced on the round-4 trajectory, `test-results/l8g-r5/s1-65-pen-old.txt`).** Not a fence case:
+the monkey entry gate was **open** (arena phase 1, not armed) and the courier stood inside the pen zone, 3 m past the gate;
+monkey 65 is slot 6, which waits until phase 2 (alerted, side hops). Its path to her was 1.0x at 11010, **3.3x at
+11040-11070** (she stepped behind the 2 m wall stub at the primate-house doorway, x -13..-11, z 20), and 1.3x at 11100.
+Reachable via the open gate; a one-second detour round a doorway stub. No change made. On the current tree the sample is
+gone (seed 1 = 100 %).
+
+**4. Seed-2 body 69 south of the pond (traced, `test-results/l8g-r5b/`, `l8g-r5c/pond.txt`).** It is the **pond keeper**
+(`pondKeeperId` 69) after the K9 beat turned him: a runner whose home is his post at (0.74, -52.66), in the keeper yard
+behind the pond's far fence (x -3..3, z -47..-60). The yard is closed toward the pond (full fence at z -46 and a fence at
+z -52) and opens only south onto the outer road. Knocked down at ~3100, he got up at 4763 (ordinary recovery) and was
+`attracted` by her gunfire in the pond. Bounded path to her: **561 m for 28 m direct (20x)**; to the pond's west exit
+547 m. His search goal is re-issued every second (shot refresh), so most samples he has no path at all, and when he gets
+one (1223 cells) he walks south, away. Not a carrier routing round (the probe is right), and not stuck in place by a bug:
+an ordinary infected confined to a yard whose only way to her is a 550 m loop. Main has the same post and yard (the post
+moved there in 2bbca7d9, "outside the closed north fence" in that commit's -z naming); main's run did not have him up
+while she was within 30 m. **Not fixed: needs a decision** (see Open).
+
+**5. L4/L6 wave cursors.** One shared `resumeCursor` (tools/qa/threat/waveHooks.ts) now used by L4, L6 and L8. **L6 was
+affected**: it restores its world on a death, so `spawnLog` shrinks to the checkpoint copy and the old cursor skipped that
+many rows of every later cohort. **L4 is guarded only**: `emergedIds` grows only in war/collapse, which keep the world on a
+death. Test `tests/tools/wave-cursor-resume.test.ts` (old hooks: L6 6 of 8 members, L4 missed id 5). Commit d500774e.
+Observer hash changes for L4 and L6 (tools/qa only; no sim change).
+
+**Seed traces after items 1+2 (`misses.mts`, remote, tree 34273414):**
+
+| Seed | Completion | Deaths | L8-06 min reach | Samples below 90 % |
+|---|---|---|---|---|
+| 1 | 544.2 s | 4 | **100 %** | none |
+| 2 | 524.4 s | 4 | 80 % | 4921, 5041: pond keeper 69 in his yard (item 4) |
+| 3 | 537.5 s | 4 | 85.7 % | 4921: flamingo 53, 4 ticks into its fly-home take-off (y 1.07) |
+
+Seed-3 flamingo 53: the entry gate was open (fight not armed), the bird walked out, dived at her, was wedged in the waiting
+group (companion 2, civilians 4/5/6, infected 52 within 1-2 m) and took off home at 4917 (the round-4 wedge fix working).
+At 4921 it is airborne and `perched`; the census cannot route an airborne body (its own target is itself, 2.6 m from her).
+The probe already skips the primate climbers for exactly this reason (`skipBoundedSample`, "airborne, not ground bodies").
+
+**Bundled verification (remote, one job, tree 6afcabf2, `test-results/l8g-r5e/`, run 2319 s):** tsc clean;
+`tests/levels/L8` + `tests/engine/l8-uat-1212.test.ts` + `tests/tools/wave-cursor-resume.test.ts` 24/24; eslint clean on
+changed files (local).
+
+| Check | main f187e028 | lane round 4 | lane round 5 |
+|---|---|---|---|
+| L8-06 reach seeds 1/2/3 | 100 / 100 / 100 PASS | 50 / 80 / 50 FAIL | **100 / 80 / 85.7 FAIL (1 of 3)** |
+| G-22 (L8) | NOT CHECKED | NOT CHECKED | **PASS** (every announced cohort >= 3) |
+| G-13 pace vote (2 of 3) | FAIL: 21, 26 | FAIL: 7 | FAIL: 21 (s1, s2), 26 (s1, s3), 31 (s2, s3) |
+| G-13 wait bound seeds 1/2/3 | 2.5 / 2.3 / 2.4 % | 5.9 / 3.3 / 4.9 % | s2 6.9 %, s3 5.5 % (<= 10) |
+| Skilled completion seeds 1/2/3 | 381 / 405 / 383 s | 521 / 762 / 599 s | 544 / 524 / 538 s |
+| qa:threat flags | KITING 0.00; SLOW 2, 7; breach WAVE_NO_ATTACK | KITING; SLOW 4, 7, 8; breach WAVE_NO_ATTACK | KITING 0.00; SLOW 21, 26 |
+
+Worst pace rows this round: seed 3 follower 31 = 88.7 % (main's worst: 26 = 90.0 %). The IDs keep reshuffling with every
+lane change, as in rounds 3 and 4.
+
+Fingerprints: non-L8 `--tiers high` vs `base.json`: **27/27 identical**. L8 high/low complete and retry re-recorded from
+6afcabf2 (outcomes unchanged, `tick-budget`; empty unchanged); every other case equals main's base.json.
+
+**Open: two decisions for the orchestrator (both affect L8-06; one of them is enough for 2 of 3 seeds):**
+- Pond keeper yard (seed 2). Options: (a) the census leaves out bodies in the keeper yard while she is in the pond (the yard is
+  a closed service pen toward the pond, like the arena pens of the 2026-11-12 rule); (b) gameplay: a door from the keeper
+  yard into the pond (layouts/D-ZOO generator change), so a turned keeper comes at her through the pond; (c) gameplay:
+  move the keeper post to the route side, which moves the K9 beat. I'd pick (b): the turned keeper is then a real threat
+  instead of a body walking a 550 m loop. Fixing it alone makes seeds 1 and 2 pass (2 of 3).
+- Airborne flamingo (seed 3): apply the existing roof-climb skip (`skipBoundedSample`, "airborne, not ground bodies") to
+  arena flights as well. It is a measurement change, so I did not make it.
+
+**Merge readiness: not yet.** G-22 now PASSES and the threat flags are no worse than main's (KITING as main; 2 SLOW_FOLLOWER
+IDs, as main; the breach WAVE_NO_ATTACK flag is gone). L8-06 is still worse than main (1 of 3 seeds against main's 3 of 3),
+and G-13 fails on 3 IDs against main's 2. That is the same edge as main, but by one more ID.
+
+### For the TEST phase (round 5)
+- Full suite: y. Architecture: y (new shared export `resumeCursor` in tools/qa; no sim seam). Nightly: renew L8 in
+  `tests/nightly/sim-determinism.baseline.json` if it carries L8.
+- Fingerprints: L8 only (re-recorded); the other 27 cases are proven identical.
+- Acceptance: L8 (expect L8-06 FAIL 100/80/86, G-22 PASS, G-13 FAIL). Observer hash changes for L4, L6 and L8 (tools/qa
+  wave hooks and the L8 probe); L4/L6 receipts need a fresh run for their status sheet, with no sim change.
+
 ## Browser QA needed (additions)
+
+- L8 high, zoom 1.5, lion pen: after a pounce or flank leap that ends beside a shoved crate, the lion should stand on her
+  side of it (a short hop of up to 4 m is possible), not wedged behind it. The same goes for monkey fence vaults that land
+  next to her and for gorilla lunges.
 
 - L8 high, zoom 1.5, pond fight: a flamingo that dives into the group at the pond gate should lift off and fly home within
   about half a second instead of standing in the crowd.
