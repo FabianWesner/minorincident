@@ -6,6 +6,23 @@ The `level-position-offset` and `level-order-pad` steps in `npm run gate` run ca
 
 The orchestrator runs this on `main` before every PROD deploy (PO rules 10-07 / 10-09; long bot batteries are not part of it). Which test lives where: [test strategy](test-strategy.md).
 
+## Where the gate sits (BUILD / TEST phases, 2026-12-13)
+
+1. BUILD (~12 h): lanes test only what they changed (`npm run test:changed`), no gate steps, no browsers.
+2. TEST (3–6 h, from 22:00): `sh tools/qa/test-phase.sh <lanes>` integrates every lane branch onto a temporary
+   branch from main and runs two one-slot remote jobs side by side (full Vitest suite | fingerprints with per-lane
+   attribution and sharded native acceptance for the levels whose fingerprints changed; `--mac 2` adds Mac slots for
+   acceptance when mac-ok.sh is GREEN). Start it when the runner queue is empty (`sh tools/remote/status.sh`); lane
+   jobs then only share, never block, it. `test-results/test-phase/<stamp>/summary.md` names the owner of
+   every failing test and changed fingerprint; lanes are resumed for those fixes; clean lanes are merged.
+3. Before PROD: this gate on merged main (below). The `unit`/`batch` runner steps then re-run the suite the TEST phase
+   already ran; on an unchanged merge result the TEST-phase report may stand in for them (orchestrator decision, note it in
+   the deploy log).
+
+Acceptance outcomes are kept apart everywhere (`tools/qa/accept/outcome.ts`): machine rows and policy errors fail the
+`acceptance` step, threat-view flags fail the `threat` step, open review rows (browser/PO checklist) are counted and
+never fail.
+
 ## `npm run gate`
 
 One checked-in command (`tools/qa/gate/run.ts`) runs every gate step with real exit codes and writes `test-results/gate/summary.json` (commit, dirty flag, per step: status, exit code, seconds, attempts, note, log path) plus one log per step (`test-results/gate/<step>.log`). It ends with a one-screen table and exits 0 only when every selected step passed.
@@ -50,7 +67,7 @@ Once per merged batch (not per lane): `npm run test:nightly:remote` (≤ 20 min)
 
 Scene Lab for touched areas beyond the curated gate rows, **both quality tiers and both zooms**: `npm run scene:catalog -- --matrix --filter '<area>*'` (L9 crash site: `--filter 'l9-crash-*'`; L9 drive/damage/handover QA: `--filter 'qa-l9-*,l9-enc-*,veh-apc-*,area-l9-*'`, on both `--backend webgl2` and `webgpu`; night route read E31-AC16 / L10 R1-R6: `--matrix --filter 'night-read-*'`, nav contrast gate (typical >= 2.5, floor 2.0), see scene-lab.md "Night navigation contrast"). Open the sheets (`test-results/scene-gate/<batch>/<row>/sheet.jpg`). Gate rows: one tier x one zoom (0.5/1/1.5) x one backend each, alternating webgl2/webgpu, in batches inside the 10-min browser cap; triaged known failures are listed under `known` in the gate list and reported, not failed; add a row when a PO finding needs a visual check. L8 animal bosses and the L10 Mega have curated zoo/night rows at zoom 1.5 on both backends and tiers; their flat-silhouette gate records per-actor crop luminance standard deviation and distinct 5-bit RGB buckets per crop pixel (floors: luminance standard deviation 14, bucket share 0.005 for body bounds diagonals ≥ 2 m; daylight references in `night-calibration-*-day`). Run only these rows with `SCENE_PORT=4912 E2E_UNITS=1 npm run scene:gate -- --filter 'night-*'`. The full 2,000+-row matrix (`npm run scene:matrix`, ~5 h; filter shared in `tools/scenelab/matrix-filter.json`, selected with `--filter @matrix`) is not a gate: it runs as `npm run scene:matrix:nightly` on an idle machine (12-row chunks under the cap, resumable with `--resume`, `--shard i/n` to split across machines, summary in `test-results/scene-nightly/summary.md`). L10 cure-\* scenes also gate `lodPlaceholderFramesMax: 0`; `--throttle 4` slows the CPU to expose load-dependent races, and `tools/qa/lod-pop-probe.ts --walk` samples `placeholderDraws` while walking a streamed level.
 
-Lanes run focused tests plus `npm run gate -- --only typecheck,lint,lint-ratchet,acceptance-doc,unit`; the orchestrator runs the full gate. CPU test commands use `sh tools/remote/run.sh "$PWD" -- <command>` and may fall back to one admitted Mac slot when the remote pool is full.
+Lanes run `npm run test:changed` during BUILD (no gate steps); the orchestrator integrates all lanes in the TEST phase with `sh tools/qa/test-phase.sh` (suite, fingerprints, acceptance in one remote job, findings per lane) and runs the full gate on merged main before PROD. CPU test commands use `sh tools/remote/run.sh "$PWD" -- <command>` and may fall back to one admitted Mac slot when the remote pool is full.
 
 Details and the reasoning behind each guard: `docs/tools/scene-lab.md`, section "Quality x zoom matrix".
 

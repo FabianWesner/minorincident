@@ -80,6 +80,13 @@ test('public build: menu start draws L1, debug info is query-gated, and no QA gl
         'Build:',
       ])
         await expect(panel).toContainText(field);
+      // PO 12-13: "make this debug view collapsable, bc it often hides things I want to screenshot".
+      const toggle = page.getByTestId('pause-debug-toggle');
+      await toggle.click();
+      await expect(page.getByTestId('pause-debug-text')).toBeHidden();
+      await expect(page.getByTestId('pause-debug-copy')).toBeVisible();
+      await toggle.click();
+      await expect(page.getByTestId('pause-debug-text')).toBeVisible();
     } else await expect(panel).toHaveCount(0);
     const loadedDebugChunk = await page.evaluate(() =>
       performance.getEntriesByType('resource').some(r => /\/DebugInfo-[^/]+\.js/.test(r.name)),

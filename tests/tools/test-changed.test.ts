@@ -1,5 +1,9 @@
 // npm run test:changed planner (tools/qa/changed): import graph, test selection, fingerprint reach.
-import { expect, test } from 'vitest';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, expect, test } from 'vitest';
+import { vitestEntry } from '../../tools/qa/changed/vitestEntry';
 import { buildGraph, importChain, importSpecifiers } from '../../tools/qa/changed/graph';
 import { fingerprintReach, levelsNamed, nameMatches, planTests, stemOf, type PlanInput } from '../../tools/qa/changed/plan';
 
@@ -133,4 +137,32 @@ test('acceptance outcome keeps machine failures, threat flags and open review ro
   expect(
     classifyAcceptance(review, [{ level: 'L4', policies: [{ policy: 'complete', tier: 'low', error: 'boom' }] }], []).policyErrors,
   ).toEqual(['L4 low/complete: boom']);
+});
+
+const tempDirs: string[] = [];
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+/** A fake package `vitest` under <root>/node_modules. */
+function fakeVitest(root: string): string {
+  mkdirSync(join(root, 'node_modules', 'vitest'), { recursive: true });
+  writeFileSync(join(root, 'node_modules', 'vitest', 'package.json'), '{"name":"vitest","version":"0.0.0"}');
+  writeFileSync(join(root, 'node_modules', 'vitest', 'vitest.mjs'), '');
+  return join(root, 'node_modules', 'vitest', 'vitest.mjs');
+}
+
+test('vitest is found from a worktree without node_modules: walking up, else in the main checkout', () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'mi-vitest-entry-')));
+  tempDirs.push(base);
+  // Agent worktree inside the main checkout (.claude/worktrees/x): Node's lookup walks up to the checkout's node_modules.
+  const checkout = join(base, 'checkout');
+  const entry = fakeVitest(checkout);
+  const agent = join(checkout, '.claude', 'worktrees', 'x');
+  mkdirSync(agent, { recursive: true });
+  expect(vitestEntry(agent, () => undefined)).toBe(entry);
+  // /tmp-style worktree outside the checkout: the main checkout of the same repository.
+  const outside = join(base, 'tmp-worktree');
+  mkdirSync(outside);
+  expect(vitestEntry(outside, () => checkout)).toBe(entry);
+  expect(() => vitestEntry(outside, () => join(base, 'nowhere'))).toThrow(/no vitest found/);
 });

@@ -18,6 +18,7 @@ import { matchesGlob } from 'node:path';
 import { parseArgs } from 'node:util';
 import { buildGraph } from './changed/graph';
 import { planTests, type Plan, type Project } from './changed/plan';
+import { vitestEntry } from './changed/vitestEntry';
 
 const { values } = parseArgs({
   options: {
@@ -43,7 +44,8 @@ if (values['record-timings']) {
   const current = JSON.parse(readFileSync(timingsPath, 'utf8')) as { source: string; seconds: Record<string, number> };
   const root = process.cwd() + '/';
   for (const result of report.testResults)
-    current.seconds[result.name.replace(root, '')] = Math.round((result.endTime - result.startTime) / 100) / 10;
+    current.seconds[result.name.replace(root, '').replace(/^.*?\/(?=tests\/)/, '')] =
+      Math.round((result.endTime - result.startTime) / 100) / 10;
   current.source = `${values['record-timings']} (${new Date().toISOString().slice(0, 10)}); runner seconds per file`;
   current.seconds = Object.fromEntries(Object.entries(current.seconds).sort(([a], [b]) => a.localeCompare(b)));
   writeFileSync(timingsPath, JSON.stringify(current, null, 1) + '\n');
@@ -143,9 +145,11 @@ for (const note of plan.notes) console.log(`[test:changed] note: ${note}`);
 console.log('\n' + testPhaseBlock(plan));
 if (values.plan || values.branch) process.exit(0);
 
-const vitest = (files: string[], workers: number) => [
+// Locally Vitest comes from wherever this worktree resolves it (often the main checkout's node_modules); the runner
+// installs node_modules inside its job dir.
+const vitest = (files: string[], workers: number, entry = vitestEntry(process.cwd())) => [
   'node',
-  'node_modules/vitest/vitest.mjs',
+  entry,
   'run',
   ...[...new Set(files.map(file => testProjects.get(file)!))].flatMap(project => ['--project', project]),
   '--configLoader',
@@ -170,7 +174,14 @@ if (values.remote || !headroom) {
   console.log(`[test:changed] remote: ${files.length} files in one run.sh job`);
   const run = spawnSync(
     'sh',
-    ['tools/remote/run.sh', process.cwd(), '--env', 'NODE_OPTIONS=--max-old-space-size=4096', '--', ...vitest(files, 1)],
+    [
+      'tools/remote/run.sh',
+      process.cwd(),
+      '--env',
+      'NODE_OPTIONS=--max-old-space-size=4096',
+      '--',
+      ...vitest(files, 1, 'node_modules/vitest/vitest.mjs'),
+    ],
     { stdio: 'inherit' },
   );
   process.exit(run.status ?? 1);
