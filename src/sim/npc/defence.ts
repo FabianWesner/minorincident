@@ -155,6 +155,8 @@ function nearestThreat(world: SimWorld, e: EntitySnapshot, a: NonNullable<Entity
     best = range;
   for (const o of world.systems.infected!.active) {
     const d = dist(e.transform, o.transform);
+    // perf: the range test first (pure reads; the same body wins).
+    if (d > best) continue;
     if (!a && (o.combat?.staggerUntil ?? 0) > world.tick) continue;
     if (
       o.health.current <= 0 ||

@@ -13,15 +13,16 @@ export function actorRadius(e: EntitySnapshot): number {
   return e.companion ? 0.44 : e.survivor ? survivor.radius : (e.combat?.radius ?? 0.35);
 }
 export function solidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {
+  // perf: only an authored lifecycle hook can make a living body solid; without one (and without its question, which a
+  // hook may claim) a living body is never a solid corpse, so skip the trait lookups (same answer as the checks below).
+  if (e.health.current > 0 && !(world?.systems.infected && world.hooks.lifecycle)) return false;
   // Flamingo corpses do not block the courier; other zoo animals retain their authored solidity.
-  if (infectedTraits(e.archetype)?.smallCorpse) return false;
+  const traits = infectedTraits(e.archetype); // perf: one lookup (the lifecycle hook never changes an archetype)
+  if (traits?.smallCorpse) return false;
   // Corpses on a high platform must not block its narrow stairs.
   const authored = world?.systems.infected?.prepareCorpseSolidity(e);
   if (authored !== undefined) return authored;
-  return (
-    e.health.current <= 0 &&
-    (!!e.civilian?.enclosureAnimal || !!infectedTraits(e.archetype)?.solidCorpse)
-  );
+  return e.health.current <= 0 && (!!e.civilian?.enclosureAnimal || !!traits?.solidCorpse);
 }
 // A courage-hiding pet is invisible and follows without crowd contact; navigation still keeps it outside static walls.
 export function actor(e: EntitySnapshot, world?: SimWorld): boolean {

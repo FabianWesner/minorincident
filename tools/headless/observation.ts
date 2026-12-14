@@ -7,6 +7,7 @@ import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../../src/sim/world/types';
 import { objectiveView } from '../../src/presentation/objectiveView';
 import { storyShot } from '../../src/sim/missions/story';
+import { presentationOf } from '../../src/presentation/levelPresentation';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { action } from '../../src/data/actions/catalog';
 import { bearingOf, compassOf, type Compass } from './controls';
@@ -37,6 +38,8 @@ export interface WeaponView {
   category: string;
   /** Rounds in the magazine (ranged), charges (abilities); absent for melee. */
   ammo?: number;
+  /** Blast radius (m) of an explosive weapon: it hurts the courier too inside it. */
+  splash?: number;
   selected: boolean;
 }
 export interface Observation {
@@ -62,6 +65,14 @@ export interface Observation {
   failure: string | null;
   /** A scripted story beat on screen: `lockInput` = controls are held by the script (a press asks to skip); its caption. */
   story: { id: string; lockInput: boolean; caption?: string } | null;
+  /** HUD survivor/alarm cues: the found count, a heard sign of life (♪ ping) or the person to find, an alarm callout. */
+  cues: {
+    count?: string;
+    waiting?: string;
+    heard?: PointCue;
+    find?: PointCue & { name: string };
+    alarm?: PointCue & { text: string };
+  } | null;
   /** The interaction prompt the HUD shows (nearest usable device). */
   prompt: { id: number; label: string; progress: number } | null;
   player: {
@@ -90,6 +101,12 @@ export interface Observation {
   events: CompactEvent[];
   /** 'complete' once the level is done (result/progression), else null. */
   done: 'complete' | null;
+}
+export interface PointCue {
+  x: number;
+  z: number;
+  d: number;
+  dir: Compass | null;
 }
 export type CompactEvent = { t: number; e: string } & Record<string, unknown>;
 
@@ -136,6 +153,7 @@ export function weaponsOf(world: SimWorld): WeaponView[] {
         side,
         category: def.category,
         ...(ammo !== undefined ? { ammo } : {}),
+        ...(def.splash ? { splash: def.splash.radius } : {}),
         selected: loadout.selectedSide === side && loadout[side].index === index,
       };
     }),
@@ -253,6 +271,33 @@ function playerOf(world: SimWorld): Observation['player'] {
   };
 }
 
+/** What Hud.updateSurvivors / updateSurvivorCue show: the level's survivor panel and alarm, as world points. */
+function cuesOf(world: SimWorld, p: { x: number; z: number }): Observation['cues'] {
+  const hud = presentationOf(world).hud;
+  if (!hud) return null;
+  const at = (x: number, z: number): PointCue => ({
+    x: round(x),
+    z: round(z),
+    d: round(Math.hypot(x - p.x, z - p.z)),
+    dir: compassOf(x - p.x, z - p.z),
+  });
+  const out: NonNullable<Observation['cues']> = {};
+  const panel = hud.survivorPanel?.(world, p);
+  if (panel?.kind === 'boarding') {
+    out.count = panel.count;
+    if (panel.waiting) out.waiting = panel.waiting;
+    if (panel.target) out.find = { ...at(panel.target.x, panel.target.z), name: panel.target.name };
+  } else if (panel?.kind === 'wait' && panel.target)
+    out.find = { ...at(panel.target.transform.x, panel.target.transform.z), name: panel.target.archetype };
+  else if (panel?.kind === 'search') {
+    if (!panel.countHidden) out.count = panel.count;
+    if (panel.cue && panel.cue.until > world.tick) out.heard = at(panel.cue.x, panel.cue.z);
+  }
+  const alarm = hud.alarm?.(world);
+  if (alarm && alarm.until > world.tick) out.alarm = { ...at(alarm.x, alarm.z), text: alarm.text };
+  return Object.keys(out).length ? out : null;
+}
+
 function storyOf(world: SimWorld): Observation['story'] {
   const shot = storyShot(world);
   return shot ? { id: shot.id, lockInput: shot.lockInput, ...(shot.caption ? { caption: shot.caption } : {}) } : null;
@@ -273,6 +318,7 @@ export function observe(world: SimWorld, events: CompactEvent[] = [], options: O
     checkpoint: mission?.state.checkpoint ?? null,
     failure: mission?.state.failure ?? null,
     story: storyOf(world),
+    cues: p ? cuesOf(world, p) : null,
     prompt: device && activeId != null ? { id: activeId, label: device.hint || device.label, progress: round(device.progress, 2) } : null,
     player: playerOf(world),
     ...(p

@@ -1,3 +1,4 @@
+import { CellTable } from './CellTable';
 const numericOrder = (a: number, b: number): number => a - b;
 export interface ContactCells {
   epoch: number;
@@ -18,7 +19,7 @@ export class SpatialHash {
   // Keep the position in its bucket so dense queries do not look up every ID again.
   // perf-w6: one map keyed by both cell coordinates (one lookup per visited cell; auxiliary IDs from
   // 1e9 keep the position records in a Map). Query order is unchanged: the loops below still visit X columns, then Z rows, then bucket order.
-  private readonly cells = new Map<number, Cell>();
+  private readonly cells = new CellTable<Cell>(); // perf: open addressing instead of Map (same keys)
   private readonly free: Position[] = [];
   private readonly positions = new Map<number, Position>();
   set(id: number, x: number, z: number): void {
@@ -77,7 +78,7 @@ export class SpatialHash {
     const { x, z, r } = within;
     if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(r) || r < 0)
       throw new RangeError('Query position and radius must be finite, radius nonnegative');
-    result.length = 0;
+    if (result.length) result.length = 0;
     const minX = Math.floor((x - r) * this.inverseCellSize),
       maxX = Math.floor((x + r) * this.inverseCellSize);
     const minZ = Math.floor((z - r) * this.inverseCellSize),

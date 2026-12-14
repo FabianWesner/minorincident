@@ -208,6 +208,8 @@ export function bakeWalkGrid(districts: WalkGridDistrict[], seed: number, cellSi
     for (let z = z0; z < z1; z++) {
       const p: Point = [0, min[1] + (z + 0.5) * cellSize - d.origin[1]],
         bz = Math.floor(p[1] / 4);
+      // perf: the excluded areas whose z range holds this row (same per-cell test, without the z bounds).
+      const rowExcluded = excluded.filter(box => p[1] >= box.minZ && p[1] <= box.maxZ);
       let previousBucket = Infinity,
         blockers: Aabb[] = [];
       for (let x = x0; x < x1; x++) {
@@ -220,7 +222,7 @@ export function bakeWalkGrid(districts: WalkGridDistrict[], seed: number, cellSi
         }
         if (
           (rectangle || inside(p, bounds)) &&
-          !excluded.some(box => p[0] >= box.minX && p[0] <= box.maxX && p[1] >= box.minZ && p[1] <= box.maxZ && inside(p, box.area)) &&
+          !rowExcluded.some(box => p[0] >= box.minX && p[0] <= box.maxX && inside(p, box.area)) &&
           !blockers.some(a => blocksCell(a, p[0], p[1]))
         )
           nav.cells[z * nav.width + x] = 1;

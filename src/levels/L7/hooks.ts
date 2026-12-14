@@ -26,14 +26,17 @@ export const level7Hooks: LevelSimHooks = {
     catchUp: {
       speed(world, e, _previous, base, perceived) {
         const player = world.entities.get(1)!.transform;
-        const inCombat = world.systems.infected!.active.some(
-          other =>
+        // perf: the two range tests come first (pure reads and sight tests: the same answer).
+        const inCombat = world.systems.infected!.active.some(other => {
+          const nearFollower = dHypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) <= 14,
+            nearCourier = dHypot(other.transform.x - player.x, other.transform.z - player.z) <= 18;
+          return (
+            (nearFollower || nearCourier) &&
             isLiveInfected(other) &&
-            ((dHypot(other.transform.x - e.transform.x, other.transform.z - e.transform.z) <= 14 &&
-              world.systems.infected!.nav.visible(e.transform, other.transform, 0)) ||
-              (dHypot(other.transform.x - player.x, other.transform.z - player.z) <= 18 &&
-                world.systems.infected!.nav.visible(player, other.transform, 0))),
-        );
+            ((nearFollower && world.systems.infected!.nav.visible(e.transform, other.transform, 0)) ||
+              (nearCourier && world.systems.infected!.nav.visible(player, other.transform, 0)))
+          );
+        });
         return !inCombat && perceived > 0.8 ? Math.max(base, perceived * 1.05) : base;
       },
     },

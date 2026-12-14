@@ -202,6 +202,7 @@ describe('typed commands', () => {
       checkpoint: null,
       failure: null,
       story: null,
+      cues: null,
       prompt: { id: 9, label: 'Gate', progress: 0.4 },
       player: {
         x: 0,

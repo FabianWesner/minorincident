@@ -170,6 +170,17 @@ export function formatObservation(o: Observation & { ran?: number; stoppedBy?: s
     const others = p.weapons.filter(w => !w.selected).map(w => `${w.id}${w.key !== undefined ? `[${w.key}]` : ''}`);
     if (others.length) lines.push(`  Carried: ${others.join(', ')}`);
   }
+  if (o.cues) {
+    const c = o.cues;
+    const parts = [
+      c.count && `found ${c.count}`,
+      c.waiting && `waiting: ${c.waiting}`,
+      c.heard && `heard a sign of life ${c.heard.d} m ${c.heard.dir} @ ${c.heard.x},${c.heard.z}`,
+      c.find && `find ${c.find.name} ${c.find.d} m ${c.find.dir} @ ${c.find.x},${c.find.z}`,
+      c.alarm && `"${c.alarm.text}" ${c.alarm.d} m ${c.alarm.dir}`,
+    ].filter(Boolean);
+    if (parts.length) lines.push(`Cues: ${parts.join(' · ')}`);
+  }
   if (o.story)
     lines.push(
       `Story: ${o.story.id}${o.story.lockInput ? ' (input held by the script)' : ''}${o.story.caption ? ` "${o.story.caption}"` : ''}`,

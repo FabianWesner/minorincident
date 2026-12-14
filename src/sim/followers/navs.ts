@@ -25,9 +25,8 @@ export class FollowerNavs {
       leader = this.world.entities.get(1)?.transform;
     if (
       !leader ||
-      !base.walls.some(
-        wall =>
-          wall.navOnly && segmentIntersectsWall(wall, e.transform, leader, leader.x - e.transform.x, leader.z - e.transform.z, radius),
+      !this.navOnlyWalls(base).some(wall =>
+        segmentIntersectsWall(wall, e.transform, leader, leader.x - e.transform.x, leader.z - e.transform.z, radius),
       )
     )
       return base;
@@ -37,6 +36,16 @@ export class FollowerNavs {
       this.returnRoutes.set(radius, cached);
     }
     return cached.grid.contains(e.transform.x, e.transform.z) ? cached.grid : base;
+  }
+  /** perf: the grid's crowd-only (navOnly) walls in wall order, re-read whenever the grid re-bakes or its wall list changes. */
+  private navOnly?: { source: NavGrid; revision: number; length: number; walls: NavGrid['walls'][number][] };
+  private navOnlyWalls(source: NavGrid): NavGrid['walls'][number][] {
+    const cached = this.navOnly;
+    if (cached && cached.source === source && cached.revision === source.revision && cached.length === source.walls.length)
+      return cached.walls;
+    const walls = source.walls.filter(wall => wall.navOnly);
+    this.navOnly = { source, revision: source.revision, length: source.walls.length, walls };
+    return walls;
   }
   /** The infected grid with solid large corpses closed and its flow field on the courier (rebuilt once per tick at most). */
   corpses(): NavGrid {
