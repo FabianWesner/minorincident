@@ -1,5 +1,7 @@
 # g-l4-collapse-jam: the L4 collapse jam after "Fall back!" (QA batch226)
 
+Round 2 (lying-human route blockers, measurements, fingerprints): round2.md.
+
 Result: **pre-existing, not a regression** from lane g-threat-l4. No fix is merged-ready: the obvious fix for the
 soldier gap moves the jam onto a second defect (downed soldiers who never rise). Both causes are below, with the evidence
 and a scoped plan for a follow-up lane.
