@@ -124,6 +124,85 @@ Run `tools/qa/acceptance/levels/L8/globals-trace.ts [seed]` under `node --import
 
 `kiting-trace.ts [seed]` uses the ordinary kiting policy and records telegraphs, damage, attacker state/position and final hit counts. Both scripts run one seed per process. Local raw captures are ignored under `test-results/g-l8-globals-2/`; none are committed. The initial blocked report is available in `b6be7a85`.
 
+## Follow-up 12-14: retune for the no-lunge world (Opus)
+
+Context: the ordinary-lunge spacing exemption was reverted in `7e4bd9a8` (orchestrator decision; ordinary infected stay as on
+main). The lane's remote threat run after that showed L8 `SLOW_FOLLOWER` 6/5/24 (escape step and breached phase) and
+`FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT`. `main` (fe50f738, with g-vehicle-campaign and the re-recorded L4/L9 base) is
+merged in. After that merge, the seed-1 skilled route (the threat audit's skilled stage, `probeRun('L8','low','complete')`)
+showed the real cause: **retries**. The lane's harder fights (lions x4/x3 and gorilla x1.25 from the PO, elephant 12000)
+make the bot die in fights; main's bot never dies there, so three latent L8 restore bugs had never been exercised.
+
+Fixes (L8 code only, no shared code, no stat, target or measurement change):
+
+1. **Elephant retries never kept their wounds** (`LevelEightZoo.ts`, `escapeRouteCheckpointDue`). The `escape-route`
+   checkpoint fired whenever the courier came within 12 m of the APC door, and the APC stands in the elephant yard, so it was
+   taken mid-fight. A death then restored `escape-route`, `retainOnRetry` (keyed on `arena-*` checkpoints) kept nothing, and
+   the elephant came back near full health every time. Trace: first attempt brought him to 676 HP, the restore put him at
+   10471. With the corgi fix alone the run never finished (12 deaths, 1200 s tick budget). The checkpoint now waits until
+   every arena is cleared.
+2. **The corgi got lost after a restore** (`companion.ts`, `lookoutWalkOk`). Shared respawn snaps the corgi beside the courier,
+   inside the shut pen. Its lookout took the outside rim point nearest the gate that the planner could reach, which was only a
+   detour round the zoo; it ran ~100 m off to (45, -17) and stayed there until boarding (boarding window: 1104 of 1262
+   escort ticks with it > 10 m away, the whole `FOLLOWER_WAIT` flag). From inside a pen the lookout must now be a short walk
+   (path <= 2x direct + 8 m), otherwise it waits where it was put. The behaviour outside a pen is unchanged.
+3. **A restored K9 dog idled outside the wall** (`zoo/gates.ts`, `recycleStranded`). After the keeper beat the dog is free,
+   but its walk-in point (`scripted`) kept it out of stranded recycling. A lion retry restored it idle at (-0.8, -82):
+   1 of 3 living infected unreachable for 30 s (`phase/breached:UNREACHABLE_SHARE_OVER_30_PERCENT_FOR_OVER_20_SECONDS`).
+   The free dog is now recycled like any other stranded body.
+
+The leg waves, plaza seal, centre fallback and follower pace rules needed no retune: with the retries fixed, the follower
+paces are inside the band.
+
+### Before / after (native skilled route, low, `tools/qa/accept/probe.ts probeRun`; same rows the threat audit reads)
+
+| Run | Completion | Follower pace flags (G-13 coverage) | Follower wait (far / escort ticks) | Other phase flags |
+|---|---|---|---|---|
+| main seed 1 | 381.05 s | breached:7 | 235 / 9480 = 2.48 % | — |
+| main seed 2 | 405.18 s | breached:26, breached:21 | 213 / 9095 = 2.34 % | — |
+| main seed 3 | 382.67 s | breached:21, breached:26 | 220 / 9132 = 2.41 % | — |
+| lane before, seed 1 (after merging main) | 851.65 s | — | 1108 / 8711 = **12.7 % FAIL** | UNREACHABLE (breached) |
+| lane, only the corgi fix, seed 1 | **tick budget (1200 s)** | — | 4 / 7449 | UNREACHABLE (breached) |
+| lane final, seed 1 | 555.00 s | **none** | 89 / 8082 = 1.10 % | **none** |
+| lane final, seed 2 | 518.50 s | breached:3 (94.7 %), breached:6 (94.4 %) | 339 / 8371 = 4.05 % | none |
+| lane final, seed 3 | 529.13 s | **none** | 440 / 8427 = 5.22 % | none |
+
+The threat audit gates L8 on seed 1: the lane now has no follower or reachability flag there, which also clears main's
+`phase/breached:SLOW_FOLLOWER:7`. Seeds 2-3 are context: main flags two followers on each, the lane two on seed 2 and none on
+seed 3 (all misses are 90-95 % of the group median, the usual noise band). Completion is ~2.5 min longer than main because of
+the PO's harder lions and gorilla and the 12000 HP elephant (one or two arena deaths per run, each retried against the wounded
+animal as L8-11 intends).
+
+Kiting (`L8/KITING_LANDED_HITS_BELOW_2`): unchanged and identical to main, 3 windups / 0 landed in the 20 s sample (ticks
+1930-3129, plaza breach). The sample is taken at the opening breach before any lane change takes effect; 982 of its 1200
+frames have no pressing infected because the courier and the soldiers kill the four runners within 4 s. Clearing it would mean
+a denser or flanking opening breach (L8-04/L8-06 territory) or ordinary-infected contact changes; neither is done here. Left
+as main's open flag.
+
+### Fingerprints
+
+- L1-L7, L9, L10 `--tiers high` vs `tests/fixtures/sim-fingerprint/base.json` (main fe50f738, which already holds the re-recorded
+  L4/L9): **27/27 cases identical** (empty, complete and retry for each level; remote, `test-results/l8g-fp/fp.log`).
+- L8 diverges by design (lane L8 changes). Re-recorded L8 cases: see below.
+
+### Tests run
+
+`tests/levels/L8/retry-placement.test.ts` (new), `tests/engine/l8-uat-1212.test.ts`, `tests/levels/L8/*`: 13/13 pass.
+`tsc --noEmit` clean; eslint clean on changed files.
+
+### For the TEST phase
+
+- Full suite: y (L8 code only, but the batch needs it). Architecture: y (no new seam writers).
+- Fingerprints: L8 only (high and low). Every other level was proven identical above.
+- Acceptance candidates: L8 (all S/L/O rows; expect G-13 PASS on seed 1, G-22 unchanged, completion about 555 s).
+- `qa:threat --levels L8`: expected flags = main's kiting flag only.
+
+### Browser QA needed (additions)
+
+- L8 high, zoom 1.5: die once in the elephant yard (let the bull trample her), retry. The elephant must come back with its
+  wounds, the corgi must stay in the yard near the courier (not run off west), and the objective must not jump to the APC.
+- L8: die once in the lion pen; after the retry no K9 dog should stand idle outside the south wall.
+
 ## Browser QA needed
 
 No browser was started. L8, both low and high quality, zoom 1.5: inspect the escorted party through cage doors and turns, especially actor 7 (slot 4) at ticks 3300–4500 around x 0–22, z -5–63, and late recruits at ticks 13000–14000 near the gorilla approach (58,-15). Confirm blocked side slots follow the walked centre line without a rush toward the courier or visible body overlap. Inspect seed-1 opening retreat ticks 1930–3129, from (0,70) southwest, especially lunge contact around tick 2120 at approximately (-3,64.7). Also inspect melee crowd contact in other levels affected by the shared lunge correction. Check the post-elephant APC queue for regression around x 87–98, z 66–73.
