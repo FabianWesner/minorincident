@@ -186,7 +186,9 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
     melee: !heightGoal && !authoredRoute,
     grid: sys.navigation.district(e.transform),
     flow: !wide && !heightGoal && seekUsesFlow(sys, e, at, goal) ? 'only' : undefined,
-    solve: { lane: wide ? 'wide' : 'crowd', goalRadius, nearest: wide },
+    // An authored order with a navigation radius (an army approach) whose goal snapped into a sealed pocket of this grid
+    // routes to the reachable cell nearest it, as wide bodies do: a failed search otherwise left the body idle for good.
+    solve: { lane: wide ? 'wide' : 'crowd', goalRadius, nearest: wide || (authoredRoute && goalRadius !== undefined) },
     stall: wideWindow || fallback ? { ...wideStall, reachM: radius + 1.5 } : undefined,
     unstick: { radius: radius * 0.6 },
     move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, tick, radius, specialSpeed !== undefined),
