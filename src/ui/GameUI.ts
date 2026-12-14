@@ -54,7 +54,7 @@ export class GameUI {
   private debugText: HTMLPreElement | null = null;
   private debugInfo: import('./DebugInfo').DebugInfo | null = null;
   private readonly debugInfoModule: Promise<typeof import('./DebugInfo')> | null;
-  private fpsSamples: { at: number; fps: number }[] | null = null;
+  private fpsSamples: { at: number; frameMs: number; simMs: number; ticks: number }[] | null = null;
   private readonly screens = new Map<Exclude<Screen, null>, HTMLElement>();
   private readonly pauseButton = button('pause-button', 'Ⅱ Pause', () => this.pause());
   /** HUD Home button: one tap back to the initial menu; progress stays at the last checkpoint. */
@@ -681,20 +681,35 @@ export class GameUI {
     // Home is hidden during cutscenes, briefings, results and loading (only live play), and via CSS while the UI is hidden (H).
     // "This home symbol is not needed"; Home stays in the pause menu.
     setHidden(this.homeButton, true);
+    if (this.debugInfo && this.screen === null && !this.game.clock.paused) this.sampleDebugFrame();
     if (this.debugInfo && this.screen === 'pause') this.updateDebugInfo();
     this.updateMs = performance.now() - start;
   }
-  private updateDebugInfo(): void {
+  /** Live-play frames only: the pause screen itself renders an idle frame at the display rate, so sampling there read
+   *  60 FPS while play was stuttering (PO 12-14 L8 report). Keeps the last 2 s of play for the pause panel. */
+  private sampleDebugFrame(): void {
     const now = performance.now(),
-      fps = this.game.frameMs > 0 ? 1000 / this.game.frameMs : 0;
-    const samples = (this.fpsSamples ??= []);
-    samples.push({ at: now, fps });
+      samples = (this.fpsSamples ??= []);
+    samples.push({ at: now, frameMs: this.game.frameMs, simMs: this.game.simMs, ticks: this.game.simTicks });
     while (samples.length && now - samples[0].at > 2000) samples.shift();
-    const fpsAverage = samples.length ? (samples.reduce((sum, sample) => sum + sample.fps, 0) / samples.length).toFixed(1) : 'n/a';
-    this.debugInfo!.update(
-      this.game,
-      `Backend: ${this.game.view.renderer.selectedBackend} · Quality: ${this.game.quality.tier} · FPS (2 s avg): ${fpsAverage}`,
-    );
+  }
+  private updateDebugInfo(): void {
+    const samples = this.fpsSamples ?? [];
+    let frameMs = 0,
+      worst = 0,
+      simMs = 0,
+      ticks = 0;
+    for (const sample of samples) {
+      frameMs += sample.frameMs;
+      worst = Math.max(worst, sample.frameMs);
+      simMs += sample.simMs;
+      ticks += sample.ticks;
+    }
+    const play =
+      samples.length && frameMs > 0
+        ? `FPS (2 s avg): ${((1000 * samples.length) / frameMs).toFixed(1)} · worst frame ${worst.toFixed(0)} ms · sim ${(simMs / samples.length).toFixed(1)} ms/frame · sim speed ${((ticks * 1000) / 60 / frameMs).toFixed(2)}x`
+        : 'FPS (2 s avg): n/a';
+    this.debugInfo!.update(this.game, `Backend: ${this.game.view.renderer.selectedBackend} · Quality: ${this.game.quality.tier} · ${play}`);
   }
   private async copyDebug(): Promise<void> {
     const text = this.debugText?.textContent ?? '';
