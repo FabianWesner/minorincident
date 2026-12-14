@@ -9,7 +9,7 @@ export const levelNineDialogue: Record<string, string> = {
   'L9.bus.warning': "Sam: School bus behind us — it's full of them, and someone's foot is on the gas!",
   'L9.bus.dale': "That's my kid's school bus.",
   'L9.bus.dale-beat': "It's not anymore.",
-  'L9.stall.sam': 'Twenty seconds! Hold the hatch — keep them off us!',
+  'L9.stall.sam': 'Fifteen seconds! Hold the hatch — shoot anything that climbs on!',
   'L9.stall.restart': "Engine's back! Drive, now!",
   'L9.gate': 'Gate closes in sixty. Anyone not through stays.',
   'L9.okafor': 'You came back for us. Every time.',

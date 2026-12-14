@@ -3,7 +3,7 @@
  * beats along the route and the waves. Functions of the LevelNineDriving controller (src/levels/L9/LevelNineDriving.ts).
  */
 import { seatHidden } from '../../../sim/vehicles/Boarding';
-import { l9Course as cfg } from '../data';
+import { l9Course as cfg, l9SetPieceTuning } from '../data';
 import { spawnSetPiece } from '../../../sim/missions/kit/setPiece';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { VehicleBody } from '../../../sim/vehicles/VehicleBody';
@@ -317,6 +317,8 @@ export function course(controller: LevelNineDriving): void {
 }
 
 /** Reinforcements enter from beyond the largest driving frame, then run in. */
+/** Cadence of the generic reinforcement waves during a hold. */
+const waveTicks = 360;
 export function waves(controller: LevelNineDriving): void {
   const w = controller.w,
     s = controller.state;
@@ -331,6 +333,8 @@ export function waves(controller: LevelNineDriving): void {
     size = handoffWaves[due].size;
     s.nextWave = s.evacuationAt! + handoffWaves[due].at + 1;
   } else if (w.tick < s.nextWave || !controller.holding(controller.car.entity.id)) return;
+  // g-l9-rails: the rail stall gets `l9SetPieceTuning.stall.waves` waves (from its start), not one every 6 s for the whole hold.
+  else if (s.stallAt !== null && !s.restarted && w.tick - s.stallAt >= l9SetPieceTuning.stall.waves * waveTicks) return;
   const at = controller.car.entity.transform,
     ai = w.systems.infected!;
   // One slot stays spare.
@@ -344,5 +348,5 @@ export function waves(controller: LevelNineDriving): void {
     pursueCrossingVehicle(w, id);
     s.waves.push(id);
   }
-  if (!handoff) s.nextWave = w.tick + 360;
+  if (!handoff) s.nextWave = w.tick + waveTicks;
 }
