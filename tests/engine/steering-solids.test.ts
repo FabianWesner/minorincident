@@ -49,6 +49,46 @@ test('steering: a routed body pinned against a solid corpse the route grid does 
   expect(w.solids.offenders).toEqual([]);
 }, 60_000);
 
+// g-threat-main round 3 (L4 collapse replay, seed 1): a native pressed into two downed, turning soldiers at the north breach
+// for 5 s with a live route. A downed human never walks away during its down phase and no grid knows it, like a solid corpse.
+test('steering: a routed body pinned against downed humans the route grid does not know walks out', async () => {
+  const w = new SimWorld();
+  worlds.push(w);
+  await w.init();
+  w.loadScenario('horde-arena', 1);
+  w.systems.combat!.damage.god = true;
+  for (const enemy of [...w.systems.infected!.active]) w.systems.infected!.release(enemy);
+  const player = w.entities.get(1)!;
+  Object.assign(player.transform, { x: 12, z: -12 });
+  w.physics.playerBody!.setTranslation(player.transform, true);
+  w.spatial.set(1, 12, -12);
+  w.systems.infected!.nav.setBlocker(990001, { x: -1, z: 1, halfX: 3, halfZ: 0.2 } as never, true);
+  const civilians = w.systems.npcs!.civilians;
+  const downed = [2.4, 3.1].map(x => {
+    const e = w.entities.get(civilians.spawn('cashier', { x, z: 1 }))!;
+    Object.assign(e.civilian!, { state: 'down', entered: w.tick, until: w.tick + 100_000, downTicks: 100_000 });
+    return e;
+  });
+  const walker = w.entities.get(civilians.spawn('cashier', { x: 0, z: -3 }))!,
+    goal = { x: 0, z: 4 },
+    route = freshRoute();
+  expect(w.systems.infected!.nav.visible(walker.transform, goal, actorRadius(walker)), 'the goal needs a route').toBe(false);
+  vi.spyOn(civilians, 'update').mockImplementation(() => {
+    walkNpc(w, walker, goal, 2, route, 0.2);
+  });
+  let pinnedAt: { x: number; z: number } | undefined,
+    walkedOut = 0;
+  for (let i = 0; i < 600; i++) {
+    w.update();
+    if (!pinnedAt && w.solids.pinned(walker.id)) pinnedAt = { x: walker.transform.x, z: walker.transform.z };
+    if (pinnedAt) walkedOut = Math.max(walkedOut, Math.hypot(walker.transform.x - pinnedAt.x, walker.transform.z - pinnedAt.z));
+  }
+  expect(downed.map(e => e.civilian!.state)).toEqual(['down', 'down']);
+  expect(pinnedAt, 'the downed humans did pin the walker').toBeDefined();
+  expect(walkedOut, 'the pinned walker walks out of the wedge').toBeGreaterThan(1.2);
+  expect(w.solids.offenders).toEqual([]);
+}, 60_000);
+
 test('infected: a downed body that recovers under a living one stands up on the nearest clear spot', async () => {
   const w = new SimWorld();
   worlds.push(w);

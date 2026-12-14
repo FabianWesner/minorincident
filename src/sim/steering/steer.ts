@@ -83,8 +83,8 @@ export type SteerResult = 'moving' | 'arrived' | 'waiting' | 'escaping' | 'no-ro
 const goal = { x: 0, z: 0 };
 const waypoint = { x: 0, z: 0 };
 const probe = { x: 0, z: 0 };
-/** Stall window of a body pinned against a solid corpse (`SolidRegistry.pinned`) when the caller has none: two 0.5 s windows
- * with under 0.2 m of travel. */
+/** Stall window of a body pinned against a solid corpse or a downed human (`SolidRegistry.pinned`) when the caller has none:
+ * two 0.5 s windows with under 0.2 m of travel. */
 const pinnedStall: StallWindow = { mode: 'moved', ticks: 30, minM: 0.2, strikes: 2 };
 /** Same-goal tolerance (Manhattan) of the immediate solve's back-off: formation slots move every tick. */
 const immediateSameGoalM = 0.25;
