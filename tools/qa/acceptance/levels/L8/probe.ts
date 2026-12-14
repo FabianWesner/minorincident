@@ -200,8 +200,11 @@ export class L8Probe implements LevelProbe {
     return { authored, entrance };
   }
   /** The primate roof harassers sampled mid-way up their scripted climb are airborne, not ground bodies with a path to
-   * measure; on the roof and on the way down they count as before (the descent above). */
+   * measure; on the roof and on the way down they count as before (the descent above). Orchestrator decision 2026-12-14
+   * (g-l8-globals round 6, L8-06 seed 3): a flamingo in flight (its fly-home arc) is airborne the same way; once it lands
+   * it counts as before. */
   skipBoundedSample(e: EntitySnapshot): boolean {
-    return !!arenaBoss(e)?.traversal?.roof;
+    const traversal = arenaBoss(e)?.traversal;
+    return !!traversal?.roof || (arenaBoss(e)?.arena === 'flamingo' && !!traversal?.flight);
   }
 }
