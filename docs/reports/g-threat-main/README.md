@@ -52,6 +52,25 @@ exactly at the 800-line limit.
 L3-03's passive rate dropped from 99 to 51/min but stays far above its floor (4/min). Because the window is shorter
 (16.6 s), the passive run diverges after the fix.
 
+**Acceptance regression (accept-sharded --level L3, remote): L3-06 "calm squad following distance by member" flips
+PASS → FAIL.** The rule is: every living officer is 3–6 m away on ≥ 95 % of calm ticks, no out-of-band run > 2 s, and 2 of 3 seeds
+must pass. I ran the same three complete runs (`runL3`, seeds 1–3, maxSeconds 600, mortal) on main and on the lane:
+
+| seed | main f187e028 | lane a491ac5b |
+|---|---|---|
+| 1 | FAIL (ids 9 92.3 %, 11 88.4 %, 12 81.5 %) | FAIL (ids 10 94.6 %, 12 84.3 %) |
+| 2 | PASS (all 100 %) | **FAIL (id 12 88.7 %, worst run 75 ticks)** |
+| 3 | PASS | PASS |
+| vote | 2/3 PASS | **1/3 FAIL** |
+
+The admission change makes the run diverge after the station attack. Officer 12 then lags in a second seed. Main
+already shows the same lag in seed 1, so this is a squad-follow weakness that the shifted seed exposes, not new
+behaviour, but the row verdict does regress. Every other L3 row is unchanged (L3-08 populations 75/120/390 against
+75/117/390, all within ±20 %). **Orchestrator decision:** either drop a491ac5b, or merge it together with a follow-up
+on the squad formation lag (officer 12 > 6 m on calm ticks). Fingerprints: 28/30 identical with `--tiers high`; only
+L3 complete and retry diverge (first tick 600), as expected. The L3 recording is in
+test-results/g-threat-main/fingerprint-L3.json (lane worktree, not committed).
+
 ## L4 war-0 first attack (not fixed)
 
 Trace (passive, low, seed 1, war starts at 32.85 s, courier standing at (-22.85, 0.74) inside the wire):
@@ -103,14 +122,14 @@ diff is saved at /private/tmp/claude-501/s/703325048040/scratchpad/gtm/l4-attemp
 - Remote `threat-audit --levels L4` (main), `--levels L7` (main and lane), `--levels L3` (lane). Main L3 numbers come
   from the orchestrator's 12-14 05:57 receipt (test-results/qa-threat/README.md in the main checkout).
 - Bundled remote job (`test-results/g-threat-main/`): fingerprints `--tiers high --compare base.json` for all levels,
-  L3 recorded to `test-results/g-threat-main/fingerprint-L3.json`, `accept-sharded --level L3`. Results are in the
-  final report and appended below if they arrived in time.
+  L3 recorded to `test-results/g-threat-main/fingerprint-L3.json`, `accept-sharded --level L3` (one FAIL: L3-06, see
+  above).
 
 ## For the TEST phase
 
 - Fingerprints: only L3 should change (commit a491ac5b). Re-record L3 on merge, plus L3's nightly determinism trace.
   The L7 commit is observer-only.
-- Acceptance: L3 (all rows). L7 rows are unchanged; the observer hash changed.
+- Acceptance: L3 (all rows; L3-06 regresses with a491ac5b, see above). L7 rows are unchanged; the observer hash changed.
 - qa:threat: L3 and L7 0 flags. L4 keeps `war-0 WAVE_FIRST_ATTACK_OVER_20_SECONDS` (open, see above).
 
 ## Browser QA needed
