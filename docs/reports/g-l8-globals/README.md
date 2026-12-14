@@ -446,6 +446,63 @@ and G-13 fails on 3 IDs against main's 2. That is the same edge as main, but by 
 - Acceptance: L8 (expect L8-06 FAIL 100/80/86, G-22 PASS, G-13 FAIL). Observer hash changes for L4, L6 and L8 (tools/qa
   wave hooks and the L8 probe); L4/L6 receipts need a fresh run for their status sheet, with no sim change.
 
+### Round 6 (12-14): keeper-yard door, airborne flamingo, G-13 accepted
+
+**2. Airborne flamingo (decision 2).** `skipBoundedSample` now also skips a flamingo whose traversal is a flight (its
+fly-home arc), with the same comment style as the climbing-monkey skip; a landed bird counts as before. Unit test
+`tests/levels/L8/flamingo-flight-census.test.ts`: a flying bird is skipped, a grounded bird and a monkey vault are not, and a
+grounded flamingo behind a fence is unreachable. Census only, no sim change. Commit fc73845d.
+
+**1. Keeper-yard door (decision 1): tried in the D-ZOO generator, then reverted. It breaks the level instead of fixing
+the sample.** Generator change: the flamingo arena's far fence (z -46) got an always-open 3.2 m door inside the keeper
+yard, with the same piece count, so every placement ID kept its number and only the 12 panels of that fence moved. Two
+variants, A/B against main f187e028 with `probes/pondleg.mts` (seeds 1-3, remote; outputs `test-results/pondleg-*`):
+
+| | main | door + yard road fenced off | door only (yard road stays open) |
+|---|---|---|---|
+| K9 dog bites the keeper (tick) | 2058 / 1998 / 2118 | **never, on all three seeds** (the dog's only way to him was the yard road) | 2034 / 2057 / bitten by another infected, turned 2250 |
+| Pond leg: ordinary infected in pond + yard | 0 / 1 / 0 | 0 / 0 / 0 | 1 / 1 / 3 (peak 2) |
+| Pond leg: hits on her per minute | 3.5 / 0 / 0 | 8.7 / 3.4 / 6.4 | 0 / 0 / 4.9 |
+| Keeper walks into the pond | — | — | seed 3 (tick 4470) |
+
+The door-only variant looked fine on the pond leg, so it went into the bundled run. That run failed: L8-06 seeds 2 and 3
+fell to **33 %** (seed 2 tick 9481, seed 3 tick 7321: 4 of 6 nearby infected, e.g. 27, 32, 42, 75 and 22, 42, 79, 80, on
+the outer road south of the lion approach at x -59..-62, z -57..-66, while she was on the lion approach). Five deaths on
+seed 2 (against 4), and the skilled threat run went past its 600 s budget (the acceptance skilled stage took 2105 s). The
+door joins the outer south road to the pond, so road infected that used to stay out of the route now head for her
+through the keeper yard and the pond. This is the "floods the leg" case, so I reverted it (commit 14a09aad) and did not
+tune it. The A/B probe stays.
+
+**3. G-13:** accepted as is (orchestrator decision); no change.
+
+**Bundled verification on the final tree (remote, tree 14a09aad, `test-results/l8g-r6/`, run 1125 s):** `tests/levels/L8` +
+`tests/engine/l8-uat-1212.test.ts` + `tests/tools/wave-cursor-resume.test.ts` all pass; eslint clean on changed files;
+typecheck clean in the door run (the revert only restores files).
+
+| Check | main f187e028 | lane round 6 |
+|---|---|---|
+| L8-06 bounded reach, low seeds 1/2/3 | 100 / 100 / 100 | **100 / 80 / 100: PASS (2 of 3)**; high 100 / 100 / 100 |
+| L8-06 row | PASS | **PASS** |
+| G-22 | NOT CHECKED | PASS |
+| G-13 | FAIL (21, 26) | FAIL (accepted, orchestrator decision 3) |
+| qa:threat flags (skilled stage) | KITING 0.00; SLOW 2, 7; breach WAVE_NO_ATTACK | KITING 0.00; SLOW 21, 26 |
+| Machine verdict | FAIL: G-13, L8-06 not | FAIL: G-13 only |
+
+Fingerprints: the sim is the round-5 sim (round 6 changed the census only; the door was reverted). L8 high/low
+**6/6 identical** to base.json (`--compare`, this run). The 27 non-L8 cases are identical to main's base.json (round 5
+run; nothing outside L8 changed since). Seed 2's remaining 80 % is the pond keeper in his yard (round 5, item 4); it is
+one seed of three.
+
+**Merge readiness: yes.** Every L8 machine row is no worse than main except G-13, which you accepted. The threat flags
+match main's count (KITING as main; two SLOW_FOLLOWER IDs, as main), and the breach WAVE_NO_ATTACK flag is gone.
+
+### For the TEST phase (round 6)
+- Full suite: y. Architecture: y. Nightly: renew L8 in `tests/nightly/sim-determinism.baseline.json` if it carries L8
+  (round-5 sim change).
+- Fingerprints: L8 as re-recorded in round 5 (proven 6/6 again); the others are identical.
+- Acceptance: L8 (expect L8-06 PASS 2 of 3, G-22 PASS, G-13 FAIL). The observer hash changes for L4, L6 and L8.
+- D-ZOO layout: unchanged from main (door added and reverted; the generator and the baked files match main byte for byte).
+
 ## Browser QA needed (additions)
 
 - L8 high, zoom 1.5, lion pen: after a pounce or flank leap that ends beside a shoved crate, the lion should stand on her
