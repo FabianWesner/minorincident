@@ -18,7 +18,7 @@ import { markerAnchor } from '../../src/presentation/markerAnchor';
 import type { PropSnapshot } from '../../src/sim/interact/PropSystem';
 import { decodeSave, validateSave } from '../../src/sim/progression/Save';
 import { readFixture } from '../../tools/qa/fixture-io';
-import { l9Course } from '../../src/levels/L9/data';
+import { l9Course, l9SetPieceTuning } from '../../src/levels/L9/data';
 import { emptySetPieces, type L9ScriptedAlpha } from '../../src/levels/L9/LevelNineSetPieces';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
@@ -503,7 +503,8 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
     expect(world.entities.get(1)!.passengerOf, 'restored courier is never on foot in the hatch').toBe(car.entity.id);
 
     const toggle = (interact: boolean) => world.applyInput({ ...emptyInput(), interact }, 'keyboard');
-    for (const age of [0, 600, 1180]) {
+    const stallTicks = l9SetPieceTuning.stall.seconds * 60;
+    for (const age of [0, 600, stallTicks - 20]) {
       s.stallAt = world.tick - age;
       s.restarted = false;
       s.hatchOpen = true;
@@ -557,7 +558,7 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
     expect(world.entities.get(1)!.passengerOf).toBe(car.entity.id);
 
     expect(s.hatchOpen, 'stall ends with hatch open').toBe(true);
-    s.stallAt = world.tick - 1200;
+    s.stallAt = world.tick - stallTicks;
     s.restarted = false;
     world.applyInput(emptyInput(), 'keyboard');
     world.update();
