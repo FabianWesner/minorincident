@@ -39,8 +39,10 @@ import {
   escortProgress,
   followerSampleMinimum,
   isWalkingSample,
+  isQueuedBehindAttackers,
   isWithinChaserDetectionRange,
   median,
+  queueAttackerSeconds,
   observeBlocked,
   PathProbe,
   phaseFlags,
@@ -384,11 +386,19 @@ class ThreatLedger {
     const w = this.world,
       player = w.entities.get(1)!.transform,
       seen = new Set<number>();
+    let attackers: { x: number; z: number; radius: number }[] | undefined;
     for (const e of alive) {
       if (e.infected?.state !== 'chase' || e.infected.scripted || e.hidden) continue;
       if (this.probe.vehicleHullAttacker?.(w, e)) continue;
       const distance = Math.hypot(e.transform.x - player.x, e.transform.z - player.z);
       if (!isWithinChaserDetectionRange(distance)) continue;
+      attackers ??= alive
+        .filter(o => w.tick - (this.playerAttacks.get(o.id) ?? -Infinity) <= queueAttackerSeconds * 60)
+        .map(o => ({ x: o.transform.x, z: o.transform.z, radius: actorRadius(o) }));
+      if (isQueuedBehindAttackers({ x: e.transform.x, z: e.transform.z, radius: actorRadius(e) }, player, attackers)) {
+        this.chaseWatch.delete(e.id);
+        continue;
+      }
       seen.add(e.id);
       const watch = this.chaseWatch.get(e.id);
       if (!watch || Math.hypot(e.transform.x - watch.x, e.transform.z - watch.z) > 0.5) {
