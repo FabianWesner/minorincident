@@ -1,4 +1,5 @@
 import { standardSenses } from './infected/senses';
+import { withinUninfectedHearing } from '../targeting/hearing';
 import { concealedAt, coverBlocksSight } from '../targeting/concealment';
 import { visibleCivilianStates } from '../../core/civilianStates';
 import { infectedTraits } from '../../data/infected';
@@ -185,13 +186,6 @@ export class WorldHumans implements HumanTargetQuery {
  */
 /** A director-focused human (InfectedSystem.press) wins against bystanders up to this much nearer. */
 const focusBiasM = 10;
-/** An uninfected listener (ally, civilian) hears only within 2 m: the range half of `Perception.hears`, also the cheap
- * prefilter of the allies' audible-threat scan (one rule, one place). */
-export function withinUninfectedHearing(listener: EntitySnapshot, target: Vec2): boolean {
-  const dx = target.x - listener.transform.x,
-    dz = target.z - listener.transform.z;
-  return dx * dx + dz * dz <= 4;
-}
 export class Perception {
   humans: HumanTargetQuery;
   readonly los = new LosRegistry();

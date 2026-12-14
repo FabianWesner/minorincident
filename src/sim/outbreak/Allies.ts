@@ -11,7 +11,7 @@ import type { AllyGun, AllyState, Civilian, Point } from '../npc/types';
 import { combatHeightReachable } from '../targeting/height';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
-import { withinUninfectedHearing } from '../ai/Perception';
+import { withinUninfectedHearing } from '../targeting/hearing';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
 import { callout, cadence, clearLine, rampPullback, tacticFor, tactics, allyOnScreen, playerSees } from './AllyTactics';
 import { ordinalOf } from '../world/AgentKeys';
