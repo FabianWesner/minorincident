@@ -16,5 +16,7 @@ for (const p of th.phases) {
   const g = measureFollowerPaceGroup(p.followerSpeeds, th.companionIds ?? []);
   console.log('PACE', p.key, JSON.stringify(p.flags), 'median', g.groupMedian?.toFixed(3), 'below97:', g.rows.filter((x: any) => x.ratio !== null && x.ratio < 0.97).map((x: any) => `${x.id}=${(x.ratio * 100).toFixed(1)}%`).join(' '));
 }
+const fw = th.followerWait;
+console.log('WAIT', JSON.stringify({ escort: fw?.escortTicks, far: fw?.stationaryFarTicks, percent: fw?.upperBoundPercent, worst: (fw?.windows ?? []).filter((w: any) => w.stationaryFarTicks > 30).map((w: any) => ({ key: w.key, far: w.stationaryFarTicks, first: w.first })) }));
 for (const w of th.waves) console.log('WAVE', w.key, 'spawned', w.spawned, 'flags', JSON.stringify(w.flags));
 if (process.argv[3]) (await import('node:fs')).writeFileSync(process.argv[3], JSON.stringify(r));
