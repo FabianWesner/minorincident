@@ -257,22 +257,16 @@ function collectBodies(s: SeparationState, yieldCourier: boolean, drivenHull: Dr
       e.civilian?.state === 'grabbed' ||
       body.passiveCompanion;
     const attack = e.infected?.specialAttack;
-    // Ordinary lunges travel during their active burst just like declared charges.
-    // Soft spacing must not consume that burst; the final solid transaction still owns physical contact.
-    const lunging = e.infected?.state === 'attack' && e.infected.special === 'lunge' && world.tick >= e.infected.until;
-
-    body.charge = lunging || !!(
-      attack &&
+    body.charge =
+      !!attack &&
       attack.stage === 'active' &&
-      infectedSpecialMoves[attack.move].travel &&
-      infectedSpecialMoves[attack.move].travel!.style !== 'leap'
-    );
+      !!infectedSpecialMoves[attack.move].travel &&
+      infectedSpecialMoves[attack.move].travel!.style !== 'leap';
     radii[e.id] = body;
     radiusIds.push(e.id);
     s.maximumRadius = Math.max(s.maximumRadius, r);
     if (e.combat?.statuses.some(status => status.kind === 'pinned' && status.expires > world.tick) || e.emerging) continue;
     if (
-      lunging ||
       (e.infected?.specialAttack &&
         (world.systems.infected?.prepareSeparationPose(e.id) || e.infected.specialAttack.stage !== 'recovery') &&
         !infectedSpecialMoves[e.infected.specialAttack.move].flank) ||
