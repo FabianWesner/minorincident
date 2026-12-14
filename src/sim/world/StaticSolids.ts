@@ -239,6 +239,8 @@ export class StaticSolids {
       nav?.visitSolids(at.x, at.z, radius, (box, id) => {
         // Height rejects most nearby roofs/supports before any ownership lookup.
         if (!(box.y + box.halfY > bottom && box.y - box.halfY < top)) return;
+        // A lying human's route blocker: his body circle is the contact (SolidRegistry), the box only closes routes.
+        if ((box as { routeOnly?: boolean }).routeOnly) return;
         // Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column.
         if (
           (box as { navOnly?: boolean }).navOnly &&

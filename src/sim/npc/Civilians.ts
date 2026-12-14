@@ -15,6 +15,7 @@ import type { Civilian, CivilianActivity, CivilianState, Point, EnclosureSpecies
 import { dHypot, dAtan2, dSin, dCos } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { walkNpc } from '../locomotion/walk';
+import { LyingBlockers } from './lyingBlockers';
 /** Adult/pet outbreak lifecycle. Children never enter the targeting or infection loop. */
 export class Civilians {
   table: NpcTable = npcTable(1);
@@ -27,11 +28,14 @@ export class Civilians {
   /** Covered run windows in world X: a leader past the first bound draws an ally before the second along its run order. */
   coveredRuns: readonly { leaderAfterX: number; actorBeforeX: number; stopM: number }[] = [];
   private readonly held = new Set<number>();
+  /** Nav blockers of downed humans who cannot rise. */
+  readonly lying: LyingBlockers;
   /** Panic/infection layer; when set it owns every pedestrian it spawned (see src/sim/outbreak/Outbreak.ts). */
   outbreak: import('../outbreak/Outbreak').Outbreak | null = null;
   private readonly nearby: number[] = [];
   private readonly query = { x: 0, z: 0, r: npcs.panicRadius };
   constructor(readonly world: SimWorld) {
+    this.lying = new LyingBlockers(world);
     world.events.on('infected.attack', event => {
       if (event.type !== 'infected.attack') return;
       const source = world.entities.get(event.sourceId);
@@ -294,10 +298,13 @@ export class Civilians {
   }
   update(): void {
     if (this.outbreak) this.outbreak.update();
+    this.lying.sweep();
     const ai = this.world.systems.infected!,
       tick = this.world.tick;
     for (const e of this.world.entities.iterate()) {
       const c = e.civilian;
+      // A downed human held down past his down time (cap, turn chain, outbreak rise hold) is a route blocker.
+      if (c?.state === 'down') this.lying.hold(e);
       if (e.pendingAdmission || !c || c.panic || c.state === 'infected' || c.state === 'finished') continue;
       if (!c.adult) continue;
       if (e.combat && e.combat.staggerUntil > tick && c.knockedUntil <= tick) continue;
