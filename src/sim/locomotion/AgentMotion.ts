@@ -70,6 +70,9 @@ export function moveAgent(
 function actor(e: EntitySnapshot): boolean {
   return !e.corpse && !!(e.infected || e.civilian || e.companion || e.escort);
 }
+// perf: module constants instead of an array literal per call (same membership tests).
+const forcedCivilianStates: ReadonlySet<string> = new Set(['grabbed', 'down', 'rising', 'finished', 'infected']);
+const forcedEscortStates: ReadonlySet<string> = new Set(['downed', 'dead']);
 // Corgi hiding still follows at the survivor's heels; it must retain its response.
 function forced(e: EntitySnapshot, tick: number, world: SimWorld): boolean {
   return !!(
@@ -85,9 +88,9 @@ function forced(e: EntitySnapshot, tick: number, world: SimWorld): boolean {
     e.infected?.vault ||
     (e.infected && e.infected.grabUntil > tick) ||
     (e.combat && e.combat.staggerUntil > tick) ||
-    ['grabbed', 'down', 'rising', 'finished', 'infected'].includes(e.civilian?.state ?? '') ||
+    forcedCivilianStates.has(e.civilian?.state ?? '') ||
     (e.civilian && e.civilian.knockedUntil > tick) ||
-    ['downed', 'dead'].includes(e.escort?.state ?? '')
+    forcedEscortStates.has(e.escort?.state ?? '')
   );
 }
 /** Runs once per world. Brakes actors whose behaviour supplies no movement this

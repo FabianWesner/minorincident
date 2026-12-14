@@ -627,6 +627,18 @@ export const l4Glass: readonly (readonly [number, number, number])[] = [
   [26, 39.2, 0],
   [-30, -22.6, 0],
 ];
+/** Street fires lit at the line break (L4Spectacle.fires, the first `l4.collapse.fires`). They burn all level, so every lit
+ * spot stays at least 4 m off the escape street (the burning-car rule in war/collapse.ts). g-headless-qa: the second spot
+ * was (-6, 31), 2 m beside the street right after its checkpoint; the courier stepping round the obstacle at (-4, 33.8)
+ * walked into it (burning: 35 HP/s for 4 s), 125-331 HP per escape in 4 of 6 headless bot runs. */
+export const l4FireSpots: readonly P[] = [
+  [7, -24],
+  [-11.5, 33],
+  [17, 20],
+  [-18, -30],
+  [30, -36],
+  [8, 42],
+];
 /** Post-collapse street homes (x, z, size, optional reserved slots): out-of-view emergence or existing stragglers arriving on foot under the same cap. */
 export const l4CollapseGroups: readonly (readonly [number, number, number, number?, L4EncounterKind?])[] = [
   [l4.collapse.egress[0], l4.collapse.egress[1], 2, 2],

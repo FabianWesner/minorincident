@@ -1,0 +1,7 @@
+# A typed-command script: `npm run play:headless -- run --level L1 --script tools/headless/examples/l1-opening.txt --verbose`
+# Lines are REPL commands (or JSON requests); `load` lines are ignored because --level loads the level.
+look
+route -37.8 -37.5 ticks=1800
+e
+wait 120
+look

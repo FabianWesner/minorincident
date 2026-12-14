@@ -41,3 +41,11 @@ export function reachableFrom(grid: NavGrid, from: number): Uint8Array {
   }
   return seen;
 }
+
+const blockerKeys = new Map<number, string>();
+/** perf: the `blocker:<id>` solid id, one string per blocker id instead of a new one per visit. */
+export function blockerKey(id: number): string {
+  let key = blockerKeys.get(id);
+  if (key === undefined) blockerKeys.set(id, (key = `blocker:${id}`));
+  return key;
+}

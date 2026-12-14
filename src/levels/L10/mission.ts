@@ -1,6 +1,7 @@
 import { levelTenDialogue as dialogue } from './dialogue';
 import type { Anchor, MissionDef, ObjectiveDef, ScriptAction, Trigger } from '../../sim/missions/types';
 import { cureWeaponPickups } from './encounters';
+import { cureFringeCheckpoint } from './data/story';
 
 /** D1–D4 supply these anchor names in D-CURE. No geometry or encounter spawning lives here. */
 export const cureRegions = [
@@ -13,7 +14,13 @@ export const cureRegions = [
   { id: 'dispersal-complex', chapter: 'Dispersal complex', checkpoint: 'cure-complex', minutes: 1, routeMetres: 350 },
 ] as const;
 export const cureFinaleCheckpoints = ['l10-quarantine-gate', 'l10-convoy-7', 'l10-field-hospital'] as const;
-export const cureCheckpoints = [...cureRegions.map(r => r.checkpoint), ...cureFinaleCheckpoints, 'cure-research', 'cure-disperse-ready'];
+export const cureCheckpoints = [
+  ...cureRegions.map(r => r.checkpoint),
+  ...cureFinaleCheckpoints,
+  'cure-research',
+  'cure-disperse-ready',
+  cureFringeCheckpoint.id,
+];
 export const cureAnchorNames = [
   ...cureCheckpoints,
   ...cureWeaponPickups.map(p => p.anchor),

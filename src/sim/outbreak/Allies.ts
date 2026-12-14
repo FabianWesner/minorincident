@@ -11,6 +11,7 @@ import type { AllyGun, AllyState, Civilian, Point } from '../npc/types';
 import { combatHeightReachable } from '../targeting/height';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
+import { withinUninfectedHearing } from '../targeting/hearing';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
 import { callout, cadence, clearLine, rampPullback, tacticFor, tactics, allyOnScreen, playerSees } from './AllyTactics';
 import { ordinalOf } from '../world/AgentKeys';
@@ -238,8 +239,15 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
     (!shooter || dist(target.transform, e.transform) <= pt.batonReachM * 1.15 || inView(target));
   // Hearing only controls civilian panic and forced work. An ordinary soldier
   // already fighting has no use for this extra line-of-sight scan.
+  // perf: an uninfected listener hears only within 2 m; the shared range rule of Perception.hears runs first.
   const audibleThreat =
-    (a.role === 'civilian' || a.forceUntil > tick) && ai.active.some(o => isLiveInfected(o, { notEmerging: true }) && heard(o));
+    (a.role === 'civilian' || a.forceUntil > tick) &&
+    ai.active.some(
+      o =>
+        (e.infected || withinUninfectedHearing(e, o.transform)) &&
+        isLiveInfected(o, { notEmerging: true }) &&
+        heard(o),
+    );
   return { ...b, player, visible, finishable, heard, defence, inView, policeCanEngage, audibleThreat };
 }
 
@@ -465,6 +473,10 @@ function allyRescan(t: AllyTick, reachM: number, post: Point, gun: AllyGun | und
   const fx = dCos(e.transform.yaw),
     fz = -dSin(e.transform.yaw);
   for (const o of ai.active) {
+    // perf: bodies beyond the widest reach (the 0.5 m hysteresis) and outside officer defence are skipped first; every
+    // test below is a pure read, so the same candidates remain in the same order.
+    const far = dHypot(o.transform.x - e.transform.x, o.transform.z - e.transform.z);
+    if (far > reachM + 0.5 && !(a.role === 'officer' && far <= pt.defendM)) continue;
     if (
       (o.health.current <= 0 && !finishable(o)) ||
       o.hidden ||

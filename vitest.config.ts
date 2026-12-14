@@ -21,7 +21,7 @@ export default defineConfig({
     maxWorkers: process.platform === 'linux' ? 3 : 2,
     testTimeout: 30_000,
     restoreMocks: true,
-    setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts'],
+    setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/strict-invariants.ts'],
     projects: [
       {
         extends: true,
@@ -49,7 +49,7 @@ export default defineConfig({
           include: ['tests/shared/architecture/**/*.test.ts'],
           exclude: isolatedLintFixtures,
           isolate: false,
-          setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/architecture-cost.ts'],
+          setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/strict-invariants.ts', 'tests/setup/architecture-cost.ts'],
           testTimeout: 90_000,
           hookTimeout: 90_000,
         },
@@ -61,7 +61,7 @@ export default defineConfig({
           include: isolatedLintFixtures,
           isolate: true,
           maxWorkers: 1,
-          setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/architecture-cost.ts'],
+          setupFiles: ['tests/setup/node-gltf-images.ts', 'tests/setup/levels.ts', 'tests/setup/scenarios.ts', 'tests/setup/strict-invariants.ts', 'tests/setup/architecture-cost.ts'],
           testTimeout: 90_000,
           hookTimeout: 90_000,
         },

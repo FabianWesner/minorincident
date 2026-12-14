@@ -76,6 +76,7 @@ export const levelTenPresentation: LevelPresentation = {
         start: 'the crash site',
         'cure-crash': 'the crash site',
         'cure-residential': 'the residential district',
+        'cure-fringe-mid': 'the farm road',
         'cure-industrial': 'the industrial district',
         'cure-military': 'the military zone',
         'cure-research-entry': 'the research campus',

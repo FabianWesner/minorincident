@@ -1,4 +1,5 @@
 import { standardSenses } from './infected/senses';
+import { withinUninfectedHearing } from '../targeting/hearing';
 import { concealedAt, coverBlocksSight } from '../targeting/concealment';
 import { visibleCivilianStates } from '../../core/civilianStates';
 import { infectedTraits } from '../../data/infected';
@@ -262,11 +263,8 @@ export class Perception {
   }
   /** PO #25: nearby humans are smelled/heard through cover, independent of facing and sight. */
   hears(e: EntitySnapshot, target: Vec2, targetId?: number): boolean {
-    const dx = target.x - e.transform.x,
-      dz = target.z - e.transform.z,
-      squared = dx * dx + dz * dz;
     // Allies share this query for defence; PO #25 changes infected awareness only.
-    if (!e.infected) return squared <= 4 && this.lineOfSight(e.transform, target);
+    if (!e.infected) return withinUninfectedHearing(e, target) && this.lineOfSight(e.transform, target);
     return (this.world.hooks.infected?.senses ?? standardSenses).hears(this.world, this, e, target, targetId);
   }
   /** Detection of a new target by unchanged vision or close hearing. */
