@@ -9,8 +9,13 @@ import type { LevelVehiclePolicy } from '../../sim/level/level';
 import { vehicleSurfaceCap } from '../../sim/vehicles/vehicleSurface';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { dCos, dSin } from '../../core/deterministicMath';
+import { resetResponse } from '../../core/MotionResponse';
+import { FIXED_DT } from '../../core/Clock';
 import { armouredContacts, vehicleOverspeedDamp } from '../../data/vehicles';
 /** Crossing-owned floor, stage and obstacle contact tuning. */
+/** A boarder shaken off the rail: gravity (m/s^2), the shared release step off the rail (Vehicles.release) and the
+ * former one-tick knockback, both now travelled during the fall. */
+const shakeFall = { gravity: 9.81, releaseM: 0.9, outwardM: 0.5 } as const;
 export const crossingVehicleTuning = {
   speedScale: 0.6,
   obstacleContactGap: 0.1,
@@ -78,6 +83,33 @@ export class CrossingDurability {
   }
   beforePhysics(car: Car): void {
     if (car.entity.vehicle!.floor) this.contacts(car);
+    this.shakenFalls(car);
+  }
+  /** A boarder thrown off the rail falls from it: outward along its knockback and down under gravity, already in
+   * its knockdown. The old drop put it on the ground 1.5 m away in the tick after the throw. */
+  private shakenFalls(car: Car): void {
+    const falls = car.entity.vehicle!.shakenFalls;
+    if (!falls?.length) return;
+    const w = this.world,
+      dt = FIXED_DT;
+    for (let i = falls.length - 1; i >= 0; i--) {
+      const f = falls[i],
+        e = w.entities.get(f.id);
+      if (!e?.infected || e.infected.thrownBy !== e.id) {
+        falls.splice(i, 1);
+        continue;
+      }
+      w.systems.infected!.infectedNav.move(e.transform, f.vx * dt, f.vz * dt, e.combat?.radius ?? 0.35);
+      f.vy -= shakeFall.gravity * dt;
+      const floor = (w.systems.districts?.groundHeight(e.transform.x, e.transform.z) ?? 0) + 0.7;
+      e.transform.y = Math.max(floor, e.transform.y + f.vy * dt);
+      w.spatial.set(e.id, e.transform.x, e.transform.z);
+      w.solids.wrote(e, 'l9.shaken-fall');
+      if (e.transform.y > floor) continue;
+      delete e.infected.thrownBy;
+      falls.splice(i, 1);
+      if (e.health.current > 0) w.solids.admit(e, 'l9.shaken-landing', 1);
+    }
   }
   absorbCrash(car: Car): boolean {
     if (!car.entity.vehicle!.floor) return false;
@@ -94,28 +126,43 @@ export class CrossingDurability {
   releasedBoarder(car: Car, target: EntitySnapshot, side: number, boarder: boolean): void {
     if (!car.entity.vehicle!.floor || !boarder || target.health.current <= 0) return;
     const p = car.entity.transform,
-      id = target.id;
-
-    target.transform.y = (this.world.systems.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
+      id = target.id,
+      w = this.world,
+      out = { x: dSin(p.yaw) * side, z: dCos(p.yaw) * side };
+    // A boarder thrown from the raised rail starts its knockdown there and falls: the shared release step and the old
+    // 0.5 m knockback become the outward travel of that fall instead of landing in the tick after the throw.
+    const rail = { x: target.transform.x - out.x * shakeFall.releaseM, z: target.transform.z - out.z * shakeFall.releaseM },
+      floor = (w.systems.districts?.groundHeight(rail.x, rail.z) ?? 0) + 0.7,
+      seconds = Math.sqrt((2 * Math.max(0, target.transform.y - floor)) / shakeFall.gravity),
+      falls = seconds > 0.05;
+    if (!falls) target.transform.y = (w.systems.districts?.groundHeight(target.transform.x, target.transform.z) ?? 0) + 0.7;
     target.infected!.state = 'chase';
-    target.infected!.cooldown = Math.max(target.infected!.cooldown, this.world.tick + 120);
+    target.infected!.cooldown = Math.max(target.infected!.cooldown, w.tick + 120);
     // A real fall has a recovery window. Immediate reattachment while
     // the handbrake slowed the APC made a successful shake-off useless.
-    this.world.systems.combat?.damage.apply({
-      attackId: this.world.tick,
+    w.systems.combat?.damage.apply({
+      attackId: w.tick,
       actionId: car.entity.archetype,
       sourceId: car.entity.id,
       targetId: id,
       origin: p,
-      direction: { x: dSin(p.yaw) * side, z: dCos(p.yaw) * side },
+      direction: out,
       base: 1,
       multiplier: 1,
       type: 'vehicle',
-      knockback: 0.5,
+      knockback: falls ? 0 : shakeFall.outwardM,
       stagger: 2,
       knockdownTicks: 120,
     });
+    if (!falls || target.health.current <= 0) return;
+    Object.assign(target.transform, rail);
+    w.spatial.set(id, rail.x, rail.z);
+    target.infected!.thrownBy = id;
+    if (target.locomotion) resetResponse(target.locomotion);
+    const speed = (shakeFall.releaseM + shakeFall.outwardM) / seconds;
+    (car.entity.vehicle!.shakenFalls ??= []).push({ id, vx: out.x * speed, vz: out.z * speed, vy: 0 });
   }
+
   clearObstacle(car: Car, obstacle: (typeof this.vehicles.obstacles.items)[number]): void {
     if (!car.entity.vehicle!.floor || !obstacle.body) return;
     clearHullObstacle(car, obstacle);
@@ -248,5 +295,7 @@ export function installVehicleDurability(world: SimWorld, id: number, on = true)
 declare module '../../sim/vehicles/types' {
   interface VehicleState {
     floor?: boolean;
+    /** Boarders falling from the rail after a shake-off (velocities in m/s; no tick fields). */
+    shakenFalls?: { id: number; vx: number; vz: number; vy: number }[];
   }
 }
