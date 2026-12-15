@@ -27,7 +27,9 @@ const arrowTurnRadPerSecond = Math.PI;
 export function updateAim(game: Game, dt: number): void {
   const { input } = game;
   const eye = game.view.view.eye;
-  if (!eye) {
+  // Mouse-look only while playing: briefing/retry/result cards and the pause menu need the cursor back.
+  const phase = game.world.systems.missions?.state.phase;
+  if (!eye || game.clock.paused || (phase !== undefined && phase !== 'playing')) {
     input.pointer.onDelta = input.touch.onDelta = undefined;
     return;
   }
