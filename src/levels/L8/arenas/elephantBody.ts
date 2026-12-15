@@ -1,0 +1,86 @@
+/**
+ * The L8 elephant's long body against static solids (g-l8-elephant; pre-deploy QA P3-7: "Elephant clips its head into the
+ * parked PARCEL truck and stands across the yard railing"). The shared contact body is one 1.2 m circle round its belly, but
+ * the drawn amb.elephant reaches 2.41 m forward (trunk) and 1.84 m back (rump and rear feet), so a circle at a wall left the
+ * trunk 1.2 m inside the truck and the rear feet over the log barrier. These probes follow the model bounds (+X forward,
+ * x -1.84..+2.41 m, half-width about 1.0 m). Contacts with bodies keep the shared spine rule (animalSpine).
+ */
+import { dCos, dSin } from '../../../core/deterministicMath';
+import { TickSlot } from '../../../core/SimPhase';
+import type { SimWorld } from '../../../sim/root/SimWorld';
+import type { EntitySnapshot } from '../../../sim/world/types';
+
+/** Extra footprint probes beyond the shared belly circle: forward offset along the spine (m) and radius (m). */
+export const elephantProbes: readonly { readonly along: number; readonly radius: number }[] = [
+  { along: -0.95, radius: 0.9 }, // rump and rear feet (to -1.85 m)
+  { along: 0.9, radius: 0.95 }, // shoulders and front feet (to 1.85 m)
+  { along: 1.55, radius: 0.65 }, // head and ears (to 2.2 m)
+  { along: 2.15, radius: 0.28 }, // trunk tip (to 2.43 m)
+];
+/** Largest spine correction per tick (m): the charge step at 15 m/s, so a 2 m correction takes 8 ticks (0.13 s). */
+export const elephantMaxCorrection = 0.25;
+/** Forward reach of the drawn elephant from its body origin (trunk tip, m). */
+export const elephantFrontReach = 2.43;
+
+/** World positions of the probes at a pose (the yaw convention of the shared spine: forward = (cos, -sin)). */
+export function elephantProbePoints(e: EntitySnapshot): { x: number; y: number; z: number; radius: number }[] {
+  const fx = dCos(e.transform.yaw),
+    fz = -dSin(e.transform.yaw);
+  return elephantProbes.map(p => ({ x: e.transform.x + fx * p.along, y: e.transform.y, z: e.transform.z + fz * p.along, radius: p.radius }));
+}
+
+/** How far the whole drawn body may travel along `direction` before any probe reaches a static solid. */
+export function sweepElephant(w: SimWorld, e: EntitySnapshot, direction: { x: number; z: number }, distance: number): number {
+  for (const p of elephantProbePoints(e)) distance = Math.min(distance, w.solids.sweepStatics(p, p.radius, e, direction, distance));
+  return Math.max(0, distance);
+}
+
+/** Slides a live elephant along its spine until the head, trunk and rump probes are clear of static solids; returns the
+ * correction (m). Each probe is swept out from the belly (always the shared contact body) along the spine, so a trunk that
+ * poked through a thin railing is pulled back, never pushed out on the far side. Wedged lengthwise between two solids the
+ * free space is split. The contact commit that follows still validates the belly circle against bodies. */
+export function keepElephantClear(w: SimWorld, e: EntitySnapshot): number {
+  const fx = dCos(e.transform.yaw),
+    fz = -dSin(e.transform.yaw);
+  const ahead = spineRoom(w, e, fx, fz, 1),
+    behind = spineRoom(w, e, fx, fz, -1);
+  // Room to move forward is `ahead`, backward `behind`; a negative side is a probe inside a solid. A body that fits slides
+  // the least distance that clears both ends; one wedged lengthwise between two solids splits the shortfall.
+  const wanted = ahead + behind < 0 ? (ahead - behind) / 2 : Math.min(ahead, Math.max(-behind, 0));
+  // A large correction (a yaw snap swinging the trunk into a wall) is spread over a few ticks instead of one visible pop.
+  const shift = Math.max(-elephantMaxCorrection, Math.min(elephantMaxCorrection, wanted));
+  if (!shift) return 0;
+  e.transform.x += fx * shift;
+  e.transform.z += fz * shift;
+  w.solids.wrote(e, 'l8.elephant-body');
+  w.spatial.set(e.id, e.transform.x, e.transform.z);
+  return Math.abs(shift);
+}
+/** Free room (m, negative = overlap) beyond the probes on one end of the spine, swept out from the belly; capped at 2 m. */
+function spineRoom(w: SimWorld, e: EntitySnapshot, fx: number, fz: number, sign: 1 | -1): number {
+  const at = { x: e.transform.x, y: e.transform.y, z: e.transform.z };
+  let room = spineSlack;
+  for (const p of elephantProbes) {
+    if (Math.sign(p.along) !== sign) continue;
+    const reach = Math.abs(p.along);
+    room = Math.min(room, w.solids.sweepStatics(at, p.radius, e, { x: fx * sign, z: fz * sign }, reach + spineSlack) - reach);
+  }
+  return room;
+}
+const spineSlack = 2;
+
+/** The elephant arena's live, visible animals (healthy or turned) are kept clear every tick after facing, before the
+ * contact commit (facing swings the trunk and is part of the footprint). */
+export function installElephantBody(w: SimWorld, elephantIds: () => readonly number[]): () => void {
+  return w.events.on(
+    'sim.tick',
+    () => {
+      for (const id of elephantIds()) {
+        const e = w.entities.get(id);
+        if (!e || e.health.current <= 0 || e.hidden || e.corpse || e.attachedTo !== undefined || e.transform.y > 2) continue;
+        keepElephantClear(w, e);
+      }
+    },
+    TickSlot.longBodyFootprint,
+  );
+}

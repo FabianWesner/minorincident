@@ -218,6 +218,11 @@ export class SolidRegistry {
   staticContacts(at: Point, radius: number, ignoreId?: number) {
     return this.scenery.staticContacts(at, radius, ignoreId);
   }
+  /** Swept static clearance of one extra probe of a level-owned long-body footprint. */
+  sweepStatics(at: Point, radius: number, e: EntitySnapshot, direction: { x: number; z: number }, distance: number): number {
+    this.scenery.syncHulls();
+    return this.scenery.sweepSolids(at, radius, e, direction, distance);
+  }
   /** Radius and height aware occupancy, shared by spawn, checkpoint, relocation and exits. */
   clear(at: Point, radius: number, ignoreId?: number, bodies = true, limit = skin): boolean {
     this.placement.bodyConflict = false;

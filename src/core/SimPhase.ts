@@ -25,6 +25,7 @@
  *   convoyConstrain   6.25  Convoy rejects unsafe actor steps near the parked vehicles
  *   followerClamp     6.5   AgentMotion: follow-speed clamp after separation
  *   facing            6.6   AgentMotion: facing (part of the body footprint, before the contact commit)
+ *   longBodyFootprint 6.7   level-owned long-body footprints settle against statics after facing
  *   solidsCommit      6.75  SolidRegistry contact transaction (rolls back illegal overlaps)
  *   motionPublish     7     AgentMotion publishes final velocity and speed; a departure clears guards
  */
@@ -43,6 +44,7 @@ export const TickSlot = {
   convoyConstrain: SimPhase.cleanup + 0.25,
   followerClamp: SimPhase.cleanup + 0.5,
   facing: SimPhase.cleanup + 0.6,
+  longBodyFootprint: SimPhase.cleanup + 0.7,
   solidsCommit: SimPhase.cleanup + 0.75,
   motionPublish: SimPhase.cleanup + 1,
 } as const;
