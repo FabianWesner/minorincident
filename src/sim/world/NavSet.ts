@@ -41,6 +41,23 @@ export class NavSet {
     for (const district of this.navigation.districts) district.grid.setBlocker(id, wall, blocked);
     if (scope === 'all') for (const grid of this.attached) grid().setBlocker(id, wall, blocked);
   }
+  /** Runs `apply` with every grid in an exact blocker batch (src/sim/nav/BlockerBatch.ts): the same edits in the same
+   * order with the same revisions and recorded cells, re-evaluated from cached per-cell hit counts (checkpoint restores). */
+  batchBlockers<T>(apply: () => T): T {
+    const grids = [
+      this.base,
+      this.admission,
+      this.wide,
+      ...this.navigation.districts.map(d => d.grid),
+      ...this.attached.map(grid => grid()),
+    ];
+    for (const grid of grids) grid?.batchBlockers(true);
+    try {
+      return apply();
+    } finally {
+      for (const grid of grids) grid?.batchBlockers(false);
+    }
+  }
   /** Re-announces the world's standing prop walls and interactable walls (after a grid rebuild). */
   applyWorldBlockers(world: SimWorld, scope: BlockerScope = 'all'): void {
     for (const [id, wall] of world.systems.props?.navWalls ?? []) this.setBlocker(id, wall, true, scope);

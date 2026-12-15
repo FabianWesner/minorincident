@@ -241,7 +241,10 @@ export class Destruction {
         this.world.entities.get(prop.entityId)!.environmentObject = o.id;
       }
     }
-    this.reconcile();
+    // Every intact part is re-announced: one exact grid batch (src/sim/nav/BlockerBatch.ts), identical to the plain calls.
+    const grids = this.world.systems.infected?.grids;
+    if (grids) grids.batchBlockers(() => this.reconcile());
+    else this.reconcile();
   }
   pose(object: DestructionObject): PropPose {
     return this.propLinks.get(object.id)?.pose ?? object.home;

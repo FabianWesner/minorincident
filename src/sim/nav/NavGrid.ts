@@ -1,8 +1,9 @@
 import { blockerKey, neighbor, reachableFrom } from './gridQueries';
 import { PathSearch, SearchRevisions, beginFrontier, clearPathSearch, parkFrontier, rehydrateFrontier, touchCell, type Frontier } from './SearchState';
 import { heapPush, heapPop } from './searchHeap';
-import { segmentIntersectsWall } from './wallSegments';
+import { routeHits, segmentIntersectsWall, wallHits, wallIntersects } from './wallSegments';
 import { ReachFlood } from './ReachFlood';
+import { BlockerBatch, blockerCellRange } from './BlockerBatch';
 import type { ScenarioDefinition } from '../district/loader';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 export type Wall = NonNullable<ScenarioDefinition['walls']>[number];
@@ -103,7 +104,9 @@ export class NavGrid {
       );
       this.playerRoutes.exactPlayerDestination = true;
       this.playerRoutes.movementCost = this.movementCost;
+      this.playerRoutes.batchBlockers(true);
       for (const [id, wall] of this.blockers) this.playerRoutes.setBlocker(id, this.playerWall(wall), true);
+      this.playerRoutes.batchBlockers(false);
       this.playerRoutes.setPlayerBounds(this.playerBounds);
     }
     return this.playerRoutes;
@@ -176,7 +179,7 @@ export class NavGrid {
         for (let x = x0; x <= x1; x++) {
           const dx = this.x(x) - ox,
             dz = this.z(z * this.width) - oz;
-          if (f ? this.intersects(wall, this.x(x), this.z(z * this.width), r) : Math.abs(dx) < hx + r && Math.abs(dz) < hz + r)
+          if (f ? wallIntersects(wall, this.x(x), this.z(z * this.width), r) : Math.abs(dx) < hx + r && Math.abs(dz) < hz + r)
             this.blocked[z * this.width + x] = 1;
         }
     }
@@ -253,36 +256,14 @@ export class NavGrid {
     if (!this.routeBuckets.size && !this.blockers.size) return true;
     const cellX = Math.floor(x / 4),
       cellZ = Math.floor(z / 4);
-    const walls = this.routeBuckets.get(cellX)?.get(cellZ);
-    if (walls)
-      for (const w of walls)
-        if (
-          rounded || w.navFootprint
-            ? this.intersects(w, x, z, radius, rounded)
-            : Math.abs(x - w.x) < w.halfX + radius && Math.abs(z - w.z) < w.halfZ + radius
-        )
-          return false;
+    if (routeHits(this.routeBuckets.get(cellX)?.get(cellZ), x, z, radius, rounded)) return false;
     const blockers = this.blockerBuckets.get(cellX)?.get(cellZ);
     if (blockers) {
       // Corpse sweeps and ordinary moves have no ignored blocker. Values avoid
       // allocating an entry pair for every obstacle in every sampled substep.
       if (ignoreBlocker === undefined) {
-        for (const w of blockers.values())
-          if (
-            rounded || w.navFootprint
-              ? this.intersects(w, x, z, radius, rounded)
-              : Math.abs(x - w.x) < w.halfX + radius && Math.abs(z - w.z) < w.halfZ + radius
-          )
-            return false;
-      } else
-        for (const [id, w] of blockers)
-          if (
-            id !== ignoreBlocker &&
-            (rounded || w.navFootprint
-              ? this.intersects(w, x, z, radius, rounded)
-              : Math.abs(x - w.x) < w.halfX + radius && Math.abs(z - w.z) < w.halfZ + radius)
-          )
-            return false;
+        for (const w of blockers.values()) if (wallHits(w, x, z, radius, rounded)) return false;
+      } else for (const [id, w] of blockers) if (id !== ignoreBlocker && wallHits(w, x, z, radius, rounded)) return false;
     }
     return true;
   }
@@ -310,24 +291,6 @@ export class NavGrid {
     for (const w of this.routeBuckets.get(cellX)?.get(cellZ) ?? []) visit(w);
     for (const w of this.blockerBuckets.get(cellX)?.get(cellZ)?.values() ?? []) visit(w);
     return deepest;
-  }
-  private intersects(w: Wall, x: number, z: number, radius: number, rounded = true): boolean {
-    const f = w.navFootprint,
-      c = dCos(f?.yaw ?? 0),
-      s = dSin(f?.yaw ?? 0),
-      px = x - (f?.x ?? w.x),
-      pz = z - (f?.z ?? w.z);
-    const dx = Math.abs(px * c - pz * s),
-      dz = Math.abs(px * s + pz * c),
-      hx = f?.halfX ?? w.halfX,
-      hz = f?.halfZ ?? w.halfZ;
-    if (dx >= hx + radius || dz >= hz + radius) return false;
-    if (!rounded && !f) return true;
-    // Match the circular capsule footprint at box corners, rather than a square
-    // dilation that can declare a valid Rapier position trapped inside a wall.
-    const outsideX = Math.max(0, dx - hx),
-      outsideZ = Math.max(0, dz - hz);
-    return radius === 0 || outsideX * outsideX + outsideZ * outsideZ < radius * radius;
   }
   /** Exact solid query over the existing bake buckets; no second static collision world.
    * Buckets already include a 2 m body margin. Larger footprints visit adjoining buckets. */
@@ -377,10 +340,13 @@ export class NavGrid {
   withClearance(clearance: number): NavGrid {
     const grid = new NavGrid(this.ground, this.walls, clearance, this.center, this.mask, this.cellSize);
     grid.movementCost = this.movementCost;
+    grid.batchBlockers(true);
     for (const [id, wall] of this.blockers) grid.setBlocker(id, wall, true);
+    grid.batchBlockers(false);
     return grid;
   }
   rebake(): void {
+    this.batch?.reset();
     this.playerRoutes = null;
     this.reachFlood.invalidate();
     this.indexWalls();
@@ -404,18 +370,34 @@ export class NavGrid {
     this.reachFlood.clearKey();
     this.rebake();
   }
+  /** Test hook: false runs every blocker batch as plain sequential calls (the dual-run parity reference). */
+  static exactBatch = true;
+  private batch: BlockerBatch | null = null;
+  /** Opens (true) or closes (false) an exact blocker batch on this grid and the player route grid it feeds (BlockerBatch.ts). */
+  batchBlockers(open: boolean): void {
+    if (open && this.batch) this.batch.depth++;
+    else if (open && NavGrid.exactBatch) this.batch = new BlockerBatch(this, this.blockerBuckets, this.routeBuckets, this.blockers);
+    else if (!open && this.batch && --this.batch.depth === 0) {
+      for (const child of this.batch.children) child.batchBlockers(false);
+      this.batch = null;
+    }
+  }
   /** E11 doors and broken props invalidate only their affected cells and cached searches. */
   setBlocker(id: number, wall: Wall, blocked: boolean): void {
     this.revision++;
+    if (this.playerRoutes) this.batch?.adopt(this.playerRoutes);
     this.playerRoutes?.setBlocker(id, this.playerWall(wall), blocked);
     this.reachFlood.invalidate();
-    const previousBounds = this.nearestBlockers.get(id);
+    const previousBounds = this.nearestBlockers.get(id),
+      old = this.blockers.get(id);
     const geometry = blocked ? NavGrid.geometryKey(wall) : '';
+    this.batch?.begin(id, old);
     if (blocked) {
       // Checkpoint restores re-announce hundreds of unchanged walls: the baked cells already match, so only refresh the references and caches.
       if (NavGrid.fastReannounce && previousBounds && this.blockerGeometry.get(id) === geometry && this.blockers.has(id)) {
         this.blockers.set(id, wall);
         this.indexBlocker(id, wall, wall);
+        this.batch?.finish(id, wall);
         this.target = -1;
         this.invalidateNearest(wall);
         this.revisions.record(this.revision, []);
@@ -431,6 +413,7 @@ export class NavGrid {
     // Keep old bounds even when the caller mutates its retained wall object in place.
     if (blocked) this.nearestBlockers.set(id, { x: wall.x, z: wall.z, halfX: wall.halfX, halfZ: wall.halfZ });
     else this.nearestBlockers.delete(id);
+    this.batch?.finish(id, blocked ? wall : undefined);
     const changed = new Set<number>();
     if (previousBounds) this.updateBlockerCells(previousBounds, changed);
     this.updateBlockerCells(wall, changed);
@@ -468,11 +451,8 @@ export class NavGrid {
     }
   }
   private updateBlockerCells(wall: Pick<Wall, 'x' | 'z' | 'halfX' | 'halfZ'>, changed?: Set<number>): void {
-    const pad = this.clearance + this.cellSize;
-    const x0 = Math.max(0, Math.floor((wall.x - wall.halfX - pad - this.center.x + this.ground.width / 2) / this.cellSize));
-    const x1 = Math.min(this.width - 1, Math.ceil((wall.x + wall.halfX + pad - this.center.x + this.ground.width / 2) / this.cellSize));
-    const z0 = Math.max(0, Math.floor((wall.z - wall.halfZ - pad - this.center.z + this.ground.depth / 2) / this.cellSize));
-    const z1 = Math.min(this.depth - 1, Math.ceil((wall.z + wall.halfZ + pad - this.center.z + this.ground.depth / 2) / this.cellSize));
+    if (this.batch && changed) return this.batch.update(wall, this.blocked, changed);
+    const [x0, x1, z0, z1] = blockerCellRange(this, wall);
     for (let z = z0; z <= z1; z++)
       for (let x = x0; x <= x1; x++) {
         const cell = z * this.width + x;

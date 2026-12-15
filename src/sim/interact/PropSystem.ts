@@ -657,13 +657,19 @@ export class PropSystem {
   }
   /** Checkpoint seam: every prop returns to its saved (or home) pose, asleep. */
   restore(saved: unknown): void {
-    this.clearNavigation();
-    const poses = new Map((saved as PropSnapshot | undefined)?.map(s => [s.id, s]));
-    for (const item of this.items) {
-      item.body.setEnabled((this.world.entities.get(item.entityId)?.health.current ?? 0) > 0);
-      if (!item.fixed) this.place(item, poses.get(item.id) ?? item.home);
-    }
-    this.updateNavigation();
+    // Every prop wall is withdrawn and re-announced (L8: ~1,000 walls): one exact grid batch, identical to the plain calls.
+    const apply = () => {
+      this.clearNavigation();
+      const poses = new Map((saved as PropSnapshot | undefined)?.map(s => [s.id, s]));
+      for (const item of this.items) {
+        item.body.setEnabled((this.world.entities.get(item.entityId)?.health.current ?? 0) > 0);
+        if (!item.fixed) this.place(item, poses.get(item.id) ?? item.home);
+      }
+      this.updateNavigation();
+    };
+    const grids = this.world.systems.infected?.grids;
+    if (grids) grids.batchBlockers(apply);
+    else apply();
   }
 }
 

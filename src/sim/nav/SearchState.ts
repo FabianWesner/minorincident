@@ -79,14 +79,24 @@ export function snapshotPathSearch(search: PathSearch): PathSearchSnapshot {
 
 export class SearchRevisions {
   private readonly changedCells = new Map<number, number[]>();
+  /** perf: the recorded revisions in insertion order from `head`, so evicting the oldest needs no Map iterator (which
+   * walks every deleted slot at the front of the table: a checkpoint restore records thousands in one tick). */
+  private readonly order: number[] = [];
+  private head = 0;
   private historyFloor = 0;
   reset(revision: number): void {
     this.changedCells.clear();
+    this.order.length = this.head = 0;
     this.historyFloor = revision;
   }
   record(revision: number, cells: number[]): void {
+    if (!this.changedCells.has(revision)) this.order.push(revision);
     this.changedCells.set(revision, cells);
-    while (this.changedCells.size > 2048) this.changedCells.delete(this.changedCells.keys().next().value!);
+    while (this.changedCells.size > 2048) this.changedCells.delete(this.order[this.head++]);
+    if (this.head > 4096) {
+      this.order.splice(0, this.head);
+      this.head = 0;
+    }
   }
   /** A search may resume across blocker revisions when none of its discovered cells changed. */
   canResume(search: PathSearch, current: number): boolean {
