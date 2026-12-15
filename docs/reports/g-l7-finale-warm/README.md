@@ -56,8 +56,8 @@ was added. (In the before-run, -46 and -47 each built a `ShadowMaterial` graph b
 the shadow maps; once one copy is warmed, the others share it.)
 
 L7 cold load (tools/perf/cold-load-time.ts, menu → card closed, fresh context, WebGPU HIGH, 6 alternating pairs, quiet
-pool): before mean 2877 ms, after 2893 ms (+0.6 %, within noise). A fresh L7 start has no followers yet, so the prewarm
-adds 3 graphs at load.
+pool): before mean 2877 ms, after 2893 ms (+0.6 %, within noise). L7 entry already has its followers, so this
+number includes the 3 extra graphs.
 
 L4 cold load (the other coach roster level; same tool, 6 alternating pairs, quiet pool): before mean 2741 ms, after 2735 ms
 (-0.2 %, noise). L4's roster has no prewarm list (only boarded passengers), so the warm-up seats nobody there.
