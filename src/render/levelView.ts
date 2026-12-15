@@ -32,18 +32,22 @@ import type { MarkerPoint } from '../presentation/levelPresentation';
 import type { GameEvent } from '../sim/world/types';
 import type { AssetQuality } from '../assets/types';
 import type { AssetRegistry } from './assets/registry';
+import type { PaletteMaterial } from './PaletteMaterial';
 
+/** InteractionView's material copies, one per source material and key for the view's lifetime (disposed with the view):
+ * every model of an object (prewarmed LODs, LOD swaps, restores) draws the same copies, so none rebuilds its graphs. */
+export type MaterialCopies = (source: PaletteMaterial, key: string, make: (source: PaletteMaterial) => PaletteMaterial) => PaletteMaterial;
 /** A level-owned interaction model selected by archetype through InteractionView. */
 export interface InteractionObjectView {
   readonly assetId: string;
   create(entity: EntitySnapshot, lod: AssetQuality, registry: AssetRegistry): Promise<Object3D>;
-  prepare?(object: Object3D): void;
+  prepare?(object: Object3D, copies: MaterialCopies): void;
   pose(entity: EntitySnapshot, object: Object3D): void;
 }
 /** The single interaction-object extension point for a level's view registry. */
 export interface InteractionObjectFactory {
   forArchetype(archetype: string | undefined): InteractionObjectView | undefined;
-  prewarm?(registry: AssetRegistry, low: boolean, parent: import('three/webgpu').Group): Promise<() => void>;
+  prewarm?(registry: AssetRegistry, low: boolean, parent: import('three/webgpu').Group, copies: MaterialCopies): Promise<() => void>;
 }
 
 /** Per-frame placement and display of the shared objective marker. */
@@ -165,6 +169,9 @@ export interface LevelView {
   scenery?(): void;
   /** Render a secondary view into a level-owned texture before the main draw. */
   capture?(draw: (camera: PerspectiveCamera, target: RenderTarget) => void): void;
+  /** The camera and target `capture` draws with, so objects that appear during play are compiled for that pass too
+   * (its render context builds its own graphs). */
+  captureTarget?(): { camera: PerspectiveCamera; target: RenderTarget };
   /** Synchronize world overlays and animated district parts after shared door updates. */
   overlay?(): void;
   /** Update level-owned light rig state after the mission lighting preset is synchronized. */

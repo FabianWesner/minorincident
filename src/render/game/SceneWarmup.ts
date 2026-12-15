@@ -19,6 +19,9 @@ import type { DistrictView } from '../DistrictView';
 import { compileLanes, incrementalPreRender, preRender } from '../PreRenderer';
 import { compileShadowMaps } from '../ShadowWarmup';
 import { loadGate } from '../assets/loadGate';
+import { intoCaptureTarget } from './SceneRenderFrame';
+/** Meshes compiled per frame by `hiddenNow`. */
+const hiddenNowLeaves = 2;
 interface WarmupHost {
   readonly panoramaWarmup: ReturnType<typeof incrementalPreRender> | undefined;
   readonly actors: SceneActors;
@@ -160,10 +163,42 @@ export class SceneWarmup {
     this.warmQueue = warm.catch(() => {});
     return warm;
   }
+  /** The same hidden compile for a few objects that are waiting to be shown (a car entering during play, re-created coach
+   * passengers): it does not queue behind the streamed crowd/district batches, which can take seconds. Node graphs are
+   * built synchronously when a compile collects its objects, so a whole car (12-24 graphs with the L9 monitor pass) in one
+   * call still took a 117 ms frame: compile two meshes per frame instead (each also builds for a capture pass). */
+  hiddenNow(batch: import('three/webgpu').Object3D, whole = false): Promise<void> {
+    // `whole`: a car with nothing drawn yet (its physics body already acts): one slice, not queued, shown as soon as it
+    // is compiled, rather than hidden for one frame per two meshes.
+    if (whole) return this.compileHidden(batch);
+    // One car at a time (the L9 APC and school bus arrive together): parallel calls put 12 graphs into one frame again.
+    const generation = this.host.generation;
+    const warm = this.nowQueue.then(async () => {
+      const leaves: import('three/webgpu').Object3D[] = [];
+      batch.traverse(object => {
+        if (object instanceof Mesh) leaves.push(object);
+      });
+      let paced = true;
+      for (let from = 0; from < leaves.length; from += hiddenNowLeaves) {
+        if (from && paced) {
+          // Only played frames need the slices. A restore re-creates its cars behind its card with the sim standing
+          // still: when a frame passes without a tick, compile the rest at once (L4 restores took +0.6 s paced).
+          const tick = this.host.world.tick;
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          paced = this.host.world.tick !== tick;
+        }
+        if (generation !== this.host.generation) return;
+        await this.compileHidden(batch, new Set(leaves.slice(from, from + hiddenNowLeaves)));
+      }
+    });
+    this.nowQueue = warm.catch(() => {});
+    return warm;
+  }
+  private nowQueue: Promise<void> = Promise.resolve();
   /** Build a detached batch's render objects (programs, pipelines, vertex buffers) without drawing it:
    * three collects the render list synchronously, then compiles and uploads asynchronously, yielding
    * between objects. The batch joins the scene afterwards. */
-  private async compileHidden(batch: import('three/webgpu').Object3D): Promise<void> {
+  private async compileHidden(batch: import('three/webgpu').Object3D, only?: ReadonlySet<import('three/webgpu').Object3D>): Promise<void> {
     const previousParent = batch.parent,
       parent = this.host.districts ?? this.host.scene;
     const saved: { object: import('three/webgpu').Object3D; culled: boolean; visible: boolean; count?: number }[] = [];
@@ -179,16 +214,20 @@ export class SceneWarmup {
         ...(object instanceof InstancedMesh ? { count: object.count } : {}),
       });
       object.frustumCulled = false;
-      object.visible = true;
+      // `only`: the meshes of this slice; the batch's other meshes sit this compile out (their groups stay visible).
+      object.visible = !only || !(object instanceof Mesh) || only.has(object);
       if (object instanceof InstancedMesh && object.count === 0) object.count = 1;
     });
     parent.add(batch);
     batch.updateMatrixWorld(true);
-    let compiling: Promise<void>;
+    let compiling: Promise<unknown>;
     try {
-      compiling = this.host.postFx
-        ? this.host.postFx.compile(undefined, batch)
-        : this.host.renderer.compileAsync(batch, this.host.camera, this.host.scene);
+      compiling = Promise.all([
+        this.host.postFx
+          ? this.host.postFx.compile(undefined, batch)
+          : this.host.renderer.compileAsync(batch, this.host.camera, this.host.scene),
+        ...this.compileCaptures(batch),
+      ]);
     } finally {
       parent.remove(batch);
       previousParent?.add(batch);
@@ -199,6 +238,17 @@ export class SceneWarmup {
       }
     }
     await compiling;
+  }
+  /** Level secondary passes (L9's cab monitor) render the same scene into their own target: a separate render context
+   * with its own graphs. Compile the batch there too, as SceneRenderFrame.capture draws it (depth 0, renderer samples). */
+  private compileCaptures(batch: import('three/webgpu').Object3D): Promise<void>[] {
+    const renderer = this.host.renderer,
+      compiles: Promise<void>[] = [];
+    for (const view of this.host.levelViewList) {
+      const capture = view.captureTarget?.();
+      if (capture) compiles.push(intoCaptureTarget(renderer, capture.target, () => renderer.compileAsync(batch, capture.camera, this.host.scene)));
+    }
+    return compiles;
   }
   /** Stage an incremental pre-render of a hidden root; it steps per drawn frame and while loading settles. */
   stage(root: import('three/webgpu').Object3D): ReturnType<typeof incrementalPreRender> {

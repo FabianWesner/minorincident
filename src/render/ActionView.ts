@@ -205,7 +205,7 @@ export class ActionView extends Group {
     group.name = 'held-weapon-prewarm';
     group.position.copy(at);
     const opening = viewConfigOf(this.world).loading.openingPickup;
-    for (const [assetId, asset] of this.assets) {
+    for (const asset of this.assets.values()) {
       const clone = asset.model.clone(true);
       clone.traverse(node => {
         if (node instanceof Mesh) {
@@ -219,9 +219,9 @@ export class ActionView extends Group {
       const torch = clone.getObjectByName('rifle-torch');
       if (torch) torch.visible = true;
       group.add(clone);
-      // First pickup appears with the opening encounter. Its ground
-      // model uses the ordinary swatches, not the held courier materials.
-      if (opening && assetId === action(opening).viewAssetId) group.add(asset.model.clone(true));
+      // Ground models use the ordinary swatches, not the held courier materials. Every loaded weapon can lie on the
+      // ground later (the opening pickup, L10's hunting rifle, drops): warm their swatch colours too, not only the opening one.
+      group.add(asset.model.clone(true));
     }
     if (opening) {
       this.pickupView.prewarm(group);
@@ -253,24 +253,9 @@ export class ActionView extends Group {
     {
       model.traverse(node => {
         if (!(node instanceof Mesh)) return;
-        const remap = (source: Material): Material => {
-          // All weapons use the same shading and blood/depth controls. An identical swatch can share its graph;
-          // per-asset names used to compile the same colors again for every checkpoint weapon.
-          const swatch = (source as import('three').MeshStandardMaterial).color;
-          const material = this.materials.fromColor('action:swatch', swatch);
-          const heldMaterial = this.materials.fromColor('action-held:swatch', swatch);
-          heldMaterial.movingFigure.value = 1;
-          heldMaterial.heroFigure.value = 1;
-          heldMaterial.userData.sharedPalette = true;
-          // The courier's switchable depth before the loading warm-up compiles the held copy; applying it on attach
-          // (CharacterView.setForeground) rebuilt the bat at the pickup (4 programs) and the fire axe at the start (7).
-          useCourierDepth(heldMaterial);
-          this.heldMaterials.set(material, heldMaterial);
-          if (!this.bloodMaterials.includes(heldMaterial)) this.bloodMaterials.push(heldMaterial);
-          material.userData.sharedPalette = true;
-          if (!this.bloodMaterials.includes(material)) this.bloodMaterials.push(material);
-          return material;
-        };
+        // All weapons use the same shading and blood/depth controls. An identical swatch can share its graph;
+        // per-asset names used to compile the same colors again for every checkpoint weapon.
+        const remap = (source: Material): Material => this.swatch((source as import('three').MeshStandardMaterial).color);
         node.material = Array.isArray(node.material) ? node.material.map(remap) : remap(node.material);
         node.castShadow = node.receiveShadow = true;
       });
@@ -285,6 +270,22 @@ export class ActionView extends Group {
       this.assets.set(def.viewAssetId, { model, source: model.userData.placeholder ? 'placeholder' : 'glb', reason: log?.reason ?? null });
     }
   }
+  /** The ground swatch material of a colour, registered with its held (courier-fill) counterpart. */
+  private swatch(color: Color): PaletteMaterial {
+    const material = this.materials.fromColor('action:swatch', color);
+    const heldMaterial = this.materials.fromColor('action-held:swatch', color);
+    heldMaterial.movingFigure.value = 1;
+    heldMaterial.heroFigure.value = 1;
+    heldMaterial.userData.sharedPalette = true;
+    // The courier's switchable depth before the loading warm-up compiles the held copy; applying it on attach
+    // (CharacterView.setForeground) rebuilt the bat at the pickup (4 programs) and the fire axe at the start (7).
+    useCourierDepth(heldMaterial);
+    this.heldMaterials.set(material, heldMaterial);
+    if (!this.bloodMaterials.includes(heldMaterial)) this.bloodMaterials.push(heldMaterial);
+    material.userData.sharedPalette = true;
+    if (!this.bloodMaterials.includes(material)) this.bloodMaterials.push(material);
+    return material;
+  }
   /** A small lamp housing under the barrel ahead of the handguard with an emissive warm-white lens (the beam colour),
    * a soft camera-facing glow sprite and a `torch-lens` node the light field aims its beam from. */
   private attachRifleTorch(model: Object3D): void {
@@ -293,10 +294,12 @@ export class ActionView extends Group {
     torch.visible = false;
     // The rifle is authored in metres, +X muzzle (assets/wpn.assault-rifle/build.py); the barrel line sits at y .267.
     const housing = new CylinderGeometry(0.03, 0.03, 0.095, 12).rotateZ(Math.PI / 2);
-    const body = new Mesh(housing, this.materials.fromColor('action:swatch', new Color('#817b78')));
+    // Housing and mount swatches get held counterparts like the rifle's own (a held rifle drew the ground swatch through
+    // the courier's foreground slice, which rebuilt it in the first frame after a restore with the rifle in hand).
+    const body = new Mesh(housing, this.swatch(new Color('#817b78')));
     body.position.set(0.327, 0.205, 0);
     const mountGeometry = new BoxGeometry(0.03, 0.045, 0.023);
-    const mount = new Mesh(mountGeometry, this.materials.fromColor('action:swatch', new Color('#5b4f5c')));
+    const mount = new Mesh(mountGeometry, this.swatch(new Color('#5b4f5c')));
     mount.position.set(0.318, 0.232, 0);
     const lensMaterial = this.materials.fromColor('rifle-torch:lens', new Color(lightPalette.light_led_white), 0.8);
     const lensHeld = this.materials.fromColor('rifle-torch:lens-held', new Color(lightPalette.light_led_white), 0.8);

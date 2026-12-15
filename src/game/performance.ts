@@ -26,6 +26,8 @@ export function gamePerf(game: Game) {
     nodeBuildMaterials: { ...game.view.renderer.nodeBuildMaterials },
     crowdPreparation: { ...civilianBakeStats },
     nodeBuilds: game.view.renderer.nodeBuilds,
+    drawBuilds: game.view.renderer.drawBuilds,
+    drawBuildLog: [...game.view.renderer.drawBuildLog],
     profile: game.view.renderer.profile,
     profileAssets: game.view.renderer.profileAssets,
     updateCpuMs: game.view.updateCpuMs,

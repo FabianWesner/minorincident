@@ -600,6 +600,7 @@ export const levelViewSeams = {
   'LevelView.power': { dispatch: 'level', levels: ['L6'], reason: 'The subway view answers the shared lighting pass with its authored metro circuits.' },
   'LevelView.rideFocus': { dispatch: 'level', levels: ['L2'], reason: 'The fire truck story ride supplies its authored passenger camera focus.' },
   'LevelView.capture': { dispatch: 'level', levels: ['L9'], reason: 'The rear camera composites the live road into the cab monitor.' },
+  'LevelView.captureTarget': { dispatch: 'level', levels: ['L9'], reason: 'Hidden compiles also build the cab monitor pass graphs.' },
   'LevelView.courierPose': { dispatch: 'level', levels: ['L10'], reason: 'The finale supplies the courier pose during its authored cure ending.' },
   'LevelView.frame': { dispatch: 'level', levels: ['L1'], reason: 'The lab accident adds its real-time overlay after shared effects advance.' },
   'LevelView.flash': { dispatch: 'level', levels: ['L1'], reason: 'The lab accident contributes its authored flash to the shared overlay.' },

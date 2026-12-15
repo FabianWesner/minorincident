@@ -182,11 +182,31 @@ export class Renderer extends WebGPURenderer {
       scene.updateMatrixWorld();
       scene.matrixWorldAutoUpdate = false;
     }
+    this.drawing++;
     try {
       super.render(scene, camera);
     } finally {
+      this.drawing--;
       scene.matrixWorldAutoUpdate = automatic;
     }
+  }
+  private drawing = 0;
+  /** Diagnostic count of node builds started inside a draw (render()), i.e. a graph first met by a frame and built
+   * synchronously in it. compileAsync/hidden warm-ups do not count. After the loading card this must stay flat
+   * (tests/e2e/shader-warm.spec.ts); `drawBuildLog` names the last ones (material < object < parents). */
+  drawBuilds = 0;
+  readonly drawBuildLog: string[] = [];
+  private noteDrawBuild(object: unknown): void {
+    this.drawBuilds++;
+    const draw = object as { material?: { name?: string; type?: string }; object?: import('three').Object3D };
+    const path: string[] = [];
+    let asset: unknown;
+    for (let node = draw.object ?? null; node; node = node.parent) {
+      if (path.length < 5) path.push(node.name || node.type);
+      asset ??= node.userData.assetId;
+    }
+    this.drawBuildLog.push(`${draw.material?.name || draw.material?.type}@${path.join('<')}${asset ? ` [${String(asset)}]` : ''}`);
+    if (this.drawBuildLog.length > 64) this.drawBuildLog.splice(0, this.drawBuildLog.length - 64);
   }
 
   override get currentSamples(): number {
@@ -344,6 +364,7 @@ export class Renderer extends WebGPURenderer {
     // Its module cache then keys bindings by the persistent renderer and pins old levels.
     this.debug.onNodeBuilderCreated = (builder, object) => {
       this.nodeBuilds++;
+      if (this.drawing) this.noteDrawBuild(object);
       this.qa?.onNodeBuild(this, object);
       const context = (object as { context: object }).context;
       const internal = builder as unknown as { _getBindGroup(name: string, bindings: unknown[]): unknown };

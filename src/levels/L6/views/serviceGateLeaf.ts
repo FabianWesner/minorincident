@@ -3,7 +3,7 @@ import type { AssetQuality } from '../../../assets/types';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { AssetRegistry } from '../../../render/assets/registry';
 import { PaletteMaterial } from '../../../render/PaletteMaterial';
-import type { InteractionObjectFactory, InteractionObjectView } from '../../../render/levelView';
+import type { InteractionObjectFactory, InteractionObjectView, MaterialCopies } from '../../../render/levelView';
 
 const assetId = 'prop.service-gate';
 
@@ -24,11 +24,11 @@ const gateLeaf: InteractionObjectView = {
 
 export const serviceGateObjects: InteractionObjectFactory = {
   forArchetype: archetype => archetype === 'l6.service-gate' ? gateLeaf : undefined,
-  async prewarm(registry, low, parent) {
+  async prewarm(registry, low, parent, copies) {
     const lods: AssetQuality[] = low ? ['lod1', 'lod2'] : ['lod0', 'lod1', 'lod2'];
     const models = await Promise.all(lods.map(lod => registry.loadAsset(assetId, lod)));
     for (const model of models) {
-      prepare(model);
+      prepare(model, copies);
       model.visible = false;
       parent.add(model);
     }
@@ -36,24 +36,20 @@ export const serviceGateObjects: InteractionObjectFactory = {
   },
 };
 
-function prepare(object: Object3D): void {
-  const copies = new Set<PaletteMaterial>();
+/** Frozen, solid (no see-through) copies of the gate materials. They come from InteractionView's shared copies: the
+ * prewarmed LODs, each LOD swap and each checkpoint restore draw the same instances, so no swap builds the graphs again
+ * during play (fresh copies per model rebuilt all four leaf materials on every LOD change, 60 builds in one L6 run).
+ * The view disposes them with itself. */
+function prepare(object: Object3D, copies: MaterialCopies): void {
   object.traverse(node => {
     if (!(node instanceof Mesh)) return;
-    const swap = (material: import('three').Material) => {
-      if (!(material instanceof PaletteMaterial)) return material;
-      const copy = material.frozenCopy().seeThrough(false);
-      copies.add(copy);
-      return copy;
-    };
+    const swap = (material: import('three').Material) =>
+      material instanceof PaletteMaterial ? copies(material, 'gate-leaf', source => source.frozenCopy().seeThrough(false)) : material;
     node.material = Array.isArray(node.material) ? node.material.map(swap) : swap(node.material);
   });
-  object.userData.occluders = [...copies];
 }
 
-/** Frees the frozen material copies prepare() installed on one loaded model. */
+/** Removes one prewarmed gate model; its material copies belong to the view's shared copies. */
 export function releaseGateLeaf(object: Object3D): void {
-  for (const material of (object.userData.occluders as PaletteMaterial[] | undefined) ?? []) material.dispose();
-  object.userData.occluders = undefined;
   object.removeFromParent();
 }

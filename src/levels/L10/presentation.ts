@@ -131,7 +131,6 @@ export const levelTenPresentation: LevelPresentation = {
       openingModels: [...regularInfectedModels, 'infected.crawler'],
       fullLoadingTiers: true,
       preStreamWarmBudget: Infinity,
-      warmCorpsePages: true,
       sharedHumanSurface: true,
       sharedAlphaSurface: 'every-lod',
       nightFillVariantBudget: 3,

@@ -41,7 +41,8 @@ export interface CrowdViewConfig {
   readonly backgroundBatchBudget: number;
   /** Maximum crowd batches warmed before the background stream starts. */
   readonly preStreamWarmBudget: number;
-  /** Warm the static corpse pages of every new batch (no corpse graph link at the first kill). */
+  /** Warm the static corpse pages of every new batch (no corpse graph link at the first kill). On in every level since
+   * g-shader-warm: a streamed Alpha's corpse page otherwise built in the frame of its first death (L4). */
   readonly warmCorpsePages: boolean;
   /** CPU time in milliseconds available to each crowd bake slice. */
   readonly bakeSliceMs: number;
@@ -359,7 +360,7 @@ export const defaultCrowdConfig: CrowdViewConfig = {
   fullLoadingTiers: false,
   backgroundBatchBudget: Infinity,
   preStreamWarmBudget: 0,
-  warmCorpsePages: false,
+  warmCorpsePages: true,
   bakeSliceMs: Infinity,
   bakeDeliveryWaitMs: 0,
   pairedAnimalSpecies: [],
