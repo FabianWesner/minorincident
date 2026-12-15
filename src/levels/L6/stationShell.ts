@@ -9,7 +9,7 @@
  * cast-iron columns, out of the hall's open sides (|x| > 15, z > -9.2) and off the platform's north edge (|x| > 15,
  * z < 2). These boxes follow the drawn mesh; generated layout data stays untouched.
  */
-import type { DistrictLayout, StaticCollider } from '../../content/districts/types';
+import { subwayDistrictId, type DistrictLayout, type Point, type StaticCollider } from '../../content/districts/types';
 
 type Box = { min: [number, number, number]; max: [number, number, number] };
 const top = 5;
@@ -35,7 +35,31 @@ export function stationShell(): StaticCollider[] {
   return boxes;
 }
 
-/** Adds the station shell to the subway district (replaces the shell solids of an earlier pass). */
-export function closeStationShell(layout: DistrictLayout): void {
-  layout.colliders = layout.colliders.filter(c => !c.id.startsWith('l6-shell/')).concat(stationShell());
+const rect = (a: number, b: number, c: number, d: number): Point[] => [
+  [a, b],
+  [c, b],
+  [c, d],
+  [a, d],
+  [a, b],
+];
+/** Sealed pockets behind the shell: behind the back wall, and beside the hall north of the platform. No floor is drawn. */
+export const sealedPockets: Point[][] = [rect(-30, -28, 30, -18.3), rect(-30, -28, -15.3, 1.6), rect(15.3, -28, 30, 1.6)];
+/** The service-door anchors sat on the door line (z -18), now inside the wall: markers and steering use the hall side. */
+export const serviceDoorAnchorZ = -16.6;
+const doorAnchors = ['maintenance-a', 'maintenance-b', 'service-0', 'service-1'];
+
+/** Geometry step for the subway district: shell solids, sealed pockets and hall-side door anchors on a layout copy. */
+export function closeStationShell(layout: DistrictLayout): DistrictLayout {
+  if (layout.district !== subwayDistrictId) return layout;
+  const anchors = { ...layout.anchors };
+  for (const name of doorAnchors) {
+    const a = anchors[name];
+    if (a) anchors[name] = { ...a, position: [a.position[0], a.position[1], serviceDoorAnchorZ] };
+  }
+  return {
+    ...layout,
+    anchors,
+    colliders: layout.colliders.filter(c => !c.id.startsWith('l6-shell/')).concat(stationShell()),
+    walkable: { ...layout.walkable, excluded: [...layout.walkable.excluded, ...sealedPockets] },
+  };
 }

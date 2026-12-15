@@ -30,6 +30,22 @@ test('L6 station walls, service doors and columns stop the courier', async () =>
     for (const x of [-13, -10, -2, 0.5, 8.0, 8.59, 10, 13]) within(walk(x, -15, 0, -1).z, -17.6, -16.8, `back wall at x ${x}`);
     // Open hall sides between the returns (z -9.2) and the platform (z 2).
     for (const k of [-1, 1]) for (const z of [-7, -1]) within(Math.abs(walk(10 * k, z, k, 0).x), 14, 14.6, `hall side ${k} z ${z}`);
+    // The corner where the hall return ends (z -9.2) and the new side wall starts.
+    for (const k of [-1, 1]) within(Math.abs(walk(12 * k, -9.4, k, 0).x), 14, 14.6, `hall corner ${k}`);
+    // Ticket dispensers by the back wall (z -17.2..-16.2).
+    // Walking straight at one stops in front of it or slides off its corner, never through it.
+    for (const x of [-5.8, -3.5]) {
+      expect(w.solids.clear({ x, y: 0.6, z: -16.7 }, 0.3, 1.7, false), `dispenser at x ${x}`).toBe(false);
+      const end = walk(x, -14, 0, -1);
+      expect(end.z > -16.2 || Math.abs(end.x - x) > 0.73 + 0.3, `dispenser at x ${x}: ended ${end.x},${end.z}`).toBe(true);
+    }
+    // Service-door markers stand on the hall side of the wall, on walkable floor.
+    const anchors = w.systems.districts!.districts[0].layout.anchors;
+    for (const name of ['maintenance-a', 'maintenance-b', 'service-0', 'service-1']) {
+      const [ax, , az] = anchors[name].position;
+      expect(az, name).toBeGreaterThan(-17.25);
+      expect(w.solids.clear({ x: ax, y: 0.6, z: az }, 0.3, 1.7, false), name).toBe(true);
+    }
     // Platform north edge beyond the hall.
     for (const x of [-27, -19, 19, 27]) within(walk(x, 4, 0, -1).z, 2, 2.8, `platform north edge x ${x}`);
     // The ten cast-iron columns (x -24..24, z 3 and 9) are solid from the platform to the canopy. Probed as static

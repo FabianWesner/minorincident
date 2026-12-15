@@ -25,13 +25,19 @@ PO 12-15 (L6, first person, "Rejoin Marcus"; debug pose x 8.59 z -17.74 by D-SUB
 - `src/levels/L6/stationShell.ts`: level-owned solids that follow the drawn mesh (world z = -8 - Blender y): back wall
   incl. both doorways (x -15..15, z -18.3..-17.6), hall sides between the returns and the platform, platform north edge
   for |x| 15..30, the ten columns (0.86 x 0.7 m, y 0.6..5) and the two ticket dispensers by the back wall.
-- `src/levels/L6/hooks.ts`: `layout.finalizeDistrict` adds them to D-SUBWAY (copy, not a mutation of the cached layout).
-  Generated layout data untouched.
+- `src/levels/L6/hooks.ts`: the standard `layout.geometry.prepare` step returns a D-SUBWAY copy with the shell solids,
+  so they exist before the nav grid, physics, infected and follower walls are built (review: no new seam exception).
+  The same step excludes the sealed pockets behind the back wall (z -28..-18.3) and beside the hall north of the
+  platform (|x| 15.3..30, z < 1.6) from the walkable grid/spawn placement, and moves the service-door anchors
+  (maintenance-a/b, service-0/1) from the door line z -18 (now inside the wall) to the hall side z -16.6, so the
+  'Stop the infected' marker and steering stand on reachable floor. Generated layout data untouched.
 - After the fix the battery leaves only the 0.76 m north overshoot onto the siding walk (z 18..18.8, bounded by the
   walkable grid), which is drawn floor of Astra's siding side.
 
 ## Tests
 - `tests/engine/l6-station-walls.test.ts` (new): fails on main (back wall: courier at z -26.76), passes with the fix.
+  Covers the back wall at 8 x positions (both doors), both hall sides and the return/side-wall corners (x +-15,
+  z -9.4), the dispensers, the moved door anchors, the platform north edge and all ten columns.
 - Remote (Hetzner) run: the new test and the L6 tunnel-wall/corgi tests in tests/engine/npcs.test.ts pass; tsc clean
   after a test-typing fix (re-checked locally); eslint clean on changed files.
 - L6 fingerprints (`--levels L6 --tiers high --compare base.json`): 1/3 identical (empty: core identical, full-state
@@ -48,6 +54,9 @@ PO 12-15 (L6, first person, "Rejoin Marcus"; debug pose x 8.59 z -17.74 by D-SUB
 - L6, first person, high then low, zoom default: walk into the back wall at maintenance-b (x 8.6, z -17.7) and
   maintenance-a; the view must stop at the dado, not see past it. Walk into a platform column (x 12, z 9) and the hall's
   open side (x 15, z -5) and the platform's north edge (x 20, z 2).
+- The 'Stop the infected' marker now stands 1.4 m in front of maintenance-a (z -16.6): check it reads as the door.
+- Column light shadows on the platform floor (the columns are now solid blockers, check no light/shadow change).
+- Defence phase: the columns now act as cover; check infected path around them and nobody snags on them.
 
 ## For Astra (visual-only items found while comparing mesh and collision)
 - int.vaulted-concourse hall benches at Blender (4, 5) and (9, 5) = world (4, -13) and (9, -13), 3.8 m wide
