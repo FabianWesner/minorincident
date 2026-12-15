@@ -9,7 +9,6 @@ import { megaCueInterval } from '../../../data/megaPresentation';
 import { driveArena } from './arena';
 import { SimPhase } from '../../../core/SimPhase';
 import { megaAlpha, megaStall } from './constants';
-import { coarseLegClear } from './physical';
 import { Status } from '../../../sim/status/Status';
 import { motionResponse } from '../../../core/MotionResponse';
 import { moveAgent } from '../../../sim/locomotion/AgentMotion';
@@ -568,7 +567,12 @@ export class MegaPursuit {
   }
   /** Coarse actors still obey building and barricade solids; only the hidden mesh/crowd work is skipped. */
   private coarseLeg(e: EntitySnapshot, target: { x: number; z: number }, requested: number, full: number): boolean {
-    return coarseLegClear(this.world, e, target, requested, full, this.radius);
+    if (requested <= 1e-8 || full <= 1e-8) return true;
+    const dx = (target.x - e.transform.x) / full,
+      dz = (target.z - e.transform.z) / full;
+    // The shared sweep stops at every box in the body's height band (bench seats, backrests), so a clear leg ends clear.
+    const allowed = this.world.solids.sweep(e, { x: dx, z: dz }, requested, this.radius, false, false);
+    return allowed >= requested - 1e-8;
   }
   /** Detailed chase on the shared nav grid at cruise speed: toward the next authored node while far, the player while near. */
   private chase(e: EntitySnapshot, d: number): void {

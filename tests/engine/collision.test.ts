@@ -472,3 +472,30 @@ async function assertCorgiRecovery() {
   expect(Math.hypot(dog.transform.x - old.x, dog.transform.z - old.z)).toBeGreaterThan(6);
   expect(w.solids.snapshot()).toMatchObject({ failures: 0 });
 }
+
+test('a swept move stops at every box in the body height band (bench seat, backrest) but still steps over a kerb', async () => {
+  // The sweep ray once ran at body centre height only: a 0.66 m seat and a backrest from 1.14 m passed under/over it
+  // while the contact band (and every overlap audit) counted them, so a swept move could end inside a bench.
+  const boxes = {
+    seat: { y: 0.335, halfY: 0.33 },
+    backrest: { y: 1.355, halfY: 0.215 },
+    wall: { y: 1, halfY: 1 },
+    kerb: { y: 0.05, halfY: 0.05 },
+  };
+  for (const [name, band] of Object.entries(boxes)) {
+    const w = await arena(),
+      c = w.entities.get(1)!;
+    expect(w.solids.relocate(c, { x: 10, z: 0, y: 0.705 }, 'test.before-bench', 0, false)).toBe(true);
+    w.solids.setBarrier(`test.${name}`, { x: 11.5, z: 0, ...band, halfX: 0.25, halfZ: 1 });
+    const radius = c.combat!.radius,
+      moved = w.solids.sweep(c, { x: 1, z: 0 }, 3, radius, false, false);
+    if (name === 'kerb') {
+      expect(moved, name).toBe(3);
+      continue;
+    }
+    expect(moved, name).toBeLessThan(1.5 - 0.25 - radius);
+    expect(moved, name).toBeGreaterThan(1.5 - 0.25 - radius - 0.05);
+    const end = { ...c.transform, x: c.transform.x + moved };
+    expect(w.solids.clear(end, radius, c.id, false, 1e-8), name).toBe(true);
+  }
+});
