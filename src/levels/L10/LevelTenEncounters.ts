@@ -29,7 +29,7 @@ import {
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from './alphaContracts';
 import { cureCorgiToy, insideCureHangar } from './data/story';
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { respawnRule } from '../../sim/missions/Respawn';
+import { respawnHold, respawnRule } from '../../sim/missions/Respawn';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { tickFields } from '../../core/ticks';
 import { dHypot, dSin, dCos } from '../../core/deterministicMath';
@@ -430,14 +430,16 @@ export class LevelTenEncounters {
     // that early route must not create a quiet pre-charge seam.
     const assaultActive = !!mission.state.states['cure-installed'];
     const chargeComplete = (mission.state.counters['charge-ticks'] ?? 0) >= 3600;
-    if (assaultActive && !chargeComplete) this.state.assaultTicks = (this.state.assaultTicks ?? 0) + 1;
+    // g-l10-console: the respawn's mercy window holds the assault (admissions, clock) and the charge (LevelTenFinale).
+    const regroup = assaultActive && !!respawnHold(w);
+    if (assaultActive && !chargeComplete && !regroup) this.state.assaultTicks = (this.state.assaultTicks ?? 0) + 1;
     const consoleAt = mission.def.anchors['cure-console'];
     const courier = w.entities.get(1)!;
     const assaultApproach =
       !!mission.state.states['cure-installed'] &&
       !!consoleAt &&
       dHypot(courier.transform.x - consoleAt.x, courier.transform.z - consoleAt.z) <= finale.holdRadius - 20;
-    if (assaultActive || assaultApproach) this.runAssault(courier);
+    if ((assaultActive || assaultApproach) && !regroup) this.runAssault(courier);
     this.updateRoadblockClearance();
     if (w.tick % 10 !== 0) return;
     if (w.tick % 60 === 0 && !assaultActive) this.releaseLostStragglers();
@@ -451,7 +453,7 @@ export class LevelTenEncounters {
       lanes = (this.state.laneOffsets ??= {});
     const pacedWaves = (this.state.pacedWave ??= {});
     const c: GroupTick = { assaultActive, waveIndex, consoleAt, player, released, lanes, pacedWaves, pendingScares };
-    for (const group of [...cureEncounters, ...curePaceEncounters]) this.cohorts.updateGroup(group, c);
+    for (const group of [...cureEncounters, ...curePaceEncounters]) if (!(regroup && group.assault)) this.cohorts.updateGroup(group, c);
     // Paced waves keep tracking the courier's current position instead of the
     // release-time spot they were pressed at: while she is still at the set
     // piece's ground, every living member is re-sent at her live position, so
@@ -799,7 +801,7 @@ export class LevelTenEncounters {
         member.archetype === 'infected.alpha' &&
         cureRegularAlphaCount(cureAlphaPopulation(w), member.region) >= cureAlphaCap(member.region);
       if (!room || dogs || alphas) continue;
-      const hold = w.respawnRing && w.tick < w.respawnRing.until ? w.respawnRing : null;
+      const hold = respawnHold(w);
       const fair = (x: number, z: number) =>
         !insideCureHangar({ x, z }) &&
         chunks.resident(x, z) &&

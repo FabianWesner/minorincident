@@ -5,6 +5,7 @@ import { finale } from './data/finale';
 import { LevelTenStory } from './LevelTenStory';
 import type { Mission } from '../../sim/missions/Mission';
 import { dHypot } from '../../core/deterministicMath';
+import { respawnHold } from '../../sim/missions/Respawn';
 
 /** The four sides of the arena perimeter (axis-aligned sim barriers, drawn by `L10Perimeter`). */
 export function perimeterBoxes(c: { x: number; z: number }): { x: number; z: number; halfX: number; halfZ: number }[] {
@@ -128,7 +129,8 @@ export class LevelTenFinale {
         world.events.emit({ type: 'mission.signal', tick: world.tick, name: 'cure-assault-started' });
         return; // Activation is distinct from the 3,600 eligible defend ticks.
       }
-      if (state.states['charge-active'] && distance <= cureChargeRadius) {
+      // The respawn's regroup window (the assault admits nobody meanwhile, LevelTenEncounters) never counts as defending.
+      if (state.states['charge-active'] && distance <= cureChargeRadius && !respawnHold(world)) {
         state.counters['charge-ticks'] = Math.min(cureChargeTicks, state.counters['charge-ticks'] + 1);
       }
       state.states['charge-ready'] = state.counters['charge-ticks'] === cureChargeTicks;
@@ -237,6 +239,7 @@ function cureFinaleBase(mission: Mission | null): string | null {
   const at = def.anchors['cure-console'],
     player = world.entities.get(1)!;
   const progress = `${Math.floor(state.counters['charge-ticks'] / 60)}/60 s`;
+  if (respawnHold(world) && state.counters['charge-ticks'] < cureChargeTicks) return `Get ready · Charge paused · ${progress}`;
   if (at && dHypot(player.transform.x - at.x, player.transform.z - at.z) > cureChargeRadius)
     return `Back to the dispersal console · Charge paused · ${progress}`;
   return `Defend the dispersal console · Charge ${progress}`;
