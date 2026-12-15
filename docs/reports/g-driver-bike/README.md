@@ -26,8 +26,13 @@ Generic: nothing names a level. Any rideable with the `bicycle` component (L1 co
 Run 1 (commit 49455c82, learned steer sign), WebGL, high, zoom 1.5, browser lock 1 unit, port 4791; evidence copied to `/private/tmp/claude-501/s/703325048040/scratchpad/driver-bike/run1/` (raw captures not in git):
 - **Reached the install point.** Tick 47390 "Install the cure · 312 m" (mounted on the motorbike at (3695, -25)) → tick 54469 "Install the cure · Hold still or press E" (118 s sim) → "Activate the dispersal console" → console charge 0→60 s with the existing interaction approach → "Kill the Mega Alpha · 31 m" when the 420 s segment ended. Before: no movement in 420 s (QA 3 and the round before).
 - Rode 3695 → 3900 (205 m), then got off for `threat` (stopped bike, infected within 6 m) at (3899.6, -13.9) and walked the last 93 m on the existing `nav-follow` route.
-- Issue found in the run and fixed in 6447ba09: the learned A/D sign flipped 32 times (every ~1.5 s, the flip cooldown), so the motorbike weaved across the road (z swinging between -21 and +6) and the 205 m took 89 s instead of ~25 s. Bikes now steer with the fixed, game-defined sign (D turns the heading toward +atan2) from the bike's own heading; unit test added. Not browser-verified yet (Mac busy with Astra when I checked, see below).
-- Session issues: 6 × P2 `hitch` frames (0.6-2.4 s) during the Mega phase at ticks 68325-70553, after the bike part (not this lane; noted for the orchestrator). `finished: false` = the 420 s segment cap.
+- Issue found in the run and fixed in 6447ba09: the learned A/D sign flipped 32 times (every ~1.5 s, the flip cooldown), so the motorbike weaved across the road (z swinging between -21 and +6) and the 205 m took 89 s instead of ~25 s. Bikes now steer with the fixed, game-defined sign (D turns the heading toward +atan2) from the bike's own heading; unit test added.
+
+Run 2 (commit 6447ba09, fixed steer sign, `--session-seconds 180`, same settings), evidence `/private/tmp/claude-501/s/703325048040/scratchpad/driver-bike/run2/`:
+- **0 `steerSign` flips, straight line on the road**: x 3695 → 3999 with z between -21 and -38 (the road's own bend toward the ring at z -39), 312 m in 2,100 ticks (35 s sim, ~8.9 m/s mean).
+- `dismount: near-goal` at (3998.6, -38.0), 8 m from the ring; walked in; "Install the cure · Hold still or press E" at tick 49617 (37.1 s after the restore, vs 118 s in run 1 and never before). Then "Activate the dispersal console" → charge 30/60 s when the 180 s segment ended. No issues besides the segment cap.
+
+- Run 1 session issues: 6 × P2 `hitch` frames (0.6-2.4 s) during the Mega phase at ticks 68325-70553, after the bike part (not this lane; noted for the orchestrator). `finished: false` = the 420 s segment cap.
 
 ## For the TEST phase (from `npm run test:changed -- --plan`)
 - Vitest deferred: none
@@ -37,5 +42,5 @@ Run 1 (commit 49455c82, learned steer sign), WebGL, high, zoom 1.5, browser lock
 - Acceptance: none
 
 ## Browser QA needed
-- L10 `--checkpoint cure-complex --level-minutes 21 --session-seconds 180`, high, zoom 1.5 (one context, ~4 min): confirm with commit 6447ba09 that the motorbike holds a straight line on the road (log: no `steerSign` entries; x 3695 → 3900 in well under 89 s) and still reaches "Install the cure · Hold still or press E". Compare with run 1 above.
+- Done here: L10 `cure-complex` (runs 1 and 2 above). Not done: WebGPU and LOW for the same segment (driver logic is renderer-independent).
 - Optional: one L1 segment where the courier mounts the cargo bicycle, to see the generic rider on the bicycle (stand-to-mount, park points, knock-offs).
