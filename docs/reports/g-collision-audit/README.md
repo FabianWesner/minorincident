@@ -100,13 +100,33 @@ anchors (L2 14, L3 15, L4 19, L5 6, L8/L9/L10 1) are unchanged (building/door an
   src/levels/L6/stationShell.ts now adds seven solids (skid 0.84 m wide, 1.84 m deep at world z -3.92..-2.08,
   y 0.6..1.66) at `ticketGateXs` = x -12.6, -10.8, 3.6, 5.4, 7.2, 9.0, 10.8: the art lane's two banks
   (astra-l1c 2f92d8c5, `for i in (-7,-6,2,3,4,5,6)`). The 0.96 m gaps and the central aisle stay open.
-- MERGE ORDER: main still draws the old seven gates at x -5.4..5.4 (`range(-3,4)`). Until astra-l1c is merged, x 3.6 and
-  5.4 match, -12.6/-10.8/7.2/9.0/10.8 are invisible blockers and the drawn gates at -5.4..1.8 stay passable. Merge this
-  lane together with or after astra-l1c. If the art lane moves the gates again, `ticketGateXs` must follow (the
-  walk-through ratchet grows on int.metro-station and fails).
+- Merge order resolved: main d0b67478 (Astra squash) draws the gates at exactly these x; merged into this lane.
 - tests/engine/l6-station-walls.test.ts: every gate is solid at y 1.3, walking straight at each one never puts the
   courier's centre inside a housing, the gaps (x -11.7) and the aisle (x -8, -2, 0, 4.5) are clear. Passes.
 - Audit L6: int.metro-station 39.1 -> 36.5 m² on main's model (the two coinciding gates); baseline re-recorded.
+
+### Review P2-2: L6 retry 94 -> 117 samples is not a follower snag
+Native L6 runs with and without the gate solids (local, seed 1, 240 s, bot `complete`):
+- `complete`: shelter 33.2 s, stop 54.2 s in both; finish 182.1 s with gates vs 189.7 s without.
+- `retry` (courier forced dead at tick 3000 = 50 s): without gates `stop` completes at 54.2 s inside the death/respawn
+  window and the run continues; with gates `stop` was not complete when the restore ran (no checkpoint after shelter),
+  so the mission restarts from shelter (shelter again at 86.3 s, stop 107.3 s, finish 235.1 s). The fixed-tick death
+  races the stop objective; a few seconds of difference in the platform fight decide which side of the restore it lands.
+- No non-player, non-infected entity stalls (moves < 5 mm/tick) within 1.3 m of a housing in the band z -5..-1 in either
+  run. The escort route from the stairs (x 6, z -10) to the platform uses the central aisle (x -9.9..3.2).
+So no route fix: the gaps/aisle are unchanged and followers are not slowed.
+
+### Review P3-1: centre-height check
+`resolveConvention` now reports (never applies) a warning for default-resolved assets whose boxes rest on y 0 only in
+glTF order; `physics-metadata.ts` prints it. Two assets: veh.jeep-red and veh.police-sedan. Verdict: both stay
+Blender. Jeep: glTF order would give a 1.48 m wide, 2.1 m tall body against a 2.36 m wide / 2.43 m tall model; Blender
+gives 2.1 m wide, y 0.33..1.81 (chassis over the wheels). Police sedan: glTF 1.65 m wide vs Blender 1.85 m (model 2.32 m
+incl. mirrors). Covered by a test.
+
+### L3 note for the acceptance rows
+L3 fingerprint `complete` no longer finishes inside the 240 s window (unbounded bot: 242 s, 2 deaths). Parked/pushable
+vehicles now have their real width/height, so the street defence plays slightly harder; treat as combat variance and
+check the L3 acceptance rows (defence, checkpoint) with that in mind.
 
 ## 3. Tests
 - `tests/shared/collider-axes.test.ts` (default project): every shipped `col:` box equals its resolved-convention box and
@@ -133,6 +153,13 @@ both complete), L6 complete bot completes in 182 s (0 deaths, 0 collision failur
 - tests/fixtures/sim-fingerprint/base.json: 56 changed (level, tier, input) rows spliced as compact JSON (L6 from
   bundle 2, all other levels from bundle 1, high rows reused for the low label: tiers are labels).
 - tests/nightly/sim-determinism.baseline.json: hash-level seed 3 low complete on the Linux runner (one run): L1 identical; L4, L8 (7200 ticks), L9, L10 renewed.
+
+## Re-record on main d0b67478 (merged, review P2-1), Hetzner runner
+- Walk-through baseline from the merged tree: offender counts unchanged (L1 6, L2 8, L3 61, L4 25, L5 36, L6 2, L7 51,
+  L8 2, L9 25, L10 63); one area change: L6 int.metro-station 36.55 -> 35.79 m² (the Astra station model now on main, gates match their solids).
+- All-level fingerprints (high): 30/30 identical to the spliced base.json, so no further rows to splice.
+- Determinism digests: two runs on the runner, identical to each other and to the committed L1/L4/L8/L9/L10 digests.
+- walk-through + l6-station-walls + collider-axes: 16/16 pass.
 
 ## For the TEST phase
 - Full suite: yes (physicsAssets is imported widely). Architecture guards: yes (new tool imports).
