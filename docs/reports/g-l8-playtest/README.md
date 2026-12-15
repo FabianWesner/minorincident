@@ -135,4 +135,6 @@ inside / (8.9, -20.6) / outside, seeds 1–3, so 9 runs per variant.
   pre-fix rule (never clears) and runs in about 15 s.
 
 Checks: eslint clean on changed files. tsc clean. tests/levels/L8 plus l8-uat-1212 locally: 14 files, 37 tests passed.
-L8 fingerprint and threat audit: see the runner bundle below.
+Runner bundle, Linux: **L8 fingerprint (high) vs base.json: 3/3 cases identical**
+(`test-results/g-l8-playtest/fu/fingerprint-L8.json`). **Threat audit L8**: `KITING_LANDED_HITS_BELOW_2:0.00` and
+`phase/breached:SLOW_FOLLOWER:16`, the same flags as main, so no new flag kind.
