@@ -135,8 +135,14 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
 - Fingerprints (high, all levels): 26/30 cases diverge (L6 identical; L10 `empty` core-identical), spliced into
   tests/fixtures/sim-fingerprint/base.json as compact JSON (54 rows, high rows reused for the low label). Outcomes vs base:
   equal except L5 `retry` (tick budget -> completes in 104 samples) and **L7 `retry` (completed in 85 samples -> tick
-  budget at 240 s)**. L7 `complete` still completes (72 samples) and the unbounded L7 bot completes in 145 s; the retry
-  case (forced death at 50 s, restore) was not traced in this lane - check the L7 checkpoint/restore acceptance row.
+  budget at 240 s)**. L7 `complete` still completes (72 samples) and the unbounded L7 bot completes in 145 s.
+  Traced (retry scenario, death at tick 3000, main vs branch): seed 1 main 170 s / 2 deaths, branch tick budget (dies
+  three more times in the corridor at x 25-46, z 44-46); seed 2 main 166 s / 2, branch 168 s / 2. Seed 1 runs tick-identical
+  through the restore and the corridor until t7050 (118 s); from there the infected around the courier differ (different
+  ids and counts within 1.2 m), at t7170 four infected close on her 2 m earlier and she takes 30 damage, then dies at
+  (37.3, 46.1) among followers and infected. A probe 0.4 m around her in all four directions is clear of solids at every
+  sample (no facade snag); the infected crowd's paths differ because the rebuilt facades changed the walk grid. Verdict:
+  combat variance, no fix; rows re-recorded as they are.
 - Determinism digests (seed 3, low, complete): two runner runs identical; L1, L4, L8, L9 renewed in
   tests/nightly/sim-determinism.baseline.json, L10 unchanged.
 
