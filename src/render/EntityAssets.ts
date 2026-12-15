@@ -117,9 +117,13 @@ export class EntityAssets extends Group {
   private readonly materials = new Set<Material>();
   private readonly pending = new EntityCache<Promise<void>>(this.epoch);
   /** Coach passengers; the asset is the owner key, so a reused id with another look rebuilds its copy. */
-  private readonly passengers = new OccupantStore(this.epoch, (actorId, asset) =>
-    VehicleOccupant.load(this.registry, actorId, asset, this.shading!, this.low),
-  );
+  // A restore re-creates the seated copies (new skinned objects build their own graphs): compile each one hidden before
+  // it joins the coach, rather than in its first drawn frame (L7 evacuation coach after a checkpoint retry).
+  private readonly passengers = new OccupantStore(this.epoch, async (actorId, asset) => {
+    const copy = await VehicleOccupant.load(this.registry, actorId, asset, this.shading!, this.low);
+    await this.warmBatch?.(copy);
+    return copy;
+  });
   /** QA negative captures replace the passenger placement for one audit; production keeps null. */
   private passengerPlacement: (() => void) | null = null;
   /** The QA view of the passenger copies (GameView.diagnostics().entityAssets). */
@@ -145,6 +149,8 @@ export class EntityAssets extends Group {
     private readonly low = false,
     private readonly shading?: Materials,
     private readonly modelAssets?: Readonly<Record<string, string>>,
+    /** Async hidden compile for copies built during play (resolves at once while loading). */
+    private readonly warmBatch?: (batch: Object3D) => Promise<void>,
   ) {
     super();
     this.registry = new AssetRegistry(event => this.logs.push(event), { materials: shading });

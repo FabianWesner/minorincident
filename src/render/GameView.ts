@@ -341,6 +341,7 @@ export class GameView implements Lifecycle {
         return !!owner.qa?.aimCone;
       },
       warmHidden: batch => this.sceneWarmup.hidden(batch),
+      warmNow: batch => this.sceneWarmup.hiddenNow(batch),
     });
   }
   onMissionChange: () => void = () => this.update(1);

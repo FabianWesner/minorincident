@@ -160,6 +160,11 @@ export class SceneWarmup {
     this.warmQueue = warm.catch(() => {});
     return warm;
   }
+  /** The same hidden compile for a few objects that are waiting to be shown (a car entering during play, re-created coach
+   * passengers): it does not queue behind the streamed crowd/district batches, which can take seconds. */
+  hiddenNow(batch: import('three/webgpu').Object3D): Promise<void> {
+    return this.compileHidden(batch);
+  }
   /** Build a detached batch's render objects (programs, pipelines, vertex buffers) without drawing it:
    * three collects the render list synchronously, then compiles and uploads asynchronously, yielding
    * between objects. The batch joins the scene afterwards. */
