@@ -130,12 +130,18 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
         const dx = target.x - bird.transform.x,
           dz = target.z - bird.transform.z,
           length = dHypot(dx, dz) || 1;
-        const clear = arenas.w.solids.sweep(bird, { x: dx / length, z: dz / length }, length, bird.combat!.radius, false, true);
-        return { bird, length, clear };
+        const direction = { x: dx / length, z: dz / length };
+        const clear = arenas.w.solids.sweep(bird, direction, length, bird.combat!.radius, false, true);
+        const scenery = arenas.w.solids.sweep(bird, direction, length, bird.combat!.radius, false, false);
+        return { bird, length, clear, scenery };
       })
       .sort((a, b) => b.clear / b.length - a.clear / a.length || a.length - b.length);
-    // A bird with no free first half of its lane (cover between them) sits this volley out instead of diving into the obstacle.
-    for (const { bird } of lanes.filter(l => l.clear >= l.length * 0.5).slice(0, 3)) start(arenas, bird, 'flamingo.dive', 36, 15, 1.1);
+    // A bird dives only on a lane whose first half is free of bodies and whose scenery lets it reach her (within the dive's
+    // 1.1 m strike radius). Otherwise it sits the volley out and walks round to her (control.ts), instead of diving into
+    // the obstacle. g-l8-playtest: the last bird dived from its pad into the south-east reed clump (9.5, -23.5) every
+    // volley, stopped behind it, flew home and repeated; her shots hit the reeds ('Kill flamingos 7/8 · 1 left' for minutes).
+    for (const { bird } of lanes.filter(l => l.clear >= l.length * 0.5 && l.scenery >= l.length - 1.1).slice(0, 3))
+      start(arenas, bird, 'flamingo.dive', 36, 15, 1.1);
   } else if (arena.id === 'zebra') {
     const side = arena.cycle % 2 ? 1 : -1,
       predicted = predict(arenas, e, 2.2, arena),
