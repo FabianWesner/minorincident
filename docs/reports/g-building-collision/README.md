@@ -12,20 +12,22 @@ collision GLB. They are now baked from the drawn render model.
   band of the faces in it, and merges cells into rectangles per band. Drawn walls, frames and panes are solid; doorways,
   gaps between posts and hollow interiors stay open, exactly as drawn. Broad raised floors (a connected region of cells
   with a top 0.45–0.6 m and both sides of its bounds >= 0.5 m, e.g. the greengrocer's 0.5 m shop floor) are emitted as
-  explicit walkable `supports`; narrower knee walls and ledges stay walls. Flat faces keep their drawn top.
+  explicit walkable `supports`; narrower knee walls and ledges stay walls. Flat faces keep their drawn top. Floor
+  seams (one- or two-cell gaps between floors of one top: raster lines, a thin wall standing on a slab, the garage
+  opening, inner corners) are closed and a floor is laid under thin walls, so no actor sinks into a seam
+  (content-invariants "support seams").
 - `tools/assets/building-collision.ts` (new): `shellBakes`, the assets baked this way, and `collisionOpenings`, authored
   doorways cut out of the wall boxes (floor supports stay whole). One opening so far: `bld.garage-detached` carriage door
   (the bat on the workbench is fetched through it; the rebuilt carriage house draws the door closed).
 - `tools/assets/bake-static-collision.ts`: `bakeShellCollision` next to the unchanged default bake (every other asset bakes
   byte-identical); a shell bake refuses a catalogue source that is not the asset's render GLB; optional `supports` in the
-  generated table; `carry.annex-rubble` is now its own catalogue key (L2's carried rubble keeps the retired model's bake),
-  so `decay.rubble-pile` gets its own render-model bake.
+  generated table; `carry.annex-rubble` is its own catalogue key now (same source and output as before), so a future
+  `decay.rubble-pile` bake does not overwrite it.
 - `assets/collision/catalogue.json`: render GLBs for `bld.supermarket` (greengrocer), `bld.mainstreet-brick`
   (mercantile), `bld.clinic-annex` (infirmary), `bld.pharmacy` (apothecary), `bld.maple-hardware` (ironmongers),
   `bld.storefront-row` (arcade-shops), `bld.apartment-block-b` (harbour-flats), `bld.gas-station` (filling-station),
   `bld.joes-diner` (soda-fountain), `bld.bus-stop` (waiting-bay), `bld.garage-detached` (carriage-house),
-  `decay.rubble-pile` (masonry-fall), `decay.collapsed-facade` (broken-gable), `bld.zoo-gate`, `bld.park-lodge`,
-  `prop.l10-field-tent` (new static entries for the last three of these had none or an older delivery).
+  `bld.zoo-gate`, `bld.park-lodge` (older delivery) and `prop.l10-field-tent` (had none; only an inner setpiece box).
 - `src/content/districts/placementColliders.ts`: a static entry's `supports` are added as walkable boxes.
 - `tools/qa/collision-audit.ts`: skips the fire-station bay leaves the renderer raises (`viewTraits.openBays`), like
   animated doors. The L1/L2 fire-station "offender" (27 m²) was the audit sampling the closed leaves; the bays are open in
@@ -38,22 +40,27 @@ No layout was hand-edited or regenerated; no architecture-guard exception added.
 ## Audit: wall offenders (solid placements, >= 0.5 m² free body-height wall)
 | Level | before (count / m²) | after (count / m²) | left |
 |---|---|---|---|
-| L1 | 6 / 91.5 | 1 / 4.1 | garage carriage door (authored opening) |
-| L2 | 8 / 129.3 | 1 / 4.1 | garage carriage door (authored opening) |
+| L1 | 6 / 91.5 | 1 / 4.3 | garage carriage door (authored opening) |
+| L2 | 8 / 129.3 | 1 / 4.3 | garage carriage door (authored opening) |
 | L3 | 61 / 747.0 | 2 / 5.8 | highway on-ramp parapets (authored highwayColliders), 2.9 m² each |
 | L4 | 25 / 226.2 | 1 / 4.2 | kit.reception-plaza (aid centre), 6.8 % |
-| L5 | 36 / 265.0 | 1 / 3.5 | bld.metro-entrance (station steps), 11.5 % |
+| L5 | 36 / 265.0 | 12 / 40.2 | 5 collapsed facades, 6 rubble piles (see below), metro-entrance 3.5 |
 | L6 | 2 / 176.6 | 2 / 176.6 | int.metro-exit stair (below), int.metro-station benches (known, art) |
-| L7 | 51 / 522.4 | 4 / 188.1 | int.metro-exit stair 182 m², metro-entrance 3.5, two abandoned checkpoints 1.4/0.8 |
+| L7 | 51 / 522.4 | 23 / 283.5 | int.metro-exit stair 182 m², collapsed facades/rubble ~95 m², metro-entrance, checkpoints |
 | L8 | 2 / 38.4 | 0 / 0 | — |
 | L9 | 25 / 346.2 | 1 / 20.9 | kit.crossing-crash deck-edge rails: visual-only kit by design (D-CROSSING layout comment) |
-| L10 | 63 / 847.7 | 19 / 64.5 | dispersal kits (2–45 %), farm combine, garage doors ×2, cure-lab-main 2.4 %, small decor |
+| L10 | 63 / 847.7 | 19 / 65.0 | dispersal kits (2–45 %), farm combine, garage doors ×2, cure-lab-main 2.4 %, small decor |
 
 Buildings: every rebuilt building is at 0 except the garage door (a doorway gameplay needs, drawn closed). Audit runs in
 ~25 s: `npx tsx tools/qa/collision-audit.ts`.
 
 ### Why the rest is left
-- int.metro-exit (L6 `l6-24`, L7 `l7-northgate-mouth`, both at (252, 15.9), yaw π): the stair climbs 3.5 m from the
+- Collapsed facades and rubble piles (L5, L7): baking them from the drawn model (decay.broken-gable, masonry-fall)
+  removes their walk-through (L5 12 -> 1, L7 23 -> 4) but fails the nightly placement-vs-solids invariant: the drawn
+  facades lean into the storefront they fell from (l5-collapse-0..3 x bld.storefront-row) and rubble overlaps a bus,
+  a military truck and two privacy fences (l5-rubble-52/60/62). They keep their previous collision; the fix is placement
+  (src/levels/L5/aftermathLayout.ts `collapses`/rubble lists, L7 corridor) in a follow-up, then add both ids to
+  `shellBakes` (and a `decay.rubble-pile` catalogue entry).- int.metro-exit (L6 `l6-24`, L7 `l7-northgate-mouth`, both at (252, 15.9), yaw π): the stair climbs 3.5 m from the
   platform (world x ~246, ground 0.6) to the street (x ~258, ground 3.9). The sim has ramp supports for the escalator
   (world z 15) and the stairs (z 17–18) and hand-authored side walls (placementColliders `metroExitWalls`); the slot
   between the flights (z ~16) and the strip beside the escalator (z ~14) are ground 0 and free, so a body stands at
@@ -69,8 +76,9 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
 ## Gameplay checks (native, local)
 - All ten levels load (crossValidate: every objective, interactable, trigger and spawn walkable/reachable).
 - Mission anchors blocked for a 0.35 m body (statics + hulls), before vs after: new `lab-smoke-window` (L1, a smoke FX
-  spot 0.3 m inside the annex side wall) and `refuge-door-39` (L5: the authored collapse `l5-collapse-2` lies on that
-  door; L5 uses refuge doors only to place glass/damage dressing). Freed: `l4-street-edge-22`, `l5-hide-rosa`.
+  spot 0.3 m inside the annex side wall); during the lane also `refuge-door-39` (L5: the collapse `l5-collapse-2` lies on that
+  door; L5 uses refuge doors only to place glass/damage dressing; with the facade back on its old collider this one is
+  clear again). Freed: `l4-street-edge-22`, `l5-hide-rosa`.
   `l2-market` (audio cue spot in the shop) stays clear thanks to the raised-floor support.
 - L2 market: trapped people are admitted on the shop floor (0.5 m support now, they stood at 0 inside the drawn floor
   before) and the release teleports them outside the doors as before.
@@ -90,8 +98,8 @@ RESULTS_PLACEHOLDER
 - Full suite: yes (placementColliders is imported by ~100 tests). Architecture guards: yes.
 - Deferred: tests/qa/invariants/walk-through.test.ts, tests/nightly/content-invariants.test.ts.
 - Fingerprints: all levels (static solids changed in every level but L6 on reachable ground).
-- Acceptance candidates: L2 rescue (market doors/release), L1 bat + lab hand-over, L5/L7 streets with rubble and
-  collapses, L8 zoo gate area, L10 field hospital.
+- Acceptance candidates: L2 rescue (market doors/release), L1 bat + lab hand-over, L3/L5/L7 Main Row streets, L8 zoo
+  gate area, L10 field hospital.
 
 ## Browser QA needed
 - L1 and L2, Henderson garage (22.8, 39.6), high then low, zoom 1 and 0.5: the courier walks in through the drawn
@@ -101,8 +109,6 @@ RESULTS_PLACEHOLDER
 - Main Row facades in L1/L2/L3/L7 (mercantile, ironmongers, soda fountain, apothecary, greengrocer, arcade shops,
   harbour flats): walk along the shop fronts and corners at zoom 1.5: the courier stops at the drawn wall, no gap
   where the old footprint stood, no invisible wall in front of a facade.
-- L5/L7 rubble piles and collapsed facades (e.g. L5 (-38.4, 10.2), (54.8, -8.5); L7 alley (-73.6, -4 .. 38)):
-  she stops at the drawn rubble/facade, never stands inside it.
 - L8 zoo gate (0, 78) and park lodge (87, 32); L10 field-hospital tents (3500, 50), (3526, 80), (3546, 78).
 
 ## For Astra / art (render vs collision)
