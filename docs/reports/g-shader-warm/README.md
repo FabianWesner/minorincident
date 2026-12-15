@@ -46,7 +46,7 @@ cache, so single pairs swing ±40 %).
 
 Totals: sync builds in play **194 → 71 (WebGPU)** and **197 → 69 (WebGL2)**; L2, L4 and L6 are at 0 or 1, the targeted
 classes are at 0 everywhere except the three L1 window graphs (see below). Loading node builds rose by 14–31 per level
-(+3–6 %: the ground weapon models, every lab-window LOD, the parcel). Load time: WebGL2 per level −1 % to +8 %, all
+(+3–6 %: mainly the ground weapon models; measured before the lab-window clones were dropped again). Load time: WebGL2 per level −1 % to +8 %, all
 levels +2 % without the L2 outlier (rep 1 before = 12.0 s); WebGPU no level slower beyond noise (+4 % L1, +6 % L6, the
 rest faster, cache-order effects). Within the ~10 % budget.
 
@@ -82,12 +82,12 @@ Per class (WebGPU sweep before → after; L9 here is the sweep before the monito
 
 | Class | Where (before, WebGPU sync builds) | Cause | Fix |
 |---|---|---|---|
-| Cars entering during play | L2 fire engine (15 in one frame, 100–133 ms), L4 cars after a restore (19), L9 APC (27) | `VehicleView.addCar` gives every car its own paint copies; a car spawned by the story, re-created by a restore or swapping LOD built all its graphs in its first drawn frame | The new variant is compiled hidden first (`SceneWarmup.hiddenNow`, not queued behind the crowd stream) and shown when ready; a previous LOD stays drawn meanwhile (`VehicleView.warmBatch`) |
-| L6 service gate | 60 (every LOD swap and restore) | `serviceGateLeaf.prepare` made fresh frozen copies for every model, so every swap rebuilt all four leaf graphs; the prewarmed copies were never used again | One frozen copy per source material, shared by the prewarmed LODs and every later model. Same for InteractionView's generic gate/door see-through copies (`cutCopies`) |
+| Cars entering during play | L2 fire engine (15 in one frame, 100–133 ms), L4 cars after a restore (19), L9 APC (27) | `VehicleView.addCar` gives every car its own paint copies; a car spawned by the story, re-created by a restore or swapping LOD built all its graphs in its first drawn frame | The new variant is compiled hidden first (`SceneWarmup.hiddenNow`, not queued behind the crowd stream). A car with nothing drawn yet compiles in one slice and is shown when compiled (measured, both backends: L2 fire engine drawn the next frame; L9 APC + school bus spawned together drawn after 2 frames on WebGL2, 2 and 5 frames on WebGPU, with 2 vehicle builds left in a frame). LOD/damage swaps keep the previous variant drawn and compile two meshes per played frame |
+| L6 service gate | 60 (every LOD swap and restore) | `serviceGateLeaf.prepare` made fresh frozen copies for every model, so every swap rebuilt all four leaf graphs; the prewarmed copies were never used again | One frozen copy per source material and key in `SharedMaterialCopies`, owned by InteractionView, passed to `prepare`/`prewarm` and disposed with the view (R12-m1). InteractionView's generic gate/door see-through copies use the same cache |
 | Carried parcel (L1 depot) | 2 at the pickup | `setForeground` installs the courier depth graph on the first played frame; the parcel was created without it (the body gets it in `initVariant`) | `makeParcel` installs it at creation, before the warm-up |
-| L1 lab windows | 3 (accident and restores past it) | The flicker/fire/blown materials were warmed on a clone of the first window mesh only. three keys an instanced draw's graph by the object's **uuid** (the cached graph binds that object's instance buffers), so a clone never warms the real mesh's node graph; it only warms the pipeline (shared WGSL) | Clones of every LOD group's window mesh (pipelines of all layouts). The three node builds stay: a same-uuid copy was tried and reverted (the real mesh would draw through the copy's buffers) |
+| L1 lab windows | 3 (accident and restores past it) | The flicker/fire/blown materials were warmed on a clone of the first window mesh only. three keys an instanced draw's graph by the object's **uuid** (the cached graph binds that object's instance buffers), so a clone never warms the real mesh's node graph; it only warms the pipeline (shared WGSL) | Not fixed. Warming clones of every LOD mesh gave no measured gain and was dropped; a same-uuid copy was tried and reverted (the real mesh would draw through the copy's buffers) |
 | Coach passengers after a restore (L7) | 2 | Restores re-create the seated copies (new skinned objects) | Compiled hidden before they join the coach (`EntityAssets` → `warmNow`) |
-| L9 cab monitor | APC body 6 and crowd looks in pairs | The rear-camera monitor renders the scene into its own target: a second render context. Hidden compiles covered the main pass only | `LevelView.captureTarget` (L9 `RearView`); `compileHidden` also compiles each batch for that pass |
+| L9 cab monitor | APC body 6 and crowd looks in pairs | The rear-camera monitor renders the scene into its own target: a second render context. Hidden compiles covered the main pass only | `LevelView.captureTarget` (L9 `RearView`); `compileHidden` also compiles each batch for that pass, through the same `intoCaptureTarget` setup the capture pass draws with |
 | Rifle torch housing (L10) | 1 per restore with the rifle in hand | The housing/mount used the ground swatch; the held clone kept it and the foreground pass modified the shared ground material | Held swatch counterparts like the rifle's own (`ActionView.swatch`) |
 | Ground weapons (L10 hunting rifle) | 1 | Only the opening pickup's ground model was warmed | Ground models of every loaded weapon join the loading warm-up |
 | First Alpha corpse page (L4) | 1 | `warmCorpsePages` was on only in L7/L8/L10 | On in every level (pages of streamed batches compile hidden; no effect on loading) |
@@ -126,7 +126,8 @@ Per class (WebGPU sweep before → after; L9 here is the sweep before the monito
 - `tests/e2e/shader-warm.spec.ts` (`@smoke`, WebGPU high, ~10 s): spawns L2's fire engine after loading and plays 3 s;
   fails if any vehicle graph is built inside a frame, and checks the hidden-compiled truck is drawn. Verified both ways:
   with the VehicleView fix reverted it fails with the 15 fire-engine builds; with it, it passes.
-- `tests/shared/level-gate-leaf.test.ts`: every gate model of a source material shares one frozen copy.
+- `tests/shared/level-gate-leaf.test.ts`: every gate model of a source material shares one frozen copy, and the view's
+  teardown disposes each copy exactly once.
 
 ## Tests run
 
@@ -147,6 +148,13 @@ Per class (WebGPU sweep before → after; L9 here is the sweep before the monito
 - Browser probes (one pool context, HIGH, both backends): 2 × 10-level sweeps before and after, final L1/L9 runs, L2/L4/L9
   pacing checks, 2 × 2 × 10 alternating load A/B. Raw data outside git:
   `/private/tmp/claude-501/s/703325048040/scratchpad/shader-warm/runs/`.
+
+## Review round (orchestrator)
+
+P2-1 gate copies now view-owned and disposed (c21bc73c). P2-2 first-appearing cars compile in one slice (a6de8376,
+frames above). P3: capture compile shares `intoCaptureTarget`; the lab-window clone change was reverted (35fbfb26). L4
+restore 190 → ~400 ms accepted by the orchestrator. After this round: tsc clean, eslint 0 on changed files, focused
+Vitest 56/56, architecture 108/109 with one 90 s timeout (tool-private-casts, a fixture scanner), which passes alone with a longer timeout (3/3). Smoke not rerun here (orchestrator's TEST gate).
 
 ## For the TEST phase (from `npm run test:changed -- --plan`)
 
