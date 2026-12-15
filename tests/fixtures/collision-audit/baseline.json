@@ -165,7 +165,16 @@
    "freeArea": 182.32
   }
  },
- "L8": {},
+ "L8": {
+  "bld.park-lodge:2": {
+   "assetId": "bld.park-lodge",
+   "freeArea": 14.2
+  },
+  "bld.zoo-gate:0": {
+   "assetId": "bld.zoo-gate",
+   "freeArea": 24.16
+  }
+ },
  "L9": {
   "kit.crossing-crash:88": {
    "assetId": "kit.crossing-crash",

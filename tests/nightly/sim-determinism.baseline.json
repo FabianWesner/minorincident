@@ -1,5 +1,5 @@
 {
-  "source": "Linux x86-64 Node 26; exact per-tick traces of 95305f57, identical on the Mac (2026-12-08); L8 renewed after G-13 and the D-ZOO fence fix, Linux = Mac (2026-12-11); L1 renewed after the corgi wide-gap steering and L8 after the route start-cell merge and the later L8 merges, Linux = Mac, two Linux runs identical (2026-12-15); L8 renewed after g-l8-campaign, then after the flamingo dive-lane merge and the elephant footprint (2026-12-15); L8 renewed after g-l8-lions (lion HP 2000/1500, lion pressure), Linux runner (2026-12-15); L4, L8, L9, L10 renewed after g-collision-audit (collider axes of pushable/parked vehicles), one Linux runner run (2026-12-15)",
+  "source": "Linux x86-64 Node 26; exact per-tick traces of 95305f57, identical on the Mac (2026-12-08); L8 renewed after G-13 and the D-ZOO fence fix, Linux = Mac (2026-12-11); L1 renewed after the corgi wide-gap steering and L8 after the route start-cell merge and the later L8 merges, Linux = Mac, two Linux runs identical (2026-12-15); L8 renewed after g-l8-campaign, then after the flamingo dive-lane merge and the elephant footprint (2026-12-15); L8 renewed after g-l8-lions (lion HP 2000/1500, lion pressure), Linux runner (2026-12-15); L4, L8, L9, L10 renewed after g-collision-audit (collider axes of pushable/parked vehicles), one Linux runner run (2026-12-15); L1, L4, L8, L9 renewed after g-building-collision (render-model building collision), two Linux runner runs identical (2026-12-16)",
   "runs": [
     {
       "level": "L8",
@@ -8,7 +8,7 @@
       "policy": "complete",
       "ticks": 7200,
       "samples": 7200,
-      "sha256": "911fc8e62c9cff2c1e9b55463c65a4a117357fc817c6602a91d3d0a4fd825ab3"
+      "sha256": "673b3648a1b9d1ae6fa6f98cf67f4b25635c2d7b9dcba2ca1dba4a7e9691f69b"
     },
     {
       "level": "L1",
@@ -17,7 +17,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "3b0523357b2141d5ff64a19acb4b80e2da41d7bf2c4e099b56d2d27da7a589a9"
+      "sha256": "72d81c01a9fc24e320d5187d9665161e8d6cde9c193c75f5cf40cd3557031a57"
     },
     {
       "level": "L4",
@@ -26,7 +26,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "13d4e95b89469f054b6df5cdd66eceae9dfaeb3450c9de61f19d515e8f4b1047"
+      "sha256": "a27e46415674ad9e7f254cd8e3c0735a56c921ba174ae43629bc6646edfacc24"
     },
     {
       "level": "L9",
@@ -35,7 +35,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "3a0b0bf0fc00ba4ec18467be7d996db745b1cc8be11ea7fe596ebcddf4345dee"
+      "sha256": "48bf51a320cdb5d494ac874bdf7d610bf6a0c54acef2ca12c805eb1950119dc1"
     },
     {
       "level": "L10",

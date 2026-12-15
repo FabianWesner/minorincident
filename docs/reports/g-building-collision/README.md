@@ -32,7 +32,7 @@ collision GLB. They are now baked from the drawn render model.
   (mercantile), `bld.clinic-annex` (infirmary), `bld.pharmacy` (apothecary), `bld.maple-hardware` (ironmongers),
   `bld.storefront-row` (arcade-shops), `bld.apartment-block-b` (harbour-flats), `bld.gas-station` (filling-station),
   `bld.joes-diner` (soda-fountain), `bld.bus-stop` (waiting-bay), `bld.garage-detached` (carriage-house),
-  `bld.zoo-gate`, `bld.park-lodge` (older delivery) and `prop.l10-field-tent` (had none; only an inner setpiece box).
+  and `prop.l10-field-tent` (had none; only an inner setpiece box).
 - `src/content/districts/placementColliders.ts`: a static entry's `supports` are added as walkable boxes.
 - `tools/qa/collision-audit.ts`: skips the fire-station bay leaves the renderer raises (`viewTraits.openBays`), like
   animated doors. The L1/L2 fire-station "offender" (27 m²) was the audit sampling the closed leaves; the bays are open in
@@ -52,7 +52,7 @@ No layout was hand-edited or regenerated; no architecture-guard exception added.
 | L5 | 36 / 265.0 | 10 / 32.7 | collapsed facades, rubble piles (see below), metro-entrance 3.5 |
 | L6 | 2 / 176.6 | 2 / 176.6 | int.metro-exit stair (below), int.metro-station benches (known, art) |
 | L7 | 51 / 522.4 | 21 / 270.1 | int.metro-exit stair 182 m², collapsed facades/rubble ~95 m², metro-entrance, checkpoints |
-| L8 | 2 / 38.4 | 0 / 0 | — |
+| L8 | 2 / 38.4 | 2 / 38.4 | zoo gate, park lodge (back on their previous collision, decision 4) |
 | L9 | 25 / 346.2 | 1 / 20.9 | kit.crossing-crash deck-edge rails: visual-only kit by design (D-CROSSING layout comment) |
 | L10 | 63 / 847.7 | 19 / 65.0 | dispersal kits (2–45 %), farm combine, garage doors ×2, cure-lab-main 2.4 %, small decor |
 
@@ -97,37 +97,59 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
   current render GLB with a matching hash, every authored opening is open in the shipped table. 6/6.
 - `tests/shared/collider-axes.test.ts` 5/5; `npx tsc --noEmit` clean; eslint clean on changed files.
 
-## Results of the final remote bundle (Hetzner, HEAD daa02c5b)
-- Audit + baseline re-recorded on the runner on the final tree (table above).
-- All ten levels load; blocked mission anchors vs main: only `l1 lab-smoke-window` new (FX spot inside the annex wall).
-- Vitest default (51 files incl. tests/levels, architecture guards, navigation, world-systems, npcs, vehicles,
-  building-collision, collider-axes, l6-station-walls): 50/51 files pass. FAIL: tests/engine/navigation.test.ts
-  "L7 navigation: pharmacy courier" (see open items).
-- Vitest nightly (walk-through, content-invariants, contract, vehicle-scenes): walk-through and contract pass;
-  FAIL content-invariants "placement vs solids" (1 pair) and vehicle-scenes "4 vehicles" (1 overlap), see open items.
-- Complete bot, seed 1 (runner): L1 119 s 0 deaths, L2 153 s 0, L3 246 s 2, L4 308 s 7, L5 198 s 0,
-  L6 182 s 0, L7 145 s 1 (bus departs), L9 171 s 0, L10 1270 s 2 (credits); all complete, 0 collision failures/offenders.
-  L8 with the zoo gate/park lodge rooms filled: NOT complete (tick budget at `escape`, 14 deaths); with them hollow
-  (`hollowInteriors`, final tree): complete in 694 s, 5 deaths (main per g-collision-audit: 500 s, 2 deaths).
-  Fingerprints/determinism of that bundle ran on the pre-L8 tree and are not spliced (item 4).
+## Orchestrator decisions applied (round 2)
+1. L7 pharmacy fixture: `tests/fixtures/l7-pharmacy-column.json` recorded the courier and 10 of 16 followers inside the drawn
+   pharmacy (bld.pharmacy:62) - the reported bug. The same column (all 17 bodies, spacing, HP, input) is shifted 2.5 m
+   east, where every body is clear; the "no popping" check is unchanged. The fixture's `source` says so.
+2. L5 vehicle on a bench: `moveOffSolids` (src/content/districts/placementClearance.ts, the runtime layout pass) slid the
+   convoy APC `l5-military-0` off a planter onto `prop.bench:13` once the rebuilt facades became solid. Benches are
+   walkable (not solids), so the slide now also avoids every prop footprint, grown 0.25 m (a turned vehicle's collider is
+   the axis-aligned box of its footprint). No generated layout involved.
+3. L4 `start-122` (the fuel-truck set piece) cut 0.1 m into the arcade shops' drawn front wall: `l4FuelTruck.z` -40 ->
+   -39.7 (src/content/districts/fairhaven/camp.ts). Its blast crater keeps z -40: the crater is also L5 dressing, and moving
+   it 0.3 m made the L5 complete bot fail at the metro (9 collision-invariant failures, corgi wedged in the column).
+4. L8: main vs branch, complete bot seed 1 / seed 2:
+   | tree | seed 1 | seed 2 |
+   |---|---|---|
+   | main | 500 s, 2 deaths | 558 s, 4 deaths |
+   | branch, zoo gate + lodge shell-baked (rooms filled) | 694 s, 5 | 927 s, 10 |
+   | branch, gas station on old collision | 625 s, 7 | 1012 s, 10 |
+   | final (zoo gate + lodge on their previous collision) | 628 s, 5 | 519 s, 6 |
+   The seed-2 slowdown came from the zoo gate / park lodge bake, so both are back on their previous collision (their L8
+   offenders, 2 / 38 m², return; next lane). With them reverted one seed is slower and one faster than main: the remaining
+   difference is combat variance from the other rebuilt facades around the zoo (storefront row, greengrocer, gas station,
+   harbour flats, garages), not a route snag (no stall, no collision failure, objective order unchanged).
+5. L1 `lab-smoke-window`: the anchor is a smoke emitter for the burning annex (window smoke), 0.3 m inside the side wall
+   in both the old and the new model; only the 0.35 m body probe sees it blocked. Nothing spawns or walks there, the smoke
+   rises out of the window as before, so it is left as authored (changing it means the D-GROVE generator + rebuild).
 
-## Open items (block the merge until decided)
-1. `L7 navigation: pharmacy courier` (tests/fixtures/l7-pharmacy-column.json): the recorded jam has the courier and 10
-   of 16 followers standing INSIDE the drawn pharmacy (bld.pharmacy:62 at (42.05, 36.6); e.g. courier (43.48, 39.92),
-   followers 52-62/69 at z 38-40, x 42.9-45.0 are no longer clear for a 0.3 m body). That is exactly the walk-through the
-   PO reported; with correct collision the solver pushes them out (1.75 m in one tick) and the "no popping" check fails.
-   The fixture needs re-recording from a replay on the new geometry (or moving the column north of the drawn wall); I did
-   not edit it (test data, orchestrator decision).
-2. content-invariants "placement vs solids": `L5 D-FAIR: prop.bench:13 x l5-military-0`. Not a shell-baked asset
-   itself: L5 aftermathLayout `findClearSpot` slides the military vehicle around obstacles that include building
-   colliders, which moved; it now lands on a bench. Fix in L5 layout (vehicle spot) or the bench.
-3. vehicle-scenes "4 vehicles": `L4/start-122 overlaps D-FAIR/bld.storefront-row:223/geometry-88` - an L4 start-pose
-   vehicle parked against the arcade shops, whose drawn shell is deeper than the old footprint. Move the start pose
-   (L4 level data) or check whether geometry-88 is drawn facade vs filled room.
-4. Fingerprints (all levels) and determinism digests are NOT spliced: they must be re-recorded after items 1-3 settle.
-5. L8: why filling the zoo gate / park lodge rooms breaks the escape is not traced (time box); they stay hollow
-   (wall shells only), which still removes both L8 offenders.
-6. Collapsed facades / rubble / metro exit: see "Why the rest is left".
+## Results of the definitive remote bundle (Hetzner, final tree)
+- Audit + walk-through baseline re-recorded (table above; L8 back to 2 offenders / 38.4 m² after decision 4).
+- All ten levels load; blocked mission anchors vs main: only `lab-smoke-window` (item 5).
+- Vitest default: 85/85 files (tests/shared incl. architecture guards and building-collision, tests/levels,
+  navigation incl. every L7 navigation check, world-systems, npcs, vehicles, collision, shelter-placement,
+  layout-source-hash, l6-station-walls).
+- Vitest nightly: 4/4 (walk-through, content-invariants, contract, vehicle-scenes).
+- Complete bot seed 1: L1 120 s 0 deaths, L2 153 s 0, L3 246 s 2, L4 304 s 8, L5 222 s 0, L6 182 s 0, L7 145 s 1,
+  L8 628 s 5 (seed 2: 519 s 6), L9 171 s 0, L10 1270 s 2; all complete, 0 collision failures.
+- Fingerprints (high, all levels): 26/30 cases diverge (L6 identical; L10 `empty` core-identical), spliced into
+  tests/fixtures/sim-fingerprint/base.json as compact JSON (54 rows, high rows reused for the low label). Outcomes vs base:
+  equal except L5 `retry` (tick budget -> completes in 104 samples) and **L7 `retry` (completed in 85 samples -> tick
+  budget at 240 s)**. L7 `complete` still completes (72 samples) and the unbounded L7 bot completes in 145 s; the retry
+  case (forced death at 50 s, restore) was not traced in this lane - check the L7 checkpoint/restore acceptance row.
+- Determinism digests (seed 3, low, complete): two runner runs identical; L1, L4, L8, L9 renewed in
+  tests/nightly/sim-determinism.baseline.json, L10 unchanged.
+
+## Next lane
+- int.metro-exit stair (L6 `l6-24`, L7 `l7-northgate-mouth`, 141 + 182 m²): flight masses solid below the treads,
+  treads walkable; L6 finale exit + L7 start route checks.
+- L5/L7 collapsed facades and rubble piles (L5 ~30 m², L7 ~90 m²): the drawn models lean into the storefronts, buses,
+  trucks and fences they lie against (placement vs solids); fix the placements in src/levels/L5/aftermathLayout.ts and the
+  L7 corridor, then add both ids to `shellBakes`.
+- L8 zoo gate + park lodge (38 m²): shell bake made the L8 escape slower (seed 2: 927 s / 10 deaths); trace the escape
+  route against the new pavilion (its passage runs along local z, the old one along x).
+- L10 dispersal kits, farm combine, L3 on-ramp parapets, L4 aid-centre plaza, L5/L7 metro entrance: small shares,
+  same bake with their level checks.
 
 ## For the TEST phase
 - Full suite: yes (placementColliders is imported by ~100 tests). Architecture guards: yes.
@@ -144,7 +166,9 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
 - Main Row facades in L1/L2/L3/L7 (mercantile, ironmongers, soda fountain, apothecary, greengrocer, arcade shops,
   harbour flats): walk along the shop fronts and corners at zoom 1.5: the courier stops at the drawn wall, no gap
   where the old footprint stood, no invisible wall in front of a facade.
-- L8 zoo gate (0, 78) and park lodge (87, 32); L10 field-hospital tents (3500, 50), (3526, 80), (3546, 78).
+- L10 field-hospital tents (3500, 50), (3526, 80), (3546, 78): she stops at the canvas, the open flap ends stay open.
+- L4 fuel-truck set piece (15.3, -39.7) in front of the arcade shops: no cut into the facade, the blast and crater read
+  as before (crater at its former spot, 0.3 m behind the truck).
 
 ## For Astra / art (render vs collision)
 - Openings drawn closed: the carriage-house (bld.garage-detached) carriage door is drawn as closed brick panels
