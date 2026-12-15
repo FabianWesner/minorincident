@@ -456,9 +456,14 @@ export class EntityAssets extends Group {
     copy.visible = true;
   }
   private passengersWarming = false;
-  /** Loading warm-up: seat every passenger copy that is not aboard yet (the followers who board later sit off the scene
-   * graph), so the loading pass builds their main and shadow graphs. Each copy is its own skinned object with its own
-   * graph: without this the first boarding in play built both inside a frame (L7 finale, 383-400 ms on a cold cache). */
+  /** A QA negative capture replaces the placement pass; production always runs the store's own. */
+  private placePassengers(): void {
+    if (this.passengerPlacement) this.passengerPlacement();
+    else this.updatePassengers();
+  }
+  /** Loading warm-up: seat every passenger copy that is not aboard yet (followers who board later sit off the scene
+   * graph), so the loading pass builds their main and shadow graphs. Without it the first boarding in play built both
+   * inside a drawn frame (a coach boarding after a checkpoint load: 383-400 ms on a cold cache). */
   prewarmPassengers(): (() => void) | undefined {
     const seated: VehicleOccupant[] = [];
     for (const [id, record] of this.records) {
@@ -478,7 +483,7 @@ export class EntityAssets extends Group {
       if (!this.passengersWarming) return;
       this.passengersWarming = false;
       for (const copy of seated) copy.visible = false;
-      this.updatePassengers();
+      this.placePassengers();
     };
   }
   /** Capture scripted actors after each fixed tick, alongside the camera history. */
@@ -621,9 +626,7 @@ export class EntityAssets extends Group {
       model.rotation.z = entity.health.current > 0 ? 0 : Math.PI / 2;
     }
     const player = this.world.entities.get(1);
-    // A QA negative capture replaces the placement pass; production always runs the store's own.
-    if (this.passengerPlacement) this.passengerPlacement();
-    else this.updatePassengers();
+    this.placePassengers();
     if (this.companion && player) {
       const yaw = player.transform.yaw;
       this.companion.position.set(
