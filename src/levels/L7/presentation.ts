@@ -54,7 +54,6 @@ export const levelSevenPresentation: LevelPresentation = {
       // stream does not bake the city's future Alpha wardrobe during the opening combat.
       fullLoadingTiers: true,
       backgroundBatchBudget: 0,
-      warmCorpsePages: true,
       // A strict infected pool plus at most 35 incoming survivors.
       castRefreshFrames: Infinity,
       fullRateCastLimit: 48,

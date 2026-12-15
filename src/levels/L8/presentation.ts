@@ -65,7 +65,6 @@ export const levelEightPresentation: LevelPresentation = {
       ],
       bakeSliceMs: 8,
       sharedAlphaSurface: 'intermediate',
-      warmCorpsePages: true,
       loadingModels: ['npc.national-guard'],
     },
     // The animal tells layer the movement warning with the species voice: the warning bank loads with the level.
