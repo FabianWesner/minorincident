@@ -388,3 +388,19 @@ test('companion probes serialize independently and preserve alarm and survivor p
   delete (state as Partial<typeof state>).l6;
   expect(browser.__playtestCompanion(world)).toEqual({ alarm: undefined, survivors: undefined });
 });
+
+test('playtest stuck detection: a HUD retarget under the same line (find walked past → far destination) restarts "nearer", it earns nothing', () => {
+  const farm = (t: number, x: number, distance: number): ProgressSample =>
+    sample(t, { context: 'L10|farmstead', text: `Find a way through the farms · ${distance} m`, distance, player: { x, z: -34 }, marker: { x: 1857, z: 25 } });
+  // pd-L10 2026-12-15: 60 m to a weapon find, she walks past it, the ring moves on to cure-military 400 m east; she keeps walking at it.
+  const walker = new PlaytestProgress();
+  walker.update(farm(0, 1364, 60));
+  for (let t = 1; t <= 10; t++) walker.update(farm(t, 1364 + t * 4.5, 60 - t * 4.5));
+  walker.update(farm(11, 1414, 440));
+  for (let t = 12; t <= 60; t++) expect(walker.update(farm(t, 1414 + (t - 11) * 4.5, 440 - (t - 11) * 4.5)).seconds).toBeLessThan(2);
+  // The same retarget with a courier who then stands still is still a stall.
+  const idle = new PlaytestProgress();
+  idle.update(farm(0, 1364, 10));
+  idle.update(farm(1, 1366, 440));
+  expect(idle.update(farm(30, 1366, 440)).seconds).toBeGreaterThan(25);
+});
