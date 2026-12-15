@@ -81,7 +81,8 @@ export class NpcView extends Group {
   private readonly epoch = (): number => this.world.entities.restoreEpoch;
   /** Owner key: the drawn model, so an id that now belongs to another look rebuilds its figure. */
   private readonly heroes = new EntityCache<Hero>(this.epoch, hero => this.dropHero(hero));
-  private readonly companionMaterials = new Set<Material>();
+  /** Courier-depth copies of the companion's materials, by source material (kept across hero rebuilds). */
+  private readonly companionMaterials = new Map<Material, Material>();
   private readonly registry: AssetRegistry;
   private dog!: Group;
   private readonly pets = new Map<string, Group>();
@@ -386,16 +387,16 @@ export class NpcView extends Group {
         hero.tongue = new CorgiTongue(root);
         // The vehicle silhouette protects both members of the reveal subject.
         // Own these graphs so ambient dogs retain their ordinary world depth.
-        const copies = new Map<Material, Material>();
+        // The copies outlive the hero: a death retry (restore epoch) recreates the hero, and a fresh copy would rebuild
+        // its prewarmed skin/shadow programs on every retry (g-l10-mega-hitch).
         root.traverse(node => {
           if (!(node instanceof Mesh)) return;
           const copy = (source: Material) => {
-            let owned = copies.get(source);
+            let owned = this.companionMaterials.get(source);
             if (!owned) {
               owned = source instanceof PaletteMaterial ? source.frozenCopy() : source.clone();
               useCourierDepth(owned, true);
-              copies.set(source, owned);
-              this.companionMaterials.add(owned);
+              this.companionMaterials.set(source, owned);
             }
             return owned;
           };
@@ -595,7 +596,7 @@ export class NpcView extends Group {
     this.bark.remove();
     for (const h of this.heroes.values()) this.dropHero(h);
     this.heroes.clear();
-    for (const material of this.companionMaterials) material.dispose();
+    for (const material of this.companionMaterials.values()) material.dispose();
     this.companionMaterials.clear();
     if (this.dog) disposeCharacter(this.dog);
     for (const pet of this.pets.values()) disposeCharacter(pet);

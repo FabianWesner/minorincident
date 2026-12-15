@@ -9,7 +9,7 @@ import { expect, test, vi } from 'vitest';
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import type { AssetDef } from '../../src/assets/types';
 import { validateSpec, type SceneSpec } from '../../src/debug/scenelab/spec';
-import { frameInterval, type FrameState } from '../../tools/playtest/frames';
+import { frameInterval, longFrameCause, type FrameState } from '../../tools/playtest/frames';
 import { PlaytestProgress, qualifyingUnhittableAttacks, type ProgressSample } from '../../tools/playtest/progress';
 import { captureZooms, visibleBoarder, type Body, type Eyes } from '../../tools/playtest/eyes';
 import { campaignEndingWaiting, needsZoomInput, observeWithin } from '../../tools/playtest/startup';
@@ -212,6 +212,13 @@ test('playtest session: success only after real credits; an unresponsive rendere
   expect(frameInterval(playing(0), loading, null)).toMatchObject({ loading: true, playMs: 0 });
   expect(frameInterval(loading, playing(3000), 2990).playMs).toBe(10);
   expect(frameInterval(playing(3300), { ...playing(4170), tick: 2965 }, 3000).playMs).toBe(870);
+  // g-l10-mega-hitch: a frame the page spent idle (no long task, no shader build) was held back outside the game.
+  expect(longFrameCause({ playMs: 2400, busyMs: 0, frameBuilds: 0 })).toBe('external');
+  expect(longFrameCause({ playMs: 2400, busyMs: 400, frameBuilds: 0 })).toBe('external');
+  expect(longFrameCause({ playMs: 2400, busyMs: 600, frameBuilds: 0 })).toBe('game');
+  expect(longFrameCause({ playMs: 300, busyMs: 60, frameBuilds: 0 })).toBe('game');
+  expect(longFrameCause({ playMs: 2400, busyMs: 0, frameBuilds: 3 })).toBe('game');
+  expect(longFrameCause({ playMs: 2400, busyMs: undefined, frameBuilds: 0 })).toBe('game');
 });
 
 test('Scene Lab: spec validation and colour probes keep QA failures meaningful', () => {
@@ -391,7 +398,13 @@ test('companion probes serialize independently and preserve alarm and survivor p
 
 test('playtest stuck detection: a HUD retarget under the same line (find walked past → far destination) restarts "nearer", it earns nothing', () => {
   const farm = (t: number, x: number, distance: number): ProgressSample =>
-    sample(t, { context: 'L10|farmstead', text: `Find a way through the farms · ${distance} m`, distance, player: { x, z: -34 }, marker: { x: 1857, z: 25 } });
+    sample(t, {
+      context: 'L10|farmstead',
+      text: `Find a way through the farms · ${distance} m`,
+      distance,
+      player: { x, z: -34 },
+      marker: { x: 1857, z: 25 },
+    });
   // pd-L10 2026-12-15: 60 m to a weapon find, she walks past it, the ring moves on to cure-military 400 m east; she keeps walking at it.
   const walker = new PlaytestProgress();
   walker.update(farm(0, 1364, 60));
@@ -412,7 +425,13 @@ test('playtest stuck detection: a HUD retarget under the same line (find walked 
 
 test('playtest stuck detection: a ticking " · m:ss" countdown is progress, a frozen one stalls; it is not part of the line', () => {
   const at = (t: number, count: string): ProgressSample =>
-    sample(t, { context: 'L10|research', text: `Hear Dr. Voss out · ${count}`, distance: null, player: { x: 2699, z: 66 }, marker: { x: 2699, z: 66 } });
+    sample(t, {
+      context: 'L10|research',
+      text: `Hear Dr. Voss out · ${count}`,
+      distance: null,
+      player: { x: 2699, z: 66 },
+      marker: { x: 2699, z: 66 },
+    });
   const briefing = new PlaytestProgress();
   briefing.update(at(0, '0:37'));
   for (let t = 1; t <= 36; t++) expect(briefing.update(at(t, `0:${String(37 - t).padStart(2, '0')}`)).seconds).toBe(0);
