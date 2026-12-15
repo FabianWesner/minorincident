@@ -38,7 +38,7 @@ test('no headway for the stall window gets her off; progress keeps her riding', 
   expect(r.mounted(mounted({ nowMs: stallMs - 1, ringDist: 311 }))).toEqual({ action: 'ride' });
   expect(r.mounted(mounted({ nowMs: stallMs, ringDist: 311 }))).toEqual({ action: 'dismount', reason: 'stalled' });
   const moving = new MountRider();
-  for (let t = 0; t <= 3 * stallMs; t += 1_000) expect(moving.mounted(mounted({ nowMs: t, ringDist: 312 - t / 500 })).action).toBe('ride');
+  for (let t = 0; t <= 3 * stallMs; t += 1_000) expect(moving.mounted(mounted({ nowMs: t, ringDist: 312 - t / 500 }))?.action).toBe('ride');
 });
 
 test('a new objective restarts the stall clock', () => {
