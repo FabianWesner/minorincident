@@ -154,6 +154,13 @@ export interface ConventionEvidence {
   /** Which rule decided: mesh bounds, or the exporter default. Ground contact is reported only: vehicle chassis boxes
    * float above the wheels, so a few centimetres of ground gap does not tell the conventions apart (police sedan, jeep). */
   reason: 'bounds' | 'default' | 'flagged';
+  /**
+   * Default-resolved assets only: the convention under which the boxes' centre heights equal half their vertical size
+   * (boxes resting on the asset origin), when that differs from the decision. Reported, never applied: vehicle chassis
+   * boxes sit on a wheel offset, and the jeep's body rests on y 0 only in glTF order although glTF order makes it 1.48 m
+   * wide against a 2.36 m mesh (Blender order: 2.1 m wide). physics-metadata prints it for a human look.
+   */
+  warning?: string;
 }
 /** One size convention per asset, decided by the delivered geometry (see module comment). */
 export function resolveConvention(json: GltfJson, worlds = worldMatrices(json)): ConventionEvidence {
@@ -173,7 +180,16 @@ export function resolveConvention(json: GltfJson, worlds = worldMatrices(json)):
       if (Math.abs(box.min[1] - mesh.min[1]) < 0.03) evidence.grounded[convention]++;
     }
   const { overflow: o } = evidence;
-  if (Math.abs(o.blender - o.gltf) > 1e-3) Object.assign(evidence, { convention: o.gltf < o.blender ? 'gltf' : 'blender', reason: 'bounds' });
+  if (Math.abs(o.blender - o.gltf) > 1e-3)
+    Object.assign(evidence, { convention: o.gltf < o.blender ? 'gltf' : 'blender', reason: 'bounds' });
+  else {
+    // Centre-height tiebreak candidate: which order puts the box bottoms on the asset origin (y 0 in the asset frame)?
+    const resting = (convention: Convention) => nodes.filter(i => Math.abs(colliderBox(json, worlds, i, convention).min[1]) < 0.03).length;
+    const blender = resting('blender'),
+      gltf = resting('gltf');
+    if (gltf > blender)
+      evidence.warning = `default ${evidence.convention}, but ${gltf}/${nodes.length} boxes rest on y 0 only in glTF order (blender ${blender})`;
+  }
   return evidence;
 }
 /** Every collider of a collision GLB in the asset frame. */

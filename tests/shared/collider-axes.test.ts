@@ -85,4 +85,12 @@ describe('collision boxes follow their source geometry', () => {
     for (const id of ['prop.fire-extinguisher', 'thr.smoke-grenade', 'prop.package-courier'])
       expect(resolveConvention(assets.find(a => a.id === id)!.json).convention, id).toBe('gltf');
   });
+
+  test('default-resolved assets whose boxes rest on y 0 only in glTF order are flagged, not flipped (jeep, police sedan)', () => {
+    for (const id of ['veh.jeep-red', 'veh.police-sedan']) {
+      const evidence = resolveConvention(assets.find(a => a.id === id)!.json);
+      expect(evidence, id).toMatchObject({ convention: 'blender', reason: 'default' });
+      expect(evidence.warning, id).toMatch(/rest on y 0 only in glTF order/);
+    }
+  });
 });

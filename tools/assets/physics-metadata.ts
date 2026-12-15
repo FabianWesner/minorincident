@@ -1,5 +1,5 @@
 import { writeGeneratedTable } from './write-generated-table';
-import { authoredColliders, glbJson } from './collider-axes';
+import { authoredColliders, glbJson, resolveConvention } from './collider-axes';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -26,6 +26,8 @@ export function physicsMetadata(): Record<string, PhysicsAsset> {
     const boxes = staticCollision[asset.id]?.boxes ?? [];
     // Collider empties resolve their size convention and transforms against the delivered mesh (collider-axes.ts).
     const authored = authoredColliders(json);
+    const { warning } = resolveConvention(json);
+    if (warning) console.warn(`[physics-metadata] ${asset.id}: ${warning}; check the boxes against the model`);
     result[asset.id] = {
       ...physics,
       boxes: authored.length ? authored : boxes,
