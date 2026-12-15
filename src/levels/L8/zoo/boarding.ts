@@ -88,3 +88,11 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
   // A blocked wait spot never falls back to the courier inside the cage: the follower stands where it is.
   return w.systems.infected!.nav.clear(goal.x, goal.z, 0.35) ? goal : { x: e.transform.x, z: e.transform.z };
 }
+
+/** The route toward a wait spot (g-l8-campaign, campaign seed 1: the courier reached the zebra gate while 17 survivors were
+ * still at the primate door; their spot 65 m on was searched on the crowd grid, which a thrown debris crate in the 1.6 m
+ * door closes, and they stood there for the rest of the level). A spot over 10 m away routes like a separated follower:
+ * the survivor-body grid, the long search, and the unjam nudge that shoves loose debris ahead. */
+export function waitRoute(controller: LevelEightZoo, e: EntitySnapshot, wait: Point): { budget: number; nav?: 'body'; unjam?: boolean } {
+  return controller.breached && distance(e.transform, wait) > 10 ? { budget: 16000, nav: 'body', unjam: true } : { budget: 2400 };
+}

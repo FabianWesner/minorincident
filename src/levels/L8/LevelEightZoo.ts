@@ -34,7 +34,7 @@ import {
   reyesFallback,
   refreshRoster,
 } from './zoo/escape';
-import { apcBoarding, waitSlot } from './zoo/boarding';
+import { apcBoarding, waitRoute, waitSlot } from './zoo/boarding';
 import { migrateL8Seam } from './saveRecord';
 /** Boarding and escort jams: under 0.25 m of travel in 1.5 s (the one stall detector, one window). */
 export const jamWindow = { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 } as const;
@@ -663,7 +663,7 @@ export class LevelEightZoo {
       return { mode: 'hold', ...common, slot: { x: target.x, z: target.z, reachM: 0, startM: 0.3 }, budget: 2400 };
     }
     const wait = waitSlot(this, e, slot);
-    if (wait) return { mode: 'hold', ...common, slot: { ...wait, reachM: 0, startM: 0.3 }, budget: 2400 };
+    if (wait) return { mode: 'hold', ...common, slot: { ...wait, reachM: 0, startM: 0.3 }, ...waitRoute(this, e, wait) };
     // A follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
     // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
     // gives up on the zoo's long cell detours: it walks the long-range body grid and is nudged when it stalls.

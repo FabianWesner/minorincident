@@ -1,4 +1,4 @@
-import { dCos, dSin } from '../../../core/deterministicMath';
+import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 
 /** L8 encounter tuning in metres, HP and fixed ticks. Animal HP is authored
  * separately from ordinary infected; Damage.ts gives recovery windows extra
@@ -270,6 +270,8 @@ export interface L8GateContext {
   sealed: boolean;
   followers?: readonly { x: number; z: number }[];
 }
+/** How far outside a cleared pen's entry a group member still counts as on its way through (the primate antechamber). */
+const l8EntryStragglerM = 12;
 /** One rule for the sim barriers and the drawn fences: `<id>.entry`, `<id>.exit` or `plaza.<w|e|s>`. */
 export function l8GateClosed(key: string, ctx: L8GateContext): boolean {
   const pond = ctx.arenas.find(a => a.id === 'flamingo');
@@ -281,14 +283,22 @@ export function l8GateClosed(key: string, ctx: L8GateContext): boolean {
     arena = ctx.arenas[index];
   if (!arena) return true;
   const fighting = arena.phase > 0 && arena.phase < 3;
-  if (side === 'entry')
+  if (side === 'entry') {
+    // g-l8-campaign (campaign seed 1: the zebra gate armed while three survivors still stood at the primate door; the
+    // primate entry shut on them and they stayed outside for the rest of the level): a member of the group still outside
+    // a cleared pen's entry keeps it open.
+    const stage = l8Route.find(route => route.id === id)!,
+      entry = stage.entry;
+    const behind =
+      !!entry && !!ctx.followers?.some(f => !inRect(f, stage.zone) && dHypot(f.x - entry.x, f.z - entry.z) <= l8EntryStragglerM);
     return (
       (index > 0 && ctx.arenas[index - 1].phase !== 3) ||
       (fighting && !!arena.armed) ||
       // Once the party has entered the next enclosure and its entry gate is armed,
       // seal the cleared pen on both ends. The return door stays open until then.
-      (arena.phase === 3 && (!!ctx.arenas[index + 1]?.armed || ctx.arenas[index + 1]?.phase === 3))
+      (arena.phase === 3 && !behind && (!!ctx.arenas[index + 1]?.armed || ctx.arenas[index + 1]?.phase === 3))
     );
+  }
   // Keep a completed section's exit open until the whole party is through the next entry gate. Once shut it stays shut: the
   // pen has no other way out, so somebody passing its gate must not lead the group back in.
   if (arena.shut) return true;
