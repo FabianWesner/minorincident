@@ -1,3 +1,4 @@
+import { cloneData } from '../../core/clone';
 import { walkers } from './driving/evacuation';
 import { CrossingDurability } from './durability';
 import type { EntitySnapshot } from '../../sim/world/types';
@@ -606,7 +607,7 @@ export class LevelNineCrash {
           e.id !== this.state.carId &&
           (e.civilian || e.companion || e.infected || e.vehicle || e.hazard || e.kind === 'setpiece' || e.kind === 'obstacle'),
       )
-      .map(e => structuredClone(e));
+      .map(e => cloneData(e));
     return {
       ...this.snapshot(),
       tick: this.w.tick,

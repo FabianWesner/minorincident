@@ -525,9 +525,12 @@ function checkpointRecord(save: CampaignSave): string | undefined {
 /** Keep small/legacy saves readable; full finale snapshots need lossless storage compression.
  * Binary strings are valid localStorage values and avoid base64's extra size. */
 export function encodeSave(save: CampaignSave): string {
-  const text = JSON.stringify(storedCampaign(save));
-  return text.length < 65536 ? text : compressedPrefix + strFromU8(gzipSync(strToU8(text), { level: 1, mtime: 0 }), true);
+  return encodeText(JSON.stringify(storedCampaign(save)));
 }
+const encodeText = (text: string): string => (text.length < 65536 ? text : compressedRecord(gzipSync(strToU8(text), saveGzip)));
+/** gzip options of a compressed record; the deferred writer compresses off the main thread with the same codec. */
+export const saveGzip = { level: 1, mtime: 0 } as const;
+const compressedRecord = (gz: Uint8Array): string => compressedPrefix + strFromU8(gz, true);
 export function decodeSave(text: string | null): SaveResult {
   if (text === null) return { status: 'empty' };
   try {
@@ -573,42 +576,127 @@ function salvage(raw: unknown): { save: CampaignSave; dropped: string[] } | null
   }
   return null;
 }
+/** Host hooks for autosaves that must not persist inside the simulation frame (see `SaveStore.queue`). */
+export interface DeferredSaveHost {
+  /** Run the persist step after the current frame (idle callback or macrotask). */
+  schedule(task: () => void): void;
+  /** gzip `bytes` with `saveGzip` off the main thread (fflate's async worker); an error falls back to the synchronous codec. */
+  compress?(bytes: Uint8Array, done: (error: unknown, gz?: Uint8Array) => void): void;
+  /** A queued save was rejected or storage failed (the previous stored campaign stays untouched). */
+  onError?(error: unknown): void;
+}
 /** Options.js delegates persistence to Audio.js (Bruno Simon, MIT): restore/store at the browser boundary.
  * Injected storage keeps migration/validation testable without DOM or a singleton. */
 export class SaveStore {
+  /** The newest save queued for the next deferred persist (latest wins: one write for several autosaves). */
+  private queued: CampaignSave | null = null;
+  /** A save whose compressed record is still being produced off the main thread. */
+  private compressing: CampaignSave | null = null;
+  /** Bumped by every persist; an async record only lands while it is still the newest one. */
+  private generation = 0;
   constructor(
     private readonly storage: {
       getItem(key: string): string | null;
       setItem(key: string, value: string): void;
       removeItem(key: string): void;
     },
+    private readonly deferred?: DeferredSaveHost,
   ) {}
   load(): SaveResult {
+    this.flush();
     try {
       return decodeSave(this.storage.getItem(SAVE_KEY));
     } catch {
       return { status: 'error', message: SAVE_ERROR };
     }
   }
+  /** Persist now (menus, settings, level completion). Supersedes anything queued or still compressing;
+   * a rejected save changes nothing (the stored campaign and any pending autosave stay). */
   write(save: CampaignSave): boolean {
     if (!validateSave(save)) throw new Error('Invalid campaign save');
+    this.queued = this.compressing = null;
+    this.generation++;
     try {
-      const checkpoint = checkpointRecord(save);
-      if (checkpoint) {
-        try {
-          this.storage.setItem(SAVE_KEY, checkpoint);
-          return true;
-        } catch {
-          /* A smaller storage quota still gets the lossless gzip record. */
-        }
-      }
-      this.storage.setItem(SAVE_KEY, encodeSave(save));
+      this.store(save);
       return true;
     } catch {
       return false;
     }
   }
+  /** Mid-level autosave (story beats, checkpoints): validate, serialise and store after the current frame,
+   * with the large record compressed off the main thread. Several autosaves before the persist step write
+   * once, with the newest state. Without a deferred host this is `write`. The record format is unchanged. */
+  queue(save: CampaignSave): boolean {
+    if (!this.deferred) return this.write(save);
+    const idle = !this.queued;
+    this.queued = save;
+    if (idle) this.deferred.schedule(() => this.persistQueued());
+    return true;
+  }
+  /** True while a queued or compressing save has not reached storage yet. */
+  get pending(): boolean {
+    return !!(this.queued ?? this.compressing);
+  }
+  /** Synchronously persist whatever is queued or still compressing (page hide, before reading storage). */
+  flush(): boolean {
+    const save = this.queued ?? this.compressing;
+    if (!save) return true;
+    try {
+      return this.write(save);
+    } catch (error) {
+      this.deferred?.onError?.(error);
+      return false;
+    }
+  }
+  /** The one record builder of `write` and the deferred persist: the checkpoint record (with the gzip fallback
+   * for a smaller quota), else plain text, else gzip. `compressLarge` takes over a large text (off the main thread). */
+  private store(save: CampaignSave, compressLarge?: (text: string) => void): void {
+    const checkpoint = checkpointRecord(save);
+    if (checkpoint) {
+      try {
+        this.storage.setItem(SAVE_KEY, checkpoint);
+        return;
+      } catch {
+        /* A smaller storage quota still gets the lossless gzip record. */
+      }
+    }
+    const text = JSON.stringify(storedCampaign(save));
+    if (text.length >= 65536 && compressLarge) compressLarge(text);
+    else this.storage.setItem(SAVE_KEY, encodeText(text));
+  }
+  private persistQueued(): void {
+    const save = this.queued;
+    if (!save) return;
+    this.queued = null;
+    const host = this.deferred!;
+    try {
+      if (!validateSave(save)) throw new Error('Invalid campaign save');
+      // This newer state supersedes an older one still compressing, whichever path stores it.
+      this.compressing = null;
+      const generation = ++this.generation;
+      this.store(
+        save,
+        host.compress &&
+          (text => {
+            this.compressing = save;
+            host.compress!(strToU8(text), (error, gz) => {
+              if (generation !== this.generation) return; // A newer write or persist already took over.
+              this.compressing = null;
+              try {
+                this.storage.setItem(SAVE_KEY, error || !gz ? encodeText(text) : compressedRecord(gz));
+              } catch (storageError) {
+                host.onError?.(storageError);
+              }
+            });
+          }),
+      );
+    } catch (error) {
+      host.onError?.(error);
+    }
+  }
   clear(): boolean {
+    this.queued = this.compressing = null;
+    this.generation++;
     try {
       this.storage.removeItem(SAVE_KEY);
       return true;
