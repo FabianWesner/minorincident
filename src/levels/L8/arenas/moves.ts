@@ -624,6 +624,9 @@ export function recover(arenas: L8BossArenas, e: EntitySnapshot, ticks: number):
   if (e.locomotion) resetResponse(e.locomotion);
 }
 
+/** Ring (m) round the courier on which a lion stalks between its moves (inside the 8 m pounce). */
+export const lionStalkM = 6;
+
 export function orbit(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaState, at: { x: number; z: number }, speed: number): void {
   const def = l8BossArenas.find(a => a.id === arena.id)!;
   const slot = arenaBoss(e)!.slot;
@@ -632,7 +635,9 @@ export function orbit(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaSta
   // the gorilla circled 2 m round the courier, so every cycle that began with her inside 3.8 m was a grab-slam (54 HP and 2.5 s
   // down). It now prowls at 6 m round her (2 m round its own centre as before); closing in is the telegraphed charge-and-pound,
   // and the slam punishes a courier who walks into it.
-  const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? 12 : 7;
+  // g-l8-lions (PO: 'Lions aren ot really attackoing me'): between moves the lions stalk her at 6 m, inside their 8 m pounce,
+  // instead of a 12 m ring from which a prowling lion read as idle and never came into swipe reach.
+  const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? lionStalkM : 7;
   const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r };
   // An animal straying beyond its arena radius walks home, unless the fight is with a courier outside the pen (PO UAT 7:
   // the pack that noticed her comes out for her instead of circling its own centre).

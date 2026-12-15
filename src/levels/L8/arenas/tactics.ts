@@ -318,6 +318,7 @@ export function hunt(arenas: L8BossArenas, e: EntitySnapshot, flank: boolean): v
     });
     at = covers.sort((a, b) => dist(e.transform, a) - dist(e.transform, b))[0];
   }
+  delete editBossDetails(e).approachProgress;
   arenaBoss(e)!.hunt = { ...at, until: arenas.w.tick + (flank ? 150 : 120), flank };
   if (!flank) arenas.announce('A low growl behind the rocks — watch for the pounce.');
 }
