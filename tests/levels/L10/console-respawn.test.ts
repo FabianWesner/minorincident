@@ -52,20 +52,37 @@ test('L10 console stand: a respawn gets its regroup window (no assault admission
   expect(assaultIds(world).size).toBeGreaterThan(0);
   world.debug.god = false;
 
-  // Death and the respawn at the console checkpoint.
-  world.systems.player!.damage(1e6, world.tick, true);
-  for (let i = 0; i < 1200 && player.survivor!.diedAt !== null; i++) tick(1);
-  expect(player.survivor!.diedAt).toBeNull();
-  const hold = respawnHold(world)!;
-  expect(hold).not.toBeNull();
-  const charge = mission.state.counters['charge-ticks'],
-    before = assaultIds(world);
-  // The whole window: nobody new from the assault, no charge progress, nothing reaches her.
-  while (world.tick < hold.until - 1) {
-    tick(1);
-    for (const id of assaultIds(world)) expect(before.has(id)).toBe(true);
-    expect(mission.state.counters['charge-ticks']).toBe(charge);
-  }
+  const encounters = l10EncountersOf(world)!;
+  const die = () => {
+    world.systems.player!.damage(1e6, world.tick, true);
+    for (let i = 0; i < 1200 && player.survivor!.diedAt !== null; i++) tick(1);
+    expect(player.survivor!.diedAt).toBeNull();
+    const hold = respawnHold(world)!;
+    expect(hold).not.toBeNull();
+    return hold;
+  };
+  /** Ticks through the regroup window (until `stopAt`, default its end): no new assault member, no charge, no assault clock. */
+  const quietWindow = (hold: { until: number }, stopAt = hold.until - 1) => {
+    const charge = mission.state.counters['charge-ticks'],
+      clock = encounters.state.assaultTicks,
+      wave = encounters.state.assaultWave,
+      before = assaultIds(world);
+    while (world.tick < stopAt) {
+      tick(1);
+      for (const id of assaultIds(world)) expect(before.has(id)).toBe(true);
+      expect(mission.state.counters['charge-ticks']).toBe(charge);
+      expect(encounters.state.assaultTicks).toBe(clock);
+      expect(encounters.state.assaultWave).toBe(wave);
+    }
+    return { charge, before };
+  };
+
+  // Death and the respawn at the console checkpoint; a second death 5 s into the window opens a fresh window.
+  const first = die();
+  quietWindow(first, world.tick + 300);
+  const second = die();
+  expect(second.until).toBeGreaterThan(first.until);
+  const { charge, before } = quietWindow(second);
   expect(player.health.current).toBe(player.health.max);
   expect(cureFinaleText(mission)).toMatch(/^Get ready · Charge paused · \d+\/60 s$/);
   // After it the stand is live again: the charge counts and the assault admits.
@@ -73,5 +90,19 @@ test('L10 console stand: a respawn gets its regroup window (no assault admission
   tick(600);
   expect(mission.state.counters['charge-ticks']).toBeGreaterThan(charge);
   expect([...assaultIds(world)].some(id => !before.has(id))).toBe(true);
+
+  // Mega phase: the charge is full; a death there holds the service breach for the window too.
+  mission.state.counters['charge-ticks'] = 3600;
+  for (let i = 0; i < 120 && mission.state.steps.mega.status !== 'active'; i++) tick(1);
+  expect(mission.state.steps.mega.status).toBe('active');
+  world.debug.god = false;
+  const mega = die();
+  quietWindow(mega);
+  expect(encounters.state.finaleEntry).toBeDefined();
+  // The breach admits again once the window has ended.
+  world.debug.god = true;
+  const afterMega = assaultIds(world);
+  tick(600);
+  expect([...assaultIds(world)].some(id => !afterMega.has(id))).toBe(true);
   world.dispose();
 }, 120_000);

@@ -30,8 +30,9 @@ respawn, 12–13 times in a row (seeds 1–5).
 
 While the respawn ring of the last death is live (`world.respawnRing`, 15 s for `cure-complex`/`cure-disperse-ready` from the
 existing L10 mercy rule), the finale treats it as a regroup window:
-1. No assault admission: the dispersal-assault cohort waves, the service breach and carried assault members wait (the carried
-   members already did; all three now read one shared helper, `respawnHold(world)` in `src/sim/missions/Respawn.ts`).
+1. No assault admission: the dispersal-assault cohort waves and the service breach wait. Carried members (`admitCarried`) are
+   not held: as before, they are admitted during the window only at spots at least the ring radius (160 m) from the respawn.
+   All three read one shared helper, `respawnHold(world)` in `src/sim/missions/Respawn.ts`.
 2. The assault clock waits (waves resume where they were, no skipped escalation).
 3. The charge does not count, so a death never buys charge time; the HUD says `Get ready · Charge paused · n/60 s`.
 After the window the stand resumes at the same pressure as before (same waves, same breach cadence, same caps).
@@ -39,7 +40,9 @@ After the window the stand resumes at the same pressure as before (same waves, s
 Files: `src/levels/L10/LevelTenEncounters.ts`, `src/levels/L10/LevelTenFinale.ts`, `src/sim/missions/Respawn.ts` (helper only;
 no shared behaviour change), test `tests/levels/L10/console-respawn.test.ts` (real L10 console fixture: activate, let the assault
 arrive, die, respawn; for the whole window no new assault member and no charge progress, full health, HUD text; afterwards the
-charge counts and the assault admits again; fails on main).
+charge counts and the assault admits again; fails on main). Review follow-up: the window also keeps `assaultTicks` and
+`assaultWave` unchanged; a second death 5 s into a window opens a fresh, equally quiet window; a death in the Mega phase holds
+the service breach for the window and it admits again afterwards.
 
 ## Numbers (headless, from checkpoint cure-complex, real checkpoint state reached by the complete bot per seed)
 
