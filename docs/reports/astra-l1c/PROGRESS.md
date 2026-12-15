@@ -3890,3 +3890,15 @@ Merged gameplay through a3c1f397, preserving the cab jolt while the overhead cam
 The intermittent WebGPU error remains unconfirmed. The [campaign timings](PERF.md) predate the latest gameplay merges and these follow-up QA changes. They measure the foliage change and do not certify the current head against all targets.
 
 PO FIXES DONE
+
+## GAMEPLAY FOR ORCHESTRATOR
+
+L9 seed 1, approach at tick 4720 (191.21, −299.94), zoom 0.74. At tick 4766 one simulation update took 12.6–13.1 ms on each of HIGH and LOW WebGPU and WebGL2. Frame intervals were 28.1, 30.9, 30.3 and 26.0 ms respectively. In the separate HIGH WebGPU CPU trace the matching callback spent approximately 9.95 ms under Game.saveCampaign → write (14 inclusive samples). The signal handler saves on every l9.* signal. Check the synchronous serialization cost and whether any writes duplicate work before considering changes to save timing. The callback also included a second simulation tick in the profiled replay. A later shader graph build was a separate event. No persistence or simulation changes here.
+
+## Performance verification after PO fixes · 15 Dec
+
+Merged the identical squash 9a86fbf6 into the lane. [Fresh results](PERF.md#merged-build-verification) cover the merged tree across all 40 configurations and ten additional WebGPU profiles. Inspected all 30 HIGH WebGPU stops. Repeated L5 on both backends and tiers after correcting the paused capture clock and checked all four street frames.
+
+The 11,520 regular intervals averaged 60.06 fps on WebGPU HIGH and 60.02 on LOW. The slowest HIGH window was 59.81 fps and the longest HIGH frame took 28.1 ms. Strict level averages fell just below 60 on HIGH L6 and LOW L1, L3, L5 and L6. No regular interval exceeded 33 ms. The more heavily instrumented L9 profile hit 34.0 ms at 4766. L8 took a different approach, leaving the earlier checkpoint restore unresolved. No additional quality, population or persistence tradeoffs. Raw measurements are archived outside git under minorincident-evidence/astra-l1c/33d35d17.
+
+PERF DONE

@@ -1,5 +1,7 @@
 # Campaign performance
 
+[Latest merged measurements](#merged-build-verification) cover all 40 configurations, with a second set of CPU and GPU profiles.
+
 The baseline is 7bf9a31e on the Apple silicon Mac. Measurements used the exclusive browser pool via tools/perf/quiet-run.sh with Metal, headless Chromium, 1440 × 900, QA production build, seed 1 and default progression. Each level loaded into a fresh page. Load measures the level request through screenshot readiness after initial application startup, with browser and OS caches available.
 
 The complete bot advanced to three fixed moments per level. Each stop sampled live play first at 0.74 then 1, discarding the first six animation frames per zoom. Special cameras follow the normal game rules. These short intervals measure sampled gameplay and can miss stalls between stops. The display caps presentation near 60 Hz. Sub-frame timing jitter can place a small sample just above 60. The QA CPU timers and browser tracing have overhead.
@@ -194,3 +196,112 @@ Each cell gives the exact start tick and player (x, z) before the zoom pair, the
 Repeating the full three-stop sequence with Chrome sampling and the opt-in counters reproduced the tick 26816 frame at the same approach position. This was **checkpoint restoration**, distinct from the direct-to-stop carrier search. On HIGH WebGPU the interval took 118 ms. A single simulation update cost 81.2 ms including 2,058 calls to NavGrid.setBlocker totalling 48.0 ms across instrumented grids and one NPC update at 16.9 ms. Chrome samples showed PropSystem.restore → clearNavigation → blocker change dispatch → setBlocker → updateBlockerCells. The view then took 25.7 ms including 11.4 ms submit, 9.3 ms actor refresh and 3.1 ms LOD work. The simulation alone exceeded the entire 33 ms budget.
 
 Investigate preserving unchanged blocker footprints on restore or batching invalidation within the existing deterministic update order. Test displaced and broken furniture, navigation revisions and strict retry fingerprints. This belongs to gameplay. No simulation edits were made here. Keep restore outliers separate from normal movement when interpreting the averages, but retain them in the reported frame times.
+
+## Merged build verification
+
+At 33d35d17 I repeated the 40 configurations after merging main through b159fe03 and applying the crawler, helmet, engine and pass-sizing changes. Same exclusive pool, device, route, seed, viewport and zoom order as above. These are fresh timings of the combined build. Differences include gameplay changes from main and run-to-run variance. Use the original before and after runs to isolate the foliage optimization. GPU pass timestamps and Chrome sampling above are from the earlier profiling run.
+
+|Backend and tier|Original fps|Foliage fps|Merged fps|Slowest window fps|Levels averaging ≥60|Frames >33 ms|Worst ms|Mean view ms|Mean sim ms|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|webgpu high|59.85|59.92|60.06|59.81|9/10|0|28.10|5.42|1.67|
+|webgpu low|59.89|59.94|60.02|59.63|6/10|0|30.90|4.97|1.68|
+|webgl high|59.84|59.91|60.00|59.76|4/10|0|30.30|5.36|1.70|
+|webgl low|59.93|59.90|60.01|59.74|3/10|0|27.00|5.05|1.69|
+
+At the 60 Hz display ceiling, small timing variations affected strict pass counts. WebGPU HIGH missed 60 fps in L6 (59.98). LOW missed in L1, L3, L5 and L6 (59.92–59.99). WebGL2 HIGH missed in L2, L3, L6, L7, L8 and L10. WebGL2 LOW missed in L1, L3, L4, L5, L6, L7 and L8. Every sampled window exceeded 50 fps.
+
+### Merged measurements
+
+The two zoom columns give mean fps at each zoom. Overall fps uses all 288 intervals. Low 1% uses the reciprocal of the mean of the three longest intervals. Slowest is the minimum 48-frame window average. Times are milliseconds except load in seconds. View includes submit. GC is the maximum traced MinorGC or MajorGC duration, including warmup and possibly other browser threads. Texture MiB is an allocation estimate and heap is the peak reported by Chromium.
+
+|Level/API/tier|0.74|1|Overall|Low 1%|Slowest|Worst ms|Tick|Sim|View|Submit|Draws|k triangles|Texture MiB|Heap MiB|GC|Load s|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|L1-webgl-high|60.03|59.98|60.01|47.62|59.89|21.40|5588|1.42|5.02|2.78|151|579|214|1112|0.97|2.20|
+|L1-webgl-low|59.96|60.06|60.01|46.30|59.93|21.80|5617|1.39|4.54|2.30|127|261|154|770|2.40|2.18|
+|L1-webgpu-high|60.01|60.01|60.01|46.66|59.87|21.50|5559|1.37|5.01|2.79|151|579|357|1134|0.69|2.04|
+|L1-webgpu-low|59.89|60.03|59.96|43.92|59.78|23.30|5565|1.40|4.52|2.28|127|261|297|731|1.48|2.01|
+|L2-webgl-high|60.05|59.93|59.99|45.80|59.84|22.00|4875|1.53|5.28|2.89|169|585|162|779|1.41|3.07|
+|L2-webgl-low|60.07|60.01|60.04|47.54|59.93|21.50|7569|1.60|5.03|2.69|144|274|126|601|1.10|2.95|
+|L2-webgpu-high|60.00|60.03|60.02|42.80|59.82|24.30|7551|1.55|5.58|3.17|169|585|306|847|0.98|3.20|
+|L2-webgpu-low|60.00|60.07|60.03|44.84|59.92|22.50|4876|1.58|4.93|2.47|143|274|269|843|0.92|2.73|
+|L3-webgl-high|59.99|59.95|59.97|47.17|59.81|21.60|4869|1.24|6.22|3.24|205|615|178|836|2.15|2.77|
+|L3-webgl-low|59.95|59.99|59.97|47.92|59.88|21.00|9174|1.22|6.06|3.14|172|298|109|593|1.41|2.90|
+|L3-webgpu-high|60.05|60.02|60.03|46.66|59.96|22.90|4869|1.15|6.21|3.12|205|614|321|850|0.75|2.84|
+|L3-webgpu-low|59.81|60.02|59.92|44.91|59.63|22.50|9174|1.18|5.78|2.80|173|298|253|744|1.35|2.87|
+|L4-webgl-high|59.96|60.05|60.01|41.15|59.91|24.70|5209|2.79|6.35|3.15|209|610|308|1183|1.51|2.99|
+|L4-webgl-low|59.99|59.98|59.98|41.61|59.90|24.50|5296|2.83|5.98|2.91|188|347|173|1107|1.23|2.90|
+|L4-webgpu-high|60.12|60.22|60.17|39.42|60.07|26.30|5209|2.76|6.49|3.09|209|610|451|1153|0.95|2.82|
+|L4-webgpu-low|59.91|60.16|60.04|40.87|59.72|24.80|10272|2.68|5.93|2.79|188|347|317|1150|4.35|2.77|
+|L5-webgl-high|60.04|60.03|60.04|47.54|59.99|21.70|438|1.47|4.51|2.34|111|305|223|948|1.22|2.31|
+|L5-webgl-low|59.98|59.96|59.97|46.51|59.88|21.70|490|1.46|4.16|2.02|94|145|132|837|0.99|2.23|
+|L5-webgpu-high|60.09|59.96|60.03|46.22|59.92|22.10|10463|1.44|4.61|2.36|111|305|367|969|1.15|2.10|
+|L5-webgpu-low|59.89|60.01|59.95|45.87|59.88|22.50|10501|1.48|4.24|2.00|94|145|276|815|0.77|2.06|
+|L6-webgl-high|59.98|59.94|59.96|46.95|59.87|23.70|3693|0.72|4.55|2.60|135|416|245|755|2.80|2.19|
+|L6-webgl-low|59.94|59.99|59.97|45.39|59.89|24.20|3693|0.76|4.20|2.20|103|168|179|738|4.83|1.93|
+|L6-webgpu-high|60.00|59.96|59.98|50.93|59.87|20.80|3692|0.75|4.48|2.44|135|416|389|788|2.54|2.08|
+|L6-webgpu-low|60.06|59.91|59.99|50.08|59.84|20.40|3692|0.78|4.13|2.02|103|167|323|761|1.89|1.86|
+|L7-webgl-high|60.05|59.79|59.92|41.27|59.78|24.40|7019|2.98|5.95|2.71|135|491|246|743|3.13|3.76|
+|L7-webgl-low|59.97|59.88|59.93|39.89|59.74|25.70|4026|2.77|5.44|2.53|128|261|118|759|2.66|3.48|
+|L7-webgpu-high|60.12|60.14|60.13|39.95|60.05|25.80|1591|2.81|5.68|2.48|136|495|390|879|2.54|3.65|
+|L7-webgpu-low|59.99|60.13|60.06|39.95|59.74|25.40|7046|2.76|5.23|2.20|128|261|262|762|4.72|3.19|
+|L8-webgl-high|59.91|59.96|59.93|41.04|59.76|24.90|2002|2.51|5.38|2.08|100|366|362|1168|1.50|2.87|
+|L8-webgl-low|59.96|60.01|59.98|39.32|59.84|27.00|1933|2.46|5.20|2.02|91|267|220|1069|1.31|2.79|
+|L8-webgpu-high|60.02|59.99|60.01|41.55|59.81|25.60|1948|2.55|5.70|2.13|100|367|506|1617|1.30|3.00|
+|L8-webgpu-low|60.10|60.15|60.12|41.21|59.78|24.40|1990|2.49|5.20|1.85|91|267|363|1347|2.50|2.78|
+|L9-webgl-high|60.44|60.01|60.22|40.00|59.90|30.30|4766|1.71|5.53|3.10|148|349|281|1649|2.51|7.54|
+|L9-webgl-low|60.47|60.11|60.29|43.29|60.03|26.00|4766|1.77|5.29|2.84|138|203|170|1547|2.77|7.00|
+|L9-webgpu-high|60.49|59.97|60.23|40.11|59.87|28.10|4766|1.75|5.94|3.20|149|351|426|1649|2.03|7.37|
+|L9-webgpu-low|60.35|59.93|60.14|38.91|59.87|30.90|4766|1.75|5.28|2.59|138|203|315|1600|2.03|6.77|
+|L10-webgl-high|59.99|59.94|59.97|48.39|59.76|21.30|20136|0.65|4.83|2.61|86|351|336|1394|8.58|5.25|
+|L10-webgl-low|60.00|59.93|59.96|52.17|59.84|19.30|20107|0.67|4.64|2.60|76|218|181|1369|2.95|5.12|
+|L10-webgpu-high|60.08|59.96|60.02|53.10|59.93|19.10|8521|0.62|4.49|2.30|86|351|480|1406|1.96|4.97|
+|L10-webgpu-low|60.02|59.98|60.00|51.81|59.90|19.40|20190|0.67|4.49|2.28|76|218|325|1363|1.68|4.75|
+
+### Merged stalls by location
+
+Each cell gives the exact start tick and player (x, z) before the zoom pair, then the worst frame tick and duration across configurations at that stop. Ranked within the sampled route only.
+
+|Level|Longest stall|Second|Third|
+|---|---|---|---|
+|L1|5550 (1.8, 33.0) → 5565 · 23.3 ms webgpu low ×0.74|550 (-57.8, -28.8) → 603 · 21.7 ms webgl low ×0.74|3410 (65.6, -11.6) → 3487 · 20.9 ms webgpu low ×1|
+|L2|7470 (19.1, 36.5) → 7551 · 24.3 ms webgpu high ×1|4800 (-66.3, -10.1) → 4876 · 22.5 ms webgpu low ×1|1100 (-73.2, 45.2) → 1114 · 20.3 ms webgpu low ×0.74|
+|L3|4830 (-103.1, 4.2) → 4869 · 22.9 ms webgpu high ×0.74|9150 (-56.4, 23.3) → 9174 · 22.5 ms webgpu low ×0.74|1180 (-134.9, 0.6) → 1216 · 19.8 ms webgpu low ×0.74|
+|L4|5200 (-20.8, 1.7) → 5209 · 26.3 ms webgpu high ×0.74|10200 (-14.6, -13.0) → 10272 · 24.8 ms webgpu low ×1|1300 (12.8, -22.6) → 1351 · 21.3 ms webgl high ×0.74|
+|L5|10400 (40.8, 42.0) → 10501 · 22.5 ms webgpu low ×1|390 (-79.3, -44.3) → 490 · 21.7 ms webgl low ×1|5900 (-31.3, 48.9) → 6005 · 21.7 ms webgpu high ×1|
+|L6|3660 (-8.6, -3.7) → 3693 · 24.2 ms webgl low ×0.74|8430 (149.9, 15.1) → 8524 · 19.9 ms webgl low ×1|950 (0.3, 3.6) → 962 · 19.2 ms webgpu low ×0.74|
+|L7|1560 (170.2, 16.0) → 1591 · 25.8 ms webgpu high ×0.74|3950 (154.9, 15.1) → 4026 · 25.7 ms webgl low ×1|6950 (-39.1, 41.9) → 7046 · 25.4 ms webgpu low ×1|
+|L8|1900 (0.0, 70.0) → 1933 · 27.0 ms webgl low ×0.74|26800 (88.8, 58.7) → 26821 · 24.1 ms webgpu low ×0.74|14500 (66.8, 27.1) → 14548 · 22.3 ms webgpu high ×0.74|
+|L9|4720 (191.2, -299.9) → 4766 · 30.9 ms webgpu low ×0.74|8080 (448.7, -6.8) → 8101 · 23.8 ms webgpu high ×0.74|1310 (-381.1, -171.2) → 1334 · 22.9 ms webgpu high ×0.74|
+|L10|20100 (1934.2, 18.0) → 20136 · 21.3 ms webgl high ×0.74|1906 (673.7, 7.8) → 1983 · 21.0 ms webgl high ×1|8430 (1122.7, 44.2) → 8469 · 19.4 ms webgl high ×0.74|
+
+### Merged CPU and GPU profile
+
+Separate HIGH WebGPU runs used zoom 0.74, 120 live intervals per level, Chrome CPU sampling at 500 µs, timeline tracing and pass timestamp queries. Each replay went straight to one stop. Earlier live windows can change bot progress, so use these timings for attribution only. The profile build restores the timers for actors and districts after their owners moved. Times are mean milliseconds per frame, with overlapping scopes. NPC and infected presentation include accessories and corpse selection. Physics and timed navigation are within simulation. View includes submit. Navigation sums calls into the initial base, admission and wide grids for flow, searches, paths, flood and blocker changes. It excludes other AI and uninstrumented grids.
+
+GPU column gives the mean longest timestamped render pass per complete observed frame before query saturation. Metal pass intervals overlap, so adding them would overstate GPU cost. This lower bound excludes presentation and is not end-to-end GPU time. No valid WebGL2 GPU timer sample.
+
+|Level|Start tick|Frame|Sim|Physics|Nav|Crowd + NPC|Corpse detail|Accessory finish|Foliage|Submit|View|UI|GPU longest|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|L1|5550|16.621|1.852|0.072|0.279|0.993|0.002|0.004|0.292|3.315|6.075|0.209|7.291|
+|L2|4800|16.648|1.607|0.066|0.036|0.910|0.001|0.001|0.203|3.106|5.989|0.204|5.199|
+|L3|4830|16.659|0.919|0.045|0.083|0.677|0.000|0.001|0.294|3.072|5.747|0.435|5.230|
+|L4|5200|16.651|3.376|0.035|0.339|2.195|0.000|0.004|0.173|3.347|7.360|0.673|5.276|
+|L5|5900|16.656|1.373|0.042|0.020|0.947|0.000|0.000|0.153|2.755|5.103|0.444|5.548|
+|L6|3660|16.670|0.964|0.050|0.030|1.093|0.000|0.006|0.029|2.583|4.835|0.617|4.961|
+|L7|3950|16.682|2.821|0.030|0.028|1.402|0.000|0.002|0.117|2.379|5.402|0.699|5.802|
+|L8|26800|16.681|2.287|0.035|0.098|0.777|0.002|0.003|0.222|1.933|4.666|0.325|3.096|
+|L9|4720|16.674|1.274|0.107|0.000|0.777|0.001|0.001|0.437|3.696|6.539|0.240|3.424|
+|L10|1906|16.685|0.432|0.027|0.000|0.196|0.001|0.001|0.410|2.305|4.305|0.217|3.357|
+|Mean| |16.663|1.690|0.051|0.091|0.997|0.001|0.002|0.233|2.849|5.602|0.406|4.918|
+
+### What changed after the merge
+
+The QA build used tree `71389e17`, identical to the orchestrator's squash `9a86fbf6`. The browser pool stopped during the first L9 HIGH WebGPU load. That incomplete attempt contributed no samples. A fresh exclusive reservation supplied the entire L9 result. On L5, stepping the simulation while paused left the view at the cellar blackout on tick 390. I discarded the four L5 runs, advanced the existing render-only clock by one second at that stop, checked the visible frame and repeated all three stops. The tables count 11,520 live intervals with no reported render errors. Values are rounded for display and threshold counts use unrounded timings.
+
+The old 118 ms zoo restore is still a gameplay lead. The three-stop HIGH WebGPU replay now reached (88.83, 58.74) at tick 26800, about 3.8 m from the previous approach. The new route did not reproduce that stall. It cannot establish that the same restore is cheaper.
+
+L9 tick 4766 was the largest WebGPU stall on both tiers. The 48-frame windows starting at tick 4720 show 12.6–13.1 ms in one simulation update across the four configurations. The separate HIGH WebGPU trace reached 34.0 ms at 4766 with 13.9 ms in two simulation updates. Fourteen Chrome samples under Game.saveCampaign → write account for about 9.95 ms in that callback. The other long frame at 4799 took 32.8 ms with 18.3 ms in render submission and Three.js node building on the stack. This higher-overhead trace is separate from the frame-rate tables. No change to autosaving, the simulation, population or corpse lifetime.
+
+### Port assessment update
+
+On the merged build the mean profiled frame was 16.663 ms. View took 33.6% including 17.1% for submission. Simulation took 10.1%, crowd and NPC presentation 6.0%, timed navigation 0.55% and physics 0.31%. At the same optimistic 2× assumption the respective savings for simulation, crowd, navigation and physics are 0.845, 0.499, 0.046 and 0.026 ms. These nested timings cannot be added. The original effort estimates and recommendation stand. Investigate campaign serialization and repeat the specific zoo restore before considering a navigation prototype. A full rewrite leaves the browser and Three.js work in place.
