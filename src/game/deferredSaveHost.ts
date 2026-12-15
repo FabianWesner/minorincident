@@ -2,8 +2,7 @@ import { gzip } from 'three/addons/libs/fflate.module.js';
 import { saveGzip, type DeferredSaveHost, type SaveStore } from '../sim/progression/Save';
 
 /** Browser host for SaveStore.queue: persist after the frame (idle time, at most ~0.5 s later) and gzip the
- * large mid-level record in fflate's worker, so story-beat autosaves never run the codec inside a simulation
- * update (L9 tick 4766: ~10 ms under Game.saveCampaign → write). */
+ * large mid-level record in fflate's worker, so story-beat autosaves never run the codec inside a simulation update. */
 export function deferredSaveHost(): DeferredSaveHost {
   return {
     schedule: task =>

@@ -18,7 +18,8 @@ Tick 4766 is `l9.setpiece.thrower-2`: 12.0 ms headless (write 9.1 ms), matching 
 ## Fix
 
 - `SaveStore.queue(save)` (src/sim/progression/Save.ts): mid-level autosaves (story signals, checkpoint set/restored) persist **after the frame**: validation, stringify and `setItem` run in an idle callback (`requestIdleCallback`, timeout 500 ms; `setTimeout` fallback); several autosaves before that write once (latest wins). The gzip runs in **fflate's async worker** (`gzip(bytes, saveGzip, cb)`), same options (`level 1, mtime 0`), so the stored string is **byte-identical** to the synchronous record: no format change, old and new saves load both ways. A worker error (CSP, old engine) falls back to the synchronous codec, still outside the frame.
-- Crash safety: `write()` (menus, settings, level completion, new game), `load()`, `clear()`, `flush()` supersede or settle anything queued/compressing (a generation counter drops late worker results). `src/game/deferredSaveHost.ts` flushes synchronously on `visibilitychange → hidden`, `pagehide` and `Game.dispose`. Validation failures and storage errors are logged as before and never replace the stored campaign.
+- Crash safety: `write()` (menus, settings, level completion, new game), `load()`, `clear()`, `flush()` supersede or settle anything queued/compressing (a generation counter drops late worker results). `src/game/deferredSaveHost.ts` flushes synchronously on `visibilitychange → hidden`, `pagehide` and `Game.dispose`. Validation failures and storage errors are logged as before and never replace the stored campaign. A rejected save (immediate or queued) changes nothing, including a pending autosave. Any newer persisted state retires an older one still compressing, whichever path stores it (review P1, see below).
+- Crash window: a browser or tab crash (not a normal close/reload/hide, which flush) can lose the newest autosave for at most the idle delay (≤ 500 ms) plus the worker's gzip time (~10–30 ms); the previously stored record stays intact and loads.
 - `Game.saveCampaign(atCheckpoint, autosave)`: the live records (`liveSave`, the `progression.campaign` copy, the selected action/racks) are still taken **synchronously at the event tick**, so the simulation sees exactly what it saw before; the queued save is a `cloneData` snapshot of that moment (a later attack/pickup belongs to the next save).
 - L9 crash record actor snapshots use `cloneData` instead of `structuredClone` (identical result, faster).
 
@@ -26,7 +27,7 @@ Tick 4766 is `l9.setpiece.thrower-2`: 12.0 ms headless (write 9.1 ms), matching 
 
 | | before | after |
 |---|---|---|
-| save work inside the sim update, median / max | 14.6 / 22.8 ms | **3.9 / 8.0 ms** (live 2.1 + progression copy 0.9 + snapshot 0.9) |
+| save work inside the sim update, median / max | 14.6 / 22.8 ms | **3.9 / 8.0 ms** (live 2.1 + progression copy 0.9 + snapshot 0.9)<br>the "after" figures include the extra `cloneData(this.campaign)` queued snapshot (the 0.9 ms) |
 | tick 4766 | 12.0 ms | **2.7 ms** |
 | sum per run inside updates | 852 ms | 236 ms |
 | deferred main-thread persist (idle callback), median / max | – | 2.9 / 7.5 ms |
@@ -40,6 +41,10 @@ Probes (outside git): `test-results/g-save-hitch/save-probe2.mts` (after), the b
 Astra traced it to `PropSystem.restore → clearNavigation → world.blocker.changed → NavSet.setBlocker → NavGrid.updateBlockerCells` (2,058 setBlocker calls, 48 ms). It is not save/snapshot cost. Restore first un-blocks every prop wall and then re-blocks it, so `NavGrid.fastReannounce` (which skips unchanged re-announces) never applies. A cheaper restore (skip unchanged walls, or batch cell updates) changes the insertion order of `NavGrid.blockers`/`blockerBuckets` (contact resolution in `StaticSolids` visits solids in that order) and the per-revision changed-cell records that `SearchRevisions.canResume` reads, so it cannot be shown gameplay-neutral cheaply. Proposed follow-up lane: NavGrid batch mode inside `PropSystem.restore` that keeps every Map operation and revision number, evaluates the union of touched cells once, and records the exact per-step changed sets only where a live partial search could read them; accept on all-level fingerprints incl. L8 retry plus the navigation fastReannounce tests.
 
 Headless check: on the fingerprint retry route (L8 seed 1, death at tick 3000) `PropSystem.restore` was not called at all (respawn path), so the headless retry route does not reproduce Astra's tick 26816 restore; the follow-up lane needs the checkpoint-restore route that Astra's replay took (stop 26800 (88.0, 62.4)).
+
+## Review follow-up (P1 + P3s)
+- P1: `persistQueued` now clears `compressing` and bumps the generation before storing, so a newer autosave stored on the checkpoint or small/synchronous path retires an older one still in the worker; a later `flush()`/`load()`/page hide can no longer write the stale state over it. Regression case in `save-deferred.test.ts` (large A in the worker, small B stored, A resolves late: `pending` false, `flush()` and `load()` keep B).
+- P3: `write()` and the deferred persist validate before superseding anything; one shared record builder (`SaveStore.store`: checkpoint record, quota fallback, plain/gzip) serves both paths; level/tick reference removed from the `deferredSaveHost.ts` comment.
 
 ## Tests
 

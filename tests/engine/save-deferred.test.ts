@@ -147,3 +147,33 @@ test('Game autosaves capture the campaign at the event and persist it after the 
   const now = decodeSave(m.items.get(SAVE_KEY)!);
   expect(now.status === 'ok' && now.save.usage['weapon.bat']).toBe(5);
 });
+
+test('a newer autosave stored on the synchronous path retires an older one still compressing (review P1)', () => {
+  const a = large(),
+    b = newCampaign('female', 11);
+  const m = memory(),
+    h = host();
+  const store = new SaveStore(m.storage, h.deferred);
+  store.queue(a);
+  h.run(); // A goes to the worker.
+  const lateA = h.jobs.pop()!;
+  store.queue(b);
+  h.run(); // B is small: stored in its idle callback while A still compresses.
+  expect(m.items.get(SAVE_KEY)).toBe(encodeSave(b));
+  expect(store.pending, 'A no longer waits for storage').toBe(false);
+  lateA.done(null, gzipSync(lateA.bytes, saveGzip));
+  expect(store.flush()).toBe(true);
+  expect(store.load()).toMatchObject({ status: 'ok', save: { seed: 11 } });
+  expect(m.items.get(SAVE_KEY)).toBe(encodeSave(b));
+
+  // A rejected immediate save or autosave keeps a pending autosave (review P3).
+  store.queue(a);
+  h.run();
+  const pendingA = h.jobs.pop()!;
+  expect(() => store.write({ ...b, version: 2 } as unknown as CampaignSave)).toThrow();
+  store.queue({ ...b, version: 2 } as unknown as CampaignSave);
+  h.run();
+  expect(store.pending).toBe(true);
+  pendingA.done(null, gzipSync(pendingA.bytes, saveGzip));
+  expect(m.items.get(SAVE_KEY)).toBe(encodeSave(a));
+});
