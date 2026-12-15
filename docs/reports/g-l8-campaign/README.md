@@ -26,10 +26,18 @@ it walks to (-6, 14) inside the pen and only then fights (`controlEngaged` retur
 
 (b) The bot did not walk to it because there was no route. That is correct; no bot change.
 
-Fix (`src/levels/L8/arenas/control.ts`): a leader outside its pen at phase 2 climbs the primate house roof
-(`monkeyLeaderRoof` (-12, 4.8, 14), the harassers' roof) and drops in at `monkeyRoofDrop` (-6, 14), the harassers' drop
-point. It uses the existing traversal arcs, so a landing beside her leads into the usual lunge-and-grab. A leader inside
-the pen walks in as before, so standalone L8 is unchanged on this point.
+Fix (`src/levels/L8/arenas/control.ts`): a leader outside its pen at phase 2 climbs in three hops on the existing
+traversal arcs:
+1. onto the antechamber wall top, `monkeyLeaderWall` (-21.9, 3.6, 14);
+2. onto the primate house roof, `monkeyLeaderRoof` (-12, 4.8, 14);
+3. down at `monkeyRoofDrop` (-6, 14), the harassers' drop point.
+
+A ground landing beside her leads into the usual lunge-and-grab. Landing on the roof starts none, and the leader cancels
+any move before it drops (review P2a). A leader inside the pen walks in as before.
+
+Review: the first version leapt straight from the antechamber floor to the roof. Sampling that arc against the solids
+showed 19 of 91 points inside the pen fences, which are solid up to y 3.2 at body centre. All three new arcs sample clear
+(probe `probes/arc-probe.ts`).
 
 ### (c) The group could not get through the primate door (game, three parts)
 After the clear the 37 survivors in the antechamber had **no route** into the yard on any follower grid
@@ -55,11 +63,15 @@ Fixes:
   `src/sim/bot/Walker.ts` uses the predicate (identical behaviour).
 - `src/sim/followers/navs.ts` `body()`: the separated-follower grid leaves `looseDisplaced` props open (as the courier's
   walker grid does). `controller.ts` `unjam`: a stalled separated follower shoves the light loose props ahead of it, then
-  nudges as before. `body()` and `unjam` are used only by L8 (`LevelEightZoo.plan`), so no other level reaches this.
+  nudges as before. It shoves only props at most knee high (half height ≤ 0.3 m). Only L8 reaches `body()` and `unjam`:
+  `LevelEightZoo.plan`, plus the corgi's arena lookout (`Companion.holdLookout`, which is called only from
+  `src/levels/L8/companion.ts`).
 - `src/levels/L8/zoo/boarding.ts` `waitRoute`: a wait spot more than 10 m away routes like a separated follower (body
   grid, 16000 budget, unjam).
-- `src/levels/L8/data/bosses.ts` `l8GateClosed`: a group member outside a cleared pen's entry (≤ 12 m from it, not in the
-  pen) keeps that entry open.
+- `src/levels/L8/data/bosses.ts` `l8GateClosed`: a group member behind a cleared pen's entry (outside the pen, ≤ 12 m
+  from the entry) keeps both the entry and the exit open. Without the exit part, the exit could latch shut while the
+  entry let them into the pen (review P1). The entry latches together with the exit (`shut`), so a later visitor does not
+  reopen a sealed pen (review P2b).
 
 ## Evidence (campaign save, seed 1, `complete` bot, 1200 s budget)
 
@@ -118,9 +130,11 @@ From `npm run test:changed -- --plan`:
 
 ## Browser QA needed
 - L8 from a progressed save (or the seed-1 campaign save above), primate yard, high then low, zoom 1 and 0.5: start the
-  fight from the doorway so the leader walks out; at phase 2 ("The leader is coming out") it climbs the primate house roof
-  and drops in at (-6, 14). Check the climb and drop arcs against the house (no clipping into the wall, a plausible
-  landing).
+  fight from the doorway so the leader walks out; at phase 2 ("The leader is coming out") it climbs the antechamber wall, leaps onto
+  the primate house roof and drops in at (-6, 14). Check the three arcs against the wall, fences and house (the sim
+  samples are clear; the drawn meshes may differ), and that the pose on the wall top reads as climbing.
+- Existing, not from this lane: the roof harassers' climb ends 0.0–0.1 m inside a solid at (-12, 4.8, 12.5) (3 of 91 arc
+  samples).
 - Same run: after "Kill monkeys 7/7" the group walks through the 1.6 m primate door past debris and dead monkeys. A shoved
   debris crate slides (no pop or teleport). Monkey corpses do not block anyone, and nobody walks visibly through a corpse
   in a way that looks wrong.
