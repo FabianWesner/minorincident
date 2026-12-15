@@ -127,6 +127,36 @@ function contact(out: Float32Array, rate: number, rng: Rng, id: string) {
   }
 }
 
+// The hull's side of a vehicle contact (PO 2026-12-15: run-overs must be heard from the cab): a low chassis thump that
+// drops in pitch, a few dry bone cracks right on it, and for a run-over the rear axle's second, smaller thump.
+function chassis(out: Float32Array, rate: number, rng: Rng, axles: 1 | 2) {
+  const thumps: readonly (readonly [number, number])[] =
+    axles === 2
+      ? [
+          [0, 1],
+          [0.3, 0.7],
+        ]
+      : [[0, 0.85]];
+  for (const [at, amp] of thumps) {
+    const start = Math.floor(at * rate);
+    let phase = 0;
+    for (let i = start; i < out.length; i++) {
+      const t = (i - start) / rate;
+      phase += (tau * (38 + 34 * Math.exp(-t * 30))) / rate;
+      out[i] += Math.sin(phase) * amp * 0.9 * Math.exp(-t * 16) * Math.min(1, t * 600);
+    }
+    for (let j = 0; j < 4; j++) {
+      const crack = start + Math.floor((0.004 + rng.next() * 0.05) * rate);
+      let low = 0;
+      for (let i = crack; i < Math.min(out.length, crack + Math.floor(0.03 * rate)); i++) {
+        const t = (i - crack) / rate;
+        low += 0.55 * (rng.next() * 2 - 1 - low);
+        out[i] += low * amp * 0.5 * Math.exp(-t * 140);
+      }
+    }
+  }
+}
+
 // Match the old voice bank at equal cue gain. Breaths have a higher
 // sustained level than short calls. Leave physical impacts at their own peak.
 function voiceTrimDb(kind: string, family: string, action?: string) {
@@ -165,6 +195,7 @@ export function infectedWave(cue: AudioCue, rate: number): Float32Array {
     } else call(out, 0, out.length, rate, rng, name, state);
   }
   if ((impact && id !== 'mega.throw-whoosh') || /\.(down|gorilla\.roar|riot|armored)$/.test(id)) contact(out, rate, rng, id);
+  if (cue.chassisThumps) chassis(out, rate, rng, cue.chassisThumps);
   let peak = 0.001;
   for (let i = 0; i < out.length; i++) {
     out[i] *= Math.min(1, i / (0.003 * rate), (out.length - 1 - i) / (0.018 * rate));

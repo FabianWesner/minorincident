@@ -36,6 +36,8 @@ export interface AudioCue {
   rateSpread: number;
   loop: boolean;
   caption?: string;
+  /** Vehicle contacts: chassis thumps synthesised under the cue (1 = a knock, 2 = front and rear axle of a run-over). */
+  chassisThumps?: 1 | 2;
   frequency: number;
   shape: SoundShape;
   initial: boolean;
@@ -52,6 +54,10 @@ export const proceduralBanks = new Set(['weapons', 'infected', 'animal-voices', 
 export function infectedSound(c: AudioCue): boolean {
   return (proceduralBanks.has(c.category) && c.category !== 'weapons') ||
     /^(infected\.vocal|footstep\.infected\.|street\.panic\.infected|civilian\.transform)/.test(c.id);
+}
+/** Infected sounds a closed cab muffles; the hull's own hits and run-overs carry through the chassis at full band. */
+export function cabMuffled(c: AudioCue): boolean {
+  return infectedSound(c) && c.category !== 'vehicle-squash';
 }
 export const lazyCategories = new Set(['props', 'vehicles', 'dialogue', 'music', 'telegraph', 'weapons', 'gore', 'infected', 'pickups']);
 const offsets = new Map<string, number>();
@@ -536,8 +542,8 @@ for (const original of Object.values(audioCues)) {
   audioVariationPools[original.id] = ids;
 }
 // Prepare the small dedicated bank up front so the first vehicle contact is audible.
-cue('vehicle.zombie-hit', 'impacts', 'noise', 0.5, 110, { category: 'vehicle-squash', initial: true, gain: 0.8, antiSpam: 0.09 });
-cue('vehicle.zombie-runover', 'impacts', 'noise', 0.65, 75, { category: 'vehicle-squash', initial: true, gain: 0.9, antiSpam: 0.09 });
+cue('vehicle.zombie-hit', 'impacts', 'noise', 0.5, 110, { category: 'vehicle-squash', initial: true, gain: 0.9, antiSpam: 0.09, chassisThumps: 1 });
+cue('vehicle.zombie-runover', 'impacts', 'noise', 0.65, 75, { category: 'vehicle-squash', initial: true, gain: 1, antiSpam: 0.09, chassisThumps: 2 });
 /** Explicit coverage includes silent control events; these still resolve to a decodable cue. */
 const sharedEventCues = {
   'mega.cue': 'telegraph.brute',
