@@ -104,9 +104,8 @@ export class NavGrid {
       );
       this.playerRoutes.exactPlayerDestination = true;
       this.playerRoutes.movementCost = this.movementCost;
-      this.playerRoutes.batchBlockers(true);
-      for (const [id, wall] of this.blockers) this.playerRoutes.setBlocker(id, this.playerWall(wall), true);
-      this.playerRoutes.batchBlockers(false);
+      const routes = this.playerRoutes;
+      routes.batchBlockers(() => this.blockers.forEach((wall, id) => routes.setBlocker(id, this.playerWall(wall), true)));
       this.playerRoutes.setPlayerBounds(this.playerBounds);
     }
     return this.playerRoutes;
@@ -340,9 +339,7 @@ export class NavGrid {
   withClearance(clearance: number): NavGrid {
     const grid = new NavGrid(this.ground, this.walls, clearance, this.center, this.mask, this.cellSize);
     grid.movementCost = this.movementCost;
-    grid.batchBlockers(true);
-    for (const [id, wall] of this.blockers) grid.setBlocker(id, wall, true);
-    grid.batchBlockers(false);
+    grid.batchBlockers(() => this.blockers.forEach((wall, id) => grid.setBlocker(id, wall, true)));
     return grid;
   }
   rebake(): void {
@@ -373,19 +370,33 @@ export class NavGrid {
   /** Test hook: false runs every blocker batch as plain sequential calls (the dual-run parity reference). */
   static exactBatch = true;
   private batch: BlockerBatch | null = null;
-  /** Opens (true) or closes (false) an exact blocker batch on this grid and the player route grid it feeds (BlockerBatch.ts). */
-  batchBlockers(open: boolean): void {
-    if (open && this.batch) this.batch.depth++;
-    else if (open && NavGrid.exactBatch) this.batch = new BlockerBatch(this, this.blockerBuckets, this.routeBuckets, this.blockers);
-    else if (!open && this.batch && --this.batch.depth === 0) {
-      for (const child of this.batch.children) child.batchBlockers(false);
-      this.batch = null;
+  /** Open batch nesting depth. The batch itself is created by the first edit, so an untouched grid allocates nothing. */
+  private batchDepth = 0;
+  /** Player route grids an open batch drew in (they close with it). */
+  private batchChildren: NavGrid[] = [];
+  /** Runs `apply` with this grid's blocker edits (and its player route grid's) in an exact batch (BlockerBatch.ts). */
+  batchBlockers<T>(apply: () => T): T {
+    this.batchDepth++;
+    try {
+      return apply();
+    } finally {
+      if (--this.batchDepth === 0) {
+        this.batch = null;
+        for (const child of this.batchChildren.splice(0)) if (--child.batchDepth === 0) child.batch = null;
+      }
     }
   }
   /** E11 doors and broken props invalidate only their affected cells and cached searches. */
   setBlocker(id: number, wall: Wall, blocked: boolean): void {
     this.revision++;
-    if (this.playerRoutes) this.batch?.adopt(this.playerRoutes);
+    if (this.batchDepth && NavGrid.exactBatch) {
+      this.batch ??= new BlockerBatch(this, this.blockerBuckets, this.routeBuckets, this.blockers);
+      const routes = this.playerRoutes;
+      if (routes && !this.batchChildren.includes(routes)) {
+        this.batchChildren.push(routes);
+        routes.batchDepth++;
+      }
+    }
     this.playerRoutes?.setBlocker(id, this.playerWall(wall), blocked);
     this.reachFlood.invalidate();
     const previousBounds = this.nearestBlockers.get(id),
@@ -450,9 +461,10 @@ export class NavGrid {
       if (Math.abs(memo.x - wall.x) <= wall.halfX + pad && Math.abs(memo.z - wall.z) <= wall.halfZ + pad) this.nearestMemo.splice(i, 1);
     }
   }
+  private readonly cellRange = [0, 0, 0, 0];
   private updateBlockerCells(wall: Pick<Wall, 'x' | 'z' | 'halfX' | 'halfZ'>, changed?: Set<number>): void {
     if (this.batch && changed) return this.batch.update(wall, this.blocked, changed);
-    const [x0, x1, z0, z1] = blockerCellRange(this, wall);
+    const [x0, x1, z0, z1] = blockerCellRange(this, wall, this.cellRange);
     for (let z = z0; z <= z1; z++)
       for (let x = x0; x <= x1; x++) {
         const cell = z * this.width + x;

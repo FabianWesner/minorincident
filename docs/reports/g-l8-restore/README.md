@@ -83,3 +83,12 @@ Same pattern on every level with props; L8 is by far the largest. On the streame
 ## Browser QA needed
 
 - L8 seed 1 complete-bot replay to Astra's stop (tick 26800, (88.0, 62.4)): the tick-26816 restore frame should drop from 112–120 ms to roughly 50–60 ms (the prop part ~48 → ~10–15 ms on a desktop browser); no behaviour change expected anywhere (fingerprints identical).
+
+## Review follow-up (P3s)
+
+- One API: `NavGrid.batchBlockers(fn)` (callback form, like `NavSet`'s) with `try/finally`; the raw open/close calls in `forPlayer`, `withClearance` and `ChunkResidency.refreshNavigation` are gone, so a throwing `setBlocker` cannot leave a grid in batch mode (new test: a batch that throws closes, later edits match the plain path).
+- Lazy: opening a batch only raises a depth counter; the per-cell arrays are allocated by the grid's first edit inside it, so untouched district grids allocate nothing on a restore. Player route grids join on the first forwarded edit and close with their parent.
+- `blockerCellRange` writes into a caller-owned scratch array (no tuple per `updateBlockerCells` on the normal non-batch path).
+- Test: a `recenter` (rebake) in the middle of a batch; removing the cache reset in `rebake` makes it fail.
+- Remote: the focused set (8 files, 35 tests, including `navigation`, `world-systems`, `follower-body-nav` and `residency-owners`) passed; **fingerprints for L8, L9 and L10 vs base.json: 18/18 cases identical**. Local: `tsc` (both configs) and eslint on the changed files are clean.
+- Mac, L8 `props.restore` with the player route grid after the change: plain 83.6 → batch 22.3 ms (median of 8), unchanged from before.
