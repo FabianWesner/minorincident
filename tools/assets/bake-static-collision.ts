@@ -6,7 +6,7 @@ import sources from '../../assets/collision/catalogue.json' with { type: 'json' 
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import { assetIO } from './io';
-import { applyOpenings, collisionAssets, hollowInteriors, shellBakes } from './building-collision';
+import { applyOpenings, collisionAssets, collisionOpenings, hollowInteriors, shellBakes } from './building-collision';
 import { gridBoxes, rasterizePolygon, slabGrid } from './collision-raster';
 import type { Aabb } from '../../src/content/districts/types';
 
@@ -22,13 +22,14 @@ export async function bakeShellCollision(
   path: string,
   skipNodes: readonly string[] = [],
   hollow = false,
+  openings: readonly Aabb[] = [],
 ): Promise<{ boxes: Aabb[]; supports: Aabb[] }> {
-  return bakeSlab(path, { shell: true, skipNodes, hollow });
+  return bakeSlab(path, { shell: true, skipNodes, hollow, openings });
 }
 
 async function bakeSlab(
   path: string,
-  options: { shell?: boolean; skipNodes?: readonly string[]; hollow?: boolean },
+  options: { shell?: boolean; skipNodes?: readonly string[]; hollow?: boolean; openings?: readonly Aabb[] },
 ): Promise<{ boxes: Aabb[]; supports: Aabb[] }> {
   const io = await assetIO(),
     doc = await io.read(path),
@@ -112,7 +113,7 @@ async function bakeSlab(
   if (options.shell) {
     const grid = slabGrid(shellPolygons);
     for (const polygon of shellPolygons) rasterizePolygon(grid, polygon);
-    return gridBoxes(grid, bodySlab, { hollow: options.hollow });
+    return gridBoxes(grid, bodySlab, { hollow: options.hollow, openings: options.openings });
   }
   return { boxes: mergeCollisionBoxes(boxes, authoredShell), supports: [] };
 }
@@ -238,7 +239,12 @@ export async function writeStaticCollision(ids: readonly string[] = [], check = 
     let boxes: Aabb[];
     if (shellBakes.has(id)) {
       if (source !== def.glb) throw new Error(`${id}: shell bakes read the render model ${def.glb}, catalogue has ${source}`);
-      ({ boxes, supports } = await bakeShellCollision(source, def.animatedNodes ?? [], hollowInteriors.has(id)));
+      ({ boxes, supports } = await bakeShellCollision(
+        source,
+        def.animatedNodes ?? [],
+        hollowInteriors.has(id),
+        (collisionOpenings[id] ?? []).map(o => o.box),
+      ));
     } else boxes = await bakeStaticCollision(source);
     // Keep the closed boom arm; elevated wire rails stay decorative. Open placements remove only this arm at runtime.
     if (def.id === 'kit.army-checkpoint')

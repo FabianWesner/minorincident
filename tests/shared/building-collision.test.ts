@@ -94,6 +94,19 @@ describe('wall-shell raster', () => {
   });
 });
 
+describe('sealed rooms', () => {
+  const closed = [...wall(-3, -2, 3, -2), ...wall(-3, 2, 3, 2), ...wall(-3, -2, -3, 2), ...wall(3, -2, 3, 2)];
+  const grid = () => {
+    const g = slabGrid(closed);
+    for (const p of closed) rasterizePolygon(g, p);
+    return g;
+  };
+  test('a room with no doorway is solid inside, unless the asset keeps it hollow', () => {
+    expect(at(gridBoxes(grid(), [0.18, 1.65]).boxes, 0.01, 0.01).some(b => b.max[1] >= 1.6)).toBe(true);
+    expect(at(gridBoxes(grid(), [0.18, 1.65], { hollow: true }).boxes, 0.01, 0.01)).toEqual([]);
+  });
+});
+
 describe('shipped shell bakes', () => {
   const defs = new Map((manifest as { id: string; glb?: string }[]).map(e => [e.id, e]));
   test('every shell-baked asset is baked from its current render model', () => {

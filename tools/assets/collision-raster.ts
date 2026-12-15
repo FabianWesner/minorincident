@@ -88,7 +88,7 @@ const raisedFloorMinSide = 0.5;
 export function gridBoxes(
   grid: SlabGrid,
   slab: readonly [number, number],
-  options: { hollow?: boolean } = {},
+  options: { hollow?: boolean; openings?: readonly Aabb[] } = {},
 ): { boxes: Aabb[]; supports: Aabb[] } {
   const { nx, nz, cell } = grid,
     band = new Array<string | undefined>(nx * nz),
@@ -104,6 +104,15 @@ export function gridBoxes(
     band[c] = `${lo.toFixed(2)},${hi.toFixed(2)}`;
     top[c] = hi;
   }
+  // Authored openings (building-collision.ts) are open before rooms are judged sealed: a room behind one stays open.
+  for (const o of options.openings ?? [])
+    for (let k = 0; k < nz; k++)
+      for (let i = 0; i < nx; i++) {
+        const c = k * nx + i,
+          x = grid.x0 + (i + 0.5) * cell,
+          z = grid.z0 + (k + 0.5) * cell;
+        if (top[c] > raisedFloorTop && x > o.min[0] && x < o.max[0] && z > o.min[2] && z < o.max[2]) band[c] = undefined;
+      }
   if (!options.hollow) fillEnclosed(nx, nz, band, top, slab);
   // Floor regions (4-connected cells of one class): raised floors (top groundTop..raisedFloorTop) are kept as supports when
   // their bounds are broad enough to stand on; low supports (below groundTop) when the region covers 0.15 m² (the default
