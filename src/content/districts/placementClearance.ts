@@ -184,7 +184,15 @@ export function moveOffSolids(layout: DistrictLayout, pick: (p: Placement) => bo
         y0: c.aabb.min[1],
         y1: c.aabb.max[1],
       }));
-    const spot = findClearSpot(layout, p, solids, { slide: p.assetId.startsWith('veh.'), margin: 0.15, maxRadius: 12, lawnOk: true });
+    // Street furniture (benches, low walkable seats) is not a solid but the move must not land on it either. Grown by 0.25 m:
+    // a turned vehicle's collider is the axis-aligned box of its footprint, which reaches past the oriented footprint.
+    const furniture = layout.placements.filter(q => q.id !== p.id && q.assetId.startsWith('prop.')).flatMap(q => footprints(q, 0.25, true));
+    const spot = findClearSpot(layout, p, solids.concat(furniture), {
+      slide: p.assetId.startsWith('veh.'),
+      margin: 0.15,
+      maxRadius: 12,
+      lawnOk: true,
+    });
     if (!spot) continue;
     const [dx, dz] = [spot[0] - p.position[0], spot[1] - p.position[2]];
     p.position = [spot[0], p.position[1], spot[1]];

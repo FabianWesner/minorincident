@@ -48,7 +48,8 @@ export const l4TankPath = [
 ] as readonly P[];
 
 /** Fuel truck north of the plaza: the tank shell sets it off at the line break (mega chain). */
-export const l4FuelTruck = { x: 15.3, z: -40, yaw: Math.PI / 2, blast: 'explosion.fuel-truck' } as const;
+/** The tanker's rear (hull end 5.65 m behind its centre) clears the arcade shops' drawn front wall (z -45.55) by 0.2 m. */
+export const l4FuelTruck = { x: 15.3, z: -39.7, yaw: Math.PI / 2, blast: 'explosion.fuel-truck' } as const;
 
 /** Kessler's cellar door faces outward along this yaw. */
 export const l4CellarOutwardYaw = -Math.PI / 2;
