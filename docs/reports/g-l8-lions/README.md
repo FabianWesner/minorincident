@@ -17,7 +17,9 @@ Lane `lane/g-l8-lions` (Opus, gameplay, no browser). PO findings on PROD (verbat
 
 ## Fix
 
-- `src/levels/L8/arenas/retry.ts` (new, pure) + `index.ts`: on an `arena-<id>` restore every animal of that arena that was alive at the engagement comes back at **full health**; positions/state come from the engagement checkpoint (the arena seam already restored phase, cycle, timers). All six arenas. Other checkpoints unchanged.
+- `src/levels/L8/arenas/retry.ts` (new, pure) + `index.ts`: on an `arena-<id>` restore every animal of that arena that was alive at the engagement comes back at **full health**; positions/state come from the engagement checkpoint (the arena seam already restored phase, cycle, timers). Flamingo, lion, monkey, zebra and gorilla. **Elephant yard excluded** (review P1): with the full reset the skilled bot died 4 times / 440 s there on seed 1 and 19 times without a clear on seed 2 (tick budget), so the yard keeps the L8-11 rule (the bull keeps its wounds). It has one animal, so that is consistent (a killed bull ends the fight). Other checkpoints unchanged.
+- **Lion HP 4000/3000 → 2000/1500** (orchestrator decision 2026-12-15): every lion retry is now a fresh fight; the PO's 12-12 4x/3x was set while retries kept the wounds. `tests/engine/l8-uat-1212.test.ts` updated with that note.
+- Review follow-ups: the lions' run-in keeps the habitat leash that `orbit` has (`leashed`, moves.ts), so a lion no longer chases her out of the gate and gets stray-relocated; a lion unwedge hop happens at most once per stalk, writer `l8.lion-unwedge`.
 - `moves.ts`: lion stalk ring 12 m → **6 m** (`lionStalkM`).
 - `control.ts`:
   - a ready lion (readyAt passed, no grace, mate not mid-leap) that is not on the cycle's leap **closes in at a run and swipes** (the existing 0.4 s telegraphed swipe, 24 HP) instead of circling until the next cycle. Leaps stay on the cycle (one landed pounce plus its pin is most of her health);
@@ -37,11 +39,14 @@ Native bots (`.probe/probe.ts`: L8 complete bot to the lion clear; "idle near" =
 | main seed 1 | 58.6 | 18.4 | 5.1 | 1 | 13.5 | 18 | yes |
 | main seed 2 | 63.1 | 18.1 | 6.7 | 2 | 9 | 16 | yes |
 | main seed 3 | 70.3 | 15.4 | 5.1 | 2 | 19 | 18.5 | yes |
-| lane seed 1 | 278 (cap) | 20.1 | 9.1 | 11 | 50.5 | 32 | no |
-| lane seed 2 | 278 (cap) | 20.3 | 8.9 | 11 | 44.5 | 43 | no |
-| lane seed 3 | 276 (cap) | 20.2 | 9.6 | 12 | 50 | 62 | no |
+| lane 4000/3000 seed 1 | 278 (cap) | 20.1 | 9.1 | 11 | 50.5 | 32 | no |
+| lane 4000/3000 seed 2 | 278 (cap) | 20.3 | 8.9 | 11 | 44.5 | 43 | no |
+| lane 4000/3000 seed 3 | 276 (cap) | 20.2 | 9.6 | 12 | 50 | 62 | no |
+| **lane 2000/1500 seed 1** | 29.6 | 16.2 | 4.1 | 0 | 5.5 | 11 | yes |
+| **lane 2000/1500 seed 2** | 26.8 | 13.4 | 2.2 | 0 | 1.5 | 24.5 | yes |
+| **lane 2000/1500 seed 3** | 29.1 | 20.6 | 4.1 | 0 | 3.5 | 5 | yes |
 
-Lane rows: remote receipt, CAP 300 s after the engagement; the 7,000 HP pair restored whole after each of 11-12 deaths (see the open decision below). Their "idle near" and "far" seconds are summed over 4.6 min of fight including the bot's own retreats and respawn walks, i.e. 9-11 s idle per minute of fight vs 9-16 s per minute on main. The bot's per-minute pressure went up (tells 15-18 → 20, hits on her 5-7 → 9 per minute).
+Lane 4000/3000 rows: remote receipt, CAP 300 s after the engagement; the 7,000 HP pair restored whole after each of 11-12 deaths (see the open decision below). Their "idle near" and "far" seconds are summed over 4.6 min of fight including the bot's own retreats and respawn walks, i.e. 9-11 s idle per minute of fight vs 9-16 s per minute on main. The bot's per-minute pressure went up (tells 15-18 → 20, hits on her 5-7 → 9 per minute).
 
 The main runs restored the arena at e.g. `lion=226/4000 lioness=2723/3000`: the bot finished the lions across retries on accumulated wounds.
 
@@ -58,14 +63,27 @@ Isolated, god mode, staged at the habitat (`uat-stage`), local, seeds 1-3:
 | ... hits on her/min | 2-4 | 4-6 |
 | ... male > 10 m from her (s) | 5.5-9 | 0 |
 
-## Open decision for the orchestrator/PO: lion HP after the full reset
+## Lion HP decision (applied)
 
-With the full reset every retry is a fresh 7,000 HP fight. Local complete-bot runs (CAP 300 s per arena):
-- main behaviour + full reset only: 7-11 deaths, **not cleared** on seeds 1-3;
-- lane behaviour + full reset: 11-12 deaths, not cleared on seeds 1-3 (one interim build cleared seed 3 only because the lioness was stuck behind a rock for ~90 s; fixed);
-- lane behaviour + full reset + lion HP **2000/1500** (probe only, not committed): cleared with **1/1/2 deaths in 43/39/73 s** (main: 1-2 deaths, 59-70 s).
+Before the HP change, with the full reset every retry was a fresh 7,000 HP fight. Local complete-bot runs, 300 s cap per arena:
+- main behaviour + full reset only: 7-11 deaths, not cleared on seeds 1-3;
+- lane behaviour + full reset at 4000/3000: 11-12 deaths, not cleared on seeds 1-3.
 
-The PO set 4x/3x on 2026-12-12 ("Lions need more health, fight was too easy") while retries kept the wounds and the lions rarely pressed her; `tests/engine/l8-uat-1212.test.ts` pins 4x/3x, so I did **not** apply a value change. Proposal: lion 2000 / lioness 1500 (2x/1.5x of the 1000 base), or keep 4x/3x and accept that the L8 skilled bot (threat audit, fingerprints `complete`) does not finish the lion arena. Alternative without HP: keep the L8-11 wound retention but make it consistent (killed animals stay dead), which the PO did not ask for.
+**Applied 2000/1500** (orchestrator decision). Remote skilled complete bot, lion fight: seeds 1/2/3 → 29.6 / 26.8 / 29.1 s, **0 / 0 / 0 deaths**. Tells 16.2 / 13.4 / 20.6 per minute, hits on her 4.1 / 2.2 / 4.1 per minute, idle near 5.5 / 1.5 / 3.5 s.
+
+Whole level, skilled complete bot, deaths per arena (remote; before the elephant exclusion; HP and lion behaviour as in this branch):
+
+| seed | flamingo | lion | monkey | zebra | gorilla | elephant | outcome |
+|---|---|---|---|---|---|---|---|
+| 1 | 0 (13 s) | 0 (30 s) | 0 (26 s) | 0 (49 s) | 0 (86 s) | 4 (440 s) | complete |
+| 2 | 0 (13 s) | 0 (27 s) | 0 (24 s) | 0 (50 s) | 1 (146 s) | 19, no clear | tick-budget |
+
+Final branch (elephant keeps wounds, lion HP 2000/1500), remote, whole level:
+
+| seed | flamingo | lion | monkey | zebra | gorilla | elephant | outcome |
+|---|---|---|---|---|---|---|---|
+| 1 | 0 (13 s) | 0 (30 s) | 0 (26 s) | 0 (49 s) | 0 (86 s) | 1 (106 s) | complete, 1 death |
+| 2 | 0 (13 s) | 0 (27 s) | 0 (24 s) | 0 (50 s) | 1 (146 s) | 2 (118 s) | complete, 3 deaths |
 
 ## Tests
 
@@ -73,19 +91,20 @@ The PO set 4x/3x on 2026-12-12 ("Lions need more health, fight was too easy") wh
 - New `tests/levels/L8/lion-pressure.test.ts`: both lions ≥ 4 telegraphed attacks in 40 s and ≤ 4 s idle near her each; PO screenshot case, male ≥ 5 attacks and ≤ 3 s idle in 30 s. An earlier draft of it failed on main's source in the remote bundle (male 7.5-8.5 s idle).
 - `tests/engine/save-progression.test.ts`: the L8-11 wound-retention expectations now expect the full reset (gorilla and zebra herd).
 - Local: `npm run test:changed` 15 files / 67 tests passed; eslint clean on changed files.
-- Remote bundle (runner, one job): `tsc --noEmit -p .` exit 0; architecture project 11 files / 106 tests passed; deferred set (leader-entry, minimap-threats, perched-drop, zebra-gate, save-progression) 34 tests passed.
-- `threat-audit --levels L8`: main 4 flags (KITING_LANDED_HITS_BELOW_2, 3 × SLOW_FOLLOWER), skilled `complete`; lane 8 flags, **same kinds** (KITING_LANDED_HITS_BELOW_2, SLOW_FOLLOWER in `phase/breached` and `step/escape`), but the skilled route ends `tick-budget` (it dies in the lion habitat, see the open decision). No lion-specific row exists in the audit; the lion pressure is in the bot/probe tables above.
+- Final remote bundle: `tsc --noEmit -p .` exit 0, eslint on src/levels/L8 and the changed tests exit 0; retry-reset, l8-uat-1212, lion-pressure, retry-placement passed (39/40): `save-progression`'s L1–L10 campaign case **timed out at 30 s** on the loaded runner (3 sim jobs in parallel); it passed in the earlier bundle. Rerun it in the TEST phase.
+- Earlier remote bundle: `tsc --noEmit -p .` exit 0; architecture project 11 files / 106 tests passed; deferred set (leader-entry, minimap-threats, perched-drop, zebra-gate, save-progression) 34 tests passed.
+- `threat-audit --levels L8`: main 4 flags (KITING_LANDED_HITS_BELOW_2, 3 × SLOW_FOLLOWER), skilled `complete`; lane 8 flags, **same kinds** (KITING_LANDED_HITS_BELOW_2, SLOW_FOLLOWER in `phase/breached` and `step/escape`), but the skilled route ended `tick-budget` at 4000/3000 (it died in the lion habitat). Not rerun after the HP change; the whole-level skilled runs above complete on seeds 1-2. No lion-specific row exists in the audit; the lion pressure is in the bot/probe tables above.
 
 ## For the TEST phase
 
 - Vitest deferred: tests/levels/L8/leader-entry, minimap-threats, perched-drop, zebra-gate, tests/nightly/mission-interactions (ran in the lane's remote bundle, see receipt below).
 - Full suite: yes (src/levels/L8/index.ts imported by 69 tests). Architecture: yes (new module `src/levels/L8/arenas/retry.ts`).
-- Fingerprints: L8 (remote, `--tiers high` vs base.json, after the final commit): `empty` **identical**; `complete` and `retry` **diverge at tick 6000** (the lion engagement, ~5850-6105 in the bot runs): expected, the lion AI and the arena restore changed. Not re-recorded; re-record after the HP decision. (A first run also diverged `empty` at tick 1440: the pre-fight pacing round the habitat centre had picked up the 6 m ring; fixed, it keeps 12 m.)
+- Fingerprints: **re-recorded** (orchestrator instruction) from the final branch on the Linux runner: L8 high+low empty/complete/retry spliced into tests/fixtures/sim-fingerprint/base.json (compact JSON, only L8 rows). All six L8 cases changed: `empty` too, because the lions' max HP is part of the state from the breach on. L8 determinism digest in tests/nightly/sim-determinism.baseline.json renewed (5a3ad129… → 11a6a775…, 7200 samples).
 - Acceptance: L8 arena rows; `qa:threat --levels L8`.
 
 ## Browser QA needed
 
 - L8 lion habitat, HIGH then LOW, zoom 1 and 1.5: enter the habitat, stand ~9 m inside the gate. Both lions circle at ~6 m and come in for swipes between pounces; no lion stands still 3-10 m from her; the swipe and pounce tells read; nothing clips through the rocks after a lion hops clear of one (unwedge is a short relocation, check it does not pop visibly).
 - Kill the lioness, keep the male low: he keeps coming straight in (no walk to the rocks).
-- Die in the lion habitat after killing the lioness: on the retry both lions stand at full health at their engagement places; health bars full. Repeat once in the zebra paddock and the gorilla house (all arenas use the same rule).
+- Die in the lion habitat after killing the lioness: on the retry both lions stand at full health at their engagement places; health bars full. Repeat once in the zebra paddock and the gorilla house (same rule). In the elephant yard the bull keeps its wounds on a retry (the bar stays low).
 - Mate call: shoot the male from far away while the lioness is > 8 m away: she still circles behind and leaps (telegraphed).
