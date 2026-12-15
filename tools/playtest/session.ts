@@ -26,6 +26,7 @@ import { needsZoomInput, shouldResumePause } from './startup';
 import { rangedWeaponPattern as ranged } from './combat';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { PlaytestProgress } from './progress';
+import { InteractionApproach, WeaponSwitchGuard, approachInteraction, switchWeapon } from './interaction-approach';
 import { createIssueReporter } from './report';
 
 /**
@@ -175,6 +176,8 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     let lastRingRead = 0;
     let ring: { x: number; y: number; z: number } | null = null,
       ringKey = '';
+    const approach = new InteractionApproach(),
+      switchGuard = new WeaponSwitchGuard();
     const startLevel = async (e: Eyes) => {
       await press([]);
       await releaseAim();
@@ -295,6 +298,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       },
     });
     const { fight, releaseAim } = combat;
+    const driverIo = { page, visibleOnly, press, releaseAim, hold, wasdToward, log };
     const travelEscapeKeys = async (e: Eyes, threat: Body, destination = ring): Promise<string[]> =>
       navigationPolicies(e.level).escape(e, threat, destination, {
         page,
@@ -845,6 +849,11 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       lastE = interactionState.lastE;
       if (interactionHandled) continue;
       if (await combat.retreat(e)) continue;
+      // An E objective needs her inside its activation radius: walk in before fighting at its edge, then hold E there.
+      const approachState = { lastE, navLog };
+      const approached = await approachInteraction(approach, e, ring, ringDist, consoleAction, approachState, driverIo);
+      ({ lastE, navLog } = approachState);
+      if (approached) continue;
       const crowdWeapon = combatPolicies(e.level).observeEquipment(e, Date.now());
       const weapon =
         e.player &&
@@ -856,16 +865,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
           crowd: crowdWeapon,
           closeThreat: e.enemies.some(b => b.drawn && b.hp > 0 && b.d < 6),
         });
-      const shortcut = weapon && weaponKey(weapon);
-      if (weapon && shortcut && e.player?.current !== weapon) {
-        await press([]);
-        await releaseAim();
-        if (shortcut <= 10) await page.keyboard.press(`Digit${shortcut === 10 ? 0 : shortcut}`);
-        else await page.getByTestId(`weapon-rack-${weapon}`).click();
-        await hold(300);
-        log({ selectedCarriedWeapon: weapon, level: e.level, tick: e.tick });
-        continue;
-      }
+      if (weapon && (await switchWeapon(switchGuard, e, weapon, driverIo))) continue;
       const marketEscape = navigationPolicies(e.level).decide(e, visibleOnly).routeBeforeCombat;
       const marketCrowd = marketEscape && e.enemies.filter(b => b.d < 4).length >= 3;
       if (

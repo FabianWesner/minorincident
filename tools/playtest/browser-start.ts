@@ -342,6 +342,10 @@ export async function enterSession(
       window.__SS__!.camera.zoom(z);
       window.__SS__!.resume();
     }, o.zoom);
+    // No menu click led here: a menu control can still hold focus and swallow every key (see interaction-approach.ts).
+    const { releaseUiFocus } = await import('./interaction-approach');
+    const focus = await releaseUiFocus(page);
+    if (focus) log({ checkpointStartReleasedFocus: focus });
   } else await page.getByTestId(`level-${first}`).click({ timeout: 60_000, force: o.entry === 'debug' });
   log({ session: o.tag, entry: o.entry, levels: o.levels, quality: o.quality, heroine: o.heroine });
   if (o.routeOnly || o.immortal)
