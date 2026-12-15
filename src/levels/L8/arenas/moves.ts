@@ -636,8 +636,9 @@ export function orbit(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaSta
   // down). It now prowls at 6 m round her (2 m round its own centre as before); closing in is the telegraphed charge-and-pound,
   // and the slam punishes a courier who walks into it.
   // g-l8-lions (PO: 'Lions aren ot really attackoing me'): between moves the lions stalk her at 6 m, inside their 8 m pounce,
-  // instead of a 12 m ring from which a prowling lion read as idle and never came into swipe reach.
-  const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? lionStalkM : 7;
+  // instead of a 12 m ring from which a prowling lion read as idle and never came into swipe reach (their pre-fight pacing
+  // round the habitat centre keeps its 12 m ring).
+  const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? (at === def.centre ? 12 : lionStalkM) : 7;
   const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r };
   // An animal straying beyond its arena radius walks home, unless the fight is with a courier outside the pen (PO UAT 7:
   // the pack that noticed her comes out for her instead of circling its own centre).
