@@ -6,6 +6,7 @@ import type { Point } from '../npc/types';
 import { navFor } from '../steering/grids';
 import { watchStall } from '../steering/route';
 import { nudge } from '../steering/Unstick';
+import { actorRadius } from '../world/SolidRegistry';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { runBand } from './band';
@@ -151,14 +152,17 @@ export function runPlan(world: SimWorld, e: EntitySnapshot, plan: FollowPlan, pa
   return settle(walked ? 'walked' : 'no-route');
 }
 
-/** A separated follower that made no 0.25 m progress for 1.5 s is nudged at most 1 m along its route (Unstick). */
+/** A separated follower walks its body-grid route through light loose props (FollowerNavs.body) and shoves the ones in
+ * reach ahead every tick, as a walking infected does (a stall-only shove queued the line behind each crate, g-l8-campaign
+ * review). One that made no 0.25 m progress for 1.5 s is nudged at most 1 m along its route (Unstick). */
 export function unjam(world: SimWorld, e: EntitySnapshot, target: Point, parts: ControllerParts): void {
   const c = e.civilian!;
-  if (!watchStall(c, e.transform, target, world.tick, jamWindow)) return;
   // The route is empty whenever the current leg is directly visible: then step toward the leg itself.
   const nav = parts.navs.body(),
     cell = c.path.length ? c.path[Math.min(c.path.length - 1, c.pathIndex + 2)] : undefined;
   const to = cell !== undefined && cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : target;
+  world.systems.props?.shoveAhead(e, to, 0.4 + actorRadius(e));
+  if (!watchStall(c, e.transform, target, world.tick, jamWindow)) return;
   nudge(world, e, to, { stepM: 1, rangeM: 0.4, writer: 'followers.escort-unjam', nav });
 }
 

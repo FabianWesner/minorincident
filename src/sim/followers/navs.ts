@@ -79,14 +79,22 @@ export class FollowerNavs {
     return (this.corpseNav = nav);
   }
   /** Survivor-body (0.4 m) variant of the infected grid, rebuilt from the live grid at most once a second after it
-   * changed; a separated follower's long route tolerates that lag. */
+   * changed; a separated follower's long route tolerates that lag. A light loose prop thrown or knocked into a passage
+   * stays open on it (the follower shoves it when it stalls there, `unjam`), as on the courier's walker grid: a 0.3 m
+   * debris crate in the L8 primate door shut 37 survivors out of the yard for the rest of the level (g-l8-campaign). */
   body(): NavGrid {
     const source = this.world.systems.infected!.nav,
       cached = this.bodyCache,
       tick = this.world.tick;
     if (cached && cached.source === source && (cached.revision === source.revision || (tick - cached.tick < 60 && tick >= cached.tick)))
       return cached.grid;
-    this.bodyCache = { revision: source.revision, tick, source, grid: source.withClearance(0.4) };
+    const grid = source.withClearance(0.4),
+      props = this.world.systems.props;
+    for (const item of props?.items ?? []) {
+      const wall = props!.navWalls.get(item.entityId);
+      if (wall && props!.looseDisplaced(item)) grid.setBlocker(item.entityId, wall, false);
+    }
+    this.bodyCache = { revision: source.revision, tick, source, grid };
     return this.bodyCache.grid;
   }
 }

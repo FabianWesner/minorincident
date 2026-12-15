@@ -58,7 +58,7 @@ export interface InfectedDef {
   neverClimbs?: true;
   /** Toxic damage (hazards, toxic status) never hurts it. */
   toxicImmune?: true;
-  /** Its large corpse never blocks the courier. */
+  /** Its corpse never blocks anybody (flamingo, monkey: small bodies that fall in doors and on narrow paths). */
   smallCorpse?: true;
   /** Its dead body stays a solid obstacle (Alphas, the big zoo animals). */
   solidCorpse?: true;
@@ -278,7 +278,14 @@ export const animalInfected: readonly InfectedDef[] = [
     bar: true,
     enclosureAnimal: true,
   },
-  { ...role('monkey', 45, 6, 'cling', 0.3, 0.6), asset: 'inf.monkey', bar: true, enclosureAnimal: true },
+  // g-l8-campaign (campaign seed 1): monkeys shot in the primate door (the fight's 1.6 m choke beside the house) left two
+  // solid corpses across it, and the 37 waiting survivors could not route into the yard for the rest of the level.
+  {
+    ...role('monkey', 45, 6, 'cling', 0.3, 0.6, { smallCorpse: true }),
+    asset: 'inf.monkey',
+    bar: true,
+    enclosureAnimal: true,
+  },
 ];
 export const infectedDefinitions = [...humanInfected, ...animalInfected];
 const infectedById = new Map(infectedDefinitions.map(def => [def.id, def]));

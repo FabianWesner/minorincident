@@ -1,4 +1,4 @@
-import { dCos, dSin } from '../../../core/deterministicMath';
+import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 
 /** L8 encounter tuning in metres, HP and fixed ticks. Animal HP is authored
  * separately from ordinary infected; Damage.ts gives recovery windows extra
@@ -233,6 +233,11 @@ export const l8Route: readonly L8RouteStage[] = [
 export const primateClimbTree = { x: -16, z: 27 } as const;
 /** Where a primate roof harasser lands when it drops off the roof to attack (its only way down). */
 export const monkeyRoofDrop = { x: -6, y: 0.7, z: 14 } as const;
+/** The pack leader's climb when it is shut outside its pen at phase two: up the antechamber wall (its top clears the pen
+ * fences, solid to y 3.2 at body centre), across onto the primate house roof, then down at `monkeyRoofDrop`. A straight leap
+ * from the antechamber floor passed through the fences (g-l8-campaign review, arc sampled against the solids). */
+export const monkeyLeaderWall = { x: -21.9, y: 3.6, z: 14 } as const;
+export const monkeyLeaderRoof = { x: -12, y: 4.8, z: 14 } as const;
 export const l8EnclosureFootprints = [
   { id: 'lion', x0: -82, z0: -54, x1: -38, z1: -10 },
   { id: 'flamingo', x0: -16, z0: -54, x1: 16, z1: -10 },
@@ -268,6 +273,14 @@ export interface L8GateContext {
   sealed: boolean;
   followers?: readonly { x: number; z: number }[];
 }
+/** How far outside a cleared pen's entry a group member still counts as on its way through (the primate antechamber). */
+const l8EntryStragglerM = 12;
+/** g-l8-campaign (campaign seed 1: the zebra gate armed while survivors still stood at the primate door; the primate entry
+ * shut on them for the rest of the level): a group member outside a pen within 12 m of its entry is still on its way in. */
+function behindEntry(stage: (typeof l8Route)[number], followers: L8GateContext['followers']): boolean {
+  const entry = stage.entry;
+  return !!entry && !!followers?.some(f => !inRect(f, stage.zone) && dHypot(f.x - entry.x, f.z - entry.z) <= l8EntryStragglerM);
+}
 /** One rule for the sim barriers and the drawn fences: `<id>.entry`, `<id>.exit` or `plaza.<w|e|s>`. */
 export function l8GateClosed(key: string, ctx: L8GateContext): boolean {
   const pond = ctx.arenas.find(a => a.id === 'flamingo');
@@ -279,24 +292,28 @@ export function l8GateClosed(key: string, ctx: L8GateContext): boolean {
     arena = ctx.arenas[index];
   if (!arena) return true;
   const fighting = arena.phase > 0 && arena.phase < 3;
+  const stage = l8Route.find(route => route.id === id)!;
   if (side === 'entry')
     return (
       (index > 0 && ctx.arenas[index - 1].phase !== 3) ||
       (fighting && !!arena.armed) ||
-      // Once the party has entered the next enclosure and its entry gate is armed,
-      // seal the cleared pen on both ends. The return door stays open until then.
-      (arena.phase === 3 && (!!ctx.arenas[index + 1]?.armed || ctx.arenas[index + 1]?.phase === 3))
+      // Once the party has entered the next enclosure and its entry gate is armed, seal the cleared pen on both ends. The
+      // return door stays open until then, and while a member still waits outside it (g-l8-campaign); it latches with the
+      // exit (`shut`), which only shuts once nobody is inside, at its exit or behind its entry.
+      (arena.phase === 3 &&
+        (!!arena.shut || (!behindEntry(stage, ctx.followers) && (!!ctx.arenas[index + 1]?.armed || ctx.arenas[index + 1]?.phase === 3))))
     );
   // Keep a completed section's exit open until the whole party is through the next entry gate. Once shut it stays shut: the
   // pen has no other way out, so somebody passing its gate must not lead the group back in.
   if (arena.shut) return true;
   const next = ctx.arenas[index + 1];
   if (arena.phase === 3 && next?.phase && (next.phase === 3 || next.armed)) {
-    const stage = l8Route.find(route => route.id === id)!,
-      exit = stage.exit;
-    const straggler = ctx.followers?.some(
-      f => inRect(f, stage.zone) || (!!exit && Math.abs(f.x - exit.x) <= exit.halfX + 2 && Math.abs(f.z - exit.z) <= exit.halfZ + 2),
-    );
+    const exit = stage.exit;
+    const straggler =
+      behindEntry(stage, ctx.followers) ||
+      ctx.followers?.some(
+        f => inRect(f, stage.zone) || (!!exit && Math.abs(f.x - exit.x) <= exit.halfX + 2 && Math.abs(f.z - exit.z) <= exit.halfZ + 2),
+      );
     if (!straggler) return true;
   }
   // The pond exit stays open during the opening alarm; it shuts with the plaza.
