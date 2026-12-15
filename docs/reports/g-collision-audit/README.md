@@ -95,6 +95,19 @@ Mission anchors whose spot is blocked for a 0.35 m body (statics + hulls, floor-
 blocked anchor in any level; L3 `l3-post-3` is free now (it was inside a swapped pushable box). Pre-existing blocked
 anchors (L2 14, L3 15, L4 19, L5 6, L8/L9/L10 1) are unchanged (building/door anchors by design or out of scope).
 
+## 2b. L6 ticket gates (coordinator request)
+- The ticket-gate housings (tools/blender/sslib/concourse.py `gates`) had no collider; actors walked through them.
+  src/levels/L6/stationShell.ts now adds seven solids (skid 0.84 m wide, 1.84 m deep at world z -3.92..-2.08,
+  y 0.6..1.66) at `ticketGateXs` = x -12.6, -10.8, 3.6, 5.4, 7.2, 9.0, 10.8: the art lane's two banks
+  (astra-l1c 2f92d8c5, `for i in (-7,-6,2,3,4,5,6)`). The 0.96 m gaps and the central aisle stay open.
+- MERGE ORDER: main still draws the old seven gates at x -5.4..5.4 (`range(-3,4)`). Until astra-l1c is merged, x 3.6 and
+  5.4 match, -12.6/-10.8/7.2/9.0/10.8 are invisible blockers and the drawn gates at -5.4..1.8 stay passable. Merge this
+  lane together with or after astra-l1c. If the art lane moves the gates again, `ticketGateXs` must follow (the
+  walk-through ratchet grows on int.metro-station and fails).
+- tests/engine/l6-station-walls.test.ts: every gate is solid at y 1.3, walking straight at each one never puts the
+  courier's centre inside a housing, the gaps (x -11.7) and the aisle (x -8, -2, 0, 4.5) are clear. Passes.
+- Audit L6: int.metro-station 39.1 -> 36.5 m² on main's model (the two coinciding gates); baseline re-recorded.
+
 ## 3. Tests
 - `tests/shared/collider-axes.test.ts` (default project): every shipped `col:` box equals its resolved-convention box and
   stays inside its mesh; L6 columns 4.4 m tall / 0.7 m wide and every station box keeps Blender Z vertical; synthetic tie
