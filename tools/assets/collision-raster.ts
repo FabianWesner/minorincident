@@ -241,11 +241,11 @@ function closeFloorSeams(nx: number, nz: number, band: (string | undefined)[], t
   return under;
 }
 
-/** A body (0.35 m) needs a gap of at least this many cells to pass; narrower gaps (raster slits, mullions) seal a room. */
-const passHalfCells = 2;
+/** A body (0.35 m) needs a gap of at least this many cells to pass; narrower gaps (raster slits, mullions, a door leaf drawn ajar) seal a room. Matches the walk grid, which needs ~0.9 m. */
+const passHalfCells = 4;
 
 /**
- * Closed rooms are solid: cells a body cannot reach from outside the model through gaps of at least 0.5 m become wall
+ * Closed rooms are solid: cells a body cannot reach from outside the model through gaps of at least 0.9 m become wall
  * (slab height). A sealed interior would otherwise be an isolated walk-grid pocket that actors are pushed or spawned
  * into (the default bake made such buildings one solid block). Rooms behind a real doorway stay open.
  */

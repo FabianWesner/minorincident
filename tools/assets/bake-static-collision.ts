@@ -241,7 +241,9 @@ export async function writeStaticCollision(ids: readonly string[] = [], check = 
       if (source !== def.glb) throw new Error(`${id}: shell bakes read the render model ${def.glb}, catalogue has ${source}`);
       ({ boxes, supports } = await bakeShellCollision(
         source,
-        def.animatedNodes ?? [],
+        // Animated doors stay solid where drawn closed: no shell-baked building is entered through one (doorways gameplay
+        // needs are authored openings).
+        [],
         hollowInteriors.has(id),
         (collisionOpenings[id] ?? []).map(o => o.box),
       ));
