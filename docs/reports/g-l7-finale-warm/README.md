@@ -48,13 +48,25 @@ bus boarding and departure into L8; both runs finished L7):
 
 Long frames (> 200 ms) in play: none in either run (only loading gaps, playMs 0).
 
+Review round (P2): a real-input run from a fresh L7 entry (`--levels L7`, campaign preset, the same load as the L6 → L7
+handover; HIGH, WebGPU, `--immortal`, finished L7) has **0 draw builds after loading**. The followers already exist at load
+("Group 24/24 nearby" at tick 1), so the loading warm-up seats them (evac-passenger-33: main + 2 shadow graphs, hidden). The
+later boarders reuse those graphs: in both after-runs no passenger graph was built in play, so no play-time shadow compile
+was added. (In the before-run, -46 and -47 each built a `ShadowMaterial` graph because the passenger material had never met
+the shadow maps; once one copy is warmed, the others share it.)
+
 L7 cold load (tools/perf/cold-load-time.ts, menu → card closed, fresh context, WebGPU HIGH, 6 alternating pairs, quiet
 pool): before mean 2877 ms, after 2893 ms (+0.6 %, within noise). A fresh L7 start has no followers yet, so the prewarm
-is a no-op there; checkpoint loads with followers add 3 graphs.
+adds 3 graphs at load.
+
+L4 cold load (the other coach roster level; same tool, 6 alternating pairs, quiet pool): before mean 2741 ms, after 2735 ms
+(-0.2 %, noise). L4's roster has no prewarm list (only boarded passengers), so the warm-up seats nobody there.
 
 ## Tests run
-- `npx vitest run tests/shared/render/vehicle-occupancy.test.ts`: 4/4 (new: warm-up seats later passengers, a frame during the
-  warm-up does not remove them, restore takes them off, restore is idempotent).
+- `npx vitest run tests/shared/render/vehicle-occupancy.test.ts`: 5/5 (new: warm-up seats later passengers, a frame during the
+  warm-up does not remove them, restore takes them off, restore is idempotent; mixed case: a boarded passenger stays seated
+  and visible at its seat through the warm-up and restore while the follower is taken off). The restore runs the same
+  placement pass as a frame, including the QA `passengerPlacement` override.
 - eslint on changed files: 0 errors (1 pre-existing max-lines warning in `enterSession`).
 - Remote (one runner job): `tsc --noEmit` clean; `fingerprint.ts --levels L7 --tiers high --jobs 2 --compare
   tests/fixtures/sim-fingerprint/base.json`: **3/3 cases identical** (empty, complete, retry).
