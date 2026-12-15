@@ -10,7 +10,12 @@
     "flammable": false,
     "sounds": "prop.metal-medium",
     "reset": "spawn",
-    "boxes": [{ "min": [-0.21, 1.4305114759416426e-8, -0.18], "max": [0.21, 0.7200000143051147, 0.18] }],
+    "boxes": [
+      {
+        "min": [-0.21000000000000002, 1.4305114759416426e-8, -0.18000000000000002],
+        "max": [0.21000000000000002, 0.7200000143051147, 0.18000000000000002]
+      }
+    ],
     "source": "assets/collision/prop.cure-canister.physics.glb",
     "hash": "d521bbbe5dbf34bfe711a79430711f68d1613b6091f794e3be4bd7fa3558effd"
   },
@@ -24,7 +29,7 @@
     "kickable": false,
     "flammable": false,
     "sounds": "prop.metal-heavy",
-    "boxes": [{ "min": [-0.65, -0.15000000000000002, -0.5], "max": [0.65, 1.15, 0.5] }],
+    "boxes": [{ "min": [-0.65, 0, -0.65], "max": [0.65, 1, 0.65] }],
     "source": "assets/collision/prop.cure-canister-pedestal.physics.glb",
     "hash": "30bfdad30ef98e2393dc0266fed9fb59af9724abe0498571e154c4aa7ae15134"
   }

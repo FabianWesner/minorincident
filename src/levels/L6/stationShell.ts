@@ -21,9 +21,7 @@ export function stationShell(): StaticCollider[] {
     // Back wall incl. both service doorways (leaves drawn closed; nothing is built behind them). Dado face at z -17.6.
     solid('back-wall', { min: [-15, 0.6, -18.3], max: [15, top, -17.6] }),
     // The hall returns stop at z -9.2; from there to the platform the hall sides open onto undrawn space.
-    ...[-1, 1].map(k =>
-      solid(`hall-side-${k}`, { min: [k < 0 ? -15.3 : 14.6, 0.6, -9.6], max: [k < 0 ? -14.6 : 15.3, top, 2] }),
-    ),
+    ...[-1, 1].map(k => solid(`hall-side-${k}`, { min: [k < 0 ? -15.3 : 14.6, 0.6, -9.6], max: [k < 0 ? -14.6 : 15.3, top, 2] })),
     // North edge of the platform beyond the hall (the hall floor ends at |x| 15, the island at z 2).
     ...[-1, 1].map(k => solid(`platform-north-${k}`, { min: [k < 0 ? -30 : 15, 0.6, 1.6], max: [k < 0 ? -15 : 30, top, 2] })),
   ];
@@ -32,8 +30,14 @@ export function stationShell(): StaticCollider[] {
     for (const z of [3, 9]) boxes.push(solid(`column-${x}-${z}`, { min: [x - 0.43, 0.6, z - 0.35], max: [x + 0.43, top, z + 0.35] }));
   // Ticket dispensers against the back wall (Blender (-5.8|-3.5, 8.7), 1.45 x 1.0 x 2.1 m).
   for (const x of [-5.8, -3.5]) boxes.push(solid(`dispenser-${x}`, { min: [x - 0.73, 0.6, -17.2], max: [x + 0.73, 2.7, -16.2] }));
+  // Ticket-gate housings (concourse.py `gates`: skid 0.84 x 1.825 m, lid/punch top 1.66 m, Blender y -5 = world z -3). The
+  // 0.96 m gaps between neighbours and the central aisle stay open; actors walked through the housings themselves.
+  for (const x of ticketGateXs) boxes.push(solid(`ticket-gate-${x}`, { min: [x - 0.42, 0.6, -3.92], max: [x + 0.42, 1.66, -2.08] }));
   return boxes;
 }
+/** Ticket-gate centres (world x = Blender x): two banks on 1.8 m centres either side of the central aisle (art lane layout,
+ * concourse.py `for i in (-7,-6,2,3,4,5,6)`). Keep in step with the drawn gates (tests/engine/l6-station-walls.test.ts). */
+export const ticketGateXs = [-7, -6, 2, 3, 4, 5, 6].map(i => +(i * 1.8).toFixed(1));
 
 const rect = (a: number, b: number, c: number, d: number): Point[] => [
   [a, b],
