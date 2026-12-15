@@ -431,7 +431,12 @@ export function settleLanding(arenas: L8BossArenas, e: EntitySnapshot, writer: s
 
 /** A body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
  * with a free line toward the courier, at most 4.5 m away, so the fight always advances. */
-export function unwedge(arenas: L8BossArenas, e: EntitySnapshot, goal: { x: number; z: number }): boolean {
+export function unwedge(
+  arenas: L8BossArenas,
+  e: EntitySnapshot,
+  goal: { x: number; z: number },
+  writer = 'l8.gorilla-unwedge',
+): boolean {
   const w = arenas.w,
     r = actorRadius(e),
     i = e.infected!;
@@ -458,7 +463,7 @@ export function unwedge(arenas: L8BossArenas, e: EntitySnapshot, goal: { x: numb
         bestScore = score;
       }
     }
-  return !!best && w.solids.relocate(e, { x: best.x, y: 0.7, z: best.z }, 'l8.gorilla-unwedge', 0.5);
+  return !!best && w.solids.relocate(e, { x: best.x, y: 0.7, z: best.z }, writer, 0.5);
 }
 
 export function scavenge(arenas: L8BossArenas, e: EntitySnapshot): void {

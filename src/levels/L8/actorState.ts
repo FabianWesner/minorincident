@@ -37,7 +37,8 @@ export interface L8ArenaBoss {
   readyAt: number;
   roof?: boolean;
   barrage?: number;
-  hunt?: { x: number; z: number; until: number; flank: boolean; mate?: boolean };
+  /** `hopped`: this stalk already used its one unwedge hop (g-l8-lions). */
+  hunt?: { x: number; z: number; until: number; flank: boolean; mate?: boolean; hopped?: boolean };
   traversal?: {
     start: number;
     from: { x: number; y: number; z: number };

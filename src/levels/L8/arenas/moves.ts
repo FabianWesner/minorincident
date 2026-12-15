@@ -640,10 +640,20 @@ export function orbit(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaSta
   // round the habitat centre keeps its 12 m ring).
   const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? (at === def.centre ? 12 : lionStalkM) : 7;
   const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r };
-  // An animal straying beyond its arena radius walks home, unless the fight is with a courier outside the pen (PO UAT 7:
-  // the pack that noticed her comes out for her instead of circling its own centre).
+  walk(arenas, e, leashed(arenas, e, arena, target), speed);
+}
+
+/** An animal straying beyond its arena radius walks home, unless the fight is with a courier outside the pen (PO UAT 7:
+ * the pack that noticed her comes out for her instead of circling its own centre). Otherwise `target`. */
+export function leashed(
+  arenas: L8BossArenas,
+  e: EntitySnapshot,
+  arena: L8ArenaState,
+  target: { x: number; z: number },
+): { x: number; z: number } {
+  const def = l8BossArenas.find(a => a.id === arena.id)!;
   const courierAway = arena.phase > 0 && arena.phase < 3 && dist(arenas.w.entities.get(1)!.transform, def.centre) > def.radius + 2;
-  walk(arenas, e, dist(e.transform, def.centre) > def.radius && !courierAway ? def.centre : target, speed);
+  return dist(e.transform, def.centre) > def.radius && !courierAway ? def.centre : target;
 }
 
 export function walk(arenas: L8BossArenas, e: EntitySnapshot, at: { x: number; z: number }, speed: number): void {
