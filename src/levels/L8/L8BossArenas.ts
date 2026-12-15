@@ -258,7 +258,10 @@ export class L8BossArenas {
       mate.infected!.specialAttack ||
       m.hunt ||
       mate.infected!.grabUntil > w.tick ||
-      w.tick < (bossDetails(mate).retaliateAt ?? 0)
+      w.tick < (bossDetails(mate).retaliateAt ?? 0) ||
+      // g-l8-lions: a mate already on her (inside its 8 m pounce reach, where it now stalks and swipes) needs no call; the
+      // extra flank leaps from behind were most of the lion damage once both lions press her (bots: 60-80 % of it).
+      dist(mate.transform, w.entities.get(1)!.transform) <= 8
     )
       return;
     editBossDetails(mate).retaliateAt = w.tick + 300;

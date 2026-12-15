@@ -15,7 +15,7 @@ test('the escape-route retry point waits until every arena is cleared (the APC s
   const cleared = [3, 3, 3, 3, 3, 3].map(phase => ({ phase }));
   expect(escapeRouteCheckpointDue(cleared, 8)).toBe(true);
   expect(escapeRouteCheckpointDue(cleared, 14)).toBe(false);
-  // Mid elephant fight next to the APC door: a death must restore the arena checkpoint (wounds kept), not the escape route.
+  // Mid elephant fight next to the APC door: a death must restore the arena checkpoint, not the escape route.
   expect(escapeRouteCheckpointDue([3, 3, 3, 3, 3, 2].map(phase => ({ phase })), 8)).toBe(false);
 });
 

@@ -20,7 +20,10 @@ export const l8BossArenas = [
     count: 2,
     hp: 1000,
     // PO UAT 2026-12-12 ("Lions need more health, fight was too easy. 4x for the male and 3x for the female.").
-    hpByAnimal: { 'infected.lion': 4000, 'infected.lioness': 3000 },
+    // Orchestrator decision 2026-12-15 (g-l8-lions): 2x/1.5x. The PO's full arena reset on retry ("both should be fully
+    // reactivated") makes every retry a fresh fight; 4x/3x was set while retries kept the wounds (skilled bot: 11-12 deaths,
+    // no clear in 5 min at 4x/3x; 1-2 deaths at 2x/1.5x).
+    hpByAnimal: { 'infected.lion': 2000, 'infected.lioness': 1500 },
     centre: { x: -60, z: -32 },
     entry: { x: -46, z: -32 },
     radius: 14,

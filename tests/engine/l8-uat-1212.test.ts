@@ -19,9 +19,11 @@ import { recentlyHit } from '../../src/levels/L8/arenas/awareness';
 
 const def = (id: string) => l8BossArenas.find(a => a.id === id)!;
 
-test('UAT 3: lion x4 and lioness x3 of the authored 1000 HP; other animals keep the arena HP', () => {
-  expect(l8AnimalHp(def('lion'), 'infected.lion')).toBe(4 * def('lion').hp);
-  expect(l8AnimalHp(def('lion'), 'infected.lioness')).toBe(3 * def('lion').hp);
+// Orchestrator decision 2026-12-15 (g-l8-lions): lion x2 and lioness x1.5. Every arena retry now restarts the fight at full
+// health (PO 2026-12-15, "both should be fully reactivated"); the PO's 12-12 x4/x3 was set while retries kept the wounds.
+test('UAT 3: lion x2 and lioness x1.5 of the authored 1000 HP; other animals keep the arena HP', () => {
+  expect(l8AnimalHp(def('lion'), 'infected.lion')).toBe(2 * def('lion').hp);
+  expect(l8AnimalHp(def('lion'), 'infected.lioness')).toBe(1.5 * def('lion').hp);
   expect(l8AnimalHp(def('zebra'), 'infected.zebra')).toBe(2000);
   expect(l8AnimalHp(def('gorilla'), 'infected.gorilla')).toBe(1200);
 });
