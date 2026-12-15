@@ -37,6 +37,11 @@ export const levelFiveAudio: LevelAudio = {
     ready: world => (world.systems.missions?.state.l5?.found ?? 0) > 0,
   },
   event: (event, host) => {
+    if (event.type === 'l5.shutter') {
+      host.play(eventCues[event.type], { rate: 0.79, lowpass: 1900 });
+      host.play('prop.scrape', { gain: 0.44, rate: 0.86 });
+      return true;
+    }
     // Keep the search radio local to Mia. Narration and nearby survivors have no transmitter.
     if (event.type === 'dialogue.line' && Object.hasOwn(levelFiveDialogue, event.id)) {
       host.caption(event.text, undefined, 4);

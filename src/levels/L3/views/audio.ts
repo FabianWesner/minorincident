@@ -2,6 +2,7 @@
  * Level 3's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts).
  */
 import type { LevelEventMap } from '../../../sim/missions/events';
+import { l3 } from '../data';
 import { levelThreeDialogue } from '../dialogue';
 import type { LevelAudio } from '../../../audio/levelAudio';
 
@@ -40,6 +41,12 @@ const beats: Readonly<Record<string, number>> = {
 export const levelThreeAudio: LevelAudio = {
   eventCues,
   event(event, host) {
+    if (event.type === 'gate.changed' && event.id === 'l3-army-boom') {
+      const position = { x: l3.finale.barrierX, z: 0 };
+      host.play('door.gate', { position, rate: event.open ? 1.12 : 0.84 });
+      if (!event.open) host.play('prop.metal', { position, gain: 0.6, rate: 0.82 });
+      return true;
+    }
     if (event.type === 'l3.attack') {
       // A single warning sweep leaves the rest of the defence clear for nearby threats.
       host.play(eventCues[event.type], { loop: false, gain: 0.52 });

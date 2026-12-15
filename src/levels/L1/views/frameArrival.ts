@@ -16,7 +16,10 @@ export function frameExchange(focus: Vector3, offset: Vector3, player: { x: numb
   // On the last tread the courier steps back from the sill. Keep
   // the landing, the receiver and the gate in the same profile.
   const near = pickup ? 0 : ease(1.31, 0.72, player.z - focus.z);
-  const angle = pickup ? 1.12 : profile + (1.015 + 0.093 * narrow - profile) * near;
+  // Look down the apron past the street lamp. A higher three-quarter
+  // view separates the dog in front from the bicycle beside the clerk.
+  const depotBearing = 0.79, depotPolar = 0.95;
+  const angle = pickup ? depotBearing : profile + (1.015 + 0.093 * narrow - profile) * near;
   focus.x += (player.x - focus.x) * narrow * 0.31;
   focus.z += (player.z - focus.z) * narrow * 0.31 + near * 0.86;
   // The staged trio extends beyond the doorway on the screen-left side.
@@ -26,12 +29,14 @@ export function frameExchange(focus: Vector3, offset: Vector3, player: { x: numb
     focus.x -= shift * Math.cos(angle);
     focus.z += shift * Math.sin(angle);
   }
-  focus.y = pickup ? 1.36 : 1.42;
+  const forecourtM = 1.75;
+  if (pickup) focus.z += forecourtM;
+  focus.y = pickup ? 0.88 : 1.42;
   // A portrait camera backs up far enough for the east lamp to eclipse
   // the parcel on a west approach. Look over the finial during that shot.
   const westGate = ease(-0.2, -0.62, approach);
   const tilt = 0.24 * near + narrow * (0.052 * near + 0.214 * westGate * (1 - near));
-  offset.setFromSphericalCoords(radius, pickup ? 1.26 : 1.22 - tilt, angle);
+  offset.setFromSphericalCoords(radius, pickup ? depotPolar : 1.22 - tilt, angle);
   return { position: offset.add(focus), target: focus };
 }
 

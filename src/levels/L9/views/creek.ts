@@ -83,16 +83,22 @@ function sedge(s: Sculpt, rng: Rng, [x, y, z]: Point, low: boolean) {
 }
 
 /** Low broken ledges and meadow plants define the water's edge from the crash shot. */
-export function riverbank(low: boolean, placements: readonly Placement[]) {
-  const s = new Sculpt(low ? 6 : 8);
+export function riverbanks(low: boolean, placements: readonly Placement[]) {
+  // Cull the two reaches on either side of the bridge independently.
+  // Keep the continuous cliff faces together so their seams share normals.
+  const segments = low ? 6 : 8;
+  const cliffs = new Sculpt(segments);
+  const patches = Array.from({ length: 4 }, () => new Sculpt(segments));
+  const patch = (x: number, z: number) => patches[(x < 0 ? 0 : 2) + (z < 0 ? 0 : 1)];
   for (const side of [-1, 1]) {
-    ledges(s, side, new Rng(855 + side, 'strata'));
+    ledges(cliffs, side, new Rng(855 + side, 'strata'));
     const rng = new Rng(49 + side, 'outcrops');
     const growth = new Rng(108 + side, 'reed beds');
     for (let i = -66; i <= 66; i++) {
       if (Math.abs(i) < 8) continue;
       const z = i + rng.next(),
         d = depth(z);
+      const s = patch(side, z);
       const shelf = 0.043 + rng.next() * 0.614;
       const x = rim - shelf * (rim - bed);
       const h = -shelf * d;
@@ -123,6 +129,7 @@ export function riverbank(low: boolean, placements: readonly Placement[]) {
       u = x - channelX,
       k = Math.sign(u);
     // Where the water narrows, tie the rooted trees back into the slope.
+    const s = patch(u, z);
     const inset = k * (rim - Math.abs(u)) * 0.52;
     s.profile(
       '#827467',
@@ -141,7 +148,7 @@ export function riverbank(low: boolean, placements: readonly Placement[]) {
       if (i % 2 === 1) sedge(s, rock, [u - k * rock.next() * 0.73, 0, z + rock.next() - 0.5], low);
     }
   }
-  return s;
+  return [cliffs, ...patches];
 }
 
 export function reflections(c: CanvasRenderingContext2D) {

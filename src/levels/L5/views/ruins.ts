@@ -72,8 +72,10 @@ function brokenGlass(s: Sculpt, district: DistrictView, rng: Rng, p: Placement) 
     const u = x + cos * along + sin * across,
       v = z + cos * across - sin * along;
     const h = support(district, u, v);
-    const size = 0.058 + rng.next() * 0.154;
-    s.box(i % 3 ? navySeam : i % 2 ? silver : backpackTeal, [u, h + 0.029, v], [size, 0.046, 0.51 * size], 0, i);
+    const size = 0.097 + rng.next() * 0.181;
+    // Flat triangular safety glass with alternating sky and street reflections.
+    const glass = i % 3 ? silver : i % 2 ? navySeam : backpackTeal;
+    s.rod(glass, [u, h + 0.004, v], [u, h + 0.023, v], size * 0.63, size * 0.51, 3);
     if (!i) {
       // A detached trim ring beside a small fan of glass.
       s.rod(asphalt, [u, h, v], [u, h + 0.093, v], 0.284, 0.227, 12);

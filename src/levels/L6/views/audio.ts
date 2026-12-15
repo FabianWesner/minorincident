@@ -14,7 +14,7 @@ const eventCues = {
   'l6.hatch-broken': 'door.gate',
   'l6.collected': 'ui.tick',
   'l6.rejoined': 'ui.tick',
-  'l6.gate-closed': 'door.wood',
+  'l6.gate-closed': 'door.gate',
   'l6.bang': 'door.wood',
 } satisfies Record<LevelEventMap['L6']['type'], string>;
 
@@ -42,6 +42,12 @@ export const levelSixAudio: LevelAudio = {
   eventCues,
   music: { streams: { calm: 'calm-L6', tension: 'tension-L6' }, stems: { bpm: 120, transpose: -12, flatEvery: 3 } },
   event: (event, host) => {
+    if (event.type === 'l6.gate-closed') {
+      const position = host.world.entities.get(event.id)?.transform;
+      host.play(eventCues[event.type], { position, rate: 0.8, lowpass: 1900 });
+      host.play('prop.metal', { position, gain: 0.55, rate: 0.72 });
+      return true;
+    }
     if (event.type !== 'l6.bang') return false;
     // A breach warning must survive the weapon/impact voices of the shelter fight.
     host.play('door.wood', { position: event.position, gain: 1, lowpass: 1800, priority: 110 });

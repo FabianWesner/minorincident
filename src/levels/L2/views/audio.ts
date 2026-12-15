@@ -70,6 +70,15 @@ export const levelTwoAudio: LevelAudio = {
       host.caption(event.text, undefined, 4);
       return true;
     }
+    if (event.type === 'l2.truckArrived') {
+      // Short pneumatic release as the siren winds down.
+      host.play('vehicle.skid', { rate: 0.72, gain: 0.38, lowpass: 2200 });
+      return true;
+    }
+    if (event.type === 'l2.crewExit') {
+      host.play('prop.metal', { rate: 0.76, gain: 0.52, lowpass: 1600 });
+      return true;
+    }
     if (event.type !== 'l2.cue') return false;
     host.play(event.cue, { position: event.position, gain: event.gain, lowpass: event.lowpass });
     return true;

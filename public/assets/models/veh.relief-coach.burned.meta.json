@@ -2,34 +2,42 @@
   "id": "veh.relief-coach",
   "errors": [],
   "triangles": 5896,
-  "materials": 4,
-  "drawCalls": 4,
+  "materials": 5,
+  "drawCalls": 5,
   "animatedDrawCalls": 0,
-  "fileKB": 412.98046875,
+  "fileKB": 413.9921875,
   "dimensions": [
     9.375999927520752,
     3.0460000038146973,
     2.941999912261963
   ],
-  "hash": "e054a0f4a80958e41c340ee5d343e2936556ff88a75e995222a381d60bdf68cc",
+  "hash": "70eb0cad825c96934cdb9590132fa0445fab7aeec6a330b90724e59b0f371445",
   "runtime": {
     "id": "veh.relief-coach",
     "errors": [],
     "triangles": 5896,
-    "materials": 4,
-    "drawCalls": 4,
+    "materials": 5,
+    "drawCalls": 5,
     "animatedDrawCalls": 0,
-    "fileKB": 97.15625,
+    "fileKB": 97.46484375,
     "dimensions": [
       9.375999927520752,
       3.0459767213494793,
       2.9421073413729784
     ],
-    "hash": "30caca62a433f7e9a500120e8b25bdd221ec6168d6beec8978063e10ac427dcd"
+    "hash": "5018330e7181fdf6d3124d14bd940cc666f30e3a723ddcfe2a7651635bcb5da1"
   },
   "nodes": [
     {
-      "name": "body_pal_pantsDark",
+      "name": "body_pal_pantsCargo",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_pantsLight",
       "pivot": [
         0,
         0,

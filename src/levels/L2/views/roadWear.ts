@@ -8,7 +8,7 @@ import { rescueFires } from '../rescueDressing';
 
 type Brush = CanvasRenderingContext2D;
 const { schoolBusYellow, picketWhite, asphalt, redDark, vestTrim, navy, uiDark } = palette;
-const marks = { soot: 0, brake: 1, bills: 2, clearance: 3, stop: 4, hazard: 5, drain: 6, drift: 7 };
+const marks = { soot: 0, brake: 1, bills: 2, clearance: 3, stop: 4, hazard: 5, drain: 6, drift: 7, trail: 8 };
 const tilePx = 256;
 const columns = 4;
 const half = tilePx / 2;
@@ -133,6 +133,23 @@ function leafDrift(c: Brush, random: Rng) {
   }
 }
 
+// Worn shared-path stencil. The open centre keeps the runner's shadow readable.
+function trail(c: Brush, random: Rng) {
+  c.globalAlpha = 0.56;
+  c.fillStyle = schoolBusYellow;
+  for (const x of [-84, -19]) {
+    c.beginPath();
+    c.moveTo(x, -67);
+    c.lineTo(x + 33, -67);
+    c.lineTo(x + 90, 0);
+    c.lineTo(x + 33, 67);
+    c.lineTo(x, 67);
+    c.lineTo(x + 56, 0);
+    c.fill();
+  }
+  for (let i = 0; i < 390; i++) c.clearRect(random.next() * 180 - 90, random.next() * 140 - 70, 2 + random.next() * 11, 3);
+}
+
 function hazardAtlas(c: Brush) {
   const random = new Rng(164, 'rescue road paint');
   for (const cell of Object.values(marks)) {
@@ -146,6 +163,7 @@ function hazardAtlas(c: Brush) {
     else if (cell === marks.bills) handbills(c, random);
     else if (cell === marks.drain) drain(c);
     else if (cell === marks.drift) leafDrift(c, random);
+    else if (cell === marks.trail) trail(c, random);
     else roadMark(c, cell, random);
     c.restore();
   }
@@ -187,6 +205,8 @@ export function roadWear(host: LevelViewHost): LevelView {
   ground(marks.stop, 73.75, 30.07, 5.91, 2.37, -rightAngle);
   ground(marks.hazard, 75.61, 30.07, 7.44, 0.72, -rightAngle);
   ground(marks.hazard, 82.08, 30.07, 6.65, 0.86, rightAngle);
+  // Resume beyond each junction so paint never extends across a cross street.
+  for (const x of [-26, -17, -8, 2, 11, 29, 38, 47, 56, 65]) ground(marks.trail, x, 48, 1.9, 1.52);
   const drainZ = 49.31;
   for (const x of [-16, 5, 28, 54, 68]) ground(marks.drain, x, drainZ, 0.89, 0.71);
   for (const x of [-14, 2, 7, 23, 25, 30, 45, 54, 63, 70]) {

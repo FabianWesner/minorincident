@@ -13,7 +13,7 @@ const habitatColors: Record<L8BossId, readonly string[]> = {
   zebra: ['#e3bf74', '#c09758', '#7b5c45', '#8bad53'],
   flamingo: ['#f4c680', '#ca9263', '#6c6860', '#6fa963'],
   monkey: ['#c39264', '#98624b', '#604541', '#57774a'],
-  gorilla: ['#928778', '#756463', '#443e3d', '#44855e'],
+  gorilla: ['#d8ba85', '#897752', '#2b4138', '#558642'],
   elephant: ['#cb9d68', '#a9755d', '#61463b', '#818c4e'],
 };
 
@@ -75,6 +75,7 @@ export function basin(c: Brush, id: L8BossId) {
   if (id === 'flamingo') water(c, r);
   if (id === 'lion' || id === 'elephant' || id === 'zebra') wash(c, id);
   if (id === 'lion') spoor(c, r);
+  if (id === 'gorilla' || id === 'monkey') canopyFloor(c, r);
   if (id === 'gorilla') boardwalk(c, r);
   if (id === 'elephant') ruts(c);
   for (let i = 0; i < 360; i++) {
@@ -274,4 +275,24 @@ function boardwalk(c: Brush, r: Rng) {
       for (const a of [9, 104]) disc(c, a + x, y + r.next() * 4 + 6, 2, palette.hairShadow);
       if (i % 5 === 0) box(c, x + 9, y + 10, 96, 1, honey);
     }
+}
+
+// Patches of leaf litter and broken light below the high canopy.
+function canopyFloor(c: Brush, r: Rng) {
+  const pools = 42;
+  for (let i = 0; i < pools; i++) {
+    const x = r.next() * sheet, y = r.next() * sheet;
+    const d = 48 + r.next() * 104;
+    const g = c.createRadialGradient(x, y, 0, x, y, d);
+    g.addColorStop(0, i % 3 ? '#224734ad' : '#ffe89b8f');
+    g.addColorStop(1, '#364b2600');
+    c.fillStyle = g;
+    c.fillRect(x - d, y - d, d * 2, d * 2);
+    for (let j = 0; j < 26; j++) {
+      const u = x + (r.next() - 0.5) * d, v = y + (r.next() - 0.5) * d;
+      const a = r.next() * Math.PI, span = 3 + r.next() * 8;
+      leaf(c, u + 2, v + 3, span, a, '#152a2999');
+      leaf(c, u, v, span, a, j % 4 ? '#819747' : '#d79a45');
+    }
+  }
 }

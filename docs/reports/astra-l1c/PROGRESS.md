@@ -3684,3 +3684,123 @@ GPU LIMITS FIXED
 15 Dec · Packed the painted civilian surface once on the retained bake and on fallback binding through the existing crowd interleaver, including alternate hand and scalp positions. The seven static streams now share one buffer. Compared 4,057,790 components across 81 painted deliveries after packing and cloning. All matched at float32 precision. Inspected the L1 game camera and street lineup on both backends. Pedestrians, faces, clothes, hats and shadows render consistently. The compact touch caption had obscured pedestrians in both orientations. It now sits above the portrait controls or between the landscape controls.
 
 QA build and the requested three Playwright specs with @smoke, headless pool, one worker, port 4689 passed 18/18 in 8.7 minutes. WebGPU compiled 84 crowd pipelines with maxima of 5 buffers, 12 attributes and 14 varyings. WebGL linked 80 crowd programs with maxima of 12 attributes and 14 varyings. All layout checks passed unchanged, including the seven-buffer target. No sim or test edits.
+
+### 15 Dec · L2 third pass review
+
+Compared both route recordings with emergency services and shops. Five weak spots stood out. The station brick and sunlit apron merge into one orange plane. The engine loses its warning colours against the road. The awnings cast a flat shadow over the produce. At the market the siren simply cuts out. The back lane looks like blank asphalt for several blocks and the fire line barely reaches it.
+
+PASS3 DONE: L2
+
+15 Dec · [Paired station, market and path frames](l2-third.jpg). Angled the key lower across the apron and cooled the fill. The strongest change is at the grocer where the warmer pool under the awning separates the fruit from the truck shadow. Raised the existing fire radiance and painted weathered yellow chevrons along the escape path. The fire line itself is still mostly behind garden fences. Added a short brake hiss and compartment clank to the arrival and crew exit events. Music, weapons and gameplay unchanged.
+
+Before and after, HIGH WebGPU 1× and LOW WebGL2 1.5× reached progression at tick 9314 with 100 HP and no reported errors. Reviewed sampled frames and audio including siren release, market fight and running footsteps. Lint, typecheck, 122 architecture and level audio tests and QA build passed.
+
+### 15 Dec · L3 third pass review
+
+Against emergency services and street and camp props, the entrance lanterns disappear in amber fill, cruiser colour stops short of the officers, the boulevard and uniforms share an orange cast, the assembly yard reads as grey pavement from above, and the gate sounds the same opening and closing. LOW revisited the precinct and boulevard and still finished at tick 23770. HIGH finished at 11785.
+
+PASS3 DONE: L3
+
+15 Dec · [Precinct, squad retreat and assembly](l3-third.jpg). Reversed the afternoon key across the facade, cooled the bounce from the road and strengthened the lanterns and alternating patrol lights. Pulled the boarding camera closer. The last row now shows soldiers against the shadow of the tower. Patrol flashes are at different phases in the middle pair. The boom now plays from its actual location, with a slower closing sound and a metal catch. Reviewed sampled gameplay frames and audio including the gate close at tick 10885 HIGH and 22570 LOW. The music and weapons are unchanged.
+
+Full before and after runs with audio reached progression at tick 11785 HIGH WebGPU 1× and 23770 LOW WebGL2 1.5×. Revised runs ended at 100 HP with no reported errors. Lint, typecheck, 122 architecture and audio tests and QA build passed. No gameplay changes.
+
+### 15 Dec · L4 third pass review
+
+Compared both convoy and collapse recordings with the civic buildings reference. The coach rides the bottom edge of the frame, the square is hard to read through the packed defence, the courier gets lost against the floodlit paving, shadows hide her on the last cross streets, and the war alarm uses a loop-capable cue without an explicit end.
+
+PASS3 DONE: L4
+
+15 Dec · [Convoy, west line and retreat](l4-third.jpg). Reduced coach lead, raised the battle view over the sandbags and closed the camera back in at the retreat. A lower sun cuts across the shopping street and stronger rims help separate the courier and dog from the road. Boosted the relief lights and softened the barred door into a lower, muffled close. Correction to the review above — the live alarm is already supplied by l4.firstTurn. Removed the experimental handler for the unused l4.war event. No change to the alarm, music or weapons.
+
+Sampled convoy, siege, retreat and cellar footage with audio. Before and after reached progression at 19037 HIGH WebGPU 1× and 17761 LOW WebGL2 1.5×. No reported errors. LOW ran slower in the second recording, 386 seconds versus 330. Changed-file lint, typecheck, 122 architecture and audio tests and QA build passed. No gameplay changes.
+
+### 15 Dec · L5 third pass review
+
+Compared both runs with decay and destruction. The even light on the first street gives the boarded shop little depth. Wreck glass reads as black rectangles. The rescue party blends into the tarmac in the last stretch, the station light falls short of the crossing and the shutter sounds like a plain gate. Preserve the quiet search and the first music entry.
+
+PASS3 DONE: L5
+
+15 Dec · [Shop, rescue and metro](l5-third.jpg). Angled the key across the storefronts, replaced dark chips with low triangular glass, lifted the courier rim as dusk sets in, and gave the shutter a slower roll and scrape. Both complete before and after runs with audio reached progression at 12789 HIGH WebGPU 1× and 12901 LOW WebGL2 1.5×. Reviewed excerpts including the quiet search, rescue fights and shutter. The first brighter station pools washed out the steps. Reduced their overlap and rechecked both tiers at the entrance. The final sheet uses these rechecks.
+
+P3-10 · The reported destroyed depth error did not reproduce in seven WebGPU loads across L4, L5 and L6 before the change. Deferred release of post-processing targets through the last outstanding compile and added a two-lane unload test. An early attempt to restore full-scene bindings immediately produced a sample-count mismatch. Kept the full-scene target bound during warm-up and repeated all seven loads with zero errors. The exact cause of the original intermittent failure remains unconfirmed. Lint, typecheck, 123 tests including architecture, and QA build passed. No gameplay or music changes.
+
+### 15 Dec · L4 pre-deploy follow-up
+
+P3-2 through P3-5. Separated the shared coach fans to leave the roof number clear. Reused the courier chevron when five people surround her within five metres, raising and enlarging it without changing the foreground cut. Checked both roof views at 9 s and inspected the marker at 75 and 147 s on HIGH and LOW.
+
+Civilian saves and revivals now share a quiet pickup sound with a two-second cooldown. Actual objective stingers are unchanged. During complete seed 1 runs, counted 4 objective cues HIGH and 2 LOW, with 42 and 12 pickup sounds respectively including ordinary pickups. Reviewed audio at 80 and 180 s on both. The horde remains prominent in the crush. Preserved the procedural wave shapes and trimmed voices by state. At 24 kHz, base alert, runner warning, idle vocal and chase measured −22.35, −20.59, −20.09 and −20.46 dB RMS respectively before cue gain. No edits to weapons or music.
+
+Both runs reached progression at 19037 and 17761 with zero reported errors. Lint, typecheck, architecture and level audio tests and build passed. Added a check for simultaneous rescue events and reset at next level.
+
+### 15 Dec · L6 third pass review
+
+Against the interiors reference, the tunnel loses its arch overhead, the same blue and red pools repeat for 210 m, switch boxes repeat at every bay, the evacuees read as dark silhouettes against dark track and service gates have a wooden impact. Keep the unpowered stretches dark between battery fittings.
+
+PASS3 DONE: L6
+
+15 Dec · [Tunnel sectors](l6-third.jpg). Fitted battery tubes to the underside of the collars, with gaps at the cable trays and paired arcs on the gate approaches. Alternated switch cabinets and separated cold approach, damaged red, amber camp and pale exit circuits. Increased unpowered fill on the evacuees. Gate closures now play a positional metal slide and catch. Confirmed the HIGH cues at x 90 and 150, ticks 7075 and 8688. Sustained fire can still mask the catch.
+
+Sampled shelter, breach, retreat and exit images and audio. HIGH WebGPU 1× and LOW WebGL2 1.5× reached result before and after at ticks 11658 and 11599, with no reported errors. Lint, typecheck, 122 architecture and audio tests and QA build passed. No weapon, music or gameplay changes.
+
+### Third pass · Northgate
+
+Compared the two full bot recordings with the destruction and fire FX sheets. The dark hats repeat like drums, the wet road goes dry between isolated marks, the boarding area lacks a clear pool, the crush hides the courier and several simultaneous breaths compete with the attack cue. At tick 1500 the caps in the QA crop belong to civilian-man-b.aftermath. The guards in the same scene have olive dome helmets.
+
+PASS3 DONE: L7
+
+15 Dec · [Northgate before and after](l7-third.jpg). Same tick 1500 HIGH close comparison, then LOW approach and coach. Lowered and narrowed the cap crown, curved the sides, shortened the bill and picked out the seams. Rebuilt both versions and their infected bakes. Triangles remain 9942/1150/436 and 10294/1194/452. Raised the camera over the crush, cut haze, deepened wet wheel tracks and separated blue approach lights from green boarding light.
+
+Sampled both recordings through the fight, rescue and departure. Nearby breath voices now share power (four voices each down 6 dB), with attack calls unchanged. The growls still cut through overlapping fire. HIGH WebGPU 1× and LOW WebGL2 1.5× reached result at 9433 and 8729 before and after with zero reported errors. Lint, typecheck, 124 tests including accessories, architecture and audio, assets:validate and QA build passed. No gameplay or music changes.
+
+### Third pass · Sanctuary
+
+Compared both runs with the infected animals and zoo references. The gorilla loses the separation between dark arms and back, the flat hit wash erases the brow, bosses often fall behind the bottom tray, the canopy casts a nearly black stripe across the primate house and continuous fire masks animal warnings. Preserve the PO's free zoom and avoid a scripted arena pull.
+
+### GAMEPLAY FOR ORCHESTRATOR
+
+L8 · P3-7 · seed 1 HIGH. The QA shot (courier about 102,57, tick 25022) shows the extended trunk entering the rear door of the truck at 100,54, with rear feet over the low log barrier at 106.5,60.5. The truck is a charge target. The long animated trunk and rear feet can reach beyond the body clearance. Please verify allowed contact depth and charge separation from both solids. On this branch, tick 24679 had elephant 47 at 97.20,55.32 and courier 100.49,60.57. At 25022 elephant 47 was at 97.25,55.91 and courier 104.60,59.10. The truck obscures part of the animal there. At 30100 the elephant was at 99.89,65.06 by the exit. I could not reproduce the exact QA pose. Kept the figure aligned with its damage and movement origin. No collider, route or actor edits.
+
+PASS3 DONE: L8
+
+15 Dec · [Primate house](l8-third.jpg), HIGH ticks 17700, 20408 and 22780. Rejected a first revision with two round pale patches on the shoulders. Painted the silver saddle into the back, tapered the side fur and raised the gaze, including teeth and brow. Close HIGH at tick 17700 now shows muzzle, ears, eye and individual knuckles. The two gorilla builds and six bakes are within budget (FIGURES.md). Animal portraits keep their detail at smaller projected sizes within the same foreground cap. Hit feedback follows coat colours. Added canopy litter, light breaks and warmer soil. Adjusted free-follow framing to give more space below the courier. Extreme close zoom can still put a charging animal off camera.
+
+Full seed 1 recordings before and after reached progression at 33642 HIGH WebGPU 1× and 33268 LOW WebGL2 1.5×. Zero reported errors. Reviewed sequences and audio excerpts. Gave the two large animals' warnings 3 dB more level. Continuous fire can still mask the call. Elephant contact reported above. Lint, typecheck, 134 tests including architecture, QA build and assets:validate passed. No gameplay, music or weapon edits.
+
+### Third pass · Crossing
+
+The HIGH and LOW captures reproduce the 68032 / 48064 triangle warnings at Crossing's riverbank call. Compared with the bridge and town-edge sheets, the city is a dark strip behind a grey horizon, the valley fields lose surface definition, dust is a row of bright triangles in the cab and the engine is barely audible over the score. Keep the existing music gain.
+
+PASS3 DONE: L9
+
+15 Dec · [Driver's view](l9-third.jpg). Traced the Sculpt warning to the creek. Kept the shared strata continuous and grouped stones and reeds by bank and side of the bridge. HIGH now uploads 6480, 14872, 15904, 13532 and 17244 triangles. LOW uploads 6480, 10040, 10752, 9132 and 11660. Identical totals and no warning in either replay.
+
+Softened the headlamp triangles into round drifting motes. Moved the moon clear of the HUD on the long approach, lit tower edges and opened up distance contrast. The first low engine voice went from 0.161 to 0.240 in the cab. The score is still prominent. Sampled both recordings through the drive, crossing and escape. HIGH WebGPU 1× and LOW WebGL2 1.5× repeated result ticks 10236 and 10278 with no reported errors. Lint, typecheck, 122 architecture and audio tests and QA build passed. No steering, music or gameplay changes.
+
+### 15 Dec · The Cure, third review
+
+Against weather-and-time-of-day-moods and highway-helipad-and-safe-zone the five weakest areas are the monotonous stripes across pasture, a dim blue key that loses wreck silhouettes, the blank service slabs under the camera cut, a pickup outline projected onto an upstairs wall, and the lack of a distinct dawn soundscape. The QA frames at x 2238 and 2374 include wrecked tanks and a burned evacuation bus as well as the trucks along the route. The pale rectangles match the exposed concrete motor pads. The hangar objective still tells a player standing inside to enter while the conversation plays.
+
+PASS3 DONE: L10
+
+[Farm, wrecks, service bays and hangar](l10-third.jpg) · Before on the left. Lifted the blue-hour key and shadow floor, removed the repeated colour washes, broke up rows with seed heads, flowers and irregular soil, and lit the towers and wrecks. The first light pass still left the coach frame nearly black. Rebuilt the burned coach (5,896 / 1,936 / 804 triangles) and wrecked crawler (6,236 / 2,344 / 1,272) with ash and weathered paint separate from soot. Marked out the service bays with drains, tracks and safety stripes. Checked the QA camera at ticks 6,996, 24,950 and 26,750 on both tiers. The red house now hides the pickup circle. Interaction progress remains visible. The hangar tracker asks the courier to stay for the conversation and drops the distance until she leaves.
+
+Wind replaces residential traffic at night. Birds return with daylight, with the original score and mix intact. Neighbours now glance or wave at different times after the front passes. Simplified distant hills and crowns after a 40,476-triangle warning. Reusing an entity between rendered frames could leave a frozen body pointing at a missing GPU slot. Retain its placement ID through removal. Replayed the same long seek from 26,770 to 65,775 on HIGH, down from 35 failed frames to zero. Added reuse and dawn ambience checks.
+
+The pool capped the continuous recording at ten minutes. Ran seed 1 with the bot stepping between real-time AV excerpts from the escape through final thanks. Compared HIGH WebGPU 1× and LOW WebGL2 1.5× and listened across both, including the hangar, fight and release. Progression at 75,275 / 85,382 with no logged render or audio errors in either final replay. No skyline warning. Typecheck, 171 tests including architecture, both selected nightly LOD checks, assets:validate and QA build passed. ESLint had zero errors and five existing long-function warnings in render-contracts. Vite still warns about chunk size.
+
+15 Dec · L1 P3-13 · [Depot pickup, last pair](l1-third.jpg). Replayed ticks 838–1,220 with audio on HIGH and LOW. The low camera put the bike behind the dog, with the lamp beside the wheel. The first higher angle put the tyre under the caption. Framing 1.75 m toward the forecourt separates the pannier and wheel from the corgi and keeps the parcel between the clerk and courier visible. No actor, bike, lamp or sim camera movement. QA build, lint, typecheck and all 109 architecture tests passed.
+
+### 15 Dec · L2 predeploy follow-up (P2-3, P3-1, bay lighting)
+
+The station's static engine inherited the block's power and lit both beacon colours at once. Parked emergency models now keep inactive lamps in both district reference paths. The working engine retains its controller. See the last row of [the sheet](l2-third.jpg). The path at x44 z46 had large white-edged panes at ground height. Rebuilt the shared glass as short teal chips with dark bevels. Shipped LODs total 28,120 bytes, down from 48,200.
+
+Inspected and listened to stepped HIGH WebGPU 1× and LOW WebGL2 1.5× bot excerpts through tick 8801, including the station and approach to the bridge. No reported errors. Fresh contexts, HIGH WebGPU, loadLevel through screenshotReady, four trials before and after. Medians 3289 → 3018 ms (3013/3020/3016/3025), below QA's 3560 ms reference. Run variance prevents assigning the whole difference to the asset. ESLint, typecheck, 122 tests including architecture, QA build, assets:validate and both LOD invariants passed.
+
+### 15 Dec · L3 predeploy follow-up (P2-3, P3-1, P3-2)
+
+The shop pavements measure 0.130 m. The two road glass clusters at (−91.5, 6.32) and (−14.33, −19.52) were already at 0.055 m and the view raised them again. Limited the lift to glass authored at zero. [Last pair](l3-third.jpg) shows the height correction at the second cluster. Checked both at close zoom and the area near (87, −23) on HIGH WebGPU and LOW WebGL2. No suspended lavender panes visible. The exact incidental FX in QA's last frame could not be isolated. Also inspected both parked coaches at x225 on both tiers. The 04 sits between the roof vents.
+
+The road markings now reuse one 3375-chip wear mask instead of drawing 40500 chips during load. HIGH WebGPU fresh-context loadLevel through screenshotReady measured 6062/2982/2978/2977 ms before and 2855/2875/2882/2874 after. Median 2980 → 2874.5 ms, below QA's 3200 ms reference. The first run was an outlier. These timings include the shared glass reduction and use the local build, without a concurrent PROD rerun.
+
+Reviewed stepped bot video and audio excerpts on both tiers through the precinct, pursuit and checkpoint. HIGH reached progression at 13207, LOW sampled through 16011, zero reported errors. Full runs recorded above. ESLint, typecheck, 122 tests including architecture and QA build passed. Final strict-full comparison against the committed branch base matched all 60/60 cases across L1–L10, including scenarios capped at 14400 ticks. No baseline edits.

@@ -48,8 +48,8 @@ export class Aftermath extends DistrictDressing {
       footprint({
         type: 'point',
         color: 'light_window_warm',
-        intensity: 3.3,
-        range: 4.7,
+        intensity: 4.1,
+        range: 5.3,
         flicker: 'none',
         shadow: 'none',
         position: [x, 3.38, z + 3.776],

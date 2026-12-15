@@ -53,6 +53,8 @@ export const crowdLodPixels = { enter: 104, leave: 88 } as const;
 // The fitted middle tier has only about a thousand triangles. Use its
 // silhouette at street distance and reserve the coarsest tier for a crowd.
 export const residentLodPixels = { enter: 46, leave: 38 } as const;
+// Preserve animal faces at default zoom within the existing foreground draw budget.
+export const animalPixels = { enter: 47, leave: 39 } as const;
 export const portraitPixels = { enter: 74, leave: 61 } as const;
 /** A standing human figure is sized for its LOD band by at least this height (m). Several authored infected
  * (nurse 1.33 m, jogger 1.17 m, cashier 1.30 m bind-pose boxes) are hunched or short in the manifest, but stand at the

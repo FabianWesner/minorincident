@@ -51,6 +51,14 @@ test('level packages register their own banks, event cues and reactions (src/lev
   mapper.event({ type: 'l4.beat', tick: 1 } as GameEvent);
   expect(play).toHaveBeenCalledWith('civilian.scream', expect.anything(), undefined);
   expect(stinger).toHaveBeenCalledWith('elite', 'L4');
+  play.mockClear();
+  mapper.event({ type: 'civilian.saved', tick: 2, id: 21 });
+  mapper.event({ type: 'escort.revived', tick: 3, id: 22 });
+  expect(play).toHaveBeenCalledTimes(1);
+  expect(play).toHaveBeenCalledWith('ui.pickup', expect.anything(), 21);
+  mapper.beginLevel();
+  mapper.event({ type: 'escort.revived', tick: 1, id: 22 });
+  expect(play).toHaveBeenCalledTimes(2);
 });
 
 test('shipped audio synthesis categories have one source owner', () => {
@@ -117,7 +125,7 @@ test('L10 audio layer owns the siren, cure vent and release music', () => {
   const state: { cureFront?: { elapsed: number; fronts: { x: number; z: number }[] } } = {};
   const world = { tick: 0, systems: { missions: { state } } };
   const play = vi.fn(() => ({})), loop = vi.fn(), stopLoop = vi.fn();
-  const layer = levelAudio('L10')!.createLayer!({ world, context, musicBus: audioNode(), play, loop, stopLoop } as never);
+  const layer = levelAudio('L10')!.createLayer!({ world, context, musicBus: audioNode(), play, loop, stopLoop, muteAmbientOneShots: vi.fn() } as never);
   const player = { transform: { x: 3000, z: 10 } } as never;
   layer.update(player);
   expect(stopLoop).toHaveBeenCalledWith('tide:vent');
@@ -125,12 +133,14 @@ test('L10 audio layer owns the siren, cure vent and release music', () => {
   expect(play).toHaveBeenCalledTimes(1);
   layer.ambient!(player);
   expect(play).toHaveBeenCalledTimes(1);
+  expect(stopLoop).toHaveBeenCalledWith('dawn:birds');
   state.cureFront = { elapsed: 480, fronts: [{ x: 30, z: 40 }] };
   world.tick = 3000;
   layer.update(player);
   expect(loop).toHaveBeenCalledWith('tide:vent', 'generator.idle', expect.objectContaining({ position: { x: 30, y: 2, z: 40 } }));
   layer.ambient!(player);
   expect(play).toHaveBeenCalledTimes(1);
+  expect(loop).toHaveBeenCalledWith('dawn:birds', 'bed.birds', expect.objectContaining({ gain: expect.any(Number) }));
   layer.dispose();
   expect(stops).toHaveBeenCalledTimes(9);
 });

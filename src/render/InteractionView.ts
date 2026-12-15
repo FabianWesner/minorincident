@@ -119,6 +119,8 @@ export class InteractionView extends Group {
   private readonly teal = new MeshBasicNodeMaterial({ color: '#58ffe0', depthTest: false, depthWrite: false, transparent: true });
   private readonly ring = new Group();
   private readonly fillGeometry = new RingGeometry(0.87, 0.98, 64);
+  // Only interaction progress is a HUD overlay. Loose items sit behind walls.
+  private readonly pickupRing = new MeshBasicNodeMaterial({ color: this.teal.color, depthWrite: false, transparent: true });
   private readonly fill = new Mesh(this.fillGeometry, this.teal);
   private readonly outlineGeometry = new RingGeometry(0.84, 1.06, 64);
   private readonly strokeGeometry = new RingGeometry(0.99, 1.02, 64);
@@ -284,7 +286,7 @@ export class InteractionView extends Group {
         }
         if (e.pickup && 'kind' in e.pickup && e.pickup.kind !== 'medkit' && e.pickup.kind !== 'soda' && e.pickup.kind !== 'energy-drink') {
           // Consumables (med packs, soda, energy drinks) need no ground ring
-          const marker = new Mesh(this.outlineGeometry, this.teal);
+          const marker = new Mesh(this.outlineGeometry, this.pickupRing);
           marker.name = 'pickup-ring';
           marker.rotation.x = -Math.PI / 2;
           marker.scale.setScalar(0.63);
@@ -839,6 +841,7 @@ export class InteractionView extends Group {
     this.black.dispose();
     this.white.dispose();
     this.teal.dispose();
+    this.pickupRing.dispose();
     this.gasGeometry.dispose();
     this.gasMaterial.dispose();
     void this.registry.dispose();

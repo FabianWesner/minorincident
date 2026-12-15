@@ -126,9 +126,9 @@ def relief(s):
 
 def coach_shell(s):
     """Retained frame and the last section of roof above the driver's compartment."""
-    ash = 'pantsDark'
+    ash = 'pantsLight'
     coachwork(s,'sill',[(.613,-4.373,4.432,1.18),(.742,-4.563,4.531,1.374),
-                       (1.29,-4.571,4.527,1.409),(1.72,-4.531,4.508,1.391)],BLACK,.26)
+                       (1.29,-4.571,4.527,1.409),(1.72,-4.531,4.508,1.391)],'pantsCargo',.26)
     coachwork(s,'visor',[(2.663,2.257,4.569,1.418),(2.827,2.413,4.539,1.405),
                          (3.046,2.568,4.363,1.198)],ash,.324)
     s.box('rearImpact',(-4.582,0,.72),(.223,2.627,.211),ash)

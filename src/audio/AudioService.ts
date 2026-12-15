@@ -797,7 +797,7 @@ export class AudioService implements Lifecycle {
           const animal = animalVoice(archetype);
           const chase = body.infected.state === 'chase';
           const cue = animal ? `animal.${animal}.${chase ? 'chase' : 'idle'}` : chase ? 'infected.chase' : 'infected.vocal';
-          const v = this.play(cue, { position: body.transform, rate: infectedPitch(body) }, p.id);
+          const v = this.play(cue, { position: body.transform, rate: infectedPitch(body), gain: this.horde.breathGain() }, p.id);
           if (v) this.individualVocals.set(p.id, v, archetype);
         }
       }

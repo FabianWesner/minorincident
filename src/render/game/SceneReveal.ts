@@ -13,9 +13,11 @@ import type { LevelView } from '../levelView';
 import type { carTransitionPose } from '../characters/carTransition';
 import { RevealSubject } from './RevealSubject';
 import { projectHullReveal, projectReveal, seeThrough } from '../SeeThrough';
-import { courierForegroundWanted, courierPinWanted, bodiesOccludeCourier } from '../courierForeground';
+import { courierForegroundWanted, courierPinWanted, bodiesOccludeCourier, crowdSurroundsCourier } from '../courierForeground';
 import { courierXray } from '../characters/courierDepth';
 import { applySolidReveal, levelOcclusion, revealRadius } from './levelFrame';
+const crowdPinRadiusM = 5;
+
 interface RevealHost {
   districts(): DistrictView | null;
   probes(): RenderProbes | null;
@@ -67,15 +69,15 @@ export class SceneReveal {
         walking,
         !this.world.entities.get(1)?.hidden,
         !this.view.storyShot || this.view.spot === 'scene-lab',
-        nearbyBodies || bodyBoss,
+        nearbyBodies || bodyBoss || crowdSurroundsCourier(current, this.world.entities.iterate(), crowdPinRadiusM),
       );
     const x = lerp(previous?.x ?? current.x, current.x, alpha),
       z = lerp(previous?.z ?? current.z, current.z, alpha);
     const y = lerp(previous?.y ?? current.y, current.y, alpha);
-    this.actors.courierMark.position.set(x, y + 0.62, z);
+    this.actors.courierMark.position.set(x, y + 1.14, z);
     this.actors.courierMark.quaternion.copy(this.view.camera.quaternion);
     const distance = this.view.camera.position.distanceTo(this.actors.courierMark.position);
-    this.actors.courierMark.scale.setScalar(Math.max(0.2, distance * 0.012));
+    this.actors.courierMark.scale.setScalar(Math.max(0.2, distance * 0.019));
   }
   /** See-through cut, hull reveal and foliage thinning around the courier. */
   updateOcclusion(current: Transform | undefined): void {

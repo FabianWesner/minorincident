@@ -98,3 +98,30 @@ export function leafLitter(c: Brush, rng: Rng) {
     }
   }
 }
+
+/** Patches of low clover and poppies between the cut stalks. Keep each
+ * patch inside the tile and leave gaps across the swath. */
+export function fallowFlowers(c: Brush, rng: Rng) {
+  const radiusCm = 172, inset = radiusCm + 22;
+  const centre = () => inset + rng.next() * (tileCm - inset * 2);
+  for (let patch = 0; patch < 46; patch++) {
+    const x = centre(), z = centre();
+    const bloom = patch % 3 ? palette.mustardLight : palette.hairCopper;
+    for (let i = 0; i < 38; i++) {
+      const t = rng.next() * fullTurn, r = rng.next() * radiusCm;
+      const u = x + r * Math.cos(t), v = z + r * Math.sin(t) * 0.63;
+      c.fillStyle = palette.oliveSeam;
+      c.beginPath();
+      c.ellipse(u, v, 19, 10, t, 0, fullTurn);
+      c.fill();
+      c.fillStyle = i % 3 ? palette.oliveLight : bloom;
+      c.beginPath();
+      c.ellipse(u, v - 6, 12, 7, t, 0, fullTurn);
+      c.fill();
+      if (i % 3 === 0) {
+        c.fillStyle = palette.bone;
+        c.fillRect(u, v - 9, 6, 5);
+      }
+    }
+  }
+}

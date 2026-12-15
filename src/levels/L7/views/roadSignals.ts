@@ -15,14 +15,14 @@ export function runoff(c: Ink, x: number, z: number, warm: boolean) {
   c.translate(x, z);
   c.rotate(-0.56);
   c.scale(1, 2.45);
-  const reach = 2.36;
+  const reach = 3.18;
   const wash = c.createRadialGradient(0, 0, 0, 0, 0, reach);
-  wash.addColorStop(0, tint + 'b0');
-  wash.addColorStop(0.5, tint + '48');
+  wash.addColorStop(0, tint + 'dd');
+  wash.addColorStop(0.5, tint + '67');
   wash.addColorStop(1, tint + '00');
   c.fillStyle = wash;
   c.fillRect(-reach, -reach, 2 * reach, 2 * reach);
-  const ripples = 135;
+  const ripples = 205;
   for (let i = 0; i < ripples; i++) {
     const t = 2 * rng.next() - 1;
     const spread = 1 - t * t;
@@ -56,6 +56,26 @@ export function coachLane(c: Ink, start: number, end: number, width: number) {
     for (const k of [-1, 1]) {
       box(c, x + k * 0.62 - 0.18, 0.46, 0.36, 0.27, paint, 0.12);
       box(c, x + k * 0.62 - 0.21, 0.8, 0.42, 0.45, bone, 0.09);
+    }
+  }
+}
+
+/** A wet brushed strip down each wheel track. Break the reflection at
+ * patches of dry grit, leaving the raised studs and markings on top. */
+export function wetTracks(c: Ink, start: number, end: number) {
+  const grit = new Rng(wearSeed, 'wheel tracks');
+  const pitch = 0.09;
+  for (const track of [-3.1, -1.6, 1.6, 3.1]) {
+    const sheen = c.createLinearGradient(0, track - 0.6, 0, track + 0.6);
+    sheen.addColorStop(0, '#08192900');
+    sheen.addColorStop(0.35, '#09192dcc');
+    sheen.addColorStop(0.63, '#27435b80');
+    sheen.addColorStop(1, '#09142400');
+    c.fillStyle = sheen;
+    c.fillRect(start, track - 0.6, end - start, 1.2);
+    for (let x = start; x < end; x += pitch) {
+      const strip = grit.next() * 0.98;
+      box(c, x, track - 0.49 + strip, 0.18 + grit.next() * 1.3, 0.044, grit.next() < 0.8 ? '#06092155' : '#93ccde65');
     }
   }
 }

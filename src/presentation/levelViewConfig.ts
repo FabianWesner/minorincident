@@ -200,8 +200,8 @@ export interface DistrictViewConfig {
   readonly modelAssets?: Readonly<Record<string, string>>;
   /** Static wreck placement ids to roll onto the passenger side, centred over their original footprints. */
   readonly vehiclesOnSide?: readonly string[];
-  /** District placement height offsets by model in metres. Only the rendered reference moves. */
-  readonly modelBaseOffsetsM?: Readonly<Record<string, number>>;
+  /** Visual offsets in metres. An atGrade offset applies only to placements authored at y = 0. */
+  readonly modelBaseOffsetsM?: Readonly<Record<string, number | { readonly atGrade: number }>>;
   /** Leaf radius multiplier by district/placement key. Does not scale the trunk or move sockets. */
   readonly crownRadiusScale?: Readonly<Record<string, number>>;
   /** Visual support for soles where a walkable pad extends past the stonework. */

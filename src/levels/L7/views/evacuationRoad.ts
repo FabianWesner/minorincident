@@ -2,7 +2,7 @@ import { BufferGeometry, Float32BufferAttribute } from 'three';
 import type { DistrictLayout } from '../../../content/districts/types';
 import { Rng } from '../../../core/Rng';
 import { bone, box, disc, honey } from '../../../render/district/signCanvas';
-import { coachLane, runoff } from './roadSignals';
+import { coachLane, runoff, wetTracks } from './roadSignals';
 import { l7StreetDamage } from '../layout';
 
 type Ink = CanvasRenderingContext2D;
@@ -184,6 +184,7 @@ export function approach(c: Ink) {
     }
     c.restore();
   }
+  wetTracks(c, start, end);
   for (const [x] of l7StreetDamage) {
     runoff(c, x + 7, -1.95, false);
     runoff(c, x - 5, 2.48, true);
@@ -239,6 +240,7 @@ export function corridor(c: Ink, length: number, coach: boolean) {
     for (let x = start; x < length / 2; x += 4) box(c, x, k * 1.625, 3.96, 0.41, '#201e2a8c');
   }
   for (let x = start; x < length / 2; x += 3.8) box(c, x, -0.054, 1.53, 0.108, bone);
+  wetTracks(c, start, -start);
   if (coach) {
     for (const x of [-67, -48, -17, 23, 57]) runoff(c, x, x < -30 ? 2 : -2, true);
     for (const x of [-71, -32, 1, 38, 77]) runoff(c, x, -0.76, false);
@@ -256,6 +258,7 @@ export function corridor(c: Ink, length: number, coach: boolean) {
       }
     }
     for (const k of both) for (let j = 0; j < 43; j++) box(c, -84.32 + j * 0.37, k * 2.65, 0.21, 0.159, honey);
+    runoff(c, -74, 1, false);
     c.font = '900 1.92px Arial';
     c.fillStyle = bone;
     c.fillText('BOARDING', -76, 0, 12);

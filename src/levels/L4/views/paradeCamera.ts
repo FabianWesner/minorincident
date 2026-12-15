@@ -52,17 +52,17 @@ export function paradeCamera({ view, world }: LevelViewHost): NonNullable<View['
     // horizon along the long unbroken sightlines between corners.
     const streetPitch = 31 + 23 * alongChurch + 24 * alongHarbor;
     const march = degToRad(lerp(streetPitch, overlook.polar, square));
-    const fight = degToRad(12 * combat - 3 * street);
+    const fight = degToRad(16 * combat - 8 * street);
     const polar = lerp(view.polar - fight, march, ride);
-    const plaza = lerp(0.41, 0.12, combat);
-    const play = lerp(plaza, 0.19, street);
+    const plaza = lerp(0.37, 0.21, combat);
+    const play = lerp(plaza, 0.08, street);
     const distance = lerp(play, lerp(0.78 + 0.13 * turn, overlook.radiusScale - 1, square), ride);
     const widening = distance * (0.37 + 0.63 * close);
     // Keep the bus in the lower third when we see the civic centre
     // for the first time. Return the reticle to the action for the siege.
     const calm = (1 - combat) * (1 - street);
     target.y += lerp(0.61, lerp(1.41, overlook.lift, square), ride);
-    const lead = (4 + 2 * close) * landscape;
+    const lead = (2.3 + 1.1 * close) * landscape;
     target.x += lerp(-0.74 * calm - 0.56 * combat * (1 - street), -overlook.west * square, ride) * landscape;
     target.x += lead * alongHarbor * ride;
     target.z -= lead * alongChurch * ride;

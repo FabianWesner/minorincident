@@ -10,8 +10,8 @@ const smoke = timeOfDay['smoky-afternoon'];
 const tint = new Color();
 const cellarPolar = MathUtils.degToRad(32);
 const courtyardPolar = MathUtils.degToRad(51);
-const slant = MathUtils.degToRad(66);
-const west = MathUtils.degToRad(-58);
+const slant = MathUtils.degToRad(61);
+const west = MathUtils.degToRad(-108);
 const basementFill = 0.41;
 const amberKey = 1.56;
 const shadowFill = 0.61;
@@ -20,7 +20,7 @@ const shadowFill = 0.61;
  * the roofs. Keep the shadow camera on this key as the street darkens. */
 export function lastSun(light: Lighting, inside: boolean) {
   light.direction.value.setFromSphericalCoords(1, slant + (1 - light.gloom) * 0.44, west);
-  light.field.strength.value = inside ? basementFill : 0.29 + (1 - light.gloom) * 0.38;
+  light.field.strength.value = inside ? basementFill : 0.31 + (1 - light.gloom) * 0.39;
 }
 
 // The same axes on the stair, in the alley and on the way to the station.
@@ -43,7 +43,7 @@ export function dustLight(light: Lighting, inside: boolean) {
   const dull = 1 - light.gloom;
   light.intensity.value = inside ? 0.49 : amberKey * light.gloom;
   light.sun.intensity = light.intensity.value;
-  light.color.value.set(afternoon.sun).lerp(tint.set(palette.windowGlow), 0.66 + 0.54 * dull);
+  light.color.value.set(afternoon.sun).lerp(tint.set(palette.windowGlow), 0.44 + 0.49 * dull);
   light.sun.color.copy(light.color.value);
   light.shadow.value.set(palette.denimBlue).lerp(tint.set(smoke.shadow), shadowFill - dull * 0.62);
   light.shadowHue.value
@@ -57,11 +57,11 @@ export function dustLight(light: Lighting, inside: boolean) {
   light.fogColorA.value.set(afternoon.sky).lerp(tint.set(smoke.sky), 0.42);
   light.fogColor.value.set(afternoon.fog).lerp(tint.set(smoke.fog), 0.34 + 0.4 * dull);
   light.rimColor.value.set(palette.bandage);
-  light.heroRim.value = 0.29;
+  light.heroRim.value = inside ? 0.29 : 0.52 + dull * 0.29;
   nodes.gradeHighlight.value.set(afternoon.sun);
-  nodes.gradeShadow.value.set(afternoon.sky).lerp(tint.set(palette.denim), 0.42);
+  nodes.gradeShadow.value.set(afternoon.sky).lerp(tint.set(palette.denim), 0.62);
   nodes.gradeSaturation.value = values.gradeSaturation * 1.11;
   nodes.gradeContrast.value = 1.17;
   nodes.haze.value.set(afternoon.fog);
-  nodes.hazeAmount.value = inside ? 0 : 0.032 + 0.062 * dull;
+  nodes.hazeAmount.value = inside ? 0 : 0.026 + 0.034 * dull;
 }

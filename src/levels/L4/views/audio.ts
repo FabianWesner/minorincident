@@ -60,7 +60,7 @@ export const levelFourAudio: LevelAudio = {
       return true;
     }
     if (event.type !== 'l4.battle' && event.type !== 'l4.doorBarred') return false;
-    if (event.type === 'l4.doorBarred') host.play('door.gate', {});
+    if (event.type === 'l4.doorBarred') host.play('door.gate', { lowpass: 1450, rate: 0.82 });
     // The cellar is a separate nav island, beyond the live plaza's
     // positional range. Its authored battle pulse must remain audible.
     for (let shot = 0; shot < 3; shot++)

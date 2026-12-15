@@ -66,6 +66,8 @@ export const animalVoice = (archetype?: string): string | undefined => {
 };
 /** Maps the real producer events and lab events through the same ordered cue path. */
 export class AudioEventMapper {
+  private rescueAt = -Infinity;
+  private static readonly rescueGapS = 2;
   // combat.hit arrives before the simulation assigns its flinch or fall.
   private readonly reactions = new Map<number, number>();
   private readonly throws = new Map<number, string>();
@@ -102,6 +104,7 @@ export class AudioEventMapper {
     this.reactions.clear();
     this.corgiWarnAt.clear();
     this.vehicleHitAt = -Infinity;
+    this.rescueAt = -Infinity;
   }
   /** Level change or teardown: the music policy starts over (a pending ambience duck still expires in `advance`). */
   reset(): void {
@@ -166,6 +169,11 @@ export class AudioEventMapper {
     const id = eventCues[event.type];
     if (!id) return; // a level event whose package audio is not installed (headless tests)
     if (levelMusic(this.host.level())?.ready && id.startsWith('stinger.') && !this.host.storyScore()) return;
+    if (event.type === 'civilian.saved' || event.type === 'escort.revived') {
+      // A group reaching shelter together should produce one acknowledgement.
+      if (t - this.rescueAt < AudioEventMapper.rescueGapS) return;
+      this.rescueAt = t;
+    }
     if (id !== 'ui.tick') this.host.play(id, { position }, source);
     for (const audio of levelAudios()) audio.afterCue?.(event, this.host);
   }

@@ -50,7 +50,9 @@ function fan(s: Sculpt, x: number, low: boolean) {
  * The near door folds at x 3.2 and both axles need clear wheel arches. */
 export function coachTrim(low: boolean) {
   const s = new Sculpt(low ? 6 : 9);
-  for (const x of [-1.435, -0.365]) fan(s, x, low);
+  // Leave the central fleet number clear between the two fan housings.
+  const fanOffsetM = 1.34;
+  for (const x of [-fanOffsetM, fanOffsetM]) fan(s, x, low);
   for (const x of [-3.5, 2.1]) {
     s.box(navy, [x, 2.978, 0], [0.536, 0.019, 0.545]);
     for (let i = -3; i <= 3; i++) s.box(silver, [x + i * 0.075, 2.998, 0], [0.044, 0.027, 0.508]);

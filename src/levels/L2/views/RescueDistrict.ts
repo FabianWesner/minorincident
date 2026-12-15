@@ -109,13 +109,13 @@ const pavingBounds = {
   side: [-55.62, -35.487, 8.744, 4.173],
 } as const;
 const marketCorner = { x: -51.16, z: -37.45 };
-const lampDepthM = 0.83;
+const lampDepthM = 1.32;
 const marketLights = marketFronts.map(({ x, z, east: facesEast }) =>
   footprint({
     type: 'point',
     color: 'light_window_warm',
-    intensity: 10,
-    range: 6.2,
+    intensity: 21,
+    range: 7.1,
     flicker: 'none',
     position: [x + (facesEast ? lampDepthM : 0), 2.98, z + (facesEast ? 0 : lampDepthM)],
     direction: [0, -1, 0],

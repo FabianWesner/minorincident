@@ -1,4 +1,4 @@
-import { wheelRuts, leafLitter } from './fieldMargins';
+import { wheelRuts, leafLitter, fallowFlowers } from './fieldMargins';
 import { Rng } from '../../../core/Rng';
 import { palette as p } from '../../../data/palette';
 
@@ -103,9 +103,9 @@ export function field(c: Brush, kind: Plot) {
   for (let i = 0; i < 630; i++) {
     const x = rng.next() * lengthCm,
       z = rng.next() * lengthCm,
-      r = 23 + 239 * rng.next() ** 2;
+      r = 34 + 346 * rng.next() ** 3;
     const turn = rng.next() * 0.43 - 0.18;
-    const colour = i % 3 ? light : soil;
+    const colour = i % 3 ? (i % 7 ? light : tip) : soil;
     for (const u of [x, x + (x < r ? lengthCm : -lengthCm)])
       for (const v of [z, z + (z < r ? lengthCm : -lengthCm)]) {
         if (u < -r || u > lengthCm + r || v < -r || v > lengthCm + r) continue;
@@ -121,24 +121,18 @@ export function field(c: Brush, kind: Plot) {
         c.restore();
       }
   }
-  if (kind === 'barley' || kind === 'orchard') {
-    const pitch = lengthCm / 9;
-    for (let y = 0; y < lengthCm; y += pitch)
-      wash(c, y, y + pitch, p.navy + '59', p.hairCopper + '7e', p.mustardLight + '56', p.brass + '09', p.navy + '59');
-  }
-  if (kind === 'barley' || kind === 'lawn') {
-    const spacing = kind === 'barley' ? 90 : 300;
-    for (let row = 0; row < lengthCm; row += spacing) {
-      wash(c, row, row + spacing, soil + '82', light + '60', light + '00', soil + '22');
-      if (kind === 'barley')
-        for (let x = 0; x < lengthCm; x += 18) {
-          const y = row + 20 + 11 * rng.next();
-          c.fillStyle = soil;
-          c.fillRect(x, y, 7, 6);
-          c.fillStyle = tip;
-          c.fillRect(x + 1, y - 7 * rng.next(), 4, 9);
-        }
-    }
+  // Broken stubble follows the drill, without washing the entire plot in stripes.
+  if (kind === 'barley') {
+    const rowPitchCm = 90, stalkPitchCm = 18;
+    for (let row = 0; row < lengthCm; row += rowPitchCm)
+      for (let x = 0; x < lengthCm; x += stalkPitchCm) {
+        const y = row + 37 + 16 * Math.sin((x * Math.PI * 4) / lengthCm) + 17 * rng.next();
+        if (rng.next() < 0.28) continue;
+        c.fillStyle = soil;
+        c.fillRect(x, y, 7, 6);
+        c.fillStyle = tip;
+        c.fillRect(x + 1, y - 7 * rng.next(), 4, 9);
+      }
   }
   for (let i = 0; i < 1150; i++) {
     const x = rng.next() * (lengthCm - 87),
@@ -159,6 +153,7 @@ export function field(c: Brush, kind: Plot) {
   }
   if (kind === 'orchard' || kind === 'lawn') leafLitter(c, rng);
   if (kind === 'salvage' || kind === 'cinders' || kind === 'barley') wheelRuts(c, rng, soil);
+  if (kind === 'barley' || kind === 'orchard') fallowFlowers(c, rng);
   chips(c, rng, lengthCm, 33000);
 }
 

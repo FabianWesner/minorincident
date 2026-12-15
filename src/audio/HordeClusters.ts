@@ -50,6 +50,11 @@ export class HordeClusters {
     const index = Math.floor(time / 2.2) % this.clusters.length;
     return this.clusters[index];
   }
+  /** Constant power for overlapping breaths. Directional attack
+   * warnings retain their full solo level. */
+  breathGain(): number {
+    return 1 / Math.sqrt(Math.max(1, this.nearby.length));
+  }
   gain(count = this.points.length): number {
     return 0.08 + Math.min(1, Math.log2(count + 1) / 8) * 0.42;
   }

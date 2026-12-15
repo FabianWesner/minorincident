@@ -3,7 +3,7 @@ import type { LevelViewHost } from '../../../render/levelView';
 import { paint } from '../../../render/district/signCanvas';
 import { DistrictDressing } from '../../../render/district/DistrictDressing';
 import { recesses, milepost } from './ironwork';
-import { guideLights, sectorGuides } from './guideLights';
+import { guideLights, sectorAt, sectorGuides } from './guideLights';
 import { l6 } from '../data';
 import { Mesh, PlaneGeometry } from 'three/webgpu';
 import { carriageCentres, marker, saloon, siding, sidingZ } from './siding';
@@ -57,10 +57,13 @@ export function stationLights() {
     emergency.push(pool(x, 11.3, 'light_siren_red', 5.68, 5.61));
     if (Math.abs(x) <= 12) emergency.push(pool(x, -2, 'light_siren_red', 3.62, 5.35));
   }
+  const circuits = ['light_neon_blue', 'light_siren_red', 'light_window_warm', 'light_fluorescent'] as const;
   for (let x = 36; x < 246; x += 12) {
     mains.push(pool(x, 13, 'light_fluorescent', 1.73, 6.8));
-    emergency.push(pool(x, 13.17, 'light_siren_red', 10.36, 5.44, 'damaged'));
-    emergency.push(pool(x + 5.53, 17.73, 'light_neon_blue', 4.18, 5.14));
+    const sector = sectorAt(x);
+    const side = sector % 2 ? 1 : -1;
+    emergency.push(pool(x, 15 + side * 1.83, circuits[sector], 9.8, 6.35, sector === 1 ? 'damaged' : 'none'));
+    emergency.push(pool(x + 5.53, 15 - side * 2.73, sector === 2 ? 'light_siren_red' : 'light_neon_blue', 4.18, 5.14));
   }
   // The retaining face blocks spill into the open space below the cut.
   for (const x of l6Camps) battery.push({ ...pool(x - 1, 18.5, 'light_window_warm', 4.28, 4.67), aimZ: -1.86, facadeZ: -1 });
@@ -84,7 +87,7 @@ export class Lakeshore extends DistrictDressing {
     this.diffusers = new Mesh(mains.geometry(), view.materials!.get('picketWhite', 1.65));
     this.object.add(this.diffusers, new Mesh(battery.geometry(), view.materials!.get('windowGlow', 1.35)));
     for (const [tone, strips] of sectorGuides()) {
-      this.object.add(new Mesh(strips.geometry(), view.materials!.get(tone, 0.38)));
+      this.object.add(new Mesh(strips.geometry(), view.materials!.get(tone, 0.92)));
     }
     for (const [i, gate] of l6.gates.entries()) {
       this.label('SECTOR  0' + (i + 2), gate - 1.546, 4.53, 15, 3.61, -Math.PI / 2, 'N', i === 1);
@@ -287,7 +290,7 @@ export class Lakeshore extends DistrictDressing {
     const power = state.mainPower;
     lighting.undergroundDarkness.value = power ? 0.32 : 1;
     if (power) lighting.undergroundFill.value.setRGB(0.25, 0.36, 0.44);
-    else lighting.undergroundFill.value.setRGB(0.079, 0.148, 0.204);
+    else lighting.undergroundFill.value.setRGB(0.102, 0.198, 0.276);
     if (!lighting.field.active) return;
     for (const light of this.lamps.battery) lighting.field.push(light);
     if (state.mainPower) for (const light of this.lamps.mains) lighting.field.push(light);

@@ -19,7 +19,7 @@ const lanternRangeM = 7.69;
 const fieldExtentM = 39;
 const moonHoldTicks = 6;
 const moonDriftM = 0.68;
-const followPolar = MathUtils.degToRad(53);
+const followPolar = MathUtils.degToRad(58);
 const moonAngle = MathUtils.degToRad(56);
 const moonBearing = MathUtils.degToRad(134);
 const sky = new Color(lightPalette.light_spark);
@@ -60,7 +60,7 @@ const pools: Record<L8BossId, number> = {
   lion: 2.24,
   monkey: 2.08,
   zebra: 1.61,
-  gorilla: 2.68,
+  gorilla: 3.32,
   elephant: 2.48,
 };
 
@@ -96,8 +96,8 @@ export class Sanctuary extends DistrictDressing implements LevelView {
       const entry = MathUtils.smoothstep(target.z, 59, 68) * (1 - MathUtils.smoothstep(Math.abs(target.x), 5, 14));
       target.x -= room * entry * 1.53;
       target.z -= room * entry * 0.9;
-      target.y += 0.72;
-      camera.position.setFromSphericalCoords(radius * (1 + 0.154 * room), followPolar, view.view.azimuth).add(target);
+      target.y += 0.14;
+      camera.position.setFromSphericalCoords(radius * (1 + 0.178 * room), followPolar, view.view.azimuth).add(target);
     };
     view.view.composeFollow = this.follow;
   }
@@ -179,6 +179,11 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     ]) {
       this.model(moat(low), x, z, yaw);
       for (const k of [-1, 1]) this.lamps.push(glow(x + 4.728 * k * Math.sin(yaw), z + 4.728 * k * Math.cos(yaw), true, 1.816, 5.982));
+    }
+    // Cool skylights break the long dark bands between timber rafters.
+    for (const x of [54, 64]) {
+      const shaft = glow(x, -32, false, 4.7, 9.5);
+      this.lamps.push(shaft);
     }
     this.model(house(low), 57, -45.6, 0);
     this.floor(
@@ -277,7 +282,7 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     rig.direction.value.setFromSphericalCoords(1, moonAngle, moonBearing);
     rig.color.value.set(lightPalette.light_moon).lerp(sky, 0.38);
     rig.sun.color.copy(rig.color.value);
-    rig.intensity.value = rig.sun.intensity = 0.69;
+    rig.intensity.value = rig.sun.intensity = 0.82;
     rig.heroRim.value = 0.59;
     rig.rimColor.value.set(palette.windowGlow);
     rig.skyAmbient.value.set(values.skyAmbient).lerp(sky, 0.11);
@@ -286,7 +291,7 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     nodes.gradeHighlight.value.set(palette.mustardLight).lerp(sky, 0.32);
     nodes.gradeContrast.value = 1.16;
     nodes.gradeSaturation.value = 1.107;
-    nodes.hazeAmount.value = 0.079;
+    nodes.hazeAmount.value = 0.048;
   }
 
   override dispose() {

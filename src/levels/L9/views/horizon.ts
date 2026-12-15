@@ -7,6 +7,7 @@ const circum = 4096;
 const height = 512;
 const east = circum / 4;
 const skyline = 472;
+const moonX = east + 124;
 function glow(c: Sky, x: number, y: number, r: number, ink: string) {
   const halo = c.createRadialGradient(x, y, 0, x, y, r);
   halo.addColorStop(0, ink);
@@ -70,6 +71,10 @@ function outskirts(c: Sky, rand: Rng) {
       const top = skyline - 14 - (1 - Math.abs(x - centre) / (span * 1.14)) * (18 + rand.next() * rise);
       c.fillStyle = i % 2 ? '#253451' : '#2e3b52';
       c.fillRect(x, top, w, skyline - top);
+      // The glass face nearest the rising disc catches its copper rim.
+      c.fillStyle = i % 3 ? '#965260' : '#f69a64';
+      c.fillRect(x < moonX ? x + w - 2 : x, top, 2, skyline - top);
+      c.fillStyle = '#28364b';
       c.fillRect(x + 3, top - 5, w * 0.38, 5);
       if (i % 9 === 0) {
         c.fillRect(x + 5, top - 25, 2, 25);
@@ -79,7 +84,7 @@ function outskirts(c: Sky, rand: Rng) {
       }
       for (let y = top + 5; y < skyline - 3; y += 6)
         for (let u = x + 3; u < x + w - 2; u += 5)
-          if (rand.next() < 0.18) {
+          if (rand.next() < 0.29) {
             c.fillStyle = rand.next() < 0.87 ? '#ffc278aa' : '#d6fbf7bd';
             c.fillRect(u, y, 2, 2);
           }
@@ -128,8 +133,8 @@ function moonrise(c: Sky) {
     [0, '#08132f00'],
     [0.16, '#111d42'],
     [0.46, '#14375b'],
-    [0.7, '#85466c'],
-    [0.84, '#ff9953'],
+    [0.7, '#913e59'],
+    [0.84, '#ffb459'],
     [1, '#97675d00'],
   ] as const)
     sky.addColorStop(stop, ink);
@@ -140,8 +145,8 @@ function moonrise(c: Sky) {
     c.fillRect(rand.next() * circum, 40 + rand.next() * 290, i % 5 ? 1 : 2, 1.3);
   }
   clouds(c, rand);
-  const x = east - 166,
-    y = 362,
+  const x = moonX,
+    y = 353,
     radius = 48;
   glow(c, x, y, radius * 5, '#ff873ee6');
   glow(c, x, y, radius * 2, '#ffd790df');

@@ -4,8 +4,8 @@ import { timeOfDay } from '../../../data/timeOfDay';
 import { lightPalette } from '../../../data/lights';
 import { palette } from '../../../data/palette';
 
-const sunPolar = MathUtils.degToRad(65);
-const sunBearing = MathUtils.degToRad(58);
+const sunPolar = MathUtils.degToRad(70);
+const sunBearing = MathUtils.degToRad(117);
 const tint = new Color();
 const easternCut = { warehouses: 114, raisedRoad: 155, assembly: 207 };
 const smoky = timeOfDay['smoky-afternoon'],
@@ -24,17 +24,18 @@ export function afternoon(lighting: Lighting, x: number, lensM: number) {
   lighting.hazeNear.value = Math.max(lighting.hazeNear.value, lensM * values.hazeStart);
   lighting.hazeFar.value = Math.max(lighting.hazeFar.value, lensM * values.hazeEnd);
   lighting.direction.value.setFromSphericalCoords(1, sunPolar, sunBearing);
-  lighting.color.value.set(lightPalette.light_sun_golden).lerp(tint.set(clear.sun), 0.27 + sky * 0.3);
+  lighting.color.value.set(lightPalette.light_sun_golden).lerp(tint.set(clear.sun), 0.49 + sky * 0.43);
+  lighting.sun.intensity = lighting.intensity.value = 1.18 + sky * 0.17;
   lighting.sun.color.copy(lighting.color.value);
-  lighting.hemisphere.intensity = values.hemisphereIntensity * 0.66;
+  lighting.hemisphere.intensity = values.hemisphereIntensity * 0.78;
   // Ash blends radial fog into the road below the viaduct. Keep it in shadow.
   lighting.fogColorA.value.set(smoky.sky).lerp(tint.set(palette.capNavy), sky);
   lighting.fogColor.value.set(smoky.fog).lerp(tint.set(palette.denim), sky);
   lighting.skyAmbient.value.set(values.skyAmbient).lerp(tint.set(lightPalette.light_moon), 0.88);
-  lighting.groundAmbient.value.set(values.groundAmbient).lerp(tint.set('#e39162'), 0.26 - 0.16 * sky);
+  lighting.groundAmbient.value.set(palette.capNavy).lerp(tint.set(palette.denim), sky * 0.48);
   lighting.rimColor.value.set('#ffbf75').lerp(tint.set('#ffe4b2'), sky);
-  lighting.heroRim.value = 0.53 - 0.09 * sky;
-  nodes.hazeAmount.value = values.hazeAmount * (0.32 - 0.19 * sky);
+  lighting.heroRim.value = 0.71 - 0.06 * sky;
+  nodes.hazeAmount.value = values.hazeAmount * (0.2 - 0.13 * sky);
   nodes.haze.value.set(values.haze).lerp(tint.set('#a9a9c7'), sky * 0.63);
   nodes.gradeHighlight.value.set(values.gradeHighlight).lerp(tint.set('#ffdcb3'), 0.45 + sky * 0.46);
   nodes.gradeShadow.value.set(values.gradeShadow).lerp(tint.set(palette.navy), 0.78);

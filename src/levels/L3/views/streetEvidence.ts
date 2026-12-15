@@ -132,9 +132,18 @@ function roadAtlas(c: Brush) {
     c.fillStyle = picketWhite + 'd7';
     for (let i = 0; i < 8; i++) c.fillRect(4, 4 + i * 32, 248, 14);
   });
+  // Paint wear once per tile. The decals already rotate and stretch independently.
+  const wear = document.createElement('canvas');
+  wear.width = wear.height = cellPx;
+  const mask = wear.getContext('2d')!;
+  const chipsPerCell = 3375;
+  const maxChipPx = 4;
+  mask.fillStyle = '#0006';
+  for (let i = 0; i < chipsPerCell; i++)
+    mask.fillRect(rand.next() * cellPx, rand.next() * cellPx, rand.next() * maxChipPx, rand.next() * maxChipPx);
   c.globalCompositeOperation = 'destination-out';
-  c.fillStyle = '#0006';
-  for (let i = 0; i < 40500; i++) c.fillRect(rand.next() * width, rand.next() * cellPx * 3, rand.next() * 4, rand.next() * 4);
+  c.fillStyle = c.createPattern(wear, 'repeat')!;
+  c.fillRect(0, 0, width, width);
 }
 
 export function evidence(host: LevelViewHost): LevelView {

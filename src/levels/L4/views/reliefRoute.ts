@@ -98,8 +98,8 @@ export function reliefPools(doorX: number, doorZ: number) {
       position: [x, lanternY, z],
       type: 'point',
       color: 'light_window_warm',
-      intensity: 5.2,
-      range: 3.8,
+      intensity: 10.4,
+      range: 5.2,
       direction: [0, -1, 0],
       flicker: 'none',
     });

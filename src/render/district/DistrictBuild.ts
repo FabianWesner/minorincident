@@ -574,6 +574,11 @@ async function addBakedLayout(parts: DistrictParts, deps: DistrictBuildDeps, d: 
   return { scenes, arts };
 }
 
+/** Static emergency vehicles have no live beacon controller. District power mustn't energise both lamps. */
+function placementLit(d: District, asset: string, group: string): boolean {
+  return d.decay.lights.includes(group) && !(asset.startsWith('veh.') && anchorsFor(asset).some(a => a.type === 'beacon'));
+}
+
 /** Instance references from the baked layout markers (exporter TRS records, else the GLB empties). */
 function markerReferences(deps: DistrictBuildDeps, d: District, base: Object3D | undefined) {
   const references = new Map<string, Object3D[]>();
@@ -585,7 +590,7 @@ function markerReferences(deps: DistrictBuildDeps, d: District, base: Object3D |
       o.userData.maxTier < deps.world.composition.tier
     )
       return;
-    const lit = d.decay.lights.includes(o.userData.lightGroup),
+    const lit = placementLit(d, o.userData.assetId, o.userData.lightGroup),
       key = `${o.userData.assetId}:${lit}:`;
     const reference = new Object3D();
     reference.userData.placementId = `${d.id}/${o.userData.name ?? o.name}`;
@@ -631,7 +636,7 @@ function applyFrontageEdits(deps: DistrictBuildDeps, d: District, references: Ma
               ref.rotation.set(0, p.yaw, 0);
             }
       } else if (p.id.startsWith(frontageEdits)) {
-        const key = `${p.assetId}:${d.decay.lights.includes(p.lightGroup)}:`,
+        const key = `${p.assetId}:${placementLit(d, p.assetId, p.lightGroup)}:`,
           ref = new Object3D();
         ref.position.fromArray(p.position);
         ref.rotation.y = p.yaw;
@@ -688,11 +693,13 @@ function placementReferences(
   references.clear();
   const offsets = viewConfigOf(deps.world).district.modelBaseOffsetsM;
   for (const p of d.decay.placements) {
-    const lit = d.decay.lights.includes(p.lightGroup),
+    const lit = placementLit(d, p.assetId, p.lightGroup),
       key = `${p.assetId}:${lit}:${p.decay ?? ''}`;
     const reference = new Object3D();
     reference.position.fromArray(p.position);
-    reference.position.y += offsets?.[p.assetId] ?? 0;
+    const offset = offsets?.[p.assetId];
+    if (typeof offset === 'number') reference.position.y += offset;
+    else if (offset && reference.position.y === 0) reference.position.y = offset.atGrade;
     reference.rotation.y = p.yaw;
     reference.scale.fromArray(p.scale);
     if (p.highOnly) reference.userData.highOnly = true;

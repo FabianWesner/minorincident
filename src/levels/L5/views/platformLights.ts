@@ -69,8 +69,8 @@ export function entrancePools(x: number, z: number, offset: number, front: numbe
     footprint({
       type: 'point',
       color: 'light_window_warm',
-      intensity: 7.3,
-      range: 5.2,
+      intensity: 8.3,
+      range: 5.5,
       flicker: 'none',
       shadow: 'none',
       position: [x + side * offset, lanternHeight, z + front - lanternOffset],

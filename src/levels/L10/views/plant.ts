@@ -78,3 +78,39 @@ export function relay() {
   s.rod(p.pantsCargo, [0, 1.323, 0], [0, 1.435, 0], 0.214);
   return s.geometry();
 }
+
+// The canopy is cut away at close range. Paint the actual service pad beneath it.
+export const motorPad = { width: 8.6, depth: 11.74, height: 0.181 };
+
+export function serviceBays(c: CanvasRenderingContext2D) {
+  const { width, depth } = motorPad;
+  c.scale(c.canvas.width / width, c.canvas.height / depth);
+  c.translate(width / 2, depth / 2);
+  c.fillStyle = p.navySeam;
+  c.fillRect(-width / 2, -depth / 2, width, depth);
+  const slab = 1.8;
+  for (let i = -2; i < 2; i++)
+    for (let j = -3; j < 3; j++) {
+      c.fillStyle = (i * j) % 3 ? p.denim : p.pantsLight;
+      c.fillRect(i * slab, j * slab, slab - 0.025, slab - 0.025);
+    }
+  for (const z of [-3.6, 0, 3.6]) {
+    for (const side of [-1, 1]) {
+      const track = z + side * 0.98;
+      c.fillStyle = p.asphalt + '94';
+      c.fillRect(-2.8, track - 0.22, 6.8, 0.44);
+      c.fillStyle = p.mustardLight;
+      c.fillRect(-3.2, z + side * 1.53, 6.5, 0.09);
+      c.fillRect(3.26, z + side * 1.53 - (side > 0 ? 0.5 : 0), 0.09, 0.59);
+      c.fillStyle = p.navy;
+      for (let n = 0; n < 20; n++) c.fillRect(0.27 * n - 2.67, track - 0.18, 0.08, 0.36);
+    }
+    c.fillStyle = p.uiDark;
+    c.fillRect(-1.6, z - 0.31, 3.6, 0.62);
+    c.fillStyle = p.silver;
+    for (let i = 0; i < 24; i++) c.fillRect(i * 0.15 - 1.6, z - 0.29, 0.06, 0.58);
+  }
+  c.fillStyle = p.schoolBusYellow;
+  c.transform(1, -0.55, 0, 1, 3.83, 0);
+  for (let z = -6; z < 6; z += 0.54) c.fillRect(0, z, 0.43, 0.24);
+}

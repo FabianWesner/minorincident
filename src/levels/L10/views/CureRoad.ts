@@ -1,3 +1,4 @@
+import type { Placement } from '../../../content/districts/types';
 import { float } from 'three/tsl';
 import { RepeatWrapping } from 'three/webgpu';
 import { groundDepth } from '../../../render/GroundLayers';
@@ -10,7 +11,7 @@ import { cure } from '../district';
 import { blendMargin, fieldRepeatM } from './fieldMargins';
 import { asphalt, field, verge, serviceApron, type Plot } from './fields';
 import { roadPrint, sections, serviceYards } from './roadPrint';
-import { airlock, pipeRack } from './plant';
+import { airlock, motorPad, pipeRack, serviceBays } from './plant';
 import { boards, sheaves } from './harvest';
 import { bay, boardingLane, shelterCamera } from './busBay';
 import { lab, marshalling, plantWidthM } from './labFloor';
@@ -60,18 +61,7 @@ export class CureRoad extends DistrictDressing {
     }
     const roads = sections(district.layout);
     const yards = serviceYards(district.decay.placements);
-    for (const {
-      assetId,
-      position: [x, , z],
-      decay,
-      yaw,
-    } of district.decay.placements) {
-      const house = assetId === 'bld.farm-house-ruin';
-      if (!house && assetId !== 'bld.farm-barn-ruin') continue;
-      this.model(boards(house, decay === 'burned'), x, z, yaw, 'whole');
-      const sillM = house ? 3.9 : 4.4;
-      this.lamp(x + sillM * Math.sin(yaw), z + sillM * Math.cos(yaw), true, 4.2, 8.5);
-    }
+    this.roadside(district.decay.placements);
     const paths = [...roads, ...yards];
     for (let x = west; x < cure.regions[6].envelope[0][0]; x += cure.chunkSize) this.model(sheaves(paths, x, low), 0, 0, 0, 'whole');
     const surfaces = [
@@ -112,6 +102,31 @@ export class CureRoad extends DistrictDressing {
     for (const side of [-1, 1]) {
       this.lamp(x + side * 13.9, z - 2.8, true, 2.42, 8.8);
       this.lamp(x + side * 2.7, z + 13.9, false, 2.61, 8.6);
+    }
+  }
+  private roadside(placements: readonly Placement[]) {
+    const pad = paint(384, 512, serviceBays);
+    for (const {
+      assetId,
+      position: [x, , z],
+      decay,
+      yaw,
+    } of placements) {
+      if (assetId === 'bld.cure-motor-shelter') {
+        this.floor('motor-pad', pad, x, z, motorPad.width, motorPad.depth, motorPad.height, yaw);
+        const canopyLipM = 3.4;
+        this.lamp(x + canopyLipM * Math.cos(yaw), z - canopyLipM * Math.sin(yaw), false, 4, 7);
+      }
+      if (assetId === 'kit.guard-tower') this.lamp(x, z, false, 4.8, 9);
+      if (decay && (assetId === 'veh.military-truck' || assetId === 'veh.tank' || assetId === 'veh.evac-bus')) {
+        const bonnetM = 2.2;
+        this.lamp(x + bonnetM * Math.cos(yaw), z - bonnetM * Math.sin(yaw), true, 6.5, 7);
+      }
+      const house = assetId === 'bld.farm-house-ruin';
+      if (!house && assetId !== 'bld.farm-barn-ruin') continue;
+      this.model(boards(house, decay === 'burned'), x, z, yaw, 'whole');
+      const sillM = house ? 3.9 : 4.4;
+      this.lamp(x + sillM * Math.sin(yaw), z + sillM * Math.cos(yaw), true, 4.2, 8.5);
     }
   }
   private lamp(x: number, z: number, warm: boolean, power: number, range: number) {

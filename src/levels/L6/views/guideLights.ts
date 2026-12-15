@@ -66,15 +66,38 @@ function escalator(battery: Sculpt) {
   }
 }
 
+// Battery tubes follow the inside of a cast collar. Break the arc around
+// the two overhead cable trays and keep the flat passages clear.
+const collarOffsetM = 1.973;
+const collarSegments = 16;
+function collarLights(s: Sculpt, x: number, paired: boolean) {
+  const point = (i: number): [number, number, number] => {
+    const theta = Math.PI * i / collarSegments;
+    return [x, 3.207 + 1.425 * Math.sin(theta), centreZ + 3.404 * Math.cos(theta)];
+  };
+  for (let i = 1; i < collarSegments - 1; i++) {
+    const span = Math.min(i, collarSegments - 1 - i);
+    if (span === 4 || span === 5 || (!paired && span > 5)) continue;
+    s.rod(picketWhite, point(i), point(i + 1), 0.045);
+  }
+}
+
+export function sectorAt(x: number) {
+  return l6.gates.filter(g => x > g).length;
+}
+
 // Mount paired chevrons on the wall cable runs, halfway between the
 // service openings. Their colour changes after each blast door.
 export function sectorGuides() {
-  const tones = ['backpackTeal', 'survivorRed', 'windowGlow', 'backpackTeal'] as const;
+  const tones = ['backpackTeal', 'survivorRed', 'windowGlow', 'picketWhite'] as const;
   const strips = new Map<(typeof tones)[number], Sculpt>();
   for (let x = 36; x < 246; x += 12) {
-    const tone = tones[l6.gates.filter(g => x > g).length];
+    const tone = tones[sectorAt(x)];
     const s = strips.get(tone) ?? new Sculpt(6);
     strips.set(tone, s);
+    const approach = l6.gates.some(gate => gate === x + 6) || x === 240;
+    collarLights(s, x - collarOffsetM, approach);
+    if (approach) collarLights(s, x + collarOffsetM, true);
     for (const k of sides) {
       const z = centreZ + k * 3.424;
       for (const offset of [-0.62, 0]) {

@@ -1876,9 +1876,13 @@ test('corpse pages: bodies persist past the old cap, bounds stay conservative, c
         );
       }
     }
+    // A prewarmed record may already belong to a different actor by the next frame.
+    const reused = records.get(1)!;
     records.delete(1);
-    pool.begin(id => records.get(id));
+    Object.assign(reused, { id: 999, corpse: false });
+    pool.begin(id => id === reused.id ? reused : records.get(id));
     expect(pool.snapshot().instances).toBe(259);
+    expect(pool.drawn().some(body => body.id === reused.id)).toBe(false);
     const warmedPages = [...pool.children];
     for (let restore = 0; restore < 3; restore++) {
       for (const [id, e] of records) records.set(id, { ...e });

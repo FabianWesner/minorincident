@@ -6,7 +6,7 @@ import { crowdVertexLayout } from './characters/CrowdAppearance';
 import type { CrowdAccessories } from './characters/CrowdAccessories';
 import { ashPosition, corpseLayout } from './characters/CorpseLayout';
 import { crowdModelKey, registerCrowdModel } from './crowdModels';
-import { crowdLod, crowdStandingLodHeight, portraitPixels, residentLodPixels } from './lodPolicy';
+import { animalPixels, crowdLod, crowdStandingLodHeight, portraitPixels, residentLodPixels } from './lodPolicy';
 import { contactShadowMaterial } from './ContactShadows';
 import { qualityBudgets, type QualityTier } from '../core/Quality';
 import { BufferGeometry, PlaneGeometry, InstancedMesh, Mesh, MeshLambertNodeMaterial, MeshBasicNodeMaterial } from 'three/webgpu';
@@ -442,7 +442,7 @@ export class CrowdView extends CrowdState {
       if ((this.low || dense) && crowdLod(pixels, this.footBands.get(e.id), portrait ? residentLodPixels : undefined) === 'lod1') this.nearBodies.push({ id: e.id, distance });
       if (this.low && !portrait && !infectedTraits(e.archetype)?.alpha) continue;
       if (distance > (this.previousHeroes.has(e.id) ? 13 : 12)) continue;
-      const band = portrait ? portraitPixels : { enter: 196, leave: 164 };
+      const band = this.pairedAnimalModels.has(key) ? animalPixels : standing ? portraitPixels : { enter: 196, leave: 164 };
       const hero = !view || pixels > (this.heroBands.get(e.id) ? band.leave : band.enter);
       this.heroBands.set(e.id, hero);
       if (!hero) continue;

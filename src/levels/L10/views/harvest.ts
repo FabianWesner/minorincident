@@ -50,7 +50,7 @@ export function sheaves(paths: Section[], west: number, low: boolean) {
     )
       continue;
     const dry = x < cure.regions[1].envelope[0][0] || x > cure.regions[4].envelope[0][0] || rng.next() < 0.25;
-    const longGrass = !dry && rng.next() < 0.38;
+    const longGrass = dry ? i % 6 === 0 : rng.next() < 0.38;
     const spread = longGrass ? 1.87 : 0.95;
     for (let k = 0; k < (longGrass ? 7 : 3); k++) {
       const px = x + (rng.next() - 0.5) * spread,
@@ -60,7 +60,7 @@ export function sheaves(paths: Section[], west: number, low: boolean) {
       if (longGrass && k % 2 === 0) {
         const head = height * 0.8;
         s.profile(
-          palette.apronSage,
+          dry ? palette.khaki : palette.apronSage,
           [px, 0, pz],
           [
             [0, 0.023, 0.023],
@@ -71,7 +71,7 @@ export function sheaves(paths: Section[], west: number, low: boolean) {
           false,
         );
         s.profile(
-          k ? palette.brass : palette.bone,
+          k ? palette.mustardLight : palette.bone,
           [px, head, pz],
           [
             [-0.085, 0, 0],

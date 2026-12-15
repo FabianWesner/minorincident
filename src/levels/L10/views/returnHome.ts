@@ -93,8 +93,13 @@ export function performanceAt(root: Group, id: string) {
       fold = ease(0.13, 0.774, since) * ease(1.86, 1.103, since);
       push = pulse(1.09, 1.286, 1.737, since);
       pose = sick ? turned['infected-idle'](idle) : resident(id, clip, idle);
-      if (!sick && since > 1.75 && offset > 0.46)
-        blend(pose, routines['npc-wave'](Math.min(1, (since - 1.75) * 0.6)), ease(1.75, 2.14, since));
+      // Look for neighbours as the wave passes. Stagger the replies and
+      // return to breathing once the hand comes down.
+      const reply = (since - 1.8 - offset * 0.42) / 1.76;
+      if (!sick && reply > 0 && reply < 1) {
+        const reaction = offset > 0.46 ? 'npc-wave' : 'npc-glance';
+        blend(pose, routines[reaction](reply), ease(0, 0.16, reply) * ease(1, 0.82, reply));
+      }
       if (sick) {
         pose.torso[0] += 0.33 * (offset - 0.5);
         pose.armR[2] -= 0.905 * offset;

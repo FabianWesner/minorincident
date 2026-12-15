@@ -20,10 +20,10 @@ export function playEngineLayers(
   event: VehicleSound,
   host: AudioEventHost,
   { source, position }: VehicleAudioContext,
-  engine: { rate: number; lowpass: number },
+  engine: { rate: number; lowpass: number; cabinGain?: number },
 ) {
   const rpm = Math.max(0, Math.min(1, event.rpm / 7000));
-  const cab = event.inCar ? { lowpass: 700, gain: 0.55 } : { gain: 1, lowpass: 20000 };
+  const cab = event.inCar ? { lowpass: 700, gain: engine.cabinGain ?? 0.55 } : { gain: 1, lowpass: 20000 };
   const admission = event.inCar ? { priority: cabinPriority } : { leaveSlots: trafficHeadroom };
   const lowpass = Math.min(cab.lowpass, engine.lowpass);
   host.loop(

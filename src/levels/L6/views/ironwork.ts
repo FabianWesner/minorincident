@@ -27,7 +27,9 @@ export function recesses(x: number, passages: ReadonlyArray<number>, low: boolea
     for (const height of [1.32, 1.55, 2.622]) {
       s.rod(height === 1.55 ? rust : ink, [min, height, k * 3.584], [max, height, k * 3.584], 0.088);
     }
-    for (const local of [-3.47, 0, 3.47]) {
+    // Pump bays carry a single controller. Feeder bays have two flanking cabinets.
+    const feeder = (x / modulePitch + k) % 3 === 0;
+    for (const local of feeder ? [-3.08, 3.08] : [0]) {
       s.box(ink, [local, 2.006, k * 3.616], [0.819, 1.009, 0.12], 0.049);
       s.box(zinc, [local, 2.177, k * 3.543], [0.658, 0.768, 0.109], 0.039);
       if (!low) for (let j = 0; j < 4; j++) s.box(panel, [local, 2.105 + j * 0.079, k * 3.483], [0.43, 0.047, 0.05]);

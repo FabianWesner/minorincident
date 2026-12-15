@@ -30,9 +30,9 @@ export const levelThreePresentation: LevelPresentation = {
       soloPreRender: true,
     },
     district: {
-      // The glass is placed at grade on the two raised shopping pavements.
+      // Shop glass starts at grade. Road debris already has its surface height.
       modelBaseOffsetsM: {
-        'decay.broken-glass': 0.13,
+        'decay.broken-glass': { atGrade: 0.13 },
         'decay.looted-store': 0.13,
         'decal.blood-trail': 0.074,
         'wpn.police-baton': 0.13,

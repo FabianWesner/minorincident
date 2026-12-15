@@ -43,10 +43,10 @@ export class RuinedCity extends DistrictDressing {
   private readonly lamps = [
     lantern(northgate.x + 0.9, northgate.z, 5.58, 3.9),
     lantern(250.4, 15.9, 5.13, 3.9),
-    lantern(-73.6, 45.46, 2.7),
+    lantern(-73.6, 45.46, 2.7, 0, 'light_neon_green'),
     lantern(-70.5, 48.5, 3.8, 0, 'light_spark'),
     lantern(88.5, 33.25, 4.1, 0, 'light_spark'),
-    lantern(platform.x, platform.z, 3.1),
+    lantern(platform.x, platform.z, 3.1, 0, 'light_fluorescent'),
   ];
   private readonly beams: ReturnType<typeof lookout>['illuminate'][] = [];
   constructor(private view: LevelViewHost) {
@@ -99,7 +99,7 @@ export class RuinedCity extends DistrictDressing {
 
     for (const x of rampWatches) {
       const ground = height(x, 15);
-      this.lamps.push(lantern(x, 13.15, ground + 4, ground, 'light_spark'));
+      this.lamps.push(lantern(x, 13.15, ground + 3, ground, 'light_neon_blue'));
     }
     for (const x of shoreLights) this.lamps.push(lantern(x, 45.25, 4, 0, 'light_spark'));
     for (const x of approachLights) this.tower(x, height(x, 8), 1.6, low);

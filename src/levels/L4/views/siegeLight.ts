@@ -18,11 +18,11 @@ interface SiegePhase {
 
 // Sun down the avenue, clear of the western roofline. Set before the
 // shadow camera and practical field update so both see the same sky.
-const sunPolar = 0.95;
-const sunAzimuth = 1.13;
+const sunPolar = 1.16;
+const sunAzimuth = 0.68;
 const afternoonPower = 1.36;
-const smokePower = 0.66;
-const retreatPower = 0.48;
+const smokePower = 0.86;
+const retreatPower = 0.74;
 
 export function siegeRig(light: Lighting, phase: SiegePhase, tick: number, alarm?: number, retreat?: number, indoors = false) {
   phase.ash = alarm ? smoothstep(tick - alarm, 0, alarmTicks) : 0;
@@ -45,11 +45,11 @@ export function siegeLight(light: Lighting, lensM: number, { ash, fire }: SiegeP
   light.hazeFar.value = Math.max(light.hazeFar.value, lensM * values.hazeEnd);
   light.fogColorA.value.set(daylight.sky).lerp(tint.set(smoke.sky), ash * 0.68);
   light.fogColor.value.set(daylight.fog).lerp(tint.set(smoke.fog), ash);
-  light.skyAmbient.value.set(values.skyAmbient).lerp(tint.set(palette.denim), 0.06 + 0.47 * ash);
-  light.groundAmbient.value.set(values.groundAmbient).lerp(tint.set(palette.woodWarm), 0.35 + 0.4 * ash);
+  light.skyAmbient.value.set(values.skyAmbient).lerp(tint.set(palette.denim), 0.08 + 0.31 * ash - 0.16 * fire);
+  light.groundAmbient.value.set(values.groundAmbient).lerp(tint.set(palette.woodWarm), 0.24 + 0.22 * ash);
   light.rimColor.value.set(palette.bandage).lerp(tint.set(palette.windowGlow), 0.31 + 0.69 * ash);
-  light.heroRim.value = 0.19 + ash * 0.16;
-  nodes.hazeAmount.value = values.hazeAmount * lerp(0.26, 0.45, ash);
+  light.heroRim.value = 0.32 + ash * 0.28 + fire * 0.17;
+  nodes.hazeAmount.value = values.hazeAmount * lerp(0.23, 0.28, ash);
   nodes.haze.value.set(values.haze).lerp(tint.set(palette.khakiLight), ash * 0.57);
   nodes.gradeHighlight.value.set(values.gradeHighlight).lerp(tint.set(palette.windowGlow), 0.16 + 0.08 * ash + 0.05 * fire);
   nodes.gradeShadow.value.set(values.gradeShadow).lerp(tint.set(palette.denim), 0.315 + ash * 0.197);

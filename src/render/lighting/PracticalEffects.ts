@@ -21,6 +21,7 @@ import {
 } from 'three/webgpu';
 import {
   attribute,
+  cameraWorldMatrix,
   cameraFar,
   cameraNear,
   cos,
@@ -36,6 +37,7 @@ import {
   uniform,
   uv,
   vec3,
+  vec4,
 } from 'three/tsl';
 import { Rng } from '../../core/Rng';
 import type { PlacedLight } from '../../data/placedLights';
@@ -261,15 +263,20 @@ export class BeamMotes extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
   constructor() {
     const rng = new Rng(77, 'beam-motes'),
       positions: number[] = [],
+      offsets: number[] = [],
       seeds: number[] = [];
     for (let i = 0; i < BeamMotes.count; i++) {
       const size = 0.012 + rng.next() * 0.016,
         seed = [rng.next(), rng.next() * 2 - 1, rng.next(), rng.next() * 6.283];
-      positions.push(-size, 0, 0, size, 0, 0, 0, size * 1.6, 0);
+      // An equilateral triangle encloses the radial falloff at all angles.
+      const halfWidth = Math.sqrt(3) * size;
+      positions.push(-halfWidth, -size, 0, halfWidth, -size, 0, 0, 2 * size, 0);
+      offsets.push(-Math.sqrt(3), -1, Math.sqrt(3), -1, 0, 2);
       for (let v = 0; v < 3; v++) seeds.push(...seed);
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new Float32BufferAttribute(offsets, 2));
     geometry.setAttribute('_mote', new Float32BufferAttribute(seeds, 4));
     const material = new MeshBasicNodeMaterial({
       transparent: true,
@@ -294,12 +301,13 @@ export class BeamMotes extends Mesh<BufferGeometry, MeshBasicNodeMaterial> {
       .add(this.forward.mul(along.mul(this.reach)))
       .add(this.side.mul(lateral.mul(this.spread)))
       .add(vec3(0, height, 0))
-      .add(positionGeometry)
+      .add(cameraWorldMatrix.mul(vec4(positionGeometry, 0)).xyz)
       .add(wobble);
     // Near the lamps the beam is brightest; fade in over the first metre and out towards its end.
     const fade = along.smoothstep(0, 0.08).mul(along.oneMinus().pow(1.6));
     material.colorNode = vec3(1, 0.93, 0.78).mul(2.4);
-    material.opacityNode = fade.mul(this.strength).mul(
+    const dust = uv().length().smoothstep(0, 1).oneMinus();
+    material.opacityNode = fade.mul(dust).mul(this.strength).mul(
       sin(t.mul(9).add(seed.w.mul(7)))
         .mul(0.25)
         .add(0.75),

@@ -6,7 +6,7 @@ Triangle counts come from the indices in the shipped glTF files. These include t
 |---|---:|---:|---:|---:|
 | [skin.amb.elephant](../../../assets/skin.amb.elephant/build.py) | 6,748 | 978 | 296 | 110.8 KiB |
 | [skin.amb.flamingo](../../../assets/skin.amb.flamingo/build.py) | 4,016 | 372 | 176 | 70.5 KiB |
-| [skin.amb.gorilla](../../../assets/skin.amb.gorilla/build.py) | 5,864 | 680 | 258 | 96.9 KiB |
+| [skin.amb.gorilla](../../../assets/skin.amb.gorilla/build.py) | 5,354 | 620 | 234 | 91.8 KiB |
 | [skin.amb.lion](../../../assets/skin.amb.lion/build.py) | 6,270 | 726 | 274 | 101.0 KiB |
 | [skin.amb.lioness](../../../assets/skin.amb.lioness/build.py) | 5,238 | 606 | 230 | 87.1 KiB |
 | [skin.amb.monkey](../../../assets/skin.amb.monkey/build.py) | 6,582 | 954 | 288 | 108.6 KiB |
@@ -57,7 +57,7 @@ Triangle counts come from the indices in the shipped glTF files. These include t
 | [skin.inf.elephant](../../../assets/skin.inf.elephant/build.py) | 7,430 | 688 | 326 | 132.4 KiB |
 | [skin.inf.firefighter](../../../assets/skin.inf.firefighter/build.py) | 6,508 | 564 | 286 | 121.9 KiB |
 | [skin.inf.flamingo](../../../assets/skin.inf.flamingo/build.py) | 4,218 | 196 | 184 | 87.7 KiB |
-| [skin.inf.gorilla](../../../assets/skin.inf.gorilla/build.py) | 7,086 | 640 | 310 | 127.5 KiB |
+| [skin.inf.gorilla](../../../assets/skin.inf.gorilla/build.py) | 7,622 | 702 | 334 | 136.2 KiB |
 | [skin.inf.hazmat](../../../assets/skin.inf.hazmat/build.py) | 6,224 | 536 | 272 | 116.6 KiB |
 | [skin.inf.jogger](../../../assets/skin.inf.jogger/build.py) | 5,964 | 504 | 262 | 117.0 KiB |
 | [skin.inf.lion](../../../assets/skin.inf.lion/build.py) | 6,884 | 598 | 302 | 122.8 KiB |

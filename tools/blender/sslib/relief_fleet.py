@@ -97,7 +97,7 @@ def tracks(s, side, paint):
 def crawler(s):
     """Chunky tracked parade float. The source rig turns as a single actor."""
     lamp_points(s,(3.3,0,1.3),(-3.42,0,.85))
-    paint=BLACK if s.decay else OLIVE
+    paint='pantsCargo' if s.decay else OLIVE
     trim=STEEL if s.decay else HONEY
     coachwork(s,'hull',[(.408,-3.228,2.728,1.007),(.896,-3.679,3.725,1.214),
                         (1.199,-3.711,3.706,1.493),(1.769,-3.32,2.347,1.488)],paint)

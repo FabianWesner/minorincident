@@ -7,16 +7,17 @@ from outbreak import limb,INK,PLUM,IVORY
 
 def primate(f, small, sick):
     q=.55 if small else 1
-    fur=('814644' if sick else 'af6437') if small else ('3d3346' if sick else '474458')
+    fur=('814644' if sick else 'af6437') if small else ('342a40' if sick else '48415a')
     crest=('612f36' if sick else '753d29') if small else '292537'
-    skin=('d9966b' if sick else 'f5b36c') if small else ('706070' if sick else '817777')
+    skin=('d9966b' if sick else 'f5b36c') if small else ('a88478' if sick else '988985')
     gold='ffca88' if small else 'bca08a'
     f.section_limit=[14,9,7][f.lod]
-    f.oval_limit=[10,7,5][f.lod]
+    f.oval_limit=[10 if sick or small else 9,7,5][f.lod]
     def loc(x,y,z=0):
         return Vector((x*q,y*q,z*q))
     def oval(joint,col,xyz,r,rot=(0,0,0),sides=11,role=0):
         f.oval(joint,col,loc(*xyz),loc(*r),role,sides,rot)
+    back_start=len(f.owner)
     oval('hip',fur,(-.454,.806),(.421,.368,.439),sides=14)
     oval('torso',fur,(-.174,1.128),(.562,.515,.543),(0,0,.409),14)
     oval('torso',skin,(.093,.992),(.311,.369,.393),(0,0,.431),14)
@@ -25,19 +26,36 @@ def primate(f, small, sick):
         # The unused pack pivot is already on the spine. The tail curls
         # through it with a thick, tapered tip and independent sway.
         curl(f,q,fur,skin)
-    # From the high camera the nape, rather than the chest, signals the infection.
-    mantle='922e40' if sick else ('aa4c28' if small else '68657b')
-    oval('torso',mantle,(-.409,1.458),(.376,.223,.434),(0,0,.316),14)
-    for j in [-1,0,1]:
-        ridge=('ed6044' if j==0 else 'be4142') if sick else mantle
-        oval('torso',ridge,(-.415+.077*j*j,1.603-.042*j*j,.183*j),
-             (.226,.103,.116),(.25*j,.407*j,.44),12)
+        mantle='922e40' if sick else 'aa4c28'
+        oval('torso',mantle,(-.409,1.458),(.376,.223,.434),(0,0,.316),14)
+        for j in [-1,0,1]:
+            ridge=('ed6044' if j==0 else 'be4142') if sick else mantle
+            oval('torso',ridge,(-.415+.077*j*j,1.603-.042*j*j,.183*j),
+                 (.226,.103,.116),(.25*j,.407*j,.44),12)
+    else:
+        # Paint a silver saddle into the back, following the slope of the
+        # rib cage. The upper coat breaks into pointed tufts at the sides.
+        for i in range(back_start,len(f.owner)):
+            x,y,z=f.verts[i]
+            if x<-.18 and y>.87+abs(z)*.44:
+                shade='b1a699' if y>1.43 else '7b7284' if y>1.21 else '4e445b'
+                f.colors[3*i:3*i+3]=linear(shade)
+        for k in (-1,1):
+            for j in range(3):
+                x=-.66+.107*j
+                f.loft('torso',['645975','918797','b7a795'][j],(x,1.26+.098*j,k*.377),[
+                    (-.293,0,0,-.074,.039*k),(-.046,.101,.101),(.071,.088,.085),(.172,0,0)],
+                    sides=7,rotation=(.29*k,0,.27))
+        for j in range(-2,3):
+            ridge='81263b' if sick and j in (-1,1) else '988d90'
+            oval('torso',ridge,(-.438,1.49-.021*j*j,.147*j),
+                 (.336,.157,.102),(.11*j,.108*j,.6),12)
     for k,s in [(-1,'L'),(1,'R')]:
         shoulder,elbow,hand='arm'+s,'foreArm'+s,'hand'+s
         a,b,c=f.p[shoulder],f.p[elbow],f.p[hand]
         oval(shoulder,fur,(.012,1.201,.457*k),(.387,.381,.349),sides=13)
         limb(f,shoulder,fur,a,b,[(-.33,.68),(.019,1.104),(.511,1.058),(.956,.767),(1.19,.562)],.31*q)
-        limb(f,elbow,fur,b,c,[(-.256,0),(-.086,.81),(.31,1.017),(.67,.931),(.91,.721),(1.082,.566)],.28*q)
+        limb(f,elbow,fur if small else crest,b,c,[(-.256,0),(-.086,.81),(.31,1.017),(.67,.931),(.91,.721),(1.082,.566)],.28*q)
         for t in range(3):
             off=loc(-.144+.109*t,.083-.047*t,k*.253)
             origin=a+off
@@ -64,6 +82,7 @@ def primate(f, small, sick):
             oval(shoulder,PLUM,(.129,1.407,k*.648),(.212,.108,.192),(-k*.41,.22,.331))
             for j in [-1,0,1]:
                 oval(shoulder,'ba3e3a',(.122+.079*j,1.457-j*.047,k*.647),(.048,.107,.099),(-.337*k,0,.511))
+    face_start=len(f.owner)
     # Head projects out of the rib cage. The upper and lower teeth sit on
     # either side of the open jaw, above the folded-in thumb silhouette.
     oval('head',crest,(.333,1.344),(.441,.406,.481),sides=15)
@@ -71,13 +90,20 @@ def primate(f, small, sick):
     for j in [-1,0,1]:
         oval('head',fur,(.389-.031*j,1.721,.133*j),(.203,.124,.103),(.11*j,.26*j,-.569))
     for k in (-1,1):
+        if not small:
+            # Crest and swept cheek whiskers frame the eyes in three-quarter view.
+            oval('head','6a5770',(.555,1.685,k*.202),(.235,.105,.108),(-k*.33,k*.51,-.47))
+            for j in range(2):
+                f.loft('head','544258' if j else '776376',(.625-.125*j,1.395,.348*k),[
+                    (-.318,0,0,-.109,.115*k),(-.023,.131,.086),(.137,.101,.071),(.228,0,0)],
+                    sides=7)
         radius=.206 if small else .129
         oval('head',fur,(.377,1.343,k*.437),(radius*.72,radius*1.14,radius),sides=13)
         oval('head',skin,(.444,1.343,k*(.46+.039*small)),(radius*.568,radius*.861,radius*.733),sides=11)
         oval('head',skin,(.679,1.406,k*.143),(.231,.223,.223),sides=13)
         tilt=(k*-.39 if sick else .052*k,-.541*k,0)
         oval('head',INK,(.859,1.403,k*.167),(.077,.109 if small else .088,.097),tilt,11)
-        oval('head','ff4a26' if sick else '251831',(.891,1.404,k*.19),(.063,.072,.077),tilt,11,2 if sick else 0)
+        oval('head','ff4a26' if sick else '251831',(.891,1.404,k*.19),(.063,.072,.077) if small else (.079,.089,.092),tilt,11,2 if sick else 0)
         oval('head','ffcb64' if sick else 'ffffec',(.943,1.428,k*.211),(.024,.028,.026),sides=8)
         oval('head',crest,(.819,1.513 if sick else 1.558,k*.159),(.094,.053 if small else .068,.192),(-.389*k if sick else .238*k,-.512*k,-.063),12)
     oval('head',skin,(.781,1.143),(.259,.266,.302),sides=14)
@@ -96,6 +122,15 @@ def primate(f, small, sick):
             oval('head',IVORY,(1.068,1.178,j*.051),(.031,.034,.033),sides=8)
     else:
         oval('head',skin,(.921,1.117),(.159,.06,.215),sides=13)
+
+    if not small:
+        # Raise the gaze towards the high camera around the base of the
+        # skull, including the teeth and ears, without moving the neck joint.
+        from mathutils import Matrix
+        pivot=Vector((.35,1.39,0))
+        lift=Matrix.Rotation(.31,3,'Z')
+        for i in range(face_start,len(f.owner)):
+            f.verts[i]=tuple(pivot+lift@(Vector(f.verts[i])-pivot))
 
 
 def curl(f,q,base,tip):

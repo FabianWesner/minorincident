@@ -36,6 +36,7 @@ const cues: readonly CueSpec[] = [
 
 /** Story floors per beat: the walk is ambient, the hunter, the chase and the finale play dramatic rock. */
 const beats: Readonly<Record<string, number>> = { walk: 0, hunter: 0.5, chase: 0.5, finale: 0.5, released: 0 };
+const dawnFadeTicks = 8 * 60;
 const released = (mission: MissionState): boolean => !!mission.states['cure-released'];
 
 /** The cure recording (the research line): the radio ducks under it for its length. */
@@ -60,6 +61,13 @@ class CureAudioLayer implements LevelAudioLayer {
   }
   ambient(player: import('../../../sim/world/types').EntitySnapshot): void {
     const world = this.host.world, front = world.systems.missions?.state.cureFront;
+    // The district uses the residential tier. Its sprinkler and lawnmower
+    // have no source here, and the first birds belong to the return journey.
+    this.host.muteAmbientOneShots();
+    if (front && front.elapsed > 0) {
+      const morning = Math.min(1, front.elapsed / dawnFadeTicks);
+      this.host.loop('dawn:birds', 'bed.birds', { gain: morning * 0.76 });
+    } else this.host.stopLoop('dawn:birds');
     const x = player.transform.x;
     if (!front && x >= 2960 && x <= 3565 && (x < 3340 || x > 3425) && world.tick - this.sirenAt >= 2700 &&
       this.host.play('ambient.siren', { position: { x: x + 28, z: player.transform.z - 18 }, gain: 0.55, lowpass: 1200 }))

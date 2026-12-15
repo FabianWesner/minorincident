@@ -19,7 +19,8 @@ import {
  * Level 10 presentation: the wider road framing, the cure canister and its dispersal, the district set pieces
  * (billboard, hospital), the road dust, the quarantine gantry / zoo tunnel kept whole and the rifle torch.
  */
-import type { LevelPresentation } from '../../presentation/levelPresentation';
+import { insideCureHangar } from './data/story';
+import type { LevelPresentation, Mission } from '../../presentation/levelPresentation';
 import { cure } from './district';
 import { finale } from './data/finale';
 import { cureFinaleText } from './LevelTenFinale';
@@ -46,6 +47,12 @@ const inPersonSpeaker: Record<string, 'voss' | 'ruiz' | 'sam'> = {
   'L10.sam-delivery': 'sam',
   'L10.sam-delivery.reyes': 'sam',
 };
+
+function listeningInHangar(mission: Mission) {
+  if (mission.state.steps.research?.status !== 'active') return false;
+  const courier = mission.world?.entities.get(1);
+  return !!courier && insideCureHangar(courier.transform);
+}
 
 export const levelTenPresentation: LevelPresentation = {
   actor: {
@@ -131,6 +138,7 @@ export const levelTenPresentation: LevelPresentation = {
       runnerGait: { lurchScale: 0.35, maxLeanDeg: 38 },
     },
     audio: {
+      beds: ['wind'],
       levelBanks: ['telegraph', 'music-L10-fx'],
       levelCues: ['cure.recording'],
       scareCues: ['l10.scare.0', 'l10.scare.1', 'l10.scare.2', 'l10.scare.3', 'l10.scare.4'],
@@ -172,6 +180,7 @@ export const levelTenPresentation: LevelPresentation = {
   },
   objective: {
     marker: mission => {
+      if (listeningInHangar(mission)) return null;
       if (mission.state.steps.mega?.status === 'active') return mission.def.anchors['cure-console'] ?? null;
       const marker = mission.state.marker;
       if (!marker) return undefined;

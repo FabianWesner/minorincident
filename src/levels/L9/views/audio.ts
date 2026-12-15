@@ -3,6 +3,9 @@ import { apcEngineStages } from '../../../audio/apcEngine';
 import { levelNineDialogue } from '../dialogue';
 import type { LevelAudio } from '../../../audio/levelAudio';
 
+// Inside the hull, keep the low engine layer audible through the filter.
+const driveStages = apcEngineStages.map(stage => ({ ...stage, cabinGain: 0.82 }));
+
 export const levelNineAudio: LevelAudio = {
   event(event, host) {
     if (event.type !== 'dialogue.line' || !Object.hasOwn(levelNineDialogue, event.id)) return false;
@@ -15,7 +18,7 @@ export const levelNineAudio: LevelAudio = {
     const { entity, source, position } = context;
     if (!entity?.vehicle?.floor) return false;
     const stage = Math.max(0, Math.min(4, entity.vehicle.stage ?? 0)),
-      engine = apcEngineStages[stage];
+      engine = driveStages[stage];
     const { cab, lowpass } = playEngineLayers(event, host, context, engine);
     if (stage > 0)
       host.loop(

@@ -30,6 +30,7 @@ export const HEAT_SOURCES = 8;
 export class PostFx {
   private readonly diagnosticId = ++nextDiagnosticId;
   private disposed = false;
+  private compiling = 0;
   private readonly targetDisposals = new Map<RenderTarget, number>();
   readonly pipeline: RenderPipeline;
   readonly bloomEnabled = uniform(1);
@@ -234,6 +235,7 @@ export class PostFx {
   }
   /** Compile in the gameplay HDR/MSAA target. `root` warms a streamed subtree with the scene's lights. */
   async compile(partitions?: (() => void)[], root?: Object3D): Promise<void> {
+    if (this.disposed) return;
     const renderer = this.renderer,
       target = renderer.getRenderTarget(),
       mrt = renderer.getMRT();
@@ -248,7 +250,17 @@ export class PostFx {
     const contexts = (renderer as unknown as { _renderContexts: { get(target: unknown, mrt: unknown, depth?: number): unknown } })
       ._renderContexts;
     const getContext = contexts.get;
-    const compile = (object: Object3D) => {
+    // Three captures the depth attachment synchronously, then yields between
+    // objects. Keep it alive until every lane has finished, even on failure.
+    const compile = async (object: Object3D) => {
+      this.compiling++;
+      try {
+        await collect(object);
+      } finally {
+        if (--this.compiling === 0 && this.disposed) this.releaseTargets();
+      }
+    };
+    const collect = (object: Object3D) => {
       contexts.get = (target, mrt, depth = 0) => getContext.call(contexts, target, mrt, depth + 1);
       try {
         return renderer.compileAsync(object, this.scenePass.camera, this.scenePass.scene as Scene);
@@ -257,24 +269,17 @@ export class PostFx {
       }
     };
     try {
-      if (!partitions && !root) {
-        renderer.setRenderTarget(this.scenePass.renderTarget);
-        renderer.setMRT(this.scenePass.getMRT());
-        await compile(this.scenePass.scene);
-      } else {
-        // Same state as PassNode.compileAsync, held across concurrent compile lanes (PreRenderer).
-        const pass = this.scenePass as typeof this.scenePass & { getMRT(): ReturnType<WebGPURenderer['getMRT']> };
-        renderer.setRenderTarget(pass.renderTarget);
-        renderer.setMRT(pass.getMRT());
-        // compileAsync captures the render context before yielding. Streaming must restore the
-        // target immediately, so an in-flight warm-up cannot redirect the next gameplay draw.
-        if (root) return compile(root);
-        await Promise.all(
-          partitions!.map(apply => {
-            apply();
-            return compile(pass.scene);
-          }),
-        );
+      renderer.setRenderTarget(this.scenePass.renderTarget);
+      renderer.setMRT(this.scenePass.getMRT());
+      // Streamed batches must release the target before the next game draw.
+      // Full-scene warm-up needs the MSAA target through async node building.
+      if (root) return compile(root);
+      if (!partitions) await compile(this.scenePass.scene);
+      else {
+        await Promise.all(partitions.map(apply => {
+          apply();
+          return compile(this.scenePass.scene);
+        }));
       }
     } finally {
       renderer.setRenderTarget(target);
@@ -288,7 +293,11 @@ export class PostFx {
     this.pipeline.render();
   }
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
+    if (!this.compiling) this.releaseTargets();
+  }
+  private releaseTargets(): void {
     this.wetReflections?.dispose();
     // r186's RTTNode has dispose(), currently missing from @types/three.
     if (this.lowBlur) (this.lowBlur as typeof this.lowBlur & { dispose(): void }).dispose();

@@ -89,16 +89,19 @@ function surface(c: Brush, def: ShotDef) {
   }
 }
 
+// The nearest crown is 43 m from the camera. Spend the silhouette
+// budget on overlapping crowns and ridges instead of hidden back faces.
 export function skyline() {
-  const s = new Sculpt(10),
+  const crownSides = 8, farSides = 12, nearSides = 10;
+  const s = new Sculpt(crownSides),
     rng = new Rng(135, 'ridgeline');
   for (let i = 0; i < 52; i++) {
     const angle = Math.PI * (i / 52 - 0.18);
     const x = -Math.sin(angle),
       z = -Math.cos(angle);
     const h = 9 + Math.sin(angle * 5) * 5 + rng.next() * 3;
-    s.egg(ink.lavenderShadow, [x * 112, -3, z * 112], [35, h, 32], 18);
-    s.egg(ink.apronSage, [x * 73, -2, z * 73], [21, h * 0.52, 18], 14);
+    s.egg(ink.lavenderShadow, [x * 112, -3, z * 112], [35, h, 32], farSides);
+    s.egg(ink.apronSage, [x * 73, -2, z * 73], [21, h * 0.52, 18], nearSides);
     if (rng.next() < 0.4) continue;
     const d = 43 + rng.next() * 12,
       height = 2.3 + rng.next() * 3.2;

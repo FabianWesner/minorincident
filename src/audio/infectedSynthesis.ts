@@ -127,6 +127,17 @@ function contact(out: Float32Array, rate: number, rng: Rng, id: string) {
   }
 }
 
+// Match the old voice bank at equal cue gain. Breaths have a higher
+// sustained level than short calls. Leave physical impacts at their own peak.
+function voiceTrimDb(kind: string, family: string, action?: string) {
+  const state = action ?? family;
+  if (state === 'chase') return -8;
+  if (state === 'alert') return -7.5;
+  if (kind === 'telegraph' || state === 'tell') return -5.3;
+  if (state === 'vocal' || state === 'idle') return -4;
+  return -5;
+}
+
 export function infectedWave(cue: AudioCue, rate: number): Float32Array {
   const out = new Float32Array(Math.ceil(cue.duration * rate));
   const rng = new Rng(fnv1a(cue.id), 'throat');
@@ -159,6 +170,8 @@ export function infectedWave(cue: AudioCue, rate: number): Float32Array {
     out[i] *= Math.min(1, i / (0.003 * rate), (out.length - 1 - i) / (0.018 * rate));
     peak = Math.max(peak, Math.abs(out[i]));
   }
-  for (let i = 0; i < out.length; i++) out[i] *= 0.61 / peak;
+  const peakLimit = 0.61;
+  const gain = (peakLimit / peak) * (impact ? 1 : 10 ** (voiceTrimDb(kind, family, action) / 20));
+  for (let i = 0; i < out.length; i++) out[i] *= gain;
   return out;
 }

@@ -28,21 +28,25 @@ def lost(s):
 
 
 def glass(s):
-    """Reflective bevels stand proud of the fractured panes at grazing angles."""
+    """Bottle glass in short broken strips with a dark underside and one chipped edge."""
     def piece(x,y,r,angle,z,colour):
         vs=[]
-        for scale,h in ((1,.004),(.927,z)):
+        for scale,h in ((1,.004),(.82,z)):
             for offset,stretch in ((0,1.158),(2.623,1),(3.748,.876)):
                 a=angle+offset
                 vs.append((x+r*scale*math.cos(a)*stretch,y+r*scale*math.sin(a)*stretch,h))
-        s.mesh('shard',vs,[(0,2,1),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],colour)
-        if s.lod<2:
-            s.beam('glint',vs[3],vs[4],.012,WHITE)
+        if z>.03:  # tip of a snapped bottle neck
+            vs[3]=(*vs[3][:2],.08)
+        s.mesh('rim',vs,[(0,2,1),(0,1,4,3),(1,2,5,4),(2,0,3,5)],BLACK)
+        s.mesh('glass',vs[3:],[(0,1,2)],colour)
+        if s.lod==0 and r>.1:
+            s.beam('glint',vs[3],vs[4],.006,STEEL)
     for i,(x,y) in enumerate(((.118,-.296),(-.346,.281),(-.461,-.33),(.509,.232),(.212,.552))):
-        piece(x,y,.364-i*.026,i+.57,.075-i*.011,(STEEL,GREEN)[i%2])
+        piece(x,y,.152-i*.01,i+.57,.032,GREEN)
+        piece(x+.15,y-.09,.074,i,.021,STEEL)
     for i in range(17):
         angle=i*2.39
-        piece(.893*math.cos(angle),.737*math.sin(angle),.09-.019*(i%3),i,.026,STEEL if i%2 else WHITE)
+        piece(.893*math.cos(angle),.737*math.sin(angle),.09-.019*(i%3),i,.018,STEEL if i%2 else GREEN)
 
 
 def sign(s):

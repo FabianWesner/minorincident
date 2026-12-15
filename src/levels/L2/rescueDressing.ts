@@ -19,7 +19,7 @@ export const bridgeApproachM = {
 const vergeM = 1.28;
 const buildingM = 1.94;
 const smokeLeadS = 3.2;
-const daylightRadiance = 0.48;
+const daylightRadiance = 0.86;
 function fire(x: number, z: number, radius = vergeM, car = false): AccentFire {
   return { x, z, radius, car, radiance: daylightRadiance, preburnS: smokeLeadS };
 }

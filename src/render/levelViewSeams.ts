@@ -239,8 +239,8 @@ export const levelViewSeams = {
     reason: 'L4 supplies AudioViewConfig.baseAlarm: The base alarm at the first turn.',
   },
   'src/presentation/levelViewConfig.ts:AudioViewConfig.beds': {
-    dispatch: 'level', levels: ['L6'],
-    reason: "L6 supplies AudioViewConfig.beds: Ambience beds instead of the tier's beds.",
+    dispatch: 'level', levels: ['L6', 'L10'],
+    reason: 'Replace residential ambience with station hum underground and wind on the farm road.',
   },
   'src/presentation/levelViewConfig.ts:AudioViewConfig.levelCues': {
     dispatch: 'level', levels: ['L10'],

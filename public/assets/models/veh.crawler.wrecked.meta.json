@@ -2,32 +2,40 @@
   "id": "veh.crawler",
   "errors": [],
   "triangles": 6236,
-  "materials": 4,
-  "drawCalls": 6,
+  "materials": 5,
+  "drawCalls": 7,
   "animatedDrawCalls": 3,
-  "fileKB": 431.4921875,
+  "fileKB": 432.58203125,
   "dimensions": [
     9.578883295319859,
     3.4979999740608037,
     3.4210000038146973
   ],
-  "hash": "9540f63ae40fff9cef3e2bb63e52a130c94807f57c3dfc1d2aeddb297c84baa6",
+  "hash": "0c7eadabc0d9764818fb3112dc25a10c56f8ff7c870b8b4c3f42d1880fee012b",
   "runtime": {
     "id": "veh.crawler",
     "errors": [],
     "triangles": 6236,
-    "materials": 4,
-    "drawCalls": 6,
+    "materials": 5,
+    "drawCalls": 7,
     "animatedDrawCalls": 3,
-    "fileKB": 99.0234375,
+    "fileKB": 99.53125,
     "dimensions": [
       9.578878807858612,
       3.498036632657378,
       3.4210976604925367
     ],
-    "hash": "acb3ba24265090b4d3adc93f382745559b0330e3fc4119dfa872f50193bc7697"
+    "hash": "fb9109c9afc7d69c419a096f2d5f3232b6d2da9e7eb93fdfa3cd5fb257580843"
   },
   "nodes": [
+    {
+      "name": "body_pal_pantsCargo",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
     {
       "name": "body_pal_silver",
       "pivot": [
@@ -109,7 +117,7 @@
       ]
     },
     {
-      "name": "turret_pal_picketWhite",
+      "name": "turret_pal_pantsCargo",
       "pivot": [
         -0.25,
         1.7200000286102295,
@@ -117,7 +125,7 @@
       ]
     },
     {
-      "name": "turret_pal_uiDark",
+      "name": "turret_pal_picketWhite",
       "pivot": [
         -0.25,
         1.7200000286102295,

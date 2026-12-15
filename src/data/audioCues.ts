@@ -421,7 +421,7 @@ for (const animal of ['lion', 'flamingo', 'zebra', 'gorilla', 'monkey', 'elephan
     cue(`animal.${animal}.${voice}`, voice === 'tell' ? 'telegraph' : 'animal', 'vocal', voice === 'tell' ? .4 : 1, 140, {
       category: 'animal-voices',
       priority: voice === 'tell' ? 90 : 70,
-      gain: voice === 'tell' ? 0.55 : voice === 'chase' ? .14 : 0.25,
+      gain: voice === 'tell' ? (animal === 'gorilla' || animal === 'elephant' ? 0.78 : 0.55) : voice === 'chase' ? .14 : 0.25,
       // Let one-second pain calls finish between hits. Warning and attack cues stay responsive.
       antiSpam: voice === 'idle' ? 4 : voice === 'chase' ? 2 : voice === 'hurt' ? 1.1 : 0.25,
       rateSpread: 0.06,
@@ -557,7 +557,7 @@ const sharedEventCues = {
   'story.thud': 'impact.thump',
   'civilian.state': 'ui.tick',
   'civilian.eyes': 'civilian.transform',
-  'civilian.saved': 'stinger.objective',
+  'civilian.saved': 'ui.pickup',
   'civilian.finished': 'ui.tick',
   'civilian.turned': 'civilian.transform',
   'corgi.bark': 'corgi.warning',
@@ -565,7 +565,7 @@ const sharedEventCues = {
   'corgi.fetched': 'ui.pickup',
   'escort.order': 'ui.switch',
   'escort.downed': 'ui.tick',
-  'escort.revived': 'stinger.objective',
+  'escort.revived': 'ui.pickup',
   'civilian.grabbed': 'telegraph.civilian',
   'infected.prop-thrown': 'prop.wood',
   telegraph: 'telegraph.runner',

@@ -185,7 +185,9 @@ function quenchDeadEyes(geometry: BufferGeometry): void {
 export class StaticCorpses extends Group {
   /** Frozen membership invalidates caller actor lists after placement, unload or restore. */
   revision = 0;
-  private readonly bodies = new Map<string, EntitySnapshot>();
+  // The entity pool can reassign a record between rendered frames. Retire
+  // its slot and spatial entry under the ID used when it was frozen.
+  private readonly bodies = new Map<string, { id: number; entity: EntitySnapshot }>();
   private readonly slots = new Map<string, { page: Chunk; index: number }>();
   private readonly moved = new Matrix4();
   private readonly movedScale = new Vector3();
@@ -231,15 +233,15 @@ export class StaticCorpses extends Group {
     // hidden or deleted (level unload or restart) leaves its page alone: swap-remove, no frozen-geometry rebuild (frame hitch).
     let gone: string[] | null = null;
     let movedPages: Set<InstancedMesh> | null = null;
-    for (const [key, body] of this.bodies) {
-      const current = get(body.id);
+    for (const [key, { id, entity: body }] of this.bodies) {
+      const current = get(id);
       if (current && current !== body) {
         this.clearBodies();
         gone = null;
         movedPages = null;
         break;
       }
-      if (!current || current.hidden) {
+      if (!current || current.hidden || body.id !== id) {
         (gone ??= []).push(key);
         continue;
       }
@@ -304,7 +306,7 @@ export class StaticCorpses extends Group {
     near?: CorpseSurface,
   ): void {
     if (this.bodies.has(instanceKey)) return;
-    this.bodies.set(instanceKey, e);
+    this.bodies.set(instanceKey, { id: e.id, entity: e });
     this.revision++;
     if (near) {
       const x = instance.elements[12],

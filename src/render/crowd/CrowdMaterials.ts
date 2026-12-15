@@ -143,7 +143,7 @@ export class CrowdMaterials {
   }
   /** The surface albedo: palette and atlas colours, the eye mask and the gorilla's fur. */
   surfaceColor(look: BatchLook, spec: BatchSurface, baked: BakedBatch) {
-    const { asset, atlas, healthy, human, enclosureBoss, textured, infectedAtlas } = look;
+    const { asset, atlas, healthy, human, textured, infectedAtlas } = look;
     const { pairedAnimalSurface, feedbackState, parts, variant, dogPalette } = spec;
     const paletteColor = textured
       ? parts.y
@@ -206,21 +206,7 @@ export class CrowdMaterials {
     const authoredBase = healthy
       ? mix(albedo, vec3(0.26, 0.3, 0.22), feedbackState.z.mul(0.4))
       : mix(infectedAtlas ? albedo.mul(0.65) : albedo, vec3(0), eye);
-    // The gorilla's authored atlas is green-grey. Restore a dark, warm-neutral fur read
-    // under zoo moonlight while retaining its local value changes and shadows.
-    // Keep red wound pixels saturated so exposed tissue reads at game zoom.
-    const base =
-      enclosureBoss && animal === 'gorilla'
-        ? mix(
-            authoredBase,
-            vec3(luminance(authoredBase)).mul(vec3(0.72, 0.68, 0.61)),
-            albedo.r
-              .greaterThan(albedo.g.mul(1.5))
-              .and(albedo.r.greaterThan(albedo.b.mul(1.5)))
-              .select(0, 0.88),
-          )
-        : authoredBase;
-    return { albedo, base, eye, eyeDisc, eyeRadius, capSurface, animal, surfaceAtlas };
+    return { albedo, base: authoredBase, eye, eyeDisc, eyeRadius, capSurface, animal, surfaceAtlas };
   }
   /** Emission: burning eyes, the hue-keeping night fill, the hit flash and the charred look. */
   surfaceGlow(look: BatchLook, spec: BatchSurface, { albedo, base, eye, eyeDisc, eyeRadius, animal }: SurfaceColor) {
@@ -261,8 +247,9 @@ export class CrowdMaterials {
         : infectedAtlas
           ? albedo.mul(regularAlpha ? 0.04 : 0.18).mul(eye.oneMinus())
           : vec3(0);
-    // Flash 0..1 is the ordinary hit pulse; 1..2 marks an arena boss hit: a plain additive warm-white lift, since the
-    // base*(1-base) pulse above is nearly invisible on dark animal coats.
+    // Preserve the difference between fur, muzzle and knuckles even
+    // when successive hits keep an animal in its flash state.
+    const impact = enclosureBoss ? base.mul(1.35).add(vec3(0.078, 0.049, 0.036)) : vec3(0.6, 0.54, 0.48);
     const flashValue = feedbackState.w.mod(2),
       bossFlash = flashValue.sub(1).max(0);
     const charred = variant.x.greaterThanEqual(1024);
@@ -274,7 +261,7 @@ export class CrowdMaterials {
           .lessThan(1)
           .select(flashValue, 0)
           .mul(base.mul(base.oneMinus().mul(1.1)))
-          .add(vec3(0.6, 0.54, 0.48).mul(bossFlash))
+          .add(impact.mul(bossFlash))
           .mul(figureMask ?? 1),
       )
       .mul(charred.select(0, 1));

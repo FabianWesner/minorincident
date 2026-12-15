@@ -35,8 +35,8 @@ function fireTruckCrew(host: LevelViewHost): LevelView {
 const sunlitEdge = new Color(palette.corgiOrangeLight);
 const smokeShade = new Color(palette.tealDark);
 const skyFill = new Color(lightPalette.light_moon);
-const smokePolar = MathUtils.degToRad(62);
-const smokeBearing = MathUtils.degToRad(132);
+const smokePolar = MathUtils.degToRad(69);
+const smokeBearing = MathUtils.degToRad(111);
 
 class LevelTwoCamera implements LevelView {
   private readonly compose: ReturnType<typeof rescueFraming>;
@@ -58,11 +58,11 @@ class LevelTwoCamera implements LevelView {
     light.direction.value.setFromSphericalCoords(1, smokePolar, smokeBearing);
     light.color.value.set(lightPalette.light_sun_golden);
     light.sun.color.copy(light.color.value);
-    light.sun.intensity = light.intensity.value = 1.14;
-    light.skyAmbient.value.set(values.skyAmbient).lerp(skyFill, 0.72);
-    light.groundAmbient.value.set(palette.hairCopper);
-    light.hemisphere.intensity = values.hemisphereIntensity * 0.68;
-    light.heroRim.value = 0.57;
+    light.sun.intensity = light.intensity.value = 1.32;
+    light.skyAmbient.value.set(values.skyAmbient).lerp(skyFill, 0.91);
+    light.groundAmbient.value.set(palette.tealDark);
+    light.hemisphere.intensity = values.hemisphereIntensity * 0.79;
+    light.heroRim.value = 0.74;
     light.rim.value = 0.14;
     nodes.gradeShadow.value.set(values.gradeShadow).lerp(smokeShade, 0.76);
     nodes.gradeHighlight.value.set(values.gradeHighlight).lerp(sunlitEdge, 0.31);

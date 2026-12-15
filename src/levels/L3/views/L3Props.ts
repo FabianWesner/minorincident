@@ -124,8 +124,8 @@ export class L3Props extends Group {
           position: [lamp.x, lamp.y, lamp.z],
           type: 'point',
           color: phase ? 'light_siren_blue' : 'light_siren_red',
-          intensity: 29,
-          range: 6.4,
+          intensity: 46,
+          range: 8.3,
           direction: [0,-1,0],
           flicker: 'none',
         }));

@@ -26,7 +26,7 @@ import {
 import { revetment } from './revetment';
 import { farmyards, serviceFront } from './farmyards';
 import { feeders } from './feeders';
-import { channelX, reflections, riverbank, channel } from './creek';
+import { channelX, reflections, riverbanks, channel } from './creek';
 import { surface } from './macadam';
 import { railway, verge } from './switchback';
 import { transfer, approach, shoulder, railApron, apronLength } from './transfer';
@@ -46,9 +46,10 @@ export class Crossing extends DistrictDressing {
     }
     for (const tuft of margins(low)) this.model(tuft, 0, 0, 0, 'whole');
     this.model(revetment(low), 0, 0, 0, 'whole');
-    for (const district of view.districts()!.world.districts) {
+    const districts = view.districts()!.world.districts;
+    for (const district of districts) {
       const remaining = district.decay.placements.filter(p => !district.decay.removed.includes(p.id));
-      this.model(riverbank(low, remaining), channelX, 0, 0, 'whole');
+      for (const bank of riverbanks(low, remaining)) this.model(bank, channelX, 0, 0, 'whole');
       for (const p of remaining) {
         const front = serviceFront(p);
         if (front?.fuel) this.sign(legend('AUTO SERVICE', '#992b22'), front.x, 3.514, front.z + 0.233, 3.86, 0.601, 0, 'whole');

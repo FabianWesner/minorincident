@@ -48,7 +48,7 @@ class LevelNineCamera implements LevelView {
     light.direction.value.setFromSphericalCoords(1, moonPolar, moonBearing);
     light.color.value.set(valley.sun);
     light.sun.color.copy(light.color.value);
-    light.intensity.value = light.sun.intensity = 0.78;
+    light.intensity.value = light.sun.intensity = 0.92;
     light.groundAmbient.value.set(palette.hairCopper);
     light.rimColor.value.set(palette.windowGlow);
     light.heroRim.value = 0.68;
@@ -56,12 +56,12 @@ class LevelNineCamera implements LevelView {
     nodes.gradeHighlight.value.set(palette.bandage);
     nodes.gradeContrast.value = 1.15;
     nodes.gradeSaturation.value = 1.15;
-    nodes.hazeAmount.value = 0.065;
+    nodes.hazeAmount.value = 0.041;
     const active = this.host.view.playLens === this.lens;
     light.backdropHaze.value = active ? 1 : 0;
     if (active) {
-      light.fogNear.value = 24;
-      light.fogFar.value = 88;
+      light.fogNear.value = 32;
+      light.fogFar.value = 104;
     }
   }
   private landings = 0;
