@@ -34,15 +34,7 @@
   },
   "l5-collapse-0": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 1.92
-  },
-  "l5-collapse-1": {
-   "assetId": "decay.collapsed-facade",
-   "freeArea": 1.4
-  },
-  "l5-collapse-2": {
-   "assetId": "decay.collapsed-facade",
-   "freeArea": 4.84
+   "freeArea": 0.71
   },
   "l5-collapse-3": {
    "assetId": "decay.collapsed-facade",
@@ -94,15 +86,7 @@
   },
   "l5-collapse-0": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 1.92
-  },
-  "l5-collapse-1": {
-   "assetId": "decay.collapsed-facade",
-   "freeArea": 1.4
-  },
-  "l5-collapse-2": {
-   "assetId": "decay.collapsed-facade",
-   "freeArea": 4.84
+   "freeArea": 0.71
   },
   "l5-collapse-3": {
    "assetId": "decay.collapsed-facade",
@@ -138,7 +122,7 @@
   },
   "l7-collapse-0": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 1.62
+   "freeArea": 0.71
   },
   "l7-collapse-1": {
    "assetId": "decay.collapsed-facade",
@@ -150,7 +134,7 @@
   },
   "l7-collapse-3": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 0.83
+   "freeArea": 0.53
   },
   "l7-corridor-alley-checkpoint": {
    "assetId": "decay.abandoned-checkpoint",
@@ -162,7 +146,7 @@
   },
   "l7-corridor-alley-collapse-1": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 10.02
+   "freeArea": 5.36
   },
   "l7-corridor-alley-collapse-2": {
    "assetId": "decay.collapsed-facade",

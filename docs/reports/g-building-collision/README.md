@@ -15,7 +15,12 @@ collision GLB. They are now baked from the drawn render model.
   explicit walkable `supports`; narrower knee walls and ledges stay walls. Flat faces keep their drawn top. Floor
   seams (one- or two-cell gaps between floors of one top: raster lines, a thin wall standing on a slab, the garage
   opening, inner corners) are closed and a floor is laid under thin walls, so no actor sinks into a seam
-  (content-invariants "support seams").
+  (content-invariants "support seams"). Sealed rooms are solid: cells a body cannot reach from outside the model
+  through a gap of at least 0.9 m (the walk grid's clearance) are filled to slab height, so closed buildings never leave
+  isolated walk-grid pockets (L7 walk-graph audit) or a room actors are pushed into. Authored openings are cut before
+  rooms are judged; animated doors are solid as drawn. `hollowInteriors` keeps the room open for `bld.clinic-annex`
+  (the L1 technician waits inside) and for `bld.supermarket.hollow`, a collision variant the L2 market placement names
+  by `collisionId` (src/levels/L2/layout.ts; trapped shoppers stand on the shop floor behind the glass).
 - `tools/assets/building-collision.ts` (new): `shellBakes`, the assets baked this way, and `collisionOpenings`, authored
   doorways cut out of the wall boxes (floor supports stay whole). One opening so far: `bld.garage-detached` carriage door
   (the bat on the workbench is fetched through it; the rebuilt carriage house draws the door closed).
@@ -44,9 +49,9 @@ No layout was hand-edited or regenerated; no architecture-guard exception added.
 | L2 | 8 / 129.3 | 1 / 4.3 | garage carriage door (authored opening) |
 | L3 | 61 / 747.0 | 2 / 5.8 | highway on-ramp parapets (authored highwayColliders), 2.9 m² each |
 | L4 | 25 / 226.2 | 1 / 4.2 | kit.reception-plaza (aid centre), 6.8 % |
-| L5 | 36 / 265.0 | 12 / 40.2 | 5 collapsed facades, 6 rubble piles (see below), metro-entrance 3.5 |
+| L5 | 36 / 265.0 | 10 / 32.7 | collapsed facades, rubble piles (see below), metro-entrance 3.5 |
 | L6 | 2 / 176.6 | 2 / 176.6 | int.metro-exit stair (below), int.metro-station benches (known, art) |
-| L7 | 51 / 522.4 | 23 / 283.5 | int.metro-exit stair 182 m², collapsed facades/rubble ~95 m², metro-entrance, checkpoints |
+| L7 | 51 / 522.4 | 21 / 270.1 | int.metro-exit stair 182 m², collapsed facades/rubble ~95 m², metro-entrance, checkpoints |
 | L8 | 2 / 38.4 | 0 / 0 | — |
 | L9 | 25 / 346.2 | 1 / 20.9 | kit.crossing-crash deck-edge rails: visual-only kit by design (D-CROSSING layout comment) |
 | L10 | 63 / 847.7 | 19 / 65.0 | dispersal kits (2–45 %), farm combine, garage doors ×2, cure-lab-main 2.4 %, small decor |
@@ -92,7 +97,37 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
   current render GLB with a matching hash, every authored opening is open in the shipped table. 6/6.
 - `tests/shared/collider-axes.test.ts` 5/5; `npx tsc --noEmit` clean; eslint clean on changed files.
 
-RESULTS_PLACEHOLDER
+## Results of the final remote bundle (Hetzner, HEAD daa02c5b)
+- Audit + baseline re-recorded on the runner on the final tree (table above).
+- All ten levels load; blocked mission anchors vs main: only `l1 lab-smoke-window` new (FX spot inside the annex wall).
+- Vitest default (51 files incl. tests/levels, architecture guards, navigation, world-systems, npcs, vehicles,
+  building-collision, collider-axes, l6-station-walls): 50/51 files pass. FAIL: tests/engine/navigation.test.ts
+  "L7 navigation: pharmacy courier" (see open items).
+- Vitest nightly (walk-through, content-invariants, contract, vehicle-scenes): walk-through and contract pass;
+  FAIL content-invariants "placement vs solids" (1 pair) and vehicle-scenes "4 vehicles" (1 overlap), see open items.
+- Complete bot, seed 1 (runner): L1 119 s 0 deaths, L2 153 s 0, L3 246 s 2, L4 308 s 7, L5 198 s 0,
+  L6 182 s 0, L7 145 s 1 (bus departs), L9 171 s 0, L10 1270 s 2 (credits); all complete, 0 collision failures/offenders.
+  L8 with the zoo gate/park lodge rooms filled: NOT complete (tick budget at `escape`, 14 deaths); with them hollow
+  (`hollowInteriors`, final tree): complete in 694 s, 5 deaths (main per g-collision-audit: 500 s, 2 deaths).
+  Fingerprints/determinism of that bundle ran on the pre-L8 tree and are not spliced (item 4).
+
+## Open items (block the merge until decided)
+1. `L7 navigation: pharmacy courier` (tests/fixtures/l7-pharmacy-column.json): the recorded jam has the courier and 10
+   of 16 followers standing INSIDE the drawn pharmacy (bld.pharmacy:62 at (42.05, 36.6); e.g. courier (43.48, 39.92),
+   followers 52-62/69 at z 38-40, x 42.9-45.0 are no longer clear for a 0.3 m body). That is exactly the walk-through the
+   PO reported; with correct collision the solver pushes them out (1.75 m in one tick) and the "no popping" check fails.
+   The fixture needs re-recording from a replay on the new geometry (or moving the column north of the drawn wall); I did
+   not edit it (test data, orchestrator decision).
+2. content-invariants "placement vs solids": `L5 D-FAIR: prop.bench:13 x l5-military-0`. Not a shell-baked asset
+   itself: L5 aftermathLayout `findClearSpot` slides the military vehicle around obstacles that include building
+   colliders, which moved; it now lands on a bench. Fix in L5 layout (vehicle spot) or the bench.
+3. vehicle-scenes "4 vehicles": `L4/start-122 overlaps D-FAIR/bld.storefront-row:223/geometry-88` - an L4 start-pose
+   vehicle parked against the arcade shops, whose drawn shell is deeper than the old footprint. Move the start pose
+   (L4 level data) or check whether geometry-88 is drawn facade vs filled room.
+4. Fingerprints (all levels) and determinism digests are NOT spliced: they must be re-recorded after items 1-3 settle.
+5. L8: why filling the zoo gate / park lodge rooms breaks the escape is not traced (time box); they stay hollow
+   (wall shells only), which still removes both L8 offenders.
+6. Collapsed facades / rubble / metro exit: see "Why the rest is left".
 
 ## For the TEST phase
 - Full suite: yes (placementColliders is imported by ~100 tests). Architecture guards: yes.

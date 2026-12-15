@@ -31,7 +31,14 @@ export const shellBakes: ReadonlySet<string> = new Set([
  * where a technician waits inside and walks out of the front door, and a hollow greengrocer variant for a market whose
  * trapped shoppers stand on the shop floor behind the glass (placement `collisionId`).
  */
-export const hollowInteriors: ReadonlySet<string> = new Set(['bld.clinic-annex', 'bld.supermarket.hollow']);
+export const hollowInteriors: ReadonlySet<string> = new Set([
+  'bld.clinic-annex',
+  'bld.supermarket.hollow',
+  // L8: with their rooms filled the complete bot no longer escapes the zoo (seed 1: tick budget at 'escape', 14 deaths;
+  // hollow: complete in 583 s). Kept hollow until the escape route is traced (lane report).
+  'bld.zoo-gate',
+  'bld.park-lodge',
+]);
 
 /**
  * Walkable openings of static assets whose collision is baked from the drawn model (asset frame, glTF y-up, metres).
