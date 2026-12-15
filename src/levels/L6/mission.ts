@@ -1,5 +1,6 @@
 import { levelSixDialogue as dialogue } from './dialogue';
 import { l6 } from './data';
+import { serviceDoorAnchorZ } from './stationShell';
 import { l6PhotoSpots } from '../../content/photoSpots';
 import type { Anchor, MissionDef } from '../../sim/missions/types';
 import type { DistrictId } from '../../content/districts/types';
@@ -27,7 +28,9 @@ export function levelSixMission(resolve: (district: DistrictId, name: string) =>
     'exit-platform',
     'night-exit',
   ]) {
-    def.anchors[name] = resolve('D-SUBWAY', name);
+    const at = resolve('D-SUBWAY', name);
+    // The generated service-door anchors lie on the door line inside the solid back wall (stationShell.ts).
+    def.anchors[name] = name.startsWith('maintenance-') ? { ...at, z: Math.max(at.z, serviceDoorAnchorZ) } : at;
   }
   for (const [name, , sharedAnchor] of l6PhotoSpots)
     def.anchors[`photo-${name}`] = resolve('D-SUBWAY', sharedAnchor ?? `photo-${name}`);

@@ -598,6 +598,14 @@ export const runtimeFieldSeams = {
     levels: ['L3'],
     reason: 'L3 supplies route-only boundaries that do not stop the courier physics body.',
   },
+  'src/content/districts/types.ts:DistrictLayout.walkable': {
+    levels: ['L6'],
+    reason: 'L6 excludes the sealed pockets behind its solid station shell from the walk grid and spawn placement.',
+  },
+  'src/content/districts/types.ts:DistrictLayout.walkable.excluded': {
+    levels: ['L6'],
+    reason: 'L6 adds the undrawn pockets behind its station back wall and beside its hall as excluded walk-grid polygons.',
+  },
   'src/content/districts/types.ts:Placement.boomOpen': {
     levels: ['L3'],
     reason: 'L3 raises its checkpoint boom while the mission owns the dynamic arm blocker.',
