@@ -23,7 +23,15 @@ export const shellBakes: ReadonlySet<string> = new Set([
   'bld.park-lodge',
   // L10 field-hospital tents: only an inner setpiece box (layout.ts beatSolid) was solid, the drawn canvas walls were not.
   'prop.l10-field-tent',
+  'bld.supermarket.hollow',
 ]);
+
+/**
+ * Shell bakes whose closed rooms stay open inside (collision-raster.ts fills every other sealed room): the clinic annex,
+ * where a technician waits inside and walks out of the front door, and a hollow greengrocer variant for a market whose
+ * trapped shoppers stand on the shop floor behind the glass (placement `collisionId`).
+ */
+export const hollowInteriors: ReadonlySet<string> = new Set(['bld.clinic-annex', 'bld.supermarket.hollow']);
 
 /**
  * Walkable openings of static assets whose collision is baked from the drawn model (asset frame, glTF y-up, metres).
@@ -74,3 +82,11 @@ export function applyOpenings(assetId: string, boxes: Aabb[]): Aabb[] {
       .map(box => ({ min: box.min.map(v => +v.toFixed(4)), max: box.max.map(v => +v.toFixed(4)) }) as Aabb);
   return out;
 }
+
+/** Collision ids that are not manifest ids: the asset they belong to (placements name them by `collisionId`). The carried
+ * annex rubble keeps the retired rubble model's bake; `bld.supermarket.hollow` is the greengrocer with its shop floor open
+ * inside (building-collision.ts `hollowInteriors`). */
+export const collisionAssets: Record<string, string> = {
+  'carry.annex-rubble': 'decay.rubble-pile',
+  'bld.supermarket.hollow': 'bld.supermarket',
+};

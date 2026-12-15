@@ -7,7 +7,7 @@ import sources from '../../assets/collision/catalogue.json' with { type: 'json' 
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import type { Aabb } from '../../src/content/districts/types';
-import { applyOpenings, collisionOpenings, shellBakes, subtractBox } from '../../tools/assets/building-collision';
+import { applyOpenings, collisionAssets, collisionOpenings, shellBakes, subtractBox } from '../../tools/assets/building-collision';
 import { gridBoxes, rasterizePolygon, slabGrid } from '../../tools/assets/collision-raster';
 
 const volume = (b: Aabb) => (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) * (b.max[2] - b.min[2]);
@@ -98,7 +98,7 @@ describe('shipped shell bakes', () => {
   const defs = new Map((manifest as { id: string; glb?: string }[]).map(e => [e.id, e]));
   test('every shell-baked asset is baked from its current render model', () => {
     for (const id of shellBakes) {
-      const glb = defs.get(id)?.glb;
+      const glb = defs.get(collisionAssets[id] ?? id)?.glb;
       expect((sources.static as Record<string, string>)[id], id).toBe(glb);
       const entry = staticCollision[id];
       expect(entry?.source, id).toBe(glb);

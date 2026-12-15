@@ -6,7 +6,7 @@ import sources from '../../assets/collision/catalogue.json' with { type: 'json' 
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import { assetIO } from './io';
-import { applyOpenings, shellBakes } from './building-collision';
+import { applyOpenings, collisionAssets, hollowInteriors, shellBakes } from './building-collision';
 import { gridBoxes, rasterizePolygon, slabGrid } from './collision-raster';
 import type { Aabb } from '../../src/content/districts/types';
 
@@ -18,13 +18,17 @@ export async function bakeStaticCollision(path: string): Promise<Aabb[]> {
 }
 
 /** Wall-shell bake (collision-raster.ts) of a rebuilt building: hollow walls, open doorways, broad raised floors as supports. */
-export async function bakeShellCollision(path: string, skipNodes: readonly string[] = []): Promise<{ boxes: Aabb[]; supports: Aabb[] }> {
-  return bakeSlab(path, { shell: true, skipNodes });
+export async function bakeShellCollision(
+  path: string,
+  skipNodes: readonly string[] = [],
+  hollow = false,
+): Promise<{ boxes: Aabb[]; supports: Aabb[] }> {
+  return bakeSlab(path, { shell: true, skipNodes, hollow });
 }
 
 async function bakeSlab(
   path: string,
-  options: { shell?: boolean; skipNodes?: readonly string[] },
+  options: { shell?: boolean; skipNodes?: readonly string[]; hollow?: boolean },
 ): Promise<{ boxes: Aabb[]; supports: Aabb[] }> {
   const io = await assetIO(),
     doc = await io.read(path),
@@ -108,7 +112,7 @@ async function bakeSlab(
   if (options.shell) {
     const grid = slabGrid(shellPolygons);
     for (const polygon of shellPolygons) rasterizePolygon(grid, polygon);
-    return gridBoxes(grid, bodySlab);
+    return gridBoxes(grid, bodySlab, { hollow: options.hollow });
   }
   return { boxes: mergeCollisionBoxes(boxes, authoredShell), supports: [] };
 }
@@ -222,9 +226,6 @@ function mergeCollisionBoxes(boxes: Aabb[], authoredShell?: Aabb[]): Aabb[] {
   );
 }
 
-/** Collision ids that are not manifest ids: the asset they belong to. L2's carried annex rubble keeps the retired rubble
- * model's bake (placements name it by `collisionId`); every other rubble pile is baked from its render model. */
-const collisionAssets: Record<string, string> = { 'carry.annex-rubble': 'decay.rubble-pile' };
 
 export async function writeStaticCollision(ids: readonly string[] = [], check = false): Promise<void> {
   const assets: Record<string, { source: string; hash: string; boxes: Aabb[]; supports?: Aabb[] }> = ids.length ? { ...staticCollision } : {};
@@ -237,7 +238,7 @@ export async function writeStaticCollision(ids: readonly string[] = [], check = 
     let boxes: Aabb[];
     if (shellBakes.has(id)) {
       if (source !== def.glb) throw new Error(`${id}: shell bakes read the render model ${def.glb}, catalogue has ${source}`);
-      ({ boxes, supports } = await bakeShellCollision(source, def.animatedNodes ?? []));
+      ({ boxes, supports } = await bakeShellCollision(source, def.animatedNodes ?? [], hollowInteriors.has(id)));
     } else boxes = await bakeStaticCollision(source);
     // Keep the closed boom arm; elevated wire rails stay decorative. Open placements remove only this arm at runtime.
     if (def.id === 'kit.army-checkpoint')

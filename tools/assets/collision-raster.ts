@@ -85,7 +85,11 @@ const raisedFloorMinSide = 0.5;
  * A raised floor is a connected region of such cells whose bounds are at least 0.5 m on both sides; a knee wall or ledge
  * narrower than that stays a wall.
  */
-export function gridBoxes(grid: SlabGrid, slab: readonly [number, number]): { boxes: Aabb[]; supports: Aabb[] } {
+export function gridBoxes(
+  grid: SlabGrid,
+  slab: readonly [number, number],
+  options: { hollow?: boolean } = {},
+): { boxes: Aabb[]; supports: Aabb[] } {
   const { nx, nz, cell } = grid,
     band = new Array<string | undefined>(nx * nz),
     top = new Float64Array(nx * nz);
@@ -100,6 +104,7 @@ export function gridBoxes(grid: SlabGrid, slab: readonly [number, number]): { bo
     band[c] = `${lo.toFixed(2)},${hi.toFixed(2)}`;
     top[c] = hi;
   }
+  if (!options.hollow) fillEnclosed(nx, nz, band, top, slab);
   // Floor regions (4-connected cells of one class): raised floors (top groundTop..raisedFloorTop) are kept as supports when
   // their bounds are broad enough to stand on; low supports (below groundTop) when the region covers 0.15 m² (the default
   // bake's rule, applied per region so a narrow strip next to a slab is not dropped into a seam).
@@ -225,4 +230,63 @@ function closeFloorSeams(nx: number, nz: number, band: (string | undefined)[], t
       }
     }
   return under;
+}
+
+/** A body (0.35 m) needs a gap of at least this many cells to pass; narrower gaps (raster slits, mullions) seal a room. */
+const passHalfCells = 2;
+
+/**
+ * Closed rooms are solid: cells a body cannot reach from outside the model through gaps of at least 0.5 m become wall
+ * (slab height). A sealed interior would otherwise be an isolated walk-grid pocket that actors are pushed or spawned
+ * into (the default bake made such buildings one solid block). Rooms behind a real doorway stay open.
+ */
+function fillEnclosed(nx: number, nz: number, band: (string | undefined)[], top: Float64Array, slab: readonly [number, number]): void {
+  const wall = (c: number) => band[c] !== undefined && top[c] > raisedFloorTop,
+    near = new Uint8Array(nx * nz);
+  for (let k = 0; k < nz; k++)
+    for (let i = 0; i < nx; i++)
+      if (wall(k * nx + i))
+        for (let dk = -passHalfCells; dk <= passHalfCells; dk++)
+          for (let di = -passHalfCells; di <= passHalfCells; di++) {
+            const kk = k + dk,
+              ii = i + di;
+            if (kk >= 0 && ii >= 0 && kk < nz && ii < nx) near[kk * nx + ii] = 1;
+          }
+  // Flood from the grid border (one cell margin is always outside) through cells with body clearance.
+  const out = new Uint8Array(nx * nz),
+    queue: number[] = [];
+  for (let c = 0; c < nx * nz; c++) {
+    const i = c % nx,
+      k = (c - i) / nx;
+    if ((i === 0 || k === 0 || i === nx - 1 || k === nz - 1) && !near[c]) {
+      out[c] = 1;
+      queue.push(c);
+    }
+  }
+  for (let q = 0; q < queue.length; q++) {
+    const c = queue[q],
+      i = c % nx;
+    for (const n of [i > 0 ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, c - nx, c + nx])
+      if (n >= 0 && n < nx * nz && !out[n] && !near[n]) {
+        out[n] = 1;
+        queue.push(n);
+      }
+  }
+  // Cells within a body radius of reached space are outside too (the clearance band along every outer wall).
+  const outside = new Uint8Array(out);
+  for (let k = 0; k < nz; k++)
+    for (let i = 0; i < nx; i++)
+      if (out[k * nx + i])
+        for (let dk = -passHalfCells; dk <= passHalfCells; dk++)
+          for (let di = -passHalfCells; di <= passHalfCells; di++) {
+            const kk = k + dk,
+              ii = i + di;
+            if (kk >= 0 && ii >= 0 && kk < nz && ii < nx) outside[kk * nx + ii] = 1;
+          }
+  const fill = `${slab[0].toFixed(2)},${slab[1].toFixed(2)}`;
+  for (let c = 0; c < nx * nz; c++)
+    if (!outside[c] && !wall(c)) {
+      band[c] = fill;
+      top[c] = slab[1];
+    }
 }

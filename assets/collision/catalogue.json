@@ -70,6 +70,7 @@
     "prop.tree": "assets/collision/prop.street-tree.glb",
     "veh.wreck": "assets/collision/veh.sedan-green.wrecked.glb",
     "bld.supermarket": "public/assets/models/bld.greengrocer.glb",
+    "bld.supermarket.hollow": "public/assets/models/bld.greengrocer.glb",
     "bld.school": "assets/collision/bld.school-elementary.glb",
     "bld.gym": "assets/collision/bld.gym.glb",
     "bld.pharmacy": "public/assets/models/bld.apothecary.glb",
