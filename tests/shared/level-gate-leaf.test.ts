@@ -1,4 +1,5 @@
-/** R12-m1: the L6 service-gate leaf is prepared exactly once per load and its frozen copies are released once. */
+/** R12-m1 / g-shader-warm: the L6 service-gate leaf is prepared once per load, and every gate model (prewarmed LODs, LOD swaps,
+ * checkpoint restores) shares one frozen copy per source material, so no swap builds the leaf graphs again during play. */
 import { describe, expect, test } from 'vitest';
 import { BoxGeometry, Mesh } from 'three/webgpu';
 import { PaletteMaterial } from '../../src/render/PaletteMaterial';
@@ -27,7 +28,7 @@ function paletteSource() {
 }
 
 describe('L6 service gate leaf diagnostics', () => {
-  test('one prepare per load and one dispose per frozen copy', async () => {
+  test('one prepare per load; every model of a source material shares one frozen copy', async () => {
     const { source, counts } = paletteSource();
     const object = new Mesh(new BoxGeometry(1, 1, 1), source);
     const registry = { loadAsset: async () => object } as unknown as AssetRegistry;
@@ -38,11 +39,15 @@ describe('L6 service gate leaf diagnostics', () => {
     expect(counts.frozen).toBe(0);
     gate.prepare?.(object);
     expect(counts.frozen).toBe(1);
-    expect(object.userData.occluders).toHaveLength(1);
+    const copy = object.material;
+    expect(copy).not.toBe(source);
+    // A LOD swap / restore loads another model of the same source material: it reuses the warmed copy.
+    const swapped = new Mesh(new BoxGeometry(1, 1, 1), source);
+    gate.prepare?.(swapped);
+    expect(counts.frozen).toBe(1);
+    expect(swapped.material).toBe(copy);
+    // Releasing a prewarmed model only detaches it; the shared copy stays for the models drawn during play.
     releaseGateLeaf(object);
-    expect(counts.disposed).toBe(1);
-    // A repeated release must not dispose the already released copies again.
-    releaseGateLeaf(object);
-    expect(counts.disposed).toBe(1);
+    expect(counts.disposed).toBe(0);
   });
 });

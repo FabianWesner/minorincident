@@ -36,24 +36,24 @@ export const serviceGateObjects: InteractionObjectFactory = {
   },
 };
 
+/** Frozen copies shared by every gate model of a source material: the prewarmed LODs, each LOD swap and each checkpoint
+ * restore draw the same material instances, so no swap builds the graphs again during play (it rebuilt all four leaf
+ * materials synchronously on every LOD change before, 60 builds in one L6 run). Kept as long as the source material. */
+const sharedCopies = new WeakMap<PaletteMaterial, PaletteMaterial>();
 function prepare(object: Object3D): void {
-  const copies = new Set<PaletteMaterial>();
   object.traverse(node => {
     if (!(node instanceof Mesh)) return;
     const swap = (material: import('three').Material) => {
       if (!(material instanceof PaletteMaterial)) return material;
-      const copy = material.frozenCopy().seeThrough(false);
-      copies.add(copy);
+      let copy = sharedCopies.get(material);
+      if (!copy) sharedCopies.set(material, (copy = material.frozenCopy().seeThrough(false)));
       return copy;
     };
     node.material = Array.isArray(node.material) ? node.material.map(swap) : swap(node.material);
   });
-  object.userData.occluders = [...copies];
 }
 
-/** Frees the frozen material copies prepare() installed on one loaded model. */
+/** Removes one prewarmed gate model; its shared material copies stay for the models drawn during play. */
 export function releaseGateLeaf(object: Object3D): void {
-  for (const material of (object.userData.occluders as PaletteMaterial[] | undefined) ?? []) material.dispose();
-  object.userData.occluders = undefined;
   object.removeFromParent();
 }

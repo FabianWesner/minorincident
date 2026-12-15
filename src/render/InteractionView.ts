@@ -94,19 +94,18 @@ export class InteractionView extends Group {
     return `${interactionOwner(entity)}|${this.presentations.get(entity.id)?.assetId ?? ''}`;
   }
   /** Owner key: `interactionOwner(e)`, so an id that now belongs to another entity rebuilds its object. Each object
-   * carries its LOD (`userData.lod`) and its occluder material copies (`userData.occluders`, released with it). */
+   * carries its LOD (`userData.lod`); gate/door cut copies are shared per source material (`cutCopies`). */
   private readonly objects = new EntityCache<Object3D>(
     () => this.world.entities.restoreEpoch,
-    object => {
-      object.removeFromParent();
-      this.release(object);
-    },
+    object => object.removeFromParent(),
   );
   private readonly prototypes = new Map<string, Promise<Group>>();
   // As in DistrictAssets, equivalent asset/LOD features share the warmed graph.
   private readonly materialGraphs = new Map<string, Material>();
   private readonly geometries = new Set<BufferGeometry>();
   private readonly batchMaterials = new Set<Material>();
+  /** Shared see-through copies of gate/door materials (released with the view, see ensure). */
+  private readonly cutCopies = new Map<PaletteMaterial, PaletteMaterial>();
   private readonly pending = new EntityCache<Promise<void>>(() => this.world.entities.restoreEpoch);
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly led = new SphereGeometry(0.06, 8, 6);
@@ -235,14 +234,6 @@ export class InteractionView extends Group {
   entityObject(entity: EntitySnapshot): Object3D | undefined {
     return this.objects.get(entity.id, this.objectOwner(entity));
   }
-  /** Frees the occluder material copies of an object that leaves `objects`. */
-  private release(object: Object3D): void {
-    for (const material of (object.userData.occluders as PaletteMaterial[] | undefined) ?? []) {
-      material.dispose();
-      this.batchMaterials.delete(material);
-    }
-    object.userData.occluders = undefined;
-  }
   private ensure(e: EntitySnapshot): void {
     const owner = this.objectOwner(e);
     const held = this.objects.get(e.id, owner);
@@ -267,22 +258,22 @@ export class InteractionView extends Group {
           e.interactable?.kind === 'car-door' ||
           !!assetView(e.archetype)?.gateCut
         )) {
-          const copies = new Map<PaletteMaterial, PaletteMaterial>();
+          // One cut copy per source material for the view's lifetime: a LOD swap or checkpoint restore that made fresh
+          // copies rebuilt every graph of the object synchronously in its first frame (g-shader-warm).
           object.traverse(node => {
             if (!(node instanceof Mesh)) return;
             const cut = (material: Material) => {
               if (!(material instanceof PaletteMaterial)) return material;
-              let copy = copies.get(material);
+              let copy = this.cutCopies.get(material);
               if (!copy) {
                 copy = material.frozenCopy().seeThrough();
-                copies.set(material, copy);
+                this.cutCopies.set(material, copy);
                 this.batchMaterials.add(copy);
               }
               return copy;
             };
             node.material = Array.isArray(node.material) ? node.material.map(cut) : cut(node.material);
           });
-          object.userData.occluders = [...copies.values()];
         }
         if (e.pickup && 'kind' in e.pickup && e.pickup.kind !== 'medkit' && e.pickup.kind !== 'soda' && e.pickup.kind !== 'energy-drink') {
           // Consumables (med packs, soda, energy drinks) need no ground ring
@@ -294,11 +285,7 @@ export class InteractionView extends Group {
           marker.renderOrder = 94;
           object.add(marker);
         }
-        const previous = this.objects.get(e.id);
-        if (previous) {
-          previous.removeFromParent();
-          this.release(previous);
-        }
+        this.objects.get(e.id)?.removeFromParent();
         object.userData.lod = lod;
         this.objects.set(e.id, object, owner);
         this.placeObject(e, object, undefined, levelObject);
@@ -827,6 +814,7 @@ export class InteractionView extends Group {
     this.objects.clear();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.batchMaterials) material.dispose();
+    this.cutCopies.clear();
     this.geometries.clear();
     this.batchMaterials.clear();
     this.materialGraphs.clear();
