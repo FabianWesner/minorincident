@@ -23,6 +23,7 @@ import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { cure } from './district';
 import { finale } from './data/finale';
 import { cureFinaleText } from './LevelTenFinale';
+import { hangarBriefingText } from './hangarBriefing';
 import { cureWeaponPickups, cureEncounters, cureEncounterSlots } from './encounters';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { alphaLooks } from '../../data/alphaLooks';
@@ -189,7 +190,7 @@ export const levelTenPresentation: LevelPresentation = {
       if (marker === 'cure-mega') return mission.def.anchors['cure-console'] ?? null;
       return undefined;
     },
-    text: mission => cureFinaleText(mission) ?? undefined,
+    text: mission => cureFinaleText(mission) ?? hangarBriefingText(mission) ?? undefined,
   },
   hud: {
     survivorPanel: () => ({ kind: 'none' }),

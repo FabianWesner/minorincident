@@ -30,6 +30,14 @@ declare module '../../sim/progression/Campaign' {
   }
 }
 
+/** The evacuees who got out alive: the passengers L10 shelters and the result card's 'Survivors out' (P3-8). The corgi is not
+ *  counted (it is the companion, not an evacuee). */
+/*  An id the lookup cannot resolve (no live entity and no saved transport occupant) is skipped on purpose: only a person who
+ *  exists and is alive can be sheltered or counted, and the evacuated list is never pruned when someone is removed. */
+export function livingPassengers(ids: readonly number[], lookup: (id: number) => EntitySnapshot | undefined): EntitySnapshot[] {
+  return ids.map(lookup).filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.companion);
+}
+
 /** S7: commit once after the completed crawl, before saving or requesting navigation. */
 export function commitCrossingHandover(save: CampaignSave, world: SimWorld): void {
   if (save.crossingHandover) return;
@@ -47,9 +55,7 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
     ]),
   ].filter(id => catalog[id]?.category !== 'ability');
   const passengerIds = crash.state.driving?.evacuated ?? save.transport?.occupants.filter(e => e.id !== 1).map(e => e.id) ?? [];
-  const shelteredPassengers = passengerIds
-    .map(id => world.getEntity(id) ?? save.transport!.occupants.find(e => e.id === id)!)
-    .filter(e => e.health.current > 0 && !e.companion);
+  const shelteredPassengers = livingPassengers(passengerIds, id => world.getEntity(id) ?? save.transport!.occupants.find(e => e.id === id));
   const corgi = [...world.entities.iterate()].find(e => e.companion) ?? save.transport?.occupants.find(e => e.companion);
   const researchCompanion = crash.state.driving?.samId ? world.getEntity(crash.state.driving.samId) : undefined;
   save.crossingHandover = {

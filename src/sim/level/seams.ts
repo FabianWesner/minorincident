@@ -365,7 +365,7 @@ export const levelSeams = {
         fastForwardGap: { levels: ['L1'], reason: 'L1 advances its tutorial gap through the shared mission graph.' },
         radioTicks: { levels: ['L1', 'L10'], reason: 'L1,10 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         noteCivilian: { levels: ['L1'], reason: 'L1 records its outbreak result counters for the opening mission.' },
-        result: { levels: ['L1', 'L5', 'L6', 'L7', 'L8'], reason: 'L1,5,6,7,8 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
+        result: { levels: ['L1', 'L5', 'L6', 'L7', 'L8', 'L9'], reason: 'L1,5,6,7,8,9 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         worldFlags: {
           levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'],
           reason: 'Every campaign controller supplies its population policy through this shared lifecycle contract.',

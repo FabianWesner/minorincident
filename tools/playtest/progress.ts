@@ -13,6 +13,8 @@ export interface ProgressSample {
   enemies?: { id: number; hp: number }[];
   megaBand?: 'distant' | 'approaching' | 'near' | null;
 }
+/** Metres the HUD distance must grow beyond the courier's own movement between samples to count as a new target. */
+const retargetJump = 15;
 /** Progress comes only from the visible HUD, courier and marker. */
 export class PlaytestProgress {
   private context = '';
@@ -27,13 +29,35 @@ export class PlaytestProgress {
   private markerFar = 0;
   private previousPlayer: Point | null = null;
   private previousTick = 0;
+  private previousDistance: number | null = null;
+  private countdown: number | null = null;
   private detourOrigin: Point | null = null;
   private detourTarget: Point | null = null;
   private detourFar = 0;
   private enemyHealth = new Map<number, number>();
+  /** The HUD can retarget under the same line (L10: the ring leaves a weapon find she walked past for the step's far
+   *  destination, or comes back to a nearer one): the distance changes by far more than she moved. "Nearer" is measured
+   *  from the current target from then on; a jump in either direction earns nothing, so a HUD flip-flopping between two
+   *  targets never resets the stall clock (pd-L10 2026-12-15: two false 'stuck-navigating' while she walked straight at it). */
+  private retarget(s: ProgressSample): void {
+    const step = s.player && this.previousPlayer ? Math.hypot(s.player.x - this.previousPlayer.x, s.player.z - this.previousPlayer.z) : 0;
+    if (s.distance !== null && this.previousDistance !== null && Math.abs(s.distance - this.previousDistance) > step + retargetJump)
+      this.best = s.distance;
+    this.previousDistance = s.distance;
+  }
+  /** A visible ' · m:ss' countdown that ticks down is progress (the HUD says what she waits for and that it is running);
+   *  the countdown is not part of the line's identity (same strip as session.ts's progress key). */
+  private countdownTicked(raw: string): boolean {
+    const match = / · (\d+):(\d\d)\b/.exec(raw),
+      seconds = match ? Number(match[1]) * 60 + Number(match[2]) : null;
+    const ticked = seconds !== null && this.countdown !== null && seconds < this.countdown;
+    this.countdown = seconds;
+    return ticked;
+  }
   update(s: ProgressSample): { seconds: number; reason: string | null } {
     const band = ['distant', 'approaching', 'near'].indexOf(s.megaBand ?? '');
-    const text = s.text.replace(/ · [\d.]+\s?m\b/g, '');
+    const text = s.text.replace(/ · [\d.]+\s?m\b/g, '').replace(/ · \d+:\d\d/g, '');
+    const counted = this.countdownTicked(s.text);
     let reason: string | null = null;
     // The first playable frames can legitimately have no objective in the HUD.
     // Do not age a stall clock against an objective the game has not shown yet.
@@ -52,6 +76,7 @@ export class PlaytestProgress {
       this.enemyHealth.clear();
       this.previousPlayer = s.player ? { ...s.player } : null;
       this.previousTick = s.tick;
+      this.previousDistance = s.distance;
       return { seconds: 0, reason: 'empty-objective' };
     }
     // Ring reads are cached between frames. A respawn can leave the old gate's
@@ -66,6 +91,7 @@ export class PlaytestProgress {
       Math.hypot(s.player.x - this.previousPlayer.x, s.player.z - this.previousPlayer.z) >
         Math.max(5, ((s.tick - this.previousTick) / 60) * 40)
     );
+    this.retarget(s);
     this.previousPlayer = s.player ? { ...s.player } : null;
     this.previousTick = s.tick;
     if (s.context !== this.context || text !== this.text || shifted) {
@@ -85,6 +111,7 @@ export class PlaytestProgress {
     // The Mega deliberately has no directional waypoint. Its visible band
     // closing is progress; repeated labels or retreating across a band are not.
     if (!reason && band > this.nearestBand) reason = 'nearer-band';
+    if (!reason && counted) reason = 'countdown';
     this.nearestBand = Math.max(this.nearestBand, band);
     if (reason) {
       this.detourOrigin = s.player ? { ...s.player } : null;

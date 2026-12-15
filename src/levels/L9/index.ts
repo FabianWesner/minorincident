@@ -16,7 +16,7 @@ import { level9Rules } from './rules';
 import { level9Hooks } from './hooks';
 import { LevelNineCrash } from './LevelNineCrash';
 import { levelNineMission } from './mission';
-import { commitCrossingHandover } from './crossingHandover';
+import { commitCrossingHandover, livingPassengers } from './crossingHandover';
 import { l9CrashRecord } from './save';
 import { validCrossingHandover } from './handoverSave';
 import { l9Of } from './access';
@@ -75,6 +75,12 @@ export class L9Controller implements LevelController {
   }
   stateSnapshot(): Record<string, unknown> {
     return { l9: structuredClone(this.level.state) };
+  }
+  /** P3-8: 'Survivors out' counts the evacuees who reached the trucks alive (the HUD's "n/n survivors at the trucks"); the
+   *  shared counter only sees civilian.saved rescues, which the crossing never raises. */
+  result() {
+    const evacuated = this.level.state.driving?.evacuated ?? [];
+    return { rescued: livingPassengers(evacuated, id => this.mission.world.getEntity(id) ?? undefined).length };
   }
 }
 

@@ -18,6 +18,8 @@ The L9 driver follows the live bridge objective after evacuation and uses physic
 
 During L10 travel the driver also approaches visible unowned guns and visible medkits when nearby enemies leave room to collect them. These pickups use ordinary movement input.
 
+L10 real-input playtest budget (orchestrator decision 2026-12-15, queue.md): **3 × 420 s** — `--level-minutes 21 --session-seconds 420`. The on-foot route alone (~2,280 m at 4.5 m/s + the 37 s hangar briefing ≈ 545 s before the motorbike) and the authored section minutes (900 s) exceed 2 × 420 s. This is a driver budget, not a game target.
+
 For long mortal L10 runs, `--session-seconds 480` saves the live production Resume snapshot through pause/settings before releasing each browser reservation. The next segment resumes through the normal menu. Segment logs remain separate and must be considered together for full-run evidence.
 
 L10 travel cover keeps movement on the player navigation route toward the live objective while aiming ordinary attacks at close pursuers, to avoid unbounded retreat into the corn rows.
