@@ -17,6 +17,7 @@ import { walkNpc } from '../../../sim/locomotion/walk';
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
 import { predict, traverse, traverseStep, settleLanding } from './tactics';
+import { elephantFrontReach, elephantProbePoints, sweepElephant } from './elephantBody';
 
 /** A flamingo that cannot walk back to its pad flies home at this mean ground speed (m/s; eased, its peak is 1.5x that:
  * still below its 17-21 m/s dive; its walk is 6). */
@@ -136,7 +137,8 @@ export function advanceMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     e.transform.x > 84 &&
     e.transform.x < 92 &&
     e.transform.z < 46 &&
-    e.transform.z + e.combat!.radius + step >= 45.35
+    // The trunk reaches the wall first (elephantBody): the breach resolves at its tip, not 1.2 m deeper at the belly circle.
+    e.transform.z + Math.max(e.combat!.radius, elephantFrontReach * a.area.dz) + step >= 45.35
   ) {
     const wall = w.systems.destruction?.objects.find(o => o.id === 'D-ZOO/l8-yard-north-wall');
     if (wall) {
@@ -157,14 +159,19 @@ export function advanceMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
   // except the opening wall breach, which is a story beat aimed at the yard.
   if (arena.id === 'elephant' && a.move === 'elephant.charge' && a.attackId !== arena.openingAttack)
     steerToward(a.area, p.transform, e.transform, 0.02);
-  const staticClear = w.solids.sweep(e, { x: a.area.dx, z: a.area.dz }, step, e.combat!.radius, false, false);
-  let clear = w.solids.sweep(
-    e,
-    { x: a.area.dx, z: a.area.dz },
-    step,
-    e.combat!.radius,
-    arena.id === 'zebra' || arena.id === 'elephant' ? 'side' : false,
-    true,
+  let staticClear = w.solids.sweep(e, { x: a.area.dx, z: a.area.dz }, step, e.combat!.radius, false, false);
+  // P3-7: the elephant's charge stops with its trunk at the hull/wall, not with the belly circle there and the head inside.
+  if (arena.id === 'elephant') staticClear = sweepElephant(w, e, { x: a.area.dx, z: a.area.dz }, staticClear);
+  let clear = Math.min(
+    staticClear,
+    w.solids.sweep(
+      e,
+      { x: a.area.dx, z: a.area.dz },
+      step,
+      e.combat!.radius,
+      arena.id === 'zebra' || arena.id === 'elephant' ? 'side' : false,
+      true,
+    ),
   );
   if (
     arena.id === 'flamingo' &&
@@ -503,10 +510,12 @@ export function finishTravel(
 /** A decorative bush can stop a charge, but only authored walls/fences or the yard truck count toward the tactic. */
 export function elephantBarrier(arenas: L8BossArenas, e: EntitySnapshot): string | undefined {
   const out = { depth: 0, nx: 0, nz: 0, inside: false };
+  // The belly circle or any probe of the drawn body (elephantBody: the charge now stops with the trunk at the truck).
+  const probes = [{ ...e.transform, radius: e.combat!.radius }, ...elephantProbePoints(e)];
   const touches = (b: SolidBox) =>
     b.y + b.halfY > e.transform.y - 0.6 &&
     b.y - b.halfY < e.transform.y + 0.65 &&
-    boxContact(b, e.transform.x, e.transform.z, e.combat!.radius + 0.03, out).depth >= 0;
+    probes.some(p => boxContact(b, p.x, p.z, p.radius + 0.03, out).depth >= 0);
   const elephantArena = arenas.state.find(arena => arena.id === 'elephant');
   if (
     elephantArena &&

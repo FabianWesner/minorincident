@@ -36,6 +36,7 @@ import {
 } from './zoo/escape';
 import { apcBoarding, waitRoute, waitSlot } from './zoo/boarding';
 import { migrateL8Seam } from './saveRecord';
+import { installElephantBody } from './arenas/elephantBody';
 /** Boarding and escort jams: under 0.25 m of travel in 1.5 s (the one stall detector, one window). */
 export const jamWindow = { mode: 'moved', ticks: 90, minM: 0.25, strikes: 1 } as const;
 
@@ -253,6 +254,7 @@ export class LevelEightZoo {
   private readonly cacheStops: (() => void)[] = [];
   constructor(readonly mission: Mission) {
     this.bosses = new L8BossArenas(mission);
+    this.cacheStops.push(installElephantBody(mission.world, () => this.state.arenas.find(a => a.id === 'elephant')?.ids ?? []));
     const invalidate = () => {
       this.rosterCacheTick = -1;
       this.rosterCacheRevision = -1;
