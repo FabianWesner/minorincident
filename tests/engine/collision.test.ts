@@ -473,14 +473,18 @@ async function assertCorgiRecovery() {
   expect(w.solids.snapshot()).toMatchObject({ failures: 0 });
 }
 
-test('a swept move stops at every box in the body height band (bench seat, backrest) but still steps over a kerb', async () => {
+test('a swept move stops at every box in the body height band (bench seat, backrest, overhang) but still steps over a kerb', async () => {
   // The sweep ray once ran at body centre height only: a 0.66 m seat and a backrest from 1.14 m passed under/over it
   // while the contact band (and every overlap audit) counted them, so a swept move could end inside a bench.
   const boxes = {
     seat: { y: 0.335, halfY: 0.33 },
     backrest: { y: 1.355, halfY: 0.215 },
     wall: { y: 1, halfY: 1 },
+    // An awning/overhead box whose bottom (1.2 m) reaches into the band; one whose bottom (1.4 m) is above it.
+    overhang: { y: 2.1, halfY: 0.9 },
+    'above-band': { y: 2.2, halfY: 0.8 },
     kerb: { y: 0.05, halfY: 0.05 },
+    rotated: { y: 0.335, halfY: 0.33, yaw: Math.PI / 4 },
   };
   for (const [name, band] of Object.entries(boxes)) {
     const w = await arena(),
@@ -489,13 +493,47 @@ test('a swept move stops at every box in the body height band (bench seat, backr
     w.solids.setBarrier(`test.${name}`, { x: 11.5, z: 0, ...band, halfX: 0.25, halfZ: 1 });
     const radius = c.combat!.radius,
       moved = w.solids.sweep(c, { x: 1, z: 0 }, 3, radius, false, false);
-    if (name === 'kerb') {
+    if (name === 'kerb' || name === 'above-band') {
       expect(moved, name).toBe(3);
       continue;
     }
+    // A rotated box presents a corner, so it stops the body further out than its unrotated face would.
+    if (name !== 'rotated') expect(moved, name).toBeGreaterThan(1.5 - 0.25 - radius - 0.05);
     expect(moved, name).toBeLessThan(1.5 - 0.25 - radius);
-    expect(moved, name).toBeGreaterThan(1.5 - 0.25 - radius - 0.05);
     const end = { ...c.transform, x: c.transform.x + moved };
     expect(w.solids.clear(end, radius, c.id, false, 1e-8), name).toBe(true);
+    expect(w.solids.sweep(c, { x: -1, z: 0 }, 3, radius, false, false), `${name}: away`).toBe(3);
+  }
+  // A parked vehicle hull stops the sweep the same way, and the body can always walk away from it.
+  const v = await arena(),
+    courier = v.entities.get(1)!;
+  expect(v.solids.relocate(courier, { x: 10, z: 0, y: 0.705 }, 'test.before-car', 0, false)).toBe(true);
+  v.systems.vehicles!.spawn('vehicle.sedan', { x: 13.5, z: 0 });
+  v.update();
+  const toCar = v.solids.sweep(courier, { x: 1, z: 0 }, 3, courier.combat!.radius, false, false);
+  expect(toCar).toBeLessThan(3);
+  expect(
+    v.solids.clear({ ...courier.transform, x: courier.transform.x + toCar }, courier.combat!.radius, courier.id, false, 1e-8),
+  ).toBe(true);
+  expect(v.solids.sweep(courier, { x: -1, z: 0 }, 2, courier.combat!.radius, false, false)).toBe(2);
+});
+
+test('a body pressed into or standing inside a box can always sweep out of it, never deeper', async () => {
+  // Review P2 (g-sweep-height): the early exit fired only for depth <= 1 mm, so a body pressed deeper into a box (the L4
+  // hand-over pose 0.04-0.05 m into a parked hull) started inside the padded box and every sweep returned 0, even away.
+  for (const [name, x, halfX] of [
+    ['pressed 0.04 m', 0.35 + 0.25 - 0.04, 0.25],
+    ['centre inside', 0.1, 0.3],
+  ] as const) {
+    const w = await arena(),
+      c = w.entities.get(1)!;
+    expect(w.solids.relocate(c, { x: 10, z: 0, y: 0.705 }, 'test.pressed', 0, false)).toBe(true);
+    const radius = c.combat!.radius;
+    w.solids.setBarrier('test.bench', { x: 10 + x, z: 0, y: 0.335, halfY: 0.33, halfX, halfZ: 1 });
+    expect(w.solids.clear(c.transform, radius, c.id, false, 1e-8), name).toBe(false);
+    expect(w.solids.sweep(c, { x: 1, z: 0 }, 1, radius, false, false), `${name}: deeper`).toBe(0);
+    expect(w.solids.sweep(c, { x: -1, z: 0 }, 2, radius, false, false), `${name}: away`).toBe(2);
+    expect(w.solids.sweep(c, { x: -0.6, z: 0.8 }, 2, radius, false, false), `${name}: away at an angle`).toBe(2);
+    expect(w.solids.sweep(c, { x: 0.6, z: 0.8 }, 1, radius, false, false), `${name}: in at an angle`).toBe(0);
   }
 });

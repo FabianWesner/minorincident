@@ -106,6 +106,30 @@ export class LevelSevenDeparture {
     // backpacks and prone limbs in particular); retain a visible-mesh margin.
     return dHypot(dx, dz) - actorRadius(e) - 0.8;
   }
+  /**
+   * The forced shoulder pose for a body the bus pushes aside. The shoulder carries parked cars: the bare shoulder line put a
+   * runner 0.6 m inside a parked sedan during the departure shot. Take the first spot outward from the shoulder line (never
+   * back toward the lane) and then along it that is clear of static solids and other bodies; failing that, one clear of
+   * static solids only (dense packs leave no body slot, which is why this fallback exists; separation spreads them). Bodies
+   * pushed in the same tick must not all land on the one free spot: that stacked them deeper than separation can resolve.
+   */
+  private placeOnShoulder(e: EntitySnapshot, shoulderZ: number, side: number): void {
+    const w = this.world,
+      radius = actorRadius(e),
+      at = { x: e.transform.x, y: e.transform.y, z: shoulderZ };
+    search: for (const bodies of [true, false])
+      for (let out = 0; out <= 3; out += 0.25)
+        for (const along of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 3, -3]) {
+          const p = { x: e.transform.x + along, y: e.transform.y, z: shoulderZ + side * out };
+          if (w.solids.clear(p, radius, e.id, bodies)) {
+            Object.assign(at, p);
+            break search;
+          }
+        }
+    Object.assign(e.transform, { x: at.x, z: at.z });
+    w.spatial.set(e.id, e.transform.x, e.transform.z);
+    w.solids.remember(e, 'l7.bus-clearance');
+  }
   /** Guards are not passengers; make a continuous lateral step clear of the parked or moving hull. */
   private clearGuards(currentX: number, nextX = currentX, proactive = false): boolean {
     const w = this.world,
@@ -158,16 +182,12 @@ export class LevelSevenDeparture {
         // Dense infected packs can leave no legal intermediate body slot. Put
         // that body just outside the swept hull, retaining its entity and HP.
         // The next sim commit starts from this explicit shoulder pose.
-        Object.assign(e.transform, { x: e.transform.x, z: shoulderZ });
-        w.spatial.set(e.id, e.transform.x, e.transform.z);
-        w.solids.remember(e, 'l7.bus-clearance');
+        this.placeOnShoulder(e, shoulderZ, shoulderSide);
       }
       if (this.clearance(e, currentX) < 0.5 || this.clearance(e, nextX) < 0.5) {
         // A legal crowd slot may still be inside the bus's projected envelope.
         // Keep the body, but finish this push outside the rendered hull margin.
-        Object.assign(e.transform, { x: e.transform.x, z: shoulderZ });
-        w.spatial.set(e.id, e.transform.x, e.transform.z);
-        w.solids.remember(e, 'l7.bus-clearance');
+        this.placeOnShoulder(e, shoulderZ, shoulderSide);
       }
       if (Math.abs(e.transform.z - cfg.lane.z) >= this.busHalfWidth + actorRadius(e) + 1.35) {
         this.clearingGuards.delete(e.id);

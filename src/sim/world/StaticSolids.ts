@@ -343,9 +343,11 @@ export class StaticSolids {
     const q = this.world.systems.combat!.query;
     this.solids(p, radius + distance, e, box => {
       const contact = boxContact(box, p.x, p.z, radius, this.contact);
-      // A clear/touching circle may leave or slide along this convex wall.
-      // The expanded-box ray otherwise reports an immediate zero-length hit.
-      if (!contact.inside && contact.depth <= skin && contact.nx * direction.x + contact.nz * direction.z >= 0) return;
+      // Moving away from (or along) a convex box never brings the circle deeper into it, however deep it already is: the
+      // distance to a convex box is convex along a line, and a centre inside the box only loses depth along its exit
+      // normal. A body pressed into a bench or a scripted pose inside a blocker can therefore always step out; the
+      // expanded-box ray would start inside the padded box and report a zero-length hit in every direction.
+      if (contact.nx * direction.x + contact.nz * direction.z >= 0) return;
       const c = dCos(box.yaw ?? 0),
         s = dSin(box.yaw ?? 0);
       const dx = p.x - box.x,
