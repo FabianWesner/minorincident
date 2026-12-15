@@ -384,7 +384,9 @@ function l3ClearFences(layout: DistrictLayout) {
   // A fence run never ends inside a building: base panels that cut into one are dropped (the fence simply stops at the wall).
   const walls = layout.placements.filter(p => p.assetId.startsWith('bld.') || p.assetId.startsWith('kit.')).flatMap(p => footprints(p));
   const through = new Set(
-    layout.placements.filter(p => /fence/.test(p.assetId) && firstOverlap(p, walls, 0.2) !== undefined).map(p => p.id),
+    // Only panels that cut into a building: a panel that merely reaches the drawn wall (the rebuilt ironmongers' back
+    // corners) closes the yard and stays.
+    layout.placements.filter(p => /fence/.test(p.assetId) && firstOverlap(p, walls, 0) !== undefined).map(p => p.id),
   );
   layout.placements = layout.placements.filter(p => !through.has(p.id));
   layout.colliders = layout.colliders.filter(c => !through.has(c.id.split('/')[0]));

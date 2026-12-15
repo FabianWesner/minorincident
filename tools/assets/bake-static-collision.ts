@@ -6,7 +6,7 @@ import sources from '../../assets/collision/catalogue.json' with { type: 'json' 
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import { assetIO } from './io';
-import { applyOpenings, collisionAssets, collisionOpenings, hollowInteriors, shellBakes } from './building-collision';
+import { collisionAssets, collisionOpenings, hollowInteriors, shellBakes } from './building-collision';
 import { gridBoxes, rasterizePolygon, slabGrid } from './collision-raster';
 import type { Aabb } from '../../src/content/districts/types';
 
@@ -20,16 +20,15 @@ export async function bakeStaticCollision(path: string): Promise<Aabb[]> {
 /** Wall-shell bake (collision-raster.ts) of a rebuilt building: hollow walls, open doorways, broad raised floors as supports. */
 export async function bakeShellCollision(
   path: string,
-  skipNodes: readonly string[] = [],
   hollow = false,
   openings: readonly Aabb[] = [],
 ): Promise<{ boxes: Aabb[]; supports: Aabb[] }> {
-  return bakeSlab(path, { shell: true, skipNodes, hollow, openings });
+  return bakeSlab(path, { shell: true, hollow, openings });
 }
 
 async function bakeSlab(
   path: string,
-  options: { shell?: boolean; skipNodes?: readonly string[]; hollow?: boolean; openings?: readonly Aabb[] },
+  options: { shell?: boolean; hollow?: boolean; openings?: readonly Aabb[] },
 ): Promise<{ boxes: Aabb[]; supports: Aabb[] }> {
   const io = await assetIO(),
     doc = await io.read(path),
@@ -70,12 +69,6 @@ async function bakeSlab(
     let underRoof = false;
     for (let parent = node.getParentNode(); parent; parent = parent.getParentNode()) if (parent.getName() === 'roof') underRoof = true;
     if (underRoof) continue;
-    // Shell bakes skip animated nodes (doors open in play), like the walk-through audit.
-    if (options.skipNodes?.length) {
-      let animated = false;
-      for (let n: typeof node | null = node; n; n = n.getParentNode()) if (options.skipNodes.includes(n.getName())) animated = true;
-      if (animated) continue;
-    }
     const matrix = new Matrix4().fromArray(node.getWorldMatrix());
     // Merge connected geometry across materials in the same delivered node.
     const vertices: number[][] = [],
@@ -239,11 +232,10 @@ export async function writeStaticCollision(ids: readonly string[] = [], check = 
     let boxes: Aabb[];
     if (shellBakes.has(id)) {
       if (source !== def.glb) throw new Error(`${id}: shell bakes read the render model ${def.glb}, catalogue has ${source}`);
+      // Every drawn face counts, animated doors included (solid where drawn closed): doorways gameplay needs are authored
+      // openings.
       ({ boxes, supports } = await bakeShellCollision(
         source,
-        // Animated doors stay solid where drawn closed: no shell-baked building is entered through one (doorways gameplay
-        // needs are authored openings).
-        [],
         hollowInteriors.has(id),
         (collisionOpenings[id] ?? []).map(o => o.box),
       ));
@@ -253,8 +245,6 @@ export async function writeStaticCollision(ids: readonly string[] = [], check = 
       boxes = boxes.filter(box => box.min[1] < 1.0 || (box.min[0] < -5.9 && box.max[0] > -6.1 && box.min[2] < -1 && box.max[2] > 1));
     // The cellar is an enterable interior: only its floor is baked. The layout authors its walls, shelves and stair (layouts/D-FAIR/layout.py).
     if (def.id === 'int.basement-cellar') boxes = boxes.filter(box => box.max[1] < 0.45);
-    // Doorways gameplay walks through stay open even where the drawn model shows them closed (building-collision.ts).
-    boxes = applyOpenings(id, boxes);
     assets[id] = supports.length ? { source, hash, boxes, supports } : { source, hash, boxes };
   }
   await writeGeneratedTable(

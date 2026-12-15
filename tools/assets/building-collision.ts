@@ -38,7 +38,8 @@ export const hollowInteriors: ReadonlySet<string> = new Set([
  *
  * The shell bake makes every drawn face solid, so a doorway the model draws closed (a door panel in the body mesh)
  * becomes a wall. Where gameplay needs the doorway walkable (an objective, pickup
- * or route inside), the opening is authored here and cut out of the baked boxes. Each entry names its reason; the
+ * or route inside), the opening is authored here; the raster clears its wall cells before rooms are judged sealed
+ * (collision-raster.ts `gridBoxes` `openings`), floor cells stay. Each entry names its reason; the
  * walk-through audit then reports the drawn panel as free wall, which is a note for the art lane (opening drawn closed).
  */
 export const collisionOpenings: Record<string, { box: Aabb; why: string }[]> = {
@@ -47,41 +48,6 @@ export const collisionOpenings: Record<string, { box: Aabb; why: string }[]> = {
   // frame posts, z -1.75..2.01); the old garage was open between the same posts.
   'bld.garage-detached': [{ box: { min: [1.2, 0, -1.63], max: [1.8, 3, 1.89] }, why: 'Henderson garage: the bat on the workbench is fetched through the carriage door' }],
 };
-
-/** `box` minus `hole`: up to six disjoint boxes covering the part of `box` outside `hole` (x slabs, then z, then y). */
-export function subtractBox(box: Aabb, hole: Aabb): Aabb[] {
-  if ([0, 1, 2].some(a => hole.min[a] >= box.max[a] || hole.max[a] <= box.min[a])) return [box];
-  const out: Aabb[] = [];
-  let rest: Aabb = { min: [...box.min], max: [...box.max] };
-  for (const axis of [0, 2, 1]) {
-    if (hole.min[axis] > rest.min[axis]) {
-      const max = [...rest.max] as Aabb['max'];
-      max[axis] = hole.min[axis];
-      out.push({ min: [...rest.min], max });
-      rest = { min: [...rest.min], max: [...rest.max] };
-      rest.min[axis] = hole.min[axis];
-    }
-    if (hole.max[axis] < rest.max[axis]) {
-      const min = [...rest.min] as Aabb['min'];
-      min[axis] = hole.max[axis];
-      out.push({ min, max: [...rest.max] });
-      rest.max[axis] = hole.max[axis];
-    }
-  }
-  return out;
-}
-
-/** Cut every authored opening of `assetId` out of its baked wall boxes; floor/step supports (top below 0.45 m, the bake's
- * ground split) stay whole, slivers thinner than 2.5 cm are dropped like decals. */
-export function applyOpenings(assetId: string, boxes: Aabb[]): Aabb[] {
-  let out = boxes;
-  for (const { box: hole } of collisionOpenings[assetId] ?? [])
-    out = out
-      .flatMap(box => (box.max[1] < 0.45 ? [box] : subtractBox(box, hole)))
-      .filter(box => [0, 1, 2].every(a => box.max[a] - box.min[a] >= 0.025))
-      .map(box => ({ min: box.min.map(v => +v.toFixed(4)), max: box.max.map(v => +v.toFixed(4)) }) as Aabb);
-  return out;
-}
 
 /** Collision ids that are not manifest ids: the asset they belong to (placements name them by `collisionId`). The carried
  * annex rubble keeps the retired rubble model's bake; `bld.supermarket.hollow` is the greengrocer with its shop floor open

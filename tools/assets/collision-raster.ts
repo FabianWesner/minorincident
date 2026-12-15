@@ -12,6 +12,11 @@ import type { Aabb } from '../../src/content/districts/types';
 export const rasterCell = 0.1;
 /** Bands are snapped outward to this step so one wall keeps one band across cells. */
 const bandStep = 0.05;
+/** A body (0.35 m) needs a gap of at least this many cells to pass; narrower gaps (raster slits, mullions, a door leaf drawn ajar) seal a room. Matches the walk grid, which needs ~0.9 m. */
+const passHalfCells = 4;
+/** Empty cells around the model: the sealed-room flood starts from the border, which must be farther than `passHalfCells`
+ * from any face so it always has outside cells to start from. */
+const gridMargin = passHalfCells + 1;
 /** Tops below this are walkable supports (steps, floor slabs): the default bake's ground split. */
 export const groundTop = 0.45;
 
@@ -26,7 +31,7 @@ export interface SlabGrid {
   hi: Float64Array;
 }
 
-/** Grid covering the xz bounds of `polygons` (each a list of [x, y, z] points) with one cell margin. */
+/** Grid covering the xz bounds of `polygons` (each a list of [x, y, z] points) with `gridMargin` empty cells around. */
 export function slabGrid(polygons: readonly (readonly number[])[][], cell = rasterCell): SlabGrid {
   let x0 = Infinity,
     x1 = -Infinity,
@@ -40,10 +45,10 @@ export function slabGrid(polygons: readonly (readonly number[])[][], cell = rast
       z1 = Math.max(z1, p[2]);
     }
   if (!Number.isFinite(x0)) return { x0: 0, z0: 0, nx: 0, nz: 0, cell, lo: new Float64Array(0), hi: new Float64Array(0) };
-  x0 = Math.floor(x0 / cell) * cell - cell;
-  z0 = Math.floor(z0 / cell) * cell - cell;
-  const nx = Math.ceil((x1 - x0) / cell) + 2,
-    nz = Math.ceil((z1 - z0) / cell) + 2;
+  x0 = Math.floor(x0 / cell) * cell - gridMargin * cell;
+  z0 = Math.floor(z0 / cell) * cell - gridMargin * cell;
+  const nx = Math.ceil((x1 - x0) / cell) + gridMargin + 1,
+    nz = Math.ceil((z1 - z0) / cell) + gridMargin + 1;
   return { x0, z0, nx, nz, cell, lo: new Float64Array(nx * nz).fill(NaN), hi: new Float64Array(nx * nz).fill(NaN) };
 }
 
@@ -104,14 +109,16 @@ export function gridBoxes(
     band[c] = `${lo.toFixed(2)},${hi.toFixed(2)}`;
     top[c] = hi;
   }
-  // Authored openings (building-collision.ts) are open before rooms are judged sealed: a room behind one stays open.
+  // Authored openings (building-collision.ts): every wall cell touching one is cleared before rooms are judged sealed, so
+  // the room behind stays open and no box reaches into the opening.
   for (const o of options.openings ?? [])
     for (let k = 0; k < nz; k++)
       for (let i = 0; i < nx; i++) {
         const c = k * nx + i,
           x = grid.x0 + (i + 0.5) * cell,
           z = grid.z0 + (k + 0.5) * cell;
-        if (top[c] > raisedFloorTop && x > o.min[0] && x < o.max[0] && z > o.min[2] && z < o.max[2]) band[c] = undefined;
+        if (top[c] > raisedFloorTop && x + cell / 2 > o.min[0] && x - cell / 2 < o.max[0] && z + cell / 2 > o.min[2] && z - cell / 2 < o.max[2])
+          band[c] = undefined;
       }
   if (!options.hollow) fillEnclosed(nx, nz, band, top, slab);
   // Floor regions (4-connected cells of one class): raised floors (top groundTop..raisedFloorTop) are kept as supports when
@@ -241,8 +248,6 @@ function closeFloorSeams(nx: number, nz: number, band: (string | undefined)[], t
   return under;
 }
 
-/** A body (0.35 m) needs a gap of at least this many cells to pass; narrower gaps (raster slits, mullions, a door leaf drawn ajar) seal a room. Matches the walk grid, which needs ~0.9 m. */
-const passHalfCells = 4;
 
 /**
  * Closed rooms are solid: cells a body cannot reach from outside the model through gaps of at least 0.9 m become wall
@@ -261,7 +266,7 @@ function fillEnclosed(nx: number, nz: number, band: (string | undefined)[], top:
               ii = i + di;
             if (kk >= 0 && ii >= 0 && kk < nz && ii < nx) near[kk * nx + ii] = 1;
           }
-  // Flood from the grid border (one cell margin is always outside) through cells with body clearance.
+  // Flood from the grid border (`gridMargin` keeps it clear of every face) through cells with body clearance.
   const out = new Uint8Array(nx * nz),
     queue: number[] = [];
   for (let c = 0; c < nx * nz; c++) {

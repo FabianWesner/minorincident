@@ -7,10 +7,9 @@ import sources from '../../assets/collision/catalogue.json' with { type: 'json' 
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import type { Aabb } from '../../src/content/districts/types';
-import { applyOpenings, collisionAssets, collisionOpenings, shellBakes, subtractBox } from '../../tools/assets/building-collision';
+import { collisionAssets, collisionOpenings, shellBakes } from '../../tools/assets/building-collision';
 import { gridBoxes, rasterizePolygon, slabGrid } from '../../tools/assets/collision-raster';
 
-const volume = (b: Aabb) => (b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) * (b.max[2] - b.min[2]);
 const overlap = (a: Aabb, b: Aabb) => [0, 1, 2].every(i => a.min[i] < b.max[i] && b.min[i] < a.max[i]);
 const at = (boxes: Aabb[], x: number, z: number) => boxes.filter(b => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]);
 /** A vertical quad from (x0, z0) to (x1, z1), y 0..h, as two triangles. */
@@ -26,30 +25,6 @@ const wall = (x0: number, z0: number, x1: number, z1: number, h = 3): number[][]
     [x0, Math.min(h, 1.65), z0],
   ],
 ];
-
-describe('subtractBox', () => {
-  test('pieces are disjoint, avoid the hole and keep the rest of the volume', () => {
-    const box: Aabb = { min: [0, 0, 0], max: [4, 2, 3] },
-      hole: Aabb = { min: [1, 0.5, -1], max: [2, 3, 1] };
-    const pieces = subtractBox(box, hole);
-    for (const p of pieces) expect(overlap(p, hole)).toBe(false);
-    for (let i = 0; i < pieces.length; i++) for (let j = i + 1; j < pieces.length; j++) expect(overlap(pieces[i], pieces[j])).toBe(false);
-    const cut = 1 * 1.5 * 1;
-    expect(pieces.reduce((s, p) => s + volume(p), 0)).toBeCloseTo(volume(box) - cut, 6);
-    expect(subtractBox(box, { min: [5, 0, 0], max: [6, 1, 1] })).toEqual([box]);
-  });
-
-  test('openings cut walls but never floor supports', () => {
-    const floor: Aabb = { min: [-2, 0.18, -2], max: [2, 0.3, 2] },
-      front: Aabb = { min: [1.4, 0.18, -2], max: [1.6, 1.65, 2] };
-    const out = applyOpenings('bld.garage-detached', [floor, front]);
-    expect(out).toContainEqual(floor);
-    // The carriage door span (z -1.63..1.89) is open; the frame posts beside it stay.
-    expect(at(out, 1.5, 0).filter(b => b.max[1] >= 0.45)).toEqual([]);
-    expect(at(out, 1.5, -1.8).length).toBeGreaterThan(0);
-    expect(at(out, 1.5, 1.95).length).toBeGreaterThan(0);
-  });
-});
 
 describe('wall-shell raster', () => {
   // A 6 x 4 m room with a 1.2 m doorway in its +X wall and a raised 0.5 m floor slab inside.
@@ -101,6 +76,14 @@ describe('sealed rooms', () => {
     for (const p of closed) rasterizePolygon(g, p);
     return g;
   };
+  test('an authored opening keeps the room behind it open and its floor whole', () => {
+    const door: Aabb = { min: [2.8, 0, -0.6], max: [3.2, 3, 0.6] };
+    const { boxes } = gridBoxes(grid(), [0.18, 1.65], { openings: [door] });
+    expect(at(boxes, 0.01, 0.01)).toEqual([]);
+    expect(at(boxes, 3.01, 0.01).some(b => b.max[1] >= 0.45)).toBe(false);
+    expect([...at(boxes, 3.01, 1.21), ...at(boxes, 2.99, 1.19)].some(b => b.max[1] >= 1.6)).toBe(true);
+  });
+
   test('a room with no doorway is solid inside, unless the asset keeps it hollow', () => {
     expect(at(gridBoxes(grid(), [0.18, 1.65]).boxes, 0.01, 0.01).some(b => b.max[1] >= 1.6)).toBe(true);
     expect(at(gridBoxes(grid(), [0.18, 1.65], { hollow: true }).boxes, 0.01, 0.01)).toEqual([]);

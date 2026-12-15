@@ -22,7 +22,7 @@ collision GLB. They are now baked from the drawn render model.
   (the L1 technician waits inside) and for `bld.supermarket.hollow`, a collision variant the L2 market placement names
   by `collisionId` (src/levels/L2/layout.ts; trapped shoppers stand on the shop floor behind the glass).
 - `tools/assets/building-collision.ts` (new): `shellBakes`, the assets baked this way, and `collisionOpenings`, authored
-  doorways cut out of the wall boxes (floor supports stay whole). One opening so far: `bld.garage-detached` carriage door
+  doorways whose wall cells the raster clears before rooms are judged sealed (floor cells stay). One opening so far: `bld.garage-detached` carriage door
   (the bat on the workbench is fetched through it; the rebuilt carriage house draws the door closed).
 - `tools/assets/bake-static-collision.ts`: `bakeShellCollision` next to the unchanged default bake (every other asset bakes
   byte-identical); a shell bake refuses a catalogue source that is not the asset's render GLB; optional `supports` in the
@@ -92,9 +92,9 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
   row z -38 open). L6 unchanged.
 
 ## Tests
-- `tests/shared/building-collision.test.ts` (default project): subtractBox volume/disjointness, openings never cut floor
-  supports, raster room with a doorway (walls solid, doorway open, raised floor = support), every shell bake reads its
-  current render GLB with a matching hash, every authored opening is open in the shipped table. 6/6.
+- `tests/shared/building-collision.test.ts` (default project): raster room with a doorway (walls solid, doorway open,
+  raised floor = support), sealed room filled unless hollow, an authored opening keeps its room open, every shell bake reads
+  its current render GLB with a matching hash, every authored opening is open in the shipped table.
 - `tests/shared/collider-axes.test.ts` 5/5; `npx tsc --noEmit` clean; eslint clean on changed files.
 
 ## Orchestrator decisions applied (round 2)
@@ -103,7 +103,8 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
    east, where every body is clear; the "no popping" check is unchanged. The fixture's `source` says so.
 2. L5 vehicle on a bench: `moveOffSolids` (src/content/districts/placementClearance.ts, the runtime layout pass) slid the
    convoy APC `l5-military-0` off a planter onto `prop.bench:13` once the rebuilt facades became solid. Benches are
-   walkable (not solids), so the slide now also avoids every prop footprint, grown 0.25 m (a turned vehicle's collider is
+   walkable (not solids), so the slide now also avoids walkable seats (prop.bench, garden/slatted/splintered seat; review
+   P2-2 narrowed it from every prop), grown 0.25 m (a turned vehicle's collider is
    the axis-aligned box of its footprint). No generated layout involved.
 3. L4 `start-122` (the fuel-truck set piece) cut 0.1 m into the arcade shops' drawn front wall: `l4FuelTruck.z` -40 ->
    -39.7 (src/content/districts/fairhaven/camp.ts). Its blast crater keeps z -40: the crater is also L5 dressing, and moving
@@ -122,6 +123,16 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
 5. L1 `lab-smoke-window`: the anchor is a smoke emitter for the burning annex (window smoke), 0.3 m inside the side wall
    in both the old and the new model; only the 0.35 m body probe sees it blocked. Nothing spawns or walks there, the smoke
    rises out of the window as before, so it is left as authored (changing it means the D-GROVE generator + rebuild).
+
+## Review round (P2-2, P3)
+- moveOffSolids avoids walkable seats only (above); the vehicles the wider rule had moved in L2/L4/L5/L7 are back.
+- L3 `l3ClearFences` drops only fence panels that cut into a building (margin 0, was 0.2): privacy fences 175/185/192
+  reach the ironmongers' drawn back corners and stay, so the back yards at z -5 stay closed.
+- Raster grid margin is now `passHalfCells + 1` cells: with one cell, the sealed-room flood had no seed cells near faces
+  and filled the outer 0.1 m ring around every shell bake (boxes 0.1 m proud of the drawn faces). Output changed for every
+  shell bake (2-10 % less area), boxes now hug the drawn faces.
+- One subtractBox fewer: authored openings are cleared in the raster only (every wall cell touching one), the second cut
+  after the bake and the dead animated-node skip are gone.
 
 ## Results of the definitive remote bundle (Hetzner, final tree)
 - Audit + walk-through baseline re-recorded (table above; L8 back to 2 offenders / 38.4 m² after decision 4).
@@ -172,7 +183,8 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
 - Main Row facades in L1/L2/L3/L7 (mercantile, ironmongers, soda fountain, apothecary, greengrocer, arcade shops,
   harbour flats): walk along the shop fronts and corners at zoom 1.5: the courier stops at the drawn wall, no gap
   where the old footprint stood, no invisible wall in front of a facade.
-- L10 field-hospital tents (3500, 50), (3526, 80), (3546, 78): she stops at the canvas, the open flap ends stay open.
+- L10 field-hospital tents (3500, 50), (3526, 80), (3546, 78): the whole tent is solid (the flaps are drawn closed, so
+  the room is sealed and filled); she stops at the canvas everywhere.
 - L4 fuel-truck set piece (15.3, -39.7) in front of the arcade shops: no cut into the facade, the blast and crater read
   as before (crater at its former spot, 0.3 m behind the truck).
 

@@ -432,8 +432,8 @@ async function checkPharmacyCourier() {
     w.systems.missions!.state.steps.rocket.status = 'completed';
     w.systems.missions!.state.steps.corridor.status = 'active';
     l7EncountersOf(w)!.state.started = true;
-    // Recorded east input hits the pharmacy face even without followers.
-    // North is the physical exit that the surrounding friendly column sealed.
+    // The recorded column, moved 2.5 m east of the drawn pharmacy (it stood inside the old, smaller collision): the
+    // courier pushes north (-z), the exit the surrounding friendly column seals; they must make way without popping.
     for (let tick = 0; tick < 300; tick++) {
       for (const e of w.entities.iterate()) if (e.id !== 1 && !live.has(e.id)) e.hidden = true;
       const before = new Map([...live].map(id => [id, { ...w.entities.get(id)!.transform }]));
