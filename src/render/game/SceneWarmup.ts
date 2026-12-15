@@ -19,6 +19,8 @@ import type { DistrictView } from '../DistrictView';
 import { compileLanes, incrementalPreRender, preRender } from '../PreRenderer';
 import { compileShadowMaps } from '../ShadowWarmup';
 import { loadGate } from '../assets/loadGate';
+/** Meshes compiled per frame by `hiddenNow`. */
+const hiddenNowLeaves = 3;
 interface WarmupHost {
   readonly panoramaWarmup: ReturnType<typeof incrementalPreRender> | undefined;
   readonly actors: SceneActors;
@@ -161,14 +163,23 @@ export class SceneWarmup {
     return warm;
   }
   /** The same hidden compile for a few objects that are waiting to be shown (a car entering during play, re-created coach
-   * passengers): it does not queue behind the streamed crowd/district batches, which can take seconds. */
-  hiddenNow(batch: import('three/webgpu').Object3D): Promise<void> {
-    return this.compileHidden(batch);
+   * passengers): it does not queue behind the streamed crowd/district batches, which can take seconds. Node graphs are
+   * built synchronously when a compile collects its objects, so a whole car (12-24 graphs with the L9 monitor pass) in one
+   * call still took a 117 ms frame: compile a few meshes per frame instead. */
+  async hiddenNow(batch: import('three/webgpu').Object3D): Promise<void> {
+    const leaves: import('three/webgpu').Object3D[] = [];
+    batch.traverse(object => {
+      if (object instanceof Mesh) leaves.push(object);
+    });
+    for (let from = 0; from < leaves.length; from += hiddenNowLeaves) {
+      if (from) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      await this.compileHidden(batch, new Set(leaves.slice(from, from + hiddenNowLeaves)));
+    }
   }
   /** Build a detached batch's render objects (programs, pipelines, vertex buffers) without drawing it:
    * three collects the render list synchronously, then compiles and uploads asynchronously, yielding
    * between objects. The batch joins the scene afterwards. */
-  private async compileHidden(batch: import('three/webgpu').Object3D): Promise<void> {
+  private async compileHidden(batch: import('three/webgpu').Object3D, only?: ReadonlySet<import('three/webgpu').Object3D>): Promise<void> {
     const previousParent = batch.parent,
       parent = this.host.districts ?? this.host.scene;
     const saved: { object: import('three/webgpu').Object3D; culled: boolean; visible: boolean; count?: number }[] = [];
@@ -184,7 +195,8 @@ export class SceneWarmup {
         ...(object instanceof InstancedMesh ? { count: object.count } : {}),
       });
       object.frustumCulled = false;
-      object.visible = true;
+      // `only`: the meshes of this slice; the batch's other meshes sit this compile out (their groups stay visible).
+      object.visible = !only || !(object instanceof Mesh) || only.has(object);
       if (object instanceof InstancedMesh && object.count === 0) object.count = 1;
     });
     parent.add(batch);
