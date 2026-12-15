@@ -84,6 +84,9 @@ export class RearView implements LevelView {
     }
     screen.visible = true;
   }
+  captureTarget() {
+    return { camera: this.rear, target: this.target };
+  }
   dispose() {
     this.target.dispose();
     this.screen.dispose();

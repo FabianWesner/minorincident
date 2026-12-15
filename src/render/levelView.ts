@@ -165,6 +165,9 @@ export interface LevelView {
   scenery?(): void;
   /** Render a secondary view into a level-owned texture before the main draw. */
   capture?(draw: (camera: PerspectiveCamera, target: RenderTarget) => void): void;
+  /** The camera and target `capture` draws with, so objects that appear during play are compiled for that pass too
+   * (its render context builds its own graphs). */
+  captureTarget?(): { camera: PerspectiveCamera; target: RenderTarget };
   /** Synchronize world overlays and animated district parts after shared door updates. */
   overlay?(): void;
   /** Update level-owned light rig state after the mission lighting preset is synchronized. */

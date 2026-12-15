@@ -189,11 +189,14 @@ export class SceneWarmup {
     });
     parent.add(batch);
     batch.updateMatrixWorld(true);
-    let compiling: Promise<void>;
+    let compiling: Promise<unknown>;
     try {
-      compiling = this.host.postFx
-        ? this.host.postFx.compile(undefined, batch)
-        : this.host.renderer.compileAsync(batch, this.host.camera, this.host.scene);
+      compiling = Promise.all([
+        this.host.postFx
+          ? this.host.postFx.compile(undefined, batch)
+          : this.host.renderer.compileAsync(batch, this.host.camera, this.host.scene),
+        ...this.compileCaptures(batch),
+      ]);
     } finally {
       parent.remove(batch);
       previousParent?.add(batch);
@@ -204,6 +207,25 @@ export class SceneWarmup {
       }
     }
     await compiling;
+  }
+  /** Level secondary passes (L9's cab monitor) render the same scene into their own target: a separate render context
+   * with its own graphs. Compile the batch there too, as SceneRenderFrame.capture draws it (depth 0, renderer samples). */
+  private compileCaptures(batch: import('three/webgpu').Object3D): Promise<void>[] {
+    const renderer = this.host.renderer,
+      compiles: Promise<void>[] = [];
+    for (const view of this.host.levelViewList) {
+      const capture = view.captureTarget?.();
+      if (!capture) continue;
+      const previous = renderer.getRenderTarget();
+      try {
+        capture.target.samples = renderer.samples;
+        renderer.setRenderTarget(capture.target);
+        compiles.push(renderer.compileAsync(batch, capture.camera, this.host.scene));
+      } finally {
+        renderer.setRenderTarget(previous);
+      }
+    }
+    return compiles;
   }
   /** Stage an incremental pre-render of a hidden root; it steps per drawn frame and while loading settles. */
   stage(root: import('three/webgpu').Object3D): ReturnType<typeof incrementalPreRender> {
