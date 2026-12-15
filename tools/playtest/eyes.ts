@@ -81,6 +81,10 @@ export interface Eyes {
     current: string | null;
   } | null;
   driving: { id: number; x: number; z: number; yaw: number; speed: number; forwardSpeed: number } | null;
+  /** Riding the courier bicycle or the motorbike (its own local controls: W throttle, S brake/reverse, A/D steer; E gets off). */
+  mount?: { id: number; kind: 'bicycle' | 'motorbike'; x: number; z: number; heading: number; speed: number } | null;
+  /** The nearest parked, on-screen bicycle/motorbike within 15 m while on foot (the player sees it to get back on). */
+  parkedMount?: { id: number; kind: 'bicycle' | 'motorbike'; x: number; z: number; d: number; fallen: boolean } | null;
   enemies: Body[];
   allies: Body[];
   healthKits?: { x: number; z: number; d: number; screen: { x: number; y: number } }[];
@@ -135,6 +139,14 @@ export function look(settings: Record<string, LookSettings> = {}): Eyes {
   const view = { w: innerWidth, h: innerHeight };
   const vehicles = p ? a.query({ kind: 'vehicle', within: { x: p.transform.x, z: p.transform.z, r: 6 } }) : [];
   const car = vehicles.find(v => v.vehicle?.driver === 1);
+  const ridden = p?.riding !== undefined ? a.getEntity(p.riding) : undefined;
+  const parked = p
+    ? a
+        .query({ kind: 'bicycle', within: { x: p.transform.x, z: p.transform.z, r: 15 } })
+        .filter(b => b.bicycle && !b.bicycle.mounted && !b.hidden && a.input.visible(b.transform))
+        .map(b => ({ b, d: Math.hypot(b.transform.x - p.transform.x, b.transform.z - p.transform.z) }))
+        .sort((x, y) => x.d - y.d)[0]
+    : undefined;
   const enemies: Body[] = [],
     allies: Body[] = [];
   const figures = new Map(
@@ -316,6 +328,28 @@ export function look(settings: Record<string, LookSettings> = {}): Eyes {
           forwardSpeed: car.vehicle?.forwardSpeed ?? 0,
         }
       : null,
+    mount:
+      p && ridden?.bicycle?.mounted
+        ? {
+            id: ridden.id,
+            kind: ridden.bicycle.motorbike ? 'motorbike' : 'bicycle',
+            x: p.transform.x,
+            z: p.transform.z,
+            heading: ridden.bicycle.heading,
+            speed: ridden.bicycle.speed,
+          }
+        : null,
+    parkedMount:
+      parked && !ridden?.bicycle?.mounted
+        ? {
+            id: parked.b.id,
+            kind: parked.b.bicycle!.motorbike ? 'motorbike' : 'bicycle',
+            x: parked.b.transform.x,
+            z: parked.b.transform.z,
+            d: parked.d,
+            fallen: !!parked.b.bicycle!.fallen,
+          }
+        : null,
     healthKits: p
       ? a
           .query({ within: { x: p.transform.x, z: p.transform.z, r: 12 } })

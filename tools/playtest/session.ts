@@ -6,6 +6,7 @@ import { auditSessionFrames } from './frame-audit';
 import { createNavigationView } from './navigation-view';
 import { createPhysicalInput, awayKeys, wasdToward } from './physical-input';
 import { createVehicleDriver } from './vehicle-input';
+import { createMountDriver } from './mount-input';
 import { createActorAudit } from './actor-audit';
 import { processManualControl } from './manual-control';
 import { createProgressAudit } from './progress-audit';
@@ -183,6 +184,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
       await releaseAim();
       combat.reset();
       vehicleInput.reset();
+      mounts.reset();
       levelSearch.reset();
       interactTarget = null;
       lastE = lastClick = 0;
@@ -299,6 +301,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     });
     const { fight, releaseAim } = combat;
     const driverIo = { page, visibleOnly, press, releaseAim, hold, wasdToward, log };
+    const mounts = createMountDriver({ page, keysDown, navigationPolicies, press, hold, wasdToward, log, assist, drive });
     const travelEscapeKeys = async (e: Eyes, threat: Body, destination = ring): Promise<string[]> =>
       navigationPolicies(e.level).escape(e, threat, destination, {
         page,
@@ -788,6 +791,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         continue;
       }
 
+      if (await mounts.ride(e, ring, ringDist)) continue;
       // Cover visible walkers before advancing to the next retreat ring.
       if (e.player) {
         const groupTarget = navigationPolicies(e.level).decide(e, visibleOnly).groupTarget;
@@ -892,19 +896,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
         await hold(120);
         continue;
       }
-      if (e.driving) {
-        const routeHandled = await navigationPolicies(e.level).act({
-          phase: 'vehicle-route',
-          eyes: e,
-          services: { ring, run, assist, drive },
-        });
-        if (!routeHandled) {
-          if (ring) await drive(e, ring);
-          else await press([]);
-        }
-        await hold(120);
-        continue;
-      }
+      if (await mounts.vehicleOrRemount(e, ring, ringDist, run)) continue;
 
       const routeState = { navPos, sideStep, navLog };
       const routeHandled = await navigationPolicies(e.level).act({
