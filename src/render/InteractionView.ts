@@ -31,6 +31,7 @@ import { staticBatch } from './assets/staticBatch';
 import { AssetRegistry } from './assets/registry';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { InteractionObjectFactory } from './levelView';
+import { SharedMaterialCopies } from './sharedMaterialCopies';
 
 import { isDoor } from '../sim/interact/Interactables';
 import type { EntitySnapshot } from '../sim/world/types';
@@ -94,7 +95,7 @@ export class InteractionView extends Group {
     return `${interactionOwner(entity)}|${this.presentations.get(entity.id)?.assetId ?? ''}`;
   }
   /** Owner key: `interactionOwner(e)`, so an id that now belongs to another entity rebuilds its object. Each object
-   * carries its LOD (`userData.lod`); gate/door cut copies are shared per source material (`cutCopies`). */
+   * carries its LOD (`userData.lod`); gate/door cut copies are shared per source material (`copies`). */
   private readonly objects = new EntityCache<Object3D>(
     () => this.world.entities.restoreEpoch,
     object => object.removeFromParent(),
@@ -104,8 +105,9 @@ export class InteractionView extends Group {
   private readonly materialGraphs = new Map<string, Material>();
   private readonly geometries = new Set<BufferGeometry>();
   private readonly batchMaterials = new Set<Material>();
-  /** Shared see-through copies of gate/door materials (released with the view, see ensure). */
-  private readonly cutCopies = new Map<PaletteMaterial, PaletteMaterial>();
+  /** Material copies shared by every model of an object (gate/door cuts, level gate leaves), disposed with the view. */
+  private readonly sharedCopies = new SharedMaterialCopies();
+  private readonly copies = this.sharedCopies.get;
   private readonly pending = new EntityCache<Promise<void>>(() => this.world.entities.restoreEpoch);
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly led = new SphereGeometry(0.06, 8, 6);
@@ -221,7 +223,7 @@ export class InteractionView extends Group {
   }
   /** Prewarm every model owned by the loaded level's interaction-object factory. */
   async prewarmLevelObjects(): Promise<() => void> {
-    return (await this.levelObjectFactory?.prewarm?.(this.registry, this.low, this)) ?? (() => {});
+    return (await this.levelObjectFactory?.prewarm?.(this.registry, this.low, this, this.copies)) ?? (() => {});
   }
   /** Asset readiness barrier used at load and screenshotReady, including dynamically spawned objects. */
   async synchronize(): Promise<void> {
@@ -248,7 +250,7 @@ export class InteractionView extends Group {
     if (held && heldLod === lod) return;
     const load: Promise<void> = this.create(e, lod, levelObject).then(object => {
       if (!this.disposed && this.world.entities.get(e.id) === e && this.objectOwner(e) === owner) {
-        if (levelObject) levelObject.prepare?.(object);
+        if (levelObject) levelObject.prepare?.(object, this.copies);
         // Moving interaction objects are loaded outside DistrictAssets' static occluder batches.
         // Give ordinary interactive objects the same bounded cut without changing shared pickup/ground materials.
         if (!levelObject && (
@@ -262,16 +264,8 @@ export class InteractionView extends Group {
           // copies rebuilt every graph of the object synchronously in its first frame (g-shader-warm).
           object.traverse(node => {
             if (!(node instanceof Mesh)) return;
-            const cut = (material: Material) => {
-              if (!(material instanceof PaletteMaterial)) return material;
-              let copy = this.cutCopies.get(material);
-              if (!copy) {
-                copy = material.frozenCopy().seeThrough();
-                this.cutCopies.set(material, copy);
-                this.batchMaterials.add(copy);
-              }
-              return copy;
-            };
+            const cut = (material: Material) =>
+              material instanceof PaletteMaterial ? this.copies(material, 'cut', source => source.frozenCopy().seeThrough()) : material;
             node.material = Array.isArray(node.material) ? node.material.map(cut) : cut(node.material);
           });
         }
@@ -814,7 +808,7 @@ export class InteractionView extends Group {
     this.objects.clear();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.batchMaterials) material.dispose();
-    this.cutCopies.clear();
+    this.sharedCopies.dispose();
     this.geometries.clear();
     this.batchMaterials.clear();
     this.materialGraphs.clear();
