@@ -138,6 +138,11 @@ export function clearThreat(world: SimWorld, at: Spot, mercy?: { clearM: number;
   }
 }
 
+/** The live respawn ring (cleared radius and pursuit delay of the last respawn), or null once its delay has ended. */
+export function respawnHold(world: SimWorld): NonNullable<SimWorld['respawnRing']> | null {
+  return world.respawnRing && world.tick < world.respawnRing.until ? world.respawnRing : null;
+}
+
 /** Put the courier on the checkpoint anchor and make it safe. `anchor` is read before any level-specific restore touched the world. */
 /** `worldKept`: the level keeps its world on death, so escorts are brought back; elsewhere the checkpoint snapshot restored them in formation. */
 export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = true): void {
