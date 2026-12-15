@@ -8,16 +8,10 @@ import { preset } from '../../src/sim/progression/Campaign';
  * hall's open sides, the platform's north edge beyond the hall and the cast-iron columns. She must stop at the drawn
  * surface (body radius included) instead of walking into the void or through the column.
  */
-expect.extend({
-  toBeWithin(received: number, lo: number, hi: number) {
-    return { pass: received > lo && received < hi, message: () => `expected ${received} within (${lo}, ${hi})` };
-  },
-});
-declare module 'vitest' {
-  interface Matchers<T> {
-    toBeWithin(lo: number, hi: number): T;
-  }
-}
+const within = (value: number, lo: number, hi: number, label: string) => {
+  expect(value, label).toBeGreaterThan(lo);
+  expect(value, label).toBeLessThan(hi);
+};
 
 test('L6 station walls, service doors and columns stop the courier', async () => {
   const w = await loadLevel('L6', 1, preset('L6-default'), 0, { quality: 'low' });
@@ -33,11 +27,11 @@ test('L6 station walls, service doors and columns stop the courier', async () =>
       return { x: p.transform.x, z: p.transform.z };
     };
     // Back wall (inner dado face z -17.6), including maintenance-b (x 10) where the PO stood and maintenance-a (x -10).
-    for (const x of [-13, -10, -2, 0.5, 8.0, 8.59, 10, 13]) expect(walk(x, -15, 0, -1).z, `back wall at x ${x}`).toBeWithin(-17.6, -16.8);
+    for (const x of [-13, -10, -2, 0.5, 8.0, 8.59, 10, 13]) within(walk(x, -15, 0, -1).z, -17.6, -16.8, `back wall at x ${x}`);
     // Open hall sides between the returns (z -9.2) and the platform (z 2).
-    for (const k of [-1, 1]) for (const z of [-7, -1]) expect(Math.abs(walk(10 * k, z, k, 0).x), `hall side ${k} z ${z}`).toBeWithin(14, 14.6);
+    for (const k of [-1, 1]) for (const z of [-7, -1]) within(Math.abs(walk(10 * k, z, k, 0).x), 14, 14.6, `hall side ${k} z ${z}`);
     // Platform north edge beyond the hall.
-    for (const x of [-27, -19, 19, 27]) expect(walk(x, 4, 0, -1).z, `platform north edge x ${x}`).toBeWithin(2, 2.8);
+    for (const x of [-27, -19, 19, 27]) within(walk(x, 4, 0, -1).z, 2, 2.8, `platform north edge x ${x}`);
     // The ten cast-iron columns (x -24..24, z 3 and 9) are solid from the platform to the canopy. Probed as static
     // solids: the shelter crowd on the island makes straight walks into a column depend on who stands where.
     for (const cx of [-24, -12, 0, 12, 24])
