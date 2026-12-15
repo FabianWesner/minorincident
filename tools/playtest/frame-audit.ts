@@ -2,9 +2,23 @@
 import type { Page } from 'playwright';
 import type { Eyes } from './eyes';
 import type { SessionOptions, LevelRun } from './types';
-import type { LongFrame } from './frames';
+import { longFrameCause, type LongFrame } from './frames';
 import type { createIssueReporter } from './report';
 import { observeWithin } from './startup';
+import { poolUrl } from '../browser-pool/client';
+/** Other jobs holding a context of the shared browser pool right now (their GPU work shares Chrome's GPU process). */
+async function otherBrowserWork(): Promise<string> {
+  try {
+    const status = (await (await fetch(`${poolUrl()}/status`, { signal: AbortSignal.timeout(700) })).json()) as {
+      leases?: { job?: string }[];
+    };
+    const jobs = (status.leases ?? []).map(l => l.job ?? '?');
+    // One lease is this session's own.
+    return jobs.length > 1 ? jobs.join(', ') + ' (incl. this session)' : 'none';
+  } catch {
+    return 'unknown';
+  }
+}
 export async function auditSessionFrames(
   e: Eyes,
   run: LevelRun | null,
@@ -53,12 +67,35 @@ export async function auditSessionFrames(
     for (const frame of frames) {
       log({ frame });
       if (frame.playMs > 200 && frame.level && o.levels.includes(frame.level)) {
-        log({ hitch: frame.playMs, rawFrameMs: frame.ms, tick: frame.tick, level: frame.level, x: frame.x, z: frame.z });
-        if (frame.playMs > 500)
+        const cause = longFrameCause(frame),
+          others = frame.playMs > 500 ? await otherBrowserWork() : undefined;
+        log({
+          hitch: frame.playMs,
+          rawFrameMs: frame.ms,
+          tick: frame.tick,
+          level: frame.level,
+          x: frame.x,
+          z: frame.z,
+          cause,
+          busyMs: frame.busyMs,
+          builds: frame.frameBuilds,
+          others,
+        });
+        const where = `main thread busy ${frame.busyMs ?? '?'} ms, ${frame.frameBuilds ?? '?'} shader builds; pool contexts at audit: ${others ?? 'unknown'}`;
+        // A frame the page spent idle was held back outside the game (shared GPU process, machine load): logged, not a game hitch.
+        if (frame.playMs > 500 && cause === 'external')
+          await issue(
+            'P3',
+            'external-stall',
+            `Frame of ${Math.round(frame.playMs)} ms at tick ${frame.tick} with the page idle (${where})`,
+            false,
+            frame,
+          );
+        else if (frame.playMs > 500)
           await issue(
             frame.playMs > 2000 ? 'P1' : 'P2',
             'hitch',
-            `Frame of ${Math.round(frame.playMs)} ms at tick ${frame.tick}`,
+            `Frame of ${Math.round(frame.playMs)} ms at tick ${frame.tick} (${where})`,
             false,
             frame,
           );
