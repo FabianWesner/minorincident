@@ -18,9 +18,6 @@ export const shellBakes: ReadonlySet<string> = new Set([
   'bld.joes-diner',
   'bld.bus-stop',
   'bld.garage-detached',
-  // L8 zoo ticket pavilions and staff lodge: redrawn models, collision still from the older delivery.
-  'bld.zoo-gate',
-  'bld.park-lodge',
   // L10 field-hospital tents: only an inner setpiece box (layout.ts beatSolid) was solid, the drawn canvas walls were not.
   'prop.l10-field-tent',
   'bld.supermarket.hollow',
@@ -34,10 +31,6 @@ export const shellBakes: ReadonlySet<string> = new Set([
 export const hollowInteriors: ReadonlySet<string> = new Set([
   'bld.clinic-annex',
   'bld.supermarket.hollow',
-  // L8: with their rooms filled the complete bot no longer escapes the zoo (seed 1: tick budget at 'escape', 14 deaths;
-  // hollow: complete in 583 s). Kept hollow until the escape route is traced (lane report).
-  'bld.zoo-gate',
-  'bld.park-lodge',
 ]);
 
 /**
