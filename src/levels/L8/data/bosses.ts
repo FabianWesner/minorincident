@@ -233,6 +233,8 @@ export const l8Route: readonly L8RouteStage[] = [
 export const primateClimbTree = { x: -16, z: 27 } as const;
 /** Where a primate roof harasser lands when it drops off the roof to attack (its only way down). */
 export const monkeyRoofDrop = { x: -6, y: 0.7, z: 14 } as const;
+/** The primate house roof spot the pack leader climbs to when it is shut outside its pen at phase two (it drops in from there). */
+export const monkeyLeaderRoof = { x: -12, y: 4.8, z: 14 } as const;
 export const l8EnclosureFootprints = [
   { id: 'lion', x0: -82, z0: -54, x1: -38, z1: -10 },
   { id: 'flamingo', x0: -16, z0: -54, x1: 16, z1: -10 },
