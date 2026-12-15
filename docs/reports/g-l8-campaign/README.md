@@ -98,19 +98,29 @@ This is why only the campaign save showed the defect.
 - `npx tsc --noEmit -p .` clean; eslint clean on every changed file.
 
 ## Results
-One bundled runner job on 73ab0370 (Linux), plus a baseline threat audit on main 803f6741:
-- **Campaign L8 from the save** (probe, same bot and budget as the nightly test): complete in **522.97 s**, 3 deaths, 42/42
-  aboard. This matches the Mac run exactly. Log: `test-results/g-l8-campaign/campaign-L8-from-save.log` (git-ignored).
-- **Fingerprints** (`--levels L8,L4 --tiers high --jobs 2 --compare tests/fixtures/sim-fingerprint/base.json`), written to
-  `test-results/g-l8-campaign/fingerprint-L8-L4.json`. 4/6 cases identical. L4 empty, complete and retry are identical.
-  L8 empty is identical; **L8 complete and retry diverge from tick 4560**. That is intended: before the first cage, the
-  separated followers' body grid now leaves displaced light props open, and long wait-spot routes use it. base.json was
-  not re-recorded.
-- **Threat audit L8** (`node --import tsx/esm tools/qa/threat-audit.ts --levels L8`): skilled complete, passive
-  tick-budget, **1 passive flag**. Main 803f6741 in the same setup: **3 passive flags**. The count went down; the flag
-  names were not pulled, so the orchestrator's TEST phase should confirm the remaining flag is one of main's three.
-- **Vitest** (runner, `--maxWorkers=2`): tests/levels/L8 (all), l8-uat-1212, missions, spawn-director, combat,
-  headless-levels, headless-session: 17 files, 66 tests passed.
+After the review fixes (main be01a47c merged in), one runner bundle on Linux:
+- **Campaign L8 from the save** (probe, same bot and budget as the nightly test): complete in **533.4 s**, 5 deaths. Log:
+  `test-results/g-l8-campaign/campaign-L8-from-save.log` (git-ignored). Before the review fixes it was 523.0 s, 3 deaths,
+  42/42 aboard.
+- **Fingerprint L8** vs `tests/fixtures/sim-fingerprint/base.json` (`--tiers high --jobs 2`), written to
+  `test-results/g-l8-campaign/fingerprint-L8.json`. Empty is identical; **complete and retry diverge from tick 4560**.
+  That is intended: separated followers route through displaced light props before the first cage. base.json was not
+  re-recorded. In the earlier run, L4 (the other-level check) was identical in all 3 cases.
+- **Threat audit L8**, flag names against main be01a47c (both run on the runner):
+  - main: `KITING_LANDED_HITS_BELOW_2:0.00`, `phase/breached:SLOW_FOLLOWER:21` (94.8 %),
+    `phase/breached:SLOW_FOLLOWER:26` (93.5 %); follower wait upper bound 5.97 %; survivors saved 28/28.
+  - lane: `KITING_LANDED_HITS_BELOW_2:0.00`, `phase/breached:SLOW_FOLLOWER:16` (94.2 %; on main 106.4 %); follower wait
+    upper bound 3.37 %; survivors saved 27/27.
+  - No new flag kind; 2 flags against main's 3. The SLOW_FOLLOWER flag moved from 21/26 to 16, all just under the 95 %
+    line.
+  - An intermediate build (22c00d3f) raised a new `FOLLOWER_WAIT_UPPER_BOUND_OVER_10_PERCENT` (10.79 %). Cause: the line
+    queued behind thrown crates during the 1.5 s stall window before the shove. Fixed by shoving every tick (last commit).
+- **Architecture guards** (`--project architecture --project architecture-fixtures`, `--maxWorkers=1`): 13 files,
+  109 tests passed.
+- **Vitest**: tests/levels/L8 (all), follower-body-nav, l8-uat-1212, missions: 14 files, 44 tests passed. The earlier
+  bundle also passed spawn-director, combat, headless-levels and headless-session (17 files, 66 tests).
+- **Sim geometry of the leader climb** (probe `probes/arc-probe.ts`, 91 samples per arc, radius 0.3): the old direct leap
+  had 19 samples inside the fences; wall hop, roof hop and drop are all clear.
 
 ## For the TEST phase
 From `npm run test:changed -- --plan`:
