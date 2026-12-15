@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { loadLevel } from '../../tools/sim-runner/load';
 import { preset } from '../../src/sim/progression/Campaign';
+import { ticketGateXs } from '../../src/levels/L6/stationShell';
 
 /**
  * PO 12-15 (L6 first person, "Rejoin Marcus", debug pose x 8.59 z -17.74 by maintenance-b): "I can walk through the wall."
@@ -55,6 +56,20 @@ test('L6 station walls, service doors and columns stop the courier', async () =>
         for (const y of [0.6, 2.5]) expect(w.solids.clear({ x: cx, y, z: cz }, 0.3, 1.7, false), `column ${cx},${cz} y ${y}`).toBe(false);
         expect(w.solids.clear({ x: cx + 1.2, y: 0.6, z: cz }, 0.3, 1.7, false), `beside column ${cx},${cz}`).toBe(true);
       }
+    // Ticket-gate housings (z -3.92..-2.08): solid; the 0.96 m gaps between neighbours and the central aisle stay open.
+    for (const x of ticketGateXs) {
+      expect(w.solids.clear({ x, y: 1.3, z: -3 }, 0.3, undefined, false), `ticket gate ${x}`).toBe(false);
+      // Walking straight at a housing, the courier stops or slides into a gap beside it; her centre never enters it.
+      w.solids.relocate(p, { x, z: -6, y: 0.6 }, 'fixture.l6-station-walls', 20, false);
+      for (let i = 0; i < 120; i++) {
+        w.setInput({ move: { x: 0, z: 1 }, aim: { x: 0, z: 1 } });
+        w.update();
+        const t = p.transform;
+        expect(Math.abs(t.x - x) < 0.42 && t.z > -3.92 && t.z < -2.08, `inside ticket gate ${x} at ${t.x},${t.z}`).toBe(false);
+      }
+    }
+    for (const x of [-11.7, -8, -2, 0, 4.5])
+      expect(w.solids.clear({ x, y: 1.3, z: -3 }, 0.3, undefined, false), `gate gap/aisle at x ${x}`).toBe(true);
   } finally {
     w.dispose();
   }
