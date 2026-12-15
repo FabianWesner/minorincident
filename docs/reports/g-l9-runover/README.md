@@ -50,6 +50,18 @@ Sim leftover (not touched on purpose, to keep fingerprints identical without a r
 (`Vehicles.squashBump`, `ApcContacts` controls) but nothing reads it now. It is safe to delete in a cleanup; doing that
 triggers all-level fingerprints in `test:changed`.
 
+## Review follow-up (P3s)
+
+- The camera roll kick is per car. `VehicleBumps.kick(carId)` returns the car's latest hit with a sequence number, only
+  while that hit's bump is still running. The L9 lens kicks once per new sequence of its own car, and only in the cab
+  with camera shake on. Other cars' hits, and stale hits when the lens comes back, never roll the camera.
+- Reversing (`forwardSpeed < -0.25`): the rear axle leads, so the nose drops first, then the front wheels lift it. A
+  knock on the tail lifts the nose.
+- `tests/levels/L9/driver.test.ts` now has a lens test with fake bumps:
+  - cab: full lift, aim nod, one roll per hit;
+  - chase: half lift, no pitch, no roll;
+  - camera shake off: no lift and no roll.
+
 ## Other vehicles
 
 - **L4 and other drivable cars and trucks** (non-armoured): `Vehicles.ts` emits the same event, so they get the same

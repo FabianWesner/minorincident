@@ -58,7 +58,9 @@ test('the drawn body lifts over each axle, scales with speed and size, and never
   const bumps = new VehicleBumps();
   expect(bumps.pose(7, 0)).toBeNull();
   bumps.hit(7, { ...base, tick: 100 });
-  expect(bumps.count).toBe(1);
+  expect(bumps.kick(7, 101)?.seq, 'the hit is one camera kick for this car').toBe(1);
+  expect(bumps.kick(8, 101), 'another car has no kick').toBeUndefined();
+  expect(bumps.kick(7, 100 + bumpTuning.passTicks), 'a stale hit never kicks a late camera').toBeUndefined();
   const front = bumps.pose(7, 106)!;
   expect(front.lift).toBeGreaterThan(0.04);
   expect(front.pitch, 'front wheels lift the nose').toBeGreaterThan(0);
@@ -70,6 +72,11 @@ test('the drawn body lifts over each axle, scales with speed and size, and never
   expect(Math.abs(settled.pitch)).toBe(0);
   bumps.sync({ events: { on: () => () => {} } } as never, rearTick + bumpTuning.passTicks + 1);
   expect(bumps.pose(7), 'the frame sync drops finished passes').toBeNull();
+
+  const back = new VehicleBumps();
+  back.hit(7, { ...base, tick: 100, reversing: true });
+  expect(back.pose(7, 106)!.pitch, 'reversing: the rear wheels meet the body first and drop the nose').toBeLessThan(0);
+  expect(back.pose(7, rearTick + 6)!.pitch, 'then the front wheels lift it').toBeGreaterThan(0);
 
   const knock = new VehicleBumps();
   knock.hit(3, { ...base, runOver: false, tick: 0 });

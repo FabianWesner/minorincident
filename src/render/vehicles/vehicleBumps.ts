@@ -21,6 +21,14 @@ export interface BumpHit {
   archetype: string | undefined;
   /** Wheels over the body (front, then rear axle) vs a frontal knock. */
   runOver: boolean;
+  /** Rolling backwards: the rear axle meets the body first and a knock lands on the tail. */
+  reversing?: boolean;
+}
+/** The latest hit of one car, for one-shot camera kicks: `seq` changes with every hit. */
+export interface BumpKick {
+  seq: number;
+  at: number;
+  strength: number;
 }
 interface Impulse {
   at: number;
@@ -46,20 +54,19 @@ export class VehicleBumps {
   private stop?: () => void;
   /** Latest presentation time (tick + alpha), set by the vehicle view each frame for other readers (a level cab lens). */
   now = 0;
-  /** Hits seen so far and the strength of the latest, for one-shot camera kicks. */
-  count = 0;
-  lastStrength = 0;
+  private readonly kicks = new Map<number, BumpKick>();
+  private seq = 0;
   hit(carId: number, h: BumpHit): void {
-    const strength = bumpStrength(h.speed, h.mass, h.archetype);
-    this.count++;
-    this.lastStrength = h.runOver ? strength : strength * 0.6;
+    const strength = bumpStrength(h.speed, h.mass, h.archetype),
+      lead = h.reversing ? -1 : 1;
+    this.kicks.set(carId, { seq: ++this.seq, at: h.tick, strength: h.runOver ? strength : strength * 0.6 });
     let list = this.cars.get(carId);
     if (!list) this.cars.set(carId, (list = []));
     if (h.runOver) {
-      // The rear axle reaches the body one wheelbase later.
-      const rear = Math.max(4, Math.min(30, Math.round((h.wheelbase / Math.max(1, Math.abs(h.speed))) * 60)));
-      list.push({ at: h.tick, amp: strength, nose: 1 }, { at: h.tick + rear, amp: strength * bumpTuning.rearShare, nose: -1 });
-    } else list.push({ at: h.tick, amp: strength * 0.6, nose: -0.6 });
+      // The leading axle lifts its end first; the trailing axle reaches the body one wheelbase later.
+      const trail = Math.max(4, Math.min(30, Math.round((h.wheelbase / Math.max(1, Math.abs(h.speed))) * 60)));
+      list.push({ at: h.tick, amp: strength, nose: lead }, { at: h.tick + trail, amp: strength * bumpTuning.rearShare, nose: -lead });
+    } else list.push({ at: h.tick, amp: strength * 0.6, nose: -0.6 * lead });
     if (list.length > bumpTuning.keep) list.splice(0, list.length - bumpTuning.keep);
   }
   /** Once per frame: set the presentation time, drop finished passes, and follow the world's hit events from the first frame. */
@@ -69,14 +76,29 @@ export class VehicleBumps {
       for (let i = list.length - 1; i >= 0; i--) if (time - list[i].at >= bumpTuning.passTicks) list.splice(i, 1);
       if (!list.length) this.cars.delete(id);
     }
+    for (const [id, k] of this.kicks) if (time - k.at >= bumpTuning.passTicks) this.kicks.delete(id);
     this.stop ??= world.events.on('vehicle.infected-hit', event => {
       if (event.type !== 'vehicle.infected-hit') return;
       const car = world.systems.vehicles?.cars.get(event.sourceId);
       if (!car) return;
       const { mass, wheelbase } = car.physics.def;
       const archetype = world.entities.get(event.targetId)?.archetype;
-      this.hit(event.sourceId, { tick: event.tick, speed: car.physics.speed, mass, wheelbase, archetype, runOver: event.runOver });
+      const { speed, forwardSpeed } = car.physics;
+      this.hit(event.sourceId, {
+        tick: event.tick,
+        speed,
+        mass,
+        wheelbase,
+        archetype,
+        runOver: event.runOver,
+        reversing: forwardSpeed < -0.25,
+      });
     });
+  }
+  /** The car's latest hit while its bump is still in flight (a stale hit never kicks a camera that comes back late). */
+  kick(carId: number, time = this.now): BumpKick | undefined {
+    const k = this.kicks.get(carId);
+    return k && time - k.at < bumpTuning.passTicks ? k : undefined;
   }
   /** The summed pose at `time` (ticks); null when nothing is in flight. Pure: `sync` drops finished passes. */
   pose(carId: number, time = this.now): BumpPose | null {
@@ -100,5 +122,6 @@ export class VehicleBumps {
     this.stop?.();
     this.stop = undefined;
     this.cars.clear();
+    this.kicks.clear();
   }
 }

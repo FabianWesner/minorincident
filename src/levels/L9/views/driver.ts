@@ -36,7 +36,8 @@ export class RoadLens {
   private far?: number;
   private bumpLift = 0;
   private bumpPitch = 0;
-  private bumpCount = 0;
+  private kickCar = 0;
+  private kickSeq = 0;
   private rollSide = 1;
   release(host: LevelViewHost) {
     if (host.view.cycleCamera === this.next) host.view.cycleCamera = undefined;
@@ -84,9 +85,12 @@ export class RoadLens {
       on = host.view.cameraShake;
     this.bumpLift = on && pose ? pose.lift * share.lift : 0;
     this.bumpPitch = on && pose ? pose.pitch * share.pitch : 0;
-    if (bumps && bumps.count !== this.bumpCount) {
-      if (bumps.count > this.bumpCount && cab) host.view.roll((this.rollSide = -this.rollSide) * bumpEye.roll * bumps.lastStrength);
-      this.bumpCount = bumps.count;
+    // One roll kick per fresh hit of this car only, and only in the cab with camera shake on.
+    const kick = bumps?.kick(id);
+    if (kick && (kick.seq !== this.kickSeq || id !== this.kickCar)) {
+      if (cab && on) host.view.roll((this.rollSide = -this.rollSide) * bumpEye.roll * kick.strength);
+      this.kickCar = id;
+      this.kickSeq = kick.seq;
     }
   }
   frame(zoom: number, aspect: number) {
