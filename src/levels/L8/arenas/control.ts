@@ -513,11 +513,21 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
               ? 300
               : 420);
     beginCycle(arenas, e, arena);
-  } else if (arena.id === 'lion' && !lead && w.tick >= boss.readyAt && w.tick >= (arena.graceAt ?? 0) && !mateLeaping(w, arena, e)) {
-    // g-l8-lions (PO: 'Lions aren ot really attackoing me'): the lion that does not lead the cycle hunts on its own clock in
-    // both phases (it used to wait for the roar cycle, every 14 s), never while its mate's move is still coming at her.
-    hunt(arenas, e, true);
-    boss.readyAt = w.tick + 360;
+  } else if (
+    arena.id === 'lion' &&
+    (!lead || lastLion(w, arena)) &&
+    !boss.hunt &&
+    w.tick >= boss.readyAt &&
+    w.tick >= (arena.graceAt ?? 0) &&
+    !mateLeaping(w, arena, e)
+  ) {
+    // g-l8-lions (PO: 'Lions aren ot really attackoing me'; screenshot: the lioness down, the male a few metres away): the lion
+    // that does not lead the cycle, and a lion whose mate is dead, also hunt on their own clock in both phases (the mate used
+    // to wait for the roar cycle, every 14 s; the last lion only for the 5 s cycle), never while the mate's move is coming.
+    const last = lastLion(w, arena);
+    hunt(arenas, e, !last, last);
+    // The last lion (enraged by its mate's death) comes again 3 s after its last hunt began; the pair keep 6 s each.
+    boss.readyAt = w.tick + (last ? 180 : 360);
   } else if (arena.id === 'elephant' && dist(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0)) {
     // PO 11-30: up close he alternates the trunk swipe with the reared stomp (leave the ring).
     if (arena.cycle % 2) start(arenas, e, 'elephant.swipe', 42, 0, 5.5);
@@ -561,6 +571,11 @@ function stalkStalled(tick: number, e: EntitySnapshot): boolean {
     return false;
   }
   return tick - progress.at >= 30;
+}
+
+/** The only lion of the pair still alive. */
+function lastLion(w: BossTick['w'], arena: BossTick['arena']): boolean {
+  return arena.ids.filter(id => (w.entities.get(id)?.health.current ?? 0) > 0).length === 1;
 }
 
 /** A lion's mate has a move in its tell or strike (not its recovery): the other lion's leap waits, so two never land together. */

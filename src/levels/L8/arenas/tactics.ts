@@ -179,7 +179,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
       start(arenas, e, 'lion.roar', 36, 0, 8);
       const lioness = live.find(v => arenaBoss(v)!.slot === 1);
       if (lioness && !lioness.infected!.specialAttack) hunt(arenas, lioness, true);
-    } else hunt(arenas, e, false);
+    } else hunt(arenas, e, false, live.length === 1);
   } else if (arena.id === 'elephant') {
     // PO 2026-11-30 ('far too weak and boring. Doesn't make any special moves'): the climax cycles charge, trumpet and stomp.
     // Trumpet (0.8 s, trunk up): calls the infected of the yard to her and two runners through the nearest broken gate.
@@ -300,12 +300,19 @@ export function lobAtGroup(arenas: L8BossArenas, arena: L8ArenaState, candidates
   return thrower;
 }
 
-export function hunt(arenas: L8BossArenas, e: EntitySnapshot, flank: boolean): void {
+export function hunt(arenas: L8BossArenas, e: EntitySnapshot, flank: boolean, direct = false): void {
   const p = arenas.w.entities.get(1)!.transform;
   // The flanker aims behind the courier's facing, rather than merely choosing
   // a point to the side of its own current position.
   let at = { x: p.x - dCos(p.yaw) * 7, z: p.z + dSin(p.yaw) * 7 };
-  if (!flank) {
+  if (direct) {
+    // g-l8-lions: the last lion (its mate dead) stalks straight in to 6 m on its own side of her and leaps; the walk to a
+    // rock or to her back read as the lion leaving the fight (PO screenshot: the male a few metres away, not engaging).
+    const dx = e.transform.x - p.x,
+      dz = e.transform.z - p.z,
+      d = dHypot(dx, dz) || 1;
+    at = { x: p.x + (dx / d) * Math.min(6, d), z: p.z + (dz / d) * Math.min(6, d) };
+  } else if (!flank) {
     const covers = [
       [-64, -30],
       [-55, -36],
@@ -319,8 +326,8 @@ export function hunt(arenas: L8BossArenas, e: EntitySnapshot, flank: boolean): v
     at = covers.sort((a, b) => dist(e.transform, a) - dist(e.transform, b))[0];
   }
   delete editBossDetails(e).approachProgress;
-  arenaBoss(e)!.hunt = { ...at, until: arenas.w.tick + (flank ? 150 : 120), flank };
-  if (!flank) arenas.announce('A low growl behind the rocks — watch for the pounce.');
+  arenaBoss(e)!.hunt = { ...at, until: arenas.w.tick + (direct ? 60 : flank ? 150 : 120), flank };
+  if (!flank && !direct) arenas.announce('A low growl behind the rocks — watch for the pounce.');
 }
 
 /** Existing roof is real cover; the fixed climb/drop arc is body-clear and serialized, with no position jump. A `flight`
