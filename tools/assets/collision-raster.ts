@@ -81,20 +81,55 @@ const raisedFloorMinSide = 0.5;
 
 /**
  * Greedy rectangles of equal height band. `boxes`: walls and low supports (top below `groundTop`, walkable at runtime by
- * height). `supports`: broad raised floors (top up to `raisedFloorTop`, both sides at least 0.5 m) the runtime must mark
- * walkable explicitly; a knee wall or ledge narrower than that stays a wall.
+ * height). `supports`: broad raised floors (top `groundTop`..`raisedFloorTop`) the runtime must mark walkable explicitly.
+ * A raised floor is a connected region of such cells whose bounds are at least 0.5 m on both sides; a knee wall or ledge
+ * narrower than that stays a wall.
  */
 export function gridBoxes(grid: SlabGrid, slab: readonly [number, number]): { boxes: Aabb[]; supports: Aabb[] } {
   const { nx, nz, cell } = grid,
-    band = new Array<string | undefined>(nx * nz);
+    band = new Array<string | undefined>(nx * nz),
+    top = new Float64Array(nx * nz);
+  // Snap outward to the band step; the epsilon keeps a flat face exactly on a step (0.5 m) in one band across cells.
   for (let c = 0; c < nx * nz; c++) {
     if (Number.isNaN(grid.lo[c])) continue;
-    const lo = Math.max(slab[0], Math.floor(grid.lo[c] / bandStep) * bandStep),
-      hi = Math.min(slab[1], Math.ceil(grid.hi[c] / bandStep) * bandStep);
-    band[c] = `${lo.toFixed(2)},${Math.max(hi, lo + bandStep).toFixed(2)}`;
+    let lo = Math.max(slab[0], Math.floor(grid.lo[c] / bandStep + 1e-6) * bandStep),
+      hi = Math.min(slab[1], Math.ceil(grid.hi[c] / bandStep - 1e-6) * bandStep);
+    // A flat face (floor, sill) keeps its drawn top and gets one step of thickness below it.
+    if (hi < lo + bandStep) lo = Math.max(slab[0], hi - bandStep);
+    if (hi < lo + bandStep) hi = lo + bandStep;
+    band[c] = `${lo.toFixed(2)},${hi.toFixed(2)}`;
+    top[c] = hi;
+  }
+  // Raised-floor regions: 4-connected cells with a steppable top, kept when their bounds are broad enough to stand on.
+  const candidate = (c: number) => band[c] !== undefined && top[c] >= groundTop && top[c] <= raisedFloorTop,
+    seen = new Uint8Array(nx * nz);
+  for (let start = 0; start < nx * nz; start++) {
+    if (seen[start] || !candidate(start)) continue;
+    const region = [start];
+    seen[start] = 1;
+    let i0 = nx,
+      i1 = 0,
+      k0 = nz,
+      k1 = 0;
+    for (let r = 0; r < region.length; r++) {
+      const c = region[r],
+        i = c % nx,
+        k = (c - i) / nx;
+      i0 = Math.min(i0, i);
+      i1 = Math.max(i1, i);
+      k0 = Math.min(k0, k);
+      k1 = Math.max(k1, k);
+      for (const n of [i > 0 ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, k > 0 ? c - nx : -1, k < nz - 1 ? c + nx : -1])
+        if (n >= 0 && !seen[n] && candidate(n)) {
+          seen[n] = 1;
+          region.push(n);
+        }
+    }
+    if (Math.min(i1 - i0 + 1, k1 - k0 + 1) * cell >= raisedFloorMinSide - 1e-9) for (const c of region) band[c] = 's' + band[c];
   }
   const used = new Uint8Array(nx * nz),
-    out: Aabb[] = [];
+    boxes: Aabb[] = [],
+    supports: Aabb[] = [];
   for (let k = 0; k < nz; k++)
     for (let i = 0; i < nx; i++) {
       const key = band[k * nx + i];
@@ -107,17 +142,14 @@ export function gridBoxes(grid: SlabGrid, slab: readonly [number, number]): { bo
         h++;
       }
       for (let e = 0; e < h; e++) for (let d = 0; d < w; d++) used[(k + e) * nx + i + d] = 1;
-      const [lo, hi] = key.split(',').map(Number);
-      out.push({
+      const [lo, hi] = key.replace('s', '').split(',').map(Number);
+      const box: Aabb = {
         min: [+(grid.x0 + i * cell).toFixed(4), lo, +(grid.z0 + k * cell).toFixed(4)],
         max: [+(grid.x0 + (i + w) * cell).toFixed(4), hi, +(grid.z0 + (k + h) * cell).toFixed(4)],
-      });
+      };
+      if (key.startsWith('s')) supports.push(box);
+      // Low supports keep the default bake's rule: broad enough to stand on (0.15 m²); smaller low bits are trim.
+      else if (hi >= groundTop || (box.max[0] - box.min[0]) * (box.max[2] - box.min[2]) >= 0.15) boxes.push(box);
     }
-  // Low supports keep the default bake's rule: broad enough to stand on (0.15 m²); smaller low bits are trim.
-  const raised = (b: Aabb) =>
-    b.max[1] >= groundTop && b.max[1] <= raisedFloorTop && Math.min(b.max[0] - b.min[0], b.max[2] - b.min[2]) >= raisedFloorMinSide;
-  return {
-    boxes: out.filter(b => !raised(b) && (b.max[1] >= groundTop || (b.max[0] - b.min[0]) * (b.max[2] - b.min[2]) >= 0.15)),
-    supports: out.filter(raised),
-  };
+  return { boxes, supports };
 }
