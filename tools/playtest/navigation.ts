@@ -113,7 +113,7 @@ export async function navigate(
             const step = m.def.steps.find(s => m.state.steps[s.id]?.status === 'active' && s.waypoint !== false);
             const pinEl = step && document.querySelector<HTMLElement>(`[data-testid="mission-pin-${step.id}"]:not([hidden])`);
             if (step && pinEl) {
-              const a = m.def.anchors[step.anchor];
+              const a = m.anchor(step.anchor);
               return a ? { x: a.x, y: a.y ?? 0, z: a.z, from: `minimap pin ${step.id}` } : null;
             }
             return null;

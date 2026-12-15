@@ -4,7 +4,7 @@ import type { Eyes } from './eyes';
 import type { NavigationPolicy } from './navigation-policy';
 import { browserLevelConfig } from './level-scripts';
 export function createNavigationView(page: Page, visibleOnly: boolean, navigationPolicies: (level: string | null) => NavigationPolicy) {
-  /** The ring the player sees: the active marker's authored anchor (as markerAnchor() resolves it for the 3D ring). The drawn
+  /** The ring the player sees: the active marker's live anchor (as markerAnchor() resolves it for the 3D ring). The drawn
    * ring object can still sit at (0, 0, 0) on the first frame of a level, so it is not read directly (10-20: a cached origin ring
    * walked the courier 274 m away in L7). The drawn height is logged once per step for the audit. */
   const markerRing = async (): Promise<{ x: number; y: number; z: number } | null> =>
@@ -20,7 +20,9 @@ export function createNavigationView(page: Page, visibleOnly: boolean, navigatio
         const m = lab?.game?.world.systems.missions,
           key = m?.state.marker;
         if (!m || !key) return null;
-        const a = m.def.anchors[config[m.def.id]?.markerAliases[key] ?? key];
+        // The live anchor (Mission.anchor: runtime placement first, authored second), as markerAnchor() draws it: L8 moves its
+        // 'l8-route' anchor along the escape route while the authored one stays at the plaza (0, 0).
+        const a = m.anchor(config[m.def.id]?.markerAliases[key] ?? key);
         return a ? { x: a.x, y: a.y ?? 0, z: a.z } : null;
       },
       { strict: visibleOnly, config: browserLevelConfig },
