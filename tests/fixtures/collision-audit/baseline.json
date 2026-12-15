@@ -2,13 +2,13 @@
  "L1": {
   "bld.garage-detached:817": {
    "assetId": "bld.garage-detached",
-   "freeArea": 4.08
+   "freeArea": 4.33
   }
  },
  "L2": {
   "bld.garage-detached:817": {
    "assetId": "bld.garage-detached",
-   "freeArea": 4.08
+   "freeArea": 4.33
   }
  },
  "L3": {
@@ -31,6 +31,50 @@
   "bld.metro-entrance:225": {
    "assetId": "bld.metro-entrance",
    "freeArea": 3.55
+  },
+  "l5-collapse-0": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 1.92
+  },
+  "l5-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 1.4
+  },
+  "l5-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 4.84
+  },
+  "l5-collapse-3": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 5.11
+  },
+  "l5-collapse-4": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 12.75
+  },
+  "l5-rubble-49": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-50": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-51": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-52": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-53": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-55": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
   }
  },
  "L6": {
@@ -48,9 +92,85 @@
    "assetId": "bld.metro-entrance",
    "freeArea": 3.55
   },
+  "l5-collapse-0": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 1.92
+  },
+  "l5-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 1.4
+  },
+  "l5-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 4.84
+  },
+  "l5-collapse-3": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 5.11
+  },
+  "l5-collapse-4": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 12.75
+  },
+  "l5-rubble-49": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-50": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-51": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-52": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-53": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l5-rubble-55": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.77
+  },
+  "l7-collapse-0": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 1.62
+  },
+  "l7-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 11.25
+  },
+  "l7-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 12.75
+  },
+  "l7-collapse-3": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 0.83
+  },
   "l7-corridor-alley-checkpoint": {
    "assetId": "decay.abandoned-checkpoint",
    "freeArea": 1.39
+  },
+  "l7-corridor-alley-collapse-0": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 8.47
+  },
+  "l7-corridor-alley-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 10.02
+  },
+  "l7-corridor-alley-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 12.75
+  },
+  "l7-corridor-alley-rubble": {
+   "assetId": "decay.rubble-pile",
+   "freeArea": 1.05
   },
   "l7-corridor-checkpoint": {
    "assetId": "decay.abandoned-checkpoint",
@@ -79,11 +199,11 @@
   },
   "bld.garage-detached:395": {
    "assetId": "bld.garage-detached",
-   "freeArea": 4.08
+   "freeArea": 4.33
   },
   "bld.garage-detached:585": {
    "assetId": "bld.garage-detached",
-   "freeArea": 4.08
+   "freeArea": 4.33
   },
   "decor-cure-farm-machine-1": {
    "assetId": "prop.farm-combine",

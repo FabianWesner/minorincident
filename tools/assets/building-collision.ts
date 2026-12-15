@@ -18,9 +18,6 @@ export const shellBakes: ReadonlySet<string> = new Set([
   'bld.joes-diner',
   'bld.bus-stop',
   'bld.garage-detached',
-  // Rebuilt rubble and collapsed facades (L5 aftermath, L7): drawn with no or the retired model's solid.
-  'decay.rubble-pile',
-  'decay.collapsed-facade',
   // L8 zoo ticket pavilions and staff lodge: redrawn models, collision still from the older delivery.
   'bld.zoo-gate',
   'bld.park-lodge',

@@ -157,7 +157,6 @@
     "prop.fluorescent-strip": "assets/collision/prop.fluorescent-strip.glb",
     "prop.emergency-light": "assets/collision/prop.emergency-light.glb",
     "carry.annex-rubble": "assets/collision/decay.rubble-pile.glb",
-    "decay.rubble-pile": "public/assets/models/decay.masonry-fall.glb",
     "bld.park-lodge": "public/assets/models/bld.park-lodge.glb",
     "bld.zoo-gate": "public/assets/models/bld.zoo-gate.glb",
     "bld.reptile-house": "assets/collision/bld.reptile-house.glb",
@@ -201,7 +200,6 @@
     "prop.zoo-trough": "assets/collision/prop.zoo-trough.glb",
     "prop.zoo-shelter": "assets/collision/prop.zoo-shelter.glb",
     "prop.zoo-reeds": "assets/collision/prop.zoo-reeds.glb",
-    "decay.collapsed-facade": "public/assets/models/decay.broken-gable.glb",
     "prop.l10-field-tent": "public/assets/models/prop.l10-field-tent.glb"
   },
   "physics": {

@@ -100,56 +100,123 @@ export function gridBoxes(grid: SlabGrid, slab: readonly [number, number]): { bo
     band[c] = `${lo.toFixed(2)},${hi.toFixed(2)}`;
     top[c] = hi;
   }
-  // Raised-floor regions: 4-connected cells with a steppable top, kept when their bounds are broad enough to stand on.
-  const candidate = (c: number) => band[c] !== undefined && top[c] >= groundTop && top[c] <= raisedFloorTop,
-    seen = new Uint8Array(nx * nz);
-  for (let start = 0; start < nx * nz; start++) {
-    if (seen[start] || !candidate(start)) continue;
-    const region = [start];
-    seen[start] = 1;
-    let i0 = nx,
-      i1 = 0,
-      k0 = nz,
-      k1 = 0;
-    for (let r = 0; r < region.length; r++) {
-      const c = region[r],
-        i = c % nx,
-        k = (c - i) / nx;
-      i0 = Math.min(i0, i);
-      i1 = Math.max(i1, i);
-      k0 = Math.min(k0, k);
-      k1 = Math.max(k1, k);
-      for (const n of [i > 0 ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, k > 0 ? c - nx : -1, k < nz - 1 ? c + nx : -1])
-        if (n >= 0 && !seen[n] && candidate(n)) {
-          seen[n] = 1;
-          region.push(n);
-        }
-    }
-    if (Math.min(i1 - i0 + 1, k1 - k0 + 1) * cell >= raisedFloorMinSide - 1e-9) for (const c of region) band[c] = 's' + band[c];
-  }
-  const used = new Uint8Array(nx * nz),
-    boxes: Aabb[] = [],
-    supports: Aabb[] = [];
-  for (let k = 0; k < nz; k++)
-    for (let i = 0; i < nx; i++) {
-      const key = band[k * nx + i];
-      if (!key || used[k * nx + i]) continue;
-      let w = 1;
-      while (i + w < nx && !used[k * nx + i + w] && band[k * nx + i + w] === key) w++;
-      let h = 1;
-      grow: while (k + h < nz) {
-        for (let d = 0; d < w; d++) if (used[(k + h) * nx + i + d] || band[(k + h) * nx + i + d] !== key) break grow;
-        h++;
+  // Floor regions (4-connected cells of one class): raised floors (top groundTop..raisedFloorTop) are kept as supports when
+  // their bounds are broad enough to stand on; low supports (below groundTop) when the region covers 0.15 m² (the default
+  // bake's rule, applied per region so a narrow strip next to a slab is not dropped into a seam).
+  const regions = (member: (c: number) => boolean, keep: (cells: number[], w: number, h: number) => void) => {
+    const seen = new Uint8Array(nx * nz);
+    for (let start = 0; start < nx * nz; start++) {
+      if (seen[start] || !member(start)) continue;
+      const region = [start];
+      seen[start] = 1;
+      let i0 = nx,
+        i1 = 0,
+        k0 = nz,
+        k1 = 0;
+      for (let r = 0; r < region.length; r++) {
+        const c = region[r],
+          i = c % nx,
+          k = (c - i) / nx;
+        i0 = Math.min(i0, i);
+        i1 = Math.max(i1, i);
+        k0 = Math.min(k0, k);
+        k1 = Math.max(k1, k);
+        for (const n of [i > 0 ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, k > 0 ? c - nx : -1, k < nz - 1 ? c + nx : -1])
+          if (n >= 0 && !seen[n] && member(n)) {
+            seen[n] = 1;
+            region.push(n);
+          }
       }
-      for (let e = 0; e < h; e++) for (let d = 0; d < w; d++) used[(k + e) * nx + i + d] = 1;
-      const [lo, hi] = key.replace('s', '').split(',').map(Number);
-      const box: Aabb = {
-        min: [+(grid.x0 + i * cell).toFixed(4), lo, +(grid.z0 + k * cell).toFixed(4)],
-        max: [+(grid.x0 + (i + w) * cell).toFixed(4), hi, +(grid.z0 + (k + h) * cell).toFixed(4)],
-      };
-      if (key.startsWith('s')) supports.push(box);
-      // Low supports keep the default bake's rule: broad enough to stand on (0.15 m²); smaller low bits are trim.
-      else if (hi >= groundTop || (box.max[0] - box.min[0]) * (box.max[2] - box.min[2]) >= 0.15) boxes.push(box);
+      keep(region, (i1 - i0 + 1) * cell, (k1 - k0 + 1) * cell);
     }
+  };
+  regions(
+    c => band[c] !== undefined && top[c] >= groundTop && top[c] <= raisedFloorTop,
+    (cells, w, h) => {
+      if (Math.min(w, h) >= raisedFloorMinSide - 1e-9) for (const c of cells) band[c] = 's' + band[c];
+    },
+  );
+  regions(
+    c => band[c] !== undefined && top[c] < groundTop,
+    cells => {
+      if (cells.length * cell * cell < 0.15 - 1e-9) for (const c of cells) band[c] = undefined;
+    },
+  );
+  // Close one- and two-cell seams between floor cells of the same key (a raster line between two slab faces, or a thin wall
+  // standing on one slab): an actor would sink into the seam (content-invariants "support seams"). An empty cell takes
+  // the floor; a wall cell keeps its wall and gets the floor under it.
+  const floorKey = (c: number) => (band[c] !== undefined && top[c] <= raisedFloorTop ? band[c] : undefined),
+    under = new Array<string | undefined>(nx * nz);
+  // Gaps up to two cells (a 0.1-0.2 m wall or an opening cut through one) between two floor cells of one top; a floor
+  // laid under a wall counts as floor for the next gap. Repeated until nothing changes.
+  const floorAt = (c: number) => floorKey(c) ?? under[c],
+    topOf = (key: string) => +key.replace('s', '').split(',')[1];
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const [count, stride, lines, lineStride] of [
+      [nx, 1, nz, nx],
+      [nz, nx, nx, 1],
+    ])
+      for (let line = 0; line < lines; line++)
+        for (let p = 0; p < count; p++) {
+          const a = line * lineStride + p * stride,
+            key = floorAt(a);
+          if (key === undefined) continue;
+          for (const gap of [1, 2]) {
+            if (p + gap + 1 >= count) break;
+            const b = a + (gap + 1) * stride;
+            let open = true;
+            for (let g = 1; g <= gap; g++) if (floorAt(a + g * stride) !== undefined) open = false;
+            // Same walkable top on both sides (the band bottoms may differ: a slab and a thinner step).
+            const other = open ? floorAt(b) : undefined;
+            if (other === undefined || topOf(other) !== topOf(key)) continue;
+            for (let g = 1; g <= gap; g++) {
+              const c = a + g * stride;
+              if (band[c] === undefined) {
+                band[c] = key;
+                top[c] = topOf(key);
+              } else under[c] = key;
+              changed = true;
+            }
+            break;
+          }
+        }
+  }
+  // Inner corners: an empty cell with floor of one top on one horizontal and one vertical side.
+  for (let k = 1; k < nz - 1; k++)
+    for (let i = 1; i < nx - 1; i++) {
+      const c = k * nx + i;
+      if (band[c] !== undefined) continue;
+      const h = [c - 1, c + 1].find(n => floorKey(n) !== undefined),
+        v = [c - nx, c + nx].find(n => floorKey(n) !== undefined);
+      if (h !== undefined && v !== undefined && top[h] === top[v]) {
+        band[c] = band[h];
+        top[c] = top[h];
+      }
+    }
+  const boxes: Aabb[] = [],
+    supports: Aabb[] = [];
+  for (const keys of [band, under]) {
+    const used = new Uint8Array(nx * nz);
+    for (let k = 0; k < nz; k++)
+      for (let i = 0; i < nx; i++) {
+        const key = keys[k * nx + i];
+        if (!key || used[k * nx + i]) continue;
+        let w = 1;
+        while (i + w < nx && !used[k * nx + i + w] && keys[k * nx + i + w] === key) w++;
+        let h = 1;
+        grow: while (k + h < nz) {
+          for (let d = 0; d < w; d++) if (used[(k + h) * nx + i + d] || keys[(k + h) * nx + i + d] !== key) break grow;
+          h++;
+        }
+        for (let e = 0; e < h; e++) for (let d = 0; d < w; d++) used[(k + e) * nx + i + d] = 1;
+        const [lo, hi] = key.replace('s', '').split(',').map(Number);
+        const box: Aabb = {
+          min: [+(grid.x0 + i * cell).toFixed(4), lo, +(grid.z0 + k * cell).toFixed(4)],
+          max: [+(grid.x0 + (i + w) * cell).toFixed(4), hi, +(grid.z0 + (k + h) * cell).toFixed(4)],
+        };
+        (key.startsWith('s') ? supports : boxes).push(box);
+      }
+  }
   return { boxes, supports };
 }
