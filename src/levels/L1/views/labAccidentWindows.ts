@@ -45,8 +45,6 @@ export function labAccidentTargets(
       if (disposed) return () => {};
       bind();
       const added: Mesh[] = [];
-      // Every LOD group's window mesh: their geometry layouts differ (hero/near/far batches), so warming only the first left
-      // the others to build during play (a restore past the accident drew the blown windows on all three tiers cold).
       for (const source of meshes) {
         // Clone the real (instanced/batched) window mesh so the warmed programs match exactly what the flicker draws.
         for (const material of [lit, fire, broken]) {
@@ -56,6 +54,7 @@ export function labAccidentTargets(
           source.parent?.add(m);
           added.push(m);
         }
+        break;
       }
       return () => {
         for (const m of added) m.removeFromParent();
