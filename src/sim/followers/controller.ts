@@ -6,6 +6,7 @@ import type { Point } from '../npc/types';
 import { navFor } from '../steering/grids';
 import { watchStall } from '../steering/route';
 import { nudge } from '../steering/Unstick';
+import { actorRadius } from '../world/SolidRegistry';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { runBand } from './band';
@@ -159,6 +160,8 @@ export function unjam(world: SimWorld, e: EntitySnapshot, target: Point, parts: 
   const nav = parts.navs.body(),
     cell = c.path.length ? c.path[Math.min(c.path.length - 1, c.pathIndex + 2)] : undefined;
   const to = cell !== undefined && cell >= 0 ? { x: nav.x(cell), z: nav.z(cell) } : target;
+  // The body grid routes through light loose props (FollowerNavs.body): stalled against one, the follower shoves it ahead.
+  world.systems.props?.shoveAhead(e, to, 0.4 + actorRadius(e));
   nudge(world, e, to, { stepM: 1, rangeM: 0.4, writer: 'followers.escort-unjam', nav });
 }
 

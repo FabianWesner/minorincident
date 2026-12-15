@@ -5,6 +5,7 @@ import { pushableProps } from '../../data/pushableProps';
 import type { Placement } from '../../content/districts/types';
 import type { DistrictWorld } from '../world/DistrictWorld';
 import type { SimWorld } from '../root/SimWorld';
+import type { EntitySnapshot } from '../world/types';
 import { excludedPlacement } from '../district/placementExclusions';
 import { rulesOf } from '../level/levelRules';
 import { dSin, dCos, dHypot, dHypot3, dAtan2 } from '../../core/deterministicMath';
@@ -38,6 +39,14 @@ export type PropSnapshot = { id: string; p: [number, number, number]; q: [number
 const MAX_AWAKE_PROPS = 12;
 /** Running infected shove props up to this speed (m/s) along their approach. */
 const SHOVE_SPEED = 1.6;
+/** Slide a light prop along (nx, nz) at the walking shove speed (no impulse when it already moves that fast that way). */
+function shove(item: PushProp, nx: number, nz: number): void {
+  const v = item.body.linvel(),
+    along = v.x * nx + v.z * nz;
+  if (along >= SHOVE_SPEED) return;
+  const impulse = item.mass * (SHOVE_SPEED - along);
+  item.body.applyImpulse({ x: nx * impulse, y: 0, z: nz * impulse }, true);
+}
 const yawPose = (p: Placement): PropPose => ({ p: [...p.position], q: [0, dSin(p.yaw / 2), 0, dCos(p.yaw / 2)] });
 
 /** E26 authored movable props: pushable instanced props as deterministic Rapier bodies in the fixed-step
@@ -320,15 +329,38 @@ export class PropSystem {
           dz = z - entity.transform.z,
           distance = dHypot(dx, dz);
         if (distance < 1e-4 || distance > item.radius + 0.4) continue;
-        const nx = dx / distance,
-          nz = dz / distance,
-          v = item.body.linvel(),
-          along = v.x * nx + v.z * nz;
-        if (along >= SHOVE_SPEED) continue;
-        const impulse = item.mass * (SHOVE_SPEED - along);
-        item.body.applyImpulse({ x: nx * impulse, y: 0, z: nz * impulse }, true);
+        shove(item, dx / distance, dz / distance);
       }
     }
+  }
+  /** A light loose prop knocked or thrown more than 1 m from its placement: a body walking into it slides it ahead, so
+   * route planners (the courier's walker, separated followers) may route through it. */
+  looseDisplaced(item: PushProp): boolean {
+    return (
+      !item.fixed &&
+      !item.braced &&
+      item.metadata.class !== 'heavy' &&
+      dHypot(item.pose.p[0] - item.home.p[0], item.pose.p[2] - item.home.p[2]) > 1
+    );
+  }
+  /** g-l8-campaign: a stalled walker shoves the light loose props within reach ahead of it (`toward`), as a walking infected
+   * does every tick. True when it shoved one. */
+  shoveAhead(e: EntitySnapshot, toward: { x: number; z: number }, reachM: number): boolean {
+    const t = e.transform,
+      hx = toward.x - t.x,
+      hz = toward.z - t.z;
+    let shoved = false;
+    for (const item of this.items) {
+      if (!item.body.isEnabled() || !this.looseDisplaced(item)) continue;
+      const dx = item.pose.p[0] - t.x,
+        dz = item.pose.p[2] - t.z,
+        distance = dHypot(dx, dz);
+      if (distance < 1e-4 || distance > item.radius + reachM || dx * hx + dz * hz <= 0) continue;
+      item.body.setBodyType(RAPIER.RigidBodyType.Dynamic, false);
+      shove(item, dx / distance, dz / distance);
+      shoved = true;
+    }
+    return shoved;
   }
   /** Resolve any post-step overlap with the tall armored hull before rendering. */
   clearArmoredHull(): void {
