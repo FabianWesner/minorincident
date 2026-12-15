@@ -421,6 +421,7 @@ export class EntityAssets extends Group {
     await this.passengers.ready();
   }
   private updatePassengers(): void {
+    if (this.passengersWarming) return;
     for (const copy of this.passengers.values()) copy.visible = false;
     for (const [id, record] of this.records) {
       if (!assetView(record.model.userData.assetId as string | undefined)?.coachRoster) continue;
@@ -429,27 +430,61 @@ export class EntityAssets extends Group {
         const entity = this.world.entities.get(actorId),
           copy = this.passengers.get(actorId);
         if (!copy || !entity?.hidden || entity.health.current <= 0) continue;
-        const seat = this.passengers.seat(actorId);
-        // The authored coach has six rows of four cushions at FLOOR + .5.
-        // Larger carried campaign groups keep every copy inside the cabin.
-        // Fill the near window first: one person aboard must already read as
-        // occupied from the game's fixed south-east camera, including close zoom.
-        const row = Math.floor(index / 4),
-          centre = Math.floor((rows - 1) / 2);
-        const seatRow = centre + (row % 2 ? Math.ceil(row / 2) : -Math.ceil(row / 2));
-        const x = -4.25 + (seatRow + 0.5) * (7.37 / rows),
-          z = [coachSeat.window, -coachSeat.window, coachSeat.aisle, -coachSeat.aisle][index % 4];
-        const changed = copy.parent !== record.model || seat.position.x !== x || seat.position.z !== z;
-        seat.position.set(x, coachSeat.height, z);
-        if (seat.parent !== record.model) record.model.add(seat);
-        if (copy.parent !== record.model) record.model.add(copy);
-        if (changed) copy.pose(seat, undefined, coachSeat.fit);
-        copy.visible = true;
+        this.seatPassenger(record.model, copy, index, rows);
       }
     }
     // Invisible descendants still participate in three.js matrix propagation.
     // Keep disembarked passengers in the store, off the live scene graph.
     for (const copy of this.passengers.values()) if (!copy.visible && copy.parent) copy.removeFromParent();
+  }
+  private seatPassenger(coach: Object3D, copy: VehicleOccupant, index: number, rows: number): void {
+    const seat = this.passengers.seat(copy.actorId);
+    // The authored coach has six rows of four cushions at FLOOR + .5.
+    // Larger carried campaign groups keep every copy inside the cabin.
+    // Fill the near window first: one person aboard must already read as
+    // occupied from the game's fixed south-east camera, including close zoom.
+    const row = Math.floor(index / 4),
+      centre = Math.floor((rows - 1) / 2);
+    const seatRow = centre + (row % 2 ? Math.ceil(row / 2) : -Math.ceil(row / 2));
+    const x = -4.25 + (seatRow + 0.5) * (7.37 / rows),
+      z = [coachSeat.window, -coachSeat.window, coachSeat.aisle, -coachSeat.aisle][index % 4];
+    const changed = copy.parent !== coach || seat.position.x !== x || seat.position.z !== z;
+    seat.position.set(x, coachSeat.height, z);
+    if (seat.parent !== coach) coach.add(seat);
+    if (copy.parent !== coach) coach.add(copy);
+    if (changed) copy.pose(seat, undefined, coachSeat.fit);
+    copy.visible = true;
+  }
+  private passengersWarming = false;
+  /** A QA negative capture replaces the placement pass; production always runs the store's own. */
+  private placePassengers(): void {
+    if (this.passengerPlacement) this.passengerPlacement();
+    else this.updatePassengers();
+  }
+  /** Loading warm-up: seat every passenger copy that is not aboard yet (followers who board later sit off the scene
+   * graph), so the loading pass builds their main and shadow graphs. Without it the first boarding in play built both
+   * inside a drawn frame (a coach boarding after a checkpoint load: 383-400 ms on a cold cache). */
+  prewarmPassengers(): (() => void) | undefined {
+    const seated: VehicleOccupant[] = [];
+    for (const [id, record] of this.records) {
+      if (!assetView(record.model.userData.assetId as string | undefined)?.coachRoster) continue;
+      const roster = this.busRoster(id, true),
+        rows = Math.max(6, Math.ceil(roster.length / 4));
+      for (const [index, actorId] of roster.entries()) {
+        const copy = this.passengers.get(actorId);
+        if (!copy || (copy.parent && copy.visible)) continue;
+        this.seatPassenger(record.model, copy, index, rows);
+        seated.push(copy);
+      }
+    }
+    if (!seated.length) return;
+    this.passengersWarming = true;
+    return () => {
+      if (!this.passengersWarming) return;
+      this.passengersWarming = false;
+      for (const copy of seated) copy.visible = false;
+      this.placePassengers();
+    };
   }
   /** Capture scripted actors after each fixed tick, alongside the camera history. */
   advance(): void {
@@ -591,9 +626,7 @@ export class EntityAssets extends Group {
       model.rotation.z = entity.health.current > 0 ? 0 : Math.PI / 2;
     }
     const player = this.world.entities.get(1);
-    // A QA negative capture replaces the placement pass; production always runs the store's own.
-    if (this.passengerPlacement) this.passengerPlacement();
-    else this.updatePassengers();
+    this.placePassengers();
     if (this.companion && player) {
       const yaw = player.transform.yaw;
       this.companion.position.set(

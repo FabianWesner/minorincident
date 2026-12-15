@@ -71,3 +71,84 @@ test('the same seat and passenger rejoin the new coach LOD after disembarking', 
   expect(poses).toBe(2);
   expect(copy.visible).toBe(true);
 });
+
+test('the loading warm-up seats passengers who board later, and the restore takes them off again', () => {
+  const follower = { hidden: false, health: { current: 100 } };
+  const seat = new Group();
+  const copy = Object.assign(new Group(), {
+    actorId: 9,
+    pose: (slot: Group) => copy.position.copy(slot.position),
+  });
+  copy.visible = false;
+  const model = new Group();
+  model.userData.assetId = 'veh.evac-bus';
+  const assets: EntityAssets = Object.assign(Object.create(EntityAssets.prototype), {
+    world: {
+      level: { presentation: { vehicle: { coachRoster: () => [9] } } },
+      entities: new Map([[9, follower]]),
+    },
+    records: new Map([[2, { model }]]),
+    passengers: { get: () => copy, values: () => [copy], seat: () => seat },
+  });
+  const restore = assets.prewarmPassengers();
+  expect(restore).toBeDefined();
+  expect(copy.parent).toBe(model);
+  expect(copy.visible).toBe(true);
+  // A frame during the warm-up must not take the copy off before the loading pass compiled it.
+  assets.labControls().updatePassengers();
+  expect(copy.parent).toBe(model);
+  restore!();
+  expect(copy.parent).toBeNull();
+  expect(copy.visible).toBe(false);
+  restore!();
+  expect(assets.prewarmPassengers()).toBeDefined();
+});
+
+test('a passenger already aboard stays seated through the loading warm-up and its restore', () => {
+  const boarded = { hidden: true, health: { current: 100 } },
+    follower = { hidden: false, health: { current: 100 } };
+  const seats = new Map([
+    [3, new Group()],
+    [4, new Group()],
+  ]);
+  const occupant = (actorId: number) => {
+    const copy = Object.assign(new Group(), {
+      actorId,
+      pose: (slot: Group) => copy.position.copy(slot.position),
+    });
+    copy.visible = false;
+    return copy;
+  };
+  const copies = new Map([
+    [3, occupant(3)],
+    [4, occupant(4)],
+  ]);
+  const model = new Group();
+  model.userData.assetId = 'veh.evac-bus';
+  const assets: EntityAssets = Object.assign(Object.create(EntityAssets.prototype), {
+    world: {
+      level: { presentation: { vehicle: { coachRoster: (_w: unknown, _id: number, prewarm: boolean) => (prewarm ? [3, 4] : [3]) } } },
+      entities: new Map([
+        [3, boarded],
+        [4, follower],
+      ]),
+    },
+    records: new Map([[2, { model }]]),
+    passengers: { get: (id: number) => copies.get(id), values: () => copies.values(), seat: (id: number) => seats.get(id) },
+  });
+  assets.labControls().updatePassengers();
+  const aboard = copies.get(3)!,
+    later = copies.get(4)!;
+  const seated = aboard.position.clone();
+  expect(aboard.parent).toBe(model);
+  expect(later.parent).toBeNull();
+  const restore = assets.prewarmPassengers()!;
+  expect(later.parent).toBe(model);
+  expect(later.visible).toBe(true);
+  restore();
+  expect(aboard.parent).toBe(model);
+  expect(aboard.visible).toBe(true);
+  expect(aboard.position).toEqual(seated);
+  expect(later.parent).toBeNull();
+  expect(later.visible).toBe(false);
+});

@@ -273,6 +273,7 @@ export class SceneWarmup {
     // warm-up setup errors and the foreground tail go through the same call).
     const prewarmed: {
       occupants?: () => void;
+      passengers?: () => void;
       corgi?: () => void;
       held?: () => void;
       medkits?: () => void;
@@ -281,10 +282,11 @@ export class SceneWarmup {
       debris?: () => void;
     } = {};
     const restorePrewarmed = (): void => {
-      const { level, occupants, corgi, held, medkits, vehicleDebris, debris } = prewarmed;
+      const { level, occupants, passengers, corgi, held, medkits, vehicleDebris, debris } = prewarmed;
       for (const key of Object.keys(prewarmed) as (keyof typeof prewarmed)[]) delete prewarmed[key];
       for (const restore of level ?? []) restore();
       occupants?.();
+      passengers?.();
       corgi?.();
       held?.();
       medkits?.();
@@ -300,6 +302,7 @@ export class SceneWarmup {
           if (restore) prewarmed.level.push(restore);
         }
       await this.host.actors.entityAssets?.prewarmVehicles();
+      prewarmed.passengers = this.host.actors.entityAssets?.prewarmPassengers();
       prewarmed.occupants = await this.host.actors.vehicles?.prewarmOccupants();
       // Put the rigid prototype in front of the loading camera, clear of the
       // boarding vehicle/ground that would otherwise hide its first fragments.
