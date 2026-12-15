@@ -6,7 +6,7 @@ export const levelViewSeams = {
   'src/presentation/levelViewConfig.ts:AccentFire.radiance': { dispatch: 'level', levels: ['L2', 'L4', 'L7', 'L9'], reason: 'Burning vehicles illuminate the rescue and evacuation routes.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.crownRadiusScale': { dispatch: 'level', levels: ['L2'], reason: 'Prune the tree overlooking the rescue lane while preserving its trunk and collision.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.modelBaseOffsetsM': { dispatch: 'level', levels: ['L2', 'L3'], reason: 'Align the rescue bridge with the road and loose debris with the raised pavements.' },
-  'src/presentation/levelViewConfig.ts:DistrictViewConfig.modelAssets': { dispatch: 'level', levels: ['L2', 'L3', 'L5', 'L8'], reason: 'Use local street furniture, debris and a dropped prop in place of the held model.' },
+  'src/presentation/levelViewConfig.ts:DistrictViewConfig.modelAssets': { dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L5', 'L8'], reason: 'Use the staffed clinic, local street furniture, debris and a dropped prop in place of the held model.' },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod': { dispatch: 'level', levels: ['L7'], reason: 'The packed evacuation corridor budgets fallen bystanders separately from the active crowd.' },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod.low': { dispatch: 'level', levels: ['L7'], reason: 'Use distant detail for fallen bystanders on the low evacuation setting.' },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod.high': { dispatch: 'level', levels: ['L7'], reason: 'Retain middle detail for fallen bystanders on the high evacuation setting.' },
@@ -155,8 +155,8 @@ export const levelViewSeams = {
     reason: 'L10 supplies the finale title, credits and closing phase to the shared ending renderer.',
   },
   'src/audio/AudioGraph.ts:PlayOptions.loop': {
-    dispatch: 'level', levels: ['L3', 'L5', 'L8'],
-    reason: 'The precinct alarm and evacuation engine play once while the ruins retain authored looping sounds.',
+    dispatch: 'level', levels: ['L3', 'L5'],
+    reason: 'The precinct alarm plays one sweep while the ruins retain authored looping sounds.',
   },
   'src/audio/levelAudio.ts:LevelAudio.afterCue': {
     dispatch: 'level', levels: ['L4'],

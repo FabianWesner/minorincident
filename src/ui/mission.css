@@ -9,6 +9,25 @@
 .mission-marker.offscreen{z-index:2;transform:translate(-50%,-50%) rotate(var(--direction))}
 .mission-toast{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);padding:10px 22px;max-width:80%;text-align:center;font-size:16px}
 .mission-subtitle{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);padding:14px 24px;max-width:80%;text-align:center;font-size:22px}
+/* The compact HUD has no full-interface touch classes. Keep captions above
+   the two control rows in portrait and between the controls in landscape. */
+@media(pointer:coarse){
+  body:not(.full-ui) .mission-subtitle{
+    box-sizing:border-box;
+    width:min(520px,calc(100vw - 24px));
+    max-width:none;
+    padding:8px 12px;
+    font-size:clamp(15px,3.9vmin,19px);
+    line-height:1.3;
+    bottom:calc(164px + env(safe-area-inset-bottom));
+  }
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  body:not(.full-ui) .mission-subtitle{
+    width:min(480px,calc(100vw - 320px));
+    bottom:max(12px,env(safe-area-inset-bottom));
+  }
+}
 .mission-panel{position:absolute;pointer-events:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 72px));padding:24px}
 .mission-panel h1{color:#ffcf77;margin:0 0 12px;font-size:28px}.mission-panel p{margin:0 0 22px; font-weight:550}
 .mission-panel button{background:#ffcf77;border:0;border-radius:10px;color:#172131;padding:12px 22px;font:700 18px system-ui;cursor:pointer;width:100%}.mission-panel button:focus-visible{ outline:3px solid #d16442; outline-offset:3px}

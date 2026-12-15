@@ -1,7 +1,7 @@
 import { crowdSkinName } from '../../crowdModels';
 import { crowdShoes, rootHeight } from '../../characters/footSupport';
 import { lookOf } from '../../../sim/world/AgentKeys';
-import { crowdTexture, crowdSurfaceBindings } from '../../characters/crowdTexture';
+import { crowdTexture, crowdSurfaceBindings, interleaveCrowdSurface } from '../../characters/crowdTexture';
 import { idleOffset } from '../waitingIdle';
 import { viewConfigOf } from '../../../presentation/levelPresentation';
 import {
@@ -188,8 +188,10 @@ export class CivilianBatch extends CivilianState {
     const cached = preparedCrowds.get(key) ?? (await loadCivilianBake(this.model, this.lod));
     // Level handover (10-20): the appearance marking is a pure function of the baked vertices. Mark the retained copy
     // once; every level then clones an already marked geometry instead of re-marking it (~50-150 ms per model at 1x).
-    if (cached && !cached.marked && !cached.geometry.userData.vertexSkin) {
-      markCrowdAppearance(cached.geometry);
+    if (cached && !cached.marked) {
+      // Painted bakes carry separate vertex streams. Pack the retained surface once, before cloning for each level.
+      if (cached.geometry.userData.vertexSkin) interleaveCrowdSurface(cached.geometry);
+      else markCrowdAppearance(cached.geometry);
       cached.marked = true;
     }
     // CPU bake rigs omit meshes and textures. The renderer owns the original atlas and skeleton.
@@ -212,8 +214,10 @@ export class CivilianBatch extends CivilianState {
     if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin'))
       throw new Error(`${this.model} is missing the v2 skinned crowd contract`);
     const skin = crowdSkinName(this.model);
-    if (!baked.geometry.userData.vertexSkin && this.registry.has('skin.' + skin))
+    if (!baked.geometry.userData.vertexSkin && this.registry.has('skin.' + skin)) {
       bindNeighbor(baked, await this.registry.loadSkin(skin, this.lod), this.model);
+      interleaveCrowdSurface(baked.geometry);
+    }
     if (baked.geometry.userData.vertexSkin) {
       baked.texture = undefined;
       baked.marked = true;

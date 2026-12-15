@@ -62,8 +62,8 @@ class DeliveryView implements LevelView {
     if (!light) return;
     const { values, nodes } = light.look;
     light.rimColor.value.set(palette.windowGlow);
-    light.heroRim.value = Math.max(light.heroRim.value, 0.2);
-    light.rim.value = Math.max(light.rim.value, 0.1);
+    light.heroRim.value = Math.max(light.heroRim.value, 0.43);
+    light.rim.value = Math.max(light.rim.value, 0.16);
     light.skyAmbient.value.set(values.skyAmbient).lerp(skylight, 0.19);
     light.groundAmbient.value.set(values.groundAmbient).lerp(amber, 0.22);
     nodes.gradeShadow.value.set(values.gradeShadow).lerp(shade, 0.44);

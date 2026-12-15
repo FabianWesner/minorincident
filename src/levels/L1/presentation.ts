@@ -28,6 +28,8 @@ export const levelOnePresentation: LevelPresentation = {
       courierLettering: 'S U N S E T   G R O V E',
       runtimeFrontageEdits: 'l1-',
       townInstancing: true,
+      // The handover uses the reception glass, paired door hinges and breakable window of the staffed Annex.
+      modelAssets: { 'bld.clinic-annex': 'bld.reception-annex' },
       // Cross-section of the Annex entrance. The walkable pad extends to the paving.
       steps: [
         {

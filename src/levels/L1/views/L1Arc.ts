@@ -23,6 +23,12 @@ export class L1ArcDirector implements SoundArc {
     this.nextCalm = epoch + 1.5;
   }
 
+  private lastStreetCue = '';
+  private streetCue(pool: readonly string[]): string {
+    const choices = pool.filter(cue => cue !== this.lastStreetCue);
+    this.lastStreetCue = choices[Math.floor(this.rng.next() * choices.length)];
+    return this.lastStreetCue;
+  }
   private placed(p: ArcPlay): ArcPlay {
     return { ...p, bearing: this.rng.next() * Math.PI * 2, distance: p.range![0] + this.rng.next() * (p.range![1] - p.range![0]) };
   }
@@ -69,13 +75,7 @@ export class L1ArcDirector implements SoundArc {
     let ringing = false;
     while (this.queue.length && this.queue[0].at <= time) {
       const { play: queued } = this.queue.shift()!;
-      const play = queued.range
-        ? {
-            ...queued,
-            bearing: this.rng.next() * Math.PI * 2,
-            distance: queued.range[0] + this.rng.next() * (queued.range[1] - queued.range[0]),
-          }
-        : queued;
+      const play = queued.range ? this.placed(queued) : queued;
       plays.push(play);
       ringing ||= !!play.ring;
     }
@@ -86,7 +86,9 @@ export class L1ArcDirector implements SoundArc {
     if (this.phase === 'calm') {
       if (time >= this.nextCalm) {
         const pool = ['l1.calm.talk', 'l1.calm.traffic', 'l1.calm.bike-tick', 'l1.calm.birds'];
-        plays.push(this.placed({ cue: pool[Math.floor(this.rng.next() * pool.length)], range: [5, 25] }));
+        const cue = this.streetCue(pool);
+        const nearby = cue === 'l1.calm.bike-tick' || cue === 'l1.calm.birds';
+        plays.push(this.placed({ cue, range: nearby ? [3, 9] : [5, 25], gain: nearby ? 1.5 : 1 }));
         this.nextCalm = time + 2 + this.rng.next() * 3;
       }
     } else if (this.phase === 'chaos' && this.chaos > 0.05 && time >= this.nextChaos) {
@@ -94,7 +96,7 @@ export class L1ArcDirector implements SoundArc {
         this.chaos > 0.5
           ? ['street.panic.scream', 'street.panic.infected', 'street.panic.run', 'street.panic.run', 'street.panic.fall', 'street.panic.distant', 'street.panic.car-alarm']
           : ['street.panic.distant', 'street.panic.infected', 'street.panic.run', 'street.panic.fall'];
-      plays.push(this.placed({ cue: pool[Math.floor(this.rng.next() * pool.length)], range: [10, 32], gain: 0.5 + this.chaos * 0.5 }));
+      plays.push(this.placed({ cue: this.streetCue(pool), range: [10, 32], gain: 0.5 + this.chaos * 0.5 }));
       this.nextChaos = time + 4 - 3.2 * this.chaos + this.rng.next();
     }
     return { phase: this.phase, calmGain: dbGain(this.calmDb(time)), chaosGain: this.chaos, muffled: interior, plays, ringing };

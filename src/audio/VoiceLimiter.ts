@@ -21,7 +21,8 @@ export class VoiceLimiter {
     for (const voice of this.voices.values()) if (!victim || voice.priority < victim.priority) victim = voice;
     return victim;
   }
-  canAdd(priority: number): boolean {
+  canAdd(priority: number, leaveSlots = 0): boolean {
+    if (leaveSlots > 0) return this.capacity - this.voices.size > leaveSlots;
     return this.voices.size < this.capacity || priority > this.lowest()!.priority;
   }
   add(voice: PriorityVoice, time?: number): boolean {

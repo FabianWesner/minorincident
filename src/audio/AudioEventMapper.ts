@@ -1,4 +1,4 @@
-import { playEngineLayers } from './vehicleEngine';
+import { engineOutOfRange, playEngineLayers } from './vehicleEngine';
 import { megaBands, isMega } from '../data/megaPresentation';
 import { apcEngineStages, apcDamageCaptions } from './apcEngine';
 import { action, actionTraits, silentHitSources } from '../data/actions/catalog';
@@ -412,9 +412,9 @@ export class AudioEventMapper {
       return true;
     }
     if (event.type === 'vehicle.sound') {
-      if (event.phase === 'stop') {
+      if (event.phase === 'stop' || engineOutOfRange(event, this.host)) {
         for (const suffix of ['low', 'high', 'sputter', 'fire', 'tires']) this.host.stopLoop(`vehicle:${source}:${suffix}`);
-        this.host.stopLoop(`siren:${source}`);
+        if (event.phase === 'stop') this.host.stopLoop(`siren:${source}`);
         return true;
       }
       if (event.phase === 'engine') {

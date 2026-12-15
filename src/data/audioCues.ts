@@ -476,8 +476,13 @@ for (const [i, id] of [...new Set(ambienceTiers.flatMap(t => [...t.oneShots]))].
   );
 /** The score key of worlds without their own score: they play the first level's banks and recordings. */
 export const musicLayers = ['base', 'pulse', 'drive', 'peak'] as const;
+// Keep heartbeat loops continuous under fire. Directed warnings (112) can still interrupt them.
+export const heartbeatOptions = { priority: 100, rateSpread: 0, antiSpam: 0 } as const;
 for (const id of ['objective', 'weapon', 'elite', 'low-hp', 'twist', 'complete', 'dawn'])
-  cue(`stinger.${id}`, 'music', 'music', id === 'dawn' ? 4 : 1, 200, { gain: 0.5, rateSpread: 0, antiSpam: 0 });
+  cue(`stinger.${id}`, 'music', 'music', id === 'dawn' ? 4 : 1, 200, {
+    gain: 0.5,
+    ...(id === 'low-hp' ? heartbeatOptions : { rateSpread: 0, antiSpam: 0 }),
+  });
 for (const kind of ['jukebox', 'ice-cream', 'car-radio', 'school-bell', 'pa', 'megaphone']) {
   cue(`diegetic.${kind}`, 'vehicles', kind === 'pa' || kind === 'megaphone' ? 'vocal' : 'music', 2, kind === 'ice-cream' ? 660 : 260, {
     loop: true,
