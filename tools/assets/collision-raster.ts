@@ -142,6 +142,36 @@ export function gridBoxes(grid: SlabGrid, slab: readonly [number, number]): { bo
       if (cells.length * cell * cell < 0.15 - 1e-9) for (const c of cells) band[c] = undefined;
     },
   );
+  const under = closeFloorSeams(nx, nz, band, top);
+  const boxes: Aabb[] = [],
+    supports: Aabb[] = [];
+  for (const keys of [band, under]) {
+    const used = new Uint8Array(nx * nz);
+    for (let k = 0; k < nz; k++)
+      for (let i = 0; i < nx; i++) {
+        const key = keys[k * nx + i];
+        if (!key || used[k * nx + i]) continue;
+        let w = 1;
+        while (i + w < nx && !used[k * nx + i + w] && keys[k * nx + i + w] === key) w++;
+        let h = 1;
+        grow: while (k + h < nz) {
+          for (let d = 0; d < w; d++) if (used[(k + h) * nx + i + d] || keys[(k + h) * nx + i + d] !== key) break grow;
+          h++;
+        }
+        for (let e = 0; e < h; e++) for (let d = 0; d < w; d++) used[(k + e) * nx + i + d] = 1;
+        const [lo, hi] = key.replace('s', '').split(',').map(Number);
+        const box: Aabb = {
+          min: [+(grid.x0 + i * cell).toFixed(4), lo, +(grid.z0 + k * cell).toFixed(4)],
+          max: [+(grid.x0 + (i + w) * cell).toFixed(4), hi, +(grid.z0 + (k + h) * cell).toFixed(4)],
+        };
+        (key.startsWith('s') ? supports : boxes).push(box);
+      }
+  }
+  return { boxes, supports };
+}
+
+/** Floor seams closed in place on `band`/`top`; returns the floors laid under thin walls (one key per cell or undefined). */
+function closeFloorSeams(nx: number, nz: number, band: (string | undefined)[], top: Float64Array): (string | undefined)[] {
   // Close one- and two-cell seams between floor cells of the same key (a raster line between two slab faces, or a thin wall
   // standing on one slab): an actor would sink into the seam (content-invariants "support seams"). An empty cell takes
   // the floor; a wall cell keeps its wall and gets the floor under it.
@@ -194,29 +224,5 @@ export function gridBoxes(grid: SlabGrid, slab: readonly [number, number]): { bo
         top[c] = top[h];
       }
     }
-  const boxes: Aabb[] = [],
-    supports: Aabb[] = [];
-  for (const keys of [band, under]) {
-    const used = new Uint8Array(nx * nz);
-    for (let k = 0; k < nz; k++)
-      for (let i = 0; i < nx; i++) {
-        const key = keys[k * nx + i];
-        if (!key || used[k * nx + i]) continue;
-        let w = 1;
-        while (i + w < nx && !used[k * nx + i + w] && keys[k * nx + i + w] === key) w++;
-        let h = 1;
-        grow: while (k + h < nz) {
-          for (let d = 0; d < w; d++) if (used[(k + h) * nx + i + d] || keys[(k + h) * nx + i + d] !== key) break grow;
-          h++;
-        }
-        for (let e = 0; e < h; e++) for (let d = 0; d < w; d++) used[(k + e) * nx + i + d] = 1;
-        const [lo, hi] = key.replace('s', '').split(',').map(Number);
-        const box: Aabb = {
-          min: [+(grid.x0 + i * cell).toFixed(4), lo, +(grid.z0 + k * cell).toFixed(4)],
-          max: [+(grid.x0 + (i + w) * cell).toFixed(4), hi, +(grid.z0 + (k + h) * cell).toFixed(4)],
-        };
-        (key.startsWith('s') ? supports : boxes).push(box);
-      }
-  }
-  return { boxes, supports };
+  return under;
 }
