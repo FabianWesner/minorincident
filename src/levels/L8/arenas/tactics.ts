@@ -117,30 +117,52 @@ export function predict(arenas: L8BossArenas, e: EntitySnapshot, seconds: number
   return { x: p.x + (t.vx * s + t.vz * (c - 1)) / t.turn, z: p.z + (t.vx * (1 - c) + t.vz * s) / t.turn };
 }
 
+/** The dive's 1.1 m strike radius: a lane is open when the bird can get this close to its target. */
+const diveReach = 1.1;
+
+/** Where a flamingo dive starting now is aimed (start()'s prediction for its 36-tick windup at 17 m/s). */
+export function diveTarget(arenas: L8BossArenas, bird: EntitySnapshot, arena: L8ArenaState): { x: number; z: number } {
+  const p = arenas.w.entities.get(1)!;
+  return predict(arenas, bird, Math.min(2.5, 0.6 + dist(bird.transform, p.transform) / 17), arena);
+}
+
+/** Whether a flamingo diving at `target` can reach it (within its strike radius): no scenery on the lane (a dive stops at
+ * a solid). Used by the volley only: the per-bird dive (control.ts) and a nav.clear walk of the lane were measured with a
+ * mortal dodging courier and made the flock deadlier (2/9 deaths to 5-6/9; g-l8-playtest README), so they are not applied.
+ * g-l8-playtest (pre-deploy P2-4): the last bird dived from its pad into the south-east reed clump (9.5, -23.5) every
+ * volley, stopped behind it, flew home and repeated; her shots hit the reeds ('Kill flamingos 7/8 · 1 left' for minutes). */
+export function diveLaneOpen(arenas: L8BossArenas, bird: EntitySnapshot, target: { x: number; z: number }): boolean {
+  const w = arenas.w,
+    dx = target.x - bird.transform.x,
+    dz = target.z - bird.transform.z,
+    length = dHypot(dx, dz);
+  const need = length - diveReach;
+  if (need <= 0) return true;
+  const ux = dx / length,
+    uz = dz / length,
+    radius = bird.combat!.radius;
+  return w.solids.sweep(bird, { x: ux, z: uz }, need, radius, false, false) >= need;
+}
+
 export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaState): void {
   const live = arena.ids.map(id => arenas.w.entities.get(id)).filter((v): v is EntitySnapshot => !!v?.infected && v.health.current > 0);
   if (arena.id === 'flamingo') {
     // Launch birds with a clear lane first, so a flock does not waste its
     // dives immediately colliding with its own members or the enclosure.
-    const p = arenas.w.entities.get(1)!;
     const lanes = live
       .filter(bird => !bird.infected!.specialAttack && !arenaBoss(bird)!.traversal)
       .map(bird => {
-        const target = predict(arenas, bird, Math.min(2.5, 0.6 + dist(bird.transform, p.transform) / 17), arena);
-        const dx = target.x - bird.transform.x,
+        const target = diveTarget(arenas, bird, arena),
+          dx = target.x - bird.transform.x,
           dz = target.z - bird.transform.z,
           length = dHypot(dx, dz) || 1;
-        const direction = { x: dx / length, z: dz / length };
-        const clear = arenas.w.solids.sweep(bird, direction, length, bird.combat!.radius, false, true);
-        const scenery = arenas.w.solids.sweep(bird, direction, length, bird.combat!.radius, false, false);
-        return { bird, length, clear, scenery };
+        const clear = arenas.w.solids.sweep(bird, { x: dx / length, z: dz / length }, length, bird.combat!.radius, false, true);
+        return { bird, length, clear, open: diveLaneOpen(arenas, bird, target) };
       })
       .sort((a, b) => b.clear / b.length - a.clear / a.length || a.length - b.length);
-    // A bird dives only on a lane whose first half is free of bodies and whose scenery lets it reach her (within the dive's
-    // 1.1 m strike radius). Otherwise it sits the volley out and walks round to her (control.ts), instead of diving into
-    // the obstacle. g-l8-playtest: the last bird dived from its pad into the south-east reed clump (9.5, -23.5) every
-    // volley, stopped behind it, flew home and repeated; her shots hit the reeds ('Kill flamingos 7/8 · 1 left' for minutes).
-    for (const { bird } of lanes.filter(l => l.clear >= l.length * 0.5 && l.scenery >= l.length - 1.1).slice(0, 3))
+    // A bird dives only on a lane whose first half is free of bodies and that lets it reach her (diveLaneOpen); otherwise
+    // it sits the volley out and walks round to her (control.ts).
+    for (const { bird } of lanes.filter(l => l.clear >= l.length * 0.5 && l.open).slice(0, 3))
       start(arenas, bird, 'flamingo.dive', 36, 15, 1.1);
   } else if (arena.id === 'zebra') {
     const side = arena.cycle % 2 ? 1 : -1,

@@ -109,3 +109,30 @@ From `npm run test:changed -- --plan`:
 - The reeds are bullet cover 1.47 m tall. That is intended as pond dressing, but it hides a 0.7 m bird. Not changed.
 - Other driver readers of authored anchors: `tools/playtest/acceptance-ledger.ts` (pickup markers) still reads
   `def.anchors`. That is intentional for authored pickups, so it is unchanged.
+
+## Follow-up: review P3s (after the merge to main 114b46e4)
+Measured with the scripted flamingo fight: **mortal courier, dodging telegraphs (`MORTAL=1 DODGE=1`)**, cap 120 s, spots
+inside / (8.9, -20.6) / outside, seeds 1–3, so 9 runs per variant.
+
+| variant | deaths | clears |
+|---|---|---|
+| v1 (main): scenery check in the volley only | **2/9** | 7/9 |
+| v2: shared `diveLaneOpen` (scenery + nav.clear walk of the lane) in the volley **and** the per-bird dive (control.ts) | **6/9** | 3/9 |
+| v3: shared helper, scenery only, in both places | **5/9** | 4/9 |
+
+- **(1) Per-bird dive scenery check: measured, not applied.** It makes the flock clearly deadlier. With god mode the
+  courier took 12–14 hits instead of 7 and the fight lasted 15–20 s instead of 35. Cause: the blocked per-bird dives were
+  harmless, and they kept the bird busy. Without them the bird circles closer and its next dives land. That is a
+  difficulty change (the PO 'fair chance' rule, l8-11-fair), not a bug fix, so it needs a decision. If it is wanted, it
+  must come with a pacing counterweight, for example the same `readyAt` delay as a real dive.
+- **(2) nav.clear walk of the lane: measured, not applied.** It is part of v2 above. It had no extra benefit in the stall
+  case; v3 already clears that spot.
+- **What is applied:** a refactor only. The volley's lane rule is now the shared `diveTarget` / `diveLaneOpen` in
+  `src/levels/L8/arenas/tactics.ts`. Behaviour is identical to main: 4 of 4 mortal spot runs reproduce v1's numbers
+  exactly. `control.ts` can call the helper once a decision is made.
+- **(3) Real-level sim test: added.** `tests/levels/L8/flamingo-reeds-clear.test.ts` stages L8 at the flamingo arena
+  (uat-stage), puts the courier at (8.9, -20.6) holding the MG, and asserts the arena clears within 60 s. It fails on the
+  pre-fix rule (never clears) and runs in about 15 s.
+
+Checks: eslint clean on changed files. tsc clean. tests/levels/L8 plus l8-uat-1212 locally: 14 files, 37 tests passed.
+L8 fingerprint and threat audit: see the runner bundle below.
