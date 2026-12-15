@@ -84,8 +84,8 @@ interface ActorHost {
   ground(x: number, z: number): number | null;
   config(): LevelViewConfig;
   warmHidden(batch: Object3D): Promise<void>;
-  /** Unqueued hidden compile for a few objects waiting to be shown (SceneWarmup.hiddenNow). */
-  warmNow(batch: Object3D): Promise<void>;
+  /** Unqueued hidden compile for a few objects waiting to be shown (SceneWarmup.hiddenNow; `whole`: one slice). */
+  warmNow(batch: Object3D, whole?: boolean): Promise<void>;
 }
 export class SceneActors {
   boardingRoute: import('../characters/carTransition').BoardingRoute = [];
@@ -190,7 +190,7 @@ export class SceneActors {
         this.host.levelScene.vehicleDamageModel(entity, model),
       );
       this.vehicles.ground = this.host.ground;
-      this.vehicles.warmBatch = batch => (this.host.scenePrepared ? this.host.warmNow(batch) : Promise.resolve());
+      this.vehicles.warmBatch = (batch, whole) => (this.host.scenePrepared ? this.host.warmNow(batch, whole) : Promise.resolve());
     }
     if (this.host.world.systems.vehicles?.bicycle.entity && this.host.materials) {
       this.bicycle = new BicycleView(this.host.world, this.host.materials, this.host.quality === 'low');
@@ -398,7 +398,7 @@ export class SceneActors {
         this.host.levelScene.vehicleDamageModel(entity, model),
       );
       this.vehicles.ground = this.host.ground;
-      this.vehicles.warmBatch = batch => (this.host.scenePrepared ? this.host.warmNow(batch) : Promise.resolve());
+      this.vehicles.warmBatch = (batch, whole) => (this.host.scenePrepared ? this.host.warmNow(batch, whole) : Promise.resolve());
       this.host.scene.add(this.vehicles);
     }
     if (this.vehicles) this.vehicles.passengerAttention = this.passengerAttention;

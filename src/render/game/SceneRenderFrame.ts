@@ -61,15 +61,7 @@ export class SceneRenderFrame {
   }
   private readonly capture = (camera: PerspectiveCamera, target: RenderTarget): void => {
     const { renderer, scene } = this.host;
-    const previous = renderer.getRenderTarget();
-    try {
-      // Scene materials sampling depth share a pipeline with the main pass.
-      target.samples = renderer.samples;
-      renderer.setRenderTarget(target);
-      renderer.render(scene, camera);
-    } finally {
-      renderer.setRenderTarget(previous);
-    }
+    intoCaptureTarget(renderer, target, () => renderer.render(scene, camera));
   };
   /** Panorama hiding, the production (or QA probe) render and the bar overlay. */
   draw(profileStart: number, views: readonly LevelView[]): void {
@@ -182,5 +174,19 @@ export class SceneRenderFrame {
     } finally {
       this.host.renderer.setRenderTarget(target);
     }
+  }
+}
+
+/** Run `draw` against a level capture target exactly as the capture pass draws (its render context): renderer sample
+ * count, that target bound, the previous target restored. SceneWarmup compiles hidden batches the same way. */
+export function intoCaptureTarget<T>(renderer: Renderer, target: RenderTarget, draw: () => T): T {
+  const previous = renderer.getRenderTarget();
+  try {
+    // Scene materials sampling depth share a pipeline with the main pass.
+    target.samples = renderer.samples;
+    renderer.setRenderTarget(target);
+    return draw();
+  } finally {
+    renderer.setRenderTarget(previous);
   }
 }

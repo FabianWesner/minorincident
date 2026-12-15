@@ -19,6 +19,7 @@ import type { DistrictView } from '../DistrictView';
 import { compileLanes, incrementalPreRender, preRender } from '../PreRenderer';
 import { compileShadowMaps } from '../ShadowWarmup';
 import { loadGate } from '../assets/loadGate';
+import { intoCaptureTarget } from './SceneRenderFrame';
 /** Meshes compiled per frame by `hiddenNow`. */
 const hiddenNowLeaves = 2;
 interface WarmupHost {
@@ -166,7 +167,10 @@ export class SceneWarmup {
    * passengers): it does not queue behind the streamed crowd/district batches, which can take seconds. Node graphs are
    * built synchronously when a compile collects its objects, so a whole car (12-24 graphs with the L9 monitor pass) in one
    * call still took a 117 ms frame: compile two meshes per frame instead (each also builds for a capture pass). */
-  hiddenNow(batch: import('three/webgpu').Object3D): Promise<void> {
+  hiddenNow(batch: import('three/webgpu').Object3D, whole = false): Promise<void> {
+    // `whole`: a car with nothing drawn yet (its physics body already acts): one slice, not queued, shown as soon as it
+    // is compiled, rather than hidden for one frame per two meshes.
+    if (whole) return this.compileHidden(batch);
     // One car at a time (the L9 APC and school bus arrive together): parallel calls put 12 graphs into one frame again.
     const generation = this.host.generation;
     const warm = this.nowQueue.then(async () => {
@@ -242,15 +246,7 @@ export class SceneWarmup {
       compiles: Promise<void>[] = [];
     for (const view of this.host.levelViewList) {
       const capture = view.captureTarget?.();
-      if (!capture) continue;
-      const previous = renderer.getRenderTarget();
-      try {
-        capture.target.samples = renderer.samples;
-        renderer.setRenderTarget(capture.target);
-        compiles.push(renderer.compileAsync(batch, capture.camera, this.host.scene));
-      } finally {
-        renderer.setRenderTarget(previous);
-      }
+      if (capture) compiles.push(intoCaptureTarget(renderer, capture.target, () => renderer.compileAsync(batch, capture.camera, this.host.scene)));
     }
     return compiles;
   }

@@ -98,7 +98,7 @@ export class VehicleView extends Group {
   presentedCrew?: { id: number; crewIds: readonly number[]; seated: boolean };
   selectOccupantPrewarmVehicle(id: number | undefined): void { this.prewarmVehicleId = id; }
   /** Async hidden compile of a variant built during play (resolves at once while the level is still loading). */
-  warmBatch?: (batch: Object3D) => Promise<void>;
+  warmBatch?: (batch: Object3D, whole: boolean) => Promise<void>;
   /** Compile transport passenger rigs during level loading, before boarding can hitch. */
   async prewarmOccupants(): Promise<(() => void) | undefined> {
     const story = this.presentedCrew, truckId = story?.id;
@@ -350,11 +350,11 @@ export class VehicleView extends Group {
     };
     variants.set(key, record);
     // A car that enters during play (L2's fire engine, a LOD or damage swap) owns fresh material copies: compile them
-    // hidden before its first draw instead of building every graph synchronously in that frame. The previous variant
-    // (if any) stays drawn meanwhile.
+    // hidden before its first draw instead of building every graph synchronously in that frame. A swap keeps the previous
+    // variant drawn and compiles in slices; a car with nothing drawn yet compiles in one slice and shows right after.
     if (activate && this.warmBatch) {
       parent.visible = false;
-      await this.warmBatch(parent);
+      await this.warmBatch(parent, !this.records.get(id));
       if (this.disposed || this.cars.get(id)?.variants.get(key) !== record) return;
       parent.visible = true;
     }
