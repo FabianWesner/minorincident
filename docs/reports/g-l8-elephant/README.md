@@ -26,7 +26,7 @@ wheelbarrow. The sim circle itself never overlapped a solid (0 ticks in every ru
   other callers). The companion's ±0.4 m probes are the existing precedent; not generalised (elephant-only probe radii).
 - No HP/damage/speed/radius changes. Animal-to-person contact keeps the shared `animalSpine` rule.
 
-## Measurement (probe `tools/qa/acceptance/levels/L8/elephant-envelope.ts`, kept outside git; copy in the orchestrator scratchpad)
+## Measurement (envelope probe kept outside git, in the orchestrator scratchpad as `l8e/elephant-envelope.ts`)
 Every tick after the commit, each live infected elephant's envelope (belly r1.0 + the four probes) is tested with
 `SolidRegistry.staticContacts`; overlap = depth > 0.05 m ("inside" counts as r + 0.01, so maxDepth saturates at 0.66).
 Runner, L8 seeds 1–3, complete and newbie bots (newbie runs hit the 1500 s tick budget on main as well).
@@ -67,6 +67,34 @@ Complete bot: all three seeds still complete (deaths 1/5/4 → 2/4/4; times 520/
   (94.7 %, main 95.4 %) and 26 (92.7 %, main 95.8 %); follower 21 94.9 % (main 94.2 %). Skilled route complete on both
   (545 s vs 520 s). The breached-phase escort is far from the elephant yard; the shift is most likely the run diverging from
   tick 120 (single seed), but it is not proven. Orchestrator: check G-13 on seeds 2-3 in the TEST phase.
+
+## Review follow-up (after merging main 63eae72d)
+- Named slot `TickSlot.longBodyFootprint` (cleanup + 0.7) in `src/core/SimPhase.ts`; generic `sweepStatics` doc.
+- The spine correction is capped at 0.25 m per tick (`elephantMaxCorrection`, the charge step at 15 m/s): a yaw snap (e.g. the
+  breach turn) spreads a 2 m correction over 8 ticks instead of one pop. Probe numbers above were measured before the cap.
+- Rollback: a rejected contact commit restores yaw together with x/y/z (`SolidRegistry` reserveRollbacks sets
+  `p.yaw = old.yaw`; `fallbackProposal` assigns the whole committed transform), so the keeper's settled pose is what returns.
+- New test: `elephantBarrier` finds the truck and an authored wall from a trunk-probe touch (belly circle 1.2 m short), and
+  nothing 0.3 m further back. elephant-body.test.ts: 5/5 locally; tsc and eslint clean.
+- Architecture (runner, `--project architecture --project architecture-fixtures --configLoader runner --maxWorkers=1`):
+  13 files, 109 tests pass.
+- Follower pace (G-13), L8 low complete, seeds 1–3, branch vs main in one runner job (ratio to group median, phase `breached`):
+
+| follower | main s1 / s2 / s3 | branch s1 / s2 / s3 | seed vote (fail on ≥2 of 3 below 95 %) |
+|---|---|---|---|
+| 21 | 94.2 / 90.8 / 94.0 | 94.9 / 95.5 / 89.0 | main FAIL, branch FAIL |
+| 24 | 95.4 / 100.8 / 101.9 | 94.7 / 102.4 / 102.7 | both pass |
+| 26 | 95.8 / 96.2 / 90.3 | 92.7 / 94.7 / 91.6 | main pass, branch FAIL |
+| 16, 29 | s3 only: 90.8, 93.7 | s3 only: 94.1, 94.3 | single-seed, no vote |
+
+Verdict: NOT PROVEN either way. Seed 1 on the branch reproduces the threat-audit numbers exactly. With the 3-seed vote, main
+flags follower 21 only and the branch flags 21 and 26. Follower 26 averages 93.0 % on the branch vs 94.1 % on main, inside
+main's own seed spread (90.3–96.2 %). Follower 24 was a seed-1-only dip and is not flagged. The branch runs diverge from main
+from tick 120 (state hashes differ on every seed). A control run (main plus a 2 cm, then a 0.6 m nudge of the healthy
+elephant at ticks 120/300) gave exactly main's hashes, so that control did not perturb the run (the hook most likely never
+reached the animal) and cannot separate divergence from cause. No mechanism links the fix to the escort: the keeper only
+moves elephants along their own spine, away from statics, and the breached-phase escort does not pass the elephant pocket
+or yard. Open for the orchestrator: a working divergence control, or accept 26 as a borderline follower (main s3 90.3 %).
 
 ## For the TEST phase
 - Full suite: yes (SolidRegistry gained a method; behaviour unchanged outside L8).
