@@ -569,8 +569,8 @@ export class LevelEightZoo {
     }
     const player = w.entities.get(1)!;
     // The APC stands in the elephant yard: while an animal fight is still open, a courier passing its door must keep the
-    // arena checkpoint, or a death there restores the elephant unwounded (retainOnRetry keys on arena checkpoints) and the
-    // retries never end (g-l8-globals seed 1: 12 deaths, tick budget).
+    // arena checkpoint (a retry restarts the fight from its engagement, not from a snapshot taken mid-fight at the door), or
+    // the retries never end (g-l8-globals seed 1: 12 deaths, tick budget).
     if (
       !s.escapeCheckpoint &&
       this.mission.state.steps.escape.status === 'active' &&

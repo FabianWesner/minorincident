@@ -29,6 +29,7 @@ import { recordL8Transport } from './transport';
 import { levelEightDialogue } from './dialogue';
 import { l8ActorTicks, prepareActorRestore } from './actorState';
 import { migrateL8SaveRecord, validL8SaveRecord } from './saveRecord';
+import { arenaRetryIds, healArenaAnimals } from './arenas/retry';
 
 export class L8Controller implements LevelController {
   readonly id = 'L8';
@@ -75,24 +76,17 @@ export class L8Controller implements LevelController {
     return reason === 'target-destroyed' ? (reached('breach') ? 'breach' : 'sanctuary') : undefined;
   }
   /**
-   * v3-D1 fail forward: a courier who dies in an arena retries against the wounded animals; each living animal keeps its wounds
-   * (L8-11, PO: 'the player must have a fair chance'). An animal she killed comes back at its checkpoint HP.
+   * A courier who dies in an arena retries the whole encounter: PO 2026-12-15 (L8 lions, after the v3-D1/L8-11 "fail forward"
+   * that kept each living animal's wounds and revived the ones she had killed at their checkpoint HP): "after they killed me
+   * and I respawned, the male lion still had the lower health bar, while the female lion, which was dead already, is now
+   * living. I think both should be fully reactivated." The arena checkpoint is the engagement; every animal of that arena
+   * comes back from it at full health.
    */
-  retainOnRetry(checkpointId: string): Map<number, number> {
-    const arena = checkpointId.startsWith('arena-') ? this.level.state.arenas.find(a => `arena-${a.id}` === checkpointId) : undefined;
-    const wounds = new Map<number, number>();
-    for (const animal of arena?.ids ?? []) {
-      const e = this.mission.world.entities.get(animal);
-      if (e && e.health.current > 0) wounds.set(animal, e.health.current);
-    }
-    return wounds;
+  retainOnRetry(checkpointId: string): readonly number[] {
+    return arenaRetryIds(this.level.state.arenas, checkpointId);
   }
   patchRestoredEntities(entities: EntitySnapshot[], retained: unknown): void {
-    for (const [animal, wound] of (retained as Map<number, number> | undefined) ?? []) {
-      const index = entities.findIndex(e => e.id === animal);
-      if (index < 0) continue;
-      entities[index].health.current = Math.min(entities[index].health.current, wound);
-    }
+    if (Array.isArray(retained)) healArenaAnimals(entities, retained as readonly number[]);
   }
   seams(): Record<string, SnapshotSeam> {
     return { l8: this.level };

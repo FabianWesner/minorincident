@@ -635,28 +635,29 @@ async function checkCheckpointRacks() {
     l8.systems.missions!.restore('sanctuary');
     expect(ids(l8)).toEqual(expected);
     expect(l8.systems.progression!.campaign!.racks).toEqual(expected);
-    // v3-D1 fail forward: a death in the gorilla house retries against the wounded gorilla; other checkpoints restore it whole.
+    // PO 2026-12-15 ("both should be fully reactivated"): a death in an arena restarts it with every animal at full health;
+    // other checkpoints restore the animal whole as well.
     const gorilla = l8.entities.get(l8Of(l8.systems.missions!)!.state.arenas.find(a => a.id === 'gorilla')!.ids[0])!,
       full = gorilla.health.current;
     l8.systems.missions!.checkpoint('arena-gorilla');
     gorilla.health.current = 37;
     l8.systems.missions!.restore('arena-gorilla');
-    expect(l8.entities.get(gorilla.id)!.health.current, 'the retry keeps the gorilla wounds').toBe(37);
+    expect(l8.entities.get(gorilla.id)!.health.current, 'the gorilla retry starts at full health').toBe(gorilla.health.max);
     l8.entities.get(gorilla.id)!.health.current = 12;
     l8.systems.missions!.restore('sanctuary');
     expect(l8.entities.get(gorilla.id)!.health.current, 'an earlier checkpoint restores the whole animal').toBe(full);
-    // L8-11: every arena retries against the wounded animals (zebra herd, lion pair), not only the gorilla.
+    // Every arena (zebra herd here): one wounded, one killed: both come back at full health.
     const zebras = l8Of(l8.systems.missions!)!
       .state.arenas.find(a => a.id === 'zebra')!
       .ids.map(id => l8.entities.get(id)!);
-    const herd = zebras.map(z => z.health.current);
     l8.systems.missions!.checkpoint('arena-zebra');
     zebras[1].health.current = 9;
+    zebras[2].health.current = 0;
     l8.systems.missions!.restore('arena-zebra');
     expect(
       zebras.map(z => l8.entities.get(z.id)!.health.current),
-      'the zebra retry keeps the herd wounds',
-    ).toEqual(herd.map((hp, i) => (i === 1 ? 9 : hp)));
+      'the zebra retry restores the whole herd',
+    ).toEqual(zebras.map(z => l8.entities.get(z.id)!.health.max));
   } finally {
     l8.dispose();
   }
