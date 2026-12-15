@@ -39,7 +39,7 @@ async function routePoint(page: Page, goal: Point): Promise<Point | null> {
 
 export function createMountDriver(s: MountServices) {
   // The bike gets its own steering memory (which of A/D turns which way, recovery) and no level car policy.
-  const bike = createVehicleDriver(() => ordinaryNavigationPolicy, s.keysDown, s.press, s.log);
+  const bike = createVehicleDriver(() => ordinaryNavigationPolicy, s.keysDown, s.press, s.log, true);
   const rider = new MountRider();
   let routeLogged: Point | null = null;
   const tapE = async () => {
@@ -85,7 +85,7 @@ export function createMountDriver(s: MountServices) {
       routeLogged = { ...ring };
       s.assist('mount-route', { mount: m.kind, from: { x: +m.x.toFixed(1), z: +m.z.toFixed(1) }, ring });
     }
-    await bike.drive({ ...e, driving: { id: m.id, x: m.x, z: m.z, yaw: -m.heading, speed: m.speed, forwardSpeed: m.speed } }, goal);
+    await bike.drive({ ...e, driving: { id: m.id, x: m.x, z: m.z, yaw: m.heading, speed: m.speed, forwardSpeed: m.speed } }, goal);
     await s.hold(120);
     return true;
   };

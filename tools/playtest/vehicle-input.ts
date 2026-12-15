@@ -7,6 +7,9 @@ export function createVehicleDriver(
   keysDown: Set<string>,
   press: (keys: string[]) => Promise<void>,
   log: (entry: object) => void,
+  /** Bikes: the steer sign is fixed (D turns toward a goal on the positive side) and the heading is `driving.yaw` = atan2(z, x).
+   * Learning the sign from motion flipped it every 1.5 s on the motorbike (its steering ramps in), and the bike weaved. */
+  bike = false,
 ) {
   /** Vehicle WASD is local (W throttle, A/D steer). Heading comes from the car's own motion; which of A/D turns which way is
    * learned from what the car does (a turn that makes the error grow flips the sign). */
@@ -32,9 +35,9 @@ export function createVehicleDriver(
     trail.push({ x: car.x, z: car.z, t: Date.now() });
     while (trail.length > 2 && Date.now() - trail[0].t > 1200) trail.shift();
     const a = trail[0],
-      hx = car.x - a.x,
-      hz = car.z - a.z,
-      moving = Math.hypot(hx, hz) > 0.8;
+      moving = Math.hypot(car.x - a.x, car.z - a.z) > 0.8,
+      hx = bike ? Math.cos(car.yaw) : car.x - a.x,
+      hz = bike ? Math.sin(car.yaw) : car.z - a.z;
     const gx = goal.x - car.x,
       gz = goal.z - car.z;
     if (!moving) {
@@ -42,7 +45,14 @@ export function createVehicleDriver(
       return;
     }
     const err = Math.atan2(hx * gz - hz * gx, hx * gx + hz * gz);
-    if (lastErr !== null && Math.abs(err) > Math.abs(lastErr) + 0.05 && Math.abs(err) > 0.3 && Date.now() - steerFlip > 1500 && steering) {
+    if (
+      !bike &&
+      lastErr !== null &&
+      Math.abs(err) > Math.abs(lastErr) + 0.05 &&
+      Math.abs(err) > 0.3 &&
+      Date.now() - steerFlip > 1500 &&
+      steering
+    ) {
       steerSign = -steerSign;
       steerFlip = Date.now();
       log({ steerSign, err: +err.toFixed(2) });

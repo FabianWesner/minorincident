@@ -133,7 +133,7 @@ function fakeSession() {
     logs: object[] = [];
   const keysDown = new Set<string>();
   const page = {
-    evaluate: async () => ({ x: 3720, z: -26 }),
+    evaluate: async (_fn: unknown, goal: { x: number; z: number }) => (goal && 'x' in goal ? { x: goal.x, z: goal.z } : null),
     keyboard: { down: async (k: string) => void taps.push(`down:${k}`), up: async (k: string) => void taps.push(`up:${k}`) },
   } as unknown as Page;
   const driver = createMountDriver({
@@ -188,4 +188,19 @@ test('near the ring the driver presses E to get off; on foot it leaves movement 
   const walking = eyes({ mount: null, parkedMount: { id: 7, kind: 'motorbike', x: 4000, z: -38, d: 2, fallen: false } });
   expect(await driver.ride(walking, { ...ring }, 6)).toBe(false);
   expect(await driver.vehicleOrRemount(walking, { ...ring }, 6, { assists: 0 })).toBe(false);
+});
+
+test('bike steering: D turns toward a goal on the +z side of an eastbound heading, A toward -z, with no sign flipping', async () => {
+  for (const [goalZ, key] of [
+    [60, 'KeyD'],
+    [-60, 'KeyA'],
+  ] as const) {
+    const { driver, keys, logs } = fakeSession();
+    const goal = { x: 3720, z: goalZ };
+    // The route point is the ring itself here.
+    for (let i = 0; i < 10; i++)
+      await driver.ride(eyes({ mount: { id: 7, kind: 'motorbike', x: 3695 + i * 1.5, z: -25, heading: 0, speed: 9 } }), goal, 100);
+    expect(keys.slice(2).every(k => k.includes('KeyW') && k.includes(key))).toBe(true);
+    expect(logs.some(l => 'steerSign' in l)).toBe(false);
+  }
 });
