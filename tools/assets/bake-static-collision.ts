@@ -6,15 +6,30 @@ import sources from '../../assets/collision/catalogue.json' with { type: 'json' 
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import { assetIO } from './io';
+import { applyOpenings, shellBakes } from './building-collision';
+import { gridBoxes, rasterizePolygon, slabGrid } from './collision-raster';
 import type { Aabb } from '../../src/content/districts/types';
 
 /** Compound boxes from connected GLB geometry intersecting the body-height slab.
  * Welding positions reconnects palette/UV seams. Roofs, floors, lights and signs
  * above the survivor never turn the open space beneath them into a blocker. */
 export async function bakeStaticCollision(path: string): Promise<Aabb[]> {
+  return (await bakeSlab(path, {})).boxes;
+}
+
+/** Wall-shell bake (collision-raster.ts) of a rebuilt building: hollow walls, open doorways, broad raised floors as supports. */
+export async function bakeShellCollision(path: string, skipNodes: readonly string[] = []): Promise<{ boxes: Aabb[]; supports: Aabb[] }> {
+  return bakeSlab(path, { shell: true, skipNodes });
+}
+
+async function bakeSlab(
+  path: string,
+  options: { shell?: boolean; skipNodes?: readonly string[] },
+): Promise<{ boxes: Aabb[]; supports: Aabb[] }> {
   const io = await assetIO(),
     doc = await io.read(path),
     boxes: Aabb[] = [];
+  const shellPolygons: number[][][] = [];
   const point = new Vector3();
   let authoredShell: Aabb[] | undefined;
   // This asset deliberately authors an enterable shell. Connected decorative masonry
@@ -50,6 +65,12 @@ export async function bakeStaticCollision(path: string): Promise<Aabb[]> {
     let underRoof = false;
     for (let parent = node.getParentNode(); parent; parent = parent.getParentNode()) if (parent.getName() === 'roof') underRoof = true;
     if (underRoof) continue;
+    // Shell bakes skip animated nodes (doors open in play), like the walk-through audit.
+    if (options.skipNodes?.length) {
+      let animated = false;
+      for (let n: typeof node | null = node; n; n = n.getParentNode()) if (options.skipNodes.includes(n.getName())) animated = true;
+      if (animated) continue;
+    }
     const matrix = new Matrix4().fromArray(node.getWorldMatrix());
     // Merge connected geometry across materials in the same delivered node.
     const vertices: number[][] = [],
@@ -77,9 +98,46 @@ export async function bakeStaticCollision(path: string): Promise<Aabb[]> {
       for (let i = 0; i < (indices?.getCount() ?? lookup.length); i += 3)
         triangles.push([0, 1, 2].map(j => lookup[indices ? indices.getScalar(i + j) : i + j]));
     }
-    appendComponentBounds(vertices, triangles, boxes);
+    if (options.shell)
+      for (const t of triangles) {
+        const polygon = clipToSlab(t.map(i => vertices[i]));
+        if (polygon.length) shellPolygons.push(polygon);
+      }
+    else appendComponentBounds(vertices, triangles, boxes);
   }
-  return mergeCollisionBoxes(boxes, authoredShell);
+  if (options.shell) {
+    const grid = slabGrid(shellPolygons);
+    for (const polygon of shellPolygons) rasterizePolygon(grid, polygon);
+    return gridBoxes(grid, bodySlab);
+  }
+  return { boxes: mergeCollisionBoxes(boxes, authoredShell), supports: [] };
+}
+
+/** The body-height slab every bake keeps: above the 0.18 m apron/kerb, up to the survivor's 1.65 m head height. */
+export const bodySlab = [0.18, 1.65] as const;
+
+/** Clip a polygon (world points) to the body-height slab. */
+export function clipToSlab(points: number[][]): number[][] {
+  let polygon = points;
+  for (const [height, above] of [
+    [bodySlab[0], true],
+    [bodySlab[1], false],
+  ] as const) {
+    const clipped: number[][] = [];
+    for (let i = 0; i < polygon.length; i++) {
+      const a = polygon[i],
+        b = polygon[(i + 1) % polygon.length],
+        inside = above ? a[1] >= height : a[1] <= height,
+        next = above ? b[1] >= height : b[1] <= height;
+      if (inside) clipped.push(a);
+      if (inside !== next) {
+        const t = (height - a[1]) / (b[1] - a[1]);
+        clipped.push(a.map((v, j) => v + (b[j] - v) * t));
+      }
+    }
+    polygon = clipped;
+  }
+  return polygon;
 }
 
 function appendComponentBounds(vertices: number[][], triangles: number[][], boxes: Aabb[]): void {
@@ -97,25 +155,7 @@ function appendComponentBounds(vertices: number[][], triangles: number[][], boxe
   }
   const components = new Map<number, Aabb>();
   for (const triangle of triangles) {
-    let polygon = triangle.map(i => vertices[i]);
-    for (const [height, above] of [
-      [0.18, true],
-      [1.65, false],
-    ] as const) {
-      const clipped: number[][] = [];
-      for (let i = 0; i < polygon.length; i++) {
-        const a = polygon[i],
-          b = polygon[(i + 1) % polygon.length],
-          inside = above ? a[1] >= height : a[1] <= height,
-          next = above ? b[1] >= height : b[1] <= height;
-        if (inside) clipped.push(a);
-        if (inside !== next) {
-          const t = (height - a[1]) / (b[1] - a[1]);
-          clipped.push(a.map((v, j) => v + (b[j] - v) * t));
-        }
-      }
-      polygon = clipped;
-    }
+    const polygon = clipToSlab(triangle.map(i => vertices[i]));
     if (!polygon.length) continue;
     const id = root(triangle[0]),
       box = components.get(id) ?? { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
@@ -183,27 +223,34 @@ function mergeCollisionBoxes(boxes: Aabb[], authoredShell?: Aabb[]): Aabb[] {
 }
 
 export async function writeStaticCollision(ids: readonly string[] = [], check = false): Promise<void> {
-  const assets: Record<string, { source: string; hash: string; boxes: Aabb[] }> = ids.length ? { ...staticCollision } : {};
+  const assets: Record<string, { source: string; hash: string; boxes: Aabb[]; supports?: Aabb[] }> = ids.length ? { ...staticCollision } : {};
   for (const [id, source] of Object.entries(sources.static)) {
     if (ids.length && !ids.includes(id)) continue;
     const def = manifest.find(entry => entry.id === id);
     if (!def) throw new Error('Missing static asset ' + id);
     const hash = createHash('sha256').update(readFileSync(source)).digest('hex');
     const collisionId = id === 'decay.rubble-pile' ? 'carry.annex-rubble' : id;
-    let boxes = await bakeStaticCollision(source);
+    let supports: Aabb[] = [];
+    let boxes: Aabb[];
+    if (shellBakes.has(id)) {
+      if (source !== def.glb) throw new Error(`${id}: shell bakes read the render model ${def.glb}, catalogue has ${source}`);
+      ({ boxes, supports } = await bakeShellCollision(source, def.animatedNodes ?? []));
+    } else boxes = await bakeStaticCollision(source);
     // Keep the closed boom arm; elevated wire rails stay decorative. Open placements remove only this arm at runtime.
     if (def.id === 'kit.army-checkpoint')
       boxes = boxes.filter(box => box.min[1] < 1.0 || (box.min[0] < -5.9 && box.max[0] > -6.1 && box.min[2] < -1 && box.max[2] > 1));
     // The cellar is an enterable interior: only its floor is baked. The layout authors its walls, shelves and stair (layouts/D-FAIR/layout.py).
     if (def.id === 'int.basement-cellar') boxes = boxes.filter(box => box.max[1] < 0.45);
-    assets[collisionId] = { source, hash, boxes };
+    // Doorways gameplay walks through stay open even where the drawn model shows them closed (building-collision.ts).
+    boxes = applyOpenings(id, boxes);
+    assets[collisionId] = supports.length ? { source, hash, boxes, supports } : { source, hash, boxes };
   }
   await writeGeneratedTable(
     'src/content/assets/staticCollision.ts',
     '// Generated by tools/assets/bake-static-collision.ts; do not edit.',
     "import type { Aabb } from '../districts/types';",
-    'Record<string, { source: string; hash: string; boxes: Aabb[] }>',
-    'export const staticCollision: Record<string, { source: string; hash: string; boxes: Aabb[] }>',
+    'Record<string, { source: string; hash: string; boxes: Aabb[]; supports?: Aabb[] }>',
+    'export const staticCollision: Record<string, { source: string; hash: string; boxes: Aabb[]; supports?: Aabb[] }>',
     assets,
     false,
     check,
