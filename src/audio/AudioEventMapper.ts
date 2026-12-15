@@ -1,4 +1,5 @@
 import { engineOutOfRange, playEngineLayers } from './vehicleEngine';
+import { VehicleHitPacer } from './vehicleHitPacing';
 import { megaBands, isMega } from '../data/megaPresentation';
 import { apcEngineStages, apcDamageCaptions } from './apcEngine';
 import { action, actionTraits, silentHitSources } from '../data/actions/catalog';
@@ -71,7 +72,7 @@ export class AudioEventMapper {
   // combat.hit arrives before the simulation assigns its flinch or fall.
   private readonly reactions = new Map<number, number>();
   private readonly throws = new Map<number, string>();
-  private vehicleHitAt = -Infinity;
+  private readonly vehicleHits = new VehicleHitPacer();
   private ambienceDuckUntil = 0;
   private readonly corgiWarnAt = new Map<string, number>();
   private attackUntil = 0;
@@ -103,7 +104,7 @@ export class AudioEventMapper {
     this.throws.clear();
     this.reactions.clear();
     this.corgiWarnAt.clear();
-    this.vehicleHitAt = -Infinity;
+    this.vehicleHits.reset();
     this.rescueAt = -Infinity;
   }
   /** Level change or teardown: the music policy starts over (a pending ambience duck still expires in `advance`). */
@@ -144,10 +145,13 @@ export class AudioEventMapper {
     if (event.type === 'weather.lightning') return; // Thunder follows the sim distance delay.
     if (!this.host.available()) return;
     if (event.type === 'vehicle.infected-hit') {
-      const now = this.host.context.currentTime;
-      if (now - this.vehicleHitAt < 0.09) return;
-      this.vehicleHitAt = now;
-      this.host.play(event.runOver ? 'vehicle.zombie-runover' : 'vehicle.zombie-hit', { position: event.position }, event.targetId);
+      const pace = this.vehicleHits.next(this.host.context.currentTime);
+      if (!pace) return;
+      this.host.play(
+        event.runOver ? 'vehicle.zombie-runover' : 'vehicle.zombie-hit',
+        { position: event.position, gain: pace.gain, rate: pace.rate },
+        event.targetId,
+      );
       return;
     }
     const t = this.host.context.currentTime;

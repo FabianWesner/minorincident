@@ -12,7 +12,7 @@ function setup() {
   const level = { state: { phase: 'driving', carId: 17 }, driving: { holding: () => false } };
   const vehicles = { active: 17 as number | null, cars: new Map([[17, { entity: { transform } }]]) };
   const world = { scenario: 'L9', systems: { missions: { controller: { id: 'L9', level } }, vehicles } };
-  const host = { world, view, camera: view.camera } as unknown as LevelViewHost;
+  const host = { world, view, camera: view.camera, vehicles: () => null } as unknown as LevelViewHost;
   view.camera.far = 1600;
   view.reset(transform);
   const frame = () => {
