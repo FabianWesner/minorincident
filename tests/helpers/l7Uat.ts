@@ -252,7 +252,7 @@ function checkL7FollowerBars(w: SimWorld) {
   const bars = new HealthBars(w);
   const views = levelSevenViews.create!({
     world: w,
-    view: { focus: { x: 0, z: 0 }, azimuth: 0, composeFollow: undefined },
+    view: { focus: { x: 0, z: 0 }, azimuth: 0 },
     districts: () => null,
     healthBars: () => bars,
   } as unknown as LevelViewHost, 'actors');

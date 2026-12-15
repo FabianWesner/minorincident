@@ -1,6 +1,6 @@
 import { Box3, BufferGeometry, Float32BufferAttribute, Matrix4 } from 'three';
 import { expect, test } from 'vitest';
-import { corpseLod } from '../../../src/render/lodPolicy';
+import { corpseLod, crowdLod, portraitPixels, proneBodyPixels } from '../../../src/render/lodPolicy';
 import { PickBodies } from '../../../src/render/characters/PickBodies';
 import { CrowdPosePalette } from '../../../src/render/characters/CrowdPosePalette';
 
@@ -89,4 +89,12 @@ test('settled bodies keep comparable detail at equal apparent sizes, including t
   expect(corpseLod(20, 'lod2', 3)).toBe('lod1');
   expect(corpseLod(28, 'lod1', 3)).toBe('lod1');
   expect(corpseLod(31, 'lod1', 3)).toBe('lod2');
+});
+
+test('close crawling bodies qualify for the foreground even from the coarsest band at wide zoom', () => {
+  const close = proneBodyPixels(20, 3.36);
+  expect(crowdLod(close, 'lod2')).toBe('lod1');
+  expect(close).toBeGreaterThan(portraitPixels.enter);
+  expect(proneBodyPixels(20, 12)).toBe(20);
+  expect(proneBodyPixels(180, 3)).toBe(180);
 });

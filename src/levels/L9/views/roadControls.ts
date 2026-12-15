@@ -25,10 +25,10 @@ export function roadControls(host: LevelViewHost, lens: RoadLens): LevelView {
         mode = lens.mode;
       if (!root.isConnected && current) (document.querySelector('#game .hud') ?? document.querySelector('#game'))?.append(root);
       button.hidden = !current;
-      const label = mode === 'map' ? 'Overhead' : mode === 'chase' ? 'Chase' : 'Cab';
+      const label = mode === 'map' ? 'Overhead' : 'Cab';
       if (button.textContent !== label) {
         button.textContent = label;
-        button.setAttribute('aria-label', label + ' view. Switch to ' + (mode === 'map' ? 'chase' : mode === 'chase' ? 'cab' : 'overhead'));
+        button.setAttribute('aria-label', label + ' view. Switch to ' + (mode === 'map' ? 'cab' : 'overhead'));
       }
       if (current?.entity.vehicle && mode === 'cab')
         cab.update(

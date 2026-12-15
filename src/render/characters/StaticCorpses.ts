@@ -45,6 +45,8 @@ interface Chunk {
   spheres: Sphere[];
 }
 interface CorpseSurface {
+  /** A streamed fallback cannot share the prepared page of the full mesh. */
+  fallback?: boolean;
   footprint?: number;
   source: BufferGeometry;
   material: MeshLambertNodeMaterial;
@@ -525,7 +527,7 @@ export class StaticCorpses extends Group {
     const surface = near ? body.near : body.far;
     this.insert(
       body.e,
-      near ? `${body.key}:near` : body.key,
+      near ? `${body.key}:${surface.fallback ? 'fallback' : 'near'}` : body.key,
       surface.source,
       surface.material,
       surface.clip,

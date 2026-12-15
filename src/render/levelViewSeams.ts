@@ -34,7 +34,6 @@ export const levelViewSeams = {
   'src/render/LightField.ts:FieldLight.facadeZ': { dispatch: 'level', levels: ['L6'], reason: 'Battery lights need a wall-facing cutoff behind the camp.' },
   'src/render/LightField.ts:FieldLight.x': { dispatch: 'level', levels: ['L7'], reason: 'The evacuation searchlight sweeps its pool along the x axis.' },
   'src/render/LightField.ts:FieldLight.z': { dispatch: 'level', levels: ['L7'], reason: 'The evacuation searchlight sweeps its pool along the z axis.' },
-  'src/render/View.ts:View.composeFollow': { dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L7', 'L8', 'L10'], reason: 'Briefings, rescue stops, evacuation approaches, convoy arrivals, the cellar cutaway, the descent, the night trail and shelter eaves reframe the follow camera without moving the tick camera.' },
   'src/render/View.ts:View.cycleCamera': { dispatch: 'level', levels: ['L9'], reason: 'Driving exposes a display-only camera cycle while the vehicle is controllable.' },
   'src/render/View.ts:View.eye': { dispatch: 'level', levels: ['L6'], reason: 'Eye direction aligns the display, controls and lamp.' },
   'src/render/View.ts:View.playLens': { dispatch: 'level', levels: ['L6', 'L9'], reason: 'Eye and cab views can steer the display lens independently of the spawn director.' },

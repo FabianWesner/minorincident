@@ -1,5 +1,5 @@
 import { UnderTheShop } from './UnderTheShop';
-import { dustLight, lastSun, searchCamera } from './dustLight';
+import { dustLight, lastSun } from './dustLight';
 import { Street } from '../../../render/district/StreetPlanting';
 import { Aftermath } from './Aftermath';
 import { poseMetroShutter } from '../metroShutter';
@@ -16,10 +16,7 @@ import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../
 
 class MetroGloom implements LevelView {
   private shown = 1;
-  private readonly compose;
-  constructor(private readonly host: LevelViewHost) {
-    host.view.composeFollow = this.compose = searchCamera(host);
-  }
+  constructor(private readonly host: LevelViewHost) {}
   lighting(): void {
     const light = this.host.lighting();
     const state = this.host.world.systems.missions?.state.l5;
@@ -39,7 +36,6 @@ class MetroGloom implements LevelView {
     if (lighting?.preset === 'sunset') lastSun(lighting, this.host.world.systems.missions?.state.l5?.phase === 'cellar');
   }
   dispose(): void {
-    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
     this.host.lighting()?.setGloom(1);
   }
 }
@@ -104,13 +100,12 @@ class MetroFinaleCamera implements LevelView {
     const k = 1 - Math.exp(-2.5 * seconds),
       f = this.focus;
     f.x += (x - f.x) * k;
-    // Lift the frame up the closing leaf so the gable stays inside the shot.
-    f.y += ((metro.shutterAt ? 2.67 : feet) - f.y) * k;
+    f.y += (feet - f.y) * k;
     f.z += (z - f.z) * k;
-    // Clear the brick parapet on the east. Keep a little parallax during
-    // the descent, then hold the face of the shutter through the fade.
+    // Look along the front of the stairs rather than down the queue: the five unchanged simulation slots then have
+    // distinct screen silhouettes.
     const arrival = Math.min(1, Math.max(0, (world.tick - metro.metroAt) / 120));
-    const angle = view.azimuth + (Math.PI * 0.095 - view.azimuth) * arrival * arrival * (3 - 2 * arrival);
+    const angle = view.azimuth + (Math.PI * 0.43 - view.azimuth) * arrival * arrival * (3 - 2 * arrival);
     this.offset.setFromSphericalCoords(view.radius, view.polar, angle).add(f);
     view.cinematic({ position: this.offset.toArray() as [number, number, number], target: f.toArray() as [number, number, number] });
   }

@@ -443,11 +443,13 @@ export class CrowdFigures {
       ? (this.state.accessories?.corpseSource(e, source, def.asset, batch.poses.clip.parts.indexOf('head')) ?? source)
       : source;
     const tier = this.state.nearCorpseTier(key, def.asset, !batch.animal && !alphaLookAssets.includes(def.asset));
-    const nearBatch = tier && this.state.batches.get(`${key}:${tier}`);
+    const preferred = tier && this.state.batches.get(`${key}:${tier}`);
+    const nearBatch = preferred ?? (tier === 'lod0' && !batch.animal ? this.state.batches.get(`${key}:lod1`) : undefined);
     const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
     const near = nearBatch
       ? {
-          footprint: tier === 'lod0' ? Math.max(1, dimensions.x, dimensions.z) : undefined,
+          fallback: !preferred,
+          footprint: batch.animal && tier === 'lod0' ? Math.max(1, dimensions.x, dimensions.z) : undefined,
           source: batch.animal
             ? this.state.registry.definition(def.asset).corpseLod === tier
               ? frozenSource

@@ -87,8 +87,8 @@ class LevelNineCamera implements LevelView {
     const id = l9Of(world.systems.missions)?.state.carId;
     if (id !== undefined) await this.host.prewarmVehicleWreck(id);
   }
-  camera({ steering, seconds }: LevelCameraFrame): void {
-    this.lens.update(this.host, seconds);
+  camera({ steering }: LevelCameraFrame): void {
+    this.lens.update(this.host);
     const { world, view } = this.host;
     const drive = l9Of(world.systems.missions)?.state.driving;
     view.airborne = steering && !!drive?.jump;

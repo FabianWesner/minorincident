@@ -1,6 +1,6 @@
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { l7DepartureOf } from '../services';
-import { streetCamera, streetLight } from './nightWatch';
+import { streetLight } from './nightWatch';
 import { Street } from '../../../render/district/StreetPlanting';
 import { RuinedCity } from './RuinedCity';
 import { isFollower } from '../../../render/HealthBars';
@@ -10,13 +10,10 @@ const crushSize = 76;
 const redrawDistanceM = 0.6;
 
 class DepartureLighting implements LevelView {
-  private readonly compose;
   private shadowTick = -Infinity;
   private shadowX = 0;
   private shadowZ = 0;
   constructor(private readonly host: LevelViewHost) {
-    this.compose = streetCamera(host.view);
-    host.view.composeFollow = this.compose;
     const districts = host.districts();
     if (districts)
       districts.occlusion.setTerrainHeight(
@@ -71,7 +68,6 @@ class DepartureLighting implements LevelView {
     }
   }
   dispose(): void {
-    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
     this.host.healthBars()?.setUnoccludedEntities([]);
     this.host.districts()?.occlusion.setTerrainHeight(0);
   }

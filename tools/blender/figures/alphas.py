@@ -1,11 +1,13 @@
 """Shared hulking anatomy over the two distinct Alpha rest skeletons."""
 from mathutils import Vector
 from outbreak import INK, body, limb
-from responders import finish, growth
+from responders import finish
 
 
 def build(f, skin, cloth, hair, clot, horn, *, helmet=False, mega=False, sleeves=None):
-    q,width,bulk,low=(1.68,.584,1.77,.028) if mega else (1.51,.467,1.42,.009)
+    q,width,bulk,low=(1.68,.584,1.47,.028) if mega else (1.51,.467,1.28,.009)
+    # Bruised hands retain a warm palm against the cold uniform.
+    skin='ac9282' if mega else skin
     at,coat=body(f,q,width,cloth,'3d3240','533c3c',hair,'helmet' if helmet else 'worker',
                  bulk=bulk,sleeves=sleeves,low=low,hem_tint=cloth)
     coat('30273a',[(-.159,.939,.01),(.091,1.042,.016)])
@@ -20,13 +22,23 @@ def build(f, skin, cloth, hair, clot, horn, *, helmet=False, mega=False, sleeves
         joint='foreArm'+s
         a,b,c=f.p[shoulder],f.p[joint],f.p['hand'+s]
         r=bulk*.113*q
-        f.oval(shoulder,cloth,a+Vector((.056,.042,k*.024))*q,(r*1.126,r*1.032,r*1.124),sides=14)
+        limb(f,shoulder,cloth,a,b,[(-.49,.31),(-.26,.98),(.054,1.19),(.32,1.08),(.57,.881)],r)
+        limb(f,shoulder,INK,a,b,[(.423,1.031),(.51,.993)],r)
         limb(f,joint,skin,b,c,[(-.13,.436),(.097,.941),(.384,.994),(.83,.677),(1.039,.567)],r)
         limb(f,joint,INK,b,c,[(.606,.894),(.783,.812)],r)
-        if mega or k==-1:
-            growth(f,shoulder,a+Vector((0,.112,k*.079))*q, .083*q,clot,horn)
-        if mega or k==1:
-            growth(f,joint,b.lerp(c,.367)+Vector((.053,.052,k*.084))*q,.062*q,clot,horn)
+        # Tendons and one fractured shoulder break up the sleeve silhouette.
+        for j in (-1,1):
+            start=b.lerp(c,.167)+Vector((.37*j,.74,.34*k))*r
+            end=b.lerp(c,.81)+Vector((.13*j,.48,.21*k))*r
+            f.bead(joint,clot,start,end,.187*r,.062*r)
+        if k<0:
+            f.loft(shoulder,clot,a,[(.066,.163,.193),(.212,.146,.146),(.334,.071,.084)],rotation=(-.46,0,.27))
+            f.loft(shoulder,horn,a,[(.244,.113,.123),(.38,.063,.071),(.481,0,0,-.11)],rotation=(-.46,0,.27))
+        # Follow the curled fingers to the hooked nail, in hand space.
+        for j in (-1,0,1):
+            tip=c+Vector((.018+j*.039,-.149-.01*j,.012*k))*q*bulk
+            f.loft('hand'+s,'d1b083',tip,[(-.095,0,0,.019,-.034*k),
+                (-.024,.039,.037,.008),(.038,.044,.043)],sides=7)
         # Thicker heel, sole and rolled cuffs on the oversize boots.
         x,y,z=f.p['foot'+s]
         f.loft('foot'+s,INK,(x,0,z),[(0,.161*q,.122*q,.061*q),(.044*q,.188*q,.134*q,.061*q),
@@ -36,27 +48,32 @@ def build(f, skin, cloth, hair, clot, horn, *, helmet=False, mega=False, sleeves
 
 
 def spines(f,at,clot,horn,tall=1):
-    for j in [-2,-1,0,1,2]:
-        base=at(1.439-abs(j)*.058,-.453,.216*j)
-        r=.19-.017*abs(j)
-        f.oval('torso',clot,base,(r*1.41,r*1.083,r*1.041))
-        f.loft('torso',horn,base,[(h*r*tall,x*r,z*r,dx*r) for h,x,z,dx in [
-            (.25,.942,.921,0),(.807,.691,.594,-.213),(1.413,.51,.41,-.49),
-            (2.064-.211*abs(j),0,0,-.549)]],sides=9,rotation=(.29*j,0,.127))
-    for i in [0,1]:
-        growth(f,'torso',at(1.066-i*.315,-.593+.08*i,.038*(i-1)),.169-i*.025,clot,horn)
+    """Swept dorsal plates rise out of the trapezius, staggered across the back."""
+    for j in range(-2,3):
+        base=at(1.295-abs(j)*.063,-.383,.189*j)
+        height=tall*(.497-.046*abs(j)+.026*j)
+        turn=(.23*j,0,.37)
+        f.loft('torso',clot,base,[(-.12,.176,.124),(.039,.178,.105),(.155,.126,.069)],sides=9,rotation=turn)
+        f.loft('torso',horn,base,[(.09,.144,.082),(.21,.105,.052,-.026),
+            (height*.78,.054,.03,-.084),(height,0,0,-.17)],sides=8,rotation=turn)
 
 
-def mask(f, ivory, dark):
+def mandible(f, bone, scar):
+    """Expose the infected face under a broken ridge and a split lower jaw."""
     o=f.p['head']
-    f.oval('head',dark,o+Vector((.008,.192,0)),(.424,.393,.407),sides=14)
-    f.oval('head',ivory,o+Vector((.194,.392,0)),(.263,.243,.353),sides=15)
+    f.loft('head',scar,o,[(-.204,.12,.166,.197),(-.143,.164,.203,.212),
+        (-.047,.139,.194,.201),(.089,.121,.159,.119)],sides=13)
+    f.oval('head','311c27',o+Vector((.323,-.013,0)),(.079,.141,.161),sides=13)
     for k in (-1,1):
-        turn=(k*-.39,-k*.43,0)
-        f.oval('head',ivory,o+Vector((.319,.301,k*.169)),(.076,.064,.198),sides=11,rotation=turn)
-        f.oval('head',ivory,o+Vector((.239,.041,k*.249)),(.108,.131,.091),sides=10,rotation=turn)
-        f.loft('head',ivory,o+Vector((.329,.031,k*.183)),[(-.186,0,0,.082),(-.109,.033,.036,.052),
-            (.021,.061,.052),(.077,.071,.061)],sides=8)
-        f.loft('head',ivory,o+Vector((.178,.481,k*.203)),[(0,.098,.091),(.122,.075,.069,-.041),(.226,0,0,-.103)],sides=9,rotation=(.51*k,0,.29))
-        f.oval('head',dark,o+Vector((.186,.477,k*.216)),(.092,.123,.114))
-    f.oval('head',dark,o+Vector((.407,.419,0)),(.037,.129,.054),rotation=(0,0,.296))
+        turn=(-.31*k,-.48*k,0)
+        f.oval('head',scar,o+Vector((.237,.084,k*.201)),(.073,.113,.057),sides=10,rotation=turn)
+        f.loft('head',bone,o+Vector((.329,-.13,k*.139)),[(-.052,.052,.049),
+            (.013,.043,.039,.023),(.123+.026*k,0,0,.052)],sides=7)
+        f.oval('head',bone,o+Vector((.262,.293,k*.128)),(.071,.032,.136),sides=10,rotation=turn)
+        for j in range(3):
+            loc=o+Vector((.381-.012*j,.075-.008*j,k*(.023+.042*j)))
+            f.loft('head',bone,loc,[(-.066-.02*(j%2),0,0,.017),(.016,.023,.023)],sides=6)
+    # A single open seam follows the crown down to the damaged temple.
+    f.cord('head','722c35',[o+Vector(p) for p in [
+        (-.146,.421,-.135),(-.052,.459,-.144),(.022,.467,-.158),
+        (.118,.424,-.171),(.196,.367,-.159),(.245,.321,-.149)]],.018)

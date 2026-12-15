@@ -48,7 +48,9 @@ export class PlatformView implements LevelView {
 
   camera({ player }: LevelCameraFrame) {
     const { view, world } = this.host;
-    if (!world.systems.missions?.state.l6 || view.spot || view.inspectionPose || view.storyShot || player.survivor?.diedAt != null) {
+    const phase = world.systems.missions?.state.l6?.phase;
+    const breach = phase === 'first' || phase === 'fails';
+    if (!breach || view.spot || view.inspectionPose || view.storyShot || player.survivor?.diedAt != null) {
       this.release();
       return;
     }

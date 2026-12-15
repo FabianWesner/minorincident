@@ -3,7 +3,7 @@ All dimensions are in campaign metres. +X is the actor's forward axis."""
 from mathutils import Vector
 
 SKIN, HAIR, DENIM, SHIRT, COVER, EYE = -1, -2, -3, 1, -6, 2
-MOSS = 'a7b48a'
+MOSS = 'aaa68e'
 INK = '35263b'
 PLUM = '742e45'
 IVORY = 'ffe2a3'
@@ -26,46 +26,39 @@ def skull(f, o, scale, hair, style):
         return x+i*q,y+j*q,z+k*q
     def bulb(color, center, radii, tag=0, sides=9, rot=(0,0,0)):
         f.oval('head', color, p(*center), tuple(v*q for v in radii), tag, sides, rot)
-    # Broad temples, a lowered angular chin and a drawn-in cheek under each socket.
-    rings=[(-.034,.082,.093,.083),(-.012,.144,.142,.054),(.075,.195,.188,.021),
-           (.16,.216,.213),(.23,.202,.198,-.013),(.294,.148,.154,-.02),(.318,0,0,-.021)]
+    # Tuck the jaw inside the cheek plane. The lip follows the curve of the
+    # face so the mouth stays attached in profile, even without the teeth.
+    rings=[(-.036,.093,.091,.069),(-.009,.143,.126,.041),(.063,.174,.159,.021),
+           (.119,.169,.171,.011),(.161,.177,.179,.006),(.207,.189,.186,-.004),
+           (.262,.17,.171,-.013),(.303,.123,.137,-.02),(.332,0,0,-.021)]
     f.loft('head',MOSS,o,[tuple(a*q for a in section) for section in rings],SKIN,16)
     if style=='scream':
-        bulb('829674',(.123,-.053),(.12,.099,.147),sides=12)
-        bulb(PLUM,(.192,-.014),(.069,.135,.137),sides=12)
-        bulb('32172d',(.219,-.009),(.054,.119,.115),sides=12)
-        bulb('da4856',(.242,-.084),(.028,.03,.072))
-        for k in (-1,1):
-            bulb(IVORY,(.251,-.077,k*.066),(.021,.031,.017),sides=7)
+        bulb('806b61',(.109,-.053),(.12,.099,.129),sides=12)
+        bulb(PLUM,(.177,-.014),(.069,.135,.117),sides=12)
+        bulb('32172d',(.207,-.009),(.054,.119,.097),sides=12)
+        bulb('ae4443',(.237,-.084),(.028,.03,.072))
     else:
-        bulb(PLUM,(.203,.048),(.038,.079 if sunken else .065,.122),sides=12)
-        bulb('2b1d30',(.222,.046),(.033,.071 if sunken else .055,.104),sides=12)
-        bulb('be4851',(.244,.012),(.011,.015,.066),sides=8)
+        gape=.042 if sunken else .029
+        bulb('763940',(.178,.043),(.029,gape+.011,.094),sides=12,rot=(.16,0,0))
+        bulb('281a26',(.189,.043),(.024,gape,.084),sides=12,rot=(.16,0,0))
+        bulb('a79a81',(.146,-.004),(.044,.026,.076),sides=10)
+        for j in (-2,-1,0,2):
+            bulb('d4bd90',(.211-.002*j*j,.042+gape*.55-.004*j,.021*j),(.006,.009,.01),sides=6)
     for k in (-1,1):
-        squint = (narrow or (k < 0 and style in ('robe','bun')))
-        turn = (-.29*k if squint else .1*k,-.44*k,-.098)
-        bulb('7b8473',(.004,.113,.2*k),(.048,.055,.034))
-        bulb('5b3547',(.176,.154,.09*k),(.041,.056 if squint else .072,.081),0,12,turn)
-        bulb(INK,(.19,.155,.091*k),(.039,.043 if squint else .065,.069),0,10,turn)
-        bulb('ff4721',(.217,.151,.094*k),(.022,.02 if squint else .032,.036 if heavy else .027),EYE,9,turn)
-        if f.lod < 2:
-            bulb('ffce53',(.236,.157,.1*k),(.009,.015,.014),0,7,turn)
-        bulb('454039',(.173,.193 if squint else .206,.091*k),(.044,.029,.099),0,9,(k*-.27,-.47*k,-.06))
-        if f.lod < 2:
-            bulb('967772',(.159,.09,.135*k),(.012,.009,.046),0,7,(.24*k,-.68*k,0))
-    bulb('94a174',(.22,.116),(.032,.023,.032))
-    # Light on the jaw catches the twist in the last frames of the recoil.
-    if style!='scream':
-        bulb('c5bc83',(.167,-.009),(.056,.026,.097),sides=10)
-    if f.lod==0:
-        bulb('633340',(.212,-.015,.042),(.009,.021,.017),sides=7)
-    for j in [-2,-1,0,1,2] if f.lod<2 else [-1,0,1]:
-        bulb(IVORY,(.254-.005*j*j,.084-.004*j*j,.034*j),(.012,.024 if j==-1 else .016,.017),sides=6)
-    if f.lod<2:
-        for j in [-1,1]:
-            bulb(IVORY,(.25,.011,.061*j),(.013,.021,.014),sides=6)
-        for j in range(3):
-            bulb(PLUM,(.116-j*.021,.081-j*.01,-.165-j*.01),(.018,.012,.014),sides=6)
+        turn = (-.19*k,-.43*k,-.05)
+        bulb('887868',(.004,.113,.171*k),(.037,.045,.026))
+        # One lid has fallen. Keep a sliver of light under the sloping brow.
+        squint = k<0 and (narrow or heavy or sunken)
+        bulb('53363d',(.149,.15,.076*k),(.031,.029 if squint else .041,.059),0,10,turn)
+        bulb('30232b',(.162,.151,.076*k),(.023,.017 if squint else .028,.047),0,9,turn)
+        bulb('ff9139',(.181,.149,.081*k),(.011,.008 if squint else .014,.016),EYE,8,turn)
+        bulb('79745f',(.149,.187,.079*k),(.037,.026,.078),0,9,(-.29*k,-.45*k,-.05))
+        bulb('91836f',(.132,.103,.112*k),(.027,.016,.051),0,8,(.22*k,-.68*k,0))
+    bulb('999179',(.18,.122),(.026,.05,.024),rot=(0,0,-.27))
+    bulb('69504a',(.196,.094),(.023,.015,.031))
+    # A torn cheek, trailing into a dried streak under the jaw.
+    for j in range(3):
+        bulb(PLUM,(.155-j*.006,.072-j*.029,-.107+j*.005),(.017,.021,.022-j*.005),sides=7)
     if style=='helmet':
         return
     if style=='scream':
@@ -74,31 +67,26 @@ def skull(f, o, scale, hair, style):
             bulb(hair,(-.187,.338-.025*abs(k),k*.092),(.253,.088,.087),0,11,(0,.18*k,-.412+.13*k))
             bulb(hair,(-.239,.193,k*.089),(.145,.195,.086),0,10,(.29*k,0,-.96))
         return
-    # Overlapping arcs retain a soft silhouette even when a shared cap replaces the coiffure.
-    bulb(hair,(-.041,.235),(.228,.156,.232),HAIR,14)
-    for k in (-1,1):
-        bulb(hair,(-.107,.145,.131*k),(.129,.128,.09),HAIR,10,(-k*.33,0,.33))
+    # One fitted hairline, combed back from the temples to the nape.
+    crown=[(.061,.047,.089,-.148),(.146,.117,.17,-.078),(.222,.18,.198,-.026),
+           (.273,.19,.187,-.019),(.327,.146,.148,-.037),(.365,.067,.083,-.048),(.371,0,0,-.056)]
+    f.loft('head',hair,o,[tuple(a*q for a in ring) for ring in crown],HAIR,16)
     if style in ('knit','headband'):
         return
     if style=='cap':
-        bulb('264983',(-.02,.277),(.254,.154,.248),COVER,16)
-        bulb('3865ac',(.172,.25),(.194,.032,.215),COVER,16,(0,0,-.108))
-        bulb('ffb840',(.212,.321),(.02,.049,.048),COVER,10)
+        bulb('264983',(-.02,.277),(.222,.126,.212),COVER,16)
+        bulb('3865ac',(.172,.25),(.168,.021,.185),COVER,16,(0,0,-.108))
         return
     for j in (-1,0,1):
-        bulb(hair,(.109,.288+.02*j,.11*j),(.127,.072,.088),HAIR,10,(.52,-j*.41,-.53+.22*j))
-    if heavy or style=='worker':
-        for j in [-1,0,1]:
-            bulb(hair,(.063,.339,.095*j),(.127,.055,.075),HAIR,9,(.41, -.21*j,-.39-.21*j))
+        bulb(hair,(.095,.291+.013*j,.083*j),(.112,.034,.057),HAIR,9,(.38,-j*.41,-.49+.17*j))
     if style in ('bun','runner'):
-        bulb(hair,(-.184,.309,-.041),(.134,.123,.14),HAIR,12)
-        bulb('eb4538',(-.16,.313,-.04),(.159,.062,.141),COVER,10,(0,0,.81))
-        bulb(hair,(-.203,.391,-.04),(.125,.109,.13),HAIR,10)
+        bulb('9d3736',(-.191,.247,-.018),(.049,.061,.065),COVER,10)
+        bulb(hair,(-.224,.251,-.018),(.068,.073,.079),HAIR,10)
     if style in ('runner','waves'):
         for k in (-1,1):
-            bulb(hair,(-.214,.172,.12*k),(.136,.212,.109),HAIR,12,(-.5*k,0,-.53))
+            bulb(hair,(-.132,.134,.116*k),(.073,.155,.069),HAIR,10,(-.32*k,0,-.39))
     if style=='runner':
-        bulb('fa6053',(0,.246),(.221,.04,.228),COVER,16,(0,0,-.136))
+        bulb('be4940',(-.009,.243),(.203,.023,.203),COVER,16,(0,0,-.136))
     if style=='beard':
         for k in (-1,1):
             bulb(hair,(.125,.03,.13*k),(.092,.114,.044),0,10,(k*.36,-.244*k,-.24))
@@ -110,13 +98,13 @@ def digits(f, hand, k, q):
     x,y,z = f.p[hand]
     def p(a,b,c):
         return x+a*q,y+b*q,z+c*q*k
-    f.oval(hand,MOSS,p(.033,-.038,.018),(.081*q,.09*q,.063*q),SKIN)
-    f.oval(hand,'98a878',p(.088,-.042,-.027),(.035*q,.065*q,.034*q),SKIN,8,(-.39*k,0,.28))
+    f.oval(hand,MOSS,p(.014,-.028,.007),(.072*q,.094*q,.061*q),SKIN)
+    f.oval(hand,'98a878',p(.066,-.042,-.027),(.035*q,.065*q,.034*q),SKIN,8,(-.39*k,0,.28))
     for j in (-1,0,1):
         yy=-.104 - (j+1)*.01
-        f.oval(hand,MOSS,p(.029+j*.046,yy,.028),(.031*q,.062*q,.036*q),SKIN,8,(.52*k,-.1,.18*j))
+        f.oval(hand,MOSS,p(.018+j*.039,yy,.019),(.031*q,.062*q,.036*q),SKIN,8,(.52*k,-.1,.18*j))
         if f.lod==0:
-            f.oval(hand,'866960',p(.029+j*.046,yy-.043,.011),(.02*q,.023*q,.017*q),0,6)
+            f.oval(hand,'866960',p(.018+j*.039,yy-.043,.011),(.02*q,.023*q,.017*q),0,6)
 
 
 def body(f, q, width, jacket, pants, shoes, hair, style, varying=False, *, bulk=1, sleeves=None, low=0, hem_tint=None, ragged=True):
@@ -134,7 +122,7 @@ def body(f, q, width, jacket, pants, shoes, hair, style, varying=False, *, bulk=
     # A hunched back and a pinched waist, slanted to meet the shoulder line.
     def coat(col, rings, role=0):
         f.loft('torso',col,hip,[(t*h, depth*r,width*r,*(at(t,dx*q)-hip).xz) for t,r,dx in rings],role,14)
-    coat(jacket,[(-.19,.86,0),(.03,.94,.013),(.33,.9,.011),(.71,1.05,0),(.95,1,-.019),(1.134,.76,-.029),(1.19,.41,0)],tag)
+    coat(jacket,[(-.19,.86,0),(.03,.94,.013),(.24,.913,.009),(.45,.885,.004),(.71,1.05,0),(.95,1,-.019),(1.134,.76,-.029),(1.19,.41,0)],tag)
     if style not in ('bun','waves','beard','robe'):
         coat('393344',[(-.194,.879,0),(-.114,.911,0)])
     limb(f,'torso','768464',at(.82),head+Vector((.025,.084,0)),[(0,.86),(.57,1.06),(1,.81)],.129*q,SKIN)
@@ -145,7 +133,7 @@ def body(f, q, width, jacket, pants, shoes, hair, style, varying=False, *, bulk=
         # Both sleeves cut at different heights. A dark turn-back faces the light.
         cut=.98 if sleeves else .49 if k==1 else .74
         limb(f,a,MOSS,A,B,[(.17,.82),(.51,.89),(.86,.76),(1,.78),(1.11,.6),(1.18,0)],rad,SKIN)
-        limb(f,a,jacket,A,B,[(-.33,0),(-.22,.81),(.016,1.14),(.32,1.09),(cut,.98)],rad,tag)
+        limb(f,a,jacket,A,B,[(-.39,0),(-.28,.78),(-.07,1.08),(.081,1.12),(.32,1.09),(cut,.98)],rad,tag)
         edge = 'deb98b' if style in ('worker','cap','beard') else 'e1806c' if style!='robe' else 'b597b4'
         limb(f,a,sleeves or edge,A,B,[(cut-.084,1.05),(cut,1.02)],rad)
         if f.lod==0 and not sleeves:
@@ -154,10 +142,10 @@ def body(f, q, width, jacket, pants, shoes, hair, style, varying=False, *, bulk=
                 stop=start+(B-A)*(.26+.084*j)+Vector((-.024,-.016,.031*k))*q
                 f.bead(a,jacket,start,stop,.034*q,.003,tag)
         if sleeves:
-            limb(f,b,jacket,B,C,[(-.24,.57),(-.07,1),(.26,1.08),(.81,.928),(1,.871)],rad)
+            limb(f,b,jacket,B,C,[(-.24,.57),(-.07,1),(.26,1.08),(.81,.928),(1.085,.811)],rad)
             limb(f,b,sleeves,B,C,[(.53,1.028),(.76,.972)],rad)
         else:
-            limb(f,b,MOSS,B,C,[(-.19,.54),(.09,.797),(.33,.91),(.81,.623),(1.12,.628)],rad,SKIN)
+            limb(f,b,MOSS,B,C,[(-.19,.54),(.09,.797),(.33,.91),(.81,.623),(1.18,.58)],rad,SKIN)
             limb(f,b,PLUM,B,C,[(.43,.88),(.522,.84)],rad)
         digits(f,c,k,q*bulk)
         d,e,g=['leg'+side,'shin'+side,'foot'+side]

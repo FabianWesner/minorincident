@@ -6,7 +6,7 @@ import { crowdVertexLayout } from './characters/CrowdAppearance';
 import type { CrowdAccessories } from './characters/CrowdAccessories';
 import { ashPosition, corpseLayout } from './characters/CorpseLayout';
 import { crowdModelKey, registerCrowdModel } from './crowdModels';
-import { animalPixels, crowdLod, crowdStandingLodHeight, portraitPixels, residentLodPixels } from './lodPolicy';
+import { animalPixels, crowdLod, crowdStandingLodHeight, portraitPixels, proneBodyPixels, residentLodPixels } from './lodPolicy';
 import { contactShadowMaterial } from './ContactShadows';
 import { qualityBudgets, type QualityTier } from '../core/Quality';
 import { BufferGeometry, PlaneGeometry, InstancedMesh, Mesh, MeshLambertNodeMaterial, MeshBasicNodeMaterial } from 'three/webgpu';
@@ -31,7 +31,7 @@ import {
   bossHitFlashTicks,
   denseCrowdLod2,
   denseNearLod1,
-  standingHumans,
+  humanRoles,
   dogAsset,
   alphaAsset,
   crowdDefinitions,
@@ -430,19 +430,21 @@ export class CrowdView extends CrowdState {
       const d = this.registry.definition(this.definitions.get(key)!.asset).dimensions;
       if (!this.visibility.visible(e.transform.x, e.transform.y - 0.7 + d.y / 2, e.transform.z, Math.hypot(d.x, d.y, d.z) / 2 + 0.75))
         continue;
-      const standing = standingHumans.has(e.archetype) && !e.infected?.legLost;
-      const portrait = standing || this.pairedAnimalModels.has(key);
-      const pixels = this.visibility.pixels(
+      const human = humanRoles.has(e.archetype);
+      const prone = human && (e.infected?.legLost || infectedTraits(e.archetype)?.view?.crawls);
+      const portrait = human || this.pairedAnimalModels.has(key);
+      const projected = this.visibility.pixels(
         e.transform.x,
         e.transform.y,
         e.transform.z,
-        standing ? Math.max(d.y, crowdStandingLodHeight) : d.y,
+        human ? Math.max(d.y, d.x, crowdStandingLodHeight) : d.y,
       );
+      const pixels = prone ? proneBodyPixels(projected, distance) : projected;
       this.rolePixels.set(key, Math.max(this.rolePixels.get(key) ?? 0, pixels));
       if ((this.low || dense) && crowdLod(pixels, this.footBands.get(e.id), portrait ? residentLodPixels : undefined) === 'lod1') this.nearBodies.push({ id: e.id, distance });
       if (this.low && !portrait && !infectedTraits(e.archetype)?.alpha) continue;
       if (distance > (this.previousHeroes.has(e.id) ? 13 : 12)) continue;
-      const band = this.pairedAnimalModels.has(key) ? animalPixels : standing ? portraitPixels : { enter: 196, leave: 164 };
+      const band = this.pairedAnimalModels.has(key) ? animalPixels : human ? portraitPixels : { enter: 196, leave: 164 };
       const hero = !view || pixels > (this.heroBands.get(e.id) ? band.leave : band.enter);
       this.heroBands.set(e.id, hero);
       if (!hero) continue;

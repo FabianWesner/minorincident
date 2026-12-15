@@ -3,7 +3,6 @@ import { convoyWake } from './convoyWake';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { Street } from '../../../render/district/StreetPlanting';
 import { siegeLight, siegeRig } from './siegeLight';
-import { paradeCamera, settleTicks } from './paradeCamera';
 import { ShopFloor } from './ShopFloor';
 import { peaceGarden } from './peaceGarden';
 import { Fairhaven } from './Fairhaven';
@@ -14,6 +13,8 @@ import { dHypot } from '../../../core/deterministicMath';
 import { l4 } from '../data';
 import { l4Of } from '../access';
 
+const settleTicks = 96;
+
 const corpseSearch = {
   groundRadii: Array.from({ length: 21 }, (_, ring) => (ring <= 5 ? ring * 0.2 : 1 + (ring - 5) * 0.6)),
   vehicleRadii: Array.from({ length: 31 }, (_, ring) => ring * 0.2),
@@ -23,11 +24,9 @@ const corpseSearch = {
 
 class FullFrameCinematics implements LevelView {
   private readonly stop: (() => void) | undefined;
-  private readonly compose: ReturnType<typeof paradeCamera>;
   private readonly corpses: ReturnType<typeof corpseLayout> | undefined;
   constructor(private readonly host: LevelViewHost) {
     this.world = host.world;
-    host.view.composeFollow = this.compose = paradeCamera(host);
     this.corpses = corpseLayout(this.world);
     this.corpses?.configureGroundSearch(corpseSearch);
     const ui = host.missionUI();
@@ -73,7 +72,6 @@ class FullFrameCinematics implements LevelView {
       });
   }
   dispose(): void {
-    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
     this.stop?.();
     this.corpses?.configureGroundSearch();
   }

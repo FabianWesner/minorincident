@@ -186,7 +186,9 @@ export class CrowdMaterials {
     // so the red tie and blood never emit. White teeth and pale skin fail the saturation gate.
     const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), surface);
     const eyeDisc = parts.z.greaterThan(1.5);
-    const eyeRadius = uv().sub(0.5).mul(2).length();
+    // Sculpted eyes carry the vertex-paint tag and have no disc UVs.
+    // Only the atlas billboards need the circular cutout.
+    const eyeRadius = parts.y.equal(-10).select(0, uv().sub(0.5).mul(2).length());
     const eye = texelSample
       ? eyeDisc
           .or(

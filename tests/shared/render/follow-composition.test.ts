@@ -1,28 +1,22 @@
 import { expect, test } from 'vitest';
+import { Vector3 } from 'three';
 import { View } from '../../../src/render/View';
 
-test('a follow composition moves only the displayed camera and clears on reset', () => {
-  const ordinary = new View();
-  const staged = new View();
+test('leaving first person restores the director angle and framing at every follow zoom', () => {
+  const view = new View();
   const spawn = { x: 2, y: 1, z: -5 };
   for (const [width, height] of [[320, 568], [1280, 800]]) {
-    for (const view of [ordinary, staged]) {
-      view.resize(width, height);
-      view.reset(spawn);
+    view.resize(width, height);
+    view.reset(spawn);
+    for (const zoom of [0.5, 0.74, 1, 1.5]) {
+      view.zoom(Math.log(zoom / view.playerZoom), true);
+      view.playLens = { position: new Vector3(1, 2, 3), target: new Vector3(), frame: () => 64 };
+      view.update(spawn, 1 / 60);
+      expect(view.camera.fov).toBe(64);
+      view.playLens = undefined;
+      view.update(spawn, 1 / 60);
+      expect(view.camera.matrixWorld.elements).toEqual(view.simCamera.matrixWorld.elements);
+      expect(view.camera.projectionMatrix.elements).toEqual(view.simCamera.projectionMatrix.elements);
     }
-    staged.composeFollow = (camera, target, radius) => {
-      target.y += 1;
-      camera.position.setFromSphericalCoords(radius, 1, 0).add(target);
-    };
-    for (let tick = 0; tick <= 48; tick++) {
-      const at = { ...spawn, x: spawn.x + tick / 24, z: spawn.z - tick / 48 };
-      ordinary.update(at, 1 / 60);
-      staged.update(at, 1 / 60);
-      expect(staged.simCamera.matrixWorld.elements).toEqual(ordinary.simCamera.matrixWorld.elements);
-      expect(staged.simCamera.projectionMatrix.elements).toEqual(ordinary.simCamera.projectionMatrix.elements);
-    }
-    expect(staged.camera.position.equals(ordinary.camera.position)).toBe(false);
-    staged.reset(spawn);
-    expect(staged.composeFollow).toBeUndefined();
   }
 });

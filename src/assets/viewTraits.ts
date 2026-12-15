@@ -1,3 +1,5 @@
+import type { PaletteToken } from '../data/palette';
+
 /**
  * View traits of individual assets (models in manifest.json), keyed by asset id: how render code draws, batches, places and
  * levels an asset where it differs from its category's default. Render code asks `assetView(id)` instead of comparing ids
@@ -5,7 +7,7 @@
  */
 export interface AssetViewTraits {
   /** Merge moving parts when this vehicle is placed as static set dressing. */
-  readonly staticDressing?: true;
+  readonly staticDressing?: { readonly shelteredPaint?: PaletteToken };
   readonly brickCladding?: true;
   /** Red case with raised clasp and inset cross, shared by every pickup LOD. */
   readonly firstAidCase?: true;
@@ -231,7 +233,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'amb.monkey': { proneDeath: true },
   'char.corgi': { wholeBounds: true },
   'prop.fence': { gateCut: true },
-  'veh.fire-engine': { staticDressing: true },
+  'veh.fire-engine': { staticDressing: { shelteredPaint: 'survivorRed' } },
   'veh.patrol': { carProfileM: [-1.59, 1.32, 0.4, 0.93, 1.101, 1.607] },
   'veh.interceptor': { carProfileM: [-1.66, 1.31, 0.46, 1.02, 1.32, 2.045] },
   'veh.sedan-red': { carProfileM: [-1.32, 1.34, 0.37, 0.913, 1.1, 1.53] },

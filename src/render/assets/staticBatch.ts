@@ -508,6 +508,7 @@ function* steps(
   const doorNodes = doorNames.map(name => source.getObjectByName(name) ?? null),
     hinge = new Matrix4(),
     leafFrame = new Matrix4();
+  const paint = assetView(source.userData.assetId)?.staticDressing?.shelteredPaint;
   meshes.push(...visibleMeshes(source));
   for (const node of meshes) {
     const material = (Array.isArray(node.material) ? node.material[0] : node.material) as Material & {
@@ -549,6 +550,9 @@ function* steps(
     const window = new Float32Array(count).fill(anchorList[anchorIndex]?.type === 'window' ? 1 : 0),
       windowUv = new Float32Array(count * 2);
     if (window[0] > 0) yield* windowRoomUvs(node, count, windowUv);
+    // Suppress outdoor sky reflections on sheltered paint. Keep chrome and glass reflective.
+    const surface = material.userData.surfaceClass ?? 0;
+    const shelteredPaint = paint && material.name === `pal_${paint}`;
     const part = {
       position,
       normal,
@@ -558,7 +562,7 @@ function* steps(
       window,
       windowUv,
       stalkRoot,
-      surface: new Float32Array(count).fill(material.userData.surfaceClass ?? 0),
+      surface: new Float32Array(count).fill(shelteredPaint ? 0 : surface),
       index: node.geometry.index ? node.geometry.index.array : null,
     };
     const parts: [Part, boolean][] = interior && footprint ? yield* interiorParts(part, footprint) : [[part, false]];

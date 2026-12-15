@@ -21,8 +21,6 @@ export interface CameraPose {
 }
 /** Narrow-FOV follow camera. Presentation seconds are supplied by Game; never read by sim. */
 export class View {
-  /** Composition after follow and before scripted poses. Only affects the displayed camera. */
-  composeFollow?: (camera: PerspectiveCamera, target: Vector3, radius: number, zoom: number) => void;
   readonly camera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
   /** What the simulation may see of the camera (spawn director): the follow rig from tick-driven state only (focus, zoom,
    * driving, cinematic blend). Pull, shake and roll are presentation effects driven by render time (the lab accident
@@ -135,9 +133,6 @@ export class View {
   private readonly target = new Vector3();
   private readonly offset = new Vector3();
   private readonly cinematicCamera = new PerspectiveCamera();
-  private readonly displayTarget = new Vector3();
-  private readonly displayPosition = new Vector3();
-  private hasDisplayPose = false;
   /** Story pull (accident): shifts the framing toward a world point by weight 0..1 without moving the player. */
   private pullX = 0;
   private pullZ = 0;
@@ -199,7 +194,6 @@ export class View {
     this.shakeStrength = this.shakeTime = 0;
     this.rollAngle = this.rollSpeed = 0;
     this.pullWeight = 0;
-    this.composeFollow = undefined;
     this.update(player, 0);
   }
   /** Re-pose at an authored restore point (checkpoint or respawn) before it is presented. */
@@ -213,18 +207,11 @@ export class View {
     this.spot = name;
     this.cinematic(pose, true);
   }
-  /** The authored pose also frames the spawn director. An optional display
-   * pose changes only the rendered blend, including the return to play. */
-  cinematic(pose: CameraPose, instant = false, display?: { position: Vector3; target: Vector3 }): void {
+  cinematic(pose: CameraPose, instant = false): void {
     this.cinematicFov = pose.fovDeg;
     this.cinematicCamera.position.fromArray(pose.position);
     this.target.fromArray(pose.target);
     this.cinematicCamera.lookAt(this.target);
-    this.hasDisplayPose = !!display;
-    if (display) {
-      this.displayPosition.copy(display.position);
-      this.displayTarget.copy(display.target);
-    }
     this.blendTarget = 1;
     if (instant) this.blend = 1;
     this.update({ x: this.focus.x, z: this.focus.z, y: this.focus.y + feetOffset }, 0);
@@ -338,8 +325,7 @@ export class View {
             this.focus.z + (this.pullZ - this.focus.z) * weight,
           )
         : this.cameraTarget.copy(this.focus);
-    if (this.composeFollow) this.composeFollow(this.camera, pulled, this.radius * this.driveScale, this.zoomRatio);
-    else this.camera.position.copy(pulled).add(this.offset);
+    this.camera.position.copy(pulled).add(this.offset);
     if (this.playLens && !this.spot && !this.inspectionPose) {
       this.camera.position.copy(this.playLens.position);
       pulled.copy(this.playLens.target);
@@ -348,15 +334,9 @@ export class View {
     this.blend += Math.sign(this.blendTarget - this.blend) * Math.min(Math.abs(this.blendTarget - this.blend), seconds);
     if (this.blend > 0) {
       const t = this.blend * this.blend * (3 - 2 * this.blend);
-      if (this.hasDisplayPose) {
-        this.cameraTarget.lerp(this.displayTarget, t);
-        this.camera.position.lerp(this.displayPosition, t);
-        this.camera.lookAt(this.cameraTarget);
-      } else {
-        this.cameraTarget.lerp(this.target, t);
-        this.camera.position.lerp(this.cinematicCamera.position, t);
-        this.camera.quaternion.slerp(this.cinematicCamera.quaternion, t);
-      }
+      this.cameraTarget.lerp(this.target, t);
+      this.camera.position.lerp(this.cinematicCamera.position, t);
+      this.camera.quaternion.slerp(this.cinematicCamera.quaternion, t);
     }
     // Sim pose: the same rig without pull (and, below, without shake and roll).
     const sim = this.simCamera;

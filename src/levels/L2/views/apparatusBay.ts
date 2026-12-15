@@ -19,8 +19,8 @@ const { navy, brass, silver, schoolBusYellow, picketWhite, redDark, vestTrim, wi
 export const bayLights = lampZ.map(dz =>
   footprint({
     type: 'point',
-    color: 'light_window_warm',
-    intensity: 9.5,
+    color: 'light_sodium',
+    intensity: 4.5,
     range: 6.4,
     flicker: 'none',
     position: [l2Station.x + lampX, lampY, l2Station.z + dz],

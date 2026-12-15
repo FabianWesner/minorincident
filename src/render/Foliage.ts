@@ -133,8 +133,16 @@ interface Batch {
   references: Object3D[];
   material: ReturnType<Materials['shaded']>;
 }
+interface GroundCoverBatch {
+  geometry: BufferGeometry;
+  mesh: InstancedMesh;
+  placements: Matrix4[];
+  bounds: Sphere[];
+  visibleIndices: Int32Array;
+  tall: boolean;
+}
 export class Foliage extends Group {
-  private readonly cover: { geometry: BufferGeometry; mesh: InstancedMesh; placements: Matrix4[]; tall: boolean }[] = [];
+  private readonly cover: GroundCoverBatch[] = [];
   private coverCell = '';
   /** Solid stems and petals need the same frustum as the cutout crowns.
    * Their materials are borrowed from the district palette. */
@@ -143,7 +151,11 @@ export class Foliage extends Group {
     mesh.frustumCulled = false;
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.count = 0;
-    this.cover.push({ geometry, mesh, placements, tall });
+    // Street planting transforms are fixed at installation. The caster
+    // margin still depends on quality, so keep the unexpanded spheres.
+    const bounds = placements.map(pose => geometry.boundingSphere!.clone().applyMatrix4(pose));
+    const visibleIndices = new Int32Array(placements.length).fill(-1);
+    this.cover.push({ geometry, mesh, placements, bounds, visibleIndices, tall });
     this.coverCell = '';
     this.add(mesh);
   }
@@ -166,15 +178,23 @@ export class Foliage extends Group {
       // shadow draws for overhead objects, and tighten the extra caster margin.
       mesh.castShadow = b.tall || (!low && b.geometry.boundingSphere!.center.y > 0.1);
       const margin = mesh.castShadow ? (b.tall ? (low ? 1.83 : 4.35) : 1.48) : 0.88;
-      for (const pose of b.placements) {
-        this.bounds.copy(b.geometry.boundingSphere!).applyMatrix4(pose);
+      let changed = false;
+      for (let i = 0; i < b.bounds.length; i++) {
+        this.bounds.copy(b.bounds[i]);
         this.bounds.radius += margin;
-        if (this.frustum.intersectsSphere(this.bounds)) mesh.setMatrixAt(count++, pose);
+        if (!this.frustum.intersectsSphere(this.bounds)) continue;
+        // Shrinking a prefix only changes the count. Upload newly exposed slots on growth.
+        if (count >= mesh.count || b.visibleIndices[count] !== i) {
+          b.visibleIndices[count] = i;
+          mesh.setMatrixAt(count, b.placements[i]);
+          changed = true;
+        }
+        count++;
       }
       mesh.count = count;
       mesh.visible = count > 0;
-      mesh.instanceMatrix.clearUpdateRanges();
-      if (count) {
+      if (changed) {
+        mesh.instanceMatrix.clearUpdateRanges();
         mesh.instanceMatrix.addUpdateRange(0, count * 16);
         mesh.instanceMatrix.needsUpdate = true;
       }
@@ -346,7 +366,11 @@ export class Foliage extends Group {
       }
       mesh.count = count;
       mesh.visible = count > 0;
-      if (count) mesh.instanceMatrix.needsUpdate = true;
+      if (count) {
+        mesh.instanceMatrix.clearUpdateRanges();
+        mesh.instanceMatrix.addUpdateRange(0, count * 16);
+        mesh.instanceMatrix.needsUpdate = true;
+      }
     }
   }
   /** Depth-blind projected quad area, in multiples of the viewport. Includes discarded SDF pixels,

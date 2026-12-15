@@ -1,7 +1,6 @@
 import { badgeBay, civicFront } from './precinctFront';
 import { commandLabel, commandPost, assemblyTent, waiting, waitingBenches } from './commandPost';
 import { shopTiles } from './marketRow';
-import { alleyCentres } from './responseFraming';
 import { powerLine } from '../responsePosts';
 import { ballast, freight, freightBed, siding, spanTruss, spur, serviceCables } from './freightYard';
 import { float, uv } from 'three/tsl';
@@ -11,6 +10,8 @@ import type { LevelViewHost } from '../../../render/levelView';
 import { boardingTower } from './transitSteel';
 import { alley, boardingPad, loadingPad, loadingBays, arrival, canopy, embark, forecourt, plaque, transit } from './precinctPaint';
 import { l3ArmyOffset } from '../data';
+
+const alleyCentres = [-90, -15, 85];
 
 /** Decoration follows the existing buildings and gate. All surfaces stay
  * below the pavement edge and the view owns no obstacles. */

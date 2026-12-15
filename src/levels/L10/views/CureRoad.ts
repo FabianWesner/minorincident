@@ -13,7 +13,7 @@ import { asphalt, field, verge, serviceApron, type Plot } from './fields';
 import { roadPrint, sections, serviceYards } from './roadPrint';
 import { airlock, motorPad, pipeRack, serviceBays } from './plant';
 import { boards, sheaves } from './harvest';
-import { bay, boardingLane, shelterCamera } from './busBay';
+import { bay, boardingLane } from './busBay';
 import { lab, marshalling, plantWidthM } from './labFloor';
 
 const soils: Plot[] = ['barley', 'orchard', 'salvage', 'orchard', 'lawn', 'cinders', 'salvage'];
@@ -23,11 +23,8 @@ const halfTileM = fieldRepeatM / 2,
 
 export class CureRoad extends DistrictDressing {
   private readonly lights: FieldLight[] = [];
-  private readonly follow: ReturnType<typeof shelterCamera>;
   constructor(private view: LevelViewHost) {
     super(view, 'cure');
-    this.follow = shelterCamera(view.view);
-    view.view.composeFollow = this.follow;
     const district = view.districts()!.world.districts[0],
       low = view.quality() === 'low',
       size = low ? 1024 : 2048;
@@ -147,7 +144,6 @@ export class CureRoad extends DistrictDressing {
     this.object.visible = !this.view.districts()?.overview;
   }
   override dispose() {
-    if (this.view.view.composeFollow === this.follow) this.view.view.composeFollow = undefined;
     super.dispose();
   }
   fieldLights() {

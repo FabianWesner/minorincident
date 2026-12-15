@@ -29,6 +29,13 @@ def design(f):
         for i in [-1,0,1]:
             f.oval(hand,MOSS,c+Vector((.129-i*i*.021,-.064,i*.054*k)),(.084,.036,.034),SKIN,8,(0,-.179*i*k,-.072))
         f.oval(hand,MOSS,c+Vector((.037,-.047,-k*.078)),(.037,.038,.071),SKIN,8,(0,.59*k,0))
+        # Both palms drag on the road. Split knuckles and dirty nails
+        # stay on the rigid hand through the entire pull stroke.
+        for i in (-1,0,1):
+            knuckle=c+Vector((.109-i*i*.021,-.038,i*.054*k))
+            f.oval(hand,'884344',knuckle,(.033,.023,.024),sides=8)
+            f.oval(hand,'c2ac82',knuckle+Vector((.077,-.019,0)),(.022,.011,.016),sides=7)
+        limb(f,elbow,'684451',b,c,[(.109,.986),(.162,1.015),(.192,1.003)],.096)
         f.oval('torso',PLUM,shoulder+Vector((-.069,.159,k*.128)),(.084,.045,.089),rotation=(k*.392,0,.53))
     skull(f,f.p['head']+Vector((.056,-.033,0)),1.126,'884130','worker')
     finish(f,skin='a4a976')

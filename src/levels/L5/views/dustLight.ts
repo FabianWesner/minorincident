@@ -2,14 +2,10 @@ import { Color, MathUtils } from 'three/webgpu';
 import { palette } from '../../../data/palette';
 import { timeOfDay } from '../../../data/timeOfDay';
 import type { Lighting } from '../../../render/Lighting';
-import type { LevelViewHost } from '../../../render/levelView';
-import type { View } from '../../../render/View';
 
 const afternoon = timeOfDay['clear-afternoon'];
 const smoke = timeOfDay['smoky-afternoon'];
 const tint = new Color();
-const cellarPolar = MathUtils.degToRad(32);
-const courtyardPolar = MathUtils.degToRad(51);
 const slant = MathUtils.degToRad(61);
 const west = MathUtils.degToRad(-108);
 const basementFill = 0.41;
@@ -21,19 +17,6 @@ const shadowFill = 0.61;
 export function lastSun(light: Lighting, inside: boolean) {
   light.direction.value.setFromSphericalCoords(1, slant + (1 - light.gloom) * 0.44, west);
   light.field.strength.value = inside ? basementFill : 0.31 + (1 - light.gloom) * 0.39;
-}
-
-// The same axes on the stair, in the alley and on the way to the station.
-// See over the broken roof, then bring the horizon down among the shops.
-export function searchCamera({ view, world }: LevelViewHost): NonNullable<View['composeFollow']> {
-  return (camera, target, radius, zoom) => {
-    const inside = world.systems.missions?.state.l5?.phase === 'cellar';
-    const wide = 1 - MathUtils.smoothstep(zoom, 1, 1.5);
-    const distance = inside ? 1.06 : 1.01 + 0.083 * wide;
-    target.z -= inside ? 1.65 : 0.98;
-    target.y += inside ? 0.81 : 0.64;
-    camera.position.setFromSphericalCoords(radius * distance, inside ? cellarPolar : courtyardPolar, view.azimuth).add(target);
-  };
 }
 
 /** A thin sun under high dust. Retain the story fade on the direct light

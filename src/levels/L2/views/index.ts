@@ -11,7 +11,6 @@ import { l2RescueView } from '../data';
 import { Street } from '../../../render/district/StreetPlanting';
 import { RescueDistrict, rescuePaving } from './RescueDistrict';
 import { roadWear } from './roadWear';
-import { rescueFraming } from './rescueFraming';
 import { L2Props } from './L2Props';
 
 /** Submit the fire truck's crew before vehicle animation and loading warm-up. */
@@ -39,11 +38,7 @@ const smokePolar = MathUtils.degToRad(69);
 const smokeBearing = MathUtils.degToRad(111);
 
 class LevelTwoCamera implements LevelView {
-  private readonly compose: ReturnType<typeof rescueFraming>;
-  constructor(private readonly host: LevelViewHost) {
-    this.compose = rescueFraming(host.view);
-    host.view.composeFollow = this.compose;
-  }
+  constructor(private readonly host: LevelViewHost) {}
   lighting(): void {
     const light = this.host.lighting();
     if (!light) return;
@@ -99,9 +94,7 @@ class LevelTwoCamera implements LevelView {
     );
     return true;
   }
-  dispose(): void {
-    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
-  }
+  dispose(): void {}
 }
 
 export const levelTwoViews: LevelViews = {

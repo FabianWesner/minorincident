@@ -16,12 +16,12 @@ function setup(bumps: object | null = null) {
   view.camera.far = 1600;
   view.reset(transform);
   const frame = () => {
-    lens.update(host, 1 / 60);
+    lens.update(host);
     view.update(transform, 1 / 60);
   };
   return { view, lens, host, frame, level, vehicles, transform };
 }
-test('Cab, map and chase share one untouched director frustum through zoom, turns and portrait resize', () => {
+test('Cab and map share one untouched director frustum through zoom, turns and portrait resize', () => {
   const { view, lens, frame, transform } = setup();
   const reference = new View();
   reference.reset(transform);
@@ -29,7 +29,7 @@ test('Cab, map and chase share one untouched director frustum through zoom, turn
     v.driving = v.driverWide = true;
     v.framing = () => ({ scale: 1.04, fovDeg: 29 });
   }
-  for (const mode of ['cab', 'map', 'chase']) {
+  for (const mode of ['cab', 'map', 'cab']) {
     expect(lens.mode).toBe(mode);
     for (let i = 0; i < 36; i++) {
       transform.x += 0.125;
@@ -80,7 +80,7 @@ test('each driving lens projects a visible road target to the same steering comm
   const el = { getBoundingClientRect: () => ({ width, height, left: 0, top: 0 }) } as HTMLElement;
   const cursor = new RayCursor(view.camera, el);
   cursor.setHeightField(() => 0.05);
-  for (const mode of ['cab', 'map', 'chase']) {
+  for (const mode of ['cab', 'map', 'cab']) {
     frame();
     if (mode === 'cab') expect(cursor.project(width / 2, 0)).toBeNull();
     for (const offset of [-0.8, 0, 0.8]) {
@@ -105,7 +105,7 @@ test('a held cursor above the cab horizon keeps the same steering vector across 
   const commands = [];
   const reference = cursor.project(990, 12)!;
   const { x, z } = reference;
-  for (const mode of ['cab', 'map', 'chase']) {
+  for (const mode of ['cab', 'map', 'cab']) {
     frame();
     const point = cursor.project(990, 12);
     expect(point, mode).not.toBeNull();
@@ -119,31 +119,28 @@ test('a held cursor above the cab horizon keeps the same steering vector across 
   expect(commands[2]).toBeCloseTo(commands[0]);
 });
 
-test('run-over jolt: the cab eye lifts, nods and rolls; chase lifts half without pitch or roll; camera shake off holds it still', () => {
+test('run-over jolt: the cab eye lifts, nods and rolls; the map stays still; camera shake off holds it still', () => {
   const pose = { lift: 0.1, pitch: 0.04 };
   let seq = 1;
   const bumps = { pose: () => pose, kick: () => ({ seq, at: 0, strength: 1 }) };
-  const run = (mode: 'cab' | 'chase', shake: boolean, withBumps: boolean) => {
+  const run = (mode: 'cab' | 'map', shake: boolean, withBumps: boolean) => {
     const { view, lens, frame } = setup(withBumps ? bumps : null);
     view.cameraShake = shake;
-    if (mode === 'chase') {
-      lens.next();
-      lens.next();
-    }
+    if (mode === 'map') lens.next();
     const roll = vi.spyOn(view, 'roll');
     frame();
-    lens.frame(1, 1.6);
-    return { position: lens.position.clone(), target: lens.target.clone(), rolls: roll.mock.calls.length, roll, frame };
+    const { position, target } = mode === 'cab' ? lens : { position: view.camera.position, target: view.cameraTarget };
+    return { position: position.clone(), target: target.clone(), rolls: roll.mock.calls.length, roll, frame };
   };
-  for (const mode of ['cab', 'chase'] as const) {
+  for (const mode of ['cab', 'map'] as const) {
     const still = run(mode, true, false),
       jolted = run(mode, true, true),
       off = run(mode, false, true);
-    const lift = mode === 'cab' ? pose.lift : pose.lift / 2,
+    const lift = mode === 'cab' ? pose.lift : 0,
       ahead = jolted.target.y - still.target.y - lift;
     expect(jolted.position.y - still.position.y, `${mode}: eye lift`).toBeCloseTo(lift, 6);
     if (mode === 'cab') expect(ahead, 'cab: the aim nods with the hull pitch').toBeGreaterThan(0);
-    else expect(ahead, 'chase: no pitch').toBeCloseTo(0, 6);
+    else expect(ahead, 'map: no pitch').toBeCloseTo(0, 6);
     expect(jolted.rolls, `${mode}: roll kick`).toBe(mode === 'cab' ? 1 : 0);
     expect(off.position.y - still.position.y, `${mode}: camera shake off keeps the eye still`).toBeCloseTo(0, 6);
     expect(off.target.y - still.target.y).toBeCloseTo(0, 6);

@@ -10,7 +10,7 @@ from responders import growth
 
 def design(f):
     from alphas import build
-    at,coat=build(f,'91b89e','af9785','392d38','87384a','d87a59')
+    at,coat=build(f,'a49a87','af9785','392d38','87384a','d87a59')
     growth(f,'armL',f.p['armL']+Vector((.068,.217,-.129)),.152,'9a4348','de6652')
     growth(f,'torso',at(1.211,-.301,.123),.163,'a34449','ea815f')
     for k in [-1,1]:

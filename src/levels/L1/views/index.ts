@@ -3,7 +3,7 @@ import { palette } from '../../../data/palette';
  * Level 1 views: the fire station bay shutter that rolls down behind the courier at the end of the level, the lab
  * accident (LabAccidentView) and the L1 music arc director (L1Arc) that the audio service builds for this level.
  */
-import { BoxGeometry, Color, Group, MathUtils, Mesh, Vector3 } from 'three/webgpu';
+import { BoxGeometry, Color, Group, Mesh, Vector3 } from 'three/webgpu';
 import { ParcelCompanion } from './parcelCompanion';
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { ticks } from '../../../core/maths';
@@ -14,7 +14,6 @@ import { LabAccidentView } from './LabAccidentView';
 import { Greeting } from '../../../render/characters/motion/briefingPose';
 import { Frontages } from './Frontages';
 import { DeliveryExit, deliveryLook, deliveryStep } from '../../../render/characters/motion/handoff';
-import { frameArrival, frameExchange } from './frameArrival';
 import { rollerTrim } from '../../../render/district/bayTrim';
 import { frontGardens } from './frontGardens';
 import { Street } from '../../../render/district/StreetPlanting';
@@ -22,16 +21,11 @@ import { onboardingWidget } from './onboardingWidget';
 import { parcelAccepted } from './completedObjective';
 
 /** Courier staging, the story lens and the bay closing after the player enters. */
-const arrivalTicks = 48;
-const focusLift = 0.65;
-const streetPitch = 0.136;
-const shoulderRoom = 0.114;
 const amber = new Color(palette.corgiOrange);
 const skylight = new Color(palette.lavenderLight);
 const shade = new Color(palette.lavenderShadow);
 const morning = new Color(palette.canvasTan);
 class DeliveryView implements LevelView {
-  private approach = 0;
   private shutter: Group | null = null;
   private closedAt: number | null = null;
   private framing = false;
@@ -43,20 +37,7 @@ class DeliveryView implements LevelView {
 
   private readonly focus = new Vector3();
   private readonly offset = new Vector3();
-  constructor(private readonly host: LevelViewHost) {
-    const { view } = host;
-    view.composeFollow = (camera, target, radius, zoom) => {
-      target.y += focusLift;
-      const pitch = view.polar + streetPitch;
-      // Keep the full wheel range and phone margins. Bring the walkers
-      // forward at the default framing without changing the simulation lens.
-      const landscape = MathUtils.smoothstep(camera.aspect, 0.7, 1.3);
-      const middle = Math.max(0, 1 - 4 * (zoom - 1) ** 2);
-      const distance = radius * (1 - shoulderRoom * middle * landscape);
-      if (this.approach > 0) frameArrival(camera, target, distance, pitch, view.azimuth, zoom, this.approach, view.viewportHeight);
-      else camera.position.setFromSphericalCoords(distance, pitch, view.azimuth).add(target);
-    };
-  }
+  constructor(private readonly host: LevelViewHost) {}
   lighting(): void {
     const light = this.host.lighting();
     if (!light) return;
@@ -77,8 +58,6 @@ class DeliveryView implements LevelView {
     const waiting = world.systems.missions?.state.phase === 'briefing';
     if (waiting) this.briefingTick = world.tick;
     const since = Math.max(0, world.tick - this.briefingTick);
-    const t = Math.min(1, since / arrivalTicks);
-    this.approach = 1 - t * t * (3 - 2 * t);
     this.welcome.leave(since);
     const npcs = this.host.npcs();
     if (npcs) npcs.greeting = this.welcome.release ? this.welcome : undefined;
@@ -179,11 +158,7 @@ class DeliveryView implements LevelView {
       this.offset.setFromSphericalCoords(13, view.polar, view.azimuth);
       const position = this.offset.add(this.focus).toArray();
       const target = this.focus.toArray();
-      const display =
-        beat.id === 'pickup' || beat.id === 'handover'
-          ? frameExchange(this.focus, this.offset, world.entities.get(1)!.transform, view.camera.aspect, beat.id === 'pickup')
-          : undefined;
-      view.cinematic({ position, target }, false, display);
+      view.cinematic({ position, target });
       this.framing = true;
     } else if (this.framing) {
       this.framing = false;
@@ -237,7 +212,6 @@ class DeliveryView implements LevelView {
     }
   }
   dispose(): void {
-    this.host.view.composeFollow = undefined;
     this.partnerPoses.clear();
     const npcs = this.host.npcs();
     if (npcs) {

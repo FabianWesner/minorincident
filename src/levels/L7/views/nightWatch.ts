@@ -2,43 +2,13 @@ import { Color, MathUtils } from 'three';
 import { palette } from '../../../data/palette';
 import { timeOfDay } from '../../../data/timeOfDay';
 import type { Lighting } from '../../../render/Lighting';
-import type { View } from '../../../render/View';
 
-const { smoothstep, degToRad, lerp } = MathUtils;
+const { degToRad } = MathUtils;
 const blueHour = timeOfDay['city-night'];
 const cinders = timeOfDay['smoky-afternoon'];
 const bounce = new Color();
-const rampStart = 94;
-const rampClear = 117;
-const coachStop = -77;
-const turn = 40;
 const moonPolar = degToRad(58);
 const moonBearing = degToRad(136);
-const streetPolar = degToRad(44);
-const descentPolar = degToRad(49);
-const gatePolar = degToRad(51);
-
-/** Look down the slope through the burning wrecks, then rise over the
- * yard fences. The crossing and coach retain the same movement axes. */
-export function streetCamera(view: View): NonNullable<View['composeFollow']> {
-  return (camera, target, radius, zoom) => {
-    const slope = smoothstep(target.x, rampStart, rampClear);
-    const coach = (1 - smoothstep(target.x, coachStop, coachStop + 18)) * smoothstep(target.z, turn - 8, turn);
-    const atGate = smoothstep(target.x, 244, 261);
-    const room = smoothstep(camera.aspect, 0.6, 1.35) * smoothstep(zoom, 0.5, 1);
-    const angle = lerp(lerp(streetPolar, descentPolar, slope), gatePolar, atGate);
-    const broadside = smoothstep(camera.aspect, 0.85, 1.5);
-    const bend = smoothstep(target.z, 17, 29) * (1 - smoothstep(target.z, 37, 45));
-    const distance = 1 + broadside * 0.085 + room * (0.102 * slope + 0.22 * coach + 0.097 * atGate);
-    target.x -= broadside * (1 - bend) * (1 - atGate) * 0.41;
-    target.z += broadside * bend * 2.45;
-    target.x -= room * (0.59 * slope - 0.7 * atGate + 1.47 * coach);
-    target.y += 0.49 + room * (0.47 * slope + 0.33 * coach);
-    target.z -= room * (0.66 + 0.68 * atGate + 0.56 * coach);
-    camera.position.setFromSphericalCoords(radius * distance, angle, view.azimuth).add(target);
-  };
-}
-
 /** Cold sky on upward planes, reflected fire under the eaves. Keep
  * distant haze off the foreground when the coach pulls away. */
 export function streetLight(light: Lighting, leaving: boolean) {

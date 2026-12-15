@@ -9,7 +9,6 @@ import { occupiedGround } from './outskirts';
 import { afternoon } from './afternoon';
 import { porchBeds } from './porchBeds';
 import { evidence } from './streetEvidence';
-import { responseFraming } from './responseFraming';
 import { StationYard } from './StationYard';
 import { L3Props } from './L3Props';
 import { objectiveDistance } from './objectiveDistance';
@@ -39,11 +38,7 @@ class ObjectiveDistance implements LevelView {
 class LevelThreeCamera implements LevelView {
   private attackScale = 1;
   private readonly participants = new Set<number>();
-  private readonly compose: ReturnType<typeof responseFraming>;
-  constructor(private readonly host: LevelViewHost) {
-    this.compose = responseFraming(host.view);
-    host.view.composeFollow = this.compose;
-  }
+  constructor(private readonly host: LevelViewHost) {}
   update(): void {
     this.prepareConversation();
     this.host.presentMarker({ hidden: false, scale: this.host.view.encounterScale });
@@ -87,7 +82,6 @@ class LevelThreeCamera implements LevelView {
     view.pull(rescue ? 202 : -130, 0, rescue ? (view.camera.aspect < 1 ? 0.45 : 0.8) : yardAttack ? 0.55 : 0, rescue ? 1.6 : undefined);
   }
   dispose(): void {
-    if (this.host.view.composeFollow === this.compose) this.host.view.composeFollow = undefined;
     this.participants.clear();
     this.host.healthBars()?.setAlliedEntities([]);
   }

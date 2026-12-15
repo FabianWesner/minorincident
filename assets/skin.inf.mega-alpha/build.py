@@ -9,10 +9,10 @@ from responders import finish
 
 
 def design(f):
-    from alphas import build, mask, spines
+    from alphas import build, mandible, spines
     at,coat=build(f,'83a59c','572e40',INK,'973953','deb487',mega=True,helmet=True)
     spines(f,at,'973953','deb487',1)
-    mask(f,'edd3b3','352438')
+    mandible(f,'edd3b3','352438')
 
 
 export(__file__, design)

@@ -8,6 +8,7 @@ import {
   ColorManagement,
   NoToneMapping,
   RenderPipeline,
+  Vector2,
   Vector4,
   type Node,
   type Camera,
@@ -62,6 +63,10 @@ export class PostFx {
     const depthTexture = new DepthTexture(1, 1, UnsignedInt248Type);
     depthTexture.format = DepthStencilFormat;
     this.scenePass = pass(scene, camera, { stencilBuffer: true, depthTexture });
+    // compileAsync allocates the pass attachments before PassNode.updateBefore.
+    // Match its first draw so resize doesn't destroy a compiled 1×1 output and depth.
+    const size = renderer.getDrawingBufferSize(new Vector2());
+    this.scenePass.setSize(size.width, size.height);
     const scene0 = this.scenePass.getTextureNode('output');
     // Heat haze: one dependent fetch of the scene colour with a small rippling UV offset inside each source's disc.
     // Low tier builds no haze node at all. Bloom keeps reading the undistorted scene.

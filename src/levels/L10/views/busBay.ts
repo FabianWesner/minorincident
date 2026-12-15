@@ -1,27 +1,9 @@
-import { MathUtils } from 'three';
 import { Rng } from '../../../core/Rng';
 import { palette } from '../../../data/palette';
-import type { View } from '../../../render/View';
 import { cureFringeCheckpoint } from '../data/story';
 
 const stop = cureFringeCheckpoint.at;
-const roofClearancePolar = MathUtils.degToRad(26);
-const laneHalfLength = 16;
-const transitionM = 14;
 export const bay = { x: stop.x + 2, z: stop.z - 1.5, width: 13, depth: 2.8 };
-
-/** Look past the duplex eaves toward the shelter without rotating the movement axes. */
-export function shelterCamera(view: View): NonNullable<View['composeFollow']> {
-  return (camera, target, radius) => {
-    const along = Math.abs(target.x - stop.x);
-    const across = Math.abs(target.z - stop.z);
-    const clear =
-      (1 - MathUtils.smoothstep(along, laneHalfLength, laneHalfLength + transitionM)) * (1 - MathUtils.smoothstep(across, 3, 10));
-    target.z -= clear * 1.32;
-    const polar = MathUtils.lerp(view.polar, roofClearancePolar, clear);
-    camera.position.setFromSphericalCoords(radius, polar, view.azimuth).add(target);
-  };
-}
 
 export function boardingLane(c: CanvasRenderingContext2D) {
   const width = 1300,

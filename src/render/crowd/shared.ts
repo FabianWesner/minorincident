@@ -54,7 +54,7 @@ export const denseCrowdLod2 = 100;
 /** In such a dense crowd (high tier) the nearest bodies big enough for LOD1 keep it. At 100+ active every body, also the ring
  * around the courier or the APC, used to fall to LOD2: flat, rim-lit, blue "ghosts". 40 x ~1.7k triangles is within the budget. */
 export const denseNearLod1 = 40;
-export const standingHumans = new Set(humanInfected.filter(def => !def.view?.crawls).map(def => def.id));
+export const humanRoles = new Set(humanInfected.map(def => def.id));
 export const dogDef = infectedDefinitions.find(def => def.dogLook)!;
 export const dogAsset = dogDef.asset,
   creamDogAsset = `${dogAsset}.cream`;

@@ -19,7 +19,6 @@ const lanternRangeM = 7.69;
 const fieldExtentM = 39;
 const moonHoldTicks = 6;
 const moonDriftM = 0.68;
-const followPolar = MathUtils.degToRad(58);
 const moonAngle = MathUtils.degToRad(56);
 const moonBearing = MathUtils.degToRad(134);
 const sky = new Color(lightPalette.light_spark);
@@ -80,7 +79,6 @@ function glow(x: number, z: number, warm: boolean, power: number, range: number)
 export class Sanctuary extends DistrictDressing implements LevelView {
   private moon?: { x: number; z: number; tick: number };
   private readonly lamps: FieldLight[] = [];
-  private readonly follow: NonNullable<LevelViewHost['view']['composeFollow']>;
 
   constructor(private view: LevelViewHost) {
     super(view, 'zoo');
@@ -91,15 +89,6 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     this.enclosures(low);
     this.wayfinding(low);
     // Always track the courier and preserve manual zoom through the gates.
-    this.follow = (camera, target, radius) => {
-      const room = MathUtils.smoothstep(camera.aspect, 0.69, 1.386);
-      const entry = MathUtils.smoothstep(target.z, 59, 68) * (1 - MathUtils.smoothstep(Math.abs(target.x), 5, 14));
-      target.x -= room * entry * 1.53;
-      target.z -= room * entry * 0.9;
-      target.y += 0.14;
-      camera.position.setFromSphericalCoords(radius * (1 + 0.178 * room), followPolar, view.view.azimuth).add(target);
-    };
-    view.view.composeFollow = this.follow;
   }
 
   private ground(low: boolean) {
@@ -295,7 +284,6 @@ export class Sanctuary extends DistrictDressing implements LevelView {
   }
 
   override dispose() {
-    if (this.view.view.composeFollow === this.follow) this.view.view.composeFollow = undefined;
     super.dispose();
   }
 }

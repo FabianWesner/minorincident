@@ -73,8 +73,12 @@ export function crowdLod(
 
 // Measure from a one-metre footprint. Large fitted bodies have visible
 // extremities further away and keep their coat for the same angular size.
-const closeBodyM = 8;
+export const closeBodyM = 8;
 export const distantBodyM = 10;
+/** Prone figures span the road even at wide zoom. Keep nearby ones eligible for a foreground slot. */
+export function proneBodyPixels(projected: number, distance: number): number {
+  return distance <= closeBodyM ? Math.max(projected, crowdLodPixels.enter + 1) : projected;
+}
 export function corpseLod(distance: number, previous?: 'lod1' | 'lod2', footprint = 1): 'lod1' | 'lod2' {
   return distance < (previous === 'lod1' ? distantBodyM : closeBodyM) * footprint ? 'lod1' : 'lod2';
 }

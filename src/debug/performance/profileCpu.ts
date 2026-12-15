@@ -13,7 +13,9 @@ export function profileCpu(game: Game): Record<string, number> {
     if (!target || (typeof target !== 'object' && typeof target !== 'function')) return;
     const original: unknown = Reflect.get(target, method);
     if (typeof original !== 'function') return;
+    const calls = category + 'Calls';
     frame[category] ??= 0;
+    frame[calls] ??= 0;
     if (maximum) frame[maximum] ??= 0;
     let depth = 0;
     Reflect.set(target, method, function (this: unknown, ...args: unknown[]) {
@@ -25,6 +27,7 @@ export function profileCpu(game: Game): Record<string, number> {
         if (--depth === 0) {
           const elapsed = performance.now() - start;
           frame[category] += elapsed;
+          frame[calls]++;
           if (maximum) frame[maximum] = Math.max(frame[maximum], elapsed);
         }
       }
@@ -36,6 +39,18 @@ export function profileCpu(game: Game): Record<string, number> {
   wrap(game.world.physics, 'update', 'physics');
   wrap(game.world.systems.npcs, 'update', 'simNpcs');
   wrap(game.world.systems.infected, 'update', 'ai');
+  const infected = game.world.systems.infected;
+  if (infected) {
+    for (const grid of new Set([infected.nav, infected.admissionNav, infected.wideNav])) {
+      wrap(grid, 'setBlocker', 'navBlocker');
+      wrap(grid, 'flow', 'navFlow');
+      wrap(grid, 'reachableFrom', 'navFlood');
+      wrap(grid, 'search', 'navSearch');
+      wrap(grid, 'path', 'navPath');
+      wrap(grid, 'reachPath', 'navReach');
+    }
+  }
+  wrap(game.world.systems.destruction, 'impact', 'impact');
   wrap(game.world.trapRescue, 'update', 'trapRescue');
   wrap(game.audio, 'update', 'audio');
   wrap(game.input, 'tap', 'telemetry');
@@ -44,10 +59,19 @@ export function profileCpu(game: Game): Record<string, number> {
   wrap(view, 'update', 'view');
   wrap(Reflect.get(view, 'weather'), 'update', 'weather');
   wrap(game.view.renderer, 'render', 'render');
-  wrap(Reflect.get(view, 'crowd'), 'update', 'crowd');
-  wrap(Reflect.get(view, 'npcs'), 'update', 'npcs');
-  wrap(Reflect.get(view, 'accessories'), 'finish', 'accessories');
-  const districts: unknown = Reflect.get(view, 'districts');
+  const actors = Reflect.get(view, 'actors');
+  if (actors) {
+    const crowd = Reflect.get(actors, 'crowd');
+    wrap(actors, 'updateEntityViews', 'actors');
+    wrap(crowd, 'update', 'crowd');
+    if (crowd) wrap(Reflect.get(crowd, 'staticCorpses'), 'updateDetail', 'corpseDetail');
+    wrap(Reflect.get(actors, 'npcs'), 'update', 'npcs');
+    wrap(Reflect.get(actors, 'accessories'), 'finish', 'accessories');
+  }
+  const scene = Reflect.get(view, 'districtScene');
+  const districts: unknown = scene && Reflect.get(scene, 'districts');
+  wrap(districts, 'syncDestruction', 'destructionView');
+  wrap(districts, 'cull', 'cull');
   wrap(districts, 'updateFoliage', 'occlusion');
   wrap(districts, 'updateDoors', 'doors');
   wrap(districts, 'updateLods', 'lod');

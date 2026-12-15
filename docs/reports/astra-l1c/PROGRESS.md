@@ -3804,3 +3804,89 @@ The shop pavements measure 0.130 m. The two road glass clusters at (−91.5, 6.3
 The road markings now reuse one 3375-chip wear mask instead of drawing 40500 chips during load. HIGH WebGPU fresh-context loadLevel through screenshotReady measured 6062/2982/2978/2977 ms before and 2855/2875/2882/2874 after. Median 2980 → 2874.5 ms, below QA's 3200 ms reference. The first run was an outlier. These timings include the shared glass reduction and use the local build, without a concurrent PROD rerun.
 
 Reviewed stepped bot video and audio excerpts on both tiers through the precinct, pursuit and checkpoint. HIGH reached progression at 13207, LOW sampled through 16011, zero reported errors. Full runs recorded above. ESLint, typecheck, 122 tests including architecture and QA build passed. Final strict-full comparison against the committed branch base matched all 60/60 cases across L1–L10, including scenarios capped at 14400 ticks. No baseline edits.
+
+## PO camera review · 15 Dec
+
+Merged main through ece078fb. Removed the display-only follow composition seam and eight district overrides, including the 26° polar angle at the farm shelter. Restored the original L1 exchange and L5 shutter framing. L6 uses first person only in first/fails. L9 defaults to cab and switches directly to overhead, with the same steering projection.
+
+Reviewed [all ten follow views](po-camera.jpg) at tick 1, seed 1, HIGH WebGPU, 960 × 540, briefing UI hidden. Each pair shows 791fca4b then the merged build with the camera fix. L9 uses the overhead toggle in the comparison. The road edges and player anchors align at both zooms. No render errors reported. QA build and 114 architecture, driver and follow tests passed. Typecheck passed before the final L5/L6 edits. ESLint reported four pre-existing function length warnings in the L7 helper.
+
+## PO ordinary infected · 15 Dec
+
+Reviewed [L10 staged close-ups](po-infected.jpg), HIGH above LOW, old left and rebuilt right. The worker, jogger and suburban resident use narrower jawlines, recessed asymmetric lids, smaller teeth, fitted hair, a torn cheek and overlapping wrist and palm sections. The red eyes had been clipped by a circular UV mask meant for textured discs. Sculpted eyes now use their own silhouette. The fitted skin palette shifts from mint toward grey olive.
+
+Rebuilt 23 Blender figures at three LODs, including the six ending costumes. Replaced the 51 affected crowd bakes. All 69 delivered meshes passed asset validation after adding knuckles and nails on the crawler's dragging hands. Counts are in FIGURES.md. Accessory invariants passed on the first rebuild. The camera inspection samples three ordinary looks up close, not every distant LOD. L10 WebGPU reported zero errors on both tiers.
+
+## PO Alpha · 15 Dec
+
+Reviewed [the two Alpha families](po-alpha.jpg) at the L10 roadside. Mega HIGH and LOW above a regular suited Alpha HIGH. The Mega's old ivory mask covered the face. The new split mandible leaves the brow and eyes exposed. Swept back plates, tapered sleeves, a fractured shoulder, warm hands and hooked nails replace the paired rounded masses. The other five Alphas use the revised face and limb sections under their own costumes. Kept the original joints, animation clips and simulation footprints. Repacked and validated 8 × 3 meshes, rebuilt 24 bakes, updated FIGURES.md. No render errors in the staged WebGPU captures.
+
+## L10 roadside investigation · 15 Dec
+
+Seed 1 complete bot at tick 1906 was at (673.65, 7.77). Returning to (596.88, −2.96) showed three intact black bags by the drain and no nearby infected. I could not reproduce the original player's three downs from that bot route. The cropped object is consistent with a partially visible reduced infected body, but the original entity ID and cause remain unconfirmed.
+
+Recreated three downs with the debug hooks on the same road. On settlement the nearby worker's face, hands and feet became angular fragments. [Before above, after below](po-roadside.jpg) shows tick 660, HIGH WebGPU 0.74. Nearby regular infected now retain their full surface when available on HIGH. LOW keeps the medium surface. Separate fallback pages prevent a late full mesh from inheriting the streamed proxy. No changes to the number or lifetime of bodies. Typecheck, ESLint and 49 accessory, render and pose checks passed. The PO crop still needs verification against a matching replay.
+
+## Performance baseline · 15 Dec
+
+[Campaign timings](PERF.md) cover 40 tier/backend/level combinations, two zooms and three stops per combination, 11,520 measured frames. All sampled phases were playing. The browser pool stopped during the first LOW WebGL2 finale sample. The retry repeated that entire configuration and finished the remaining six. No reported renderer errors in the retained runs. Worst window averages stayed above 50 fps but frame pacing failed, notably at the elephant.
+
+### GAMEPLAY FOR ORCHESTRATOR
+
+L8 seed 1 complete bot, start at tick 26800 (87.98, 62.42), elephant yard. Tick 26816 takes 112–120 ms on both tiers and both backends. WebGPU HIGH SimWorld.update took 84.8 ms in one call, including 18.3 ms of NPC update. LOW took 81.7 ms including 17.7 ms of NPC update. No simulation edits.
+
+Separate direct-to-stop trace, L8 seed 1 at tick 26800 (104.88, 65.50), spike at 26834. Infected update took 34 ms, 19 NavGrid.path calls took 32 ms. CPU samples show expand under path called from arenaCarriers. The player reached a different spot than in the three-stop replay. Do not equate this call stack with tick 26816 without a matching trace. [CPU, GPU and port assessment](PERF.md) includes all ten profile stops. Typecheck and changed profiler lint clean.
+
+## Ground cover and crown uploads · 15 Dec
+
+Cached static planting bounds at installation. The existing camera, frustum, caster margins, placement order and tier policy still decide visibility. Ground cover uploads only when the visible prefix changes or grows. Crown matrices only upload the live prefix. No count, persistence or geometry cuts.
+
+[Reviewed HIGH WebGPU pairs](perf.jpg) at 0.74, left before and right after. No visible loss in the ten pairs. All 30 HIGH stops had the same start tick and player transform. LOW L7 varied by up to 1.49 m at two stops. HIGH view CPU mean 5.84 → 5.37 ms, submit 2.95 → 2.69 ms. LOW view 5.38 → 5.05 ms, submit 2.56 → 2.36 ms. Separate runs include machine and cache variation. The zoo stall remains at 117.8 ms HIGH.
+
+### GAMEPLAY FOR ORCHESTRATOR
+
+Confirmed the L8 seed 1 three-stop elephant replay. Approach at tick 26800 (87.98, 62.42), tick 26816 checkpoint restore, HIGH WebGPU 118 ms. SimWorld.update 81.2 ms, NavGrid.setBlocker 2,058 calls totalling 48.0 ms. Chrome samples point to PropSystem.restore calling clearNavigation and dispatching blocker changes into updateBlockerCells. Investigate unchanged footprint re-announcement on restore with strict retry parity. The separate tick 26834 carrier path burst has a different call stack.
+
+## Campaign remeasurement · 15 Dec
+
+[Before and after](PERF.md) cover 40 configurations each. Worst window 53.65 fps after. The 60 fps target remains open, as does the restore spike above 33 ms. The two LOW WebGPU L7 position differences are recorded in the report. Typecheck and changed-file ESLint pass.
+
+Strict full comparison against the merged base matched 60/60 cases, both tiers, all ten levels, empty, complete and retry. This includes the existing tick-budget outcomes for L4, L8 and L10 complete and retry, and L5, L6 and L9 retry. It verifies parity only. Architecture, follow, driver, rendering and accessory run passed 162 tests. Added a regression test for replacing a visible plant with a different one at unchanged count, moving to an empty frustum and returning. Ground cover rerun passed 3/3, typecheck and test lint clean. Raw sheets' source frames removed. Measurement JSON and scripts archived outside git under minorincident-evidence/astra-l1c/94ac9dbd.
+
+The rendering and measurement round is complete with the frame-time exceptions above handed to gameplay. Exact identification of the original L10 crop still needs a matching player save or replay.
+
+PERF DONE
+
+## PO roadside correction · 15 Dec
+
+QA identified entity 8, a live crawler. My staged corpse experiment addressed a separate loss of detail. Repeated QA's seed 1 teleport to (593.5, −4.5) on the merged build. At tick 141 entity 8 was at (591.24, −6.98), in the crawl clip, about 3.36 m away. All four before samples selected LOD2. Crawlers had been excluded from human thresholds and measured by their short vertical extent. They now use their body span and qualify for the existing foreground budget inside the close-body radius. The draw budget remains unchanged.
+
+[Inspected entity 8](po-crawler.jpg) before on the left and after on the right, HIGH then LOW, zoom 0.74 then 1.5 each. All four after samples selected LOD0. The crawler has a head, hair, two arms and shoulders beside the cone. WebGPU reported zero errors.
+
+## PO guard helmets · 15 Dec
+
+Verified IDs 88–95 in the L7 standalone group use npc.national-guard. Refit their olive shell, rim, temple pads, mounting block and camouflage to the skull. The widest rim went from 0.558 to 0.458 m, with a rounder taper. Rebuilt the Blender model at 10,544 / 1,220 / 462 triangles, repacked three validated skins and all six living and turned bakes. [Inspected the two soldiers beside the truck](po-guards.jpg), tick 1 at zoom 1.5, HIGH above LOW, before left. The helmet no longer extends out to the shoulders. The separate blue caps belong to the shelter civilians.
+
+## Transition attachment lifetime · 15 Dec
+
+Three's compileAsync can allocate the scene pass at its initial 1×1 size. The first draw then resizes and disposes both attachments. Start at the drawing-buffer size that PassNode.updateBefore uses, including pixel ratio. The lifetime test checks the size at compile, repeats first-draw sizing, and checks that unloading still waits for both pending compiles.
+
+[Inspected L3 entry after L2](po-transition.jpg) on HIGH WebGPU, seed 1 at tick 1. Three repeated debug level changes per build, with a second of live bot play between loads. Traced colour/depth attachments and texture bindings through queue submission. No destroyed-texture submits or pipeline errors on either build. All six L3 captures have identical hashes. This removes a known reallocation, but the original intermittent validation failure did not reproduce, so its root cause remains unconfirmed.
+
+## Station 3 cab colour · 15 Dec
+
+[Inspected the parked engine](po-alarm.jpg) with the alarm on at tick 1495, HIGH WebGPU zoom 1.5. Redirecting the beacon onto the apron and lowering the bay lamps helped with overexposure but left a pink cab. The outdoor sky reflection was washing out the paint under cover. The static dressing trait now excludes the red body swatch from that reflection. The right-hand crop shows a red cab with reflective glazing and trim, the red dome above it and warm light on the apron. The moving engine keeps its original material. All four sampled frames reported zero render errors.
+
+## Crawler regression coverage · 15 Dec
+
+Kept the foreground rule in lodPolicy to respect the CrowdView size limit. The regression checks promotion from LOD2 at 3.36 m, unmodified projection at distance and no loss of detail for a large close silhouette. The first combined architecture and renderer run passed 169 tests.
+
+## PO verification · 15 Dec
+
+Merged gameplay through a3c1f397, preserving the cab jolt while the overhead camera stays steady. Also merged b159fe03, main's fixture-only follow-up for the elephant. Strict full comparison matched 60/60 against that baseline. This verifies replay parity including the existing tick-budget outcomes. No local simulation, layout, music or baseline edits. Typecheck passed. Changed-file ESLint finished with zero errors and the four existing function-length warnings in tests/helpers/l7Uat.ts. The final focused run passed 10 tests including the new crawler regression.
+
+[Camera](po-camera.jpg) · [Infected](po-infected.jpg) · [Alpha](po-alpha.jpg) · [Crawler](po-crawler.jpg) · [Helmets](po-guards.jpg) · [Engine](po-alarm.jpg) · [Transition](po-transition.jpg)
+
+The intermittent WebGPU error remains unconfirmed. The [campaign timings](PERF.md) predate the latest gameplay merges and these follow-up QA changes. They measure the foliage change and do not certify the current head against all targets.
+
+PO FIXES DONE

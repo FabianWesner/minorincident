@@ -32,6 +32,20 @@ type Instanced = (material: MeshBasicNodeMaterial | ReturnType<Materials['get']>
 const pulseTicks = 15;
 const beaconHeightM = 3.3;
 
+/** The red domes face the apron. Keep the warm reflected cone off the parked cab. */
+function beaconSpill(x: number, z: number) {
+  return footprint({
+    type: 'spot',
+    color: 'light_fire',
+    range: 5,
+    angle: 54,
+    intensity: 10,
+    position: [x, beaconHeightM, z],
+    direction: [Math.cos(l2Station.yaw), -1, -Math.sin(l2Station.yaw)],
+    flicker: 'none',
+  });
+}
+
 function spill(x: number, y: number, z: number, blue = false) {
   return footprint({
     type: 'point',
@@ -149,7 +163,7 @@ export class L2Props extends Group {
       lens.position.x = 0.2;
       root.add(housing, bracket, dome, lens, fan);
       this.add(root);
-      this.beacons.push({ root, dome, fan, light: spill(bx, beaconHeightM, bz) });
+      this.beacons.push({ root, dome, fan, light: beaconSpill(bx, bz) });
     }
   }
   // Light bars on every lit police car / ambulance of the dressing and the checkpoint: red and blue halves.

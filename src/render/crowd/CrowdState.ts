@@ -120,7 +120,10 @@ export class CrowdState extends Group {
    * Printed coats need their own high-detail mesh and matching UV atlas. */
   nearCorpseTier(key: string, asset: string, ordinaryHuman: boolean): CrowdLod | undefined {
     if (this.pairedAnimalModels.has(key)) return 'lod0';
-    if (ordinaryHuman || regularInfectedModels.some(id => id === asset)) return 'lod1';
+    // The street cast loses fingers and entire facial features on the reduced
+    // mesh. Freeze the same surface the player saw during the close fall.
+    if (regularInfectedModels.some(id => id === asset)) return this.low ? 'lod1' : 'lod0';
+    if (ordinaryHuman) return 'lod1';
     return undefined;
   }
   get staged(): boolean {
