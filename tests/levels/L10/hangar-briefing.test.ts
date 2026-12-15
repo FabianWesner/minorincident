@@ -6,6 +6,10 @@ import { cureHangar, cureHangarConversation } from '../../../src/levels/L10/data
 import type { Mission } from '../../../src/sim/missions/Mission';
 
 const total = cureHangarConversation.reduce((n, [, ticks]) => n + ticks, 0);
+const clock = (ticks: number): string => {
+  const seconds = Math.ceil(ticks / 60);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
 
 function mission(at: { x: number; z: number }, research: string, counters: Record<string, number> = {}, done = false): Mission {
   return {
@@ -23,7 +27,8 @@ test('hangar briefing: remaining time follows the authored conversation', () => 
 
 test('hangar briefing: the objective line says she is being briefed, with a countdown, only inside the hangar while it runs', () => {
   const terminal = cureHangar.terminal;
-  expect(hangarBriefingText(mission(terminal, 'active'))).toBe(`Hear Dr. Voss out · 0:${Math.ceil(total / 60)}`);
+  expect(hangarBriefingText(mission(terminal, 'active'))).toBe(`Hear Dr. Voss out · ${clock(total)}`);
+  expect(clock(total)).toBe('0:37');
   expect(hangarBriefingText(mission(terminal, 'active', { 'hangar-line': 9, 'hangar-line-ticks': 120 }))).toBe('Hear Dr. Voss out · 0:01');
   // Outside the hangar the step still says "Enter the hangar"; after the conversation or on another step there is no briefing.
   expect(hangarBriefingText(mission(cureHangar.outside, 'active'))).toBeNull();

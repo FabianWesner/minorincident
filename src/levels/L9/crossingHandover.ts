@@ -32,6 +32,8 @@ declare module '../../sim/progression/Campaign' {
 
 /** The evacuees who got out alive: the passengers L10 shelters and the result card's 'Survivors out' (P3-8). The corgi is not
  *  counted (it is the companion, not an evacuee). */
+/*  An id the lookup cannot resolve (no live entity and no saved transport occupant) is skipped on purpose: only a person who
+ *  exists and is alive can be sheltered or counted, and the evacuated list is never pruned when someone is removed. */
 export function livingPassengers(ids: readonly number[], lookup: (id: number) => EntitySnapshot | undefined): EntitySnapshot[] {
   return ids.map(lookup).filter((e): e is EntitySnapshot => !!e && e.health.current > 0 && !e.companion);
 }

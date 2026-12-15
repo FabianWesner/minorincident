@@ -403,4 +403,21 @@ test('playtest stuck detection: a HUD retarget under the same line (find walked 
   idle.update(farm(0, 1364, 10));
   idle.update(farm(1, 1366, 440));
   expect(idle.update(farm(30, 1366, 440)).seconds).toBeGreaterThan(25);
+  // A HUD flip-flopping between the near find and the far destination is not progress: every jump, up or down, earns nothing.
+  const flip = new PlaytestProgress();
+  flip.update(farm(0, 1366, 60));
+  for (let t = 1; t <= 30; t++) flip.update(farm(t, 1366, t % 2 ? 440 : 60));
+  expect(flip.update(farm(31, 1366, 440)).seconds).toBeGreaterThan(25);
+});
+
+test('playtest stuck detection: a ticking " · m:ss" countdown is progress, a frozen one stalls; it is not part of the line', () => {
+  const at = (t: number, count: string): ProgressSample =>
+    sample(t, { context: 'L10|research', text: `Hear Dr. Voss out · ${count}`, distance: null, player: { x: 2699, z: 66 }, marker: { x: 2699, z: 66 } });
+  const briefing = new PlaytestProgress();
+  briefing.update(at(0, '0:37'));
+  for (let t = 1; t <= 36; t++) expect(briefing.update(at(t, `0:${String(37 - t).padStart(2, '0')}`)).seconds).toBe(0);
+  const frozen = new PlaytestProgress();
+  frozen.update(at(0, '1:05'));
+  frozen.update(at(1, '1:04'));
+  expect(frozen.update(at(30, '1:04')).seconds).toBe(29);
 });

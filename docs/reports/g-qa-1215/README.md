@@ -26,8 +26,9 @@ the courier is inside the hangar, the objective line reads **`Hear Dr. Voss out 
 conversation time (the line progress follows `hangar-line` / `hangar-line-ticks`). The L10 HUD widget (bossWidget
 `prepare`) drops the "· 0 m" distance meanwhile. The ring stays (the courier is standing in it; the playtest driver keeps
 its marker). Outside the hangar the line is still "Enter the hangar · n m" (the conversation pauses outside, as before).
-The countdown format ` · m:ss` is what the playtest driver already strips from its progress key, and the changing text
-counts as visible progress, so the driver no longer flags the wait.
+The driver strips the ` · m:ss` countdown from the line both in its progress key (session.ts) and, since the review fix,
+in the stall tracker (progress.ts); a countdown that ticks down counts as visible progress (`countdown`), a frozen one
+still stalls, so the driver no longer flags the briefing wait.
 
 Test: tests/levels/L10/hangar-briefing.test.ts (remaining-time arithmetic; text only inside the hangar while it runs;
 `0:37` at start, `0:01` in the last line; null outside / after / on another step).
@@ -38,7 +39,7 @@ Evidence: /tmp/predeploy-qa/test-results/playtest/pd-L10/ (issues-campaign*.json
 
 | Stall | Where | Verdict | Fix |
 |---|---|---|---|
-| `stuck-navigating` tick 14701, "Find a way through the farms · 383 m" | x 1479, z −34, open farmland | **Driver limitation (false positive).** The log shows her walking straight east at 4.5 m/s the whole time (x 1362 → 1536 in 39 s). The HUD distance had been measured to a weapon find (~60 m); once she passed it by 15 m the L10 guidance moved the ring on to `cure-military` 440 m away **under the same objective line**. The driver's progress tracker kept the old best distance (≈ 50 m), so 440 → 383 m never counted as "nearer". Capture campaign-L10-14701-stuck-navigating.jpg: courier and corgi walking on open dirt, HUD arrow pointing on. A player sees the ring move on: not confusing. | tools/playtest/progress.ts: when the HUD distance grows by more than the courier's own movement + 15 m between two samples, "nearer" is measured from the new target (the jump itself earns nothing). Test in tests/tools/qa-drivers.test.ts (fails without the fix; a courier who stands after the retarget still stalls). |
+| `stuck-navigating` tick 14701, "Find a way through the farms · 383 m" | x 1479, z −34, open farmland | **Driver limitation (false positive).** The log shows her walking straight east at 4.5 m/s the whole time (x 1362 → 1536 in 39 s). The HUD distance had been measured to a weapon find (~60 m); once she passed it by 15 m the L10 guidance moved the ring on to `cure-military` 440 m away **under the same objective line**. The driver's progress tracker kept the old best distance (≈ 50 m), so 440 → 383 m never counted as "nearer". Capture campaign-L10-14701-stuck-navigating.jpg: courier and corgi walking on open dirt, HUD arrow pointing on. A player sees the ring move on: not confusing. | tools/playtest/progress.ts: when the HUD distance changes (up or down) by more than the courier's own movement + 15 m between two samples, "nearer" is measured from the current target; a jump in either direction earns nothing, so a HUD flip-flopping between two targets still stalls (review P2). Tests in tests/tools/qa-drivers.test.ts: walk-past retarget (fails without the fix), idle after retarget stalls, 60 ↔ 440 m flip-flop stalls (fails with an up-only rebaseline). |
 | `stuck-navigating` tick 29912, "Get through the restricted zone · 410 m" | x 2057, z 22 | **Same driver false positive** (restricted-zone weapon finds → `r4-r5-seam`); log shows steady eastward walking 1876 → 2113. | same |
 | `stuck-at-ring` tick 42570, "Enter the hangar · 0 m" | x 2699, z 66 (terminal ring) | **Game: unclear wait** (P3-12). The conversation ran (41087 → 43281 = 36.6 s, exactly the authored 37 s); the HUD did not say so. | item 2 |
 
@@ -56,7 +57,8 @@ None of the three stalls cost the driver real time (the stall ladder only reache
   detour and weapon finds the ring leads to, one death in run 1), 3.7 m/s through the restricted zone, and reached
   `dispersal-complex` at sim ≈ 791 s of 815 s with 761 m + charge + Mega + epilogue left (≈ 250–350 s more).
 
-Recommendation for the orchestrator: give L10 a 3 × 420 s (or `levelMinutes` ≈ 21) playtest budget; with the driver fix
+Orchestrator decision (2026-12-15, queue.md): L10 gets a 3 × 420 s budget (`--level-minutes 21 --session-seconds 420`),
+recorded in tools/playtest/README.md and in the pre-deploy batch script; with the driver fix
 the run should no longer raise farm/restricted-zone stall issues. A real player is not confused by any of the three
 stalls after item 2.
 
@@ -88,5 +90,5 @@ tests/shared/architecture/runtime-field-owners.test.ts + sim-seams.test.ts — 2
   to "Bring the cure to the dispersal complex". Then low quality once.
 - **L9, high:** finish the crossing (or checkpoint `bridge`) with 4/4 at the trucks → the result card shows
   "Survivors out 4" (one bitten → 3).
-- **L10 playtest re-run:** `pd-L10` from a fresh L10 start with a 3 × 420 s budget: expect no `stuck-navigating` on the farm
+- **L10 playtest re-run:** `pd-L10` from a fresh L10 start, `--level-minutes 21 --session-seconds 420`: expect no `stuck-navigating` on the farm
   (x ≈ 1 400–1 540) or restricted-zone (x ≈ 2 030–2 110) stretches and no `stuck-at-ring` in the hangar.
