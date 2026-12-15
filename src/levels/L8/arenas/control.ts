@@ -10,7 +10,7 @@ import type { EntitySnapshot } from '../../../sim/world/types';
 import { dist } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import type { L8BossArenas, BossTick } from '../L8BossArenas';
-import { gorillaCover, predict, beginCycle, hunt, traverse, traverseStep, unwedge, scavenge } from './tactics';
+import { gorillaCover, predict, beginCycle, traverse, traverseStep, unwedge, scavenge } from './tactics';
 import { start, advanceMove, recover, orbit, walk } from './moves';
 import { recentlyHit } from './awareness';
 
@@ -373,6 +373,12 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
     // Cover is useful while stalking, but a leap cannot pass through a jersey
     // barrier. Navigate around it before committing the visible windup.
     if (w.solids.sweep(e, { x: dx / gap, z: dz / gap }, run, e.combat!.radius, false, false) + 0.05 < run) {
+      // g-l8-lions (bot seed 3: the lioness stood 5.2 m from her behind a habitat rock for 35 s, its walk round making no
+      // progress): a lion held up there for 0.5 s hops clear to a spot with a free line to her (the gorilla's unwedge).
+      if (stalkStalled(w.tick, e) && unwedge(arenas, e, p.transform)) {
+        delete editBossDetails(e).approachProgress;
+        return true;
+      }
       walk(arenas, e, p.transform, sprint);
       return true;
     }
@@ -515,19 +521,15 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
     beginCycle(arenas, e, arena);
   } else if (
     arena.id === 'lion' &&
-    (!lead || lastLion(w, arena)) &&
-    !boss.hunt &&
     w.tick >= boss.readyAt &&
     w.tick >= (arena.graceAt ?? 0) &&
     !mateLeaping(w, arena, e)
   ) {
-    // g-l8-lions (PO: 'Lions aren ot really attackoing me'; screenshot: the lioness down, the male a few metres away): the lion
-    // that does not lead the cycle, and a lion whose mate is dead, also hunt on their own clock in both phases (the mate used
-    // to wait for the roar cycle, every 14 s; the last lion only for the 5 s cycle), never while the mate's move is coming.
-    const last = lastLion(w, arena);
-    hunt(arenas, e, !last, last);
-    // The last lion (enraged by its mate's death) comes again 3 s after its last hunt began; the pair keep 6 s each.
-    boss.readyAt = w.tick + (last ? 180 : 360);
+    // g-l8-lions (PO: 'Lions aren ot really attackoing me'; screenshot: the lioness down, the male a few metres away): between
+    // the cycle's leaps a ready lion closes in at a run and swipes when it reaches her (the telegraphed 0.4 s swipe in
+    // controlRecovery) instead of circling until the next cycle. Leaps stay on the cycle: one landed pounce and its pin are
+    // most of her health, so the extra pressure comes from swipes.
+    walk(arenas, e, p.transform, 6.72);
   } else if (arena.id === 'elephant' && dist(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0)) {
     // PO 11-30: up close he alternates the trunk swipe with the reared stomp (leave the ring).
     if (arena.cycle % 2) start(arenas, e, 'elephant.swipe', 42, 0, 5.5);
@@ -571,11 +573,6 @@ function stalkStalled(tick: number, e: EntitySnapshot): boolean {
     return false;
   }
   return tick - progress.at >= 30;
-}
-
-/** The only lion of the pair still alive. */
-function lastLion(w: BossTick['w'], arena: BossTick['arena']): boolean {
-  return arena.ids.filter(id => (w.entities.get(id)?.health.current ?? 0) > 0).length === 1;
 }
 
 /** A lion's mate has a move in its tell or strike (not its recovery): the other lion's leap waits, so two never land together. */
