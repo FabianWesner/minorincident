@@ -205,6 +205,9 @@ export async function enterSession(
           asset,
           path,
           material: draw.material.name,
+          // Renderer.drawBuilds counts builds started inside render(): a rise against the previous entry marks a graph
+          // built in a drawn frame rather than in a hidden compile.
+          drawBuilds: g.view.renderer.drawBuilds,
           corpseCache,
         });
       };

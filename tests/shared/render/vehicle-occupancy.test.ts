@@ -71,3 +71,35 @@ test('the same seat and passenger rejoin the new coach LOD after disembarking', 
   expect(poses).toBe(2);
   expect(copy.visible).toBe(true);
 });
+
+test('the loading warm-up seats passengers who board later, and the restore takes them off again', () => {
+  const follower = { hidden: false, health: { current: 100 } };
+  const seat = new Group();
+  const copy = Object.assign(new Group(), {
+    actorId: 9,
+    pose: (slot: Group) => copy.position.copy(slot.position),
+  });
+  copy.visible = false;
+  const model = new Group();
+  model.userData.assetId = 'veh.evac-bus';
+  const assets: EntityAssets = Object.assign(Object.create(EntityAssets.prototype), {
+    world: {
+      level: { presentation: { vehicle: { coachRoster: () => [9] } } },
+      entities: new Map([[9, follower]]),
+    },
+    records: new Map([[2, { model }]]),
+    passengers: { get: () => copy, values: () => [copy], seat: () => seat },
+  });
+  const restore = assets.prewarmPassengers();
+  expect(restore).toBeDefined();
+  expect(copy.parent).toBe(model);
+  expect(copy.visible).toBe(true);
+  // A frame during the warm-up must not take the copy off before the loading pass compiled it.
+  assets.labControls().updatePassengers();
+  expect(copy.parent).toBe(model);
+  restore!();
+  expect(copy.parent).toBeNull();
+  expect(copy.visible).toBe(false);
+  restore!();
+  expect(assets.prewarmPassengers()).toBeDefined();
+});
