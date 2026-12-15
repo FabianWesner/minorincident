@@ -76,3 +76,36 @@ export function segmentIntersectsWall(
   }
   return enter < leave;
 }
+
+/** Body at (x, z) inside a wall's margin: oriented footprints use their rotated box, capsules round its corners. */
+export function wallIntersects(w: Wall, x: number, z: number, radius: number, rounded = true): boolean {
+  const f = w.navFootprint,
+    c = dCos(f?.yaw ?? 0),
+    s = dSin(f?.yaw ?? 0),
+    px = x - (f?.x ?? w.x),
+    pz = z - (f?.z ?? w.z);
+  const dx = Math.abs(px * c - pz * s),
+    dz = Math.abs(px * s + pz * c),
+    hx = f?.halfX ?? w.halfX,
+    hz = f?.halfZ ?? w.halfZ;
+  if (dx >= hx + radius || dz >= hz + radius) return false;
+  if (!rounded && !f) return true;
+  // Match the circular capsule footprint at box corners, rather than a square
+  // dilation that can declare a valid Rapier position trapped inside a wall.
+  const outsideX = Math.max(0, dx - hx),
+    outsideZ = Math.max(0, dz - hz);
+  return radius === 0 || outsideX * outsideX + outsideZ * outsideZ < radius * radius;
+}
+
+/** One wall against a body at (x, z) (`NavGrid.clear`): oriented footprints and capsules use the exact test, else the margin box. */
+export function wallHits(w: Wall, x: number, z: number, radius: number, rounded: boolean): boolean {
+  return rounded || w.navFootprint
+    ? wallIntersects(w, x, z, radius, rounded)
+    : Math.abs(x - w.x) < w.halfX + radius && Math.abs(z - w.z) < w.halfZ + radius;
+}
+
+/** Whether any of a bucket's walls hits a body at (x, z). */
+export function routeHits(walls: readonly Wall[] | undefined, x: number, z: number, radius: number, rounded: boolean): boolean {
+  if (walls) for (const w of walls) if (wallHits(w, x, z, radius, rounded)) return true;
+  return false;
+}

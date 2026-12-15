@@ -216,10 +216,13 @@ export class ChunkResidency {
     ai.nav.movementCost = movementCost;
     // Destructible parts must remain dynamic: baking them into static walls
     // leaves invisible solids when a part is broken after a chunk transition.
+    // One exact blocker batch for the re-announce (src/sim/nav/BlockerBatch.ts): identical edits, cheaper cell re-bakes.
+    ai.nav.batchBlockers(true);
     for (const { id, wall } of w.systems.destruction?.activeBlockers() ?? []) ai.nav.setBlocker(id, wall, true);
     for (const [id, wall] of w.systems.props?.navWalls ?? []) if (this.resident(wall.x, wall.z)) ai.nav.setBlocker(id, wall, true);
     for (const wall of w.systems.interactables?.walls ?? [])
       if (wall.entityId !== undefined && this.resident(wall.x, wall.z)) ai.nav.setBlocker(wall.entityId, wall, true);
+    ai.nav.batchBlockers(false);
     ai.navigation = new DistrictNavigation({ name: 'streamed', ground, player: w.entities.get(1)!.transform }, ai.nav);
     const cover = w.systems.combat?.query.walls as Wall[] | undefined;
     if (cover) {
