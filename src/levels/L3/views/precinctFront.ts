@@ -10,7 +10,7 @@ const projection = 0.39;
 const sides = [-1, 1];
 const { navy, brass, canvasTan, picketWhite, schoolBusYellow, denim, uiDark, khakiLight } = palette;
 
-export const precinctPools = sides.map(side =>
+const lanternPools = sides.map(side =>
   footprint({
     position: [badgeBay.x + side * lampOffset, lampHeight, badgeBay.z + projection],
     type: 'point',
@@ -21,6 +21,27 @@ export const precinctPools = sides.map(side =>
     flicker: 'none',
   }),
 );
+
+// Cool canopy at dispatch, street lantern on the boulevard and shop windows.
+const streetLamps = [
+  [-134, -2.7, 'light_neon_blue', 16],
+  [-97, 3.2, 'light_sodium', 8],
+  [-15, -21.4, 'light_fluorescent', 5],
+] as const;
+export const precinctPools = [
+  ...lanternPools,
+  ...streetLamps.map(([x, z, color, intensity]) =>
+    footprint({
+      position: [x, lampHeight, z],
+      type: 'point',
+      color,
+      intensity,
+      range: 6.5,
+      direction: [0, -1, 0],
+      flicker: 'none',
+    }),
+  ),
+];
 
 function lantern(s: Sculpt, x: number) {
   const foot = lampHeight - 0.23;

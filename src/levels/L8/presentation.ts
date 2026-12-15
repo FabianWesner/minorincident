@@ -51,6 +51,7 @@ export const levelEightPresentation: LevelPresentation = {
       },
     },
     crowd: {
+      civilianAlarm: ({ states }) => !!states.breached && !states.aboard,
       castOnly: true,
       // A full escort enters the plaza together during the briefing.
       fullRateCastLimit: 16,

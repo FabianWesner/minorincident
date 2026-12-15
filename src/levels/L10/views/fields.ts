@@ -7,9 +7,10 @@ const lengthCm = 3600,
   laneCm = 600,
   vergeCm = 930;
 const beds = {
-  barley: [p.khakiSeam, p.khakiLight, p.trouserSeam, p.brass],
-  orchard: [p.oliveSeam, p.apronSage, p.tealDark, p.foliageLight],
+  barley: ['#957338', '#f7b755', '#503245', '#ffe39b'],
+  orchard: ['#54783a', '#b7c449', '#263548', '#ffc753'],
   salvage: [p.pantsCargo, p.khaki, p.uiDark, p.hairSilver],
+  cordon: ['#5a693a', '#a39850', '#332c3d', '#ebaf42'],
   lawn: [p.apronOlive, p.oliveLight, p.tealDark, p.gloveKhaki],
   cinders: [p.navySeam, p.trouserViolet, p.uiDark, p.silver],
 };
@@ -121,9 +122,12 @@ export function field(c: Brush, kind: Plot) {
         c.restore();
       }
   }
+  if (kind === 'cordon' || kind === 'salvage') serviceWalk(c, rng);
+  else if (kind !== 'cinders') headlands(c, kind, soil, tip);
   // Broken stubble follows the drill, without washing the entire plot in stripes.
   if (kind === 'barley') {
-    const rowPitchCm = 90, stalkPitchCm = 18;
+    const rowPitchCm = 90,
+      stalkPitchCm = 18;
     for (let row = 0; row < lengthCm; row += rowPitchCm)
       for (let x = 0; x < lengthCm; x += stalkPitchCm) {
         const y = row + 37 + 16 * Math.sin((x * Math.PI * 4) / lengthCm) + 17 * rng.next();
@@ -195,4 +199,78 @@ export function serviceApron(c: Brush) {
     c.fillRect(x, 1180, 219, 11);
   }
   chips(c, rng, depthCm, 20500);
+}
+
+// Paired tractor impressions between the banks. The centre line and tangent
+// meet at both tile boundaries, even where an orchard blends into stubble.
+function headlands(c: Brush, kind: Plot, soil: string, tip: string) {
+  const rng = new Rng(119, kind);
+  const pitch = lengthCm / 3;
+  const wild = kind === 'orchard' || kind === 'lawn';
+  const step = 6;
+  const petals = [soil, wild ? '#3f6827' : '#ba652c', tip, '#ffecac', wild ? '#ff6975' : '#e89228'];
+  for (let row = 0; row < 3; row++) {
+    const bank = (row + 0.5) * pitch;
+    const phase = row * 1.7;
+    for (let x = 0; x < lengthCm; x += step) {
+      const angle = (x * Math.PI * 2) / lengthCm;
+      const y = bank + 136 * Math.sin(angle + phase) + 58 * Math.sin(angle * 2 + phase);
+      for (const side of [-1, 1]) {
+        const edge = y + side * (183 + 20 * Math.cos(3 * angle + side) + 32 * rng.next());
+        c.globalAlpha = 0.65 + 0.32 * Math.sin(angle * (2 + row) + phase);
+        c.fillStyle = wild ? '#b29358a0' : '#9a5945b0';
+        c.fillRect(x, y, step, edge - y);
+        const rut = y + side * 87;
+        c.fillStyle = '#452e42a4';
+        c.fillRect(x, rut - 26, step, 52);
+        c.fillStyle = '#ffd38a94';
+        c.fillRect(x, rut - 28, step, 7);
+        c.fillStyle = soil + 'ba';
+        c.fillRect(x, rut - 18, step, x % 30 < 12 ? 34 : 5);
+        c.fillStyle = soil + 'b0';
+        c.fillRect(x, edge, step, side * (36 + rng.next() * 62));
+        c.globalAlpha = 1;
+        if (x < 40 || x > lengthCm - 40) continue;
+        c.fillStyle = tip + 'ba';
+        c.fillRect(x, edge, step, side * (6 + 24 * rng.next()));
+        const patch = Math.sin(angle * (4 + row) + phase * side) + Math.cos(angle * 11 + side);
+        if (patch < rng.next() - 0.95) continue;
+        const z = edge + side * (45 + 105 * rng.next());
+        const layers = 2 + Math.floor(4 * rng.next());
+        for (let leaf = 0; leaf < layers; leaf++) {
+          c.fillStyle = petals[leaf];
+          c.beginPath();
+          c.ellipse(x, z - leaf * 6, 32 - leaf * 6, 14 - leaf * 2, leaf * 2.4 + rng.next(), 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+    }
+  }
+}
+
+// Precast paths through the cordon, with chipped yellow margins and drains.
+function serviceWalk(c: Brush, rng: Rng) {
+  const panel = lengthCm / 18;
+  for (let bank = panel * 3; bank < lengthCm; bank += panel * 6) {
+    for (let x = 0; x < lengthCm; x += panel) {
+      c.fillStyle = '#332938ab';
+      c.fillRect(x, bank - 160, panel, 340);
+      c.fillStyle = rng.next() < 0.5 ? '#95847a' : '#827a76';
+      c.fillRect(x + 2, bank - 154, panel - 5, 305);
+      c.fillStyle = '#f8c88599';
+      c.fillRect(x + 2, bank - 154, panel - 5, 6);
+      c.fillStyle = '#ffba34';
+      c.fillRect(x + 4, bank + 117, panel - 12, 16);
+      if (x % (panel * 3) === 0) {
+        c.fillStyle = '#32313d';
+        c.fillRect(x + 35, bank - 117, 126, 56);
+        c.fillStyle = '#97959a';
+        for (let i = 40; i < 160; i += 13) c.fillRect(x + i, bank - 115, 5, 50);
+      }
+      for (let i = 0; i < 110; i++) {
+        c.fillStyle = i % 4 ? '#32253650' : '#ffce845a';
+        c.fillRect(x + 175 * rng.next(), bank + 320 * rng.next() - 160, 4 + rng.next() * 20, 4 + rng.next() * 7);
+      }
+    }
+  }
 }

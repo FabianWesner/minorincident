@@ -2,7 +2,7 @@
 import { crowdTexture } from '../characters/crowdTexture';
 import { dogCoats } from '../../data/dogAppearance';
 import { type CrowdViewConfig } from '../../presentation/levelPresentation';
-import { isCrowdVariant } from '../crowdModels';
+import { isCrowdVariant, outfitRigs } from '../crowdModels';
 import { cloneCrowdGeometry } from '../characters/cloneCrowdGeometry';
 import { CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
@@ -99,6 +99,7 @@ export function crowdDefinitions(models: Set<string>, animals: string[]) {
   const dogDefinitions = dogCoats.slice(1).map(coat => ({ ...dogDef, id: `${dogAsset}.${coat}`, decay: coat }));
   return [
     ...dogDefinitions,
+    ...Object.entries(outfitRigs).map(([id, asset]) => ({ ...infectedDefinitions[0], id, asset })),
     ...healthyDefinitions,
     ...[...models].map(model => ({ ...infectedDefinitions[0], id: model, asset: model })),
     ...infectedDefinitions,

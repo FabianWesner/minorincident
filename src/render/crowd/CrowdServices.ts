@@ -9,7 +9,7 @@ export interface CrowdServices {
   figures: CrowdFigures;
   requestBatch: CrowdView['requestBatch'];
   modelKey: CrowdView['modelKey'];
-  alphaKey: CrowdView['alphaKey'];
+  outfitKey: CrowdView['outfitKey'];
   corpsePosition: CrowdView['corpsePosition'];
   flashStrength: CrowdView['flashStrength'];
   limbPosition: CrowdView['limbPosition'];

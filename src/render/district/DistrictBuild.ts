@@ -691,8 +691,9 @@ function placementReferences(
   references: Map<string, Object3D[]>,
 ): void {
   references.clear();
-  const offsets = viewConfigOf(deps.world).district.modelBaseOffsetsM;
+  const { modelBaseOffsetsM: offsets, dressedPlacements } = viewConfigOf(deps.world).district;
   for (const p of d.decay.placements) {
+    if (dressedPlacements?.includes(p.id)) continue;
     const lit = placementLit(d, p.assetId, p.lightGroup),
       key = `${p.assetId}:${lit}:${p.decay ?? ''}`;
     const reference = new Object3D();

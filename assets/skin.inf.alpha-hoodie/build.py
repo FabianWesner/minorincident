@@ -9,7 +9,7 @@ from responders import finish
 
 def design(f):
     from alphas import build
-    at,coat=build(f,'968878','167277','343447','714b66','af9589',helmet=True,sleeves='1a4b57')
+    at,coat=build(f,'e9aa99','167277','343447','714b66','af9589',helmet=True,sleeves='1a4b57')
     o=f.p['head']
     f.oval('head','15777b',o+Vector((-.093,.232,0)),(.399,.432,.43),sides=16)
     f.oval('head','26a29e',o+Vector((.087,.441,0)),(.317,.212,.367),sides=15,rotation=(0,0,-.47))

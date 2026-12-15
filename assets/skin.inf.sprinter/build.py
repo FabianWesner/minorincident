@@ -1,19 +1,20 @@
-"""Track captain with a gold sweatband and torn running bib."""
+"""Bloodied track shirt and a faded two-tone baseball cap."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
 from outbreak import export, body
 from mathutils import Vector
+from responders import stains
 
 
 def design(f):
-    at, coat = body(f,.94,.177,'353750','343041','ffb51c','3a2738','headband',ragged=False)
-    f.loft('head','fda71e',f.p['head'],[(.157,.258,.242),(.22,.259,.246),(.232,.255,.237)],sides=16)
-    f.oval('head','462733',f.p['head']+Vector((-.006,.286,0)),(.218,.131,.218),sides=14)
-    coat('d63c36',[(.153,.971,.01),(.27,.95,.011)])
-    f.loft('torso','f4ecd0',at(.62,.136),[(-.075,.017,.089),(.072,.016,.088)],rotation=(0,0,.117))
-    for k in (-1,1):
-        f.oval('torso','42546b',at(.62,.149,k*.029),(.011,.043,.014))
+    at, coat = body(f,.94,.177,'f8e9de','343041','db423b','3a2738','headband',ragged=False)
+    o=f.p['head']
+    f.oval('head','95404b',o+Vector((.018,.259,0)),(.211,.146,.213),sides=14)
+    f.oval('head','e7c7b1',o+Vector((.154,.285,0)),(.094,.107,.166),sides=12)
+    f.oval('head','712938',o+Vector((.2,.213,0)),(.16,.021,.18),sides=12)
+    coat('b33431',[(.103,.971,.01),(.17,.95,.011)])
+    stains(f)
 
 
 export(__file__, design)

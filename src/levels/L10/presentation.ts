@@ -117,6 +117,7 @@ export const levelTenPresentation: LevelPresentation = {
       ],
     },
     crowd: {
+      civilianAlarm: ({ states }) => !!states['mega-reveal-seen'] && !states['cure-released'],
       castOnly: true,
       regularInfectedCast: true,
       infectedOnlyCast: true,

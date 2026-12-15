@@ -43,14 +43,14 @@ export function furrows(c: Brush, pan: boolean) {
   const size = 1024,
     rand = new Rng(512, pan ? 'clay' : 'rye');
   c.scale(c.canvas.width / size, c.canvas.height / size);
-  c.fillStyle = pan ? '#966750' : '#738448';
+  c.fillStyle = pan ? '#966750' : '#546334';
   c.fillRect(0, 0, size, size);
   // Overlapping windrows with shadows at each rolled edge.
   for (let i = 0; i < 32; i++) {
     const y = i * 32;
     const g = c.createLinearGradient(0, y, 0, y + 32);
     g.addColorStop(0, '#26213f00');
-    g.addColorStop(0.24, pan ? '#39213617' : '#251f3621');
+    g.addColorStop(0.24, pan ? '#39213654' : '#251f3664');
     g.addColorStop(0.62, pan ? '#ffe39e18' : '#eec36919');
     g.addColorStop(1, '#ffee9500');
     c.fillStyle = g;
@@ -61,11 +61,11 @@ export function furrows(c: Brush, pan: boolean) {
     const rowPitch = size / 8;
     for (let x = 0; x < size; x += rowPitch) {
       const row = c.createLinearGradient(x, 0, x + rowPitch, 0);
-      row.addColorStop(0, '#30203955');
+      row.addColorStop(0, '#231637a2');
       row.addColorStop(0.16, '#6d49325a');
-      row.addColorStop(0.23, '#ffc35385');
+      row.addColorStop(0.23, '#ffc353bc');
       row.addColorStop(0.61, '#d280315c');
-      row.addColorStop(1, '#30203955');
+      row.addColorStop(1, '#231637a2');
       c.fillStyle = row;
       c.fillRect(x, 0, rowPitch, size);
     }
@@ -96,6 +96,29 @@ export function furrows(c: Brush, pan: boolean) {
         c.fillStyle = ['#34243631', '#a55e3542', '#ffdd8a23', '#45393630', '#95b45b22'][i % 5];
         c.fill();
       }
+  }
+  // Twin sets of harvester treads caught in the headlamps.
+  const wear = new Rng(594, 'harvest tracks');
+  const treadPitch = size / 128;
+  for (const centre of [231, 739]) {
+    for (let z = 0; z < size; z += treadPitch) {
+      const curve = 42 * Math.sin((z * 2 * Math.PI) / size);
+      for (const wheel of [-1, 1]) {
+        const x = centre + curve + wheel * 34;
+        c.fillStyle = '#24193449';
+        c.fillRect(x - 8, z, 16, treadPitch);
+        if (wear.next() < 0.22) continue;
+        c.fillStyle = '#20182c73';
+        for (const half of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(x, z);
+          c.lineTo(x + half * (5 + wear.next() * 6), z + 4);
+          c.lineTo(x + half * 7, z + 7);
+          c.lineTo(x, z + 3);
+          c.fill();
+        }
+      }
+    }
   }
   for (let i = 0; i < 24600; i++) {
     const x = rand.next() * size,

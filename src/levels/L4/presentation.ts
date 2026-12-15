@@ -65,6 +65,7 @@ export const levelFourPresentation: LevelPresentation = {
       modelAssets: { 'veh.fuel-truck': 'veh.bowser' },
     },
     crowd: {
+      civilianAlarm: ({ states }) => !!states.turned && !states.barred,
       castOnly: true,
       heroTiers: true,
       futureAlphas: true,

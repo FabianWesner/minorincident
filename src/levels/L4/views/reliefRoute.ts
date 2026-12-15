@@ -104,7 +104,30 @@ export function reliefPools(doorX: number, doorZ: number) {
       flicker: 'none',
     });
   }
-  return [...sides.map(side => bulb(doorX + side * 1.076, doorZ)), ...[-1, 0, 1].map(i => bulb(registration.x + i * bay, lampZ))];
+  // Check-in floodlights along the convoy turn and the north exit.
+  const approach = [
+    [12, -24],
+    [13, -13],
+    [-5, -16],
+    [-16, -16],
+    [-26, -16],
+  ];
+  const floods = approach.map(([x, z], i) =>
+    footprint({
+      position: [x, 4.7, z],
+      type: 'point',
+      color: i % 2 ? 'light_neon_blue' : 'light_window_warm',
+      intensity: 7.6,
+      range: 8.4,
+      direction: [0, -1, 0],
+      flicker: 'none',
+    }),
+  );
+  return [
+    ...floods,
+    ...sides.map(side => bulb(doorX + side * 1.076, doorZ)),
+    ...[-1, 0, 1].map(i => bulb(registration.x + i * bay, lampZ)),
+  ];
 }
 
 export function hardwareFascia() {

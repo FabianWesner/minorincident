@@ -1,0 +1,147 @@
+import { InstancedMesh, Matrix4 } from 'three/webgpu';
+import { palette } from '../../../data/palette';
+import type { EntitySnapshot, Transform } from '../../../sim/world/types';
+import { Sculpt } from '../../../render/props/Sculpt';
+import type { LevelViewHost } from '../../../render/levelView';
+
+export const cot = { width: 1.17, length: 2.19, top: 0.96 };
+// Rendered bench slats sit below the legacy seat socket.
+const slatHeight = 0.496;
+const hipClearance = 0.12;
+const hipForward = 0.195;
+const bodyOrigin = 0.7;
+
+// The side-rest pose settles on its local floor, head along +Z.
+// A vacated cot folds flat so the evacuation route stays open.
+export const restBays = [
+  [1.2, -11],
+  [-5.7, -8.5],
+  [5.8, -8.5],
+  [-1.1, -6],
+  [-8, -3.5],
+] as const;
+
+type World = LevelViewHost['world'];
+type Activity = NonNullable<NonNullable<EntitySnapshot['civilian']>['schedule']>[number];
+
+/** Resolve each schedule mark once. The item index survives a prop rebuild
+ * in placement order and the actual bench transform can still move. */
+export class ShelterMark {
+  private activity?: Activity;
+  private benchIndex = -1;
+  private readonly pose: Transform = { x: 0, y: 0, z: 0, yaw: 0 };
+  bay = -1;
+
+  resolve(e: EntitySnapshot, world: World): Transform | undefined {
+    const c = e.civilian;
+    if (!c || c.state !== 'calm' || !c.story) return;
+    const activity = c.schedule?.[c.scheduleStep ?? 0];
+    if (!activity) return;
+    const items = world.systems.props?.items;
+    const anchor = activity.target ?? e.transform;
+    if (activity !== this.activity) {
+      this.activity = activity;
+      this.bay = restBays.findIndex(([x, z]) => Math.hypot(anchor.x - x, anchor.z - z) < 0.6);
+      this.benchIndex = -1;
+    }
+    const pose = this.pose;
+    if (c.story.clip === 'death-side' && this.bay >= 0) {
+      pose.x = restBays[this.bay][0];
+      pose.z = restBays[this.bay][1];
+      pose.y = cot.top + bodyOrigin;
+      pose.yaw = e.transform.yaw;
+      return pose;
+    }
+    if (c.story.clip === 'npc-sit' && activity.seat && items) {
+      if (items[this.benchIndex]?.id !== activity.seatProp) this.benchIndex = items.findIndex(item => item.id === activity.seatProp);
+      const bench = items[this.benchIndex];
+      if (!bench) return;
+      const { p, q } = bench.pose;
+      pose.yaw = Math.atan2(2 * (q[1] * q[3] - q[0] * q[2]), 1 - 2 * (q[1] ** 2 + q[2] ** 2));
+      pose.x = p[0] + Math.cos(pose.yaw) * hipForward;
+      pose.z = p[2] - Math.sin(pose.yaw) * hipForward;
+      pose.y = p[1] + slatHeight + hipClearance;
+      return pose;
+    }
+    if (activity.seat) return;
+    // Keep a nudged stationary talker out of an occupied bed.
+    for (const bay of restBays) {
+      if (Math.abs(e.transform.x - bay[0]) >= cot.width / 2 + 0.3 || Math.abs(e.transform.z - bay[1]) >= cot.length / 2 + 0.3) continue;
+      pose.x = anchor.x;
+      pose.z = anchor.z;
+      pose.y = e.transform.y;
+      pose.yaw = e.transform.yaw;
+      return pose;
+    }
+  }
+}
+
+function cotFrame() {
+  const s = new Sculpt(6);
+  const { navy, backpackTeal, bandage, brass } = palette;
+  const x = 0,
+    z = 0;
+  for (const side of [-1, 1]) {
+    const rail = x + (side * cot.width) / 2;
+    s.box(navy, [rail, cot.top - 0.09, z], [0.06, 0.07, cot.length]);
+    for (const end of [-1, 1]) s.box(navy, [rail, 0.74, z + end * 0.85], [0.055, 0.28, 0.065]);
+  }
+  s.box(bandage, [x, cot.top - 0.105, z], [cot.width, 0.11, cot.length], 0.04);
+  s.box(backpackTeal, [x, cot.top - 0.03, z], [cot.width, 0.06, cot.length], 0.024);
+  for (const end of [-1, 1]) s.box(brass, [x, cot.top + 0.002, z + end * 0.99], [cot.width - 0.03, 0.006, 0.04]);
+  return s.geometry();
+}
+
+const hallFloor = 0.6;
+const foldedScale = 0.05;
+
+export class ShelterBeds {
+  private readonly marks = new Map<number, ShelterMark>();
+  private readonly poses = new Map<number, Transform>();
+  private readonly matrix = new Matrix4();
+  private occupancy = -1;
+  readonly mesh: InstancedMesh;
+
+  constructor(private host: LevelViewHost) {
+    this.mesh = new InstancedMesh(cotFrame(), host.materials!.fromVertexColors('lakeshore:whole'), restBays.length);
+    this.mesh.name = 'ShelterBeds';
+    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.update();
+  }
+
+  update() {
+    const world = this.host.world;
+    const actors = world.systems.missions?.state.l6?.survivors;
+    let occupied = 0;
+    for (let i = 0; actors && i < actors.length; i++) {
+      const actor = actors[i];
+      const entity = actor.status === 'shelter' && world.entities.get(actor.id);
+      if (!entity) {
+        this.poses.delete(actor.id);
+        continue;
+      }
+      let mark = this.marks.get(actor.id);
+      if (!mark) {
+        mark = new ShelterMark();
+        this.marks.set(actor.id, mark);
+      }
+      const pose = mark.resolve(entity, world);
+      if (!pose) {
+        this.poses.delete(actor.id);
+        continue;
+      }
+      this.poses.set(actor.id, pose);
+      if (entity.civilian?.story?.clip === 'death-side' && mark.bay >= 0) occupied |= 1 << mark.bay;
+    }
+    this.host.npcs()?.setStagedPoses(this.poses);
+    if (occupied === this.occupancy) return;
+    this.occupancy = occupied;
+    for (let index = 0; index < restBays.length; index++) {
+      const [x, z] = restBays[index];
+      const height = occupied & (1 << index) ? 1 : foldedScale;
+      this.mesh.setMatrixAt(index, this.matrix.makeScale(1, height, 1).setPosition(x, hallFloor * (1 - height), z));
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.computeBoundingSphere();
+  }
+}

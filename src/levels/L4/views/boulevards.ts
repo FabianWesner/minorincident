@@ -40,7 +40,9 @@ function markings(s: Sculpt, road: Avenue, network: Avenue[]) {
     if (cross.some(j => Math.abs(j.axis - at) < j.half + paint.gate)) continue;
     for (const k of both) {
       const edge = k * (half - paint.shoulder);
-      mark(at, edge, paint.section - 0.03, 0.073, canvasTan);
+      mark(at, edge, paint.section - 0.03, 0.15, schoolBusYellow);
+      mark(at, edge - k * 0.23, paint.section - 0.03, 0.075, canvasTan);
+      mark(at, edge - k * 0.5, 0.57, 0.21, picketWhite);
       if (Math.abs(Math.round(at / paint.section)) % 3 === 0) {
         mark(at, edge + k * 0.208, 0.87, 0.244, uiDark, grade.drains);
         for (let i = -2; i <= 2; i++) mark(at + i * 0.139, edge + k * 0.208, 0.05, 0.214, khakiSeam);

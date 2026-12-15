@@ -20,9 +20,24 @@ import type { CivilianState } from './CivilianState';
 import type { CivilianServices } from './CivilianServices';
 import { CivilianPose } from './CivilianPose';
 
+export function frightenedCivilian(c: NonNullable<EntitySnapshot['civilian']>, tick: number, alarm: boolean) {
+  return c.state === 'alarmed' || c.state === 'flee' || c.state === 'hide' || c.state === 'grabbed' ||
+    c.state === 'bitten' || (c.dangerUntil ?? 0) > tick || (c.ally?.panicUntil ?? 0) > tick ||
+    (alarm && (!c.ally || !!c.survivor));
+}
+
+const escapePace = 1.8;
+
 /** Select conversation, activity and clip before the batch samples a pose. */
 export class CivilianRoutine {
   readonly pose: CivilianPose;
+  private danger = false;
+
+  beginBatch() {
+    const { level, systems } = this.state.world;
+    this.danger = !!systems.missions && !!levelConfig(level).crowd.civilianAlarm?.(systems.missions.state);
+  }
+
   constructor(
     private readonly state: CivilianState,
     services: CivilianServices,
@@ -203,7 +218,10 @@ export class CivilianRoutine {
     const talking = !down && !rising && c.state === 'calm' && (speaking || bubbleTalking);
     const gesture = talking ? this.state.props?.talkGestures?.get(e.id) : undefined;
     const conversationClip = talking ? (gesture?.clip ?? (talkClip(e.id, this.state.world.tick) as Clip)) : null;
+    const world = this.state.world;
+    const frightened = !down && !rising && storyClip !== 'death-side' && frightenedCivilian(c, world.tick, this.danger);
     return {
+      frightened,
       down,
       rising,
       startle,
@@ -280,9 +298,7 @@ export class CivilianRoutine {
                         : performing && activity?.activity !== 'walk'
                           ? routineClip
                           : speed > 2.5
-                            ? c.panic && c.state === 'flee'
-                              ? civFlee
-                              : 'run'
+                            ? 'run'
                             : speed > 0.06
                               ? walkClip
                               : c.schedule
@@ -317,6 +333,7 @@ export class CivilianRoutine {
       c.state !== 'bitten'
     )
       clip = speed > 2.5 ? civFlee : walkClip;
+    if (personActivity.frightened && (clip === 'run' || (clip === walkClip && speed > escapePace && !activity?.prop))) clip = civFlee;
     if (stagedPose && !storyClip) clip = 'idle';
     return { clip: clip as Clip };
   }

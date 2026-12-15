@@ -47,6 +47,10 @@ export function bindNeighbor(baked: PreparedCivilian, scene: Group, campaignMode
   const g = body.geometry;
   const joints = g.getAttribute('skinIndex');
   const roles = g.getAttribute('_role');
+  // The unmasked brow arcs in portrait.ts share the head. Tag them before
+  // removing the separate spectacle mask so the frames stay on the nose.
+  const headOrigin = body.skeleton.getBoneByName('head')!.getWorldPosition(new Vector3());
+  const position = g.getAttribute('position');
   const weights = g.getAttribute('skinWeight');
   const names = body.skeleton.bones.map(b => b.name);
   g.deleteAttribute('skinIndex').deleteAttribute('skinWeight').deleteAttribute('_role');
@@ -54,7 +58,17 @@ export function bindNeighbor(baked: PreparedCivilian, scene: Group, campaignMode
     baked,
     g,
     i => names[joints.getX(i)],
-    i => (roles.getX(i) === -6 ? 0 : roles.getX(i)),
+    i => {
+      const role = roles.getX(i);
+      if (role === 0 && names[joints.getX(i)] === 'head') {
+        // Bounds of the two portrait brow arcs, including the outer tips.
+        const x = position.getX(i) - headOrigin.x;
+        const y = position.getY(i) - headOrigin.y;
+        const side = Math.abs(position.getZ(i) - headOrigin.z);
+        if (x >= 0.14 && x <= 0.197 && y >= 0.18 && y <= 0.221 && side >= 0.043 && side <= 0.136) return -27;
+      }
+      return role === -6 ? 0 : role;
+    },
   );
   {
     // When the crown is replaced, tuck the original blond locks into

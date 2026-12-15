@@ -72,13 +72,13 @@ const collarOffsetM = 1.973;
 const collarSegments = 16;
 function collarLights(s: Sculpt, x: number, paired: boolean) {
   const point = (i: number): [number, number, number] => {
-    const theta = Math.PI * i / collarSegments;
+    const theta = (Math.PI * i) / collarSegments;
     return [x, 3.207 + 1.425 * Math.sin(theta), centreZ + 3.404 * Math.cos(theta)];
   };
   for (let i = 1; i < collarSegments - 1; i++) {
     const span = Math.min(i, collarSegments - 1 - i);
     if (span === 4 || span === 5 || (!paired && span > 5)) continue;
-    s.rod(picketWhite, point(i), point(i + 1), 0.045);
+    s.rod(picketWhite, point(i), point(i + 1), paired ? 0.083 : 0.059);
   }
 }
 
@@ -97,9 +97,14 @@ export function sectorGuides() {
     strips.set(tone, s);
     const approach = l6.gates.some(gate => gate === x + 6) || x === 240;
     collarLights(s, x - collarOffsetM, approach);
-    if (approach) collarLights(s, x + collarOffsetM, true);
+    if (approach || sectorAt(x) === 2) collarLights(s, x + collarOffsetM, true);
     for (const k of sides) {
       const z = centreZ + k * 3.424;
+      // Inspection lamps pick out the service side and break up the black arch.
+      if (k === (sectorAt(x) % 2 ? 1 : -1)) {
+        s.box(picketWhite, [x, 3.13, z], [4.6, 0.088, 0.12]);
+        s.box(picketWhite, [x - 2.3, 2.92, z], [0.12, 0.51, 0.12]);
+      }
       for (const offset of [-0.62, 0]) {
         const u = x + offset;
         for (const end of sides) s.rod(picketWhite, [u, 2.11 + end * 0.37, z], [u + 0.33, 2.11, z], 0.066);
@@ -114,8 +119,39 @@ export function guideLights() {
   const trim = new Sculpt(6),
     mains = new Sculpt(6),
     battery = new Sculpt(6);
+  stationCanopy(trim, mains, battery);
   troughs(trim, mains);
   edgeLights(trim, battery);
   escalator(battery);
   return { trim, mains, battery };
+}
+
+// Suspend the station ribs above the existing signs and the train's roof.
+// Small amber markers keep the shape visible after the long tubes go dark.
+function stationCanopy(trim: Sculpt, mains: Sculpt, battery: Sculpt) {
+  const fascia = '#356073',
+    copper = '#d28a48';
+  const ceiling = 5.12;
+  for (const z of [-16, -10, -4, 2, 8, 14, 18]) {
+    const span = z < 2 ? 28 : 57;
+    trim.box(fascia, [0, ceiling, z], [span, 0.44, 0.28]);
+    trim.box(copper, [0, ceiling - 0.23, z], [span, 0.05, 0.33]);
+    for (let x = -span / 2 + 2; x < span / 2; x += lampPitch) {
+      trim.box(navySeam, [x, ceiling - 0.25, z], [2.92, 0.17, 0.46]);
+      mains.box(picketWhite, [x, ceiling - 0.35, z], [2.72, 0.05, 0.18]);
+      battery.box(windowGlow, [x - 1.42, ceiling - 0.325, z], [0.12, 0.08, 0.51]);
+    }
+  }
+  for (const x of [-12, -6, 0, 6, 12]) {
+    trim.box(fascia, [x, ceiling, -0.8], [0.34, 0.52, 34]);
+    for (const side of sides) {
+      trim.rod(copper, [x, ceiling - 0.26, side * 0.18], [x + side * 1.52, ceiling - 0.26, 1.98], 0.055);
+      trim.rod(copper, [x + side * 0.17, ceiling - 0.26, -16], [x + side * 0.17, ceiling - 0.26, 14], 0.059);
+    }
+  }
+  for (const z of [1.73, 17.92]) {
+    trim.box(navySeam, [0, 4.35, z], [56, 0.56, 0.27]);
+    for (const y of [4.1, 4.59]) battery.box(windowGlow, [0, y, z], [56, 0.038, 0.31]);
+    for (let x = -27; x <= 27; x += 3) trim.box(copper, [x, 4.35, z], [0.09, 0.49, 0.28]);
+  }
 }

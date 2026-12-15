@@ -9,7 +9,7 @@ const approach = cure.regions[4].envelope;
 const ruins = cure.regions[5].envelope;
 const releaseTicks = 8 * 60;
 const dustBankM = 120;
-const moonPolar = MathUtils.degToRad(55);
+const moonPolar = MathUtils.degToRad(64);
 const sunrisePolar = MathUtils.degToRad(69);
 const eastBearing = MathUtils.degToRad(118);
 
@@ -21,7 +21,7 @@ export function sunrise(lighting: Lighting, x: number, elapsed?: number) {
   const approachLight = elapsed === undefined ? smoothstep(x, approach[0][0], ruins[1][0]) : 1;
   const dust = (1 - dawn) * smoothstep(Math.min(x - ruins[0][0], ruins[1][0] - x), 0, dustBankM);
   // A cool blue hour with peach highlights well before the direct sun breaks.
-  const light = lerp(0.16, 0.43, approachLight) + 0.57 * dawn;
+  const light = lerp(0.4, 0.59, approachLight) + 0.41 * dawn;
   const moon = timeOfDay['night-run'],
     day = timeOfDay.golden;
   const grade = lighting.look.nodes;
@@ -33,7 +33,7 @@ export function sunrise(lighting: Lighting, x: number, elapsed?: number) {
     .lerp(tint.set(day.sun), light)
     .lerp(tint.set(ink.windowGlow), dust * 0.3);
   lighting.sun.color.copy(lighting.color.value);
-  lighting.sun.intensity = lighting.intensity.value = lerp(1.33, 1.47, light);
+  lighting.sun.intensity = lighting.intensity.value = lerp(1.53, 1.67, light);
   const shade = lighting.shadow.value.set(ink.denimLight).lerp(tint.set(ink.lavender), light);
   lighting.shadowHue.value.copy(shade).multiplyScalar(1 / Math.max(shade.r, shade.g, shade.b));
   lighting.skyAmbient.value.set(moon.sun).lerp(tint.set(ink.picketWhite), light);
@@ -53,10 +53,10 @@ export function sunrise(lighting: Lighting, x: number, elapsed?: number) {
   grade.dust.value.set(moon.sun).lerp(tint.set(ink.windowGlow), Math.max(light, dust));
   grade.haze.value.set(ink.lavenderShadow).lerp(tint.set(ink.bandage), Math.max(light, dust));
   grade.hazeAmount.value = 0.055 + dust * 0.11;
-  grade.gradeShadow.value.set(ink.tealDark).lerp(tint.set(ink.denim), light);
+  grade.gradeShadow.value.set(ink.lavenderShadow).lerp(tint.set(ink.denim), light);
   grade.gradeHighlight.value.set(ink.bandage).lerp(tint.set(ink.mustardLight), light);
   grade.gradeAmount.value = lerp(0.26, 0.2, light);
-  grade.gradeContrast.value = lerp(1.04, 1.13, light);
+  grade.gradeContrast.value = lerp(1.11, 1.13, light);
   grade.gradeSaturation.value = lerp(1.12, 1.06, light);
   lighting.syncSceneFog();
 }

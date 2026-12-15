@@ -7,7 +7,7 @@ import { l7StreetDamage } from '../layout';
 
 type Ink = CanvasRenderingContext2D;
 const faces = ['#62575b', '#766765', '#554e56', '#827470'];
-const tar = '#38394a';
+const tar = '#22243a';
 const line = '#e6c48c';
 const edge = '#2c2d3e';
 const both = [-1, 1];
@@ -189,6 +189,31 @@ export function approach(c: Ink) {
     runoff(c, x + 7, -1.95, false);
     runoff(c, x - 5, 2.48, true);
     runoff(c, x + 16, -3.25, true);
+  }
+  // The relief lane doubles as a foot route. Follow the paired edge studs
+  // through the damaged sections, with larger arrows between crossings.
+  for (const z of [-2.46, 2.46]) {
+    box(c, start, z, width, 0.22, '#1c131c');
+    box(c, start, z + 0.04, width, 0.13, honey);
+    for (let x = start; x < end; x += 2) {
+      box(c, x, z - 0.09, 0.42, 0.36, edge);
+      box(c, x + 0.04, z - 0.03, 0.34, 0.22, bone);
+    }
+  }
+  for (const x of [115, 154, 168, 195, 231]) {
+    runoff(c, x, 0.7, true);
+    c.save();
+    c.translate(x, 0);
+    c.rotate(Math.PI);
+    for (const offset of [0, 1.08, 2.16]) {
+      for (const side of both) {
+        c.save();
+        c.rotate(side * 0.51);
+        box(c, offset * 0.87, -offset * side * 0.49, 0.39, side * 1.6, honey);
+        c.restore();
+      }
+    }
+    c.restore();
   }
   runoff(c, 270, 1.4, false);
   runoff(c, 97, -1.2, false);

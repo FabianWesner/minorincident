@@ -16,7 +16,7 @@ import { boards, sheaves } from './harvest';
 import { bay, boardingLane } from './busBay';
 import { lab, marshalling, plantWidthM } from './labFloor';
 
-const soils: Plot[] = ['barley', 'orchard', 'salvage', 'orchard', 'lawn', 'cinders', 'salvage'];
+const soils: Plot[] = ['barley', 'orchard', 'salvage', 'cordon', 'lawn', 'cinders', 'salvage'];
 const halfTileM = fieldRepeatM / 2,
   shoulderLayer = 3,
   asphaltLayer = 5;

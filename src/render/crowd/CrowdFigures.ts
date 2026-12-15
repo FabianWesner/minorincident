@@ -50,7 +50,7 @@ export class CrowdFigures {
       this.services.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
       this.services.modelKey('infected.runner')!;
     const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
-    const key = this.services.alphaKey((variant && this.services.modelKey(variant)) || role, e);
+    const key = this.services.outfitKey((variant && this.services.modelKey(variant)) || role, e);
     const def = this.state.definitions.get(key)!;
     const dimensions = this.state.registry.definition(def.asset).dimensions;
     this.state.bounds.center.set(e.transform.x, e.transform.y - 0.7 + dimensions.y / 2, e.transform.z);

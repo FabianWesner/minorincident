@@ -17,9 +17,9 @@ export function streetLight(light: Lighting, leaving: boolean) {
   light.color.value.set(blueHour.sun).lerp(bounce.set(palette.bandage), 0.22);
   light.sun.color.copy(light.color.value);
   light.intensity.value = light.sun.intensity = 1.02;
-  light.roadLift.value = 0.43;
-  light.roadLiftColor.value.set(palette.denimStitch);
-  light.heroFill.value = 1.95;
+  light.roadLift.value = 0.21;
+  light.roadLiftColor.value.set(palette.denim);
+  light.heroFill.value = 1.65;
   light.fogColorA.value.set(blueHour.sky);
   light.fogColor.value.set(blueHour.fog).lerp(bounce.set(cinders.sun), 0.13);
   light.rimColor.value.set(palette.windowGlow);
@@ -27,11 +27,11 @@ export function streetLight(light: Lighting, leaving: boolean) {
   light.skyAmbient.value.set(values.skyAmbient).lerp(bounce.set(blueHour.sun), 0.62);
   light.groundAmbient.value.set(values.groundAmbient).lerp(bounce.set(palette.woodWarm), 0.3);
   nodes.gradeHighlight.value.set(values.gradeHighlight).lerp(bounce.set(palette.bandage), 0.39);
-  nodes.gradeShadow.value.set(blueHour.shadow).lerp(bounce.set(palette.tealDark), 0.6);
-  nodes.gradeContrast.value = 1.23;
-  nodes.gradeSaturation.value = 1.08;
+  nodes.gradeShadow.value.set(blueHour.shadow).lerp(bounce.set(palette.denim), 0.27);
+  nodes.gradeContrast.value = 1.28;
+  nodes.gradeSaturation.value = 1.19;
   nodes.haze.value.set(cinders.shadow).lerp(bounce.set(palette.windowGlow), 0.24);
-  nodes.hazeAmount.value = leaving ? 0.024 : 0.036;
+  nodes.hazeAmount.value = leaving ? 0.016 : 0.012;
   light.backdropHaze.value = leaving ? 0.135 : 0;
   light.syncSceneFog();
 }

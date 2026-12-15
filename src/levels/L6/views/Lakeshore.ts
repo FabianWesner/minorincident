@@ -1,3 +1,5 @@
+import { treatmentDecks } from './camp';
+import { ShelterBeds } from './shelter';
 import { footprint, type FieldLight } from '../../../render/LightField';
 import type { LevelViewHost } from '../../../render/levelView';
 import { paint } from '../../../render/district/signCanvas';
@@ -53,16 +55,25 @@ export function stationLights() {
   street.push(pool(281, 21, 'light_window_warm', 6.9, 6.95, 'damaged'), pool(282, 8, 'light_siren_red', 7.9, 7, 'damaged'));
   for (let x = -24; x <= 24; x += 6) {
     for (const z of x >= -12 && x <= 12 ? [-12, -5, 2, 9] : [9])
-      mains.push(pool(x, z, z === 9 ? 'light_neon_blue' : 'light_fluorescent', z === 9 ? 2.86 : 1.49, 5.94, 'fluorescent'));
+      mains.push(
+        pool(
+          x,
+          z,
+          z === 9 ? 'light_neon_blue' : z === -5 ? 'light_fluorescent' : 'light_window_warm',
+          z === 9 ? 3.76 : 2.52,
+          5.94,
+          'fluorescent',
+        ),
+      );
     emergency.push(pool(x, 11.3, 'light_siren_red', 5.68, 5.61));
-    if (Math.abs(x) <= 12) emergency.push(pool(x, -2, 'light_siren_red', 3.62, 5.35));
+    if (Math.abs(x) <= 12) emergency.push(pool(x, -3, 'light_siren_red', 6.2, 6.75));
   }
   const circuits = ['light_neon_blue', 'light_siren_red', 'light_window_warm', 'light_fluorescent'] as const;
   for (let x = 36; x < 246; x += 12) {
     mains.push(pool(x, 13, 'light_fluorescent', 1.73, 6.8));
     const sector = sectorAt(x);
     const side = sector % 2 ? 1 : -1;
-    emergency.push(pool(x, 15 + side * 1.83, circuits[sector], 9.8, 6.35, sector === 1 ? 'damaged' : 'none'));
+    emergency.push(pool(x, 15 + side * 1.65, circuits[sector], 11.6, 7.42, sector === 1 ? 'damaged' : 'none'));
     emergency.push(pool(x + 5.53, 15 - side * 2.73, sector === 2 ? 'light_siren_red' : 'light_neon_blue', 4.18, 5.14));
   }
   // The retaining face blocks spill into the open space below the cut.
@@ -74,6 +85,22 @@ export function stationLights() {
   return { mains, emergency, battery, street };
 }
 export class Lakeshore extends DistrictDressing {
+  private readonly decks;
+  private readonly shelter: ShelterBeds;
+  warm() {
+    this.shelter.mesh.frustumCulled = this.decks.frustumCulled = false;
+    return () => {
+      this.shelter.mesh.frustumCulled = this.decks.frustumCulled = true;
+    };
+  }
+  update() {
+    this.shelter.update();
+  }
+  dispose() {
+    this.decks.material.dispose();
+    this.shelter.mesh.dispose();
+    super.dispose();
+  }
   private readonly diffusers;
   private lamps = stationLights();
   constructor(private view: LevelViewHost) {
@@ -82,6 +109,9 @@ export class Lakeshore extends DistrictDressing {
     const low = view.quality() === 'low',
       size = low ? 1024 : 2048;
     this.platform(low);
+    this.shelter = new ShelterBeds(view);
+    this.decks = treatmentDecks(view);
+    this.object.add(this.shelter.mesh, this.decks);
     const { trim, mains, battery } = guideLights();
     this.model(trim, 0, 0, 0, 'whole');
     this.diffusers = new Mesh(mains.geometry(), view.materials!.get('picketWhite', 1.65));
@@ -288,9 +318,9 @@ export class Lakeshore extends DistrictDressing {
       return;
     }
     const power = state.mainPower;
-    lighting.undergroundDarkness.value = power ? 0.32 : 1;
-    if (power) lighting.undergroundFill.value.setRGB(0.25, 0.36, 0.44);
-    else lighting.undergroundFill.value.setRGB(0.102, 0.198, 0.276);
+    lighting.undergroundDarkness.value = power ? 0.26 : 1;
+    if (power) lighting.undergroundFill.value.setRGB(0.37, 0.46, 0.54);
+    else lighting.undergroundFill.value.setRGB(0.164, 0.248, 0.346);
     if (!lighting.field.active) return;
     for (const light of this.lamps.battery) lighting.field.push(light);
     if (state.mainPower) for (const light of this.lamps.mains) lighting.field.push(light);

@@ -9,10 +9,10 @@ from responders import finish, pack, CREAM, STEEL, LEATHER
 
 def design(f):
     q=1.04
-    at,coat=body(f,q,.251,'f9c339','eea12f',LEATHER,INK,'helmet',sleeves=LEATHER)
+    at,coat=body(f,q,.251,'ffcf19','f5ae0a',LEATHER,INK,'helmet',sleeves=LEATHER)
     pack(f,at,q,CREAM,True)
     o=f.p['head']
-    for tint,dx,y,r in [('ffcb35',-.018,.153,.289),(LEATHER,.033,.151,.224)]:
+    for tint,dx,y,r in [('ffc315',-.018,.153,.289),(LEATHER,.012,.151,.215)]:
         f.oval('head',tint,o+Vector((dx,y,0)),(r*.794,r,r),sides=14)
     for k in [-1,1]:
         f.oval('head',STEEL,o+Vector((.21,.059,k*.151)),(.073,.073,.073))

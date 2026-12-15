@@ -14,7 +14,7 @@ const sides = [-1, 1];
 const mastHeight = 7.6;
 const armReach = 3.8;
 const beamHeight = mastHeight + 0.48;
-const beamColor = new Color(lightPalette.light_spark).multiplyScalar(1.13);
+const beamColor = new Color(lightPalette.light_spark).multiplyScalar(0.48);
 const halfAngle = 9;
 const scanTime = 6.8;
 const lightReachM = 36;
@@ -70,7 +70,7 @@ export function lookout(x: number, base: number, z: number, side: number, low: b
     {
       type: 'point',
       color: 'light_spark',
-      intensity: 3.2,
+      intensity: 2.6,
       range: 4.41,
       position: [x, base + 1.54, z],
       direction: [0, -1, 0],

@@ -1,7 +1,7 @@
 """Zoo trail. Body widths follow the old contact skeleton, in metres."""
 from math import cos, sin, pi
 from mathutils import Vector
-from atelier import linear
+from atelier import linear, FEATURE, PATTERN
 from outbreak import limb
 
 INK='322537'
@@ -19,7 +19,7 @@ def eyes(f, center, q, sick, angle):
             pos=(x+dx*q,y+dy*q,k*(z+dz*q))
             f.oval('head',color,pos,tuple(r*q for r in radii),tag,11,(roll*k,turn[1],0))
         spot('6e3c4b' if sick else '976045',0,0,0,(.046,.102,.097))
-        spot(INK,.019,.004,.013,(.042,.089,.084))
+        spot(INK,.019,.004,.013,(.042,.089,.084),FEATURE if sick else 0)
         spot('f73313' if sick else '251831',.041,0,.026,(.039,.061,.061),2 if sick else 0)
         spot('ffbb3b' if sick else 'fffcec',.064,.024,.044,(.013,.018,.018))
         spot('513744' if sick else '45303c',-.001,.088,0,(.042,.027,.093),roll=-.44 if sick else .107)
@@ -53,7 +53,7 @@ def feet(f, upper, lower, nail, elephant=False):
     f.section_limit=[16,10,7][f.lod]
 
 
-def banded(f,joint,center,radii,angle,light,dark,number):
+def banded(f,joint,center,radii,angle,light,dark,number,sick):
     """Sweep irregular bands around the volume. Stripes taper above the belly.
     Changing the ring colours at two close sections leaves a crisp edge
     without a transparent decal or a second intersecting shell."""
@@ -70,7 +70,7 @@ def banded(f,joint,center,radii,angle,light,dark,number):
     rings.append((a,.011,.011))
     colors.append(light)
     start=len(f.owner)
-    f.loft(joint,light,center,rings,sides=n,rotation=(0,0,angle))
+    f.loft(joint,light,center,rings,role=PATTERN if sick else 0,sides=n,rotation=(0,0,angle))
     for j,col in enumerate(colors):
         blend=sin(pi*j/(len(colors)-1))
         for i in range(n):
@@ -90,10 +90,10 @@ def banded(f,joint,center,radii,angle,light,dark,number):
 def zebra(f,sick):
     f.section_limit=[16,12,8][f.lod]
     f.oval_limit=[10,7,5][f.lod]
-    milk='b9bca7' if sick else 'fff0d6'
-    dark='423442' if sick else '352c38'
-    banded(f,'body',(-.057,1.366,0),(1.04,.454,.402),-pi/2,milk,dark,10)
-    banded(f,'neck',(.726,1.738,0),(.585,.286,.275),-.537,milk,dark,6)
+    milk='ffeacb' if sick else 'fff0d6'
+    dark='292337' if sick else '352c38'
+    banded(f,'body',(-.057,1.366,0),(1.04,.454,.402),-pi/2,milk,dark,10,sick)
+    banded(f,'neck',(.726,1.738,0),(.585,.286,.275),-.537,milk,dark,6,sick)
     feet(f,milk,milk,dark)
     for i in range(7):
         dx=i*.089
@@ -129,10 +129,10 @@ def zebra(f,sick):
 def elephant(f,sick):
     f.section_limit=[16,10,7][f.lod]
     f.oval_limit=[12,7,5][f.lod]
-    skin='685a65' if sick else '8584a0'
-    light='8f7877' if sick else 'b3a5b4'
-    dark='423847' if sick else '716c8d'
-    pink='9c636b' if sick else 'd98e94'
+    skin='948295' if sick else '8584a0'
+    light='c29da0' if sick else 'b3a5b4'
+    dark='554861' if sick else '716c8d'
+    pink='b76062' if sick else 'd98e94'
     f.oval('hip',skin,(-.919,1.94,0),(.892,.969,.874),sides=16)
     f.oval('body',skin,(-.186,1.976,0),(1.431,1.046,.939),sides=16)
     f.oval('body',light,(.14,1.503,0),(.878,.647,.778),sides=14)

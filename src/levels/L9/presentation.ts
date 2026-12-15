@@ -42,6 +42,7 @@ export const levelNinePresentation: LevelPresentation = {
     },
     // Crossing set pieces spawn dog packs after the render cast is assembled: register their rig and coats now.
     crowd: {
+      civilianAlarm: ({ states }) => !!states['crash-started'] && !states['crash-finished'],
       castOnly: true,
       infectedOnlyCast: true,
       futureAlphas: true,

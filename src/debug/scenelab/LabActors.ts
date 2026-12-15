@@ -222,7 +222,7 @@ export class LabActors {
         tier: a.look.tier ?? 'average',
         bornInfected: true,
       };
-    // A named Mega look is drawn exactly (the shipped Mega variant otherwise takes a look by entity id, CrowdView.alphaKey).
+    // A named Mega look is drawn exactly (the shipped Mega variant otherwise takes a look by entity id, CrowdView.outfitKey).
     if (a.look?.model && alphaLooks['inf.mega-alpha'].includes(a.look.model)) world.entities.get(entity)!.infected!.model = a.look.model;
     // L3 layout fixtures have no mission controller to apply the corridor's contact damage.
     return entity;

@@ -181,8 +181,9 @@ function moonrise(c: Sky) {
       c.fillRect(u - 2, y - 2, 4, 3);
     }
   }
+  valleyGrid(c);
   c.globalCompositeOperation = 'destination-in';
-  const base = c.createLinearGradient(0, 429, 0, 478);
+  const base = c.createLinearGradient(0, 426, 0, 474);
   base.addColorStop(0, 'white');
   base.addColorStop(1, '#ffffff00');
   c.fillStyle = base;
@@ -200,4 +201,40 @@ export function crossingSky() {
   mesh.renderOrder = -10;
   mesh.visible = false;
   return mesh;
+}
+
+// A second ridge of smaller transmission lines breaks the city silhouette.
+// Equal spans and a final half tower wrap around the cylinder.
+function valleyGrid(c: Sky) {
+  const rand = new Rng(902, 'utility ridge');
+  const pitch = circum / 32;
+  c.strokeStyle = '#171d36';
+  c.lineWidth = 1.6;
+  for (let x = 0; x <= circum; x += pitch) {
+    const top = skyline - 52;
+    c.beginPath();
+    for (const side of [-1, 1]) {
+      c.moveTo(x, top);
+      c.lineTo(x + side * 10, skyline);
+      for (let j = 0; j < 4; j++) {
+        c.moveTo(x + side * 2 * j, top + j * 12);
+        c.lineTo(x - side * 2 * (j + 1), top + (j + 1) * 12);
+      }
+    }
+    for (const h of [top + 5, top + 14]) {
+      c.moveTo(x - 12, h);
+      c.lineTo(x + 12, h);
+      c.quadraticCurveTo(x + pitch / 2, h + 31, x + pitch - 12, h);
+    }
+    c.stroke();
+    glow(c, x, top, 9, '#ff5424e3');
+    c.fillStyle = '#ffcb74';
+    c.fillRect(x - 1, top - 2, 2, 2);
+  }
+  for (let x = 0; x < circum; x += 3) {
+    const y = skyline - 13 + 6 * Math.cos((x * Math.PI * 32) / circum) - rand.next() * 10;
+    c.fillStyle = '#202339';
+    c.fillRect(x, y, 5, height - y);
+    if (rand.next() < 0.18) glow(c, x, y, 10, '#ffaa4495');
+  }
 }

@@ -1,3 +1,4 @@
+import { sitHipHeight } from '../../../../sim/district/seats';
 import { stepStance, rootHeight } from '../../../characters/footSupport';
 import { sipTarget, tipCup } from '../../../characters/motion/coffee';
 import { receiveAtHeight } from '../../../characters/motion/handoff';
@@ -5,6 +6,7 @@ import { exchangeOffset } from '../../../characters/motion/routines';
 import { civilianPoseNames } from '../../../characters/motion/civilianPoses';
 import { campaignTuning } from '../../../../data/campaignTuning';
 import { idleOffset } from '../../waitingIdle';
+import { panicFace } from '../../../characters/residentFace';
 import { viewConfigOf } from '../../../../presentation/levelPresentation';
 import { useBakedCivilianPose } from '../../../lodPolicy';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
@@ -43,6 +45,9 @@ import type { CivilianState } from './CivilianState';
 import type { CivilianServices } from './CivilianServices';
 /** Sample a selected routine, apply contacts and hand poses, then write the instance. */
 export class CivilianPose {
+  private breath = 0;
+  private readonly applyFear = (row: Float32Array) => panicFace(row, this.state.bakedClip.parts, this.breath);
+
   constructor(
     private readonly state: CivilianState,
     private readonly services: CivilianServices,
@@ -97,6 +102,9 @@ export class CivilianPose {
       !talking && storyClip && clip === storyClip && !strides[clip]
         ? (this.state.world.tick - storyStart! + exchanged) / 60 / duration
         : null;
+    // A staged sleeper is already resting when the scene opens.
+    if (clip === 'death-side' && storyClip === clip && this.state.props?.stagedPoses?.has(e.id))
+      return { duration, phase, storyFrame: 0.999 };
     const storyFrame =
       storyElapsed === null
         ? null
@@ -146,7 +154,10 @@ export class CivilianPose {
     );
     const floor = rootHeight(presented.x, presented.y - 0.7, presented.z, this.state.street);
     this.state.transform.setPosition(presented.x, floor, presented.z);
-    if ((performing || noticingSeated) && activity?.seat) {
+    // A staged seat specifies the actual hip contact on the rendered furniture.
+    if (clip === 'npc-sit' && activity?.seat && this.state.props?.stagedPoses?.has(e.id)) {
+      this.state.transform.setPosition(drawTransform.x, drawTransform.y - sitHipHeight + this.state.seatHipCorrection, drawTransform.z);
+    } else if ((performing || noticingSeated) && activity?.seat) {
       const seatBlend = noticingSeated
         ? Math.max(0, 1 - noticeElapsed / 0.6)
         : activity.activity === 'stand'
@@ -428,9 +439,16 @@ export class CivilianPose {
     const { clip } = personClip;
     const { phase } = personPhase;
     const { presented } = personTransform;
-    const { frame, pistolAtSide } = personHold;
+    const { pistolAtSide } = personHold;
+    let { frame } = personHold;
     const { authoredCane, handProp, holding, sourceFrame } = personProp;
     const { blend } = personLocomotion;
+    if (this.state.lod === 'lod0' && this.state.sculpted && personActivity.frightened) {
+      this.breath = this.state.world.tick / 60 + idleOffset(e.id);
+      frame = this.state.poses.correct(e.id, frame, ...blend, this.applyFear);
+      blend[0] = frame;
+      blend[1] = 1;
+    }
     this.state.accessories?.place(e, this.state.lod, this.state.poses, frame, blend, this.state.transform);
     this.state.probe.add(e.id, clip, phase, this.state.transform, this.state.poses, frame, ...blend, this.state.mesh.geometry);
     this.state.mesh.setMatrixAt(index, this.state.transform);

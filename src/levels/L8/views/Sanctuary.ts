@@ -21,6 +21,7 @@ const moonHoldTicks = 6;
 const moonDriftM = 0.68;
 const moonAngle = MathUtils.degToRad(56);
 const moonBearing = MathUtils.degToRad(134);
+const coolBounce = new Color(palette.tealDark);
 const sky = new Color(lightPalette.light_spark);
 
 // Reflections move only through the open centre of the water. Keep
@@ -269,16 +270,16 @@ export class Sanctuary extends DistrictDressing implements LevelView {
       shadow.needsUpdate = shadow.autoUpdate = false;
     } else this.moon = { x, z, tick };
     rig.direction.value.setFromSphericalCoords(1, moonAngle, moonBearing);
-    rig.color.value.set(lightPalette.light_moon).lerp(sky, 0.38);
+    rig.color.value.set(lightPalette.light_moon).lerp(sky, 0.17);
     rig.sun.color.copy(rig.color.value);
-    rig.intensity.value = rig.sun.intensity = 0.82;
+    rig.intensity.value = rig.sun.intensity = 1.06;
     rig.heroRim.value = 0.59;
     rig.rimColor.value.set(palette.windowGlow);
     rig.skyAmbient.value.set(values.skyAmbient).lerp(sky, 0.11);
-    rig.groundAmbient.value.set(palette.hairCopper);
+    rig.groundAmbient.value.set(palette.hairCopper).lerp(coolBounce, 0.46);
     nodes.gradeShadow.value.set(palette.tealDark).lerp(sky, 0.06);
     nodes.gradeHighlight.value.set(palette.mustardLight).lerp(sky, 0.32);
-    nodes.gradeContrast.value = 1.16;
+    nodes.gradeContrast.value = 1.22;
     nodes.gradeSaturation.value = 1.107;
     nodes.hazeAmount.value = 0.048;
   }
