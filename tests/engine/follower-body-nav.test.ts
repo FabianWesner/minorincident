@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NavGrid } from '../../src/sim/nav/NavGrid';
 import { FollowerNavs } from '../../src/sim/followers/navs';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
+import { PropSystem } from '../../src/sim/interact/PropSystem';
 
 /** g-l8-campaign: a 0.3 m debris crate thrown into the L8 primate door (1.6 m) closed the separated followers' body grid,
  * and 37 survivors stood outside the yard for the rest of the level. A light loose prop away from its placement stays open
@@ -38,5 +39,26 @@ describe('follower body grid and loose props', () => {
   it('keeps a prop at its placement closed', () => {
     const { body } = navsWith(false);
     expect(body.clear(0, 0, 0.4)).toBe(false);
+  });
+});
+
+describe('PropSystem.looseDisplaced', () => {
+  const looseDisplaced = (item: object) => PropSystem.prototype.looseDisplaced.call({} as PropSystem, item as never);
+  const at = (moved: number, extra: object = {}) => ({
+    fixed: false,
+    braced: false,
+    metadata: {},
+    home: { p: [0, 0, 0] },
+    pose: { p: [moved, 0, 0] },
+    ...extra,
+  });
+  it('counts a loose prop moved more than 1 m from its placement', () => {
+    expect(looseDisplaced(at(1.5))).toBe(true);
+    expect(looseDisplaced(at(0.9))).toBe(false);
+  });
+  it('never counts fixed, braced or heavy props', () => {
+    expect(looseDisplaced(at(3, { fixed: true }))).toBe(false);
+    expect(looseDisplaced(at(3, { braced: true }))).toBe(false);
+    expect(looseDisplaced(at(3, { metadata: { class: 'heavy' } }))).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
  * L8 boss control steps: one boss tick through fight, lane and roof, staging, engaged, recovery, approach, scavenge and
  * lead (the steps of L8BossArenas.control).
  */
-import { l8Route, inRect, zebraLaneZ, l8YardWalls, monkeyRoofDrop, monkeyLeaderRoof } from '../data/bosses';
+import { l8Route, inRect, zebraLaneZ, l8YardWalls, monkeyRoofDrop, monkeyLeaderRoof, monkeyLeaderWall } from '../data/bosses';
 import { arenaBoss, bossDetails, bossScattered, editBossDetails } from '../actorState';
 import { Status } from '../../../sim/status/Status';
 import { animalSpine, infectedContactDistance } from '../../../sim/ai/CharacterSeparation';
@@ -49,7 +49,8 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
   if (arena.id === 'monkey' && !roofHarasser && boss.traversal) {
     traverseStep(arenas, e);
     // Landed beside her: a quick lunge-and-grab follows (0.3 s tell) before she can turn the gun on it.
-    if (!boss.traversal && dist(e.transform, p.transform) <= 6) start(arenas, e, 'monkey.grab', 18, 6, 0.8);
+    // (Not on the roof: a leader climbing in at phase two lands 4 m above her, g-l8-campaign review.)
+    if (!boss.traversal && !boss.roof && dist(e.transform, p.transform) <= 6) start(arenas, e, 'monkey.grab', 18, 6, 0.8);
     return true;
   }
   if (roofHarasser) {
@@ -166,14 +167,19 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
   if (arena.id === 'monkey' && boss.slot === 6 && arena.phase === 2 && !bossDetails(e).leaderEntered) {
     // g-l8-campaign (campaign seed 1: the leader left the pen for its house through the open entry gate, the gate armed behind
     // the courier, and it stood beside the waiting group for 12 min while she could not reach it): a leader outside its pen
-    // cannot walk back in, so it climbs the primate house and drops in at the doorway side like the roof harassers.
+    // cannot walk back in, so it climbs the antechamber wall, leaps onto the primate house and drops in like the roof harassers.
+    if (boss.roof && e.transform.y < monkeyLeaderRoof.y - 0.5) {
+      traverse(arenas, e, { ...monkeyLeaderRoof }, true);
+      return true;
+    }
     if (boss.roof) {
+      w.systems.infected!.cancelSpecial(e.id);
       traverse(arenas, e, { ...monkeyRoofDrop }, false);
       editBossDetails(e).leaderEntered = true;
       return true;
     }
     if (!inRect(e.transform, l8Route.find(r => r.id === 'monkey')!.zone)) {
-      traverse(arenas, e, { ...monkeyLeaderRoof }, true);
+      traverse(arenas, e, { ...monkeyLeaderWall }, true);
       return true;
     }
     walk(arenas, e, { x: -6, z: 14 }, 6);

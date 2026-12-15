@@ -39,6 +39,8 @@ export type PropSnapshot = { id: string; p: [number, number, number]; q: [number
 const MAX_AWAKE_PROPS = 12;
 /** Running infected shove props up to this speed (m/s) along their approach. */
 const SHOVE_SPEED = 1.6;
+/** A stalled follower shoves only props at most knee high (0.6 m): crates, debris, not cabinets or carts. */
+const shoveMaxHalfHeightM = 0.3;
 /** Slide a light prop along (nx, nz) at the walking shove speed (no impulse when it already moves that fast that way). */
 function shove(item: PushProp, nx: number, nz: number): void {
   const v = item.body.linvel(),
@@ -333,8 +335,8 @@ export class PropSystem {
       }
     }
   }
-  /** A light loose prop knocked or thrown more than 1 m from its placement: a body walking into it slides it ahead, so
-   * route planners (the courier's walker, separated followers) may route through it. */
+  /** A loose prop (not heavy, fixed or braced) knocked or thrown more than 1 m from its placement: a body walking into it
+   * slides it ahead, so route planners (the courier's walker, separated followers) may route through it. */
   looseDisplaced(item: PushProp): boolean {
     return (
       !item.fixed &&
@@ -343,15 +345,15 @@ export class PropSystem {
       dHypot(item.pose.p[0] - item.home.p[0], item.pose.p[2] - item.home.p[2]) > 1
     );
   }
-  /** g-l8-campaign: a stalled walker shoves the light loose props within reach ahead of it (`toward`), as a walking infected
-   * does every tick. True when it shoved one. */
+  /** g-l8-campaign: a stalled walker shoves the low loose props (`looseDisplaced`, at most knee high) within reach ahead of
+   * it (`toward`), as a walking infected does every tick. True when it shoved one. */
   shoveAhead(e: EntitySnapshot, toward: { x: number; z: number }, reachM: number): boolean {
     const t = e.transform,
       hx = toward.x - t.x,
       hz = toward.z - t.z;
     let shoved = false;
     for (const item of this.items) {
-      if (!item.body.isEnabled() || !this.looseDisplaced(item)) continue;
+      if (!item.body.isEnabled() || item.half[1] > shoveMaxHalfHeightM || !this.looseDisplaced(item)) continue;
       const dx = item.pose.p[0] - t.x,
         dz = item.pose.p[2] - t.z,
         distance = dHypot(dx, dz);
