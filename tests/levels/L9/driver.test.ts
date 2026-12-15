@@ -1,18 +1,18 @@
 import { Vector3 } from 'three';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { RayCursor } from '../../../src/input/devices/RayCursor';
 import { RoadLens } from '../../../src/levels/L9/views/driver';
 import type { LevelViewHost } from '../../../src/render/levelView';
 import { View } from '../../../src/render/View';
 
-function setup() {
+function setup(bumps: object | null = null) {
   const view = new View(),
     lens = new RoadLens();
   const transform = { x: 22, z: 5, y: 0.93, yaw: 0 };
   const level = { state: { phase: 'driving', carId: 17 }, driving: { holding: () => false } };
   const vehicles = { active: 17 as number | null, cars: new Map([[17, { entity: { transform } }]]) };
   const world = { scenario: 'L9', systems: { missions: { controller: { id: 'L9', level } }, vehicles } };
-  const host = { world, view, camera: view.camera } as unknown as LevelViewHost;
+  const host = { world, view, camera: view.camera, vehicles: () => (bumps ? { bumps } : null) } as unknown as LevelViewHost;
   view.camera.far = 1600;
   view.reset(transform);
   const frame = () => {
@@ -117,4 +117,43 @@ test('a held cursor above the cab horizon keeps the same steering vector across 
   }
   expect(commands[1]).toBeCloseTo(commands[0]);
   expect(commands[2]).toBeCloseTo(commands[0]);
+});
+
+test('run-over jolt: the cab eye lifts, nods and rolls; chase lifts half without pitch or roll; camera shake off holds it still', () => {
+  const pose = { lift: 0.1, pitch: 0.04 };
+  let seq = 1;
+  const bumps = { pose: () => pose, kick: () => ({ seq, at: 0, strength: 1 }) };
+  const run = (mode: 'cab' | 'chase', shake: boolean, withBumps: boolean) => {
+    const { view, lens, frame } = setup(withBumps ? bumps : null);
+    view.cameraShake = shake;
+    if (mode === 'chase') {
+      lens.next();
+      lens.next();
+    }
+    const roll = vi.spyOn(view, 'roll');
+    frame();
+    lens.frame(1, 1.6);
+    return { position: lens.position.clone(), target: lens.target.clone(), rolls: roll.mock.calls.length, roll, frame };
+  };
+  for (const mode of ['cab', 'chase'] as const) {
+    const still = run(mode, true, false),
+      jolted = run(mode, true, true),
+      off = run(mode, false, true);
+    const lift = mode === 'cab' ? pose.lift : pose.lift / 2,
+      ahead = jolted.target.y - still.target.y - lift;
+    expect(jolted.position.y - still.position.y, `${mode}: eye lift`).toBeCloseTo(lift, 6);
+    if (mode === 'cab') expect(ahead, 'cab: the aim nods with the hull pitch').toBeGreaterThan(0);
+    else expect(ahead, 'chase: no pitch').toBeCloseTo(0, 6);
+    expect(jolted.rolls, `${mode}: roll kick`).toBe(mode === 'cab' ? 1 : 0);
+    expect(off.position.y - still.position.y, `${mode}: camera shake off keeps the eye still`).toBeCloseTo(0, 6);
+    expect(off.target.y - still.target.y).toBeCloseTo(0, 6);
+    expect(off.rolls, `${mode}: camera shake off: no roll`).toBe(0);
+    // The same hit never kicks twice; the car's next hit does.
+    jolted.frame();
+    expect(jolted.roll).toHaveBeenCalledTimes(jolted.rolls);
+    seq++;
+    jolted.frame();
+    expect(jolted.roll).toHaveBeenCalledTimes(mode === 'cab' ? 2 : 0);
+    seq = 1;
+  }
 });

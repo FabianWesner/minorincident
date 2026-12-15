@@ -6,7 +6,7 @@ import type { Lifecycle } from '../core/Lifecycle';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot, GameEvent } from '../sim/world/types';
 import type { SoundPosition } from '../data/audioEvents';
-import { infectedSound, audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, resolvedAudioCue } from '../data/audioCues';
+import { cabMuffled, audioCues, eventCues, ambienceTiers, musicLayers, pickupFanfare, resolvedAudioCue } from '../data/audioCues';
 import { AudioGraph, type GraphVoice, type PlayOptions } from './AudioGraph';
 import { AudioRegistry } from './AudioRegistry';
 import { fromDistricts, surfaceAt, zoneAt, dbGain } from './acoustics';
@@ -397,7 +397,7 @@ export class AudioService implements Lifecycle {
     if (this.storyGated && result.cue.bus === 'music' && !this.levelScore?.ready?.(this.world)) return null;
     if (result.cue.bus === 'gore' && this.settings.gore === 'Off') return null;
     const gain = proximity * (options.gain ?? 1) * result.gain * (result.cue.bus === 'gore' && this.settings.gore === 'Reduced' ? 0.4 : 1);
-    if (infectedSound(result.cue) && options.position && this.world.systems?.vehicles?.active != null)
+    if (cabMuffled(result.cue) && options.position && this.world.systems?.vehicles?.active != null)
       options = { ...options, zone: 'interior-small', lowpass: Math.min(options.lowpass ?? Infinity, 2450) };
     const v = this.graph.play(result.cue, result.buffer, { ...options, gain, rate: (options.rate ?? 1) * result.rate });
     if (!v) return null;

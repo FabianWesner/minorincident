@@ -2,6 +2,7 @@ import { pushVehicleLights } from './vehicles/vehicleLights';
 import { viewConfigOf } from '../presentation/levelPresentation';
 import { assetView } from '../assets/viewTraits';
 import { VehicleChassis } from './vehicles/VehicleChassis';
+import { VehicleBumps } from './vehicles/vehicleBumps';
 import type { Car, CarState, Occupancy, VehicleRecord as Record } from './vehicles/types';
 import type { LevelViews } from './levelView';
 import { carDoorWeight, carTransitionTicks } from './characters/carTransition';
@@ -77,6 +78,8 @@ export class VehicleView extends Group {
   private bloodEnabled = true;
   private disposed = false;
   private readonly chassisRotation = new Quaternion();
+  /** Hit and run-over bumps of the drawn bodies; a level cab lens reads the same poses. */
+  readonly bumps = new VehicleBumps();
   private readonly pending = new EntityCache<Promise<void>>(this.epoch);
   constructor(
     private readonly world: SimWorld,
@@ -388,6 +391,7 @@ export class VehicleView extends Group {
   }
   update(alpha: number): void {
     const cars = this.world.systems.vehicles!.cars;
+    this.bumps.sync(this.world, this.world.tick + alpha);
     for (const [id, record] of this.records) {
       const car = cars.get(id);
       if (!car || record.model.userData.assetId !== car.physics.def.asset) this.dropCar(id);
@@ -417,17 +421,10 @@ export class VehicleView extends Group {
       if (body.body.isKinematic()) this.chassis.rideFeel(record, body, state);
       record.parent.position.set(lerp(prev.x, p.x, alpha), lerp(prev.y, p.y, alpha), lerp(prev.z, p.z, alpha));
       record.parent.quaternion.copy(body.previousRotation).slerp(this.chassisRotation.copy(body.rotation), alpha);
-      // The squash reaction is presentation only: keep Rapier's hull grounded
-      // while the drawn chassis gives a brief, readable bump over the victim.
-      if (car.bumpAt !== undefined) {
-        const age = (this.world.tick + alpha - car.bumpAt) / 18;
-        const pitch = age >= 0 && age < 1 ? 0.08 * Math.sin(2 * Math.PI * age) : 0;
-        record.model.rotation.z = record.feel.restPitch + pitch;
-        if (age >= 0 && age < 1) {
-          const bump = Math.sin(Math.PI * age);
-          record.parent.position.y += 0.12 * bump;
-        }
-      }
+      // Presentation only: Rapier's hull stays grounded while the drawn chassis lifts and pitches over each body (vehicleBumps).
+      const bump = this.bumps.pose(id);
+      record.model.rotation.z = record.feel.restPitch + record.feel.pitch + (bump?.pitch ?? 0);
+      if (bump) record.parent.position.y += bump.lift;
       this.chassis.poseWheels(record, body, alpha);
       // Rapier drives on the flat y = 0 plane while the district draws its roads 5 cm above it (and kerbs, paint, paving
       // higher): rest the car on the drawn ground, each wheel on its own spot.
@@ -871,6 +868,7 @@ export class VehicleView extends Group {
   }
   dispose(): void {
     this.disposed = true;
+    this.bumps.dispose();
     const geometries = new Set<import('three').BufferGeometry>(),
       materials = new Set<MeshBasicNodeMaterial>();
     for (const { variants } of this.cars.values())
