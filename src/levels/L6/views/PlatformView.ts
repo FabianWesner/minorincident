@@ -48,9 +48,8 @@ export class PlatformView implements LevelView {
 
   camera({ player }: LevelCameraFrame) {
     const { view, world } = this.host;
-    const phase = world.systems.missions?.state.l6?.phase;
-    const breach = phase === 'first' || phase === 'fails';
-    if (!breach || view.spot || view.inspectionPose || view.storyShot || player.survivor?.diedAt != null) {
+    // L6 plays first-person for the whole subway (PO: one of the two first-person levels, with the L9 cab).
+    if (!world.systems.missions?.state.l6 || view.spot || view.inspectionPose || view.storyShot || player.survivor?.diedAt != null) {
       this.release();
       return;
     }
