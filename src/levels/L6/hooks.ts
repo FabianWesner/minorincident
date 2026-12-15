@@ -2,6 +2,8 @@
 import type { LevelSimHooks } from '../../sim/level/level';
 import { l6Of } from './access';
 import { subwayDistrictDecor } from './decor';
+import { closeStationShell } from './stationShell';
+import { subwayDistrictId } from '../../content/districts/types';
 import { followerTracking } from '../../core/MotionResponse';
 import { dHypot } from '../../core/deterministicMath';
 
@@ -30,6 +32,10 @@ export const level6Hooks: LevelSimHooks = {
   layout: {
     decor: {
       placements: district => subwayDistrictDecor(district),
+    },
+    /** The drawn station walls and columns are solid (PO 12-15 "I can walk through the wall"). */
+    finalizeDistrict(districtId, layout) {
+      if (districtId === subwayDistrictId) closeStationShell(layout);
     },
   },
   followers: {
