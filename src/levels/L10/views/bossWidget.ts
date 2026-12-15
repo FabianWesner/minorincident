@@ -7,6 +7,7 @@ import { devicePrompt } from '../../../ui/devicePrompt';
 import { l10EncountersOf } from '../services';
 import { checkpointName } from '../../../presentation/levelPresentation';
 import { l10Of } from '../access';
+import { hangarBriefingText } from '../hangarBriefing';
 
 /** Attach the paused credits control while this level's HUD is mounted. */
 export function installCreditsSkip(world: SimWorld): () => void {
@@ -44,6 +45,8 @@ export function bossWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget 
   return {
     root: container,
     prepare() {
+      // P3-12: during the hangar briefing the line carries its own countdown; a "· 0 m" destination would read as a wait.
+      if (hangarBriefingText(world.systems.missions)) host.presentObjectiveDistance(null);
       const player = world.entities.get(1);
       const markers = new Map<number, string>();
       if (player) for (const entity of world.entities.iterate())
