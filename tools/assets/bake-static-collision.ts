@@ -222,14 +222,17 @@ function mergeCollisionBoxes(boxes: Aabb[], authoredShell?: Aabb[]): Aabb[] {
   );
 }
 
+/** Collision ids that are not manifest ids: the asset they belong to. L2's carried annex rubble keeps the retired rubble
+ * model's bake (placements name it by `collisionId`); every other rubble pile is baked from its render model. */
+const collisionAssets: Record<string, string> = { 'carry.annex-rubble': 'decay.rubble-pile' };
+
 export async function writeStaticCollision(ids: readonly string[] = [], check = false): Promise<void> {
   const assets: Record<string, { source: string; hash: string; boxes: Aabb[]; supports?: Aabb[] }> = ids.length ? { ...staticCollision } : {};
   for (const [id, source] of Object.entries(sources.static)) {
     if (ids.length && !ids.includes(id)) continue;
-    const def = manifest.find(entry => entry.id === id);
+    const def = manifest.find(entry => entry.id === (collisionAssets[id] ?? id));
     if (!def) throw new Error('Missing static asset ' + id);
     const hash = createHash('sha256').update(readFileSync(source)).digest('hex');
-    const collisionId = id === 'decay.rubble-pile' ? 'carry.annex-rubble' : id;
     let supports: Aabb[] = [];
     let boxes: Aabb[];
     if (shellBakes.has(id)) {
@@ -243,7 +246,7 @@ export async function writeStaticCollision(ids: readonly string[] = [], check = 
     if (def.id === 'int.basement-cellar') boxes = boxes.filter(box => box.max[1] < 0.45);
     // Doorways gameplay walks through stay open even where the drawn model shows them closed (building-collision.ts).
     boxes = applyOpenings(id, boxes);
-    assets[collisionId] = supports.length ? { source, hash, boxes, supports } : { source, hash, boxes };
+    assets[id] = supports.length ? { source, hash, boxes, supports } : { source, hash, boxes };
   }
   await writeGeneratedTable(
     'src/content/assets/staticCollision.ts',

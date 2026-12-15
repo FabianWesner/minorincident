@@ -41,19 +41,21 @@ import part37 from './staticCollision/kit-5.json' with { type: 'json' };
 import part38 from './staticCollision/decay-4.json' with { type: 'json' };
 import part39 from './staticCollision/prop-13.json' with { type: 'json' };
 import part40 from './staticCollision/carry-1.json' with { type: 'json' };
-import part41 from './staticCollision/bld-9.json' with { type: 'json' };
-import part42 from './staticCollision/kit-6.json' with { type: 'json' };
-import part43 from './staticCollision/wpn-1.json' with { type: 'json' };
-import part44 from './staticCollision/prop-14.json' with { type: 'json' };
-import part45 from './staticCollision/kit-7.json' with { type: 'json' };
-import part46 from './staticCollision/bld-10.json' with { type: 'json' };
-import part47 from './staticCollision/prop-15.json' with { type: 'json' };
-import part48 from './staticCollision/bld-11.json' with { type: 'json' };
-import part49 from './staticCollision/prop-16.json' with { type: 'json' };
-import part50 from './staticCollision/bld-12.json' with { type: 'json' };
-import part51 from './staticCollision/prop-17.json' with { type: 'json' };
-import part52 from './staticCollision/bld-13.json' with { type: 'json' };
-import part53 from './staticCollision/prop-18.json' with { type: 'json' };
+import part41 from './staticCollision/decay-5.json' with { type: 'json' };
+import part42 from './staticCollision/bld-9.json' with { type: 'json' };
+import part43 from './staticCollision/kit-6.json' with { type: 'json' };
+import part44 from './staticCollision/wpn-1.json' with { type: 'json' };
+import part45 from './staticCollision/prop-14.json' with { type: 'json' };
+import part46 from './staticCollision/kit-7.json' with { type: 'json' };
+import part47 from './staticCollision/bld-10.json' with { type: 'json' };
+import part48 from './staticCollision/prop-15.json' with { type: 'json' };
+import part49 from './staticCollision/bld-11.json' with { type: 'json' };
+import part50 from './staticCollision/prop-16.json' with { type: 'json' };
+import part51 from './staticCollision/bld-12.json' with { type: 'json' };
+import part52 from './staticCollision/prop-17.json' with { type: 'json' };
+import part53 from './staticCollision/bld-13.json' with { type: 'json' };
+import part54 from './staticCollision/prop-18.json' with { type: 'json' };
+import part55 from './staticCollision/decay-6.json' with { type: 'json' };
 export const staticCollision: Record<string, { source: string; hash: string; boxes: Aabb[]; supports?: Aabb[] }> = {
   ...part0,
   ...part1,
@@ -109,4 +111,6 @@ export const staticCollision: Record<string, { source: string; hash: string; box
   ...part51,
   ...part52,
   ...part53,
+  ...part54,
+  ...part55,
 } as unknown as Record<string, { source: string; hash: string; boxes: Aabb[]; supports?: Aabb[] }>;

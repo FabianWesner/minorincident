@@ -18,6 +18,9 @@ export const shellBakes: ReadonlySet<string> = new Set([
   'bld.joes-diner',
   'bld.bus-stop',
   'bld.garage-detached',
+  // Rebuilt rubble and collapsed facades (L5 aftermath, L7): drawn with no or the retired model's solid.
+  'decay.rubble-pile',
+  'decay.collapsed-facade',
 ]);
 
 /**
