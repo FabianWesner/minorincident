@@ -6,7 +6,7 @@
  * x -1.84..+2.41 m, half-width about 1.0 m). Contacts with bodies keep the shared spine rule (animalSpine).
  */
 import { dCos, dSin } from '../../../core/deterministicMath';
-import { SimPhase } from '../../../core/SimPhase';
+import { TickSlot } from '../../../core/SimPhase';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../../sim/world/types';
 
@@ -17,6 +17,8 @@ export const elephantProbes: readonly { readonly along: number; readonly radius:
   { along: 1.55, radius: 0.65 }, // head and ears (to 2.2 m)
   { along: 2.15, radius: 0.28 }, // trunk tip (to 2.43 m)
 ];
+/** Largest spine correction per tick (m): the charge step at 15 m/s, so a 2 m correction takes 8 ticks (0.13 s). */
+export const elephantMaxCorrection = 0.25;
 /** Forward reach of the drawn elephant from its body origin (trunk tip, m). */
 export const elephantFrontReach = 2.43;
 
@@ -44,7 +46,9 @@ export function keepElephantClear(w: SimWorld, e: EntitySnapshot): number {
     behind = spineRoom(w, e, fx, fz, -1);
   // Room to move forward is `ahead`, backward `behind`; a negative side is a probe inside a solid. A body that fits slides
   // the least distance that clears both ends; one wedged lengthwise between two solids splits the shortfall.
-  const shift = ahead + behind < 0 ? (ahead - behind) / 2 : Math.min(ahead, Math.max(-behind, 0));
+  const wanted = ahead + behind < 0 ? (ahead - behind) / 2 : Math.min(ahead, Math.max(-behind, 0));
+  // A large correction (a yaw snap swinging the trunk into a wall) is spread over a few ticks instead of one visible pop.
+  const shift = Math.max(-elephantMaxCorrection, Math.min(elephantMaxCorrection, wanted));
   if (!shift) return 0;
   e.transform.x += fx * shift;
   e.transform.z += fz * shift;
@@ -77,8 +81,6 @@ export function installElephantBody(w: SimWorld, elephantIds: () => readonly num
         keepElephantClear(w, e);
       }
     },
-    elephantBodyOrder,
+    TickSlot.longBodyFootprint,
   );
 }
-/** Between the shared facing slot (cleanup + 0.6) and the contact commit (cleanup + 0.75). */
-const elephantBodyOrder = SimPhase.cleanup + 0.7;
