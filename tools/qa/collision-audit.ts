@@ -24,7 +24,7 @@ import type { Placement } from '../../src/content/districts/types';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { assetIO } from '../assets/io';
 import { loadLevel } from '../sim-runner/load';
-import type { LevelId } from '../../src/levels/registry';
+import type { LevelId } from '../../src/sim/level/level';
 
 /** A body-height wall sample in the asset frame (metres) with the triangle area it stands for. */
 interface Sample {
