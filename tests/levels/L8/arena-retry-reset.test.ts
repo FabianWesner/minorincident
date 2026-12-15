@@ -3,7 +3,7 @@
  * any L8 arena restarts that arena from its engagement checkpoint with every animal at full health. */
 import { expect, test } from 'vitest';
 import { l8Of } from '../../../src/levels/L8/access';
-import { arenaRetryIds, healArenaAnimals } from '../../../src/levels/L8/arenas/retry';
+import { arenaRetry, arenaRetryIds, healArenaAnimals } from '../../../src/levels/L8/arenas/retry';
 import { loadL8 } from '../../../tools/qa/acceptance/levels/L8/uat-stage';
 import type { EntitySnapshot } from '../../../src/sim/world/types';
 
@@ -19,9 +19,14 @@ test('arena retry helpers: only the restored arena, every animal alive at the en
   const rows = [row(7, 25), row(8, 60), row(9, 10), row(10, 0)];
   healArenaAnimals(rows, [7, 8, 10]);
   expect(rows.map(r => r.health.current)).toEqual([100, 100, 10, 0]);
+  // The elephant yard keeps the bull's wounds (one animal: a killed bull ends the fight).
+  const yard = arenaRetry([{ id: 'elephant', ids: [11] }], 'arena-elephant', () => 40);
+  expect(yard.reset).toEqual([]);
+  expect([...yard.wounds]).toEqual([[11, 40]]);
+  expect(arenaRetry(arenas, 'arena-lion', () => 5)).toEqual({ reset: [7, 8], wounds: new Map() });
 });
 
-test('every L8 arena: a wounded and a killed animal both come back at full health on the arena retry', async () => {
+test('every L8 arena but the elephant yard: a wounded and a killed animal both come back at full health on the arena retry', async () => {
   const w = await loadL8(1);
   try {
     const mission = w.systems.missions!,
@@ -36,6 +41,10 @@ test('every L8 arena: a wounded and a killed animal both come back at full healt
       if (animals.length > 1) animals.at(-1)!.health.current = 0;
       mission.restore(`arena-${arena.id}`);
       const hp = arena.ids.map(id => w.entities.get(id)!.health);
+      if (arena.id === 'elephant') {
+        expect(hp[0].current, 'the elephant retry keeps the bull wounds').toBe(Math.round(hp[0].max * 0.25));
+        continue;
+      }
       expect(
         hp.map(h => h.current),
         `${arena.id}: every animal back at full health`,

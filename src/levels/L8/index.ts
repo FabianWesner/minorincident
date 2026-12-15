@@ -29,7 +29,7 @@ import { recordL8Transport } from './transport';
 import { levelEightDialogue } from './dialogue';
 import { l8ActorTicks, prepareActorRestore } from './actorState';
 import { migrateL8SaveRecord, validL8SaveRecord } from './saveRecord';
-import { arenaRetryIds, healArenaAnimals } from './arenas/retry';
+import { arenaRetry, applyArenaRetry, type ArenaRetry } from './arenas/retry';
 
 export class L8Controller implements LevelController {
   readonly id = 'L8';
@@ -79,14 +79,15 @@ export class L8Controller implements LevelController {
    * A courier who dies in an arena retries the whole encounter: PO 2026-12-15 (L8 lions, after the v3-D1/L8-11 "fail forward"
    * that kept each living animal's wounds and revived the ones she had killed at their checkpoint HP): "after they killed me
    * and I respawned, the male lion still had the lower health bar, while the female lion, which was dead already, is now
-   * living. I think both should be fully reactivated." The arena checkpoint is the engagement; every animal of that arena
-   * comes back from it at full health.
+   * living. I think both should be fully reactivated." Every animal of that arena comes back at full health from the
+   * engagement checkpoint, except in the elephant yard (one animal), which keeps the bull's wounds (arenas/retry.ts).
    */
-  retainOnRetry(checkpointId: string): readonly number[] {
-    return arenaRetryIds(this.level.state.arenas, checkpointId);
+  retainOnRetry(checkpointId: string): ArenaRetry {
+    const w = this.mission.world;
+    return arenaRetry(this.level.state.arenas, checkpointId, id => w.entities.get(id)?.health.current ?? 0);
   }
   patchRestoredEntities(entities: EntitySnapshot[], retained: unknown): void {
-    if (Array.isArray(retained)) healArenaAnimals(entities, retained as readonly number[]);
+    if (retained) applyArenaRetry(entities, retained as ArenaRetry);
   }
   seams(): Record<string, SnapshotSeam> {
     return { l8: this.level };
