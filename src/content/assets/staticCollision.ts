@@ -56,6 +56,7 @@ import part52 from './staticCollision/prop-17.json' with { type: 'json' };
 import part53 from './staticCollision/bld-13.json' with { type: 'json' };
 import part54 from './staticCollision/prop-18.json' with { type: 'json' };
 import part55 from './staticCollision/decay-6.json' with { type: 'json' };
+import part56 from './staticCollision/prop-19.json' with { type: 'json' };
 export const staticCollision: Record<string, { source: string; hash: string; boxes: Aabb[]; supports?: Aabb[] }> = {
   ...part0,
   ...part1,
@@ -113,4 +114,5 @@ export const staticCollision: Record<string, { source: string; hash: string; box
   ...part53,
   ...part54,
   ...part55,
+  ...part56,
 } as unknown as Record<string, { source: string; hash: string; boxes: Aabb[]; supports?: Aabb[] }>;

@@ -1,7 +1,7 @@
 import type { Aabb } from '../../src/content/districts/types';
 
 /**
- * Rebuilt buildings (manifest `aliasOf`, Astra 12-14) whose static collision is baked from the drawn render model as a wall
+ * Rebuilt buildings (manifest `aliasOf`, Astra 12-14, and redrawn models delivered under their old id) whose static collision is baked from the drawn render model as a wall
  * shell (collision-raster.ts) instead of the retired model's frozen collision GLB. The walk-through audit
  * (tools/qa/collision-audit.ts) found their drawn walls without solids (PO 12-15: "I can walk through the wall"). Their
  * catalogue source (assets/collision/catalogue.json) is the render GLB; animated nodes (doors) are skipped like the audit does.
@@ -21,6 +21,11 @@ export const shellBakes: ReadonlySet<string> = new Set([
   // Rebuilt rubble and collapsed facades (L5 aftermath, L7): drawn with no or the retired model's solid.
   'decay.rubble-pile',
   'decay.collapsed-facade',
+  // L8 zoo ticket pavilions and staff lodge: redrawn models, collision still from the older delivery.
+  'bld.zoo-gate',
+  'bld.park-lodge',
+  // L10 field-hospital tents: only an inner setpiece box (layout.ts beatSolid) was solid, the drawn canvas walls were not.
+  'prop.l10-field-tent',
 ]);
 
 /**
