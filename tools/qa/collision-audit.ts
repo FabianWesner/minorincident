@@ -13,7 +13,7 @@
  * Render-only decor (flowers, ground cover), pushable props (dynamic hulls, not statics) and cutaway roof groups are
  * reported in their own buckets, not as offenders. Floors (leaving drawn floor) are not covered by this audit.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -149,6 +149,12 @@ export async function auditWorld(level: string, world: SimWorld, minArea = 0.5):
   const reachable = (x: number, z: number) =>
     [0, 0.5, -0.5].some(dx => [0, 0.5, -0.5].some(dz => reached[nav.index(x + dx, z + dz)] === 1));
   const out: Offender[] = [];
+  // Render-only decor has no static collider of its own (decor made solid for a level keeps one).
+  const ownerSets = new Map<object, Set<string>>();
+  const owners = (d: (typeof districts.districts)[number]) => {
+    if (!ownerSets.has(d)) ownerSets.set(d, new Set(d.decay.colliders.map(c => c.id.split('/')[0])));
+    return ownerSets.get(d)!;
+  };
   // Streamed levels (L9, L10) own static solids per resident terrain chunk: make the placement's chunks resident first.
   const chunks = world.systems.chunks;
   const placements = districts.districts.flatMap(d => d.decay.placements.map(p => ({ d, p })));
@@ -194,7 +200,7 @@ export async function auditWorld(level: string, world: SimWorld, minArea = 0.5):
       level,
       placement: p.id,
       assetId: p.assetId,
-      kind: pushableProps[p.assetId] && !p.decor ? 'pushable' : p.decor && !p.decorSolid && !p.l10Solid ? 'decor' : 'solid',
+      kind: pushableProps[p.assetId] && !p.decor ? 'pushable' : p.decor && !owners(d).has(p.id) ? 'decor' : 'solid',
       freeArea: +free.toFixed(2),
       freeLowArea: +low.toFixed(2),
       share: total ? +(free / total).toFixed(3) : 0,
@@ -213,6 +219,19 @@ export async function auditWorld(level: string, world: SimWorld, minArea = 0.5):
   return out.sort((a, b) => b.freeArea - a.freeArea);
 }
 
+/** Known wall offenders per level: placement id -> drawn free wall area (m²). New or grown entries fail the ratchet. */
+export type WalkThroughBaseline = Record<string, Record<string, { assetId: string; freeArea: number }>>;
+export const baselinePath = 'tests/fixtures/collision-audit/baseline.json';
+/** The ratchet entries of one level: wall offenders (solid placements, at least `minArea` of free wall). */
+export function baselineOf(offenders: readonly Offender[], minArea = 0.5): WalkThroughBaseline[string] {
+  return Object.fromEntries(
+    offenders
+      .filter(o => o.kind === 'solid' && o.freeArea >= minArea)
+      .sort((a, b) => (a.placement < b.placement ? -1 : 1))
+      .map(o => [o.placement, { assetId: o.assetId, freeArea: o.freeArea }]),
+  );
+}
+
 export async function auditLevel(level: LevelId, minArea = 0.5): Promise<Offender[]> {
   const world = await loadLevel(level, 1, undefined, 0, { quality: 'high' });
   try {
@@ -228,6 +247,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       levels: { type: 'string', default: 'L1,L2,L3,L4,L5,L6,L7,L8,L9,L10' },
       'min-area': { type: 'string', default: '0.5' },
       out: { type: 'string', default: 'test-results/collision-audit/report.json' },
+      /** Re-record the ratchet baseline (tests/qa/invariants/walk-through.test.ts) for the audited levels. */
+      'write-baseline': { type: 'boolean', default: false },
     },
   });
   const report: Record<string, Offender[]> = {};
@@ -243,4 +264,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   mkdirSync(dirname(values.out), { recursive: true });
   writeFileSync(values.out, JSON.stringify(report, null, 1) + '\n');
+  if (values['write-baseline']) {
+    const previous: WalkThroughBaseline = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : {};
+    for (const [level, offenders] of Object.entries(report)) previous[level] = baselineOf(offenders);
+    writeFileSync(baselinePath, JSON.stringify(previous, null, 1) + '\n');
+  }
 }
