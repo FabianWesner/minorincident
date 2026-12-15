@@ -22,6 +22,7 @@ import { heldAction } from '../sim/progression/selection';
 import { applyCampaign } from '../sim/progression/apply';
 import { resetCampaignStoryForReplay } from '../sim/progression/Campaign';
 import { SaveStore } from '../sim/progression/Save';
+import { deferredSaveHost, flushSavesOnHide } from './deferredSaveHost';
 import { completeCampaignLevel } from '../sim/progression/carryover';
 import type { SurvivorVariant } from '../data/survivor';
 import type { MissionCheckpoint } from '../sim/missions/types';
@@ -82,11 +83,15 @@ export class Game {
   private appliedCampaign: CampaignSave | null = null;
   /** Anonymous play telemetry (src/telemetry), installed after boot on the live site; null in tests and local dev. */
   telemetry: TelemetrySink | null = null;
-  readonly saves = new SaveStore({
-    getItem: key => localStorage.getItem(key),
-    setItem: (key, value) => localStorage.setItem(key, value),
-    removeItem: key => localStorage.removeItem(key),
-  });
+  readonly saves = new SaveStore(
+    {
+      getItem: key => localStorage.getItem(key),
+      setItem: (key, value) => localStorage.setItem(key, value),
+      removeItem: key => localStorage.removeItem(key),
+    },
+    deferredSaveHost(),
+  );
+  private readonly stopSaveFlush = flushSavesOnHide(this.saves);
   campaignUI!: CampaignUI;
   lastLoad: { dataMs: number; simMs: number; viewMs: number } | null = null;
   inspect: Inspection | null = null;
@@ -709,7 +714,8 @@ export class Game {
       this.view.update(1);
     }
   }
-  saveCampaign(atCheckpoint = false): boolean {
+  /** `autosave`: live records captured now, validated/serialised/stored after the frame (SaveStore.queue). */
+  saveCampaign(atCheckpoint = false, autosave = false): boolean {
     if (!this.campaign) return false;
     try {
       const liveCampaign = this.appliedCampaign === this.campaign && !!this.world.systems.progression?.campaign;
@@ -736,7 +742,7 @@ export class Game {
       if (liveCampaign) {
         this.world.systems.progression!.campaign = cloneData(this.campaign);
       }
-      const saved = this.saves.write(this.campaign);
+      const saved = autosave ? this.saves.queue(cloneData(this.campaign)) : this.saves.write(this.campaign);
       if (!saved) console.error('Campaign save failed; continuing with the current game.');
       return saved;
     } catch (error) {
@@ -765,18 +771,18 @@ export class Game {
       if (next && compositions[next]) void prefetchLevel(next, 4, this.quality.tier);
     });
     this.world.events.on('checkpoint.set', () => {
-      if (autosave?.checkpointSet) this.saveCampaign(true);
+      if (autosave?.checkpointSet) this.saveCampaign(true, true);
     });
     this.world.events.on('checkpoint.restored', () => {
       const restored = autosave?.checkpointRestored;
-      if (restored === true) this.saveCampaign();
+      if (restored === true) this.saveCampaign(false, true);
       else if (restored && this.world.systems.progression?.campaign) {
         restored(save, this.world.systems.progression.campaign);
-        this.saveCampaign();
+        this.saveCampaign(false, true);
       }
     });
     this.world.events.on('mission.signal', event => {
-      if (event.type === 'mission.signal' && autosave?.signal?.(event.name)) this.saveCampaign();
+      if (event.type === 'mission.signal' && autosave?.signal?.(event.name)) this.saveCampaign(false, true);
     });
     this.world.events.on('combat.attack', event => {
       if (event.type === 'combat.attack') save.usage[event.actionId] = (save.usage[event.actionId] ?? 0) + 1;
@@ -902,6 +908,7 @@ export class Game {
     this.ui.dispose();
     this.transition.dispose();
     document.removeEventListener('visibilitychange', this.recovery.visibility);
+    this.stopSaveFlush();
     this.view.renderer.domElement.removeEventListener('webglcontextlost', this.recovery.contextLost);
     this.view.renderer.domElement.removeEventListener('webglcontextrestored', this.contextRestored);
     this.view.renderer.domElement.removeEventListener(gpuDeviceLostEvent, this.recovery.deviceLost);
