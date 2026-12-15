@@ -117,7 +117,22 @@ anchors (L2 14, L3 15, L4 19, L5 6, L8/L9/L10 1) are unchanged (building/door an
 - `npm run test:changed`: 7 files / 36 tests pass locally. tsc clean, eslint clean on changed files.
 
 ## Results of the remote bundle
-RESULTS_PLACEHOLDER
+Bundle 1 (Hetzner, physics fix, before the gates; 35 min):
+- Vitest: collider-axes, l6-station-walls, walk-through (nightly), contract + vehicle-scenes invariants, l4-contact
+  (batch): 6 files / 31 tests pass.
+- Complete bot, seed 1, every level: all ten complete, 0 collision failures/offenders.
+  L1 115 s, L2 145 s, L3 242 s (2 deaths), L4 299 s (8 deaths), L5 225 s, L6 190 s, L7 143 s (1, bus departs),
+  L8 500 s (2), L9 172 s, L10 1325 s (1, credits).
+- Fingerprints vs base (high): 28/30 cases diverge (L1/L4 `empty` identical: no pushable in reach early). Outcomes equal
+  except L3 `complete`: 100 samples complete -> tick budget at 240 s (the unbounded bot above completes at 242 s).
+  Parked/pushable vehicles now have their real width/height, so L3 street fights play out differently; flagged for the
+  L3 acceptance rows.
+Bundle 2 (after the ticket gates): L6 fingerprints high+low (6/6 diverge, complete 94 -> 91 samples, retry 94 -> 117,
+both complete), L6 complete bot completes in 182 s (0 deaths, 0 collision failures), l6-station-walls + npcs tests
+23/23 pass.
+- tests/fixtures/sim-fingerprint/base.json: 56 changed (level, tier, input) rows spliced as compact JSON (L6 from
+  bundle 2, all other levels from bundle 1, high rows reused for the low label: tiers are labels).
+- tests/nightly/sim-determinism.baseline.json: hash-level seed 3 low complete on the Linux runner (one run): L1 identical; L4, L8 (7200 ticks), L9, L10 renewed.
 
 ## For the TEST phase
 - Full suite: yes (physicsAssets is imported widely). Architecture guards: yes (new tool imports).
