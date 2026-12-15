@@ -174,8 +174,15 @@ export class SceneWarmup {
       batch.traverse(object => {
         if (object instanceof Mesh) leaves.push(object);
       });
+      let paced = true;
       for (let from = 0; from < leaves.length; from += hiddenNowLeaves) {
-        if (from) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        if (from && paced) {
+          // Only played frames need the slices. A restore re-creates its cars behind its card with the sim standing
+          // still: when a frame passes without a tick, compile the rest at once (L4 restores took +0.6 s paced).
+          const tick = this.host.world.tick;
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          paced = this.host.world.tick !== tick;
+        }
         if (generation !== this.host.generation) return;
         await this.compileHidden(batch, new Set(leaves.slice(from, from + hiddenNowLeaves)));
       }
