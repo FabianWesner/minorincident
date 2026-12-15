@@ -129,12 +129,14 @@ export function crowdAppearanceColor(infected = false) {
   const variant = attribute('_variant', 'vec4'),
     parts = attribute('_parts', 'vec4'),
     source = attribute('color', 'vec3');
-  const shirt = variant.xyz.mod(2);
+  const dye = variant.xyz.mod(2);
+  // Only fitted outbreak shirts use this tag. Fade the dye towards dirty canvas.
+  const shirt = infected ? parts.y.equal(-29).select(dye.mul(0.21).add(vec3(0.105, 0.095, 0.072)), dye) : dye;
   const hair = pickColor(colors.hair, variant.x.div(2).floor().mod(8));
   const selectedSkin = pickColor(infected ? colors.infected : colors.skin, variant.y.div(2).floor().mod(6));
   // -31 is only the campaign's fitted human infected skin. Preserve the
   // sculpt's local light and keep even the lowest swatch visibly pallid.
-  const skin = infected ? parts.y.equal(-31).select(vec3(0.31, 0.285, 0.25).add(selectedSkin.mul(0.38)), selectedSkin) : selectedSkin;
+  const skin = infected ? parts.y.equal(-31).select(vec3(0.43, 0.414, 0.316).add(selectedSkin.mul(0.31)), selectedSkin) : selectedSkin;
   const trousers = pickColor(colors.trousers, variant.z.div(2).floor().mod(8));
   const accessory = pickColor(colors.shirt, variant.z.div(16).floor().mod(12));
   // The fitted street infected retain palette control beneath the common

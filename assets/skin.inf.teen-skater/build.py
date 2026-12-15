@@ -2,8 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from atelier import export
-from outbreak import body
+from outbreak import export, body
 from mathutils import Vector
 
 

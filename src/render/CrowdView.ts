@@ -38,11 +38,12 @@ import {
   CrowdFigure,
 } from './crowd/shared';
 import type { StreetHeight } from './GroundField';
-import { CrowdState } from './crowd/CrowdState';
+import { CrowdState, foregroundLimit } from './crowd/CrowdState';
 import type { CrowdServices } from './crowd/CrowdServices';
 import { CrowdBatches } from './crowd/CrowdBatches';
 import { CrowdMaterials } from './crowd/CrowdMaterials';
 import { CrowdFigures } from './crowd/CrowdFigures';
+
 export class CrowdView extends CrowdState {
   street?: StreetHeight;
   private readonly services: CrowdServices;
@@ -407,7 +408,6 @@ export class CrowdView extends CrowdState {
     this.rolePixels.clear();
     this.nearBodies.length = 0;
     this.nearIds.clear();
-    const foregroundBudget = this.low ? 4 : 8;
     const dense = !this.low && (this.world.systems.infected?.active.length ?? 0) >= denseCrowdLod2;
     for (const e of this.figures) {
       if (
@@ -427,10 +427,11 @@ export class CrowdView extends CrowdState {
         this.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
         this.modelKey('infected.runner')!;
       const key = this.alphaKey((variant && this.modelKey(variant)) || role, e);
-      const d = this.registry.definition(this.definitions.get(key)!.asset).dimensions;
+      const asset = this.definitions.get(key)!.asset;
+      const d = this.registry.definition(asset).dimensions;
       if (!this.visibility.visible(e.transform.x, e.transform.y - 0.7 + d.y / 2, e.transform.z, Math.hypot(d.x, d.y, d.z) / 2 + 0.75))
         continue;
-      const human = humanRoles.has(e.archetype);
+      const human = humanRoles.has(e.archetype) || alphaLookAssets.includes(asset);
       const prone = human && (e.infected?.legLost || infectedTraits(e.archetype)?.view?.crawls);
       const portrait = human || this.pairedAnimalModels.has(key);
       const projected = this.visibility.pixels(
@@ -452,9 +453,9 @@ export class CrowdView extends CrowdState {
       const score = distance - (this.previousHeroes.has(e.id) ? 0.75 : 0);
       let at = 0;
       while (at < this.nearest.length && this.nearest[at].distance <= score) at++;
-      if (at < foregroundBudget) {
+      if (at < foregroundLimit) {
         this.nearest.splice(at, 0, { id: e.id, distance: score, role: key });
-        if (this.nearest.length > foregroundBudget) this.nearest.pop();
+        if (this.nearest.length > foregroundLimit) this.nearest.pop();
       }
     }
     // Bound phone geometry while retaining near detail for the closest sixteen bodies.
@@ -463,16 +464,7 @@ export class CrowdView extends CrowdState {
     // One background tier per role protects the largest visible silhouette and
     // avoids a third active draw for every archetype in a mixed horde.
     for (const [role, pixels] of this.rolePixels) this.roleLods.set(role, crowdLod(pixels, this.roleLods.get(role)));
-    // Variant batches consume the same E07 draw budget as archetypes. Keep the four fixed effects in reserve;
-    // dense mixed hordes use LOD1 instead of adding an extra LOD0 draw for every near model.
-    const heroRoles = new Set<string>(),
-      heroDrawBudget = Math.max(0, 30 - 4 - this.rolePixels.size);
-    for (const e of this.nearest)
-      if (heroRoles.has(e.role) || heroRoles.size < heroDrawBudget) {
-        heroes.add(e.id);
-        heroRoles.add(e.role);
-      }
-    return heroDrawBudget;
+    return this.assignForeground();
   }
   /** Frame end: static corpse detail and culling, instance counts and buffer update ranges. */
   private finishFrame(view: View | undefined, player: EntitySnapshot): void {

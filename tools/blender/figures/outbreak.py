@@ -1,6 +1,7 @@
 """Street outbreak. Sculpt each figure along its own asymmetric rest chains.
 All dimensions are in campaign metres. +X is the actor's forward axis."""
-from mathutils import Vector
+from math import sin
+from mathutils import Matrix, Vector
 
 SKIN, HAIR, DENIM, SHIRT, COVER, EYE = -1, -2, -3, 1, -6, 2
 MOSS = 'aaa68e'
@@ -51,7 +52,7 @@ def skull(f, o, scale, hair, style):
         squint = k<0 and (narrow or heavy or sunken)
         bulb('53363d',(.149,.15,.076*k),(.031,.029 if squint else .041,.059),0,10,turn)
         bulb('30232b',(.162,.151,.076*k),(.023,.017 if squint else .028,.047),0,9,turn)
-        bulb('ff9139',(.181,.149,.081*k),(.011,.008 if squint else .014,.016),EYE,8,turn)
+        bulb('ff9139',(.188,.15,.081*k),(.014,.011 if squint else .018,.021),EYE,8,turn)
         bulb('79745f',(.149,.187,.079*k),(.037,.026,.078),0,9,(-.29*k,-.45*k,-.05))
         bulb('91836f',(.132,.103,.112*k),(.027,.016,.051),0,8,(.22*k,-.68*k,0))
     bulb('999179',(.18,.122),(.026,.05,.024),rot=(0,0,-.27))
@@ -186,3 +187,75 @@ def body(f, q, width, jacket, pants, shoes, hair, style, varying=False, *, bulk=
     f.section_limit = [16, 9, 6][f.lod]
     skull(f,head+Vector((.034,-.112 if style=='cap' else -.023-low,0))*q,q,hair,style)
     return at,coat
+
+
+def export(script, design):
+    """Fit the entire costume, including variant-specific headgear, before skinning."""
+    from atelier import export as write_figure
+
+    def sculpt(f):
+        design(f)
+        fit_silhouette(f, 'alpha' in f.id)
+
+    write_figure(script, sculpt)
+
+
+def fit_silhouette(f, alpha):
+    """Lift the chin into the light, hollow the ribs and taper along the rest chains."""
+    hip = f.p['hip']
+    shoulders = (f.p['armL'] + f.p['armR']) * .5
+    scale = 1.55 if alpha else 1
+    pivot = f.p['head'] + Vector((.03, .12, 0)) * scale
+    chin = Matrix.Rotation(.36 if alpha else .32, 3, 'Z')
+    reach = Vector((.105, .034, 0) if alpha else (.015, .014, 0))
+    chains = {}
+    for side in ('L', 'R'):
+        for joint, child in [('arm','foreArm'), ('foreArm','hand')]:
+            a = f.p[joint + side]
+            chains[joint + side] = a, f.p[child + side] - a
+
+    for i, owner in enumerate(f.owner):
+        joint = f.names[owner]
+        p = Vector(f.verts[i])
+        if joint == 'head':
+            p = pivot + reach + chin @ (p - pivot) * (1.24 if alpha else 1.11)
+        elif joint in chains:
+            a, axis = chains[joint]
+            t = (p - a).dot(axis) / axis.length_squared
+            center = a + axis * t
+            elbow = t if joint.startswith('arm') else 1 - t
+            taper = max(0, min(1, elbow))
+            radius = (.82 - .13*taper) if alpha else (.97 - .1*taper)
+            p = center + (p - center) * radius
+        elif alpha and joint.startswith('hand'):
+            p = f.p[joint].lerp(p, .85)
+        elif joint == 'torso':
+            t = (p.y - hip.y) / (shoulders.y - hip.y)
+            center = hip.lerp(shoulders, t)
+            waist = 0 if f.id == 'inf.bloated' else max(0, 1 - ((t - .36) / .48)**2)
+            p.x -= .21 * waist * (p.x - center.x) + .043 * scale * waist
+            p.z *= (.93 if alpha else 1) - .16 * waist
+        f.verts[i] = tuple(p)
+        weather_cloth(f, i, joint, (p - shoulders) / scale)
+
+
+def weather_cloth(f, i, joint, offset):
+    """Soak one shoulder and break the stain into narrow trails over the ribs."""
+    if f.roles[i] not in (0, SHIRT, COVER):
+        return
+    x, y, z = offset
+    if joint.startswith('hand'):
+        return
+    edge = -.12 + .085*sin(39*x + 17*z) + .065*sin(67*z)
+    sleeve = joint == 'torso' or joint.startswith('arm')
+    if sleeve and -.36 < z < -.055 and edge < y < .18:
+        f.roles[i] = 0
+        f.colors[3*i:3*i+3] = [.32 if y > -.025 else .15, .013, .018]
+    elif f.roles[i] != SHIRT:
+        r, g, b = f.colors[3*i:3*i+3]
+        if joint == 'head' and max(r, g, b) - min(r, g, b) < .31:
+            return  # Keep the face and its shadows.
+        if r > 3 * max(g, b) and g < .035 and r < .48:
+            return  # Keep the authored wounds.
+        ash = .54 * (.26*r + .65*g + .09*b)
+        f.colors[3*i:3*i+3] = [.17*r + ash, .17*g + ash, .17*b + .84*ash]

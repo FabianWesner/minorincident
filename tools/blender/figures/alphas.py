@@ -11,9 +11,9 @@ def build(f, skin, cloth, hair, clot, horn, *, helmet=False, mega=False, sleeves
     at,coat=body(f,q,width,cloth,'3d3240','533c3c',hair,'helmet' if helmet else 'worker',
                  bulk=bulk,sleeves=sleeves,low=low,hem_tint=cloth)
     coat('30273a',[(-.159,.939,.01),(.091,1.042,.016)])
-    coat(cloth,[(.325,1.033,.013),(.81,1.159,.019),(1.171,1.047,-.044),(1.442,.57,-.056)])
+    coat(cloth,[(.325,1.033,.013),(.81,1.159,.019),(1.171,1.047,-.044),(1.312,.52,-.056)])
     # Forward head and a climbing trapezius with no break at the collar.
-    f.oval('torso',cloth,at(1.11,-.144*q),(.257*q,.209*q,.325*q),sides=14,rotation=(0,0,-.339))
+    f.oval('torso',cloth,at(1.11,-.144*q),(.236*q,.152*q,.28*q),sides=14,rotation=(0,0,-.339))
     # A ribbed upper back follows the shoulder line and overlaps the torn hem.
     for k in (-1,1):
         f.oval('torso',cloth,at(.865,-.201*q,k*.101*q),(.127*q,.196*q,.153*q),sides=11,rotation=(-k*.267,0,.187))
@@ -22,7 +22,7 @@ def build(f, skin, cloth, hair, clot, horn, *, helmet=False, mega=False, sleeves
         joint='foreArm'+s
         a,b,c=f.p[shoulder],f.p[joint],f.p['hand'+s]
         r=bulk*.113*q
-        limb(f,shoulder,cloth,a,b,[(-.49,.31),(-.26,.98),(.054,1.19),(.32,1.08),(.57,.881)],r)
+        limb(f,shoulder,cloth,a,b,[(-.36,.29),(-.21,.86),(.054,1.09),(.32,1.01),(.57,.881)],r)
         limb(f,shoulder,INK,a,b,[(.423,1.031),(.51,.993)],r)
         limb(f,joint,skin,b,c,[(-.13,.436),(.097,.941),(.384,.994),(.83,.677),(1.039,.567)],r)
         limb(f,joint,INK,b,c,[(.606,.894),(.783,.812)],r)

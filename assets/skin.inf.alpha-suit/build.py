@@ -3,8 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
 from mathutils import Vector
-from atelier import export
-from outbreak import INK
+from outbreak import export, INK
 from responders import finish
 
 

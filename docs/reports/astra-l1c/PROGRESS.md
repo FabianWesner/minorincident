@@ -3902,3 +3902,38 @@ Merged the identical squash 9a86fbf6 into the lane. [Fresh results](PERF.md#merg
 The 11,520 regular intervals averaged 60.06 fps on WebGPU HIGH and 60.02 on LOW. The slowest HIGH window was 59.81 fps and the longest HIGH frame took 28.1 ms. Strict level averages fell just below 60 on HIGH L6 and LOW L1, L3, L5 and L6. No regular interval exceeded 33 ms. The more heavily instrumented L9 profile hit 34.0 ms at 4766. L8 took a different approach, leaving the earlier checkpoint restore unresolved. No additional quality, population or persistence tradeoffs. Raw measurements are archived outside git under minorincident-evidence/astra-l1c/33d35d17.
 
 PERF DONE
+
+### 15 Dec · Follow-camera review after batch 230
+
+Merged main in c5e7d5e8. QA's portraits showed the face detail, but at play distance the crowns and high shoulders covered it. The bright tops also competed with the courier. On LOW, the four closest bodies could leave a large Alpha behind them with no eyes.
+
+- Rebuilt 30 standing human infected with their clothing and headgear fitted together in bind space. Lifted chins, enlarged ordinary heads 11%, narrowed elbows and hollowed the waist except on the distended body. Muted fabric dyes and fixed uniform colours, added an irregular bloodstain over one shoulder and opened the eyes a little, including on the crawler. The first pass left bright red clothes because the wound colour exemption was too broad.
+- Rebalanced the eight Alpha looks with 24% larger heads, lower trapezius and sleeve caps, leaner arm sections and smaller hands. LOW retains the nearest four portraits and can draw up to eight in a small close group. In a crowd, extra slots only go to nearby Alpha faces. The role cap and four reserved effects still apply. The extra LOW portraits cost geometry when active.
+- Kept the rig, clips, entity counts, collision, camera and simulation unchanged. Compared the 33 source GLBs against the merged tree. Joint nodes, skins, animation entries and triangle counts matched. The exporter's front marker follows mesh extent. All 99 shipped [LOD checks](FIGURES.md) passed asset validation. The first head offset left the worker 0.712 m high after falling. Reducing the forward reach 27 mm brought the back, side and crumpled poses to 0.685 m with the lowest point on the floor.
+- [Lagoon and railing](look-lagoon.jpg), left before and right after. HIGH 0.74 and LOW 1 at (0, −25), then HIGH at the southwest rail in the arena-elephant replay, tick 28324. Removed 128 overlapping red washes in the bed paint and used one translucent blue-green depth gradient. Curled the lower trunk back beneath the jaw on both elephant skins. The red tip is visible on the yard side in the replay. The fence and charge still use their original geometry and movement.
+
+Reviewed paired 1440 × 900 WebGPU game-camera crops, before on the left. Rows show HIGH 0.74, HIGH 1, LOW 0.74 and LOW 1. Seed 1. The crowd stops used the complete bot and moved the courier to the densest nearby group for three ticks. Ticks and positions matched between builds.
+
+- [Plaza, tick 4953](look-L4.jpg). The orange brute and yellow suits recede behind pale heads, blood and the courier. Mean HSL saturation across the four whole crops fell from 0.314 to 0.277, including scenery.
+- [Northgate, tick 1503](look-L7.jpg). The figures retain their silhouettes against the crossing. The improvement is subtler here. Backlighting, overlaps and muzzle flashes still obscure individual faces.
+- [Farm road, tick 6](look-L10.jpg). Staged eight debug spawns beside the courier to hold distance and facing constant. LOW now selects LOD0 for all eight instead of four, including all three Alpha actors. The eyes and jaw survive the tier change. The 8.5 art target still needs an independent score.
+
+Validation passed for changed-file ESLint, typecheck, 155 architecture, render and accessory tests, and 60/60 strict fingerprints. The compiled crowd GPU gate passed for 80 WebGL2 and 84 WebGPU programs, with maxima of 12 attributes, 14 varyings and 5 WebGPU crowd buffers.
+
+#### Live follow-camera timing after the figure changes
+
+Replayed the three comparison setups above on the local QA build with one headless WebGPU browser at 1440 × 900 in the exclusive browser pool. Each tier started at the listed tick. Play continued from zoom 0.74 to 1. Each window measured 60 animation frame intervals after six warm-up frames. All eight staged figures started at LOD0 on both tiers.
+
+| Scene | HIGH fps at 0.74 | HIGH fps at 1 | LOW fps at 0.74 | LOW fps at 1 | Longest interval |
+|---|---:|---:|---:|---:|---:|
+| L4 plaza, 4953 | 59.98 | 60.06 | 60.62 | 59.76 | 28.4 ms |
+| L7 crossing, 1503 | 60.11 | 60.04 | 60.13 | 60.17 | 21.2 ms |
+| L10 staged group, 6 | 59.92 | 60.04 | 60.10 | 60.04 | 19.5 ms |
+
+No render errors across 720 intervals. The short windows show local performance at the comparison stops. Timing jitter around the 60 Hz refresh can lift averages slightly above 60. These samples exclude load and warm-up stalls and cover only part of each encounter.
+
+#### Checkpoint restore merge verification
+
+Merged main `c7b9049e` in `3daf648e`. The navigation update left the reviewed render code, levels and assets unchanged from `206e60e1`. Typecheck and all 113 architecture and navigation tests passed with one worker. The strict replay comparison matched main in 60/60 cases across both tiers, including the L8 restore. Cases that reached the baseline tick limit establish parity only. The timing table above predates this merge.
+
+LOOK DONE

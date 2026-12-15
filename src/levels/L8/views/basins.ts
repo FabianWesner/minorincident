@@ -168,28 +168,22 @@ function spoor(c: Brush, r: Rng) {
 
 // A current drags the contaminant out in ribbons. The pale teal bank and
 // dark wine centre leave room for the brighter red strike indicators.
-function bloom(c: Brush, r: Rng) {
+function deepWater(c: Brush, r: Rng) {
   c.save();
-  for (let i = 0; i < 128; i++) {
-    const t = i / 127,
-      a = t * 3.97;
-    const x = 332 + t * 369 + Math.cos(a) * 109,
-      y = 391 + Math.sin(a) * 137;
-    const reach = 186 + 48 * Math.cos(a * 2);
-    const wash = c.createRadialGradient(x, y, 0, x, y, reach);
-    wash.addColorStop(0, '#e3333663');
-    wash.addColorStop(0.64, '#a6183521');
-    wash.addColorStop(1, '#812d4b00');
-    c.fillStyle = wash;
-    c.fillRect(x - reach, y - reach, 2 * reach, 2 * reach);
-  }
+  // One translucent falloff lets the painted bed show through in the shallows.
+  const depth = c.createRadialGradient(495, 453, 65, 495, 453, 360);
+  depth.addColorStop(0, '#073347a6');
+  depth.addColorStop(0.65, '#10626966');
+  depth.addColorStop(1, '#41968700');
+  c.fillStyle = depth;
+  c.fillRect(135, 93, 720, 720);
   for (let i = 0; i < 71; i++) {
     const y = 275 + r.next() * 462,
       x = 432 + Math.sin(y * 0.017) * 111;
     c.beginPath();
     c.moveTo(x - 200, y);
     c.bezierCurveTo(x - 25, y - 48, x - 37, y + 97, x + 262, y - 39);
-    c.strokeStyle = i % 3 ? '#481c3537' : '#ffc8904a';
+    c.strokeStyle = i % 3 ? '#82d6cc30' : '#ffc8904a';
     c.lineWidth = r.next() * 6;
     c.stroke();
   }
@@ -220,7 +214,7 @@ function water(c: Brush, r: Rng) {
   c.fillStyle = depth;
   c.fill(shore);
   c.clip(shore);
-  bloom(c, r);
+  deepWater(c, r);
   for (let i = 0; i < 2600; i++) {
     const x = r.next() * sheet,
       y = r.next() * sheet;

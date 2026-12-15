@@ -34,6 +34,14 @@ import { regularInfectedModels } from '../../data/crowdAppearance';
 import { MotionPhase } from '../characters/MotionPhase';
 import { EntityCache } from '../EntityCache';
 import { Batch, CrowdDef, CrowdLod, BakedBatch, ashGeometry } from './shared';
+import { alphaLookAssets } from '../../data/alphaLooks';
+
+const crowdDrawLimit = 30;
+const fixedEffectDraws = 4;
+export const foregroundLimit = 8;
+const lowForegroundLimit = 4;
+const closePortraitMetres = 5;
+
 export class CrowdState extends Group {
   registry!: AssetRegistry;
   readonly definitions = new Map<string, CrowdDef>();
@@ -51,6 +59,7 @@ export class CrowdState extends Group {
   readonly pending = new Map<string, Promise<void>>();
   readonly heroSlots = new Map<string, InstancedMesh>();
   readonly visibility = new CrowdVisibility(this.epoch);
+  private readonly heroRoles = new Set<string>();
   readonly heroIds = new Set<number>();
   readonly previousHeroes = new Set<number>();
   readonly nearest: { id: number; distance: number; role: string }[] = [];
@@ -116,6 +125,28 @@ export class CrowdState extends Group {
   readonly logs: { id: string; reason: string }[] = [];
   /** Scene Lab probe: frozen corpses as drawn (feet position). */
   readonly deadFeet = new EntityCache<{ id: number; x: number; y: number; z: number }>(this.epoch);
+  /** Grant full-detail slots in distance order after reserving background draws. */
+  protected assignForeground(): number {
+    // Variant batches consume the same E07 draw budget as archetypes. Keep the four fixed effects in reserve;
+    // dense mixed hordes use LOD1 instead of adding an extra LOD0 draw for every near model.
+    this.heroRoles.clear();
+    const heroDrawBudget = Math.max(0, crowdDrawLimit - fixedEffectDraws - this.rolePixels.size);
+    // Small groups can afford close portraits on both tiers. In a LOW
+    // horde reserve any slots past the closest four for large Alpha faces.
+    const crowded = this.nearBodies.length > foregroundLimit;
+    for (let rank = 0; rank < this.nearest.length; rank++) {
+      const e = this.nearest[rank];
+      if (this.low && rank >= lowForegroundLimit) {
+        if (e.distance > closePortraitMetres) break;
+        if (crowded && !alphaLookAssets.includes(this.definitions.get(e.role)!.asset)) continue;
+      }
+      if (this.heroRoles.has(e.role) || this.heroRoles.size < heroDrawBudget) {
+        this.heroIds.add(e.id);
+        this.heroRoles.add(e.role);
+      }
+    }
+    return heroDrawBudget;
+  }
   /** Share the tier choice between page warm-up and the last moving pose.
    * Printed coats need their own high-detail mesh and matching UV atlas. */
   nearCorpseTier(key: string, asset: string, ordinaryHuman: boolean): CrowdLod | undefined {
