@@ -17,14 +17,14 @@ type Grid = Pick<NavGrid, 'width' | 'depth' | 'cellSize' | 'clearance' | 'center
 type Buckets<T> = Map<number, Map<number, T>>;
 
 /** Cells `updateBlockerCells` re-evaluates for a wall (shared, so both paths visit the same cells in the same order). */
-export function blockerCellRange(grid: Grid, wall: Bounds): [x0: number, x1: number, z0: number, z1: number] {
+/** Writes [x0, x1, z0, z1] into `out` (no allocation on the hot path) and returns it. */
+export function blockerCellRange(grid: Grid, wall: Bounds, out: number[]): number[] {
   const pad = grid.clearance + grid.cellSize;
-  return [
-    Math.max(0, Math.floor((wall.x - wall.halfX - pad - grid.center.x + grid.ground.width / 2) / grid.cellSize)),
-    Math.min(grid.width - 1, Math.ceil((wall.x + wall.halfX + pad - grid.center.x + grid.ground.width / 2) / grid.cellSize)),
-    Math.max(0, Math.floor((wall.z - wall.halfZ - pad - grid.center.z + grid.ground.depth / 2) / grid.cellSize)),
-    Math.min(grid.depth - 1, Math.ceil((wall.z + wall.halfZ + pad - grid.center.z + grid.ground.depth / 2) / grid.cellSize)),
-  ];
+  out[0] = Math.max(0, Math.floor((wall.x - wall.halfX - pad - grid.center.x + grid.ground.width / 2) / grid.cellSize));
+  out[1] = Math.min(grid.width - 1, Math.ceil((wall.x + wall.halfX + pad - grid.center.x + grid.ground.width / 2) / grid.cellSize));
+  out[2] = Math.max(0, Math.floor((wall.z - wall.halfZ - pad - grid.center.z + grid.ground.depth / 2) / grid.cellSize));
+  out[3] = Math.min(grid.depth - 1, Math.ceil((wall.z + wall.halfZ + pad - grid.center.z + grid.ground.depth / 2) / grid.cellSize));
+  return out;
 }
 
 /** Box covering a wall's margin box and its oriented footprint (every cell its hit test can accept lies in its cell range). */
@@ -43,10 +43,6 @@ export function wallReach(wall: Wall): Bounds {
 }
 
 export class BlockerBatch {
-  /** Nesting depth (a grid can be reached twice through one NavSet). */
-  depth = 1;
-  /** Player route grids fed by this grid's `setBlocker`, batched with it. */
-  readonly children: NavGrid[] = [];
   /** Per cell: -1 while its 4 m bucket is not cached, else its static code (0 open, 1 outside the navigation domain, 2
    * route wall). A bucket is cached on the first re-evaluation of one of its cells. */
   private readonly code: Int8Array;
@@ -58,6 +54,8 @@ export class BlockerBatch {
   private open: boolean;
   /** The cell range the current step already re-evaluated (a withdrawal visits the same range twice). */
   private readonly last = [-1, -1, -1, -1];
+  /** Scratch cell range (read into locals before any nested use). */
+  private readonly range = [0, 0, 0, 0];
   /** The grid's own indexes (read only): live blocker buckets, route wall buckets and live blockers. */
   constructor(
     private readonly grid: Grid,
@@ -73,12 +71,6 @@ export class BlockerBatch {
   }
   private isOpen(): boolean {
     return !this.routes.size && !this.live.size;
-  }
-  /** A player route grid fed by this grid joins the batch until it closes. */
-  adopt(child: NavGrid): void {
-    if (this.children.includes(child)) return;
-    this.children.push(child);
-    child.batchBlockers(true);
   }
   /** The grid re-baked (walls, mask or centre may have changed): drop every cached cell. */
   reset(): void {
@@ -96,7 +88,7 @@ export class BlockerBatch {
   /** Adds `delta` to every cached cell `w` hits where its bucket holds `w` for `id`. A bucket not cached yet counts its
    * entries as they are when it is first cached. */
   private count(id: number, w: Wall, delta: number): void {
-    const [x0, x1, z0, z1] = blockerCellRange(this.grid, wallReach(w)),
+    const [x0, x1, z0, z1] = blockerCellRange(this.grid, wallReach(w), this.range),
       { width, clearance: r } = this.grid,
       { code: codes, hits, pending } = this,
       box = !w.navFootprint;
@@ -147,7 +139,7 @@ export class BlockerBatch {
   private readonly columns: Uint8Array;
   /** `updateBlockerCells` for one wall range: each cell's `clear(x, z, clearance)` answer from the cache. */
   update(bounds: Bounds, blocked: Uint8Array, changed: Set<number>): void {
-    const [x0, x1, z0, z1] = blockerCellRange(this.grid, bounds),
+    const [x0, x1, z0, z1] = blockerCellRange(this.grid, bounds, this.range),
       last = this.last;
     // A second visit of the same range in one step re-reads the same answers: nothing can change.
     if (last[0] === x0 && last[1] === x1 && last[2] === z0 && last[3] === z1) return;

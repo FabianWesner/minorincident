@@ -104,15 +104,18 @@ function run(seed: number, batched: boolean, fast: boolean, bare = false): unkno
   const grid = makeGrid(bare),
     all = ops(seed, 260);
   // Live edits, then one restore-shaped batch (withdraw everything, re-announce), then more live edits.
-  all.slice(0, 80).forEach(op => grid.setBlocker(op.id, op.wall, op.blocked));
-  if (batched) grid.batchBlockers(true);
-  all.slice(80, 200).forEach(op => grid.setBlocker(op.id, op.wall, op.blocked));
-  if (batched) grid.batchBlockers(true); // nested open (a grid reached twice)
-  all.slice(200, 230).forEach(op => grid.setBlocker(op.id, op.wall, op.blocked));
-  if (batched) grid.batchBlockers(false);
-  all.slice(230, 245).forEach(op => grid.setBlocker(op.id, op.wall, op.blocked));
-  if (batched) grid.batchBlockers(false);
-  all.slice(245).forEach(op => grid.setBlocker(op.id, op.wall, op.blocked));
+  const apply = (from: number, to: number) => all.slice(from, to).forEach(op => grid.setBlocker(op.id, op.wall, op.blocked));
+  const batch = (fn: () => void) => (batched ? grid.batchBlockers(fn) : fn());
+  apply(0, 80);
+  batch(() => {
+    apply(80, 140);
+    // A streamed recentre (rebake) inside the batch: the cache is dropped and rebuilt from the re-baked cells.
+    grid.recenter({ x: 2, z: -0.5 });
+    apply(140, 200);
+    batch(() => apply(200, 230)); // nested open (a grid reached twice)
+    apply(230, 245);
+  });
+  apply(245, 260);
   grid.nearestCell(1, 1);
   return gridState(grid);
 }
@@ -126,10 +129,12 @@ function runBare(seed: number, batched: boolean): unknown {
     if (op.blocked) live.set(op.id, op.wall);
     else live.delete(op.id);
   }
-  if (batched) grid.batchBlockers(true);
-  for (const [id, wall] of live) grid.setBlocker(id, wall, false);
-  for (const [id, wall] of [...live].reverse()) grid.setBlocker(id, { ...wall, x: wall.x + 0.3 }, true);
-  if (batched) grid.batchBlockers(false);
+  const restore = () => {
+    for (const [id, wall] of live) grid.setBlocker(id, wall, false);
+    for (const [id, wall] of [...live].reverse()) grid.setBlocker(id, { ...wall, x: wall.x + 0.3 }, true);
+  };
+  if (batched) grid.batchBlockers(restore);
+  else restore();
   return gridState(grid);
 }
 
@@ -140,6 +145,24 @@ test('an exact blocker batch leaves the grid, its player routes and the change l
       expect(run(seed, true, fast, true), `bare seed ${seed} fast ${fast}`).toEqual(run(seed, false, fast, true));
     }
   for (let seed = 1; seed <= 6; seed++) expect(runBare(seed, true), `wall-free seed ${seed}`).toEqual(runBare(seed, false));
+});
+
+test('a batch that throws closes on the way out: later edits run unbatched and match the plain path', () => {
+  const edits = (batched: boolean) => {
+    const grid = makeGrid(),
+      all = ops(5, 120);
+    all.slice(0, 40).forEach(op => grid.setBlocker(op.id, op.wall, op.blocked));
+    const step = () => {
+      all.slice(40, 60).forEach(op => grid.setBlocker(op.id, op.wall, op.blocked));
+      throw new Error('mid-batch failure');
+    };
+    expect(() => (batched ? grid.batchBlockers(step) : step())).toThrow('mid-batch failure');
+    expect((grid as unknown as { batchDepth: number; batch: unknown }).batchDepth).toBe(0);
+    expect((grid as unknown as { batch: unknown }).batch).toBeNull();
+    all.slice(60).forEach(op => grid.setBlocker(op.id, op.wall, op.blocked));
+    return gridState(grid);
+  };
+  expect(edits(true)).toEqual(edits(false));
 });
 
 test('withClearance and player route grids replay their blockers in a batch, identical to the plain replay', () => {
@@ -163,10 +186,12 @@ test('a batch that withdraws and re-announces unchanged walls records the same c
       grid.setBlocker(op.id, op.wall, true);
       live.set(op.id, op.wall);
     }
-    if (batched) grid.batchBlockers(true);
-    for (const [id, wall] of live) grid.setBlocker(id, wall, false);
-    for (const [id, wall] of live) grid.setBlocker(id, { ...wall }, true);
-    if (batched) grid.batchBlockers(false);
+    const reannounce = () => {
+      for (const [id, wall] of live) grid.setBlocker(id, wall, false);
+      for (const [id, wall] of live) grid.setBlocker(id, { ...wall }, true);
+    };
+    if (batched) grid.batchBlockers(reannounce);
+    else reannounce();
     return gridState(grid);
   };
   const plain = restore(false) as { changed: [number, number[]][] };

@@ -51,12 +51,8 @@ export class NavSet {
       ...this.navigation.districts.map(d => d.grid),
       ...this.attached.map(grid => grid()),
     ];
-    for (const grid of grids) grid?.batchBlockers(true);
-    try {
-      return apply();
-    } finally {
-      for (const grid of grids) grid?.batchBlockers(false);
-    }
+    // Nested callbacks: every grid opens before `apply` and closes after it, also when it throws.
+    return grids.reduceRight<() => T>((inner, grid) => (grid ? () => grid.batchBlockers(inner) : inner), apply)();
   }
   /** Re-announces the world's standing prop walls and interactable walls (after a grid rebuild). */
   applyWorldBlockers(world: SimWorld, scope: BlockerScope = 'all'): void {
