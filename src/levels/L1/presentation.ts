@@ -63,7 +63,12 @@ export const levelOnePresentation: LevelPresentation = {
     effects: {
       meleeTellMinRadius: 1,
     },
-    crowd: { castOnly: true, heroTiers: true, stagedModels },
+    crowd: {
+      civilianAlarm: mission => mission.l1?.phase === 'accident' || mission.l1?.phase === 'spread',
+      castOnly: true,
+      heroTiers: true,
+      stagedModels,
+    },
     audio: { extractionStinger: 'l1.outro.sting' },
   },
   camera: {

@@ -9,7 +9,7 @@ from responders import crown, GOLD, growth
 
 def design(f):
     from alphas import build
-    at,coat=build(f,'97a170','746953','3c3042','9a6944','e7a548',helmet=True)
+    at,coat=build(f,'e5a487','ed6c20','3c3042','9a6944','e7a548',helmet=True)
     crown(f,1.51,'ffb529','fff183','site',.009)
     for k in (-1,1):
         f.oval('torso',GOLD,at(.716,.358,k*.176),(.077,.358,.062),rotation=(k*.315,-k*.58,.011))

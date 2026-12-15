@@ -85,6 +85,7 @@ export const levelThreePresentation: LevelPresentation = {
       smokePlumes: { fromX: -126, plumes: kerbSmoke },
     },
     crowd: {
+      civilianAlarm: ({ states }) => !!states.attack && !states.crossed,
       castOnly: true,
       heroTiers: true,
       // Warm the same detailed bodies used when a falling pedestrian settles.

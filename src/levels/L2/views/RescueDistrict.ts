@@ -121,7 +121,27 @@ const marketLights = marketFronts.map(({ x, z, east: facesEast }) =>
     direction: [0, -1, 0],
   }),
 );
-const serviceLights = [...bayLights, ...marketLights];
+// Reflected beacon at the apron, timetable light and the street lamp by the gate.
+const routePools = [
+  [-71.6, 44.8, 'light_siren_red'],
+  [-68.5, -9, 'light_neon_blue'],
+  [18.3, 35, 'light_sodium'],
+] as const;
+const serviceLights = [
+  ...bayLights,
+  ...marketLights,
+  ...routePools.map(([x, z, color]) =>
+    footprint({
+      type: 'point',
+      color,
+      intensity: 30,
+      range: 6,
+      flicker: 'none',
+      position: [x, 2.4, z],
+      direction: [0, -1, 0],
+    }),
+  ),
+];
 const beds = Object.values(pavingBounds);
 export function rescuePaving(x: number, z: number) {
   return beds.some(([cx, cz, w, d]) => Math.abs(x - cx) < w * 0.5 + 0.18 && Math.abs(z - cz) < d * 0.5 + 0.18);

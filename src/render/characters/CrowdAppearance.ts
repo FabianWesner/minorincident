@@ -118,25 +118,16 @@ const pickColor = (palette: Color[], index: Node<'float'>) => {
   for (let i = 1; i < palette.length; i++) color = index.equal(i).select(vec3(palette[i].r, palette[i].g, palette[i].b), color);
   return color;
 };
-export function crowdSkinColor(infected = false) {
-  return varying(
-    pickColor(infected ? colors.infected : colors.skin, attribute('_variant', 'vec4').y.div(2).floor().mod(6)),
-    'crowdSkinTone',
-  );
-}
 /** No new vertex attribute: _parts.y tags skin (-1), hair (-2), trousers (-3), accessory hat (-4) and hair (-5); positive values retain shirt shading. */
 export function crowdAppearanceColor(infected = false) {
   const variant = attribute('_variant', 'vec4'),
     parts = attribute('_parts', 'vec4'),
     source = attribute('color', 'vec3');
-  const dye = variant.xyz.mod(2);
-  // Only fitted outbreak shirts use this tag. Fade the dye towards dirty canvas.
-  const shirt = infected ? parts.y.equal(-29).select(dye.mul(0.21).add(vec3(0.105, 0.095, 0.072)), dye) : dye;
+  const shirt = variant.xyz.mod(2);
   const hair = pickColor(colors.hair, variant.x.div(2).floor().mod(8));
   const selectedSkin = pickColor(infected ? colors.infected : colors.skin, variant.y.div(2).floor().mod(6));
-  // -31 is only the campaign's fitted human infected skin. Preserve the
-  // sculpt's local light and keep even the lowest swatch visibly pallid.
-  const skin = infected ? parts.y.equal(-31).select(vec3(0.43, 0.414, 0.316).add(selectedSkin.mul(0.31)), selectedSkin) : selectedSkin;
+  // Preserve a warm pallor across the six complexion values on fitted bodies.
+  const skin = infected ? parts.y.equal(-31).select(vec3(0.55, 0.3, 0.246).add(selectedSkin.r.mul(0.4)), selectedSkin) : selectedSkin;
   const trousers = pickColor(colors.trousers, variant.z.div(2).floor().mod(8));
   const accessory = pickColor(colors.shirt, variant.z.div(16).floor().mod(12));
   // The fitted street infected retain palette control beneath the common
@@ -145,6 +136,8 @@ export function crowdAppearanceColor(infected = false) {
   const garment = role.greaterThan(0).select(shirt.mul(role), source);
   // Preserve the authored highlights and seams instead of flattening every material to one tone.
   const shade = source.dot(vec3(0.2126, 0.7152, 0.0722));
+  const dyedHair = hair.mul(shade.div(0.12).clamp(0.65, 1.3));
+  const locks = infected ? parts.y.equal(-32).select(source, dyedHair) : dyedHair;
   // Palette selection belongs to the vertices: repeating eight-tone branches for every shaded pixel costs frame time.
   return varying(
     role
@@ -159,12 +152,7 @@ export function crowdAppearanceColor(infected = false) {
               .equal(-5)
               .select(
                 source.mul(hair),
-                role
-                  .equal(-2)
-                  .select(
-                    hair.mul(shade.div(0.12).clamp(0.65, 1.3)),
-                    role.equal(-3).select(trousers.mul(shade.div(0.1).clamp(0.65, 1.25)), garment),
-                  ),
+                role.equal(-2).select(locks, role.equal(-3).select(trousers.mul(shade.div(0.1).clamp(0.65, 1.25)), garment)),
               ),
           ),
       ),

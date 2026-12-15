@@ -1,3 +1,4 @@
+import { streetDebris } from './streetDebris';
 import { UnderTheShop } from './UnderTheShop';
 import { dustLight, lastSun } from './dustLight';
 import { Street } from '../../../render/district/StreetPlanting';
@@ -116,13 +117,16 @@ export const levelFiveViews = (square: (c: CanvasRenderingContext2D) => void): L
   hudWidget: survivorWidget,
   create: (host, stage) => {
     if (stage !== 'actors') return [];
-    const views: LevelView[] = [{
-      update: () => host.presentMarker({ hideMarker: !!host.world.systems.missions?.state.l5?.shutterAt }),
-      dispose: () => {},
-    }];
+    const views: LevelView[] = [
+      {
+        update: () => host.presentMarker({ hideMarker: !!host.world.systems.missions?.state.l5?.shutterAt }),
+        dispose: () => {},
+      },
+    ];
     if (host.world.systems.missions?.state.l5) {
       views.push(new MetroShutter(host), new MetroFinaleCamera(host), new MetroGloom(host));
-      if (host.materials && host.districts()) views.push(new Street(host, undefined, 'ash'), new UnderTheShop(host), new Aftermath(host, square));
+      if (host.materials && host.districts())
+        views.push(new Street(host, undefined, 'ash'), new UnderTheShop(host), new Aftermath(host, square), streetDebris(host));
     }
     return views;
   },

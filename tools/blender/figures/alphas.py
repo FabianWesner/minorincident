@@ -7,7 +7,7 @@ from responders import finish
 def build(f, skin, cloth, hair, clot, horn, *, helmet=False, mega=False, sleeves=None):
     q,width,bulk,low=(1.68,.584,1.47,.028) if mega else (1.51,.467,1.28,.009)
     # Bruised hands retain a warm palm against the cold uniform.
-    skin='ac9282' if mega else skin
+    skin='d69285' if mega else skin
     at,coat=body(f,q,width,cloth,'3d3240','533c3c',hair,'helmet' if helmet else 'worker',
                  bulk=bulk,sleeves=sleeves,low=low,hem_tint=cloth)
     coat('30273a',[(-.159,.939,.01),(.091,1.042,.016)])

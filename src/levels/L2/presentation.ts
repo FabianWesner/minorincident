@@ -61,7 +61,11 @@ export const levelTwoPresentation: LevelPresentation = {
       },
       onboardingLessons: [5, 7],
     },
-    crowd: { castOnly: true, heroTiers: true },
+    crowd: {
+      civilianAlarm: ({ states }) => !!states.alarm && !states.crossed,
+      castOnly: true,
+      heroTiers: true,
+    },
   },
   camera: {
     ridesAsPassenger: world => !!world.systems.missions?.state.l2?.seated,

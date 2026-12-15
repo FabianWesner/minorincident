@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { decodeCivilianBake } from '../../../src/render/assets/civilianBakeData';
-import { crowdSkinName } from '../../../src/render/crowdModels';
+import { crowdBakeId, crowdBakeVariants, crowdSkinName, outfitRigs } from '../../../src/render/crowdModels';
 import bakes from '../../../src/assets/civilianBakes.json' with { type: 'json' };
 import { afterAll, expect, test } from 'vitest';
 import { AnimationClip, AnimationMixer, Box3, BoxGeometry, Group, Mesh, type SkinnedMesh } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { AssetRegistry } from '../../../src/render/assets/registry';
+import { infectedDefinitions } from '../../../src/data/infected';
 import { survivor } from '../../../src/data/survivor';
 import { CourierLocomotion } from '../../../src/render/characters/CourierLocomotion';
 import { CourierGroundContacts } from '../../../src/render/characters/CourierGroundContacts';
@@ -187,5 +188,54 @@ test('A turning resident retains the fitted body and exposes the infection skin 
     expect(geometry.userData.sculptedCrown, key).toBe(true);
     expect(geometry.getAttribute('_shirt').array.includes(-31), key).toBe(true);
     geometry.dispose();
+  }
+});
+
+test('Street outfits deliver separate surfaces with the donor animation palette at every tier', () => {
+  function clip(id: string, lod: string) {
+    const key = `${id}:${lod}:infected` as keyof typeof bakes;
+    const bytes = gunzipSync(readFileSync('public' + bakes[key]));
+    const baked = decodeCivilianBake(Uint8Array.from(bytes).buffer);
+    baked.geometry.dispose();
+    const { matrices, parts } = baked.clip;
+    if (!(matrices instanceof Float32Array)) throw new Error(`Expected packed poses for ${key}`);
+    return { parts, poses: Buffer.from(matrices.buffer, matrices.byteOffset, matrices.byteLength) };
+  }
+  for (const [id, asset] of Object.entries(outfitRigs)) {
+    expect(crowdBakeVariants(asset, registry)).toContain(id);
+    expect(crowdBakeId({ id, asset })).toBe(id);
+    for (const lod of ['lod0', 'lod1', 'lod2']) {
+      const outfit = clip(id, lod);
+      const donor = clip(asset, lod);
+      expect(outfit.parts, id).toEqual(donor.parts);
+      expect(outfit.poses.equals(donor.poses), id).toBe(true);
+    }
+  }
+});
+
+test('Infected enclosure animals retain their eye glow on every delivered surface', () => {
+  for (const def of infectedDefinitions.filter(d => d.enclosureAnimal)) {
+    for (const lod of ['lod0', 'lod1', 'lod2']) {
+      const key = `${def.asset}:${lod}:infected` as keyof typeof bakes;
+      const bytes = gunzipSync(readFileSync('public' + bakes[key]));
+      const { geometry } = decodeCivilianBake(Uint8Array.from(bytes).buffer);
+      expect(geometry.getAttribute('_emissive').array.some(value => value > 0), key).toBe(true);
+      geometry.dispose();
+    }
+  }
+});
+
+test('Reduced street outfits keep the glowing eyes and open jaw', () => {
+  for (const id of Object.keys(outfitRigs)) {
+    for (const lod of ['lod1', 'lod2']) {
+      const key = `${id}:${lod}:infected` as keyof typeof bakes;
+      const bytes = gunzipSync(readFileSync('public' + bakes[key]));
+      const { geometry } = decodeCivilianBake(Uint8Array.from(bytes).buffer);
+      // The crowd bake offsets authored surface roles by 30.
+      const jaw = -11 - 30;
+      expect(geometry.getAttribute('_shirt').array.includes(jaw), key).toBe(true);
+      expect(geometry.getAttribute('_emissive').array.some(value => value > 0), key).toBe(true);
+      geometry.dispose();
+    }
   }
 });

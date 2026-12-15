@@ -1,13 +1,15 @@
 """Lion enclosure. The forwarded +X axis runs from the hips to the nose."""
 from math import cos,sin,pi
+from atelier import linear, FEATURE
+from mathutils import Matrix, Vector
 
 
 def cat(f, male, sick):
-    coat='705345' if sick else 'e59741' if male else 'f0af58'
-    high='ab8460' if sick else 'ffc36c'
-    light='d1bd8e' if sick else 'fff0bf'
-    mane='43323d' if sick else '9f4528'
-    shade='542e32' if sick else 'c77430'
+    coat=('d07739' if male else 'ea994c') if sick else 'e59741' if male else 'f0af58'
+    high='ffbc68' if sick else 'ffc36c'
+    light='ffedc8' if sick else 'fff0bf'
+    mane='8b321c' if sick else '9f4528'
+    shade='9b4026' if sick else 'c77430'
     ink='2c1f2c'
     n=[14,11,8][f.lod]
     f.oval('hip',coat,(-.408,.612,0),(.357,.321,.306),sides=n)
@@ -38,17 +40,37 @@ def cat(f, male, sick):
                 f.oval(pad,light,(c.x+.12-.017*abs(i),.068,c.z+i*.077),(.088,.067,.061),sides=8)
     # The tail bends in the mesh and swings about its root in the pose atlas.
     points=[(-.61,.672,0),(-.811,.642,-.023),(-1.025,.522,-.052),(-1.18,.509,-.101),(-1.295,.621,-.153),(-1.31,.751,-.178)]
-    for i,(a,b) in enumerate(zip(points,points[1:])):
-        f.bead('tail',coat,a,b,.052-i*.005,.048-i*.005,sides=8)
-        f.oval('tail',coat,b,(.05-i*.005,)*3,sides=7)
+    if sick:
+        # A continuous sweep keeps the tail attached when islands are pruned.
+        from math import tau
+        start=len(f.verts)
+        for i,point in enumerate(points):
+            tangent=Vector(points[min(i+1,len(points)-1)])-Vector(points[max(i-1,0)])
+            normal=Vector((-tangent.y,tangent.x,0)).normalized()
+            for j in range(8):
+                angle=tau*j/8
+                radius=.054-.004*i
+                pos=Vector(point)+radius*(cos(angle)*normal+sin(angle)*Vector((0,0,1)))
+                f.verts.append(tuple(pos))
+                f.owner.append(f.names.index('tail'))
+                f.roles.append(FEATURE)
+                f.colors.extend(linear(coat))
+                if i:
+                    a=start+(i-1)*8+j
+                    b=start+(i-1)*8+(j+1)%8
+                    f.faces.extend([(a,b,a+8),(b,b+8,a+8)])
+    else:
+        for i,(a,b) in enumerate(zip(points,points[1:])):
+            f.bead('tail',coat,a,b,.052-i*.005,.048-i*.005,sides=8)
+            f.oval('tail',coat,b,(.05-i*.005,)*3,sides=7)
     f.oval('tail',mane,(-1.298,.757,-.18),(.072,.124,.084),sides=9,rotation=(.073,0,-.308))
     if male:
-        f.oval('neck',mane,(.355,.847,0),(.319,.427,.431),sides=n)
+        f.oval('neck',mane,(.355,.847,0),(.351,.494,.47) if sick else (.319,.427,.431),sides=n)
         # One uneven ring of swept locks. Keep the muzzle and eye plane clear.
         for i in range(13):
             a=2*pi*i/13
-            color=([mane,'613332','774437'] if sick else [mane,'ba5626','803829'])[i%3]
-            r=.343+.022*cos(3*a)-.04*max(0,cos(a))
+            color=([mane,'c75021','632419'] if sick else [mane,'ba5626','803829'])[i%3]
+            r=(.403 if sick else .343)+.022*cos(3*a)-.04*max(0,cos(a))
             f.loft('neck',color,(.419,.839,0),[
                 (.116,.117,.088),(.223,.201,.184,-.011),(.319,.17,.13,-.028),
                 (r+.062,.124,.113,-.121),(r+.084,.052,.064,-.208),(r+.081,0,0,-.29)],sides=9,rotation=(a,0,0))
@@ -61,8 +83,8 @@ def cat(f, male, sick):
         f.oval('head',mane,(.601,1.115,k*.253),(.036,.073,.079),sides=10,rotation=(k*.42,0,0))
         f.oval('head',light,(.785,.775,k*.082),(.149,.102,.127),sides=12)
         dark='312130' if sick else '652e25'
-        f.oval('head',dark,(.804,.927,k*.158),(.058,.093 if sick else .071,.071),sides=12,rotation=(0,-k*.562,0))
-        f.oval('head','fe481c' if sick else ink,(.834,.922,k*.175),(.044,.045 if sick else .06,.049),2 if sick else 0,10,(0,-k*.546,0))
+        f.oval('head',dark,(.811,.942,k*.161) if sick else (.804,.927,k*.158),(.077,.107,.094) if sick else (.058,.071,.071),role=FEATURE if sick else 0,sides=12,rotation=(0,-k*.562,0))
+        f.oval('head','fe481c' if sick else ink,(.846,.949,k*.18) if sick else (.834,.922,k*.175),(.061,.063,.058) if sick else (.044,.06,.049),2 if sick else 0,10,(0,-k*.546,0))
         if sick or not male:
             f.oval('head','b78762' if sick else light,(.76,.856,k*.19),(.072,.037,.067),sides=10,rotation=(-.22*k,-.73*k,-.071))
             f.loft('head',high,(.605,.846,k*.217),[
@@ -72,19 +94,27 @@ def cat(f, male, sick):
             f.oval('head','fff9e2',(.87,.944,k*.195),(.014,.019,.016),sides=7)
         f.oval('head',mane,(.8,.986,k*.156),(.044,.026,.097),sides=9,rotation=(.394*k if sick else -.075*k,-.421*k,0))
         if sick or f.lod < 2:
-            f.loft('head',light,(.858,.733,.114*k),[(-.131 if sick else -.062,0,0,-.012),(-.035,.021,.022),(.028,.036,.034)],sides=7)
+            f.loft('head',light,(.858,.733,.114*k),[(-.174 if sick else -.062,0,0,-.012),(-.035,.021,.022),(.028,.04 if sick else .036,.038 if sick else .034)],role=FEATURE if sick else 0,sides=7)
         if f.lod==0:
             for i in range(3):
                 f.oval('head',shade,(.883+.011*i,.772+.014*(i%2),k*(.167-.028*i)),(.009,.009,.009),sides=6)
     f.loft('head',ink,(.905,.823,0),[(-.062,.019,.023),(-.011,.052,.082),(.026,.05,.083),(.04,.023,.042)],sides=12)
     if sick:
-        # Fractured shoulder line and sour red underfur, on the same side
-        # on both animals so the healthy -> infected change reads in motion.
-        for i in range(4):
-            x=.134-.13*i
-            f.loft('body','933039' if i%2 else 'b44433',(x,.866,.086),[
-                (-.064,.099,.098),(.067,.097,.083,-.015,.034),
-                (.147,.044,.052,-.057,.069),(.205-i*.017,0,0,-.121,.097)],sides=8)
+        # Split the muzzle from the jaw and pitch the face toward the light.
+        pivot=Vector((.56,.9,0))
+        lift=Matrix.Rotation(.31,3,'Z')
+        for i,owner in enumerate(f.owner):
+            bone=f.names[owner]
+            if bone in ('head','jaw'):
+                point=Vector(f.verts[i])
+                if bone=='jaw':
+                    point.y-=.064
+                f.verts[i]=tuple(pivot+lift @ (point-pivot)*1.12)
+            if bone in ('hip','body','legFR','legBL'):
+                x,y,z=f.verts[i]
+                rake=x+.47*z-.33*y
+                if y>.61 and (abs(rake+.49)<.05 or abs(rake+.68)<.036):
+                    f.colors[i*3:i*3+3]=linear('881b23')
         for k in (-1,1):
             f.oval('arm'+('R' if k>0 else 'L'),'99363a',(.279,.703,k*.34),(.123,.077,.034),sides=8,rotation=(0,0,.4))
             f.oval('head','83313b',(.721,.82,k*.25),(.061,.026,.026),sides=8,rotation=(.33*k,-.619*k,.37))

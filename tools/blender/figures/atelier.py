@@ -9,6 +9,10 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[3]
 CACHE = ROOT / '.cache/assets/figures'
+# Paired with featureRole in skin-crowd-lod. Animal shaders ignore this paint tag.
+FEATURE = -7
+PATTERN = -8
+SUPPORT = -9
 
 
 def xyz(p):

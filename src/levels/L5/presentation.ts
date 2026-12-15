@@ -41,6 +41,7 @@ export const levelFivePresentation: LevelPresentation = {
     // The small fixed cast (hidden survivors, lookout, wanderers) bakes its close models before the shader warm-up;
     // the shielded subway responder joins the streamed cast plan.
     crowd: {
+      civilianAlarm: ({ states }) => !!states.searching && !states.sheltered,
       castOnly: true,
       heroTiers: true,
       futureAlphas: true,

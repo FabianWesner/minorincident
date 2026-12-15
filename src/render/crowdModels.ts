@@ -1,8 +1,31 @@
 import { dogCoat, dogCoats } from '../data/dogAppearance';
 
+/** Additional street outfits share their donor's binds and clip palette.
+ * Keep the gameplay model and the identity of the fitted surface separate. */
+export const outfitRigs: Readonly<Record<string, string>> = {
+  'inf.construction-worker': 'inf.firefighter',
+  'inf.baseball-cap': 'inf.delivery-driver',
+  'inf.college-student': 'inf.cashier',
+  'inf.skater': 'inf.jogger',
+  'inf.sprinter': 'inf.jogger',
+  'inf.teen-skater': 'inf.jogger',
+};
+
+const streetLooks: Readonly<Record<string, readonly string[]>> = {
+  'inf.common-worker': ['inf.construction-worker'],
+  'inf.delivery-driver': ['inf.baseball-cap'],
+  'inf.cashier': ['inf.college-student'],
+  'inf.jogger': ['inf.teen-skater', 'inf.skater'],
+};
+
+export function streetOutfit(asset: string, seed: number) {
+  const options = streetLooks[asset];
+  return options?.[seed % (options.length + 1)] ?? asset;
+}
+
 /** Coats share a pose rig, but their vertex colours live in distinct bakes. */
 export function crowdBakeId(def: { id: string; asset: string }) {
-  return dogCoat(def.id) ? def.id : def.asset;
+  return dogCoat(def.id) || outfitRigs[def.id] ? def.id : def.asset;
 }
 // A resident keeps the same fitted surface when they turn. Only the
 // animation bake keeps the complete NPC id (including its namespace).
@@ -15,7 +38,8 @@ export function crowdBakeVariants(id: string, registry: { has(name: string): boo
     const variant = id + '.' + coat;
     return coat && dogCoat(variant) && registry.has('skin.' + variant) ? [variant] : [];
   });
-  return [id, ...skins];
+  const outfits = Object.keys(outfitRigs).filter(name => outfitRigs[name] === id && registry.has('skin.' + name));
+  return [id, ...skins, ...outfits];
 }
 
 /** Converted variant textures keep the same runtime identity as palette variants. */

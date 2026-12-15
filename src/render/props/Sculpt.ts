@@ -22,6 +22,10 @@ export class Sculpt {
   readonly paint: number[] = [];
   tint = 0;
   constructor(readonly segments = 12) {}
+  /** Offset for owners attaching a per-vertex attribute to the next part. */
+  get vertexCount() {
+    return this.positions.length / 3;
+  }
   private add(p: Vector3, shade: number) {
     this.positions.push(p.x, p.y, p.z);
     this.colors.push(ink.r * shade, ink.g * shade, ink.b * shade);

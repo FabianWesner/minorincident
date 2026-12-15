@@ -24,6 +24,7 @@ export const levelSixPresentation: LevelPresentation = {
     },
     district: {
       decayReferences: true,
+      dressedPlacements: ['l6-25', 'l6-26', 'l6-30'],
       townInstancing: true,
     },
     courier: {
@@ -53,6 +54,7 @@ export const levelSixPresentation: LevelPresentation = {
       companionFill: 8,
     },
     crowd: {
+      civilianAlarm: ({ states }) => !!states.breached && !states.exited,
       castOnly: true,
       heroTiers: true,
       infectedOnlyCast: true,

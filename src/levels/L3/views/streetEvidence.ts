@@ -146,6 +146,12 @@ function roadAtlas(c: Brush) {
   c.fillRect(0, 0, width, width);
 }
 
+const brokenWindows = [
+  [-135.6, 1.3, 3.8, 2.1, 0.4],
+  [-94.8, 2.9, 3.4, 2.1, 0.5],
+  [-14.5, -20.4, 3.5, 1.7, -0.33],
+] as const;
+
 export function evidence(host: LevelViewHost): LevelView {
   const marks: DistrictDecal[] = [];
   const low = host.quality() === 'low';
@@ -165,6 +171,9 @@ export function evidence(host: LevelViewHost): LevelView {
     if (decay === 'wrecked' || kind === 'fire') mark(stamp.oil, x, z, 4.2, 3.8, x);
     if (kind === 'looted' || kind === 'bags') mark(stamp.papers, x, z, 3.6, 2.77, z);
   }
+  for (const [x, z, w, d, yaw] of brokenWindows) mark(stamp.glass, x, z, w, d, yaw);
+  mark(stamp.papers, -17.6, -18.7, 4.3, 2.9, 0.7);
+  mark(stamp.oil, -94.5, 2.1, 4.2, 2.8, -0.16);
   mark(stamp.limit, -155.38, 0, 3.54, 3.34, north);
   mark(stamp.hatch, -150.91, 3.13, 5.72, 0.64);
   mark(stamp.stripe, -147.46, 0, 2.12, 5.51);
@@ -174,6 +183,7 @@ export function evidence(host: LevelViewHost): LevelView {
   for (const [x, z, r] of [
     [-140, 0, -1.47],
     [-105, -1, -1.68],
+    [-95.2, 0.7, north + 0.24],
     [-55, 18, -0.04],
     [-26, 0, 1.42],
     [33, -28, -1.31],

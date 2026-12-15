@@ -46,6 +46,7 @@ export function stationTile(c: Brush, platform: boolean) {
     h = pixelsPerMetre * (platform ? 10 : 20);
   c.scale(c.canvas.width / w, c.canvas.height / h);
   field(c, w, h, false);
+  wornGlaze(c, w, h, platform);
   const band = rail * pixelsPerMetre;
   for (const y of [band, h - band * 2]) {
     box(c, 0, y, w, band, sea);
@@ -142,3 +143,37 @@ export function suspension() {
   return s;
 }
 const steel = '#546b75';
+
+// Bake the broken reflections and rubber tracks into the two floor maps.
+function wornGlaze(c: Brush, w: number, h: number, platform: boolean) {
+  const pitch = 6 * pixelsPerMetre;
+  for (let x = pitch / 2; x < w; x += pitch) {
+    const y = h * (platform ? 0.58 : 0.42);
+    c.save();
+    c.translate(x, y);
+    c.scale(0.41, 1);
+    const pool = c.createRadialGradient(0, 0, 0, 0, 0, h * 0.53);
+    pool.addColorStop(0, '#fff2c58a');
+    pool.addColorStop(0.4, '#ffdca546');
+    pool.addColorStop(1, '#19374800');
+    c.fillStyle = pool;
+    c.fillRect(-h, -h, h * 2, h * 2);
+    c.restore();
+  }
+  const scatter = (n: number) => Math.abs(Math.sin(n * 37.123) * 4321) % 1;
+  for (let i = 1; i <= w; i++) {
+    c.fillStyle = i % 3 ? '#24152536' : '#ffe6c177';
+    c.fillRect(scatter(i) * w, scatter(i + 317) * h, 2 + scatter(i + 7) * 14, 2);
+  }
+  c.save();
+  c.strokeStyle = '#1a182933';
+  c.lineWidth = 7;
+  for (let i = 0; i < 18; i++) {
+    const x = scatter(i + 31) * w,
+      y = scatter(i + 44) * h;
+    c.beginPath();
+    c.arc(x, y, 60, i, i + 0.65);
+    c.stroke();
+  }
+  c.restore();
+}

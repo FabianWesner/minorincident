@@ -108,6 +108,23 @@ export function compass(c: Brush, entry = false) {
     c.fillStyle = bone;
     c.fillText('Z O O', 0, 329, 357);
   }
+  // Cut the emblem into glazed tesserae with chipped edges and a diagonal reflection.
+  const tile = entry ? 32 : 16;
+  for (let y = -512; y < 512; y += tile)
+    for (let x = -512; x < 512; x += tile) {
+      box(c, x, y, tile, tile, r.next() < 0.5 ? '#190e351c' : '#ffe6ad17');
+      box(c, x, y, tile, 2, '#24173089');
+      box(c, x, y, 2, tile, '#24173079');
+      box(c, x + 2, y + 2, tile - 4, 2, '#fffada77');
+    }
+  const gleam = c.createLinearGradient(-512, -512, 512, 512);
+  gleam.addColorStop(0, '#1c164680');
+  gleam.addColorStop(0.48, '#29275408');
+  gleam.addColorStop(0.61, '#ffecaf68');
+  gleam.addColorStop(0.78, '#ffd67808');
+  gleam.addColorStop(1, '#23163b85');
+  c.fillStyle = gleam;
+  c.fillRect(-512, -512, 1024, 1024);
   for (let j = 0; j < 23000; j++) {
     c.fillStyle = j % 2 ? '#ffffff24' : '#40243930';
     c.fillRect(r.next() * 1024 - 512, r.next() * 1024 - 512, r.next() * 4, 1 + r.next() * 3);

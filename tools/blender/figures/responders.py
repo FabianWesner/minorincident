@@ -1,7 +1,8 @@
 """Shared cloth, protective equipment and sculpted silhouettes for the second wave."""
+from math import sin
 from mathutils import Vector
 from atelier import linear
-from outbreak import SKIN, HAIR, DENIM, PLUM, INK, limb
+from outbreak import SKIN, HAIR, DENIM, PLUM, INK, limb, lettering
 
 GOLD = 'ffd45e'
 STEEL = '567187'
@@ -9,7 +10,7 @@ LEATHER = '40333f'
 CREAM = 'ffebc5'
 
 
-def finish(f, skin='9cae80', gloves=None):
+def finish(f, skin='edb59c', gloves=None):
     """Fixed costume colours, including the protective gloves over the hand bones."""
     # Irregular scuffs travel with the underlying upper arm. Place them in
     # the sleeve cross-section, clear of the fingers and the elbow blend.
@@ -33,6 +34,26 @@ def finish(f, skin='9cae80', gloves=None):
             if role in pigment:
                 rgb = linear(gloves) if gloves and f.owner[i] in hands else pigment[role]
                 f.colors[i*3:i*3+3] = rgb
+
+    if f.id not in ('inf.construction-worker', 'inf.crawler'):
+        stains(f)
+
+
+def stains(f):
+    """Paint the outside of the uniform and trailing hand in joint space."""
+    blood = linear('941229')
+    for i,owner in enumerate(f.owner):
+        joint = f.names[owner]
+        if joint not in ('armL','armR','handR','torso','legL','foreArmL'):
+            continue
+        x,y,z = Vector(f.verts[i]) - f.p[joint]
+        if x < 0 and joint == 'torso':
+            continue
+        # A diagonal fan across the apron with smaller drops at the cuffs.
+        fleck = sin(81*x+37*y)*sin(67*z-29*y)
+        trail = abs(z-.43*y+.08+.036*sin(42*y+16*x))
+        if (joint == 'torso' and trail < .048) or fleck > .59:
+            f.colors[i*3:i*3+3] = blood
 
 
 def crown(f, q, color, trim, kind, low=0):
@@ -62,11 +83,15 @@ def crown(f, q, color, trim, kind, low=0):
         dome('983137',(-.024,.334),(.252,.132,.052))
         dome(LEATHER,(.225,.323),(.051,.107,.095),(0,0,.24))
         dome(GOLD,(.247,.317),(.044,.086,.073),(0,0,.24))
-        dome('af2b27',(.278,.315),(.021,.048,.041),(0,0,.24))
+        dome('742127',(.278,.315),(.024,.068,.083),(0,0,.24))
+        lettering(f,'head','23',p(.304,.317),.019*q,CREAM)
     if kind=='riot':
         dome(STEEL,(.181,.27),(.144,.041,.235),(0,0,.16))
         dome('9fb9c2',(.214,.297),(.116,.018,.193),(0,0,.155))
     if kind=='football':
+        # The face guard hides the chest from the follow camera.
+        dome('ae192a',(.243,.318),(.047,.088,.106),(0,0,.32))
+        lettering(f,'head','86',p(.293,.318),.024*q,CREAM)
         for k in (-1,1):
             f.bead('head',LEATHER,p(.059,.122,.247*k),p(.273,.04,.143*k),.029*q)
         dome('cc2f34',(.25,-.011),(.062,.04,.179))

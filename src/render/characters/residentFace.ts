@@ -2,7 +2,7 @@ import { Bone, type Group, Matrix4, Vector3 } from 'three';
 import type { PreparedCivilian } from '../npc/prepareCivilianGeometry';
 import { ease, pulse, tau } from './motion/pose';
 
-// Keep the original joint order for all L1 sockets and contacts. Four
+// Keep the original joint order for all L1 sockets and contacts. Five
 // extra children of the head share the same clip clock as the body.
 // Offsets are measured from the skull in the model's standing bind pose.
 export const features = [
@@ -10,12 +10,13 @@ export const features = [
   { name: 'groveVoice', x: 0.154, y: 0.039 },
   { name: 'groveChin', x: 0.199, y: 0.012 },
   { name: 'groveLids', x: 0.172, y: 0.135 },
+  { name: 'groveBrows', x: 0.17, y: 0.2 },
 ] as const;
 
 /** The source painting identifies these submeshes on all ten people.
  * Eye colour is already a reserved mask. */
 export function featureOf(role: number) {
-  return role === 2 ? 3 : role <= -22 && role >= -25 ? -22 - role : -1;
+  return role === -27 ? 4 : role === 2 ? 3 : role <= -22 && role >= -25 ? -22 - role : -1;
 }
 
 export function facePalette(baked: PreparedCivilian, model: Group) {
@@ -105,4 +106,33 @@ export function moveFeature(name: string, face: ReturnType<typeof residentExpres
   }
   if (name === 'groveChin') at.y += (0.55 - face.part) * 0.031;
   if (name === 'groveLids') size.y *= 1 - 0.918 * face.close;
+}
+
+const skullFrame = new Matrix4();
+const localFeature = new Matrix4();
+
+/** Resolve fear after body blending, including a follower still using a talking
+ * or walking clip. These children share the head axes in the bind pose. */
+export function panicFace(row: Float32Array, parts: readonly string[], seconds: number) {
+  const gasp = Math.sin(seconds * tau * 1.7);
+  skullFrame.fromArray(row, parts.indexOf('head') * 16);
+  const first = parts.indexOf('groveSmile');
+  for (const [index, feature] of features.entries()) {
+    localFeature.identity().setPosition(feature.x, feature.y, 0);
+    switch (feature.name) {
+      case 'groveSmile':
+        localFeature.makeScale(0.01, 0.01, 0.01).setPosition(0.12, feature.y, 0);
+        break;
+      case 'groveVoice':
+        localFeature.makeScale(1, 1.04 + gasp * 0.14, 0.93).setPosition(0.198, 0.034, 0);
+        break;
+      case 'groveLids':
+        localFeature.makeScale(1, 1.21, 1.02).setPosition(feature.x, feature.y, 0);
+        break;
+      case 'groveBrows':
+        localFeature.setPosition(feature.x + 0.004, feature.y + 0.019 + 0.003 * gasp, 0);
+        break;
+    }
+    localFeature.premultiply(skullFrame).toArray(row, (first + index) * 16);
+  }
 }

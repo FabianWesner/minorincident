@@ -1,15 +1,15 @@
 """Knuckle walkers. The two species share proportions but differ at the face,
 chest, muzzle and ears. All limbs follow the production contact markers."""
-from atelier import linear
+from atelier import linear, FEATURE
 from mathutils import Vector
 from outbreak import limb,INK,PLUM,IVORY
 
 
 def primate(f, small, sick):
     q=.55 if small else 1
-    fur=('814644' if sick else 'af6437') if small else ('342a40' if sick else '48415a')
-    crest=('612f36' if sick else '753d29') if small else '292537'
-    skin=('d9966b' if sick else 'f5b36c') if small else ('a88478' if sick else '988985')
+    fur=('b9662e' if sick else 'af6437') if small else ('514559' if sick else '48415a')
+    crest=('602519' if sick else '753d29') if small else '292537'
+    skin=('ffc783' if sick else 'f5b36c') if small else ('b98273' if sick else '988985')
     gold='ffca88' if small else 'bca08a'
     f.section_limit=[14,9,7][f.lod]
     f.oval_limit=[10 if sick or small else 9,7,5][f.lod]
@@ -26,10 +26,10 @@ def primate(f, small, sick):
         # The unused pack pivot is already on the spine. The tail curls
         # through it with a thick, tapered tip and independent sway.
         curl(f,q,fur,skin)
-        mantle='922e40' if sick else 'aa4c28'
+        mantle='903b1b' if sick else 'aa4c28'
         oval('torso',mantle,(-.409,1.458),(.376,.223,.434),(0,0,.316),14)
         for j in [-1,0,1]:
-            ridge=('ed6044' if j==0 else 'be4142') if sick else mantle
+            ridge=('f8ab52' if j==0 else 'cb6e33') if sick else mantle
             oval('torso',ridge,(-.415+.077*j*j,1.603-.042*j*j,.183*j),
                  (.226,.103,.116),(.25*j,.407*j,.44),12)
     else:
@@ -47,7 +47,7 @@ def primate(f, small, sick):
                     (-.293,0,0,-.074,.039*k),(-.046,.101,.101),(.071,.088,.085),(.172,0,0)],
                     sides=7,rotation=(.29*k,0,.27))
         for j in range(-2,3):
-            ridge='81263b' if sick and j in (-1,1) else '988d90'
+            ridge='604a5c' if sick and j in (-1,1) else '988d90'
             oval('torso',ridge,(-.438,1.49-.021*j*j,.147*j),
                  (.336,.157,.102),(.11*j,.108*j,.6),12)
     for k,s in [(-1,'L'),(1,'R')]:
@@ -102,7 +102,7 @@ def primate(f, small, sick):
         oval('head',skin,(.444,1.343,k*(.46+.039*small)),(radius*.568,radius*.861,radius*.733),sides=11)
         oval('head',skin,(.679,1.406,k*.143),(.231,.223,.223),sides=13)
         tilt=(k*-.39 if sick else .052*k,-.541*k,0)
-        oval('head',INK,(.859,1.403,k*.167),(.077,.109 if small else .088,.097),tilt,11)
+        oval('head',INK,(.859,1.403,k*.167),(.077,.109 if small else .088,.097),tilt,11,FEATURE if sick else 0)
         oval('head','ff4a26' if sick else '251831',(.891,1.404,k*.19),(.063,.072,.077) if small else (.079,.089,.092),tilt,11,2 if sick else 0)
         oval('head','ffcb64' if sick else 'ffffec',(.943,1.428,k*.211),(.024,.028,.026),sides=8)
         oval('head',crest,(.819,1.513 if sick else 1.558,k*.159),(.094,.053 if small else .068,.192),(-.389*k if sick else .238*k,-.512*k,-.063),12)
@@ -123,14 +123,14 @@ def primate(f, small, sick):
     else:
         oval('head',skin,(.921,1.117),(.159,.06,.215),sides=13)
 
-    if not small:
+    if not small or sick:
         # Raise the gaze towards the high camera around the base of the
         # skull, including the teeth and ears, without moving the neck joint.
         from mathutils import Matrix
-        pivot=Vector((.35,1.39,0))
+        pivot=loc(.35,1.39)
         lift=Matrix.Rotation(.31,3,'Z')
         for i in range(face_start,len(f.owner)):
-            f.verts[i]=tuple(pivot+lift@(Vector(f.verts[i])-pivot))
+            f.verts[i]=tuple(pivot+lift@(Vector(f.verts[i])-pivot)*(1.12 if small else 1))
 
 
 def curl(f,q,base,tip):

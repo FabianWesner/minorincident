@@ -1,31 +1,31 @@
 {
   "id": "int.vaulted-concourse",
   "errors": [],
-  "triangles": 24114,
+  "triangles": 24290,
   "materials": 5,
   "drawCalls": 8,
   "animatedDrawCalls": 2,
-  "fileKB": 1885.11328125,
+  "fileKB": 1901.11328125,
   "dimensions": [
     60.016000747680664,
     5.75,
     36.00450038909912
   ],
-  "hash": "428448addd0e572b62dda73a21a75b58471543e1e3e383133309ea33c93a79fa",
+  "hash": "1886bda234be9e45a7e238e4b158801a3c214b59a07f511791e1d8be0ac2e5b3",
   "runtime": {
     "id": "int.vaulted-concourse",
     "errors": [],
-    "triangles": 24114,
+    "triangles": 24290,
     "materials": 5,
     "drawCalls": 8,
     "animatedDrawCalls": 2,
-    "fileKB": 407.41796875,
+    "fileKB": 411.578125,
     "dimensions": [
       60.016000747680664,
       5.749388907955247,
       36.00373933216831
     ],
-    "hash": "d9a5de51ebaf599bd2f644cf660a0e484b4b5a50350cfc7d4874851534ef81a5"
+    "hash": "eb0bae727f3474340d3c065cfa9615e8f238ef9ccb7ec481a473e5e3d15a6b1a"
   },
   "nodes": [
     {

@@ -2,6 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Matrix4, Vector3 } from 'three';
+import { outfitRigs } from '../../src/render/crowdModels.ts';
 import { courier } from './figures/armature.ts';
 import { companion } from './figures/corgi.ts';
 import { hound } from './figures/hound.ts';
@@ -29,21 +30,11 @@ const write = (id, lod, g, bones, indices, roles = []) => {
 function joint(name, parent, position) {
   return { name, parent, point: position.toArray() };
 }
-// Non-instanced montage actors borrow joint centres from the matching build.
-// The costumes, proportions and meshes are fitted in their own scripts.
-const endingRigs = {
-  'inf.construction-worker': 'inf.firefighter',
-  'inf.baseball-cap': 'inf.delivery-driver',
-  'inf.college-student': 'inf.cashier',
-  'inf.skater': 'inf.jogger',
-  'inf.teen-skater': 'inf.jogger',
-  'inf.sprinter': 'inf.jogger',
-};
 for (const id of process.argv.slice(2))
   {
     const lod = 0;
     const npc = id === 'brother' ? 'npc.civilian-kid' : id === 'paramedic' ? 'npc.civilian-woman-b' : 'npc.' + id;
-    const rigId = endingRigs[id] ?? id.replace(/^inf\.dog\.(black|cream)$/, 'inf.dog');
+    const rigId = outfitRigs[id] ?? id.replace(/^inf\.dog\.(black|cream)$/, 'inf.dog');
     if (paths[rigId + ':lod' + lod + ':infected']) {
       // Zoo rigs already contain the complete jaw and paw contact chains.
       // Bring the rest pivots into Blender without any source triangles.
@@ -57,9 +48,9 @@ for (const id of process.argv.slice(2))
           new Vector3().setFromMatrixPosition(new Matrix4().fromArray(clip.binds, 16 * i).invert()),
         );
       });
-      // Crowd contacts use their original pivots. These six cinematic
-      // costumes instead need enough shin length to fold all the way down.
-      if (endingRigs[id])
+      // Keep the original montage fit for the six shared
+      // costumes so the shins can still fold all the way down.
+      if (outfitRigs[id])
         for (const side of ['L', 'R']) {
           const at = name => bones.find(b => b.name === name + side).point;
           const ankle = at('foot');

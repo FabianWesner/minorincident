@@ -6,6 +6,7 @@ import { dHypot } from '../../core/deterministicMath';
 
 export const levelSevenPresentation: LevelPresentation = {
   config: {
+    effects: { ashOpacity: 0.14 },
     loading: {
       fullShaderWarmUp: true,
       routeLodCap: 16,
@@ -46,6 +47,7 @@ export const levelSevenPresentation: LevelPresentation = {
       companionFill: 4,
     },
     crowd: {
+      civilianAlarm: () => true,
       castOnly: true,
       regularInfectedCast: true,
       infectedOnlyCast: true,

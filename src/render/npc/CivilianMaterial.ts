@@ -1,7 +1,7 @@
 import { livingStencil } from '../characters/figureStencil';
 import { paintedSkinMask } from '../characters/paintedSkin';
 import { crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
-import { crowdAppearanceColor, crowdSkinColor, crowdHeadwearVisibility, crowdCoveredScalp } from '../characters/CrowdAppearance';
+import { crowdAppearanceColor, crowdHeadwearVisibility, crowdCoveredScalp } from '../characters/CrowdAppearance';
 import { type Node, DoubleSide, FrontSide, MeshLambertNodeMaterial, type DataTexture, type Texture } from 'three/webgpu';
 import {
   attribute,
@@ -52,7 +52,7 @@ function civilianAttributes() {
     decay = overlay.x;
   return { parts, variant, overlay, grip, dirt, turning, eyeGlow, eye, vein, blood, socket, decay };
 }
-/** Albedo (clothing, ash-green skin shift, blood, sockets, eyes) and the eye/skin glow. */
+/** Albedo (clothing, warm pallor, blood, sockets, eyes) and the eye/skin glow. */
 function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { atlas?: Texture; toyEyes?: boolean }, sculpted = false) {
   const { parts, variant, dirt, turning, eyeGlow, eye, blood, socket, decay } = n;
   // parts.y > 0: tinted garment, value = the shade's brightness relative to the main garment colour.
@@ -78,10 +78,7 @@ function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { at
     : crowdAppearanceColor();
   const clothing = mix(authoredClothing, coveredScalp.xyz.mul(0.8), scalp);
   // Eye discs sample the atlas at their own disc UVs; their texel class is meaningless, so they never count as skin.
-  // Same clothes and body: only the skin blends toward ash-green, blood darkens mouth and bite, eyes ignite.
-  // Skin only: drained grey-green (desaturated, darker), at up to 70 % for the 40 % sim blend so it reads at distance.
-  // QA1-10: the infected must read at the default zoom - clearly ash-green skin (full shift at the 40 % sim blend),
-  // dark sockets, grimy clothes (same colours, 25 % darker) and blood; hair, clothes and body stay the person's own.
+  // Full pallor at 40% decay. Hair and clothing retain the resident’s colours.
   const skinMask = atlas
     ? parts.y.equal(-11).select(
         1,
@@ -90,22 +87,15 @@ function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { at
           .mul(parts.z.lessThan(1.5).select(1, 0)),
       )
     : parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
-  const sick = mix(
-      vec3(luminance(clothing)).mul(0.6),
-      options.atlas ? vec3(0.42, 0.49, 0.35).mul(luminance(clothing).max(0.2)) : crowdSkinColor(true),
-      0.8,
-    ),
+  const sick = vec3(0.57, 0.335, 0.28).add(luminance(clothing).mul(0.26)),
     skinShift = skinMask.mul(decay.mul(2.5).min(1));
   if (sculpted && !options.atlas) {
-    // Narrow the value range as the colour drains. A wound must read as
-    // infection in shadow, regardless of the living person's complexion.
-    const pallor = vec3(0.35, 0.565, 0.44).mul(luminance(clothing).mul(0.12).add(0.95));
-    const drained = mix(clothing, pallor, skinShift);
+    const drained = mix(clothing, sick, skinShift);
     const base = drained.mul(dirt.mul(-0.32).add(1)).mul(eye.mul(eyeGlow).oneMinus());
     const glow = vec3(5, 0.095, 0.024)
       .mul(eye.mul(eyeGlow))
-      .add(vec3(0.08, 0.21, 0.04).mul(turning).mul(skinMask));
-    return { atlas, covered, base, livingSkin: skinMask.sub(skinShift), glow: glow.add(vec3(0.021, 0.055, 0.036).mul(skinShift)) };
+      .add(vec3(0.21, 0.07, 0.04).mul(turning).mul(skinMask));
+    return { atlas, covered, base, livingSkin: skinMask.sub(skinShift), glow: glow.add(vec3(0.055, 0.026, 0.019).mul(skinShift)) };
   }
   const sunken = mix(sick, vec3(0.18, 0.02, 0.03), socket.mul(0.9));
   const grimy = parts.y.lessThan(-3).select(clothing, clothing.mul(dirt.mul(-0.42).add(1)));
@@ -128,8 +118,8 @@ function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { at
   // Red glowing eyes in dark sockets. Kept below the bloom whiteout point: the emissive is a pure red (no luminance
   // normalisation, which pushed it to ~14x and bloomed the whole head white) at a capped strength.
   // The sockets glow a dim red around the eyes so the read survives 10-15 m, still far below the bloom whiteout.
-  // A faint ash-green self-glow on infected skin so the colour shift survives building shadow (far below bloom).
-  // E19-AC23: while turning, a sickly ash-green pulse throbs on the skin only (hair and clothes keep the person's own
+  // A faint warm self-glow on infected skin so the colour shift survives building shadow (far below bloom).
+  // E19-AC23: while turning, a sickly warm pulse throbs on the skin only (hair and clothes keep the person's own
   // colours, so it stays recognisably the same person); it reads at the game camera even when the body is down.
   const pulse = sin(time.mul(7.5).add(variant.x.mod(2).mul(9)))
     .mul(0.5)
@@ -137,8 +127,8 @@ function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { at
   const glow = eyeColor
     .mul(eye.mul(eyeStrength).add(socket.mul(0.75)))
     .mul(eyeGlow)
-    .add(vec3(0.05, 0.1, 0.03).mul(skinShift).mul(dirt))
-    .add(vec3(0.22, 0.4, 0.08).mul(turning).mul(pulse.mul(0.7).add(0.3)).mul(skinMask));
+    .add(vec3(0.1, 0.04, 0.03).mul(skinShift).mul(dirt))
+    .add(vec3(0.4, 0.13, 0.08).mul(turning).mul(pulse.mul(0.7).add(0.3)).mul(skinMask));
   return { atlas, covered, base, glow };
 }
 /** A new shared civilian graph: shaded material, skinned crowd position/normal and the surface masks. */

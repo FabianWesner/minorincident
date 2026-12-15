@@ -1,4 +1,5 @@
 /** Static level view settings and their shared defaults, merged with each level's presentation. */
+import type { MissionState } from '../sim/missions/types';
 import type { GameEvent } from '../sim/world/types';
 import type { PaletteToken } from '../data/palette';
 
@@ -17,6 +18,8 @@ type CrowdTier = 'lod0' | 'lod1' | 'lod2';
  * when, how many pose rows a model gets, and which detail/budget trade-offs the level makes. Keyed by scenario.
  */
 export interface CrowdViewConfig {
+  /** Evacuations can put calm, scripted actors in danger before their AI reacts. */
+  readonly civilianAlarm?: (mission: Readonly<MissionState>) => boolean;
   /** Only the level's cast registers with the infected crowd (worlds without a level register every definition). */
   readonly castOnly: boolean;
   /** The infected crowd registers the runner, the mission actors and the cast below, never the civilian roles. */
@@ -213,6 +216,8 @@ export interface DistrictViewConfig {
   readonly townInstancing: boolean;
   /** Every decay placement gets its own reference node (keyed by composition). */
   readonly decayReferences: boolean;
+  /** Models replaced by district dressing at individual actor anchors. */
+  readonly dressedPlacements?: readonly string[];
   /** LOW instanced batches cast no shadows (keyed by composition). */
   readonly lowBatchShadowsOff: boolean;
   /** Maximum merged slab shadow casters on LOW. */

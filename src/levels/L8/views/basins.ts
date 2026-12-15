@@ -74,6 +74,7 @@ export function basin(c: Brush, id: L8BossId) {
   }
   if (id === 'flamingo') water(c, r);
   if (id === 'lion' || id === 'elephant' || id === 'zebra') wash(c, id);
+  if (id === 'zebra' || id === 'elephant' || id === 'lion') palmShade(c);
   if (id === 'lion') spoor(c, r);
   if (id === 'gorilla' || id === 'monkey') canopyFloor(c, r);
   if (id === 'gorilla') boardwalk(c, r);
@@ -275,7 +276,8 @@ function boardwalk(c: Brush, r: Rng) {
 function canopyFloor(c: Brush, r: Rng) {
   const pools = 42;
   for (let i = 0; i < pools; i++) {
-    const x = r.next() * sheet, y = r.next() * sheet;
+    const x = r.next() * sheet,
+      y = r.next() * sheet;
     const d = 48 + r.next() * 104;
     const g = c.createRadialGradient(x, y, 0, x, y, d);
     g.addColorStop(0, i % 3 ? '#224734ad' : '#ffe89b8f');
@@ -283,10 +285,39 @@ function canopyFloor(c: Brush, r: Rng) {
     c.fillStyle = g;
     c.fillRect(x - d, y - d, d * 2, d * 2);
     for (let j = 0; j < 26; j++) {
-      const u = x + (r.next() - 0.5) * d, v = y + (r.next() - 0.5) * d;
-      const a = r.next() * Math.PI, span = 3 + r.next() * 8;
+      const u = x + (r.next() - 0.5) * d,
+        v = y + (r.next() - 0.5) * d;
+      const a = r.next() * Math.PI,
+        span = 3 + r.next() * 8;
       leaf(c, u + 2, v + 3, span, a, '#152a2999');
       leaf(c, u, v, span, a, j % 4 ? '#819747' : '#d79a45');
     }
+  }
+}
+
+// Project broken fans of shade inwards from the dry paddock banks.
+function palmShade(c: Brush) {
+  const r = new Rng(104, 'fronds');
+  for (const [x, y] of [
+    [95, 216],
+    [320, 996],
+    [892, 733],
+    [695, 58],
+  ]) {
+    c.save();
+    c.translate(x, y);
+    c.scale(1, 0.74);
+    for (let i = 0; i < 9; i++) {
+      c.rotate(0.7);
+      const reach = 178 + r.next() * 157;
+      for (let j = 0; j < 17; j++) {
+        const t = j / 17;
+        const span = 10 + Math.sin(t * Math.PI) * 29;
+        for (const side of [-1, 1]) {
+          leaf(c, reach * t, side * span * 0.68, span, side * (0.98 - t * 0.49), '#24183739');
+        }
+      }
+    }
+    c.restore();
   }
 }

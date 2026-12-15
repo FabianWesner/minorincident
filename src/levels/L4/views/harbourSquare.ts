@@ -43,6 +43,25 @@ function beacon(c: Brush) {
   c.translate(seal.x, seal.z);
   c.rotate(-Math.PI / 4);
   c.globalAlpha = 0.87;
+  // Extend the harbour compass beyond the crowd gathered on the seal.
+  const outer = 638;
+  course(c, outer, 104, navySeam);
+  course(c, outer + 45, 6, brass);
+  course(c, outer - 45, 6, brass);
+  for (let i = 0; i < 32; i++) {
+    c.save();
+    c.rotate((tau * i) / 32);
+    c.translate(0, -outer);
+    c.fillStyle = i % 4 ? canvasTan : windowGlow;
+    const point = i % 4 ? 30 : 87;
+    c.beginPath();
+    c.moveTo(0, -point);
+    c.lineTo(24, 22);
+    c.lineTo(0, 8);
+    c.lineTo(-24, 22);
+    c.fill();
+    c.restore();
+  }
   disc(c, 0, 0, seal.radius, tealDark);
   for (const [r, w, tone] of [
     [469, 6, brass],

@@ -19,6 +19,7 @@ import {
   attribute,
   mat4,
   normalGeometry,
+  normalView,
   vec3,
   positionGeometry,
   vec4,
@@ -255,9 +256,16 @@ export class CrowdMaterials {
     const flashValue = feedbackState.w.mod(2),
       bossFlash = flashValue.sub(1).max(0);
     const charred = variant.x.greaterThanEqual(1024);
+    // Warm edge on sculpted human silhouettes. Reuse the paint and eye tags.
+    const facing = normalView.z.abs().clamp(0, 1);
+    const edge = vec3(0.82, 0.26, 0.07).mul(facing.oneMinus().pow(2));
+    const portrait = albedo.mul(vec3(0.48, 0.39, 0.36)).add(edge);
+    const iris = vec3(3.2, 1.6, 1.1).mul(facing.smoothstep(0.73, 0.97));
+    const bounce = look.human && !healthy ? spec.parts.y.lessThanEqual(-10).select(mix(portrait, iris, eye), vec3(0)) : vec3(0);
     const glow = emission
       .mul(eye)
       .add(atlasFill)
+      .add(bounce)
       .add(
         flashValue
           .lessThan(1)
@@ -279,7 +287,8 @@ export class CrowdMaterials {
         emissiveOnly: healthy ? undefined : eye.mul(charred.select(0, 1)),
         figureMask,
         shadowReceiver,
-        threat: healthy ? undefined : float(1),
+        // Leave room for the pale cheeks and enamel above the night body clamp.
+        threat: healthy ? undefined : human ? spec.parts.y.lessThanEqual(-10).select(0.61, 1) : float(1),
       }) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
     // E25 night readability: crowd silhouettes take the preset's moonlit rim.
     livingStencil(material);

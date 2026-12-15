@@ -23,7 +23,13 @@ function walking(t: number, strength: number, panic = false) {
   }
   if (panic) {
     // Look past a raised elbow while fleeing. The other hand still pumps.
-    p.armL[2] += 0.619 * look;
+    p.torso[2] -= 0.12;
+    p.head[1] += 0.39 * look;
+    p.head[2] += 0.14;
+    p.armR[0] += 0.25 + 0.14 * twist;
+    p.armL[0] -= 0.28;
+    p.armR[2] += 0.34;
+    p.armL[2] += 0.38 + 0.619 * look;
     p.foreArmL[2] += 0.423 * look;
     p.handL[2] -= 0.41 * look;
   }

@@ -1,11 +1,11 @@
 import { K9Vest } from './characters/K9Vest';
 import { shareDogCoatPalette } from './characters/shareDogCoatPalette';
 import { dogCoat } from '../data/dogAppearance';
-import { regularInfectedModels } from '../data/crowdAppearance';
+import { appearanceSample, regularInfectedModels } from '../data/crowdAppearance';
 import { crowdVertexLayout } from './characters/CrowdAppearance';
 import type { CrowdAccessories } from './characters/CrowdAccessories';
 import { ashPosition, corpseLayout } from './characters/CorpseLayout';
-import { crowdModelKey, registerCrowdModel } from './crowdModels';
+import { crowdModelKey, outfitRigs, registerCrowdModel, streetOutfit } from './crowdModels';
 import { animalPixels, crowdLod, crowdStandingLodHeight, portraitPixels, proneBodyPixels, residentLodPixels } from './lodPolicy';
 import { contactShadowMaterial } from './ContactShadows';
 import { qualityBudgets, type QualityTier } from '../core/Quality';
@@ -55,7 +55,7 @@ export class CrowdView extends CrowdState {
     services.figures = new CrowdFigures(this, services);
     services.requestBatch = (...args) => this.requestBatch(...args);
     services.modelKey = (...args) => this.modelKey(...args);
-    services.alphaKey = (...args) => this.alphaKey(...args);
+    services.outfitKey = (...args) => this.outfitKey(...args);
     services.corpsePosition = (...args) => this.corpsePosition(...args);
     services.flashStrength = (...args) => this.flashStrength(...args);
     services.limbPosition = (...args) => this.limbPosition(...args);
@@ -170,13 +170,21 @@ export class CrowdView extends CrowdState {
     }
     // Register future Alpha looks before their encounters become resident.
     if (crowd.futureAlphas) for (const def of allDefinitions) if (alphaLooks['inf.alpha'].includes(def.asset)) roles.add(def.id);
+    if (regularCrowd) {
+      for (const outfit of Object.keys(outfitRigs)) roles.add(outfit);
+    } else {
+      for (const role of roles) {
+        const costume = infectedTraits(role)?.asset;
+        if (costume && outfitRigs[costume]) roles.add(costume);
+      }
+    }
     return roles;
   }
   /** Registers each definition under its crowd model key and, on high, an empty hero slot. */
   private registerDefinitions(definitions: ReturnType<typeof crowdDefinitions>): void {
     for (const def of definitions) {
       // Registrations must not remove the asset spelling used by model overrides.
-      const independent = def.id.startsWith('healthy.') || dogCoat(def.id);
+      const independent = def.id.startsWith('healthy.') || dogCoat(def.id) || outfitRigs[def.id];
       const key = independent ? def.id : registerCrowdModel(this.modelAliases, def);
       if (independent) this.modelAliases.set(def.id, key);
       this.definitions.set(key, def);
@@ -300,8 +308,8 @@ export class CrowdView extends CrowdState {
       const key = (variant && this.modelAliases.get(variant)) || this.modelAliases.get(role);
       if (!key) continue;
       needed.add(key);
-      // alphaKey draws a typed Alpha with its own type look; the Mega keeps its id-chosen sibling.
-      const look = this.alphaKey(key, e);
+      // outfitKey draws a typed Alpha with its own type look; the Mega keeps its id-chosen sibling.
+      const look = this.outfitKey(key, e);
       if (this.definitions.has(look)) needed.add(look);
     }
     return needed;
@@ -310,15 +318,20 @@ export class CrowdView extends CrowdState {
     const key = this.modelAliases.get(id);
     return key && this.definitions.has(key) ? key : undefined;
   }
-  /** An Alpha drawn with its default model takes one of the sibling looks (same rig and size). An explicit model override keeps its asset.
+  /** Generated street outfits use stable entity ids. An Alpha drawn with its default model takes one of the sibling looks (same rig and size). An explicit model override keeps its asset.
    * A humanoid Alpha always wears its type's look
    * (alphaTypes[type].look; untyped Alphas are Brutes), never an id-chosen sibling, so the slim suit (the Leaper) cannot land on a Brute. */
-  private alphaKey(
+  private outfitKey(
     key: string,
-    e: { id: number; infected?: { model?: string; variant?: string; alphaType?: keyof typeof alphaTypes } },
+    e: { id: number; archetype?: string; infected?: { model?: string; variant?: string; alphaType?: keyof typeof alphaTypes } },
   ): string {
     // Naming the shipped asset on purpose (Scene Lab `look.model`, probes) keeps that exact look; the role default and the sim's Mega vary.
-    if (e.infected?.model) return key;
+    if (e.infected?.model || outfitRigs[key]) return key;
+    const asset = this.definitions.get(key)?.asset ?? key;
+    const costume = infectedTraits(e.archetype)?.asset;
+    if (costume && outfitRigs[costume]) return this.modelKey(costume) ?? key;
+    const outfit = streetOutfit(asset, appearanceSample(e.id, 6));
+    if (outfit !== asset) return this.modelKey(outfit) ?? key;
     if (alphaLooks['inf.alpha'].includes(this.definitions.get(key)?.asset ?? key)) {
       const typed = alphaTypes[e.infected?.alphaType ?? 'brute'].look;
       return this.modelKey(typed) === typed ? typed : key;
@@ -426,7 +439,7 @@ export class CrowdView extends CrowdState {
       const role =
         this.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
         this.modelKey('infected.runner')!;
-      const key = this.alphaKey((variant && this.modelKey(variant)) || role, e);
+      const key = this.outfitKey((variant && this.modelKey(variant)) || role, e);
       const asset = this.definitions.get(key)!.asset;
       const d = this.registry.definition(asset).dimensions;
       if (!this.visibility.visible(e.transform.x, e.transform.y - 0.7 + d.y / 2, e.transform.z, Math.hypot(d.x, d.y, d.z) / 2 + 0.75))
@@ -442,7 +455,8 @@ export class CrowdView extends CrowdState {
       );
       const pixels = prone ? proneBodyPixels(projected, distance) : projected;
       this.rolePixels.set(key, Math.max(this.rolePixels.get(key) ?? 0, pixels));
-      if ((this.low || dense) && crowdLod(pixels, this.footBands.get(e.id), portrait ? residentLodPixels : undefined) === 'lod1') this.nearBodies.push({ id: e.id, distance });
+      if ((this.low || dense) && crowdLod(pixels, this.footBands.get(e.id), portrait ? residentLodPixels : undefined) === 'lod1')
+        this.nearBodies.push({ id: e.id, distance });
       if (this.low && !portrait && !infectedTraits(e.archetype)?.alpha) continue;
       if (distance > (this.previousHeroes.has(e.id) ? 13 : 12)) continue;
       const band = this.pairedAnimalModels.has(key) ? animalPixels : human ? portraitPixels : { enter: 196, leave: 164 };
@@ -540,11 +554,7 @@ export class CrowdView extends CrowdState {
     const phase = this.services.figures.figurePhase(figure, pick, state, clip, animal);
     const place = this.services.figures.figurePlace(figure, pick, state, animal, phase, alpha);
     if (!this.services.figures.drawBody(figure, distance, ashProgress, pick, state, clip, animal, phase, place)) return;
-    this.transform.makeTranslation(
-      e.transform.x,
-      this.shadowHeight(e.transform.x, e.transform.z),
-      e.transform.z,
-    );
+    this.transform.makeTranslation(e.transform.x, this.shadowHeight(e.transform.x, e.transform.z), e.transform.z);
     this.shadows.setMatrixAt(this.shadows.count++, this.transform);
   }
   /** A nailed (pinned) infected shows the nail in its chest. */
@@ -650,11 +660,7 @@ export class CrowdView extends CrowdState {
   private drawKeptLook(e: EntitySnapshot): boolean {
     if (!e.ashDeath && keepsLook(e) && !assetView(e.appearance?.asset)?.roleModel) {
       if (!e.corpse && this.shadows.count < 350) {
-        this.transform.makeTranslation(
-          e.transform.x,
-          this.shadowHeight(e.transform.x, e.transform.z),
-          e.transform.z,
-        );
+        this.transform.makeTranslation(e.transform.x, this.shadowHeight(e.transform.x, e.transform.z), e.transform.z);
         this.shadows.setMatrixAt(this.shadows.count++, this.transform);
       }
       return true;

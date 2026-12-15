@@ -53,7 +53,7 @@ export class CivilianState extends Group {
   corpseLod!: 'lod1' | 'lod2';
   frame!: InterleavedBufferAttribute;
   tint!: InterleavedBufferAttribute;
-  /** Infection overlay per instance: x skin blend toward ash-green, y eye glow, z blood (negative for a routine grip); w is the
+  /** Infection overlay per instance: x skin blend toward warm pallor, y eye glow, z blood (negative for a routine grip); w is the
    * displayed pose-atlas row. Packed so the draw stays within WebGPU's 8 vertex buffers (a separate `_pose_frame`
    * buffer made the pipeline invalid: every pedestrian vanished on WebGPU while props and shadows still drew). */
   overlay!: InterleavedBufferAttribute;

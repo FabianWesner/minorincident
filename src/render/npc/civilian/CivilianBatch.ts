@@ -282,6 +282,7 @@ export class CivilianBatch extends CivilianState {
     let index = 0,
       shadowPixels = 0;
     const renderTick = Math.max(0, this.world.tick + alpha - 1);
+    this.services.routine.beginBatch();
     const shot = shotId === undefined ? undefined : this.world.entities.get(shotId);
     for (const e of shot ? [shot] : (figures ?? this.world.entities.iterate())) {
       const pixels = this.drawPerson(e, index, alpha, low, shotId, renderTick);

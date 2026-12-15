@@ -16,7 +16,7 @@ def design(f):
     for j in [-1,0,1]:
         f.loft('torso','e2c197',at(-.418,.171-.032*abs(j),.13*j),
             [(-.112+j*.052,0,0,.041),(.025,.027,.077),(.089,.021,.058)],sides=7)
-    finish(f,skin='bcc48d')
+    finish(f,skin='edac9c')
 
 
 export(__file__, design)

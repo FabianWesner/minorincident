@@ -4,8 +4,8 @@ import { timeOfDay } from '../../../data/timeOfDay';
 import { lightPalette } from '../../../data/lights';
 import { palette } from '../../../data/palette';
 
-const sunPolar = MathUtils.degToRad(70);
-const sunBearing = MathUtils.degToRad(117);
+const sunPolar = MathUtils.degToRad(62);
+const sunBearing = MathUtils.degToRad(137);
 const tint = new Color();
 const easternCut = { warehouses: 114, raisedRoad: 155, assembly: 207 };
 const smoky = timeOfDay['smoky-afternoon'],
@@ -24,10 +24,10 @@ export function afternoon(lighting: Lighting, x: number, lensM: number) {
   lighting.hazeNear.value = Math.max(lighting.hazeNear.value, lensM * values.hazeStart);
   lighting.hazeFar.value = Math.max(lighting.hazeFar.value, lensM * values.hazeEnd);
   lighting.direction.value.setFromSphericalCoords(1, sunPolar, sunBearing);
-  lighting.color.value.set(lightPalette.light_sun_golden).lerp(tint.set(clear.sun), 0.49 + sky * 0.43);
-  lighting.sun.intensity = lighting.intensity.value = 1.18 + sky * 0.17;
+  lighting.color.value.set(lightPalette.light_sun_golden).lerp(tint.set(clear.sun), 0.25 + sky * 0.67);
+  lighting.sun.intensity = lighting.intensity.value = 1.45 - sky * 0.1;
   lighting.sun.color.copy(lighting.color.value);
-  lighting.hemisphere.intensity = values.hemisphereIntensity * 0.78;
+  lighting.hemisphere.intensity = values.hemisphereIntensity * 0.68;
   // Ash blends radial fog into the road below the viaduct. Keep it in shadow.
   lighting.fogColorA.value.set(smoky.sky).lerp(tint.set(palette.capNavy), sky);
   lighting.fogColor.value.set(smoky.fog).lerp(tint.set(palette.denim), sky);
@@ -38,8 +38,8 @@ export function afternoon(lighting: Lighting, x: number, lensM: number) {
   nodes.hazeAmount.value = values.hazeAmount * (0.2 - 0.13 * sky);
   nodes.haze.value.set(values.haze).lerp(tint.set('#a9a9c7'), sky * 0.63);
   nodes.gradeHighlight.value.set(values.gradeHighlight).lerp(tint.set('#ffdcb3'), 0.45 + sky * 0.46);
-  nodes.gradeShadow.value.set(values.gradeShadow).lerp(tint.set(palette.navy), 0.78);
+  nodes.gradeShadow.value.set(values.gradeShadow).lerp(tint.set(lightPalette.light_siren_blue), 0.57);
   nodes.gradeSaturation.value = 1.11;
-  nodes.gradeContrast.value = 1.19;
+  nodes.gradeContrast.value = 1.23;
   lighting.syncSceneFog();
 }

@@ -75,6 +75,15 @@ export function transfer(c: Brush) {
   const width = 32,
     depth = 60;
   concrete(c, width, depth);
+  // Reflective borders set each transfer lane apart from the foot crossing.
+  for (const z of [18, 30, 42]) {
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(5.5, z + side * 3.6);
+      hatch(c, 25, 0.64);
+      c.restore();
+    }
+  }
   for (const z of [18, 30, 42]) {
     c.fillStyle = '#086775be';
     c.fillRect(1, z - 3, 30, 6);

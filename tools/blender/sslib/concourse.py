@@ -15,9 +15,9 @@ PORTS={
 
 
 def gates(s):
-    # The seven housings are on the same 1.8 metre centres. The open
+    # Two banks flank the central aisle on 1.8 metre centres. The open
     # gaps between them leave the platform visible from the street.
-    for i in range(-3,4):
+    for i in (-7,-6,2,3,4,5,6):
         x=i*1.8
         s.box('skid',(x,-5,.671),(.84,1.825,.143),IRON)
         s.box('gate',(x,-5,1.123),(.632,1.47,.815),CERAMIC)
@@ -54,6 +54,9 @@ def hall(s):
             title.rotation_euler=(math.pi/2,0,0)
         s.box('return',(k*14.769,5.51,2.491),(.397,8.598,3.799),CREAM)
         s.box('stripe',(k*14.604,5.523,1.628),(.105,8.561,.502),CERAMIC)
+        # Back the tile panels at the inside faces of the station shell.
+        s.box('hallSide',(k*14.8,-4.4,2.553),(.4,11.2,3.98),CREAM)
+        s.box('platformWall',(k*22.5,-9.8,2.553),(15,.4,3.98),CREAM)
     for i in range(16):
         h=3.8*(i+1)/16
         s.box('step',(6,2+i*.375,.6+h/2),(3.4,.374,h),SLATE)
@@ -143,7 +146,7 @@ def station(s):
     platform(s,roof)
     hall(s)
     gates(s)
-    for x,y in ((4,5),(9,5),(-20,-13),(20,-13),(7,-13),(-7,-13)):
+    for x,y in ((-3,5.8),(1.2,5.8),(-20,-13),(26.7,-13),(7,-13),(-7,-13)):
         for k in SIDES:
             s.box('leg',(x+1.41*k,y,.803),(.179,.622,.434),IRON)
         s.box('seat',(x,y,1.044),(3.826,.811,.192),CERAMIC)

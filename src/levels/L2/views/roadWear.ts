@@ -201,6 +201,14 @@ export function roadWear(host: LevelViewHost): LevelView {
     [74.6, 29.52],
   ])
     ground(marks.bills, x, z, 2.74, 2.41, x);
+  // The shelter faces east. Mark its loading lane between the kerb and centre line.
+  ground(marks.hazard, -64.7, -9, 5.1, 0.65, rightAngle);
+  ground(marks.drain, -64.7, -12.1, 0.9, 0.6, rightAngle);
+  ground(marks.drift, -65.7, -6.8, 4.2, 1.3, rightAngle);
+  ground(marks.bills, -66.8, -10.9, 3.8, 2.2, -0.4);
+  ground(marks.drift, 19.5, 36.1, 5.6, 2.4, 0.2);
+  ground(marks.bills, 17.4, 35.9, 2.9, 2.3, 0.2);
+  ground(marks.drift, 21.3, 39.7, 4.5, 1.8, rightAngle);
   ground(marks.clearance, -68.39, 35.65, 4.25, 1.71, 0);
   ground(marks.stop, 73.75, 30.07, 5.91, 2.37, -rightAngle);
   ground(marks.hazard, 75.61, 30.07, 7.44, 0.72, -rightAngle);
