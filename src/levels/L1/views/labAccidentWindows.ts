@@ -51,6 +51,9 @@ export function labAccidentTargets(
         // Clone the real (instanced/batched) window mesh so the warmed programs match exactly what the flicker draws.
         for (const material of [lit, fire, broken]) {
           const m = source.clone() as Mesh;
+          // three keys an instanced draw's node graph by the object's uuid: a clone with its own uuid warmed a graph the
+          // real window mesh never uses. The temporary copy takes the source's uuid so the real mesh finds the warmed graph.
+          m.uuid = source.uuid;
           m.material = material;
           m.frustumCulled = false;
           source.parent?.add(m);
