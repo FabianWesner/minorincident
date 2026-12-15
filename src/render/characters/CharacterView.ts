@@ -658,7 +658,12 @@ export class CharacterView extends Group {
     group.name = 'carried-parcel';
     group.visible = false;
     group.add(new Mesh(carton(), materials.fromVertexColors('handheld:carton')));
-    for (const mesh of group.children) mesh.castShadow = true;
+    for (const mesh of group.children) {
+      mesh.castShadow = true;
+      // Like the body (initVariant): install the foreground depth graph before the warm-up compiles the parcel. setForeground
+      // added it on the first played frame instead, so the depot pickup rebuilt the parcel's main and shadow graphs.
+      useCourierDepth((mesh as Mesh).material as import('three').Material);
+    }
     this.parcel = group;
     this.add(group);
   }
