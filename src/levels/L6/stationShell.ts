@@ -13,7 +13,7 @@ import { subwayDistrictId, type DistrictLayout, type Point, type StaticCollider 
 
 type Box = { min: [number, number, number]; max: [number, number, number] };
 const top = 5;
-const solid = (id: string, aabb: Box): StaticCollider => ({ id: `l6-shell/${id}`, aabb, walkable: false, minTier: 0, maxTier: 5 });
+const solid = (id: string, aabb: Box): StaticCollider => ({ id: `l6-shell/${id}`, aabb, minTier: 0, maxTier: 5 });
 
 /** Station shell solids, world space. */
 export function stationShell(): StaticCollider[] {
@@ -44,21 +44,14 @@ const rect = (a: number, b: number, c: number, d: number): Point[] => [
 ];
 /** Sealed pockets behind the shell: behind the back wall, and beside the hall north of the platform. No floor is drawn. */
 export const sealedPockets: Point[][] = [rect(-30, -28, 30, -18.3), rect(-30, -28, -15.3, 1.6), rect(15.3, -28, 30, 1.6)];
-/** The service-door anchors sat on the door line (z -18), now inside the wall: markers and steering use the hall side. */
+/** The service-door anchors sit on the door line (z -18), now inside the wall: mission markers and steering use the hall side. */
 export const serviceDoorAnchorZ = -16.6;
-const doorAnchors = ['maintenance-a', 'maintenance-b', 'service-0', 'service-1'];
 
-/** Geometry step for the subway district: shell solids, sealed pockets and hall-side door anchors on a layout copy. */
+/** Geometry step for the subway district: shell solids and sealed pockets on a layout copy. */
 export function closeStationShell(layout: DistrictLayout): DistrictLayout {
   if (layout.district !== subwayDistrictId) return layout;
-  const anchors = { ...layout.anchors };
-  for (const name of doorAnchors) {
-    const a = anchors[name];
-    if (a) anchors[name] = { ...a, position: [a.position[0], a.position[1], serviceDoorAnchorZ] };
-  }
   return {
     ...layout,
-    anchors,
     colliders: layout.colliders.filter(c => !c.id.startsWith('l6-shell/')).concat(stationShell()),
     walkable: { ...layout.walkable, excluded: [...layout.walkable.excluded, ...sealedPockets] },
   };

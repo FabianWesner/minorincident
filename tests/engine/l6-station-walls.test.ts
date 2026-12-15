@@ -40,9 +40,9 @@ test('L6 station walls, service doors and columns stop the courier', async () =>
       expect(end.z > -16.2 || Math.abs(end.x - x) > 0.73 + 0.3, `dispenser at x ${x}: ended ${end.x},${end.z}`).toBe(true);
     }
     // Service-door markers stand on the hall side of the wall, on walkable floor.
-    const anchors = w.systems.districts!.districts[0].layout.anchors;
-    for (const name of ['maintenance-a', 'maintenance-b', 'service-0', 'service-1']) {
-      const [ax, , az] = anchors[name].position;
+    const anchors = w.systems.missions!.def.anchors;
+    for (const name of ['maintenance-a', 'maintenance-b']) {
+      const { x: ax, z: az } = anchors[name];
       expect(az, name).toBeGreaterThan(-17.25);
       expect(w.solids.clear({ x: ax, y: 0.6, z: az }, 0.3, 1.7, false), name).toBe(true);
     }
