@@ -40,7 +40,7 @@ export const collisionOpenings: Record<string, { box: Aabb; why: string }[]> = {
   // Henderson garage (L1/L2 `garage-bat`, layouts/D-GROVE/layout.py): the bat lies on the workbench threshold inside the
   // garage. The rebuilt carriage house draws its carriage door closed (brick panels at x 1.41..1.54 between the white
   // frame posts, z -1.75..2.01); the old garage was open between the same posts.
-  'bld.garage-detached': [{ box: { min: [1.2, 0, -1.63], max: [1.8, 3, 1.89] }, why: 'L1/L2 garage-bat: carriage door' }],
+  'bld.garage-detached': [{ box: { min: [1.2, 0, -1.63], max: [1.8, 3, 1.89] }, why: 'Henderson garage: the bat on the workbench is fetched through the carriage door' }],
 };
 
 /** `box` minus `hole`: up to six disjoint boxes covering the part of `box` outside `hole` (x slabs, then z, then y). */
