@@ -113,13 +113,37 @@ From `npm run test:changed -- --plan`:
 - Same before activation: die while the HUD says `Activate the dispersal console`; she must have time to walk the ~12 m and press
   E before the next wave reaches her.
 - Mega phase: die to the Mega once; the service breach should pause for 15 s, the Mega itself is unchanged.
+- Driver check (the browser pool was held exclusively by Astra's trace run, so not run in this lane): one L10 real-input run
+  `--checkpoint cure-complex --level-minutes 21 --session-seconds 420`. Expect: the courier walks the 312 m to the install point
+  (no `selectedCarriedWeapon` spam; if `weaponSwitchIgnored`/`checkpointStartReleasedFocus` appear, note what focus was
+  released), `interactionApproach` then `interactionPress` at <= 1.5 m from the install point and the console, the charge
+  starts, and after deaths at the console a 15 s quiet window before the assault comes back.
+
+## Follow-up: playtest driver (commit 17790555)
+
+The two driver gaps above, fixed generically in `tools/playtest/interaction-approach.ts` (wired into `session.ts` and
+`browser-start.ts`); the console activation radius stays 2 m (orchestrator decision).
+- **Approach before E.** When the live objective completes by E at its anchor (step type `interact`, or the level's console
+  action such as L10 `hold`/`release`) and she is within 8 m but outside 0.75 x the anchor radius, the driver walks in with WASD
+  before fighting at the edge, then holds E for 0.9 s inside the radius (a press edge plus the 0.6 s interact hold). If 6 s pass
+  without 0.3 m of headway (bodies on the spot) it backs off for 5 s and lets combat and navigation run, then tries again.
+- **No starved loop after a restore.** The cure-complex log shows `selectedCarriedWeapon: weapon.rocket-launcher` every
+  ~300 ms for 300 s while the HUD weapon stayed the handgun: each press was followed by `continue`, so navigation never ran.
+  A shortcut that has not taken after three presses within 6 s is now left alone for 15 s (`weaponSwitchIgnored` in the log),
+  and the loop goes on to fight and walk. Why the key did not take is not confirmed without a browser. The likely cause: the
+  checkpoint start never clicks the menu, so a menu button can keep focus, and `Keyboard` ignores keys aimed at buttons and
+  dialogs. That would also explain why she never moved. The driver therefore blurs a focused menu control while the mission
+  plays, at the checkpoint start and whenever a switch is ignored, and logs what it was (`checkpointStartReleasedFocus`,
+  `releasedFocus`). If the log shows a released button, the cause is confirmed.
+- Tests: `tests/tools/playtest-interaction-approach.test.ts` (5 tests: approach then press at 3.44 m vs 1.4 m, range and no-E
+  cases, back-off and headway, the three-press guard, interaction anchor read, focus release only for menu controls while
+  playing). tsc pass; eslint on the changed files: 0 errors (pre-existing function-size warnings in `runSession`/`enterSession`;
+  `session.ts` kept at 1000 lines); architecture project 106/106; driver tests 18/18 across the four playtest test files.
+- Review follow-up for the respawn test (commit 753c4a7c): see Checks above.
 
 ## Open items
 
-1. Playtest driver (tools/playtest): from the `cure-complex` checkpoint restore it never moves (both PROD and candidate); at the
-   console it stops 3.4 m away and never presses E within the 2 m activation radius. Both are driver gaps, not level gaps (the
-   bots activate within 3 s), but they made the playtest look like an unwinnable stand. Worth a driver lane before the next
-   L10 playtest.
+1. Playtest driver: fixed (see the follow-up section); the real-input run below is still to do.
 2. Seed 2 (complete and newbie) does not kill the Mega within 420 s after the charge, on main as well. Not a death loop (0–1
    deaths), but worth a look in the Mega fight lane.
 3. A real player still needs the console's E prompt to be found within 2 m while infected press in; the 15 s regroup gives the
