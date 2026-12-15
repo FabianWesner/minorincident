@@ -27,11 +27,11 @@ export function wateredRoad(materials: Materials) {
   const damp = pool.smoothstep(1.01, 1.34);
   const water = pool.smoothstep(1.391, 1.447);
   const lip = pool.sub(1.426).abs().smoothstep(0.001, 0.038).oneMinus();
-  const sky = mix(vec3(0.117, 0.199, 0.315), vec3(0.47, 0.326, 0.236), noise(p.mul(1.97)));
+  const sky = mix(vec3(0.117, 0.199, 0.315), vec3(0.79, 0.377, 0.156), noise(p.mul(1.97)));
   const tracks = centre.sub(1.316).abs().sub(0.657).abs();
   const wear = tracks.add(aggregate.mul(0.115)).smoothstep(0.09, 0.294).oneMinus();
-  const dry = road.mul(float(1).sub(wear.mul(0.158)).sub(damp.mul(0.274)));
-  const reflection = sky.mul(water.mul(0.38).add(lip.mul(aggregate).mul(0.55)));
+  const dry = road.mul(float(1).sub(wear.mul(0.26)).sub(damp.mul(0.4)));
+  const reflection = sky.mul(water.mul(0.59).add(lip.mul(aggregate).mul(0.55)));
   return materials.shaded(dry.add(reflection), undefined, { road: float(1) }).seeThrough();
 }
 

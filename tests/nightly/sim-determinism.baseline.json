@@ -1,5 +1,5 @@
 {
-  "source": "Linux x86-64 Node 26; exact per-tick traces of 95305f57, identical on the Mac (2026-12-08); L8 renewed after G-13 and the D-ZOO fence fix, Linux = Mac (2026-12-11)",
+  "source": "Linux x86-64 Node 26; exact per-tick traces of 95305f57, identical on the Mac (2026-12-08); L8 renewed after G-13 and the D-ZOO fence fix, Linux = Mac (2026-12-11); L1 renewed after the corgi wide-gap steering and L8 after the route start-cell merge and the later L8 merges, Linux = Mac, two Linux runs identical (2026-12-15)",
   "runs": [
     {
       "level": "L8",
@@ -8,7 +8,7 @@
       "policy": "complete",
       "ticks": 7200,
       "samples": 7200,
-      "sha256": "fe51e0401eb64fcd6ccce001a5766a68bcf1aae9f69881d61d585e0db54ed8dc"
+      "sha256": "048724dcf69a4342b87e9e40da4a3eb26a1bbe647ca5286914ad5ef390034aea"
     },
     {
       "level": "L1",
@@ -17,7 +17,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "e484b42c83a40754a2116c9185f205b64b9bec66ca978370d4ce4d83e03a9691"
+      "sha256": "3b0523357b2141d5ff64a19acb4b80e2da41d7bf2c4e099b56d2d27da7a589a9"
     },
     {
       "level": "L4",

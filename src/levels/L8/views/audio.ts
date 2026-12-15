@@ -24,7 +24,6 @@ export const levelEightAudio: LevelAudio = {
   event(event, host) {
     if (event.type !== 'dialogue.line' || !Object.hasOwn(levelEightDialogue, event.id)) return false;
     if (event.id === 'L8.broadcast') host.play('dialogue.radio', { gain: 0.42, lowpass: 1800 });
-    else if (event.id === 'L8.departure') host.play('vehicle.engine-high', { loop: false, gain: 0.62 });
     host.caption(event.text, undefined, 4);
     return true;
   },

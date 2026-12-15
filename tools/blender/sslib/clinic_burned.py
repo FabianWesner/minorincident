@@ -1,4 +1,4 @@
-"""Burned-out twin of the Sunset Grove Medical Annex (bld.clinic-annex, decay `burned`).
+"""Burned-out twin of the Sunset Grove Medical Annex (bld.reception-annex, decay `burned`).
 
 The L1 lab accident blows the annex windows out and burns it; L2 (a few hours later, same town) shows the aftermath.
 Built from the integrated base exports (model.glb / model.lod1.glb / model.lod2.glb), never re-modelled, so it reads
@@ -313,7 +313,7 @@ def wall_point(axis, plane, u, z, out):
 
 
 def plume(b, axis, plane, u, width, top, height, rng, lod, token='uiDark', out=.016):
-    """Flame-tongue soot plume rising from the top of an opening (concave outline split into a fan from its base)."""
+    """Flame-tongue soot plume rising from the top of an opening (vertical strips under the crest)."""
     tongues = 3 if lod == 2 else 5
     base = [(-width * .55, top - .12), (width * .55, top - .12)]
     crest = []
@@ -323,17 +323,17 @@ def plume(b, axis, plane, u, width, top, height, rng, lod, token='uiDark', out=.
         crest.append((x, top + height * (.45 + .55 * rng.random()) * (1 - abs(t - .5) * .7)))
         if i < tongues:
             crest.append((x + width * 1.24 / tongues * .5, top + height * (.2 + .2 * rng.random())))
-    outline = [base[1]] + list(reversed(crest)) + [base[0]]
-    # Fan around the base midpoint keeps every triangle convex enough for any rasteriser.
-    mid = (0., top - .12)
-    pts = [Vector(wall_point(axis, plane, u + mid[0], mid[1], out))] + [Vector(wall_point(axis, plane, u + x, z, out)) for x, z in outline]
-    for i in range(1, len(pts) - 1):
-        tri = [pts[0], pts[i], pts[i + 1]]
-        normal = (tri[1] - tri[0]).cross(tri[2] - tri[0])
-        outward = Vector((1 if plane > 0 else -1, 0, 0)) if axis == 0 else Vector((0, 1 if plane > 0 else -1, 0))
-        if normal.dot(outward) < 0:
-            tri = [tri[0], tri[2], tri[1]]
-        b.poly('body', token, tri)
+    # A triangle fan folds over the deep notches between neighbouring tongues.
+    # Trace the two sloping sides and divide the crest at each change of slope.
+    outward = Vector((1 if plane > 0 else -1, 0, 0)) if axis == 0 else Vector((0, 1 if plane > 0 else -1, 0))
+    def point(pair):
+        return Vector(wall_point(axis, plane, u + pair[0], pair[1], out))
+    floor = [base[0], *((x, base[0][1]) for x, _ in crest[1:-1]), base[1]]
+    for i in range(len(crest) - 1):
+        quad = [point(floor[i]), point(floor[i + 1]), point(crest[i + 1]), point(crest[i])]
+        if (quad[1] - quad[0]).cross(quad[2] - quad[0]).dot(outward) < 0:
+            quad.reverse()
+        b.poly('body', token, quad)
 
 
 def scorch(b, center, radius, rng, sides, token, z=.014):
@@ -469,7 +469,7 @@ def build(directory, output=None, only_tier=None):
         count, draws = triangles(root)
         limit, max_draws = LIMITS[lod]
         if count > limit or draws > max_draws:
-            raise ValueError(f'bld.clinic-annex.burned LOD{lod}: {count} triangles / {draws} draws (limit {limit} / {max_draws})')
+            raise ValueError(f'bld.reception-annex.burned LOD{lod}: {count} triangles / {draws} draws (limit {limit} / {max_draws})')
         path = directory / ('model.burned.glb' if lod == 0 else f'model.burned.lod{lod}.glb')
         export.glb(root, path)
         stats[f'lod{lod}'] = {'triangles': count, 'drawCalls': draws, 'bytes': path.stat().st_size, 'source': source.name}

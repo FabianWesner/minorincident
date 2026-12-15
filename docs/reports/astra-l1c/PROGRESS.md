@@ -3638,3 +3638,49 @@ The original HIGH recording stopped at tick 32,238 during boarding. LOW was inte
 MERGE READY 3
 
 14 Dec, 23:41 CET. Commit 741ba3d1. Final fan geometry passed the unchanged catalogue LOD fidelity test and assets:validate (2,420 entries, zero errors). All 13 districts reproduced with layouts:check, including decoded equivalence. Strict full fingerprint comparison matched 60/60 against the reviewed fixture. Outside L2/L3 the 48 cases match main, including its bounded runs that end at the tick limit. Typecheck, architecture guards, collision reproduction, navigation, vehicle roofs, accessories and placement checks passed. Wave census still exits red on the three pre-existing L8 rows described above, with no new failures. No changes to the test thresholds or placement baseline. No push or deployment.
+
+AV DONE: L8
+
+15 Dec · [Zoo gameplay](l8-av.jpg), HIGH WebGPU 1× above and LOW WebGL2 1.5× below. Real-time seed 1 recordings reached progression at 33,642 and 33,268 ticks. Inspected sampled frames and motion sequences through the entrance, animal fights and departure. Listened to excerpts of the captured output. No reported audio or render errors. Sustained fire can still mask the softer breaths.
+
+- The elephant sounded like a fresh charge with each hit. Kept the trumpet for the threat and used a low, rough exhalation on pain, pursuit and death. The departure caption fired a second unpositioned engine sound. Removed it. One high engine layer on departure in LOW, down from two at tick 33,162 in HIGH.
+- LOW kept reclaiming the heartbeat voice for incidental hits. Replayed LOW to the same end tick with priority 100 under directed attack warnings. The retained trace went from 301 pulse starts to four at 20,579, 22,403, 27,216 and 30,400, with the cap still 16. Moved the same priority from the tested play option into the cue definition to respect the AudioService size limit. No music, mix level or weapon changes.
+- No new gameplay handoff from these runs. The existing wave-test exceptions remain with the orchestrator.
+
+AV DONE: L9
+
+15 Dec · [Crossing gameplay](l9-av.jpg). HIGH WebGPU 1× reached result at 10,236, LOW WebGL2 1.5× at 10,278. Reviewed excerpts through the cab, stampede, pursuit, rail stall, evacuation and river. The wipers clear the centre and the stalled camera exposes the roof and the approaching pack. The automatic cut back outside at the gate is abrupt. The bot spent much of the drive on grass. No new gameplay blocker or handoff.
+
+The same three-second transmission played 13 times over unrelated in-cab captions. Kept the gate radio and preserved the passenger captions. LOW replay recorded one radio cue. Capped traffic audibility at the existing panner distance, protected occupied engine layers and gave vehicle loops a short release. External engine starts now leave two slots for higher-priority transients. LOW with 16 voices went from 178 engine starts to 63 (the player vehicle from 100 to two). External loops still yield during heavy fighting. Both LOW replays reached the identical result tick and HP. No reported render or audio errors. Rechecked the stall, restart and gate audio. Lint, typecheck, 121 level-audio and architecture tests passed. No music, weapon or driving changes.
+
+AV DONE: L10
+
+15 Dec · [The Cure gameplay](l10-av.jpg). Seed 1 reached progression on HIGH WebGPU 1× at 75,275 and LOW WebGL2 1.5× at 85,382, both at 100 HP. Recorded both full runs with game audio and reviewed sampled sequences and sound across the farm escape, hangar, vehicle chase, siege, gold release wave, reunion and credits. No reported audio or render errors. The distant fields have conspicuous bands and the return-home facades look sparse. Revisit in pass three. No new gameplay handoff.
+
+The same three-second transmission interrupted each face-to-face hangar line. Preserved captions, the research recording and remote calls. A LOW replay of ticks 31,800–34,080 had zero radio starts. The retained pursuit traces had 93 HIGH and 822 LOW heartbeat starts. Shared the low-health pulse's priority with the pursuit effect. LOW at 55,000–56,800 went from 113 starts to 18. Priority 101 gave the same 18, so kept 100. The pulse still retriggers under pressure. No voice cap, weapon, music or simulation edits. Changed-file lint, typecheck, 122 audio and architecture tests and QA build passed. Vite still warns about chunk size.
+
+### 15 Dec · Third pass · L1 first look
+
+Recorded the seed-1 route on both tiers with sound. Compared against l1v2-key-locations and sunset-grove-combat-gameplay-mockup. Five weaknesses stood out.
+
+1. The staffed Annex has disappeared behind the solid infirmary model. Dark teal rectangles obscure the animated entry, reception, sign and cross.
+2. The blast no longer has the window contrast or the visible interior it needs to sell the change from morning to panic.
+3. At street distance the courier and dog lose their edges against warm paving. The reference has a strong peach rim and cooler shadows.
+4. The roadway dominates the escape, with weak separation of tyre wear, damp kerb and dry centre.
+5. The calm bird and bicycle details are hard to hear, and the HIGH trace repeats the birds and running cues three times in a row.
+
+PASS3 DONE: L1
+
+15 Dec · [Before and after](l1-third.jpg). Rebuilt the staffed Annex as a level-owned choice through the manifest and district model mapping. The generic infirmary lacks its moving doors and breakable glass. Reused the fitted shell recipe, closed wall and coping overlaps, inset the vent feet and retained the distant roof, paving and leaf materials. LOD0/1/2 have 93,021 / 12,872 / 3,627 triangles. All three pass validation without exceptions. The cooler doorway, red alarm, glass fracture and exposed interior now read in sequence. Longer morning shadows and stronger rims separate the courier and dog. Picked up warm reflections along the kerbs and darkened the tracks. Brought quiet traffic details closer and excluded the previous random street cue from the next draw. Scripted screams still arrive together.
+
+Full before and after runs with audio, HIGH WebGPU 1× and LOW WebGL2 1.5×, reached result at 6,907. Reviewed excerpts at the depot, handover, blast and escape. No reported render or audio errors. Both revised runs ended at 73.67 HP. Changed-file lint, typecheck, collision reproduction, 115 architecture, asset and escort tests and the nightly LOD fidelity test passed. No gameplay or layout edits.
+
+### 15 Dec · Annex outbreak follow-up
+
+The L1 handover smoke route requested a burned reception building that the pass-three manifest did not supply. Rebuilt the damaged variant from the same fitted shell, trimmed the sill and divided the concave soot outlines into strips to prevent overlapping faces. Burned LOD0/1/2 have 70,853 / 13,031 / 3,978 triangles. All six reception tiers passed assets:validate. Desktop and Pixel 7 outbreak smoke checks passed on the next run. No gameplay or collision edits.
+
+GPU LIMITS FIXED
+
+15 Dec · Packed the painted civilian surface once on the retained bake and on fallback binding through the existing crowd interleaver, including alternate hand and scalp positions. The seven static streams now share one buffer. Compared 4,057,790 components across 81 painted deliveries after packing and cloning. All matched at float32 precision. Inspected the L1 game camera and street lineup on both backends. Pedestrians, faces, clothes, hats and shadows render consistently. The compact touch caption had obscured pedestrians in both orientations. It now sits above the portrait controls or between the landscape controls.
+
+QA build and the requested three Playwright specs with @smoke, headless pool, one worker, port 4689 passed 18/18 in 8.7 minutes. WebGPU compiled 84 crowd pipelines with maxima of 5 buffers, 12 attributes and 14 varyings. WebGL linked 80 crowd programs with maxima of 12 attributes and 14 varyings. All layout checks passed unchanged, including the seven-buffer target. No sim or test edits.

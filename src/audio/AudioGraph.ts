@@ -2,6 +2,7 @@ import { infectedSound, audioBuses, audioCues, type AudioBus, type AudioCue } fr
 import type { SoundPosition } from '../data/audioEvents';
 import { dbGain, dopplerRate, impulse, occlusions, reverbPresets, zoneAt, type AcousticMap, type ReverbPreset } from './acoustics';
 import { VoiceLimiter } from './VoiceLimiter';
+export const defaultMaxDistance = 120;
 export interface PlayOptions {
   time?: number;
   position?: SoundPosition;
@@ -11,6 +12,7 @@ export interface PlayOptions {
   offscreen?: boolean;
   loop?: boolean;
   priority?: number;
+  leaveSlots?: number;
   lowpass?: number;
   zone?: ReverbPreset;
   dry?: boolean;
@@ -294,7 +296,7 @@ export class AudioGraph {
     // noise floor under every score. Keep short ambient events and event-bound
     // weapon/prop loops; retain cue declarations to preserve sprite offsets.
     if ((options.loop ?? cue.loop) && (cue.bus === 'ambience' || NOISE_FLOOR_LOOPS.has(cue.id))) return null;
-    if (!this.limiter.canAdd(options.priority ?? cue.priority)) return null;
+    if (!this.limiter.canAdd(options.priority ?? cue.priority, options.leaveSlots)) return null;
     if (infectedSound(cue) && !this.admitInfected(options.priority ?? cue.priority, options.time ?? this.context.currentTime)) return null;
     const t = options.time ?? this.context.currentTime,
       source = this.context.createBufferSource(),
@@ -320,7 +322,7 @@ export class AudioGraph {
       panner.panningModel = this.tier === 'high' ? 'HRTF' : 'equalpower';
       panner.distanceModel = options.distanceCutoffM === undefined ? 'inverse' : 'linear';
       panner.refDistance = 4;
-      panner.maxDistance = options.distanceCutoffM ?? 120;
+      panner.maxDistance = options.distanceCutoffM ?? defaultMaxDistance;
       panner.rolloffFactor = 1;
       gain.connect(panner).connect(this.buses[cue.bus]);
     } else gain.connect(this.buses[cue.bus]);
@@ -348,7 +350,7 @@ export class AudioGraph {
         if (voice.stopped) return;
         voice.stopped = true;
         try {
-          if (cue.category === 'weapons' || infectedSound(cue)) releaseVoice(source, gain.gain, when);
+          if (cue.category === 'weapons' || infectedSound(cue) || (source.loop && cue.bus === 'vehicles')) releaseVoice(source, gain.gain, when);
           else source.stop(when);
         } catch {
           source.disconnect();

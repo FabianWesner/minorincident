@@ -191,6 +191,28 @@ test('audio prefetch task budget bounds preparation without changing task order'
   expect(load).not.toHaveBeenCalled();
 });
 
+test('the hangar conversation stays local and the release order reaches the radio mapper', () => {
+  const caption = vi.fn(), play = vi.fn();
+  const host = { caption, play } as unknown as AudioEventHost;
+  const line = (id: string) => levelAudio('L10')!.event!({ type: 'dialogue.line', tick: 1, id, text: id }, host, 0);
+  expect(line('L10.voss-intro')).toBe(true);
+  expect(line('L10.sam-delivery.reyes')).toBe(true);
+  expect(caption).toHaveBeenCalledTimes(2);
+  expect(play).not.toHaveBeenCalled();
+  expect(line('L10.release')).toBe(false);
+});
+
+test('crossing passengers keep their captions without replaying the gate broadcast', () => {
+  const caption = vi.fn(), play = vi.fn();
+  const host = { caption, play } as unknown as AudioEventHost;
+  const line = (id: string) => levelAudio('L9')!.event!({ type: 'dialogue.line', tick: 1, id, text: id }, host, 0);
+  expect(line('L9.clingers')).toBe(true);
+  expect(caption).toHaveBeenCalledWith('L9.clingers', undefined, expect.any(Number));
+  expect(play).not.toHaveBeenCalled();
+  expect(line('L9.gate')).toBe(true);
+  expect(play).toHaveBeenCalledWith('dialogue.radio', expect.anything());
+});
+
 test('crossing engine stages retain their shared layers, roughness and no-fire policy', () => {
   const loop = vi.fn(), stopLoop = vi.fn();
   const host = { loop, stopLoop } as unknown as AudioEventHost;

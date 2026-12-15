@@ -6,9 +6,9 @@ import { l10PursuitOf } from '../services';
 import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
 import type { AudioEventHost } from '../../../audio/AudioEventMapper';
 import { cureRecordingText } from '../dialogue';
-import type { CueSpec } from '../../../data/audioCues';
+import { heartbeatOptions, type CueSpec } from '../../../data/audioCues';
 import type { MissionState } from '../../../sim/missions/types';
-import { insideCureHangar } from '../data/story';
+import { cureHangarConversation, insideCureHangar } from '../data/story';
 import { CureHymn } from './CureHymn';
 import { synthesizeFarmAudio } from './synthesis';
 
@@ -30,7 +30,7 @@ const cues: readonly CueSpec[] = [
     'tone',
     2,
     56,
-    { category: 'music-L10-fx', gain: 0.25, rateSpread: 0, antiSpam: 0, initial: false, loop: true },
+    { category: 'music-L10-fx', gain: 0.25, ...heartbeatOptions, initial: false, loop: true },
   ],
 ];
 
@@ -68,6 +68,13 @@ class CureAudioLayer implements LevelAudioLayer {
   dispose(): void { this.hymn?.dispose(); }
 }
 
+// In-person dialogue and the courier's own observations have no radio carrier.
+const localLines = new Set<string>([
+  ...cureHangarConversation.map(([id]) => id),
+  'L10.sam-coming.reyes', 'L10.sam-delivery.reyes', 'L10.hangar-handover',
+  'L10.crash', 'L10.briefing', 'L10.mega-roar', 'L10.finale-3', 'L10.finale-5', 'L10.finale-6', 'L10.epilogue-rosa',
+]);
+
 export const levelTenAudio: LevelAudio = {
   synthesis: { 'music-L10-fx': { sourcePath: new URL('./synthesis.ts', import.meta.url).pathname.split('/').slice(-5).join('/'), synthesize: synthesizeFarmAudio } },
   createLayer: host => new CureAudioLayer(host),
@@ -100,7 +107,12 @@ export const levelTenAudio: LevelAudio = {
     pursuit: { band: world => l10PursuitOf(world)?.band(), heartbeat: 'l10.heartbeat', sanctuary: world => insideCureHangar(world.entities.get(1)!.transform) },
   },
   event: (event, host, t) => {
-    if (event.type !== 'dialogue.line' || event.id !== 'L10.research') return false;
+    if (event.type !== 'dialogue.line') return false;
+    if (localLines.has(event.id)) {
+      host.caption(event.text, undefined, 3);
+      return true;
+    }
+    if (event.id !== 'L10.research') return false;
     playCureRecording(host, t, event.text);
     return true;
   },

@@ -50,11 +50,13 @@ function call(out: Float32Array, start: number, length: number, rate: number, rn
   const sharp = ['attack', 'hurt', 'alert', 'stagger'].includes(state);
   const pain = state === 'hurt' || state === 'stagger';
   const notice = state === 'alert' || state === 'tell';
-  const brass = name === 'elephant';
+  // Keep the high trumpet for a charge. Repeated damage and pursuit get a low exhalation.
+  const rumble = name === 'elephant' && (pain || breath || dying);
+  const brass = name === 'elephant' && !rumble;
   const bird = name === 'flamingo';
   const bark = name === 'dog';
   const cat = name === 'lion';
-  const pitch = base * (0.88 + rng.next() * 0.24) * (sharp ? 1.28 : state === 'idle' ? 0.81 : 1);
+  const pitch = (rumble ? 72 : base) * (0.88 + rng.next() * 0.24) * (sharp ? 1.28 : state === 'idle' ? 0.81 : 1);
   const chest = resonance(rate, 91),
     mouth = resonance(rate, 184),
     rasp = resonance(rate, 480);
@@ -97,7 +99,7 @@ function call(out: Float32Array, start: number, length: number, rate: number, rn
       const buzz = Math.sin(tau * cycle + (brass ? 1.42 : 0.67) * Math.sin(tau * cycle * 2));
       sound = sound * 0.29 + buzz * 0.19 + noise * 0.08;
     }
-    if (cat) sound += noise * 0.16 * (1 + Math.sin(tau * 28 * t));
+    if (cat || rumble) sound += noise * 0.16 * (1 + Math.sin(tau * 28 * t));
     const pulse = beats === 1 && !breath ? 0.91 : (bark ? 0.01 : 0.13) + 0.87 * syllable;
     const release = pain ? Math.exp(-x * 3.4) : dying ? 0.62 + 0.38 * Math.cos(tau * (x + 0.25)) : 1;
     out[start + i] += Math.tanh(sound * 2.4) * pulse * jaw * release;

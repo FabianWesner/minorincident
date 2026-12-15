@@ -18,7 +18,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / 'tools/blender'))
 from sslib import palette, ao
 
-ASSET = {'id': 'bld.clinic-annex', 'category': 'building'}
+ASSET = {'id': 'bld.reception-annex', 'category': 'building'}
 SEED = 19102
 # Per-asset helpers are intentionally excluded by the repository's public scope.
 # Keep the production optimizer invocation in this source-of-truth script.
@@ -30,7 +30,7 @@ import { triangleCount } from './tools/assets/delivery.ts';
 const [path, contractFile] = process.argv.slice(1);
 const contract = JSON.parse(readFileSync(contractFile, 'utf8'));
 const def = {
-  id: 'bld.clinic-annex', category: 'building', tier: 'hero', status: 'modeled',
+  id: 'bld.reception-annex', category: 'building', tier: 'hero', status: 'modeled',
   glb: path, sourceGlb: path, sourceForward: '+X', forward: '+X',
   dimensions: contract.dimensions, frontNodes: ['front'],
   requiredNodes: contract.requiredNodes, animatedNodes: contract.animatedNodes,
@@ -77,8 +77,8 @@ def empty(name, pos=(0, 0, 0), parent='root'):
 
 def token_for(token):
     if level == 2:
-        return {'sidewalk': 'picketWhite', 'silver': 'picketWhite', 'brass': 'schoolBusYellow',
-                'asphalt': 'uiDark', 'tealDark': 'backpackTeal', 'foliageDark': 'foliage',
+        return {'silver': 'picketWhite', 'brass': 'schoolBusYellow',
+                'tealDark': 'backpackTeal',
                 'foliageLight': 'foliage', 'cardiganRose': 'schoolBusYellow', 'survivorRed': 'woodWarm'}.get(token, token)
     return token
 
@@ -337,13 +337,13 @@ def build(detail):
     # Real shell with a door and narrow front window opening; removable roof.
     box('Rear wall', (-2.40, 0, 1.97), (.20, 6.4, 3.46), 'picketWhite', bevel=.035)
     for side in [-1, 1]:
-        box('Side wall', (0, side * 3.1, 1.97), (4.8, .20, 3.46), 'picketWhite', bevel=.035)
+        box('Side wall', (0, side * 3.1, 1.97), (4.6, .20, 3.46), 'picketWhite', bevel=.035)
     for y, width in [(-2.60, 1.20), (-.83, .15), (2.20, 2.00)]:
         box('Front wall pier', (2.40, y, 1.435), (.20, width, 2.39), 'picketWhite', bevel=.025)
-    box('Front window sill', (2.40, -1.38, .51), (.20, 1.1, .55), 'picketWhite')
+    box('Front window sill', (2.40, -1.42, .51), (.20, 1.02, .55), 'picketWhite')
     box('Front lintel', (2.40, 0, 3.16), (.20, 6.4, 1.06), 'picketWhite')
     for y in [-3.17, 3.17]:
-        box('Foundation course', (0, y, .47), (5.0, .16, .47), 'sidewalk')
+        box('Foundation course', (0, y, .47), (5.04, .16, .47), 'sidewalk')
     # Panel joints sit 4mm proud; wide panels remain clean and readable.
     if level == 0:
         for z in [.86, 1.76, 2.66, 3.50]:
@@ -357,7 +357,7 @@ def build(detail):
             box('Front seam', (2.510, y, 1.62), (.014, .025, 2.50), 'sidewalk', bevel=0)
 
     # Low parapet, tiled membrane and coping seams.
-    box('Roof slab', (0, 0, 3.70), (5.15, 6.50, .17), 'sidewalk', 'roof', .04)
+    box('Roof slab', (0, 0, 3.70), (5.15, 6.47, .17), 'sidewalk', 'roof', .04)
     box('Roof membrane', (0, 0, 3.805), (4.77, 6.12, .03), 'asphalt', 'roof', .005)
     if level == 0:
         for i in range(5):
@@ -370,7 +370,7 @@ def build(detail):
         else:
             box('Parapet', (x, 0, 3.90), (.26, 6.5, .30), 'picketWhite', 'roof', .025)
     for y in [-3.12, 3.12]:
-        box('Side parapet', (0, y, 3.90), (4.85, .26, .30), 'picketWhite', 'roof', .035)
+        box('Side parapet', (0, y, 3.90), (4.74, .26, .30), 'picketWhite', 'roof', .035)
 
     # Front glazing and separate outward-hinged entrance leaves.
     box('Front window pane', (2.526, -1.38, 1.73), (.035, 1.00, 1.86), 'tealLight', 'window_front', .009, True)
@@ -503,7 +503,7 @@ def build(detail):
         box('HVAC plinth', (x, y, 3.87), (w + .15, d + .15, .13), 'uiDark', 'roof')
         if level == 0:
             for xx in [-w * .37, w * .37]:
-                for yy in [-d * .37, d * .37]:
+                for yy in [-d * .32, d * .32]:
                     box('Unit support', (x + xx, y + yy, 3.98), (.11, .11, .21), 'silver', 'roof', .017)
         box('Vent housing', (x, y, 4.0 + h / 2), (w, d, h), 'picketWhite', 'roof', .045)
         box('Unit cap', (x, y, 4.015 + h), (w + .065, d + .065, .07), 'silver', 'roof', .020)
@@ -517,7 +517,7 @@ def build(detail):
         if w > 1:
             cyl('Fan well', (x, y, 4.07 + h), .36, .023, 'uiDark', 'roof', vertices=24 if level == 0 else 8)
             if level == 0:
-                for i in range(6):
+                for i in range(3):
                     ob = box('Fan blade', (x, y, 4.092 + h), (.58, .08, .017), 'silver', 'roof', .005)
                     ob.rotation_euler.z = i * math.pi / 3
                 for yy in [y - d * .4, y + d * .4]:
