@@ -28,7 +28,7 @@ Lane `lane/g-l8-lions` (Opus, gameplay, no browser). PO findings on PROD (verbat
   - a stalk walk held up for 0.5 s ends there; a lion whose leap line is blocked and whose walk round makes no progress for 0.5 s hops clear (`unwedge`, as the gorilla).
 - `tactics.ts`: the last lion stalks straight in to 6 m on its own side of her (1 s) instead of walking to a rock.
 - `L8BossArenas.animalHit`: the mate call (shooting one lion sends the other on a flank leap from behind) is skipped when the mate is already within 8 m of her (it is pressing her anyway). With both lions pressing, these leaps were 60-80 % of the bots' damage.
-- No HP, damage or speed value changed. The close-in run reuses the existing 6.72 m/s hunt sprint.
+- Apart from the lion HP decision below, no HP, damage or speed value changed. The close-in run reuses the existing 6.72 m/s hunt sprint.
 
 ## Numbers
 
