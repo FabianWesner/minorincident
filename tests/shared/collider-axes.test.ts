@@ -33,7 +33,8 @@ describe('collision boxes follow their source geometry', () => {
           expected = colliderBox(json, worlds, node, convention);
         if (!box || [0, 1, 2].some(a => Math.abs(box.min[a] - expected.min[a]) > 1e-6 || Math.abs(box.max[a] - expected.max[a]) > 1e-6))
           offenders.push(`${id} ${json.nodes[node].name}: shipped box is not the ${convention}-convention box (stale physicsAssets?)`);
-        else if (overflow(expected, mesh) > 0) offenders.push(`${id} ${json.nodes[node].name}: leaves the mesh by ${overflow(expected, mesh).toFixed(2)} m`);
+        else if (overflow(expected, mesh) > 0)
+          offenders.push(`${id} ${json.nodes[node].name}: leaves the mesh by ${overflow(expected, mesh).toFixed(2)} m`);
       });
     }
     expect(offenders).toEqual([]);
@@ -42,7 +43,8 @@ describe('collision boxes follow their source geometry', () => {
   test('L6 station: columns stand 4.4 m tall and the back-wall piers are walls, not slabs at head height', () => {
     const boxes = shipped('int.metro-station');
     const json = assets.find(a => a.id === 'int.metro-station')!.json;
-    const named = (prefix: string) => colliderNodes(json).flatMap((node, i) => (json.nodes[node].name!.startsWith(prefix) ? [boxes[i]] : []));
+    const named = (prefix: string) =>
+      colliderNodes(json).flatMap((node, i) => (json.nodes[node].name!.startsWith(prefix) ? [boxes[i]] : []));
     const columns = named('col:platformColumn');
     expect(columns.length).toBeGreaterThan(0);
     for (const c of columns) {

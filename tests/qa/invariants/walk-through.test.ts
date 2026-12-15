@@ -12,12 +12,16 @@ const baseline = JSON.parse(readFileSync(baselinePath, 'utf8')) as WalkThroughBa
 const levels = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as LevelId[];
 
 describe('no new drawn wall the courier walks through', () => {
-  test.each(levels)('%s', async level => {
-    const now = baselineOf(await auditLevel(level)),
-      known = baseline[level] ?? {};
-    const regressions = Object.entries(now)
-      .filter(([id, o]) => !known[id] || o.freeArea > known[id].freeArea + 0.5)
-      .map(([id, o]) => `${id} (${o.assetId}): ${o.freeArea} m² free wall${known[id] ? ` (baseline ${known[id].freeArea})` : ' (new)'}`);
-    expect(regressions).toEqual([]);
-  }, 120_000);
+  test.each(levels)(
+    '%s',
+    async level => {
+      const now = baselineOf(await auditLevel(level)),
+        known = baseline[level] ?? {};
+      const regressions = Object.entries(now)
+        .filter(([id, o]) => !known[id] || o.freeArea > known[id].freeArea + 0.5)
+        .map(([id, o]) => `${id} (${o.assetId}): ${o.freeArea} m² free wall${known[id] ? ` (baseline ${known[id].freeArea})` : ' (new)'}`);
+      expect(regressions).toEqual([]);
+    },
+    120_000,
+  );
 });
