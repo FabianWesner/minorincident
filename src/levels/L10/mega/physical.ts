@@ -14,7 +14,6 @@ import type { EntitySnapshot } from '../../../sim/world/types';
 import { physicalHuman, physicalPropVisible, physicalHit, type PhysicalContext } from '../../../sim/ai/infected/physical';
 import { finishSpecial, specialHit, releaseHeldActor } from '../../../sim/ai/infected/specialLifecycle';
 import { dHypot } from '../../../core/deterministicMath';
-import type { SimWorld } from '../../../sim/root/SimWorld';
 const scratchQuery = { x: 0, z: 0, r: 4 };
 const scratchNeighbors: number[] = [];
 /** Reject a pose whose enlarged arm envelope intersects a solid wall/prop, including side/back cover. */
@@ -108,23 +107,3 @@ export function resolvePursuitPhysical(sys: PhysicalContext, e: EntitySnapshot):
   }
 }
 
-/**
- * One hidden coarse leg: the swept path and the endpoint must both be clear. The sweep ray runs at body centre height
- * and misses solids that fill only part of the body's height band (bench seats and backrests), which the endpoint
- * contact test covers; without it the hidden Mega stepped 0.1 m into a bench and was revealed there.
- */
-export function coarseLegClear(
-  world: SimWorld,
-  e: EntitySnapshot,
-  target: { x: number; z: number },
-  requested: number,
-  full: number,
-  radius: number,
-): boolean {
-  if (requested <= 1e-8 || full <= 1e-8) return true;
-  const dx = (target.x - e.transform.x) / full,
-    dz = (target.z - e.transform.z) / full;
-  if (world.solids.sweep(e, { x: dx, z: dz }, requested, radius, false, false) < requested - 1e-8) return false;
-  const end = { ...e.transform, x: e.transform.x + dx * requested, z: e.transform.z + dz * requested };
-  return world.solids.clear(end, radius, e.id, false, 1e-8);
-}

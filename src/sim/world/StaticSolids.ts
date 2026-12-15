@@ -9,6 +9,14 @@ import { vehicleDef } from '../../data/vehicles';
 import { boxContact, type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { tolerance, skin, type Point } from './solidTypes';
+/**
+ * The ray height for a horizontal sweep against `box`: the body centre clamped into the box's own height range. `solids`
+ * only visits boxes that overlap the body's contact band, so the clamped ray always meets the box's vertical extent; a ray
+ * at the bare centre height passed under a backrest and over a bench seat that the contact test counts.
+ */
+export function bandHeight(box: { y: number; halfY: number }, y: number): number {
+  return Math.min(box.y + box.halfY, Math.max(box.y - box.halfY, y));
+}
 interface Hull {
   entity: EntitySnapshot;
   boxes: SolidBox[];
@@ -326,6 +334,11 @@ export class StaticSolids {
     }
     return moved;
   }
+  /**
+   * How far a `radius` body at `p` can move along `direction` before it touches a static solid. Every box the contact band
+   * admits (`solids`) stops the sweep, also one that fills only part of the body's height (a bench seat below the centre, a
+   * backrest above it), so a swept move never ends where `clearStatics` reports an overlap.
+   */
   sweepSolids(p: Point, radius: number, e: EntitySnapshot | undefined, direction: { x: number; z: number }, distance: number): number {
     const q = this.world.systems.combat!.query;
     this.solids(p, radius + distance, e, box => {
@@ -341,7 +354,7 @@ export class StaticSolids {
         distance,
         q.wallDistance(
           { x: 0, z: 0, y: box.y, halfX: box.halfX, halfZ: box.halfZ, halfY: box.halfY },
-          { x: dx * c - dz * s, z: dx * s + dz * c, y: p.y },
+          { x: dx * c - dz * s, z: dx * s + dz * c, y: bandHeight(box, p.y) },
           { x: direction.x * c - direction.z * s, z: direction.x * s + direction.z * c },
           distance,
           radius,
