@@ -108,22 +108,24 @@ export class LevelSevenDeparture {
   }
   /**
    * The forced shoulder pose for a body the bus pushes aside. The shoulder carries parked cars: the bare shoulder line put a
-   * runner 0.6 m inside a parked sedan during the departure shot. Take the first spot clear of static solids, outward from
-   * the shoulder line (never back toward the lane) and then along it; other bodies may overlap and separate (dense packs
-   * leave no body slot, which is why this fallback exists).
+   * runner 0.6 m inside a parked sedan during the departure shot. Take the first spot outward from the shoulder line (never
+   * back toward the lane) and then along it that is clear of static solids and other bodies; failing that, one clear of
+   * static solids only (dense packs leave no body slot, which is why this fallback exists; separation spreads them). Bodies
+   * pushed in the same tick must not all land on the one free spot: that stacked them deeper than separation can resolve.
    */
   private placeOnShoulder(e: EntitySnapshot, shoulderZ: number, side: number): void {
     const w = this.world,
       radius = actorRadius(e),
       at = { x: e.transform.x, y: e.transform.y, z: shoulderZ };
-    search: for (let out = 0; out <= 3; out += 0.25)
-      for (const along of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 3, -3]) {
-        const p = { x: e.transform.x + along, y: e.transform.y, z: shoulderZ + side * out };
-        if (w.solids.clear(p, radius, e.id, false)) {
-          Object.assign(at, p);
-          break search;
+    search: for (const bodies of [true, false])
+      for (let out = 0; out <= 3; out += 0.25)
+        for (const along of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 3, -3]) {
+          const p = { x: e.transform.x + along, y: e.transform.y, z: shoulderZ + side * out };
+          if (w.solids.clear(p, radius, e.id, bodies)) {
+            Object.assign(at, p);
+            break search;
+          }
         }
-      }
     Object.assign(e.transform, { x: at.x, z: at.z });
     w.spatial.set(e.id, e.transform.x, e.transform.z);
     w.solids.remember(e, 'l7.bus-clearance');
