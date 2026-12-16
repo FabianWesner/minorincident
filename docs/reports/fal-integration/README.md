@@ -82,6 +82,12 @@ pets), passengers (they use the albedo anyway), CharacterView rig parts (loaded 
 Scene Lab / Motion Lab / viewer registries. Outfit looks and dog coats were checked: no look whose model has an albedo
 lacks its own.
 
+## Checks of round 3
+- Remote: tsc pass; fingerprints all levels 30/30 identical; default + batch 173/174 files, 711 passed: the one failure is
+  `tests/engine/save-progression.test.ts` "L1-L10 starts clamp ..." timing out at 30 s on the runner (32 s; suite ran
+  783 s vs 674 s in round 2). It imports no render code and passes locally in 7.7 s (26/26). Same result on a rerun.
+- Local: `npm run gate -- --only lint,build,smoke` PASS; figure-albedo, actor-skins, render-contracts 59/59.
+
 ## Shader-compile probe (`tools/perf/first-draw-probe.ts`, WebGPU HIGH)
 drawBuilds delta in the 3 s after the event, branch (main identical where checked):
 - L1: idle 0, first textured corpses (blast kills 2 infected) 0, first infected dog 1 (`pal_picketWhite@inf.dog.cream`).
