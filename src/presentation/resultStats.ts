@@ -17,7 +17,7 @@ export interface ResultStatRow {
 /** Level overrides: a number replaces the shared value, null hides the row (it does not apply to the level). */
 export interface LevelResultStats {
   readonly saved?: number | null;
-  /** Shown as 'saved of total' (a level's own group, e.g. L6's 29 at the start). */
+  /** Shown as 'saved of total' (a level's own named group). */
   readonly savedOf?: number;
   readonly lost?: number | null;
 }

@@ -1,5 +1,5 @@
 /**
- * Every level shows its result card before the game moves on (PO 2026-12-16: the stats card on every level, not only L1).
+ * Every level shows its result card before the game moves on (PO 2026-12-16: the same stats card on every level).
  * Levels whose controller continues straight to progression (autoContinue) or hand over by themselves still reach 'result'
  * in the sim; the UI holds the hand-over until the player presses Continue on the card. View-only: the sim is unchanged.
  */

@@ -147,6 +147,18 @@ export const levelViewSeams = {
     dispatch: 'level', levels: ['L8'],
     reason: 'L5 supplies its authored survivor-search panel and cue state.',
   },
+  'src/presentation/levelPresentation.ts:ObjectivePresentation.resultStats': {
+    dispatch: 'level', levels: ['L5', 'L6'],
+    reason: 'The rescue levels count their own named group on the shared result card (saved of total, lost).',
+  },
+  'src/presentation/resultStats.ts:LevelResultStats.lost': {
+    dispatch: 'level', levels: ['L5', 'L6'],
+    reason: 'The rescue levels count their own named group on the shared result card (saved of total, lost).',
+  },
+  'src/presentation/resultStats.ts:LevelResultStats.savedOf': {
+    dispatch: 'level', levels: ['L5', 'L6'],
+    reason: 'The rescue levels count their own named group on the shared result card (saved of total, lost).',
+  },
   'src/presentation/levelPresentation.ts:ObjectivePresentation.resultCard.campaignEnd': {
     dispatch: 'level', levels: ['L6'],
     reason: 'L6 controls campaign continuation on its authored result card.',

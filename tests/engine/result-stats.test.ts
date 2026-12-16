@@ -18,15 +18,16 @@ describe('end-of-level stats', () => {
     const levels = levelPackages();
     expect(levels.length).toBe(10);
     for (const level of levels) {
-      const extra = level.id === 'L6' ? { l6: { survivors: [{ status: 'out' }, { status: 'dead' }, { status: 'turned' }, { status: 'out' }] } } : {};
+      const group = [{ status: 'out' }, { status: 'dead' }, { status: 'turned' }, { status: 'out' }];
+      const extra = level.id === 'L6' ? { l6: { survivors: group } } : level.id === 'L5' ? { l5: { survivors: group } } : {};
       const rows = missionResultStats(fakeMission(level, extra));
       expect(rows.map(row => row.key), level.id).toEqual(['infected', 'saved', 'lost', 'deaths', 'time']);
       expect(rows.length, level.id).toBeLessThanOrEqual(5);
       expect(Object.fromEntries(rows.map(row => [row.key, row.value])), level.id).toEqual({
         infected: '12',
-        saved: level.id === 'L6' ? '4 of 4' : '4',
-        // L6 counts its own group (dead or turned); every other level the pedestrians who turned.
-        lost: level.id === 'L6' ? '2' : '5',
+        saved: level.id === 'L5' || level.id === 'L6' ? '4 of 4' : '4',
+        // L5/L6 count their own named group (dead or turned); every other level the pedestrians who turned.
+        lost: level.id === 'L5' || level.id === 'L6' ? '2' : '5',
         deaths: '2',
         time: '7:01',
       });
