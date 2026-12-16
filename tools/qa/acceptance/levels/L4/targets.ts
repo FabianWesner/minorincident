@@ -14,13 +14,18 @@ export const targets: TargetPolicy = {
   combat: combat({
     id: 'L4-07',
     level: 'L4',
-    window: 'step/hold',
+    // PO 2026-12-16: the hold is gone; the first run (to the cellar key) is the opening fight.
+    window: 'step/key',
     firstAttackSeconds: 10,
     perMinute: 6,
     includeGroup: false,
     reachPercent: 90,
   }),
-  extra: [],
+  // The later runs keep real pressure (PO 2026-12-16: "when I walk to the cellar, there are zero zombies").
+  extra: [
+    { window: 'step/siren', perMinute: 4, includeGroup: false, row: 'L4-07', mode: 'skilled' },
+    { window: 'step/hide', perMinute: 3, includeGroup: false, row: 'L4-13', mode: 'skilled' },
+  ],
   observed: [],
   docs: [
     { order: 4, id: holdTargets.edges.id, fragments: [...holdTargets.edges.doc] },
