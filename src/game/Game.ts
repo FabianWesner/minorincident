@@ -51,6 +51,7 @@ import { SimWorld } from '../sim/root/SimWorld';
 import { applyStartingRack, assembleLevel } from '../sim/root/assembleLevel';
 import { loadMeasure } from '../assets/loadTiming';
 import { assetUrl } from '../render/assets/assetUrl';
+import { setFigureAlbedoTier } from '../render/assets/figureAlbedo';
 import { prefetchLevel } from '../render/assets/prefetch';
 import { compositions } from '../content/compositions';
 import { loadGate } from '../render/assets/loadGate';
@@ -152,7 +153,7 @@ export class Game {
       memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
     });
     this.clock = new Clock(__QA_HOOKS__ && params.get('test') === '1' ? 20 : 5, SIM_FRAME_BUDGET_MS);
-    this.view = this.services.add(new GameView(this.world, this.quality.tier, __QA_HOOKS__ ? createViewQa(params) : null, levelViews));
+    this.view = this.services.add(new GameView(this.world, setFigureAlbedoTier(this.quality.tier), __QA_HOOKS__ ? createViewQa(params) : null, levelViews));
     this.view.onMissionChange = () => {
       // Starting or retrying must not charge the UI handoff to elapsed play time.
       this.ticker.reset();
@@ -884,7 +885,7 @@ export class Game {
     this.quality.set(setting);
   }
   private applyQuality(): void {
-    this.view.setQuality(this.quality.tier);
+    this.view.setQuality(setFigureAlbedoTier(this.quality.tier));
     this.audio.graph.setTier(this.quality.tier);
   }
   private readonly contextRestored = (): void => {

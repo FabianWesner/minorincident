@@ -22,6 +22,7 @@ import { atLeast, variantPath, type AssetDef, type AssetQuality } from '../../as
 import { placeholder } from './placeholders';
 import type { Materials } from '../Materials';
 import { AssetMaterials } from './materials';
+import { acquireFigureAlbedo, figureAlbedoMemory, releaseFigureAlbedo } from './figureAlbedo';
 import { loadGltf } from './loadGate';
 import { applyVehicleDecay, vehicleDecayFallback } from './vehicleDecay';
 import { assetView } from '../../assets/viewTraits';
@@ -43,19 +44,25 @@ function costumeBounds(root: Object3D) {
   return box;
 }
 
-/** Every registry that is not disposed: diagnostics sum their figure textures (`figureTextureMemory`). */
+/** Every registry that is not disposed: diagnostics sum their figure atlases (`figureTextureMemory`). */
 const liveRegistries = new Set<AssetRegistry>();
-/** Decoded figure-texture allocation over all live registries (QA, `Game.perf().figureTextures`). A texture loaded by two
- * registries counts twice: each holds its own GPU copy. */
-export function figureTextureMemory(): { registries: number; count: number; decodedBytes: number } {
-  let count = 0,
-    decodedBytes = 0;
+/** Decoded figure-texture allocation (QA, `Game.perf().figureTextures`): each registry's own texture-mode atlases plus
+ * the shared fitted-figure albedos, which count once however many registries hold them. */
+export function figureTextureMemory(): {
+  registries: number;
+  count: number;
+  decodedBytes: number;
+  shared: { count: number; decodedBytes: number };
+} {
+  const shared = figureAlbedoMemory();
+  let count = shared.count,
+    decodedBytes = shared.decodedBytes;
   for (const registry of liveRegistries) {
     const m = registry.textureMemory();
     count += m.count;
     decodedBytes += m.decodedBytes;
   }
-  return { registries: liveRegistries.size, count, decodedBytes };
+  return { registries: liveRegistries.size, count, decodedBytes, shared };
 }
 
 export class AssetRegistry {
@@ -253,17 +260,11 @@ export class AssetRegistry {
       return fallback(String(error));
     }
   }
-  /** Share the authored albedo across living and frozen batches of this LOD. */
-  skinAlbedo(path: string) {
+  /** The authored albedo of a fitted figure LOD: one shared texture for every registry and batch (figureAlbedo.ts). */
+  skinAlbedo(path: string): Promise<import('three').Texture> {
     let pending = this.skinMaps.get(path);
     if (!pending) {
-      pending = new TextureLoader().loadAsync('/' + path.replace(/^public\//, '')).then(map => {
-        map.colorSpace = SRGBColorSpace;
-        map.flipY = false;
-        map.anisotropy = 8;
-        this.figureTextures.add(map);
-        return map;
-      });
+      pending = acquireFigureAlbedo(path);
       this.skinMaps.set(path, pending);
     }
     return pending;
@@ -363,6 +364,7 @@ export class AssetRegistry {
       delete texture.userData.textureTierImages;
     }
     this.figureTextures.clear();
+    for (const path of this.skinMaps.keys()) releaseFigureAlbedo(path);
     this.skinMaps.clear();
     this.cache.clear();
     this.materials.dispose();
