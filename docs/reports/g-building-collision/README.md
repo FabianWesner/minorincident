@@ -178,7 +178,23 @@ the courier was in her grid component (component trace t4800-7500), so none of t
 reorders the shared crowd-lane budget and the runs diverge from there. Same deaths over five seeds, two seeds slower and
 three faster: combat variance, no snag. The L3 complete fingerprint row records the tick-budget outcome.
 
-## Results of the definitive remote bundle (Hetzner, review-round tree 8d01fced)
+## Results of the definitive remote bundle (Hetzner, round-4 tree 66187f0b)
+- Vitest default + batch 172/172 files (703 tests, 1 skipped; the 171 of the previous bundle plus
+  tests/engine/displaced-corpse.test.ts), incl. tests/engine/determinism.test.ts with the L8 locality tests unchanged.
+- Architecture guards (`--project architecture`) 11/11 files, 106 tests.
+- Vitest nightly 4/4 (walk-through, content-invariants, contract, vehicle-scenes), 20 tests.
+- Complete bot seed 1: L1 115 s 0 deaths, L2 152 s 0, L3 244 s 1, L4 306 s 7, L5 230 s 0, L6 182 s 0, L7 144 s 1,
+  L8 535 s 5, L9 172 s 0, L10 1148 s 1; all complete, 0 collision failures (L4 was `mission-failed` with 3 collision
+  failures on 8e1e3c93; L3 see the seed table above).
+- Fingerprints (high, all levels) vs the review-round base: 16/30 cases diverge (L1-L5 and L7 complete + retry, L6 retry,
+  L8 empty/complete/retry), 32 rows spliced (high rows reused for the low label; compact JSON). The only row the buried-corpse
+  fix changes against the 8e1e3c93 run is L4 complete (t9810 on): its outcome is back to `tick-budget` (the 240 s cap; the
+  bot needs 306 s) instead of `mission-failed`. L3 complete is `tick-budget` (seed-1 variance, table above); every other
+  case keeps its outcome.
+- Determinism (seed 3, low, complete): two runner runs identical; L8 renewed (899ddc73 -> 70332284, the routing change),
+  L1, L4, L9, L10 unchanged.
+
+## Results of the previous remote bundle (Hetzner, review-round tree 8d01fced)
 - Audit + walk-through baseline re-recorded (table above).
 - Vitest default 85/85 files (tests/shared incl. architecture guards, tests/levels, navigation incl. all L7 navigation
   checks, world-systems, npcs, vehicles, collision, shelter-placement, layout-source-hash, l6-station-walls).
