@@ -421,11 +421,16 @@ async function buildOneDistrict(parts: DistrictParts, deps: DistrictBuildDeps, d
   if (d.layout.terrainChunks?.length || viewConfigOf(deps.world).district.decayReferences || lab)
     placementReferences(deps, d, arts, references);
   // Static vehicles (parked cars, wrecks, the APC) are authored on the y = 0 plane: rest them on the drawn road or paving under their wheels.
-  const rolled = viewConfigOf(deps.world).district.vehiclesOnSide;
+  const { vehiclesOnSide: rolled, backdropParking } = viewConfigOf(deps.world).district;
   for (const [key, refs] of references) {
     const id = key.split(':')[0];
     if (worldAssets[id]?.category !== 'vehicle') continue;
     for (const ref of refs) {
+      const parking = backdropParking?.[ref.userData.placementId];
+      if (parking) {
+        ref.position.set(parking[0], 0, parking[1]);
+        ref.rotation.y = parking[2];
+      }
       restOnGround(parts.ground, ref, id, d.origin);
       if (rolled?.includes(ref.userData.placementId)) rollOntoSide(ref, worldAssets[id].dimensions);
     }

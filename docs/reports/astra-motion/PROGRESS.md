@@ -1,6 +1,6 @@
 # Courier, companion and crowd motion
 
-Branch `lane/astra-bike` rebased onto `64fa406e2`. Rendering, asset tooling and water footstep cues only.
+Branch `lane/astra-bike` rebased onto `a00fbf18d`. Rendering, asset tooling and water footstep cues only.
 
 ## Findings and changes
 
@@ -114,10 +114,14 @@ WebGL2 and WebGPU HIGH and LOW captures at zoom 1.5 show rings and the HIGH surf
 
 ### GAMEPLAY FOR ORCHESTRATOR
 
-L8 at load. Solid veh.sedan-red:428 at (104, 32) sits inside solid kit.zoo-tunnel-mouth:417 at (104.5, 32). Omitted that car from the view through dressedPlacements. The car still exists in the simulation. Moving it in layouts/D-ZOO/layout.py would change the collision layout and needs gameplay ownership.
+L8 at load. Solid veh.sedan-red:428 at (104, 32) sits inside solid kit.zoo-tunnel-mouth:417 at (104.5, 32). The first pass suppressed the car. The follow-up moves the rendered instance to (120, 43), parallel to the lane outside the closed east wall. Its placement comes from L8 presentation data. The existing vehicle batch handles ground contact and LOD. The second staff car at (104, 42) stays in place. [Parking comparison at HIGH and LOW](parking.jpg).
+
+The relocated visual bounds span x 118.856–121.144 and z 40.683–45.317. No district placement overlaps that rectangle. The original collider is completely inside the tunnel collider on all three axes. The new spot is beyond the playable perimeter. The layout generator couples placement to collision, so the simulation still contains the original nested solid. A physical relocation would need a separate gameplay change.
 
 ### Verification
 
 Strict comparison against a fresh a00fbf18d run matched all 60 cases byte for byte. L8 and L10 complete and retry, and L9 retry, hit the 14,400 tick budget on both trees. Typecheck, changed TypeScript lint and all 2,459 asset validation entries passed. The focused tests and architecture checks passed 219 of 223. The same four failures reproduce on a00fbf18d, covering civilian.dangerUntil, b.territory in targetChoice, runtime field ownership and infected.director.request. No allowlists or simulation fixtures changed.
 
 The indoor L5 inspection stayed black. The street fixture l5-po-alpha-follow at (−29, −14) shows the hanging stripes and continuous folded top. The L2 roof and L7 annex shots use an inspection camera. The contact sheet includes the L7 corner before and after.
+
+After the parking move, typecheck, changed-file ESLint and all 43 view seam, wheel contract and shelter placement tests passed. The strict replay matched all 60 cases and the output was byte-identical to the a00fbf18d reference. The same tick limits apply.
