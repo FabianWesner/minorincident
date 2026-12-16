@@ -26,8 +26,18 @@ export class LevelSixSubway {
   private readonly hatchBlockers = new Set<number>();
   private readonly escortAlarm: (entity: EntitySnapshot, kind: 'attack' | 'lost') => void;
   constructor(readonly mission: Mission) {
-    this.escortAlarm = installEscortAlarm(mission.world, () => this.s && ({ survivors: this.s.survivors, alarm: this.s.alarm, setAlarm: alarm => { this.s.alarm = alarm; } }),
-      { wait: 'Wait!', attack: 'Survivor under attack! Turn back!', lost: 'Survivor lost!' });
+    this.escortAlarm = installEscortAlarm(
+      mission.world,
+      () =>
+        this.s && {
+          survivors: this.s.survivors,
+          alarm: this.s.alarm,
+          setAlarm: alarm => {
+            this.s.alarm = alarm;
+          },
+        },
+      { wait: 'Wait!', attack: 'Survivor under attack! Turn back!', lost: 'Survivor lost!' },
+    );
   }
   alarm(e: EntitySnapshot, kind: 'attack' | 'lost'): void {
     this.escortAlarm(e, kind);
@@ -314,9 +324,30 @@ export class LevelSixSubway {
   living() {
     return this.s.survivors.filter(r => r.status === 'shelter' || r.status === 'following');
   }
-  /** A service gate can be closed once every living survivor is more than 2 m past its line (E24 §5: nobody trapped). */
+  /** A service gate can close once every living survivor is more than 2 m past its line (E24 §5: nobody trapped). One
+   * still behind holds it open while within `l6.gate.reachM`; one lost farther back no longer does (PO 12-16). */
   closable(g: { x: number; closedAt: number }): boolean {
-    return !g.closedAt && this.living().every(r => this.w.entities.get(r.id)!.transform.x > g.x + 2);
+    return (
+      !g.closedAt &&
+      this.living().every(r => {
+        const x = this.w.entities.get(r.id)!.transform.x;
+        return x > g.x + 2 || x < g.x - l6.gate.reachM;
+      })
+    );
+  }
+  /** No survivor or infected stands in the 2.2 m opening (the companion is moved through when the gate shuts). */
+  doorwayClear(g: { x: number }): boolean {
+    for (const e of this.w.entities.iterate())
+      if (
+        e.id !== 1 &&
+        (e.infected || e.civilian) &&
+        e.health.current > 0 &&
+        !e.corpse &&
+        Math.abs(e.transform.x - g.x) < 0.8 &&
+        Math.abs(e.transform.z - 15) < 1.4
+      )
+        return false;
+    return true;
   }
   /** Fixed escalator-foot exit waypoints (orchestrator 2026-11-17: "Exit guidance now leads to the escalator foot."):
    * the aligned lane head at the escalator top, the south approach foot beside its solid side. The marker stays at
@@ -378,7 +409,8 @@ export class LevelSixSubway {
       // When a gate is in reach and the whole column has crossed, keep the
       // destination ring at its fixed wait spot. Otherwise it stays on the
       // fixed exit platform; it never follows the courier or walking group.
-      m.placeAnchor('l6-next', gate ? { x: gate.x + 2.4, z: 17.3, y: 0.6, radius: 2 } : { ...exit, y: exit.y ?? 0.6, radius: 2 });
+      // PO 12-16: the gates close themselves, so the ring stays on the platform.
+      m.placeAnchor('l6-next', { ...exit, y: exit.y ?? 0.6, radius: 2 });
     }
     // PO 10-31: the marker is a fixed destination, never a moving group
     // or survivor position. Regroup/rescue wording stays in the objective;
@@ -579,9 +611,11 @@ export class LevelSixSubway {
     if (!gate) return '';
     const live = this.living(),
       through = live.filter(r => this.w.entities.get(r.id)!.transform.x > gate.x + 2).length;
-    return through < live.length
-      ? `Let everyone pass · ${through}/${live.length} through`
-      : `Everyone through · E or click the gate to close it`;
+    return gate.closedAt
+      ? ''
+      : through < live.length
+        ? `Waiting for the group · ${through}/${live.length} through`
+        : `Everyone through · the gate closes behind you`;
   }
   /** Infected pressure cap; get-ups hold their living slot. */
   worldFlags(): LevelWorldFlags {
@@ -610,7 +644,8 @@ export class LevelSixSubway {
 
 /** Test-only seam: the same LevelSixSubway typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
-export const testInternals = (target: LevelSixSubway) => target as unknown as { spawn: LevelSixSubway['spawn']; guide: LevelSixSubway['guide'] };
+export const testInternals = (target: LevelSixSubway) =>
+  target as unknown as { spawn: LevelSixSubway['spawn']; guide: LevelSixSubway['guide'] };
 
 /** One L6 tick's state, world, tick and courier pose (`LevelSixSubway.update` steps). */
 export type L6Tick = { s: L6State; w: LevelSixSubway['mission']['world']; t: number; p: EntitySnapshot['transform'] };

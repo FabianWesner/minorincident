@@ -9,6 +9,7 @@
  * cast-iron columns, out of the hall's open sides (|x| > 15, z > -9.2) and off the platform's north edge (|x| > 15,
  * z < 2). These boxes follow the drawn mesh; generated layout data stays untouched.
  */
+import { l6 } from './data';
 import { subwayDistrictId, type DistrictLayout, type Point, type StaticCollider } from '../../content/districts/types';
 
 type Box = { min: [number, number, number]; max: [number, number, number] };
@@ -51,12 +52,27 @@ export const sealedPockets: Point[][] = [rect(-30, -28, 30, -18.3), rect(-30, -2
 /** The service-door anchors sit on the door line (z -18), now inside the wall: mission markers and steering use the hall side. */
 export const serviceDoorAnchorZ = -16.6;
 
-/** Geometry step for the subway district: shell solids and sealed pockets on a layout copy. */
+/** Geometry step for the subway district: shell solids, gate bulkheads and sealed pockets on a layout copy. */
 export function closeStationShell(layout: DistrictLayout): DistrictLayout {
   if (layout.district !== subwayDistrictId) return layout;
   return {
     ...layout,
-    colliders: layout.colliders.filter(c => !c.id.startsWith('l6-shell/')).concat(stationShell()),
+    colliders: layout.colliders.filter(c => !c.id.startsWith('l6-shell/')).concat(stationShell(), gateBulkheads()),
     walkable: { ...layout.walkable, excluded: [...layout.walkable.excluded, ...sealedPockets] },
   };
+}
+
+/** PO 12-16 "there are gaps left and right of the gate ... there should be a solid wall": each service gate stands in a
+ * wall-to-wall bulkhead (the drawn one is `bulkhead()` in views/ironwork.ts). Both jambs run from the tunnel walls to the
+ * 2.2 m opening the gate entity closes, over the low jersey barriers the generated layout places there. */
+export function gateBulkheads(): StaticCollider[] {
+  const { half, base, top, opening, bore } = l6.gate.wall;
+  return l6.gates.flatMap(x =>
+    [-1, 1].map(k =>
+      solid(`gate-bulkhead-${x}-${k}`, {
+        min: [x - half, base, k < 0 ? l6.tunnel.z - bore : l6.tunnel.z + opening],
+        max: [x + half, top, k < 0 ? l6.tunnel.z - opening : l6.tunnel.z + bore],
+      }),
+    ),
+  );
 }

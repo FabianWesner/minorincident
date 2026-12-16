@@ -15,6 +15,7 @@ const eventCues = {
   'l6.collected': 'ui.tick',
   'l6.rejoined': 'ui.tick',
   'l6.gate-closed': 'door.gate',
+  'l6.gate-broken': 'door.gate',
   'l6.bang': 'door.wood',
 } satisfies Record<LevelEventMap['L6']['type'], string>;
 
@@ -46,6 +47,13 @@ export const levelSixAudio: LevelAudio = {
       const position = host.world.entities.get(event.id)?.transform;
       host.play(eventCues[event.type], { position, rate: 0.8, lowpass: 1900 });
       host.play('prop.metal', { position, gain: 0.55, rate: 0.72 });
+      return true;
+    }
+    if (event.type === 'l6.gate-broken') {
+      // The shutter tears out of its bulkhead: heavier and lower than the close.
+      const position = host.world.entities.get(event.id)?.transform;
+      host.play(eventCues[event.type], { position, gain: 1, rate: 0.55, lowpass: 1400, priority: 110 });
+      host.play('prop.metal', { position, gain: 0.9, rate: 0.5 });
       return true;
     }
     if (event.type !== 'l6.bang') return false;

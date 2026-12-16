@@ -208,7 +208,7 @@ export function retreatWave(controller: LevelSixSubway, k: L6Tick, tail: number)
     // Pressure is directed at the courier, so a closed gate between the
     // source and the courier seals that mouth even when the survivor tail
     // has not crossed it yet.
-    const sealed = (x: number) => s.gates.some(g => !!g.closedAt && g.x > x && g.x < p.x);
+    const sealed = (x: number) => s.gates.some(g => !!g.closedAt && !g.brokenAt && g.x > x && g.x < p.x);
     const behind = serviceDoors.filter(({ d }) => d.x <= tail - l6.pressure.behindM && !sealed(d.x)).sort((a, b) => b.d.x - a.d.x);
     // With every reachable door shut, the next closed hatch ahead takes the cohort: it bashes the hatch open (8 s).
     const shutAhead = closed
@@ -255,27 +255,49 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
     s.pushHintShown = true;
     controller.say(1, 'Push the glowing crates onto the line, then press E to brace the gate.');
   }
+  const holdTicks = ticks(l6.gate.holdS);
   for (const gate of s.gates) {
     const e = w.entities.get(gate.id)!;
-    const crossed = controller.closable(gate);
-    // A click on the gate (or its wait spot) asks to close it; the courier closes it on arrival from the far side.
-    const click = w.inputFrame.mouseAttack ? (w.inputFrame.aimPoint ?? null) : null;
-    if (
-      !gate.closedAt &&
-      click &&
-      ((Math.abs(click.x - gate.x) < 1.6 && Math.abs(click.z - 15) < 1.8) || dist(click, LevelSixSubway.gateWait(gate.x)) < 1.7)
-    )
-      gate.requested = crossed;
-    else if (click || gate.closedAt || !crossed) gate.requested = false;
-    const near =
-      dist(p, LevelSixSubway.gateWait(gate.x)) < 1.7 ||
-      (!!gate.requested && p.x > gate.x + 0.6 && p.x < gate.x + 3.4 && Math.abs(p.z - 15) < 2.6);
-    e.interactable!.label = gate.closedAt ? 'Brace service gate' : 'Close service gate';
+    e.interactable!.label = 'Brace service gate';
     e.interactable!.enabled = false;
-    if (gate.closedAt && near && w.inputFrame.interact) w.systems.barricades!.braceGate(gate.id);
-    if (!gate.closedAt && crossed && near && (gate.hold > 0 || gate.requested || w.inputFrame.interact)) {
+    if (gate.closedAt) {
+      if (gate.brokenAt) continue;
+      if (!e.barricade!.intact) {
+        // The horde is through: the breach is open for good and the pursuers follow the courier.
+        gate.brokenAt = t;
+        w.events.emit({ type: 'l6.gate-broken', tick: t, id: gate.id });
+        controller.mission.state.subtitle = { id: 'l6-gate-broken', text: 'They broke through the gate. Keep moving!', until: t + 180 };
+        continue;
+      }
+      // PO 12-16: shut solid for at least five seconds, whatever bashes it.
+      if (t - gate.closedAt < holdTicks) e.health.current = e.health.max;
+      else if (!gate.buckling && e.health.current < e.health.max * 0.6) {
+        gate.buckling = true;
+        controller.mission.state.subtitle = {
+          id: 'l6-gate-buckling',
+          text: 'The gate is buckling. They are coming through!',
+          until: t + 180,
+        };
+      }
+      if (w.inputFrame.interact && dist(p, LevelSixSubway.gateWait(gate.x)) < 1.7) w.systems.barricades!.braceGate(gate.id);
+      continue;
+    }
+    // PO 12-16 "close automatically as soon as all survivors and the user have passed through": no prompt, no click.
+    const past = p.x > gate.x + l6.gate.clearM && p.x < gate.x + l6.follow.columnM;
+    const waiting = past && !controller.closable(gate);
+    const line = controller.mission.state.subtitle;
+    if (waiting && (!line || line.until <= t || line.id === 'l6-gate-wait'))
+      controller.mission.state.subtitle = { id: 'l6-gate-wait', text: 'Waiting for the group…', until: t + 30 };
+    const clear = past && !waiting && controller.doorwayClear(gate);
+    if (past && !waiting && !clear && (!line || line.until <= t || line.id === 'l6-gate-blocked'))
+      controller.mission.state.subtitle = { id: 'l6-gate-blocked', text: 'Clear the gateway so it can shut!', until: t + 30 };
+    if (clear) {
       gate.hold++;
-      if (gate.hold >= 60 && w.systems.npcs!.companion.insideBeforeClosing({ x: gate.x, z: 15 }, { x: gate.x + 2, z: 15 })) {
+      // The companion check steps a dog standing in the doorway through (a side effect), so it runs only at the close.
+      if (
+        gate.hold >= ticks(l6.gate.closeS) &&
+        w.systems.npcs!.companion.insideBeforeClosing({ x: gate.x, z: 15 }, { x: gate.x + 2, z: 15 })
+      ) {
         gate.closedAt = t;
         w.systems.barricades!.closeGate(gate.id, Math.round(w.systems.barricades!.dps('infected.runner') * 5 * 10));
         w.events.emit({ type: 'l6.gate-closed', tick: t, id: gate.id });

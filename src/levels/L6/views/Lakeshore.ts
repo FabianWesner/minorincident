@@ -175,23 +175,25 @@ export class Lakeshore extends DistrictDressing {
       0.619,
       0,
     );
+    // Both boards cover the exit header's faces exactly (5.87-6.21 m); they used to hang 8 cm below it into the
+    // first-person eye line (PO 12-16, see PlatformView headerEye).
     this.sign(
       paint(800, 144, c => board(c, 'NORTHGATE')),
       256.329,
-      5.977,
+      6.04,
       15.9,
       4.212,
-      0.369,
+      0.34,
       Math.PI / 2,
       'whole',
     );
     this.sign(
       paint(800, 144, c => board(c, 'STREET   ↑')),
       255.869,
-      5.977,
+      6.04,
       15.9,
       4.212,
-      0.369,
+      0.34,
       -Math.PI / 2,
       'whole',
     );

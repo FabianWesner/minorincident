@@ -13,7 +13,7 @@ import { presentServiceGate } from './serviceGatePrompt';
 import { weatherMaterialFlags } from '../../../render/WeatherView';
 import type { CivilianProp } from '../../../sim/npc/types';
 import { regroupWidget } from './regroupWidget';
-import { hatchFrame, vent } from './ironwork';
+import { bulkhead, hatchFrame, vent } from './ironwork';
 import { PlatformView } from './PlatformView';
 import { Street } from '../../../render/district/StreetPlanting';
 import { avenue } from './nightStreet';
@@ -30,9 +30,15 @@ class LevelSixHatches extends Group {
   private readonly hatches: { door: number; leaf: Group; bar: Mesh }[] = [];
   private readonly crateGuides: { id: string; ring: Mesh }[] = [];
   private readonly gateGuides: { x: number; line: Mesh }[] = [];
+  private readonly wall: ReturnType<typeof bulkhead>;
+  private readonly spark = new BoxGeometry(0.05, 0.05, 0.05);
+  private readonly hot = new MeshBasicNodeMaterial({ color: '#ffd27a' });
+  /** Sparks off a shut gate's face on every blow (PO 12-16 telegraph: they are breaking through). */
+  private readonly sparks: { x: number; seen: number; age: number; bits: Mesh[] }[] = [];
   constructor(
     private readonly world: SimWorld,
     materials: Materials,
+    low: boolean,
   ) {
     super();
     this.name = 'l6-hatches';
@@ -66,7 +72,16 @@ class LevelSixHatches extends Group {
         this.crateGuides.push({ id: prop.id, ring });
         this.add(ring);
       }
+    this.wall = bulkhead(low);
+    const concrete = materials.fromVertexColors('gate-bulkhead');
     for (const x of l6.gates) {
+      const wall = new Mesh(this.wall, concrete);
+      wall.name = `l6-gate-bulkhead-${x}`;
+      wall.position.set(x, 0, l6.tunnel.z);
+      const bits = Array.from({ length: low ? 5 : 9 }, () => new Mesh(this.spark, this.hot));
+      for (const bit of bits) bit.visible = false;
+      this.sparks.push({ x, seen: -1, age: 99, bits });
+      this.add(wall, ...bits);
       const line = new Mesh(this.box, materials.get('schoolBusYellow'));
       line.scale.set(0.12, 0.012, 2.2);
       line.position.set(x, 0.64, 15);
@@ -87,7 +102,28 @@ class LevelSixHatches extends Group {
       if (prop && guide.ring.visible) guide.ring.position.set(prop.home.p[0], 0.615, prop.home.p[2]);
     }
     for (const guide of this.gateGuides)
-      guide.line.visible = !!player && Math.abs(player.transform.x - guide.x) < 9 && !!state?.gates.find(g => g.x === guide.x);
+      guide.line.visible =
+        !!player && Math.abs(player.transform.x - guide.x) < 9 && !!state?.gates.find(g => g.x === guide.x && !g.closedAt);
+    for (const burst of this.sparks) {
+      const gate = state?.gates.find(g => g.x === burst.x),
+        e = gate?.closedAt && !gate.brokenAt ? this.world.entities.get(gate.id) : undefined,
+        hit = e?.barricade?.intact ? e.barricade.hitTick : -1;
+      if (hit > burst.seen && tick - hit < 6) burst.age = 0;
+      burst.seen = Math.max(burst.seen, hit);
+      burst.age++;
+      // A short fan off the blow point; the courier's side of the gate (x+) shows it.
+      burst.bits.forEach((bit, i) => {
+        bit.visible = burst.age < 10;
+        if (!bit.visible) return;
+        const a = (i * 2.399 + hit * 0.7) % (Math.PI * 2),
+          r = 0.12 + burst.age * 0.07;
+        bit.position.set(
+          burst.x + 0.2 + burst.age * 0.03,
+          1.35 + Math.sin(a) * r - burst.age * burst.age * 0.004,
+          l6.tunnel.z + ((hit % 5) - 2) * 0.3 + Math.cos(a) * r,
+        );
+      });
+    }
     for (const hatch of this.hatches) {
       const entry = state?.entries?.find(e => e.door === hatch.door);
       const age = entry?.warnedAt ? tick - entry.warnedAt : -1,
@@ -111,6 +147,9 @@ class LevelSixHatches extends Group {
     this.led.dispose();
     this.grille.dispose();
     this.frame.dispose();
+    this.wall.dispose();
+    this.spark.dispose();
+    this.hot.dispose();
     this.white.dispose();
     this.teal.dispose();
   }
@@ -211,7 +250,7 @@ export const levelSixViews: LevelViews = {
     if (host.world.systems.missions?.state.l6 && host.materials) {
       views.push(new PlatformView(host));
       if (host.districts()) views.push(new Lakeshore(host), new Street(host, undefined, 'summer', avenue));
-      const hatches = new LevelSixHatches(host.world, host.materials);
+      const hatches = new LevelSixHatches(host.world, host.materials, host.quality() === 'low');
       views.push({ object: hatches, update: () => hatches.update(), dispose: () => hatches.dispose() });
     }
     return views;

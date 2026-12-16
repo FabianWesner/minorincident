@@ -45,7 +45,8 @@ export interface L6State {
     closedAt: number;
     hold: number;
     passed?: boolean;
-    /** The courier clicked the gate; she closes it on arrival without E. */ requested?: boolean;
+    /** Infected bashed the closed gate open (PO 12-16: after its five shut seconds). */ brokenAt?: number;
+    /** The "buckling" warning was shown once. */ buckling?: boolean;
   }[];
   /** Current service gate interaction target; independent of the fixed objective ring. */
   gateTargetId?: number | null;
@@ -93,7 +94,7 @@ export const l6Ticks = tickFields<L6State>({
   gateAt: 'tick',
   injuryLineAt: 'tick',
   lastShot: 'tick',
-  gates: { each: { obj: { closedAt: 'tick' } } },
+  gates: { each: { obj: { closedAt: 'tick', brokenAt: 'tick' } } },
   say: { obj: { at: 'tick', until: 'tick' } },
   strayFlipAt: 'tick',
   waitFlipAt: 'tick',

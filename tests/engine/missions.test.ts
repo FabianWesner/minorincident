@@ -5,7 +5,6 @@ import { rebaseEntity } from '../../src/sim/world/rebase';
 import { afterEach, expect, test, vi } from 'vitest';
 import { herdTurn } from '../../src/sim/ai/infected/humanBrain';
 import { SimPhase } from '../../src/core/EventBus';
-import { emptyInput } from '../../src/core/InputFrame';
 import { respawnAtCheckpoint } from '../../src/sim/missions/Respawn';
 import { missionControls } from '../../src/sim/missions/controls';
 import { validateMission } from '../../src/sim/missions/schema';
@@ -331,13 +330,11 @@ test('interactions: only the open L6 gate the group is heading for offers its pr
       for (let i = 0; i < 10; i++) w.update();
       expect(m.state.marker).toBe('l6-next');
       expect([m.anchor('l6-next').x, m.anchor('l6-next').z]).toEqual([exit.x, exit.z]);
-      expect(l6Of(m)!.gateStatus(gate.id)).toMatch(/close it/);
-      // A click on the gate line: no E needed.
-      w.applyInput({ ...emptyInput(), mouseAttack: true, aimPoint: { x: 90.2, z: 15 } }, 'mouse-keyboard');
-      for (let i = 0; i < 90; i++) {
-        w.update();
-        if (i === 0) w.applyInput(emptyInput(), 'mouse-keyboard');
-      }
+      expect(l6Of(m)!.gateStatus(gate.id)).toMatch(/closes behind you/);
+      // PO 12-16: everyone and the courier are through, so the gate shuts itself; no click or E. Infected standing in
+      // the opening hold it open, so clear the tunnel's fighters first.
+      for (const e of [...w.systems.infected!.active]) w.systems.infected!.release(e);
+      for (let i = 0; i < 90; i++) w.update();
       expect(gate.closedAt).toBeGreaterThan(0);
       expect([m.anchor('l6-next').x, m.anchor('l6-next').z]).toEqual([exit.x, exit.z]);
       // A fresh pursuer that never saw the courier must bash this player-closed
