@@ -44,7 +44,7 @@ The army's war is unchanged in the background: collapse director beats (line 1 /
 
 An infected stood within 10 m of the bot in 63–88 % of the key-leg samples, 70–95 % on the post leg and 85–96 % on the cellar run (L4-13 target ≥ 50 %). Living infected peak 55 (unchanged caps). Earlier iterations: siren available at once → fall back 23 s after the turn and no horde build-up (seed 1); siren armed at the line-1 beat → ~25 s of fighting at the panel (a hold). Final: the army arms it 45 s after the turn.
 
-**Deviation:** the complete bot now finishes in 2:33–3:00 sim time; the old E22-AC02 band 4:20–7:40 assumed a 3-minute hold. Real players walk the calm camp and the runs slower; the band needs a PO/orchestrator decision (no padding added).
+**Time band:** PO decision 2026-12-16: complete bot 2:00–4:30 (was 4:20–7:40, which assumed a 3-minute hold); measured 2:33–3:00.
 
 ## Tests run in this lane
 
@@ -69,4 +69,4 @@ From `npm run test:changed -- --plan`:
 3. Sound the siren (tick ~ seed 1 from the run below): infected visibly turn and run north to the town hall; the HUD line shows `· siren 0:2x`; the klaxon re-sounds.
 4. No wall anywhere around the camp (no floating wire, signs or posts left; nothing invisible blocks the old wall line, including the south gate barriers after "Fall back!").
 5. The escape run Lakeshore -> Metro Road -> Harbor Street: infected chase/intercept on every street (not an empty walk).
-6. Scene Lab: `tests/scenes/catalog/l4-hold-perimeter.json` and `collision-placement-l4-perimeter.json` describe the removed wall; retire or rewrite them (their notes are obsolete).
+6. Scene Lab: `l4-hold-perimeter` and `collision-placement-l4-perimeter` are retired; new `tests/scenes/catalog/l4-opening-siren-run.json` (courier runs from the siren control over the old south wire line with an Alpha chasing) and `collision-placement-l4-opening.json` (same gates as before); `controls-l4-pickup-alarm.json` now extends the new base. Run `npm run scene:catalog -- --filter "*l4-opening*"` and `controls-l4-pickup-alarm`, open the sheets.

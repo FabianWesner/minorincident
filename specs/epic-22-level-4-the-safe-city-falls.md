@@ -126,7 +126,7 @@ Bots: `complete`, `newbie`, `idle` (stays at the quartermaster), `evade-only`. T
 | ID | Criterion | Verification |
 | --- | --- | --- |
 | E22-AC01 | The L4 mission graph (ride → quartermaster → cellar key → siren → run to the cellar → bar the basement door; CHANGED 2026-12-16) is structurally completable (E12-AC07) and has no fail timer | sim |
-| E22-AC02 | The `complete` bot finishes L4 on **one seed** from `L4-default` (bat, axe, handgun) without cheats; sim time **4:20–7:40** (CHANGED 2026-10-12 l4-collapse: the war now lasts ~3 min until "Fall back!") PO 10-09: single seed. | sim |
+| E22-AC02 | The `complete` bot finishes L4 on **one seed** from `L4-default` (bat, axe, handgun) without cheats; sim time **2:00–4:30** (CHANGED 2026-12-16, PO decision: the opening is a run through the horde, not a 3-minute hold; measured 2:33–3:00 on seeds 1–3; was 4:20–7:40 from 2026-10-12) PO 10-09: single seed. | sim |
 | E22-AC03 | The `newbie` bot finishes one seed without cheats with deaths ≤ 2 (PO 2026-10-09: 20-seed batteries retired as gates) PO 10-09: single seed. | sim |
 | E22-AC04 | **Convoy ride:** the player is seated (`vehicle.entered{role:'passenger'}`) in a bus of a 5-vehicle convoy that passes the army gate and reaches the plaza in 20–35 s; player control returns ≤ 0.5 s after the bus stops | sim |
 | E22-AC05 | **False safety:** from level start until `l4.firstTurn`: zero infected entities, zero `combat.*` events, zero damage decals/corpses/wrecks/broken windows in `D-FAIR`; ≥ 40 civilians in non-idle routines (none idle facing nowhere > 3 s), ≥ 6 lit open shopfronts, ≥ 16 soldiers on posts | sim + static |
