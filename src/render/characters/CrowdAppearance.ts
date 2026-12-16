@@ -128,7 +128,7 @@ const pickColor = (palette: Color[], index: Node<'float'>) => {
   return color;
 };
 export function portraitTones(variant: Node<'vec4'>, outfitHair: Node<'bool'>) {
-  const code = variant.w;
+  const code = variant.w.mod(512);
   const tone = code.mod(6);
   return {
     skin: pickColor(colors.skin, tone),

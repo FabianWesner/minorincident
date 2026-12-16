@@ -82,23 +82,24 @@ export function displayTier(gear: TierGear | undefined, tier: number, eyeView = 
   mesh.geometry.setDrawRange(0, limits[Math.max(0, Math.min(tier, limits.length - 1))]);
 }
 
-export async function loadSurvivor(registry: AssetRegistry, variant: SurvivorVariant, low: boolean, delivery: boolean, preview = false) {
-  const id = delivery ? (variant === 'female' ? 'courier' : 'courier-male') : 'survivor-' + variant;
+export async function loadSurvivor(registry: AssetRegistry, variant: SurvivorVariant, low: boolean, delivery: boolean) {
+  const id = variant === 'female' ? 'courier.trellis' : 'courier-male.trellis';
   const lod = low ? 'lod1' : 'lod0';
-  if (preview) {
-    const candidate = variant === 'female' ? 'courier.trellis' : 'courier-male.trellis';
-    const scene = await registry.loadSkin(candidate, lod);
-    const body = scene.getObjectByName('skin_body') as SkinnedMesh;
-    const map = await registry.skinAlbedo(registry.definition('skin.' + candidate).skinAlbedo![lod]);
-    (body.material as MeshBasicMaterial).dispose();
-    body.material = new MeshBasicMaterial({ name: 'tex_baseColor', map });
-    arrangeOutfit(body);
+  const path = registry.has('skin.' + id) && registry.definition('skin.' + id).skinAlbedo?.[lod];
+  if (!path) {
+    const fallback = delivery ? (variant === 'female' ? 'courier' : 'courier-male') : 'survivor-' + variant;
+    const scene = await registry.loadSkin(fallback, lod);
+    if (!delivery) {
+      scene.getObjectByName('root')!.userData.fieldVariant = variant;
+      arrangeOutfit(scene.getObjectByName('skin_body') as SkinnedMesh);
+    }
     return scene;
   }
-  const scene = await registry.loadSkin(id, lod);
-  if (!delivery) {
-    scene.getObjectByName('root')!.userData.fieldVariant = variant;
-    arrangeOutfit(scene.getObjectByName('skin_body') as SkinnedMesh);
-  }
+  const [scene, map] = await Promise.all([registry.loadSkin(id, lod), registry.skinAlbedo(path)]);
+  const body = scene.getObjectByName('skin_body') as SkinnedMesh;
+  (body.material as MeshBasicMaterial).dispose();
+  body.material = new MeshBasicMaterial({ name: 'tex_baseColor', map });
+  scene.getObjectByName('root')!.userData.faceElevation = 0.29;
+  arrangeOutfit(body);
   return scene;
 }

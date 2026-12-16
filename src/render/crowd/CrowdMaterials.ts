@@ -1,3 +1,4 @@
+import { bindFace, snarl } from '../characters/facialMotion';
 import { irisEmission, portraitColor } from '../characters/portrait';
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
@@ -6,6 +7,7 @@ import { crowdTextureForDraw, crowdSurfaceBindings } from '../characters/crowdTe
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { crowdAppearanceColor, crowdHeadwearVisibility } from '../characters/CrowdAppearance';
 import {
+  Matrix4,
   DoubleSide,
   FrontSide,
   InstancedInterleavedBuffer,
@@ -15,6 +17,8 @@ import {
   StreamDrawUsage,
 } from 'three/webgpu';
 import {
+  time,
+  sin,
   varying,
   mix,
   attribute,
@@ -65,6 +69,9 @@ export class CrowdMaterials {
     const tint = new InterleavedBufferAttribute(instanceData, 4, 4);
     // Pack frame, detached leg, gore mask and flash into one slot: WebGL2 guarantees 16 attributes.
     const state = new InterleavedBufferAttribute(instanceData, 4, 0);
+    const head = baked.clip.parts.indexOf('head');
+    if (human && !healthy && baked.clip.binds && head >= 0)
+      bindFace(baked.geometry, asset, new Matrix4().fromArray(baked.clip.binds, head * 16));
     baked.geometry.setAttribute('_state', state);
     baked.geometry.setAttribute('_variant', tint);
     const feedbackState = attribute('_state', 'vec4'),
@@ -155,7 +162,7 @@ export class CrowdMaterials {
       const capSurface = parts.w.greaterThanEqual(1024);
       const dyed =
         human && !healthy ? portraitColor(surfaceAtlas.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet) : surfaceAtlas.rgb;
-      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), dyed);
+      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), human && !healthy ? snarl(dyed, variant.w, float(1), this.state.shading?.wind ?? time) : dyed);
       const eye = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       return {
         albedo,
@@ -284,7 +291,7 @@ export class CrowdMaterials {
     const portrait = albedo.mul(vec3(0.48, 0.39, 0.36)).add(edge);
     const iris = vec3(3.2, 1.6, 1.1).mul(facing.smoothstep(0.73, 0.97));
     const bounce = look.human && !healthy ? spec.parts.y.lessThanEqual(-10).select(mix(portrait, iris, eye), vec3(0)) : vec3(0);
-    const glow = (look.skinAlbedo ? vec3(2.4, 0.035, 0.018) : emission)
+    const glow = (look.skinAlbedo ? vec3(2.4, 0.035, 0.018).mul(sin((this.state.shading?.wind ?? time).mul(13).add(spec.variant.w)).mul(0.13).add(0.95)) : emission)
       .mul(eye)
       .add(look.skinAlbedo ? vec3(0) : atlasFill.add(bounce))
       .add(

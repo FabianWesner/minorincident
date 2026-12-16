@@ -1,3 +1,4 @@
+import { balanceGaze } from './motion/gaze';
 import { AnimationMixer, LoopOnce, Vector3, type AnimationAction, type Object3D } from 'three';
 import { cadenceStride, retargetClip, settleGroundPose, strideScale, strides } from './clips';
 import { movementClip } from './motion/pose';
@@ -37,6 +38,7 @@ export class NpcAnimator {
             const p = (residents[name] ?? turned[name])(t);
             personalize(p, id, name, t);
             fieldBearing(p, id, name, t);
+            balanceGaze(p, id, name);
             return p;
           })
         : base;

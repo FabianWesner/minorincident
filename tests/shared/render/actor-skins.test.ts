@@ -70,7 +70,7 @@ test('Crowd detail checks include visible equipment and ignore hidden pose meshe
 });
 
 test('Both courier variants and pet skeletons take every authored track without missing or non-finite frames', async () => {
-  for (const id of ['courier', 'courier-male', 'corgi', 'hound-black']) {
+  for (const id of ['courier', 'courier-male', 'corgi', 'hound-black', 'courier.trellis', 'courier-male.trellis', 'corgi.trellis']) {
     const scene = await registry.loadSkin(id, 'lod2');
     const clips = id.startsWith('courier')
       ? Object.entries({ ...strikes, ...shots, ...travel, ...reactions }).map(([name, sample]) => movementClip(scene, name, 1, sample))
@@ -112,7 +112,7 @@ test('accelerating never outruns the steady stride and a brief pause preserves t
   disposeCharacter(model);
 });
 
-test('Campaign survivors and preview couriers bind gear to their own skin on every LOD', async () => {
+test('Fallback survivors and live couriers bind gear to their own skin on every LOD', async () => {
   for (const id of ['survivor-female', 'survivor-male', 'courier.trellis', 'courier-male.trellis']) {
     let previous = Infinity;
     for (let i = 0; i < 3; i++) {

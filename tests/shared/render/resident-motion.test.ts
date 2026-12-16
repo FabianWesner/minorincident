@@ -1,0 +1,58 @@
+import { expect, test } from 'vitest';
+import { expressionCode, faceElevation } from '../../../src/render/characters/facialMotion';
+import { balanceGaze, speakerTurn } from '../../../src/render/characters/motion/gaze';
+import { residents } from '../../../src/render/characters/motion/residents';
+import { routines } from '../../../src/render/characters/motion/routines';
+import { campaignCostumes } from '../../../src/render/characters/costumes';
+import { personalize, fieldBearing } from '../../../src/render/characters/motion/bearing';
+
+test('a speaker crossing behind a seated listener releases the gaze on both sides', () => {
+  expect(Math.abs(speakerTurn(Math.PI - 0.001))).toBe(0);
+  expect(Math.abs(speakerTurn(-Math.PI + 0.001))).toBe(0);
+  expect(speakerTurn(0.45)).toBeCloseTo(-speakerTurn(-0.45));
+  expect(speakerTurn(0.45)).toBeGreaterThan(0);
+});
+
+test('the fitted gaze compensates mesh elevation and shoulder yaw through the stride', () => {
+  const clips = { ...residents, ...routines };
+  for (const id of Object.keys(campaignCostumes)) {
+    for (const name of ['npc-sit', 'idle', 'npc-walk', 'run', 'civ-flee']) {
+      let yaw = 0, pitch = 0;
+      for (let frame = 0; frame <= 60; frame++) {
+        const t = frame / 60;
+        const p = clips[name](t);
+        personalize(p, id, name, t);
+        fieldBearing(p, id, name, t);
+        balanceGaze(p, id, name);
+        yaw = Math.max(yaw, Math.abs(p.hip[1] + p.torso[1] + p.head[1]));
+        pitch = Math.max(pitch, p.hip[2] + p.torso[2] + p.head[2] + faceElevation(id));
+        expect(Math.abs(p.head[1]) + speakerTurn(1)).toBeLessThan(70 * Math.PI / 180);
+      }
+      expect(pitch).toBeLessThan(0.07);
+      if (name !== 'idle' && name !== 'npc-sit') expect(yaw, id + ' ' + name).toBeLessThan(0.15);
+    }
+  }
+});
+
+test('lids close independently on a repeatable clock without overwriting the clothing or complexion code', () => {
+  const blinks = (id: number) => {
+    const times: number[] = [];
+    let closed = false;
+    for (let tick = 0; tick < 60 * 25; tick++) {
+      const code = expressionCode(id, tick / 60, 0, false, false, false);
+      expect(code % 512).toBe(0);
+      const now = (code / 512) % 16 > 10;
+      if (now && !closed) times.push(tick);
+      closed = now;
+    }
+    return times;
+  };
+  const times = blinks(12);
+  expect(times).toEqual(blinks(12));
+  expect(times).not.toEqual(blinks(13));
+  expect(times.length).toBeGreaterThan(4);
+  for (let i = 1; i < times.length; i++) {
+    expect(times[i] - times[i-1]).toBeGreaterThanOrEqual(120);
+    expect(times[i] - times[i-1]).toBeLessThanOrEqual(360);
+  }
+});

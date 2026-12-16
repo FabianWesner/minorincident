@@ -1,3 +1,5 @@
+import { faceElevation } from './facialMotion';
+import { speakerTurn } from './motion/gaze';
 import {
   AnimationMixer,
   BufferAttribute,
@@ -50,6 +52,7 @@ export class VehicleOccupant extends Group {
   private speechMixer?: AnimationMixer;
   private speechAction?: AnimationAction;
   private speechClip?: string;
+  private seatedPitch?: number;
   private readonly speechActions = new Map<string, AnimationAction>();
   private constructor(
     readonly actorId: number,
@@ -88,7 +91,9 @@ export class VehicleOccupant extends Group {
     const courierBody = assetView(asset)?.courierBody;
     if (courierBody) {
       const model = await loadSurvivor(registry, courierBody, low, false);
-      const material = materials.fromVertexColors(`vehicle:${asset}`);
+      const body = model.getObjectByName('skin_body') as Mesh;
+      const map = (body.material as import('three').MeshBasicMaterial).map;
+      const material = map ? materials.fromTexture(`vehicle:${asset}`, map) : materials.fromVertexColors(`vehicle:${asset}`);
       // Seated bodies share ordinary scene depth with their cab. Only the
       // on-foot courier may enter the foreground slice when surrounded.
       material.movingFigure.value = 1;
@@ -160,6 +165,7 @@ export class VehicleOccupant extends Group {
   speak(seconds?: number, toward?: Object3D): void {
     if (seconds === undefined) {
       if (this.speechAction?.isRunning()) this.speechAction.stop();
+      if (this.seatedPitch !== undefined) this.rig.head.rotation.set(0, 0, this.seatedPitch, 'YXZ');
       return;
     }
     this.speechMixer ??= new AnimationMixer(this.model);
@@ -178,6 +184,12 @@ export class VehicleOccupant extends Group {
     }
     if (!this.speechAction!.isRunning()) this.speechAction!.reset().play();
     this.speechMixer.setTime(seconds + idleOffset(this.actorId));
+    // The mixer can skip writing an unchanged key on repeated draws.
+    // Reconstruct the local gaze each time so a turn never accumulates.
+    if (this.seatedPitch !== undefined) {
+      const beat = seconds + idleOffset(this.actorId);
+      this.rig.head.rotation.set(0, 0.1 * Math.sin(beat * 1.5), this.seatedPitch + 0.035 * Math.sin(beat * 3), 'YXZ');
+    }
     if (toward && this.rig.head) {
       this.updateWorldMatrix(true, true);
       toward.updateWorldMatrix(true, false);
@@ -186,7 +198,7 @@ export class VehicleOccupant extends Group {
       this.hand.setFromMatrixPosition(this.rig.head.matrixWorld);
       this.worldToLocal(this.hand);
       const yaw = -Math.atan2(this.point.z - this.hand.z, this.point.x - this.hand.x);
-      this.rig.head.rotateY(Math.max(-0.5, Math.min(0.5, yaw)));
+      this.rig.head.rotation.y = speakerTurn(yaw);
     }
   }
   /** Hip at the seat node, both shoes forward in the footwell; drivers grip the authored wheel. */
@@ -203,6 +215,11 @@ export class VehicleOccupant extends Group {
     if (wheel) this.position.x += Math.max(0, Math.min(driverSlide, wheel.x - this.position.x - 0.35 * fit)); // stay within the cushion
     this.torso.quaternion.copy(this.torsoRest);
     this.torso.rotateZ(wheel ? driverLean : -0.25);
+    const elevation = this.model.userData.fieldResident ? faceElevation(this.asset) : this.rig.root.userData.faceElevation;
+    if (elevation) {
+      this.seatedPitch = -elevation - this.torso.rotation.z - this.hip.rotation.z;
+      this.rig.head.rotation.set(0, 0, this.seatedPitch, 'YXZ');
+    }
     this.updateWorldMatrix(true, true);
     for (let i = 0; i < 2; i++) {
       // Repeated renders can sample the same speech time. The mixer then keeps

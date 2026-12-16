@@ -83,7 +83,6 @@ interface VariantOptions {
   low: boolean;
   outfit: 'survivor' | 'courier';
   skin: boolean;
-  preview: boolean;
   /** Asset id of the carried story prop (on the backpack socket); undefined = none. */
   storyProp: string | undefined;
   headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[];
@@ -199,10 +198,9 @@ export class CharacterView extends Group {
     storyProp: string | undefined = undefined,
     variants: readonly SurvivorVariant[] = ['female', 'male'],
     headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[] = [],
-    preview = false,
   ): Promise<void> {
-    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories, preview);
-    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories, preview };
+    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories);
+    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories };
     for (const variant of variants) {
       if (this.characters.has(variant)) continue;
       await this.initVariant(variant, options);
@@ -262,6 +260,7 @@ export class CharacterView extends Group {
         [character.rig.armL, character.rig.foreArmL, character.rig.handL],
         [character.rig.weaponSocketR, character.rig.weaponSocketL],
         character.rig.head,
+        character.rig.root.userData.faceElevation,
       ),
       sockets: {
         LEFT: { socket: character.rig.weaponSocketL, hand: character.rig.handL },
@@ -281,7 +280,7 @@ export class CharacterView extends Group {
     const character = await loadCharacter(
       variant,
       async () => {
-        if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier', o.preview);
+        if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier');
         return this.registry.loadRigPart(def.id, low);
       },
       skin ? 1.49 : def?.dimensions.y,
@@ -332,7 +331,7 @@ export class CharacterView extends Group {
           if (bloodFeedback) this.bloodMaterials.push(textured as PaletteMaterial);
           this.textureReleases.push(() => {
             materials.releaseTexture(map);
-            if (!o.preview) map.dispose(); // Preview maps belong to the asset registry.
+            if (!o.skin) map.dispose(); // Skin albedos belong to the asset registry.
           });
           this.textured.add(variant);
           oldMaterials.add(source);

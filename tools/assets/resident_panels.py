@@ -204,8 +204,41 @@ def build(row):
     print(name, flush=True)
 
 
+def face_bands(manifest):
+    """Rigid head transform and normalised portrait band used by the facial shader."""
+    bands = {}
+    for row in manifest:
+        name = row["id"]
+        if not name.startswith("skin.") or not row.get("skinAlbedo"):
+            continue
+        native = native_person(name)
+        model = name[5:] if native else "npc." + name[5:]
+        if not any(r["id"] == model for r in manifest):
+            continue
+        config = landmarks(name)
+        if native:
+            # Use the same lower face window as portrait_regions for scans
+            # whose snarl is already painted into the source texture.
+            chin, brow = config["neck"], 0.891
+        elif "face_band" in config:
+            chin, brow = config["face_band"]
+        else:
+            continue
+        bands[model] = [
+            config["height"] * config.get("head_scale", 1),
+            config.get("tilt", 0.38),
+            round(chin - config["neck"], 5),
+            round(brow - chin, 5),
+        ]
+    lines = [f'  "{key}": {json.dumps(value)}' for key, value in sorted(bands.items())]
+    Path("src/render/characters/faceBands.json").write_text("{\n" + ",\n".join(lines) + "\n}\n")
+
+
 if __name__ == "__main__":
     manifest = json.loads(Path("src/assets/manifest.json").read_text())
+    face_bands(manifest)
+    if sys.argv[1:] == ["--bands"]:
+        sys.exit(0)
     bakes = json.loads(Path("src/assets/civilianBakes.json").read_text())
     for row in manifest:
         name = row["id"]

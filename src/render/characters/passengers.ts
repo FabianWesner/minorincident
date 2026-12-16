@@ -1,3 +1,5 @@
+import { animateFace, bindFace } from './facialMotion';
+import { portraitTones } from './CrowdAppearance';
 import { float, texture, uniform, uv } from 'three/tsl';
 import { assetView } from '../../assets/viewTraits';
 import { portraitCode, portraitColor } from './portrait';
@@ -63,6 +65,8 @@ export function passengerModel(
   return registry.loadSkin(skin, lod).then(async root => {
     const mesh = livingPassenger(root, id);
     if (path) {
+      const index = mesh.skeleton.bones.findIndex(b => b.name === 'head');
+      if (index >= 0) bindFace(mesh.geometry, id, mesh.skeleton.boneInverses[index]);
       const uv = mesh.geometry.getAttribute('uv');
       for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5);
     }
@@ -75,7 +79,8 @@ export function passengerModel(
           // clones of the on-foot escort prototype.
           const variant = uniform(new Vector4()).onObjectUpdate(({ object }) => object!.userData.variant as Vector4);
           const atlas = texture(map, uv());
-          return portraitColor(atlas.rgb, regionAlpha(atlas, uv()), variant, float(0), assetView(id)?.numberedHelmet);
+          const painted = portraitColor(atlas.rgb, regionAlpha(atlas, uv()), variant, float(0), assetView(id)?.numberedHelmet);
+          return animateFace(painted, variant.w, portraitTones(variant, variant.w.equal(0)).skin);
         })
       : materials.fromVertexColors('campaign:passenger');
     material.movingFigure.value = 1;

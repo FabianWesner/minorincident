@@ -1,3 +1,4 @@
+import { bindFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
 import { crowdSkinName } from '../../crowdModels';
 import { crowdShoes, rootHeight } from '../../characters/footSupport';
@@ -24,6 +25,7 @@ import { infectedTraits } from '../../../data/infected';
 import { GaitPhase } from '../../characters/GaitPhase';
 import {
   Group,
+  Matrix4,
   InstancedMesh,
   InstancedInterleavedBuffer,
   InterleavedBufferAttribute,
@@ -139,7 +141,7 @@ export class CivilianBatch extends CivilianState {
     const fitted = !!baked.geometry.userData.vertexSkin;
     this.sculpted = fitted;
     if (fitted) baked.clip = civilianPoseAtlas(baked, model, this.model);
-    this.gunAim = new CrowdGunAim(model, baked.clip.parts);
+    this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));
     // Retargeted bodies have different pelvis heights. Seat anchors describe
     // the shared authored rig; compensate once from this body's baked sit pose.
     const hip = baked.clip.parts.indexOf('hip');
@@ -157,6 +159,10 @@ export class CivilianBatch extends CivilianState {
     baked.geometry.setAttribute('_clip_frame', this.frame);
     baked.geometry.setAttribute('_variant', this.tint);
     baked.geometry.setAttribute('_overlay', this.overlay);
+    if (baked.texture && fitted) {
+      const head = baked.clip.parts.indexOf('head');
+      if (head >= 0) bindFace(baked.geometry, this.model, new Matrix4().fromArray(baked.clip.binds!, head * 16));
+    }
     this.bakedClip = baked.clip;
     this.poses = new CrowdPosePalette(baked.clip, this.capacity, undefined, this.epoch);
     this.texture = this.poses.texture;

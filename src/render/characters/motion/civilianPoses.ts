@@ -1,3 +1,4 @@
+import { balanceGaze } from './gaze';
 import { Euler, type Group, Matrix4, Quaternion, Vector3 } from 'three';
 import { civilianClips, framesPerClip } from '../crowdClipNames';
 import type { PreparedCivilian } from '../../npc/prepareCivilianGeometry';
@@ -74,6 +75,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
         pose = sample(t);
       personalize(pose, id, name, t);
       fieldBearing(pose, id, name, t);
+      balanceGaze(pose, id, name);
       const face = residentExpression(name, t);
       for (let i = 0; i < parts.length; i++) {
         const { at, q, size, parent } = local[i];

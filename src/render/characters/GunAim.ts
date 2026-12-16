@@ -76,6 +76,7 @@ export class GunAim {
     support?: [Object3D, Object3D, Object3D],
     private readonly sockets?: [Object3D, Object3D],
     private readonly head?: Object3D,
+    private readonly faceElevation = 0,
   ) {
     this.arm = new LimbIK(upper, middle, end);
     if (support) {
@@ -149,6 +150,8 @@ export class GunAim {
         this.worldQuaternion(this.head.parent, this.parentRotation).invert();
         this.gaze.setFromAxisAngle(this.up, -Math.atan2(direction.z, direction.x));
         this.head.quaternion.copy(this.parentRotation).multiply(this.gaze);
+        // This absolute orientation replaces the compensated clip gaze.
+        if (this.faceElevation) this.head.rotateZ(-this.faceElevation);
       }
     }
   }
@@ -190,6 +193,7 @@ export class CrowdGunAim {
   constructor(
     model: Object3D,
     private readonly parts: string[],
+    faceElevation = 0,
   ) {
     this.nodes = parts.map(name => {
       const node = new Object3D();
@@ -235,6 +239,7 @@ export class CrowdGunAim {
       ['armL', 'foreArmL', 'handL'].map(name => this.nodes[parts.indexOf(name)]) as [Object3D, Object3D, Object3D],
       [this.nodes[parts.indexOf('weaponSocketR')], this.nodes[parts.indexOf('weaponSocketL')]],
       this.nodes[parts.indexOf('head')],
+      faceElevation,
     );
   }
   /** Small hand props (cup, phone): the right elbow is bent, the hand rests at chest height in front of the body (`sip` 0) and a
