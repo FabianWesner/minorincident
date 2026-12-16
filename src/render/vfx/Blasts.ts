@@ -149,12 +149,14 @@ export class Blasts extends BlastState {
     this.bullet.scale = Math.min(this.bullet.remaining > 0 ? this.bullet.scale : 1, event.scale);
     this.bullet.remaining = Math.max(this.bullet.remaining, event.seconds);
   }
-  play(event: Blast): void {
+  /** `surface`: the drawn ground height under a ground blast (raised terraces such as L7's 3.9 m Northgate street).
+   * Without it a ground blast drew at y = 0, buried under any raised street (lost grenades, barrels, cars). */
+  play(event: Blast, surface = 0): void {
     const fx = blastFxPresets[event.fx];
     if (!fx) return;
     this.blasts++;
     const { x, z } = event.position,
-      ground = airBursts.has(event.defId) ? event.position.y : event.position.y < 0 ? event.position.y - 0.7 : 0,
+      ground = airBursts.has(event.defId) ? event.position.y : event.position.y < 0 ? event.position.y - 0.7 : surface,
       r = event.radius,
       now = this.time,
       low = this.quality === 'low';
