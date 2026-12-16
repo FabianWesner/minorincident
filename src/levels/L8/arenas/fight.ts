@@ -1,4 +1,4 @@
-import { arenaBoss, carrierTarget, clearCarrierTarget, setBossScattered, setCarrierTarget, editBossDetails } from '../actorState';
+import { arenaBoss, bossDetails, carrierTarget, clearCarrierTarget, setBossScattered, setCarrierTarget, editBossDetails } from '../actorState';
 /**
  * L8 arena fight flow: one arena's tick (cast, engage, fight) and its clear. Functions of the L8BossArenas controller
  * (src/levels/L8/L8BossArenas.ts).
@@ -284,15 +284,16 @@ export function arenaFight(
       }
       const since = arenas.runtime.strays.get(e.id) ?? w.tick;
       arenas.runtime.strays.set(e.id, since);
-      if (w.tick - since < 120 || e.infected!.specialAttack) continue;
+      if (w.tick - since < 120 || e.infected!.specialAttack || bossDetails(e).homeward) continue;
+      // PO 2026-12-16 ("the gorilla was beaming from one position to the other ... very unfair"): a stray walks back in
+      // through the open entry gate (controlFight follows `homeward`) instead of being relocated in one tick.
       const dx = def.centre.x - entryGate.x,
         dz = def.centre.z - entryGate.z,
         d = dHypot(dx, dz) || 1;
-      if (w.solids.relocate(e, { x: entryGate.x + (dx / d) * 4, z: entryGate.z + (dz / d) * 4, y: e.transform.y }, 'l8.arena-stray', 3)) {
-        e.infected!.path.length = 0;
-        e.infected!.goal = -1;
-        arenas.runtime.strays.delete(e.id);
-      }
+      editBossDetails(e).homeward = { x: entryGate.x + (dx / d) * 4, z: entryGate.z + (dz / d) * 4, at: w.tick };
+      e.infected!.path.length = 0;
+      e.infected!.goal = -1;
+      arenas.runtime.strays.delete(e.id);
     }
   const pendingTurns = arena.ids.some(id => {
     const e = w.entities.get(id);

@@ -24,6 +24,26 @@ export function controlFight(arenas: L8BossArenas, e: EntitySnapshot, c: BossTic
     traverseStep(arenas, e);
     return true;
   }
+  // A lion's unwedge hop (tactics.unwedge) is a visible arc; it lands before anything else.
+  if (arena.id === 'lion' && boss.traversal) {
+    traverseStep(arenas, e);
+    return true;
+  }
+  // A stray walking back in (fight.ts) keeps walking until it is inside its enclosure again; moves in progress finish first.
+  const homeward = bossDetails(e).homeward;
+  if (homeward && !e.infected!.specialAttack && !boss.traversal) {
+    const zone = l8Route.find(r => r.id === arena.id)!.zone;
+    if (inRect(e.transform, { x0: zone.x0 + 1, z0: zone.z0 + 1, x1: zone.x1 - 1, z1: zone.z1 - 1 }) || dist(e.transform, homeward) < 1)
+      delete editBossDetails(e).homeward;
+    else if (c.w.tick - homeward.at > 600) {
+      // No way back on foot within 10 s (a body that crossed a fence): the old relocation stays as the last resort.
+      delete editBossDetails(e).homeward;
+      c.w.solids.relocate(e, { x: homeward.x, z: homeward.z, y: e.transform.y }, 'l8.arena-stray', 3);
+    } else {
+      walk(arenas, e, homeward, 7);
+      return true;
+    }
+  }
   return (
     controlEngaged(arenas, e, c) ??
     controlRecovery(arenas, e, c) ??

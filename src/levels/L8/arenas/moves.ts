@@ -217,9 +217,8 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     return true;
   }
   if (a.move === 'gorilla.grab-slam') {
-    gorillaLunge(arenas, e, p, a.area.radius, 1.5);
-    const d = dist(e.transform, p.transform),
-      dot = ((p.transform.x - e.transform.x) * a.area.dx + (p.transform.z - e.transform.z) * a.area.dz) / (d || 1);
+    // PO 2026-12-16 ("I was out of the red circle and it still hit me"): the blow lands where its tell was drawn.
+    const { d, dot } = fromTell(a.area, p.transform);
     if (d <= a.area.radius && dot > 0.45) hit(arenas, e, bossDetails(e).enraged ? 72 : 54, 150);
     delete editBossDetails(e).combo;
     recover(arenas, e, 150);
@@ -305,20 +304,12 @@ export function steerToward(
   area.dz = dSin(turn);
 }
 
-/** g-l8-uat: a courier who stepped up to `beyond` metres out of a gorilla strike's reach during the tell is followed by a
- * lunge before the blow lands (stopped by walls, cover and her own body, never through them). */
-export function gorillaLunge(arenas: L8BossArenas, e: EntitySnapshot, p: EntitySnapshot, reach: number, beyond: number): void {
-  const w = arenas.w,
-    dx = p.transform.x - e.transform.x,
-    dz = p.transform.z - e.transform.z,
+/** Distance and facing (cosine against the tell's axis) of `to` from a strike tell's drawn centre. */
+export function fromTell(area: { x: number; z: number; dx: number; dz: number }, to: { x: number; z: number }): { d: number; dot: number } {
+  const dx = to.x - area.x,
+    dz = to.z - area.z,
     d = dHypot(dx, dz);
-  if (d <= reach || d > reach + beyond) return;
-  const step = w.solids.sweep(e, { x: dx / d, z: dz / d }, d - reach + 0.5, e.combat!.radius, false, true);
-  w.solids.wrote(e, 'l8.gorilla-lunge');
-  e.transform.x += (dx / d) * step;
-  e.transform.z += (dz / d) * step;
-  w.spatial.set(e.id, e.transform.x, e.transform.z);
-  settleLanding(arenas, e, 'l8.arena-landing');
+  return { d, dot: (dx * area.dx + dz * area.dz) / (d || 1) };
 }
 
 /** The telegraph ends: the move becomes active (thrown props announced); true while it must still wait for its active tick. */
@@ -367,12 +358,11 @@ export function strikeMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     }
     delete editBossDetails(e).smashId;
   }
-  // g-l8-uat (PO: 'Still easy to win without taking any damage'): the gorilla's pound tracks her (see gorillaLunge).
-  if (a.move === 'gorilla.pound') gorillaLunge(arenas, e, p, a.area.radius, 1.5);
-  const dx = p.transform.x - e.transform.x,
-    dz = p.transform.z - e.transform.z,
-    d = dHypot(dx, dz);
-  const dot = (dx * a.area.dx + dz * a.area.dz) / (d || 1);
+  // PO 2026-12-16 ("The gorilla shows a red circle before it hits the ground. And I was out of the red circle and it still
+  // hit me ... I need to rely on this information."): every in-place strike hits exactly the drawn tell, the circle (and its
+  // front arc) placed at the windup, measured from the courier's position. The impact-time lunge toward her (g-l8-uat) moved
+  // the blow up to 2 m past the drawn edge and is gone.
+  const { d, dot } = fromTell(a.area, p.transform);
   if (a.move === 'lion.swipe' && a.impactTick !== undefined && w.tick < a.impactTick + 12) return;
   if (a.move === 'lion.swipe' && a.impactTick !== undefined) {
     a.hitIds.length = 0;

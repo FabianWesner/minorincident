@@ -369,8 +369,18 @@ export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
     // The descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
     // for minutes. Settle on the nearest clear floor instead (at the arc's ground height: 0.7 for every climb and vault).
     if (!t.roof) {
+      const arc = { x: e.transform.x, y: e.transform.y, z: e.transform.z };
       arenas.w.solids.relocate(e, { x: t.to.x, y: t.to.y, z: t.to.z }, 'l8.gorilla-landing', 6);
       settleLanding(arenas, e, 'l8.arena-landing');
+      // PO 2026-12-16 (no beaming): a landing that had to move off its mark gets there in a short visible hop from where the
+      // arc ended, not in one tick.
+      const landed = { x: e.transform.x, y: e.transform.y, z: e.transform.z };
+      if (dHypot(landed.x - arc.x, landed.z - arc.z) > 0.5) {
+        arenas.w.solids.wrote(e, 'l8.arena-landing');
+        Object.assign(e.transform, arc);
+        arenas.w.spatial.set(e.id, e.transform.x, e.transform.z);
+        traverse(arenas, e, landed, false, { ticks: 20 + Math.round(dHypot(landed.x - arc.x, landed.z - arc.z) * 6), height: 0.8 });
+      }
     }
   }
 }
@@ -463,7 +473,11 @@ export function unwedge(
         bestScore = score;
       }
     }
-  return !!best && w.solids.relocate(e, { x: best.x, y: 0.7, z: best.z }, writer, 0.5);
+  if (!best) return false;
+  // PO 2026-12-16 ("the gorilla was beaming from one position to the other"): the hop is a short visible arc (at most
+  // 0.3 m of ground per tick, flightStep), not a relocation in one tick; it lands on the clear spot chosen here.
+  traverse(arenas, e, { x: best.x, y: 0.7, z: best.z }, false, { ticks: 20 + Math.round(dist(e.transform, best) * 6), height: 0.8 });
+  return true;
 }
 
 export function scavenge(arenas: L8BossArenas, e: EntitySnapshot): void {
