@@ -201,18 +201,11 @@ export class CrossingDurability {
         hz = Math.abs(s) * halfX + Math.abs(c) * halfZ;
       return Math.max(Math.abs(lx) - (def.length / 2 + hx), Math.abs(lz) - (def.width / 2 + hz));
     };
+    // l9-fun-drive (PO 2026-12-16: "run over all the objects standing around there"): light props are free to smash; only heavy
+    // blockers, wrecks and cars bill the hull.
     for (const item of this.vehicles.obstacles.items) {
-      if ((item.broken && !book[item.entity.id]) || item.airborne) continue;
+      if ((item.broken && !book[item.entity.id]) || item.airborne || item.light) continue;
       note(item.entity.id, item.broken ? Infinity : boxGap(item.entity.transform.x, item.entity.transform.z, item.halfX, item.halfZ));
-    }
-    for (const wall of this.world.systems.interactables?.walls ?? []) {
-      const entity = wall.entityId === undefined ? undefined : this.world.entities.get(wall.entityId);
-      if (
-        entity?.destructible &&
-        entity.health.current > 0 &&
-        ['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'].includes(entity.destructible.kind)
-      )
-        note(entity.id, boxGap(entity.transform.x, entity.transform.z, wall.halfX, wall.halfZ));
     }
     for (const [id, boxes] of this.vehicles.wrecks) {
       let gap = Infinity;

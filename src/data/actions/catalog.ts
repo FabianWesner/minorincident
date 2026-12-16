@@ -269,7 +269,9 @@ export const catalog: Readonly<Record<string, ActionDef>> = Object.fromEntries(
         ...gun('nail-gun', 14, 18, 6, 24, 1.6, 1),
         noiseRadius: noiseForAction('weapon.handgun').radius / 3,
         projectile: { speed: 60, gravity: 0, pierce: 0 },
-        pinS: 2,
+        // PO 2026-12-16: "The nail gun should have the effect that the zombie is stuck for at least 5 seconds" (was 2 s; the L10
+        // route hunters had 1 s). Heavy bodies keep a shorter pin (`nailPinS` in data/infected.ts); the Mega ignores pins.
+        pinS: 5,
         sound: { noRoomTail: true, surfaceImpacts: true },
       },
       gun('smg', 18, 20, 8, 30, 1.5, 2),

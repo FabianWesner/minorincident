@@ -1,65 +1,18 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
-import type { DistrictLayout, Point, Placement } from '../../../content/districts/types';
+import type { Point, Placement } from '../../../content/districts/types';
+import type { Section } from '../streets';
 import { cureEvacuationLane } from '../vignettes';
 import { cureCrossingLines } from '../crossingStories';
-import { cure } from '../district';
+import { roadRibbon } from './roadJoins';
 
-const throughStreets: [Point, Point][] = [
-  [
-    [807, 25],
-    [1057, 25],
-  ],
-  [
-    [1297, 25],
-    [1747, 25],
-  ],
-  [
-    [1897, 25],
-    [2397, 25],
-  ],
-  [
-    [2977, -5],
-    [3577, -5],
-  ],
-];
-const serviceWidthM = 6,
-  repeatM = 36,
+const repeatM = 36,
   jointM = 0.001;
-export type Section = { a: Point; b: Point; width: number };
+export { sections, type Section } from '../streets';
 
-export function sections({ roads }: Pick<DistrictLayout, 'roads'>) {
-  const approach: Point = [cure.bounds[0][0], cure.start[1]];
-  const spans: Section[] = throughStreets.map(([a, b]) => ({ a, b, width: serviceWidthM }));
-  spans.push({ a: approach, b: roads.edges[0].points[0], width: serviceWidthM });
-  for (const { points, laneWidth: width } of roads.edges)
-    for (let i = 1; i < points.length; i++) spans.push({ a: points[i - 1], b: points[i], width });
-  return spans;
-}
-
-/** Kerbs, lane paint and tyres share one axis through every straight run.
- * Lap the ends under the junction cut so that even a short dogleg stays sealed. */
+/** Kerbs, lane paint and tyres share one axis through every straight run; bends are curves and junctions share one patch
+ * (roadJoins.ts). Dead ends keep a half-width run-out. */
 export function roadPrint(spans: Section[], baseM: number, widenM = 0) {
-  const pos: number[] = [],
-    uv: number[] = [],
-    tris: number[] = [];
-  for (const { a, b, width } of spans) {
-    const dx = b[0] - a[0],
-      dz = b[1] - a[1],
-      length = Math.hypot(dx, dz);
-    if (!length) continue;
-    const u = dx / length,
-      v = dz / length;
-    const half = width / 2 + widenM;
-    const start = pos.length / 3,
-      y = baseM + (Math.abs(v) > 0.5 ? jointM : 0);
-    for (const d of [-half, length + half]) {
-      for (const side of [1, -1]) {
-        pos.push(a[0] + u * d - v * side * half, y, a[1] + v * d + u * side * half);
-        uv.push((a[0] * u + a[1] * v + d) / repeatM, 0.5 - side / 2);
-      }
-    }
-    tris.push(start, start + 2, start + 1, start + 1, start + 2, start + 3);
-  }
+  const { pos, uv, tris } = roadRibbon(spans, baseM, widenM, repeatM, jointM);
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new Float32BufferAttribute(uv, 2));

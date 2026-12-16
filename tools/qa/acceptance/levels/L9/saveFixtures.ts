@@ -44,16 +44,16 @@ export const saveFixtures: SaveFixturePolicy = {
             s.l9Crash = l9.save();
             return s;
           };
-          // railX is 380 (src/data/l9.ts): record once ~60 m before the stall so QA sees the approach, not the stall itself.
-          if (drv.stallAt === null && !last && (world.entities.get(l9.state.carId)?.transform.x ?? 0) >= 320)
+          // railX is 380 (src/levels/L9/data.ts): record once ~60 m before the rail crossing (a drive-through since l9-fun-drive).
+          if (!drv.railCrossed && !last && (world.entities.get(l9.state.carId)?.transform.x ?? 0) >= 320)
             last = { save: snap(), tick: world.tick };
-          if (drv.stallAt !== null && last && !done.has('rail')) {
+          if (drv.railCrossed && last && !done.has('rail')) {
             done.add('rail');
             fixture(
               'l9-before-rail-stall',
               'campaign-save',
               'L9',
-              'Driving APC ~60 m (x>=320) before the rail crossing at x=380 where the APC stalls.',
+              'Driving APC ~60 m (x>=320) before the rail crossing at x=380 (drive-through).',
               last.save,
               undefined,
               { tick: last.tick },

@@ -29,6 +29,7 @@ import { runScenarioSetup } from '../world/scenarioSetups';
 import { survivor } from '../../data/survivor';
 import { Combat } from '../combat/Combat';
 import { MountedGun } from '../combat/MountedGun';
+import { VehicleGun, type VehicleGunMount } from '../combat/VehicleGun';
 import type { GunPlacement } from '../../data/minigun';
 import { Interactables } from '../interact/Interactables';
 import { Toys } from '../interact/Toys';
@@ -105,6 +106,8 @@ export class SimWorld implements Lifecycle {
     pickups: null as Pickups | null,
     explosions: null as Explosions | null,
     mountedGun: null as MountedGun | null,
+    /** A roof minigun the driver of its vehicle fires (a vehicle weapon; see VehicleGun). */
+    vehicleGun: null as VehicleGun | null,
     destruction: null as Destruction | null,
     weather: null as WeatherSystem | null,
     barricades: null as Barricades | null,
@@ -131,6 +134,11 @@ export class SimWorld implements Lifecycle {
   installMountedGun(placement: GunPlacement): MountedGun {
     if (!this.systems.combat) throw new Error('The mounted gun needs combat');
     return (this.systems.mountedGun = new MountedGun(this, placement));
+  }
+  /** Bolts a driver-fired minigun onto a vehicle (needs combat); a second call replaces the first. */
+  installVehicleGun(carId: number, mount: VehicleGunMount): VehicleGun {
+    if (!this.systems.combat) throw new Error('The vehicle gun needs combat');
+    return (this.systems.vehicleGun = new VehicleGun(this, carId, mount));
   }
   /** Borrowed input before controls resolve it; shared browser/headless bot policies use this. */
   get deviceInput(): InputFrame {
@@ -377,6 +385,7 @@ export class SimWorld implements Lifecycle {
             this.systems.vehicles?.active != null || this.systems.mountedGun?.mounted ? this.drivingCombatInput : this.effectiveInput,
           );
           this.systems.mountedGun?.update();
+          this.systems.vehicleGun?.update(this.effectiveInput, this.scheme);
         }
       },
       SimPhase.combat,
@@ -743,6 +752,7 @@ export class SimWorld implements Lifecycle {
     for (const service of Object.values(this.levelServices)) service.dispose?.();
     this.levelServices = {};
     this.systems.mountedGun = null;
+    this.systems.vehicleGun = null;
     this.storyLock = null;
     this.systems.missions?.dispose();
     this.systems.missions = null;

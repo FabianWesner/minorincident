@@ -50,6 +50,7 @@ import { VehicleView } from '../VehicleView';
 import { BicycleView } from '../BicycleView';
 import type { ContactShadows } from '../ContactShadows';
 import { MountedGunView } from '../MountedGunView';
+import { VehicleGunView } from '../VehicleGunView';
 import { VehicleFeedback } from '../vfx/VehicleFeedback';
 import type { CharacterView } from '../characters/CharacterView';
 import type { Lookdev } from '../../debug/Lookdev';
@@ -108,6 +109,7 @@ export class SceneActors {
   interactions: InteractionView | null = null;
   entityAssets: EntityAssets | null = null;
   mountedGunView: MountedGunView | null = null;
+  vehicleGunView: VehicleGunView | null = null;
   vehicleFeedback: VehicleFeedback | null = null;
   destination: Mesh | null = null;
   courierMark: Group | null = null;
@@ -329,6 +331,26 @@ export class SceneActors {
     this.mountedGunView?.update();
     return this.mountedGunView?.ready();
   }
+  /** The driver-fired roof gun of a vehicle (world.vehicleGun), parented to the drawn hull. */
+  syncVehicleGun(): Promise<void> | undefined {
+    if (!this.host.world.systems.vehicleGun) {
+      this.vehicleGunView?.dispose();
+      this.vehicleGunView = null;
+      return undefined;
+    }
+    if (!this.vehicleGunView && this.host.materials)
+      this.vehicleGunView = new VehicleGunView(
+        this.host.world,
+        this.host.quality === 'low',
+        this.host.materials,
+        this.host.renderer,
+        id => this.vehicles?.model(id),
+        undefined,
+        model => this.host.warmHidden(model),
+      );
+    this.vehicleGunView?.update();
+    return this.vehicleGunView?.ready();
+  }
   /** Courier figure (bike, car transition, ending pose), the dev cube and the Scene Lab stand-in. */
   presentCourier(alpha: number, carPose: ReturnType<typeof carTransitionPose>): void {
     const current = this.host.world.entities.get(1)?.transform,
@@ -423,6 +445,7 @@ export class SceneActors {
     this.actions?.update();
     this.entityAssets?.update(alpha);
     this.syncMountedGun();
+    this.syncVehicleGun();
     this.interactions?.update(this.host.camera);
     this.npcs?.update(this.host.camera, alpha, this.host.view.lodCamera);
     this.contactShadows?.update(alpha, this.npcs, this.character);
@@ -438,6 +461,9 @@ export class SceneActors {
           const e = this.host.world.entities.get(id);
           if (id === 1 && this.host.world.systems.mountedGun?.mounted)
             return this.mountedGunView?.muzzle(direction) ?? this.host.world.systems.mountedGun.muzzle();
+          const vehicleGun = this.host.world.systems.vehicleGun;
+          if (id === 1 && vehicleGun?.manned() && vehicleGun.gun.spin > 0)
+            return this.vehicleGunView?.muzzle(direction) ?? new Vector3().copy(vehicleGun.muzzle());
           if (id === 1 && e?.survivor && this.character && this.actions) {
             // Events precede the survivor action state; evaluate gait at this tick, then aim.
             this.character.position.set(e.transform.x, e.transform.y - 0.7, e.transform.z);
@@ -515,6 +541,7 @@ export class SceneActors {
     // camera entry (especially low WebGL). Include it in the same loading pass.
     await this.syncMountedGun();
     this.mountedGunView?.update();
+    await this.syncVehicleGun();
   }
   disposeActorViews(): void {
     this.contactShadows?.removeFromParent();
@@ -557,6 +584,8 @@ export class SceneActors {
       this.mountedGunView.dispose();
       this.mountedGunView = null;
     }
+    this.vehicleGunView?.dispose();
+    this.vehicleGunView = null;
     if (this.entityAssets) {
       this.host.scene.remove(this.entityAssets);
       this.entityAssets.dispose();

@@ -1,12 +1,44 @@
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import type { PropMaterial } from '../../data/audioEvents';
 import { dSin, dCos, dHypot, dAtan2, dHypot3 } from '../../core/deterministicMath';
-const lightObstacles = ['fence', 'crate', 'cone', 'barricade', 'trash-can', 'mailbox'] as const;
+const lightObstacles = [
+  'fence',
+  'crate',
+  'cone',
+  'barricade',
+  'trash-can',
+  'mailbox',
+  'bench',
+  'sign',
+  'cart',
+  'recycling-bin',
+  'pallet',
+] as const;
 const heavyObstacles = ['jersey-barrier', 'wall', 'truck'] as const;
 /** Heavy obstacles a vehicle still rams through at speed, like light ones. */
 const rammableObstacles: readonly string[] = ['jersey-barrier'];
 type ObstacleKind = (typeof lightObstacles)[number] | (typeof heavyObstacles)[number];
+/** What a rammed prop sounds like (prop.impact cues). */
+const material: Record<string, PropMaterial> = {
+  fence: 'wood',
+  crate: 'wood',
+  barricade: 'wood',
+  bench: 'wood',
+  pallet: 'wood',
+  cone: 'rubber',
+  'trash-can': 'metal',
+  mailbox: 'metal',
+  sign: 'metal',
+  cart: 'metal',
+  'recycling-bin': 'plastic',
+};
+/**
+ * l9-fun-drive (PO 2026-12-16: "run over all the objects standing around there, so that they go flying and crash loudly"): a light prop
+ * rammed at speed is thrown forward and up with the hull's momentum and tumbles end over end; heavy ones only slide (mass 55).
+ */
+const fling = { carry: 0.85, capMs: 16, liftMs: 3.2, liftPerMs: 0.35, maxLiftMs: 8, spin: 0.6, damping: 0.5 } as const;
 interface Obstacle {
   entity: EntitySnapshot;
   collider: RAPIER.Collider;
@@ -29,7 +61,7 @@ export class Obstacles {
   private bind(entity: EntitySnapshot, kind: ObstacleKind): void {
     const light = (lightObstacles as readonly string[]).includes(kind),
       halfX = kind === 'truck' ? 3 : kind === 'jersey-barrier' ? 1.5 : kind === 'wall' ? 0.3 : 0.35,
-      halfZ = kind === 'wall' ? 4 : kind === 'truck' || kind === 'fence' || kind === 'barricade' ? 1.2 : 0.35;
+      halfZ = kind === 'wall' ? 4 : kind === 'truck' || kind === 'fence' || kind === 'barricade' ? 1.2 : kind === 'bench' ? 0.9 : 0.35;
     const collider = this.world.physics.world!.createCollider(
       RAPIER.ColliderDesc.cuboid(halfX, 0.5, halfZ).setTranslation(entity.transform.x, 0.5, entity.transform.z),
     );
@@ -134,12 +166,37 @@ export class Obstacles {
         RAPIER.RigidBodyDesc.dynamic()
           .setCcdEnabled(true)
           .setTranslation(p.x, 0.5, p.z)
-          .setRotation({ x: 0, y: dSin(p.yaw / 2), z: 0, w: dCos(p.yaw / 2) }),
+          .setRotation({ x: 0, y: dSin(p.yaw / 2), z: 0, w: dCos(p.yaw / 2) })
+          // A flung light prop settles after its tumble instead of sliding on for seconds.
+          .setLinearDamping(item.light ? fling.damping : 0)
+          .setAngularDamping(item.light ? fling.damping * 2 : 0),
       );
     const mass = item.light ? 8 : 55;
     const collider = world.createCollider(RAPIER.ColliderDesc.cuboid(item.halfX, 0.5, item.halfZ).setMass(mass), body);
-    body.setLinvel({ x: Math.max(-12, Math.min(12, velocity.x * 0.65)), y: 2.2, z: Math.max(-12, Math.min(12, velocity.z * 0.65)) }, true);
-    body.setAngvel({ x: velocity.z * 0.08, y: velocity.x * 0.04, z: -velocity.x * 0.08 }, true);
+    if (item.light) {
+      const speed = dHypot(velocity.x, velocity.z),
+        clamp = (v: number) => Math.max(-fling.capMs, Math.min(fling.capMs, v * fling.carry));
+      body.setLinvel(
+        { x: clamp(velocity.x), y: Math.min(fling.maxLiftMs, fling.liftMs + speed * fling.liftPerMs), z: clamp(velocity.z) },
+        true,
+      );
+      body.setAngvel({ x: velocity.z * fling.spin, y: speed * 0.3, z: -velocity.x * fling.spin }, true);
+      this.world.events.emit({
+        type: 'prop.impact',
+        tick,
+        sourceId: item.entity.id,
+        position: { x: p.x, y: 0.5, z: p.z },
+        material:
+          material[item.entity.archetype.replace(/^obstacle\./, '')] ?? (item.entity.destructible?.kind === 'fence' ? 'wood' : 'metal'),
+        impulse: 20 + speed * 2,
+      });
+    } else {
+      body.setLinvel(
+        { x: Math.max(-12, Math.min(12, velocity.x * 0.65)), y: 2.2, z: Math.max(-12, Math.min(12, velocity.z * 0.65)) },
+        true,
+      );
+      body.setAngvel({ x: velocity.z * 0.08, y: velocity.x * 0.04, z: -velocity.x * 0.08 }, true);
+    }
     item.body = body;
     item.collider = collider;
     item.airborne = true;
@@ -200,6 +257,15 @@ export class Obstacles {
       )
         continue;
       item.airborne = undefined;
+      if (item.light)
+        this.world.events.emit({
+          type: 'prop.impact',
+          tick,
+          sourceId: item.entity.id,
+          position: { x: p.x, y: p.y, z: p.z },
+          material: material[item.entity.archetype.replace(/^obstacle\./, '')] ?? 'metal',
+          impulse: 8,
+        });
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       this.world.events.emit({

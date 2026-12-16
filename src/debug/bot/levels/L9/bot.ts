@@ -197,7 +197,33 @@ export class LevelNineBot {
       steer: Math.max(-1, Math.min(1, delta * 2)),
     };
     this.lastSteer = f.drive.steer;
+    this.gatling(f, car, driving);
     return f;
+  }
+  private firing = false;
+  /** l9-fun-drive: the roof gatling fires at the nearest live infected ahead within 30 m (the driver keeps steering with the keys). */
+  private gatling(f: InputFrame, car: EntitySnapshot, driving: L9DrivingState): void {
+    const p = car.transform,
+      c = dCos(p.yaw),
+      s = -dSin(p.yaw);
+    let best: EntitySnapshot | null = null,
+      bestDistance = 30;
+    for (const e of this.w.systems.infected!.active) {
+      if (e.hidden || e.infected?.hidden || e.health.current <= 0 || e.id === driving.megaId) continue;
+      const dx = e.transform.x - p.x,
+        dz = e.transform.z - p.z,
+        d = dHypot(dx, dz);
+      if (d < bestDistance && dx * c + dz * s > 0.3 * d) {
+        best = e;
+        bestDistance = d;
+      }
+    }
+    const firing = !!best && !this.w.systems.vehicleGun?.locked;
+    if (best && firing) {
+      f.aimPoint = { x: best.transform.x, z: best.transform.z };
+      f.left = { down: !this.firing, held: true, up: false };
+    }
+    this.firing = firing;
   }
   /** Read a heavy body, a thrown block, the leaking tanker or the stopped bus ahead and steer around it for four seconds. */
   private avoidBlocker(p: EntitySnapshot['transform'], driving: L9DrivingState): void {

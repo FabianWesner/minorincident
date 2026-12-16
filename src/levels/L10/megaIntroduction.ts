@@ -45,12 +45,30 @@ export function megaIntroduction(
   return { x: trail[0].x, z: trail[0].z };
 }
 
-/** Keep a restored pursuer behind the courier on the authored route. */
+/** Keep a restored pursuer behind the courier on the authored route. PO 2026-12-16 ("after I died the first time, the Mega is
+ * gone. I am not hunted by the Mega anymore"): on the road chase a retry puts it back at its off-screen hunting distance
+ * (`megaAlpha.retryGapM`), so it is on her heels again within ~15 s; the old 500 m left it out of play for minutes. The finale
+ * (cure installed) keeps its 300 m console fairness gap (s244). */
 export function megaRespawnPolicy(
   world: SimWorld,
   player: { x: number },
 ): { gapM: number; maxX: number; direction: { x: number; z: number } } {
-  const reduced = world.systems.missions?.state.states['cure-installed'] ? 300 : undefined;
-  const gapM = reduced !== undefined ? reduced : Math.max(megaAlpha.respawnGapM, 500);
+  const gapM = world.systems.missions?.state.states['cure-installed'] ? 300 : Math.max(megaAlpha.respawnGapM, megaAlpha.retryGapM);
   return { gapM, maxX: player.x - gapM * 0.75, direction: { x: -1, z: 0 } };
+}
+
+/** The road chase's retry spot: straight back along the authored trail by `gap` (the nearest sparse route node could lie 240 m
+ * back), placed clear by `place`, at least ~`gap` from her and out of frame; null lets the caller fall back to its node search. */
+export function megaRetrySpot(
+  world: SimWorld,
+  player: { x: number; z: number },
+  trail: readonly PursuitNode[],
+  gap: number,
+  place: (at: { x: number; z: number }) => { x: number; z: number } | null,
+): { x: number; z: number } | null {
+  const at = megaIntroduction(player, trail, gap),
+    spot = at && place(at);
+  return spot && dist(spot, player) >= gap * 0.9 && spot.x <= player.x && !world.systems.infected!.director.inFrame(spot, 1, true)
+    ? spot
+    : null;
 }

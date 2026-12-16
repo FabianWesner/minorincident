@@ -1,6 +1,7 @@
+import { radarPctPerM } from './radarScale';
 import type { DistrictLayout } from '../content/districts/types';
 
-// The HUD projects 30 m to 44% of the diameter. Paint once and scroll in
+// The HUD projects radarRangeM to radarEdgePct of the map (radarScale.ts). Paint once and scroll in
 // fractions of the backing sheet so pin registration also holds on phones.
 export function streetMap(layout: DistrictLayout, parent: HTMLElement) {
   const edge = document.createElement('div');
@@ -47,13 +48,16 @@ export function streetMap(layout: DistrictLayout, parent: HTMLElement) {
     c.fillStyle = '#436477';
     c.fillRect(min[0] + 0.5, min[2] + 0.5, w - 1, h * 0.45);
   }
-  const ratio = 44 / 30;
-  sheet.style.width = width * ratio + '%';
-  sheet.style.height = height * ratio + '%';
+  let factor = 0;
   edge.append(sheet);
   parent.prepend(edge);
   return {
-    move(x: number, z: number) {
+    move(x: number, z: number, cameraFactor = 1) {
+      if (cameraFactor !== factor) {
+        factor = cameraFactor;
+        sheet.style.width = width * radarPctPerM(factor) + '%';
+        sheet.style.height = height * radarPctPerM(factor) + '%';
+      }
       sheet.style.transform = 'translate(' + (-50 - (100 * x) / width).toFixed(3) + '%,' + (-50 - (100 * z) / height).toFixed(3) + '%)';
     },
     dispose() {

@@ -68,8 +68,8 @@ export const runtimeFieldSeams = {
     reason: 'L6 enables the authored moving-column defence; L7 explicitly supplies ordinary individual defence.',
   },
   'src/sim/interact/Interactables.ts:Interactable.enabled': {
-    levels: ['L4', 'L6', 'L10'],
-    reason: 'L4, L6 and L10 control availability of their authored mission interactions.',
+    levels: ['L6', 'L10'],
+    reason: 'L6 and L10 control availability of their authored mission interactions.',
   },
   'src/sim/followers/types.ts:FormationPlan.natural': {
     levels: ['L7', 'L8'],
@@ -353,11 +353,6 @@ export const runtimeFieldSeams = {
   'src/sim/npc/types.ts:AllyState.arenaWait': {
     levels: ['L8'],
     reason: 'L8 supplies AllyState.arenaWait: Cage wait ownership, so the survivor group resumes its previous order on clear.',
-  },
-  'src/sim/outbreak/Outbreak.ts:OutbreakOptions.reachable': {
-    levels: ['L4'],
-    reason:
-      'L4 supplies OutbreakOptions.reachable: A refuge a person cannot get to (the solid military perimeter between them) is skipped when choosing where to flee.',
   },
   'src/sim/steering/steer.ts:SteerOptions.move': {
     levels: ['L10'],

@@ -130,6 +130,12 @@ export class View {
   airborne = false;
   /** Eased follow-radius multiplier: 1 on foot, 1.15 as a passenger, 1.15 x sqrt(1.4) driving. Eased (~0.7 s), never snapped. */
   driveScale = 1;
+  /** Visible ground width relative to the standard follow framing at zoom 1 (this viewport): the radar's camera factor. Grows
+   * with player zoom, level road framing (L10 1.3x), driving/encounter widening and the framing FOV. */
+  get groundWidthScale(): number {
+    const tan = (deg: number) => Math.tan((deg * Math.PI) / 360);
+    return (this.radius * this.driveScale * tan(this.simCamera.fov)) / (this.defaultRadius * tan(cameraFraming.fovDeg));
+  }
   cameraShake = true;
   spot: string | null = null;
   private readonly target = new Vector3();

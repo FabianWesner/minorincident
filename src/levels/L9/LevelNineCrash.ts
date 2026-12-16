@@ -145,6 +145,8 @@ export class LevelNineCrash {
         this.mission.state.result = w.systems.progression?.campaign?.results?.L9 ?? null;
       }
     }
+    // l9-fun-drive: the APC's roof gatling (kept across checkpoint restores: its heat is a checkpoint seam).
+    if (w.systems.vehicleGun?.carId !== this.state.carId) w.installVehicleGun(this.state.carId, l9Course.gatling);
     this.driving.prepare();
     if (this.state.phase !== 'driving') this.hidePursuitBus();
   }

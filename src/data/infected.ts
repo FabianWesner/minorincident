@@ -35,7 +35,7 @@ export interface InfectedDef {
   fireScale?: { factor: number; environmental?: true };
   /** Heavy poise: light firearm hits never cancel its attack; its flinch window is 1.5 s. */
   heavyPoise?: true;
-  /** Nail-gun pin duration (seconds) when shorter than the default 2 s. */
+  /** Nail-gun pin duration (seconds) for heavy bodies, shorter than the weapon's 5 s (brute/riot 2.5 s, Alpha 0.5 s; PO 2026-12-16). */
   nailPinS?: number;
   /** Vehicles never run it over. */
   vehicleResistant?: true;
@@ -140,7 +140,7 @@ export const humanInfected: readonly InfectedDef[] = [
   role('brute', 300, 3, 'charge', 0.6, 0.8, {
     view: { attackStyle: 1 },
     heavyPoise: true,
-    nailPinS: 1,
+    nailPinS: 2.5,
     vehicleResistant: true,
     barricadeFactor: 5,
     unseatsRider: true,
@@ -151,22 +151,20 @@ export const humanInfected: readonly InfectedDef[] = [
   role('sprinter', 30, 6.5, 'lunge', 0.35, 0.35, { vehicleBoarder: true, regular: true }),
   role('riot', 150, 3.2, 'shield', 0.35, 0.35, {
     riotShield: true,
-    nailPinS: 1,
+    nailPinS: 2.5,
     vehicleResistant: true,
     hullImpact: 'heavy',
     view: { attackStyle: 3 },
   }),
-  role('bloated', 120, 2.5, 'explode', 0.5, 1, { heavyPoise: true, nailPinS: 1, hullImpact: 'burst', view: { attackStyle: 1 } }),
+  role('bloated', 120, 2.5, 'explode', 0.5, 1, { heavyPoise: true, hullImpact: 'burst', view: { attackStyle: 1 } }),
   role('firefighter', 140, 3.8, 'fire-immune', 0.35, 0.35, {
     fireScale: { factor: 0.25, environmental: true },
-    nailPinS: 1,
     view: { attackStyle: 1 },
   }),
-  role('hazmat', 120, 3.2, 'aura', 0.35, 0.35, { nailPinS: 1, toxicImmune: true, view: { attackStyle: 1 } }),
+  role('hazmat', 120, 3.2, 'aura', 0.35, 0.35, { toxicImmune: true, view: { attackStyle: 1 } }),
   role('armored', 160, 4.5, 'armor', 0.5, 0.35, {
     heavyPoise: true,
     view: { attackStyle: 1 },
-    nailPinS: 1,
     vehicleResistant: true,
     unseatsRider: true,
     hullImpact: 'heavy',

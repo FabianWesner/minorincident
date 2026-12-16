@@ -111,7 +111,8 @@ export const l9Course = {
     x: 457,
     z: 0,
     radius: 11,
-    defendTicks: 1500,
+    /** l9-fun-drive (PO 2026-12-16 "no forced stop"): a 3 s drop-off, was a 25 s hold under the hatch. */
+    defendTicks: 180,
     doorWaitTicks: 480,
     fallbackTicks: 900,
     runMs: 6,
@@ -146,7 +147,25 @@ export const l9Course = {
     { id: 'wreck-pile', x: 135, z: -326.4 },
     { id: 'embankment', x: -105, z: 255 },
     { id: 'creek-bank', x: 115, z: 230.8 },
+    // l9-fun-drive (PO 2026-12-16: "more curves, obstacles, jumps"): one more jump per long straight (z on the route line at x).
+    { id: 'culvert', x: -250, z: -338 },
+    { id: 'hardstand', x: 290, z: -329 },
+    { id: 'hayrick', x: -200, z: 247.7 },
+    { id: 'cattle-grid', x: 260, z: 238 },
+    { id: 'dry-wash', x: -100, z: -24.4 },
+    { id: 'spoil-heap', x: 300, z: -12.9 },
   ],
+  /**
+   * l9-fun-drive: concrete chicanes on the long straights. Jersey barriers alternate across the lane (`offsetM` either side of the route
+   * line) every `stepM`, so a clean line weaves between them; ramming one at speed throws it but costs durability like any heavy block.
+   */
+  chicanes: [
+    { route: 'road', fromX: -200, count: 4 },
+    { route: 'road', fromX: 170, count: 4 },
+    { route: 'countryside', fromX: -10, count: 4 },
+    { route: 'dry-shortcut', fromX: -60, count: 4 },
+  ],
+  chicane: { stepM: 16, offsetM: 1 },
   /** r32-l9fun: painted boost strips on the long straights (route lines); crossing one at speed gives the APC a 4 s engine boost. */
   boosts: [
     { x: -280, z: -335.6 },
@@ -157,6 +176,11 @@ export const l9Course = {
   ],
   boost: { ticks: 240, halfX: 4, halfZ: 6, minSpeed: 4 },
   tanker: { x: -25, z: -337.5 },
+  /**
+   * l9-fun-drive (PO 2026-12-16: "since it's a military vehicle, also give me a gatlin gun fixed to the car that I can shoot with"): the
+   * roof minigun's pivot in the APC frame (behind the cab hatch, on the centre line), fired by the driver (VehicleGun).
+   */
+  gatling: { forwardM: -0.7, leftM: 0, upM: 2.3 },
   fire: { x: -20, z: 255.7, closeTicks: 900 },
 } as const;
 
@@ -167,7 +191,7 @@ export const l9Course = {
  * point is roughly `atX + 100`; the Mega sightings (-260, -90, 100) stay quiet beats between them.
  * Kinds use the L9 Alpha types (leaper, thrower) and existing archetypes only; no infected stat changes.
  */
-export type L9SetPieceKind = 'chase-pack' | 'leapers' | 'thrower' | 'roadblock' | 'smash' | 'stall-ambush';
+export type L9SetPieceKind = 'chase-pack' | 'leapers' | 'thrower' | 'roadblock' | 'smash' | 'roadside';
 export interface L9SetPiece {
   id: string;
   kind: L9SetPieceKind;
@@ -176,6 +200,14 @@ export interface L9SetPiece {
 }
 export const l9SetPieces: readonly L9SetPiece[] = [
   { id: 'pack-1', kind: 'chase-pack', atX: -500 },
+  // l9-fun-drive: roadside clutter to plough through along every route (staged 112 m ahead, so each stretch starts ~atX + 110).
+  { id: 'roadside-1', kind: 'roadside', atX: -540 },
+  { id: 'roadside-2', kind: 'roadside', atX: -420 },
+  { id: 'roadside-3', kind: 'roadside', atX: -230 },
+  { id: 'roadside-4', kind: 'roadside', atX: -100 },
+  { id: 'roadside-5', kind: 'roadside', atX: 70 },
+  { id: 'roadside-6', kind: 'roadside', atX: 190 },
+  { id: 'roadside-7', kind: 'roadside', atX: 280 },
   { id: 'smash-1', kind: 'smash', atX: -450 },
   { id: 'leapers-1', kind: 'leapers', atX: -300 },
   { id: 'thrower-1', kind: 'thrower', atX: -150 },
@@ -186,8 +218,8 @@ export const l9SetPieces: readonly L9SetPiece[] = [
   // Stage before the countryside bend: at x=200 the curved 112 m lane
   // puts this post only 97 m from the APC, inside the 105 m admission limit.
   { id: 'thrower-2', kind: 'thrower', atX: 200, atXByRoute: { countryside: 180 } },
-  /** Waits at the rail crossing for the stall: a leaper beside the track and a thrower further out (they also hit an APC that drives on). */
-  { id: 'stall-ambush', kind: 'stall-ambush', atX: 265 },
+  /** l9-fun-drive (PO 2026-12-16 "no forced stop"): the rail crossing is a drive-through; a horde waits on the tracks to plough through. */
+  { id: 'roadblock-2', kind: 'roadblock', atX: 265 },
 ];
 export const l9SetPieceTuning = {
   /** Staging distance ahead of the APC along its lane (spawn admission keeps >= 105 m, outside the zoomed-out frame). */
@@ -227,7 +259,32 @@ export const l9SetPieceTuning = {
       [1.2, 0],
     ],
   },
-  /** Junk across the lane to plough through (light obstacles: 10 durability each, debris). */
+  /**
+   * l9-fun-drive (PO 2026-12-16: "it would be very cool if I could run over all the objects standing around there, so that they go
+   * flying and crash loudly"): a 36 m stretch of roadside clutter staged ahead on the lane, every `stepM` one prop on each verge
+   * (`vergeM`, alternating near/far) and every third step one on the lane itself. Light props cost no durability.
+   */
+  roadside: {
+    lengthM: 36,
+    stepM: 4,
+    vergeM: [4.6, 6.2],
+    laneM: [-1.6, 1.4, 0],
+    items: [
+      'cone',
+      'trash-can',
+      'bench',
+      'mailbox',
+      'sign',
+      'crate',
+      'recycling-bin',
+      'fence',
+      'cart',
+      'pallet',
+      'cone',
+      'barricade',
+    ] as const,
+  },
+  /** Junk across the lane to plough through (light obstacles, free to smash since l9-fun-drive; debris). */
   smash: {
     items: ['trash-can', 'cone', 'mailbox', 'barricade', 'cone', 'trash-can', 'cone'] as const,
     slots: [-4.5, -3, -1.5, 0, 1.5, 3, 4.5],
@@ -249,28 +306,6 @@ export const l9SetPieceTuning = {
       'infected.runner',
     ],
   },
-  /**
-   * Rail stall: the hatch defence gets the waiting ambush (leaper + thrower, see stall-ambush), the bus's spill and one far pack that
-   * reaches the rails as the engine restarts. g-l9-rails (PO 2026-12-14: "This stop at the railway situaiton in L9 is not fun. Far too
-   * hard"): 15 s instead of 20, nothing boards in the first 3 s, one wave instead of one every 6 s, and no late brute/armored rush.
-   */
-  stall: {
-    /** Length of the hold (the HUD countdown and Sam's line say the same). */ seconds: 15,
-    /** r33-l9polish: a hatch fight must be winnable: the next infected may only climb aboard this many ticks after the previous boarder (passive courier: >= 8 s from first bite to death). */ boardSpacingTicks: 300,
-    /** The short stall spaces its boarders tighter than the bridgehead hold: one every 3.5 s, each climbing 3 s (L9-11). */ stallBoardSpacingTicks: 210,
-    /** Nobody climbs aboard in the first ticks of the stall: time to read the HUD and turn to the bus. */ firstBoardTicks: 180,
-    /** Reinforcement waves while stalled (the first at the stall start; they arrive about when the engine restarts). */ waves: 1,
-    ambushLeaperSideM: 9,
-    ambushThrowerSideM: 26,
-    /**
-     * The rail crew: runners waiting along the tracks (metres from the road axis, +-: the two sides) that walk in during the stall,
-     * one pair per side, 5 s apart. At 4.2 m/s they are on screen for a few seconds before they reach the hull: the readable warning.
-     */
-    crew: [
-      { type: 'infected.runner', alongM: 22, releaseTicks: 30 },
-      { type: 'infected.runner', alongM: 26, releaseTicks: 60 },
-      { type: 'infected.runner', alongM: -22, releaseTicks: 330 },
-      { type: 'infected.runner', alongM: -26, releaseTicks: 360 },
-    ],
-  },
+  /** A stopped hull (repair bay, bridgehead drop-off) takes one boarder at a time: the next may only climb aboard this many ticks after the previous one. */
+  hold: { boardSpacingTicks: 300 },
 } as const;
