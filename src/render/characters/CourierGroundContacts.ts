@@ -576,9 +576,9 @@ export class CourierGroundContacts {
     // Progress from the release phase: a stance fraction shifting under a walk/run blend must not stall the swing.
     let u = landed ? 1 : Math.max(0, (p - swing.releaseP) / (1 - swing.releaseP));
     if (style?.maxSwing && !landed) {
-      // When crowd displacement releases both feet, finish the older
-      // swing promptly so one foot can support the next step.
-      const bothAir = this.feet.every(f => !f.locked && f.swing);
+      // Walking needs a support foot. A run has a flight phase, and forcing
+      // an early landing there jumps the older foot ahead of its stride.
+      const bothAir = stance >= 0.5 && this.feet.every(f => !f.locked && f.swing);
       const older = bothAir && this.feet.every(f => !f.swing || swing.start <= f.swing.start);
       const limit = older ? Math.min(style.maxSwing, 0.15) : style.maxSwing;
       u = Math.max(u, (this.time - swing.start) / limit);

@@ -1,5 +1,8 @@
 import { authoredSoles } from '../../../src/render/characters/footSoles';
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
+import { CourierGroundContacts } from '../../../src/render/characters/CourierGroundContacts';
+import { createSurvivorPlaceholder } from '../../../src/render/characters/placeholder';
+import { disposeCharacter, resolveRig } from '../../../src/render/characters/rig';
 import { CorgiReaction } from '../../../src/render/characters/motion/startle';
 import { expect, test } from 'vitest';
 import { expressionCode, faceElevation } from '../../../src/render/characters/facialMotion';
@@ -98,4 +101,27 @@ test('fitted shoes keep the donor roll length without inheriting a below-floor s
   expect(corners.map(p => p.x)).toEqual([-0.1, -0.1, 0.16, 0.16]);
   for (const point of corners) expect(ankle.localToWorld(point).y).toBeCloseTo(0);
   expect(authoredSoles(root)![0][0].y).toBe(-0.33);
+});
+
+test('the crowd run clears both feet without snapping a swing to the next plant', () => {
+  const model = createSurvivorPlaceholder('female');
+  const rig = resolveRig(model);
+  const contacts = new CourierGroundContacts(rig);
+  const last = [new Vector3(), new Vector3()];
+  // Measured speed and stride of the floral dress runner in Scene Lab.
+  const speed = 3.18, stride = 1.18, dt = 1 / 60;
+  let travel = 0, separation = 0;
+  for (let frame = 0; frame < 180; frame++) {
+    rig.root.position.x = frame * speed * dt;
+    contacts.update((rig.root.position.x / stride) % 1, stride, 1, 1, speed, dt, { stance: 0.3, maxSwing: 0.4 });
+    for (const [index, previous] of last.entries()) {
+      const { target } = contacts.contact(index);
+      if (frame > 30) travel = Math.max(travel, target.distanceTo(previous));
+      previous.copy(target);
+    }
+    if (frame > 30) separation = Math.max(separation, last[0].distanceTo(last[1]));
+  }
+  disposeCharacter(model);
+  expect(travel).toBeLessThan(0.18);
+  expect(separation).toBeLessThan(0.7);
 });
