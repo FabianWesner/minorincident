@@ -161,6 +161,7 @@ export function sight(sys: AwarenessContext, e: EntitySnapshot, b: InfectedState
     brain.cueUntil = 0;
     alerted(sys, e, seen.id, heard ? 'hearing' : 'sight');
   }
+  if (brain.mode !== 'chase' || brain.targetId !== seen.id) brain.lockedAt = tick;
   brain.mode = 'chase';
   b.state = 'chase';
   brain.targetId = seen.id;

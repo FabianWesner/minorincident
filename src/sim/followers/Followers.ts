@@ -1,3 +1,4 @@
+import { perceivedThreat, reactHeld } from '../npc/threatReaction';
 import { updateAlly } from '../outbreak/Allies';
 import type { NavGrid } from '../nav/NavGrid';
 import type { Point } from '../npc/types';
@@ -51,6 +52,18 @@ export class Followers {
   follow(e: EntitySnapshot, shared = false): boolean {
     const plan = this.plan(e, shared);
     if (!plan) return false;
+    // A person the plan holds in place still reacts to infected (shared rule, npc/threatReaction.ts); a moving plan
+    // (formation, column, band) already runs with the courier and owns its own cover reaction, as does a hold plan
+    // with its own biter flight.
+    if (plan.mode === 'scripted' || (plan.mode === 'hold' && !plan.fleesBiterM)) {
+      if (reactHeld(this.world, e)) return true;
+      // An armed person held at a post fights from it (the ordinary ally tick) while an infected is in its gun's range.
+      const gun = e.civilian?.ally?.gun;
+      if (gun && plan.mode === 'scripted' && perceivedThreat(this.world, e, gun.rangeM)) {
+        const nav = this.world.systems.infected!.nav;
+        return this.step('ally', e, { sees: (from, to) => nav.visible(from, to, 0) }) || true;
+      }
+    } else if (e.civilian?.startled) delete e.civilian.startled;
     runPlan(this.world, e, plan, this.parts);
     return true;
   }

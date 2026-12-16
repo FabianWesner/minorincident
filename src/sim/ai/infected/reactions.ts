@@ -242,6 +242,7 @@ function chaseNoticed(sys: ReactionsContext, e: EntitySnapshot, target: EntitySn
   if (!brain) return;
   brain.mode = 'chase';
   brain.targetId = target.id;
+  brain.lockedAt = sys.world.tick;
   brain.seenX = target.transform.x;
   brain.seenZ = target.transform.z;
   brain.seenTick = sys.world.tick;

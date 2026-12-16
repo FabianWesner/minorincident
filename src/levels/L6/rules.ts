@@ -5,7 +5,7 @@ import { npcTable } from '../../data/npcs';
 export const level6Rules = levelRules({
   companion: { brakeResponse: { acceleration: 6, jerk: 48 } },
   weather: { fogZones: [{ anchor: 'night-exit', radiusM: 20 }], timeline: [{ tick: 0, kind: 'none' }] },
-  perception: { concealedSightM: Infinity, openSightM: Infinity, courierPriorityM: -6 },
+  perception: { concealedSightM: Infinity, openSightM: Infinity, courierPriorityM: -1.5 },
   world: { anchorPowerGroups: ['metro-main', 'metro-emergency', 'shelter-camp'], npcTable: npcTable(6) },
   props: { raisedSlots: { 'l6-night-exit': 3.9 }, playerBarricades: true },
   infected: {

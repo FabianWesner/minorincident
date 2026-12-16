@@ -45,6 +45,8 @@ export interface HumanBrain {
   seenX: number;
   seenZ: number;
   seenTick: number;
+  /** Tick the current target was chosen (targetChoice.ts commitment). */
+  lockedAt?: number;
   headingX: number;
   headingZ: number;
   /** Standing still and turning to look around (pause or search sweep), toward `lookYaw`. */

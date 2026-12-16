@@ -71,6 +71,9 @@ export interface InfectedState extends RouteState {
   targetId: number;
   /** Human acquired by close hearing in the archetype brain (targetId is reserved for obstacles). */
   heardTargetId?: number;
+  /** Target choice commitment (targetChoice.ts): the archetype's current human and the tick it was chosen. */
+  lockedTargetId?: number;
+  targetLockedAt?: number;
   /** Next gunshot investigation refresh; prevents continuous fire from resetting the route every tick. */
   shotRefreshAt?: number;
   /** Alpha investigates a heard burst position until `until`, without acquiring a human through cover. */

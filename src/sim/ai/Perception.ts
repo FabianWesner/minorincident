@@ -9,6 +9,7 @@ import type { Vec2 } from '../../core/maths';
  * hearing, closest target). The infected package applies it in infected/awareness.ts (what a body knows) and
  * infected/reactions.ts (how it answers hits, noise and orders).
  */
+import { lockHeld, targetChoice } from './infected/targetLock';
 import { campaignTuning } from '../../data/campaignTuning';
 import type { HumanTarget, HumanTargetQuery, LosBlocker, LosBlockerRegistry } from '../outbreak/types';
 import type { SimWorld } from '../root/SimWorld';
@@ -325,7 +326,14 @@ export class Perception {
         bestDistance = distance;
       }
     }
-    if (current && best !== current && currentDistance - bestDistance < campaignTuning.infected.switchHysteresisM) return current;
+    // Commitment (targetChoice.ts): a fresh lock holds; later only a clearly nearer human (or the director's focus) takes over.
+    if (
+      current &&
+      best !== current &&
+      best?.id !== focus &&
+      (lockHeld(this.world.tick, brain?.lockedAt) || currentDistance - bestDistance < targetChoice.switchM)
+    )
+      return current;
     return best;
   }
 }
