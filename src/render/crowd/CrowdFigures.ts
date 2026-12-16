@@ -375,8 +375,33 @@ export class CrowdFigures {
         z += (dz / d) * (d - 0.42);
       }
     }
+    // A pounce targets the hull centre, then simulation immediately assigns a
+    // side slot. Clear the roof edge before lowering onto the rail.
+    let boardingLift = 0;
+    const roofClearance = 2.85;
+    if (specialAttack?.move === 'alpha.pounce' && specialAttack.stage === 'active' && e.attachedTo === undefined) {
+      const hull = this.state.world.entities.get(specialAttack.target.id);
+      if (hull?.vehicle) {
+        const distance = Math.hypot(x - hull.transform.x, z - hull.transform.z);
+        const overRoof = Math.min(1, Math.max(0, (5 - distance) / 3));
+        boardingLift = overRoof * Math.max(0, hull.transform.y + roofClearance - presented.y);
+      }
+    }
+    if (e.infected?.alphaType === 'leaper' && e.attachedTo !== undefined && b.state !== 'dead') {
+      const vehicle = this.state.world.entities.get(e.attachedTo);
+      const slot = vehicle?.vehicle?.apcBoarders?.[e.id];
+      if (vehicle && slot?.side) {
+        const slideTicks = 12;
+        const t = Math.min(1, Math.max(0, (renderTick - slot.startedAt) / slideTicks));
+        const lateral = slot.side * (0.32 - 1.65 * (1 - t) ** 3);
+        x += lateral * Math.sin(vehicle.transform.yaw);
+        z += lateral * Math.cos(vehicle.transform.yaw);
+        const drop = Math.max(0, (t - 0.35) / 0.65);
+        boardingLift = Math.max(0, vehicle.transform.y + roofClearance - presented.y) * (1 - drop * drop * (3 - 2 * drop));
+      }
+    }
     const blend = batch.poses.sample(e.id, clip, frame, renderTick / 60);
-    return { tint, presented, resting, settle, x, z, blend };
+    return { tint, presented, resting, settle, x, z, blend, boardingLift };
   }
   /** A body figure: its transform, then a frozen corpse page or the posed living instance. False = frozen (no contact shadow). */
   drawBody(
@@ -404,7 +429,8 @@ export class CrowdFigures {
         ? (presented.y - 0.7) * (1 - settle) + resting.y * settle
         : Math.max(presented.y - 0.7, this.state.world.systems.districts?.pavingHeight(x, z) ?? 0)) +
         (!e.squashed && reaction?.heavy && age < 0.48 ? Math.max(0, 0.16 * (1 - Math.abs(age / 0.24 - 1))) : 0) +
-        animalLift,
+        animalLift +
+        place.boardingLift,
       z,
     );
     const scale = pick.batch.standingScale * (presentationOf(this.state.world).actor?.traits?.(e)?.scale ?? 1);
@@ -491,7 +517,7 @@ export class CrowdFigures {
   figureLayers(
     e: CrowdFigure,
     { batch, dimensions }: FigurePick,
-    { b, specialAttack, feedback, renderTick, motion }: FigureState,
+    { b, specialAttack, feedback, renderTick, motion, mega }: FigureState,
     { heavy }: FigureClip,
     { clip, species, animalPose, alphaMove, heavyGait, megaRun, megaRate }: AnimalClip,
     { presented, x, z }: FigurePlace,
@@ -532,7 +558,6 @@ export class CrowdFigures {
     if (heavyGait) {
       // Refit the existing zombie clips to the broad Mega: long low steps,
       // calm shoulders, and flat shoe plants about a steady crouched hip.
-      layers.bodyLean = ((28 + 4 * megaRun) * Math.PI) / 180;
       layers.heavyGait = 1;
       layers.lurch = moving ? 0.18 : 0;
       layers.roll = Math.max(-0.2, Math.min(0.2, -this.state.presentation.turnRate(e.id) * 0.025));
@@ -541,7 +566,7 @@ export class CrowdFigures {
       style.knee = 0.55 + 0.13 * megaRun;
       style.stepRate = megaRate;
       style.maxLift = 0.08 + 0.06 * megaRun;
-      style.pelvisHeight = 1.15;
+      style.pelvisHeight = 1.15 * batch.standingScale;
       style.footRoll = 0;
     }
     if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
@@ -566,6 +591,12 @@ export class CrowdFigures {
       layers.lunge = Math.min(layers.lunge ?? 0, 0);
       layers.lean = -0.25;
       layers.lurch = 0;
+    }
+    // Arm pivots travel with each swing. Bound the spine against the head
+    // instead, including charge windups and the rail leaper's attack.
+    if (!heavy && !crawling && b.state !== 'dead' && (mega || e.infected?.alphaType === 'leaper')) {
+      const attacking = specialAttack || b.state === 'attack';
+      layers.maxBodyLean = ((attacking ? 32 : 14 + 5 * megaRun) * Math.PI) / 180;
     }
     layers.animal = animalPose;
     if (species && presentationOf(this.state.world).actor?.traits?.(e)?.boss && feedback && feedback.strength > 1) {

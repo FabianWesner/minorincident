@@ -114,7 +114,6 @@ export class InfectedMoves {
     const layers = this.layers,
       style = this.style;
     layers.maxBodyLean = undefined;
-    layers.bodyLean = undefined;
     layers.lean =
       layers.roll =
       layers.lunge =

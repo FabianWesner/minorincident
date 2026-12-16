@@ -22,8 +22,6 @@ export interface CrowdLayers {
   roll?: number;
   /** Fit a locomotion hunch to this hip-to-head angle (rad), before planting the feet. */
   maxBodyLean?: number;
-  /** Authored hip-to-shoulder pitch for a heavy locomotion silhouette (rad). */
-  bodyLean?: number;
   /** Flinch 0..1 away from a hit coming along (hitX, hitZ) in body space. */
   flinch?: number;
   hitX?: number;
@@ -339,19 +337,7 @@ export class CrowdLocomotion {
     }
     if (this.openWingRest) this.foldFlamingoWings(layers?.animal);
     this.frame.updateMatrixWorld(true);
-    if (layers?.bodyLean !== undefined && this.rig.hip && this.rig.armL && this.rig.armR) {
-      const hip = this.rig.hip;
-      this.inverse.copy(hip.parent!.matrixWorld).invert();
-      const shoulders = this.point.setFromMatrixPosition(this.rig.armL.matrixWorld);
-      shoulders
-        .add(this.scale.setFromMatrixPosition(this.rig.armR.matrixWorld))
-        .multiplyScalar(0.5)
-        .applyMatrix4(this.inverse)
-        .sub(hip.position);
-      const pitch = Math.atan2(shoulders.x, shoulders.y);
-      hip.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, pitch - layers.bodyLean));
-      hip.updateWorldMatrix(false, true);
-    } else if (layers?.maxBodyLean && this.rig.hip && this.rig.head) {
+    if (layers?.maxBodyLean && this.rig.hip && this.rig.head) {
       // Some short civilian rigs inherit a much deeper baked lurch than the
       // infected atlas. Fit the actual body line, preserving its heading and
       // all animation below the bound; the contact solve then replants feet.

@@ -441,7 +441,7 @@ export const levelTenViews: LevelViews = {
       new LevelTenCamera(host),
       new CureMist(host),
     );
-    if (host.materials && host.districts()) views.push(new CureRoad(host));
+    if (host.materials && host.districts()?.world.districts[0]?.layout.roads.edges.length) views.push(new CureRoad(host));
     return views;
   },
   overview: world => new LevelTenOverview(world),

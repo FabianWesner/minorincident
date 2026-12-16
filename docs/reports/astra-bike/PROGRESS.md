@@ -39,3 +39,5 @@ Rebased onto local main at `64fa406e2` with the ride hotfix. The courier-bike al
 The vehicle audit found the green sedan, green SUV, white pickup, fuel truck and wreck in static roles. The rideable military APC used the convoy carrier with fixed wheels. Rebuilt six wheel pivots and brake lights on the chassis and retained the seat, exits and front marker. This is the unarmed transport. The renderer removes armament from that variant. The three intact and three damaged tiers use 7,672 / 2,612 / 1,052 triangles. Both manifest IDs validated at every tier. The Scene Lab rear-entry test used the existing rear boarding point. See carrier.jpg in the astra-motion evidence archive.
 
 BIKE DONE
+
+Rebased on a00fbf18d with the bike pose fix. Main owns the driven vehicle nodes and the vehicle contract suite. Removed the redundant local transport test and kept main’s carrier files.
