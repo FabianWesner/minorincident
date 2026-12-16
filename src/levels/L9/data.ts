@@ -158,6 +158,11 @@ export const l9Course = {
   ],
   boost: { ticks: 240, halfX: 4, halfZ: 6, minSpeed: 4 },
   tanker: { x: -25, z: -337.5 },
+  /**
+   * l9-fun-drive (PO 2026-12-16: "since it's a military vehicle, also give me a gatlin gun fixed to the car that I can shoot with"): the
+   * roof minigun's pivot in the APC frame (behind the cab hatch, on the centre line), fired by the driver (VehicleGun).
+   */
+  gatling: { forwardM: -0.7, leftM: 0, upM: 2.3 },
   fire: { x: -20, z: 255.7, closeTicks: 900 },
 } as const;
 

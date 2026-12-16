@@ -1569,9 +1569,7 @@ async function zooParkedBoarding(): Promise<void> {
     advance(1);
     // r33-l8route: the marker is the route node (back to the plaza until the doors shut, then the pond gate), never an arena across a fence.
     expect(mission.state.marker).toBe('l8-route');
-    expect(zoo.state.escapeObjectiveText).toMatch(
-      /^(Back to the plaza|Return to the plaza|Enter the flamingo pond)/,
-    );
+    expect(zoo.state.escapeObjectiveText).toMatch(/^(Back to the plaza|Return to the plaza|Enter the flamingo pond)/);
     for (const restored of [false, true]) {
       if (restored) mission.restore('sanctuary');
       advance(60);

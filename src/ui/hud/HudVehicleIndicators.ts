@@ -38,6 +38,23 @@ export class HudVehicleIndicators {
   updateMinigunHeat(world: SimWorld): SimWorld['systems']['mountedGun'] {
     const gun = world.systems.mountedGun,
       near = !!gun && !gun.mounted && gun.canMount();
+    const roof = world.systems.vehicleGun;
+    if (!gun && roof) {
+      // A vehicle's roof gun: shown while its driver is at the wheel.
+      const manned = roof.manned(),
+        percent = Math.round(roof.heat * 100);
+      setHidden(this.panels.heatPanel, !manned);
+      if (manned) {
+        const fire = this.game.input.scheme === 'touch' ? 'LEFT' : 'LMB';
+        style(this.panels.heat.fill, 'width', `${percent}%`);
+        text(this.panels.heat.label, roof.locked ? `GATLING OVERHEATED ${percent}%` : `Gatling (${fire}) heat ${percent}%`);
+        attribute(this.panels.heat.root, 'aria-valuenow', String(percent));
+        attribute(this.panels.heat.root, 'aria-valuetext', roof.locked ? `Overheated, ${percent} percent` : `${percent} percent`);
+        attribute(this.panels.heatPanel, 'data-state', roof.locked ? 'locked' : roof.heat >= 0.75 ? 'hot' : 'ready');
+        attribute(this.panels.heatPanel, 'data-mounted', 'true');
+      }
+      return gun;
+    }
     setHidden(this.panels.heatPanel, !gun || !(gun.mounted || near || gun.heat > 0.005));
     if (gun) {
       const percent = Math.round(gun.heat * 100),

@@ -3,7 +3,7 @@
  * beats along the route and the waves. Functions of the LevelNineDriving controller (src/levels/L9/LevelNineDriving.ts).
  */
 import { seatHidden } from '../../../sim/vehicles/Boarding';
-import { l9Course as cfg, l9SetPieceTuning } from '../data';
+import { l9Course as cfg } from '../data';
 import { spawnSetPiece } from '../../../sim/missions/kit/setPiece';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { VehicleBody } from '../../../sim/vehicles/VehicleBody';
@@ -90,7 +90,10 @@ export function coverDoor(controller: LevelNineDriving): void {
     nz = dz / len;
   const guards = s.soldiers.filter(
     id =>
-      id !== s.samId && isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.passengerOf === undefined && !!w.entities.get(id)!.civilian?.ally,
+      id !== s.samId &&
+      isHealthySurvivor(w.entities.get(id)) &&
+      w.entities.get(id)!.passengerOf === undefined &&
+      !!w.entities.get(id)!.civilian?.ally,
   );
   guards.forEach((id, i) => {
     const a = w.entities.get(id)!.civilian!.ally!,

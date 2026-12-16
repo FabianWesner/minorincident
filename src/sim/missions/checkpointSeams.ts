@@ -8,13 +8,14 @@ import { rebaseTicks, type TickFields } from '../../core/ticks';
 import { levelIds, type SnapshotSeam } from '../level/level';
 
 const headNames = ['outbreak', 'infected', 'props', 'destruction', 'chunks'] as const;
-const tailNames = ['mountedGun'] as const;
+const tailNames = ['mountedGun', 'vehicleGun'] as const;
 const outbreakTicks = { started: 'tick' } as const;
 /** The world systems a checkpoint carries (infected: speed tiers and route queue; the outbreak layer is `world.npcs.civilians.outbreak`, its state snapshot()/load()). */
 function resolve(world: SimWorld, name: (typeof headNames)[number] | (typeof tailNames)[number]): SnapshotSeam | undefined {
   if (name === 'destruction') return world.systems.destruction ?? undefined;
   if (name === 'chunks') return world.systems.chunks ?? undefined;
   if (name === 'mountedGun') return world.systems.mountedGun ?? undefined;
+  if (name === 'vehicleGun') return world.systems.vehicleGun ?? undefined;
   if (name === 'props') return world.systems.props ?? undefined;
   if (name === 'infected') {
     // The route queue: requests of the discarded timeline are dropped.

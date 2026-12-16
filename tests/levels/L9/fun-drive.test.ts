@@ -80,3 +80,45 @@ test('L9 bridgehead: a short drop-off, and the departing trucks never drive thro
     world.dispose();
   }
 }, 120_000);
+
+test('L9 roof gatling: the driver fires it at the cursor while driving, it heats up and kills infected; no weapon slot', async () => {
+  const world = await load();
+  try {
+    const l9 = l9Of(world.systems.missions!)!,
+      d = l9.driving;
+    world.systems.missions!.begin();
+    for (let i = 0; i < 5; i++) world.update();
+    world.systems.combat!.damage.god = true;
+    const gun = world.systems.vehicleGun!;
+    expect(gun, 'the APC carries a roof gatling').toBeTruthy();
+    expect(gun.carId).toBe(l9.state.carId);
+    const car = world.systems.vehicles!.cars.get(l9.state.carId)!,
+      at = busRoadTarget(d, -200);
+    placeCar(d, car, at.x, at.z, 0);
+    world.update();
+    const rack = JSON.stringify(world.entities.get(1)!.weapons);
+    const p = car.entity.transform,
+      id = world.systems.infected!.spawn('infected.runner', { x: p.x + 14, z: p.z + 3 }, { state: 'idle' }),
+      target = world.entities.get(id)!;
+    const fire = emptyInput();
+    fire.left = { down: false, held: true, up: false };
+    for (let i = 0; i < 180 && target.health.current > 0; i++) {
+      fire.aimPoint = { x: target.transform.x, z: target.transform.z };
+      world.applyInput(fire, 'keyboard');
+      world.update();
+    }
+    expect(target.health.current, 'the gatling kills the runner').toBeLessThanOrEqual(0);
+    expect(gun.kills).toBeGreaterThanOrEqual(1);
+    expect(gun.rounds).toBeGreaterThan(0);
+    expect(gun.heat, 'firing heats the barrels').toBeGreaterThan(0);
+    expect(JSON.stringify(world.entities.get(1)!.weapons), 'a vehicle weapon, not an inventory one').toBe(rack);
+    // Holding the trigger long enough locks it (heat is the pacing limit).
+    for (let i = 0; i < 9 * 60; i++) {
+      world.applyInput(fire, 'keyboard');
+      world.update();
+    }
+    expect(gun.locked, 'overheat locks the gun').toBe(true);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);
