@@ -730,6 +730,8 @@ export class LevelNineDriving {
     const s = this.state,
       w = this.w;
     if (!s.evacuationDone) return;
+    // l9-fun-drive: with the 3 s drop-off the last evacuees are still walking when the gate opens; the convoy waits for them.
+    if (s.evacuating.some(id => !s.evacuated.includes(id) && isHealthySurvivor(w.entities.get(id)))) return;
     for (const id of s.trucks) {
       const truck = w.entities.get(id);
       if (!truck || truck.transform.z < -70 || !this.convoyClear(id, truck.transform)) continue;

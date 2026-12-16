@@ -342,10 +342,16 @@ async function l9InterruptedBoarding(): Promise<void> {
         Math.hypot(actor.transform.x - beforeFallback.x, actor.transform.z - beforeFallback.z),
         'fallback visibly moves the survivor toward the truck',
       ).toBeGreaterThan(0);
-      for (let i = 0; i < 1200 && !(s.evacuationDone && s.evacuated.includes(last)); i++) world.update();
+      // l9-fun-drive: the 3 s drop-off ends while she still walks; the driver then pulls away to the bridge (east), clearing the bay.
+      const drive = emptyInput();
+      drive.drive = { throttle: 1, steer: 0 };
+      for (let i = 0; i < 1200 && !(s.evacuationDone && s.evacuated.includes(last)); i++) {
+        world.applyInput(s.evacuationDone ? drive : emptyInput(), 'keyboard');
+        world.update();
+      }
       expect(s.evacuated, `seed ${seed} ${quality}: fallback survivor reaches a truck`).toContain(last);
       expect(s.evacuationDone, `seed ${seed} ${quality}: the gate opens when the countdown ends`).toBe(true);
-      expect(world.systems.missions!.state.checkpoint, 'the gate opening records the bridge checkpoint').toBe('bridge');
+      expect(s.checkpoints, 'the gate opening records the bridge checkpoint').toContain('bridge');
     } finally {
       world.dispose();
     }
@@ -507,19 +513,22 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
     expect(world.systems.vehicles!.active, 'checkpoint retry restores driver seat').toBe(car.entity.id);
     car = world.systems.vehicles!.cars.get(l9.state.carId)!;
     s = l9.driving.state;
-    expect(l9.driving.hatch, 'checkpoint retry restores a visible hatch defense').toBe(true);
+    expect(l9.driving.hatch, 'the mid-crossing retry resumes the drive: no hold, hatch shut').toBe(false);
     expect(world.entities.get(1)!.passengerOf, 'restored courier is never on foot in the hatch').toBe(car.entity.id);
 
     const toggle = (interact: boolean) => world.applyInput({ ...emptyInput(), interact }, 'keyboard');
     for (const age of [0, 1, 2]) {
       hold();
+      toggle(false);
+      world.update();
+      s.evacuationAt = world.tick;
       s.hatchInteractHeld = false;
       // PO 2026-11-25: during a hold E climbs out to fight on foot, and E at the door gets back in.
       toggle(true);
       world.update();
       toggle(false);
       world.update();
-      expect(world.systems.vehicles!.active, `E climbs out of the hatch at stall age ${age}`).toBe(null);
+      expect(world.systems.vehicles!.active, `E climbs out of the hatch at hold ${age}`).toBe(null);
       expect(world.entities.get(1)!.passengerOf, 'on foot beside the APC').toBeUndefined();
       // l9-evac-redesign (PO 2026-11-30: "I also cannot re-enter the car easily"): E works from behind the hull, not only at the door.
       const c = car.entity.transform,
@@ -545,7 +554,7 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
       }
       toggle(false);
       world.update();
-      expect(world.systems.vehicles!.active, `E at the door gets back in at stall age ${age}`).toBe(car.entity.id);
+      expect(world.systems.vehicles!.active, `E at the door gets back in at hold ${age}`).toBe(car.entity.id);
       s.hatchOpen = true;
       for (let i = 0; i < 30 && !l9.driving.hatch; i++) world.update();
       expect(l9.driving.hatch, `the hatch is open again at hold ${age}`).toBe(true);
@@ -577,10 +586,10 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
     s.evacuationAt = world.tick;
     s.evacuationDone = false;
     // l9-evac-redesign: one fixed countdown with a bar, the survivor count and the action.
-    expect(l9.driving.text()).toContain(`gate opens in 0:${l9Course.evacuation.defendTicks / 60} [■■■■■■■■■■]`);
+    expect(l9.driving.text()).toContain(`gate opens in 0:${String(l9Course.evacuation.defendTicks / 60).padStart(2, '0')} [■■■■■■■■■■]`);
     expect(l9.driving.text()).toContain('Survivors out');
     world.tick += 60;
-    expect(l9.driving.text()).toContain(`gate opens in 0:${l9Course.evacuation.defendTicks / 60 - 1}`);
+    expect(l9.driving.text()).toContain(`gate opens in 0:${String(l9Course.evacuation.defendTicks / 60 - 1).padStart(2, '0')}`);
     s.evacuated.push(s.roster.find(id => id !== s.samId)!);
     expect(l9.driving.text()).toContain('1/');
     world.tick -= 60;
