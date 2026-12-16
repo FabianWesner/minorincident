@@ -39,6 +39,10 @@ export const threatReaction = {
   courierStopM: 1.6,
   /** No threat perceived for this long ends the reaction (s). */
   calmS: 2.5,
+  /** A burning fire hazard this much beyond its own radius is a danger (m). */
+  fireM: 2.5,
+  /** Followers on a moving plan (formation, column) step away from a hostile this close, to the courier's far side (m). */
+  followerFleeM: 5,
 } as const;
 
 /** The nearest live infected `e` perceives now (see module doc), or undefined. */
@@ -59,6 +63,33 @@ export function perceivedThreat(world: SimWorld, e: EntitySnapshot, seeM: number
   return best;
 }
 
+/** Scratch for the fire query (written before each read). */
+const fireQuery = { x: 0, z: 0, r: 0 };
+const fireIds: number[] = [];
+
+/** What `e` runs from now: the nearest perceived hostile body (any infected: people, animals, Alphas, the Mega), else a
+ * burning fire hazard within its radius plus `fireM`. */
+export function perceivedDanger(world: SimWorld, e: EntitySnapshot): Point | undefined {
+  const hostile = perceivedThreat(world, e);
+  if (hostile) return hostile.transform;
+  fireQuery.x = e.transform.x;
+  fireQuery.z = e.transform.z;
+  fireQuery.r = 6 + threatReaction.fireM;
+  let best: Point | undefined,
+    bestD = Infinity;
+  for (const id of world.spatial.query(fireQuery, fireIds)) {
+    const h = world.entities.get(id);
+    const hz = h?.hazard;
+    if (!h || hz?.kind !== 'fire' || hz.activeUntil <= world.tick) continue;
+    const d = dHypot(h.transform.x - e.transform.x, h.transform.z - e.transform.z);
+    if (d <= hz.radius + threatReaction.fireM && d < bestD) {
+      best = h.transform;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
 /**
  * One tick of the shared reaction for a person a stationary plan holds; true = the reaction owns this tick (the plan is
  * skipped). Armed allies are not handled here (they fight from their post).
@@ -67,7 +98,7 @@ export function reactHeld(world: SimWorld, e: EntitySnapshot): boolean {
   const c = e.civilian;
   if (!c || e.hidden || e.passengerOf !== undefined || c.ally?.gun || c.enclosureAnimal || c.pet) return false;
   const tick = world.tick,
-    threat = perceivedThreat(world, e);
+    threat = perceivedDanger(world, e);
   let r = c.startled;
   if (threat) {
     if (!r) {
@@ -79,13 +110,13 @@ export function reactHeld(world: SimWorld, e: EntitySnapshot): boolean {
         activity: c.schedule?.[step] ? structuredClone(c.schedule[step]) : undefined,
         step,
         calmAt: 0,
-        threat: { x: threat.transform.x, z: threat.transform.z },
+        threat: { x: threat.x, z: threat.z },
       };
       leaveSeat(e);
       world.events.emit({ type: 'civilian.state', tick, id: e.id, state: 'flee', until: tick });
     }
-    r.threat.x = threat.transform.x;
-    r.threat.z = threat.transform.z;
+    r.threat.x = threat.x;
+    r.threat.z = threat.z;
     r.calmAt = tick + ticks(threatReaction.calmS);
   }
   if (!r) return false;

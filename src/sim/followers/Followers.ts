@@ -1,4 +1,4 @@
-import { perceivedThreat, reactHeld } from '../npc/threatReaction';
+import { perceivedThreat, reactHeld, threatReaction } from '../npc/threatReaction';
 import { updateAlly } from '../outbreak/Allies';
 import type { NavGrid } from '../nav/NavGrid';
 import type { Point } from '../npc/types';
@@ -63,6 +63,19 @@ export class Followers {
         const nav = this.world.systems.infected!.nav;
         return this.step('ally', e, { sees: (from, to) => nav.visible(from, to, 0) }) || true;
       }
+    } else if (
+      !plan.fleesBiterM &&
+      (plan.slot || plan.formation) &&
+      e.civilian?.panic &&
+      !e.civilian.ally?.gun &&
+      (!e.civilian.ally || e.civilian.ally.role === 'civilian')
+    ) {
+      // Unarmed followers on a moving plan step out of a hostile's reach to the courier's far side (shared rule;
+      // soldiers and other responders hold and fight). Plans with their own biter flight keep their radius.
+      if (e.civilian.startled) delete e.civilian.startled;
+      if (perceivedThreat(this.world, e, threatReaction.followerFleeM)) e.civilian.dangerUntil = this.world.tick + 30;
+      runPlan(this.world, e, { ...plan, fleesBiterM: threatReaction.followerFleeM }, this.parts);
+      return true;
     } else if (e.civilian?.startled) {
       // The level moved the person on (a retreat starts): the reaction ends where it is, the plan owns the tick.
       delete e.civilian.startled;
