@@ -148,7 +148,7 @@ export function shopFinish(swatch: Node<'vec3'>) {
   const deck = normalWorld.y
     .greaterThan(0.96)
     .and(positionGeometry.y.greaterThan(3))
-    .and(token.sub(paletteTokens.indexOf('asphalt')).abs().lessThan(0.5));
+    .and(token.sub(paletteTokens.indexOf('asphalt')).abs().lessThan(0.5).or(masonry));
   const p = positionGeometry.xz;
   const strip = p.x.div(0.89);
   const lap = strip.fract().smoothstep(0.94, 0.99);
@@ -157,7 +157,8 @@ export function shopFinish(swatch: Node<'vec3'>) {
     .mul(0.27)
     .add(0.89);
   const grit = noise(p.mul(42)).mul(0.21);
-  const tar = base.mul(variation.add(grit).add(lap.mul(0.41)).mul(seam.mul(0.4).add(0.6)));
+  const crossJoint = p.y.div(2.4).add(strip.floor().mul(0.5)).fract().smoothstep(0.008, 0.033);
+  const tar = base.mul(variation.add(grit).add(lap.mul(0.59)).mul(seam.mul(0.56).add(0.44)).mul(crossJoint.mul(0.38).add(0.62)));
   const pane = token.sub(paletteTokens.indexOf('backpackTeal')).abs().lessThan(0.5);
   const along = normalWorld.x.abs().greaterThan(normalWorld.z.abs()).select(positionWorld.z, positionWorld.x);
   const reflected = base.mul(0.62).add(reflectedSky(along));

@@ -7,7 +7,7 @@ export const levelViewSeams = {
   'src/presentation/levelViewConfig.ts:AccentFire.radiance': { dispatch: 'level', levels: ['L2', 'L4', 'L7', 'L9'], reason: 'Burning vehicles illuminate the rescue and evacuation routes.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.crownRadiusScale': { dispatch: 'level', levels: ['L2'], reason: 'Prune the tree overlooking the rescue lane while preserving its trunk and collision.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.modelBaseOffsetsM': { dispatch: 'level', levels: ['L2', 'L3'], reason: 'Align the rescue bridge with the road and loose debris with the raised pavements.' },
-  'src/presentation/levelViewConfig.ts:DistrictViewConfig.dressedPlacements': { dispatch: 'level', levels: ['L6'], reason: 'Fit bedding to individual shelter residents and keep benches and aisles clear.' },
+  'src/presentation/levelViewConfig.ts:DistrictViewConfig.dressedPlacements': { dispatch: 'level', levels: ['L6', 'L8'], reason: 'Fit shelter bedding and omit a car embedded in a service building.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.modelAssets': { dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L5', 'L8'], reason: 'Use the staffed clinic, local street furniture, debris and a dropped prop in place of the held model.' },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod': { dispatch: 'level', levels: ['L7'], reason: 'The packed evacuation corridor budgets fallen bystanders separately from the active crowd.' },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod.low': { dispatch: 'level', levels: ['L7'], reason: 'Use distant detail for fallen bystanders on the low evacuation setting.' },

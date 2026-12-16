@@ -46,6 +46,16 @@ def tunnel_mouth(s):
     for z,paint in ((3.202,STONE),(3.376,PINE)):
         s.box('ridge',(0,1.149,z),(6.587,3.286,.166),paint)
         s.box('wing',(2.667,-1.641,z),(1.233,2.286,.166),paint)
+    # Standing seams, ridge flashing and the service light inside the dogleg.
+    for i in range(-5, 6):
+        s.box('seam',(i*.57,1.149,3.47),(.074,3.24,.043),STONE,d=1,bevel=0)
+    for k in (-1,1):
+        s.box('coping',(k*3.198,1.149,3.48),(.169,3.27,.131),STONE,d=1)
+        s.box('guide',(1.19,k*.79,.133),(1.72,.069,.021),'glow',d=1,bevel=0)
+        s.box('jamb light',(3.125,k*.901,1.58),(.062,.04,1.21),'glow',d=1,bevel=0)
+    s.box('inset',(.326,.552,1.45),(.053,1.697,2.528),STONE)
+    for z in (.54,2.37):
+        s.box('bulkhead',(.366,.475,z),(.054,1.491,.121),'glow',d=1,bevel=0)
     s.box('cowl',(-.937,1.124,3.946),(1.787,1.31,1.12),STONE)
     s.box('hood',(-.937,1.124,4.608),(2.09,1.571,.288),PINE)
     for i in range(4):

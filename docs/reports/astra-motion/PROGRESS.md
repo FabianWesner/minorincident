@@ -92,4 +92,32 @@ WebGL2 and WebGPU HIGH and LOW captures at zoom 1.5 show rings and the HIGH surf
 
 - 0–6, actor 193 crouches west of the APC. 7–18, a scripted Alpha in the suit look flies toward the predicted vehicle centre. 19, at (447.22, 2.41, −0.81), it vanishes behind the turret. 20, at (446.87, 1.10, 0.90), the sim assigns the side rail and the strike clip replaces the pounce. The intervening 1.71 m lateral change and 1.31 m drop put the body through the roof. The 24 fps trace never drops the clip across this switch. The renderer now clears the roof on approach, slides to the slot over 12 ticks, then settles outside the hull. The first attempt corrected only the attachment and still lost frame 19. The second keeps the attacker visible.
 - 21–307, the same id clings and climbs. 308–355, courier dead, attacker still attached. 356 (tick 11814), retry restores health and moves 193 back to x 399.97. At the reported tick 11903 the replay is already after the reset. Entity 9, the separate scripted Mega, remains hidden during this encounter. No change to the reset or bridge collapse.
-- Scene Lab failed to load Mega drills because an empty test map lacks a road edge. Guarded the road overlay. HIGH and LOW at 1.5 showed the Mega folding horizontally during charge. Bounded the hip-to-head angle during action as well as gait, removed the shoulder-based pitch override, and scaled the hip target with the body. The charge, pursuit, slam and damage/death strips use the existing albedo. No independent UV defect established. Complete campaign L10 verification is still open.
+- Scene Lab failed to load Mega drills because an empty test map lacks a road edge. Guarded the road overlay. HIGH and LOW at 1.5 showed the Mega folding horizontally during charge. Bounded the hip-to-head angle during action as well as gait, removed the shoulder-based pitch override, and scaled the hip target with the body. The charge, pursuit, slam and damage/death strips use the existing albedo. No independent UV defect established. The L10 first reveal and D-CURE arrival drills use the live pursuit in Scene Lab. Overriding its start did not move the authored pursuit. I reran the original arrival with fast simulation steps between renders, then captured ticks 3578–3688 in close mode at zoom 1.5 on HIGH and LOW. See l10-high.jpg and l10-low.jpg in the evidence archive. These checks do not establish full campaign completion.
+
+## District art review on a00fbf18d
+
+[District contact sheet](districts.jpg). Additional sheets crossing.jpg, buildings.jpg and low-detail.jpg are in the astra-motion evidence archive. These are staged inspection stops. The route sheet covers the L9 start, road, countryside, shortcut and bridgehead at 13 positions. The dark corner overlay is from the inspection HUD.
+
+- L8 thorn crowns now use folded leaf sprays with shorter reach inside the pens. The six tunnels share a ribbed roof, recessed entry, illuminated guides and trim. The elephant yard wash has an irregular edge.
+- L6 treatment platforms now show marked non-slip mats. The cots have rails, braces, pillows and bedding. Walkable height and lamp anchors are unchanged.
+- L10 corn panels became cutout leaves with curved profiles and grounded wind response. The roadside rows use arched leaves too. Removed the unused stalk-root stream. The isolation tent now has a sage canopy and raised ribs. The lookout has a fixture at the deck light.
+- L3 and L5 school coaches gained vents, channels and roof seams. The L5 pallet drape now shares seams across folds. The L7 cellar square has a shutter, paving joints, markers and luggage. The first pass missed the maroon block next to the supermarket. A camera ray hit pal_brick at (84.11, 3, −50.23), the 3.48 × 10 m row-end solid. A roof with louvres and a shutter now covers that footprint. The retail roof finish shared with Grove Market has stronger seams.
+- The edge roadworks have mirrors, stripes and a cab skylight. The picnic table has slats, bolted trestles and braces. Inspected police, hospital, school and gym facades in Scene Lab.
+
+| Asset | Triangles used | Limits |
+| --- | --- | --- |
+| Tunnel | 1820 / 636 / 264 | 3000 / 1200 / 400 |
+| Corn | 3500 / 1400 / 200 | 6000 / 1500 / 200 |
+| Tent | 1396 / 828 / 292 | 4000 / 1500 / 500 |
+| School coach | 10114 / 3594 / 1336 | 30000 / 6000 / 2000 |
+| Roadwork, shipped tier | 11892 | 12000 |
+
+### GAMEPLAY FOR ORCHESTRATOR
+
+L8 at load. Solid veh.sedan-red:428 at (104, 32) sits inside solid kit.zoo-tunnel-mouth:417 at (104.5, 32). Omitted that car from the view through dressedPlacements. The car still exists in the simulation. Moving it in layouts/D-ZOO/layout.py would change the collision layout and needs gameplay ownership.
+
+### Verification
+
+Strict comparison against a fresh a00fbf18d run matched all 60 cases byte for byte. L8 and L10 complete and retry, and L9 retry, hit the 14,400 tick budget on both trees. Typecheck, changed TypeScript lint and all 2,459 asset validation entries passed. The focused tests and architecture checks passed 219 of 223. The same four failures reproduce on a00fbf18d, covering civilian.dangerUntil, b.territory in targetChoice, runtime field ownership and infected.director.request. No allowlists or simulation fixtures changed.
+
+The indoor L5 inspection stayed black. The street fixture l5-po-alpha-follow at (−29, −14) shows the hanging stripes and continuous folded top. The L2 roof and L7 annex shots use an inspection camera. The contact sheet includes the L7 corner before and after.

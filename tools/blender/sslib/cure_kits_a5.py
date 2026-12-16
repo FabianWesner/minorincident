@@ -238,13 +238,13 @@ def iso_tent(s):
     """Segmented inflatable ward with a capped, offset decontamination porch."""
     red = "survivorRed"
     arc = [(2.174 * math.cos(i * math.pi / 8), 1.552 + 1.462 * math.sin(i * math.pi / 8)) for i in range(9)]
-    s.prism("ward", [(-2.218, 0.06), (2.218, 0.06), *arc], "y", -3.74, 3.74, CREAM)
+    s.prism("ward", [(-2.218, 0.06), (2.218, 0.06), *arc], "y", -3.74, 3.74, "apronSage")
     s.plain("skirt", (0, 0, 0.189), (4.466, 7.559, 0.378), TILE, bevel=False)
     for i in range(-2, 3):
         if s.lod == 2 and i % 2:
             continue
         band = [(x * 1.043, h + 0.055) for x, h in arc]
-        s.prism("arch", [(-2.244, 0.316), (2.244, 0.316), *band], "y", i * 1.769 - 0.069, i * 1.769 + 0.069, TILE)
+        s.prism("arch", [(-2.244, 0.316), (2.244, 0.316), *band], "y", i * 1.769 - 0.107, i * 1.769 + 0.107, TILE)
     for k in (-1, 1):
         for j in (-1, 1):
             s.plain("port", (k * 2.174, j * 2.648, 1.115), (0.143, 1.062, 0.653), SLATE, bevel=False)
@@ -254,7 +254,7 @@ def iso_tent(s):
     s.plain("flap", (4.011, 0, 1.063), (0.102, 2.16, 1.977), SLATE, bevel=False)
     if s.lod < 2:
         for i in (-1, 1):
-            s.plain("curtain", (4.052, i * 0.493, 1.037), (0.091, 0.924, 1.867), CREAM, bevel=False)
+            s.plain("curtain", (4.052, i * 0.493, 1.037), (0.091, 0.924, 1.867), "apronSage", bevel=False)
             s.plain("stripe", (4.102, i * 0.493, 1.277), (0.044, 0.841, 0.239), red, bevel=False)
             for x in (-1.446, 1.446):
                 s.beam("tension", (x, i * 3.723, 0.41), (0, i * 3.717, 2.755), 0.073, TILE)

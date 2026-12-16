@@ -59,17 +59,18 @@ function brokenGate(s: Sculpt, ends: Placement[], low: boolean) {
  * torn strips together even at grazing angles. */
 function tornSail(s: Sculpt, p: Placement) {
   const [x, , z] = p.position;
-  const h = p.visualAabb.max[1] + 0.067;
+  const h = p.visualAabb.max[1] + 0.02;
+  const fold = (u: number) => 0.042 * Math.sin(17 * u);
   const side = (u: number, drop: number): Point[] => [
-    [x + u, h + 0.13, z - 0.593],
-    [x + u, h + 0.209 - 0.083 * u, z + 0.081],
-    [x + u + 0.059, h - 0.029, z + 0.721],
+    [x + u, h + 0.055 + fold(u), z - 0.593],
+    [x + u, h + 0.059 + fold(u), z + 0.081],
+    [x + u + 0.059, h + fold(u), z + 0.721],
     [x + u + 0.119, h * drop, z + 0.854 + 0.081 * Math.sin(u * 11)],
   ];
-  for (let i = 0; i < 6; i++) {
-    const tone = i % 2 ? brick : canvasTan;
-    const a = side(-0.81 + i * 0.27, 0.29 + Math.sin(i) * 0.163);
-    const b = side(-0.81 + (i + 1) * 0.27, 0.352 + Math.cos(i) * 0.116);
+  for (let i = 0; i < 12; i++) {
+    const tone = Math.floor(i / 2) % 2 ? brick : canvasTan;
+    const a = side(-0.81 + i * 0.135, 0.29 + Math.sin(i) * 0.163);
+    const b = side(-0.81 + (i + 1) * 0.135, 0.29 + Math.sin(i + 1) * 0.163);
     const rows = a.map((point, j) => [point, b[j]]);
     s.sheet(tone, rows, [0.81, 1, 0.846, 0.594]);
     s.sheet(
@@ -78,7 +79,7 @@ function tornSail(s: Sculpt, p: Placement) {
       [0.693, 0.82, 0.629, 0.49],
     );
   }
-  s.rod(leather, [x - 0.998, h + 0.143, z - 0.593], [x + 1.052, h + 0.143, z - 0.593], 0.053);
+  s.rod(leather, [x - 0.998, h + 0.079, z - 0.593], [x + 1.052, h + 0.079, z - 0.593], 0.053);
 }
 
 export function oldIntake(placements: readonly Placement[], low: boolean) {

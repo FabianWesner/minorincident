@@ -145,6 +145,15 @@ for s in (-1,1):
  box('door handle',(-.70,ey+s*.50,1.48),(.11,.025,.03),'uiDark',.006)
  box('side glass reflection',(-.64,ey+s*.477,1.82),(.10,.009,.52),'denim',.003)
 box('front glass highlight',(-.012,ey-.22,1.82),(.012,.11,.51),'denim',.003)
+# Recessed roof hatch, mirror arms and striped safety panels.
+box('hatch seal',(-.44,ey,2.34),(.61,.68,.019),'uiDark',0)
+box('hatch window',(-.44,ey,2.353),(.52,.59,.014),'denim',0)
+for k in (-1,1):
+ box('mirror arm',(-.07,ey+k*.575,2.03),(.052,.25,.038),'silver',0)
+ box('mirror case',(-.07,ey+k*.69,1.966),(.082,.124,.205),'uiDark',0)
+ box('mirror face',(-.115,ey+k*.69,1.966),(.017,.106,.166),'silver',0)
+ for j in range(3):
+  box('safety slash',(-1.29+j*.18,ey+k*.616,.85),(.093,.016,.224),'uiDark',0).rotation_euler.y=.38
 # Boom in XZ, grey hydraulic sleeves, exposed polished rods and circular pins.
 def beam(name,start,end,w,d,token):
  delta=Vector(end)-Vector(start);o=box(name,(Vector(start)+Vector(end))/2,(w,d,delta.length),token,.045);o.rotation_euler.y=math.atan2(delta.x,delta.z);return o

@@ -40,6 +40,8 @@ export const levelEightPresentation: LevelPresentation = {
       lowBatchShadowsOff: true,
       modelAssets: { 'prop.crowd-fence': 'prop.keeper-rail' },
       decayReferences: true,
+      // The service building encloses the entire parked car footprint.
+      dressedPlacements: ['veh.sedan-red:428'],
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */

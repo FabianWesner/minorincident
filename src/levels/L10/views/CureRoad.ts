@@ -12,7 +12,7 @@ import { blendMargin, fieldRepeatM } from './fieldMargins';
 import { asphalt, field, verge, serviceApron, type Plot } from './fields';
 import { roadPrint, sections, serviceYards } from './roadPrint';
 import { airlock, motorPad, pipeRack, serviceBays } from './plant';
-import { boards, sheaves } from './harvest';
+import { boards, sheaves, towerLamps } from './harvest';
 import { bay, boardingLane } from './busBay';
 import { lab, marshalling, plantWidthM } from './labFloor';
 
@@ -114,7 +114,10 @@ export class CureRoad extends DistrictDressing {
         const canopyLipM = 3.4;
         this.lamp(x + canopyLipM * Math.cos(yaw), z - canopyLipM * Math.sin(yaw), false, 4, 7);
       }
-      if (assetId === 'kit.guard-tower') this.lamp(x, z, false, 4.8, 9);
+      if (assetId === 'kit.guard-tower') {
+        this.model(towerLamps(), x, z, yaw, 'whole');
+        this.lamp(x, z, false, 4.8, 9);
+      }
       if (decay && (assetId === 'veh.military-truck' || assetId === 'veh.tank' || assetId === 'veh.evac-bus')) {
         const bonnetM = 2.2;
         this.lamp(x + bonnetM * Math.cos(yaw), z - bonnetM * Math.sin(yaw), true, 6.5, 7);

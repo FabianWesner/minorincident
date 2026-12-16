@@ -10,10 +10,10 @@ import { l7DepartureOf } from '../services';
 import { l7StreetDamage } from '../layout';
 import { hotSpots } from './accents';
 import { fall, fireSky, lostProperty } from './embers';
-import { civicSquare, shutter } from './pavements';
+import { civicSquare, collectionYard, shutter } from './pavements';
 import { l7Bus } from '../corridor';
 import { approach, corridor, roadSkin } from './evacuationRoad';
-import { brokenGate, lookout, marker, shelter } from './watchPosts';
+import { brokenGate, lookout, marker, serviceAnnex, shelter } from './watchPosts';
 
 const northgate = { x: 256.329, y: 5.977, z: 15.9, width: 4.212, height: 0.369 };
 const platform = { x: l7Bus.x, z: l7Bus.z - 5.8 };
@@ -56,6 +56,7 @@ export class RuinedCity extends DistrictDressing {
       low = view.quality() === 'low';
     const height = (x: number, z: number) => district.world.groundHeight(x, z);
     this.backdrop(low);
+    this.model(serviceAnnex(low), 82.66, -51, 0, 'whole');
     this.destruction(low, height);
     this.paving(
       'deck',
@@ -68,6 +69,7 @@ export class RuinedCity extends DistrictDressing {
     );
     this.floor('concourse', paint(768, 384, shutter), 250.61, 15.9, 11.24, 5.24, 3.94, 0, { ashSweep: float(0.97) });
     this.floor('civic', paint(low ? 896 : 1536, low ? 1356 : 2324, civicSquare), -17, 6.75, 38, 57.5, 0.058, 0, { ashSweep: float(0.78) });
+    this.floor('collection', paint(512, 512, collectionYard), 75, -4, 10, 10, height(75, -4) + 0.063, 0);
     this.street('promenade', 0, 46, 170, 0, low, true);
     this.street('turn', 88.5, 37.25, 24.5, inland, low);
     this.street('north', 88.5, -19, 42, -inland, low);
@@ -141,6 +143,7 @@ export class RuinedCity extends DistrictDressing {
       );
     }
     for (const [x, z] of [
+      [72, -7],
       [-71, 44],
       [-52, 51],
       [-31, 44],

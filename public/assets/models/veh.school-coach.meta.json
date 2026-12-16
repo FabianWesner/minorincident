@@ -1,31 +1,31 @@
 {
   "id": "veh.school-coach",
   "errors": [],
-  "triangles": 9366,
+  "triangles": 10114,
   "materials": 6,
   "drawCalls": 14,
   "animatedDrawCalls": 8,
-  "fileKB": 648.16796875,
+  "fileKB": 703.51953125,
   "dimensions": [
     8.121500015258789,
-    3.43149995803833,
+    3.4825000762939453,
     3.2690000534057617
   ],
-  "hash": "fe67aa491cba7613bc6568535458deb6b0e0d95120bfc96c565b889cef6e9928",
+  "hash": "54e2634b8f3950d92413ecf8253822f4543a13b82718de978374f6c8c6d04a05",
   "runtime": {
     "id": "veh.school-coach",
     "errors": [],
-    "triangles": 9366,
+    "triangles": 10114,
     "materials": 6,
     "drawCalls": 14,
     "animatedDrawCalls": 8,
-    "fileKB": 147.76953125,
+    "fileKB": 160.63671875,
     "dimensions": [
       8.121500015258789,
-      3.4315418139339737,
+      3.482447120767217,
       3.2689737754828996
     ],
-    "hash": "bd2382622ec550d7512b5b19c13a972b7fd54ddc8af9fe0e016bf8b72d307571"
+    "hash": "6ad56a2ae105252372219fc80e31a391eb0d926a17b9c9b86d9f26a0b56d5520"
   },
   "nodes": [
     {

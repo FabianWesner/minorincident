@@ -88,3 +88,36 @@ export function shutter(c: Ink) {
   c.font = '900 .61px Arial';
   c.fillText('SEALED', 0, 0, 2.47);
 }
+
+/** The cellar is sealed during evacuation. Leave only the hatch and the
+ * collection markings on the paving so the entire yard remains traversable. */
+export function collectionYard(c: Ink) {
+  const rng = new Rng(75, 'cellar hatch');
+  c.scale(c.canvas.width / 10, c.canvas.height / 10);
+  box(c, 0, 0, 10, 10, split);
+  for (let row = 0; row < 20; row++)
+    for (let col = 0; col < 10; col++) {
+      const x = col + 0.012,
+        y = row * 0.5 + 0.012;
+      box(c, x, y, 0.976, 0.476, granite[Math.floor(rng.next() * granite.length)], 0.022);
+      box(c, x, y, 0.95, 0.032, '#f1ce9352');
+    }
+  for (let i = 0; i < 190; i++) {
+    const x = rng.next() * 10,
+      z = rng.next() * 10;
+    disc(c, x, z, 0.07 + rng.next() * 0.32, '#33272536');
+  }
+  for (const side of [-1, 1]) {
+    const x = 5 + side * 1.14;
+    box(c, x - 1.11, 3.54, 2.22, 2.92, '#302f32', 0.065);
+    box(c, x - 1.03, 3.62, 2.06, 2.76, '#556763', 0.035);
+    for (let i = 0; i < 10; i++) box(c, x - 0.91, 3.77 + i * 0.27, 1.82, 0.055, '#384442');
+    for (const z of [3.84, 5.97]) {
+      box(c, x + side * 0.86 - 0.16, z, 0.32, 0.19, '#887958');
+      disc(c, x + side * 0.86, z + 0.08, 0.048, split);
+    }
+    box(c, x - side * 0.84 - 0.055, 4.76, 0.11, 0.48, honey);
+    for (let i = 0; i < 10; i++) box(c, 2.49 + i * 0.52, 5 + side * 1.69, 0.31, 0.12, honey);
+  }
+  for (let i = 0; i < 13; i++) box(c, 1.12, 1 + i * 0.62, 0.14, 0.37, '#efe5c394');
+}

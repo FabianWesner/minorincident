@@ -73,15 +73,37 @@ function thorn(s: Sculpt, x: number, z: number, y: number, r: number) {
     const bend: Point = [end[0], end[1] - 0.706 * r, end[2]];
     s.rod(p.hairChestnut, fork, bend, 0.134 * r, 0.096 * r, 6);
     s.rod(p.hairBrown, bend, end, 0.11 * r, 0.069 * r, 6);
-    s.egg(p.foliageDark, end, [1.738 * r, 0.569 * r, 1.387 * r], 8);
-    end[1] += 0.203 * r;
-    s.egg(i % 2 ? p.grass : p.foliage, end, [1.66 * r, 0.615 * r, 1.283 * r], 10);
-    for (let n = 0; n < 11; n++) {
-      const u = n * plumage,
-        x = end[0] + Math.cos(u) * 1.246 * r,
-        z = end[2] + Math.sin(u) * 0.918 * r;
-      const top = end[1] + r * (0.215 + 0.174 * Math.cos(n * 1.47));
-      s.egg(n % 3 === 0 ? p.apronSage : n % 2 ? p.grass : p.foliage, [x, top, z], [0.591 * r, 0.323 * r, 0.544 * r], 6);
+    // Broad, shingled sprays with a high centre and drooping tips.
+    const count = s.segments < 7 ? 14 : 23;
+    for (let n = 0; n < count; n++) {
+      const angle = n * plumage + a;
+      const c = Math.cos(angle),
+        d = Math.sin(angle);
+      const length = r * (0.62 + 0.87 * Math.sqrt(n / count));
+      const height = end[1] + r * (0.46 - (0.75 * n) / count);
+      const rows: Point[][] = [];
+      for (const [t, width, rise] of [
+        [0, 0.08, 0],
+        [0.43, 0.37, 0.24],
+        [0.8, 0.32, 0.16],
+        [1, 0.035, -0.07],
+      ]) {
+        const u = end[0] + t * length * c,
+          v = end[2] + t * length * d;
+        const h = height + rise * r;
+        rows.push([
+          [u - d * width * r, h, v + c * width * r],
+          [u, h + width * r * 0.36, v],
+          [u + d * width * r, h, v - c * width * r],
+        ]);
+      }
+      const ink = n > count * 0.7 ? p.foliageDark : n % 3 ? p.foliage : p.grass;
+      s.sheet(ink, rows, [0.58, 0.94, 1.18, 1.07]);
+      s.sheet(
+        ink,
+        rows.map(row => row.reverse()),
+        [0.42, 0.64, 0.75, 0.63],
+      );
     }
   }
 }
@@ -238,7 +260,7 @@ export function banks(id: L8BossId, low: boolean) {
   islands(s, id);
   if (id !== 'flamingo') forage(s, dry);
   if (id === 'elephant') {
-    thorn(s, 14.18, -5.64, 0.15, 1.323);
+    thorn(s, 13.65, -5.64, 0.15, 0.96);
     ledge(s, -14.038, 5.033, true, 2.553);
     return [s];
   }
@@ -269,8 +291,8 @@ export function banks(id: L8BossId, low: boolean) {
   const backdrop = new Sculpt(s.segments);
   ledge(backdrop, -11.01, -15.521, true, id === 'lion' ? 4.723 : 2.331);
   ledge(backdrop, 8.63, -15.479, true, 3.127);
-  thorn(backdrop, -8.493, -15.771, 0.241, 1.291);
-  thorn(backdrop, 15.711, 8.32, 0.133, 1.063);
+  thorn(backdrop, -8.493, -14.1, 0.241, 0.94);
+  thorn(backdrop, 14.3, 8.32, 0.133, 0.91);
   if (id === 'lion') {
     ledge(backdrop, -15.815, 2.479, true, 3.914);
     ledge(backdrop, -15.614, 9.338, true, 2.292);
