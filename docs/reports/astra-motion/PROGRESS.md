@@ -176,3 +176,11 @@ All 30 runs logged one projectile every tick from 26 through 39. The held model 
 
 - The courier command in Scene Lab calls player damage directly. The heavy flag alone gave a brief flinch on both models. In the unmodified handler runs, both returned to idle by tick 33 after a small hit. A fatal hit at 143 produced the backward fall and a stable final pose through 241.
 - To isolate recovery, the temporary browser fixture supplied a 72-tick survivor knockdown at tick 13. Both couriers lowered onto their backs, sat forward and stood up. At each zoom the sampled animation changed to get-up at 61 and idle at 85. No browser errors. This checks the renderer given a knockdown. It does not exercise a live enemy initiating that state or checkpoint respawn.
+
+## Automatic respawn at the zoo entrance
+
+[Death and checkpoint return](respawn.jpg) shows both courier variants and the corgi in L8 breach, HIGH WebGL2, follow zoom 1 and 1.5. Each row uses a fixed crop for that zoom. The local archive contains `respawn-full.jpg` and `respawn-ticks.log`.
+
+Loaded the breach snapshot with each courier selection and used the saved current state as the retry snapshot. The test driver applied fatal damage at tick 1222. The campaign performed the automatic respawn without a manual retry or pose overrides.
+
+In all four runs the courier had 0 HP at tick 1341 and 100 HP at 1342. The rendering blended from lying down through a seated angle to standing by 1352. The selected model stayed visible and the corgi remained in follow mode two metres away. No browser errors. This checks an in-place checkpoint return. The death and return positions coincide, so it does not test camera travel from another part of the level.
