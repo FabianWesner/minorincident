@@ -36,7 +36,7 @@ describe('shared figure albedo', () => {
       b = new AssetRegistry(() => {});
     const [ta, tb] = await Promise.all([a.skinAlbedo(path), b.skinAlbedo(path)]);
     expect(ta).toBe(tb);
-    expect(urls).toEqual(['/assets/models/skinned/skin.civilian-man-a.lod0.webp']);
+    expect(urls).toEqual(['/assets/models/skinned/skin.civilian-man-a.lod0.mid.webp']);
     expect(figureAlbedoMemory().count).toBe(1);
     const disposed = vi.fn();
     ta.addEventListener('dispose', disposed);
@@ -56,10 +56,11 @@ describe('shared figure albedo', () => {
     expect((t.image as { width: number }).width).toBe(512);
   });
 
-  test('every manifest albedo ships its LOW sibling', () => {
+  test('every manifest albedo ships its HIGH and LOW siblings', () => {
     const files = new Set(readdirSync('public/assets/models/skinned'));
     const paths = (manifest as { skinAlbedo?: Record<string, string> }[]).flatMap(d => Object.values(d.skinAlbedo ?? {}));
     expect(paths.length).toBeGreaterThan(0);
-    for (const p of paths) expect(files.has(albedoUrl(p, 'low').split('/').pop()!), p).toBe(true);
+    for (const p of paths)
+      for (const tier of ['high', 'low'] as const) expect(files.has(albedoUrl(p, tier).split('/').pop()!), `${p} ${tier}`).toBe(true);
   });
 });

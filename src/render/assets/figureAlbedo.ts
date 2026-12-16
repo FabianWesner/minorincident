@@ -2,8 +2,8 @@
  * Shared UV-matched figure albedos (manifest `skinAlbedo`, FAL/TRELLIS figures). One GPU texture per source map for the
  * whole game, however many AssetRegistry instances (crowd, NPCs, civilians, passengers, wardrobe) ask for it: each
  * registry acquires a path once and releases it when it is disposed; the texture is disposed when the last holder
- * releases it (level unload). LOW loads the quarter-size `.low.webp` sibling (tools/assets/albedo-low.py) and never
- * the full map; a tier switch swaps the image behind the live textures. Render-only: the simulation never sees it.
+ * releases it (level unload). HIGH loads the half-size `.mid.webp`, LOW the quarter-size `.low.webp` sibling
+ * (tools/assets/albedo-low.py), never the full map; a tier switch swaps the image behind the live textures. Render-only: the simulation never sees it.
  */
 import { SRGBColorSpace, TextureLoader, type Texture } from 'three';
 
@@ -24,10 +24,13 @@ export const albedoLoader = { load: (url: string): Promise<Texture> => textureLo
 const settled = new Set<Texture>();
 
 
+/** Shipped size per tier (tools/assets/albedo-low.py): HIGH draws the half-size `.mid` map, LOW the quarter-size `.low`
+ * map; the full authored map stays the source. PROD texture budget (fal-integration 12-16): full maps cost 132 MB on L1. */
+const tierSuffix: Record<Tier, string> = { high: '.mid.webp', low: '.low.webp' };
+
 /** URL of a manifest albedo path for a tier. */
 export function albedoUrl(path: string, which: Tier): string {
-  const url = '/' + path.replace(/^public\//, '');
-  return which === 'low' ? url.replace(/\.webp$/, '.low.webp') : url;
+  return '/' + path.replace(/^public\//, '').replace(/\.webp$/, tierSuffix[which]);
 }
 
 /** The tier new albedos load at; live ones swap their image (Game quality, before the view uses it). Returns `next`. */
