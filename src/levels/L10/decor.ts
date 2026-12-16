@@ -39,8 +39,12 @@ export function cureDistrictDecor(district: DistrictId, placements: readonly Pla
     ...vignettes,
     ...cureSouthernFieldDecor([...placements, ...belt, ...stories, ...forecourts, ...farm, ...vignettes]),
   ]);
-  // Nothing but road objects stands on a lane (PO L10 6cfd8e02: a tree in the road, a scarecrow on the kerb): slide the piece off
-  // sideways, or drop it when no clear spot is within 12 m. Decor is render-only, so the sim is untouched.
+  return clearDecorFromLanes(list);
+}
+
+/** Nothing but road objects stands on a lane (PO L10 6cfd8e02: a tree in the road, a scarecrow on the kerb): slide the piece off
+ * sideways, or drop it when no clear spot is within 12 m. Decor is render-only, so the sim is untouched. Last step of the cure decor. */
+export function clearDecorFromLanes(list: readonly Placement[]): Placement[] {
   const solids = list.filter(q => !/^(decal\.|veg\.)/.test(q.assetId)).map(q => ({ q, polys: obstaclePolys(q) }));
   return list.filter(p => {
     const lanes = lanesFor(p, cureRoadLanes);

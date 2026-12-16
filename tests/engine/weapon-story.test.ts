@@ -1,7 +1,7 @@
 /** The campaign weapon storyline and rack numbering contract (PO 2026-12-16: "Where did number three go?", "a second type of
  *  machine gun out of nowhere", "when I get rid of the rocket launcher, this must be happening right in the beginning"). */
 import { expect, test } from 'vitest';
-import { levelIds, type LevelId } from '../../src/sim/level/level';
+import { levelIds, previousLevel, type LevelId } from '../../src/sim/level/level';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { levelRackWeapons } from '../../src/sim/progression/arsenal';
 import { campaignLoadout } from '../../src/sim/progression/apply';
@@ -31,10 +31,10 @@ const sources: Partial<Record<LevelId, Record<string, string>>> = {
 const removedAtStart: Partial<Record<LevelId, readonly string[]>> = { L8: sanctuaryHeavyWeapons, L10: ['*'] };
 
 test('every start rack is the previous level plus its pickups: nothing arrives out of nowhere', () => {
-  for (const [index, level] of levelIds.entries()) {
+  for (const level of levelIds) {
     const start = carried([...campaign(level).startRack.LEFT, ...campaign(level).startRack.RIGHT]);
-    if (index === 0 || removedAtStart[level]?.includes('*')) continue;
-    const previous = levelIds[index - 1];
+    const previous = previousLevel(level);
+    if (!previous || removedAtStart[level]?.includes('*')) continue;
     const available = new Set([
       ...campaign(previous).startRack.LEFT,
       ...campaign(previous).startRack.RIGHT,
