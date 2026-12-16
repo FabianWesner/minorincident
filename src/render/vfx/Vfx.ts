@@ -422,14 +422,15 @@ export class Vfx extends VfxState {
   };
   private readonly onExplosion = (event: GameEvent): void => {
     if (!(event.type === 'explosion')) return;
+    const surface = this.surface(event.position.x, event.position.z);
     this.explosionOnce(
       event.tick,
       event.position.x,
       event.position.z,
       event.radius,
-      airBursts.has(event.defId) ? event.position.y + 0.7 : 0.7,
+      airBursts.has(event.defId) ? event.position.y + 0.7 : surface + 0.7,
     );
-    this.blasts.play(event);
+    this.blasts.play(event, surface);
     // The data-driven rocket owns its capped screen pulse. Its deduplicated
     // legacy combat.exploded feedback must not add the old 60% white wash.
     if (airBursts.has(event.defId)) this.flashUntil = this.time;
@@ -613,7 +614,11 @@ export class Vfx extends VfxState {
     });
   }
   /** One E15 base burst per blast: legacy hazard/combat/vehicle events and the E27 explosion event arrive together. */
-  private explosionOnce(tick: number, x: number, z: number, radius: number, height = 0.7): void {
+  /** Drawn ground under a blast. Ground blasts carry no height, and raised streets (L7 Northgate 3.9 m) buried them at y = 0. */
+  private surface(x: number, z: number): number {
+    return this.world.systems.districts?.groundHeight(x, z) ?? 0;
+  }
+  private explosionOnce(tick: number, x: number, z: number, radius: number, height = this.surface(x, z) + 0.7): void {
     const last = this.e15Blast;
     if (last.tick === tick && Math.hypot(last.x - x, last.z - z) < 0.75) return;
     last.tick = tick;
