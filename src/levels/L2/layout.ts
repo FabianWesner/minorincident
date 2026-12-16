@@ -251,6 +251,8 @@ const roadsideProp = (assetId: string) => !assetId.startsWith('veh.') && !!pusha
 const MARKET: Placement = {
   id: 'l2-market',
   assetId: 'bld.supermarket',
+  // Trapped shoppers stand on the shop floor behind the glass: the greengrocer bake with its room left open inside.
+  collisionId: 'bld.supermarket.hollow',
   position: [-55.6 + l2.marketShiftX, 0, -42.2],
   yaw: 0,
   scale: [1, 1, 1],

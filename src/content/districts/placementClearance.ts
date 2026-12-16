@@ -165,6 +165,9 @@ export const freestanding = (p: Placement): boolean =>
  * Moves every placement chosen by `pick` that cuts into a solid (see `solidOverlaps`, every tier) or another placement to the
  * nearest clear spot (vehicles slide along their own axis first). Returns the ids it moved.
  */
+/** Walkable seating: a low seat collider counts as floor, not as a solid. */
+const walkableSeat = /^prop\.(bench|garden-seat|slatted-seat|splintered-seat)$/;
+
 export function moveOffSolids(layout: DistrictLayout, pick: (p: Placement) => boolean): string[] {
   const moved: string[] = [],
     tiers = [0, 2, 5] as const;
@@ -184,7 +187,15 @@ export function moveOffSolids(layout: DistrictLayout, pick: (p: Placement) => bo
         y0: c.aabb.min[1],
         y1: c.aabb.max[1],
       }));
-    const spot = findClearSpot(layout, p, solids, { slide: p.assetId.startsWith('veh.'), margin: 0.15, maxRadius: 12, lawnOk: true });
+    // Benches and seats are walkable (no solid) but the move must not land on one either. Grown by 0.25 m: a turned
+    // vehicle's collider is the axis-aligned box of its footprint, which reaches past the oriented footprint.
+    const seats = layout.placements.filter(q => q.id !== p.id && walkableSeat.test(q.assetId)).flatMap(q => footprints(q, 0.25, true));
+    const spot = findClearSpot(layout, p, solids.concat(seats), {
+      slide: p.assetId.startsWith('veh.'),
+      margin: 0.15,
+      maxRadius: 12,
+      lawnOk: true,
+    });
     if (!spot) continue;
     const [dx, dz] = [spot[0] - p.position[0], spot[1] - p.position[2]];
     p.position = [spot[0], p.position[1], spot[1]];

@@ -90,7 +90,9 @@ export function placementColliders(placements: Placement[], fallback: StaticColl
       // raised vessels. Keep the GLB's authored solid barrel hulls as well, so
       // dodging cannot put the courier inside the tank during the Mega fight.
       const tankHulls = p.assetId === 'kit.dispersal-tank-bullet' && !p.collisionId ? (physicsAssets[p.assetId].boxes as Aabb[]) : [];
-      const boxes = shape.boxes.concat(extraSupports[p.assetId] ?? [], tankHulls);
+      // Shell-baked buildings (tools/assets/building-collision.ts) carry their broad raised floors as explicit supports.
+      const raised = 'supports' in shape ? (shape.supports ?? []) : [];
+      const boxes = shape.boxes.concat(extraSupports[p.assetId] ?? [], tankHulls, raised);
       return boxes.flatMap((box, index) => {
         if (
           p.assetId === 'kit.army-checkpoint' &&
@@ -138,7 +140,9 @@ export function placementColliders(placements: Placement[], fallback: StaticColl
           {
             id: `${p.id}/geometry-${index}`,
             aabb,
-            walkable: platform ? dispersalPlatform.walkable.has(box) : box.max[1] < 0.45 || extraSupports[p.assetId]?.includes(box),
+            walkable: platform
+              ? dispersalPlatform.walkable.has(box)
+              : box.max[1] < 0.45 || extraSupports[p.assetId]?.includes(box) || raised.includes(box),
             minTier: p.minTier,
             maxTier: p.maxTier,
           },

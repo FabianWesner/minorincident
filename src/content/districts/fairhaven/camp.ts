@@ -48,13 +48,15 @@ export const l4TankPath = [
 ] as readonly P[];
 
 /** Fuel truck north of the plaza: the tank shell sets it off at the line break (mega chain). */
-export const l4FuelTruck = { x: 15.3, z: -40, yaw: Math.PI / 2, blast: 'explosion.fuel-truck' } as const;
+/** The tanker's rear (hull end 5.65 m behind its centre) clears the arcade shops' drawn front wall (z -45.55) by 0.2 m. */
+export const l4FuelTruck = { x: 15.3, z: -39.7, yaw: Math.PI / 2, blast: 'explosion.fuel-truck' } as const;
 
 /** Kessler's cellar door faces outward along this yaw. */
 export const l4CellarOutwardYaw = -Math.PI / 2;
 
 /** The wider blast wreck turns and settles west of the intact truck, clear of the frontage. */
-export const l4FuelCrater = { x: l4FuelTruck.x - 0.8, z: l4FuelTruck.z, yaw: -Math.PI / 2 };
+// Its z stays at the tanker's former -40: the crater wreck is also L5 dressing, where 0.3 m moved the metro-approach jam.
+export const l4FuelCrater = { x: l4FuelTruck.x - 0.8, z: -40, yaw: -Math.PI / 2 };
 
 /** Camp positions also reused when the damaged district is assembled. */
 export const campLandmarks: { guns: readonly [P, P]; pairs: { plaza: P; harbor: P; metro: P; kessler: P } } = {

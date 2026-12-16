@@ -20,6 +20,7 @@ import { parseArgs } from 'node:util';
 import { Matrix4, Vector3 } from 'three';
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { pushableProps } from '../../src/data/pushableProps';
+import { assetView } from '../../src/assets/viewTraits';
 import type { Placement } from '../../src/content/districts/types';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { assetIO } from '../assets/io';
@@ -126,8 +127,10 @@ const cache = new Map<string, Promise<Sample[]>>();
 function samplesFor(assetId: string): Promise<Sample[]> | undefined {
   const entry = entries.get(assetId);
   if (!entry?.glb) return undefined;
-  const key = `${entry.glb}|${(entry.animatedNodes ?? []).join(',')}`;
-  if (!cache.has(key)) cache.set(key, wallSamples(entry.glb, entry.animatedNodes ?? []));
+  // Bay leaves the renderer raises out of the body band (fireStationBays.ts) are open, like animated doors.
+  const skip = [...(entry.animatedNodes ?? []), ...(assetView(assetId)?.openBays ?? [])];
+  const key = `${entry.glb}|${skip.join(',')}`;
+  if (!cache.has(key)) cache.set(key, wallSamples(entry.glb, skip));
   return cache.get(key);
 }
 

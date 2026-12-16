@@ -1,301 +1,17 @@
 {
  "L1": {
-  "bld.bus-stop:761": {
-   "assetId": "bld.bus-stop",
-   "freeArea": 5.38
-  },
-  "bld.clinic-annex:791": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 23.07
-  },
-  "bld.fire-station:853": {
-   "assetId": "bld.fire-station",
-   "freeArea": 27.11
-  },
   "bld.garage-detached:817": {
    "assetId": "bld.garage-detached",
-   "freeArea": 3.75
-  },
-  "bld.gas-station:847": {
-   "assetId": "bld.gas-station",
-   "freeArea": 20.93
-  },
-  "bld.mainstreet-brick:781": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.22
+   "freeArea": 4.33
   }
  },
  "L2": {
-  "bld.bus-stop:761": {
-   "assetId": "bld.bus-stop",
-   "freeArea": 5.38
-  },
-  "bld.clinic-annex:791": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 23.07
-  },
-  "bld.fire-station:853": {
-   "assetId": "bld.fire-station",
-   "freeArea": 23.55
-  },
   "bld.garage-detached:817": {
    "assetId": "bld.garage-detached",
-   "freeArea": 3.75
-  },
-  "bld.gas-station:847": {
-   "assetId": "bld.gas-station",
-   "freeArea": 20.93
-  },
-  "bld.mainstreet-brick:779": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:780": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "l2-market": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.73
+   "freeArea": 4.33
   }
  },
  "L3": {
-  "bld.joes-diner:15": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 4.62
-  },
-  "bld.joes-diner:167": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 4.62
-  },
-  "bld.joes-diner:173": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 4.62
-  },
-  "bld.joes-diner:183": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 3.94
-  },
-  "bld.joes-diner:190": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 4.62
-  },
-  "bld.joes-diner:197": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 4.62
-  },
-  "bld.joes-diner:21": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 4.62
-  },
-  "bld.joes-diner:3": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 4.62
-  },
-  "bld.joes-diner:9": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 4.62
-  },
-  "bld.mainstreet-brick:161": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:199": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:23": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.maple-hardware:0": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.maple-hardware:12": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.maple-hardware:160": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.maple-hardware:174": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.maple-hardware:18": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.maple-hardware:181": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.maple-hardware:184": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.maple-hardware:191": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.maple-hardware:198": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.maple-hardware:6": {
-   "assetId": "bld.maple-hardware",
-   "freeArea": 24.43
-  },
-  "bld.pharmacy:10": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:122": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:123": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:124": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 9.53
-  },
-  "bld.pharmacy:130": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 9.53
-  },
-  "bld.pharmacy:135": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:137": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 5.38
-  },
-  "bld.pharmacy:139": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:145": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:147": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 10
-  },
-  "bld.pharmacy:154": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:155": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 10
-  },
-  "bld.pharmacy:16": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:22": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:284": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:286": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:288": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:289": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 9.53
-  },
-  "bld.pharmacy:296": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:298": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 5.38
-  },
-  "bld.pharmacy:302": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:303": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:304": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:306": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:307": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:308": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 9.53
-  },
-  "bld.pharmacy:315": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.pharmacy:4": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.91
-  },
-  "bld.supermarket:14": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:2": {
-   "assetId": "bld.supermarket",
-   "freeArea": 25.74
-  },
-  "bld.supermarket:20": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:285": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:287": {
-   "assetId": "bld.supermarket",
-   "freeArea": 24.58
-  },
-  "bld.supermarket:301": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:305": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:314": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:8": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
   "kit.highway-onramp:991": {
    "assetId": "kit.highway-onramp",
    "freeArea": 2.92
@@ -306,219 +22,27 @@
   }
  },
  "L4": {
-  "bld.apartment-block-b:217": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:222": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:226": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:3": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:58": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:6": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:60": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.pharmacy:10": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 8.3
-  },
-  "bld.pharmacy:373": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 9.53
-  },
-  "bld.pharmacy:62": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 12.32
-  },
-  "bld.pharmacy:9": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.73
-  },
-  "bld.storefront-row:2": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:218": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:219": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:221": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:223": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:227": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:304": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:305": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:56": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.supermarket:12": {
-   "assetId": "bld.supermarket",
-   "freeArea": 29.54
-  },
-  "bld.supermarket:228": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:375": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:8": {
-   "assetId": "bld.supermarket",
-   "freeArea": 39.46
-  },
   "l4-reception-0": {
    "assetId": "kit.reception-plaza",
    "freeArea": 4.19
   }
  },
  "L5": {
-  "bld.apartment-block-b:217": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:222": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:226": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:3": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:58": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:6": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:60": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
   "bld.metro-entrance:225": {
    "assetId": "bld.metro-entrance",
    "freeArea": 3.55
   },
-  "bld.pharmacy:10": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 8.3
-  },
-  "bld.pharmacy:373": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 9.53
-  },
-  "bld.pharmacy:62": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 12.32
-  },
-  "bld.pharmacy:9": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.73
-  },
-  "bld.storefront-row:2": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:218": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:219": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:221": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:223": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:227": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:304": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:305": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:56": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.supermarket:12": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:228": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:375": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:8": {
-   "assetId": "bld.supermarket",
-   "freeArea": 39.46
-  },
   "l5-collapse-0": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 3.64
+   "freeArea": 1.42
   },
   "l5-collapse-1": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 3.2
+   "freeArea": 0.9
   },
   "l5-collapse-2": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 4.7
+   "freeArea": 4.68
   },
   "l5-collapse-3": {
    "assetId": "decay.collapsed-facade",
@@ -564,125 +88,21 @@
   }
  },
  "L7": {
-  "bld.apartment-block-b:142": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:144": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:217": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:222": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:226": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:3": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:58": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:6": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:60": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
   "bld.metro-entrance:225": {
    "assetId": "bld.metro-entrance",
    "freeArea": 3.55
   },
-  "bld.pharmacy:10": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 8.3
-  },
-  "bld.pharmacy:373": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 9.53
-  },
-  "bld.pharmacy:62": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 12.32
-  },
-  "bld.pharmacy:9": {
-   "assetId": "bld.pharmacy",
-   "freeArea": 4.73
-  },
-  "bld.storefront-row:2": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:218": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:219": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:221": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:223": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:227": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:304": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:305": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:56": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.supermarket:12": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:228": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:375": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.97
-  },
-  "bld.supermarket:8": {
-   "assetId": "bld.supermarket",
-   "freeArea": 39.46
-  },
   "l5-collapse-0": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 3.64
+   "freeArea": 1.42
   },
   "l5-collapse-1": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 3.2
+   "freeArea": 0.9
   },
   "l5-collapse-2": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 4.7
+   "freeArea": 4.68
   },
   "l5-collapse-3": {
    "assetId": "decay.collapsed-facade",
@@ -718,7 +138,7 @@
   },
   "l7-collapse-0": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 3.64
+   "freeArea": 0.97
   },
   "l7-collapse-1": {
    "assetId": "decay.collapsed-facade",
@@ -730,7 +150,7 @@
   },
   "l7-collapse-3": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 3.25
+   "freeArea": 0.61
   },
   "l7-corridor-alley-checkpoint": {
    "assetId": "decay.abandoned-checkpoint",
@@ -742,7 +162,7 @@
   },
   "l7-corridor-alley-collapse-1": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 6.03
+   "freeArea": 5.36
   },
   "l7-corridor-alley-collapse-2": {
    "assetId": "decay.collapsed-facade",
@@ -755,14 +175,6 @@
   "l7-corridor-checkpoint": {
    "assetId": "decay.abandoned-checkpoint",
    "freeArea": 0.82
-  },
-  "l7-edge-shell-1": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 3.15
-  },
-  "l7-edge-shell-3": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 3.71
   },
   "l7-northgate-mouth": {
    "assetId": "int.metro-exit",
@@ -780,160 +192,12 @@
   }
  },
  "L9": {
-  "bld.apartment-block-b:2510": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:2513": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:2518": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:2524": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:2528": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.apartment-block-b:2529": {
-   "assetId": "bld.apartment-block-b",
-   "freeArea": 3.4
-  },
-  "bld.gas-station:18": {
-   "assetId": "bld.gas-station",
-   "freeArea": 7.95
-  },
-  "bld.joes-diner:2347": {
-   "assetId": "bld.joes-diner",
-   "freeArea": 10.24
-  },
-  "bld.mainstreet-brick:2517": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2519": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2522": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2525": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2535": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2536": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.storefront-row:2511": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.supermarket:2512": {
-   "assetId": "bld.supermarket",
-   "freeArea": 28.35
-  },
-  "bld.supermarket:2515": {
-   "assetId": "bld.supermarket",
-   "freeArea": 11.69
-  },
-  "bld.supermarket:2520": {
-   "assetId": "bld.supermarket",
-   "freeArea": 39.46
-  },
-  "bld.supermarket:2521": {
-   "assetId": "bld.supermarket",
-   "freeArea": 39.46
-  },
-  "bld.supermarket:2523": {
-   "assetId": "bld.supermarket",
-   "freeArea": 23.72
-  },
-  "bld.supermarket:2527": {
-   "assetId": "bld.supermarket",
-   "freeArea": 11.4
-  },
-  "bld.supermarket:2531": {
-   "assetId": "bld.supermarket",
-   "freeArea": 11.24
-  },
-  "bld.supermarket:2533": {
-   "assetId": "bld.supermarket",
-   "freeArea": 34.81
-  },
-  "bld.supermarket:2534": {
-   "assetId": "bld.supermarket",
-   "freeArea": 10.98
-  },
   "kit.crossing-crash:88": {
    "assetId": "kit.crossing-crash",
    "freeArea": 20.87
   }
  },
  "L10": {
-  "bld.bus-stop:2749": {
-   "assetId": "bld.bus-stop",
-   "freeArea": 5.38
-  },
-  "bld.bus-stop:2762": {
-   "assetId": "bld.bus-stop",
-   "freeArea": 5.38
-  },
-  "bld.clinic-annex:1815": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.83
-  },
-  "bld.clinic-annex:2144": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.83
-  },
-  "bld.clinic-annex:2150": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.28
-  },
-  "bld.clinic-annex:2152": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.83
-  },
-  "bld.clinic-annex:2165": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.83
-  },
-  "bld.clinic-annex:2168": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.79
-  },
-  "bld.clinic-annex:2171": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.15
-  },
-  "bld.clinic-annex:2215": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 29.71
-  },
-  "bld.clinic-annex:2224": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.83
-  },
-  "bld.clinic-annex:2231": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.15
-  },
-  "bld.clinic-annex:2232": {
-   "assetId": "bld.clinic-annex",
-   "freeArea": 33.83
-  },
   "bld.cure-lab-main:194": {
    "assetId": "bld.cure-lab-main",
    "freeArea": 3.14
@@ -944,123 +208,11 @@
   },
   "bld.garage-detached:395": {
    "assetId": "bld.garage-detached",
-   "freeArea": 3.75
+   "freeArea": 4.33
   },
   "bld.garage-detached:585": {
    "assetId": "bld.garage-detached",
-   "freeArea": 3.75
-  },
-  "bld.gas-station:533": {
-   "assetId": "bld.gas-station",
-   "freeArea": 20.93
-  },
-  "bld.mainstreet-brick:2136": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2143": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2159": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2163": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2164": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2166": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2167": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2172": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2174": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2177": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2182": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2183": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2186": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2187": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2189": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2190": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2193": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2195": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2196": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2201": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2202": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2216": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2227": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.mainstreet-brick:2230": {
-   "assetId": "bld.mainstreet-brick",
-   "freeArea": 11.93
-  },
-  "bld.storefront-row:2156": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:2205": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
-  },
-  "bld.storefront-row:2233": {
-   "assetId": "bld.storefront-row",
-   "freeArea": 4.04
+   "freeArea": 4.33
   },
   "decor-cure-farm-machine-1": {
    "assetId": "prop.farm-combine",
@@ -1121,18 +273,6 @@
   "l10-setpiece-downed-power-line": {
    "assetId": "decay.downed-power-line",
    "freeArea": 0.9
-  },
-  "l10-setpiece-hospital-tent-0": {
-   "assetId": "prop.l10-field-tent",
-   "freeArea": 40.46
-  },
-  "l10-setpiece-hospital-tent-1": {
-   "assetId": "prop.l10-field-tent",
-   "freeArea": 27.16
-  },
-  "l10-setpiece-hospital-tent-2": {
-   "assetId": "prop.l10-field-tent",
-   "freeArea": 20.08
   }
  }
 }
