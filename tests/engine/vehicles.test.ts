@@ -208,7 +208,7 @@ test('L9: leaper pounces and thrower debris become ordinary smashable road obsta
 
 test('L9: bridge checkpoint restarts leave a clear lane ahead of the APC', l9CheckpointLanes, 120_000);
 
-test('L9: the bridge-gate wall and bay start the evacuation; rail-stall hatch boarders are spaced', l9BayAndHatch, 120_000);
+test('L9: the bridge-gate wall and bay start the evacuation; hand-off hatch boarders are spaced', l9BayAndHatch, 120_000);
 
 test(
   'L9: vehicle ownership, hatch pose and evacuation objective survive death, F toggles and resume',
@@ -619,7 +619,7 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
 }
 
 // r33-l9polish: (a) the bridge-gate wall spans +-34 m, so an APC cannot slip round its open end (was 13 m); an APC that stops anywhere
-// in the bay box (here 30 m north of the lane) still starts the evacuation. (b) The rail-stall hatch: infected climb aboard at most
+// in the bay box (here 30 m north of the lane) still starts the evacuation. (b) A held hatch: infected climb aboard at most
 // one per boardSpacing ticks, so four boarders cannot pile up and kill the courier in 3 s.
 async function l9BayAndHatch(): Promise<void> {
   const world = await loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
