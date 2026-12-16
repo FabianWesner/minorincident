@@ -7,7 +7,7 @@ import sources from '../../assets/collision/catalogue.json' with { type: 'json' 
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import type { Aabb } from '../../src/content/districts/types';
-import { collisionAssets, collisionOpenings, shellBakes } from '../../tools/assets/building-collision';
+import { collisionAssets, collisionOpenings, collisionRenderGlb, shellBakes } from '../../tools/assets/building-collision';
 import { gridBoxes, rasterizePolygon, slabGrid } from '../../tools/assets/collision-raster';
 
 const overlap = (a: Aabb, b: Aabb) => [0, 1, 2].every(i => a.min[i] < b.max[i] && b.min[i] < a.max[i]);
@@ -130,7 +130,7 @@ describe('shipped shell bakes', () => {
   const defs = new Map((manifest as { id: string; glb?: string }[]).map(e => [e.id, e]));
   test('every shell-baked asset is baked from its current render model', () => {
     for (const id of shellBakes) {
-      const glb = defs.get(collisionAssets[id] ?? id)?.glb;
+      const glb = collisionRenderGlb(id, defs.get(collisionAssets[id] ?? id)!.glb!);
       expect((sources.static as Record<string, string>)[id], id).toBe(glb);
       const entry = staticCollision[id];
       expect(entry?.source, id).toBe(glb);
