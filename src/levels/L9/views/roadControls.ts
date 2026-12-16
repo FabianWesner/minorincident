@@ -22,6 +22,8 @@ export function roadControls(host: LevelViewHost, lens: RoadLens): LevelView {
           current.entity.health.current,
           current.entity.health.max,
           host.flashReduction(),
+          host.vehicles()?.bumps.kick(current.entity.id),
+          host.quality() === 'low',
         );
       else cab.hide();
     },

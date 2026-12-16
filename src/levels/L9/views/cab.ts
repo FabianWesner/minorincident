@@ -99,7 +99,16 @@ export class Cab {
   hide() {
     this.frame.hidden = this.screen.hidden = this.panel.hidden = true;
   }
-  update(car: VehicleState, yaw: number, tick: number, health: number, capacity: number, reduced: boolean) {
+  update(
+    car: VehicleState,
+    yaw: number,
+    tick: number,
+    health: number,
+    capacity: number,
+    reduced: boolean,
+    body?: { seq: number; strength: number },
+    low = false,
+  ) {
     this.frame.hidden = this.screen.hidden = this.panel.hidden = false;
     if (this.frame.width !== innerWidth || this.frame.height !== innerHeight) {
       this.frame.width = this.screen.width = innerWidth;
@@ -108,7 +117,7 @@ export class Cab {
     }
     const speed = Math.round(car.speed * 3.6),
       stage = car.stage ?? 0;
-    this.glass.update(this.screen.getContext('2d')!, tick, health, stage, speed > 8, reduced);
+    this.glass.update(this.screen.getContext('2d')!, tick, health, stage, speed > 8, reduced, body, low);
     const drive = car.forwardSpeed < -0.1 ? 'R' : speed < 1 ? 'N' : 'D';
     const remaining = Math.max(0, health / Math.max(1, capacity));
     const signal = car.attached.length
