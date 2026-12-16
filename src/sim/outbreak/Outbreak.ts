@@ -37,8 +37,6 @@ interface OutbreakOptions {
   refuges: Refuge[];
   /** Named positions for anchor-only noise events (a blast at `lab-door`, ...). */
   anchors?: Record<string, Vec2>;
-  /** A refuge a person cannot get to (the solid military perimeter between them) is skipped when choosing where to flee. */
-  reachable?: (from: Vec2, refuge: Refuge) => boolean;
 }
 export interface PedestrianOptions {
   child?: boolean;
@@ -602,7 +600,6 @@ export class Outbreak {
         target: Vec2 | null = null,
         score = Infinity;
       for (const r of this.refuges) {
-        if (this.options.reachable && !this.options.reachable(e.transform, r)) continue;
         const mine = dHypot(r.x - e.transform.x, r.z - e.transform.z),
           theirs = dHypot(r.x - c.threat.x, r.z - c.threat.z);
         const s = mine + (theirs < mine ? 60 + (mine - theirs) * 2 : 0);

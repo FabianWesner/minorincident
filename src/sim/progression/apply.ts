@@ -1,6 +1,6 @@
 import { isLevelId, levelPackage } from '../level/levelRegistry';
 import { type LevelId } from '../level/level';
-import { action, actionTraits, catalog } from '../../data/actions/catalog';
+import { actionTraits, catalog } from '../../data/actions/catalog';
 import type { ActionDef } from '../../data/actions/schema';
 import type { SimWorld } from '../root/SimWorld';
 import { gearTier, modifiers, powerScore, type CampaignSave } from './Campaign';
@@ -121,7 +121,4 @@ export function campaignLoadout(
 function unarmed(id: string): boolean {
   const def = actionTraits(id);
   return !!def && (!!def.bareHands || !!def.kick);
-}
-export function actionResolver(defs: Record<string, ActionDef> | null): (id: string) => ActionDef {
-  return id => defs?.[id] ?? action(id);
 }

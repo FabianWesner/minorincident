@@ -219,6 +219,14 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Numeric BoardingRoute.z value consumed by the common calculation for this record.',
   'src/render/districtArt.ts:DistrictArt.solidReveal.plainBelowX':
     'Numeric DistrictArt.solidReveal.plainBelowX value consumed by the common calculation for this record.',
+  'src/presentation/levelPresentation.ts:RadarVoiceSign.x': 'World x of a radar voice sign, projected like every other radar mark.',
+  'src/presentation/levelPresentation.ts:RadarVoiceSign.z': 'World z of a radar voice sign, projected like every other radar mark.',
+  'src/sim/world/SolidGeometry.ts:SolidBox.x': 'Box centre x of a level barrier wall, resolved by the shared solid contact maths.',
+  'src/sim/world/SolidGeometry.ts:SolidBox.y': 'Box centre height of a level barrier wall, resolved by the shared solid contact maths.',
+  'src/sim/world/SolidGeometry.ts:SolidBox.z': 'Box centre z of a level barrier wall, resolved by the shared solid contact maths.',
+  'src/sim/world/SolidGeometry.ts:SolidBox.halfX': 'Half extent along x of a level barrier wall, resolved by the shared solid contact maths.',
+  'src/sim/world/SolidGeometry.ts:SolidBox.halfY': 'Half height of a level barrier wall, resolved by the shared solid contact maths.',
+  'src/sim/world/SolidGeometry.ts:SolidBox.halfZ': 'Half extent along z of a level barrier wall, resolved by the shared solid contact maths.',
   'src/render/levelView.ts:LevelWorldCue.cue.x': 'Numeric LevelWorldCue.cue.x value consumed by the common calculation for this record.',
   'src/render/levelView.ts:LevelWorldCue.cue.z': 'Numeric LevelWorldCue.cue.z value consumed by the common calculation for this record.',
   'src/render/levelView.ts:LevelWorldCue.layoutRevision':

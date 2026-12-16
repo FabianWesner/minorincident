@@ -50,6 +50,7 @@ export const levelSeams = {
     },
     'vehicle.stage': { levels: ['L9'], invocationFile: 'src/render/apcDamage.ts', reason: 'The crossing owns the cumulative mission APC damage-stage progression and its stage cues.' },
     'appearance.origin': { levels: ['L4'], reason: 'The war convoy marks the inherited bus appearance provenance.' },
+    'civilian.dangerUntil': { levels: ['L8'], reason: 'Civilians waiting outside an open L8 arena gate show fear while they back off from an arena animal.' },
     'civilian.gore': { levels: ['L10'], reason: 'The cure reconstructs civilian visual state from the infected actor.' },
     'survivor.attack': { levels: ['L9'], reason: 'The crossing resets the courier attack during its crash transition.' },
     'survivor.carrying': { levels: ['L1'], reason: 'The opening story assigns the courier package during its delivery.' },
@@ -65,7 +66,6 @@ export const levelSeams = {
     'entity.pendingAdmission': { levels: ['L1'], reason: 'The opening story completes its pending actor admission.' },
     'entity.id': { levels: ['L9'], reason: 'The crossing restores stable actor identity during its authored handover.' },
     'entity.pickup': { levels: ['L6'], reason: 'The subway creates its authored headlamp pickup component.' },
-    'barricade.intact': { levels: ['L4'], reason: 'The convoy maintains its authored barricade and walking progress.' },
     'civilian.lastTravelProgress': { levels: ['L4'], reason: 'The convoy maintains its authored barricade and walking progress.' },
     'civilian.activityStarted': { levels: ['L6'], reason: 'The subway sets survivor activity timing and interaction prompts.' },
     'interactable.hint': { levels: ['L6'], reason: 'The subway sets survivor activity timing and interaction prompts.' },
@@ -205,6 +205,7 @@ export const levelSeams = {
     'infected.setFarBrainCadence': { levels: ['L3'], reason: 'L3 sets its authored cadence for distant infected brains.' },
     'infected.setPlayerHearingBias': { levels: ['L3'], reason: 'L3 sets the hearing bias used by its retreat contact policy.' },
     'infected.setCombatHold': { levels: ['L10'], reason: 'The finale holds a committed Mega attack through its reveal window.' },
+    'infected.director.request': { levels: ['L7'], reason: 'L7 street packs and trickle groups enter through the shared director queue so they are admitted off screen.' },
     'infected.clearCombatHolds': { levels: ['L10'], reason: 'The finale releases its committed Mega attack after the reveal window.' },
     'infected.completeAlphaAcquisition': {
       levels: ['L5'],

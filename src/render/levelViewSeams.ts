@@ -143,6 +143,26 @@ export const levelViewSeams = {
     dispatch: 'level', levels: ['L5'],
     reason: 'L5 supplies its authored survivor-search panel and cue state.',
   },
+  'src/presentation/levelPresentation.ts:SurvivorPanel.signs': {
+    dispatch: 'level', levels: ['L5'],
+    reason: 'L5 supplies the radar voice signs of its hidden survivors in the survivor-search panel.',
+  },
+  'src/presentation/levelPresentation.ts:RadarVoiceSign.key': {
+    dispatch: 'level', levels: ['L5'],
+    reason: 'L5 keys each radar voice sign by the survivor whose sign of life it marks.',
+  },
+  'src/presentation/levelPresentation.ts:RadarVoiceSign.kind': {
+    dispatch: 'level', levels: ['L5'],
+    reason: 'L5 marks a heard survivor at its source and an unheard one only as an edge hint.',
+  },
+  'src/presentation/levelPresentation.ts:RadarVoiceSign.active': {
+    dispatch: 'level', levels: ['L5'],
+    reason: 'L5 flags a voice sign as pulsing while its survivor is currently sounding.',
+  },
+  'src/render/levelView.ts:LevelWorldCue.direction': {
+    dispatch: 'level', levels: ['L5'],
+    reason: 'L5 appends the compass direction to its survivor sign-of-life cue line.',
+  },
   'src/presentation/levelPresentation.ts:SurvivorPanel.clear': {
     dispatch: 'level', levels: ['L8'],
     reason: 'L5 supplies its authored survivor-search panel and cue state.',
@@ -271,6 +291,10 @@ export const levelViewSeams = {
   'src/presentation/levelViewConfig.ts:BaseAlarmTuning.speakers': {
     dispatch: 'level', levels: ['L4'],
     reason: 'L4 supplies its authored BaseAlarmTuning.speakers through this shared contract.',
+  },
+  'src/presentation/levelViewConfig.ts:BaseAlarmTuning.retrigger': {
+    dispatch: 'level', levels: ['L4'],
+    reason: 'L4 supplies BaseAlarmTuning.retrigger: the siren control event restarts the base alarm after the first turn.',
   },
   'src/presentation/levelViewConfig.ts:BaseAlarmTuning.trigger': {
     dispatch: 'level', levels: ['L4'],
