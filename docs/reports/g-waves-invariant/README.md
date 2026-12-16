@@ -55,21 +55,49 @@ Traced the census per region (`legWaves`, arena phases, arrivals per `c.update()
    and checks as `releaseGate`, factored into `spreadsFor` / `spot` / `spotFree` / `fenceRoom`); the previous partial pick is
    kept only when no point in any ring has room. Cohorts whose old point had room pick the same point as before.
 
-## Results
+## Results (rebased on main a539f1984, with lane/l4-opening merged)
 
-Invariants (remote, both files, both tiers): see "Bundled run" below; after the fixes in isolation:
-- war-waves L4 high and low: every war wave 0-9 and the collapse batch authored = spawned = admitted = reached (war-1 48/48).
-- census high and low: all rows exact, `L8/region-leg-32-gate-2` 4/4/4/4, L4 alarm high/low pass.
+Focused remote run (one job): `tsc --noEmit` OK; eslint on the changed files OK (0 errors); war-waves L4 high and low pass
+(every war wave 0-9 and the collapse batch authored = spawned = admitted = reached; war-1 48/48); wave census high and low
+pass (`L8/region-leg-32-gate-2` 4/4/4/4, all other rows exact); L4 alarm high/low pass; `tests/engine/l4-contact.test.ts`
+11/11.
 
-## Bundled run
+Earlier, before the rebase (full bundle, superseded by the PO rule of 12-16): default+batch 169/174 files, the 5 failures were
+4 missing-asset ENOENT/timeouts from the `--no-assets` worktree and `l4-contact` "outside-wire routing" (a hazmat pinned
+against a corpse at the old west breach mouth; that wall and test path changed with lane/l4-opening and the test passes on the
+rebased tree); architecture 13/13; fingerprints run twice hash-identical (30/30, determinism); complete bot seed 1 L4
+completed (309 s, 7 deaths with the bot's default policy) and L8 completed (536 s, 3 deaths).
 
-(filled in below)
+**Fingerprints pending** (sim behaviour changes: wide-body routing everywhere, L8 post-seal climb-in points). Not re-recorded.
+
+## PO finding 12-16: L4 cellar run empty, infected "locked in a house" / backyard
+
+Native probe (`line-break` checkpoint, courier walked along `l4.finale.route` at 3 m/s, god mode; every collapse home group
+tracked by min distance to her). Rebased tree, seed 1:
+
+- 23 home groups, 69 bodies: 36 came within 3 m of her. Lakeshore/Metro Road groups (homes 0-2, 7-11, 15-18, 21) reach her.
+- **Home 20 (-60, -20), the Alpha group ('alpha' roster), is the cluster the PO saw**: it stands in the side lane/yard
+  x -62..-54, z -22..-6 north of Harbor Street, behind the brick-house row now solid since the building-collision bake. On
+  the infected grid the yard is connected (gaps at the north end and at x -62, z -10..-6), but the courier passes the lane
+  mouth 17 m south and sight never finds her through the solid buildings, so the group stays idle (closest approach 16-21 m).
+  With an extra "press the courier when she passes within 22 m" the Alpha does start the chase, but its route to her is a
+  ~56 m detour (113 cells) round the block, and it ends behind her as she reaches the cellar; no measurable gain
+  (36/69 vs 38/65 bodies within 3 m, chaotic). I reverted it; it is not a fix.
+- **Home 22 (-60, -57), the heavy group by the cellar approach**: 17-18 m closest or not spawned at all in the run.
+- **Homes 15 (26, 44) and 16 (45, 44)** lie inside dynamic blockers (blocked cells, `blocker:*` contacts) at load; their groups
+  still emerge beside them and reached her in this run.
+- Trapped >10 s on another grid component: none of the home groups; 4 war stragglers (2 hazmat, riot, armoured) stayed
+  north of the plaza.
+
+So the infected are not inside a sealed building: the Harbor Street encounters (homes 20 and 22) wait where the new solid
+buildings hide them from her and where their walk to the route is long. The fix needs a level-design decision on the homes
+(move homes 20 and 22 to the open crossing in view of Harbor Street, e.g. into the lane mouth at about (-58, -33), or give
+them a shorter way out), which overlaps lane/l4-opening's L4 redesign; I did not change L4 data here. Probe:
+/private/tmp/claude-501/s/703325048040/scratchpad/gwi/probes/probe-l4c.test.ts (copy into tests/qa/invariants to run).
 
 ## For the TEST phase
 
-- Fingerprints: see bundled run; changed cases re-recorded in `tests/fixtures/sim-fingerprint/base.json` (only those cases).
-- Levels whose behaviour can change: L4 (wide bodies at the wire), L8 (post-seal climb-in points), any level with wide bodies
-  that end a route on a stand-in (fingerprints say which).
+- Fingerprints pending: all levels with wide bodies can change; L8 post-seal cohorts change where a climb-in point lacked room.
 - Acceptance candidates: L4, L8 (`qa:accept --level L4,L8`), `qa:threat`.
 
 ## Browser QA needed
