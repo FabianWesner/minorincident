@@ -1,6 +1,7 @@
 /** Collects the game's last-frame simulation, renderer and resource counters for diagnostics. */
 import type { Game } from './Game';
 import { civilianBakeStats } from '../render/assets/civilianBake';
+import { figureTextureMemory } from '../render/assets/registry';
 
 /** Last-frame counters. With `?profile`, `profile` groups submitted geometry by
  * crowd/buildings/props/other and non-view passes (shadows plus fullscreen FX).
@@ -45,6 +46,7 @@ export function gamePerf(game: Game) {
     triangles: info.render.triangles,
     geometries: info.memory.geometries,
     textures: info.memory.textures,
+    figureTextures: figureTextureMemory(),
     entities: game.world.entities.size,
     backend: game.view.renderer.selectedBackend,
     loadTiming: game.lastLoad,

@@ -43,6 +43,21 @@ function costumeBounds(root: Object3D) {
   return box;
 }
 
+/** Every registry that is not disposed: diagnostics sum their figure textures (`figureTextureMemory`). */
+const liveRegistries = new Set<AssetRegistry>();
+/** Decoded figure-texture allocation over all live registries (QA, `Game.perf().figureTextures`). A texture loaded by two
+ * registries counts twice: each holds its own GPU copy. */
+export function figureTextureMemory(): { registries: number; count: number; decodedBytes: number } {
+  let count = 0,
+    decodedBytes = 0;
+  for (const registry of liveRegistries) {
+    const m = registry.textureMemory();
+    count += m.count;
+    decodedBytes += m.decodedBytes;
+  }
+  return { registries: liveRegistries.size, count, decodedBytes };
+}
+
 export class AssetRegistry {
   private readonly definitions: Map<string, AssetDef>;
   private readonly cache = new Map<string, Promise<Object3D>>();
@@ -59,6 +74,7 @@ export class AssetRegistry {
     private readonly log: (event: PlaceholderLog) => void,
     options: { manifest?: AssetDef[]; load?: Loader; renderer?: WebGPURenderer; materials?: Materials; textureSize?: 512 | 1024 } = {},
   ) {
+    liveRegistries.add(this);
     this.materials = new AssetMaterials(options.materials);
     this.textureSize = options.textureSize ?? 1024;
     this.textureTier = this.textureSize === 512 ? 'low' : 'high';
@@ -325,6 +341,7 @@ export class AssetRegistry {
     return pending;
   }
   async dispose(): Promise<void> {
+    liveRegistries.delete(this);
     const geometries = new Set<import('three').BufferGeometry>(),
       materials = new Set<import('three').Material>();
     for (const pending of this.cache.values())
