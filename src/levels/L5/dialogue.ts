@@ -7,7 +7,7 @@ export const levelFiveDialogue: Record<string, string> = {
   'L5.accounted': 'That is everyone. The metro station: it has a shutter, and it has a light.',
   'L5.shutter': 'Down the stairs, quick. Behind you, the shutter rolls shut.',
   'L5.twist': 'Below, for the first time in a day, someone breathes out.',
-  'L5.cue.dale': 'Someone is banging on metal, close by.',
+  'L5.cue.dale': 'Someone is banging on metal inside the army truck on the plaza.',
   'L5.cue.rosa': 'Knocking from inside the pharmacy.',
   'L5.cue.okafor': 'A voice, softly praying, from the church.',
   'L5.cue.mia': 'A radio crackles above Harbor Street.',

@@ -226,6 +226,8 @@ export interface LevelWorldCue {
   readonly priority?: number;
   readonly opacity?: number;
   readonly layoutRevision?: number;
+  /** Append the compass direction from the courier to the cue line ("north-east"). */
+  readonly direction?: boolean;
 }
 
 /** An optional map boundary and the exact threat entities the map may display. */
