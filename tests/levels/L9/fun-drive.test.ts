@@ -151,7 +151,7 @@ test('L9 smashable props: a light prop rammed at speed flies, tumbles, lands wit
     });
     const hits: number[] = [];
     world.events.on('vehicle.durability-hit', e => {
-      if (e.type === 'vehicle.durability-hit' && e.source === 'obstacle') hits.push(e.targetId);
+      if (e.type === 'vehicle.durability-hit' && e.source === 'obstacle' && e.targetId === id) hits.push(e.targetId);
     });
     const 
       speed = car.physics.speed;
