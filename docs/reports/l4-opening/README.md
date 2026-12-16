@@ -9,9 +9,10 @@ Added mid-lane (verbatim): "Also, when I walk to the cellar, there are zero zomb
 | Step | Objective text | Where | What happens |
 | --- | --- | --- | --- |
 | `ride` | Ride into Fairhaven with the convoy | convoy | unchanged |
-| `quartermaster` | Report to the quartermaster | (-23.2, 0.6) | MG, alarm on the same tick (unchanged). Radio `L4.alarm`: the key to Kessler's cellar is in the armoury truck at the town hall. |
-| `key` | Get the cellar key from the armoury truck | truck set piece `veh.military-truck` at (-28.5, -19.5), anchor `l4-armoury` (-28.5, -16.9), 0.8 s | checkpoint `key` at the truck; radio `L4.key` names the siren control |
-| `siren` | Sound the siren at the Lakeshore army post | light-tower mast (-1, 23.4), anchor `l4-siren` (-3.5, 24.8), 1.2 s | a run across the whole plaza (N -> SE). Sounding it: event `l4.siren`, base klaxon re-sounds, radio `L4.siren`; the lure (below); "Fall back!" if the army still holds (`lineBreak('siren')`), checkpoint `line-break` at the siren control |
+| `quartermaster` | Report to the quartermaster | (-23.2, 0.6) | MG, alarm on the same tick (unchanged). Radio `L4.alarm`: the key to Kessler's cellar is in the armoury truck on Harbor Street, behind the town hall. |
+| `key` | Get the cellar key from the armoury truck | truck set piece `veh.military-truck` at (-30, -41.6) on Harbor Street, anchor `l4-armoury` (-30, -38.7), 0.8 s; out of the plaza through the north alley (~45 m) | checkpoint `key` at the truck; radio `L4.key` names the army post |
+| `post` | Get to the siren control at the Lakeshore army post | anchor `l4-siren` | back through the alley and across the whole plaza (~75 m); ends when the army arms the siren: 45 s after the turn, or when line one falls (radio `L4.siren-armed`); ends at once if already armed |
+| `siren` | Sound the siren at the Lakeshore army post | light-tower mast (-1, 23.4), anchor `l4-siren` (-3.5, 24.8), 1.2 s | Sounding it: event `l4.siren`, base klaxon re-sounds, radio `L4.siren`; the lure (below); "Fall back!" if the army still holds (`lineBreak('siren')`), checkpoint `line-break` at the siren control |
 | `hide` | Run to Kessler's cellar via Lakeshore, Metro Road and Harbor Street | escape street (unchanged route) | no escape gap any more |
 | `bar`, `wait` | unchanged | | |
 
@@ -48,7 +49,7 @@ From `npm run test:changed -- --plan`:
 
 ## Browser QA needed
 
-1. L4 HIGH then LOW, zoom 1 and 1.5, fresh save: after the MG, the armoury truck at the town hall reads as a military truck with nothing clipping (planter at (-33,-19), bin at (-24,-19.2), sandbag north run z -14.4); the ring at its plaza side is visible.
+1. L4 HIGH then LOW, zoom 1 and 1.5, fresh save: after the MG, the armoury truck on Harbor Street (-30, -41.6) reads as a military truck, nothing clipping (street lamp near (-32, -44), parked cars at (-46, -42.6) / (-8, -42.6)); its ring at (-30, -38.7) is visible from the north alley mouth; the route marker leads through the alley (x -22..-18.5).
 2. Same: the siren mast (light tower) at (-1, 23.4) by the Lakeshore gap: no clipping with the planter (-3, 31) / bench (-4, 33.8) / garden fence; the ring at (-3.5, 24.8) visible and reachable.
 3. Sound the siren (tick ~ seed 1 from the run below): infected visibly turn and run north to the town hall; the HUD line shows `· siren 0:2x`; the klaxon re-sounds.
 4. No wall anywhere around the camp (no floating wire, signs or posts left; nothing invisible blocks the old wall line, including the south gate barriers after "Fall back!").
