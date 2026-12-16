@@ -73,7 +73,18 @@ target was held (ends by switch or loss). Idle = the invariant in tools/qa/civil
 | L4 s1 before | 0.652 | 0.717 | 5.7 | 1.25 / 5.8 | 0.096 | 3 (civilians in a swing clip) | 7 | yes |
 | L4 s1 after | 0.435 | 0.787 | 12.3 | 1.25 / 4.6 | 0.145 | 3 (civilians in a swing clip) | 6 | yes |
 
+| L8 s1 before | 0.968 | 0.744 | 0.53 | 1.25 / 11.9 | 0.382 | 4 (zoo group survivors) | 3 | yes, 27/27 survivors, 536 s |
+| L8 s1 after (with follower flight) | 0.968 | 0.699 | 0.47 | 1.75 / 17.7 | 0.000 | 0 | 6 | yes, 27/27 survivors, 685 s |
+| L6 s1 after (with follower flight) | 0.532 | 0.750 | 6.5 | 11.75 / 9.6 | 0.000 | 0 | 0 | yes |
+
 Reading:
+- L8 (PO lion screenshot): before 38 % of the near-hostile samples of the group were idle and 4 survivors stood beside the
+  lions for up to 4.5 s; after none. Cost: the bot took 685 s instead of 536 s and died 6 times instead of 3 (one seed),
+  because the group now steps away from the animals and the courier waits for it. 27/27 survivors arrive. Watch this in
+  the batch run (L8 acceptance rows); if it is too slow, shorten `threatReaction.followerFleeM` (5 m) for followers, not
+  the animals.
+- L8 animals target the courier 97 % of the time before and after: the zoo bosses run their own territory/Alpha/arena
+  targeting, which the shared retarget deliberately leaves alone.
 - L6 shelter (the PO bug): before, ~90 % of the samples of a person beside an infected were idle and 11-15 survivors sat
   or lay idle for up to 7.5 s; after, 0-2 % and none over 3 s. The escort stays winnable: 3/3 seeds complete, 0 deaths.
 - L4 (heavies, war civilians): courier share 65 % -> 44 %; heavies now take the nearer person. L1 24 % -> 18 %.
@@ -99,7 +110,8 @@ Reading:
 ## For the TEST phase
 
 Fingerprints pending (orchestrator batch run). Focused checks in this lane: tsc 0, eslint on changed files 0, the new
-unit file plus tick-fields (one test fixed after the first run, re-run below).
+unit file 4/4 (remote, after two test-revealed fixes: the walk back stopping short, and running on after the danger was
+gone), tick-fields 27/27.
 
 - Full suite: yes (shared AI and outbreak code). Architecture: yes.
 - Fingerprints: all ten levels change (target choice and reaction are shared); re-record.
