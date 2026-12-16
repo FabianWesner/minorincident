@@ -1,4 +1,12 @@
-import { arenaBoss, carrierTarget, clearCarrierTarget, setBossScattered, setCarrierTarget, editBossDetails } from '../actorState';
+import {
+  arenaBoss,
+  bossDetails,
+  carrierTarget,
+  clearCarrierTarget,
+  setBossScattered,
+  setCarrierTarget,
+  editBossDetails,
+} from '../actorState';
 /**
  * L8 arena fight flow: one arena's tick (cast, engage, fight) and its clear. Functions of the L8BossArenas controller
  * (src/levels/L8/L8BossArenas.ts).
@@ -14,6 +22,12 @@ import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
 import { observeMotion } from './tactics';
 import { start } from './moves';
 import { courierNoticed } from './awareness';
+import { arenaWave } from '../zoo/gates';
+
+/** How far an animal out of its enclosure may be from her before it gives up the chase and walks home (PO 2026-12-16). */
+export const arenaChaseM = 25;
+/** Elephant fight waves (PO 2026-12-16): first after `firstS`, then `size` runners every `everyS`, `max` in all. */
+export const elephantWave = { firstS: 8, everyS: 15, size: 4, max: 28 } as const;
 
 /** One arena tick: the doorway and follower state, the elephant housing, then the cast and the fight. */
 export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8BossArenas['w'], player: EntitySnapshot): void {
@@ -33,15 +47,18 @@ export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8Boss
       .map(id => w.entities.get(id))
       .filter((e): e is EntitySnapshot => isHealthySurvivor(e) && e.passengerOf === undefined),
   ];
-  // A body still standing in the entry doorway counts as inside: shutting the gate on it pushes it back into the cage
-  // (c1-fix: the corgi stepping out past the gate line was shoved back in by the closing barrier and stayed trapped).
+  // PO 2026-12-16 ("even the soldiers can join and help me fighting"): soldiers may stand in the cage; only civilians and
+  // the corgi hold the fight start and the commit (`armed`).
+  const soldier = (e: EntitySnapshot) => e.civilian?.ally?.role === 'soldier';
+  // A body still standing in the entry doorway counts as inside (c1-fix: the corgi at the gate line).
   const doorway = (e: EntitySnapshot) =>
     !!entryGate &&
     Math.abs(e.transform.x - entryGate.x) <= entryGate.halfX + actorRadius(e) + 0.3 &&
     Math.abs(e.transform.z - entryGate.z) <= entryGate.halfZ + actorRadius(e) + 0.3;
   const inside = (e: EntitySnapshot) => inRect(e.transform, stage.zone) || doorway(e);
   const followersInside =
-    followers.some(inside) || [...w.entities.iterate()].some(e => !!e.companion && e.passengerOf === undefined && !e.hidden && inside(e));
+    followers.some(e => !soldier(e) && inside(e)) ||
+    [...w.entities.iterate()].some(e => !!e.companion && e.passengerOf === undefined && !e.hidden && inside(e));
   // PO 2026-11-25: "they should all be zombies ... at the moment when the zombie attack starts". Every zoo
   // animal turns with the breach; the fight itself still starts when the courier enters its cage.
   for (const id of arena.ids) {
@@ -252,46 +269,51 @@ export function arenaFight(
   // Any authored animals that have not yet turned still belong to the
   // fixed encounter; make them hostile rather than opening around them.
   for (const e of healthy) w.systems.npcs!.civilians.outbreak!.infect(e!, arena.carrier || 1);
-  // L8-11 (high browser run, P1 'Stuck 120 s on Kill zebras 3/4'): a retry respawns her in the entry doorway with the gate
-  // open until she is 5 m in; a zebra that chased her out through it was then shut outside, unseen and unreachable. An animal
-  // that stays outside its armed enclosure for 2 s is returned just inside the entry gate.
-  // (Not the monkeys: their leader waits in its house west of the primate gate until phase 2.)
+  // PO 2026-12-16 ("the gorilla was following me out, which changes the gameplay a lot, so I like that much better ... But now
+  // the gorilla jumps back to his house"): an animal may chase her out of its enclosure through the open gate. Only one that
+  // has lost her (beyond its fence, or across its entry gate, with her more than `arenaChaseM` away) for 2 s walks back
+  // home on a path (`homeward`, controlFight); nothing is relocated. (Not the monkeys: their leader waits in its house west
+  // of the primate gate until phase 2; not the birds, which fly home after each dive.)
   if (arena.armed && entryGate && arena.id !== 'monkey' && arena.id !== 'flamingo')
     for (const e of live) {
-      // Outside = across the entry gate's fence line from the enclosure centre, near the gate (the zone is inset, and the zebra
-      // stampede lanes run along its edges, so the zone rectangle itself is not the fence).
       const across =
         entryGate.halfX < entryGate.halfZ
           ? Math.sign(e.transform.x - entryGate.x) !== Math.sign(def.centre.x - entryGate.x)
           : Math.sign(e.transform.z - entryGate.z) !== Math.sign(def.centre.z - entryGate.z);
-      // PO UAT 6 (two zebras behind the north rail, 'not dangerous bc not attacking me'): an animal anywhere beyond its
-      // enclosure fence (the zone edges are the fence lines; 1.5 m slack) is also a stray, not only one near the entry gate.
       const beyondFence = !inRect(e.transform, {
         x0: stage.zone.x0 - 1.5,
         z0: stage.zone.z0 - 1.5,
         x1: stage.zone.x1 + 1.5,
         z1: stage.zone.z1 + 1.5,
       });
-      // g-l8-zebra-gate (pre-deploy QA: zebras #48/#49 stood ~40 s at (45.3, 30.1) outside the shut west gate, pressed into
-      // the escort group): the armed entry gate is shut, so a body in its doorway on the far side is shut out like any other
-      // stray (the doorway used to exempt it). A move in progress only pauses the 2 s count: the stall charge restarted a
-      // stampede into the gate every 1.5 s, and resetting the count on each one meant the 2 s were never reached.
-      if (!((across && dist(e.transform, entryGate) <= 14) || beyondFence)) {
+      const lost = dist(e.transform, w.entities.get(1)!.transform) > arenaChaseM;
+      if (!((across || beyondFence) && lost)) {
         arenas.runtime.strays.delete(e.id);
         continue;
       }
       const since = arenas.runtime.strays.get(e.id) ?? w.tick;
       arenas.runtime.strays.set(e.id, since);
-      if (w.tick - since < 120 || e.infected!.specialAttack) continue;
+      if (w.tick - since < 120 || e.infected!.specialAttack || bossDetails(e).homeward) continue;
       const dx = def.centre.x - entryGate.x,
         dz = def.centre.z - entryGate.z,
         d = dHypot(dx, dz) || 1;
-      if (w.solids.relocate(e, { x: entryGate.x + (dx / d) * 4, z: entryGate.z + (dz / d) * 4, y: e.transform.y }, 'l8.arena-stray', 3)) {
-        e.infected!.path.length = 0;
-        e.infected!.goal = -1;
-        arenas.runtime.strays.delete(e.id);
-      }
+      editBossDetails(e).homeward = { x: entryGate.x + (dx / d) * 4, z: entryGate.z + (dz / d) * 4, at: w.tick };
+      e.infected!.path.length = 0;
+      e.infected!.goal = -1;
+      arenas.runtime.strays.delete(e.id);
     }
+  // PO 2026-12-16 ("only two zombies came ... I can just shoot it for two minutes until it's dying"): while the bull lives its
+  // trumpeting calls steady small waves (4 runners every 15 s from the two nearest broken gates in turn, 28 at most) on top
+  // of the trumpet move's own call, so she has to keep moving. Zombie stats and the bull's HP are unchanged.
+  if (arena.id === 'elephant' && live.length) {
+    arena.summonAt ??= arena.startedAt + elephantWave.firstS * 60;
+    if (w.tick >= arena.summonAt && (arena.summoned ?? 0) < elephantWave.max) {
+      const called = arenaWave(l8Of(arenas.mission)!, Math.min(elephantWave.size, elephantWave.max - (arena.summoned ?? 0)), arena.cycle);
+      arena.summoned = (arena.summoned ?? 0) + called.length;
+      arena.summonAt = w.tick + elephantWave.everyS * 60;
+      if (called.length) arenas.announce('The elephant trumpets — more infected are coming!');
+    }
+  }
   const pendingTurns = arena.ids.some(id => {
     const e = w.entities.get(id);
     return !!e?.infection || e?.civilian?.state === 'grabbed';

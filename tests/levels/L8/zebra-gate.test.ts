@@ -19,7 +19,7 @@ test('a zebra shut outside the armed paddock gate after a checkpoint restore rej
   staged.solids.relocate(p, { x: 54, z: 32, y: p.transform.y }, 'test.zebra-gate', 3, false);
   step(staged, 600, w => !!zebraArena(w).armed);
   const armed = zebraArena(staged);
-  expect(armed.armed, 'the fight is armed (entry gate shut)').toBe(true);
+  expect(armed.armed, 'the fight is armed (committed; the entry gate stays open, PO 12-16)').toBe(true);
   // The QA position: in the open-gate doorway on the outside, x 45.3 (the gate line is x = 46).
   const shutOut = staged.entities.get(armed.ids[0])!;
   staged.solids.relocate(shutOut, { x: 45.3, z: 30.1, y: shutOut.transform.y }, 'test.zebra-gate', 0.5, false);

@@ -11,7 +11,7 @@ import { dist } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import type { L8BossArenas, BossTick } from '../L8BossArenas';
 import { gorillaCover, predict, beginCycle, traverse, traverseStep, unwedge, scavenge } from './tactics';
-import { start, advanceMove, recover, orbit, walk, leashed } from './moves';
+import { start, advanceMove, recover, orbit, walk, leashed, zebraStampede } from './moves';
 import { recentlyHit } from './awareness';
 
 /** From the engaged flag on: the fight steps in order; the first one that decides ends the tick. */
@@ -23,6 +23,22 @@ export function controlFight(arenas: L8BossArenas, e: EntitySnapshot, c: BossTic
   if (arena.id === 'flamingo' && boss.traversal && !e.infected!.specialAttack) {
     traverseStep(arenas, e);
     return true;
+  }
+  // A stray walking back in (fight.ts) keeps walking until it is inside its enclosure again; moves in progress finish first.
+  // She coming back within 12 m ends the walk home: it turns on her again (still attackable on the way).
+  const homeward = bossDetails(e).homeward;
+  if (homeward && !e.infected!.specialAttack && !boss.traversal) {
+    const zone = l8Route.find(r => r.id === arena.id)!.zone;
+    if (
+      inRect(e.transform, { x0: zone.x0 + 1, z0: zone.z0 + 1, x1: zone.x1 - 1, z1: zone.z1 - 1 }) ||
+      dist(e.transform, homeward) < 1 ||
+      dist(e.transform, p.transform) <= 12
+    )
+      delete editBossDetails(e).homeward;
+    else {
+      walk(arenas, e, homeward, 7);
+      return true;
+    }
   }
   return (
     controlEngaged(arenas, e, c) ??
@@ -85,7 +101,8 @@ export function controlLaneAndRoof(arenas: L8BossArenas, e: EntitySnapshot, c: B
 /** Gorilla traversal and ledge throws, scattered retreat and the pre-fight phase (orbit, victims, the elephant hold). */
 export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): boolean | undefined {
   const { boss, w, arena, def, b } = c;
-  if (arena.id === 'gorilla' && boss.traversal) {
+  // Gorilla climbs and vaults; gorilla, lion and zebra unwedge hops (tactics.unwedge, a visible arc) land before anything else.
+  if ((arena.id === 'gorilla' || arena.id === 'lion' || arena.id === 'zebra') && boss.traversal) {
     traverseStep(arenas, e);
     return true;
   }
@@ -491,7 +508,7 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
       arena.nextAt = w.tick + (arena.phase === 2 ? 360 : 480);
       // PO UAT 6 ('All Zebras are attacking to the left, although I am standing right of them'): the herd charged along the
       // lane axis from wherever it stood, so a zebra that had not reached the line ran past her. Each now charges at her.
-      for (const member of members) start(arenas, member, 'zebra.stampede', 60, 36, 0.9);
+      for (const member of members) zebraStampede(arenas, member);
     }
     return true;
   }
@@ -629,14 +646,8 @@ function stallCharge(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): bool
       editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
       return true;
     }
-    start(
-      arenas,
-      e,
-      arena.id === 'elephant' ? 'elephant.charge' : 'zebra.stampede',
-      60,
-      arena.id === 'elephant' ? 44 : 36,
-      arena.id === 'elephant' ? 1.75 : 0.9,
-    );
+    if (arena.id === 'elephant') start(arenas, e, 'elephant.charge', 60, 44, 1.75);
+    else zebraStampede(arenas, e);
     editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
     return true;
   }
@@ -649,7 +660,8 @@ function leapWedged(arenas: L8BossArenas, e: EntitySnapshot, p: EntitySnapshot, 
   const ux = (p.transform.x - e.transform.x) / (gap || 1),
     uz = (p.transform.z - e.transform.z) / (gap || 1);
   if (gap <= radius || arenas.w.solids.sweep(e, { x: ux, z: uz }, gap, e.combat!.radius, false, false) + 0.5 >= gap - radius) return false;
-  const k = Math.max(0, gap - 2.5);
+  // The leap clears the obstacle beside it (at most 6 m, PO 2026-12-16: no flying across the zoo); the walk does the rest.
+  const k = Math.max(0, Math.min(6, gap - 2.5));
   traverse(arenas, e, { x: e.transform.x + ux * k, y: 0.7, z: e.transform.z + uz * k }, false);
   return true;
 }

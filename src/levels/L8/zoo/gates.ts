@@ -339,3 +339,16 @@ export function trySeal(controller: LevelEightZoo): void {
   controller.mission.checkpoint('sealed');
   controller.say('L8.route-flamingo');
 }
+
+/** PO 2026-12-16 (elephant: "only two zombies came"): one summoned wave of `count` runners hunting the courier, through the
+ * `turn`-th of the two nearest broken perimeter gates (turns alternate, so waves come from more than one direction). */
+export function arenaWave(controller: LevelEightZoo, count: number, turn: number): number[] {
+  const p = controller.w.entities.get(1)!.transform,
+    breaks = controller.state.perimeterGateBreaks;
+  const open = perimeterGates
+    .map((gate, index) => ({ index, d: distance(gate.spawn, p) }))
+    .filter(row => breaks?.[row.index] != null && controller.w.tick >= breaks[row.index]!)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 2);
+  return open.length ? releaseGate(controller, open[turn % open.length].index, count, 1) : [];
+}

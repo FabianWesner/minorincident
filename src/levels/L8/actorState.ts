@@ -28,6 +28,8 @@ interface BossDetails {
   hopAt?: number;
   /** Gorilla follow-up slam after a pound (g-l8-uat). */
   combo?: boolean;
+  /** PO 2026-12-16 (no beaming): a stray walks back to this point inside its enclosure instead of being relocated. */
+  homeward?: { x: number; z: number; at: number };
 }
 export interface L8ArenaBoss {
   arena: string;
@@ -73,6 +75,7 @@ const bossDetailKeys = [
   'hop',
   'hopAt',
   'combo',
+  'homeward',
 ] as const;
 
 declare module '../../sim/world/types' {
@@ -95,6 +98,7 @@ export const l8ActorTicks = tickFields<import('../../sim/world/types').LevelActo
           retaliateAt: 'tick',
           hop: { obj: { until: 'tick' } },
           hopAt: 'tick',
+          homeward: { obj: { at: 'tick' } },
         },
       },
       encounter: {
