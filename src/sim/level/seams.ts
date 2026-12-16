@@ -205,6 +205,7 @@ export const levelSeams = {
     'infected.setFarBrainCadence': { levels: ['L3'], reason: 'L3 sets its authored cadence for distant infected brains.' },
     'infected.setPlayerHearingBias': { levels: ['L3'], reason: 'L3 sets the hearing bias used by its retreat contact policy.' },
     'infected.setCombatHold': { levels: ['L10'], reason: 'The finale holds a committed Mega attack through its reveal window.' },
+    'infected.director.request': { levels: ['L7'], reason: 'L7 street packs and trickle groups enter through the shared director queue so they are admitted off screen.' },
     'infected.clearCombatHolds': { levels: ['L10'], reason: 'The finale releases its committed Mega attack after the reveal window.' },
     'infected.completeAlphaAcquisition': {
       levels: ['L5'],

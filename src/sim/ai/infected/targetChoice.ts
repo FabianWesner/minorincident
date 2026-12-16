@@ -43,13 +43,13 @@ export function archetypeRetarget(sys: AwarenessContext, e: EntitySnapshot, b: I
   }
   if (!perception || world.debug.inspectionGhost || !onBeat(keyed(e), tick, targetChoice.cadenceTicks)) return;
   if (b.state !== 'idle' && b.state !== 'wander' && b.state !== 'chase') return;
+  // Alphas keep their own acquisition and the territory leash (reactions.ts); authored territories are Alpha-only.
   if (
     infectedTraits(e.archetype)?.alpha ||
     b.specialAttack ||
     b.grabUntil > tick ||
     b.scripted ||
     b.investigate ||
-    b.territory ||
     e.emerging ||
     (e.noiseTarget && tick < e.noiseTarget.until) ||
     (b.pressureTarget && tick < b.pressureTarget.until) ||
