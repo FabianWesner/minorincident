@@ -8,13 +8,14 @@ export function voiceSignPlacement(
   sign: Pick<RadarVoiceSign, 'x' | 'z' | 'kind'>,
   px: number,
   pz: number,
+  cameraFactor = 1,
 ): { left: number; top: number; clamped: boolean } {
   const dx = sign.x - px,
     dz = sign.z - pz,
     d = Math.hypot(dx, dz);
   // A hint shows only a direction: always on the edge ring.
   if (sign.kind === 'hint') return { left: 50 + (dx * radarEdgePct) / (d || 1), top: 50 + (dz * radarEdgePct) / (d || 1), clamped: true };
-  return radarPlacement(dx, dz, true);
+  return radarPlacement(dx, dz, true, cameraFactor);
 }
 
 const COMPASS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'] as const;
@@ -37,13 +38,13 @@ export class VoiceSignRadar {
       map.append(pin);
     }
   }
-  update(signs: readonly RadarVoiceSign[] | undefined, px: number, pz: number): void {
+  update(signs: readonly RadarVoiceSign[] | undefined, px: number, pz: number, cameraFactor = 1): void {
     let count = 0;
     for (const sign of signs ?? []) {
       const pin = this.pins[count];
       if (!pin) break;
       count++;
-      const { left, top, clamped } = voiceSignPlacement(sign, px, pz);
+      const { left, top, clamped } = voiceSignPlacement(sign, px, pz, cameraFactor);
       setHidden(pin, false);
       attribute(pin, 'data-survivor', sign.key);
       attribute(pin, 'data-kind', sign.kind);

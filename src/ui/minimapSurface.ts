@@ -48,13 +48,16 @@ export function streetMap(layout: DistrictLayout, parent: HTMLElement) {
     c.fillStyle = '#436477';
     c.fillRect(min[0] + 0.5, min[2] + 0.5, w - 1, h * 0.45);
   }
-  const ratio = radarPctPerM;
-  sheet.style.width = width * ratio + '%';
-  sheet.style.height = height * ratio + '%';
+  let factor = 0;
   edge.append(sheet);
   parent.prepend(edge);
   return {
-    move(x: number, z: number) {
+    move(x: number, z: number, cameraFactor = 1) {
+      if (cameraFactor !== factor) {
+        factor = cameraFactor;
+        sheet.style.width = width * radarPctPerM(factor) + '%';
+        sheet.style.height = height * radarPctPerM(factor) + '%';
+      }
       sheet.style.transform = 'translate(' + (-50 - (100 * x) / width).toFixed(3) + '%,' + (-50 - (100 * z) / height).toFixed(3) + '%)';
     },
     dispose() {

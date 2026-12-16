@@ -1,5 +1,5 @@
 import { streetMap } from './minimapSurface';
-import { radarPctPerM, radarPlacement, radarRangeM } from './radarScale';
+import { radarPctPerM, radarPlacement, radarRange } from './radarScale';
 import type { LevelHudWidget, LevelViewRegistry, LevelWorldCue, LevelMapRegion } from '../render/levelView';
 import { survivorCuePosition } from './hud/survivorCuePosition';
 import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
@@ -236,7 +236,6 @@ export class Hud {
   }
   private buildMap(): void {
     this.map.className = 'hud-map';
-    this.map.setAttribute('aria-label', `North-up minimap, range ${radarRangeM} meters`);
     const north = node('span', 'minimap-north', 'N');
     north.className = 'hud-map-n';
     this.cuePin.hidden = true;
@@ -448,8 +447,10 @@ export class Hud {
     }
     bark.hidden = wasHidden;
   }
+  /** Camera factor of the radar this frame (`View.groundWidthScale`). */
+  private radarFactor = 1;
   private place(pin: HTMLElement, x: number, z: number, px: number, pz: number, clampEdge = false): void {
-    const { left, top, clamped } = radarPlacement(x - px, z - pz, clampEdge);
+    const { left, top, clamped } = radarPlacement(x - px, z - pz, clampEdge, this.radarFactor);
     style(pin, 'left', `${left}%`);
     style(pin, 'top', `${top}%`);
     viewProbes.mapPin?.(pin, x, z);
@@ -516,17 +517,21 @@ export class Hud {
       discoveryCount = 0;
     const px = player.transform.x,
       pz = player.transform.z;
+    // One radar scale for every level: its range follows the visible ground width (radarScale.ts), quantised against jitter.
+    this.radarFactor = Math.round(this.game.view.view.groundWidthScale * 100) / 100;
+    attribute(this.map, 'aria-label', `North-up minimap, range ${Math.round(radarRange(this.radarFactor))} meters`);
     const district = world.systems.districts?.districts[0];
     if (district && world.systems.districts?.districts.length === 1 && !this.mapRegion) {
       this.streetSurface ??= streetMap(district.layout, this.map);
-      this.streetSurface.move(px - district.origin[0], pz - district.origin[1]);
+      this.streetSurface.move(px - district.origin[0], pz - district.origin[1], this.radarFactor);
     }
     const arenaZone = this.mapRegion?.bounds;
     setHidden(this.arenaBoundary, !arenaZone);
     if (arenaZone) {
-      const centre = radarPlacement((arenaZone.x0 + arenaZone.x1) / 2 - px, (arenaZone.z0 + arenaZone.z1) / 2 - pz);
-      style(this.arenaBoundary, 'width', `${(arenaZone.x1 - arenaZone.x0) * radarPctPerM}%`);
-      style(this.arenaBoundary, 'height', `${(arenaZone.z1 - arenaZone.z0) * radarPctPerM}%`);
+      const f = this.radarFactor,
+        centre = radarPlacement((arenaZone.x0 + arenaZone.x1) / 2 - px, (arenaZone.z0 + arenaZone.z1) / 2 - pz, false, f);
+      style(this.arenaBoundary, 'width', `${(arenaZone.x1 - arenaZone.x0) * radarPctPerM(f)}%`);
+      style(this.arenaBoundary, 'height', `${(arenaZone.z1 - arenaZone.z0) * radarPctPerM(f)}%`);
       style(this.arenaBoundary, 'left', `${centre.left}%`);
       style(this.arenaBoundary, 'top', `${centre.top}%`);
     }
@@ -543,7 +548,8 @@ export class Hud {
         entity.faction !== 'infected' ||
         entity.health.current <= 0 ||
         ((entity.hidden || entity.infected?.hidden) && !world.systems.weather?.reveals.has(entity.id)) ||
-        Math.hypot(entity.transform.x - px, entity.transform.z - pz) > (world.systems.weather?.reveals.has(entity.id) ? 40 : radarRangeM)
+        Math.hypot(entity.transform.x - px, entity.transform.z - pz) >
+          radarRange(this.radarFactor) * (world.systems.weather?.reveals.has(entity.id) ? 4 / 3 : 1)
       )
         continue;
       if (this.mapRegion && !this.mapRegion.threatIds.has(entity.id)) continue;
@@ -719,7 +725,7 @@ export class Hud {
   }
   /** E23: survivor counter, the transient world caption, and the nearby interaction prompt. */
   private updateSurvivors(mission: Mission | null | undefined, px: number, pz: number): void {
-    this.followerRadar.update(this.game.world.entities, px, pz);
+    this.followerRadar.update(this.game.world.entities, px, pz, this.radarFactor);
     this.worldCue = undefined;
     this.interactionHint = undefined;
     this.presentedVehicle = undefined;
@@ -728,7 +734,7 @@ export class Hud {
     const world = this.game.world;
     this.updateSurvivorCue(px, pz);
     const panel = presentationOf(world).hud?.survivorPanel?.(world, { x: px, z: pz });
-    this.voiceRadar.update(panel?.kind === 'search' ? panel.signs : undefined, px, pz);
+    this.voiceRadar.update(panel?.kind === 'search' ? panel.signs : undefined, px, pz, this.radarFactor);
     if (panel?.kind === 'wait') {
       const target = panel.target;
       setHidden(this.survivorText, true);
