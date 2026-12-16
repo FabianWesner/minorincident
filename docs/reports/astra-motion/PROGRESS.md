@@ -184,3 +184,9 @@ All 30 runs logged one projectile every tick from 26 through 39. The held model 
 Loaded the breach snapshot with each courier selection and used the saved current state as the retry snapshot. The test driver applied fatal damage at tick 1222. The campaign performed the automatic respawn without a manual retry or pose overrides.
 
 In all four runs the courier had 0 HP at tick 1341 and 100 HP at 1342. The rendering blended from lying down through a seated angle to standing by 1352. The selected model stayed visible and the corgi remained in follow mode two metres away. No browser errors. This checks an in-place checkpoint return. The death and return positions coincide, so it does not test camera travel from another part of the level.
+
+## Respawn away from the checkpoint
+
+[Return to the entrance](return.jpg) covers the earlier camera gap. The archive has `distant.jpg` and `distant.log`. I used the L8 breach snapshot and the test driver to position both actors away from the checkpoint, then applied fatal damage. I left the follow camera and automatic respawn active. Both courier variants ran on HIGH WebGL2 at zoom 1 and 1.5.
+
+At tick 1341 the courier lay at (0, 50.65) with 0 HP. At 1342 the courier returned to (0, 70) with 100 HP and the corgi to (0, 72). The camera cut directly to the entrance. The courier's projected centre stayed at (0, 0.14) at zoom 1 and (0, 0.09) at zoom 1.5 in normalized device coordinates, rounded to two decimals. The first restored frame retained the lying pose as the blend began. Both couriers were upright by 1352. All 56 samples kept both actors in frame and the correct courier selected. No browser errors or runtime changes.
