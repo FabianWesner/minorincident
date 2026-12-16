@@ -1,31 +1,31 @@
 {
   "id": "veh.parcel-cycle",
   "errors": [],
-  "triangles": 11052,
+  "triangles": 12960,
   "materials": 1,
   "drawCalls": 8,
   "animatedDrawCalls": 7,
-  "fileKB": 788.87109375,
+  "fileKB": 945.9609375,
   "dimensions": [
     2.7974929809570312,
     1.2039999961853027,
     0.7599999904632568
   ],
-  "hash": "a62a384f948636b837b6da4ef10f7583e5a888debbb66eb65c837f65db38b613",
+  "hash": "151dd81962af34d7ad74738915e92b61ef25a7aea88be0b3f9c2b85eb061091a",
   "runtime": {
     "id": "veh.parcel-cycle",
     "errors": [],
-    "triangles": 11052,
+    "triangles": 12960,
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 7,
-    "fileKB": 189.47265625,
+    "fileKB": 221.15625,
     "dimensions": [
       2.7974929809570312,
       1.2040017844929076,
       0.7600110634626146
     ],
-    "hash": "6e66e90e6369addec4d9a292121ce32fb5b4b2afac955f2b21921586c7ae48f4"
+    "hash": "64b13c60e7ce5e9900e245937a4ad0fbc7cdcd9cd721019bd95e203d6689191e"
   },
   "nodes": [
     {
