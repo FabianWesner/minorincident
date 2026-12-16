@@ -135,3 +135,10 @@ After the parking move, typecheck, changed-file ESLint and all 43 view seam, whe
 - The regression test hands the solver a trailing shoe facing 45 degrees away one tick before release. It checks that the foot waits and lands once. The previous solver failed the first assertion.
 
 Changed-file lint, typecheck and all 30 focused tests passed. The strict replay matched all 60 cases byte for byte against a00fbf18d, including the same tick-budget stops.
+
+## Eye tracking at the edge of vision
+
+The head eased to centre, but a separate eye direction test could snap from full lateral deflection to neutral in one frame. Crowd and individual portraits now fade the tracking component between 60° and 90°. The small independent eye darts and blink timing are unchanged.
+
+Scene Lab HIGH, WebGL2, zoom 1 and 1.5, three seconds each. The courier walked from (3, 2) past a stationary cap-wearing pedestrian at the origin. At both zooms the last visible-side sample at 89.81° requested 0.00013 of full lateral tracking, then zero at 90.76°. The prior formula would have requested 0.99999 then zero. These are inputs to the expression shader, measured before quantization. The regression test sweeps both sides and the rear wrap in one-degree increments. Changed-file lint, typecheck and all 31 focused tests passed.
+The strict rerun matched all 60 cases byte for byte against a00fbf18d, including the same tick-budget stops.

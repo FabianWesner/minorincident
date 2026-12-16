@@ -1,4 +1,4 @@
-import { expressionCode } from '../characters/facialMotion';
+import { expressionCode, eyeGlance } from '../characters/facialMotion';
 import type { QualityTier } from '../../core/Quality';
 import { livingStencil } from '../characters/figureStencil';
 import { listen, type Noise } from '../characters/motion/startle';
@@ -506,7 +506,7 @@ export class NpcView extends Group {
       if (hero.portrait) {
         const target = this.world.entities.get(1)!.transform;
         const angle = Math.atan2(e.transform.z - target.z, target.x - e.transform.x) - hero.root.rotation.y;
-        const glance = Math.cos(angle) > 0 ? -Math.sin(angle) : 0;
+        const glance = eyeGlance(angle);
         const code = down ? 0 : expressionCode(e.id, time, glance, motion.speed > 2, false, false);
         hero.portrait.w = hero.portrait.w % 512 + code;
       }

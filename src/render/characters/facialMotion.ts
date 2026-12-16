@@ -7,6 +7,13 @@ const bands: Record<string, number[]> = landmarks;
 const frames = new WeakMap<BufferGeometry, Matrix4>();
 const absent = new Matrix4().makeScale(0, 0, 0);
 
+/** Fade eye tracking from 60° to the edge of the forward hemisphere.
+ * A target directly behind the actor has no preferred side. */
+export function eyeGlance(angle: number) {
+  const forward = Math.max(0, Math.min(1, 2 * Math.cos(angle)));
+  return -Math.sin(angle) * forward * forward * (3 - 2 * forward);
+}
+
 export function faceElevation(id: string) {
   return bands[id]?.[1] ?? 0;
 }

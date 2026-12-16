@@ -5,7 +5,7 @@ import { createSurvivorPlaceholder } from '../../../src/render/characters/placeh
 import { disposeCharacter, resolveRig } from '../../../src/render/characters/rig';
 import { CorgiReaction } from '../../../src/render/characters/motion/startle';
 import { expect, test } from 'vitest';
-import { expressionCode, faceElevation } from '../../../src/render/characters/facialMotion';
+import { expressionCode, eyeGlance, faceElevation } from '../../../src/render/characters/facialMotion';
 import { balanceGaze, HeadTurn, speakerTurn } from '../../../src/render/characters/motion/gaze';
 import { residents } from '../../../src/render/characters/motion/residents';
 import { routines } from '../../../src/render/characters/motion/routines';
@@ -37,6 +37,17 @@ test('the fitted gaze compensates mesh elevation and shoulder yaw through the st
       expect(pitch).toBeLessThan(0.07);
       if (name !== 'idle' && name !== 'npc-sit') expect(yaw, id + ' ' + name).toBeLessThan(0.15);
     }
+  }
+});
+
+test('a passing target releases the eyes gradually and stays centred across the rear wrap', () => {
+  const degree = Math.PI / 180;
+  expect(eyeGlance(30 * degree)).toBeCloseTo(-0.5);
+  for (let angle = 60; angle <= 270; angle++) {
+    const glance = eyeGlance(angle * degree);
+    expect(glance).toBeCloseTo(-eyeGlance(-angle * degree));
+    expect(Math.abs(glance - eyeGlance((angle - 1) * degree))).toBeLessThan(0.06);
+    if (angle >= 90) expect(glance).toBeCloseTo(0);
   }
 });
 
