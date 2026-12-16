@@ -3,8 +3,9 @@
  * corner left a hard right angle with the kerb, verge and lane lines cut off and painted twice. Every span end now meets its
  * neighbours properly:
  *  - a bend between two spans becomes one continuous curve (concentric for the verge and the asphalt, lane lines follow it);
- *  - a junction (three or more spans, or a span ending on the side of another) stops its arms at a shared patch, so no marking
- *    crosses the mouth and nothing is painted twice;
+ *  - a junction (three or more spans, or a span ending on the side of another) runs the straight road through and butts the side
+ *    roads against its kerb line, so its lane lines never cross the mouth and nothing is painted twice (a junction without a
+ *    straight run, such as a Y, gets one shared patch);
  *  - collinear neighbours butt flush; a dead end keeps its one-half-width run-out.
  * Visual only: the nav/route polylines are untouched (a bend's centre-line corner stays on the curve's asphalt, see `bendR`).
  * Pure geometry (no three.js) so tests can run it.
@@ -24,12 +25,15 @@ const clearM = 0.3,
   stepRad = Math.PI / 14;
 
 type Arm = { seg: number; end: 0 | 1; dir: Pt; len: number; half: number };
-type Kind = 'dead' | 'straight' | 'bend' | 'junction';
+type Kind = 'dead' | 'straight' | 'bend' | 'tee' | 'junction';
 interface Node {
   at: Pt;
   arms: Arm[];
   kind: Kind;
   r: number;
+  /** A tee: indices (into arms) of the straight pair that runs through, and its half width (verge included on the verge surface). */
+  through?: [number, number];
+  throughHalf?: number;
 }
 const key = (p: Pt) => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
 const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
@@ -53,7 +57,9 @@ function normalise(spans: readonly Span[]): Span[] {
     const k = [key(s.a), key(s.b)].sort().join('|') + '|' + s.width;
     if (seen.has(k)) continue;
     seen.add(k);
-    list.push(s);
+    // One travel direction per run (west to east, else north to south), so collinear neighbours share one texture phase.
+    const flip = s.b[0] < s.a[0] - 1e-9 || (Math.abs(s.b[0] - s.a[0]) < 1e-9 && s.b[1] < s.a[1]);
+    list.push(flip ? { a: s.b, b: s.a, width: s.width } : s);
   }
   const ends = list.flatMap(s => [s.a, s.b]);
   const out: Span[] = [];
@@ -93,8 +99,20 @@ function classify(segs: Span[], widen: number): Map<string, Node> {
   });
   for (const n of nodes.values()) {
     if (n.arms.length === 1) n.kind = 'dead';
-    else if (n.arms.length > 2) n.kind = 'junction';
-    else {
+    else if (n.arms.length > 2) {
+      n.kind = 'junction';
+      let best = -1;
+      n.arms.forEach((p, i) =>
+        n.arms.forEach((q, j) => {
+          if (j > i && dot(p.dir, q.dir) < -0.9999 && p.half + q.half > best) {
+            best = p.half + q.half;
+            n.kind = 'tee';
+            n.through = [i, j];
+            n.throughHalf = (p.half + q.half) / 2;
+          }
+        }),
+      );
+    } else {
       const [p, q] = n.arms;
       if (dot(p.dir, q.dir) < -0.9999) n.kind = 'straight';
       else n.kind = 'bend';
@@ -110,8 +128,9 @@ function classify(segs: Span[], widen: number): Map<string, Node> {
       let r = want;
       for (const arm of n.arms) {
         const far = nodes.get(key(segs[arm.seg][arm.end ? 'a' : 'b']))!;
-        const share = far.kind === 'bend' || far.kind === 'junction' ? arm.len / 2 : arm.len;
-        r = Math.min(r, share * Math.tan(theta / 2));
+        const farArm = far.arms.find(a => a.seg === arm.seg && a.end !== arm.end)!;
+        const room = far.kind === 'bend' ? arm.len / 2 : arm.len - Math.max(0, trim(far, farArm));
+        r = Math.min(r, room * Math.tan(theta / 2));
       }
       n.r = r;
       if (r < segs[p.seg].width / 2 + shoulderM + clearM) n.kind = 'junction';
@@ -124,6 +143,8 @@ function trim(node: Node, arm: Arm): number {
   if (node.kind === 'dead') return -arm.half;
   if (node.kind === 'straight') return 0;
   if (node.kind === 'junction') return arm.half;
+  if (node.kind === 'tee')
+    return node.through!.includes(node.arms.findIndex(a => a.seg === arm.seg && a.end === arm.end)) ? 0 : node.throughHalf!;
   const [p, q] = node.arms;
   return node.r / Math.tan(Math.acos(Math.max(-1, Math.min(1, dot(p.dir, q.dir)))) / 2);
 }
