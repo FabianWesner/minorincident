@@ -489,8 +489,19 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
     car.physics.body.setTranslation(car.entity.transform, true);
     car.physics.previous.x = car.entity.transform.x;
     world.update();
-    expect(world.systems.missions!.state.checkpoint, 'rail stall records the mid-crossing retry point').toBe('mid-crossing');
-    expect(l9.driving.hatch, 'stall opens the hatch while the courier remains the driver').toBe(true);
+    world.update();
+    expect(world.systems.missions!.state.checkpoint, 'crossing the rails records the mid-crossing retry point').toBe('mid-crossing');
+    expect(l9.driving.holding(car.entity.id), 'l9-fun-drive (PO 2026-12-16): the rail crossing never holds the APC').toBe(false);
+    expect(l9.driving.hatch, 'driving through, the hatch stays shut').toBe(false);
+    // The remaining hatch is the stopped bridgehead/repair hold: open it here to test the retry path.
+    const hold = () => {
+      s.evacuationAt = world.tick;
+      s.evacuationDone = false;
+      s.hatchOpen = true;
+    };
+    hold();
+    world.update();
+    expect(l9.driving.hatch, 'a hold opens the hatch while the courier remains the driver').toBe(true);
     expect(world.entities.get(1)!.passengerOf, 'hatch pose retains APC ownership').toBe(car.entity.id);
 
     world.systems.player!.damage(1000, world.tick, true);
@@ -503,11 +514,8 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
     expect(world.entities.get(1)!.passengerOf, 'restored courier is never on foot in the hatch').toBe(car.entity.id);
 
     const toggle = (interact: boolean) => world.applyInput({ ...emptyInput(), interact }, 'keyboard');
-    const stallTicks = l9SetPieceTuning.stall.seconds * 60;
-    for (const age of [0, 600, stallTicks - 20]) {
-      s.stallAt = world.tick - age;
-      s.restarted = false;
-      s.hatchOpen = true;
+    for (const age of [0, 1, 2]) {
+      hold();
       s.hatchInteractHeld = false;
       // PO 2026-11-25: during a hold E climbs out to fight on foot, and E at the door gets back in.
       toggle(true);
@@ -527,23 +535,26 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
         world.physics.playerBody!.setTranslation({ ...behind, y: world.entities.get(1)!.transform.y }, true);
       };
       goBehind();
-      for (let i = 0; i < 125; i++) world.update();
+      for (let i = 0; i < 125; i++) {
+        s.evacuationAt = world.tick;
+        world.update();
+      }
       goBehind();
       expect(world.systems.vehicles!.canInteract(), 'the E prompt shows behind the hull').toBe(true);
       for (let i = 0; i < 240 && world.systems.vehicles!.active === null; i++) {
+        s.evacuationAt = world.tick;
         toggle(true);
         world.update();
       }
       toggle(false);
       world.update();
       expect(world.systems.vehicles!.active, `E at the door gets back in at stall age ${age}`).toBe(car.entity.id);
-      for (let i = 0; i < 30 && !l9.driving.hatch && !s.restarted; i++) world.update();
-      if (!s.restarted) expect(l9.driving.hatch, `the hatch is open again at stall age ${age}`).toBe(true);
+      s.hatchOpen = true;
+      for (let i = 0; i < 30 && !l9.driving.hatch; i++) world.update();
+      expect(l9.driving.hatch, `the hatch is open again at hold ${age}`).toBe(true);
     }
 
-    s.stallAt = world.tick;
-    s.restarted = false;
-    s.hatchOpen = true;
+    hold();
     world.applyInput(emptyInput(), 'keyboard');
     world.update();
     // Simulate a vehicle shove/knockback transform; the hatch controller owns
@@ -557,24 +568,20 @@ async function l9HatchCheckpointAndEvacuation(): Promise<void> {
     expect(world.entities.get(1)!.transform.y).toBeCloseTo(car.entity.transform.y + 1.1, 4);
     expect(world.entities.get(1)!.passengerOf).toBe(car.entity.id);
 
-    expect(s.hatchOpen, 'stall ends with hatch open').toBe(true);
-    s.stallAt = world.tick - stallTicks;
-    s.restarted = false;
+    s.evacuationAt = null;
     world.applyInput(emptyInput(), 'keyboard');
     world.update();
-    expect(s.restarted, 'the stall has an authored end').toBe(true);
-    expect(l9.driving.text()).toContain('Engine restarted — drive!');
     const drive = emptyInput();
     drive.drive = { throttle: 1, steer: 0 };
     world.applyInput(drive, 'keyboard');
     for (let i = 0; i < 300; i++) world.update();
-    expect(car.physics.speed, 'APC accepts drive input after the stall').toBeGreaterThan(1);
+    expect(car.physics.speed, 'APC accepts drive input after the hold').toBeGreaterThan(1);
 
     s.evacuationAt = world.tick;
     s.evacuationDone = false;
     // l9-evac-redesign: one fixed countdown with a bar, the survivor count and the action.
     expect(l9.driving.text()).toContain(`gate opens in 0:${l9Course.evacuation.defendTicks / 60} [■■■■■■■■■■]`);
-    expect(l9.driving.text()).toContain('shoot from the hatch');
+    expect(l9.driving.text()).toContain('Survivors out');
     world.tick += 60;
     expect(l9.driving.text()).toContain(`gate opens in 0:${l9Course.evacuation.defendTicks / 60 - 1}`);
     s.evacuated.push(s.roster.find(id => id !== s.samId)!);
@@ -627,17 +634,12 @@ async function l9BayAndHatch(): Promise<void> {
     car.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     for (let i = 0; i < 90; i++) world.update();
     expect(s.evacuationAt, 'evacuation starts from the bay corner, not only the 11 m radius').not.toBeNull();
-    // Hatch pacing: while stalled the vehicle carries the boarding spacing; the climb-aboard clock follows each boarder.
-    s.stallAt = world.tick;
-    s.restarted = false;
-    world.update();
-    expect(car.entity.vehicle!.boardSpacing, 'stalled hatch: boarders are spaced').toBeGreaterThanOrEqual(150);
-    s.restarted = true;
+    // Hatch pacing: while held the vehicle carries the boarding spacing; the climb-aboard clock follows each boarder.
     world.update();
     expect(car.entity.vehicle!.boardSpacing, 'the bridgehead hand-off keeps boarders spaced at the open hatch').toBeGreaterThanOrEqual(150);
     s.evacuationDone = true;
     world.update();
-    expect(car.entity.vehicle!.boardSpacing, 'after the stall and the hand-off the spacing is gone').toBe(0);
+    expect(car.entity.vehicle!.boardSpacing, 'after the hand-off the spacing is gone').toBe(0);
   } finally {
     world.dispose();
   }
@@ -1060,8 +1062,7 @@ async function apcBoarders(): Promise<void> {
     expect(car.entity.vehicle!.apcBoarders![dogId].startedAt, 'overlap does not restart the climb').toBe(climbAt);
     for (let i = 0; i < 240; i++) world.update();
     expect(world.entities.get(1)!.health.current, 'the closed cab protects its driver').toBe(world.entities.get(1)!.health.max);
-    l9Of(world.systems.missions!)!.driving.state.stallAt = world.tick;
-    l9Of(world.systems.missions!)!.driving.state.hatchOpen = true;
+    Object.assign(l9Of(world.systems.missions!)!.driving.state, { evacuationAt: world.tick, evacuationDone: false, hatchOpen: true });
     for (let i = 0; i < 120 && world.entities.get(1)!.health.current === world.entities.get(1)!.health.max; i++) world.update();
     expect(world.entities.get(1)!.health.current, 'a climbed boarder bites an exposed hatch occupant').toBeLessThan(
       world.entities.get(1)!.health.max,
@@ -1077,8 +1078,7 @@ async function apcBoarders(): Promise<void> {
     car.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     car.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     car.physics.postPhysics();
-    l9Of(world.systems.missions!)!.driving.state.stallAt = world.tick;
-    l9Of(world.systems.missions!)!.driving.state.hatchOpen = true;
+    Object.assign(l9Of(world.systems.missions!)!.driving.state, { evacuationAt: world.tick, evacuationDone: false, hatchOpen: true });
     const targetId = world.systems.infected!.spawn(
       'infected.runner',
       { x: car.entity.transform.x + 12, z: car.entity.transform.z },

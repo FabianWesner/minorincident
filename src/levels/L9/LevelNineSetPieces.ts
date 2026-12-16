@@ -12,7 +12,7 @@ import { dHypot, dCos, dSin, dAtan2 } from '../../core/deterministicMath';
  * r32-l9fun (PO 2026-11-10 "some real fight action not just dumb zombies"): authored L9 set pieces on top of the
  * ambient groups. Leapers (L9 Alpha type) wait at the verge, crouch and pounce onto the APC (swerve, brake or shoot them
  * off); Throwers hurl barricades, bins and concrete blocks into the road ahead (dodge or smash); a roadblock horde to
- * plough through; dog/runner packs that close on the hull. The rail stall gets a leaper and a thrower.
+ * plough through; dog/runner packs that close on the hull.
  * Deterministic: every decision reads the native world; state lives in the L9 mission snapshot.
  */
 export interface L9ScriptedAlpha {
@@ -41,8 +41,6 @@ export interface L9SetPieceState {
   alphas: L9ScriptedAlpha[];
   flights: L9Flight[];
   packs: number[];
-  /** The rail crew (see l9SetPieceTuning.stall.crew): held at their posts along the tracks until the stall releases them. */
-  crew?: { id: number; releaseTicks: number }[];
 }
 /** Tick fields of the scripted set pieces (in-flight objects land on a restore). */
 export const setPieceTicks = tickFields<L9SetPieceState>({
@@ -134,7 +132,7 @@ export class LevelNineSetPieces {
       ...(opts.alphaType ? { alphaType: opts.alphaType } : {}),
     });
   }
-  update(s: L9SetPieceState, holding: boolean, stallAt: number | null): void {
+  update(s: L9SetPieceState, holding: boolean): void {
     const w = this.w,
       car = this.car,
       p = car.entity.transform;
@@ -147,45 +145,10 @@ export class LevelNineSetPieces {
         this.signal(`setpiece.${piece.id}`);
       }
     }
-    this.railCrew(s, stallAt);
     if (w.tick % 10 === 0) for (const id of s.packs) pursueCrossingVehicle(w, id);
     this.flights(s);
     for (const a of s.alphas) this.alpha(s, a);
     s.alphas = s.alphas.filter(a => a.phase !== 'free' || a.at > w.tick - 600);
-  }
-  /** The rail stall's waiting ambush: a leaper and a thrower beside the crossing and the rail crew along the tracks. */
-  private stageStall(s: L9SetPieceState, piece: string): boolean {
-    const side = (lane: Lane, off: number) => ({ x: lane.x - lane.dz * off, z: lane.z + lane.dx * off });
-    // Staged where this lane crosses the railway, i.e. where the engine stalls; both wait at their posts.
-    let rail: Lane | null = null;
-    for (let m = 60; m <= 260 && !rail; m += 4) {
-      const at = this.lane(m);
-      if (at && at.x >= l9Course.railX - 3) rail = at;
-    }
-    if (!rail) return false;
-    let n = 0;
-    for (const [role, off] of [
-      ['leaper', tune.stall.ambushLeaperSideM],
-      ['thrower', -tune.stall.ambushThrowerSideM],
-    ] as const) {
-      const post = side(rail, off),
-        id = this.spawn('infected.alpha', post, { alphaType: role });
-      if (id) {
-        n++;
-        this.hold(id, post);
-        s.alphas.push({ id, role, piece, phase: 'wait', at: this.w.tick, post: this.at(id), uses: 0 });
-      }
-    }
-    // g-l9-rails: the hatch fight's boarders are authored, not left to chance: a rail crew waits along the tracks.
-    for (const member of tune.stall.crew) {
-      const post = side(rail, member.alongM),
-        id = this.spawn(member.type, post);
-      if (id) {
-        this.hold(id, post);
-        (s.crew ??= []).push({ id, releaseTicks: member.releaseTicks });
-      }
-    }
-    return n > 0;
   }
   private stage(s: L9SetPieceState, kind: string, piece: string): boolean {
     const ahead = this.lane(tune.aheadM);
@@ -227,7 +190,6 @@ export class LevelNineSetPieces {
       }
       return !!id;
     }
-    if (kind === 'stall-ambush') return this.stageStall(s, piece);
     if (kind === 'smash') {
       let n = 0;
       for (const [i, off] of tune.smash.slots.entries()) {
@@ -264,8 +226,7 @@ export class LevelNineSetPieces {
   }
   /**
    * Clings a body to the hull's side rail (the slot ApcContacts.apcClimbers poses) when a boarder slot is free and the boarding spacing
-   * allows. L9-11: it climbs for 3 s before its first bite, like every hull boarder (the leaper used to land already climbed and bit after
-   * 1 s, which made the stalled hatch's ambush leaper the deadliest thing at the rails; g-l9-rails).
+   * allows. L9-11: it climbs for 3 s before its first bite, like every hull boarder.
    */
   private cling(e: EntitySnapshot): boolean {
     const w = this.w,
@@ -289,26 +250,6 @@ export class LevelNineSetPieces {
     (vehicle.apcBoarders ??= {})[e.id] = { startedAt: tick, nextHit: tick + 180, side };
     w.events.emit({ type: 'vehicle.grabbed', tick, sourceId: car.entity.id, targetId: e.id });
     return true;
-  }
-  /**
-   * g-l9-rails (PO 2026-12-14: rail stall "Far too hard"): the rail crew holds its posts along the tracks and walks in along them in
-   * two pairs during the stall (`releaseTicks` after its start), one side after the other, in view before they reach the hull.
-   */
-  private railCrew(s: L9SetPieceState, stallAt: number | null): void {
-    const w = this.w;
-    for (const member of s.crew ?? []) {
-      const e = w.entities.get(member.id);
-      if (!e?.infected || e.health.current <= 0) continue;
-      if (stallAt !== null && w.tick - stallAt >= member.releaseTicks) {
-        if (e.infected.scripted) {
-          delete e.infected.scripted;
-          w.systems.infected!.pursueTarget(e.id, 1);
-          pursueCrossingVehicle(w, e.id);
-          s.packs.push(e.id);
-          this.signal('rail-crew', e.id);
-        } else if (e.attachedTo === undefined && this.car.physics.hullDistance(e.transform.x, e.transform.z) <= 1.3) this.cling(e);
-      } else if (stallAt === null && w.tick % 10 === 0) this.hold(e.id, e.infected.scripted ?? this.at(e.id));
-    }
   }
   private at(id: number) {
     const t = this.w.entities.get(id)!.transform;
@@ -505,7 +446,7 @@ export class LevelNineSetPieces {
       p = car.entity.transform;
     const T = tune.thrower;
     if (a.phase === 'wait' && tick % 10 === 0) this.hold(a.id, a.post);
-    const passed = along < -10 && hull >= T.startM && !a.piece.startsWith('stall');
+    const passed = along < -10 && hull >= T.startM;
     if ((a.phase === 'wait' || a.phase === 'cool') && (a.uses >= T.throws || (passed && a.uses > 0))) {
       a.phase = 'free';
       a.at = tick;
@@ -515,10 +456,7 @@ export class LevelNineSetPieces {
       pursueCrossingVehicle(w, e.id);
       return;
     }
-    // The rail ambush thrower saves its load for the stalled hull (the hatch fight), not the approach.
-    const ready =
-      ((a.phase === 'wait' && (hull < T.startM || (passed && a.uses === 0))) || (a.phase === 'cool' && tick >= a.at)) &&
-      (!a.piece.startsWith('stall') || car.physics.speed < 1.5);
+    const ready = (a.phase === 'wait' && (hull < T.startM || (passed && a.uses === 0))) || (a.phase === 'cool' && tick >= a.at);
     if (
       ready &&
       hull > T.stopM &&

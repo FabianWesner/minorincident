@@ -11,7 +11,6 @@ import type { Mission } from '../../sim/missions/Mission';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { DriveIntent } from '../../sim/vehicles/VehicleBody';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
-import { stallHint } from './driving/stallHint';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { clearThreat } from '../../sim/missions/Respawn';
 import { LevelNineSetPieces, emptySetPieces, setPieceTicks, type L9SetPieceState } from './LevelNineSetPieces';
@@ -37,8 +36,8 @@ export interface L9DrivingState {
   boardersCalled: boolean;
   route: string | null;
   checkpoints: string[];
-  stallAt: number | null;
-  restarted: boolean;
+  /** The APC crossed the railway (the drive-through mid-crossing checkpoint). */
+  railCrossed?: boolean;
   repairTicks: number;
   repairActive: boolean;
   hatchOpen?: boolean;
@@ -92,7 +91,6 @@ export interface L9DrivingState {
 /** Tick fields of the crossing state (`repairTicks` is a duration). */
 export const l9DrivingTicks = tickFields<L9DrivingState>({
   megaSighting: { obj: { startedAt: 'tick' } },
-  stallAt: 'tick',
   gateAt: 'tick',
   evacuationAt: 'tick',
   hugAt: 'tick',
@@ -120,8 +118,6 @@ const emptyDriving = (): L9DrivingState => ({
   boardersCalled: false,
   route: null,
   checkpoints: [],
-  stallAt: null,
-  restarted: false,
   repairTicks: 0,
   repairActive: false,
   gateAt: null,
@@ -157,20 +153,15 @@ const emptyDriving = (): L9DrivingState => ({
   lines: [],
 });
 /** Total number of damaging bus rams per level (40 durability each). */
-const tuneStall = l9SetPieceTuning.stall;
 export const busRamCap = 3;
-const stallTicks = tuneStall.seconds * 60;
 export const busTelegraphTicks = 90;
 /**
- * l9-evac-redesign (PO 2026-11-30: "I'm somehow stuck, I cannot move the car anymore ... not clear for how long I need to do it"; "the
- * bus is not doing anything"). The bridgehead hand-off is one fixed, visible countdown (`defendTicks`): the APC stops in the bay with
- * the hatch open, the survivors walk straight to the trucks under the guard line, the guards stop the chasing bus at the gate, and
- * when the countdown ends the bridge gate opens and the APC is free, whatever happened. Reinforcements are two authored packs.
+ * l9-evac-redesign (PO 2026-11-30) + l9-fun-drive (PO 2026-12-16 "no forced stop"): the bridgehead hand-off is a short drop-off
+ * (`defendTicks`, 3 s): the APC stops in the bay with the hatch shut, the survivors jump out and run to the trucks under the guard line,
+ * the guards stop the chasing bus at the gate, and the bridge gate opens. Whoever is still seated transfers through the rear door.
  */
-export const handoffWaves = [
-  { at: 300, size: 5 },
-  { at: 840, size: 5 },
-];
+/** Departing evacuation trucks (military truck footprint, metres) and the clear strip they need ahead of the nose. */
+const convoyTruck = { halfX: 1.43, halfZ: 3.46, lookM: 1.2, gapM: 0.3 } as const;
 const busCalloutTicks = 240;
 /** The chasing bus brakes this far before the evacuation gate once the hand-off has started. */
 export const busGateStopM = 14;
@@ -506,7 +497,7 @@ export class LevelNineDriving {
   holding(id: number): boolean {
     if (id !== l9Of(this.mission)?.state.carId) return false;
     const s = this.state;
-    return (s.stallAt !== null && !s.restarted) || s.repairActive || (s.evacuationAt !== null && !s.evacuationDone);
+    return s.repairActive || (s.evacuationAt !== null && !s.evacuationDone);
   }
   claims(e: EntitySnapshot): boolean {
     return this.state.roster.includes(e.id) && (e.passengerOf !== undefined || this.state.evacuationAt !== null);
@@ -540,7 +531,6 @@ export class LevelNineDriving {
     return (
       dist(this.car.entity.transform, cfg.repair) < cfg.repair.radius &&
       this.car.physics.speed < 1 &&
-      this.state.restarted &&
       this.state.evacuationAt === null &&
       this.state.repairTicks < cfg.repair.ticks
     );
@@ -582,7 +572,7 @@ export class LevelNineDriving {
     course(this);
     bus(this);
     breakFree(this);
-    this.setPieces.update((s.setPieces ??= emptySetPieces()), this.holding(car.entity.id) && s.stallAt === null, s.restarted ? null : s.stallAt);
+    this.setPieces.update((s.setPieces ??= emptySetPieces()), this.holding(car.entity.id));
     if (tick % 10 === 0) for (const id of [...s.waves, ...s.busPassengers.slice(0, s.busReleased)]) pursueCrossingVehicle(w, id);
     if (p.x >= cfg.gate.announceX && s.gateAt === null) {
       s.gateAt = tick;
@@ -595,28 +585,14 @@ export class LevelNineDriving {
       this.signal('gate-closed');
     }
     if (p.x > cfg.gate.x + 3 && Math.abs(p.z) > cfg.gate.halfZ) s.fenceBroken = true;
-    // Rail lines cross every route. A damaged engine stalls here once; Sam's
-    // restart is temporary and never defeats the 0-HP driveable floor.
-    if (!s.restarted && s.stallAt === null && p.x >= cfg.railX - 3) {
-      s.stallAt = tick;
-      s.hatchOpen = true;
-      s.hatchInteractHeld = false;
-      car.entity.vehicle!.nextBoardAt = tick + tuneStall.firstBoardTicks;
-      this.line('L9.stall.sam');
-      this.signal('rail-stall');
+    // l9-fun-drive (PO 2026-12-16: "no forced stop which makes everything super weird. Just let me drive nicely"): the railway is a
+    // drive-through. Crossing it records the mid-crossing checkpoint; nothing holds the APC.
+    if (!s.railCrossed && p.x >= cfg.railX) {
+      s.railCrossed = true;
+      this.signal('rail-crossed');
       this.checkpoint('mid-crossing');
     }
-    if (s.stallAt !== null && !s.restarted && tick - s.stallAt >= stallTicks) {
-      s.restarted = true;
-      this.line('L9.stall.restart');
-      this.signal('engine-restarted');
-    }
-    car.entity.vehicle!.boardSpacing =
-      s.stallAt !== null && !s.restarted
-        ? tuneStall.stallBoardSpacingTicks
-        : s.evacuationAt !== null && !s.evacuationDone
-          ? tuneStall.boardSpacingTicks
-          : 0;
+    car.entity.vehicle!.boardSpacing = this.holding(car.entity.id) ? l9SetPieceTuning.hold.boardSpacingTicks : 0;
     s.repairActive = this.canRepair() && (w.inputFrame.interactHeld ?? w.inputFrame.interact);
     if (s.repairActive) {
       s.repairTicks++;
@@ -725,13 +701,6 @@ export class LevelNineDriving {
       intent.throttle = 0;
       intent.brake = true;
     }
-    // The road chase delivers its infected beside the authored rail crossing.
-    // Let them disembark there so the hatch defense does not depend on a ram or
-    // on the APC having stayed on the asphalt.
-    if (this.state.stallAt !== null && !this.state.restarted && bus.transform.x >= cfg.railX - 10) {
-      intent.throttle = 0;
-      intent.brake = true;
-    }
     // l9-evac-redesign: the guard line stops the chase at the evacuation gate; the bus never follows the APC into the bay.
     if (this.state.evacuationAt !== null && bus.transform.x >= cfg.gate.x - busGateStopM) {
       intent.throttle = 0;
@@ -763,10 +732,34 @@ export class LevelNineDriving {
     if (!s.evacuationDone) return;
     for (const id of s.trucks) {
       const truck = w.entities.get(id);
-      if (!truck || truck.transform.z < -70) continue;
+      if (!truck || truck.transform.z < -70 || !this.convoyClear(id, truck.transform)) continue;
       truck.transform.z -= 5 / 60;
       if (w.tick % 6 === 0) emitEngine(w, id, 5);
     }
+  }
+  /**
+   * PO 2026-12-16 ("One car is driving through the other"): the departing trucks are scripted poses, not physics bodies, so they drove
+   * straight through the APC, the bus or a parked wreck in the bay. A truck only rolls on while the strip just ahead of its nose is clear
+   * of every vehicle hull, the other trucks, the authored wrecks and static solids; otherwise it waits.
+   */
+  private convoyClear(id: number, t: { x: number; z: number }): boolean {
+    const w = this.w,
+      vehicles = w.systems.vehicles!,
+      nose = t.z - convoyTruck.halfZ;
+    for (const lateral of [-convoyTruck.halfX, 0, convoyTruck.halfX])
+      for (const ahead of [convoyTruck.gapM + 0.2, convoyTruck.lookM]) {
+        const x = t.x + lateral,
+          z = nose - ahead;
+        for (const car of vehicles.cars.values()) if (!car.entity.hidden && car.physics.hullDistance(x, z) < convoyTruck.gapM) return false;
+        for (const other of this.state.trucks) {
+          const o = other === id ? undefined : w.entities.get(other)?.transform;
+          if (o && Math.abs(o.x - x) < convoyTruck.halfX + convoyTruck.gapM && Math.abs(o.z - z) < convoyTruck.halfZ + convoyTruck.gapM) return false;
+        }
+        for (const boxes of vehicles.wrecks.values())
+          for (const b of boxes) if (Math.abs(b.x - x) < b.halfX + convoyTruck.gapM && Math.abs(b.z - z) < b.halfZ + convoyTruck.gapM) return false;
+        if (!w.solids.clear({ x, y: 0.9, z }, 0.3, id, false)) return false;
+      }
+    return true;
   }
   text(): string {
     const s = this.state,
@@ -779,11 +772,8 @@ export class LevelNineDriving {
         seconds = Math.ceil(remaining / 60);
       const filled = Math.ceil((remaining / cfg.evacuation.defendTicks) * 10),
         bar = `[${'■'.repeat(filled)}${'·'.repeat(10 - filled)}]`;
-      const head = `Hold the bridgehead · gate opens in 0:${String(seconds).padStart(2, '0')} ${bar} · ${s.evacuated.length}/${living} survivors at the trucks`;
-      const hint =
-        this.w.systems.vehicles!.active === this.car.entity.id
-          ? 'shoot from the hatch · E climb out'
-          : 'fight by the APC · E next to it to get back in';
+      const head = `Survivors out · gate opens in 0:${String(seconds).padStart(2, '0')} ${bar} · ${s.evacuated.length}/${living} survivors at the trucks`;
+      const hint = this.w.systems.vehicles!.active === this.car.entity.id ? 'gatling covers them (LMB)' : 'E next to the APC to get back in';
       // r42-l9pin (r41-vqa P2-4: survivors died with no word on the HUD): name the loss for 4 s.
       if (s.lost && tick - s.lost.at < 240)
         return `${s.lost.key === 'a survivor' ? 'A survivor' : s.lost.key[0].toUpperCase() + s.lost.key.slice(1)} was bitten · ${head}`;
@@ -798,19 +788,8 @@ export class LevelNineDriving {
       this.w.systems.vehicles!.active !== this.car.entity.id
     )
       return 'Gate open · get back in the APC (E next to it)';
-    if (s.stallAt !== null && !s.restarted) {
-      const remaining = Math.max(0, stallTicks - tick + s.stallAt),
-        seconds = Math.ceil(remaining / 60),
-        filled = Math.ceil((remaining / stallTicks) * 10);
-      const bar = `[${'■'.repeat(filled)}${'·'.repeat(10 - filled)}]`;
-      return `Engine stalled — hold out (0:${String(seconds).padStart(2, '0')}) ${bar} · ${stallHint(this)}`;
-    }
     if ((s.busRamAt ?? 0) > tick && !this.holding(this.car.entity.id))
       return `School bus lining up a ram · dodge now! ${Math.ceil(((s.busRamAt ?? tick) - tick) / 60)} s`;
-    if (s.stallAt !== null && s.restarted && tick - s.stallAt < stallTicks + 180)
-      return this.w.systems.vehicles!.active === this.car.entity.id
-        ? 'Engine restarted — drive! (W)'
-        : 'Engine restarted — back in the APC (E at the door)';
     const alphas = s.setPieces?.alphas ?? [];
     if (alphas.some(a => a.phase === 'hull') && !this.holding(this.car.entity.id))
       return 'Leaper on the hull · swerve hard or handbrake (Space) to throw it off';

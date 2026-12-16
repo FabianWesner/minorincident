@@ -12,8 +12,7 @@ export const create: VehicleCaptureFactory = ordinary => {
     progress(w) {
       return {
         l9Phase: l9Of(w.systems.missions)?.state.phase,
-        stallAt: l9Of(w.systems.missions)?.driving.state.stallAt,
-        restarted: l9Of(w.systems.missions)?.driving.state.restarted,
+        railCrossed: l9Of(w.systems.missions)?.driving.state.railCrossed,
         hatch: l9Of(w.systems.missions)?.driving.hatch,
       };
     },
@@ -22,9 +21,7 @@ export const create: VehicleCaptureFactory = ordinary => {
       const context = driving
         ? driving.hatch
           ? 'hatch'
-          : driving.state.stallAt !== null && !driving.state.restarted
-            ? 'rail-stall'
-            : driving.state.repairActive
+          : driving.state.repairActive
               ? 'repair'
               : 'driving'
         : level;
@@ -33,7 +30,6 @@ export const create: VehicleCaptureFactory = ordinary => {
             'driving',
             'detour',
             ...(driving.hatch ? ['hatch'] : []),
-            ...(driving.state.stallAt !== null && !driving.state.restarted ? ['rail-stall'] : []),
             ...(driving.state.repairActive ? ['repair'] : []),
           ]
         : [level];
@@ -79,6 +75,6 @@ export const create: VehicleCaptureFactory = ordinary => {
 };
 export const vehicleCapture = {
   create,
-  requiredContexts: ['driving', 'detour', 'rail-stall', 'hatch'],
+  requiredContexts: ['driving', 'detour'],
   requiredCorrections: ['separationM/', 'collisionM/'],
 };

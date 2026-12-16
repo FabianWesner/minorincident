@@ -111,7 +111,8 @@ export const l9Course = {
     x: 457,
     z: 0,
     radius: 11,
-    defendTicks: 1500,
+    /** l9-fun-drive (PO 2026-12-16 "no forced stop"): a 3 s drop-off, was a 25 s hold under the hatch. */
+    defendTicks: 180,
     doorWaitTicks: 480,
     fallbackTicks: 900,
     runMs: 6,
@@ -167,7 +168,7 @@ export const l9Course = {
  * point is roughly `atX + 100`; the Mega sightings (-260, -90, 100) stay quiet beats between them.
  * Kinds use the L9 Alpha types (leaper, thrower) and existing archetypes only; no infected stat changes.
  */
-export type L9SetPieceKind = 'chase-pack' | 'leapers' | 'thrower' | 'roadblock' | 'smash' | 'stall-ambush';
+export type L9SetPieceKind = 'chase-pack' | 'leapers' | 'thrower' | 'roadblock' | 'smash' | 'roadside';
 export interface L9SetPiece {
   id: string;
   kind: L9SetPieceKind;
@@ -186,8 +187,8 @@ export const l9SetPieces: readonly L9SetPiece[] = [
   // Stage before the countryside bend: at x=200 the curved 112 m lane
   // puts this post only 97 m from the APC, inside the 105 m admission limit.
   { id: 'thrower-2', kind: 'thrower', atX: 200, atXByRoute: { countryside: 180 } },
-  /** Waits at the rail crossing for the stall: a leaper beside the track and a thrower further out (they also hit an APC that drives on). */
-  { id: 'stall-ambush', kind: 'stall-ambush', atX: 265 },
+  /** l9-fun-drive (PO 2026-12-16 "no forced stop"): the rail crossing is a drive-through; a horde waits on the tracks to plough through. */
+  { id: 'roadblock-2', kind: 'roadblock', atX: 265 },
 ];
 export const l9SetPieceTuning = {
   /** Staging distance ahead of the APC along its lane (spawn admission keeps >= 105 m, outside the zoomed-out frame). */
@@ -249,28 +250,6 @@ export const l9SetPieceTuning = {
       'infected.runner',
     ],
   },
-  /**
-   * Rail stall: the hatch defence gets the waiting ambush (leaper + thrower, see stall-ambush), the bus's spill and one far pack that
-   * reaches the rails as the engine restarts. g-l9-rails (PO 2026-12-14: "This stop at the railway situaiton in L9 is not fun. Far too
-   * hard"): 15 s instead of 20, nothing boards in the first 3 s, one wave instead of one every 6 s, and no late brute/armored rush.
-   */
-  stall: {
-    /** Length of the hold (the HUD countdown and Sam's line say the same). */ seconds: 15,
-    /** r33-l9polish: a hatch fight must be winnable: the next infected may only climb aboard this many ticks after the previous boarder (passive courier: >= 8 s from first bite to death). */ boardSpacingTicks: 300,
-    /** The short stall spaces its boarders tighter than the bridgehead hold: one every 3.5 s, each climbing 3 s (L9-11). */ stallBoardSpacingTicks: 210,
-    /** Nobody climbs aboard in the first ticks of the stall: time to read the HUD and turn to the bus. */ firstBoardTicks: 180,
-    /** Reinforcement waves while stalled (the first at the stall start; they arrive about when the engine restarts). */ waves: 1,
-    ambushLeaperSideM: 9,
-    ambushThrowerSideM: 26,
-    /**
-     * The rail crew: runners waiting along the tracks (metres from the road axis, +-: the two sides) that walk in during the stall,
-     * one pair per side, 5 s apart. At 4.2 m/s they are on screen for a few seconds before they reach the hull: the readable warning.
-     */
-    crew: [
-      { type: 'infected.runner', alongM: 22, releaseTicks: 30 },
-      { type: 'infected.runner', alongM: 26, releaseTicks: 60 },
-      { type: 'infected.runner', alongM: -22, releaseTicks: 330 },
-      { type: 'infected.runner', alongM: -26, releaseTicks: 360 },
-    ],
-  },
+  /** A stopped hull (repair bay, bridgehead drop-off) takes one boarder at a time: the next may only climb aboard this many ticks after the previous one. */
+  hold: { boardSpacingTicks: 300 },
 } as const;

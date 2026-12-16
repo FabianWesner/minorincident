@@ -1,0 +1,82 @@
+/** l9-fun-drive (PO 2026-12-16: "no forced stop which makes everything super weird. Just let me drive nicely ... make it a fun level"). */
+import { expect, test } from 'vitest';
+import { loadLevel } from '../../../tools/sim-runner/load';
+import { preset } from '../../../src/sim/progression/Campaign';
+import { l9Of } from '../../../src/levels/L9/access';
+import { l9Course } from '../../../src/levels/L9/data';
+import { placeCar } from '../../../src/levels/L9/driving/course';
+import { busRoadTarget } from '../../../src/levels/L9/driving/bus';
+import { emptyInput } from '../../../src/core/InputFrame';
+import { dHypot } from '../../../src/core/deterministicMath';
+
+const load = () => loadLevel('L9', 1, preset('L9-default'), 0, { quality: 'low' });
+
+test('L9 rail crossing is a drive-through: no hold, mid-crossing checkpoint, the APC keeps its speed', async () => {
+  const world = await load();
+  try {
+    const l9 = l9Of(world.systems.missions!)!,
+      d = l9.driving;
+    world.systems.missions!.begin();
+    for (let i = 0; i < 5; i++) world.update();
+    world.systems.combat!.damage.god = true;
+    const car = world.systems.vehicles!.cars.get(l9.state.carId)!,
+      at = busRoadTarget(d, l9Course.railX - 15),
+      next = busRoadTarget(d, l9Course.railX - 10);
+    placeCar(d, car, at.x, at.z, -Math.atan2(next.z - at.z, next.x - at.x));
+    const gas = emptyInput();
+    let slowest = Infinity;
+    for (let i = 0; i < 900 && car.entity.transform.x < l9Course.railX + 25; i++) {
+      // Follow the road: steer toward the road point 12 m ahead (steer > 0 is the vehicle's own left).
+      const p = car.entity.transform,
+        aim = busRoadTarget(d, p.x + 8),
+        want = -Math.atan2(aim.z - p.z, aim.x - p.x),
+        delta = Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw));
+      gas.drive = { throttle: 1, steer: Math.max(-1, Math.min(1, delta * 2)) };
+      world.applyInput(gas, 'keyboard');
+      world.update();
+      expect(d.holding(car.entity.id), `no hold at x ${car.entity.transform.x.toFixed(1)}`).toBe(false);
+      if (i > 120) slowest = Math.min(slowest, car.physics.speed);
+    }
+    expect(car.entity.transform.x, 'the APC drove over the rails').toBeGreaterThan(l9Course.railX + 20);
+    expect(d.state.railCrossed).toBe(true);
+    expect(world.systems.missions!.state.checkpoint).toBe('mid-crossing');
+    expect(slowest, 'no stop at the crossing').toBeGreaterThan(3);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);
+
+test('L9 bridgehead: a short drop-off, and the departing trucks never drive through a vehicle', async () => {
+  const world = await load();
+  try {
+    const l9 = l9Of(world.systems.missions!)!,
+      d = l9.driving,
+      s = d.state;
+    world.systems.missions!.begin();
+    for (let i = 0; i < 5; i++) world.update();
+    world.systems.combat!.damage.god = true;
+    expect(l9Course.evacuation.defendTicks, 'the hand-off is at most 3 s').toBeLessThanOrEqual(180);
+    const car = world.systems.vehicles!.cars.get(l9.state.carId)!;
+    // The APC parks right in the first truck's departure lane (PO 2026-12-16: "One car is driving through the other").
+    const truck = world.entities.get(s.trucks[0])!;
+    placeCar(d, car, truck.transform.x, truck.transform.z - 9, Math.PI / 2);
+    world.update();
+    s.evacuationAt = world.tick - l9Course.evacuation.defendTicks;
+    for (let i = 0; i < 30 && !s.evacuationDone; i++) world.update();
+    expect(s.evacuationDone).toBe(true);
+    const start = truck.transform.z;
+    for (let i = 0; i < 600; i++) {
+      world.applyInput(emptyInput(), 'keyboard');
+      world.update();
+      // The truck's nose never enters the parked hull.
+      for (const lateral of [-1.43, 0, 1.43])
+        expect(car.physics.hullDistance(truck.transform.x + lateral, truck.transform.z - 3.46), `tick ${i}`).toBeGreaterThan(0);
+    }
+    expect(start - truck.transform.z, 'the blocked truck waits').toBeLessThan(9);
+    // The other trucks with a clear lane still leave.
+    const moved = s.trucks.slice(1).map(id => dHypot(0, world.entities.get(id)!.transform.z - l9Course.evacuation.truckZ));
+    expect(Math.max(...moved), 'a truck with a clear lane departs').toBeGreaterThan(5);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);

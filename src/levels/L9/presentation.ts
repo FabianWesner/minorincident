@@ -57,7 +57,7 @@ export const levelNinePresentation: LevelPresentation = {
       const sam = world.entities.get(driving?.samId ?? 0);
       const samName = sam ? survivorName(sam) : 'Sam';
       if (id === 'L9.mega-drive') return text.replace(/^Sam:/, `${samName}:`);
-      const name = ['L9.briefing', 'L9.stall.sam', 'L9.sam-stays'].includes(id)
+      const name = ['L9.briefing', 'L9.sam-stays'].includes(id)
         ? samName
         : id === 'L9.clingers'
           ? 'Mia'
@@ -72,7 +72,7 @@ export const levelNinePresentation: LevelPresentation = {
       const subtitle = world.systems.missions?.state.subtitle;
       if (world.scenario !== 'L9' || !subtitle) return false;
       const driving = l9Of(world.systems.missions)?.driving.state;
-      if (['L9.briefing', 'L9.mega-drive', 'L9.stall.sam', 'L9.sam-stays'].includes(subtitle.id)) return driving?.samId === id;
+      if (['L9.briefing', 'L9.mega-drive', 'L9.sam-stays'].includes(subtitle.id)) return driving?.samId === id;
       const key = ['L9.mega-what', 'L9.clingers'].includes(subtitle.id)
         ? 'mia'
         : ['L9.bus.dale', 'L9.bus.dale-beat'].includes(subtitle.id)

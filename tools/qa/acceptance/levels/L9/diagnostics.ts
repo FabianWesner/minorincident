@@ -8,7 +8,7 @@ export const diagnostics: typeof ordinaryDiagnostics = {
     const level = l9Of(world.systems.missions);
     return {
       l9: level
-        ? { phase: level.state.phase, checkpoints: level.state.driving?.checkpoints, stallAt: level.state.driving?.stallAt }
+        ? { phase: level.state.phase, checkpoints: level.state.driving?.checkpoints, railCrossed: level.state.driving?.railCrossed }
         : undefined,
     };
   },

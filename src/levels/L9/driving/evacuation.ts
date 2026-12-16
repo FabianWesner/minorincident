@@ -24,7 +24,7 @@ export function evacuate(controller: LevelNineDriving): void {
     w.systems.vehicles!.active === controller.car.entity.id
   ) {
     s.evacuationAt = w.tick;
-    s.hatchOpen = true;
+    s.hatchOpen = false;
     controller.checkpoint('evac-point');
     controller.signal('evacuation-started');
   }
