@@ -98,7 +98,7 @@ export const levelSixPresentation: LevelPresentation = {
     // The group is who the player can lose underground (dead or turned), not the street crowd.
     resultStats: mission => {
       const rows = mission.state.l6?.survivors;
-      return rows ? { lost: rows.filter(row => row.status === 'dead' || row.status === 'turned').length } : undefined;
+      return rows ? { savedOf: rows.length, lost: rows.filter(row => row.status === 'dead' || row.status === 'turned').length } : undefined;
     },
   },
   hud: {

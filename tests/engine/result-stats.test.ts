@@ -24,7 +24,7 @@ describe('end-of-level stats', () => {
       expect(rows.length, level.id).toBeLessThanOrEqual(5);
       expect(Object.fromEntries(rows.map(row => [row.key, row.value])), level.id).toEqual({
         infected: '12',
-        saved: '4',
+        saved: level.id === 'L6' ? '4 of 4' : '4',
         // L6 counts its own group (dead or turned); every other level the pedestrians who turned.
         lost: level.id === 'L6' ? '2' : '5',
         deaths: '2',

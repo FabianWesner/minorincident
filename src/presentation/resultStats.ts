@@ -17,6 +17,8 @@ export interface ResultStatRow {
 /** Level overrides: a number replaces the shared value, null hides the row (it does not apply to the level). */
 export interface LevelResultStats {
   readonly saved?: number | null;
+  /** Shown as 'saved of total' (a level's own group, e.g. L6's 29 at the start). */
+  readonly savedOf?: number;
   readonly lost?: number | null;
 }
 
@@ -50,7 +52,7 @@ export function resultStatRows(result: MissionResult, shared: { lost: number }, 
   const rows: [ResultStatKey, string | null][] = [
     // A knockdown counts: most fights end in one (only fire and explosives kill for good).
     ['infected', String(result.kills + result.knockdowns)],
-    ['saved', saved === null ? null : String(saved)],
+    ['saved', saved === null ? null : level.savedOf === undefined ? String(saved) : `${saved} of ${level.savedOf}`],
     ['lost', lost === null ? null : String(lost)],
     ['deaths', String(result.deaths)],
     ['time', formatResultTime(result.time)],
