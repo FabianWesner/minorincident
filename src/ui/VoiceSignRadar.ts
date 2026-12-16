@@ -1,19 +1,17 @@
 import type { RadarVoiceSign } from '../presentation/levelPresentation';
 import { attribute, node, setHidden, style } from './dom';
 import { viewProbes } from '../presentation/ViewQa';
+import { radarEdgePct, radarPlacement } from './radarScale';
 
-/** Radar range in metres and the edge radius in percent of the map (same scale as Hud.place and SurvivorRadar). */
-const RANGE_M = 30,
-  EDGE = 44;
 
 /** Where a radar mark sits: inside range at its position, beyond range (or as a hint) clamped to the edge in its direction. */
 export function voiceSignPlacement(sign: Pick<RadarVoiceSign, 'x' | 'z' | 'kind'>, px: number, pz: number): { left: number; top: number; clamped: boolean } {
   const dx = sign.x - px,
     dz = sign.z - pz,
     d = Math.hypot(dx, dz);
-  const clamped = sign.kind === 'hint' || d > RANGE_M;
-  const scale = clamped ? EDGE / (d || 1) : EDGE / RANGE_M;
-  return { left: 50 + dx * scale, top: 50 + dz * scale, clamped };
+  // A hint shows only a direction: always on the edge ring.
+  if (sign.kind === 'hint') return { left: 50 + (dx * radarEdgePct) / (d || 1), top: 50 + (dz * radarEdgePct) / (d || 1), clamped: true };
+  return radarPlacement(dx, dz, true);
 }
 
 const COMPASS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'] as const;

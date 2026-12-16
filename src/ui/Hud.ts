@@ -1,4 +1,5 @@
 import { streetMap } from './minimapSurface';
+import { radarPctPerM, radarPlacement, radarRangeM } from './radarScale';
 import type { LevelHudWidget, LevelViewRegistry, LevelWorldCue, LevelMapRegion } from '../render/levelView';
 import { survivorCuePosition } from './hud/survivorCuePosition';
 import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
@@ -235,7 +236,7 @@ export class Hud {
   }
   private buildMap(): void {
     this.map.className = 'hud-map';
-    this.map.setAttribute('aria-label', 'North-up minimap, range 30 meters');
+    this.map.setAttribute('aria-label', `North-up minimap, range ${radarRangeM} meters`);
     const north = node('span', 'minimap-north', 'N');
     north.className = 'hud-map-n';
     this.cuePin.hidden = true;
@@ -450,15 +451,11 @@ export class Hud {
     bark.hidden = wasHidden;
   }
   private place(pin: HTMLElement, x: number, z: number, px: number, pz: number, clampEdge = false): void {
-    let dx = ((x - px) / 30) * 44,
-      dz = ((z - pz) / 30) * 44;
-    const scale = clampEdge ? Math.min(1, 44 / (Math.hypot(dx, dz) || 1)) : 1;
-    dx *= scale;
-    dz *= scale;
-    style(pin, 'left', `${50 + dx}%`);
-    style(pin, 'top', `${50 + dz}%`);
+    const { left, top, clamped } = radarPlacement(x - px, z - pz, clampEdge);
+    style(pin, 'left', `${left}%`);
+    style(pin, 'top', `${top}%`);
     viewProbes.mapPin?.(pin, x, z);
-    attribute(pin, 'data-clamped', String(scale < 1));
+    attribute(pin, 'data-clamped', String(clamped));
   }
   private readonly weatherIcon = node('output', 'weather-icon');
   update(preparing = false): void {
@@ -529,12 +526,11 @@ export class Hud {
     const arenaZone = this.mapRegion?.bounds;
     setHidden(this.arenaBoundary, !arenaZone);
     if (arenaZone) {
-      const dx = (((arenaZone.x0 + arenaZone.x1) / 2 - px) / 30) * 44,
-        dz = (((arenaZone.z0 + arenaZone.z1) / 2 - pz) / 30) * 44;
-      style(this.arenaBoundary, 'width', `${((arenaZone!.x1 - arenaZone!.x0) / 30) * 44}%`);
-      style(this.arenaBoundary, 'height', `${((arenaZone!.z1 - arenaZone!.z0) / 30) * 44}%`);
-      style(this.arenaBoundary, 'left', `${50 + dx}%`);
-      style(this.arenaBoundary, 'top', `${50 + dz}%`);
+      const centre = radarPlacement((arenaZone.x0 + arenaZone.x1) / 2 - px, (arenaZone.z0 + arenaZone.z1) / 2 - pz);
+      style(this.arenaBoundary, 'width', `${(arenaZone.x1 - arenaZone.x0) * radarPctPerM}%`);
+      style(this.arenaBoundary, 'height', `${(arenaZone.z1 - arenaZone.z0) * radarPctPerM}%`);
+      style(this.arenaBoundary, 'left', `${centre.left}%`);
+      style(this.arenaBoundary, 'top', `${centre.top}%`);
     }
     for (const entity of world.entities.iterate()) {
       if (entity.archetype.includes('corgi')) corgi = entity;
@@ -549,7 +545,7 @@ export class Hud {
         entity.faction !== 'infected' ||
         entity.health.current <= 0 ||
         ((entity.hidden || entity.infected?.hidden) && !world.systems.weather?.reveals.has(entity.id)) ||
-        Math.hypot(entity.transform.x - px, entity.transform.z - pz) > (world.systems.weather?.reveals.has(entity.id) ? 40 : 30)
+        Math.hypot(entity.transform.x - px, entity.transform.z - pz) > (world.systems.weather?.reveals.has(entity.id) ? 40 : radarRangeM)
       )
         continue;
       if (this.mapRegion && !this.mapRegion.threatIds.has(entity.id)) continue;
