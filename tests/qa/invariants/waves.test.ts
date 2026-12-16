@@ -561,7 +561,11 @@ for (const tier of ['high', 'low'] as const)
           w.physics.playerBody!.setNextKinematicTranslation(p.transform);
         };
         stand();
-        c.state.legWaves = 0;
+        // Each region/leg cohort releases once per mission. Measuring this region means its own bit is clear; the route legs
+        // are already spent, as they are on the way here. Clearing every bit (as before) re-armed the pond-to-lion leg's
+        // ambush (its flamingo arena is cleared by now) inside every region, and its six runners share gate 2 with leg 32.
+        const regionBit = region.name.startsWith('leg-') ? Number(region.name.slice(4)) : 0;
+        c.state.legWaves = l8LegWaves.reduce((bits, leg) => bits | leg.bit, 0) & ~regionBit;
         c.state.legRetryAt = 0;
         const before = c.state.arrivals.length;
         c.update();
