@@ -17,6 +17,8 @@ import { assetView } from '../../assets/viewTraits';
 export interface CrowdLayers {
   /** Small local head turn used to keep an in-person speaker's gaze on the courier while the body turns. */
   headYaw?: number;
+  /** Elevation of the painted eyes relative to the head joint, in radians. */
+  faceElevation?: number;
   /** Forward hunch about the hips (rad) and side roll (rad). */
   lean?: number;
   roll?: number;
@@ -357,6 +359,18 @@ export class CrowdLocomotion {
         target.transformDirection(this.inverse);
         hip.quaternion.premultiply(this.rotation.setFromUnitVectors(head, target));
         hip.updateWorldMatrix(false, true);
+      }
+    }
+    const skull = this.rig.head;
+    if (layers?.faceElevation !== undefined && skull) {
+      const m = skull.matrixWorld.elements;
+      // Project world up into the skull's local XY plane. This measures
+      // pitch around the same local Z axis we correct, even during a roll.
+      const elevation = Math.atan2(m[1], m[5]) + layers.faceElevation;
+      const correction = Math.max(-0.2, Math.min(0, elevation)) - elevation;
+      if (correction) {
+        skull.rotateZ(correction);
+        skull.updateWorldMatrix(false, true);
       }
     }
     if (style?.pelvisHeight !== undefined && this.rig.hip) {

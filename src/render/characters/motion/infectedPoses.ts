@@ -136,7 +136,9 @@ function levelHead(matrices: Float32Array, base: number, head: number, elevation
   const index = base + head * 16;
   joint.fromArray(matrices, index);
   const m = joint.elements;
-  const pitch = Math.atan2(m[1], Math.hypot(m[0], m[2]));
+  // The face rotates about local Z. Project world up into that plane so
+  // a sideways cant does not turn a level nod into an upward glance.
+  const pitch = Math.atan2(m[1], m[5]);
   const nod = Math.min(0, Math.max(-0.2, pitch * 0.22 - 0.065));
   joint.multiply(delta.makeRotationZ((nod - elevation - pitch) * weight)).toArray(matrices, index);
 }

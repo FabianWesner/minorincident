@@ -1,3 +1,4 @@
+import { faceElevation } from '../characters/facialMotion';
 import { portraitCode } from '../characters/portrait';
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
 import { crowdBakeId } from '../crowdModels';
@@ -519,7 +520,7 @@ export class CrowdFigures {
   /** The move-set layers and foot style: animal and Alpha clips own the body, the Mega's heavy gait, lean limits and contact space. */
   figureLayers(
     e: CrowdFigure,
-    { batch, dimensions }: FigurePick,
+    { batch, dimensions, def }: FigurePick,
     { b, specialAttack, feedback, renderTick, motion, mega }: FigureState,
     { heavy }: FigureClip,
     { clip, species, animalPose, alphaMove, heavyGait, megaRun, megaRate }: AnimalClip,
@@ -600,6 +601,7 @@ export class CrowdFigures {
     if (!heavy && !crawling && b.state !== 'dead' && (mega || e.infected?.alphaType === 'leaper')) {
       layers.maxBodyLean = bossLean(mega, megaRun, !!specialAttack || b.state === 'attack');
     }
+    layers.faceElevation = !species && !heavy && !crawling && !e.infectionRise && b.state !== 'dead' ? faceElevation(def.asset) : undefined;
     layers.animal = animalPose;
     if (species && presentationOf(this.state.world).actor?.traits?.(e)?.boss && feedback && feedback.strength > 1) {
       // Boss hit: a short recoil away from the courier on every hit (the matrix squash above stays).
