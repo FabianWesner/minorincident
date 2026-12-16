@@ -5,6 +5,7 @@ import { silentHitSources } from '../../data/actions/catalog';
 import type { EffectKind, GameEvent } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { groundShape, particleShape } from './FxPool';
+import { dudPuff } from './effects/dudPuff';
 import { GibPool } from './GibPool';
 import { Blasts } from './Blasts';
 import { actions, VfxSettings, VfxTargets, eventTypes, limbs, effectColors } from './effects/shared';
@@ -541,6 +542,7 @@ export class Vfx extends VfxState {
     'combat.attack': this.onCombatAttack,
     'ally.attack': this.onAllyAttack,
     'combat.exploded': this.onCombatExploded,
+    'combat.dud': (e: GameEvent) => void (e.type === 'combat.dud' && this.enabled && dudPuff(this.particles, this.rng, this.time, e.position)),
     explosion: this.onExplosion,
     'combat.effect': this.onCombatEffect,
     'infected.special': this.onInfectedSpecial,

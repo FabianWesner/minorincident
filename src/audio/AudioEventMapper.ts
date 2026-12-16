@@ -1,4 +1,4 @@
-import { engineOutOfRange, playEngineLayers } from './vehicleEngine';
+import { DrivenEngine, engineOutOfRange, engineStopped, playEngineLayers } from './vehicleEngine';
 import { VehicleHitPacer } from './vehicleHitPacing';
 import { megaBands, isMega } from '../data/megaPresentation';
 import { apcEngineStages, apcDamageCaptions } from './apcEngine';
@@ -67,6 +67,9 @@ export const animalVoice = (archetype?: string): string | undefined => {
 };
 /** Maps the real producer events and lab events through the same ordered cue path. */
 export class AudioEventMapper {
+  /** Last tick each vehicle reported its engine (driven cars without an authored engine cadence get one from AudioService). */
+  readonly engineHeard = new Map<number, number>();
+  private readonly drivenEngine = new DrivenEngine();
   private rescueAt = -Infinity;
   private static readonly rescueGapS = 2;
   // combat.hit arrives before the simulation assigns its flinch or fall.
@@ -120,6 +123,7 @@ export class AudioEventMapper {
   }
   /** Per service update: the combat duck of the ambience bus lasts 0.5 s, then it recovers. */
   advance(): void {
+    if (this.host.world.tick % 6 === 0) this.drivenEngine.update(this.host.world, this);
     for (const [id, tick] of this.reactions) {
       const body = this.host.world.entities.get(id);
       if (!body?.infected || body.health.current <= 0) continue;
@@ -427,9 +431,14 @@ export class AudioEventMapper {
       if (event.phase === 'stop' || engineOutOfRange(event, this.host)) {
         for (const suffix of ['low', 'high', 'sputter', 'fire', 'tires']) this.host.stopLoop(`vehicle:${source}:${suffix}`);
         if (event.phase === 'stop') this.host.stopLoop(`siren:${source}`);
+        // The vehicle the courier rides runs down audibly; distant traffic just fades.
+        const { x, z } = this.host.graph.listener;
+        if (engineStopped(source) && event.phase === 'stop' && Math.hypot(event.position.x - x, event.position.z - z) < 8)
+          this.host.play('vehicle.diesel-stop', { position, lowpass: 1500, gain: 0.55 }, source);
         return true;
       }
       if (event.phase === 'engine') {
+        if (source !== undefined) this.engineHeard.set(source, event.tick);
         const context = { source, entity, position };
         if (!levelAudios().some(audio => audio.vehicleEngine?.(event, this.host, context))) {
           playEngineLayers(event, this.host, context, apcEngineStages[0]);

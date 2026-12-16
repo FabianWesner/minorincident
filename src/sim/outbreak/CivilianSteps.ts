@@ -1,5 +1,6 @@
 /** Commands for level-owned work at fixed points of the civilian tick. Each observation consumes only work performed
  * during that observation; ordinary outbreak routines and struggle resolution remain in Outbreak. */
+import { reactHeld } from '../npc/threatReaction';
 import { ClaimPoint } from '../core/ClaimPoint';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
@@ -18,7 +19,8 @@ export class CivilianSteps {
   followRoutine(actorId: number): void {
     const actor = this.world.entities.get(actorId);
     if (!actor?.civilian) return;
-    this.routine(actor);
+    // A level-held routine still reacts to infected (shared rule): the reaction owns the tick until calm.
+    if (!reactHeld(this.world, actor)) this.routine(actor);
     this.stepped.claim(actorId);
   }
   stepHeld(actorId: number): void {

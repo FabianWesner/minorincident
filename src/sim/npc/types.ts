@@ -91,6 +91,16 @@ export interface Civilian extends RouteState {
   vehicleYield?: { target: Point; until: number };
   /** Direct attack/release reaction; persisted through checkpoints. */
   dangerUntil?: number;
+  /** Shared threat reaction of a held person (threatReaction.ts): the spot, pose and activity it resumes once calm. */
+  startled?: {
+    home: Point;
+    yaw: number;
+    story: { clip: string; start: number; prop?: CivilianProp } | null;
+    activity?: CivilianActivity;
+    step: number;
+    calmAt: number;
+    threat: Point;
+  };
   panicReaction?: 'flee' | 'freeze';
   schedule?: CivilianActivity[];
   scheduleStep?: number;

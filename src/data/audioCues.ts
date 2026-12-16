@@ -22,7 +22,7 @@ export const audioBuses = [
   'ui',
 ] as const;
 export type AudioBus = (typeof audioBuses)[number];
-export type SoundShape = 'shot' | 'noise' | 'tone' | 'vocal' | 'music' | 'step' | 'bed' | 'buzz' | 'chatter' | 'fanfare';
+export type SoundShape = 'shot' | 'noise' | 'tone' | 'vocal' | 'music' | 'step' | 'bed' | 'buzz' | 'chatter' | 'fanfare' | 'engine';
 /** Sprite offsets are seconds; recorded and original cues share identical Opus/AAC grids. */
 export interface AudioCue {
   id: string;
@@ -49,10 +49,10 @@ export interface AudioCue {
 }
 export const audioCues: Record<string, AudioCue> = {};
 /** Banks nothing needs at the first frame: loaded in the background shortly after the level starts (AudioService.load). */
-export const proceduralBanks = new Set(['weapons', 'infected', 'animal-voices', 'telegraph', 'gore', 'vehicle-squash']);
+export const proceduralBanks = new Set(['weapons', 'infected', 'animal-voices', 'telegraph', 'gore', 'vehicle-squash', 'vehicle-engine']);
 /** Shared recorded banks keep the original slice boundaries of unrelated human and scenery cues. */
 export function infectedSound(c: AudioCue): boolean {
-  return (proceduralBanks.has(c.category) && c.category !== 'weapons') ||
+  return (proceduralBanks.has(c.category) && c.category !== 'weapons' && c.category !== 'vehicle-engine') ||
     /^(infected\.vocal|footstep\.infected\.|street\.panic\.infected|civilian\.transform)/.test(c.id);
 }
 /** Infected sounds a closed cab muffles; the hull's own hits and run-overs carry through the chassis at full band. */
@@ -544,6 +544,16 @@ for (const original of Object.values(audioCues)) {
 // Prepare the small dedicated bank up front so the first vehicle contact is audible.
 cue('vehicle.zombie-hit', 'impacts', 'noise', 0.5, 110, { category: 'vehicle-squash', initial: true, gain: 0.9, antiSpam: 0.09, chassisThumps: 1 });
 cue('vehicle.zombie-runover', 'impacts', 'noise', 0.65, 75, { category: 'vehicle-squash', initial: true, gain: 1, antiSpam: 0.09, chassisThumps: 2 });
+// Procedural diesel (src/audio/engineSynthesis.ts): two one-second loops whose playback rate is the RPM, plus start and stop.
+for (const [id, duration] of [['diesel-idle', 1], ['diesel-load', 1], ['diesel-start', 1.3], ['diesel-stop', 0.9]] as const)
+  cue(`vehicle.${id}`, 'vehicles', 'engine', duration, 32, {
+    category: 'vehicle-engine',
+    initial: true,
+    loop: id === 'diesel-idle' || id === 'diesel-load',
+    gain: id === 'diesel-start' || id === 'diesel-stop' ? 0.55 : 0.5,
+    rateSpread: 0,
+    antiSpam: 0.2,
+  });
 /** Explicit coverage includes silent control events; these still resolve to a decodable cue. */
 const sharedEventCues = {
   'mega.cue': 'telegraph.brute',
@@ -594,6 +604,7 @@ const sharedEventCues = {
   'loadout.switched': 'ui.switch',
   'combat.empty': 'weapon.dry',
   'combat.landed': 'gore.splat',
+  'combat.dud': 'impact.body.metal',
   'combat.exploded': 'explosion.boom',
   'player.died': 'ui.death',
   'player.respawned': 'ui.respawn',

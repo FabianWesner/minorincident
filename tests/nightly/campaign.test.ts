@@ -6,6 +6,7 @@ import { arrivingSurvivors, newCampaign } from '../../src/sim/progression/Campai
 import { levelIds, nextLevel } from '../../src/sim/level/level';
 import { completeCampaignLevel } from '../../src/sim/progression/carryover';
 import { validateSave } from '../../src/sim/progression/Save';
+import { CivilianReactionObserver, type IdleOffender } from '../../tools/qa/civilianReaction';
 import { runLevel, type LevelReport } from '../../tools/sim-runner/levels';
 import { l7EncountersOf } from '../../src/levels/L7/services';
 import { l8Of } from '../../src/levels/L8/access';
@@ -16,6 +17,8 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
   const save = newCampaign('female', 1);
   const reports: (LevelReport & { racks: typeof save.racks; survivors: string[] })[] = [];
   const out = 'test-results/nightly/campaign-seed-1.json';
+  /** Shared threat reaction invariant (PO 12-16): nobody stays idle beside an infected (tools/qa/civilianReaction.ts). */
+  const idlePeople: Record<string, IdleOffender[]> = {};
   try {
     for (const level of levelIds) {
       const n = level;
@@ -25,6 +28,7 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
       const survivors = [...(save.survivors ?? [])];
       let shelteredPassengers: number[] = [],
         researchCompanion: number | undefined;
+      const reaction = new CivilianReactionObserver();
       const report = await runLevel(level, 'complete', save.seed, level === 'L10' ? 3600 : 1200, 'auto', save, (world, result) => {
         // Match Game's completion callback, including the exact zoo APC payload.
         if (level === 'L6') {
@@ -86,7 +90,8 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
           save.world = structuredClone(live.world);
           save.levelResume = world.systems.missions!.saveResume();
         }
-      });
+      }, 0, { onTick: w => reaction.onTick(w) });
+      idlePeople[level] = [...reaction.offenders.values()];
       reports.push({ ...report, racks: structuredClone(save.racks), survivors: [...(save.survivors ?? [])] });
       console.log(
         JSON.stringify({ level, completed: report.completed, time: report.time, deaths: report.deaths, blocker: report.blocker }),
@@ -142,9 +147,10 @@ test('nightly campaign: one continuous seed-1 bot run L1 → credits with the re
       'epilogue',
       'credits',
     ]);
+    expect(Object.entries(idlePeople).filter(([, rows]) => rows.length), 'idle people beside infected').toEqual([]);
   } finally {
     mkdirSync('test-results/nightly', { recursive: true });
-    writeFileSync(out, JSON.stringify({ seed: 1, reports, save }, null, 2) + '\n');
+    writeFileSync(out, JSON.stringify({ seed: 1, reports, idlePeople, save }, null, 2) + '\n');
   }
   // About 25 minutes on the Mac, up to 50 on a runner whose second slot is busy.
 }, 4_500_000);

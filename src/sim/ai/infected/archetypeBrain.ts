@@ -35,6 +35,7 @@ import {
   nativeCivilianContact,
   type MeleeContext,
 } from './melee';
+import { archetypeRetarget } from './targetChoice';
 import { place, type BodiesContext } from './bodies';
 import { startSpecial, tryAnimalSpecial, type SpecialsContext } from './specials';
 import { seek, type RoutingContext } from './routing';
@@ -68,6 +69,7 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
     b.state = 'idle';
     e.combat!.attacking = false;
   }
+  archetypeRetarget(sys, e, b);
   const player = victimOf(sys, e);
   releaseOutrunChaser(sys, e, b, player);
   senseSmokeAndHearing(sys, e, b, player);

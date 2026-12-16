@@ -2,7 +2,7 @@
 stay at the measured locations on the source rig, even on a rollover."""
 import math
 from . import palette, sockets
-from .motor_pool import coachwork, tyre, GLASS, RED
+from .motor_pool import coachwork, tyre, wheel_name, GLASS, RED
 from .street_furniture import BLACK, WHITE, STEEL, HONEY, turned
 from .street_frontages import lettering
 
@@ -56,12 +56,15 @@ def rolling_stock(s, back, front, axles, radius, track, width=.372, hinged=False
     """Underside is visible in the rollover placements."""
     z = radius * 1.24
     s.box('frame', ((front + back)/2, 0, z), (front-back-.22, track*1.23, .334), BLACK)
-    for x in axles:
+    # Outer axles are F/R, the inner pair of an eight-wheeler F2/M (VehicleChassis maps them onto the physics wheels).
+    names = {2: ('R', 'F'), 4: ('R', 'M', 'F2', 'F')}.get(len(axles), ())
+    for i, x in enumerate(axles):
         for side in SIDES:
             if hinged:
                 rolling_wheel(s, x, side, track, radius, width)
             else:
-                tyre(s, x, side*track, radius, width, side, s.decay and x == axles[0] and side < 0)
+                tyre(s, x, side*track, radius, width, side, s.decay and x == axles[0] and side < 0,
+                     wheel_name(names[i], side) if names else None)
         if s.lod < 2:
             s.tube('shaft', (x, 0, radius), .103, track*1.971, STEEL, (math.pi/2, 0, 0))
             s.tube('differential', (x, 0, radius), .221, .432, BLACK, (math.pi/2, 0, 0))

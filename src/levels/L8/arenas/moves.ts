@@ -16,7 +16,7 @@ import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import { walkNpc } from '../../../sim/locomotion/walk';
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
-import { predict, traverse, traverseStep, settleLanding } from './tactics';
+import { predict, traverse, traverseStep, settleLanding, unwedge } from './tactics';
 import { elephantFrontReach, elephantProbePoints, sweepElephant } from './elephantBody';
 
 /** A flamingo that cannot walk back to its pad flies home at this mean ground speed (m/s; eased, its peak is 1.5x that:
@@ -217,9 +217,8 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
     return true;
   }
   if (a.move === 'gorilla.grab-slam') {
-    gorillaLunge(arenas, e, p, a.area.radius, 1.5);
-    const d = dist(e.transform, p.transform),
-      dot = ((p.transform.x - e.transform.x) * a.area.dx + (p.transform.z - e.transform.z) * a.area.dz) / (d || 1);
+    // PO 2026-12-16 ("I was out of the red circle and it still hit me"): the blow lands where its tell was drawn.
+    const { d, dot } = fromTell(a.area, p.transform);
     if (d <= a.area.radius && dot > 0.45) hit(arenas, e, bossDetails(e).enraged ? 72 : 54, 150);
     delete editBossDetails(e).combo;
     recover(arenas, e, 150);
@@ -305,20 +304,12 @@ export function steerToward(
   area.dz = dSin(turn);
 }
 
-/** g-l8-uat: a courier who stepped up to `beyond` metres out of a gorilla strike's reach during the tell is followed by a
- * lunge before the blow lands (stopped by walls, cover and her own body, never through them). */
-export function gorillaLunge(arenas: L8BossArenas, e: EntitySnapshot, p: EntitySnapshot, reach: number, beyond: number): void {
-  const w = arenas.w,
-    dx = p.transform.x - e.transform.x,
-    dz = p.transform.z - e.transform.z,
+/** Distance and facing (cosine against the tell's axis) of `to` from a strike tell's drawn centre. */
+export function fromTell(area: { x: number; z: number; dx: number; dz: number }, to: { x: number; z: number }): { d: number; dot: number } {
+  const dx = to.x - area.x,
+    dz = to.z - area.z,
     d = dHypot(dx, dz);
-  if (d <= reach || d > reach + beyond) return;
-  const step = w.solids.sweep(e, { x: dx / d, z: dz / d }, d - reach + 0.5, e.combat!.radius, false, true);
-  w.solids.wrote(e, 'l8.gorilla-lunge');
-  e.transform.x += (dx / d) * step;
-  e.transform.z += (dz / d) * step;
-  w.spatial.set(e.id, e.transform.x, e.transform.z);
-  settleLanding(arenas, e, 'l8.arena-landing');
+  return { d, dot: (dx * area.dx + dz * area.dz) / (d || 1) };
 }
 
 /** The telegraph ends: the move becomes active (thrown props announced); true while it must still wait for its active tick. */
@@ -367,12 +358,11 @@ export function strikeMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     }
     delete editBossDetails(e).smashId;
   }
-  // g-l8-uat (PO: 'Still easy to win without taking any damage'): the gorilla's pound tracks her (see gorillaLunge).
-  if (a.move === 'gorilla.pound') gorillaLunge(arenas, e, p, a.area.radius, 1.5);
-  const dx = p.transform.x - e.transform.x,
-    dz = p.transform.z - e.transform.z,
-    d = dHypot(dx, dz);
-  const dot = (dx * a.area.dx + dz * a.area.dz) / (d || 1);
+  // PO 2026-12-16 ("The gorilla shows a red circle before it hits the ground. And I was out of the red circle and it still
+  // hit me ... I need to rely on this information."): every in-place strike hits exactly the drawn tell, the circle (and its
+  // front arc) placed at the windup, measured from the courier's position. The impact-time lunge toward her (g-l8-uat) moved
+  // the blow up to 2 m past the drawn edge and is gone.
+  const { d, dot } = fromTell(a.area, p.transform);
   if (a.move === 'lion.swipe' && a.impactTick !== undefined && w.tick < a.impactTick + 12) return;
   if (a.move === 'lion.swipe' && a.impactTick !== undefined) {
     a.hitIds.length = 0;
@@ -563,9 +553,12 @@ export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stu
   // gets 5 s to rise and step clear before the trunk swipe.
   // Native probe (high, stand 4 m): a cycle charge 5.4 s after the first one, 70 + 70 HP from full. Any elephant hit now holds
   // every next elephant move (charge or swipe) for 6 s, so she can rise, step clear and fire back.
+  // PO 2026-12-16 ("The elephant is not really attacking ... I can just shoot it for two minutes"; trace: after every hit the
+  // bull stood 2.8 m from her for 6-8 s): the hold is now only her time to get up, 3 s after a knockdown (charge, stomp),
+  // 1.5 s after a trunk swipe.
   if (a.move === 'elephant.charge' || a.move === 'elephant.swipe' || a.move === 'elephant.stomp') {
     const yard = arenas.state.find(s => s.id === 'elephant')!;
-    yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 480);
+    yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + (a.move === 'elephant.swipe' ? 90 : 180));
   }
   if (a.move === 'zebra.stampede') {
     const herd = arenas.state.find(s => s.id === 'zebra')!;
@@ -656,11 +649,45 @@ export function leashed(
   return dist(e.transform, def.centre) > def.radius && !courierAway ? def.centre : target;
 }
 
+/** PO 2026-12-16 ("Zebras made this doing attacking, so they run into the wall. Something is wrong with ... when you calculate
+ * the attack target"): a stampede is a straight run, so it only starts on a body-clear line toward her (the first 6 m, or
+ * up to her); otherwise the zebra hops clear to a spot with a free line (`unwedge`, a visible arc) or walks her route. */
+export function zebraStampede(arenas: L8BossArenas, e: EntitySnapshot): boolean {
+  const w = arenas.w,
+    p = w.entities.get(1)!,
+    dx = p.transform.x - e.transform.x,
+    dz = p.transform.z - e.transform.z,
+    d = dHypot(dx, dz) || 1,
+    need = Math.min(d - 0.5, 6);
+  if (need <= 0 || w.solids.sweep(e, { x: dx / d, z: dz / d }, need, e.combat!.radius, false, false) + 0.3 >= need) {
+    start(arenas, e, 'zebra.stampede', 60, 36, 0.9);
+    return true;
+  }
+  if (unwedge(arenas, e, p.transform, 'l8.zebra-unwedge')) return true;
+  walk(arenas, e, p.transform, 7);
+  return false;
+}
+
 export function walk(arenas: L8BossArenas, e: EntitySnapshot, at: { x: number; z: number }, speed: number): void {
   const boss = arenaBoss(e)!;
   const budget = ['elephant', 'gorilla'].includes(boss.arena) && boss.engaged ? 48000 : 1600;
   const def = l8BossArenas.find(a => a.id === boss.arena);
-  walkNpc(arenas.w, e, at, speed * (def ? l8MoveSpeed(def) : 1), e.infected!, 0.2, budget, undefined, { routed: true });
+  walkNpc(arenas.w, e, at, speed * (def ? l8MoveSpeed(def) : 1), e.infected!, 0.2, budget, bodyNav(arenas, e), { routed: true });
+}
+
+/** PO 2026-12-16 ("I can just shoot the gorilla and it's doing nothing"; trace: the gorilla stood in a pocket between its gate
+ * post and the path railing, which the infected grid's 0.65 m clearance passes and its own 0.7 m body does not): an animal
+ * wider than the infected grid's clearance routes on a grid baked at its own body radius (same walls and live blockers),
+ * rebuilt whenever the infected grid changes. Narrower animals keep the default follower grid. */
+function bodyNav(arenas: L8BossArenas, e: EntitySnapshot) {
+  const base = arenas.w.systems.infected!.nav,
+    radius = actorRadius(e);
+  if (radius <= base.clearance + 1e-6) return undefined;
+  const cached = arenas.runtime.bodyNavs.get(radius);
+  if (cached && cached.source === base && cached.revision === base.revision) return cached.grid;
+  const grid = base.withClearance(radius);
+  arenas.runtime.bodyNavs.set(radius, { source: base, revision: base.revision, grid });
+  return grid;
 }
 
 /** True when a diving bird's walk home since its impact has stalled (flamingoWedged); tracks progress in `motionProgress`

@@ -26,6 +26,7 @@ export const routeTicks = tickFields<RouteState>({
 /** Tick fields of a human brain (checkpoint rebase, src/core/ticks.ts). */
 export const humanBrainTicks = tickFields<HumanBrain>({
   seenTick: 'tick',
+  lockedAt: 'tick',
   pauseUntil: 'tick',
   hearingUntil: 'tick',
   cueUntil: 'tick',
@@ -37,6 +38,7 @@ export const humanBrainTicks = tickFields<HumanBrain>({
 /** Special-move timers of an infected brain (part of `infectedTicks`). */
 const infectedSpecialTicks = tickFields<InfectedState>({
   alphaSpecialStarted: 'tick',
+  targetLockedAt: 'tick',
   pressureTarget: { obj: { until: 'tick' } },
   shotRefreshAt: 'tick',
   staggerReady: 'tick',
@@ -110,6 +112,7 @@ export const civilianTicks = tickFields<Civilian>({
   activityUntil: 'tick',
   activityStarted: 'tick',
   dangerUntil: 'tick',
+  startled: { obj: { calmAt: 'tick', story: { obj: { start: 'tick' } } } },
   vehicleYield: { obj: { until: 'tick' } },
   lastTravelProgress: 'tick',
   ally: { obj: allyTicks },

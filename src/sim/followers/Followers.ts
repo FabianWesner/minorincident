@@ -1,3 +1,4 @@
+import { perceivedThreat, reactHeld, threatReaction } from '../npc/threatReaction';
 import { updateAlly } from '../outbreak/Allies';
 import type { NavGrid } from '../nav/NavGrid';
 import type { Point } from '../npc/types';
@@ -51,6 +52,35 @@ export class Followers {
   follow(e: EntitySnapshot, shared = false): boolean {
     const plan = this.plan(e, shared);
     if (!plan) return false;
+    // A person the plan holds in place still reacts to infected (shared rule, npc/threatReaction.ts); a moving plan
+    // (formation, column, band) already runs with the courier and owns its own cover reaction, as does a hold plan
+    // with its own biter flight.
+    if (plan.mode === 'scripted' || (plan.mode === 'hold' && !plan.fleesBiterM)) {
+      if (reactHeld(this.world, e)) return true;
+      // An armed person held at a post fights from it (the ordinary ally tick) while an infected is in its gun's range.
+      const gun = e.civilian?.ally?.gun;
+      if (gun && plan.mode === 'scripted' && perceivedThreat(this.world, e, gun.rangeM)) {
+        const nav = this.world.systems.infected!.nav;
+        return this.step('ally', e, { sees: (from, to) => nav.visible(from, to, 0) }) || true;
+      }
+    } else if (
+      !plan.fleesBiterM &&
+      (plan.slot || plan.formation) &&
+      e.civilian?.panic &&
+      !e.civilian.ally?.gun &&
+      (!e.civilian.ally || e.civilian.ally.role === 'civilian')
+    ) {
+      // Unarmed followers on a moving plan step out of a hostile's reach to the courier's far side (shared rule;
+      // soldiers and other responders hold and fight). Plans with their own biter flight keep their radius.
+      if (e.civilian.startled) delete e.civilian.startled;
+      if (perceivedThreat(this.world, e, threatReaction.followerFleeM)) e.civilian.dangerUntil = this.world.tick + 30;
+      runPlan(this.world, e, { ...plan, fleesBiterM: threatReaction.followerFleeM }, this.parts);
+      return true;
+    } else if (e.civilian?.startled) {
+      // The level moved the person on (a retreat starts): the reaction ends where it is, the plan owns the tick.
+      delete e.civilian.startled;
+      if (e.civilian.state === 'flee') e.civilian.state = 'calm';
+    }
     runPlan(this.world, e, plan, this.parts);
     return true;
   }

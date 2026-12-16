@@ -1,3 +1,4 @@
+import { dudEvent } from './rocketDud';
 import { withholdPickups } from './withholdPickups';
 import type { Vec2 } from '../../core/maths';
 import { dAtan2, dSin, dCos, dHypot, dHypot3 } from '../../core/deterministicMath';
@@ -654,8 +655,8 @@ export class Combat {
       travel = Math.max(0, along - Math.sqrt(Math.max(0, radius * radius - (tx * tx + tz * tz - along * along))));
     }
     const impact = !!target || wall < step || arrived;
-    // An impact before arming is a harmless dud, including cover impacts.
     if (impact && p.travelled + travel < 5) {
+      this.world.events.emit(dudEvent(this.world.tick, p, direction, travel)); // a harmless dud (cover too); PO 12-16: puff + clunk
       this.projectiles.splice(i, 1);
       return;
     }
