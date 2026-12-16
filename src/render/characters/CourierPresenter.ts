@@ -1,3 +1,4 @@
+import { fixationSeconds } from './motion/gaze';
 import { courierHeight, rootHeight, StepHeight } from './footSupport';
 import type { StreetHeight } from '../GroundField';
 import { Quaternion, Vector3 } from 'three';
@@ -34,6 +35,8 @@ export class CourierPresenter {
   private readonly bikeOrientation = new Quaternion();
   private readonly seat = new Vector3();
   private readonly ground = new StepHeight();
+  private heldThreat = 0;
+  private acquired = -Infinity;
   private readonly glance = new Vector3();
   private readonly gripL = new Vector3();
   private readonly gripR = new Vector3();
@@ -166,10 +169,19 @@ export class CourierPresenter {
       )
         continue;
       const d = (e.transform.x - player.x) ** 2 + (e.transform.z - player.z) ** 2;
+      const age = (this.world.tick - this.acquired) / 60;
+      if (e.id === this.heldThreat && age >= 0 && age < fixationSeconds && d < 36) {
+        best = e;
+        break;
+      }
       if (d < distance) {
         distance = d;
         best = e;
       }
+    }
+    if (best?.id !== this.heldThreat) {
+      this.heldThreat = best?.id ?? 0;
+      this.acquired = this.world.tick;
     }
     return best ? this.glance.set(best.transform.x, best.transform.y + 0.4, best.transform.z) : null;
   }

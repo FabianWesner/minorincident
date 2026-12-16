@@ -498,7 +498,7 @@ export class NpcView extends Group {
         distance,
         this.previewBark && e.companion
           ? { stage: 'bark' }
-          : warn && { stage: warn.stage, toward: this.world.entities.get(warn.threat)?.transform ?? null },
+          : warn && { stage: warn.stage, threat: warn.threat, toward: this.world.entities.get(warn.threat)?.transform ?? null },
         e.companion && !pinned && !e.companion.riding ? this.street : undefined,
       );
     else {

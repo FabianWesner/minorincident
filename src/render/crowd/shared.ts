@@ -37,6 +37,7 @@ export interface Batch {
   tint: InterleavedBufferAttribute;
   shirt: Color;
   strideScale: number;
+  standingScale: number;
   windup: number;
   texture: import('three').DataTexture;
   count: number;

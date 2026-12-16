@@ -6,7 +6,7 @@ import { disposeCharacter, resolveRig } from '../../../src/render/characters/rig
 import { CorgiReaction } from '../../../src/render/characters/motion/startle';
 import { expect, test } from 'vitest';
 import { expressionCode, faceElevation } from '../../../src/render/characters/facialMotion';
-import { balanceGaze, speakerTurn } from '../../../src/render/characters/motion/gaze';
+import { balanceGaze, HeadTurn, speakerTurn } from '../../../src/render/characters/motion/gaze';
 import { residents } from '../../../src/render/characters/motion/residents';
 import { routines } from '../../../src/render/characters/motion/routines';
 import { campaignCostumes } from '../../../src/render/characters/costumes';
@@ -124,4 +124,19 @@ test('the crowd run clears both feet without snapping a swing to the next plant'
   disposeCharacter(model);
   expect(travel).toBeLessThan(0.18);
   expect(separation).toBeLessThan(0.7);
+});
+
+test('tracking holds a subject across competing threats and rate limits a change of side', () => {
+  const turn = new HeadTurn();
+  turn.sample(0, Math.PI, 1);
+  let angle = 0;
+  for (let frame = 1; frame < 30; frame++) {
+    angle = turn.sample(frame / 60, -Math.PI, 2);
+    expect(angle).toBeGreaterThan(0);
+    expect(angle).toBeLessThanOrEqual((70 * Math.PI) / 180);
+  }
+  const next = turn.sample(0.5, -Math.PI, 2);
+  expect(next).toBeLessThan(angle);
+  expect(angle - next).toBeLessThanOrEqual(Math.PI / 60 + 1e-8);
+  expect(turn.sample(0.5, Math.PI, 1)).toBe(next);
 });

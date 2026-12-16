@@ -1,5 +1,5 @@
 import { faceElevation } from './facialMotion';
-import { speakerTurn } from './motion/gaze';
+import { HeadTurn, speakerTurn } from './motion/gaze';
 import {
   AnimationMixer,
   BufferAttribute,
@@ -31,6 +31,7 @@ import { assetView } from '../../assets/viewTraits';
 
 /** A seated render copy; its hidden simulation actor continues to own boarding and exits. */
 export class VehicleOccupant extends Group {
+  private readonly gaze = new HeadTurn();
   private readonly hip: Object3D;
   private readonly bones?: CourierBones;
   private readonly rig: CharacterRig;
@@ -198,7 +199,7 @@ export class VehicleOccupant extends Group {
       this.hand.setFromMatrixPosition(this.rig.head.matrixWorld);
       this.worldToLocal(this.hand);
       const yaw = -Math.atan2(this.point.z - this.hand.z, this.point.x - this.hand.x);
-      this.rig.head.rotation.y = speakerTurn(yaw);
+      this.rig.head.rotation.y = this.gaze.sample(seconds, speakerTurn(yaw), toward);
     }
   }
   /** Hip at the seat node, both shoes forward in the footwell; drivers grip the authored wheel. */

@@ -25,3 +25,32 @@ export function balanceGaze(p: Pose, id: string, clip: string) {
   const nod = Math.min(0.06, Math.max(-0.2, (pitch + p.head[2]) * (moving ? 0.12 : 0.55)));
   p.head[2] = nod - pitch - faceElevation(id);
 }
+
+export const fixationSeconds = 0.5;
+const turnRate = 180 * degree;
+
+/** Bound the combined clip and tracking yaw, including repeated paused samples. */
+export class HeadTurn {
+  private last = -Infinity;
+  private yaw = 0;
+  private next = -Infinity;
+  private target: unknown;
+  private desired = 0;
+
+  sample(time: number, desired: number, target?: unknown) {
+    if (time < this.last) {
+      this.next = this.last = -Infinity;
+      this.yaw = 0;
+    }
+    if (time >= this.next || target === this.target || target === undefined) {
+      if (target !== this.target && target !== undefined) this.next = time + fixationSeconds;
+      if (target !== undefined) this.target = target;
+      this.desired = Math.max(-maxTurn, Math.min(maxTurn, desired));
+    }
+    const dt = Math.min(0.1, time - this.last);
+    this.last = time;
+    const step = (this.desired - this.yaw) * (1 - Math.exp(-12 * dt));
+    this.yaw += Math.max(-turnRate * dt, Math.min(turnRate * dt, step));
+    return this.yaw;
+  }
+}

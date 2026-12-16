@@ -1,3 +1,4 @@
+import { infectedScale } from '../npc/figureHeight';
 /** Infected crowd geometry baking, batch preparation and mesh construction. */
 import { crowdTexture, interleaveTexturedCrowd, crowdSurfaceBindings } from '../characters/crowdTexture';
 import { dogCoat } from '../../data/dogAppearance';
@@ -76,7 +77,7 @@ export class CrowdBatches {
     const role = dogCoat(def.id) ? 'dog' : def.id.startsWith('infected.') ? def.id.slice(9) : 'runner',
       asset = def.asset;
     const preparedKey = `${def.id}|${asset}|${def.decay ?? ''}|${lod}|${this.state.low ? 'low' : 'high'}`;
-    const requiredCorpseLod = this.state.registry.definition(asset).corpseLod;
+    const requiredCorpseLod = role === 'dog' || role === 'firefighter' ? 'lod0' : this.state.registry.definition(asset).corpseLod;
     // Keep the selected CPU data across the async model load. The zoo can
     // evict it from the bounded cache meanwhile; a second lookup then used
     // neither the cached body nor a delivery and rebaked every Alpha.
@@ -152,6 +153,11 @@ export class CrowdBatches {
     mesh.userData.staticInstanceAttributes = true;
     mesh.userData.staticInstancePosition = material.positionNode;
     mesh.onAfterRender = () => probe.draw();
+    const costume = crowdBakeId(def);
+    const skinId = 'skin.' + crowdSkinName(costume);
+    const standingScale = human && !healthy && this.state.registry.has(skinId)
+      ? infectedScale(costume, this.state.registry.definition(skinId).dimensions.y)
+      : 1;
     this.state.batches.set(`${key}:${lod}`, {
       animal: !!model.getObjectByName('legFL'),
       locomotion,
@@ -163,7 +169,8 @@ export class CrowdBatches {
       state,
       tint,
       shirt: baked.shirtColor ?? new Color(1, 1, 1),
-      strideScale: baked.strideScale,
+      standingScale,
+      strideScale: baked.strideScale * standingScale,
       windup: def.windup,
       asset,
       texture,
@@ -332,13 +339,14 @@ export class CrowdBatches {
     let createdCorpse: BufferGeometry | null = null,
       corpseClip: BakedBatch['clip'] | undefined;
     const { def, lod, key, role, asset, atlas, human, alpha, textured } = look;
-    if (atlas && human) {
+    if (atlas && human && !alpha) {
       // The authored textured tier already meets its budget. Keep its UV
       // surface for both live actors and frozen permanent bodies.
       const corpse = baked.geometry.clone();
       packCrowdParts(corpse);
       corpse.userData.crowdLod = lod;
-      corpse.userData.corpseSource = this.state.registry.definition(asset).lods?.lod2 ?? this.state.registry.definition(asset).glb;
+      const definition = this.state.registry.definition(asset);
+      corpse.userData.corpseSource = lod === 'lod0' ? definition.glb : definition.lods?.[lod] ?? definition.glb;
       this.state.corpseGeometry.set(key, corpse);
       createdCorpse = corpse;
     } else {
@@ -445,7 +453,7 @@ export class CrowdBatches {
   ) {
     const texture = poses.texture;
     const { lod, key, role, human, alpha, capacity, corpseLod } = look;
-    const { sharedPose, inlineAccessories, sharedAlpha, everyLodAlpha } = spec;
+    const { sharedPose, inlineAccessories } = spec;
     const slot = lod === 'lod0' ? this.state.heroSlots.get(key) : undefined;
     interleaveTexturedCrowd(baked.geometry);
     const mesh = slot ?? new InstancedMesh(baked.geometry, material, capacity);
@@ -508,15 +516,8 @@ export class CrowdBatches {
       const surface = { bind: bindSurface, textures: [atlas], pose: texture, bindRow: poses.bindRow };
       crowdSurfaceBindings.set(mesh.geometry, surface);
       const body = this.state.corpseGeometry.get(key);
-      if (
-        body &&
-        (!sharedAlpha || (everyLodAlpha && lod === 'lod0')) &&
-        (lod === corpseLod || human || alpha || role === 'dog' || role === 'firefighter')
-      )
-        crowdSurfaceBindings.set(body, surface);
-      // A frozen zoo-animal corpse keeps the surface of its source LOD (own UV layout and atlas). Every other LOD's
-      // batch used to rebind the corpse to its own atlas as it loaded (the first zebra seen up close), so settled zebras sampled
-      // stripes from the wrong atlas and read as a pile of scrambled triangles. Only the source LOD's batch binds it.
+      // Never rebind frozen UVs when a different live tier finishes streaming.
+      if (body && lod === (alpha ? 'lod0' : corpseLod)) crowdSurfaceBindings.set(body, surface);
     }
     return mesh;
   }

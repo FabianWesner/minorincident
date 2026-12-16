@@ -34,3 +34,11 @@ export function fitCivilianHeight(root: Group, model: string): void {
     root.updateMatrixWorld(true);
   }
 }
+
+/** One standing fit per packed costume, from the asset builder's LOD0 bounds.
+ * Keep the same ratio for all LODs, the gait clock and the frozen corpse. */
+export function infectedScale(id: string, height: number) {
+  if (height <= 0 || id === 'inf.crawler') return 1;
+  const ratio = id.startsWith('inf.mega-alpha') ? 1.5 : id.startsWith('inf.alpha') ? 1.1 : 1;
+  return (civilianHeight(id) * ratio) / height;
+}

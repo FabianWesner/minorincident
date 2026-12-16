@@ -1,3 +1,4 @@
+import { HeadTurn } from './motion/gaze';
 import { AnimationMixer, LoopOnce, Quaternion, Vector3, type AnimationAction, type Object3D } from 'three';
 import { cadenceStride, strides, strideScale } from './clips';
 import { ease, pulse } from './motion/pose';
@@ -13,6 +14,7 @@ import { PawContacts } from './PawContacts';
  * the threat's position for the head look (the caller resolves `warn.threat`). */
 export interface CorgiWarning {
   stage: 'none' | 'stiffen' | 'growl' | 'bark' | 'nervous';
+  threat?: number;
   toward?: { x: number; z: number } | null;
 }
 const warningClips = { stiffen: 'corgi-stiffen', growl: 'corgi-growl', bark: 'corgi-bark', nervous: 'corgi-nervous' } as const;
@@ -26,7 +28,7 @@ export class QuadrupedAnimator {
   private action: AnimationAction | undefined;
   private time = 0;
   private stoppedAt = 0;
-  private look = 0;
+  private readonly look = new HeadTurn();
   private readonly forward = new Vector3();
   private readonly beforeLook = new Quaternion();
   private appliedLook = false;
@@ -131,13 +133,15 @@ export class QuadrupedAnimator {
       const dx = warning.toward.x - this.world.x,
         dz = warning.toward.z - this.world.z;
       const yaw = Math.atan2(forward.z * dx - forward.x * dz, forward.x * dx + forward.z * dz);
-      target = Math.max(-0.87, Math.min(0.87, yaw)) * ease(2.1, 1.4, Math.abs(yaw));
+      target = Math.max(-0.87, Math.min(0.87, yaw)) * ease(Math.PI / 2, 1.2, Math.abs(yaw));
     }
-    this.look += (target - this.look) * (1 - Math.exp(-12 * dt));
-    if (this.head && Math.abs(this.look) > 1e-3) {
+    if (this.head) {
       this.beforeLook.copy(this.head.quaternion);
       this.appliedLook = true;
-      this.head.quaternion.premultiply(this.turn.setFromAxisAngle(up, this.look));
+      const axis = this.forward.set(1, 0, 0).applyQuaternion(this.head.quaternion);
+      const authored = Math.atan2(-axis.z, axis.x);
+      const yaw = this.look.sample(time, authored + target, warning?.toward ? warning.threat : undefined);
+      this.head.quaternion.premultiply(this.turn.setFromAxisAngle(up, yaw - authored));
     }
   }
 }

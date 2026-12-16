@@ -21,7 +21,10 @@ export class EndingCast {
 
   private async prepare(id: string) {
     const infected = id.startsWith('inf.');
-    const root = await this.registry.loadSkin(infected ? id : id.slice(4), this.low ? 'lod2' : 'lod1');
+    const skin = infected ? id : id.slice(4);
+    const lod = this.low ? 'lod2' : 'lod1';
+    const path = this.registry.definition('skin.' + skin).skinAlbedo?.[lod];
+    const [root, map] = await Promise.all([this.registry.loadSkin(skin, lod), path && this.registry.skinAlbedo(path)]);
     if (this.closed) return root;
     const mesh = infected ? (root.getObjectByName('skin_body') as SkinnedMesh) : livingPassenger(root, id);
     if (infected) {
@@ -29,7 +32,11 @@ export class EndingCast {
       mesh.geometry.deleteAttribute('_role');
     }
     (mesh.material as Material).dispose();
-    const material = this.materials.fromVertexColors('ending:cast');
+    if (map && !infected) {
+      const uv = mesh.geometry.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5);
+    }
+    const material = map ? this.materials.fromTexture('ending:cast:' + skin, map) : this.materials.fromVertexColors('ending:cast');
     material.movingFigure.value = 1;
     material.figureRim.value = 0.14;
     material.figureFill.value = 1.32;

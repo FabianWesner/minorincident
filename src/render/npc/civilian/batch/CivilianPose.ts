@@ -1,5 +1,6 @@
+import { EntityCache } from '../../../EntityCache';
 import { expressionCode } from '../../../characters/facialMotion';
-import { speakerTurn } from '../../../characters/motion/gaze';
+import { HeadTurn, speakerTurn } from '../../../characters/motion/gaze';
 import { sitHipHeight } from '../../../../sim/district/seats';
 import { stepStance, rootHeight } from '../../../characters/footSupport';
 import { sipTarget, tipCup } from '../../../characters/motion/coffee';
@@ -47,6 +48,7 @@ import type { CivilianState } from './CivilianState';
 import type { CivilianServices } from './CivilianServices';
 /** Sample a selected routine, apply contacts and hand poses, then write the instance. */
 export class CivilianPose {
+  private readonly gaze = new EntityCache<HeadTurn>(() => this.state.epoch());
   private breath = 0;
   private readonly applyFear = (row: Float32Array) => panicFace(row, this.state.bakedClip.parts, this.breath);
 
@@ -265,10 +267,11 @@ export class CivilianPose {
         direction = (gesture?.yaw ?? 0) - targetYaw;
       const gazeYaw = targetYaw + Math.atan2(Math.sin(direction), Math.cos(direction)) * directionBlend;
       const headTurn = Math.atan2(Math.sin(gazeYaw - presented.yaw), Math.cos(gazeYaw - presented.yaw));
-      pose.layers =
-        (talking || bubbleLine || holdsStoryClip) && Math.abs(headTurn) > 0.01
-          ? { headYaw: speakerTurn(headTurn) }
-          : undefined;
+      const active = talking || bubbleLine || holdsStoryClip;
+      let gaze = this.gaze.get(e.id);
+      if (active && !gaze) this.gaze.set(e.id, (gaze = new HeadTurn()));
+      const turn = gaze?.sample(pose.time, active ? speakerTurn(headTurn) : 0, gesture?.clip) ?? 0;
+      pose.layers = Math.abs(turn) > 0.001 ? { headYaw: turn } : undefined;
       pose.style = e.civilian.story ? stepStance(this.state.street, presented.x, pose.instance.elements[13], presented.z) : undefined;
       pose.procedural = !baked;
       const escort = this.state.visibility.crowded && this.state.lod !== 'lod0' &&
