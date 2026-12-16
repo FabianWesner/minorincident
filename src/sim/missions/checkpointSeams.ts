@@ -56,3 +56,5 @@ export function restoreSeams(world: SimWorld, saved: Record<string, unknown> | u
     seam.restore(snapshot, respawn);
   }
 }
+/** Weapon pickups patch the reached checkpoint snapshot (a ground weapon counts as a checkpoint for the loadout). */
+export { keepPickupInCheckpoint } from './keptPickups';

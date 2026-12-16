@@ -1,6 +1,7 @@
 import type { EntityStore } from '../sim/world/EntityStore';
 import { attribute, node, setHidden, style } from './dom';
 import { viewProbes } from '../presentation/ViewQa';
+import { radarPlacement } from './radarScale';
 
 /** Persistent pins read live components in every level, including shelters and allied squads. */
 export class SurvivorRadar {
@@ -41,16 +42,14 @@ export class SurvivorRadar {
       const pin = this.pins[count];
       if (!pin) break;
       count++;
-      const dx = entity.transform.x - px,
-        dz = entity.transform.z - pz;
-      const scale = 44 / Math.max(30, Math.hypot(dx, dz));
+      const { left, top, clamped } = radarPlacement(entity.transform.x - px, entity.transform.z - pz, true);
       setHidden(pin, false);
       attribute(pin, 'data-entity-id', String(entity.id));
       attribute(pin, 'aria-label', civilian?.survivor?.key ?? 'Survivor');
-      attribute(pin, 'data-clamped', String(Math.hypot(dx, dz) > 30));
+      attribute(pin, 'data-clamped', String(clamped));
       viewProbes.mapPin?.(pin, entity.transform.x, entity.transform.z);
-      style(pin, 'left', `${50 + dx * scale}%`);
-      style(pin, 'top', `${50 + dz * scale}%`);
+      style(pin, 'left', `${left}%`);
+      style(pin, 'top', `${top}%`);
     }
     for (let i = count; i < this.count; i++) setHidden(this.pins[i], true);
     this.count = count;

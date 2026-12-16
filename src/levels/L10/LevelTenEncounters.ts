@@ -667,10 +667,10 @@ export class LevelTenEncounters {
     const weapons = (this.state.weapons ??= {});
     for (const pickup of cureWeaponPickups) {
       const at = cure.anchors[pickup.anchor];
-      if (weapons[pickup.id] || !at || !chunks.resident(...at)) continue;
-      // Story finds are taken on approach at the G-10 ground reach (1.5 m, PO 10-31
-      // "just take it when I come close"); the old 4.5 m trigger collected them from
-      // well outside the row (L10 receipts 4.4-4.5 m) and the 0.6 m default was too tight.
+      if (weapons[pickup.id] || !at || !chunks.resident(...at) || player.weapons?.RIGHT.rack.some(s => s.id === pickup.action)) continue;
+      // Story finds are taken on approach at the G-10 ground reach (1.5 m, PO 10-31 "just take it when I come close"; 4.5 m took
+      // them from outside the row, 0.6 m was too tight). A find she carries (kept across a death retry by keptPickups.ts while
+      // the restored ledger predates its spawn) is never placed twice; retained finds always go to the RIGHT rack.
       weapons[pickup.id] = w.systems.combat!.pickups.spawn(pickup.action, { x: at[0], z: at[1] }, false, { retain: true, reachM: 1.5 });
     }
     if (!this.state.convoyBarrels && cureConvoyBarrels.every(([x, z]) => chunks.resident(x, z)))
