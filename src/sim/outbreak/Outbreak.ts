@@ -368,8 +368,9 @@ export class Outbreak {
     const c = e.civilian!;
     if (c.state === 'grabbed' && state !== 'grabbed') this.world.systems.npcs!.civilians.release(c.attacker);
     if (state !== 'calm' && state !== 'alarmed') leaveSeat(e);
-    // A sheltering cower ends when the person runs again.
-    if (state !== 'calm' && c.story?.clip === 'npc-cower' && !c.survivor) c.story = null;
+    // A sheltering cower ends when the person runs again; so does any held story pose (sitting, talking, lying) of an
+    // unarmed bystander: a startled person stands up (shared threat rule, npc/threatReaction.ts).
+    if (state !== 'calm' && !c.survivor && (c.story?.clip === 'npc-cower' || (c.story && !c.ally))) c.story = null;
     if (state === 'finished') e.health.current = 0;
     c.state = state;
     c.entered = this.world.tick;
