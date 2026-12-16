@@ -916,7 +916,7 @@ test('bare hands are innate and hidden while carrying melee; the L8 gate takes t
   input.input({ ...emptyInput(), selectedWeaponKey: 1 }, 1);
   expect(input.current(input.state.selectedSide).id).toBe('weapon.fire-axe');
   save.selectedAction = 'weapon.fists';
-  expect(restoreSelectedAction(resume(save, 'L8'), save)).toBe('weapon.army-mg');
+  expect(restoreSelectedAction(resume(save, 'L8'), save)).toBe('weapon.shotgun');
   // PO 2026-11-10 / 2026-12-16: the launcher arrives with the L7 save, but the gate soldier collects it before play; L9 never
   // offers it, even to an older save still carrying it.
   const rocket = 'weapon.rocket-launcher',
