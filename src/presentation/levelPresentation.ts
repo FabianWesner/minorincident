@@ -65,7 +65,18 @@ export type SurvivorPanel =
       readonly count: string;
       readonly cue: { readonly key: string; readonly x: number; readonly z: number; readonly until: number } | undefined;
       readonly prompt: string;
+      /** Radar voice marks: heard signs of life kept until found (pulsing while sounding), and a faint edge hint. */
+      readonly signs?: readonly RadarVoiceSign[];
     };
+
+/** A sign of life on the radar: `heard` sits at the source (edge-clamped beyond range), `hint` shows only a direction at the edge. */
+export interface RadarVoiceSign {
+  readonly key: string;
+  readonly x: number;
+  readonly z: number;
+  readonly kind: 'heard' | 'hint';
+  readonly active: boolean;
+}
 
 /** Occlusion exceptions near the camera target; undefined fields are left as they are. */
 export interface LevelOcclusion {

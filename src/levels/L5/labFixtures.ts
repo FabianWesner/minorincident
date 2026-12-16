@@ -31,6 +31,12 @@ function stageAftermath(
   }
   if (l5.found.length) mission.restore(`survivor-${l5.found.length}`);
   mission.state.subtitle = null;
+  // Radar QA: survivors whose sign of life was heard earlier (the persistent voice mark), without walking there.
+  for (const key of l5.heard ?? []) {
+    const row = mission.state.l5!.survivors.find(r => r.key === key);
+    if (!row) throw new Error(`Unknown L5 survivor ${key}`);
+    row.cueAt = Math.max(1, world.tick);
+  }
   // Isolate discovery and fear from unrelated infected elsewhere in Fairhaven.
   const alphaId = l5.alphaAt ? world.requireInfected().active.find(e => e.archetype === 'infected.alpha')?.id : undefined;
   for (const infected of [...world.requireInfected().active]) if (infected.id !== alphaId) world.requireInfected().release(infected);
@@ -122,6 +128,7 @@ declare module '../../sim/level/labFixture' {
     /** Production L5 discovery/follower controller, with named prior finds restored before the shot. */
     l5Aftermath?: {
       found: string[];
+      /** Hidden survivors already heard (voice marks on the radar). */ heard?: string[];
       /** Initial HP for injured-follower/medicine QA. */ health?: Record<string, number>;
       alphaAt?: Point;
       metroIngress?: boolean;

@@ -6,6 +6,7 @@ import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { l5 as l5Rescue, l5Survivors } from './data';
 import { l5Of } from './access';
 import { dHypot } from '../../core/deterministicMath';
+import { voiceSigns } from './voiceSigns';
 
 export const levelFivePresentation: LevelPresentation = {
   config: {
@@ -142,6 +143,7 @@ export const levelFivePresentation: LevelPresentation = {
         count: ` · Survivors found ${l5.found}/5`,
         cue: l5.cue ?? undefined,
         prompt,
+        signs: voiceSigns(l5, key => mission.def.anchors[`l5-ring-${key}`], world.tick, at),
       };
     },
   },

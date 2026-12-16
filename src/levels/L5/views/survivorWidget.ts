@@ -37,7 +37,7 @@ export function survivorWidget(world: SimWorld, host: LevelHudHost): LevelHudWid
       const state = world.systems.missions?.state.l5;
       if (state) host.presentWorldCue({
         cue: state.phase === 'cellar' ? undefined : (state.cue ?? undefined),
-        rangeM: l5.survivors.cueRangeM, durationS: l5.survivors.pingS, layoutRevision: state.found,
+        rangeM: l5.survivors.cueRangeM, durationS: l5.survivors.pingS, layoutRevision: state.found, direction: true,
       });
       for (const card of cards) {
         const survivor = world.systems.missions?.state.l5?.survivors.find(row => row.key === card.def.key);

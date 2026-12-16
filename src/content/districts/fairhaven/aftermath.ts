@@ -70,7 +70,7 @@ const hiding: Record<RosterSurvivor['key'], Omit<L5Survivor, keyof RosterSurvivo
     hideAt: [truck.x, truck.z],
     ringAt: [truck.x, truck.z - 3.1],
     prompt: 'Hold still or press E: open the truck cab',
-    cue: { id: 'L5.cue.dale', text: 'Someone is banging on metal, close by.' },
+    cue: { id: 'L5.cue.dale', text: 'Someone is banging on metal inside the army truck on the plaza.' },
     found: "You… you're real. Take me with you.",
   },
   rosa: {

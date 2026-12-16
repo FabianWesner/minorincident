@@ -10,6 +10,7 @@ import { presentationOf } from '../presentation/levelPresentation';
 import { devicePrompt } from './devicePrompt';
 import { isMega } from '../data/megaPresentation';
 import { SurvivorRadar } from './SurvivorRadar';
+import { VoiceSignRadar, compassFrom } from './VoiceSignRadar';
 import { healthFraction } from './health';
 import type { SimWorld } from '../sim/root/SimWorld';
 import { weatherLabels } from '../data/weather';
@@ -68,6 +69,7 @@ export class Hud {
   private readonly survivorText = node('span', 'survivors-found');
   private readonly cueText = node('span', 'sign-of-life');
   private readonly followerRadar = new SurvivorRadar(this.map);
+  private readonly voiceRadar = new VoiceSignRadar(this.map);
   private readonly threats: HTMLSpanElement[] = [];
   private readonly tracker = node('div', 'objective-tracker');
   private readonly vignette = node('div', 'low-health-vignette');
@@ -729,6 +731,7 @@ export class Hud {
     const world = this.game.world;
     this.updateSurvivorCue(px, pz);
     const panel = presentationOf(world).hud?.survivorPanel?.(world, { x: px, z: pz });
+    this.voiceRadar.update(panel?.kind === 'search' ? panel.signs : undefined, px, pz);
     if (panel?.kind === 'wait') {
       const target = panel.target;
       setHidden(this.survivorText, true);
@@ -782,7 +785,8 @@ export class Hud {
       [...this.game.audio.graph.active.values()].some(
         voice => !voice.stopped && voice.position && Math.hypot(voice.position.x - cue.x, voice.position.z - cue.z) < 0.01,
       );
-    const heard = cue && cue.until > this.game.world.tick && voicePlaying ? cue : null;
+    // A level with persistent voice marks shows the call there (pulsing), not as a second transient note.
+    const heard = !panel.signs && cue && cue.until > this.game.world.tick && voicePlaying ? cue : null;
     text(this.cuePin, '♪');
     setHidden(this.cuePin, !heard);
     if (heard) {
@@ -817,7 +821,7 @@ export class Hud {
     // A grab's rescue window is only one second: urgent alarms must be fully
     // readable on arrival, rather than spending that window fading in.
     const opacity = fromPing ? (ping?.opacity ?? Math.min(1, (1 - remaining) * 6, remaining * 6)) : Math.min(1, remaining * 6);
-    text(this.survivorCueLine, cue.text);
+    text(this.survivorCueLine, fromPing && ping?.direction ? `${cue.text} (to the ${compassFrom(px, pz, cue.x, cue.z)})` : cue.text);
     setHidden(this.survivorCue, false);
     const found = this.worldCue?.layoutRevision;
     const signature = `${cue.key}:${cue.until}:${innerWidth}:${innerHeight}:${found}:${this.tracker.textContent}`;
