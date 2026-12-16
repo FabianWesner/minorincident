@@ -118,10 +118,8 @@ class Cycle:
                 wheel,
             )
             for s in SIDES:
-                self.band(
-                    x, r, [(r - 0.036, s * 0.061), (r - 0.053, s * 0.062), (r - 0.05, s * 0.051)], CREAM, wheel
-                )
-        count = 16
+                self.band(x, r, [(r - 0.036, s * 0.061), (r - 0.053, s * 0.062), (r - 0.05, s * 0.051)], CREAM, wheel)
+        count = (16, 16, 12)[self.tier]
         for i in range(count):
             a = math.tau * i / count
             s = SIDES[i % 2]
@@ -142,7 +140,7 @@ class Cycle:
         # Fit the mudguard tips to bicycleGeometry's longitudinal limits.
         outer = r + 0.044
         arc = (math.acos((1.411812 - x) / outer), 2.52) if front else (0.95, math.acos((-1.385681 - x) / outer))
-        self.band(x, r, [(r + 0.016, -0.078), (outer, -0.071), (outer, 0.071), (r + 0.016, 0.078)], TEAL, arc=arc)
+        self.band(x, r, [(r + 0.016, -0.078), (outer, -0.092), (outer, 0.092), (r + 0.016, 0.078)], ORANGE, arc=arc)
         if self.tier == 0:
             self.band(
                 x,
@@ -167,37 +165,76 @@ class Cycle:
         tub = self.pivot("cargo_box", (0.53, 0, 0.37))
         self.pivot("basket", (0, 0, 0), tub)
         self.pivot("box_lid_top", (0.53, 0, 0.89))
-        # Raked nose clears the smaller steering wheel under the lid.
-        outline = [(0.055, 0.35), (0.614, 0.35), (0.655, 0.57), (0.876, 0.774), (0.876, 0.81), (0.055, 0.81)]
-        self.part(
-            [(x, y, z) for y in (-0.34, 0.34) for x, z in outline],
-            [tuple(range(6)), tuple(reversed(range(6, 12)))]
-            + [(i, i + 6, (i + 1) % 6 + 6, (i + 1) % 6) for i in range(6)],
-            TEAL,
-            bevel=0.026,
-        )
-        self.box((0.466, 0, 0.787), (0.872, 0.714, 0.065), SEA, 0.021)
-        self.box((0.47, 0, 0.851), (0.89, 0.721, 0.078), AQUA, 0.032)
-        for x in (0.139, 0.583):
-            self.box((x, 0, 0.857), (0.068, 0.736, 0.078), ORANGE, 0.014)
-        for s in SIDES:
-            for x in (0.139, 0.583):
-                self.box((x, s * 0.347, 0.585), (0.069, 0.033, 0.481), ORANGE, 0.009)
-                if self.tier < 2:
-                    self.box((x, s * 0.363, 0.679), (0.097, 0.024, 0.093), GOLD, 0.009)
-                    self.box((x, s * 0.3755, 0.679), (0.057, 0.009, 0.047), LEATHER)
-            self.box((0.361, s * 0.343, 0.577), (0.301, 0.023, 0.276), SEA, 0.011)
-            self.box((0.361, s * 0.357, 0.577), (0.079, 0.014, 0.206), CREAM)
-            self.box((0.361, s * 0.356, 0.577), (0.208, 0.014, 0.077), CREAM)
+
+        # The bin flares from a narrow keel into an octagonal, swept prow.
+        def shell(bottom, top, colour):
+            def ring(z, rear, nose, width):
+                return [
+                    (x, y, z)
+                    for x, y in (
+                        (rear, -width + 0.06),
+                        (rear + 0.06, -width),
+                        (nose - 0.13, -width),
+                        (nose, -width + 0.13),
+                        (nose, width - 0.13),
+                        (nose - 0.13, width),
+                        (rear + 0.06, width),
+                        (rear, width - 0.06),
+                    )
+                ]
+
+            self.part(
+                ring(*bottom) + ring(*top),
+                [tuple(reversed(range(8))), tuple(range(8, 16))]
+                + [(i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8)],
+                colour,
+            )
+
+        keel = (0.33, 0.09, 0.603, 0.25)
+        waist = (0.53, 0.055, 0.65, 0.34)
+        rim = (0.78, 0.023, 0.892, 0.34)
+        seal = (0.815, 0.018, 0.915, 0.37)
+        shell(keel, waist, SEA)
+        shell(waist, rim, ORANGE)
+        shell(rim, seal, RUBBER)
+        shell(seal, (0.89, 0.048, 0.87, 0.336), TEAL)
+        # Winged airmail. The envelope faces the rider, clear of the parcel socket.
+        self.box((0.49, 0, 0.895), (0.31, 0.383, 0.012), CREAM, 0.005)
+        for side in SIDES:
+            self.rod((0.625, side * 0.18, 0.903), (0.46, 0, 0.903), 0.021, SEA, segments=4)
+            self.rod((0.13, side * 0.277, 0.36), (0.60, side * 0.277, 0.36), 0.035, AQUA)
+            self.rod((0.58, side * 0.277, 0.36), (0.695, side * 0.342, 0.741), 0.032, SEA)
+            self.box((0.36, side * 0.344, 0.651), (0.26, 0.014, 0.156), CREAM, 0.006)
+            for sign in SIDES:
+                self.rod((0.36 + sign * 0.12, side * 0.353, 0.72), (0.36, side * 0.353, 0.639), 0.014, SEA, segments=4)
             if self.tier < 2:
                 for i in range(3):
                     self.box(
-                        (0.688 + i * 0.019, s * 0.341, 0.662 + i * 0.031), (0.064 + i * 0.017, 0.01, 0.016), CREAM
+                        (0.41 + i * 0.083, side * (0.23 + i * 0.02), 0.896), (0.044, 0.079 + i * 0.031, 0.009), GOLD
                     )
-        # Contrast backing keeps the medical insignia readable from above.
-        self.box((0.361, 0, 0.893), (0.343, 0.397, 0.009), SEA, 0.004)
-        self.box((0.361, 0, 0.901), (0.267, 0.091, 0.009), CREAM)
-        self.box((0.361, 0, 0.902), (0.091, 0.267, 0.009), CREAM)
+                    self.box(
+                        (0.172 + i * 0.012, side * 0.345, 0.598 + i * 0.05), (0.053 + i * 0.025, 0.014, 0.026), CREAM
+                    )
+                self.rod((0.60, side * 0.279, 0.36), (0.933, side * 0.111, 0.36), 0.026, TEAL)
+                self.box((0.086, side * 0.17, 0.889), (0.048, 0.11, 0.039), ALLOY, 0.009)
+                self.box((0.818, side * 0.141, 0.891), (0.055, 0.092, 0.019), GOLD, 0.006)
+        self.drive_cover()
+
+    def drive_cover(self):
+        # Taper the guard between the hub and crank. Keep the pedal arms outside.
+        profile = [(-0.98, 0.449), (-0.476, 0.399), (-0.394, 0.35), (-0.414, 0.29), (-0.959, 0.377)]
+        self.part(
+            [(x, y, z) for y in (-0.11, -0.086) for x, z in profile],
+            [tuple(range(5)), tuple(reversed(range(5, 10)))]
+            + [(i, i + 5, (i + 1) % 5 + 5, (i + 1) % 5) for i in range(5)],
+            TEAL,
+            bevel=0.009,
+        )
+        if self.tier < 2:
+            self.rod((-0.90, -0.112, 0.41), (-0.56, -0.112, 0.36), 0.011, CREAM)
+            self.rod((-0.574, 0, 0.79), (-0.078, 0, 0.62), 0.038, TEAL)
+
+    def panniers(self):
         for side in SIDES:
             # Paired waxed canvas dispatch bags astride the rack behind the pedal sweep.
             self.box((-1.071, side * 0.203, 0.704), (0.381, 0.155, 0.346), SEA, 0.044)
@@ -272,9 +309,9 @@ class Cycle:
         self.rod((0.961, -0.115, 0.741), (0.961, 0.115, 0.741), 0.036, SEA)
         self.rod((0.953, 0, 0.74), (1.08, 0, 0.785), 0.028, SEA)
         self.pivot("lightsFront", (1.1, 0, 0.78))
-        self.rod((1.016, 0, 0.78), (1.116, 0, 0.78), 0.092, SEA)
-        self.rod((1.116, 0, 0.78), (1.143, 0, 0.78), 0.088, GOLD)
-        self.rod((1.143, 0, 0.78), (1.15, 0, 0.78), 0.068, CREAM)
+        self.rod((1.016, 0, 0.78), (1.116, 0, 0.78), 0.108, SEA)
+        self.rod((1.116, 0, 0.78), (1.143, 0, 0.78), 0.099, GOLD)
+        self.rod((1.143, 0, 0.78), (1.15, 0, 0.78), 0.081, CREAM)
 
     def controls(self):
         handle = self.pivot("handlebar", (-0.075, 0, 1.065))
@@ -294,7 +331,7 @@ class Cycle:
                 )
         for s in SIDES:
             self.rod((-0.94, -0.098, 0.405 + s * 0.045), (-0.47, -0.098, 0.3 + s * 0.072), 0.012, TREAD)
-            self.rod((-0.1, 0, 0.32), (-0.145, s * 0.165, 0.023), 0.019, TREAD, stand)
+            self.rod((-0.1, 0, 0.32), (-0.145, s * 0.165, 0.023), 0.024, ORANGE, stand)
             self.box((-0.145, s * 0.165, 0.016), (0.111, 0.045, 0.032), RUBBER, 0.009, stand)
             suffix = "l" if s > 0 else "r"
             pedal = self.pivot("pedal_" + suffix, (s * 0.08, s * 0.18, -s * 0.08), crank)
@@ -359,6 +396,7 @@ for lod, suffix in enumerate(("", ".lod1", ".lod2")):
     cycle.wheel(-0.94, 0.405, False)
     cycle.chassis()
     cycle.cargo()
+    cycle.panniers()
     cycle.controls()
     cycle.save(Path(__file__).with_name("model" + suffix + ".glb"))
 
