@@ -237,7 +237,6 @@ export class AssetRegistry {
       return fallback(String(error));
     }
   }
-  /** Sharpens and registers the figure textures of a texture-mode asset and builds its atlas tiers. */
   /** Share the authored albedo across living and frozen batches of this LOD. */
   skinAlbedo(path: string) {
     let pending = this.skinMaps.get(path);
@@ -253,6 +252,7 @@ export class AssetRegistry {
     }
     return pending;
   }
+  /** Sharpens and registers the figure textures of a texture-mode asset and builds its atlas tiers. */
   private async prepareTextureMode(root: Object3D, def: AssetDef): Promise<void> {
     const maps = new Set<import('three').Texture>();
     root.traverse(node => {
