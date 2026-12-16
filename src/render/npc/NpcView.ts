@@ -507,7 +507,11 @@ export class NpcView extends Group {
         const target = this.world.entities.get(1)!.transform;
         const angle = Math.atan2(e.transform.z - target.z, target.x - e.transform.x) - hero.root.rotation.y;
         const glance = eyeGlance(angle);
-        const code = down ? 0 : expressionCode(e.id, time, glance, motion.speed > 2, false, false);
+        // Escort contact starts a one-second recovery. The initial gasp
+        // settles into the same frightened breathing used while taking cover.
+        const recovery = (e.escort?.attackAt ?? 0) - this.world.tick;
+        const scared = recovery > 0 || e.escort?.state === 'cover';
+        const code = down ? 0 : expressionCode(e.id, time, glance, motion.speed > 2, scared, recovery > 42);
         hero.portrait.w = hero.portrait.w % 512 + code;
       }
     }

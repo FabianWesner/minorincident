@@ -6,7 +6,9 @@ import { ease, pulse, tau, type Movement, type Pose } from './pose';
 function walking(t: number, strength: number, panic = false) {
   const jogging = strength > 0.75;
   const p = stride(t, jogging ? 1 : 0);
-  const twist = Math.cos(t * tau - 0.19);
+  // Let the shoulders trail the pelvis and keep the swing leg below the hip.
+  // Counter-rotate the boot so the existing contact solver retains its sole angle.
+  const twist = Math.cos(t * tau - 0.32);
   const look = panic ? pulse(0.06, 0.301, 0.71, t) : 0;
   p.torso[1] = twist * strength * 0.24 + 0.04 * look;
   p.torso[2] = -0.081 * strength - (jogging ? 0.168 : 0) - 0.071 * look;
@@ -15,9 +17,12 @@ function walking(t: number, strength: number, panic = false) {
     ['L', -1],
     ['R', 1],
   ] as const) {
+    const reach = k * Math.cos(t * tau + 0.06) * (jogging ? 0.088 : 0.046);
+    p['leg' + s][2] += reach;
+    p['foot' + s][2] -= reach;
     const lag = k * Math.cos(t * tau - 0.72);
     const lift = Math.max(0, k * twist);
-    p['arm' + s] = [0.212 * k - 0.22 * k * look, -k * (0.051 + 0.167 * strength * lift), -0.072 + (0.16 + 0.32 * strength) * k * twist];
+    p['arm' + s] = [0.212 * k - 0.22 * k * look, -k * (0.051 + 0.167 * strength * lift), -0.072 + (0.12 + 0.29 * strength) * k * twist];
     p['foreArm' + s] = [0.12 * k, 0.056 * k, 0.23 + 0.126 * strength + 0.216 * lag + (jogging ? 0.617 + 0.218 * lift : 0)];
     p['hand' + s] = [0.092 * k, 0.069 * k, -0.094 + 0.157 * k * Math.cos(t * tau - 1.05)];
   }

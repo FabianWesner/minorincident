@@ -17,3 +17,9 @@ Reviewed the [district sheet](../astra-motion/districts.jpg) and merged sources.
 ### GAMEPLAY FOR ORCHESTRATOR
 
 L8 at load still uses the [presentation relocation](../astra-motion/parking.jpg) for sedan 428. Its original solid remains inside the tunnel at (104, 32). The visible car is outside the closed boundary at (120, 43). Moving the actual solid would change the layout and is outside this render pass.
+
+## 4. Civilians
+
+[Walk and run comparison](motion.jpg). Recorded two three-second Scene Lab sequences per version at 30 samples/s on HIGH WebGL2. A pedestrian and survivor share the view at zoom 1 and 1.5. The walk changes to a run command at frame 90 of 180 simulation ticks. The follower has a separate catch-up pace. The difference is subtle at 1.5. Reduced free leg reach and arm swing, compensated ankle pitch and delayed the shoulder twist. The existing distance cadence and plant solver remain in place. These frames do not establish zero sliding on every rig.
+
+A speaker now releases a sideways look by 90 degrees, and rewinding resets the held target. Escorts previously forced fear and hit inputs off. They now gasp during the first 18 ticks of attack recovery and breathe fearfully through cover and recovery. [Existing expression strips](../astra-motion/faces.jpg) show the shared facial states. The new walk capture does not exercise a live escort hit.
