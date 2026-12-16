@@ -53,4 +53,23 @@ describe('story bubble reading time', () => {
     expect(lines.update(1001, { id: 1, text: 'New line.', at: 1001, until: 1002 })?.text).toBe('New line.');
     expect(lines.update(10, null)).toBeUndefined();
   });
+
+  it('keeps a subtitle whose sim time is too short up for its reading time, and ends a long one cleared early after reading', () => {
+    const bang = 'That bang came from the Annex, right after your delivery. …Hey, are you okay? Get off the street and grab anything you can!';
+    const subtitles = new ReadableLines<string>();
+    // L1 radio lines ran 240 ticks (4 s), far below this line's reading time.
+    const seen = visibleTicks(subtitles as unknown as ReadableLines, tick => (tick < 240 ? ({ id: 'L1.bang', text: bang, at: 0, until: 240 } as never) : undefined), 0, 20 * TICKS);
+    expect(seen[bang]).toBeGreaterThanOrEqual(readingTicks(bang));
+    const long = new ReadableLines<string>();
+    const research = { id: 'L10.research', text: 'Short line.', at: 0, until: 840 };
+    long.update(0, research);
+    expect(long.update(60, undefined)?.until).toBe(readingTicks(research.text));
+  });
+
+  it('gives a line first drawn late (HUD hidden by a story beat) its full reading time from when it shows', () => {
+    const lines = new ReadableLines();
+    const clerk = { id: 76, text: 'Morning! Cold-chain, handle with care.', at: 979, until: 1082 };
+    const seen = visibleTicks(lines, () => clerk, 1143, 1143 + 20 * TICKS);
+    expect(seen[clerk.text]).toBeGreaterThanOrEqual(readingTicks(clerk.text));
+  });
 });
