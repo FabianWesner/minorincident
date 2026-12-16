@@ -19,11 +19,12 @@ import { positionLocal, positionWorld, texture, vec3 } from 'three/tsl';
 import type { LevelViewHost } from '../levelView';
 
 type Height = (x: number, z: number) => number;
-const actorCenter = 0.7, companionCenter = 0.3;
+const actorCenter = 0.7,
+  companionCenter = 0.3;
 const capacity = 256,
   dryTime = 3,
   fieldSize = 256,
-  fieldSpan = 192;
+  fieldSpan = 160;
 const foam = () => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
 
 // Only keep submerged cells. Vertex alpha feathers the last half metre at the bank.
@@ -125,43 +126,38 @@ export class ShallowWater {
         continue;
       const { x, z, y } = e.transform;
       const h = this.height(x, z);
-      let index = e.id % capacity;
-      for (let i = 0; i < capacity; i++) {
-        const track = this.tracks[index];
-        if (track.id === e.id || time - track.wet > dryTime) {
-          if (h && y - (e.companion && !e.escort ? companionCenter : actorCenter) < h) {
-            if (track.id !== e.id || time - track.wet > 0.3) {
-              track.id = e.id;
-              track.x = x;
-              track.z = z;
-              track.walk = 0;
-            }
-            const dx = x - track.x,
-              dz = z - track.z,
-              distance = Math.hypot(dx, dz);
-            track.x = x;
-            track.z = z;
-            track.wet = time;
-            track.walk = distance > 1.5 ? 0 : track.walk + distance;
-            const stride = e.companion ? 0.28 : 0.49;
-            if (track.walk >= stride && distance > 0) {
-              track.walk %= stride;
-              track.side *= -1;
-              const wave = this.waves[this.cursor++ % capacity];
-              wave.t = time;
-              wave.y = this.low ? h * 0.55 : h + 0.018;
-              wave.yaw = Math.atan2(dx, dz);
-              wave.x = x + (0.11 * track.side * dz) / distance;
-              wave.z = z - (0.11 * track.side * dx) / distance;
-            }
-          }
-          if (!this.low && track.id === e.id && time - track.wet < dryTime) {
-            this.darken(x, z, 1 - (time - track.wet) / dryTime);
-            wet = true;
-          }
-          break;
+      const track = this.trackFor(e.id, time);
+      if (!track) continue;
+      if (h && y - (e.companion && !e.escort ? companionCenter : actorCenter) < h) {
+        if (track.id !== e.id || time - track.wet > 0.3) {
+          track.id = e.id;
+          track.x = x;
+          track.z = z;
+          track.walk = 0;
+          track.side = 1;
         }
-        index = (index + 1) % capacity;
+        const dx = x - track.x,
+          dz = z - track.z,
+          distance = Math.hypot(dx, dz);
+        track.x = x;
+        track.z = z;
+        track.wet = time;
+        track.walk = distance > 1.5 ? 0 : track.walk + distance;
+        const stride = e.companion ? 0.28 : 0.49;
+        if (track.walk >= stride && distance > 0) {
+          track.walk %= stride;
+          track.side *= -1;
+          const wave = this.waves[this.cursor++ % capacity];
+          wave.t = time;
+          wave.y = this.low ? h * 0.55 : h + 0.018;
+          wave.yaw = Math.atan2(dx, dz);
+          wave.x = x + (0.11 * track.side * dz) / distance;
+          wave.z = z - (0.11 * track.side * dx) / distance;
+        }
+      }
+      if (!this.low && track.id === e.id && time - track.wet < dryTime) {
+        this.darken(x, z, 1 - (time - track.wet) / dryTime);
+        wet = true;
       }
     }
     if (wet || this.wasWet) this.field.needsUpdate = true;
@@ -169,14 +165,31 @@ export class ShallowWater {
     this.draw(time);
   }
 
+  // An expired entry may precede a still-active neighbour in the probe chain.
+  // Keep the neighbour's stride and drying timer even when the first slot frees up.
+  private trackFor(id: number, time: number) {
+    let free = -1;
+    for (let i = 0; i < capacity; i++) {
+      const index = (id + i) % capacity;
+      const track = this.tracks[index];
+      if (track.id === id) return track;
+      if (free < 0 && time - track.wet >= dryTime) free = index;
+      if (!track.id) break;
+    }
+    return this.tracks[free];
+  }
+
   private darken(x: number, z: number, strength: number) {
-    const u = Math.floor((x / fieldSpan + 0.5) * fieldSize),
-      v = Math.floor((z / fieldSpan + 0.5) * fieldSize);
+    const fx = (x / fieldSpan + 0.5) * fieldSize - 0.5,
+      fz = (z / fieldSpan + 0.5) * fieldSize - 0.5,
+      u = Math.round(fx),
+      v = Math.round(fz);
     if (u < 3 || v < 3 || u >= fieldSize - 3 || v >= fieldSize - 3) return;
     for (let j = -2; j <= 2; j++)
       for (let i = -2; i <= 2; i++) {
-        const k = (v + j) * fieldSize + u + i;
-        this.pixels[k] = Math.max(this.pixels[k], 255 * strength * Math.min(1, 1.6 - 0.3 * (i * i + j * j)));
+        const k = (v + j) * fieldSize + u + i,
+          distanceSq = (u + i - fx) ** 2 + (v + j - fz) ** 2;
+        this.pixels[k] = Math.max(this.pixels[k], 255 * strength * Math.min(1, 1.35 - 0.56 * distanceSq));
       }
   }
 

@@ -1,3 +1,4 @@
+import { l2 } from '../data';
 import { palette } from '../../../data/palette';
 import type { Sculpt } from '../../../render/props/Sculpt';
 
@@ -6,8 +7,8 @@ const { brass, brick, canvasTan, redDark, tealDark, tealLight, navy, schoolBusYe
 // One frame for the windows, displays, entrance lights and fascia on
 // each wall. Depth is measured out from the fixed glass centre line.
 export const marketFronts = [
-  { x: -51.35, z: -42.2, left: -4.5, right: 4.5, east: true },
-  { x: -55.6, z: -37.65, left: -4.3, right: 4.25, east: false },
+  { x: -51.35 + l2.marketShiftX, z: -42.2, left: -4.5, right: 4.5, east: true },
+  { x: -55.6 + l2.marketShiftX, z: -37.65, left: -4.3, right: 4.25, east: false },
 ] as const;
 export type MarketFront = (typeof marketFronts)[number];
 export function windowBays({ left, right }: MarketFront) {

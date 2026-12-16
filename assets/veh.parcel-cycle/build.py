@@ -194,8 +194,23 @@ class Cycle:
                     self.box(
                         (0.688 + i * 0.019, s * 0.341, 0.662 + i * 0.031), (0.064 + i * 0.017, 0.01, 0.016), CREAM
                     )
-        self.box((0.361, 0, 0.892), (0.201, 0.07, 0.006), CREAM)
-        self.box((0.361, 0, 0.891), (0.07, 0.201, 0.006), CREAM)
+        # Contrast backing keeps the medical insignia readable from above.
+        self.box((0.361, 0, 0.893), (0.343, 0.397, 0.009), SEA, 0.004)
+        self.box((0.361, 0, 0.901), (0.267, 0.091, 0.009), CREAM)
+        self.box((0.361, 0, 0.902), (0.091, 0.267, 0.009), CREAM)
+        for side in SIDES:
+            # Paired waxed canvas dispatch bags astride the rack behind the pedal sweep.
+            self.box((-1.071, side * 0.203, 0.704), (0.381, 0.155, 0.346), SEA, 0.044)
+            self.box((-1.071, side * 0.213, 0.808), (0.398, 0.179, 0.167), TEAL, 0.031)
+            self.box((-1.071, side * 0.303, 0.749), (0.353, 0.011, 0.03), AQUA)
+            for x in (-1.183, -0.959):
+                self.box((x, side * 0.302, 0.734), (0.043, 0.021, 0.269), ORANGE, 0.008)
+                if self.tier < 2:
+                    self.box((x, side * 0.313, 0.687), (0.071, 0.019, 0.056), GOLD, 0.007)
+                    self.box((x, side * 0.323, 0.687), (0.039, 0.006, 0.021), LEATHER)
+            self.box((-1.268, side * 0.207, 0.805), (0.019, 0.131, 0.048), RED, 0.009)
+            if self.tier < 2:
+                self.box((-1.264, side * 0.207, 0.657), (0.013, 0.113, 0.036), CREAM, 0.005)
 
     def chassis(self):
         self.pivot("seat", (-0.65, 0, 1.16))

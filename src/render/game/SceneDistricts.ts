@@ -115,6 +115,7 @@ export class SceneDistricts {
       viewConfigOf(this.host.world).courier.storyProp,
       characterVariants.slice(0, budget),
       this.host.config().courier.headAccessories,
+      this.host.config().courier.sleeveSkins,
     );
     // Actor models download and bake while the district loads (they do not depend on it).
     const actors = this.host.actors.start(character);

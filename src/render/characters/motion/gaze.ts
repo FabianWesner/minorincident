@@ -8,7 +8,7 @@ const authoredTurn = 40 * degree;
 // Keep room for the authored nod or glance. Fade smoothly through the
 // peripheral field so crossing the rear meridian never changes sides.
 export function speakerTurn(angle: number) {
-  const x = Math.min(1, Math.max(0, (Math.abs(angle) - maxTurn) / (40 * degree)));
+  const x = Math.min(1, Math.max(0, (Math.abs(angle) - maxTurn) / (Math.PI / 2 - maxTurn)));
   const room = maxTurn - authoredTurn;
   return room * Math.tanh(angle / room) * (1 - x * x * (3 - 2 * x));
 }
@@ -40,6 +40,7 @@ export class HeadTurn {
   sample(time: number, desired: number, target?: unknown) {
     if (time < this.last) {
       this.next = this.last = -Infinity;
+      this.target = undefined;
       this.yaw = 0;
     }
     if (time >= this.next || target === this.target || target === undefined) {

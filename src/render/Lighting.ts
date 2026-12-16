@@ -571,7 +571,10 @@ export class Lighting {
       // Authored spots (headlamps/headlights/work lights) retain their forward
       // aim. Point lamps use the focus to fit the one perspective shadow map.
       const aimed = Math.hypot(source.aimX, source.aimZ) > 0.01;
-      this.spot.target.position.set(aimed ? source.x + source.aimX : focus.x, focus.y, aimed ? source.z + source.aimZ : focus.z);
+      // A low fire aimed across the road projects the shadow texels at
+      // grazing incidence. Fit its circular pool from directly overhead.
+      if (source.groundY !== undefined) this.spot.target.position.set(source.x, source.groundY, source.z);
+      else this.spot.target.position.set(aimed ? source.x + source.aimX : focus.x, focus.y, aimed ? source.z + source.aimZ : focus.z);
       const reach = this.spot.position.distanceTo(this.spot.target.position);
       this.spot.distance = Math.max(10, reach + source.radius * source.stretch * 2);
       this.spot.angle = Math.min(1.45, Math.atan2(source.radius * source.stretch, Math.max(1, reach)));

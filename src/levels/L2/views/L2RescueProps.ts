@@ -1,11 +1,12 @@
+import { marketFronts } from './shopDisplays';
 import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 
 /** Front doors (east face) and loading door (south face) of Grove Market: outer face of the L2Props storefront wall. */
-const DOORS = [
-  { axis: 'z' as const, face: -51.25, centre: -42.2 },
-  { axis: 'x' as const, face: -37.55, centre: -55.6 },
-];
+const halfPane = 0.1;
+const DOORS = marketFronts.map(({ east, x, z }) =>
+  east ? { axis: 'z' as const, face: x + halfPane, centre: z } : { axis: 'x' as const, face: z + halfPane, centre: x },
+);
 const CHAIN_Y = 1.05;
 const SPARKS = 9;
 const hash = (n: number): number => {
@@ -171,7 +172,7 @@ export class L2RescueProps extends Group {
     for (const id of s.crewIds) {
       const e = this.world.entities.get(id);
       if (!e || e.hidden || e.civilian?.story?.clip !== 'ff-pry') continue;
-      const door = e.transform.x > -52 ? DOORS[0] : DOORS[1],
+      const door = e.transform.x > marketFronts[0].x ? DOORS[0] : DOORS[1],
         fx = Math.cos(e.transform.yaw),
         fz = -Math.sin(e.transform.yaw);
       const reach = 0.45 + 0.1 * Math.sin(((tick - e.civilian.story.start) / 60 / 0.9) * Math.PI * 2);

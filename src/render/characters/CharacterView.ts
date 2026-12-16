@@ -68,9 +68,9 @@ function bodySurface(mesh: Mesh): Vector3[] {
 }
 // The shoulder pivot of each skinned rig, and the frame below the eye
 // reserved for the sleeve. The original skeleton supplies the motion.
-const shoulderHeight = { female: 0.927, male: 0.99 };
-const sleeveDrop = 0.22;
-const sleeveReach = 0.14;
+const shoulderHeight = 0.927;
+const sleeveDrop = 0.235;
+const sleeveReach = 0.12;
 // In close view the unbraced shoulder sits higher than the aimed stance.
 // Translate and pitch the entire sleeve rig. The hand socket keeps its clip.
 const carryDrop = 0.18;
@@ -84,6 +84,7 @@ interface VariantOptions {
   low: boolean;
   outfit: 'survivor' | 'courier';
   skin: boolean;
+  sleeveSkins: import('../../presentation/levelViewConfig').CourierViewConfig['sleeveSkins'];
   /** Asset id of the carried story prop (on the backpack socket); undefined = none. */
   storyProp: string | undefined;
   headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[];
@@ -199,9 +200,10 @@ export class CharacterView extends Group {
     storyProp: string | undefined = undefined,
     variants: readonly SurvivorVariant[] = ['female', 'male'],
     headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[] = [],
+    sleeveSkins?: VariantOptions['sleeveSkins'],
   ): Promise<void> {
-    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories);
-    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories };
+    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories, sleeveSkins);
+    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories, sleeveSkins };
     for (const variant of variants) {
       if (this.characters.has(variant)) continue;
       await this.initVariant(variant, options);
@@ -281,7 +283,7 @@ export class CharacterView extends Group {
     const character = await loadCharacter(
       variant,
       async () => {
-        if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier');
+        if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier', o.sleeveSkins?.[variant]);
         return this.registry.loadRigPart(def.id, low);
       },
       skin ? 1.49 : def?.dimensions.y,
@@ -440,15 +442,15 @@ export class CharacterView extends Group {
           pitch = eye.pitch;
         const height = eye.y - this.position.y;
         const forward = eye.melee ? carryReach : sleeveReach;
-        const pivot = eye.melee ? shoulderHeight[variant] + carryDrop + eye.inset * 0.75 + sleeveDrop : sleeveDrop;
-        const lift = eye.melee ? height : height - shoulderHeight[variant];
+        const pivot = eye.melee ? shoulderHeight + carryDrop + eye.inset * 0.75 + sleeveDrop : sleeveDrop;
+        const lift = eye.melee ? height : height - shoulderHeight;
         character.model.rotation.z = eye.melee ? -pitch : 0;
         character.model.position.set(
           forward * Math.cos(pitch) - pivot * Math.sin(pitch),
           lift - pivot * Math.cos(pitch) - forward * Math.sin(pitch),
           eye.melee ? -eye.inset : 0,
         );
-      } else if (character.tierGear?.sleeves?.active) {
+      } else if (character.tierGear?.eyeActive) {
         character.model.rotation.z = 0;
         character.model.position.set(0, 0, 0);
       }

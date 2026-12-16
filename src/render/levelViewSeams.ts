@@ -1,5 +1,9 @@
 /** Declared one-level presentation seams. Keep the owner and reason beside the view contract they justify. */
 export const levelViewSeams = {
+  'src/presentation/levelViewConfig.ts:CourierViewConfig.sleeveSkins': {
+    dispatch: 'level', levels: ['L6'],
+    reason: 'The eye camera needs close-range hand geometry with fingers bound to each courier skeleton.',
+  },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianAlarm': { dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'], reason: 'Scripted evacuation phases signal danger even for calm followers.' },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.fullRateCastLimit': { dispatch: 'level', levels: ['L7', 'L8'], reason: 'In a packed escort preserve full detail near the player and bound secondary gait solves and shadow submissions.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.vehiclesOnSide': { dispatch: 'level', levels: ['L3'], reason: 'Wrecks lie on their sides at the pile-ups while retaining the authored roadblock footprints.' },
@@ -346,8 +350,8 @@ export const levelViewSeams = {
     reason: 'L8 supplies CrowdViewConfig.loadingModels: Civilian models loaded behind the loading card (a later story actor).',
   },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.openingModels': {
-    dispatch: 'level', levels: ['L10'],
-    reason: 'L10 supplies CrowdViewConfig.openingModels: Models the loading draw prepares for an encounter that starts right after Begin.',
+    dispatch: 'level', levels: ['L7', 'L10'],
+    reason: 'Prepare wave costumes and immediate encounters before combat starts.',
   },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.pairedAnimalSpecies': {
     dispatch: 'level', levels: ['L8'],

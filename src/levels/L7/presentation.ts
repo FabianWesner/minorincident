@@ -1,4 +1,5 @@
 /** Level 7 presentation: the departure shot and its backdrop haze, and the Northgate view switches. */
+import { alphaLooks } from '../../data/alphaLooks';
 import type { LevelPresentation } from '../../presentation/levelPresentation';
 import { survivorName } from '../../sim/missions/survivorName';
 import { l7DepartureOf, l7EncountersOf } from './services';
@@ -52,8 +53,9 @@ export const levelSevenPresentation: LevelPresentation = {
       regularInfectedCast: true,
       infectedOnlyCast: true,
       futureAlphas: true,
-      // The level opens in a fight with the launcher a few steps away: the nearby tiers join the loading draw, and the
-      // stream does not bake the city's future Alpha wardrobe during the opening combat.
+      // The waves can arrive after streaming has stopped. Prepare each typed Alpha
+      // with the initial crowd so its first appearance has no network dependency.
+      openingModels: alphaLooks['inf.alpha'],
       fullLoadingTiers: true,
       backgroundBatchBudget: 0,
       // A strict infected pool plus at most 35 incoming survivors.

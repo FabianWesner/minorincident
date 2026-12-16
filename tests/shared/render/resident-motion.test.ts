@@ -15,6 +15,8 @@ import { personalize, fieldBearing } from '../../../src/render/characters/motion
 test('a speaker crossing behind a seated listener releases the gaze on both sides', () => {
   expect(Math.abs(speakerTurn(Math.PI - 0.001))).toBe(0);
   expect(Math.abs(speakerTurn(-Math.PI + 0.001))).toBe(0);
+  expect(Math.abs(speakerTurn(Math.PI / 2 + 0.01))).toBe(0);
+  expect(Math.abs(speakerTurn(-Math.PI / 2 - 0.01))).toBe(0);
   expect(speakerTurn(0.45)).toBeCloseTo(-speakerTurn(-0.45));
   expect(speakerTurn(0.45)).toBeGreaterThan(0);
 });
