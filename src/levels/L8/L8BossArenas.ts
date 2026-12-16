@@ -15,6 +15,7 @@ import {
 } from './data/bosses';
 import { type SolidBox } from '../../sim/world/SolidGeometry';
 import type { EntitySnapshot } from '../../sim/world/types';
+import type { NavGrid } from '../../sim/nav/NavGrid';
 import { tickFields } from '../../core/ticks';
 import type { Mission } from '../../sim/missions/Mission';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
@@ -80,7 +81,12 @@ export const arenaTicks = tickFields<L8ArenaState>({
 /** The last gate state each arena gate announced, and the tick since which a live arena animal has stood outside its
  * shut enclosure (stray clocks of a discarded timeline go with a restore). */
 function freshRuntime() {
-  return { gateStates: new Map<string, boolean>(), strays: new Map<number, number>() };
+  return {
+    gateStates: new Map<string, boolean>(),
+    strays: new Map<number, number>(),
+    /** Route grids at a big animal's own body clearance, per radius, rebuilt when the infected grid changes (arenas/moves.walk). */
+    bodyNavs: new Map<number, { source: NavGrid; revision: number; grid: NavGrid }>(),
+  };
 }
 /** Arena state belongs to the L8 checkpoint seam. Turns retain the original healthy animal's entity ID. */
 export class L8BossArenas {

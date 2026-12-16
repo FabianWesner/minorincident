@@ -360,6 +360,23 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
         } else start(arenas, e, move, 40, 0, radius);
         return true;
       }
+      // PO 2026-12-16 ("I can just shoot the gorilla and it's doing nothing"): beside her but with only a long way round to
+      // her (a railing between them), it strikes from where it stands with its widened ring (drawn as it hits) instead of
+      // walking off on the detour while she shoots it.
+      const nav = w.systems.infected!.nav;
+      let detour = 0,
+        from = { x: e.transform.x, z: e.transform.z };
+      for (const cell of b.path) {
+        const to = { x: nav.x(cell), z: nav.z(cell) };
+        detour += dist(from, to);
+        from = to;
+      }
+      if (gap <= radius + 2 && b.path.length && detour > gap * 2.5 + 4 && w.systems.combat!.query.visible(e.transform, p.transform)) {
+        delete editBossDetails(e).approachProgress;
+        delete editBossDetails(e).approach;
+        start(arenas, e, move, 40, 0, radius + 2);
+        return true;
+      }
       walk(arenas, e, predict(arenas, e, 0.8, arena), arena.id === 'gorilla' ? 8.5 : arena.phase === 2 ? 6.5 : 5.5);
       return true;
     }

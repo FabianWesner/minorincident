@@ -669,7 +669,22 @@ export function walk(arenas: L8BossArenas, e: EntitySnapshot, at: { x: number; z
   const boss = arenaBoss(e)!;
   const budget = ['elephant', 'gorilla'].includes(boss.arena) && boss.engaged ? 48000 : 1600;
   const def = l8BossArenas.find(a => a.id === boss.arena);
-  walkNpc(arenas.w, e, at, speed * (def ? l8MoveSpeed(def) : 1), e.infected!, 0.2, budget, undefined, { routed: true });
+  walkNpc(arenas.w, e, at, speed * (def ? l8MoveSpeed(def) : 1), e.infected!, 0.2, budget, bodyNav(arenas, e), { routed: true });
+}
+
+/** PO 2026-12-16 ("I can just shoot the gorilla and it's doing nothing"; trace: the gorilla stood in a pocket between its gate
+ * post and the path railing, which the infected grid's 0.65 m clearance passes and its own 0.7 m body does not): an animal
+ * wider than the infected grid's clearance routes on a grid baked at its own body radius (same walls and live blockers),
+ * rebuilt whenever the infected grid changes. Narrower animals keep the default follower grid. */
+function bodyNav(arenas: L8BossArenas, e: EntitySnapshot) {
+  const base = arenas.w.systems.infected!.nav,
+    radius = actorRadius(e);
+  if (radius <= base.clearance + 1e-6) return undefined;
+  const cached = arenas.runtime.bodyNavs.get(radius);
+  if (cached && cached.source === base && cached.revision === base.revision) return cached.grid;
+  const grid = base.withClearance(radius);
+  arenas.runtime.bodyNavs.set(radius, { source: base, revision: base.revision, grid });
+  return grid;
 }
 
 /** True when a diving bird's walk home since its impact has stalled (flamingoWedged); tracks progress in `motionProgress`
