@@ -8,19 +8,20 @@ import { runL4 } from './runner';
 import { loadMission } from '../../../../sim-runner/load';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 
-type Leg = 'key' | 'siren' | 'hide' | 'bar';
+type Leg = 'key' | 'post' | 'siren' | 'hide' | 'bar';
 const seeds = (process.argv[2] ?? '1,2,3').split(',').map(Number);
 const out: unknown[] = [];
 for (const seed of seeds) {
   const { world: w, mission: m } = await loadMission('L4', seed);
   const legs: Record<Leg, { s: number; hits: number; attacks: number; near10: number; samples: number; deaths: number }> = {
     key: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
+    post: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
     siren: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
     hide: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
     bar: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
   };
   const active = (): Leg | null => {
-    for (const id of ['key', 'siren', 'hide', 'bar'] as const) if (m.state.steps[id]?.status === 'active') return id;
+    for (const id of ['key', 'post', 'siren', 'hide', 'bar'] as const) if (m.state.steps[id]?.status === 'active') return id;
     return null;
   };
   let pull: { atSiren: number; after10: number; lured: number } | null = null,

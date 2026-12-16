@@ -43,7 +43,7 @@ import { findClear } from '../../core/findClear';
 import { spawnConvoy, spawnCars, ride, convoySound, parkNav, finishRide } from './war/convoy';
 import { spawnPeople, spawnSoldiers, issueGun, turn, engageAll, configureRefuges } from './war/population';
 import { perimeter, gateNav, openGate } from './war/perimeter';
-import { spawnOpening, takeKey, soundSiren, updateSiren } from './war/opening';
+import { spawnOpening, takeKey, armSiren, soundSiren, updateSiren } from './war/opening';
 import { followBreachHorde, nativeJoinsRetreat, alphaJoinsRetreat } from './war/retreat';
 import { streetReserve, reserveSlots, retireIdleForCollapse, spawnRoom, spawnHeadroom, emergenceRoom, alphas, waves } from './war/waves';
 import { insideRing, escapeWindow, outsidePerimeter } from './war/line';
@@ -702,6 +702,7 @@ export class LevelFourWar {
         if (s.director.burnAt && tick >= s.director.burnAt) burnCars(this);
       }
       if (s.phase === 'collapse') retireIdleForCollapse(this);
+      if (tick % 10 === 0) armSiren(this);
       updateSiren(this);
       if (s.phase === 'cellar') cellarUpdate(this);
     }

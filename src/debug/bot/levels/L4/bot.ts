@@ -259,8 +259,9 @@ export class LevelFourBot {
       return frame;
     }
     if (go(goal, 0.4, name)) {
-      // At the truck or the panel: hold E.
-      frame.interact = !newbie || this.rng.next() < 0.6;
+      // At the truck or the armed panel: hold E. At the panel before the army arms it: fight from there.
+      if (name === 'l4-siren' && !m.state.states['siren-armed']) fight(newbie ? 13 : 20);
+      else frame.interact = !newbie || this.rng.next() < 0.6;
       return frame;
     }
     movingFight(newbie ? 13 : 20);

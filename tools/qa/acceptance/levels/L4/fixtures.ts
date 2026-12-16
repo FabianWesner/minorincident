@@ -74,7 +74,7 @@ export async function l4TimingFixtures(
       'no L4 mission cinematics; opening-fight reveals remain in radio/HUD',
       cameraTakeovers.length === 0 && !mission.state.cinematic,
     );
-    for (const id of ['ride', 'quartermaster', 'key', 'siren', 'hide'])
+    for (const id of ['ride', 'quartermaster', 'key', 'post', 'siren', 'hide'])
       if (!mission.state.completedObjectives.includes(id)) mission.completeObjective(id);
     const brace = mission.def.anchors['l4-brace'];
     relocatePlayer(world, brace.x, brace.z);

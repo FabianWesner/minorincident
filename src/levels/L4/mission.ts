@@ -19,7 +19,7 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
     anchors: {},
     gates: {},
     items: ['machine-gun'],
-    states: ['arrived', 'gun', 'turned', 'line-broken', 'descended', 'barred', 'done'],
+    states: ['arrived', 'gun', 'turned', 'siren-armed', 'line-broken', 'descended', 'barred', 'done'],
     counters: [],
     checkpoints: [...l4.checkpoints],
     steps: [],
@@ -89,7 +89,9 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
   const run = (id: string, text: string, anchor: string, seconds: number, start: ObjectiveDef['start']) =>
     step(id, 'interact', text, anchor, { kind: 'interact', anchor, seconds }, start);
   run('key', 'Get the cellar key from the armoury truck', 'l4-armoury', l4.opening.keyS, after('quartermaster'));
-  run('siren', 'Sound the siren at the Lakeshore army post', 'l4-siren', l4.opening.sirenS, after('key'));
+  // The army arms the siren when line one falls: until then the run goes to the post (the step ends at once if it is armed already).
+  step('post', 'custom', 'Get to the siren control at the Lakeshore army post', 'l4-siren', state('siren-armed'), after('key'));
+  run('siren', 'Sound the siren at the Lakeshore army post', 'l4-siren', l4.opening.sirenS, after('post'));
   run('hide', "Run to Kessler's cellar via Lakeshore, Metro Road and Harbor Street", 'l4-cellar-door', l4.cellar.interactS, after('siren'));
   step(
     'bar',

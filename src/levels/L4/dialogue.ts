@@ -5,7 +5,7 @@ export const levelFourDialogue: Record<string, string> = {
   'L4.welcome': 'Welcome to Fairhaven. Please proceed to registration.',
   'L4.gun': 'It is yours. Short bursts.',
   'L4.alarm':
-    'Contact! They are everywhere! Courier, this camp will not hold: the key to Kessler’s cellar is in the armoury truck at the town hall. Get it!',
+    'Contact! They are everywhere! Courier, this camp will not hold: the key to Kessler’s cellar is in the armoury truck on Harbor Street, behind the town hall. Get it!',
   'L4.alpha-west': 'Alpha on the west side! Watch the church!',
   'L4.alpha-north': 'Alpha coming in from the north, by the guns!',
   'L4.alpha-south': 'Alpha on the south side! Lakeshore!',
@@ -17,7 +17,8 @@ export const levelFourDialogue: Record<string, string> = {
   'L4.nests': 'The guns are down! Back to the trucks, move!',
   'L4.armor': 'The tank has gone quiet. They are all over it!',
   'L4.key':
-    'You have the key? Good. Now the siren: the control is at our post by the Lakeshore gap. It pulls them to the town hall. Sound it, then run.',
+    'You have the key? Good. Get to our post by the Lakeshore gap. When line one goes, the siren pulls them to the town hall. Then you run.',
+  'L4.siren-armed': 'Courier! The siren is armed. Our post by the Lakeshore gap: sound it!',
   'L4.siren': 'Siren is up! They are turning to the town hall! Go, go!',
   'L4.fallback': 'All units, fall back! Fall back!',
   'L4.break': 'Kessler’s cellar, far end of Harbor Street! Out the south side, Lakeshore, then Metro Road north. Keep moving!',

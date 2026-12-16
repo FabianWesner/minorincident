@@ -33,6 +33,16 @@ export function takeKey(war: LevelFourWar): void {
   if (s.phase === 'war') war.mission.requestCheckpoint('key', war.snap(war.anchor('l4-armoury'), 0.35));
 }
 
+/** The army arms the siren once the key is taken and line `armedAfterLine` has fallen (or the army has fallen back). */
+export function armSiren(war: LevelFourWar): void {
+  const s = war.s,
+    m = war.mission;
+  if (!s.keyAt || m.state.states['siren-armed']) return;
+  if (s.phase === 'war' && !s.director.lines[l4.opening.armedAfterLine].brokeAt) return;
+  m.setState('siren-armed', true);
+  m.radio('L4.siren-armed');
+}
+
 /** Waypoint 2: the siren sounds. It starts the lure and, if the army still holds, calls "Fall back!". */
 export function soundSiren(war: LevelFourWar, fallBack: () => void): void {
   const s = war.s,
