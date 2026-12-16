@@ -8,6 +8,7 @@ import type { Point } from '../../../sim/npc/types';
 import { dist as distance } from '../../../core/maths';
 import { findClear } from '../../../core/findClear';
 import { Boarding } from '../../../sim/vehicles/Boarding';
+import { perceivedThreat } from '../../../sim/npc/threatReaction';
 import { type LevelEightZoo, jamWindow, releaseArenaWait } from '../LevelEightZoo';
 
 /** The APC boarding (the one boarding service at the L7 cadence): a queue four abreast running out from the passenger
@@ -84,6 +85,17 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
       if (!usable(goal)) Object.assign(goal, front);
     }
     controller.waitSlots.set(e.id, { key, at: { x: goal.x, z: goal.z } });
+  }
+  // PO 2026-12-16 (open arena gates): the shared threat reaction (npc/threatReaction.ts) runs a held person to the courier,
+  // which here is into the cage. A civilian waiting outside who sees a live animal or infected within 8 m backs off along
+  // the gate's outward line instead (9 m out, its row and column kept), showing fear, and returns once it is gone.
+  if (!ally?.gun && perceivedThreat(w, e, 8)) {
+    const back = {
+      x: gate.x + nx * (9 + Math.floor(slot / 5) * 1.6) + tx * (((slot % 5) - 2) * 1.2),
+      z: gate.z + nz * (9 + Math.floor(slot / 5) * 1.6) + tz * (((slot % 5) - 2) * 1.2),
+    };
+    c.dangerUntil = Math.max(c.dangerUntil ?? 0, w.tick + 30);
+    if (!inRect(back, stage.zone) && w.systems.infected!.nav.clear(back.x, back.z, 0.35)) return back;
   }
   // A blocked wait spot never falls back to the courier inside the cage: the follower stands where it is.
   return w.systems.infected!.nav.clear(goal.x, goal.z, 0.35) ? goal : { x: e.transform.x, z: e.transform.z };

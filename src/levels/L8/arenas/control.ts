@@ -540,8 +540,8 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
       w.tick +
       (arena.id === 'elephant'
         ? arena.phase === 2
-          ? 330
-          : 450
+          ? 240
+          : 330
         : arena.id === 'monkey'
           ? arena.phase === 2
             ? 180
@@ -566,11 +566,12 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
     // controlRecovery) instead of circling until the next cycle. Leaps stay on the cycle: one landed pounce and its pin are
     // most of her health, so the extra pressure comes from swipes.
     walk(arenas, e, leashed(arenas, e, arena, p.transform), 6.72);
-  } else if (arena.id === 'elephant' && dist(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0)) {
+  } else if (arena.id === 'elephant' && dist(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0) && w.tick >= boss.readyAt) {
     // PO 11-30: up close he alternates the trunk swipe with the reared stomp (leave the ring).
     if (arena.cycle % 2) start(arenas, e, 'elephant.swipe', 42, 0, 5.5);
     else start(arenas, e, 'elephant.stomp', 60, 0, 6);
-    boss.readyAt = w.tick + 300;
+    // Between its big moves it keeps swinging at her up close (PO 2026-12-16), one close move every 2.5 s.
+    boss.readyAt = w.tick + 150;
   } else if (arena.id === 'elephant') walk(arenas, e, predict(arenas, e, 0.8, arena), 5);
   else if (arena.id === 'flamingo') {
     // PO 2026-11-30 ('Flamingos ... are not really attacking, so I can shoot them one by one'): between the flock's volleys

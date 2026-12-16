@@ -553,9 +553,12 @@ export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stu
   // gets 5 s to rise and step clear before the trunk swipe.
   // Native probe (high, stand 4 m): a cycle charge 5.4 s after the first one, 70 + 70 HP from full. Any elephant hit now holds
   // every next elephant move (charge or swipe) for 6 s, so she can rise, step clear and fire back.
+  // PO 2026-12-16 ("The elephant is not really attacking ... I can just shoot it for two minutes"; trace: after every hit the
+  // bull stood 2.8 m from her for 6-8 s): the hold is now only her time to get up, 3 s after a knockdown (charge, stomp),
+  // 1.5 s after a trunk swipe.
   if (a.move === 'elephant.charge' || a.move === 'elephant.swipe' || a.move === 'elephant.stomp') {
     const yard = arenas.state.find(s => s.id === 'elephant')!;
-    yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 480);
+    yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + (a.move === 'elephant.swipe' ? 90 : 180));
   }
   if (a.move === 'zebra.stampede') {
     const herd = arenas.state.find(s => s.id === 'zebra')!;
