@@ -330,7 +330,8 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
       const stuck = bossDetails(e).approachProgress;
       if (!stuck || dist(e.transform, stuck) > 0.25)
         editBossDetails(e).approachProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
-      else if (w.tick - stuck.at >= 90) {
+      // A held-up gorilla acts after 0.9 s (PO 2026-12-16: "it's just shaking and doing nothing" while she shoots it).
+      else if (w.tick - stuck.at >= (arena.id === 'gorilla' ? 54 : 90)) {
         delete editBossDetails(e).approachProgress;
         b.path.length = 0;
         b.goal = -1;
@@ -363,15 +364,7 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
       // PO 2026-12-16 ("I can just shoot the gorilla and it's doing nothing"): beside her but with only a long way round to
       // her (a railing between them), it strikes from where it stands with its widened ring (drawn as it hits) instead of
       // walking off on the detour while she shoots it.
-      const nav = w.systems.infected!.nav;
-      let detour = 0,
-        from = { x: e.transform.x, z: e.transform.z };
-      for (const cell of b.path) {
-        const to = { x: nav.x(cell), z: nav.z(cell) };
-        detour += dist(from, to);
-        from = to;
-      }
-      if (gap <= radius + 2 && b.path.length && detour > gap * 2.5 + 4 && w.systems.combat!.query.visible(e.transform, p.transform)) {
+      if (gap <= radius + 2 && b.path.length && routeLength(c, e) > gap * 2.5 + 4 && w.systems.combat!.query.visible(e.transform, p.transform)) {
         delete editBossDetails(e).approachProgress;
         delete editBossDetails(e).approach;
         start(arenas, e, move, 40, 0, radius + 2);
@@ -600,6 +593,19 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
   // Monkeys circle her at a run (g-l8-uat: agile pack; the old 4 m/s walk let her pick them off one by one).
   else orbit(arenas, e, arena, p.transform, arena.id === 'monkey' ? 7 : 4);
   return true;
+}
+
+/** Length of the animal's current route (its path cells from where it stands). */
+function routeLength(c: BossTick, e: EntitySnapshot): number {
+  const nav = c.w.systems.infected!.nav;
+  let length = 0,
+    from = { x: e.transform.x, z: e.transform.z };
+  for (const cell of c.b.path) {
+    const to = { x: nav.x(cell), z: nav.z(cell) };
+    length += dist(from, to);
+    from = to;
+  }
+  return length;
 }
 
 /** True once a stalking lion has gained under 0.3 m in 0.5 s (tracked in `approachProgress`, which lions use for nothing else). */

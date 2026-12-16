@@ -53,7 +53,13 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
   // PO 2026-12-16 ("even the soldiers can join and help me fighting these four animals"): an armed soldier of the group
   // follows her into the cage once its fight runs (the fences are walls to its sight, so it could only fire through the
   // gate from outside) and takes a spot 4-6 m behind her, on the gate side. Hale keeps his yard-entrance beat.
-  if (ally?.role === 'soldier' && ally.gun && active && inRect(p.transform, stage.zone) && !(e.id === s.haleId && next?.id === 'elephant')) {
+  if (
+    ally?.role === 'soldier' &&
+    ally.gun &&
+    active &&
+    inRect(p.transform, stage.zone) &&
+    !(e.id === s.haleId && next?.id === 'elephant')
+  ) {
     const bx = gate.x - p.transform.x,
       bz = gate.z - p.transform.z,
       bl = dHypot(bx, bz) || 1,
