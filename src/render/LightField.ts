@@ -154,6 +154,8 @@ export class LightField {
   /** Local road elevation for raised districts; attenuation is above ground. */
   readonly groundHeight = uniform(0).setGroup(renderGroup);
   /** Time-of-day practical-light weight; fire/blast transients also work in daylight. */
+  /** Dim placed street lights independently of carried lights and vehicles. */
+  staticBrightness = 1;
   readonly strength = uniform(0).setGroup(renderGroup);
   /** Promoted night pools feather their coarse visibility rays inward, without light leaking past blockers. */
   readonly visibilitySoftness = uniform(0).setGroup(renderGroup);
@@ -387,8 +389,8 @@ export class LightField {
     if (this.strength.value <= 0) return null;
     let best: FieldLight | null = null,
       score = 0.02;
-    const consider = (l: FieldLight) => {
-      const strength = this.heroStrength(l, x, z);
+    const consider = (l: FieldLight, brightness = 1) => {
+      const strength = this.heroStrength(l, x, z) * brightness;
       // A driven headlamp moves with the camera, so the camera can leave the
       // brightest part of its pool while the beam still illuminates the view.
       // Keep its shadow map eligible for that active vehicle instead of
@@ -399,7 +401,7 @@ export class LightField {
         best = l;
       }
     };
-    for (const l of this.statics) consider(l);
+    for (const l of this.statics) consider(l, this.staticBrightness);
     for (const l of this.dynamics) consider(l);
     for (const t of this.transients) {
       t.light.shadowGain = t.intensity * fieldGain * (Number.isFinite(t.ttl) ? Math.max(0, 1 - (this.time - t.born) / t.ttl) : 1);
@@ -448,9 +450,9 @@ export class LightField {
     const practical = this.strength.value;
     if (practical > 0) {
       for (const l of this.statics)
-        if (inside(l)) {
+        if (this.staticBrightness > 0 && inside(l)) {
           pool.push(l);
-          weights.push(practical);
+          weights.push(practical * this.staticBrightness);
         }
       for (const l of this.dynamics)
         if (inside(l)) {

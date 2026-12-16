@@ -23,7 +23,7 @@ import { LevelTenEndingView } from './LevelTenEndingView';
 import { LevelTenOverview } from './LevelTenOverview';
 import { l10Of } from '../access';
 import { l10EncountersOf } from '../services';
-import { sunrise } from './cureLighting';
+import { eveningGrade, eveningProgress, eveningSun } from './cureLighting';
 import { l10Framing, l10RoadFraming } from '../cameraFraming';
 import { l10ClosingPoses } from '../closing';
 import { closingStages } from './closingStages';
@@ -40,7 +40,7 @@ const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** The cure route's district set pieces and lighting: the pedestal canister leaves with the courier, the dispersal machinery
  * runs once the cure is released, the warning effigies sway, the billboard falls and the field hospital opens at their
- * encounters; the dispersal road's dust and the dawn after the release are the frame's final lighting write. */
+ * encounters; the dispersal road's dust and the evening grade are the frame's final lighting write. */
 const tideSearchRadii = Array.from({ length: 23 }, (_, ring) => ring * 0.4);
 const tideSearch = { groundRadii: tideSearchRadii, vehicleRadii: tideSearchRadii, acceptAfterRing: 10 };
 
@@ -177,10 +177,14 @@ class LevelTenSetPieces implements LevelView {
     lighting.field.push(light);
     return light;
   }
+  private evening = 0;
   scenery(): void {
     const { world } = this.host,
       districts = this.host.districts(),
       state = world.systems.missions?.state;
+    const rig = this.host.lighting();
+    this.evening = eveningProgress(world.entities.get(1)?.transform.x ?? this.host.view.focus.x, !!state?.cureFront);
+    if (rig) eveningSun(rig, this.evening);
     if (!districts) return;
     if (this.host.world.entities.get(1)?.survivor)
       districts.hideAsset('prop.cure-canister-pedestal', !!state?.items.includes('cure-canister'));
@@ -214,12 +218,9 @@ class LevelTenSetPieces implements LevelView {
       }
     });
   }
-  lighting(courier: { x: number; z: number } | undefined, weatherDrawn: boolean): void {
-    const { world } = this.host,
-      lighting = this.host.lighting(),
-      front = world.systems.missions?.state.cureFront;
-    if (!lighting) return;
-    if ((weatherDrawn && courier) || front) sunrise(lighting, courier?.x ?? this.host.view.focus.x, front?.elapsed);
+  lighting(courier: { x: number; z: number } | undefined): void {
+    const rig = this.host.lighting();
+    if (rig) eveningGrade(rig, this.evening, courier?.x ?? this.host.view.focus.x);
   }
   dispose(): void {
     resetCorn();

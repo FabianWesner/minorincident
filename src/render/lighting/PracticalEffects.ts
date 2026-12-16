@@ -130,7 +130,7 @@ export class PracticalEffects extends Group {
     slot.color.copy(color);
     this.dynamicCount++;
   }
-  update(power: LightPower | null, practical: number, focus: { x: number; z: number }, low: boolean, insects = false, seconds = 0): void {
+  update(power: LightPower | null, practical: number, focus: { x: number; z: number }, low: boolean, insects = false, seconds = 0, staticBrightness = 1): void {
     let beams = 0,
       reflections = 0;
     // The complex beacon sweeps over the approach instead of pointing like a parked work lamp.
@@ -178,14 +178,15 @@ export class PracticalEffects extends Group {
       this.beams.setMatrixAt(beams, this.instanceMatrix.compose(this.instancePosition, this.instanceRotation, this.instanceScale));
       this.beams.setColorAt(beams++, this.color.copy(b.color).multiplyScalar(practical));
     }
-    if (distantBeam && beams < 128) {
+    const fixed = practical * staticBrightness;
+    if (fixed > 0 && distantBeam && beams < 128) {
       const length = 1200,
         radius = length * Math.tan((1.4 * Math.PI) / 360);
       this.instancePosition.copy(distantBeam.position).addScaledVector(distantBeam.direction, length / 2);
       this.instanceRotation.setFromUnitVectors(this.axis, this.direction.copy(distantBeam.direction).negate());
       this.instanceScale.set(radius, length, radius);
       this.beams.setMatrixAt(beams, this.instanceMatrix.compose(this.instancePosition, this.instanceRotation, this.instanceScale));
-      this.beams.setColorAt(beams++, this.color.set(lightPalette.light_led_white).multiplyScalar(practical));
+      this.beams.setColorAt(beams++, this.color.set(lightPalette.light_led_white).multiplyScalar(fixed));
     }
     const nearby = this.lights
       .filter(
@@ -195,12 +196,12 @@ export class PracticalEffects extends Group {
         (a, b) =>
           Math.hypot(a.position[0] - focus.x, a.position[2] - focus.z) - Math.hypot(b.position[0] - focus.x, b.position[2] - focus.z),
       );
-    this.insects.update(nearby, seconds, insects && !low);
-    if (practical > 0)
+    this.insects.update(nearby, seconds, insects && !low && fixed > 0);
+    if (fixed > 0)
       for (const light of nearby) {
         const anchor = light.anchor,
           [x, y, z] = light.position;
-        this.color.set(lightPalette[anchor.color]).multiplyScalar(anchor.intensity * practical * 0.3);
+        this.color.set(lightPalette[anchor.color]).multiplyScalar(anchor.intensity * fixed * 0.3);
         if (anchor.type === 'spot' && anchor.beam !== 'none' && beams < (low ? 6 : 128)) {
           const length = Math.min(anchor.range, (y - light.ground) / Math.max(0.1, -light.direction[1])),
             radius = length * Math.tan(((anchor.angle ?? 45) * Math.PI) / 360);

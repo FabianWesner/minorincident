@@ -208,3 +208,9 @@ At tick 1341 the courier lay at (0, 50.65) with 0 HP. At 1342 the courier return
 I also staged the release in a fresh seed 1 mission so I could inspect the actual civilian pose batches. After allowing the assets to load, I placed the player outside the market at (−48, −40) and sampled before release and after 6, 15 and 30 people passed through the release routine. All 30 entity IDs matched their assigned models in each sample on HIGH WebGL2 and LOW WebGPU, including children 55 and 63. The bottom row shows the final group. This accelerated check isolates costume selection. It skips the normal rescue timing and crew arrival.
 
 Added a regression covering all 123 infected body sources (41 looks at three detail tiers), including the intact corpse sources. Both tier maps must exist and UVs must cover every position. All 11 actor skin tests passed.
+
+## 21:05 review 4 — evening on the cure road
+
+[Before and after, HIGH and LOW](evening.jpg). The west sun drops between x 547 and 4002. A warm orange key gives way to violet skylight, cooler haze, stronger edge light and lit roads. The ending stays at dusk even when the montage moves away from the route. Powered fixtures, pools and beams come on between 40% and 56%. The static dimmer leaves carried and vehicle lights independent. No clock or save field was added. Backtracking follows position.
+
+The first version made shaded corn too dark. Raised late ambient and shadow colour, moving the HIGH crop mean from 48 to 58 on a 0–255 scale. The illuminated console remains deliberately brighter than the field. The seek and ending test and 46 shared render contracts passed. The sheet predates the final sync of static beam reflections to the lamp fade.

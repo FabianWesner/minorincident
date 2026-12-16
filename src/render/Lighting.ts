@@ -276,6 +276,10 @@ export class Lighting {
     this.scene.add(this.sun, this.sun.target, this.hemisphere);
     this.set('golden');
   }
+  /** Keep powered fixtures, their light pools and reflected beams in sync. */
+  setStaticLampBrightness(value: number): void {
+    this.lamps.brightness = this.field.staticBrightness = value;
+  }
   setQuality(tier: QualityTier): void {
     this.quality = tier;
     this.field.setQuality(tier);
@@ -307,6 +311,8 @@ export class Lighting {
     this.sun.visible = !this.spot.visible;
     this.worldPaletteEnabled.value = Number(!!timeOfDay[name].authoredLook);
     this.preset = name;
+    // District resources survive handovers. Drop the previous route’s dimmer before the next power upload.
+    this.setStaticLampBrightness(1);
     const p = timeOfDay[name];
     this.corpseRim.value = p.corpseRim ?? 0;
     (this.sun.shadow as typeof this.sun.shadow & { filterNode: typeof stableSunShadow }).filterNode =
@@ -580,6 +586,7 @@ export class Lighting {
       this.quality === 'low',
       timeOfDay[this.preset].lampInsects,
       time,
+      this.field.staticBrightness,
     );
   }
   /** E27 keeps the survivor's capsule and rim readable inside an active smoke cloud. */

@@ -683,6 +683,7 @@ export const levelViewSeams = {
   'src/render/levelView.ts:InteractionObjectView.create': { dispatch: 'level', levels: ['L6'], reason: 'L6 loads and prepares the authored gate leaf model.' },
   'src/render/levelView.ts:InteractionObjectView.pose': { dispatch: 'level', levels: ['L6'], reason: 'L6 poses its gate leaf from the barricade state.' },
   'src/render/levelView.ts:InteractionObjectView.prepare': { dispatch: 'level', levels: ['L6'], reason: 'L6 applies the solid frame and open steel-grid material to its gate leaf.' },
+  'Lighting.setStaticLampBrightness': { dispatch: 'level', levels: ['L10'], reason: 'The cure route fades in powered street lamps, pools and reflections together at dusk.' },
   'MissionUI.hidePanel': { dispatch: 'level', levels: ['L9'], reason: 'The crossing hides its panel during progression.' },
   'MissionUI.setFullFrame': { dispatch: 'level', levels: ['L4'], reason: 'The convoy view presents its cinematic frame.' },
   'MissionUI.setRetryFailure': { dispatch: 'level', levels: ['L8'], reason: 'The zoo displays its vehicle failure reason.' },
