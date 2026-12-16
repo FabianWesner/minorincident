@@ -182,6 +182,14 @@ export interface L9SetPiece {
 }
 export const l9SetPieces: readonly L9SetPiece[] = [
   { id: 'pack-1', kind: 'chase-pack', atX: -500 },
+  // l9-fun-drive: roadside clutter to plough through along every route (staged 112 m ahead, so each stretch starts ~atX + 110).
+  { id: 'roadside-1', kind: 'roadside', atX: -540 },
+  { id: 'roadside-2', kind: 'roadside', atX: -420 },
+  { id: 'roadside-3', kind: 'roadside', atX: -230 },
+  { id: 'roadside-4', kind: 'roadside', atX: -100 },
+  { id: 'roadside-5', kind: 'roadside', atX: 70 },
+  { id: 'roadside-6', kind: 'roadside', atX: 190 },
+  { id: 'roadside-7', kind: 'roadside', atX: 280 },
   { id: 'smash-1', kind: 'smash', atX: -450 },
   { id: 'leapers-1', kind: 'leapers', atX: -300 },
   { id: 'thrower-1', kind: 'thrower', atX: -150 },
@@ -233,7 +241,32 @@ export const l9SetPieceTuning = {
       [1.2, 0],
     ],
   },
-  /** Junk across the lane to plough through (light obstacles: 10 durability each, debris). */
+  /**
+   * l9-fun-drive (PO 2026-12-16: "it would be very cool if I could run over all the objects standing around there, so that they go
+   * flying and crash loudly"): a 36 m stretch of roadside clutter staged ahead on the lane, every `stepM` one prop on each verge
+   * (`vergeM`, alternating near/far) and every third step one on the lane itself. Light props cost no durability.
+   */
+  roadside: {
+    lengthM: 36,
+    stepM: 4,
+    vergeM: [4.6, 6.2],
+    laneM: [-1.6, 1.4, 0],
+    items: [
+      'cone',
+      'trash-can',
+      'bench',
+      'mailbox',
+      'sign',
+      'crate',
+      'recycling-bin',
+      'fence',
+      'cart',
+      'pallet',
+      'cone',
+      'barricade',
+    ] as const,
+  },
+  /** Junk across the lane to plough through (light obstacles, free to smash since l9-fun-drive; debris). */
   smash: {
     items: ['trash-can', 'cone', 'mailbox', 'barricade', 'cone', 'trash-can', 'cone'] as const,
     slots: [-4.5, -3, -1.5, 0, 1.5, 3, 4.5],

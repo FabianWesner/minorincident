@@ -201,6 +201,25 @@ export class LevelNineSetPieces {
       }
       return n > 0;
     }
+    if (kind === 'roadside') {
+      const R = tune.roadside;
+      let n = 0;
+      for (let step = 0, along = 0; along <= R.lengthM; step++, along += R.stepM) {
+        const lane = this.lane(tune.aheadM + along) ?? ahead,
+          offsets = [
+            R.vergeM[step % 2],
+            -R.vergeM[(step + 1) % 2],
+            ...(step % 3 === 1 ? [R.laneM[Math.floor(step / 3) % R.laneM.length]] : []),
+          ];
+        for (const [i, off] of offsets.entries()) {
+          const at = side(lane, off);
+          if (!this.w.systems.infected!.nav.clear(at.x, at.z, 0.5) || !this.w.solids.clear({ x: at.x, y: 0.7, z: at.z }, 0.5)) continue;
+          this.w.systems.vehicles!.obstacles.spawn(R.items[(step * 3 + i) % R.items.length], at);
+          n++;
+        }
+      }
+      return n > 0;
+    }
     if (kind === 'roadblock') {
       let n = 0;
       for (const off of tune.roadblock.slots) {

@@ -122,3 +122,56 @@ test('L9 roof gatling: the driver fires it at the cursor while driving, it heats
     world.dispose();
   }
 }, 120_000);
+
+test('L9 smashable props: a light prop rammed at speed flies, tumbles, lands with crash sounds and costs no durability', async () => {
+  const world = await load();
+  try {
+    const l9 = l9Of(world.systems.missions!)!,
+      d = l9.driving;
+    world.systems.missions!.begin();
+    for (let i = 0; i < 5; i++) world.update();
+    world.systems.combat!.damage.god = true;
+    const car = world.systems.vehicles!.cars.get(l9.state.carId)!,
+      at = busRoadTarget(d, -260),
+      next = busRoadTarget(d, -255);
+    placeCar(d, car, at.x, at.z, -Math.atan2(next.z - at.z, next.x - at.x));
+    const gas = emptyInput();
+    gas.drive = { throttle: 1, steer: 0 };
+    for (let i = 0; i < 150; i++) {
+      world.applyInput(gas, 'keyboard');
+      world.update();
+    }
+    const p = car.entity.transform,
+      ahead = { x: p.x + Math.cos(p.yaw) * 12, z: p.z - Math.sin(p.yaw) * 12 };
+    const id = world.systems.vehicles!.obstacles.spawn('bench', ahead),
+      item = world.systems.vehicles!.obstacles.items.find(o => o.entity.id === id)!;
+    const sounds: number[] = [];
+    world.events.on('prop.impact', e => {
+      if (e.type === 'prop.impact' && e.sourceId === id) sounds.push(e.impulse);
+    });
+    const hits: number[] = [];
+    world.events.on('vehicle.durability-hit', e => {
+      if (e.type === 'vehicle.durability-hit' && e.source === 'obstacle') hits.push(e.targetId);
+    });
+    const 
+      speed = car.physics.speed;
+    let peak = 0,
+      slowest = Infinity;
+    for (let i = 0; i < 360; i++) {
+      world.applyInput(gas, 'keyboard');
+      world.update();
+      if (item.body) peak = Math.max(peak, item.body.translation().y);
+      if (item.body && i < 90) slowest = Math.min(slowest, car.physics.speed);
+    }
+    expect(speed, 'the APC was moving').toBeGreaterThan(6);
+    expect(item.body, 'the bench was rammed').toBeTruthy();
+    expect(peak, 'it flies up').toBeGreaterThan(1.2);
+    expect(item.airborne, `it lands again: y ${item.body!.translation().y.toFixed(2)} v ${JSON.stringify(item.body!.linvel())} peak ${peak.toFixed(2)} car ${JSON.stringify(car.entity.transform)} prop ${JSON.stringify(item.body!.translation())}`).toBeUndefined();
+    expect(sounds.length, 'a loud crash and a landing thud').toBeGreaterThanOrEqual(2);
+    expect(sounds[0]).toBeGreaterThan(20);
+    expect(hits, 'light props are free to smash (no obstacle durability hit)').toEqual([]);
+    expect(slowest, 'the APC loses only a little speed').toBeGreaterThan(speed * 0.75);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);

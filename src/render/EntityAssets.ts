@@ -27,6 +27,12 @@ export const productionObstacleAssets: Record<string, string> = {
   'obstacle.barricade': 'prop.barricade',
   'obstacle.trash-can': 'prop.trash-bin',
   'obstacle.mailbox': 'prop.mailbox-blue',
+  'obstacle.crate': 'prop.crates',
+  'obstacle.bench': 'prop.bench',
+  'obstacle.sign': 'prop.street-sign',
+  'obstacle.cart': 'prop.shopping-cart',
+  'obstacle.recycling-bin': 'prop.recycling-bin',
+  'obstacle.pallet': 'prop.pallet',
   'obstacle.jersey-barrier': 'prop.jersey-barrier',
   'obstacle.truck': 'veh.military-truck',
 };
