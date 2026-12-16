@@ -33,15 +33,17 @@ export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8Boss
       .map(id => w.entities.get(id))
       .filter((e): e is EntitySnapshot => isHealthySurvivor(e) && e.passengerOf === undefined),
   ];
-  // A body still standing in the entry doorway counts as inside: shutting the gate on it pushes it back into the cage
-  // (c1-fix: the corgi stepping out past the gate line was shoved back in by the closing barrier and stayed trapped).
+  // PO 2026-12-16 ("even the soldiers can join and help me fighting"): soldiers may stand in the cage; only civilians and
+  // the corgi hold the fight start and the commit (`armed`).
+  const soldier = (e: EntitySnapshot) => e.civilian?.ally?.role === 'soldier';
+  // A body still standing in the entry doorway counts as inside (c1-fix: the corgi at the gate line).
   const doorway = (e: EntitySnapshot) =>
     !!entryGate &&
     Math.abs(e.transform.x - entryGate.x) <= entryGate.halfX + actorRadius(e) + 0.3 &&
     Math.abs(e.transform.z - entryGate.z) <= entryGate.halfZ + actorRadius(e) + 0.3;
   const inside = (e: EntitySnapshot) => inRect(e.transform, stage.zone) || doorway(e);
   const followersInside =
-    followers.some(inside) || [...w.entities.iterate()].some(e => !!e.companion && e.passengerOf === undefined && !e.hidden && inside(e));
+    followers.some(e => !soldier(e) && inside(e)) || [...w.entities.iterate()].some(e => !!e.companion && e.passengerOf === undefined && !e.hidden && inside(e));
   // PO 2026-11-25: "they should all be zombies ... at the moment when the zombie attack starts". Every zoo
   // animal turns with the breach; the fight itself still starts when the courier enters its cage.
   for (const id of arena.ids) {

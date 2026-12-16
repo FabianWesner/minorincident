@@ -334,6 +334,29 @@ export function escortGuards(controller: LevelEightZoo): void {
     if (!guard || guard.health.current <= 0 || !ally) continue;
     if (guard.civilian?.survivor) continue;
     ally.engaged = true;
+    // PO 2026-12-16 ("keep the door open and even the soldiers can join and help me fighting these four animals"): once the
+    // fight runs and the courier is in the cage, the detail follows her in and shoots the animals (ordinary rifle rules). Hale
+    // keeps his post at the yard entrance for his elephant beat; civilians keep waiting outside (`waitSlot`).
+    const fightIn =
+      wait &&
+      !!stage &&
+      (next!.phase === 1 || next!.phase === 2) &&
+      inRect(player.transform, stage.zone) &&
+      !(id === controller.state.haleId && next!.id === 'elephant');
+    if (fightIn) {
+      const angle = Math.PI / 2 + (i - (detail.length - 1) / 2) * 0.7,
+        desired = { x: player.transform.x + dCos(angle) * 5, z: player.transform.z + dSin(angle) * 5 };
+      if (!inRect(desired, stage.zone)) Object.assign(desired, { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 });
+      if (!ally.post || !inRect(ally.post, stage.zone) || distance(ally.post, desired) >= 3) {
+        const at = reachable(controller, guard, desired);
+        ally.post = at;
+        ally.run = at;
+      }
+      ally.arenaWait = true;
+      ally.hold = true;
+      if (ally.run && distance(guard.transform, ally.run) > 1) controller.w.followers.move(guard, ally.run, 6, guard.civilian!, 0.3, 2400);
+      continue;
+    }
     if (wait && stage && gate) {
       const dx = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
         dz = gate.z - (stage.zone.z0 + stage.zone.z1) / 2,

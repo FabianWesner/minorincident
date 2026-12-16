@@ -48,7 +48,8 @@ export interface L8ArenaState {
   counters: number;
   lane?: { x: number; side: 1 | -1; staging: boolean; startedAt?: number };
   track?: { x: number; z: number; vx: number; vz: number; turn: number; at: number };
-  /** The entry gate shuts behind the courier; the group waits outside until the cage clears. */
+  /** The fight is committed (the courier 5 m inside, no civilian or the corgi in the cage): strays are returned. The entry
+   * gate stays open (PO 2026-12-16); civilians wait outside, soldiers may follow her in. */
   armed?: boolean;
   /** The cleared pen's exit has shut behind the party for good. */
   shut?: boolean;
@@ -209,9 +210,9 @@ export class L8BossArenas {
           closed,
         );
       }
-      // The solo yard closes behind the courier once the outside party clears
-      // the threshold. The east perimeter breach remains available to attackers.
-      const entryClosed = yardClosed || (elephant.phase > 0 && elephant.phase < 3 && !!elephant.armed);
+      // PO 2026-12-16: the yard entry stays open through the fight (soldiers may follow her in); it only waits for the
+      // earlier pens. The east perimeter breach remains available to attackers.
+      const entryClosed = yardClosed;
       if (this.runtime.gateStates.get('elephantEntry') !== entryClosed) {
         this.runtime.gateStates.set('elephantEntry', entryClosed);
         this.barrier('l8.arena-gate.elephant-entry', 900834, { ...l8EncounterGates.elephantEntry, y: 1.5, halfY: 1.5 }, entryClosed);
