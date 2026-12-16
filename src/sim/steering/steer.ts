@@ -12,6 +12,7 @@ import { dHypot } from '../../core/deterministicMath';
 import { onBeat } from '../../core/agent';
 import { PathSearch, restorePathSearch, snapshotPathSearch } from '../nav/SearchState';
 import { type NavGrid } from '../nav/NavGrid';
+import { componentLabels } from '../nav/gridQueries';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../root/SimWorld';
 import { keyed } from '../world/AgentKeys';
@@ -309,7 +310,23 @@ function solveQueued(world: SimWorld, e: EntitySnapshot, route: RouteState, o: S
       dropPath(route);
       if (escapeFrom(world, e, route, o, 'no-cell', null) === 'escaping') return 'escaping';
       strike(route, e, tick, false);
-    } else paths.request(owner, s.lane, nav, start, to, tick);
+    } else {
+      // A goal in another component of the grid (behind a wall, inside a sealed building) would make the A* exhaust the
+      // whole reachable region over hundreds of ticks of the shared lane budget: route to the reachable cell nearest it.
+      // A small start component is a pocket (porch alley, shop room behind a narrow exit): the plain A* fails fast there and
+      // its small search starts the pocket escape above.
+      const parts = to >= 0 ? componentLabels(nav, tick) : undefined,
+        labels = parts?.labels;
+      if (labels && labels[start] !== labels[to] && parts!.sizes[labels[start]] >= pocketCells) {
+        const stand = nearestInComponent(nav, labels, labels[start], goal.x, goal.z);
+        if (stand >= 0 && stand !== start) paths.request(owner, s.lane, nav, start, stand, tick, to);
+        else {
+          dropPath(route);
+          strike(route, e, tick, false);
+          return 'no-route';
+        }
+      } else paths.request(owner, s.lane, nav, start, to, tick);
+    }
   }
   if (route.pathIndex >= route.path.length) return 'waiting';
   if (!followPath(nav, p, route, o.radius, waypoint, 1600, o.lookAhead ?? 40, o.reach)) {
@@ -417,6 +434,29 @@ export function nearestReachableCell(nav: NavGrid, from: number, x: number, z: n
       }
     }
   return best;
+}
+
+/** Half-widths (m) of the squares `nearestInComponent` searches, nearest first. */
+const standInReach = [8, 32];
+/** The cell of component `label` nearest (x, z), searched in growing squares up to 32 m out; -1 when none. */
+export function nearestInComponent(nav: NavGrid, labels: Int32Array, label: number, x: number, z: number): number {
+  for (const half of standInReach) {
+    const steps = Math.round(half / nav.cellSize);
+    let best = -1,
+      bestD = Infinity;
+    for (let dz = -steps; dz <= steps; dz++)
+      for (let dx = -steps; dx <= steps; dx++) {
+        const c = nav.cell(x + dx * nav.cellSize, z + dz * nav.cellSize);
+        if (c < 0 || labels[c] !== label) continue;
+        const d = (nav.x(c) - x) ** 2 + (nav.z(c) - z) ** 2;
+        if (d < bestD || (d === bestD && c < best)) {
+          bestD = d;
+          best = c;
+        }
+      }
+    if (best >= 0) return best;
+  }
+  return -1;
 }
 
 /** Coarse look-ahead offsets (path nodes) for budgeted path following. */

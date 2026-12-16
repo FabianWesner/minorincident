@@ -33,6 +33,8 @@ export interface EntitySnapshot {
   /** Persistent death pose: no brain or collision obstacle; only explicit
    * throws and cosmetic blast flights move its retained transform. */
   corpse?: boolean;
+  /** A solid settled over this large corpse: it lies where it fell and is no longer a body (the solid is the obstacle). */
+  underSolid?: boolean;
   /** Vehicle run-over: permanent flat ground pose, retained with the corpse entity. */
   squashed?: boolean;
   /** Fire death animation start; the retained corpse settles into a permanent ash heap. */

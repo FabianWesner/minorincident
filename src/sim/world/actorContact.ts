@@ -22,6 +22,8 @@ export function solidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {
   // Corpses on a high platform must not block its narrow stairs.
   const authored = world?.systems.infected?.prepareCorpseSolidity(e);
   if (authored !== undefined) return authored;
+  // A solid settled over it (SolidRegistry): it lies under the solid until that leaves.
+  if (e.underSolid) return false;
   return e.health.current <= 0 && (!!e.civilian?.enclosureAnimal || !!traits?.solidCorpse);
 }
 /**

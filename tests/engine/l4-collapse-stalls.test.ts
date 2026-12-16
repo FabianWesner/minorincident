@@ -60,10 +60,15 @@ test('L4 collapse: an army approach whose goal lies in a sealed pocket of its gr
     world.systems.infected!.release(probe);
     const from = nav.nearestCell(start.x, start.z, 0.35);
     const reach = nav.reachableFrom(from);
-    // A free cell this body's grid cannot reach, next to reachable ground (the replay's goal snapped into such a pocket).
-    let pocket = -1;
-    for (let z = -12; z <= 6 && pocket < 0; z += 0.5)
-      for (let x = -6; x <= 16 && pocket < 0; x += 0.5) {
+    // A free cell this body's grid cannot reach, next to reachable ground (the replay's goal snapped into such a pocket). The
+    // replay's own pocket (camp-east, x -6..16, z -12..6) was a hollow building interior that the render-model collision
+    // (g-building-collision) fills; the nearest such pocket to the start anywhere in the camp streets is used instead.
+    let pocket = -1,
+      best = Infinity;
+    for (let z = -60; z <= 60; z += 0.5)
+      for (let x = -90; x <= 70; x += 0.5) {
+        // At least 8 m out, so the walk to it is a real route (a pocket at the start would pass without moving).
+        if (Math.hypot(x - start.x, z - start.z) >= best || Math.hypot(x - start.x, z - start.z) < 8) continue;
         const c = nav.nearestCell(x, z, 0.35);
         if (c < 0 || reach[c] || nav.x(c) !== nav.x(nav.cell(x, z)) || nav.z(c) !== nav.z(nav.cell(x, z))) continue;
         let near = false;
@@ -72,10 +77,14 @@ test('L4 collapse: an army approach whose goal lies in a sealed pocket of its gr
             const n = nav.cell(x + dx * 0.5, z + dz * 0.5);
             near = n >= 0 && !!reach[n];
           }
-        if (near) pocket = c;
+        if (near) {
+          pocket = c;
+          best = Math.hypot(x - start.x, z - start.z);
+        }
       }
-    expect(pocket, 'the camp-east streets hold a sealed pocket cell beside reachable ground').toBeGreaterThanOrEqual(0);
+    expect(pocket, 'the camp streets hold a sealed pocket cell beside reachable ground').toBeGreaterThanOrEqual(0);
     const goal = { x: nav.x(pocket), z: nav.z(pocket) };
+    expect(Math.hypot(goal.x - start.x, goal.z - start.z), 'the pocket starts at least 8 m from the body').toBeGreaterThanOrEqual(8);
     const e = armyNative(world, start, goal);
     let closest = Math.hypot(e.transform.x - goal.x, e.transform.z - goal.z);
     for (let tick = 0; tick < 2400 && closest > 3; tick++) {
@@ -83,6 +92,7 @@ test('L4 collapse: an army approach whose goal lies in a sealed pocket of its gr
       closest = Math.min(closest, Math.hypot(e.transform.x - goal.x, e.transform.z - goal.z));
     }
     expect(closest, `the native walks to reachable ground beside the pocket (${goal.x}, ${goal.z})`).toBeLessThanOrEqual(3);
+    expect(Math.hypot(e.transform.x - start.x, e.transform.z - start.z), 'the body actually moved').toBeGreaterThan(4);
   } finally {
     dispose();
   }
