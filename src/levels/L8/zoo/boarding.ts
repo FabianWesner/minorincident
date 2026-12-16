@@ -51,12 +51,14 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
     if (c.survivor!.arenaWait || ally?.arenaWait) releaseArenaWait(c);
     return null;
   }
-  // PO 2026-12-16 ("even the soldiers can join and help me fighting these four animals"): an armed soldier of the group
-  // follows her into the cage once its fight runs (the fences are walls to its sight, so it could only fire through the
-  // gate from outside) and takes a spot 4-6 m behind her, on the gate side. Hale keeps his yard-entrance beat.
+  // PO 2026-12-16 ("even the soldiers can join and help me fighting these four animals"): every other armed soldier of the
+  // group (odd slots) follows her into the cage once its fight runs (the fences are walls to its sight, so it could only
+  // fire through the gate from outside) and takes a spot 4-6 m behind her, on the gate side. The rest guard the waiting
+  // civilians (lane/l8-survivors: with all of them inside, runners bit 6-19 of 28 at the gates). Hale keeps his yard beat.
   if (
     ally?.role === 'soldier' &&
     ally.gun &&
+    slot % 2 === 1 &&
     active &&
     inRect(p.transform, stage.zone) &&
     !(e.id === s.haleId && next?.id === 'elephant')
