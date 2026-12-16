@@ -46,7 +46,7 @@ export class RearView implements LevelView {
     const { camera, view, world } = this.host;
     const screen = this.object;
     screen.visible = false;
-    if (view.playLens !== this.lens || this.lens.mode !== 'cab') {
+    if (view.playLens !== this.lens) {
       this.lastTick = -Infinity;
       return;
     }

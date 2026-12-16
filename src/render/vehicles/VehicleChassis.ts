@@ -7,6 +7,18 @@ import { lerp } from '../../core/maths';
 import { tyreSurface, updateTyreMatrices } from '../TyreContact';
 import type { Car, VehicleRecord as Record, GroundHeight } from './types';
 import { WreckEffect } from './WreckEffect';
+/** Wheel pivot names (tools/blender/sslib motor_pool/heavy_transport) and the physics wheel (0 FL, 1 FR, 2 RL, 3 RR) each
+ * follows. Middle (M) and second front (F2) axles of six/eight-wheel transports roll with the rear/front pair. */
+export const chassisWheels: readonly (readonly [name: string, physics: number, transport: boolean])[] = [
+  ['wheelFL', 0, false],
+  ['wheelFR', 1, false],
+  ['wheelRL', 2, false],
+  ['wheelRR', 3, false],
+  ['wheelF2L', 0, true],
+  ['wheelF2R', 1, true],
+  ['wheelML', 2, true],
+  ['wheelMR', 3, true],
+];
 export class VehicleChassis {
   readonly wreck = new WreckEffect();
   private readonly tyreContacts = new Map<string, Vector3[]>();
@@ -27,10 +39,11 @@ export class VehicleChassis {
   clear(): void {
     this.tyreContacts.clear();
   }
+  /** Drawn wheel pivots of a shell (asset contract) with the physics wheel each one follows. */
   carWheels(model: Object3D, def: VehicleDef, contactPrefix: string): Record['wheels'] {
-    return ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR', ...(def.transport ? ['wheelML', 'wheelMR'] : [])]
-      .filter(name => model.getObjectByName(name))
-      .map(name => {
+    return chassisWheels
+      .filter(([name, , transport]) => (!transport || def.transport) && model.getObjectByName(name))
+      .map(([name, physics]) => {
         const node = model.getObjectByName(name)!;
         node.rotation.order = 'YXZ';
         const contactKey = `${contactPrefix}:${name}`;
@@ -41,6 +54,7 @@ export class VehicleChassis {
         }
         return {
           node,
+          physics,
           y: node.position.y,
           steer: node.rotation.y,
           spin: node.rotation.z,
@@ -70,12 +84,12 @@ export class VehicleChassis {
   }
   poseWheels(record: Record, body: Car['physics'], alpha: number): void {
     for (let i = 0; i < record.wheels.length; i++) {
-      const index = i < 4 ? i : i - 2;
       const wheel = record.wheels[i],
-        physics = body.wheels[index],
-        previous = body.previousWheels[index];
+        physics = body.wheels[wheel.physics],
+        previous = body.previousWheels[wheel.physics];
       wheel.node.rotation.y = wheel.steer + lerp(previous.steer, physics.steer, alpha);
-      wheel.node.rotation.z = wheel.spin + lerp(previous.rotation, physics.rotation, alpha);
+      // Pivots face +X with the axle on Z: rolling forward turns them clockwise seen from +Z (negative angle).
+      wheel.node.rotation.z = wheel.spin - lerp(previous.rotation, physics.rotation, alpha);
       wheel.node.position.y = wheel.y + body.def.suspension - lerp(previous.suspension, physics.suspension, alpha);
     }
   }
@@ -84,10 +98,7 @@ export class VehicleChassis {
     // Terrain fitting is a visual correction for supported tyres. Applying it to
     // airborne wheels snaps them down to the road below a ramp, hiding the tyres
     // inside the ramp while the chassis is still in the air.
-    const supported = record.wheels.map((_, i) => {
-      const index = i < 4 ? i : i - 2;
-      return body.previousWheels[index].contact || body.wheels[index].contact;
-    });
+    const supported = record.wheels.map(({ physics }) => body.previousWheels[physics].contact || body.wheels[physics].contact);
     const supportedCount = supported.filter(Boolean).length;
     if (supportedCount > 0) {
       updateTyreMatrices(record.wheels);

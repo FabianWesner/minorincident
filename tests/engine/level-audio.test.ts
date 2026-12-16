@@ -8,6 +8,7 @@ import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { levelAudio, levelAudioSynthesis, levelMusic, stemBank, storyBeat } from '../../src/audio/levelAudio';
 import { MusicDirector } from '../../src/audio/MusicDirector';
 import { AudioService } from '../../src/audio/AudioService';
+import { engineMix } from '../../src/audio/vehicleEngine';
 import type { MissionState } from '../../src/sim/missions/types';
 import type { GameEvent } from '../../src/sim/world/types';
 
@@ -227,10 +228,13 @@ test('crossing engine stages retain their shared layers, roughness and no-fire p
   const loop = vi.fn(), stopLoop = vi.fn();
   const host = { loop, stopLoop } as unknown as AudioEventHost;
   const entity = { vehicle: { floor: true, stage: 3 } } as unknown as import('../../src/sim/world/types').EntitySnapshot;
-  const event = { type: 'vehicle.sound', phase: 'engine', tick: 1, rpm: 3500, inCar: false } as Extract<GameEvent, { type: 'vehicle.sound' }>;
+  const event = { type: 'vehicle.sound', phase: 'engine', tick: 1, rpm: 3500, speed: 0, inCar: false } as Extract<GameEvent, { type: 'vehicle.sound' }>;
   const context = { entity, source: 7, position: { x: 0, z: 0 } };
   expect(levelAudio('L9')!.vehicleEngine!(event, host, context)).toBe(true);
-  expect(loop).toHaveBeenCalledWith('vehicle:7:low', 'vehicle.engine-low', expect.objectContaining({ gain: 0.5, lowpass: 1900, rate: 1.1 * 0.78 }), 7);
+  // Stage 3 runs the shared diesel slower (0.78) through the 1900 Hz damage filter.
+  const idle = engineMix(0, 0);
+  expect(loop).toHaveBeenCalledWith('vehicle:7:low', 'vehicle.diesel-idle', expect.objectContaining({ gain: idle.idle, lowpass: 1900, rate: idle.rate * 0.78 }), 7);
+  expect(loop).toHaveBeenCalledWith('vehicle:7:high', 'vehicle.diesel-load', expect.objectContaining({ gain: idle.drive, lowpass: 1900, rate: idle.rate * 0.78 }), 7);
   expect(loop).toHaveBeenCalledWith('vehicle:7:sputter', 'vehicle.sputter', expect.objectContaining({ gain: 0.5, rate: 0.84, lowpass: 1900 }), 7);
   expect(stopLoop).toHaveBeenCalledWith('vehicle:7:fire');
   loop.mockClear();

@@ -28,6 +28,8 @@ export interface VehicleRecord {
   model: Object3D;
   wheels: {
     node: Object3D;
+    /** Index of the physics wheel this pivot follows. */
+    physics: number;
     y: number;
     steer: number;
     spin: number;

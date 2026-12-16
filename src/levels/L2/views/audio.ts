@@ -1,3 +1,4 @@
+import { engineMix } from '../../../audio/vehicleEngine';
 /**
  * Level 2's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): the station set piece (bell, departure siren, doors forced open, checkpoint gate) and its positional
  * cues.
@@ -40,6 +41,7 @@ export const levelTwoAudio: LevelAudio = {
     const stop = () => {
       host.stopLoop('rescue-siren');
       host.stopLoop('rescue-engine');
+      host.stopLoop('rescue-engine-load');
     };
     return {
       update() {
@@ -47,7 +49,10 @@ export const levelTwoAudio: LevelAudio = {
         if (rescue?.phase !== 'ride') return stop();
         const load = Math.min(1, rescue.rideV / l2.ride.cruiseMs);
         host.loop('rescue-siren', 'vehicle.siren', { gain: 0.26, lowpass: 1800 });
-        host.loop('rescue-engine', 'vehicle.engine-low', { gain: 0.34, rate: 0.73 + load * 0.52 });
+        // The fire engine's diesel from the shared drivetrain (it pulls hard while the ride is under way).
+        const engine = engineMix(rescue.rideV, 0.5 + load * 0.3);
+        host.loop('rescue-engine', 'vehicle.diesel-idle', { gain: engine.idle * 0.6, rate: engine.rate });
+        host.loop('rescue-engine-load', 'vehicle.diesel-load', { gain: engine.drive * 0.6, rate: engine.rate });
       },
       dispose: stop,
     };

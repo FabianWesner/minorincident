@@ -1,8 +1,10 @@
 """Parked street fleet and impact variants. Sections run +X out the nose.
 Static placement models keep the layout extents, axles and seat markers.
-No independent wheel transforms are needed for a parked vehicle."""
+Drivable shells (DRIVABLE) carry one pivot per wheel (wheelFL ...) that the vehicle view spins and steers;
+parked placements keep merged wheels. tests/shared/render/vehicle-wheel-contract.test.ts checks every drivable asset."""
 from dataclasses import dataclass, replace
 import math
+import bpy
 from . import sockets
 from .street_furniture import turned, BLACK, STEEL, WHITE, SLATE
 from .street_frontages import lettering
@@ -62,8 +64,9 @@ def coachwork(s,name,rings,colour,curve=.157):
     return s.mesh(name,vs,fs,colour)
 
 
-def tyre(s,x,y,r,width,side,flat=False):
-    """Crowned tread and a dished hub. Y is the centre of the contact patch."""
+def tyre(s,x,y,r,width,side,flat=False,name=None):
+    """Crowned tread and a dished hub. Y is the centre of the contact patch.
+    A `name` (wheelFL ...) puts the parts under their own pivot on the axle so the view can spin and steer it."""
     rings = [(-.5,.839),(-.39,.971),(-.267,1),(.267,1),(.424,.962),(.5,.85),(.53,.67)]
     if s.lod: rings=[rings[i] for i in ([0,2,3,5,6] if s.lod==1 else [0,2,5])]
     rubber = turned(s,(0,0,0),[(a*width,b*r) for a,b in rings],BLACK,(28,16,10))
@@ -75,14 +78,47 @@ def tyre(s,x,y,r,width,side,flat=False):
         rubber.location.z = r*.783
     z = rubber.location.z
     offset = width*(.55 if s.lod!=2 else .511)
-    s.tube('alloy',(x,y+offset*side,z),r*.615,.038,STEEL,(math.pi/2,0,0))
+    parts = [rubber, s.tube('alloy',(x,y+offset*side,z),r*.615,.038,STEEL,(math.pi/2,0,0))]
     if s.lod<2:
-        s.tube('hub',(x,y+(offset+.031)*side,z),r*.224,.079,BLACK,(math.pi/2,0,0))
+        parts.append(s.tube('hub',(x,y+(offset+.031)*side,z),r*.224,.079,BLACK,(math.pi/2,0,0)))
     if not s.lod:
         for i in range(6):
             a = math.tau*i/6
             angle = (math.pi/2,0,0)
-            s.tube('stud',(x+r*.145*math.cos(a),y+(offset+.072)*side,z+r*.145*math.sin(a)),.021,.031,STEEL,angle)
+            parts.append(s.tube('stud',(x+r*.145*math.cos(a),y+(offset+.072)*side,z+r*.145*math.sin(a)),.021,.031,STEEL,angle))
+    if name and spins(s) and not flat:
+        # Dark spokes on the bright alloy: a turned tyre alone looks the same at every angle, so the roll would not read.
+        face = y+(offset+.03)*side
+        for i in range(3 if s.lod==2 else 5):
+            a = math.tau*i/(3 if s.lod==2 else 5)
+            spoke = s.box('spoke',(x+r*.34*math.cos(a),face,z+r*.34*math.sin(a)),(r*.46,.03,r*.11),BLACK)
+            spoke.rotation_euler.y = -a
+            parts.append(spoke)
+        spin_pivot(s,name,(x,y,z),parts)
+
+
+# The intact shells of src/data/vehicles.ts (player-drivable cars and the APC); decay shells never roll.
+DRIVABLE = {'veh.rescue-unit','veh.convoy-carrier','veh.ranch','veh.patrol','veh.school-coach','veh.coupe','veh.expedition'}
+
+
+def spins(s):
+    return s.asset in DRIVABLE and not s.decay
+
+
+def wheel_name(front,side):
+    """Contract name of a spinning wheel: F/R (outer axles), F2/M (inner axles of an eight-wheeler); L is -Y."""
+    return 'wheel'+front+('L' if side<0 else 'R')
+
+
+def spin_pivot(s,name,centre,parts):
+    """Re-parent finished parts under a protected pivot on the axle, keeping their world placement."""
+    pivot = s.joint(name,centre)
+    bpy.context.view_layer.update()
+    for part in parts:
+        if part is None: continue
+        world = part.matrix_world.copy()
+        part.parent = pivot
+        part.matrix_world = world
 
 
 def chassis(s,c,half,track):
@@ -92,7 +128,8 @@ def chassis(s,c,half,track):
     for axle in (c.front,c.rear):
         s.tube('axle',(axle,0,c.axle),.108,track*2,BLACK,(math.pi/2,0,0))
         for k in (-1,1):
-            tyre(s,axle,k*track,c.axle,c.axle*.674,k,bool(s.decay and k<0 and axle>0))
+            tyre(s,axle,k*track,c.axle,c.axle*.674,k,bool(s.decay and k<0 and axle>0),
+                 wheel_name('F' if axle==c.front else 'R',k))
         s.box('crossmember',(axle,0,bottom),(.293,track*1.664,.153),STEEL)
     if s.lod==2: return
     for k in (-1,1):

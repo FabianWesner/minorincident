@@ -9,28 +9,12 @@ export function roadControls(host: LevelViewHost, lens: RoadLens): LevelView {
   const root = document.createElement('div');
   root.className = 'apc-controls';
   const cab = new Cab(root);
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.dataset.testid = 'road-view';
-  button.className = 'apc-view';
-  button.title = 'Change driving camera';
-  root.append(button);
-  button.onclick = () => {
-    if (!button.hidden && !root.hidden) host.view.cycleCamera?.();
-    button.blur();
-  };
   return {
     update() {
-      const current = lens.available ? driver(host.world) : undefined,
-        mode = lens.mode;
+      const current = lens.available ? driver(host.world) : undefined;
       if (!root.isConnected && current) (document.querySelector('#game .hud') ?? document.querySelector('#game'))?.append(root);
-      button.hidden = !current;
-      const label = mode === 'map' ? 'Overhead' : 'Cab';
-      if (button.textContent !== label) {
-        button.textContent = label;
-        button.setAttribute('aria-label', label + ' view. Switch to ' + (mode === 'map' ? 'cab' : 'overhead'));
-      }
-      if (current?.entity.vehicle && mode === 'cab')
+      root.classList.toggle('driving', !!current);
+      if (current?.entity.vehicle)
         cab.update(
           current.entity.vehicle,
           current.entity.transform.yaw,
@@ -38,6 +22,8 @@ export function roadControls(host: LevelViewHost, lens: RoadLens): LevelView {
           current.entity.health.current,
           current.entity.health.max,
           host.flashReduction(),
+          host.vehicles()?.bumps.kick(current.entity.id),
+          host.quality() === 'low',
         );
       else cab.hide();
     },

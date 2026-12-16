@@ -22,61 +22,11 @@
   padding: 0.48em 0.9em;
   max-width: min(65vw, 720px);
 }
-.apc-view {
-  position: fixed;
-  top: max(22px, env(safe-area-inset-top));
-  left: 62%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  pointer-events: auto;
-  touch-action: manipulation;
-  color: #ffefd2;
-  background: #111f2de8;
-  border: 1.5px solid #e8c797;
-  box-shadow:
-    inset 0 2px #ffffff18,
-    0 3px 4px #0c193440;
-  font: bold 13px system-ui;
-  border-radius: 22px;
-  min-height: 44px;
-  padding: 6px 14px;
-  cursor: pointer;
-}
-.apc-view[hidden],
 .apc-frame[hidden],
 .apc-gauges[hidden] {
   display: none;
 }
-.apc-view::before {
-  content: 'V';
-  color: #132636;
-  background: #fed48b;
-  border-radius: 5px;
-  padding: 3px 7px;
-}
-.apc-view:focus-visible,
-.apc-view:hover {
-  background: #324654;
-}
-body.touch-ui .apc-view::before {
-  display: none;
-}
-@media (max-width: 860px), (max-height: 500px) {
-  .apc-view {
-    top: max(8px, env(safe-area-inset-top));
-    font-size: 12px;
-    min-height: 40px;
-    padding: 6px 12px;
-  }
-}
 @media (max-width: 580px) {
-  .apc-view {
-    top: max(94px, calc(env(safe-area-inset-top) + 80px));
-    left: 14%;
-  }
   .apc-gauges {
     width: 57vw;
     bottom: 4vh;
@@ -89,21 +39,21 @@ body.touch-ui .apc-view::before {
   z-index: 3;
   isolation: isolate;
 }
-.hud:has(.apc-view:not([hidden])) .hud-weapon-rack {
+.hud:has(.apc-controls.driving) .hud-weapon-rack {
   display: none;
 }
 @media (max-width: 860px), (max-height: 500px) {
-  .hud:has(.apc-view:not([hidden])) .hud-companion {
+  .hud:has(.apc-controls.driving) .hud-companion {
     display: none;
   }
-  .hud:has(.apc-view:not([hidden])) .hud-durability-panel {
+  .hud:has(.apc-controls.driving) .hud-durability-panel {
     top: calc(var(--hud-top, 12px) + 60px);
     left: var(--hud-left, 12px);
     bottom: auto;
     transform: none;
     width: min(172px, 45vw);
   }
-  .full-ui.touch-ui:has(.apc-view:not([hidden])) .mission-subtitle {
+  .full-ui.touch-ui:has(.apc-controls.driving) .mission-subtitle {
     bottom: calc(var(--hud-bottom) + 21vh);
     font-size: 12px;
     line-height: 1.2;
@@ -112,11 +62,7 @@ body.touch-ui .apc-view::before {
   }
 }
 @media (max-width: 580px) {
-  .apc-view {
-    left: 15%;
-    top: calc(var(--hud-top, 12px) + 98px);
-  }
-  .hud:has(.apc-view:not([hidden])) .hud-tracker {
+  .hud:has(.apc-controls.driving) .hud-tracker {
     position: fixed;
     top: calc(var(--hud-top, 12px) + 142px) !important;
     left: var(--hud-left, 12px) !important;
