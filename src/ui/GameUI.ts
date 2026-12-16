@@ -26,6 +26,7 @@ import { Settings, type UISettings } from './Settings';
 import { codeCredits, technologyCredits, toolchainCredits, originalCredit, type Credit } from '../data/credits';
 import { audioCredits } from '../data/credits/audio';
 import { madeBy } from '../data/madeBy';
+import { isScreenshotChord } from './keyChords';
 import './ui.css';
 const resumeLevel = (save: CampaignSave | null): LevelId | null => (save ? resumableLevel(save) : null);
 
@@ -766,9 +767,9 @@ export class GameUI {
     }
     if (this.screen === 'pause' && !event.repeat && !(event.target as HTMLElement)?.closest('input,select,textarea')) {
       if (document.body.classList.contains('ui-hidden')) {
+        if (isScreenshotChord(event)) return; // OS screenshot chords (Cmd+Shift+4, PrintScreen) keep the UI hidden
         event.preventDefault();
-        this.hideUi(false);
-        return;
+        return this.hideUi(false);
       }
       if (event.code === 'KeyR' && !this.restartPending()) {
         event.preventDefault();
