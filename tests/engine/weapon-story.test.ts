@@ -5,7 +5,7 @@ import { levelIds, type LevelId } from '../../src/sim/level/level';
 import { levelPackage } from '../../src/sim/level/levelRegistry';
 import { levelRackWeapons } from '../../src/sim/progression/arsenal';
 import { campaignLoadout } from '../../src/sim/progression/apply';
-import { preset } from '../../src/sim/progression/Campaign';
+import { newCampaign, preset } from '../../src/sim/progression/Campaign';
 import { weaponForKey, weaponKeyFromV3, weaponKeyOrder, weaponRackSlots } from '../../src/data/weaponSlots';
 import { weaponKey } from '../../src/data/weaponKeys';
 import { catalog } from '../../src/data/actions/catalog';
@@ -49,7 +49,7 @@ test('every start rack is the previous level plus its pickups: nothing arrives o
 
 test('one weapon per type: no level start or rack set holds two weapons on one key (throwables excepted)', () => {
   for (const level of levelIds) {
-    const save = preset(`${level}-default` as never),
+    const save = campaign(level).preset ? preset(`${level}-default` as never) : newCampaign(),
       loadout = campaignLoadout(save, level),
       start = carried([...loadout.LEFT, ...loadout.RIGHT]);
     const keys = start.map(id => weaponKey(id));
