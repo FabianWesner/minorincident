@@ -6,7 +6,7 @@ import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
 import { HudWeapons } from './hud/HudWeapons';
 import { interactionPromptPosition, type PromptRect } from './promptPosition';
 import { survivorName } from '../sim/missions/survivorName';
-import { objectiveView, storyHidesHud } from '../presentation/objectiveView';
+import { objectiveView, storyBubbleOverShot, storyHidesHud } from '../presentation/objectiveView';
 import { presentationOf } from '../presentation/levelPresentation';
 import { devicePrompt } from './devicePrompt';
 import { isMega } from '../data/megaPresentation';
@@ -84,6 +84,7 @@ export class Hud {
   /** E19 story beat line above the speaker (one at a time, follows the speaker). */
   private readonly storyBubble = node('div', 'story-bubble', '');
   private readonly storyLines = new ReadableLines();
+  private readonly storyLayer = node('div', 'hud-story');
   private storyWorld: SimWorld | undefined;
   /** Sign-of-life subtitle, projected at its source or clamped to the view edge. */
   private readonly survivorCue = node('div', 'survivor-world-cue', '');
@@ -184,7 +185,9 @@ export class Hud {
     this.storyBubble.style.cssText =
       'position:absolute;pointer-events:none;transform:translate(-50%,-100%);width:max-content;max-width:min(340px,80vw);padding:8px 14px;border-radius:12px;font:700 19px/1.3 system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #0b0f18,0 0 3px #0b0f18,1px 1px 0 #0b0f18,-1px -1px 0 #0b0f18,1px -1px 0 #0b0f18,-1px 1px 0 #0b0f18;white-space:normal;text-align:center;opacity:0';
     this.storyBubble.hidden = true;
-    this.root.append(this.storyBubble);
+    this.storyLayer.className = 'hud-story';
+    // Its own layer: a story beat hides the HUD root but keeps the bubble of the line it says.
+    this.storyLayer.append(this.storyBubble);
     this.survivorCue.className = 'hud-panel survivor-world-cue';
     this.survivorCue.style.cssText = this.storyBubble.style.cssText;
     this.survivorCue.style.width = 'min(340px,80vw)';
@@ -316,7 +319,7 @@ export class Hud {
   /** One small icon for the active weapon in the vitals panel; ring = cooldown/reload progress, name as tooltip and brief hint on change. */
   init(): void {
     this.root.querySelector('.hud-navigation')!.append(this.tracker);
-    document.querySelector('#game')!.append(this.root);
+    document.querySelector('#game')!.append(this.root, this.storyLayer);
   }
   initCompact(): void {
     document.querySelector('#game')!.append(this.tracker);
@@ -482,6 +485,7 @@ export class Hud {
     setHidden(this.root, hidden && !this.prepared);
     const visibility = hidden ? 'hidden' : '';
     if (this.root.style.visibility !== visibility) this.root.style.visibility = visibility;
+    if (player && hidden && !preparing) this.updateStory(visible && storyBubbleOverShot(world));
     if (!player || (hidden && !preparing)) return;
     if (this.loadedScenario !== world.scenario) this.loaded();
     const hp = healthFraction(player.health.current, player.health.max);
@@ -506,7 +510,7 @@ export class Hud {
     setHidden(this.shieldBlock, world.tick > this.shieldBlockUntil);
     setHidden(this.civilianBark, world.tick > this.civilianBarkUntil);
     if (!preparing) {
-      this.updateStory();
+      this.updateStory(true);
       this.onboarding.update(this.game.input.scheme, visible);
     }
   }
@@ -867,8 +871,9 @@ export class Hud {
     attribute(this.cuePin, 'data-survivor', target.id);
     text(this.cueText, ` · ${target.name} · ${distance} m`);
   }
-  /** Story bubble from the mission state: fades in over 10 ticks, out over 15 after its reading time. */
-  private updateStory(): void {
+  /** Story bubble from the mission state: fades in over 10 ticks, out over 15 after its reading time. `drawn` = it may
+   * show this frame; while it may not (HUD hidden by a cinematic or the ending), its line is held for later. */
+  private updateStory(drawn: boolean): void {
     const world = this.game.world,
       tick = world.tick;
     if (world !== this.storyWorld) {
@@ -876,9 +881,9 @@ export class Hud {
       this.storyLines.reset();
     }
     // Every line stays up for its reading time, and a later line waits instead of replacing an unread one.
-    const say = this.storyLines.update(tick, presentationOf(world).story?.bubble?.(world));
+    const say = this.storyLines.update(tick, presentationOf(world).story?.bubble?.(world), drawn);
     const opacity = say ? Math.min(1, (tick - say.at) / 10, 1 - (tick - say.until) / lineFadeOutTicks) : 0;
-    setHidden(this.storyBubble, !say || opacity <= 0);
+    setHidden(this.storyBubble, !drawn || !say || opacity <= 0);
     if (!say || this.storyBubble.hidden) return;
     text(this.storyBubble, say.text);
     style(this.storyBubble, 'opacity', String(Math.max(0, opacity)));
@@ -927,5 +932,6 @@ export class Hud {
     this.streetSurface = undefined;
     this.onboarding.dispose();
     this.root.remove();
+    this.storyLayer.remove();
   }
 }

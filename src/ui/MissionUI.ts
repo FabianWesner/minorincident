@@ -165,6 +165,8 @@ export class MissionUI {
     const hideNavigation = !playing || storyHidesHud(this.world);
     setHidden(this.map, hideNavigation);
     setHidden(this.result, phase !== 'result');
+    // The result card sits above a level's scripted fade to black (L7's departure shot ends in black and holds it).
+    this.panel.classList.toggle('is-result', phase === 'result');
     if (this.phase !== phase) this.showPhase(mission, phase);
     if (phase === 'result') this.showResult(mission);
     const player = this.world.entities.get(1);

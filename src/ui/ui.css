@@ -45,6 +45,7 @@ body.full-ui:not([data-ui-screen=game]) [data-touch-controls],body.full-ui:not([
 .full-ui [data-touch-controls]{z-index:26;bottom:max(16px,env(safe-area-inset-bottom))!important;right:max(16px,env(safe-area-inset-right))!important}
 .full-ui [data-touch-action]{width:64px;height:64px;font-size:14px;border-color:#f8bf70!important}
 .hud{position:fixed;inset:0;z-index:20;pointer-events:none;color:var(--ui-ink);font-size:calc(14px * var(--text-scale));font-weight:700}
+.hud-story{position:fixed;inset:0;z-index:20;pointer-events:none;color:var(--ui-ink)}
 .hud-panel{background:#182333e8;border:2px solid #b7a38a;border-radius:16px;box-shadow:0 4px 0 #10182488}
 .hud-vitals{position:absolute;top:max(20px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left));width:300px;display:grid;grid-template-columns:72px minmax(0,1fr) 52px;align-items:center;gap:8px;padding:8px}
 .hud-portrait{box-sizing:border-box;width:72px;height:72px;border-radius:50%;border:3px solid #fff3da;background-color:#f1cfa4;display:grid;place-items:center;font-size:32px;overflow:hidden}
@@ -272,7 +273,7 @@ body[data-ui-screen=pause] .menu-pause button{min-height:44px;padding:0 14px}
 body[data-ui-screen=pause] .restart-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px}
 .restart-confirm[hidden]{display:none!important}
 body[data-ui-screen=pause] .restart-confirm span{font-size:calc(15px * var(--text-scale));color:#fff}
-body.ui-hidden .menus,body.ui-hidden .hud,body.ui-hidden .mission-ui,body.ui-hidden [data-touch-controls],body.ui-hidden .hud-stick-zone,body.ui-hidden [data-testid=pause-button]{display:none!important}
+body.ui-hidden .menus,body.ui-hidden .hud,body.ui-hidden .hud-story,body.ui-hidden .mission-ui,body.ui-hidden [data-touch-controls],body.ui-hidden .hud-stick-zone,body.ui-hidden [data-testid=pause-button]{display:none!important}
 body.full-ui.cinematic-ui :is(.hud,.onboarding,.mission-minimap,.mission-marker,.mission-toast,[data-touch-controls],[data-touch-stick],[data-input-hint],[data-testid=walk-hint],[data-testid=pause-button]){display:none!important}
 /* The pause bar sits centred between the vitals (left, ~320 px) and the minimap (right, ~190 px); narrow screens and phones drop it below the top HUD row. */
 body[data-ui-screen=pause] .menu-pause{max-width:min(640px,calc(100vw - 760px))}

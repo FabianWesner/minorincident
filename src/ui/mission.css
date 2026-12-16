@@ -28,6 +28,7 @@
     bottom:max(12px,env(safe-area-inset-bottom));
   }
 }
+.mission-panel.is-result,.full-ui .mission-panel.is-result{z-index:41}
 .mission-panel{position:absolute;pointer-events:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 72px));padding:24px}
 .mission-panel h1{color:#ffcf77;margin:0 0 12px;font-size:28px}.mission-panel p{margin:0 0 22px; font-weight:550}
 .mission-panel button{background:#ffcf77;border:0;border-radius:10px;color:#172131;padding:12px 22px;font:700 18px system-ui;cursor:pointer;width:100%}.mission-panel button:focus-visible{ outline:3px solid #d16442; outline-offset:3px}
