@@ -103,11 +103,17 @@ export function reactHeld(world: SimWorld, e: EntitySnapshot): boolean {
   // Calm again: walk back to the held spot, then resume the saved pose and activity.
   c.state = 'calm';
   const away = dHypot(e.transform.x - r.home.x, e.transform.z - r.home.z);
-  if (away > 0.3 && world.followers.move(e, r.home, threatReaction.returnMs, c, 0.2)) {
-    world.spatial.set(e.id, e.transform.x, e.transform.z);
-    return true;
+  if (away > 0.3) {
+    const fromX = e.transform.x,
+      fromZ = e.transform.z;
+    // Walking on while the route still makes progress; an arrival short of the spot (the walk's own stop) or a stall ends it.
+    if (world.followers.move(e, r.home, threatReaction.returnMs, c, 0.2) && dHypot(e.transform.x - fromX, e.transform.z - fromZ) > 1e-3) {
+      world.spatial.set(e.id, e.transform.x, e.transform.z);
+      return true;
+    }
   }
   // No way back (a body or a closed door in between): stay standing here, alert, and hand the tick back to the plan.
+  if (away > 1 && tick - r.calmAt < 120) return true; // a body in the way: try again for up to 2 s
   if (away > 1) {
     delete c.startled;
     world.events.emit({ type: 'civilian.state', tick, id: e.id, state: 'calm', until: tick });
