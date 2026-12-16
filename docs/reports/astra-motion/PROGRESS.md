@@ -1,6 +1,19 @@
 # Courier, companion and crowd motion
 
-Branch `lane/astra-bike` rebased onto `a00fbf18d`. Rendering, asset tooling and water footstep cues only.
+Branch `lane/astra-bike` is based on `c0ba616af`. The [latest validation and gameplay findings](#campaign-check-on-c0ba616af) supersede earlier runs.
+
+## Review sheets
+
+| Item | Main sheet | Supporting evidence |
+| --- | --- | --- |
+| 1. Mega | [Costume and pose](boss.jpg) | [APC sequence](boarding.jpg) and [frame analysis](#bridgehead-replay-and-mega-posture) |
+| 2. Infected | [Gaze](level-gaze.jpg) | [Height lineup](lineup.jpg) |
+| 3. Cast | [Model selection and corgi turns](cast-audit.jpg) | [Zoo breach](breach.jpg) and [market doors](market.jpg) |
+| 4. Cure road | [Sunset to dusk](evening.jpg) | [Lighting and visibility measurements](#2105-review-4--evening-on-the-cure-road) |
+| 5. Scenery | [Guard post](checkpoint.jpg) | [District details](districts.jpg) and [zoo parking](parking.jpg) |
+| 6. Cargo bike | [Mounted review](ride-review.jpg) | [Four views](../astra-bike/bike.jpg) and [rider comparison](../astra-bike/ridden.jpg) |
+
+The movement checks cover [gait](gait.jpg), [turns](turn.jpg), [expressions](faces.jpg), [clearance](clearance.jpg), [throwing](throw.jpg), [reactions](reactions.jpg), [respawn](respawn.jpg) and [wading](water.jpg).
 
 ## Findings and changes
 
@@ -217,3 +230,52 @@ The first version made shaded corn too dark. Raised late ambient and shadow colo
 
 ### 5. Cure checkpoint
 [Checkpoint before and after](checkpoint.jpg) at (1848, 12) and in Scene Lab, HIGH and LOW. The booth is bld.cure-guard-post:136 at (1857, 10). The separate kit.guard-tower already resolves to kit.observation-deck. Rebuilt the booth with divided glass, metal hoods, brass rails, a standing seam roof and jointed concrete with drainage. Mounted both lamps under the deck after the first capture exposed a floating light at the slab edge. Corrected a coplanar rail and a first LOD1 pass of 3,076 triangles. Built and baked at 6,968 / 2,928 / 452 against 8,000 / 3,000 / 1,000, four materials, unchanged collision. The earlier [district review](districts.jpg) and [parking review](parking.jpg) cover the remaining art list. The zoo sedan adjustment remains visual only.
+
+## 21:05 review 6 — cargo bike on the rebased branch
+
+[Mount, ride, turn and dismount](ride-review.jpg), HIGH WebGL2 and LOW WebGPU, zoom 1 and 1.5. Rechecked the [redesign](../astra-bike/bike.jpg) and [ridden comparison](../astra-bike/ridden.jpg) with the live courier in qa-courier-bike. Each run reached frame 610 with 61 attachment samples, zero reported gap and zero collision failures. The frame 10 interaction prompt partially obscures the approaching rider. No new bike geometry or seat changes were needed. Both catalogue names passed asset validation at all tiers, 11,052 / 4,120 / 1,600 triangles against 30,000 / 6,000 / 2,000. Both checkpoint models passed as well.
+
+Typecheck and changed TypeScript lint passed. Compared with a fresh archive of edba7cbdb, the local main revision used for the rebase. Strict full fingerprints matched all 60 cases and the JSON files were byte-identical. Later main merges are outside this comparison.
+
+### GAMEPLAY FOR ORCHESTRATOR
+
+Both runs reached tick 14,400 without completion in L8 and L10 on complete and retry, and L9 on retry, both tiers. The fingerprint rows record hashes and ticks only, so no position or cause can be inferred from this run.
+
+### Final validation
+
+231 tests passed, including the rider and wheel contracts. Four architecture checks failed on both this branch and the isolated edba7cbdb source. The reported differences from their expectations match after normalizing worktree paths (entity fields, level-owned reads, runtime field owners and simulation seams). Initial testing revealed two extra field owners in the dusk pass. The final change after the fingerprint run puts that same dimmer assignment behind a declared Lighting method. The evening test checks fixture and pool synchronization. Repeated typecheck, lint, asset validation and the 235 tests after that render-only change.
+
+## Recheck against 043982007
+
+Rebased the six review commits on local main including the new crossing and zoo arena changes. This section supersedes the earlier validation counts. No simulation, AI, layout or camera controls changed.
+
+1. [Mega](boss.jpg). Delayed the LOD0 request by 350 ms in the browser harness. A distant batch could prepare an intact body before its texture binding was ready. The retained tier now owns the fitted geometry, material and pose together. It shares immutable arrays with the moving figure and no longer needs a second bake or pose cache. Each of the three Mega looks froze with all 7,990 UV entries on both HIGH WebGL2 and LOW WebGPU. The [roof incident](boarding.jpg) above documents the original replay, which predates the new crossing route.
+2. [Heights and gaze](level-gaze.jpg). Measured 90 upright bakes. The 22 regular, five Alpha and three Mega close meshes measured 1.454, 1.5994 and 2.181 m respectively. The largest reduction was 2.36% on the distant construction worker. Regression checks use 0.5% for the close fit and 3% for reduced meshes.
+3. [Cast and detail](cast-audit.jpg). In the new paired fixture actor 7 requested inf.jogger but drew npc.civilian-man-a from automatic outbreak dressing. The already dead actor 8 skipped dressing. Explicit native models now override that automatic assignment. A resident who actually turns retains the original identity. The next comparison exposed angular boots and lost fingers in the close inspection. Static detail followed the offscreen courier while live actors followed the camera. Both now use the same focus. The dog and firefighter each settled from a living LOD2 batch using the LOD0 body and its own material, with 6,291 and 6,875 UV entries respectively. These findings do not establish the cause of the original zoo screenshot. The earlier market and zoo checkpoint results still apply to the runs documented above.
+4. [Evening](evening.jpg). Repeated both route captures with synchronized reflections. Switching districts midway could carry the dimmer across the shared rig. Applying a preset restores full fixture and light-pool brightness before the new power state uploads. Added a regression for that handover.
+5. [Checkpoint](checkpoint.jpg). Rechecked the actual L10 approach on both tiers with the rebased placement data. Both show lamps under the deck and the jointed slab. The before images and model rotations are from the initial rebuild.
+6. [Bike](ride-review.jpg). The new frame strips reproduced the committed sheet byte for byte. All four runs reached frame 610 with 61 samples each, zero reported attachment gap and no collision failures.
+
+### GAMEPLAY FOR ORCHESTRATOR
+
+Strict replay against a clean archive of 043982007 matched all 60 cases byte for byte. Both tiers reached tick 14,400 on L3 retry and L8 and L10 complete and retry, on both revisions. Both L9 routes completed. Fingerprints contain no positions. The subsequent changes only affect render selection, the lighting preset reset, tests and reports.
+
+Typecheck, changed-file lint and targeted asset validation passed. Of 243 selected tests, 238 passed. All five architecture failures reproduced on isolated main with identical normalized findings. They concern entity fields, level-owned reads, runtime field owners, simulation seams and the combat / missions / progression import cycle. No baseline or guard changes.
+
+## Campaign check on c0ba616af
+
+The [Mega sheet](boss.jpg) now includes two staged campaign sequences on HIGH WebGL2 and LOW WebGPU. The stored saves failed validation. For L9 the harness started a fresh mission, set the evacuation flag and moved the APC onto the bridge to trigger the actual collapse. For L10 it called the pursuit introduction six metres behind the player and inspected the actor at the start of the route. These shots check costume and pose. They do not measure chase behaviour.
+
+There are two distinct roof events. The PO replay above tracks leaper 193 at the bridgehead. In the later scripted collapse, the game deliberately hides Mega 9 on impact until it climbs out of the wreck. In the new 24-tick samples, it rode the roof at ticks 117 and 261, was hidden at 285 and returned by 573. The roar at 765 used inf.mega-alpha. L10 actor 15 used the same skin. Both were LOD0 on both tiers at the close inspection.
+
+At the bridge the seated driver appeared through the door. She shared the walking material and its foreground depth override. Disabling only that override hid the driver behind the hull. The on-foot material now has a distinct cache key with the same atlas. A repeat showed the foreground effect still active, the seat unchanged at (0.71, 1.25, 0.46) and the driver using ordinary depth. Both courier variants have a material isolation test.
+
+The [Alpha strip](level-gaze.jpg) adds five authored actions on both tiers. The fixture sampled the clips at fixed phases. Comparing with the original showed that the atlas already levels a full-body roar. A second solve on those frames was unnecessary. The remaining error was measuring the forward vector against world horizontal while rotating about the rolled local head axis. Preparation and the post-lurch correction now use the same local pitch. Across 18,000 upright samples from 30 looks and three detail tiers, fitted pitch went from −14.51° to +1.49° before to −11.46° to 0° after.
+
+The [streaming strip](cast-audit.jpg) withholds both reduced tiers in Scene Lab. The left column emulates the old missing fallback. The middle shows the available LOD0 surfaces and the right restores the streamed models. The repeated LOD1 lookup missed LOD0, and a pending shared dog batch could also discard a loaded coat. Regression tests cover both paths. This test isolates a separate visibility defect and does not establish that it caused the original roof or zoo reports.
+
+### Validation on c0ba616af
+
+246 tests passed in 25 files including architecture, rider, vehicle wheels, seated materials, fitted gaze, streaming, wading and evening. Typecheck and the four targeted asset validations passed. Changed-file ESLint had zero errors and five existing long-function warnings in render-contracts.test.ts.
+
+I repeated the strict comparison against a clean archive of c0ba616af after the final render fixes. All 60 cases matched byte for byte. The new main baseline also matched dfd49482e. Logs and both JSON files are in the external evidence archive under astra-motion/recheck.1QPjHnoE/validation. The L3 retry and both L8 and L10 completion and retry runs still reached tick 14,400 on both sides. No gameplay or baseline edits.
