@@ -31,6 +31,8 @@ export function arrangeOutfit(body: SkinnedMesh) {
 export interface TierGear {
   mesh: SkinnedMesh;
   end: readonly number[];
+  eyeActive?: boolean;
+  field?: TierGear;
   sleeves?: ReturnType<typeof sleeves>;
 }
 
@@ -39,7 +41,8 @@ export interface TierGear {
 export function tierGearOf(root: Object3D): TierGear | undefined {
   const mesh = root.getObjectByName('skin_body') as SkinnedMesh | undefined;
   const end = mesh?.userData.outfitCounts as number[] | undefined;
-  return mesh && end ? { mesh, end } : undefined;
+  const field = root.getObjectByName('field_sleeves') as SkinnedMesh | undefined;
+  return mesh && end ? { mesh, end, field: field && { mesh: field, end: field.userData.outfitCounts } } : undefined;
 }
 
 /** Draw just the original rig from the elbows down in an eye-level camera. Keep the same
@@ -68,8 +71,14 @@ function sleeves(gear: TierGear) {
   return { body, hands, limits, active: false };
 }
 
-export function displayTier(gear: TierGear | undefined, tier: number, eyeView = false) {
+export function displayTier(gear: TierGear | undefined, tier: number, eyeView = false): void {
   if (!gear) return;
+  gear.eyeActive = eyeView;
+  if (gear.field) {
+    gear.mesh.visible = !eyeView;
+    gear.field.mesh.visible = eyeView;
+    if (eyeView) return displayTier(gear.field, tier, true);
+  }
   if (eyeView) gear.sleeves ??= sleeves(gear);
   const { mesh, sleeves: range } = gear;
   if (range && eyeView !== range.active) {
@@ -82,7 +91,7 @@ export function displayTier(gear: TierGear | undefined, tier: number, eyeView = 
   mesh.geometry.setDrawRange(0, limits[Math.max(0, Math.min(tier, limits.length - 1))]);
 }
 
-export async function loadSurvivor(registry: AssetRegistry, variant: SurvivorVariant, low: boolean, delivery: boolean) {
+export async function loadSurvivor(registry: AssetRegistry, variant: SurvivorVariant, low: boolean, delivery: boolean, sleeveSkin?: string) {
   const id = variant === 'female' ? 'courier.trellis' : 'courier-male.trellis';
   const lod = low ? 'lod1' : 'lod0';
   const path = registry.has('skin.' + id) && registry.definition('skin.' + id).skinAlbedo?.[lod];
@@ -101,5 +110,25 @@ export async function loadSurvivor(registry: AssetRegistry, variant: SurvivorVar
   body.material = new MeshBasicMaterial({ name: 'tex_baseColor', map });
   scene.getObjectByName('root')!.userData.faceElevation = 0.29;
   arrangeOutfit(body);
+  if (sleeveSkin) {
+    // The field uniform has separate fingers and a cuff. Bind only this
+    // mesh to the courier so the weapon and fingers share one pose.
+    const uniform = await registry.loadSkin(sleeveSkin, 'lod0');
+    const arms = uniform.getObjectByName('skin_body') as SkinnedMesh;
+    const { skinIndex, color, _role } = arms.geometry.attributes;
+    const sleeve = arms.skeleton.bones.map(b => /^(foreArm|arm)[RL]$/.test(b.name));
+    // Keep the cuff shading and tier armour. Continue teal up the exposed
+    // forearm, leaving the hand and articulated fingers skin-coloured.
+    for (let i = 0; i < color.count; i++) {
+      if (_role.getX(i) || !sleeve[skinIndex.getX(i)] || color.getX(i) <= color.getY(i)) continue;
+      const shade = color.getX(i);
+      color.setXYZ(i, 0.012 * shade, 0.26 * shade, 0.29 * shade);
+    }
+    arrangeOutfit(arms);
+    arms.name = 'field_sleeves';
+    arms.bind(body.skeleton, body.bindMatrix);
+    arms.visible = false;
+    body.parent!.add(arms);
+  }
   return scene;
 }

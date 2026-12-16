@@ -273,6 +273,8 @@ export interface CourierViewConfig {
   readonly outfit: 'courier' | 'survivor';
   /** Maximum character variants prepared during foreground and background loading. */
   readonly characterVariantBudget: { readonly foreground: number; readonly background: number };
+  /** Load the articulated field sleeves for close first-person views. */
+  readonly sleeveSkins?: Readonly<Record<'female' | 'male', string>>;
   /** Head-mounted models available to the courier. */
   readonly headAccessories: readonly HeadAccessory[];
   /** Asset id of a story prop the courier model can carry on her backpack. */

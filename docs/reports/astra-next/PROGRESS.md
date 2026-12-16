@@ -35,3 +35,7 @@ L8 reached escape at tick 50,593 and progression at 51,073. Reviewed 26 original
 ## Validation
 
 Typecheck, changed-file ESLint, targeted asset validation and 248 tests across 26 files passed, including architecture. The strict simulation comparison matched all 60 cases byte for byte against the previous merged tree's saved run. L3 retry and L8 and L10 complete and retry still hit 14,400 ticks on both tiers, as in the baseline. This verifies unchanged outcomes, including the timeouts.
+
+## Batch 239 A — first-person hands
+
+[L6 shelter, five equipped views](sleeves.jpg). The cropped TRELLIS hand had a solid fist and its own painted wrist. The field uniform shares the courier arm bind and has curled fingers. The eye camera now uses its detailed sleeve geometry on the live skeleton at both tiers, with teal cloth shading and a slightly lower, closer framing to keep the open elbow outside the view. Checked female HIGH WebGL2 and LOW WebGPU. The two extra rifle slots were supplied by the capture harness.
