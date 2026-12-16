@@ -668,7 +668,9 @@ export const l4CollapseGroups: readonly (readonly [number, number, number, numbe
   [-60, -20, 4, 0, 'alpha'],
   [48.5, -14, 5, 0, 'heavy'],
   // r41-l4chase (r38-vqa P2: "L4 north street can be outrun ... sprinting gets her from the plaza exit to the cellar in 18 s"): a fourth fight waits beside the cellar approach rather than on its sidewalk; a sprinting courier still has to react to the group. Index 21 is stable.
-  [-60, -54, 4, 0, 'heavy'],
+  // g-building-collision: 3 m further south; at -54 the home lay inside the rebuilt arcade shops (storefront-row:218), whose
+  // drawn shell is solid now.
+  [-60, -57, 4, 0, 'heavy'],
 ];
 /** Soldier pockets of the collapse (hold, engaged) with the infected that rush them, along the two routes. */
 export const l4Pockets: readonly { at: P[]; foes: P }[] = [
