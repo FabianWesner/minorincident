@@ -1,7 +1,6 @@
 import { arenaBoss, bossDetails, editBossDetails, setCarrierTarget } from './actorState';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
-import { l8PlazaCell, l8Route, inRect } from './data/bosses';
 import { l8Population } from './data';
 import { gateToastDelay, surrenderHeavyWeapons } from './L8Gate';
 import type { Mission } from '../../sim/missions/Mission';
@@ -13,7 +12,6 @@ import type { NavGrid } from '../../sim/nav/NavGrid';
 import type { Point } from '../../sim/npc/types';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { zooStaffLook } from './data/zooStaff';
-import { l8LegWaves } from './data/legWaves';
 import { allyState, isHealthySurvivor } from '../../sim/npc/types';
 import type { HouseEmergence } from '../../sim/outbreak/HouseEmergence';
 import { requireClearPoint } from '../../sim/missions/kit/placement';
@@ -452,14 +450,6 @@ export class LevelEightZoo {
       alive = !!keeper?.civilian && !keeper.infection && keeper.health.current > 0;
     this.mission.radio(alive ? key : `${key}.soldier`);
   }
-  /** Tunnel runners that walk in from the region the courier is crossing (north path, south field, east lane); the plaza, the lion and the primate leg have none. */
-  region(p: Point): number {
-    if (inRect(p, l8PlazaCell)) return 8;
-    if (p.x >= 82) return p.z > -64 ? 4 : 0;
-    if (p.z < -52 && p.x < 14) return 1;
-    if (p.z > 12 && !inRect(p, l8Route[2].zone) && !inRect(p, l8Route[3].zone)) return 2;
-    return l8LegWaves.find(leg => inRect(p, leg.rect))?.bit ?? 0;
-  }
   /** The opening shock keeps the group in the plaza before the APC route appears. */
   protecting(): boolean {
     return this.breached && this.w.tick < this.state.breachedAt + 30 * 60;
@@ -669,7 +659,7 @@ export class LevelEightZoo {
       return { mode: 'hold', ...common, slot: { x: target.x, z: target.z, reachM: 0, startM: 0.3 }, budget: 2400 };
     }
     const wait = waitSlot(this, e, slot);
-    if (wait) return { mode: 'hold', ...common, slot: { ...wait, reachM: 0, startM: 0.3 }, ...waitRoute(this, e, wait) };
+    if (wait) return { mode: 'hold', ...common, slot: { ...wait, reachM: 0, startM: 0.3 }, fleesBiterM: 1, ...waitRoute(this, e, wait) };
     // A follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
     // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
     // gives up on the zoo's long cell detours: it walks the long-range body grid and is nudged when it stalls.

@@ -330,7 +330,8 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
       const stuck = bossDetails(e).approachProgress;
       if (!stuck || dist(e.transform, stuck) > 0.25)
         editBossDetails(e).approachProgress = { x: e.transform.x, z: e.transform.z, at: w.tick };
-      else if (w.tick - stuck.at >= 90) {
+      // A held-up gorilla acts after 0.9 s (PO 2026-12-16: "it's just shaking and doing nothing" while she shoots it).
+      else if (w.tick - stuck.at >= (arena.id === 'gorilla' ? 54 : 90)) {
         delete editBossDetails(e).approachProgress;
         b.path.length = 0;
         b.goal = -1;
@@ -358,6 +359,15 @@ export function controlApproach(arenas: L8BossArenas, e: EntitySnapshot, c: Boss
           boss.barrage = 3;
           scavenge(arenas, e);
         } else start(arenas, e, move, 40, 0, radius);
+        return true;
+      }
+      // PO 2026-12-16 ("I can just shoot the gorilla and it's doing nothing"): beside her but with only a long way round to
+      // her (a railing between them), it strikes from where it stands with its widened ring (drawn as it hits) instead of
+      // walking off on the detour while she shoots it.
+      if (gap <= radius + 2 && b.path.length && routeLength(c, e) > gap * 2.5 + 4 && w.systems.combat!.query.visible(e.transform, p.transform)) {
+        delete editBossDetails(e).approachProgress;
+        delete editBossDetails(e).approach;
+        start(arenas, e, move, 40, 0, radius + 2);
         return true;
       }
       walk(arenas, e, predict(arenas, e, 0.8, arena), arena.id === 'gorilla' ? 8.5 : arena.phase === 2 ? 6.5 : 5.5);
@@ -523,8 +533,8 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
       w.tick +
       (arena.id === 'elephant'
         ? arena.phase === 2
-          ? 330
-          : 450
+          ? 240
+          : 330
         : arena.id === 'monkey'
           ? arena.phase === 2
             ? 180
@@ -549,11 +559,12 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
     // controlRecovery) instead of circling until the next cycle. Leaps stay on the cycle: one landed pounce and its pin are
     // most of her health, so the extra pressure comes from swipes.
     walk(arenas, e, leashed(arenas, e, arena, p.transform), 6.72);
-  } else if (arena.id === 'elephant' && dist(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0)) {
+  } else if (arena.id === 'elephant' && dist(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0) && w.tick >= boss.readyAt) {
     // PO 11-30: up close he alternates the trunk swipe with the reared stomp (leave the ring).
     if (arena.cycle % 2) start(arenas, e, 'elephant.swipe', 42, 0, 5.5);
     else start(arenas, e, 'elephant.stomp', 60, 0, 6);
-    boss.readyAt = w.tick + 300;
+    // Between its big moves it keeps swinging at her up close (PO 2026-12-16), one close move every 2.5 s.
+    boss.readyAt = w.tick + 150;
   } else if (arena.id === 'elephant') walk(arenas, e, predict(arenas, e, 0.8, arena), 5);
   else if (arena.id === 'flamingo') {
     // PO 2026-11-30 ('Flamingos ... are not really attacking, so I can shoot them one by one'): between the flock's volleys
@@ -582,6 +593,19 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
   // Monkeys circle her at a run (g-l8-uat: agile pack; the old 4 m/s walk let her pick them off one by one).
   else orbit(arenas, e, arena, p.transform, arena.id === 'monkey' ? 7 : 4);
   return true;
+}
+
+/** Length of the animal's current route (its path cells from where it stands). */
+function routeLength(c: BossTick, e: EntitySnapshot): number {
+  const nav = c.w.systems.infected!.nav;
+  let length = 0,
+    from = { x: e.transform.x, z: e.transform.z };
+  for (const cell of c.b.path) {
+    const to = { x: nav.x(cell), z: nav.z(cell) };
+    length += dist(from, to);
+    from = to;
+  }
+  return length;
 }
 
 /** True once a stalking lion has gained under 0.3 m in 0.5 s (tracked in `approachProgress`, which lions use for nothing else). */

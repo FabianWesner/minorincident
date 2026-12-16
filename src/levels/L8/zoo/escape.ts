@@ -210,7 +210,7 @@ export function tunnelPressure(controller: LevelEightZoo): void {
     ai = w.systems.infected!,
     t = w.tick;
   // The first time the courier crosses a region with tunnels (after the seal), a small cohort walks in from its outlets.
-  const here = s.sealedAt ? controller.region(w.entities.get(1)!.transform) : 0;
+  const here = s.sealedAt ? courierRegion(w.entities.get(1)!.transform) : 0;
   // "Protect the group!" is a sustained fight: two more bursts come out of the plaza hatches at 12 s and 24 s of the 30 s hold.
   if (controller.protecting() && s.plazaBursts < 2 && t >= s.breachedAt + (s.plazaBursts + 1) * 12 * 60) {
     s.plazaBursts++;
@@ -439,4 +439,14 @@ export function refreshRoster(controller: LevelEightZoo): void {
   ];
   controller.rosterCacheTick = controller.w.tick;
   controller.rosterCacheRevision = controller.w.entities.revision;
+}
+
+/** Tunnel runners that walk in from the region the courier is crossing (north path, south field, east lane); the plaza, the
+ * lion and the primate leg have none. */
+function courierRegion(p: Point): number {
+  if (inRect(p, l8PlazaCell)) return 8;
+  if (p.x >= 82) return p.z > -64 ? 4 : 0;
+  if (p.z < -52 && p.x < 14) return 1;
+  if (p.z > 12 && !inRect(p, l8Route[2].zone) && !inRect(p, l8Route[3].zone)) return 2;
+  return l8LegWaves.find(leg => inRect(p, leg.rect))?.bit ?? 0;
 }

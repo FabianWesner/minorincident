@@ -29,7 +29,9 @@ export const level8Hooks: LevelSimHooks = {
     if (!boss || hit.arenaScenery) return undefined;
     const exposed = world.tick < boss.exposedUntil;
     const multiplier = boss.arena === 'gorilla' ? (exposed ? 0.28 : 0.08) : exposed ? 1.8 : 0.6;
-    return multiplier * (hit.sourceId === 1 ? 1 : 0.2);
+    // PO 2026-12-16 ("even the soldiers can join and help me fighting these four animals"): soldiers' rounds count like hers
+    // (they were cut to 20 %, about 0.5 % of the animals' damage in the seed-1 bot run); the animals' health is unchanged.
+    return multiplier;
   },
   infected: {
     retainPopulationActor: (_world, entity) => !!arenaBoss(entity),

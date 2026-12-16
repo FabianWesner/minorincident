@@ -27,7 +27,7 @@ import { arenaWave } from '../zoo/gates';
 /** How far an animal out of its enclosure may be from her before it gives up the chase and walks home (PO 2026-12-16). */
 export const arenaChaseM = 25;
 /** Elephant fight waves (PO 2026-12-16): first after `firstS`, then `size` runners every `everyS`, `max` in all. */
-export const elephantWave = { firstS: 8, everyS: 15, size: 4, max: 28 } as const;
+export const elephantWave = { firstS: 6, everyS: 10, size: 5, max: 30 } as const;
 
 /** One arena tick: the doorway and follower state, the elephant housing, then the cast and the fight. */
 export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8BossArenas['w'], player: EntitySnapshot): void {
@@ -303,14 +303,15 @@ export function arenaFight(
       arenas.runtime.strays.delete(e.id);
     }
   // PO 2026-12-16 ("only two zombies came ... I can just shoot it for two minutes until it's dying"): while the bull lives its
-  // trumpeting calls steady small waves (4 runners every 15 s from the two nearest broken gates in turn, 28 at most) on top
+  // trumpeting calls steady small waves (5 runners every 10 s from the two nearest broken gates in turn, 30 at most) on top
   // of the trumpet move's own call, so she has to keep moving. Zombie stats and the bull's HP are unchanged.
   if (arena.id === 'elephant' && live.length) {
     arena.summonAt ??= arena.startedAt + elephantWave.firstS * 60;
     if (w.tick >= arena.summonAt && (arena.summoned ?? 0) < elephantWave.max) {
       const called = arenaWave(l8Of(arenas.mission)!, Math.min(elephantWave.size, elephantWave.max - (arena.summoned ?? 0)), arena.cycle);
       arena.summoned = (arena.summoned ?? 0) + called.length;
-      arena.summonAt = w.tick + elephantWave.everyS * 60;
+      // A wave the director could not fully admit (population cap, a spot in view) is topped up 2 s later.
+      arena.summonAt = w.tick + (called.length < elephantWave.size ? 120 : elephantWave.everyS * 60);
       if (called.length) arenas.announce('The elephant trumpets — more infected are coming!');
     }
   }
