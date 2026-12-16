@@ -821,7 +821,7 @@ export class Hud {
     // A grab's rescue window is only one second: urgent alarms must be fully
     // readable on arrival, rather than spending that window fading in.
     const opacity = fromPing ? (ping?.opacity ?? Math.min(1, (1 - remaining) * 6, remaining * 6)) : Math.min(1, remaining * 6);
-    text(this.survivorCueLine, fromPing && ping?.direction ? `${cue.text} (${compassFrom(px, pz, cue.x, cue.z)})` : cue.text);
+    text(this.survivorCueLine, fromPing && ping?.direction ? `${cue.text} (to the ${compassFrom(px, pz, cue.x, cue.z)})` : cue.text);
     setHidden(this.survivorCue, false);
     const found = this.worldCue?.layoutRevision;
     const signature = `${cue.key}:${cue.until}:${innerWidth}:${innerHeight}:${found}:${this.tracker.textContent}`;
