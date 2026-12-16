@@ -360,9 +360,7 @@ export class Hud {
     if (!this.game.world.entities.get(1)) return;
     this.prepared = true;
     this.update(true);
-    await Promise.all(
-      [...this.root.querySelectorAll<HTMLImageElement>('img[src]')].map(image => image.decode().catch(() => {})),
-    );
+    await Promise.all([...this.root.querySelectorAll<HTMLImageElement>('img[src]')].map(image => image.decode().catch(() => {})));
     await document.fonts.ready;
     this.onboarding.prepare(this.game.input.scheme);
     this.root.getBoundingClientRect();

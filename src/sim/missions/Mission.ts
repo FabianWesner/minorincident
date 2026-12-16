@@ -6,8 +6,7 @@ import { cloneData } from '../../core/clone';
 import { activeInteractions } from './interaction';
 // Zones enter/leave latching and named respawns adapted from Bruno Simon folio-2025
 // Zones.js / Respawns.js (MIT, 41046b5). State belongs to the fixed-step sim.
-import { captureSeams, restoreSeams } from './checkpointSeams';
-import { keepPickupInCheckpoint } from './keptPickups';
+import { captureSeams, keepPickupInCheckpoint, restoreSeams } from './checkpointSeams';
 import { respawnAtCheckpoint, runOutRule } from './Respawn';
 import { dialogue } from '../../data/dialogue';
 import { actionTraits } from '../../data/actions/catalog';
@@ -386,10 +385,9 @@ export class Mission {
       this.state.phase = 'retry';
       return;
     }
-    if (event.type === 'pickup.collected' && 'kind' in event && event.kind === 'item' && event.item && this.def.items.includes(event.item))
-      this.collect(event.item);
-    // A ground weapon counts as a checkpoint for the loadout: a death retry keeps it (keptPickups.ts).
-    if (event.type === 'pickup.collected' && 'pickupId' in event) keepPickupInCheckpoint(this.checkpoints.get(this.state.checkpoint ?? 'start'), event);
+    if (event.type === 'pickup.collected')
+      if ('pickupId' in event) keepPickupInCheckpoint(this.checkpoints.get(this.state.checkpoint ?? 'start'), event);
+      else if (event.kind === 'item' && event.item && this.def.items.includes(event.item)) this.collect(event.item);
     if (event.type === 'player.damaged') this.state.stats.damage += event.amount;
     if (event.type === 'player.died') {
       this.state.stats.deaths++;

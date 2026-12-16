@@ -21,7 +21,9 @@ test('one nail holds a regular infected in place for 5 s; heavy bodies and Alpha
       w.systems.combat!.setLoadout(['weapon.fists'], ['weapon.nail-gun']);
       w.systems.combat!.runner.loadout.state.selectedSide = 'RIGHT';
       const player = w.entities.get(1)!;
-      const target = w.entities.get(w.systems.infected!.spawn(archetype, { x: player.transform.x + 9, z: player.transform.z }, { state: 'chase' }))!;
+      const target = w.entities.get(
+        w.systems.infected!.spawn(archetype, { x: player.transform.x + 9, z: player.transform.z }, { state: 'chase' }),
+      )!;
       target.health.current = target.health.max = 1e5;
       let pinnedAt = -1,
         movedAt = -1,

@@ -23,7 +23,10 @@ test('a collected ground weapon joins the reached checkpoint; swaps and scripted
   expect(ids(kept, 'RIGHT')).toEqual(['weapon.fists', 'weapon.molotov']);
   expect(kept.arsenal!.racks.RIGHT, 'the arsenal record matches the saved rack (save validation)').toEqual(ids(kept, 'RIGHT'));
   expect(kept.arsenal!.ownedActions).toContain('weapon.molotov');
-  expect(kept.entities.map(e => e.id), 'the collected ground copy leaves the snapshot').toEqual([1]);
+  expect(
+    kept.entities.map(e => e.id),
+    'the collected ground copy leaves the snapshot',
+  ).toEqual([1]);
   expect(kept.entities[0].weapons!.RIGHT.rack[1]).toMatchObject({ nextCharge: 0, reloadUntil: 0, readyAt: 0 });
   // Idempotent: a second report adds nothing.
   keepPickupInCheckpoint(kept, { pickupId: 7, side: 'RIGHT', actionId: 'weapon.molotov', replaced: null });

@@ -56,3 +56,19 @@ export function megaRespawnPolicy(
   const gapM = world.systems.missions?.state.states['cure-installed'] ? 300 : Math.max(megaAlpha.respawnGapM, megaAlpha.retryGapM);
   return { gapM, maxX: player.x - gapM * 0.75, direction: { x: -1, z: 0 } };
 }
+
+/** The road chase's retry spot: straight back along the authored trail by `gap` (the nearest sparse route node could lie 240 m
+ * back), placed clear by `place`, at least ~`gap` from her and out of frame; null lets the caller fall back to its node search. */
+export function megaRetrySpot(
+  world: SimWorld,
+  player: { x: number; z: number },
+  trail: readonly PursuitNode[],
+  gap: number,
+  place: (at: { x: number; z: number }) => { x: number; z: number } | null,
+): { x: number; z: number } | null {
+  const at = megaIntroduction(player, trail, gap),
+    spot = at && place(at);
+  return spot && dist(spot, player) >= gap * 0.9 && spot.x <= player.x && !world.systems.infected!.director.inFrame(spot, 1, true)
+    ? spot
+    : null;
+}

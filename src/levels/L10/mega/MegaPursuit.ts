@@ -1,7 +1,7 @@
 import { preparePursuitActor, walkHiddenPursuerClear } from './actor';
 import { installPursuitSpecials } from './startSpecial';
 import { pursuitProfile, pursuitCruiseSpeed, megaProfiles } from './profile';
-import { megaIntroduction, megaRespawnPolicy } from '../megaIntroduction';
+import { megaRespawnPolicy, megaRetrySpot } from '../megaIntroduction';
 import type { PursuitBand, PursuitOptions, MegaPursuitState } from './pursuitTypes';
 export type { PursuitBand, PursuitRoute, MegaPursuitState } from './pursuitTypes';
 import { PursuitGraph, key, type PursuitNode } from './PursuitGraph';
@@ -298,7 +298,8 @@ export class MegaPursuit {
       this.coarse(e, pressured);
       return true;
     }
-    if (walkHiddenPursuerClear(this.world, e, this.grid, this.radius, () => this.chase(e, dist(e.transform, player.transform)))) return true;
+    if (walkHiddenPursuerClear(this.world, e, this.grid, this.radius, () => this.chase(e, dist(e.transform, player.transform))))
+      return true;
     b.hidden = false;
     // Coarse actors expose zero locomotion intent. Seed the detailed response
     // from their resolved travel only at the handoff, preserving that contract.
@@ -701,15 +702,8 @@ export class MegaPursuit {
     const policy = pursuitProfile(this.world) === megaProfiles.armouredTrail ? megaRespawnPolicy(this.world, player) : undefined;
     const gap = policy?.gapM ?? megaAlpha.respawnGapM;
     if (dist(e.transform, player) >= gap) return;
-    let spot: { x: number; z: number } | null = null;
-    // The road chase: straight back along the authored trail by the gap (the nearest sparse node could lie 240 m back), off
-    // frame; anything else falls through to the node search.
-    if (policy && this.nodes.size) {
-      const at = megaIntroduction(player, [...this.nodes.values()], gap);
-      const place = at && (this.resident(at.x, at.z) ? this.clearNear(at, 4) : at);
-      if (place && dist(place, player) >= gap * 0.9 && place.x <= player.x && !this.world.systems.infected!.director.inFrame(place, 1, true))
-        spot = place;
-    }
+    const place = (at: { x: number; z: number }) => (this.resident(at.x, at.z) ? this.clearNear(at, 4) : at);
+    let spot = policy && this.nodes.size ? megaRetrySpot(this.world, player, [...this.nodes.values()], gap, place) : null;
     if (!spot && this.nodes.size) {
       let best = Infinity;
       for (const node of this.nodes.values())
@@ -730,7 +724,7 @@ export class MegaPursuit {
         dz = policy?.direction.z ?? (d > 0.1 ? (e.transform.z - player.z) / d : dSin(away));
       for (let m = gap; m <= gap * 2 && !spot; m += 2) {
         const at = { x: player.x + dx * m, z: player.z + dz * m };
-        spot = this.resident(at.x, at.z) ? this.clearNear(at, 4) : at;
+        spot = place(at);
       }
     }
     if (!spot) return;
@@ -739,10 +733,7 @@ export class MegaPursuit {
     e.transform.y = 0.7 + (this.world.systems.districts?.groundHeight(spot.x, spot.z) ?? 0);
     if (e.locomotion) e.locomotion.vx = e.locomotion.vz = 0;
     this.world.spatial.set(e.id, spot.x, spot.z);
-    if (this.state.audio?.last) {
-      this.state.audio.last.x = spot.x;
-      this.state.audio.last.z = spot.z;
-    }
+    if (this.state.audio?.last) Object.assign(this.state.audio.last, { x: spot.x, z: spot.z });
     this.state.x = spot.x;
     this.state.z = spot.z;
     this.state.routeAt = -Infinity;

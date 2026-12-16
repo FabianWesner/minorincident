@@ -3,9 +3,12 @@ import { attribute, node, setHidden, style } from './dom';
 import { viewProbes } from '../presentation/ViewQa';
 import { radarEdgePct, radarPlacement } from './radarScale';
 
-
 /** Where a radar mark sits: inside range at its position, beyond range (or as a hint) clamped to the edge in its direction. */
-export function voiceSignPlacement(sign: Pick<RadarVoiceSign, 'x' | 'z' | 'kind'>, px: number, pz: number): { left: number; top: number; clamped: boolean } {
+export function voiceSignPlacement(
+  sign: Pick<RadarVoiceSign, 'x' | 'z' | 'kind'>,
+  px: number,
+  pz: number,
+): { left: number; top: number; clamped: boolean } {
   const dx = sign.x - px,
     dz = sign.z - pz,
     d = Math.hypot(dx, dz);

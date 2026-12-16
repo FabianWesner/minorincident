@@ -22,7 +22,8 @@ export function keepPickupInCheckpoint(
     racks[pickup.side].rack.push(rackSlot(pickup.actionId));
     const arsenal = checkpoint.arsenal;
     if (arsenal) {
-      if (!arsenal.racks[pickup.side].includes(pickup.actionId)) arsenal.racks[pickup.side] = [...arsenal.racks[pickup.side], pickup.actionId];
+      if (!arsenal.racks[pickup.side].includes(pickup.actionId))
+        arsenal.racks[pickup.side] = [...arsenal.racks[pickup.side], pickup.actionId];
       if (!arsenal.ownedActions.includes(pickup.actionId)) arsenal.ownedActions = [...arsenal.ownedActions, pickup.actionId];
     }
   }
