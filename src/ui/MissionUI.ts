@@ -9,7 +9,9 @@ import type { PerspectiveCamera } from 'three';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
 import type { Mission } from '../sim/missions/Mission';
-import { missionStatKeys, type MissionResult, type ObjectiveDef } from '../sim/missions/types';
+import type { ObjectiveDef } from '../sim/missions/types';
+import { missionResultStats } from '../presentation/resultStats';
+import { acknowledgeResult, resultCardPending, resultCardVisible } from './resultCard';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
 import { ReadableLines, type SpokenLine } from './readableLines';
@@ -44,7 +46,7 @@ export class MissionUI {
   private readonly button = document.createElement('button');
   private readonly result = document.createElement('dl');
   private readonly observers = new Set<(frame: MissionUIFrame) => void>();
-  private readonly rows = new Map<Exclude<keyof MissionResult, 'companion'>, HTMLElement>();
+  private statsMission: Mission | null = null;
   private readonly pins = new Map<string, HTMLSpanElement>();
   private readonly routePin = document.createElement('span');
   private readonly cellarTurn = { x: 0, z: 0 };
@@ -97,19 +99,6 @@ export class MissionUI {
     this.panel.setAttribute('aria-label', 'Mission');
     this.button.type = 'button';
     this.button.addEventListener('click', this.accept);
-    const statLabels: Record<(typeof missionStatKeys)[number], string> = {
-      time: 'Time (seconds)', kills: 'Kills', knockdowns: 'Knockdowns', damage: 'Damage taken', deaths: 'Deaths', rescued: 'Survivors out',
-    };
-    for (const [key, label] of [...missionStatKeys.map(key => [key, statLabels[key]] as const), ['optionalObjectives', 'Optional objectives'] as const]) {
-      const title = document.createElement('dt'),
-        value = document.createElement('dd');
-      title.textContent = label;
-      title.dataset.testid = `result-label-${key}`;
-      value.dataset.testid = `result-${key}`;
-      value.dataset.stat = key;
-      this.result.append(title, value);
-      this.rows.set(key, value);
-    }
     this.panel.append(this.heading, this.detail, this.result, this.button);
     this.root.append(this.map, this.marker, this.subtitle, this.toast, this.panel);
     document.querySelector('#game')!.append(this.root);
@@ -122,8 +111,10 @@ export class MissionUI {
     if (!mission) return;
     if (mission.state.phase === 'briefing') mission.begin();
     else if (mission.state.phase === 'retry') mission.restore();
-    else if (mission.state.phase === 'result') {
-      mission.continue();
+    else if (resultCardPending(mission)) {
+      // Autocontinuing levels are already in 'progression': the click only releases the held hand-over.
+      acknowledgeResult(mission);
+      if (mission.state.phase === 'result') mission.continue();
     }
     this.onChange();
   };
@@ -167,13 +158,15 @@ export class MissionUI {
     setHidden(this.subtitle, !cinematic && (!line || !playing));
     this.text(this.subtitle, cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
     attribute(this.subtitle, 'data-line-id', line?.id ?? '');
+    // A held result card shows in 'progression' too (levels that continue on their own); the sim phase is unchanged.
+    const phase = resultCardVisible(this.world) ? 'result' : state.phase;
     setHidden(this.panel, playing || !!cinematic);
     if (this.panel.hidden && this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
     const hideNavigation = !playing || storyHidesHud(this.world);
     setHidden(this.map, hideNavigation);
-    setHidden(this.result, state.phase !== 'result');
-    if (this.phase !== state.phase) this.showPhase(mission);
-    if (state.result) this.showResult(state.result);
+    setHidden(this.result, phase !== 'result');
+    if (this.phase !== phase) this.showPhase(mission, phase);
+    if (phase === 'result') this.showResult(mission);
     const player = this.world.entities.get(1);
     const view = objectiveView(mission, player?.transform),
       objective = view.active,
@@ -216,10 +209,10 @@ export class MissionUI {
     this.text(this.detail, `${failure}. Retry from ${checkpointName(mission.world.level, mission.state.checkpoint)}.`);
   }
   /** Briefing / retry / result / progression panel texts for a new phase. */
-  private showPhase(mission: Mission): void {
+  private showPhase(mission: Mission, phase: Mission['state']['phase']): void {
     const state = mission.state;
-    this.phase = state.phase;
-    this.panel.dataset.phase = state.phase;
+    this.phase = phase;
+    this.panel.dataset.phase = phase;
     const presentation = presentationOf(mission.world).objective;
     const card = presentation?.resultCard?.(mission);
     const last = !!card?.campaignEnd && !nextLevelOf(mission.def.id);
@@ -233,53 +226,28 @@ export class MissionUI {
       playing: ['', '', ''],
       cinematic: ['', '', ''],
     };
-    const [title, detail, button] = labels[state.phase];
+    const [title, detail, button] = labels[phase];
     this.text(this.heading, title);
     this.text(this.detail, detail);
     this.text(this.button, button);
     this.button.hidden = !button;
     if (!this.panel.hidden && !this.button.hidden) this.button.focus({ preventScroll: true });
   }
-  private showResult(result: MissionResult): void {
-    const values = [...missionStatKeys.map(key => [key, result[key]] as const), ['optionalObjectives', result.optionalObjectives] as const];
-    for (const [key, value] of values) {
-      const element = this.rows.get(key)!;
-      const row = element.previousElementSibling as HTMLElement;
-      row.hidden = element.hidden = value === undefined;
-      this.text(
-        element,
-        value === undefined
-          ? ''
-          : Array.isArray(value)
-            ? value.join(', ') || 'None'
-            : typeof value === 'boolean'
-              ? value
-                ? '✓'
-                : '✗'
-              : String(Math.round(value * 100) / 100),
-      );
-    }
-    const mission = this.world.systems.missions;
-    if (mission) {
-      const rows = presentationOf(this.world).objective?.resultRows?.(mission) ?? [];
-      for (const [index, entry] of rows.entries()) {
-        let value = this.result.querySelector<HTMLElement>(`[data-level-result="${index}"]`);
-        let title = value?.previousElementSibling as HTMLElement | null;
-        if (!value) {
-          title = document.createElement('dt');
-          value = document.createElement('dd');
-          value.dataset.levelResult = String(index);
-          this.result.append(title, value);
-        }
-        title!.textContent = entry.label;
-        value.textContent = String(entry.value);
-      }
-      for (const item of this.result.querySelectorAll<HTMLElement>('[data-level-result]')) {
-        if (Number(item.dataset.levelResult) >= rows.length) {
-          item.previousElementSibling?.remove();
-          item.remove();
-        }
-      }
+  /** The short stat list (presentation/resultStats.ts), built once per finished mission so live counters cannot drift on screen. */
+  private showResult(mission: Mission): void {
+    if (this.statsMission === mission) return;
+    this.statsMission = mission;
+    const rows = missionResultStats(mission);
+    this.result.replaceChildren();
+    for (const row of rows) {
+      const title = document.createElement('dt'),
+        value = document.createElement('dd');
+      title.textContent = row.label;
+      title.dataset.testid = `result-label-${row.key}`;
+      value.textContent = row.value;
+      value.dataset.testid = `result-${row.key}`;
+      value.dataset.stat = row.key;
+      this.result.append(title, value);
     }
   }
   /** The objective marker: on the target, or an edge arrow when it is off-screen or behind the camera. */
@@ -370,7 +338,7 @@ export class MissionUI {
   reset(): void {
     this.captions.reset();
     this.captionSeen = { id: '', until: -1, at: 0 };
-    this.displayedMission = null;
+    this.displayedMission = this.statsMission = null;
     this.root.hidden = true;
     this.routePin.hidden = true;
     this.phase = this.active = '';

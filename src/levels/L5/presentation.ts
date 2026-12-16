@@ -86,9 +86,10 @@ export const levelFivePresentation: LevelPresentation = {
     },
   },
   objective: {
-    resultRows: mission => {
-      const result = mission.state.result;
-      return result ? [{ label: 'Survivors accounted for', value: result.survivors?.length ?? 0 }] : [];
+    // Saved of the five named survivors; lost = the ones who died or turned (the street crowd is not the rescue).
+    resultStats: mission => {
+      const rows = mission.state.l5?.survivors;
+      return rows ? { savedOf: rows.length, lost: rows.filter(row => row.status === 'dead' || row.status === 'turned').length } : undefined;
     },
     // The search spots are unmarked (found by sound), but once the first survivor follows, guidance points at the next
     // one on the first-rescue route (Mr. Okafor in the church) until he is found; before anyone is found it points at

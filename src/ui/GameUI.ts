@@ -27,6 +27,7 @@ import { codeCredits, technologyCredits, toolchainCredits, originalCredit, type 
 import { audioCredits } from '../data/credits/audio';
 import { madeBy } from '../data/madeBy';
 import { isScreenshotChord } from './keyChords';
+import { resultCardPending } from './resultCard';
 import './ui.css';
 const resumeLevel = (save: CampaignSave | null): LevelId | null => (save ? resumableLevel(save) : null);
 
@@ -665,9 +666,9 @@ export class GameUI {
     }
     const start = performance.now();
     const mission = this.game.world.systems.missions;
-    if (mission?.state.phase !== this.missionPhase) {
-      this.missionPhase = mission?.state.phase ?? '';
-      if (mission?.state.phase === 'progression' && !this.game.campaign) {
+    const phase = resultCardPending(mission) ? 'result' : (mission?.state.phase ?? ''); // upgrades follow the result card
+    if (phase !== this.missionPhase) {
+      if ((this.missionPhase = phase) === 'progression' && mission && !this.game.campaign) {
         // A run outside the campaign continues with the next level; after the last one it starts over.
         this.nextLevel = nextLevelOf(mission.def.id) ?? campaignStartLevel();
         this.show('upgrades');
