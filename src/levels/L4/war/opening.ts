@@ -33,12 +33,12 @@ export function takeKey(war: LevelFourWar): void {
   if (s.phase === 'war') war.mission.requestCheckpoint('key', war.snap(war.anchor('l4-armoury'), 0.35));
 }
 
-/** The army arms the siren once the key is taken and line `armedAfterLine` has fallen (or the army has fallen back). */
+/** The army arms the siren once the key is taken and `armedS` have passed since the turn (or line one fell, or the army fell back). */
 export function armSiren(war: LevelFourWar): void {
   const s = war.s,
     m = war.mission;
   if (!s.keyAt || m.state.states['siren-armed']) return;
-  if (s.phase === 'war' && !s.director.lines[l4.opening.armedAfterLine].brokeAt) return;
+  if (s.phase === 'war' && !s.director.lines[0].brokeAt && war.world.tick < s.turnAt + ticks(l4.opening.armedS)) return;
   m.setState('siren-armed', true);
   m.radio('L4.siren-armed');
 }

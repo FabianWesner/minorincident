@@ -17,7 +17,7 @@ export const levelFourDialogue: Record<string, string> = {
   'L4.nests': 'The guns are down! Back to the trucks, move!',
   'L4.armor': 'The tank has gone quiet. They are all over it!',
   'L4.key':
-    'You have the key? Good. Get to our post by the Lakeshore gap. When line one goes, the siren pulls them to the town hall. Then you run.',
+    'You have the key? Good. Get to our post by the Lakeshore gap. When the army arms it, the siren pulls them to the town hall. Then you run.',
   'L4.siren-armed': 'Courier! The siren is armed. Our post by the Lakeshore gap: sound it!',
   'L4.siren': 'Siren is up! They are turning to the town hall! Go, go!',
   'L4.fallback': 'All units, fall back! Fall back!',

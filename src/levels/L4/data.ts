@@ -393,7 +393,7 @@ export const l4 = {
    * good, the siren is good. And then going to the cellar is good."): the hold is gone. After the machine gun the courier runs three legs
    * through the horde: the cellar key at the armoury truck (Harbor Street behind the town hall, out through the north alley), back across
    * the whole plaza to the siren control at the army post by the Lakeshore gap (south-east, `sirenMast` marks it), then the escape street
-   * to Kessler's cellar. The army arms the siren when line one falls (`armedAfterLine`), so the horde is in the plaza for that run. `truck` is the
+   * to Kessler's cellar. The army arms the siren `armedS` after the turn (or when line one falls), so the horde is in the plaza for that run. `truck` is the
    * armoury set piece (yaw 0 = long axis along x). The siren horns on the town hall pull the horde away from the exit for `lureS`: every
    * `everyS` the infected beyond `nearM` of the courier and within `radiusM` of the horns (a `share` of them, by id) run to the horns
    * (`l4-siren-horn`) and ignore her; the ones at her heels keep chasing. Sounding it calls "Fall back!" if the army still holds.
@@ -403,8 +403,9 @@ export const l4 = {
     sirenMast: { asset: 'prop.light-tower', x: -1, z: 23.4, yaw: 0 },
     keyS: 0.8,
     sirenS: 1.2,
-    /** The siren control is armed once this line of the collapse director has fallen (or the army has fallen back). */
-    armedAfterLine: 0,
+    /** The siren control is armed `armedS` after the turn, or earlier when line one falls or the army falls back (seed 1 bot: the
+     * key at +13 s, the post at ~+33 s; arming at the line-1 beat left it fighting ~25 s at the panel). */
+    armedS: 45,
     lure: { lureS: 25, everyS: 1, nearM: 8, radiusM: 70, share: 0.6, spreadM: 5 },
     /** Collapse: infected within `pursueM` of the courier stay on her (sight/hearing) instead of chasing the retreating army. */
     pursueM: 30,
