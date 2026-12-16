@@ -22,7 +22,15 @@ import { levelFourLayouts } from '../../src/levels/L4/layout';
 import { levelFiveLayouts } from '../../src/levels/L5/aftermathLayout';
 import { levelEightLayouts } from '../../src/levels/L8/layout';
 import { levelTenLayouts } from '../../src/levels/L10/layout';
-import { belongsOffRoad, insidePoly, laneHit, lanesOf, obstaclePolys, type Lane } from '../../src/content/districts/laneClearance';
+import {
+  belongsOffRoad,
+  insidePoly,
+  laneHit,
+  lanesFor,
+  lanesOf,
+  obstaclePolys,
+  type Lane,
+} from '../../src/content/districts/laneClearance';
 import { prepareLevelLayouts } from '../../src/sim/level/prepareLevelLayouts';
 import { districtDecor } from '../../src/sim/district/decor';
 import { cureLanes } from '../../src/levels/L10/streets';
@@ -104,7 +112,7 @@ export function sweep(levels: readonly string[] = sweepLevels): Finding[] {
       const lanes = driveLanes(level, layout);
       for (const p of all) {
         if (!belongsOffRoad(p) || p.position[1] > 0.5) continue;
-        const hit = laneHit(obstaclePolys(p), lanes);
+        const hit = laneHit(obstaclePolys(p), lanesFor(p, lanes));
         if (hit) add(p, 'on-road', `lane ${hit.id}`);
       }
       // overlap + blocks-anchor
