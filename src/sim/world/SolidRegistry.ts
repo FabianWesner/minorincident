@@ -3,6 +3,8 @@ import { actor, actorRadius, courierFollower, exemption, layers, lyingHuman, pai
 export { actorRadius, courierFollower, lyingHuman, solidLargeCorpse } from './actorContact';
 import { ContactGeometry } from './ContactGeometry';
 import { ClearanceVolumes } from './ClearanceVolumes';
+import { overlapsLiveBody, registrySnapshot, type SolidDiagnostics } from './registryDiagnostics';
+export type { SolidDiagnostics, SolidHullDiagnostics } from './registryDiagnostics';
 import { SolidPlacement } from './SolidPlacement';
 import { StaticSolids } from './StaticSolids';
 import { tolerance, skin, type Point, type BodyProof, type CollisionOffender } from './solidTypes';
@@ -15,17 +17,6 @@ import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot, Transform } from './types';
 import { type SolidBox, type Contact } from './SolidGeometry';
 import { dCos, dSin } from '../../core/deterministicMath';
-
-/** QA view of one dynamic hull (GameView-level tools read the solid registry through this). */
-export interface SolidHullDiagnostics {
-  readonly entity: EntitySnapshot;
-  readonly boxes: readonly SolidBox[];
-}
-/** The read-only QA view of the contact owner: `registry.diagnostics().hulls`. */
-export interface SolidDiagnostics {
-  /** Registered dynamic hulls by entity id. */
-  readonly hulls: ReadonlyMap<number, SolidHullDiagnostics>;
-}
 
 /** Simulation contact/admission owner. Static queries extend NavGrid's existing compound bake;
  * dynamic hulls use the existing SpatialHash and the APC's exact circle/OBB projection. */
@@ -805,6 +796,14 @@ export class SolidRegistry {
     const p = e.transform;
     let valid = false;
     const to = old && this.clear(old, radius, e.id, true, tolerance) ? old : this.find(proposed, radius, e.id, 4, false);
+    // A solid settled over a large corpse (a thrown prop, a parked vehicle): the corpse stays where it lies and the solid
+    // is the obstacle. The static push-out ignores bodies; carrying it metres away put it on a live body or into a breach.
+    if (!to && old && e.health.current <= 0 && proof?.radius === radius && !this.clear(old, radius, e.id, false, tolerance)) {
+      Object.assign(p, old);
+      e.underSolid = true;
+      this.retire(e);
+      return;
+    }
     if (to) {
       Object.assign(p, to);
       valid = true;
@@ -826,13 +825,21 @@ export class SolidRegistry {
       }
       e.hidden = true;
       this.world.spatial.delete(e.id);
-      this.bodyIndex.delete(e.id);
-      this.live[e.id] = undefined;
-      this.bodyPoints[e.id] = undefined;
+      this.retire(e);
       this.deferred++;
       return;
     }
+    // Never leave a body pushed into another one (the static push-out ignores bodies): the committed pose is the lesser violation.
+    if (!valid && old) {
+      const bodies = { index: this.bodyIndex, nearby: this.nearby, live: this.live, radii: this.bodyRadii, maxActor: this.maxActor };
+      if (overlapsLiveBody(bodies, p, radius, e.id) && !overlapsLiveBody(bodies, old, radius, e.id)) Object.assign(p, old);
+    }
     return valid;
+  }
+  /** Takes a body out of this commit's roster; the next commit releases its reservation. */
+  private retire(e: EntitySnapshot): void {
+    this.bodyIndex.delete(e.id);
+    this.live[e.id] = this.bodyPoints[e.id] = undefined;
   }
   private finish(full: boolean): void {
     // The live roster already owns eligibility. Only a deferred admission can
@@ -867,15 +874,7 @@ export class SolidRegistry {
     this.committing = false;
   }
   snapshot() {
-    const pending = this.world.entities.values().filter(e => e.pendingAdmission);
-    return {
-      failures: this.failures,
-      pending: pending.length,
-      admitted: this.admitted,
-      deferred: this.deferred,
-      requests: pending.slice(0, 64).map(e => ({ id: e.id, archetype: e.archetype, ...e.pendingAdmission })),
-      offenders: this.offenders.map(o => ({ ...o })),
-    };
+    return registrySnapshot(this.world, this);
   }
   reset(): void {
     this.clearance.reset();

@@ -18,7 +18,7 @@ export function solidLargeCorpse(e: EntitySnapshot, world?: SimWorld): boolean {
   if (e.health.current > 0 && !(world?.systems.infected && world.hooks.lifecycle)) return false;
   // Flamingo corpses do not block the courier; other zoo animals retain their authored solidity.
   const traits = infectedTraits(e.archetype); // perf: one lookup (the lifecycle hook never changes an archetype)
-  if (traits?.smallCorpse) return false;
+  if (traits?.smallCorpse || e.underSolid) return false;
   // Corpses on a high platform must not block its narrow stairs.
   const authored = world?.systems.infected?.prepareCorpseSolidity(e);
   if (authored !== undefined) return authored;
