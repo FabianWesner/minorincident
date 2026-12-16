@@ -18,7 +18,18 @@ const gateLeaf: InteractionObjectView = {
     object.position.set(entity.transform.x, entity.transform.y, entity.transform.z);
     object.rotation.y = entity.transform.yaw;
     const leaf = object.getObjectByName('gate');
-    if (leaf) leaf.rotation.y = entity.barricade?.intact ? 0 : -Math.PI / 2;
+    if (!leaf) return;
+    const b = entity.barricade;
+    leaf.rotation.y = b?.intact ? 0 : -Math.PI / 2;
+    // PO 12-16 telegraph: a shut gate jolts on every blow and buckles as it loses HP.
+    const data = object.userData as { hitTick?: number; jolt?: number };
+    if (b?.intact && b.hitTick !== data.hitTick) {
+      data.jolt = data.hitTick === undefined ? 0 : 8;
+      data.hitTick = b.hitTick;
+    }
+    const jolt = b?.intact && data.jolt ? data.jolt-- : 0;
+    const damage = b?.intact && entity.health.max > 0 ? 1 - entity.health.current / entity.health.max : 0;
+    leaf.rotation.z = b?.intact ? -damage * 0.1 + Math.sin(jolt * 1.7) * 0.012 * jolt : 0;
   },
 };
 

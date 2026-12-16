@@ -83,3 +83,37 @@ export function vent() {
   for (const k of joints) s.box(ink, [k * 0.083, 1.323, 0.224], [0.068, 0.217, 0.022]);
   return s.geometry();
 }
+
+/** PO 12-16 "there should be a solid wall": the service gate's wall-to-wall bulkhead (sim solids: `gateBulkheads()` in
+ * stationShell.ts). Origin at the gate centre on the tunnel axis, ground y 0; x along the tunnel, z across it. Two
+ * riveted concrete-and-steel jambs from the tunnel walls to the 2.2 m opening, a lintel over the shutter, hazard
+ * chevrons round the opening on both faces. */
+export function bulkhead(low: boolean) {
+  const { half, base, top, opening, bore } = l6.gate.wall;
+  const s = new Sculpt();
+  const concrete = '#4d5a5b',
+    width = bore - opening,
+    height = top - base;
+  for (const k of joints) {
+    const centre = k * (opening + width / 2);
+    s.box(concrete, [0, base + height / 2, centre], [half * 2, height, width]);
+    // Steel facing on both faces, set back from the jamb edge so the slab reads as a wall, not a crate.
+    for (const face of joints) {
+      s.box(panel, [face * (half + 0.02), base + 1.45, centre], [0.05, 1.7, width - 0.3], 0.02);
+      s.box(ink, [face * (half + 0.03), base + 0.3, centre], [0.05, 0.42, width - 0.1]);
+      if (!low)
+        for (let i = 0; i < 4; i++)
+          s.box(zinc, [face * (half + 0.05), base + 0.72 + i * 0.5, centre], [0.03, 0.05, width - 0.5]);
+    }
+    // Jamb post at the opening edge with hazard chevrons up its face.
+    s.box(zinc, [0, base + height / 2, k * (opening + 0.08)], [half * 2 + 0.1, height, 0.16], 0.03);
+    for (const face of joints)
+      for (let i = 0; i < 6; i++)
+        s.box(i % 2 ? ink : honey, [face * (half + 0.06), base + 0.25 + i * 0.36, k * (opening + 0.08)], [0.03, 0.36, 0.18]);
+  }
+  // Lintel over the shutter up to the bulkhead top.
+  s.box(concrete, [0, top - 0.13, 0], [half * 2, 0.26, opening * 2 + 0.32]);
+  for (const face of joints)
+    for (let i = 0; i < 8; i++) s.box(i % 2 ? ink : honey, [face * (half + 0.03), top - 0.13, -opening + 0.14 + i * 0.275], [0.03, 0.2, 0.275]);
+  return s.geometry();
+}

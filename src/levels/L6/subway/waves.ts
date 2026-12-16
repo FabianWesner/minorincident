@@ -72,7 +72,7 @@ export function recycleFallenBehind(controller: LevelSixSubway, tail: number): v
       .filter(Boolean);
   for (const e of [...ai.active]) {
     const b = e.infected;
-    const sealed = controller.s.gates.some(g => g.closedAt && e.transform.x < g.x && p.x > g.x);
+    const sealed = controller.s.gates.some(g => g.closedAt && !g.brokenAt && e.transform.x < g.x && p.x > g.x);
     const resident = controller.s.survivors.find(r => r.id === e.id);
     if (
       !b ||
