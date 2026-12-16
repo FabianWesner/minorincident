@@ -509,8 +509,10 @@ export class SceneActors {
         camera: () => this.host.camera,
         roll: strength => this.host.view.roll(strength),
         focus: () => this.host.view.focus,
-        light: (x, z, hex, intensity, radius, ttl, flicker) =>
-          this.host.districtScene.lighting?.field?.addTransient({ x, z }, hex, intensity, radius, ttl, flicker) ?? null,
+        light: (x, z, hex, intensity, radius, ttl, flicker) => {
+          const groundY = flicker ? this.host.world.systems.districts?.groundHeight(x, z) : undefined;
+          return this.host.districtScene.lighting?.field?.addTransient({ x, z, groundY }, hex, intensity, radius, ttl, flicker) ?? null;
+        },
         field: this.host.districtScene.lighting?.field ?? undefined,
         ambient: this.host.districtScene.lighting?.intensity,
         sunDirection: () => this.host.districtScene.lighting!.direction.value,

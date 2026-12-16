@@ -51,6 +51,8 @@ export interface FieldLight {
   hero?: boolean;
   /** Active driven headlamps cover the road ahead even when the follow focus leaves their pool. */
   drivenHeadlight?: boolean;
+  /** Ground beneath a transient pool, in world space. */
+  groundY?: number;
   /** Transient radiance multiplier, including its remaining lifetime. */
   shadowGain?: number;
   /** Window spill stays on the outward side of its source facade. */
@@ -312,7 +314,7 @@ export class LightField {
   /** E27 hook (explosions, Molotovs, muzzle flashes): a pool that fades out linearly over `ttl` seconds.
    * `ttl = Infinity` keeps it until `remove()`. `intensity` uses the §6 0..10 scale. */
   addTransient(
-    position: { x: number; z: number },
+    position: { x: number; z: number; groundY?: number },
     hex: string,
     intensity: number,
     radius: number,
@@ -324,7 +326,8 @@ export class LightField {
         light: {
           id: `transient-${this.transientId++}`,
           x: position.x,
-          y: 1.2,
+          groundY: position.groundY ?? 0,
+          y: (position.groundY ?? 0) + 1.2,
           z: position.z,
           r: c.r,
           g: c.g,

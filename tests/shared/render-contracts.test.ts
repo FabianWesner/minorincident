@@ -2317,8 +2317,14 @@ test('materials: palette program keys match Three through weather and node chang
         ] as [number, number][],
       };
       expect(field.heroStrength(blocked, focus.x, focus.z)).toBe(0);
-      const fire = field.addTransient(focus, '#ffbb55', 10, 4, 10, true);
-      expect(field.heroAt(focus.x, focus.z)?.id).toMatch(/^transient-/);
+      const terrace = { x: focus.x + 0.25, z: focus.z, groundY: 3.6 };
+      const fire = field.addTransient(terrace, '#ffbb55', 10, 4, 10, true);
+      const pool = field.heroAt(focus.x, focus.z);
+      expect(pool?.id).toMatch(/^transient-/);
+      lighting.setHeroLight(pool, focus, 2);
+      lighting.setHeroLight(pool, focus, 2.4);
+      expect(lighting.spot.position.y).toBeGreaterThan(terrace.groundY);
+      expect(lighting.spot.target.position.toArray()).toEqual([terrace.x, terrace.groundY, terrace.z]);
       fire.remove();
       expect(field.heroAt(focus.x, focus.z)).toBe(moving);
     } finally {

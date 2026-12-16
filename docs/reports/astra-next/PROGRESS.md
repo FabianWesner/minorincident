@@ -47,3 +47,11 @@ Typecheck, changed-file ESLint, targeted asset validation and 248 tests across 2
 ## Batch 239 A2 — late Alpha arrivals
 
 [Five Alpha looks per backend and quality tier](alphas.jpg). The playtest logged ERR_CONNECTION_REFUSED at tick 349 before the two page errors. The URL was absent so the specific failed requests remain unconfirmed. L7 registered future Alphas with a zero background budget and left first use dependent on network access. Added the regular Alpha family to openingModels. Instrumented L7 startup completed all 15 batches per run (five models × three LODs) on HIGH and LOW WebGL2 and WebGPU with no placeholder errors. Scene Lab shows the resulting looks.
+
+## Batch 239 C — terrace shadows
+
+[Real-time L7 pairs and L10 road checks](terraces.jpg). At x 211 the active fire projected from y 1.2 under a 3.6 m road deck. The shadow map aimed across the deck, stretching texels across both the road and neighbouring tiles. Fire pools now sample terrain at creation, place the source 1.2 m above it and aim down. Directional headlamps keep their aim. The L7 comparison shows ticks 865 and 867 with an active fire in both. Checked the second spill near x 146 and evening route surfaces in L10 at x 1848, 3988 and 4022 on HIGH WebGPU. No UV edits.
+
+## Batch 239 validation
+
+The final sleeve sheet includes both couriers, five slots each on HIGH WebGL2 and LOW WebGPU. The detailed field skin matches the joint order on both tiers (58 female, 55 male). The second capture exposed a low male wrist, corrected by using the same eye-relative shoulder height. Typecheck, changed-file ESLint (five existing function-length warnings), architecture and render tests, and targeted asset validation passed. Strict fingerprints matched all 60 cases byte for byte against the saved main run before the last male framing adjustment. The same tick budgets were reached for L3 retry and L8/L10 complete and retry. No simulation edits.
