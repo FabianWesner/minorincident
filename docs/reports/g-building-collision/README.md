@@ -134,6 +134,50 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
 - One subtractBox fewer: authored openings are cleared in the raster only (every wall cell touching one), the second cut
   after the bake and the dead animated-node skip are gone.
 
+## Round 4: unreachable route goals, a prop settling on a corpse
+- 8e1e3c93 (src/sim/steering/steer.ts, src/sim/nav/gridQueries.ts): a queued crowd route whose goal lies in another
+  4-connected component of its grid goes to the start component's cell nearest the goal (8 m, then 32 m squares) instead of
+  letting the A* exhaust the whole region on the shared lane budget (L8 seed 1: six infected outside the zoo gate spent
+  every tick's crowd budget from t1202). Test tests/engine/unreachable-goal.test.ts.
+- The L4 complete bot (seed 1) then failed with 3 collision-invariant failures at t9810 (reported as `mission-failed`, which
+  is what the runner sets when the collision invariant fails; the mission itself finished). Trace: at t9810 a thrown prop
+  (nav blocker `blocker:1318457301`, 2.9 x 2.5 m, PropSystem.updateNavigation) settled over the dead Alpha 380 at
+  (-18.13, -7.48). The commit's repair (SolidRegistry.projectProposal) pushes a body out of statics without looking at
+  bodies; it carried the corpse to (-21.10, -8.80), onto the live, staggering brute 376 (0.84 m overlap). The 4 m fallback
+  search found no clear spot for the 1 m corpse footprint, and `fallbackProposal` then published the overlapping pose.
+  The bug is latent (any solid settling on a large corpse in a crowd); the routing change only shifted the timing.
+- Fix (src/sim/world/SolidRegistry.ts `fallbackProposal`): a dead body whose committed pose a solid took and that has no
+  clear spot within 4 m stays where it lies and stops being a body (`underSolid`, src/sim/world/types.ts; checked in
+  `solidLargeCorpse`): the solid is the obstacle now, and the corpse keeps rendering where it fell (corpses persist). Any
+  other body the repair leaves inside a neighbour goes back to its committed pose (never relocated into an overlap).
+  A first attempt that searched 8 m instead moved another L4 Alpha corpse 4.3 m into the north breach mouth and stalled an
+  armor Alpha outside the wire (tests/engine/l4-contact.test.ts "outside-wire routing" failed), so corpses are never carried
+  far. Regression test tests/engine/displaced-corpse.test.ts reproduces the overlap (3 failures, corpse at 18.5 on the live
+  body at 17.6) without the fix, for a corpse and for a living body.
+- SolidRegistry.ts stays at its size baseline (925): the QA view types and `snapshot()` moved to
+  src/sim/world/registryDiagnostics.ts (re-exported, no caller changed).
+- L4 complete bot seed 1 after the fix: complete, 305.7 s, 7 deaths, 0 collision failures (local).
+
+### L3 `complete` fingerprint back to the tick budget (240 s)
+The fingerprint's L3 complete case is the seed-1 complete bot capped at 240 s. Seed 1 now takes 243.6 s with one death
+(was 196.8 s, 0 deaths). Head vs head-without-8e1e3c93, complete bot, five seeds (local):
+
+| seed | without routing change | with routing change |
+|---|---|---|
+| 1 | 196.8 s, 0 deaths | 243.6 s, 1 |
+| 2 | 192.1 s, 0 | 183.7 s, 0 |
+| 3 | 196.4 s, 0 | 224.3 s, 1 |
+| 4 | 197.4 s, 1 | 179.9 s, 0 |
+| 5 | 200.6 s, 1 | 189.1 s, 0 |
+| mean | 196.7 s, 2 deaths | 204.1 s, 2 deaths |
+
+All runs complete with 0 collision failures. Seed 1 stays tick-identical in position until ~t3000; it then lingers ~600 ticks
+fighting at (-51.5, 3-5) and reaches the (-16, -10) street corner when the wave has built up (16 infected within 12 m vs 2),
+dies there at t7579 and finishes on the retry. Seed 3 dies elsewhere ((131.8, -6.0), nine runners). Every infected near
+the courier was in her grid component (component trace t4800-7500), so none of them used a stand-in goal; the change
+reorders the shared crowd-lane budget and the runs diverge from there. Same deaths over five seeds, two seeds slower and
+three faster: combat variance, no snag. The L3 complete fingerprint row records the tick-budget outcome.
+
 ## Results of the definitive remote bundle (Hetzner, review-round tree 8d01fced)
 - Audit + walk-through baseline re-recorded (table above).
 - Vitest default 85/85 files (tests/shared incl. architecture guards, tests/levels, navigation incl. all L7 navigation
@@ -184,6 +228,10 @@ facades changed the walk grid. Verdict: combat variance. On the review-round tre
   the room is sealed and filled); she stops at the canvas everywhere.
 - L4 fuel-truck set piece (15.3, -39.7) in front of the arcade shops: no cut into the facade, the blast and crater read
   as before (crater at its former spot, 0.3 m behind the truck).
+
+- L4 complete, seed 1, around t9810 (163 s), high then low, zoom 1.5: a thrown prop lands on the dead Alpha at
+  (-18.1, -7.5). Expected: the corpse stays where it fell (partly under the prop), no 3 m jump, the brute beside it does
+  not overlap it.
 
 ## For Astra / art (render vs collision)
 - Openings drawn closed: the carriage-house (bld.garage-detached) carriage door is drawn as closed brick panels
