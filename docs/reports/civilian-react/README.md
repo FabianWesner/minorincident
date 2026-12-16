@@ -20,16 +20,20 @@ should stay and not randomly switch right away."
 | Free pedestrians with a story pose (L2 checkpoint clips, L5, L10 cured people) | outbreak perceive (140° cone, 16 m) | startled, but kept the story pose while fleeing | any held pose is dropped when they leave calm |
 | Bench sitters / any free pedestrian with its back to an infected (L1-L5, L7) | outbreak perceive | noticed only inside the cone (0.8 m all-round) | all-round notice within 2.5 m (`threatReaction.closeM`) |
 | Hold plans without own biter flight (L6 rescued group past Northgate, L8 plaza gathering and cage waits) | level `mode: 'hold'` | stood at the slot | held reaction |
+| Zoo survivor group and pedestrians beside the lions on the LIONS trail bridge (L8; PO screenshot 12-16: "they're just standing there and let them kill themselves") | L8 formation/hold plans with `calm: true`; the threat list was infected humans only in the PO's reading, in code all infected bodies (animals included) but nobody on a moving plan reacted | stood in their slot | hold plans: held reaction; moving plans: unarmed followers step out of reach (5 m) to the courier's far side, with fear; soldiers hold and fight |
 | Shared survivor band (levels without a plan) | `runBand` | brief cower, regroup | unchanged |
-| Column/formation plans (L6 retreat column, L7/L8 formation, L7 rocket hold with `fleesBiterM`) | level plan | move with the courier; L7/L8 flee a biter | unchanged (they already follow the courier); see open items |
+| Column/formation plans (L6 retreat column, L7/L8 formation) | level plan | moved with the courier; only L7 fled a biter (2.2 m) | unarmed followers flee a hostile within 5 m to the courier's far side (shared default; a plan's own `fleesBiterM` wins) |
 | Boarding crews (L2), drivers/claimed passengers (L9) | civilian takeover hook `'skip'` | locked | still locked: this hook is the explicit, rare lock |
 | Zoo enclosure animals, pets, children | outbreak | own behaviour | unchanged (not people) |
 
 ## The rule (shared, no level names)
 
 `src/sim/npc/threatReaction.ts`:
-- Perception: nearest live infected on the same floor within 9 m with clear line of sight in any facing, or within 2.5 m
-  without sight.
+- Threats: every live hostile body the infected system runs (infected people, animals such as lions, gorilla, elephant,
+  zebras, flamingos, dogs, Alphas, the Mega) on the same floor within 9 m with clear line of sight in any facing, or within
+  2.5 m without sight; and burning fire hazards within their radius + 2.5 m (blasts already alarm through noise events).
+- Followers on a moving plan (formation, column): unarmed ones step out of a hostile's reach (5 m) to the courier's far
+  side (the existing `fleeBiter`), with fear; armed allies and responders hold and fight.
 - Held people (stationary plans, level-held routines): leave the seat, drop the story pose, fear (`dangerUntil`, the
   renderer's frightened face/clips), run at 3.2 m/s toward the courier when she is the safer side (farther from the
   threat, not past it, within 18 m; stop 1.6 m from her), otherwise one 4 m leg away from the threat; cornered people face
@@ -116,8 +120,6 @@ unit file plus tick-fields (one test fixed after the first run, re-run below).
 
 - L6 waves 2 and 3 press the courier by design (focus bias 4 and 30 m); if the PO still sees "they all go for me" in the
   shelter breach, make wave 2 target the nearest human (level content, not the shared rule).
-- Column/formation plans (L6 retreat column) have no fear display while standing; the invariant found no idle offender
-  there in 3 seeds, so no change.
 - Split the L4 switch rate into choice switches vs target losses.
 - A person who cannot walk back within 1 m resumes the pose with a small snap (up to 1 m) or, beyond that after 2 s,
   stays standing where it is (plan resumes).
