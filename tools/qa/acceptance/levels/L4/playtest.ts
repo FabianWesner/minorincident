@@ -14,7 +14,7 @@ export async function fightHold(
     aimMounted: (eyes: Eyes, target: Body, keys: string[]) => Promise<void>;
   },
 ): Promise<boolean | undefined> {
-  const { page, releaseAim, press, keysDown, wasdToward, aimMounted } = ctx;
+  const { page, releaseAim, press, keysDown } = ctx;
   // The collapse objective is escape. Keep movement aimed down the street
   // route instead of repeatedly stopping to duel the pursuing horde.
   if (e.step === 'hide') {
@@ -22,39 +22,10 @@ export async function fightHold(
     return false;
   }
   // Resume gameplay keyboard focus after a retry or a HUD button click.
-  if (e.step === 'hold' || e.step === 'hide')
+  if (e.step === 'key' || e.step === 'siren' || e.step === 'hide')
     // Re-establish a physical gameplay pointer after the menu click.
     await page.mouse.click(e.view.w / 2, e.view.h / 2);
-  if (e.step === 'hold' && e.player?.weapons.includes('weapon.army-mg')) {
-    const target = e.enemies.find(body => body.d < 20 && !body.corpse);
-    await releaseAim();
-    if (target) {
-      const crowd = e.enemies.filter(body => body.d < 5).length;
-      const away =
-        crowd >= 3 || target.d < 2.5 || (target.archetype === 'infected.alpha' && target.d < 10)
-          ? {
-              x: Math.max(-25, Math.min(-18, e.player.x + (e.player.x - target.x))),
-              z: Math.max(-10, Math.min(10, e.player.z + (e.player.z - target.z))),
-            }
-          : null;
-      const points = away
-        ? await page.evaluate(({ p, to }) => [window.__SS__!.input.project(p, 'player'), window.__SS__!.input.project(to, 'player')], {
-            p: e.player,
-            to: away,
-          })
-        : null;
-      const move = points ? wasdToward(e, e.view.w / 2 + points[1].x - points[0].x, e.view.h / 2 + points[1].y - points[0].y) : [];
-      await aimMounted(e, target, move);
-      return true;
-    }
-    if (keysDown.has('KeyJ') || keysDown.has('KeyK')) await press([]);
-    // Defend from inside the gap, rather than standing on the Alpha's entry.
-    if (e.distance !== null && e.distance < 6 && /breach|wall/.test(e.objective)) {
-      await press([]);
-      return true;
-    }
-    return false;
-  }
+  // PO 2026-12-16: no hold. The key and siren runs follow the objective arrow like the escape (the shared driver fires on the move).
   // During the L4 retreat, outrun a visible Alpha instead of planting the
   // courier for a repeating close-range duel. The sim bot uses the same
   // escape policy; the browser still follows the displayed street arrow.
@@ -169,7 +140,7 @@ export const visibleRouteGoal = (e: Eyes): { x: number; z: number } | null =>
 
 /** Selects the hold threat audit capture moment. */
 export const threatCapture = (eyes: Eyes): boolean =>
-  eyes.step === 'hold' && eyes.enemies.filter(e => e.drawn && e.hp > 0 && e.d < 6).length >= 3;
+  (eyes.step === 'key' || eyes.step === 'siren') && eyes.enemies.filter(e => e.drawn && e.hp > 0 && e.d < 6).length >= 3;
 
 /** Keeps corpse-photo scheduling within this session. */
 export function createCaptures(): import('../../../../playtest/capture-context').LevelCaptures {

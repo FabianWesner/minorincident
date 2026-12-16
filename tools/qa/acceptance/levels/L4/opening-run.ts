@@ -27,8 +27,9 @@ for (const seed of seeds) {
     sirenTick = -1;
   const horn = () => m.def.anchors['l4-siren-horn'];
   const nearHorn = () =>
-    w.systems.infected!.active.filter(e => e.health.current > 0 && !e.hidden && dHypot(e.transform.x - horn().x, e.transform.z - horn().z) < 12)
-      .length;
+    w.systems.infected!.active.filter(
+      e => e.health.current > 0 && !e.hidden && dHypot(e.transform.x - horn().x, e.transform.z - horn().z) < 12,
+    ).length;
   const offs = [
     w.events.on('player.damaged', () => {
       const leg = active();
@@ -58,7 +59,9 @@ for (const seed of seeds) {
         if (w.tick % 30 === 0) {
           const p = w.entities.get(1)!.transform;
           legs[leg].samples++;
-          if (w.systems.infected!.active.some(e => e.health.current > 0 && !e.hidden && dHypot(e.transform.x - p.x, e.transform.z - p.z) < 10))
+          if (
+            w.systems.infected!.active.some(e => e.health.current > 0 && !e.hidden && dHypot(e.transform.x - p.x, e.transform.z - p.z) < 10)
+          )
             legs[leg].near10++;
         }
       }
@@ -90,7 +93,9 @@ for (const seed of seeds) {
       ]),
     ),
     siren: pull,
-    timeline: report.timeline.filter(t => t.type.startsWith('objective:') || t.type.startsWith('l4.')).map(t => `${t.type}@${t.t.toFixed(0)}`),
+    timeline: report.timeline
+      .filter(t => t.type.startsWith('objective:') || t.type.startsWith('l4.'))
+      .map(t => `${t.type}@${t.t.toFixed(0)}`),
   });
   console.log(JSON.stringify(out.at(-1)));
 }

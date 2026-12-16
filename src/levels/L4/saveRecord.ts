@@ -16,22 +16,17 @@ export function migrateL4SaveRecord(raw: Record<string, unknown>): Record<string
       const next = migrate(item);
       if (next !== item) (copy ??= { ...source })[key] = next;
     }
-    const actor = copy ?? source,
-      infected = actor.infected;
+    const actor = copy ?? source, infected = actor.infected;
     if (!infected || typeof infected !== 'object') return copy ?? value;
     const old = infected as Record<string, unknown>;
     const fields = ['armyApproach', 'clearingStreet', 'flankTarget'] as const;
     const retreat: Record<string, unknown> = {};
     for (const field of fields) {
-      const legacy =
-        field === 'flankTarget'
-          ? (old.flankTarget ?? old.l4FlankTarget)
-          : (old[field] ?? (field === 'armyApproach' ? old.l4ArmyApproach : undefined));
+      const legacy = field === 'flankTarget' ? old.flankTarget ?? old.l4FlankTarget : old[field] ?? (field === 'armyApproach' ? old.l4ArmyApproach : undefined);
       if (legacy !== undefined && !(field === 'armyApproach' && legacy === false)) retreat[field] = legacy;
     }
-    const levelActor = actor.levelActor && typeof actor.levelActor === 'object' ? (actor.levelActor as Record<string, unknown>) : {};
-    const l4Retreat =
-      levelActor.l4Retreat && typeof levelActor.l4Retreat === 'object' ? (levelActor.l4Retreat as Record<string, unknown>) : {};
+    const levelActor = actor.levelActor && typeof actor.levelActor === 'object' ? actor.levelActor as Record<string, unknown> : {};
+    const l4Retreat = levelActor.l4Retreat && typeof levelActor.l4Retreat === 'object' ? levelActor.l4Retreat as Record<string, unknown> : {};
     const nextInfected = { ...old };
     const hadLegacy = [...fields, 'l4ArmyApproach', 'l4FlankTarget'].some(field => Object.hasOwn(old, field));
     if (!hadLegacy) return copy ?? value;

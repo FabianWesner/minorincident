@@ -333,7 +333,7 @@ export class LevelFourWar {
     s.perimeterAt = this.world.tick;
     this.mission.radio(`L4.breach-${side}`);
   }
-  /** An Alpha is on its way to a breach site: HUD line, minimap pin and ring at the wall, and its roar (heard off screen). */
+  /** An Alpha is on its way to a breach site: the radio line and its roar (heard off screen). */
   announceBreach(side: L4BreachSide, alphaId: number): void {
     const s = this.s,
       breaches = (s.breaches ??= {}),

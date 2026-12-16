@@ -3,8 +3,7 @@ import type { OfflineRender, AudioFixture } from '../../../debug/audioHarness';
 import { BusRadio } from '../../../audio/BusRadio';
 import { l4 } from '../data';
 async function playConvoyMusic({ request, context, graph, stats }: OfflineRender): Promise<void> {
-  const recordingUrl = (format: string) =>
-    request.source === 'score' ? `/assets/audio/score-calm-L4.${format}` : BusRadio.recordingUrl(format);
+  const recordingUrl = (format: string) => request.source === 'score' ? `/assets/audio/score-calm-L4.${format}` : BusRadio.recordingUrl(format);
   let recording: AudioBuffer | undefined;
   for (const format of ['webm', 'm4a']) {
     try {
