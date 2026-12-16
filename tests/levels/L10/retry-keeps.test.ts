@@ -3,6 +3,7 @@ import { emptyInput } from '../../../src/core/InputFrame';
 import { cure } from '../../../src/levels/L10/district';
 import { cureWeaponPickups } from '../../../src/levels/L10/encounters';
 import { l10PursuitOf } from '../../../src/levels/L10/services';
+import { validCureCheckpoint } from '../../../src/levels/L10/cureSave';
 import type { SimWorld } from '../../../src/sim/root/SimWorld';
 import { loadLevel } from '../../../tools/sim-runner/load';
 
@@ -66,6 +67,8 @@ test('L10 retry keeps a route find taken after the checkpoint, and the Mega keep
     teleport(w, mx - 3, mz);
     run(w, 240, { x: mx, z: mz });
     expect(carried(w)).toContain('weapon.molotov');
+    // The patched retry snapshot is what Continue loads: it must still pass the L10 save validation.
+    expect(validCureCheckpoint(mission.saveResume().checkpoint), 'saved retry checkpoint stays valid').toBe(true);
 
     // 1. Pick up -> die -> restore: the molotov stays in the rack, no second copy lies at the shed.
     dieAndRetry(w);
