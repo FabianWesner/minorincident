@@ -89,8 +89,14 @@ telemetry/recordings select the same weapon type.
   never two automatic rifles in a level, rack numbering contract incl. contiguity, v3 remap, pickup hint); updated
   input/save-progression/world-systems/vehicles/nightly campaign expectations.
 
-## Tests run
-See the lane report (remote job results appended below when done).
+## Tests run (remote, focused only; PO rule 12-16: no full suite/fingerprints/bots in lanes)
+- `npx tsc --noEmit -p .`: 0 errors. `npx eslint <21 changed files>`: clean.
+- `vitest tests/engine/weapon-story.test.ts`: 5/5. `input.test.ts`, `input-log-codec.test.ts`, `world-systems.test.ts`: pass
+  after updating key expectations. `save-progression.test.ts`: 26/26 with `--testTimeout=180000`; at the default 30 s the
+  L1-L10 handover test timed out once on the shared runner (36 s with 2 workers) — timing, not an assertion.
+- Not run here: vehicles.test.ts (L9 hatch now selects key 3 = MG), nightly campaign (L9 lost weapons now list the MG),
+  fingerprints, complete bots, smoke. **Fingerprints pending** (sim behaviour changes in L2, L3, L7, L8, L9; cycle order
+  follows the new keys everywhere).
 
 ## For the TEST phase
 - Full suite: yes (key table is shared; L9 index changed).
