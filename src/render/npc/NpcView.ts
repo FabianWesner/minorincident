@@ -217,6 +217,10 @@ export class NpcView extends Group {
     this.dog = loaded.userData.placeholder ? createCorgiPlaceholder() : (loaded as Group);
     if (textured) {
       this.dog.getObjectByName('root')!.userData.shortStride = true;
+      // The scanned muzzle is shorter than the donor jaw. Keep the tongue
+      // root inside the lower lip even at full gallop.
+      const tongue = this.dog.getObjectByName('tongue');
+      if (tongue) tongue.position.add(new Vector3(-0.039, 0.048, 0));
       this.previewBark = candidate === 'corgi-bark';
     }
     this.dogSource = loaded.userData.placeholder ? 'placeholder' : 'glb';
@@ -479,6 +483,9 @@ export class NpcView extends Group {
     if (hero.animator && e.companion) {
       hero.animator.sitAfter = waiting ? Infinity : e.companion.riding ? 0 : this.companionSitDelayS;
       const free = !pinned && !e.companion.riding && (!warn || warn.stage === 'none');
+      const pickup = e.companion.state === 'fetch' && e.companion.pickup ? this.world.entities.get(e.companion.pickup) : undefined;
+      hero.animator.pickupDistance = pickup ? Math.hypot(pickup.transform.x - body.x, pickup.transform.z - body.z) : Infinity;
+      hero.animator.courage = e.companion.courage;
       hero.animator.noise = free ? this.noise : undefined;
       hero.animator.parcel = free ? this.parcel : undefined;
     }

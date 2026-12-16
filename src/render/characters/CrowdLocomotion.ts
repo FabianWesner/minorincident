@@ -237,7 +237,7 @@ export class CrowdLocomotion {
     this.preserveAnimalJoints =
       model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true && !model.getObjectByName('root')?.userData.animalSoles;
     model.updateMatrixWorld(true);
-    this.soleRoll = rollableSoles((this.solePoints = authoredSoles(model))) ? {} : { footRoll: 0 };
+    this.soleRoll = rollableSoles((this.solePoints = authoredSoles(model, !!footRise))) ? {} : { footRoll: 0 };
     const originals = clip.parts.map(name => model.getObjectByName(name)!);
     this.nodes = originals.map(node => {
       const copy = new Object3D();

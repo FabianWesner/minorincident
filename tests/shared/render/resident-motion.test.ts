@@ -1,3 +1,6 @@
+import { authoredSoles } from '../../../src/render/characters/footSoles';
+import { Group } from 'three';
+import { CorgiReaction } from '../../../src/render/characters/motion/startle';
 import { expect, test } from 'vitest';
 import { expressionCode, faceElevation } from '../../../src/render/characters/facialMotion';
 import { balanceGaze, speakerTurn } from '../../../src/render/characters/motion/gaze';
@@ -55,4 +58,44 @@ test('lids close independently on a repeatable clock without overwriting the clo
     expect(times[i] - times[i-1]).toBeGreaterThanOrEqual(120);
     expect(times[i] - times[i-1]).toBeLessThanOrEqual(360);
   }
+});
+
+test('fetch and recoil release back to the same paused companion pose', () => {
+  const root = new Group();
+  for (const name of ['body', 'head', 'jaw', 'tail', 'packSocket']) {
+    const node = new Group();
+    node.name = name;
+    node.rotation.z = 0.1;
+    root.add(node);
+  }
+  const head = root.getObjectByName('head')!;
+  const pose = () => root.children.map(node => node.quaternion.toArray());
+  const original = pose();
+  const reaction = new CorgiReaction(root);
+  for (let i = 0; i < 2; i++) {
+    reaction.respond(1, 0);
+    expect(head.rotation.z).toBeLessThan(0);
+    reaction.restore();
+    expect(pose()).toEqual(original);
+    reaction.respond(0, 1);
+    expect(head.rotation.z).toBeGreaterThan(0.1);
+    reaction.restore();
+    expect(pose()).toEqual(original);
+  }
+});
+
+test('fitted shoes keep the donor roll length without inheriting a below-floor sole', () => {
+  const root = new Group();
+  root.name = 'root';
+  root.scale.setScalar(0.9);
+  const ankle = new Group();
+  ankle.name = 'footL';
+  ankle.position.y = 0.14;
+  root.add(ankle);
+  root.userData.meshSoles = true;
+  root.userData.soleBounds = [[-0.1, -0.33, -0.05, 0.16, 0, 0.05]];
+  const corners = authoredSoles(root, true)![0];
+  expect(corners.map(p => p.x)).toEqual([-0.1, -0.1, 0.16, 0.16]);
+  for (const point of corners) expect(ankle.localToWorld(point).y).toBeCloseTo(0);
+  expect(authoredSoles(root)![0][0].y).toBe(-0.33);
 });

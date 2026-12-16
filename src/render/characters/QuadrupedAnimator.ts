@@ -1,5 +1,6 @@
 import { AnimationMixer, LoopOnce, Quaternion, Vector3, type AnimationAction, type Object3D } from 'three';
 import { cadenceStride, strides, strideScale } from './clips';
+import { ease, pulse } from './motion/pose';
 import { dogClip } from './motion/dogs';
 import type { DeliveryLook } from './motion/handoff';
 import { type Noise, CorgiReaction } from './motion/startle';
@@ -26,6 +27,14 @@ export class QuadrupedAnimator {
   private time = 0;
   private stoppedAt = 0;
   private look = 0;
+  private readonly forward = new Vector3();
+  private readonly beforeLook = new Quaternion();
+  private appliedLook = false;
+  private reach = 0;
+  private lastCourage?: number;
+  private hurtTime = -Infinity;
+  pickupDistance = Infinity;
+  courage = 100;
   private readonly head: Object3D | undefined;
   private readonly world = new Vector3();
   private readonly turn = new Quaternion();
@@ -91,13 +100,22 @@ export class QuadrupedAnimator {
       this.action.time = phase * this.action.getClip().duration;
       this.action.setEffectiveTimeScale(0);
     } else this.action.setEffectiveTimeScale(1);
+    // A held or repeated mixer sample may skip the head track entirely.
+    if (this.appliedLook) this.head!.quaternion.copy(this.beforeLook);
+    this.appliedLook = false;
     this.contacts.restore();
     this.reaction?.restore();
     this.mixer.update(dt);
     if (lowerTread(street, this.root.position.x, this.root.position.z))
       (this.reaction ??= new CorgiReaction(this.root)).brace();
     this.attention = 0;
-    if (this.noise) (this.reaction ??= new CorgiReaction(this.root)).startle(this.noise, name === 'corgi-idle');
+    if (this.lastCourage !== undefined && this.courage < this.lastCourage) this.hurtTime = time;
+    this.lastCourage = this.courage;
+    const recoil = pulse(0, 0.09, 0.46, time - this.hurtTime);
+    const reach = ease(2.4, 0.55, this.pickupDistance);
+    this.reach += (reach - this.reach) * (1 - Math.exp(-dt * (reach > this.reach ? 23 : 12)));
+    if (recoil || this.reach > 0.001) (this.reaction ??= new CorgiReaction(this.root)).respond(this.reach, recoil);
+    else if (this.noise) (this.reaction ??= new CorgiReaction(this.root)).startle(this.noise, name === 'corgi-idle');
     else if (this.parcel && (!warning || warning.stage === 'none'))
       this.attention = (this.reaction ??= new CorgiReaction(this.root)).watch(this.parcel) ?? 0;
     if (strides[name]) this.contacts.update(phase, cadenceStride(name, strideScale(this.root), speed, cadence), name, dt);
@@ -107,12 +125,17 @@ export class QuadrupedAnimator {
     if (warning?.toward && warning.stage !== 'nervous' && warning.stage !== 'none') {
       this.root.getWorldPosition(this.world);
       this.root.getWorldQuaternion(this.rootTurn);
-      const forward = new Vector3(1, 0, 0).applyQuaternion(this.rootTurn);
+      const forward = this.forward.set(1, 0, 0).applyQuaternion(this.rootTurn);
       const dx = warning.toward.x - this.world.x,
         dz = warning.toward.z - this.world.z;
-      target = Math.max(-0.87, Math.min(0.87, Math.atan2(-(forward.x * dz - forward.z * dx), forward.x * dx + forward.z * dz)));
+      const yaw = Math.atan2(forward.z * dx - forward.x * dz, forward.x * dx + forward.z * dz);
+      target = Math.max(-0.87, Math.min(0.87, yaw)) * ease(2.1, 1.4, Math.abs(yaw));
     }
     this.look += (target - this.look) * (1 - Math.exp(-12 * dt));
-    if (this.head && Math.abs(this.look) > 1e-3) this.head.quaternion.premultiply(this.turn.setFromAxisAngle(up, this.look));
+    if (this.head && Math.abs(this.look) > 1e-3) {
+      this.beforeLook.copy(this.head.quaternion);
+      this.appliedLook = true;
+      this.head.quaternion.premultiply(this.turn.setFromAxisAngle(up, this.look));
+    }
   }
 }

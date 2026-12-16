@@ -38,6 +38,17 @@ export class CorgiReaction {
     }
   }
 
+  /** A low reach on approach, or a brief recoil and tucked tail on contact.
+   * Keep the leg tracks intact for the paw solver. */
+  respond(reach: number, recoil: number) {
+    this.remember();
+    this.joints.get('head')!.node.rotateZ(-0.49 * reach + 0.21 * recoil);
+    this.joints.get('head')!.node.rotateX(0.17 * recoil);
+    this.joints.get('body')!.node.rotateZ(-0.075 * reach - 0.09 * recoil);
+    this.joints.get('jaw')!.node.rotateZ(-0.18 * recoil);
+    this.joints.get('tail')!.node.rotateZ(0.68 * recoil);
+  }
+
   /** A paw by itself cannot clear the high stone lip. Move the
    * weight back over the hind legs before turning toward the box. */
   brace() {
