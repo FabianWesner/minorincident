@@ -56,6 +56,10 @@ The planted-foot report missed a midair discontinuity. In the [side comparison](
 - flight.csv compares 240 ticks for each of 28 residents and seven infected. Across residents the worst single-tick heel movement dropped from 61.5 to 15.5 cm and the largest planted slide dropped from 2 to 0.5 cm. The seven frail chases retained the same contact results. No measured sink. Heel spacing is three-dimensional and includes stance width and lift.
 - turns-f.jpg and turns-m.jpg cover both zooms in 960-tick HIGH runs including reversals, turns in place and stops. Both couriers measured 4 mm maximum planted slide and zero sink. 129 architecture, skin, motion and support tests and 46 render contract tests passed, as did typecheck and changed-file ESLint. The strict replay matched all 60 cases against the 6cfd8e02 branch reference, including its tick-budget exits.
 
-## Pending sign-off
+## Final branch checks
 
-Main merged the separate bike hotfix in 43055ef6a. All four of its contract checks passed against the new bicycle. Ridden contact checks on both couriers remain pending. The clips and gameplay samples do not certify every gear, grip and terrain combination. There are no separate swim, ladder, dig, fetch or pet clips in the sampled libraries. Independent jumping and item carrying remain unverified. The model switch is active on this branch. Final visual approval remains open.
+- [Mounted comparison](../astra-bike/ridden.jpg) follows the merge of the bike hotfix into main at 43055ef6a. All four hotfix contract checks passed against this bike. Each of the eight redesigned follow runs has 476 seated samples within 0.001 mm of the five contact targets. Keep the redesigned alias and retain main’s missing-node diagnostic and tests at integration.
+- gear-profile.jpg shows both couriers in tiers 0 through 4 and a close side view. The tier 4 filters project well forward. The mask meets the lower face on both bodies. The gear is part of the skinned mesh and the loose attachment counter does not measure it.
+- Both couriers and the companion are active on lane/astra-bike. Checked the available actions through Scene Lab, isolated clips and gameplay samples. The library has no separate swim, ladder, dig, fetch or pet clips. Fetch transfers the item directly to the player. No independent corgi jump or sustained item carry was verified. The sheets do not cover every gear, grip and terrain combination. Residual slide and the wide first turn are quantified above. No merge or deployment.
+
+PLAYER MODELS LIVE

@@ -24,7 +24,13 @@ Rebuild with `npm run assets:build -- veh.parcel-cycle`. The two manifest entrie
 - Decoded each packed GLB with Three and compared world positions against the original `assets/veh.courier-bike/report.json`. All recorded nodes match within 0.000001 m. The longitudinal limits are −1.385681 and +1.411812 m. The width is 0.760 m and height 1.204 m at authoring scale. Root, 0.6 game scale, frozen collision GLB, physics boxes, simulation, ride logic and courier rig are unchanged.
 - Captured the D-GROVE bike start from `specs/scenes/qa-courier-bike.json` in headless WebGL2. Four orbit views move the courier clear. The paired follow crops use HIGH and LOW at zoom 1 and 1.5.
 - Strict comparison with a fresh run of main at `6cfd8e02` matched all 60 cases. The full JSON files are byte-identical. Typecheck, changed-file ESLint, Blender recipe Ruff, and 112 asset contract and architecture checks passed. Vitest used one worker with a 5,376 MiB heap after the default worker ran out of heap.
-- Parked captures only. At the final check main remained at `6cfd8e02` and the pose hotfix `e4e7f7eb` was on its separate lane.
+
+## Ridden check after the hotfix
+
+Main merged the pose fix at 43055ef6a. All four hotfix contract tests passed locally against the redesigned model across three LODs. The [ridden comparison](ridden.jpg) uses the L1 Scene Lab bike route through tick 610, from approach to dismount. F0 is the heroine at tier 0 and M4 is the hero at tier 4. Each pair uses the same fitted courier. Only the bicycle GLB changes between the static 6cfd8e02 asset and the redesign.
+
+- HIGH WebGL2 and LOW WebGPU at zoom 1 and 1.5 produced 476 fully mounted samples per redesigned run. The old static model had no mounting nodes. Maximum error was under 0.001 mm at the five authored targets, including the saddle and sole offsets. These measurements track joints and sockets. Side views check the visible contact separately.
+- The external astra-motion archive contains bike-f0.jpg, bike-m4.jpg, bike-contacts.jpg and rider-contacts.csv. The additional side camera has fixed radius and repeats the same view at both zoom settings. The pedal bike has no companion sidecar.
 
 ## Integration note
 
