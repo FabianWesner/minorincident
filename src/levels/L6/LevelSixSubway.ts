@@ -1,3 +1,4 @@
+import { targetChoice } from '../../sim/ai/infected/targetLock';
 import { clearOnNav, findClear, ringPoints } from '../../core/findClear';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
@@ -307,13 +308,17 @@ export class LevelSixSubway {
               .filter(Boolean)
               .sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform))[0]
           : undefined;
-      // Recurring retreat pressure is meant to reach the covering courier.
-      // Targeting the nearest civilian let the pair peel off into the column
-      // and leave a competent player untouched even when the cohort arrived.
-      const playerTarget = wave === 3 && this.s.spawnLog.filter(row => row.wave === 3).length + i < 6 && i % l6.pressure.group === 0;
-      const target = playerTarget ? w.entities.get(1)! : (groupTarget ?? w.entities.get(1)!);
+      // PO 12-16 ("Everybody's equally good"): the second breach and the recurring retreat pressure go for the nearest
+      // living human, the courier or a survivor, and keep it with the shared target hysteresis (targetLock.ts).
+      const nearestHuman =
+        wave === 2 || wave === 3
+          ? [w.entities.get(1)!, ...this.living().map(r => w.entities.get(r.id)!)]
+              .filter(h => h && h.health.current > 0 && !h.hidden)
+              .sort((a, b) => dist(a.transform, e.transform) - dist(b.transform, e.transform))[0]
+          : undefined;
+      const target = nearestHuman ?? groupTarget ?? w.entities.get(1)!;
       const until = w.tick + ticks(wave === 3 ? 120 : wave === 2 || wave === 4 ? 20 : courierApproach ? 12 : 2);
-      ai.press(id, target.id, until, playerTarget ? 30 : 4);
+      ai.press(id, target.id, until, nearestHuman ? targetChoice.switchM : 4);
       ai.rush(id, target.transform, until, true);
       spawned++;
       this.s.infectedIds.push(id);
