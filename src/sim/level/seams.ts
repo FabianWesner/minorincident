@@ -66,7 +66,6 @@ export const levelSeams = {
     'entity.pendingAdmission': { levels: ['L1'], reason: 'The opening story completes its pending actor admission.' },
     'entity.id': { levels: ['L9'], reason: 'The crossing restores stable actor identity during its authored handover.' },
     'entity.pickup': { levels: ['L6'], reason: 'The subway creates its authored headlamp pickup component.' },
-    'barricade.intact': { levels: ['L4'], reason: 'The convoy maintains its authored barricade and walking progress.' },
     'civilian.lastTravelProgress': { levels: ['L4'], reason: 'The convoy maintains its authored barricade and walking progress.' },
     'civilian.activityStarted': { levels: ['L6'], reason: 'The subway sets survivor activity timing and interaction prompts.' },
     'interactable.hint': { levels: ['L6'], reason: 'The subway sets survivor activity timing and interaction prompts.' },
