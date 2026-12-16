@@ -1,0 +1,5 @@
+#!/bin/sh
+# L4 opening lane bundle (one runner job): typecheck, the 3-seed opening run, the focused tests.
+echo "=== tsc"; npx tsc --noEmit -p . 2>&1 | head -80
+echo "=== opening-run"; npx tsx tools/qa/acceptance/levels/L4/opening-run.ts 1,2,3
+echo "=== vitest"; npx vitest run tests/engine/navigation.test.ts tests/engine/l4-actor-state.test.ts tests/engine/level-audio.test.ts tests/shared/level-views.test.ts tests/engine/level-view-config.test.ts tests/engine/l4-collapse-stalls.test.ts tests/engine/l4-opening-flush.test.ts tests/tools/playtest-marker-ring.test.ts tests/engine/collision.test.ts tests/engine/l4-escape-fires.test.ts tests/engine/convoy-ownership.test.ts tests/engine/vault-commit.test.ts tests/tools/wave-cursor-resume.test.ts tests/engine/infected-doorways.test.ts tests/tools/qa-drivers.test.ts tests/engine/refuge-ownership.test.ts tests/engine/director-pressure.test.ts tests/qa/invariants/war-waves.test.ts tests/qa/invariants/contract.test.ts tests/engine/l4-contact.test.ts --maxWorkers=2 2>&1 | grep -E "✓|✗|×|FAIL|Test Files|Tests |Error|expected" | head -150
