@@ -366,8 +366,9 @@ describe('automatic regression invariants', () => {
     try {
       const truck = vehicleDef('vehicle.fire-engine'),
         shape = { min: [-truck.length / 2, -0.3, -truck.width / 2], max: [truck.length / 2, 0.3, truck.width / 2] };
+      // Every static solid, street furniture included (l2-fire-engine 12-16: a bench, lamp or bin on the route holds the truck).
       for (const district of l2world.systems.districts!.districts)
-        for (const solid of district.decay.colliders.filter(c => !c.walkable && /bld\.|fence|barrier/.test(c.id) && !/hedge/.test(c.id))) {
+        for (const solid of district.decay.colliders.filter(c => !c.walkable)) {
           const aabb = {
             min: [solid.aabb.min[0] + district.origin[0], solid.aabb.min[1], solid.aabb.min[2] + district.origin[1]],
             max: [solid.aabb.max[0] + district.origin[0], solid.aabb.max[1], solid.aabb.max[2] + district.origin[1]],

@@ -114,8 +114,13 @@ export function truckPoseAt(distance: number) {
 }
 
 /** Same driver runs the mission and Scene Lab. Siren yielding is a walk to a kerb; an immovable obstruction holds the truck. */
+/** Ticks the truck stands held by loose props alone before it shoves them aside, and how long it tries one side. */
+const PROP_HOLD_TICKS = 60,
+  PROP_SIDE_TICKS = 180;
 export class L2TruckDrive {
   readonly length = l2TruckPath.at(-1)!.s;
+  /** Ticks the truck has stood held only by loose props (driver-local; a restored driver starts a new hold). */
+  private propHold = 0;
   constructor(
     private readonly world: SimWorld,
     readonly state: TruckRideState,
@@ -216,7 +221,10 @@ export class L2TruckDrive {
         )
           departing.set(e.id, { prop, clearance, actual });
       }
-    let gap = Infinity;
+    let gap = Infinity,
+      otherGap = Infinity;
+    /** Loose props in the footprint ahead, with the pose that first reaches each. */
+    const propBlockers = new Map<number, TruckPose>();
     for (let ds = 0; ds <= reach; ds += 0.2) {
       const p = truckPoseAt(s.rideS + ds);
       for (const e of bodies)
@@ -234,9 +242,16 @@ export class L2TruckDrive {
           // Ambient traffic stops for the siren as the engine approaches its crossing.
           if (e.traffic) e.traffic.yieldUntil = world.tick + 120;
           gap = Math.min(gap, ds);
+          if (e.kind === 'physics-prop') {
+            if (!propBlockers.has(e.id)) propBlockers.set(e.id, p);
+          } else otherGap = Math.min(otherGap, ds);
         }
-      if (walls.some(w => truckWallOverlap(p, def.length, def.width, w, 0.12))) gap = Math.min(gap, ds);
+      if (walls.some(w => truckWallOverlap(p, def.length, def.width, w, 0.12))) {
+        gap = Math.min(gap, ds);
+        otherGap = Math.min(otherGap, ds);
+      }
     }
+    this.clearLooseProps(old, gap, otherGap, propBlockers);
     const at = truckPoseAt(s.rideS),
       remaining = this.length - s.rideS;
     const cap = Math.sqrt(2 * brake * Math.max(0, gap - 0.6));
@@ -262,6 +277,29 @@ export class L2TruckDrive {
     return remaining < 0.002 && s.rideV < 0.12;
   }
 
+  /**
+   * A loose prop (a bench, bin or crate someone pushed onto the road) never holds the siren ride for good (PO 2026-12-16,
+   * "there is a bank stopping the car"): once the stopped truck has waited `PROP_HOLD_TICKS` with only props in front, it
+   * slides each one sideways off its path, first to the side the prop already leans to, then alternating. People, vehicles,
+   * walls and heavy props still hold it.
+   */
+  private clearLooseProps(speed: number, gap: number, otherGap: number, props: Map<number, TruckPose>): void {
+    if (speed > 0.05 || !props.size || gap > 1.2 || otherGap <= gap + 0.6) {
+      this.propHold = 0;
+      return;
+    }
+    if (++this.propHold < PROP_HOLD_TICKS) return;
+    const flip = Math.floor((this.propHold - PROP_HOLD_TICKS) / PROP_SIDE_TICKS) % 2 ? -1 : 1;
+    for (const [id, p] of props) {
+      const e = this.world.entities.get(id);
+      if (!e) continue;
+      const c = dCos(p.yaw),
+        sn = dSin(p.yaw),
+        cross = (e.transform.x - p.x) * sn + (e.transform.z - p.z) * c,
+        side = (Math.sign(cross) || sideOf(keyed(e))) * flip;
+      this.world.systems.props?.shoveAside(id, sn * side, c * side);
+    }
+  }
   /** Infected never hold the siren ride: bodies in the next footprint are shoved sideways out of the chassis (downed ones too). */
   private shoveInfected(
     car: NonNullable<ReturnType<NonNullable<SimWorld['systems']['vehicles']>['cars']['get']>>,

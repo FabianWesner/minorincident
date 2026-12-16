@@ -49,6 +49,9 @@ function shove(item: PushProp, nx: number, nz: number): void {
   const impulse = item.mass * (SHOVE_SPEED - along);
   item.body.applyImpulse({ x: nx * impulse, y: 0, z: nz * impulse }, true);
 }
+/** Horizontal reach of a placement's footprint from its centre (any yaw). */
+const footprintRadius = (p: Placement): number =>
+  dHypot((p.visualAabb.max[0] - p.visualAabb.min[0]) / 2, (p.visualAabb.max[2] - p.visualAabb.min[2]) / 2);
 const yawPose = (p: Placement): PropPose => ({ p: [...p.position], q: [0, dSin(p.yaw / 2), 0, dCos(p.yaw / 2)] });
 
 /** E26 authored movable props: pushable instanced props as deterministic Rapier bodies in the fixed-step
@@ -105,10 +108,15 @@ export class PropSystem {
             box[k][2] += dz;
           }
           if (overlapsRoad(d.layout, box)) poses.delete(id);
-          // Keep the existing road reset; crews also clear old belongings from the level's set pieces.
+          // Keep the existing road reset; crews also clear old belongings from the level's set pieces. The exclusion margin
+          // counts the prop's own footprint: a centre 3 m off a route centreline can still reach into a turning truck's sweep.
           else if (
             rulesOf(districts.level).props.displacedExclusions.some(area =>
-              excludedPlacement({ x: savedPose.p[0], z: savedPose.p[2] }, area),
+              excludedPlacement(
+                { x: savedPose.p[0], z: savedPose.p[2] },
+                area,
+                area.marginM + footprintRadius(placement),
+              ),
             )
           )
             continue;
@@ -363,6 +371,15 @@ export class PropSystem {
       shoved = true;
     }
     return shoved;
+  }
+  /** A scripted vehicle held by a loose prop slides it aside along (nx, nz) at the walking shove speed, as a body walking
+   *  into it would. Heavy, fixed and braced props stay put (they keep holding the vehicle). True when it shoved. */
+  shoveAside(entityId: number, nx: number, nz: number): boolean {
+    const item = this.items.find(i => i.entityId === entityId);
+    if (!item || item.fixed || item.braced || !item.body.isEnabled() || item.metadata.class === 'heavy') return false;
+    item.body.setBodyType(RAPIER.RigidBodyType.Dynamic, false);
+    shove(item, nx, nz);
+    return true;
   }
   /** Resolve any post-step overlap with the tall armored hull before rendering. */
   clearArmoredHull(): void {

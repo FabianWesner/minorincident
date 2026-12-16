@@ -482,7 +482,9 @@ export class SimWorld implements Lifecycle {
     this.systems.props.install(
       districts,
       this.systems.aftermath?.props.filter(p => districts.districts.some(d => d.pushables.some(q => `${d.id}/${q.id}` === p.id))),
-      !!this.systems.aftermath,
+      // Fresh assembly: carried poses from an earlier level pass the road reset and the set-piece exclusions (PO 2026-12-16:
+      // an L1 bench carried onto the L2 fire engine's apron held the truck). Only rebuilds keep gameplay poses as they are.
+      false,
     );
     this.events.on('sim.tick', () => this.systems.props?.prePhysics(), SimPhase.ai);
     this.events.on('sim.tick', () => this.systems.props?.postPhysics(), SimPhase.physics);
