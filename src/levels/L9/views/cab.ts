@@ -130,7 +130,7 @@ export class Cab {
             ? 'CHECK HULL'
             : 'HULL   ' + Math.ceil(remaining * 100) + '%';
     const now = performance.now() / 1000,
-      seconds = this.clock ? Math.min(0.1, now - this.clock) : 1;
+      seconds = this.clock ? Math.min(0.5, now - this.clock) : 1;
     this.clock = now;
     const needle = this.needle.step(car.speed * 3.6, seconds, now, reduced ? 0 : 0.35 + Math.min(1, car.speed / 18) * 0.65);
     // Redraw when anything visible moves: 0.2 km/h of needle, 0.5 degrees of card.

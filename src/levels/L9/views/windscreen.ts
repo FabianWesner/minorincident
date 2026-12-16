@@ -108,18 +108,39 @@ const splatLifeTicks = 3600,
   dripTicks = 200,
   wipeAfterHits = 3;
 
+/** A wiped splat: thin diluted streaks along the blade's arc around its pivot (left or right wiper). */
+function smear(c: Brush, s: Splat, alpha: number, rand: Rng, low: boolean) {
+  const px = s.x < 720 ? 158 : 1282,
+    py = 738;
+  const radius = Math.hypot(s.x - px, s.y - py),
+    at = Math.atan2(s.y - py, s.x - px);
+  c.save();
+  c.lineCap = 'round';
+  for (let i = 0; i < (low ? 2 : 5); i++) {
+    const r = radius + (rand.next() - 0.5) * s.r * 0.9,
+      span = 0.08 + rand.next() * 0.16;
+    c.globalAlpha = alpha * (0.35 + rand.next() * 0.3);
+    c.strokeStyle = i ? '#7a1a1a' : '#5c0d0f';
+    c.lineWidth = i ? 2 + rand.next() * 4 : s.r * 0.35;
+    c.beginPath();
+    c.arc(px, py, r, at - span, at + span * 0.6);
+    c.stroke();
+  }
+  c.restore();
+}
+
 function splat(c: Brush, s: Splat, tick: number, low: boolean) {
   const rand = new Rng(s.seed, 'windscreen-blood');
   const age = tick - s.born,
     alpha = Math.max(0, 1 - age / splatLifeTicks) * (s.wipes ? 0.4 : 1);
   if (alpha <= 0) return;
+  if (s.wipes) {
+    smear(c, s, alpha, rand, low);
+    return;
+  }
   c.save();
   c.globalAlpha = alpha;
   c.translate(s.x, s.y);
-  if (s.wipes) {
-    // Smeared by the blade: a thin arc of diluted blood along the sweep.
-    c.scale(2.6, 0.45);
-  }
   c.fillStyle = '#5c0a0ccc';
   const blobs = low ? 3 : 7;
   for (let i = 0; i < blobs; i++) {
@@ -134,7 +155,7 @@ function splat(c: Brush, s: Splat, tick: number, low: boolean) {
   c.beginPath();
   c.arc(0, 0, s.r * 0.42, 0, 2 * Math.PI);
   c.fill();
-  if (!low && !s.wipes)
+  if (!low)
     for (let i = 0; i < 16; i++) {
       // Spatter flung outward from the impact.
       const a = rand.next() * 2 * Math.PI,
@@ -143,7 +164,7 @@ function splat(c: Brush, s: Splat, tick: number, low: boolean) {
       c.arc(Math.cos(a) * d, Math.sin(a) * d, 1.5 + rand.next() * 4.5, 0, 2 * Math.PI);
       c.fill();
     }
-  if (!s.wipes) {
+  {
     // Drips run down the glass over the first seconds, slowing as they thin.
     const run = 1 - Math.exp(-age / (dripTicks / 2.5));
     c.strokeStyle = '#6b0d10c8';

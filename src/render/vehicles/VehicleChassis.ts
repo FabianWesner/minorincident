@@ -98,10 +98,7 @@ export class VehicleChassis {
     // Terrain fitting is a visual correction for supported tyres. Applying it to
     // airborne wheels snaps them down to the road below a ramp, hiding the tyres
     // inside the ramp while the chassis is still in the air.
-    const supported = record.wheels.map((_, i) => {
-      const index = i < 4 ? i : i - 2;
-      return body.previousWheels[index].contact || body.wheels[index].contact;
-    });
+    const supported = record.wheels.map(({ physics }) => body.previousWheels[physics].contact || body.wheels[physics].contact);
     const supportedCount = supported.filter(Boolean).length;
     if (supportedCount > 0) {
       updateTyreMatrices(record.wheels);
