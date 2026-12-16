@@ -1,7 +1,7 @@
 import { faceElevation } from '../characters/facialMotion';
 import { portraitCode } from '../characters/portrait';
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
-import { crowdBakeId } from '../crowdModels';
+import { crowdBakeId, crowdVariant, residentAppearance } from '../crowdModels';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { presentationOf } from '../../presentation/levelPresentation';
 import { crowdLimbParts } from '../assets/crowdParts';
@@ -49,11 +49,10 @@ export class CrowdFigures {
 
   /** The figure's model, LOD and loaded batch (undefined: culled or not loaded yet). */
   figureBatch(e: CrowdFigure, view: View | undefined, heroes: ReadonlySet<number>, shareDogs: boolean) {
-    const availableLod = 'lod1';
     const role =
       this.services.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
       this.services.modelKey('infected.runner')!;
-    const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
+    const variant = crowdVariant(e);
     const key = this.services.outfitKey((variant && this.services.modelKey(variant)) || role, e);
     const def = this.state.definitions.get(key)!;
     const dimensions = this.state.registry.definition(def.asset).dimensions;
@@ -87,11 +86,11 @@ export class CrowdFigures {
     // Quality changes/streaming may not have the requested tier yet. Keep the loaded figure.
     let batch =
       this.state.batches.get(`${key}:${lod}`) ??
-      this.state.batches.get(`${key}:${availableLod}`) ??
+      this.state.batches.get(`${key}:lod1`) ??
       this.state.batches.get(`${key}:lod2`) ??
-      this.state.batches.get(`${key}:lod1`);
+      this.state.batches.get(`${key}:lod0`);
     if (shareDogs && !e.corpse && lod !== 'lod0' && (!this.state.low || lod === 'lod1') && (key === dogAsset || key === creamDogAsset))
-      batch = this.state.batches.get(`${dogAsset}:lod1`);
+      batch = this.state.batches.get(`${dogAsset}:lod1`) ?? batch;
     if (!batch) return undefined;
     return { key, def, dimensions, batch };
   }
@@ -334,14 +333,15 @@ export class CrowdFigures {
     { frame }: FigurePhase,
     alpha: number,
   ) {
+    const appearance = residentAppearance(e);
     const tint = e.ashDeath
       ? this.state.ashTint
       : batch.animal
         ? batch.role === dogAsset && batch.lod === 'lod1'
           ? this.state.dogCoatTints[Number(key === creamDogAsset)]
           : batch.shirt
-        : e.appearance
-          ? this.shirt.set(e.appearance.tint)
+        : appearance
+          ? this.shirt.set(appearance.tint)
           : crowdShirt(lookOf(e));
     const presented = this.state.presentation.sample(e.id, e.transform, this.state.world.tick, alpha);
     const resting =

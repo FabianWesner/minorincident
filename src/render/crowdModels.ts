@@ -1,4 +1,22 @@
+import type { EntitySnapshot } from '../sim/world/types';
+import { assetView } from '../assets/viewTraits';
 import { dogCoat, dogCoats } from '../data/dogAppearance';
+
+/** Outbreak dressing can assign a random civilian to a living infected
+ * specimen before its first draw. Explicit native models take precedence over
+ * that generated look only. Real residents keep their identity after turning. */
+export function residentAppearance(e: EntitySnapshot) {
+  return e.appearance?.bornInfected && e.infected?.model?.startsWith('inf.') ? undefined : e.appearance;
+}
+
+export function crowdVariant(e: EntitySnapshot) {
+  return residentAppearance(e)?.asset ?? e.infected?.model ?? e.infected?.variant;
+}
+
+export function usesCivilianBody(e: EntitySnapshot) {
+  const appearance = residentAppearance(e);
+  return appearance?.entityId === e.id && !assetView(appearance.asset)?.roleModel;
+}
 
 /** Additional street outfits share their donor's binds and clip palette.
  * Keep the gameplay model and the identity of the fitted surface separate. */

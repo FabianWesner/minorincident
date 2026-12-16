@@ -200,3 +200,11 @@ At tick 1341 the courier lay at (0, 50.65) with 0 HP. At 1342 the courier return
 ## 21:05 review 2 — adult height and gaze
 
 [Eye-height check](level-gaze.jpg) compares two chase frames before and after the final hip correction. The atlas had levelled the head but straightening the torso after sampling could tip the face back again, most visible on the leftmost Mega. Clamp the final elevation against the painted face angle after procedural layers. Exclude death, heavy impacts, crawlers and animals. The existing [measured lineup](lineup.jpg) still gives 1.454 m for all 22 upright regular infected and 1.599 m for all five regular Alpha skins. Type differences only scale width and depth.
+
+## 21:05 review 3 — turned residents, market and companion
+
+[Checkpoint and yaw checks](cast-audit.jpg) combines the retained checkpoint sheets and archived joint samples. Reran breach and doors on HIGH and LOW. At doors tick 3943 the HIGH probe resolved all 30 trapped IDs to civilian models (including children), with none drawn inside the closed shop. The visible firefighters are separate responders. The breach repeat again showed textured bodies in deep shade. Temporary captures were cleared during the run, so the sheet uses the retained frames. The corgi warning trace peaks at 50.74 degrees absolute. Companion and cured cast both load their matching skin maps. No roster change warranted.
+
+I also staged the release in a fresh seed 1 mission so I could inspect the actual civilian pose batches. After allowing the assets to load, I placed the player outside the market at (−48, −40) and sampled before release and after 6, 15 and 30 people passed through the release routine. All 30 entity IDs matched their assigned models in each sample on HIGH WebGL2 and LOW WebGPU, including children 55 and 63. The bottom row shows the final group. This accelerated check isolates costume selection. It skips the normal rescue timing and crew arrival.
+
+Added a regression covering all 123 infected body sources (41 looks at three detail tiers), including the intact corpse sources. Both tier maps must exist and UVs must cover every position. All 11 actor skin tests passed.
