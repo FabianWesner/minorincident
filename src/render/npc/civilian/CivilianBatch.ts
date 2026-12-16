@@ -184,6 +184,7 @@ export class CivilianBatch extends CivilianState {
     const loadedSkin = (this.registry ??= new AssetRegistry(() => {}, {
       materials: this.shading,
       textureSize: this.lowTier() ? 512 : 1024,
+      albedoFigures: true,
     })).loadAsset(this.model, this.lod);
     const cached = preparedCrowds.get(key) ?? (await loadCivilianBake(this.model, this.lod));
     // Level handover (10-20): the appearance marking is a pure function of the baked vertices. Mark the retained copy

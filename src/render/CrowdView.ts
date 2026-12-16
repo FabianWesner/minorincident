@@ -73,7 +73,7 @@ export class CrowdView extends CrowdState {
       this.add(mesh);
     }
     this.registry =
-      sharedRegistry ?? new AssetRegistry(event => this.logs.push(event), { materials: this.shading, textureSize: this.low ? 512 : 1024 });
+      sharedRegistry ?? new AssetRegistry(event => this.logs.push(event), { materials: this.shading, textureSize: this.low ? 512 : 1024, albedoFigures: true });
     const shadow = new PlaneGeometry(this.shadowDiameterM, this.shadowDiameterM);
     shadow.rotateX(-Math.PI / 2);
     this.shadows = new InstancedMesh(shadow, contactShadowMaterial(), 350);

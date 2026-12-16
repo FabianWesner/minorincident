@@ -121,6 +121,7 @@ export class SceneActors {
     const registry = (this.crowdRegistry ??= new AssetRegistry(event => this.crowd?.logs.push(event), {
       materials: this.host.materials!,
       textureSize: this.host.quality === 'low' ? 512 : 1024,
+      albedoFigures: true,
     }));
     this.accessories = new CrowdAccessories(this.host.materials!);
     this.host.scene.add(this.accessories);
