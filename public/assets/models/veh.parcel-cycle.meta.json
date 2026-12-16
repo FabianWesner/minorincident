@@ -11,7 +11,7 @@
     1.2039999961853027,
     0.7599999904632568
   ],
-  "hash": "c46f422e147d5f25339940c992f06572727b07282c64e2992d791b13c805c0c5",
+  "hash": "a62a384f948636b837b6da4ef10f7583e5a888debbb66eb65c837f65db38b613",
   "runtime": {
     "id": "veh.parcel-cycle",
     "errors": [],
@@ -19,13 +19,13 @@
     "materials": 1,
     "drawCalls": 8,
     "animatedDrawCalls": 7,
-    "fileKB": 189.37109375,
+    "fileKB": 189.47265625,
     "dimensions": [
       2.7974929809570312,
       1.2040017844929076,
       0.7600110634626146
     ],
-    "hash": "53bd894e9abf39f83a1d2899b66b3b3a8b019785ccaab1b4749e5fbc9ccebeb9"
+    "hash": "6e66e90e6369addec4d9a292121ce32fb5b4b2afac955f2b21921586c7ae48f4"
   },
   "nodes": [
     {
