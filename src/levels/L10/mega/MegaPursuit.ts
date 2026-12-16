@@ -1,7 +1,7 @@
 import { preparePursuitActor, walkHiddenPursuerClear } from './actor';
 import { installPursuitSpecials } from './startSpecial';
 import { pursuitProfile, pursuitCruiseSpeed, megaProfiles } from './profile';
-import { megaRespawnPolicy } from '../megaIntroduction';
+import { megaIntroduction, megaRespawnPolicy } from '../megaIntroduction';
 import type { PursuitBand, PursuitOptions, MegaPursuitState } from './pursuitTypes';
 export type { PursuitBand, PursuitRoute, MegaPursuitState } from './pursuitTypes';
 import { PursuitGraph, key, type PursuitNode } from './PursuitGraph';
@@ -702,7 +702,15 @@ export class MegaPursuit {
     const gap = policy?.gapM ?? megaAlpha.respawnGapM;
     if (dist(e.transform, player) >= gap) return;
     let spot: { x: number; z: number } | null = null;
-    if (this.nodes.size) {
+    // The road chase: straight back along the authored trail by the gap (the nearest sparse node could lie 240 m back), off
+    // frame; anything else falls through to the node search.
+    if (policy && this.nodes.size) {
+      const at = megaIntroduction(player, [...this.nodes.values()], gap);
+      const place = at && (this.resident(at.x, at.z) ? this.clearNear(at, 4) : at);
+      if (place && dist(place, player) >= gap * 0.9 && place.x <= player.x && !this.world.systems.infected!.director.inFrame(place, 1, true))
+        spot = place;
+    }
+    if (!spot && this.nodes.size) {
       let best = Infinity;
       for (const node of this.nodes.values())
         if (

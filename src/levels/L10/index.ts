@@ -1,4 +1,5 @@
 import { megaProfiles } from './mega/profile';
+import { megaAlpha } from './mega/constants';
 import { l10PursuitOf } from './services';
 import { gameplay as districtGameplay } from './districtGameplay';
 import { levelToolingEnabled } from '../../sim/level/levelTools';
@@ -91,6 +92,8 @@ function installWorld(world: SimWorld): void {
 interface L10Retained {
   /** The persistent pursuer keeps the distance it already walked (HP/timers still come from the checkpoint). */
   megaPosition: { id: number; transform: EntitySnapshot['transform'] } | null;
+  /** The Mega was introduced and alive at the death: it keeps hunting after the retry, even when the checkpoint predates it. */
+  megaHunting?: boolean;
   charge: number | null;
   charging: boolean;
   overpass: boolean;
@@ -192,6 +195,7 @@ export class L10Controller implements LevelController {
     const liveMega = l10PursuitOf(world)?.alive() ? l10PursuitOf(world)!.entity() : null;
     return {
       megaPosition: liveMega && { id: liveMega.id, transform: { ...liveMega.transform } },
+      megaHunting: !!liveMega,
       charge: state.states['cure-installed'] ? state.counters['charge-ticks'] : null,
       charging: !!state.states['charge-active'],
       overpass: !!state.states['l10-overpass-mega'],
@@ -245,8 +249,17 @@ export class L10Controller implements LevelController {
     const mega = entities.find(e => e.id === position.id && e.infected?.pursuit);
     if (mega) Object.assign(mega.transform, position.transform);
   }
-  afterSeams(): void {
+  afterSeams(retained: unknown): void {
     this.level.cure.apply();
+    // PO 2026-12-16 ("after I died the first time, the Mega is gone"): a checkpoint captured before the introduction restored the
+    // pursuit as dormant with its original 45 s introduction delay. A Mega that was already hunting re-enters at once, off screen
+    // behind her (MegaPursuit.introduce), and keeps hunting.
+    const pursuit = l10PursuitOf(this.mission.world);
+    if ((retained as L10Retained | undefined)?.megaHunting && pursuit && pursuit.state.mode === 'dormant' && !pursuit.state.id)
+      pursuit.state.introduceTick = Math.min(
+        pursuit.state.introduceTick ?? Infinity,
+        this.mission.world.tick + Math.round(megaAlpha.retryIntroduceS * 60),
+      );
   }
 }
 

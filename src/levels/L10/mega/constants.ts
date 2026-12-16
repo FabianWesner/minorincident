@@ -63,6 +63,11 @@ export const megaAlpha = {
   walkStartBehindM: 60,
   /** Checkpoint/respawn fairness: a restored Mega stands at least this far from the restored player. */
   respawnGapM: 60,
+  /** Road-chase death retry: the Mega comes back this far behind her (beyond every zoom's frame, like its 75 m off-screen
+   *  entry) and hunts on; it returns to the courier within 20 s (tests/levels/L10/retry-keeps.test.ts). */
+  retryGapM: 75,
+  /** A Mega that was hunting at her death but predates the restored checkpoint re-enters this soon after the retry. */
+  retryIntroduceS: 2,
   /** Stuck detection: less than `progressM` of travel over `windowS` while free to move escalates one recovery level. */
   stuck: { windowS: 2, progressM: 0.6, clearS: 3 },
   /** An authored link reported blocked stays avoided this long; with no alternate the Mega breaches it after `breachS`. */
