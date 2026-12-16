@@ -253,8 +253,15 @@ export class L3Props extends Group {
     this.bars[0].visible = phase === 0;
     this.bars[1].visible = phase === 1;
     const nearBoarding = (this.world.entities.get(1)?.transform.x ?? 0) > waiting.centreX - 40;
-    if (nearBoarding)
-      for (const [index, rider] of this.queue.entries()) rider.speak(this.world.tick / 60, this.queue[index ^ 1]);
+    if (nearBoarding) {
+      const seconds = this.world.tick / 60;
+      for (const rider of this.passengers) rider.express(seconds, false);
+      for (const [index, rider] of this.queue.entries()) {
+        // Each pair trades the speaking role while both keep their seated gaze.
+        rider.express(seconds, Math.floor(seconds / 2 + index) % 2 === 0);
+        rider.speak(seconds, this.queue[index ^ 1]);
+      }
+    }
     for (const g of this.gates) g.visible = !!s?.gatesClosedAt;
   }
   dispose(): void {

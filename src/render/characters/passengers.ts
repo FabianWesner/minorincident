@@ -80,7 +80,9 @@ export function passengerModel(
           const variant = uniform(new Vector4()).onObjectUpdate(({ object }) => object!.userData.variant as Vector4);
           const atlas = texture(map, uv());
           const painted = portraitColor(atlas.rgb, regionAlpha(atlas, uv()), variant, float(0), assetView(id)?.numberedHelmet);
-          return animateFace(painted, variant.w, portraitTones(variant, variant.w.equal(0)).skin);
+          // Direct skinning retains the calm brow line from expressions.py.
+          // The instanced crowd has a separate fitted face band.
+          return animateFace(painted, variant.w, portraitTones(variant, variant.w.equal(0)).skin, true);
         })
       : materials.fromVertexColors('campaign:passenger');
     material.movingFigure.value = 1;

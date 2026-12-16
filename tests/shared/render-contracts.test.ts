@@ -797,7 +797,15 @@ async function checkSeatedBodyFrame(): Promise<void> {
   const lighting = new Lighting(new Scene()),
     materials = new Materials(lighting);
   const occupant = await VehicleOccupant.load(registry, 4, 'npc.civilian-man-a', materials);
-  expect(occupant.getObjectByName('skin_body')!.userData.variant.w).toBe(portraitCode(4));
+  const portrait = occupant.getObjectByName('skin_body')!.userData.variant;
+  expect(portrait.w).toBe(portraitCode(4));
+  occupant.express(1, true);
+  const speaking = portrait.w;
+  occupant.express(1, false);
+  expect(portrait.w).not.toBe(speaking);
+  occupant.express(1, true);
+  expect(portrait.w).toBe(speaking);
+  expect(portrait.w % 512).toBe(portraitCode(4));
   expect(albedo).toHaveBeenCalledWith(registry.definition('skin.civilian-man-a').skinAlbedo!.lod1);
   const hull = new Group();
   prepareTransportModel(hull, vehicleDef('vehicle.military-apc'));
@@ -831,7 +839,7 @@ async function checkSeatedBodyFrame(): Promise<void> {
       .spyOn(VehicleOccupant, 'load')
       .mockImplementation(
         async (_registry, actorId) =>
-          Object.assign(new Group(), { actorId, pose: () => {}, dispose: () => {} }) as unknown as VehicleOccupant,
+          Object.assign(new Group(), { actorId, pose: () => {}, express: () => {}, dispose: () => {} }) as unknown as VehicleOccupant,
       );
     try {
       const restore = await view.prewarmOccupants();

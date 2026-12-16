@@ -7,6 +7,7 @@ import { modelLod } from './lodPolicy';
 import { Box3, Group, Matrix4, Mesh, Vector3, type Object3D, type BufferGeometry, type Material } from 'three/webgpu';
 import { AssetRegistry } from './assets/registry';
 import { staticBatch } from './assets/staticBatch';
+import { bubbleSpeaker, speakingNpc } from './npc/talkingNpc';
 import { VehicleOccupant } from './characters/VehicleOccupant';
 import { OccupantStore } from './characters/OccupantStore';
 import manifest from '../assets/manifest.json' with { type: 'json' };
@@ -437,6 +438,7 @@ export class EntityAssets extends Group {
           copy = this.passengers.get(actorId);
         if (!copy || !entity?.hidden || entity.health.current <= 0) continue;
         this.seatPassenger(record.model, copy, index, rows);
+        copy.express(this.world.tick / 60, speakingNpc(this.world, actorId) || bubbleSpeaker(this.world, actorId));
       }
     }
     // Invisible descendants still participate in three.js matrix propagation.

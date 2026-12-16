@@ -1,4 +1,4 @@
-import { faceElevation } from './facialMotion';
+import { expressionCode, faceElevation } from './facialMotion';
 import { HeadTurn, speakerTurn } from './motion/gaze';
 import {
   AnimationMixer,
@@ -11,6 +11,7 @@ import {
   Vector3,
   type AnimationAction,
   type Object3D,
+  type Vector4,
 } from 'three/webgpu';
 import { batchRigidParts } from './batchRigidParts';
 import { courierBones, driveHelpers, type CourierBones } from './CourierRig';
@@ -31,6 +32,7 @@ import { assetView } from '../../assets/viewTraits';
 
 /** A seated render copy; its hidden simulation actor continues to own boarding and exits. */
 export class VehicleOccupant extends Group {
+  private readonly portrait?: Vector4;
   private readonly gaze = new HeadTurn();
   private readonly hip: Object3D;
   private readonly bones?: CourierBones;
@@ -64,6 +66,7 @@ export class VehicleOccupant extends Group {
   ) {
     super();
     this.add(model);
+    this.portrait = model.getObjectByName('skin_body')?.userData.variant;
     sampleClip(model, 'npc-sit', 0);
     this.bones = courierBones(model);
     this.rig = Object.fromEntries(characterNodes.map(name => [name, model.getObjectByName(name)!])) as CharacterRig;
@@ -161,6 +164,11 @@ export class VehicleOccupant extends Group {
     this.speechMixer?.uncacheRoot(this.model);
     if (this.ownsModel) disposeCharacter(this.model as Group);
     this.removeFromParent();
+  }
+  /** Coach seats can keep a fixed body pose while their passengers blink. */
+  express(seconds: number, talking: boolean): void {
+    if (this.portrait)
+      this.portrait.w = this.portrait.w % 512 + expressionCode(this.actorId, seconds, 0, false, false, false, talking);
   }
   /** Existing upper-body gesture on a seated passenger; legs stay in their seat pose. */
   speak(seconds?: number, toward?: Object3D): void {

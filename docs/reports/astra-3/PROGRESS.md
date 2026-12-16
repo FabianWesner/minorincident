@@ -26,3 +26,11 @@ Based on local main e5c84e91a. Render work only.
 Typecheck and changed-file ESLint passed. All 249 tests in 25 selected files passed, including architecture, rider contacts, resident expressions and the 40-actor wading pool. An older archive predating the navigation merge matched 44/60. Repeated the strict comparison against an isolated archive of the exact branch point e5c84e91a. All 60 cases matched and the two JSON outputs were byte-identical. Both revisions hit 14,400 ticks on L3 retry and L8/L10 complete and retry. Those runs establish parity only. Logs and JSON are in the external astra-3/validation archive.
 
 The [L8 sedan](../astra-motion/parking.jpg) remains visually relocated outside the playable boundary. Its original solid is enclosed in the tunnel collider. Moving the collider would require gameplay ownership.
+
+## Seated expression follow-up
+
+[Seated civilian](passenger.jpg) on HIGH WebGL2 and LOW WebGPU. The Scene Lab harness loads a real VehicleOccupant at a fixed seat and stages a blink and a line of speech. At close range the LOW texture lost both eyes and the resting mouth. The directly skinned face also placed the brow above the crowd fit. The passenger shader now uses the original calm brow height and draws the fitted eyes and smile with the existing bind-space coordinates. No extra texture, vertex stream or draw.
+
+Previously boarding froze the portrait code even when a passenger gestured through a line. Cars and coaches now update it independently of the seated pose, including when a coach reuses the same seat. At the L3 checkpoint the paired bench conversations alternate speakers every two seconds. This timing is visual only. The test samples a line twice at the same time and checks that the original portrait survives speaking and listening.
+
+Rechecked typecheck, changed-file ESLint (zero errors, five existing function-length warnings in render-contracts) and 249 tests across 25 files including architecture. The strict run above predates this follow-up. Checked the full TypeScript simulation file list against the follow-up diff. None of the 1,333 files changed.
