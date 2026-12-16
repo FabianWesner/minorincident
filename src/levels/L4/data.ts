@@ -365,6 +365,8 @@ export const l4 = {
     /** A small side-street group beyond the protected break-away lane. */
     egress: [10.2, 34] as P,
     streetLookS: 15,
+    /** An authored street fight (roster group) hunts the courier once she passes within this distance of its home (m). */
+    encounterReachM: 22,
   },
   /** PO #17b: the walk crosses Lakeshore, the unseen Metro Road blocks and Harbor Street to the far northwest refuge.
    * The first legs reuse the existing break-away gap; both sidewalks remain open throughout. Running may shorten the walk.
@@ -682,12 +684,16 @@ export const l4CollapseGroups: readonly (readonly [number, number, number, numbe
   // 'heavy': heavies + riot/firefighter, the street holds them in the open crossing between the block fronts;
   // 'alpha': the first body is an Alpha, escorted by the same heavy-rich mix.
   [-48, -39, 5, 0, 'heavy'],
-  [-60, -20, 4, 0, 'alpha'],
+  // g-l4-cellar-groups (PO 12-16 "the radar shows zombies, but they are somehow locked in a house"): at (-60, -20) the Alpha group
+  // waited in the yard behind the brick row, which is solid since the building-collision bake; it never saw the courier on
+  // Harbor Street. Now at the mouth of the same side lane, in straight view of Harbor Street and 9 m off the route.
+  [-56.5, -29.5, 4, 0, 'alpha'],
   [48.5, -14, 5, 0, 'heavy'],
   // r41-l4chase (r38-vqa P2: "L4 north street can be outrun ... sprinting gets her from the plaza exit to the cellar in 18 s"): a fourth fight waits beside the cellar approach rather than on its sidewalk; a sprinting courier still has to react to the group. Index 21 is stable.
-  // g-building-collision: 3 m further south; at -54 the home lay inside the rebuilt arcade shops (storefront-row:218), whose
-  // drawn shell is solid now.
-  [-60, -57, 4, 0, 'heavy'],
+  // g-l4-cellar-groups: at (-60, -57) the group stood in the yard behind the arcade shops (solid since the building-collision
+  // bake), 17 m from the route with no sight line; it never engaged. Now in the side lane north of Harbor Street with a clear line
+  // to the cellar approach (x -64..-79), 12 m off the route and 7 m behind the Alpha group.
+  [-61.5, -26.5, 4, 0, 'heavy'],
 ];
 /** Soldier pockets of the collapse (hold, engaged) with the infected that rush them, along the two routes. */
 export const l4Pockets: readonly { at: P[]; foes: P }[] = [

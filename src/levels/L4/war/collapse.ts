@@ -163,6 +163,18 @@ export function emergeCollapse(war: LevelFourWar): void {
       if (dist(arrival.transform, q.home) < 1.5 || (dist(arrival.transform, p) < 16 && ai.nav.visible(arrival.transform, p, 0)))
         delete arrival.infected.scripted;
     }
+    // PO 12-16 ("it's totally boring, I can't just walk there"): an authored street fight engages the courier when she passes its
+    // home. Sight alone missed her: the heavy archetypes noticed nothing at 16 m in the side lane, and members that had run off
+    // to fight soldiers were never called back. Every living member hunts her on the ordinary path.
+    if (
+      q.roster &&
+      arrival?.infected &&
+      arrival.health.current > 0 &&
+      !arrival.hidden &&
+      arrival.infected.pressureTarget?.id !== 1 &&
+      dist(q.home, p) <= l4.collapse.encounterReachM
+    )
+      ai.press(arrival.id, 1, world.tick + ticks(30), 30);
     if (q.id !== 0 || spawned >= l4.collapse.pendingPerTick) continue;
     // The protected way out precedes the street encounters.
     const early = q.home.x === l4.collapse.egress[0] && q.home.z === l4.collapse.egress[1];
