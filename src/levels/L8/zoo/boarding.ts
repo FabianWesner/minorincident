@@ -54,15 +54,22 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
   // PO 2026-12-16 ("even the soldiers can join and help me fighting these four animals"): every other armed soldier of the
   // group (odd slots) follows her into the cage once its fight runs (the fences are walls to its sight, so it could only
   // fire through the gate from outside) and takes a spot 4-6 m behind her, on the gate side. The rest guard the waiting
-  // civilians (lane/l8-survivors: with all of them inside, runners bit 6-19 of 28 at the gates). Hale keeps his yard beat.
-  if (
-    ally?.role === 'soldier' &&
-    ally.gun &&
-    slot % 2 === 1 &&
-    active &&
-    inRect(p.transform, stage.zone) &&
-    !(e.id === s.haleId && next?.id === 'elephant')
-  ) {
+  // civilians from the gate's inner mouth (lane/l8-survivors: with all of them behind her, runners bit 6-19 of 28 at the
+  // gates). Hale keeps his yard beat.
+  // Even slots hold the gate's inner mouth instead (sight into the cage and out over the waiting group).
+  const fighter = ally?.role === 'soldier' && !!ally.gun && active && inRect(p.transform, stage.zone);
+  if (fighter && slot % 2 === 0 && !(e.id === s.haleId && next?.id === 'elephant')) {
+    const ix = (stage.zone.x0 + stage.zone.x1) / 2 - gate.x,
+      iz = (stage.zone.z0 + stage.zone.z1) / 2 - gate.z,
+      il = dHypot(ix, iz) || 1,
+      along = Math.max(-1, Math.min(1, ((slot / 2) % 3) - 1)) * 1.4;
+    const at = { x: gate.x + (ix / il) * 1.8 - (iz / il) * along, z: gate.z + (iz / il) * 1.8 + (ix / il) * along };
+    if (w.systems.infected!.nav.clear(at.x, at.z, 0.35)) {
+      if (c.survivor!.arenaWait || ally!.arenaWait) releaseArenaWait(c);
+      return at;
+    }
+  }
+  if (fighter && slot % 2 === 1 && !(e.id === s.haleId && next?.id === 'elephant')) {
     const bx = gate.x - p.transform.x,
       bz = gate.z - p.transform.z,
       bl = dHypot(bx, bz) || 1,
@@ -71,7 +78,7 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
       x: p.transform.x + (bx / bl) * (4 + (slot % 2) * 2) - (bz / bl) * side,
       z: p.transform.z + (bz / bl) * (4 + (slot % 2) * 2) + (bx / bl) * side,
     };
-    if (c.survivor!.arenaWait || ally.arenaWait) releaseArenaWait(c);
+    if (c.survivor!.arenaWait || ally!.arenaWait) releaseArenaWait(c);
     if (inRect(at, stage.zone) && w.systems.infected!.nav.clear(at.x, at.z, 0.35)) return at;
     return { x: p.transform.x + (bx / bl) * 3, z: p.transform.z + (bz / bl) * 3 };
   }
