@@ -367,7 +367,7 @@ test('weapon selection: one fixed order drives number keys, cycling and touch sl
   expect(loadout.activeEntries().map(e => e.id)).toEqual(expected);
   expect(loadout.orderedEntries('RIGHT').map(e => e.id)).toEqual(['weapon.handgun', 'weapon.molotov']);
   const ordered = new Loadout(['weapon.bat'], ['weapon.nail-gun', 'weapon.army-mg', 'weapon.shotgun']);
-  expect(ordered.orderedEntries('RIGHT').map(entry => entry.id)).toEqual(['weapon.shotgun', 'weapon.army-mg', 'weapon.nail-gun']);
+  expect(ordered.orderedEntries('RIGHT').map(entry => entry.id)).toEqual(['weapon.army-mg', 'weapon.shotgun', 'weapon.nail-gun']);
   const lureOnly = new Loadout(['weapon.fire-axe'], ['ability.corgi-lure']);
   lureOnly.input({ ...emptyInput(), selectorSide: 'RIGHT', selector: 1 }, 30);
   expect(lureOnly.current('RIGHT').id).toBe('weapon.fists');
@@ -579,6 +579,7 @@ test('historic recordings migrate into MIR1 with their original weapon-key seman
     expect(frame.legacyWeaponOrder).toBe(version < 3 ? true : undefined);
     expect(frame.selectedLegacyWeaponKey).toBe(version === 1 ? 3 : undefined);
     expect(frame.selectedPositionWeaponKey).toBe(version === 2 ? 3 : undefined);
-    expect(frame.selectedWeaponKey).toBe(version === 3 ? 3 : undefined);
+    // Version 3 key 3 was the shotgun; the story-order table puts it on 4 (weaponKeyFromV3).
+    expect(frame.selectedWeaponKey).toBe(version === 3 ? 4 : undefined);
   }
 });
