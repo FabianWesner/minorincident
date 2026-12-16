@@ -50,6 +50,22 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
     if (c.survivor!.arenaWait || ally?.arenaWait) releaseArenaWait(c);
     return null;
   }
+  // PO 2026-12-16 ("even the soldiers can join and help me fighting these four animals"): an armed soldier of the group
+  // follows her into the cage once its fight runs (the fences are walls to its sight, so it could only fire through the
+  // gate from outside) and takes a spot 4-6 m behind her, on the gate side. Hale keeps his yard-entrance beat.
+  if (ally?.role === 'soldier' && ally.gun && active && inRect(p.transform, stage.zone) && !(e.id === s.haleId && next?.id === 'elephant')) {
+    const bx = gate.x - p.transform.x,
+      bz = gate.z - p.transform.z,
+      bl = dHypot(bx, bz) || 1,
+      side = ((slot % 3) - 1) * 2;
+    const at = {
+      x: p.transform.x + (bx / bl) * (4 + (slot % 2) * 2) - (bz / bl) * side,
+      z: p.transform.z + (bz / bl) * (4 + (slot % 2) * 2) + (bx / bl) * side,
+    };
+    if (c.survivor!.arenaWait || ally.arenaWait) releaseArenaWait(c);
+    if (inRect(at, stage.zone) && w.systems.infected!.nav.clear(at.x, at.z, 0.35)) return at;
+    return { x: p.transform.x + (bx / bl) * 3, z: p.transform.z + (bz / bl) * 3 };
+  }
   const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
     outwardZ = gate.z - (stage.zone.z0 + stage.zone.z1) / 2;
   const length = dHypot(outwardX, outwardZ) || 1,
