@@ -208,5 +208,6 @@ export interface LevelComposition {
     ground: 'grass' | 'asphalt' | 'sidewalk';
     perimeter: boolean;
     courier: boolean;
+    candidate?: 'corgi' | 'corgi-bark' | 'courier';
   };
 }

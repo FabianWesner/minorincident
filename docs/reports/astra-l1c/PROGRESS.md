@@ -4201,3 +4201,837 @@ Strict full simulation replay matched 60/60 cases against the unchanged d89a2158
 - Reduced all 15 prior sheets to 69–78 KB each. All 115 relative archive links resolve from the standard checkout. QA build, typecheck, changed-file ESLint, 51 focused tests and 109 architecture checks passed across split runs. The first field ownership run caught writes to Sculpt tags. Switched to read-only vertex offsets and reran the ownership, seam and placement suites successfully.
 
 REVIEW FIXES DONE
+
+### TRELLIS four-view preparation, 15 December
+
+Merged main at d0b67478. Discarded the interrupted animal sculpt experiment, including the dog coats. No game assets or simulation changes in this checkpoint.
+
+[Alpha comparison before reconstruction](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/trellis-alpha-baseline.jpg) shows the original draft, four generated reference angles and the existing WebGPU models at HIGH 1, HIGH 1.5, LOW 1 and LOW 1.5. Reviewed the game camera at tick 45 with both actors facing the lens. Scene Lab measures these zooms as camera distance multipliers. The teal hood hides the screamer's hair, the helmet dominates the firefighter's face and the Mega's spikes replace the draft's orange vest silhouette.
+
+Stored separate front, back, left and right PNGs in the permanent trellis-highs directory under each listed source's views folder. The regular and Mega brutes share the same orange-vest reference. Corrected the suit sleeves across the back and profiles.
+
+| Game look | Reference set | Existing triangles LOD0 / LOD1 / LOD2 | Manifest LOD0 ceiling |
+|---|---|---:|---:|
+| inf.alpha-hoodie | astra-alpha-hoodie | 6430 / 744 / 282 | 7000 |
+| inf.mega-alpha, ashen, ember | astra-mega-alpha | 7246 / 840 / 318 each | 10000 |
+| inf.alpha | astra-mega-alpha | 7492 / 868 / 328 | 8000 |
+| inf.alpha-worker | astra-alpha-worker | 6982 / 808 / 306 | 8000 |
+| inf.alpha-fire | astra-alpha-fire | 7448 / 862 / 326 | 8000 |
+| inf.alpha-suit | astra-alpha-suit | 6732 / 780 / 296 | 8000 |
+
+
+### TRELLIS inference ledger
+
+Using the authorized fallback Space `microsoft/TRELLIS.2`. The reviewed cpuai app initializes an external BRIA background removal client and loads a remote logo, so it failed the network restriction. No duplicate created or art uploaded to cpuai. Front views are masked and squared locally for the official generate_glb function. The three remaining views are visual references.
+
+- Excluded (zero GPU use) — astra-alpha-hoodie, microsoft/TRELLIS.2, front, seed 42, 1024, 300k / 2048.
+  Hugging Face rejected the 360-second ZeroGPU reservation before generation. The authenticated account reports isPro=false. No GLB returned. The failed event remains recorded separately.
+
+- astra-alpha-hoodie on microsoft/TRELLIS.2 via authenticated Gradio, front, seed 42, 1024, 300k / 2048.
+  Also excluded. Gradio sent the environment credential on both queue calls. The Space rejected the requested duration before generation. Hugging Face whoami returned HTTP 200 with access-token authentication and isPro=false. No GLB returned. GPU usage remains 0 of 25.
+
+### Four-view references and pre-reconstruction measurements
+
+[All 41 turnarounds](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/trellis-views.jpg) in filename order, read across each row. Each of the 41 skin.inf models has a set of four PNGs under trellis-highs/astra-<model suffix>/views. These are generated design references. No new mesh is in the build. The 25-run ceiling applies across the cast. Shared variants will need to reuse source geometry or existing archived highs.
+
+[Zoo baseline](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/trellis-zoo-baseline.jpg) from WebGPU Scene Lab at frame 45 on grass. The original QA group put the elephant in front of the gorilla. The sheet separates actors in pairs and turns them toward the unchanged game camera. Zoom is the Scene Lab distance multiplier. The lioness uses the lion draft for markings. Zebra and elephant use the zoo sheet for anatomy. Neither supplied sheet has a clear monkey turnaround. The elephant has a raised row of red spots, the gorilla loses the separation between jaw and chest, and the flamingo wings collapse into the torso.
+
+Current triangle counts from the indexed skinned GLBs, in addition to the Alpha rows above.
+
+| Model | LOD0 / LOD1 / LOD2 |
+|---|---:|
+| inf.armored-football | 6630 / 768 / 290 |
+| inf.baseball-cap | 5158 / 456 / 226 |
+| inf.bathrobe-neighbor | 5484 / 504 / 240 |
+| inf.bbq-dad | 5484 / 508 / 240 |
+| inf.bloated | 6412 / 742 / 282 |
+| inf.brute | 6196 / 718 / 272 |
+| inf.butcher | 6134 / 568 / 268 |
+| inf.cashier | 5372 / 486 / 236 |
+| inf.college-student | 5954 / 552 / 260 |
+| inf.common-worker | 5210 / 468 / 228 |
+| inf.construction-worker | 5438 / 494 / 238 |
+| inf.crawler | 4336 / 228 / 190 |
+| inf.delivery-driver | 5492 / 498 / 240 |
+| inf.dog | 5492 / 354 / 240 |
+| inf.dog.black | 5492 / 354 / 240 |
+| inf.dog.cream | 5492 / 358 / 240 |
+| inf.elephant | 7430 / 688 / 326 |
+| inf.firefighter | 6522 / 756 / 286 |
+| inf.flamingo | 4294 / 210 / 188 |
+| inf.gorilla | 7622 / 884 / 334 |
+| inf.hazmat | 6218 / 720 / 272 |
+| inf.jogger | 5648 / 524 / 248 |
+| inf.lion | 6500 / 565 / 285 |
+| inf.lioness | 5216 / 335 / 229 |
+| inf.monkey | 7804 / 724 / 342 |
+| inf.nurse | 6012 / 696 / 264 |
+| inf.riot-cop | 6884 / 798 / 302 |
+| inf.screamer | 6004 / 556 / 264 |
+| inf.skater | 5248 / 470 / 230 |
+| inf.sprinter | 5126 / 454 / 224 |
+| inf.suburban-mom | 5696 / 528 / 250 |
+| inf.teen-skater | 5752 / 530 / 252 |
+| inf.zebra | 7504 / 696 / 330 |
+
+Verified all 164 view PNGs. All 24 WebGPU Scene Lab checks passed across the original groups and separated pairs. For the paired lions both tiers drew LOD1 for 60/60 frames at 1 and LOD2 for 60/60 at 1.5. At LOD2 the lioness loses her muzzle. L8 configures a separate paired-animal close range in CrowdView, so these results do not establish which LOD a live L8 session draws.
+
+The lane contains the requested d0b67478 squash. Only reports changed since the merge at 6e7d1cbb. Main subsequently moved to 874694b2 with collision and fingerprint changes. No simulation edits or new fingerprint comparison in this preparation step.
+
+### Four-view handoff
+
+The [preview](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/trellis-views.jpg) covers 8 Alpha variants, 10 animals including coat variants, and 23 other infected humans. Use the individual PNGs in `/Users/wesner/Workspace/trellis-highs/<id>/views/`. Each folder contains exactly `front.png`, `back.png`, `left.png` and `right.png`. Left and right indicate the direction the profile faces on screen. Replace the `astra-` prefix with `skin.inf.` for the catalogue ID.
+
+Regenerated the lioness to remove a divider at her muzzle. Centered the figures on plain 768 × 768 canvases with proportional scaling. Verified 164 distinct PNGs, at least 55 pixels of margin and at most six pixels of height variation per set. Small differences in markings remain in the generated art. The earlier baseline sheets show the original framing. No further 3D submissions.
+
+VIEWS READY: astra-alpha-hoodie, astra-mega-alpha, astra-alpha, astra-mega-alpha-ashen, astra-mega-alpha-ember, astra-alpha-fire, astra-alpha-suit, astra-alpha-worker
+
+VIEWS READY: astra-lion, astra-lioness, astra-gorilla, astra-elephant, astra-zebra, astra-flamingo, astra-monkey, astra-dog, astra-dog.black, astra-dog.cream
+
+VIEWS READY: astra-armored-football, astra-baseball-cap, astra-bathrobe-neighbor, astra-bbq-dad, astra-bloated, astra-brute, astra-butcher, astra-cashier, astra-college-student, astra-common-worker, astra-construction-worker, astra-crawler, astra-delivery-driver, astra-firefighter, astra-hazmat, astra-jogger, astra-nurse, astra-riot-cop, astra-screamer, astra-skater, astra-sprinter, astra-suburban-mom, astra-teen-skater
+
+### fal.ai front-view reconstruction
+
+The funded TRELLIS.2 run uses the front PNG for inference and all four views for review. Each archive under `~/Workspace/trellis-highs/astra-<id>` retains the raw high and original bakes. To reproduce the matched surface, copy downstream/fal-trellis-2/lod0.glb into its matched/ subdirectory and run the pipeline's `v2/colour_match.py views/front.png downstream/fal-trellis-2/matched/lod0.glb --report downstream/fal-trellis-2/matched/report.json` from the figure archive. The Blender scripts use the pipeline Python for the welded surface and skin weights. Set TRELLIS_HIGHS and PIPELINE_PYTHON for alternate paths.
+
+For shared animations the fitted reconstruction joints are mapped onto the existing bind positions before export. Shoulders align with the fitted spine in depth. The renderer still samples the original inverse binds. Surface colour is vertex paint, with no new texture, shader, or crowd attribute. The game LODs are reduced from the fitted surface to respect the smaller packed budgets above. Sheet crops are resized to compare apparent size. The hoodie ledger already included three completed requests totalling $0.62, reused without another submission.
+
+FAL ROUND: alpha-hoodie IN GAME
+
+[Draft, four views and WebGPU game cameras](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-hoodie.jpg) at HIGH and LOW, zoom 1 and 1.5. Packed triangle counts for alpha-hoodie [6070, 696, 256]. Raised the face and restored the open mouth. The game idle leans farther forward than the draft and foreshortens the jacket. Asset validation passed.
+
+FAL ROUND: alpha-worker IN GAME
+
+[Draft, four views and WebGPU game cameras](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-worker.jpg) at HIGH and LOW, zoom 1 and 1.5. Packed triangle counts for alpha-worker [6070, 722, 266]. The hard hat and orange vest read clearly. The helmet brim shades more of the face than in the draft.
+
+### Alpha hoodie review revision
+
+[Updated comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-hoodie-v2.jpg) · [HIGH shamble and roar](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-hoodie-anim.jpg). These supersede the first hoodie result. The first export discarded UVs and used warm emissive paint. Restored the matched base-colour texture per LOD using one sRGB decode in the existing crowd sampler. No garment tint or warm body emission. Red emission is restricted to the separate eyes. Combat feedback remains. The jacket shoulders follow the torso more closely and the torso is more upright. The game retains the scene's warm key and cool shadow.
+
+WebGPU at both zooms drew the HIGH subject for 160/160 frames with no console errors. The track recorded infected-idle, shamble at 13, alpha-roar at 57 and death-back at 139. Maximum planted slide was 0.6 cm and p95 was 0.5 cm. The light hit during the roar did not interrupt the special. LOW idle captured at both zooms. The 2100 px sheets enlarge the crops for comparison. The raw row shows the uncorrected downstream LOD0. The game face still lacks some detail in the painted draft.
+
+The original UV seams prevented the previous index reducer from preserving the body. Reduced the welded matched scan to 600 and 180 triangles, then used the pipeline bake.py for fresh 512 and 256 px atlases before binding. Packed counts including caps and eyes are 6070 / 672 / 261. All three pass asset validation. Accessory invariants, actor skins and render contracts passed 55 tests. No further fal submissions. Ledger $1.82 including worker, fire, suit and mega at $0.30 each.
+
+### Alpha worker review revision
+
+[Worker comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-worker-v2.jpg) · [HIGH walk, approach and strike](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-worker-anim.jpg). Neutralised the excess blue in the trousers. The first strike pulled a strip of the vest up with the wrist. The new bind follows the inside sleeve edge and blends weights only through mesh edges. Reviewed the same raised-arm frames again at both zooms. Both traces show shamble, lurch, alpha-strike and death-back. Maximum measured slide 0.5 cm, no browser errors. Packed 6086 / 680 / 268, all validated.
+
+For the matched archive, run the pipeline Python on `tools/blender/figures/bake_lods.py <matched/lod0.glb> <pipeline/v2/bake.py> 6000 600 180` before rebuilding the Alpha skin. The exporter now writes the three sRGB albedo WebPs into the manifest's skinned models directory.
+
+FAL ROUND: alpha-fire IN GAME
+
+[Fire comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-fire-v2.jpg) · [Walk and bash](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-fire-anim.jpg). Replaced the generated helmet digits with 23 in the matched UV atlas and lifted the dark rear fabric before baking both lower levels. Verified the number in the game camera. Asset validation passed at 6088 / 686 / 270. The first trace showed a stationary bash with 108.9 cm cumulative sliding across one contact, requiring a foot correction before acceptance.
+
+FAL ROUND: alpha-suit IN GAME
+
+[Suit comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-suit-v2.jpg) · [HIGH walk through strike](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-suit-anim.jpg). The Leaper's low idle uses alpha-pounce. Both traces show shamble, infected-lurch, alpha-strike and death-back. Maximum measured slide 1.3 cm, p95 0.8 cm. Restored depth after the far mesh lost part of its silhouette. All three pass asset validation at 6082 / 677 / 267. The tie merges visually with the blood on the chin at follow distance.
+
+The bash now solves the ankles against stationary targets at each sample. Rebuilt all affected Alpha bakes. Maximum horizontal displacement across all 24 baked frames dropped from 56.0 to 0.77 cm on the left and from 20.0 to 0.17 cm on the right. Added a 1 cm guard on both ankles to the existing test that checks the forward hip drive.
+
+FAL ROUND: mega-alpha IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-v2.jpg) · [HIGH motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-anim.jpg). Validated 6078 / 670 / 269 triangles. Both HIGH zoom traces show idle, lurch, windup and death-back with 0.5 cm maximum slide. The orange front straps read well. The rear lacks the draft's full crossed reflection stripes.
+
+### Lion input comparison before rigging
+
+[Reference and raw meshes](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lion-input.jpg). Front input gave a length/height ratio of 1.064 and a stub tail. Left input gave 1.578 and retained the tail tuft, flank wounds and waist. Selected left. The mane is narrower from the front and both need warmer fur. Pipeline commit 865f7d8 keeps the original front jobs intact and saves side jobs in from-left/ with separate state. The original lioness request resumed using its existing ID. The ledger booked $2.72 through the second lion, including the first lioness. New cumulative limit $19.
+
+[Hoodie roar revision](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-hoodie-anim.jpg). Capped head pitch at 8° during the fitted roar when preparing the atlas. The torso still arches, but the mouth and eyes remain visible through the inhale at both HIGH zooms.
+
+[Firefighter revision](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-fire-v2.jpg) · [Walk and bash](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-fire-anim.jpg). Lifted the turnout coat to warm brown-orange in the matched atlas and retained bright yellow reflective bands and helmet 23. The baked ankle guard alone missed 47.9 cm of slide during the transition and impact. Including the stationary bash in crowd foot planting reduced the complete 160-frame trace to 1.2 cm maximum at both HIGH zooms, p95 0.6 cm. Asset validation passed at 6088 / 686 / 270.
+
+FAL ROUND: lion IN GAME
+
+[Profile reconstruction in game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lion-v2.jpg). Corrected the eye anchors against the pale socket texels, warmed the mane with the matched diffuse texture and lifted the muzzle and jaw together. WebGPU HIGH/LOW at both zooms. A 162-frame HIGH trace covered shamble, sprint and death-back. Maximum measured slide 0.2 cm. The fallen body remained together. Packed 6084 / 556 / 278 against 6500 / 565 / 285. All three passed asset validation. The mane is denser and the open mouth smaller than in the draft.
+
+FAL ROUND: lioness IN GAME
+
+[Lioness comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lioness-v2.jpg). The reference at left is the male lion side painting. The mane-free four views define the female coat. The warmed result keeps flank marks, teeth and the tail tuft, though the sunlit shoulders are more orange than the input. Packed 5212 / 333 / 226 against 5216 / 335 / 229, validated. Both cats stayed whole through death-back. The lioness trace recorded shamble and sprint with 0 cm maximum contact slide.
+
+Added a regression check on every fitted hoodie roar frame in LOD0 and LOD2. Typecheck passed, 55 focused checks and 3 architecture checks passed with one worker. Changed TypeScript has zero ESLint errors and five existing function-length warnings in render-contracts. The strict replay was interrupted after L1 and is still pending.
+
+FAL ROUND: zebra IN GAME
+
+[Profile and cameras](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-zebra-v2.jpg). The mane, striped shoulder, lifted hoof and red eyes read across tiers. The coat is warmer than the grey stripe reference. Packed 6090 / 695 / 329 against 7504 / 696 / 330. Asset validation passed.
+
+FAL ROUND: elephant IN GAME
+
+[Elephant comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-elephant-v2.jpg). The side mesh arrived broadside and was rotated to the bind axis. Weighted the raised trunk, tip and ears and blended the neck across adjacent edges. The dark area behind the ears was in the baked atlas on a closed mesh. Repaired dark samples from neighbouring hide. A small crease remains at the collar. The left crop shows the healthy silhouette and the four views supply the infected palette. Packed 6090 / 686 / 322 against 7430 / 688 / 326. Asset validation passed.
+
+FAL ROUND: gorilla IN GAME
+
+[Gorilla comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-gorilla-v2.jpg). Corrected profile axes and fitted the knuckles to the original hand chains. Raised the gaze and moved the red glints lower on the brow. The face remains more shaded than in the draft. The 162-frame HIGH trace with elephant showed 0 and 0.1 cm maximum slide respectively. Both bodies remained whole on the ground. Packed 6086 / 874 / 334 against 7622 / 884 / 334. All passed asset validation.
+
+### Living cast budget · 15 December
+
+The fal ledger closed the infected queue at $13.22. The final $0.30 ember request had completed before the budget change. The remaining $5.78 covers 19 new living bases at $0.30 apiece, projected cumulative $18.92. Check the ledger before each submission and stop if the next one would exceed $19. No more paid variants or animal retries. Courier and corgi excluded. The monkey tail will be reshaped locally.
+
+Planned costs below are estimates, not charges. Rows after 19 are outside the current paid queue. Shared outfits, group actors and pose variants use local work. Draft allies without an individual asset are listed separately.
+
+| Order | Living figure | fal estimate | Plan |
+|---|---|---|---|
+| 1 | firefighter-alive | $0.30 | Planned |
+| 2 | police-officer | $0.30 | Planned |
+| 3 | national-guard | $0.30 | Planned |
+| 4 | paramedic | $0.30 | Planned |
+| 5 | civilian-man-a | $0.30 | Planned |
+| 6 | civilian-woman-a | $0.30 | Planned |
+| 7 | civilian-man-b | $0.30 | Planned |
+| 8 | civilian-woman-b | $0.30 | Planned |
+| 9 | civilian-elderly | $0.30 | Planned |
+| 10 | civilian-kid | $0.30 | Planned |
+| 11 | marcus.aftermath | $0.30 | Planned |
+| 12 | mia.aftermath | $0.30 | Planned |
+| 13 | rosa.aftermath | $0.30 | Planned |
+| 14 | dale.aftermath | $0.30 | Planned |
+| 15 | sam.aftermath | $0.30 | Planned |
+| 16 | mr-okafor.aftermath | $0.30 | Planned |
+| 17 | brother | $0.30 | Planned |
+| 18 | lab-tech-a | $0.30 | Planned |
+| 19 | lab-guard | $0.30 | Planned |
+| 20 | civilian-adult-f | $0.00 | Local reuse |
+| 21 | civilian-adult-m | $0.00 | Local reuse |
+| 22 | civilian-elderly.aftermath | $0.00 | Local reuse |
+| 23 | civilian-man-a.aftermath | $0.00 | Local reuse |
+| 24 | civilian-man-b.aftermath | $0.00 | Local reuse |
+| 25 | civilian-woman-a.aftermath | $0.00 | Local reuse |
+| 26 | civilian-woman-b.aftermath | $0.00 | Local reuse |
+| 27 | companion | $0.00 | Local reuse |
+| 28 | depot-clerk | $0.30 | Deferred |
+| 29 | helicopter-pilot | $0.30 | Deferred |
+| 30 | hunter-ally | $0.30 | Deferred |
+| 31 | lab-tech-b | $0.00 | Local reuse |
+| 32 | mechanic-ally | $0.30 | Deferred |
+| 33 | mrs-alvarez | $0.30 | Deferred |
+| 34 | paramedic.aftermath | $0.00 | Local reuse |
+| 35 | shelter-survivor.bandaged | $0.00 | Local reuse |
+| 36 | shelter-survivor.lying | $0.00 | Local reuse |
+| 37 | shelter-survivor.sitting | $0.00 | Local reuse |
+| 38 | survivor-female | $0.30 | Deferred |
+| 39 | survivor-group | $0.00 | Local reuse |
+| 40 | survivor-group.aftermath | $0.00 | Local reuse |
+| 41 | survivor-group.aftermath.bun-woman | $0.00 | Local reuse |
+| 42 | survivor-group.aftermath.cap-woman | $0.00 | Local reuse |
+| 43 | survivor-group.aftermath.dale | $0.00 | Local reuse |
+| 44 | survivor-group.aftermath.sam | $0.00 | Local reuse |
+| 45 | survivor-male | $0.30 | Deferred |
+| 46 | teen-ally | $0.30 | Deferred |
+
+VIEWS READY: astra-live-firefighter-alive
+
+The four individual firefighter references are saved. The initial portrait aspect was rejected locally with no charge. The padded front passed validation and booked $0.30, cumulative $13.52.
+
+FAL ROUND: dog IN GAME
+
+[Dog comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog-v2.jpg) · 5492 / 354 / 239 triangles against 5492 / 354 / 240. The left input preserves the long tail. Repositioned eye emission using the painted sockets. The warm coat and red collar hold up, but the mouth and teeth lose definition at follow distance. HIGH and LOW captured at 1 and 1.5.
+
+FAL ROUND: monkey IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-monkey-v2.jpg) · [HIGH walk and chase](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-monkey-anim.jpg). Compressed the extra horizontal branch into the curl during bind, kept the existing socket and corrected hand weights. Fitted length 1.52 → 0.94. 6090 / 722 / 339 triangles against 7804 / 724 / 342. Asset validation passed. The loop is still angular, with some stretching along the back. The chase trace transitions to idle without a separate attack clip. No paid retry. The original animal painting has no monkey panel.
+
+VIEWS READY: astra-live-police-officer
+
+Both responder front requests completed. Raw meshes are archived. The police officer added $0.30 to reach $13.82, leaving at most 17 more full requests.
+
+FAL ROUND: flamingo IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-flamingo-v2.jpg) · [Walk and chase](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-flamingo-anim.jpg). The first distant meshes lost both legs. Rebuilt with bake_lods.py --preserve-legs and the rigged knees and feet in the figure script. Filled black gaps in the feather bake. Final 4290 / 198 / 185 triangles against 4294 / 210 / 188. Validated both game zooms and tiers. Fine feather edges and the bill remain angular at LOW.
+
+FAL ROUND: firefighter-alive IN GAME
+
+[Station firefighter](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-alive-v2.jpg) · [HIGH walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-alive-anim.jpg). The civilian bake now preserves the UVs, samples the sRGB albedo through the existing registry, and carries the exposed face mask through the turn. Repainted 23 and raised the face under the brim. The uniform is warm gold, with the eyes still partly shaded at follow distance. Scene Lab tracked look-around, walk and run at both zooms, maximum foot slide 0.3 cm, zero console errors. Triangles 5994 / 824 / 369 versus 10490 / 1214 / 460. All three asset checks passed. Typecheck, 55 focused tests including turning, and three architecture checks passed. ESLint had zero errors and five warnings. No claim yet about campaign performance or shader builds.
+
+FAL ROUND: police-officer IN GAME
+
+[Officer comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-police-officer-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-police-officer-anim.jpg). Matched the navy uniform and replaced the blurred POLICE patch on front and back before reducing. 6000 / 827 / 366 triangles versus 10036 / 1164 / 440. Asset validation passed, zero console errors, maximum 0.2 cm foot slide at either HIGH zoom. The shoulder holds a pronounced angle in look-around and the cap shades the face.
+
+VIEWS READY: astra-live-national-guard
+
+Four separate views, front request $0.30, cumulative $14.12.
+
+FAL ROUND: national-guard IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-national-guard-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-national-guard-anim.jpg). 5998 / 825 / 369 triangles versus 10544 / 1220 / 462. Asset validation passed. Both HIGH zooms recorded 0.2 cm maximum slide and zero console errors. Raised the gaze after the first capture. The helmet still shades the eyes in the final run frames.
+
+VIEWS READY: astra-live-paramedic
+
+Front $0.30, cumulative $14.42. Used the existing adult female skinned rig for the rigid paramedic. The passenger material also loads the fitted albedo when supplied.
+
+FAL ROUND: paramedic IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-paramedic-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-paramedic-anim.jpg). 5994 / 811 / 358 triangles versus 10678 / 1238 / 468. Paramedic and Rosa asset validation, typecheck, 55 focused tests and three architecture checks passed. Maximum slide 0.3 cm, zero console errors. Fringe hides one eye. The backpack replaces the hand case in the reference.
+
+VIEWS READY: astra-live-civilian-man-a astra-live-civilian-woman-a astra-live-civilian-man-b
+
+Front generations $0.30 each, cumulative $14.72, $15.02, $15.32 respectively.
+
+FAL ROUND: civilian-man-a IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a-anim.jpg). 5996 / 827 / 350 versus 9094 / 1052 / 400. Asset validation passed. Refitted sleeves and narrowed shoulder silhouette. Stiff elbows in look-around, clean walk and run transitions. Maximum 0.2 cm slide at both HIGH zooms, zero console errors.
+
+VIEWS READY: astra-live-civilian-woman-b
+
+Front $0.30, cumulative $15.62.
+
+FAL ROUND: civilian-woman-a IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-a-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-a-anim.jpg). 5992 / 792 / 363 versus 10694 / 1548 / 470. Asset validation passed. Removed the extra hat through the bun by skipping separate accessories on textured crowd bodies. Hem follows the stride but folds sharply in the run. Both HIGH zooms recorded 0.3 cm maximum slide and zero console errors.
+
+FAL ROUND: civilian-man-b IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b-anim.jpg). 6000 / 827 / 369 versus 9942 / 1150 / 436. Asset validation passed. Gold hoodie, beard and blue cap remain distinct at both tiers. Shoes are paler than the draft. Maximum slide 0.2 cm with no console errors on HIGH.
+
+VIEWS READY: astra-live-civilian-elderly astra-live-civilian-kid
+
+Front generations $0.30 each, cumulative $15.92 and $16.22. Revised plan after inspecting the original outfits. Marcus, Mia, Rosa and Mr Okafor share the civilian A, paramedic and elderly designs. Reuse those meshes with local clothing and complexion adjustments. Move their four paid slots to distinct designs for the clerk, second lab tech and two adult survivors.
+
+FAL ROUND: civilian-woman-b IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b-anim.jpg). 5998 / 816 / 365 versus 10078 / 1456 / 442. Asset validation passed. Refitted sleeves and reduced face tilt. Round frames and lanyard preserved, shoulders still wider than draft. Maximum slide 0.3 cm on HIGH with no console errors.
+
+FAL ROUND: civilian-elderly IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-elderly-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-elderly-anim.jpg). 5996 / 823 / 368 versus 9732 / 1128 / 428. Asset validation passed. Cap and moustache are distinct. Vest diamonds are subdued and the cane is absent. Maximum slide 0.1 cm with no HIGH console errors.
+
+VIEWS READY: astra-live-dale
+
+Front $0.30, cumulative $16.52.
+
+FAL ROUND: civilian-kid IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-kid-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-kid-anim.jpg). 6000 / 806 / 323 versus 8512 / 1234 / 374. Asset validation passed. Maximum slide 0.2 cm with no HIGH console errors. The pack extends further to one side than in the draft.
+
+VIEWS READY: astra-live-sam
+
+Front $0.30, cumulative $16.82.
+
+FAL ROUND: dale.aftermath IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dale.aftermath-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dale.aftermath-anim.jpg). 6000 / 826 / 368 versus 9654 / 1118 / 424. Used the mechanic outfit reference with Dale’s existing identity and dressing. Asset validation passed. Maximum slide 0.2 cm with no HIGH console errors. Fringe obscures much of the face when leaning forward.
+
+FAL ROUND: sam.aftermath IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-sam.aftermath-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-sam.aftermath-anim.jpg). 5996 / 827 / 368 versus 10096 / 1170 / 444. Hunter silhouette, retained Sam’s olive field colours and bound shin. Asset validation passed. Maximum slide 0.2 cm with no HIGH console errors. The knee dressing reads more clearly than the vest pockets.
+
+VIEWS READY: astra-live-brother astra-live-lab-tech-a
+
+Brother front $0.30 brought the ledger to $17.12. Lab technician A front submitted with the $19 cap.
+
+FAL ROUND: brother IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-brother-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-brother-anim.jpg). 6000 / 828 / 369 versus 10014 / 1452 / 440. Scene Lab child rig, 0.1 cm reported slide and zero console errors. The red cap and backpack read clearly. His face is softer at 1.5. Campaign passenger poses still need checking.
+
+Rebuilt eight dependent outfits after moving their original patterns into town.py. Positions, indices, weights and colours matched. The current exporter changed joint indices and added 64 bytes to the near skin. Kept the committed meshes pending a separate rig check.
+
+VIEWS READY: astra-live-lab-guard
+
+Lab technician A and guard front models downloaded. Each cost $0.30, cumulative $17.42 and $17.72. Lab sheets use style references because the paintings lack these specific uniforms.
+
+FAL ROUND: lab-tech-a IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-tech-a-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-tech-a-anim.jpg). 6000 / 827 / 364 versus 9718 / 898 / 426. Asset validation passed. Maximum measured slide 0.3 cm with no HIGH console errors. The gloves and goggles read well. The coat bunches at the left shoulder.
+
+Confirmed that all eight resident rebuilds have the same joint names for every nonzero weight. The extra groveBrows entry accounts for the index shift.
+
+VIEWS READY: astra-live-depot-clerk astra-live-lab-tech-b
+
+Clerk front $0.30 at $18.02 and technician B front $0.30 at $18.32. Both survivor outfits are loaded by the player wardrobe. Keep them unchanged and reserve those two slots for Mrs Alvarez and the pilot.
+
+FAL ROUND: lab-guard IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-guard-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-guard-anim.jpg). 5998 / 828 / 368 versus 10710 / 1242 / 470. Refit sleeves to the narrower body and moved the belt outside the wrist region. Maximum slide 0.3 cm, zero HIGH console errors. The badge reads at both zooms. Some dark streaking remains beneath the right sleeve.
+
+FAL ROUND: depot-clerk IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-depot-clerk-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-depot-clerk-anim.jpg). 5996 / 812 / 363 versus 10038 / 1452 / 440. Refit the neckline and shoulders. The red apron and striped sleeves read at follow distance. The chin remains partly obscured by the collar. Maximum slide 0.2 cm with no HIGH console errors.
+
+VIEWS READY: astra-live-mrs-alvarez
+
+Mrs Alvarez front submitted for $0.30. Cumulative $18.62 booked. Last affordable run $0.30.
+
+FAL ROUND: lab-tech-b IN GAME
+
+[Draft and WebGPU comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-tech-b-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-tech-b-anim.jpg). 5994 / 827 / 367 versus 10118 / 1172 / 444. Maximum slide 0.1 cm with zero HIGH console errors. Glove and scrubs colours stayed distinct. The blue mask under the chin loses definition at distance.
+
+### Animal motion review
+
+HIGH WebGPU, zoom 1 and 1.5. [Lion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lion-anim.jpg) and [lioness](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lioness-anim.jpg) showed 0.5 cm maximum slide. [Zebra](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-zebra-anim.jpg) and [gorilla](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-gorilla-anim.jpg) showed 0.2 cm and [elephant](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-elephant-anim.jpg) 0.1 cm. The [dog](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog-anim.jpg) transitions to dog-gallop and dog-lunge-bite with up to 2.1 cm slide. All six strips show the live walk and chase command. Some chase frames show windup or sprint only. These frontal crops make the eyes easy to compare but hide much of the rear gait. Monkey and flamingo strips are linked above.
+
+VIEWS READY: astra-live-helicopter-pilot
+
+FAL ROUND: dog.black IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog.black-v2.jpg) · [Shared gallop and bite](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog-anim.jpg). 5492 / 354 / 239 against 5492 / 354 / 240. Lifted the charcoal coat after the first capture lost the paw markings. Local dye on the base dog, $0.00. Scene Lab required allowRigid in the temporary scene for this coat alias. The skinned bakes were validated separately.
+
+FAL ROUND: dog.cream IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog.cream-v2.jpg) · [Shared gallop and bite](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog-anim.jpg). 5492 / 354 / 239 against 5492 / 358 / 240. Light fur separates from the ground, though the bright side loses detail. Local dye on the base dog, $0.00. Scene Lab required allowRigid in the temporary scene for this coat alias. The skinned bakes were validated separately.
+
+### Cast verification before the final paid slot
+
+Strict fingerprint comparison returned **60/60 identical** against the unchanged branch fixture. L4, L8 and L10 hit the recorded tick limits for complete and retry, as did L9 retry. This verifies parity on the lane. Main has since re-recorded collision changes in 1082ab99 and has not been merged.
+
+Typecheck passed. The focused render, skin and accessory suite passed 55 tests and architecture-fixtures passed 3. Focused ESLint reported 5 warnings and no errors. The passenger test now supplies an atlas alongside its scaled model. Its intentional 1.8× scale triggered the LOD fallback log. All shipped LOD1 and LOD2 body extents for atlas skins fit their manifest tolerance. The 84 retained WebGPU motion and tier logs contained no console errors.
+
+QA build passed. Headless Chromium with one worker passed WebGL2 and WebGPU crowd gates. Maximum crowd attributes and varyings were 12 and 14 on each backend. WebGPU used at most five crowd buffers. L2 vehicle entry passed the in-frame shader warm-up check. This smoke test does not cover every cast transition.
+
+### Budget stop
+
+The pilot front request booked $0.30 at **$18.92 of $19**, leaving $0.08. No further paid requests. The 19 living requests cost $5.70 total, starting from $13.22. The player outfits and corgi are unchanged.
+
+32 figures have in-game entries, including 17 living figures, five Alpha figures and eight animal bases plus two local dog coats. The following work remains.
+
+- Finish rigging, binding and in-game motion comparisons for Mrs Alvarez and the helicopter pilot. No additional inference needed.
+- Local living work includes marcus.aftermath, mia.aftermath, rosa.aftermath, mr-okafor.aftermath, civilian-adult-f and -m, civilian-elderly.aftermath, civilian-man-a and -b aftermath, civilian-woman-a and -b aftermath, companion, paramedic.aftermath, the bandaged, lying and sitting shelter survivors, survivor-group and its aftermath, bun-woman, cap-woman, Dale and Sam group looks. The current legacy builds remain in place.
+- No new high models for hunter-ally, mechanic-ally or teen-ally. Check the existing Sam and Dale bases for reuse first. Both player survivor outfits remain excluded.
+- Reuse the existing mesh for alpha, mega-alpha-ashen and mega-alpha-ember. No paid variants.
+- 23 generated infected humans still require cleanup, rigging and game comparisons. They are common-worker, jogger, cashier, construction-worker, suburban-mom, delivery-driver, nurse, firefighter, riot-cop, hazmat, butcher, armored-football, baseball-cap, bathrobe-neighbor, bbq-dad, bloated, brute, college-student, crawler, screamer, skater, sprinter and teen-skater. Lift the riot uniform toward navy, repaint MEAT and 86, match the reference colours and isolate emission at the eyes.
+- Confirm campaign-specific passenger poses and attack contact where Scene Lab only showed chase or windup. The last strict fingerprint run used this lane’s baseline, before main’s later collision updates.
+
+Both final GLBs passed the header and declared-length checks, each with a mesh and two embedded image entries. Mrs Alvarez finished local colour matching and LOD baking. The pilot is at raw GLB and needs local downstream processing first. No campaign integration is claimed for either.
+
+### Review corrections
+
+Withdrew the infected monkey reconstruction. Its compressed tail and distorted torso failed visual review. Restored the pre-scan meshes, script, manifest and three crowd bakes. Asset validation passed. The previous monkey entry and sheets are historical only. The cumulative cap is now $30, with $18.92 booked. All player and corgi alternatives stay outside live selection.
+
+### Dale aftermath colour correction
+[Dale](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dale.aftermath-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dale.aftermath-anim.jpg)
+The olive capped source was filed under Sam. Reused the capped body for Dale with model-space plaid, blue denim, white beard and red/white cap. Sam's assets are unchanged. The beard reads shorter than in the draft. Checked WebGPU HIGH/LOW at 1 and 1.5 and HIGH walking/running. Skin validation passed at 5996/827/368 triangles. No paid request.
+
+### Building entrances
+Raised the sectional garage door overhead. Turned the zoo booths and open leaves along X and lifted the braces. Added three grocery treads at 0.163, 0.327 and 0.490 m. The 15 asset checks including garage-detached and supermarket aliases passed. Tested triangle bounds in all three source LODs. Zero intersections in the central garage opening from 0.32 to 2.2 m and the zoo passage at |Z| < 1.105 from 0.02 to 2 m. Layouts and simulation data unchanged. Campaign camera review pending.
+
+FAL ROUND: mrs-alvarez IN GAME
+[Mrs Alvarez](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mrs-alvarez-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mrs-alvarez-anim.jpg)
+Elderly resident rig, 6000/813/363 triangles. Skin validation passed. WebGPU Scene Lab HIGH and LOW at 1 and 1.5, HIGH motion at both zooms, no console errors and maximum measured slide 0.2 cm. Floral apron and glasses show through. Shoulders look broader than the input. Campaign escort and passenger checks pending.
+
+FAL ROUND: helicopter-pilot IN GAME
+[Pilot](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-helicopter-pilot-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-helicopter-pilot-anim.jpg)
+Civilian male skeleton, 5998/823/367 triangles. Skin validation, changed-file ESLint and typecheck passed. WebGPU Scene Lab HIGH and LOW at 1 and 1.5, maximum measured HIGH slide 0.2 cm with no console errors. The helmet stripe and visor read clearly. No campaign pilot placement verified.
+
+### Healthy zoo models
+VIEWS READY: astra-live-lion
+One left-profile TRELLIS.2 request for astra-live-lion completed and saved under from-left. $0.30 charged, $19.22 cumulative against $30. Local animal processing pending. No new request for an outfit or colour variant.
+The two new living rigs passed 55 focused tests and three architecture checks. Removed their six unused rigid deployment files after confirming that the manifest points to the shared rigs.
+
+FAL ROUND: amb.lion IN GAME
+[Healthy lion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.lion-v2.jpg) · [Walk and fast walk](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.lion-anim.jpg)
+The local bake was repeated with animal settings using the same download. 6000/675/230 triangles versus 6270/726/274 previously. Skin validation passed. Checked WebGPU HIGH/LOW at zoom 1 and 1.5. Healthy lions use the walk clip at both speeds. The mane and warm coat read clearly, with a rounder tail tuft than the reference. HIGH slide maxima 1.8 and 1.3 cm. No console errors.
+Scene Lab now supplies the schedule required for healthy enclosure actors and routes walk and run commands to that schedule. Scheduled enclosure animals were previously also registered as turned humans. Excluded them from that duplicate render path. No campaign schedule changes.
+
+### Firefighter facial expressions
+[Revised face](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-alive-v2.jpg) · [Walk to flight](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-alive-anim.jpg)
+Enlarged the head by 14% around the neck. Painted larger eyes, brows and a smile, plus a separate frightened face in the same atlas. Fear selects the second panel through the existing overlay without a second sampler, vertex stream or pose correction. The optional atlas doubles texture width for this figure. Only the firefighter opts in so far.
+WebGPU HIGH/LOW game camera, HIGH motion at both zooms. Flight at frame 64, open mouth and raised hands visible, maximum slide 0.3 cm. No console errors. Skin 5994/824/369. Asset validation, changed-file ESLint, typecheck, 56 targeted tests and three architecture checks passed.
+
+VIEWS READY: astra-live-lioness, astra-live-zebra
+Each left profile completed once at $0.30. Lioness brought the cumulative spend to $19.52, zebra to $19.82. The zebra is in local processing.
+
+FAL ROUND: amb.lioness IN GAME
+[Lioness](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.lioness-v2.jpg) · [Walk and fast walk](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.lioness-anim.jpg)
+The habitat draft shows only a male. Used the lioness views for shape. The in-game muzzle and eye markings look subtler than in those views. WebGPU HIGH/LOW at both zooms, HIGH gait slide 1.3 cm at both speeds sampled together, zero console errors. Validated 5190/550/184 against 5238/606/230.
+The QA build through d710efd0 passed the WebGL and WebGPU crowd gates (12 attributes, 14 varyings, 5 WebGPU crowd buffers) and the shader warm-up smoke test. These checks predate the lioness.
+
+FAL ROUND: amb.zebra IN GAME
+[Zebra](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.zebra-v2.jpg) · [Walk and fast walk](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.zebra-anim.jpg)
+Stripes remain clear through the gait. WebGPU HIGH/LOW at both zooms, HIGH slide 0.7 cm at both. No console errors. The 965-triangle LOD1 failed the byte limit. Reprojected the reduced skin with leg preservation. Final validation passed at 5998/749/239 against 7010/1016/308.
+
+VIEWS READY: astra-live-elephant
+Left-profile high model saved. One $0.30 request, $20.12 cumulative.
+
+FAL ROUND: amb.elephant IN GAME
+
+[Elephant comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.elephant-v2.jpg) · [Walk and fast walk](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.elephant-anim.jpg). The matched warm grey hide is much lighter than the raw bake. The trunk curls toward the camera during the stride and the tusks stay together. The eyes are smaller than in the draft. HIGH and LOW at both zooms, existing walk clip at both speeds. Validated 5992 / 732 / 226 triangles against 6748 / 978 / 296.
+
+VIEWS READY: astra-live-gorilla. Corrected the rear reference to remove the tail. One left-view request at $0.30 brings the cumulative ledger to $20.42 of $30.
+
+VIEWS READY: astra-live-flamingo. One front-view request at $0.30. Raw GLB downloaded, ledger $20.72 of $30.
+
+FAL ROUND: amb.gorilla IN GAME
+
+[Gorilla comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.gorilla-v2.jpg) · [Walk and fast walk](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.gorilla-anim.jpg). The silver saddle and individual arm swings read at both zooms. The face is in shadow beneath the brow. No tail or stretched knuckles in the sampled frames. HIGH and LOW validated at 5287 / 576 / 203 against 5354 / 620 / 234.
+
+VIEWS READY: astra-live-monkey. Submitted once from the front with the tail behind the rump. Estimated $0.30. The infected monkey stays on its existing mesh.
+
+VIEWS READY: astra-live-hound. One left-view hound and the front-view monkey both downloaded at $0.30 each. Cumulative ledger $21.32 of $30. Black and cream share the brown hound source.
+
+FAL ROUND: amb.flamingo IN GAME
+
+[Flamingo comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.flamingo-v2.jpg) · [Walk and fast walk](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.flamingo-anim.jpg). The healthy right ankle rests 49 cm above the ground. Replaced the scan legs with overlapping segments at the rig pivots after the first LOW capture exposed a detached knee. The revised knee stays connected, with 0.1 cm maximum measured slide. The lowest detail wings and bill remain angular. HIGH and LOW at both zooms. Validated 3468 / 338 / 169 against 4016 / 372 / 176.
+
+FAL ROUND: amb.monkey IN GAME
+
+[Healthy monkey](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.monkey-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.monkey-anim.jpg). Neither animal draft includes this species, so the first panel shows the initial fit. The front scan came back without a tail. Reused the continuous Blender tube sweep with shorter control points and softened the shoulder transition. The hands remain large on the existing knuckle rig. HIGH and LOW at both zooms, 0.1 cm maximum recorded slide. Validated 6430 / 818 / 269 against 6582 / 954 / 288. The rejected infected scan is still excluded.
+
+FAL ROUND: hound-brown IN GAME
+
+[hound-brown comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-brown-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-brown-anim.jpg). The reference is the infected retriever because the draft has no healthy retriever. The four healthy views and raw GLB show the common brown base. The pet renderer now loads the registered albedo with LOD0 on HIGH and LOD1 on LOW. This restores the ears and paws at an extra 3498 and 191 triangles per visible pet respectively versus the first scan test at LOD1 and LOD2. A local bake repair fills the dark patch at the tail tip. Scene Lab pet routine at both zooms, HIGH and LOW. The pet trace has no clip name, so the strip labels the scripted actions. Validated 3813 / 315 / 124 against 3882 / 360 / 170.
+
+FAL ROUND: hound-black IN GAME
+
+[hound-black comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-black-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-black-anim.jpg). The reference is the infected retriever because the draft has no healthy retriever. The four healthy views and raw GLB show the common brown base. Local charcoal dye retains the red collar and cream points. Checked for residual orange ridges with seed 1. Scene Lab pet routine at both zooms, HIGH and LOW. The pet trace has no clip name, so the strip labels the scripted actions. Validated 3813 / 315 / 124 against 3882 / 360 / 170.
+
+FAL ROUND: hound-cream IN GAME
+
+[hound-cream comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-cream-v2.jpg) · [Walk and run](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-cream-anim.jpg). The reference is the infected retriever because the draft has no healthy retriever. The four healthy views and raw GLB show the common brown base. Seed 3 shows the local cream coat. The highlights are bright in afternoon lighting while the muzzle and collar remain distinct. Scene Lab pet routine at both zooms, HIGH and LOW. The pet trace has no clip name, so the strip labels the scripted actions. Validated 3813 / 315 / 124 against 3882 / 360 / 170.
+
+After the healthy zoo and hound changes, changed-file ESLint, typecheck, 56 targeted render, accessory and fear tests and 3 architecture fixture tests passed. The earlier strict simulation run matched 60/60. No new frame-rate measurement yet.
+
+[Police officer](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-police-officer-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-police-officer-anim.jpg). The calm smile changes to wide eyes and an open mouth at the flee transition. The cap partly shades the eyes during the look back. Validated 6000 / 827 / 366 triangles. Maximum reported slide 1.6 cm.
+
+[national-guard](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-national-guard-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-national-guard-anim.jpg). The helmet sits above the new eyes and the mouth opens during flight. Validated 5998 / 825 / 369 with 0.4 cm peak slide.
+
+[paramedic](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-paramedic-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-paramedic-anim.jpg). The fringe still partly covers one eye. The open mouth and raised hands read through the flee turn. Validated 5994 / 811 / 358, 1.5 cm maximum recorded slide.
+
+[civilian-man-a](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a-anim.jpg). Both eyes clear the hair and the mouth opens during the flee turn. Validated 5996 / 827 / 350 with 0.2 cm peak slide.
+
+[civilian-man-b](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b-anim.jpg). The cap and beard stay in place during the panic turn. The beard reduces mouth contrast, but the wider eyes read clearly. Validated 6000 / 827 / 369 with 0.3 cm peak slide.
+
+[civilian-woman-b](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b-anim.jpg). Round frames stay aligned on both panels, with a clear open mouth on the run. Validated 5998 / 816 / 365 and 0.2 cm peak slide.
+
+[civilian-woman-a](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-a-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-a-anim.jpg). Hair clears the widened eyes on the run. The mouth and raised hands read at both zooms. Validated 5992 / 792 / 363 with 1.5 cm maximum recorded slide.
+
+[civilian-kid](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-kid-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-kid-anim.jpg). The backpack clears the hair during the turn, and the eyes and mouth widen when the child runs. Validated 6000 / 806 / 323 with 0.2 cm peak slide.
+
+[civilian-elderly](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-elderly-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-elderly-anim.jpg). Kept the scanned outer rims after the first capture showed doubled glasses. The moustache sits above the open mouth in flight. Validated 5996 / 823 / 368 with 0.3 cm peak slide.
+
+FAL ROUND: civilian-adult-m IN GAME
+
+[civilian-adult-m](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-adult-m-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-adult-m-anim.jpg). Reused the teal polo scan. Verified the face changes on flee after fixing the missing panic panel flag. Validated 5996 / 827 / 350 against 9094 / 1052 / 400.
+
+FAL ROUND: civilian-adult-f IN GAME
+
+[civilian-adult-f](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-adult-f-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-adult-f-anim.jpg). The floral dress and hair retain the original pedestrian silhouette. Checked the visible change to the frightened face at both zooms. Validated 5992 / 792 / 363 against 10694 / 1548 / 470.
+
+FAL ROUND: marcus.aftermath IN GAME
+
+[marcus.aftermath](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-marcus.aftermath-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-marcus.aftermath-anim.jpg). Reused the polo scan with an upper left arm dressing and olive trousers. Compared against the base civilian design. Walk and flee show 0.2 cm peak slide. Validated 5996 / 827 / 350 against 9446 / 1084 / 414.
+
+FAL ROUND: mia.aftermath IN GAME
+
+[mia.aftermath](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mia.aftermath-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mia.aftermath-anim.jpg). Compared against the civilian dress reference. Forearm dressing blends into the cardigan, and the hand clears the skirt in the sampled frames. Validated 5992 / 792 / 363 against 11118 / 1610 / 488 with 0.3 cm peak slide.
+
+FAL ROUND: mr-okafor.aftermath IN GAME
+
+[mr-okafor.aftermath](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mr-okafor.aftermath-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mr-okafor.aftermath-anim.jpg). Reused the argyle scan with a warmer dark complexion and right arm dressing. Corrected the gap between cane handle and palm and checked floor contact. 46 render contract tests passed. Validated 5996 / 823 / 368 against 9868 / 1140 / 434.
+
+FAL ROUND: rosa.aftermath IN GAME
+
+[rosa.aftermath](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-rosa.aftermath-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-rosa.aftermath-anim.jpg). Reused the paramedic scan with red braces, white shirt and reflective trousers. Checked idle, walk and flee. 5994 / 811 / 358 against 10366 / 1196 / 456.
+
+FAL ROUND: civilian-man-a.aftermath IN GAME
+
+[civilian-man-a.aftermath](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a.aftermath-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a.aftermath-anim.jpg). Right sleeve dressing, calm and alarmed face in the same texture. Maximum slide measured 0.2 cm at both zooms. Reused civilian-man-a with no new inference. 5996 / 827 / 350 triangles against 9446 / 1084 / 414.
+
+FAL ROUND: civilian-man-b.aftermath IN GAME
+
+[civilian-man-b.aftermath](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b.aftermath-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b.aftermath-anim.jpg). Left sleeve dressing and fitted cap. Checked calm and alarmed poses with 0.2 cm maximum slide. Reused civilian-man-b with no new inference. 6000 / 827 / 369 triangles against 10294 / 1194 / 452.
+
+FAL ROUND: civilian-woman-b.aftermath IN GAME
+
+[civilian-woman-b.aftermath](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b.aftermath-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b.aftermath-anim.jpg). Checked glasses and wrapped left forearm through idle, walk and flee. Maximum slide 0.3 cm. Reused civilian-woman-b with no new inference. 5998 / 816 / 365 triangles against 10430 / 1502 / 458.
+
+FAL ROUND: shelter-survivor.bandaged IN GAME
+
+[shelter-survivor.bandaged](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.bandaged-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.bandaged-anim.jpg). Amber polo and right arm dressing visible in walk and flee. Maximum slide 0.2 cm. Reused civilian-man-a with no new inference. 5996 / 827 / 350 triangles against 9270 / 1072 / 406.
+
+FAL ROUND: shelter-survivor.lying IN GAME
+
+[shelter-survivor.lying](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.lying-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.lying-anim.jpg). Teal shirt and left wrap. Four occupied cots checked at two angles on both tiers. The fifth was folded for the current roster. Reused civilian-man-a with no new inference. 5996 / 827 / 350 triangles against 8686 / 1004 / 382.
+
+FAL ROUND: shelter-survivor.sitting IN GAME
+
+[shelter-survivor.sitting](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.sitting-v2.jpg) · [Walk and flee](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.sitting-anim.jpg). [L6 contact](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-contact.jpg) at tick 48 on HIGH and LOW. Five occupied seats and one empty bench. A divider obscured the second seat from one angle, checked contact from the reverse. All 60 targeted tests, 3 architecture tests and typecheck passed. Reused civilian-man-a with no new inference. 5996 / 827 / 350 triangles against 8630 / 998 / 378.
+
+## Player and companion previews
+
+VIEWS READY: astra-live-corgi, astra-live-courier, astra-live-courier-male
+
+Three fal TRELLIS.2 submissions at $0.30 each. Corgi left $21.62, courier front $21.92, courier-male front $22.22. Verified the cumulative ledger under the $30 cap. Four separate references and raw GLBs retained in trellis-highs. The side references differ slightly in hand angle and pocket details.
+
+**Scene Lab only** — set `candidate` to `corgi` for the [companion comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-corgi-v2.jpg), or `corgi-bark` for the warning clip in the [motion strip](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-corgi-anim.jpg). The bark fixture requests the animator clip directly. No warning event or AI change. The jaw is subtle, with most of the movement in the head lift. The teal pack patch is softer than the reference. No live switch.
+
+Validated 6048 / 675 / 300 triangles against 8072 / 706 / 330. WebGPU HIGH at both zooms, 166 frames from idle through walk, trot and gallop. Maximum slide and sink 0 cm across 29 contacts after shortening support on the preview rig and keeping the knees bent. The initial 105-frame acceleration showed 25.3 cm on this rig and 24.7 cm on the live one. LOW checked at idle. Did not modify live paw timing.
+
+**Scene Lab courier candidates**. Set `candidate` to `courier` and set the courier actor's `look.model` to `female` or `male`. Use `look.gearTier` from 0 to 4, or `look.carrying` set to `parcel` with an empty loadout. Campaign selections are unchanged.
+
+[Heroine](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-courier-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-courier-anim.jpg). Validated 9324 / 1109 / 608 against 16284 / 1494 / 716. Lifted the fringe by tilting the face, painted the eyes and smile, and fitted the scan's palms to the existing finger chains. The ponytail is more angular on LOW.
+
+[Hero](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-courier-male-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-courier-male-anim.jpg) · [Both couriers in gear tiers 1–4](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/candidate-gear.jpg) in female HIGH, female LOW, male HIGH, male LOW row order. Validated 9320 / 1104 / 613 against 15072 / 1694 / 660. The first 1.413 m mesh failed the loader height check. Refit to 1.502 m, lifted the mask and brought the plate forward to clear the jacket. LOW simplifies the mask and vest.
+
+WebGPU HIGH 134 frames each at zooms 1 and 1.5, maximum recorded slide 0.1 cm on each. Idle → start → walk → run → bat combo. Parcel checked separately. Both LOW zooms checked at idle. The grip uses the existing fingers, with fewer distinct fingertips in the scan. These fixtures do not cover every weapon. Typecheck passed, 60 focused tests and three architecture checks passed. ESLint had five existing test-length warnings and no errors. Ledger $22.22.
+
+FAL ROUND: monkey IN GAME
+
+[Rejected scan and replacement](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-monkey-v2.jpg) · [Walk, sprint and grab](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-monkey-anim.jpg). The two monkey rigs have identical binds. Used the healthy scan with a separate infected bake, stained muzzle and shoulder, emissive eyes, and the continuous curled Blender tail. No paid retry. The comparison uses the rejected scan since the zoo draft has no monkey. The front camera foreshortens the curl, so the sheet shows the side. The grab fixture isolates the monkey and does not show the courier. Checked both HIGH and LOW at both zooms. Maximum recorded slide in the 174-frame HIGH side runs was 0.7 cm. Validated 6520 / 701 / 326 against 7804 / 724 / 342. Reproduce the infected reduction from the healthy matched LOD0 under astra-live-monkey/infected with targets 6000 / 564 / 184.
+
+FAL ROUND: common-worker IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-common-worker-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-common-worker-anim.jpg). The runner fixture initially displayed a random turned resident. Used the sprinter lunge fixture with a named native model and checked the recorded identity at HIGH and LOW, both zooms. HIGH includes shamble, lurch, attack windup and death. The tie remains darker than the reference. Validated 5210 / 425 / 228 against 5210 / 468 / 228. Maximum recorded slide 0.4 cm.
+
+FAL ROUND: jogger IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-jogger-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-jogger-anim.jpg). Refit both emissive eyes below the visor and checked the sprint and attack at both zooms. The largest drift is at frame 101 in the approach. No floor sink. Validated 5642 / 510 / 242 against 5648 / 524 / 248. Maximum recorded slide 3 cm.
+
+FAL ROUND: construction-worker IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-construction-worker-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-construction-worker-anim.jpg). The fitted hard hat and vest now use the firefighter rig without losing the mesh identity in Scene Lab. The validator checks the mesh and donor. All 11 QA driver tests passed. Validated 5430 / 486 / 238 against 5438 / 494 / 238. Maximum recorded slide 0.3 cm.
+
+[Entrance review](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/entrances.jpg). Scene Lab WebGPU HIGH on the top row, LOW below. Open garage, zoo gate looking straight down the walkable passage, three steps to the grocer. The first LOW capture exposed a stale static bake that still had the old bars. Rebuilt the gate cache, removed the two stale files and fixed the registry bootstrap for the static bake command. LOD1 uses the packed GLB because the bake exceeds the transfer threshold. No collision or layout edits.
+
+FAL ROUND: cashier IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-cashier-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-cashier-anim.jpg). Red apron and hair silhouette hold across tiers. Shortening stance regressed worker contacts, so the shared gait stays unchanged. The lunge still slips briefly. Validated 5358 / 431 / 231 against 5372 / 486 / 236. Maximum recorded slide 6.1 cm.
+
+FAL ROUND: suburban-mom IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-suburban-mom-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-suburban-mom-anim.jpg). Pink shirt, torn jeans and handbag read through the forward lean. The arm obscures part of the mouth at peak windup. Validated 5686 / 512 / 244 against 5696 / 528 / 250. Maximum recorded slide 0.5 cm.
+
+FAL ROUND: delivery-driver IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-delivery-driver-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-delivery-driver-anim.jpg). Blue cap and pack stay distinct in motion. The brim shades the face, and the back logo is softer than the draft. Restored depth on LOD2 to prevent mesh fallback. Validated 5492 / 498 / 240 against 5492 / 498 / 240. Maximum recorded slide 0.4 cm.
+
+FAL ROUND: nurse IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-nurse-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-nurse-anim.jpg). Re-centred the eyes on the offset head and pulled in the sleeve weights after the first capture. The cap cross is clear. The tilted idle still partly hides the far eye. Validated 6012 / 696 / 260 against 6012 / 696 / 264. Maximum recorded slide 2.6 cm.
+
+FAL ROUND: firefighter IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-anim.jpg). Checked helmet 23 in an enlarged HIGH capture. Warm turnout fabric and bright stripes remain visible in both tiers. The rear tank is darker than the reference. Validated 6088 / 754 / 286 against 6522 / 756 / 286. Maximum recorded slide 0.6 cm.
+
+FAL ROUND: hazmat IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hazmat-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hazmat-anim.jpg). Rotated the scan to face forward before binding. Both lenses stay lit through the strike and the hood stays yellow. The pack lacks the source label. Validated 6088 / 716 / 272 against 6218 / 720 / 272. Maximum recorded slide 0.7 cm.
+
+FAL ROUND: riot-cop IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-riot-cop-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-riot-cop-anim.jpg). Lifted navy and grey armour and moved the emission off the mouth onto the eyes. Verified in enlarged HIGH capture. This isolated body comparison lacks the draft shield. Validated 6090 / 796 / 302 against 6884 / 798 / 302. Maximum recorded slide 0.7 cm.
+
+FAL ROUND: butcher IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-butcher-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-butcher-anim.jpg). The first mask cut out lettering where the cap curves behind the spine plane. Adjusted its depth and confirmed MEAT on the red and white cap in the final game crop. Wide attack nearly fills the frame. Validated 6088 / 566 / 268 against 6134 / 568 / 268. Maximum recorded slide 0.3 cm.
+
+FAL ROUND: armored-football IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-armored-football-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-armored-football-anim.jpg). Repainted front and rear 86. Added a HIGH rear capture to the comparison. The darker cloth patch above the digits masks the old marking. In idle the helmet partly obscures the front number. Validated 6072 / 750 / 290 against 6630 / 768 / 290. Maximum recorded slide 0.1 cm.
+
+FAL ROUND: baseball-cap IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-baseball-cap-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-baseball-cap-anim.jpg). Corrected the initial glow on the visor and checked both eyes under the brim. The reconstructed uniform is lighter than the painted trousers. Validated 5158 / 456 / 226 against 5158 / 456 / 226. Maximum recorded slide 0.4 cm.
+
+FAL ROUND: bathrobe-neighbor IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bathrobe-neighbor-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bathrobe-neighbor-anim.jpg). Adjusted spine and elbow landmarks after pinching in the loose sleeves. The waist tie and slippers read in motion. The shoulder folds remain angular. Validated 5482 / 502 / 240 against 5484 / 504 / 240. Maximum recorded slide 1.1 cm.
+
+FAL ROUND: bbq-dad IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bbq-dad-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bbq-dad-anim.jpg). Painted GRILL across the apron and verified the text on HIGH. The apron obscures the top of the shorts. Feet stay spread in the attack. Validated 5478 / 502 / 240 against 5484 / 508 / 240. Maximum recorded slide 0.5 cm.
+
+FAL ROUND: bloated IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bloated-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bloated-anim.jpg). Both eyes and the abdominal wound read through the windup. The raised shoulder and close arm partly hide the wound during the approach. The orange area is the game telegraph. Validated 5978 / 545 / 280 against 6412 / 742 / 282. Maximum recorded slide 2.5 cm.
+
+FAL ROUND: brute IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-brute-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-brute-anim.jpg). Checked the eyes in close crop after the vest attracted the first fit. Captured the native early windup and charge separately. The head sits lower between the shoulders than in the draft. Validated 6068 / 692 / 266 against 6196 / 718 / 272. Maximum recorded slide 0.3 cm.
+
+FAL ROUND: college-student IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-college-student-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-college-student-anim.jpg). Repositioned glow from the red ribbons to the eyes under the fringe. Pigtails and plaid read on both tiers. A brief sprint contact still slips. Validated 5952 / 506 / 256 against 5954 / 552 / 260. Maximum recorded slide 3.4 cm.
+
+FAL ROUND: crawler IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-crawler-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-crawler-anim.jpg). Compared side-on with the draft using a lateral approach. Arms reach alternately, with some compression at the rear under the existing short rig. The attack uses the crawl clip with the game attack overlay. The low pose spans the sheet horizontally. Validated 4312 / 202 / 186 against 4336 / 228 / 190. Maximum recorded slide 0.7 cm.
+
+FAL ROUND: screamer IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-screamer-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-screamer-anim.jpg). Moved the lights off the red collar. The scream precedes the approach in the fixture. The purple waves cross the face for part of the scream. The hoodie is closer to coral than pink in this light. Validated 6002 / 554 / 260 against 6004 / 556 / 264. Maximum recorded slide 2.8 cm.
+
+FAL ROUND: skater IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-skater-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-skater-anim.jpg). The cap faces forward on the supplied turnarounds and the scan, unlike the backward cap in the draft. Checked the sleeve and glove silhouette in the sprint. Brief sliding at top speed. Validated 5248 / 470 / 230 against 5248 / 470 / 230. Maximum recorded slide 3 cm.
+
+FAL ROUND: sprinter IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-sprinter-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-sprinter-anim.jpg). Corrected the raw quarter turn. Eyes sit under the brim, and the red shoes are visible in the sprint. The shorts bunch higher under the existing hip pose than in the source. Validated 5123 / 329 / 222 against 5126 / 454 / 224. Maximum recorded slide 3 cm.
+
+FAL ROUND: teen-skater IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-teen-skater-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-teen-skater-anim.jpg). Backward cap, open mouth and contrast hood stay distinct. The coat shoulders end in a sharper point than the reference and the sprint has a brief slide. Validated 5750 / 526 / 248 against 5752 / 530 / 252. Maximum recorded slide 3 cm.
+
+FAL ROUND: alpha IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-anim.jpg). Local Mega Alpha texture variant at zero fal cost. Brightened the vest and corrected the sleeve boundary below the fist so the hand no longer pulls the knee. Recorded shamble, roar, stagger and fall. Validated 6078 / 670 / 269 against 7492 / 868 / 328. Maximum recorded slide 0.5 cm.
+
+FAL ROUND: mega-alpha-ashen IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-ashen-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-ashen-anim.jpg). Local Mega Alpha variant with ash-coloured hair, trousers and boots. Limited the fabric mask after the first capture picked up the fists. Both tiers use the same corrected knee weights. Boot edges retain some red. Validated 6078 / 670 / 269 against 7246 / 840 / 318. Maximum recorded slide 0.5 cm.
+
+FAL ROUND: mega-alpha-ember IN GAME
+
+[Comparison](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-ember-v2.jpg) · [Motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-ember-anim.jpg). Local red vest and boot dye on the same scan. Both HIGH traces show the approach, windup and fall. The shoulder briefly blocks the face during the turn. Validated 6078 / 670 / 269 against 7246 / 840 / 318. Maximum recorded slide 0.5 cm.
+
+Rechecked [Mega Alpha](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-v2.jpg) and [motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-anim.jpg) after the variant review. Extended the sleeve boundary below the hands on the base as well. The knee no longer follows the fist. Both eyes are visible. All three LODs pass and both HIGH traces retain 0.5 cm maximum slip.
+
+Moved both lights up to the centres of the [mask lenses](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hazmat-v2.jpg) and captured the [approach and windup](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hazmat-anim.jpg) again. The earlier capture had a second pair of red marks below the lenses.
+
+Adjusted the [delivery driver](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-delivery-driver-v2.jpg) eyes for the offset head bind, then repeated the [movement capture](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-delivery-driver-anim.jpg). Both are visible in HIGH under the cap, though the brim shadows the far eye.
+
+[Separate dog.black motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog.black-anim.jpg). Captured and inspected the actual coat in the native dog gallop and bite on HIGH at both zooms. The trace reports 2.1 cm maximum slip. The two coat colours are visually distinct despite the alias lacking an appearance field in the trace.
+
+[Separate dog.cream motion](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog.cream-anim.jpg). Captured and inspected the actual coat in the native dog gallop and bite on HIGH at both zooms. The trace reports 2.1 cm maximum slip. The two coat colours are visually distinct despite the alias lacking an appearance field in the trace.
+
+Corrected the [worker](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-common-worker-v2.jpg) profile depth by 10% and checked the [new strip](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-common-worker-anim.jpg). The three repaired death poses now settle at 0.662, 0.661 and 0.652 m. Largest final edge stretch is 1.36 times bind length. No tolerance changes.
+
+### Reduced street outfit regression
+
+The six alternate meshes now tag the front jaw triangle at each authored mouth height on the continuous scan. Rebuilt and validated construction-worker, baseball-cap, college-student, skater, sprinter and teen-skater. Their texture maps and triangle counts are unchanged. Both original assertions for jaw and eye roles pass on LOD1 and LOD2. All 71 targeted tests and three architecture checks passed.
+
+## FAL review index
+
+The first three figures are opt-in previews only. The live couriers, their field outfits and the corgi still use the original assets. [Gear tiers](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/candidate-gear.jpg) show the two candidates in HIGH and LOW. [Entrance review](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/entrances.jpg) covers the raised garage door, aligned zoo passage and greengrocer steps.
+
+### Scene Lab previews only
+
+| Figure | Comparison | Motion |
+| --- | --- | --- |
+| courier | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-courier-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-courier-anim.jpg) |
+| courier-male | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-courier-male-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-courier-male-anim.jpg) |
+| corgi | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-corgi-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-corgi-anim.jpg) |
+
+### Responders and story cast
+
+| Figure | Comparison | Motion |
+| --- | --- | --- |
+| firefighter-alive | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-alive-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-alive-anim.jpg) |
+| police-officer | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-police-officer-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-police-officer-anim.jpg) |
+| national-guard | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-national-guard-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-national-guard-anim.jpg) |
+| paramedic | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-paramedic-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-paramedic-anim.jpg) |
+| dale.aftermath | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dale.aftermath-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dale.aftermath-anim.jpg) |
+| sam.aftermath | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-sam.aftermath-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-sam.aftermath-anim.jpg) |
+| brother | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-brother-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-brother-anim.jpg) |
+| lab-tech-a | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-tech-a-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-tech-a-anim.jpg) |
+| lab-tech-b | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-tech-b-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-tech-b-anim.jpg) |
+| lab-guard | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-guard-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lab-guard-anim.jpg) |
+| depot-clerk | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-depot-clerk-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-depot-clerk-anim.jpg) |
+| mrs-alvarez | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mrs-alvarez-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mrs-alvarez-anim.jpg) |
+| helicopter-pilot | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-helicopter-pilot-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-helicopter-pilot-anim.jpg) |
+| marcus.aftermath | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-marcus.aftermath-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-marcus.aftermath-anim.jpg) |
+| mia.aftermath | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mia.aftermath-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mia.aftermath-anim.jpg) |
+| mr-okafor.aftermath | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mr-okafor.aftermath-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mr-okafor.aftermath-anim.jpg) |
+| rosa.aftermath | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-rosa.aftermath-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-rosa.aftermath-anim.jpg) |
+
+### Pedestrians and shelter
+
+| Figure | Comparison | Motion |
+| --- | --- | --- |
+| civilian-man-a | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a-anim.jpg) |
+| civilian-man-b | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b-anim.jpg) |
+| civilian-woman-a | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-a-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-a-anim.jpg) |
+| civilian-woman-b | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b-anim.jpg) |
+| civilian-elderly | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-elderly-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-elderly-anim.jpg) |
+| civilian-kid | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-kid-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-kid-anim.jpg) |
+| civilian-adult-f | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-adult-f-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-adult-f-anim.jpg) |
+| civilian-adult-m | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-adult-m-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-adult-m-anim.jpg) |
+| civilian-man-a.aftermath | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a.aftermath-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-a.aftermath-anim.jpg) |
+| civilian-man-b.aftermath | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b.aftermath-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-man-b.aftermath-anim.jpg) |
+| civilian-woman-b.aftermath | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b.aftermath-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-civilian-woman-b.aftermath-anim.jpg) |
+| shelter-survivor.sitting | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.sitting-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.sitting-anim.jpg) |
+| shelter-survivor.lying | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.lying-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.lying-anim.jpg) |
+| shelter-survivor.bandaged | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.bandaged-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-shelter-survivor.bandaged-anim.jpg) |
+
+### Healthy animals
+
+| Figure | Comparison | Motion |
+| --- | --- | --- |
+| amb.lion | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.lion-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.lion-anim.jpg) |
+| amb.lioness | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.lioness-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.lioness-anim.jpg) |
+| amb.zebra | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.zebra-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.zebra-anim.jpg) |
+| amb.elephant | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.elephant-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.elephant-anim.jpg) |
+| amb.gorilla | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.gorilla-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.gorilla-anim.jpg) |
+| amb.monkey | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.monkey-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.monkey-anim.jpg) |
+| amb.flamingo | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.flamingo-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-amb.flamingo-anim.jpg) |
+| hound-brown | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-brown-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-brown-anim.jpg) |
+| hound-cream | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-cream-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-cream-anim.jpg) |
+| hound-black | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-black-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hound-black-anim.jpg) |
+
+### Alphas
+
+| Figure | Comparison | Motion |
+| --- | --- | --- |
+| alpha-hoodie | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-hoodie-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-hoodie-anim.jpg) |
+| alpha-worker | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-worker-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-worker-anim.jpg) |
+| alpha-fire | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-fire-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-fire-anim.jpg) |
+| alpha-suit | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-suit-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-suit-anim.jpg) |
+| alpha | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-alpha-anim.jpg) |
+| mega-alpha | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-anim.jpg) |
+| mega-alpha-ashen | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-ashen-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-ashen-anim.jpg) |
+| mega-alpha-ember | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-ember-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-mega-alpha-ember-anim.jpg) |
+
+### Infected animals
+
+| Figure | Comparison | Motion |
+| --- | --- | --- |
+| lion | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lion-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lion-anim.jpg) |
+| lioness | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lioness-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-lioness-anim.jpg) |
+| zebra | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-zebra-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-zebra-anim.jpg) |
+| elephant | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-elephant-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-elephant-anim.jpg) |
+| gorilla | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-gorilla-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-gorilla-anim.jpg) |
+| monkey | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-monkey-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-monkey-anim.jpg) |
+| flamingo | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-flamingo-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-flamingo-anim.jpg) |
+| dog | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog-anim.jpg) |
+| dog.black | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog.black-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog.black-anim.jpg) |
+| dog.cream | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog.cream-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-dog.cream-anim.jpg) |
+
+### Street infected
+
+| Figure | Comparison | Motion |
+| --- | --- | --- |
+| common-worker | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-common-worker-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-common-worker-anim.jpg) |
+| jogger | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-jogger-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-jogger-anim.jpg) |
+| construction-worker | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-construction-worker-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-construction-worker-anim.jpg) |
+| cashier | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-cashier-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-cashier-anim.jpg) |
+| delivery-driver | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-delivery-driver-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-delivery-driver-anim.jpg) |
+| suburban-mom | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-suburban-mom-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-suburban-mom-anim.jpg) |
+| bbq-dad | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bbq-dad-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bbq-dad-anim.jpg) |
+| baseball-cap | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-baseball-cap-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-baseball-cap-anim.jpg) |
+| bathrobe-neighbor | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bathrobe-neighbor-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bathrobe-neighbor-anim.jpg) |
+| teen-skater | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-teen-skater-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-teen-skater-anim.jpg) |
+| skater | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-skater-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-skater-anim.jpg) |
+| college-student | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-college-student-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-college-student-anim.jpg) |
+| crawler | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-crawler-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-crawler-anim.jpg) |
+
+### Other infected
+
+| Figure | Comparison | Motion |
+| --- | --- | --- |
+| firefighter | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-firefighter-anim.jpg) |
+| nurse | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-nurse-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-nurse-anim.jpg) |
+| riot-cop | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-riot-cop-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-riot-cop-anim.jpg) |
+| hazmat | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hazmat-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-hazmat-anim.jpg) |
+| butcher | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-butcher-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-butcher-anim.jpg) |
+| armored-football | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-armored-football-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-armored-football-anim.jpg) |
+| brute | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-brute-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-brute-anim.jpg) |
+| bloated | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bloated-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-bloated-anim.jpg) |
+| screamer | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-screamer-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-screamer-anim.jpg) |
+| sprinter | [Draft and game](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-sprinter-v2.jpg) | [Frames](../../../../minorincident-evidence/astra-l1c/62022ffb/docs/reports/astra-l1c/fal-sprinter-anim.jpg) |
+
+### Scope and checks
+
+All 82 in-game figures and three Scene Lab candidates have matching comparison and motion sheets. All 170 JPEGs are tracked, at least 1,600 pixels wide and under 300 KB each. The low crawler is framed horizontally. The infected animal draft has no monkey, so the monkey comparison shows the rejected long-tail scan beside the replacement. The older shared bite links are superseded by the separate dog strips above.
+
+The 85 albedo entries all resolve on disk. The only other skinned entries are the six existing player and corgi skins, including the field outfits. The provisional hunter, mechanic and teen ally names did not resolve to separate skins in the current catalogue.
+
+Checked 75 completed fal requests, $22.22 total against the $30 cumulative cap. This includes earlier raw generations for the base Alpha, both Mega variants and both dog colours. The final variants use the shared base models and local colour edits. No further paid retries were necessary.
+
+Typecheck passed. ESLint on all changed TypeScript and MJS files reported six function-length warnings in tests, zero errors. All 71 targeted tests and all three architecture checks passed on one worker. The QA build passed with a chunk-size warning. WebGL2 and WebGPU crowd checks passed, with 12 attributes and 10 varyings at most and five WebGPU crowd buffers. The vehicle-entry shader warm-up smoke test passed. That fixture does not exercise every character transition.
+
+Remaining visual limits include a 6.1 cm peak slide on the cashier's lunge approach, smaller sprint slips and the compressed rear of the crawler. Shortening shared stance regressed worker contacts and was reverted. Hounds use a closer LOD in each tier, adding up to 3,498 triangles per HIGH hound and 191 per LOW hound compared with the first scan preview. No full performance sweep was run for this round. See the candidate notes above for the checked actions and gear.
+
+Strict full fingerprint comparison matched the committed branch baseline in all 60 cases. No baseline edits.
+
+### GAMEPLAY FOR ORCHESTRATOR
+
+Both tiers reached tick 14,400 in L4, L8 and L10 on the complete and retry fixtures, plus L5 and L9 on retry. Those traces match the baseline exactly. The fingerprint summary does not report end positions. No gameplay changes were made.
+
+FAL ROUND DONE

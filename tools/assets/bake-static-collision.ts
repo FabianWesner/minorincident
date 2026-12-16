@@ -6,7 +6,7 @@ import sources from '../../assets/collision/catalogue.json' with { type: 'json' 
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import { assetIO } from './io';
-import { collisionAssets, collisionOpenings, hollowInteriors, shellBakes } from './building-collision';
+import { collisionAssets, collisionOpenings, collisionRenderGlb, hollowInteriors, shellBakes } from './building-collision';
 import { gridBoxes, rasterizePolygon, slabGrid } from './collision-raster';
 import type { Aabb } from '../../src/content/districts/types';
 
@@ -231,7 +231,8 @@ export async function writeStaticCollision(ids: readonly string[] = [], check = 
     let supports: Aabb[] = [];
     let boxes: Aabb[];
     if (shellBakes.has(id)) {
-      if (source !== def.glb) throw new Error(`${id}: shell bakes read the render model ${def.glb}, catalogue has ${source}`);
+      if (source !== collisionRenderGlb(id, def.glb!))
+        throw new Error(`${id}: shell bakes read the render model ${collisionRenderGlb(id, def.glb!)}, catalogue has ${source}`);
       // Every drawn face counts, animated doors included (solid where drawn closed): doorways gameplay needs are authored
       // openings.
       ({ boxes, supports } = await bakeShellCollision(

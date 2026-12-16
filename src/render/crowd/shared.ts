@@ -131,6 +131,7 @@ export interface BatchLook {
   readonly capacity: number;
   readonly enclosureBoss: boolean;
   readonly textured: boolean;
+  readonly skinAlbedo: boolean;
   readonly infectedAtlas: boolean;
   readonly corpseLod: CrowdLod;
   readonly model: Group;

@@ -1,13 +1,9 @@
-"""Canopy and pond · amb.monkey."""
+"""Healthy canopy monkey with a short, continuously swept tail."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from atelier import export
-from primates import primate
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
+from canopy import canopy
 
-def design(f):
-    primate(f, small=True, sick=False)
-
-
-export(__file__,design)
+canopy(__file__, infected=False)

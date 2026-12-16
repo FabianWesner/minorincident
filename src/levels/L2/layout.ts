@@ -253,6 +253,8 @@ const MARKET: Placement = {
   assetId: 'bld.supermarket',
   // Trapped shoppers stand on the shop floor behind the glass: the greengrocer bake with its room left open inside.
   collisionId: 'bld.supermarket.hollow',
+  // The glazed door kit (MARKET_DOORS) stands on the threshold: draw the greengrocer without its entrance treads.
+  decay: 'flat',
   position: [-55.6 + l2.marketShiftX, 0, -42.2],
   yaw: 0,
   scale: [1, 1, 1],

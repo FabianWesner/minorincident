@@ -1,24 +1,23 @@
-"""bloated · campaign outbreak."""
+"""Fitted landmarks for bloated."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from mathutils import Vector
-from outbreak import export, body
-from responders import finish, growth
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    q=1.054
-    at,coat=body(f,q,.32,'f9e3da','574243','864733','9b562e','waves',bulk=1.23,hem_tint='c9b591')
-    coat('df8b7c',[(-.417,.767,.167),(-.303,1.072,.174),(.052,1.215,.159),(.418,1.122,.094),(.611,1.012,.045)])
-    coat('503037',[(-.402,.886,.166),(-.335,1.069,.177)])
-    coat('ffdfcc',[(.386,1.165,.094),(.671,1.089,.046),(.971,.933,.008)])
-    for k in [-1,1]:
-        f.oval('torso','37364a',at(.765,.226,k*.144),(.045,.206,.051),rotation=(k*.535,-k*.439,.422))
-    growth(f,'torso',at(.327,.322,.194),.103,'e8a43f','fbdc59')
-    growth(f,'torso',at(.474,.307,-.118),.071,'a9b654','e3da6b')
-    growth(f,'armL',f.p['armL']+Vector((.064,.043,-.063)),.085,'c09d43','e3da6b')
-    finish(f,skin='f0a797')
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.568,
+    triangles=6000,
+    spine=-0.001,
+    neck=0.697,
+    arm=[[0.65, 0.104], [0.47, 0.386], [0.41, 0.429]],
+    leg=[[0.4, 0.152], [0.23, 0.197], [0.076, 0.209]],
+    tilt=0.39,
+    eyes=[[0.149, 1.44, 0.074, 0.026]],
+    sleeve=[[0.41, 0.328], [0.47, 0.297], [0.54, 0.094], [0.697, 0.18]],
+    eye_center=0.0204,
+)

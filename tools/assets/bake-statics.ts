@@ -1,3 +1,4 @@
+import '../../src/levels/install';
 import { levelPackages } from '../../src/sim/level/levelRegistry';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';

@@ -320,9 +320,10 @@ def carriage(s):
     for i in range(-2,3):
         s.box('mullion',(1.609,y+i*.596,2.54),(.113,.084,.368),WHITE)
     for i in range(4):
-        h=.557+.49*i
-        s.box('fold',(1.477,y,h),(.126,3.521,.482),trim)
-        s.box('slat',(1.547,y,h-.133),(.051,3.434,.057),paint)
+        # The sectional door parks overhead, clear of the pickup route.
+        x=1.18-.49*i
+        s.box('fold',(x,y,2.735),(.482,3.521,.126),trim)
+        s.box('slat',(x-.133,y,2.65),(.057,3.434,.051),paint)
     top=s.joint('door_main',(1.46,y,3.02))
     s.box('upperPanel',(.03,0,-.158),(.154,3.549,.282),trim,top)
     s.box('handle',(.178,0,-.309),(.092,.436,.059),trim,top)

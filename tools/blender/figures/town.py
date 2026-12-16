@@ -1,16 +1,112 @@
 """Tailoring for residents outside Sunset Grove, in game metres."""
-from pathlib import Path
-import runpy
 from atelier import linear, neighbor, bun, tote
 
 sides = [('L', -1), ('R', 1)]
 
 
-def pattern(f, original, **options):
-    # Re-cut the same outfit at the new character's measurements. In particular
-    # a returning resident can have a different height after the evacuation.
-    script = Path(__file__).parents[3] / 'assets' / ('skin.' + original) / 'build.py'
-    runpy.run_path(str(script), run_name='pattern')['design'](f, **options)
+def _man_a(f):
+    neighbor(f,'153f60','ffc457')
+    h,y=f.p['armR'].y,f.p['head'].y+.135
+    for i in range(2):
+        f.bead('torso','f4dbb0',(-.123,h-.112-i*.042,-.067),(-.123,h-.112-i*.042,.067),.011)
+    f.oval('torso','ef8234',(.116,h-.104,-.098),(.013,.032,.031),sides=8)
+    for i in range(3):
+        f.oval('head','653727',(.107-.057*i,y+.177,.012),(.087,.087,.201-i*.014),-2,12,(-.257,.318,.041))
+    for name,k in [('L',-1),('R',1)]:
+        a,b=f.p['leg'+name],f.p['shin'+name]
+        p=a.lerp(b,.482)
+        f.oval('leg'+name,'bd9662',(p.x,p.y,p.z+.078*k),(.071,.077,.027),-3,8)
+        f.bead('leg'+name,'69432c',(p.x-.056,p.y+.043,p.z+.103*k),(p.x+.056,p.y+.043,p.z+.103*k),.011,role=-3)
+    p=f.p['foreArmL'].lerp(f.p['handL'],.838)
+    f.oval('foreArmL','ffd474',(p.x,p.y,p.z-.055),(.036,.036,.012),sides=8)
+    f.oval('foreArmL','203d50',(p.x,p.y,p.z-.063),(.028,.028,.011),sides=8)
+
+
+def _man_b(f):
+    neighbor(f,'a04429','ffdda1',True)
+    h=f.p['armR'].y
+    y=f.p['head'].y+.135
+    f.cord('torso','f9c767',[(-.166,h+.063,-.107),(-.214,h+.02,0),(-.166,h+.063,.107)],.016)
+    f.loft('head','396084',(-.015,y,0),[(.076,.229,.215),(.142,.217,.207),(.206,.177,.169),
+                                               (.252,.115,.111),(.269,.046,.048)],-21,16)
+    f.oval('head','203552',(.176,y+.079,0),(.169,.023,.186),-21,14,(0,0,-.077))
+    f.oval('head','fdf0cf',(.169,y+.155,0),(.043,.089,.147),-21,14,(0,0,.257))
+    f.oval('head','e5582b',(.21,y+.163,0),(.014,.059,.069),-21,12,(0,0,.21))
+    f.bead('head','fcb83a',(.221,y+.156,-.067),(.221,y+.156,.067),.012,role=-21)
+    f.bead('head','293956',(.224,y+.138,-.06),(.224,y+.138,.06),.011,role=-21)
+    f.oval('head','e59e44',(-.015,y+.267,0),(.034,.024,.036),-21,8)
+    # Round the jaw but leave a clear window for the changing mouth.
+    f.oval('head','5e3020',(.099,y-.155,0),(.089,.053,.133),-5,10)
+    for k in (-1,1):
+        f.oval('head','67372c',(.107,y-.106,k*.119),(.062,.075,.061),-5,10,(k*.46,.354*k,-.255))
+        f.oval('head','5d352b',(.088,y-.044,k*.161),(.046,.089,.033),-5,8)
+        f.oval('head','693120',(.196,y-.069,k*.044),(.014,.016,.047),-5,8,(.038*k,.373*k,0))
+        if f.lod < 2:
+            f.cord('head','90b7c5',[(-.206,y+.109,k*.109),(-.143,y+.207,k*.115),(-.032,y+.27,0)],.006,-21)
+
+
+def _woman_a(f):
+    neighbor(f,'fff5ca','df6f58')
+    bun(f,.191,.161,.1,'ffc463')
+    h,w=f.p['armR'].y,f.p['hip'].y
+    y=f.p['head'].y+.135
+    for k in (-1,1):
+        f.bead('torso','ffcd64',(-.03,w+.055,-.166),(-.03+k*.067,w+.066,-.196),.017,.041)
+        f.oval('torso','fff6e3',(.068,h-.074,k*.121),(.059,.161,.066),sides=10,rotation=(-.27*k,.29*k,0))
+        f.cord('torso','eeb276',[(.052,h+.053,k*.094),(.128,h-.066,k*.066),(.122,w+.034,k*.095)],.012)
+        for i in range(3 if f.lod < 2 else 1):
+            f.oval('head','723e30',(-.074+ i*.056,y-.09+i*.013,.195*k),
+                    (.057,.091,.044),-2,8,(-.137*k,.34*k,.565))
+    tote(f,'f4c783','ce7538')
+    f.cord('torso','27554a',[(-.057,w-.101,-.275),(0,w-.048,-.29),(.03,w+.004,-.276)],.006)
+    for k in (-1,1):
+        f.oval('torso','2b8871',(.029*k,w-.042+k*.025,-.281),(.029,.013,.008),sides=6,rotation=(0,0,-.719*k))
+
+
+def _woman_b(f):
+    neighbor(f,'795089','ebccff')
+    bun(f,.089,.222,.123,'ffc36d')
+    h=f.p['armR'].y
+    for k in (-1,1):
+        f.cord('torso','ba3444',[(.046,h+.043,k*.108),(.132,h-.071,k*.061),(.135,h-.176,k*.013)],.011)
+        f.oval('torso','dcccf4',(.109,h-.02,k*.074),(.017,.068,.035),sides=8,rotation=(k*.466,-.235*k,.238))
+    f.loft('torso','af4c51',(.133,h-.216,0),[(-.057,.011,.056),(.059,.011,.056)],sides=8)
+    f.loft('torso','fff3cd',(.137,h-.222,0),[(-.046,.012,.049),(.048,.011,.049)],sides=8)
+    f.bead('torso','4e96a7',(.149,h-.242,-.03),(.149,h-.242,.03),.008)
+    tote(f,'6f3a30','3a2a29')
+
+
+def _elderly(f):
+    neighbor(f,'854133','edc894')
+    h,y=f.p['armR'].y,f.p['head'].y+.135
+    f.loft('head','5d3c37',(0,y,0),[(.066,.232,.23),(.122,.239,.237)],-21,16)
+    f.oval('head','5e382d',(.19,y+.105,0),(.119,.021,.201),-21,12,(0,0,-.122))
+    f.loft('head','a26235',(0,y,0),[(.093,.204,.221),(.135,.273,.266,.017),(.204,.221,.236,-.038),
+             (.237,.148,.176,-.068),(.264,.032,.052,-.079)],-21,16,(0,0,-.1))
+    f.oval('head','54332c',(-.079,y+.274,0),(.029,.016,.03),-21,6)
+    for k in (-1,1):
+        f.bead('torso','a4683e',(.067,h+.038,k*.086),(.139,h-.104,0),.028,.013)
+        f.oval('head','dad1b6',(.169,y+.051,k*.091),(.021,.017,.062),0,8,(.16*k,.485*k,0))
+        if f.lod<2:
+            f.cord('head','c88a52',[(.239,y+.109,k*.151),(.133,y+.166,k*.16),(-.079,y+.274,0)],.005,-21)
+    for j in range(-1,2):
+        x,z=.13-.023*j*j,.084*j
+        f.loft('torso','fcb25e' if j==0 else 'df7050',(x,h-.207,z),
+               [(-.073,0,0),(.0,.012,.046),(.073,0,0)],sides=4,rotation=(0,-.42*j,0))
+
+
+_patterns = {
+    'civilian-man-a': _man_a,
+    'civilian-man-b': _man_b,
+    'civilian-woman-a': _woman_a,
+    'civilian-woman-b': _woman_b,
+    'civilian-elderly': _elderly,
+}
+
+
+def pattern(f, original):
+    """Cut the authored outfit on the resident’s own rig."""
+    _patterns[original](f)
 
 
 def dye(f, top, pants, hair=None, gloves=None, complexion=None):

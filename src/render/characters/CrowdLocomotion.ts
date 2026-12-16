@@ -74,6 +74,7 @@ const standingClips = new Set([
   'stagger-left',
   'stagger-right',
   'alpha-strike',
+  'alpha-bash',
   'alpha-roar',
   'alpha-slam',
   'alpha-heave',

@@ -1,0 +1,71 @@
+"""LOW-tier figure albedos: every manifest `skinAlbedo` map gets a sibling `<name>.low.webp` at a quarter of its width
+and height (1/16 of the texels): the LOW crowd budget of main's 512 px atlases (fal-integration 12-16 measured half size at
+2.9x main's LOW figure-texture memory on L4).
+
+LOW never downloads or uploads the full maps (src/render/assets/figureAlbedo.ts picks the `.low.webp` path). The
+downscale averages in linear light so dark/bright detail (eyes, stripes) keeps its brightness; UVs are relative, so the
+same mesh samples the small map unchanged.
+
+  python3 tools/assets/albedo-low.py            # write missing siblings
+  python3 tools/assets/albedo-low.py --check    # exit 1 when a sibling is missing or not LOW size
+"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+# Tier suffix -> divisor of width and height. HIGH draws `.mid` (half): the 2048 px LOD0 maps cost 11 MB each with
+# mips and the game camera never shows a figure larger than ~200 px (fal-integration 12-16, PROD texture budget).
+TIERS = {'mid': 2, 'low': 4}
+
+
+def low_size(w: int, h: int, factor: int = 4) -> tuple:
+    return (max(1, w // factor), max(1, h // factor))
+
+
+def low_path(path: str, suffix: str = 'low') -> str:
+    return path[: -len('.webp')] + f'.{suffix}.webp'
+
+
+def downscale(src: str, dst: str, factor: int) -> None:
+    im = Image.open(src)
+    mode = im.mode
+    im = im.convert('RGBA' if 'A' in mode else 'RGB')
+    w, h = im.size
+    a = np.asarray(im).astype(np.float32) / 255.0
+    channels = [a[..., c] ** 2.2 if c < 3 else a[..., c] for c in range(a.shape[2])]
+    size = low_size(w, h, factor)
+    small = [np.asarray(Image.fromarray(ch).resize(size, Image.Resampling.BOX)) for ch in channels]
+    out = np.stack([ch ** (1 / 2.2) if c < 3 else ch for c, ch in enumerate(small)], axis=2)
+    Image.fromarray(np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8)).save(dst, 'WEBP', quality=90, method=6)
+
+
+def main() -> int:
+    check = '--check' in sys.argv
+    manifest = json.load(open(os.path.join(ROOT, 'src/assets/manifest.json')))
+    paths = sorted({p for d in manifest for p in (d.get('skinAlbedo') or {}).values()})
+    bad = 0
+    for rel in paths:
+        src = os.path.join(ROOT, rel)
+        w, h = Image.open(src).size
+        for suffix, factor in TIERS.items():
+            dst = os.path.join(ROOT, low_path(rel, suffix))
+            if os.path.exists(dst) and Image.open(dst).size == low_size(w, h, factor):
+                continue
+            if check:
+                print('missing tier albedo:', low_path(rel, suffix))
+                bad += 1
+                continue
+            downscale(src, dst, factor)
+            print('wrote', low_path(rel, suffix))
+    print(f'{len(paths)} albedo maps, {bad} problems' if check else f'{len(paths)} albedo maps')
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

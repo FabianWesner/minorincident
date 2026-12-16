@@ -5,10 +5,12 @@ import type { PreparedCivilian } from './prepareCivilianGeometry';
 export function crowdGeometry(baked: PreparedCivilian, g: BufferGeometry, joint: (i: number) => string, roleOf: (i: number) => number) {
   const { parts, binds } = baked.clip;
   const count = g.getAttribute('position').count;
+  const sourceUV = g.getAttribute('uv');
+  const uv = new Float32BufferAttribute(new Float32Array(count * 2), 2);
   const flags = new Float32Array(count * 4);
-  const uv = new Float32Array(count * 2);
   const joints = new Map(parts.map((part, i) => [part, i]));
   for (let i = 0; i < count; i++) {
+    uv.setXY(i, sourceUV?.getX(i) ?? 0.5, sourceUV?.getY(i) ?? 0.5);
     const name = joint(i);
     // Facial weights join the private animation palette in civilianPoseAtlas.
     flags[i * 4] = joints.get(name) ?? joints.get('head')!;
@@ -16,7 +18,6 @@ export function crowdGeometry(baked: PreparedCivilian, g: BufferGeometry, joint:
     flags[i * 4 + 1] = role === 2 || role === -21 ? 0 : role;
     flags[i * 4 + 3] = role === -21 ? 4 : 0; // hair accessories disappear under headwear
     flags[i * 4 + 2] = role === 2 ? 1 : 0;
-    uv[i * 2] = uv[i * 2 + 1] = 0.5;
   }
   g.setAttribute('_parts', new Float32BufferAttribute(flags, 4));
   g.setAttribute('_skin', new Float32BufferAttribute(new Float32Array(flags.length), 4));
@@ -30,7 +31,7 @@ export function crowdGeometry(baked: PreparedCivilian, g: BufferGeometry, joint:
     if (rise > 0) covered.setY(i, brow + rise * 0.46);
   }
   g.setAttribute('_gripPosition', covered);
-  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  g.setAttribute('uv', uv);
   g.userData.crowdBinds = Array.from(binds!);
   baked.geometry.dispose();
   baked.geometry = g;

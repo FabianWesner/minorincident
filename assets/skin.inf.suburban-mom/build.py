@@ -1,19 +1,22 @@
-"""suburban mom · campaign outbreak."""
+"""Fitted landmarks for suburban-mom."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from atelier import tote
-from outbreak import export, body
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    at, coat = body(f, 1.09, .234, 'f67898', 'ae927c', 'd66457', 'ab5430', 'waves')
-    coat('ee7297', [(-.37, 1.48, .029), (-.26, 1.38, .025), (.146, .984, .017)])
-    coat('702e4a', [(.092, 1.033, .018), (.206, .996, .016)])
-    for k in (-1,1):
-        f.oval('torso', 'ffdf8a', at(.11,.192,.041*k), (.029,.035,.059), rotation=(k*.44,0,0))
-
-
-    tote(f,'99562a','5d3229')
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.679,
+    triangles=5606,
+    spine=0.044,
+    neck=0.677,
+    arm=[[0.63, 0.202], [0.31, 0.32], [0.29, 0.325]],
+    leg=[[0.389, 0.082], [0.23, 0.106], [0.076, 0.153]],
+    tilt=0.39,
+    eyes=[[0.284, 1.421, 0.074, 0.028]],
+    sleeve=[[0.29, 0.23], [0.31, 0.249], [0.33, 0.245], [0.677, 0.278]],
+)

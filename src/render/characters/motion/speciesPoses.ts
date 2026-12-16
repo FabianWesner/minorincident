@@ -61,7 +61,7 @@ export function habitatMotion(model: string, sick: boolean, parts: string[], rot
       at(head),
       (sick ? -0.091 : 0) + cock * Math.sin(beat) + 0.208 * recoil,
       scan * (monkey ? 1.31 : 0.68),
-      bob + 0.174 * brace - 0.215 * release + 0.17 * recoil - (fast ? 0.11 : 0),
+      (sick && !monkey ? 0.33 : 0) + bob + 0.174 * brace - 0.215 * release + 0.17 * recoil - (fast ? 0.11 : 0),
     );
     // The monkey's tail grows out of the lower back and rides the spare
     // torso socket. Keep root motion small to preserve the fur overlap.

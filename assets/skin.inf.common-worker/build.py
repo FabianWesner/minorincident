@@ -1,21 +1,24 @@
-"""common worker · campaign outbreak."""
+"""Fitted landmarks for common-worker."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from outbreak import export, body
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    at, coat = body(f, 1.07, .242, '414664', '404058', '362d37', '42322b', 'worker')
-    # A skewed, torn necktie, with the collar visible from the back.
-    coat('ead6af', [(.961, .98, -.016), (1.055, .96, -.015), (1.144, .68, -.018)])
-    f.loft('torso', 'bf3639', at(.87, .175), [
-        (-.268, 0, 0, .068, -.082), (-.209, .022, .047, .052, -.072),
-        (-.051, .022, .026, .016), (0, .038, .046)])
-
-
-    f.loft('torso','fff1dd',at(.54,.18),[(-.21,.027,.072),(.045,.037,.103),(.19,.012,.099)])
-    for k in (-1,1):
-        f.bead('torso','ad182a',at(.78,.21,.067*k),at(.39,.202,.048*k),.023,.008)
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.786,
+    triangles=5120,
+    spine=0.06,
+    profile_scale=0.90,
+    eye_center=-0.02,
+    neck=0.677,
+    arm=[[0.63, 0.16], [0.42, 0.319], [0.33, 0.354]],
+    leg=[[0.389, 0.12], [0.23, 0.156], [0.076, 0.166]],
+    tilt=0.39,
+    eyes=[[-0.009, 1.457, 0.069, 0.029]],
+    sleeve=[[0.33, 0.217], [0.42, 0.222], [0.52, 0.15], [0.677, 0.236]],
+)

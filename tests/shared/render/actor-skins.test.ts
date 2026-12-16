@@ -112,11 +112,11 @@ test('accelerating never outruns the steady stride and a brief pause preserves t
   disposeCharacter(model);
 });
 
-test('Both campaign survivors bind gear to their own skin on every LOD', async () => {
-  for (const variant of ['female', 'male'] as const) {
+test('Campaign survivors and preview couriers bind gear to their own skin on every LOD', async () => {
+  for (const id of ['survivor-female', 'survivor-male', 'courier.trellis', 'courier-male.trellis']) {
     let previous = Infinity;
     for (let i = 0; i < 3; i++) {
-      const root = await registry.loadSkin('survivor-' + variant, (['lod0', 'lod1', 'lod2'] as const)[i]);
+      const root = await registry.loadSkin(id, (['lod0', 'lod1', 'lod2'] as const)[i]);
       const mesh = root.getObjectByName('skin_body') as SkinnedMesh;
       const rig = resolveRig(root, skinHeight);
       expect(rig.weaponSocketL.parent).toBe(rig.handL);

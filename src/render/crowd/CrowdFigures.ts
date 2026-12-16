@@ -1,4 +1,5 @@
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
+import { crowdBakeId } from '../crowdModels';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { presentationOf } from '../../presentation/levelPresentation';
 import { crowdLimbParts } from '../assets/crowdParts';
@@ -675,7 +676,7 @@ export class CrowdFigures {
     if (batch.probe.details && figure?.id === e.id && !batch.animal && !e.civilian?.enclosureAnimal)
       figure.appearance = renderedCrowdLook(
         lookOf(e),
-        state.definitions.get(key)!.asset,
+        crowdBakeId(state.definitions.get(key)!),
         batch.mesh.geometry,
         tint,
         state.accessories?.drawnSlot(e, batch.lod as 'lod0' | 'lod1' | 'lod2') ?? null,

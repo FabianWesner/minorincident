@@ -52,6 +52,7 @@ export interface StagedActorMotion {
 
 /** Mug body centre in the upright right-hand frame (+X forward, +Y up, +Z the figure's right): inboard of the hand. */
 export const cupSocket: [number, number, number] = [0.035, -0.095, -0.07];
+const caneHandle = new Vector3(0.035, -0.045, 0.025);
 /** Small shared rigid accessories follow the same baked hand matrix as the GPU civilian. */
 export class RoutineProps extends Group {
   benchTime = 0;
@@ -79,6 +80,7 @@ export class RoutineProps extends Group {
   /** One vertex-colour material for every prop and weapon. Per-draw placement attributes
    * (StaticInstanceAttributes) let all batches share one node build per pass instead of one per prop. */
   private readonly material: NodeMaterial;
+  private readonly caneGrips = new WeakMap<Float32Array, Vector3>();
   private readonly gripMatrix = new Matrix4();
   private readonly droppedMatrix = new Matrix4();
   private readonly droppedTilt = new Matrix4().makeRotationZ(-Math.PI / 2);
@@ -146,7 +148,7 @@ export class RoutineProps extends Group {
       ],
       cane: [
         part(new CylinderGeometry(0.018, 0.021, 0.73, 8), '#71513e', 0.035, -0.415, 0.105),
-        bar(0.16, 0.035, -0.045, 0.025, '#493d34'),
+        bar(0.16, caneHandle.x, caneHandle.y, caneHandle.z, '#493d34'),
         part(new CylinderGeometry(0.027, 0.027, 0.035, 8), '#292537', 0.035, -0.795, 0.105),
       ],
       parcel: [carton()],
@@ -219,6 +221,20 @@ export class RoutineProps extends Group {
     this.muzzles.clear();
     for (const mesh of this.meshes.values()) mesh.count = 0;
   }
+  /** Place the handle against the palm. A scanned hand can hang below and
+   * outside the wrist pivot, so fingertip reach alone leaves a visible gap. */
+  private caneGrip(hand: Float32Array): Vector3 {
+    let grip = this.caneGrips.get(hand);
+    if (!grip) {
+      const bounds = new Box3().setFromArray(hand);
+      grip = bounds.getCenter(new Vector3());
+      // The grip runs across Z. Keep the shaft outside the fingers.
+      grip.x = bounds.max.x;
+      grip.sub(caneHandle);
+      this.caneGrips.set(hand, grip);
+    }
+    return grip;
+  }
   held(prop: CivilianProp, matrix: Matrix4, entity: number, hand?: Float32Array, reach = 0.07, machineGun = false, groundY?: number): void {
     const key = machineGun ? 'hmg' : prop;
     // Handles start at x=.025 (.035 centre minus the 1 cm radius).
@@ -227,9 +243,9 @@ export class RoutineProps extends Group {
     // Seat that surface against each native hand's fingertips, as the phone
     // already does, rather than cutting a fixed handle through wider palms.
     const handled = prop === 'coffee' || prop === 'bag' || prop === 'cane' || prop === 'watering-can' || prop === 'parcel';
-    this.gripMatrix
-      .makeTranslation(prop === 'phone' ? reach - 0.07 : handled ? reach - (prop === 'cane' ? 0.014 : 0.025) : 0, 0, 0)
-      .premultiply(matrix);
+    if (prop === 'cane' && hand?.length) this.gripMatrix.makeTranslation(this.caneGrip(hand));
+    else this.gripMatrix.makeTranslation(prop === 'phone' ? reach - 0.07 : handled ? reach - (prop === 'cane' ? 0.014 : 0.025) : 0, 0, 0);
+    this.gripMatrix.premultiply(matrix);
     if (prop === 'cane' && groundY !== undefined) {
       const bottom = this.meshes.get('cane')!.geometry.boundingBox!.min.y,
         m = this.gripMatrix.elements;

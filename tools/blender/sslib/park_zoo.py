@@ -1,4 +1,4 @@
-"""Ticket halls and keeper pavilions. The inside of the entrance faces +Y."""
+"""Ticket halls and keeper pavilions. The zoo passage runs along X."""
 import argparse
 import json
 import math
@@ -53,7 +53,7 @@ def booth(s,roof,x):
             s.box('jamb',(x+.929*j,2.583*k,1.415),(.227,.337,2.772),STONE)
             s.box('light',(x+.388*j,2.698*k,1.65),(.692,.068,1.033),LAMP)
             if s.lod<2:
-                s.box('trim',(x+.928*j,2.584*k,.569),(.309,.41,.162),CEDAR)
+                s.box('trim',(x+.928*j,2.584*k,.569),(.336,.41,.162),CEDAR)
                 s.box('shutter',(x+j*.389,2.75*k,1.847),(.73,.079,.047),PINE)
         if not s.lod:
             for j in range(7):
@@ -67,21 +67,21 @@ def zoo(s):
     roof=s.joint('roof')
     for k in SIDES:
         booth(s,roof,3.682*k)
-        x=2.245*k
+        x=2.337*k
         s.box('gatepost',(x,0,1.713),(.704,1.505,3.426),CEDAR)
         s.box('stone',(x,0,.366),(.891,1.677,.732),STONE)
         s.box('collar',(x,0,3.316),(.938,1.622,.248),PINE)
         s.box('lantern',(x,0,3.57),(.484,.513,.413),LAMP)
         s.box('cowl',(x,0,3.845),(.634,.694,.158),PINE)
         for i in range(8):
-            s.box('wrought iron',((i+.5)*.242*k,0,1.259),(.084,.083,2.509),PINE)
+            s.box('wrought iron',(1.97*k,.84+(i+.5)*.242,1.259),(.083,.084,2.509),PINE)
         for z in (.356,1.926,2.258):
-            s.box('bar',(.975*k,0,z),(1.944,.127,.093),PINE)
+            s.box('bar',(1.97*k,1.815,z),(.127,1.944,.093),PINE)
         if s.lod<2:
             for i in range(5):
                 s.box('course',(x,0,1.035+i*.447),(.78,1.571,.305),RED)
             for j in SIDES:
-                s.beam('hanger',(x,j*.48,1.87),(x*.446,j*.48,2.804),.141,CEDAR)
+                s.beam('hanger',(x,j*.48,2.218),(x*.446,j*.48,2.804),.141,CEDAR)
     s.box('enamel',(0,0,2.967),(4.044,.891,.921),PINE,roof)
     for y in SIDES:
         plaque(s,'Z O O',.482*y,2.945,.849,y)
@@ -93,6 +93,10 @@ def zoo(s):
     s.tube('pad',(0,0,3.475),.158,.393,GOLD,(math.pi/2,0,0))
     for i in range(4):
         s.tube('toe',((i-1.5)*.155,0,3.782-.08*abs(i-1.5)),.067,.402,GOLD,(math.pi/2,0,0))
+    # Turn the booths and open leaves together within the authored 10 x 6 lot.
+    for group in (s.body,roof):
+        group.rotation_euler.z=math.pi/2
+        group.scale=(6/10,10/6,1)
     return s
 
 

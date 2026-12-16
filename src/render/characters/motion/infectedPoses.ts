@@ -7,11 +7,18 @@ import { ease, pulse, tau } from './pose';
 import { carriageOf } from './carriage';
 export { streetInfected, specialInfected } from './carriage';
 
+// Counter the arched chest at the neck while retaining the authored yaw.
+function roarPitchCorrection(matrices: Float32Array, axis: number) {
+  const pitch = Math.atan2(matrices[axis + 1], matrices[axis]);
+  const maxPitch = 8 * (Math.PI / 180);
+  return Math.min(0, maxPitch - pitch);
+}
+
 // The baked rows are joint-world transforms. Rotate whole chains about their
 // current pivot in actor coordinates. Preserve the planted feet on the upright rigs.
 // The live renderer still supplies gait distance, contact reach and the blend.
 export function streetPerformance<T extends CrowdClip>(clip: T, model: string): T {
-  const [side, cant, drag, strike] = carriageOf(model);
+  const [side, cant, drag, strike, fit] = carriageOf(model);
   const crawler = strike === 'crawl',
     howler = strike === 'scream';
   const matrices = new Float32Array(clip.matrices);
@@ -41,12 +48,15 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
     if (!name || /^(zebra|dog|npc|civ|infection)/.test(name)) continue;
     const t = (frame % framesPerClip) / (framesPerClip - 1),
       beat = t * tau;
+    if (fit) insetArms(matrices, base, torso[0], arms, fit.shoulderInset);
     if (name.startsWith('alpha-')) {
       // Retain every authored strike and landing. Let the gaze anticipate
       // the shoulders and the wrists trail the deceleration.
       const lead = pulse(0, 0.19, 0.44, t),
         tail = pulse(0.81, 0.898, 1, t);
       rotate(head, 0, -side * cant * tail, side * 0.18 * lead, 0.21 * lead - 0.17 * tail);
+      if (fit && name === 'alpha-roar' && head[0] >= 0)
+        rotate(head, 0, 0, 0, roarPitchCorrection(matrices, base + head[0] * 16));
       for (const arm of arms) rotate(arm, 2, 0, 0, drag * (0.32 * tail - 0.16 * lead));
       continue;
     }
@@ -68,20 +78,22 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
       if (crawler) rotate(head, 0, cock + sway * settling, glance * settling, 0.12 * settling + 0.27 * brace + 0.32 * echo);
       continue;
     }
+    // Open the front of the hoodie to the follow camera without changing foot contact.
+    const upright = (fit?.upright ?? 0) * settling;
     const inhale = howler ? settling * (0.16 + 0.061 * Math.cos(beat)) + 0.18 * brace : 0;
     rotate(
       torso,
       0,
       cock * 0.44 + settling * sway * 0.38 + direction * 0.16 * echo,
       0.124 * pace + side * 0.18 * brace,
-      settling * (-0.064 + 0.043 * Math.cos(beat * 2)) + 0.162 * brace + 0.128 * echo + inhale,
+      settling * (-0.064 + 0.043 * Math.cos(beat * 2)) + 0.162 * brace + 0.128 * echo + inhale + upright,
     );
     rotate(
       head,
       0,
       cock + settling * sway - 0.22 * direction * echo,
       settling * glance - 0.29 * direction * echo,
-      settling * (0.072 + 0.063 * Math.sin(2 * beat - 0.95)) - 0.23 * brace + 0.271 * echo + inhale,
+      settling * (0.072 + 0.063 * Math.sin(2 * beat - 0.95)) - 0.23 * brace + 0.271 * echo + inhale - upright * 0.75,
     );
     for (let i = 0; i < 2; i++) {
       const k = i === 0 ? -1 : 1,
@@ -108,4 +120,18 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
   }
   if (crawler) supportCrawler(clip, matrices);
   return { ...clip, matrices };
+}
+
+// Translate the entire chain in torso space once per baked sample.
+// The offset follows the animated spine, preserving forearm and wrist lengths.
+function insetArms(matrices: Float32Array, base: number, torso: number, arms: number[][], inset: number) {
+  const axis = base + torso * 16 + 8;
+  for (const [i, chain] of arms.entries()) {
+    const shift = i === 0 ? inset : -inset;
+    for (const part of chain) {
+      if (part < 0) continue;
+      const translation = base + part * 16 + 12;
+      for (let k = 0; k < 3; k++) matrices[translation + k] += matrices[axis + k] * shift;
+    }
+  }
 }

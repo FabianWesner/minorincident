@@ -22,6 +22,7 @@ import { atLeast, variantPath, type AssetDef, type AssetQuality } from '../../as
 import { placeholder } from './placeholders';
 import type { Materials } from '../Materials';
 import { AssetMaterials } from './materials';
+import { acquireFigureAlbedo, figureAlbedoMemory, releaseFigureAlbedo } from './figureAlbedo';
 import { loadGltf } from './loadGate';
 import { applyVehicleDecay, vehicleDecayFallback } from './vehicleDecay';
 import { assetView } from '../../assets/viewTraits';
@@ -43,10 +44,47 @@ function costumeBounds(root: Object3D) {
   return box;
 }
 
+/** Free the embedded figure atlas of a prototype whose batches draw a fitted albedo (`albedoFigures`). The material
+ * keeps its colour; `assetTextureMode` stays set so the crowd still treats the figure as textured. */
+function dropFigureAtlas(root: Object3D): void {
+  root.traverse(node => {
+    if (!(node instanceof Mesh)) return;
+    for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+      const m = material as import('three').MeshStandardMaterial;
+      if (!m.map) continue;
+      (m.map.image as { close?: () => void } | undefined)?.close?.();
+      m.map.dispose();
+      m.map = null;
+    }
+  });
+}
+
+/** Every registry that is not disposed: diagnostics sum their figure atlases (`figureTextureMemory`). */
+const liveRegistries = new Set<AssetRegistry>();
+/** Decoded figure-texture allocation (QA, `Game.perf().figureTextures`): each registry's own texture-mode atlases plus
+ * the shared fitted-figure albedos, which count once however many registries hold them. */
+export function figureTextureMemory(): {
+  registries: number;
+  count: number;
+  decodedBytes: number;
+  shared: { count: number; decodedBytes: number };
+} {
+  const shared = figureAlbedoMemory();
+  let count = shared.count,
+    decodedBytes = shared.decodedBytes;
+  for (const registry of liveRegistries) {
+    const m = registry.textureMemory();
+    count += m.count;
+    decodedBytes += m.decodedBytes;
+  }
+  return { registries: liveRegistries.size, count, decodedBytes, shared };
+}
+
 export class AssetRegistry {
   private readonly definitions: Map<string, AssetDef>;
   private readonly cache = new Map<string, Promise<Object3D>>();
   private readonly materials: AssetMaterials;
+  private readonly skinMaps = new Map<string, Promise<import('three').Texture>>();
   private readonly figureTextures = new Set<import('three').Texture>();
   private textureTier: 'high' | 'low' = 'high';
   private readonly atlasReady = new WeakMap<import('three').Texture, Promise<void>>();
@@ -54,12 +92,24 @@ export class AssetRegistry {
   private readonly ktx?: KTX2Loader;
   private readonly load: Loader;
   private readonly textureSize: 512 | 1024;
+  /** Crowd/civilian batch registries: a figure LOD that draws a fitted skin albedo never keeps its old embedded atlas. */
+  private readonly albedoFigures: boolean;
   constructor(
     private readonly log: (event: PlaceholderLog) => void,
-    options: { manifest?: AssetDef[]; load?: Loader; renderer?: WebGPURenderer; materials?: Materials; textureSize?: 512 | 1024 } = {},
+    options: {
+      manifest?: AssetDef[];
+      load?: Loader;
+      renderer?: WebGPURenderer;
+      materials?: Materials;
+      textureSize?: 512 | 1024;
+      /** Drop the embedded atlas of rig models whose skin LOD has a `skinAlbedo` (batches draw the albedo instead). */
+      albedoFigures?: boolean;
+    } = {},
   ) {
+    liveRegistries.add(this);
     this.materials = new AssetMaterials(options.materials);
     this.textureSize = options.textureSize ?? 1024;
+    this.albedoFigures = !!options.albedoFigures;
     this.textureTier = this.textureSize === 512 ? 'low' : 'high';
     this.definitions = new Map((options.manifest ?? (manifest as AssetDef[])).map(a => [a.id, a]));
     const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -188,7 +238,7 @@ export class AssetRegistry {
       root.userData.assetId = def.id;
       if (def.vertexSkin || owner === 'rig') return root;
       root.userData.assetTextureMode = def.textureMode;
-      if (def.textureMode) await this.prepareTextureMode(root, def);
+      if (def.textureMode) await this.prepareTextureMode(root, def, lod);
       root.userData.diner = !!assetView(def.id)?.neonSign;
       root.userData.paletteWorld = !def.textureMode && !/^(char|npc|inf)\./.test(def.id);
       root.userData.paletteHydrant = !!assetView(def.id)?.hydrantPalette;
@@ -236,8 +286,18 @@ export class AssetRegistry {
       return fallback(String(error));
     }
   }
+  /** The authored albedo of a fitted figure LOD: one shared texture for every registry and batch (figureAlbedo.ts). */
+  skinAlbedo(path: string): Promise<import('three').Texture> {
+    let pending = this.skinMaps.get(path);
+    if (!pending) {
+      pending = acquireFigureAlbedo(path);
+      this.skinMaps.set(path, pending);
+    }
+    return pending;
+  }
   /** Sharpens and registers the figure textures of a texture-mode asset and builds its atlas tiers. */
-  private async prepareTextureMode(root: Object3D, def: AssetDef): Promise<void> {
+  private async prepareTextureMode(root: Object3D, def: AssetDef, lod: 'lod0' | 'lod1' | 'lod2'): Promise<void> {
+    if (this.albedoFigures && this.drawsSkinAlbedo(def.id, lod)) return dropFigureAtlas(root);
     const maps = new Set<import('three').Texture>();
     root.traverse(node => {
       if (!(node instanceof Mesh)) return;
@@ -252,6 +312,11 @@ export class AssetRegistry {
       }
     });
     if (def.textureAtlasLow) await Promise.all([...maps].map(map => this.prepareAtlasTiers(map, def)));
+  }
+  /** The rig model's crowd skin (crowdModels.ts `crowdSkinName`) has a fitted albedo for this LOD. */
+  private drawsSkinAlbedo(id: string, lod: 'lod0' | 'lod1' | 'lod2'): boolean {
+    const skin = 'skin.' + id.replace(/^npc\./, '');
+    return this.definitions.has(skin) && !!this.definitions.get(skin)!.skinAlbedo?.[lod];
   }
   /** Decoded RGBA8 atlas allocation, including generated mip levels (not file bytes). */
   textureMemory(): { count: number; decodedBytes: number } {
@@ -309,6 +374,7 @@ export class AssetRegistry {
     return pending;
   }
   async dispose(): Promise<void> {
+    liveRegistries.delete(this);
     const geometries = new Set<import('three').BufferGeometry>(),
       materials = new Set<import('three').Material>();
     for (const pending of this.cache.values())
@@ -330,6 +396,8 @@ export class AssetRegistry {
       delete texture.userData.textureTierImages;
     }
     this.figureTextures.clear();
+    for (const path of this.skinMaps.keys()) releaseFigureAlbedo(path);
+    this.skinMaps.clear();
     this.cache.clear();
     this.materials.dispose();
     this.ktx?.dispose();

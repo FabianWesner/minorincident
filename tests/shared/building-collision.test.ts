@@ -7,7 +7,7 @@ import sources from '../../assets/collision/catalogue.json' with { type: 'json' 
 import manifest from '../../src/assets/manifest.json' with { type: 'json' };
 import { staticCollision } from '../../src/content/assets/staticCollision';
 import type { Aabb } from '../../src/content/districts/types';
-import { collisionAssets, collisionOpenings, shellBakes } from '../../tools/assets/building-collision';
+import { collisionAssets, collisionOpenings, collisionRenderGlb, shellBakes } from '../../tools/assets/building-collision';
 import { gridBoxes, rasterizePolygon, slabGrid } from '../../tools/assets/collision-raster';
 
 const overlap = (a: Aabb, b: Aabb) => [0, 1, 2].every(i => a.min[i] < b.max[i] && b.min[i] < a.max[i]);
@@ -69,6 +69,42 @@ describe('wall-shell raster', () => {
   });
 });
 
+describe('entrance steps', () => {
+  /** A flat tread x0..x1 at height y, z -1..1, as two triangles. */
+  const tread = (x0: number, x1: number, y: number): number[][][] => [
+    [
+      [x0, y, -1],
+      [x1, y, -1],
+      [x1, y, 1],
+    ],
+    [
+      [x0, y, -1],
+      [x1, y, 1],
+      [x0, y, 1],
+    ],
+  ];
+  // A façade at x 0 and two treads in front of it (greengrocer, Astra 12-15): 0.33 m (x 0.2..0.5) and 0.49 m (x 0..0.2).
+  const bake = (low: boolean) => {
+    const polygons = [...wall(0, -2, 0, 2), ...tread(0, 0.2, 0.49), ...(low ? tread(0.2, 0.5, 0.33) : [])];
+    const grid = slabGrid(polygons);
+    for (const p of polygons) rasterizePolygon(grid, p);
+    return gridBoxes(grid, [0.18, 1.65]);
+  };
+
+  test('a narrow top tread one riser above a lower step is a walkable support', () => {
+    const { boxes, supports } = bake(true);
+    expect(at(boxes, 0.35, 0.05).every(b => b.max[1] < 0.45)).toBe(true);
+    expect(at(boxes, 0.15, 0.05).some(b => b.max[1] >= 0.45)).toBe(false);
+    expect(at(supports, 0.15, 0.05)).toHaveLength(1);
+  });
+
+  test('the same narrow ledge with no step below it stays a wall', () => {
+    const { boxes, supports } = bake(false);
+    expect(at(supports, 0.15, 0.05)).toEqual([]);
+    expect(at(boxes, 0.15, 0.05).some(b => b.max[1] >= 0.45)).toBe(true);
+  });
+});
+
 describe('sealed rooms', () => {
   const closed = [...wall(-3, -2, 3, -2), ...wall(-3, 2, 3, 2), ...wall(-3, -2, -3, 2), ...wall(3, -2, 3, 2)];
   const grid = () => {
@@ -94,7 +130,7 @@ describe('shipped shell bakes', () => {
   const defs = new Map((manifest as { id: string; glb?: string }[]).map(e => [e.id, e]));
   test('every shell-baked asset is baked from its current render model', () => {
     for (const id of shellBakes) {
-      const glb = defs.get(collisionAssets[id] ?? id)?.glb;
+      const glb = collisionRenderGlb(id, defs.get(collisionAssets[id] ?? id)!.glb!);
       expect((sources.static as Record<string, string>)[id], id).toBe(glb);
       const entry = staticCollision[id];
       expect(entry?.source, id).toBe(glb);

@@ -30,6 +30,7 @@ export class CivilianState extends Group {
   releaseMaterial?: () => void;
   bakedClip!: CrowdClip;
   sculpted = false;
+  panicPanel = false;
   readonly hand = new Matrix4();
   readonly gunDirection = new Vector3();
   readonly squashScale = new Vector3(1.16, 0.08, 1.16);

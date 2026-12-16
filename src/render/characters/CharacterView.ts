@@ -83,6 +83,7 @@ interface VariantOptions {
   low: boolean;
   outfit: 'survivor' | 'courier';
   skin: boolean;
+  preview: boolean;
   /** Asset id of the carried story prop (on the backpack socket); undefined = none. */
   storyProp: string | undefined;
   headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[];
@@ -198,9 +199,10 @@ export class CharacterView extends Group {
     storyProp: string | undefined = undefined,
     variants: readonly SurvivorVariant[] = ['female', 'male'],
     headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[] = [],
+    preview = false,
   ): Promise<void> {
-    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories);
-    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories };
+    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories, preview);
+    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories, preview };
     for (const variant of variants) {
       if (this.characters.has(variant)) continue;
       await this.initVariant(variant, options);
@@ -279,7 +281,7 @@ export class CharacterView extends Group {
     const character = await loadCharacter(
       variant,
       async () => {
-        if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier');
+        if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier', o.preview);
         return this.registry.loadRigPart(def.id, low);
       },
       skin ? 1.49 : def?.dimensions.y,
@@ -330,7 +332,7 @@ export class CharacterView extends Group {
           if (bloodFeedback) this.bloodMaterials.push(textured as PaletteMaterial);
           this.textureReleases.push(() => {
             materials.releaseTexture(map);
-            map.dispose();
+            if (!o.preview) map.dispose(); // Preview maps belong to the asset registry.
           });
           this.textured.add(variant);
           oldMaterials.add(source);

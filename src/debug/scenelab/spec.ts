@@ -3,6 +3,7 @@ import type { LevelSceneSpec, LevelVehicleSpec } from '../../sim/level/labFixtur
 import { infectedDefinitions } from '../../data/infected';
 import { isWorldTier, groveDistrictId } from '../../content/districts/types';
 import { districtGameplay } from '../../content/districts';
+import { outfitRigs } from '../../render/crowdModels';
 import { vehicleDecayFallback } from '../../render/assets/vehicleDecay';
 import { districtDecor } from '../../sim/district/decor';
 import { currentTimeOfDay, type TimeOfDay } from '../../data/timeOfDay';
@@ -18,6 +19,8 @@ import type { LevelId } from '../../sim/level/level';
 export interface SceneSpec extends LevelSceneSpec {
   /** Measure each named vehicle's retained body pixels against the identical unfaded frame. */
   vehicleSilhouettes?: string[];
+  /** Preview a replacement skin in this fixture only. */
+  candidate?: 'corgi' | 'corgi-bark' | 'courier';
   /** Native campaign menu over the game camera; run with --query ui=1. */
   menuScreen?: 'title' | 'levels' | 'credits';
   /** Fixture-only eligibility overrides, restored after view initialization. */
@@ -148,6 +151,8 @@ export interface Look {
   handProp?: string | null;
   tier?: 'frail' | 'average' | 'athletic';
   gearTier?: number;
+  /** Begin the fixture carrying a courier parcel. */
+  carrying?: string;
   role?: string;
 }
 export interface ActorSpec {
@@ -576,7 +581,9 @@ export function validateSpec(spec: SceneSpec, assets: Map<string, AssetDef>): st
     if (((a.kind === 'pedestrian' && a.look?.model) || a.kind === 'infected') && !a.allowRigid) {
       const requested = a.look?.model ?? a.archetype ?? 'infected.runner';
       const source = requested.startsWith('infected.') ? infectedDefinitions.find(def => def.id === requested)?.asset : requested;
-      if (!source || !assets.get(source)?.crowdSkin)
+      // A street outfit supplies the skinned mesh and borrows its donor’s clip rig.
+      const donor = source && a.kind === 'infected' && assets.has('skin.' + source) ? outfitRigs[source] : undefined;
+      if (!source || !assets.get(donor ?? source)?.crowdSkin)
         errors.push(`actors[${i}]: retired rigid figure ${requested}; choose an accepted v2 crowd asset`);
     }
   });
@@ -833,6 +840,7 @@ function labComposition(spec: SceneSpec, district: DistrictId, tier: Tier, playe
       ground: spec.ground === 'asphalt' || spec.ground === 'sidewalk' ? spec.ground : 'grass',
       perimeter: false,
       courier: true,
+      ...(spec.candidate ? { candidate: spec.candidate } : {}),
     },
   };
   return composition;

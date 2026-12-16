@@ -73,7 +73,7 @@ export class CrowdView extends CrowdState {
       this.add(mesh);
     }
     this.registry =
-      sharedRegistry ?? new AssetRegistry(event => this.logs.push(event), { materials: this.shading, textureSize: this.low ? 512 : 1024 });
+      sharedRegistry ?? new AssetRegistry(event => this.logs.push(event), { materials: this.shading, textureSize: this.low ? 512 : 1024, albedoFigures: true });
     const shadow = new PlaneGeometry(this.shadowDiameterM, this.shadowDiameterM);
     shadow.rotateX(-Math.PI / 2);
     this.shadows = new InstancedMesh(shadow, contactShadowMaterial(), 350);
@@ -93,7 +93,7 @@ export class CrowdView extends CrowdState {
       crowd = this.crowd;
     const models = new Set(
       [...this.world.entities.iterate()].flatMap(e =>
-        e.civilian?.schedule && !e.civilian.pet && e.civilian.model ? [e.civilian.model] : [],
+        e.civilian?.schedule && !e.civilian.pet && !e.civilian.enclosureAnimal && e.civilian.model ? [e.civilian.model] : [],
       ),
     );
     for (const model of crowd.castLooks) if (model.startsWith('npc.')) models.add(model);

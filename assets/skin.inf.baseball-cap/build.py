@@ -1,23 +1,24 @@
-"""Diamond club jacket, tomato bill and cream piping."""
+"""Fitted landmarks for baseball-cap."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from outbreak import export, body, COVER
-from atelier import linear
-from mathutils import Vector
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    at, coat = body(f, 1, .236, 'eae3cb', '393445', 'b7463c', '76382c', 'cap', sleeves='cb423d',ragged=False)
-    for i,role in enumerate(f.roles):
-        if role == COVER:
-            f.colors[i*3:i*3+3] = linear('e41e2b')
-    f.oval('head','fff0c1',f.p['head']+Vector((.246,.21,0)),(.03,.053,.051))
-    coat('b43b3a', [(.011,.96,.01),(.102,.963,.01)])
-    f.oval('torso','a73035',at(.77,.15,-.098),(.03,.065,.051),rotation=(0,.54,0))
-    f.oval('torso','e41e2b',at(.77,.171,-.11),(.015,.041,.034),rotation=(0,.54,0))
-
-
-    f.oval('head','fff3df',f.p['head']+Vector((.157,.279,0)),(.073,.092,.146),COVER)
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.597,
+    triangles=5068,
+    spine=-0.003,
+    neck=0.697,
+    arm=[[0.65, 0.13], [0.46, 0.297], [0.39, 0.31]],
+    leg=[[0.4, 0.084], [0.23, 0.109], [0.076, 0.148]],
+    tilt=0.39,
+    jaw_height=0.746,
+    eyes=[[0.074, 1.346, 0.068, 0.024]],
+    sleeve=[[0.39, 0.187], [0.46, 0.18], [0.54, 0.12], [0.697, 0.206]],
+    eye_center=0.0354,
+)

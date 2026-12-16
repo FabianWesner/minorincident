@@ -102,7 +102,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${fillVariant}`
+        ? `${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${fillVariant}`
         : undefined;
     return {
       pairedAnimalSurface,
@@ -146,6 +146,25 @@ export class CrowdMaterials {
   surfaceColor(look: BatchLook, spec: BatchSurface, baked: BakedBatch) {
     const { asset, atlas, healthy, human, textured, infectedAtlas } = look;
     const { pairedAnimalSurface, feedbackState, parts, variant, dogPalette } = spec;
+    // The fitted mesh owns its UV layout and base colour. Texture sampling
+    // decodes sRGB once. Only the separate eye geometry carries emission.
+    if (look.skinAlbedo && baked.texture) {
+      const surfaceAtlas = sampleTexture(baked.texture, uv());
+      const capSurface = parts.w.greaterThanEqual(1024);
+      const turned = parts.y.equal(-31).select(vec3(0.55, 0.3, 0.246).add(surfaceAtlas.r.mul(0.4)), surfaceAtlas.rgb);
+      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), turned);
+      const eye = parts.z.min(1);
+      return {
+        albedo,
+        base: albedo.mul(eye.oneMinus()),
+        eye,
+        eyeDisc: parts.z.greaterThan(1.5),
+        eyeRadius: float(0),
+        capSurface,
+        animal: asset,
+        surfaceAtlas,
+      };
+    }
     const paletteColor = textured
       ? parts.y
           .equal(-4)
@@ -262,10 +281,9 @@ export class CrowdMaterials {
     const portrait = albedo.mul(vec3(0.48, 0.39, 0.36)).add(edge);
     const iris = vec3(3.2, 1.6, 1.1).mul(facing.smoothstep(0.73, 0.97));
     const bounce = look.human && !healthy ? spec.parts.y.lessThanEqual(-10).select(mix(portrait, iris, eye), vec3(0)) : vec3(0);
-    const glow = emission
+    const glow = (look.skinAlbedo ? vec3(2.4, 0.035, 0.018) : emission)
       .mul(eye)
-      .add(atlasFill)
-      .add(bounce)
+      .add(look.skinAlbedo ? vec3(0) : atlasFill.add(bounce))
       .add(
         flashValue
           .lessThan(1)
@@ -288,13 +306,13 @@ export class CrowdMaterials {
         figureMask,
         shadowReceiver,
         // Leave room for the pale cheeks and enamel above the night body clamp.
-        threat: healthy ? undefined : human ? spec.parts.y.lessThanEqual(-10).select(0.61, 1) : float(1),
+        threat: healthy || look.skinAlbedo ? undefined : human ? spec.parts.y.lessThanEqual(-10).select(0.61, 1) : float(1),
       }) ?? Object.assign(new MeshLambertNodeMaterial({ vertexColors: false }), { colorNode: charredBase, emissiveNode: glow });
     // E25 night readability: crowd silhouettes take the preset's moonlit rim.
     livingStencil(material);
     // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
     // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
-    if (material instanceof PaletteMaterial) {
+    if (material instanceof PaletteMaterial && !look.skinAlbedo) {
       const nightFill = assetView(asset)?.nightFill,
         nightHeavy = nightFill !== undefined;
       material.animalNightRead.value = enclosureBoss ? 1 : 0;

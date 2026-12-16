@@ -21,6 +21,9 @@ export const shellBakes: ReadonlySet<string> = new Set([
   // L10 field-hospital tents: only an inner setpiece box (layout.ts beatSolid) was solid, the drawn canvas walls were not.
   'prop.l10-field-tent',
   'bld.supermarket.hollow',
+  // L8 ticket gate (Astra 12-15): the drawn booths and open leaves were turned along X onto the frozen collision's passage,
+  // but that collision still carried closed iron bars across the passage's east end (an invisible wall).
+  'bld.zoo-gate',
 ]);
 
 /**
@@ -56,3 +59,15 @@ export const collisionAssets: Record<string, string> = {
   'carry.annex-rubble': 'decay.rubble-pile',
   'bld.supermarket.hollow': 'bld.supermarket',
 };
+
+/** Collision ids baked from a reviewed decay variant of their asset (manifest `decayVariants`): the L2 Grove Market draws
+ * the greengrocer without Astra's entrance treads (`flat`), because its own glazed door kit stands at that threshold. */
+export const collisionVariants: Record<string, string> = {
+  'bld.supermarket.hollow': 'flat',
+};
+
+/** The render model a shell bake reads: the asset's GLB, or its decay variant. */
+export function collisionRenderGlb(id: string, glb: string): string {
+  const variant = collisionVariants[id];
+  return variant ? glb.replace(/(\.lod[12])?\.glb$/, `.${variant}$1.glb`) : glb;
+}

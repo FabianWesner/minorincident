@@ -1,26 +1,24 @@
-"""firefighter · campaign outbreak."""
+"""Fitted landmarks for firefighter."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from mathutils import Vector
-from outbreak import export, body, INK
-from responders import finish, crown, grip, pack, STEEL, LEATHER, GOLD
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    q=1.02
-    at, coat=body(f,q,.282,'603e37','4b3435',LEATHER,INK,'helmet',sleeves=GOLD,low=.038)
-    coat(GOLD,[(.118,.964,.014),(.226,.942,.014)])
-    coat(LEATHER,[(.044,.957,.013),(.113,.966,.014)])
-    coat('a13327',[(.937,1.063,-.004),(1.142,.912,.012),(1.221,.637,.015)])
-    coat(GOLD,[(.554,1.027,.007),(.64,1.048,.007)])
-    for k in [-1,1]:
-        f.oval('torso',LEATHER,at(.742,.168,k*.146),(.041,.189,.052),rotation=(k*.302,-k*.51,.136))
-        f.oval('torso',GOLD,at(.69,.204,k*.148),(.026,.046,.039),rotation=(0,-k*.52,.016))
-    pack(f,at,q,STEEL)
-    crown(f,q,'b22221',GOLD,'fire',.038)
-    grip(f,'handR',q,'bd3423')
-    finish(f,gloves=LEATHER)
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.655,
+    triangles=6000,
+    spine=0.054,
+    neck=0.687,
+    arm=[[0.64, 0.163], [0.43, 0.277], [0.36, 0.322]],
+    leg=[[0.394, 0.084], [0.23, 0.109], [0.076, 0.152]],
+    tilt=0.39,
+    eyes=[[-0.093, 1.381, 0.068, 0.027]],
+    sleeve=[[0.36, 0.215], [0.43, 0.205], [0.53, 0.153], [0.687, 0.239]],
+    eye_center=-0.0243,
+    insignia=[{"word": "23", "center": 0.934, "width": 0.065, "height": 0.043}],
+)

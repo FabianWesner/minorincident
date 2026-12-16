@@ -30,10 +30,16 @@ const write = (id, lod, g, bones, indices, roles = []) => {
 function joint(name, parent, position) {
   return { name, parent, point: position.toArray() };
 }
+const residentRigs = {
+  brother: 'npc.civilian-kid',
+  paramedic: 'npc.civilian-woman-b',
+  'mrs-alvarez': 'npc.civilian-elderly',
+  'helicopter-pilot': 'npc.civilian-man-a',
+};
 for (const id of process.argv.slice(2))
   {
     const lod = 0;
-    const npc = id === 'brother' ? 'npc.civilian-kid' : id === 'paramedic' ? 'npc.civilian-woman-b' : 'npc.' + id;
+    const npc = residentRigs[id] ?? 'npc.' + id;
     const rigId = outfitRigs[id] ?? id.replace(/^inf\.dog\.(black|cream)$/, 'inf.dog');
     if (paths[rigId + ':lod' + lod + ':infected']) {
       // Zoo rigs already contain the complete jaw and paw contact chains.
@@ -94,12 +100,13 @@ for (const id of process.argv.slice(2))
         list(role),
       );
     } else {
+      const base = id.replace(/\.trellis$/, '');
       const actor =
-        id === 'corgi' || id === 'companion'
-          ? companion([14, 11, 8][lod], id === 'corgi')
+        base === 'corgi' || base === 'companion'
+          ? companion([14, 11, 8][lod], base === 'corgi')
           : id.startsWith('hound-')
             ? hound(id.slice(6), [11, 9, 7][lod])
-            : courier(!id.endsWith('-male'), lod > 0, [16, 12, 9][lod], id.startsWith('survivor-'));
+            : courier(!base.endsWith('-male'), lod > 0, [16, 12, 9][lod], id.startsWith('survivor-'));
       const body = actor.getObjectByName('skin_body'),
         g = body.geometry;
       const bones = body.skeleton.bones.map(b => joint(b.name, b.parent.isBone ? b.parent.name : null, b.getWorldPosition(new Vector3())));

@@ -1,22 +1,23 @@
-"""screamer · campaign outbreak."""
+"""Fitted landmarks for screamer."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from mathutils import Vector
-from outbreak import export, body
-from responders import finish
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    at,coat=body(f,1.052,.23,'f3e5c4','9c887e','a95043','65354a','scream',hem_tint='ddcaba')
-    coat('ddcaba',[(-.43,1.19,.01),(-.21,1.094,.008),(.42,1.009,.014)])
-    coat('993740',[(.284,1.041,.014),(.372,1.019,.011)])
-    for k in (-1,1):
-        f.oval('torso','973b47',at(.852,.153,k*.062),(.038,.136,.047),rotation=(k*.355,-k*.313,.067))
-    for j in [-1,0,1]:
-        f.loft('torso','e2c197',at(-.418,.171-.032*abs(j),.13*j),
-            [(-.112+j*.052,0,0,.041),(.025,.027,.077),(.089,.021,.058)],sides=7)
-    finish(f,skin='edac9c')
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.538,
+    triangles=5914,
+    spine=-0.005,
+    neck=0.727,
+    arm=[[0.68, 0.117], [0.48, 0.243], [0.4, 0.281]],
+    leg=[[0.417, 0.092], [0.23, 0.119], [0.076, 0.14]],
+    tilt=0.39,
+    eyes=[[-0.053, 1.354, 0.058, 0.022]],
+    sleeve=[[0.4, 0.173], [0.48, 0.169], [0.57, 0.107], [0.727, 0.193]],
+    eye_center=0.0192,
+)

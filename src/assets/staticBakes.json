@@ -8,8 +8,6 @@
   "bld.park-lodge:lod2:": "/assets/statics/bld.park-lodge.lod2.base.e21fd9f8c8c7e95d.bin.gz",
   "bld.reptile-house:lod1:": "/assets/statics/bld.reptile-house.lod1.base.300907326732c7bd.bin.gz",
   "bld.reptile-house:lod2:": "/assets/statics/bld.reptile-house.lod2.base.5e8d46e0de661160.bin.gz",
-  "bld.zoo-gate:lod1:": "/assets/statics/bld.zoo-gate.lod1.base.f401da36458fd962.bin.gz",
-  "bld.zoo-gate:lod2:": "/assets/statics/bld.zoo-gate.lod2.base.ddcc4d8f263a0285.bin.gz",
   "kit.zoo-tunnel-mouth:lod0:": "/assets/statics/kit.zoo-tunnel-mouth.lod0.base.a40408a8932f2f11.bin.gz",
   "kit.zoo-tunnel-mouth:lod1:": "/assets/statics/kit.zoo-tunnel-mouth.lod1.base.51b274d6ffd8a1e9.bin.gz",
   "kit.zoo-tunnel-mouth:lod2:": "/assets/statics/kit.zoo-tunnel-mouth.lod2.base.395bcf2392a8530e.bin.gz",
@@ -180,5 +178,6 @@
   "prop.l10-quarantine-gantry:lod2:": "/assets/statics/prop.l10-quarantine-gantry.lod2.base.81870dacdc7f8699.bin.gz",
   "prop.l10-warning-effigy:lod0:": "/assets/statics/prop.l10-warning-effigy.lod0.base.5c589920ff663622.bin.gz",
   "prop.l10-warning-effigy:lod1:": "/assets/statics/prop.l10-warning-effigy.lod1.base.c82716362c6d5c97.bin.gz",
-  "prop.l10-warning-effigy:lod2:": "/assets/statics/prop.l10-warning-effigy.lod2.base.1c55dc967fe48e61.bin.gz"
+  "prop.l10-warning-effigy:lod2:": "/assets/statics/prop.l10-warning-effigy.lod2.base.1c55dc967fe48e61.bin.gz",
+  "bld.zoo-gate:lod2:": "/assets/statics/bld.zoo-gate.lod2.base.3b3b089285a1059d.bin.gz"
 }

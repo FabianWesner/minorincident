@@ -320,8 +320,6 @@ const guard: Pose = {
   foreArmL: [0.2, 0.95, 0.25],
   armR: [-0.4, -0.6, 0.7],
   foreArmR: [0.3, 0.3, 0.9],
-  footL: [0.3, 0, 0],
-  footR: [-0.2, 0, 0],
 };
 const rammed: Pose = {
   hip: [0.3, -0.14, 0],
@@ -331,8 +329,6 @@ const rammed: Pose = {
   foreArmL: [0.3, 0.9, 0.3],
   armR: [-0.4, -0.6, 0.7],
   foreArmR: [0.3, 0.3, 0.9],
-  footL: [0.55, 0, 0],
-  footR: [-0.1, 0, 0],
 };
 const bash: Key[] = [
   [0, neutral],
@@ -340,7 +336,7 @@ const bash: Key[] = [
   [0.6, guard],
   [0.68, rammed],
   [0.8, rammed],
-  [1, { hip: [0.1, -0.06, 0], torso: [0, -10, -5], footL: [0.2, 0, 0] }],
+  [1, { hip: [0.1, -0.06, 0], torso: [0, -10, -5] }],
 ];
 
 const sources: Record<string, readonly Key[]> = {
@@ -369,13 +365,25 @@ function compile(name: string, keys: readonly Key[]) {
       b = solved[i + 1];
     return { a, b, u: smooth(Math.max(0, Math.min(1, (t - a.t) / Math.max(1e-6, b.t - a.t)))) };
   };
+  // The bash is stationary. Solve both legs at the sampled pelvis position,
+  // since interpolating the end rotations alone drags the sole between keys.
+  const planted =
+    keys === bash
+      ? times.map(t => {
+          const { a, b, u } = sample(t);
+          const hip = a.hip.clone().lerp(b.hip, u);
+          return solve({ hip: [hip.x, hip.y, hip.z] }).rot;
+        })
+      : undefined;
   const tracks: { node: string; path: string; times: number[]; values: number[] }[] = [];
   for (const node of joints) {
     const values: number[] = [],
       out = q();
-    for (const t of times) {
+    const locked = planted && /^(leg|shin|foot)/.test(node);
+    for (const [i, t] of times.entries()) {
       const { a, b, u } = sample(t);
-      out.slerpQuaternions(a.rot[node], b.rot[node], u);
+      if (locked) out.copy(planted[i][node]);
+      else out.slerpQuaternions(a.rot[node], b.rot[node], u);
       values.push(round(out.x), round(out.y), round(out.z), round(out.w));
     }
     tracks.push({ node, path: 'rotation', times, values });

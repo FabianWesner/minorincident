@@ -184,6 +184,7 @@ export class CivilianBatch extends CivilianState {
     const loadedSkin = (this.registry ??= new AssetRegistry(() => {}, {
       materials: this.shading,
       textureSize: this.lowTier() ? 512 : 1024,
+      albedoFigures: true,
     })).loadAsset(this.model, this.lod);
     const cached = preparedCrowds.get(key) ?? (await loadCivilianBake(this.model, this.lod));
     // Level handover (10-20): the appearance marking is a pure function of the baked vertices. Mark the retained copy
@@ -219,7 +220,13 @@ export class CivilianBatch extends CivilianState {
       interleaveCrowdSurface(baked.geometry);
     }
     if (baked.geometry.userData.vertexSkin) {
-      baked.texture = undefined;
+      const surfaceId = 'skin.' + skin;
+      const path = this.registry.has(surfaceId) && this.registry.definition(surfaceId).skinAlbedo?.[this.lod];
+      this.panicPanel = !!path && !!this.registry.definition(surfaceId).panicPanel;
+      baked.texture = path ? await this.registry.skinAlbedo(path) : undefined;
+      // The textured body includes its own hair and headwear. A fitted cap
+      // cannot hide a bun or helmet that shares the head's UV surface.
+      if (baked.texture) this.accessories = undefined;
       baked.marked = true;
     } else baked.texture = crowdTexture(model);
     if (!baked.marked) {
