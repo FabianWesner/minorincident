@@ -18,7 +18,7 @@ import { markerAnchor } from '../../src/presentation/markerAnchor';
 import type { PropSnapshot } from '../../src/sim/interact/PropSystem';
 import { decodeSave, validateSave } from '../../src/sim/progression/Save';
 import { readFixture } from '../../tools/qa/fixture-io';
-import { l9Course, l9SetPieceTuning } from '../../src/levels/L9/data';
+import { l9Course } from '../../src/levels/L9/data';
 import { emptySetPieces, type L9ScriptedAlpha } from '../../src/levels/L9/LevelNineSetPieces';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';

@@ -937,8 +937,12 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     roadsideFarm.filter(p => (p.position[0] >= 1250 && p.position[0] <= 1750) || (p.position[0] >= 3050 && p.position[0] <= 3650)).length,
   ).toBeGreaterThan(0);
   expect(southernField.some(p => p.assetId === 'veg.corn-block' && p.position[2] < -100)).toBe(true);
+  // Last step: pieces on a road lane slide off it (placement sweep, PO L10 6cfd8e02); it moves pieces in place, so it gets a copy.
+  const { clearDecorFromLanes } = await import('../../src/levels/L10/decor');
   expect(districtDecor('D-CURE', cureLayout.placements)).toEqual(
-    clearFarmFromRoads([...belt, ...stories, ...apron, ...clearedFarm, ...roadsideFarm, ...vignettes, ...southernField]),
+    clearDecorFromLanes(
+      structuredClone(clearFarmFromRoads([...belt, ...stories, ...apron, ...clearedFarm, ...roadsideFarm, ...vignettes, ...southernField])),
+    ),
   );
   expect(cureVignettes([...cureLayout.placements, ...belt, ...stories, ...apron, ...farm])).toEqual(vignettes);
   expect(cureVignetteCatalogue.every(v => v.pieces.length >= 3 && v.pieces.length <= 8)).toBe(true);
