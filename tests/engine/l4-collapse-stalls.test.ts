@@ -1,10 +1,7 @@
 import { expect, test } from 'vitest';
 import { loadMission } from '../../tools/sim-runner/load';
-import { l4Breaches } from '../../src/levels/L4/perimeter';
 import { setArmyApproach } from '../../src/levels/L4/actorState';
 import { navFor } from '../../src/sim/steering/grids';
-import { l4Of } from '../../src/levels/L4/access';
-import { testInternals as l4Internals } from '../../src/levels/L4/LevelFourWar';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import type { EntitySnapshot } from '../../src/sim/world/types';
 
@@ -24,16 +21,10 @@ async function northBreachWorld(): Promise<{ world: SimWorld; dispose: () => voi
     ai = world.systems.infected!;
   for (const e of [...ai.active]) ai.release(e);
   for (const e of world.entities.iterate()) if (e.civilian && e.id !== 1) e.hidden = true;
-  for (const segment of l4Breaches.north.segments) {
-    const wall = [...world.entities.iterate()].find(e => e.barricade?.slot.id === `l4-wall-${segment}`)!;
-    wall.health.current = 0;
-    world.solids.setBarrier(`l4-wall-${segment}`, null);
-  }
-  world.systems.barricades!.update();
+  // PO 2026-12-16: no wall; the north breach site is open and the phase is the collapse.
   state.breaches = { north: { announcedAt: world.tick, openAt: world.tick } };
   // The replay's phase. Every soldier is hidden, so no retreat order rewrites the test body's goal.
   state.phase = 'collapse';
-  l4Internals(l4Of(mission)!).fence.length = 0;
   // The courier waits deep inside the camp: nothing in this test sees or hears her.
   const player = world.entities.get(1)!;
   Object.assign(player.transform, { x: -30, z: 18 });

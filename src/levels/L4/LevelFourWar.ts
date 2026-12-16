@@ -6,7 +6,7 @@ import { level4Rules } from './rules';
 import type { InfectedSystem } from '../../sim/ai/infected/InfectedSystem';
 import type { Combat } from '../../sim/combat/Combat';
 import { survivor } from '../../data/survivor';
-import { l4Breaches, l4BreachSite, type L4BreachSide } from './perimeter';
+import type { L4BreachSide } from './perimeter';
 import {
   l4,
   l4ArrivalRoster,

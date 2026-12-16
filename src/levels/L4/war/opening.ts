@@ -6,6 +6,7 @@
 import { l4 } from '../data';
 import { spawnSetPiece } from '../../../sim/missions/kit/setPiece';
 import { dist, ticks } from '../../../core/maths';
+import { dCos, dSin } from '../../../core/deterministicMath';
 import { phaseOf } from '../../../core/agent';
 import { keyed } from '../../../sim/world/AgentKeys';
 import type { EntitySnapshot } from '../../../sim/world/types';
@@ -99,7 +100,7 @@ export function sirenLure(war: LevelFourWar): number {
     const k = keyed(e),
       a = (phaseOf(k, 360) / 360) * Math.PI,
       r = 1 + (phaseOf(k, 97) / 97) * L.spreadM;
-    b.scripted = war.snap({ x: siren.x + Math.cos(a) * r, z: siren.z + Math.sin(a) * r }, 0.45);
+    b.scripted = war.snap({ x: siren.x + dCos(a) * r, z: siren.z + dSin(a) * r }, 0.45);
     if (b.human) {
       b.human.ignoreId = 1;
       b.human.ignoreUntil = s.sirenUntil!;

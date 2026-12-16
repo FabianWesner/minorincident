@@ -177,7 +177,7 @@ export function spawnAlarmStreet(war: LevelFourWar): number[] {
       ({ at }) =>
         outsidePerimeter(at) &&
         (ai.director.offscreen(at) || ai.director.occluded(at)) &&
-        dist(at, player) >= l4.war.perimeterPressure.minM &&
+        dist(at, player) >= l4.war.perimeterPressure.minM,
     )
     .sort((a, b) => dist(a.at, player) - dist(b.at, player));
   while (s.alarmPending > 0 && mouths.length) {
@@ -367,7 +367,7 @@ export function flushGroups(war: LevelFourWar): void {
           // Keep the authored off-screen mouths and group cadence, while
           // selecting their nearest legal approach so opening cohorts reach
           // the courier inside the 20-second contact window.
-          dist(x.at, p) >= Math.max(w.perimeterPressure.minM, 12) &&
+          dist(x.at, p) >= Math.max(w.perimeterPressure.minM, 12),
       )
       .sort((a, b) =>
         opening

@@ -86,30 +86,11 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
   );
   qm.onComplete = [{ kind: 'grant', item: 'machine-gun' }];
   // PO 2026-12-16: no hold and no wall. Three runs through the horde: the cellar key, the town-hall siren, then the escape street.
-  step(
-    'key',
-    'interact',
-    'Get the cellar key from the armoury truck',
-    'l4-armoury',
-    { kind: 'interact', anchor: 'l4-armoury', seconds: l4.opening.keyS },
-    after('quartermaster'),
-  );
-  step(
-    'siren',
-    'interact',
-    'Sound the siren at the Lakeshore army post',
-    'l4-siren',
-    { kind: 'interact', anchor: 'l4-siren', seconds: l4.opening.sirenS },
-    after('key'),
-  );
-  step(
-    'hide',
-    'interact',
-    "Run to Kessler's cellar via Lakeshore, Metro Road and Harbor Street",
-    'l4-cellar-door',
-    { kind: 'interact', anchor: 'l4-cellar-door', seconds: l4.cellar.interactS },
-    after('siren'),
-  );
+  const run = (id: string, text: string, anchor: string, seconds: number, start: ObjectiveDef['start']) =>
+    step(id, 'interact', text, anchor, { kind: 'interact', anchor, seconds }, start);
+  run('key', 'Get the cellar key from the armoury truck', 'l4-armoury', l4.opening.keyS, after('quartermaster'));
+  run('siren', 'Sound the siren at the Lakeshore army post', 'l4-siren', l4.opening.sirenS, after('key'));
+  run('hide', "Run to Kessler's cellar via Lakeshore, Metro Road and Harbor Street", 'l4-cellar-door', l4.cellar.interactS, after('siren'));
   step(
     'bar',
     'interact',
