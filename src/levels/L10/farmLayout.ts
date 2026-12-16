@@ -293,7 +293,9 @@ export function clearFarmFromRoads(placements: readonly Placement[]): Placement[
     );
   // A scarecrow stands in its field: it goes with the crop block it belongs to (decor-cure-route-corn-<n>-scarecrow).
   const dropped = new Set(placements.filter(p => p.assetId === 'veg.corn-block' && !clear(p)).map(p => p.id));
-  return placements.filter(p => !dropped.has(p.id) && !(p.assetId === 'prop.farm-scarecrow' && dropped.has(p.id.replace(/-scarecrow$/, ''))));
+  return placements.filter(
+    p => !dropped.has(p.id) && !(p.assetId === 'prop.farm-scarecrow' && dropped.has(p.id.replace(/-scarecrow$/, ''))),
+  );
 }
 
 /** Clear the later vignette pavement, retaining landmarks and moving displaced field details into surviving crops. */

@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { belongsOffRoad, laneHit, laneShift, obstaclePolys, type Lane } from '../../src/content/districts/laneClearance';
 import type { Placement } from '../../src/content/districts/types';
-import { sweep, sweepLevels, table } from '../../tools/qa/placement-sweep/sweep';
+import { sweep, sweepLevels, table } from '../helpers/placementSweep';
 
 // PO L10 6cfd8e02: "A tree in the middle of the road?", "this looks misplaced". Native sweep over L1-L10 (level data + generated
 // layouts + render-only decor): scenery, fixtures and decor on a drivable lane, floating or sunk pieces, solids cutting into each
@@ -16,10 +16,14 @@ test('placement sweep L1-L10: nothing stands on a lane, floats, sinks or covers 
   mkdirSync('test-results', { recursive: true });
   writeFileSync('test-results/placement-sweep.json', JSON.stringify({ count: found.length, found }, null, 1));
   writeFileSync('test-results/placement-sweep.md', table(found));
-  const baseline = new Set((JSON.parse(readFileSync('tests/levels/placement-sweep.baseline.json', 'utf8')) as { overlaps: string[] }).overlaps);
+  const baseline = new Set(
+    (JSON.parse(readFileSync('tests/levels/placement-sweep.baseline.json', 'utf8')) as { overlaps: string[] }).overlaps,
+  );
   const hard = found.filter(f => hardProblems.has(f.problem)).map(f => `${f.key} (${f.assetId} at ${f.x}, ${f.z}: ${f.detail})`);
   expect(hard).toEqual([]);
-  const fresh = found.filter(f => f.problem === 'overlap' && !baseline.has(f.key)).map(f => `${f.key} (${f.assetId} at ${f.x}, ${f.z}: ${f.detail})`);
+  const fresh = found
+    .filter(f => f.problem === 'overlap' && !baseline.has(f.key))
+    .map(f => `${f.key} (${f.assetId} at ${f.x}, ${f.z}: ${f.detail})`);
   expect(fresh).toEqual([]);
   expect(sweepLevels.length).toBe(10);
 }, 120_000);

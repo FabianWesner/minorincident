@@ -8,23 +8,24 @@
  *   overlap      two solid footprints (both >= 45 cm tall) cutting into each other (props vs buildings, props vs props);
  *   blocks-anchor a solid footprint on a named gameplay anchor (door, pickup, objective, checkpoint pose).
  * Output: rows per level, plus a stable key per row for the baseline ratchet (tests/levels/placement-sweep.test.ts).
+ * Run it alone: npx vitest run tests/levels/placement-sweep.test.ts (writes test-results/placement-sweep.{json,md}).
  */
 import { readFileSync } from 'node:fs';
-import '../../../src/levels/install';
-import { compositions } from '../../../src/content/compositions';
-import type { DistrictLayout, Placement } from '../../../src/content/districts/types';
-import { footprints, footprintsOverlap, type Footprint } from '../../../src/content/districts/placementClearance';
-import { levelOneLayouts } from '../../../src/levels/L1/layout';
-import { levelTwoLayouts } from '../../../src/levels/L2/layout';
-import { levelThreeLayouts } from '../../../src/levels/L3/layout';
-import { levelFourLayouts } from '../../../src/levels/L4/layout';
-import { levelFiveLayouts } from '../../../src/levels/L5/aftermathLayout';
-import { levelEightLayouts } from '../../../src/levels/L8/layout';
-import { levelTenLayouts } from '../../../src/levels/L10/layout';
-import { belongsOffRoad, insidePoly, laneHit, lanesOf, obstaclePolys, type Lane } from '../../../src/content/districts/laneClearance';
-import { prepareLevelLayouts } from '../../../src/sim/level/prepareLevelLayouts';
-import { districtDecor } from '../../../src/sim/district/decor';
-import { cureLanes } from '../../../src/levels/L10/streets';
+import '../../src/levels/install';
+import { compositions } from '../../src/content/compositions';
+import type { DistrictLayout, Placement } from '../../src/content/districts/types';
+import { footprints, footprintsOverlap, type Footprint } from '../../src/content/districts/placementClearance';
+import { levelOneLayouts } from '../../src/levels/L1/layout';
+import { levelTwoLayouts } from '../../src/levels/L2/layout';
+import { levelThreeLayouts } from '../../src/levels/L3/layout';
+import { levelFourLayouts } from '../../src/levels/L4/layout';
+import { levelFiveLayouts } from '../../src/levels/L5/aftermathLayout';
+import { levelEightLayouts } from '../../src/levels/L8/layout';
+import { levelTenLayouts } from '../../src/levels/L10/layout';
+import { belongsOffRoad, insidePoly, laneHit, lanesOf, obstaclePolys, type Lane } from '../../src/content/districts/laneClearance';
+import { prepareLevelLayouts } from '../../src/sim/level/prepareLevelLayouts';
+import { districtDecor } from '../../src/sim/district/decor';
+import { cureLanes } from '../../src/levels/L10/streets';
 
 export const sweepLevels = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'] as const;
 export type Problem = 'on-road' | 'floating' | 'sunk' | 'overlap' | 'blocks-anchor';
@@ -123,7 +124,13 @@ export function sweep(levels: readonly string[] = sweepLevels): Finding[] {
       // floating / sunk (flat ground: the district-wide base and paving never rise above 0.4 m); a piece stacked on another is held
       for (const p of all) {
         const y = p.position[1];
-        if (y < -0.15 && !/^(decay\.(crater|sinkhole|fuel-truck-crater)|bld\.)/.test(p.assetId) && !/sinkhole/.test(p.id) && !/^(int\.|veh\.wreck)/.test(p.assetId)) add(p, 'sunk', `y ${y.toFixed(2)}`);
+        if (
+          y < -0.15 &&
+          !/^(decay\.(crater|sinkhole|fuel-truck-crater)|bld\.)/.test(p.assetId) &&
+          !/sinkhole/.test(p.id) &&
+          !/^(int\.|veh\.wreck)/.test(p.assetId)
+        )
+          add(p, 'sunk', `y ${y.toFixed(2)}`);
         if (y > 0.4 && !/^(decal\.|veh\.|bld\.)/.test(p.assetId)) {
           const [x, , z] = p.position;
           const held =
@@ -131,10 +138,24 @@ export function sweep(levels: readonly string[] = sweepLevels): Finding[] {
             layout.colliders.some(
               c =>
                 c.aabb.max[1] - c.aabb.min[1] > 0.05 &&
-                x >= c.aabb.min[0] - 0.3 && x <= c.aabb.max[0] + 0.3 && z >= c.aabb.min[2] - 0.3 && z <= c.aabb.max[2] + 0.3 && c.aabb.max[1] >= y - 0.3 && c.aabb.min[1] <= y + 0.3,
+                x >= c.aabb.min[0] - 0.3 &&
+                x <= c.aabb.max[0] + 0.3 &&
+                z >= c.aabb.min[2] - 0.3 &&
+                z <= c.aabb.max[2] + 0.3 &&
+                c.aabb.max[1] >= y - 0.3 &&
+                c.aabb.min[1] <= y + 0.3,
             ) ||
             items.some(it => it.p !== p && it.f.some(f => insidePoly([x, z], f.poly as Pt[]) && f.y1 >= y - 0.3 && f.y0 <= y + 0.3)) ||
-            all.some(q => q !== p && q.visualAabb.min[0] <= x && x <= q.visualAabb.max[0] && q.visualAabb.min[2] <= z && z <= q.visualAabb.max[2] && y <= q.visualAabb.max[1] + 0.1 && q.position[1] < y);
+            all.some(
+              q =>
+                q !== p &&
+                q.visualAabb.min[0] <= x &&
+                x <= q.visualAabb.max[0] &&
+                q.visualAabb.min[2] <= z &&
+                z <= q.visualAabb.max[2] &&
+                y <= q.visualAabb.max[1] + 0.1 &&
+                q.position[1] < y,
+            );
           if (!held) add(p, 'floating', `y ${y.toFixed(2)}`);
         }
       }
@@ -183,15 +204,4 @@ export function table(findings: readonly Finding[]): string {
     lines.push('');
   }
   return lines.join('\n');
-}
-
-if (process.argv[1]?.endsWith('sweep.ts')) {
-  const found = sweep();
-  const counts: Record<string, Record<string, number>> = {};
-  for (const f of found) {
-    counts[f.level] ??= {};
-    counts[f.level][f.problem] = (counts[f.level][f.problem] ?? 0) + 1;
-  }
-  console.log(JSON.stringify(counts, null, 1));
-  if (process.argv[2] === '--table') console.log(table(found));
 }

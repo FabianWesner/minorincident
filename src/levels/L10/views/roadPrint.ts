@@ -3,7 +3,6 @@ import type { Point, Placement } from '../../../content/districts/types';
 import type { Section } from '../streets';
 import { cureEvacuationLane } from '../vignettes';
 import { cureCrossingLines } from '../crossingStories';
-import { cure } from '../district';
 import { roadRibbon } from './roadJoins';
 
 const repeatM = 36,

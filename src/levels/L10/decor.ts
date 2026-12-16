@@ -9,7 +9,15 @@ import { cureCrossingStories } from './crossingStories';
 import { cureForecourtDecor } from './forecourts';
 import { cureEvacuationLane, cureVignettes } from './vignettes';
 import { footprints } from '../../content/districts/placementClearance';
-import { belongsOffRoad, laneHit, laneShift, obstaclePolys, polysCut, shiftPlacement, type Pt } from '../../content/districts/laneClearance';
+import {
+  belongsOffRoad,
+  laneHit,
+  laneShift,
+  obstaclePolys,
+  polysCut,
+  shiftPlacement,
+  type Pt,
+} from '../../content/districts/laneClearance';
 import { cureRoadLanes } from './streets';
 
 /** The cure district's decor (undefined for any other district). */

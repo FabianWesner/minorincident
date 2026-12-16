@@ -128,11 +128,59 @@ function trim(node: Node, arm: Arm): number {
   return node.r / Math.tan(Math.acos(Math.max(-1, Math.min(1, dot(p.dir, q.dir)))) / 2);
 }
 
+/** The shared patch of a junction: each arm ends on the patch edge; reflex gaps (a bend that fell back) close at the outer corner. */
+function junctionPatch(node: Node, y: number, { pos, uv, tris }: Ribbon): void {
+  const arms = [...node.arms].sort((m, o) => Math.atan2(m.dir[1], m.dir[0]) - Math.atan2(o.dir[1], o.dir[0]));
+  const ring: Pt[] = [];
+  arms.forEach((arm, i) => {
+    const d = trim(node, arm),
+      n: Pt = [-arm.dir[1], arm.dir[0]];
+    const c: Pt = [node.at[0] + arm.dir[0] * d, node.at[1] + arm.dir[1] * d];
+    // Counter-clockwise order of arms: the clockwise-side corner first.
+    const cw: Pt = [c[0] - n[0] * arm.half, c[1] - n[1] * arm.half],
+      ccw: Pt = [c[0] + n[0] * arm.half, c[1] + n[1] * arm.half];
+    ring.push(cw, ccw);
+    // A reflex gap (a bend that fell back to a patch): close it at the corner where the two outer edges meet.
+    const next = arms[(i + 1) % arms.length];
+    const gap = (Math.atan2(next.dir[1], next.dir[0]) - Math.atan2(arm.dir[1], arm.dir[0]) + 4 * Math.PI) % (2 * Math.PI) || 2 * Math.PI;
+    if (gap > Math.PI + 1e-6) {
+      const dn = trim(node, next),
+        nn: Pt = [-next.dir[1], next.dir[0]];
+      const cn: Pt = [node.at[0] + next.dir[0] * dn, node.at[1] + next.dir[1] * dn];
+      const q: Pt = [cn[0] - nn[0] * next.half, cn[1] - nn[1] * next.half];
+      const det = arm.dir[0] * -next.dir[1] - arm.dir[1] * -next.dir[0];
+      if (Math.abs(det) > 1e-6) {
+        const s = ((q[0] - ccw[0]) * -next.dir[1] - (q[1] - ccw[1]) * -next.dir[0]) / det;
+        ring.push([ccw[0] + arm.dir[0] * s, ccw[1] + arm.dir[1] * s]);
+      }
+    }
+  });
+  const centre = pos.length / 3;
+  pos.push(node.at[0], y, node.at[1]);
+  uv.push(0.5, 0.5);
+  for (const [x, z] of ring) {
+    pos.push(x, y, z);
+    uv.push(0.5, 0.5);
+  }
+  for (let k = 0; k < ring.length; k++) {
+    const a = centre + 1 + k,
+      b = centre + 1 + ((k + 1) % ring.length);
+    const area =
+      (ring[(k + 1) % ring.length][0] - node.at[0]) * (ring[k][1] - node.at[1]) -
+      (ring[(k + 1) % ring.length][1] - node.at[1]) * (ring[k][0] - node.at[0]);
+    if (Math.abs(area) < 1e-9) continue;
+    // Upward-facing winding (the straight runs use (s, s+2, s+1)).
+    if (area > 0) tris.push(centre, a, b);
+    else tris.push(centre, b, a);
+  }
+}
+
 /** Builds the ribbon of `spans` at height `y` (north-south straight runs sit `jointM` higher, as before). */
 export function roadRibbon(spans: readonly Span[], y: number, widen: number, repeatM: number, jointM = 0.001): Ribbon {
   const pos: number[] = [],
     uv: number[] = [],
     tris: number[] = [];
+  const out: Ribbon = { pos, uv, tris };
   const segs = normalise(spans);
   const nodes = classify(segs, widen);
   const push = (c: Pt, n: Pt, half: number, yy: number, u: number) => {
@@ -194,50 +242,7 @@ export function roadRibbon(spans: readonly Span[], y: number, widen: number, rep
         push(c, [-tau[1], tau[0]], half, y, u0 + (Math.abs(sweep) * r * k) / steps / repeatM);
       }
       strip(from);
-    } else if (node.kind === 'junction') {
-      const arms = [...node.arms].sort((m, o) => Math.atan2(m.dir[1], m.dir[0]) - Math.atan2(o.dir[1], o.dir[0]));
-      const ring: Pt[] = [];
-      arms.forEach((arm, i) => {
-        const d = trim(node, arm),
-          n: Pt = [-arm.dir[1], arm.dir[0]];
-        const c: Pt = [node.at[0] + arm.dir[0] * d, node.at[1] + arm.dir[1] * d];
-        // Counter-clockwise order of arms: the clockwise-side corner first.
-        const cw: Pt = [c[0] - n[0] * arm.half, c[1] - n[1] * arm.half],
-          ccw: Pt = [c[0] + n[0] * arm.half, c[1] + n[1] * arm.half];
-        ring.push(cw, ccw);
-        // A reflex gap (a bend that fell back to a patch): close it at the corner where the two outer edges meet.
-        const next = arms[(i + 1) % arms.length];
-        const gap = (Math.atan2(next.dir[1], next.dir[0]) - Math.atan2(arm.dir[1], arm.dir[0]) + 4 * Math.PI) % (2 * Math.PI) || 2 * Math.PI;
-        if (gap > Math.PI + 1e-6) {
-          const dn = trim(node, next),
-            nn: Pt = [-next.dir[1], next.dir[0]];
-          const cn: Pt = [node.at[0] + next.dir[0] * dn, node.at[1] + next.dir[1] * dn];
-          const q: Pt = [cn[0] - nn[0] * next.half, cn[1] - nn[1] * next.half];
-          const det = arm.dir[0] * -next.dir[1] - arm.dir[1] * -next.dir[0];
-          if (Math.abs(det) > 1e-6) {
-            const s = ((q[0] - ccw[0]) * -next.dir[1] - (q[1] - ccw[1]) * -next.dir[0]) / det;
-            ring.push([ccw[0] + arm.dir[0] * s, ccw[1] + arm.dir[1] * s]);
-          }
-        }
-      });
-      const centre = pos.length / 3;
-      pos.push(node.at[0], y, node.at[1]);
-      uv.push(0.5, 0.5);
-      for (const [x, z] of ring) {
-        pos.push(x, y, z);
-        uv.push(0.5, 0.5);
-      }
-      for (let k = 0; k < ring.length; k++) {
-        const a = centre + 1 + k,
-          b = centre + 1 + ((k + 1) % ring.length);
-        const area = (ring[(k + 1) % ring.length][0] - node.at[0]) * (ring[k][1] - node.at[1]) -
-          (ring[(k + 1) % ring.length][1] - node.at[1]) * (ring[k][0] - node.at[0]);
-        if (Math.abs(area) < 1e-9) continue;
-        // Upward-facing winding (the straight runs use (s, s+2, s+1)).
-        if (area > 0) tris.push(centre, a, b);
-        else tris.push(centre, b, a);
-      }
-    }
+    } else if (node.kind === 'junction') junctionPatch(node, y, out);
   }
   return { pos, uv, tris };
 }

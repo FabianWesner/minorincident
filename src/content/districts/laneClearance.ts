@@ -1,3 +1,4 @@
+import { dHypot } from '../../core/deterministicMath';
 import { findClearSpot, footprints } from './placementClearance';
 import { placementColliders } from './placementColliders';
 import type { DistrictLayout, Placement } from './types';
@@ -29,7 +30,7 @@ export function segDist(p: Pt, a: Pt, b: Pt): number {
   const d = sub(b, a),
     l = d[0] * d[0] + d[1] * d[1] || 1;
   const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l));
-  return Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]);
+  return dHypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]);
 }
 const cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 const segsCross = (a: Pt, b: Pt, c: Pt, d: Pt) => cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0;
@@ -95,7 +96,7 @@ export function laneHit(polys: readonly (readonly Pt[])[], lanes: readonly Lane[
   return lanes.find(l => {
     // The lane is its flat-ended rectangle (a bend's outer corner is not road); an elevated piece (a deck) is not on the ground lane.
     const d = sub(l.b, l.a),
-      len = Math.hypot(d[0], d[1]) || 1;
+      len = dHypot(d[0], d[1]) || 1;
     const n: Pt = [(-d[1] / len) * (l.half - 0.05), (d[0] / len) * (l.half - 0.05)];
     const rect: Pt[] = [
       [l.a[0] + n[0], l.a[1] + n[1]],
@@ -124,7 +125,8 @@ export function laneShift(
   blocked: (moved: readonly (readonly Pt[])[]) => boolean = () => false,
 ): [number, number] | undefined {
   const first = slide(p, lanes, margin, 0);
-  const ok = (s: [number, number] | undefined) => s && !blocked(obstaclePolys(p).map(poly => poly.map(([x, z]) => [x + s[0], z + s[1]] as Pt)));
+  const ok = (s: [number, number] | undefined) =>
+    s && !blocked(obstaclePolys(p).map(poly => poly.map(([x, z]) => [x + s[0], z + s[1]] as Pt)));
   if (ok(first)) return first;
   for (const side of [1, -1] as const) {
     const other = slide(p, lanes, margin, side);
@@ -141,7 +143,7 @@ function slide(p: Placement, lanes: readonly Lane[], margin: number, force: 0 | 
     const lane = laneHit(moved, lanes);
     if (!lane) return shift[0] || shift[1] ? shift : undefined;
     const d = sub(lane.b, lane.a),
-      l = Math.hypot(d[0], d[1]) || 1;
+      l = dHypot(d[0], d[1]) || 1;
     const n: [number, number] = [-d[1] / l, d[0] / l];
     const c: Pt = [p.position[0] + shift[0], p.position[2] + shift[1]];
     const signed = (c[0] - lane.a[0]) * n[0] + (c[1] - lane.a[1]) * n[1];
@@ -229,8 +231,7 @@ export function clearAnchors(layout: DistrictLayout, names: RegExp, pick: (p: Pl
         margin: 0.15,
         maxRadius: 10,
         lawnOk: true,
-        accept: (x, z) =>
-          !obstaclePolys({ ...p, position: [x, p.position[1], z] }).some(poly => pointPolyDist(at, poly) < gap),
+        accept: (x, z) => !obstaclePolys({ ...p, position: [x, p.position[1], z] }).some(poly => pointPolyDist(at, poly) < gap),
       });
       if (!spot) {
         stuck.push(p.id);
