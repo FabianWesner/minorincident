@@ -50,6 +50,7 @@ export const levelSeams = {
     },
     'vehicle.stage': { levels: ['L9'], invocationFile: 'src/render/apcDamage.ts', reason: 'The crossing owns the cumulative mission APC damage-stage progression and its stage cues.' },
     'appearance.origin': { levels: ['L4'], reason: 'The war convoy marks the inherited bus appearance provenance.' },
+    'civilian.dangerUntil': { levels: ['L8'], reason: 'Civilians waiting outside an open L8 arena gate show fear while they back off from an arena animal.' },
     'civilian.gore': { levels: ['L10'], reason: 'The cure reconstructs civilian visual state from the infected actor.' },
     'survivor.attack': { levels: ['L9'], reason: 'The crossing resets the courier attack during its crash transition.' },
     'survivor.carrying': { levels: ['L1'], reason: 'The opening story assigns the courier package during its delivery.' },
