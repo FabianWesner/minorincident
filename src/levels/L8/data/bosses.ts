@@ -294,12 +294,13 @@ export function l8GateClosed(key: string, ctx: L8GateContext): boolean {
   const index = ctx.arenas.findIndex(a => a.id === id),
     arena = ctx.arenas[index];
   if (!arena) return true;
-  const fighting = arena.phase > 0 && arena.phase < 3;
   const stage = l8Route.find(route => route.id === id)!;
+  // PO 2026-12-16 ("you close the door when I enter the arena. That's not needed, just keep the door open and even the
+  // soldiers can join"): an entry no longer shuts behind the courier during its fight; it opens with the route and only
+  // latches once the cleared pen lies behind the party.
   if (side === 'entry')
     return (
       (index > 0 && ctx.arenas[index - 1].phase !== 3) ||
-      (fighting && !!arena.armed) ||
       // Once the party has entered the next enclosure and its entry gate is armed, seal the cleared pen on both ends. The
       // return door stays open until then, and while a member still waits outside it (g-l8-campaign); it latches with the
       // exit (`shut`), which only shuts once nobody is inside, at its exit or behind its entry.

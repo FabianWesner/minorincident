@@ -210,7 +210,7 @@ export function tunnelPressure(controller: LevelEightZoo): void {
     ai = w.systems.infected!,
     t = w.tick;
   // The first time the courier crosses a region with tunnels (after the seal), a small cohort walks in from its outlets.
-  const here = s.sealedAt ? controller.region(w.entities.get(1)!.transform) : 0;
+  const here = s.sealedAt ? courierRegion(w.entities.get(1)!.transform) : 0;
   // "Protect the group!" is a sustained fight: two more bursts come out of the plaza hatches at 12 s and 24 s of the 30 s hold.
   if (controller.protecting() && s.plazaBursts < 2 && t >= s.breachedAt + (s.plazaBursts + 1) * 12 * 60) {
     s.plazaBursts++;
@@ -329,6 +329,30 @@ export function escortGuards(controller: LevelEightZoo): void {
     if (!guard || guard.health.current <= 0 || !ally) continue;
     if (guard.civilian?.survivor) continue;
     ally.engaged = true;
+    // PO 2026-12-16 ("keep the door open and even the soldiers can join and help me fighting these four animals"): once the
+    // fight runs and the courier is in the cage, the detail follows her in and shoots the animals (ordinary rifle rules). Hale
+    // keeps his post at the yard entrance for his elephant beat; civilians keep waiting outside (`waitSlot`).
+    const fightIn =
+      wait &&
+      !!stage &&
+      (next!.phase === 1 || next!.phase === 2) &&
+      inRect(player.transform, stage.zone) &&
+      !(id === controller.state.haleId && next!.id === 'elephant');
+    if (fightIn) {
+      const angle = Math.PI / 2 + (i - (detail.length - 1) / 2) * 0.7,
+        desired = { x: player.transform.x + dCos(angle) * 5, z: player.transform.z + dSin(angle) * 5 };
+      if (!inRect(desired, stage.zone))
+        Object.assign(desired, { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 });
+      if (!ally.post || !inRect(ally.post, stage.zone) || distance(ally.post, desired) >= 3) {
+        const at = reachable(controller, guard, desired);
+        ally.post = at;
+        ally.run = at;
+      }
+      ally.arenaWait = true;
+      ally.hold = true;
+      if (ally.run && distance(guard.transform, ally.run) > 1) controller.w.followers.move(guard, ally.run, 6, guard.civilian!, 0.3, 2400);
+      continue;
+    }
     if (wait && stage && gate) {
       const dx = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
         dz = gate.z - (stage.zone.z0 + stage.zone.z1) / 2,
@@ -415,4 +439,14 @@ export function refreshRoster(controller: LevelEightZoo): void {
   ];
   controller.rosterCacheTick = controller.w.tick;
   controller.rosterCacheRevision = controller.w.entities.revision;
+}
+
+/** Tunnel runners that walk in from the region the courier is crossing (north path, south field, east lane); the plaza, the
+ * lion and the primate leg have none. */
+function courierRegion(p: Point): number {
+  if (inRect(p, l8PlazaCell)) return 8;
+  if (p.x >= 82) return p.z > -64 ? 4 : 0;
+  if (p.z < -52 && p.x < 14) return 1;
+  if (p.z > 12 && !inRect(p, l8Route[2].zone) && !inRect(p, l8Route[3].zone)) return 2;
+  return l8LegWaves.find(leg => inRect(p, leg.rect))?.bit ?? 0;
 }

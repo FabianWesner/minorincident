@@ -10,6 +10,8 @@ import { moveAgent } from '../../locomotion/AgentMotion';
 import { planSearch, type HumanBrain } from '../Search';
 import type { SimWorld } from '../../root/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
+import type { NavGrid } from '../../nav/NavGrid';
+import type { InfectedState } from '../types';
 import { courierStill, startSearch, type AwarenessContext } from './awareness';
 import { ticks } from '../../../core/maths';
 import type { InfectedSystem } from './InfectedSystem';
@@ -203,13 +205,30 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
   });
   // A wide-grid pocket (the stall window, or a search the wide grid cannot route at all, e.g. a breach mouth narrower than
   // the wide clearance): walk the admission grid. A body pinned against a solid walks out (Unstick).
-  if ((result === 'stuck' && wideWindow) || (result === 'no-route' && wide)) {
+  if (
+    (result === 'stuck' && wideWindow) ||
+    (result === 'no-route' && wide) ||
+    (wide && result === 'moving' && standsAtRouteEnd(nav, e, b))
+  ) {
     delete b.escape;
     b.wideFallbackUntil = tick + 600;
   } else if (result === 'stuck' && fallback) {
     // The narrow route leads through a gap this body does not fit: back to the wide grid at once.
     delete b.wideFallbackUntil;
   }
+}
+
+/**
+ * The body stands on the last node of its wide route while the goal is still ahead (steer keeps answering 'moving' with no
+ * step left): the goal lies in the wide clearance strip and the route ended at its stand-in cell. Seen at the L4 south wire
+ * beside a baked building corner: an armoured arrival stood 2.3 m short of its wire point for good. The admission grid,
+ * whose own-radius clearance reaches the goal, walks the last metres.
+ */
+function standsAtRouteEnd(nav: NavGrid, e: EntitySnapshot, b: InfectedState): boolean {
+  const last = b.path.length - 1;
+  if (last < 0 || b.pathIndex < last) return false;
+  const node = b.path[last];
+  return dHypot(e.transform.x - nav.x(node), e.transform.z - nav.z(node)) < 0.02;
 }
 
 /** Only a courier chase can share its flow field; soldier and investigation goals need their own route. */

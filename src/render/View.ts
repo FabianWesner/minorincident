@@ -26,9 +26,9 @@ export class View {
    * driving, cinematic blend). Pull, shake and roll are presentation effects driven by render time (the lab accident
    * pulls the camera on wall-clock seconds); letting them steer spawns made replays of the same inputs diverge. */
   readonly simCamera = new PerspectiveCamera(cameraFraming.fovDeg, 16 / 9, 0.1, 600);
-  /** A switchable driving lens never moves the steering plane above the horizon. */
+  /** A driving lens never moves the steering plane above the horizon. */
   get pointerCamera(): PerspectiveCamera {
-    return this.cycleCamera ? this.simCamera : this.camera;
+    return this.cycleCamera || this.simPointer ? this.simCamera : this.camera;
   }
   private readonly simTarget = new Vector3();
   /** CSS pixels for projected-size LOD selection, independent of render DPR. */
@@ -100,6 +100,8 @@ export class View {
   /** A playable level lens changes only the display. The director keeps the
    * original follow pose and projection, even while the player changes views. */
   cycleCamera?: () => void;
+  /** A first-person driving lens: the pointer steers on the follow rig's ground plane, not through the cab camera. */
+  simPointer = false;
   eye?: { readonly heading: number; readonly pitch: number; turn(x: number, y: number): void };
   playLens?: { position: Vector3; target: Vector3; frame(zoom: number, aspect: number): number };
   private applyFraming(seconds: number): void {
@@ -178,6 +180,7 @@ export class View {
     this.eye = undefined;
     this.playLens = undefined;
     this.cycleCamera = undefined;
+    this.simPointer = false;
     this.maxZoom = zoomLimits[1];
     this.zoomReturn = 0;
     this.encounterScale = this.epilogueScale = 1;

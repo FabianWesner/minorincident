@@ -8,6 +8,9 @@ const driveStages = apcEngineStages.map(stage => ({ ...stage, cabinGain: 0.82 })
 
 export const levelNineAudio: LevelAudio = {
   event(event, host) {
+    // Each damage stage cracks the windscreen further (windscreen.ts draws the web): a glass crack over the shared cue.
+    if (event.type === 'vehicle.damage-stage' && host.world.entities.get(event.sourceId)?.vehicle?.floor && event.stage >= 2)
+      host.play('lamp.break', { gain: 0.5, rate: 0.72, lowpass: 5200 }, event.sourceId);
     if (event.type !== 'dialogue.line' || !Object.hasOwn(levelNineDialogue, event.id)) return false;
     // The gate is on the radio. Passengers speak inside the cab.
     if (event.id === 'L9.gate') host.play('dialogue.radio', { gain: 0.42, lowpass: 2200 });

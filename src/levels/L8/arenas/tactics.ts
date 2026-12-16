@@ -12,7 +12,7 @@ import { dist } from '../../../core/maths';
 import { l8Of } from '../access';
 import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
-import { start, walk } from './moves';
+import { start, walk, zebraStampede } from './moves';
 
 /** r42-arenas (r41-vqa: 'the gorilla is dead in ~7 s to the MG ... and never hits her'). Its HP is untouched; a gorilla that loses >= 90 HP in 1.5 s
  * while she is still more than 6 m away breaks line of sight behind the nearest standing pillar for ~2 s, then comes out at a run with a pound, so a
@@ -170,7 +170,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
       zone = l8Route.find(r => r.id === 'zebra')!.zone;
     // PO UAT 7: outside the paddock there is no fence line to stage on; the free zebras stampede straight at her.
     if (!inRect(arenas.w.entities.get(1)!.transform, zone)) {
-      for (const member of live) if (!member.infected!.specialAttack) start(arenas, member, 'zebra.stampede', 60, 36, 0.9);
+      for (const member of live) if (!member.infected!.specialAttack) zebraStampede(arenas, member);
       return;
     }
     arena.lane = { x: Math.max(zone.x0 + 2, Math.min(zone.x1 - 2, predicted.x)), side, staging: true, startedAt: arenas.w.tick };
@@ -201,7 +201,9 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     if (arena.cycle % 4 === 1) editBossDetails(e).approach = 'gorilla.roar';
     // A ledge visit is at most two telegraphed throws (it was three, and a static courier on the floor could barely hit back),
     // and the climb waits for its 10 s floor time after the last visit.
-    else if (arena.cycle % 4 === 2 && arenas.w.tick >= (arena.ledgeAt ?? 0)) {
+    // PO 2026-12-16 ("the gorilla jumps back to his house ... it's literally flying through the half of the zoo"): the climb
+    // is a 1.5 s arc, so it starts only from the floor below the shelf, never from out in the zoo where it chased her.
+    else if (arena.cycle % 4 === 2 && arenas.w.tick >= (arena.ledgeAt ?? 0) && dist(e.transform, { x: 69, z: -25 }) <= 6) {
       editBossDetails(e).ledgeThrow = true;
       arenaBoss(e)!.barrage = 2;
     } else if (dist(e.transform, arenas.w.entities.get(1)!.transform) < 3.8) start(arenas, e, 'gorilla.grab-slam', 42, 0, 2.8);
@@ -369,8 +371,19 @@ export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
     // The descent lands without collision; the gorilla's landing mark (65, -28) is inside a pillar's footprint, where it stood wedged
     // for minutes. Settle on the nearest clear floor instead (at the arc's ground height: 0.7 for every climb and vault).
     if (!t.roof) {
+      const arc = { x: e.transform.x, y: e.transform.y, z: e.transform.z };
       arenas.w.solids.relocate(e, { x: t.to.x, y: t.to.y, z: t.to.z }, 'l8.gorilla-landing', 6);
       settleLanding(arenas, e, 'l8.arena-landing');
+      // PO 2026-12-16 (no beaming): a landing that had to move off its mark gets there in a short visible hop from where the
+      // arc ended, not in one tick.
+      const hop = arenaBoss(e)!.traversal,
+        landed = hop ? { ...hop.to } : { x: e.transform.x, y: e.transform.y, z: e.transform.z };
+      if (dHypot(landed.x - arc.x, landed.z - arc.z) > 0.5) {
+        arenas.w.solids.wrote(e, 'l8.arena-landing');
+        Object.assign(e.transform, arc);
+        arenas.w.spatial.set(e.id, e.transform.x, e.transform.z);
+        traverse(arenas, e, landed, false, { ticks: 20 + Math.round(dHypot(landed.x - arc.x, landed.z - arc.z) * 6), height: 0.8 });
+      }
     }
   }
 }
@@ -426,7 +439,11 @@ export function settleLanding(arenas: L8BossArenas, e: EntitySnapshot, writer: s
     near = dist(e.transform, courier.transform) <= landingNearM;
   if (nav.clear(e.transform.x, e.transform.z, r) && (!near || nav.visible(courier.transform, e.transform, r))) return;
   const to = w.solids.find({ x: e.transform.x, y: e.transform.y, z: e.transform.z }, r, e.id, landingSearchM, true, 0, true);
-  if (to) w.solids.relocate(e, to, writer, 0);
+  if (!to) return;
+  // PO 2026-12-16 (no beaming): a correction longer than half a metre is a short visible hop, not a one-tick move.
+  const d = dHypot(to.x - e.transform.x, to.z - e.transform.z);
+  if (d > 0.5 && arenaBoss(e)) traverse(arenas, e, { x: to.x, y: to.y, z: to.z }, false, { ticks: 20 + Math.round(d * 6), height: 0.8 });
+  else w.solids.relocate(e, to, writer, 0);
 }
 
 /** A body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
@@ -463,7 +480,12 @@ export function unwedge(
         bestScore = score;
       }
     }
-  return !!best && w.solids.relocate(e, { x: best.x, y: 0.7, z: best.z }, writer, 0.5);
+  if (!best) return false;
+  // PO 2026-12-16 ("the gorilla was beaming from one position to the other"): the hop is a short visible arc (at most
+  // 0.3 m of ground per tick, flightStep), not a relocation in one tick; it lands on the clear spot chosen here.
+  w.solids.wrote(e, writer);
+  traverse(arenas, e, { x: best.x, y: 0.7, z: best.z }, false, { ticks: 20 + Math.round(dist(e.transform, best) * 6), height: 0.8 });
+  return true;
 }
 
 export function scavenge(arenas: L8BossArenas, e: EntitySnapshot): void {

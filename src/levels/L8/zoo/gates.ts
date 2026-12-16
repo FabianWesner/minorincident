@@ -80,6 +80,32 @@ export function syncPerimeterGates(controller: LevelEightZoo): void {
 /** Spare arrival spots along the cell fence (m from the entry point). */
 const fenceSpreads = [1.6, -1.6, 2.4, -2.4, 3.2, -3.2];
 
+type PerimeterGate = (typeof perimeterGates)[number];
+/** Arrival offsets (m) along the gate axis: the cohort's own spots; over the cell fence the spare spots follow. */
+function spreadsFor(count: number, fence: boolean): number[] {
+  const spreads = Array.from({ length: count }, (_, n) => ((n % 3) - 1) * 0.8);
+  // A cohort over the cell fence stays complete: whoever finds its spot taken or in view uses the next one along the fence.
+  if (fence) spreads.push(...fenceSpreads);
+  return spreads;
+}
+function spot(gate: PerimeterGate, origin: Point, spread: number): Point {
+  return gate.halfX > gate.halfZ ? { x: origin.x + spread, z: origin.z } : { x: origin.x, z: origin.z + spread };
+}
+/** A safe, unseen, clear arrival spot; over the fence also in straight view of the climb-in point. */
+function spotFree(controller: LevelEightZoo, archetype: string, fence: Point | undefined, spread: number, at: Point): boolean {
+  const ai = controller.w.systems.infected!;
+  return ai.director.safe(archetype, at) && !(fence && Math.abs(spread) > 1 && !ai.nav.visible(fence, at, 0.35));
+}
+/** How many of a cohort of `count` the climb-in point `fence` seats (the arrival loop of releaseGate without spawning). */
+function fenceRoom(controller: LevelEightZoo, gate: PerimeterGate, fence: Point, count: number, archetype: string): number {
+  let room = 0;
+  for (const spread of spreadsFor(count, true)) {
+    if (room >= count) break;
+    if (spotFree(controller, archetype, fence, spread, spot(gate, fence, spread))) room++;
+  }
+  return room;
+}
+
 /** Gate arrivals begin outside the zoo only when SpawnDirector confirms a safe, unseen, clear point. */
 export function releaseGate(
   controller: LevelEightZoo,
@@ -97,20 +123,16 @@ export function releaseGate(
   if (!gate) return spawned;
   // After the seal a broken perimeter gate opens only onto the outer ring, which the closed route gates cut off from
   // the courier. A cohort hunting her then climbs in over the cell fence nearest that gate, out of view.
-  const fence = at ?? (targetId === 1 && controller.state.sealedAt ? sealedEntry(controller, gate) : undefined);
+  const fence = at ?? (targetId === 1 && controller.state.sealedAt ? sealedEntry(controller, gate, count, archetype) : undefined);
   if (fence === null) return spawned;
-  const origin = fence ?? gate.spawn,
-    spreads = Array.from({ length: count }, (_, n) => ((n % 3) - 1) * 0.8);
-  // A cohort over the cell fence stays complete: whoever finds its spot taken or in view uses the next one along the fence.
-  if (fence) spreads.push(...fenceSpreads);
-  for (const spread of spreads) {
+  const origin = fence ?? gate.spawn;
+  for (const spread of spreadsFor(count, !!fence)) {
     if (spawned.length >= count) break;
-    const at = gate.halfX > gate.halfZ ? { x: origin.x + spread, z: origin.z } : { x: origin.x, z: origin.z + spread };
+    const at = spot(gate, origin, spread);
     // Other arrivals and pending turns may fill the director between waves.
     // Keep the mission running and admit only the capacity that remains.
     if (!ai.population.admits(1, 'reserved')) break;
-    if (!ai.director.safe(archetype, at)) continue;
-    if (fence && Math.abs(spread) > 1 && !ai.nav.visible(fence, at, 0.35)) continue;
+    if (!spotFree(controller, archetype, fence, spread, at)) continue;
     const target =
       targetId === 1 && controller.protecting()
         ? [...controller.followers(), w.entities.get(1)!]
@@ -171,7 +193,12 @@ export function releaseGate(
 /** Post-seal arrival point for a perimeter gate: undefined when the gate still reaches the courier's cell, otherwise the
  * out-of-view clear point 18-26 m from her in her own reachable cell (never inside an enclosure) that lies closest to the
  * gate and has a walk of at most twice the straight distance; null when there is none. */
-export function sealedEntry(controller: LevelEightZoo, gate: (typeof perimeterGates)[number]): Point | null | undefined {
+export function sealedEntry(
+  controller: LevelEightZoo,
+  gate: PerimeterGate,
+  count = 1,
+  archetype = 'infected.runner',
+): Point | null | undefined {
   const ai = controller.w.systems.infected!,
     p = controller.w.entities.get(1)!.transform,
     grid = ai.navigation.grid(p),
@@ -187,7 +214,11 @@ export function sealedEntry(controller: LevelEightZoo, gate: (typeof perimeterGa
   // g-l8-globals round 4 (L8-06 seed 2): a point whose walk to her was just under 2x its distance lay behind the fence of a
   // parallel lane; she walked on up her lane and the cohort trailed a 3.5x detour. A point with a near-direct walk
   // (l8SealedEntryWalk.direct) wins; the 2x point is the fallback, so a cohort still comes wherever one did before.
-  let best: Point | null = null;
+  // A point that seats the whole cohort wins over one that seats only part of it (12-16: leg 32's entry beside the lion
+  // connector had two clear spots, so half its cohort of four never came and the leg counted as released). Where no point
+  // seats it all, the partial pick of the first ring that has one stands, as before.
+  let best: Point | null = null,
+    partial: Point | null = null;
   for (const ring of l8SealedEntryRings) {
     if (best) break;
     const pick: { direct: Point | null; directGap: number; fallback: Point | null; fallbackGap: number } = {
@@ -196,32 +227,34 @@ export function sealedEntry(controller: LevelEightZoo, gate: (typeof perimeterGa
       fallback: null,
       fallbackGap: Infinity,
     };
+    const part: typeof pick = { direct: null, directGap: Infinity, fallback: null, fallbackGap: Infinity };
     ringPoints(p, { from: ring.from, to: ring.to, step: 2, rays: 24 }, (at, r) => {
       const cell = grid.cell(at.x, at.z),
         gap = distance(at, inner);
       if (
-        gap >= pick.directGap ||
         cell < 0 ||
         !reach[cell] ||
         grid.blocked[cell] ||
         l8Route.some(stage => inRect(at, stage.zone)) ||
-        !ai.director.safe('infected.runner', at) ||
-        !grid.path(cell, from, route, 20000)
+        !ai.director.safe('infected.runner', at)
       )
         return false;
+      const into = fenceRoom(controller, gate, at, count, archetype) >= count ? pick : part;
+      if (gap >= into.directGap || !grid.path(cell, from, route, 20000)) return false;
       const walk = route.length * grid.cellSize;
       if (walk <= l8SealedEntryWalk.direct * r) {
-        pick.direct = at;
-        pick.directGap = gap;
-      } else if (walk <= l8SealedEntryWalk.fallback * r && gap < pick.fallbackGap) {
-        pick.fallback = at;
-        pick.fallbackGap = gap;
+        into.direct = at;
+        into.directGap = gap;
+      } else if (walk <= l8SealedEntryWalk.fallback * r && gap < into.fallbackGap) {
+        into.fallback = at;
+        into.fallbackGap = gap;
       }
       return false;
     });
     best = pick.direct ?? pick.fallback;
+    partial ??= part.direct ?? part.fallback;
   }
-  return best;
+  return best ?? partial;
 }
 
 /** After the seal the zoo is a line of gated cells. Infected left in a cell the courier cannot
@@ -305,4 +338,17 @@ export function trySeal(controller: LevelEightZoo): void {
   controller.bosses.updateGates();
   controller.mission.checkpoint('sealed');
   controller.say('L8.route-flamingo');
+}
+
+/** PO 2026-12-16 (elephant: "only two zombies came"): one summoned wave of `count` runners hunting the courier, through the
+ * `turn`-th of the two nearest broken perimeter gates (turns alternate, so waves come from more than one direction). */
+export function arenaWave(controller: LevelEightZoo, count: number, turn: number): number[] {
+  const p = controller.w.entities.get(1)!.transform,
+    breaks = controller.state.perimeterGateBreaks;
+  const open = perimeterGates
+    .map((gate, index) => ({ index, d: distance(gate.spawn, p) }))
+    .filter(row => breaks?.[row.index] != null && controller.w.tick >= breaks[row.index]!)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 2);
+  return open.length ? releaseGate(controller, open[turn % open.length].index, count, 1) : [];
 }
