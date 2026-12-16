@@ -1,3 +1,4 @@
+import { heroineStandingHeight } from '../../../src/render/npc/figureHeight';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { decodeCivilianBake } from '../../../src/render/assets/civilianBakeData';
@@ -237,5 +238,25 @@ test('Reduced street outfits keep the glowing eyes and open jaw', () => {
       expect(geometry.getAttribute('_emissive').array.some(value => value > 0), key).toBe(true);
       geometry.dispose();
     }
+  }
+});
+
+test('the companion pack sits at courier knee height on every LOD', async () => {
+  for (const lod of ['lod0', 'lod1', 'lod2'] as const) {
+    const dog = await registry.loadSkin('corgi.trellis', lod);
+    dog.updateMatrixWorld(true);
+    const pack = dog.getObjectByName('packSocket')!.matrixWorld.elements[13];
+    const dogBounds = new Box3().setFromObject(dog.getObjectByName('skin_body')!, true);
+    expect(dogBounds.min.y).toBeCloseTo(0, 2);
+    expect(dogBounds.max.y).toBeLessThan(heroineStandingHeight / 2);
+    for (const id of ['courier.trellis', 'courier-male.trellis']) {
+      const courier = await registry.loadSkin(id, lod);
+      const bounds = new Box3().setFromObject(courier);
+      const knee = courier.getObjectByName('shinL')!.matrixWorld.elements[13];
+      const fittedKnee = knee * heroineStandingHeight / (bounds.max.y - bounds.min.y);
+      expect(Math.abs(pack - fittedKnee)).toBeLessThan(0.06);
+      disposeCharacter(courier);
+    }
+    disposeCharacter(dog);
   }
 });

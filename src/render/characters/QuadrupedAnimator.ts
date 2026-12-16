@@ -42,6 +42,7 @@ export class QuadrupedAnimator {
   private speed = 0;
   private readonly phase = new GaitPhase();
   private readonly contacts: PawContacts;
+  private readonly size: number;
   private reaction?: CorgiReaction;
   parcel?: DeliveryLook;
   attention = 0;
@@ -51,6 +52,7 @@ export class QuadrupedAnimator {
   /** Seconds standing still before the corgi sits (the release sits it down almost at once). */
   sitAfter = 4;
   constructor(private readonly root: Object3D) {
+    this.size = root.getObjectByName('root')?.userData.companionScale ?? 1;
     this.mixer = new AnimationMixer(root);
     for (const name of ['corgi-idle', 'corgi-walk', 'corgi-trot', 'corgi-gallop', 'corgi-sit', ...Object.values(warningClips)])
       this.actions.set(name, this.mixer.clipAction(dogClip(root, name)));
@@ -94,7 +96,7 @@ export class QuadrupedAnimator {
       this.clip = name;
     }
     const cadence = name !== 'corgi-walk' ? (name === 'corgi-gallop' ? 3.46 : 3.12) : undefined;
-    const phase = this.phase.sample(0, distance, name, strideScale(this.root), speed, cadence);
+    const phase = this.phase.sample(0, distance, name, strideScale(this.root) * this.size, speed, cadence);
     this.gaitPhase = phase;
     if (strides[name]) {
       this.action.time = phase * this.action.getClip().duration;
@@ -118,7 +120,7 @@ export class QuadrupedAnimator {
     else if (this.noise) (this.reaction ??= new CorgiReaction(this.root)).startle(this.noise, name === 'corgi-idle');
     else if (this.parcel && (!warning || warning.stage === 'none'))
       this.attention = (this.reaction ??= new CorgiReaction(this.root)).watch(this.parcel) ?? 0;
-    if (strides[name]) this.contacts.update(phase, cadenceStride(name, strideScale(this.root), speed, cadence), name, dt);
+    if (strides[name]) this.contacts.update(phase, cadenceStride(name, strideScale(this.root) * this.size, speed, cadence), name, dt);
     else this.contacts.hold(dt, name === 'corgi-idle' || name === 'corgi-sit');
     // Head look: yaw toward the threat, capped at ±50°, eased over ~200 ms.
     let target = 0;

@@ -62,9 +62,12 @@ function bound(name: string, t: number, hound: boolean): Pose {
   return pose;
 }
 
-function watch(name: string, t: number, hound: boolean): Pose {
+function watch(name: string, t: number, hound: boolean, fitted = false): Pose {
   const beat = t * tau;
   const sit = name === 'corgi-sit' ? ease(0, 0.84, t) : 0;
+  // The fitted rump rests lower than the donor's. Leave room for
+  // the hindquarters to rotate down as the chest comes up.
+  const sitDrop = hound ? 0.225 : fitted ? 0.058 : 0.124;
   const ready = name === 'corgi-stiffen' ? ease(0, 0.55, t) : 0;
   const growl = name === 'corgi-growl' ? 1 : 0;
   const shy = name === 'corgi-nervous' ? 1 : 0;
@@ -85,7 +88,7 @@ function watch(name: string, t: number, hound: boolean): Pose {
       0.06 * sway * shy,
       pitch,
       -0.064 * sit + 0.036 * effort,
-      -0.014 - dip + 0.009 * breath - sit * (hound ? 0.225 : 0.124),
+      -0.014 - dip + 0.009 * breath - sit * sitDrop,
       0,
     ],
     head: [
@@ -122,5 +125,13 @@ function watch(name: string, t: number, hound: boolean): Pose {
 export function dogClip(root: Object3D, name: string) {
   const hound = !!root.getObjectByName('hip');
   const sample = gaitOffsets[name] ? bound : watch;
-  return movementClip(root, name, dogTimings[name as keyof typeof dogTimings], t => sample(name, t, hound));
+  const size = root.getObjectByName('root')?.userData.companionScale ?? 1;
+  return movementClip(root, name, dogTimings[name as keyof typeof dogTimings], t => {
+    const pose = sample(name, t, hound, size !== 1);
+    // Linear offsets in these clips are expressed in the donor's metres.
+    if (size !== 1)
+      for (const joint of Object.values(pose))
+        for (let i = 3; i < joint.length; i++) joint[i] = (joint[i] ?? 0) * size;
+    return pose;
+  });
 }

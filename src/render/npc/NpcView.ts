@@ -216,11 +216,13 @@ export class NpcView extends Group {
     const loaded = await this.registry.loadSkin(coatId, lod);
     this.dog = loaded.userData.placeholder ? createCorgiPlaceholder() : (loaded as Group);
     if (textured) {
-      this.dog.getObjectByName('root')!.userData.shortStride = true;
+      const donorBodyHeight = 0.4;
+      const size = this.dog.getObjectByName('body')!.position.y / donorBodyHeight;
+      this.dog.getObjectByName('root')!.userData.companionScale = size;
       // The scanned muzzle is shorter than the donor jaw. Keep the tongue
       // root inside the lower lip even at full gallop.
       const tongue = this.dog.getObjectByName('tongue');
-      if (tongue) tongue.position.add(new Vector3(-0.039, 0.048, 0));
+      if (tongue) tongue.position.addScaledVector(new Vector3(-0.039, 0.048, 0), size);
       this.previewBark = candidate === 'corgi-bark';
     }
     this.dogSource = loaded.userData.placeholder ? 'placeholder' : 'glb';

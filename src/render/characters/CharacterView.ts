@@ -69,7 +69,8 @@ function bodySurface(mesh: Mesh): Vector3[] {
 // The shoulder pivot of each skinned rig, and the frame below the eye
 // reserved for the sleeve. The original skeleton supplies the motion.
 const shoulderHeight = { female: 0.927, male: 0.99 };
-const sleeveDrop = 0.187;
+const sleeveDrop = 0.22;
+const sleeveReach = 0.14;
 // In close view the unbraced shoulder sits higher than the aimed stance.
 // Translate and pitch the entire sleeve rig. The hand socket keeps its clip.
 const carryDrop = 0.18;
@@ -445,7 +446,7 @@ export class CharacterView extends Group {
         const eye = this.eye,
           pitch = eye.pitch;
         const height = eye.y - this.position.y;
-        const forward = eye.melee ? carryReach : 0;
+        const forward = eye.melee ? carryReach : sleeveReach;
         const pivot = eye.melee ? shoulderHeight[variant] + carryDrop + eye.inset * 0.75 + sleeveDrop : sleeveDrop;
         const lift = eye.melee ? height : height - shoulderHeight[variant];
         character.model.rotation.z = eye.melee ? -pitch : 0;

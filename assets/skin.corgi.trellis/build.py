@@ -1,9 +1,14 @@
-"""Scene Lab saddlebag corgi, on the companion skeleton."""
+"""Saddlebag corgi, on the companion skeleton."""
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
 from reconstruction import reconstructed
+
+
+# Fit the withers just above the 31 cm knee. Scale the completed donor
+# geometry, bones and pack together, keeping the transfer in donor units.
+COMPANION_SCALE = 0.6
 
 
 def pant(f, lod):
@@ -16,6 +21,9 @@ def pant(f, lod):
     f.oval("tongue", "f55267", (0.605, 0.465, 0), (0.04, 0.061, 0.048),
            sides=8 if not lod else 5, rotation=(0, 0, 0.49))
     f.corner_uv.extend([(0.5, 0.008)] * (3 * (len(f.faces) - start)))
+    f.verts = [[v * COMPANION_SCALE for v in point] for point in f.verts]
+    for bone in f.bones:
+        bone["point"] = [v * COMPANION_SCALE for v in bone["point"]]
 
 
 reconstructed(
