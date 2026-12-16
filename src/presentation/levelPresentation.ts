@@ -118,8 +118,8 @@ export interface ObjectivePresentation {
   marker?(mission: Mission): MarkerPoint | null | undefined;
   /** The result card. `campaignEnd`: the detail becomes the campaign summary and the button 'Credits' when no level follows. */
   resultCard?(mission: Mission): { title: string; detail: string; button: string; campaignEnd?: boolean } | undefined;
-  /** Level-owned rows appended to shared result statistics. */
-  resultRows?(mission: Mission): readonly { label: string; value: string | number }[];
+  /** Overrides for the shared end-of-level stats (presentation/resultStats.ts): a number replaces, null hides the row. */
+  resultStats?(mission: Mission): import('./resultStats').LevelResultStats | undefined;
 }
 
 /** HUD bars, cues, the minimap and interaction prompts. */

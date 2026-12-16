@@ -12,6 +12,7 @@ import {
   type CampaignSave,
 } from '../sim/progression/Campaign';
 import { SAVE_ERROR, type SaveResult } from '../sim/progression/Save';
+import { resultCardPending } from './resultCard';
 import { upgrades } from '../data/upgrades';
 import { codeCredits, technologyCredits, toolchainCredits, originalCredit } from '../data/credits';
 import { audioCredits } from '../data/credits/audio';
@@ -119,6 +120,11 @@ export class CampaignUI {
         if (roll) roll.style.animationDelay = `-${ending.phaseTicks / 60}s`;
       }
       if (this.endingPhase === ending.phase) return;
+      // The last level's stat card comes after its credits, before the menu.
+      if (ending.phase === 'done' && resultCardPending(mission)) {
+        this.hide();
+        return;
+      }
       this.endingPhase = ending.phase;
       if (ending.phase === 'done') {
         this.offeredMission = mission;
@@ -139,7 +145,7 @@ export class CampaignUI {
       if (!paused) this.game.clock.resume();
       return;
     }
-    if (!save || !mission || mission.state.phase !== 'progression' || this.offeredMission === mission) return;
+    if (!save || !mission || mission.state.phase !== 'progression' || resultCardPending(mission) || this.offeredMission === mission) return;
     this.offeredMission = mission;
     if (!isLevelId(mission.def.id)) return;
     // Game persists completion and aftermath on level.completed, before this navigation can unload the world.

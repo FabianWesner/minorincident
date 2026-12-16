@@ -7,6 +7,7 @@ import type { Inspection } from '../debug/Inspection';
 import { LevelTransition, transitionPaint } from '../ui/LevelTransition';
 import { ScreenFade } from '../ui/ScreenFade';
 import { GameUI } from '../ui/GameUI';
+import { resultCardPending } from '../ui/resultCard';
 import { debugFlagEnabled } from '../ui/debugFlag';
 import { CampaignUI } from '../ui/CampaignUI';
 import {
@@ -256,7 +257,7 @@ export class Game {
       if (this.loading) this.view.presentLoading();
       if (!this.loading) {
         const level = this.world.level;
-        if (level && level.shell?.takeHandOver?.(this.world)) void this.handOver(level.id);
+        if (level && !resultCardPending(this.world.systems.missions) && level.shell?.takeHandOver?.(this.world)) void this.handOver(level.id);
         const mission = this.world.systems.missions,
           next = mission && this.prefetchedMission !== mission ? nextLevelOf(mission.def.id) : undefined;
         if (
