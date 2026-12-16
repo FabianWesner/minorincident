@@ -49,9 +49,40 @@ Infected target choice (`src/sim/ai/infected/targetChoice.ts`, `targetLock.ts`):
   survivors; now a small bias).
 - Zombie stats unchanged everywhere.
 
-## Numbers
+## Measurements (native complete bot; before = main 6cfd8e02, after = this lane)
 
-See the "Measurements" section below (complete bot, seed 1, before = main 6cfd8e02, after = this lane).
+Probe: every 15 ticks, each live infected with a target (human brain chase/bite/attack, archetype chase/attack/alerted).
+"player share" = share of those samples on the courier; "player while other closer" = share of courier samples with
+another living human at least 3 m nearer; switches = target changes per infected-minute of hunting; locks = time a
+target was held (ends by switch or loss). Idle = the invariant in tools/qa/civilianReaction.ts (5 m, 3 s).
+
+| Run | player share | player while other closer | switches/min | lock median / mean s | idle-near share | idle > 3 s people | deaths | completed |
+|---|---|---|---|---|---|---|---|---|
+| L6 s1 before | 0.414 | 0.139 | 13.8 | 1.25 / 6.1 | 0.886 | 11 (shelter sitters, sleepers, talkers) | 0 | yes |
+| L6 s1 after | 0.444 | 0.755 | 10.2 | 3.5 / 8.4 | 0.002 | 0 | 0 | yes |
+| L6 s2 before | 0.395 | 0.272 | 14.3 | 1.75 / 6.0 | 0.917 | 15 | 0 | yes |
+| L6 s2 after | 0.582 | 0.690 | 10.1 | 6.5 / 8.8 | 0.024 | 0 | 0 | yes |
+| L6 s3 before | 0.339 | 0.161 | 13.6 | 1.5 / 6.6 | 0.892 | 12 | 0 | yes |
+| L6 s3 after | 0.552 | 0.803 | 9.0 | 3.0 / 7.8 | 0.009 | 0 | 0 | yes |
+| L1 s1 before | 0.240 | 0.008 | 7.3 | 1.0 / 1.6 | 0.092 | 1 (firefighter, fighting) | 0 | yes |
+| L1 s1 after | 0.179 | 0.045 | 8.0 | 1.0 / 1.6 | 0.168 | 1 (same firefighter) | 0 | yes |
+| L4 s1 before | 0.652 | 0.717 | 5.7 | 1.25 / 5.8 | 0.096 | 3 (civilians in a swing clip) | 7 | yes |
+| L4 s1 after | 0.435 | 0.787 | 12.3 | 1.25 / 4.6 | 0.145 | 3 (civilians in a swing clip) | 6 | yes |
+
+Reading:
+- L6 shelter (the PO bug): before, ~90 % of the samples of a person beside an infected were idle and 11-15 survivors sat
+  or lay idle for up to 7.5 s; after, 0-2 % and none over 3 s. The escort stays winnable: 3/3 seeds complete, 0 deaths.
+- L4 (heavies, war civilians): courier share 65 % -> 44 %; heavies now take the nearer person. L1 24 % -> 18 %.
+- L6 courier share rose (34-41 % -> 44-58 %) and "player while other closer" rose because the survivors now run to the
+  courier and stop beside her (between her and the infected), and the infected that hunt them lose them; fewer samples
+  hunt anyone else (707-957 vs 1325-1523). The rest is authored: L6 waves 2 and 3 are pressed at the courier
+  (`ai.press(..., playerTarget ? 30 : 4)`, LevelSixSubway.ts ~306), which the shared rule correctly leaves alone.
+- Commitment: in L6 the switch rate fell 13.6-14.3 -> 9.0-10.2 per minute and the median lock rose 1.25-1.75 -> 3-6.5 s.
+  In L4 the switch rate rose (5.7 -> 12.3): before, heavies never switched at all (courier only); now they take nearer
+  war civilians, who are bitten, turn or die within seconds, which ends the lock (losses, not flip-flops; the 1.5 s lock
+  blocks choice switches). Not split by cause yet (follow-up).
+- The L1/L4 "idle" people are responders/civilians in a fight (firefighter axe, swing clip); the invariant now counts
+  fighting as reacting and leaves responders out (committed after this run).
 
 ## Tests
 
@@ -62,6 +93,9 @@ See the "Measurements" section below (complete bot, seed 1, before = main 6cfd8e
   3 s), asserted on the nightly continuous campaign run (`tests/nightly/campaign.test.ts`, all ten levels).
 
 ## For the TEST phase
+
+Fingerprints pending (orchestrator batch run). Focused checks in this lane: tsc 0, eslint on changed files 0, the new
+unit file plus tick-fields (one test fixed after the first run, re-run below).
 
 - Full suite: yes (shared AI and outbreak code). Architecture: yes.
 - Fingerprints: all ten levels change (target choice and reaction are shared); re-record.
@@ -77,3 +111,13 @@ See the "Measurements" section below (complete bot, seed 1, before = main 6cfd8e
 - L5 metro station residents and L3 bus evacuees when an infected comes close: they run and come back.
 - L2/L3 bench sitters with an infected behind them: they notice within ~2.5 m.
 - Any level: heavies (brute, armored football) turning to a nearer civilian instead of walking past to the courier.
+
+## Open / follow-ups
+
+- L6 waves 2 and 3 press the courier by design (focus bias 4 and 30 m); if the PO still sees "they all go for me" in the
+  shelter breach, make wave 2 target the nearest human (level content, not the shared rule).
+- Column/formation plans (L6 retreat column) have no fear display while standing; the invariant found no idle offender
+  there in 3 seeds, so no change.
+- Split the L4 switch rate into choice switches vs target losses.
+- A person who cannot walk back within 1 m resumes the pose with a small snap (up to 1 m) or, beyond that after 2 s,
+  stays standing where it is (plan resumes).
