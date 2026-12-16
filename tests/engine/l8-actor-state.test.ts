@@ -23,10 +23,13 @@ test('carrier orders migrate from old actor records and clear after the encounte
 test('encounter damage scaling preserves exposure, scenery and source distinctions', () => {
   const boss = { arena: 'gorilla', exposedUntil: 100 };
   const entity = { infected: { arenaBoss: boss } } as unknown as EntitySnapshot;
-  const world = { tick: 99 } as SimWorld;
+  // Source 3 is an armed ally (PO 2026-12-16: soldiers' rounds count like hers); source 2 (any other) keeps the 20 % cut.
+  const soldier = { civilian: { ally: { role: 'soldier', gun: { damage: 18 } } } };
+  const world = { tick: 99, entities: { get: (id: number) => (id === 3 ? soldier : undefined) } } as unknown as SimWorld;
   const hit = { sourceId: 1 } as DamageEvent;
   expect(level8Hooks.damageScale!(world, entity, hit)).toBe(0.28);
   expect(level8Hooks.damageScale!(world, entity, { ...hit, sourceId: 2 })).toBeCloseTo(0.056);
+  expect(level8Hooks.damageScale!(world, entity, { ...hit, sourceId: 3 })).toBe(0.28);
   world.tick = 100;
   expect(level8Hooks.damageScale!(world, entity, hit)).toBe(0.08);
   expect(level8Hooks.damageScale!(world, entity, { ...hit, arenaScenery: true })).toBeUndefined();
