@@ -1,6 +1,6 @@
 import { bindL10LabFixture } from '../../src/levels/L10/labFixtures';
 import { spawnEscortFixture } from '../helpers/escortFixture';
-import { setBreachLeg } from '../../src/levels/L4/actorState';
+import { setBreachLeg, sirenLured } from '../../src/levels/L4/actorState';
 import { rebaseTicks } from '../../src/core/ticks';
 import { infectedTicks } from '../../src/sim/world/entityTicks';
 import { expect, test, vi } from 'vitest';
@@ -17,7 +17,7 @@ import {
   l4CollapseGroups,
 } from '../../src/levels/L4/data';
 import physicsAssets from '../../src/data/physicsAssets';
-import { l4BreachSite, l4PerimeterWalls } from '../../src/levels/L4/perimeter';
+import { l4BreachSite, l4PerimeterSegments, l4PerimeterWalls, l4WallSlots } from '../../src/levels/L4/perimeter';
 import { infectedDef } from '../../src/data/infected';
 import {
   barEligible,
@@ -777,8 +777,13 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       courier = world.entities.get(1)!;
     vi.spyOn(ai.director, 'update').mockImplementation(() => {});
     for (const e of [...ai.active]) ai.release(e);
-    const rail = [...world.entities.iterate()].find(e => e.barricade?.slot.id === 'l4-wall-7')!;
-    expect(rail?.barricade?.intact).toBe(true);
+    // PO 2026-12-16: L4 has no wall any more; the shared wire vault is checked on one old wire slot placed by hand.
+    const slot = l4WallSlots[7],
+      rail = world.entities.get(world.systems.barricades!.spawn(slot))!;
+    rail.archetype = 'l4.wire-wall';
+    const seg = l4PerimeterSegments[7];
+    world.solids.setBarrier(slot.id, { x: seg.x, z: seg.z, y: 0.56, halfY: 0.56, halfX: seg.length / 2 + 0.01, halfZ: 0.2 });
+    expect(rail.barricade?.intact).toBe(true);
     const railAt = rail.transform;
     for (const archetype of l4InfectedArchetypes.filter(a => a !== 'infected.crawler')) {
       const climber = world.entities.get(ai.spawn(archetype, { x: railAt.x, z: railAt.z - 1.1 }))!;
@@ -1370,7 +1375,8 @@ async function checkOutsideWireRouting(): Promise<void> {
         }
         const seen = new Set<number>();
         for (const e of replay.systems.infected!.active) {
-          if (e.health.current <= 0 || e.hidden || e.emerging) continue;
+          // The town-hall siren holds its lured bodies at the horns for its 25 s by design (PO 2026-12-16).
+          if (e.health.current <= 0 || e.hidden || e.emerging || sirenLured(e)) continue;
           const { x, z } = e.transform,
             p = l4.perimeter;
           if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) continue;
