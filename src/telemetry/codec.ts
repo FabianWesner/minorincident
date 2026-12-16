@@ -1,5 +1,6 @@
 import type { Vec2 } from '../core/maths';
 import type { InputFrame, Scheme } from '../core/InputFrame';
+import { weaponKeyFromV3 } from '../data/weaponSlots';
 
 /**
  * Input-log codec (telemetry replays). One record per *changed* fixed-tick input sample, so an idle player costs
@@ -96,7 +97,7 @@ export class InputLogEncoder {
   get active(): boolean {
     return this.pos > 0;
   }
-  begin(meta: object, weaponKeyVersion = 3): void {
+  begin(meta: object, weaponKeyVersion = 4): void {
     const bytes = new TextEncoder().encode(JSON.stringify({ ...meta, weaponKeyVersion }));
     if (bytes.length + 64 > 1024 + this.chunkBytes / 2) throw new RangeError('Replay metadata too large');
     this.sample = 0;
@@ -337,8 +338,12 @@ export function decodeLog(chunks: Uint8Array[]): DecodedLog {
         r.pos += 4;
         for (let i = 0; i < SLOTS; i++) if (mask & (1 << i)) cur[i] = i < FLOAT_SLOTS ? r.f64() : r.optional();
         last = frameFrom(cur);
-        if (meta?.weaponKeyVersion !== 3) last.legacyWeaponOrder = true;
-        if (last.selectedWeaponKey !== undefined && meta?.weaponKeyVersion !== 3) {
+        const keyVersion = meta?.weaponKeyVersion;
+        if (keyVersion !== 3 && keyVersion !== 4) last.legacyWeaponOrder = true;
+        // Version 3 used the pre-story key table; map its keys type by type (weaponSlots.ts weaponKeyFromV3).
+        if (last.selectedWeaponKey !== undefined && keyVersion === 3)
+          last.selectedWeaponKey = weaponKeyFromV3[last.selectedWeaponKey] ?? last.selectedWeaponKey;
+        if (last.selectedWeaponKey !== undefined && keyVersion !== 3 && keyVersion !== 4) {
           if (meta?.weaponKeyVersion === 2) last.selectedPositionWeaponKey = last.selectedWeaponKey;
           else last.selectedLegacyWeaponKey = last.selectedWeaponKey;
           delete last.selectedWeaponKey;

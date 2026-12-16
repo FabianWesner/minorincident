@@ -1,5 +1,9 @@
-/** Fixed campaign weapon positions. Sets include the level's starts and authored weapon pickups. */
-export const weaponKeyOrder = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+/** Fixed campaign weapon positions, numbered in story order (PO 2026-12-16: "Where did number three go?"): every weapon type
+ *  keeps its key in every level, and the keys fill up in the order the courier finds the types, so L1-L9 racks never skip a
+ *  number. 1 melee (bat L1, axe L2, machete L10), 2 handgun (L3), 3 automatic rifle (army MG L4-L9; the L10 guard-tower
+ *  assault rifle takes its place after the bridge), 4 shotgun (L5), 5 rocket launcher (L7 exit, L10 hangar), 6-9 the L10
+ *  finds and hangar issue. One weapon per type: only the throwables (key 9) share a key as switchable variants. */
+export const weaponKeyOrder = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 export const weaponForKey: Readonly<Record<number, readonly string[]>> = {
   1: [
     'weapon.fists',
@@ -15,15 +19,16 @@ export const weaponForKey: Readonly<Record<number, readonly string[]>> = {
     'weapon.katana',
   ],
   2: ['weapon.handgun', 'weapon.pistol'],
-  3: ['weapon.shotgun'],
-  4: ['weapon.army-mg', 'weapon.machine-gun'],
-  5: ['weapon.assault-rifle', 'weapon.smg'],
+  3: ['weapon.army-mg', 'weapon.assault-rifle', 'weapon.machine-gun', 'weapon.smg'],
+  4: ['weapon.shotgun'],
+  5: ['weapon.rocket-launcher'],
   6: ['weapon.hunting-rifle'],
   7: ['weapon.nail-gun'],
   8: ['weapon.flamethrower'],
-  9: ['weapon.rocket-launcher'],
-  10: ['weapon.molotov', 'weapon.pipe-bomb', 'weapon.grenade', 'weapon.smoke-grenade', 'weapon.firecracker-lure'],
+  9: ['weapon.molotov', 'weapon.pipe-bomb', 'weapon.grenade', 'weapon.smoke-grenade', 'weapon.firecracker-lure'],
 };
+/** Weapon-key version 3 (recordings before 2026-12-16) to the story-order keys above, type by type. */
+export const weaponKeyFromV3: Readonly<Record<number, number>> = { 1: 1, 2: 2, 3: 4, 4: 3, 5: 3, 6: 6, 7: 7, 8: 8, 9: 5, 10: 9 };
 /** Canonical fixed mapping, derived from the single slot table above. */
 export const weaponKeyMap: Readonly<Record<string, number>> = Object.fromEntries(
   Object.entries(weaponForKey).flatMap(([key, ids]) => ids.map(id => [id, Number(key)])),

@@ -7,6 +7,7 @@ import type { CombatPolicy } from './combat-policy';
 import { rangedWeaponPattern as ranged } from './combat';
 import { qualifyingUnhittableAttacks, type ResolvedAttackEvidence } from './progress';
 import { markerWalkKeys } from './input';
+import { weaponKey } from '../../src/data/weaponKeys';
 type Point = { x: number; z: number };
 export interface SessionCombatContext {
   page: Page;
@@ -63,7 +64,7 @@ export function createSessionCombat(ctx: SessionCombatContext) {
     // Keyboard K fires along the movement cone. Retreat cover needs the
     // carried gun selected and LMB aimed at the visible pursuer instead.
     if (e.player?.current !== 'weapon.army-mg') {
-      await page.keyboard.press('Digit5');
+      await page.keyboard.press(`Digit${weaponKey('weapon.army-mg')}`);
       return;
     }
     await page.mouse.move(target.aim.x, target.aim.y);

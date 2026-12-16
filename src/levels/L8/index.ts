@@ -176,11 +176,9 @@ export const levelEight: LevelPackage<'L8'> = {
   campaign: {
     saveRecord: { migrate: migrateL8SaveRecord, valid: validL8SaveRecord },
     rackSize: 4,
-    /** The rocket launcher stays a limited special (L7/L8 only). */
-    startRack: {
-      LEFT: ['weapon.fire-axe'],
-      RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle', 'weapon.rocket-launcher'],
-    },
+    /** The L7 arsenal minus the rocket launcher, which the sanctuary gate collects before play (briefing + gate soldier at
+     *  the first tick; PO 2026-12-16: "this must be happening right in the beginning"). */
+    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'] },
     preset: level8Preset,
     carryIn: campaign => ({
       aftermath: null,

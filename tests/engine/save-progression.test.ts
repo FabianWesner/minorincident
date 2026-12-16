@@ -372,25 +372,25 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
   const expectedByLevel = {
     L1: [],
     L2: [bat],
-    L3: [bat, axe],
+    L3: [axe],
     L4: [axe, handgun],
     L5: [axe, handgun, mg],
     L6: [axe, handgun, mg, shotgun],
-    L7: [axe, handgun, mg, shotgun, rifle],
-    L8: [axe, handgun, mg, shotgun, rifle, rocket],
-    L9: [axe, handgun, mg, shotgun, rifle],
+    L7: [axe, handgun, mg, shotgun],
+    L8: [axe, handgun, mg, shotgun],
+    L9: [axe, handgun, mg, shotgun],
     L10: [],
   } satisfies Record<LevelId, string[]>;
   const expectedSidesByLevel = {
     L1: { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
     L2: { LEFT: [bat], RIGHT: ['weapon.kick'] },
-    L3: { LEFT: [bat, axe], RIGHT: ['weapon.kick'] },
+    L3: { LEFT: [axe], RIGHT: ['weapon.kick'] },
     L4: { LEFT: [axe], RIGHT: [handgun] },
     L5: { LEFT: [axe], RIGHT: [handgun, mg] },
     L6: { LEFT: [axe], RIGHT: [handgun, mg, shotgun] },
-    L7: { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle] },
-    L8: { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] },
-    L9: { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle] },
+    L7: { LEFT: [axe], RIGHT: [handgun, mg, shotgun] },
+    L8: { LEFT: [axe], RIGHT: [handgun, mg, shotgun] },
+    L9: { LEFT: [axe], RIGHT: [handgun, mg, shotgun] },
     L10: { LEFT: ['weapon.fists'], RIGHT: ['weapon.kick'] },
   } satisfies Record<LevelId, { LEFT: string[]; RIGHT: string[] }>;
   const pickups: Partial<Record<LevelId, string[]>> = {
@@ -399,7 +399,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     L3: [l3WeaponPickup],
     L4: [l4.machineGun.id],
     L5: [l5WeaponPickup],
-    L7: [rifle, l7Rocket.action],
+    L7: [l7Rocket.action],
   }; // L5 dropped rifles are survivor-only (PO 11-26)
   const weapons = (racks: CampaignSave['racks']) =>
     [
@@ -440,7 +440,7 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
         LEFT: loadout.LEFT.filter(id => catalog[id].category !== 'ability'),
         RIGHT: loadout.RIGHT.filter(id => catalog[id].category !== 'ability'),
       };
-      const openingSides = levelId === 'L8' ? { LEFT: [axe], RIGHT: [handgun, mg, shotgun, rifle, rocket] } : expectedSidesByLevel[levelId];
+      const openingSides = expectedSidesByLevel[levelId];
       expect(actualSides, `${levelId} authored rack order for each save`).toEqual(openingSides);
       const live = new Loadout(loadout.LEFT, loadout.RIGHT, undefined, loadout.size),
         selected = restoreSelectedAction(live, save);
@@ -481,12 +481,12 @@ test('L1–L10 starts clamp progressed saves and fresh handovers to story weapon
     } else completeCampaignLevel(fresh, levelId!, result, fakeWorld(holding, selected));
     expect(validateSave(fresh), `${levelId} handover save`).toBe(true);
   }
-  // Each saved state gets the same authored list, and the L8 gate takes only the rocket.
+  // Each saved state gets the same authored list; the L8 gate has already taken the rocket before play.
   const l8 = preset('L8-default'),
     l8Start = campaignLoadout(l8, 'L8');
   expect(
     [...l8Start.LEFT, ...l8Start.RIGHT].filter(id => id.startsWith('weapon.') && !['weapon.fists', 'weapon.kick'].includes(id)).sort(),
-  ).toEqual([axe, handgun, mg, shotgun, rifle, rocket].sort());
+  ).toEqual([axe, handgun, mg, shotgun].sort());
   const finishedL6 = preset('L10-default');
   finishedL6.completedThrough = 'L10';
   finishedL6.ownedActions = [
@@ -622,14 +622,10 @@ async function checkCheckpointRacks() {
   const l8Save = preset('L8-default');
   const l8 = await loadLevel('L8', 1, l8Save, 0, { quality: 'low' });
   try {
-    const opening = {
-      LEFT: ['weapon.fire-axe'],
-      RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle', 'weapon.rocket-launcher'],
-    };
-    expect(ids(l8), 'the L8 opening keeps the authored launcher until the gate surrender').toEqual(opening);
+    const expected = { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'] };
+    expect(ids(l8), 'the L8 opening: the gate took the launcher before play').toEqual(expected);
     surrenderHeavyWeapons(l8, l8.systems.missions!);
     l8.systems.missions!.checkpoint('sanctuary');
-    const expected = { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] };
     expect(ids(l8)).toEqual(expected);
     l8.systems.combat!.setLoadout(['weapon.bat'], ['weapon.rocket-launcher']);
     l8.systems.missions!.restore('sanctuary');
@@ -911,7 +907,7 @@ test('selection fallback: lost or empty weapons fall back to the best usable own
   expect(restoreSelectedAction(bottomless, mg)).toBe('weapon.army-mg');
 });
 
-test('bare hands are innate and hidden while carrying melee; L8 keeps the launcher until the gate breach', async () => {
+test('bare hands are innate and hidden while carrying melee; the L8 gate takes the launcher at the start', async () => {
   const save = preset('L8-default');
   expect([...save.racks.LEFT, ...save.racks.RIGHT]).not.toContain('weapon.fists');
   const live = campaignLoadout(save, 'L8'),
@@ -920,11 +916,13 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
   input.input({ ...emptyInput(), selectedWeaponKey: 1 }, 1);
   expect(input.current(input.state.selectedSide).id).toBe('weapon.fire-axe');
   save.selectedAction = 'weapon.fists';
-  expect(restoreSelectedAction(resume(save, 'L8'), save)).toBe('weapon.rocket-launcher');
-  // PO 2026-11-10: the launcher arrives at L8 but the gate soldier collects it; L9 never offers it, even to an older save still carrying it.
+  expect(restoreSelectedAction(resume(save, 'L8'), save)).toBe('weapon.army-mg');
+  // PO 2026-11-10 / 2026-12-16: the launcher arrives with the L7 save, but the gate soldier collects it before play; L9 never
+  // offers it, even to an older save still carrying it.
   const rocket = 'weapon.rocket-launcher',
     stale = preset('L8-default');
-  expect(campaignLoadout(stale, 'L8').RIGHT).toContain(rocket);
+  expect(stale.racks.RIGHT).toContain(rocket);
+  expect(campaignLoadout(stale, 'L8').RIGHT).not.toContain(rocket);
   expect(campaignLoadout(stale, 'L9').RIGHT).not.toContain(rocket);
   stale.selectedAction = rocket;
   stale.completedThrough = 'L7';
@@ -937,22 +935,21 @@ test('bare hands are innate and hidden while carrying melee; L8 keeps the launch
   const world = await loadLevel('L8', 1, preset('L8-default'), 0, { quality: 'low' }),
     lines: string[] = [];
   try {
-    expect(world.entities.get(1)!.weapons!.RIGHT.rack.map(s => s.id)).toContain(rocket);
-    expect(world.systems.missions!.state.subtitle?.id).not.toBe('L8.gate-soldier');
+    // At the first playable tick: no launcher in the racks or the save, and the gate soldier is speaking.
+    expect(world.entities.get(1)!.weapons!.RIGHT.rack.map(s => s.id)).not.toContain(rocket);
+    expect(world.systems.progression!.campaign!.ownedActions).not.toContain(rocket);
+    expect(world.systems.missions!.state.subtitle?.id).toBe('L8.gate-soldier');
     world.events.on('dialogue.line', event => {
       if (event.type === 'dialogue.line') lines.push(event.id);
     });
-    for (let i = 0; i < 25 * 60; i++) world.update();
-    expect(world.entities.get(1)!.weapons!.RIGHT.rack.map(s => s.id)).not.toContain(rocket);
+    for (let i = 0; i < 6 * 60; i++) world.update();
     expect(
       [...world.entities.get(1)!.weapons!.LEFT.rack, ...world.entities.get(1)!.weapons!.RIGHT.rack]
         .map(s => s.id)
         .filter(id => !['weapon.fists', 'weapon.kick'].includes(id))
         .sort(),
-    ).toEqual(['weapon.fire-axe', 'weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'].sort());
-    expect(world.systems.progression!.campaign!.ownedActions).not.toContain(rocket);
-    expect(lines).toContain('L8.gate-soldier');
-    expect(lines).toContain('L8.gate-toast');
+    ).toEqual(['weapon.fire-axe', 'weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'].sort());
+    expect(lines, 'the HUD line names the launcher within seconds').toContain('L8.gate-toast');
   } finally {
     world.dispose?.();
   }
@@ -982,7 +979,7 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
     expect(migratedWeapons.save.ownedActions).not.toContain('weapon.flashbang');
     expect(migratedWeapons.save.racks.RIGHT).toContain('weapon.molotov');
     expect(weaponKey('weapon.nail-gun')).toBe(7);
-    expect(weaponKey('weapon.army-mg')).toBe(4);
+    expect(weaponKey('weapon.army-mg')).toBe(3);
   }
   for (const levelId of ['L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L10'] as const) {
     const level = levelId;

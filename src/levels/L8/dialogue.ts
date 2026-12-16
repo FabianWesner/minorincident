@@ -1,10 +1,11 @@
 /** Level 8's subtitle lines by stable line id (registered into the shared table with the package). */
 export const levelEightDialogue: Record<string, string> = {
-  'L8.briefing': 'Follow Nadia to the central plaza.',
+  'L8.briefing':
+    'The zoo is an army sanctuary now. Heavy weapons stay at the armory: you hand the rocket launcher over at the gate. Follow Nadia to the central plaza.',
   'L8.infection-setup': 'Nadia: The army burns its dead behind the animal houses. Burns most of them.',
   'L8.infection-feed-store': 'Soldier: We found bodies in the feed store. They were supposed to be ashes.',
   'L8.gate-soldier':
-    'Soldier: Heavy weapons stay at the armory. Rules of the sanctuary. You keep small arms, the axe, the shotgun, the MG.',
+    'Soldier: Launcher stays here. Heavy weapons go to the armory, rules of the sanctuary. Keep your sidearm, the axe, the shotgun and the MG.',
   'L8.gate-toast': 'Rocket launcher handed over to the armory.',
   'L8.nadia-path': "Nadia: Stay on the path. They're nervous tonight — so are we.",
   'L8.nadia-lion': 'Nadia: The infection got to the lion. Keep moving — stay clear of that fence.',

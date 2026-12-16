@@ -1,7 +1,8 @@
 import { l7DepartureLane } from './corridor';
-/** L7-default starts with every previous PO pickup; the rocket is collected at the exit. */
+/** L7-default starts with every previous PO pickup (one weapon per type: the axe replaced the bat); the rocket is collected
+ *  at the exit. */
 export const l7DefaultArsenal = {
-  LEFT: ['weapon.bat', 'weapon.fire-axe'],
+  LEFT: ['weapon.fire-axe'],
   RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'],
 };
 
