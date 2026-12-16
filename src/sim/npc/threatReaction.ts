@@ -125,7 +125,8 @@ export function reactHeld(world: SimWorld, e: EntitySnapshot): boolean {
   if (tick < r.calmAt) {
     c.state = 'flee';
     c.dangerUntil = Math.max(c.dangerUntil ?? 0, tick + 30);
-    const goal = flightGoal(world, e, r.threat);
+    // Run while the danger is perceived; once it is gone, stand alert facing where it was until calm.
+    const goal = threat ? flightGoal(world, e, r.threat) : undefined;
     if (goal) world.followers.move(e, goal.at, threatReaction.runMs, c, goal.stop);
     else face(e, r.threat);
     world.spatial.set(e.id, e.transform.x, e.transform.z);
