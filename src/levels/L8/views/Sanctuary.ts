@@ -1,3 +1,5 @@
+import { crossings, waterHeight } from '../shallows';
+import { ShallowWater } from '../../../render/vfx/ShallowWater';
 import { Color, MathUtils } from 'three';
 import { uv, vec3 } from 'three/tsl';
 import { lightPalette } from '../../../data/lights';
@@ -78,6 +80,7 @@ function glow(x: number, z: number, warm: boolean, power: number, range: number)
 }
 
 export class Sanctuary extends DistrictDressing implements LevelView {
+  private readonly water: ShallowWater;
   private moon?: { x: number; z: number; tick: number };
   private readonly lamps: FieldLight[] = [];
 
@@ -85,6 +88,8 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     super(view, 'zoo');
     this.object.name = 'Night trail';
     const low = view.quality() === 'low';
+    this.water = new ShallowWater(view, waterHeight, low, [-76,-48,76,48]);
+    this.object.add(this.water.object);
     this.ground(low);
     this.perimeter();
     this.enclosures(low);
@@ -160,13 +165,7 @@ export class Sanctuary extends DistrictDressing implements LevelView {
       }
     }
     // Raised boards follow the gaps between inner and outer keeper gates.
-    for (const [x, z, yaw] of [
-      [-42, -32, 0],
-      [42, 32, 0],
-      [60, -14, side],
-      [-60, -14, side],
-      [60, 14, side],
-    ]) {
+    for (const [x, z, yaw] of crossings) {
       this.model(moat(low), x, z, yaw);
       for (const k of [-1, 1]) this.lamps.push(glow(x + 4.728 * k * Math.sin(yaw), z + 4.728 * k * Math.cos(yaw), true, 1.816, 5.982));
     }
@@ -284,7 +283,12 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     nodes.hazeAmount.value = 0.048;
   }
 
+  update(alpha: number) {
+    this.water.update(alpha);
+  }
+
   override dispose() {
+    this.water.dispose();
     super.dispose();
   }
 }

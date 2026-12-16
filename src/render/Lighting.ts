@@ -93,6 +93,7 @@ const softOpenGroundSpotShadow = activeShadowFilter(liteSpotShadow);
 
 /** One sun, a hemisphere and shared stylized lighting uniforms. Shadows follow the visible ground region. */
 export class Lighting {
+  wetLegs?: Node<'float'>;
   private environment?: Environment;
   private readonly fallbackEnvironment = new DataTexture(new Uint8Array([45, 45, 60, 255]), 1, 1, RGBAFormat, UnsignedByteType);
   private projectedLeaves?: Awaited<ReturnType<typeof canopy>>;

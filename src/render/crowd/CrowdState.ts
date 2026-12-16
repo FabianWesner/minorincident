@@ -154,7 +154,7 @@ export class CrowdState extends Group {
     // The street cast loses fingers and entire facial features on the reduced
     // mesh. Freeze the same surface the player saw during the close fall.
     if (regularInfectedModels.some(id => id === asset)) return this.low ? 'lod1' : 'lod0';
-    if (ordinaryHuman) return 'lod1';
+    if (ordinaryHuman) return this.low ? 'lod1' : 'lod0';
     return undefined;
   }
   get staged(): boolean {

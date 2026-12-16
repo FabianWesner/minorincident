@@ -1,6 +1,6 @@
 # Courier, companion and crowd motion
 
-Branch `lane/astra-bike` based on `6cfd8e02`. Render and asset tooling only.
+Branch `lane/astra-bike` rebased onto `64fa406e2`. Rendering, asset tooling and water footstep cues only.
 
 ## Findings and changes
 
@@ -39,7 +39,7 @@ Local archive `minorincident-evidence/astra-motion/` beside the repository.
 
 [Standing lineup](lineup.jpg) measures 85 packed LOD0 bodies from the sole plane to the highest point including hair, integral hats and ears. The orthographic camera and pixels per metre are fixed across rows. The archive has the full resolution lineup and heights.csv. The figures are in bind pose, with the courier fit applied, without external equipment.
 
-- Both courier fits measure 1.454 m. Adult NPCs span 1.382–1.585 m including headwear. Marcus measures 1.523 m and the floral dress civilian 1.480 m. Brother and the civilian child measure 1.220 and 1.255 m. The existing adults already match the player class. Preserved shorter runners, crouched crawlers and oversized specials.
+- Both courier fits measure 1.454 m. Adult NPCs span 1.382–1.585 m including headwear. Marcus measures 1.523 m and the floral dress civilian 1.480 m. Brother and the civilian child measure 1.220 and 1.255 m. The existing adults already match the player class. The subsequent infected height pass below supersedes the earlier runner and special heights.
 - L6 placed the camera at 1.78 m. Set standing eye height to the fitted eye socket at 1.17 m. Retained the stair and escort adjustments. Moved the first-person sleeve and held prop together to clear more of the view. Archive scale.jpg pairs two Lakeshore positions with the inspection camera off, both companion zooms and a pickup sequence.
 - The 0.980 m companion towered above knee height. The build scales the entire mesh, pack, tongue and skeleton to 60% at every LOD. Ears now reach 0.588 m and the pack socket sits at 0.346 m against knee pivots of 0.316 and 0.312 m. Added a three-LOD regression test. The packed LODs use 6,048 / 675 / 300 triangles.
 - Resizing exposed excessive stride and body travel. Scaled clip translations and stance limits, shortened recovery steps and released unreachable plants. A sharp turn previously slid 22.3 cm. The final HIGH follow, sit, warning and catch-up sequences total 2,040 ticks with zero recorded sink and maximum slides of 0, 0, 1.9 and 0 cm respectively.
@@ -62,4 +62,26 @@ The planted-foot report missed a midair discontinuity. In the [side comparison](
 - gear-profile.jpg shows both couriers in tiers 0 through 4 and a close side view. The tier 4 filters project well forward. The mask meets the lower face on both bodies. The gear is part of the skinned mesh and the loose attachment counter does not measure it.
 - Both couriers and the companion are active on lane/astra-bike. Checked the available actions through Scene Lab, isolated clips and gameplay samples. The library has no separate swim, ladder, dig, fetch or pet clips. Fetch transfers the item directly to the player. No independent corgi jump or sustained item carry was verified. The sheets do not cover every gear, grip and terrain combination. Residual slide and the wide first turn are quantified above. No merge or deployment.
 
+## 16 December follow-up
+
+- [Market doors](market.jpg) shows HIGH and LOW at zoom 1 and 1.5 and a closer front view. All 30 trapped IDs 48–77 resolve to civilian appearances at tick 3943. Their probes were culled in the closed-shop frame. Crew 19–21 are on the pavement beyond the front plane at x −51.3 and 22–24 outside the loading entrance at z −37.6. I could not reproduce a trapped person with a fire helmet. No identity changes.
+- [Breach](breach.jpg) uses the real checkpoint with four green-uniform keepers infected through the test harness. Grouped turned residents on the lawn and sampled the live and settled bodies at HIGH and LOW, zoom 1.5. The old green model did not reproduce. All 41 infected skin records resolve to the rebuilt cast. A separate defect allowed a late live batch to overwrite the permanent body's atlas. Bind only the source tier, retain the intact dog and firefighter UVs and freeze close turned residents at LOD0 on HIGH. The cured ending cast now samples the packed albedo.
+- [Posture](stature.jpg) shows the former backward lean and the revised hoodie at HIGH. The second row uses a wider inspection radius to fit the Mega. Reduced the upward torso correction on the hoodie and firefighter. Level the head after chest motion and keep the original fall. Use the fixed-camera [lineup](lineup.jpg) and archive heights.csv for size comparisons. The shared render loader uses the asset build's LOD0 height for all tiers, stride and frozen bodies. Regular upright infected target 1.454 m, Alphas 1.599 m and Megas 2.181 m. Crawlers, children and animals keep their own proportions. Collision data is unchanged.
+- Warning yaw was additive over the authored corgi head. Apply the limit to the combined angle and hold the target for half a second. Changes are limited to 180 degrees per second, including when a warning drops. The same turn limiter covers courier attention and dialogue glances. Animated crowd idles use bounded authored motion.
+
+The Scene Lab warning stress test alternated two target IDs every tick, held one side and moved the target behind the running dog. The 234 samples peaked at 50.74 degrees absolute yaw and 180 degrees per second. The last rear-target samples are within one degree of forward. This is a staged warning test. The archive has fixation.jpg and yaws.json.
+
 PLAYER MODELS LIVE
+
+## Shallow water
+
+The lagoon and five channels share their outlines with the painted bed, surface and audio handler. Decks stay dry. An early capture had no wakes because the water test used the capsule centre. It now subtracts the actor or companion centre offset. [Walking frames](water.jpg) use the same path on HIGH before and after and show the LOW rings. HIGH has a raised translucent surface, animated crests, alternating elliptical wakes and ballistic droplets. A 256-square single-channel field fades wet cloth over three seconds. It approximates wetness spatially, so a nearby dry leg may briefly darken. Existing footstep events use the water cue. No new audio events or simulation changes.
+
+The limit is three added draws on HIGH and one on LOW with 256 rings and 256 droplets. A 35-civilian staged stress capture at zoom 1.5 settled at 22 cumulative draw builds, matching the solo HIGH capture. The 40-actor pool test also exercises fade and checkpoint reset.
+
+WebGL2 and WebGPU HIGH and LOW captures at zoom 1.5 show rings and the HIGH surface. The default level inspector forces WebGL. I repeated the route with the direct WebGPU URL and confirmed the reported backend. The evidence archive has wading-webgpu.jpg and waders.jpg. Audio was muted for these captures, so the existing water cue was not auditioned.
+
+## Verification after rebase
+
+- Strict full-state replay comparison against the newly recorded base matched all 60 cases. The L8 and L10 complete and retry runs and L9 retry hit 14,400 ticks on both sides. No route completion claim for those cases. The later L8 arena gameplay changes on main are outside this comparison.
+- Typecheck, changed-file ESLint and all 80 focused tests passed. The combined run passed 186 of 189. The same three architecture checks failed on an archive of `64fa406e2` with identical findings. These cover barricade.intact, the territory read in targetChoice and 16 existing public field owners. No allowlists or simulation fixtures were edited.

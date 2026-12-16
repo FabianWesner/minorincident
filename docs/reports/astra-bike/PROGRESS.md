@@ -1,6 +1,6 @@
 # L1 courier bicycle
 
-Worktree `lane/astra-bike` starts at `6cfd8e02`. [L1 comparison sheet](bike.jpg).
+Worktree `lane/astra-bike` started at `6cfd8e02` and was rebased onto `64fa406e2`. [L1 comparison sheet](bike.jpg).
 
 ## Why the block bike appeared
 
@@ -34,6 +34,8 @@ Main merged the pose fix at 43055ef6a. All four hotfix contract tests passed loc
 
 ## Integration note
 
-Both lanes edit the `veh.courier-bike` row. Keep this branch’s alias to the newly articulated `veh.parcel-cycle` and the hotfix’s missing-node diagnostic and contract tests. Selecting the hotfix’s direct GLB path instead would display the previous rigged model. No merge or deployment was performed here.
+Rebased onto local main at `64fa406e2` with the ride hotfix. The courier-bike alias retains the articulated parcel-cycle asset, missing-node diagnostic and all four rider contract tests.
+
+The vehicle audit found the green sedan, green SUV, white pickup, fuel truck and wreck in static roles. The rideable military APC used the convoy carrier with fixed wheels. Rebuilt six wheel pivots and brake lights on the chassis and retained the seat, exits and front marker. This is the unarmed transport. The renderer removes armament from that variant. The three intact and three damaged tiers use 7,672 / 2,612 / 1,052 triangles. Both manifest IDs validated at every tier. The Scene Lab rear-entry test used the existing rear boarding point. See carrier.jpg in the astra-motion evidence archive.
 
 BIKE DONE

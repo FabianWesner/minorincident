@@ -68,6 +68,28 @@ export class CrowdBatches {
     return { atlas, skinAlbedo: !!path };
   }
 
+  private async warm(mesh: InstancedMesh) {
+    // Encounter models can be demanded before the background stream starts.
+    // The owner skips these calls until the initial scene is prepared.
+    if (this.state.streaming) await this.state.warmBatch?.(mesh);
+    else if (this.preStreamWarmed < this.state.crowd.preStreamWarmBudget) {
+      this.preStreamWarmed++;
+      await this.state.warmBatch?.(mesh);
+    }
+  }
+
+  private corpseTier(role: string, asset: string) {
+    return role === 'dog' || role === 'firefighter' ? 'lod0' : this.state.registry.definition(asset).corpseLod;
+  }
+
+  private standingScale({ human, healthy, role, def }: BatchLook) {
+    if (!human || healthy || role === 'crawler') return 1;
+    const costume = crowdBakeId(def);
+    const skinId = 'skin.' + crowdSkinName(costume);
+    if (!this.state.registry.has(skinId)) return 1;
+    return infectedScale(costume, this.state.registry.definition(skinId).dimensions.y);
+  }
+
   async loadBatch(
     def: { id: string; asset: string; windup: number; decay?: string; enclosureAnimal?: true },
     lod: 'lod0' | 'lod1' | 'lod2',
@@ -77,7 +99,7 @@ export class CrowdBatches {
     const role = dogCoat(def.id) ? 'dog' : def.id.startsWith('infected.') ? def.id.slice(9) : 'runner',
       asset = def.asset;
     const preparedKey = `${def.id}|${asset}|${def.decay ?? ''}|${lod}|${this.state.low ? 'low' : 'high'}`;
-    const requiredCorpseLod = role === 'dog' || role === 'firefighter' ? 'lod0' : this.state.registry.definition(asset).corpseLod;
+    const requiredCorpseLod = this.corpseTier(role, asset);
     // Keep the selected CPU data across the async model load. The zoo can
     // evict it from the bounded cache meanwhile; a second lookup then used
     // neither the cached body nor a delivery and rebaked every Alpha.
@@ -153,11 +175,7 @@ export class CrowdBatches {
     mesh.userData.staticInstanceAttributes = true;
     mesh.userData.staticInstancePosition = material.positionNode;
     mesh.onAfterRender = () => probe.draw();
-    const costume = crowdBakeId(def);
-    const skinId = 'skin.' + crowdSkinName(costume);
-    const standingScale = human && !healthy && this.state.registry.has(skinId)
-      ? infectedScale(costume, this.state.registry.definition(skinId).dimensions.y)
-      : 1;
+    const standingScale = this.standingScale(look);
     this.state.batches.set(`${key}:${lod}`, {
       animal: !!model.getObjectByName('legFL'),
       locomotion,
@@ -176,13 +194,7 @@ export class CrowdBatches {
       texture,
       count: 0,
     });
-    // Encounter models can be demanded before the background stream starts.
-    // The owner skips these calls until the initial scene is prepared.
-    if (this.state.streaming) await this.state.warmBatch?.(mesh);
-    else if (this.preStreamWarmed < crowd.preStreamWarmBudget) {
-      this.preStreamWarmed++;
-      await this.state.warmBatch?.(mesh);
-    }
+    await this.warm(mesh);
     if (this.state.disposed) return;
     this.state.add(mesh);
     await this.prepareCorpsePages(look, baked, mesh, material);
@@ -452,7 +464,7 @@ export class CrowdBatches {
     sharedSkin: SharedSkin | undefined,
   ) {
     const texture = poses.texture;
-    const { lod, key, role, human, alpha, capacity, corpseLod } = look;
+    const { lod, key, alpha, capacity, corpseLod } = look;
     const { sharedPose, inlineAccessories } = spec;
     const slot = lod === 'lod0' ? this.state.heroSlots.get(key) : undefined;
     interleaveTexturedCrowd(baked.geometry);
