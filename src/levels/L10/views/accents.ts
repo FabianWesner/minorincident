@@ -235,17 +235,27 @@ const lampFinish: Record<string, 'warm' | 'cool'> = {
 function porches({ placements, put }: Ctx): void {
   for (const {
     assetId,
+    position,
+    yaw,
     visualAabb: { min, max },
   } of placements) {
     const finish = lampFinish[assetId];
     if (!finish) continue;
+    // The guard post bounds include the entire apron. Mount its lights
+    // under the observation deck on either side of the door.
+    const booth = assetId === 'bld.cure-guard-post';
     const warm = finish === 'warm',
-      sillM = 2.45,
+      sillM = booth ? 2.86 : 2.45,
       hoodM = 0.24;
-    const corners = [
-      [min[0] * 0.26 + max[0] * 0.74, max[2] + hoodM],
-      [max[0] + hoodM, min[2] * 0.6 + max[2] * 0.4],
-    ];
+    const corners = booth
+      ? [-1.62, 1.62].map(offset => [
+          position[0] + 1.17 * Math.cos(yaw) + offset * Math.sin(yaw),
+          position[2] - 1.17 * Math.sin(yaw) + offset * Math.cos(yaw),
+        ])
+      : [
+          [min[0] * 0.26 + max[0] * 0.74, max[2] + hoodM],
+          [max[0] + hoodM, min[2] * 0.6 + max[2] * 0.4],
+        ];
     for (const [x, z] of corners)
       put({
         kind: 'lantern',
@@ -254,7 +264,7 @@ function porches({ placements, put }: Ctx): void {
         z,
         yaw: 0,
         color: warm ? palette.windowGlow : palette.teeLavender,
-        glow: 5,
+        glow: booth ? 2 : 5,
         flicker: 1,
         strobe: false,
         pool: { color: warm ? 'light_window_warm' : 'light_led_white', intensity: 3.1, range: 7.5 },

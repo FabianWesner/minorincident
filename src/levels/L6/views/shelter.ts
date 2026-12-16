@@ -89,6 +89,14 @@ function cotFrame() {
   s.box(bandage, [x, cot.top - 0.105, z], [cot.width, 0.11, cot.length], 0.04);
   s.box(backpackTeal, [x, cot.top - 0.03, z], [cot.width, 0.06, cot.length], 0.024);
   for (const end of [-1, 1]) s.box(brass, [x, cot.top + 0.002, z + end * 0.99], [cot.width - 0.03, 0.006, 0.04]);
+  // Pillow, folded foot blanket, piping and the folding trestles.
+  s.box(bandage, [x, cot.top + 0.035, 0.82], [0.86, 0.09, 0.36], 0.044);
+  s.box(navy, [x, cot.top + 0.014, -0.75], [cot.width, 0.034, 0.44], 0.016);
+  for (const side of [-1, 1]) {
+    const rail = (side * cot.width) / 2;
+    s.box(bandage, [x, cot.top + 0.034, -0.75 + side * 0.13], [cot.width, 0.01, 0.035]);
+    for (const slope of [-1, 1]) s.rod(brass, [rail, hallFloor, -0.77 * slope], [rail, cot.top - 0.11, 0.77 * slope], 0.022);
+  }
   return s.geometry();
 }
 

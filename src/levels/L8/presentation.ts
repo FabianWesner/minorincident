@@ -40,6 +40,8 @@ export const levelEightPresentation: LevelPresentation = {
       lowBatchShadowsOff: true,
       modelAssets: { 'prop.crowd-fence': 'prop.keeper-rail' },
       decayReferences: true,
+      // The tunnel encloses the car's original solid. Park outside the closed east wall on the service road.
+      backdropParking: { 'D-ZOO/veh.sedan-red:428': [120, 43, Math.PI / 2] },
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */

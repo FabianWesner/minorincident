@@ -1,3 +1,4 @@
+import { alphaLooks } from '../../data/alphaLooks';
 import { Box3, type Group } from 'three';
 import { assetView } from '../../assets/viewTraits';
 
@@ -33,4 +34,12 @@ export function fitCivilianHeight(root: Group, model: string): void {
     root.scale.multiplyScalar(target / height);
     root.updateMatrixWorld(true);
   }
+}
+
+/** One standing fit per packed costume, from the asset builder's LOD0 bounds.
+ * Keep the same ratio for all LODs, the gait clock and the frozen corpse. */
+export function infectedScale(id: string, height: number) {
+  if (height <= 0) return 1;
+  const ratio = alphaLooks['inf.mega-alpha'].includes(id) ? 1.5 : alphaLooks['inf.alpha'].includes(id) ? 1.1 : 1;
+  return (civilianHeight(id) * ratio) / height;
 }

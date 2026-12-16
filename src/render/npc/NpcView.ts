@@ -1,3 +1,4 @@
+import { expressionCode, eyeGlance } from '../characters/facialMotion';
 import type { QualityTier } from '../../core/Quality';
 import { livingStencil } from '../characters/figureStencil';
 import { listen, type Noise } from '../characters/motion/startle';
@@ -42,6 +43,7 @@ import { EntityCache } from '../EntityCache';
 interface Hero {
   model: string;
   humanAnimator?: NpcAnimator;
+  portrait?: ReturnType<typeof passengerVariant>;
   animator: QuadrupedAnimator | null;
   root: Group;
   legs: Object3D[];
@@ -208,13 +210,19 @@ export class NpcView extends Group {
   async init(camera?: import('three').Camera): Promise<void> {
     await this.civilians.init(camera);
     const candidate = this.world.systems.districts?.composition.scene?.candidate;
-    const preview = candidate === 'corgi' || candidate === 'corgi-bark';
-    const coatId = preview ? 'corgi.trellis' : viewConfigOf(this.world).actors.companionModel;
+    const textured = this.registry.has('skin.corgi.trellis');
+    const coatId = textured ? 'corgi.trellis' : viewConfigOf(this.world).actors.companionModel;
     const lod = this.quality === 'low' ? 'lod1' : 'lod0';
     const loaded = await this.registry.loadSkin(coatId, lod);
     this.dog = loaded.userData.placeholder ? createCorgiPlaceholder() : (loaded as Group);
-    if (preview) {
-      this.dog.getObjectByName('root')!.userData.shortStride = true;
+    if (textured) {
+      const donorBodyHeight = 0.4;
+      const size = this.dog.getObjectByName('body')!.position.y / donorBodyHeight;
+      this.dog.getObjectByName('root')!.userData.companionScale = size;
+      // The scanned muzzle is shorter than the donor jaw. Keep the tongue
+      // root inside the lower lip even at full gallop.
+      const tongue = this.dog.getObjectByName('tongue');
+      if (tongue) tongue.position.addScaledVector(new Vector3(-0.039, 0.048, 0), size);
       this.previewBark = candidate === 'corgi-bark';
     }
     this.dogSource = loaded.userData.placeholder ? 'placeholder' : 'glb';
@@ -235,7 +243,7 @@ export class NpcView extends Group {
     });
     const body = this.dog.getObjectByName('skin_body') as Mesh;
     (body.material as Material).dispose();
-    const coat = preview
+    const coat = textured
       ? this.materials.fromTexture(coatId, await this.registry.skinAlbedo(this.registry.definition('skin.' + coatId).skinAlbedo![lod]))
       : this.materials.fromVertexColors('surface:corgi');
     coat.companion.value = coat.movingFigure.value = 1;
@@ -387,6 +395,7 @@ export class NpcView extends Group {
       }
       hero = {
         model: drawnModel,
+        portrait: e.escort ? skin?.userData.variant : undefined,
         humanAnimator: e.escort ? new NpcAnimator(root) : undefined,
         animator: e.escort ? null : new QuadrupedAnimator(root),
         root,
@@ -476,6 +485,9 @@ export class NpcView extends Group {
     if (hero.animator && e.companion) {
       hero.animator.sitAfter = waiting ? Infinity : e.companion.riding ? 0 : this.companionSitDelayS;
       const free = !pinned && !e.companion.riding && (!warn || warn.stage === 'none');
+      const pickup = e.companion.state === 'fetch' && e.companion.pickup ? this.world.entities.get(e.companion.pickup) : undefined;
+      hero.animator.pickupDistance = pickup ? Math.hypot(pickup.transform.x - body.x, pickup.transform.z - body.z) : Infinity;
+      hero.animator.courage = e.companion.courage;
       hero.animator.noise = free ? this.noise : undefined;
       hero.animator.parcel = free ? this.parcel : undefined;
     }
@@ -486,10 +498,19 @@ export class NpcView extends Group {
         distance,
         this.previewBark && e.companion
           ? { stage: 'bark' }
-          : warn && { stage: warn.stage, toward: this.world.entities.get(warn.threat)?.transform ?? null },
+          : warn && { stage: warn.stage, threat: warn.threat, toward: this.world.entities.get(warn.threat)?.transform ?? null },
         e.companion && !pinned && !e.companion.riding ? this.street : undefined,
       );
-    else hero.humanAnimator!.update(time, stagedPose ? 0 : motion.speed, distance, down);
+    else {
+      hero.humanAnimator!.update(time, stagedPose ? 0 : motion.speed, distance, down);
+      if (hero.portrait) {
+        const target = this.world.entities.get(1)!.transform;
+        const angle = Math.atan2(e.transform.z - target.z, target.x - e.transform.x) - hero.root.rotation.y;
+        const glance = eyeGlance(angle);
+        const code = down ? 0 : expressionCode(e.id, time, glance, motion.speed > 2, false, false);
+        hero.portrait.w = hero.portrait.w % 512 + code;
+      }
+    }
     if (e.companion) {
       ears(hero.root, time, motion.speed, !!warn && warn.stage !== 'none', hero.animator?.parcel?.tick, hero.animator?.attention);
       if (hero.animator?.noise) listen(hero.root, hero.animator.noise.tick);

@@ -155,3 +155,26 @@ export function brokenGate(low: boolean, base: number, lean: number) {
   }
   return gate;
 }
+
+/** Service annex over the existing row-end masonry, 3.48 m wide and 10 m deep. */
+export function serviceAnnex(low: boolean) {
+  const s = new Sculpt();
+  s.box(steel, [0, 3.06, 0], [3.5, 0.13, 10.02]);
+  for (const side of sides) {
+    s.box(brace, [side * 1.7, 3.17, 0], [0.09, 0.14, 10]);
+    s.box(brace, [0, 3.17, side * 4.93], [3.4, 0.14, 0.1]);
+  }
+  for (let z = -4; z <= 4; z++) {
+    s.box(p.tealDark, [0, 3.14, z], [3.32, 0.045, 0.05]);
+    if (z % 2 === 0) s.box(steel, [1.745, 1.5, z], [0.06, 3, 0.12]);
+  }
+  for (const z of [-2.5, 2.5]) {
+    s.box(brace, [0, 3.31, z], [1.66, 0.38, 1.68], low ? 0 : 0.04);
+    s.box(steel, [0, 3.51, z], [1.44, 0.04, 1.46]);
+    for (let i = -3; i <= 3; i++) s.box(brace, [0, 3.55, z + i * 0.2], [1.4, 0.05, 0.07]);
+  }
+  s.box(enamel, [0, 1.23, 5.02], [2.4, 2.46, 0.06]);
+  s.box(rim, [0, 2.52, 5.04], [2.62, 0.14, 0.14]);
+  for (let i = 1; i < 10; i++) s.box(steel, [0, i * 0.24, 5.06], [2.36, 0.03, 0.03]);
+  return s;
+}

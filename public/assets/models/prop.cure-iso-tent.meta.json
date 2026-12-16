@@ -5,13 +5,13 @@
   "materials": 4,
   "drawCalls": 4,
   "animatedDrawCalls": 0,
-  "fileKB": 72.0078125,
+  "fileKB": 72.09765625,
   "dimensions": [
     6.39148211479187,
     3.069000005722046,
     7.585999965667725
   ],
-  "hash": "020ee8048d110e494ddf00b9db97832b95307267e6c47a81e96b8107d73dd5bc",
+  "hash": "3a8323ceba4879c2196b8d8ce2acefed8ff5442619c6d23aebb3bb6d8b2c1ed8",
   "runtime": {
     "id": "prop.cure-iso-tent",
     "errors": [],
@@ -19,17 +19,17 @@
     "materials": 4,
     "drawCalls": 4,
     "animatedDrawCalls": 0,
-    "fileKB": 17.96484375,
+    "fileKB": 17.9921875,
     "dimensions": [
       6.391390760588058,
       3.0689417873131912,
       7.585999965667725
     ],
-    "hash": "58db06bf573742e657a4514d00caad8a1ec3b9885ebe076fdcec57ee74b8a58d"
+    "hash": "fc9dea12ac217ba964c71cb3f16e4daf50306a977d4f3a27784bdc7cfb92a5db"
   },
   "nodes": [
     {
-      "name": "body_pal_backpackTeal",
+      "name": "body_pal_apronSage",
       "pivot": [
         0,
         0,
@@ -37,7 +37,7 @@
       ]
     },
     {
-      "name": "body_pal_picketWhite",
+      "name": "body_pal_backpackTeal",
       "pivot": [
         0,
         0,

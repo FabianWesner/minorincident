@@ -1,3 +1,4 @@
+import { emptyThrowHand, ActionProjectiles } from './actions/ActionProjectiles';
 import { ActionPickups } from './actions/ActionPickups';
 import { trailWriter } from './vfx/meleeTrail';
 import { aimMotion, raiseWeight } from './characters/motion/ranged';
@@ -18,8 +19,6 @@ import {
   Mesh,
   MeshBasicNodeMaterial,
   Object3D,
-  Quaternion,
-  SphereGeometry,
   Sprite,
   SpriteMaterial,
   Vector2,
@@ -61,22 +60,7 @@ export class ActionView extends Group {
   private readonly positions = new Float32Array(256 * 18);
   private readonly material = new MeshBasicNodeMaterial({ color: '#ffd166', depthWrite: false, side: DoubleSide });
   private readonly indicator = new Mesh(this.geometry, this.material);
-  private readonly projectileGeometry = new SphereGeometry(0.1, 8, 6);
-  private readonly projectileMaterial = new MeshBasicNodeMaterial({ color: '#fff1b0', toneMapped: false, fog: false });
-  private readonly exhaustMaterial = new MeshBasicNodeMaterial({
-    color: '#ff6b27',
-    transparent: true,
-    opacity: 0.9,
-    blending: AdditiveBlending,
-    depthWrite: false,
-    toneMapped: false,
-    fog: false,
-  });
-  private readonly projectiles: Mesh[] = [];
-  private readonly projectileExhausts: Mesh[] = [];
-  private readonly projectileAxis = new Vector3(0, 0, 1);
-  private readonly projectileDirection = new Vector3();
-  private readonly projectileRotation = new Quaternion();
+  private readonly flight = new ActionProjectiles(this);
   private readonly socketPosition = new Vector3();
   private readonly handPosition = new Vector3();
   private readonly gripPosition = new Vector3();
@@ -158,14 +142,6 @@ export class ActionView extends Group {
     this.trail.frustumCulled = false;
     this.trail.renderOrder = 3;
     this.add(this.trail);
-    for (let i = 0; i < 32; i++) {
-      const mesh = new Mesh(this.projectileGeometry, this.projectileMaterial),
-        exhaust = new Mesh(this.projectileGeometry, this.exhaustMaterial);
-      mesh.visible = exhaust.visible = false;
-      this.projectiles.push(mesh);
-      this.projectileExhausts.push(exhaust);
-      this.add(mesh, exhaust);
-    }
   }
   private readonly loading = new Map<string, Promise<void>>();
   /** Loads the carried actions, pickups on the ground and any weapons the mission grants later. */
@@ -267,6 +243,8 @@ export class ActionView extends Group {
       // muzzle, so the asset GLB is never re-exported and both LODs get the same lamp. Gated by GameView's rifleTorch.
       if (def.view?.torch) this.attachRifleTorch(model);
       const log = this.placeholders.find(e => e.id === def.viewAssetId);
+      if (def.category === 'throwable' && !model.userData.placeholder)
+        this.flight.thrown.register(this, def.viewAssetId, model, def.view?.heldScale ?? 1);
       this.assets.set(def.viewAssetId, { model, source: model.userData.placeholder ? 'placeholder' : 'glb', reason: log?.reason ?? null });
     }
   }
@@ -420,6 +398,7 @@ export class ActionView extends Group {
       player = this.world.entities.get(1);
     if (!combat || !player) return;
     if (!player.weapons) {
+      this.flight.update(undefined, this.world.tick);
       for (const held of Object.values(this.held)) held.holder.removeFromParent();
       this.offset = 0;
       this.geometry.setDrawRange(0, 0);
@@ -577,6 +556,7 @@ export class ActionView extends Group {
         prop &&
         !player.riding &&
         this.character.rideWeight === 0 &&
+        !(def.category === 'throwable' && emptyThrowHand(player.survivor?.attack, def.id, this.world.tick)) &&
         !def.bareHands &&
         !def.kick &&
         !(held.model.userData.placeholder === true && def.category === 'ability');
@@ -701,27 +681,7 @@ export class ActionView extends Group {
     for (const zone of combat.effects.zones) this.circle(zone.x, zone.z, zone.radius);
     this.geometry.setDrawRange(0, this.offset / 3);
     this.geometry.getAttribute('position').needsUpdate = true;
-    for (let i = 0; i < this.projectiles.length; i++) {
-      const p = combat.projectiles[i],
-        mesh = this.projectiles[i],
-        exhaust = this.projectileExhausts[i];
-      // Gun rounds already have a fast pooled VFX streak. Keep these body meshes
-      // for rockets/throwables, rather than also drawing the MG as slow orange balls.
-      mesh.visible = !!p && (p.attack.def.category !== 'ranged' || !!p.attack.def.splash);
-      exhaust.visible = !!p?.destination && !!p.attack.def.rocket;
-      if (p) {
-        mesh.position.set(p.x, p.y, p.z);
-        if (exhaust.visible && p.destination) {
-          this.projectileDirection.set(p.destination.x - p.x, p.destination.y - p.y, p.destination.z - p.z).normalize();
-          this.projectileRotation.setFromUnitVectors(this.projectileAxis, this.projectileDirection);
-          mesh.quaternion.copy(this.projectileRotation);
-          mesh.scale.set(0.8, 0.8, 3.2);
-          exhaust.position.copy(mesh.position).addScaledVector(this.projectileDirection, -0.25);
-          exhaust.quaternion.copy(this.projectileRotation);
-          exhaust.scale.set(0.52, 0.52, 3.8);
-        } else mesh.scale.setScalar(1);
-      }
-    }
+    this.flight.update(combat.projectiles, this.world.tick, this.character.socket('RIGHT')?.socket);
   }
   /** Short ribbon from actual authored weapon-tip history, including overhead planes. */
   private updateTrail(): void {
@@ -913,9 +873,7 @@ export class ActionView extends Group {
     this.material.dispose();
     this.trailGeometry.dispose();
     this.trailMaterial.dispose();
-    this.projectileGeometry.dispose();
-    this.projectileMaterial.dispose();
-    this.exhaustMaterial.dispose();
+    this.flight.dispose();
     this.pickupView.dispose();
     for (const geometry of this.torchGeometries) geometry.dispose();
     for (const material of this.torchGlowMaterials) material.dispose();

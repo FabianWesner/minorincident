@@ -170,7 +170,7 @@ function pawFoot(rig: PawRig, name: string) {
  * correction pins the paw during support, then eases away during swing. */
 export class PawContacts {
   street?: StreetHeight;
-  private readonly shortStride: boolean;
+  private readonly companionScale: number;
   private readonly corgi: boolean;
   private readonly pelvis?: Object3D;
   private readonly point = new Vector3();
@@ -196,7 +196,7 @@ export class PawContacts {
     template.getWorldPosition(this.origin);
     const body = template.getObjectByName('skin_body') as SkinnedMesh | undefined;
     const skeleton = template.getObjectByName('root');
-    this.shortStride = skeleton?.userData.shortStride === true;
+    this.companionScale = skeleton?.userData.companionScale ?? 0;
     const continuous = body?.isSkinnedMesh === true && (skeleton?.userData.crowdQuadruped === true || !!skeleton?.userData.animalSoles);
     // Crowd pose skeletons solve the same continuous skin as live actors.
     // Excluding them plants the baked moving paw, overextends support, and
@@ -311,8 +311,17 @@ export class PawContacts {
     const heading = this.root.getWorldQuaternion(new Quaternion()).multiply(foot.bindAnkle);
     // A support sole keeps its world orientation as the body turns above it.
     const desired = foot.orientation ?? heading;
+    const clearance = target.y - floor;
     target.sub(foot.pawAnkle.clone().multiply(foot.ankle.getWorldScale(new Vector3())).applyQuaternion(desired));
-    if (this.corgi) reachableAnkle(target, foot.leg.getWorldPosition(this.hip), foot.chainLength);
+    if (this.corgi) {
+      foot.leg.getWorldPosition(this.hip);
+      // A turning shoulder can outrun the last plant before the opposite
+      // diagonal pair lands. Flex the leg and lift the paw into a recovery step.
+      if (this.companionScale && target.distanceTo(this.hip) > foot.chainLength && clearance < stepLift) {
+        target.y += stepLift - clearance;
+      }
+      reachableAnkle(target, this.hip, foot.chainLength);
+    }
     const orient = () => {
       foot.ankle!.quaternion.copy(foot.ankle!.parent!.getWorldQuaternion(new Quaternion()).invert().multiply(desired));
       foot.ankle!.updateWorldMatrix(false, true);
@@ -421,7 +430,7 @@ export class PawContacts {
     const offsets = clip === 'corgi-walk' ? [0, 0.5, 0.75, 0.25] : clip === 'corgi-gallop' ? [0, 0.1, 0.5, 0.6] : [0, 0.5, 0.5, 0];
     const support = this.corgi ? supportTime(clip, stride) : this.stance(stride);
     // Short legs need time to clear the ground before the body outruns the planted paw.
-    const stance = this.shortStride ? Math.min(support, 0.16 / Math.max(0.001, stride)) : support;
+    const stance = this.companionScale ? Math.min(support, 0.16 * this.companionScale / Math.max(0.001, stride)) : support;
     this.root.updateWorldMatrix(true, true);
     this.root.getWorldPosition(this.origin);
     this.forward.set(1, 0, 0).applyQuaternion(this.root.getWorldQuaternion(this.turn));
@@ -495,7 +504,7 @@ export class PawContacts {
       // Unreachable support becomes a catch-up step, not a body-length drop.
       // Ease across stance boundaries rather than removing support in one frame.
       // Keep a small bend through suspension so the next paw can reach its mark.
-      const target = Math.max(this.shortStride ? 0.035 : 0, Math.min(0.08, supportDrop));
+      const target = Math.max(0.035 * this.companionScale, Math.min(0.08 * (this.companionScale || 1), supportDrop));
       this.supportOffset += Math.max(-dt * 0.5, Math.min(dt * 0.5, target - this.supportOffset));
       supportDrop = this.supportOffset;
     }
@@ -529,7 +538,7 @@ export class PawContacts {
       if (this.liveSkin && p <= stance) {
         foot.from.copy(foot.last!).setY(sole);
         landing(foot, foot.planted);
-        if (!this.corgi || this.shortStride) foot.step = 0;
+        if (!this.corgi || this.companionScale) foot.step = 0;
       }
     }
     if (fresh) {
@@ -542,7 +551,7 @@ export class PawContacts {
       foot.fadeStart = stance;
       foot.step = -1;
       // Touchdown away from where a grounded paw is drawn (after a gait change): a short lifted catch-up step.
-      if ((!this.corgi || this.shortStride) && foot.last && foot.last.y < sole + 0.015 && Math.hypot(foot.last.x - foot.planted.x, foot.last.z - foot.planted.z) > 0.03) {
+      if ((!this.corgi || this.companionScale) && foot.last && foot.last.y < sole + 0.015 && Math.hypot(foot.last.x - foot.planted.x, foot.last.z - foot.planted.z) > 0.03) {
         foot.from.copy(foot.last).setY(sole);
         foot.step = 0;
       }
@@ -577,7 +586,7 @@ export class PawContacts {
       const progress = this.liveSkin ? (p - foot.fadeStart) / Math.max(0.001, 1 - foot.fadeStart) : (p - stance) / 0.15;
       world.lerpVectors(foot.planted, raw, smooth(Math.max(0, Math.min(1, progress))));
       const lift = this.corgi ? pawLift(this.clip, swing) : swingLift * Math.min(1, Math.max(0.4, swing / 0.1));
-      world.y = sole + (this.shortStride ? Math.max(0.019, Math.sqrt(Math.max(0, lift * pawLift(this.clip, 0.5)))) : lift);
+      world.y = sole + (this.companionScale ? Math.max(0.019, this.companionScale * Math.sqrt(Math.max(0, lift * pawLift(this.clip, 0.5)))) : lift);
     }
     this.placeAnkle(foot, world, sole);
     foot.phase = p;
@@ -671,13 +680,13 @@ export class PawContacts {
       if (away > 1) {
         foot.planted.copy(spot);
         foot.step = -1;
-      } else if (foot.step < 0 && away > stepAt && this.feet.every((other, i) => other.step < 0 || i === partner[index])) {
+      } else if (foot.step < 0 && away > stepAt * (this.companionScale || 1) && this.feet.every((other, i) => other.step < 0 || i === partner[index])) {
         foot.step = 0;
         foot.from.copy(foot.planted);
       }
       const desired = this.point;
       if (foot.step >= 0) {
-        foot.step = Math.min(1, foot.step + dt / stepTime);
+        foot.step = Math.min(1, foot.step + dt / (stepTime * (this.companionScale || 1)));
         desired.lerpVectors(foot.from, spot, smooth(foot.step));
         desired.y = sole + arc(foot.step);
         if (foot.step >= 1) {

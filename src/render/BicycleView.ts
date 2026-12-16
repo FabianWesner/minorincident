@@ -1,5 +1,5 @@
 import { BikeTransfer } from './vehicles/BikeTransfer';
-import { bikeGlint, livery } from './vehicles/bicycleTrim';
+import { bikeGlint } from './vehicles/bicycleTrim';
 import { carton } from './actions/carriedProps';
 import { devicePrompt } from '../ui/devicePrompt';
 import {
@@ -259,13 +259,12 @@ interface Rig {
 export class BicycleView extends Group {
   private readonly registry: AssetRegistry;
   private readonly transfer: BikeTransfer;
-  private releaseLivery?: () => void;
   private rig: Rig | null = null;
   private loading = false;
   private disposed = false;
   constructor(
     private readonly world: SimWorld,
-    private readonly materials: Materials,
+    materials: Materials,
     private readonly low = false,
   ) {
     super();
@@ -333,7 +332,6 @@ export class BicycleView extends Group {
     const seat = find('seat') ?? find('driverSeat'), saddle = new Vector3();
     if (seat) lean.worldToLocal(seat.getWorldPosition(saddle));
     const profiles: [Profile, Profile] = [tyreProfile(wheelR, SCALE), tyreProfile(wheelF, SCALE)];
-    this.releaseLivery = livery(model, this.materials.fromVertexColors('surface:dispatch'));
     this.rig = {
       rings: [tyreRing(profiles[0], SCALE), tyreRing(profiles[1], SCALE)],
       profiles,
@@ -745,7 +743,6 @@ export class BicycleView extends Group {
   }
   dispose(): void {
     this.prompt.remove();
-    this.releaseLivery?.();
     this.disposed = true;
     if (this.rig) {
       const roots = [

@@ -17,7 +17,7 @@ import { GunAim, type LongGunHold } from './GunAim';
 import { LimbIK } from './LimbIK';
 import { RiderContacts } from './RiderContacts';
 import { CourierLiving } from './CourierRig';
-import { courierForegroundOn, useCourierDepth } from './courierDepth';
+import { courierForegroundOn, onFootCourierMaterial, useCourierDepth } from './courierDepth';
 import { adultMaleStandingHeight, heroineStandingHeight } from '../npc/figureHeight';
 
 /** Up to `limit` posed (skinned) vertices of a mesh in world space. */
@@ -69,7 +69,8 @@ function bodySurface(mesh: Mesh): Vector3[] {
 // The shoulder pivot of each skinned rig, and the frame below the eye
 // reserved for the sleeve. The original skeleton supplies the motion.
 const shoulderHeight = { female: 0.927, male: 0.99 };
-const sleeveDrop = 0.187;
+const sleeveDrop = 0.22;
+const sleeveReach = 0.14;
 // In close view the unbraced shoulder sits higher than the aimed stance.
 // Translate and pitch the entire sleeve rig. The hand socket keeps its clip.
 const carryDrop = 0.18;
@@ -83,7 +84,6 @@ interface VariantOptions {
   low: boolean;
   outfit: 'survivor' | 'courier';
   skin: boolean;
-  preview: boolean;
   /** Asset id of the carried story prop (on the backpack socket); undefined = none. */
   storyProp: string | undefined;
   headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[];
@@ -199,10 +199,9 @@ export class CharacterView extends Group {
     storyProp: string | undefined = undefined,
     variants: readonly SurvivorVariant[] = ['female', 'male'],
     headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[] = [],
-    preview = false,
   ): Promise<void> {
-    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories, preview);
-    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories, preview };
+    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories);
+    const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories };
     for (const variant of variants) {
       if (this.characters.has(variant)) continue;
       await this.initVariant(variant, options);
@@ -262,6 +261,7 @@ export class CharacterView extends Group {
         [character.rig.armL, character.rig.foreArmL, character.rig.handL],
         [character.rig.weaponSocketR, character.rig.weaponSocketL],
         character.rig.head,
+        character.rig.root.userData.faceElevation,
       ),
       sockets: {
         LEFT: { socket: character.rig.weaponSocketL, hand: character.rig.handL },
@@ -281,7 +281,7 @@ export class CharacterView extends Group {
     const character = await loadCharacter(
       variant,
       async () => {
-        if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier', o.preview);
+        if (skin) return loadSurvivor(this.registry, variant, low, outfit === 'courier');
         return this.registry.loadRigPart(def.id, low);
       },
       skin ? 1.49 : def?.dimensions.y,
@@ -319,20 +319,13 @@ export class CharacterView extends Group {
         }
         const map = (source as import('three').MeshStandardMaterial).map as import('three/webgpu').Texture | null;
         if (source.name === 'tex_baseColor' && map) {
-          let textured = replacements.get(source);
-          if (textured) return textured;
-          textured = materials.fromTexture(`character:${variant}:tex`, map);
-          textured.userData.sharedPalette = true;
-          // Night lift for the heroine's dark map only: on the male's lighter map it washed him out (start figure luminance
-          // 0.51 vs PROD 0.377 with it, 0.415 without; docs/reports/male-courier/night-l8.json).
-          (textured as PaletteMaterial).movingFigure.value = 1;
-          (textured as PaletteMaterial).heroFigure.value = 1;
-          const lift = (textured as PaletteMaterial).heroNightLift;
-          if (lift) lift.value = variant === 'female' ? 1 : 0;
-          if (bloodFeedback) this.bloodMaterials.push(textured as PaletteMaterial);
+          const cached = replacements.get(source);
+          if (cached) return cached;
+          const textured = onFootCourierMaterial(materials, variant, map);
+          if (bloodFeedback) this.bloodMaterials.push(textured);
           this.textureReleases.push(() => {
             materials.releaseTexture(map);
-            if (!o.preview) map.dispose(); // Preview maps belong to the asset registry.
+            if (!o.skin) map.dispose(); // Skin albedos belong to the asset registry.
           });
           this.textured.add(variant);
           oldMaterials.add(source);
@@ -446,7 +439,7 @@ export class CharacterView extends Group {
         const eye = this.eye,
           pitch = eye.pitch;
         const height = eye.y - this.position.y;
-        const forward = eye.melee ? carryReach : 0;
+        const forward = eye.melee ? carryReach : sleeveReach;
         const pivot = eye.melee ? shoulderHeight[variant] + carryDrop + eye.inset * 0.75 + sleeveDrop : sleeveDrop;
         const lift = eye.melee ? height : height - shoulderHeight[variant];
         character.model.rotation.z = eye.melee ? -pitch : 0;

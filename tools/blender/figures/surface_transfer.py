@@ -408,6 +408,15 @@ def transfer(data, config, path):
         for _ in range(8 if "trunk" in rest or config.get("curl") else 3):
             influence = (influence + graph @ influence / degree) * 0.5
         dist = -0.009 * np.log(influence.clip(1e-10))
+    if "packSocket" in rest and "pawBL" in rest:
+        # Keep the companion's tail above its hocks after weight diffusion.
+        # The coarse mesh shares edges between the rump and both heels.
+        height = points[:, 1]
+        dist[:, names.index("tail")] += np.maximum(0, 0.35 - height)
+        for paw in ("pawBL", "pawBR", "pawFL", "pawFR"):
+            pad = names.index(paw)
+            sole = (dist.argmin(axis=1) == pad) & (height < 0.06)
+            dist[sole, pad] -= (0.06 - height[sole])
     nearest = np.argsort(dist, axis=1)[:, :3]
     rows = np.arange(len(points))[:, None]
     weights = np.exp((dist.min(axis=1)[:, None] - dist[rows, nearest]) / 0.009)

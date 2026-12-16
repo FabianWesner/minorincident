@@ -1,3 +1,5 @@
+import { animateFace, snarl } from '../characters/facialMotion';
+import { portraitTones } from '../characters/CrowdAppearance';
 import { irisEmission, portraitColor } from '../characters/portrait';
 import { livingStencil } from '../characters/figureStencil';
 import { paintedSkinMask } from '../characters/paintedSkin';
@@ -58,6 +60,7 @@ function civilianAttributes() {
 function civilianSurface(
   n: ReturnType<typeof civilianAttributes>,
   options: { atlas?: Texture; numberedHelmet?: boolean; toyEyes?: boolean },
+  clock: Node<'float'>,
   sculpted = false,
 ) {
   const { parts, variant, dirt, turning, eyeGlow, eye, blood, socket, decay } = n;
@@ -83,7 +86,10 @@ function civilianSurface(
     const face = parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
     const mask = regionAlpha(atlas, panelUV);
     const iris = irisEmission(mask);
-    const portrait = portraitColor(atlas.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet);
+    const painted = portraitColor(atlas.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet);
+    const skin = portraitTones(variant, mask.equal(0)).skin;
+    const living = animateFace(painted, variant.w, skin);
+    const portrait = deadSkin.select(snarl(painted, variant.w, eyeGlow, clock), living);
     // Keep the eye sockets and facial contrast as the complexion drains.
     // Scripted residents have neutral masks, so include exposed skin paint.
     const label = mask.mul(255).round();
@@ -91,7 +97,7 @@ function civilianSurface(
     const shift = deadSkin.select(0, decay.mul(2.5).clamp(0, 1).mul(flesh));
     const drained = vec3(0.86, 0.98, 0.79).mul(luminance(portrait).mul(0.78).add(0.15));
     const grime = deadSkin.select(1, dirt.mul(-0.32).add(1));
-    const glow = vec3(3.4, 0.025, 0.008).mul(iris).mul(eyeGlow);
+    const glow = vec3(3.4, 0.025, 0.008).mul(iris).mul(eyeGlow).mul(sin(clock.mul(13).add(variant.w)).mul(0.13).add(0.95));
     return {
       atlas,
       covered,
@@ -174,7 +180,7 @@ function newCivilianGraph(
   const pose = crowdTextureForDraw(poseTexture(initialTexture), true);
   const n = civilianAttributes(),
     { parts, overlay, grip, eyeGlow, eye, vein, decay } = n;
-  const { atlas, covered, base, glow, livingSkin } = civilianSurface(n, options, options.sculpted);
+  const { atlas, covered, base, glow, livingSkin } = civilianSurface(n, options, shading?.wind ?? time, options.sculpted);
   const material =
     shading?.shaded(base, glow, { livingSkin, emissiveOnly: eye.mul(eyeGlow), threat: eyeGlow.clamp(0, 1) }) ??
     Object.assign(new MeshLambertNodeMaterial(), { colorNode: base, emissiveNode: glow });

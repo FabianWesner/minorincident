@@ -2,11 +2,17 @@ import { Box3, Matrix4, Mesh, Vector3, type Object3D } from 'three';
 
 /** Reconstructed shoes may extend beyond the library's short heel/toe probes.
  * Store four sole corners in each foot's local bind frame, once per crowd batch. */
-export function authoredSoles(root: Object3D): Vector3[][] | undefined {
+export function authoredSoles(root: Object3D, fitted = false): Vector3[][] | undefined {
   if (root.getObjectByName('root')?.userData.meshSoles !== true) return;
   const declared = root.getObjectByName('root')?.userData.soleBounds as number[][] | undefined;
-  if (declared) return declared.map(b => [b[0], b[3]].flatMap(x => [b[2], b[5]].map(z => new Vector3(x, b[1], z))));
   root.updateMatrixWorld(true);
+  if (declared) {
+    // Preserve the heel and toe for roll. A donor box below the bind floor
+    // must not lift a fitted body whose actual shoe samples already set clearance.
+    const ankle = root.getObjectByName('footL')!;
+    const floor = fitted ? -ankle.matrixWorld.elements[13] / ankle.getWorldScale(new Vector3()).y : -Infinity;
+    return declared.map(b => [b[0], b[3]].flatMap(x => [b[2], b[5]].map(z => new Vector3(x, Math.max(floor, b[1]), z))));
+  }
   return ['footL', 'footR'].map(name => {
     const foot = root.getObjectByName(name)!,
       inverse = new Matrix4().copy(foot.matrixWorld).invert();

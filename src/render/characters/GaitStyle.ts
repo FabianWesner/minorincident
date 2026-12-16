@@ -22,3 +22,16 @@ export interface GaitStyle {
   /** Shoe support distances from the ankle and first touchdown time on braking. */
   shoe?: { heel: number; toe: number; brakeS: number };
 }
+
+export const movingStepSeconds = 0.14;
+
+/** A turn step immediately before toe-off would plant behind the body and
+ * require a second swing. Let the upcoming stride take the new heading. */
+export function strideHandlesTurn(
+  gait: { phase: number; stance: number; stride: number; speed: number },
+  secondFoot: boolean,
+): boolean {
+  const phase = (gait.phase + (secondFoot ? 0.5 : 0)) % 1;
+  const toRelease = (gait.stance - phase) * gait.stride;
+  return toRelease >= 0 && toRelease <= gait.speed * movingStepSeconds;
+}

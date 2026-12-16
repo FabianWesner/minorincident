@@ -21,10 +21,20 @@ export function deckGeometry(world: LevelViewHost['world'], lamps: LampPowerView
       z = (min[2] + max[2]) / 2;
     const width = max[0] - min[0],
       depth = max[2] - min[2];
-    s.box(palette.backpackTeal, [x, (min[1] + max[1]) / 2, z], [width, max[1] - min[1], depth]);
+    s.box(palette.navy, [x, (min[1] + max[1]) / 2, z], [width, max[1] - min[1], depth]);
     for (const k of [-1, 1]) {
       s.box(palette.brass, [x, max[1], z + k * (depth / 2 - 0.06)], [width, 0.004, 0.05]);
       s.box(palette.brass, [x + k * (width / 2 - 0.06), max[1], z], [0.05, 0.004, depth]);
+    }
+    // Removable non-slip treatment mats lie flush with the walkable deck.
+    for (const side of [-1, 1]) {
+      const centre = x + side * width * 0.235;
+      s.box(palette.backpackTeal, [centre, max[1] + 0.003, z], [width * 0.44, 0.006, depth - 0.42]);
+      for (const end of [-1, 1]) {
+        const edge = z + end * (depth / 2 - 0.48);
+        s.box(palette.bandage, [centre, max[1] + 0.008, edge], [0.44, 0.005, 0.13]);
+        s.box(palette.bandage, [centre, max[1] + 0.008, edge], [0.13, 0.005, 0.44]);
+      }
     }
     const anchors = anchorsFor(p.assetId);
     const base = lamps.base(placedLightId(district.id, district.origin, p.id, anchors[0].name), anchors);

@@ -60,7 +60,7 @@ export function stride(t: number, run: number): Pose {
     const u = (t + (s === 'R' ? 0.5 : 0)) % 1;
     const rise = pulse(0.36 - run * 0.11, 0.675 - run * 0.09, 0.99, u);
     const reach = -k * Math.cos(beat + 0.06);
-    p['leg' + s] = [0.022 * k, 0.064 * left, 0.165 + 0.21 * run + (0.456 + 0.302 * run) * reach + rise * (0.21 + 0.22 * run)];
+    p['leg' + s] = [0.022 * k, 0.064 * left, 0.165 + 0.21 * run + (0.335 + 0.22 * run) * reach + rise * (0.21 + 0.22 * run)];
     p['shin' + s] = [0, 0, -0.23 - 0.142 * run - rise * (0.75 + 0.53 * run)];
     p['foot' + s] = [0, -0.1 * k, 0.085 - (0.414 + 0.242 * run) * reach + rise * (0.276 + run * 0.27)];
     // Lead with the shoulder. The forearm folds on the forward swing

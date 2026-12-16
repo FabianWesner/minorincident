@@ -1,4 +1,6 @@
-import { Color, MathUtils } from 'three';
+import { crossings, waterHeight } from '../shallows';
+import { ShallowWater } from '../../../render/vfx/ShallowWater';
+import { CircleGeometry, Color, MathUtils } from 'three';
 import { uv, vec3 } from 'three/tsl';
 import { lightPalette } from '../../../data/lights';
 import type { Lighting } from '../../../render/Lighting';
@@ -78,6 +80,7 @@ function glow(x: number, z: number, warm: boolean, power: number, range: number)
 }
 
 export class Sanctuary extends DistrictDressing implements LevelView {
+  private readonly water: ShallowWater;
   private moon?: { x: number; z: number; tick: number };
   private readonly lamps: FieldLight[] = [];
 
@@ -85,6 +88,8 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     super(view, 'zoo');
     this.object.name = 'Night trail';
     const low = view.quality() === 'low';
+    this.water = new ShallowWater(view, waterHeight, low, [-76, -48, 76, 48]);
+    this.object.add(this.water.object);
     this.ground(low);
     this.perimeter();
     this.enclosures(low);
@@ -160,13 +165,7 @@ export class Sanctuary extends DistrictDressing implements LevelView {
       }
     }
     // Raised boards follow the gaps between inner and outer keeper gates.
-    for (const [x, z, yaw] of [
-      [-42, -32, 0],
-      [42, 32, 0],
-      [60, -14, side],
-      [-60, -14, side],
-      [60, 14, side],
-    ]) {
+    for (const [x, z, yaw] of crossings) {
       this.model(moat(low), x, z, yaw);
       for (const k of [-1, 1]) this.lamps.push(glow(x + 4.728 * k * Math.sin(yaw), z + 4.728 * k * Math.cos(yaw), true, 1.816, 5.982));
     }
@@ -176,16 +175,22 @@ export class Sanctuary extends DistrictDressing implements LevelView {
       this.lamps.push(shaft);
     }
     this.model(house(low), 57, -45.6, 0);
-    this.floor(
+    // A worn earth patch with a broken margin in the old stockyard.
+    const yard = new CircleGeometry(1, 64);
+    const rim = yard.attributes.position;
+    for (let i = 1; i < rim.count; i++) {
+      const t = ((i - 1) * Math.PI) / 32;
+      const r = 0.92 + 0.046 * Math.sin(5 * t) + 0.032 * Math.sin(13 * t);
+      rim.setXY(i, rim.getX(i) * r, rim.getY(i) * r);
+    }
+    const patch = this.paving(
       'stockyard',
       paint(size, size, c => basin(c, 'elephant')),
-      -60,
-      32,
-      42.781,
-      38.766,
-      0.054,
-      0,
+      yard,
     );
+    patch.scale.set(21.39, 19.38, 1);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.set(-60, 0.054, 32);
   }
 
   private wayfinding(low: boolean) {
@@ -284,7 +289,12 @@ export class Sanctuary extends DistrictDressing implements LevelView {
     nodes.hazeAmount.value = 0.048;
   }
 
+  update(alpha: number) {
+    this.water.update(alpha);
+  }
+
   override dispose() {
+    this.water.dispose();
     super.dispose();
   }
 }

@@ -1,6 +1,7 @@
+import { faceElevation } from '../characters/facialMotion';
 import { portraitCode } from '../characters/portrait';
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
-import { crowdBakeId } from '../crowdModels';
+import { crowdBakeId, crowdVariant, residentAppearance } from '../crowdModels';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { presentationOf } from '../../presentation/levelPresentation';
 import { crowdLimbParts } from '../assets/crowdParts';
@@ -48,11 +49,10 @@ export class CrowdFigures {
 
   /** The figure's model, LOD and loaded batch (undefined: culled or not loaded yet). */
   figureBatch(e: CrowdFigure, view: View | undefined, heroes: ReadonlySet<number>, shareDogs: boolean) {
-    const availableLod = 'lod1';
     const role =
       this.services.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
       this.services.modelKey('infected.runner')!;
-    const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
+    const variant = crowdVariant(e);
     const key = this.services.outfitKey((variant && this.services.modelKey(variant)) || role, e);
     const def = this.state.definitions.get(key)!;
     const dimensions = this.state.registry.definition(def.asset).dimensions;
@@ -86,11 +86,11 @@ export class CrowdFigures {
     // Quality changes/streaming may not have the requested tier yet. Keep the loaded figure.
     let batch =
       this.state.batches.get(`${key}:${lod}`) ??
-      this.state.batches.get(`${key}:${availableLod}`) ??
+      this.state.batches.get(`${key}:lod1`) ??
       this.state.batches.get(`${key}:lod2`) ??
-      this.state.batches.get(`${key}:lod1`);
+      this.state.batches.get(`${key}:lod0`);
     if (shareDogs && !e.corpse && lod !== 'lod0' && (!this.state.low || lod === 'lod1') && (key === dogAsset || key === creamDogAsset))
-      batch = this.state.batches.get(`${dogAsset}:lod1`);
+      batch = this.state.batches.get(`${dogAsset}:lod1`) ?? batch;
     if (!batch) return undefined;
     return { key, def, dimensions, batch };
   }
@@ -333,14 +333,15 @@ export class CrowdFigures {
     { frame }: FigurePhase,
     alpha: number,
   ) {
+    const appearance = residentAppearance(e);
     const tint = e.ashDeath
       ? this.state.ashTint
       : batch.animal
         ? batch.role === dogAsset && batch.lod === 'lod1'
           ? this.state.dogCoatTints[Number(key === creamDogAsset)]
           : batch.shirt
-        : e.appearance
-          ? this.shirt.set(e.appearance.tint)
+        : appearance
+          ? this.shirt.set(appearance.tint)
           : crowdShirt(lookOf(e));
     const presented = this.state.presentation.sample(e.id, e.transform, this.state.world.tick, alpha);
     const resting =
@@ -375,8 +376,33 @@ export class CrowdFigures {
         z += (dz / d) * (d - 0.42);
       }
     }
+    // A pounce targets the hull centre, then simulation immediately assigns a
+    // side slot. Clear the roof edge before lowering onto the rail.
+    let boardingLift = 0;
+    const roofClearance = 2.85;
+    if (specialAttack?.move === 'alpha.pounce' && specialAttack.stage === 'active' && e.attachedTo === undefined) {
+      const hull = this.state.world.entities.get(specialAttack.target.id);
+      if (hull?.vehicle) {
+        const distance = Math.hypot(x - hull.transform.x, z - hull.transform.z);
+        const overRoof = Math.min(1, Math.max(0, (5 - distance) / 3));
+        boardingLift = overRoof * Math.max(0, hull.transform.y + roofClearance - presented.y);
+      }
+    }
+    if (e.infected?.alphaType === 'leaper' && e.attachedTo !== undefined && b.state !== 'dead') {
+      const vehicle = this.state.world.entities.get(e.attachedTo);
+      const slot = vehicle?.vehicle?.apcBoarders?.[e.id];
+      if (vehicle && slot?.side) {
+        const slideTicks = 12;
+        const t = Math.min(1, Math.max(0, (renderTick - slot.startedAt) / slideTicks));
+        const lateral = slot.side * (0.32 - 1.65 * (1 - t) ** 3);
+        x += lateral * Math.sin(vehicle.transform.yaw);
+        z += lateral * Math.cos(vehicle.transform.yaw);
+        const drop = Math.max(0, (t - 0.35) / 0.65);
+        boardingLift = Math.max(0, vehicle.transform.y + roofClearance - presented.y) * (1 - drop * drop * (3 - 2 * drop));
+      }
+    }
     const blend = batch.poses.sample(e.id, clip, frame, renderTick / 60);
-    return { tint, presented, resting, settle, x, z, blend };
+    return { tint, presented, resting, settle, x, z, blend, boardingLift };
   }
   /** A body figure: its transform, then a frozen corpse page or the posed living instance. False = frozen (no contact shadow). */
   drawBody(
@@ -404,13 +430,14 @@ export class CrowdFigures {
         ? (presented.y - 0.7) * (1 - settle) + resting.y * settle
         : Math.max(presented.y - 0.7, this.state.world.systems.districts?.pavingHeight(x, z) ?? 0)) +
         (!e.squashed && reaction?.heavy && age < 0.48 ? Math.max(0, 0.16 * (1 - Math.abs(age / 0.24 - 1))) : 0) +
-        animalLift,
+        animalLift +
+        place.boardingLift,
       z,
     );
-    const scale = presentationOf(this.state.world).actor?.traits?.(e)?.scale ?? 1;
+    const scale = pick.batch.standingScale * (presentationOf(this.state.world).actor?.traits?.(e)?.scale ?? 1);
     if (scale !== 1) this.state.transform.scale(this.state.arenaScale.setScalar(scale));
     // Type silhouette (Brute biggest, Thrower lanky, Screamer thin, Armoured bulky); presentation only.
-    const alphaShape = e.infected?.alphaType && b.state !== 'dead' ? alphaSilhouette[e.infected.alphaType] : undefined;
+    const alphaShape = e.infected?.alphaType ? alphaSilhouette[e.infected.alphaType] : undefined;
     if (alphaShape) this.state.transform.scale(this.state.silhouette.set(alphaShape[0], alphaShape[1], alphaShape[0]));
     // Cosmetic squash on every boss hit (<= 0.15 s), matrix only; sim pose, attacks and stagger are untouched.
     if (presentationOf(this.state.world).actor?.traits?.(e)?.boss && feedback && feedback.strength > 1) {
@@ -439,13 +466,16 @@ export class CrowdFigures {
     return true;
   }
   /** A permanent corpse freezes into a static corpse page (with its near-detail source and the crawler's lost legs). */
-  freezeCorpse(e: CrowdFigure, { key, def, batch, dimensions }: FigurePick, { b, death }: FigureState, { tint }: FigurePlace): void {
+  freezeCorpse(e: CrowdFigure, { key, def, batch, dimensions }: FigurePick, { b, death, mega }: FigureState, { tint }: FigurePlace): void {
     // Start with the intact corpse source; ordinary limb severance is
     // applied below, while the Mega keeps its complete creature outline.
     const look = resolveCrowdAppearance(e),
       source = this.state.corpseGeometry.get(key) ?? batch.mesh.geometry.userData.inlineBody ?? batch.mesh.geometry;
+    // A far victim can settle while the last live draw uses a different tier.
+    // Unshared materials carry their atlas directly, so use the source batch too.
+    const retained = this.state.batches.get(`${key}:${source.userData.crowdLod}`) ?? batch;
     const frozenSource = !batch.animal
-      ? (this.state.accessories?.corpseSource(e, source, def.asset, batch.poses.clip.parts.indexOf('head')) ?? source)
+      ? (this.state.accessories?.corpseSource(e, source, def.asset, retained.poses.clip.parts.indexOf('head')) ?? source)
       : source;
     const tier = this.state.nearCorpseTier(key, def.asset, !batch.animal && !alphaLookAssets.includes(def.asset));
     const preferred = tier && this.state.batches.get(`${key}:${tier}`);
@@ -468,14 +498,14 @@ export class CrowdFigures {
       : undefined;
     // Permanent corpses keep their body; only a gameplay leg loss (the crawler) stays on it, transient
     // blast/gunshot dismemberment lives in the gib VFX. The Mega keeps its complete creature silhouette.
-    const mask = this.state.goreEnabled && b.legLost && !isMega(e) ? 4 : 0;
+    const mask = this.state.goreEnabled && b.legLost && !mega ? 4 : 0;
     const hidden = crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
     this.state.staticCorpses.place(
       e,
       `${key}:${death}:${mask}`,
       frozenSource,
-      batch.mesh.material as MeshLambertNodeMaterial,
-      this.state.corpseClips.get(key) ?? batch.poses.clip,
+      retained.mesh.material as MeshLambertNodeMaterial,
+      retained.poses.clip,
       frame,
       this.state.transform,
       tint,
@@ -490,8 +520,8 @@ export class CrowdFigures {
   /** The move-set layers and foot style: animal and Alpha clips own the body, the Mega's heavy gait, lean limits and contact space. */
   figureLayers(
     e: CrowdFigure,
-    { batch, dimensions }: FigurePick,
-    { b, specialAttack, feedback, renderTick, motion }: FigureState,
+    { batch, dimensions, def }: FigurePick,
+    { b, specialAttack, feedback, renderTick, motion, mega }: FigureState,
     { heavy }: FigureClip,
     { clip, species, animalPose, alphaMove, heavyGait, megaRun, megaRate }: AnimalClip,
     { presented, x, z }: FigurePlace,
@@ -532,7 +562,6 @@ export class CrowdFigures {
     if (heavyGait) {
       // Refit the existing zombie clips to the broad Mega: long low steps,
       // calm shoulders, and flat shoe plants about a steady crouched hip.
-      layers.bodyLean = ((28 + 4 * megaRun) * Math.PI) / 180;
       layers.heavyGait = 1;
       layers.lurch = moving ? 0.18 : 0;
       layers.roll = Math.max(-0.2, Math.min(0.2, -this.state.presentation.turnRate(e.id) * 0.025));
@@ -541,7 +570,7 @@ export class CrowdFigures {
       style.knee = 0.55 + 0.13 * megaRun;
       style.stepRate = megaRate;
       style.maxLift = 0.08 + 0.06 * megaRun;
-      style.pelvisHeight = 1.15;
+      style.pelvisHeight = 1.15 * batch.standingScale;
       style.footRoll = 0;
     }
     if (gait && moving && !heavy) layers.maxBodyLean = (gait.maxLeanDeg * Math.PI) / 180;
@@ -567,6 +596,12 @@ export class CrowdFigures {
       layers.lean = -0.25;
       layers.lurch = 0;
     }
+    // Arm pivots travel with each swing. Bound the spine against the head
+    // instead, including charge windups and the rail leaper's attack.
+    if (!heavy && !crawling && b.state !== 'dead' && (mega || e.infected?.alphaType === 'leaper')) {
+      layers.maxBodyLean = bossLean(mega, megaRun, !!specialAttack || b.state === 'attack');
+    }
+    layers.faceElevation = !species && !heavy && !crawling && !e.infectionRise && b.state !== 'dead' ? faceElevation(def.asset) : undefined;
     layers.animal = animalPose;
     if (species && presentationOf(this.state.world).actor?.traits?.(e)?.boss && feedback && feedback.strength > 1) {
       // Boss hit: a short recoil away from the courier on every hit (the matrix squash above stays).
@@ -734,4 +769,10 @@ export class CrowdFigures {
         }
       }
   }
+}
+
+// The broad fitted chest already pitches forward in bind space.
+function bossLean(mega: boolean, run: number, attacking: boolean) {
+  const degrees = mega ? (attacking ? 24 : 10 + 4 * run) : attacking ? 32 : 14;
+  return (degrees * Math.PI) / 180;
 }

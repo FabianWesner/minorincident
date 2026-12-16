@@ -2,6 +2,7 @@
  * Level 8's part of the shared audio (`LevelAudio`, src/audio/levelAudio.ts): its score (the sanctuary holds the calm
  * recording until the breach).
  */
+import { waterHeight } from '../shallows';
 import { levelEightDialogue } from '../dialogue';
 import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
 
@@ -22,6 +23,12 @@ class SanctuaryAudio implements LevelAudioLayer {
 
 export const levelEightAudio: LevelAudio = {
   event(event, host) {
+    if (event.type === 'footstep' && event.actor !== 'infected' && host.world.scenario === 'L8') {
+      const { x, z } = event.position;
+      if (!waterHeight(x, z)) return false;
+      host.play(`footstep.${event.actor}.water`, { position: event.position }, event.sourceId);
+      return true;
+    }
     if (event.type !== 'dialogue.line' || !Object.hasOwn(levelEightDialogue, event.id)) return false;
     if (event.id === 'L8.broadcast') host.play('dialogue.radio', { gain: 0.42, lowpass: 1800 });
     host.caption(event.text, undefined, 4);

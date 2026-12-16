@@ -211,6 +211,8 @@ export class CourierLiving {
     driveHelpers(rig, bones);
     if (dt > 0) this.stepLook(input, dt);
     this.applyLook(input.look);
+    const elevation = rig.root.userData.faceElevation;
+    if (elevation) rig.head.rotateZ(-elevation);
     if (dt > 0) this.stepBlink(input);
     const aperture = (input.eyeOpening ?? 1) * (1 - 0.9 * this.blink);
     bones.eyeL.scale.y = bones.eyeR.scale.y = Math.max(0.077, aperture);

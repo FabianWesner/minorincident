@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs';
+import { Box3, Group, Mesh, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { expect, test } from 'vitest';
+import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
+import { boneClipping, boxOf, type Bone } from '../../../src/debug/scenelab/geometry';
+import { GunAim, gunCarryElevation, longGunHolds } from '../../../src/render/characters/GunAim';
+import { KeyframeAnimator } from '../../../src/render/characters/KeyframeAnimator';
+import { skinClips } from '../../../src/render/characters/clips';
+import { resolveRig } from '../../../src/render/characters/rig';
+import { heroineStandingHeight } from '../../../src/render/npc/figureHeight';
+import { stripGlbTextures } from '../../../tools/assets/stripGlbTextures';
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+async function model(id: string, low: boolean) {
+  const def = manifest.find(a => a.id === id)!;
+  const path = (low && def.lods?.lod1) || def.glb!;
+  return (await loader.parseAsync(stripGlbTextures(readFileSync(path)), '')).scene;
+}
+
+const rigs = ['skin.courier.trellis', 'skin.courier-male.trellis'].flatMap(id => [true, false].map(low => ({ id, low })));
+test.each(rigs)('$id low=$low maintains palm contact and clears chest and head', async ({ id, low }) => {
+  const body = await model(id, low);
+  const r = resolveRig(body, heroineStandingHeight);
+  body.scale.multiplyScalar(heroineStandingHeight / new Box3().setFromObject(body).getSize(new Vector3()).y);
+  const animator = new KeyframeAnimator(r, skinClips, body);
+  animator.update(
+    {
+      variant: id === 'skin.courier.trellis' ? 'female' : 'male',
+      gearTier: 4,
+      animation: 'idle',
+      animationTick: 0,
+      velocity: { x: 0, z: 0 },
+      grounded: true,
+      invulnerableUntil: 0,
+      checkpoint: { x: 0, y: 0, z: 0 },
+      diedAt: null,
+    },
+    3,
+  );
+  const aim = new GunAim(r.armR, r.foreArmR, r.handR, r.torso, [r.armL, r.foreArmL, r.handL], [r.weaponSocketR, r.weaponSocketL], r.head);
+  const holder = new Group();
+  r.weaponSocketR.add(holder);
+  for (const [asset, hold] of Object.entries(longGunHolds)) {
+    const prop = await model(asset, low);
+    prop.position.sub(prop.getObjectByName('grip')!.getWorldPosition(new Vector3()));
+    holder.clear().add(prop);
+    holder.scale.setScalar(hold.scale);
+    for (const elevation of [gunCarryElevation(asset), 0]) {
+      body.updateMatrixWorld(true);
+      aim.apply({ x: 1, z: 0 }, undefined, elevation, 0.995, true, 0, hold);
+      expect(aim.contactGap, asset).toBeLessThan(0.001);
+      body.updateMatrixWorld(true);
+      const shoulders = r.armL.getWorldPosition(new Vector3()).lerp(r.armR.getWorldPosition(new Vector3()), 0.5);
+      const chest: Bone = { name: 'torso', a: r.hip.getWorldPosition(new Vector3()).toArray(), b: shoulders.toArray(), radius: 0.13 };
+      const head = r.head.getWorldPosition(new Vector3());
+      const skull: Bone = { name: 'head', a: head.toArray(), b: head.add(new Vector3(0, 0.2, 0)).toArray(), radius: 0.16 };
+      let meshes = 0;
+      prop.traverse(node => {
+        if (!(node instanceof Mesh)) return;
+        meshes++;
+        const position = node.geometry.getAttribute('position');
+        const index = node.geometry.index;
+        const tris = new Float32Array((index?.count ?? position.count) * 3);
+        const point = new Vector3();
+        for (let i = 0; i < tris.length / 3; i++)
+          point
+            .fromBufferAttribute(position, index ? index.getX(i) : i)
+            .applyMatrix4(node.matrixWorld)
+            .toArray(tris, i * 3);
+        const hits = boneClipping([chest, skull], [{ id: asset, assetId: asset, tris, box: boxOf(tris) }], 0);
+        expect(hits, asset).toEqual([]);
+      });
+      expect(meshes).toBeGreaterThan(0);
+    }
+  }
+});

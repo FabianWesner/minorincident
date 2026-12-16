@@ -1,7 +1,17 @@
-import { readFileSync } from 'node:fs';
+import { CrowdFigures } from '../../../src/render/crowd/CrowdFigures';
+import { CrowdState } from '../../../src/render/crowd/CrowdState';
+import type { CrowdServices } from '../../../src/render/crowd/CrowdServices';
+import { creamDogAsset, dogAsset, type Batch, type CrowdFigure } from '../../../src/render/crowd/shared';
+import { alphaLooks } from '../../../src/data/alphaLooks';
+import { heroineStandingHeight, infectedScale } from '../../../src/render/npc/figureHeight';
+import { albedoUrl } from '../../../src/render/assets/figureAlbedo';
+import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { decodeCivilianBake } from '../../../src/render/assets/civilianBakeData';
-import { crowdBakeId, crowdBakeVariants, crowdSkinName, outfitRigs } from '../../../src/render/crowdModels';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
+import { resolveCrowdAppearance } from '../../../src/render/characters/CrowdAppearance';
+import { crowdModelOf } from '../../../src/render/npc/civilian/shared';
+import { crowdBakeId, crowdBakeVariants, crowdSkinName, crowdVariant, outfitRigs, usesCivilianBody } from '../../../src/render/crowdModels';
 import bakes from '../../../src/assets/civilianBakes.json' with { type: 'json' };
 import { afterAll, expect, test } from 'vitest';
 import { AnimationClip, AnimationMixer, Box3, BoxGeometry, Group, Mesh, type SkinnedMesh } from 'three';
@@ -70,7 +80,7 @@ test('Crowd detail checks include visible equipment and ignore hidden pose meshe
 });
 
 test('Both courier variants and pet skeletons take every authored track without missing or non-finite frames', async () => {
-  for (const id of ['courier', 'courier-male', 'corgi', 'hound-black']) {
+  for (const id of ['courier', 'courier-male', 'corgi', 'hound-black', 'courier.trellis', 'courier-male.trellis', 'corgi.trellis']) {
     const scene = await registry.loadSkin(id, 'lod2');
     const clips = id.startsWith('courier')
       ? Object.entries({ ...strikes, ...shots, ...travel, ...reactions }).map(([name, sample]) => movementClip(scene, name, 1, sample))
@@ -112,7 +122,7 @@ test('accelerating never outruns the steady stride and a brief pause preserves t
   disposeCharacter(model);
 });
 
-test('Campaign survivors and preview couriers bind gear to their own skin on every LOD', async () => {
+test('Fallback survivors and live couriers bind gear to their own skin on every LOD', async () => {
   for (const id of ['survivor-female', 'survivor-male', 'courier.trellis', 'courier-male.trellis']) {
     let previous = Infinity;
     for (let i = 0; i < 3; i++) {
@@ -177,6 +187,57 @@ test('Both falling survivors keep the exact skinned bounds on every LOD', async 
     }
 });
 
+test('A requested infected model wins over automatic dressing while a turned resident keeps their identity', () => {
+  const native = { id: 7, archetype: 'infected.runner', infected: { model: 'inf.jogger' } } as EntitySnapshot;
+  const appearance: NonNullable<EntitySnapshot['appearance']> = {
+    entityId: 7,
+    asset: 'npc.civilian-man-a',
+    accessories: [],
+    tint: '#ffffff',
+    handProp: null,
+    tier: 'average',
+  };
+  const dressed = { ...native, appearance: { ...appearance, bornInfected: true } };
+  const turned = { ...native, appearance };
+  for (const actor of [dressed, native]) {
+    expect(crowdVariant(actor)).toBe('inf.jogger');
+    expect(resolveCrowdAppearance(actor).model).toBe('inf.jogger');
+    expect(usesCivilianBody(actor)).toBe(false);
+    expect(crowdModelOf(actor)).toBeNull();
+  }
+  expect(usesCivilianBody(turned)).toBe(true);
+  expect(crowdModelOf(turned)).toBe(appearance.asset);
+  expect(crowdVariant(turned)).toBe(appearance.asset);
+});
+
+test('Infected bodies retain their standing height class and matching UVs and albedos at every tier', () => {
+  const animals = new Set(infectedDefinitions.filter(def => def.enclosureAnimal).map(def => def.asset));
+  const sources = Object.keys(bakes).filter(key => key.startsWith('inf.') && key.endsWith(':infected'));
+  expect(sources.length).toBeGreaterThan(0);
+  for (const key of sources) {
+    const [id, lod] = key.split(':');
+    const skin = registry.definition('skin.' + id);
+    const maps = skin.skinAlbedo;
+    const map = maps?.[lod as keyof NonNullable<typeof maps>];
+    if (!map) throw new Error('Missing fitted albedo for ' + key);
+    for (const tier of ['high', 'low'] as const) {
+      expect(existsSync('public' + albedoUrl(map, tier)), key).toBe(true);
+    }
+    const bytes = gunzipSync(readFileSync('public' + bakes[key as keyof typeof bakes]));
+    const { geometry } = decodeCivilianBake(Uint8Array.from(bytes).buffer);
+    expect(geometry.getAttribute('uv')?.count, key).toBe(geometry.getAttribute('position').count);
+    if (!animals.has(id) && !id.startsWith('inf.dog') && id !== 'inf.crawler') {
+      geometry.computeBoundingBox();
+      const bounds = geometry.boundingBox!;
+      const height = infectedScale(id, skin.dimensions.y) * (bounds.max.y - bounds.min.y);
+      const ratio = alphaLooks['inf.mega-alpha'].includes(id) ? 1.5 : alphaLooks['inf.alpha'].includes(id) ? 1.1 : 1;
+      // Reduced geometry loses small crown and sole details. Keep one stable scale through LOD changes.
+      expect(Math.abs(height / (ratio * heroineStandingHeight) - 1), key).toBeLessThan(lod === 'lod0' ? 0.005 : 0.03);
+    }
+    geometry.dispose();
+  }
+});
+
 test('A turning resident retains the fitted body and exposes the infection skin mask at every delivered tier', () => {
   const keys = Object.keys(bakes).filter(key => key.startsWith('npc.') && key.endsWith(':infected'));
   expect(keys.length).toBeGreaterThan(0);
@@ -236,6 +297,50 @@ test('Reduced street outfits keep the glowing eyes and open jaw', () => {
       expect(geometry.getAttribute('_shirt').array.includes(jaw), key).toBe(true);
       expect(geometry.getAttribute('_emissive').array.some(value => value > 0), key).toBe(true);
       geometry.dispose();
+    }
+  }
+});
+
+test('the companion pack sits at courier knee height on every LOD', async () => {
+  for (const lod of ['lod0', 'lod1', 'lod2'] as const) {
+    const dog = await registry.loadSkin('corgi.trellis', lod);
+    dog.updateMatrixWorld(true);
+    const pack = dog.getObjectByName('packSocket')!.matrixWorld.elements[13];
+    const dogBounds = new Box3().setFromObject(dog.getObjectByName('skin_body')!, true);
+    expect(dogBounds.min.y).toBeCloseTo(0, 2);
+    expect(dogBounds.max.y).toBeLessThan(heroineStandingHeight / 2);
+    for (const id of ['courier.trellis', 'courier-male.trellis']) {
+      const courier = await registry.loadSkin(id, lod);
+      const bounds = new Box3().setFromObject(courier);
+      const knee = courier.getObjectByName('shinL')!.matrixWorld.elements[13];
+      const fittedKnee = knee * heroineStandingHeight / (bounds.max.y - bounds.min.y);
+      expect(Math.abs(pack - fittedKnee)).toBeLessThan(0.06);
+      disposeCharacter(courier);
+    }
+    disposeCharacter(dog);
+  }
+});
+
+test('streaming a distant or shared batch keeps the available close model visible', () => {
+  const state = new CrowdState({ systems: {} } as ConstructorParameters<typeof CrowdState>[0]);
+  state.registry = registry;
+  const figures = new CrowdFigures(state, {
+    modelKey: (id: string) => id,
+    outfitKey: (id: string) => id,
+    requestBatch: async () => {},
+  } as unknown as CrowdServices);
+  for (const key of ['inf.mega-alpha', creamDogAsset]) {
+    const asset = key === creamDogAsset ? dogAsset : key;
+    state.definitions.set(key, { id: key, asset, windup: 0.5 });
+    const e = { id: 1, archetype: key, health: { current: 1 }, transform: { x: 0, y: 0.7, z: 0 } } as CrowdFigure;
+    const pick = () => figures.figureBatch(e, undefined, state.heroIds, true)?.batch;
+    state.batches.set(key + ':lod0', { lod: 'lod0' } as Batch);
+    expect(pick()?.lod).toBe('lod0');
+    state.batches.set(key + ':lod2', { lod: 'lod2' } as Batch);
+    expect(pick()?.lod).toBe('lod2');
+    if (key === creamDogAsset) {
+      state.batches.set(dogAsset + ':lod1', { lod: 'lod1' } as Batch);
+      expect(pick()?.lod).toBe('lod1');
     }
   }
 });

@@ -98,7 +98,6 @@ type Part = {
   window: Float32Array;
   windowUv: Float32Array;
   index: ArrayLike<number> | null;
-  stalkRoot?: Float32Array;
 };
 /** Packed GLBs merge furniture and masonry into material primitives. Keep connected boundary
  * geometry (walls, floors, roof trim) in the shell; only enclosed components can be culled. */
@@ -236,17 +235,6 @@ function* merge(parts: Part[]): Generator<void, BufferGeometry> {
       yield;
     }
     geometry.setAttribute(name, new BufferAttribute(merged, size));
-  }
-  if (parts.some(part => part.stalkRoot)) {
-    const roots = new Float32Array(vertices * 3);
-    let offset = 0;
-    for (const part of parts) {
-      if (!part.stalkRoot) throw Error('Mixed corn root attributes in static batch');
-      roots.set(part.stalkRoot, offset);
-      offset += part.stalkRoot.length;
-      yield;
-    }
-    geometry.setAttribute('_stalk_root', new BufferAttribute(roots, 3));
   }
   // BufferGeometry.computeBoundingSphere (box centre, farthest vertex), sliced: InstancedMesh would
   // otherwise compute it in one go when the batch is created.
@@ -528,10 +516,6 @@ function* steps(
     const frame =
       door >= 0 ? leafFrame.multiplyMatrices(hinge.copy(doorNodes[door]!.matrixWorld).invert(), node.matrixWorld) : node.matrixWorld;
     yield* transform(position, normal, frame);
-    const rootAttribute = node.geometry.getAttribute('_stalk_root');
-    const stalkRoot = rootAttribute ? yield* decode(rootAttribute) : undefined;
-    // Corn roots are authored in the batch's Y-up coordinates. The optimizer's
-    // node transform dequantizes POSITION only; it does not quantize this custom attribute.
     // The evacuation coach has an open cabin behind authored clear panes.
     // Merging those panes into the opaque body concealed its seats/passengers.
     if (assetView(source.userData.assetId as string | undefined)?.clearPanes && material.transparent) {
@@ -561,7 +545,6 @@ function* steps(
       light,
       window,
       windowUv,
-      stalkRoot,
       surface: new Float32Array(count).fill(shelteredPaint ? 0 : surface),
       index: node.geometry.index ? node.geometry.index.array : null,
     };

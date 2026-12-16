@@ -1,7 +1,7 @@
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { CharacterRig } from './rig';
 import { LimbIK } from './LimbIK';
-import type { GaitStyle } from './GaitStyle';
+import { strideHandlesTurn, movingStepSeconds, type GaitStyle } from './GaitStyle';
 import { updateWorldTranslation } from './updateWorldTranslation';
 
 export type { GaitStyle } from './GaitStyle';
@@ -482,8 +482,8 @@ export class CourierGroundContacts {
         limit = moving ? twistStepMoving : twistStep;
       if (!(twist > limit || (!moving && drift > (precise ? 0.016 : 0.055) && this.time - this.lastLanding > 0.08))) continue;
       if (anyAir && twist < twistPivot && !(moving && run > 0.5)) continue;
-      // Crowds at a run: the next gait swing (a few tenths of a second away) re-aims the foot; a timed step there trips over the stride.
-      if (c.style?.maxSwing && moving && (run > 0.5 || anyAir) && twist < twistPivot) continue;
+      if (c.style?.maxSwing && moving && twist < twistPivot &&
+          (anyAir || run > 0.5 || strideHandlesTurn(c, foot === this.feet[1]))) continue;
       const value = twist / limit + drift + (Math.sign(c.yawRate) === foot.side ? 0.1 : 0);
       if (value > score) {
         score = value;
@@ -505,7 +505,7 @@ export class CourierGroundContacts {
       if (swing) Object.assign(swing, { gait: false, start: this.time - 0.1, duration: 0.2, from: this.feet[1].target.clone() });
     }
     this.pivoting = this.pivot;
-    if (candidate) this.step(c, candidate, c.moving ? 0.14 : 0.17);
+    if (candidate) this.step(c, candidate, c.moving ? movingStepSeconds : 0.17);
     // Crowds never pivot a planted foot: past the pivot limit it hops onto the new heading (a quick step, even mid-stride).
     if (!this.pivot && c.style?.maxSwing)
       for (const foot of this.feet)
@@ -576,9 +576,9 @@ export class CourierGroundContacts {
     // Progress from the release phase: a stance fraction shifting under a walk/run blend must not stall the swing.
     let u = landed ? 1 : Math.max(0, (p - swing.releaseP) / (1 - swing.releaseP));
     if (style?.maxSwing && !landed) {
-      // When crowd displacement releases both feet, finish the older
-      // swing promptly so one foot can support the next step.
-      const bothAir = this.feet.every(f => !f.locked && f.swing);
+      // Walking needs a support foot. A run has a flight phase, and forcing
+      // an early landing there jumps the older foot ahead of its stride.
+      const bothAir = stance >= 0.5 && this.feet.every(f => !f.locked && f.swing);
       const older = bothAir && this.feet.every(f => !f.swing || swing.start <= f.swing.start);
       const limit = older ? Math.min(style.maxSwing, 0.15) : style.maxSwing;
       u = Math.max(u, (this.time - swing.start) / limit);

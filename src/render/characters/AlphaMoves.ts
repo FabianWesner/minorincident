@@ -89,9 +89,9 @@ export class AlphaMoves {
 
 /** Silhouette per Alpha type (instance scale, presentation only): Brute biggest, Thrower lanky, Screamer thin, Armoured bulky. */
 export const alphaSilhouette: Readonly<Record<AlphaType, readonly [width: number, height: number]>> = {
-  brute: [1.16, 1.12],
-  thrower: [0.94, 1.08],
-  screamer: [0.9, 1.02],
+  brute: [1.16, 1],
+  thrower: [0.94, 1],
+  screamer: [0.9, 1],
   leaper: [0.97, 1],
-  armoured: [1.1, 1.05],
+  armoured: [1.1, 1],
 };

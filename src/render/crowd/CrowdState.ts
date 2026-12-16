@@ -33,7 +33,7 @@ import { MotionPresentation, crowdTurnRate } from '../characters/MotionPresentat
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { MotionPhase } from '../characters/MotionPhase';
 import { EntityCache } from '../EntityCache';
-import { Batch, CrowdDef, CrowdLod, BakedBatch, ashGeometry } from './shared';
+import { Batch, CrowdDef, CrowdLod, ashGeometry } from './shared';
 import { alphaLookAssets } from '../../data/alphaLooks';
 
 const crowdDrawLimit = 30;
@@ -99,7 +99,6 @@ export class CrowdState extends Group {
   readonly ashSwatch = new Color();
   readonly charAsh = new Color('#302d29');
   readonly corpseGeometry = new Map<string, BufferGeometry>();
-  readonly corpseClips = new Map<string, BakedBatch['clip']>();
   entityRevision = -1;
   frozenRevision = -1;
   readonly figures: EntitySnapshot[] = [];
@@ -154,7 +153,7 @@ export class CrowdState extends Group {
     // The street cast loses fingers and entire facial features on the reduced
     // mesh. Freeze the same surface the player saw during the close fall.
     if (regularInfectedModels.some(id => id === asset)) return this.low ? 'lod1' : 'lod0';
-    if (ordinaryHuman) return 'lod1';
+    if (ordinaryHuman) return this.low ? 'lod1' : 'lod0';
     return undefined;
   }
   get staged(): boolean {

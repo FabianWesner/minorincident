@@ -8,6 +8,8 @@ import type { LightPower } from '../../sim/lighting/LightPower';
 export class LampPowerView {
   private readonly bytes = new Uint8Array(16384 * 4).fill(255);
   readonly texture = new DataTexture(this.bytes, 256, 64, RGBAFormat, UnsignedByteType);
+  /** Visual dimmer for powered fixtures. Broken lamps remain dark. */
+  brightness = 1;
   state: LightPower | null = null;
   private readonly addresses = new Map<string, number>();
   private next = 1;
@@ -29,10 +31,11 @@ export class LampPowerView {
   }
   update(): void {
     let changed = false;
+    const powered = Math.round(255 * this.brightness);
     for (const [id, address] of this.addresses) {
       const offset = address * 4;
       if (offset >= this.bytes.length) throw new Error('Light anchor texture capacity exceeded');
-      const value = this.state?.isOn(id) ? 255 : 0;
+      const value = this.state?.isOn(id) ? powered : 0;
       if (this.bytes[offset] !== value) {
         this.bytes[offset] = value;
         changed = true;

@@ -25,7 +25,7 @@ export function irisEmission(a: Node<'float'>) {
 export function portraitColor(rgb: Node<'vec3'>, alpha: Node<'float'>, variant: Node<'vec4'>, sick: Node<'float'>, numberedHelmet = false) {
   const region = alpha.mul(255).round();
   const is = (label: number) => region.equal(label).select(1, 0);
-  const code = variant.w;
+  const code = variant.w.mod(512);
   const badge = code.div(48).floor().mod(3);
   const { hair, skin, pallor, shirt, trousers, cap } = portraitTones(variant, region.equal(outfit.hair));
   const light = luminance(rgb);

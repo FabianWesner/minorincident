@@ -15,16 +15,18 @@ function tuft(s: Sculpt, x: number, z: number, h: number, angle: number, dry: bo
       v = Math.sin(t);
     const y = h * (k % 2 ? 0.68 : 1);
     const base: Point = [x + u * 0.06, 0, z + v * 0.06];
-    const end: Point = [x + y * u, y, z + y * v];
+    const bend: Point = [x + y * u * 0.42, y * 0.87, z + y * v * 0.42];
+    const end: Point = [x + y * u, y * 0.72, z + y * v];
     const edge = (p: Point, w: number): Point => [p[0] + v * w, p[1], p[2] - u * w];
     const stalk = dry ? (k % 2 ? palette.khaki : palette.canvasTan) : k % 2 ? palette.apronSage : palette.foliageLight;
     s.sheet(
       stalk,
       [
         [edge(base, 0.104), edge(base, -0.104)],
-        [edge(end, 0.007), edge(end, -0.007)],
+        [edge(bend, 0.135), edge(bend, -0.135)],
+        [edge(end, 0.024), edge(end, -0.024)],
       ],
-      [0.44, 1.14],
+      [0.44, 1.14, 0.89],
     );
   }
 }
@@ -116,6 +118,20 @@ export function boards(house: boolean, burned: boolean) {
       s.box(palette.pantsDark, [x, 0.125, z], [wing, 0.25, 0.24]);
       s.box(palette.silver, [x, 0.271, z], [wing, 0.065, 0.27]);
     }
+  }
+  return s;
+}
+
+/** The pool of light below the observation platform needs a visible source. */
+export function towerLamps() {
+  const s = new Sculpt(6);
+  for (const side of [-1, 1]) {
+    const z = side * 1.18;
+    s.rod(palette.navy, [-1.16, 4.76, z], [-1.16, 5.25, z], 0.054);
+    s.box(palette.navy, [-1.16, 5.29, z], [0.25, 0.31, 0.48], 0.045);
+    s.box(palette.bandage, [-1.295, 5.29, z], [0.044, 0.21, 0.39], 0.015);
+    s.box(palette.brass, [-1.27, 5.455, z], [0.34, 0.038, 0.51]);
+    for (const k of [-1, 1]) s.box(palette.navy, [-1.325, 5.29, z + k * 0.084], [0.024, 0.24, 0.019]);
   }
   return s;
 }

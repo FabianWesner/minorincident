@@ -1,3 +1,4 @@
+import { ActionProjectiles, emptyThrowHand } from '../../../src/render/actions/ActionProjectiles';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three';
 import { expect, test } from 'vitest';
 import { gripTilt } from '../../../src/render/actionAppearance';
@@ -167,4 +168,34 @@ test('a replacement surface keeps streamed support heights without submitting an
   view.dispose();
   slab.dispose();
   tile.material.dispose();
+});
+
+test('one visible throw transfers from palm to flight and returns to the rack after recovery', () => {
+  const parent = new Group();
+  const view = new ActionProjectiles(parent);
+  const attack = { actionId: 'item', combo: 0, started: 20, activeAt: 20, recoveryAt: 21, endsAt: 33 };
+  const palm = new Object3D();
+  palm.position.set(1, 1, 0);
+  const position = new Vector3(2, 1, 0);
+  const visible = () => parent.children.filter(child => child.visible);
+  view.thrown.register(parent, 'item', new Mesh(new BoxGeometry()), 0.4);
+  const sample = (tick: number) => {
+    view.thrown.begin(tick);
+    expect(view.thrown.draw('item', 20, 12, position, palm)).toBe(true);
+    return visible();
+  };
+  expect(emptyThrowHand(attack, 'item', 20)).toBe(false);
+  expect(sample(20)).toHaveLength(0);
+  expect(emptyThrowHand(attack, 'item', 21)).toBe(true);
+  expect(sample(21)).toHaveLength(1);
+  expect(visible()[0].position).toEqual(palm.position);
+  palm.position.set(-5, 1, 0);
+  expect(sample(21)[0].position.x).toBe(1);
+  expect(sample(24)[0].position.x).toBeCloseTo(1.5);
+  expect(sample(27)[0].position).toEqual(position);
+  expect(emptyThrowHand(attack, 'other', 27)).toBe(false);
+  expect(emptyThrowHand(attack, 'item', 33)).toBe(false);
+  view.update(undefined, 34);
+  expect(visible()).toHaveLength(0);
+  view.dispose();
 });

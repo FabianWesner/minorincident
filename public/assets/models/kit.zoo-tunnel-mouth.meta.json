@@ -1,31 +1,31 @@
 {
   "id": "kit.zoo-tunnel-mouth",
   "errors": [],
-  "triangles": 1580,
+  "triangles": 1820,
   "materials": 4,
   "drawCalls": 8,
   "animatedDrawCalls": 4,
-  "fileKB": 123.421875,
+  "fileKB": 140.171875,
   "dimensions": [
     6.5915000438690186,
     4.751999855041504,
     5.575999975204468
   ],
-  "hash": "76d2e5dd7a91bb9b2218be86cbdec1b959af81078e550c9a023a2b01d8f9c0fa",
+  "hash": "b3aaae26a6572929398bc4e776cc486f3d688437ba1405ea82519f68c2402618",
   "runtime": {
     "id": "kit.zoo-tunnel-mouth",
     "errors": [],
-    "triangles": 1580,
+    "triangles": 1820,
     "materials": 4,
     "drawCalls": 8,
     "animatedDrawCalls": 4,
-    "fileKB": 32.7421875,
+    "fileKB": 36.2578125,
     "dimensions": [
       6.5915000438690186,
       4.752067797977167,
       5.576030448805363
     ],
-    "hash": "d7dc23670db6a676d47dbba3ada9408a26bfbc8f99447236a78ea302ad031a8c"
+    "hash": "7ee6482ff63a0084c4d3806ed4c4a51a7bddec85aa649fe8a99f7488cb68ef43"
   },
   "nodes": [
     {

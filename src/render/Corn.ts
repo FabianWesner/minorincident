@@ -161,15 +161,28 @@ export function updateCorn(world: SimWorld): void {
 export function cornMaterial(materials: Materials) {
   // Retain the authored straw/ochre/soil RGB and root gradients. Interpolating swatch
   // indices across a curved leaf would sample unrelated palette colours between them.
-  const ground = positionLocal.y.lessThan(0.12);
-  const material = materials.shaded(attribute('color', 'vec3'), undefined, { opacity: ground.select(1, 1) });
+  // The ten drills in farm_assets.corn share a 1.08 by 1.09 m grid.
+  // Derive each root from the undeformed vertex, including on static bakes.
+  const row = positionLocal.x.div(1.08).floor().add(0.5).mul(1.08);
+  const station = positionLocal.z.div(1.09).floor().add(0.5).mul(1.09);
+  const root = vec3(row, 0, station);
+  // Cut alternating arched leaves into each upright card. The centre rib
+  // remains solid so even distant plants retain a continuous stem.
+  const across = positionLocal.x.sub(row);
+  const span = across.abs();
+  const crown = positionLocal.y.smoothstep(1.32, 2.4);
+  const arch = span.mul(span.sub(0.58)).mul(3.2);
+  const phase = positionLocal.y.add(arch).mul(2.4).add(across.sign().mul(0.25));
+  const leaf = phase.fract().sub(0.5).abs().add(span.mul(0.46)).add(crown.mul(0.22));
+  const opacity = span.lessThan(0.055).or(leaf.lessThan(0.42)).select(1, 0);
+  const material = materials.shaded(attribute('color', 'vec3'), undefined, { opacity });
   const placement = mat4(
     attribute('_placement0', 'vec4'),
     attribute('_placement1', 'vec4'),
     attribute('_placement2', 'vec4'),
     attribute('_placement3', 'vec4'),
   );
-  const rootWorld = modelWorldMatrix.mul(placement.mul(vec4(attribute('_stalk_root', 'vec3'), 1))).xyz;
+  const rootWorld = modelWorldMatrix.mul(placement.mul(vec4(root, 1))).xyz;
   // Inactive uniform slots skip the wake calculation, keeping spare crowd capacity cheap.
   material.positionNode = Fn(() => {
     // Explicit assignment keeps this shared value outside every mover branch.

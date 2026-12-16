@@ -5,7 +5,7 @@ import { appearanceSample, regularInfectedModels } from '../data/crowdAppearance
 import { crowdVertexLayout } from './characters/CrowdAppearance';
 import type { CrowdAccessories } from './characters/CrowdAccessories';
 import { ashPosition, corpseLayout } from './characters/CorpseLayout';
-import { crowdModelKey, outfitRigs, registerCrowdModel, streetOutfit } from './crowdModels';
+import { crowdVariant, usesCivilianBody, crowdModelKey, outfitRigs, registerCrowdModel, streetOutfit } from './crowdModels';
 import { animalPixels, crowdLod, crowdStandingLodHeight, portraitPixels, proneBodyPixels, residentLodPixels } from './lodPolicy';
 import { contactShadowMaterial } from './ContactShadows';
 import { qualityBudgets, type QualityTier } from '../core/Quality';
@@ -22,7 +22,6 @@ import type { SimWorld } from '../sim/root/SimWorld';
 import type { View } from './View';
 import { alphaTypes } from '../data/alphaTypes';
 import { loadMeasure } from '../assets/loadTiming';
-import { keepsLook } from '../sim/outbreak/appearance';
 import { alphaLook, alphaLooks, alphaLookAssets } from '../data/alphaLooks';
 import {
   CrowdDef,
@@ -154,8 +153,8 @@ export class CrowdView extends CrowdState {
     // rather than galloping a runner fallback.
     for (const role of crowd.castRoles?.(this.low ? 'low' : 'high') ?? []) roles.add(role);
     for (const look of crowd.castLooks) roles.add(look);
-    // Ordinary and turned pedestrians keep their CivilianCrowd batches (keepsLook
-    // below). Only explicit infected model overrides need this view's NPC assets.
+    // Ordinary and turned pedestrians keep their CivilianCrowd batches.
+    // Only explicit infected model overrides need this view's NPC assets.
     for (const species of animals) {
       roles.add(`healthy.${species}`);
       roles.add(`infected.${species}`);
@@ -209,7 +208,7 @@ export class CrowdView extends CrowdState {
     const residents = new Set<string>();
     for (const entity of this.world.entities.iterate()) {
       const role = entity.civilian?.enclosureAnimal ? `healthy.${entity.civilian.enclosureAnimal}` : entity.archetype;
-      const variant = entity.appearance?.asset ?? entity.infected?.model ?? entity.infected?.variant;
+      const variant = crowdVariant(entity);
       const key = (variant && this.modelAliases.get(variant)) || this.modelAliases.get(role);
       if (key) residents.add(key);
     }
@@ -298,17 +297,17 @@ export class CrowdView extends CrowdState {
         (!e.infected && !e.civilian?.enclosureAnimal) ||
         e.hidden ||
         e.infected?.hidden ||
-        (keepsLook(e) && !assetView(e.appearance?.asset)?.roleModel)
+        usesCivilianBody(e)
       )
         continue;
       const nearby = !player || Math.hypot(e.transform.x - player.x, e.transform.z - player.z) <= radius;
       if (!nearby && view && !this.visibility.visible(e.transform.x, e.transform.y + 0.2, e.transform.z, 3)) continue;
       const role = e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype;
-      const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
+      const variant = crowdVariant(e);
       const key = (variant && this.modelAliases.get(variant)) || this.modelAliases.get(role);
       if (!key) continue;
       needed.add(key);
-      // outfitKey draws a typed Alpha with its own type look; the Mega keeps its id-chosen sibling.
+      // outfitKey draws a typed Alpha with its own type look; the scripted Mega keeps its authored costume.
       const look = this.outfitKey(key, e);
       if (this.definitions.has(look)) needed.add(look);
     }
@@ -318,21 +317,21 @@ export class CrowdView extends CrowdState {
     const key = this.modelAliases.get(id);
     return key && this.definitions.has(key) ? key : undefined;
   }
-  /** Generated street outfits use stable entity ids. An Alpha drawn with its default model takes one of the sibling looks (same rig and size). An explicit model override keeps its asset.
-   * A humanoid Alpha always wears its type's look
-   * (alphaTypes[type].look; untyped Alphas are Brutes), never an id-chosen sibling, so the slim suit (the Leaper) cannot land on a Brute. */
+  /** Street costumes use stable entity IDs. Alpha types choose their own
+   * silhouettes. Explicit models and scripted Mega costumes stay intact. */
   private outfitKey(
     key: string,
     e: { id: number; archetype?: string; infected?: { model?: string; variant?: string; alphaType?: keyof typeof alphaTypes } },
   ): string {
-    // Naming the shipped asset on purpose (Scene Lab `look.model`, probes) keeps that exact look; the role default and the sim's Mega vary.
+    // Match the explicit Scene Lab specimen on the scripted actor and its corpse.
     if (e.infected?.model || outfitRigs[key]) return key;
     const asset = this.definitions.get(key)?.asset ?? key;
+    if (alphaLooks['inf.mega-alpha'].includes(asset)) return key;
     const costume = infectedTraits(e.archetype)?.asset;
     if (costume && outfitRigs[costume]) return this.modelKey(costume) ?? key;
     const outfit = streetOutfit(asset, appearanceSample(e.id, 6));
     if (outfit !== asset) return this.modelKey(outfit) ?? key;
-    if (alphaLooks['inf.alpha'].includes(this.definitions.get(key)?.asset ?? key)) {
+    if (alphaLooks['inf.alpha'].includes(asset)) {
       const typed = alphaTypes[e.infected?.alphaType ?? 'brute'].look;
       return this.modelKey(typed) === typed ? typed : key;
     }
@@ -358,7 +357,7 @@ export class CrowdView extends CrowdState {
     // both authored coats and the exact higher-detail LOD1 surfaces/poses.
     const shareDogs = this.sharedDogCoats && heroDrawBudget === 0 && this.rolePixels.has('inf.dog') && this.rolePixels.has('inf.dog.cream');
     for (const e of this.figures) this.drawFigure(e, view, alpha, focus, this.heroIds, shareDogs);
-    this.finishFrame(view, player);
+    this.finishFrame(view, focus);
   }
   /** Frame start: stream the models the view needs, reset the batches and pools, refresh hit feedback. */
   private beginFrame(view: View | undefined, alpha: number): void {
@@ -429,13 +428,13 @@ export class CrowdView extends CrowdState {
         e.hidden ||
         e.infected?.hidden ||
         e.corpse ||
-        (keepsLook(e) && !assetView(e.appearance?.asset)?.roleModel)
+        usesCivilianBody(e)
       )
         continue;
       if (e.health.current <= 0 && this.world.tick - (e.infected?.deadAt ?? 0) >= this.corpseTicks) continue;
       const distance = Math.hypot(e.transform.x - focus.x, e.transform.z - focus.z);
       if (distance > this.cullDistance) continue;
-      const variant = e.appearance?.asset ?? e.infected?.model ?? e.infected?.variant;
+      const variant = crowdVariant(e);
       const role =
         this.modelKey(e.civilian?.enclosureAnimal ? `healthy.${e.civilian.enclosureAnimal}` : e.archetype) ??
         this.modelKey('infected.runner')!;
@@ -481,8 +480,8 @@ export class CrowdView extends CrowdState {
     return this.assignForeground();
   }
   /** Frame end: static corpse detail and culling, instance counts and buffer update ranges. */
-  private finishFrame(view: View | undefined, player: EntitySnapshot): void {
-    this.staticCorpses.updateDetail(player.transform, this.low ? this.crowd.humanCorpseDetailBudget : Infinity);
+  private finishFrame(view: View | undefined, focus: { x: number; z: number }): void {
+    this.staticCorpses.updateDetail(focus, this.low ? this.crowd.humanCorpseDetailBudget : Infinity);
     if (view) this.staticCorpses.cull(this.frustum);
     if (this.pairedAnimalModels.size) this.staticCorpses.addGroundContacts(this.shadows, this.shadowDiameterM);
     for (const batch of this.batches.values()) {
@@ -658,7 +657,7 @@ export class CrowdView extends CrowdState {
   }
   /** A pedestrian who turned keeps its own body and clothes (NpcView's civilian crowd); only the contact shadow is drawn here. */
   private drawKeptLook(e: EntitySnapshot): boolean {
-    if (!e.ashDeath && keepsLook(e) && !assetView(e.appearance?.asset)?.roleModel) {
+    if (!e.ashDeath && usesCivilianBody(e)) {
       if (!e.corpse && this.shadows.count < 350) {
         this.transform.makeTranslation(e.transform.x, this.shadowHeight(e.transform.x, e.transform.z), e.transform.z);
         this.shadows.setMatrixAt(this.shadows.count++, this.transform);
@@ -794,7 +793,6 @@ export class CrowdView extends CrowdState {
     this.heroSlots.clear();
     for (const geometry of this.corpseGeometry.values()) geometry.dispose();
     this.corpseGeometry.clear();
-    this.corpseClips.clear();
     const released = new Set<MeshLambertNodeMaterial>();
     for (const batch of this.batches.values()) {
       batch.mesh.geometry.dispose();

@@ -5,7 +5,8 @@ import { feetOffset } from '../../../render/View';
 
 import './platform.css';
 
-const eyeHeight = 1.78;
+// Standing eye socket at the fitted courier's scale.
+const eyeHeight = 1.17;
 const escortLift = 0.465;
 const stairRise = 0.32;
 const lowerLanding = 247;

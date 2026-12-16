@@ -78,6 +78,7 @@ import { batchPerimeterPosts } from '../../src/render/PerimeterPosts';
 import { CrowdAccessories } from '../../src/render/characters/CrowdAccessories';
 import { skinnedBrow } from '../../src/render/characters/headMeasurements';
 import { characterNodes } from '../../src/data/survivor';
+import { faceElevation } from '../../src/render/characters/facialMotion';
 import { streetPerformance } from '../../src/render/characters/motion/infectedPoses';
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
 import { AlphaMoves } from '../../src/render/characters/AlphaMoves';
@@ -220,8 +221,15 @@ function checkAlphaMoveSet(): void {
       const bytes = gunzipSync(readFileSync(`public${deliveries[`${look}:${lod}:infected`]}`));
       const clip = decodeCivilianBake(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)).clip;
       expect(clip.frames).toBe(alphaCrowdClips.length * framesPerClip);
+      const posed = streetPerformance(clip, look);
+      const elevation = faceElevation(look);
+      for (let frame = infectedClips.length * framesPerClip; frame < posed.frames; frame++) {
+        const head = (frame * posed.parts.length + posed.parts.indexOf('head')) * 16;
+        const pitch = Math.atan2(posed.matrices[head + 1], posed.matrices[head + 5]) + elevation;
+        expect(pitch).toBeLessThanOrEqual(1e-5);
+        expect(pitch).toBeGreaterThanOrEqual(-0.20001);
+      }
       if (look === 'inf.alpha-hoodie') {
-        const posed = streetPerformance(clip, look);
         const first = alphaCrowdClips.indexOf('alpha-roar') * framesPerClip;
         for (let frame = first; frame < first + framesPerClip; frame++) {
           const axis = (frame * posed.parts.length + posed.parts.indexOf('head')) * 16;

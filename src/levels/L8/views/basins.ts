@@ -1,3 +1,4 @@
+import { pond } from '../shallows';
 import { paw } from './trail';
 import { Rng } from '../../../core/Rng';
 import { palette } from '../../../data/palette';
@@ -192,9 +193,9 @@ function deepWater(c: Brush, r: Rng) {
 }
 
 function water(c: Brush, r: Rng) {
-  const shore = new Path2D(
-    'M150 428 C192 354 221 358 291 260 S445 184 578 193 S815 88 901 324 S735 543 799 721 C815 876 545 902 484 816 S256 831 182 706 Q75 612 150 428Z',
-  );
+  const shore = new Path2D();
+  for (const [x,z] of pond) shore.lineTo((x/28+.5)*sheet,((z+32)/28+.5)*sheet);
+  shore.closePath();
   c.save();
   c.lineJoin = 'round';
   for (const [w, color] of [

@@ -13,7 +13,9 @@ export class CorgiReaction {
   private readonly parcel = new Vector3();
   private watchedAt?: number;
   private active = false;
+  private readonly size: number;
   constructor(private readonly root: Object3D) {
+    this.size = root.getObjectByName('root')?.userData.companionScale ?? 1;
     for (const name of ['body', 'head', 'jaw', 'tail', 'packSocket']) {
       const node = root.getObjectByName(name)!;
       this.joints.set(name, { node, p: node.position.clone(), q: node.quaternion.clone() });
@@ -36,6 +38,17 @@ export class CorgiReaction {
       p.copy(node.position);
       q.copy(node.quaternion);
     }
+  }
+
+  /** A low reach on approach, or a brief recoil and tucked tail on contact.
+   * Keep the leg tracks intact for the paw solver. */
+  respond(reach: number, recoil: number) {
+    this.remember();
+    this.joints.get('head')!.node.rotateZ(-0.49 * reach + 0.21 * recoil);
+    this.joints.get('head')!.node.rotateX(0.17 * recoil);
+    this.joints.get('body')!.node.rotateZ(-0.075 * reach - 0.09 * recoil);
+    this.joints.get('jaw')!.node.rotateZ(-0.18 * recoil);
+    this.joints.get('tail')!.node.rotateZ(0.68 * recoil);
   }
 
   /** A paw by itself cannot clear the high stone lip. Move the
@@ -96,8 +109,8 @@ export class CorgiReaction {
     const yaw = Math.max(-1.04, Math.min(1.04, Math.atan2(-this.source.z, this.source.x)));
     const body = this.joints.get('body')!.node;
     if (standing) {
-      body.position.x -= 0.012 * fold;
-      body.position.y -= 0.102 * fold + 0.024 * pulse(26, 33, 47, t);
+      body.position.x -= 0.012 * fold * this.size;
+      body.position.y -= (0.102 * fold + 0.024 * pulse(26, 33, 47, t)) * this.size;
       body.rotateZ(-0.078 * fold);
     }
     const head = this.joints.get('head')!.node;

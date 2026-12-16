@@ -1,3 +1,4 @@
+import { channelCenter, channelWidth, halfDeck } from '../shallows';
 import { Sculpt, type Point } from '../../../render/props/Sculpt';
 import { palette as p } from '../../../data/palette';
 import { rosette, rock } from './planting';
@@ -192,13 +193,13 @@ export function house(low: boolean) {
 // Keep the full six-metre gate span open, with no railing across its sides.
 export function moat(low: boolean) {
   const s = new Sculpt(low ? 6 : 9);
-  const halfDeck = 3.12;
+
   const water: Point[][] = [],
     shimmer: number[] = [];
   for (let i = 0; i <= 80; i++) {
     const z = (i - 40) * 0.331,
-      center = 0.24 * Math.sin(z * 1.52);
-    const halfWidth = 1.893 + 0.308 * Math.sin(z * 1.13) + 0.334 * Math.cos(z * 0.824);
+      center = channelCenter(z);
+    const halfWidth = channelWidth(z);
     water.push([1, 0.47, 0, -0.47, -1].map(k => [center + halfWidth * k, 0.062, z]));
     shimmer.push(1.047 + 0.196 * Math.sin(1.78 * i));
     if (Math.abs(z) < halfDeck) continue;

@@ -7,12 +7,7 @@ import { ease, pulse, tau } from './pose';
 import { carriageOf } from './carriage';
 export { streetInfected, specialInfected } from './carriage';
 
-// Counter the arched chest at the neck while retaining the authored yaw.
-function roarPitchCorrection(matrices: Float32Array, axis: number) {
-  const pitch = Math.atan2(matrices[axis + 1], matrices[axis]);
-  const maxPitch = 8 * (Math.PI / 180);
-  return Math.min(0, maxPitch - pitch);
-}
+import { faceElevation } from '../facialMotion';
 
 // The baked rows are joint-world transforms. Rotate whole chains about their
 // current pivot in actor coordinates. Preserve the planted feet on the upright rigs.
@@ -22,9 +17,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
   const crawler = strike === 'crawl',
     howler = strike === 'scream';
   const matrices = new Float32Array(clip.matrices);
-  const arms = ['L', 'R'].map(s => ['arm', 'foreArm', 'hand', 'weaponSocket'].map(n => clip.parts.indexOf(n + s)));
-  const head = [clip.parts.indexOf('head')];
-  const torso = [clip.parts.indexOf('torso'), ...head, ...arms.flat(), clip.parts.indexOf('backpackSocket')];
+  const { arms, head, torso } = upperBody(clip);
   const delta = new Matrix4(),
     joint = new Matrix4(),
     origin = new Vector3(),
@@ -42,6 +35,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
       joint.fromArray(matrices, index).premultiply(delta).toArray(matrices, index);
     }
   }
+  const elevation = faceElevation(model);
   for (let frame = 0; frame < clip.frames; frame++) {
     base = frame * clip.parts.length * 16;
     const name = alphaCrowdClips[Math.floor(frame / framesPerClip)];
@@ -55,8 +49,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
       const lead = pulse(0, 0.19, 0.44, t),
         tail = pulse(0.81, 0.898, 1, t);
       rotate(head, 0, -side * cant * tail, side * 0.18 * lead, 0.21 * lead - 0.17 * tail);
-      if (fit && name === 'alpha-roar' && head[0] >= 0)
-        rotate(head, 0, 0, 0, roarPitchCorrection(matrices, base + head[0] * 16));
+      levelHead(matrices, base, head[0], elevation, 1, joint, delta);
       for (const arm of arms) rotate(arm, 2, 0, 0, drag * (0.32 * tail - 0.16 * lead));
       continue;
     }
@@ -95,6 +88,7 @@ export function streetPerformance<T extends CrowdClip>(clip: T, model: string): 
       settling * glance - 0.29 * direction * echo,
       settling * (0.072 + 0.063 * Math.sin(2 * beat - 0.95)) - 0.23 * brace + 0.271 * echo + inhale - upright * 0.75,
     );
+    levelHead(matrices, base, head[0], elevation, settling, joint, delta);
     for (let i = 0; i < 2; i++) {
       const k = i === 0 ? -1 : 1,
         lead = k === side;
@@ -134,4 +128,24 @@ function insetArms(matrices: Float32Array, base: number, torso: number, arms: nu
       for (let k = 0; k < 3; k++) matrices[translation + k] += matrices[axis + k] * shift;
     }
   }
+}
+
+// Counter the animated chest and the upward pitch of the painted face in bind space.
+function levelHead(matrices: Float32Array, base: number, head: number, elevation: number, weight: number, joint: Matrix4, delta: Matrix4) {
+  if (!elevation || head < 0 || !weight) return;
+  const index = base + head * 16;
+  joint.fromArray(matrices, index);
+  const m = joint.elements;
+  // The face rotates about local Z. Project world up into that plane so
+  // a sideways cant does not turn a level nod into an upward glance.
+  const pitch = Math.atan2(m[1], m[5]);
+  const nod = Math.min(0, Math.max(-0.2, pitch * 0.22 - 0.065));
+  joint.multiply(delta.makeRotationZ((nod - elevation - pitch) * weight)).toArray(matrices, index);
+}
+
+function upperBody(clip: CrowdClip) {
+  const arms = ['L', 'R'].map(s => ['arm', 'foreArm', 'hand', 'weaponSocket'].map(n => clip.parts.indexOf(n + s)));
+  const head = [clip.parts.indexOf('head')];
+  const torso = [clip.parts.indexOf('torso'), ...head, ...arms.flat(), clip.parts.indexOf('backpackSocket')];
+  return { arms, head, torso };
 }

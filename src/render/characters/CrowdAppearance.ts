@@ -1,3 +1,4 @@
+import { residentAppearance } from '../crowdModels';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { skinnedBrow, referenceSkullWidth } from './headMeasurements';
 import {
@@ -35,7 +36,8 @@ export const crowdAccessoryIds = manifest
 const authoredInfectedHeads = new Set(manifest.filter(a => a.id.startsWith('inf.') && 'crowdSkin' in a && a.crowdSkin).map(a => a.id));
 /** Resolve identity without consulting pose, health, quality, LOD or pool membership. */
 export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[] = crowdAccessoryIds) {
-  const selected = e.appearance?.asset ?? e.civilian?.model ?? e.infected?.model ?? e.infected?.variant ?? e.archetype;
+  const appearance = residentAppearance(e);
+  const selected = appearance?.asset ?? e.civilian?.model ?? e.infected?.model ?? e.infected?.variant ?? e.archetype;
   const model = selected.startsWith('infected.') ? (infectedDefinitions.find(def => def.id === selected)?.asset ?? selected) : selected;
   const uniform =
     /firefighter|police|guard|hazmat|riot|armored|lab-|patient-zero|infected\.(dog|cat|crow|lion|gorilla|elephant|zebra|flamingo)/.test(
@@ -43,15 +45,15 @@ export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[]
     );
   // Explicit bare-head fixtures retain authored hair for anatomy review.
   const eligible =
-    !e.appearance?.accessories.includes('none') &&
+    !appearance?.accessories.includes('none') &&
     !uniform &&
     !e.civilian?.enclosureAnimal &&
     !e.archetype.startsWith('healthy.') &&
     (!e.infected || !!infectedTraits(e.archetype)?.regular);
   const channels = crowdAppearance(lookOf(e)),
-    explicit = e.appearance?.accessories.find(id => ids.includes(id));
+    explicit = appearance?.accessories.find(id => ids.includes(id));
   // A person who turned keeps the head piece they wore alive (story-true); infected generated as infected are capped.
-  const turnedPerson = !!e.infected && e.appearance?.entityId === e.id && !e.appearance.bornInfected;
+  const turnedPerson = !!e.infected && appearance?.entityId === e.id && !appearance.bornInfected;
   // Aftermath and continuous infected bodies carry authored headwear (or deliberately bare hair).
   // Random caps must not replace a named person's cap, ponytail or fitted glasses.
   const slot = eligible
@@ -79,14 +81,14 @@ export function resolveCrowdAppearance(e: EntitySnapshot, ids: readonly string[]
     head: model,
     headwear: kind === 'hat' ? accessory : accessory ? null : model,
     accessory,
-    accessories: e.appearance?.accessories.length
-      ? e.appearance.accessories.filter(id => !retired || id !== picked)
+    accessories: appearance?.accessories.length
+      ? appearance.accessories.filter(id => !retired || id !== picked)
       : accessory
         ? [accessory]
         : [],
     slot: accessory ? slot : 0,
     hidesHair,
-    tint: e.appearance?.tint ?? shirtTones[channels.shirt],
+    tint: appearance?.tint ?? shirtTones[channels.shirt],
     infectedSkin: !!e.infected,
   };
 }
@@ -128,7 +130,7 @@ const pickColor = (palette: Color[], index: Node<'float'>) => {
   return color;
 };
 export function portraitTones(variant: Node<'vec4'>, outfitHair: Node<'bool'>) {
-  const code = variant.w;
+  const code = variant.w.mod(512);
   const tone = code.mod(6);
   return {
     skin: pickColor(colors.skin, tone),

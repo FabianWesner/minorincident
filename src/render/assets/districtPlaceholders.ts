@@ -112,10 +112,18 @@ const propShapes: Readonly<Record<string, PropShape>> = {
     add('schoolBusYellow', new ConeGeometry(x * 0.4, y - 0.1, 8), [0, (y + 0.1) / 2, 0]);
     box('picketWhite', [x * 0.5, 0.15, z * 0.5], [0, y * 0.5, 0]);
   },
-  'prop.picnic-table': ({ x, y, z }, token, { box }) => {
-    box(token, [x, 0.15, z * 0.7], [0, y - 0.1, 0]);
-    for (const xx of [-x * 0.3, x * 0.3]) box(token, [0.2, y, 0.2], [xx, y / 2, 0]);
-    for (const zz of [-z * 0.43, z * 0.43]) box(token, [x, 0.15, 0.3], [0, y * 0.5, zz]);
+  'prop.picnic-table': ({ x, y, z }, token, { box, add }) => {
+    const trestles = [-x * 0.32, x * 0.32];
+    for (let i = -2; i <= 2; i++) box(i % 2 ? 'woodWarm' : token, [x, 0.072, z * 0.102], [0, y - 0.036, i * z * 0.11]);
+    for (const xx of trestles) {
+      box('hairChestnut', [0.105, 0.095, z * 0.96], [xx, y * 0.4, 0]);
+      box('hairChestnut', [0.11, 0.083, z * 0.54], [xx, y - 0.112, 0]);
+      for (const side of [-1, 1]) {
+        add(token, new RoundedBoxGeometry(0.104, y * 0.96, 0.093, 1, 0.012).rotateX(-side * 0.49), [xx, y * 0.45, side * z * 0.22]);
+        add('brass', new CylinderGeometry(0.025, 0.025, 0.12, 6).rotateZ(Math.PI / 2), [xx, y * 0.4, side * z * 0.22]);
+      }
+    }
+    for (const side of [-1, 1]) for (const seat of [0.365, 0.458]) box('woodWarm', [x, 0.072, z * 0.084], [0, y * 0.5, side * z * seat]);
   },
   'prop.tent': ({ x, y, z }, token, { add }) => {
     const shape = new Shape();

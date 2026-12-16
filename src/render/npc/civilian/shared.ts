@@ -1,4 +1,5 @@
 /** Civilian clip choices, routine constants and per-person presentation sample types. */
+import { residentAppearance } from '../../crowdModels';
 import { infectedDefinitions } from '../../../data/infected';
 import { Euler, Quaternion, Vector3 } from 'three/webgpu';
 import { coreCivilianModels } from '../../../data/npcs';
@@ -35,11 +36,12 @@ export const noFigures: readonly EntitySnapshot[] = [];
 export type Clip = (typeof civilianClips)[number];
 export type ConversationPosition = { x: number; z: number; tick: number; distance: number; speed: number; yaw: number };
 export function crowdModelOf(e: EntitySnapshot): string | null {
-  if (e.escort || e.civilian?.enclosureAnimal || e.civilian?.pet || assetView(e.appearance?.asset)?.roleModel) return null;
+  const appearance = residentAppearance(e);
+  if (e.escort || e.civilian?.enclosureAnimal || e.civilian?.pet || assetView(appearance?.asset)?.roleModel) return null;
   const c = e.civilian;
   // Old checkpoints may still contain an adult skin on a protected child.
   if (c?.adult === false && !c.pet) return 'npc.civilian-kid';
-  return e.appearance?.asset ?? c?.model ?? (c ? (assetView(c.variant)?.civilianModel ?? 'npc.civilian-man-a') : null);
+  return appearance?.asset ?? c?.model ?? (c ? (assetView(c.variant)?.civilianModel ?? 'npc.civilian-man-a') : null);
 }
 export const loopingStory = new Set<string>([
   'npc-wave-in',

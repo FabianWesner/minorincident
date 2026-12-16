@@ -17,13 +17,13 @@ import { assetView } from '../../assets/viewTraits';
 export interface CrowdLayers {
   /** Small local head turn used to keep an in-person speaker's gaze on the courier while the body turns. */
   headYaw?: number;
+  /** Elevation of the painted eyes relative to the head joint, in radians. */
+  faceElevation?: number;
   /** Forward hunch about the hips (rad) and side roll (rad). */
   lean?: number;
   roll?: number;
   /** Fit a locomotion hunch to this hip-to-head angle (rad), before planting the feet. */
   maxBodyLean?: number;
-  /** Authored hip-to-shoulder pitch for a heavy locomotion silhouette (rad). */
-  bodyLean?: number;
   /** Flinch 0..1 away from a hit coming along (hitX, hitZ) in body space. */
   flinch?: number;
   hitX?: number;
@@ -237,7 +237,7 @@ export class CrowdLocomotion {
     this.preserveAnimalJoints =
       model.getObjectByName('root')?.userData.ss_preserveAnimalJoints === true && !model.getObjectByName('root')?.userData.animalSoles;
     model.updateMatrixWorld(true);
-    this.soleRoll = rollableSoles((this.solePoints = authoredSoles(model))) ? {} : { footRoll: 0 };
+    this.soleRoll = rollableSoles((this.solePoints = authoredSoles(model, !!footRise))) ? {} : { footRoll: 0 };
     const originals = clip.parts.map(name => model.getObjectByName(name)!);
     this.nodes = originals.map(node => {
       const copy = new Object3D();
@@ -339,19 +339,7 @@ export class CrowdLocomotion {
     }
     if (this.openWingRest) this.foldFlamingoWings(layers?.animal);
     this.frame.updateMatrixWorld(true);
-    if (layers?.bodyLean !== undefined && this.rig.hip && this.rig.armL && this.rig.armR) {
-      const hip = this.rig.hip;
-      this.inverse.copy(hip.parent!.matrixWorld).invert();
-      const shoulders = this.point.setFromMatrixPosition(this.rig.armL.matrixWorld);
-      shoulders
-        .add(this.scale.setFromMatrixPosition(this.rig.armR.matrixWorld))
-        .multiplyScalar(0.5)
-        .applyMatrix4(this.inverse)
-        .sub(hip.position);
-      const pitch = Math.atan2(shoulders.x, shoulders.y);
-      hip.quaternion.premultiply(this.rotation.setFromAxisAngle(Z, pitch - layers.bodyLean));
-      hip.updateWorldMatrix(false, true);
-    } else if (layers?.maxBodyLean && this.rig.hip && this.rig.head) {
+    if (layers?.maxBodyLean && this.rig.hip && this.rig.head) {
       // Some short civilian rigs inherit a much deeper baked lurch than the
       // infected atlas. Fit the actual body line, preserving its heading and
       // all animation below the bound; the contact solve then replants feet.
@@ -371,6 +359,18 @@ export class CrowdLocomotion {
         target.transformDirection(this.inverse);
         hip.quaternion.premultiply(this.rotation.setFromUnitVectors(head, target));
         hip.updateWorldMatrix(false, true);
+      }
+    }
+    const skull = this.rig.head;
+    if (layers?.faceElevation !== undefined && skull) {
+      const m = skull.matrixWorld.elements;
+      // Project world up into the skull's local XY plane. This measures
+      // pitch around the same local Z axis we correct, even during a roll.
+      const elevation = Math.atan2(m[1], m[5]) + layers.faceElevation;
+      const correction = Math.max(-0.2, Math.min(0, elevation)) - elevation;
+      if (correction) {
+        skull.rotateZ(correction);
+        skull.updateWorldMatrix(false, true);
       }
     }
     if (style?.pelvisHeight !== undefined && this.rig.hip) {

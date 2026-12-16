@@ -8,23 +8,22 @@ function walking(t: number, strength: number, panic = false) {
   const p = stride(t, jogging ? 1 : 0);
   const twist = Math.cos(t * tau - 0.19);
   const look = panic ? pulse(0.06, 0.301, 0.71, t) : 0;
-  p.torso[1] = twist * strength * 0.318 + 0.243 * look;
+  p.torso[1] = twist * strength * 0.24 + 0.04 * look;
   p.torso[2] = -0.081 * strength - (jogging ? 0.168 : 0) - 0.071 * look;
-  p.head = [-0.098 * look, -0.148 * twist * strength + 0.683 * look, 0.063 * strength + 0.116 * look];
+  p.head = [-0.098 * look, -0.148 * twist * strength + 0.08 * look, 0.063 * strength + 0.116 * look];
   for (const [s, k] of [
     ['L', -1],
     ['R', 1],
   ] as const) {
     const lag = k * Math.cos(t * tau - 0.72);
     const lift = Math.max(0, k * twist);
-    p['arm' + s] = [0.212 * k - 0.22 * k * look, -k * (0.051 + 0.167 * strength * lift), -0.072 + (0.29 + 0.477 * strength) * k * twist];
+    p['arm' + s] = [0.212 * k - 0.22 * k * look, -k * (0.051 + 0.167 * strength * lift), -0.072 + (0.16 + 0.32 * strength) * k * twist];
     p['foreArm' + s] = [0.12 * k, 0.056 * k, 0.23 + 0.126 * strength + 0.216 * lag + (jogging ? 0.617 + 0.218 * lift : 0)];
     p['hand' + s] = [0.092 * k, 0.069 * k, -0.094 + 0.157 * k * Math.cos(t * tau - 1.05)];
   }
   if (panic) {
     // Look past a raised elbow while fleeing. The other hand still pumps.
     p.torso[2] -= 0.12;
-    p.head[1] += 0.39 * look;
     p.head[2] += 0.14;
     p.armR[0] += 0.25 + 0.14 * twist;
     p.armL[0] -= 0.28;

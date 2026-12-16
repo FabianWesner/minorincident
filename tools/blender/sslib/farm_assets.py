@@ -271,31 +271,25 @@ def corn(root, lod):
 
     for row in range(10):
         for k in range(10):
-            x = -4.89 + row * 1.08 + rng.uniform(-0.135, 0.135)
-            y = -4.9 + k * 1.09 + rng.uniform(-0.11, 0.11)
+            x = (row - 4.5) * 1.08
+            y = (k - 4.5) * 1.09 + rng.uniform(-0.06, 0.06)
             h = 1.69 + rng.random() * 0.73
-            # Paired outer leaves give each tuft a continuous windward face.
-            # Keep their position, lean and colour when inner detail drops out.
+            # Overlapping, upright leaf fans. Keep a broad face to the game
+            # camera at every distance, with no diagonal across adjacent rows.
             a = len(verts)
-            bend = 0.57 if (row + k) % 2 else -0.57
-            verts.extend(
-                [
-                    (x - bend, y - 0.56, 0.14),
-                    (x + bend, y - 0.56, h + 0.19),
-                    (x + bend, y + 0.56, 0.4),
-                    (x - bend, y + 0.56, h - 0.12),
-                ]
-            )
-            faces.extend([(a, a + 1, a + 2), (a, a + 2, a + 3)])
+            bend = 0.06 if (row + k) % 2 else -0.06
+            verts.extend([(x-0.49,y-0.38,0.06), (x+0.49,y+0.38,0.06),
+                          (x+0.49,y+0.38+bend,h), (x-0.49,y-0.38+bend,h)])
+            faces.extend([(a, a+1, a+2), (a, a+2, a+3)])
             if lod == 2:
                 continue
             blade((x, y, 0), (x + 0.12, y - 0.04, h), 0.05, 0)
             for i in range(9 if lod == 0 else 3):
                 t = i * 2.39 + k * 1.39
                 height = h * (0.14 + i * (0.086 if lod == 0 else 0.25))
-                blade((x, y, height), (x + 0.66 * math.cos(t), y + 0.66 * math.sin(t), height - 0.14), 0.147, 0.32)
+                blade((x, y, height), (x + 0.52 * math.cos(t), y + 0.52 * math.sin(t), height - 0.14), 0.126, 0.35)
             if not lod:
-                blade((x + 0.08, y, h - 0.26), (x + 0.21, y + 0.09, h + 0.22), 0.087, 0.092)
+                blade((x + 0.08, y, h - 0.26), (x + 0.21, y + 0.09, h + 0.22), 0.12, 0.112)
     shades = ("apronOlive", "apronSage", "oliveLight", "khaki", "brass", "canvasTan")
     obj = mesh(root, "maize", verts, faces, shades[0])
     for color in shades[1:]:
