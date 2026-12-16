@@ -12,7 +12,7 @@ import { dist } from '../../../core/maths';
 import { l8Of } from '../access';
 import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
-import { start, walk } from './moves';
+import { start, walk, zebraStampede } from './moves';
 
 /** r42-arenas (r41-vqa: 'the gorilla is dead in ~7 s to the MG ... and never hits her'). Its HP is untouched; a gorilla that loses >= 90 HP in 1.5 s
  * while she is still more than 6 m away breaks line of sight behind the nearest standing pillar for ~2 s, then comes out at a run with a pound, so a
@@ -170,7 +170,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
       zone = l8Route.find(r => r.id === 'zebra')!.zone;
     // PO UAT 7: outside the paddock there is no fence line to stage on; the free zebras stampede straight at her.
     if (!inRect(arenas.w.entities.get(1)!.transform, zone)) {
-      for (const member of live) if (!member.infected!.specialAttack) start(arenas, member, 'zebra.stampede', 60, 36, 0.9);
+      for (const member of live) if (!member.infected!.specialAttack) zebraStampede(arenas, member);
       return;
     }
     arena.lane = { x: Math.max(zone.x0 + 2, Math.min(zone.x1 - 2, predicted.x)), side, staging: true, startedAt: arenas.w.tick };
@@ -201,7 +201,9 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     if (arena.cycle % 4 === 1) editBossDetails(e).approach = 'gorilla.roar';
     // A ledge visit is at most two telegraphed throws (it was three, and a static courier on the floor could barely hit back),
     // and the climb waits for its 10 s floor time after the last visit.
-    else if (arena.cycle % 4 === 2 && arenas.w.tick >= (arena.ledgeAt ?? 0)) {
+    // PO 2026-12-16 ("the gorilla jumps back to his house ... it's literally flying through the half of the zoo"): the climb
+    // is a 1.5 s arc, so it starts only from the floor below the shelf, never from out in the zoo where it chased her.
+    else if (arena.cycle % 4 === 2 && arenas.w.tick >= (arena.ledgeAt ?? 0) && dist(e.transform, { x: 69, z: -25 }) <= 6) {
       editBossDetails(e).ledgeThrow = true;
       arenaBoss(e)!.barrage = 2;
     } else if (dist(e.transform, arenas.w.entities.get(1)!.transform) < 3.8) start(arenas, e, 'gorilla.grab-slam', 42, 0, 2.8);

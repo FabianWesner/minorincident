@@ -15,6 +15,9 @@ import { observeMotion } from './tactics';
 import { start } from './moves';
 import { courierNoticed } from './awareness';
 
+/** How far an animal out of its enclosure may be from her before it gives up the chase and walks home (PO 2026-12-16). */
+export const arenaChaseM = 25;
+
 /** One arena tick: the doorway and follower state, the elephant housing, then the cast and the fight. */
 export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8BossArenas['w'], player: EntitySnapshot): void {
   if (arena.phase === 3) return;
@@ -254,39 +257,31 @@ export function arenaFight(
   // Any authored animals that have not yet turned still belong to the
   // fixed encounter; make them hostile rather than opening around them.
   for (const e of healthy) w.systems.npcs!.civilians.outbreak!.infect(e!, arena.carrier || 1);
-  // L8-11 (high browser run, P1 'Stuck 120 s on Kill zebras 3/4'): a retry respawns her in the entry doorway with the gate
-  // open until she is 5 m in; a zebra that chased her out through it was then shut outside, unseen and unreachable. An animal
-  // that stays outside its armed enclosure for 2 s is returned just inside the entry gate.
-  // (Not the monkeys: their leader waits in its house west of the primate gate until phase 2.)
+  // PO 2026-12-16 ("the gorilla was following me out, which changes the gameplay a lot, so I like that much better ... But now
+  // the gorilla jumps back to his house"): an animal may chase her out of its enclosure through the open gate. Only one that
+  // has lost her (beyond its fence, or across its entry gate, with her more than `arenaChaseM` away) for 2 s walks back
+  // home on a path (`homeward`, controlFight); nothing is relocated. (Not the monkeys: their leader waits in its house west
+  // of the primate gate until phase 2; not the birds, which fly home after each dive.)
   if (arena.armed && entryGate && arena.id !== 'monkey' && arena.id !== 'flamingo')
     for (const e of live) {
-      // Outside = across the entry gate's fence line from the enclosure centre, near the gate (the zone is inset, and the zebra
-      // stampede lanes run along its edges, so the zone rectangle itself is not the fence).
       const across =
         entryGate.halfX < entryGate.halfZ
           ? Math.sign(e.transform.x - entryGate.x) !== Math.sign(def.centre.x - entryGate.x)
           : Math.sign(e.transform.z - entryGate.z) !== Math.sign(def.centre.z - entryGate.z);
-      // PO UAT 6 (two zebras behind the north rail, 'not dangerous bc not attacking me'): an animal anywhere beyond its
-      // enclosure fence (the zone edges are the fence lines; 1.5 m slack) is also a stray, not only one near the entry gate.
       const beyondFence = !inRect(e.transform, {
         x0: stage.zone.x0 - 1.5,
         z0: stage.zone.z0 - 1.5,
         x1: stage.zone.x1 + 1.5,
         z1: stage.zone.z1 + 1.5,
       });
-      // g-l8-zebra-gate (pre-deploy QA: zebras #48/#49 stood ~40 s at (45.3, 30.1) outside the shut west gate, pressed into
-      // the escort group): the armed entry gate is shut, so a body in its doorway on the far side is shut out like any other
-      // stray (the doorway used to exempt it). A move in progress only pauses the 2 s count: the stall charge restarted a
-      // stampede into the gate every 1.5 s, and resetting the count on each one meant the 2 s were never reached.
-      if (!((across && dist(e.transform, entryGate) <= 14) || beyondFence)) {
+      const lost = dist(e.transform, w.entities.get(1)!.transform) > arenaChaseM;
+      if (!((across || beyondFence) && lost)) {
         arenas.runtime.strays.delete(e.id);
         continue;
       }
       const since = arenas.runtime.strays.get(e.id) ?? w.tick;
       arenas.runtime.strays.set(e.id, since);
       if (w.tick - since < 120 || e.infected!.specialAttack || bossDetails(e).homeward) continue;
-      // PO 2026-12-16 ("the gorilla was beaming from one position to the other ... very unfair"): a stray walks back in
-      // through the open entry gate (controlFight follows `homeward`) instead of being relocated in one tick.
       const dx = def.centre.x - entryGate.x,
         dz = def.centre.z - entryGate.z,
         d = dHypot(dx, dz) || 1;

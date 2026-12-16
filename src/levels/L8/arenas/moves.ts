@@ -16,7 +16,7 @@ import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import { walkNpc } from '../../../sim/locomotion/walk';
 import { actorRadius } from '../../../sim/world/SolidRegistry';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
-import { predict, traverse, traverseStep, settleLanding } from './tactics';
+import { predict, traverse, traverseStep, settleLanding, unwedge } from './tactics';
 import { elephantFrontReach, elephantProbePoints, sweepElephant } from './elephantBody';
 
 /** A flamingo that cannot walk back to its pad flies home at this mean ground speed (m/s; eased, its peak is 1.5x that:
@@ -644,6 +644,25 @@ export function leashed(
   const def = l8BossArenas.find(a => a.id === arena.id)!;
   const courierAway = arena.phase > 0 && arena.phase < 3 && dist(arenas.w.entities.get(1)!.transform, def.centre) > def.radius + 2;
   return dist(e.transform, def.centre) > def.radius && !courierAway ? def.centre : target;
+}
+
+/** PO 2026-12-16 ("Zebras made this doing attacking, so they run into the wall. Something is wrong with ... when you calculate
+ * the attack target"): a stampede is a straight run, so it only starts on a body-clear line toward her (the first 6 m, or
+ * up to her); otherwise the zebra hops clear to a spot with a free line (`unwedge`, a visible arc) or walks her route. */
+export function zebraStampede(arenas: L8BossArenas, e: EntitySnapshot): boolean {
+  const w = arenas.w,
+    p = w.entities.get(1)!,
+    dx = p.transform.x - e.transform.x,
+    dz = p.transform.z - e.transform.z,
+    d = dHypot(dx, dz) || 1,
+    need = Math.min(d - 0.5, 6);
+  if (need <= 0 || w.solids.sweep(e, { x: dx / d, z: dz / d }, need, e.combat!.radius, false, false) + 0.3 >= need) {
+    start(arenas, e, 'zebra.stampede', 60, 36, 0.9);
+    return true;
+  }
+  if (unwedge(arenas, e, p.transform, 'l8.zebra-unwedge')) return true;
+  walk(arenas, e, p.transform, 7);
+  return false;
 }
 
 export function walk(arenas: L8BossArenas, e: EntitySnapshot, at: { x: number; z: number }, speed: number): void {
