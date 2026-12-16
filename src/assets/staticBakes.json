@@ -21,8 +21,6 @@
   "bld.cure-duplex:lod0:": "/assets/statics/bld.cure-duplex.lod0.base.fff73327a41146dc.bin.gz",
   "bld.cure-duplex:lod1:": "/assets/statics/bld.cure-duplex.lod1.base.7cfe3ba6d6b2ef4b.bin.gz",
   "bld.cure-duplex:lod2:": "/assets/statics/bld.cure-duplex.lod2.base.9b2492fab7068e47.bin.gz",
-  "bld.cure-guard-post:lod1:": "/assets/statics/bld.cure-guard-post.lod1.base.1badd351156d5a92.bin.gz",
-  "bld.cure-guard-post:lod2:": "/assets/statics/bld.cure-guard-post.lod2.base.b9de7883b369a199.bin.gz",
   "bld.cure-lab-annex:lod1:": "/assets/statics/bld.cure-lab-annex.lod1.base.98f94f0794156bb7.bin.gz",
   "bld.cure-lab-annex:lod2:": "/assets/statics/bld.cure-lab-annex.lod2.base.11add2d918b20e04.bin.gz",
   "bld.cure-lab-main:lod0:": "/assets/statics/bld.cure-lab-main.lod0.base.2bf4353792fd0323.bin.gz",
@@ -179,5 +177,7 @@
   "bld.zoo-gate:lod2:": "/assets/statics/bld.zoo-gate.lod2.base.3b3b089285a1059d.bin.gz",
   "veg.corn-block:lod0:": "/assets/statics/veg.corn-block.lod0.base.f86bc87bfb344867.bin.gz",
   "veg.corn-block:lod1:": "/assets/statics/veg.corn-block.lod1.base.2ec502c6516f4eed.bin.gz",
-  "veg.corn-block:lod2:": "/assets/statics/veg.corn-block.lod2.base.029833fbfb9facc1.bin.gz"
+  "veg.corn-block:lod2:": "/assets/statics/veg.corn-block.lod2.base.029833fbfb9facc1.bin.gz",
+  "bld.cure-guard-post:lod1:": "/assets/statics/bld.cure-guard-post.lod1.base.dd4c4b189969685f.bin.gz",
+  "bld.cure-guard-post:lod2:": "/assets/statics/bld.cure-guard-post.lod2.base.80736b2e58a7e6b3.bin.gz"
 }

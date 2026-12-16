@@ -1,33 +1,49 @@
 {
   "id": "bld.cure-guard-post",
   "errors": [],
-  "triangles": 4658,
+  "triangles": 6968,
   "materials": 4,
   "drawCalls": 4,
   "animatedDrawCalls": 0,
-  "fileKB": 270.0625,
+  "fileKB": 381.96484375,
   "dimensions": [
     9,
     7.199999809265137,
     9.331000328063965
   ],
-  "hash": "f52df067d035141679c7671f89d5644d6a808218bd071ab2b95486b0ddd81ac2",
+  "hash": "3961a23249efc47589888d67210ec50645121952cc4e971e699bc8b049dde716",
   "runtime": {
     "id": "bld.cure-guard-post",
     "errors": [],
-    "triangles": 4658,
+    "triangles": 6968,
     "materials": 4,
     "drawCalls": 4,
     "animatedDrawCalls": 0,
-    "fileKB": 61.44921875,
+    "fileKB": 84.60546875,
     "dimensions": [
       9.000099654178339,
       7.200079723342672,
       9.331000328063965
     ],
-    "hash": "51d21cc229f335b8cdc602d7b63b4051031c1fdf7273b1b476badcbb5a660aa7"
+    "hash": "b6964ecb043cfe66cc723cfb438cdb668f4c0171cfed6d623df61f81fdddddb3"
   },
   "nodes": [
+    {
+      "name": "body_pal_brass",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "body_pal_navy",
+      "pivot": [
+        0,
+        0,
+        0
+      ]
+    },
     {
       "name": "body_pal_olive",
       "pivot": [
@@ -37,23 +53,7 @@
       ]
     },
     {
-      "name": "body_pal_picketWhite",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "body_pal_uiDark",
-      "pivot": [
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "name": "body_pal_windowGlow",
+      "name": "body_pal_sidewalk",
       "pivot": [
         0,
         0,

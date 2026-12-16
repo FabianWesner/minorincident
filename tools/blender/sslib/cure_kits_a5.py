@@ -41,34 +41,70 @@ def breastwork(s, x, y, length):
             )
 
 
+def guard_window(s, normal, face, centre, width):
+    """Deep wraparound reveal with amber transoms, a metal sun hood and divided lights."""
+    def part(label, out, z, depth, span, height, token, offset=0):
+        s.on_wall(normal, face, out, centre + offset, z, depth, span, height, token, label)
+
+    part("reveal", 0.02, 2.03, 0.095, width, 1.15, "navy")
+    part("transom", 0.071, 2.29, 0.045, width - 0.12, 0.44, "brass")
+    part("hood", 0.106, 2.68, 0.346, width + 0.19, 0.082, "navy")
+    if s.lod == 2:
+        return
+    part("sill", 0.083, 1.42, 0.24, width + 0.16, 0.09, "sidewalk")
+    count = 4 if width > 2 else 1
+    for i in range(count + 1):
+        part("mullion", 0.109, 2.03, 0.09, 0.068, 1.16, "olive", width * (i / count - 0.5))
+    if not s.lod:
+        for i in range(count):
+            part("shade", 0.077, 1.65, 0.032, width / count - 0.11, 0.18, "olive", width * ((i + 0.5) / count - 0.5))
+
+
 def guard_post(s):
-    """Manned sentry box with wraparound glazing and cantilevered observation deck."""
-    s.plain("footing", (0, 0, 0.114), (9, 9.331, 0.228), SLATE)
+    """Ribbed field station, concrete apron, gabled metal roof and lookout."""
+    s.plain("footing", (0, 0, 0.1), (9, 9.331, 0.2), "sidewalk")
     s.plain("guardhouse", (-1.6, 0, 1.694), (5.24, 5.25, 3.126), "olive")
-    s.plain("visor", (-1.6, 0, 3.294), (5.774, 5.785, 0.243), CREAM)
-    s.door((1, 0), 1.02, 0, 0.221, 1.139, 2.44, SLATE)
+    s.plain("plinth", (-1.6, 0, 0.39), (5.34, 5.35, 0.38), "navy")
+    s.plain("deck", (-1.6, 0, 3.294), (5.774, 5.785, 0.243), "navy")
+    s.plain("band", (-1.6, 0, 3.04), (5.38, 5.39, 0.16), "brass")
+    s.door((1, 0), 1.02, 0, 0.221, 1.139, 2.44, "navy", "sidewalk")
+    s.plain("doorGlass", (1.088, 0, 2.05), (0.062, 0.8, 0.67), "brass")
     for k in (-1, 1):
-        sash(s, (1, 0), 1.023, k * 1.623, 1.953, 1.198, 0.859, k > 0)
-        sash(s, (0, k), 2.626, k * 1.6, 2.101, 4.478, 1.066, True)
+        guard_window(s, (1, 0), 1.023, k * 1.623, 1.198)
+        guard_window(s, (0, k), 2.626, k * 1.6, 4.478)
         breastwork(s, 3.9, 2.9 * k, 3.4)
-        s.plain("watchRail", (-1.603, 2.516 * k, 4.47), (5.321, 0.096, 0.117), SLATE)
+        s.plain("watchRail", (-1.603, 2.516 * k, 4.47), (5.321, 0.096, 0.117), "brass")
+        s.plain("endRail", (-1.6 + k * 2.34, 0, 4.47), (0.09, 5.08, 0.1), "brass")
         for x in (-3.937, 0.79):
-            s.plain("stilt", (x, k * 2.503, 4.594), (0.136, 0.134, 2.514), SLATE)
+            s.plain("stilt", (x, k * 2.503, 4.594), (0.136, 0.134, 2.514), "navy")
         if s.lod < 2:
             for i in range(7):
-                s.plain("baluster", (-3.371 + i * 0.56, k * 2.522, 3.918), (0.071, 0.067, 1.108), CREAM)
-            s.plain("lamp", (0.89, k * 1.67, 5.54), (0.323, 0.714, 0.144), WARM)
-    sash(s, (-1, 0), 4.221, 0, 2.043, 3.76, 0.91, False)
-    s.prism(
-        "rainCover",
-        [(-4.417, 5.704), (1.256, 5.704), (1.256, 5.887), (-1.52, 6.42), (-4.417, 5.887)],
-        "y",
-        -2.861,
-        2.861,
-        "olive",
-    )
-    s.tube("aerial", (-3.63, 2.181, 5.282), 0.075, 3.806, SLATE)
-    s.tube("lamp", (-3.63, 2.181, 7.059), 0.152, 0.282, WARM)
+                s.plain("baluster", (-3.371 + i * 0.56, k * 2.522, 3.918), (0.071, 0.067, 1.108), "sidewalk")
+            for i in range(5):
+                s.plain("endPost", (-1.6 + k * 2.36, i - 2, 3.92), (0.074, 0.075, 1.1), "olive")
+            for x in (-4.15, 0.95):
+                s.plain("corner", (x, k * 2.59, 1.72), (0.19, 0.18, 2.87), "navy", bevel=False)
+            for i in range(0, 9, 1 if not s.lod else 2):
+                s.plain("cladding", (-3.6 + i * 0.5, k * 2.64, 0.96), (0.055, 0.06, 0.77), "navy")
+            s.plain("lamp", (0.89, k * 1.67, 5.54), (0.323, 0.714, 0.144), "brass")
+            s.plain("edge", (0, k * 4.51, 0.208), (8.95, 0.18, 0.035), "navy")
+            for i in range(6):
+                s.plain("hazard", (-3.9 + i * 1.42, k * 4.515, 0.23), (0.6, 0.15, 0.021), "brass")
+    guard_window(s, (-1, 0), 4.221, 0, 3.76)
+    outline = [(-4.417, 5.704), (1.256, 5.704), (1.256, 5.887), (-1.52, 6.42), (-4.417, 5.887)]
+    s.prism("rainCover", outline, "y", -2.861, 2.861, "olive")
+    s.plain("ridgeCap", (-1.52, 0, 6.42), (0.23, 5.74, 0.094), "navy")
+    if s.lod < 2:
+        for y in (-2.8, -1.87, -0.94, 0, 0.94, 1.87, 2.8):
+            s.prism("standingSeam", [(x, z + 0.052) for x, z in outline], "y", y - 0.032, y + 0.032, "navy")
+        for x in (-4.39, 1.23):
+            s.plain("gutter", (x, 0, 5.795), (0.11, 5.745, 0.178), "navy")
+        for x in (-3, -1.5, 0, 1.5, 3):
+            s.plain("apronJoint", (x, 0, 0.201), (0.022, 8.82, 0.008), "navy")
+        for i in range(0, 7, 1 if not s.lod else 2):
+            s.plain("drain", (2.65, i * 0.15 - 0.45, 0.21), (0.45, 0.066, 0.028), "navy")
+    s.tube("aerial", (-3.63, 2.181, 5.282), 0.075, 3.806, "navy")
+    s.tube("lamp", (-3.63, 2.181, 7.059), 0.152, 0.282, "brass")
     colliders.cuboid("block", (5.4, 5.4, 3.3), (-1.6, 0, 1.65), s.root)
     for y in (-2.9, 2.9):
         colliders.cuboid(f"sand{y}", (0.7, 3.4, 1.1), (3.9, y, 0.75), s.root)
