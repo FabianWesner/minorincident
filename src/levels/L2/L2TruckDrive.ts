@@ -158,17 +158,10 @@ export class L2TruckDrive {
         return;
       }
   }
-  step(): boolean {
-    const { world, state: s } = this,
-      car = world.systems.vehicles!.cars.get(s.truckId);
-    if (!car) return false;
-    const def = car.physics.def,
-      old = s.rideV,
-      brake = l2.ride.brakeMs2;
-    const reach = (old * old) / (2 * brake) + 12;
-    const t = car.entity.transform;
-    const truckRadius = dHypot(def.length, def.width) / 2;
-    const bodies = [...world.entities.iterate()].filter(e => {
+  /** Bodies whose bounding circle comes within `range` (+ its own radius and a 0.4 m margin) of the truck centre. */
+  private nearbyBodies(t: { x: number; z: number }, range: number): EntitySnapshot[] {
+    const { world, state: s } = this;
+    return [...world.entities.iterate()].filter(e => {
       if (
         e.id === s.truckId ||
         e.hidden ||
@@ -191,8 +184,20 @@ export class L2TruckDrive {
             : (e.combat?.radius ?? 0.35);
       const centre = prop?.collider.translation() ?? e.transform;
       // Every upcoming pose is at most `reach` away in a straight line. Bounding spheres also enclose tipped props.
-      return dHypot(centre.x - t.x, centre.z - t.z) <= reach + truckRadius + radius + 0.4;
+      return dHypot(centre.x - t.x, centre.z - t.z) <= range + radius + 0.4;
     });
+  }
+  step(): boolean {
+    const { world, state: s } = this,
+      car = world.systems.vehicles!.cars.get(s.truckId);
+    if (!car) return false;
+    const def = car.physics.def,
+      old = s.rideV,
+      brake = l2.ride.brakeMs2;
+    const reach = (old * old) / (2 * brake) + 12;
+    const t = car.entity.transform;
+    const truckRadius = dHypot(def.length, def.width) / 2;
+    const bodies = this.nearbyBodies(t, reach + truckRadius);
     const walls = world.systems.infected!.nav.walls.filter(
       w => Math.abs(w.x - t.x) < reach + w.halfX + 5 && Math.abs(w.z - t.z) < reach + w.halfZ + 5,
     );

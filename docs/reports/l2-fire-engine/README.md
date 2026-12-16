@@ -64,6 +64,17 @@ helmet trait) — candidates are today's figure merges (fal-integration shared r
 per-instance identity/helmet digits, stale texture bindings). Not changed in this lane (no render code touched; Astra owns
 figures/GPU). No invariant added for this one, because the sim anchors are already outside.
 
+## Checks run (remote, focused)
+
+- `npx vitest run tests/levels/L2/carried-props-truck-route.test.ts`: 2/2 pass (test 1 fails on main; test 2 fails with the
+  shove disabled: truck held at s 14.7 for 34 s).
+- `npx vitest run --project nightly tests/qa/invariants/contract.test.ts -t "L4 vehicles"` (holds the widened L2 route check):
+  pass.
+- eslint on the changed files: clean (step() was split: the body filter moved unchanged into `nearbyBodies`).
+- `npx tsc --noEmit -p .`: clean.
+- Native probes (not committed): preset L2 complete bot seed 1 leaves the station at t=1680 and drives the route; L1 vs L2
+  pushables near the station; restorable-blocking-pose grid search (42 junction leaks before the footprint margin).
+
 ## For the TEST phase
 
 - Sim change: yes (L2 assembly with a carried L1 aftermath; L2 truck only when held by a loose prop). **Fingerprints
