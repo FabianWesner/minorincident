@@ -483,6 +483,7 @@ export function unwedge(
   if (!best) return false;
   // PO 2026-12-16 ("the gorilla was beaming from one position to the other"): the hop is a short visible arc (at most
   // 0.3 m of ground per tick, flightStep), not a relocation in one tick; it lands on the clear spot chosen here.
+  w.solids.wrote(e, writer);
   traverse(arenas, e, { x: best.x, y: 0.7, z: best.z }, false, { ticks: 20 + Math.round(dist(e.transform, best) * 6), height: 0.8 });
   return true;
 }

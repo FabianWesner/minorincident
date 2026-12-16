@@ -1,4 +1,12 @@
-import { arenaBoss, bossDetails, carrierTarget, clearCarrierTarget, setBossScattered, setCarrierTarget, editBossDetails } from '../actorState';
+import {
+  arenaBoss,
+  bossDetails,
+  carrierTarget,
+  clearCarrierTarget,
+  setBossScattered,
+  setCarrierTarget,
+  editBossDetails,
+} from '../actorState';
 /**
  * L8 arena fight flow: one arena's tick (cast, engage, fight) and its clear. Functions of the L8BossArenas controller
  * (src/levels/L8/L8BossArenas.ts).
@@ -14,6 +22,7 @@ import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
 import { observeMotion } from './tactics';
 import { start } from './moves';
 import { courierNoticed } from './awareness';
+import { arenaWave } from '../zoo/gates';
 
 /** How far an animal out of its enclosure may be from her before it gives up the chase and walks home (PO 2026-12-16). */
 export const arenaChaseM = 25;
@@ -48,7 +57,8 @@ export function updateArena(arenas: L8BossArenas, arena: L8ArenaState, w: L8Boss
     Math.abs(e.transform.z - entryGate.z) <= entryGate.halfZ + actorRadius(e) + 0.3;
   const inside = (e: EntitySnapshot) => inRect(e.transform, stage.zone) || doorway(e);
   const followersInside =
-    followers.some(e => !soldier(e) && inside(e)) || [...w.entities.iterate()].some(e => !!e.companion && e.passengerOf === undefined && !e.hidden && inside(e));
+    followers.some(e => !soldier(e) && inside(e)) ||
+    [...w.entities.iterate()].some(e => !!e.companion && e.passengerOf === undefined && !e.hidden && inside(e));
   // PO 2026-11-25: "they should all be zombies ... at the moment when the zombie attack starts". Every zoo
   // animal turns with the breach; the fight itself still starts when the courier enters its cage.
   for (const id of arena.ids) {
@@ -298,7 +308,7 @@ export function arenaFight(
   if (arena.id === 'elephant' && live.length) {
     arena.summonAt ??= arena.startedAt + elephantWave.firstS * 60;
     if (w.tick >= arena.summonAt && (arena.summoned ?? 0) < elephantWave.max) {
-      const called = l8Of(arenas.mission)!.arenaWave(Math.min(elephantWave.size, elephantWave.max - (arena.summoned ?? 0)), arena.cycle);
+      const called = arenaWave(l8Of(arenas.mission)!, Math.min(elephantWave.size, elephantWave.max - (arena.summoned ?? 0)), arena.cycle);
       arena.summoned = (arena.summoned ?? 0) + called.length;
       arena.summonAt = w.tick + elephantWave.everyS * 60;
       if (called.length) arenas.announce('The elephant trumpets — more infected are coming!');

@@ -346,7 +346,8 @@ export function escortGuards(controller: LevelEightZoo): void {
     if (fightIn) {
       const angle = Math.PI / 2 + (i - (detail.length - 1) / 2) * 0.7,
         desired = { x: player.transform.x + dCos(angle) * 5, z: player.transform.z + dSin(angle) * 5 };
-      if (!inRect(desired, stage.zone)) Object.assign(desired, { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 });
+      if (!inRect(desired, stage.zone))
+        Object.assign(desired, { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 });
       if (!ally.post || !inRect(ally.post, stage.zone) || distance(ally.post, desired) >= 3) {
         const at = reachable(controller, guard, desired);
         ally.post = at;

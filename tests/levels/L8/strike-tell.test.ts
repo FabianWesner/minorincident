@@ -12,7 +12,7 @@ import { loadL8, stageArena, step } from '../../../tools/qa/acceptance/levels/L8
 
 let w: SimWorld;
 let gorilla: EntitySnapshot;
-const centre = { x: 56, z: -40 };
+const centre = { x: 0, z: 0 };
 
 function place(e: EntitySnapshot, at: { x: number; z: number }) {
   w.solids.relocate(e, { x: at.x, z: at.z, y: e.transform.y }, 'test.strike-tell', 0, false);
@@ -46,6 +46,17 @@ describe('L8 arena strike tells', () => {
     w.systems.npcs!.civilians.outbreak!.infect(gorilla, 1);
     step(w, 240, () => !!gorilla.infected && !gorilla.infection);
     expect(gorilla.infected, 'the gorilla has turned').toBeTruthy();
+    // An open strip in the gorilla house: the gorilla's spot and 7 m east of it clear for both bodies.
+    const open = (x: number, z: number) =>
+      [0, 1, 2, 3, 4, 4.8, 5.2, 6, 6.4, 7].every(dx => w.solids.clear({ x: x + dx, y: 0.7, z }, 0.8, gorilla.id, false)) &&
+      w.systems.combat!.query.visible({ x, z } as never, { x: x + 7, z } as never);
+    search: for (let z = -44; z <= -20; z += 1)
+      for (let x = 48; x <= 64; x += 1)
+        if (open(x, z)) {
+          Object.assign(centre, { x, z });
+          break search;
+        }
+    expect(centre.x, 'found an open strip').toBeGreaterThan(0);
   }, 120_000);
   afterAll(() => w?.dispose());
 

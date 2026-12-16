@@ -436,17 +436,6 @@ export class LevelEightZoo {
       .find(row => !sIsClosed(this.state.perimeterGateBreaks?.[row.index], this.w.tick));
     return nearest ? releaseGate(this, nearest.index, count, targetId) : [];
   }
-  /** PO 2026-12-16 (elephant: "only two zombies came"): one summoned wave of `count` runners hunting the courier, through the
-   * `turn`-th nearest broken perimeter gate (turns rotate, so waves come from several directions). */
-  arenaWave(count: number, turn: number): number[] {
-    const p = this.w.entities.get(1)!.transform;
-    const open = perimeterGates
-      .map((gate, index) => ({ index, d: distance(gate.spawn, p) }))
-      .filter(row => !sIsClosed(this.state.perimeterGateBreaks?.[row.index], this.w.tick))
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 2);
-    return open.length ? releaseGate(this, open[turn % open.length].index, count, 1) : [];
-  }
   /** The living group: companions and rescued survivors that are not aboard. */
   followers(): EntitySnapshot[] {
     return this.passengers()
