@@ -46,8 +46,9 @@ then the integration fixes below.
   unchanged. 16 rows spliced (high rows reused for low).
 - Determinism (seed 3 low complete), two runner runs identical: L1/L4/L9/L10 equal to the baseline, L8 renewed
   (eeaafcb8...).
-- Complete bot seed 1: L1 115 s 0 deaths, L2 163 s 0, L3 196 s 0, L4 304 s 7, L5 230 s 0, L7 144 s 1, L8 536 s 3; all
-  complete, 0 collision failures (same as the g-building-collision round-4 numbers). L9: see the final report.
+- Complete bot seed 1: L1 115 s 0 deaths, L2 163 s 0, L3 196 s 0, L4 304 s 7, L5 230 s 0, L7 144 s 1, L8 536 s 3, L9 172 s 0;
+  all complete, 0 collision failures (same as the g-building-collision round-4 numbers).
+- Recheck on the committed baseline: fingerprints L4/L7/L8/L9 12/12 identical.
 
 ## Texture memory and load time (Mac, shared browser pool, WebGPU HIGH, 3 samples, NOT a quiet window)
 Decoded figure textures (`perf().figureTextures`, all registries, incl. mips) and cold load median (ms), main -> branch:
