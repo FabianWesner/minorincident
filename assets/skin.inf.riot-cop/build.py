@@ -1,28 +1,23 @@
-"""riot-cop · campaign outbreak."""
+"""Fitted landmarks for riot-cop."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from mathutils import Vector
-from outbreak import export, body, INK
-from responders import finish, crown, pads, STEEL, CREAM, GOLD, LEATHER
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    q=1.086
-    at,coat=body(f,q,.264,'243754','27304b',INK,INK,'helmet',bulk=1.07,sleeves=STEEL)
-    crown(f,q,'1a2c46',STEEL,'riot')
-    coat('485e74',[(.11,1,.019),(.31,1.08,.015),(.836,1.133,.008),(1.035,.959,-.01)])
-    coat('26344a',[(.028,.989,.015),(.167,1.056,.018)])
-    pads(f,1,'344464',CREAM)
-    joint='handL'
-    c=f.p[joint]+Vector((.129,-.006,-.013))
-    for shade,dx,scale in [(STEEL,0,1),('223453',.039,.924)]:
-        f.loft(joint,shade,c+Vector((dx,0,0)),[(y*scale,.047,w*scale) for y,w in [
-            (-.402,.184),(-.356,.244),(.346,.244),(.418,.189)]],sides=12)
-    f.oval(joint,'98beca',c+Vector((.075,.209,0)),(.03,.065,.181))
-    for k in (-1,1):
-        f.oval(joint,GOLD,c+Vector((.083,-.116,.065*k)),(.021,.027,.092),rotation=(.44*k,0,0))
-    finish(f,gloves=LEATHER)
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.695,
+    triangles=6000,
+    spine=0.041,
+    neck=0.697,
+    arm=[[0.65, 0.189], [0.46, 0.309], [0.39, 0.378]],
+    leg=[[0.4, 0.101], [0.23, 0.131], [0.076, 0.134]],
+    tilt=0.39,
+    eyes=[[0.183, 1.478, 0.067, 0.023]],
+    sleeve=[[0.39, 0.244], [0.46, 0.209], [0.54, 0.179], [0.697, 0.265]],
+    navy=True,
+)

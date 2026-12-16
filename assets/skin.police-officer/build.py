@@ -1,22 +1,23 @@
-"""Officer with high-crowned cap, gold shield and utility vest."""
+"""Police officer with rolled shirt sleeves and fitted service cap."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from atelier import export
-from town import crop_hair, footwear, dye, cap, utility, neighbor
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
+from reconstruction import reconstructed
 
-def design(f):
-    neighbor(f,'df9f31','fff3bb',True)
-    crop_hair(f)
-    dye(f,'273e68','233356','3e2926','282438')
-    utility(f,'263655','151e35','c5a15b')
-    cap(f,'213a71','161b37',True)
-    y=f.p['armR'].y
-    f.oval('torso','ebb642',(.157,y-.125,.078),(.014,.047,.034))
-    f.oval('torso','ffefc7',(.17,y-.123,.078),(.006,.021,.017))
-    f.loft('torso','334f73',(-.147,y-.138,0),[(-.042,.016,.108),(.042,.014,.115)])
-    footwear(f,'222238','131b29')
-
-
-export(__file__,design)
+reconstructed(
+    __file__,
+    source="live-police-officer",
+    triangles=6000,
+    height=1.48,
+    spine=-0.008,
+    neck=0.765,
+    expressions=True,
+    face_band=(0.776, 0.88),
+    arm=[(0.713, 0.106), (0.607, 0.154), (0.505, 0.204)],
+    leg=[(0.411, 0.068), (0.260, 0.096), (0.082, 0.119)],
+    tilt=0.40,
+    eyes=[],
+    sleeve=[(0.37, 0.154), (0.48, 0.154), (0.6, 0.11), (0.69, 0.139), (0.75, 0.219)],
+)

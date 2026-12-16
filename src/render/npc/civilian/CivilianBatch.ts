@@ -219,7 +219,13 @@ export class CivilianBatch extends CivilianState {
       interleaveCrowdSurface(baked.geometry);
     }
     if (baked.geometry.userData.vertexSkin) {
-      baked.texture = undefined;
+      const surfaceId = 'skin.' + skin;
+      const path = this.registry.has(surfaceId) && this.registry.definition(surfaceId).skinAlbedo?.[this.lod];
+      this.panicPanel = !!path && !!this.registry.definition(surfaceId).panicPanel;
+      baked.texture = path ? await this.registry.skinAlbedo(path) : undefined;
+      // The textured body includes its own hair and headwear. A fitted cap
+      // cannot hide a bun or helmet that shares the head's UV surface.
+      if (baked.texture) this.accessories = undefined;
       baked.marked = true;
     } else baked.texture = crowdTexture(model);
     if (!baked.marked) {

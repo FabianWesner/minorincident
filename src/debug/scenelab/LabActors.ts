@@ -11,7 +11,6 @@ import { doorExit, emergeResident, layoutHouseDoors, walkResidents } from '../..
 import { standNear } from '../../sim/district/gardening';
 import { seatAnchor } from '../../sim/district/seats';
 import { doorwayOf } from '../../data/buildingDoors';
-import { alphaLooks } from '../../data/alphaLooks';
 import { type Action, type ActorSpec, type PropSpec, type SceneSpec } from './spec';
 import { rad, LabActor, toPoint } from './labTypes';
 import type { LabState } from './LabState';
@@ -136,6 +135,7 @@ export class LabActors {
         entity = world.systems.npcs!.civilians.spawn(a.species ?? 'dog', at, {
           ...(a.pet ? { pet: a.pet } : { enclosureAnimal: a.species }),
           waypoints: [at],
+          schedule: a.species ? [this.stand(at, yaw)] : undefined,
         });
         world.entities.get(entity)!.transform.yaw = yaw;
       } else if (a.kind === 'infected') {
@@ -194,6 +194,7 @@ export class LabActors {
     const tier = a.look?.gearTier ?? 0;
     if (![0, 1, 2, 3, 4].includes(tier)) throw new Error('Courier gear tier must be 0–4');
     world.systems.player!.select(variant, tier as import('../../data/survivor').GearTier);
+    if (a.look?.carrying && player.survivor) player.survivor.carrying = a.look.carrying;
     // L1 parity: the courier starts empty-handed (Game.loadLevel clears the L1 loadout); `loadout` arms her.
     if (a.loadout) world.systems.combat!.setLoadout([a.loadout[0]].flat(), [a.loadout[1]].flat());
     else world.systems.combat!.clearLoadout();
@@ -222,9 +223,8 @@ export class LabActors {
         tier: a.look.tier ?? 'average',
         bornInfected: true,
       };
-    // A named Mega look is drawn exactly (the shipped Mega variant otherwise takes a look by entity id, CrowdView.outfitKey).
-    if (a.look?.model && alphaLooks['inf.mega-alpha'].includes(a.look.model)) world.entities.get(entity)!.infected!.model = a.look.model;
-    // L3 layout fixtures have no mission controller to apply the corridor's contact damage.
+    // Explicit native skins bypass the renderer’s seed-based outfit selection.
+    if (a.look?.model?.startsWith('inf.')) world.entities.get(entity)!.infected!.model = a.look.model;
     return entity;
   }
   teleport(e: EntitySnapshot, p: { x: number; z: number }): void {
@@ -318,7 +318,12 @@ export class LabActors {
       return;
     }
     if (actor.kind === 'courier') return this.commandCourier(actor, a);
-    if (actor.kind === 'animal') return this.commandAnimal(e, a);
+    if (actor.kind === 'animal') {
+      // Healthy enclosure animals use the outbreak schedule, pets use waypoints.
+      if (e.civilian?.enclosureAnimal && ('walk' in a || 'run' in a || 'idle' in a))
+        return this.commandPedestrian(id, actor, e, a);
+      return this.commandAnimal(e, a);
+    }
     if (actor.kind === 'pedestrian') return this.commandPedestrian(id, actor, e, a);
     if (actor.kind === 'infected') return this.commandInfected(e, a);
     // Corgi: it always follows the courier (Companion); turn/teleport are the only overrides.

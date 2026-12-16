@@ -1,15 +1,23 @@
-"""cashier · campaign outbreak."""
+"""Fitted landmarks for cashier."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from outbreak import export, body
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    at, coat = body(f, .91, .191, 'ffe6bb', '493d50', 'b42f37', '673324', 'bun')
-    coat('b52736', [(-.36, .86, .034), (-.19, 1.02, .014), (.32, .99, .015), (.57, 1.075, .011)])
-    f.oval('torso', 'c4323a', at(.64, .135), (.052,.15,.12))
-    f.oval('torso', 'ffbd31', at(.77,.179,.063),(.014,.028,.052),rotation=(.15,0,-.16))
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.368,
+    depth=(1.0, 1.21),
+    triangles=5282,
+    spine=0.068,
+    neck=0.677,
+    arm=[[0.63, 0.116], [0.43, 0.247], [0.36, 0.288]],
+    leg=[[0.389, 0.092], [0.23, 0.12], [0.076, 0.157]],
+    tilt=0.39,
+    eyes=[[0.105, 1.144, 0.056, 0.023]],
+    sleeve=[[0.36, 0.179], [0.43, 0.174], [0.51, 0.106], [0.677, 0.192]],
+)

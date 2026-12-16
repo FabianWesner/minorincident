@@ -1,30 +1,23 @@
-"""hazmat · campaign outbreak."""
+"""Fitted landmarks for hazmat."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from mathutils import Vector
-from outbreak import export, body, INK
-from responders import finish, pack, CREAM, STEEL, LEATHER
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    q=1.04
-    at,coat=body(f,q,.251,'ffcf19','f5ae0a',LEATHER,INK,'helmet',sleeves=LEATHER)
-    pack(f,at,q,CREAM,True)
-    o=f.p['head']
-    for tint,dx,y,r in [('ffc315',-.018,.153,.289),(LEATHER,.012,.151,.215)]:
-        f.oval('head',tint,o+Vector((dx,y,0)),(r*.794,r,r),sides=14)
-    for k in [-1,1]:
-        f.oval('head',STEEL,o+Vector((.21,.059,k*.151)),(.073,.073,.073))
-        f.oval('head',LEATHER,o+Vector((.233,.063,k*.16)),(.062,.065,.067))
-    f.oval('head',LEATHER,o+Vector((.272,.014,0)),(.079,.081,.153))
-    f.oval('head','b14c2b',o+Vector((.324,.007,0)),(.055,.058,.068))
-    # Charcoal front zipper and the diagonal tape at the shoulder.
-    for i in (-1,1):
-        f.oval('torso',LEATHER,at(.789,.151,i*.134),(.031,.135,.043),rotation=(i*.39,-.55*i,.23))
-    f.oval('torso',LEATHER,at(.512,.177),(.038,.183,.022),rotation=(0,0,-.275))
-    coat(LEATHER,[(.119,.96,.012),(.203,.97,.014)])
-    finish(f,gloves=LEATHER)
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.573,
+    triangles=6000,
+    spine=0.07,
+    neck=0.697,
+    arm=[[0.65, 0.194], [0.46, 0.314], [0.4, 0.352]],
+    leg=[[0.4, 0.072], [0.23, 0.093], [0.076, 0.151]],
+    tilt=0.39,
+    eyes=[[0.109, 1.377, 0.056, 0.024]],
+    sleeve=[[0.4, 0.23], [0.46, 0.226], [0.54, 0.184], [0.697, 0.27]],
+    profile_axis=True,
+)

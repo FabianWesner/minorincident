@@ -1,17 +1,22 @@
-"""jogger · campaign outbreak."""
+"""Fitted landmarks for jogger."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from outbreak import export, body
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    at, coat = body(f, .958, .182, 'f74588', '3b3645', 'fa4d93', '9e5632', 'runner')
-    coat('f58a67', [(.043, .98, .01), (.14, .97, .01)])
-    for side in ['L','R']:
-        a,b = f.p['foreArm'+side],f.p['hand'+side]
-        f.oval('foreArm'+side,'fb348e',a.lerp(b,.55),(.072,.048,.077))
-
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.269,
+    triangles=5558,
+    spine=0.025,
+    neck=0.677,
+    arm=[[0.63, 0.099], [0.43, 0.244], [0.35, 0.284]],
+    leg=[[0.389, 0.079], [0.23, 0.103], [0.076, 0.164]],
+    tilt=0.39,
+    eyes=[[-0.013, 1.010, 0.056, 0.022]],
+    sleeve=[[0.35, 0.176], [0.43, 0.154], [0.52, 0.089], [0.677, 0.175]],
+)

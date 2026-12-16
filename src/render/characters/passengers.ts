@@ -31,16 +31,21 @@ export function livingPassenger(root: Group, id: string) {
   return mesh;
 }
 
-const passengers = new Set([...Object.keys(campaignCostumes), 'npc.brother', 'npc.paramedic']);
+const passengers = new Set([...Object.keys(campaignCostumes), 'npc.brother', 'npc.paramedic', 'npc.mrs-alvarez', 'npc.helicopter-pilot']);
 export function passengerModel(registry: AssetRegistry, materials: Materials, id: string, low: boolean) {
   if (!passengers.has(id)) return;
-  return registry.loadSkin(id.slice(4), low ? 'lod2' : 'lod1').then(root => {
+  const skin = id.slice(4);
+  const lod = low ? 'lod2' : 'lod1';
+  const path = registry.definition('skin.' + skin).skinAlbedo?.[lod];
+  return registry.loadSkin(skin, lod).then(async root => {
     const mesh = livingPassenger(root, id);
     (mesh.material as Material).dispose();
-    const material = materials.fromVertexColors('campaign:passenger');
+    const material = path
+      ? materials.fromTexture('campaign:passenger', await registry.skinAlbedo(path))
+      : materials.fromVertexColors('campaign:passenger');
     material.movingFigure.value = 1;
-    material.figureRim.value = 0.25;
-    material.figureFill.value = 1.8;
+    material.figureRim.value = path ? 0 : 0.25;
+    material.figureFill.value = path ? 1 : 1.8;
     material.userData.sharedPalette = true;
     livingStencil(material);
     mesh.material = material;

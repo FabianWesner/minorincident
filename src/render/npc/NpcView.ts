@@ -98,6 +98,7 @@ export class NpcView extends Group {
   private readonly motion = new MotionPhase(this.epoch);
   private readonly point = new Vector3();
   private readonly bark = document.createElement('div');
+  private previewBark = false;
   private barkUntil = -1;
   private threatId = -1;
   private readonly off: () => void;
@@ -206,9 +207,16 @@ export class NpcView extends Group {
   }
   async init(camera?: import('three').Camera): Promise<void> {
     await this.civilians.init(camera);
-    const coatId = viewConfigOf(this.world).actors.companionModel;
-    const loaded = await this.registry.loadSkin(coatId, this.quality === 'low' ? 'lod1' : 'lod0');
+    const candidate = this.world.systems.districts?.composition.scene?.candidate;
+    const preview = candidate === 'corgi' || candidate === 'corgi-bark';
+    const coatId = preview ? 'corgi.trellis' : viewConfigOf(this.world).actors.companionModel;
+    const lod = this.quality === 'low' ? 'lod1' : 'lod0';
+    const loaded = await this.registry.loadSkin(coatId, lod);
     this.dog = loaded.userData.placeholder ? createCorgiPlaceholder() : (loaded as Group);
+    if (preview) {
+      this.dog.getObjectByName('root')!.userData.shortStride = true;
+      this.previewBark = candidate === 'corgi-bark';
+    }
     this.dogSource = loaded.userData.placeholder ? 'placeholder' : 'glb';
     if (loaded.userData.placeholder) this.placeholders.push(this.dog);
     const pets = new Set(
@@ -227,7 +235,9 @@ export class NpcView extends Group {
     });
     const body = this.dog.getObjectByName('skin_body') as Mesh;
     (body.material as Material).dispose();
-    const coat = this.materials.fromVertexColors('surface:corgi');
+    const coat = preview
+      ? this.materials.fromTexture(coatId, await this.registry.skinAlbedo(this.registry.definition('skin.' + coatId).skinAlbedo![lod]))
+      : this.materials.fromVertexColors('surface:corgi');
     coat.companion.value = coat.movingFigure.value = 1;
     const fill = viewConfigOf(this.world).actors.companionFill ?? 1.8;
     coat.figureFill.value = fill;
@@ -239,10 +249,15 @@ export class NpcView extends Group {
   private loadPet(model: string): Promise<void> {
     let pending = this.petLoads.get(model);
     if (!pending) {
-      pending = this.registry.loadSkin('hound-' + (dogCoat(model) ?? 'brown'), this.quality === 'low' ? 'lod2' : 'lod1').then(root => {
+      const skin = 'hound-' + (dogCoat(model) ?? 'brown');
+      const lod = this.quality === 'low' ? 'lod1' : 'lod0';
+      const path = this.registry.definition('skin.' + skin).skinAlbedo?.[lod];
+      pending = this.registry.loadSkin(skin, lod).then(async root => {
         const body = root.getObjectByName('skin_body') as Mesh;
         (body.material as Material).dispose();
-        const fur = this.materials.fromVertexColors('surface:hound');
+        const fur = path
+          ? this.materials.fromTexture('surface:hound', await this.registry.skinAlbedo(path))
+          : this.materials.fromVertexColors('surface:hound');
         fur.movingFigure.value = 1;
         fur.userData.sharedPalette = true;
         body.material = fur;
@@ -469,7 +484,9 @@ export class NpcView extends Group {
         time,
         motion.speed,
         distance,
-        warn && { stage: warn.stage, toward: this.world.entities.get(warn.threat)?.transform ?? null },
+        this.previewBark && e.companion
+          ? { stage: 'bark' }
+          : warn && { stage: warn.stage, toward: this.world.entities.get(warn.threat)?.transform ?? null },
         e.companion && !pinned && !e.companion.riding ? this.street : undefined,
       );
     else hero.humanAnimator!.update(time, stagedPose ? 0 : motion.speed, distance, down);

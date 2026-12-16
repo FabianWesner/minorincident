@@ -1,4 +1,4 @@
-import type { Object3D, SkinnedMesh } from 'three';
+import { MeshBasicMaterial, type Object3D, type SkinnedMesh } from 'three';
 import type { SurvivorVariant } from '../../data/survivor';
 import type { AssetRegistry } from '../assets/registry';
 
@@ -82,9 +82,20 @@ export function displayTier(gear: TierGear | undefined, tier: number, eyeView = 
   mesh.geometry.setDrawRange(0, limits[Math.max(0, Math.min(tier, limits.length - 1))]);
 }
 
-export async function loadSurvivor(registry: AssetRegistry, variant: SurvivorVariant, low: boolean, delivery: boolean) {
+export async function loadSurvivor(registry: AssetRegistry, variant: SurvivorVariant, low: boolean, delivery: boolean, preview = false) {
   const id = delivery ? (variant === 'female' ? 'courier' : 'courier-male') : 'survivor-' + variant;
-  const scene = await registry.loadSkin(id, low ? 'lod1' : 'lod0');
+  const lod = low ? 'lod1' : 'lod0';
+  if (preview) {
+    const candidate = variant === 'female' ? 'courier.trellis' : 'courier-male.trellis';
+    const scene = await registry.loadSkin(candidate, lod);
+    const body = scene.getObjectByName('skin_body') as SkinnedMesh;
+    const map = await registry.skinAlbedo(registry.definition('skin.' + candidate).skinAlbedo![lod]);
+    (body.material as MeshBasicMaterial).dispose();
+    body.material = new MeshBasicMaterial({ name: 'tex_baseColor', map });
+    arrangeOutfit(body);
+    return scene;
+  }
+  const scene = await registry.loadSkin(id, lod);
   if (!delivery) {
     scene.getObjectByName('root')!.userData.fieldVariant = variant;
     arrangeOutfit(scene.getObjectByName('skin_body') as SkinnedMesh);

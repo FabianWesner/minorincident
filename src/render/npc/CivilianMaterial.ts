@@ -9,6 +9,7 @@ import {
   mix,
   normalGeometry,
   positionGeometry,
+  vec2,
   vec3,
   vec4,
   cameraViewMatrix,
@@ -49,14 +50,16 @@ function civilianAttributes() {
     vein = mark.equal(1).select(1, 0),
     blood = mark.equal(2).select(1, 0),
     socket = mark.equal(3).select(1, 0),
-    decay = overlay.x;
+    decay = overlay.x.lessThan(0).select(overlay.x.negate().sub(1), overlay.x);
   return { parts, variant, overlay, grip, dirt, turning, eyeGlow, eye, vein, blood, socket, decay };
 }
 /** Albedo (clothing, warm pallor, blood, sockets, eyes) and the eye/skin glow. */
 function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { atlas?: Texture; toyEyes?: boolean }, sculpted = false) {
   const { parts, variant, dirt, turning, eyeGlow, eye, blood, socket, decay } = n;
   // parts.y > 0: tinted garment, value = the shade's brightness relative to the main garment colour.
-  const atlas = options.atlas ? crowdTextureForDraw(sampleTexture(options.atlas, attribute('uv', 'vec2'))) : undefined;
+  const uv = attribute('uv', 'vec2');
+  const panelUV = sculpted ? uv.add(vec2(n.overlay.x.lessThan(0).select(0.5, 0), 0)) : uv;
+  const atlas = options.atlas ? crowdTextureForDraw(sampleTexture(options.atlas, panelUV)) : undefined;
   const covered = variant.x.div(512).floor().mod(2).equal(1),
     coveredScalp = crowdCoveredScalp(
       parts.x
@@ -67,6 +70,14 @@ function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { at
         .select(parts.w.div(3).mul(covered.select(1, 0)), 0),
     ),
     scalp = coveredScalp.w;
+  // Fitted surfaces carry final sRGB albedo, with no palette regions.
+  if (sculpted && atlas) {
+    const face = parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
+    const shift = face.mul(decay.mul(2.5).min(1));
+    const pale = vec3(0.57, 0.335, 0.28).add(luminance(atlas.rgb).mul(0.26));
+    const base = mix(atlas.rgb, pale, shift).mul(dirt.mul(-0.32).add(1));
+    return { atlas, covered, base, livingSkin: face.sub(shift), glow: vec3(0) };
+  }
   // crowd-texture-quality: classed atlas regions take the person's tones (as the rigid crowd did), shading kept.
   const region = atlas ? crowdRegionOf(atlas, attribute('uv', 'vec2')) : undefined;
   const authoredClothing = atlas

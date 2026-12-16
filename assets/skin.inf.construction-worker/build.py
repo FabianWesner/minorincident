@@ -1,23 +1,23 @@
-"""Site crew with ribbed hard hat, reflective tabard and a low tool belt."""
+"""Fitted landmarks for construction-worker."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from outbreak import export, body
-from responders import crown, finish
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    at, coat = body(f, 1.02, .26, 'ff6717', '375070', 'a26237', '503732', 'helmet', sleeves='395074',ragged=False)
-    crown(f, 1.02, 'f8ba25', 'ffe25a', 'site')
-    f.loft('torso','494250',at(.48,.171),[(-.173,.017,.036),(.073,.035,.071),(.208,.014,.112)])
-    coat('e9ecad', [(.32,.954,.012),(.415,.982,.012)])
-    coat('493643', [(-.094,.966,.018),(.09,.958,.015)])
-    for k in (-1,1):
-        f.loft('torso','ffed93',at(.46,0,.13*k),[
-            (-.08,.15,.029),(.04,.176,.029),(.151,.167,.029),(.21,.134,.03),(.255,.047,.03)])
-        f.oval('hip','865435',at(-.048,.109,.19*k),(.08,.091,.092))
-    finish(f, 'e7af98', '6f4535')
-
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.679,
+    triangles=5348,
+    spine=0.079,
+    neck=0.677,
+    arm=[[0.63, 0.208], [0.38, 0.329], [0.31, 0.371]],
+    leg=[[0.389, 0.098], [0.23, 0.127], [0.076, 0.176]],
+    tilt=0.39,
+    jaw_height=0.748,
+    eyes=[[-0.033, 1.374, 0.102, 0.028]],
+    sleeve=[[0.31, 0.24], [0.38, 0.24], [0.45, 0.213], [0.677, 0.284]],
+)

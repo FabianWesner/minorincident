@@ -1,23 +1,22 @@
-"""Sam in a field cap with a canvas vest and bound knee."""
+"""Sam in a field cap with a utility vest and bound shin."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from atelier import export
-from town import crop_hair, footwear, dye, cap, utility, wrap, neighbor
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
+from reconstruction import reconstructed
 
-def design(f):
-    neighbor(f,'4a4b39','d1ab60')
-    crop_hair(f)
-    dye(f,'847a52','615851','50352b')
-    utility(f,'666448','4d423a','bd8653')
-    cap(f,'6b6647','494b31')
-    wrap(f,'shinL','fff4d5',False)
-    y=f.p['head'].y+.135
-    f.oval('head','512e27',(.093,y-.15,0),(.09,.06,.142))
-    for k in (-1,1):
-        f.oval('head','5e3a2a',(.11,y-.117,k*.12),(.059,.069,.061))
-    footwear(f,'794833','3b2c25')
-
-
-export(__file__,design)
+reconstructed(
+    __file__,
+    source="live-sam",
+    triangles=6000,
+    height=1.48,
+    spine=-0.008,
+    neck=0.765,
+    face_band=(0.776, 0.88),
+    arm=[(0.713, 0.116), (0.607, 0.154), (0.505, 0.219)],
+    leg=[(0.411, 0.068), (0.260, 0.096), (0.082, 0.119)],
+    tilt=0.5,
+    eyes=[],
+    sleeve=[(0.37, 0.178), (0.48, 0.154), (0.6, 0.11), (0.69, 0.139), (0.75, 0.219)],
+)

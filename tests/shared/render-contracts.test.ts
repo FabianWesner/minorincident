@@ -78,6 +78,7 @@ import { batchPerimeterPosts } from '../../src/render/PerimeterPosts';
 import { CrowdAccessories } from '../../src/render/characters/CrowdAccessories';
 import { skinnedBrow } from '../../src/render/characters/headMeasurements';
 import { characterNodes } from '../../src/data/survivor';
+import { streetPerformance } from '../../src/render/characters/motion/infectedPoses';
 import { alphaCrowdClips } from '../../src/render/characters/crowdClipNames';
 import { AlphaMoves } from '../../src/render/characters/AlphaMoves';
 import { AnimalMoves } from '../../src/render/characters/AnimalMoves';
@@ -218,6 +219,14 @@ function checkAlphaMoveSet(): void {
       const bytes = gunzipSync(readFileSync(`public${deliveries[`${look}:${lod}:infected`]}`));
       const clip = decodeCivilianBake(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)).clip;
       expect(clip.frames).toBe(alphaCrowdClips.length * framesPerClip);
+      if (look === 'inf.alpha-hoodie') {
+        const posed = streetPerformance(clip, look);
+        const first = alphaCrowdClips.indexOf('alpha-roar') * framesPerClip;
+        for (let frame = first; frame < first + framesPerClip; frame++) {
+          const axis = (frame * posed.parts.length + posed.parts.indexOf('head')) * 16;
+          expect(Math.atan2(posed.matrices[axis + 1], posed.matrices[axis])).toBeLessThan(10 * (Math.PI / 180));
+        }
+      }
       const P = clip.parts.length,
         at = (name: string, phase: number, part: string) => {
           const row =
@@ -234,6 +243,14 @@ function checkAlphaMoveSet(): void {
       expect(at('alpha-pounce', 0.45, 'hip').y).toBeLessThan(at('alpha-pounce', 0, 'hip').y - 0.12);
       expect(at('alpha-heave', 0.55, 'handR').y).toBeGreaterThan(at('alpha-heave', 0.55, 'head').y);
       expect(at('alpha-bash', 0.7, 'hip').x).toBeGreaterThan(at('alpha-bash', 0.5, 'hip').x + 0.1);
+      // The stationary bash drives the pelvis without dragging either boot.
+      for (const foot of ['footL', 'footR']) {
+        const planted = at('alpha-bash', 0, foot);
+        for (let frame = 1; frame < framesPerClip; frame++) {
+          const ankle = at('alpha-bash', frame / (framesPerClip - 1), foot);
+          expect(Math.hypot(ankle.x - planted.x, ankle.z - planted.z)).toBeLessThan(0.01);
+        }
+      }
     }
   const moves = new AlphaMoves(),
     entity = (type: keyof typeof alphaTypes, extra: object) =>
@@ -763,12 +780,15 @@ async function checkSeatedBodyFrame(): Promise<void> {
       },
     },
   );
+  // The headless fixture supplies both the scaled GLB and its external atlas.
+  const albedo = vi.spyOn(registry, 'skinAlbedo').mockResolvedValue(new DataTexture());
   const source = await registry.loadSkin('civilian-man-a', 'lod1');
   const standingHeight = new Box3().setFromObject(source.getObjectByName('skin_body')!).getSize(new Vector3()).y;
   disposeCharacter(source);
   const lighting = new Lighting(new Scene()),
     materials = new Materials(lighting);
   const occupant = await VehicleOccupant.load(registry, 4, 'npc.civilian-man-a', materials);
+  expect(albedo).toHaveBeenCalledWith(registry.definition('skin.civilian-man-a').skinAlbedo!.lod1);
   const hull = new Group();
   prepareTransportModel(hull, vehicleDef('vehicle.military-apc'));
   hull.add(occupant);
@@ -1111,6 +1131,23 @@ async function checkHighwayModels(): Promise<void> {
     lighting.dispose();
   }
 }
+
+test('a cane follows the offset of a scanned palm and still touches the ground', () => {
+  const props = new RoutineProps();
+  const wrist = new Matrix4().makeTranslation(0, 0.95, 0);
+  const position = new Matrix4();
+  const palm = new Float32Array([0, -0.23, 0.03, 0.08, -0.03, 0.13]);
+  props.begin();
+  props.held('cane', wrist, 7, palm, 0.08, false, 0);
+  const mesh = props.children.find(child => (child as InstancedMesh).count === 1) as InstancedMesh;
+  mesh.getMatrixAt(0, position);
+  const handle = new Vector3(0.035, -0.045, 0.025).applyMatrix4(position);
+  expect(handle.x).toBeCloseTo(0.08, 4);
+  expect(handle.z).toBeCloseTo(0.08, 4);
+  expect(Math.abs(handle.y - 0.82)).toBeLessThan(0.01);
+  expect(mesh.geometry.boundingBox!.clone().applyMatrix4(position).min.y).toBeCloseTo(0, 5);
+  props.dispose();
+});
 
 test('a held cane reaches the floor across rig scales without moving its fitted grip', () => {
   const props = new RoutineProps(),
@@ -2373,6 +2410,12 @@ function checkCivilianShaderBindings(): void {
     a = new DataTexture(),
     b = new DataTexture();
   const one = civilianMaterial(shading, false, pose, { bindRow: 0, atlas: a });
+  const fitted = civilianMaterial(shading, false, pose, { bindRow: 0, atlas: a, sculpted: true });
+  const secondFitted = civilianMaterial(shading, false, pose, { bindRow: 0, atlas: b, sculpted: true });
+  expect(fitted.material).not.toBe(one.material);
+  expect(fitted.material.customProgramCacheKey()).toBe(secondFitted.material.customProgramCacheKey());
+  fitted.release();
+  secondFitted.release();
   const same = civilianMaterial(shading, false, pose, { bindRow: 0, atlas: a });
   const other = civilianMaterial(shading, false, pose, { bindRow: 0, atlas: b });
   expect(one.material).toBe(same.material);

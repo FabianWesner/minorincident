@@ -147,11 +147,19 @@ def shell(s,depth,width,height,wall,cap=STONE):
     return roof
 
 
-def entrance(s,depth,width,tint):
+def entrance(s,depth,width,tint,raised=False):
     # A stone threshold bridges the grass between the door and the sidewalk.
-    s.box('threshold',(depth+.32,0,.063),(.782,1.976,.126),STONE)
-    s.box('scraper',(depth+.447,0,.132),(.429,1.144,.027),INK)
-    if s.lod<2:
+    if raised:
+        rise=.49/3
+        for i in range(3):
+            height=(3-i)*rise
+            x=depth+.27+i*.25
+            s.box('tread',(x,0,height/2),(.25,1.976,height),STONE)
+            s.box('edge',(x+.125,0,height-.032),(.022,1.95,.05),INK)
+    else:
+        s.box('threshold',(depth+.32,0,.063),(.782,1.976,.126),STONE)
+        s.box('scraper',(depth+.447,0,.132),(.429,1.144,.027),INK)
+    if not raised and s.lod<2:
         for i in range(-2,3):
             s.box('runner',(depth+.451,i*.205,.148),(.395,.045,.02),STONE)
     display(s,depth,0,1.434,.01)
@@ -200,7 +208,7 @@ def greengrocer(s):
     roof = shell(s,d,w,h,BRICK,RED)
     returns(s,d,w,h,3)
     delivery(s,-d,w,RED)
-    entrance(s,d,w,RED)
+    entrance(s,d,w,RED,raised=True)
     sail(s,d,0,2.687,2*w,23,RED)
     s.box('fascia',(d+.16,0,3.403),(.293,5.83,.834),GLASS)
     s.box('border',(d+.184,0,3.783),(.336,5.859,.083),STONE)

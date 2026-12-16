@@ -1,19 +1,22 @@
-"""alpha-worker · campaign outbreak."""
+"""Fitted landmarks for alpha-worker."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from mathutils import Vector
-from outbreak import export, INK
-from responders import crown, GOLD, growth
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    from alphas import build
-    at,coat=build(f,'e5a487','ed6c20','3c3042','9a6944','e7a548',helmet=True)
-    crown(f,1.51,'ffb529','fff183','site',.009)
-    for k in (-1,1):
-        f.oval('torso',GOLD,at(.716,.358,k*.176),(.077,.358,.062),rotation=(k*.315,-k*.58,.011))
-    growth(f,'armR',f.p['armR']+Vector((.12,.144,.114)),.121,'a45b3f','e39551')
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.98,
+    triangles=6000,
+    spine=-0.033,
+    neck=0.66,
+    sleeve=[(0.4, 0.26), (0.5, 0.244), (0.61, 0.204), (0.69, 0.192), (0.74, 0.26)],
+    arm=[(0.67, 0.164), (0.55, 0.305), (0.435, 0.387)],
+    leg=[(0.39, 0.093), (0.233, 0.158), (0.09, 0.218)],
+    tilt=0.34,
+    eyes=[(0.5591, 2.0402, 0.0792, 0.0416)],
+)

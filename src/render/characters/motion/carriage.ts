@@ -1,6 +1,9 @@
 // Side carrying the weight, resting cant, and the amount of arm drag.
 type Strike = 'reach' | 'swipe' | 'brace' | 'shield' | 'crawl' | 'low' | 'scream' | 'authored';
-type Carriage = Record<string, [side: number, cant: number, drag: number, strike: Strike]>;
+type Carriage = Record<
+  string,
+  [side: number, cant: number, drag: number, strike: Strike, fit?: { shoulderInset: number; upright: number }]
+>;
 const carriage: Carriage = {
   'inf.common-worker': [1, 0.19, 0.91, 'reach'],
   'inf.jogger': [-1, 0.09, 0.54, 'reach'],
@@ -25,8 +28,8 @@ const workers: Carriage = {
   'inf.crawler': [-1, 0.175, 0.44, 'crawl'],
   'inf.alpha': [1, 0.185, 0.88, 'authored'],
   'inf.alpha-worker': [-1, 0.107, 0.63, 'authored'],
-  'inf.alpha-fire': [1, 0.091, 0.54, 'authored'],
-  'inf.alpha-hoodie': [-1, 0.159, 0.94, 'authored'],
+  'inf.alpha-fire': [1, 0.091, 0.54, 'authored', { shoulderInset: 0.065, upright: 0.28 }],
+  'inf.alpha-hoodie': [-1, 0.159, 0.94, 'authored', { shoulderInset: 0.145, upright: 0.34 }],
   'inf.alpha-suit': [1, 0.22, 0.71, 'authored'],
   'inf.mega-alpha': [-1, 0.099, 0.78, 'low'],
   'inf.mega-alpha-ember': [1, 0.13, 0.82, 'low'],

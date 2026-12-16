@@ -47,6 +47,7 @@ export class AssetRegistry {
   private readonly definitions: Map<string, AssetDef>;
   private readonly cache = new Map<string, Promise<Object3D>>();
   private readonly materials: AssetMaterials;
+  private readonly skinMaps = new Map<string, Promise<import('three').Texture>>();
   private readonly figureTextures = new Set<import('three').Texture>();
   private textureTier: 'high' | 'low' = 'high';
   private readonly atlasReady = new WeakMap<import('three').Texture, Promise<void>>();
@@ -237,6 +238,21 @@ export class AssetRegistry {
     }
   }
   /** Sharpens and registers the figure textures of a texture-mode asset and builds its atlas tiers. */
+  /** Share the authored albedo across living and frozen batches of this LOD. */
+  skinAlbedo(path: string) {
+    let pending = this.skinMaps.get(path);
+    if (!pending) {
+      pending = new TextureLoader().loadAsync('/' + path.replace(/^public\//, '')).then(map => {
+        map.colorSpace = SRGBColorSpace;
+        map.flipY = false;
+        map.anisotropy = 8;
+        this.figureTextures.add(map);
+        return map;
+      });
+      this.skinMaps.set(path, pending);
+    }
+    return pending;
+  }
   private async prepareTextureMode(root: Object3D, def: AssetDef): Promise<void> {
     const maps = new Set<import('three').Texture>();
     root.traverse(node => {
@@ -330,6 +346,7 @@ export class AssetRegistry {
       delete texture.userData.textureTierImages;
     }
     this.figureTextures.clear();
+    this.skinMaps.clear();
     this.cache.clear();
     this.materials.dispose();
     this.ktx?.dispose();

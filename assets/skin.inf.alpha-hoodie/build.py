@@ -1,21 +1,23 @@
-"""alpha-hoodie · campaign outbreak."""
+"""Screamer in a torn pink hoodie."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from mathutils import Vector
-from outbreak import export, INK
-from responders import finish
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    from alphas import build
-    at,coat=build(f,'e9aa99','167277','343447','714b66','af9589',helmet=True,sleeves='1a4b57')
-    o=f.p['head']
-    f.oval('head','15777b',o+Vector((-.093,.232,0)),(.399,.432,.43),sides=16)
-    f.oval('head','26a29e',o+Vector((.087,.441,0)),(.317,.212,.367),sides=15,rotation=(0,0,-.47))
-    for k in [-1,1]:
-        f.oval('head','208985',o+Vector((.026,.108,k*.307)),(.191,.297,.109),rotation=(k*-.289,0,.36))
-    coat('14535d',[(.189,1.018,.021),(.32,1.1,.017)])
-
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=2.42,
+    triangles=5980,
+    spine=0.037,
+    neck=0.76,
+    arm=[(0.71, 0.095), (0.605, 0.18), (0.51, 0.255)],
+    leg=[(0.448, 0.062), (0.257, 0.099), (0.084, 0.133)],
+    mouth=(0.039, 0.824, 0.019, 0.019),
+    tilt=0.56,
+    head_scale=1.19,
+    eyes=[(0.281, 2.034, 0.067, 0.035)],
+)

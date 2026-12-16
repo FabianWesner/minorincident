@@ -1,21 +1,22 @@
-"""Netted bun and pleated surgical mask tucked under the chin."""
+"""Living lab-tech-b on the existing crowd skeleton."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from atelier import export, neighbor, bun
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
+from reconstruction import reconstructed
 
-def design(f):
-    neighbor(f,'74426a','ffc788')
-    bun(f,.201,.132,.115,'daecd7',True)
-    h,y=f.p['armR'].y,f.p['head'].y+.135
-    for k in (-1,1):
-        f.cord('torso','874a77',[(.041,h+.035,k*.108),(.124,h-.07,k*.055),(.139,h-.16,0)],.011)
-        f.cord('head','fcffed',[(.019,y-.019,.226*k),(.081,y-.082,.185*k),(.119,y-.166,.116*k)],.007)
-    f.oval('head','5dbebc',(.112,y-.19,0),(.085,.056,.17),sides=14,rotation=(0,0,.314))
-    for j in range(2 if f.lod < 2 else 1):
-        f.cord('head','abeee2',[(.157,y-.161-.022*j,-.129),(.197,y-.174-.022*j,0),
-                            (.157,y-.161-.022*j,.129)],.008)
-
-
-export(__file__,design)
+reconstructed(
+    __file__,
+    source="live-lab-tech-b",
+    triangles=6000,
+    height=1.48,
+    spine=-0.008,
+    neck=0.723, arm_inset=0.078,
+    face_band=(0.776, 0.88),
+    arm=[(0.676, 0.092), (0.565, 0.149), (0.488, 0.206)],
+    leg=[(0.411, 0.068), (0.260, 0.096), (0.082, 0.119)],
+    tilt=0.44,
+    eyes=[],
+    sleeve=[(0.37, 0.154), (0.48, 0.154), (0.6, 0.11), (0.663, 0.090), (0.722, 0.219)],
+)

@@ -56,6 +56,17 @@ export class CrowdBatches {
     private readonly services: CrowdServices,
   ) {}
 
+  private async batchAtlas(def: BatchLook['def'], lod: BatchLook['lod'], model: Group) {
+    const surfaceId = 'skin.' + crowdSkinName(crowdBakeId(def));
+    const path = this.state.registry.has(surfaceId) && this.state.registry.definition(surfaceId).skinAlbedo?.[lod];
+    const atlas = path
+      ? await this.state.registry.skinAlbedo(path)
+      : model.userData.assetTextureMode === 'baseColor'
+        ? crowdTexture(model)
+        : undefined;
+    return { atlas, skinAlbedo: !!path };
+  }
+
   async loadBatch(
     def: { id: string; asset: string; windup: number; decay?: string; enclosureAnimal?: true },
     lod: 'lod0' | 'lod1' | 'lod2',
@@ -81,7 +92,8 @@ export class CrowdBatches {
     if (!delivered) await loadGate.wait();
     if (this.state.disposed) return;
     if (model.userData.placeholder) throw new Error(`${asset} is required for the skinned crowd`);
-    const atlas = model.userData.assetTextureMode === 'baseColor' ? crowdTexture(model) : undefined;
+    const { atlas, skinAlbedo } = await this.batchAtlas(def, lod, model);
+    if (this.state.disposed) return;
     const healthy = def.id.startsWith('healthy.'),
       human = !dogCoat(def.id) && !/^(infected|healthy)\.(dog|cat|crow|lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
     const alpha = alphaLookAssets.includes(asset),
@@ -118,6 +130,7 @@ export class CrowdBatches {
       capacity,
       enclosureBoss,
       textured,
+      skinAlbedo,
       infectedAtlas: textured && human && !healthy,
       corpseLod: requiredCorpseLod ?? 'lod2',
       model,
@@ -238,6 +251,7 @@ export class CrowdBatches {
     const baked = shipped
       ? { ...shipped, texture: atlas }
       : await bakeInfectedAsync(() => loadGate.wait(), crowd.bakeSliceMs, ...args, await infectedSurface(this.state.registry, skin, lod));
+    if (look.skinAlbedo) baked.texture = atlas;
     if (fitted)
       baked.clip = human ? streetPerformance(baked.clip, asset) : animalPerformance(baked.clip, !look.healthy, asset, baked.geometry);
     let sliceStarted = performance.now();

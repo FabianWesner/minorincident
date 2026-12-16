@@ -214,6 +214,10 @@ class Figure:
         mesh.from_pydata([xyz(p) for p in self.verts], [], self.faces)
         mesh.update()
         mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
+        if hasattr(self, 'corner_uv'):
+            layer = mesh.uv_layers.new()
+            for loop, uv in zip(layer.data, self.corner_uv):
+                loop.uv = uv
         body = bpy.data.objects.new('skin_body', mesh)
         scene.collection.objects.link(body)
         body.parent = rig

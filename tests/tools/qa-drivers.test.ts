@@ -221,6 +221,17 @@ test('playtest session: success only after real credits; an unresponsive rendere
   expect(longFrameCause({ playMs: 2400, busyMs: undefined, frameBuilds: 0 })).toBe('game');
 });
 
+test('Scene Lab checks both the fitted street mesh and its crowd rig', () => {
+  const assets = new Map((manifest as AssetDef[]).map(a => [a.id, a]));
+  const scene: SceneSpec = { actors: [{ kind: 'infected', look: { model: 'inf.construction-worker' } }] };
+  expect(validateSpec(scene, assets)).toEqual([]);
+  for (const id of ['skin.inf.construction-worker', 'inf.firefighter']) {
+    const incomplete = new Map(assets);
+    incomplete.delete(id);
+    expect(validateSpec(scene, incomplete).join(' ')).toMatch(/accepted v2 crowd asset/);
+  }
+});
+
 test('Scene Lab: spec validation and colour probes keep QA failures meaningful', () => {
   const assets = new Map((manifest as AssetDef[]).map(a => [a.id, a]));
   const errors = validateSpec(

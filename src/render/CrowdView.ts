@@ -93,7 +93,7 @@ export class CrowdView extends CrowdState {
       crowd = this.crowd;
     const models = new Set(
       [...this.world.entities.iterate()].flatMap(e =>
-        e.civilian?.schedule && !e.civilian.pet && e.civilian.model ? [e.civilian.model] : [],
+        e.civilian?.schedule && !e.civilian.pet && !e.civilian.enclosureAnimal && e.civilian.model ? [e.civilian.model] : [],
       ),
     );
     for (const model of crowd.castLooks) if (model.startsWith('npc.')) models.add(model);

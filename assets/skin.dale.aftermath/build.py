@@ -1,20 +1,23 @@
-"""Dale in denim coveralls with pockets, curls and sleeve dressing."""
+"""Dale in red plaid, denim and a two-tone cap."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from atelier import export
-from town import dye, sweep, wrap, neighbor
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/blender/figures"))
+from reconstruction import reconstructed
 
-def design(f):
-    neighbor(f,'203452','9abdd5')
-    dye(f,'46689b','304c78','4d2e27')
-    wrap(f,'foreArmL')
-    sweep(f,'553126')
-    y=f.p['armR'].y
-    for k in (-1,1):
-        f.loft('torso','365887',(.112,y-.135,.076*k),[(-.052,.014,.038),(.029,.023,.047),(.044,.014,.053)])
-        f.oval('torso','d7af5f',(.135,y-.119,.076*k),(.009,.01,.011))
-
-
-export(__file__,design)
+reconstructed(
+    __file__,
+    source="live-dale",
+    input_folder="plaid",
+    triangles=6000,
+    height=1.48,
+    spine=-0.008,
+    neck=0.765,
+    face_band=(0.776, 0.88),
+    arm=[(0.713, 0.116), (0.607, 0.154), (0.505, 0.219)],
+    leg=[(0.411, 0.068), (0.260, 0.096), (0.082, 0.119)],
+    tilt=0.5,
+    eyes=[],
+    sleeve=[(0.37, 0.178), (0.48, 0.154), (0.6, 0.11), (0.69, 0.139), (0.75, 0.219)],
+)

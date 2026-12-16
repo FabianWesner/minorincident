@@ -1,21 +1,24 @@
-"""bathrobe neighbor · campaign outbreak."""
+"""Fitted landmarks for bathrobe-neighbor."""
+
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools' / 'blender' / 'figures'))
-from outbreak import export, body
 
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "tools" / "blender" / "figures")
+)
+from reconstruction import reconstructed
 
-def design(f):
-    at, coat = body(f, 1, .261, '496399', '405489', '99546a', 'c8c0be', 'robe')
-    coat('445684', [(-.427, 1.14, .009), (-.253, 1.071, .016), (.264, .97, .015)])
-    coat('e8dada', [(.092, 1.026, .016), (.219, 1, .016)])
-    for k in (-1,1):
-        f.oval('torso','c3c4db',at(.81,.17,k*.083),(.052,.182,.061),rotation=(k*.49,-k*.19,.15))
-
-
-    for t in (.33,.57,.79):
-        coat('8496bf',[(t,1.08,0),(t+.026,1.09,0)])
-    for k in (-1,1):
-        f.bead('torso','d6ceca',at(.18,.21,0),at(-.38,.26,k*.086),.038,.023)
-
-export(__file__, design)
+reconstructed(
+    __file__,
+    height=1.439,
+    triangles=5394,
+    spine=-0.015,
+    arm_inset=0.04,
+    neck=0.677,
+    arm=[[0.63, 0.196], [0.51, 0.323], [0.393, 0.406]],
+    leg=[[0.389, 0.08], [0.23, 0.104], [0.076, 0.163]],
+    tilt=0.39,
+    eyes=[[0.177, 1.246, 0.085, 0.024]],
+    sleeve=[[0.35, 0.27], [0.42, 0.229], [0.51, 0.219], [0.63, 0.142], [0.677, 0.22]],
+    eye_center=0.0033,
+)

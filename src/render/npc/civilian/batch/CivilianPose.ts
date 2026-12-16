@@ -443,7 +443,7 @@ export class CivilianPose {
     let { frame } = personHold;
     const { authoredCane, handProp, holding, sourceFrame } = personProp;
     const { blend } = personLocomotion;
-    if (this.state.lod === 'lod0' && this.state.sculpted && personActivity.frightened) {
+    if (this.state.lod === 'lod0' && this.state.sculpted && !this.state.panicPanel && personActivity.frightened) {
       this.breath = this.state.world.tick / 60 + idleOffset(e.id);
       frame = this.state.poses.correct(e.id, frame, ...blend, this.applyFear);
       blend[0] = frame;
@@ -505,7 +505,8 @@ export class CivilianPose {
       : 0;
     this.state.overlay.setXYZ(
       index,
-      c.veins,
+      // Negative values select the second atlas panel and preserve the vein amount.
+      this.state.panicPanel && personActivity.frightened ? -1 - c.veins : c.veins,
       Math.max(0, glow) + (e.infection ? 2 : 0),
       holding && !weaponProps.has(handProp!) ? -1 : e.infection ? Math.min(1, Math.max(0, (e.infection.progress - 0.35) / 0.4)) : 0,
     );
