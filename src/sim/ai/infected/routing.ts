@@ -205,7 +205,11 @@ export function seek(sys: RoutingContext, e: EntitySnapshot, goal: { x: number; 
   });
   // A wide-grid pocket (the stall window, or a search the wide grid cannot route at all, e.g. a breach mouth narrower than
   // the wide clearance): walk the admission grid. A body pinned against a solid walks out (Unstick).
-  if ((result === 'stuck' && wideWindow) || (result === 'no-route' && wide) || (wide && result === 'moving' && standsAtRouteEnd(nav, e, b))) {
+  if (
+    (result === 'stuck' && wideWindow) ||
+    (result === 'no-route' && wide) ||
+    (wide && result === 'moving' && standsAtRouteEnd(nav, e, b))
+  ) {
     delete b.escape;
     b.wideFallbackUntil = tick + 600;
   } else if (result === 'stuck' && fallback) {
