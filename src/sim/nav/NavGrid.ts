@@ -1,4 +1,4 @@
-import { blockerKey, neighbor, reachableFrom } from './gridQueries';
+import { blockerKey, bucketNearSegment, neighbor, reachableFrom } from './gridQueries';
 import { PathSearch, SearchRevisions, beginFrontier, clearPathSearch, parkFrontier, rehydrateFrontier, touchCell, type Frontier } from './SearchState';
 import { heapPush, heapPop } from './searchHeap';
 import { routeHits, segmentIntersectsWall, wallHits, wallIntersects } from './wallSegments';
@@ -292,13 +292,14 @@ export class NavGrid {
     return deepest;
   }
   /** Exact solid query over the existing bake buckets; no second static collision world.
-   * Buckets already include a 2 m body margin. Larger footprints visit adjoining buckets. */
-  visitSolids(x: number, z: number, radius: number, visit: (wall: Wall, id: string) => void): void {
+   * Buckets already include a 2 m body margin. Larger footprints visit adjoining buckets. With `to` (perf): only the buckets
+   * along the sweep x,z -> to of a `radius` body, which hold every wall the sweep can touch (gridQueries.bucketNearSegment). */
+  visitSolids(x: number, z: number, radius: number, visit: (wall: Wall, id: string) => void, to?: { x: number; z: number }): void {
     if (!this.buckets.size && !this.blockers.size) return;
-    const reach = Math.max(0, radius - 2),
-      seen = reach ? new Set<Wall>() : null;
-    for (let cx = Math.floor((x - reach) / 4); cx <= Math.floor((x + reach) / 4); cx++)
-      for (let cz = Math.floor((z - reach) / 4); cz <= Math.floor((z + reach) / 4); cz++) {
+    const reach = Math.max(0, radius - 2), seen = reach || to ? new Set<Wall>() : null, tx = to?.x ?? x, tz = to?.z ?? z;
+    for (let cx = Math.floor((Math.min(x, tx) - reach) / 4); cx <= Math.floor((Math.max(x, tx) + reach) / 4); cx++)
+      for (let cz = Math.floor((Math.min(z, tz) - reach) / 4); cz <= Math.floor((Math.max(z, tz) + reach) / 4); cz++) {
+        if (to && !bucketNearSegment(cx, cz, x, z, to, reach)) continue;
         for (const w of this.buckets.get(cx)?.get(cz) ?? [])
           if (!seen?.has(w)) {
             seen?.add(w);

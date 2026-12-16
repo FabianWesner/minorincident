@@ -87,6 +87,7 @@ export function followerGoal(
 /** A large corpse is a physical body outside the route grid: a following survivor whose way to its goal a corpse
  * blocks keeps a swept detour round it (corpseDetour) until each leg is reached (recomputing an arc every tick orbits
  * the body). The route remembers the goal it was planned for; once a walking slot has moved on 1.5 m it is replanned. */
+const corpseRetryTicks = 30;
 function corpseApproach(world: SimWorld, e: EntitySnapshot, target: Point): Point {
   const s = e.civilian?.survivor;
   if (s?.mode !== 'follow') return target;
@@ -97,9 +98,13 @@ function corpseApproach(world: SimWorld, e: EntitySnapshot, target: Point): Poin
   while (s.corpseRoute && s.corpseRoute.length > 1 && dHypot(e.transform.x - s.corpseRoute[0].x, e.transform.z - s.corpseRoute[0].z) < 0.15)
     s.corpseRoute.shift();
   if (s.corpseRoute?.length === 1) delete s.corpseRoute;
-  if (!s.corpseRoute) {
+  // A search that found no detour (null) waits half a second before the next try: it spends up to 512 swept nodes, and 45
+  // followers bunched at a gorilla corpse while the courier walked on ran it every tick (PO 12-16, 30-54 ms ticks).
+  if (s.corpseHold) s.corpseHold--;
+  else if (!s.corpseRoute) {
     const path = corpseDetour(world, e, target);
     if (path?.length) s.corpseRoute = [...path, { x: target.x, z: target.z }];
+    else if (path === null) s.corpseHold = corpseRetryTicks;
   }
   return s.corpseRoute?.[0] ?? target;
 }

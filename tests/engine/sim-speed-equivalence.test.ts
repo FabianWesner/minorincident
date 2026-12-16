@@ -336,3 +336,61 @@ test('Destruction.trace: the reach cull returns the same hit as tracing every ob
   expect(hits).toBeGreaterThan(300);
   game.dispose();
 }, 60_000);
+
+test('StaticSolids.sweepSolids: reading the route walls along the sweep gives the full-square distance (L8 zoo fences)', async () => {
+  const { HeadlessGame } = await import('../../tools/headless/session');
+  const { bandHeight } = await import('../../src/sim/world/StaticSolids');
+  const { boxContact } = await import('../../src/sim/world/SolidGeometry');
+  const { dCos, dSin } = await import('../../src/core/deterministicMath');
+  const game = new HeadlessGame();
+  await game.load({ level: 'L8' as never });
+  const w = game.world!;
+  type Scenery = import('../../src/sim/world/StaticSolids').StaticSolids;
+  const scenery = (w.solids as unknown as { scenery: Scenery }).scenery;
+  const q = w.systems.combat!.query;
+  const contact = { depth: 0, nx: 0, nz: 0, inside: false };
+  /** The pre-change sweep: every solid within the square of `radius + distance` (reference). */
+  const reference = (
+    p: { x: number; y: number; z: number },
+    radius: number,
+    e: EntitySnapshot | undefined,
+    direction: { x: number; z: number },
+    distance: number,
+  ) => {
+    scenery.solids(p, radius + distance, e, box => {
+      const c0 = boxContact(box, p.x, p.z, radius, contact);
+      if (c0.nx * direction.x + c0.nz * direction.z >= 0) return;
+      const c = dCos(box.yaw ?? 0),
+        s = dSin(box.yaw ?? 0),
+        dx = p.x - box.x,
+        dz = p.z - box.z;
+      distance = Math.min(
+        distance,
+        q.wallDistance(
+          { x: 0, z: 0, y: box.y, halfX: box.halfX, halfZ: box.halfZ, halfY: box.halfY },
+          { x: dx * c - dz * s, z: dx * s + dz * c, y: bandHeight(box, p.y) },
+          { x: direction.x * c - direction.z * s, z: direction.x * s + direction.z * c },
+          distance,
+          radius,
+        ),
+      );
+    });
+    return distance;
+  };
+  const bodies = [undefined, w.entities.get(1)!, ...[...w.entities.iterate()].filter(e => e.civilian?.survivor).slice(0, 3)];
+  const rand = lcg(47);
+  let blocked = 0;
+  for (let i = 0; i < 4000; i++) {
+    const e = bodies[i % bodies.length];
+    const p = { x: -110 + rand() * 230, y: 0.7 + (rand() < 0.2 ? rand() * 3 : 0), z: -60 + rand() * 140 };
+    const angle = rand() * Math.PI * 2,
+      direction = { x: Math.cos(angle), z: Math.sin(angle) },
+      distance = [0.75, 3, 12, 40][i % 4]!,
+      radius = [0.3, 0.35, 0.45, 1.2][Math.floor(rand() * 4)]!;
+    const expected = reference(p, radius, e, direction, distance);
+    if (expected < distance) blocked++;
+    expect(scenery.sweepSolids(p, radius, e, direction, distance)).toBe(expected);
+  }
+  expect(blocked).toBeGreaterThan(800);
+  game.dispose();
+}, 60_000);

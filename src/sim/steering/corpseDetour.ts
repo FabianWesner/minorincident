@@ -36,8 +36,9 @@ export function corpseCandidates(world: SimWorld): Iterable<EntitySnapshot> {
 }
 
 /** A large corpse is a physical body outside the static route grid. Find a
- * swept, body-clear step around it before asking the ordinary route to resume. */
-export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): Point[] | undefined {
+ * swept, body-clear step around it before asking the ordinary route to resume. undefined: no detour needed; null: the
+ * bounded search ran and found none. */
+export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): Point[] | null | undefined {
   if ((goal.x - e.transform.x) ** 2 + (goal.z - e.transform.z) ** 2 < 0.01) return;
   const bodies: EntitySnapshot[] = [];
   for (const body of corpseCandidates(world))
@@ -117,4 +118,5 @@ export function corpseDetour(world: SimWorld, e: EntitySnapshot, goal: Point): P
         queue.push(next);
       }
   }
+  return null;
 }
