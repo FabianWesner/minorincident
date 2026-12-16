@@ -1,7 +1,7 @@
 /**
  * Invariant observer for the shared threat reaction (PO 2026-12-16: "every pedestrian should react when there's a
  * zombie in any level, no matter what"): no living, unarmed person stays idle within `nearM` of a visible live infected
- * for longer than `maxIdleS`. Idle = calm, no fear (`dangerUntil`), no cower, no cover crouch and no movement between
+ * for longer than `maxIdleS`. Idle = calm, not fighting (swing/shoot/hurt clip), no fear (`dangerUntil`), no cower, no cover crouch and no movement between
  * samples. Armed allies and responders (officers, soldiers, firefighters: they fight), hidden people, vehicle passengers, zoo animals and pets are outside the rule.
  */
 import { isLiveInfected } from '../../src/core/liveInfected';
@@ -53,7 +53,7 @@ export class CivilianReactionObserver {
         }
       const moved = !!last && dHypot(last.x - e.transform.x, last.z - e.transform.z) > 0.1;
       const reacting =
-        c.state !== 'calm' || c.story?.clip === 'npc-cower' || (c.dangerUntil ?? 0) > world.tick || !!c.survivor?.cover || moved;
+        c.state !== 'calm' || ['npc-cower', 'swing', 'shoot', 'hurt'].includes(c.story?.clip ?? '') || (c.dangerUntil ?? 0) > world.tick || !!c.survivor?.cover || moved;
       if (!near || reacting) {
         if (near) this.samples++;
         this.streak.delete(e.id);
