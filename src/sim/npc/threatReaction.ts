@@ -42,7 +42,7 @@ export const threatReaction = {
   /** A burning fire hazard this much beyond its own radius is a danger (m). */
   fireM: 2.5,
   /** Followers on a moving plan (formation, column) step away from a hostile this close, to the courier's far side (m). */
-  followerFleeM: 3,
+  followerFleeM: 5,
 } as const;
 
 /** The nearest live infected `e` perceives now (see module doc), or undefined. */
