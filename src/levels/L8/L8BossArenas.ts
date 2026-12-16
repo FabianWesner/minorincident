@@ -53,6 +53,9 @@ export interface L8ArenaState {
   armed?: boolean;
   /** The cleared pen's exit has shut behind the party for good. */
   shut?: boolean;
+  /** Elephant fight: next summoned wave (PO 2026-12-16) and how many runners it has called. */
+  summonAt?: number;
+  summoned?: number;
   /** First tick the courier stood inside the enclosure while no animal had turned yet. */
   zoneAt?: number;
   /** Last tick the courier hit one of this arena's animals before its fight (PO UAT 7: being shot makes them aware). */
@@ -72,6 +75,7 @@ export const arenaTicks = tickFields<L8ArenaState>({
   diveAt: 'tick',
   zoneAt: 'tick',
   awareAt: 'tick',
+  summonAt: 'tick',
 });
 /** The last gate state each arena gate announced, and the tick since which a live arena animal has stood outside its
  * shut enclosure (stray clocks of a discarded timeline go with a restore). */

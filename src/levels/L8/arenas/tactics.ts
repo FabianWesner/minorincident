@@ -376,7 +376,8 @@ export function traverseStep(arenas: L8BossArenas, e: EntitySnapshot): void {
       settleLanding(arenas, e, 'l8.arena-landing');
       // PO 2026-12-16 (no beaming): a landing that had to move off its mark gets there in a short visible hop from where the
       // arc ended, not in one tick.
-      const landed = { x: e.transform.x, y: e.transform.y, z: e.transform.z };
+      const hop = arenaBoss(e)!.traversal,
+        landed = hop ? { ...hop.to } : { x: e.transform.x, y: e.transform.y, z: e.transform.z };
       if (dHypot(landed.x - arc.x, landed.z - arc.z) > 0.5) {
         arenas.w.solids.wrote(e, 'l8.arena-landing');
         Object.assign(e.transform, arc);
@@ -438,7 +439,11 @@ export function settleLanding(arenas: L8BossArenas, e: EntitySnapshot, writer: s
     near = dist(e.transform, courier.transform) <= landingNearM;
   if (nav.clear(e.transform.x, e.transform.z, r) && (!near || nav.visible(courier.transform, e.transform, r))) return;
   const to = w.solids.find({ x: e.transform.x, y: e.transform.y, z: e.transform.z }, r, e.id, landingSearchM, true, 0, true);
-  if (to) w.solids.relocate(e, to, writer, 0);
+  if (!to) return;
+  // PO 2026-12-16 (no beaming): a correction longer than half a metre is a short visible hop, not a one-tick move.
+  const d = dHypot(to.x - e.transform.x, to.z - e.transform.z);
+  if (d > 0.5 && arenaBoss(e)) traverse(arenas, e, { x: to.x, y: to.y, z: to.z }, false, { ticks: 20 + Math.round(d * 6), height: 0.8 });
+  else w.solids.relocate(e, to, writer, 0);
 }
 
 /** A body pinned against cover (a pillar next to its landing mark, a displaced prop) cannot be freed by walk paths: hop it to the nearest clear spot
