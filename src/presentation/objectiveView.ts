@@ -55,3 +55,13 @@ export function objectiveView(mission: Mission | null | undefined, player: { x: 
 export function storyHidesHud(world: SimWorld): boolean {
   return !!storyShot(world)?.hideHud || !!presentationOf(world).story?.ending?.(world);
 }
+
+/**
+ * The story bubble stays on screen over a story beat that hides the HUD while the sim runs (the beat frames its speaker
+ * and says its line; PO 2026-12-16 "After I delivered the package, there was a speech bubble, but only visible for a
+ * fraction of a second"). A mission cinematic that stands the sim still has its own caption, and the ending owns the frame.
+ */
+export function storyBubbleOverShot(world: SimWorld): boolean {
+  const shot = storyShot(world);
+  return !!shot?.hideHud && !shot.pausesSim && !presentationOf(world).story?.ending?.(world);
+}

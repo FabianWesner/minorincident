@@ -36,9 +36,18 @@ export class ReadableLines<Id extends number | string = number> {
     this.lastTick = -1;
   }
 
-  update(tick: number, say: SpokenLine<Id> | null | undefined): SpokenLine<Id> | undefined {
+  /**
+   * `drawn` = the line returned is actually on screen this frame. While it is not (a story shot or the ending hides the
+   * HUD), the shown line's clock is held, so a line said under a HUD-hiding shot keeps its whole reading time for when it
+   * can be seen again.
+   */
+  update(tick: number, say: SpokenLine<Id> | null | undefined, drawn = true): SpokenLine<Id> | undefined {
     // A restore or a new level runs the clock back: nothing on screen belongs to the new timeline.
     if (tick < this.lastTick) this.reset();
+    if (!drawn && this.shown && this.lastTick >= 0) {
+      this.shown.at += tick - this.lastTick;
+      this.shown.until += tick - this.lastTick;
+    }
     this.lastTick = tick;
     // The scene cleared its line (scene cut, restore): drop what still waits, but let the shown line finish.
     if (say === null) this.queue = [];

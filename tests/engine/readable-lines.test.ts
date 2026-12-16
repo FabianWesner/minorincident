@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ReadableLines, lineFadeOutTicks } from '../../src/ui/readableLines';
 import { readingTicks } from '../../src/sim/missions/kit/speechBubble';
 import { TICKS_PER_SECOND as TICKS } from '../../src/core/maths';
+import { storyBeat } from '../../src/sim/missions/story';
+import { storyBubbleOverShot } from '../../src/presentation/objectiveView';
+import type { SimWorld } from '../../src/sim/root/SimWorld';
 
 // PO 2026-12-16: "After I delivered the package, there was a speech bubble, but only visible for a fraction of a second."
 const handover = '…The sample. They have been waiting for this. Thanks. Don’t hang around.';
@@ -71,5 +74,33 @@ describe('story bubble reading time', () => {
     const clerk = { id: 76, text: 'Morning! Cold-chain, handle with care.', at: 979, until: 1082 };
     const seen = visibleTicks(lines, () => clerk, 1143, 1143 + 20 * TICKS);
     expect(seen[clerk.text]).toBeGreaterThanOrEqual(readingTicks(clerk.text));
+  });
+
+  it('holds a line said while a story shot hides the HUD and shows it for its full reading time afterwards', () => {
+    // batch239 QA: the technician's line was said at 2788..3151, inside the handover beat that hid the HUD until 3290.
+    const lines = new ReadableLines();
+    const technician = { id: 75, text: handover, at: 2788, until: 3151 };
+    const hiddenUntil = 3290;
+    let drawnTicks = 0;
+    for (let tick = 2700; tick < 2700 + 30 * TICKS; tick++) {
+      const drawn = tick < 2788 || tick >= hiddenUntil;
+      const say = lines.update(tick, tick >= 2788 && tick < technician.until ? technician : undefined, drawn);
+      const opacity = say ? Math.min(1, (tick - say.at) / 10, 1 - (tick - say.until) / lineFadeOutTicks) : 0;
+      if (drawn && say?.text === handover && opacity > 0) drawnTicks++;
+    }
+    expect(drawnTicks).toBeGreaterThanOrEqual(readingTicks(handover));
+  });
+
+  it('keeps the story bubble on screen over a running beat, not over a sim-pausing cinematic or the ending', () => {
+    const world = (story: unknown, cinematic: unknown = null, ending = false) =>
+      ({
+        level: { presentation: { story: { ending: () => (ending ? { phase: 'title' } : undefined) } } },
+        systems: { missions: { state: { cinematic }, controller: { story: () => story }, def: { cinematics: { c: { position: [0, 9, 9], target: [0, 0, 0] } } } } },
+        entities: { get: () => undefined },
+      }) as unknown as SimWorld;
+    expect(storyBubbleOverShot(world(storyBeat('l1-story')))).toBe(true);
+    expect(storyBubbleOverShot(world(null))).toBe(false);
+    expect(storyBubbleOverShot(world(null, { id: 'c' }))).toBe(false);
+    expect(storyBubbleOverShot(world(storyBeat('l1-story'), null, true))).toBe(false);
   });
 });
