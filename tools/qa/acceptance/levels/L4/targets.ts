@@ -21,11 +21,9 @@ export const targets: TargetPolicy = {
     includeGroup: false,
     reachPercent: 90,
   }),
-  // The later runs keep real pressure (PO 2026-12-16: "when I walk to the cellar, there are zero zombies").
-  extra: [
-    { window: 'step/siren', perMinute: 4, includeGroup: false, row: 'L4-07', mode: 'skilled' },
-    { window: 'step/hide', perMinute: 3, includeGroup: false, row: 'L4-13', mode: 'skilled' },
-  ],
+  // The later runs (post, siren, hide) are measured by tools/qa/acceptance/levels/L4/opening-run.ts: the passive audit never leaves
+  // the quartermaster, so step windows after `key` would always be unobserved there (and `siren` is a 1.2 s interaction).
+  extra: [],
   observed: [],
   docs: [
     { order: 4, id: holdTargets.edges.id, fragments: [...holdTargets.edges.doc] },

@@ -9,8 +9,6 @@ export const reportPolicy: ReportPolicy = {
     { prefix: 'L4/wave/war-0', criterion: 'L4-06, G-22' },
     { prefix: 'L4/wave/breach-', criterion: 'L4-05, G-22' },
     { prefix: 'L4/step/key', criterion: 'L4-07' },
-    { prefix: 'L4/step/siren', criterion: 'L4-07' },
-    { prefix: 'L4/step/hide', criterion: 'L4-13' },
   ],
   checkKinds: { 'L4-11': ['browser-visual', 'browser-input', 'PO'] },
   subjectiveReview: {
