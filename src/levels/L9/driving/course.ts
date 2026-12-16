@@ -54,6 +54,17 @@ export function spawnSetPieces(controller: LevelNineDriving): void {
     [cfg.gate.x, -cfg.gate.sideZ, 'fence'],
   ] as const)
     s.obstacleIds.push(w.systems.vehicles!.obstacles.spawn(kind, { x, z }));
+  for (const chicane of cfg.chicanes) {
+    const line = crossing.routes.find(r => r.id === chicane.route)!.points;
+    for (let i = 0; i < chicane.count; i++) {
+      const x = chicane.fromX + i * cfg.chicane.stepM,
+        j = line.findIndex((p, index) => index > 0 && line[index - 1][0] <= x && p[0] >= x),
+        [ax, az] = line[j - 1],
+        [bx, bz] = line[j];
+      const z = az + ((bz - az) * (x - ax)) / (bx - ax) + (i % 2 ? -1 : 1) * cfg.chicane.offsetM;
+      s.obstacleIds.push(w.systems.vehicles!.obstacles.spawn('jersey-barrier', { x, z }));
+    }
+  }
 }
 
 export function seat(controller: LevelNineDriving, e: EntitySnapshot): void {

@@ -175,3 +175,33 @@ test('L9 smashable props: a light prop rammed at speed flies, tumbles, lands wit
     world.dispose();
   }
 }, 120_000);
+
+test('L9 new jumps: each added ramp on a long straight launches a floored APC into a real airborne arc and lands it', async () => {
+  const world = await load();
+  try {
+    const l9 = l9Of(world.systems.missions!)!,
+      d = l9.driving,
+      s = d.state;
+    world.systems.missions!.begin();
+    for (let i = 0; i < 5; i++) world.update();
+    world.systems.combat!.damage.god = true;
+    const car = world.systems.vehicles!.cars.get(l9.state.carId)!;
+    const gas = emptyInput();
+    for (const id of ['culvert', 'hardstand', 'hayrick', 'cattle-grid', 'dry-wash', 'spoil-heap']) {
+      const ramp = l9Course.ramps.find(r => r.id === id)!;
+      placeCar(d, car, ramp.x - 45, ramp.z, 0);
+      for (let i = 0; i < 600 && !s.jumped.includes(id); i++) {
+        const p = car.entity.transform,
+          delta = Math.atan2(Math.sin(-Math.atan2(ramp.z - p.z, ramp.x + 30 - p.x) - p.yaw), Math.cos(-Math.atan2(ramp.z - p.z, ramp.x + 30 - p.x) - p.yaw));
+        gas.drive = { throttle: 1, steer: Math.max(-1, Math.min(1, delta * 2)) };
+        world.applyInput(gas, 'keyboard');
+        world.update();
+      }
+      const flight = s.airtime?.find(a => a.id === id);
+      expect(flight, `${id}: a jump is recorded`).toBeTruthy();
+      expect(flight!.ticks, `${id}: airborne for a real arc`).toBeGreaterThanOrEqual(20);
+    }
+  } finally {
+    world.dispose();
+  }
+}, 180_000);

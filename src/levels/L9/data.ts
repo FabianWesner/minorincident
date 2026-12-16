@@ -147,7 +147,25 @@ export const l9Course = {
     { id: 'wreck-pile', x: 135, z: -326.4 },
     { id: 'embankment', x: -105, z: 255 },
     { id: 'creek-bank', x: 115, z: 230.8 },
+    // l9-fun-drive (PO 2026-12-16: "more curves, obstacles, jumps"): one more jump per long straight (z on the route line at x).
+    { id: 'culvert', x: -250, z: -338 },
+    { id: 'hardstand', x: 290, z: -329 },
+    { id: 'hayrick', x: -200, z: 247.7 },
+    { id: 'cattle-grid', x: 260, z: 238 },
+    { id: 'dry-wash', x: -100, z: -24.4 },
+    { id: 'spoil-heap', x: 300, z: -12.9 },
   ],
+  /**
+   * l9-fun-drive: concrete chicanes on the long straights. Jersey barriers alternate across the lane (`offsetM` either side of the route
+   * line) every `stepM`, so a clean line weaves between them; ramming one at speed throws it but costs durability like any heavy block.
+   */
+  chicanes: [
+    { route: 'road', fromX: -200, count: 4 },
+    { route: 'road', fromX: 170, count: 4 },
+    { route: 'countryside', fromX: -10, count: 4 },
+    { route: 'dry-shortcut', fromX: -60, count: 4 },
+  ],
+  chicane: { stepM: 16, offsetM: 1 },
   /** r32-l9fun: painted boost strips on the long straights (route lines); crossing one at speed gives the APC a 4 s engine boost. */
   boosts: [
     { x: -280, z: -335.6 },
