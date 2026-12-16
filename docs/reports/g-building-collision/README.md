@@ -207,21 +207,34 @@ the courier was in her grid component (component trace t4800-7500), so none of t
 reorders the shared crowd-lane budget and the runs diverge from there. Same deaths over five seeds, two seeds slower and
 three faster: combat variance, no snag. The L3 complete fingerprint row records the tick-budget outcome.
 
-## Results of the definitive remote bundle (Hetzner, round-4 tree 66187f0b)
-- Vitest default + batch 172/172 files (703 tests, 1 skipped; the 171 of the previous bundle plus
-  tests/engine/displaced-corpse.test.ts), incl. tests/engine/determinism.test.ts with the L8 locality tests unchanged.
-- Architecture guards (`--project architecture`) 11/11 files, 106 tests.
+## Results of the definitive remote bundle (Hetzner, review-round-4 tree 2616d758)
+- Vitest default + batch 173/173 files (705 tests, 1 skipped; adds tests/engine/pocket-escape.test.ts), incl.
+  tests/engine/determinism.test.ts with the L8 locality tests unchanged.
+- Architecture guards (`--project architecture`) 11/11 files.
 - Vitest nightly 4/4 (walk-through, content-invariants, contract, vehicle-scenes), 20 tests.
-- Complete bot seed 1: L1 115 s 0 deaths, L2 152 s 0, L3 244 s 1, L4 306 s 7, L5 230 s 0, L6 182 s 0, L7 144 s 1,
-  L8 535 s 5, L9 172 s 0, L10 1148 s 1; all complete, 0 collision failures (L4 was `mission-failed` with 3 collision
-  failures on 8e1e3c93; L3 see the seed table above).
-- Fingerprints (high, all levels) vs the review-round base: 16/30 cases diverge (L1-L5 and L7 complete + retry, L6 retry,
-  L8 empty/complete/retry), 32 rows spliced (high rows reused for the low label; compact JSON). The only row the buried-corpse
-  fix changes against the 8e1e3c93 run is L4 complete (t9810 on): its outcome is back to `tick-budget` (the 240 s cap; the
-  bot needs 306 s) instead of `mission-failed`. L3 complete is `tick-budget` (seed-1 variance, table above); every other
-  case keeps its outcome.
-- Determinism (seed 3, low, complete): two runner runs identical; L8 renewed (899ddc73 -> 70332284, the routing change),
-  L1, L4, L9, L10 unchanged.
+- Complete bot seed 1: L1 115 s 0 deaths, L2 163 s 0, L3 196 s 0, L4 304 s 7, L5 230 s 0, L6 182 s 0, L7 144 s 1,
+  L8 535 s 5, L9 172 s 0, L10 1148 s 1; all complete, 0 collision failures.
+- Fingerprints (high, all levels) vs the round-4 rows (66187f0b): 11/30 cases diverge (L1-L5 complete + retry, L6 retry;
+  L7-L10 identical), 22 rows spliced (high rows reused for the low label; compact JSON). Outcomes: L3 complete completes
+  again (97 samples, 194 s); L4 complete stays `tick-budget` (no collision failure); L3 retry is now `tick-budget`, see below;
+  every other case keeps its outcome.
+- Determinism (seed 3, low, complete): two runner runs identical, all five digests equal to the committed baseline
+  (L8 70332284 from round 4; L1, L4, L9, L10 unchanged).
+
+### L3 `retry` fingerprint at the tick budget
+Retry scenario (forced restart at tick 3000), 400 s cap, seeds 1-5, local (Mac = Linux per the determinism receipts):
+
+| seed | 5c02efe4 (before review round 4) | 2616d758 |
+|---|---|---|
+| 1 | complete t12960 | complete t14400 (exactly the 240 s cap) |
+| 2 | complete t12960 | complete t10920 |
+| 3 | complete t16560 | complete t12000 |
+| 4 | complete t12000 | complete t11040 |
+| 5 | complete t14520 | complete t13320 |
+| mean | 230 s | 206 s |
+
+Seed 1 finishes on the tick the fingerprint's 240 s budget ends, so the row records `tick-budget`; over five seeds the
+retry is faster than before. Combat variance from the reordered crowd budget, as for L3 complete above.
 
 ## Results of the previous remote bundle (Hetzner, review-round tree 8d01fced)
 - Audit + walk-through baseline re-recorded (table above).
