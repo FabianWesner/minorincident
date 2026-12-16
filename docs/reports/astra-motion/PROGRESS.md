@@ -19,3 +19,15 @@ Local archive `minorincident-evidence/astra-motion/` beside the repository.
 - courier-rig.jpg, courier-male-rig.jpg and corgi-rig.jpg sample the underlying clips separately. These are isolated rig renders. They do not prove contacts with vehicles, props or terrain.
 - seated.jpg covers L3, L2 and L6. face.jpg shows calm, running, fleeing, grabbed and infected states at follow zoom 1.5. detail.jpg adds front and side views. The attacker partly obscures the grabbed face.
 - metal.jpg, gpulow-sheet.jpg and highlow-sheet.jpg sample HIGH WebGPU, LOW WebGPU and LOW WebGL2 respectively. The L6 first-person crop shows the platform and reticle. It cannot verify the hands.
+
+## Verification
+
+- TypeScript and ESLint on changed files passed. Architecture, actor skins, motion and pose support passed 125 tests with one worker. Six targeted render contracts also passed. The face band generator reproduced the resident table, then added 31 entries for native infected.
+- Strict full fingerprint replay matched the local main replay from 6cfd8e02 in all 60 cases. Some baseline cases end at the tick budget. Equality verifies simulation parity only.
+- L7 departure required a wider inspection area to include the first street encounter. seat-departure.jpg shows the bus from the side as followers board. L8 transport and companion fixtures still sent passengers to the cab. The capture harness used the authored rear entry at (−3.35, 0) instead. seat-transport.jpg and seat-companion.jpg show entry and exit. seat-push.jpg covers an APC exterior. seat-qa-handover-depot.jpg shows parcel delivery. seat-qa-l2-truck-drive-full.jpg shows the convoy from above.
+- [Expression close-ups](faces.jpg) show the five states after switching the infected pulse to the shared render clock. seat-cast0.jpg through seat-cast3.jpg sample walking and running across 28 upright resident models. seat-cast4.jpg covers the frail chase with native and turned infected. The later check-departure.jpg includes the guard after correcting the absolute gaze.
+- seat-L6.jpg and seat-L9.jpg show the actual first-person hands and cab with the inspection camera disabled. The dark upper-right rectangle is the hidden HUD capture area. The isolated L10 fixture discarded the roads even when expanded. For check-qa-courier-m-l10-canister-back.jpg the browser harness used the source layout roads. No fixture or level changes ship.
+
+## Pending sign-off
+
+At the last check main remained at 6cfd8e02. The separate bike pose hotfix e4e7f7eb has not landed there. Ridden contact checks on both couriers remain pending. The clips and gameplay samples do not certify every gear, grip and terrain combination. There are no separate swim, ladder, dig, fetch or pet clips in the sampled libraries. Companion injury, carrying, and jump interactions were not independently validated. The model switch is active on this branch. Final visual approval remains open.
