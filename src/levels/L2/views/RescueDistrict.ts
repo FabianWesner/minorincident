@@ -11,7 +11,7 @@ import { paint } from '../../../render/district/signCanvas';
 import { apron, crewEntry, dutyPane, engineDrive } from '../../../render/district/bayApron';
 import { station, stationBorder, lintel } from '../../../render/district/bayTrim';
 import { apparatusFloor, fireDept } from '../../../render/district/fireStationPanels';
-import { l2Station } from '../data';
+import { l2, l2Station } from '../data';
 import { grocer, paving, loadingPad } from './rescuePaving';
 
 const brick = '#aa4936',
@@ -65,9 +65,10 @@ function shopfront(low: boolean, front: MarketFront) {
     }
     s.box(teal, [x, 2.754, 0.132], [w, 0.065, 0.09]);
     windowStock(s, x, w, low);
-    if (front.east || x > 0) {
-      produce(s, x - 0.534, x < 0 ? '#ec4531' : '#a2bf35', low);
-      produce(s, x + 0.529, x < 0 ? '#ff9023' : '#fa5e2a', low);
+    // The east bay nearest the corner is the crew's approach to the doors.
+    if (x > 0) {
+      produce(s, x - 0.534, '#a2bf35', low);
+      produce(s, x + 0.529, '#fa5e2a', low);
     }
     // A scalloped valance and curved alternating canvas gores. The short
     // projection keeps trapped faces and the rescue animation in view.
@@ -105,10 +106,10 @@ function shopfront(low: boolean, front: MarketFront) {
 // automatic lawn cover. Their surfaces have no effect on navigation.
 const pavingBounds = {
   engine: [l2Station.x + 8.94, l2Station.z - 2.85, 6.28, 17.13],
-  plaza: [-46.817, -40.12, 8.846, 13.221],
-  side: [-55.62, -35.487, 8.744, 4.173],
+  plaza: [-46.817 + l2.marketShiftX / 2, -40.12, 8.846 - l2.marketShiftX, 13.221],
+  side: [-55.62 + l2.marketShiftX, -35.487, 8.744, 4.173],
 } as const;
-const marketCorner = { x: -51.16, z: -37.45 };
+const marketCorner = { x: -51.16 + l2.marketShiftX, z: -37.45 };
 const lampDepthM = 1.32;
 const marketLights = marketFronts.map(({ x, z, east: facesEast }) =>
   footprint({

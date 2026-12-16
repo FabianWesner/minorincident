@@ -23,3 +23,15 @@ L8 at load still uses the [presentation relocation](../astra-motion/parking.jpg)
 [Walk and run comparison](motion.jpg). Recorded two three-second Scene Lab sequences per version at 30 samples/s on HIGH WebGL2. A pedestrian and survivor share the view at zoom 1 and 1.5. The walk changes to a run command at frame 90 of 180 simulation ticks. The follower has a separate catch-up pace. The difference is subtle at 1.5. Reduced free leg reach and arm swing, compensated ankle pitch and delayed the shoulder twist. The existing distance cadence and plant solver remain in place. These frames do not establish zero sliding on every rig.
 
 A speaker now releases a sideways look by 90 degrees, and rewinding resets the held target. Escorts previously forced fear and hit inputs off. They now gasp during the first 18 ticks of attack recovery and breathe fearfully through cover and recovery. [Existing expression strips](../astra-motion/faces.jpg) show the shared facial states. The new walk capture does not exercise a live escort hit.
+
+## 5. Recorded market and lagoon runs
+
+[Replay pairs and lawn frames](recordings.jpg). The two completed seed 1 recordings on 6cfd8e02 drifted on the new simulation. L2 reached only calm and L8 only sanctuary. Served archived 6cfd8e02 sources and matching assets locally, using the existing replay tool. Both reached progression on the original code. The first L2 pass logged a missing layout resource during archive setup. The repeat with the routes present and the aligned comparison had no browser errors.
+
+L2 reached the doors at tick 4,271. Reviewed the 66–74 s window at 6 fps and compared individual shots. At ticks 4,100–4,250 the nearby firefighters were real crew IDs 19–21. The east glass centre was at x −51.35 while the placed door was at −52.05. Crew 19 and 21 stood at approximately −51.3 and −51.4, intersecting the display. The store moved west 0.7 m but its window dressing did not. Applied the existing market shift to both facades and paving, derived the chains and effects from the same centres and cleared the produce case from the approach. Replayed with only these view changes on the original build. The crew are visible outside, both runs reached progression at 8,550 ticks, and a new test compares both fronts with the actual door placements. No evidence that shoppers were assigned helmets.
+
+L8 reached escape at tick 50,593 and progression at 51,073. Reviewed 26 original-build stills and the 139–153 s lawn window at 5 fps. Tick 8,324 has six nearby runners using civilian looks. The crowd, blood and fading bodies overlap heavily. I could not isolate the reported blocky green corpse pile or confirm that this was the exact screenshot window. Left the roster unchanged.
+
+## Validation
+
+Typecheck, changed-file ESLint, targeted asset validation and 248 tests across 26 files passed, including architecture. The strict simulation comparison matched all 60 cases byte for byte against the previous merged tree's saved run. L3 retry and L8 and L10 complete and retry still hit 14,400 ticks on both tiers, as in the baseline. This verifies unchanged outcomes, including the timeouts.
