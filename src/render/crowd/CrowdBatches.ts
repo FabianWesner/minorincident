@@ -15,7 +15,6 @@ import { assetView } from '../../assets/viewTraits';
 import { CrowdLocomotion } from '../characters/CrowdLocomotion';
 import { CrowdFigureProbe } from '../characters/CrowdFigureProbe';
 import {
-  BufferGeometry,
   Color,
   Group,
   InstancedInterleavedBuffer,
@@ -25,7 +24,7 @@ import {
   StreamDrawUsage,
 } from 'three/webgpu';
 import { packCrowdParts } from '../assets/crowd';
-import { bakeInfected, bakeInfectedAsync, framesPerClip, infectedClips } from '../characters/bakeInfected';
+import { bakeInfectedAsync, framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { loadGate } from '../assets/loadGate';
 import { CrowdPosePalette } from '../characters/CrowdPosePalette';
@@ -39,7 +38,6 @@ import { loadSkinnedCrowdBake } from '../assets/civilianBake';
 import { awaitBakeDelivery } from './bakeDelivery';
 import {
   BakedBatch,
-  PreparedBatch,
   preparedBatches,
   preparedBatchLimit,
   cloneBatchGeometry,
@@ -79,7 +77,9 @@ export class CrowdBatches {
   }
 
   private corpseTier(role: string, asset: string) {
-    return role === 'dog' || role === 'firefighter' ? 'lod0' : this.state.registry.definition(asset).corpseLod;
+    // The tier owning the retained body must also supply its clip and UV atlas.
+    if (alphaLookAssets.includes(asset) || role === 'dog' || role === 'firefighter') return 'lod0';
+    return this.state.registry.definition(asset).corpseLod;
   }
 
   private standingScale({ human, healthy, role, def }: BatchLook) {
@@ -124,12 +124,6 @@ export class CrowdBatches {
       capacity = role === 'crow' ? 800 : 350;
     // Animal bosses are dark coats too: the full night figure fill turned the gorilla into a flat pale-blue blob; same Alpha value as the Mega.
     const enclosureBoss = !healthy && !!def.enclosureAnimal;
-    // The retained Alpha corpse is LOD0. Establish its own atlas binding before
-    // a far batch prepares pages from that source, regardless of arrival order.
-    if (crowd.sharedAlphaSurface === 'every-lod' && alpha && lod === 'lod2') {
-      await this.services.requestBatch(def, 'lod0');
-      if (this.state.disposed) return;
-    }
     if (requiredCorpseLod && lod !== requiredCorpseLod) {
       await this.services.requestBatch(def, requiredCorpseLod);
       if (this.state.disposed) return;
@@ -162,6 +156,14 @@ export class CrowdBatches {
     const baked = prepared ? this.reusePrepared(look, prepared, preparedKey) : await this.bakeBatch(look, preparedKey, delivered, prebuilt);
     if (!baked) return;
     baked.geometry.userData.crowdLod = lod;
+    // Keep an uninstanced wrapper around the same immutable fitted arrays for
+    // both fresh and cached bodies. The source tier owns the pose and atlas.
+    if (lod === look.corpseLod) {
+      const body = cloneBatchGeometry(baked.geometry);
+      const definition = this.state.registry.definition(asset);
+      body.userData.corpseSource = lod === 'lod0' ? definition.glb : definition.lods?.[lod] ?? definition.glb;
+      this.state.corpseGeometry.set(key, body);
+    }
     const { locomotion, probe } = this.batchLocomotion(look, baked);
     if (!baked.clip.binds || !baked.geometry.hasAttribute('_skin')) throw new Error(`${asset} is missing the v2 skinned crowd contract`);
     this.state.accessories?.registerSkull(asset, baked.geometry);
@@ -218,8 +220,8 @@ export class CrowdBatches {
     return { locomotion, probe };
   }
   /** A prepared CPU batch from an earlier level: refresh its cache slot, add the clip joints and clone its geometry. */
-  reusePrepared(look: BatchLook, prepared: PreparedBatch, preparedKey: string): BakedBatch {
-    const { key, atlas, model } = look;
+  reusePrepared(look: BatchLook, prepared: BakedBatch, preparedKey: string): BakedBatch {
+    const { atlas, model } = look;
     if (preparedBatches.get(preparedKey) === prepared) {
       preparedBatches.delete(preparedKey);
       preparedBatches.set(preparedKey, prepared);
@@ -233,25 +235,21 @@ export class CrowdBatches {
         model.add(joint);
       }
     model.updateMatrixWorld(true);
-    const baked = {
+    return {
       ...prepared,
       texture: atlas,
       geometry: cloneBatchGeometry(prepared.geometry),
       shirtColor: prepared.shirtColor?.clone(),
     };
-    if (prepared.corpse && !this.state.corpseGeometry.has(key)) this.state.corpseGeometry.set(key, cloneBatchGeometry(prepared.corpse));
-    if (prepared.corpseClip && !this.state.corpseClips.has(key)) this.state.corpseClips.set(key, prepared.corpseClip);
-    return baked;
   }
-  /** Bake (or take the shipped bake of) the batch geometry: weld, corpse source, part packing and appearance marks.
-   * Null once the view is disposed. */
+  /** Weld, pack and mark the delivered or locally baked surface before instancing. */
   async bakeBatch(
     look: BatchLook,
     preparedKey: string,
     delivered: BakedBatch | undefined,
     prebuilt: Promise<BakedBatch | undefined> | undefined,
   ): Promise<BakedBatch | null> {
-    const { lod, key, role, asset, crowd, atlas, human, alpha, textured, corpseLod, model } = look;
+    const { lod, role, asset, crowd, atlas, human, alpha, textured, model } = look;
     // The finished geometry is cached below (preparedBatches), so the raw bake is not kept a second time.
     const args = [
       model,
@@ -311,146 +309,24 @@ export class CrowdBatches {
       baked.geometry.dispose();
       return null;
     }
-    let createdCorpse: BufferGeometry | null = null,
-      corpseClip: BakedBatch['clip'] | undefined;
-    if (lod === corpseLod) {
-      const corpse = await this.bakeCorpse(look, baked);
-      if (!corpse) return null;
-      ({ createdCorpse, corpseClip } = corpse);
-    }
-    if (alpha && lod === 'lod0') {
-      if (!this.state.corpseGeometry.has(key)) {
-        const corpse = baked.geometry.clone();
-        packCrowdParts(corpse);
-        if (human) markCrowdAppearance(corpse);
-        corpse.userData.corpseSource = this.state.registry.definition(asset).glb;
-        this.state.corpseGeometry.set(key, corpse);
-        this.state.corpseClips.set(key, baked.clip);
-      }
-      createdCorpse = this.state.corpseGeometry.get(key)!;
-      corpseClip = this.state.corpseClips.get(key);
-    }
-    await yieldIfNeeded();
-    if (this.state.disposed) {
-      baked.geometry.dispose();
-      return null;
-    }
     packCrowdParts(baked.geometry);
     if (human) markCrowdAppearance(baked.geometry);
     compactCrowdGeometry(baked.geometry);
-    if (createdCorpse) compactCrowdGeometry(createdCorpse);
-    if (preparedKey) this.cachePrepared(preparedKey, baked, createdCorpse, corpseClip);
+    if (preparedKey) this.cachePrepared(preparedKey, baked);
     return baked;
   }
-  /** The permanent corpse source of the far tier: the textured body itself, the intact LOD0 of dogs, firefighters and
-   * Alphas, or a clone of the baked body. Null once the view is disposed. */
-  async bakeCorpse(
-    look: BatchLook,
-    baked: BakedBatch,
-  ): Promise<{ createdCorpse: BufferGeometry | null; corpseClip: BakedBatch['clip'] | undefined } | null> {
-    let createdCorpse: BufferGeometry | null = null,
-      corpseClip: BakedBatch['clip'] | undefined;
-    const { def, lod, key, role, asset, atlas, human, alpha, textured } = look;
-    if (atlas && human && !alpha) {
-      // The authored textured tier already meets its budget. Keep its UV
-      // surface for both live actors and frozen permanent bodies.
-      const corpse = baked.geometry.clone();
-      packCrowdParts(corpse);
-      corpse.userData.crowdLod = lod;
-      const definition = this.state.registry.definition(asset);
-      corpse.userData.corpseSource = lod === 'lod0' ? definition.glb : definition.lods?.[lod] ?? definition.glb;
-      this.state.corpseGeometry.set(key, corpse);
-      createdCorpse = corpse;
-    } else {
-      const intactSource = role === 'dog' || role === 'firefighter';
-      if (intactSource || alpha) {
-        // Dogs, industrial firefighters and Alphas retain their intact skinned LOD0.
-        const cachedBody = await loadSkinnedCrowdBake(crowdBakeId(def), 'lod0');
-        const bodyModel = cachedBody ? undefined : ((await this.state.registry.loadAsset(asset, 'lod0', def.decay)) as Group);
-        if (this.state.disposed) {
-          baked.geometry.dispose();
-          return null;
-        }
-        // LOD0 and LOD2 can finish in either order. Both must retain the same
-        // intact source, including when a distant victim settles before a hero draw.
-        const existing = alpha ? this.state.corpseGeometry.get(key) : undefined;
-        if (existing) {
-          createdCorpse = existing;
-          corpseClip = this.state.corpseClips.get(key);
-        } else {
-          const skin = crowdBakeId(def);
-          const body =
-            cachedBody ??
-            bakeInfected(
-              bodyModel!,
-              this.state.registry.definition(asset).animatedNodes,
-              false,
-              undefined,
-              undefined,
-              true,
-              textured,
-              await infectedSurface(this.state.registry, skin, 'lod0'),
-            );
-          repairDeathPoses(body.clip, body.geometry, { prone: alpha || !!assetView(asset)?.proneDeath });
-          if (!cachedBody) deinterleaveGeometry(body.geometry);
-          const corpse = cachedBody ? body.geometry : mergeCrowdVertices(body.geometry);
-          if (!cachedBody) body.geometry.dispose();
-          if (this.state.disposed) {
-            corpse.dispose();
-            baked.geometry.dispose();
-            return null;
-          }
-          corpse.userData.crowdLod = lod;
-          corpse.userData.corpseSource = this.state.registry.definition(asset).glb;
-          corpseClip = body.clip;
-          this.state.corpseClips.set(key, corpseClip);
-          packCrowdParts(corpse);
-          if (human) markCrowdAppearance(corpse);
-          this.state.corpseGeometry.set(key, corpse);
-          createdCorpse = corpse;
-        }
-      }
-      if (this.state.disposed) {
-        baked.geometry.dispose();
-        return null;
-      }
-      if (!alpha && !intactSource) {
-        const corpse = baked.geometry.clone();
-        if (this.state.disposed) {
-          corpse.dispose();
-          baked.geometry.dispose();
-          return null;
-        }
-        packCrowdParts(corpse);
-        if (human) markCrowdAppearance(corpse);
-        this.state.corpseGeometry.set(key, corpse);
-        corpseClip = baked.clip;
-        this.state.corpseClips.set(key, corpseClip);
-        createdCorpse = corpse;
-      }
-    }
-    return { createdCorpse, corpseClip };
-  }
-  /** Keep the finished CPU batch (and its corpse) for the next level that loads the same model, LOD and tier. */
-  cachePrepared(
-    preparedKey: string,
-    baked: BakedBatch,
-    createdCorpse: BufferGeometry | null,
-    corpseClip: BakedBatch['clip'] | undefined,
-  ): void {
+  /** Keep the finished CPU batch for the next level that loads the same model, LOD and tier. */
+  cachePrepared(preparedKey: string, baked: BakedBatch): void {
     preparedBatches.set(preparedKey, {
       ...baked,
       texture: undefined,
       geometry: cloneBatchGeometry(baked.geometry),
       shirtColor: baked.shirtColor?.clone(),
-      corpse: createdCorpse ? cloneBatchGeometry(createdCorpse) : null,
-      corpseClip,
     });
     if (preparedBatches.size > preparedBatchLimit) {
       const oldest = preparedBatches.keys().next().value!;
       const old = preparedBatches.get(oldest)!;
       old.geometry.dispose();
-      old.corpse?.dispose();
       preparedBatches.delete(oldest);
     }
   }
@@ -464,7 +340,7 @@ export class CrowdBatches {
     sharedSkin: SharedSkin | undefined,
   ) {
     const texture = poses.texture;
-    const { lod, key, alpha, capacity, corpseLod } = look;
+    const { lod, key, capacity, corpseLod } = look;
     const { sharedPose, inlineAccessories } = spec;
     const slot = lod === 'lod0' ? this.state.heroSlots.get(key) : undefined;
     interleaveTexturedCrowd(baked.geometry);
@@ -529,7 +405,7 @@ export class CrowdBatches {
       crowdSurfaceBindings.set(mesh.geometry, surface);
       const body = this.state.corpseGeometry.get(key);
       // Never rebind frozen UVs when a different live tier finishes streaming.
-      if (body && lod === (alpha ? 'lod0' : corpseLod)) crowdSurfaceBindings.set(body, surface);
+      if (body && lod === corpseLod) crowdSurfaceBindings.set(body, surface);
     }
     return mesh;
   }
@@ -541,15 +417,14 @@ export class CrowdBatches {
     // every combat scene so the first settled blast victims cannot link it
     // synchronously during play. Waiting for this.state batch also guarantees the
     // intact corpse geometry exists before the loading draw.
-    if (lod === look.corpseLod || (alpha && lod === 'lod0')) {
+    if (lod === look.corpseLod) {
       // The Mega falls face down like the Alpha. Its side fall read as a red lump at the game camera; prone,
       // the splayed legs, arms and spine ridge read as a fallen giant.
       const deaths: (typeof infectedClips)[number][] = alpha ? ['death-back'] : role === 'crawler' ? ['death-side'] : [...corpsePoses];
-      const source = this.state.corpseGeometry.get(key) ?? mesh.geometry.userData.inlineBody ?? mesh.geometry,
-        corpseClip = this.state.corpseClips.get(key) ?? baked.clip;
+      const source = this.state.corpseGeometry.get(key) ?? mesh.geometry.userData.inlineBody ?? mesh.geometry;
       for (const death of deaths) {
         const frame = infectedClips.indexOf(death) * framesPerClip + framesPerClip - 1;
-        corpsePages.add(this.state.staticCorpses.prepare(`${key}:${death}:0`, source, material, corpseClip, frame));
+        corpsePages.add(this.state.staticCorpses.prepare(`${key}:${death}:0`, source, material, baked.clip, frame));
       }
     }
     if (lod !== look.corpseLod && lod === this.state.nearCorpseTier(key, asset, human && !alpha))

@@ -33,7 +33,7 @@ import { MotionPresentation, crowdTurnRate } from '../characters/MotionPresentat
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { MotionPhase } from '../characters/MotionPhase';
 import { EntityCache } from '../EntityCache';
-import { Batch, CrowdDef, CrowdLod, BakedBatch, ashGeometry } from './shared';
+import { Batch, CrowdDef, CrowdLod, ashGeometry } from './shared';
 import { alphaLookAssets } from '../../data/alphaLooks';
 
 const crowdDrawLimit = 30;
@@ -99,7 +99,6 @@ export class CrowdState extends Group {
   readonly ashSwatch = new Color();
   readonly charAsh = new Color('#302d29');
   readonly corpseGeometry = new Map<string, BufferGeometry>();
-  readonly corpseClips = new Map<string, BakedBatch['clip']>();
   entityRevision = -1;
   frozenRevision = -1;
   readonly figures: EntitySnapshot[] = [];

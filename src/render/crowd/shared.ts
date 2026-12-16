@@ -73,8 +73,7 @@ export function tierGait(b: {
   return speed >= 5.35 ? 'infected-sprint' : speed >= 4.4 && speed < 4.92 ? 'infected-frail' : 'infected-lurch';
 }
 export type BakedBatch = ReturnType<typeof bakeInfected>;
-export type PreparedBatch = BakedBatch & { corpse: BufferGeometry | null; corpseClip?: BakedBatch['clip'] };
-export const preparedBatches = new Map<string, PreparedBatch>();
+export const preparedBatches = new Map<string, BakedBatch>();
 export const preparedBatchLimit = 48;
 export const cloneBatchGeometry = cloneCrowdGeometry;
 export function ashGeometry(): BufferGeometry {

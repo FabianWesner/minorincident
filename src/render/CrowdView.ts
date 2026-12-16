@@ -308,7 +308,7 @@ export class CrowdView extends CrowdState {
       const key = (variant && this.modelAliases.get(variant)) || this.modelAliases.get(role);
       if (!key) continue;
       needed.add(key);
-      // outfitKey draws a typed Alpha with its own type look; the Mega keeps its id-chosen sibling.
+      // outfitKey draws a typed Alpha with its own type look; the scripted Mega keeps its authored costume.
       const look = this.outfitKey(key, e);
       if (this.definitions.has(look)) needed.add(look);
     }
@@ -318,21 +318,21 @@ export class CrowdView extends CrowdState {
     const key = this.modelAliases.get(id);
     return key && this.definitions.has(key) ? key : undefined;
   }
-  /** Generated street outfits use stable entity ids. An Alpha drawn with its default model takes one of the sibling looks (same rig and size). An explicit model override keeps its asset.
-   * A humanoid Alpha always wears its type's look
-   * (alphaTypes[type].look; untyped Alphas are Brutes), never an id-chosen sibling, so the slim suit (the Leaper) cannot land on a Brute. */
+  /** Street costumes use stable entity IDs. Alpha types choose their own
+   * silhouettes. Explicit models and scripted Mega costumes stay intact. */
   private outfitKey(
     key: string,
     e: { id: number; archetype?: string; infected?: { model?: string; variant?: string; alphaType?: keyof typeof alphaTypes } },
   ): string {
-    // Naming the shipped asset on purpose (Scene Lab `look.model`, probes) keeps that exact look; the role default and the sim's Mega vary.
+    // Match the explicit Scene Lab specimen on the scripted actor and its corpse.
     if (e.infected?.model || outfitRigs[key]) return key;
     const asset = this.definitions.get(key)?.asset ?? key;
+    if (alphaLooks['inf.mega-alpha'].includes(asset)) return key;
     const costume = infectedTraits(e.archetype)?.asset;
     if (costume && outfitRigs[costume]) return this.modelKey(costume) ?? key;
     const outfit = streetOutfit(asset, appearanceSample(e.id, 6));
     if (outfit !== asset) return this.modelKey(outfit) ?? key;
-    if (alphaLooks['inf.alpha'].includes(this.definitions.get(key)?.asset ?? key)) {
+    if (alphaLooks['inf.alpha'].includes(asset)) {
       const typed = alphaTypes[e.infected?.alphaType ?? 'brute'].look;
       return this.modelKey(typed) === typed ? typed : key;
     }
@@ -794,7 +794,6 @@ export class CrowdView extends CrowdState {
     this.heroSlots.clear();
     for (const geometry of this.corpseGeometry.values()) geometry.dispose();
     this.corpseGeometry.clear();
-    this.corpseClips.clear();
     const released = new Set<MeshLambertNodeMaterial>();
     for (const batch of this.batches.values()) {
       batch.mesh.geometry.dispose();

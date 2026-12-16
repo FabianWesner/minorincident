@@ -1,3 +1,4 @@
+import { alphaLooks } from '../../data/alphaLooks';
 import { bindFace, snarl } from '../characters/facialMotion';
 import { irisEmission, portraitColor } from '../characters/portrait';
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
@@ -108,7 +109,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${fillVariant}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}`
         : undefined;
     return {
       pairedAnimalSurface,
@@ -160,8 +161,12 @@ export class CrowdMaterials {
       const surfaceAtlas = crowdTextureForDraw(sampleTexture(baked.texture, panel));
       const mask = regionAlpha(surfaceAtlas, panel);
       const capSurface = parts.w.greaterThanEqual(1024);
+      // The scripted boss owns its painted skin, boots and blood. The crowd
+      // pallor mask also covers its fists and would bleach the authored albedo.
       const dyed =
-        human && !healthy ? portraitColor(surfaceAtlas.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet) : surfaceAtlas.rgb;
+        human && !healthy && !alphaLooks['inf.mega-alpha'].includes(asset)
+          ? portraitColor(surfaceAtlas.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet)
+          : surfaceAtlas.rgb;
       const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), human && !healthy ? snarl(dyed, variant.w, float(1), this.state.shading?.wind ?? time) : dyed);
       const eye = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       return {

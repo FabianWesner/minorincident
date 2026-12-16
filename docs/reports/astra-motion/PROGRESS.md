@@ -190,3 +190,9 @@ In all four runs the courier had 0 HP at tick 1341 and 100 HP at 1342. The rende
 [Return to the entrance](return.jpg) covers the earlier camera gap. The archive has `distant.jpg` and `distant.log`. I used the L8 breach snapshot and the test driver to position both actors away from the checkpoint, then applied fatal damage. I left the follow camera and automatic respawn active. Both courier variants ran on HIGH WebGL2 at zoom 1 and 1.5.
 
 At tick 1341 the courier lay at (0, 50.65) with 0 HP. At 1342 the courier returned to (0, 70) with 100 HP and the corgi to (0, 72). The camera cut directly to the entrance. The courier's projected centre stayed at (0, 0.14) at zoom 1 and (0, 0.09) at zoom 1.5 in normalized device coordinates, rounded to two decimals. The first restored frame retained the lying pose as the blend began. Both couriers were upright by 1352. All 56 samples kept both actors in frame and the correct courier selected. No browser errors or runtime changes.
+
+## 21:05 review 1 — scripted Mega
+
+[Costume bakes and Scene Lab](boss.jpg). The preview specified a model. The live variant went through the ID hash, which picks Ashen for L9 actor 9. Both are fitted TRELLIS assets. I pinned the scripted actor to the preview base across detail tiers and the corpse, kept explicit model overrides, bypassed crowd pallor for Mega albedos and tightened the added lean to 10–14 degrees in locomotion and 24 in attacks. The decoded base bakes measure 2.181, 2.161 and 2.159 m at LOD0–2 against a 1.454 m adult. At distance LOD2 loses facial detail. Red stained boots and hands are present on the source. HIGH and LOW at 1.5 cover pursuit, charge, slam, damage and death.
+
+[Roof replay](boarding.jpg) and the 432-frame boarding.csv trace above distinguish the suit leaper from the hidden Mega. The previous render fix still bridges frames 19–20. The screenshot alone cannot establish the exact build or actor.

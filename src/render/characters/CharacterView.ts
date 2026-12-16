@@ -17,7 +17,7 @@ import { GunAim, type LongGunHold } from './GunAim';
 import { LimbIK } from './LimbIK';
 import { RiderContacts } from './RiderContacts';
 import { CourierLiving } from './CourierRig';
-import { courierForegroundOn, useCourierDepth } from './courierDepth';
+import { courierForegroundOn, onFootCourierMaterial, useCourierDepth } from './courierDepth';
 import { adultMaleStandingHeight, heroineStandingHeight } from '../npc/figureHeight';
 
 /** Up to `limit` posed (skinned) vertices of a mesh in world space. */
@@ -319,17 +319,10 @@ export class CharacterView extends Group {
         }
         const map = (source as import('three').MeshStandardMaterial).map as import('three/webgpu').Texture | null;
         if (source.name === 'tex_baseColor' && map) {
-          let textured = replacements.get(source);
-          if (textured) return textured;
-          textured = materials.fromTexture(`character:${variant}:tex`, map);
-          textured.userData.sharedPalette = true;
-          // Night lift for the heroine's dark map only: on the male's lighter map it washed him out (start figure luminance
-          // 0.51 vs PROD 0.377 with it, 0.415 without; docs/reports/male-courier/night-l8.json).
-          (textured as PaletteMaterial).movingFigure.value = 1;
-          (textured as PaletteMaterial).heroFigure.value = 1;
-          const lift = (textured as PaletteMaterial).heroNightLift;
-          if (lift) lift.value = variant === 'female' ? 1 : 0;
-          if (bloodFeedback) this.bloodMaterials.push(textured as PaletteMaterial);
+          const cached = replacements.get(source);
+          if (cached) return cached;
+          const textured = onFootCourierMaterial(materials, variant, map);
+          if (bloodFeedback) this.bloodMaterials.push(textured);
           this.textureReleases.push(() => {
             materials.releaseTexture(map);
             if (!o.skin) map.dispose(); // Skin albedos belong to the asset registry.

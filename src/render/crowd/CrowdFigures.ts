@@ -465,13 +465,16 @@ export class CrowdFigures {
     return true;
   }
   /** A permanent corpse freezes into a static corpse page (with its near-detail source and the crawler's lost legs). */
-  freezeCorpse(e: CrowdFigure, { key, def, batch, dimensions }: FigurePick, { b, death }: FigureState, { tint }: FigurePlace): void {
+  freezeCorpse(e: CrowdFigure, { key, def, batch, dimensions }: FigurePick, { b, death, mega }: FigureState, { tint }: FigurePlace): void {
     // Start with the intact corpse source; ordinary limb severance is
     // applied below, while the Mega keeps its complete creature outline.
     const look = resolveCrowdAppearance(e),
       source = this.state.corpseGeometry.get(key) ?? batch.mesh.geometry.userData.inlineBody ?? batch.mesh.geometry;
+    // A far victim can settle while the last live draw uses a different tier.
+    // Unshared materials carry their atlas directly, so use the source batch too.
+    const retained = this.state.batches.get(`${key}:${source.userData.crowdLod}`) ?? batch;
     const frozenSource = !batch.animal
-      ? (this.state.accessories?.corpseSource(e, source, def.asset, batch.poses.clip.parts.indexOf('head')) ?? source)
+      ? (this.state.accessories?.corpseSource(e, source, def.asset, retained.poses.clip.parts.indexOf('head')) ?? source)
       : source;
     const tier = this.state.nearCorpseTier(key, def.asset, !batch.animal && !alphaLookAssets.includes(def.asset));
     const preferred = tier && this.state.batches.get(`${key}:${tier}`);
@@ -494,14 +497,14 @@ export class CrowdFigures {
       : undefined;
     // Permanent corpses keep their body; only a gameplay leg loss (the crawler) stays on it, transient
     // blast/gunshot dismemberment lives in the gib VFX. The Mega keeps its complete creature silhouette.
-    const mask = this.state.goreEnabled && b.legLost && !isMega(e) ? 4 : 0;
+    const mask = this.state.goreEnabled && b.legLost && !mega ? 4 : 0;
     const hidden = crowdLimbParts(batch.animal).flatMap((names, bit) => (mask & (1 << bit) ? names : []));
     this.state.staticCorpses.place(
       e,
       `${key}:${death}:${mask}`,
       frozenSource,
-      batch.mesh.material as MeshLambertNodeMaterial,
-      this.state.corpseClips.get(key) ?? batch.poses.clip,
+      retained.mesh.material as MeshLambertNodeMaterial,
+      retained.poses.clip,
       frame,
       this.state.transform,
       tint,
@@ -595,8 +598,7 @@ export class CrowdFigures {
     // Arm pivots travel with each swing. Bound the spine against the head
     // instead, including charge windups and the rail leaper's attack.
     if (!heavy && !crawling && b.state !== 'dead' && (mega || e.infected?.alphaType === 'leaper')) {
-      const attacking = specialAttack || b.state === 'attack';
-      layers.maxBodyLean = ((attacking ? 32 : 14 + 5 * megaRun) * Math.PI) / 180;
+      layers.maxBodyLean = bossLean(mega, megaRun, !!specialAttack || b.state === 'attack');
     }
     layers.animal = animalPose;
     if (species && presentationOf(this.state.world).actor?.traits?.(e)?.boss && feedback && feedback.strength > 1) {
@@ -765,4 +767,10 @@ export class CrowdFigures {
         }
       }
   }
+}
+
+// The broad fitted chest already pitches forward in bind space.
+function bossLean(mega: boolean, run: number, attacking: boolean) {
+  const degrees = mega ? (attacking ? 24 : 10 + 4 * run) : attacking ? 32 : 14;
+  return (degrees * Math.PI) / 180;
 }

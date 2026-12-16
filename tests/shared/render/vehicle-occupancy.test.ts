@@ -1,5 +1,8 @@
+import { Lighting } from '../../../src/render/Lighting';
+import { Materials } from '../../../src/render/Materials';
+import { onFootCourierMaterial, useCourierDepth } from '../../../src/render/characters/courierDepth';
 import { expect, test } from 'vitest';
-import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three/webgpu';
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene, Texture } from 'three/webgpu';
 import { EntityAssets } from '../../../src/render/EntityAssets';
 
 test.each([
@@ -151,4 +154,24 @@ test('a passenger already aboard stays seated through the loading warm-up and it
   expect(aboard.position).toEqual(seated);
   expect(later.parent).toBeNull();
   expect(later.visible).toBe(false);
+});
+
+test.each(['female', 'male'] as const)('the seated %s courier shares the map but keeps normal cab depth', variant => {
+  const light = new Lighting(new Scene());
+  const materials = new Materials(light);
+  const map = new Texture();
+  try {
+    const driver = materials.fromTexture(`vehicle:char.courier-${variant}`, map);
+    const depth = driver.depthNode;
+    const walking = onFootCourierMaterial(materials, variant, map);
+    useCourierDepth(walking);
+    expect(walking.map).toBe(driver.map);
+    expect(walking.depthNode).not.toBe(depth);
+    expect(driver.depthNode).toBe(depth);
+    expect(driver.heroFigure.value).toBe(0);
+  } finally {
+    map.dispose();
+    materials.dispose();
+    light.dispose();
+  }
 });
