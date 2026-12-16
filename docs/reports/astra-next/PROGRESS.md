@@ -39,3 +39,7 @@ Typecheck, changed-file ESLint, targeted asset validation and 248 tests across 2
 ## Batch 239 A — first-person hands
 
 [L6 shelter, five equipped views](sleeves.jpg). The cropped TRELLIS hand had a solid fist and its own painted wrist. The field uniform shares the courier arm bind and has curled fingers. The eye camera now uses its detailed sleeve geometry on the live skeleton at both tiers, with teal cloth shading and a slightly lower, closer framing to keep the open elbow outside the view. Checked female HIGH WebGL2 and LOW WebGPU. The two extra rifle slots were supplied by the capture harness.
+
+## Batch 239 B — dispersal boss
+
+[QA 047 alongside the scripted actor and native finale](dispersal.jpg). The frame shows a charging dog while the HUD points to a target 34 m away. The assault cohort explicitly spawns dogs. Seed 1 HIGH WebGPU recorded dogs 147–150 and Mega 20 separately. CrowdFigures selected inf.mega-alpha at LOD1 at tick 72481, LOD0 at 72601, 72841 and 72901, still LOD0 at death at 75661. The upright vest and fists are visible. No animal swap reproduced. Kept the shared L9/L10 rendering and added a variant regression test. All 14 actor skin tests pass, including the 1.5× standing-height check.

@@ -210,6 +210,19 @@ test('A requested infected model wins over automatic dressing while a turned res
   expect(crowdVariant(turned)).toBe(appearance.asset);
 });
 
+test('A scripted Mega retains its variant alongside a charging dog, including after a preview override', () => {
+  const boss = { id: 20, archetype: 'infected.alpha', infected: { variant: 'inf.mega-alpha' } } as EntitySnapshot;
+  const dog = { id: 147, archetype: 'infected.dog', infected: { model: dogAsset } } as EntitySnapshot;
+  const preview = { ...boss, infected: { ...boss.infected!, model: 'inf.alpha' } };
+  expect(crowdVariant(preview)).toBe('inf.alpha');
+  for (const actor of [boss, dog]) {
+    const expected = actor === boss ? 'inf.mega-alpha' : dogAsset;
+    expect(crowdVariant(actor)).toBe(expected);
+    expect(resolveCrowdAppearance(actor).model).toBe(expected);
+    expect(usesCivilianBody(actor)).toBe(false);
+  }
+});
+
 test('Infected bodies retain their standing height class and matching UVs and albedos at every tier', () => {
   const animals = new Set(infectedDefinitions.filter(def => def.enclosureAnimal).map(def => def.asset));
   const sources = Object.keys(bakes).filter(key => key.startsWith('inf.') && key.endsWith(':infected'));
