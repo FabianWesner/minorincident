@@ -1,3 +1,4 @@
+import { installBubbleTrace } from './bubble-trace';
 import { previousLevel } from '../../src/sim/level/level';
 import { isLevelId } from '../../src/sim/level/levelRegistry';
 import { runSessionCli } from './session-cli';
@@ -88,8 +89,10 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
   page.on('crash', () => {
     pageCrashed = true;
   });
+  let stopBubbleTrace = () => {};
   try {
     const { holdAudit, noFrameTiming } = await initializeBrowser(page, o, visibleOnly);
+    stopBubbleTrace = await installBubbleTrace(page, o.out, o.tag);
     const issues: Issue[] = [],
       runs: LevelRun[] = [],
       consoleSeen = new Set<string>();
@@ -984,6 +987,7 @@ export async function runSession(o: SessionOptions): Promise<{ runs: LevelRun[];
     await writeSessionReports({ page, o, runs, issues, cpu, shaderGuard, cpuStartedAt, cpuNavigationStartMs, cueAudio, visibleOnly });
     return { runs, issues, yielded };
   } finally {
+    stopBubbleTrace();
     await closeSessionObservers(page, context, o, visibleOnly, log);
   }
 }

@@ -12,6 +12,7 @@ import type { Mission } from '../sim/missions/Mission';
 import { missionStatKeys, type MissionResult, type ObjectiveDef } from '../sim/missions/types';
 import './mission.css';
 import { attribute, setHidden, style } from './dom';
+import { ReadableLines, type SpokenLine } from './readableLines';
 import { storyShot as currentStoryShot } from '../sim/missions/story';
 
 /** Identify in-person speakers when the authored line omits their name. */
@@ -32,6 +33,8 @@ export interface MissionUIFrame {
 export class MissionUI {
   readonly root = document.createElement('div');
   private readonly subtitle = document.createElement('div');
+  private readonly captions = new ReadableLines<string>();
+  private captionSeen = { id: '', until: -1, at: 0 };
   private readonly toast = document.createElement('div');
   private readonly marker = document.createElement('div');
   private readonly map = document.createElement('div');
@@ -160,9 +163,10 @@ export class MissionUI {
     this.root.classList.toggle('is-cinematic', !!cinematic);
     // Short tactical cuts keep the full battlefield visible.
     this.root.classList.remove('is-full-frame');
-    setHidden(this.subtitle, !cinematic && (!state.subtitle || !playing));
-    this.text(this.subtitle, cinematic?.caption ?? (state.subtitle ? captionText(this.world, state.subtitle.id, state.subtitle.text) : ''));
-    attribute(this.subtitle, 'data-line-id', state.subtitle?.id ?? '');
+    const line = this.caption(state.subtitle);
+    setHidden(this.subtitle, !cinematic && (!line || !playing));
+    this.text(this.subtitle, cinematic?.caption ?? (line ? captionText(this.world, line.id, line.text) : ''));
+    attribute(this.subtitle, 'data-line-id', line?.id ?? '');
     setHidden(this.panel, playing || !!cinematic);
     if (this.panel.hidden && this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
     const hideNavigation = !playing || storyHidesHud(this.world);
@@ -355,7 +359,17 @@ export class MissionUI {
       style(pin, 'top', `${50 + dy * scale}%`);
     }
   }
+  /** The subtitle to show: each line stays for its reading time and a later line waits behind an unread one. */
+  private caption(subtitle: Mission['state']['subtitle']): SpokenLine<string> | undefined {
+    const tick = this.world.tick;
+    if (subtitle && (subtitle.id !== this.captionSeen.id || subtitle.until !== this.captionSeen.until || tick < this.captionSeen.at))
+      this.captionSeen = { id: subtitle.id, until: subtitle.until, at: tick };
+    // The record has no start tick: the first tick it was seen stands in. An expired or cleared record is "no line" (not a scene cut).
+    return this.captions.update(tick, subtitle ? { ...subtitle, at: this.captionSeen.at } : undefined);
+  }
   reset(): void {
+    this.captions.reset();
+    this.captionSeen = { id: '', until: -1, at: 0 };
     this.displayedMission = null;
     this.root.hidden = true;
     this.routePin.hidden = true;
