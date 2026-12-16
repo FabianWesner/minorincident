@@ -163,3 +163,9 @@ Strict simulation replay matched a00fbf18d byte for byte in all 60 cases, includ
 - All ten close-up sequences showed the held model at tick 26, the empty hand at ticks 27–38 and the equipped pose again at 39. The short throw passed through landing on both couriers at both follow zooms. The camera can see the item cross in front of the face for a few frames in the close angle. This pass did not repeat the full matrix on WebGPU or LOW.
 - A render test checks release, a repeated frozen tick, the transition to the simulation path, recovery and clearing stale visuals. Changed-file lint, typecheck and all 82 focused tests passed.
 - Strict simulation comparison matched all 60 cases byte for byte against a00fbf18d, including the same tick-budget stops.
+
+### Throw checks across renderers
+
+Reviewed 240 additional Scene Lab frames from fea3cf590. The local archive contains `throw-glLow.jpg` (WebGL2 LOW), `throw-gpuLow.jpg` and `throw-gpuHigh.jpg` (WebGPU). Each sheet shows five items per courier at gear tier 4. Scene metrics confirmed the active renderer and quality in each run.
+
+All 30 runs logged one projectile every tick from 26 through 39. The held model was visible at 26, hidden for 27–38 and visible again at 39. No duplicate appeared in the sampled frames. Larger items briefly obscure the face from this side angle on both backends. Scene Lab reported no browser errors. These close-ups supplement the HIGH WebGL2 follow shots at zoom 1 and 1.5. The LOW and WebGPU close-ups do not cover those two follow distances.
