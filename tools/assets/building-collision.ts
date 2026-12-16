@@ -21,6 +21,9 @@ export const shellBakes: ReadonlySet<string> = new Set([
   // L10 field-hospital tents: only an inner setpiece box (layout.ts beatSolid) was solid, the drawn canvas walls were not.
   'prop.l10-field-tent',
   'bld.supermarket.hollow',
+  // L8 ticket gate (Astra 12-15): the drawn booths and open leaves were turned along X onto the frozen collision's passage,
+  // but that collision still carried closed iron bars across the passage's east end (an invisible wall).
+  'bld.zoo-gate',
 ]);
 
 /**

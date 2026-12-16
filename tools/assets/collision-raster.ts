@@ -83,6 +83,8 @@ export function rasterizePolygon(grid: SlabGrid, poly: readonly (readonly number
 /** Raised floors up to this top are stepped onto (DistrictWorld.groundBelow rise 0.6) when broad enough to stand on. */
 export const raisedFloorTop = 0.6;
 const raisedFloorMinSide = 0.5;
+/** Highest rise from a low support onto a narrow raised strip that still reads as a stair tread (a step riser). */
+const stairRiser = 0.2;
 
 /**
  * Greedy rectangles of equal height band. `boxes`: walls and low supports (top below `groundTop`, walkable at runtime by
@@ -151,10 +153,25 @@ export function gridBoxes(
       keep(region, (i1 - i0 + 1) * cell, (k1 - k0 + 1) * cell);
     }
   };
+  // A narrow raised strip is a stair tread, not a ledge, when a low support runs along it one riser below (entrance steps
+  // in front of a door, Astra 12-16 greengrocer): it must be walkable or the drawn top step becomes a 0.5 m wall.
+  const isStairTread = (cells: number[], w: number, h: number) => {
+    if (Math.max(w, h) < raisedFloorMinSide - 1e-9) return false;
+    let edge = 0;
+    for (const c of cells) {
+      const i = c % nx;
+      for (const n of [i > 0 ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, c - nx, c + nx])
+        if (n >= 0 && n < nx * nz && band[n] !== undefined && top[n] < groundTop && top[c] - top[n] <= stairRiser + 1e-9) {
+          edge++;
+          break;
+        }
+    }
+    return edge * cell >= raisedFloorMinSide - 1e-9;
+  };
   regions(
     c => band[c] !== undefined && top[c] >= groundTop && top[c] <= raisedFloorTop,
     (cells, w, h) => {
-      if (Math.min(w, h) >= raisedFloorMinSide - 1e-9) for (const c of cells) band[c] = 's' + band[c];
+      if (Math.min(w, h) >= raisedFloorMinSide - 1e-9 || isStairTread(cells, w, h)) for (const c of cells) band[c] = 's' + band[c];
     },
   );
   regions(

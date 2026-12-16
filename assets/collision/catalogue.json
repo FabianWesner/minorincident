@@ -159,7 +159,7 @@
     "prop.emergency-light": "assets/collision/prop.emergency-light.glb",
     "carry.annex-rubble": "assets/collision/decay.rubble-pile.glb",
     "bld.park-lodge": "assets/collision/bld.park-lodge.glb",
-    "bld.zoo-gate": "assets/collision/bld.zoo-gate.glb",
+    "bld.zoo-gate": "public/assets/models/bld.zoo-gate.glb",
     "bld.reptile-house": "assets/collision/bld.reptile-house.glb",
     "kit.guard-tower": "assets/collision/kit.guard-tower.glb",
     "wpn.minigun-mounted": "assets/collision/wpn.minigun-mounted.glb",
