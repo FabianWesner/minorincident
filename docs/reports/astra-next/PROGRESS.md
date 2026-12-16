@@ -43,3 +43,7 @@ Typecheck, changed-file ESLint, targeted asset validation and 248 tests across 2
 ## Batch 239 B — dispersal boss
 
 [QA 047 alongside the scripted actor and native finale](dispersal.jpg). The frame shows a charging dog while the HUD points to a target 34 m away. The assault cohort explicitly spawns dogs. Seed 1 HIGH WebGPU recorded dogs 147–150 and Mega 20 separately. CrowdFigures selected inf.mega-alpha at LOD1 at tick 72481, LOD0 at 72601, 72841 and 72901, still LOD0 at death at 75661. The upright vest and fists are visible. No animal swap reproduced. Kept the shared L9/L10 rendering and added a variant regression test. All 14 actor skin tests pass, including the 1.5× standing-height check.
+
+## Batch 239 A2 — late Alpha arrivals
+
+[Five Alpha looks per backend and quality tier](alphas.jpg). The playtest logged ERR_CONNECTION_REFUSED at tick 349 before the two page errors. The URL was absent so the specific failed requests remain unconfirmed. L7 registered future Alphas with a zero background budget and left first use dependent on network access. Added the regular Alpha family to openingModels. Instrumented L7 startup completed all 15 batches per run (five models × three LODs) on HIGH and LOW WebGL2 and WebGPU with no placeholder errors. Scene Lab shows the resulting looks.

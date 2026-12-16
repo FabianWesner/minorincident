@@ -350,8 +350,8 @@ export const levelViewSeams = {
     reason: 'L8 supplies CrowdViewConfig.loadingModels: Civilian models loaded behind the loading card (a later story actor).',
   },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.openingModels': {
-    dispatch: 'level', levels: ['L10'],
-    reason: 'L10 supplies CrowdViewConfig.openingModels: Models the loading draw prepares for an encounter that starts right after Begin.',
+    dispatch: 'level', levels: ['L7', 'L10'],
+    reason: 'Prepare wave costumes and immediate encounters before combat starts.',
   },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.pairedAnimalSpecies': {
     dispatch: 'level', levels: ['L8'],
