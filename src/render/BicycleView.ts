@@ -302,8 +302,11 @@ export class BicycleView extends Group {
     if (
       !bike?.bicycle?.motorbike &&
       (model.userData.placeholder || !(model.getObjectByName('wheel_front') ?? model.getObjectByName('wheelF')))
-    )
+    ) {
+      // A registered GLB without the rider nodes would leave the courier unseated on the box placeholder.
+      if (!model.userData.placeholder) console.error(`${ASSET}: GLB lacks the rideable node contract (wheels, seat, grips, pedals)`);
       model = bicyclePlaceholder();
+    }
     this.loading = false;
     if (this.disposed) return;
     const lean = new Group(),
