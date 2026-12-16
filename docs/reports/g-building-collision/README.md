@@ -49,9 +49,9 @@ No layout was hand-edited or regenerated; no architecture-guard exception added.
 | L2 | 8 / 129.3 | 1 / 4.3 | garage carriage door (authored opening) |
 | L3 | 61 / 747.0 | 2 / 5.8 | highway on-ramp parapets (authored highwayColliders), 2.9 m² each |
 | L4 | 25 / 226.2 | 1 / 4.2 | kit.reception-plaza (aid centre), 6.8 % |
-| L5 | 36 / 265.0 | 10 / 32.7 | collapsed facades, rubble piles (see below), metro-entrance 3.5 |
+| L5 | 36 / 265.0 | 12 / 39.0 | collapsed facades, rubble piles (see below), metro-entrance 3.5 |
 | L6 | 2 / 176.6 | 2 / 176.6 | int.metro-exit stair (below), int.metro-station benches (known, art) |
-| L7 | 51 / 522.4 | 21 / 270.1 | int.metro-exit stair 182 m², collapsed facades/rubble ~95 m², metro-entrance, checkpoints |
+| L7 | 51 / 522.4 | 23 / 276.8 | int.metro-exit stair 182 m², collapsed facades/rubble ~95 m², metro-entrance, checkpoints |
 | L8 | 2 / 38.4 | 2 / 38.4 | zoo gate, park lodge (back on their previous collision, decision 4) |
 | L9 | 25 / 346.2 | 1 / 20.9 | kit.crossing-crash deck-edge rails: visual-only kit by design (D-CROSSING layout comment) |
 | L10 | 63 / 847.7 | 19 / 65.0 | dispersal kits (2–45 %), farm combine, garage doors ×2, cure-lab-main 2.4 %, small decor |
@@ -134,28 +134,25 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
 - One subtractBox fewer: authored openings are cleared in the raster only (every wall cell touching one), the second cut
   after the bake and the dead animated-node skip are gone.
 
-## Results of the definitive remote bundle (Hetzner, final tree)
-- Audit + walk-through baseline re-recorded (table above; L8 back to 2 offenders / 38.4 m² after decision 4).
-- All ten levels load; blocked mission anchors vs main: only `lab-smoke-window` (item 5).
-- Vitest default: 85/85 files (tests/shared incl. architecture guards and building-collision, tests/levels,
-  navigation incl. every L7 navigation check, world-systems, npcs, vehicles, collision, shelter-placement,
-  layout-source-hash, l6-station-walls).
-- Vitest nightly: 4/4 (walk-through, content-invariants, contract, vehicle-scenes).
-- Complete bot seed 1: L1 120 s 0 deaths, L2 153 s 0, L3 246 s 2, L4 304 s 8, L5 222 s 0, L6 182 s 0, L7 145 s 1,
-  L8 628 s 5 (seed 2: 519 s 6), L9 171 s 0, L10 1270 s 2; all complete, 0 collision failures.
-- Fingerprints (high, all levels): 26/30 cases diverge (L6 identical; L10 `empty` core-identical), spliced into
-  tests/fixtures/sim-fingerprint/base.json as compact JSON (54 rows, high rows reused for the low label). Outcomes vs base:
-  equal except L5 `retry` (tick budget -> completes in 104 samples) and **L7 `retry` (completed in 85 samples -> tick
-  budget at 240 s)**. L7 `complete` still completes (72 samples) and the unbounded L7 bot completes in 145 s.
-  Traced (retry scenario, death at tick 3000, main vs branch): seed 1 main 170 s / 2 deaths, branch tick budget (dies
-  three more times in the corridor at x 25-46, z 44-46); seed 2 main 166 s / 2, branch 168 s / 2. Seed 1 runs tick-identical
-  through the restore and the corridor until t7050 (118 s); from there the infected around the courier differ (different
-  ids and counts within 1.2 m), at t7170 four infected close on her 2 m earlier and she takes 30 damage, then dies at
-  (37.3, 46.1) among followers and infected. A probe 0.4 m around her in all four directions is clear of solids at every
-  sample (no facade snag); the infected crowd's paths differ because the rebuilt facades changed the walk grid. Verdict:
-  combat variance, no fix; rows re-recorded as they are.
-- Determinism digests (seed 3, low, complete): two runner runs identical; L1, L4, L8, L9 renewed in
-  tests/nightly/sim-determinism.baseline.json, L10 unchanged.
+## Results of the definitive remote bundle (Hetzner, review-round tree 8d01fced)
+- Audit + walk-through baseline re-recorded (table above).
+- Vitest default 85/85 files (tests/shared incl. architecture guards, tests/levels, navigation incl. all L7 navigation
+  checks, world-systems, npcs, vehicles, collision, shelter-placement, layout-source-hash, l6-station-walls).
+- Vitest nightly 4/4 (walk-through, content-invariants, contract, vehicle-scenes).
+- Complete bot seed 1: L1 115 s 0 deaths, L2 153 s 0, L3 197 s 0, L4 305 s 9, L5 230 s 0, L6 182 s 0, L7 144 s 1,
+  L8 727 s 6, L9 172 s 0, L10 1180 s 1; all complete, 0 collision failures.
+- Fingerprints (high, all levels): 24/30 cases diverge, 54 rows spliced (compact JSON, high rows reused for the low label).
+  Outcomes vs base: equal or better - L3 `complete` and L5 `retry` now complete inside 240 s, L7 `retry` completes again
+  (85 samples, as on main).
+- Determinism (seed 3, low, complete): two runner runs identical; L1, L4, L8 renewed, L9 and L10 unchanged.
+
+### L7 `retry` trace (decision round 3)
+On the previous tree the L7 retry case hit the 240 s budget. Main vs branch, retry scenario, seeds 1 and 2: main 170 s / 2
+deaths and 166 s / 2; branch seed 1 tick budget (three more corridor deaths at x 25-46, z 44-46), seed 2 168 s / 2. Seed 1
+was tick-identical through the restore until t7050 (118 s); from there the infected around the courier differ (ids and
+counts within 1.2 m), four close on her 2 m earlier at t7170 and she dies among followers and infected. A 0.4 m probe in
+all four directions is clear of solids at every sample: no facade snag; the infected paths differ because the rebuilt
+facades changed the walk grid. Verdict: combat variance. On the review-round tree the case completes again (85 samples).
 
 ## Next lane
 - int.metro-exit stair (L6 `l6-24`, L7 `l7-northgate-mouth`, 141 + 182 m²): flight masses solid below the treads,

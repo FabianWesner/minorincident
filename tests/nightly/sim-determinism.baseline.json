@@ -1,5 +1,5 @@
 {
-  "source": "Linux x86-64 Node 26; exact per-tick traces of 95305f57, identical on the Mac (2026-12-08); L8 renewed after G-13 and the D-ZOO fence fix, Linux = Mac (2026-12-11); L1 renewed after the corgi wide-gap steering and L8 after the route start-cell merge and the later L8 merges, Linux = Mac, two Linux runs identical (2026-12-15); L8 renewed after g-l8-campaign, then after the flamingo dive-lane merge and the elephant footprint (2026-12-15); L8 renewed after g-l8-lions (lion HP 2000/1500, lion pressure), Linux runner (2026-12-15); L4, L8, L9, L10 renewed after g-collision-audit (collider axes of pushable/parked vehicles), one Linux runner run (2026-12-15); L1, L4, L8, L9 renewed after g-building-collision (render-model building collision), two Linux runner runs identical (2026-12-16)",
+  "source": "Linux x86-64 Node 26; exact per-tick traces of 95305f57, identical on the Mac (2026-12-08); L8 renewed after G-13 and the D-ZOO fence fix, Linux = Mac (2026-12-11); L1 renewed after the corgi wide-gap steering and L8 after the route start-cell merge and the later L8 merges, Linux = Mac, two Linux runs identical (2026-12-15); L8 renewed after g-l8-campaign, then after the flamingo dive-lane merge and the elephant footprint (2026-12-15); L8 renewed after g-l8-lions (lion HP 2000/1500, lion pressure), Linux runner (2026-12-15); L4, L8, L9, L10 renewed after g-collision-audit (collider axes of pushable/parked vehicles), one Linux runner run (2026-12-15); L1, L4, L8, L9 renewed after g-building-collision (render-model building collision, review round), two Linux runner runs identical (2026-12-16)",
   "runs": [
     {
       "level": "L8",
@@ -8,7 +8,7 @@
       "policy": "complete",
       "ticks": 7200,
       "samples": 7200,
-      "sha256": "673b3648a1b9d1ae6fa6f98cf67f4b25635c2d7b9dcba2ca1dba4a7e9691f69b"
+      "sha256": "899ddc736965245cddbd19f7ab887e3059696d84824c186650fa9a2729fdb74b"
     },
     {
       "level": "L1",
@@ -17,7 +17,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "72d81c01a9fc24e320d5187d9665161e8d6cde9c193c75f5cf40cd3557031a57"
+      "sha256": "e54789a07f8586282b115a4295ad70dbdda4f213bd337baa4f85ad3133a48f81"
     },
     {
       "level": "L4",
@@ -26,7 +26,7 @@
       "policy": "complete",
       "ticks": 1200,
       "samples": 1200,
-      "sha256": "a27e46415674ad9e7f254cd8e3c0735a56c921ba174ae43629bc6646edfacc24"
+      "sha256": "f67f166ddc3375bcbb9362b94f701fb409397523bf6942ab0af5408ec906d9b8"
     },
     {
       "level": "L9",

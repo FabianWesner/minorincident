@@ -34,7 +34,15 @@
   },
   "l5-collapse-0": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 0.71
+   "freeArea": 1.42
+  },
+  "l5-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 0.9
+  },
+  "l5-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 4.68
   },
   "l5-collapse-3": {
    "assetId": "decay.collapsed-facade",
@@ -86,7 +94,15 @@
   },
   "l5-collapse-0": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 0.71
+   "freeArea": 1.42
+  },
+  "l5-collapse-1": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 0.9
+  },
+  "l5-collapse-2": {
+   "assetId": "decay.collapsed-facade",
+   "freeArea": 4.68
   },
   "l5-collapse-3": {
    "assetId": "decay.collapsed-facade",
@@ -122,7 +138,7 @@
   },
   "l7-collapse-0": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 0.71
+   "freeArea": 0.97
   },
   "l7-collapse-1": {
    "assetId": "decay.collapsed-facade",
@@ -134,7 +150,7 @@
   },
   "l7-collapse-3": {
    "assetId": "decay.collapsed-facade",
-   "freeArea": 0.53
+   "freeArea": 0.61
   },
   "l7-corridor-alley-checkpoint": {
    "assetId": "decay.abandoned-checkpoint",
