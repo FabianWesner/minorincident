@@ -125,3 +125,13 @@ Strict comparison against a fresh a00fbf18d run matched all 60 cases byte for by
 The indoor L5 inspection stayed black. The street fixture l5-po-alpha-follow at (−29, −14) shows the hanging stripes and continuous folded top. The L2 roof and L7 annex shots use an inspection camera. The contact sheet includes the L7 corner before and after.
 
 After the parking move, typecheck, changed-file ESLint and all 43 view seam, wheel contract and shelter placement tests passed. The strict replay matched all 60 cases and the output was byte-identical to the a00fbf18d reference. The same tick limits apply.
+
+## Walking turn at escort departure
+
+[Paired frame strip](turn.jpg) and local archive `escort-turn.mp4` show the male and female escort slots over three seconds at 30 fps. The left half of the video uses the old turn condition and the right half uses the corrected one. HIGH follow zoom 1 and 1.5 use the same camera target, actors and scripted walk to run transition. Scene Lab multiplies camera radius by zoom, so the third row also shows 1.5× magnification at radius 2/3 centred on the male follower.
+
+- The earlier running fix left a walking hitch. At 0.333 s the trailing foot took a timed turn step immediately before normal toe-off, briefly planted behind the body and lifted again at 0.500 s. The heel moved 27.1 cm in tick 33. A planted slide check alone missed this because the foot was airborne.
+- A walking crowd member now waits for normal toe-off when it falls within the next turn step. Larger twists still trigger the pivot safeguard. Over ticks 21–40, peak trailing heel travel per tick dropped from 27.1 to 11.5 cm. At tick 33 it measured 3.3 mm. Across the entire walk the peak dropped to 16.7 cm at tick 16. Maximum heel spacing fell from 64.4 to 62.5 cm. The female walk and both runs kept their previous peak spacing. Planted slide stayed at 1 mm for the man and 3 mm for the woman with zero measured sink on the flat test route.
+- The regression test hands the solver a trailing shoe facing 45 degrees away one tick before release. It checks that the foot waits and lands once. The previous solver failed the first assertion.
+
+Changed-file lint, typecheck and all 30 focused tests passed. The strict replay matched all 60 cases byte for byte against a00fbf18d, including the same tick-budget stops.

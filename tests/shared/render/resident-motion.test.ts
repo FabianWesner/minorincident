@@ -103,6 +103,28 @@ test('fitted shoes keep the donor roll length without inheriting a below-floor s
   expect(authoredSoles(root)![0][0].y).toBe(-0.33);
 });
 
+test('a walking follower turns the trailing foot on its next stride without planting twice', () => {
+  const model = createSurvivorPlaceholder('male');
+  const rig = resolveRig(model);
+  const contacts = new CourierGroundContacts(rig);
+  const dt = 1 / 60, speed = 2, stride = 1, style = { stance: 0.56, maxSwing: 0.4 };
+  contacts.update(0, stride, 0, 1, 0, dt, style);
+  const lead = contacts.contact(0), trail = contacts.contact(1);
+  // One tick before toe-off, only the trailing shoe still faces the old heading.
+  contacts.inherit(0.04, [lead, { target: trail.target, yaw: trail.yaw + Math.PI / 4 }]);
+  contacts.update(0.04, stride, 0, 1, speed, dt, style);
+  expect(contacts.contact(1).locked).toBe(true);
+  let landings = 0;
+  for (let frame = 1; frame <= 17; frame++) {
+    const locked = contacts.contact(1).locked;
+    rig.root.position.x = frame * speed * dt;
+    contacts.update(0.04 + rig.root.position.x / stride, stride, 0, 1, speed, dt, style);
+    if (!locked && contacts.contact(1).locked) landings++;
+  }
+  expect(landings).toBe(1);
+  disposeCharacter(model);
+});
+
 test('the crowd run clears both feet without snapping a swing to the next plant', () => {
   const model = createSurvivorPlaceholder('female');
   const rig = resolveRig(model);

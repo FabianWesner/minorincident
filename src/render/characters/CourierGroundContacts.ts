@@ -1,7 +1,7 @@
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { CharacterRig } from './rig';
 import { LimbIK } from './LimbIK';
-import type { GaitStyle } from './GaitStyle';
+import { strideHandlesTurn, movingStepSeconds, type GaitStyle } from './GaitStyle';
 import { updateWorldTranslation } from './updateWorldTranslation';
 
 export type { GaitStyle } from './GaitStyle';
@@ -482,8 +482,8 @@ export class CourierGroundContacts {
         limit = moving ? twistStepMoving : twistStep;
       if (!(twist > limit || (!moving && drift > (precise ? 0.016 : 0.055) && this.time - this.lastLanding > 0.08))) continue;
       if (anyAir && twist < twistPivot && !(moving && run > 0.5)) continue;
-      // Crowds at a run: the next gait swing (a few tenths of a second away) re-aims the foot; a timed step there trips over the stride.
-      if (c.style?.maxSwing && moving && (run > 0.5 || anyAir) && twist < twistPivot) continue;
+      if (c.style?.maxSwing && moving && twist < twistPivot &&
+          (anyAir || run > 0.5 || strideHandlesTurn(c, foot === this.feet[1]))) continue;
       const value = twist / limit + drift + (Math.sign(c.yawRate) === foot.side ? 0.1 : 0);
       if (value > score) {
         score = value;
@@ -505,7 +505,7 @@ export class CourierGroundContacts {
       if (swing) Object.assign(swing, { gait: false, start: this.time - 0.1, duration: 0.2, from: this.feet[1].target.clone() });
     }
     this.pivoting = this.pivot;
-    if (candidate) this.step(c, candidate, c.moving ? 0.14 : 0.17);
+    if (candidate) this.step(c, candidate, c.moving ? movingStepSeconds : 0.17);
     // Crowds never pivot a planted foot: past the pivot limit it hops onto the new heading (a quick step, even mid-stride).
     if (!this.pivot && c.style?.maxSwing)
       for (const foot of this.feet)
