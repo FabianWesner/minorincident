@@ -205,7 +205,7 @@ fighting at (-51.5, 3-5) and reaches the (-16, -10) street corner when the wave 
 dies there at t7579 and finishes on the retry. Seed 3 dies elsewhere ((131.8, -6.0), nine runners). Every infected near
 the courier was in her grid component (component trace t4800-7500), so none of them used a stand-in goal; the change
 reorders the shared crowd-lane budget and the runs diverge from there. Same deaths over five seeds, two seeds slower and
-three faster: combat variance, no snag. The L3 complete fingerprint row records the tick-budget outcome.
+three faster: combat variance, no snag. (After review round 4 the seed-1 run completes in 196 s again, 0 deaths.)
 
 ## Results of the definitive remote bundle (Hetzner, review-round-4 tree 2616d758)
 - Vitest default + batch 173/173 files (705 tests, 1 skipped; adds tests/engine/pocket-escape.test.ts), incl.
