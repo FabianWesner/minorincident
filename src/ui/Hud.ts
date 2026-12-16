@@ -25,6 +25,7 @@ import type { Mission } from '../sim/missions/Mission';
 import type { ObjectiveView } from '../presentation/objectiveView';
 import type { ObjectiveDef } from '../sim/missions/types';
 import { viewProbes } from '../presentation/ViewQa';
+import { ReadableLines, lineFadeOutTicks } from './readableLines';
 const text: typeof domText = (element, value) => domText(element, devicePrompt(value, document.body.classList.contains('touch-ui')));
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 export class Hud {
@@ -79,6 +80,8 @@ export class Hud {
   private civilianBarkUntil = -1;
   /** E19 story beat line above the speaker (one at a time, follows the speaker). */
   private readonly storyBubble = node('div', 'story-bubble', '');
+  private readonly storyLines = new ReadableLines();
+  private storyWorld: SimWorld | undefined;
   /** Sign-of-life subtitle, projected at its source or clamped to the view edge. */
   private readonly survivorCue = node('div', 'survivor-world-cue', '');
   private readonly survivorCueArrow = node('span', 'survivor-cue-arrow', '›');
@@ -863,9 +866,14 @@ export class Hud {
   /** Story bubble from the mission state: fades in over 10 ticks, out over 15 after its reading time. */
   private updateStory(): void {
     const world = this.game.world,
-      say = presentationOf(world).story?.bubble?.(world) ?? undefined,
       tick = world.tick;
-    const opacity = say ? Math.min(1, (tick - say.at) / 10, 1 - (tick - say.until) / 15) : 0;
+    if (world !== this.storyWorld) {
+      this.storyWorld = world;
+      this.storyLines.reset();
+    }
+    // Every line stays up for its reading time, and a later line waits instead of replacing an unread one.
+    const say = this.storyLines.update(tick, presentationOf(world).story?.bubble?.(world));
+    const opacity = say ? Math.min(1, (tick - say.at) / 10, 1 - (tick - say.until) / lineFadeOutTicks) : 0;
     setHidden(this.storyBubble, !say || opacity <= 0);
     if (!say || this.storyBubble.hidden) return;
     text(this.storyBubble, say.text);

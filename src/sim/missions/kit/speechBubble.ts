@@ -1,4 +1,8 @@
 import type { SimWorld } from '../../root/SimWorld';
+import { TICKS_PER_SECOND as TICKS } from '../../../core/maths';
+
+/** Reading time of one spoken line: at least 2.5 s, else 1 s plus 70 ms per character (PO 2026-12-16: a bubble must stay readable). */
+export const readingTicks = (text: string): number => Math.ceil(Math.max(2.5, 1 + 0.07 * [...text].length) * TICKS);
 
 /** Build the checkpointed speech record and its matching presentation event from one tick and speaker position. */
 export function speechBubble(

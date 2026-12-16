@@ -9,7 +9,7 @@ import { civicAllies } from '../../data/allyRoster';
 import { TICKS_PER_SECOND as TICKS } from '../../core/maths';
 import { deriveStoryLock } from '../../sim/level/worldFlags';
 import { dAtan2, dHypot } from '../../core/deterministicMath';
-import { speechBubble } from '../../sim/missions/kit/speechBubble';
+import { readingTicks, speechBubble } from '../../sim/missions/kit/speechBubble';
 
 type BeatId = NonNullable<L1State['beat']>['id'];
 /** One speech line per beat (PO UAT: short in-world bubbles, no cut-scenes). */
@@ -21,7 +21,6 @@ const storyLines: Record<string, string> = {
   'firestation.caption': 'Delivery complete. Outbreak: not contained.',
 };
 /** PO: reading time per bubble, max(2.5 s, 1 s + 70 ms per character), in ticks. */
-const readTicks = (text: string): number => Math.ceil(Math.max(2.5, 1 + 0.07 * [...text].length) * TICKS);
 /** Beat timing in ticks (deterministic; all from the mission tick). */
 /** Minimum courier-to-clerk distance at the hand-over (body radii 0.35 + 0.35 plus reach). */
 const handoverGapM = 0.95;
@@ -95,7 +94,7 @@ export class L1Story {
     const speaker = id || 1;
     const text = storyLines[key],
       tick = this.world.tick;
-    const bubble = speechBubble(this.world, speaker, text, tick, tick + readTicks(text), undefined, id);
+    const bubble = speechBubble(this.world, speaker, text, tick, tick + readingTicks(text), undefined, id);
     if (bubble) {
       this.l1.say = bubble.bubble;
       this.world.events.emit(bubble.event);
