@@ -665,9 +665,13 @@ export class LevelTenEncounters {
     if (!this.state.toy && !mission.state.items.includes('corgi-toy') && chunks.resident(cureCorgiToy.x, cureCorgiToy.z))
       this.state.toy = w.systems.pickups!.spawn('item', cureCorgiToy, 'corgi-toy');
     const weapons = (this.state.weapons ??= {});
+    const racks = player.weapons;
     for (const pickup of cureWeaponPickups) {
       const at = cure.anchors[pickup.anchor];
       if (weapons[pickup.id] || !at || !chunks.resident(...at)) continue;
+      // A find taken after the last checkpoint stays in the rack across a death retry (keptPickups.ts); the restored
+      // encounter ledger may predate its spawn, so never place a second copy of a weapon she carries.
+      if (racks && [...racks.LEFT.rack, ...racks.RIGHT.rack].some(slot => slot.id === pickup.action)) continue;
       // Story finds are taken on approach at the G-10 ground reach (1.5 m, PO 10-31
       // "just take it when I come close"); the old 4.5 m trigger collected them from
       // well outside the row (L10 receipts 4.4-4.5 m) and the 0.6 m default was too tight.

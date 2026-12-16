@@ -30,7 +30,8 @@ export interface LoadoutState {
   LEFT: SideState;
   RIGHT: SideState;
 }
-const slot = (id: string, resolve: (id: string) => ActionDef): ActionSlot => {
+/** A fresh rack slot (full magazine/charges, no timers), as a pickup or a rack reset creates it. */
+export const rackSlot = (id: string, resolve: (id: string) => ActionDef = action): ActionSlot => {
   const def = resolve(id);
   return { id, magazine: def.magazine, reserve: 'infinite', charges: def.charges, nextCharge: 0, reloadUntil: 0, readyAt: 0 };
 };
@@ -46,7 +47,7 @@ export class Loadout {
     for (const rack of [left, right])
       if (rack.length < 1 || rack.length > this.capacity) throw new RangeError(`Racks require 1–${this.capacity} actions`);
     const side = (rack: string[]): SideState => ({
-      rack: rack.map(id => slot(id, this.definition)),
+      rack: rack.map(id => rackSlot(id, this.definition)),
       index: rack.findIndex(id => !this.definition(id).companion),
       aim: { x: 1, z: 0 },
       aimPoint: null,
@@ -208,7 +209,7 @@ export class Loadout {
   collect(side: Side, id: string, _retain = false): string | null {
     void _retain;
     const rack = this.state[side],
-      next = slot(id, this.definition);
+      next = rackSlot(id, this.definition);
     const existing = rack.rack.findIndex(entry => entry.id === id);
     if (existing >= 0) {
       const current = rack.rack[existing],
@@ -232,7 +233,7 @@ export class Loadout {
   }
   current(side: Side): ActionSlot {
     const state = this.state[side];
-    return state.index === -1 ? (state.unarmed ??= slot('weapon.fists', this.definition)) : state.rack[state.index];
+    return state.index === -1 ? (state.unarmed ??= rackSlot('weapon.fists', this.definition)) : state.rack[state.index];
   }
   /** Zero capacity means bottomless campaign ammo, not an exhausted magazine. */
   hasAmmo(slot: ActionSlot): boolean {
