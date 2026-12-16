@@ -2,7 +2,7 @@
  * Invariant observer for the shared threat reaction (PO 2026-12-16: "every pedestrian should react when there's a
  * zombie in any level, no matter what"): no living, unarmed person stays idle within `nearM` of a visible live infected
  * for longer than `maxIdleS`. Idle = calm, no fear (`dangerUntil`), no cower, no cover crouch and no movement between
- * samples. Armed allies (they fight), hidden people, vehicle passengers, zoo animals and pets are outside the rule.
+ * samples. Armed allies and responders (officers, soldiers, firefighters: they fight), hidden people, vehicle passengers, zoo animals and pets are outside the rule.
  */
 import { isLiveInfected } from '../../src/core/liveInfected';
 import { dHypot } from '../../src/core/deterministicMath';
@@ -87,8 +87,7 @@ function subject(e: EntitySnapshot): boolean {
     !c.pet &&
     !c.enclosureAnimal &&
     !c.ally?.gun &&
-    c.ally?.role !== 'officer' &&
-    c.ally?.role !== 'soldier' &&
+    (!c.ally || c.ally.role === 'civilian') &&
     !e.hidden &&
     e.passengerOf === undefined &&
     e.health.current > 0 &&
