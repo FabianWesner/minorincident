@@ -44,3 +44,14 @@ L7 8620 -> 9284 ticks, L8 completes (30047 ticks on merged main). The orchestrat
   lane, walk on to (95,12) and on to the elephant gate. HIGH, zoom 1.5. Check: sim ms/frame stays < 6, and the group still
   gets round the gorilla corpse (no follower stuck on it for more than a few seconds).
 - L6/L7 group scenes: the followers still get round the large corpses (L7 brute/elephant-size bodies).
+
+## batch239 review items (measured on merged main c0ba616a, QA bot seed 1, whole level, cpu-prof)
+
+- `perceivedThreat` (threatReaction.ts) and the follower plan objects: about 0.3% of L8 tick time in total, and they do not
+  show up in L5/L6/L7. Not changed.
+- L8 `bodyNav` (arenas/moves.ts): `withClearance` from bodyNav took 4.7% of L8 (gorilla/elephant staging and orbit), one
+  full-map bake per shared-grid revision. It is now throttled like the followers' body grid (at most one rebuild a second
+  after a change). L8: mean 3.19 -> 2.99 ms/tick, p95 7.2 -> 4.95, max 207 -> 178 (single runs). The bot still completes
+  (25216 -> 25773 ticks). Behaviour change: fingerprints pending.
+- L7: `withClearance` 3.6%, from the followers' corpse grid (`FollowerNavs.corpses`, rebuilt when a solid large corpse
+  moves). Not changed (time box).
