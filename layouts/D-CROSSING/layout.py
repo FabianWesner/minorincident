@@ -298,13 +298,14 @@ exec(compile((l.root/'layouts/D-CROSSING/dress.py').read_text(),'dress.py','exec
 # art-nightly (nightly placement-vs-solids): one cone and one pallet were scattered into tree trunks; move them the minimum off those solids.
 for _id, _x, _z in [('prop.traffic-cone:362', 217.12711965388286, 226.9991626526421), ('prop.pallet:479', 94.87559719603901, -31.59553130408987)]:
     for _p in l.data['placements']:
-        if _p['id'] == _id:
+        # Only the very prop it was measured on (a re-dress after a route edit renumbers and moves the scatter; the nightly
+        # placement-vs-solids check then judges the new scatter instead of this nudge moving an unrelated prop).
+        if _p['id'] == _id and math.dist((_x, _z), (_p['position'][0], _p['position'][2])) < 2:
             _dx, _dz = _x - _p['position'][0], _z - _p['position'][2]
             _p['position'][0] = _x; _p['position'][2] = _z
             for _a in ('min', 'max'):
                 _p['visualAabb'][_a][0] += _dx; _p['visualAabb'][_a][2] += _dz
             break
-    else: raise SystemExit(_id + ' missing')
 for p in l.data['placements']: p['maxTier']=6
 for c in l.data['colliders']: c['maxTier']=6
 emit_surfaces()

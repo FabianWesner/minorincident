@@ -20,6 +20,7 @@ import { decodeSave, validateSave } from '../../src/sim/progression/Save';
 import { readFixture } from '../../tools/qa/fixture-io';
 import { l9Course, l9SetPieceTuning } from '../../src/levels/L9/data';
 import { emptySetPieces, type L9ScriptedAlpha } from '../../src/levels/L9/LevelNineSetPieces';
+import { busRoadTarget } from '../../src/levels/L9/driving/bus';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
 import { testInternals as outbreakInternals } from '../../src/sim/outbreak/Outbreak';
@@ -863,6 +864,11 @@ async function l9FloorApcThroughPile(): Promise<void> {
     drive.brake = false;
     let top = 0;
     for (let i = 0; i < 600; i++) {
+      // l9-fun-drive-2: the road bends (S-bend at x 150-230); keep to the asphalt as a driver would.
+      const p = car.entity.transform,
+        aim = busRoadTarget(l9.driving, p.x + 14),
+        want = -Math.atan2(aim.z - p.z, aim.x - p.x);
+      drive.drive.steer = Math.max(-1, Math.min(1, 2 * Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw))));
       world.applyInput(drive, 'keyboard');
       world.update();
       if (i >= 360) top = Math.max(top, car.physics.speed);
