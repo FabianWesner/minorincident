@@ -41,3 +41,24 @@ test.each([false, true])('wading effects pool a crowd and forget wakes on restor
   water.dispose();
   for (const p of pools) p.geometry.dispose();
 });
+
+test('a wader keeps an unfinished step when another actor in the same pool slot dries', () => {
+  const actors = [1, 257].map(id => ({
+    id,
+    civilian: {},
+    health: { current: 1 },
+    transform: { x: 0, y: 0.7, z: -32 },
+  }));
+  const world = { tick: 0, entities: { restoreEpoch: 1, iterate: () => actors } };
+  const host = { world, lighting: () => undefined } as unknown as LevelViewHost;
+  const water = new ShallowWater(host, waterHeight, true, [-4, -36, 4, -28]);
+  water.update(0);
+  actors[0].transform.z = 0;
+  for (world.tick = 10; world.tick <= 190; world.tick += 10) {
+    actors[1].transform.x += 0.027;
+    water.update(0);
+  }
+  expect((water.object.children[0] as InstancedMesh).count).toBe(1);
+  water.dispose();
+  (water.object.children[0] as InstancedMesh).geometry.dispose();
+});
