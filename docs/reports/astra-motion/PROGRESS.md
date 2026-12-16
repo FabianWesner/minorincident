@@ -153,3 +153,13 @@ The strict rerun matched all 60 cases byte for byte against a00fbf18d, including
 
 Typecheck, changed-file lint and 81 focused tests passed.
 Strict simulation replay matched a00fbf18d byte for byte in all 60 cases, including the same tick-budget stops.
+
+## Throw release and recovery
+
+[Before and after](throw.jpg) shows the heroine and hero in tier 4 gear. The archive has throw-female.jpg and throw-male.jpg for all five campaign throwables and throw-follow.jpg for a three-metre throw at HIGH zoom 1 and 1.5. Captures used the headless WebGL2 Scene Lab. The earlier equipment script sent a held button, which never started a throw. The capture harness now sends one button press at frame 24. No input or simulation code changed.
+
+- At tick 26 the simulation created the projectile. Previously the renderer drew a bright ball at the torso while the original model stayed in the hand through recovery. The hand and ball were both visible by tick 28.
+- The held model now stays on the palm for the first tick of the toss. At the clip contact on tick 27 a pooled copy takes the palm transform. It blends onto the existing arc over at most six ticks and keeps the model through landing. Recovery restores the next equipped item on tick 39. The pool uses four copies per loaded throwable and falls back to the existing generic marker on overflow.
+- All ten close-up sequences showed the held model at tick 26, the empty hand at ticks 27–38 and the equipped pose again at 39. The short throw passed through landing on both couriers at both follow zooms. The camera can see the item cross in front of the face for a few frames in the close angle. This pass did not repeat the full matrix on WebGPU or LOW.
+- A render test checks release, a repeated frozen tick, the transition to the simulation path, recovery and clearing stale visuals. Changed-file lint, typecheck and all 82 focused tests passed.
+- Strict simulation comparison matched all 60 cases byte for byte against a00fbf18d, including the same tick-budget stops.
