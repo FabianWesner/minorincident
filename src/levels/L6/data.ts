@@ -25,7 +25,7 @@ export const l6 = {
    * for like 5 seconds, and then zombies can break through": the gate shuts itself `closeS` after the courier is `clearM`
    * past its line with every living survivor through (one still behind and within `reachM` holds it open), stays shut for
    * `holdS`, then infected can bash it open. The bulkhead around the 2.2 m opening is solid from wall to wall up to `top`. */
-  gate: { closeS: 1, clearM: 1.2, reachM: 25, holdS: 5, wall: { half: 0.4, base: 0.55, top: 3.15, opening: 1.1, bore: 3.8 } },
+  gate: { closeS: 1, clearM: 0.9, reachM: 25, holdS: 5, wall: { half: 0.4, base: 0.55, top: 3.15, opening: 1.1, bore: 3.8 } },
   /** PO 10-20 #64: a closed entry hatch takes one bash per second from its waiting arrivals and breaks after `hits` (8 s). */
   hatch: { hits: 8, hitS: 1, safeS: 15, promptM: 3.3, standM: 0.9 },
   checkpoints: ['shelter', 'abandon', 'retreat-pressure', 'gate-90', 'mid-tunnel', 'gate-150', 'gate-210', 'exit-platform'],

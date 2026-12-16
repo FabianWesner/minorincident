@@ -19,6 +19,14 @@ const lookDownLimit = 1.01;
 const baseFov = 63;
 const zoomResponse = 24;
 const portraitCorrection = 18;
+/** The Northgate exit header (int.metro-exit `exitSignHeader`, world x ≈ 256.1, underside 5.87 m, 1.97 m over the street
+ * deck) and its STREET/NORTHGATE boards. PO 12-16 "so large it doesn't even fit the game height": the lifted eye
+ * (1.78 m + escort/stair lift ≈ 2.1 m over the deck) ran through the boards at the top of the stairs. Under the header
+ * the eye ducks to `headerEye`, easing back over `headerEase` metres either side. */
+const headerX = 256.1;
+const headerEye = 5.64;
+const headerReach = 0.6;
+const headerEase = 0.6;
 
 /** Head-height display lens. The director continues to see the fixed follow rig. */
 export class PlatformView implements LevelView {
@@ -60,7 +68,9 @@ export class PlatformView implements LevelView {
     // normal eye height at the top of the stairs, beneath the closing gate.
     const clearance = Math.max(0, Math.min(1, x / platformRun, (streetLanding - x) / climbLength));
     const climb = Math.max(0, Math.min(1, (x - lowerLanding) / climbLength, (streetLanding - x) / climbLength));
-    this.position.set(x, y - feetOffset + eyeHeight + clearance * escortLift + stairRise * climb, z);
+    const lifted = y - feetOffset + eyeHeight + clearance * escortLift + stairRise * climb;
+    const ceiling = headerEye + Math.max(0, Math.abs(x - headerX) - headerReach) * headerEase;
+    this.position.set(x, Math.min(lifted, ceiling), z);
     view.eye = this;
     view.playLens = this.lens;
   }
@@ -74,6 +84,12 @@ export class PlatformView implements LevelView {
     const active = this.host.view.playLens === this.lens;
     this.host.setCourierOverlaysVisible(!active);
     const mission = this.host.world.systems.missions;
+    // PO 12-16 "On this screen, the weapon is flickering": with a briefing or result card up the clock stands still, and
+    // the first-person arm, posed between the last two tick heights, jumped between them every frame. The card owns the
+    // screen, so the arm and weapon step out of view until play resumes (runs after the courier's own presentation).
+    const card = active && !!mission && mission.state.phase !== 'playing';
+    const character = this.host.character();
+    if (card && character) character.visible = false;
     if (active && mission?.state.marker === 'l6-stair') {
       // The tip of the objective cone is at eye height as the escort
       // steps onto the belt. The illuminated rails take over up close.

@@ -273,7 +273,11 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
       if (t - gate.closedAt < holdTicks) e.health.current = e.health.max;
       else if (!gate.buckling && e.health.current < e.health.max * 0.6) {
         gate.buckling = true;
-        controller.mission.state.subtitle = { id: 'l6-gate-buckling', text: 'The gate is buckling. They are coming through!', until: t + 180 };
+        controller.mission.state.subtitle = {
+          id: 'l6-gate-buckling',
+          text: 'The gate is buckling. They are coming through!',
+          until: t + 180,
+        };
       }
       if (w.inputFrame.interact && dist(p, LevelSixSubway.gateWait(gate.x)) < 1.7) w.systems.barricades!.braceGate(gate.id);
       continue;
@@ -284,9 +288,16 @@ export function retreatGates(controller: LevelSixSubway, k: L6Tick): void {
     const line = controller.mission.state.subtitle;
     if (waiting && (!line || line.until <= t || line.id === 'l6-gate-wait'))
       controller.mission.state.subtitle = { id: 'l6-gate-wait', text: 'Waiting for the group…', until: t + 30 };
-    if (past && !waiting && controller.doorwayClear(gate)) {
+    const clear = past && !waiting && controller.doorwayClear(gate);
+    if (past && !waiting && !clear && (!line || line.until <= t || line.id === 'l6-gate-blocked'))
+      controller.mission.state.subtitle = { id: 'l6-gate-blocked', text: 'Clear the gateway so it can shut!', until: t + 30 };
+    if (clear) {
       gate.hold++;
-      if (gate.hold >= ticks(l6.gate.closeS)) {
+      // The companion check steps a dog standing in the doorway through (a side effect), so it runs only at the close.
+      if (
+        gate.hold >= ticks(l6.gate.closeS) &&
+        w.systems.npcs!.companion.insideBeforeClosing({ x: gate.x, z: 15 }, { x: gate.x + 2, z: 15 })
+      ) {
         gate.closedAt = t;
         w.systems.barricades!.closeGate(gate.id, Math.round(w.systems.barricades!.dps('infected.runner') * 5 * 10));
         w.events.emit({ type: 'l6.gate-closed', tick: t, id: gate.id });

@@ -102,7 +102,8 @@ class LevelSixHatches extends Group {
       if (prop && guide.ring.visible) guide.ring.position.set(prop.home.p[0], 0.615, prop.home.p[2]);
     }
     for (const guide of this.gateGuides)
-      guide.line.visible = !!player && Math.abs(player.transform.x - guide.x) < 9 && !!state?.gates.find(g => g.x === guide.x && !g.closedAt);
+      guide.line.visible =
+        !!player && Math.abs(player.transform.x - guide.x) < 9 && !!state?.gates.find(g => g.x === guide.x && !g.closedAt);
     for (const burst of this.sparks) {
       const gate = state?.gates.find(g => g.x === burst.x),
         e = gate?.closedAt && !gate.brokenAt ? this.world.entities.get(gate.id) : undefined,
@@ -116,7 +117,11 @@ class LevelSixHatches extends Group {
         if (!bit.visible) return;
         const a = (i * 2.399 + hit * 0.7) % (Math.PI * 2),
           r = 0.12 + burst.age * 0.07;
-        bit.position.set(burst.x + 0.2 + burst.age * 0.03, 1.35 + Math.sin(a) * r - burst.age * burst.age * 0.004, l6.tunnel.z + ((hit % 5) - 2) * 0.3 + Math.cos(a) * r);
+        bit.position.set(
+          burst.x + 0.2 + burst.age * 0.03,
+          1.35 + Math.sin(a) * r - burst.age * burst.age * 0.004,
+          l6.tunnel.z + ((hit % 5) - 2) * 0.3 + Math.cos(a) * r,
+        );
       });
     }
     for (const hatch of this.hatches) {

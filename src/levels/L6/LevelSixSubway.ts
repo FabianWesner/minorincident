@@ -26,8 +26,18 @@ export class LevelSixSubway {
   private readonly hatchBlockers = new Set<number>();
   private readonly escortAlarm: (entity: EntitySnapshot, kind: 'attack' | 'lost') => void;
   constructor(readonly mission: Mission) {
-    this.escortAlarm = installEscortAlarm(mission.world, () => this.s && ({ survivors: this.s.survivors, alarm: this.s.alarm, setAlarm: alarm => { this.s.alarm = alarm; } }),
-      { wait: 'Wait!', attack: 'Survivor under attack! Turn back!', lost: 'Survivor lost!' });
+    this.escortAlarm = installEscortAlarm(
+      mission.world,
+      () =>
+        this.s && {
+          survivors: this.s.survivors,
+          alarm: this.s.alarm,
+          setAlarm: alarm => {
+            this.s.alarm = alarm;
+          },
+        },
+      { wait: 'Wait!', attack: 'Survivor under attack! Turn back!', lost: 'Survivor lost!' },
+    );
   }
   alarm(e: EntitySnapshot, kind: 'attack' | 'lost'): void {
     this.escortAlarm(e, kind);
@@ -325,11 +335,17 @@ export class LevelSixSubway {
       })
     );
   }
-  /** Nobody stands in the 2.2 m opening (companion, survivor or infected) when the gate shuts. */
+  /** No survivor or infected stands in the 2.2 m opening (the companion is moved through when the gate shuts). */
   doorwayClear(g: { x: number }): boolean {
-    if (!this.w.systems.npcs!.companion.insideBeforeClosing({ x: g.x, z: 15 }, { x: g.x + 2, z: 15 })) return false;
     for (const e of this.w.entities.iterate())
-      if (e.id !== 1 && (e.infected || e.civilian) && e.health.current > 0 && !e.corpse && Math.abs(e.transform.x - g.x) < 0.8 && Math.abs(e.transform.z - 15) < 1.4)
+      if (
+        e.id !== 1 &&
+        (e.infected || e.civilian) &&
+        e.health.current > 0 &&
+        !e.corpse &&
+        Math.abs(e.transform.x - g.x) < 0.8 &&
+        Math.abs(e.transform.z - 15) < 1.4
+      )
         return false;
     return true;
   }
@@ -628,7 +644,8 @@ export class LevelSixSubway {
 
 /** Test-only seam: the same LevelSixSubway typed with its private members exposed, so tests can drive them directly.
  * Production code must not import it (eslint: `testInternals` imports are allowed in tests/ only). */
-export const testInternals = (target: LevelSixSubway) => target as unknown as { spawn: LevelSixSubway['spawn']; guide: LevelSixSubway['guide'] };
+export const testInternals = (target: LevelSixSubway) =>
+  target as unknown as { spawn: LevelSixSubway['spawn']; guide: LevelSixSubway['guide'] };
 
 /** One L6 tick's state, world, tick and courier pose (`LevelSixSubway.update` steps). */
 export type L6Tick = { s: L6State; w: LevelSixSubway['mission']['world']; t: number; p: EntitySnapshot['transform'] };

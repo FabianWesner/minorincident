@@ -101,9 +101,7 @@ export function bulkhead(low: boolean) {
     for (const face of joints) {
       s.box(panel, [face * (half + 0.02), base + 1.45, centre], [0.05, 1.7, width - 0.3], 0.02);
       s.box(ink, [face * (half + 0.03), base + 0.3, centre], [0.05, 0.42, width - 0.1]);
-      if (!low)
-        for (let i = 0; i < 4; i++)
-          s.box(zinc, [face * (half + 0.05), base + 0.72 + i * 0.5, centre], [0.03, 0.05, width - 0.5]);
+      if (!low) for (let i = 0; i < 4; i++) s.box(zinc, [face * (half + 0.05), base + 0.72 + i * 0.5, centre], [0.03, 0.05, width - 0.5]);
     }
     // Jamb post at the opening edge with hazard chevrons up its face.
     s.box(zinc, [0, base + height / 2, k * (opening + 0.08)], [half * 2 + 0.1, height, 0.16], 0.03);
@@ -114,6 +112,7 @@ export function bulkhead(low: boolean) {
   // Lintel over the shutter up to the bulkhead top.
   s.box(concrete, [0, top - 0.13, 0], [half * 2, 0.26, opening * 2 + 0.32]);
   for (const face of joints)
-    for (let i = 0; i < 8; i++) s.box(i % 2 ? ink : honey, [face * (half + 0.03), top - 0.13, -opening + 0.14 + i * 0.275], [0.03, 0.2, 0.275]);
+    for (let i = 0; i < 8; i++)
+      s.box(i % 2 ? ink : honey, [face * (half + 0.03), top - 0.13, -opening + 0.14 + i * 0.275], [0.03, 0.2, 0.275]);
   return s.geometry();
 }
