@@ -142,3 +142,14 @@ The head eased to centre, but a separate eye direction test could snap from full
 
 Scene Lab HIGH, WebGL2, zoom 1 and 1.5, three seconds each. The courier walked from (3, 2) past a stationary cap-wearing pedestrian at the origin. At both zooms the last visible-side sample at 89.81° requested 0.00013 of full lateral tracking, then zero at 90.76°. The prior formula would have requested 0.99999 then zero. These are inputs to the expression shader, measured before quantization. The regression test sweeps both sides and the rear wrap in one-degree increments. Changed-file lint, typecheck and all 31 focused tests passed.
 The strict rerun matched all 60 cases byte for byte against a00fbf18d, including the same tick-budget stops.
+
+## Courier equipment and torso clearance
+
+[Before and after](clearance.jpg) shows the female pair on the left and male pair on the right, with tier 4 gear. The evidence archive has equipment-female.jpg and equipment-male.jpg. Each sheet covers all 27 campaign slot entries, including the two unarmed actions. Columns show frames 10, 23, 36 and 49 in HIGH WebGL2 Scene Lab close-ups. The five throwables stayed in hand during these samples, so the strips demonstrate their carry poses only.
+
+- The original poses triggered Scene Lab torso clearance warnings in 14 of 54 runs across six prop meshes. Both flamethrower poses also entered the head clearance volume. These are conservative capsule warnings, not confirmed skin penetration. The first adjustment left 2 mm of overlap with the heroine's chest volume in one pose.
+- Adjusted the held art relative to the shoulders and moved the support palm closer to the body on the widest prop. The final reruns of all 14 affected combinations returned no head, torso or ground warnings. The largest measured gap between support socket and authored target was below 0.001 mm. The probe checks the palm target, not individual fingers or the outside of every pad.
+- The new courier-fit test loads both player meshes at HIGH and LOW and checks the actual held triangles against Scene Lab torso and head volumes in the carry and raised poses. It also checks the support palm within 1 mm. Both HIGH tests failed against the previous fit and all four pass after adjustment. The shared pose data also feeds armed crowd props. This pass did not recapture every crowd pose or every combination of intermediate tier and terrain.
+
+Typecheck, changed-file lint and 81 focused tests passed.
+Strict simulation replay matched a00fbf18d byte for byte in all 60 cases, including the same tick-budget stops.
