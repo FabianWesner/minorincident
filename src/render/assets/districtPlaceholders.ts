@@ -114,7 +114,14 @@ const propShapes: Readonly<Record<string, PropShape>> = {
   },
   'prop.picnic-table': ({ x, y, z }, token, { box, add }) => {
     const trestles = [-x * 0.32, x * 0.32];
-    for (let i = -2; i <= 2; i++) box(i % 2 ? 'woodWarm' : token, [x, 0.072, z * 0.102], [0, y - 0.036, i * z * 0.11]);
+    const plank = (height: number, offset: number, width: number, finish: PaletteToken) => {
+      box(finish, [x, 0.072, width], [0, height - 0.036, offset]);
+      for (const xx of trestles) {
+        add('hairChestnut', new CylinderGeometry(0.025, 0.025, 0.006, 8), [xx, height, offset]);
+        add('brass', new CylinderGeometry(0.016, 0.016, 0.008, 6), [xx, height + 0.002, offset]);
+      }
+    };
+    for (let i = -2; i <= 2; i++) plank(y, i * z * 0.11, z * 0.102, i % 2 ? 'hairCopper' : token);
     for (const xx of trestles) {
       box('hairChestnut', [0.105, 0.095, z * 0.96], [xx, y * 0.4, 0]);
       box('hairChestnut', [0.11, 0.083, z * 0.54], [xx, y - 0.112, 0]);
@@ -123,7 +130,10 @@ const propShapes: Readonly<Record<string, PropShape>> = {
         add('brass', new CylinderGeometry(0.025, 0.025, 0.12, 6).rotateZ(Math.PI / 2), [xx, y * 0.4, side * z * 0.22]);
       }
     }
-    for (const side of [-1, 1]) for (const seat of [0.365, 0.458]) box('woodWarm', [x, 0.072, z * 0.084], [0, y * 0.5, side * z * seat]);
+    for (const side of [-1, 1]) {
+      plank(y * 0.5 + 0.036, side * z * 0.365, z * 0.084, 'hairCopper');
+      plank(y * 0.5 + 0.036, side * z * 0.458, z * 0.084, token);
+    }
   },
   'prop.tent': ({ x, y, z }, token, { add }) => {
     const shape = new Shape();
