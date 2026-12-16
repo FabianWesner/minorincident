@@ -9,23 +9,30 @@ export function installApproachOrders(world: SimWorld): void {
   const ai = world.systems.infected!;
   ai.events.on('order.interruption.considering', event => {
     if (event.type !== 'order.interruption.considering') return;
-    const actor = world.entities.get(event.actorId), b = actor?.infected;
+    const actor = world.entities.get(event.actorId),
+      b = actor?.infected;
     if (!actor || !b || !breachLeg(actor) || ai.authoredOrder(actor.id)?.goalRadiusM === undefined) return;
     const assigned = flankTarget(actor);
     if (event.reason === 'hit' && event.sourceId !== 1 && !assigned) ai.setOrderInterruptionHeld(actor.id);
-    if (event.reason === 'noise' && breachLeg(actor) !== 'outside' &&
-      (b.pressureTarget?.id ?? b.human?.focusId ?? assigned ?? 1) === event.sourceId) ai.setOrderInterruptionHeld(actor.id);
+    if (
+      event.reason === 'noise' &&
+      breachLeg(actor) !== 'outside' &&
+      (b.pressureTarget?.id ?? b.human?.focusId ?? assigned ?? 1) === event.sourceId
+    )
+      ai.setOrderInterruptionHeld(actor.id);
     if (event.reason === 'notice' && b.scripted) {
       const courier = world.entities.get(event.sourceId)!;
       const assignedActor = world.entities.get(b.pressureTarget?.id ?? b.human?.focusId ?? assigned ?? 1) ?? courier;
-      const visibleNear = (target: typeof actor) => dHypot(actor.transform.x - target.transform.x, actor.transform.z - target.transform.z) <= 3 &&
+      const visibleNear = (target: typeof actor) =>
+        dHypot(actor.transform.x - target.transform.x, actor.transform.z - target.transform.z) <= 3 &&
         world.systems.combat!.query.visible(actor.transform, target.transform);
       if (!visibleNear(courier) || !visibleNear(assignedActor)) ai.setOrderInterruptionHeld(actor.id);
     }
   });
   ai.events.on('route.flow.considering', event => {
     if (event.type !== 'route.flow.considering') return;
-    const actor = world.entities.get(event.actorId), b = actor?.infected;
+    const actor = world.entities.get(event.actorId),
+      b = actor?.infected;
     if (actor && b && breachLeg(actor) === 'inside' && b.pressureTarget?.id === 1 && b.pressureTarget.until > world.tick)
       ai.setScriptedFlowAllowed(event.actorId);
   });
@@ -40,10 +47,11 @@ export function installApproachOrders(world: SimWorld): void {
     if (actor?.infected) {
       setArmyApproach(actor, event.targetId !== 1);
       const order = ai.authoredOrder(actor.id);
-      if (order) ai.setAuthoredOrder(actor.id, {
-        ...order,
-        navigationRadiusM: armyApproach(actor) || breachLeg(actor) ? actor.combat!.radius : undefined,
-      });
+      if (order)
+        ai.setAuthoredOrder(actor.id, {
+          ...order,
+          navigationRadiusM: armyApproach(actor) || breachLeg(actor) ? actor.combat!.radius : undefined,
+        });
     }
   });
   ai.events.on('brains.ready', () => {
@@ -65,7 +73,9 @@ export function installApproachOrders(world: SimWorld): void {
           ? (b.human?.runSpeed ?? Math.max(b.speed, 4.8))
           : army && state?.phase === 'collapse'
             ? (b.human?.runSpeed ?? Math.max(b.speed, 3.4))
-            : leg ? b.human?.runSpeed : undefined,
+            : leg
+              ? b.human?.runSpeed
+              : undefined,
         paceScale: state?.director.lines[2].brokeAt ? 1 : 0.85,
         arrivalM: breach && !state?.breaches?.[breach]?.openAt ? 0.1 : 0.6,
         goalRadiusM: actor.combat!.radius,

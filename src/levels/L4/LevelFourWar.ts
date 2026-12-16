@@ -1,4 +1,4 @@
-import { breachLeg, flankTarget, setBreachLeg } from './actorState';
+import { breachLeg, flankTarget, setBreachLeg, sirenLured } from './actorState';
 import { onBeat } from '../../core/agent';
 import { keyed } from '../../sim/world/AgentKeys';
 import { alphaTypeFor } from '../../data/alphaTypes';
@@ -42,10 +42,11 @@ import { steerRoute } from '../../sim/steering/steer';
 import { findClear } from '../../core/findClear';
 import { spawnConvoy, spawnCars, ride, convoySound, parkNav, finishRide } from './war/convoy';
 import { spawnPeople, spawnSoldiers, issueGun, turn, engageAll, configureRefuges } from './war/population';
-import { perimeter, wallSegment, wallBroken, funnel, gateNav, openGate, perimeterBark } from './war/perimeter';
+import { perimeter, gateNav, openGate } from './war/perimeter';
+import { spawnOpening, takeKey, soundSiren, updateSiren } from './war/opening';
 import { followBreachHorde, nativeJoinsRetreat, alphaJoinsRetreat } from './war/retreat';
 import { streetReserve, reserveSlots, retireIdleForCollapse, spawnRoom, spawnHeadroom, emergenceRoom, alphas, waves } from './war/waves';
-import { insideRing, escapeWindow, inGap, outsidePerimeter, clearGap } from './war/line';
+import { insideRing, escapeWindow, outsidePerimeter } from './war/line';
 import { burnCars, populateCollapse, emergeCollapse, descend, bar, cellarUpdate } from './war/collapse';
 
 export const NAV_CONVOY = blockerIds.navConvoy,
@@ -179,8 +180,7 @@ export class LevelFourWar {
       doors: () => this.doors(),
       fallBack: () => this.lineBreak('beats'),
       breachOpen: side => this.breachOpen(side),
-      breachSegments: side =>
-        l4Breaches[side].segments.map(i => wallSegment(this, i)).filter((e): e is EntitySnapshot => !!e?.barricade?.intact),
+      openBreach: side => this.openBreach(side),
       announceBreach: (side, id) => this.announceBreach(side, id),
     });
   }
@@ -273,15 +273,11 @@ export class LevelFourWar {
     const refuges = [...edges, ...this.doors().map(d => ({ id: d.name, x: d.x, z: d.z }))];
     const outbreak = world.systems.npcs.civilians.outbreak ?? new Outbreak(world, { refuges });
     world.systems.npcs.civilians.outbreak = outbreak;
-    // PO #119 ("Why are all peds here?"): the solid perimeter cuts the camp off from every street refuge, so panicking civilians inside it
-    // ran at the wall and piled up with the soldiers. During the war they only flee to shelter spots inside the camp (spread by refugeSpot).
-    const per = l4.perimeter,
-      within = (p: Point) => p.x > per.x0 && p.x < per.x1 && p.z > per.z0 && p.z < per.z1;
+    // PO #119 camp shelters stay as refuges beside the street ones (PO 2026-12-16: no wall, every refuge is reachable).
     for (const [k, [x, z]] of l4.campShelters.entries())
       if (!outbreak.refuges.some(r => r.id === `refuge-door-camp-${k + 1}`))
         outbreak.refuges.push({ id: `refuge-door-camp-${k + 1}`, x, z });
     configureRefuges(outbreak);
-    outbreak.options.reachable = (from, r) => this.s.phase !== 'war' || within(from) === within(r);
     derivePopulationPolicy(world);
     reserveSlots(this);
     world.systems.npcs.setAmbient(0);
@@ -295,11 +291,8 @@ export class LevelFourWar {
     spawnCars(this);
     spawnMedkits(this.world, l4.medkits, (p, r) => this.snap(p, r), this.s.medkitIds);
     this.spectacle.spawnFuelTruck();
+    spawnOpening(this);
     this.clearance.install();
-    // PO 10-23: the wall is the front. A segment breaks only by logged E26 damage; its body/nav blockers go and the horde floods in.
-    world.events.on('barricade.broken', e => {
-      if (e.type === 'barricade.broken' && e.groupId === 'l4-wall') wallBroken(this, e.slotId);
-    });
     this.mission.radio('L4.briefing');
     // Gunfire is a loud event (E22 section 5): the player's machine gun 30 m, HMG 40 m, every other shot 20 m.
     world.events.on('combat.attack', e => {
@@ -322,98 +315,23 @@ export class LevelFourWar {
     return l4.calm.alarmInfected;
   }
 
-  // ---------------------------------------------------------------------------------------------------------- the perimeter (PO 10-13)
-  fence: number[] = [];
-  fenceWorld: object | null = null;
-  readonly wallIds: number[] = [];
-  /** Some segment of this breach site is down (infected can path through it). */
+  // ---------------------------------------------------------------------------------------------------------- breach sites
+  /** PO 2026-12-16: no wall any more. A breach site "opens" when its Alpha arrives there (it roars the horde in), which keeps the
+   * authored pressure timing (`perimeterPressure` follows open sites). */
   breachOpen(side: L4BreachSide): boolean {
-    return l4Breaches[side].segments.some(i => {
-      const e = wallSegment(this, i);
-      return !!e && !e.barricade?.intact;
-    });
+    return !!this.s.breaches?.[side]?.openAt;
   }
-  /**
-   * The wall's walkable layout gap can sit off a breach site's centre (the west site's clear band lies between
-   * the fallen rail and the church frontage). Scan the site span for the nearest outside/inside shoulder pair
-   * on clear ground whose straight line crosses it, so the low tier's inside leg steers straight through the
-   * actual gap instead of queueing every body on the shared per-tick route budget behind the full horde
-   * (a starved leg stands at the rail; see the l4-contact routing oracle).
-   */
-  breachMouth(side: L4BreachSide): { outer: { x: number; z: number }; inner: { x: number; z: number } } {
-    const { centre } = l4BreachSite(side),
-      o = l4Breaches[side].out,
-      nav = this.infected.nav;
-    const along = { x: o.x ? 0 : 1, z: o.x ? 1 : 0 };
-    for (let d = 0; d <= 6; d += 0.25)
-      for (const sign of d ? [1, -1] : [1]) {
-        const x = centre.x + along.x * d * sign,
-          z = centre.z + along.z * d * sign;
-        for (const ro of [2.2, 1.5, 1.0, 0.7])
-          for (const ri of [0.7, 1.0, 1.5, 2.2]) {
-            const outer = { x: x + o.x * ro, z: z + o.z * ro },
-              inner = { x: x - o.x * ri, z: z - o.z * ri };
-            if (!nav.clear(outer.x, outer.z, 0.45) || !nav.clear(inner.x, inner.z, 0.45)) continue;
-            if (outsidePerimeter(inner) || !outsidePerimeter(outer) || !nav.visible(outer, inner, 0.45)) continue;
-            return { outer, inner };
-          }
-      }
-    return {
-      outer: this.snap({ x: centre.x + o.x * 1.6, z: centre.z + o.z * 1.6 }, 0.45),
-      inner: this.snap({ x: centre.x - o.x * 1.6, z: centre.z - o.z * 1.6 }, 0.45),
-    };
-  }
-  /**
-   * The flood (PO 10-23 "tear them down and then float oin"): once a breach is open, the pile clawing at the wire runs along it to the
-   * nearest gap and pours through (outside point, then inside point; the order ends once inside). The wall is too long for the budgeted
-   * detour search of a single attacker, so the controller sends them, as it sends the street groups.
-   */
-  /** Walk along the rail to an actual landing between parked hulls (a stuck vault approach picks another one, else drops it). */
-  vaultApproach(
-    e: EntitySnapshot,
-    wall: NonNullable<ReturnType<typeof wallSegment>>,
-    intactWalls: ReturnType<typeof wallSegment>[],
-    stuck: boolean,
-  ): void {
-    const b = e.infected!;
-    // Walk along this rail to an actual landing between parked hulls.
-    // Crossing at the nearest projected point can put a body in a bus;
-    // taking the distant west breach instead makes this short approach
-    // a full perimeter detour.
-    const nav = this.infected.infectedNav,
-      inward = wall.barricade!.slot.inward!;
-    let approach: Point | undefined,
-      best = Infinity;
-    for (const segment of intactWalls) {
-      const slot = segment!.barricade!.slot,
-        normal = slot.inward!;
-      if (normal.x !== inward.x || normal.z !== inward.z) continue;
-      for (const t of [0.25, 0.5, 0.75]) {
-        const x = slot.a.x + (slot.b.x - slot.a.x) * t,
-          z = slot.a.z + (slot.b.z - slot.a.z) * t;
-        const pad = (slot.depth ?? 0.7) / 2 + 0.7;
-        const outside = { x: x - normal.x * pad, z: z - normal.z * pad };
-        const landing = { x: x + normal.x * pad, z: z + normal.z * pad };
-        if (
-          !nav.clear(outside.x, outside.z, nav.clearance) ||
-          !nav.clear(landing.x, landing.z, Math.max(nav.clearance, e.combat?.radius ?? 0)) ||
-          (stuck && dist(outside, e.transform) < 1.2)
-        )
-          continue;
-        const score = dist(e.transform, outside);
-        if (score < best) {
-          best = score;
-          approach = outside;
-        }
-      }
-    }
-    if (approach) {
-      b.scripted = approach;
-      setBreachLeg(e, 'vault');
-    } else if (stuck) {
-      delete b.scripted;
-      setBreachLeg(e, undefined);
-    }
+  /** The Alpha reached its breach site: the beat (radio) and the site's pressure cohorts start. */
+  openBreach(side: L4BreachSide): void {
+    const s = this.s;
+    if (s.phase !== 'war') return;
+    const breaches = (s.breaches ??= {}),
+      b = (breaches[side] ??= { announcedAt: 0, openAt: 0 });
+    if (b.openAt) return;
+    b.openAt = this.world.tick;
+    b.arrivals = 0;
+    s.perimeterAt = this.world.tick;
+    this.mission.radio(`L4.breach-${side}`);
   }
   /** An Alpha is on its way to a breach site: HUD line, minimap pin and ring at the wall, and its roar (heard off screen). */
   announceBreach(side: L4BreachSide, alphaId: number): void {
@@ -431,7 +349,6 @@ export class LevelFourWar {
       special: 'alpha.roar',
       duration: 0.6,
     });
-    if (!Object.values(breaches).some(x => x && x.openAt)) this.mission.setMarker(`l4-breach-${side}`);
   }
 
   // ---------------------------------------------------------------------------------------------------------- beats
@@ -439,7 +356,8 @@ export class LevelFourWar {
     if (!this.mission.state.l4) return;
     if (id === 'ride' && this.s.phase === 'convoy') finishRide(this);
     if (id === 'quartermaster') issueGun(this);
-    if (id === 'hold' && this.s.phase === 'war') this.lineBreak('forced');
+    if (id === 'key') takeKey(this);
+    if (id === 'siren') soundSiren(this, () => this.lineBreak('siren'));
     if (id === 'hide') descend(this);
     if (id === 'bar') bar(this);
   }
@@ -454,7 +372,8 @@ export class LevelFourWar {
     const { world } = this.mission,
       tick = world.tick,
       ai = this.infected;
-    if (streetArrivals.has(e.id)) return;
+    // PO 2026-12-16: the siren owns its lured bodies until the lure ends; within `pursueM` of the courier the horde stays on her.
+    if (streetArrivals.has(e.id) || sirenLured(e)) return;
     // A broken fallback line is still the hold: its breach cohorts keep
     // pressing the courier until "Fall back!" opens the escape phase.
     if (this.s.phase === 'war' && this.s.origin[e.id] >= l4Emergence.length) return;
@@ -463,7 +382,7 @@ export class LevelFourWar {
       e.health.current > 0 &&
       !e.hidden &&
       !e.infected?.specialAttack &&
-      dist(e.transform, player.transform) > l4.director.escape.nearM &&
+      dist(e.transform, player.transform) > l4.opening.pursueM &&
       onBeat(keyed(e), tick, 60)
     ) {
       alphaJoinsRetreat(this, e, soldiers);
@@ -480,7 +399,7 @@ export class LevelFourWar {
       !b.specialAttack &&
       b.grabUntil <= tick &&
       b.state !== 'attack' &&
-      (dist(e.transform, player.transform) > l4.director.escape.nearM || ((flankTarget(e) ?? b.heardTargetId ?? 0) > 1)) &&
+      (dist(e.transform, player.transform) > l4.opening.pursueM || (flankTarget(e) ?? b.heardTargetId ?? 0) > 1) &&
       onBeat(keyed(e), tick, 60)
     ) {
       nativeJoinsRetreat(this, e, soldiers, assigned);
@@ -492,7 +411,7 @@ export class LevelFourWar {
       e.hidden ||
       e.emerging ||
       (e.infected?.scripted && !breachLeg(e)) ||
-      (dist(e.transform, player.transform) <= l4.director.escape.nearM && (!brain.focusId || brain.focusId === 1)) ||
+      (dist(e.transform, player.transform) <= l4.opening.pursueM && (!brain.focusId || brain.focusId === 1)) ||
       !onBeat(keyed(e), tick, 60) ||
       brain.mode === 'bite' ||
       e.infected?.state === 'attack'
@@ -559,7 +478,7 @@ export class LevelFourWar {
     // otherwise the director slot is available but the parallel character
     // guard still holds it back.
     const characterReserve = Math.max(0, ai.population.reserved - (reservedSlot ? 1 : 0));
-    if (!spawnRoom(this, characterReserve) || !emergenceRoom(this, push, headroom, reservedSlot, authored) || inGap(this, at)) return 0;
+    if (!spawnRoom(this, characterReserve) || !emergenceRoom(this, push, headroom, reservedSlot, authored)) return 0;
     // These arrivals were already infected before entering the district.
     // Use the existing infected pool/model batches; real camp civilians still
     // turn in place with their own identity, clothes and accessories.
@@ -624,7 +543,7 @@ export class LevelFourWar {
     this.director.update();
     if (s.phase === 'war' && world.tick - s.warAt >= ticks(l4.lineBreak.defenseS)) this.lineBreak('time');
   }
-  private lineBreak(cause: 'time' | 'beats' | 'forced'): void {
+  private lineBreak(cause: 'time' | 'beats' | 'forced' | 'siren'): void {
     const { world } = this.mission,
       s = this.s,
       tick = world.tick;
@@ -652,8 +571,8 @@ export class LevelFourWar {
     s.soldiersAtBreak = this.liveSoldiers().length;
     world.events.emit({ type: 'l4.lineBreaks', tick, cause });
     // The gate opens a moment later (the fuel-truck chain lands on this tick; l4-po-round perf: the break frame peaked at 54 ms).
+    // PO 2026-12-16 ("when I walk to the cellar, there are zero zombies"): no escape gap any more; the siren's lure is the opening.
     this.pending.gateOpenAt = tick + ticks(0.4);
-    escapeWindow(this);
     this.spectacle.withdrawHeli();
     this.spectacle.detonateFuelTruck();
     this.spectacle.fires();
@@ -662,8 +581,11 @@ export class LevelFourWar {
     populateCollapse(this);
     s.pockets = l4Pockets.map((_, i) => i);
     if (!this.mission.state.states['line-broken']) this.mission.setState('line-broken', true);
-    const [x, z] = l4.director.escape.checkpoint;
-    this.mission.requestCheckpoint('line-break', this.snap({ x, z }, 0.35));
+    // The siren calls the fall back: the run to the cellar starts at the town hall. A fall back before the siren keeps the courier's
+    // waypoint runs; she respawns at the nearest safe post behind the convoy.
+    if (cause === 'siren') this.mission.requestCheckpoint('line-break', this.snap(this.anchor('l4-siren'), 0.35));
+    else this.campCheckpoint('line-break', 3);
+    this.pending.breakRadio = cause === 'siren' ? 'L4.break' : 'L4.break-early';
     this.pending.breakRadioAt = tick + ticks(3);
   }
   /** Line-break follow-ups outside the mission snapshot (the break radio, the delayed gate opening): fresh at
@@ -725,12 +647,6 @@ export class LevelFourWar {
     reserveSlots(this);
     if (s.phase === 'convoy') ride(this);
     convoySound(this, tick);
-    if (s.phase === 'war' && tick % 10 === 0) {
-      if (!this.fence.length) perimeter(this, true);
-      perimeterBark(this);
-    }
-    // Exterior breach legs must finish after the defense falls as well.
-    if (((s.phase === 'war' && this.fence.length) || s.phase === 'collapse') && tick % 15 === 7) funnel(this);
     if (s.phase === 'plaza') {
       if (tick === s.arrivedAt + ticks(l4.calm.welcomeAtS)) this.mission.radio('L4.welcome');
       if (s.gunAt && tick >= s.turnDueAt) turn(this);
@@ -777,7 +693,7 @@ export class LevelFourWar {
         emergeCollapse(this);
         if (this.pending.breakRadioAt && tick >= this.pending.breakRadioAt) {
           this.pending.breakRadioAt = 0;
-          this.mission.radio('L4.break');
+          this.mission.radio(this.pending.breakRadio);
         }
         if (this.pending.gateOpenAt && tick >= this.pending.gateOpenAt) {
           this.pending.gateOpenAt = 0;
@@ -786,7 +702,7 @@ export class LevelFourWar {
         if (s.director.burnAt && tick >= s.director.burnAt) burnCars(this);
       }
       if (s.phase === 'collapse') retireIdleForCollapse(this);
-      if (tick % 20 === 0) clearGap(this);
+      updateSiren(this);
       if (s.phase === 'cellar') cellarUpdate(this);
     }
   }
@@ -819,7 +735,8 @@ export class LevelFourWar {
     // The perimeter and the convoy gate follow the phase (the barriers themselves come back with the snapshot).
     const camp = s.phase === 'plaza' || s.phase === 'war';
     gateNav(this, camp);
-    perimeter(this, this.s.phase === 'war');
+    // Checkpoints saved before the wall was removed may still hold wall segments: clear them.
+    perimeter(this);
     if (!camp)
       for (const id of s.gateIds) {
         const e = this.world.entities.get(id);
@@ -833,7 +750,7 @@ export class LevelFourWar {
   }
 }
 function freshPending() {
-  return { breakRadioAt: 0, gateOpenAt: 0 };
+  return { breakRadioAt: 0, breakRadio: 'L4.break', gateOpenAt: 0 };
 }
 
 /** Test-only seam: the same LevelFourWar typed with its private members exposed, so tests can drive them directly.
@@ -841,7 +758,6 @@ function freshPending() {
 export const testInternals = (target: LevelFourWar) =>
   target as unknown as {
     director: LevelFourWar['director'];
-    fence: LevelFourWar['fence'];
     checkLineBreak: LevelFourWar['checkLineBreak'];
     lineBreak: LevelFourWar['lineBreak'];
   };

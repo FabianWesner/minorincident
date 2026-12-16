@@ -13,7 +13,6 @@ import type { CivilianActivity, Point } from '../../../sim/npc/types';
 import { dist, ticks } from '../../../core/maths';
 import { dAtan2, dHypot } from '../../../core/deterministicMath';
 import { type LevelFourWar, WEAPONS } from '../LevelFourWar';
-import { perimeter } from './perimeter';
 import { spawnAlarmStreet, waves } from './waves';
 
 export function queueSchedule(war: LevelFourWar, slot: readonly number[]): CivilianActivity[] {
@@ -247,7 +246,6 @@ export function turn(war: LevelFourWar): void {
   // The alarm announces the exterior horde; the evacuees remain human and panic.
   const first = { x: -25, z: -9 };
   const near = [...world.entities.iterate()].filter(e => war.human(e) && dist(e.transform, first) <= 10).length;
-  perimeter(war, true);
   s.turnAt = s.warAt = Math.max(1, tick);
   s.phase = 'war';
   s.waveAt = tick + ticks(l4.war.fromS);
@@ -260,7 +258,7 @@ export function turn(war: LevelFourWar): void {
   s.alarmCursor = 0;
   ids.push(...spawnAlarmStreet(war));
   world.events.emit({ type: 'l4.firstTurn', tick, ids, humansNear: near });
-  war.mission.radio('L4.perimeter-active');
+  war.mission.radio('L4.alarm');
   if (!war.mission.state.states.turned) war.mission.setState('turned', true);
   engageAll(war);
   toPosts(war);

@@ -9,6 +9,11 @@ export const l4Anchors: Record<string, P> = {
   'l4-quartermaster': [-23.2, 0.6],
   'l4-qm-npc': [-26.6, 0.6],
   'l4-registration': [-26, -8],
+  // PO 2026-12-16 opening flow: the cellar key at the armoury truck (parked at the town hall, its plaza side), the siren control at
+  // the army post by the Lakeshore gap (south-east), and the siren horns on the town hall the lure pulls the horde to.
+  'l4-armoury': [-28.5, -16.9],
+  'l4-siren': [-3.5, 24.8],
+  'l4-siren-horn': [-21, -18.5],
   'l4-plaza': campLandmarks.pairs.plaza,
   'l4-cellar-door': [0, 0], // replaced by the layout's kessler-cellar-door at load (see levelFourLayouts)
   'l4-brace': [0, 0], // replaced from the cellar placement

@@ -1,4 +1,4 @@
-/** Level 4 views: the military perimeter wall (added early, before the courier pin, and updated at the start of the frame). */
+/** Level 4 views: the early frame hook (machine-gun prewarm, the courier seated in the bus) and the late district/street views. */
 import { convoyWake } from './convoyWake';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { Street } from '../../../render/district/StreetPlanting';
@@ -6,7 +6,6 @@ import { siegeLight, siegeRig } from './siegeLight';
 import { ShopFloor } from './ShopFloor';
 import { peaceGarden } from './peaceGarden';
 import { Fairhaven } from './Fairhaven';
-import { MilitaryPerimeter } from './MilitaryPerimeter';
 import { corpseLayout } from '../../../render/characters/CorpseLayout';
 import { objectiveView } from '../../../presentation/objectiveView';
 import { dHypot } from '../../../core/deterministicMath';
@@ -93,22 +92,19 @@ export const levelFourViews: LevelViews = {
     }
     if (stage !== 'early') return [];
     if (!host.world.systems.missions?.state.l4) return [];
-    const perimeter = new MilitaryPerimeter(host.world);
+    // PO 2026-12-16: the military wall is gone; the early view keeps the machine-gun prewarm and the courier's seat in the bus.
     return [
       {
-        object: perimeter,
         stage: 'early',
         prewarm: async () => {
           if (l4Of(host.world.systems.missions)) await host.actions()?.prewarmActions([l4.machineGun.id]);
         },
         update: () => {
-          perimeter.update();
           const state = host.world.systems.missions?.state.l4;
           host.presentCourierOccupantVehicle(state?.seated ? state.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)] : undefined);
         },
         dispose: () => {
           host.presentCourierOccupantVehicle(undefined);
-          perimeter.dispose();
         },
       },
     ];

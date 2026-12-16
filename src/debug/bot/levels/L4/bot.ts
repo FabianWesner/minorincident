@@ -58,8 +58,8 @@ function joinLeg(legs: P[], p: P): number {
 
 /**
  * L4 policy shared by the Node battery and the browser (ordinary controls only: movement, attack, interact; no cheats).
- * Complete: reports to the quartermaster (machine gun), holds the plaza behind the line shooting what comes within range, axes what
- * gets close, backs off a crowd, and when the line breaks runs for Kessler's cellar along the emptier route, picking up medkits when
+ * Complete: reports to the quartermaster (machine gun), runs to the armoury truck (key) and the siren control (PO 2026-12-16) shooting
+ * what comes within range, axes what gets close, backs off a crowd, then runs for Kessler's cellar along the escape street, picking up medkits when
  * hurt, then bars the door. Newbie: 250 ms reaction, 15 % skipped attacks, shorter range, occasional wrong turns. Evade-only: never
  * attacks. Idle: stays at the quartermaster.
  */
@@ -135,9 +135,9 @@ export class LevelFourBot {
     const near = this.threats(p, 2.4);
     // Fight: the axe for what is at arm's length, the machine gun for what comes at the courier from range (before contact).
     const fight = (range: number): boolean => this.fight(range, { fights, skip, gun, near, p, strike });
-    // ---------------------------------------------------------------- the plaza: the quartermaster, then hold the line
+    // ---------------------------------------------------------------- the plaza: the quartermaster, then the key and the siren
     if (s.phase === 'plaza' || this.profile === 'idle') return this.quartermaster(frame, go, newbie);
-    if (s.phase === 'war') return this.holdTheLine(frame, go, fight, newbie, fights);
+    if (s.phase === 'war' || (s.phase === 'collapse' && !s.sirenAt)) return this.waypoints(frame, go, fight, newbie, fights);
     // ---------------------------------------------------------------- the collapse: run for the cellar, then bar the door
     if (s.phase === 'cellar' || s.phase === 'done') {
       const brace = a['l4-brace'];
@@ -212,8 +212,9 @@ export class LevelFourBot {
     if (go(door, 0.45, 'door')) frame.interact = !newbie || this.rng.next() < 0.6;
     return frame;
   }
-  /** The war: hold the camp's checkpoint, back away from a crowd or an Alpha telegraph, take a close kit when hurt; fire on the move. */
-  private holdTheLine(
+  /** The war (PO 2026-12-16): run to the armoury truck for the key, then to the siren control; back off a crowd or an Alpha telegraph,
+   * take a close kit when hurt, fire on the move, and interact once there. */
+  private waypoints(
     frame: InputFrame,
     go: ReturnType<typeof walkTo>,
     fight: (range: number) => boolean,
@@ -225,39 +226,43 @@ export class LevelFourBot {
       s = m.state.l4!,
       player = w.entities.get(1)!,
       p = player.transform;
-    // Follow the camp's checkpoint as the lines fall; returning to the original hold point re-enters a lost line after respawn.
-    const retreating = ['line-1', 'nests', 'armor'].includes(m.state.checkpoint ?? '');
-    const hold = retreating ? player.survivor!.checkpoint : { x: -21.5, z: 3 };
-    // Keep moving during a retreat: stopping for every shot sent the courier back into a lost line's crowd.
+    const name = s.keyAt ? 'l4-siren' : 'l4-armoury',
+      goal = m.def.anchors[name];
+    // Keep moving while shooting: stopping for every shot lets the horde close in.
     const movingFight = (range: number) => {
       const move = frame.move;
       fight(range);
       frame.move = move;
     };
+    const there = dist(p, goal) <= (goal.radius ?? 1.4) - 0.2;
     const crowd = this.threats(p, 5),
       many = this.threats(p, 10).filter(e => chasingCourier(e)).length;
     const alpha = this.threats(p, 14).find(e => e.archetype === 'infected.alpha' && e.infected?.specialAttack?.stage === 'telegraph');
     // The slower newbie must start backing away before a crowd is already in melee range.
     const detouring = this.detour && w.tick < this.detour.until && dist(p, this.detour) > 0.8;
-    if (!detouring && (alpha || (fights && !newbie ? crowd.length >= 4 || many >= 6 : crowd.length >= 1 || many >= 2))) {
-      const at = this.walker.detour(w, hold, (alpha ?? crowd[0])?.transform);
+    if (!there && !detouring && (alpha || (fights && !newbie ? crowd.length >= 4 || many >= 6 : crowd.length >= 1 || many >= 2))) {
+      const at = this.walker.detour(w, goal, (alpha ?? crowd[0])?.transform);
       if (at) this.detour = { ...at, until: w.tick + 70 };
     }
-    if (this.detour && w.tick < this.detour.until && dist(p, this.detour) > 0.8) {
+    if (!there && this.detour && w.tick < this.detour.until && dist(p, this.detour) > 0.8) {
       go(this.detour, 0.8, `det-${this.detour.until}`);
       movingFight(newbie ? 13 : 20);
       return frame;
     }
     const hurt = player.health.current / player.health.max <= (newbie ? 0.4 : 0.5);
     const kit = hurt
-      ? nearestKit(w, s.medkitIds, p, e => dist(e.transform, p) < 14 && (!retreating || e.transform.x >= hold.x))
+      ? nearestKit(w, s.medkitIds, p, e => dist(e.transform, p) < 14 && dist(e.transform, goal) <= dist(p, goal) + 6)
       : undefined;
     if (kit) {
       go(kit.transform, 0.2, `war-kit-${kit.id}`);
       movingFight(6);
       return frame;
     }
-    go(hold, 1.4, `hold-${m.state.checkpoint}`);
+    if (go(goal, 0.4, name)) {
+      // At the truck or the panel: hold E.
+      frame.interact = !newbie || this.rng.next() < 0.6;
+      return frame;
+    }
     movingFight(newbie ? 13 : 20);
     return frame;
   }

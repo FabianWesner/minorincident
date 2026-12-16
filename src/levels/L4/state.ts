@@ -10,7 +10,14 @@ export interface L4State {
   turnAt: number;
   warAt: number;
   lineBreakAt: number;
-  lineCause: '' | 'time' | 'beats' | 'forced';
+  lineCause: '' | 'time' | 'beats' | 'forced' | 'siren';
+  /** PO 2026-12-16 opening flow (MG -> key -> siren -> cellar): the cellar key taken at the armoury truck, the town-hall siren sounded,
+   * its lure running until `sirenUntil` (0 = not yet), and the armoury truck set piece. */
+  keyAt?: number;
+  sirenAt?: number;
+  sirenUntil?: number;
+  armouryId?: number;
+  sirenMastId?: number;
   descendAt: number;
   barredAt: number;
   doneAt: number;
@@ -149,8 +156,6 @@ export interface L4Director {
   settled: number;
   /** Tick the next street car catches fire after the line break (staggered so the blasts do not land in one frame); 0 = none pending. */
   burnAt: number;
-  /** The gap on the escape street stays open until this tick (from "Fall back!" and after a collapse respawn); 0 = closed. */
-  gapUntil?: number;
   /** Bitten refugees the director sends in through the line (they run behind a soldier and turn there at `turnAt` or on arrival). */
   refugees?: { id: number; turnAt: number }[];
 }
@@ -164,6 +169,9 @@ export const l4Ticks = tickFields<L4State>({
   turnAt: 'tick',
   warAt: 'tick',
   lineBreakAt: 'tick',
+  keyAt: 'tick',
+  sirenAt: 'tick',
+  sirenUntil: 'tick',
   descendAt: 'tick',
   barredAt: 'tick',
   doneAt: 'tick',
@@ -180,7 +188,6 @@ export const l4Ticks = tickFields<L4State>({
       swarmedAt: 'tick',
       fallBackAt: 'tick',
       burnAt: 'tick',
-      gapUntil: 'tick',
       refugees: { each: { obj: { turnAt: 'tick' } } },
     },
   },

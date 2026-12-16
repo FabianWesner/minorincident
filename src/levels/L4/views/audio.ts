@@ -16,6 +16,8 @@ const eventCues = {
   'l4.descended': 'door.gate',
   'l4.doorBarred': 'door.gate',
   'l4.battle': 'ui.tick',
+  'l4.key': 'ui.tick',
+  'l4.siren': 'vehicle.siren',
   'l4.firstTurn': 'ui.tick',
   'l4.lineBreaks': 'ui.tick',
   'l4.beat': 'civilian.scream',
@@ -34,8 +36,12 @@ class ConvoyRadio implements LevelAudioLayer {
     const s = this.host.world.systems.missions?.state.l4;
     const id = s?.convoyIds[l4.convoy.vehicles.findIndex(v => v.player)];
     const bus = id === undefined ? undefined : this.host.world.entities.get(id);
-    this.host.updateRadio(!!s && (s.phase === 'convoy' || s.phase === 'plaza'), !!s?.seated,
-      bus ? Math.hypot(bus.transform.x - player.transform.x, bus.transform.z - player.transform.z) : Infinity, l4.radio);
+    this.host.updateRadio(
+      !!s && (s.phase === 'convoy' || s.phase === 'plaza'),
+      !!s?.seated,
+      bus ? Math.hypot(bus.transform.x - player.transform.x, bus.transform.z - player.transform.z) : Infinity,
+      l4.radio,
+    );
   }
   dispose(): void {}
 }
@@ -54,8 +60,7 @@ export const levelFourAudio: LevelAudio = {
   },
   event: (event, host, t) => {
     if (event.type === 'dialogue.line' && Object.hasOwn(levelFourDialogue, event.id)) {
-      if (event.id === 'L4.fallback' || event.id === 'L4.break')
-        host.play('ui.switch', { gain: 2, rate: 0.66 });
+      if (event.id === 'L4.fallback' || event.id === 'L4.break') host.play('ui.switch', { gain: 2, rate: 0.66 });
       host.caption(event.text, undefined, 4);
       return true;
     }

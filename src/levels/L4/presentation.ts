@@ -83,7 +83,7 @@ export const levelFourPresentation: LevelPresentation = {
       waitingIdles: true,
       idleSoldierAimPitch: -0.62,
     },
-    audio: { baseAlarm: { ...l4.alarm, trigger: 'l4.firstTurn' } },
+    audio: { baseAlarm: { ...l4.alarm, trigger: 'l4.firstTurn', retrigger: 'l4.siren' } },
   },
   camera: {
     ridesAsPassenger: world => !!world.systems.missions?.state.l4?.seated,

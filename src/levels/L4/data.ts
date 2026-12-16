@@ -286,14 +286,11 @@ export const l4 = {
     cutOff: 4,
     /** The escape window: at "Fall back!" (and on a respawn in the collapse) infected farther than `nearM` from the courier ignore her for `s` (busy with the army). */
     escape: {
-      /** First open Lakeshore route leg beyond the perimeter: the escape checkpoint after Fall back. */
-      checkpoint: [-4, 28] as P,
       nearM: 7,
       s: 15,
       /**
-       * The escape street (l4-collapse-2): out of the ring's east side, down the x = -4 street to Lakeshore Avenue and east to Kessler's
-       * cellar door. From "Fall back!" (and after a respawn in the collapse) for `gapS` the horde leaves a gap on it: infected farther than
-       * `nearM` from the courier within `gapM` of the route run off toward the army, and nothing emerges on it. Pursuers still chase.
+       * The escape street (l4-collapse-2): out of the ring's east side, down the x = -4 street to Lakeshore Avenue, Metro Road and Harbor
+       * Street to Kessler's cellar door. PO 2026-12-16: no gap is cleared on it any more (the run was empty); the street groups wait on it.
        */
       route: [
         [-12, 16],
@@ -312,8 +309,6 @@ export const l4 = {
         [-79, -40],
         [-79.3, -45.2801],
       ] as readonly P[],
-      gapM: 7,
-      gapS: 75,
     },
     /** Camp checkpoints behind each remaining line; choose the nearest safe navigable post when the line falls. */
     checkpoints: [
@@ -393,6 +388,24 @@ export const l4 = {
       [-79.3, -45.2801],
     ] as readonly P[],
   },
+  /**
+   * PO 2026-12-16 ("No survivor protection here. I like the way that you need that we have two or three different waypoints. The key ID is
+   * good, the siren is good. And then going to the cellar is good."): the hold is gone. After the machine gun the courier runs three legs
+   * through the horde: the cellar key at the armoury truck (parked at the town hall, north), across the whole plaza to the siren control
+   * at the army post by the Lakeshore gap (south-east, `sirenMast` marks it), then the escape street to Kessler's cellar. `truck` is the
+   * armoury set piece (yaw 0 = long axis along x). The siren horns on the town hall pull the horde away from the exit for `lureS`: every
+   * `everyS` the infected beyond `nearM` of the courier and within `radiusM` of the horns (a `share` of them, by id) run to the horns
+   * (`l4-siren-horn`) and ignore her; the ones at her heels keep chasing. Sounding it calls "Fall back!" if the army still holds.
+   */
+  opening: {
+    truck: { asset: 'veh.military-truck', x: -28.5, z: -19.5, yaw: 0 },
+    sirenMast: { asset: 'prop.light-tower', x: -1, z: 23.4, yaw: 0 },
+    keyS: 0.8,
+    sirenS: 1.2,
+    lure: { lureS: 25, everyS: 1, nearM: 8, radiusM: 70, share: 0.6, spreadM: 5 },
+    /** Collapse: infected within `pursueM` of the courier stay on her (sight/hearing) instead of chasing the retreating army. */
+    pursueM: 30,
+  },
   /** Beat 7: the cellar. After the door is barred the battle goes on above for at least this long. */
   cellar: { outwardYaw: l4CellarOutwardYaw, interactS: 0.6, barS: 1.0, battleAfterBarredS: 7 },
   medkits: {
@@ -420,7 +433,7 @@ export const l4 = {
       [-79, -42],
     ] as readonly P[],
   },
-  checkpoints: ['arrival', 'turn', 'line-1', 'nests', 'armor', 'line-break'] as const,
+  checkpoints: ['arrival', 'turn', 'key', 'line-1', 'nests', 'armor', 'line-break'] as const,
 } as const;
 
 /** Convoy route and column stop geometry are unchanged. See `l4Route`. */
