@@ -3,6 +3,7 @@ import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
 import { l8PlazaCell, l8Route, inRect } from './data/bosses';
 import { l8Population } from './data';
+import { gateToastDelay, surrenderHeavyWeapons } from './L8Gate';
 import type { Mission } from '../../sim/missions/Mission';
 import { derivePopulationPolicy, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
@@ -419,6 +420,9 @@ export class LevelEightZoo {
     s.haleGreetingAt = t + 38 * 60;
     // The guided tour is skipped; the opening objective points at the real breach gate.
     moveAnchor(this, 'l8-route', this.mission.def.anchors['zoo-gate']);
+    // PO 2026-12-16: the gate takes the launcher at the very start (the briefing says why), before the sanctuary checkpoint.
+    s.heavyWeaponsSurrendered = true;
+    if (surrenderHeavyWeapons(this.w, this.mission).length) s.gateToastAt = t + gateToastDelay;
     this.mission.checkpoint('sanctuary');
   }
   door(): Point {

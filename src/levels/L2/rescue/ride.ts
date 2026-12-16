@@ -13,6 +13,8 @@ import { dCos, dSin, dHypot } from '../../../core/deterministicMath';
 import { findClear } from '../../../core/findClear';
 import { setTransition } from '../../../sim/vehicles/levelCommands';
 import type { LevelTwoRescue } from '../LevelTwoRescue';
+import { weaponKey } from '../../../data/weaponKeys';
+import { actionTraits } from '../../../data/actions/catalog';
 
 /** Engine 3's boarding (the one boarding service): the crew and then the corgi run to authored spots along the
  * camera-facing flank, sit down one after another and climb over the rear sill. Null before the alarm. */
@@ -57,7 +59,10 @@ export function takeAxe(controller: LevelTwoRescue): void {
   const combat = controller.world.systems.combat;
   if (!combat || controller.s.axe) return;
   controller.s.axe = true;
-  const left = combat.runner.loadout.state.LEFT.rack.map(s => s.id).filter(id => id !== l2WeaponPickup && id !== 'weapon.kick');
+  // One weapon per type (PO 2026-12-16): the axe replaces the bat on key 1 instead of hiding it behind a second press.
+  const held = combat.runner.loadout.state.LEFT.rack.map(s => s.id);
+  const replaced = held.find(id => id !== l2WeaponPickup && weaponKey(id) === weaponKey(l2WeaponPickup) && !actionTraits(id)?.bareHands) ?? null;
+  const left = held.filter(id => id !== l2WeaponPickup && id !== 'weapon.kick' && weaponKey(id) !== weaponKey(l2WeaponPickup));
   const right = combat.runner.loadout.state.RIGHT.rack.map(s => s.id);
   combat.setLoadout([l2WeaponPickup, ...left].slice(0, Math.max(2, combat.rackCapacity)), right);
   combat.runner.loadout.state.selectedSide = 'LEFT';
@@ -68,7 +73,7 @@ export function takeAxe(controller: LevelTwoRescue): void {
     pickupId: 0,
     side: 'LEFT',
     actionId: l2WeaponPickup,
-    replaced: null,
+    replaced,
   });
 }
 

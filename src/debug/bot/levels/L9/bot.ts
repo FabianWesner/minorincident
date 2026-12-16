@@ -6,6 +6,7 @@ import { crossing, crossingRouteLength } from '../../../../content/districts/cro
 import type { Point } from '../../../../content/districts/types';
 import type { SimWorld } from '../../../../sim/root/SimWorld';
 import { downed } from '../../../../sim/combat/Damage';
+import { weaponKey } from '../../../../data/weaponKeys';
 import { l9Course } from '../../../../levels/L9/data';
 import { l9Of } from '../../../../levels/L9/access';
 import { dHypot, dAtan2, dSin, dCos } from '../../../../core/deterministicMath';
@@ -251,7 +252,7 @@ export class LevelNineBot {
   private coverFromHatch(f: InputFrame, car: EntitySnapshot, driving: L9DrivingState): InputFrame {
     const w = this.w;
     f.brake = true;
-    f.selectedWeaponKey = 4;
+    f.selectedWeaponKey = weaponKey('weapon.army-mg');
     const origin = w.entities.get(1)!.transform;
     const humans = [
       origin,
@@ -277,7 +278,7 @@ export class LevelNineBot {
       const dx = target.transform.x - origin.x,
         dz = target.transform.z - origin.z,
         length = dHypot(dx, dz) || 1;
-      f.selectedWeaponKey = length < 8 ? 3 : 4;
+      f.selectedWeaponKey = weaponKey(length < 8 ? 'weapon.shotgun' : 'weapon.army-mg');
       /* no launcher in L9: MG at range, shotgun close */ f.aim = { x: dx / length, z: dz / length };
       f.aimPoint = { x: target.transform.x, z: target.transform.z };
       f.aimSource = 'keyboard';

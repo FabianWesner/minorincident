@@ -101,7 +101,8 @@ export const levelThree: LevelPackage<'L3'> = {
   createController: (mission: Mission) => new L3Controller(new LevelThreeCollapse(mission), mission),
   campaign: {
     rackSize: 2,
-    startRack: { LEFT: ['weapon.bat', 'weapon.fire-axe'], RIGHT: [] },
+    /** One weapon per type: the L2 fire axe replaced the bat (Engine 3's axe, named in the briefing). */
+    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: [] },
     rackPickups: ['weapon.handgun'],
     /** The handgun from the armory is carried on (the next level starts with it). */
     unlocks: ['weapon.handgun'],

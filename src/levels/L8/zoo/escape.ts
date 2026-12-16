@@ -11,7 +11,6 @@ import { isHealthySurvivor, type Point } from '../../../sim/npc/types';
 import { zooStaffLook } from '../data/zooStaff';
 import { l8LegWaves } from '../data/legWaves';
 import { readyCarriedAlly } from '../../../sim/outbreak/Allies';
-import { surrenderHeavyWeapons, gateToastDelay } from '../L8Gate';
 import { dist as distance } from '../../../core/maths';
 import { type LevelEightZoo, perimeterGates } from '../LevelEightZoo';
 import { reachable, moveAnchor, boardingRing, releaseGate } from './gates';
@@ -52,10 +51,6 @@ export function breachWhenDue(controller: LevelEightZoo): void {
     controller.mission.setState('breached', true);
     controller.flowFromM = 6;
     if (w.systems.npcs?.civilians.outbreak) controller.climbHeightM = 0;
-    if (!s.heavyWeaponsSurrendered) {
-      s.heavyWeaponsSurrendered = true;
-      if (surrenderHeavyWeapons(w, controller.mission).length) s.gateToastAt = t + gateToastDelay;
-    }
     const door = controller.door();
     for (const [i, id] of [s.haleId, s.reyesId, ...s.guards].entries()) {
       const guard = w.entities.get(id);

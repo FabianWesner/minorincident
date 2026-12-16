@@ -1,6 +1,7 @@
 /** Level 3's subtitle lines by stable line id (registered into the shared table with the package). */
 export const levelThreeDialogue: Record<string, string> = {
-  'L3.briefing': 'Sunset Grove Police, behind the bridge line. The gate is shut. For the first time today, people with guns are in charge.',
+  'L3.briefing':
+    'Sunset Grove Police, behind the bridge line. Engine 3’s fire axe on your back. The gate is shut. For the first time today, people with guns are in charge.',
   'L3.sergeant': 'Armory table, by the door. Take a handgun. Point, squeeze. Aim for what’s closest.',
   'L3.handgun': 'Point, squeeze. Aim for what’s closest.',
   'L3.attack': 'Contact! River path and both avenues. They’re coming from everywhere!',

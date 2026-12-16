@@ -48,6 +48,16 @@ function weaponRackTiles(mission: Mission | null | undefined, entries: RackEntry
   const holes = rackSlots.filter(slot => !slot.owned).map(slot => ({ key: slot.key, id: `slot-hole-${slot.key}`, weapon: slot.weapon }));
   return { displayEntries, holes };
 }
+/** The number shown for a weapon key ('' when it has none). */
+export const weaponShortcut = (key: number | undefined): string => (key !== undefined && key <= 9 ? String(key) : key === 10 ? '0' : '');
+/** Pickup feedback (PO 2026-12-16): what she got, its job and the key that selects it; an upgrade names what it replaced. */
+export function pickupHint(id: string, replaced: string | null): string {
+  const key = weaponShortcut(weaponKey(id)),
+    press = key ? ` · press ${key}` : '';
+  return replaced
+    ? `${weaponName(id)} replaces ${weaponName(replaced)}${press}`
+    : `New weapon: ${weaponName(id)} · ${weaponRoles[id] ?? 'Weapon'}${press}`;
+}
 export class HudWeapons {
   constructor(
     private readonly game: Game,
@@ -220,8 +230,8 @@ export class HudWeapons {
     if (hole) item.setAttribute('aria-disabled', 'true');
     icon.src = actionIconUrl(action(weapon).iconId);
     icon.alt = '';
-    const shortcut = key !== undefined && key <= 9 ? String(key) : key === 10 ? '0' : '';
-    item.title = `${hole ? 'Not found' : weaponName(weapon)}${weaponRoles[weapon] ? ` · ${weaponRoles[weapon]}` : ''}${shortcut ? ` · ${shortcut}` : ''}`;
+    const shortcut = weaponShortcut(key);
+    item.title = `${hole ? 'Not found yet' : weaponName(weapon)}${weaponRoles[weapon] ? ` · ${weaponRoles[weapon]}` : ''}${shortcut ? ` · ${shortcut}` : ''}`;
     item.setAttribute('aria-label', item.title);
     item.dataset.tipKey = shortcut;
     this.bindRackTooltip(item);
@@ -280,7 +290,7 @@ export class HudWeapons {
         !world.systems.combat!.runner.loadout.hasAmmo(world.systems.combat!.runner.loadout.state[entry.side].rack[entry.index]);
       attribute(item, 'data-empty', String(empty));
       const key = weaponKey(id),
-        shortcut = key !== undefined && key <= 9 ? String(key) : key === 10 ? '0' : '';
+        shortcut = weaponShortcut(key);
       item.title = `${weaponName(id)}${weaponRoles[id] ? ` · ${weaponRoles[id]}` : ''}${empty ? ' · Empty' : ''}${shortcut ? ` · ${shortcut}` : ''}`;
       item.setAttribute('aria-label', item.title);
       const variants = entries.filter(candidate => weaponKey(candidate.id) === key);
@@ -309,16 +319,8 @@ export class HudWeapons {
           : `${label(this.emptyWeapon.id)} · Empty`
         : null;
     const pickup = this.pickupRole && world.tick <= this.pickupRole.until ? this.pickupRole.id : null;
-    const pickupKey = pickup ? weaponKey(pickup) : undefined;
     const replaced = this.pickupRole?.replaced && world.tick <= this.pickupRole.until ? this.pickupRole.replaced : null;
-    text(
-      this.weapon.hint,
-      pickup
-        ? replaced
-          ? `${label(pickup)} replaces ${label(replaced)} · 0`
-          : `${label(pickup)} · ${weaponRoles[pickup] ?? 'Weapon'} · ${pickupKey === 10 ? '0' : pickupKey}`
-        : (emptyCue ?? `${shown.name} · ${weaponRoles[shown.id] ?? ''}`),
-    );
+    text(this.weapon.hint, pickup ? pickupHint(pickup, replaced) : (emptyCue ?? `${shown.name} · ${weaponRoles[shown.id] ?? ''}`));
     const hintVisible = pickup !== null || emptyCue !== null || world.tick <= this.weaponHintUntil;
     setHidden(this.weapon.hint, !hintVisible);
     if (hintVisible) {

@@ -1094,7 +1094,7 @@ async function apcBoarders(): Promise<void> {
         {
           ...emptyInput(),
           brake: true,
-          selectedWeaponKey: 5,
+          selectedWeaponKey: 3, // the army MG (L9 carries no assault rifle)
           aim: { x: dx / length, z: dz / length },
           aimSource: 'keyboard',
           activeAttack: true,

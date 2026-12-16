@@ -144,7 +144,7 @@ export const levelNine: LevelPackage<'L9'> = {
       !!vehicleTraits(actor.archetype)?.armoured && actor.vehicle?.floor === true && actor.health.current === 0,
     finaleContribution: save => save.crossingHandover?.shelteredPassengers,
     rackSize: 4,
-    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
+    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'] },
     preset: level9Preset,
     /** The crossing starts on the road once the view is ready (no briefing). */
     autoBegin: 'view',

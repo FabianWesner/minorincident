@@ -5,7 +5,7 @@ import { arrivingSurvivors } from '../../sim/progression/Campaign';
  * Level 7 package: mission graph, layout preparation, campaign policy, the world services that exist before the
  * Mission (encounters, departure; `installWorld`) and the Mission adapter that reaches them.
  */
-import { l7DefaultArsenal, l7ExitRocket } from './data';
+import { l7ExitRocket } from './data';
 import { infectedHumanBite } from '../../data/infected';
 import { level7Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/level/level';
@@ -125,8 +125,9 @@ export const levelSeven: LevelPackage<'L7'> = {
   campaign: {
     saveRecord: { migrate: migrateL7SaveRecord, valid: validL7SaveRecord },
     rackSize: 4,
-    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun', 'weapon.assault-rifle'] },
-    rackPickups: [...l7DefaultArsenal.LEFT, ...l7DefaultArsenal.RIGHT, l7ExitRocket],
+    /** The L6 arsenal; no assault rifle here (it is the L10 guard-tower find that takes the river-lost MG's place). */
+    startRack: { LEFT: ['weapon.fire-axe'], RIGHT: ['weapon.handgun', 'weapon.army-mg', 'weapon.shotgun'] },
+    rackPickups: [l7ExitRocket],
     preset: level7Preset,
     recordCompletion: (save, result) => {
       if (result.companion) save.l7Companion = structuredClone(result.companion);

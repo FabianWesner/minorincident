@@ -240,13 +240,13 @@ test('pickups: exact one-time effects with caps, rack join, dead players wait, i
     ),
   ).toContain('weapon.army-mg');
   step(fixed, 15);
-  fixed.setInput({ selectedWeaponKey: 4 });
+  fixed.setInput({ selectedWeaponKey: 3 });
   step(fixed, 1);
   fixed.clearInput();
   const fixedLoadout = fixed.systems.combat!.runner.loadout;
   expect(fixedLoadout.current(fixedLoadout.state.selectedSide).id).toBe('weapon.army-mg');
   expect(weaponKey('weapon.nail-gun')).toBe(7);
-  expect(weaponKey('weapon.army-mg')).toBe(4);
+  expect(weaponKey('weapon.army-mg')).toBe(3);
 
   // L6's headlamp must collect while crossing its radius, with E released.
   const h = await world();

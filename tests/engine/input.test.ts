@@ -367,7 +367,7 @@ test('weapon selection: one fixed order drives number keys, cycling and touch sl
   expect(loadout.activeEntries().map(e => e.id)).toEqual(expected);
   expect(loadout.orderedEntries('RIGHT').map(e => e.id)).toEqual(['weapon.handgun', 'weapon.molotov']);
   const ordered = new Loadout(['weapon.bat'], ['weapon.nail-gun', 'weapon.army-mg', 'weapon.shotgun']);
-  expect(ordered.orderedEntries('RIGHT').map(entry => entry.id)).toEqual(['weapon.shotgun', 'weapon.army-mg', 'weapon.nail-gun']);
+  expect(ordered.orderedEntries('RIGHT').map(entry => entry.id)).toEqual(['weapon.army-mg', 'weapon.shotgun', 'weapon.nail-gun']);
   const lureOnly = new Loadout(['weapon.fire-axe'], ['ability.corgi-lure']);
   lureOnly.input({ ...emptyInput(), selectorSide: 'RIGHT', selector: 1 }, 30);
   expect(lureOnly.current('RIGHT').id).toBe('weapon.fists');
@@ -436,10 +436,10 @@ test('Numeric slots, legacy replays and level racks use a stable selection order
   const ids = Object.keys(catalog).filter(id => id.startsWith('weapon.') && id !== 'weapon.kick' && id !== 'weapon.pistol');
   expect(Object.keys(weaponKeys)).toContain('weapon.nail-gun');
   expect(weaponKey('weapon.nail-gun')).toBe(7);
-  expect(weaponKey('weapon.army-mg')).toBe(4);
+  expect(weaponKey('weapon.army-mg')).toBe(3);
   expect(weaponKey('weapon.bat')).toBe(1);
-  expect(weaponKey('weapon.molotov')).toBe(10);
-  expect(weaponKey('weapon.pipe-bomb')).toBe(10);
+  expect(weaponKey('weapon.molotov')).toBe(9);
+  expect(weaponKey('weapon.pipe-bomb')).toBe(9);
   expect(new Set(ids.map(id => weaponKey(id)).filter(key => key !== undefined)).size).toBeLessThan(ids.length);
   const sparse = new Loadout(['weapon.fire-axe', 'weapon.machete'], ['weapon.handgun']);
   expect(sparse.activeEntries().map(e => e.id)).toEqual(['weapon.fire-axe', 'weapon.machete', 'weapon.handgun']);
@@ -450,9 +450,9 @@ test('Numeric slots, legacy replays and level racks use a stable selection order
   sparse.input({ ...emptyInput(), selectedWeaponKey: 1 }, 90);
   expect(sparse.current(sparse.state.selectedSide).id).toBe('weapon.machete');
   const thrown = new Loadout(['weapon.fire-axe'], ['weapon.molotov', 'weapon.pipe-bomb']);
-  thrown.input({ ...emptyInput(), selectedWeaponKey: 10 }, 30);
+  thrown.input({ ...emptyInput(), selectedWeaponKey: 9 }, 30);
   const firstThrown = thrown.current(thrown.state.selectedSide).id;
-  thrown.input({ ...emptyInput(), selectedWeaponKey: 10 }, 60);
+  thrown.input({ ...emptyInput(), selectedWeaponKey: 9 }, 60);
   expect(new Set([firstThrown, thrown.current(thrown.state.selectedSide).id])).toEqual(new Set(['weapon.molotov', 'weapon.pipe-bomb']));
   const legacyRack = new Loadout(['weapon.fire-axe', 'weapon.machete'], ['weapon.handgun']);
   legacyRack.input({ ...emptyInput(), selectedWeaponKey: 3, legacyWeaponOrder: true }, 30);
@@ -475,9 +475,9 @@ test('Numeric slots, legacy replays and level racks use a stable selection order
   const pickups = new Loadout(['weapon.fire-axe', 'weapon.nail-gun', 'weapon.army-mg'], ['weapon.handgun']);
   pickups.input({ ...emptyInput(), selectedWeaponKey: 7 }, 30);
   expect(pickups.current(pickups.state.selectedSide).id).toBe('weapon.nail-gun');
-  pickups.input({ ...emptyInput(), selectedWeaponKey: 4 }, 60);
+  pickups.input({ ...emptyInput(), selectedWeaponKey: 3 }, 60);
   expect(pickups.current(pickups.state.selectedSide).id).toBe('weapon.army-mg');
-  expect(weaponKey(pickups.current(pickups.state.selectedSide).id)).toBe(4);
+  expect(weaponKey(pickups.current(pickups.state.selectedSide).id)).toBe(3);
   expect(weaponKey('weapon.nail-gun')).toBe(7);
   const cycle = new Loadout(ids.slice(0, 3), ids.slice(3, 6));
   const entries = cycle.activeEntries();
@@ -506,9 +506,9 @@ test('Numeric slots, legacy replays and level racks use a stable selection order
     expect(weaponRackSlots(weapons, weapons).every(slot => slot.owned)).toBe(true);
   }
   const expectedKeysByLevel = {
-    L1: [1], L2: [1], L3: [1, 2], L4: [1, 2, 4], L5: [1, 2, 3, 4],
-    L6: [1, 2, 3, 4], L7: [1, 2, 3, 4, 5, 9], L8: [1, 2, 3, 4, 5, 9],
-    L9: [1, 2, 3, 4, 5], L10: [1, 2, 3, 5, 6, 7, 8, 9, 10],
+    L1: [1], L2: [1], L3: [1, 2], L4: [1, 2, 3], L5: [1, 2, 3, 4],
+    L6: [1, 2, 3, 4], L7: [1, 2, 3, 4, 5], L8: [1, 2, 3, 4],
+    L9: [1, 2, 3, 4], L10: [1, 2, 3, 4, 5, 6, 7, 8, 9],
   } satisfies Record<(typeof levelIds)[number], number[]>;
   levelWeaponSets.forEach(({ id, weapons }) => {
     const keys = expectedKeysByLevel[id];
@@ -579,6 +579,7 @@ test('historic recordings migrate into MIR1 with their original weapon-key seman
     expect(frame.legacyWeaponOrder).toBe(version < 3 ? true : undefined);
     expect(frame.selectedLegacyWeaponKey).toBe(version === 1 ? 3 : undefined);
     expect(frame.selectedPositionWeaponKey).toBe(version === 2 ? 3 : undefined);
-    expect(frame.selectedWeaponKey).toBe(version === 3 ? 3 : undefined);
+    // Version 3 key 3 was the shotgun; the story-order table puts it on 4 (weaponKeyFromV3).
+    expect(frame.selectedWeaponKey).toBe(version === 3 ? 4 : undefined);
   }
 });
