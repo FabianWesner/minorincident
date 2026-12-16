@@ -45,7 +45,7 @@ function surfaceGeometry(height: Height, bounds: readonly number[]) {
       const n = p.length / 3;
       cells[i] = n;
       p.push(x, edge ? y - 0.08 : y, z);
-      colors.push(1, 1, 1, edge ? 0 : 0.48);
+      colors.push(1, 1, 1, edge ? 0 : 1);
       const a = cells[i - 1],
         b = cells[i - stride],
         c = cells[i - stride - 1];
@@ -94,7 +94,11 @@ export class ShallowWater {
       this.surface.colorNode = vec3(0.035, 0.31, 0.36).add(chop.smoothstep(0.9, 1).mul(0.12));
       this.field.minFilter = this.field.magFilter = LinearFilter;
       this.field.needsUpdate = true;
-      rig.wetLegs = texture(this.field, positionWorld.xz.div(fieldSpan).add(0.5)).r.mul(positionWorld.y.smoothstep(0.24, 0.48).oneMinus());
+      // Keep the bed visible away from feet. At contact the moving surface
+      // occludes submerged limbs, even between footfalls while standing.
+      const contact = texture(this.field, positionWorld.xz.div(fieldSpan).add(0.5)).r;
+      this.surface.opacityNode = contact.smoothstep(0.15, 0.82).mul(0.47).add(0.48);
+      rig.wetLegs = contact.mul(positionWorld.y.smoothstep(0.34, 0.49).oneMinus());
     }
     const skin = new Mesh(surfaceGeometry(height, bounds), this.surface);
     skin.renderOrder = 1;

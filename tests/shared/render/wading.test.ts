@@ -5,7 +5,9 @@ import { InstancedMesh } from 'three/webgpu';
 import { crossings, waterHeight } from '../../../src/levels/L8/shallows';
 
 test('the open channel is wet and each bridge deck stays dry', () => {
-  expect(waterHeight(0, -32)).toBeGreaterThan(0);
+  const knee = waterHeight(0, -32);
+  expect(knee).toBeGreaterThan(0.33);
+  expect(knee).toBeLessThan(0.45);
   expect(waterHeight(13, -32)).toBe(0);
   for (const [x, z, yaw] of crossings) {
     expect(waterHeight(x, z)).toBe(0);
