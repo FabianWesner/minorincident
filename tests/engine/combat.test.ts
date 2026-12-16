@@ -1826,6 +1826,11 @@ async function checkRocketSafety() {
     expect(w.systems.combat!.projectiles).toHaveLength(0);
     expect(w.events.events().some(e => e.type === 'combat.exploded')).toBe(false);
     if (near) expect(health(w, near)).toBe(100);
+    // PO 12-16: the dud is not lost. It reports where it struck (presentation: puff + clunk), short of arming.
+    const duds = w.events.events().filter(e => e.type === 'combat.dud');
+    expect(duds, obstacle).toHaveLength(1);
+    if (duds[0].type === 'combat.dud') expect(duds[0].position.x, obstacle).toBeGreaterThan(1.5);
+    if (duds[0].type === 'combat.dud') expect(duds[0].position.x, obstacle).toBeLessThan(5);
   }
 }
 

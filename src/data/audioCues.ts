@@ -594,6 +594,7 @@ const sharedEventCues = {
   'loadout.switched': 'ui.switch',
   'combat.empty': 'weapon.dry',
   'combat.landed': 'gore.splat',
+  'combat.dud': 'impact.body.metal',
   'combat.exploded': 'explosion.boom',
   'player.died': 'ui.death',
   'player.respawned': 'ui.respawn',

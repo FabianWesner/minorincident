@@ -343,6 +343,8 @@ export type GameEvent =
   | { tick: number; type: 'loadout.switched'; sourceId: number; side: import('../../data/actions/schema').Side; actionId: string }
   | { tick: number; type: 'combat.empty'; sourceId: number; actionId: string; position: Transform; reason?: 'too-close' }
   | { tick: number; type: 'combat.landed'; sourceId: number; attackId: number; position: { x: number; y: number; z: number } }
+  /** Presentation only: a rocket that struck a body or cover before its 5 m arming distance (no blast, no damage). */
+  | { tick: number; type: 'combat.dud'; sourceId: number; attackId: number; actionId: string; position: { x: number; y: number; z: number } }
   | {
       tick: number;
       type: 'combat.exploded';

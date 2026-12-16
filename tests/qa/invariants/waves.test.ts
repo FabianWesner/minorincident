@@ -453,12 +453,13 @@ for (const tier of ['high', 'low'] as const)
         player.transform.x = x;
         w.spatial.set(player.id, x, player.transform.z);
         w.physics.playerBody!.setTranslation(player.transform, true);
-        for (let tick = 0; tick < 240; tick++) {
+        // Street packs arrive as small groups every 20 ticks (trickles): drive until the last one is requested.
+        for (let tick = 0; tick < 900; tick++) {
           followFrustum(w);
           c.update();
           ai.director.update();
           c.update();
-          if (!ai.director.queue.length) break;
+          if (!ai.director.queue.length && !c.state.trickles?.some(t => t.remaining > 0)) break;
           // Release an admitted batch so the strict director can admit the next authored ranks.
           for (const e of [...ai.active]) ai.release(e);
           w.tick++;
@@ -485,11 +486,15 @@ for (const tier of ['high', 'low'] as const)
           { x: -54, z: 45 },
           { x: -47, z: 46 },
         ];
+        // PO 12-16: street packs arrive as small groups scattered 20-34 m round their junction (l7ScatterPoint).
+        const trickle = (group: number) => c.state.trickles?.find(t => t.group === group);
         const atGoal = arrivals.filter(a =>
           i === 0 && a.alpha
             ? Math.min(...finalAlphaSpots.map(p => Math.hypot(a.x - p.x, a.z - p.z))) <= 6
-            : // The rim slots of a full group lie just outside its 20 m circle; its authored poses are the goal area.
-              poses.get(a.group)!.some(p => Math.hypot(a.x - p.x, a.z - p.z) <= 20),
+            : !a.alpha && trickle(a.group)
+              ? Math.hypot(a.x - trickle(a.group)!.x, a.z - trickle(a.group)!.z) <= 40
+              : // The rim slots of a full group lie just outside its 20 m circle; its authored poses are the goal area.
+                poses.get(a.group)!.some(p => Math.hypot(a.x - p.x, a.z - p.z) <= 20),
         ).length;
         // Ledger entries are the actual admitted director arrivals; not the requested count.
         receipt[`L7/cohort-${cohort}`] = { authored: expected, spawned: ids.length, admitted: ids.length, reached: atGoal };
