@@ -16,6 +16,8 @@ const eventCues = {
   'l4.descended': 'door.gate',
   'l4.doorBarred': 'door.gate',
   'l4.battle': 'ui.tick',
+  'l4.key': 'ui.tick',
+  'l4.siren': 'vehicle.siren',
   'l4.firstTurn': 'ui.tick',
   'l4.lineBreaks': 'ui.tick',
   'l4.beat': 'civilian.scream',

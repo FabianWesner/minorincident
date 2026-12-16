@@ -1,0 +1,16 @@
+{
+  "name": "collision-placement-l4-opening",
+  "seed": 1,
+  "frames": 120,
+  "sheet": 30,
+  "extends": "l4-opening-siren-run.json",
+  "note": "PO 2026-12-16: the military perimeter is gone. Ground actors cross the old south wire line freely and pass the siren mast without overlap; no vault happens anywhere on the old line.",
+  "expect": {
+    "consoleErrors": 0,
+    "collisionFailuresMax": 0,
+    "bodyOverlapMaxCm": 2,
+    "drawCallsMax": 600,
+    "trianglesMax": 1500000,
+    "trianglesMaxLow": 500000
+  }
+}

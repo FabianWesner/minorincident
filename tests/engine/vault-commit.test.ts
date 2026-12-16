@@ -1,3 +1,4 @@
+import { l4PerimeterSegments, l4WallSlots } from '../../src/levels/L4/perimeter';
 import { expect, test, vi } from 'vitest';
 import { loadMission } from '../../tools/sim-runner/load';
 
@@ -13,7 +14,12 @@ test('a wire vault crosses on its arc through separation and the contact commit,
     const ai = world.systems.infected!;
     vi.spyOn(ai.director, 'update').mockImplementation(() => {});
     for (const e of [...ai.active]) ai.release(e);
-    const rail = [...world.entities.iterate()].find(e => e.barricade?.slot.id === 'l4-wall-7')!;
+    // PO 2026-12-16: L4 has no wall any more; the shared barricade vault is tested on one of its old wire slots placed by hand.
+    const slot = l4WallSlots[7],
+      rail = world.entities.get(world.systems.barricades!.spawn(slot))!;
+    rail.archetype = 'l4.wire-wall';
+    const seg = l4PerimeterSegments[7];
+    world.solids.setBarrier(slot.id, { x: seg.x, z: seg.z, y: 0.56, halfY: 0.56, halfX: seg.length / 2 + 0.01, halfZ: 0.2 });
     expect(rail?.barricade?.intact).toBe(true);
     const climber = world.entities.get(ai.spawn('infected.butcher', { x: rail.transform.x, z: rail.transform.z - 1.1 }))!;
     world.update();

@@ -62,9 +62,19 @@ function recordL4(world: SimWorld, mission: Mission, start: number) {
     turnedIds: [] as number[],
   };
   const offs = [
-    ...(['l4.convoyArrived', 'l4.gun', 'l4.firstTurn', 'l4.lineBreaks', 'l4.heliWithdrawn', 'l4.descended', 'l4.doorBarred'] as const).map(
-      type => world.events.on(type, e => r.timeline.push({ type: e.type, t: (e.tick - start) / 60 })),
-    ),
+    ...(
+      [
+        'l4.convoyArrived',
+        'l4.gun',
+        'l4.firstTurn',
+        'l4.key',
+        'l4.siren',
+        'l4.lineBreaks',
+        'l4.heliWithdrawn',
+        'l4.descended',
+        'l4.doorBarred',
+      ] as const
+    ).map(type => world.events.on(type, e => r.timeline.push({ type: e.type, t: (e.tick - start) / 60 }))),
     world.events.on('objective.completed', e => {
       if (e.type === 'objective.completed') r.timeline.push({ type: `objective:${e.id}`, t: (e.tick - start) / 60 });
     }),

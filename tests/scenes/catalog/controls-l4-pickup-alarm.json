@@ -1,5 +1,5 @@
 {
-  "extends": "l4-hold-perimeter.json",
+  "extends": "l4-opening-siren-run.json",
   "note": "PO 10-19 production pickup immediately starts alarm and attack in the same sim tick; soldiers begin war footing.",
   "camera": {
     "mode": "follow",

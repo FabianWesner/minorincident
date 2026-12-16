@@ -1,4 +1,4 @@
-import { breachLeg, setBreachLeg } from '../actorState';
+import { breachLeg } from '../actorState';
 /**
  * L4 waves: street reserve and slot reservations, spearhead retirement, the alarm street, emergence rooms, Alphas,
  * the authored waves, group and edge flushes and the perimeter pressure. Functions of the LevelFourWar controller.
@@ -13,7 +13,7 @@ import type { Point } from '../../../sim/npc/types';
 import { dist, ticks } from '../../../core/maths';
 import { dAtan2 } from '../../../core/deterministicMath';
 import type { LevelFourWar } from '../LevelFourWar';
-import { insideRing, inGap, outsidePerimeter } from './line';
+import { insideRing, outsidePerimeter } from './line';
 
 /** The longer collapse shares the existing cap with the camp. Its street
  * slots survive real bites and remain reserved until each authored group arrives. */
@@ -177,8 +177,7 @@ export function spawnAlarmStreet(war: LevelFourWar): number[] {
       ({ at }) =>
         outsidePerimeter(at) &&
         (ai.director.offscreen(at) || ai.director.occluded(at)) &&
-        dist(at, player) >= l4.war.perimeterPressure.minM &&
-        !inGap(war, at),
+        dist(at, player) >= l4.war.perimeterPressure.minM,
     )
     .sort((a, b) => dist(a.at, player) - dist(b.at, player));
   while (s.alarmPending > 0 && mouths.length) {
@@ -368,8 +367,7 @@ export function flushGroups(war: LevelFourWar): void {
           // Keep the authored off-screen mouths and group cadence, while
           // selecting their nearest legal approach so opening cohorts reach
           // the courier inside the 20-second contact window.
-          dist(x.at, p) >= Math.max(w.perimeterPressure.minM, 12) &&
-          !inGap(war, x.at),
+          dist(x.at, p) >= Math.max(w.perimeterPressure.minM, 12),
       )
       .sort((a, b) =>
         opening
@@ -566,14 +564,8 @@ export function emergePerimeterPressure(war: LevelFourWar): void {
     // the army. A recycled entity ID must not decide a cohort's assignment.
     const target = world.entities.get(1)!;
     ai.press(id, target.id, tick + ticks(45), 30);
-    const body = world.entities.get(id)!,
-      state = body.infected!;
-    // LOW walks its breach cohort in through the site's walkable mouth (a clear
-    // straight crossing), not a per-body route across the wall that the full
-    // horde can starve on the shared budget; the authored courier press is unchanged.
-    const mouth = breach ? breach.mouth : undefined;
-    setBreachLeg(body, mouth ? 'outside' : 'inside');
-    state.scripted = mouth ? { x: mouth.outer.x, z: mouth.outer.z } : war.snap(target.transform, 0.45);
+    const state = world.entities.get(id)!.infected!;
+    // PO 2026-12-16: no wall to cross; the press alone brings the cohort to the courier.
     if (spearhead) state.spearheadUntil = tick + ticks(l4.war.spearhead.untilS);
     const brain = world.entities.get(id)?.infected?.human;
     if (brain) {
@@ -620,7 +612,7 @@ export function flushEdges(war: LevelFourWar): void {
       ...l4OffscreenMouths.filter(e => e.edge === i).map(e => ({ x: e.at[0], z: e.at[1] })),
     ]
       .map(point => war.snap(point, 0.45))
-      .filter(point => ai.director.offscreen(point) && dist(point, p) >= 32 && !inGap(war, point))
+      .filter(point => ai.director.offscreen(point) && dist(point, p) >= 32)
       .sort((a, b) => battleDistance(a) - battleDistance(b))[0];
     if (!at) continue;
     const defender = defenders.sort((a, b) => dist(a.transform, at) - dist(b.transform, at))[0];

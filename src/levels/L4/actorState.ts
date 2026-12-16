@@ -2,7 +2,7 @@ import type { EntitySnapshot } from '../../sim/world/types';
 
 declare module '../../sim/world/types' {
   interface LevelActorState {
-    l4Retreat?: { clearingStreet?: true; armyApproach?: boolean; breachLeg?: string; flankTarget?: number };
+    l4Retreat?: { clearingStreet?: true; armyApproach?: boolean; breachLeg?: string; flankTarget?: number; sirenLure?: true };
   }
 }
 
@@ -91,6 +91,20 @@ export function setFlankTarget(actor: EntitySnapshot, id: number | undefined): v
   if (id !== undefined) ((actor.levelActor ??= {}).l4Retreat ??= {}).flankTarget = id;
   else if (actor.levelActor?.l4Retreat) {
     delete actor.levelActor.l4Retreat.flankTarget;
+    if (!Object.keys(actor.levelActor.l4Retreat).length) delete actor.levelActor.l4Retreat;
+    if (!Object.keys(actor.levelActor).length) delete actor.levelActor;
+  }
+}
+
+/** PO 2026-12-16: running to the town-hall siren (owned by war/opening.ts until the lure ends). */
+export function sirenLured(actor: EntitySnapshot): boolean {
+  return actor.levelActor?.l4Retreat?.sirenLure === true;
+}
+
+export function setSirenLured(actor: EntitySnapshot, active: boolean): void {
+  if (active) ((actor.levelActor ??= {}).l4Retreat ??= {}).sirenLure = true;
+  else if (actor.levelActor?.l4Retreat) {
+    delete actor.levelActor.l4Retreat.sirenLure;
     if (!Object.keys(actor.levelActor.l4Retreat).length) delete actor.levelActor.l4Retreat;
     if (!Object.keys(actor.levelActor).length) delete actor.levelActor;
   }

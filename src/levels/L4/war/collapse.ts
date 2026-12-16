@@ -10,7 +10,7 @@ import type { Point } from '../../../sim/npc/types';
 import { dist, ticks } from '../../../core/maths';
 import type { LevelFourWar } from '../LevelFourWar';
 import { reserveSlots } from './waves';
-import { escapeDistance, inGap } from './line';
+import { escapeDistance } from './line';
 import { doorUsable } from '../../../sim/missions/kit/emergence';
 
 /** Cars along the streets catch fire from the shockwave and the burning wreckage (E09 car explosions: fires persist). */
@@ -172,14 +172,16 @@ export function emergeCollapse(war: LevelFourWar): void {
     // Authored street fights stand at their homes from the start of the collapse (out of view, 24 m away), so a courier who sprints out of the plaza cannot pass them before they exist.
     if (ahead < 0 || ahead > 72 || dist(q.home, p) > 72 || (!onStreets && !early && !q.roster)) continue;
     const a = war.anchor(q.door);
-    if (inGap(war, q.home) || !doorUsable(ai.director, a, p, l4.collapse.emergenceExclusionM)) continue;
+    if (!doorUsable(ai.director, a, p, l4.collapse.emergenceExclusionM)) continue;
     // After the war, the spare regular slots feed small street groups, still under the same cap.
     const keep = early ? 0 : q.home.z > 30 ? 4 : q.home.x > 0 ? 2 : 0;
     const roster = q.roster ? (q.roster === 'alpha' ? ['infected.alpha'] : l4EncounterRoster) : undefined;
     let id = war.emerge(a, false, keep, !!q.reserved, roster, !!q.roster),
       straggler = false;
     // Street-north encounters: a war population that still fills the cap yields one far, idle, unseen regular for each heavy/Alpha body.
-    if (!id && roster && retireIdleFor(war)) id = war.emerge(a, false, keep, !!q.reserved, roster, true);
+    // PO 2026-12-16 ("when I walk to the cellar, there are zero zombies"): every street group, not only the heavy/Alpha ones, swaps in for
+    // one far, idle, unseen body when the war still fills the cap (same count, but on her way).
+    if (!id && retireIdleFor(war)) id = war.emerge(a, false, keep, !!q.reserved, roster, true);
     if (!id && onStreets && !q.reserved) {
       id = sendStraggler(war, q, claimed, p);
       straggler = !!id;
@@ -209,7 +211,7 @@ export function emergeCollapse(war: LevelFourWar): void {
   for (const i of [...s.pockets]) {
     const pocket = l4Pockets[i],
       c = { x: pocket.at[0][0], z: pocket.at[0][1] };
-    if (!doorUsable(ai.director, c, p, l4.collapse.emergenceExclusionM) || inGap(war, { x: pocket.foes[0], z: pocket.foes[1] })) continue;
+    if (!doorUsable(ai.director, c, p, l4.collapse.emergenceExclusionM)) continue;
     const admitted = (s.pocketSpawned ??= {});
     const first = admitted[i] === undefined;
     admitted[i] ??= 0;

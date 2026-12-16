@@ -6,9 +6,10 @@ import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missio
 import type { DistrictId } from '../../content/districts/types';
 
 /**
- * L4 "The Safe City Falls" objective graph (E22 section 4): ride -> quartermaster (machine gun) -> hold the plaza -> run to the
- * cellar -> bar the cellar door. Beats are driven by `LevelFourWar` through mission states; the line breaks by its first-of
- * collapse director (three lines lost at fixed beats, then "Fall back!"), never by clearing the plaza. No fail timer, no reward screen:
+ * L4 "The Safe City Falls" objective graph (E22 section 4): ride -> quartermaster (machine gun) -> the cellar key at the
+ * armoury truck -> the town-hall siren -> run to the cellar -> bar the cellar door (PO 2026-12-16: no hold, no wall; the horde is too big
+ * to beat, moving between the waypoints is the challenge). Beats are driven by `LevelFourWar` through mission states; the army's lines
+ * fall on the collapse director's beats in the background, and the siren (or the director's last beat) calls "Fall back!". No fail timer, no reward screen:
  * the barred cellar door completes the level (after the battle has gone on above for a while) and the campaign continues into L5.
  */
 export function levelFourMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
@@ -18,7 +19,7 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
     anchors: {},
     gates: {},
     items: ['machine-gun'],
-    states: ['arrived', 'gun', 'turned', 'line-broken', 'descended', 'barred', 'done'],
+    states: ['arrived', 'gun', 'turned', 'siren-armed', 'line-broken', 'descended', 'barred', 'done'],
     counters: [],
     checkpoints: [...l4.checkpoints],
     steps: [],
@@ -56,6 +57,8 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
   def.anchors['l4-cellar-door'].radius = 1.4;
   def.anchors['l4-brace'].radius = 1.3;
   def.anchors['l4-plaza'].radius = 6;
+  def.anchors['l4-armoury'].radius = 1.5;
+  def.anchors['l4-siren'].radius = 1.5;
   const step = (
     id: string,
     type: ObjectiveDef['type'],
@@ -82,19 +85,14 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
     after('ride'),
   );
   qm.onComplete = [{ kind: 'grant', item: 'machine-gun' }];
-  step('hold', 'custom', 'Hold the plaza with the army', 'l4-plaza', state('line-broken'), {
-    kind: 'state',
-    key: 'turned',
-    equals: true,
-  }).waypoint = false;
-  step(
-    'hide',
-    'interact',
-    'Run to the cellar via Lakeshore, Metro Road and Harbor Street',
-    'l4-cellar-door',
-    { kind: 'interact', anchor: 'l4-cellar-door', seconds: l4.cellar.interactS },
-    { kind: 'state', key: 'line-broken', equals: true },
-  );
+  // PO 2026-12-16: no hold and no wall. Three runs through the horde: the cellar key, the town-hall siren, then the escape street.
+  const run = (id: string, text: string, anchor: string, seconds: number, start: ObjectiveDef['start']) =>
+    step(id, 'interact', text, anchor, { kind: 'interact', anchor, seconds }, start);
+  run('key', 'Get the cellar key from the armoury truck', 'l4-armoury', l4.opening.keyS, after('quartermaster'));
+  // The army arms the siren when line one falls: until then the run goes to the post (the step ends at once if it is armed already).
+  step('post', 'custom', 'Get to the siren control at the Lakeshore army post', 'l4-siren', state('siren-armed'), after('key'));
+  run('siren', 'Sound the siren at the Lakeshore army post', 'l4-siren', l4.opening.sirenS, after('post'));
+  run('hide', "Run to Kessler's cellar via Lakeshore, Metro Road and Harbor Street", 'l4-cellar-door', l4.cellar.interactS, after('siren'));
   step(
     'bar',
     'interact',

@@ -4,7 +4,7 @@ import { stationaryInputs } from '../../tools/qa/acceptance/levels/stationary';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 
 /** Infected brake at every turn of their route. At full pace they overshoot a narrow doorway, turn back and overshoot again. */
-test('L4 hold: approaching infected walk through the doorways instead of stepping back and forth in front of them', async () => {
+test('L4 war: approaching infected walk through the doorways instead of stepping back and forth in front of them', async () => {
   let world: SimWorld | undefined,
     start = 0,
     windows = 0;
@@ -20,7 +20,7 @@ test('L4 hold: approaching infected walk through the doorways instead of steppin
     },
     onTick(w) {
       const { phase, steps } = w.systems.missions!.state;
-      if (!start && phase === 'playing' && steps.hold?.status === 'active') start = w.tick;
+      if (!start && phase === 'playing' && steps.key?.status === 'active') start = w.tick;
       if (!start) return;
       for (const e of w.systems.infected!.active) {
         if (e.health.current <= 0 || e.infected!.hidden || !['alerted', 'chase'].includes(e.infected!.state)) {

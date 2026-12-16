@@ -379,7 +379,8 @@ test('A*: budgeted search resumes across ticks within its expansion budget; conn
   world.update();
   world.update();
   l4Of(mission)!.completed('quartermaster');
-  l4Of(mission)!.completed('hold');
+  l4Of(mission)!.completed('key');
+  l4Of(mission)!.completed('siren');
   for (let tick = 0; tick < 40; tick++) world.update();
   const position = { x: 30, z: 41.5 },
     destination = { x: -79, z: -40 };

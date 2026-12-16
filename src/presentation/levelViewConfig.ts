@@ -104,6 +104,8 @@ export interface CrowdViewConfig {
 export interface BaseAlarmTuning {
   /** The event that starts it. */
   readonly trigger: GameEvent['type'];
+  /** A later event that sounds it again from the start (L4: the town-hall siren). */
+  readonly retrigger?: GameEvent['type'];
   readonly holdS: number;
   readonly fadeS: number;
   readonly periodS: number;

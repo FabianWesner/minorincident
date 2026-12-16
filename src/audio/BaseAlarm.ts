@@ -46,7 +46,8 @@ export class BaseAlarm {
   }
   /** The contact event starts it; returns true when the event was the alarm trigger. */
   onEvent(event: GameEvent, time: number): boolean {
-    if (event.type !== this.tuningOf()?.trigger) return false;
+    const tuning = this.tuningOf();
+    if (!tuning || (event.type !== tuning.trigger && event.type !== tuning.retrigger)) return false;
     this.start(time);
     return true;
   }

@@ -1,5 +1,5 @@
 {
-  "name": "l4-hold-perimeter",
+  "name": "l4-opening-siren-run",
   "seed": 1,
   "l4Convoy": "hold",
   "time": "clear-afternoon",
@@ -21,14 +21,14 @@
   "camera": {
     "mode": "game",
     "target": [
-      -11.21,
+      -4.5,
       0,
-      21.95
+      24.5
     ]
   },
   "frames": 90,
   "sheet": 30,
-  "note": "PO16b reported south boundary: continuous low military barriers, wire and yellow MILITARY ZONE signs match the player collider. Infected use the existing 72-tick vault.",
+  "note": "PO 2026-12-16 opening flow (no military wall): the courier runs from the siren control at the Lakeshore army post (mast at -1, 23.4) out across the old south wire line toward Lakeshore with an Alpha on her heels. Inspect: no wall, posts, wire or signs left; nothing invisible stops her or the Alpha at the old line (z 22.5); the mast and its ring read clearly.",
   "expect": {
     "consoleErrors": 0
   },
@@ -39,8 +39,8 @@
         "id": "courier",
         "kind": "courier",
         "at": [
-          -11.21,
-          21.1
+          -3.5,
+          24.8
         ],
         "loadout": [
           "weapon.army-mg",
@@ -48,8 +48,8 @@
         ],
         "state": {
           "moveTo": [
-            -11.21,
-            28
+            -4,
+            34
           ],
           "pace": "run"
         }
