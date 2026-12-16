@@ -23,9 +23,9 @@ export interface AssetDef {
   crowdSkin?: boolean;
   /** Skinned glTF with linear vertex colours and per-vertex costume roles. */
   vertexSkin?: true;
-  /** UV-matched sRGB base colour for each fitted crowd mesh. */
   /** The right half of the skin map holds the frightened expression. */
   panicPanel?: boolean;
+  /** UV-matched sRGB base colour for each fitted crowd mesh. */
   skinAlbedo?: Record<'lod0' | 'lod1' | 'lod2', string>;
   /** Required corpse surface; load it before a batch can freeze a fallback mesh. */
   corpseLod?: 'lod0' | 'lod1' | 'lod2';
