@@ -3,7 +3,7 @@ import { actor, actorRadius, courierFollower, exemption, layers, lyingHuman, pai
 export { actorRadius, courierFollower, lyingHuman, solidLargeCorpse } from './actorContact';
 import { ContactGeometry } from './ContactGeometry';
 import { ClearanceVolumes } from './ClearanceVolumes';
-import { overlapsLiveBody, registrySnapshot, type SolidDiagnostics } from './registryDiagnostics';
+import { keepOutOfBodies, liveBodies, registrySnapshot, unbury, type SolidDiagnostics } from './registryDiagnostics';
 export type { SolidDiagnostics, SolidHullDiagnostics } from './registryDiagnostics';
 import { SolidPlacement } from './SolidPlacement';
 import { StaticSolids } from './StaticSolids';
@@ -90,6 +90,7 @@ export class SolidRegistry {
 
   private readonly unresolved: EntitySnapshot[] = [];
   private readonly live: (EntitySnapshot | undefined)[] = [];
+  private readonly liveBodies = liveBodies(this.bodyIndex, this.nearby, this.live, this.bodyRadii, () => this.maxActor);
   private committing = false;
   private clearPoint!: Point;
   private clearEntity: EntitySnapshot | undefined;
@@ -446,6 +447,7 @@ export class SolidRegistry {
     this.bodies.length = this.moved.length = 0;
     this.hasPairExemptions = false;
     for (const e of this.world.entities.iterate()) {
+      if (e.underSolid && onBeat(keyed(e), this.world.tick, 30)) unbury(this, e);
       if (e.pendingAdmission && e.health.current <= 0) this.placement.releasePending(e);
       if (e.pendingAdmission) {
         // Vehicle/checkpoint rebuilds can reset the Rapier mask before this final
@@ -796,9 +798,10 @@ export class SolidRegistry {
     const p = e.transform;
     let valid = false;
     const to = old && this.clear(old, radius, e.id, true, tolerance) ? old : this.find(proposed, radius, e.id, 4, false);
-    // A solid settled over a large corpse (a thrown prop, a parked vehicle): the corpse stays where it lies and the solid
-    // is the obstacle. The static push-out ignores bodies; carrying it metres away put it on a live body or into a breach.
-    if (!to && old && e.health.current <= 0 && proof?.radius === radius && !this.clear(old, radius, e.id, false, tolerance)) {
+    // A solid settled over a large corpse without authored solidity: it stays where it lies, the solid is the obstacle
+    // (the static push-out ignores bodies; carrying it metres away put it on a live body or into a breach).
+    const buried = !to && old && e.health.current <= 0 && this.world.systems.infected?.prepareCorpseSolidity(e) === undefined;
+    if (buried && proof?.radius === radius && !this.clear(old, radius, e.id, false, tolerance)) {
       Object.assign(p, old);
       e.underSolid = true;
       this.retire(e);
@@ -830,10 +833,7 @@ export class SolidRegistry {
       return;
     }
     // Never leave a body pushed into another one (the static push-out ignores bodies): the committed pose is the lesser violation.
-    if (!valid && old) {
-      const bodies = { index: this.bodyIndex, nearby: this.nearby, live: this.live, radii: this.bodyRadii, maxActor: this.maxActor };
-      if (overlapsLiveBody(bodies, p, radius, e.id) && !overlapsLiveBody(bodies, old, radius, e.id)) Object.assign(p, old);
-    }
+    if (!valid && old) keepOutOfBodies(this.liveBodies, p, old, radius, e.id);
     return valid;
   }
   /** Takes a body out of this commit's roster; the next commit releases its reservation. */

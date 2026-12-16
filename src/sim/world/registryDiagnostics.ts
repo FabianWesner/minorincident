@@ -1,5 +1,5 @@
 /** Solid-registry helpers kept out of SolidRegistry.ts: QA views, the live-body overlap test and the QA snapshot. */
-import { layers, pairExempt } from './actorContact';
+import { actorRadius, layers, pairExempt } from './actorContact';
 import { tolerance, type CollisionOffender, type Point } from './solidTypes';
 import type { SpatialHash } from '../spatial/SpatialHash';
 import type { SimWorld } from '../root/SimWorld';
@@ -23,13 +23,33 @@ export interface LiveBodies {
   nearby: number[];
   live: readonly (EntitySnapshot | undefined)[];
   radii: readonly number[];
-  maxActor: number;
+  maxActor(): number;
+}
+
+export function liveBodies(
+  index: SpatialHash,
+  nearby: number[],
+  live: readonly (EntitySnapshot | undefined)[],
+  radii: readonly number[],
+  maxActor: () => number,
+): LiveBodies {
+  return { index, nearby, live, radii, maxActor };
+}
+
+/** After a failed repair: back to the committed pose when the repair left the body inside a live body and `old` is not. */
+export function keepOutOfBodies(bodies: LiveBodies, p: Point, old: Point, radius: number, id: number): void {
+  if (overlapsLiveBody(bodies, p, radius, id) && !overlapsLiveBody(bodies, old, radius, id)) Object.assign(p, old);
+}
+
+/** A corpse a solid settled over (`underSolid`) becomes a body again once its footprint is clear of solids and bodies. */
+export function unbury(registry: { clear(at: Point, radius: number, ignoreId?: number): boolean }, e: EntitySnapshot): void {
+  if (registry.clear(e.transform, actorRadius(e), e.id)) delete e.underSolid;
 }
 
 /** True when a body circle at `at` overlaps a live, non-exempt body of this commit beyond the contact tolerance. */
 export function overlapsLiveBody(bodies: LiveBodies, at: Point, radius: number, id: number): boolean {
   const e = bodies.live[id];
-  bodies.index.query({ x: at.x, z: at.z, r: radius + bodies.maxActor }, bodies.nearby, false);
+  bodies.index.query({ x: at.x, z: at.z, r: radius + bodies.maxActor() }, bodies.nearby, false);
   for (const otherId of bodies.nearby) {
     const other = bodies.live[otherId];
     if (otherId === id || !other || (e && pairExempt(e, other)) || !layers(at, other.transform)) continue;

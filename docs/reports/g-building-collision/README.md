@@ -158,6 +158,35 @@ Buildings: every rebuilt building is at 0 except the garage door (a doorway game
   src/sim/world/registryDiagnostics.ts (re-exported, no caller changed).
 - L4 complete bot seed 1 after the fix: complete, 305.7 s, 7 deaths, 0 collision failures (local).
 
+### Review round 4 (d34928c9..HEAD)
+- P1 pocket escape: the stand-in branch (steer.ts `solveQueued`) pre-empted the small-pocket escape (a failed A* whose
+  search stays under `pocketCells` = 400 walks out through the gap). Component labels now carry their cell counts; the
+  stand-in is used only when the start component has >= 400 cells, else the plain A* runs, fails fast and the escape
+  fires. Regression test tests/engine/pocket-escape.test.ts (crowd lane, 4 x 4 m room with a 0.9 m door narrower than
+  the grid clearance): the body escapes and leaves the room; with the size check removed it walks to the wall and never
+  escapes (results `waiting, moving` only).
+- P2-1 stale labels: `NavGrid.setBlocker` bumps the revision on every call, including no-op re-announcements, so the old
+  cache was stale on most ticks of a fight and rebuilt the whole grid every 30 ticks. Labels are now patched from the
+  cells each revision changed (`NavGrid.changedCellsSince`, the existing SearchRevisions history): no-op revisions change
+  nothing, newly blocked cells leave their label (a split is not detected; equal labels then mean "search", the old
+  behaviour, and a stand-in that lands in the other part fails and escapes as before), a freed cell joins the single label
+  around it. Only a freed cell touching two labels (a merge) or a revision without history (rebake) needs the full
+  relabel, still throttled to once per 30 ticks. Measured on the Mac (complete bot seed 1, ticks 600-3600): L8 18 patches,
+  4 full relabels, 0 throttled; L10 0 patches, 4 relabels, 0 throttled. Full relabel of the largest grids: L8 600 x 480
+  (288k cells) 2.7 ms median (6.5 ms max, cold), L10 600 x 1000 (600k cells) 5.9 ms. Counters: `labelStats` in
+  gridQueries.ts (diagnostics only). Tests in tests/engine/unreachable-goal.test.ts (no-op and closing calls patch without
+  a relabel, a merge relabels after the throttle).
+- P2-2: tests/engine/l4-collapse-stalls.test.ts now picks the nearest sealed pocket at least 8 m from the body, asserts
+  that distance and that the body moved more than 4 m.
+- P2-3: L4 breach/barricade attacks use explicit goals. `Barricades.attackTarget` decides with its own synchronous
+  `nav.path` detour check (not the crowd queue), and the attacker then seeks `Barricades.approach`, a point padded off the
+  barricade face on its own side; breach legs are authored waypoints (`scripted` orders with `navigationRadiusM`, the
+  `nearest` solve that predates this lane). The stand-in only applies when such a goal itself lies in another component.
+- P3: `underSolid` clears when the solid leaves: on the corpse's 30-tick beat the registry re-checks its footprint
+  (solids and bodies) and it becomes a body again where it lies (registryDiagnostics.ts `unbury`). An authored corpse
+  solidity (lifecycle hook) is never buried and wins over the flag in `solidLargeCorpse`. tests/engine/displaced-corpse.test.ts
+  covers the round trip. `[8, 32]` is hoisted (`standInReach`).
+
 ### L3 `complete` fingerprint back to the tick budget (240 s)
 The fingerprint's L3 complete case is the seed-1 complete bot capped at 240 s. Seed 1 now takes 243.6 s with one death
 (was 196.8 s, 0 deaths). Head vs head-without-8e1e3c93, complete bot, five seeds (local):

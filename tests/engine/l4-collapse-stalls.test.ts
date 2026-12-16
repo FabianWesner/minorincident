@@ -67,7 +67,8 @@ test('L4 collapse: an army approach whose goal lies in a sealed pocket of its gr
       best = Infinity;
     for (let z = -60; z <= 60; z += 0.5)
       for (let x = -90; x <= 70; x += 0.5) {
-        if (Math.hypot(x - start.x, z - start.z) >= best) continue;
+        // At least 8 m out, so the walk to it is a real route (a pocket at the start would pass without moving).
+        if (Math.hypot(x - start.x, z - start.z) >= best || Math.hypot(x - start.x, z - start.z) < 8) continue;
         const c = nav.nearestCell(x, z, 0.35);
         if (c < 0 || reach[c] || nav.x(c) !== nav.x(nav.cell(x, z)) || nav.z(c) !== nav.z(nav.cell(x, z))) continue;
         let near = false;
@@ -83,6 +84,7 @@ test('L4 collapse: an army approach whose goal lies in a sealed pocket of its gr
       }
     expect(pocket, 'the camp streets hold a sealed pocket cell beside reachable ground').toBeGreaterThanOrEqual(0);
     const goal = { x: nav.x(pocket), z: nav.z(pocket) };
+    expect(Math.hypot(goal.x - start.x, goal.z - start.z), 'the pocket starts at least 8 m from the body').toBeGreaterThanOrEqual(8);
     const e = armyNative(world, start, goal);
     let closest = Math.hypot(e.transform.x - goal.x, e.transform.z - goal.z);
     for (let tick = 0; tick < 2400 && closest > 3; tick++) {
@@ -90,6 +92,7 @@ test('L4 collapse: an army approach whose goal lies in a sealed pocket of its gr
       closest = Math.min(closest, Math.hypot(e.transform.x - goal.x, e.transform.z - goal.z));
     }
     expect(closest, `the native walks to reachable ground beside the pocket (${goal.x}, ${goal.z})`).toBeLessThanOrEqual(3);
+    expect(Math.hypot(e.transform.x - start.x, e.transform.z - start.z), 'the body actually moved').toBeGreaterThan(4);
   } finally {
     dispose();
   }

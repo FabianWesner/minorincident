@@ -11,7 +11,7 @@ const walled = () => new NavGrid({ width: 40, depth: 40 }, [{ x: 0, z: 0, y: 1, 
 
 test('component labels split a walled grid and match A* reachability', () => {
   const nav = walled(),
-    labels = componentLabels(nav, 0)!;
+    labels = componentLabels(nav, 0)!.labels;
   const west = nav.nearestCell(-10, 0),
     east = nav.nearestCell(10, 0),
     westToo = nav.nearestCell(-15, 12);
@@ -24,7 +24,7 @@ test('component labels split a walled grid and match A* reachability', () => {
 
 test('the reachable stand-in for an unreachable goal is the nearest cell of the start component', () => {
   const nav = walled(),
-    labels = componentLabels(nav, 0)!,
+    labels = componentLabels(nav, 0)!.labels,
     start = nav.nearestCell(-10, 0);
   const stand = nearestInComponent(nav, labels, labels[start], 3, 4);
   expect(stand).toBeGreaterThanOrEqual(0);
@@ -44,4 +44,35 @@ test('labels follow the grid revision, relabelled at most once per 30 ticks', ()
   expect(componentLabels(nav, 10), 'stale and throttled: callers search instead').toBeUndefined();
   expect(componentLabels(nav, 31), 'relabelled after the throttle').toBe(first);
   expect(componentLabels(nav, 32)).toBe(first);
+});
+
+test('labels are patched from the changed cells: no-op and closing blocker calls need no relabel, a merge does', () => {
+  const nav = walled(),
+    parts = componentLabels(nav, 0)!,
+    west = nav.nearestCell(-10, 0),
+    east = nav.nearestCell(10, 0),
+    westSize = parts.sizes[parts.labels[west]];
+  // A no-op call (a re-announced wall far from every cell change) and a post inside the west half.
+  nav.setBlocker(1, { x: -10, z: 10, y: 1, halfX: 0.5, halfZ: 0.5, halfY: 1 }, true);
+  nav.setBlocker(1, { x: -10, z: 10, y: 1, halfX: 0.5, halfZ: 0.5, halfY: 1 }, true);
+  expect(componentLabels(nav, 1), 'patched at once, not throttled').toBe(parts);
+  expect(parts.builtAt, 'no full relabel').toBe(0);
+  expect(parts.sizes[parts.labels[west]]).toBeLessThan(westSize);
+  expect(parts.labels[west]).not.toBe(parts.labels[east]);
+  // Removing the post frees cells next to one label only: still a patch.
+  nav.setBlocker(1, { x: -10, z: 10, y: 1, halfX: 0.5, halfZ: 0.5, halfY: 1 }, false);
+  expect(componentLabels(nav, 2)).toBe(parts);
+  expect(parts.sizes[parts.labels[west]]).toBe(westSize);
+  // A blocker wall that splits an open grid, then lifted: the freed cells touch both labels, a merge needs a relabel
+  // (throttled for 30 ticks after the last one).
+  const open = new NavGrid({ width: 40, depth: 40 }, [], 0.35),
+    wall = { x: 0, z: 0, y: 1, halfX: 0.5, halfZ: 20, halfY: 1 };
+  open.setBlocker(3, wall, true);
+  const split = componentLabels(open, 0)!;
+  expect(split.labels[west]).not.toBe(split.labels[east]);
+  open.setBlocker(3, wall, false);
+  expect(componentLabels(open, 10), 'a merge is not patched; throttled').toBeUndefined();
+  const merged = componentLabels(open, 31)!;
+  expect(merged.labels[west]).toBe(merged.labels[east]);
+  expect(merged.builtAt).toBe(31);
 });

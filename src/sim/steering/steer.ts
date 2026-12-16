@@ -313,8 +313,11 @@ function solveQueued(world: SimWorld, e: EntitySnapshot, route: RouteState, o: S
     } else {
       // A goal in another component of the grid (behind a wall, inside a sealed building) would make the A* exhaust the
       // whole reachable region over hundreds of ticks of the shared lane budget: route to the reachable cell nearest it.
-      const labels = to >= 0 ? componentLabels(nav, tick) : undefined;
-      if (labels && labels[start] !== labels[to]) {
+      // A small start component is a pocket (porch alley, shop room behind a narrow exit): the plain A* fails fast there and
+      // its small search starts the pocket escape above.
+      const parts = to >= 0 ? componentLabels(nav, tick) : undefined,
+        labels = parts?.labels;
+      if (labels && labels[start] !== labels[to] && parts!.sizes[labels[start]] >= pocketCells) {
         const stand = nearestInComponent(nav, labels, labels[start], goal.x, goal.z);
         if (stand >= 0 && stand !== start) paths.request(owner, s.lane, nav, start, stand, tick, to);
         else {
@@ -433,9 +436,11 @@ export function nearestReachableCell(nav: NavGrid, from: number, x: number, z: n
   return best;
 }
 
+/** Half-widths (m) of the squares `nearestInComponent` searches, nearest first. */
+const standInReach = [8, 32];
 /** The cell of component `label` nearest (x, z), searched in growing squares up to 32 m out; -1 when none. */
 export function nearestInComponent(nav: NavGrid, labels: Int32Array, label: number, x: number, z: number): number {
-  for (const half of [8, 32]) {
+  for (const half of standInReach) {
     const steps = Math.round(half / nav.cellSize);
     let best = -1,
       bestD = Infinity;

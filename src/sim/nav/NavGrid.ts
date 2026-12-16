@@ -386,6 +386,10 @@ export class NavGrid {
       }
     }
   }
+  /** The cells whose `blocked` flag changed after `revision` (connectivity patches); false when that history is gone. */
+  changedCellsSince(revision: number, visit: (cells: readonly number[]) => void): boolean {
+    return this.revisions.changedSince(revision, this.revision, visit);
+  }
   /** E11 doors and broken props invalidate only their affected cells and cached searches. */
   setBlocker(id: number, wall: Wall, blocked: boolean): void {
     this.revision++;

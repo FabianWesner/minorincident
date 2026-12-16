@@ -67,5 +67,13 @@ test.each([
     expect(body.underSolid).toBe(true);
     expect(actor(body, w)).toBe(false);
     expect(w.solids.snapshot().failures).toBe(0);
+    // The solid leaves: the corpse is a body again (re-checked on its beat), where it lies.
+    infected.nav.setBlocker(987710, { x: 21, z: 0, y: 0.7, halfX: 1.5, halfZ: 1.5, halfY: 1 }, false);
+    for (let i = 0; i < 31; i++) commit(w);
+    body = w.entities.get(bodyId)!;
+    expect(body.underSolid).toBeUndefined();
+    expect(actor(body, w)).toBe(true);
+    expect(body.transform).toMatchObject({ x: 20, z: 0 });
+    expect(w.solids.snapshot().failures).toBe(0);
   }
 });

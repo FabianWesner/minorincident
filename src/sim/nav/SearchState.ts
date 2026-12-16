@@ -98,6 +98,13 @@ export class SearchRevisions {
       this.head = 0;
     }
   }
+  /** Visits the cells changed by every revision after `from` up to `current`; false when that history is not kept. */
+  changedSince(from: number, current: number, visit: (cells: readonly number[]) => void): boolean {
+    if (from < this.historyFloor) return false;
+    for (let revision = from + 1; revision <= current; revision++) if (!this.changedCells.has(revision)) return false;
+    for (let revision = from + 1; revision <= current; revision++) visit(this.changedCells.get(revision)!);
+    return true;
+  }
   /** A search may resume across blocker revisions when none of its discovered cells changed. */
   canResume(search: PathSearch, current: number): boolean {
     if (search.revision === current) return true;

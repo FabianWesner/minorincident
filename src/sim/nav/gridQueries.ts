@@ -50,31 +50,82 @@ export function blockerKey(id: number): string {
   return key;
 }
 
-/** Per grid: 4-connected component label of every free cell (0 = blocked), for the grid revision it was built on. */
-interface Components {
+/** Per grid: 4-connected component label of every free cell (0 = blocked) and the cell count per label, for a grid revision. */
+export interface Components {
   revision: number;
-  /** World tick of the last relabel (bounds the cost on grids whose blockers change every few ticks). */
+  /** World tick of the last full relabel (bounds the cost on grids whose connectivity changes every few ticks). */
   builtAt: number;
   labels: Int32Array;
+  /** Cells per label. After a patch that blocked cells a label may cover two parts that no longer touch (its size is then
+   * their sum): callers treat equal labels as "search", which stays correct. */
+  sizes: number[];
   queue: Int32Array;
 }
 const components = new WeakMap<NavGrid, Components>();
-/** A grid whose walls changed again within this many ticks of its last relabel is not relabelled: callers search. */
+/** A grid whose connectivity changed again within this many ticks of its last full relabel is not relabelled: callers search. */
 const relabelEvery = 30;
+const touching: number[] = [];
+/** Diagnostics only (QA measurements): how often labels were patched, fully rebuilt or withheld while throttled. */
+export const labelStats = { patches: 0, relabels: 0, throttled: 0 };
 
 /**
- * Component labels of `grid` (A* moves exactly like this: 4 neighbours, `blocked` only), rebuilt when the grid revision
- * changed, at most once per `relabelEvery` ticks. Undefined while stale and throttled: callers fall back to searching.
- * Deterministic (revision and tick only); the buffers are reused per grid.
+ * Brings `c` to the grid's revision from the cells changed since (`NavGrid.changedCellsSince`): newly blocked cells leave
+ * their label, a freed cell joins the one label around it (or starts a new one). False when a freed cell joins two labels
+ * (a merge needs a relabel) or the change history is gone; `c` is then invalid.
  */
-export function componentLabels(grid: NavGrid, tick: number): Int32Array | undefined {
+function patch(grid: NavGrid, c: Components): boolean {
+  const { labels, sizes } = c;
+  const changed: (readonly number[])[] = [];
+  if (!grid.changedCellsSince(c.revision, cells => cells.length && changed.push(cells))) return false;
+  for (const cells of changed)
+    for (const cell of cells)
+      if (grid.blocked[cell] && labels[cell]) {
+        sizes[labels[cell]]--;
+        labels[cell] = 0;
+      }
+  for (const cells of changed)
+    for (const cell of cells) {
+      if (grid.blocked[cell] || labels[cell]) continue;
+      touching.length = 0;
+      for (let d = 0; d < 4; d++) {
+        const n = neighbor(grid, cell, d);
+        if (n >= 0 && labels[n] && !touching.includes(labels[n])) touching.push(labels[n]);
+      }
+      if (touching.length > 1) return false;
+      const label = touching[0] ?? sizes.length;
+      if (label === sizes.length) sizes.push(0);
+      labels[cell] = label;
+      sizes[label]++;
+    }
+  c.revision = grid.revision;
+  return true;
+}
+
+/**
+ * Component labels of `grid` (A* moves exactly like this: 4 neighbours, `blocked` only) for its current revision: patched
+ * from the changed cells when that is exact (no-op blocker calls change nothing), else rebuilt at most once per
+ * `relabelEvery` ticks. Undefined while stale and throttled: callers fall back to searching.
+ * Deterministic (revision, change history and tick only); the buffers are reused per grid.
+ */
+export function componentLabels(grid: NavGrid, tick: number): Components | undefined {
   const size = grid.width * grid.depth;
   let c = components.get(grid);
-  if (c && c.revision === grid.revision && c.labels.length === size) return c.labels;
-  if (c && c.labels.length === size && tick - c.builtAt < relabelEvery && tick >= c.builtAt) return undefined;
-  if (!c || c.labels.length !== size) components.set(grid, (c = { revision: -1, builtAt: tick, labels: new Int32Array(size), queue: new Int32Array(size) }));
-  const { labels, queue } = c;
+  if (c && c.labels.length === size) {
+    if (c.revision === grid.revision) return c;
+    if (c.revision >= 0 && patch(grid, c)) {
+      labelStats.patches++;
+      return c;
+    }
+    c.revision = -1;
+    if (tick - c.builtAt < relabelEvery && tick >= c.builtAt) {
+      labelStats.throttled++;
+      return undefined;
+    }
+  } else components.set(grid, (c = { revision: -1, builtAt: tick, labels: new Int32Array(size), sizes: [0], queue: new Int32Array(size) }));
+  labelStats.relabels++;
+  const { labels, queue, sizes } = c;
   labels.fill(0);
+  sizes.length = 1;
   let next = 0;
   for (let start = 0; start < size; start++) {
     if (labels[start] || grid.blocked[start]) continue;
@@ -93,8 +144,9 @@ export function componentLabels(grid: NavGrid, tick: number): Int32Array | undef
         }
       }
     }
+    sizes.push(tail);
   }
   c.revision = grid.revision;
   c.builtAt = tick;
-  return labels;
+  return c;
 }
