@@ -1,7 +1,5 @@
 #!/bin/sh
-# L4 opening lane bundle (one runner job): focused tests, L4 fingerprint twice (record + determinism compare), L4 threat audit.
-echo "=== vitest"; npx vitest run tests/engine/navigation.test.ts tests/engine/l4-actor-state.test.ts tests/engine/level-audio.test.ts tests/shared/level-views.test.ts tests/engine/level-view-config.test.ts tests/engine/l4-collapse-stalls.test.ts tests/engine/l4-opening-flush.test.ts tests/tools/playtest-marker-ring.test.ts tests/engine/collision.test.ts tests/engine/l4-escape-fires.test.ts tests/engine/convoy-ownership.test.ts tests/engine/vault-commit.test.ts tests/tools/wave-cursor-resume.test.ts tests/engine/infected-doorways.test.ts tests/tools/qa-drivers.test.ts tests/engine/refuge-ownership.test.ts tests/engine/director-pressure.test.ts tests/qa/invariants/war-waves.test.ts tests/qa/invariants/contract.test.ts tests/engine/l4-contact.test.ts tests/nightly/content-invariants.test.ts --maxWorkers=2 2>&1 | grep -E "✓|✗|×|FAIL|Test Files|Tests |AssertionError|expected" | head -150
-echo "=== fingerprint"; mkdir -p test-results/l4fp
-npx tsx tools/sim-runner/fingerprint.ts --levels L4 --jobs 2 --out test-results/l4fp/L4.json 2>&1 | tail -5
-echo "=== determinism"; npx tsx tools/sim-runner/fingerprint.ts --levels L4 --jobs 2 --compare test-results/l4fp/L4.json 2>&1 | tail -5; echo "determinism exit $?"
+# L4 opening lane check (one small runner job, PO 12-16 runner rule): the L4 contact test and the L4 threat audit.
+# Fingerprints/determinism are re-recorded by the orchestrator's merge batch.
+echo "=== vitest"; npx vitest run tests/engine/l4-contact.test.ts --maxWorkers=2 2>&1 | grep -E "✓|×|FAIL|Test Files|Tests |AssertionError|expected" | head -60
 echo "=== threat"; npm run -s qa:threat -- --levels L4 2>&1 | tail -60
