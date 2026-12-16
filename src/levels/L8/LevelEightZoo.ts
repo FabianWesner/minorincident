@@ -1,4 +1,5 @@
 import { arenaBoss, bossDetails, editBossDetails, setCarrierTarget } from './actorState';
+import { perceivedThreat } from '../../sim/npc/threatReaction';
 import { dCos, dSin, dHypot } from '../../core/deterministicMath';
 import { policeAllies } from '../../data/allyRoster';
 import { l8Population } from './data';
@@ -659,7 +660,11 @@ export class LevelEightZoo {
       return { mode: 'hold', ...common, slot: { x: target.x, z: target.z, reachM: 0, startM: 0.3 }, budget: 2400 };
     }
     const wait = waitSlot(this, e, slot);
-    if (wait) return { mode: 'hold', ...common, slot: { ...wait, reachM: 0, startM: 0.3 }, fleesBiterM: 1, ...waitRoute(this, e, wait) };
+    // An arena animal is waitSlot's back-off (the shared held-person flight would run to her, into the cage); runners keep it.
+    if (wait) {
+      const animal = arenaBoss(perceivedThreat(w, e) ?? e) ? { fleesBiterM: 1 } : {};
+      return { mode: 'hold', ...common, slot: { ...wait, reachM: 0, startM: 0.3 }, ...animal, ...waitRoute(this, e, wait) };
+    }
     // A follower more than 10 m behind has lost the courier's direct line. The 0.65 m infected bake closes slots a
     // survivor's 0.35 m body walks through (the primate door beside the Primate House is 1.6 m), and the short search
     // gives up on the zoo's long cell detours: it walks the long-range body grid and is nudged when it stalls.
