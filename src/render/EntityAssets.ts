@@ -228,6 +228,21 @@ export class EntityAssets extends Group {
         this.records.set(id, record);
       }
   }
+  /**
+   * Vehicle obstacle props spawn while driving (L9 roadside clutter): when a level has any, load every obstacle model once and stage
+   * it at `at` for the loading warm-up, so the first stretch does not stutter on fetch, parse and shader compile. Returns the restore.
+   */
+  async prewarmObstacleProps(at: Vector3): Promise<(() => void) | undefined> {
+    if (![...this.world.entities.iterate()].some(e => e.kind === 'obstacle')) return undefined;
+    const staged: Object3D[] = [];
+    for (const asset of new Set(Object.values(productionObstacleAssets).filter(id => !id.startsWith('veh.')))) {
+      const model = await this.actorModel(asset, this.low ? 'lod1' : 'lod0');
+      model.position.copy(at);
+      this.add(model);
+      staged.push(model);
+    }
+    return () => staged.forEach(model => model.removeFromParent());
+  }
   /** Prepare the models and reveal materials of vehicles that will enter later. */
   async prewarmFutureVehicles(assets: readonly string[]): Promise<void> {
     for (const asset of assets) {
