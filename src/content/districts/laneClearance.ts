@@ -1,4 +1,5 @@
-import { footprints } from './placementClearance';
+import { findClearSpot, footprints } from './placementClearance';
+import { placementColliders } from './placementColliders';
 import type { DistrictLayout, Placement } from './types';
 
 /**
@@ -54,6 +55,22 @@ export function polySegDist(poly: readonly Pt[], a: Pt, b: Pt): number {
   return best;
 }
 
+/** Whether two convex polygons overlap (separating axes; touching edges do not count). */
+export function polysCut(a: readonly Pt[], b: readonly Pt[]): boolean {
+  for (const poly of [a, b])
+    for (let i = 0; i < poly.length; i++) {
+      const [x0, z0] = poly[i],
+        [x1, z1] = poly[(i + 1) % poly.length],
+        nx = z0 - z1,
+        nz = x1 - x0;
+      const range = (q: readonly Pt[]) => q.map(([x, z]) => x * nx + z * nz);
+      const ra = range(a),
+        rb = range(b);
+      if (Math.max(...ra) <= Math.min(...rb) + 1e-6 || Math.max(...rb) <= Math.min(...ra) + 1e-6) return false;
+    }
+  return true;
+}
+
 /** The obstacle polygons of one placement: its tall collision boxes, else a trunk-sized box round the centre. */
 export function obstaclePolys(p: Placement): Pt[][] {
   const boxes = footprints(p, 0, false);
@@ -75,7 +92,19 @@ export function lanesOf(roads: DistrictLayout['roads']): Lane[] {
 }
 /** The lane a placement's footprint cuts into (more than 5 cm inside the asphalt), if any. */
 export function laneHit(polys: readonly (readonly Pt[])[], lanes: readonly Lane[]): Lane | undefined {
-  return lanes.find(l => polys.some(poly => polySegDist(poly, l.a, l.b) < l.half - 0.05));
+  return lanes.find(l => {
+    // The lane is its flat-ended rectangle (a bend's outer corner is not road); an elevated piece (a deck) is not on the ground lane.
+    const d = sub(l.b, l.a),
+      len = Math.hypot(d[0], d[1]) || 1;
+    const n: Pt = [(-d[1] / len) * (l.half - 0.05), (d[0] / len) * (l.half - 0.05)];
+    const rect: Pt[] = [
+      [l.a[0] + n[0], l.a[1] + n[1]],
+      [l.b[0] + n[0], l.b[1] + n[1]],
+      [l.b[0] - n[0], l.b[1] - n[1]],
+      [l.a[0] - n[0], l.a[1] - n[1]],
+    ];
+    return polys.some(poly => polysCut(rect, poly));
+  });
 }
 /** Should this placement be off the lanes? (an authored `allowRoad` base piece only when it is scenery) */
 export function belongsOffRoad(p: Placement): boolean {
@@ -87,7 +116,24 @@ export function belongsOffRoad(p: Placement): boolean {
  * The sideways shift (dx, dz) that takes `p` clear of every lane by `margin` metres, along the normal of the lane it stands on,
  * or undefined when it is clear already or no shift within 12 m clears all lanes.
  */
-export function laneShift(p: Placement, lanes: readonly Lane[], margin = 0.5): [number, number] | undefined {
+export function laneShift(
+  p: Placement,
+  lanes: readonly Lane[],
+  margin = 0.5,
+  /** Rejects a spot (its moved footprint polygons) that cuts into something else; the other side of the lane is tried then. */
+  blocked: (moved: readonly (readonly Pt[])[]) => boolean = () => false,
+): [number, number] | undefined {
+  const first = slide(p, lanes, margin, 0);
+  const ok = (s: [number, number] | undefined) => s && !blocked(obstaclePolys(p).map(poly => poly.map(([x, z]) => [x + s[0], z + s[1]] as Pt)));
+  if (ok(first)) return first;
+  for (const side of [1, -1] as const) {
+    const other = slide(p, lanes, margin, side);
+    if (ok(other)) return other;
+  }
+  return undefined;
+}
+/** `force` 0 slides to the side the piece's centre is on; +-1 slides to the left/right of the lane's travel direction. */
+function slide(p: Placement, lanes: readonly Lane[], margin: number, force: 0 | 1 | -1): [number, number] | undefined {
   const polys = obstaclePolys(p);
   let shift: [number, number] = [0, 0];
   for (let round = 0; round < 6; round++) {
@@ -99,11 +145,11 @@ export function laneShift(p: Placement, lanes: readonly Lane[], margin = 0.5): [
     const n: [number, number] = [-d[1] / l, d[0] / l];
     const c: Pt = [p.position[0] + shift[0], p.position[2] + shift[1]];
     const signed = (c[0] - lane.a[0]) * n[0] + (c[1] - lane.a[1]) * n[1];
-    const side = signed >= 0 ? 1 : -1;
+    const side = force || (signed >= 0 ? 1 : -1);
     // How far the footprint reaches towards the lane from its centre.
     const reach = Math.max(...moved.flat().map(q => -side * ((q[0] - c[0]) * n[0] + (q[1] - c[1]) * n[1])), 0);
     const need = lane.half + margin + reach - side * signed;
-    if (need <= 0 || need > 12) return undefined;
+    if (need <= 0 || need > 12 + lane.half) return undefined;
     shift = [shift[0] + side * n[0] * need, shift[1] + side * n[1] * need];
   }
   return undefined;
@@ -133,14 +179,65 @@ export function clearLayoutLanes(layout: DistrictLayout, lanes: readonly Lane[],
       stuck.push(p.id);
       continue;
     }
-    shiftPlacement(p, shift);
-    for (const c of layout.colliders)
-      if (c.id.split('/')[0] === p.id) {
-        c.aabb.min[0] += shift[0];
-        c.aabb.max[0] += shift[0];
-        c.aabb.min[2] += shift[1];
-        c.aabb.max[2] += shift[1];
+    moveWithColliders(layout, p, shift);
+  }
+  return stuck;
+}
+
+/** Shifts a placement together with its colliders. */
+export function moveWithColliders(layout: DistrictLayout, p: Placement, shift: [number, number]): void {
+  shiftPlacement(p, shift);
+  for (const c of layout.colliders)
+    if (c.id.split('/')[0] === p.id) {
+      c.aabb.min[0] += shift[0];
+      c.aabb.max[0] += shift[0];
+      c.aabb.min[2] += shift[1];
+      c.aabb.max[2] += shift[1];
+    }
+}
+
+const pointPolyDist = (q: Pt, poly: readonly Pt[]) =>
+  insidePoly(q, poly) ? 0 : Math.min(...poly.map((a, i) => segDist(q, a, poly[(i + 1) % poly.length])));
+
+/**
+ * Moves vehicles and props that stand on a door/pickup/objective anchor (matching `names`) to the nearest clear spot, at least
+ * `gap` metres from it. Returns the ids that found no spot.
+ */
+export function clearAnchors(layout: DistrictLayout, names: RegExp, pick: (p: Placement) => boolean, gap = 1.2): string[] {
+  const stuck: string[] = [];
+  for (const [name, pose] of Object.entries(layout.anchors)) {
+    if (!names.test(name)) continue;
+    const at: Pt = [pose.position[0], pose.position[2]];
+    for (const p of layout.placements) {
+      if (!pick(p) || p.maxTier < 0 || p.assetId.startsWith('bld.')) continue;
+      if (!obstaclePolys(p).some(poly => pointPolyDist(at, poly) < 0.01)) continue;
+      const solids = placementColliders(layout.placements, layout.colliders)
+        .filter(c => !c.walkable && !c.aabb.navOnly && c.id.split('/')[0] !== p.id)
+        .map(c => ({
+          id: c.id,
+          poly: [
+            [c.aabb.min[0], c.aabb.min[2]],
+            [c.aabb.max[0], c.aabb.min[2]],
+            [c.aabb.max[0], c.aabb.max[2]],
+            [c.aabb.min[0], c.aabb.max[2]],
+          ] as [number, number][],
+          y0: c.aabb.min[1],
+          y1: c.aabb.max[1],
+        }));
+      const spot = findClearSpot(layout, p, solids, {
+        slide: p.assetId.startsWith('veh.'),
+        margin: 0.15,
+        maxRadius: 10,
+        lawnOk: true,
+        accept: (x, z) =>
+          !obstaclePolys({ ...p, position: [x, p.position[1], z] }).some(poly => pointPolyDist(at, poly) < gap),
+      });
+      if (!spot) {
+        stuck.push(p.id);
+        continue;
       }
+      moveWithColliders(layout, p, [spot[0] - p.position[0], spot[1] - p.position[2]]);
+    }
   }
   return stuck;
 }

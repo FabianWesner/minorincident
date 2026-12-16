@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { DistrictLayout } from '../../../src/content/districts/types';
 import { roadJoins, roadRibbon, bendR, type Span } from '../../../src/levels/L10/views/roadJoins';
+import { cureRoadLanes } from '../../../src/levels/L10/streets';
 import { sections, serviceYards } from '../../../src/levels/L10/views/roadPrint';
 
 // PO L10 6cfd8e02: "Why is this not a regular road curve?" Two straight strips met at a hard corner with the kerb, verge and
@@ -53,4 +54,17 @@ test('L10 roads: the route centre line (nav polyline) stays on asphalt through e
     }
   expect(holes).toEqual([]);
   expect(serviceYards([]).length).toBeGreaterThan(0);
+});
+
+test('L10 decor fitting knows every layout road (cureRoadLanes covers each layout road edge)', () => {
+  const same = (p: [number, number], q: readonly [number, number]) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.01;
+  const missing = layout.roads.edges.flatMap(e =>
+    e.points
+      .slice(1)
+      .map((b, i) => [e.points[i], b] as const)
+      .filter(([a, b]) => !cureRoadLanes.some(l => (same(a, l.a) && same(b, l.b)) || (same(a, l.b) && same(b, l.a))))
+      .map(([a, b]) => `${e.id} ${a}->${b}`),
+  );
+  // Region routes carry the sinkhole rim points the shipped layout leaves out (layout.py UNDRESSED_ROUTE_POINTS); the lanes keep the straight road too.
+  expect(missing).toEqual([]);
 });

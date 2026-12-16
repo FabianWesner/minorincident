@@ -83,7 +83,8 @@ export function sweep(levels: readonly string[] = sweepLevels): Finding[] {
     for (const layout of layoutsOf(level)) {
       // What the level actually shows: the placements of its world tier (the baked decay layers only differ by min/max tier).
       const tier = compositions[level].tier;
-      const shown = (p: Placement) => p.minTier <= tier && p.maxTier >= tier;
+      const retired = new Set(layout.layers.filter(l => l.tier <= tier).flatMap(l => l.remove));
+      const shown = (p: Placement) => p.minTier <= tier && p.maxTier >= tier && !retired.has(p.id);
       const decor = districtDecor(layout.district, layout.placements).filter(shown);
       const all = [...layout.placements.filter(shown), ...decor];
       const add = (p: Placement, problem: Problem, detail: string) =>
@@ -101,7 +102,7 @@ export function sweep(levels: readonly string[] = sweepLevels): Finding[] {
       // on-road
       const lanes = driveLanes(level, layout);
       for (const p of all) {
-        if (!belongsOffRoad(p)) continue;
+        if (!belongsOffRoad(p) || p.position[1] > 0.5) continue;
         const hit = laneHit(obstaclePolys(p), lanes);
         if (hit) add(p, 'on-road', `lane ${hit.id}`);
       }
@@ -122,17 +123,18 @@ export function sweep(levels: readonly string[] = sweepLevels): Finding[] {
       // floating / sunk (flat ground: the district-wide base and paving never rise above 0.4 m); a piece stacked on another is held
       for (const p of all) {
         const y = p.position[1];
-        if (y < -0.15 && !/^(decay\.(crater|sinkhole|fuel-truck-crater)|bld\.)/.test(p.assetId) && !/sinkhole/.test(p.id)) add(p, 'sunk', `y ${y.toFixed(2)}`);
+        if (y < -0.15 && !/^(decay\.(crater|sinkhole|fuel-truck-crater)|bld\.)/.test(p.assetId) && !/sinkhole/.test(p.id) && !/^(int\.|veh\.wreck)/.test(p.assetId)) add(p, 'sunk', `y ${y.toFixed(2)}`);
         if (y > 0.4 && !/^(decal\.|veh\.|bld\.)/.test(p.assetId)) {
           const [x, , z] = p.position;
           const held =
+            layout.surfaces.some(sf => sf.height !== undefined && Math.abs(sf.height - y) < 0.3 && insidePoly([x, z], sf.polygon)) ||
             layout.colliders.some(
               c =>
                 c.aabb.max[1] - c.aabb.min[1] > 0.05 &&
-                x >= c.aabb.min[0] - 0.3 && x <= c.aabb.max[0] + 0.3 && z >= c.aabb.min[2] - 0.3 && z <= c.aabb.max[2] + 0.3 && Math.abs(c.aabb.max[1] - y) < 0.3,
+                x >= c.aabb.min[0] - 0.3 && x <= c.aabb.max[0] + 0.3 && z >= c.aabb.min[2] - 0.3 && z <= c.aabb.max[2] + 0.3 && c.aabb.max[1] >= y - 0.3 && c.aabb.min[1] <= y + 0.3,
             ) ||
-            items.some(it => it.p !== p && it.f.some(f => insidePoly([x, z], f.poly as Pt[]) && Math.abs(f.y1 - y) < 0.3)) ||
-            all.some(q => q !== p && q.visualAabb.min[0] <= x && x <= q.visualAabb.max[0] && q.visualAabb.min[2] <= z && z <= q.visualAabb.max[2] && Math.abs(q.visualAabb.max[1] - y) < 0.35 && q.position[1] < y);
+            items.some(it => it.p !== p && it.f.some(f => insidePoly([x, z], f.poly as Pt[]) && f.y1 >= y - 0.3 && f.y0 <= y + 0.3)) ||
+            all.some(q => q !== p && q.visualAabb.min[0] <= x && x <= q.visualAabb.max[0] && q.visualAabb.min[2] <= z && z <= q.visualAabb.max[2] && y <= q.visualAabb.max[1] + 0.1 && q.position[1] < y);
           if (!held) add(p, 'floating', `y ${y.toFixed(2)}`);
         }
       }
@@ -155,7 +157,9 @@ export function sweep(levels: readonly string[] = sweepLevels): Finding[] {
               add(mover, 'overlap', `x ${other.id}`);
             }
           }
+      // doors, pickups and objectives: the gate/checkpoint/hide/alarm anchors mark the blocker, vehicle or nest itself
       for (const [name, pose] of Object.entries(layout.anchors)) {
+        if (!/(door|pickup|objective|exit|entry|console|terminal)/.test(name)) continue;
         const q: Pt = [pose.position[0], pose.position[2]];
         for (const it of items) {
           if (it.p.assetId.startsWith('bld.') || it.p.assetId.startsWith('kit.') || it.p.assetId.startsWith('int.')) continue;

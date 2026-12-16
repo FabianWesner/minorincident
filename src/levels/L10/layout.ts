@@ -4,6 +4,8 @@ import { cure } from './district';
 import { staticCollision } from '../../content/assets/staticCollision';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
+import { authoredOnRoad, clearLayoutLanes } from '../../content/districts/laneClearance';
+import { cureLanes } from './streets';
 
 /** Gameplay structures and anchors, composed before collision/nav and the separate scenery passes. */
 export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
@@ -17,6 +19,8 @@ export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     l10Finds(layout, kit);
     l10Roadside(layout, kit);
     l10SetPieces(layout, kit);
+    // PO L10 6cfd8e02 (a tree in the road): scenery and fixtures the roadside dressing left on a lane slide off it.
+    clearLayoutLanes(layout, cureLanes(layout), p => !authoredOnRoad.test(p.id));
     return layout;
   });
 }

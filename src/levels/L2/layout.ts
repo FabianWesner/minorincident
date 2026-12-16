@@ -1,3 +1,4 @@
+import { clearAnchors } from '../../content/districts/laneClearance';
 import { applyL1Aftermath } from './continuity';
 import type { TownAftermath } from '../../sim/district/continuity';
 import { overlapsRoad, inside } from '../../content/districts/validate';
@@ -311,6 +312,8 @@ export function levelTwoLayouts(layouts: DistrictLayout[], aftermath: TownAfterm
     });
     layout.lightGroups.push({ id: 'l2', offAt: 5 });
     moveOffSolids(layout, freestanding);
+    // A parked car never covers a refuge door (placement sweep: l2-abandoned-7, l2-emergency-18).
+    clearAnchors(layout, /^refuge-door/, p => p.assetId.startsWith('veh.'));
     return applyL1Aftermath(layout, aftermath);
   });
 }

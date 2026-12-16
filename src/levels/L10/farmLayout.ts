@@ -3,6 +3,7 @@ import { worldAssets } from '../../content/assets/worldDefinitions';
 import destructionParts from '../../data/destructionParts.json' with { type: 'json' };
 import { Rng } from '../../core/Rng';
 import { cure } from './district';
+import { cureRoadLines } from './streets';
 import { cureCrossingLines } from './crossingStories';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
@@ -259,7 +260,7 @@ export function cureRoadsideFarmDecor(occupied: readonly Placement[]): Placement
  * walking crossing. The tile is ~11 m wide, so a center-only lane clearance
  * lets the field edge cover asphalt and its markings. */
 export function clearFarmFromRoads(placements: readonly Placement[]): Placement[] {
-  const lines = [...cure.regions.map(r => r.route), ...cure.detours.map(r => r.route), ...cureCrossingLines.map(r => r.line)];
+  const lines = [...cureRoadLines, ...cureCrossingLines.map(r => r.line)];
   const clear = (p: Placement) =>
     lines.every(line =>
       line.slice(1).every((b, i) => {
@@ -290,7 +291,9 @@ export function clearFarmFromRoads(placements: readonly Placement[]): Placement[
         return Math.min(boxDistance(a), boxDistance(b), ...corners.map(pointDistance)) >= 3.01;
       }),
     );
-  return placements.filter(p => p.assetId !== 'veg.corn-block' || clear(p));
+  // A scarecrow stands in its field: it goes with the crop block it belongs to (decor-cure-route-corn-<n>-scarecrow).
+  const dropped = new Set(placements.filter(p => p.assetId === 'veg.corn-block' && !clear(p)).map(p => p.id));
+  return placements.filter(p => !dropped.has(p.id) && !(p.assetId === 'prop.farm-scarecrow' && dropped.has(p.id.replace(/-scarecrow$/, ''))));
 }
 
 /** Clear the later vignette pavement, retaining landmarks and moving displaced field details into surviving crops. */
