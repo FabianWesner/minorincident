@@ -107,8 +107,15 @@ export function laneHit(polys: readonly (readonly Pt[])[], lanes: readonly Lane[
     return polys.some(poly => polysCut(rect, poly));
   });
 }
+/** Decor vehicles that are not road blockers (jams, road wrecks, heroes) are scenery beside the road: wrecks and tanks belong on the verge or in the field. */
+export const roadBlockerDecor = /(jam|-road-|block|hero)/;
+export const offRoadVehicle = (p: Placement): boolean => !!p.decor && p.assetId.startsWith('veh.') && !roadBlockerDecor.test(p.id);
+/** The lanes a placement must clear: an off-road vehicle also keeps off the kerb/verge strip beside each lane. */
+export const lanesFor = (p: Placement, lanes: readonly Lane[]): Lane[] =>
+  offRoadVehicle(p) ? lanes.map(l => ({ ...l, half: l.half + 1.65 })) : [...lanes];
 /** Should this placement be off the lanes? (an authored `allowRoad` base piece only when it is scenery) */
 export function belongsOffRoad(p: Placement): boolean {
+  if (offRoadVehicle(p)) return true;
   if (authoredOnRoad.test(p.id) || roadObject.test(p.assetId)) return false;
   return sceneryNeverOnRoad.test(p.assetId) || !(p.allowRoad && !p.decor);
 }
@@ -175,8 +182,9 @@ export function clearLayoutLanes(layout: DistrictLayout, lanes: readonly Lane[],
   const stuck: string[] = [];
   for (const p of layout.placements) {
     if (!pick(p) || !belongsOffRoad(p) || p.assetId.startsWith('bld.')) continue;
-    if (!laneHit(obstaclePolys(p), lanes)) continue;
-    const shift = laneShift(p, lanes);
+    const mine = lanesFor(p, lanes);
+    if (!laneHit(obstaclePolys(p), mine)) continue;
+    const shift = laneShift(p, mine);
     if (!shift) {
       stuck.push(p.id);
       continue;

@@ -1,4 +1,4 @@
-import { clearAnchors } from '../../content/districts/laneClearance';
+import { clearAnchors, clearLayoutLanes, lanesOf, offRoadVehicle } from '../../content/districts/laneClearance';
 import { highwayPoint } from '../../content/districts/highwayRamp';
 import { l3Anchors, l3ArmyOffset, l3Street } from './data';
 import { FootprintIndex, findClearSpot, firstOverlap, footprints, obstaclesOf } from '../../content/districts/placementClearance';
@@ -291,6 +291,8 @@ export function levelThreeLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     l3RampBarriers(layout);
     // A roadblock car never covers a refuge door (placement sweep: l3-roadblock-3-0).
     clearAnchors(layout, /^refuge-door/, p => p.assetId.startsWith('veh.'));
+    // Baked decor cars stand beside the road, not on it (placement sweep: veh.sedan-green:1272 on the highway lane).
+    clearLayoutLanes(layout, lanesOf(layout.roads), offRoadVehicle);
     return layout;
   });
 }
