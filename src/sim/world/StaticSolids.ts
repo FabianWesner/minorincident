@@ -218,7 +218,15 @@ export class StaticSolids {
   aliasBlocker(blockerId: number, hullId: number): void {
     this.blockerOwners.set(`blocker:${blockerId}`, hullId);
   }
-  solids(at: Point, radius: number, e: EntitySnapshot | undefined, visit: (box: SolidBox, id: number | string) => void): void {
+  /** `sweep`: a body of `sweep.radius` swept from `at` to `sweep.to` (`radius` covers the whole sweep); the route walls
+   * are then read from the buckets along the segment only (perf: same boxes a sweep can touch, NavGrid.visitSolids). */
+  solids(
+    at: Point,
+    radius: number,
+    e: EntitySnapshot | undefined,
+    visit: (box: SolidBox, id: number | string) => void,
+    sweep?: { to: { x: number; z: number }; radius: number },
+  ): void {
     // The corgi's centre is 0.3 m above support, unlike a standing human's 0.7 m.
     // Its feet must clear the supporting floor rather than collide with it.
     const bottom = at.y - (e?.companion ? 0.25 : 0.6),
@@ -244,31 +252,37 @@ export class StaticSolids {
       along > lane.end ||
       Math.abs((at.x - lane.x) * -lane.oz + (at.z - lane.z) * lane.ox) >= lane.half
     )
-      nav?.visitSolids(at.x, at.z, radius, (box, id) => {
-        // Height rejects most nearby roofs/supports before any ownership lookup.
-        if (!(box.y + box.halfY > bottom && box.y - box.halfY < top)) return;
-        // A lying human's route blocker: his body circle is the contact (SolidRegistry), the box only closes routes.
-        if ((box as { routeOnly?: boolean }).routeOnly) return;
-        // Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column.
-        if (
-          (box as { navOnly?: boolean }).navOnly &&
-          (e?.id === 1 ||
-            e?.companion ||
-            e?.escort?.state === 'follow' ||
-            e?.civilian?.survivor?.mode === 'follow' ||
-            e?.civilian?.ally?.follow?.targetId === 1)
-        )
-          return;
-        // Navigation uses an AABB for the route bake; exact contact uses its canonical OBB below.
-        const hullOwner = this.blockerOwners.get(id);
-        if (hullOwner !== undefined && this.hulls.has(hullOwner)) return;
-        if (
-          at === e?.transform &&
-          ((owner !== undefined && this.blockerOwners.get(id) === owner) || (seatOwner !== undefined && id === `blocker:${seatOwner}`))
-        )
-          return;
-        visit(box.navFootprint ? { ...box, ...box.navFootprint } : box, id);
-      });
+      nav?.visitSolids(
+        at.x,
+        at.z,
+        sweep?.radius ?? radius,
+        (box, id) => {
+          // Height rejects most nearby roofs/supports before any ownership lookup.
+          if (!(box.y + box.halfY > bottom && box.y - box.halfY < top)) return;
+          // A lying human's route blocker: his body circle is the contact (SolidRegistry), the box only closes routes.
+          if ((box as { routeOnly?: boolean }).routeOnly) return;
+          // Followers displaced onto a walkable side walkway must cross the crowd lane edge back to the column.
+          if (
+            (box as { navOnly?: boolean }).navOnly &&
+            (e?.id === 1 ||
+              e?.companion ||
+              e?.escort?.state === 'follow' ||
+              e?.civilian?.survivor?.mode === 'follow' ||
+              e?.civilian?.ally?.follow?.targetId === 1)
+          )
+            return;
+          // Navigation uses an AABB for the route bake; exact contact uses its canonical OBB below.
+          const hullOwner = this.blockerOwners.get(id);
+          if (hullOwner !== undefined && this.hulls.has(hullOwner)) return;
+          if (
+            at === e?.transform &&
+            ((owner !== undefined && this.blockerOwners.get(id) === owner) || (seatOwner !== undefined && id === `blocker:${seatOwner}`))
+          )
+            return;
+          visit(box.navFootprint ? { ...box, ...box.navFootprint } : box, id);
+        },
+        sweep?.to,
+      );
     if (!this.hulls.size) return;
     const passenger = owner ?? (e ? this.clearance.support(e) : undefined);
     this.hullIndex.query({ x: at.x, z: at.z, r: this.maxHull + radius }, this.hullNeighbors, false);
@@ -340,29 +354,36 @@ export class StaticSolids {
    * backrest above it), so a swept move never ends where `clearStatics` reports an overlap.
    */
   sweepSolids(p: Point, radius: number, e: EntitySnapshot | undefined, direction: { x: number; z: number }, distance: number): number {
-    const q = this.world.systems.combat!.query;
-    this.solids(p, radius + distance, e, box => {
-      const contact = boxContact(box, p.x, p.z, radius, this.contact);
-      // Moving away from (or along) a convex box never brings the circle deeper into it, however deep it already is: the
-      // distance to a convex box is convex along a line, and a centre inside the box only loses depth along its exit
-      // normal. A body pressed into a bench or a scripted pose inside a blocker can therefore always step out; the
-      // expanded-box ray would start inside the padded box and report a zero-length hit in every direction.
-      if (contact.nx * direction.x + contact.nz * direction.z >= 0) return;
-      const c = dCos(box.yaw ?? 0),
-        s = dSin(box.yaw ?? 0);
-      const dx = p.x - box.x,
-        dz = p.z - box.z;
-      distance = Math.min(
-        distance,
-        q.wallDistance(
-          { x: 0, z: 0, y: box.y, halfX: box.halfX, halfZ: box.halfZ, halfY: box.halfY },
-          { x: dx * c - dz * s, z: dx * s + dz * c, y: bandHeight(box, p.y) },
-          { x: direction.x * c - direction.z * s, z: direction.x * s + direction.z * c },
+    const q = this.world.systems.combat!.query,
+      sweep = { to: { x: p.x + direction.x * distance, z: p.z + direction.z * distance }, radius };
+    this.solids(
+      p,
+      radius + distance,
+      e,
+      box => {
+        const contact = boxContact(box, p.x, p.z, radius, this.contact);
+        // Moving away from (or along) a convex box never brings the circle deeper into it, however deep it already is: the
+        // distance to a convex box is convex along a line, and a centre inside the box only loses depth along its exit
+        // normal. A body pressed into a bench or a scripted pose inside a blocker can therefore always step out; the
+        // expanded-box ray would start inside the padded box and report a zero-length hit in every direction.
+        if (contact.nx * direction.x + contact.nz * direction.z >= 0) return;
+        const c = dCos(box.yaw ?? 0),
+          s = dSin(box.yaw ?? 0);
+        const dx = p.x - box.x,
+          dz = p.z - box.z;
+        distance = Math.min(
           distance,
-          radius,
-        ),
-      );
-    });
+          q.wallDistance(
+            { x: 0, z: 0, y: box.y, halfX: box.halfX, halfZ: box.halfZ, halfY: box.halfY },
+            { x: dx * c - dz * s, z: dx * s + dz * c, y: bandHeight(box, p.y) },
+            { x: direction.x * c - direction.z * s, z: direction.x * s + direction.z * c },
+            distance,
+            radius,
+          ),
+        );
+      },
+      sweep,
+    );
     return distance;
   }
 }

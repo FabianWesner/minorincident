@@ -85,7 +85,7 @@ function freshRuntime() {
     gateStates: new Map<string, boolean>(),
     strays: new Map<number, number>(),
     /** Route grids at a big animal's own body clearance, per radius, rebuilt when the infected grid changes (arenas/moves.walk). */
-    bodyNavs: new Map<number, { source: NavGrid; revision: number; grid: NavGrid }>(),
+    bodyNavs: new Map<number, { source: NavGrid; revision: number; tick: number; grid: NavGrid }>(),
   };
 }
 /** Arena state belongs to the L8 checkpoint seam. Turns retain the original healthy animal's entity ID. */

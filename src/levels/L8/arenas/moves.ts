@@ -678,15 +678,19 @@ export function walk(arenas: L8BossArenas, e: EntitySnapshot, at: { x: number; z
 /** PO 2026-12-16 ("I can just shoot the gorilla and it's doing nothing"; trace: the gorilla stood in a pocket between its gate
  * post and the path railing, which the infected grid's 0.65 m clearance passes and its own 0.7 m body does not): an animal
  * wider than the infected grid's clearance routes on a grid baked at its own body radius (same walls and live blockers),
- * rebuilt whenever the infected grid changes. Narrower animals keep the default follower grid. */
+ * rebuilt from the infected grid at most once a second after it changed (as the followers' body grid, followers/navs.ts:
+ * every rebuild is a full-map bake, and the shared grid changes with every gate and loose prop). Narrower animals keep
+ * the default follower grid. */
 function bodyNav(arenas: L8BossArenas, e: EntitySnapshot) {
   const base = arenas.w.systems.infected!.nav,
-    radius = actorRadius(e);
+    radius = actorRadius(e),
+    tick = arenas.w.tick;
   if (radius <= base.clearance + 1e-6) return undefined;
   const cached = arenas.runtime.bodyNavs.get(radius);
-  if (cached && cached.source === base && cached.revision === base.revision) return cached.grid;
+  if (cached && cached.source === base && (cached.revision === base.revision || (tick - cached.tick < 60 && tick >= cached.tick)))
+    return cached.grid;
   const grid = base.withClearance(radius);
-  arenas.runtime.bodyNavs.set(radius, { source: base, revision: base.revision, grid });
+  arenas.runtime.bodyNavs.set(radius, { source: base, revision: base.revision, tick, grid });
   return grid;
 }
 

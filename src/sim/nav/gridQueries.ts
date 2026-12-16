@@ -150,3 +150,20 @@ export function componentLabels(grid: NavGrid, tick: number): Components | undef
   c.builtAt = tick;
   return c;
 }
+
+/** Whether the 4 m solid bucket (cx, cz) lies within `reach` (+ 1 cm) of the segment a -> b (NavGrid.visitSolids along a sweep). */
+export function bucketNearSegment(cx: number, cz: number, ax: number, az: number, b: { x: number; z: number }, reach: number): boolean {
+  const x0 = cx * 4,
+    z0 = cz * 4,
+    dx = b.x - ax,
+    dz = b.z - az,
+    length = dx * dx + dz * dz;
+  // The segment point nearest the bucket centre, then the distance from that point to the bucket rectangle; a point
+  // of the segment nearer to the rectangle is at most the half diagonal (2.83 m) nearer, so the test keeps that slack.
+  const t = length ? Math.max(0, Math.min(1, ((x0 + 2 - ax) * dx + (z0 + 2 - az) * dz) / length)) : 0,
+    px = ax + t * dx,
+    pz = az + t * dz;
+  const ox = Math.max(x0 - px, 0, px - x0 - 4),
+    oz = Math.max(z0 - pz, 0, pz - z0 - 4);
+  return ox * ox + oz * oz <= (reach + 2 * Math.SQRT2 + 0.01) ** 2;
+}

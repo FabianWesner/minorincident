@@ -153,6 +153,8 @@ export interface SurvivorState {
   /** Calm travel tick: this tick the follower tracks the courier's pace without crowd response lag. */ briskAt?: number;
   /** Swept detour legs round a large corpse, ending with the goal they were planned for (followers/goal.ts). */
   corpseRoute?: Point[];
+  /** perf (PO 12-16, L8 escape 30-54 ms ticks): ticks left before a failed corpse detour search is tried again. */
+  corpseHold?: number;
   /** Courier travel velocity as this follower perceives it: rises with the courier at once, eases off over ~0.6 s. */
   pace?: { x: number; z: number; tick: number };
   /** Tick this follower came to rest, and the tick a move was first asked of it since (personal reaction delay). */

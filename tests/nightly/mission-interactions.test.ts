@@ -293,7 +293,7 @@ test('interactions: ring, input and view predicates agree for every interact ste
         expect(
           corpseDetour(levelWorld, dog, { x: 96, y: 0, z: 70.65 } as never),
           'queue head beside the elephant finds a way out',
-        ).toBeDefined();
+        ).toBeTruthy();
         const before = { ...dog.transform },
           away = { x: before.x - 6, z: before.z + 6 };
         const jam = new Boarding(levelWorld, {
