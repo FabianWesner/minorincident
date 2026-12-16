@@ -169,3 +169,10 @@ Strict simulation replay matched a00fbf18d byte for byte in all 60 cases, includ
 Reviewed 240 additional Scene Lab frames from fea3cf590. The local archive contains `throw-glLow.jpg` (WebGL2 LOW), `throw-gpuLow.jpg` and `throw-gpuHigh.jpg` (WebGPU). Each sheet shows five items per courier at gear tier 4. Scene metrics confirmed the active renderer and quality in each run.
 
 All 30 runs logged one projectile every tick from 26 through 39. The held model was visible at 26, hidden for 27–38 and visible again at 39. No duplicate appeared in the sampled frames. Larger items briefly obscure the face from this side angle on both backends. Scene Lab reported no browser errors. These close-ups supplement the HIGH WebGL2 follow shots at zoom 1 and 1.5. The LOW and WebGPU close-ups do not cover those two follow distances.
+
+## Hurt, knockdown, recovery and death
+
+[Courier reaction strips](reactions.jpg) show tier 2 on HIGH WebGL2 at follow zoom 1 and 1.5. Numbers are world ticks. The archive has `fall.jpg` and `rise.jpg` with all 160 reviewed samples.
+
+- The courier command in Scene Lab calls player damage directly. The heavy flag alone gave a brief flinch on both models. In the unmodified handler runs, both returned to idle by tick 33 after a small hit. A fatal hit at 143 produced the backward fall and a stable final pose through 241.
+- To isolate recovery, the temporary browser fixture supplied a 72-tick survivor knockdown at tick 13. Both couriers lowered onto their backs, sat forward and stood up. At each zoom the sampled animation changed to get-up at 61 and idle at 85. No browser errors. This checks the renderer given a knockdown. It does not exercise a live enemy initiating that state or checkpoint respawn.
