@@ -3,7 +3,6 @@ import type { LevelViewHost } from '../../../render/levelView';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import { l9Of } from '../access';
 
-export type DriveMode = 'cab' | 'map';
 export function driver(world: SimWorld) {
   const level = l9Of(world.systems.missions);
   const id = level?.state.carId;
@@ -19,12 +18,10 @@ const bumpRoll = 0.3;
 const zoomResponse = { fov: 8 };
 const portraitResponse = { fov: 14 };
 
+/** The first-person cab: the only camera while the courier drives (PO 12-16: "This should be a first-person game. No option to
+ * go out and have a look from above."). No key, button or zoom leaves it; the follow camera returns when the drive ends. */
 export class RoadLens {
-  mode: DriveMode = 'cab';
   available = false;
-  readonly next = () => {
-    this.mode = this.mode === 'cab' ? 'map' : 'cab';
-  };
   readonly position = new Vector3();
   readonly target = new Vector3();
   readonly origin = new Vector3();
@@ -36,8 +33,10 @@ export class RoadLens {
   private kickSeq = 0;
   private rollSide = 1;
   release(host: LevelViewHost) {
-    if (host.view.cycleCamera === this.next) host.view.cycleCamera = undefined;
-    if (host.view.playLens === this) host.view.playLens = undefined;
+    if (host.view.playLens === this) {
+      host.view.playLens = undefined;
+      host.view.simPointer = false;
+    }
     if (this.far !== undefined) {
       host.camera.far = this.far;
       host.camera.updateProjectionMatrix();
@@ -47,12 +46,10 @@ export class RoadLens {
   }
   update(host: LevelViewHost) {
     const { world, view } = host;
-    const mode = this.mode;
     const car = driver(world);
     this.available = !!car && !view.spot && !view.inspectionPose;
-    if (!this.available || !car || mode === 'map') {
+    if (!this.available || !car) {
       this.release(host);
-      if (this.available) view.cycleCamera = this.next;
       return;
     }
     const { x, y, z, yaw } = car.entity.transform;
@@ -64,7 +61,7 @@ export class RoadLens {
       host.camera.far = roadFarPlaneM;
       host.camera.updateProjectionMatrix();
     }
-    view.cycleCamera = this.next;
+    view.simPointer = true;
     view.playLens = this;
   }
   /** Presentation-only: the cab eye rides the same hit/run-over bump as the drawn hull, honouring the camera-shake setting. */
