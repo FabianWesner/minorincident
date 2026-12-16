@@ -34,9 +34,17 @@ The army's war is unchanged in the background: collapse director beats (line 1 /
 - Every authored street group (not only heavy/Alpha ones) may swap in for one far (>= 40 m), idle, unseen body when the war fills the cap: same living count, placed on her way.
 - The "locked in a house" part belongs to lane g-waves-invariant (rebase after it merges).
 
-## Numbers
+## Numbers (complete bot, real input only, `npx tsx tools/qa/acceptance/levels/L4/opening-run.ts 1,2,3`, Mac, final tuning)
 
-See "Results" below (complete bot, real input only, seeds 1-3, `tools/qa/acceptance/levels/L4/opening-run.ts`).
+| seed | outcome | sim time | deaths | fall back after turn | key leg s / hits landed / per min | post leg | hide leg s / per min / near-10 m share | siren lured / near horns at +0 → +10 s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | complete | 153 s | 0 | 45.2 s (siren) | 13.4 / 8 / 36 | 31.8 s, 0/min | 66.9 / 62.7 / 0.95 | 20 / 5 → 14 |
+| 2 | complete | 167 s | 1 (121 s, Harbor St) | 45.0 s | 17.1 / 11 / 39 | 27.9 s, 26/min | 80.6 / 42.4 / 0.96 | 32 / 10 → 15 |
+| 3 | complete | 180 s | 2 (67 s war, 142 s Harbor St) | 52.9 s | 14.1 / 13 / 55 | 30.9 s, 60/min | 80.3 / 75.5 / 0.85 | 24 / 8 → 25 |
+
+An infected stood within 10 m of the bot in 63–88 % of the key-leg samples, 70–95 % on the post leg and 85–96 % on the cellar run (L4-13 target ≥ 50 %). Living infected peak 55 (unchanged caps). Earlier iterations: siren available at once → fall back 23 s after the turn and no horde build-up (seed 1); siren armed at the line-1 beat → ~25 s of fighting at the panel (a hold). Final: the army arms it 45 s after the turn.
+
+**Deviation:** the complete bot now finishes in 2:33–3:00 sim time; the old E22-AC02 band 4:20–7:40 assumed a 3-minute hold. Real players walk the calm camp and the runs slower; the band needs a PO/orchestrator decision (no padding added).
 
 ## For the TEST phase
 
