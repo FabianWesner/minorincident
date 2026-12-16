@@ -63,7 +63,11 @@ export class Followers {
         const nav = this.world.systems.infected!.nav;
         return this.step('ally', e, { sees: (from, to) => nav.visible(from, to, 0) }) || true;
       }
-    } else if (e.civilian?.startled) delete e.civilian.startled;
+    } else if (e.civilian?.startled) {
+      // The level moved the person on (a retreat starts): the reaction ends where it is, the plan owns the tick.
+      delete e.civilian.startled;
+      if (e.civilian.state === 'flee') e.civilian.state = 'calm';
+    }
     runPlan(this.world, e, plan, this.parts);
     return true;
   }
