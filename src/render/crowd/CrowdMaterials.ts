@@ -1,6 +1,7 @@
+import { irisEmission, portraitColor } from '../characters/portrait';
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
-import { crowdRegionOf, crowdRegionTint } from '../characters/crowdRegions';
+import { regionAlpha, crowdRegionOf, crowdRegionTint } from '../characters/crowdRegions';
 import { crowdTextureForDraw, crowdSurfaceBindings } from '../characters/crowdTexture';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { crowdAppearanceColor, crowdHeadwearVisibility } from '../characters/CrowdAppearance';
@@ -20,6 +21,7 @@ import {
   mat4,
   normalGeometry,
   normalView,
+  vec2,
   vec3,
   positionGeometry,
   vec4,
@@ -58,11 +60,7 @@ export class CrowdMaterials {
       [kind, species] = speciesParts;
     const pairedAnimalSurface =
       speciesParts.length === 2 && (kind === 'infected' || kind === 'healthy') && crowd.pairedAnimalSpecies.includes(species);
-    const sharedPose = baked.texture
-      ? pairedAnimalSurface
-        ? crowdTextureForDraw(poseTexture(texture), true)
-        : poseTexture(texture)
-      : undefined;
+    const sharedPose = baked.texture ? crowdTextureForDraw(poseTexture(texture), true) : undefined;
     const instanceData = new InstancedInterleavedBuffer(new Float32Array(capacity * 8), 8, 1).setUsage(StreamDrawUsage);
     const tint = new InterleavedBufferAttribute(instanceData, 4, 4);
     // Pack frame, detached leg, gore mask and flash into one slot: WebGL2 guarantees 16 attributes.
@@ -98,11 +96,12 @@ export class CrowdMaterials {
     // texels. They do not change the skinning graph; each draw binds its rig.
     const rigKey = pairedAnimalSurface ? 'zoo' : baked.clip.parts.join('|');
     // The heavy silhouettes carry their own night fill (set as material uniforms below): they must not borrow another look's shader state.
-    const nightFill = assetView(asset)?.nightFill ?? 'plain';
+    const traits = assetView(asset);
+    const nightFill = traits?.nightFill ?? 'plain';
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${fillVariant}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${fillVariant}`
         : undefined;
     return {
       pairedAnimalSurface,
@@ -147,13 +146,17 @@ export class CrowdMaterials {
     const { asset, atlas, healthy, human, textured, infectedAtlas } = look;
     const { pairedAnimalSurface, feedbackState, parts, variant, dogPalette } = spec;
     // The fitted mesh owns its UV layout and base colour. Texture sampling
-    // decodes sRGB once. Only the separate eye geometry carries emission.
+    // decodes sRGB once. Residents and the flamingo carry the iris in alpha. Other skins have eye geometry.
     if (look.skinAlbedo && baked.texture) {
-      const surfaceAtlas = sampleTexture(baked.texture, uv());
+      const resident = asset.startsWith('npc.');
+      const panel = resident ? uv().mul(vec2(1, 0.5)).add(vec2(0, 0.5)) : uv();
+      const surfaceAtlas = crowdTextureForDraw(sampleTexture(baked.texture, panel));
+      const mask = regionAlpha(surfaceAtlas, panel);
       const capSurface = parts.w.greaterThanEqual(1024);
-      const turned = parts.y.equal(-31).select(vec3(0.55, 0.3, 0.246).add(surfaceAtlas.r.mul(0.4)), surfaceAtlas.rgb);
-      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), turned);
-      const eye = parts.z.min(1);
+      const dyed =
+        human && !healthy ? portraitColor(surfaceAtlas.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet) : surfaceAtlas.rgb;
+      const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), dyed);
+      const eye = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);
       return {
         albedo,
         base: albedo.mul(eye.oneMinus()),

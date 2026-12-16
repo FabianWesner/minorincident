@@ -1,4 +1,11 @@
-import { type Group, type Material, type SkinnedMesh } from 'three';
+import { float, texture, uniform, uv } from 'three/tsl';
+import { assetView } from '../../assets/viewTraits';
+import { portraitCode, portraitColor } from './portrait';
+import { regionAlpha } from './crowdRegions';
+import { lookOf } from '../../sim/world/AgentKeys';
+import type { EntitySnapshot } from '../../sim/world/types';
+import { crowdShirt, writeCrowdAppearance } from './CrowdAppearance';
+import { Color, Vector4, type Group, type Material, type SkinnedMesh } from 'three';
 import type { Materials } from '../Materials';
 import { livingStencil } from './figureStencil';
 import { fitCivilianHeight } from '../npc/figureHeight';
@@ -31,17 +38,45 @@ export function livingPassenger(root: Group, id: string) {
   return mesh;
 }
 
+// A seated copy uses the same packed palette as its on-foot instance.
+export function passengerVariant(id: number, actor?: EntitySnapshot): Vector4 {
+  const look = actor ? lookOf(actor) : Math.abs(id);
+  const shirt = actor?.appearance ? new Color(actor.appearance.tint) : crowdShirt(look);
+  const variant = new Vector4();
+  writeCrowdAppearance(variant, 0, look, shirt, 0, false, false, portraitCode(id));
+  return variant;
+}
+
 const passengers = new Set([...Object.keys(campaignCostumes), 'npc.brother', 'npc.paramedic', 'npc.mrs-alvarez', 'npc.helicopter-pilot']);
-export function passengerModel(registry: AssetRegistry, materials: Materials, id: string, low: boolean) {
+export function passengerModel(
+  registry: AssetRegistry,
+  materials: Materials,
+  id: string,
+  low: boolean,
+  actorId = 0,
+  actor?: EntitySnapshot,
+) {
   if (!passengers.has(id)) return;
   const skin = id.slice(4);
   const lod = low ? 'lod2' : 'lod1';
   const path = registry.definition('skin.' + skin).skinAlbedo?.[lod];
   return registry.loadSkin(skin, lod).then(async root => {
     const mesh = livingPassenger(root, id);
+    if (path) {
+      const uv = mesh.geometry.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5);
+    }
     (mesh.material as Material).dispose();
-    const material = path
-      ? materials.fromTexture('campaign:passenger', await registry.skinAlbedo(path))
+    mesh.userData.variant = passengerVariant(actorId, actor);
+    const map = path && (await registry.skinAlbedo(path));
+    const material = map
+      ? materials.fromTexture('campaign:passenger', map, undefined, undefined, () => {
+          // A single warmed graph per map serves every occupant, including
+          // clones of the on-foot escort prototype.
+          const variant = uniform(new Vector4()).onObjectUpdate(({ object }) => object!.userData.variant as Vector4);
+          const atlas = texture(map, uv());
+          return portraitColor(atlas.rgb, regionAlpha(atlas, uv()), variant, float(0), assetView(id)?.numberedHelmet);
+        })
       : materials.fromVertexColors('campaign:passenger');
     material.movingFigure.value = 1;
     material.figureRim.value = path ? 0 : 0.25;

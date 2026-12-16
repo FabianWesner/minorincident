@@ -15,6 +15,7 @@ import sys
 
 import numpy as np
 from PIL import Image
+from portrait_regions import native_person
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -48,6 +49,10 @@ def downscale(src: str, dst: str, factor: int) -> None:
 def main() -> int:
     check = '--check' in sys.argv
     manifest = json.load(open(os.path.join(ROOT, 'src/assets/manifest.json')))
+    bakes = json.load(open(os.path.join(ROOT, 'src/assets/civilianBakes.json')))
+    residents = {p: d for d in manifest if d['id'].startswith('skin.')
+                 and ('npc.' + d['id'][5:] + ':lod0:infected' in bakes or native_person(d['id']) or d['id'] == 'skin.inf.flamingo')
+                 for p in (d.get('skinAlbedo') or {}).values()}
     paths = sorted({p for d in manifest for p in (d.get('skinAlbedo') or {}).values()})
     bad = 0
     for rel in paths:
@@ -55,12 +60,25 @@ def main() -> int:
         w, h = Image.open(src).size
         for suffix, factor in TIERS.items():
             dst = os.path.join(ROOT, low_path(rel, suffix))
-            if os.path.exists(dst) and Image.open(dst).size == low_size(w, h, factor):
-                continue
+            if os.path.exists(dst):
+                with Image.open(dst) as sibling:
+                    valid = sibling.size == low_size(w, h, factor)
+                    if valid and rel in residents:
+                        # Plain downscaling loses the entire turned row and eye mask.
+                        valid = sibling.mode == 'RGBA'
+                        if valid:
+                            lo, hi = sibling.getchannel('A').getextrema()
+                            valid = lo < 120 if native_person(residents[rel]['id']) else hi > 145
+                    if valid:
+                        continue
             if check:
                 print('missing tier albedo:', low_path(rel, suffix))
                 bad += 1
                 continue
+            if rel in residents:
+                from resident_panels import build
+                build(residents[rel])
+                break
             downscale(src, dst, factor)
             print('wrote', low_path(rel, suffix))
     print(f'{len(paths)} albedo maps, {bad} problems' if check else f'{len(paths)} albedo maps')

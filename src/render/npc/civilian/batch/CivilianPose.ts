@@ -503,10 +503,13 @@ export class CivilianPose {
         ? Math.min(1, (this.state.world.tick - (e.infection.endsTick - 78)) / 30)
         : Math.min(1, Math.max(0, (c.veins - 0.12) / 0.65))
       : 0;
+    // Veins start at collapse. Show the bite during the standing stagger
+    // and let the existing vein ramp overtake it without a colour reset.
+    const decay = e.infection ? Math.max(c.veins, Math.min(0.22, 0.09 + e.infection.progress * 0.65)) : c.veins;
     this.state.overlay.setXYZ(
       index,
       // Negative values select the second atlas panel and preserve the vein amount.
-      this.state.panicPanel && personActivity.frightened ? -1 - c.veins : c.veins,
+      this.state.panicPanel && personActivity.frightened ? -1 - decay : decay,
       Math.max(0, glow) + (e.infection ? 2 : 0),
       holding && !weaponProps.has(handProp!) ? -1 : e.infection ? Math.min(1, Math.max(0, (e.infection.progress - 0.35) / 0.4)) : 0,
     );

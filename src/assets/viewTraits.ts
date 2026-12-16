@@ -54,6 +54,12 @@ export interface AssetViewTraits {
   readonly noHats?: true;
   /** Its turned infected look is drawn by the infected crowd rather than kept on the pedestrian body. */
   readonly roleModel?: true;
+  /** Fitted eye emission is painted into albedo alpha instead of separate geometry. */
+  readonly irisMask?: true;
+  /** Helmet plaque carries two alternate embroidered numbers in portrait alpha. */
+  readonly numberedHelmet?: true;
+  /** Fitted albedo labels for crowd hair, clothing and any sewn-in cap. */
+  readonly crowdOutfit?: 'separates' | 'dress';
   /** The pedestrian body a turned civilian of this infected look keeps. */
   readonly civilianModel?: string;
   /** Not prewarmed as an infected crowd hero (its officer LOD2 batch is warmed with the officers). */
@@ -257,12 +263,25 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.pharmacy': { splitRoof: true, darkRoofDeck: true },
   'bld.gym': { splitRoof: true },
   'bld.cure-motor-shelter': { splitRoof: true },
-  'npc.civilian-kid': { heightRatio: 1.4744 / 1.8 },
+  'npc.civilian-adult-f': { crowdOutfit: 'dress' },
+  'npc.civilian-adult-m': { crowdOutfit: 'separates' },
+  'npc.civilian-man-a': { crowdOutfit: 'separates' },
+  'npc.civilian-man-b': { crowdOutfit: 'separates' },
+  'npc.civilian-woman-a': { crowdOutfit: 'dress' },
+  'npc.civilian-man-a.aftermath': { crowdOutfit: 'separates' },
+  'npc.civilian-man-b.aftermath': { crowdOutfit: 'separates' },
+  'npc.civilian-woman-b.aftermath': { crowdOutfit: 'separates' },
+  'npc.shelter-survivor.sitting': { crowdOutfit: 'separates' },
+  'npc.shelter-survivor.lying': { crowdOutfit: 'separates' },
+  'npc.shelter-survivor.bandaged': { crowdOutfit: 'separates' },
+  'npc.civilian-kid': { crowdOutfit: 'separates', heightRatio: 1.4744 / 1.8 },
   'npc.brother': { heightRatio: 1.4265 / 1.8 },
-  'npc.civilian-elderly': { authoredCane: 'remove', soleClearanceM: 0.001 },
+  'npc.civilian-elderly': { crowdOutfit: 'separates', authoredCane: 'remove', soleClearanceM: 0.001 },
   'npc.mr-okafor.aftermath': { authoredCane: 'hold' },
-  'npc.civilian-woman-b': { noHats: true },
+  'npc.civilian-woman-b': { crowdOutfit: 'separates', noHats: true },
   'npc.police-officer': { skipsInfectedHeroPrewarm: true },
+  'npc.firefighter-alive': { numberedHelmet: true },
+  'inf.flamingo': { irisMask: true },
   'inf.common-worker': { roleModel: true },
   'inf.suburban-mom': { civilianModel: 'npc.civilian-woman-a' },
   'inf.bathrobe-neighbor': { civilianModel: 'npc.civilian-woman-a' },

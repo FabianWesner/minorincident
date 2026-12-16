@@ -1,9 +1,19 @@
 import { lookOf } from '../../sim/world/AgentKeys';
 import { skinnedBrow, referenceSkullWidth } from './headMeasurements';
-import { Box3, Color, Matrix4, Vector3, type BufferGeometry, type InstancedBufferAttribute, type InterleavedBufferAttribute } from 'three';
+import {
+  Box3,
+  Color,
+  Matrix4,
+  Vector3,
+  type Vector4,
+  type BufferGeometry,
+  type InstancedBufferAttribute,
+  type InterleavedBufferAttribute,
+} from 'three';
 import type { Node } from 'three/webgpu';
 import { attribute, varying, vec3, vec4 } from 'three/tsl';
 import {
+  appearanceSample,
   crowdAppearance,
   infectedWearsAccessory,
   hairTones,
@@ -88,36 +98,47 @@ const colors = {
   shirt: shirtTones.map(c => new Color(c)),
 };
 /** _variant.xyz: shirt RGB in the remainder modulo 2; hair/skin/trousers in integer pairs.
- * X also contains five accessory slot bits and a covered hair/headwear bit above the three hair bits. Z also carries the accessory tint palette index above the trouser bits. W keeps the vec4 padding for the existing interleaved layout. */
-export function packedAppearance(id: number, shirt: Color, accessory = 0, hidesHair = false): [number, number, number] {
-  const a = crowdAppearance(id);
-  // Keep the remainder strictly below 2, including HDR story tints.
-  return [
-    Math.min(1, shirt.r) + 2 * a.hair + 16 * (accessory % 32) + (hidesHair ? 512 : 0),
-    Math.min(1, shirt.g) + 2 * a.skin,
-    Math.min(1, shirt.b) + 2 * a.trousers + 16 * crowdAppearance(id + 503).shirt,
-  ];
-}
+ * X also contains five accessory slot bits and a covered hair/headwear bit above the three hair bits. Z also carries the accessory tint palette index above the trouser bits. W carries the fitted portrait code. */
 export function writeCrowdAppearance(
-  target: InstancedBufferAttribute | InterleavedBufferAttribute,
+  target: InstancedBufferAttribute | InterleavedBufferAttribute | Vector4,
   index: number,
   id: number,
   shirt: Color,
   accessory = 0,
   hidesHair = false,
   charred = false,
+  portrait = 0,
 ): void {
-  const [x, y, z] = packedAppearance(id, shirt, accessory, hidesHair);
-  target.setXYZW(index, x + (charred ? 1024 : 0), y, z, 1);
+  // Same channels as crowdAppearance, with no transient object or tuple in the instance loop.
+  const hair = (appearanceSample(Math.floor(id / 8), 0) + id) % hairTones.length;
+  const x = Math.min(1, shirt.r) + 2 * hair + 16 * (accessory % 32) + (hidesHair ? 512 : 0);
+  const y = Math.min(1, shirt.g) + 2 * (appearanceSample(id, 1) % skinTones.length);
+  const z =
+    Math.min(1, shirt.b) + 2 * (appearanceSample(id, 2) % trouserTones.length) + 16 * (appearanceSample(id + 503, 3) % shirtTones.length);
+  const packed = x + (charred ? 1024 : 0);
+  if ('setXYZW' in target) target.setXYZW(index, packed, y, z, portrait);
+  else target.set(packed, y, z, portrait);
 }
 export function crowdShirt(id: number): Color {
-  return colors.shirt[crowdAppearance(id).shirt];
+  return colors.shirt[appearanceSample(id, 3) % colors.shirt.length];
 }
 const pickColor = (palette: Color[], index: Node<'float'>) => {
   let color: Node<'vec3'> = vec3(palette[0].r, palette[0].g, palette[0].b);
   for (let i = 1; i < palette.length; i++) color = index.equal(i).select(vec3(palette[i].r, palette[i].g, palette[i].b), color);
   return color;
 };
+export function portraitTones(variant: Node<'vec4'>, outfitHair: Node<'bool'>) {
+  const code = variant.w;
+  const tone = code.mod(6);
+  return {
+    skin: pickColor(colors.skin, tone),
+    pallor: pickColor(colors.infected, tone),
+    hair: pickColor(colors.hair, outfitHair.select(variant.x.div(2).floor().mod(8), code.div(6).floor().mod(8))),
+    trousers: pickColor(colors.trousers, variant.z.div(2).floor().mod(8)),
+    cap: pickColor(colors.shirt, variant.z.div(16).floor().mod(12)),
+    shirt: variant.xyz.mod(2),
+  };
+}
 /** No new vertex attribute: _parts.y tags skin (-1), hair (-2), trousers (-3), accessory hat (-4) and hair (-5); positive values retain shirt shading. */
 export function crowdAppearanceColor(infected = false) {
   const variant = attribute('_variant', 'vec4'),
@@ -318,16 +339,18 @@ export function renderedCrowdLook(id: number, model: string, geometry: BufferGeo
     previous.look.accessory === accessory
   )
     return previous.look;
+  // Fitted materials carry garment labels in the atlas instead of vertex tags.
+  const wardrobe = assetView(model)?.crowdOutfit;
   const a = crowdAppearance(id),
     look = {
       model,
       hair:
-        accessoryKinds.get(accessory ?? '') === 'hair' || (tags.includes(-2) && accessoryKinds.get(accessory ?? '') !== 'hat')
+        accessoryKinds.get(accessory ?? '') === 'hair' || ((wardrobe || tags.includes(-2)) && accessoryKinds.get(accessory ?? '') !== 'hat')
           ? a.hair
           : null,
       skin: tags.includes(-1) ? a.skin : null,
-      trousers: tags.includes(-3) ? a.trousers : null,
-      shirt: tags.some(t => t > 0) ? shirt.getHexString() : null,
+      trousers: wardrobe === 'separates' || tags.includes(-3) ? a.trousers : null,
+      shirt: wardrobe || tags.some(t => t > 0) ? shirt.getHexString() : null,
       accessory,
     };
   const result = { ...look, key: JSON.stringify(look) };

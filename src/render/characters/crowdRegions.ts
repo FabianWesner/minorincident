@@ -5,9 +5,12 @@ import { crowdRegion, crowdRegionLegacy, crowdRegionLuminance } from './crowdReg
 
 /** The texel's region class, read at the texel centre of the base level: a filtered alpha would blend two classes
  * into a third. A sampled read (not textureLoad) shares the colour's binding; a load beside it blanked the WebGPU sample. */
-export function crowdRegionOf(atlas: TextureNode, uv: Node<'vec2'>): Node<'float'> {
+export function regionAlpha(atlas: TextureNode, uv: Node<'vec2'>): Node<'float'> {
   const size = vec2(atlas.size(int(0)) as unknown as Node<'ivec2'>);
-  return atlas.sample(uv.mul(size).floor().add(0.5).div(size)).level(float(0)).a.mul(7).round().sub(1);
+  return atlas.sample(uv.mul(size).floor().add(0.5).div(size)).level(float(0)).a;
+}
+export function crowdRegionOf(atlas: TextureNode, uv: Node<'vec2'>): Node<'float'> {
+  return regionAlpha(atlas, uv).mul(7).round().sub(1);
 }
 /** Hair, skin, shirt and trousers take the person's tones; the paint's luminance (normalised at build) keeps its shading. */
 export function crowdRegionTint(rgb: Node<'vec3'>, region: Node<'float'>, infected = false): Node<'vec3'> {

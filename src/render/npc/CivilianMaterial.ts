@@ -1,6 +1,7 @@
+import { irisEmission, portraitColor } from '../characters/portrait';
 import { livingStencil } from '../characters/figureStencil';
 import { paintedSkinMask } from '../characters/paintedSkin';
-import { crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
+import { regionAlpha, crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
 import { crowdAppearanceColor, crowdHeadwearVisibility, crowdCoveredScalp } from '../characters/CrowdAppearance';
 import { type Node, DoubleSide, FrontSide, MeshLambertNodeMaterial, type DataTexture, type Texture } from 'three/webgpu';
 import {
@@ -54,11 +55,18 @@ function civilianAttributes() {
   return { parts, variant, overlay, grip, dirt, turning, eyeGlow, eye, vein, blood, socket, decay };
 }
 /** Albedo (clothing, warm pallor, blood, sockets, eyes) and the eye/skin glow. */
-function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { atlas?: Texture; toyEyes?: boolean }, sculpted = false) {
+function civilianSurface(
+  n: ReturnType<typeof civilianAttributes>,
+  options: { atlas?: Texture; numberedHelmet?: boolean; toyEyes?: boolean },
+  sculpted = false,
+) {
   const { parts, variant, dirt, turning, eyeGlow, eye, blood, socket, decay } = n;
   // parts.y > 0: tinted garment, value = the shade's brightness relative to the main garment colour.
   const uv = attribute('uv', 'vec2');
-  const panelUV = sculpted ? uv.add(vec2(n.overlay.x.lessThan(0).select(0.5, 0), 0)) : uv;
+  // The upper row holds calm/panic. The lower row repeats the turned
+  // portrait at the original UV width.
+  const deadSkin = n.overlay.z.greaterThan(1.5);
+  const panelUV = sculpted ? vec2(uv.x.add(n.overlay.x.lessThan(0).select(0.5, 0)), uv.y.mul(0.5).add(deadSkin.select(0.5, 0))) : uv;
   const atlas = options.atlas ? crowdTextureForDraw(sampleTexture(options.atlas, panelUV)) : undefined;
   const covered = variant.x.div(512).floor().mod(2).equal(1),
     coveredScalp = crowdCoveredScalp(
@@ -70,13 +78,27 @@ function civilianSurface(n: ReturnType<typeof civilianAttributes>, options: { at
         .select(parts.w.div(3).mul(covered.select(1, 0)), 0),
     ),
     scalp = coveredScalp.w;
-  // Fitted surfaces carry final sRGB albedo, with no palette regions.
+  // Fitted surfaces carry garment and portrait labels in albedo alpha.
   if (sculpted && atlas) {
     const face = parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
-    const shift = face.mul(decay.mul(2.5).min(1));
-    const pale = vec3(0.57, 0.335, 0.28).add(luminance(atlas.rgb).mul(0.26));
-    const base = mix(atlas.rgb, pale, shift).mul(dirt.mul(-0.32).add(1));
-    return { atlas, covered, base, livingSkin: face.sub(shift), glow: vec3(0) };
+    const mask = regionAlpha(atlas, panelUV);
+    const iris = irisEmission(mask);
+    const portrait = portraitColor(atlas.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet);
+    // Keep the eye sockets and facial contrast as the complexion drains.
+    // Scripted residents have neutral masks, so include exposed skin paint.
+    const label = mask.mul(255).round();
+    const flesh = label.equal(128).select(paintedSkinMask(atlas), label.equal(82).or(label.equal(12)).select(1, 0));
+    const shift = deadSkin.select(0, decay.mul(2.5).clamp(0, 1).mul(flesh));
+    const drained = vec3(0.86, 0.98, 0.79).mul(luminance(portrait).mul(0.78).add(0.15));
+    const grime = deadSkin.select(1, dirt.mul(-0.32).add(1));
+    const glow = vec3(3.4, 0.025, 0.008).mul(iris).mul(eyeGlow);
+    return {
+      atlas,
+      covered,
+      base: mix(portrait, drained, shift).mul(grime),
+      livingSkin: deadSkin.select(0, face.mul(shift.oneMinus())),
+      glow,
+    };
   }
   // crowd-texture-quality: classed atlas regions take the person's tones (as the rigid crowd did), shading kept.
   const region = atlas ? crowdRegionOf(atlas, attribute('uv', 'vec2')) : undefined;
@@ -147,7 +169,7 @@ function newCivilianGraph(
   shading: Materials | undefined,
   doubleSided: boolean,
   initialTexture: DataTexture,
-  options: { bindRow: number; atlas?: Texture; toyEyes?: boolean; sculpted?: boolean },
+  options: { bindRow: number; atlas?: Texture; numberedHelmet?: boolean; toyEyes?: boolean; sculpted?: boolean },
 ) {
   const pose = crowdTextureForDraw(poseTexture(initialTexture), true);
   const n = civilianAttributes(),
@@ -205,7 +227,7 @@ export function civilianMaterial(
   shading: Materials | undefined,
   doubleSided: boolean,
   initialTexture: DataTexture,
-  options: { bindRow: number; atlas?: Texture; toyEyes?: boolean; sculpted?: boolean } = { bindRow: 0 },
+  options: { bindRow: number; atlas?: Texture; numberedHelmet?: boolean; toyEyes?: boolean; sculpted?: boolean } = { bindRow: 0 },
 ) {
   let cache = shading && caches.get(shading);
   if (!cache) {
@@ -222,6 +244,7 @@ export function civilianMaterial(
     doubleSided,
     options.bindRow,
     !!options.toyEyes,
+    !!options.numberedHelmet,
     !!options.sculpted,
     map && [
       map.colorSpace,

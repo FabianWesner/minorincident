@@ -1,3 +1,4 @@
+import { portraitCode } from '../characters/portrait';
 /** Infected figure selection, clip phases, placement and instance submission in frame order. */
 import { crowdBakeId } from '../crowdModels';
 import { lookOf } from '../../sim/world/AgentKeys';
@@ -12,7 +13,7 @@ import { deathReach } from '../characters/deathPose';
 import { assetView } from '../../assets/viewTraits';
 import { animalSpecies } from '../characters/AnimalMoves';
 import { InfectedMoves, getUpSpan } from '../characters/InfectedMoves';
-import { MeshLambertNodeMaterial } from 'three/webgpu';
+import { Color, MeshLambertNodeMaterial } from 'three/webgpu';
 import { infectedTraits } from '../../data/infected';
 import type { View } from '../View';
 import { framesPerClip, infectedClips } from '../characters/bakeInfected';
@@ -39,6 +40,7 @@ import {
 import type { CrowdState } from './CrowdState';
 import type { CrowdServices } from './CrowdServices';
 export class CrowdFigures {
+  private readonly shirt = new Color();
   constructor(
     private readonly state: CrowdState,
     private readonly services: CrowdServices,
@@ -337,7 +339,9 @@ export class CrowdFigures {
         ? batch.role === dogAsset && batch.lod === 'lod1'
           ? this.state.dogCoatTints[Number(key === creamDogAsset)]
           : batch.shirt
-        : crowdShirt(lookOf(e));
+        : e.appearance
+          ? this.shirt.set(e.appearance.tint)
+          : crowdShirt(lookOf(e));
     const presented = this.state.presentation.sample(e.id, e.transform, this.state.world.tick, alpha);
     const resting =
       (b.state === 'dead' || e.squashed) && !e.knockbackSlide
@@ -705,6 +709,7 @@ export class CrowdFigures {
       state.accessories?.slot(e),
       state.accessories?.hidesHair(e, batch.lod),
       !!e.ashDeath,
+      portraitCode(e.id),
     );
     batch.state.setXYZW(
       batch.count++,

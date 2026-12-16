@@ -99,6 +99,7 @@ import { DistrictOcclusion } from '../../src/render/district/DistrictOcclusion';
 import { isStructuralOccluder } from '../../src/content/assets/worldDefinitions';
 import { isUncutProp } from '../../src/render/assets/DistrictAssets';
 import { EntityAssets } from '../../src/render/EntityAssets';
+import { portraitCode } from '../../src/render/characters/portrait';
 import { VehicleOccupant } from '../../src/render/characters/VehicleOccupant';
 import { createSurvivorPlaceholder } from '../../src/render/characters/placeholder';
 import { prepareTransportModel } from '../../src/render/transportModel';
@@ -788,6 +789,7 @@ async function checkSeatedBodyFrame(): Promise<void> {
   const lighting = new Lighting(new Scene()),
     materials = new Materials(lighting);
   const occupant = await VehicleOccupant.load(registry, 4, 'npc.civilian-man-a', materials);
+  expect(occupant.getObjectByName('skin_body')!.userData.variant.w).toBe(portraitCode(4));
   expect(albedo).toHaveBeenCalledWith(registry.definition('skin.civilian-man-a').skinAlbedo!.lod1);
   const hull = new Group();
   prepareTransportModel(hull, vehicleDef('vehicle.military-apc'));
@@ -2461,8 +2463,8 @@ function checkCivilianShaderBindings(): void {
   const frame = new NodeFrame();
   for (const object of [first, second, corpseA, corpseB, corpseA]) {
     frame.object = object;
-    atlas.update(frame);
-    poses.update(frame);
+    frame.updateBeforeNode(atlas);
+    frame.updateBeforeNode(poses);
     const usesA = object === first || object === corpseA;
     expect(atlas.value).toBe(usesA ? a : b);
     expect(poses.value).toBe(usesA ? pose : otherPose);

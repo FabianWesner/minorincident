@@ -1,3 +1,4 @@
+import { portraitCode } from '../../characters/portrait';
 import { crowdSkinName } from '../../crowdModels';
 import { crowdShoes, rootHeight } from '../../characters/footSupport';
 import { lookOf } from '../../../sim/world/AgentKeys';
@@ -241,6 +242,7 @@ export class CivilianBatch extends CivilianState {
       bindRow: this.poses.bindRow,
       atlas: baked.texture,
       sculpted: this.sculpted,
+      numberedHelmet: assetView(this.model)?.numberedHelmet,
       toyEyes: toyEyeModels.has(this.model),
     });
     const material = shared.material;
@@ -399,7 +401,16 @@ export class CivilianBatch extends CivilianState {
     const personActivity = routine.personActivity(person, c, personCues, conversationStep, workSpot);
     const personClip = routine.personClip(person, c, personCues, conversationStep, workSpot, personActivity);
     const personPhase = routine.pose.personPhase(person, c, alpha, renderTick, conversationStep, workSpot, personActivity, personClip);
-    const personTransform = routine.pose.personTransform(person, c, alpha, conversationStep, workSpot, personActivity, personClip, personPhase);
+    const personTransform = routine.pose.personTransform(
+      person,
+      c,
+      alpha,
+      conversationStep,
+      workSpot,
+      personActivity,
+      personClip,
+      personPhase,
+    );
     const personProp = routine.pose.personProp(person, c, low, personActivity, personClip, personTransform);
     const personLocomotion = routine.pose.personLocomotion(
       person,
@@ -437,6 +448,8 @@ export class CivilianBatch extends CivilianState {
       this.shirt,
       this.accessories?.slot(e),
       this.accessories?.hidesHair(e, this.lod),
+      false,
+      portraitCode(e.id),
     );
     const figure = this.probe.figures.at(-1);
     if (this.probe.details && figure?.id === e.id)
@@ -510,7 +523,7 @@ export class CivilianBatch extends CivilianState {
     this.poses.publish(index, frame, ...blend);
     this.overlay.setW(index, index);
     this.tintOf(e, index);
-    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, 1);
+    this.overlay.setXYZ(index, 0.4, b.state === 'dead' && b.recoverAt < 0 ? 0 : 1, this.sculpted ? 2 : 1);
     return true;
   }
   /** Retain the original story cane through the frozen pose using the same held-prop geometry and hand matrix as the live figure. */
@@ -694,7 +707,7 @@ export class CivilianBatch extends CivilianState {
       civilianClips.indexOf(death) * framesPerClip + framesPerClip - 1,
       this.transform,
       this.shirt,
-      [0.4, 0, 1],
+      [0.4, 0, this.sculpted ? 2 : 1],
       String(e.id),
       [],
       resolveCrowdAppearance(e),

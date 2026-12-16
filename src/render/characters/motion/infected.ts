@@ -12,7 +12,7 @@ function lurk(t: number, search = false): Pose {
   return {
     hip: [0.068 * sway, -0.081 * sway, 0, 0, -0.049 - 0.023 * breath, 0.037 * sway],
     torso: [0.046 + 0.079 * sway, 0.111 * sway + 0.39 * glance, -0.356 - 0.082 * breath],
-    head: [-0.257 + 0.219 * twitch, glance, 0.121 + 0.12 * twitch - 0.049 * breath],
+    head: [-0.1 + 0.15 * twitch, glance, 0.46 + 0.09 * twitch - 0.049 * breath],
     armL: [0.211, -0.214, 0.379 + 0.14 * breath],
     foreArmL: [-0.11, 0.07, 0.29 + 0.154 * twitch],
     handL: [0.11, 0, -0.531],
@@ -47,7 +47,7 @@ function pursuit(t: number, speed: number): Pose {
     0.186 * pump + 0.199 * speed * pump,
     -0.405 - 0.127 * speed + 0.169 * drag * sway - 0.094 * hitch,
   ];
-  p.head = [-0.31 * drag - 0.107 + 0.093 * pump, -0.168 * pump + 0.16 * hitch, 0.164 + 0.161 * speed + 0.241 * pulse(0.23, 0.41, 0.534, t)];
+  p.head = [-0.31 * drag - 0.107 + 0.093 * pump, -0.168 * pump + 0.16 * hitch, 0.36 + 0.11 * speed + 0.241 * pulse(0.23, 0.41, 0.534, t)];
   p.armL = [0.238 - 0.059 * speed, -0.274, -0.068 + 0.536 * speed - (0.303 + 0.637 * speed) * pump];
   p.armR = [-0.313 * drag - 0.104, 0.217, 1.379 - 0.357 * speed + (0.204 + 0.497 * speed) * pump + 0.216 * hitch];
   p.foreArmL = [-0.211, -0.04, 0.231 + 0.581 * speed - 0.188 * lag];

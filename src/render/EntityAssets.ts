@@ -120,7 +120,7 @@ export class EntityAssets extends Group {
   // A restore re-creates the seated copies (new skinned objects build their own graphs): compile each one hidden before
   // it joins the coach, rather than in its first drawn frame (L7 evacuation coach after a checkpoint retry).
   private readonly passengers = new OccupantStore(this.epoch, async (actorId, asset) => {
-    const copy = await VehicleOccupant.load(this.registry, actorId, asset, this.shading!, this.low);
+    const copy = await VehicleOccupant.load(this.registry, actorId, asset, this.shading!, this.low, this.world.entities.get(actorId));
     await this.warmBatch?.(copy);
     return copy;
   });

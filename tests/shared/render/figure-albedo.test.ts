@@ -1,7 +1,12 @@
 // Shared fitted-figure albedos (fal-integration): one texture per source map across registries, ref-counted, and LOW
 // loads only the quarter-size sibling.
 import { readdirSync } from 'node:fs';
-import { Texture } from 'three';
+import { passengerVariant } from '../../../src/render/characters/passengers';
+import type { EntitySnapshot } from '../../../src/sim/world/types';
+import { portraitCode } from '../../../src/render/characters/portrait';
+import { renderedCrowdLook, writeCrowdAppearance } from '../../../src/render/characters/CrowdAppearance';
+import { crowdAppearance } from '../../../src/data/crowdAppearance';
+import { BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, Texture } from 'three';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
 import {
@@ -63,4 +68,55 @@ describe('shared figure albedo', () => {
     for (const p of paths)
       for (const tier of ['high', 'low'] as const) expect(files.has(albedoUrl(p, tier).split('/').pop()!), `${p} ${tier}`).toBe(true);
   });
+});
+
+test('portrait follows the entity while the existing outfit and accessory fields follow the look', () => {
+  const tint = new InstancedBufferAttribute(new Float32Array(4), 4);
+  const shirt = new Color(0.25, 0.5, 0.75);
+  const look = crowdAppearance(19);
+  const codes = new Set<number>();
+  for (let id = 2; id <= 7; id++) {
+    const code = portraitCode(id);
+    codes.add(code);
+    for (const burnt of [false, true]) {
+      writeCrowdAppearance(tint, 0, 19, shirt, 3, true, burnt, code);
+      expect(tint.getX(0)).toBe(0.25 + 2 * look.hair + 16 * 3 + 512 + (burnt ? 1024 : 0));
+      expect(tint.getY(0)).toBe(0.5 + 2 * look.skin);
+      expect(tint.getZ(0)).toBe(0.75 + 2 * look.trousers + 16 * crowdAppearance(522).shirt);
+      expect(tint.getW(0)).toBe(portraitCode(id));
+    }
+  }
+  expect(codes.size).toBe(6);
+  expect(new Set([...codes].map(code => Math.floor(code / 48) % 3)).size).toBe(3);
+});
+
+test('each complexion can receive every badge and freckle combination', () => {
+  const combinations = new Set<number>();
+  for (let id = 1; id <= 1024; id++) {
+    const code = portraitCode(id);
+    combinations.add((code % 6) + 6 * Math.floor(code / 48));
+  }
+  expect(combinations.size).toBe(6 * 3 * 2);
+});
+
+test('a seated evacuee keeps the assigned shirt and look even when the actor id differs', () => {
+  const actor = { id: 21, agent: { look: 19 }, appearance: { tint: '#6b517c' } } as EntitySnapshot;
+  const variant = passengerVariant(actor.id, actor);
+  const look = crowdAppearance(19);
+  expect(Math.floor(variant.x / 2) % 8).toBe(look.hair);
+  expect(Math.floor(variant.z / 2) % 8).toBe(look.trousers);
+  expect(Math.floor(variant.z / 16)).toBe(crowdAppearance(522).shirt);
+  expect(new Color(variant.x % 2, variant.y % 2, variant.z % 2).getHexString()).toBe('6b517c');
+  expect(variant.w).toBe(portraitCode(actor.id));
+});
+
+test('fitted crowd probes report atlas colours without vertex tags and preserve scripted outfits', () => {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('_parts', new BufferAttribute(new Float32Array(4), 4));
+  const shirt = new Color('#6b517c');
+  const { hair, trousers } = crowdAppearance(19);
+  for (const model of ['npc.civilian-man-b.aftermath', 'npc.civilian-woman-b.aftermath']) {
+    expect(renderedCrowdLook(19, model, geometry, shirt, null)).toMatchObject({ hair, trousers, shirt: '6b517c' });
+  }
+  expect(renderedCrowdLook(19, 'npc.mia.aftermath', geometry, shirt, null)).toMatchObject({ hair: null, trousers: null, shirt: null });
 });

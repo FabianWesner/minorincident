@@ -29,7 +29,7 @@ import { createCivilianPlaceholder, createCorgiPlaceholder } from './placeholder
 import { restoreStanding } from './prepareCivilianGeometry';
 import { CivilianCrowd } from './CivilianCrowd';
 import { QuadrupedAnimator } from '../characters/QuadrupedAnimator';
-import { passengerModel } from '../characters/passengers';
+import { passengerModel, passengerVariant } from '../characters/passengers';
 import { ears } from './earMotion';
 import { CorgiTongue } from '../characters/CorgiTongue';
 import { MotionPresentation } from '../characters/MotionPresentation';
@@ -369,6 +369,8 @@ export class NpcView extends Group {
     let hero = this.heroes.get(e.id, drawnModel);
     if (!hero) {
       const root = prototype.getObjectByName('skin_body') ? (cloneSkeleton(prototype) as Group) : prototype.clone(true);
+      const skin = root.getObjectByName('skin_body');
+      if (skin && root.userData.fieldResident) skin.userData.variant = passengerVariant(e.id, e);
       if (e.civilian?.pet) {
         const pack = root.getObjectByName('packSocket');
         if (pack) pack.visible = false;
@@ -440,9 +442,7 @@ export class NpcView extends Group {
     const rootOffset = e.escort || e.civilian?.pet === 'dog' ? 0.7 : 0.3;
     // Marks are at the paws, live snapshots at the body centre. Interpolate
     // in the same space even as the live dog climbs a different tread.
-    const body = mark
-      ? { x: mark.x, y: (this.street?.(mark.x, mark.z) ?? mark.y) + rootOffset, z: mark.z, yaw: mark.yaw }
-      : e.transform;
+    const body = mark ? { x: mark.x, y: (this.street?.(mark.x, mark.z) ?? mark.y) + rootOffset, z: mark.z, yaw: mark.yaw } : e.transform;
     const presented = this.presentation.sample(e.id, body, this.world.tick, alpha, turn);
     hero.root.visible = !e.hidden && e.companion?.state !== 'hide';
     hero.root.position.set(presented.x, presented.y - rootOffset, presented.z);

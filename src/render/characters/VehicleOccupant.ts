@@ -12,6 +12,7 @@ import {
 } from 'three/webgpu';
 import { batchRigidParts } from './batchRigidParts';
 import { courierBones, driveHelpers, type CourierBones } from './CourierRig';
+import type { EntitySnapshot } from '../../sim/world/types';
 import { passengerModel } from './passengers';
 import { loadSurvivor, tierGearOf, displayTier, type TierGear } from './wardrobe';
 import { disposeCharacter, type CharacterRig } from './rig';
@@ -76,7 +77,14 @@ export class VehicleOccupant extends Group {
     this.worldToLocal(this.hipOffset);
     model.position.sub(this.hipOffset);
   }
-  static async load(registry: AssetRegistry, actorId: number, asset: string, materials: Materials, low = false): Promise<VehicleOccupant> {
+  static async load(
+    registry: AssetRegistry,
+    actorId: number,
+    asset: string,
+    materials: Materials,
+    low = false,
+    actor?: EntitySnapshot,
+  ): Promise<VehicleOccupant> {
     const courierBody = assetView(asset)?.courierBody;
     if (courierBody) {
       const model = await loadSurvivor(registry, courierBody, low, false);
@@ -93,7 +101,7 @@ export class VehicleOccupant extends Group {
       skin.material = material;
       return new VehicleOccupant(actorId, asset, model, true, gear);
     }
-    const passenger = passengerModel(registry, materials, asset, low);
+    const passenger = passengerModel(registry, materials, asset, low, actorId, actor);
     if (passenger) return new VehicleOccupant(actorId, asset, await passenger, true);
     const model = await registry.loadAsset(asset, 'lod1');
     // Match the on-foot body size and restore sitting/lying exports before

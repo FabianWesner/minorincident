@@ -13,7 +13,21 @@ import {
   type Texture,
   type WebGPURenderer,
 } from 'three/webgpu';
-import { attribute, color, float, mix, positionGeometry, positionLocal, sin, uniform, vec2, vec3, texture, luminance, varying } from 'three/tsl';
+import {
+  attribute,
+  color,
+  float,
+  mix,
+  positionGeometry,
+  positionLocal,
+  sin,
+  uniform,
+  vec2,
+  vec3,
+  texture,
+  luminance,
+  varying,
+} from 'three/tsl';
 import { palette, paletteTokens, type PaletteToken } from '../data/palette';
 import { lawn, paving } from './district/surfacePaint';
 import { surfaceDetail } from './SurfaceDetail';
@@ -230,15 +244,21 @@ export class Materials {
   }
   /** Textured-figure route (3D pipeline): an opaque glTF base-colour map through the full game graph (shadow, bounce,
    * fill/rim, fog, weather, blood feedback). ONE route for every textured lane (skinned courier, textured crowds/props):
-   * one material per map+tint+side, ref-counted per map. Callers either pair each fromTexture with releaseTexture, or
+   * one material per map+tint+side (custom surfaces also keyed by name), ref-counted per map. Callers either pair each fromTexture with releaseTexture, or
    * (registry-owned atlases) rely on the map's dispose event; the last release drops the materials (the map stays with its asset). */
   private readonly textureOwners = new Map<string, number>();
   private readonly textureKeys = new Map<string, Set<string>>();
-  fromTexture(name: string, map: Texture, tint: Color = new Color(0xffffff), side: Side = FrontSide): PaletteMaterial {
-    const key = `texture:${map.uuid}:${tint.getHexString()}:${side}`;
+  fromTexture(
+    name: string,
+    map: Texture,
+    tint: Color = new Color(0xffffff),
+    side: Side = FrontSide,
+    surface?: () => Node<'vec3'>,
+  ): PaletteMaterial {
+    const key = `${surface ? name : ''}texture:${map.uuid}:${tint.getHexString()}:${side}`;
     let material = this.cache.get(key);
     if (!material) {
-      material = this.shaded(texture(map).rgb.mul(uniform(tint.clone())));
+      material = this.shaded((surface?.() ?? texture(map).rgb).mul(uniform(tint.clone())));
       material.name = name;
       material.color.copy(tint);
       material.side = side;

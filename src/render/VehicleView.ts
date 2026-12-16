@@ -68,7 +68,7 @@ export class VehicleView extends Group {
   /** Seated copies survive checkpoint restores; changed looks reload from their assets. */
   private readonly occupants = new OccupantStore(
     () => 0,
-    (actorId, asset) => VehicleOccupant.load(this.registry, actorId, asset, this.materials, this.low),
+    (actorId, asset) => VehicleOccupant.load(this.registry, actorId, asset, this.materials, this.low, this.world.entities.get(actorId)),
   );
   /** Owner key: archetype. */
   private readonly props = new EntityCache<Mesh>(this.epoch, mesh => mesh.removeFromParent());
@@ -119,7 +119,7 @@ export class VehicleView extends Group {
           const asset = entity.survivor
             ? `char.courier-${entity.survivor.variant}`
             : (entity.appearance?.asset ?? entity.civilian?.model ?? 'npc.firefighter-alive');
-          return VehicleOccupant.load(this.registry, id, asset, this.materials, this.low);
+          return VehicleOccupant.load(this.registry, id, asset, this.materials, this.low, entity);
         }),
       );
       const seat = record.model.getObjectByName('driverSeat')!;
