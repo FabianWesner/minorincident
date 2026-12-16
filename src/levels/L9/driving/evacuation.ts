@@ -24,7 +24,7 @@ export function evacuate(controller: LevelNineDriving): void {
     w.systems.vehicles!.active === controller.car.entity.id
   ) {
     s.evacuationAt = w.tick;
-    s.hatchOpen = true;
+    s.hatchOpen = false;
     controller.checkpoint('evac-point');
     controller.signal('evacuation-started');
   }
@@ -188,7 +188,8 @@ export function release(controller: LevelNineDriving, corgi: EntitySnapshot | un
     w.systems.vehicles!.boardPassenger(car.entity.id, corgi.id, Infinity);
   }
   const research = w.entities.get(s.samId);
-  if (isHealthySurvivor(research) && research.passengerOf === undefined) w.systems.vehicles!.boardPassenger(car.entity.id, research.id, Infinity);
+  if (isHealthySurvivor(research) && research.passengerOf === undefined)
+    w.systems.vehicles!.boardPassenger(car.entity.id, research.id, Infinity);
 }
 
 /** Evacuees on foot walk to the truck row and sit in (also after the gate opened: a late walker finishes visibly, never

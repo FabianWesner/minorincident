@@ -3,6 +3,7 @@ import { action, actionTraits } from '../../data/actions/catalog';
 import { minigun, type GunPlacement } from '../../data/minigun';
 import { emptyInput, type InputFrame } from '../../core/InputFrame';
 import type { SimWorld } from '../root/SimWorld';
+import type { EntitySnapshot } from '../world/types';
 import { Minigun, type MinigunSnapshot } from './Minigun';
 import { Rng } from '../../core/Rng';
 import { Status } from '../status/Status';
@@ -199,55 +200,13 @@ export class MountedGun {
     const w = this.world,
       rounds = this.gun.step(this.mounted && this.trigger && !worldFlag(w, 'hostilesCalmed'));
     if (!rounds) return;
-    const def = action(minigun.actionId),
-      combat = w.systems.combat;
-    if (!combat) return;
     const id = ++this.attackId,
-      spread = (def.spread * Math.PI) / 180,
+      spread = (action(minigun.actionId).spread * Math.PI) / 180,
       angle = dAtan2(this.aim.z, this.aim.x) + (new Rng(w.seed, `mounted-gun:${id}`).next() - 0.5) * spread;
-    const direction = { x: dCos(angle), y: 0, z: dSin(angle) },
-      p = w.entities.get(1)!;
     const pivot = { x: this.placement.x, y: this.placement.y + minigun.muzzleHeightM, z: this.placement.z };
-    const aimed = combat.query.ray(1, pivot, direction, def.range + minigun.muzzleForwardM, undefined, true);
-    this.elevation = aimed ? dAtan2(aimed.transform.y - pivot.y, dHypot(aimed.transform.x - pivot.x, aimed.transform.z - pivot.z)) : 0;
-    direction.y = dTan(this.elevation);
-    const muzzle = this.muzzle(this.origin),
-      target = combat.query.ray(1, muzzle, direction, def.range);
-    const reach = target
-      ? Math.max(0, dHypot(target.transform.x - muzzle.x, target.transform.z - muzzle.z) - (target.combat?.radius ?? 0.4))
-      : def.range;
-    if (w.systems.destruction?.strike(def.id, def.damage * (p.combat?.damageMultiplier ?? 1), muzzle, direction, reach)) return;
-    w.events.emit({
-      type: 'combat.attack',
-      tick: w.tick,
-      attackId: id,
-      actionId: def.id,
-      combo: 0,
-      sourceId: 1,
-      side: 'LEFT',
-      position: { x: muzzle.x, y: muzzle.y, z: muzzle.z, yaw: -angle },
-      direction,
-    });
-    // One audible report per two rounds: the noise service plays one voice per event.
-    if (id % 2 === 0) combat.effects.noise({ x: muzzle.x, z: muzzle.z }, def.noiseRadius, 'weapon.machine-gun', 1, 'ranged');
-    if (!target) return;
-    const dx = target.transform.x - muzzle.x,
-      dz = target.transform.z - muzzle.z,
-      distance = dHypot(dx, dz) || 1;
-    combat.damage.apply({
-      attackId: id,
-      actionId: def.id,
-      sourceId: 1,
-      targetId: target.id,
-      origin: { x: muzzle.x, z: muzzle.z },
-      direction: { x: dx / distance, z: dz / distance },
-      base: def.damage,
-      multiplier: p.combat?.damageMultiplier ?? 1,
-      type: 'bullet',
-      radius: def.range,
-      spread: def.spread,
-      knockback: def.knockback,
-      stagger: def.stagger,
+    minigunRound(w, id, pivot, angle, minigun.muzzleForwardM, elevation => {
+      this.elevation = elevation;
+      return this.muzzle(this.origin);
     });
   }
   snapshot(): MountedGunSnapshot {
@@ -259,4 +218,68 @@ export class MountedGun {
     this.mounted = false;
     this.trigger = false;
   }
+}
+
+/**
+ * One rotary-minigun round (`weapon.rotary-minigun`) shared by the manned deck gun and a vehicle-mounted gun: the barrel pitches onto
+ * the first body on the bearing, then the round is a hitscan from the muzzle through `HitQuery`, a destruction strike, the
+ * `combat.attack` announcement (tracer, muzzle flash) with one noise per two rounds, and the hit through `Damage`.
+ * `muzzleAt` receives the elevation and returns the muzzle in world metres. Returns the target hit, if any.
+ */
+export function minigunRound(
+  w: SimWorld,
+  id: number,
+  pivot: { x: number; y: number; z: number },
+  angle: number,
+  forwardM: number,
+  muzzleAt: (elevation: number) => { x: number; y: number; z: number },
+  excluded?: ReadonlySet<number>,
+): EntitySnapshot | null {
+  const def = action(minigun.actionId),
+    combat = w.systems.combat;
+  if (!combat) return null;
+  const direction = { x: dCos(angle), y: 0, z: dSin(angle) },
+    p = w.entities.get(1)!;
+  const aimed = combat.query.ray(1, pivot, direction, def.range + forwardM, excluded, true);
+  const elevation = aimed ? dAtan2(aimed.transform.y - pivot.y, dHypot(aimed.transform.x - pivot.x, aimed.transform.z - pivot.z)) : 0;
+  direction.y = dTan(elevation);
+  const muzzle = muzzleAt(elevation),
+    target = combat.query.ray(1, muzzle, direction, def.range, excluded);
+  const reach = target
+    ? Math.max(0, dHypot(target.transform.x - muzzle.x, target.transform.z - muzzle.z) - (target.combat?.radius ?? 0.4))
+    : def.range;
+  if (w.systems.destruction?.strike(def.id, def.damage * (p.combat?.damageMultiplier ?? 1), muzzle, direction, reach)) return null;
+  w.events.emit({
+    type: 'combat.attack',
+    tick: w.tick,
+    attackId: id,
+    actionId: def.id,
+    combo: 0,
+    sourceId: 1,
+    side: 'LEFT',
+    position: { x: muzzle.x, y: muzzle.y, z: muzzle.z, yaw: -angle },
+    direction,
+  });
+  // One audible report per two rounds: the noise service plays one voice per event.
+  if (id % 2 === 0) combat.effects.noise({ x: muzzle.x, z: muzzle.z }, def.noiseRadius, 'weapon.machine-gun', 1, 'ranged');
+  if (!target) return null;
+  const dx = target.transform.x - muzzle.x,
+    dz = target.transform.z - muzzle.z,
+    distance = dHypot(dx, dz) || 1;
+  combat.damage.apply({
+    attackId: id,
+    actionId: def.id,
+    sourceId: 1,
+    targetId: target.id,
+    origin: { x: muzzle.x, z: muzzle.z },
+    direction: { x: dx / distance, z: dz / distance },
+    base: def.damage,
+    multiplier: p.combat?.damageMultiplier ?? 1,
+    type: 'bullet',
+    radius: def.range,
+    spread: def.spread,
+    knockback: def.knockback,
+    stagger: def.stagger,
+  });
+  return target;
 }

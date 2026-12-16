@@ -833,6 +833,7 @@ export class VehicleView extends Group {
     } else out.copy(record.bounds).applyMatrix4(record.parent.matrixWorld);
     return !out.isEmpty();
   }
+  /** Drawn model of a vehicle (roof equipment parents to it). */ model(id: number): Object3D | undefined { return this.records.get(id)?.model; }
   wheelNodes(): Map<number, Object3D[]> { return new Map([...this.records].map(([id, r]) => [id, r.wheels.map(w => w.node)])); }
   /** The QA view of the seated occupants (GameView.diagnostics().vehicles). */
   diagnostics(): VehicleDiagnostics { return { occupants: new Map([...this.occupants.values()].map(copy => [copy.actorId, copy])) }; }

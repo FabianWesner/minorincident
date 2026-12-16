@@ -444,7 +444,8 @@ export class Vehicles {
       const halfX = Math.abs(c) * obstacle.halfX + Math.abs(s) * obstacle.halfZ;
       const halfZ = Math.abs(s) * obstacle.halfX + Math.abs(c) * obstacle.halfZ;
       if (Math.abs(localX) > extent + halfX || Math.abs(localZ) > car.physics.def.width / 2 + halfZ) continue;
-      if ((obstacle.light || obstacle.rammable) && speed >= 5) {
+      // Light props go flying from a walking pace up (l9-fun-drive); heavy rammable ones need 5 m/s.
+      if ((obstacle.light && speed >= 1.5) || (obstacle.rammable && speed >= 5)) {
         this.obstacles.ram(obstacle, velocity, this.world.tick);
         this.policy?.clearObstacle?.(car, obstacle);
         this.crash(car, speed);

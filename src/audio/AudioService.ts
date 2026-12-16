@@ -1,4 +1,5 @@
 import { firstLevel } from '../sim/level/level';
+import { levelMinigun } from '../sim/combat/VehicleGun';
 import type { AudioSettings, CueLog, AudioHost } from './types';
 import { AudioFeedback } from './AudioFeedback';
 import { AudioEventMapper, animalVoice, infectedPitch } from './AudioEventMapper';
@@ -706,11 +707,10 @@ export class AudioService implements Lifecycle {
       else this.stopLoop('weather:rain-metal');
     }
   }
-  // Mounted minigun: the barrel whir follows the live spin, so spin-up and spin-down are heard (0.5 s up, 1.2 s down).
   private minigunWhir(): void {
-    const gun = this.world.systems.mountedGun;
+    const gun = levelMinigun(this.world);
     if (gun && gun.gun.spin > 0.02) {
-      const whir = this.loop('minigun:whir', 'weapon.minigun-whir', { position: gun.placement, gain: 0.3 + gun.gun.spin * 0.7 });
+      const whir = this.loop('minigun:whir', 'weapon.minigun-whir', { position: gun.at, gain: 0.3 + gun.gun.spin * 0.7 });
       if (whir) {
         whir.rate = 0.45 + gun.gun.spin * 1.35;
         whir.gain.gain.value = 0.15 + gun.gun.spin * 0.85;

@@ -316,57 +316,6 @@ export async function observeTilt(page: Page): Promise<void> {
     }, process.env.PLAYTEST_APC_DISABLE_TILT === '1');
 }
 
-/** Installs the opt-in controlled death on an actual rail stall. */
-export async function installStallDeath(page: Page): Promise<void> {
-  // Deterministic mortal retry coverage for the PO's rail-hatch soft lock. The
-  // APC is still driven only by real keyboard input; the controlled lethal
-  // hit fires on the first actual rail stall and the same driver continues.
-  if (process.env.PLAYTEST_L9_STALL_DEATH === '1')
-    await page.evaluate(() => {
-      const game = window.__SCENE__!.game,
-        w = game.world,
-        log: unknown[] = [];
-      (window as unknown as { __qaL9StallDeath: unknown[] }).__qaL9StallDeath = log;
-      window.__SS__!.cheats.god(false);
-      let killed = false,
-        checkpoint = w.systems.missions?.state.checkpoint;
-      w.events.on('sim.tick', () => {
-        const next = w.systems.missions?.state.checkpoint;
-        if (next !== checkpoint) {
-          checkpoint = next;
-          log.push({ type: 'checkpoint', tick: w.tick, checkpoint });
-        }
-        const l9 = l9Of(w.systems.missions);
-        if (
-          !killed &&
-          l9 &&
-          l9.driving.state.stallAt !== null &&
-          !l9.driving.state.restarted &&
-          (w.entities.get(1)?.health.current ?? 0) > 0
-        ) {
-          killed = true;
-          log.push({ type: 'rail-stall-death', tick: w.tick, checkpoint, player: { ...w.entities.get(1)!.transform } });
-          w.systems.player!.damage(1000, w.tick, true);
-        }
-      });
-      w.events.on('player.respawned', () =>
-        log.push({
-          type: 'respawn',
-          tick: w.tick,
-          checkpoint: w.systems.missions?.state.checkpoint,
-          player: { ...w.entities.get(1)!.transform },
-          activeVehicle: w.systems.vehicles?.active,
-        }),
-      );
-    });
-}
-
-/** Writes the rail-stall diagnostic receipt when requested. */
-export async function writeStallDeath(page: Page, out: string, tag: string): Promise<void> {
-  if (process.env.PLAYTEST_L9_STALL_DEATH === '1')
-    writeFileSync(join(out, `${tag}-l9-stall-death.json`), JSON.stringify(await page.evaluate('window.__qaL9StallDeath ?? []'), null, 2));
-}
-
 /** Writes the cleanupTilt diagnostic artifact during session cleanup. */
 export async function cleanupTilt(page: Page, out: string, tag: string, log: (entry: object) => void): Promise<void> {
   if (process.env.PLAYTEST_APC_TILT === '1' && !page.isClosed()) {

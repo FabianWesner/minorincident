@@ -3,7 +3,7 @@
  * beats along the route and the waves. Functions of the LevelNineDriving controller (src/levels/L9/LevelNineDriving.ts).
  */
 import { seatHidden } from '../../../sim/vehicles/Boarding';
-import { l9Course as cfg, l9SetPieceTuning } from '../data';
+import { l9Course as cfg } from '../data';
 import { spawnSetPiece } from '../../../sim/missions/kit/setPiece';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { VehicleBody } from '../../../sim/vehicles/VehicleBody';
@@ -13,7 +13,7 @@ import { dist } from '../../../core/maths';
 import { l9Of } from '../access';
 import { dAtan2, dSin, dCos, dHypot } from '../../../core/deterministicMath';
 import { isHealthySurvivor } from '../../../sim/npc/types';
-import { type LevelNineDriving, handoffWaves } from '../LevelNineDriving';
+import { type LevelNineDriving } from '../LevelNineDriving';
 
 /** The static set pieces: gas station, railway crossings aligned to their routes, tanker and crater, gates and road obstacles. */
 export function spawnSetPieces(controller: LevelNineDriving): void {
@@ -54,6 +54,17 @@ export function spawnSetPieces(controller: LevelNineDriving): void {
     [cfg.gate.x, -cfg.gate.sideZ, 'fence'],
   ] as const)
     s.obstacleIds.push(w.systems.vehicles!.obstacles.spawn(kind, { x, z }));
+  for (const chicane of cfg.chicanes) {
+    const line = crossing.routes.find(r => r.id === chicane.route)!.points;
+    for (let i = 0; i < chicane.count; i++) {
+      const x = chicane.fromX + i * cfg.chicane.stepM,
+        j = line.findIndex((p, index) => index > 0 && line[index - 1][0] <= x && p[0] >= x),
+        [ax, az] = line[j - 1],
+        [bx, bz] = line[j];
+      const z = az + ((bz - az) * (x - ax)) / (bx - ax) + (i % 2 ? -1 : 1) * cfg.chicane.offsetM;
+      s.obstacleIds.push(w.systems.vehicles!.obstacles.spawn('jersey-barrier', { x, z }));
+    }
+  }
 }
 
 export function seat(controller: LevelNineDriving, e: EntitySnapshot): void {
@@ -90,7 +101,10 @@ export function coverDoor(controller: LevelNineDriving): void {
     nz = dz / len;
   const guards = s.soldiers.filter(
     id =>
-      id !== s.samId && isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.passengerOf === undefined && !!w.entities.get(id)!.civilian?.ally,
+      id !== s.samId &&
+      isHealthySurvivor(w.entities.get(id)) &&
+      w.entities.get(id)!.passengerOf === undefined &&
+      !!w.entities.get(id)!.civilian?.ally,
   );
   guards.forEach((id, i) => {
     const a = w.entities.get(id)!.civilian!.ally!,
@@ -322,19 +336,10 @@ const waveTicks = 360;
 export function waves(controller: LevelNineDriving): void {
   const w = controller.w,
     s = controller.state;
-  // No reinforcements while the evacuees wait inside for a clear door: with waves every 6 s the guards never cleared it
-  // and the 45 s fallback walked them into the refilled pack (14 of 19 losses at 47-55 s). Waves resume once they are out.
-  const handoff = s.evacuationAt !== null && !s.evacuationDone;
-  // l9-evac-redesign: the hand-off gets two authored packs (handoffWaves), not a wave every 6 s for as long as the hold lasts.
-  let size = 8;
-  if (handoff) {
-    const due = handoffWaves.findIndex(wave => w.tick - s.evacuationAt! >= wave.at && s.nextWave <= s.evacuationAt! + wave.at);
-    if (due < 0) return;
-    size = handoffWaves[due].size;
-    s.nextWave = s.evacuationAt! + handoffWaves[due].at + 1;
-  } else if (w.tick < s.nextWave || !controller.holding(controller.car.entity.id)) return;
-  // g-l9-rails: the rail stall gets `l9SetPieceTuning.stall.waves` waves (from its start), not one every 6 s for the whole hold.
-  else if (s.stallAt !== null && !s.restarted && w.tick - s.stallAt >= l9SetPieceTuning.stall.waves * waveTicks) return;
+  // l9-fun-drive (PO 2026-12-16 "no forced stop"): the bridgehead drop-off is a few seconds and gets no reinforcements; only the
+  // optional repair stop (the player chooses to stand in the bay) draws waves.
+  if (s.evacuationAt !== null || w.tick < s.nextWave || !controller.holding(controller.car.entity.id)) return;
+  const size = 8;
   const at = controller.car.entity.transform,
     ai = w.systems.infected!;
   // One slot stays spare.
@@ -348,5 +353,5 @@ export function waves(controller: LevelNineDriving): void {
     pursueCrossingVehicle(w, id);
     s.waves.push(id);
   }
-  if (!handoff) s.nextWave = w.tick + waveTicks;
+  s.nextWave = w.tick + waveTicks;
 }
