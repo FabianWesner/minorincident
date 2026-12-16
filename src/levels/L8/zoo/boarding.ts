@@ -9,6 +9,7 @@ import { dist as distance } from '../../../core/maths';
 import { findClear } from '../../../core/findClear';
 import { Boarding } from '../../../sim/vehicles/Boarding';
 import { perceivedThreat } from '../../../sim/npc/threatReaction';
+import { arenaBoss } from '../actorState';
 import { type LevelEightZoo, jamWindow, releaseArenaWait } from '../LevelEightZoo';
 
 /** The APC boarding (the one boarding service at the L7 cadence): a queue four abreast running out from the passenger
@@ -111,7 +112,10 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
   // PO 2026-12-16 (open arena gates): the shared threat reaction (npc/threatReaction.ts) runs a held person to the courier,
   // which here is into the cage. A civilian waiting outside who sees a live animal or infected within 8 m backs off along
   // the gate's outward line instead (9 m out, its row and column kept), showing fear, and returns once it is gone.
-  if (!ally?.gun && perceivedThreat(w, e, 8)) {
+  // Only an arena animal (coming out through the open gate) drives them back; runners at the wait are the guards' work, and
+  // backing away from them walked the group out of the guards' cover into the next runners (12-16: 19 of 28 bitten).
+  const threat = !ally?.gun ? perceivedThreat(w, e, 8) : undefined;
+  if (threat && arenaBoss(threat)) {
     const back = {
       x: gate.x + nx * (9 + Math.floor(slot / 5) * 1.6) + tx * (((slot % 5) - 2) * 1.2),
       z: gate.z + nz * (9 + Math.floor(slot / 5) * 1.6) + tz * (((slot % 5) - 2) * 1.2),

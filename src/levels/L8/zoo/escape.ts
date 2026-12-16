@@ -337,6 +337,9 @@ export function escortGuards(controller: LevelEightZoo): void {
       !!stage &&
       (next!.phase === 1 || next!.phase === 2) &&
       inRect(player.transform, stage.zone) &&
+      // The detail's rank and file stay with the waiting group (lane/l8-survivors, seed 1: with every rifle in the cage the
+      // runners bit 19 of 28 survivors at the lion and elephant gates); Hale and Reyes go in with her.
+      (id === controller.state.haleId || id === controller.state.reyesId) &&
       !(id === controller.state.haleId && next!.id === 'elephant');
     if (fightIn) {
       const angle = Math.PI / 2 + (i - (detail.length - 1) / 2) * 0.7,

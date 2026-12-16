@@ -344,11 +344,14 @@ export function trySeal(controller: LevelEightZoo): void {
  * `turn`-th of the two nearest broken perimeter gates (turns alternate, so waves come from more than one direction). */
 export function arenaWave(controller: LevelEightZoo, count: number, turn: number): number[] {
   const p = controller.w.entities.get(1)!.transform,
-    breaks = controller.state.perimeterGateBreaks;
+    breaks = controller.state.perimeterGateBreaks,
+    group = controller.followers().filter(f => !f.civilian?.ally?.gun);
+  // Gates nearer the waiting group than her would send the wave through the group (lane/l8-survivors): those come last.
+  const nearGroup = (spawn: Point) => group.some(f => distance(spawn, f.transform) < distance(spawn, p));
   const open = perimeterGates
-    .map((gate, index) => ({ index, d: distance(gate.spawn, p) }))
+    .map((gate, index) => ({ index, d: distance(gate.spawn, p), behind: nearGroup(gate.spawn) }))
     .filter(row => breaks?.[row.index] != null && controller.w.tick >= breaks[row.index]!)
-    .sort((a, b) => a.d - b.d)
+    .sort((a, b) => Number(a.behind) - Number(b.behind) || a.d - b.d)
     .slice(0, 2);
   return open.length ? releaseGate(controller, open[turn % open.length].index, count, 1) : [];
 }

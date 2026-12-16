@@ -37,7 +37,10 @@ export function gorillaCover(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
       c.hold = w.tick;
       return true;
     }
-    c.until = Math.min(c.until, (c.hold ?? w.tick) + 90);
+    // At its pillar it waits 0.75 s (was 1.5 s), and not at all while her rounds still reach it there (PO 2026-12-16:
+    // "I can just shoot the gorilla and it's doing nothing").
+    c.until = Math.min(c.until, (c.hold ?? w.tick) + 45);
+    if (e.health.current < (mark?.hp ?? e.health.current) - 30) c.until = w.tick;
     return true;
   }
   if (
