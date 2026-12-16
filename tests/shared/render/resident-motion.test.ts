@@ -175,3 +175,19 @@ test('tracking holds a subject across competing threats and rate limits a change
   expect(angle - next).toBeLessThanOrEqual(Math.PI / 60 + 1e-8);
   expect(turn.sample(0.5, Math.PI, 1)).toBe(next);
 });
+
+test('speech changes aperture and brows without changing the resident portrait or overriding distress', () => {
+  const apertures = new Set<number>();
+  const brows = new Set<number>();
+  for (let tick = 0; tick < 120; tick++) {
+    const t = tick / 60;
+    const speech = expressionCode(3, t, 0, false, false, false, true);
+    apertures.add((speech >> 17) & 15);
+    brows.add(speech >> 21);
+    const gasp = expressionCode(3, t, 0, false, true, true, true);
+    expect(gasp).toBe(expressionCode(3, t, 0, false, true, true));
+    expect(Math.fround(gasp + 287) % 512).toBe(287);
+  }
+  expect(apertures.size).toBeGreaterThan(6);
+  expect(brows.size).toBe(3);
+});

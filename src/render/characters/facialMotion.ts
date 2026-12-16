@@ -31,7 +31,9 @@ export function bindFace(geometry: BufferGeometry, id: string, inverseHead: Matr
 
 // Portrait choices use 0..287. Above bit eight carry eyelid closure,
 // horizontal glance and mouth aperture, each quantised to sixteen steps.
-export function expressionCode(id: number, seconds: number, direction: number, running: boolean, scared: boolean, hit: boolean) {
+// The remaining three exact float32 bits encode expression and brow lift
+// (0 resting, 1..3 speaking, 4..7 distressed).
+export function expressionCode(id: number, seconds: number, direction: number, running: boolean, scared: boolean, hit: boolean, talking = false) {
   const seed = appearanceSample(id, 4);
   const t = seconds + (seed % 197) * 0.017;
   const cycle = Math.floor(t / 8);
@@ -41,8 +43,19 @@ export function expressionCode(id: number, seconds: number, direction: number, r
   const glance = Math.max(-1, Math.min(1, direction + 0.25 * Math.sin(t * 3.1)));
   const dart = Math.round(7 * glance * Math.min(1, Math.max(0, Math.sin(t * 4.3) * 5)));
   const breath = Math.sin(t * (running ? 10 : 3.7));
-  const open = hit ? 15 : Math.round((scared ? 8 : running ? 6 : 1) + (scared || running ? 4 : 1) * breath);
-  return 512 * (blink + 16 * (8 + dart) + 256 * open);
+  const distress = scared || hit;
+  let open = running ? Math.round(6 + 4 * breath) : 0;
+  let brow = 0;
+  if (distress) {
+    open = hit ? 15 : Math.round(9 + 5 * breath);
+    brow = hit ? 7 : 4 + Math.round(1.5 + 1.5 * Math.sin(t * 4.7));
+  } else if (talking) {
+    // Uneven syllables separated by small rests. Brows follow the phrase.
+    const syllable = Math.sin(t * 25 + Math.sin(t * 7));
+    open = Math.round(Math.max(0, 5 + 6 * syllable + 2 * Math.sin(t * 6)));
+    brow = 2 + Math.round(Math.sin(t * 6));
+  }
+  return 512 * (blink + 16 * (8 + dart) + 256 * open + 4096 * brow);
 }
 
 function coordinates() {
@@ -55,21 +68,31 @@ export function animateFace(rgb: Node<'vec3'>, packed: Node<'float'>, skin: Node
   const code = packed.div(512).floor();
   const blink = code.mod(16).div(15);
   const glance = code.div(16).floor().mod(16).sub(8).mul(0.012);
-  const open = code.div(256).floor().div(15);
+  const open = code.div(256).floor().mod(16).div(15);
+  const browCode = code.div(4096).floor();
+  const fear = browCode.greaterThanEqual(4);
   const u = pos.z.abs(), h = pos.y;
-  const eye = u.sub(0.47).div(0.27).pow2().add(h.sub(0.59).div(0.2).pow2());
-  const lid = h.sub(0.58).add(u.sub(0.47).pow2().mul(0.42)).abs();
+  const eye = u.sub(0.47).div(0.27).pow2().add(h.sub(0.55).div(0.18).pow2());
+  const lid = h.sub(0.55).add(u.sub(0.47).pow2().mul(0.42)).abs();
   const ink = vec3(0.031, 0.012, 0.009);
   const shutter = mix(ink, skin, lid.smoothstep(0.015, 0.045));
-  const iris = pos.z.sub(glance).abs().sub(0.43).div(0.135).pow2().add(h.sub(0.60).div(0.143).pow2());
+  const iris = pos.z.sub(glance).abs().sub(0.43).div(0.135).pow2().add(h.sub(0.55).div(0.143).pow2());
   const moved = mix(ink, vec3(1, 0.97, 0.88), iris.smoothstep(0.78, 1.15));
   const gaze = mix(rgb, moved, glance.abs().mul(9).mul(eye.smoothstep(0.52, 0.89).oneMinus()));
-  const eyes = mix(gaze, shutter, blink.mul(eye.smoothstep(0.86, 1.31).oneMinus()));
-  const arc = h.sub(0.82).sub(open.mul(0.07)).add(u.sub(0.47).pow2().mul(0.6));
-  const brow = arc.abs().smoothstep(0.015, 0.045).oneMinus().mul(u.sub(0.47).abs().smoothstep(0.19, 0.26).oneMinus());
-  const raised = mix(eyes, ink, brow.mul(open));
-  const lips = u.div(open.mul(0.12).add(0.16)).pow2().add(h.sub(0.21).div(open.mul(0.18).add(0.021)).pow2());
-  const mouth = mix(raised, vec3(0.065, 0.004, 0.008), lips.smoothstep(0.75, 1.16).oneMinus().mul(open.mul(2).min(1)));
+  const eyes = mix(gaze, shutter, blink.mul(1.18).min(1).mul(eye.smoothstep(1.04, 1.47).oneMinus()));
+  // Follow the painted arches in expressions.py so lifting a brow never
+  // leaves a second line above the original.
+  const arc = fear.select(u.mul(-0.2).add(0.837), u.sub(0.45).pow2().mul(-0.72).add(0.761));
+  const lift = browCode.mod(4).mul(0.016);
+  const brow = h.sub(arc).sub(lift).abs().smoothstep(0.021, 0.049).oneMinus();
+  const span = u.sub(0.47).abs().smoothstep(0.20, 0.28).oneMinus();
+  const base = mix(eyes, skin, h.sub(arc).abs().smoothstep(0.039, 0.083).oneMinus().mul(span));
+  const raised = mix(eyes, mix(base, ink, brow.mul(span)), browCode.min(1).max(blink));
+  const lips = u.div(open.mul(0.09).add(0.17)).pow2().add(h.sub(0.22).div(open.mul(0.17).add(0.026)).pow2());
+  const inside = mix(vec3(0.42, 0.055, 0.067), vec3(0.052, 0.004, 0.008), h.smoothstep(0.10, 0.16));
+  const jaw = mix(inside, skin, lips.smoothstep(0.73, 1.12));
+  const mask = u.div(0.32).pow2().add(h.sub(0.22).div(0.18).pow2()).smoothstep(0.86, 1.22).oneMinus();
+  const mouth = mix(raised, jaw, mask.mul(browCode.min(1).max(open.mul(2).min(1))));
   return code.greaterThan(0).and(pos.x.greaterThan(0.048)).select(mouth, rgb);
 }
 

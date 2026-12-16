@@ -1,3 +1,4 @@
+import { bubbleSpeaker, speakingNpc } from './talkingNpc';
 import { expressionCode, eyeGlance } from '../characters/facialMotion';
 import type { QualityTier } from '../../core/Quality';
 import { livingStencil } from '../characters/figureStencil';
@@ -511,7 +512,8 @@ export class NpcView extends Group {
         // settles into the same frightened breathing used while taking cover.
         const recovery = (e.escort?.attackAt ?? 0) - this.world.tick;
         const scared = recovery > 0 || e.escort?.state === 'cover';
-        const code = down ? 0 : expressionCode(e.id, time, glance, motion.speed > 2, scared, recovery > 42);
+        const talking = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id);
+        const code = down ? 0 : expressionCode(e.id, time, glance, motion.speed > 2, scared, recovery > 42, talking);
         hero.portrait.w = hero.portrait.w % 512 + code;
       }
     }
