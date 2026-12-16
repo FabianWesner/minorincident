@@ -9,7 +9,6 @@ MARINE = "poloDark"
 GLASS = "poloLight"
 STRIPE = "survivorRed"
 SIDES = (-1, 1)
-AXLE = (math.pi / 2, 0, 0)
 
 
 def tanker(s):
@@ -159,49 +158,6 @@ def notices(s):
             lettering(s, label, (0.122, y, 1.071), 0.195 if i == 2 else 0.081, WHITE)
         s.box("arrow", (0.119, y - 0.064, 0.873), (0.036, 0.431, 0.046), STEEL)
         s.box("shoe", (-0.025, y, 0.041), (0.284, 0.214, 0.082), STEEL)
-
-
-def bicycle(s):
-    n = (20, 15, 12)[s.lod]
-    for x in (-1.023, 1.049):
-        z = 0.353
-        y = 0
-        # Hollow tyres and wire spokes. One indexed tube surface per wheel.
-        vertices = []
-        faces = []
-        for i in range(n):
-            angle = math.tau * i / n
-            for j in range(6):
-                a = math.tau * j / 6
-                r = 0.312 + 0.049 * math.cos(a)
-                vertices.append((x + r * math.cos(angle), 0.059 * math.sin(a), z + r * math.sin(angle)))
-                left = 6 * i
-                right = 6 * ((i + 1) % n)
-                k = (j + 1) % 6
-                faces.append((left + j, left + k, right + k, right + j))
-            if i % 2 == 0:
-                s.beam(
-                    "spoke", (x, y, z), (x + 0.293 * math.cos(angle), y, z + 0.293 * math.sin(angle)), 0.019, STEEL
-                )
-        s.mesh("tyre", vertices, faces, BLACK)
-        s.tube("hub", (x, 0, z), 0.082, 0.164, MARINE, AXLE)
-    for a, b in [
-        ((-1.023, 0, 0.353), (-0.579, 0, 0.819)),
-        ((-0.579, 0, 0.819), (-0.534, 0, 0.297)),
-        ((-1.023, 0, 0.353), (-0.534, 0, 0.297)),
-        ((-0.534, 0, 0.297), (0.811, 0, 0.345)),
-        ((-0.534, 0, 0.297), (-0.153, 0, 0.863)),
-        ((-0.164, 0, 0.254), (-0.181, 0, 1.143)),
-        ((0.811, 0, 0.345), (1.049, 0, 0.353)),
-    ]:
-        s.beam("frame", a, b, 0.066, STRIPE)
-    s.box("saddle", (-0.593, 0, 0.876), (0.32, 0.23, 0.093), BLACK)
-    s.tube("handlebar", (-0.181, 0, 1.128), 0.05, 0.752, STEEL, AXLE)
-    s.box("bin", (0.346, 0, 0.567), (0.885, 0.642, 0.446), MARINE)
-    s.box("lip", (0.346, 0, 0.795), (0.93, 0.68, 0.069), HONEY)
-    s.box("cover", (0.346, 0, 0.844), (0.849, 0.599, 0.033), OAK)
-    for k in SIDES:
-        s.box("badge", (0.369, k * 0.326, 0.551), (0.314, 0.027, 0.175), WHITE)
 
 
 def bills(s):
