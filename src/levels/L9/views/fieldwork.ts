@@ -135,7 +135,7 @@ export function furrows(c: Brush, pan: boolean) {
 
 /** Low seed heads are passable. All vertical silhouettes stay on the
  * planted margins and alternate ground lines, clear of the actual road. */
-export function margins(low: boolean) {
+export function margins(low: boolean, station?: { x: number; z: number }) {
   const rand = new Rng(61, 'windrows');
   const sections: Sculpt[] = [];
   for (const route of crossing.routes) {
@@ -155,9 +155,11 @@ export function margins(low: boolean) {
           const x = a[0] + i * ux - uz * o,
             z = a[1] + i * uz + ux * o;
           if (x > 443 || Math.abs(x - 380) < 4) continue;
-          planted = true;
           const drift = 1 + Math.sin(i * 0.22) * 0.35;
           const size = drift * (rand.next() * 0.28 + 0.15);
+          // Leave the forecourt clear, including the corners of its rotated pad.
+          if (station && Math.hypot(x - station.x, z - station.z) < 8) continue;
+          planted = true;
           const ink = dry ? '#d7974e' : i % 3 < 1 ? '#bcc252' : '#879545';
           for (let k = 0; k < (low ? 3 : 6); k++) {
             const u = x + Math.sin(k * 4) * size,
