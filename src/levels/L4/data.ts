@@ -414,8 +414,7 @@ export const l4 = {
     armedS: 30,
     worseS: 18,
     lure: { lureS: 25, everyS: 1, nearM: 8, radiusM: 70, share: 0.6, spreadM: 5 },
-    /** PO 2026-12-17 ("it must have consequences, like sirene is actually ringing"): the air-raid wail from the horns on the town hall
-     * (`l4-siren-horn`) for the whole lure, slow 9 s sweeps an octave and a half deep, then it fades. Positional plus a quiet bed. */
+    /** PO 2026-12-17: the air-raid wail from the town-hall horns for the whole lure (slow 9 s sweeps), then it fades. */
     sirenAudio: {
       holdS: 23,
       fadeS: 4,
@@ -429,12 +428,8 @@ export const l4 = {
         [-19.5, -18.5],
       ] as readonly P[],
     },
-    /**
-     * PO 2026-12-17 ("ideally this also calls new soldiers"): the siren calls squad Bravo. `delayS` after the siren four riflemen come in
-     * on foot along Lakeshore from the east (`from`) and run to `posts` round the siren post by the Lakeshore gap,
-     * facing the plaza, where they hold and fight beside her with the shared ally AI (same soldier stats as the army). the squad reports in
-     * when every live man has finished his run (or after `reportS`); holding and shooting, each stays within `arrivedM` of his post.
-     */
+    /** PO 2026-12-17: the siren calls squad Bravo, 4 riflemen (army stats, shared ally AI) from `from` to `posts` round the siren
+     * post, `delayS` after it; it reports in when every live man finished his run (or after `reportS`). */
     squad: {
       delayS: 5,
       from: [24, 47] as P,
