@@ -347,7 +347,9 @@ export class SceneActors {
         id => this.vehicles?.model(id),
         undefined,
         model => this.host.warmHidden(model),
+        () => this.host.camera,
       );
+    if (this.vehicleGunView && !this.vehicleGunView.cab.parent) this.host.scene.add(this.vehicleGunView.cab);
     this.vehicleGunView?.update();
     return this.vehicleGunView?.ready();
   }

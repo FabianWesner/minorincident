@@ -279,10 +279,11 @@ export class SceneWarmup {
       medkits?: () => void;
       level?: (() => void)[];
       vehicleDebris?: () => void;
+      obstacleProps?: () => void;
       debris?: () => void;
     } = {};
     const restorePrewarmed = (): void => {
-      const { level, occupants, passengers, corgi, held, medkits, vehicleDebris, debris } = prewarmed;
+      const { level, occupants, passengers, corgi, held, medkits, vehicleDebris, obstacleProps, debris } = prewarmed;
       for (const key of Object.keys(prewarmed) as (keyof typeof prewarmed)[]) delete prewarmed[key];
       for (const restore of level ?? []) restore();
       occupants?.();
@@ -291,6 +292,7 @@ export class SceneWarmup {
       held?.();
       medkits?.();
       vehicleDebris?.();
+      obstacleProps?.();
       debris?.();
     };
     let corgiPrewarmed = false;
@@ -308,6 +310,7 @@ export class SceneWarmup {
       // boarding vehicle/ground that would otherwise hide its first fragments.
       const corgiFocus = this.host.camera.getWorldDirection(new Vector3()).multiplyScalar(12).add(this.host.camera.position);
       prewarmed.vehicleDebris = this.host.actors.vehicles?.prewarmDebris(corgiFocus);
+      prewarmed.obstacleProps = await this.host.actors.entityAssets?.prewarmObstacleProps(corgiFocus);
       if (this.host.world.systems.destruction) prewarmed.debris = this.host.actors.interactions?.prewarmDebris(corgiFocus);
       if (this.host.world.systems.destruction)
         await this.host.districts?.prewarmDestruction(

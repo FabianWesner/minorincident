@@ -20,6 +20,7 @@ import { decodeSave, validateSave } from '../../src/sim/progression/Save';
 import { readFixture } from '../../tools/qa/fixture-io';
 import { l9Course } from '../../src/levels/L9/data';
 import { emptySetPieces, type L9ScriptedAlpha } from '../../src/levels/L9/LevelNineSetPieces';
+import { busRoadTarget } from '../../src/levels/L9/driving/bus';
 import { l9Of } from '../../src/levels/L9/access';
 import { l8Of } from '../../src/levels/L8/access';
 import { testInternals as outbreakInternals } from '../../src/sim/outbreak/Outbreak';
@@ -863,6 +864,11 @@ async function l9FloorApcThroughPile(): Promise<void> {
     drive.brake = false;
     let top = 0;
     for (let i = 0; i < 600; i++) {
+      // l9-fun-drive-2: the road bends (S-bend at x 150-230); keep to the asphalt as a driver would.
+      const p = car.entity.transform,
+        aim = busRoadTarget(l9.driving, p.x + 14),
+        want = -Math.atan2(aim.z - p.z, aim.x - p.x);
+      drive.drive.steer = Math.max(-1, Math.min(1, 2 * Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw))));
       world.applyInput(drive, 'keyboard');
       world.update();
       if (i >= 360) top = Math.max(top, car.physics.speed);
@@ -917,10 +923,10 @@ async function l9FloorApcPackAtFence(): Promise<void> {
       world.systems.missions!.begin();
       for (let i = 0; i < 5; i++) world.update();
       vehicles.damage(car.entity.id, car.entity.health.max);
-      // The regenerated curved route moved the former yard and its fence;
-      // use the current picket fence at (-283.7, -32.9).
-      const x0 = -283.7,
-        z0 = -28.5,
+      // The regenerated curved route moved the former yard and its fence; l9-fun-drive-2's re-dress (route S-bends) moved the
+      // scatter again: use the current picket fence at (-286.6, -31.0), the nose 4.4 m short of it as before.
+      const x0 = -286.6,
+        z0 = -26.6,
         yaw = 1.45,
         pose = { x: x0, z: z0, y: car.physics.def.suspension + car.physics.def.wheelRadius + 0.15, yaw };
       Object.assign(car.entity.transform, pose);

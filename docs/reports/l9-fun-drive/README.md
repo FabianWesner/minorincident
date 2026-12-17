@@ -26,3 +26,18 @@ drives the authored detours, which skip the ramps and chicanes by design (jumps 
 - Chicanes (jersey barriers): road x -200..-152 and 170..218, countryside -10..38, shortcut -60..-12: barriers on the asphalt.
 - Rail crossing x 380: drive-through, no stop, no hatch scene; bridgehead: 3 s drop-off, hatch shut, survivors run to the trucks,
   the trucks leave only once nobody walks and never through the APC/bus.
+
+## l9-fun-drive-2 (follow-up)
+
+- Cab barrels: with the camera in the hull looking along it, a second copy of the gatling (barrels + receiver, scale 0.2) sits in
+  the upper right of the cab picture, swings up to 20 degrees toward the aim, spins, and the muzzle flash and tracers leave from it.
+- Roof gun moved to the rear deck behind the turret (model forward -1.6 m, base 2.15 m, scale 0.9; sim pivot forward -1.6 m).
+- Obstacle prop models are loaded and staged in the loading warm-up when a level has vehicle obstacles.
+- Curves: routes.json gained rounded S-bends (road x -280..-170 and 150..242, countryside -190..-104; turns 10-29 degrees per
+  vertex); D-CROSSING regenerated (dress re-run renumbers/moves scatter). Road 1606 m, countryside 1377 m (+2 %).
+- Native receipt seed 1: complete 134.2 s, longest stop 2.55 s (drop-off), 37 props smashed, gatling 594 rounds / 61 kills, no
+  vehicle overlap > 0.2 m.
+- Frame strip (pool, 1 GPU context, WebGL high, real W/A/D + mouse): cab gatling with tracers, roadside clutter, culvert jump
+  (0.93 s airtime at 57 km/h), the S-bend taken at 64 km/h, roof gun from outside behind and in front.
+
+Browser QA still open: low tier, zoom 0.5, WebGPU; the cab copy's size on portrait/phone aspect; first-stretch stutter measurement.

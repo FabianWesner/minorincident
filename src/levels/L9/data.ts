@@ -93,6 +93,14 @@ export const l9Encounters = {
   fixtures: { earlyZero: 0.15, lateZero: 0.85 },
 };
 
+/** z of a route's centre line at x (every route runs west to east). */
+function onRoute(id: string, x: number): number {
+  const line = crossing.routes.find(r => r.id === id)!.points,
+    i = line.findIndex((p, index) => index > 0 && line[index - 1][0] <= x && p[0] >= x),
+    [ax, az] = line[i - 1],
+    [bx, bz] = line[i];
+  return Math.round((az + ((bz - az) * (x - ax)) / (bx - ax)) * 10) / 10;
+}
 /** Shared by the native mission, the presentation and the real-input driver. */
 export const l9Course = {
   railX: 380,
@@ -144,13 +152,14 @@ export const l9Course = {
   ramps: [
     { id: 'overpass', x: -65, z: -344.2 },
     { id: 'ditch', x: 80, z: -22.1 },
-    { id: 'wreck-pile', x: 135, z: -326.4 },
-    { id: 'embankment', x: -105, z: 255 },
+    { id: 'wreck-pile', x: 135, z: onRoute('road', 135) },
+    { id: 'embankment', x: -80, z: onRoute('countryside', -80) },
     { id: 'creek-bank', x: 115, z: 230.8 },
     // l9-fun-drive (PO 2026-12-16: "more curves, obstacles, jumps"): one more jump per long straight (z on the route line at x).
-    { id: 'culvert', x: -250, z: -338 },
-    { id: 'hardstand', x: 290, z: -329 },
-    { id: 'hayrick', x: -200, z: 247.7 },
+    // l9-fun-drive-2 (PO "more curves"): the route source gained S-bends; ramps sit on the straight legs, z read from the line.
+    { id: 'culvert', x: -320, z: onRoute('road', -320) },
+    { id: 'hardstand', x: 290, z: onRoute('road', 290) },
+    { id: 'hayrick', x: -230, z: onRoute('countryside', -230) },
     { id: 'cattle-grid', x: 260, z: 238 },
     { id: 'dry-wash', x: -100, z: -24.4 },
     { id: 'spoil-heap', x: 300, z: -12.9 },
@@ -160,17 +169,17 @@ export const l9Course = {
    * line) every `stepM`, so a clean line weaves between them; ramming one at speed throws it but costs durability like any heavy block.
    */
   chicanes: [
-    { route: 'road', fromX: -200, count: 4 },
-    { route: 'road', fromX: 170, count: 4 },
+    { route: 'road', fromX: -160, count: 4 },
+    { route: 'road', fromX: 306, count: 3 },
     { route: 'countryside', fromX: -10, count: 4 },
     { route: 'dry-shortcut', fromX: -60, count: 4 },
   ],
   chicane: { stepM: 16, offsetM: 1 },
   /** r32-l9fun: painted boost strips on the long straights (route lines); crossing one at speed gives the APC a 4 s engine boost. */
   boosts: [
-    { x: -280, z: -335.6 },
-    { x: 230, z: -328 },
-    { x: -230, z: 245.4 },
+    { x: -290, z: onRoute('road', -290) },
+    { x: 265, z: onRoute('road', 265) },
+    { x: -260, z: onRoute('countryside', -260) },
     { x: 225, z: 236.2 },
     { x: -160, z: -26.7 },
   ],
@@ -178,9 +187,9 @@ export const l9Course = {
   tanker: { x: -25, z: -337.5 },
   /**
    * l9-fun-drive (PO 2026-12-16: "since it's a military vehicle, also give me a gatlin gun fixed to the car that I can shoot with"): the
-   * roof minigun's pivot in the APC frame (behind the cab hatch, on the centre line), fired by the driver (VehicleGun).
+   * roof minigun's pivot in the APC frame (on the rear deck behind the turret, centre line), fired by the driver (VehicleGun).
    */
-  gatling: { forwardM: -0.7, leftM: 0, upM: 2.3 },
+  gatling: { forwardM: -1.6, leftM: 0, upM: 2.3 },
   fire: { x: -20, z: 255.7, closeTicks: 900 },
 } as const;
 
