@@ -165,8 +165,9 @@ export class MissionUI {
     const hideNavigation = !playing || storyHidesHud(this.world);
     setHidden(this.map, hideNavigation);
     setHidden(this.result, phase !== 'result');
-    // The result card sits above a level's scripted fade to black (L7's departure shot ends in black and holds it).
-    this.panel.classList.toggle('is-result', phase === 'result');
+    // The result card sits above a level's scripted fade to black (L7's departure shot ends in black and holds it). The
+    // mission UI root is the stacking context (fixed, z 22): the layer must rise there, a z-index on the panel stays below.
+    this.root.classList.toggle('is-result', phase === 'result');
     if (this.phase !== phase) this.showPhase(mission, phase);
     if (phase === 'result') this.showResult(mission);
     const player = this.world.entities.get(1);
@@ -175,7 +176,8 @@ export class MissionUI {
       anchor = view.anchor;
     setHidden(this.routePin, true);
     setHidden(this.marker, storyShot || hideNavigation || !anchor || !player);
-    let objectiveChanged = false, boundary = false;
+    let objectiveChanged = false,
+      boundary = false;
     if (player && objective && playing) {
       // The route marker may follow a walkable waypoint while the distance stays measured to the objective.
       if (this.active !== objective.id) {
@@ -199,13 +201,19 @@ export class MissionUI {
     this.observers.add(observer);
     return () => this.observers.delete(observer);
   }
-  hideObjective(): void { this.map.hidden = true; }
+  hideObjective(): void {
+    this.map.hidden = true;
+  }
   hidePanel(): void {
     this.panel.hidden = true;
     if (this.panel.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
   }
-  announce(text: string): void { this.text(this.toast, `New objective: ${text}`); }
-  setFullFrame(enabled: boolean): void { this.root.classList.toggle('is-full-frame', enabled); }
+  announce(text: string): void {
+    this.text(this.toast, `New objective: ${text}`);
+  }
+  setFullFrame(enabled: boolean): void {
+    this.root.classList.toggle('is-full-frame', enabled);
+  }
   /** Present a level-owned explanation on the shared retry card. */
   setRetryFailure(mission: Mission, failure: string): void {
     this.text(this.detail, `${failure}. Retry from ${checkpointName(mission.world.level, mission.state.checkpoint)}.`);

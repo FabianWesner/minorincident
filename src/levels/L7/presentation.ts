@@ -73,16 +73,27 @@ export const levelSevenPresentation: LevelPresentation = {
     audio: { levelBanks: ['pickups', 'weapons'], prefetchTaskBudget: 3 },
   },
   objective: {
+    // Inside the corridor the ring stands at the bus (the step's west entrance) instead of the east mouth behind her.
+    marker: mission =>
+      mission.state.steps.corridor?.status === 'active' && l7EncountersOf(mission.world)?.corridorMarkerAtBus()
+        ? mission.anchor('l7-bus-boarding')
+        : undefined,
     text: (mission, fallback) => {
       const s = mission.state,
         w = mission.world;
-      if (!l7EncountersOf(w) || s.steps.corridor?.status !== 'active') return undefined;
-      const group = l7EncountersOf(w)!.corridorGroup(),
+      const encounters = l7EncountersOf(w);
+      if (!encounters || s.steps.corridor?.status !== 'active') return undefined;
+      const group = encounters.corridorGroup(),
         missing = group.missing[0];
       const name = missing && survivorName(w.entities.get(missing.id)!);
       const target = missing && w.entities.get(missing.id)!;
       const player = w.entities.get(1)!.transform;
-      return `${fallback} · Group ${group.near}/${group.total} nearby${target ? ` · Waiting for ${name} (${Math.ceil(dHypot(target.transform.x - player.x, target.transform.z - player.z))} m away)` : ''}`;
+      const waiting = target
+        ? ` · Waiting for ${name} (${Math.ceil(dHypot(target.transform.x - player.x, target.transform.z - player.z))} m away)`
+        : '';
+      // Arrived ahead of the group: say plainly that the step waits for them, never a silent pause.
+      if (encounters.corridorArrived() && missing) return `Wait for the group: ${group.near}/${group.total} here${waiting}`;
+      return `${fallback} · Group ${group.near}/${group.total} nearby${waiting}`;
     },
   },
   hud: {
