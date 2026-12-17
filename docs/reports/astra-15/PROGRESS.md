@@ -14,3 +14,4 @@ The follow-up HIGH run captured 297 frames at three-tick intervals from tick 703
 - [L10](L10.jpg) Hide interior plaster when buildings dissolve as a whole. Verified at the farm bus stop. Both runs reached progression. The corn pocket is still on a separate lane. Accelerated captures skipped montage detail during the aerial pullback.
 - [L6](L6.jpg) Clear the platform waypoint at eye level before it covers Northgate. Checked the blackout, retreat and the same exit approach near x 240.
 - [L1](L1.jpg) Review depot, annex handover, alarm and escape to the fire station. No additional visual change warranted in these samples.
+- [L8](L8.jpg) Align tyre prints with the elephant yard truck and replace ladder stripes with worn tread. Route frames show the original tracks, the contact check shows the fix. Staged dog combat retained its bite and shake at both zooms.
