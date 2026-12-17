@@ -43,6 +43,9 @@ export class L6Controller implements LevelController {
   advance(): boolean {
     return this.level.advance();
   }
+  seekCheckpoint(id: string): boolean {
+    return this.level.seekCheckpoint(id);
+  }
   result() {
     return this.level.result();
   }

@@ -94,7 +94,7 @@ export const l9Encounters = {
 };
 
 /** z of a route's centre line at x (every route runs west to east). */
-function onRoute(id: string, x: number): number {
+export function onRoute(id: string, x: number): number {
   const line = crossing.routes.find(r => r.id === id)!.points,
     i = line.findIndex((p, index) => index > 0 && line[index - 1][0] <= x && p[0] >= x),
     [ax, az] = line[i - 1],

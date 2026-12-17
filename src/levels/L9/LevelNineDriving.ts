@@ -10,6 +10,7 @@ import { emitEngine } from '../../sim/vehicles/EngineSound';
 import type { Mission } from '../../sim/missions/Mission';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { DriveIntent } from '../../sim/vehicles/VehicleBody';
+import type { Car } from '../../sim/vehicles/types';
 import { pursueCrossingVehicle } from './LevelNineEncounters';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
 import { clearThreat } from '../../sim/missions/Respawn';
@@ -209,7 +210,8 @@ export class LevelNineDriving {
     const s = this.state,
       w = this.w;
     w.systems.npcs!.setAmbient(0);
-    const civilians = w.systems.npcs!.civilians, existingOutbreak = civilians.outbreak;
+    const civilians = w.systems.npcs!.civilians,
+      existingOutbreak = civilians.outbreak;
     const outbreak = (civilians.outbreak ??= new Outbreak(w, { refuges: [] }));
     l9Of(this.mission)!.populationCap = existingOutbreak ? l9Population.existingOutbreakCap : w.systems.infected!.population.levelCap;
     derivePopulationPolicy(w);
@@ -243,7 +245,9 @@ export class LevelNineDriving {
       }
     s.roster = (vehicle.passengers ?? []).map(p => p.id).filter(id => !!w.entities.get(id)?.civilian);
     s.samId =
-      s.roster.find(id => isHealthySurvivor(w.entities.get(id)) && ['sam', 'reyes'].includes(w.entities.get(id)?.civilian?.survivor?.key ?? '')) ?? 0;
+      s.roster.find(
+        id => isHealthySurvivor(w.entities.get(id)) && ['sam', 'reyes'].includes(w.entities.get(id)?.civilian?.survivor?.key ?? ''),
+      ) ?? 0;
     s.megaId = w.systems.infected!.spawn('infected.alpha', { x: -430, z: 0 }, { state: 'chase', variant: 'inf.mega-alpha', offNav: true });
     const mega = w.entities.get(s.megaId)!;
     mega.hidden = true;
@@ -395,6 +399,20 @@ export class LevelNineDriving {
    * APC on the authored bridge-start pose (clear lane east to the deck), sets the bus back 40-60 m on the approach road and lets
    * nearby infected lose the courier for the usual respawn delay. No infected stat or count changes.
    */
+  /** Put a vehicle at rest on a pose (respawn and QA staging). */
+  placeVehicle(c: Pick<Car, 'entity' | 'physics'>, x: number, z: number, yaw: number): void {
+    const y = c.physics.def.suspension + c.physics.def.wheelRadius + 0.15,
+      pose = { x, y, z, yaw };
+    Object.assign(c.entity.transform, pose);
+    Object.assign(c.physics.previous, pose);
+    c.physics.body.setTranslation(pose, true);
+    c.physics.body.setRotation({ x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) }, true);
+    c.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    c.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    c.physics.speed = c.physics.forwardSpeed = 0;
+    if (c.entity.vehicle) c.entity.vehicle.speed = c.entity.vehicle.forwardSpeed = 0;
+    this.w.spatial.set(c.entity.id, x, z);
+  }
   safeBridgeStart(always: boolean): void {
     const s = this.state,
       w = this.w;
@@ -406,19 +424,8 @@ export class LevelNineDriving {
     const bus = s.busId ? w.systems.vehicles!.cars.get(s.busId) : undefined;
     const busNear = !!bus && !bus.entity.hidden && dHypot(bus.entity.transform.x - p.x, bus.entity.transform.z - p.z) < 18;
     if (!always && !busNear && this.laneClear()) return;
-    const place = (c: { entity: EntitySnapshot; physics: typeof car.physics }, x: number, z: number, yaw: number) => {
-      const y = c.physics.def.suspension + c.physics.def.wheelRadius + 0.15,
-        pose = { x, y, z, yaw };
-      Object.assign(c.entity.transform, pose);
-      Object.assign(c.physics.previous, pose);
-      c.physics.body.setTranslation(pose, true);
-      c.physics.body.setRotation({ x: 0, y: dSin(yaw / 2), z: 0, w: dCos(yaw / 2) }, true);
-      c.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-      c.physics.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-      c.physics.speed = c.physics.forwardSpeed = 0;
-      if (c.entity.vehicle) c.entity.vehicle.speed = c.entity.vehicle.forwardSpeed = 0;
-      w.spatial.set(c.entity.id, x, z);
-    };
+    const place = (c: { entity: EntitySnapshot; physics: typeof car.physics }, x: number, z: number, yaw: number) =>
+      this.placeVehicle(c, x, z, yaw);
     if (bus) {
       let spot: { x: number; z: number } | null = null;
       for (const behind of a.busBehindM)
@@ -563,7 +570,8 @@ export class LevelNineDriving {
     }
     if (!s.boardersCalled && car.entity.vehicle!.attached.length) {
       s.boardersCalled = true;
-      if (s.roster.some(id => isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'mia')) this.line('L9.clingers');
+      if (s.roster.some(id => isHealthySurvivor(w.entities.get(id)) && w.entities.get(id)!.civilian?.survivor?.key === 'mia'))
+        this.line('L9.clingers');
     }
     if (!s.route && p.x > -340) {
       s.route = p.z < -150 ? 'road' : p.z > 120 ? 'countryside' : 'dry-shortcut';
@@ -615,7 +623,8 @@ export class LevelNineDriving {
     this.poseHatch();
     for (const id of this.hatch ? s.roster : []) {
       const e = w.entities.get(id);
-      if (isHealthySurvivor(e) && e.civilian?.ally) updateAlly(w, e, (a, b, target) => w.systems.combat!.query.visible(a, b, target), this.hatch);
+      if (isHealthySurvivor(e) && e.civilian?.ally)
+        updateAlly(w, e, (a, b, target) => w.systems.combat!.query.visible(a, b, target), this.hatch);
     }
   }
   updateDialogue(): void {
@@ -755,10 +764,12 @@ export class LevelNineDriving {
         for (const car of vehicles.cars.values()) if (!car.entity.hidden && car.physics.hullDistance(x, z) < convoyTruck.gapM) return false;
         for (const other of this.state.trucks) {
           const o = other === id ? undefined : w.entities.get(other)?.transform;
-          if (o && Math.abs(o.x - x) < convoyTruck.halfX + convoyTruck.gapM && Math.abs(o.z - z) < convoyTruck.halfZ + convoyTruck.gapM) return false;
+          if (o && Math.abs(o.x - x) < convoyTruck.halfX + convoyTruck.gapM && Math.abs(o.z - z) < convoyTruck.halfZ + convoyTruck.gapM)
+            return false;
         }
         for (const boxes of vehicles.wrecks.values())
-          for (const b of boxes) if (Math.abs(b.x - x) < b.halfX + convoyTruck.gapM && Math.abs(b.z - z) < b.halfZ + convoyTruck.gapM) return false;
+          for (const b of boxes)
+            if (Math.abs(b.x - x) < b.halfX + convoyTruck.gapM && Math.abs(b.z - z) < b.halfZ + convoyTruck.gapM) return false;
         if (!w.solids.clear({ x, y: 0.9, z }, 0.3, id, false)) return false;
       }
     return true;
@@ -775,7 +786,8 @@ export class LevelNineDriving {
       const filled = Math.ceil((remaining / cfg.evacuation.defendTicks) * 10),
         bar = `[${'■'.repeat(filled)}${'·'.repeat(10 - filled)}]`;
       const head = `Survivors out · gate opens in 0:${String(seconds).padStart(2, '0')} ${bar} · ${s.evacuated.length}/${living} survivors at the trucks`;
-      const hint = this.w.systems.vehicles!.active === this.car.entity.id ? 'gatling covers them (LMB)' : 'E next to the APC to get back in';
+      const hint =
+        this.w.systems.vehicles!.active === this.car.entity.id ? 'gatling covers them (LMB)' : 'E next to the APC to get back in';
       // r42-l9pin (r41-vqa P2-4: survivors died with no word on the HUD): name the loss for 4 s.
       if (s.lost && tick - s.lost.at < 240)
         return `${s.lost.key === 'a survivor' ? 'A survivor' : s.lost.key[0].toUpperCase() + s.lost.key.slice(1)} was bitten · ${head}`;
