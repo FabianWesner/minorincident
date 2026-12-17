@@ -10,6 +10,11 @@ import { l9Course as await_cfg } from '../../../../../src/levels/L9/data';
 import { l9Of } from '../../../../../src/levels/L9/access';
 import { dCos, dSin, dHypot } from '../../../../../src/core/deterministicMath';
 import type { SimWorld } from '../../../../../src/sim/root/SimWorld';
+import { trainTuning } from '../../../../../src/levels/L9/driving/trainLoop';
+
+/** l9-train: a stop just west of a rail leg is the driver waiting for the burning train (a choice, not a forced stop). */
+const trainWaitStop = (x: number) => [trainTuning.x0, trainTuning.x1].some(leg => x > leg - 45 && x < leg);
+let trainHits: unknown[] = [];
 
 type Box = { id: string; x: number; z: number; yaw: number; hl: number; hw: number };
 function pen(a: Box, b: Box): number {
@@ -51,6 +56,7 @@ const report = await runLevel('L9', 'complete', seed, undefined, 'auto', undefin
     gun = w.systems.vehicleGun?.snapshot();
     airtime = l9.driving.state.airtime;
     evac = { evacuated: l9.driving.state.evacuated.length, route: l9.driving.state.route };
+    trainHits = l9.driving.state.trainHits ?? [];
     const car = w.systems.vehicles?.cars.get(l9.state.carId);
     if (!car) return;
     for (const r of (await_cfg as typeof import('../../../../../src/levels/L9/data').l9Course).ramps) {
@@ -95,8 +101,10 @@ const report = await runLevel('L9', 'complete', seed, undefined, 'auto', undefin
   onComplete: undefined,
 } as never);
 console.log(JSON.stringify({ seed, completed: report.completed, time: report.time, deaths: report.deaths, outcome: report.outcome, furthest: report.furthestObjective }));
+const trainWaits = stops.filter(s => trainWaitStop(s.x));
+console.log(JSON.stringify({ trainHits, trainWaits }));
 console.log(JSON.stringify({ stopsOver1_5s: stops.sort((a, b) => b.ticks - a.ticks).slice(0, 8), propsSmashed: rammed.size, rampSeen, gun, airtime, evac, overlaps }));
-const longest = Math.max(0, ...stops.map(s => s.ticks)),
+const longest = Math.max(0, ...stops.filter(s => !trainWaitStop(s.x)).map(s => s.ticks)),
   kills = (gun as { kills?: number } | null)?.kills ?? 0,
   failed = [
     !report.completed && 'not completed',
@@ -104,6 +112,7 @@ const longest = Math.max(0, ...stops.map(s => s.ticks)),
     rammed.size < 10 && `props smashed ${rammed.size} < 10`,
     kills < 1 && 'no gatling kill',
     Object.keys(overlaps).length > 0 && 'vehicle footprints overlap > 0.2 m',
+    trainHits.some(h => (h as { target: string }).target === 'apc') && 'the careful driver was hit by the train',
   ].filter(Boolean);
 console.log(failed.length ? `FAIL ${failed.join('; ')}` : 'PASS');
 process.exit(failed.length ? 1 : 0);

@@ -191,6 +191,16 @@ export const railCrossings: readonly RailCrossing[] = (() => {
   return out;
 })();
 
+/** Loop position (m) of the point on leg `x` (x0 or x1) level with `z` (clamped to the leg's straight). */
+export function legS(x: number, z: number): number {
+  let s = 0;
+  for (const p of pieces) {
+    if (p.line && p.ax === x && p.bx === x) return s + Math.min(p.length, Math.abs(Math.min(Math.max(z, z0 + r), z1 - r) - p.az));
+    s += p.length;
+  }
+  throw new Error(`No leg at x ${x}`);
+}
+
 /** Distance (m) from a point to the loop's centre line (for layout clearing and the view's reflector/prop cull). */
 export function railDistance(x: number, z: number): number {
   const cx = Math.min(Math.max(x, x0 + r), x1 - r),
