@@ -1,6 +1,6 @@
 # lane/chase-steering — retreat kiting: why chasers barely close (L7/L8)
 
-Status: **code done, target NOT met.** Fingerprints pending (sim change in every level). Threat audit L1–L10 running as a receipt
+Status: round 2 below (orchestrator decisions 2026-12-17). Round 1: **code done, target NOT met.** Fingerprints pending (sim change in every level). Threat audit L1–L10 running as a receipt
 (logs: `/private/tmp/claude-501/s/703325048040/scratchpad/cs-threat-L*.log`).
 
 ## Measurement
@@ -55,3 +55,26 @@ still fire for L7 and L8.
   no foot sliding/skating when a runner re-accelerates after a flinch (now 0→4.5 m/s in ~0.5 s).
 - Any level with a brute Alpha (L3/L5/L7): the slam telegraph circle still sits on the Alpha and the slam starts closer on a
   retreating courier; standing still still gets slammed from 3.5–4 m.
+
+## Round 2 — orchestrator decisions 2026-12-17
+
+1. **Lunge poise** (`Damage.ts`): a runner's lunge windup absorbs its first light firearm hit (handgun/AR/MG/nail;
+   `heavyFirearm` shotgun/rocket, melee, explosions, knock-downs unchanged). The next light hit cancels the windup when the
+   existing shared flinch cooldown (0.8 s, "automatic weapons must not pin a body") lets it through; the cooldown contract
+   in `tests/engine/infected-ai.test.ts` stays as it was. Marked per attack id (`InfectedState.poiseAttackId`).
+2. Charge lead not restored; running-circle contract kept.
+3. **Kiting window** (`tools/qa/threat/kiting.ts`, all levels): the 20 s sample opens only once a chaser targeting the courier
+   has stayed alive within 10 m of her for 60 ticks; written into the audit README text (`report.ts`).
+
+Kiting probe (same policy, 20 s per seed), hits landed while moving:
+
+| variant | L7 seeds 1–10 | L7 hits/min | L8 seeds 1–3 |
+|---|---|---|---|
+| round 1 only | 0,0,1,0,0,0,0,0,1,0 | 0.6 | 0,1,1 |
+| + poise only (old window) | 0,0,0 (seeds 1–3) | 0 | 0,1,1 |
+| + window rule only (no poise) | 4,2,3,1,1,2,4,2,5,3 | 8.1 | 3,1,1 |
+| + poise + window rule (this branch) | 2,4,2,1,1,2,1,2,3,2 | 6.0 | 3,1,1 |
+
+Every seed now has ≥ 1 hit in 20 s (≥ 3/min); seed 1: L7 6/min, L8 9/min. **The window rule produces the gain; poise
+alone adds nothing measurable** (seeds 1–3 unchanged at 0 with the old window; with the new window 20 vs 27 L7 hits, within
+noise). Kept because it was decided; worth a look in play whether it is needed.
