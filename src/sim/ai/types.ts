@@ -86,6 +86,9 @@ export interface InfectedState extends RouteState {
   staggerReady?: number;
   /** Attack id of the lunge windup that already absorbed its one light hit (lunge poise). */
   poiseAttackId?: number;
+  /** Concealing cover (PO 12-17, cover.ts): where and when an archetype last sensed the chased courier; `searching` while
+   * it walks to that spot after losing her in the crop. Only written in levels with concealing areas. */
+  coverSeen?: { x: number; z: number; tick: number; searching?: boolean };
   /** Courier/companion hit memory, refreshed on damage. Archetype brains pursue the source; vision brains receive one hit-time move. */
   provoked?: { id: number; until: number };
   /** Finite authored pressure for archetypes that do not use the pedestrian brain. */

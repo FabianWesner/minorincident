@@ -56,6 +56,9 @@ export interface LevelRules {
     readonly concealedSightM: number;
     /** Sight cap outside cover (m). */
     readonly openSightM: number;
+    /** Hearing radius (m) of a courier running through concealing cover (the stalks rustle); walking or standing
+     * there is heard only within `concealedSightM`. Gunfire keeps its full radius. Infinity leaves hearing unchanged. */
+    readonly concealedRustleM: number;
   };
   /** Spawn director (SpawnDirector). */
   readonly director: {
@@ -229,6 +232,7 @@ export const defaultLevelRules: LevelRules = {
     courierPriorityM: null,
     concealedSightM: Infinity,
     openSightM: Infinity,
+    concealedRustleM: Infinity,
   },
   director: { spawnQuotas: null, characterCaps: null, frameMarginM: 0, frameRadiusM: 0, fallbackFrameScale: 1 },
   followers: {

@@ -392,6 +392,7 @@ body.debug-tools::before{content:"";position:fixed;inset:0 0 auto;height:var(--d
 .touch-ui .hud-navigation:has(.is-collapsed){width:56px}
 .touch-ui .hud-navigation .hud-tracker{width:min(300px,calc(100vw - var(--hud-left) - var(--hud-right)));max-width:none;height:auto}
 .touch-ui .hud-weather{font-size:12px}
+.hud-weather.hud-concealed{border-color:#b9d98a;font-weight:600}
 .full-ui.touch-ui[data-ui-screen] [data-testid=pause-button]{top:var(--hud-top);right:calc(var(--hud-right) + var(--hud-map-size) + 12px)}
 body.debug-tools .hud-navigation{margin-top:var(--debug-row)}
 /* Leave the left rail for Home and keep touch help below the expanded navigation. */

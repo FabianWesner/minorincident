@@ -16,7 +16,7 @@ import { SurvivorRadar } from './SurvivorRadar';
 import { VoiceSignRadar, compassFrom } from './VoiceSignRadar';
 import { healthFraction } from './health';
 import type { SimWorld } from '../sim/root/SimWorld';
-import { weatherLabels } from '../data/weather';
+import { HudStatusBadges } from './hud/HudStatusBadges';
 // Adapted from folio-2025 Map.js / Notifications.js by Bruno Simon (MIT, 41046b5):
 // world-to-map projection, persistent DOM pins, and identity-preserving text updates.
 import type { Game } from '../game/Game';
@@ -141,8 +141,7 @@ export class Hud {
     stick.className = 'hud-stick-zone';
     const navigation = node('div', 'radar-navigation');
     navigation.className = 'hud-navigation';
-    this.weatherIcon.className = 'hud-weather';
-    navigation.append(this.map, this.weatherIcon, this.tracker);
+    navigation.append(this.map, this.badges.weather, this.badges.concealed, this.tracker);
     this.root.append(
       this.weapons.weaponRack,
       this.weapons.rackTooltip,
@@ -163,7 +162,8 @@ export class Hud {
       companion,
       this.survivorVitals,
       this.map,
-      this.weatherIcon,
+      this.badges.weather,
+      this.badges.concealed,
       this.tracker,
       this.weapons.weaponRack,
       this.onboarding.element,
@@ -482,14 +482,9 @@ export class Hud {
     viewProbes.mapPin?.(pin, x, z);
     attribute(pin, 'data-clamped', String(clamped));
   }
-  private readonly weatherIcon = node('output', 'weather-icon');
+  private readonly badges = new HudStatusBadges();
   update(preparing = false): void {
-    const weather = this.game.world.systems.weather;
-    setHidden(this.weatherIcon, !weather);
-    if (weather) {
-      text(this.weatherIcon, weatherLabels[weather.kind]);
-      attribute(this.weatherIcon, 'data-weather', weather.kind);
-    }
+    this.badges.update(this.game.world);
     const world = this.game.world,
       player = world.entities.get(1),
       mission = world.systems.missions;

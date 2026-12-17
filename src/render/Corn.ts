@@ -134,8 +134,21 @@ export function updateCorn(world: SimWorld): void {
   const hx = velocity?.x ?? hero.locomotion?.vx ?? 0,
     hz = velocity?.z ?? hero.locomotion?.vz ?? 0;
   const heroSpeed = Math.hypot(hx, hz);
-  if (!hero.hidden && hero.health.current > 0 && heroSpeed > 0.1)
-    put(hero.id, hero.transform.x, heroSpeed, hero.transform.z, hx / heroSpeed, hz / heroSpeed, elapsed, 0);
+  // The courier always holds her slot: standing still in the crop keeps a parted pocket round her, so she stays readable
+  // while hidden there (PO 12-17 corn concealment); a zero direction parts the stalks evenly with no forward lean.
+  if (!hero.hidden && hero.health.current > 0) {
+    const moving = heroSpeed > 0.1;
+    put(
+      hero.id,
+      hero.transform.x,
+      moving ? heroSpeed : 0,
+      hero.transform.z,
+      moving ? hx / heroSpeed : 0,
+      moving ? hz / heroSpeed : 0,
+      elapsed,
+      0,
+    );
+  }
   search.x = hero.transform.x;
   search.z = hero.transform.z;
   candidateCount = 0;

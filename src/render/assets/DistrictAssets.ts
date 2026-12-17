@@ -234,8 +234,9 @@ export class DistrictAssets {
         this.sharedMaterials.set(key, child.material as Material);
         this.batchMaterials.add(child.material as Material);
       }
-      // Batched light-bearing dressing keeps the world's existing player cutaway.
-      if (child.material instanceof PaletteMaterial && child.material.userData.batchFeatures !== 'corn-field') child.material.seeThrough();
+      // Batched light-bearing dressing keeps the world's existing player cutaway; standing crop too, so the courier
+      // stays readable while she hides in it (PO 12-17 corn concealment).
+      if (child.material instanceof PaletteMaterial) child.material.seeThrough();
     }
   }
   private prototypeId(id: string) {

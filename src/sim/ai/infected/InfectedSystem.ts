@@ -153,7 +153,7 @@ export class InfectedSystem {
     return this.decide(this.projectilePickup, this.world.hooks.projectilePolicy, { type: 'projectile.pickup.considering', tick: this.world.tick, actorId, move }, reply => reply.pickup);
   }
   private readonly targetOwnership = new ClaimPoint<number>();
-  holdsTargeting(actorId: number, reason: 'hit' | 'notice' | 'outrun' | 'smoke' | 'throwable'): boolean {
+  holdsTargeting(actorId: number, reason: 'hit' | 'notice' | 'outrun' | 'smoke' | 'throwable' | 'cover'): boolean {
     return this.decide(this.targetOwnership, this.world.hooks.specialPolicy, { type: 'targeting.considering', tick: this.world.tick, actorId, reason }, reply => reply.claim) === true;
   }
   private readonly separationPose = new ClaimPoint<number>();

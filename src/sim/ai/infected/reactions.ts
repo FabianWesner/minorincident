@@ -4,6 +4,8 @@
  * Context (`ReactionsContext`): active, approachParty, director, hearing, humanPerception, rules, world; plus what
  * archetypeBrain.ts, awareness.ts, bodies.ts, humanSearch.ts, routing.ts, specialLifecycle.ts need.
  */
+import { coverHeard } from './cover';
+import { concealedAt } from '../../targeting/concealment';
 import { isCorgi } from '../../targeting/storyProtection';
 import { campaignTuning } from '../../../data/campaignTuning';
 import type { HumanBrain } from '../Search';
@@ -131,7 +133,7 @@ export function hearNoise(
       if (e.infected!.human && source && partyMember(source)) {
         const rushM = sys.world.rules.perception.shotRushM;
         if (dHypot(e.transform.x - position.x, e.transform.z - position.z) <= rushM) rush(sys, e.id, position, sys.world.tick + 360);
-      } else alert(sys, e);
+      } else if (!coverHeard(sys, e, source)) alert(sys, e);
     }
 }
 /** Mission-authored assaults can begin with actors outside perception range. Start an ordinary pursuit after their entrance route. */
@@ -229,7 +231,12 @@ function approachNoticeTarget(
     if (distance >= nearest || !sys.hearing.notices(e, candidate.transform, candidate.id)) continue;
     // The corgi can alert an approaching group, but remains outside every bite
     // and damage target query. Its courier becomes the ordinary chase target.
-    target = isCorgi(candidate) ? (!courier.hidden && courier.health.current > 0 ? courier : undefined) : candidate;
+    // A courier hidden in concealing cover is not given away by her corgi (PO 12-17).
+    target = isCorgi(candidate)
+      ? !courier.hidden && courier.health.current > 0 && !concealedAt(sys.world, courier.transform.x, courier.transform.z)
+        ? courier
+        : undefined
+      : candidate;
     if (target) nearest = distance;
   }
   return target;
