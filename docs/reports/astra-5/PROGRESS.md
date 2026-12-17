@@ -9,3 +9,9 @@ I used the clear silhouettes and warm pavement against cool shadow in L1 and the
 The firehouse apron lost its emblem under the reflected bay light. I enlarged the roundel, painted mirrored safety shoulders below the tyre marks and reduced the spill. A higher cross light separates the road fight and fenced escape path from the tree shadows. I used the emergency services and fire FX sheets for the amber key and dark shoulder paint.
 
 Peak draws / triangles went from 229 / 811,162 to 228 / 811,162.
+
+## [L3 · Split the precinct lights and rake the evacuation road with low sun](L3.jpg)
+
+The precinct had the same amber wash as the shops. The emergency services and street prop sheets suggested splitting the light at the badge into blue and red pools. A lower sun now casts shadows across the overturned van and bus lane, with lighter sky fill to keep the officers visible behind the barricade.
+
+Peak draws / triangles went from 340 / 751,608 to 340 / 754,572.
