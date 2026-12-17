@@ -446,15 +446,42 @@ export class LevelFiveAftermath {
     }
     if (tick - anchor.tick < ticks(cfg.afterS) || (s.idleCallAt !== undefined && tick - s.idleCallAt < ticks(cfg.everyS))) return;
     // Already found: no more callers while infected are on her (a growing pile behind them could not reach her anyway).
-    if (
-      s.infectedIds.filter(id => {
-        const e = this.entity(id);
-        return !!e?.infected && e.health.current > 0 && dHypot(e.transform.x - at.x, e.transform.z - at.z) <= cfg.busyM;
-      }).length >= cfg.count
-    )
-      return;
+    if (this.infectedNear(at, cfg.busyM) >= cfg.count) return;
     if ((s.idleCalled ?? 0) >= cfg.maxSpawned) return;
     s.idleCallAt = tick;
+    s.idleCalled = (s.idleCalled ?? 0) + this.callSearchers(at, cfg.count);
+  }
+  /** Living infected within `m` metres of the courier. */
+  private infectedNear(at: Point, m: number): number {
+    return this.s.infectedIds.filter(id => {
+      const e = this.entity(id);
+      return !!e?.infected && e.health.current > 0 && dHypot(e.transform.x - at.x, e.transform.z - at.z) <= m;
+    }).length;
+  }
+  /**
+   * L5-05 (PO: "I can just walk, pick up the survivors and walk away"): once Mia is found, the streets keep finding a courier
+   * who keeps moving too. Every `everyS` a small pack of searchers comes for her from off screen, unless a pack is already on her.
+   */
+  private searchCall(): void {
+    const s = this.s,
+      courier = this.entity(1),
+      cfg = l5.searchCall,
+      tick = this.world.tick;
+    if (!courier || courier.health.current <= 0 || s.phase !== 'search') return;
+    const mia = s.survivors.find(r => r.key === l5.firstRescue.route[0]);
+    if (!mia || mia.status === 'hidden' || mia.foundAt === undefined) return;
+    if (tick - Math.max(mia.foundAt, s.searchCallAt ?? -Infinity) < ticks(cfg.everyS)) return;
+    if ((s.searchCalled ?? 0) >= cfg.maxSpawned) return;
+    s.searchCallAt = tick;
+    if (this.infectedNear(courier.transform, cfg.busyM) >= cfg.count) return;
+    s.searchCalled = (s.searchCalled ?? 0) + this.callSearchers(courier.transform, Math.min(cfg.count, cfg.maxSpawned - (s.searchCalled ?? 0)));
+  }
+  /** Fresh searchers emerge off screen 18–26 m away on her reachable streets and pursue the courier; returns how many came. */
+  private callSearchers(at: { x: number; y: number; z: number }, count: number): number {
+    const ai = this.world.systems.infected!,
+      cfg = l5.idleCall,
+      s = this.s;
+    let called = 0;
     // Fresh searchers emerge off screen nearby; the street population on the route stays where it is.
     const reachable = ai.nav.reachableFrom(ai.nav.startCell(at, 0.45)),
       points: Point[] = [];
@@ -467,15 +494,16 @@ export class LevelFiveAftermath {
         if (points.some(q => dist(q, p) < 3)) continue;
         points.push(p);
       }
-    for (const p of points.sort((a, b) => dist(a, at) - dist(b, at)).slice(0, cfg.count)) {
+    for (const p of points.sort((a, b) => dist(a, at) - dist(b, at)).slice(0, count)) {
       if (!ai.population.admits(1, 'reserved')) break;
       const id = ai.spawn('infected.runner', snapToClear(this.world.systems.infected!.nav, p, 0.45)),
         e = this.entity(id);
       if (!e?.infected) continue;
       s.infectedIds.push(id);
-      s.idleCalled = (s.idleCalled ?? 0) + 1;
+      called++;
       ai.pursueTarget(id, 1);
     }
+    return called;
   }
   /** Cheat/test completion of the search: everyone steps out at once. */
   private findAll(): void {
@@ -761,6 +789,7 @@ export class LevelFiveAftermath {
     const tick = world.tick;
     if (s.phase === 'search' && !s.searchRunnerId && tick >= s.startAt + ticks(l5SearchRunner.delayS)) this.spawnSearchRunner();
     if (s.phase === 'search' || s.phase === 'emerged') this.idleCall();
+    this.searchCall();
     if (s.phase === 'cellar' && state.steps.emerge.status === 'completed') this.emerge();
     if (s.phase === 'emerged' && tick >= s.emergedAt + ticks(l5.emerge.objectiveAfterS)) this.startSearch();
     // No marker ever points at a survivor (or at the search area): only the cellar brace and the Metro entrance are marked.

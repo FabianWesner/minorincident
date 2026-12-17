@@ -40,6 +40,10 @@ export const l5 = {
   /** L5-05 (PO: "I can just walk, pick up the survivors and walk away"): a courier who stands still during the search is found.
    * After `afterS` within `moveM` of one spot, the `count` nearest reachable street infected pursue her; again every `everyS` while she stays. */
   idleCall: { afterS: 4, everyS: 20, count: 2, moveM: 4, rescueM: 6, busyM: 6, spawnM: [18, 26] as const, maxSpawned: 6 },
+  /** L5-05 (same PO quote; competent runs measured 1.2–3.4 attack starts/min, the bot shot every lone street infected first): once
+   * Mia is found, every `everyS` a pack of `count` searchers comes for the courier from off screen (idleCall.spawnM), moving or not,
+   * unless `count` infected are already within `busyM`. At most `maxSpawned` over the search. */
+  searchCall: { everyS: 30, count: 3, busyM: 10, maxSpawned: 15 },
   metro: l5Metro,
   /** Sunset gloom ramp: sun intensity factor from 1 to `endFactor` over the story (time share and the share of survivors accounted for). */
   gloom: { rampS: 240, endFactor: 0.5 },
