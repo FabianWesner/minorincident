@@ -19,3 +19,11 @@ The bus stop keeps the original walkable space and seating height. Roof, glazing
 [Paired production previews and LOW zoom 1](5.jpg). Restored distinct distance tiers for the roadwork, wheel rack, crowd rail and flower. Barrier and screen now descend through 432 / 312 and 508 / 244 triangles. Kept enamel end caps, sign lettering behind the district atlas, dark timber, blossoms, fuel hoops, valve rim and stairs. Opened the barn roof over exposed rafters. Added rear window trim to the clinic, depot and town hall. The damaged engines retain dark panes and radiator bars, with exposed hardware on the near model.
 
 Packed LOD0 now uses 51,058 triangles on the depot, 54,431 on the fire engine and 5,155 on the extinguisher. Roadwork drops from 11,892 to 4,067 and 3,004. The static bake transfer guard selects the source loader for the depot. The collision catalogue uses the original roadwork GLB from the parent of 50ad13b34, matching the recorded SHA-256. Static and physics table changes are limited to provenance, with all boxes and supports preserved.
+
+## 6 · Cab visibility
+[LOW driving comparison at zoom 1](6.jpg). Reproduced the bracket at 960 × 540 and the missing barrel at 390 × 844. Production packing strips the mesh names used by the cab mask. The mask now uses the pivot and elevation joints, leaving the barrel, muzzle and heat glow attached. The first revision left the assembly floating in landscape. The final placement projects the stock end to the windscreen edge and reduces swing in portrait. Checked both sizes at the crossing start. The exterior gun and steering are unchanged.
+
+## Verification
+Typecheck, changed-file ESLint, assets:validate (2,461 entries), assets:collision:check and 171 tests passed. These include the architecture guards, render, asset and building collision contracts and all five nightly content invariants. A combined Vitest thread exited, so the passing runs used separate single-worker fork invocations. Collision metadata generation still warns about the police sedan and red jeep axis conventions. The checked-in batch240 simulation fixture lacks LOW rows and differs in 17 HIGH cases.
+
+Fresh strict comparison with 51999c9a2 passed 60/60 cases, including full state. The runner shares each simulation across the HIGH and LOW labels. Tick-budget outcomes also matched. No fixture changes.
