@@ -183,7 +183,8 @@ export class InputLogEncoder {
       (frame.right.held ? 16 : 0) |
       (frame.right.up ? 32 : 0) |
       (frame.interact ? 64 : 0) |
-      (frame.pause ? 128 : 0);
+      (frame.pause ? 128 : 0) |
+      (frame.toggleFlashlight ? 256 : 0);
     const f = frame as unknown as Record<string, boolean | undefined>;
     let flags = 0;
     for (let i = 0; i < optionalFlags.length; i++) {
@@ -277,6 +278,7 @@ function frameFrom(c: Float64Array): InputFrame {
     interact: !!(bits & 64),
     pause: !!(bits & 128),
   };
+  if (bits & 256) frame.toggleFlashlight = true;
   if (c[4] === c[4]) frame.aimPoint = c[4] === Infinity ? null : vec(c[4], c[5]);
   if (c[6] === c[6]) frame.moveTarget = vec(c[6], c[7]);
   if (c[8] === c[8]) frame.drive = { throttle: c[8], steer: c[9] };

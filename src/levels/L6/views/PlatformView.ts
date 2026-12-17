@@ -4,6 +4,7 @@ import { objectiveView } from '../../../presentation/objectiveView';
 import { feetOffset } from '../../../render/View';
 import { clearEye } from './eyeClearance';
 
+import { l6 } from '../data';
 import './platform.css';
 
 // Standing eye socket at the fitted courier's scale.
@@ -43,8 +44,10 @@ export class PlatformView implements LevelView {
   pitch = neutralPitch;
   private manual = false;
 
+  private readonly prompt = document.createElement('div');
   private readonly reticle = document.createElement('div');
   constructor(private readonly host: LevelViewHost) {
+    this.prompt.className = 'platform-lamp-prompt';
     this.reticle.dataset.testid = 'platform-reticle';
     this.reticle.className = 'platform-reticle';
     this.reticle.setAttribute('aria-hidden', 'true');
@@ -107,6 +110,16 @@ export class PlatformView implements LevelView {
     }
     if (!this.reticle.isConnected && active) document.querySelector('#game')?.append(this.reticle);
     this.reticle.hidden = !active;
+    if (!this.prompt.isConnected && active) document.querySelector('#game')?.append(this.prompt);
+    const metro = mission?.state.l6;
+    const distance = Math.hypot(this.position.x - l6.flashlight.x, this.position.z - l6.flashlight.z);
+    const equipped = mission?.state.items.includes('headlamp');
+    this.prompt.hidden = !active || card || !metro || metro.phase !== 'shelter' || distance > 12;
+    if (!this.prompt.hidden) {
+      const text = equipped ? (metro?.flashlight ? 'F  ·  Flashlight on' : 'F  ·  Flashlight off')
+        : 'Walk to the flashlight  ·  ' + Math.round(distance) + ' m';
+      if (this.prompt.textContent !== text) this.prompt.textContent = text;
+    }
   }
 
   private release() {
@@ -118,6 +131,7 @@ export class PlatformView implements LevelView {
 
   dispose() {
     this.release();
+    this.prompt.remove();
     this.reticle.remove();
     this.host.setCourierOverlaysVisible(true);
   }

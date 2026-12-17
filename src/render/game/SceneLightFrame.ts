@@ -52,8 +52,8 @@ export class SceneLightFrame {
       if (hero && headlamp) {
         const tilt = view.eye?.pitch;
         const down = tilt === undefined ? 0.3 : Math.max(0.12, Math.tan(tilt));
-        const spill = tilt === undefined ? 9 : 6 * Math.max(0, Math.min(1, 1 + tilt * 3));
-        flashlight = footprint({ type: 'spot', color: 'light_led_white', intensity: spill, range: 18, angle: 48,
+        const spill = tilt === undefined ? 9 : 1.4 * Math.max(0, Math.min(1, 1 + tilt * 3));
+        flashlight = footprint({ type: 'spot', color: 'light_led_white', intensity: spill, range: 18, angle: view.eye ? 28 : 48,
           flicker: 'none', shadow: 'hero', position: [hero.x, hero.y + 1, hero.z],
           direction: [Math.cos(headlampYaw), -down, -Math.sin(headlampYaw)] });
         flashlight.id = 'headlamp';

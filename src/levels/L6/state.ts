@@ -18,6 +18,7 @@ export interface L6State {
   leaderZ: number;
   paused: boolean;
   flashlight: boolean;
+  flashlightOff?: boolean;
   mainPower: boolean;
   emergency: boolean;
   exitAt: number;

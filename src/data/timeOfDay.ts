@@ -33,7 +33,7 @@ export interface TimeOfDayPreset {
   /** Render-only atmosphere; live look edits take precedence, with no extra post pass. */
   look?: Partial<WorldLook>;
   /** Ambient life counts; `glow` multiplies the dust colour (HDR embers/fireflies), `rise` makes dust climb. */
-  ambient?: { leaf: number; dust: number; bird: number; glow?: number; rise?: boolean };
+  ambient?: { leaf: number; dust: number; bird: number; glow?: number; rise?: boolean; beamDust?: boolean };
   /** Sparse insects around powered outdoor lamps, high tier only. */
   lampInsects?: boolean;
   /** Visible low-beam cones and dust motes in the driven vehicle's headlights (L9 night drive). */
@@ -309,7 +309,7 @@ const presets = {
       beamStrength: 2.6,
       dust: '#dcc79a',
     },
-    ambient: { leaf: 0, dust: 30, bird: 0, glow: 1.5 },
+    ambient: { leaf: 0, dust: 115, bird: 0, glow: 0.45, beamDust: true },
   },
   // Northgate night: the shared air keeps the L6 exit -> L7 handover continuous; W6 fires/ash supply the ruined-city contrast.
   'city-night': {

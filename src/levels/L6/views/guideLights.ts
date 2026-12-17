@@ -89,7 +89,7 @@ export function sectorAt(x: number) {
 // Mount paired chevrons on the wall cable runs, halfway between the
 // service openings. Their colour changes after each blast door.
 export function sectorGuides() {
-  const tones = ['backpackTeal', 'survivorRed', 'windowGlow', 'picketWhite'] as const;
+  const tones = ['windowGlow', 'survivorRed', 'schoolBusYellow', 'picketWhite'] as const;
   const strips = new Map<(typeof tones)[number], Sculpt>();
   for (let x = 36; x < 246; x += 12) {
     const tone = tones[sectorAt(x)];

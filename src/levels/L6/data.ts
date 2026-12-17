@@ -1,6 +1,7 @@
 import { survivorRoster } from '../../data/survivorRoster';
 /** E24 tuning in metres/seconds. The shelter falls on a seeded clock; losses never fail the mission. */
 export const l6 = {
+  flashlight: { x: 5, z: -0.65 },
   shelter: 24,
   breach: {
     model: 'npc.civilian-man-a.aftermath',

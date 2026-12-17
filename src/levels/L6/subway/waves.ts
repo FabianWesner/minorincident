@@ -192,10 +192,11 @@ export function breach(controller: LevelSixSubway, second: boolean): void {
     w = controller.w;
   if (second) {
     s.phase = 'fails';
+    const lostPower = s.mainPower;
     s.mainPower = false;
     s.emergency = true;
     controller.power();
-    w.events.emit({ type: 'power.off', tick: w.tick, group: 'metro-main' });
+    if (lostPower) w.events.emit({ type: 'power.off', tick: w.tick, group: 'metro-main' });
     s.arrivals = { remaining: l6.breach.secondCount, door: 0, nextAt: w.tick };
   } else {
     s.phase = 'first';
