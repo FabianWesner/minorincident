@@ -343,7 +343,8 @@ export class DistrictAssets {
             }
           }
           root.userData.placeholder = asset.userData.placeholder === true;
-          return this.finishBatch(id, root, canonical);
+          // Bake only the source batch. Both paths attach canvas artwork and procedural trim at runtime.
+          return this.sourceLoader ? root : this.finishBatch(id, root, canonical);
         })(),
       );
     return this.cache.get(baseKey)!;

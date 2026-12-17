@@ -50,12 +50,11 @@ def plinth(s):
         s.box('pier',(i*1.52,0,.937),(.356,.54,1.757),BARK)
         if s.lod<2:
             s.box('band',(i*1.52,0,1.652),(.411,.552,.101),STONE)
-    if not s.lod:
-        for y in SIDES:
-            for j in range(5):
-                for i in range(4):
-                    x=-1.047+.662*i+.103*(j%2)
-                    s.box('ashlar',(x,y*.162,.423+.291*j),(.641,.101,.268),BARK if (i+j*2)%7==0 else CEDAR)
+    for y in SIDES:
+        for j in range(5):
+            for i in range(4):
+                x=-1.047+.662*i+.103*(j%2)
+                s.box('ashlar',(x,y*.162,.423+.291*j),(.641,.101,.268),BARK if (i+j*2)%7==0 else CEDAR)
 
 
 def leadwood(s):

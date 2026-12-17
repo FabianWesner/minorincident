@@ -343,19 +343,19 @@ def build_vehicle(level):
         cut(band,raw_cyl('fender_band_arch',(1.65,0,.46),.582,2.4,'y',64))
         box('fender_marker',(1.78,s*1.022,1.43),(.094,.028,.039),'amber',STATIC,.012)
         # Medical cross made from one polygon avoids crossing coplanar rectangles.
-        x=-1.86;z=2.03;a=.31;b=.105
+        x=-1.86;z=2.03;a=.381;b=.123
         pts=[(x-b,z-a),(x+b,z-a),(x+b,z-b),(x+a,z-b),(x+a,z+b),(x+b,z+b),(x+b,z+a),(x-b,z+a),(x-b,z+b),(x-a,z+b),(x-a,z-b),(x-b,z-b)]
-        plate('medical_cross',pts,s,.015,'teal',STATIC,y_skin=1.040,bevel=.010)
+        plate('medical_cross_panel',pts,s,.015,'teal',STATIC,y_skin=1.040,bevel=.010)
         def text_side(label,name,center,size,owner):
             if LEVEL==2:return
-            cu=bpy.data.curves.new(name,'FONT');cu.body=label;cu.align_x='CENTER';cu.align_y='CENTER';cu.size=size;cu.font=BOLD_FONT;cu.resolution_u= 2 if DISTANCE else (5 if LEVEL==0 else 2);cu.extrude= 0 if DISTANCE else (.004 if LEVEL==0 else 0);cu.bevel_depth= 0 if DISTANCE else (.001 if LEVEL==0 else 0);cu.bevel_resolution=1
+            cu=bpy.data.curves.new(name,'FONT');cu.body=label;cu.align_x='CENTER';cu.align_y='CENTER';cu.size=size;cu.font=BOLD_FONT;cu.resolution_u= 1 if DISTANCE else (5 if LEVEL==0 else 2);cu.extrude= 0 if DISTANCE else (.004 if LEVEL==0 else 0);cu.bevel_depth= 0 if DISTANCE else (.001 if LEVEL==0 else 0);cu.bevel_resolution=1
             ob=bpy.data.objects.new(name,cu);CAR.objects.link(ob);ob.location=center
             # text local X along +X / -X, local Y upwards, normal outward.
             ob.rotation_euler=(PI/2,0,0) if s<0 else (PI/2,0,PI)
             bpy.context.view_layer.objects.active=ob;ob.select_set(True);bpy.ops.object.convert(target='MESH');ob=bpy.context.object;ob.select_set(False)
             ob.data.materials.append(M['teal']);ob.parent=GROUPS[owner];ob.matrix_parent_inverse=GROUPS[owner].matrix_world.inverted()
-        text_side('MEDICAL','medical_text',(-.42,s*1.047,2.23),.35,cargo)
-        text_side('COURIER','courier_text',(-.42,s*1.047,1.94),.35,cargo)
+        text_side('MEDICAL','medical_text',(-.42,s*1.052,2.23),.39,cargo)
+        text_side('COURIER','courier_text',(-.42,s*1.052,1.94),.39,cargo)
         text_side('SUNSET GROVE','town_text',(-.42,s*1.047,1.69),.090,cargo)
     cylinder('antenna_base',(1.18,0,2.579),.027,.055,'z','black',STATIC,24)
     cylinder('antenna',(1.18,0,2.689),.010,.17,'z','black',STATIC,16)
@@ -472,7 +472,7 @@ def build_vehicle(level):
             p=p.parent
         return None
     if DISTANCE:
-        export_variant(Path(__file__).parent, DISTANCE, omit=('tread', 'lug', 'rivet', 'seat', 'steering', 'sidewall_rib','rim_lip','sidewall_line','hub_cap','clamp_bolt','corner_fastener','sidewall_bead'), far_omit=('cargo_panel_reveal', 'rack_crossbar', 'window_rubber', 'seat', 'steering', 'handle', 'wiper', 'rib', 'badge', 'rim spoke', 'seam', 'rim', 'hub', 'label', 'letter', 'logo', 'stripe', 'gasket', 'frame_ring', 'dial', 'louver','town_text','courier_text','medical_text','arch_molding','hinge_pin','lock','head_lens_flute','axle','rack_foot','rack_bracket','medical_cross','vent_slats','tail_side'), flat_parts=('steel_rim',))
+        export_variant(Path(__file__).parent, DISTANCE, omit=('tread', 'lug', 'rivet', 'seat', 'steering', 'sidewall_rib','rim_lip','sidewall_line','hub_cap','clamp_bolt','corner_fastener','sidewall_bead'), far_omit=('cargo_panel_reveal', 'rack_crossbar', 'window_rubber', 'seat', 'steering', 'handle', 'wiper', 'rib', 'badge', 'rim spoke', 'seam', 'rim', 'hub', 'label', 'letter', 'logo', 'stripe', 'gasket', 'frame_ring', 'dial', 'louver','town_text','arch_molding','hinge_pin','lock','head_lens_flute','axle','rack_foot','rack_bracket','vent_slats','tail_side'), flat_parts=('steel_rim','tyre') if DISTANCE==2 else ('steel_rim',))
 
     buckets={}
     for o in list(CAR.objects):

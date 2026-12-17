@@ -155,7 +155,7 @@ def lattice(s, half_width, bottom, top):
     # Clip each diagonal at the rails. Two wire planes keep the diamonds
     # open to view even with the two fence lines aligned behind each other.
     span = top - bottom
-    pitch = 0.44 if s.lod == 0 else 0.92
+    pitch = 0.44
     for slope in (-1, 1):
         for i in range(math.ceil((half_width * 2 + span) / pitch)):
             start = half_width - i * pitch - 0.118
@@ -166,7 +166,7 @@ def lattice(s, half_width, bottom, top):
             wire = s.plain(
                 "weave",
                 (slope * (a + b) / 2, slope * 0.019, z),
-                (0.022 + s.lod * 0.014, 0.024, math.sqrt(2) * (b - a)),
+                (0.022 + s.lod * 0.003, 0.024, math.sqrt(2) * (b - a)),
                 "khaki",
                 bevel=False,
             )
@@ -178,18 +178,13 @@ def mil_fence(s):
     for h in (0.444, 2.104, 2.41):
         s.plain("rail", (0, 0, h), (2.985, 0.084, 0.093), STEEL, bevel=False)
     s.plain("kickBoard", (0, 0, 0.24), (2.955, 0.118, 0.34), "olive", bevel=False)
-    if s.lod < 2:
-        lattice(s, 1.475, 0.47, 2.094)
-        if not s.lod:
-            for x in (-1.5, 1.5):
-                s.plain("cap", (x, 0, 2.426), (0.174, 0.171, 0.094), "khaki", bevel=False)
-            for x in (-1.11, -0.75, -0.39, -0.03, 0.33, 0.69, 1.05):
-                bar = s.plain("rake", (x, 0, 2.259), (0.041, 0.045, 0.434), STEEL, bevel=False)
-                bar.rotation_euler.y = 0.77
-    else:
-        for sign in (-1, 1):
-            brace = s.plain("brace", (0, 0.018 * sign, 1.27), (0.039, 0.024, 3.376), "khaki")
-            brace.rotation_euler.y = sign * 1.058
+    if not s.lod:
+        for x in (-1.5, 1.5):
+            s.plain("cap", (x, 0, 2.426), (0.174, 0.171, 0.094), "khaki", bevel=False)
+        for x in (-1.11, -0.75, -0.39, -0.03, 0.33, 0.69, 1.05):
+            bar = s.plain("rake", (x, 0, 2.259), (0.041, 0.045, 0.434), STEEL, bevel=False)
+            bar.rotation_euler.y = 0.77
+    lattice(s, 1.475, 0.47, 2.094)
     s.plain("permit", (0, 0, 1.33), (0.685, 0.129, 0.505), STEEL, bevel=False)
     s.plain("warning", (0, 0, 1.419), (0.569, 0.147, 0.173), BAND, bevel=False)
     colliders.cuboid("body", (3.2, 0.35, 2.5), (0, 0, 1.25), s.root)

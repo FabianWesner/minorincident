@@ -105,6 +105,7 @@ def export_variant(directory, tier, omit=(), far_omit=(), owners=None, flat_part
         for obj in native:
             if obj.parent is None: obj.matrix_world = transform @ obj.matrix_world
         low, high = bounds(native)
+    decorative = {re.sub(r'\.\d{3}$', '', obj.name) for obj in reference if obj.get('decorativeEmissive')}
     batch_names = {}
     light_targets = {}
     for obj in reference:
@@ -162,6 +163,7 @@ def export_variant(directory, tier, omit=(), far_omit=(), owners=None, flat_part
         for obj in objects: obj.select_set(True)
         bpy.context.view_layer.objects.active = objects[0]; bpy.ops.object.join()
         obj = bpy.context.object; obj.name = batch_names.get((owner.name if owner else root.name, material.name), (owner.name if owner else root.name) + '_' + material.name)
+        if obj.name in decorative: obj['decorativeEmissive'] = True
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
         # Planar dissolve removes font tessellation, without changing any outline.
         bm = bmesh.new(); bm.from_mesh(obj.data)

@@ -281,21 +281,24 @@ def corn(root, lod):
             verts.extend([(x-0.49,y-0.38,0.06), (x+0.49,y+0.38,0.06),
                           (x+0.49,y+0.38+bend,h), (x-0.49,y-0.38+bend,h)])
             faces.extend([(a, a+1, a+2), (a, a+2, a+3)])
-            if lod == 2:
-                continue
-            blade((x, y, 0), (x + 0.12, y - 0.04, h), 0.05, 0)
-            for i in range(9 if lod == 0 else 3):
-                t = i * 2.39 + k * 1.39
-                height = h * (0.14 + i * (0.086 if lod == 0 else 0.25))
-                blade((x, y, height), (x + 0.52 * math.cos(t), y + 0.52 * math.sin(t), height - 0.14), 0.126, 0.35)
-            if not lod:
+            # Folded leaf pairs share their plan outline across distance tiers.
+            # The near model repeats that whorl farther up the stalk.
+            for i in range((8, 4, 3)[lod]):
+                t = (i % 3) * math.tau / 3 + k * 1.39 + row * .73
+                height = h * (.19 + i * (.087, .162, .205)[lod])
+                dx, dy = .53 * math.cos(t), .53 * math.sin(t)
+                a = len(verts)
+                verts.extend([(x,y,height), (x+.5*dx-.24*dy,y+.5*dy+.24*dx,height+.275),
+                              (x+dx,y+dy,height-.105), (x+.5*dx+.24*dy,y+.5*dy-.24*dx,height+.275)])
+                faces.extend([(a,a+1,a+2),(a,a+2,a+3)])
+            if lod < 2:
                 blade((x + 0.08, y, h - 0.26), (x + 0.21, y + 0.09, h + 0.22), 0.12, 0.112)
     shades = ("apronOlive", "apronSage", "oliveLight", "khaki", "brass", "canvasTan")
     obj = mesh(root, "maize", verts, faces, shades[0])
     for color in shades[1:]:
         obj.data.materials.append(mat(color))
     # A blade has a triangle and a quad. Keep both the same colour, even at the tassel.
-    bands = ((2, 0, 0, 1, 1, 2, 1, 2, 3, 3, 4, 5), (2, 0, 1, 3, 4), (2,))[lod]
+    bands = ((2, 0, 0, 1, 1, 2, 1, 2, 3, 5), (2, 0, 1, 2, 5), (2, 1, 2, 3))[lod]
     for face in obj.data.polygons:
         obj_blade = (face.index // 2) % len(bands)
         face.material_index = bands[obj_blade]
@@ -332,8 +335,6 @@ def wheels(root, lod, axles, paint):
 
             hub(-0.232, 0.183, r, rubber)
             hub(0.161, 0.197, r * 0.64, paint)
-            if lod == 2:
-                continue
             hub(0.186, 0.219, r * 0.39, "trouser")
             hub(0.212, 0.234, r * 0.21, "silver")
             if lod:
@@ -368,31 +369,27 @@ def vehicle(root, lod, combine, burned):
         x = 0.39
         box(root, "tray", (2.75, 0, 0.37), (1.105, 3.588, 0.165), iron)
         rod(root, "reel", (2.803, -1.69, 0.75), (2.803, 1.69, 0.75), 0.335, paint, (12, 8, 4)[lod])
-        if lod < 2:
-            for i in range(8):
-                box(root, "rake", (3.236, -1.59 + i * 0.452, 0.367), (0.35, 0.04, 0.05), trim)
-            for k in SIDES:
-                rod(root, "bearing", (2.801, 1.64 * k, 0.75), (2.801, 1.753 * k, 0.75), 0.391, iron, 8)
-            rod(root, "auger", (-1.578, 0.96, 2.051), (-3.03, 1.148, 2.309), 0.133, paint, 8)
-            rod(root, "discharge", (-3.03, 1.148, 2.309), (-3.148, 1.148, 1.982), 0.151, iron, 8)
+        for i in range(8):
+            box(root, "rake", (3.236, -1.59 + i * 0.452, 0.367), (0.35, 0.04, 0.05), trim)
+        for k in SIDES:
+            rod(root, "bearing", (2.801, 1.64 * k, 0.75), (2.801, 1.753 * k, 0.75), 0.391, iron, 6 if lod==2 else 8)
+        rod(root, "auger", (-1.578, 0.96, 2.051), (-3.03, 1.148, 2.309), 0.133, paint, 8)
+        rod(root, "discharge", (-3.03, 1.148, 2.309), (-3.148, 1.148, 1.982), 0.151, iron, 8)
     else:
         casting(root, (1.032, 0, 1.19), 1.55, 1.15, 0.733, paint, lod)
         box(root, "grille", (1.813, 0, 1.196), (0.072, 0.93, 0.533), iron)
         x = -0.396
-        if lod < 2:
-            rod(root, "stack", (0.631, 0.448, 1.46), (0.631, 0.448, 2.294), 0.077, iron, 10)
-            rod(root, "cap", (0.61, 0.448, 2.251), (0.771, 0.448, 2.353), 0.091, iron, 8)
-            box(root, "bumper", (1.811, 0, 0.678), (0.221, 1.46, 0.236), trim)
-            for i in range(7):
-                box(root, "fin", (1.856, -0.375 + i * 0.125, 1.207), (0.021, 0.055, 0.439), paint)
-            for side in SIDES:
-                box(root, "lamp", (1.803, 0.443 * side, 1.495), (0.095, 0.221, 0.135), trim)
-                casting(root, (-1.105, 0.746 * side, 1.519), 1.45, 0.611, 0.156, paint, lod)
+        rod(root, "stack", (0.631, 0.448, 1.46), (0.631, 0.448, 2.294), 0.077, iron, 10)
+        rod(root, "cap", (0.61, 0.448, 2.251), (0.771, 0.448, 2.353), 0.091, iron, 8)
+        box(root, "bumper", (1.811, 0, 0.678), (0.221, 1.46, 0.236), trim)
+        for i in range(7):
+            box(root, "fin", (1.856, -0.375 + i * 0.125, 1.207), (0.021, 0.055, 0.439), paint)
+        for side in SIDES:
+            box(root, "lamp", (1.803, 0.443 * side, 1.495), (0.095, 0.221, 0.135), trim)
+            casting(root, (-1.105, 0.746 * side, 1.519), 1.45, 0.611, 0.156, paint, lod)
     casting(root, (x, 0, 1.22), 1.249, 1.323, 0.714, paint, lod)
     casting(root, (x, 0, 2.045), 1.193, 1.262, 1.067, glass, lod)
     casting(root, (x, 0, 2.633), 1.473, 1.56, 0.214, trim, lod)
-    if lod == 2:
-        return
     for side in SIDES:
         y = 0.634 * side
         box(root, "belt", (x, y, 1.54), (1.263, 0.08, 0.096), trim)
