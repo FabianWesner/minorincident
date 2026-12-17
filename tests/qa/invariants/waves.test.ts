@@ -405,7 +405,10 @@ for (const tier of ['high', 'low'] as const)
       w.physics.playerBody!.setTranslation(p.transform, true);
       w.physics.playerBody!.setNextKinematicTranslation(p.transform);
       const pair = [s.survivors.find(r => r.injured)!, s.survivors[1]].map(r => w.entities.get(r.id)!);
-      pair.forEach((e, i) => w.solids.relocate(e, { x: 130, z: i ? 16 : 14, y: 1.3 }, 'test.l6-pace', 1.5));
+      // Beside the courier, but outside L6's first-person personal space (fp-polish-2: followers never stand closer than its
+      // radius). Placing them inside it made the first tick measure that separation push instead of the evacuees' pace.
+      const beside = w.solids.contactGeometry.courierSpace!.radiusM + 0.05;
+      pair.forEach((e, i) => w.solids.relocate(e, { x: 130, z: 15 + (i ? beside : -beside), y: 1.3 }, 'test.l6-pace', 1.5));
       const outbreak = w.systems.npcs!.civilians.outbreak!;
       outbreak.turnNow(w.entities.get(outbreak.spawnPedestrian({ x: 132, z: 15 }, { model: 'npc.civilian-man-a.aftermath' }))!);
       const before = pair.map(e => ({ ...e.transform }));
