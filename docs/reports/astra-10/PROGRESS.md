@@ -7,6 +7,8 @@
 
 [4](4.jpg) Both L10 placements at zoom 1, original LOW then revised LOW and HIGH. Both requested the wreck asset. Removed clear-coat reflections on charred vehicles, lowered the tank lamp and broke up the engine deck and skirts.
 
+[4b](4b.jpg) Restored the shared 1.10× Alpha standing fit. Applied the height correction to the screamer silhouette in the same place as its width. The original five-Alpha lineup measures 1.602 m at the crown on both HIGH and LOW in WebGL2, below the 1.672 m limit. The unchanged actor-skins suite went from 1 failure to 15 passes. Typecheck and changed-file ESLint passed. This render-only follow-up came after the fingerprint comparison below.
+
 [5](5.jpg) WebGL2 LOW zoom 1. Sandstone at the zoo, broken rotor stubs and blade debris, card readers and vents on the underground gates, hazard stripe and PARCEL label. Bottom row forces each corn model in order from LOD0 through LOD2 to check the corrected colour sequence.
 
 ## Verification
