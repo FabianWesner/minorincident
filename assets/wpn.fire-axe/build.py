@@ -61,33 +61,35 @@ for o in list(scene.objects):
         mod=o.modifiers.new('lanyard bore','BOOLEAN'); mod.object=cutter; mod.operation='DIFFERENCE'
         bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=mod.name)
 bpy.data.objects.remove(cutter,do_unlink=True)
-# Head profile: tall rectangular poll, narrowed waist, and flared cutting skirt.
+# Head profile: tapered rescue pick, narrowed waist, and flared cutting skirt.
 def profile(name, coords, widths, material, bevel):
     v=[(x,s*w,z) for s in (-1,1) for (x,z),w in zip(coords,widths)]
     n=len(coords); f=[tuple(reversed(range(n))),tuple(range(n,2*n))]
     f += [(j,(j+1)%n,(j+1)%n+n,j+n) for j in range(n)]
     return mesh(name,v,f,material,bevel)
-profile('painted axe head',[(.310,.334),(.400,.334),(.435,.171),(.454,.077),(.263,.077),(.324,.185)], [.032]*6,red,.005)
+profile('painted axe head',[(.328,.270),(.343,.307),(.373,.307),(.403,.259),(.407,.172),(.454,.077),(.263,.077),(.316,.174)], [.026,.014,.014,.026,.031,.027,.027,.031],red,.005)
 profile('sharpened skirt',[(.263,.077),(.454,.077),(.476,.012),(.380,0),(.372,.012),(.368,0),(.249,.012)], [.032,.032,.006,.004,.004,.004,.006],steel,.0015)
-profile('exposed top wedge',[(.325,.334),(.377,.334),(.378,.358),(.334,.361)],[.022]*4,steel,.003)
+profile('exposed top wedge',[(.343,.305),(.352,.360),(.358,.358),(.373,.305)],[.014,.002,.002,.014],steel,.003)
 # Red paint continues onto the neck of the timber.
-sweep('painted neck',[.245,.29,.34],red,.027,.033)
+sweep('painted neck',[.21,.29,.34],red,.028,.034)
+sweep('steel ferrule',[.18,.21],tarnish,.029,.035)
+sweep('ferrule lip',[.174,.182],steel,.03,.036)
 # Deliberate longitudinal grain ridges, proud by 3.5 mm of the timber.
-for j in range(3):
-    xs=[-.20+j*.025+i*(.43-j*.035)/12 for i in range(13)]; theta=math.pi*.16+j*.22
+for j in range(6):
+    xs=[-.20+j*.025+i*(.43-j*.035)/12 for i in range(13)]; theta=math.pi*.16+j*1.04
     v=[]
     for i,x in enumerate(xs):
         t=theta+.085*math.sin(i*.65+j)
-        width=.008*math.sin(math.pi*(i+.3)/12.6)
+        width=.028*math.sin(math.pi*(i+.3)/12.6)
         for dt in (-width,width):v.append((x,.0295*math.cos(t+dt),center(x)+.0355*math.sin(t+dt)))
     mesh('wood grain',v,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(12)],grain)
 # Irregular paint losses and forged scratches, 3.5 mm proud on both cheeks.
 for side in (-1,1):
-    for x,z,s in [(.327,.306,.008),(.388,.287,.005),(.335,.188,.004),(.414,.090,.010),(.296,.095,.008),(.344,.083,.007)]:
+    for x,z,s in [(.34,.253,.006),(.381,.244,.004),(.335,.188,.004),(.414,.090,.010),(.296,.095,.008),(.344,.083,.007)]:
         points=[(x-s,z),(x-s*.65,z+s*.8),(x-s*.1,z+s*.55),(x+s*.4,z+s*.95),(x+s*.55,z-s*.5),(x,z-s*.7)]
-        mesh('paint chip',[(x,side*.0355,z) for x,z in points],[tuple(range(6))],steel)
-    for x,z in [(.353,.252),(.327,.137),(.387,.213)]:
-        mesh('forged scratch',[(x,side*.0355,z),(x+.002,side*.0355,z+.019),(x+.004,side*.0355,z+.002)],[(0,1,2)],tarnish)
+        mesh('paint chip',[(x,side*.031,z) for x,z in points],[tuple(range(6))],steel)
+    for x,z in [(.353,.214),(.327,.137),(.387,.213)]:
+        mesh('forged scratch',[(x,side*.031,z),(x+.002,side*.031,z+.019),(x+.004,side*.031,z+.002)],[(0,1,2)],tarnish)
     # Paint tongues interrupt the straight boundary of the exposed cutting skirt.
     for x,w,d in [(.284,.010,.012),(.324,.008,.009),(.390,.009,.018),(.436,.007,.011)]:
         points=[(x-w,.077),(x+w,.077),(x+w*.4,.077-d*.5),(x,.077-d),(x-w*.5,.077-d*.6)]

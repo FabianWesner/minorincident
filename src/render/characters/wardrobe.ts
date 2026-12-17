@@ -48,12 +48,12 @@ export function tierGearOf(root: Object3D): TierGear | undefined {
 /** Draw just the original rig from the elbows down in an eye-level camera. Keep the same
  * joint weights, clothes, upgrade islands and hand sockets. Repack the index
  * in place only on a view transition, before drawing any part of the skin. */
-function sleeves(gear: TierGear) {
+function sleeves(gear: TierGear, oneHanded: boolean) {
   const { skeleton, geometry } = gear.mesh;
   const joints = geometry.getAttribute('skinIndex');
   const arm = skeleton.bones.map(b => {
     for (let node: Object3D | null = b; node; node = node.parent)
-      if (node.name === 'foreArmL' || node.name === 'foreArmR') return true;
+      if (node.name === 'foreArmR' || (!oneHanded && node.name === 'foreArmL')) return true;
     return false;
   });
   const body = geometry.index!.array.slice();
@@ -68,18 +68,21 @@ function sleeves(gear: TierGear) {
     }
     return dest;
   });
-  return { body, hands, limits, active: false };
+  return { body, hands, limits, active: false, oneHanded };
 }
 
-export function displayTier(gear: TierGear | undefined, tier: number, eyeView = false): void {
+export function displayTier(gear: TierGear | undefined, tier: number, eyeView = false, oneHanded = false): void {
   if (!gear) return;
   gear.eyeActive = eyeView;
   if (gear.field) {
     gear.mesh.visible = !eyeView;
     gear.field.mesh.visible = eyeView;
-    if (eyeView) return displayTier(gear.field, tier, true);
+    if (eyeView) return displayTier(gear.field, tier, true, oneHanded);
   }
-  if (eyeView) gear.sleeves ??= sleeves(gear);
+  if (eyeView && gear.sleeves?.oneHanded !== oneHanded) {
+    if (gear.sleeves) gear.mesh.geometry.index!.array.set(gear.sleeves.body);
+    gear.sleeves = sleeves(gear, oneHanded);
+  }
   const { mesh, sleeves: range } = gear;
   if (range && eyeView !== range.active) {
     const index = mesh.geometry.index!;
