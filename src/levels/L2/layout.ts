@@ -108,7 +108,8 @@ export const l2Dressing: readonly Dressing[] = [
   // Scattered belongings (stand-ins from the town's own props until `decay.dropped-belongings` lands).
   ...(
     [
-      [-43.6, -35.2],
+      // On the plaza, clear of the 13 cm kerbed sidewalk (from z -35.5): at z -35.2 the crate straddled the kerb edge (PO 12-17).
+      [-43.6, -36.6],
       [-33.2, -20],
       [-8, 34.6],
       [20, 34.4],
