@@ -52,6 +52,16 @@ test('a held sitter perceives an infected in any facing, stands, flees from it, 
   expect(c.state).toBe('flee');
   expect(c.dangerUntil!).toBeGreaterThan(w.tick);
   expect(sitter.transform.x).toBeLessThan(3.5);
+  // A chaser that keeps on its heels does not lead it away from its held spot: past the leash it runs across instead.
+  let farthest = 0;
+  for (let i = 0; i < 900; i++) {
+    infected.transform.x = sitter.transform.x + 2;
+    infected.transform.z = sitter.transform.z;
+    run(w, sitter, 1);
+    farthest = Math.max(farthest, Math.hypot(sitter.transform.x - 5, sitter.transform.z));
+  }
+  expect(farthest).toBeGreaterThan(threatReaction.legM);
+  expect(farthest).toBeLessThan(threatReaction.leashM + 0.5);
   // Threat gone: calm after calmS, walk back, sit again with the saved pose and seat activity.
   infected.health.current = 0;
   run(w, sitter, ticks(threatReaction.calmS) + 600);
