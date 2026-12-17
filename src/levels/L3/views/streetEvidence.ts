@@ -1,3 +1,4 @@
+import { paperScatter } from '../../../render/district/paperScatter';
 import { Rng } from '../../../core/Rng';
 import { palette } from '../../../data/palette';
 import { DistrictDecals } from '../../../render/district/DistrictDecals';
@@ -63,20 +64,18 @@ function roadAtlas(c: Brush) {
     c.fillRect(6, 32, 244, 18);
   });
   cell(stamp.papers, () => {
-    for (let i = 0; i < 18; i++) {
-      c.save();
-      c.translate(25 + rand.next() * 206, 25 + rand.next() * 206);
-      c.rotate(rand.next() * Math.PI);
-      c.fillStyle = navy + '77';
-      c.fillRect(-6, -11, 18, 26);
-      c.fillStyle = i % 4 === 1 ? '#efb145' : '#fcecd5';
-      c.fillRect(-9, -13, 18, 26);
-      c.fillStyle = i % 2 ? '#9a4032' : '#246582';
-      c.fillRect(-8, -11, 16, 6);
-      c.fillStyle = asphalt;
-      for (const y of [-3, 1, 5, 9]) c.fillRect(-6, y, 11, 1);
-      c.restore();
-    }
+    c.save();
+    c.translate(cellPx / 2, cellPx / 2);
+    c.scale(7, 7);
+    c.fillStyle = navy + '77';
+    c.fillRect(-6, -11, 18, 26);
+    c.fillStyle = '#fcecd5';
+    c.fillRect(-9, -13, 18, 26);
+    c.fillStyle = '#246582';
+    c.fillRect(-8, -11, 16, 6);
+    c.fillStyle = asphalt;
+    for (const y of [-3, 1, 5, 9]) c.fillRect(-6, y, 11, 1);
+    c.restore();
   });
   cell(stamp.oil, () => {
     for (let i = 0; i < 107; i++) {
@@ -156,7 +155,9 @@ export function evidence(host: LevelViewHost): LevelView {
   const marks: DistrictDecal[] = [];
   const low = host.quality() === 'low';
   const world = host.districts();
+  const scatter = paperScatter(marks, 'response', (x, z) => world?.groundAt(x, z) ?? 0);
   function mark(cell: number, x: number, z: number, w: number, d: number, yaw = 0) {
+    if (cell === stamp.papers) return scatter(cell, x, z, w, d, yaw);
     const y = (world?.groundAt(x, z) ?? 0) + 0.024;
     marks.push({ id: 'street-' + marks.length, scene: 'response', cell, position: [x, y, z], yaw, size: [w, d], ground: true });
   }

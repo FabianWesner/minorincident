@@ -14,3 +14,6 @@ Verified in headless WebGL2 on Metal, with the active renderer tier recorded for
 Mia's scanned palms were already flexed forward before the cower clip bent her arms. Aligned the forearms on each prepared civilian copy with the bind wrist, easing the correction through the elbow. [Eye-height check](elbows.jpg) at 1.3 m. Tested gesture, cower, give, carry, flee and walk on the 11 shelter looks in the live mission with scripted clips, HIGH and LOW.
 
 The cropped player sleeve exposed the inside of the mesh. Guns now have closed profiled forearms, textured vertex colours and curved fingers in weapon space, accounting for camera clearance. Each weapon JPEG compares the original main HIGH grip to both couriers at both tiers. Captured at the live Lakeshore start with forced rack slots for weapons outside the regular loadout. The release ranged path matches main in source. No direct production capture.
+
+## Street scatter
+[Exit, kerb, street and luggage](street.jpg). The rectangular atlas sheared programmes and masonry. Use separately yawed square instances with height samples, reject edges and overlapping sheets, including suitcase contents. The same scatter handles the other printed street atlas in the checkpoint district. No changes to collision.
