@@ -78,8 +78,12 @@ With the earlier interim order (key, then siren), the runner results were: seed 
 
 ## Threat audit L4 (`npm run qa:threat:remote -- --levels L4`)
 
-- Before (main bf655b759): 0 fail flags. Skilled complete, passive tick-budget. First breach 43.4 s with 37 alive, peak alive 55, first attack 10.6 s (hold runs). Copy: scratchpad `l4s2/threat-before/`.
-- After: see the report below this section (filled in when the run finished).
+- **Before** (main bf655b759): 0 fail flags (529.8 s of the 600 s budget). Skilled complete, passive tick-budget. First breach at 43.4 s with 37 alive, peak alive 55.
+- **Interim order** (key, then siren, with the civilian fix): 0 fail flags (572.3 s).
+- **New PO 12-17 flow: PENDING.**
+  - The first try was killed by the 600 s test budget, and a second by the session interrupt. Both times the shared runner was loaded with the batch242 bundle and an architecture job, so stages took 450-470 s against 280-310 s alone.
+  - The L4-07 window moved from `step/key` to `step/hold`: the passive courier now spends the 30 s free fight in it. Check its first attack (≤ 10 s) and ≥ 6/min.
+  - Run it alone in the TEST phase.
 
 ## Tests run
 
@@ -87,6 +91,7 @@ With the earlier interim order (key, then siren), the runner results were: seed 
 - Local focused, 1-2 workers: `tests/engine/l4-siren-squad.test.ts` (new, 3 tests: audio triggers, story lines, siren → squad in position ≤ 20 s and shooting) + `level-audio`: 16/16. Civilian tests `civilian-fear`, `civilian-threat-reaction`, `npcs`, `refuge-ownership`, `shared-correctness`, `shelter-placement`: 36/36.
 - Runner bundle: invariant `civilian-cower` (nightly) 1/1. Focused `l4-siren-squad`, `l4-opening-flush`, `l4-escape-fires`, `l4-collapse-stalls`, `infected-doorways`, `refuge-ownership`, `l4-actor-state`, `level-audio`, `level-view-config`, `level-views`: 25/25. `opening-run` seeds 1-2 complete.
 - `npx tsx tools/qa/acceptance/check-doc.ts`: 20 target rows, 0 mismatches. docs/qa/level-acceptance.md L4 step table and L4-19 are updated with the PO's 12-17 text.
+- Architecture guards: two runner attempts crashed in the vitest worker at `level-no-self-id.test.ts` (`Worker exited unexpectedly`, an infra/memory crash, not an assertion) with a plain `npx vitest run tests/shared/architecture`. **Pending**: run them via `--project architecture --project architecture-fixtures` with `NODE_OPTIONS=--max-old-space-size=6144`, as the batch bundle does.
 - **Fingerprints pending.** The civilian fix is shared sim behaviour (Outbreak), so every level with outbreak civilians may change, not only L4. Re-record in the TEST phase.
 
 ## For the TEST phase
