@@ -3,6 +3,7 @@ import { loadMission } from '../../tools/sim-runner/load';
 import { seatAnchor, seatSpecs, sitHipHeight } from '../../src/sim/district/seats';
 import { worldAssets } from '../../src/content/assets/worldDefinitions';
 import { ShelterMark } from '../../src/levels/L6/views/shelter';
+import { sitRowLifts } from '../../src/render/characters/motion/civilianPoses';
 import type { Placement } from '../../src/content/districts/types';
 
 // Re-review 12-17 (P2): after the canonical bench (0.7) an L6 staged sitter sat in mid-air and another on the bench's very end; the
@@ -38,6 +39,16 @@ test('every sitter sits on its seat anchor, staged poses included', async () => 
       const label = `${level} civilian ${e.id} on ${p.id}`;
       if (Math.abs(forward - seatSpecs[p.assetId].hipX * p.scale[0]) > 0.03)
         errors.push(`${label}: hip ${forward.toFixed(2)} m forward of the seat line`);
+      // Seat-slot overlap: the hip lies on the seat's own footprint (depth and length), not just near its anchor.
+      const depth = (worldAssets[p.assetId].dimensions.x * p.scale[0]) / 2;
+      if (Math.abs(forward) > depth) errors.push(`${label}: hip ${forward.toFixed(2)} m off a ${(2 * depth).toFixed(2)} m deep seat`);
+      // The feet reach the floor in front of the seat (rug, tile or kerb): the seated rows cover hip lifts of -0.12..+0.12 m.
+      const fx = Math.cos(p.yaw),
+        fz = -Math.sin(p.yaw);
+      const feetFloor = world.systems.districts!.groundHeight(a.seat.x + fx * 0.45, a.seat.z + fz * 0.45);
+      const rowLift = p.position[1] + anchor.lift - feetFloor;
+      if (Math.min(...sitRowLifts) - 0.02 > rowLift || rowLift > Math.max(...sitRowLifts) + 0.02)
+        errors.push(`${label}: feet floor ${feetFloor.toFixed(2)} m needs a ${rowLift.toFixed(2)} m seated row`);
       if (Math.abs(along) > half - 0.2)
         errors.push(`${label}: ${along.toFixed(2)} m along a ${(2 * half).toFixed(2)} m seat (off its end)`);
       if (a.seatLift !== undefined && Math.abs(a.seatLift - anchor.lift) > 0.01)
