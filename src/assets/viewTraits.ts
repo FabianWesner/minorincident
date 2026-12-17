@@ -103,6 +103,8 @@ export interface AssetViewTraits {
   readonly highwaySurface?: true;
   /** Lens cut threshold for an enclosing placement; defaults to two thirds. */
   readonly occluderLensFraction?: number;
+  /** Local half-extents of a centred shop shell when its paved terrace extends beyond the facade. */
+  readonly shellHalfExtents?: { x: number; z: number };
   /** Keep an enclosing deck from being treated as a foreground vessel. */
   readonly notTucked?: true;
   /** Authored mechanism behaviour used by the shared district mechanism renderer. */
@@ -242,7 +244,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.mercantile': { brickCladding: true },
   'bld.soda-fountain': { brickCladding: true },
   'bld.police-station': { brickCladding: true },
-  'bld.cafe-corner': { splitRoof: true, brickCladding: true },
+  'bld.cafe-corner': { splitRoof: true, brickCladding: true, shellHalfExtents: { x: 1.571, z: 3.968 } },
   'bld.fire-station': { openBays: ['door_bay_L', 'door_bay_R'], splitRoof: true, concreteInteriorFloor: true },
   'bld.house-a': gable,
   'bld.house-b': gable,
