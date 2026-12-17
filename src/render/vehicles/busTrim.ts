@@ -1,3 +1,5 @@
+import { Color, type BufferGeometry } from 'three/webgpu';
+import type { Materials } from '../Materials';
 import { Sculpt } from '../props/Sculpt';
 
 const navy = '#1d4058',
@@ -88,4 +90,17 @@ export function coachTrim(low: boolean) {
   s.box(navy, [-4.604, 2.422, 0], [0.035, 0.151, 1.877]);
   for (let i = -2; i <= 2; i++) s.box(brass, [-4.63, 2.433, i * 0.29], [0.022, 0.069, 0.152]);
   return s;
+}
+
+// The profiled coach wheels are batched in axle space. Pick out the
+// existing concentric casting without another mesh or a second pivot.
+export function coachHub(geometry: BufferGeometry, radius: number, materials: Materials) {
+  const position = geometry.getAttribute('position');
+  const swatch = geometry.getAttribute('_palette');
+  const rim = materials.nearest(new Color(silver));
+  const cap = materials.nearest(new Color('#647684'));
+  for (let i = 0; i < position.count; i++) {
+    const r = Math.hypot(position.getX(i), position.getY(i)) / radius;
+    if (r < 0.7) swatch.setX(i, r < 0.3 ? cap : rim);
+  }
 }
