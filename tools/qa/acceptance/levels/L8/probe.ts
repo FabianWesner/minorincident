@@ -136,8 +136,14 @@ export class L8Probe implements LevelProbe {
   }
   /** Solo-cage orders deliberately hold the party outside the active animal gate; counted for audit visibility. */
   arenaWait(world: SimWorld, e: EntitySnapshot): boolean {
-    const activeSoloArena = !!l8Of(world.systems.missions!)!.state.arenas.some(arena => arena.phase === 1 || arena.phase === 2);
-    return !!(activeSoloArena && (e.companion?.arenaWait || e.civilian?.survivor?.arenaWait || e.civilian?.ally?.arenaWait));
+    const active = l8Of(world.systems.missions!)!.state.arenas.find(arena => arena.phase === 1 || arena.phase === 2);
+    if (!active) return false;
+    if (e.companion?.arenaWait || e.civilian?.survivor?.arenaWait || e.civilian?.ally?.arenaWait) return true;
+    // PO 2026-12-16 (lane/l8-arenas-2): armed soldiers follow her into the running cage fight and hold a firing spot behind
+    // her (zoo/boarding.ts waitSlot). Holding that spot while she dodges is fighting, not escort walking, like the arena wait.
+    const ally = e.civilian?.ally,
+      stage = l8Route.find(r => r.id === active.id);
+    return !!(ally?.role === 'soldier' && ally.gun && stage && inRect(e.transform, stage.zone));
   }
   /** The escape-escort window begins at the breach; the deliberate sanctuary minute is outside its pace/wait denominator. */
   followerExcluded(world: SimWorld): boolean {
