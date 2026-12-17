@@ -234,8 +234,7 @@ export class DistrictAssets {
         this.sharedMaterials.set(key, child.material as Material);
         this.batchMaterials.add(child.material as Material);
       }
-      // Batched light-bearing dressing keeps the world's existing player cutaway; standing crop too, so the courier
-      // stays readable while she hides in it (PO 12-17 corn concealment).
+      // Batched light-bearing dressing keeps the world's existing player cutaway.
       if (child.material instanceof PaletteMaterial) child.material.seeThrough();
     }
   }
@@ -433,8 +432,11 @@ export class DistrictAssets {
           node.castShadow = false;
         }
       });
+    } else {
+      // The shared crop shader parts stalks locally. A screen-space group
+      // cut can clear a whole plot when a crowd crosses its edge.
+      this.share(root);
     }
-    this.share(root);
     if (placement?.highwaySurface || model?.highwaySurface) this.finishRoad(root);
     if (placement?.neonSign) {
       // The artwork is identical at every LOD. New maps/materials per streamed

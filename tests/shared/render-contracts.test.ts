@@ -1050,6 +1050,24 @@ test('static placement batches reuse their graph and narrow barriers keep the fo
   expect(platformPolicy.courierTucked).toBe(false);
   expect(platformPolicy.seeThroughAudit().lensPlacements).toEqual([]);
 
+  // The shop should open only when it stands between the lens and the courier on the terrace.
+  const shop = new Object3D();
+  const cafe = { ...platform, id: 'bld.cafe-corner', refs: [shop], foot: { cx: 0, cz: 0, hx: 3.7, hz: 9.36 } };
+  const cafePolicy = new DistrictOcclusion(
+    { ...parts, lodBatches: [cafe] } as unknown as PolicyArgs[0],
+    {} as PolicyArgs[1],
+    () => {},
+    () => {},
+  );
+  for (const side of [1, -1]) {
+    const eye = camera.clone();
+    eye.position.set(side * 10, 3, 0);
+    eye.lookAt(2.5, 0.7, 0);
+    eye.updateMatrixWorld();
+    cafePolicy.update({ camera: eye } as typeof vehicleView, true, { x: 2.5, y: 0.7, z: 0 });
+    expect(!!shop.userData.occluder).toBe(side < 0);
+  }
+
   const lighting = new Lighting(new Scene()),
     shading = new Materials(lighting),
     material = shading.fromVertexColors('joint');

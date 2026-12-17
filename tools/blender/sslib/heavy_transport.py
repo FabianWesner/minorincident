@@ -256,14 +256,16 @@ def school(s):
                           (1.899,1.752,3.257 if s.decay else 3.667,.889)],HONEY,.327)
     coachwork(s,'crown',[(2.981,-3.994,2.027,1.542),(3.144,-3.94,1.975,1.521),
                          (3.308,-3.816,1.86,1.395),(3.391,-3.681,1.761,1.16)],HONEY,.268)
-    if s.lod < 2:
-        for i in range(7):
-            s.box('roof-bow',(-3.454+i*.814,0,3.407),(.067,2.292,.04),STEEL)
-        for k in SIDES:
+    # The ribs and two hatch vents carry the silhouette from above.
+    for i in range(7):
+        s.box('roof-bow',(-3.454+i*.814,0,3.407),(.067,2.292,.04),STEEL)
+    for k in SIDES:
+        if s.lod < 2:
             s.box('rain-channel',(-.95,k*1.182,3.388),(5.134,.05,.052),HONEY)
-            s.box('vent',(-1+k*1.619,0,3.437),(.67,.765,.055),BLACK)
-            for x in (-.22,0,.22):
-                s.box('louvre',(-1+k*1.619+x,0,3.466),(.127,.754,.033),STEEL)
+        s.box('hatch',(-1+k*1.619,0,3.396),(.867,.957,.071),STEEL)
+        s.box('vent',(-1+k*1.619,0,3.437),(.67,.765,.055),BLACK)
+        for x in (-.22,0,.22):
+            s.box('louvre',(-1+k*1.619+x,0,3.466),(.127,.754,.033),STEEL)
     passenger_compartment(s,-3.812,1.838,1.548,1.828,2.996,
                           [-3.764,-2.766,-1.756,-.746,.264,.793,1.823],
                           HONEY,[-3.254,-2.246,-1.238,-.229,1.19])
@@ -279,7 +281,6 @@ def school(s):
                        RED if j else WHITE,(0,math.pi/2,0))
         if s.lod < 2:
             letter_side(s,'COUNTY   SCHOOLS',-1.339,side*1.572,1.46,.369,BLACK)
-            s.box('hatch',(-1+side*1.619,0,3.396),(.867,.957,.071),STEEL)
             if s.decay:
                 s.beam('torn-frame',(-1.741,side*1.573,2.851),(-.924,side*1.533,1.859),.054,STEEL)
         if s.decay:

@@ -250,15 +250,33 @@ function water(c: Brush, r: Rng) {
   c.setLineDash([]);
 }
 
+// The parcel truck faces north, four metres east of the yard centre.
+// Its tyres leave paired herringbone impressions, worn away in patches.
 function ruts(c: Brush) {
-  c.save();
-  c.translate(557, -195);
-  c.rotate(-0.08);
-  for (const x of [-55, 55]) {
-    box(c, x, 0, 17, 1320, '#472d3270');
-    for (let j = 0; j < 110; j++) box(c, x - 2, j * 12, 21, 4, '#2518246e');
+  const scale = sheet / 28;
+  const truck = centre + 4 * scale;
+  const r = new Rng(53, 'tyre wear');
+  for (const wheel of [-1, 1]) {
+    const x = truck + wheel * 1.11 * scale;
+    for (let y = centre - scale; y < sheet; y += 7) {
+      c.save();
+      const turn = Math.max(0, y - centre - 4 * scale) / sheet;
+      c.translate(x - turn * turn * sheet, y);
+      c.rotate(2 * turn);
+      c.globalAlpha *= (0.54 + r.next() * 0.46) * Math.min(1, (sheet - y) / 80);
+      box(c, -6, 0, 12, 8, '#67433145');
+      for (const side of [-1, 1]) {
+        c.save();
+        c.scale(side, 1);
+        c.rotate(0.47);
+        box(c, 0, 0, 7, 3, '#4e302477');
+        box(c, 0, 3, 6, 1, '#ffd38886');
+        c.restore();
+      }
+      disc(c, r.next() * 18 - 9, r.next() * 7, r.next() * 2, '#99674a');
+      c.restore();
+    }
   }
-  c.restore();
 }
 
 function boardwalk(c: Brush, r: Rng) {

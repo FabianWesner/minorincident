@@ -440,6 +440,11 @@ export class InteractionView extends Group {
     const key = `${id}:${canonical}`;
     if (!this.prototypes.has(key) && assetView(id)?.firstAidCase) {
       const body = new Mesh(firstAidCase(), this.materials.fromVertexColors('surface:first-aid'));
+      // Keep the cross facing up and the case below the courier's shin
+      // when she walks over a pack she cannot collect at full health.
+      body.rotation.z = Math.PI / 2;
+      body.scale.setScalar(0.78);
+      body.position.set(0.25, 0.138, 0);
       body.receiveShadow = body.castShadow = true;
       this.geometries.add(body.geometry);
       this.prototypes.set(key, Promise.resolve(new Group().add(body)));

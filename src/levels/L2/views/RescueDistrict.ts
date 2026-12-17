@@ -223,6 +223,30 @@ export class RescueDistrict extends DistrictDressing {
   constructor(private readonly view: LevelViewHost) {
     const host = view;
     super(host, 'rescue');
+    // Match the forecourt blade and cap even at the lowest mesh tier.
+    const stop = host.districts()?.world.districts[0]?.layout.placements.find(p => p.assetId === 'bld.gas-station');
+    if (stop) {
+      const [cx, , cz] = stop.position;
+      const roof = new Sculpt(8);
+      for (let i = -5; i <= 5; i++) {
+        const v = i * 0.87;
+        roof.box(i % 2 ? '#829793' : '#879e9c', [1.788, 5.166, v], [6.36, 0.086, 0.87]);
+        roof.box('#49626a', [1.788, 5.22, v + 0.42], [6.36, 0.04, 0.038]);
+      }
+      this.model(roof, cx, cz, east);
+      const blade = paint(512, 224, c => {
+        c.fillStyle = teal;
+        c.fillRect(0, 0, 512, 224);
+        c.fillStyle = '#db5136';
+        c.fillRect(0, 154, 512, 70);
+        c.fillStyle = butter;
+        c.font = 'italic 900 166px Arial';
+        c.fillText('FUEL', 248, 91);
+        c.font = 'bold 48px Arial';
+        c.fillText('OPEN  24  HRS', 256, 193);
+      });
+      for (const side of [-1, 1]) this.sign(blade, cx - 4.579 + side * 0.245, 6.821, cz - 3.396, 3.24, 1.4, side * east);
+    }
     this.object.name = 'Grove • firelight';
     const low = host.quality() === 'low';
     const { x, z } = l2Station;

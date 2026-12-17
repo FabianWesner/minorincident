@@ -3,7 +3,19 @@
  * (scorched locomotive, a gutted coach, a boxcar and an open wagon), its fires, smoke and wheel sparks, and the crossing signals that
  * flash while it comes. Pose = `trainCars(tick)`; render only, the sim owns every contact (driving/train.ts).
  */
-import { Group, Mesh, MeshBasicNodeMaterial, SphereGeometry, type BufferGeometry } from 'three/webgpu';
+import {
+  AdditiveBlending,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Sprite,
+  SpriteMaterial,
+  Group,
+  Mesh,
+  MeshBasicNodeMaterial,
+  SphereGeometry,
+  type BufferGeometry,
+} from 'three/webgpu';
 import { Rng } from '../../../core/Rng';
 import { crossing } from '../../../content/districts/crossing';
 import type { LevelView, LevelViewHost } from '../../../render/levelView';
@@ -16,7 +28,8 @@ import { locomotive, wagon, railTop, gauge, axleOffset } from './rollingStock';
 import { signals } from './switchback';
 
 // Leave room for half a locomotive inside the 72 m painted horizon.
-const horizonDepth = 63, sightRange = 390;
+const horizonDepth = 63,
+  sightRange = 390;
 const iron = '#433d48',
   chrome = '#8f8a84',
   ballast = '#544850',
@@ -78,6 +91,35 @@ const fireSpots: readonly (readonly [number, number, number])[][] = [
   ],
 ];
 
+/** Mipmapped hot cores keep the roofline legible when a flame is only a few pixels tall. */
+function distantFlame(): DataTexture {
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let row = 0; row < size; row++) {
+    const y = (row + 0.5) / size;
+    const rise = Math.max(0, y - 0.32);
+    for (let col = 0; col < size; col++) {
+      const x = (col + 0.5) / size - 0.5;
+      const drift = rise * (0.25 + 0.08 * Math.sin(y * 19));
+      const core = Math.max(0, 1 - Math.hypot((x + drift) / 0.18, (y - 0.32) / 0.54));
+      const tip = Math.max(0, 1 - Math.hypot((x - 0.15 + drift) / 0.1, (y - 0.32) / 0.34));
+      const heat = y < 0.24 ? 0 : Math.min(1, 2 * Math.max(core, tip));
+      const halo = Math.max(0, 1 - Math.hypot(x, y - 0.44) * 2) ** 2;
+      const offset = (row * size + col) * 4;
+      pixels[offset] = 255;
+      pixels[offset + 1] = 30 + 178 * heat;
+      pixels[offset + 2] = 6 + 75 * heat;
+      pixels[offset + 3] = 255 * Math.max(heat, halo * 0.78);
+    }
+  }
+  const map = new DataTexture(pixels, size, size);
+  map.generateMipmaps = true;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
 export class TrainView implements LevelView {
   readonly object = new Group();
   private readonly cars: Group[] = [];
@@ -87,6 +129,17 @@ export class TrainView implements LevelView {
   private readonly lampOff: MeshBasicNodeMaterial;
   private readonly glow: MeshBasicNodeMaterial;
   private readonly paint;
+  private readonly roofFires: Sprite[][] = [];
+  // The smoke and flame pool is culled at the cab far plane. Keep a soft,
+  // depth-tested orange core on the projected roof through the transition.
+  private readonly embers = new SpriteMaterial({
+    map: distantFlame(),
+    blending: AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  });
   private readonly low: boolean;
   private fireKeys: number[] = [];
   private sparkAt = 0;
@@ -112,6 +165,15 @@ export class TrainView implements LevelView {
       const mesh = this.add(body.geometry(), this.paint, group);
       mesh.castShadow = mesh.receiveShadow = true;
       this.add(glow.geometry(), this.glow, group);
+      const fires: Sprite[] = [];
+      this.roofFires.push(fires);
+      for (const [x, y] of fireSpots[i]) {
+        if (this.low && fires.length) break;
+        const ember = new Sprite(this.embers);
+        ember.position.set(x, y + 1, 0);
+        fires.push(ember);
+        group.add(ember);
+      }
       this.cars.push(group);
       this.object.add(group);
     }
@@ -153,6 +215,13 @@ export class TrainView implements LevelView {
       g.scale.setScalar(scale);
       g.children[0].castShadow = scale === 1;
       g.rotation.y = c.yaw;
+      const fade = Math.min(1, Math.max(0, (distance - horizonDepth) / 30), (sightRange - distance) / 45);
+      for (let j = 0; j < this.roofFires[i].length; j++) {
+        const ember = this.roofFires[i][j];
+        const radius = fireSpots[i][j][2] * fade;
+        ember.visible = radius > 0;
+        ember.scale.set(7 * radius, (7 + 1.2 * Math.sin(tick * 0.21 + j + i * 5)) * radius, 1);
+      }
     }
     // Crossing signals: alternate pairs at ~1.4 Hz while the train comes or is over the crossing.
     const blink = Math.floor((tick / 60) * 2.8) % 2;
@@ -215,6 +284,8 @@ export class TrainView implements LevelView {
     for (const key of this.fireKeys) blasts?.movingFire(key, null);
     this.fireKeys = [];
     for (const g of this.geometries) g.dispose();
+    this.embers.map?.dispose();
+    this.embers.dispose();
     this.paint.dispose();
     this.glow.dispose();
     this.lampOn.dispose();

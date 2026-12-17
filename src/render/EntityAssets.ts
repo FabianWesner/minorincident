@@ -1,6 +1,6 @@
 import { coachSeat } from '../data/vehicles';
 import { presentationOf } from '../presentation/levelPresentation';
-import { coachTrim } from './vehicles/busTrim';
+import { coachHub, coachTrim } from './vehicles/busTrim';
 import { PaletteMaterial } from './PaletteMaterial';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { lowSetPieceRange, modelLod } from './lodPolicy';
@@ -205,6 +205,8 @@ export class EntityAssets extends Group {
             if (name && radii.has(name)) {
               node.name = name;
               node.userData.wheelRadius = radii.get(name);
+              if (this.shading && assetView(asset)?.coachRoster && node instanceof Mesh)
+                coachHub(node.geometry, node.userData.wheelRadius, this.shading);
             }
           });
           model.traverse(node => {

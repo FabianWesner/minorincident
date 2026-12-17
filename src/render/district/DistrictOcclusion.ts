@@ -267,6 +267,9 @@ export class DistrictOcclusion {
   }
   private updateCutPlacements(all = false): void {
     for (const entry of this.parts.lodBatches) {
+      // Only a bounded cut exposes the inside of a shell. With a whole
+      // building dissolve the inward-facing plaster would remain as a slab.
+      if (entry.liner) entry.liner.visible = !this.wholeBuildings;
       if (entry.height < occluderMinHeight && !isStructuralOccluder(entry.id)) continue;
       for (const ref of entry.refs) {
         const enabled = all || this.cutPlacements.has(ref);
@@ -453,6 +456,17 @@ export class DistrictOcclusion {
     // use the full projected body so narrow props cannot cover just the head.
     return this.cutBlockers(view, centre, points, n, courier, companion);
   }
+  /** The projected group can extend metres beyond either walker. Only their
+   * own centre lines should open a whole building or a terraced storefront. */
+  private walkerPoint(
+    index: number,
+    courier: { x: number; z: number },
+    y: number,
+    companion?: { x: number; y: number; z: number },
+  ): Vector3 {
+    if (index === 2 && companion) return this.holeCorner.set(companion.x, companion.y, companion.z);
+    return this.holeCorner.set(courier.x, y + (index === 0 ? 0.2 : -0.55), courier.z);
+  }
   /** The corgi's generous box corner inside a prop's conservative box is contact, not cover; the
    * cut carved the uncovered console beside them into dark slivers. A subject point inside a non-building box only counts while
    * the courier herself stands within its footprint (tent, shelter); otherwise the segment must pass through the box in front of it. */
@@ -476,6 +490,12 @@ export class DistrictOcclusion {
       // Open framing leaves the space between uprights playable. Its visual
       // enclosure can differ from the original placement's bounding box.
       const open = traits?.notTucked || assetView(models?.[entry.id] ?? worldAssets[entry.id]?.aliasOf)?.notTucked;
+      // The terrace extends beyond the windows. Test the shop facade against
+      // walkers directly, retaining the full vehicle envelope on the road.
+      const hx = traits?.shellHalfExtents?.x ?? entry.foot.hx;
+      const building =
+        (this.wholeBuildings && entry.id.startsWith('bld.')) ||
+        (traits?.shellHalfExtents !== undefined && !view.driving && !this.vehicleSilhouette);
       for (const ref of entry.refs) {
         // Reject distant placements before deriving their oriented centre. Include the
         // entire centre offset so this preserves the exact 24 m test below at every yaw.
@@ -508,26 +528,13 @@ export class DistrictOcclusion {
           // foreground (the lens cut keeps everything behind her and her floor), like an enclosing building.
           // The open gun platform is a deck, not an enclosing vessel.
           // Clearing its whole foreground leaves the mounted gun floating.
-          tucked =
-            !open &&
-            entry.height * ref.scale.y >= 4 &&
-            ux < entry.foot.hx + tuckMargin &&
-            uz < entry.foot.hz + tuckMargin;
+          tucked = !open && entry.height * ref.scale.y >= 4 && ux < entry.foot.hx + tuckMargin && uz < entry.foot.hz + tuckMargin;
           // The raised deck she walks on is not a prop she is tucked against; standing on the
           // placement (inside its footprint, feet above its base) kept her a gold foreground ghost for the whole climb.
           if (tucked && !contact && courier.y !== undefined && courier.y - 0.7 > ref.position.y + standOnLift) tucked = false;
         }
-        const building = this.wholeBuildings && entry.id.startsWith('bld.');
         for (let i = 0; i < (building && courier?.y !== undefined ? 2 + (companion ? 1 : 0) : count); i++) {
-          // The projected subject can include nearby infected and the corgi.
-          // Its centre may be many metres from the courier; use her
-          // own centre line for building occlusion instead of that union.
-          const point =
-            building && courier?.y !== undefined
-              ? i === 2 && companion
-                ? this.holeCorner.set(companion.x, companion.y, companion.z)
-                : this.holeCorner.set(courier.x, courier.y + (i === 0 ? 0.2 : -0.55), courier.z)
-              : points[i];
+          const point = building && courier?.y !== undefined ? this.walkerPoint(i, courier, courier.y, companion) : points[i];
           const dx = point.x - o.x,
             dy = point.y - o.y,
             dz = point.z - o.z,
@@ -538,8 +545,8 @@ export class DistrictOcclusion {
           for (let axis = 0; axis < 3; axis++) {
             const origin = axis === 0 ? lox : axis === 1 ? o.y : loz;
             const delta = axis === 0 ? ldx : axis === 1 ? dy : ldz;
-            const min = axis === 0 ? -entry.foot.hx : axis === 1 ? ref.position.y : -entry.foot.hz;
-            const max = axis === 0 ? entry.foot.hx : axis === 1 ? ref.position.y + entry.height * ref.scale.y : entry.foot.hz;
+            const min = axis === 0 ? -hx : axis === 1 ? ref.position.y : -entry.foot.hz;
+            const max = axis === 0 ? hx : axis === 1 ? ref.position.y + entry.height * ref.scale.y : entry.foot.hz;
             if (Math.abs(delta) < 1e-6) {
               if (origin < min || origin > max) {
                 exit = -1;
@@ -656,7 +663,9 @@ export class DistrictOcclusion {
   /** Only the courier's own placement lifts its roof. Test in asset space so yaw, scale and rectangular footprints agree. */
   private updateRoofs(player: { x: number; y?: number; z: number }): void {
     for (const entry of this.parts.lodBatches) {
-      if (!assetView(entry.id)?.splitRoof) continue;
+      const traits = assetView(entry.id);
+      if (!traits?.splitRoof) continue;
+      const shell = traits.shellHalfExtents;
       const { x, y, z } = worldAssets[entry.id].dimensions;
       for (const ref of entry.refs) {
         // Reject distant roofs before updating/inverting their placement matrices.
@@ -666,13 +675,13 @@ export class DistrictOcclusion {
         if (Math.hypot(player.x - entry.origin[0] - ref.position.x, player.z - entry.origin[1] - ref.position.z) <= radius) {
           ref.worldToLocal(this.roofPoint.set(player.x - entry.origin[0], player.y ?? 0, player.z - entry.origin[1]));
           inside =
-            Math.abs(this.roofPoint.x) < x / 2 - 0.2 &&
-            Math.abs(this.roofPoint.z) < z / 2 - 0.2 &&
+            Math.abs(this.roofPoint.x) < (shell?.x ?? x / 2) - 0.2 &&
+            Math.abs(this.roofPoint.z) < (shell?.z ?? z / 2) - 0.2 &&
             this.roofPoint.y >= -0.1 &&
             this.roofPoint.y < y;
         }
         // Only the market rescue sets the cutaway.
-        if (this.marketRescueCutaway && assetView(entry.id)?.rescueCutaway) inside = true;
+        if (this.marketRescueCutaway && traits.rescueCutaway) inside = true;
         if (entry.id === this.keepRoof) inside = false;
         if (Boolean(ref.userData.roofHidden) === inside) continue;
         for (const group of [entry.hero, entry.near, entry.far]) group.roofVisible(!inside, ref);

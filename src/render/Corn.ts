@@ -238,7 +238,13 @@ export function cornMaterial(materials: Materials) {
     const wind = sin(positionWorld.x.mul(0.7).add(positionWorld.z.mul(0.4)).add(materials.wind.mul(1.5)))
       .mul(0.09)
       .mul(weight);
-    return positionLocal.add(result).add(vec3(wind, 0, wind.mul(0.4)));
+    // Keep roots planted and ease stalks back to full height across two rows.
+    // The courier owns slot zero, even when stationary. Use the same falloff
+    // across tile boundaries regardless of nearby enemies or camera zoom.
+    const distance = rootWorld.xz.sub(movers[0].xz).length();
+    const pocket = distance.smoothstep(0.95, 3.2).oneMinus();
+    const drop = positionGeometry.y.mul(attribute('_placement1', 'vec4').y).mul(pocket).mul(0.89);
+    return positionLocal.add(result).add(vec3(wind, drop.negate(), wind.mul(0.4)));
   })();
   material.side = DoubleSide;
   material.alphaTest = 0.42;
