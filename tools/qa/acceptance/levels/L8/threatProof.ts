@@ -36,7 +36,7 @@ export function proveThreat(): void {
       combat: { query: { visible: () => true }, runner: { loadout: { current: () => ({ id: 'weapon.handgun' }) } } },
       applyInput: () => {},
     });
-    installKitingPolicy(world, receipt, 'L8');
+    installKitingPolicy(world, receipt, 'L8', 'retreat', 0);
     world.applyInput(emptyInput(), 'mouse-keyboard');
     assert.equal(receipt.samples, 0, 'wandering L8 residents are not a pursuing horde');
     for (const e of active) e.infected.state = 'chase';

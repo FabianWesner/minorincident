@@ -50,6 +50,8 @@ export function installKitingPolicy(
   receipt: KitingReceipt,
   level: RunnerLevel,
   style: KitingStyle = 'retreat',
+  /** Ticks a chaser must survive within 10 m before the window opens (proof fixtures with a frozen clock pass 0). */
+  seasonTicks = seasonedTicks,
 ): () => boolean {
   const policy = levelQa(level).native.kiting;
   const applyInput = world.applyInput.bind(world);
@@ -235,7 +237,7 @@ export function installKitingPolicy(
       if (targetsCourier(entity) && Math.hypot(entity.transform.x - position.x, entity.transform.z - position.z) <= seasonedRangeM) {
         const since = nearSince.get(entity.id) ?? world.tick;
         nearSince.set(entity.id, since);
-        if (world.tick - since >= seasonedTicks) seasoned = true;
+        if (world.tick - since >= seasonTicks) seasoned = true;
       } else nearSince.delete(entity.id);
     if (sampleUntil === null && (!closePursuer || !denseHorde || !seasoned)) {
       selectedButtonHeld = false;
