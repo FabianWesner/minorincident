@@ -587,3 +587,13 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 ### 2026-12-17 — corgi-vs-dogs (the corgi fights infected dogs; Opus)
 - **Found:** a lure (`noiseTarget`) is not enough to give an archetype body a non-human target: the party-notice step (`noticeDuringApproach`) deletes it and retargets to the courier ("the corgi stands for its courier"), and a hit from a party member sets `provoked`, whose target the archetype brain then drops because it is no "human" (state reset to idle every tick). The first green test was a dog standing idle while the corgi chewed it. Trace the target's state per tick before trusting a kill time.
 - **Apply:** a companion-owned target is a lure the notice/provoke steps leave alone, and the lured body's bite reports back through a direct system call, not a new `world.events.on` (listener counts are in the full digest).
+
+### 2026-12-17 — l9-l10-continuity (level seams)
+- **Didn't work:** two levels each authoring their own copy of a shared place. L10's generated dressing had "the crash" as a clean
+  static APC across the road and the kit 2.5 m off, while L9's wreck is a live vehicle entity that lands wherever the deck angle
+  sent it. **Apply:** a place two levels show goes into one content definition (`src/content/districts/crossingCrash.ts`); the
+  earlier level ends on it exactly and the later level stages the same entity type from it; a test pins both layouts to it.
+- **Worked:** comparing seams in the real game with one fixed inspection camera on both frames (`tools/qa/level-seam.ts`:
+  checkpoint -> mission state -> next level from that very save). The game camera alone hid the mismatch's cause.
+- **Watch:** `screenshotReady()` hangs while the QA build is paused; shoot after a short wait instead. In a `--no-assets` slim
+  worktree `npm test` fails the asset-reading render contracts (flamingo); not a lane regression.

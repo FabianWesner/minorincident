@@ -37,6 +37,7 @@ import { levelTenMission } from './mission';
 import { l10EncountersOf, l10Services } from './services';
 import { enforceCureArsenal, migrateCureResume, restoreHandoverCorgi, validCureCheckpoint } from './cureSave';
 import { levelTenPresentation } from './presentation';
+import { applyCrashWreckDamage, stageCrashWreck } from './crashWreck';
 import { applyPopulationPolicy, type LevelFlag, type LevelWorldFlags } from '../../sim/level/worldFlags';
 import { storyBeat, type StoryShot } from '../../sim/missions/story';
 import { levelTenDialogue } from './dialogue';
@@ -62,6 +63,7 @@ function installWorld(world: SimWorld): void {
   installCombatStaging(world);
   const services = l10Services(world);
   applyPopulationPolicy(world.systems.infected!.population, { strict: true });
+  stageCrashWreck(world);
   if (![...world.entities.iterate()].some(e => e.bicycle)) world.systems.vehicles!.bicycle.spawnMotorbike({ x: 2800, z: 45 }, 0);
   const pursuit = installMegaPursuit(world, { route: curePursuitRoute, profile: megaProfiles.armouredTrail });
   services.pursuitSystem = pursuit;
@@ -296,7 +298,10 @@ export const levelTen: LevelPackage<'L10'> = {
     preset: level10Preset,
     directHandover: true,
     normalizeSave: enforceCureArsenal,
-    applyCarried: restoreHandoverCorgi,
+    applyCarried: (world, save) => {
+      restoreHandoverCorgi(world, save);
+      applyCrashWreckDamage(world, save);
+    },
     /** The hangar armory's flamethrower grant replaces the racks with the hangar issue. */
     rackResetGrant: 'weapon.flamethrower',
     resume: { migrate: migrateCureResume, valid: validCureCheckpoint },
