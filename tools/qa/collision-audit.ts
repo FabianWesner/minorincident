@@ -260,7 +260,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     report[level] = offenders;
     const solid = offenders.filter(o => o.kind === 'solid' && o.freeArea >= Number(values['min-area']));
     console.log(`${level}: ${solid.length} wall offenders; ${offenders.length - solid.length} decor/pushable/low-face entries`);
-    for (const o of offenders.slice(0, 60))
+    for (const o of [...solid, ...offenders.filter(o => !solid.includes(o))].slice(0, 60))
       console.log(
         `  ${o.kind.padEnd(8)} ${o.assetId.padEnd(30)} ${o.placement.padEnd(36)} free ${o.freeArea.toFixed(1)} m² (${(o.share * 100).toFixed(0)}%) low ${o.freeLowArea.toFixed(1)} x ${o.min[0]}..${o.max[0]} z ${o.min[2]}..${o.max[2]}; at ${o.spots.map(s => `(${s.x},${s.z})`).join(' ')}`,
       );

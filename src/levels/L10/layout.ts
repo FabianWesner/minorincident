@@ -121,8 +121,17 @@ function l10CrashSite(layout: DistrictLayout): void {
     }
     for (const c of layout.colliders.filter(c => c.id === site.id)) {
       c.aabb.min[0] = gully.x - gully.half - 7.6;
-      c.aabb.max[0] = gully.x + gully.half;
+      c.aabb.max[0] = gully.x + gully.half + 1.2; // + the broken deck lip drawn to x 525.14
     }
+    // The kit's far-bank guardrails (x 525..533.4, z 6.3..7, kept clear of the wreck shoulder at z >= 7) are drawn walls on the road edge, outside the 12 m lane. The box above
+    // stops at the gully lip so she can start on the far bank, which left the rails walk-through (walk-through audit 12-17).
+    for (const side of [-1, 1])
+      layout.colliders.push({
+        id: `${site.id}/rail-${side < 0 ? 'south' : 'north'}`,
+        minTier: 0,
+        maxTier: 6,
+        aabb: { min: [gully.x + gully.half + 1.2, 0, side < 0 ? -7 : 6.3], max: [site.visualAabb.max[0] + 0.1, 1.2, side < 0 ? -6.3 : 7] },
+      });
   }
   for (const name of ['cure-crash', 'player-start']) layout.anchors[name] = { position: [courier.x, 0, courier.z], yaw: 0 };
 }
