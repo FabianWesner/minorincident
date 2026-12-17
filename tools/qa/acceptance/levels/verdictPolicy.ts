@@ -11,6 +11,8 @@ export interface VerdictPolicy {
   focus(phase: CriterionPhase, receipt: LevelReceipt | undefined, add: Add): void;
   source(stage: StageResult): NativeStage | undefined;
   multiSeedPace: boolean;
+  /** Skilled seeds 1..n whose 20 s kiting samples are pooled into the kiting rows (1 = seed 1 only). */
+  kitingSeeds: number;
   passiveCompletion: boolean;
   kitingOnFoot: boolean;
   completedWindows: boolean;
@@ -25,6 +27,7 @@ export const ordinaryVerdict: VerdictPolicy = {
   focus: () => {},
   source: stage => stage.native,
   multiSeedPace: false,
+  kitingSeeds: 1,
   passiveCompletion: false,
   kitingOnFoot: true,
   completedWindows: false,

@@ -96,7 +96,7 @@ export async function levelReceipts(
     const passiveFlags: string[] = passiveStage.error ? [`AUDIT_ERROR:${passiveStage.error}`] : [];
     const extras = policy.early(stage, observation, passiveFlags);
     if (policy.passiveCompletion && !passiveRun?.completed) passiveFlags.push(`INCOMPLETE_NATIVE_POLICY:${passiveRun?.outcome ?? 'error'}`);
-    const kiting = skilled?.kiting ?? null;
+    const kiting = pooledKiting(skilled?.kiting ?? null, policy.kitingSeeds, seed => policy.source(stage(stageId(level, false, seed)))?.kiting);
     if (!kiting) passiveFlags.push('MISSING_KITING_POLICY_RECEIPT');
     else if (kiting.kitingSeconds === 0 && policy.kitingOnFoot) passiveFlags.push('MISSING_KITING_ON_FOOT_SAMPLE');
     else if (kiting.kitingSeconds > 0 && kiting.attacksPerMinute < kitingTargets.attacksPerMinute)
@@ -237,4 +237,24 @@ export async function levelReceipts(
     await writeFile(join(out, `${level}.json`), JSON.stringify(receipt, null, 2) + '\n');
   }
   return levels;
+}
+
+/** Seeds 1..n of the skilled route pooled into one kiting receipt (rates over the summed sample time); n = 1 keeps seed 1. */
+function pooledKiting(first: KitingReceipt | null, seeds: number, of: (seed: number) => KitingReceipt | undefined): KitingReceipt | null {
+  if (!first || seeds <= 1) return first;
+  const bySeed = [first, ...Array.from({ length: seeds - 1 }, (_, i) => of(i + 2))].map((r, i) => ({ seed: i + 1, r }));
+  const rows = bySeed.flatMap(({ r }) => (r ? [r] : []));
+  const sum = (pick: (r: KitingReceipt) => number) => rows.reduce((total, r) => total + pick(r), 0);
+  const seconds = sum(r => r.kitingSeconds);
+  return {
+    ...first,
+    kitingSeconds: seconds,
+    attacks: sum(r => r.attacks),
+    hits: sum(r => r.hits ?? 0),
+    stationaryHits: sum(r => r.stationaryHits ?? 0),
+    samples: sum(r => r.samples),
+    attacksPerMinute: seconds > 0 ? (sum(r => r.attacks) * 60) / seconds : 0,
+    hitsPerMinute: seconds > 0 ? (sum(r => r.hits ?? 0) * 60) / seconds : 0,
+    seeds: bySeed.flatMap(({ seed, r }) => (r ? [{ seed, kitingSeconds: r.kitingSeconds, attacks: r.attacks, hits: r.hits ?? 0 }] : [])),
+  };
 }

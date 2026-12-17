@@ -8,6 +8,9 @@ import { evaluateCohort } from '../../../accept/cohort';
 export const verdictPolicy: VerdictPolicy = {
   ...ordinaryVerdict,
   meanRows,
+  // Kiting is judged over seeds 1–3 like the other multi-seed rows (orchestrator 2026-12-17, b242): one 20 s sample flips
+  // on which chasers of the survivor crowd are alive when it opens. Floors unchanged.
+  kitingSeeds: 3,
   early(stage, observation, passiveFlags) {
     const earlyStage = stage('L6/early-close/1');
     const l6EarlyClose = { run: earlyStage.native?.run ?? null, observation: earlyStage.native?.observation ?? null };
