@@ -565,9 +565,8 @@ export class GameView implements Lifecycle {
     this.playSeconds += dt;
     this.vfx?.advance(dt);
     for (const view of this.levelScene.list) view.frame?.(dt);
-    const target = this.inCellar() ? 1 : 0;
-    this.cellarBlend += (target - this.cellarBlend) * (1 - Math.exp(-8 * dt));
-    if (Math.abs(target - this.cellarBlend) < 0.001) this.cellarBlend = target;
+    if (this.cellarBlend && !this.inCellar()) this.cellarBlend *= Math.exp(-8 * dt);
+    if (this.cellarBlend < 0.001) this.cellarBlend = 0;
   }
   private inCellar(): boolean {
     return !!presentationOf(this.world).lighting?.indoor?.(this.world);
@@ -806,6 +805,9 @@ export class GameView implements Lifecycle {
     if (this.view.inspectionPose) this.view.present(alpha);
     this.vfx?.blasts.refreshStreetCamera();
     const current = this.world.entities.get(1)?.transform;
+    // Descent teleports directly indoors. A paused or stepped render can arrive
+    // before frame() advances, with the outdoor flash still frozen at its peak.
+    if (this.inCellar()) this.cellarBlend = 1;
     this.districtScene.postFx?.setCellarMask(this.cellarBlend, this.cellarBounds, this.config().lighting.cutawayFadeM);
     const survivor = this.world.entities.get(1)?.survivor;
     const carPose = carTransitionPose(this.world, alpha, this.actors.boardingRoute);
