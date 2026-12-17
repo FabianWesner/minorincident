@@ -1,4 +1,10 @@
 import type { Vector3 } from 'three';
+import { courierEyeHeight } from '../../../render/npc/figureHeight';
+
+/** PO 12-17 "I am still much higher than the other people here. Feels like I'm twice as high": the first-person eye sat 1.17 m
+ * over her floor plus a 0.465 m lift over the escort's hats and 0.32 m more on the stairs (1.64-1.96 m; adults' eyes are at
+ * ~1.40 m). It is now her real eye socket over the floor she stands on (stairs included: the sim body follows the steps). */
+export const eyeHeight = courierEyeHeight;
 
 /** Re-review 12-17 (P2, "walks into flat untextured teal walls"): the lens keeps a 0.3 m collision radius (3x the 0.1 m near
  * plane) at eye height. An eye inside that of a solid moves to the nearest clear point within 0.6 m (rings of 16 directions). */
