@@ -816,7 +816,8 @@ export class Bicycle {
       this.world.systems.districts?.groundBelow(dog.transform.x, dog.transform.z, bike.transform.y + 0.5) ?? bike.transform.y;
     this.world.spatial.set(dog.id, dog.transform.x, dog.transform.z);
   }
-  private dismount(bike: EntitySnapshot, player: EntitySnapshot, at?: Vec2, crash = false): void {
+  /** Steps the rider off and parks the bike beside her (`E`, death, no-bike zone; scripted scenes needing her on foot). */
+  dismount(bike: EntitySnapshot, player: EntitySnapshot, at?: Vec2, crash = false): void {
     const b = bike.bicycle!;
     b.mounted = false;
     b.speed = 0;

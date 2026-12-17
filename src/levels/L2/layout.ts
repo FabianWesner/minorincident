@@ -291,7 +291,7 @@ const MARKET_DOORS: Placement[] = (
 
 /**
  * L2 copy of the D-GROVE layout (same town as L1, a few hours later): authored L2 anchors, the market, the W1 dressing,
- * the checkpoint at the east end of Elm Street, and no courier bicycle. Feeds collision, navigation and rendering alike.
+ * the checkpoint at the east end of Elm Street, and the courier's bicycle where L1 left it. Feeds collision, navigation and rendering alike.
  * The L1 aftermath (burned annex, outbreak house, and this run's own carryover when the save has it) is applied on top.
  */
 export function levelTwoLayouts(layouts: DistrictLayout[], aftermath: TownAftermath | null = null): DistrictLayout[] {
@@ -321,6 +321,7 @@ export function levelTwoLayouts(layouts: DistrictLayout[], aftermath: TownAfterm
 
 /** L2 anchors, and the inherited pieces that go: superseded, axe-screening trees, furniture in driving lanes or under the market; the market goes in. */
 function l2Clear(layout: DistrictLayout): void {
+  // L1's bike rack start goes; the courier's bike is placed by `applyL1Aftermath` (anchor `l2-bike`).
   delete layout.anchors['bike-start'];
   layout.anchors['player-start'] = { position: [l2Anchors['l2-start'][0], 0, l2Anchors['l2-start'][1]], yaw: 0 };
   for (const [name, [x, z]] of Object.entries(l2Anchors)) layout.anchors[name] = { position: [x, 0, z], yaw: 0 };

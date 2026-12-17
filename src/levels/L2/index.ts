@@ -6,7 +6,7 @@ import { labTools, labLayout } from './labApi';
  * the Mission adapter around the L2 set-piece controller (LevelTwoRescue).
  */
 import { l2Dressing } from './layout';
-import { l1AftermathDressing } from './continuity';
+import { l1AftermathDressing, l2BikeAnchor } from './continuity';
 import { level2Preset } from './preset';
 import type { LevelController, LevelPackage } from '../../sim/level/level';
 import { l2Ticks } from './state';
@@ -63,7 +63,8 @@ export const levelTwo: LevelPackage<'L2'> = {
   title: 'The Failed Rescue',
   prefetch: () => ({ assets: [...l2Dressing, ...l1AftermathDressing, { assetId: 'bld.clinic-annex', decay: 'burned' }] }),
   rules: level2Rules,
-  installToys: { bicycleAnchor: 'bike-start', bicycleParkingAnchor: 'parcel-door' },
+  /** The courier's cargo bike, left where L1 ended (or at the depot rack): rideable as in L1, optional, no parcel stop. */
+  installToys: { bicycleAnchor: l2BikeAnchor },
   hooks: level2Hooks,
   installWorld(world) {
     world.systems.npcs!.events.on('civilian.noticing', event => {

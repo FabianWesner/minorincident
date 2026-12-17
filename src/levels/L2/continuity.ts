@@ -14,6 +14,12 @@ import type { TownAftermath } from '../../sim/district/continuity';
 import { l2ScriptClearance } from './data';
 import { excludedPlacement } from '../../sim/district/placementExclusions';
 
+/** Anchor of the courier's bicycle in L2 (`installToys`). */
+export const l2BikeAnchor = 'l2-bike';
+/** Where the bike waits without a usable L1 record: the pavement across the street from the station apron, clear of the
+ *  truck route and the set pieces (yaw as `TownAftermath.bike`, the entity transform yaw). */
+export const l2BikeFallback = { x: -64, z: 34, yaw: 0 } as const;
+
 /** The L1 scripted destructions and their L2 aftermath (the audit of specs/epic-19 section 3 beats; see the lane report). */
 export const l1Canon = {
   /** Beat 5: the contained pressure blast in the Sunset Grove Medical Annex (windows blown, interior fire, smoke). */
@@ -93,7 +99,7 @@ function placeClear(layout: DistrictLayout, placement: Placement): void {
 
 /**
  * Applies the L1 aftermath to a D-GROVE layout copy (mutates and returns it): the canon always, plus the player-caused
- * statics of `aftermath` (the bicycle). Dynamic carryover (props, toys, bodies) is applied by the sim (`SimWorld`).
+ * position of the bicycle (an anchor for the toy bicycle). Dynamic carryover (props, toys, bodies) is applied by the sim (`SimWorld`).
  */
 export function applyL1Aftermath(layout: DistrictLayout, aftermath: TownAftermath | null): DistrictLayout {
   if (layout.district !== 'D-GROVE') return layout;
@@ -120,20 +126,10 @@ export function applyL1Aftermath(layout: DistrictLayout, aftermath: TownAftermat
     placeClear(layout, placement);
     layout.colliders.push(blocker(r.id, placement.position[0], placement.position[2], r.half[0], r.half[1], 1.4 * r.scale));
   }
-  const bike = aftermath?.bike;
-  if (bike && clearOfL2Script(bike))
-    placeClear(layout, {
-      id: 'carry-bike',
-      assetId: 'veh.courier-bike',
-      position: [bike.x, pavingAt(layout, bike.x, bike.z), bike.z],
-      yaw: bike.yaw,
-      scale: [1, 1, 1],
-      minTier: 0,
-      maxTier: 5,
-      allowRoad: true,
-      lightGroup: 'l2',
-      visualAabb: { min: [bike.x - 1.4, 0, bike.z - 1.4], max: [bike.x + 1.4, 1.3, bike.z + 1.4] },
-    } satisfies Placement);
+  // The courier's bicycle (PO 2026-12-17 "L2 has the bike, let me use it"): the rideable L1 bicycle (toy anchor), not a
+  // static prop. Where L1 left it; when the save has no record or that spot is on an L2 set piece, across from the station.
+  const bike = aftermath?.bike && clearOfL2Script(aftermath.bike) ? aftermath.bike : l2BikeFallback;
+  layout.anchors[l2BikeAnchor] = { position: [bike.x, 0, bike.z], yaw: bike.yaw };
   return layout;
 }
 

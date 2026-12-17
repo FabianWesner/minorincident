@@ -222,6 +222,7 @@ export const levelSeams = {
     'npcs.holdGrounding': { levels: ['L9'], reason: 'L9 holds crew grounding during the authored vehicle beat.' },
     'player.completeRespawnPlacement': { levels: ['L9'], reason: 'The evacuation checkpoint supplies its authored respawn placement.' },
     'player.holdMotor': { levels: ['L9'], reason: 'The evacuation hatch sequence owns the courier motor during its committed beat.' },
+    'vehicles.bicycle.dismount': { levels: ['L2'], reason: 'Boarding Engine 3 steps the courier off her bicycle.' },
     'vehicles.installToolPolicy': {
       levels: ['L9'],
       reason: 'The crossing Scene Lab fixture installs its owner through the typed vehicle port.',
