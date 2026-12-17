@@ -58,6 +58,7 @@ import { assemblyAt, assetView } from '../../assets/viewTraits';
 type CrownGroups = Map<string, { tokens: [PaletteToken, PaletteToken]; refs: Object3D[] }>;
 
 export interface LodBatch {
+  liner?: InstancedMesh;
   hero: InstancedGroup;
   near: InstancedGroup;
   far: InstancedGroup;
@@ -863,7 +864,9 @@ async function addLodBatch(
   const footBox = new Box3().setFromObject(prototypes[0]),
     dimensions = footBox.getSize(new Vector3()),
     footCenter = footBox.getCenter(new Vector3());
+  const liner = linedBuildings(id) ? interiorLiner(id, refs, deps.materials) : undefined;
   parts.lodBatches.push({
+    liner: liner?.mesh,
     foot: { cx: footCenter.x, cz: footCenter.z, hx: dimensions.x / 2, hz: dimensions.z / 2 },
     hero,
     near,
@@ -882,8 +885,7 @@ async function addLodBatch(
     radius: Math.hypot(dimensions.x, dimensions.y, dimensions.z) * 0.55,
     half: Math.max(dimensions.x, dimensions.z) / 2,
   });
-  if (linedBuildings(id)) {
-    const liner = interiorLiner(id, refs, deps.materials);
+  if (liner) {
     root.add(liner.mesh);
     parts.ownedGeometry.push(liner.geometry);
   }

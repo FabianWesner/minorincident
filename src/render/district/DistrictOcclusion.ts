@@ -267,6 +267,9 @@ export class DistrictOcclusion {
   }
   private updateCutPlacements(all = false): void {
     for (const entry of this.parts.lodBatches) {
+      // Only a bounded cut exposes the inside of a shell. With a whole
+      // building dissolve the inward-facing plaster would remain as a slab.
+      if (entry.liner) entry.liner.visible = !this.wholeBuildings;
       if (entry.height < occluderMinHeight && !isStructuralOccluder(entry.id)) continue;
       for (const ref of entry.refs) {
         const enabled = all || this.cutPlacements.has(ref);

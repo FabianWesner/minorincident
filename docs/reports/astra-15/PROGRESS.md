@@ -11,3 +11,4 @@ L9, seed 1, complete bot with god mode on 597882217 plus this branch. The first 
 The follow-up HIGH run captured 297 frames at three-tick intervals from tick 7036 through the result at 7923. The Mega landed on the roof, fell beside the wreck, recovered, roared and ran out of view. No renderer errors were logged.
 
 - [L9](L9.jpg) Keep roof fires visible beyond the cab far plane. The bypass run reached the crash. The 300 m comparison and crossing use staged APC positions.
+- [L10](L10.jpg) Hide interior plaster when buildings dissolve as a whole. Verified at the farm bus stop. Both runs reached progression. The corn pocket is still on a separate lane. Accelerated captures skipped montage detail during the aerial pullback.
