@@ -3,7 +3,7 @@ import { presentationOf } from '../presentation/levelPresentation';
 import { coachTrim } from './vehicles/busTrim';
 import { PaletteMaterial } from './PaletteMaterial';
 import { SubjectOcclusion } from './SubjectOcclusion';
-import { modelLod } from './lodPolicy';
+import { lowSetPieceRange, modelLod } from './lodPolicy';
 import { Box3, Group, Matrix4, Mesh, Vector3, type Object3D, type BufferGeometry, type Material } from 'three/webgpu';
 import { AssetRegistry } from './assets/registry';
 import { staticBatch } from './assets/staticBatch';
@@ -637,7 +637,7 @@ export class EntityAssets extends Group {
       // Phone tier: scripted set pieces (convoy, tank, glass) beyond the light/camera reach are not drawn at all.
       if (this.low && entity.kind === 'setpiece' && model.visible) {
         const t = this.view?.cameraTarget ?? player0;
-        if (t && Math.hypot(entity.transform.x - t.x, entity.transform.z - t.z) > 48) model.visible = false;
+        if (t && Math.hypot(entity.transform.x - t.x, entity.transform.z - t.z) > lowSetPieceRange) model.visible = false;
       }
       const distance = pose.pdistance + (pose.distance - pose.pdistance) * a;
       for (const wheel of rec.wheels) {

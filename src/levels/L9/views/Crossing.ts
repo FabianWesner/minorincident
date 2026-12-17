@@ -36,7 +36,10 @@ import { transfer, approach, shoulder, railApron, apronLength } from './transfer
  * existing road. Shoulder reflectors sit clear of the line of travel. */
 export class Crossing extends DistrictDressing {
   private readonly lights: FieldLight[] = [];
-  constructor(private view: LevelViewHost) {
+  constructor(
+    private view: LevelViewHost,
+    station?: { x: number; z: number },
+  ) {
     super(view, 'crossing');
     const low = view.quality() === 'low',
       size = low ? 1024 : 2048;
@@ -45,7 +48,7 @@ export class Crossing extends DistrictDressing {
       turf.wrapS = turf.wrapT = RepeatWrapping;
       this.paving(pan ? 'badland' : 'meadow', turf, land(pan), { road: float(0.06) });
     }
-    for (const tuft of margins(low)) this.model(tuft, 0, 0, 0, 'whole');
+    for (const tuft of margins(low, station)) this.model(tuft, 0, 0, 0, 'whole');
     this.model(revetment(low), 0, 0, 0, 'whole');
     const districts = view.districts()!.world.districts;
     for (const district of districts) {

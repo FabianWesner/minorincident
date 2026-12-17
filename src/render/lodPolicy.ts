@@ -150,3 +150,6 @@ export function useBakedCivilianPose(
       clip === 'npc-look-around')
   );
 }
+
+/** Visibility radius in metres for scripted set pieces on the phone tier. */
+export const lowSetPieceRange = 48;
