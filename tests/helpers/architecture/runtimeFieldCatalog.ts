@@ -648,6 +648,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Minimum X bound of an authored cover strip; the shared point-in-strip test compares against it.',
   'src/sim/level/levelRules.ts:LevelRules.perception.courierPriorityM':
     "Extra target weight (m) added to the courier's perception score; the shared default uses the system's pressure bias.",
+  'src/sim/level/levelRules.ts:LevelRules.perception.concealedRustleM':
+    'Shared rule defaults and overrides supply perception.concealedRustleM: hearing radius (m) of a courier running through concealing cover.',
   'src/sim/level/levelRules.ts:LevelRules.perception.hearingM':
     'Shared rule defaults and overrides supply perception.hearingM: Radius of the close awareness (m).',
   'src/sim/level/levelRules.ts:LevelRules.perception.shotHearingM':

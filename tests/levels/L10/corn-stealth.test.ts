@@ -56,7 +56,9 @@ const distance = (id: number) => {
 /** On her: an archetype chase/attack or a human-brain chase/bite. */
 const onHer = (id: number) => {
   const b = w.entities.get(id)!.infected!;
-  return b.human ? b.human.mode === 'chase' || b.human.mode === 'bite' : b.state === 'chase' || b.state === 'attack' || b.state === 'alerted';
+  return b.human
+    ? b.human.mode === 'chase' || b.human.mode === 'bite'
+    : b.state === 'chase' || b.state === 'attack' || b.state === 'alerted';
 };
 
 /** A fresh chaser 9 m behind her on open ground; she runs into the corn and stops. Returns the infected id. */
@@ -67,7 +69,11 @@ function chaseIntoCorn(archetype: string, region: string | undefined, holdS: num
       w.systems.infected!.release(e);
     }
   teleport(outside.x, outside.z);
-  const id = w.systems.infected!.spawn(archetype, { x: outside.x, z: outside.z - 9 }, { state: 'chase', yaw: -Math.PI / 2, ...(region ? { encounterRegion: region } : {}) });
+  const id = w.systems.infected!.spawn(
+    archetype,
+    { x: outside.x, z: outside.z - 9 },
+    { state: 'chase', yaw: -Math.PI / 2, ...(region ? { encounterRegion: region } : {}) },
+  );
   observed.add(id);
   for (let i = 0; i < 30; i++) step();
   expect(onHer(id), `${archetype} starts on her`).toBe(true);
@@ -84,7 +90,8 @@ function chaseIntoCorn(archetype: string, region: string | undefined, holdS: num
   // She settles at the stop point; the chaser searches and never closes in on her.
   for (let i = 0; i < 60 * holdS; i++) {
     step(toward(inside));
-    if (distance(id) > 3.2) expect(onHer(id), `${archetype} stays off her while she hides (tick ${w.tick}, ${distance(id).toFixed(1)} m)`).toBe(false);
+    if (distance(id) > 3.2)
+      expect(onHer(id), `${archetype} stays off her while she hides (tick ${w.tick}, ${distance(id).toFixed(1)} m)`).toBe(false);
   }
   return { id, lostAfterTicks: lostAt - hiddenAt };
 }
@@ -98,7 +105,11 @@ for (const [archetype, region] of [
     w.systems.combat!.setLoadout(['weapon.pistol'], ['weapon.fists']);
     // Control: on open ground the same face-to-face watcher at 7 m notices her (evening light: about 8.4-9.6 m sight).
     teleport(outside.x, outside.z);
-    const control = w.systems.infected!.spawn(archetype, { x: outside.x, z: outside.z + 7 }, { state: 'idle', yaw: Math.PI / 2, ...(region ? { encounterRegion: region } : {}) });
+    const control = w.systems.infected!.spawn(
+      archetype,
+      { x: outside.x, z: outside.z + 7 },
+      { state: 'idle', yaw: Math.PI / 2, ...(region ? { encounterRegion: region } : {}) },
+    );
     let seen = false;
     for (let i = 0; i < 120 && !seen; i++) {
       step();
@@ -131,8 +142,7 @@ for (const [archetype, region] of [
       });
       // A human brain runs to the heard shot (search origin = her spot); an archetype goes straight back to the chase.
       const brain = w.entities.get(id)!.infected!.human;
-      reacquired =
-        onHer(id) || (brain?.mode === 'attracted' && Math.hypot(brain.search.originX - p.x, brain.search.originZ - p.z) < 1.5);
+      reacquired = onHer(id) || (brain?.mode === 'attracted' && Math.hypot(brain.search.originX - p.x, brain.search.originZ - p.z) < 1.5);
     }
     off();
     expect(shots, 'she fired').toBeGreaterThan(0);
@@ -147,7 +157,11 @@ for (const [archetype, region] of [
     w.systems.infected!.release(w.entities.get(again.id)!);
     const me = w.entities.get(1)!.transform,
       post = { x: me.x, z: me.z + 7 },
-      watcher = w.systems.infected!.spawn(archetype, post, { state: 'idle', yaw: Math.PI / 2, ...(region ? { encounterRegion: region } : {}) });
+      watcher = w.systems.infected!.spawn(archetype, post, {
+        state: 'idle',
+        yaw: Math.PI / 2,
+        ...(region ? { encounterRegion: region } : {}),
+      });
     observed.add(watcher);
     expect(concealedAt(w, post.x, post.z), 'the watcher stands in the corn too').toBe(true);
     const hold = () => {
@@ -173,5 +187,6 @@ for (const [archetype, region] of [
     }
     expect(foundAt, `${archetype} notices her when she walks up to it`).toBeGreaterThan(0);
     expect(foundAt, `${archetype} notices her only very close`).toBeLessThanOrEqual(3.2);
-    if (process.env.CORN_REPORT) console.log(`${archetype}: lost after ${lostAfterTicks} / ${again.lostAfterTicks} ticks, noticed at ${foundAt.toFixed(2)} m`);
+    if (process.env.CORN_REPORT)
+      console.log(`${archetype}: lost after ${lostAfterTicks} / ${again.lostAfterTicks} ticks, noticed at ${foundAt.toFixed(2)} m`);
   }, 120_000);

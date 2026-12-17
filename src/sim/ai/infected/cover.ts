@@ -33,7 +33,6 @@ function sensed(sys: CoverContext, e: EntitySnapshot, player: EntitySnapshot): b
 
 /** Archetype brains, before the state machine: lose a hidden courier, or find her again while searching for her. */
 export function coverChase(sys: CoverContext, e: EntitySnapshot, b: InfectedState, player: EntitySnapshot): void {
-  if (!sys.world.rules.perception.concealingAreas.length) return;
   const tick = sys.world.tick,
     p = player.transform;
   if (b.coverSeen?.searching) {
@@ -48,20 +47,20 @@ export function coverChase(sys: CoverContext, e: EntitySnapshot, b: InfectedStat
     }
     return;
   }
-  const chasingCourier = player.id === 1 && b.state === 'chase' && (b.heardTargetId ?? 0) <= 1 && !b.human;
-  if (!chasingCourier) {
+  // Only a chase on the courier while she stands in cover (never true in a level without concealing areas).
+  if (
+    player.id !== 1 ||
+    b.state !== 'chase' ||
+    (b.heardTargetId ?? 0) > 1 ||
+    !concealedAt(sys.world, p.x, p.z) ||
+    (b.provoked?.id === 1 && tick < b.provoked.until) ||
+    sensed(sys, e, player)
+  ) {
     delete b.coverSeen;
     return;
   }
-  if (
-    !concealedAt(sys.world, p.x, p.z) ||
-    (b.provoked?.id === 1 && tick < b.provoked.until) ||
-    sensed(sys, e, player) ||
-    !b.coverSeen
-  ) {
-    b.coverSeen = { x: p.x, z: p.z, tick };
-    return;
-  }
+  // The first unsensed tick marks where it lost her; the chase ends after the grace.
+  if (!b.coverSeen) b.coverSeen = { x: p.x, z: p.z, tick };
   if (tick - b.coverSeen.tick < coverLossTicks || sys.world.systems.infected!.holdsTargeting(e.id, 'cover')) return;
   b.heardTargetId = 0;
   delete b.pressureTarget;

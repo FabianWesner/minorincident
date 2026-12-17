@@ -29,7 +29,6 @@ import {
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from './alphaContracts';
 import { cureCorgiToy, insideCureHangar } from './data/story';
 import type { SimWorld } from '../../sim/root/SimWorld';
-import { concealedAt } from '../../sim/targeting/concealment';
 import { respawnHold, respawnRule } from '../../sim/missions/Respawn';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { tickFields } from '../../core/ticks';
@@ -455,15 +454,12 @@ export class LevelTenEncounters {
     const pacedWaves = (this.state.pacedWave ??= {});
     const c: GroupTick = { assaultActive, waveIndex, consoleAt, player, released, lanes, pacedWaves, pendingScares };
     for (const group of [...cureEncounters, ...curePaceEncounters]) if (!(regroup && group.assault)) this.cohorts.updateGroup(group, c);
-    // Paced waves keep tracking the courier's current position instead of the
-    // release-time spot they were pressed at: while she is still at the set
-    // piece's ground, every living member is re-sent at her live position, so
-    // a walking courier meets them as a fight and they never roam off to their
-    // search origins. Once she has moved on, the ordinary disengage rule owns
-    // the survivors again (the finale assault keeps its own authored pressure,
-    // and a member far behind her is left to that rule rather than re-sent).
-    // PO 12-17: hiding in the corn breaks the live re-send (the members search where they last sensed her instead).
-    if (!assaultActive && w.tick >= (this.state.pacedPress ?? 0) && !concealedAt(w, player.transform.x, player.transform.z)) {
+    // Paced waves keep tracking the courier's current position instead of the release-time spot they were pressed at: while she
+    // is still at the set piece's ground, every living member is re-sent at her live position, so a walking courier meets them as
+    // a fight and they never roam off to their search origins. Once she has moved on, the ordinary disengage rule owns the
+    // survivors again (the finale assault keeps its own authored pressure, and a member far behind her is left to that rule
+    // rather than re-sent). Hiding in the corn breaks the re-send (PO 12-17): they search where they last sensed her.
+    if (!assaultActive && w.tick >= (this.state.pacedPress ?? 0) && !w.systems.infected!.hearing.concealed(player.transform)) {
       this.state.pacedPress = w.tick + 300;
       for (const group of [...cureEncounters, ...curePaceEncounters]) {
         if (
@@ -723,13 +719,11 @@ export class LevelTenEncounters {
           } else if (e) this.roadblockPresses.delete(e.id);
         }
       }
-    // Authored groups retain ordinary attacks, but never lapse into an idle line ahead of an approaching courier
-    // (unless she hides in the corn: PO 12-17, they lose her there).
-    const hidden = concealedAt(w, player.transform.x, player.transform.z);
+    // Authored groups retain ordinary attacks, but never lapse into an idle line ahead of an approaching courier (in the corn they lose her).
     for (const e of ai.active)
       if (
-        !hidden &&
         e.health.current > 0 &&
+        !ai.hearing.concealed(player.transform) &&
         e.infected?.encounterRegion &&
         !e.infected.pursuit &&
         ['idle', 'wander'].includes(e.infected.state) &&
