@@ -275,16 +275,20 @@ export class Foliage extends Group {
     // A stack of alpha-tested cards otherwise redraws a solid ring. Use one
     // screen-space threshold through all layers and mute the surviving fringe.
     const feather = min(hole(this.player, this.playerDepth, 1.48, 0.56), hole(this.target, this.targetDepth));
+    // Resolve the fringe with the scene's four MSAA samples. Jitter by just
+    // one sample across the card stack instead of discarding whole pixels.
+    const coverage = feather.mul(1.25).sub(noise.mul(0.25)).clamp(0, 1);
     const neutral = dot(base, vec3(0.21, 0.72, 0.07));
     const fringe = mix(vec3(neutral), base, feather.mul(0.8).add(0.2));
     const material = this.materials.shaded(
       fringe.mul(folded.mul(0.72).sub(lowGrowth.mul(0.32)).add(1)),
       vec3(0.081, 0.146, 0.035).mul(folded).mul(gradient.mul(0.66).add(0.34)),
+      { opacity: coverage },
     );
-    material.opacityNode = leaf.mul(sparse).mul(feather.greaterThan(noise).select(float(1), float(0)));
+    material.opacityNode = leaf.mul(sparse).mul(coverage.greaterThan(0).select(float(1), float(0)));
     material.maskShadowNode = leaf.greaterThan(0.5);
     material.alphaTest = 0.5;
-    material.alphaToCoverage = !this.low;
+    material.alphaToCoverage = true;
     material.side = DoubleSide;
     material.transparent = false;
     material.positionNode = positionLocal.add(vec3(wind.mul(0.035), 0, wind.mul(0.02)).mul(attribute('leafWeight', 'float')));
@@ -338,13 +342,7 @@ export class Foliage extends Group {
   setQuality(low: boolean): void {
     this.low = low;
     this.geometry.setDrawRange(0, (low ? 40 : 80) * 6);
-    for (const { mesh, material } of this.batches) {
-      mesh.castShadow = !low;
-      if (material.alphaToCoverage !== !low) {
-        material.alphaToCoverage = !low;
-        material.needsUpdate = true;
-      }
-    }
+    for (const { mesh } of this.batches) mesh.castShadow = !low;
   }
   /** Reveal only foliage between the camera and the live combat subjects. Screen UV has a top-left origin. */
   update(view: View, player?: { x: number; y: number; z: number }, target?: { x: number; y: number; z: number }): void {
