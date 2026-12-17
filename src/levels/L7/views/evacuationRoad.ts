@@ -272,7 +272,7 @@ export function corridor(c: Ink, length: number, coach: boolean) {
     coachLane(c, -66, 85, 7);
     for (const x of [-58, -20, 11, 45, 73]) crosswalk(c, x, 6.35);
     for (const x of [-51, -32, 24, 56]) chevrons(c, x, line);
-    box(c, -84.4, -2.81, 18.4, 5.7, '#12747b', 0.35);
+    box(c, -84.4, -2.81, 18.4, 5.7, '#0d505a', 0.35);
     for (const side of both) {
       for (let i = 0; i < 17; i++) {
         c.save();
@@ -283,7 +283,9 @@ export function corridor(c: Ink, length: number, coach: boolean) {
       }
     }
     for (const k of both) for (let j = 0; j < 43; j++) box(c, -84.32 + j * 0.37, k * 2.65, 0.21, 0.159, honey);
-    runoff(c, -74, 1, false);
+    // Keep reflected light on the edge so the pickup stencil stays legible.
+    runoff(c, -69, 2.4, false);
+    box(c, -82.5, -1.16, 13, 2.32, '#102436d4', 0.18);
     c.font = '900 1.92px Arial';
     c.fillStyle = bone;
     c.fillText('BOARDING', -76, 0, 12);

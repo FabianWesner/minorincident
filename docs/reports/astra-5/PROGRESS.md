@@ -33,3 +33,9 @@ Peak draws / triangles went from 178 / 330,738 to 187 / 330,778.
 The interiors sheet uses cool shadows to frame the warm signage. The opening floor was as orange as the medicine jars. I split the main circuit between cool platform lamps and warm shelter lamps, softened the amber highlight grade and deepened blue fill during the outage. The emergency side lights still read red against the tunnel. Both zoom requests preserve the first-person lens.
 
 Peak draws / triangles went from 209 / 367,006 to 209 / 367,006.
+
+## [L7 · Keep the boarding stencil clear of wet-road glare](L7.jpg)
+
+The fire FX and heavy vehicle drafts pair wet reflections with readable lane markings. I lowered the moon key and shifted fill toward blue, broadened the broken reflections and strengthened the coach lane paint. The cyan reflection initially flooded the lettering. Moving it to the edge and giving BOARDING a dark backing preserved the bright pickup area.
+
+Peak draws / triangles went from 281 / 462,747 to 281 / 462,747.
