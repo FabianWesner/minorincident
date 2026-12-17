@@ -866,7 +866,8 @@ export class Outbreak {
   }
   private rescued(e: EntitySnapshot): void {
     const c = e.civilian!,
-      tick = this.world.tick;
+      tick = this.world.tick,
+      holder = c.attacker;
     this.stats.rescued++;
     this.state(e, 'flee');
     c.dangerUntil = tick + 120;
@@ -877,7 +878,7 @@ export class Outbreak {
     c.panic!.repickAt = tick;
     c.panic!.graceUntil = tick + ticks(strandedByGrab(this.world, e) ? c.ally!.follow!.breakFree!.graceS : 1);
     this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
-    this.world.systems.missions?.civilianSaved(e.id);
+    this.world.systems.missions?.civilianSaved(e.id, holder);
   }
   fatalByInfected(e: EntitySnapshot, sourceId: number): boolean {
     return this.infections.fatalByInfected(e, sourceId);

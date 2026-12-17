@@ -33,6 +33,18 @@ describe('end-of-level stats', () => {
       });
     }
   });
+  it('shows Survivors saved only on rescue levels or when she freed someone (PO 2026-12-17)', () => {
+    const none = { ...result, rescued: 0 };
+    for (const level of levelPackages()) {
+      const group = [{ status: 'out' }];
+      const extra = level.id === 'L6' ? { l6: { survivors: group } } : level.id === 'L5' ? { l5: { survivors: group } } : {};
+      const mission = fakeMission(level, extra) as unknown as { state: { result: MissionResult } };
+      mission.state.result = none;
+      const saved = missionResultStats(mission as unknown as Mission).find(row => row.key === 'saved')?.value;
+      const expected = level.id === 'L5' || level.id === 'L6' ? '0 of 1' : level.id === 'L7' || level.id === 'L8' ? '0' : undefined;
+      expect(saved, level.id).toBe(expected);
+    }
+  });
   it('hides a row a level marks as not applying and shows nothing before a result', () => {
     expect(resultStatRows(result, { lost: 1 }, { saved: null }).map(row => row.key)).toEqual(['infected', 'lost', 'deaths', 'time']);
     expect(resultStatRows(result, { lost: 1 }, { lost: 0 }).find(row => row.key === 'lost')?.value).toBe('0');
