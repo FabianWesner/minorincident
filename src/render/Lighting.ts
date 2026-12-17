@@ -567,6 +567,16 @@ export class Lighting {
     this.fieldShadow.value = Number(!!source && night);
     this.field.visibilitySoftness.value = Number(!!light && night);
     if (source) {
+      // A single promoted bulb represents both beams. Exclude bumper-range
+      // occluders that otherwise project across the entire windscreen, and
+      // retain the other beam's fill behind more distant obstacles.
+      const camera = this.spot.shadow.camera;
+      const near = source.drivenHeadlight ? 2.4 : 0.5;
+      if (camera.near !== near) {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+      }
+      if (source.drivenHeadlight) this.shadowFade *= 0.45;
       this.spot.position.set(source.x, source.y ?? 3, source.z);
       // Authored spots (headlamps/headlights/work lights) retain their forward
       // aim. Point lamps use the focus to fit the one perspective shadow map.

@@ -3,8 +3,8 @@
   "tier": "side",
   "triangles": {
     "lod0": 11892,
-    "lod1": 1532,
-    "lod2": 400
+    "lod1": 4067,
+    "lod2": 3004
   },
   "draw_calls": 14,
   "materials": [

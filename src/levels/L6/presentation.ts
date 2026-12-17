@@ -58,6 +58,8 @@ export const levelSixPresentation: LevelPresentation = {
       civilianAlarm: ({ states }) => !!states.breached && !states.exited,
       castOnly: true,
       heroTiers: true,
+      civilianCorpseLod: { low: 'lod1', high: 'lod0' },
+      corpseTierModels: l6CastModels,
       infectedOnlyCast: true,
       castRoles: () => ['infected.riot', 'infected.armored'],
       civilianModels: [...new Set([...l6CastModels, ...pedestrianLooks.models])],

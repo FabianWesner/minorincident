@@ -45,7 +45,8 @@ def lantern(s):
 
 
 def post(s):
-    """Two blades leave both sign-atlas faces clear in their measured planes."""
+    """Fallback lettering sits behind district-specific enamel atlas faces."""
+    from .street_frontages import lettering
     pedestal(s,.17,.582)
     s.tube('post',(0,0,1.395),.067,1.738,IRON)
     for z in (.61,1.912,2.04):
@@ -55,6 +56,7 @@ def post(s):
     for z in (2.265,2.65):
         s.box('enamel',(-.007,0,z),(.198,1.29,.349),GREEN)
         for k in SIDES:
+            lettering(s,'MAIN ST' if z<2.5 else 'PARK AVE',(-.007+k*.104,0,z),.195,WHITE,side=k)
             s.box('lip',(-.009,0,z+k*.174),(.218,1.303,.029),BRASS)
             s.box('end',(-.01,k*.644,z),(.212,.056,.346),IRON)
     s.tube('ball',(0,0,2.847),.058,.096,BRASS)
@@ -181,7 +183,7 @@ def flowers(s,w,d,h,n):
         z = h+.077+.032*math.sin(i*1.53)
         bush = turned(s,(x,y,h),[(0,w*.244),(.112,w*.281),(.181,w*.125)],'foliage',(10,8,6))
         bush.scale.y=.772
-        for j in range(1 if s.lod==2 else 3):
+        for j in range(3):
             dx=x+.093*math.cos(i+j*2.12)
             dy=y+.103*math.sin(i+j*2.12)
             tone=(RED,HONEY,WHITE)[(i+j)%3]

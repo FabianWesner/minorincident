@@ -23,10 +23,10 @@ IDS = [
     "prop.farm-irrigator",
 ]
 CAPS = {
-    "prop.farm-tractor": [2500, 1000, 300],
-    "prop.farm-combine": [2500, 1000, 300],
+    "prop.farm-tractor": [2500, 1000, 700],
+    "prop.farm-combine": [2500, 1000, 700],
     "prop.farm-irrigator": [800, 300, 60],
-    "veg.corn-block": [6000, 1500, 200],
+    "veg.corn-block": [6000, 1500, 800],
     "prop.farm-scarecrow": [800, 300, 60],
     "prop.farm-carcass": [800, 300, 60],
     "prop.tree.dead": [800, 300, 60],

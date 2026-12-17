@@ -36,7 +36,8 @@ import { addHighwayRailJoints } from './highwayRailJoints';
 import { openFireStationBays } from './fireStationBays';
 import { vehicleDecayFallback } from './vehicleDecay';
 import { lodHeightSlack, occluderMinHeight } from '../SeeThrough';
-import { assetView } from '../../assets/viewTraits';
+import { fullSizeModel } from './fullSizeModel';
+import { assemblyAt, assetView } from '../../assets/viewTraits';
 /** Low furniture keeps every fragment; fences/walls can still hide the courier from a nearer camera position. */
 export const isUncutProp = (id: string, drawnHeight = Infinity): boolean =>
   worldAssets[id]?.category === 'prop' &&
@@ -271,7 +272,12 @@ export class DistrictAssets {
           // A baked prototype includes the source geometry. Never borrow
           // an older model under the placement's semantic key.
           // A wreck with a replacement model uses the damaged prototype, including in the bake cache.
-          if (!decay && productionId !== id && assetView(id)?.wreck && this.assets.definition(productionId).decayVariants.includes('wrecked'))
+          if (
+            !decay &&
+            productionId !== id &&
+            assetView(id)?.wreck &&
+            this.assets.definition(productionId).decayVariants.includes('wrecked')
+          )
             decay = 'wrecked';
           const bakeId = this.modelAssets[id] ?? def?.aliasOf ?? id;
           const url = !this.sourceLoader && (staticBakes as Record<string, string>)[`${bakeId}:${canonical}:${decay ?? ''}`];
@@ -343,7 +349,8 @@ export class DistrictAssets {
             }
           }
           root.userData.placeholder = asset.userData.placeholder === true;
-          return this.finishBatch(id, root, canonical);
+          // Bake only the source batch. Both paths attach canvas artwork and procedural trim at runtime.
+          return this.sourceLoader ? root : this.finishBatch(id, root, canonical);
         })(),
       );
     return this.cache.get(baseKey)!;
@@ -506,7 +513,20 @@ export class DistrictAssets {
     return root;
   }
   /** `decay`: a reviewed decay variant of the asset (`w2`/`w3` buildings, `wrecked` vehicles; E21 per-placement damage). */
-  async asset(id: string, lit = true, lod: AssetQuality = 'lod1', decay?: string): Promise<Group> {
+  async asset(id: string, lit = true, lod: AssetQuality = 'lod1', decay?: string, rise = 1): Promise<Group> {
+    const assembly = assemblyAt(id, rise);
+    if (assembly) {
+      const powered = assembly.kind === 'mast' || assembly.kind === 'pole';
+      const key = powered ? `assembly:${id}:${lit}:${lod}:${decay ?? ''}` : `assembly:${id}`;
+      if (!this.cache.has(key)) {
+        const source = powered ? this.asset(id, lit, lod, decay) : Promise.resolve(new Group());
+        this.cache.set(
+          key,
+          source.then(root => this.remember(fullSizeModel(root, assembly, this.materials), true)),
+        );
+      }
+      return this.cache.get(key)!;
+    }
     const def = worldAssets[id];
     // Registered decals, camp kits and character dressing have no world footprint.
     // Keep their original materials (including decal alpha/texture) in static instances.

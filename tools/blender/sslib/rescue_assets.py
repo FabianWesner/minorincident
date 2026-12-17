@@ -22,8 +22,8 @@ class Scene:
         obj.parent = parent or self.body
         obj.rotation_euler.z = angle
         return obj
-    def tube(self, name, pos, radius, depth, token='uiDark', rotation=(0,0,0), parent=None):
-        obj = P.cylinder(name, radius, depth, palette.mat(token), pos, [10,8,6][self.lod])
+    def tube(self, name, pos, radius, depth, token='uiDark', rotation=(0,0,0), parent=None, segments=None):
+        obj = P.cylinder(name, radius, depth, palette.mat(token), pos, segments or [10,8,6][self.lod])
         obj.parent = parent or self.body
         obj.rotation_euler = rotation
         return obj

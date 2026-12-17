@@ -698,7 +698,7 @@ export class DistrictView extends Group {
   /** Set with warmHero: resolves when a warmed tier may swap through the load gate. */
   swapSlot: (() => Promise<void>) | null = null;
   private async loadHero(entry: LodBatch, lod: Lod = 'lod0'): Promise<void> {
-    const prototype = await this.registry.asset(entry.id, entry.lit, lod, entry.decay);
+    const prototype = await this.registry.asset(entry.id, entry.lit, lod, entry.decay, entry.refs[0]?.scale.y);
     if (this.disposed) return;
     if (this.warmHero) {
       await this.stream.prepare(prototype);

@@ -6,6 +6,8 @@ import type { PaletteToken } from '../data/palette';
  * (lint `catalogIds/no-id-branch`). Simulation never reads this table.
  */
 export interface AssetViewTraits {
+  /** Full-size assemblies selected by the placement's authored vertical scale. */
+  readonly assembly?: { kind: 'mast' | 'pole' | 'wall' | 'rail' | 'hangar' | 'bowl'; scale: readonly [number, number, number] };
   /** Merge moving parts when this vehicle is placed as static set dressing. */
   readonly staticDressing?: { readonly shelteredPaint?: PaletteToken };
   readonly brickCladding?: true;
@@ -138,6 +140,11 @@ const heavy: AssetViewTraits = { nightFill: 'heavy' };
 const gable: AssetViewTraits = { placeholder: 'gable' };
 
 export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
+  'prop.light-tower': { assembly: { kind: 'mast', scale: [1.2, 4, 1.2] } },
+  'prop.utility-pole': { assembly: { kind: 'pole', scale: [1.25, 3.1, 1.25] } },
+  'prop.cure-quarantine-fence': { assembly: { kind: 'wall', scale: [1, 6.9 / 2.1, 4 / 9] } },
+  'prop.crowd-fence': { assembly: { kind: 'rail', scale: [1, 2.4, 1] } },
+  'decay.crater': { assembly: { kind: 'bowl', scale: [2.2, 1.8, 2.2] } },
   'veg.corn-block': { lod: 'crop' },
   'prop.sandbag-pallet': { lod: 'feature' },
   'prop.zoo-log-barrier': { lod: 'feature' },
@@ -171,6 +178,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.checkpoint-gate': { splitDoors: ['gateArm'] },
   'kit.evacuation-lane': { notTucked: true },
   'kit.observation-deck': { notTucked: true },
+  'prop.cure-container-stack': { courierCut: true },
   'kit.reception-plaza': { courierCut: true },
   'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'boom-gate' },
   'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'swing-doors' },
@@ -265,7 +273,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.supermarket': { rescueCutaway: true, splitRoof: true, darkRoofDeck: true },
   'bld.pharmacy': { splitRoof: true, darkRoofDeck: true },
   'bld.gym': { splitRoof: true },
-  'bld.cure-motor-shelter': { splitRoof: true },
+  'bld.cure-motor-shelter': { assembly: { kind: 'hangar', scale: [3, 1.6, 3] }, splitRoof: true },
   'npc.civilian-adult-f': { crowdOutfit: 'dress' },
   'npc.civilian-adult-m': { crowdOutfit: 'separates' },
   'npc.civilian-man-a': { crowdOutfit: 'separates' },
@@ -309,4 +317,10 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
 /** The asset's view traits, or undefined when it draws by its category's defaults. */
 export function assetView(id: string | undefined): AssetViewTraits | undefined {
   return id !== undefined && Object.hasOwn(assetViewTraits, id) ? assetViewTraits[id] : undefined;
+}
+
+/** Allow float32 marker roundoff. Panel widths vary to close a run. */
+export function assemblyAt(id: string, rise: number) {
+  const assembly = assetView(id)?.assembly;
+  return assembly && Math.abs(assembly.scale[1] - rise) < 0.001 ? assembly : undefined;
 }

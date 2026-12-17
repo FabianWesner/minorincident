@@ -139,6 +139,14 @@ def regions(name, rgb, xyz, config, turned=False):
     )
     mask[trim & ~blood & (light > 34) & (light < 225)] = 162
     mask[hair] = 38
+    # The hard hat and the low brim of the baseball cap overlap the
+    # generic forehead band. Preserve the worker's painted sockets too.
+    if name == "skin.inf.construction-worker":
+        mask[head] = 128
+        flesh &= ~head
+    if name == "skin.inf.skater":
+        mask[y > 0.875] = 128
+        flesh &= y <= 0.875
     mask[flesh] = 82
     if not (native or turned):
         h = (y - chin) / (brow - chin)

@@ -1,3 +1,4 @@
+import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
 import { crowdSkinName } from '../../crowdModels';
@@ -230,7 +231,7 @@ export class CivilianBatch extends CivilianState {
       const surfaceId = 'skin.' + skin;
       const path = this.registry.has(surfaceId) && this.registry.definition(surfaceId).skinAlbedo?.[this.lod];
       this.panicPanel = !!path && !!this.registry.definition(surfaceId).panicPanel;
-      baked.texture = path ? await this.registry.skinAlbedo(path) : undefined;
+      baked.texture = path ? await this.registry.skinAlbedo(baked.geometry.userData.portraitAtlas ? path.replace(/\.webp$/, '.portrait.webp') : path) : undefined;
       // The textured body includes its own hair and headwear. A fitted cap
       // cannot hide a bun or helmet that shares the head's UV surface.
       if (baked.texture) this.accessories = undefined;
@@ -272,7 +273,8 @@ export class CivilianBatch extends CivilianState {
     this.mesh.instanceMatrix.setUsage(StreamDrawUsage);
     const matrices = new InstancedInterleavedBuffer(this.mesh.instanceMatrix.array, 16, 1).setUsage(StreamDrawUsage);
     for (let i = 0; i < 4; i++) baked.geometry.setAttribute(`_crowd${i}`, new InterleavedBufferAttribute(matrices, 4, i * 4));
-    this.mesh.onBeforeRender = () => {
+    this.mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      if (this.lod === 'lod0') detailPortrait(baked.texture, this.mesh, camera);
       surface.bind();
       matrices.version = this.mesh.instanceMatrix.version;
       matrices.clearUpdateRanges();

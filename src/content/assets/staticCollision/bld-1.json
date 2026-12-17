@@ -732,7 +732,7 @@
   },
   "bld.bus-stop": {
     "source": "public/assets/models/bld.waiting-bay.glb",
-    "hash": "e0c93b2b9d8e6bd364bdb4e172d2140e485d97060876e3c38266662c7f5bbce0",
+    "hash": "1990a3039503469b99dfa171242176ece030a4e5744dd4010b2cd8a778ee5690",
     "boxes": [
       { "min": [-0.9, 0.18, -2.4], "max": [-0.7, 1.65, -2.1] },
       { "min": [-0.7, 1.55, -2.3], "max": [-0.6, 1.65, -1.7] },

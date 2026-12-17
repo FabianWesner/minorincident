@@ -124,10 +124,9 @@ def duplex(s):
         roof = s.plain("roof", (k * 2.235, 0, 7.194), (5.292, 14.129 + 0.028 * k, 0.22), SLATE)
         roof.rotation_euler.y = k * 0.548
         s.plain("eaves", (k * 4.44, 0, 5.762), (0.112, 14.145, 0.192), CREAM)
-        if not s.lod:
-            for i in range(-5, 6):
-                r = s.plain("seam", (k * 2.235, i * 1.287, 7.308), (5.182, 0.039, 0.037), CREAM)
-                r.rotation_euler.y = k * 0.548
+        for i in range(-5, 6):
+            r = s.plain("seam", (k * 2.235, i * 1.287, 7.308), (5.182, 0.039, 0.037), CREAM)
+            r.rotation_euler.y = k * 0.548
         # The attic gable is also visible at either end of a row.
         for j in (-1, 1):
             for floor in (1.882, 4.553):
@@ -254,10 +253,9 @@ def warehouse(s):
                 for dx in (-3, -1, 1, 3):
                     s.plain("stile", (x - 0.067, y + dx, 8.364), (0.093, 0.125, 1.899), SLATE)
         s.plain("ridge", (x - 0.029, 0, 9.711), (0.137, 31.865, 0.221), CREAM)
-        if not s.lod:
-            for j in range(-7, 8):
-                seam = s.plain("flashing", (x + 3.298, j * 2.013, 8.304), (6.725, 0.055, 0.052), CREAM)
-                seam.rotation_euler.y = 0.532
+        for j in range(-7, 8):
+            seam = s.plain("flashing", (x + 3.298, j * 2.013, 8.304), (6.725, 0.055, 0.052), CREAM)
+            seam.rotation_euler.y = 0.532
     s.plain("plinth", (10.6, 0, 0.644), (3.3, 24.953, 1.286), SLATE)
     s.plain("lip", (10.63, 0, 1.295), (3.37, 25, 0.154), CREAM)
     s.plain("marquee", (10.72, 0, 5.887), (3.834, 25.462, 0.298), SLATE)
@@ -318,19 +316,18 @@ def container(s, cx, cy, bottom, yaw, color):
         part("roofRail", 0, k * 1.164, 2.443, (6.1, 0.145, 0.114), SLATE)
         part("endFrame", k * 3.007, 0, 1.236, (0.08, 2.358, 2.385), SLATE)
         part("door", k * 3.045, 0, 1.231, (0.017, 2.192, 2.166), color)
-        if s.lod < 2:
-            for j in (-1, 1):
-                part("lever", k * 3.062, j * 0.386, 1.193, (0.035, 0.059, 2.11), CREAM)
-                part("lock", k * 2.914, j * 1.199, 1.227, (0.177, 0.124, 2.457), SLATE)
-            part("band", k * 2.337, 0, 2.472, (0.139, 2.276, 0.03), CREAM)
-            n = 11 if not s.lod else 4
-            for i in range(n):
-                part("channel", (i - (n - 1) / 2) * 5.148 / (n - 1), k * 1.243, 1.272, (0.146, 0.092, 2.091), color)
-            part("cargoMark", -1.621, k * 1.301, 1.592, (1.203, 0.041, 0.568), CREAM)
-            if not s.lod:
-                part("code", -1.621, k * 1.326, 1.599, (0.964, 0.025, 0.201), SLATE)
-                for j in range(5):
-                    part("stiffener", 0, k * (0.158 + j * 0.201), 2.463, (4.134, 0.069, 0.056), color)
+        for j in (-1, 1):
+            part("lever", k * 3.062, j * 0.386, 1.193, (0.035, 0.059, 2.11), CREAM)
+            part("lock", k * 2.914, j * 1.199, 1.227, (0.177, 0.124, 2.457), SLATE)
+        part("band", k * 2.337, 0, 2.472, (0.139, 2.276, 0.03), CREAM)
+        n = (11, 6, 3)[s.lod]
+        for i in range(n):
+            part("channel", (i - (n - 1) / 2) * 5.148 / (n - 1), k * 1.243, 1.272, (0.146, 0.092, 2.091), color)
+        part("cargoMark", -1.621, k * 1.301, 1.592, (1.203, 0.041, 0.568), CREAM)
+        if not s.lod:
+            part("code", -1.621, k * 1.326, 1.599, (0.964, 0.025, 0.201), SLATE)
+            for j in range(5):
+                part("stiffener", 0, k * (0.158 + j * 0.201), 2.463, (4.134, 0.069, 0.056), color)
 
 
 def container_stack(s):
@@ -354,13 +351,12 @@ def drum_stack(s):
             y = -0.267 if i < 2 else 0.267
             color = "backpackTeal" if (i + k) % 3 else "survivorRed"
             s.tube("drum", (x, y, bed + 0.601), 0.251, 0.903, color)
-            if s.lod == 2:
-                continue
             rings = (0.239, 0.43, 0.822, 1.026) if not s.lod else (0.39, 0.875)
             for h in rings:
                 s.tube("hoop", (x, y, bed + h), 0.262, 0.042, SLATE)
-            if not s.lod:
+            if not s.lod or k:
                 s.tube("bung", (x - 0.12, y, bed + 1.054), 0.046, 0.043, SLATE)
+            if not s.lod:
                 s.plain("stencil", (x, y, bed + 0.63), (0.182, 0.511, 0.161), timber, bevel=False)
     if s.lod < 2:
         for i in (-1, 1):

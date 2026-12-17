@@ -1,14 +1,13 @@
 """PKG-02: impact and heat damage of the integrated engine's native shells.
 
 Import each authored tier, deform its actual panels and retain the entire
-rigid-node/socket hierarchy. No replacement panels, boxes or generated LODs.
+rigid-node/socket hierarchy. Mid and far shells retain the native openings and soot-coated glass.
 Budgets: 15k / 6k / 2k triangles; original 40-draw vehicle contract.
 """
 import json
 import math
 import shutil
 from pathlib import Path
-import bmesh
 import bpy
 from . import export, palette
 
@@ -37,6 +36,40 @@ def build_damage(directory, output, decay):
         root = next(o for o in bpy.context.scene.objects if o.type == 'EMPTY' and o.parent is None)
         anchors = {o.name: [list(row) for row in o.matrix_world] for o in root.children_recursive if o.type == 'EMPTY'}
         assert DOORS <= anchors.keys(), 'rebuild pristine LODs with cab door hinges first'
+        # Reinstate the radiator lost in the pristine distance reduction.
+        # Fit to the distance shell before buckling it with the nose.
+        def grille(z, width, height, token, x):
+            if lod == 2:
+                bpy.ops.mesh.primitive_plane_add(size=1, location=(x, 0, z), rotation=(0, math.pi/2, 0))
+            else:
+                bpy.ops.mesh.primitive_cube_add(size=1, location=(x, 0, z))
+            bar = bpy.context.object
+            if lod == 2:
+                bar.scale = (height, width, 1)
+            else:
+                bar.dimensions = (.045, width, height)
+            bar.data.materials.append(palette.mat(token))
+            bar.parent = root
+            bar.matrix_parent_inverse = root.matrix_world.inverted()
+        grille(1.19, .74, .57, 'uiDark', 3.419)
+        bars = (9, 5, 3)[lod]
+        for j in range(bars):
+            grille(.96+.46*j/(bars-1), .76, .039, 'sidewalk', 3.451)
+        # On the close wreck the missing hubcaps expose the retaining nuts.
+        if lod == 0:
+            for wheel_name in sorted(WHEELS):
+                hub = bpy.data.objects[wheel_name]
+                x, y, z = hub.matrix_world.translation
+                for j in range(6):
+                    angle = j * math.tau / 6
+                    at = (x+.14*math.cos(angle), math.copysign(.735,y), z+.14*math.sin(angle))
+                    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=.033, depth=.058,
+                                                        location=at, rotation=(math.pi/2, 0, 0))
+                    bolt = bpy.context.object
+                    bolt.data.materials.append(palette.mat('uiDark'))
+                    bolt.parent = hub
+                    bolt.matrix_parent_inverse = hub.matrix_world.inverted()
+        bpy.context.view_layer.update()
         meshes = [o for o in root.children_recursive if o.type == 'MESH']
         for obj in meshes:
             owners = []; ancestor = obj.parent
@@ -45,19 +78,13 @@ def build_damage(directory, output, decay):
             wheel = any(name in WHEELS for name in owners)
             tokens = [m.name.removeprefix('pal_').removeprefix('emi_').split('.')[0] for m in obj.data.materials]
             matrix = obj.matrix_world.copy(); inverse = matrix.inverted()
-            bm = bmesh.new(); bm.from_mesh(obj.data)
-            # Impact fractures expose the cab; heat leaves smoke-black panes.
-            glass = [f for f in bm.faces if tokens[f.material_index] == 'backpackTeal' and
-                     not burned and (matrix @ f.calc_center_median()).x > 2.35]
-            bmesh.ops.delete(bm, geom=glass, context='FACES')
-            bm.to_mesh(obj.data); bm.free()
             for v in obj.data.vertices:
                 p = matrix @ v.co
                 if not wheel:
                     nose = smooth(1.65, 3.45, p.x)
                     above_axle = smooth(.8, 1.5, p.z)
                     # Cab nose folds back over the intact axle; front bumper twists too.
-                    p.x -= (.70 if burned else .52)*nose*above_axle
+                    p.x -= (.39 if burned else .29)*nose*above_axle
                     if p.x > 2.6 and p.z < .85:
                         p.x -= .19*nose
                         p.z += .11*math.sin(p.y*2.5)*nose
@@ -76,7 +103,7 @@ def build_damage(directory, output, decay):
                 v.co = inverse @ p
             for i, material in enumerate(list(obj.data.materials)):
                 token = tokens[i]
-                if material.name.startswith('emi_'):
+                if material.name.startswith('emi_') or token == 'backpackTeal':
                     obj.data.materials[i] = palette.mat('uiDark')
                 elif burned and not wheel:
                     # Charred paint and smoke-dark glass must read black even when

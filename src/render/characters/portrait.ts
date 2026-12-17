@@ -30,7 +30,11 @@ export function portraitColor(rgb: Node<'vec3'>, alpha: Node<'float'>, variant: 
   const { hair, skin, pallor, shirt, trousers, cap } = portraitTones(variant, region.equal(outfit.hair));
   const light = luminance(rgb);
   const face = mix(skin, pallor, sick).mul(light.mul(1.35).add(0.47).clamp(0.53, 1.34));
-  const dyed = mix(rgb, face, is(82).mul(0.86));
+  // Resist isolated flesh labels on cool collars and dark facial hair.
+  // Leave the authored shadows visible through the complexion.
+  const warmth = rgb.r.sub(rgb.b).smoothstep(0.012, 0.11);
+  const confidence = mix(warmth.mul(light.smoothstep(0.035, 0.12)), 0.54, sick);
+  const dyed = mix(rgb, face, is(82).mul(confidence).mul(0.82));
   // Keep the original folds and seams. White knit and yellow fleece have
   // a brighter reference than a polo, denim or the crown of a cap.
   const top = is(outfit.top).max(is(outfit.lightTop));

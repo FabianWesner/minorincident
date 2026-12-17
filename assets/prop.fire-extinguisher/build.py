@@ -21,9 +21,9 @@ def mesh(name,vs,fs,mat):
     me=bpy.data.meshes.new(name); me.from_pydata(vs,[],fs); me.update()
     ob=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(ob); me.materials.append(mat); return ob
 
-def lathe(name,profile,mat,center=(0,0,0),n=64):
+def lathe(name,profile,mat,center=(0,0,0),n=16):
     vs=[]
-    # Four subdivisions within each of sixteen flat cylinder faces.
+    # Match the sixteen faces used by the label surface.
     for z,r in profile:
         for i in range(n):
             f,t=divmod(i,n//16); t/=n//16
@@ -36,7 +36,7 @@ def lathe(name,profile,mat,center=(0,0,0),n=64):
 def box(name,loc,size,mat,bevel=.006):
     bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=name; o.dimensions=size
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(mat)
-    b=o.modifiers.new('rounded edges','BEVEL'); b.width=bevel; b.segments=3; bpy.ops.object.modifier_apply(modifier=b.name)
+    b=o.modifiers.new('rounded edges','BEVEL'); b.width=bevel; b.segments=1; bpy.ops.object.modifier_apply(modifier=b.name)
     return o
 
 def rod(name,a,b,r,mat,vertices=24):
@@ -72,9 +72,9 @@ def build():
     bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
     red=material('survivorRed','d9363e'); black=material('uiDark','25222c'); cream=material('picketWhite','f2e6dc'); metal=material('sidewalk','b9a4a0',.65); darkred=material('blood','b3121f'); green=material('grass','6f8f3a')
     root=empty('root'); root['asset_id']=ASSET['id']
-    root['ss_physics']={'class':'light','mass':7,'friction':.65,'restitution':.1,'centerOfMass':[0,.43,0],'pushable':True,'kickable':True,'flammable':False,'explosive':None,'sounds':'prop.metal-light'}
+    root['ss_physics']={'class':'light','mass':7,'friction':.65,'restitution':.1,'centerOfMass':[0,.43,0],'pushable':True,'kickable':True,'flammable':False,'explosive':None,'sounds':'prop.metal-light','reset':'spawn'}
     profile=[(0,.163),(.006,.180),(.015,.188),(.025,.19)]
-    profile +=[(.035+i*.70/19,.19) for i in range(20)]
+    profile +=[(.735,.19)]
     profile +=[(.75,.187),(.772,.174),(.792,.152),(.811,.121),(.823,.079),(.829,.055)]
     lathe('tank',profile,red)
     lathe('neck',[(.822,.060),(.83,.065),(.863,.065),(.867,.058)],red)

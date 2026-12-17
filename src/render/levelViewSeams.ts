@@ -14,9 +14,9 @@ export const levelViewSeams = {
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.dressedPlacements': { dispatch: 'level', levels: ['L6'], reason: 'Fit shelter bedding at authored anchors.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.backdropParking': { dispatch: 'level', levels: ['L8'], reason: 'Park the embedded sedan on the inaccessible service road outside the wall.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.modelAssets': { dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L5', 'L8'], reason: 'Use the staffed clinic, local street furniture, debris and a dropped prop in place of the held model.' },
-  'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod': { dispatch: 'level', levels: ['L7'], reason: 'The packed evacuation corridor budgets fallen bystanders separately from the active crowd.' },
-  'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod.low': { dispatch: 'level', levels: ['L7'], reason: 'Use distant detail for fallen bystanders on the low evacuation setting.' },
-  'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod.high': { dispatch: 'level', levels: ['L7'], reason: 'Retain middle detail for fallen bystanders on the high evacuation setting.' },
+  'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod': { dispatch: 'level', levels: ['L6', 'L7'], reason: 'Budget fallen bystanders for first-person and evacuation views.' },
+  'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod.low': { dispatch: 'level', levels: ['L6', 'L7'], reason: 'Use distant detail for fallen bystanders on the low evacuation setting.' },
+  'src/presentation/levelViewConfig.ts:CrowdViewConfig.civilianCorpseLod.high': { dispatch: 'level', levels: ['L6', 'L7'], reason: 'Freeze detailed bodies at eye height and middle detail in the evacuation crowd.' },
   'src/presentation/levelViewConfig.ts:EffectsViewConfig.ashOpacity': { dispatch: 'level', levels: ['L5', 'L7'], reason: 'Limit ash deposits to preserve road markings, wrecks and evacuation crowds at full accumulation.' },
   'src/presentation/levelViewConfig.ts:EffectsViewConfig.ambientFires': { dispatch: 'level', levels: ['L2'], reason: 'The route passes burning buildings before the player arrives. Persistent fire uses the blast pool without gameplay hazards.' },
   'src/presentation/levelViewConfig.ts:ActorViewConfig.modelAssets': { dispatch: 'level', levels: ['L4', 'L9'], reason: 'Moving tankers use the bowser body instead of the parked bulk carrier.' },
@@ -332,9 +332,8 @@ export const levelViewSeams = {
     reason: "L7 supplies CrowdViewConfig.civilianCapacity: Pose rows per civilian model by tier (the level's population bound).",
   },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.corpseTierModels': {
-    dispatch: 'level', levels: ['L3'],
-    reason:
-      'L3 supplies CrowdViewConfig.corpseTierModels: Civilian models whose far corpse tier the loading card prepares (the whole cast freezes there).',
+    dispatch: 'level', levels: ['L3', 'L6'],
+    reason: 'Prepare the selected frozen body tier for scripted casualties during load.',
   },
   'src/presentation/levelViewConfig.ts:CrowdViewConfig.heroModels': {
     dispatch: 'level', levels: ['L4'],

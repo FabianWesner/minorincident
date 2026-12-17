@@ -14,6 +14,7 @@ p.add_argument('--samples',type=int,default=24)
 p.add_argument('--width',type=int,default=1200);p.add_argument('--height',type=int,default=700)
 a=p.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
+lod=globals().get('tier',0)
 M={};parts=[]
 def mat(token):
  if token not in M:
@@ -29,7 +30,7 @@ root=empty('root')
 parent=root
 def finish(o,name,token,bevel=0):
  o.name=name;o.data.materials.append(mat(token));bpy.context.view_layer.objects.active=o
- if bevel:
+ if bevel and not lod:
   m=o.modifiers.new('soft bevel','BEVEL');m.width=bevel;m.segments=1;bpy.ops.object.modifier_apply(modifier=m.name)
  # Outward normals, including hand-authored closed profiles.
  bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -41,16 +42,17 @@ def box(name,pos,size,token,bevel=.018):
  bpy.ops.mesh.primitive_cube_add(size=1,location=pos);o=bpy.context.object;o.dimensions=size;bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
  return finish(o,name,token,min(bevel,min(size)*.3))
 def rod(name,start,end,r,token,n=12):
+ if lod:n=min(n,8 if lod==1 else 6)
  d=Vector(end)-Vector(start);bpy.ops.mesh.primitive_cylinder_add(vertices=n,radius=r,depth=d.length,location=(Vector(start)+Vector(end))/2);o=bpy.context.object;o.rotation_euler=d.to_track_quat('Z','Y').to_euler();return finish(o,name,token)
 def sphere(name,pos,scale,token,n=16):
- bpy.ops.mesh.primitive_uv_sphere_add(segments=n,ring_count=8,location=pos);o=bpy.context.object;o.scale=scale;return finish(o,name,token)
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=(n,10,6)[lod],ring_count=(8,5,4)[lod],location=pos);o=bpy.context.object;o.scale=scale;return finish(o,name,token)
 def profile(name,x,depth,points,token,bevel=0):
  # Closed extruded Y/Z polygon, all sides solid.
  k=len(points);vs=[(xx,y,z) for xx in (x-depth/2,x+depth/2) for y,z in points]
  fs=[tuple(range(k-1,-1,-1)),tuple(range(k,2*k))]+[(i,(i+1)%k,(i+1)%k+k,i+k) for i in range(k)]
  me=bpy.data.meshes.new(name);me.from_pydata(vs,[],fs);me.update();o=bpy.data.objects.new(name,me);bpy.context.collection.objects.link(o);return finish(o,name,token,bevel)
 def text(name,words,pos,width,height,token):
- bpy.ops.object.text_add(location=pos);o=bpy.context.object;o.data.body=words;o.data.align_x='CENTER';o.data.align_y='CENTER';o.data.size=1;o.data.space_line=.9;o.data.extrude=.0015;o.data.resolution_u=2;o.data.offset=.012
+ bpy.ops.object.text_add(location=pos);o=bpy.context.object;o.data.body=words;o.data.align_x='CENTER';o.data.align_y='CENTER';o.data.size=1;o.data.space_line=.9;o.data.extrude=0 if lod else .0015;o.data.resolution_u=1 if lod else 2;o.data.offset=.012
  bpy.ops.object.convert(target='MESH');o=bpy.context.object
  # Fit converted local geometry; Blender text dimensions can lag rotation updates.
  xs=[v.co.x for v in o.data.vertices];ys=[v.co.y for v in o.data.vertices]
@@ -60,7 +62,7 @@ def text(name,words,pos,width,height,token):
  o.rotation_euler=Matrix(((0,0,1),(1,0,0),(0,1,0))).to_euler()
  return finish(o,name,token)
 def ring(name,pos,r,thickness,token):
- bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=6,major_radius=r,minor_radius=thickness,location=pos,rotation=(0,math.pi/2,0));return finish(bpy.context.object,name,token)
+ bpy.ops.mesh.primitive_torus_add(major_segments=(32,14,8)[lod],minor_segments=(6,5,4)[lod],major_radius=r,minor_radius=thickness,location=pos,rotation=(0,math.pi/2,0));return finish(bpy.context.object,name,token)
 def collider(name,pos,size):
  e=empty('col:'+name,pos,parent);e['collider']='cuboid';e['size']=list(size)
 ASSET={'id':'kit.edge-roadwork','category':'prop','tier':'side'}
@@ -81,7 +83,7 @@ for z in (.44,1.12):
 box('road sign border',(.397,cy,.88),(.065,1.12,.93),'uiDark',.035)
 box('road sign plate',(.438,cy,.88),(.025,1.07,.88),'picketWhite',.025)
 text('ROAD CLOSED lettering','ROAD\nCLOSED',(.457,cy,.94),.91,.61,'uiDark')
-text('roadwork subline','ROAD WORK',(.458,cy,.55),.93,.10,'uiDark')
+if lod<2:text('roadwork subline','ROAD WORK',(.458,cy,.55),.93,.10,'uiDark')
 for yy in (cy-.47,cy+.47):
  for z in (.52,1.24):rod('sign fastener',(.451,yy,z),(.466,yy,z),.022,'silver',8)
 for yy in (cy-.65,cy+.65):
@@ -99,10 +101,11 @@ for y in (fy-fw/2,fy+fw/2):
  box('fence foot',(0,y,.045),(.30,.22,.09),'uiDark')
  for z in (.20,1.5):rod('mesh clamp',(0,y,z-.035),(0,y,z+.035),.063,'orange')
 def grid(u,v):return (.09*math.sin(math.pi*u),fy-fw/2+fw*u,.19+v*1.37-.16*math.sin(math.pi*u))
+segments=(12,4,3)[lod]
 for j in range(9):
- for i in range(12):rod('horizontal mesh web',grid(i/12,j/8),grid((i+1)/12,j/8),.014,'orange',4)
+ for i in range(segments):rod('horizontal mesh web',grid(i/segments,j/8),grid((i+1)/segments,j/8),.014,'orange',4)
 for i in range(13):
- for j in range(8):rod('vertical mesh web',grid(i/12,j/8),grid(i/12,(j+1)/8),.014,'orange',4)
+ for j in range(0,8,8 if lod else 1):rod('vertical mesh web',grid(i/12,j/8),grid(i/12,(j+(8 if lod else 1))/8),.014,'orange',4)
 # The fence collider is deliberately coarse; the orange mesh stays visually open.
 collider('fence',(0,fy,.83),(.16,2.28,1.66))
 # Tracked mini excavator with sturdy tread bands, rollers and articulated silhouette.
@@ -116,7 +119,7 @@ for yy in (ey-.54,ey+.54):
   rod('sprocket hub',(xx,yy-.224,.34),(xx,yy+.224,.34),.074,'uiDark',12)
  for xx in (-.93,-.56,-.19):rod('track roller',(xx,yy-.21,.30),(xx,yy+.21,.30),.15,'silver',16)
  # Raised track shoes follow an actual closed capsule path.
- for i in range(30):
+ for i in range(0,30,(1,2,5)[lod]):
   if i<10:xx=-1.18+i*1.40/10;zz=.64;angle=0
   elif i<15:
    t=math.pi/2-(i-10)*math.pi/5;xx=.22+.30*math.cos(t);zz=.34+.30*math.sin(t);angle=t-math.pi/2
@@ -211,60 +214,14 @@ if a.glb:
   bpy.ops.object.select_all(action='DESELECT')
   for o in asset:o.select_set(True)
   bpy.ops.export_scene.gltf(filepath=str(Path(path).resolve()),export_format='GLB',use_selection=True,export_apply=True,export_extras=True,export_yup=True,export_cameras=False,export_lights=False)
- export(a.glb)
- # LOD1 uses decimation; far LOD2 is authored to preserve all three readable silhouettes.
- mods=[]
- for o in meshes:
-  m=o.modifiers.new('LOD','DECIMATE');m.ratio=.12;m.use_collapse_triangulate=True;mods.append((o,m))
- bpy.context.view_layer.update();report['triangles']['lod1']=count()
- export(Path(a.glb).with_name('model.lod1.glb'))
- for o,m in mods:o.modifiers.remove(m)
- high_meshes=meshes;high_asset=asset
- for o in high_meshes:o.hide_render=True
- before=set(bpy.context.scene.objects)
- parent=bpy.data.objects['road_closed'];cy=-3.25
- for y in (cy-.66,cy+.66):
-  for x in (-.25,.25):box('far A-frame leg',(x,y,.63),(.09,.12,1.26),'picketWhite',0)
- for z in (.44,1.12):box('far board',(.30,cy,z),(.12,1.95,.27),'orange',0)
- box('far road sign',(.40,cy,.88),(.08,1.12,.93),'picketWhite',0)
- for y in (cy-.65,cy+.65):rod('far lamp',(.29,y,1.5),(.39,y,1.5),.13,'windowGlow',6)
- parent=bpy.data.objects['mesh_fence'];fy=-.68
- for y in (fy-1.09,fy+1.09):box('far fence post',(0,y,.84),(.07,.07,1.68),'orange',0)
- for z in (.25,.82,1.45):box('far fence horizontal',(.02,fy,z),(.025,2.18,.034),'orange',0)
- for y in (fy-.8,fy-.27,fy+.27,fy+.8):box('far fence vertical',(.02,y,.85),(.025,.034,1.23),'orange',0)
- parent=bpy.data.objects['excavator'];ey=2.4
- for y in (ey-.54,ey+.54):box('far track',(-.48,y,.33),(2.0,.44,.59),'uiDark',0)
- box('far chassis',(-.46,ey,.84),(1.65,1.22,.29),'schoolBusYellow',0)
- box('far engine',(-1.12,ey,1.17),(.55,1.18,.64),'schoolBusYellow',0)
- box('far cab',(-.44,ey,1.66),(.82,.95,1.12),'navy',0)
- box('far roof',(-.44,ey,2.24),(.99,1.08,.15),'schoolBusYellow',0)
- for x in (-.83,-.04):
-  for y in (ey-.47,ey+.47):box('far cab frame',(x,y,1.64),(.075,.075,1.14),'schoolBusYellow',0)
- # Cross-section width stays along world Y for every boom member.
- for start,end in ((b0,b1),(b1,b2),(b2,b3)):
-  delta=Vector(end)-Vector(start);o=box('far boom',(Vector(start)+Vector(end))/2,(.23,.27,delta.length),'schoolBusYellow',0);o.rotation_euler.y=math.atan2(delta.x,delta.z)
- box('far scoop',(2.28,ey-.26,.27),(.65,.74,.47),'silver',0)
- low_meshes=[o for o in bpy.context.scene.objects if o not in before and o.type=='MESH']
- # Newly authored low geometry was placed in source coordinates by the helpers.
- for o in bpy.context.scene.objects:
-  if o not in before and o.type=='MESH':o.location.x-=centre_x;o.location.y-=centre_y
- # Join per parent/material as with LOD0.
- for owner in (bpy.data.objects['road_closed'],bpy.data.objects['mesh_fence'],bpy.data.objects['excavator']):
-  for material in M.values():
-   obs=[o for o in bpy.context.scene.objects if o not in before and o.type=='MESH' and o.parent==owner and o.data.materials[0]==material]
-   if not obs:continue
-   bpy.ops.object.select_all(action='DESELECT')
-   for o in obs:o.select_set(True)
-   bpy.context.view_layer.objects.active=obs[0];bpy.ops.object.join();obs[0].name=owner.name+'_far_'+material.name
- meshes=[o for o in bpy.context.scene.objects if o not in before and o.type=='MESH']
- ao.bake_all(meshes,samples=32);bpy.context.view_layer.update();report['triangles']['lod2']=count()
- asset=[o for o in high_asset if o.type!='MESH']+meshes
- export(Path(a.glb).with_name('model.lod2.glb'))
- for o in meshes:bpy.data.objects.remove(o,do_unlink=True)
- meshes=high_meshes;asset=high_asset
- for o in meshes:o.hide_render=False
- (HERE/'report.json').write_text(json.dumps(report,indent=2)+'\n')
-if a.render:
+ export(Path(a.glb).with_name(f'model.lod{lod}.glb') if lod else a.glb)
+ if not lod:
+  import runpy
+  for level in (1,2):
+   tier_report=runpy.run_path(__file__,init_globals={'tier':level})['report']
+   report['triangles'][f'lod{level}']=tier_report['triangles']['lod0']
+  (HERE/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+if a.render and not lod:
  scene=bpy.context.scene;scene.render.engine='BLENDER_EEVEE'
  scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs[0].default_value=(.12,.10,.15,1);scene.world.node_tree.nodes['Background'].inputs[1].default_value=.55
  target=Vector(((lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2))

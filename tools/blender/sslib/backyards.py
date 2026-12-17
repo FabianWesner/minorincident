@@ -19,7 +19,7 @@ def postbox(s):
     coachwork(s,'bin',[(.307,-.249,.243,.342),(.386,-.299,.29,.398),
                         (1.095,-.298,.287,.396),(1.142,-.234,.23,.341)],blue,.091)
     # Roll the canopy down to the lip of the slot.
-    for y,width,paint in [(0,.865,blue),(-.444,.051,STEEL),(.444,.051,STEEL)]:
+    for y,width,paint in [(0,.865,blue),(-.444,.051,blue),(.444,.051,blue)]:
         s.tube('hood',(0,y,1.203),.336,width,paint,ACROSS)
     s.box('mouth',(.323,0,1.229),(.045,.709,.104),BLACK)
     s.box('chute',(.297,0,1.141),(.149,.745,.077),blue).rotation_euler.y=.184

@@ -1,4 +1,4 @@
-import { Group, Vector3, type Camera, type Object3D, type WebGPURenderer } from 'three/webgpu';
+import { Group, Vector3, type Camera, type Mesh, type Object3D, type WebGPURenderer } from 'three/webgpu';
 import { AssetRegistry } from './assets/registry';
 import { minigun } from '../data/minigun';
 import type { SimWorld } from '../sim/root/SimWorld';
@@ -16,7 +16,7 @@ const defaultLook: VehicleGunLook = { baseY: 2.15, scale: 0.9 };
  * barrels reach in from the upper right (camera space: right, up, forward metres), aim where the roof gun aims, spin with it, and
  * the shots leave from its muzzle. `eyeM` is how close the camera must be to the hull centre to count as inside.
  */
-const cabLook = { right: 0.5, up: 0.2, forward: 0.45, scale: 0.2, eyeM: 4.5, swing: 0.35, toe: 0.06, dip: 0.1 } as const;
+const cabLook = { edgeDepth: 0.53, minScale: 0.55, up: 0.2, forward: 0.45, scale: 0.2, eyeM: 4.5, swing: 0.35, toe: 0.06, dip: 0.1 } as const;
 
 /**
  * Draws `world.vehicleGun` (a driver-fired roof minigun) as the rotary minigun asset (`wpn.minigun-mounted`) parented to the carrying
@@ -73,19 +73,19 @@ export class VehicleGunView extends Group {
       if (this.disposed) return;
       if (cab) {
         VehicleGunView.strip(cab);
-        // Only the spinning barrel cluster reads in the cab picture; the post and the receiver yoke would fill the windscreen corner.
-        for (const name of ['pivot_pal_picketWhite', 'elevation_pal_picketWhite']) {
-          const node = cab.getObjectByName(name);
-          if (node) node.visible = false;
-        }
-        cab.traverse(node => (node.frustumCulled = false));
+        // Packing strips mesh names. Hide the mount by its rigid owners, leaving the
+        // nested barrel cluster, heat glow and muzzle socket on their original pivots.
+        cab.traverse(node => {
+          node.frustumCulled = false;
+          const owner = node.parent?.name;
+          if ((node as Mesh).isMesh && (owner === 'pivot' || owner === 'elevation')) node.visible = false;
+        });
         await this.warm?.(cab);
         if (this.disposed) return;
         this.cabModel = cab;
         // The group origin is the barrel axis (the elevation joint), so the aim turns the barrels in place.
         cab.position.set(0, -minigun.muzzleHeightM, 0);
         this.cab.add(cab);
-        this.cab.scale.setScalar(cabLook.scale);
         this.cabBarrels = cab.getObjectByName('barrels') ?? null;
         this.cabMuzzle = cab.getObjectByName('muzzle') ?? null;
         this.cabGlow = cab.getObjectByName('heatGlow') ?? null;
@@ -135,14 +135,20 @@ export class VehicleGunView extends Group {
     this.cab.visible = !!camera;
     if (!camera) return;
     camera.updateMatrixWorld();
-    this.cab.position.set(cabLook.right, cabLook.up, -cabLook.forward).applyMatrix4(camera.matrixWorld);
+    // The reciprocal horizontal projection scale gives the half-width at one metre.
+    // Bring the barrel inward as the windscreen narrows and limit its sweep over the road.
+    const halfWidth = 1 / camera.projectionMatrix.elements[0];
+    const width = Math.min(1, halfWidth);
+    const swing = cabLook.swing * width;
+    this.cab.scale.setScalar(cabLook.scale * Math.max(cabLook.minScale, width));
+    this.cab.position.set(cabLook.edgeDepth * halfWidth, cabLook.up, -cabLook.forward).applyMatrix4(camera.matrixWorld);
     // The gun's +x is its barrel axis. It points along the view, turned toward the roof gun's bearing by at most `swing`, and dips a
     // little toward the road (the eye looks slightly down), so the barrels always read in the corner of the cab picture.
     camera.getWorldDirection(this.cabTarget);
     const viewYaw = -Math.atan2(this.cabTarget.z, this.cabTarget.x),
       aimYaw = -Math.atan2(aim.z, aim.x),
       turn = Math.atan2(Math.sin(aimYaw - viewYaw), Math.cos(aimYaw - viewYaw));
-    const yaw = viewYaw + Math.max(-cabLook.swing, Math.min(cabLook.swing, turn)) + cabLook.toe;
+    const yaw = viewYaw + Math.max(-swing, Math.min(swing, turn)) + cabLook.toe;
     this.cab.rotation.set(0, yaw, Math.max(-0.2, Math.min(0.1, elevation)) - cabLook.dip, 'YZX');
     const gun = this.world.systems.vehicleGun!;
     if (this.cabBarrels) this.cabBarrels.rotation.x = gun.gun.angle;

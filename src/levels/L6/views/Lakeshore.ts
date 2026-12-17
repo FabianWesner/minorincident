@@ -10,7 +10,7 @@ import { l6 } from '../data';
 import { Mesh, PlaneGeometry } from 'three/webgpu';
 import { carriageCentres, marker, saloon, siding, sidingZ } from './siding';
 import { mosaic, dial, itinerary, lightbox } from './platformArt';
-import { stationTile, board, glazed, suspension } from './subwayTile';
+import { pumpAccess, ticketCounter, fareScreen, stationTile, board, glazed, suspension } from './subwayTile';
 import { deckHeight, asphalt, frontage, viaduct, northgate, overpass, shops, skyline } from './nightStreet';
 import { l6Camps } from '../decor';
 
@@ -98,6 +98,7 @@ export class Lakeshore extends DistrictDressing {
   }
   dispose() {
     this.decks.material.dispose();
+    this.shelter.mesh.material.dispose();
     this.shelter.mesh.dispose();
     super.dispose();
   }
@@ -143,6 +144,9 @@ export class Lakeshore extends DistrictDressing {
       0,
     );
     this.street(size);
+    // The short solid returns on either end of the bore face the south walk.
+    const porcelain = paint(192, 512, pumpAccess);
+    for (const x of [30.55, 245.45]) this.sign(porcelain, x, 2.1, 11.59, 1.09, 3.08, 0, 'whole');
     const placements = view.districts()!.world.districts[0].layout.placements;
     const passages = placements
       .filter(p => p.assetId === 'kit.maintenance-corridor')
@@ -251,6 +255,9 @@ export class Lakeshore extends DistrictDressing {
         facing,
         'whole',
       );
+      this.sign(paint(768, 256, ticketCounter), -11, 1.298, -9.489, 3.98, 1.34, 0, 'whole');
+      const fares = paint(384, 320, fareScreen);
+      for (const x of [-5.8, -3.5]) this.sign(fares, x, 1.948, -16.118, 1.13, 0.99, 0, 'whole');
       this.sign(stationMap, 16.719 * side, 2.809, 2.181, 2.786, 1.67, 0, 'whole');
       this.sign(clock, 27.873 * side, 2.82, 2.184, 1.399, 1.399, 0, 'whole');
       this.label(side === 1 ? 'TUNNEL   ➜' : 'END OF LINE', 29.495 * side, 2.968, 6.55, 4.38, facing);
@@ -260,6 +267,9 @@ export class Lakeshore extends DistrictDressing {
     this.label('TRACK  2', -29.495, 2.822, 15.032, 4.608, west);
     this.clad(0, -17.54, 17.585, 0);
     this.label('LAKESHORE', -0.72, 3.38, -17.427, 5.31, 0);
+    this.sign(paint(768, 256, ticketCounter), -11, 1.298, -9.489, 3.98, 1.34, 0, 'whole');
+    const fares = paint(384, 320, fareScreen);
+    for (const x of [-5.8, -3.5]) this.sign(fares, x, 1.948, -16.118, 1.13, 0.99, 0, 'whole');
     this.sign(stationMap, -10.07, 2.681, -9.455, 1.548, 0.947, 0, 'whole');
     this.sign(clock, -11.932, 2.703, -9.456, 1.08, 1.08, 0, 'whole');
     this.label('TICKETS', -11, 3.53, -9.246, 3.17, 0, 'i');

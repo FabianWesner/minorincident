@@ -88,9 +88,9 @@ def build(q):
   box('blue eave',(0,y,3.44),(4.7,.40,.25),'policeBlue',roof)
  for x in [-2.2,2.2]: box('front fascia',(x,0,3.43),(.28,3.8,.32),'policeBlue',roof,b=.04)
  arch('blue barrel canopy',-2.21,2.21,1.77,3.44,'policeBlue',24 if q==0 else 12 if q==1 else 6)
- if q<2:
-  for i in range(11 if q==0 else 3):
-   x=-2.2+i*4.4/(10 if q==0 else 2); arch('raised canopy rib',x-.022,x+.022,1.8,3.45,'picketWhite',16 if q==0 else 8)
+ ribs=(11,9,7)[q]
+ for i in range(ribs):
+  x=-2.2+i*4.4/(ribs-1); arch('raised canopy rib',x-.022,x+.022,1.8,3.45,'picketWhite',16 if q==0 else 8)
  steps=24 if q==0 else 12 if q==1 else 6
  v=[]
  for xx in [2.19,2.29]:
@@ -105,8 +105,7 @@ def build(q):
  if q<2:
   box('sign dark rim',(2.37,0,3.68),(.13,1.45,.82),'backpackTeal',roof,b=.13)
   box('sign white face',(2.445,0,3.68),(.035,1.32,.71),'picketWhite',roof,b=.10)
-  if q==0:
-   text('Sunny lettering','SUNNY',(2.47,0,3.85),.29,'policeBlue',roof); text('Suds lettering','SUDS',(2.47,0,3.54),.31,'policeBlue',roof)
+  text('Sunny lettering','SUNNY',(2.47,0,3.85),.29,'policeBlue',roof); text('Suds lettering','SUDS',(2.47,0,3.54),.31,'policeBlue',roof)
   cyl('sun disc',(2.39,-.97,3.93),.30,.09,'schoolBusYellow',roof,'X')
   if q==0:
    for i in range(10):
@@ -118,7 +117,7 @@ def build(q):
  for n,x,y in [('brush_a',1.1,.95),('brush_b',1.1,-.95),('brush_c',-1.25,0)]:
   owner=empty(n,(x,y,2.98),root); owner['animation_axis']='Z'; owner['angular_speed']=1.8
   if q<2: cyl('brush shaft',(0,0,-1.0),.065,2.35,'silver',owner)
-  count=20 if q==0 else 8 if q==1 else 4; rows=15 if q==0 else 5 if q==1 else 4
+  count=20 if q==0 else 8 if q==1 else 6; rows=15 if q==0 else 5 if q==1 else 4
   bands=['policeBlue','backpackTeal','schoolBusYellow','schoolBusYellow','flamingoPink']
   for k in range(rows):
    z=-2.2+k*2.10/rows; h=2.10/rows; v=[]

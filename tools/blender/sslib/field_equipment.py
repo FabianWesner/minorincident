@@ -13,25 +13,27 @@ RED = 'survivorRed'
 
 def queue_rail(s):
     """Folded feet and a broad blue fabric middle with a reflector band."""
+    # Keep the projected tube profile on the narrow end of the barrier.
+    segments = 6 if s.lod==2 else 10
     for k in (-1,1):
         x = k*1.117
-        s.tube('upright',(x,0,.574),.042,1.026,STEEL)
+        s.tube('upright',(x,0,.574),.042,1.026,STEEL,segments=segments)
         s.tube('foot',(x,0,.066),.057,.623,SLATE,(math.pi/2,0,0))
         for end in (-1,1):
             s.tube('boot',(x,.281*end,.063),.063,.089,BLACK,(math.pi/2,0,0))
             s.beam('brace',(x,.219*end,.092),(x,0,.29),.052,STEEL)
-        s.tube('sleeve',(x,0,.931),.059,.224,HONEY)
+        s.tube('sleeve',(x,0,.931),.059,.224,HONEY,segments=segments)
         for z in (.472,.884):
             s.box('lock',(k*1.155,0,z),(.076,.199,.085),STEEL)
     for z in (.289,1.081):
-        s.tube('crossbar',(0,0,z),.044,2.25,STEEL,(0,math.pi/2,0))
+        s.tube('crossbar',(0,0,z),.044,2.25,STEEL,(0,math.pi/2,0),segments=segments)
     s.box('webbing',(0,0,.829),(2.106,.054,.352),SLATE)
     s.box('reflector',(0,0,.748),(2.108,.062,.059),HONEY)
     for j in range(-4,5):
         s.tube('infill',(.216*j,0,.684),.028,.77,STEEL)
-        if s.lod<2:
+        if s.lod<2 or j%2==0:
             s.box('tape',(j*.216,0,.906),(.143,.072,.089),WHITE)
-    if not s.lod:
+    if s.lod<2:
         for i in (-1,1):
             for x in (-.768,.768):
                 s.box('loop',(x,.033*i,1.017),(.142,.044,.16),SLATE)
@@ -64,10 +66,10 @@ def slatted_seat(s):
         s.beam('arm',(.254,y,.431),(.23,y,.714),.053,SLATE)
         s.box('rest',(-.018,y,.718),(.562,.098,.077),SLATE)
     for j in range(4):
-        s.box('slat',(-.133+.144*j,0,.464),(.132,1.902,.064),OAK)
+        s.box('slat',(-.133+.144*j,0,.464),(.132,1.902,.064),'hairChestnut')
         if j==3: continue
         x,z = -.219-j*.034,.706+j*.15
-        s.box('slat',(x,0,z),(.067,1.902,.134),OAK).rotation_euler.y=-.224
+        s.box('slat',(x,0,z),(.067,1.902,.134),'hairChestnut').rotation_euler.y=-.224
         if not s.lod:
             for k in (-1,1):
                 s.tube('stud',(x+.036,k*.71,z),.018,.021,STEEL,(0,math.pi/2,0))

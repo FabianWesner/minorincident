@@ -138,6 +138,6 @@
     "reset": "spawn",
     "boxes": [{ "min": [-0.2, 1.1920928910669204e-8, -0.33], "max": [0.2, 1.100000011920929, 0.33] }],
     "source": "public/assets/models/prop.fire-extinguisher.glb",
-    "hash": "f1b6ac771f7f477de7e0dab782b8cc746afc1c8fdab50b73de1bdeadf352afac"
+    "hash": "1519da6435d16c577aab4b4a0504e131ecd29c16a4b7995fc36777a17d375014"
   }
 }

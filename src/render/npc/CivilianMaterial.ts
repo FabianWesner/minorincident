@@ -86,7 +86,11 @@ function civilianSurface(
     const face = parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
     const mask = regionAlpha(atlas, panelUV);
     const iris = irisEmission(mask);
-    const painted = portraitColor(atlas.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet);
+    const tinted = portraitColor(atlas.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet);
+    // Filter coverage, never the region id. Let the original colour through
+    // where a hem, collar or hairline straddles the nearest labelled texel.
+    const edge = atlas.a.sub(mask).abs().smoothstep(0.005, 0.075);
+    const painted = mix(tinted, atlas.rgb, edge.mul(options.numberedHelmet ? 0 : 0.48));
     const skin = portraitTones(variant, mask.equal(0)).skin;
     const living = animateFace(painted, variant.w, skin);
     const portrait = deadSkin.select(snarl(painted, variant.w, eyeGlow, clock), living);
@@ -182,7 +186,9 @@ function newCivilianGraph(
     { parts, overlay, grip, eyeGlow, eye, vein, decay } = n;
   const { atlas, covered, base, glow, livingSkin } = civilianSurface(n, options, shading?.wind ?? time, options.sculpted);
   const material =
-    shading?.shaded(base, glow, { livingSkin, emissiveOnly: eye.mul(eyeGlow), threat: eyeGlow.clamp(0, 1) }) ??
+    // Painted portraits carry iris emission in the atlas. The legacy vertex mask and
+    // night clamp would suppress the lit surface across the entire turned body.
+    shading?.shaded(base, glow, options.sculpted ? { livingSkin } : { emissiveOnly: eye.mul(eyeGlow), threat: eyeGlow.clamp(0, 1) }) ??
     Object.assign(new MeshLambertNodeMaterial(), { colorNode: base, emissiveNode: glow });
   // E25 night readability: crowd silhouettes take the preset's moonlit rim.
   livingStencil(material);

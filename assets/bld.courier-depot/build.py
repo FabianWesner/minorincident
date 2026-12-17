@@ -100,7 +100,7 @@ def build(lod=0):
         if bevel and (high or mid):
             mod = o.modifiers.new('Soft miniature edges', 'BEVEL')
             mod.width = bevel
-            mod.segments = 2 if high else 1
+            mod.segments = 1
             bpy.context.view_layer.objects.active = o
             bpy.ops.object.modifier_apply(modifier=mod.name)
             mod = o.modifiers.new('Weighted corner normals', 'WEIGHTED_NORMAL')
@@ -162,7 +162,7 @@ def build(lod=0):
         c = bpy.data.curves.new(name, 'CURVE')
         c.dimensions = '3D'
         c.bevel_depth = r
-        c.bevel_resolution = 2 if high else 0
+        c.bevel_resolution = 1 if high else 0
         sp = c.splines.new('POLY')
         sp.points.add(len(points)-1)
         for v, p in zip(sp.points, points):
@@ -176,7 +176,7 @@ def build(lod=0):
         return finish(o, token, parent)
 
     def sphere(name, p, size, token, parent=body):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12 if high else 6,
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8 if high else 6,
                                            ring_count=6 if high else 3, location=p)
         o = bpy.context.object
         o.name = name
@@ -252,6 +252,12 @@ def build(lod=0):
 
     # Real hollow shell and entrance aperture. Display and side panes are transparent.
     box('Back wall',(-1.40,0,1.9),(.18,4.3,3.30),'picketWhite')
+    for y in (-1.33,0,1.33):
+        box('Service window',(-1.51,y,1.93),(.08,1.04,1.47),'poloDark',bevel=0)
+        box('Lintel',(-1.57,y,2.71),(.19,1.19,.13),'woodWarm',bevel=0)
+        box('Sill',(-1.57,y,1.17),(.19,1.19,.13),'woodWarm',bevel=0)
+        box('Transom',(-1.56,y,2.21),(.05,1.02,.08),'picketWhite',bevel=0)
+        box('Mullion',(-1.56,y,1.93),(.05,.06,1.46),'picketWhite',bevel=0)
     box('Left wall',(-.11,-2.10,1.9),(2.74,.18,3.30),'picketWhite')
     box('Right wall',(-.11,2.10,1.9),(2.74,.18,3.30),'picketWhite')
     for y,w in [(-1.98,.33),(-.23,.17),(1.80,.63)]:
@@ -551,6 +557,8 @@ def build(lod=0):
         empty('col:'+name,p,root,collider='cuboid',size=list(size))
     for name,p,parent in [('shop',(.55,.5,2.25),interior),('sign',(1.87,0,3.48),roof),('entry',(1.73,1.84,2.22),body)]:
         emissive=[o.name for o in merged if o.parent==parent and o.data.materials[0].name.startswith('emi_')]
+        if name == 'shop':
+            emissive.append('window_side')
         empty('light:'+name,p,root,ss_light=json.dumps({'type':'point','color':'light_window_warm',
               'intensity':2.0,'range':3.0,'pool':True,'beam':'none','flare':True,'reflect':True,
               'shadow':'none','heroPriority':1,'flicker':'none','powerGroup':'courier_depot',

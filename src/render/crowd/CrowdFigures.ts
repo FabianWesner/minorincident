@@ -9,7 +9,7 @@ import { isMega } from '../../data/megaPresentation';
 import { resolveCrowdAppearance, crowdShirt, writeCrowdAppearance, renderedCrowdLook } from '../characters/CrowdAppearance';
 import { corpsePose } from '../characters/CorpseLayout';
 import { infectedContactDistance } from '../../sim/ai/CharacterSeparation';
-import { crowdLod, canHoldCrowdPose, crowdStandingLodHeight } from '../lodPolicy';
+import { closeBodyM, crowdLod, canHoldCrowdPose, crowdStandingLodHeight } from '../lodPolicy';
 import { deathReach } from '../characters/deathPose';
 import { assetView } from '../../assets/viewTraits';
 import { animalSpecies } from '../characters/AnimalMoves';
@@ -494,7 +494,7 @@ export class CrowdFigures {
     const near = nearBatch
       ? {
           fallback: !preferred,
-          footprint: batch.animal && tier === 'lod0' ? Math.max(1, dimensions.x, dimensions.z) : undefined,
+          footprint: batch.animal ? (tier === 'lod0' ? Math.max(1, dimensions.x, dimensions.z) : undefined) : 14 / closeBodyM,
           source: batch.animal
             ? this.state.registry.definition(def.asset).corpseLod === tier
               ? frozenSource

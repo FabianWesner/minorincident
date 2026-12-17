@@ -1,6 +1,6 @@
 {
   "kit.edge-roadwork": {
-    "source": "public/assets/models/kit.edge-roadwork.glb",
+    "source": "assets/collision/kit.edge-roadwork.glb",
     "hash": "3b010b72e5f6e7fb5811ff742bfc3acf6c4af0d22d24473ffd5e9eb8b4bd3395",
     "boxes": [
       { "min": [-2.1269, 0.18, -3.6904], "max": [0.1256, 1.65, -2.1706] },

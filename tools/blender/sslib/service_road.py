@@ -62,6 +62,11 @@ def infirmary(s):
     wall, trim = (SLATE, "denimLight") if burned else (WHITE, MARINE)
     s.box("plinth", (0, 0, 0.177), (7.657, 9.608, 0.354), SLATE)
     s.box("clinic", (-0.157, 0, 2.111), (7.119, 9.196, 3.897), wall)
+    for y in (-3.4, -1.7, 0, 1.7, 3.4):
+        s.box("frame", (-3.738, y, 2.8), (.089, 1.47, 1.78), trim)
+        s.box("pane", (-3.788, y, 2.8), (.042, 1.26, 1.57), SLATE if burned else GLASS)
+        s.box("sash", (-3.822, y, 3.09), (.051, 1.32, .09), STEEL)
+        s.box("sill", (-3.802, y, 1.86), (.16, 1.56, .13), STEEL)
     s.box("cornice", (-0.106, 0, 4.17), (7.624, 9.695, 0.332), STEEL, roof)
     s.box("roof", (-0.095, 0, 4.366), (7.494, 9.459, 0.114), SLATE, roof)
     for side in SIDES:
@@ -124,8 +129,22 @@ def transformers(s):
 def stop(s):
     roof = s.joint("roof")
     s.box("paving", (0, 0, 0.068), (2.041, 4.954, 0.136), SLATE)
-    s.box("canopy", (0, 0, 2.553), (1.975, 4.968, 0.242), MARINE, roof)
-    s.box("drip rail", (0.929, 0, 2.493), (0.151, 4.963, 0.132), STEEL, roof)
+    # Standing seams, inset daylight panels and a two-tone transit fascia.
+    s.box("canopy", (0, 0, 2.534), (1.975, 4.968, 0.204), MARINE, roof)
+    for i in range(-4, 5):
+        y = i*.532
+        s.box("rib", (0, y, 2.658), (1.96, .031, .05), MARINE, roof)
+        if i < 4:
+            s.box("skylight", (-.06, y+.266, 2.65), (1.15, .471, .036), WHITE, roof)
+    s.box("route stripe", (.994, 0, 2.58), (.026, 4.932, .079), WHITE, roof)
+    s.box("flag", (.965, -1.65, 2.296), (.091, 1.143, .325), MARINE, roof)
+    lettering(s, "BUS  08", (1.017, -1.65, 2.302), .235, WHITE, roof)
+    for i in range(-2,3):
+        s.box("mullion", (-.814, i*1.092, 2.04), (.113, .058, .72), STEEL)
+    for k in SIDES:
+        s.box("frosting", (-.802, 0, 1.838+k*.061), (.092, 4.405, .038), WHITE)
+        s.box("kerb", (k*.94, 0, .142), (.097, 4.921, .024), STEEL)
+    s.box("drip rail", (0.929, 0, 2.493), (0.151, 4.963, 0.132), WHITE, roof)
     for k in SIDES:
         y = k * 2.237
         s.box("post", (-0.791, y, 1.31), (0.173, 0.157, 2.469), MARINE)
@@ -133,7 +152,8 @@ def stop(s):
         s.box("windbreak", (-0.806, y * 0.5, 1.312), (0.064, 2.16, 2.214), GLASS)
         s.box("stool", (-0.28, k * 1.39, 0.362), (0.417, 0.106, 0.483), SLATE)
     s.box("edge", (-0.744, 0, 1.621), (0.116, 4.622, 0.118), MARINE)
-    s.box("seat", (-0.298, 0, 0.609), (0.633, 3.319, 0.123), OAK)
+    for i in range(4):
+        s.box("seat", (-.54+i*.162, 0, .609), (.142, 3.319, .123), OAK)
     for i in range(3):
         s.box("slat", (-0.59, 0, 0.771 + i * 0.183), (0.087, 3.357, 0.157), OAK)
     s.box("board", (0.066, -2.208, 1.158), (1.52, 0.113, 2.045), SLATE)

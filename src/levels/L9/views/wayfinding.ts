@@ -41,6 +41,10 @@ export function legend(label: string, colour: string) {
 function panel(s: Sculpt, y: number, z: number) {
   s.box(ink, [0, y, z], [0.202, panelHeight + 0.124, panelWidth + 0.109], 0.062);
   for (const k of [-1, 1]) {
+    // Diagonal stays, mounting channels and amber end reflectors on the reverse.
+    s.rod(zinc, [0.198, y - 0.53, z + k * 2.15], [0.198, y + 0.53, z], 0.05);
+    s.box(zinc, [0.144, y, z + k * 2.16], [0.09, 1.58, 0.088]);
+    s.box(gold, [0.202, y, z + k * 2.16], [0.03, 0.31, 0.095]);
     s.box(zinc, [0.133, y + 0.53 * k, z], [0.151, 0.116, 4.59]);
     s.box(ink, [-0.164, y + 0.94, z + k * 1.546], [0.714, 0.159, 0.58], 0.048);
     s.box('#ffdf93', [-0.526, y + 0.939, z + k * 1.546], [0.027, 0.1, 0.414]);
