@@ -51,14 +51,19 @@ PO decision open: should the optional L2 axe and L5 basement shotgun also be gua
 - `tests/levels/guaranteed-weapons.test.ts`: per level the list equals the table and validates (10 tests); for L1, L3, L4, L7, L10 a
   complete bot run checks every tick that every due weapon is in her rack, and a second complete bot run kills her once at every
   checkpoint she first reaches and checks the rack after each retry.
+- Bot-run results (local, seed 1, 290 s for all ten): every run `complete`, 0 violations, 0 hand-overs (the complete bot takes
+  every find itself). Deaths at checkpoints: L1 accident, bat; L3 armory, fallback, segment-2/2b/3/3b; L4 arrival, turn,
+  line-break, key; L7 night-exit, rocket, corridor; L10 all 11 reached (cure-crash … cure-disperse-ready): rack complete after
+  each retry, every level still completes.
 - `tests/levels/L10/walked-past-find.test.ts`: her replay's line (20 m south of the farmhouse): no rifle at +10 m, rifle + line at
   +15 m, no ground copy, weapon selection unchanged, kept after a death, farmhouse not restocked.
 - Focused: tests/levels/L10 (incl. retry-keeps), kept-pickups, missions, save-progression: 14 files / 52 tests pass; tsc clean;
   eslint clean on changed files.
 
 ## Fingerprints
-Pending. The guarantee only reads the racks unless a due weapon is missing, so bot runs that collect every find keep their hashes;
-L10 changes wherever a bot walks past a find (see the hand-over counts in the bot-run test output).
+Pending. The guarantee only reads the racks unless a due weapon is missing; the complete bots hand over nothing (0 in all five
+levels), so their hashes should stay identical. `npm test` hit its 240 s budget under shared load (exit 124, no failing test
+reported) — rerun in the TEST phase.
 
 ## Browser QA needed
 - L10 HIGH then LOW, zoom 1.5: walk the road past the farmstead (z ≈ 5) without entering the farmhouse → at x ≈ 713 the line
