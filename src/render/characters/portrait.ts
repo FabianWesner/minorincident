@@ -56,7 +56,9 @@ export function portraitColor(
   const face = mix(skin, pallor, sick).mul(light.mul(1.35).add(0.47).clamp(0.53, 1.34));
   // Resist isolated flesh labels on cool collars and dark facial hair.
   // Leave the authored shadows visible through the complexion.
-  const warmth = rgb.r.sub(rgb.b).smoothstep(0.012, 0.11);
+  // Passenger colour comes directly from a texture.rgb view. Avoid .xyz.x
+  // and .xyz.z reads that fail Metal pipeline compilation.
+  const warmth = rgb.dot(vec3(1, 0, -1)).smoothstep(0.012, 0.11);
   const confidence = mix(warmth.mul(light.smoothstep(0.035, 0.12)), 0.54, sick);
   const dyed = mix(rgb, face, is(82).mul(confidence).mul(0.82));
   // Keep the original folds and seams. White knit and yellow fleece have

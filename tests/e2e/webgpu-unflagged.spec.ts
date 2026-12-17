@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { boot, expect, test } from './fixtures';
 
 // Hotfix 16: a textured crowd shader failed WebGPU pipeline creation only WITHOUT --enable-unsafe-webgpu (players' Chrome),
 // so the near suit zombies were invisible while still attacking. The real player flow: menu → character → L1 → mission.
@@ -54,4 +54,27 @@ test('menu → L1 start on unflagged WebGPU compiles every render pipeline with 
   expect(result.backend).toBe('webgpu');
   expect(result.atlasInstances, 'textured suit-zombie instances in view').toBeGreaterThan(0);
   expect(failures, 'WebGPU render pipeline creation errors').toEqual([]);
+});
+
+// E2E_LEGACY=1 on macOS exercises Metal without the shared browser's unsafe WebGPU flag.
+// The WGSL parser accepts chained swizzles that can fail later during MTLFunction creation.
+test('WebGPU warms passenger, vehicle and Mega pipelines on Metal', async ({ page }) => {
+  test.setTimeout(180_000);
+  test.skip(process.platform !== 'darwin', 'Metal pipeline compilation requires macOS');
+  await boot(page, '/?test=1&scenelab=1&renderer=webgpu&quality=high&audio=muted&seed=1');
+  const result = await page.evaluate(async () => {
+    const api = window.__SS__!;
+    await api.loadLevel('L9', { seed: 1 });
+    api.pause();
+    await api.step(1);
+    await api.screenshotReady();
+    await api.loadLevel('L10', { seed: 1 });
+    api.pause();
+    await api.step(1);
+    await api.screenshotReady();
+    return { backend: api.perf().backend, pages: api.getState().render.crowd!.staticCorpsePages };
+  });
+  // The automatic error guard also checks asynchronous pipeline failures.
+  expect(result.backend).toBe('webgpu');
+  expect(result.pages).toBeGreaterThan(0);
 });
