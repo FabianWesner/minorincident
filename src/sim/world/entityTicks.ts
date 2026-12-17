@@ -145,6 +145,7 @@ export const companionTicks = tickFields<Companion>({
   infectedYield: { obj: { until: 'tick' } },
   letPass: { obj: { until: 'tick' } },
   warn: { obj: { nervousUntil: 'tick' } },
+  fight: { obj: { biteAt: 'tick', bitAt: 'tick', hurtAt: 'tick' } },
 });
 
 /** Tick fields of an escort. */

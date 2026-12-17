@@ -38,6 +38,9 @@ export class QuadrupedAnimator {
   private hurtTime = -Infinity;
   pickupDistance = Infinity;
   courage = 100;
+  /** Seconds since the corgi's last bite on an infected dog / since that dog last bit it (Infinity: none). */
+  biteAge = Infinity;
+  bittenAge = Infinity;
   private readonly head: Object3D | undefined;
   private readonly world = new Vector3();
   private readonly turn = new Quaternion();
@@ -130,10 +133,13 @@ export class QuadrupedAnimator {
     this.attention = 0;
     if (this.lastCourage !== undefined && this.courage < this.lastCourage) this.hurtTime = time;
     this.lastCourage = this.courage;
-    const recoil = pulse(0, 0.09, 0.46, time - this.hurtTime);
+    const recoil = Math.max(pulse(0, 0.09, 0.46, time - this.hurtTime), pulse(0, 0.09, 0.46, this.bittenAge));
+    // Bite: a fast lunge (0.08 s) and a jaw-locked shake that fades by 0.55 s.
+    const bite = pulse(0, 0.08, 0.55, this.biteAge),
+      shake = bite * Math.sin(this.biteAge * 38) * ease(0.06, 0.14, this.biteAge);
     const reach = ease(2.4, 0.55, this.pickupDistance);
     this.reach += (reach - this.reach) * (1 - Math.exp(-dt * (reach > this.reach ? 23 : 12)));
-    if (recoil || this.reach > 0.001) (this.reaction ??= new CorgiReaction(this.root)).respond(this.reach, recoil);
+    if (recoil || bite || this.reach > 0.001) (this.reaction ??= new CorgiReaction(this.root)).respond(this.reach, recoil, bite, shake);
     else if (this.noise) (this.reaction ??= new CorgiReaction(this.root)).startle(this.noise, name === 'corgi-idle');
     else if (this.parcel && (!warning || warning.stage === 'none'))
       this.attention = (this.reaction ??= new CorgiReaction(this.root)).watch(this.parcel) ?? 0;

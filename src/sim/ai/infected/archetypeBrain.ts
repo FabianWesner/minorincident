@@ -179,8 +179,45 @@ function followLure(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedSt
     lureTarget.z = lure.transform.z + (dz / distance) * stop;
     seek(sys, e, lureTarget);
   }
+  if (lure.companion && infectedTraits(e.archetype)?.dogLook) biteCorgi(sys, e, b, lure, distance);
   place(sys, e);
   return true;
+}
+
+/**
+ * PO 12-17 (corgi vs dogs): the corgi fighting an infected dog is its lure, and the dog bites it at its own cadence: the
+ * pounce windup (attack pose), then the bite while still in reach. The corgi is immortal (npc/companionDogFight.ts:
+ * `Companion.bitten`: a yelp and a knock back); the bite cycle lives in `cooldown` (start = cooldown - interval).
+ */
+function biteCorgi(sys: ArchetypeBrainContext, e: EntitySnapshot, b: InfectedState, corgi: EntitySnapshot, distance: number): void {
+  const def = infectedDef(e.archetype),
+    tick = sys.world.tick,
+    interval = ticks(def.attackInterval ?? def.windup + 1),
+    windupTicks = ticks(def.windup),
+    reach = def.range + 0.4;
+  turnToward(e, corgi.transform);
+  const started = b.cooldown - interval;
+  if (tick >= b.cooldown && distance <= reach && combatHeightReachable(e, corgi)) {
+    b.cooldown = tick + interval;
+    b.attackId = sys.nextAttackId();
+    e.combat!.attacking = true;
+    return;
+  }
+  if (tick < started + windupTicks) {
+    e.combat!.attacking = true;
+    return;
+  }
+  if (tick !== started + windupTicks || distance > reach) return;
+  sys.world.events.emit({
+    type: 'infected.attack',
+    tick,
+    sourceId: e.id,
+    attackId: b.attackId,
+    targetId: corgi.id,
+    special: b.special,
+    amount: 0,
+  });
+  sys.world.systems.npcs?.companion.bitten(corgi, e);
 }
 
 /** A perched clinger drops when the victim comes close; a clinging one rides the victim. True ends the tick. */

@@ -206,14 +206,6 @@
    "assetId": "bld.cure-security-post",
    "freeArea": 0.66
   },
-  "bld.garage-detached:395": {
-   "assetId": "bld.garage-detached",
-   "freeArea": 4.33
-  },
-  "bld.garage-detached:585": {
-   "assetId": "bld.garage-detached",
-   "freeArea": 4.33
-  },
   "decor-cure-farm-machine-1": {
    "assetId": "prop.farm-combine",
    "freeArea": 6.17

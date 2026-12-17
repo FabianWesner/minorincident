@@ -192,7 +192,7 @@
     "prop.cure-quarantine-fence": "assets/collision/prop.cure-quarantine-fence.glb",
     "prop.l10-abandoned-sedan-blue": "assets/collision/prop.l10-abandoned-sedan-blue.glb",
     "prop.l10-abandoned-sedan-white": "assets/collision/prop.l10-abandoned-sedan-white.glb",
-    "prop.l10-crashed-helicopter": "assets/collision/prop.l10-crashed-helicopter.glb",
+    "prop.l10-crashed-helicopter": "public/assets/models/prop.l10-crashed-helicopter.glb",
     "prop.tree.dead": "assets/collision/prop.tree.dead.glb",
     "prop.zoo-climbing-frame": "assets/collision/prop.zoo-climbing-frame.glb",
     "prop.zoo-rock-cover": "assets/collision/prop.zoo-rock-cover.glb",
