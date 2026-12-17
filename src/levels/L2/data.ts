@@ -4,6 +4,8 @@
  * (orchestrator default, see the E20 report: the 56 m district slabs cannot be joined to the 170 x 110 m D-GROVE).
  * Times in seconds, speeds in m/s. Starting tuning; every number is read by the L2 controller, bots and tests.
  */
+import { seatSpecs } from '../../sim/district/seats';
+import { canonicalScale } from '../../content/districts/canonicalScale';
 import { civicAllies } from '../../data/allyRoster';
 import { dCos, dSin, dHypot, dAtan2, dPow, dAtan, dLog, dExp } from '../../core/deterministicMath';
 
@@ -265,6 +267,10 @@ export const axeStandX = 2.85;
 /** The axe ring stands on the station's raised apron (slab top at 0.4 m): mission anchor and view marker share it. */
 export const stationApronY = 0.4;
 /** Named world points authored into the L2 layout copy (resolved through the ordinary mission anchor lookup). */
+/** Seat offsets on the apron benches at their canonical size (seats.ts hipX; seats a quarter bench length either side of centre). */
+const benchScale = canonicalScale('prop.bench'),
+  benchHipX = seatSpecs['prop.bench'].hipX * benchScale,
+  benchSeatZ = 0.25 * 1.9 * benchScale;
 export const l2Anchors: Record<string, P> = {
   ...Object.fromEntries(l2.escape.scattered.map(([x, z], i) => [`l2-route-edge-${i + 1}`, [x, z] as P])),
   ...Object.fromEntries(l2.escape.groups.map(([x, z], i) => [`l2-street-edge-${i + 1}`, [x, z] as P])),
@@ -277,11 +283,12 @@ export const l2Anchors: Record<string, P> = {
   // Clear approach just beyond the truck's rear flank. The station-side gap
   // between the cab and bay wall trapped the courier before she reached the old ring.
   'l2-board': truckPoint(-4.4, -1.8),
-  // Two benches on the apron (never inside the bay, PO 10-12), two seats each: bench x + the seat's hipX .31, bench z -/+ .5.
-  'l2-bench-1': stationPoint(3.31, -1.4),
-  'l2-bench-2': stationPoint(3.31, -2.4),
-  'l2-bench-3': stationPoint(3.31, -3.9),
-  'l2-bench-4': stationPoint(3.31, -4.9),
+  // Two benches on the apron (never inside the bay, PO 10-12), two seats each: bench x + the seat anchor's hipX, bench z -/+ a
+  // quarter of the bench (the canonical bench is 1.33 m long, PO 12-17; the old ±0.5 m put a sitter at its very end).
+  'l2-bench-1': stationPoint(3.0 + benchHipX, -1.9 + benchSeatZ),
+  'l2-bench-2': stationPoint(3.0 + benchHipX, -1.9 - benchSeatZ),
+  'l2-bench-3': stationPoint(3.0 + benchHipX, -4.4 + benchSeatZ),
+  'l2-bench-4': stationPoint(3.0 + benchHipX, -4.4 - benchSeatZ),
   'l2-crew-1': stationPoint(6.0, 3.1),
   'l2-crew-2': stationPoint(3.0, 0.9),
   'l2-crew-3': stationPoint(2.4, -0.1),

@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { LevelCameraFrame, LevelView, LevelViewHost } from '../../../render/levelView';
 import { objectiveView } from '../../../presentation/objectiveView';
 import { feetOffset } from '../../../render/View';
+import { clearEye } from './eyeClearance';
 
 import './platform.css';
 
@@ -77,6 +78,7 @@ export class PlatformView implements LevelView {
     const weight = Math.max(0, Math.min(1, (1.6 - endDistance) / 1.05));
     const clearanceZ = z > 11.2 ? Math.max(0, 12.35 - z) * weight : 0;
     this.position.set(x, Math.min(lifted, ceiling), z + clearanceZ);
+    clearEye(world, this.position);
     view.eye = this;
     view.playLens = this.lens;
   }

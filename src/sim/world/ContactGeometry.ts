@@ -12,6 +12,14 @@ export class ContactGeometry {
     contacts: Set<number>;
   } | null = null;
   private yield: { belowMs: number; inputMax: number } | null = null;
+  private space: { radiusM: number } | null = null;
+  /** The courier's own followers keep at least `radiusM` (centre to centre) from her: a first-person eye sits at her centre. */
+  get courierSpace() {
+    return this.space;
+  }
+  setCourierSpace(mode: typeof this.space): void {
+    this.space = mode;
+  }
   get companionQueue() {
     return this.queue;
   }

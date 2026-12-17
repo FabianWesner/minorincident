@@ -233,6 +233,7 @@ export const levelSeams = {
       reason: 'L5 publishes companion queue geometry for its aftermath route.',
     },
     'solids.contactGeometry.setCourierYield': { levels: ['L7'], reason: 'L7 publishes courier yield geometry for evacuation boarding.' },
+    'solids.contactGeometry.setCourierSpace': { levels: ['L6'], reason: 'L6 keeps its followers clear of the first-person eye.' },
   },
   packageMembers: {
     entityTicks: { levels: ['L10'], reason: 'L10 supplies pursuit actor deadlines for every entity restore path.' },

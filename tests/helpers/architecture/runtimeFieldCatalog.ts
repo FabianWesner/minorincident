@@ -351,6 +351,8 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
     'Physical speed threshold supplied by the declared courier-yield geometry seam.',
   'src/sim/world/ContactGeometry.ts:ContactGeometry.yield.inputMax':
     'Input magnitude threshold supplied by the declared courier-yield geometry seam.',
+  'src/sim/world/ContactGeometry.ts:ContactGeometry.space.radiusM':
+    'Follower-to-courier spacing supplied by the declared courier-space geometry seam (first-person eye clearance).',
   'src/sim/world/Doors.ts:OpenDoor.at': 'Current door position consumed by common door animation and collision.',
   'src/sim/world/types.ts:ProgressionSnapshot.campaign': 'Serialized campaign state carried by the common world snapshot lifecycle.',
   'src/sim/world/types.ts:ProgressionSnapshot.pickups': 'Serialized pickup history carried by the common world snapshot lifecycle.',

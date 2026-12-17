@@ -1,4 +1,5 @@
 import { canvasCloth } from './camp';
+import { sitHipHeight } from '../../../sim/district/seats';
 import { InstancedMesh, Matrix4 } from 'three/webgpu';
 import { palette } from '../../../data/palette';
 import type { EntitySnapshot, Transform } from '../../../sim/world/types';
@@ -6,11 +7,8 @@ import { Sculpt } from '../../../render/props/Sculpt';
 import type { LevelViewHost } from '../../../render/levelView';
 
 export const cot = { width: 1.17, length: 2.19, top: 0.96 };
-// Rendered bench slats sit below the legacy seat socket.
-const slatHeight = 0.496;
-const hipClearance = 0.12;
-const hipForward = 0.195;
 const bodyOrigin = 0.7;
+const yawOf = (q: readonly number[]) => Math.atan2(2 * (q[1] * q[3] - q[0] * q[2]), 1 - 2 * (q[1] ** 2 + q[2] ** 2));
 
 // The side-rest pose settles on its local floor, head along +Z.
 // A vacated cot folds flat so the evacuation route stays open.
@@ -57,11 +55,17 @@ export class ShelterMark {
       if (items[this.benchIndex]?.id !== activity.seatProp) this.benchIndex = items.findIndex(item => item.id === activity.seatProp);
       const bench = items[this.benchIndex];
       if (!bench) return;
-      const { p, q } = bench.pose;
-      pose.yaw = Math.atan2(2 * (q[1] * q[3] - q[0] * q[2]), 1 - 2 * (q[1] ** 2 + q[2] ** 2));
-      pose.x = p[0] + Math.cos(pose.yaw) * hipForward;
-      pose.z = p[2] - Math.sin(pose.yaw) * hipForward;
-      pose.y = p[1] + slatHeight + hipClearance;
+      // The schedule's seat is the bench placement's own seat anchor (seats.ts, at the bench's canonical size); it rides along
+      // when the bench body has been pushed off its home pose.
+      const { p, q } = bench.pose,
+        home = bench.home,
+        turn = yawOf(q) - yawOf(home.q),
+        dx = activity.seat.x - home.p[0],
+        dz = activity.seat.z - home.p[2];
+      pose.yaw = yawOf(q);
+      pose.x = p[0] + dx * Math.cos(turn) + dz * Math.sin(turn);
+      pose.z = p[2] - dx * Math.sin(turn) + dz * Math.cos(turn);
+      pose.y = p[1] + (activity.seatLift ?? 0) + sitHipHeight;
       return pose;
     }
     if (activity.seat) return;
