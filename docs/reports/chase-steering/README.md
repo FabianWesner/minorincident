@@ -1,0 +1,57 @@
+# lane/chase-steering — retreat kiting: why chasers barely close (L7/L8)
+
+Status: **code done, target NOT met.** Fingerprints pending (sim change in every level). Threat audit L1–L10 running as a receipt
+(logs: `/private/tmp/claude-501/s/703325048040/scratchpad/cs-threat-L*.log`).
+
+## Measurement
+
+Probe: the threat audit's own retreat-kiting policy on the complete bot (`kite-probe.ts`, scratchpad `chase-steering/`), plus a
+per-tick classification of every infected chasing the courier (steer source, speed / run speed, closing rate).
+20 s kiting window per seed; `a` attack starts on her, `h` landed hits while she moves, `c` mean closing rate (m/s).
+
+| tree | L7 seeds 1–10 hits | L7 attacks | L7 closing | L8 seeds 1–3 hits |
+|---|---|---|---|---|
+| before 874694b29 (089115247) | 1,0,2,0,0,0,2,0,0,0 = 5 (1.5/min) | 73 | ~1.4 | 0,0,1 |
+| main 42c529991 | 0 ×10 = 0 | 44 | ~0.68 | 0,1,2 |
+| this lane | 0,0,1,0,0,0,0,0,1,0 = 2 (0.6/min) | 55 | ~1.06 | 0,1,1 |
+
+Seed 1 (the seed the audit's kiting sample uses) stays at 0 hits in both levels, so `KITING_LANDED_HITS_BELOW_2` will most likely
+still fire for L7 and L8.
+
+## Causes found
+
+1. **Chasers run at ~55 % of their run speed** on main *and* before 874694b29. Every bullet stagger resets the body's motion
+   response to zero (AgentMotion `forced` → `resetResponse`), and the crowd response (6 m/s², jerk 48) needs ~0.8 s to get
+   back to 4.5 m/s. Direct, aligned pursuit (align 0.95) averaged 0.64 × run speed. → fixed: pursuit steering
+   (`steerHuman(..., pursue)`) now uses the courier's own limits (`pursuitMotionLimits = playerMotionLimits`, 9 m/s², jerk 80).
+   L7 closing 0.68 → 1.06 m/s, attack starts 44 → 55 over 10 seeds.
+2. **Every runner lunge on the kiting courier is cancelled by her fire.** All lunges in L7 seeds 1–3 started at 3.6–4.4 m
+   (`lungeStartRange`) and were interrupted by a bullet stagger during the 0.35 s windup (designed: the windup consumes the
+   cycle, a stun cancels it). Hits only land when several runners arrive together. Not changed (combat rule, not steering).
+3. **Alpha ground slam / human grab whiffed by construction**: started at 3.2–3.6 m on a courier walking away at 2 m/s, the
+   1 s slam (radius 4, centred on the planted Alpha) resolved with her at ~5.5 m. → fixed: planted area moves (slam, shield
+   bash, human grab) start only if her position at the active tick is still inside the move's band; the drawn area stays the
+   body-centred hit area.
+4. **Alpha charges** miss because her retreat curves away from the horde centre and the charge line is stopped early by the
+   pursuing runners in front of the Alpha (`physicalClearDistance`). Leading the charge by its flight time was tried: +3 hits
+   over 10 L7 seeds, but it breaks the existing contract "a running circle cannot suppress every attack" (Alpha 0 hits on a
+   circling courier), so it is **not** in this branch.
+5. Collision audit 874694b29 shrank the L7 truck box at the kiting start (z 9.5–14 → 10.5–13) and moved the courier 0.5 m;
+   the pack now starts behind her instead of across her path, so they chase straight away (closing = speed − 2 m/s). No
+   steering regression from new colliders was found (flow-field and route steps are <15 % of chase ticks).
+6. L8 seed 1 is not a steering problem: the sample is admitted by three runners at 7.6–9.7 m that are shot within one second;
+   the remaining 19 s contain no chaser. It failed before 874694b29 too (all bisect receipts in b239-l7l8 show 0.00).
+
+## Open (for the orchestrator)
+
+- To reach ≥ 2 landed hits/min on seed 1, a combat-rule decision is needed (not steering): e.g. a lunge windup that a single
+  bullet does not cancel, or the charge lead (needs a decision on the circle contract). Both change zombie threat everywhere.
+- L8 seed 1 sample admission (three runners shot in 1 s) looks like an audit sampling issue.
+- Full suite, fingerprints (all levels change), nightly determinism trace.
+
+## Browser QA needed
+
+- L7 start (truck at x≈275, z≈12), HIGH then LOW, zoom 1 and 0.5: runners chasing a backpedalling courier reach her and lunge;
+  no foot sliding/skating when a runner re-accelerates after a flinch (now 0→4.5 m/s in ~0.5 s).
+- Any level with a brute Alpha (L3/L5/L7): the slam telegraph circle still sits on the Alpha and the slam starts closer on a
+  retreating courier; standing still still gets slammed from 3.5–4 m.
