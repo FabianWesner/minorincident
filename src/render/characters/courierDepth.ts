@@ -20,6 +20,11 @@ export function onFootCourierMaterial(materials: Materials, variant: SurvivorVar
 
 /** 1 while the courier draws in the near-camera depth slice (CharacterView.setForeground). */
 export const courierForegroundOn = uniform(0);
+// A wall can pass between the eye and the trigger. Keep the whole held
+// assembly in front, without the x-ray contour or lifting the companion.
+// Preserve depth differences within the fingers even at less than 1 m.
+export const courierEyeView = uniform(0);
+const eyeSlice = positionView.z.negate().mul(0.01).clamp(0, 0.1);
 /** 1 while the foreground is due to a vehicle hull hiding her on foot: the full x-ray contour at every zoom. */
 export const courierXray = uniform(0);
 // Compress depth into a near-camera slice: the courier clears world blockers,
@@ -31,7 +36,9 @@ const slice = positionView.z.negate().mul(0.001).clamp(0.001, 0.1);
  * too; there it always writes the light camera's own depth (a sliced shadow map made her shade herself dark). */
 // A one-parameter Fn is called with the node builder (three TSLCore), so the branch is chosen per build.
 const perPass = Fn((builder: { material?: { isShadowPassMaterial?: boolean } }) =>
-  builder.material?.isShadowPassMaterial ? depth : select(courierForegroundOn.greaterThan(0.5), slice, depth),
+  builder.material?.isShadowPassMaterial
+    ? depth
+    : select(courierEyeView.greaterThan(0.5), eyeSlice, select(courierForegroundOn.greaterThan(0.5), slice, depth)),
 ) as unknown as () => Node;
 const courierDepth = perPass();
 // The companion shares the crowd/boss slice, but not the on-foot vehicle x-ray (it drew the dog on the roof).

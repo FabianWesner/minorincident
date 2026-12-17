@@ -37,7 +37,8 @@ export class PostFx {
   readonly bloomEnabled = uniform(1);
   /** Eased world-space cellar mask; HUD overlays remain outside the scene composite. */
   readonly cellarMask = uniform(0);
-  private readonly cutawayFadeM = uniform(0.18);
+  // Let the broken joists recede into shadow beyond the cellar footprint.
+  private readonly cutawayFadeM = 3.8;
   /** World X/Z centre and half extents from the cellar placement's authored bounds. */
   readonly cellarBounds = uniform(new Vector4());
   private readonly sharpOutput;
@@ -220,8 +221,7 @@ export class PostFx {
     this.pipeline.outputNode = enabled ? this.blurredOutput : this.sharpOutput;
     this.pipeline.needsUpdate = true;
   }
-  setCellarMask(amount: number, bounds: Vector4, fadeM = 0.18): void {
-    this.cutawayFadeM.value = fadeM;
+  setCellarMask(amount: number, bounds: Vector4): void {
     this.cellarMask.value = amount;
     this.cellarBounds.value.copy(bounds);
   }

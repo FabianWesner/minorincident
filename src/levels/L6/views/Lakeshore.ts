@@ -67,16 +67,16 @@ export function stationLights() {
           'fluorescent',
         ),
       );
-    emergency.push(pool(x, 11.3, 'light_siren_red', 7.6, 5.61));
-    if (Math.abs(x) <= 12) emergency.push(pool(x, -3, 'light_siren_red', 6.2, 6.75));
+    emergency.push(pool(x, 11.3, 'light_siren_red', 2.7, 4.2, 'damaged'));
+    if (Math.abs(x) <= 12) emergency.push(pool(x, -3, 'light_siren_red', 2.4, 4.2, 'damaged'));
   }
-  const circuits = ['light_neon_blue', 'light_siren_red', 'light_window_warm', 'light_fluorescent'] as const;
+  const circuits = ['light_window_warm', 'light_siren_red', 'light_window_warm', 'light_siren_red'] as const;
   for (let x = 36; x < 246; x += 12) {
     mains.push(pool(x, 13, 'light_fluorescent', 1.73, 6.8));
     const sector = sectorAt(x);
     const side = sector % 2 ? 1 : -1;
-    emergency.push(pool(x, 15 + side * 1.65, circuits[sector], 11.6, 7.42, sector === 1 ? 'damaged' : 'none'));
-    emergency.push(pool(x + 5.53, 15 - side * 2.73, sector === 2 ? 'light_siren_red' : 'light_neon_blue', 4.18, 5.14));
+    emergency.push(pool(x, 15 + side * 1.65, circuits[sector], 3.6, 4.65, 'damaged'));
+    emergency.push(pool(x + 5.53, 15 - side * 2.73, sector === 2 ? 'light_siren_red' : 'light_window_warm', 2.2, 4.2, 'damaged'));
   }
   // The retaining face blocks spill into the open space below the cut.
   for (const x of l6Camps) battery.push({ ...pool(x - 1, 18.5, 'light_window_warm', 4.28, 4.67), aimZ: -1.86, facadeZ: -1 });
@@ -126,13 +126,16 @@ export class Lakeshore extends DistrictDressing {
     const diffuser = (tone: PaletteToken, strength: number) => {
       const glow = color(palette[tone]).rgb;
       const signal = glow.div(glow.dot(vec3(0.2126, 0.7152, 0.0722)).max(0.001)).mul(strength);
-      const material = view.materials!.shaded(vec3(0), mix(signal, glow.mul(cover), close));
+      // A single irregular dropout travels down the emergency circuit.
+      const phase = view.materials!.wind.mul(2.1).add(positionWorld.x.mul(0.13));
+      const drain = phase.sin().mul(phase.mul(3.71).sin()).smoothstep(0.89, 1).mul(0.53);
+      const material = view.materials!.shaded(vec3(0), mix(signal, glow.mul(cover), close).mul(drain.oneMinus()));
       this.guides.push(material);
       return material;
     };
     this.diffusers = new Mesh(mains.geometry(), diffuser('picketWhite', 1.65));
-    this.object.add(this.diffusers, new Mesh(battery.geometry(), diffuser('windowGlow', 1.35)));
-    for (const [tone, strips] of sectorGuides()) this.object.add(new Mesh(strips.geometry(), diffuser(tone, 0.92)));
+    this.object.add(this.diffusers, new Mesh(battery.geometry(), diffuser('windowGlow', 0.44)));
+    for (const [tone, strips] of sectorGuides()) this.object.add(new Mesh(strips.geometry(), diffuser(tone, 0.26)));
     for (const [i, gate] of l6.gates.entries()) {
       this.label('SECTOR  0' + (i + 2), gate - 1.546, 4.53, 15, 3.61, -Math.PI / 2, 'N', i === 1);
     }
@@ -330,13 +333,13 @@ export class Lakeshore extends DistrictDressing {
     if (light?.preset !== 'subway') return;
     // The usual haze distance follows the orbit radius. At eye level
     // keep the first carriage and the next two tunnel ribs in clear air.
-    light.hazeNear.value = 19;
-    light.hazeFar.value = 45;
-    light.look.nodes.hazeAmount.value = 0.074;
-    light.look.nodes.gradeHighlight.value.set('#ffdab0');
-    light.look.nodes.gradeShadow.value.set('#407697');
-    light.look.nodes.gradeSaturation.value = 1.09;
-    light.look.nodes.gradeContrast.value = 1.14;
+    light.hazeNear.value = 8;
+    light.hazeFar.value = 31;
+    light.look.nodes.hazeAmount.value = 0.135;
+    light.look.nodes.gradeHighlight.value.set('#c8d1d6');
+    light.look.nodes.gradeShadow.value.set('#243546');
+    light.look.nodes.gradeSaturation.value = 0.62;
+    light.look.nodes.gradeContrast.value = 1.08;
   }
 
   fieldLights() {
@@ -354,7 +357,7 @@ export class Lakeshore extends DistrictDressing {
     const power = state.mainPower;
     lighting.undergroundDarkness.value = power ? 0.26 : 1;
     if (power) lighting.undergroundFill.value.setRGB(0.28, 0.42, 0.56);
-    else lighting.undergroundFill.value.setRGB(0.145, 0.26, 0.41);
+    else lighting.undergroundFill.value.setRGB(0.028, 0.045, 0.069);
     if (!lighting.field.active) return;
     for (const light of this.lamps.battery) lighting.field.push(light);
     if (state.mainPower) for (const light of this.lamps.mains) lighting.field.push(light);

@@ -533,29 +533,30 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
         // At eye height the headlamp follows the optical axis, including
         // elevation. A distant camera keeps the character's horizontal beam.
         const atEye = cameraPosition.xz.distance(lighting.hero.xz).lessThan(0.6);
-        const focus = atEye.select(positionViewDirection.z.smoothstep(0.89, 0.974), facing.smoothstep(0.78, 0.92));
-        const cone = focus.mul(reach.smoothstep(18, 14)).mul(lighting.headlampOn);
-        const courierGlow = reach.smoothstep(2.4, 0.8);
+        const focus = atEye.select(positionViewDirection.z.smoothstep(0.948, 0.995), facing.smoothstep(0.78, 0.92));
+        const distance = atEye.select(cameraPosition.distance(positionWorld), reach);
+        const cone = focus.mul(distance.smoothstep(17, 3)).mul(lighting.headlampOn);
+        const courierGlow = reach.smoothstep(1.7, 0.35).mul(0.18);
         // Preserve small coloured practical pools and emissive infected eyes.
         const accent = max(
-          luminance(field).smoothstep(0.15, 0.8),
+          luminance(field).smoothstep(0.26, 1.1).mul(0.35),
           nodes?.glow ? luminance(nodes.glow).mul(this.emissivePower).smoothstep(0.05, 0.15) : float(0),
         );
-        const colour = max(max(max(cone, courierGlow), accent), this.companion);
+        const colour = max(max(max(cone.mul(0.56), courierGlow), accent), this.companion.mul(0.4));
         // A dim albedo-scaled emergency fill keeps
         // every surface's own colour; floors take more than walls so ledges, track bed and wall edges separate.
         // The grade-level district ground outside the kit (y 0; every metro floor sits at 0.35 m or above) stays black.
         // The retreat column must read beyond the courier's cone as people,
         // retaining clothing/skin hues rather than disappearing into grey silhouettes.
         const figureEmergency = surface
-          .mul(float(0.065).div(luminance(surface).max(0.08)))
+          .mul(float(0.025).div(luminance(surface).max(0.08)))
           .mul(max(this.movingFigure, figureFillAmount.greaterThan(0).select(1, 0)));
         const emergency = max(surface.max(vec3(0.05)).mul(lighting.undergroundFill), figureEmergency)
           .mul(normalWorld.y.abs().mul(0.45).add(0.55))
           .mul(positionWorld.y.smoothstep(0.15, 0.3));
-        const dark = max(mix(vec3(luminance(result)).mul(0.5).add(0.012), result, colour), emergency);
-        const lamp = cone.mul(atEye.select(0.48, 0)).mul(reach.smoothstep(0.85, 2.4)).mul(reach.smoothstep(17, 5));
-        const reflection = surface.mul(lamp).mul(normalView.z.clamp(0.24, 1));
+        const dark = max(mix(vec3(0.045, 0.065, 0.09).mul(luminance(result)).add(0.002), result, colour), emergency);
+        const lamp = cone.mul(atEye.select(1.16, 0)).mul(distance.smoothstep(0.15, 1.9));
+        const reflection = surface.max(vec3(0.075)).mul(lamp).mul(normalView.z.abs().clamp(0.32, 1));
         result.assign(mix(result, dark.add(reflection), lighting.undergroundDarkness));
       });
   }

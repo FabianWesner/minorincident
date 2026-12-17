@@ -1,3 +1,4 @@
+import { firstPersonGrip, poseFirstPerson } from './firstPersonGrip';
 import { courierFace } from './courierFace';
 import type { StreetHeight } from '../GroundField';
 import { carton } from '../actions/carriedProps';
@@ -18,7 +19,7 @@ import { GunAim, type LongGunHold } from './GunAim';
 import { LimbIK } from './LimbIK';
 import { RiderContacts } from './RiderContacts';
 import { CourierLiving } from './CourierRig';
-import { courierForegroundOn, onFootCourierMaterial, useCourierDepth } from './courierDepth';
+import { courierEyeView, courierForegroundOn, onFootCourierMaterial, useCourierDepth } from './courierDepth';
 import { adultMaleStandingHeight, heroineStandingHeight } from '../npc/figureHeight';
 
 /** Up to `limit` posed (skinned) vertices of a mesh in world space. */
@@ -67,16 +68,6 @@ function bodySurface(mesh: Mesh): Vector3[] {
   }
   return out;
 }
-// The shoulder pivot of each skinned rig, and the frame below the eye
-// reserved for the sleeve. The original skeleton supplies the motion.
-const shoulderHeight = 0.927;
-const sleeveDrop = 0.235;
-const sleeveReach = 0.12;
-// In close view the unbraced shoulder sits higher than the aimed stance.
-// Translate and pitch the entire sleeve rig. The hand socket keeps its clip.
-const carryDrop = 0.295;
-const carryReach = 0.65;
-const carryAngle = 1.25;
 const phoneInset = 0.193;
 const phoneAspect = 0.47;
 type VariantModel = Awaited<ReturnType<typeof loadCharacter>>;
@@ -99,6 +90,7 @@ type LoadedCharacter = Awaited<ReturnType<typeof loadCharacter>> & {
   body: Set<Mesh>;
   headAccessories: Map<string, Group>;
   storyProp?: Group;
+  grips?: { right: Mesh; left: Mesh };
   aim: GunAim;
   sockets: Record<'LEFT' | 'RIGHT', { socket: import('three').Object3D; hand: import('three').Object3D }>;
 };
@@ -122,16 +114,19 @@ export class CharacterView extends Group {
     });
   }
   private readonly characters = new Map<SurvivorVariant, LoadedCharacter>();
-  private readonly eye = { heading: 0, pitch: 0, y: 0, melee: false, inset: 0 };
+  private readonly eye = { heading: 0, pitch: 0, x: 0, z: 0, y: 0, melee: false, inset: 0 };
   sight?: typeof this.eye;
   /** Sample the displayed pose after camera interpolation so the wrist cannot
    * turn a frame before the scenery on high-refresh screens. */
   setSight(camera?: import('three').PerspectiveCamera, melee = false) {
+    courierEyeView.value = camera ? 1 : 0;
     this.sight = camera ? this.eye : undefined;
     if (!camera) return;
     const facing = camera.getWorldDirection(this.scratchB);
     this.eye.heading = Math.atan2(facing.z, facing.x);
     this.eye.pitch = -Math.asin(Math.min(1, Math.max(-1, facing.y)));
+    this.eye.x = camera.position.x;
+    this.eye.z = camera.position.z;
     this.eye.y = camera.position.y;
     this.eye.melee = melee;
     this.eye.inset = phoneInset * Math.min(1, Math.max(0, (1 - camera.aspect) / (1 - phoneAspect)));
@@ -205,7 +200,8 @@ export class CharacterView extends Group {
     sleeveSkins?: VariantOptions['sleeveSkins'],
   ): Promise<void> {
     this.portrait = courierFace(materials);
-    this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories, sleeveSkins);
+    this.prepareVariant = variant =>
+      this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories, sleeveSkins);
     const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories, sleeveSkins };
     for (const variant of variants) {
       if (this.characters.has(variant)) continue;
@@ -249,7 +245,15 @@ export class CharacterView extends Group {
     for (const accessory of headAccessories) mounted.set(accessory.id, await this.loadHeadAccessory(o, variant, character, accessory));
     const animator = new KeyframeAnimator(character.rig, isSkin ? skinClips : undefined, character.model);
     const living = animator.bones ? new CourierLiving(character.rig, animator.bones, variant === 'female' ? 1 : 2) : undefined;
+    const grips = tierGear?.field
+      ? {
+          right: firstPersonGrip(tierGear.field.mesh.material as Material, false, variant === 'male'),
+          left: firstPersonGrip(tierGear.field.mesh.material as Material, true, variant === 'male'),
+        }
+      : undefined;
+    if (grips) character.rig.weaponSocketR.add(grips.right, grips.left);
     this.characters.set(variant, {
+      grips,
       ...character,
       assetId: isSkin ? `${id}.skin` : id,
       animator,
@@ -441,22 +445,12 @@ export class CharacterView extends Group {
       character.model.visible = variant === pose.variant;
       const eyeView = !!this.sight && character.model.visible;
       if (eyeView) {
-        const eye = this.eye,
-          pitch = eye.pitch;
-        const height = eye.y - this.position.y;
-        const forward = eye.melee ? carryReach : sleeveReach;
-        const pivot = eye.melee ? carryDrop + eye.inset * 0.75 + sleeveDrop : sleeveDrop;
-        const angle = eye.melee ? carryAngle - pitch : 0;
-        character.model.rotation.z = angle;
-        character.model.position.set(
-          forward * Math.cos(pitch) - pivot * Math.sin(pitch) + shoulderHeight * Math.sin(angle),
-          height - shoulderHeight * Math.cos(angle) - pivot * Math.cos(pitch) - forward * Math.sin(pitch),
-          eye.melee ? 0.115 - eye.inset : 0,
-        );
+        poseFirstPerson(character.model, this.position, this.eye);
       } else if (character.tierGear?.eyeActive) {
         character.model.rotation.z = 0;
         character.model.position.set(0, 0, 0);
       }
+      if (character.grips) character.grips.left.visible = character.grips.right.visible = false;
       displayTier(character.tierGear, pose.gearTier, eyeView, eyeView && this.eye.melee);
       if (character.model.visible) character.animator.update(pose, tick, alpha, this.turn, ride, strafe, street);
     }
@@ -771,7 +765,14 @@ export class CharacterView extends Group {
   }
   aimGun(direction: { x: number; z: number }, elevation = 0, reach = 0.995, turnTorso = true, lateral = 0, hold?: LongGunHold): void {
     this.lookWeight = 0;
-    this.characters.get(this.variant)?.aim.apply(direction, undefined, elevation, reach, turnTorso, lateral, hold);
+    const current = this.characters.get(this.variant);
+    if (this.sight && !this.sight.melee && current?.grips && current.tierGear?.field) {
+      current.tierGear.field.mesh.visible = false;
+      current.grips.right.visible = true;
+      current.grips.left.visible = !!hold;
+      if (hold) current.grips.left.position.fromArray(hold.support).multiplyScalar(hold.scale);
+    }
+    current?.aim.apply(direction, undefined, elevation, reach, turnTorso, lateral, hold);
     this.updateMatrixWorld(true);
   }
   private facing = 0;

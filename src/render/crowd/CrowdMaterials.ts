@@ -49,12 +49,8 @@ import { skinnedCrowdMatrix, skinnedWoundNormal } from '../characters/skinnedCro
 import type { Node as TslNode } from 'three/webgpu';
 import { dogAsset, BakedBatch, BatchLook, BatchSurface, SurfaceColor, SurfaceGlow, CrowdMaterial } from './shared';
 import type { CrowdState } from './CrowdState';
-import type { CrowdServices } from './CrowdServices';
 export class CrowdMaterials {
-  constructor(
-    private readonly state: CrowdState,
-    private readonly services: CrowdServices,
-  ) {}
+  constructor(private readonly state: Pick<CrowdState, 'shading' | 'sharedSkinMaterials'>) {}
 
   /** The batch's instance attributes (`_state`, `_variant`, the dog coat) and the inputs of its surface graph, with the
    * key under which looks share that graph. */
@@ -326,7 +322,9 @@ export class CrowdMaterials {
     const { figureMask, shadowReceiver } = spec;
     const material =
       this.state.shading?.shaded(charredBase, glow, {
-        emissiveOnly: healthy ? undefined : eye.mul(charred.select(0, 1)),
+        // Fitted albedos already remove the iris in surfaceColor. As in the
+        // civilian batch, keep the legacy eye and threat masks off that surface.
+        emissiveOnly: healthy || look.skinAlbedo ? undefined : eye.mul(charred.select(0, 1)),
         figureMask,
         shadowReceiver,
         // Leave room for the pale cheeks and enamel above the night body clamp.

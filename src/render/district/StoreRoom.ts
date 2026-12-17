@@ -1,10 +1,6 @@
-import type { LevelViewHost } from '../levelView';
-import { footprint } from '../LightField';
-import { DistrictDressing } from './DistrictDressing';
-import { Sculpt } from '../props/Sculpt';
-import { paint } from './signCanvas';
+import type { Sculpt } from '../props/Sculpt';
 
-function wool(c: CanvasRenderingContext2D) {
+export function wool(c: CanvasRenderingContext2D) {
   c.fillStyle = '#653637';
   c.fillRect(0, 0, 500, 980);
   c.fillStyle = '#965041';
@@ -45,58 +41,33 @@ function wool(c: CanvasRenderingContext2D) {
   c.fillRect(0, 0, 500, 980);
 }
 
-export class Cellar extends DistrictDressing {
-  constructor(
-    protected readonly view: LevelViewHost,
-    x: number,
-    z: number,
-    private readonly lamp: readonly [number, number, number] = [x - 0.2, 2.13, z + 2.2],
-  ) {
-    super(view, 'cellar');
-    this.floor('runner', paint(500, 980, wool), x - 0.19, z + 0.625, 1.926, 3.776, 0.103, 0);
-    const s = new Sculpt(view.quality() === 'low' ? 6 : 12);
-    // Leave room for boxes and interactables on the lower shelf.
-    s.box('#6a3727', [-1.42, 2.139, 1.18], [0.32, 0.08, 3.073]);
-    for (const z of [-0.23, 1.18, 2.56]) s.box('#393541', [-1.522, 2.076, z], [0.383, 0.094, 0.069]);
-    for (const z of [0.12, 0.486, 0.854, 1.222, 1.59, 1.958, 2.326]) {
-      const x = -1.42,
-        h = 2.179;
-      s.profile(
-        z < 1.48 ? '#9c4e31' : '#507060',
-        [x, h, z],
-        [
-          [0, 0.116, 0.116],
-          [0.052, 0.128, 0.128],
-          [0.23, 0.126, 0.126],
-          [0.279, 0.094, 0.094],
-        ],
-      );
-      s.profile(
-        '#d99839',
-        [x, h + 0.276, z],
-        [
-          [0, 0.104, 0.104],
-          [0.042, 0.103, 0.103],
-        ],
-      );
-      s.box('#fff2ce', [x + 0.122, h + 0.143, z], [0.012, 0.12, 0.128]);
-    }
-    this.model(s, x, z, 0);
-  }
-  fieldLights() {
-    const field = this.view.lighting()?.field;
-    if (!field?.active) return;
-    field.push(
-      footprint({
-        type: 'point',
-        color: 'light_window_warm',
-        intensity: 8,
-        range: 4.9,
-        flicker: 'none',
-        shadow: 'none',
-        position: [...this.lamp],
-        direction: [0, -1, 0],
-      }),
+export function stockShelf(s: Sculpt) {
+  // Leave room for boxes and interactables on the lower shelf.
+  // Split the top shelf around the pendant so its glass stays visible.
+  s.box('#6a3727', [-1.42, 2.139, -0.07], [0.32, 0.08, 0.58]);
+  s.box('#6a3727', [-1.42, 2.139, 2.04], [0.32, 0.08, 1.35]);
+  for (const z of [-0.23, 1.49, 2.56]) s.box('#393541', [-1.522, 2.076, z], [0.383, 0.094, 0.069]);
+  for (const z of [-0.09, 1.56, 1.88, 2.2, 2.52]) {
+    const x = -1.42,
+      h = 2.179;
+    s.profile(
+      z < 1.8 ? '#9c4e31' : '#507060',
+      [x, h, z],
+      [
+        [0, 0.116, 0.116],
+        [0.052, 0.128, 0.128],
+        [0.23, 0.126, 0.126],
+        [0.279, 0.094, 0.094],
+      ],
     );
+    s.profile(
+      '#d99839',
+      [x, h + 0.276, z],
+      [
+        [0, 0.104, 0.104],
+        [0.042, 0.103, 0.103],
+      ],
+    );
+    s.box('#fff2ce', [x + 0.122, h + 0.143, z], [0.012, 0.12, 0.128]);
   }
 }

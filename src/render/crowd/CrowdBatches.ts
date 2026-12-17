@@ -6,7 +6,7 @@ import { dogCoat } from '../../data/dogAppearance';
 import { markCrowdAppearance } from '../characters/CrowdAppearance';
 import { corpsePoses } from '../characters/CorpseLayout';
 import { deinterleaveGeometry } from 'three/addons/utils/BufferGeometryUtils.js';
-import { infectedSurface } from '../assets/figure';
+import { crowdAlbedoPath, infectedSurface } from '../assets/figure';
 import { restoreStanding } from '../npc/prepareCivilianGeometry';
 import { crowdBakeId, crowdModelKey, crowdSkinName } from '../crowdModels';
 import { compactCrowdGeometry } from '../characters/compactCrowdGeometry';
@@ -57,10 +57,9 @@ export class CrowdBatches {
   ) {}
 
   private async batchAtlas(def: BatchLook['def'], lod: BatchLook['lod'], model: Group, portrait: boolean) {
-    const surfaceId = 'skin.' + crowdSkinName(crowdBakeId(def));
-    const path = this.state.registry.has(surfaceId) && this.state.registry.definition(surfaceId).skinAlbedo?.[lod];
+    const path = crowdAlbedoPath(this.state.registry, crowdBakeId(def), lod, portrait);
     const atlas = path
-      ? await this.state.registry.skinAlbedo(portrait ? path.replace(/\.webp$/, '.portrait.webp') : path)
+      ? await this.state.registry.skinAlbedo(path)
       : model.userData.assetTextureMode === 'baseColor'
         ? crowdTexture(model)
         : undefined;

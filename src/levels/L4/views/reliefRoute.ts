@@ -1,5 +1,4 @@
 import { palette } from '../../../data/palette';
-import { bone, box, honey, sea } from '../../../render/district/signCanvas';
 import { Sculpt, type Point } from '../../../render/props/Sculpt';
 import { footprint } from '../../../render/LightField';
 import { registration } from './reception';
@@ -142,16 +141,6 @@ export function hardwareFascia() {
     s.egg(windowGlow, [x, lanternY, 0.61], [0.104, 0.132, 0.104]);
   }
   return s;
-}
-
-export function hardwareName(c: CanvasRenderingContext2D) {
-  box(c, 0, 0, 900, 170, sea);
-  c.fillStyle = bone;
-  c.font = '900 99px Arial';
-  c.fillText('KESSLER’S', 450, 58);
-  c.fillStyle = honey;
-  c.font = 'bold 43px Arial';
-  c.fillText('H A R D W A R E', 450, 135);
 }
 
 // Sun blinds down on individual upper windows. The rear elevation of

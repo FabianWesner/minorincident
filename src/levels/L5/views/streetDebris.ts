@@ -1,3 +1,5 @@
+import { support, suitcases } from './ruins';
+import { paperScatter } from '../../../render/district/paperScatter';
 import { Rng } from '../../../core/Rng';
 import { DistrictDecals } from '../../../render/district/DistrictDecals';
 import { paint } from '../../../render/district/signCanvas';
@@ -25,10 +27,10 @@ function debris(c: CanvasRenderingContext2D) {
     c.fillStyle = i % 4 ? '#312638aa' : '#c8814980';
     c.fillRect(radius + Math.cos(theta) * distance, radius + Math.sin(theta) * distance, 2 + rand.next() * 4, 2);
   }
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 2; i++) {
     c.save();
-    c.translate(cell + 20 + rand.next() * 152, 20 + rand.next() * 152);
-    c.rotate(rand.next() * Math.PI);
+    c.translate(cell * 1.5, cell * (0.5 + i));
+    c.scale(7, 7);
     c.fillStyle = '#24192599';
     c.fillRect(-6, -8, 15, 21);
     c.fillStyle = i % 3 ? '#ffeecc' : '#e2af79';
@@ -38,18 +40,18 @@ function debris(c: CanvasRenderingContext2D) {
     for (let j = 0; j < 3; j++) c.fillRect(-5, j * 3, 10, 1);
     c.restore();
   }
+  // Broken bricks have chipped ends, not a second run of printed cards.
   const masonry = ['#913d2f', '#ad6651', '#555462', '#d28e61'];
-  for (let i = 0; i < 133; i++) {
+  for (let i = 0; i < 64; i++) {
     c.save();
-    c.translate(2 * cell + 15 + rand.next() * 162, radius + (rand.next() - 0.5) * 140 * rand.next());
-    c.rotate(rand.next() * Math.PI);
-    const w = 2 + rand.next() ** 2 * 11;
-    c.fillStyle = '#281929b0';
-    c.fillRect(-w, -w * 0.5, w * 2, w * 1.3);
-    c.fillStyle = masonry[i % masonry.length];
-    c.fillRect(-w, -w * 0.68, w * 2, w);
-    c.fillStyle = '#ffdc988c';
-    c.fillRect(-w, -w * 0.68, w * 2, 1.5);
+    c.translate(2 * cell + 15 + rand.next() * 162, radius + (rand.next() - 0.5) * 136);
+    c.beginPath();
+    for (let j = 0; j < 6; j++) {
+      const r = 2 + rand.next() * 5;
+      c.lineTo(Math.cos(j) * r, Math.sin(j) * r * 1.7);
+    }
+    c.fillStyle = masonry[i % 4];
+    c.fill();
     c.restore();
   }
 }
@@ -57,7 +59,11 @@ function debris(c: CanvasRenderingContext2D) {
 export function streetDebris(host: LevelViewHost): LevelView {
   const rows: DistrictDecal[] = [];
   const rand = new Rng(48, 'fair sweep');
+  const district = host.districts();
+  const scatter = paperScatter(rows, 'aftermath', (x, z) => (district ? support(district, x, z) : 0));
+  for (const [x, z] of suitcases) scatter(5, x + 1.47, z, 1.58, 0.81, 0, 9);
   function mark(cell: number, x: number, y: number, z: number, w: number, d: number) {
+    if (cell === 1) return scatter(cell, x, z, w, d, rand.next() * 0.45 - 0.22);
     rows.push({
       id: 'sweep-' + rows.length,
       scene: 'aftermath',

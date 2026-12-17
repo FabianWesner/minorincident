@@ -11,7 +11,7 @@ import {
   Vector4,
   type Node,
 } from 'three/webgpu';
-import { attribute, mix, cos, fract, positionGeometry, sin, uniform, uniformArray, vec3 } from 'three/tsl';
+import { attribute, mix, cos, fract, positionGeometry, positionView, positionViewDirection, sin, uniform, uniformArray, vec3 } from 'three/tsl';
 import { airborne, tumble } from './vfx/windDebris';
 import { Rng } from '../core/Rng';
 import { worldLook } from '../data/worldLook';
@@ -68,6 +68,12 @@ export class AmbientLife extends Group {
       const glow = kind === 'dust' ? (counts.glow ?? 1) : 1;
       const tone = mix(materials.look.nodes[kind], materials.look.nodes.petal, petal).mul(glow);
       material.colorNode = folded ? tone.mul(attribute('color', 'vec3')) : tone;
+      if (kind === 'dust' && counts.beamDust) {
+        const d = positionView.length();
+        const focus = positionViewDirection.z.smoothstep(0.948, 0.995);
+        const shaft = focus.mul(materials.headlampOn).mul(d.smoothstep(14, 4));
+        material.colorNode = tone.mul(shaft.mul(1.7).add(0.08)).mul(d.smoothstep(0.7, 2.5));
+      }
       const seed = attribute('_drift', 'vec3'),
         t = materials.wind;
       // World trajectories only recycle by a whole field width at the perimeter.

@@ -102,8 +102,8 @@ export class LevelSixSubway {
       spawnLog: [],
       spawnRefusals: { cap: 0, reserved: 0, offscreen: 0, snap: 0 },
       flashlight: false,
-      mainPower: true,
-      emergency: false,
+      mainPower: false,
+      emergency: true,
       exitAt: 0,
       gateAt: 0,
       injuryLineAt: 0,
@@ -162,7 +162,7 @@ export class LevelSixSubway {
       w.entities.get(id)!.transform.y = 3.95;
     }
     spawnHeadlamp(this);
-    // Initial shelter power (emergency off until the second breach) is level setup, not a failure: apply it silently
+    // Initial shelter power (emergency batteries only) is level setup, not a failure: apply it silently
     // (as a tier change does) so the first LightPower sync emits no power.off / lamp.power-off cue at tick 1.
     this.power();
     this.w.systems.lightPower?.install(this.w.systems.districts!);

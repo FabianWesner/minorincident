@@ -156,8 +156,8 @@ class LevelSixHatches extends Group {
 }
 
 /** The metro runs on its own circuits: emergency lights on the emergency circuit, the shelter camp and its radio always
- * lit, everything else on mains. A power change switches them instead of blacking the district out; the level loads
- * on mains. */
+ * lit, everything else on mains. A power change switches them instead of blacking the district out; the shelter starts
+ * on emergency power. */
 class LevelSixPower implements LevelView {
   private readonly preferredProps = new Map<number, CivilianProp>();
   constructor(private readonly host: LevelViewHost) {}
@@ -206,7 +206,7 @@ class LevelSixPower implements LevelView {
       lighting.field.push(
         footprint({
           type: 'point',
-          color: entry.door % 2 ? 'light_neon_blue' : 'light_siren_red',
+          color: entry.door % 2 ? 'light_window_warm' : 'light_siren_red',
           intensity: 2,
           range: 2.3,
           flicker: 'damaged',
@@ -226,7 +226,7 @@ class LevelSixPower implements LevelView {
     this.prepareProps();
     const restore = await this.host.interactions()?.prewarmLevelObjects();
     try {
-      if (this.host.world.systems.missions?.state.l6) this.apply(true, false);
+      if (this.host.world.systems.missions?.state.l6) this.power();
       return restore;
     } catch (error) {
       restore?.();

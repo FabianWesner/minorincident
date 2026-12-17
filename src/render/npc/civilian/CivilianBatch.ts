@@ -1,3 +1,5 @@
+import { crowdAlbedoPath } from '../../assets/figure';
+import { fitForearms } from '../fitForearms';
 import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
@@ -141,7 +143,10 @@ export class CivilianBatch extends CivilianState {
     if (key) rememberPreparedCrowd(key, cached, baked);
     const fitted = !!baked.geometry.userData.vertexSkin;
     this.sculpted = fitted;
-    if (fitted) baked.clip = civilianPoseAtlas(baked, model, this.model);
+    if (fitted) {
+      fitForearms(baked);
+      baked.clip = civilianPoseAtlas(baked, model, this.model);
+    }
     this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));
     // Retargeted bodies have different pelvis heights. Seat anchors describe
     // the shared authored rig; compensate once from this body's baked sit pose.
@@ -229,9 +234,9 @@ export class CivilianBatch extends CivilianState {
     }
     if (baked.geometry.userData.vertexSkin) {
       const surfaceId = 'skin.' + skin;
-      const path = this.registry.has(surfaceId) && this.registry.definition(surfaceId).skinAlbedo?.[this.lod];
+      const path = crowdAlbedoPath(this.registry, this.model, this.lod, !!baked.geometry.userData.portraitAtlas);
       this.panicPanel = !!path && !!this.registry.definition(surfaceId).panicPanel;
-      baked.texture = path ? await this.registry.skinAlbedo(baked.geometry.userData.portraitAtlas ? path.replace(/\.webp$/, '.portrait.webp') : path) : undefined;
+      baked.texture = path ? await this.registry.skinAlbedo(path) : undefined;
       // The textured body includes its own hair and headwear. A fitted cap
       // cannot hide a bun or helmet that shares the head's UV surface.
       if (baked.texture) this.accessories = undefined;
