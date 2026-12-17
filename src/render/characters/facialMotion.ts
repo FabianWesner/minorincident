@@ -115,6 +115,9 @@ export function snarl(rgb: Node<'vec3'>, seed: Node<'float'>, active: Node<'floa
   const pos = coordinates();
   const beat = sin(clock.mul(8).add(seed)).mul(0.5).add(0.5);
   const lip = pos.y.sub(0.1).abs().add(pos.z.pow2().mul(0.48));
-  const jaw = lip.smoothstep(0.02, 0.11).oneMinus().mul(beat).mul(active).mul(rgb.g.smoothstep(0.06, 0.32).oneMinus());
+  // An authored albedo can already be a texture.rgb view. Reading .g from
+  // that view emits .xyz.y, which fails Tint lowering on Metal.
+  const green = rgb.dot(vec3(0, 1, 0));
+  const jaw = lip.smoothstep(0.02, 0.11).oneMinus().mul(beat).mul(active).mul(green.smoothstep(0.06, 0.32).oneMinus());
   return pos.x.greaterThan(0.05).select(mix(rgb, vec3(0.11, 0.004, 0.008), jaw), rgb);
 }
