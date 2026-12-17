@@ -70,3 +70,5 @@ Peak draws / triangles went from 139 / 489,133 to 138 / 530,189.
 | L10 | 5600 | 141.7 |
 
 L4 fell below 55 FPS on the first run. A separate quiet session with the same window measured 80.3 and 79.0 FPS on d8646aef9 followed by 77.8 and 69.4 FPS on the candidate. The repeats cleared 55 but both were slower. The sampled draw and triangle peaks did not increase in L4. The cause of the timing variation remains uncertain.
+
+An additional exclusive session repeated L4 at tick 5200 with four-second windows in candidate/main/main/candidate then main/candidate/candidate/main order. The candidate measured 84.8, 80.0, 80.7 and 78.0 FPS against 86.1, 86.1, 87.3 and 85.8 on main. All repeats cleared 55 FPS. Mean throughput fell about 6.3% in this window. The probe resumed real-time play before sampling, so the first sampled ticks varied from 5270 to 5283.
