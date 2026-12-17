@@ -26,6 +26,7 @@ import { shots } from '../../../src/render/characters/motion/ranged';
 import { strikes } from '../../../src/render/characters/motion/strike';
 import { reactions } from '../../../src/render/characters/motion/impact';
 import { travel } from '../../../src/render/characters/motion/travel';
+import { QuadrupedAnimator } from '../../../src/render/characters/QuadrupedAnimator';
 import { dogClip, dogTimings } from '../../../src/render/characters/motion/dogs';
 import { movementClip } from '../../../src/render/characters/motion/pose';
 import { disposeCharacter, resolveRig } from '../../../src/render/characters/rig';
@@ -356,4 +357,32 @@ test('streaming a distant or shared batch keeps the available close model visibl
       expect(pick()?.lod).toBe('lod1');
     }
   }
+});
+
+test('the companion rests between runs, yields to warnings and gallops at courier speed', async () => {
+  const dog = await registry.loadSkin('corgi.trellis', 'lod2');
+  dog.getObjectByName('root')!.userData.companionScale = dog.getObjectByName('body')!.position.y / 0.4;
+  const animator = new QuadrupedAnimator(dog);
+  const seen = new Set<string>();
+  for (let i = 0; i <= 120; i++) {
+    animator.update(i / 10, 0, 0);
+    seen.add(animator.clip);
+  }
+  expect([...seen]).toEqual(['corgi-idle', 'corgi-sit', 'corgi-scratch']);
+  expect(animator.clip).toBe('corgi-idle');
+  animator.update(12.1, 0, 0, { stage: 'bark' });
+  expect(animator.clip).toBe('corgi-bark');
+  animator.sitAfter = 0;
+  animator.update(12.2, 0, 0);
+  animator.update(18.5, 0, 0);
+  expect(animator.clip).toBe('corgi-sit');
+  for (let i = 1; i <= 60; i++) {
+    dog.position.x = survivor.speed * i / 60;
+    const phase = animator.gaitPhase;
+    animator.update(18.5 + i / 60, survivor.speed, dog.position.x);
+    expect((animator.gaitPhase - phase + 1) % 1).toBeLessThan(3.47 / 60);
+  }
+  expect(animator.clip).toBe('corgi-gallop');
+  expect(animator.limbGapCm()).toBeLessThan(0.1);
+  disposeCharacter(dog);
 });

@@ -646,7 +646,7 @@ export class PawContacts {
    * moves over it (stop, creep, turning on the spot, the warning shifts), instead of following the root and skating.
    * Once its authored spot is more than 6 cm away it takes a short lifted step there, diagonal pairs at a time, so a
    * stop from a gait settles into the stance in steps rather than a one-frame jump. Authored lifts (bark) still lift. */
-  hold(dt: number, grounded = false): void {
+  hold(dt: number, grounded = false, scratch = false): void {
     if (this.liveSkin && this.supportOffset > 0) {
       this.supportOffset = Math.max(0, this.supportOffset - dt * 0.5);
       const pelvis = this.pelvis;
@@ -663,6 +663,11 @@ export class PawContacts {
     const floor = this.origin.y,
       partner = [3, 2, 1, 0];
     for (const [index, foot] of this.feet.entries()) {
+      if (scratch && foot.leg.name === 'legBR') {
+        foot.held = false;
+        foot.last = null;
+        continue;
+      }
       const spot = this.pawWorld(foot, this.spot),
         lifted = spot.y,
         sole = floor + foot.sole;

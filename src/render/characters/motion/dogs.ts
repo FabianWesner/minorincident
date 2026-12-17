@@ -4,6 +4,7 @@ import { ease, pulse, tau, type Pose, movementClip } from './pose';
 export const dogTimings = {
   'corgi-idle': 3.2,
   'corgi-sit': 0.54,
+  'corgi-scratch': 2,
   'corgi-walk': 0.72,
   'corgi-trot': 0.475,
   'corgi-gallop': 0.34,
@@ -64,7 +65,7 @@ function bound(name: string, t: number, hound: boolean): Pose {
 
 function watch(name: string, t: number, hound: boolean, fitted = false): Pose {
   const beat = t * tau;
-  const sit = name === 'corgi-sit' ? ease(0, 0.84, t) : 0;
+  const sit = name === 'corgi-scratch' ? 1 : name === 'corgi-sit' ? ease(0, 0.84, t) : 0;
   // The fitted rump rests lower than the donor's. Leave room for
   // the hindquarters to rotate down as the chest comes up.
   const sitDrop = hound ? 0.225 : fitted ? 0.058 : 0.124;
@@ -94,7 +95,7 @@ function watch(name: string, t: number, hound: boolean, fitted = false): Pose {
     head: [
       0.153 * sniff + 0.04 * sway - 0.246 * cock,
       -0.35 * sniff + shy * 0.43 * sway,
-      0.229 * bow + 0.138 * cock - 0.28 * sniff - 0.063 * sit + 0.127 * ready + 0.21 * bark + 0.048 * breath + 0.053 * growl * breath,
+      0.229 * bow + 0.138 * cock - 0.28 * sniff - 0.205 * sit + 0.127 * ready + 0.21 * bark + 0.048 * breath + 0.053 * growl * breath,
     ],
     tail: [
       0,
@@ -118,6 +119,17 @@ function watch(name: string, t: number, hound: boolean, fitted = false): Pose {
     p['leg' + suffix] = [-0.087 * k * (shy + effort), 0, fold - pitch + recoil];
     p[(front ? 'foreArm' : 'shin') + side] = [0, 0, bend];
     p[hound ? (front ? 'hand' : 'foot') + side : 'paw' + suffix] = [0, 0, -bend - fold - recoil];
+  }
+  if (name === 'corgi-scratch') {
+    // Stay seated, tip the right ear toward the lifted hind foot.
+    const lift = ease(0.06, 0.24, t) * (1 - ease(0.76, 0.94, t));
+    const kick = lift * Math.sin(beat * 7);
+    p.head[0] += 0.36 * lift + 0.055 * kick;
+    p.head[1] -= 0.48 * lift;
+    p.head[2] -= 0.37 * lift;
+    p.legBR[0] -= 0.62 * lift;
+    p.legBR[2] += 0.68 * lift + 0.33 * kick;
+    p.shinR[2] += 0.55 * lift - 0.14 * kick;
   }
   return p;
 }

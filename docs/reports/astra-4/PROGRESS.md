@@ -24,3 +24,17 @@ Additional observations. The courier and hero keep a stiff bat guard, the elderl
 [Facial movement sheet](faces.jpg). Audited the ten level presentation bindings. L1 and L6 use actor bubbles, L2 combines bubbles and authored speakers, L3–5 and L8–10 resolve in-person lines, L7 exposes a follower alarm. Radio and narration without an actor remain silent on screen. Only the current non-lost alarm caller reacts. Staged sleepers, downed and rising figures skip the living expression code.
 
 Scene Lab HIGH before and after plus LOW after, sampled four ticks apart. Injected the held gesture and speaker cues at the routine input for Mia and Marcus. A held story pose or non-idle bubble previously suppressed speech. The mouth now articulates while the authored gesture plays and cowering uses the frightened face. A bite still takes priority. A turned civilian and brute retained red eyes through the sequence. Infected crowd materials use snarl, and the civilian material selects it on dead skin. No change to those shaders. This covers shared paths and representative performances, not a replay of every line. All 11 resident tests passed.
+
+## Corgi
+
+[Corgi sheet](corgi.jpg). The old idle sniff and bow ended in a permanent sit. The companion now settles, lifts the right hind leg for a two-second scratch, rests and returns to sniffing. The other three paws keep their ground contacts. The sit initially tipped the muzzle too high so I lowered it on the second pass. Warnings interrupt resting. A scripted zero-delay sit stays seated.
+
+A courier run left the dog trotting through 6 m/s on acceleration. Smoothed speed now chooses the gait, with gallop starting at 3.85 m/s and releasing at 3.25. Actual speed and distance drive the paw solver and both clips during a blend. In the follow fixture the first gallop moved from 1.48 s to 1.20 s. Peak cadence during acceleration fell from 3.93 to 3.46 cycles/s.
+
+Sampled at 60 Hz on flat asphalt. In the 4.2–4.8 m/s band after catch-up, 101 moving samples held 3.46 cycles/s. The horizontal paw-to-plant error across 28 support samples and drift across five consecutive same-plant pairs were both below 1 mm. That measures the solver on this straight run, not every terrain or turn.
+
+## Validation
+
+Typecheck and changed-file ESLint passed. All 35 targeted tests passed. All 109 architecture tests passed in serial groups after a combined worker exited. Three heavy files ran separately with one fork and a 6144 MB heap.
+
+The strict comparison CLI printed 0/60 because the baseline stores only the 30 HIGH cases and the runner also emits 30 LOW labels for those same simulations. Direct deep comparison of the saved rows against each baseline case matched all 2,068 ticks, core and full hashes, and all outcomes under both labels. No baseline edits. The existing timeouts are L3 retry and L8 and L10 complete and retry. Raw frames were removed after review.
