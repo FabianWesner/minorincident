@@ -15,3 +15,11 @@ At (289, 32) the obstruction is the perimeter rail batch. Dedicated materials ap
 ## [L2 blossom cutout](L2.jpg)
 
 At (−4, 48) overlapping alpha-tested cards made a hard pink circle. The cards now share a screen-space dither across a wider transition and lose saturation towards the opening. The solid wall cut and the outer foliage colour are unchanged. Checked zoom 0.5, 1 and 1.5.
+
+## [L4 cellar](L4.jpg)
+
+The cellar inherited the plaza smoke grade. Descent now turns off atmospheric haze, pushes fog beyond the room, cools the skylight and concentrates the warm stair lamp against a blue workbench pool. Added a hood above the bench and shortened the cutaway fade. At ticks 9050 and 9250 the room has deeper shadows with the stair still lit. The WebGL2 baseline did not show the full grey wash in the WebGPU QA frame, so that exact transient remains unverified.
+
+## Checks
+
+Typecheck and changed-file ESLint passed. All 162 tests across architecture, render contracts, ground cover and road joins passed with one worker. Strict HIGH fingerprints against the checked-in batch239 fixture matched only 9/30. A direct run from local main c83e845b7 compared with the candidate matched 30/30 including full state. The same tick limits occur on main. No baseline changes. Visual checks used WebGL2 HIGH only.

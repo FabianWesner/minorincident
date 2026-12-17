@@ -106,6 +106,10 @@ export class ShopFloor extends Cellar {
       s.box(woodWarm, [x, slab.north + 0.113, wall], [2.688, 0.187, 0.412]);
     }
     workbench(s);
+    // A hooded task light over the tins gives the blue pool a visible source.
+    s.box(navySeam, [0.71, 2.37, -3.43], [2.03, 0.14, 0.33]);
+    s.box(palette.picketWhite, [0.71, 2.29, -3.39], [1.84, 0.063, 0.25]);
+
     this.sign(paint(900, 170, hardwareName), centre.x + 0.71, 1.749, centre.z - 3.401, 1.92, 0.364, 0, 'whole');
     this.model(s, centre.x, centre.z, 0, 'whole');
     this.update();
@@ -120,8 +124,8 @@ export class ShopFloor extends Cellar {
       footprint({
         type: 'point',
         color: 'light_neon_blue',
-        intensity: 17,
-        range: 6.4,
+        intensity: 13,
+        range: 5.2,
         flicker: 'none',
         shadow: 'none',
         position: [this.centre.x, 2.4, this.centre.z - 3.46],
