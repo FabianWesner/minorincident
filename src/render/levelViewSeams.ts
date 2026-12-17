@@ -63,6 +63,7 @@ export const levelViewSeams = {
   'presentation.vehicle.damageEffects': { dispatch: 'level', levels: ['L9'], reason: 'L9 replaces ordinary smoke and fire bursts with its staged exhaust while keeping the hull driveable.' },
   'presentation.vehicle.headlightsExpected': { dispatch: 'level', levels: ['L9'], reason: 'L9 excludes its deliberately failed damage-stage lamps from ordinary headlight acceptance.' },
   'presentation.vehicle.durabilityReadout': { dispatch: 'level', levels: ['L9'], reason: 'L9 formats the barely-functional armour-floor readout and accessibility metadata.' },
+  'presentation.vehicle.rumble': { dispatch: 'level', levels: ['L9'], reason: 'L9 marks its boost strips as rumble strips for the shared ride feel (cab buzz, drone).' },
   'presentation.vehicle.exitHint': { dispatch: 'level', levels: ['L9'], reason: 'L9 hides the exit prompt while the authored escape floor prevents disembarking.' },
   'presentation.vehicle.damageVisibility': { dispatch: 'level', levels: ['L9'], reason: 'L9 suppresses door markers and ordinary smoke for its staged escape hull.' },
 

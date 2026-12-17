@@ -172,6 +172,8 @@ export interface VehiclePresentation {
   exitHint?(entity: EntitySnapshot): string | undefined;
   /** Authored visibility overrides applied to ordinary door markers and chassis smoke. */
   damageVisibility?(entity: EntitySnapshot): { door: boolean; smoke: boolean } | undefined;
+  /** 0..1 authored rumble under the vehicle (rumble/boost strips): the ride feel buzzes the body, cab and audio. */
+  rumble?(entity: EntitySnapshot): number;
   /** Story actors seated in a scripted coach (`prewarm`: everyone who may board); undefined: not a story coach. */
   coachRoster?(world: SimWorld, coachId: number, prewarm: boolean): readonly number[] | undefined;
 }

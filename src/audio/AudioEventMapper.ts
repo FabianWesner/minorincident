@@ -1,4 +1,5 @@
 import { DrivenEngine, engineOutOfRange, engineStopped, playEngineLayers } from './vehicleEngine';
+import { propCrash } from './vehicleRideAudio';
 import { VehicleHitPacer } from './vehicleHitPacing';
 import { megaBands, isMega } from '../data/megaPresentation';
 import { apcEngineStages, apcDamageCaptions } from './apcEngine';
@@ -380,6 +381,7 @@ export class AudioEventMapper {
     }
     if (event.type === 'prop.impact') {
       this.host.play(`prop.${event.material}`, { position, gain: Math.min(2, Math.max(0.08, event.impulse / 20)) }, source);
+      propCrash(this.host, event, position, source);
       return true;
     }
     if (event.type === 'prop.motion') {

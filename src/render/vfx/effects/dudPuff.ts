@@ -1,5 +1,7 @@
 import type { Rng } from '../../../core/Rng';
 import { particleShape, type FxPool } from '../FxPool';
+/** Small impact puffs share this entry point (Vfx.ts is at its size budget). */
+export { propImpact } from './propImpact';
 
 /** A rocket that struck before arming (combat.dud): a dull grey puff and a few sparks where it hit, so the shot is not lost. */
 export function dudPuff(particles: FxPool, rng: Rng, now: number, at: { x: number; y: number; z: number }): void {

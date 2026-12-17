@@ -41,7 +41,9 @@ export class InputSystem implements Lifecycle {
   setMountedGun(on: boolean): void {
     this.mountedGunContext = on;
   }
-  setDriving(on: boolean): void {
+  /** `gun`: the driven vehicle's driver-fired gun is manned (setVehicleGun). */
+  setDriving(on: boolean, gun = false): void {
+    this.setVehicleGun(on && gun);
     if (on !== this.drivingContext) {
       this.drivingContext = on;
       this.touch.setDriving(on);
