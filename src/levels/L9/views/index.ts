@@ -9,6 +9,7 @@ import { roadControls } from './roadControls';
 import { RearView } from './rearView';
 import { RoadLens } from './driver';
 import { Crossing } from './Crossing';
+import { TrainView } from './train';
 import { L9Props } from './L9Props';
 import { l9Of } from '../access';
 import { vehicleWidget } from './vehicleWidget';
@@ -64,6 +65,7 @@ class LevelNineCamera implements LevelView {
     }
   }
   private landings = 0;
+  private trainHits = 0;
   private readonly stop: (() => void) | undefined;
   constructor(private readonly host: LevelViewHost) {
     const ui = host.missionUI();
@@ -95,6 +97,10 @@ class LevelNineCamera implements LevelView {
       if (drive.jumped.length > this.landings) view.shake(0.8);
       this.landings = drive.jumped.length;
     }
+    // l9-train: a hit by the burning train is the hardest jolt in the level (the APC is thrown aside; on foot she is knocked flying).
+    const hits = drive?.trainHits?.length ?? 0;
+    if (hits > this.trainHits && drive?.trainHits?.at(-1)?.target !== 'vehicle') view.shake(1.6);
+    this.trainHits = hits;
   }
   dispose(): void {
     this.lens.release(this.host);
@@ -135,6 +141,7 @@ export const levelNineViews: LevelViews = {
         },
       });
       if (host.districts()) views.push(new Crossing(host));
+      views.push(new TrainView(host));
       const props = new L9Props(host.world, host.materials, host.quality() === 'low');
       views.push({
         object: props,

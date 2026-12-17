@@ -5,7 +5,7 @@ import { accentDims, lineDistance, type Accent, type AccentFire, type AccentSet,
 import type { DistrictArt } from '../../../render/districtArt';
 import { l9Course } from '../data';
 import { serviceFront } from './farmyards';
-import { signals } from './switchback';
+import { railDistance } from '../driving/trainLoop';
 import { channelX } from './creek';
 
 type Route = (typeof crossing.routes)[number];
@@ -51,7 +51,6 @@ function lanes({ light, burn, free }: Fixtures, route: Route) {
   const { points, width, id } = route,
     main = id === 'road',
     green = id === 'countryside';
-  for (const lens of signals(route)) light('beacon', lens.x, lens.y, lens.z, lens.yaw, signal, 24, 8.6, lens.seed);
   const rng = new Rng(417, id);
   for (let i = main ? 0 : 1; i < points.length - (main ? 1 : 2); i++) {
     const [a, b] = points[i],
@@ -64,8 +63,8 @@ function lanes({ light, burn, free }: Fixtures, route: Route) {
     const spot = (t: number, d: number): P2 => [a + t * u - v * d, b + t * v + u * d];
     for (let n = 0, t = 7; t < length - 6; n++, t += spacing / 2) {
       const k = n % 2 === 0 ? 1 : -1;
-      const [x] = spot(t, k * (width / 2 - 0.38));
-      if (x >= l9Course.gate.x || Math.abs(x - l9Course.railX) < 5) continue;
+      const [x, sz] = spot(t, k * (width / 2 - 0.38));
+      if (x >= l9Course.gate.x || railDistance(x, sz) < 5) continue;
       if (main)
         for (const edge of [1, -1]) {
           const [px, pz] = spot(t, edge * (width / 2 - 0.46));

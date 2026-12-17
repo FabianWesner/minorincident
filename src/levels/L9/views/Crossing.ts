@@ -6,6 +6,7 @@ import type { LevelViewHost } from '../../../render/levelView';
 import { paint } from '../../../render/district/signCanvas';
 import { DistrictDressing } from '../../../render/district/DistrictDressing';
 import { l9Course } from '../data';
+import { trainTuning } from '../driving/trainLoop';
 import { roadway, railPose, deckHalfWidth } from './roadway';
 import { land, furrows, margins } from './fieldwork';
 import {
@@ -66,13 +67,15 @@ export class Crossing extends DistrictDressing {
       const map = paint(size, Math.round((size * width) / 72), c => surface(c, id));
       map.wrapS = RepeatWrapping;
       this.paving(id, map, roadway(route), { road: float(main ? 0.92 : 0.28) });
-      const { x, z, yaw } = railPose(route);
-      this.model(railway(route, low), x, z, yaw, 'whole');
-      const forward = deckHalfWidth + apronLength / 2;
-      const apron = paint(size / 2, size / 2, c => railApron(c, width));
-      this.floor('rail-' + id, apron, x + Math.cos(yaw) * forward, z - Math.sin(yaw) * forward, apronLength, width, 0.034, yaw, {
-        road: float(0.42),
-      });
+      for (const leg of [trainTuning.x0, trainTuning.x1]) {
+        const { x, z, yaw } = railPose(route, leg);
+        this.model(railway(route), x, z, yaw, 'whole');
+        const forward = deckHalfWidth + apronLength / 2;
+        const apron = paint(size / 2, size / 2, c => railApron(c, width));
+        this.floor('rail-' + id + leg, apron, x + Math.cos(yaw) * forward, z - Math.sin(yaw) * forward, apronLength, width, 0.034, yaw, {
+          road: float(0.42),
+        });
+      }
       for (let j = main ? 0 : 1; j < points.length - 2; j++) {
         this.model(verge(points[j], points[j + 1], width, 100 * i + j, low), 0, 0, 0, 'whole');
       }

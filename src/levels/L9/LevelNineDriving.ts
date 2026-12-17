@@ -22,6 +22,7 @@ import { l9Of } from './access';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { spawnSetPieces, seat, coverDoor, breakFree, course, waves } from './driving/course';
 import { busRoadTarget, bus } from './driving/bus';
+import { train, type TrainHit } from './driving/train';
 import { evacuate, publishSeparation } from './driving/evacuation';
 import { megaAlphaHp } from '../../data/megaAlpha';
 
@@ -88,6 +89,8 @@ export interface L9DrivingState {
   boostUntil?: number;
   airtime?: { id: string; ticks: number; speed: number; hard: boolean }[];
   takeoffAt?: number | null;
+  /** l9-train: every hit the burning train dealt (APC, other vehicles, the courier on foot). */
+  trainHits?: TrainHit[];
 }
 /** Tick fields of the crossing state (`repairTicks` is a duration). */
 export const l9DrivingTicks = tickFields<L9DrivingState>({
@@ -108,6 +111,7 @@ export const l9DrivingTicks = tickFields<L9DrivingState>({
   setPieces: { obj: setPieceTicks },
   boostUntil: 'tick',
   takeoffAt: 'tick',
+  trainHits: { each: { obj: { at: 'tick' } } },
 });
 const emptyDriving = (): L9DrivingState => ({
   prepared: false,
@@ -584,6 +588,7 @@ export class LevelNineDriving {
     }
     course(this);
     bus(this);
+    train(this);
     breakFree(this);
     this.setPieces.update((s.setPieces ??= emptySetPieces()), this.holding(car.entity.id));
     if (tick % 10 === 0) for (const id of [...s.waves, ...s.busPassengers.slice(0, s.busReleased)]) pursueCrossingVehicle(w, id);

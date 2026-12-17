@@ -7,6 +7,7 @@ import type { Point } from '../../../../content/districts/types';
 import type { SimWorld } from '../../../../sim/root/SimWorld';
 import { downed } from '../../../../sim/combat/Damage';
 import { weaponKey } from '../../../../data/weaponKeys';
+import { trainNear, legS, trainTuning } from '../../../../levels/L9/driving/trainLoop';
 import { l9Course } from '../../../../levels/L9/data';
 import { l9Of } from '../../../../levels/L9/access';
 import { dHypot, dAtan2, dSin, dCos } from '../../../../core/deterministicMath';
@@ -197,8 +198,26 @@ export class LevelNineBot {
       steer: Math.max(-1, Math.min(1, delta * 2)),
     };
     this.lastSteer = f.drive.steer;
+    // l9-train: a careful driver waits at a crossing while its signals flash and the train comes (never stops on the rails).
+    if (this.trainWait(car)) {
+      f.drive = { throttle: 0, steer: f.drive.steer };
+      f.brake = true;
+      this.blockedAt = null;
+    }
     this.gatling(f, car, driving);
     return f;
+  }
+  /** The next leg ahead is in reach and the train will be over her crossing point before the hull has cleared it. */
+  private trainWait(car: EntitySnapshot): boolean {
+    const p = car.transform,
+      speed = Math.max(4, car.vehicle!.speed);
+    for (const x of [trainTuning.x0, trainTuning.x1]) {
+      const d = x - p.x - trainTuning.halfWidthM - 4;
+      if (d < 0 || d > 35) continue;
+      const clear = (d + trainTuning.halfWidthM * 2 + 12) / speed + 2;
+      if (trainNear(this.w.tick, legS(x, p.z), clear, 12)) return true;
+    }
+    return false;
   }
   private firing = false;
   /** l9-fun-drive: the roof gatling fires at the nearest live infected ahead within 30 m (the driver keeps steering with the keys). */
