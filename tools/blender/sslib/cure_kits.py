@@ -351,13 +351,12 @@ def drum_stack(s):
             y = -0.267 if i < 2 else 0.267
             color = "backpackTeal" if (i + k) % 3 else "survivorRed"
             s.tube("drum", (x, y, bed + 0.601), 0.251, 0.903, color)
-            if s.lod == 2:
-                continue
             rings = (0.239, 0.43, 0.822, 1.026) if not s.lod else (0.39, 0.875)
             for h in rings:
                 s.tube("hoop", (x, y, bed + h), 0.262, 0.042, SLATE)
-            if not s.lod:
+            if not s.lod or k:
                 s.tube("bung", (x - 0.12, y, bed + 1.054), 0.046, 0.043, SLATE)
+            if not s.lod:
                 s.plain("stencil", (x, y, bed + 0.63), (0.182, 0.511, 0.161), timber, bevel=False)
     if s.lod < 2:
         for i in (-1, 1):

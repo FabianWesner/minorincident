@@ -489,12 +489,16 @@ def building(root, lod, house, burned):
         for k in range(6):
             y = (k - 2.5) * d / 6
             box(root, "batten", (x + side * 0.096, y, eave / 2), (0.117, 0.098, eave), trim)
-        count = (13, 7, 4)[lod]
+        count = (13, 7, 4)[lod] if house else (12, 8, 6)[lod]
         for k in range(count):
             y = (k + 0.5 - count / 2) * (d + 0.38) / count
             # A missing lower course shows the truss, never a white roof gap.
             broken = burned and (k + side) % 3 == 1
             r = 0.52 if broken else 1
+            if not house and abs(y + side) < 1.6:
+                r = .19 + .28 * abs(y + side)
+                box(root, "exposed rafter", (x/2, y, (ridge+eave)/2-.11),
+                    (span, .13, .16), "trouserSeam", (0, pitch*side, 0))
             box(
                 root,
                 "pitch",
@@ -503,7 +507,7 @@ def building(root, lod, house, burned):
                 roof,
                 (0, pitch * side, 0),
             )
-            if lod == 2:
+            if lod == 2 or r < 1:
                 continue
             box(
                 root,

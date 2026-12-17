@@ -70,7 +70,7 @@ def build(ctx):
         if bevel > 0:
             b = obj.modifiers.new('bevel', 'BEVEL')
             b.width = bevel
-            b.segments = segs
+            b.segments = min(1, segs)
             b.limit_method = 'ANGLE'
             b.angle_limit = math.radians(angle)
             b.harden_normals = harden
@@ -150,7 +150,7 @@ def build(ctx):
 
 
     def lathe(name, profile, center, axis, mat, parent=None, segs=28, smooth=True):
-        if DISTANCE: segs=min(segs,12 if DISTANCE==1 else 6)
+        segs=min(segs, (20,12,6)[DISTANCE or 0])
         if DISTANCE == 2 and name.startswith(('rear_beacon_', 'headlamp_lens_')):
             # Subpixel lenses keep their profile/colour with four radial facets.
             segs = 4; profile = [(0, profile[0][1])] + profile[1:]
@@ -191,7 +191,7 @@ def build(ctx):
         if bevel:
             b = o.modifiers.new('bevel', 'BEVEL')
             b.width = bevel
-            b.segments = 2
+            b.segments = 1
             b.limit_method = 'ANGLE'
             o.modifiers.move(len(o.modifiers) - 1, 0)
         return o
@@ -245,8 +245,7 @@ def build(ctx):
 
 
     def raw_cyl(name, center, r, depth, axis='y', segs=24):
-        if DISTANCE: segs=min(segs, 12 if DISTANCE==1 else 6)
-        if DISTANCE: segs=min(segs,12 if DISTANCE==1 else 6)
+        segs=min(segs, (16,12,6)[DISTANCE or 0])
         bm = bmesh.new()
         bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r, depth=depth)
         rot = {'y': Matrix.Rotation(PI / 2, 4, 'X'), 'x': Matrix.Rotation(PI / 2, 4, 'Y'), 'z': Matrix.Identity(4)}[axis]

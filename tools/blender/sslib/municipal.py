@@ -185,8 +185,11 @@ def municipal(s):
     if not ruin and s.lod < 2:
         arcade(s,(-4.9,0),(-1,0),rear,(.98,4.94))
     elif not ruin:
+        s.box('belt',(-4.99,0,3.898),(.217,15.48,.254),STONE)
         for i,y in enumerate(rear):
             for h in (1.97,5.93):
+                s.box('reveal',(-4.94,y,h),(.091,1.42,1.99),INK)
+                s.box('sill',(-5.01,y,h-.94),(.22,1.58,.15),STONE)
                 s.box('rearLight',(-4.99,y,h),(.091,1.22,1.77),GOLD if i%3==1 else GLASS)
     arcade(s,(4.9,0),(1,0),(-3.09,3.09),(.99,4.91))
     arcade(s,(4.9,0),(1,0),(0,),(4.91,))

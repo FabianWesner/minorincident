@@ -85,15 +85,14 @@ def coneflower(s):
         x=.164*k
         h=.222+.071*k
         s.beam('stem',(0,0,.005),(x,0,h),.023,'foliageDark')
-        turned(s,(x,0,h),[(0,.061),(.035,.097),(.057,.044)],GOLD,(10,6,4))
+        turned(s,(x,0,h),[(0,.061),(.035,.097),(.057,.044)],GOLD,(10,8,6))
         turned(s,(x,0,h),[(.056,.044),(.073,.029)],BARK,(8,5,4))
         for j in SIDES:
             lens(s.body,'leaf',(.083*k,j*.068,.128),(.038,.061,.071),'foliage',(8,6,4)[s.lod])
-    if not s.lod:
-        for j in range(7):
-            a=j*math.tau/7
-            for k in SIDES:
-                s.box('petal',(.164*k+.072*math.cos(a),.072*math.sin(a),.261+.071*k),(.081,.041,.018),STONE,angle=a)
+    for j in range(7):
+        a=j*math.tau/7
+        for k in SIDES:
+            s.box('petal',(.164*k+.072*math.cos(a),.072*math.sin(a),.261+.071*k),(.081,.041,.018),STONE,angle=a)
 
 
 def forecourt(s):

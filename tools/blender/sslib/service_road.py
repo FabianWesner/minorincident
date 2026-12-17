@@ -62,6 +62,11 @@ def infirmary(s):
     wall, trim = (SLATE, "denimLight") if burned else (WHITE, MARINE)
     s.box("plinth", (0, 0, 0.177), (7.657, 9.608, 0.354), SLATE)
     s.box("clinic", (-0.157, 0, 2.111), (7.119, 9.196, 3.897), wall)
+    for y in (-3.4, -1.7, 0, 1.7, 3.4):
+        s.box("frame", (-3.738, y, 2.8), (.089, 1.47, 1.78), trim)
+        s.box("pane", (-3.788, y, 2.8), (.042, 1.26, 1.57), SLATE if burned else GLASS)
+        s.box("sash", (-3.822, y, 3.09), (.051, 1.32, .09), STEEL)
+        s.box("sill", (-3.802, y, 1.86), (.16, 1.56, .13), STEEL)
     s.box("cornice", (-0.106, 0, 4.17), (7.624, 9.695, 0.332), STEEL, roof)
     s.box("roof", (-0.095, 0, 4.366), (7.494, 9.459, 0.114), SLATE, roof)
     for side in SIDES:

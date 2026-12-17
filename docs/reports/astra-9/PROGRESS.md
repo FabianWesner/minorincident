@@ -14,3 +14,8 @@ Each sheet pairs production LOD2 previews with a WebGL2 LOW Scene Lab capture at
 [LOW and paired LOD2 views](4.jpg). Skylight bays, trim and transit lettering on the bus stop, staggered cedar roof courses on the zoo shelter. Verified at LOW zoom 1.
 
 The bus stop keeps the original walkable space and seating height. Roof, glazing and slats were recaptured after comparing all 19 shell boxes and support geometry with main.
+
+## 5 · Street furniture, machinery and buildings
+[Paired production previews and LOW zoom 1](5.jpg). Restored distinct distance tiers for the roadwork, wheel rack, crowd rail and flower. Barrier and screen now descend through 432 / 312 and 508 / 244 triangles. Kept enamel end caps, sign lettering behind the district atlas, dark timber, blossoms, fuel hoops, valve rim and stairs. Opened the barn roof over exposed rafters. Added rear window trim to the clinic, depot and town hall. The damaged engines retain dark panes and radiator bars, with exposed hardware on the near model.
+
+Packed LOD0 now uses 51,058 triangles on the depot, 54,431 on the fire engine and 5,155 on the extinguisher. Roadwork drops from 11,892 to 4,067 and 3,004. The static bake transfer guard selects the source loader for the depot. The collision catalogue uses the original roadwork GLB from the parent of 50ad13b34, matching the recorded SHA-256. Static and physics table changes are limited to provenance, with all boxes and supports preserved.

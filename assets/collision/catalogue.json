@@ -98,7 +98,7 @@
     "kit.car-wash": "public/assets/models/kit.car-wash.glb",
     "prop.lab-signs": "assets/collision/prop.lab-signs.glb",
     "bld.backdrop-houses": "assets/collision/bld.house-a.glb",
-    "kit.edge-roadwork": "public/assets/models/kit.edge-roadwork.glb",
+    "kit.edge-roadwork": "assets/collision/kit.edge-roadwork.glb",
     "prop.flower-bed.large": "assets/collision/prop.flower-bed.large.glb",
     "prop.flower-bed.small": "assets/collision/prop.flower-bed.small.glb",
     "prop.flower-box": "assets/collision/prop.flower-box.glb",

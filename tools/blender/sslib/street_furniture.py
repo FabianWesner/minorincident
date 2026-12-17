@@ -44,7 +44,8 @@ def cedar_screen(s):
     for h in (.28,1.262):
         s.box('rail',(-.057,0,h),(.084,2.284,.132),'hairChestnut')
     if s.lod == 2:
-        s.box('screen',(.015,0,.734),(.085,2.228,1.276),OAK)
+        for i in range(7):
+            s.box('screen',(.015,(i-3)*.318,.755),(.085,.315,1.39),'brass' if i%3==0 else OAK)
     else:
         for i in range(14):
             y=(i-6.5)*.158
@@ -135,12 +136,11 @@ def cast_barrier(s):
         s.box('shoe',(k*1.039,0,.057),(.358,.714,.114),'denim')
         s.box('handle',(k*.81,0,.881),(.217,.074,.138),SLATE)
         s.box('paint',(0,k*.148,.622),(2.949,.046,.202),HONEY)
-        if s.lod < 2:
-            for j in range(-5,6):
-                b=s.box('chevron',(j*.252,k*.179,.62),(.126,.024,.193),BLACK)
-                b.rotation_euler.y=k*.45
-            for j in (-1,1):
-                s.box('catEye',(j*1.318,k*.141,.793),(.233,.052,.061),WHITE)
+        for j in range(-5,6,2 if s.lod==2 else 1):
+            b=s.box('chevron',(j*.252,k*.179,.62),(.126,.024,.193),BLACK)
+            b.rotation_euler.y=k*.45
+        for j in (-1,1):
+            s.box('catEye',(j*1.318,k*.141,.793),(.233,.052,.061),WHITE)
 
 
 def sandbags(s):

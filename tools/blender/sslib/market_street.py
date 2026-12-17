@@ -18,14 +18,14 @@ def rack(s):
             s.tube('mount',(x,y,.11),.127,.084,BLACK)
             s.tube('hoop',(x,y,.424),.044,.654,GREEN)
             s.tube('tape',(x,y,.639),.048,.108,HONEY)
-            steps=(6,4,3)[s.lod]
+            steps=(6,6,4)[s.lod]
             def bend(i):
                 t=math.pi*i/(2*steps)
                 return (k*(.254+.245*math.cos(t)),y,.749+.245*math.sin(t))
             for i in range(steps):
                 s.beam('bend',bend(i),bend(i+1),.077,GREEN)
         s.tube('top',(0,y,.994),.044,.537,GREEN,(0,math.pi/2,0))
-    n=(24,16,12)[s.lod]
+    n=24
     def pt(i):
         a=math.tau*i/n
         return (.126+.368*math.cos(a),.106,.421+.368*math.sin(a))

@@ -67,7 +67,7 @@
   },
   "prop.fire-extinguisher": {
     "source": "public/assets/models/prop.fire-extinguisher.glb",
-    "hash": "f1b6ac771f7f477de7e0dab782b8cc746afc1c8fdab50b73de1bdeadf352afac",
+    "hash": "1519da6435d16c577aab4b4a0504e131ecd29c16a4b7995fc36777a17d375014",
     "boxes": [
       { "min": [-0.201, 0.208, -0.201], "max": [0.201, 0.258, 0.201] },
       { "min": [-0.19, 0.18, -0.19], "max": [0.1985, 0.972, 0.19] },

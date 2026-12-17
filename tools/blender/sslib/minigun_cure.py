@@ -285,9 +285,8 @@ def valve_wheel(s, x, y, z, r=0.6):
         for j in range(4)
         for i in range(n)
     ]
-    if s.lod < 2:
-        s.add("wheel rim", verts, faces, "survivorRed", "valveWheel")
-        s.cyl("wheel hub", (x, y, z), 0.16, 0.22, DARK, "valveWheel", seg=pick(s, 10, 8, 6))
+    s.add("wheel rim", verts, faces, "survivorRed", "valveWheel")
+    s.cyl("wheel hub", (x, y, z), 0.16, 0.22, DARK, "valveWheel", seg=pick(s, 10, 8, 6))
     for k in range(pick(s, 4, 2, 2)):
         a = k * math.pi / pick(s, 4, 2, 2)
         s.box(
@@ -662,13 +661,13 @@ def kit_dispersal_platform(s):
         )
         for x, z in ((4, h), (8.2, 0)):
             s.box("post", (x, side * 0.801, z + 0.542), (0.095, 0.095, 1.084), "navy", bevel=0)
+    for j in range(12):
+        x = 4.175 + 0.35 * j
+        z = h - 0.111 - j * 0.25
+        s.box("tread", (x, 0, z), (0.402, 1.644, 0.18), "silver", bevel=0)
+        if not s.lod:
+            s.box("nose", (x + 0.193, 0, z + 0.04), (0.047, 1.688, 0.143), "brass", bevel=0)
     if s.lod < 2:
-        for j in range(12):
-            x = 4.175 + 0.35 * j
-            z = h - 0.111 - j * 0.25
-            s.box("tread", (x, 0, z), (0.402, 1.644, 0.18), "silver", bevel=0)
-            if not s.lod:
-                s.box("nose", (x + 0.193, 0, z + 0.04), (0.047, 1.688, 0.143), "brass", bevel=0)
         for j in range(13):
             s.box("drain", ((j - 6) * 0.593, 0, h + 0.016), (0.043, 3.714, 0.053), "pantsCargo", bevel=0)
     s.box(
