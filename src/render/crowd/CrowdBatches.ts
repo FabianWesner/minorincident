@@ -86,6 +86,7 @@ export class CrowdBatches {
   }
 
   private standingScale({ human, healthy, role, def }: BatchLook) {
+    if (role === 'dog') return 0.76;
     if (!human || healthy || role === 'crawler') return 1;
     const costume = crowdBakeId(def);
     const skinId = 'skin.' + crowdSkinName(costume);

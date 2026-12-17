@@ -43,3 +43,5 @@ Fresh strict comparison with 51999c9a2 passed 60/60 cases, including full state.
 [F3](F3.jpg) Recharted 22 paired survivor skins, including their turned bakes, with independent RGB and nearest region sampling. Reduced complexion transfer onto cool cloth and dark facial hair. WebGPU HIGH cast close and back views.
 
 [Arms](Arms.jpg) Actual L6 abandon checkpoint, HIGH above LOW. Fire axe, handgun, shotgun, army MG, assault rifle, hunting rifle. Last two equipped by the capture harness. Sleeves and hand retained. No arm edits.
+
+[F8](F8.jpg) Retouched worker face, skater cap and Alvarez nape. Dogs scale to approximately 0.69–0.75 m including ears. No static animal placeholders found placed in shipped layouts.

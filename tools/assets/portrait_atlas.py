@@ -66,6 +66,10 @@ def repaint(path, src, dest, panels):
     _, ids = cv2.distanceTransformWithLabels(outside, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     coords = coords[outside == 0][ids - 1]
     raw = Image.open(path).convert("RGB")
+    if path.name.startswith("skin.inf.skater."):
+        from resident_panels import head_detail, landmarks, scan
+        name = "skin.inf.skater"
+        raw = Image.fromarray(head_detail(name, np.asarray(raw), scan(name,"lod0",landmarks(name),raw.height)))
     mid = Image.open(path.with_suffix(".mid.webp")).convert("RGBA")
     out = Image.new("RGBA", (SIZE, SIZE))
     for y in range(panels):

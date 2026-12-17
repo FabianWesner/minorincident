@@ -270,6 +270,8 @@ export class NpcView extends Group {
         fur.movingFigure.value = 1;
         fur.userData.sharedPalette = true;
         body.material = fur;
+        // Match the adult hound at the shoulder before and after a turn.
+        root.scale.multiplyScalar(0.76);
         this.pets.set(model, root);
       });
       this.petLoads.set(model, pending);
