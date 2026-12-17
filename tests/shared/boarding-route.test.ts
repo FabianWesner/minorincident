@@ -14,8 +14,18 @@ test('boarding approaches follow their timed points before the normal entry', ()
   expect(halfway.x).toBeCloseTo(3.6); expect(halfway.z).toBeCloseTo(9.15); expect(halfway.pose.animation).toBe('walk');
   world.tick = 40;
   expect(carTransitionPose(world, 1, route)?.z).toBeCloseTo(20);
+  expect(carTransitionPose(world, 1, route)?.pose.velocity.x).toBe(0);
+  expect(carTransitionPose(world, 1, route)?.pose.velocity.z).toBeCloseTo(3.4 * 1.5 * 60 / 40);
   world.tick = 60;
   const entry = carTransitionPose(world, 1, route)!;
   expect(entry.x).toBeCloseTo(7.2); expect(entry.z).toBeCloseTo(21.7); expect(entry.pose.animation).toBe('enter-car');
+  expect(entry.pose.animationTick).toBe(60);
   expect(carTransitionPose(world, 1, [])).toBeNull();
+  world.tick = 72;
+  expect(carTransitionPose(world, 1, route)?.z).toBeCloseTo(21.7);
+  transition.kind = 'exit';
+  world.tick = 48;
+  const landing = carTransitionPose(world, 1)!;
+  expect(landing.y).toBeCloseTo(0);
+  expect(landing.crouch).toBeGreaterThan(0);
 });

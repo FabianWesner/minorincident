@@ -34,7 +34,10 @@ export function carTransitionPose(world: SimWorld, alpha: number, route: Boardin
   let remaining = elapsed;
   for (const point of approach) {
     if (remaining >= point.ticks) { remaining -= point.ticks; from = point; continue; }
-    const u = ease(remaining / point.ticks);
+    const t = remaining / point.ticks;
+    const u = ease(t);
+    // Derivative of the approach curve in metres per second.
+    const rate = (6 * t * (1 - t) * 60) / point.ticks;
     return {
       visible: true,
       x: lerp(from.x, point.x, u),
@@ -47,7 +50,7 @@ export function carTransitionPose(world: SimWorld, alpha: number, route: Boardin
         attack: undefined,
         animation: 'walk',
         animationTick: transition.tick,
-        velocity: { x: 3.5, z: 0 },
+        velocity: { x: (point.x - from.x) * rate, z: (point.z - from.z) * rate },
       } as SurvivorState,
       crouch: 0,
     };
@@ -56,6 +59,9 @@ export function carTransitionPose(world: SimWorld, alpha: number, route: Boardin
   // Keep the standing body outside the chassis; only cross its wall after ducking onto the step.
   const out = def.width / 2 + 0.4;
   const door = { x: p.x + c * def.doorX + s * side * out, z: p.z - s * def.doorX + c * side * out };
+  // Make space for the opening door only if the courier is inside its sweep.
+  const clearance = side * ((from.x - p.x) * s + (from.z - p.z) * c);
+  const retreat = Math.min(0.65, Math.max(0, out - clearance)) * ease(actionElapsed / 12);
   const progress = ease((actionElapsed - 12) / 30);
   if (entering) {
     const cross = ease((actionElapsed - 30) / 12) * 0.55;
@@ -70,18 +76,18 @@ export function carTransitionPose(world: SimWorld, alpha: number, route: Boardin
     z: lerp(previous.z, current.z, alpha),
   };
   const step = def.stepHeight * Math.sin((Math.PI * progress) / 2);
-  const landing = entering ? 0 : Math.sin(Math.PI * ease((elapsed - 36) / 24)) * 0.13 * Math.min(1, car.entity.vehicle!.speed / 5 + 0.25);
+  const landing = entering ? 0 : Math.sin(Math.PI * ease((elapsed - 36) / 24)) * 0.13 * Math.min(1, Math.abs(car.entity.vehicle!.speed) / 5 + 0.25);
   return {
     visible: entering ? actionElapsed < 42 : elapsed >= 12,
-    x: entering ? lerp(from.x + side * s * 0.65 * ease(actionElapsed / 12), door.x, progress) : lerp(door.x, target.x, progress),
-    y: entering ? step : lerp(def.stepHeight, target.y, progress) - landing,
-    z: entering ? lerp(from.z + side * c * 0.65 * ease(actionElapsed / 12), door.z, progress) : lerp(door.z, target.z, progress),
+    x: entering ? lerp(from.x + side * s * retreat, door.x, progress) : lerp(door.x, target.x, progress),
+    y: entering ? step : lerp(def.stepHeight, target.y, progress),
+    z: entering ? lerp(from.z + side * c * retreat, door.z, progress) : lerp(door.z, target.z, progress),
     yaw: p.yaw + side * (entering ? Math.PI / 2 : -Math.PI / 2),
     pose: {
       ...player.survivor,
       attack: undefined,
       animation: entering ? 'enter-car' : 'dismount',
-      animationTick: transition.tick,
+      animationTick: transition.tick + approachTicks,
       velocity: { x: 0, z: 0 },
     } as SurvivorState,
     crouch: entering ? progress * 0.4 : (1 - progress) * 0.4 + landing,

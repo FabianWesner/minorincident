@@ -46,12 +46,12 @@ export function expressionCode(id: number, seconds: number, direction: number, r
   const distress = scared || hit;
   let open = running ? Math.round(6 + 4 * breath) : 0;
   let brow = 0;
+  const syllable = talking ? Math.sin(t * 25 + Math.sin(t * 7)) : 0;
   if (distress) {
-    open = hit ? 15 : Math.round(9 + 5 * breath);
+    open = hit ? 15 : Math.round(9 + (talking ? 5 * syllable + breath : 5 * breath));
     brow = hit ? 7 : 4 + Math.round(1.5 + 1.5 * Math.sin(t * 4.7));
   } else if (talking) {
     // Uneven syllables separated by small rests. Brows follow the phrase.
-    const syllable = Math.sin(t * 25 + Math.sin(t * 7));
     open = Math.round(Math.max(0, 5 + 6 * syllable + 2 * Math.sin(t * 6)));
     brow = 2 + Math.round(Math.sin(t * 6));
   }

@@ -24,11 +24,11 @@ export function personalize(p: Pose, id: string, clip: string, t: number) {
     p.torso[2] -= lean;
     p.head[2] += 0.79 * lean;
     p.head[1] += glance * Math.sin(t * tau + 0.45);
-    p.armL[2] = p.armL[2] * swing + 0.549 * brace;
+    // The flee clip already raises the left hand. Keep the counter-swing on the right.
+    p.armL[2] *= swing;
     p.armR[2] = p.armR[2] * swing - 0.34 * brace;
-    p.foreArmL[2] += guard * 0.94 + 0.212 * brace;
+    p.foreArmL[2] += guard * 0.94;
     p.foreArmR[2] += guard * 0.59;
-    if (brace) p.handL[2] -= 0.381 * brace;
     if (cut === 'elder') {
       p.torso[0] += 0.09;
       p.armR[2] = 0.34 + 0.16 * Math.cos(t * tau);

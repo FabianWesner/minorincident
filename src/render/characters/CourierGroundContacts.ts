@@ -1,7 +1,7 @@
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { CharacterRig } from './rig';
 import { LimbIK } from './LimbIK';
-import { strideHandlesTurn, movingStepSeconds, type GaitStyle } from './GaitStyle';
+import { DEG, toeOut, twistStep, twistStepMoving, twistPivot, strideHandlesTurn, movingStepSeconds, type GaitStyle } from './GaitStyle';
 import { updateWorldTranslation } from './updateWorldTranslation';
 
 export type { GaitStyle } from './GaitStyle';
@@ -47,17 +47,11 @@ interface Foot {
   swing: Swing | undefined;
   hold?: boolean;
 }
-const DEG = Math.PI / 180;
 const ease = (u: number): number => {
   const t = Math.max(0, Math.min(1, u));
   return t * t * (3 - 2 * t);
 };
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
-/** Resting toe-out per foot (radians); twist limits that trigger a step, and the pivot clamp beyond which a locked foot must yaw. */
-const toeOut = 0.09,
-  twistStep = 24 * DEG,
-  twistStepMoving = 32 * DEG,
-  twistPivot = 70 * DEG;
 /** Per-frame inputs and derived gait values shared by the update steps (one reused object per solver). */
 interface FrameState {
   phase: number;
@@ -313,7 +307,9 @@ export class CourierGroundContacts {
     const moving = speed > (this.moving ? 0.06 : 0.16),
       stopped = !moving && this.moving;
     this.moving = moving;
-    const stance = style?.stance ?? 0.52 - 0.25 * run,
+    // Shorter support through a side step keeps the trailing knee under the hip.
+    const lateral = 1 - alignment * alignment;
+    const stance = (style?.stance ?? 0.52 - 0.25 * run) * (1 - 0.22 * lateral),
       reach = (this.feet[0].a + this.feet[0].b) * s;
     Object.assign(c, { phase, stride, run, weight, speed, dt, style, s, ground, heading, yawRate, moving, stopped, stance, reach });
     // Heel-off/strike angles shrink at run: its stance lasts ~0.1 s, so the rolls would otherwise snap.
@@ -638,6 +634,13 @@ export class CourierGroundContacts {
       foot.target.x = h00 * a.from.x + h10 * a.v.x * a.T + h01 * a.to.x;
       foot.target.z = h00 * a.from.z + h10 * a.v.z * a.T + h01 * a.to.z;
     }
+    // A reversal can invalidate the predicted landing during flight. Bound
+    // the airborne target relative to the hip, leaving planted feet alone.
+    this.neutralOf(c, foot, this.neutral);
+    this.delta.copy(foot.target).sub(this.neutral).setY(0);
+    const reach = 0.53 * c.reach;
+    if (this.delta.lengthSq() > reach * reach)
+      foot.target.addScaledVector(this.delta, reach / this.delta.length() - 1);
     (swing.last ??= new Vector3()).copy(foot.target);
   }
   /** Timed step progress (1 = landed): travel and yaw happen mid-step, once the foot is off the ground. */

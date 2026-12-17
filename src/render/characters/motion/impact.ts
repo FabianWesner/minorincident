@@ -196,7 +196,9 @@ export const reactions: Record<string, Movement> = {
     const p = fall(t, 0.056);
     const rest = ease(0.437, 0.87, t);
     p.head[1] += 0.619 * rest;
-    p.armR[0] -= 0.34 * rest;
+    p.armR[0] -= 0.14 * rest;
+    p.foreArmL[2] -= 0.46 * rest;
+    p.foreArmR[2] -= 0.16 * rest;
     p.legR[0] -= 0.22 * rest;
     return p;
   },

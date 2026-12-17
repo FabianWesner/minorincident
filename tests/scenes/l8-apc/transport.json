@@ -1,6 +1,6 @@
 {
   "name": "l8-apc-transport",
-  "note": "Game camera: unarmed hull, driver through glass, smooth doorway entry/exit; passengers are retained beyond the six visual seats.",
+  "note": "Game camera: unarmed hull, driver through glass, driver uses the side door and the passenger uses the rear troop entrance; passengers are retained beyond the six visual seats.",
   "seed": 7,
   "ground": "asphalt",
   "size": 100,
@@ -19,8 +19,8 @@
       "id": "survivor",
       "kind": "pedestrian",
       "at": [
-        0.71,
-        3.5
+        -4.5,
+        0
       ],
       "yaw": 90,
       "look": {
@@ -57,8 +57,8 @@
       "actor": "survivor",
       "do": {
         "moveTo": [
-          0.71,
-          2.025
+          -3.35,
+          0
         ]
       }
     },
