@@ -364,6 +364,7 @@ export const levelSeams = {
           reason: 'L1,2,3,4,5,6,8 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.',
         },
         fastForwardGap: { levels: ['L1'], reason: 'L1 advances its tutorial gap through the shared mission graph.' },
+        seekCheckpoint: { levels: ['L6', 'L9'], reason: 'L6,9 take their position checkpoints (tunnel gates, drive) during the shared checkpoint walk.' },
         radioTicks: { levels: ['L1', 'L10'], reason: 'L1,10 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         noteCivilian: { levels: ['L1'], reason: 'L1 records its outbreak result counters for the opening mission.' },
         result: { levels: ['L1', 'L5', 'L6', 'L7', 'L8', 'L9'], reason: 'L1,5,6,7,8,9 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },

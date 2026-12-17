@@ -6,7 +6,8 @@ import { labTools } from './labApi';
  * Level 9 crash package: mission graph, campaign policy and the Mission adapter around the L9 controller
  * (LevelNineCrash).
  */
-import { l9Course } from './data';
+import { l9Course, onRoute } from './data';
+import { emptyInput } from '../../core/InputFrame';
 import { installHatchCombat } from './hatchCombat';
 import { installNpcSystems } from '../../sim/root/npcSystems';
 import { level9Preset } from './preset';
@@ -30,12 +31,23 @@ export class L9Controller implements LevelController {
   readonly vehicles: LevelVehiclePolicy = {
     ...crossingVehiclePolicy(
       () => this.level.durability,
-      car => car.entity.id === this.level.driving.state.busId ? 3 : car.entity.id === this.level.state.carId ? this.level.durability.speedScale(car) : undefined,
+      car =>
+        car.entity.id === this.level.driving.state.busId
+          ? 3
+          : car.entity.id === this.level.state.carId
+            ? this.level.durability.speedScale(car)
+            : undefined,
     ),
     owns: id => id === this.level.state.carId,
-    stagedTiltCapRadians: id => id === this.level.state.carId ? (20 * Math.PI) / 180 : undefined,
-    engineSoundCadence: id => id === this.level.state.carId ? 6 : undefined,
-    passengerExitSearchDepth: id => id === this.level.state.carId && this.level.driving.state.evacuationAt !== null && this.level.driving.state.evacuationAt !== undefined && !this.level.driving.state.evacuationDone ? 8 : undefined,
+    stagedTiltCapRadians: id => (id === this.level.state.carId ? (20 * Math.PI) / 180 : undefined),
+    engineSoundCadence: id => (id === this.level.state.carId ? 6 : undefined),
+    passengerExitSearchDepth: id =>
+      id === this.level.state.carId &&
+      this.level.driving.state.evacuationAt !== null &&
+      this.level.driving.state.evacuationAt !== undefined &&
+      !this.level.driving.state.evacuationDone
+        ? 8
+        : undefined,
     boost: id => this.level.driving.boosting(id),
     held: id => this.level.driving.holding(id),
     scriptedRam: id => id === this.level.driving.state.busId,
@@ -66,6 +78,48 @@ export class L9Controller implements LevelController {
   }
   onRestored(): void {
     this.level.rebuild();
+  }
+  /**
+   * QA checkpoint loading (Mission.loadCheckpoint): the drive's checkpoints come from APC progress, not objectives. Stage the APC
+   * just before each trigger in course order (rail, evacuation ring, end of the hand-off countdown, bridge deck) and let the
+   * level's own update take the checkpoint, so the snapshot holds the same state as a driven run.
+   */
+  seekCheckpoint(id: string): boolean {
+    const order = ['mid-crossing', 'evac-point', 'bridge', 'outskirts-approach'],
+      target = order.indexOf(id);
+    const w = this.mission.world,
+      level = this.level,
+      driving = level.driving;
+    if (target < 0 || level.state.phase !== 'driving') return false;
+    if (w.systems.vehicles!.active !== level.state.carId) {
+      w.systems.vehicles!.active = level.state.carId;
+      w.entities.get(level.state.carId)!.vehicle!.driver = 1;
+      w.systems.vehicles!.rebuild();
+    }
+    const reached = (cp: string) => driving.state.checkpoints.includes(cp) || this.mission.state.checkpoint === cp;
+    const stage = (x: number, z: number) => {
+      driving.placeVehicle(driving.car, x, z, 0);
+      const player = w.entities.get(1)!;
+      Object.assign(player.transform, { x, z });
+      w.physics.playerBody!.setTranslation(player.transform, true);
+    };
+    const play = (cp: string, ticks: number) => {
+      for (let t = 0; t < ticks && !reached(cp); t++) {
+        w.applyInput({ ...emptyInput(), brake: true }, 'keyboard');
+        w.update();
+      }
+    };
+    for (const [i, cp] of order.entries()) {
+      if (i > target) break;
+      if (reached(cp)) continue;
+      if (cp === 'mid-crossing') stage(l9Course.railX + 2, onRoute('road', l9Course.railX + 2));
+      else if (cp === 'evac-point') stage(l9Course.evacuation.x, l9Course.evacuation.z);
+      // The hand-off countdown is the only wait before the bridge checkpoint: its clock is moved to zero.
+      else if (cp === 'bridge' && driving.state.evacuationAt !== null) driving.state.evacuationAt -= l9Course.evacuation.defendTicks;
+      else if (cp === 'outskirts-approach') stage(l9Course.bridge.x + 1, l9Course.bridge.z);
+      play(cp, 120);
+    }
+    return true;
   }
   story() {
     return this.level.story();

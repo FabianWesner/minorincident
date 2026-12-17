@@ -1,4 +1,5 @@
 import { finale } from './data/finale';
+import { canonicalScales } from '../../content/districts/canonicalScale';
 import { cureEscapeGaps, cureHangar } from './data/story';
 import { cure } from './district';
 import { staticCollision } from '../../content/assets/staticCollision';
@@ -96,12 +97,13 @@ function l10Kit(layout: DistrictLayout) {
     scale: [number, number, number] = [1, 1, 1],
     decor = false,
   ): Placement => {
+    const k = canonicalScales[assetId];
     const p: Placement = {
       id,
       assetId,
       position: [x, 0, z],
       yaw,
-      scale,
+      scale: k === undefined ? scale : [k, k, k],
       decor,
       minTier: 0,
       maxTier: 6,

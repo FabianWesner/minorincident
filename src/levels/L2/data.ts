@@ -268,7 +268,9 @@ export const stationApronY = 0.4;
 export const l2Anchors: Record<string, P> = {
   ...Object.fromEntries(l2.escape.scattered.map(([x, z], i) => [`l2-route-edge-${i + 1}`, [x, z] as P])),
   ...Object.fromEntries(l2.escape.groups.map(([x, z], i) => [`l2-street-edge-${i + 1}`, [x, z] as P])),
-  'l2-start': stationPoint(3.8, 2.7), // on the apron in front of the left bay, clear of the centre pier and its bollards
+  // On the apron in front of the left bay, clear of the centre pier and its bollards. x 4.6 (was 3.8): the parked engine in that bay is
+  // full size since the one-size-per-type pass (PO 12-17) and its nose reaches x 3.25 out of the 6 m bay.
+  'l2-start': stationPoint(4.6, 2.7),
   // Stand-to-interact point of the axe rack on the solid wall left of the left bay (z 5.0), 1.05 m out from the facade (see L2Props); the old spot hung on the centre pier in the bay opening.
   'l2-axe-rack': stationPoint(axeStandX, 5.0),
   'l2-truck': [truck.x, truck.z],

@@ -26,6 +26,7 @@ export function layoutSourceHash(id: string): string {
     'tools/layouts/audit-ground.ts',
     'src/render/GroundLayers.ts',
     'tools/layouts/compress.ts',
+    'src/content/districts/canonicalScale.json',
   ])
     hash.update(readFileSync(path));
   for (const path of [`layouts/${id}/layout.py`, 'tools/blender/build_layout.py', ...files('tools/blender/sslib').sort()])

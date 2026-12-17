@@ -1,4 +1,5 @@
 import { targetChoice } from '../../sim/ai/infected/targetLock';
+import { missionControls } from '../../sim/missions/controls';
 import { clearOnNav, findClear, ringPoints } from '../../core/findClear';
 import { balancedCrowdModel } from '../../data/crowdAppearance';
 import { Outbreak } from '../../sim/outbreak/Outbreak';
@@ -553,6 +554,33 @@ export class LevelSixSubway {
   }
   advance(): boolean {
     return false;
+  }
+  /**
+   * QA checkpoint loading (Mission.loadCheckpoint): the retreat checkpoints are taken from positions (retreatCheckpoints), which
+   * the objective walk never reaches. Once the retreat has begun, stage the courier and the following group just past the
+   * checkpoint's spot (earlier gates and markers count as passed) and take it, as the live retreat would.
+   */
+  seekCheckpoint(id: string): boolean {
+    const s = this.s;
+    if (s.phase !== 'retreat') return false;
+    const gate = /^gate-(\d+)$/.exec(id);
+    const x = id === 'retreat-pressure' ? 60 : id === 'mid-tunnel' ? 150 : id === 'exit-platform' ? 240 : gate ? Number(gate[1]) : NaN;
+    if (!Number.isFinite(x)) return false;
+    const at = gate ? LevelSixSubway.gateWait(x) : { x, z: 17.3 };
+    const move = missionControls(this.w).teleport;
+    move('player', at);
+    this.living().forEach((r, i) => move(r.id, { x: at.x + 1.2 + (i >> 1) * 0.9, z: l6.tunnel.z + (i % 2 ? 1.1 : -1.1) }));
+    s.pressureCheckpoint = true;
+    for (const g of s.gates) if (g.x <= x) g.passed = true;
+    s.mid = x >= 150;
+    if (id === 'exit-platform') {
+      s.platform = true;
+      this.mission.setState('platform', true);
+      s.phase = 'exit';
+      s.nextWave = this.w.tick;
+    }
+    this.mission.checkpoint(id, gate ? at : undefined);
+    return true;
   }
   result() {
     const s = this.s,

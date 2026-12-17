@@ -9,6 +9,7 @@ from pathlib import Path
 
 from sslib import crmath
 from sslib.palette import mat
+from sslib.canonical_scale import canon
 
 def material(token):
     m = mat(token)
@@ -139,6 +140,7 @@ class Layout:
         self.data['anchors'][name]=dict(position=pos,yaw=0)
         self.empties.append(empty('anchor:'+name,pos))
     def place(self,asset,pos,yaw=0,tier=0,allowed=False,scale=(1,1,1),tint=None):
+        scale=canon(self.data['district'],asset,scale)
         id=f'{asset}:{len(self.data["placements"])}'
         m=self.manifest[asset]
         # dressed_dims: asset dimensions a legacy district was dressed with (placeholders or older models); see building().

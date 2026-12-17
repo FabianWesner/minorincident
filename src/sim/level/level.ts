@@ -478,6 +478,12 @@ export interface LevelController {
   advance?(): boolean;
   /** loadCheckpoint graph walk: fast-forward a scripted gap with no objective. */
   fastForwardGap?(): boolean;
+  /**
+   * loadCheckpoint graph walk (QA `?checkpoint=` / headless `--checkpoint`): reach a checkpoint that the level takes from
+   * position or progress rather than from an objective (L6 tunnel gates, L9 drive). Called before each walk step; returns
+   * true when it staged or played the world up to that checkpoint and took it, false to keep walking.
+   */
+  seekCheckpoint?(id: string): boolean;
   /** Subtitle duration for a radio line; undefined = 300 ticks. */
   radioTicks?(lineId: string): number | undefined;
   /** Outbreak result counters (inside Mission's own subscription). */

@@ -6,7 +6,7 @@ import { stepStance, rootHeight } from '../../../characters/footSupport';
 import { sipTarget, tipCup } from '../../../characters/motion/coffee';
 import { receiveAtHeight } from '../../../characters/motion/handoff';
 import { exchangeOffset } from '../../../characters/motion/routines';
-import { civilianPoseNames } from '../../../characters/motion/civilianPoses';
+import { civilianPoseNames, nearestSitRow } from '../../../characters/motion/civilianPoses';
 import { campaignTuning } from '../../../../data/campaignTuning';
 import { idleOffset } from '../../waitingIdle';
 import { panicFace } from '../../../characters/residentFace';
@@ -176,6 +176,14 @@ export class CivilianPose {
     if (this.state.bakedClip.frames === civilianPoseNames.length * framesPerClip) {
       if (clip === 'swing') row = civilianPoseNames.indexOf('ally-swing');
       if (clip === 'npc-carry' && this.handoff(c.story?.prop)) row = civilianPoseNames.indexOf('parcel-walk');
+      // Seated on a real seat: the row whose thigh angle puts the feet on the ground at this seat height (civilianPoses.ts).
+      const lift =
+        clip === 'npc-sit' && activity?.seat
+          ? this.state.props?.stagedPoses?.has(e.id)
+            ? drawTransform.y - sitHipHeight - floor
+            : activity.seatLift
+          : undefined;
+      if (lift !== undefined) row = civilianPoseNames.indexOf(`npc-sit@${nearestSitRow(lift)}` as never);
     }
     const frame = row * framesPerClip + (storyFrame ?? phase) * (framesPerClip - 1);
     return { targetYaw, presented, frame };

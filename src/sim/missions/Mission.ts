@@ -701,10 +701,10 @@ export class Mission {
     }
     if (!this.def.checkpoints.includes(id)) throw new Error(`Unknown checkpoint: ${id}`);
     this.begin();
-    for (let i = 0; i < this.def.steps.length && !this.checkpoints.has(id); i++) {
+    for (let i = 0; i <= this.def.steps.length && !this.checkpoints.has(id); i++) {
       if (this.state.phase === 'cinematic')
         for (let frame = 0; frame < 30; frame++) this.advanceCinematic({ ...this.world.inputFrame, interact: true });
-      if (this.state.phase !== 'playing') break;
+      if (this.state.phase !== 'playing' || this.controller?.seekCheckpoint?.(id) || i === this.def.steps.length) break;
       // A scripted gap without an objective (before the infected exit) is fast-forwarded to reach the checkpoint.
       if (
         this.controller?.fastForwardGap &&

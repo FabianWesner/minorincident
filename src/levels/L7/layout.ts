@@ -1,3 +1,4 @@
+import { canonicalScale } from '../../content/districts/canonicalScale';
 import type { AftermathLayout } from '../../sim/district/layoutGeometryStrategy';
 import subway from '../../../public/assets/layouts/D-SUBWAY.layout.json' with { type: 'json' };
 import { l5Fires } from '../../content/districts/fairhaven/aftermath';
@@ -95,7 +96,8 @@ function l7Retire(layout: DistrictLayout, aftermath: AftermathLayout): void {
 
 /** The placement helper of the W6 dressing (manifest dimensions, W6-only tier, the dead light group). */
 function l7Adder(layout: DistrictLayout) {
-  return (id: string, assetId: string, x: number, z: number, yaw = 0, scale = 1, decay?: string, y = 0) => {
+  return (id: string, assetId: string, x: number, z: number, yaw = 0, authored = 1, decay?: string, y = 0) => {
+    const scale = canonicalScale(assetId, authored);
     const dim = manifest.find(a => a.id === assetId)!.dimensions,
       c = Math.abs(dCos(yaw)),
       s = Math.abs(dSin(yaw));

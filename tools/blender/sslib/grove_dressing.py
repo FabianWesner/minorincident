@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 from sslib import l1_dressing as D
+from sslib.canonical_scale import canon
 
 FACE_YAW = {'E': 0.0, 'N': math.pi / 2, 'W': math.pi, 'S': -math.pi / 2}
 FRONT = {'E': (1, 0), 'N': (0, -1), 'W': (-1, 0), 'S': (0, 1)}
@@ -122,6 +123,7 @@ class Grove:
         return True
 
     def place(self, asset, x, z, yaw=0.0, scale=1.0, check=True, y=0.0, soft=False, margin=0.0, tint=None):
+        scale = canon(self.l.data['district'], asset, scale)
         sc = (scale, scale, scale) if isinstance(scale, (int, float)) else tuple(scale)
         l = self.l
         boxes = self.footprint(asset, x, z, yaw, sc)

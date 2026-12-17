@@ -75,7 +75,7 @@ HOUSE = {  # kind -> (asset, scale, door local x, door local z)
     'b': ('bld.house-b', 1.0, .2, 5.9),
     'c': ('bld.house-c', .8, 5.6 * .8 + .3, -1.25 * .8),
     'd': ('bld.house-d', .8, 4.1 * .8 + .25, 0.0),
-    'D': ('bld.house-d', 1.0, 4.3, 0.0),
+    'D': ('bld.house-d', .8, 4.1 * .8 + .25, 0.0),   # canonical house-d size (src/content/districts/canonicalScale.json)
     'e': ('bld.house-e', .85, 4.7 * .85 + .2, 0.0),
 }
 def kind(k):
@@ -155,8 +155,9 @@ def row(name, x0, x1, facing, line, rear, kinds, drives=None, gate_at=None):
             car = next_car()
             if (name, i) in ALARM_LOTS: car = ['veh.sedan-green', 'veh.sedan-blue', 'veh.sedan-white', 'veh.sedan-red'][len(alarm_cars) % 4]   # short sedans
             alarm = (name, i) in ALARM_LOTS
-            cz = line + sgn * (.9 if alarm else .5 + 2.45)
-            ok = g.place(car, carx, cz, (PI / 2 if rng.random() < .5 else -PI / 2), .7 if alarm else 1.0, soft=True)   # alarm cars: toy-size, nose at the pavement
+            # alarm cars: full size like every sedan, nose 0.15 m behind the lot line, so the 3.2 m alarm ring reaches the pavement
+            cz = line + sgn * ((dims(car)[0] / 2 + .15) if alarm else .5 + 2.45)
+            ok = g.place(car, carx, cz, (PI / 2 if rng.random() < .5 else -PI / 2), 1.0, soft=True)
             if ok and alarm: alarm_cars.append((carx, cz))
             else: cars.append((carx, cz, name))
         # front yard recipe: bushes by the fence corners, mailbox at the path, flowerbeds along the porch, a personality cluster
@@ -180,13 +181,14 @@ def row(name, x0, x1, facing, line, rear, kinds, drives=None, gate_at=None):
         if variant == 0:
             g.place('prop.gnome', gx, gz, face, 1.0, soft=True); g.place('prop.flamingo', gx + .7, gz + .2, face, 1.0, soft=True)
         elif variant == 1:
-            g.place('prop.bbq', gx, gz, face, 1.0, soft=True); g.place('prop.lawn-chair-a', gx + 1.0, gz, face + .5, (1.0, D.SEAT_SY['lawn-chair'], 1.0), soft=True, margin=.06); g.place('prop.lawn-chair-b', gx + 1.0, gz + 1.0, face - .3, (1.0, D.SEAT_SY['lawn-chair'], 1.0), soft=True, margin=.06)
+            inward = 1.0 if gx < (lx0 + lx1) / 2 else -1.0   # the chairs stand toward the lot centre, never over the lot line
+            g.place('prop.bbq', gx, gz, face, 1.0, soft=True); g.place('prop.lawn-chair-a', gx + inward, gz, face + .5, (1.0, D.SEAT_SY['lawn-chair'], 1.0), soft=True, margin=.06); g.place('prop.lawn-chair-b', gx + inward, gz + 1.0, face - .3, (1.0, D.SEAT_SY['lawn-chair'], 1.0), soft=True, margin=.06)
         elif variant == 2:
             g.place('prop.kiddie-pool', gx + .5, gz, 0, 1.0, soft=True); g.place('prop.sprinkler', gx - 1.0, gz, 0, 1.0, soft=True)
         elif variant == 3:
             g.place('prop.wheelbarrow', gx, gz, face + .4, 1.0, soft=True); g.place('prop.hose-reel', gx + 1.1, gz, face, 1.0, soft=True)
         else:
-            g.place('prop.bench', gx + .3, gz, face, (.95, .95 * D.SEAT_SY['bench'], .95), soft=True); planter(gx + 2.0, gz)
+            g.place('prop.bench', gx + .3, gz, face, (.95, .95 * D.SEAT_SY['bench'], .95), soft=True, margin=.15); planter(gx + 2.0, gz)
     return out
 
 # Residential blocks (R0 north of the axis, R1 south of it), two rows each with an alley between the back fences
@@ -537,7 +539,8 @@ def alley_props(x0, x1, zc, step=9.0, phase=0.0):
         if item == 'prop.trash-bin':
             # QA1-02: the bin stands lengthwise against the fence (0.9 m deep across the 3 m alley left 1.9 m, and the routed
             # bicycle jammed on it); turned along the fence it keeps the corridor ~2.5 m wide.
-            g.place(item, x, zc + side * 1.1, FACE_YAW['N'] if side < 0 else FACE_YAW['S'], .5, soft=True)
+            # canonical bin size (0.6 m deep): its back stays 5 cm off the fence line
+            g.place(item, x, zc + side * 1.02, FACE_YAW['N'] if side < 0 else FACE_YAW['S'], .5, soft=True)
         else:
             g.place(item, x, z, FACE_YAW['E'] if side < 0 else FACE_YAW['W'], .85, soft=True)
         if n % 4 == 0:
@@ -626,7 +629,8 @@ out.mkdir(parents=True, exist_ok=True)
 # Additional street furniture from W1. Append after clearance to keep existing placement IDs stable.
 # The shared placement collider builder refines these fallback volumes with baked compound boxes.
 for asset, x, y, z, yaw, scale in [
-    ('veh.fire-engine', -78.45000, 0.5340, 44.95000, 0.00000000, 0.752703),
+    # Full size (canonical 1.0, was 0.75): the 7.4 m engine is longer than the 6 m bay, so its rear meets the back wall and the nose stands out of the door.
+    ('veh.fire-engine', -77.75000, 0.5340, 44.95000, 0.00000000, 1.000000),
     ('prop.traffic-cone', -75.66000, 0.5340, 40.55000, 0.00000000, 0.780000),
     ('prop.orchard-stall', -48.73000, 0.0000, -45.48000, -1.57079633, 1.000000),
     ('prop.vending-cart', -45.85000, 0.0000, -46.18000, -1.57079633, 0.880000),

@@ -309,9 +309,11 @@ _yard = [('prop.tree', 104.2, .85), ('prop.street-tree-blossom', 102.6, .8), ('p
 for i, r in enumerate(_rowA):
     z0, z1 = r[1] - r[2] / 2, r[1] + r[2] / 2
     t = _yard[i % 3]
-    g.place(t[0], t[1], z0 + 1.6 + _yr.random() * (r[2] - 3.2), 0, t[2], soft=True)
+    tz = z0 + 1.6 + _yr.random() * (r[2] - 3.2)
+    # the shed (canonical full size, 4.7 m) goes first, so the yard tree's soft placement keeps its trunk off it
     if i % 2 == 0: g.place('bld.shed', 102.8, z1 - 3.0, math.pi, .8, soft=True)
-    else:
+    g.place(t[0], t[1], tz, 0, t[2], soft=True)
+    if i % 2:
         g.place('prop.laundry-line', 101.8, z0 + r[2] / 2, math.pi / 2, 1.0, soft=True)
         g.place('prop.flower-box', 100.9, z1 - 1.3, math.pi / 2, 1.0, soft=True)
     g.place('prop.garden-bush-small', 100.8, z0 + 1.4, -math.pi / 2 + .4, 1.0, soft=True)

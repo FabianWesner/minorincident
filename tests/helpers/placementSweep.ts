@@ -32,6 +32,7 @@ import {
   type Lane,
 } from '../../src/content/districts/laneClearance';
 import { prepareLevelLayouts } from '../../src/sim/level/prepareLevelLayouts';
+import { withCanonicalScales } from '../../src/content/districts/canonicalScale';
 import { districtDecor } from '../../src/sim/district/decor';
 import { cureLanes } from '../../src/levels/L10/streets';
 
@@ -77,8 +78,9 @@ function obstacle(p: Placement): Footprint[] {
 export function layoutsOf(level: string): DistrictLayout[] {
   const c = compositions[level];
   if (!c) return [];
-  const base = c.districts.map(d => load(d.id));
-  return prepare[level] ? prepare[level](base) : base;
+  // The game's prepareLevelLayouts brings every layout to the canonical object sizes first.
+  const base = c.districts.map(d => withCanonicalScales(load(d.id)));
+  return (prepare[level] ? prepare[level](base) : base).map(withCanonicalScales);
 }
 
 /** Drivable lanes of a district: the layout roads, plus what a level paints beyond them. */

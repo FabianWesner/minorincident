@@ -1,3 +1,4 @@
+import { canonicalScale } from '../../content/districts/canonicalScale';
 import { clearAnchors, clearLayoutLanes, lanesOf, offRoadVehicle } from '../../content/districts/laneClearance';
 import { highwayPoint } from '../../content/districts/highwayRamp';
 import { l3Anchors, l3ArmyOffset, l3Street } from './data';
@@ -512,14 +513,17 @@ function l3DecksAndRoadblocks(layout: DistrictLayout, walls: ReturnType<typeof l
   }
   // Deliberate pile-ups bypass the ordinary clearance relocation: bumper overlaps seal both pavements.
   for (const [i, block] of l3Roadblocks.entries()) {
-    for (const [j, z] of [-(block.halfWidth - 2), 0, block.halfWidth - 2].entries()) {
+    // The flanking sedans' outer bumpers stay where the old 0.65-scale wrecks ended (half length 2.27 m at full size, 1.48 m before).
+    const side = block.halfWidth - 2 - (canonicalScale('veh.sedan-blue') - 0.65) * 2.27;
+    for (const [j, z] of [-side, 0, side].entries()) {
       const x = block.x + (j === 1 ? 1 : 0);
       const wreck: Placement = {
         id: `l3-roadblock-${i}-${j}`,
         assetId: j === 1 ? l3RoadblockHulls[i] : 'veh.sedan-blue',
         position: [x, 0, block.z + z],
         yaw: Math.PI / 2 + (j - 1) * 0.08,
-        scale: j === 1 ? [1, 1, 1] : [0.65, 0.65, 0.65],
+        // The flanking sedans are full size like every sedan (PO 12-17: one size per object type; they were 0.65).
+        scale: j === 1 ? [1, 1, 1] : [canonicalScale('veh.sedan-blue'), canonicalScale('veh.sedan-blue'), canonicalScale('veh.sedan-blue')],
         decay: 'wrecked',
         minTier: 0,
         maxTier: 5,

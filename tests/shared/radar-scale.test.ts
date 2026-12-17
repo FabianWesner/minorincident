@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { cameraFraming } from '../../src/data/cameraFraming';
 import { l10Framing } from '../../src/levels/L10/cameraFraming';
 import { View } from '../../src/render/View';
-import { radarPlacement, radarRange, radarRangeM } from '../../src/ui/radarScale';
+import { radarCameraFactor, radarPlacement, radarRange, radarRangeM } from '../../src/ui/radarScale';
 
 const sources = (dir: string): string[] =>
   readdirSync(dir).flatMap(name => {
@@ -51,4 +51,18 @@ test('the radar range keeps one ratio to the visible ground width on every level
       /\/ 30\) \* 44|44 \/ 30|44 \/ Math\.max\(30|radarRangeM\s*=|radarEdgePct\s*=/.test(readFileSync(file, 'utf8')),
   );
   expect(offenders).toEqual([]);
+});
+
+// PO 2026-12-17 ("radar is the same everywhere"): a first-person lens (L6 platform view, L9 cab) keeps the fixed 30 m range, the
+// top-down levels' default-zoom range, however the follow rig under it widens (L9 ramp jumps and drive speed measured 41-46 m).
+test('first-person lenses keep the fixed 30 m radar range', () => {
+  const view = new View();
+  view.reset({ x: 0, z: 0 });
+  view.driveScale = 1.5;
+  view.zoom(Math.log(1.4), true);
+  expect(radarRange(radarCameraFactor(view)), 'follow camera widens').toBeGreaterThan(40);
+  view.playLens = { position: view.camera.position.clone(), target: view.camera.position.clone(), frame: () => 70 };
+  expect(radarRange(radarCameraFactor(view)), 'cab / first person').toBe(30);
+  view.playLens = undefined;
+  expect(radarCameraFactor(view)).toBe(view.groundWidthScale);
 });
