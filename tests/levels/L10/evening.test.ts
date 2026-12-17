@@ -1,4 +1,7 @@
 import { expect, test } from 'vitest';
+import { MeshBasicNodeMaterial, Texture } from 'three/webgpu';
+import { torchGlowTexture } from '../../../src/render/actionAppearance';
+import { GlowPuffs } from '../../../src/levels/L10/views/CureGlow';
 import { Scene } from 'three';
 import { Lighting } from '../../../src/render/Lighting';
 import { eveningGrade, eveningProgress, eveningSun } from '../../../src/levels/L10/views/cureLighting';
@@ -45,4 +48,19 @@ test('Evening light follows the route on a seek and stays at dusk in the off-rou
   } finally {
     lighting.dispose();
   }
+});
+
+test('cure and torch sprites keep the default material map sampler through draw changes', () => {
+  const puffs = new GlowPuffs(1, '#ffffff');
+  const standard = new Texture();
+  for (const map of [(puffs.material as MeshBasicNodeMaterial).map!, torchGlowTexture()]) {
+    expect([map.type, map.format, map.minFilter, map.magFilter]).toEqual([
+      standard.type,
+      standard.format,
+      standard.minFilter,
+      standard.magFilter,
+    ]);
+    expect(map.generateMipmaps).toBe(true);
+  }
+  puffs.dispose();
 });
