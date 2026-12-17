@@ -157,8 +157,9 @@ export interface LevelPackage<Id extends LevelId = LevelId> extends LevelPackage
   installWorld?(world: SimWorld, carry: LevelCarryIn): void;
   /** Authored population installation after shared NPC setup and before destruction/world services. */
   installPopulation?(world: SimWorld, carry: LevelCarryIn): void;
-  /** Install the shared district toy devices authored by this level's layouts. */
-  readonly installToys?: { readonly bicycleAnchor: string; readonly bicycleParkingAnchor: string };
+  /** Install the shared district toy devices authored by this level's layouts. Without a parking anchor the bicycle has no
+   *  automatic park-and-dismount stop. */
+  readonly installToys?: { readonly bicycleAnchor: string; readonly bicycleParkingAnchor?: string };
   /** Mission-bound controller, constructed in the Mission constructor before MissionState exists; null when the def does not ask for it. */
   createController(mission: Mission): LevelController | null;
   /** Campaign/composition-root policy (Game.ts, tools/sim-runner/levels.ts). */

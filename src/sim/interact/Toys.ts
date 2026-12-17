@@ -74,7 +74,7 @@ export class Toys {
     });
   }
   /** Reads the anchors of every loaded district; a district without them (all campaign levels) gets no toys. */
-  install(anchors: { bicycleAnchor: string; bicycleParkingAnchor: string }): void {
+  install(anchors: { bicycleAnchor: string; bicycleParkingAnchor?: string }): void {
     const w = this.world,
       districts = w.systems.districts;
     if (!districts) return;
@@ -94,7 +94,7 @@ export class Toys {
         if (id.endsWith('nobike-zone')) w.systems.vehicles?.bicycle.addNoBikeZone({ id, polygon: pts });
         if (id === 'carwash-bay') this.bay = pts;
       }
-      const depot = at(anchors.bicycleParkingAnchor);
+      const depot = anchors.bicycleParkingAnchor ? at(anchors.bicycleParkingAnchor) : null;
       if (depot && w.systems.vehicles) {
         const spot = w.systems.vehicles.bicycle.clearSpot(depot.x, depot.z + 1, Math.PI / 2);
         w.systems.vehicles.bicycle.parkPoints.push({ x: depot.x, z: depot.z, radius: 5, ...(spot ? { spot } : {}) });

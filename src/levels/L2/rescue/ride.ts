@@ -83,6 +83,9 @@ export function board(controller: LevelTwoRescue): void {
     tick = world.tick;
   if (controller.s.seated || controller.s.phase !== 'alarm') return;
   if (!controller.s.axe) controller.mission.state.steps.axe.status = 'cancelled';
+  // Boarding needs her on foot: a courier who rode up on her bicycle steps off, the bike stays parked at the station.
+  const bike = world.systems.vehicles?.bicycle;
+  if (bike?.riding) bike.dismount(bike.entity!, player);
   if (world.systems.vehicles)
     setTransition(world.systems.vehicles, { carId: controller.s.truckId, kind: 'enter', tick, side: 1, from: { ...player.transform } });
   controller.s.seated = true;
