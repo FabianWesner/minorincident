@@ -241,8 +241,6 @@ export interface DistrictViewConfig {
 export interface LightingViewConfig {
   /** Cellar colour grade (PostFx flag and the cellar bounds). */
   readonly indoorGrade: boolean;
-  /** Width of the transition into shadow beyond the indoor cutaway footprint. */
-  readonly cutawayFadeM?: number;
   /** Depth-neighbour pairs for contact shadows, HIGH and LOW. Zero omits the pass. */
   readonly contactSamples: { readonly high: number; readonly low: number };
 }

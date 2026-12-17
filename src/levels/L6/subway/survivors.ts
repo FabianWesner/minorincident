@@ -256,10 +256,10 @@ export function seatSurvivor(controller: LevelSixSubway, e: EntitySnapshot, i: n
   }
 }
 
-/** The headlamp pickup on the shelter floor (fixed for the companion, no prompt). */
+/** The headlamp pickup on the shelter floor (proximity pickup). */
 export function spawnHeadlamp(controller: LevelSixSubway): void {
   const w = controller.w;
-  const lampId = w.systems.interactables!.spawn('switch', { x: 1.5, z: -2 }, { radius: 2, holdTime: 0.3, label: 'Pick up headlamp' });
+  const lampId = w.systems.interactables!.spawn('switch', l6.flashlight, { radius: 2, holdTime: 0.3, label: 'Pick up headlamp' });
   const lamp = w.entities.get(lampId)!;
   lamp.archetype = 'pickup.headlamp';
   lamp.transform.y = 0.9;

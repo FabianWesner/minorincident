@@ -96,5 +96,7 @@ export function levelFiveMission(resolve: (district: DistrictId, name: string) =
   const metro = step('metro', 'Lead the survivors down into the Metro', 'l5-metro-in', state('sheltered'), after('look'));
   metro.onStart = [{ kind: 'radio', id: 'L5.accounted' }];
   metro.onComplete = [{ kind: 'radio', id: 'L5.twist' }];
+  // Guaranteed (PO 2026-12-17): the optional cellar shotgun is handed over once she is out of the cellar and searching.
+  def.guaranteedWeapons = [{ action: 'weapon.shotgun', by: look.id, at: 'start', line: 'L5.found-shotgun' }];
   return def;
 }

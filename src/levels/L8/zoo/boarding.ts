@@ -1,7 +1,7 @@
 /**
  * L8 zoo boarding: the APC boarding of the group and their wait slots. Functions of the LevelEightZoo controller.
  */
-import { dHypot } from '../../../core/deterministicMath';
+import { dCos, dHypot, dSin } from '../../../core/deterministicMath';
 import { l8EncounterGates, l8Route, inRect } from '../data/bosses';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { Point } from '../../../sim/npc/types';
@@ -66,7 +66,7 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
     const at = { x: gate.x + (ix / il) * 1.8 - (iz / il) * along, z: gate.z + (iz / il) * 1.8 + (ix / il) * along };
     if (w.systems.infected!.nav.clear(at.x, at.z, 0.35)) {
       if (c.survivor!.arenaWait || ally!.arenaWait) releaseArenaWait(c);
-      return at;
+      return standOff(controller, e, active!.ids, at, stage.zone);
     }
   }
   if (fighter && slot % 2 === 1 && !(e.id === s.haleId && next?.id === 'elephant')) {
@@ -79,8 +79,9 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
       z: p.transform.z + (bz / bl) * (4 + (slot % 2) * 2) + (bx / bl) * side,
     };
     if (c.survivor!.arenaWait || ally!.arenaWait) releaseArenaWait(c);
-    if (inRect(at, stage.zone) && w.systems.infected!.nav.clear(at.x, at.z, 0.35)) return at;
-    return { x: p.transform.x + (bx / bl) * 3, z: p.transform.z + (bz / bl) * 3 };
+    if (inRect(at, stage.zone) && w.systems.infected!.nav.clear(at.x, at.z, 0.35))
+      return standOff(controller, e, active!.ids, at, stage.zone);
+    return standOff(controller, e, active!.ids, { x: p.transform.x + (bx / bl) * 3, z: p.transform.z + (bz / bl) * 3 }, stage.zone);
   }
   const outwardX = gate.x - (stage.zone.x0 + stage.zone.x1) / 2,
     outwardZ = gate.z - (stage.zone.z0 + stage.zone.z1) / 2;
@@ -142,4 +143,57 @@ export function waitSlot(controller: LevelEightZoo, e: EntitySnapshot, slot: num
  * the survivor-body grid, the long search, and the unjam nudge that shoves loose debris ahead. */
 export function waitRoute(controller: LevelEightZoo, e: EntitySnapshot, wait: Point): { budget: number; nav?: 'body'; unjam?: boolean } {
   return controller.breached && distance(e.transform, wait) > 10 ? { budget: 16000, nav: 'body', unjam: true } : { budget: 2400 };
+}
+
+/** Distance (m) a fighting soldier keeps from an arena animal's body. */
+const standOffM = 7;
+/** Margin (m) a soldier keeps outside a drawn telegraph (circle or charge lane). */
+const tellMarginM = 1.2;
+
+/** True when `q` lies in a live telegraph or active move of an arena animal (its circle swept along the move's lane). */
+function inTell(a: NonNullable<NonNullable<EntitySnapshot['infected']>['specialAttack']>, q: Point): boolean {
+  if (a.stage === 'recovery' || !a.area) return false;
+  const end = a.destination ?? a.area,
+    lx = end.x - a.area.x,
+    lz = end.z - a.area.z,
+    len2 = lx * lx + lz * lz,
+    t = len2 > 0 ? Math.max(0, Math.min(1, ((q.x - a.area.x) * lx + (q.z - a.area.z) * lz) / len2)) : 0;
+  return dHypot(q.x - (a.area.x + lx * t), q.z - (a.area.z + lz * t)) <= a.area.radius + tellMarginM;
+}
+
+/**
+ * PO 2026-12-17 ("They also do not find very clever, they do not try to protect themselves"): an armed soldier in a cage
+ * fight keeps ~7 m from every live animal and stands outside every drawn tell (circle or charge lane). When its spot is
+ * unsafe it takes the nearest safe spot on rings round it (inside the cage, on clear ground); none: it backs off behind
+ * the courier, away from the nearest animal.
+ */
+export function standOff(
+  controller: LevelEightZoo,
+  e: EntitySnapshot,
+  ids: number[],
+  at: Point,
+  zone: Parameters<typeof inRect>[1],
+): Point {
+  const w = controller.w;
+  const animals = ids
+    .map(id => w.entities.get(id))
+    .filter((a): a is EntitySnapshot => !!a && a.health.current > 0 && !!a.infected && !!arenaBoss(a));
+  if (!animals.length) return at;
+  const safe = (q: Point) =>
+    animals.every(a => distance(a.transform, q) >= standOffM && !(a.infected!.specialAttack && inTell(a.infected!.specialAttack, q)));
+  if (safe(at)) return at;
+  const nav = w.systems.infected!.nav;
+  for (const r of [2, 4, 6, 8])
+    for (let k = 0; k < 12; k++) {
+      const angle = (k * Math.PI) / 6;
+      const q = { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r };
+      if (inRect(q, zone) && nav.clear(q.x, q.z, 0.35) && safe(q)) return q;
+    }
+  const p = w.entities.get(1)!.transform;
+  const near = animals.reduce((m, a) => (distance(a.transform, e.transform) < distance(m.transform, e.transform) ? a : m));
+  const ax = p.x - near.transform.x,
+    az = p.z - near.transform.z,
+    al = dHypot(ax, az) || 1;
+  const back = { x: p.x + (ax / al) * 4, z: p.z + (az / al) * 4 };
+  return nav.clear(back.x, back.z, 0.35) ? back : at;
 }

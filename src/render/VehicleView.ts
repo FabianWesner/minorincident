@@ -402,7 +402,7 @@ export class VehicleView extends Group {
   }
   update(alpha: number): void {
     const cars = this.world.systems.vehicles!.cars;
-    this.bumps.sync(this.world, this.world.tick + alpha);
+    this.bumps.sync(this.world, this.world.tick + alpha, this.view);
     for (const [id, record] of this.records) {
       const car = cars.get(id);
       if (!car || record.model.userData.assetId !== car.physics.def.asset) this.dropCar(id);

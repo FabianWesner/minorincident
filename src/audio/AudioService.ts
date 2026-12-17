@@ -22,6 +22,7 @@ import type { LevelViewRegistry } from '../render/levelView';
 import { isLevelId } from '../sim/level/levelRegistry';
 import { LevelAlarms } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
+import { VehicleRideAudio, type RideAudioHost } from './vehicleRideAudio';
 import { BusRadio } from './BusRadio';
 import { type AudioViewConfig, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
 import { storyShot } from '../sim/missions/story';
@@ -637,6 +638,7 @@ export class AudioService implements Lifecycle {
     this.levelAudioLayer?.update(player);
     this.weatherAudio(player);
     this.minigunWhir();
+    this.rideAudio.update(this.world, this.rideHost);
     this.reloadSounds(player);
     if (this.world.tick % 6 === 0) this.spatialPoll(player);
     this.hordeAndMusic(player, t);
@@ -703,6 +705,8 @@ export class AudioService implements Lifecycle {
       else this.stopLoop('weather:rain-metal');
     }
   }
+  private readonly rideAudio = new VehicleRideAudio();
+  private readonly rideHost: RideAudioHost = { play: (...a) => this.play(...a), loop: (...a) => this.loop(...a), stopLoop: k => this.stopLoop(k), haptic: k => this.haptic(k) };
   private minigunWhir(): void {
     const gun = levelMinigun(this.world);
     if (gun && gun.gun.spin > 0.02) {

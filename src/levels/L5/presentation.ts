@@ -22,10 +22,7 @@ export const levelFivePresentation: LevelPresentation = {
       townInstancing: true,
       copingStone: 'asphalt',
     },
-    lighting: {
-      indoorGrade: true,
-      cutawayFadeM: 6.2,
-    },
+    lighting: { indoorGrade: true },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
       checkpointNames: {

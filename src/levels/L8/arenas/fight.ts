@@ -312,7 +312,7 @@ export function arenaFight(
       arena.summoned = (arena.summoned ?? 0) + called.length;
       // A wave the director could not fully admit (population cap, a spot in view) is topped up 2 s later.
       arena.summonAt = w.tick + (called.length < elephantWave.size ? 120 : elephantWave.everyS * 60);
-      if (called.length) arenas.announce('The elephant trumpets — more infected are coming!');
+      if (called.length) arenas.announce('The elephant trumpets, more infected are coming!');
     }
   }
   const pendingTurns = arena.ids.some(id => {
@@ -338,8 +338,8 @@ export function arenaFight(
           : total <= (def.hp * def.count) / 2;
   if (arena.phase === 1 && secondPhase) {
     arena.phase = 2;
-    if (arena.id === 'monkey') arenas.announce('The leader is coming out — clear the whole pack!');
-    if (arena.id === 'elephant') arenas.announce('The elephant is enraged — faster charges!');
+    if (arena.id === 'monkey') arenas.announce('The leader is coming out. Clear the whole pack!');
+    if (arena.id === 'elephant') arenas.announce('The elephant is enraged: faster charges!');
     if (arena.id !== 'elephant') arena.nextAt = Math.min(arena.nextAt, w.tick + 60);
     arenas.signal(arena, 'phase-2');
   }

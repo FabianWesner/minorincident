@@ -12,7 +12,9 @@ import { holdWaveInterval, recycleFallenBehind, breach, abandon, startWalking } 
 /** Shelter and first-breach phases: reservations, bangs and breaches, arrivals, opening waves and the hatch entries. */
 export function shelterPhase(controller: LevelSixSubway, k: L6Tick): void {
   const { s, w, t } = k;
-  s.flashlight = controller.mission.state.items.includes('headlamp');
+  const equipped = controller.mission.state.items.includes('headlamp');
+  if (equipped && w.inputFrame.toggleFlashlight) s.flashlightOff = !s.flashlightOff;
+  s.flashlight = equipped && !s.flashlightOff;
   // Bites use this same reservation as the authored spawns. Turning a
   // bystander must not steal a slot promised to the next breach or hatch.
   const announced =

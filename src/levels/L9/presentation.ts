@@ -17,6 +17,12 @@ export const levelNinePresentation: LevelPresentation = {
       if (!entity?.vehicle?.floor) ordinary();
     },
     headlightsExpected: entity => (entity.vehicle?.stage ?? 0) < 3,
+    // PO 2026-12-17: "when I drive over things like that ... It has to shake": the orange boost strips are rumble strips.
+    rumble: entity => {
+      const { x, z } = entity.transform,
+        b = l9Course.boost;
+      return l9Course.boosts.some(s => Math.abs(x - s.x) < b.halfX + 2 && Math.abs(z - s.z) < b.halfZ) ? 1 : 0;
+    },
     durabilityReadout: (entity): VehicleDurabilityReadout | undefined => {
       if (!entity.vehicle?.floor && entity.vehicle?.stage === undefined) return undefined;
       const ordinary = ordinaryVehicleReadout(entity);

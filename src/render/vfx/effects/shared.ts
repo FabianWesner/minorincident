@@ -64,6 +64,7 @@ export const eventTypes = [
   'hazard.exploded',
   'hazard.electrified',
   'prop.ignited',
+  'prop.impact',
   'vehicle.exploded',
   'noise',
   'pickup.collected',

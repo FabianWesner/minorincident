@@ -257,12 +257,16 @@ export const cureMedkits = [
  * until it is found. */
 export const cureWeaponPickups = [
   // Keep the original saved pickup ID so checkpoints made before the move do not spawn a second machete.
-  { id: 'barn-machete', action: 'weapon.machete', anchor: 'crash-machete' },
-  { id: 'farmhouse-rifle', action: 'weapon.hunting-rifle', anchor: 'farmhouse-rifle' },
-  { id: 'shed-molotov', action: 'weapon.molotov', anchor: 'shed-molotov' },
-  { id: 'workshop-nailgun', action: 'weapon.nail-gun', anchor: 'workshop-nailgun' },
-  { id: 'guard-tower-rifle', action: 'weapon.assault-rifle', anchor: 'guard-tower-rifle' },
+  { id: 'barn-machete', action: 'weapon.machete', anchor: 'crash-machete', by: 'farmstead' },
+  { id: 'farmhouse-rifle', action: 'weapon.hunting-rifle', anchor: 'farmhouse-rifle', by: 'farmstead' },
+  { id: 'shed-molotov', action: 'weapon.molotov', anchor: 'shed-molotov', by: 'farmstead' },
+  { id: 'workshop-nailgun', action: 'weapon.nail-gun', anchor: 'workshop-nailgun', by: 'farmstead' },
+  { id: 'guard-tower-rifle', action: 'weapon.assault-rifle', anchor: 'guard-tower-rifle', by: 'restricted-zone' },
 ] as const;
+/** A find she has walked this far east past (the route runs east) counts as passed: the objective ring moves on to the next
+ * find and the guarantee (src/sim/missions/guaranteedWeapons.ts) hands it to her (PO 2026-12-17: the farmhouse rifle lies 20 m
+ * off the road, she walked by it and lost it for the level). */
+export const cureFindPassedM = 15;
 
 /** Stable slots allow a full cap/blocked cell to defer individual members without losing or duplicating a group. */
 export function cureEncounterSlots(group: CureEncounter) {

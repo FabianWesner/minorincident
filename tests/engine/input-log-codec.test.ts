@@ -138,9 +138,9 @@ describe('input log codec', () => {
     const exact = decodeLog(encode([{ frame, scheme: 'mouse-only' }]).chunks);
     expect(exact.frames[0].move).toEqual(frame.move);
     expect(exact.frames[0].aimPoint).toEqual(frame.aimPoint);
-    const keyed = { ...emptyInput(), selectedWeaponKey: 3, corgiLure: true };
+    const keyed = { ...emptyInput(), selectedWeaponKey: 3, corgiLure: true, toggleFlashlight: true as const };
     const fresh = encode([{ frame: keyed, scheme: 'keyboard' }]).chunks;
-    expect(decodeLog(fresh).frames[0]).toMatchObject({ selectedWeaponKey: 3, corgiLure: true });
+    expect(decodeLog(fresh).frames[0]).toMatchObject({ selectedWeaponKey: 3, corgiLure: true, toggleFlashlight: true });
     const legacy = fresh.map(chunk => chunk.slice());
     const marker = new TextEncoder().encode('"weaponKeyVersion":4');
     const bytes = legacy[0];

@@ -73,6 +73,9 @@ export class Materials {
   get lamps() {
     return this.lighting.lamps;
   }
+  get headlampOn() {
+    return this.lighting.headlampOn;
+  }
   /** E25 light field, for small self-lit emitters that glint where pools reach them (road studs). */
   get field() {
     return this.lighting.field;

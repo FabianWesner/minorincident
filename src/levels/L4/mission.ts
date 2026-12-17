@@ -104,6 +104,7 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
     { kind: 'interact', anchor: 'l4-brace', seconds: l4.cellar.barS },
     after('hide'),
   );
+  def.guaranteedWeapons = [{ action: l4.machineGun.id, by: qm.id }];
   step('wait', 'custom', 'Stay down', 'l4-brace', state('done'), after('bar')).waypoint = false;
   return def;
 }

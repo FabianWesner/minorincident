@@ -21,6 +21,8 @@ const eventCues = {
 
 class ShelterAudio implements LevelAudioLayer {
   private static readonly interval = 600;
+  private nextSound = 214;
+  private groan = false;
   private radioAt = -ShelterAudio.interval;
   constructor(private readonly host: LevelAudioLayerHost) {}
   update(): void {}
@@ -28,6 +30,15 @@ class ShelterAudio implements LevelAudioLayer {
     const { world } = this.host, metro = world.systems.missions?.state.l6;
     if (!metro) return;
     this.host.muteAmbientOneShots();
+    if (world.tick >= this.nextSound) {
+      const groan = this.groan;
+      this.nextSound = world.tick + (groan ? 474 : 493);
+      this.groan = !groan;
+      this.host.play(groan ? 'infected.vocal' : 'ui.tick', {
+        position: { x: metro.leaderX + (groan ? 8 : -3), z: metro.phase === 'shelter' ? -9 : 17 },
+        gain: groan ? 0.21 : 0.13, rate: groan ? 0.76 : 0.59, lowpass: groan ? 670 : 2300,
+      });
+    }
     if (metro.phase !== 'shelter' || world.tick - this.radioAt < ShelterAudio.interval) return;
     const position = { x: -4, z: 2 };
     // After the first transmission only the receiver switch clicks in the quiet hall.

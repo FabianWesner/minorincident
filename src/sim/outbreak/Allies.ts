@@ -242,12 +242,7 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   // perf: an uninfected listener hears only within 2 m; the shared range rule of Perception.hears runs first.
   const audibleThreat =
     (a.role === 'civilian' || a.forceUntil > tick) &&
-    ai.active.some(
-      o =>
-        (e.infected || withinUninfectedHearing(e, o.transform)) &&
-        isLiveInfected(o, { notEmerging: true }) &&
-        heard(o),
-    );
+    ai.active.some(o => (e.infected || withinUninfectedHearing(e, o.transform)) && isLiveInfected(o, { notEmerging: true }) && heard(o));
   return { ...b, player, visible, finishable, heard, defence, inView, policeCanEngage, audibleThreat };
 }
 
@@ -264,7 +259,14 @@ function allyStaysCalm(t: AllyTick): boolean | undefined {
     !audibleThreat
   )
     return false;
-  if (!c.survivor && tick >= (c.dangerUntil ?? 0) && a.role === 'civilian' && a.engaged && !audibleThreat && (tick + ordinalOf(e)) % 6 === 0) {
+  if (
+    !c.survivor &&
+    tick >= (c.dangerUntil ?? 0) &&
+    a.role === 'civilian' &&
+    a.engaged &&
+    !audibleThreat &&
+    (tick + ordinalOf(e)) % 6 === 0
+  ) {
     let close = 0;
     for (const o of ai.active)
       if (
@@ -420,7 +422,11 @@ function allyFight(t: AllyTick, f: AllyFollow): boolean | undefined {
   if (
     c.state !== 'grabbed' &&
     !forced &&
-    (!target || target.health.current <= 0 || !target.infected || target.hidden || (tick + ordinalOf(e)) % (a.role === 'soldier' ? 15 : 6) === 0)
+    (!target ||
+      target.health.current <= 0 ||
+      !target.infected ||
+      target.hidden ||
+      (tick + ordinalOf(e)) % (a.role === 'soldier' ? 15 : 6) === 0)
   ) {
     target = allyRescan(t, reachM, post, gun);
   }
@@ -684,8 +690,11 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
   // Completing a fallback while firing must release the run order,
   // otherwise it suppresses firing-position movement forever at the post.
   world.systems.npcs?.events.emit({ type: 'ally.travel.ready', tick: world.tick, actorId: e.id });
-  // Defend while obeying retreat orders and catching up; only a contact shove plants the officer.
-  if (!finishing && c.state !== 'grabbed' && dist(e.transform, target.transform) > pt.batonReachM) {
+  // Defend while obeying retreat orders and catching up; only a contact shove plants the officer. Nobody shoves a body the
+  // level protects from hit reactions (L8 arena animals, PO 2026-12-17 "they do not try to protect themselves"): the
+  // fighter keeps its move order (the level's stand-off spot) instead of planting a rifle butt on a lion.
+  const noShove = !!world.hooks.actorCombat?.(world, target)?.protectHit;
+  if (!finishing && c.state !== 'grabbed' && (noShove || dist(e.transform, target.transform) > pt.batonReachM)) {
     if (a.run && !retreatRun) world.followers.move(e, a.run, a.runSpeed, c, 0.25, runBudget);
     else if (follower && (breakout || squadRun || dist(e.transform, leader!.transform) > a.follow!.leashM))
       regroup(world, e, leader!.transform, !closeThreat);
@@ -712,8 +721,8 @@ function allyEngage(t: AllyTick, f: AllyFollow, target: EntitySnapshot, reachM: 
     shooter &&
     !a.strikeAt &&
     (a.role === 'officer' || !a.run) &&
-    (!columnRun || d <= pt.batonReachM) &&
-    (!squadRun || d <= pt.batonReachM) &&
+    (!columnRun || (d <= pt.batonReachM && !noShove)) &&
+    (!squadRun || (d <= pt.batonReachM && !noShove)) &&
     e.transform.y < 2.5 &&
     tactics(world, e, a, target, d, dx, dz)
   )

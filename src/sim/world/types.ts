@@ -132,6 +132,8 @@ export interface EntitySnapshot {
       to: { x: number; z: number };
       heavy: boolean;
       groundDeath?: boolean;
+      /** Heavy only: seconds it stays down after the knockdown before the get-up (scripted throws; absent = gets up at once). */
+      downS?: number;
     };
   };
   /** Reactive fixture hearing; E07 brains consume the same noise contract. */

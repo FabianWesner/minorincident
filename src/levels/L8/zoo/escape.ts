@@ -14,7 +14,7 @@ import { readyCarriedAlly } from '../../../sim/outbreak/Allies';
 import { dist as distance } from '../../../core/maths';
 import { type LevelEightZoo, perimeterGates } from '../LevelEightZoo';
 import { reachable, moveAnchor, boardingRing, releaseGate } from './gates';
-import { apcBoarding } from './boarding';
+import { apcBoarding, standOff } from './boarding';
 
 /** Departure: the group climbs in after 10 s in the driver's seat; the boarding service advances and watches stalls. */
 export function departure(controller: LevelEightZoo): void {
@@ -346,7 +346,10 @@ export function escortGuards(controller: LevelEightZoo): void {
         desired = { x: player.transform.x + dCos(angle) * 5, z: player.transform.z + dSin(angle) * 5 };
       if (!inRect(desired, stage.zone))
         Object.assign(desired, { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 });
-      if (!ally.post || !inRect(ally.post, stage.zone) || distance(ally.post, desired) >= 3) {
+      Object.assign(desired, standOff(controller, guard, next!.ids, desired, stage.zone));
+      // A post that a tell or an animal now covers is left at once (standOff returns the same spot when it is safe).
+      const postSafe = !!ally.post && standOff(controller, guard, next!.ids, ally.post, stage.zone) === ally.post;
+      if (!ally.post || !postSafe || !inRect(ally.post, stage.zone) || distance(ally.post, desired) >= 3) {
         const at = reachable(controller, guard, desired);
         ally.post = at;
         ally.run = at;

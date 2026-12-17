@@ -90,4 +90,41 @@ describe('L8 arena strike tells', () => {
     expect(moved, 'it hopped').toBeGreaterThan(1);
     expect(max, 'largest single-tick step').toBeLessThanOrEqual(0.35);
   });
+  // PO 2026-12-17: "They need to be vulnerable like any other figure" / "If ... the lions attack a pedestrian or soldier, they
+  // will be hurt and also die (and transform into Zombies)".
+  it('the pound hurts every person inside its circle, not only the courier', () => {
+    const zoo = l8Of(w.systems.missions!)!,
+      arena = zoo.state.arenas.find(a => a.id === 'gorilla')!,
+      p = w.entities.get(1)!;
+    const inside = w.entities.get(zoo.state.guards[0] ?? zoo.state.haleId)!,
+      outside = w.entities.get(zoo.state.guards[1] ?? zoo.state.reyesId)!;
+    delete gorilla.infected!.specialAttack;
+    place(gorilla, centre);
+    place(p, { x: centre.x + 6.4, z: centre.z });
+    start(zoo.bosses, gorilla, 'gorilla.pound', 42, 0, 5);
+    place(inside, { x: centre.x + 3, z: centre.z });
+    place(outside, { x: centre.x + 6, z: centre.z });
+    const before = [inside.health.current, outside.health.current];
+    const a = gorilla.infected!.specialAttack!;
+    a.stage = 'active';
+    strikeMove(zoo.bosses, gorilla, arena, p);
+    expect(a.hitIds.includes(1), 'courier outside').toBe(false);
+    expect(inside.health.current, 'the soldier in the circle is hurt').toBeLessThan(before[0]);
+    expect(outside.health.current, 'the soldier outside is not').toBe(before[1]);
+  });
+  it('a person the animal kills turns (the ordinary infected-kill path)', () => {
+    const zoo = l8Of(w.systems.missions!)!,
+      arena = zoo.state.arenas.find(a => a.id === 'gorilla')!,
+      p = w.entities.get(1)!;
+    const victim = w.entities.get(zoo.state.guards[2] ?? zoo.state.guards[0])!;
+    victim.health.current = 10;
+    delete gorilla.infected!.specialAttack;
+    place(gorilla, centre);
+    place(p, { x: centre.x + 6.4, z: centre.z });
+    start(zoo.bosses, gorilla, 'gorilla.pound', 42, 0, 5);
+    place(victim, { x: centre.x + 2, z: centre.z });
+    gorilla.infected!.specialAttack!.stage = 'active';
+    strikeMove(zoo.bosses, gorilla, arena, p);
+    expect(!!victim.infection || !!victim.infected, 'the dead soldier is turning').toBe(true);
+  });
 });

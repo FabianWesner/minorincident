@@ -17,4 +17,6 @@ export const levelFiveDialogue: Record<string, string> = {
   'L5.found.okafor': 'Mr. Okafor: Bless you, child. Please, take me with you.',
   'L5.found.mia': 'Mia: Is it over? Please say it’s over. Take me with you.',
   'L5.found.sam': 'Sam: Thank God. I lost my rifle in the fighting. Take me with you.',
+  // Guaranteed weapons (PO 2026-12-17): the cellar shotgun is handed to her when she leaves the cellar without it.
+  'L5.found-shotgun': 'Grabbed the shotgun from the cellar shelf.',
 };

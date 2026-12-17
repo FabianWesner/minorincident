@@ -1,3 +1,4 @@
+import { assetView } from '../assets/viewTraits';
 import { emptyThrowHand, ActionProjectiles } from './actions/ActionProjectiles';
 import { ActionPickups } from './actions/ActionPickups';
 import { trailWriter } from './vfx/meleeTrail';
@@ -486,7 +487,7 @@ export class ActionView extends Group {
       aim.reach,
       weight > 0.001,
       lateral,
-      longGunHolds[asset],
+      (sight ? assetView(asset)?.eyeHold : undefined) ?? longGunHolds[asset],
     );
   }
   /** Selected weapon in the hand, the other slot holstered (or hidden while downed, riding, gunning or in the ending). */
@@ -551,7 +552,9 @@ export class ActionView extends Group {
         held.tiltTick = this.world.tick;
         held.holder.position.set(0, 0, 0);
       }
-      held.holder.scale.setScalar(inHand ? (longGunHolds[def.viewAssetId]?.scale ?? def.view?.heldScale ?? 1) : 1);
+      const eye = this.character.sight ? assetView(def.viewAssetId) : undefined;
+      const scale = eye?.eyeScale ?? eye?.eyeHold?.scale ?? longGunHolds[def.viewAssetId]?.scale ?? def.view?.heldScale ?? 1;
+      held.holder.scale.setScalar(inHand ? scale : 1);
       held.holder.visible =
         !scriptedEnding &&
         !downed &&

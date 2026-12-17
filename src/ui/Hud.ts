@@ -1,6 +1,7 @@
 import { streetMap } from './minimapSurface';
 import { corgiFetchToast } from './corgiFetch';
-import { radarCameraFactor, radarPctPerM, radarPlacement, radarRange } from './radarScale';
+import { radarCameraFactor, radarPlacement, radarRange } from './radarScale';
+import { placeRadarArea, turnRadar } from './radarTurn';
 import type { LevelHudWidget, LevelViewRegistry, LevelWorldCue, LevelMapRegion } from '../render/levelView';
 import { survivorCuePosition } from './hud/survivorCuePosition';
 import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
@@ -473,8 +474,9 @@ export class Hud {
   }
   /** Camera factor of the radar this frame (`View.groundWidthScale`). */
   private radarFactor = 1;
+  private radarYawRad = 0; // radarTurn.ts: screen-up = radar-up
   private place(pin: HTMLElement, x: number, z: number, px: number, pz: number, clampEdge = false): void {
-    const { left, top, clamped } = radarPlacement(x - px, z - pz, clampEdge, this.radarFactor);
+    const { left, top, clamped } = radarPlacement(x - px, z - pz, clampEdge, this.radarFactor, this.radarYawRad);
     style(pin, 'left', `${left}%`);
     style(pin, 'top', `${top}%`);
     viewProbes.mapPin?.(pin, x, z);
@@ -545,22 +547,14 @@ export class Hud {
     // One radar scale for every level: its range follows the visible ground width (radarScale.ts), quantised against jitter;
     // first-person lenses (L6, L9 cab) keep the fixed 30 m range.
     this.radarFactor = Math.round(radarCameraFactor(this.game.view.view) * 100) / 100;
-    attribute(this.map, 'aria-label', `North-up minimap, range ${Math.round(radarRange(this.radarFactor))} meters`);
+    this.radarYawRad = turnRadar(this.map, this.game.view.view.camera);
+    attribute(this.map, 'aria-label', `View-up minimap, range ${Math.round(radarRange(this.radarFactor))} meters`);
     const district = world.systems.districts?.districts[0];
     if (district && world.systems.districts?.districts.length === 1 && !this.mapRegion) {
       this.streetSurface ??= streetMap(district.layout, this.map);
-      this.streetSurface.move(px - district.origin[0], pz - district.origin[1], this.radarFactor);
+      this.streetSurface.move(px - district.origin[0], pz - district.origin[1], this.radarFactor, this.radarYawRad);
     }
-    const arenaZone = this.mapRegion?.bounds;
-    setHidden(this.arenaBoundary, !arenaZone);
-    if (arenaZone) {
-      const f = this.radarFactor,
-        centre = radarPlacement((arenaZone.x0 + arenaZone.x1) / 2 - px, (arenaZone.z0 + arenaZone.z1) / 2 - pz, false, f);
-      style(this.arenaBoundary, 'width', `${(arenaZone.x1 - arenaZone.x0) * radarPctPerM(f)}%`);
-      style(this.arenaBoundary, 'height', `${(arenaZone.z1 - arenaZone.z0) * radarPctPerM(f)}%`);
-      style(this.arenaBoundary, 'left', `${centre.left}%`);
-      style(this.arenaBoundary, 'top', `${centre.top}%`);
-    }
+    placeRadarArea(this.arenaBoundary, this.mapRegion?.bounds, px, pz, this.radarFactor, this.radarYawRad);
     for (const entity of world.entities.iterate()) {
       if (entity.archetype.includes('corgi')) corgi = entity;
       const marker = this.mapMarkers?.get(entity.id);
@@ -615,7 +609,7 @@ export class Hud {
     attribute(this.corgiBadge, 'aria-label', corgiStatus);
     attribute(this.corgiBadge, 'data-state', corgi ? (rejoining ? 'rejoining' : corgiHiding ? 'hiding' : 'following') : 'awaiting-rescue');
     this.place(this.playerPin, px, pz, px, pz);
-    style(this.playerPin, 'rotate', `${-player.transform.yaw + Math.PI / 2}rad`);
+    style(this.playerPin, 'rotate', `${-player.transform.yaw + Math.PI / 2 + this.radarYawRad}rad`);
     const objective = objectiveView(mission, player.transform),
       anchor = objective.anchor;
     // The map shows the destination only; route discovery is left to the player.
@@ -753,7 +747,7 @@ export class Hud {
   }
   /** E23: survivor counter, the transient world caption, and the nearby interaction prompt. */
   private updateSurvivors(mission: Mission | null | undefined, px: number, pz: number): void {
-    this.followerRadar.update(this.game.world.entities, px, pz, this.radarFactor);
+    this.followerRadar.update(this.game.world.entities, px, pz, this.radarFactor, this.radarYawRad);
     this.worldCue = undefined;
     this.interactionHint = undefined;
     this.presentedVehicle = undefined;
@@ -762,7 +756,7 @@ export class Hud {
     const world = this.game.world;
     this.updateSurvivorCue(px, pz);
     const panel = presentationOf(world).hud?.survivorPanel?.(world, { x: px, z: pz });
-    this.voiceRadar.update(panel?.kind === 'search' ? panel.signs : undefined, px, pz, this.radarFactor);
+    this.voiceRadar.update(panel?.kind === 'search' ? panel.signs : undefined, px, pz, this.radarFactor, this.radarYawRad);
     if (panel?.kind === 'wait') {
       const target = panel.target;
       setHidden(this.survivorText, true);

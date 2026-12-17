@@ -970,7 +970,7 @@ test('look-l6-l9 decor is render-only: L6 nav hash, colliders and pushables matc
     casings = rows.filter(r => r.cell === 12);
   expect(paint).toHaveLength(35);
   expect(casings.filter(r => r.highOnly)).toHaveLength(casings.length / 2);
-  expect(cureWallMessages).toEqual(['HELP — 3 INSIDE', 'AUTHORIZED PERSONNEL ONLY — BIOHAZARD LEVEL 4']);
+  expect(cureWallMessages).toEqual(['HELP: 3 INSIDE', 'AUTHORIZED PERSONNEL ONLY: BIOHAZARD LEVEL 4']);
   expect(paint.every(r => r.cell === 0 || r.cell === 1)).toBe(true);
   const serviceLane = cureEvacuationLane(vignettes);
   expect(serviceLane).toHaveLength(3);

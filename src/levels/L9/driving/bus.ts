@@ -98,12 +98,20 @@ export function megaSightings(controller: LevelNineDriving): void {
   // the distant fields. The staged actor cannot block or fight the convoy.
   const sightings = (s.megaSightings ??= []),
     mega = w.entities.get(s.megaId);
+  // l9-mega-exit: the staged path runs on past both ends (t < 0, t > 1) so the Mega only appears and is removed out of view.
+  const director = w.systems.infected!.director;
+  const at = (index: number, roadZ: number, t: number) =>
+    index === 0
+      ? { x: p.x - 20, z: roadZ - 12 + t * 24 }
+      : { x: p.x - 20 - 40 * Math.max(0, -t, t - 1), z: p.z + (index === 1 ? -26 : 28) };
   if (mega && p.x < 400) {
     if (!s.megaSighting)
       for (const [index, x] of [-260, -90, 100].entries()) {
         if (sightings.includes(index) || p.x < x || p.x > x + 24) continue;
         sightings.push(index);
-        s.megaSighting = { index, startedAt: w.tick, roadZ: p.z };
+        let lead = 0;
+        while (lead < 2 && !director.offscreen(at(index, p.z, -lead))) lead += 0.125;
+        s.megaSighting = { index, startedAt: w.tick + Math.round(lead * 180), roadZ: p.z };
         if (index === 0) {
           controller.line('L9.mega-what');
           controller.line('L9.mega-drive', 120);
@@ -113,10 +121,10 @@ export function megaSightings(controller: LevelNineDriving): void {
       }
     const sighting = s.megaSighting;
     if (sighting) {
-      const t = (w.tick - sighting.startedAt) / 180;
-      if (t < 1) {
-        const z = sighting.index === 0 ? sighting.roadZ - 12 + t * 24 : p.z + (sighting.index === 1 ? -26 : 28);
-        Object.assign(mega.transform, { x: p.x - 20, y: 0.7, z, yaw: sighting.index === 0 ? -Math.PI / 3 : p.yaw });
+      const t = (w.tick - sighting.startedAt) / 180,
+        to = at(sighting.index, sighting.roadZ, t);
+      if (t < 1 || (t < 3 && !director.offscreen(to))) {
+        Object.assign(mega.transform, { x: to.x, y: 0.7, z: to.z, yaw: sighting.index === 0 ? -Math.PI / 3 : p.yaw });
         mega.hidden = false;
         mega.infected!.hidden = false;
         mega.infected!.state = 'chase';
