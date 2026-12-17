@@ -520,11 +520,9 @@ export class LevelOneOutbreak {
       walk.startAt = tick + Math.round((2 - (l1v2.accident.staffInsideM - 0.5) / exit.speedMs!) * TICKS);
       const fan = i <= 2 ? this.labDepartureRoute(i) : null;
       if (fan) {
-        // Branch on the doorstep (the first clear nav cell): inside the porch band the fan's legs cross the facade.
         walk.branchAt = dHypot(exit.sx - exit.x, exit.sz - exit.z);
         walk.route = fan;
-        // The original deadline covers only the porch. Include each added leg
-        // so ordinary pursuit cannot interrupt the physical departure fan.
+        // The original deadline covers only the porch. Include each added leg so ordinary pursuit cannot interrupt the fan.
         let previous = { x: exit.sx, z: exit.sz };
         for (const [x, z] of walk.route) {
           walk.until += Math.ceil((dHypot(x - previous.x, z - previous.z) / exit.speedMs!) * TICKS);
@@ -534,7 +532,7 @@ export class LevelOneOutbreak {
     }
     return id;
   }
-  /** Two staff clear the porch onto opposite, navigable sides before ordinary AI resumes. */
+  /** Two staff clear the porch onto opposite, navigable sides (from the doorstep, the first clear nav cell) before ordinary AI resumes. */
   private labDepartureRoute(staffIndex: number): [number, number][] | null {
     const exit = this.l1.labExit!,
       nav = this.mission.world.systems.infected!.nav;
@@ -554,8 +552,7 @@ export class LevelOneOutbreak {
       nav.visible({ x: first[0], z: first[1] }, { x: second[0], z: second[1] }, 0.35)
     )
       return [first, second];
-    // No clear fan: walk the plain porch route to the doorstep like the rear row.
-    return null;
+    return null; // No clear fan: the plain porch route to the doorstep, like the rear row.
   }
   /** Staff on their walk out of the annex door: at the street each gets a short disoriented beat, then rushes. */
   private labWalk(tick: number): void {
