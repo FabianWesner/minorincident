@@ -18,3 +18,15 @@ The courier reacts to combat, health, nearby infected, riding, speech bubbles, h
 The crowd converter had replaced the authored head cushion with an empty pivot. The source skin and all six delivery files now carry the 12-triangle cushion in head-local space. It stays a rest-only attachment and comes off before the standing rig is sampled. Combining the seven dormant wound caps into a single skinned draw preserves their per-limb mask and brings the total to four draws. LOD0 has 5,445 triangles and the two distance tiers have 2,296 each.
 
 The nightly asset inventory and LOD fidelity tests passed without changing the validator or budgets. Comparing original and repacked triangles including attributes and cap ownership found no differences outside the new cushion. Running the current civilian and infected baker on the original and updated inputs produced byte-identical results at all three LODs. Those fresh bakes differ from the previously shipped caches on both inputs, so I left the caches unchanged.
+
+## Market door crew
+
+[Door poses and follow-camera comparison](doors.jpg)
+
+The approach turn could lift one boot by 10.5 cm while prying or 11.3 cm while directing. The other boot stayed down. Both contact shadows were below the tiles because the ground sampler saw the old surface at −5.5 mm and the plaza and loading pavement sit at +9 mm.
+
+The renderer now samples those two paving meshes. The crew faces the chains at the simulation positions. The fitted stance keeps both boots planted while the upper body blends into the heave or directing gesture. A tighter shadow shares the existing contact draw.
+
+Seed 1 reached the doors earlier than the reported tick. I checked six crew members in both roles at both entrances on HIGH and LOW WebGL2. I held zoom 1 for inspection because the door reveal normally widens to 1.5. Sampled every five ticks from 3756–3922, the rendered soles stayed within 9.5 mm of the paving in the held poses. On release the largest gap was 16.8 mm. The new regression test checks both boots on every atlas frame of both poses.
+
+Typecheck passed. The 33 targeted render tests, 109 architecture tests and both nightly asset checks passed. ESLint reported no errors and one existing file-length warning in the crowd converter. No simulation, layout or camera changes.

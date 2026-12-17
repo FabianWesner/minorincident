@@ -89,13 +89,28 @@ function warn(t: number, bang = false) {
   return p;
 }
 
+// Set both boots before the heave. Opposite thigh angles stagger the
+// stance, and the ankle counter-rotation keeps each sole parallel to the
+// pavement. The torso and arms still play the full strain cycle.
+function planted(p: Pose): Pose {
+  const spread = 0.1, stagger = 0.23, bend = 0.18;
+  p.hip = [0, -0.136, 0];
+  for (const side of ['L', 'R'] as const) {
+    const sign = side === 'L' ? 1 : -1;
+    p['leg' + side] = [sign * spread, 0, bend + sign * stagger];
+    p['shin' + side] = [0, 0, -2 * bend];
+    p['foot' + side] = [-sign * spread, 0, bend - sign * stagger];
+  }
+  return p;
+}
+
 export const rescue: Record<string, Movement> = {
   'npc-bang': t => warn(t, true),
   'npc-plead': t => distress(t),
   'npc-press': t => brace(t),
   'npc-hug': t => distress(t, true),
-  'ff-pry': t => brace(t, true),
-  'npc-stand-back': t => warn(t),
+  'ff-pry': t => planted(brace(t, true)),
+  'npc-stand-back': t => planted(warn(t)),
   shoot: t => recoil(t),
   'ally-swing': t => counter(t),
 };

@@ -1,3 +1,5 @@
+import { pickBodies } from './characters/PickBodies';
+import { bracedStance } from './characters/motion/civilianPoses';
 import type { DistrictView } from './DistrictView';
 import { assetViewTraits } from '../assets/viewTraits';
 import { groundDepth, groundLayers } from './GroundLayers';
@@ -82,6 +84,7 @@ export class ContactShadows extends InstancedMesh {
     this.frustumCulled = false;
     this.count = 0;
   }
+  private readonly stance = { feet: new Vector3(), hip: new Vector3(), head: new Vector3() };
   private readonly presentation = new MotionPresentation(Infinity, () => this.world.entities.restoreEpoch);
   /** Footprints sit under the presented (alpha-interpolated) figures, not their tick transforms, or they stair-step under them. */
   update(alpha = 1, npcs?: NpcView | null, courier?: CharacterView | null): void {
@@ -109,7 +112,13 @@ export class ContactShadows extends InstancedMesh {
       this.transform.setPosition(at.x, floor, at.z);
       this.setMatrixAt(this.count++, this.transform);
       if (!street) continue;
-      if (entity.companion) {
+      if (bracedStance(entity.civilian?.story?.clip) && this.count < actorCapacity && pickBodies.body(entity.id, this.stance)) {
+        // The lean puts the body shadow behind the leading boot. Centre
+        // a tighter contact on the actual planted stance on both tiers.
+        const { x, z } = this.stance.feet;
+        this.transform.makeScale(0.61, 1, 0.61).setPosition(x, floor, z);
+        this.setMatrixAt(this.count++, this.transform);
+      } else if (entity.companion) {
         const dog = npcs?.heroRoot(entity.id);
         if (dog?.visible) for (const paw of ['pawFL', 'pawFR', 'pawBL', 'pawBR']) this.pad(street, dog.getObjectByName(paw), 0.081, 0.33);
       } else if (entity.id === 1 && courier?.visible) {

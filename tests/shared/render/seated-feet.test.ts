@@ -92,3 +92,29 @@ test('seated feet stand on the ground at every authored seat height, for every c
   expect(tested, 'fitted civilian bodies measured').toBe(models.length);
   expect(errors).toEqual([]);
 }, 240_000);
+
+test('both boots stay planted throughout the heave and the directing gesture', async () => {
+  const id = 'npc.firefighter-alive';
+  const model = await body(id);
+  prepareCivilianRig(model, id);
+  const baked = await prepareCivilianGeometry(model, id);
+  bindNeighbor(baked, (await skin(id))!, id);
+  const clip = civilianPoseAtlas(baked, model, id);
+  const { position, _parts } = baked.geometry.attributes;
+  const point = new Vector3();
+  for (const name of ['ff-pry', 'npc-stand-back'] as const) {
+    for (const side of ['footL', 'footR']) {
+      const joint = clip.parts.indexOf(side);
+      const inverse = new Matrix4().fromArray(clip.binds!, joint * 16);
+      for (let frame = 0; frame < framesPerClip; frame++) {
+        const row = civilianPoseNames.indexOf(name) * framesPerClip + frame;
+        const matrix = new Matrix4().fromArray(clip.matrices, (row * clip.parts.length + joint) * 16).multiply(inverse);
+        let bottom = Infinity;
+        for (let i = 0; i < position.count; i++) {
+          if (_parts.getX(i) === joint) bottom = Math.min(bottom, point.fromBufferAttribute(position, i).applyMatrix4(matrix).y);
+        }
+        expect(Math.abs(bottom), name + ' ' + side).toBeLessThan(0.015);
+      }
+    }
+  }
+});

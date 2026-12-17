@@ -193,7 +193,11 @@ export class RescueDistrict extends DistrictDressing {
       }
     });
     this.model(drops, spillX, spillZ, 0);
-    this.floor('plaza', map, cx, cz, w, d, pavedY, 0);
+    const plaza = this.floor('plaza', map, cx, cz, w, d, pavedY, 0);
+    // The district ground underneath these two overlays is lower than the
+    // tiles. Register their tops for the boots and pooled contact shadows.
+    plaza.updateMatrixWorld();
+    this.view.districts()?.ground.add(plaza);
   }
 
   fieldLights() {
@@ -253,13 +257,15 @@ export class RescueDistrict extends DistrictDressing {
       this.model(shopfront(low, front), front.x, front.z, yaw, true);
       this.sign(label, front.x + signDepthM * Math.sin(yaw), 3.285, front.z + signDepthM * Math.cos(yaw), 3.31, 0.458, yaw, true);
     }
-    this.floor(
+    const side = this.floor(
       'side',
       paint(784, 392, c => paving(c, false)),
       ...pavingBounds.side,
       0.009,
       0,
     );
+    side.updateMatrixWorld();
+    this.view.districts()?.ground.add(side);
     // The existing loading pad sits five centimetres above the old lawn.
     this.floor('loading', paint(636, 326, loadingPad), -48.73, -37.32, 6.19, 3.04, 0.057, 0);
   }

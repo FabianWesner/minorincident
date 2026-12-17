@@ -6,7 +6,7 @@ import { stepStance, rootHeight } from '../../../characters/footSupport';
 import { sipTarget, tipCup } from '../../../characters/motion/coffee';
 import { receiveAtHeight } from '../../../characters/motion/handoff';
 import { exchangeOffset } from '../../../characters/motion/routines';
-import { civilianPoseNames, nearestSitRow } from '../../../characters/motion/civilianPoses';
+import { bracedStance, civilianPoseNames, nearestSitRow } from '../../../characters/motion/civilianPoses';
 import { campaignTuning } from '../../../../data/campaignTuning';
 import { idleOffset } from '../../waitingIdle';
 import { panicFace } from '../../../characters/residentFace';
@@ -48,6 +48,17 @@ import type { CivilianState } from './CivilianState';
 import type { CivilianServices } from './CivilianServices';
 /** Sample a selected routine, apply contacts and hand poses, then write the instance. */
 export class CivilianPose {
+  // Blend the upper body out of the approach without inheriting a
+  // mid-stride ankle height. Both braced clips have a fixed lower body.
+  private braceFrame = 0;
+  private readonly plantBoots = (row: Float32Array) => {
+    const { parts, matrices } = this.state.bakedClip;
+    const start = this.braceFrame * parts.length * 16;
+    for (let i = 0; i < parts.length; i++) {
+      if (!/^(hip|leg|shin|foot|toes)/.test(parts[i])) continue;
+      for (let j = i * 16; j < (i + 1) * 16; j++) row[j] = matrices[start + j];
+    }
+  };
   private readonly gaze = new EntityCache<HeadTurn>(() => this.state.epoch());
   private breath = 0;
   private readonly applyFear = (row: Float32Array) => panicFace(row, this.state.bakedClip.parts, this.breath);
@@ -288,7 +299,15 @@ export class CivilianPose {
       const turn = gaze?.sample(pose.time, active ? speakerTurn(headTurn) : 0, gesture?.clip) ?? 0;
       pose.layers = Math.abs(turn) > 0.001 ? { headYaw: turn } : undefined;
       pose.style = e.civilian.story ? stepStance(this.state.street, presented.x, pose.instance.elements[13], presented.z) : undefined;
-      pose.procedural = !baked;
+      // Both feet are planted in the fitted atlas. A turn step inherited
+      // from the approach would lift a boot during the stationary heave.
+      const braced = this.state.sculpted && bracedStance(clip);
+      if (braced && blend[1] < 1) {
+        this.braceFrame = Math.floor(frame);
+        pose.frame = this.state.poses.correct(e.id, frame, ...blend, this.plantBoots);
+        blend[1] = 1;
+      }
+      pose.procedural = !baked && !braced;
       const escort = this.state.visibility.crowded && this.state.lod !== 'lod0' &&
         !personProp.handProp && !talking && !bubbleLine && !holdsStoryClip && !gesture &&
         (clip === 'npc-walk' || clip === 'npc-walk-relaxed' || clip === civFlee || clip === 'run' || clip === 'idle');
