@@ -327,7 +327,11 @@ for i, r in enumerate(_rowB):
 # the green street east of the far row: cars in the drives, lamps, a pole line and a tree screen along the edge fence
 for i, r in enumerate(_rowB):
     car = ['veh.pickup-white', 'veh.sedan-blue', 'veh.suv-dark', 'veh.sedan-red', 'veh.pickup-red', 'veh.sedan-white'][i % 6]
-    g.place(car, 126.2, r[3] + (2.8 if i % 2 else -2.8), math.pi / 2 if i % 2 else -math.pi / 2, 1.0, soft=True)
+    cz = r[3] + (2.8 if i % 2 else -2.8)
+    if g.place(car, 126.2, cz, math.pi / 2 if i % 2 else -math.pi / 2, 1.0, soft=True):
+        # its own paved drive under the whole car (re-review 12-17: the full-size pickup overran the 1.2 m door path onto the grass)
+        half = g.dims(car)[0] / 2 + .3
+        g.path(125.0, cz - half, 127.4, cz + half, 'uiDark')
     if r[3] - 1.2 - (r[1] - r[2] / 2 + .3) > 1.5: g.hedge(122.4, r[1] - r[2] / 2 + .3, 122.4, r[3] - 1.2)
 for z in range(-26, 34, 13):
     g.place('prop.street-lamp', 129.0, z, 0, 1.0, soft=True)
