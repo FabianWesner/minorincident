@@ -12,7 +12,7 @@ test.use({
   },
 });
 
-const pipelineFailure = /pipeline creation failed|Tint IR|MTLFunction/i;
+const pipelineFailure = /pipeline creation failed|Tint IR|MTLFunction|Error while parsing WGSL|GPUValidationError|unresolved value/i;
 
 test('menu → L1 start on unflagged WebGPU compiles every render pipeline with suit zombies drawn (low tier) @smoke', async ({ page }) => {
   test.setTimeout(180_000);
