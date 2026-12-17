@@ -1,3 +1,4 @@
+import { crowdAlbedoPath } from '../../assets/figure';
 import { fitForearms } from '../fitForearms';
 import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, faceElevation } from '../../characters/facialMotion';
@@ -233,9 +234,9 @@ export class CivilianBatch extends CivilianState {
     }
     if (baked.geometry.userData.vertexSkin) {
       const surfaceId = 'skin.' + skin;
-      const path = this.registry.has(surfaceId) && this.registry.definition(surfaceId).skinAlbedo?.[this.lod];
+      const path = crowdAlbedoPath(this.registry, this.model, this.lod, !!baked.geometry.userData.portraitAtlas);
       this.panicPanel = !!path && !!this.registry.definition(surfaceId).panicPanel;
-      baked.texture = path ? await this.registry.skinAlbedo(baked.geometry.userData.portraitAtlas ? path.replace(/\.webp$/, '.portrait.webp') : path) : undefined;
+      baked.texture = path ? await this.registry.skinAlbedo(path) : undefined;
       // The textured body includes its own hair and headwear. A fitted cap
       // cannot hide a bun or helmet that shares the head's UV surface.
       if (baked.texture) this.accessories = undefined;
