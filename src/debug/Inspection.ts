@@ -294,7 +294,7 @@ export class Inspection {
     if (this.elapsed > 0.2 || seconds === 0) {
       this.elapsed = 0;
       const state = this.state();
-      this.info.textContent = `Camera ${state.camera?.position.map(n => n.toFixed(1)).join(', ')}\nNear ${state.nearest?.id ?? '—'}\n${state.perf.fps.toFixed(0)} fps · ${state.perf.drawCalls} draws\nFollowing ${state.following ?? '—'}\nCursor ${JSON.stringify(state.entity, null, 1)}\nWASD / arrows pan · drag rotate\nWheel zoom · Q/E height · Shift fast\nDouble click focus · click person follow`;
+      this.info.textContent = `Camera ${state.camera?.position.map(n => n.toFixed(1)).join(', ')}\nNear ${state.nearest?.id ?? 'none'}\n${state.perf.fps.toFixed(0)} fps · ${state.perf.drawCalls} draws\nFollowing ${state.following ?? 'none'}\nCursor ${JSON.stringify(state.entity, null, 1)}\nWASD / arrows pan · drag rotate\nWheel zoom · Q/E height · Shift fast\nDouble click focus · click person follow`;
     }
   }
   private refreshAnchors(): void {

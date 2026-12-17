@@ -255,7 +255,7 @@ export function controlEngaged(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
     arena.counters++;
     editBossDetails(e).enraged = false;
     recover(arenas, e, 150);
-    arenas.announce('Chest beat interrupted — punish the stagger!');
+    arenas.announce('Chest beat interrupted: punish the stagger!');
     return true;
   }
   if (b.specialAttack) {

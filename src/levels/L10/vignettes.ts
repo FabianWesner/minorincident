@@ -38,7 +38,7 @@ export const cureVignetteCatalogue = [
   },
 ].map(v => ({ ...v, pieces: [...v.pieces, 'prop.l10-corpse-back'] }));
 /** Verbatim environmental writing from docs/design/story-script.md, L10 chapters 1–2. */
-export const cureWallMessages = ['HELP — 3 INSIDE', 'AUTHORIZED PERSONNEL ONLY — BIOHAZARD LEVEL 4'] as const;
+export const cureWallMessages = ['HELP: 3 INSIDE', 'AUTHORIZED PERSONNEL ONLY: BIOHAZARD LEVEL 4'] as const;
 export interface CureVignetteScene {
   id: string;
   region: number;

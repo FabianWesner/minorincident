@@ -5,8 +5,8 @@ import type { SimWorld } from '../../../sim/root/SimWorld';
 import type { LevelHudHost, LevelHudWidget } from '../../../render/levelView';
 
 export const sirenToasts = {
-  siren: 'Siren on — the horde turns to the town hall',
-  squad: 'Squad Bravo inbound — they hold the Lakeshore post with you',
+  siren: 'Siren on: the horde turns to the town hall',
+  squad: 'Squad Bravo inbound, they hold the Lakeshore post with you',
   squadIn: 'Squad Bravo in position at the Lakeshore post',
 } as const;
 
