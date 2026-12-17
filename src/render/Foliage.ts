@@ -52,32 +52,49 @@ import { seeThrough } from './SeeThrough';
 /** Original leaf-cluster signed distance field, built from pointed oval leaves. No reference bitmap is shipped. */
 export function leafClusterSdf(size = 128): Uint8Array {
   const rng = new Rng(71, 'own-leaf-cluster');
-  const leaves = Array.from({ length: 64 }, (_, i) => {
-    const angle = i * 2.399963,
-      radius = 0.39 * Math.sqrt(i / 64),
-      turn = angle + rng.next();
-    return {
-      x: 0.5 + Math.cos(angle) * radius,
-      y: 0.5 + Math.sin(angle) * radius,
-      cos: Math.cos(turn),
-      sin: Math.sin(turn),
-      r: 0.047 + rng.next() * 0.02,
-    };
-  });
+  const spray = (count: number, scale: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const angle = i * 2.399963,
+        radius = (0.45 - scale * 0.06) * Math.sqrt(i / count),
+        turn = angle + rng.next();
+      return {
+        x: 0.5 + Math.cos(angle) * radius,
+        y: 0.5 + Math.sin(angle) * radius,
+        cos: Math.cos(turn),
+        sin: Math.sin(turn),
+        r: scale * (0.047 + rng.next() * 0.02),
+      };
+    });
+  // R holds the canopy mask. B carries the larger leaves of low shrubs,
+  // with their sunlit and shaded halves in G. One sample serves both.
   const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++) {
-      let distance = -1;
-      for (const leaf of leaves) {
-        const dx = (x + 0.5) / size - leaf.x,
-          dy = (y + 0.5) / size - leaf.y;
-        const u = (dx * leaf.cos + dy * leaf.sin) / leaf.r;
-        const v = (-dx * leaf.sin + dy * leaf.cos) / (leaf.r * 0.58);
-        distance = Math.max(distance, (1 - Math.sqrt(u * u + v * v) - 0.13 * Math.abs(u * v)) * leaf.r);
+  for (const [channel, count, scale] of [
+    [0, 64, 1],
+    [2, 15, 2.15],
+  ]) {
+    const leaves = spray(count, scale);
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        let distance = -1,
+          fold = 0;
+        for (const leaf of leaves) {
+          const dx = (x + 0.5) / size - leaf.x,
+            dy = (y + 0.5) / size - leaf.y;
+          const u = (dx * leaf.cos + dy * leaf.sin) / leaf.r;
+          const v = (-dx * leaf.sin + dy * leaf.cos) / (leaf.r * 0.58);
+          const d = (1 - Math.sqrt(u * u + v * v) - 0.13 * Math.abs(u * v)) * leaf.r;
+          if (d > distance) {
+            distance = d;
+            fold = (v > 0 ? 168 : 36) + 71 * Math.abs(u);
+          }
+        }
+        const value = Math.round(Math.max(0, Math.min(1, 0.5 + distance * 9)) * 255);
+        const at = (y * size + x) * 4;
+        data[at + channel] = value;
+        if (channel === 2) data[at + 1] = Math.min(255, fold);
+        data[at + 3] = 255;
       }
-      const value = Math.round(Math.max(0, Math.min(1, 0.5 + distance * 9)) * 255);
-      data.set([value, value, value, 255], (y * size + x) * 4);
-    }
+  }
   return data;
 }
 
@@ -230,16 +247,22 @@ export class Foliage extends Group {
   addCrowns(references: Object3D[], colors: [PaletteToken, PaletteToken], origin: [number, number]): void {
     if (!references.length) return;
     const gradient = normalWorld.y.mul(0.5).add(0.5).smoothstep(0.15, 0.95);
-    const material = this.materials.shaded(
-      mix(
-        this.materials.sample(uniform(paletteTokens.indexOf(colors[0]))),
-        this.materials.sample(uniform(paletteTokens.indexOf(colors[1]))),
-        gradient,
-      ),
-    );
     const wind = foliageWind(this.phase).mul(this.materials.look.nodes.windStrength).mul(weatherSurface.windStrength),
       gust = varying(wind);
-    const leaf = texture(this.sdf, rotateUV(uv(), gust.mul(0.12), vec2(0.5))).r;
+    const cluster = texture(this.sdf, rotateUV(uv(), gust.mul(0.12), vec2(0.5)));
+    // Ground cover needs transmitted light under trees. Taper it out below the canopy.
+    const lowGrowth = varying(positionWorld.y.smoothstep(1.45, 2.2).oneMinus());
+    const leaf = mix(cluster.r, cluster.b, lowGrowth);
+    const folded = cluster.g.mul(lowGrowth);
+    const base = mix(
+      this.materials.sample(uniform(paletteTokens.indexOf(colors[0]))),
+      this.materials.sample(uniform(paletteTokens.indexOf(colors[1]))),
+      gradient,
+    );
+    const material = this.materials.shaded(
+      base.mul(folded.mul(0.72).sub(lowGrowth.mul(0.32)).add(1)),
+      vec3(0.081, 0.146, 0.035).mul(folded).mul(gradient.mul(0.66).add(0.34)),
+    );
     const aspect = vec2(screenSize.x.div(screenSize.y), 1);
     const hole = (center: typeof this.player, depth: typeof this.playerDepth, radius = this.holeRadius, inner = 0.55) =>
       positionView.z.greaterThan(depth).select(smoothstep(radius.mul(inner), radius, screenUV.sub(center).mul(aspect).length()), 1);

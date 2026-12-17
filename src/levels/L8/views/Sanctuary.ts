@@ -11,7 +11,7 @@ import { paint } from '../../../render/district/signCanvas';
 import { DistrictDressing } from '../../../render/district/DistrictDressing';
 import { l8BossArenas, type L8BossId } from '../data/bosses';
 import { marketBrick, publicWalks, road, tiled, turf } from './paths';
-import { banks } from './planting';
+import { banks, rosette } from './planting';
 import { basin, basinHeight } from './basins';
 import { compass, depot, marker } from './trail';
 import { house, kiosk, moat, placard, wall } from './pavilions';
@@ -156,7 +156,13 @@ export class Sanctuary extends DistrictDressing implements LevelView {
         0,
         id === 'flamingo' && rig ? { glow: lagoonGlints(rig) } : undefined,
       );
-      for (const bank of banks(id, low)) this.model(bank, x, z, 0);
+      const planting = banks(id, low);
+      if (id === 'flamingo') {
+        for (const { assetId, position } of this.view.districts()!.world.districts[0].layout.placements) {
+          if (assetId === 'prop.zoo-reeds') rosette(planting[0], position[0] - x, position[1] + 0.18, position[2] - z, 0.84);
+        }
+      }
+      for (const bank of planting) this.model(bank, x, z, 0);
       const power = pools[id];
       this.lamps.push(glow(x + 2.8, z + 1.24, false, power * 0.52, 12.5));
       for (const k of [-1, 1]) {

@@ -9,7 +9,7 @@ import { DistrictDressing } from '../../../render/district/DistrictDressing';
 import { cureHangar } from '../data/story';
 import { cure } from '../district';
 import { blendMargin, fieldRepeatM } from './fieldMargins';
-import { asphalt, field, verge, serviceApron, type Plot } from './fields';
+import { asphalt, field, furrows, tilledSoil, verge, serviceApron, type Plot } from './fields';
 import { roadPrint, sections, serviceYards } from './roadPrint';
 import { airlock, motorPad, pipeRack, serviceBays } from './plant';
 import { boards, sheaves, towerLamps } from './harvest';
@@ -56,6 +56,8 @@ export class CureRoad extends DistrictDressing {
       margin.repeat.y = repeatZ;
       this.floor('margin' + i, margin, x0, centreZ, fieldRepeatM, south - north, 0, 0);
     }
+    const soil = this.paving('drills', paint(320, 320, tilledSoil), furrows(district.decay.placements));
+    groundDepth(soil.material, 1);
     const roads = sections(district.layout);
     const yards = serviceYards(district.decay.placements);
     this.roadside(district.decay.placements);

@@ -77,7 +77,24 @@ function sedge(s: Sculpt, rng: Rng, [x, y, z]: Point, low: boolean) {
       h = 0.31 + rng.next() * 0.6;
     const base: Point = [x + dx * 0.13, y - 0.093, z + dz * 0.13];
     const end: Point = [x + reach * dx, y + h, z + reach * dz];
-    s.rod(moss[i % 4], base, end, 0.072, 0.008, 4);
+    // A ribbon turns over at the shoulder. Keep the seed-bearing stem upright.
+    const pair = (p: Point, w: number): Point[] => [
+      [p[0] - dz * w, p[1], p[2] + dx * w],
+      [p[0] + dz * w, p[1], p[2] - dx * w],
+    ];
+    const tip: Point = i === 2 ? end : [end[0] + dx * 0.32, end[1] - h * 0.21, end[2] + dz * 0.32];
+    const rows = [
+      pair(base, 0.051),
+      pair([x + dx * reach * 0.73, y + h * 0.82, z + dz * reach * 0.73], 0.105),
+      pair(tip, i === 2 ? 0.028 : 0.009),
+    ];
+    const tone = moss[i % moss.length];
+    s.sheet(tone, rows, [0.35, 1.49, 1.18]);
+    s.sheet(
+      tone,
+      rows.map(row => row.reverse()),
+      [0.29, 1.12, 0.84],
+    );
     if (i === 2) s.rod('#d58f42', end, [end[0] + dx * 0.054, end[1] + 0.235, end[2] + dz * 0.054], 0.048, 0.038, 5);
   }
 }
