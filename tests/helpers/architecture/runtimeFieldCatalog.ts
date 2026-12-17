@@ -270,6 +270,7 @@ export const sharedRuntimeData: Readonly<Record<string, string>> = {
   'src/data/audioCues.ts:AudioCue.category': 'Audio routing category consumed by the common cue mixer.',
   'src/data/audioCues.ts:AudioCue.initial': 'Initial cue-playback data consumed by the common audio cue player.',
   'src/data/lights.ts:LightAnchor.angle': 'Cone angle used by common authored-light placement and rendering.',
+  'src/data/lights.ts:LightAnchor.strobe': 'Authored blink pattern (glTF light animation) that the common LightField strobes for any anchor.',
   'src/sim/district/decor.ts:DecorSpot.id': 'Authored placement identity used by the common decor registry.',
   'src/sim/interact/fireGeometry.ts:FireGeometry.layouts':
     'Authored district geometry used by the common segment-footprint fire barrier test.',

@@ -68,3 +68,25 @@ export class Knockback {
     if (--slide.ticks <= 0) delete entity.knockbackSlide;
   }
 }
+
+/** A scripted heavy throw: the body is flung from where it stands toward `to`, lies `downS` seconds after the knockdown and
+ * gets up by `until` (the CrowdFigures heavy reaction: flung, knockdown held `downS`, get-up). Presentation intent only. */
+export function scriptedKnockdown(
+  entity: EntitySnapshot,
+  tick: number,
+  throw_: { to: { x: number; z: number }; until: number; downS: number },
+): void {
+  const dx = throw_.to.x - entity.transform.x,
+    dz = throw_.to.z - entity.transform.z,
+    length = Math.max(0.001, dHypot(dx, dz));
+  entity.combat!.reaction = {
+    index: 0,
+    started: tick,
+    until: throw_.until,
+    direction: { x: dx / length, z: dz / length },
+    from: { x: entity.transform.x, z: entity.transform.z },
+    to: throw_.to,
+    heavy: true,
+    downS: throw_.downS,
+  };
+}

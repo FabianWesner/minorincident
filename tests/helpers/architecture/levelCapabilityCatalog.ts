@@ -51,6 +51,8 @@ export const sharedLevelCapabilities: Readonly<Record<string, string>> = {
   'npcs.civilians.outbreak.completeInfection': 'Completes an ordinary infection through the shared population admission operation.',
   'npcs.civilians.outbreak.face': 'Turns an actor toward a supplied point using the supplied maximum angular step.',
   'npcs.civilians.outbreak.contact': 'Runs the ordinary infected-contact test for a supplied civilian.',
+  'npcs.companion.waitAt':
+    'Holds the companion at a supplied point through the ordinary lookout controller (L8 arena edge, L9 bridge head).',
   'npcs.holdFacing': 'Marks facing already supplied by an owner; shared actor preparation consumes that mark.',
   'npcs.restore': 'Rebuilds ordinary NPC services from the current restored entity store.',
   'missions.restore': 'Restores the ordinary checkpoint using the shared mission restore pipeline.',

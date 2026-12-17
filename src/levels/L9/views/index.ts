@@ -1,8 +1,7 @@
 import { MathUtils } from 'three';
 import { palette } from '../../../data/palette';
 import { timeOfDay } from '../../../data/timeOfDay';
-import { ApcDamage } from '../../../render/apcDamage';
-import { vehicleTraits } from '../../../data/vehicles';
+import { apcDamageModel } from '../../../render/apcDamage';
 /** Level 9 views: the crossing and bus-route set-piece props, and the APC ramp jumps (wider while airborne, a thump on landing). */
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { crossingSky } from './horizon';
@@ -112,8 +111,7 @@ class LevelNineCamera implements LevelView {
 }
 
 export const levelNineViews: LevelViews = {
-  vehicleDamageModel: (entity, model) =>
-    entity.vehicle?.floor && vehicleTraits(entity.archetype)?.armoured ? new ApcDamage(model) : undefined,
+  vehicleDamageModel: apcDamageModel,
   hudWidget: vehicleWidget,
   create: (host, stage) => {
     if (stage === 'early') return [passengerAttention(host)];

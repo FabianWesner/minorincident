@@ -7,7 +7,7 @@ import { actorRadius, type SolidRegistry } from '../world/SolidRegistry';
 import { findClear } from '../../core/findClear';
 import { dropPath } from '../steering/route';
 import { clearPickupPosition } from '../steering/PickupPlacement';
-import { inMouth } from '../interact/Pickups';
+import { inMouth } from './carrying';
 import { combatHeightReachable } from '../targeting/height';
 import { infectedDef, infectedTraits } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
