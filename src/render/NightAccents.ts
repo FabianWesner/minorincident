@@ -8,6 +8,7 @@ import { footprint, type FieldLight, type LightField } from './LightField';
 import type { DistrictWorld } from '../sim/world/DistrictWorld';
 import type { AccentFire } from '../presentation/levelViewConfig';
 export type { AccentFire } from '../presentation/levelViewConfig';
+import { seeThroughKeep } from './SeeThrough';
 import { districtArts } from './districtArt';
 
 export type P2 = [number, number];
@@ -152,6 +153,9 @@ export class NightAccents extends Group {
     if (lamps.length) {
       const material = new MeshBasicNodeMaterial({ fog: false });
       material.name = 'keep_accentLamp';
+      // Raised hazard lights share the foreground cut of the rail carrying them.
+      // Ground flares stay below the mask's support band.
+      if (lamps.some(a => a.kind === 'hazard')) material.maskNode = seeThroughKeep();
       this.lamps = build(lamps, material);
       const lanterns = lamps.filter(a => a.kind === 'storm-lantern');
       if (lanterns.length) {

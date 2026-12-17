@@ -350,6 +350,7 @@ export class DistrictAssets {
   }
   /** One uncut twin per shared batch material, so every low prop of a role still shares one node build. */
   private readonly uncutMaterials = new Map<Material, PaletteMaterial>();
+  private readonly courierMaterials = new Map<Material, PaletteMaterial>();
   private readonly deckMaterials = new Map<Material, PaletteMaterial>();
   private highwayRoad?: PaletteMaterial;
   private vehicles?: PaletteMaterial;
@@ -358,6 +359,15 @@ export class DistrictAssets {
   private shop?: PaletteMaterial;
   private tileRoof?: PaletteMaterial;
   private frostedGlass?: PaletteMaterial;
+  private courierCut(material: PaletteMaterial): PaletteMaterial {
+    let twin = this.courierMaterials.get(material);
+    if (!twin) {
+      twin = material.frozenCopy().seeThrough('hull');
+      twin.name = `${material.name}:courier`;
+      this.courierMaterials.set(material, twin);
+    }
+    return twin;
+  }
   private deckCut(material: PaletteMaterial): PaletteMaterial {
     let twin = this.deckMaterials.get(material);
     if (!twin) {
@@ -481,6 +491,7 @@ export class DistrictAssets {
           // A cutaway model can already omit the camera-side wall. Its roof
           // retains normal reveal until the player steps inside.
           if (solid || (model?.uncut && node.name !== 'roof')) node.material = this.uncut(node.material);
+          else if ((placement?.courierCut || model?.courierCut) && node.name !== 'roof') node.material = this.courierCut(node.material);
           else if (deck) node.material = this.deckCut(node.material);
           else node.material.seeThrough();
           if (placement?.metalwork === 'lantern') node.material = lanternReveal(this.materials.look).fitting(node.material);
@@ -558,6 +569,7 @@ export class DistrictAssets {
     this.batchMaterials.clear();
     this.sharedMaterials.clear();
     this.uncutMaterials.clear();
+    this.courierMaterials.clear();
     this.deckMaterials.clear();
     this.batchMaterialCache.clear();
     this.dinerArtwork?.texture.dispose();

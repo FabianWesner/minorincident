@@ -74,6 +74,8 @@ export interface AssetViewTraits {
   readonly courierBody?: 'female' | 'male';
   /** Never cut by the courier see-through hole, whatever its height. */
   readonly uncut?: true;
+  /** Keep surrounding walls intact when nearby actors enlarge the group reveal. */
+  readonly courierCut?: true;
   /** Nodes kept out of static batching so they can move (doors, gates, flaps, swings). */
   readonly splitDoors?: readonly string[];
   /** Two enamel street-name blades on a single pole, labelled by district art. */
@@ -169,6 +171,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.checkpoint-gate': { splitDoors: ['gateArm'] },
   'kit.evacuation-lane': { notTucked: true },
   'kit.observation-deck': { notTucked: true },
+  'kit.reception-plaza': { courierCut: true },
   'kit.army-checkpoint': { splitDoors: ['gateArm'], mechanism: 'boom-gate' },
   'kit.market-doors': { splitDoors: ['marketLeafL', 'marketLeafR'], mechanism: 'swing-doors' },
   'int.metro-exit': { splitDoors: ['exitGate'], mechanism: 'gate-leaf' },
@@ -177,7 +180,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.canal-span': { deckSurface: true, highwaySurface: true },
   'kit.highway-onramp': { deckSurface: true, highwaySurface: true, railJoints: true },
   'kit.rail-crossing': { wideCrossing: true },
-  'int.stock-cellar': { uncut: true },
+  'int.stock-cellar': { courierCut: true },
   'bld.station-steps': { deckSurface: true },
   'int.basement-cellar': { interiorGrade: true, splitRoof: true },
   'pickup.headlamp': { pickupGlow: true },
