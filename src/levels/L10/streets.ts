@@ -1,3 +1,4 @@
+import { crossingCrash } from '../../content/districts/crossingCrash';
 import type { DistrictLayout, Point } from '../../content/districts/types';
 import type { Lane } from '../../content/districts/laneClearance';
 import { cure } from './district';
@@ -29,7 +30,9 @@ export type Section = { a: Point; b: Point; width: number };
 
 /** Every straight run of road the cure district paints (the view) and keeps clear (the layout): through streets, the approach, the layout roads. */
 export function sections({ roads }: Pick<DistrictLayout, 'roads'>): Section[] {
-  const approach: Point = [cure.bounds[0][0], cure.start[1]];
+  // The approach starts on the crash site's far bank road piece (shared, CrossingSite), its dead-end run-out (half width plus the
+  // shoulder) ending at the gully's lip: the river west of it is the crash site's.
+  const approach: Point = [crossingCrash.gully.x + crossingCrash.gully.half + serviceWidthM / 2 + shoulderM, cure.start[1]];
   const spans: Section[] = throughStreets.map(([a, b]) => ({ a, b, width: serviceWidthM }));
   spans.push({ a: approach, b: roads.edges[0].points[0], width: serviceWidthM });
   for (const { points, laneWidth: width } of roads.edges)

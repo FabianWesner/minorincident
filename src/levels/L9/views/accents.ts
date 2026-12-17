@@ -1,3 +1,4 @@
+import { crossingGullyHole } from '../../../content/districts/crossingCrash';
 import { Rng } from '../../../core/Rng';
 import { crossing } from '../../../content/districts/crossing';
 import type { Placement } from '../../../content/districts/types';
@@ -6,7 +7,7 @@ import type { DistrictArt } from '../../../render/districtArt';
 import { l9Course } from '../data';
 import { serviceFront } from './farmyards';
 import { signals } from './switchback';
-import { channelX } from './creek';
+import { farBankAccents } from '../../../render/district/crossingSite/accents';
 
 type Route = (typeof crossing.routes)[number];
 const amber = '#ffac45',
@@ -145,7 +146,7 @@ function evacuation({ light, burn, free }: Fixtures) {
   light('lantern', repair.x - 0.52, 3.68, repair.z + 9.546, 0, '#ffd090', 4, 7);
   for (const x of [446, 466])
     for (const z of [-12, 12]) for (const d of [-0.573, 0.573]) light('beacon', x, 5.904, z + d, 0, x === 446 ? '#ffcd82' : ice, 5, 0);
-  for (const x of [bridge.x - 0.64, bridge.endX - 0.46, channelX + 8.46])
+  for (const x of [bridge.x - 0.64, bridge.endX - 0.46])
     for (const k of [-1, 1])
       light('beacon', x, x < bridge.x ? 0.16 : 1.69, k * (x < bridge.x ? 5.42 : 6.66), 0, amber, 9, 4.2, k === 1 ? 0 : 1);
   // Recessed guides end before the first hinged span.
@@ -158,16 +159,12 @@ function evacuation({ light, burn, free }: Fixtures) {
     if (free(x, z, 0.51) && laneGap(x, z) > 1.3) light('flare', x, flareHeight, z, x, amber, 8, 4.3);
     if (i % 4 === 0 && free(x, -z * 2, 1.3) && laneGap(x, -z * 2) > 1.8) burn(x, -z * 2, 0.87, false, true);
   }
-  // Beyond the failure joint the burning scraps flank the walk to town.
+  // Beyond the failure joint the burning scraps flank the walk to town (the far bank's are the shared crash site's: farBankAccents).
   for (const [x, z, r] of [
     [478, 6.6, 0.69],
     [493, -6.8, 0.87],
     [497, 5.28, 0.61],
     [501, -8, 0.81],
-    [530, -5.38, 0.71],
-    [536, 4.77, 0.61],
-    [544, -4.58, 0.44],
-    [549, 5.73, 0.65],
   ]) {
     if (free(x, z, 0.56)) burn(x, z, r, false, true);
     light('flare', x + 0.81, flareHeight, z * 0.82, 0.42, signal, 8, 4.8);
@@ -179,7 +176,8 @@ export function crossingAccents(placements: readonly Placement[], origin: P2 = [
   for (const route of crossing.routes) lanes(c, route);
   wrecks(c, placements);
   evacuation(c);
-  return { points: c.points, fires: c.fires };
+  const site = farBankAccents(c.free, origin);
+  return { points: [...c.points, ...site.points], fires: [...c.fires, ...site.fires] };
 }
 export const crossingArt: DistrictArt = {
   accents: (_world, d) =>
@@ -188,5 +186,5 @@ export const crossingArt: DistrictArt = {
       d.origin as P2,
     ),
   heightOnlyTerrain: true,
-  backdropHole: [508, 524, -90, 90],
+  backdropHole: crossingGullyHole,
 };

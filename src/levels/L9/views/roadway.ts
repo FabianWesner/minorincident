@@ -81,7 +81,7 @@ export function roadway(route: Route) {
       strip(start, rail - deckHalfWidth);
       strip(rail + deckHalfWidth, end);
     } else strip(start, end);
-    if (main && j + 1 === last) strip(l9Course.bridge.endX + 16 - a[0], length);
+    // The far bank's piece (gully lip to the route end) is the shared crash site's (CrossingSite), which L10 opens on.
     distance += length;
   }
   const g = new BufferGeometry();

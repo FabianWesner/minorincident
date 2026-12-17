@@ -1,16 +1,17 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
 import type { Placement } from '../../../content/districts/types';
 import { Rng } from '../../../core/Rng';
-import { Sculpt, type Point } from '../../../render/props/Sculpt';
-import { l9Course } from '../data';
+import { Sculpt, type Point } from '../../props/Sculpt';
+import { crossingCrash } from '../../../content/districts/crossingCrash';
+import { assetView } from '../../../assets/viewTraits';
 
-// Dimensions of the terrain cut relative to the west abutment.
-const rim = 8,
+// Dimensions of the terrain cut (the shared crash-site gully, tools/blender/sslib/crossing_crash.py).
+const rim = crossingCrash.gully.half,
   bed = 4,
-  cut = 5.5,
+  cut = crossingCrash.gully.depth,
   halfLength = 90,
   taper = 50;
-export const channelX = l9Course.bridge.endX + rim;
+export const channelX = crossingCrash.gully.x;
 const waterLevel = -4.54;
 export function channel() {
   const pos: number[] = [],
@@ -141,7 +142,7 @@ export function riverbanks(low: boolean, placements: readonly Placement[]) {
     position: [x, , z],
     assetId,
   } of placements) {
-    if (assetId !== 'prop.tree' || Math.abs(x - channelX) > rim || Math.abs(z) >= halfLength) continue;
+    if (!assetView(assetId)?.bankIslet || Math.abs(x - channelX) > rim || Math.abs(z) >= halfLength) continue;
     const d = depth(z),
       u = x - channelX,
       k = Math.sign(u);

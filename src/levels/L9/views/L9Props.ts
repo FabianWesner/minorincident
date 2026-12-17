@@ -6,12 +6,11 @@ import type { Materials } from '../../../render/Materials';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import { axleShade, collapseAge } from './chassis';
 import { l9Of } from '../access';
-import { span, roofBag, swingArm } from './viaduct';
+import { roofBag, swingArm } from './viaduct';
+import { span, spanBays } from '../../../render/district/crossingSite/span';
 import { jump, boost } from './jumpWorks';
 
-const spanCount = 4,
-  spanLength = 4,
-  deckHeight = 0.05;
+const { count: spanCount, length: spanLength, deckHeight } = spanBays;
 const fallDelayTicks = 14,
   fallDurationTicks = 35;
 
@@ -52,7 +51,7 @@ export class L9Props extends Group {
     for (let i = 0; i < spanCount; i++) {
       const bay = new Group();
       install(bay, geo);
-      bay.position.set(cfg.bridge.endX + i * spanLength, deckHeight, cfg.bridge.z);
+      bay.position.set(spanBays.fromX + i * spanLength, deckHeight, cfg.bridge.z);
       this.bridge.push(bay);
       this.add(bay);
     }
@@ -106,8 +105,8 @@ export class L9Props extends Group {
     this.bridgeGate.visible = !driving.evacuationDone;
     for (const [i, span] of this.bridge.entries()) {
       const fall = Math.max(0, Math.min(1, (age - i * fallDelayTicks) / fallDurationTicks));
-      span.rotation.z = -fall * 1.1;
-      span.position.y = deckHeight - fall * 2.5;
+      span.rotation.z = fall * spanBays.roll;
+      span.position.y = deckHeight - fall * spanBays.drop;
     }
     const p = car.transform;
     if (age < 0) {

@@ -18,6 +18,14 @@ export const crossingCrash = {
   courier: { x: 527.5, z: 2.6 },
 } as const;
 
-/** True for a point inside the gully box (the river and both banks): nobody walks or stands there. */
-export const inCrossingGully = (x: number, z: number, margin = 0): boolean =>
-  Math.abs(x - crossingCrash.gully.x) <= crossingCrash.gully.half + margin && Math.abs(z) <= 90;
+/** The through road on the far bank, from the gully lip to the end of L9's road (12 m, crowned macadam, 72 m texture repeat). */
+export const farBankRoad = { toX: 550, width: 12, height: 0.029, repeatM: 72 } as const;
+
+/** The gully's sunken stretch the backdrop plane must leave open (DistrictArt.backdropHole), [x0, x1, z0, z1]. */
+export const crossingGullyHole = [
+  crossingCrash.gully.x - crossingCrash.gully.half,
+  crossingCrash.gully.x + crossingCrash.gully.half,
+  -90,
+  90,
+] as const;
+

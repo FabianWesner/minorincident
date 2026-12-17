@@ -516,8 +516,8 @@ export const levelViewSeams = {
     reason: 'The rebuilt route covers the entire terrain and still needs the original height samples for wheel and foot contacts.',
   },
   'src/render/districtArt.ts:DistrictArt.backdropHole': {
-    dispatch: 'level', levels: ['L9'],
-    reason: 'L9 supplies DistrictArt.backdropHole: A sunken stretch the backdrop plane must leave open, district-local [x0, x1, z0, z1].',
+    dispatch: 'level', levels: ['L9', 'L10'],
+    reason: 'L9 and L10 supply DistrictArt.backdropHole: the crash-site gully both open on, a sunken stretch the backdrop plane must leave open, district-local [x0, x1, z0, z1].',
   },
   'src/render/districtArt.ts:DistrictArt.burningOnArrival': {
     dispatch: 'level', levels: ['L10'],

@@ -26,10 +26,10 @@ import {
 import { revetment } from './revetment';
 import { farmyards, serviceFront } from './farmyards';
 import { feeders } from './feeders';
-import { channelX, reflections, riverbanks, channel } from './creek';
-import { surface } from './macadam';
+import { surface } from '../../../render/district/crossingSite/macadam';
 import { railway, verge } from './switchback';
-import { transfer, approach, shoulder, railApron, apronLength } from './transfer';
+import { transfer, approach, railApron, apronLength } from './transfer';
+import { shoulder } from '../../../render/district/crossingSite/shoulder';
 
 /** The three surfaces take their centre lines and night response from the
  * existing road. Shoulder reflectors sit clear of the line of travel. */
@@ -49,7 +49,6 @@ export class Crossing extends DistrictDressing {
     const districts = view.districts()!.world.districts;
     for (const district of districts) {
       const remaining = district.decay.placements.filter(p => !district.decay.removed.includes(p.id));
-      for (const bank of riverbanks(low, remaining)) this.model(bank, channelX, 0, 0, 'whole');
       for (const p of remaining) {
         const front = serviceFront(p);
         if (front?.fuel) this.sign(legend('AUTO SERVICE', '#992b22'), front.x, 3.514, front.z + 0.233, 3.86, 0.601, 0, 'whole');
@@ -57,9 +56,6 @@ export class Crossing extends DistrictDressing {
       for (const yard of farmyards(remaining, low)) this.model(yard, district.origin[0], district.origin[1], 0, 'whole');
       for (const span of feeders(remaining, low)) this.model(span, district.origin[0], district.origin[1], 0, 'whole');
     }
-    const flow = paint(size / 4, size, reflections);
-    flow.wrapT = RepeatWrapping;
-    this.paving('creek', flow, channel());
     for (const [i, route] of crossing.routes.entries()) {
       const { id, points, width } = route,
         main = id === 'road';
@@ -86,11 +82,8 @@ export class Crossing extends DistrictDressing {
     for (const side of [-1, 1]) {
       const runoff = paint(size / 2, size / 8, shoulder);
       const rim = bridge.halfZ + 2;
-      for (const bank of [-1, 1]) {
-        const end = bank < 0 ? bridge.endX : channelX * 2 - bridge.endX;
-        const length = bank < 0 ? span : 23;
-        this.floor('shoulder' + side, runoff, end + (bank * length) / 2, rim * side, length, 4, 0.038, side > 0 ? 0 : Math.PI);
-      }
+      // The far bank's run-off is part of the shared crash site (CrossingSite).
+      this.floor('shoulder' + side, runoff, bridge.endX - span / 2, rim * side, span, 4, 0.038, side > 0 ? 0 : Math.PI);
     }
     this.wayfinding();
     for (const x of [446, 466])

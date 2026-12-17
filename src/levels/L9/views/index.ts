@@ -10,6 +10,7 @@ import { roadControls } from './roadControls';
 import { RearView } from './rearView';
 import { RoadLens } from './driver';
 import { Crossing } from './Crossing';
+import { CrossingSite } from '../../../render/district/crossingSite/CrossingSite';
 import { L9Props } from './L9Props';
 import { l9Of } from '../access';
 import { vehicleWidget } from './vehicleWidget';
@@ -136,7 +137,7 @@ export const levelNineViews: LevelViews = {
           sky.material.dispose();
         },
       });
-      if (host.districts()) views.push(new Crossing(host));
+      if (host.districts()) views.push(new Crossing(host), new CrossingSite(host, { fallen: false }));
       const props = new L9Props(host.world, host.materials, host.quality() === 'low');
       views.push({
         object: props,

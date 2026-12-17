@@ -82,6 +82,8 @@ export interface AssetViewTraits {
   readonly splitDoors?: readonly string[];
   /** Two enamel street-name blades on a single pole, labelled by district art. */
   readonly streetPost?: true;
+  /** Rooted where the crash-site gully shallows: the river banks tie it back into the slope on a small rock islet. */
+  readonly bankIslet?: true;
   /** Carries the shared neon diner sign (one artwork for every LOD). */
   readonly neonSign?: true;
   /** Keeps its high texture atlas on the low tier (the reduced atlas shifts its night coat colour). */
@@ -161,7 +163,7 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'prop.privacy-fence': { lod: 'privacy-fence', border: { side: 0.2, rail: 1.663 } },
   'prop.picket-fence': { border: { side: 0.2, rail: 1.135, paving: 0.17 } },
   'prop.bench': { planting: 'pots' },
-  'prop.tree': { planting: 'base' },
+  'prop.tree': { planting: 'base', bankIslet: true },
   'prop.street-tree': { planting: 'base' },
   'prop.street-tree-blossom': { planting: 'base' },
   'prop.garden-bush': { planting: 'base' },
