@@ -53,7 +53,7 @@ import { NightAccents, nightAccents } from '../NightAccents';
 import { interiorLiner, linedBuildings } from './InteriorLiner';
 import { DistrictDecals } from './DistrictDecals';
 import { artsOf, districtArt, districtArts, type DistrictArt, type DistrictArtBuild } from '../districtArt';
-import { assetView } from '../../assets/viewTraits';
+import { assemblyAt, assetView } from '../../assets/viewTraits';
 
 type CrownGroups = Map<string, { tokens: [PaletteToken, PaletteToken]; refs: Object3D[] }>;
 
@@ -734,8 +734,16 @@ async function addInstanceBatch(
   const [id, power, variant] = key.split(':'),
     decay = variant || undefined;
   if (assetView(id)?.machineGunMount) return addMachineGuns(parts, deps, root, id, power, decay, refs);
-  if (!worldAssets[id]) return addDressingBatch(parts, deps, d, root, id, power, decay, refs);
-  return addLodBatch(parts, deps, d, root, id, power, decay, refs, initialLods);
+  const build = (group: Object3D[]) =>
+    worldAssets[id]
+      ? addLodBatch(parts, deps, d, root, id, power, decay, group, initialLods)
+      : addDressingBatch(parts, deps, d, root, id, power, decay, group);
+  const assembly = assetView(id)?.assembly;
+  if (!assembly) return build(refs);
+  // A single district can contain both roadside poles and transmission poles.
+  const tall = refs.filter(ref => assemblyAt(id, ref.scale.y));
+  if (!tall.length || tall.length === refs.length) return build(refs);
+  await Promise.all([build(tall), build(refs.filter(ref => !assemblyAt(id, ref.scale.y)))]);
 }
 
 /** HMG nests keep their authored gun/muzzle hierarchy (one clone per placement). */
@@ -772,7 +780,7 @@ async function addDressingBatch(
   decay: string | undefined,
   refs: Object3D[],
 ): Promise<void> {
-  const prototype = await deps.registry.asset(id, power === 'true', deps.low() ? 'lod2' : 'lod0', decay);
+  const prototype = await deps.registry.asset(id, power === 'true', deps.low() ? 'lod2' : 'lod0', decay, refs[0]?.scale.y);
   const batch = new InstancedGroup(prototype, refs.slice(), deps.instanceCapacity ?? refs.length);
   if (deps.low() && viewConfigOf(deps.world).district.lowBatchShadowsOff)
     batch.traverse(node => {
@@ -813,7 +821,7 @@ async function addLodBatch(
   const farLoaded = initialLods.get(id)?.has('lod2') ?? true;
   const prototypes = await Promise.all(
     [nearLoaded ? 'lod1' : 'lod2', farLoaded ? 'lod2' : 'lod1'].map(lod =>
-      deps.registry.asset(id, power === 'true', lod as 'lod1' | 'lod2', decay),
+      deps.registry.asset(id, power === 'true', lod as 'lod1' | 'lod2', decay, refs[0]?.scale.y),
     ),
   );
   // A level uses the shared vertex-attribute instancing path; live counts stay
