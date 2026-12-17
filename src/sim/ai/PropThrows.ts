@@ -1,3 +1,4 @@
+import { flightStruck, struckBodies } from './thrownStrike';
 import { dropPath } from '../steering/route';
 import { ticksCeil } from '../../core/maths';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
@@ -376,7 +377,7 @@ export class PropThrows {
     let victim: EntitySnapshot | undefined,
       along = Infinity;
     const hitRadius = Math.max(1, f.radius ?? 1);
-    for (const e of this.struckBodies(p, hitRadius + 0.2, source, f)) {
+    for (const e of struckBodies(this.world, p, hitRadius + 0.2, source, f)) {
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
       const floor = this.world.systems.districts?.groundHeight(p.x, p.z) ?? 0;
       const height = body ? body.translation().y : floor + 0.7 + 1.3 * (1 - next / f.range) + dSin((Math.PI * next) / f.range) * 0.6;
@@ -437,28 +438,6 @@ export class PropThrows {
       return true;
     }
     return false;
-  }
-  /**
-   * Everyone a thrown object can strike near `p`: living humans and, PO 2026-12-17 ("When the Mega throws a stone and hits a
-   * zombie or a regular civilian, they should also get hurt by it, not only the player"), other infected too (never the
-   * thrower or the living body it threw).
-   */
-  private *struckBodies(p: { x: number; z: number }, r: number, source: { id: number }, f: { objectId: number }): Iterable<EntitySnapshot> {
-    const seen = new Set<number>();
-    for (const human of this.world.systems.infected!.hearing.humans.within(p, r)) {
-      const e = this.world.entities.get(human.id);
-      if (e && !seen.has(e.id)) {
-        seen.add(e.id);
-        yield e;
-      }
-    }
-    for (const id of this.world.spatial.query({ x: p.x, z: p.z, r })) {
-      const e = this.world.entities.get(id);
-      if (!e?.infected || seen.has(id) || id === source.id || id === f.objectId || e.hidden || e.health.current <= 0) continue;
-      if (dHypot(e.transform.x - p.x, e.transform.z - p.z) > r) continue;
-      seen.add(id);
-      yield e;
-    }
   }
   private impact(source: EntitySnapshot, p: { x: number; z: number }): void {
     this.world.systems.infected!.notifyProjectile({
@@ -631,7 +610,7 @@ export class PropThrows {
     this.positionProjectile(a, false);
     let victim: EntitySnapshot | undefined,
       along = Infinity;
-    for (const e of this.struckBodies(p, 1.2, source, f)) {
+    for (const e of struckBodies(this.world, p, 1.2, source, f)) {
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
       const vx = e.transform.x - old.x,
         vz = e.transform.z - old.z,
@@ -654,7 +633,7 @@ export class PropThrows {
     // A lob comes down on its landing ring: the nearest human within 2 m of where it lands (the group shuffles while it flies).
     if (!victim && f.lob && next >= f.range) {
       let best = 2;
-      for (const e of this.struckBodies(p, 2, source, f)) {
+      for (const e of struckBodies(this.world, p, 2, source, f)) {
         const d = dHypot(e.transform.x - p.x, e.transform.z - p.z);
         if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e) || d > best) continue;
         best = d;
@@ -776,7 +755,6 @@ export class PropThrows {
     delete a.barrageProjectiles;
   }
   update(): void {
-    const player = this.world.entities.get(1)!;
     for (let i = this.flights.length - 1; i >= 0; i--) {
       const flight = this.flights[i],
         p = flight.prop.body.translation(),
@@ -786,18 +764,7 @@ export class PropThrows {
       if (controller)
         for (let c = 0; c < controller.numComputedCollisions(); c++)
           if (controller.computedCollision(c)?.collider?.parent()?.handle === flight.prop.body.handle) contact = true;
-      let struck: EntitySnapshot | undefined =
-        contact || dHypot3(p.x - player.transform.x, p.y - player.transform.y, p.z - player.transform.z) < flight.prop.radius + 0.6
-          ? player
-          : undefined;
-      // PO 2026-12-17: a thrown car or crate hurts anyone it strikes (civilians, soldiers, other infected), not only her.
-      if (!struck)
-        for (const e of this.struckBodies(p, flight.prop.radius + 0.6, { id: flight.sourceId }, { objectId: -1 })) {
-          if (e.id === 1 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
-          if (dHypot3(p.x - e.transform.x, p.y - e.transform.y, p.z - e.transform.z) >= flight.prop.radius + 0.6) continue;
-          struck = e;
-          break;
-        }
+      const struck = flightStruck(this.world, p, flight.prop.radius + 0.6, flight.sourceId, contact);
       if (struck) {
         const speed = dHypot3(v.x, v.y, v.z),
           damage = Math.min(80, flight.prop.mass * speed * speed * 0.005);
