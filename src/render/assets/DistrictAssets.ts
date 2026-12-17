@@ -362,6 +362,7 @@ export class DistrictAssets {
   private highwayRoad?: PaletteMaterial;
   private vehicles?: PaletteMaterial;
   private windows?: PaletteMaterial;
+  private enamel?: PaletteMaterial;
   private wood?: PaletteMaterial;
   private shop?: PaletteMaterial;
   private tileRoof?: PaletteMaterial;
@@ -474,6 +475,14 @@ export class DistrictAssets {
               node.material = this.windows ??= houseGlass(this.materials);
             } else if (node.name === 'static-body' && carFinish(placement?.carProfileM ? id : modelId, node.geometry)) {
               node.material = this.vehicles ??= carMaterial(this.materials);
+            } else if (node.name === 'static-body' && this.materials.tiledWalls?.includes(id)) {
+              if (!this.enamel) {
+                const base = varying(this.materials.sample(attribute('_palette', 'float')), 'worldPaletteColor');
+                this.enamel = this.materials.shaded(base, undefined, { wallMap: this.materials.wallMap });
+                this.enamel.userData.batchFeatures = 'surface:enamel';
+                this.batchMaterials.add(this.enamel);
+              }
+              node.material = this.enamel;
             } else if (node.name === 'static-body' && cedarFences.has(id)) {
               this.wood ??= this.materials.shaded(cedar(this.materials.sample(attribute('_palette', 'float'))));
               this.wood.userData.batchFeatures = 'surface:cedar';

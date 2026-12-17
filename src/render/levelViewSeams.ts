@@ -11,6 +11,7 @@ export const levelViewSeams = {
   'src/presentation/levelViewConfig.ts:AccentFire.radiance': { dispatch: 'level', levels: ['L2', 'L4', 'L7', 'L9'], reason: 'Burning vehicles illuminate the rescue and evacuation routes.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.crownRadiusScale': { dispatch: 'level', levels: ['L2'], reason: 'Prune the tree overlooking the rescue lane while preserving its trunk and collision.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.modelBaseOffsetsM': { dispatch: 'level', levels: ['L2', 'L3'], reason: 'Align the rescue bridge with the road and loose debris with the raised pavements.' },
+  'src/presentation/levelViewConfig.ts:DistrictViewConfig.tiledWalls': { dispatch: 'level', levels: ['L6'], reason: 'Close walls and retaining faces share glazed relief at first-person distances.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.dressedPlacements': { dispatch: 'level', levels: ['L6'], reason: 'Fit shelter bedding at authored anchors.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.backdropParking': { dispatch: 'level', levels: ['L8'], reason: 'Park the embedded sedan on the inaccessible service road outside the wall.' },
   'src/presentation/levelViewConfig.ts:DistrictViewConfig.modelAssets': { dispatch: 'level', levels: ['L1', 'L2', 'L3', 'L5', 'L8'], reason: 'Use the staffed clinic, local street furniture, debris and a dropped prop in place of the held model.' },

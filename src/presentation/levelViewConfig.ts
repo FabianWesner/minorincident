@@ -201,6 +201,8 @@ export interface SurfaceStep {
   readonly apronEndZ: number;
 }
 export interface DistrictViewConfig {
+  /** World-scale ceramic relief on close architectural faces. */
+  readonly tiledWalls?: readonly string[];
   readonly courierLettering?: string;
   /** Render asset by layout id. Markers, physics, lamps and animation still use the placed id. */
   readonly modelAssets?: Readonly<Record<string, string>>;

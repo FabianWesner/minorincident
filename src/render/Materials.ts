@@ -1,7 +1,9 @@
+import { enamelRelief } from './district/wallFinish';
 import { weatherSurface } from './WeatherView';
 // Adapted from Bruno Simon folio-2025 Materials.js (MIT).
 import {
   DataTexture,
+  DoubleSide,
   FrontSide,
   NearestFilter,
   SRGBColorSpace,
@@ -40,6 +42,7 @@ import type { Lighting } from './Lighting';
 export class Materials {
   /** Shared render clock (Lighting.clock): the district view advances it once per frame. */
   readonly wind;
+  readonly wallMap?: Texture;
   readonly texture: DataTexture;
   private readonly cache = new Map<string, PaletteMaterial>();
   private readonly textureReleases = new Map<string, () => void>();
@@ -49,7 +52,9 @@ export class Materials {
   constructor(
     private readonly lighting: Lighting,
     readonly renderer?: WebGPURenderer,
+    readonly tiledWalls?: readonly string[],
   ) {
+    if (tiledWalls?.length) this.wallMap = enamelRelief();
     this.wind = lighting.clock;
     const data = new Uint8Array(paletteTokens.length * 8);
     const sheets: Partial<Record<PaletteToken, string>>[] = [{}, worldPalette];
@@ -139,8 +144,10 @@ export class Materials {
           : !vertexColors && (token === 'asphalt' || token === 'sidewalk')
             ? paving(token === 'asphalt' ? original : this.look.nodes.sidewalk.rgb, token === 'asphalt')
             : original;
+      const wallMap = token === 'sidewalk' && side === DoubleSide ? this.wallMap : undefined;
       material = new PaletteMaterial(token, this.texture, this.lighting, 0, undefined, false, {
-        base,
+        base: wallMap ? swatch : base,
+        wallMap,
         surface: surfaceClass ? uniform(surfaceClass) : undefined,
         glow: emissive ? base.div(luminance(base).max(0.001)).mul(emissive) : undefined,
       });
@@ -304,11 +311,13 @@ export class Materials {
     return this.textureKeys.size;
   }
   /** Rigid character parts share their authored vertex swatches and blood mask. */
-  fromVertexColors(name: string): PaletteMaterial {
-    const key = `vertices:${name}`;
+  fromVertexColors(name: string, wall = false): PaletteMaterial {
+    const key = `vertices:${name}:${wall}`;
     let material = this.cache.get(key);
     if (!material) {
-      material = new PaletteMaterial('picketWhite', this.texture, this.lighting, 0, undefined, true);
+      material = wall && this.wallMap
+        ? this.shaded(attribute('color', 'vec3'), undefined, { wallMap: this.wallMap })
+        : new PaletteMaterial('picketWhite', this.texture, this.lighting, 0, undefined, true);
       material.name = name;
       this.cache.set(key, material);
     }
@@ -360,6 +369,7 @@ export class Materials {
     this.cache.clear();
     this.nearestCache.clear();
     this.owned.length = 0;
+    this.wallMap?.dispose();
     this.texture.dispose();
   }
 }
