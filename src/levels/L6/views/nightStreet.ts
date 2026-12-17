@@ -1,3 +1,4 @@
+import { cypress } from '../../../render/district/floweringTrees';
 import type { BedLayout } from '../../../render/district/StreetPlanting';
 import { Sculpt } from '../../../render/props/Sculpt';
 import { bone, box, disc, honey, sea } from '../../../render/district/signCanvas';
@@ -232,12 +233,27 @@ export function skyline(c: Brush, moon: boolean) {
   }
 }
 
-export const avenue: BedLayout = (_plant, shrub, compact, random, pine) => {
+// Bake the cool shop-window reflection into the upward-facing sprays once.
+function nightCypress(compact: boolean) {
+  const tree = cypress(compact);
+  const color = tree.getAttribute('color');
+  const normal = tree.getAttribute('normal');
+  const position = tree.getAttribute('position');
+  const crownHeight = 2.4;
+  for (let i = 0; i < color.count; i++) {
+    const sky = Math.max(0, normal.getY(i)) * (0.25 + 0.75 * position.getY(i) / crownHeight);
+    color.setXYZ(i, color.getX(i) + sky * 0.24, color.getY(i) + sky * 0.56, color.getZ(i) + sky * 0.32);
+  }
+  return tree;
+}
+
+export const avenue: BedLayout = (_plant, shrub, compact, random, _pine, ornament) => {
+  const pine = ornament(nightCypress(compact));
   for (const z of [-0.38, 30.38]) {
     for (let i = 0; i < 4; i++) {
       const x = 264.54 + 8 * i;
       pine(x, deckHeight, z, i, 1.15 + random() * 0.72);
-      for (let j = 0; j < (compact ? 2 : 4); j++) shrub(x - 0.73 + random() * 1.46, deckHeight, z, random() * 6.28, 1.08 + random());
+      for (let j = 0; j < (compact ? 2 : 4); j++) shrub(x - 0.73 + random() * 1.46, deckHeight + 0.14, z, random() * 6.28, 1.08 + random());
     }
   }
 };
