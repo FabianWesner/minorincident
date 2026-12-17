@@ -25,7 +25,7 @@ import { cure } from './district';
 import { finale } from './data/finale';
 import { cureFinaleText } from './LevelTenFinale';
 import { hangarBriefingText } from './hangarBriefing';
-import { cureWeaponPickups, cureEncounters, cureEncounterSlots } from './encounters';
+import { cureWeaponPickups, cureEncounters, cureEncounterSlots, cureFindPassedM } from './encounters';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { alphaLooks } from '../../data/alphaLooks';
 
@@ -192,7 +192,7 @@ export const levelTenPresentation: LevelPresentation = {
       const next = (farm ? cureWeaponPickups.slice(0, 4) : restricted ? cureWeaponPickups.slice(4) : []).find(
         p =>
           !mission.state.states[`found-${p.id}`] &&
-          !(courierX !== undefined && (mission.def.anchors[p.anchor]?.x ?? Infinity) < courierX - 15),
+          !(courierX !== undefined && (mission.def.anchors[p.anchor]?.x ?? Infinity) < courierX - cureFindPassedM),
       );
       if (next && mission.def.anchors[next.anchor]) return mission.def.anchors[next.anchor];
       // The Mega is a combat target, not a destination: the ring stays at the dispersal console.

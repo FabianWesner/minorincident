@@ -109,6 +109,8 @@ export function levelOneMission(resolve: (district: DistrictId, anchor: string) 
     { kind: 'state', key: 'safe', value: true },
     { kind: 'gate', id: 'fire-shutter', open: false },
   ];
+  // Guaranteed weapons (src/sim/missions/guaranteedWeapons.ts): the garage bat by the end of its step.
+  def.guaranteedWeapons = [{ action: 'weapon.bat', by: bat.id }];
   def.finish = [fire.id];
   return def;
 }
