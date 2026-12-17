@@ -191,3 +191,15 @@ test('speech changes aperture and brows without changing the resident portrait o
   expect(apertures.size).toBeGreaterThan(6);
   expect(brows.size).toBe(3);
 });
+
+test('distressed dialogue articulates without relaxing the frightened brows', () => {
+  const apertures = new Set<number>();
+  for (let frame = 0; frame < 20; frame++) {
+    const t = frame / 60;
+    const line = expressionCode(11, t, 0, false, true, false, true);
+    expect(line >> 21).toBeGreaterThanOrEqual(4);
+    expect(line >> 21).toBe(expressionCode(11, t, 0, false, true, false) >> 21);
+    apertures.add((line >> 17) & 15);
+  }
+  expect(apertures.size).toBeGreaterThan(6);
+});

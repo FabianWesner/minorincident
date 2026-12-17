@@ -503,16 +503,16 @@ export class CivilianPose {
         );
     }
     this.services.tintOf(e, index);
-    if (this.state.panicPanel && !personActivity.down) {
+    if (this.state.panicPanel && personActivity.expressive) {
       const world = this.state.world;
       const player = world.entities.get(1)!.transform;
       const follows = c.survivor?.mode === 'follow' || c.ally?.follow?.targetId === 1;
-      if (personActivity.talking || follows || (this.state.lod === 'lod0' && Math.hypot(player.x - presented.x, player.z - presented.z) < 12)) {
+      if (personActivity.voicing || follows || (this.state.lod === 'lod0' && Math.hypot(player.x - presented.x, player.z - presented.z) < 12)) {
         const target = world.entities.get(c.attacker || c.ally?.targetId || 1)?.transform ?? player;
         const direction = Math.atan2(presented.z - target.z, target.x - presented.x) - presented.yaw;
         const glance = eyeGlance(direction);
         const hit = c.state === 'grabbed' || c.state === 'bitten';
-        const code = expressionCode(e.id, world.tick / 60, glance, personActivity.speed > 2, personActivity.frightened, hit, personActivity.talking);
+        const code = expressionCode(e.id, world.tick / 60, glance, personActivity.speed > 2, personActivity.frightened, hit, personActivity.voicing);
         this.state.tint.setW(index, this.state.tint.getW(index) + code);
       }
     }

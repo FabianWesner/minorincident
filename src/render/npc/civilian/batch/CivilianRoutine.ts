@@ -1,6 +1,6 @@
 import { waitingIdle } from '../../waitingIdle';
 import { bubbleSpeaker, speakingNpc, talkClip } from '../../talkingNpc';
-import { levelConfig } from '../../../../presentation/levelPresentation';
+import { levelConfig, presentationOf } from '../../../../presentation/levelPresentation';
 import { civilianClips } from '../../../characters/bakeInfected';
 import { strides } from '../../../characters/clips';
 import type { EntitySnapshot } from '../../../../sim/world/types';
@@ -32,9 +32,12 @@ const escapePace = 1.8;
 export class CivilianRoutine {
   readonly pose: CivilianPose;
   private danger = false;
+  private caller?: number;
 
   beginBatch() {
     const { level, systems } = this.state.world;
+    const alarm = presentationOf(this.state.world).hud?.alarm?.(this.state.world);
+    this.caller = alarm && alarm.kind !== 'lost' && alarm.until > this.state.world.tick ? alarm.id : undefined;
     this.danger = !!systems.missions && !!levelConfig(level).crowd.civilianAlarm?.(systems.missions.state);
   }
 
@@ -172,7 +175,7 @@ export class CivilianRoutine {
     conversationStep: ConversationStep,
     workSpot: WorkSpot,
   ) {
-    const { stagedPose, bubbleLine, heldStory, holdsStoryClip, speaking } = personCues;
+    const { stagedPose, lineSpeaker, bubbleLine, heldStory, holdsStoryClip, speaking } = personCues;
     const { conversation, conversationSpeed } = conversationStep;
     const { workSpeed } = workSpot;
     const down = c.state === 'down' || c.state === 'finished' || (this.state.world.tick < c.knockedUntil && !holdsStoryClip);
@@ -219,9 +222,14 @@ export class CivilianRoutine {
     const gesture = talking ? this.state.props?.talkGestures?.get(e.id) : undefined;
     const conversationClip = talking ? (gesture?.clip ?? (talkClip(e.id, this.state.world.tick) as Clip)) : null;
     const world = this.state.world;
-    const frightened = !down && !rising && storyClip !== 'death-side' && frightenedCivilian(c, world.tick, this.danger);
+    // Physical acting can own the arms while a subtitle still owns the mouth.
+    const calling = this.caller === e.id;
+    const expressive = !down && !rising && storyClip !== 'death-side';
+    const voicing = expressive && (lineSpeaker || bubbleLine || calling);
+    const frightened = expressive && (calling || storyClip === 'npc-cower' || storyClip === 'npc-plead' ||
+      frightenedCivilian(c, world.tick, this.danger));
     return {
-      frightened,
+      frightened, voicing, expressive,
       down,
       rising,
       startle,
