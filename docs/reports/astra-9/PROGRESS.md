@@ -41,3 +41,5 @@ Fresh strict comparison with 51999c9a2 passed 60/60 cases, including full state.
 [F2](F2.jpg) Repacked 31 human infected LOD0 bakes with xatlas and 12 px gutters. Reprojected existing paint, so original fine-detail limits remain. One close HIGH atlas can promote to 2048 under a 128 MiB shared-map ceiling. LOW keeps compact maps. L6 and close Scene Lab probes, including a confirmed 2048 request.
 
 [F3](F3.jpg) Recharted 22 paired survivor skins, including their turned bakes, with independent RGB and nearest region sampling. Reduced complexion transfer onto cool cloth and dark facial hair. WebGPU HIGH cast close and back views.
+
+[Arms](Arms.jpg) Actual L6 abandon checkpoint, HIGH above LOW. Fire axe, handgun, shotgun, army MG, assault rifle, hunting rifle. Last two equipped by the capture harness. Sleeves and hand retained. No arm edits.
