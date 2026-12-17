@@ -14,6 +14,7 @@ import { angleDelta, motionLimits } from '../../core/MotionResponse';
 import type { CompanionFollow } from '../followers/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { yieldToInfected } from './companionInfectedYield';
 const doorSides = [0, 0.5, -0.5, 0.25, -0.25, ...Array.from({ length: 56 }, (_, i) => Math.ceil((i + 1) / 2) * 0.15 * (i % 2 ? -1 : 1))];
 const approaching = new Set(['chase', 'attack', 'alerted', 'migration']);
 /** Immune hero: courage replaces HP, path seeking is shared with E07, with no player collider. */
@@ -152,6 +153,8 @@ export class Companion {
       e.transform.yaw = -dAtan2(player.z - e.transform.z, player.x - e.transform.x);
       if (!this.world.solids.clear(e.transform, actorRadius(e), e.id)) e.transform.yaw = yaw;
       delete c.contactYield;
+      delete c.infectedYield;
+      delete c.infectedPress;
       delete c.contactFrom;
       delete c.contactRejected;
       delete c.letPass;
@@ -201,6 +204,8 @@ export class Companion {
           c.following = false;
           c.velocity = { x: 0, z: 0 };
           delete c.contactYield;
+          delete c.infectedYield;
+          delete c.infectedPress;
           delete c.contactFrom;
           delete c.contactRejected;
           delete c.letPass;
@@ -295,7 +300,8 @@ export class Companion {
         return;
       }
     }
-    this.fetchOrFollow(e, c, player);
+    // An infected held behind the standing dog for over a second: the dog walks out of its lane to the courier.
+    if (!yieldToInfected(this.world, e, c, player)) this.fetchOrFollow(e, c, player);
     if (!this.safe && this.world.tick >= c.barkAt)
       for (const enemy of ai.active) {
         const dx = enemy.transform.x - player.transform.x,
@@ -525,6 +531,8 @@ export class Companion {
         c.following = true;
         dropPath(c);
         delete c.contactYield;
+        delete c.infectedYield;
+        delete c.infectedPress;
         delete c.contactFrom;
         delete c.contactRejected;
         delete c.letPass;

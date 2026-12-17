@@ -66,9 +66,15 @@ export function courierFollower(e: EntitySnapshot): boolean {
       !!e.companion)
   );
 }
-/** The shared contact-permission consumer used by solid sweeps and crowd separation. */
+/** The shared contact-permission consumer used by solid sweeps and crowd separation. A dog stepping aside for an infected
+ * held behind it (companionInfectedYield) may walk past the courier: her spacing ring otherwise keeps it in a nook's mouth. */
 export function companionPasses(a: EntitySnapshot, b: EntitySnapshot): boolean {
-  return a.companion?.letPass?.id === b.id || b.companion?.letPass?.id === a.id;
+  return (
+    a.companion?.letPass?.id === b.id ||
+    b.companion?.letPass?.id === a.id ||
+    (!!a.companion?.infectedYield && b.id === 1) ||
+    (!!b.companion?.infectedYield && a.id === 1)
+  );
 }
 /** Passengers and clingers have an explicit owner. Cosmetics (dead bodies, debris) have no actor mask. */
 export function pairExempt(a: EntitySnapshot | undefined, b: EntitySnapshot): boolean {
