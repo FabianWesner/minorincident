@@ -9,10 +9,12 @@ import { followerPaceSeeds, type FollowerPaceSeed } from './followerPace';
 interface SeedJob {
   level: RunnerLevel;
   tier: 'low' | 'high';
+  /** Passive hold window in seconds (the level's seed-1 passive stage); undefined = the ordinary budget. */
+  passiveSeconds?: number;
   passive: boolean;
   seed: number;
 }
-export async function runSeed({ level, tier, passive, seed }: SeedJob): Promise<FollowerPaceSeed> {
+export async function runSeed({ level, tier, passive, seed, passiveSeconds }: SeedJob): Promise<FollowerPaceSeed> {
   console.log(`[qa:follower-pace] ${level} ${tier}/${passive ? 'passive' : 'complete'} seed ${seed}`);
   const campaign = startCampaign(level);
   campaign.seed = seed;
@@ -20,7 +22,8 @@ export async function runSeed({ level, tier, passive, seed }: SeedJob): Promise<
   let observer: SimObserver | undefined;
   const row: FollowerPaceSeed = { seed, valid: false, companions: [], phases: [] };
   try {
-    const run = await runLevel(level, 'complete', seed, undefined, 'auto', campaign, undefined, 0, {
+    // The passive votes hold for the same window as the level's seed-1 passive stage (L8: 210 s; L5/L7: the ordinary budget).
+    const run = await runLevel(level, 'complete', seed, passive ? passiveSeconds : undefined, 'auto', campaign, undefined, 0, {
       quality: tier,
       passive,
       beforeBegin: world => {
