@@ -10,26 +10,20 @@ import type { LevelView, LevelViewHost } from '../../../render/levelView';
 import { Sculpt } from '../../../render/props/Sculpt';
 import { particleShape } from '../../../render/vfx/FxPool';
 import { loopPoint, railCrossings, trainCars, trainLoopLength, trainNear, trainTuning, type TrainCar } from '../driving/trainLoop';
+import { attribute, positionGeometry, varying } from 'three/tsl';
+import { noise } from '../../../render/SurfaceDetail';
+import { locomotive, wagon, railTop, gauge, axleOffset } from './rollingStock';
 import { signals } from './switchback';
 
+// Leave room for half a locomotive inside the 72 m painted horizon.
+const horizonDepth = 63, sightRange = 390;
 const iron = '#433d48',
   chrome = '#8f8a84',
   ballast = '#544850',
   wood = ['#5c4232', '#6b4a38', '#4a3a30'];
-const soot = '#24201f',
-  char = '#33292a',
-  rust = ['#6e3b26', '#7d4528', '#5a3324'],
-  livery = '#8c2f22',
-  ember = '#ff7a2a',
-  glass = '#9fb6bf';
-const gauge = 0.79,
-  railTop = 0.25;
-
 /** The loop's railbed in ~150 m pieces; the level-crossing kits carry the rails over the routes. */
 function railbeds(low: boolean): Sculpt[] {
-  const gaps = railCrossings
-    .filter(c => c.line)
-    .map(c => ({ s: c.s, half: crossing.routes.find(r => r.id === c.route)!.width / 2 + 3.4 }));
+  const gaps = railCrossings.filter(c => c.line).map(c => ({ s: c.s, half: crossing.routes.find(r => r.id === c.route)!.width / 2 + 3.4 }));
   const open = (s: number) => !gaps.some(g => Math.abs(s - g.s) < g.half);
   const out: Sculpt[] = [];
   const step = 3,
@@ -67,90 +61,6 @@ function railbeds(low: boolean): Sculpt[] {
   return out;
 }
 
-/** Car-local frame: +x forward (the nose), y up, z across. Wheels on the rails. */
-function bogies(s: Sculpt, length: number) {
-  for (const x of [-length * trainTuning.bogie, length * trainTuning.bogie]) {
-    s.box(soot, [x, 0.75, 0], [2.6, 0.5, 2.3]);
-    for (const ax of [-0.75, 0.75])
-      for (const k of [-1, 1]) s.rod(iron, [x + ax, 0.62, k * gauge - 0.1], [x + ax, 0.62, k * gauge + 0.1], 0.45, 0.45, 10);
-  }
-  s.box(iron, [0, 1.15, 0], [length - 0.2, 0.32, 2.9]);
-}
-
-function locomotive(low: boolean): { body: Sculpt; glow: Sculpt } {
-  const s = new Sculpt(8),
-    g = new Sculpt(6),
-    L = trainTuning.cars[0];
-  bogies(s, L);
-  // Long hood, scorched black with blistered red livery left low on the flanks.
-  s.box(char, [-2.2, 2.55, 0], [10.6, 2.5, 2.5], 0.06);
-  for (const k of [-1, 1]) {
-    s.box(livery, [-3.6, 1.75, k * 1.26], [6.2, 0.5, 0.03]);
-    s.box(rust[1], [0.8, 1.7, k * 1.26], [2.4, 0.55, 0.03]);
-    for (let i = 0; i < 6; i++) s.box(i % 2 ? soot : rust[i % 3], [-6.4 + i * 1.6, 2.9, k * 1.27], [0.9, 0.7 + (i % 3) * 0.2, 0.03]);
-    // Louvres burned through: the fire inside shows.
-    for (let i = 0; i < 4; i++) g.box(ember, [-6 + i * 1.9, 2.55, k * 1.255], [0.8, 0.45, 0.03]);
-  }
-  // Roof buckled by the heat: two dented panels.
-  s.box(soot, [-4.6, 3.86, 0], [4.4, 0.18, 2.3], 0, 0.04);
-  s.box(rust[2], [0.2, 3.8, 0.3], [3.6, 0.16, 1.8], 0, -0.06);
-  // Cab: windows blown out (dark holes with glass teeth), the inside lit by the fire.
-  s.box(char, [5.2, 2.9, 0], [4, 3.2, 3.0], 0.05);
-  s.box(soot, [5.2, 4.55, 0], [4.2, 0.12, 3.1]);
-  for (const k of [-1, 1]) {
-    s.box('#0d0b0c', [5.6, 3.35, k * 1.505], [1.7, 1.0, 0.02]);
-    g.box(ember, [5.6, 3.1, k * 1.49], [1.4, 0.45, 0.02]);
-    if (!low) for (let i = 0; i < 3; i++) s.box(glass, [4.9 + i * 0.6, 3.82 - (i % 2) * 0.12, k * 1.52], [0.12, 0.22 + (i % 2) * 0.1, 0.02]);
-  }
-  s.box('#0d0b0c', [7.21, 3.4, 0], [0.02, 0.95, 2.3]);
-  g.box(ember, [7.2, 3.15, 0.4], [0.02, 0.5, 1.2]);
-  // Nose and the bent pilot.
-  s.box(rust[0], [7.6, 1.55, 0], [0.8, 0.9, 2.9]);
-  s.box(iron, [8.05, 0.75, 0], [0.4, 0.5, 2.8], 0, 0.08);
-  s.egg('#3b302a', [7.25, 3.95, 0], [0.12, 0.16, 0.16], 6);
-  return { body: s, glow: g };
-}
-
-function wagon(kind: number, low: boolean): { body: Sculpt; glow: Sculpt } {
-  const s = new Sculpt(8),
-    g = new Sculpt(6),
-    L = trainTuning.cars[1],
-    half = L / 2 - 0.3;
-  bogies(s, L);
-  if (kind === 1) {
-    // Gutted passenger coach: every window a black hole, fire behind most, the roof torn open over the middle.
-    s.box(char, [0, 2.55, 0], [L - 0.6, 2.5, 2.9], 0.05);
-    for (const k of [-1, 1]) {
-      for (let i = 0; i < 8; i++) {
-        const x = -half + 0.9 + i * 1.45;
-        s.box('#0d0b0c', [x, 2.9, k * 1.455], [1.0, 0.85, 0.02]);
-        if (i % 3 !== 1) g.box(ember, [x, 2.7, k * 1.445], [0.85, 0.4 + (i % 2) * 0.25, 0.02]);
-        else if (!low) s.box(glass, [x - 0.3, 3.15, k * 1.465], [0.14, 0.3, 0.02]);
-      }
-      s.box(rust[0], [-2, 1.7, k * 1.46], [5, 0.3, 0.02]);
-    }
-    s.box(soot, [-4.2, 3.9, 0], [4.2, 0.16, 2.8]);
-    s.box(soot, [4.4, 3.9, 0], [3.8, 0.16, 2.8], 0, 0.05);
-    g.box(ember, [0.1, 3.78, 0], [4.2, 0.06, 2.4]);
-  } else if (kind === 2) {
-    // Boxcar: blistered paint, one door torn off, flames inside.
-    s.box(rust[1], [0, 2.7, 0], [L - 0.6, 2.8, 2.9]);
-    for (let i = 0; i < 9; i++) s.box(i % 2 ? soot : rust[2], [-half + 0.6 + i * 1.4, 2.7, 1.46], [0.12, 2.7, 0.04]);
-    s.box('#0d0b0c', [0, 2.5, -1.455], [2.8, 2.3, 0.02]);
-    g.box(ember, [0, 2.1, -1.445], [2.4, 1.3, 0.02]);
-    s.box(soot, [0, 4.15, 0], [L - 0.4, 0.14, 3.0]);
-  } else {
-    // Open gondola heaped with burning wreckage.
-    s.box(rust[2], [0, 1.95, 0], [L - 0.6, 1.3, 2.9]);
-    s.box('#1a1617', [0, 2.5, 0], [L - 1, 0.2, 2.6]);
-    const rng = new Rng(kind, 'l9-train-heap');
-    for (let i = 0; i < (low ? 6 : 14); i++)
-      s.box(i % 3 ? soot : rust[i % 3], [-half + 1 + rng.next() * (L - 3), 2.7 + rng.next() * 0.6, (rng.next() - 0.5) * 2], [0.8 + rng.next() * 1.4, 0.3 + rng.next() * 0.6, 0.4 + rng.next() * 0.9], 0, rng.next() * 3);
-    g.box(ember, [0, 2.65, 0], [L - 2, 0.06, 2.2]);
-  }
-  return { body: s, glow: g };
-}
-
 /** Fire positions per car (car-local x, roof height) and their radius. */
 const fireSpots: readonly (readonly [number, number, number])[][] = [
   [
@@ -176,6 +86,7 @@ export class TrainView implements LevelView {
   private readonly lampOn: MeshBasicNodeMaterial;
   private readonly lampOff: MeshBasicNodeMaterial;
   private readonly glow: MeshBasicNodeMaterial;
+  private readonly paint;
   private readonly low: boolean;
   private fireKeys: number[] = [];
   private sparkAt = 0;
@@ -187,10 +98,18 @@ export class TrainView implements LevelView {
     this.lampOn = new MeshBasicNodeMaterial({ color: '#ff2a12' });
     this.lampOff = new MeshBasicNodeMaterial({ color: '#2a0806' });
     for (const bed of railbeds(this.low)) this.add(bed.geometry(), finish, this.object).receiveShadow = true;
+    // Paint flakes and smoke stains must move with the metal.
+    const p = varying(positionGeometry);
+    const uv = p.xy.add(p.z.mul(0.73));
+    const ash = noise(uv.mul(1.25))
+      .mul(0.72)
+      .add(noise(uv.mul(24)).mul(0.28));
+    const enamel = attribute('color', 'vec3').mul(ash.smoothstep(0.26, 0.64).mul(0.85).add(0.23));
+    this.paint = host.materials!.shaded(enamel, enamel.mul(0.19));
     for (let i = 0; i < trainTuning.cars.length; i++) {
       const group = new Group(),
         { body, glow } = i === 0 ? locomotive(this.low) : wagon(i, this.low);
-      const mesh = this.add(body.geometry(), finish, group);
+      const mesh = this.add(body.geometry(), this.paint, group);
       mesh.castShadow = mesh.receiveShadow = true;
       this.add(glow.geometry(), this.glow, group);
       this.cars.push(group);
@@ -208,7 +127,11 @@ export class TrainView implements LevelView {
       }
     }
   }
-  private add(geometry: BufferGeometry, material: MeshBasicNodeMaterial | ReturnType<NonNullable<LevelViewHost['materials']>['fromVertexColors']>, parent: Group): Mesh {
+  private add(
+    geometry: BufferGeometry,
+    material: MeshBasicNodeMaterial | ReturnType<NonNullable<LevelViewHost['materials']>['fromVertexColors']>,
+    parent: Group,
+  ): Mesh {
     this.geometries.push(geometry);
     const mesh = new Mesh(geometry, material);
     parent.add(mesh);
@@ -220,7 +143,15 @@ export class TrainView implements LevelView {
       cars = trainCars(tick);
     for (const [i, c] of cars.entries()) {
       const g = this.cars[i];
-      g.position.set(c.x, railTop - 0.25, c.z);
+      // Project distant cars inside the cab clipping plane, preserving their
+      // angular size. Only the rolling stock moves, never the contacts or track.
+      const eye = this.host.camera.position;
+      const distance = Math.hypot(c.x - eye.x, c.z - eye.z);
+      const scale = Math.min(1, horizonDepth / Math.max(distance, 1));
+      g.visible = distance < sightRange;
+      g.position.set(c.x, 0, c.z).lerp(eye, 1 - scale);
+      g.scale.setScalar(scale);
+      g.children[0].castShadow = scale === 1;
       g.rotation.y = c.yaw;
     }
     // Crossing signals: alternate pairs at ~1.4 Hz while the train comes or is over the crossing.
@@ -256,21 +187,22 @@ export class TrainView implements LevelView {
     const focus = this.host.camera.position;
     for (const c of cars) {
       if (Math.hypot(c.x - focus.x, c.z - focus.z) > 140) continue;
-      const along = (this.rng.next() - 0.5) * 2 * c.halfLength * trainTuning.bogie * 1.6,
+      const along =
+          (this.rng.next() < 0.5 ? -1 : 1) * 2 * c.halfLength * trainTuning.bogie + (this.rng.next() < 0.5 ? -axleOffset : axleOffset),
         side = this.rng.next() < 0.5 ? -1 : 1;
       const x = c.x + c.dx * along - c.dz * side * gauge,
         z = c.z + c.dz * along + c.dx * side * gauge;
-      for (let k = this.low ? 1 : 3; k > 0; k--)
+      for (let k = this.low ? 2 : 5; k > 0; k--)
         vfx.particles.spawn(
           now,
           0.35 + this.rng.next() * 0.3,
           x,
           railTop + 0.05,
           z,
-          -c.dx * (3 + this.rng.next() * 4) - c.dz * side * this.rng.next() * 2,
+          -c.dx * (3 + this.rng.next() * 4) - c.dz * side * (2 + this.rng.next() * 3),
           1 + this.rng.next() * 2.5,
-          -c.dz * (3 + this.rng.next() * 4) + c.dx * side * this.rng.next() * 2,
-          0.04 + this.rng.next() * 0.03,
+          -c.dz * (3 + this.rng.next() * 4) + c.dx * side * (2 + this.rng.next() * 3),
+          0.105 + this.rng.next() * 0.075,
           particleShape.spark,
           this.rng.next() < 0.4 ? 0xffe08a : 0xffa040,
           9.81,
@@ -283,6 +215,7 @@ export class TrainView implements LevelView {
     for (const key of this.fireKeys) blasts?.movingFire(key, null);
     this.fireKeys = [];
     for (const g of this.geometries) g.dispose();
+    this.paint.dispose();
     this.glow.dispose();
     this.lampOn.dispose();
     this.lampOff.dispose();

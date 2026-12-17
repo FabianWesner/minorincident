@@ -546,7 +546,7 @@ export class Blasts extends BlastState {
         d = (i === 0 ? 0 : radius * (c.crop ? 1.35 : 0.55)) * Math.sqrt((i + 1) / n);
       this.services.flames.writeFlame(
         c.x + Math.cos(a) * d,
-        (c.ground ?? 0) + (big ? 0.55 : 0.02),
+        (c.ground ?? 0) + (big && !c.moving ? 0.55 : 0.02),
         c.z + Math.sin(a) * d,
         sid * 0.13 + i * 0.37,
         (big ? 1.1 : 0.75) * grow * (0.7 + 0.3 * ((i * 7) % 3)),
