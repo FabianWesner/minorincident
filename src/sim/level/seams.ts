@@ -325,7 +325,7 @@ export const levelSeams = {
         liveSave: { levels: ['L9', 'L10'], reason: "Refreshes the level resume record while the live campaign plays; shared save calls it." },
         bottomlessRanged: { levels: ['L10'], reason: "Shared weapon use reads the finale's bottomless ranged policy." },
         normalizeSave: { levels: ['L10'], reason: 'Shared load asks the finale to normalize its own campaign save before application.' },
-        applyCarried: { levels: ['L10'], reason: 'Shared campaign load asks the finale to restore its carried actors after difficulty setup.' },
+        applyCarried: { levels: ['L10'], reason: 'Shared campaign load asks the finale to restore its carried actors after the campaign is applied.' },
         rackResetGrant: { levels: ['L10'], reason: 'Shared grant handling reads the finale action that resets its authored racks.' },
         resume: { levels: ['L10'], reason: 'Shared checkpoint load and restart ask the finale to decode its own resume record.' },
         'saveRecord.migrate': { levels: ['L4', 'L5', 'L6', 'L7', 'L8', 'L9'], reason: "L4, L5, L6, L7, L8 and L9 migrate their own authored campaign save records." },

@@ -11,9 +11,8 @@ export function pursuitDamageAmount(
   target: EntitySnapshot,
   shieldOpen: boolean,
   shieldFaceDot: number,
-  hardFullExplosive: boolean,
 ): number {
-  let amount = baseDamageAmount(hit, target, shieldOpen, shieldFaceDot, hardFullExplosive, true);
+  let amount = baseDamageAmount(hit, target, shieldOpen, shieldFaceDot, true);
   const act = actionTraits(hit.actionId),
     megaVulnerable = worldFlag(world, 'bossVulnerable');
   if (act?.rocket && hit.type === 'explosive')

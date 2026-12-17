@@ -10,9 +10,6 @@ import { storedLevel } from './levelNumberCodec';
 import { boundaryOf, completeThrough, unlockedAfter } from './campaignBoundary';
 import { isHealthySurvivor } from '../npc/types';
 import type { EntitySnapshot } from '../world/types';
-/** s178 PO 2026-11-19 difficulty: 'simple' is the status quo; 'hard' turns auto-healing and friendly fire on.
- * Absent (old saves/replays) means 'simple'. */
-export type Difficulty = 'simple' | 'hard';
 export type ProgressionPreset = `${LevelId}-default`;
 export interface CampaignSettings {
   cameraShake?: boolean;
@@ -46,8 +43,6 @@ export interface CampaignSave extends CampaignLevelRecords {
   /** Furthest unlocked level and the last completed level; null before the first completion. */
   unlockedLevel: LevelId;
   completedThrough: LevelId | null;
-  /** s178 difficulty of this campaign; absent (older saves) = 'simple'. */
-  difficulty?: Difficulty;
   ownedActions: string[];
   upgrades: string[];
   racks: { LEFT: string[]; RIGHT: string[] };
@@ -387,7 +382,6 @@ export function debugCampaign(level: LevelId, current: CampaignSave | null): Cam
     save.character = current.character;
     save.seed = current.seed;
     save.settings = structuredClone(current.settings);
-    if (current.difficulty) save.difficulty = current.difficulty;
   }
   return save;
 }

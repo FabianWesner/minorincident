@@ -32,12 +32,10 @@ export class Player {
   private lastDamage = -Infinity;
   private action: ActionState | null = null;
   private actionUntil = 0;
-  /** s178 Hard: the campaign difficulty getter ('simple' default keeps auto-healing byte-identical). */
   constructor(
     readonly entity: EntitySnapshot,
     private readonly physics: Physics,
     private readonly events: EventBus<GameEvent>,
-    private readonly hardMode: () => boolean = () => false,
   ) {
     this.locomotion = new KinematicController(physics);
     entity.locomotion = this.locomotion.response;
@@ -77,12 +75,10 @@ export class Player {
       this.locomotion.reset();
       this.events.emit({ type: 'player.respawned', tick, id: this.entity.id });
     }
-    // s178 Hard: auto-healing is off (PO 2026-11-19). Medkits, checkpoint restores and scripted heals
-    // (restoreVitals, pickups) never pass through here and still heal.
     // PO 2026-11-20: "Auto-healing ... needs to [be] much slower when I walk ... I need to rest somewhere to get healing speed
     // which we have now." Standing still heals at the full rate; any movement heals at movingRegenFactor of it.
     const resting = dHypot(this.locomotion.velocity.x, this.locomotion.velocity.z) < survivor.restingSpeed;
-    if (state.diedAt === null && !this.hardMode() && tick - this.lastDamage >= survivor.regenDelayTicks)
+    if (state.diedAt === null && tick - this.lastDamage >= survivor.regenDelayTicks)
       health.current = Math.min(
         health.max,
         health.current + survivor.regenPerSecond * (resting ? 1 : survivor.movingRegenFactor) * FIXED_DT,

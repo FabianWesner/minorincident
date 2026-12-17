@@ -6,7 +6,7 @@ Machine reports: [acceptance](../reports/acceptance/README.md) (regenerate with 
 
 Reachable %: one measurement, the minimum bounded-path share (infected within 30 m whose nav path is at most 2.5x the straight line), in the evaluator and the threat view alike (orchestrator decision 2026-12-01). The threat view's passive windows gate on it (qa:threat / threat/ of a qa:accept run); its failures are listed in docs/process/cleanup-program.md (known failures).
 
-Status counts: NOT CHECKED: 143, PASS: 37, FAIL: 0. Current clause measurements cover 117/180 rows; 0 have fresh failing clauses. NOT CHECKED kinds: browser-visual: 107, browser-input: 44, perf-quiet-window: 16, PO: 12.
+Status counts: NOT CHECKED: 141, PASS: 37, FAIL: 0. Current clause measurements cover 117/178 rows; 0 have fresh failing clauses. NOT CHECKED kinds: browser-visual: 106, browser-input: 43, perf-quiet-window: 16, PO: 12.
 
 ## Machine rows (gate)
 
@@ -207,8 +207,6 @@ Status counts: NOT CHECKED: 143, PASS: 37, FAIL: 0. Current clause measurements 
 | G-25 | NOT CHECKED |  | — | [browser-input] Complete physical WASD/mouse playthroughs at both qualities for all10 levels; native completion is not browser console qualification. |
 | G-26 | NOT CHECKED |  | — | [browser-visual] NEXT: Run current-source character/accessory/held-prop and live-seat Scene Lab matrices for every adult body and routine, comparing actual heights with the heroine; review full-size images. |
 | G-27 | NOT CHECKED |  | — | [browser-visual, PO] Manual frame review and actual attack/visibility ledgers; do not equate god-mode zero damage alone with harmlessness. Sol performs the requested visual review while Claude reviewers are paused. P: For each level, judge whether it looks stunning and list any boring, harmless or babysitting moments. Glitches remain objective defects to list separately. |
-| G-28 | NOT CHECKED |  | — | [browser-input] Measure the difficulty criterion on current source. |
-| G-29 | NOT CHECKED |  | — | [browser-visual] Measure the difficulty criterion on current source. |
 
 ### L1
 

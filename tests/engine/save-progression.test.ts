@@ -1059,21 +1059,14 @@ test('save decoding: presets round-trip, v0 migrates, corrupt/unknown data and s
   expect(store.load()).toEqual({ status: 'ok', save: large });
   expect(decodeSave(encoded.slice(0, -20)).status).toBe('error');
 
-  // s178 (PO 2026-11-19): the difficulty persists with the campaign save; absent (older saves) means simple,
-  // unknown values are rejected, a debug level-list start keeps it (level-select rule) and applyCampaign
-  // copies it onto the live world at every level boundary.
+  // PO 2026-12-17 removed the Hard difficulty: older saves that stored `difficulty` ('simple' or 'hard') still load,
+  // silently as the one regular mode (the field is dropped); fresh saves never write it.
   const fresh = newCampaign('female', 1);
-  expect(validateSave(fresh), 'a save without the field (pre-s178) stays valid').toBe(true);
-  const decodedFresh = decodeSave(encodeSave(fresh));
-  expect(decodedFresh.status).toBe('ok');
-  if (decodedFresh.status === 'ok') expect(decodedFresh.save.difficulty).toBeUndefined();
-  const hard: CampaignSave = { ...fresh, difficulty: 'hard' };
-  expect(validateSave(hard)).toBe(true);
-  expect(decodeSave(encodeSave(hard))).toEqual({ status: 'ok', save: hard });
-  expect(validateSave({ ...fresh, difficulty: 'nightmare' as never })).toBe(false);
-  expect(decodeSave(encodeSave({ ...fresh, difficulty: 'nightmare' as never })).status).toBe('error');
-  expect(debugCampaign('L3', hard).difficulty, 'a debug level-list start keeps the difficulty').toBe('hard');
-  expect(debugCampaign('L3', fresh).difficulty).toBeUndefined();
+  expect(fresh).not.toHaveProperty('difficulty');
+  for (const difficulty of ['simple', 'hard']) {
+    const legacy = JSON.stringify({ ...fresh, difficulty });
+    expect(decodeSave(legacy), `an old ${difficulty} save loads as regular`).toEqual({ status: 'ok', save: fresh });
+  }
 
   const cure = preset('L10-default'),
     definition = levelTenMission(() => ({ x: 0, z: 0, radius: 2 }));

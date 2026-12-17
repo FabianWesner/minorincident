@@ -7,7 +7,7 @@ import { ticksCeil, type Vec2 } from '../../core/maths';
 import { alphaDamageMultiplier, infectedDef, infectedTraits, riotShieldResponse, specialMoveOfAction } from '../../data/infected';
 import { actionTraits, environmentalFireIds } from '../../data/actions/catalog';
 import { storyProtected } from '../targeting/storyProtection';
-import { fireTarget, friendlyCapable, friendlySource } from './friendlyFire';
+import { friendlyCapable } from './friendlyFire';
 import { Status } from '../status/Status';
 import { combatHeightReachable } from '../targeting/height';
 // Splash falloff/impulse adapted from Bruno Simon folio-2025 Explosions.js (MIT, 41046b5).
@@ -63,10 +63,9 @@ export function damageAmount(
   target: EntitySnapshot,
   shieldOpen = false,
   shieldFaceDot = 0.5,
-  hardFullExplosive = false,
   levelDirectScale = false,
 ): number {
-  let amount = baseDamageAmount(hit, target, shieldOpen, shieldFaceDot, hardFullExplosive, levelDirectScale);
+  let amount = baseDamageAmount(hit, target, shieldOpen, shieldFaceDot, levelDirectScale);
   const act = actionTraits(hit.actionId),
     traits = infectedTraits(target.archetype);
   if (traits?.alpha) {
@@ -101,7 +100,6 @@ export function baseDamageAmount(
   target: EntitySnapshot,
   shieldOpen = false,
   shieldFaceDot = 0.5,
-  hardFullExplosive = false,
   levelDirectScale = false,
 ): number {
   let amount = hit.base * hit.multiplier;
@@ -113,11 +111,9 @@ export function baseDamageAmount(
   if (fireScale && (hit.fire || !!act?.fire || (!!fireScale.environmental && environmentalFireIds.has(hit.actionId))))
     amount *= fireScale.factor;
   // E11 environmental blasts retain 30% player damage; E07 enemy bursts keep their authored damage.
-  // s178 Hard: friendly fire hurts me — the courier's own explosives and allied fire deal their normal damage.
   if (
     hit.type === 'explosive' &&
     target.kind === 'player' &&
-    !hardFullExplosive &&
     (target.id === hit.sourceId || !hit.actionId.startsWith('infected.'))
   )
     amount *= 0.3;
@@ -284,7 +280,7 @@ export class Damage {
   }
   /** QA: damage the god cheat absorbed from the courier (before armour), so immortal playtests can judge fairness. Never read by the sim. */
   godAbsorbed = 0;
-  private amount(hit: DamageEvent, target: EntitySnapshot, hardFullExplosive = false): number {
+  private amount(hit: DamageEvent, target: EntitySnapshot): number {
     // Shared riot counter: a flinch lowers the shield, and a muzzle inside its
     // forward edge can shoot past it at contact distance. Hit origins are body
     // centres: 0.8 m includes the raised gun's barrel and the shield offset.
@@ -299,13 +295,12 @@ export class Damage {
     const faceDot = infectedTraits(target.archetype)?.riotShield ? dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) : 0.5;
     const directionalHit = target.combat?.shield && hit.shotOrigin ? { ...hit, origin } : hit;
     let amount =
-      this.world.systems.combat!.authoredDamageAmount(directionalHit, target.id, open, faceDot, hardFullExplosive) ??
+      this.world.systems.combat!.authoredDamageAmount(directionalHit, target.id, open, faceDot) ??
       damageAmount(
         directionalHit,
         target,
         open,
         faceDot,
-        hardFullExplosive,
         this.world.hooks.actorCombat?.(this.world, target)?.directScale,
       );
     const levelScale = this.world.hooks.damageScale?.(this.world, target, hit);
@@ -339,19 +334,16 @@ export class Damage {
       traits = infectedTraits(target.archetype);
     const playerLitFire = environmentalFireIds.has(hit.actionId) && !!source.playerDamageSource;
     if (target.combat?.statuses.some(status => status.kind === 'burning') || playerLitFire) hit = { ...hit, permanent: true, fire: true };
-    // s178 Hard friendly fire: a friendly source (the courier or an allied fighter) hitting the courier
-    // or a living human. The flag only relaxes existing guards; every other damage rule is unchanged.
-    const hardHit = friendlySource(this.world, source) && (target.id === 1 || fireTarget(target));
     const screened = this.screenHit(hit, target, source, act);
     if (!screened) return 0;
-    const routed = this.routeHit(screened, target, source, act, traits, hardHit);
+    const routed = this.routeHit(screened, target, source, act, traits);
     if (!routed) return 0;
     const armour = this.armourHit(routed.hit, target, act);
     if (!armour) return 0;
     hit = armour.hit;
     const { shieldGlance, shieldBreak } = armour;
     const wasAlive = target.health.current > 0;
-    const amount = this.dealtAmount(hit, target, source, traits, hardHit);
+    const amount = this.dealtAmount(hit, target, source);
     const shieldBlocked = amount.shieldBlocked;
     // Keep ordinary player melee in reach even after knockback upgrades. Special
     // kicks/ground slam retain their authored shove; raw damage is never a finisher.
@@ -511,21 +503,19 @@ export class Damage {
     source: EntitySnapshot,
     act: ReturnType<typeof actionTraits>,
     traits: ReturnType<typeof infectedTraits>,
-    hardHit: boolean,
   ): { hit: DamageEvent; alphaSoldierHit: boolean } | null {
     if (
       hit.type !== 'explosive' &&
       hit.type !== 'status' &&
       !hit.thrown &&
       target.faction === source.faction &&
-      !hardHit &&
       !this.factionAllowed(hit, target.id, source.id)
     )
       return null;
-    // In Simple, friendly-capable bullets never damage the courier. No path produces such a hit today
+    // Friendly-capable bullets never damage the courier. No path produces such a hit today
     // (allies only ever aim at infected and hold fire through humans, HitQuery.alliedShotClear); the guard
-    // makes the no-friendly-fire rule explicit at the damage seam. Hard removes it.
-    if ((hit.type === 'bullet' || hit.type === 'projectile') && target.id === 1 && !hardHit && friendlyCapable(source)) return null;
+    // makes the no-friendly-fire rule explicit at the damage seam.
+    if ((hit.type === 'bullet' || hit.type === 'projectile') && target.id === 1 && friendlyCapable(source)) return null;
     // Light firearm hits still produce the one-frame visual reaction below, but
     // must not repeatedly cancel an attack cycle. Heavies and Alphas get a
     // longer shared poise window; ordinary infected can flinch at most once
@@ -553,7 +543,6 @@ export class Damage {
     if (
       target.civilian &&
       !alphaSoldierHit &&
-      !hardHit &&
       !hit.knockdownTicks &&
       // PO 2026-12-17 ("They need to be vulnerable like any other figure"): an infected's blow (human or animal) always
       // takes health from a living person, with or without a stagger.
@@ -612,10 +601,8 @@ export class Damage {
     hit: DamageEvent,
     target: EntitySnapshot,
     source: EntitySnapshot,
-    traits: ReturnType<typeof infectedTraits>,
-    hardHit: boolean,
   ): { dealt: number; shieldBlocked: boolean | undefined } {
-    let amount = this.amount(hit, target, hardHit);
+    let amount = this.amount(hit, target);
     const shieldBlocked = hit.type === 'bullet' && target.combat?.shield && amount === 0;
     if (target.combat?.allyResist !== undefined && hit.sourceId !== 1) amount *= target.combat.allyResist;
     if (target.id === 1 && this.world.systems.combat?.effects.shielded(target.transform)) amount = 0;

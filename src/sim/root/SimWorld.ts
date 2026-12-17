@@ -60,7 +60,6 @@ import {
   type ProgressionSystem,
   type Transform,
 } from '../world/types';
-import type { Difficulty } from '../progression/Campaign';
 import { dHypot } from '../../core/deterministicMath';
 import { worldFlag } from '../level/worldFlags';
 import { Followers } from '../followers/Followers';
@@ -74,9 +73,6 @@ export class SimWorld implements Lifecycle {
   readonly allyCallouts = { last: -1e9, lines: new Map<string, number>() };
   /** Debug modes the QA build sets (src/debug/Inspection.ts); all off for every normal game and bot run. */
   readonly debug = { /** Debug-only safety and targeting policy installed by src/debug. */ inspectionGhost: false, god: false };
-  /** s178 campaign difficulty: 'simple' is byte-identical to the pre-difficulty sim; 'hard' turns auto-healing
-   * and friendly fire on (set by applyCampaign from the campaign save, 'simple' for every bare fixture load). */
-  difficulty: Difficulty = 'simple';
   /** Live protection ring from the last respawn. Derived on respawn, not restored from the discarded checkpoint. */
   respawnRing: { x: number; z: number; radius: number; until: number } | null = null;
   readonly physics = new Physics();
@@ -228,7 +224,7 @@ export class SimWorld implements Lifecycle {
       faction: 'survivor',
     });
     if (definition.survivor)
-      this.systems.player = new Player(this.entities.get(1)!, this.physics, this.events, () => this.difficulty === 'hard');
+      this.systems.player = new Player(this.entities.get(1)!, this.physics, this.events);
     this.previousPlayer = { ...this.entities.get(1)!.transform };
     this.spatial.set(1, definition.player.x, definition.player.z);
     if (this.systems.player) this.systems.interactables = new Interactables(this);
@@ -744,7 +740,6 @@ export class SimWorld implements Lifecycle {
     this.debug.god = false;
     this.systems.weather = null;
     this.systems.lightPower = null;
-    this.difficulty = 'simple';
     this.respawnRing = null;
     this.systems.vehicles?.dispose();
     this.systems.vehicles = null;

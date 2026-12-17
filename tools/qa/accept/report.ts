@@ -68,32 +68,11 @@ export function sourceRows(): SourceRow[] {
     if (!/^(?:G-\d{2}|L\d+-\d{2})$/.test(id ?? '')) continue;
     const fallback = policyForRow(id).historical;
     const old =
-      baseline.rows.find(row => row.id === id) ??
-      (id === 'G-28' || id === 'G-29'
-        ? {
-            id,
-            level: 'global',
-            status: 'NOT CHECKED' as const,
-            value: 'New PO 2026-11-19 difficulty criterion; no historical qualification.',
-            evidence: [],
-            method: 'Measure the difficulty criterion on current source.',
-          }
-        : fallback?.match.test(id)
-          ? { id, ...fallback.value }
-          : /^G-2[89]$/.test(id)
-            ? {
-                id,
-                level: 'global',
-                status: 'NOT CHECKED' as const,
-                value: 'New PO 2026-11-19 difficulty criterion; no historical qualification.',
-                evidence: [],
-                method: 'Measure the complete difficulty criterion on current source; retain unmeasured clauses as not checked.',
-              }
-            : undefined);
+      baseline.rows.find(row => row.id === id) ?? (fallback?.match.test(id) ? { id, ...fallback.value } : undefined);
     if (!old) throw new Error(`Missing historical criterion: ${id}`);
     rows.push({ id, level: old.level, expected: cells[id.startsWith('G-') ? 2 : 3], check: cells.at(-2)!, baseline: old });
   }
-  if (rows.length !== 180 || new Set(rows.map(row => row.id)).size !== 180)
+  if (rows.length !== 178 || new Set(rows.map(row => row.id)).size !== 178)
     throw new Error('Acceptance source inventory changed; reconcile all IDs');
   return rows;
 }
