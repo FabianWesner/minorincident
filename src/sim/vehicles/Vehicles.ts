@@ -430,7 +430,7 @@ export class Vehicles {
         Math.abs(dx * s + dz * c) > car.physics.def.width / 2 + Math.abs(s) * wall.halfX + Math.abs(c) * wall.halfZ
       )
         continue;
-      const obstacle = this.obstacles.ramDestructible(entity, wall.halfX, wall.halfZ, velocity, this.world.tick);
+      const obstacle = this.obstacles.ramDestructible(entity, wall.halfX, wall.halfZ, velocity, this.world.tick, false, p);
       this.policy?.clearObstacle?.(car, obstacle);
       this.crash(car, speed);
       car.physics.body.setLinvel({ x: velocity.x * 0.9, y: velocity.y, z: velocity.z * 0.9 }, true);
@@ -446,7 +446,7 @@ export class Vehicles {
       if (Math.abs(localX) > extent + halfX || Math.abs(localZ) > car.physics.def.width / 2 + halfZ) continue;
       // Light props go flying from a walking pace up (l9-fun-drive); heavy rammable ones need 5 m/s.
       if ((obstacle.light && speed >= 1.5) || (obstacle.rammable && speed >= 5)) {
-        this.obstacles.ram(obstacle, velocity, this.world.tick);
+        this.obstacles.ram(obstacle, velocity, this.world.tick, p);
         this.policy?.clearObstacle?.(car, obstacle);
         this.crash(car, speed);
         car.physics.body.setLinvel({ x: velocity.x * 0.9, y: velocity.y, z: velocity.z * 0.9 }, true);
