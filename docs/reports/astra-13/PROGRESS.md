@@ -37,3 +37,18 @@ Spawning runners through the infected system in active missions produced `bornIn
 The shared civilian fix from 72619fdc6 already reaches these spawns on main. Keep it together with this change. Both crowd paths now resolve their albedo from the same costume and UV layout. Native fitted bodies also skip the extra legacy eye mask since their base already subtracts the iris. The render contract traces the base colour to the actual atlas sampler and rejects the legacy masks across the campaign. It covers 41 native looks and 31 resident looks, with file checks for all three LODs in both tiers. No simulation or cast changes for this issue.
 
 Verified in running L6, L7 and L8 missions on Metal WebGL2 and WebGPU at HIGH and LOW. Typecheck, changed-file ESLint, 55 focused tests and 109 architecture tests passed. Repeated the second architecture group after transient disk exhaustion prevented fixture creation.
+
+### Why L10 looked different on 0dacdd823
+
+[Lighting control in the L10 and L8 openings](night-control.jpg). The production source has two independent differences.
+
+| Mission | Lighting | Spawned runners | Crowd settings |
+| --- | --- | --- | --- |
+| L6 | subway, nightThreat 1 | Outbreak assigns resident bodies | castOnly, infectedOnlyCast, hero tiers |
+| L7 | city-night, 1 | Outbreak assigns resident bodies | castOnly, infectedOnlyCast, regular infected, full loading tiers |
+| L8 | zoo-night, 1 | Outbreak assigns resident bodies | castOnly, intermediate Alpha sharing |
+| L10 | night-run with a position-dependent override, initially 0 | Native infected bodies | castOnly, infectedOnlyCast, regular infected, full loading tiers, shared human surface |
+
+L10 blends from golden afternoon toward dusk. Its lighting controller sets nightThreat to the fraction of travel from x 547 to 4002, reaching 1 at the end or on dispersal. The native fitted material already omitted the threat mask on production. The three seed 1 test spawns in the hangar were a jogger, bathrobe neighbour and delivery driver with no resident appearance record. The zoo spawns all had bornInfected records. Both levels use the shared HIGH mid and LOW low texture policy.
+
+The control runs used headless WebGL2 HIGH on the local branch with and without the production civilian mask arguments. The right column forces only nightThreat for the next two ticks. The fog, colour grade, camera, textures, LOD policy and cast settings stay under mission control. Turning that uniform off restored L8 shading with the legacy masks. Turning it on left native L10 textures intact. The corrected civilian material preserves detail at both values. No additional level override is needed.
