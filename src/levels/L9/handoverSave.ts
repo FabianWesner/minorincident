@@ -36,6 +36,7 @@ export function validCrossingHandover(save: CampaignSave): boolean {
     )
       return false;
   }
+  if (record(h) && h.wreckStage !== undefined && !Number.isFinite(h.wreckStage)) return false;
   // PO 2026-11-19: new handovers commit unarmed (fists owned; the axe is in lostWeapons).
   // Saves committed before that date keep their axe shape and must stay loadable, so
   // either start weapon is valid and the axe is no longer excluded from the lost history.

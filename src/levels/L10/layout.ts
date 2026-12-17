@@ -7,6 +7,7 @@ import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
 import { authoredOnRoad, clearLayoutLanes } from '../../content/districts/laneClearance';
 import { cureLanes } from './streets';
+import { crossingCrash } from '../../content/districts/crossingCrash';
 
 /** Gameplay structures and anchors, composed before collision/nav and the separate scenery passes. */
 export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
@@ -15,6 +16,7 @@ export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
     const layout = structuredClone(source);
     if (layout.placements.some(p => p.id === 'l10-hangar-shell')) return layout;
     l10Clear(layout);
+    l10CrashSite(layout);
     const kit = l10Kit(layout);
     l10Hangar(layout, kit);
     l10Finds(layout, kit);
@@ -83,6 +85,44 @@ function l10Clear(layout: DistrictLayout): void {
       p.visualAabb.min[2] = at.z - halfZ;
       p.visualAabb.max[2] = at.z + halfZ;
     }
+}
+
+/**
+ * PO 2026-12-17 ("The start of level 10 doesn't match the end of level 9 at all ... It isn't on the same side of the road"): L10 opens
+ * on L9's crash site (the shared `crossingCrash`). The generated D-CURE dressing had its own version of it: the sheared kit 2.5 m off
+ * L9's, an intact static APC across the road at (540, -5) and a burned sedan where L9's wreck lands. Put the kit where L9 has it, drop
+ * that APC and every solid on L9's wreck shoulder (the burning wreck itself is staged from the hand-over: `crashWreck.ts`), box in only
+ * the gully (the river; it was a box over the far lip too, where L9 leaves the courier), and start her where L9 left her.
+ */
+function l10CrashSite(layout: DistrictLayout): void {
+  const { gully, kit, wreck, courier } = crossingCrash;
+  const removed = new Set(
+    layout.placements
+      .filter(
+        p =>
+          p.assetId === 'veh.military-apc' ||
+          (p.assetId.startsWith('veh.') && Math.abs(p.position[0] - wreck.x) < 6 && Math.abs(p.position[2] - wreck.z) < 6),
+      )
+      .map(p => p.id),
+  );
+  layout.placements = layout.placements.filter(p => !removed.has(p.id));
+  layout.colliders = layout.colliders.filter(c => !removed.has(c.id));
+  const site = layout.placements.find(p => p.assetId === kit.assetId);
+  if (site) {
+    const dx = kit.x - site.position[0],
+      dz = kit.z - site.position[2];
+    site.position[0] += dx;
+    site.position[2] += dz;
+    for (const end of ['min', 'max'] as const) {
+      site.visualAabb[end][0] += dx;
+      site.visualAabb[end][2] += dz;
+    }
+    for (const c of layout.colliders.filter(c => c.id === site.id)) {
+      c.aabb.min[0] = gully.x - gully.half - 7.6;
+      c.aabb.max[0] = gully.x + gully.half;
+    }
+  }
+  for (const name of ['cure-crash', 'player-start']) layout.anchors[name] = { position: [courier.x, 0, courier.z], yaw: 0 };
 }
 
 /** Placement helpers of the cure layout: `place` (district placement), `beat` (fixed set piece), `beatSolid` (authored box), `roadside` (solid clue). */

@@ -19,6 +19,7 @@ import { l9Course } from './data';
 import { levelNineDialogue as dialogue } from './dialogue';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
 import { storyFrameContains } from './storyFrame';
+import { crossingCrash } from '../../content/districts/crossingCrash';
 
 export interface L9CrashState {
   phase: 'driving' | 'approach' | 'fall' | 'impact' | 'dazed' | 'rise' | 'mega-exit' | 'mega-roar' | 'mega-leap' | 'done';
@@ -70,6 +71,7 @@ const MEGA_THROW = 30,
     { x: 556, z: 1.5 },
     { x: 596, z: 1 },
   ];
+const wrapAngle = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.min(1, Math.max(0, t));
 
 /** E31 L9-S6: fixed-tick, one-shot crash. Campaign equipment reset belongs to S7. */
@@ -251,11 +253,11 @@ export class LevelNineCrash {
       const distance = travel(Math.min(t, approachTicks));
       return { x: s.from.x + heading.x * distance, y: s.from.y, z: s.from.z + heading.z * distance, yaw: s.from.yaw };
     };
-    const rotation = (roll: number) => ({
-      x: dCos(s.from.yaw / 2) * dSin(roll / 2),
-      y: dSin(s.from.yaw / 2) * dCos(roll / 2),
-      z: -dSin(s.from.yaw / 2) * dSin(roll / 2),
-      w: dCos(s.from.yaw / 2) * dCos(roll / 2),
+    const rotation = (roll: number, yaw = s.from.yaw) => ({
+      x: dCos(yaw / 2) * dSin(roll / 2),
+      y: dSin(yaw / 2) * dCos(roll / 2),
+      z: -dSin(yaw / 2) * dSin(roll / 2),
+      w: dCos(yaw / 2) * dCos(roll / 2),
     });
     // Evacuees who were still walking when she reached the bridge finish their walk to the trucks behind her.
     if (this.driving.state.evacuationAt !== null) walkers(this.driving, w.tick - this.driving.state.evacuationAt);
@@ -295,10 +297,12 @@ export class LevelNineCrash {
         });
         w.spatial.set(sam.id, sam.transform.x, sam.transform.z);
       }
-      w.systems.vehicles!.scriptPose(s.carId, { x, y, z: lerp(start.z, wreck.z, f), yaw: start.yaw }, 0, rotation(0));
+      // It comes to rest at the shared crash-site pose, the wreck L10 opens on (PO 2026-12-17), whatever angle it took the deck at.
+      const yaw = start.yaw + wrapAngle(crossingCrash.wreck.yaw - start.yaw) * Math.min(1, Math.max(0, f));
+      w.systems.vehicles!.scriptPose(s.carId, { x, y, z: lerp(start.z, wreck.z, f), yaw }, 0, rotation(0, yaw));
     } else {
-      const landed = { ...car.transform, y: height + wreck.y };
-      w.systems.vehicles!.scriptPose(s.carId, landed, 0, rotation(0));
+      const landed = { ...car.transform, x: wreck.x, y: height + wreck.y, z: wreck.z, yaw: crossingCrash.wreck.yaw };
+      w.systems.vehicles!.scriptPose(s.carId, landed, 0, rotation(0, landed.yaw));
       if (s.phase === 'fall' || s.phase === 'approach') {
         this.impact(car, wreck);
       }
