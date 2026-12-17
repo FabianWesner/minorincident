@@ -45,3 +45,28 @@ Peak draws / triangles went from 281 / 462,747 to 281 / 462,747.
 The town-edge and bridge drafts have distinct silhouettes in each distance band. The cab had grey controls and a short wall of fog. I pushed fog behind the first obstacles, added thin cloud across the lower disc and painted copper trim, fasteners and amber switches into the existing cab canvas. Both requests retain the driving lens, mirror and gauges.
 
 Peak draws / triangles went from 617 / 1,189,023 to 617 / 1,189,023.
+
+## [L10 · Light the cordon earlier and stripe its loading zones](L10.jpg)
+
+The highway and weather sheets separate golden fields from cooler service areas. The gate and empty parking stalls were getting lost in the brown road. I rotated the sun across the route, brought the tower and wreck pools up earlier and painted the loading zones. A round emblem stretched across wider lots in the first test, so the final apron uses bands of diagonal paint.
+
+Peak draws / triangles went from 139 / 489,133 to 138 / 530,189.
+
+## Validation
+
+- Typecheck and changed-file ESLint passed on the final source. All 109 shared architecture checks passed in 13 files with one worker.
+- Strict full fingerprint comparison passed for all 30 cases in the committed HIGH baseline. Direct array equality also matched all 2,068 samples and outcomes. Five baseline outcomes already use the tick budget (L3 retry, L8 complete and retry, L10 complete and retry).
+- The quiet-run probe used uncapped headless WebGL2 on Metal, 1280 × 720, HIGH, zoom 1, seed 1. After advancing to the chosen tick, the bot resumed in real time. I counted animation frames for 2.4 seconds after 850 ms of settling. These are short samples, with no full-level minimum or WebGPU timing claim.
+
+| Level | Start tick before settling | FPS |
+| --- | ---: | ---: |
+| L2 | 5800 | 103.3 |
+| L3 | 4100 | 101.4 |
+| L4 | 5200 | 49.5 |
+| L5 | 4200 | 100.3 |
+| L6 | 6100 | 131.1 |
+| L7 | 3300 | 107.1 |
+| L9 | 2700 | 80.8 |
+| L10 | 5600 | 141.7 |
+
+L4 fell below 55 FPS on the first run. A separate quiet session with the same window measured 80.3 and 79.0 FPS on d8646aef9 followed by 77.8 and 69.4 FPS on the candidate. The repeats cleared 55 but both were slower. The sampled draw and triangle peaks did not increase in L4. The cause of the timing variation remains uncertain.

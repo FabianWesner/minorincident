@@ -198,6 +198,35 @@ export function serviceApron(c: Brush) {
     c.fillStyle = p.schoolBusYellow;
     c.fillRect(x, 1180, 219, 11);
   }
+  // The same apron spans narrow service roads and wide evacuation lots.
+  // Use striped loading zones that can stretch across either width.
+  const stallCm = 300;
+  c.fillStyle = p.navy + 'bf';
+  c.fillRect(0, 494, lengthCm, 72);
+  for (let x = 0; x < lengthCm; x += stallCm) {
+    c.fillStyle = p.schoolBusYellow + 'db';
+    for (let offset = 0; offset < stallCm; offset += 100) {
+      const start = x + offset;
+      c.beginPath();
+      c.moveTo(start, 500);
+      c.lineTo(start + 42, 500);
+      c.lineTo(start + 98, 560);
+      c.lineTo(start + 56, 560);
+      c.fill();
+    }
+    if (x % (3 * stallCm)) continue;
+    c.fillStyle = p.navy + 'a4';
+    c.fillRect(x + 12, 57, stallCm - 24, 408);
+    c.fillStyle = p.schoolBusYellow + 'bf';
+    for (let y = 63; y < 360; y += 86) {
+      c.beginPath();
+      c.moveTo(x + 20, y);
+      c.lineTo(x + stallCm - 20, y + 100);
+      c.lineTo(x + stallCm - 20, y + 126);
+      c.lineTo(x + 20, y + 26);
+      c.fill();
+    }
+  }
   chips(c, rng, depthCm, 20500);
 }
 
