@@ -70,7 +70,9 @@ function bonnet(c: Brush) {
 
 function fascia(c: Brush) {
   pad(c, metal(c, 743, 900, '#7c8576', '#3c5355', '#192939', '#070f18'), -34, 749, 1508, 210, 49);
-  pad(c, '#d0a469', 0, 758, 1440, 2, 1);
+  // Brushed copper lip, with recessed fasteners and amber switch lights.
+  pad(c, metal(c, 754, 767, '#ffe4a3', '#b86b38', '#482c29'), 0, 754, 1440, 13, 2);
+  for (const x of [37, 168, 312, 425]) bolt(c, x, 761, 5);
   pad(c, '#101d27', 0, 771, 1440, 9, 4);
   pad(c, '#0e1722', 178, 792, 226, 125, 18);
   pad(c, '#495858', 182, 795, 218, 122, 16);
@@ -81,7 +83,8 @@ function fascia(c: Brush) {
     const x = 41 + i * 44;
     pad(c, '#0c1a21', x, 801, 35, 60, 6);
     pad(c, metal(c, 805, 856, '#475550', '#1f343f', '#0e1920'), x + 3, 804, 29, 53, 4);
-    pad(c, i === 1 ? '#e7b864' : '#c67148', x + 9, 811, 17, 4, 2);
+    pad(c, '#76412b', x + 5, 808, 25, 12, 3);
+    pad(c, i === 1 ? '#fff1aa' : '#ff9137', x + 7, 810, 21, 8, 2);
   }
   c.font = 'bold 11px monospace';
   c.fillStyle = '#b2af91';

@@ -116,11 +116,11 @@ export class CureRoad extends DistrictDressing {
       }
       if (assetId === 'kit.guard-tower') {
         this.model(towerLamps(), x, z, yaw, 'whole');
-        this.lamp(x, z, false, 4.8, 9);
+        this.lamp(x, z, false, 8.2, 10.5);
       }
       if (decay && (assetId === 'veh.military-truck' || assetId === 'veh.tank' || assetId === 'veh.evac-bus')) {
         const bonnetM = 2.2;
-        this.lamp(x + bonnetM * Math.cos(yaw), z - bonnetM * Math.sin(yaw), true, 6.5, 7);
+        this.lamp(x + bonnetM * Math.cos(yaw), z - bonnetM * Math.sin(yaw), true, 9, 7.8);
       }
       const house = assetId === 'bld.farm-house-ruin';
       if (!house && assetId !== 'bld.farm-barn-ruin') continue;

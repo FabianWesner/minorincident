@@ -161,15 +161,15 @@ export class UnderTheShop extends Cellar {
     if (!this.object.visible || !light?.field.active) return;
     super.fieldLights();
     for (const [i, pane] of this.panes.entries()) {
-      light.practicalEffects.pushBeam(pane, daylight, 5.41, i % 2 ? 12.6 : 8.1, sun);
+      light.practicalEffects.pushBeam(pane, daylight, 6.25, i % 2 ? 16.4 : 9.4, sun);
     }
     const p = this.panes[1];
     light.field.push(
       footprint({
         type: 'point',
-        color: 'light_window_warm',
-        intensity: 5.7,
-        range: 4.1,
+        color: 'light_led_white',
+        intensity: 7.3,
+        range: 5.2,
         flicker: 'none',
         shadow: 'none',
         position: [p.x, p.y - 0.62, p.z + 1.18],

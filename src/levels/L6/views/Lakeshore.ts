@@ -59,13 +59,13 @@ export function stationLights() {
         pool(
           x,
           z,
-          z === 9 ? 'light_neon_blue' : z === -5 ? 'light_fluorescent' : 'light_window_warm',
-          z === 9 ? 3.76 : 2.52,
+          z === 9 || z === 2 ? 'light_neon_blue' : z === -5 ? 'light_fluorescent' : 'light_window_warm',
+          z === 9 ? 4.65 : 3.25,
           5.94,
           'fluorescent',
         ),
       );
-    emergency.push(pool(x, 11.3, 'light_siren_red', 5.68, 5.61));
+    emergency.push(pool(x, 11.3, 'light_siren_red', 7.6, 5.61));
     if (Math.abs(x) <= 12) emergency.push(pool(x, -3, 'light_siren_red', 6.2, 6.75));
   }
   const circuits = ['light_neon_blue', 'light_siren_red', 'light_window_warm', 'light_fluorescent'] as const;
@@ -302,8 +302,10 @@ export class Lakeshore extends DistrictDressing {
     // keep the first carriage and the next two tunnel ribs in clear air.
     light.hazeNear.value = 19;
     light.hazeFar.value = 45;
-    light.look.nodes.hazeAmount.value = 0.125;
-    light.look.nodes.gradeSaturation.value = 1.16;
+    light.look.nodes.hazeAmount.value = 0.074;
+    light.look.nodes.gradeHighlight.value.set('#ffdab0');
+    light.look.nodes.gradeShadow.value.set('#407697');
+    light.look.nodes.gradeSaturation.value = 1.09;
     light.look.nodes.gradeContrast.value = 1.14;
   }
 
@@ -321,8 +323,8 @@ export class Lakeshore extends DistrictDressing {
     }
     const power = state.mainPower;
     lighting.undergroundDarkness.value = power ? 0.26 : 1;
-    if (power) lighting.undergroundFill.value.setRGB(0.37, 0.46, 0.54);
-    else lighting.undergroundFill.value.setRGB(0.164, 0.248, 0.346);
+    if (power) lighting.undergroundFill.value.setRGB(0.28, 0.42, 0.56);
+    else lighting.undergroundFill.value.setRGB(0.145, 0.26, 0.41);
     if (!lighting.field.active) return;
     for (const light of this.lamps.battery) lighting.field.push(light);
     if (state.mainPower) for (const light of this.lamps.mains) lighting.field.push(light);

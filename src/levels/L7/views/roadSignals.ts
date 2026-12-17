@@ -2,8 +2,8 @@ import { Rng } from '../../../core/Rng';
 import { bone, box, honey } from '../../../render/district/signCanvas';
 
 type Ink = CanvasRenderingContext2D;
-const cold = '#64dbeb';
-const flame = '#ff934c';
+const cold = '#36e4ff';
+const flame = '#ff7934';
 const wearSeed = 379;
 
 /** Narrow, broken ribbons of reflected light on wet tar. Draw below
@@ -14,11 +14,11 @@ export function runoff(c: Ink, x: number, z: number, warm: boolean) {
   c.save();
   c.translate(x, z);
   c.rotate(-0.56);
-  c.scale(1, 2.45);
-  const reach = 3.18;
+  c.scale(1.24, 2.15);
+  const reach = 3.82;
   const wash = c.createRadialGradient(0, 0, 0, 0, 0, reach);
   wash.addColorStop(0, tint + 'dd');
-  wash.addColorStop(0.5, tint + '67');
+  wash.addColorStop(0.5, tint + '94');
   wash.addColorStop(1, tint + '00');
   c.fillStyle = wash;
   c.fillRect(-reach, -reach, 2 * reach, 2 * reach);
@@ -29,14 +29,14 @@ export function runoff(c: Ink, x: number, z: number, warm: boolean) {
     const u = (rng.next() + rng.next() - 1) * 2.25 * spread;
     c.globalAlpha = spread * (0.2 + 0.46 * rng.next());
     c.fillStyle = i % 3 === 0 ? '#202638' : Math.abs(u) < 0.35 ? bone : tint;
-    c.fillRect(u - 0.29, t * reach, 0.12 + rng.next() * 0.77, 0.018 + rng.next() * 0.063);
+    c.fillRect(u - 0.29, t * reach, 0.12 + rng.next() * 0.77, 0.028 + rng.next() * 0.077);
   }
   c.restore();
 }
 
 /** Rescue lane has paired reflective studs and a bus pictogram. */
 export function coachLane(c: Ink, start: number, end: number, width: number) {
-  const paint = '#14838c';
+  const paint = '#139da7';
   const half = width / 2;
   for (const k of [-1, 1]) {
     const z = k * (half - 0.43);

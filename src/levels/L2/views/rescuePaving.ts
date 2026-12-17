@@ -22,6 +22,25 @@ export function paving(c: Brush, truck: boolean) {
       rect('#fff1df2b', x + 2, y + 2, 1.5, cell - 4);
     }
   if (truck) {
+    // Paint the safety shoulders beneath the tyre scuffs. Mirror the
+    // chevrons so both banks point into the clear engine lane.
+    const shoulder = 68;
+    for (const edge of [0, w]) {
+      c.save();
+      c.translate(edge, 0);
+      if (edge) c.scale(-1, 1);
+      rect('#392f39ca', 39, 28, shoulder, h);
+      c.fillStyle = '#ffb536e0';
+      for (let y = 28; y < h; y += 86) {
+        c.beginPath();
+        c.moveTo(39, y);
+        c.lineTo(39 + shoulder, y + 42);
+        c.lineTo(39 + shoulder, y + 84);
+        c.lineTo(39, y + 42);
+        c.fill();
+      }
+      c.restore();
+    }
     // Exit lane. The tyre marks arc out of the bay and straighten into Elm.
     for (const offset of [132, 341, 804, 966]) {
       c.save();
@@ -48,9 +67,9 @@ export function paving(c: Brush, truck: boolean) {
     // Stamp the same department crest into the centre of the motor court.
     // The local texture axes run across and along the raised apron.
     c.translate(556, 263);
-    c.scale(1.11, 1.11);
+    c.scale(1.34, 1.34);
     c.translate(0, -162);
-    c.globalAlpha = 0.76;
+    c.globalAlpha = 0.93;
     roundel(c, 0);
     c.restore();
   } else {

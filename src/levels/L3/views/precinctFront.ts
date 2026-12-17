@@ -14,9 +14,9 @@ const lanternPools = sides.map(side =>
   footprint({
     position: [badgeBay.x + side * lampOffset, lampHeight, badgeBay.z + projection],
     type: 'point',
-    color: 'light_window_warm',
-    intensity: 11,
-    range: 4.5,
+    color: side < 0 ? 'light_siren_blue' : 'light_siren_red',
+    intensity: 16,
+    range: 5.7,
     direction: [0, -1, 0],
     flicker: 'none',
   }),

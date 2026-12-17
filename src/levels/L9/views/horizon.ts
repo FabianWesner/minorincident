@@ -133,8 +133,8 @@ function moonrise(c: Sky) {
     [0, '#08132f00'],
     [0.16, '#111d42'],
     [0.46, '#14375b'],
-    [0.7, '#913e59'],
-    [0.84, '#ffb459'],
+    [0.66, '#ac4653'],
+    [0.82, '#ffca68'],
     [1, '#97675d00'],
   ] as const)
     sky.addColorStop(stop, ink);
@@ -147,7 +147,7 @@ function moonrise(c: Sky) {
   clouds(c, rand);
   const x = moonX,
     y = 353,
-    radius = 48;
+    radius = 55;
   glow(c, x, y, radius * 5, '#ff873ee6');
   glow(c, x, y, radius * 2, '#ffd790df');
   c.beginPath();
@@ -157,6 +157,25 @@ function moonrise(c: Sky) {
   disc.addColorStop(1, '#ffa353');
   c.fillStyle = disc;
   c.fill();
+  // Thin, wind-sheared cloud catches the light across the lower limb.
+  // Fade both ends into the existing sky without moving the skyline.
+  for (const [offset, span, depth] of [
+    [9, 118, 4],
+    [20, 173, 9],
+    [32, 99, 3],
+  ]) {
+    const start = x - span;
+    const mist = c.createLinearGradient(start, 0, x + span, 0);
+    mist.addColorStop(0, '#ff965500');
+    mist.addColorStop(0.55, '#bc4e49a6');
+    mist.addColorStop(1, '#ffbc6100');
+    c.fillStyle = mist;
+    c.beginPath();
+    c.moveTo(start, y + offset);
+    c.quadraticCurveTo(x, y + offset - depth, x + span, y + offset - 2);
+    c.quadraticCurveTo(x, y + offset + depth, start, y + offset);
+    c.fill();
+  }
   mountains(c, rand);
   outskirts(c, rand);
   ridgeTurbines(c);
