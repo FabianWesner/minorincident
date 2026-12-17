@@ -47,6 +47,8 @@ export interface DamageEvent {
   fire?: boolean;
   /** Arena scenery the boss runs into: takes no arena boss scaling. */
   arenaScenery?: boolean;
+  /** Set by the damage seam: a story-protected soldier is hurt and knocked about like anyone, but kept at 1 HP. */
+  keepAlive?: boolean;
 }
 /** A knocked-down infected that will get up again (PO "Infected recover"): 0 HP, yet not a corpse. */
 export function downed(e: EntitySnapshot): boolean {
@@ -349,8 +351,13 @@ export class Damage {
     )
       return null;
     if (storyProtected(this.world, target)) {
-      if (hit.knockback > 0) this.world.knockback.apply(target, hit.direction, hit.knockback);
-      return null;
+      // PO 2026-12-17 ("They need to be vulnerable like any other figure"): a soldier whose story beat is still to come
+      // takes the blow (health, knockdown) but is not killed or turned before it; other story actors stay untouched.
+      if (target.civilian?.ally?.role === 'soldier' && target.health.current > 1) hit = { ...hit, keepAlive: true };
+      else {
+        if (hit.knockback > 0) this.world.knockback.apply(target, hit.direction, hit.knockback);
+        return null;
+      }
     }
     if (
       target.id === 1 &&
@@ -436,7 +443,10 @@ export class Damage {
       !alphaSoldierHit &&
       !hardHit &&
       !hit.knockdownTicks &&
-      !(hit.stagger > 0 && hit.actionId.startsWith('infected.'))
+      // PO 2026-12-17 ("They need to be vulnerable like any other figure"): an infected's blow (human or animal) always
+      // takes health from a living person, with or without a stagger.
+      !(hit.stagger > 0 && hit.actionId.startsWith('infected.')) &&
+      !(source.infected && hit.type === 'melee' && hit.actionId.startsWith('infected.'))
     ) {
       this.world.systems.npcs?.civilians.hit(target, hit.type);
       if (hit.type === 'explosive' && hit.knockback > 0)
@@ -503,6 +513,7 @@ export class Damage {
     if (target.id === 1 && this.world.systems.combat?.effects.shielded(target.transform)) amount = 0;
     if (target.id === 1 && this.god && amount > 0) this.godAbsorbed += amount;
     if (target.id === 1 && (this.god || this.world.debug.inspectionGhost)) amount = 0;
+    if (hit.keepAlive) amount = Math.min(amount, Math.max(0, target.health.current - 1));
     if (target.id === 1 && this.world.systems.player)
       amount = this.world.systems.player.damage(amount, this.world.tick, !!specialMoveOfAction(hit.actionId)?.independentHits);
     else {

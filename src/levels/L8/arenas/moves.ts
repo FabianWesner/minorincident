@@ -218,8 +218,10 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
   }
   if (a.move === 'gorilla.grab-slam') {
     // PO 2026-12-16 ("I was out of the red circle and it still hit me"): the blow lands where its tell was drawn.
-    const { d, dot } = fromTell(a.area, p.transform);
-    if (d <= a.area.radius && dot > 0.45) hit(arenas, e, bossDetails(e).enraged ? 72 : 54, 150);
+    hitArea(arenas, e, bossDetails(e).enraged ? 72 : 54, 150, at => {
+      const t = fromTell(a.area, at);
+      return t.d <= a.area.radius && t.dot > 0.45;
+    });
     delete editBossDetails(e).combo;
     recover(arenas, e, 150);
     return true;
@@ -239,18 +241,13 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
       // g-l8-globals round 4 (L8-06 seed 3: a bird that dived at the courier in the pond gate stood wedged in her waiting
       // group for 4.5 s, 3 m from her with no path): a bird whose walk home is stuck flies at once (flamingoWedged).
       // It lands on the clear spot nearest its pad (a prop shoved onto the pad must not pop it sideways on touchdown).
-      const pad = dist(e.transform, landing) > 2 ? w.solids.find({ x: landing.x, y: e.transform.y, z: landing.z }, actorRadius(e), e.id, 3) : null;
+      const pad =
+        dist(e.transform, landing) > 2 ? w.solids.find({ x: landing.x, y: e.transform.y, z: landing.z }, actorRadius(e), e.id, 3) : null;
       if (pad)
-        traverse(
-          arenas,
-          e,
-          { x: pad.x, y: e.transform.y, z: pad.z },
-          false,
-          {
-            ticks: Math.max(flamingoFlightMinTicks, Math.ceil((dist(e.transform, pad) / flamingoFlightSpeed) * 60)),
-            height: flamingoFlightHeight,
-          },
-        );
+        traverse(arenas, e, { x: pad.x, y: e.transform.y, z: pad.z }, false, {
+          ticks: Math.max(flamingoFlightMinTicks, Math.ceil((dist(e.transform, pad) / flamingoFlightSpeed) * 60)),
+          height: flamingoFlightHeight,
+        });
       else recover(arenas, e, 120);
     } else walk(arenas, e, landing, 6);
     return true;
@@ -362,33 +359,36 @@ export function strikeMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
   // hit me ... I need to rely on this information."): every in-place strike hits exactly the drawn tell, the circle (and its
   // front arc) placed at the windup, measured from the courier's position. The impact-time lunge toward her (g-l8-uat) moved
   // the blow up to 2 m past the drawn edge and is gone.
-  const { d, dot } = fromTell(a.area, p.transform);
   if (a.move === 'lion.swipe' && a.impactTick !== undefined && w.tick < a.impactTick + 12) return;
   if (a.move === 'lion.swipe' && a.impactTick !== undefined) {
     a.hitIds.length = 0;
     a.attackId = w.systems.infected!.arenaAttackId();
   }
-  if (d <= a.area.radius && (a.move !== 'elephant.swipe' || dot >= 0) && (a.move !== 'zebra.kick' || dot >= Math.SQRT1_2))
-    hit(
-      arenas,
-      e,
-      a.move === 'gorilla.roar'
-        ? bossDetails(e).enraged
-          ? 16
-          : 8
-        : a.move === 'zebra.kick'
-          ? 25
-          : a.move === 'elephant.swipe'
-            ? 40
-            : a.move === 'elephant.stomp'
-              ? 25
-              : a.move === 'lion.swipe'
-                ? 24
-                : bossDetails(e).enraged
-                  ? 48
-                  : 30,
-      a.move === 'gorilla.roar' ? 60 : a.move === 'gorilla.pound' || a.move === 'elephant.stomp' ? 90 : 30,
-    );
+  const inTell = (at: { x: number; z: number }) => {
+    const t = fromTell(a.area, at);
+    return t.d <= a.area.radius && (a.move !== 'elephant.swipe' || t.dot >= 0) && (a.move !== 'zebra.kick' || t.dot >= Math.SQRT1_2);
+  };
+  hitArea(
+    arenas,
+    e,
+    a.move === 'gorilla.roar'
+      ? bossDetails(e).enraged
+        ? 16
+        : 8
+      : a.move === 'zebra.kick'
+        ? 25
+        : a.move === 'elephant.swipe'
+          ? 40
+          : a.move === 'elephant.stomp'
+            ? 25
+            : a.move === 'lion.swipe'
+              ? 24
+              : bossDetails(e).enraged
+                ? 48
+                : 30,
+    a.move === 'gorilla.roar' ? 60 : a.move === 'gorilla.pound' || a.move === 'elephant.stomp' ? 90 : 30,
+    inTell,
+  );
   if (a.move === 'lion.swipe' && a.impactTick === undefined) {
     a.impactTick = w.tick;
     return;
@@ -411,30 +411,28 @@ export function contactHit(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
   const w = arenas.w,
     b = e.infected!,
     a = b.specialAttack!;
-  if (
-    dist(e.transform, p.transform) <=
-    (leap
-      ? Math.max(a.area.radius + 0.35, infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + 0.1)
-      : a.area.radius + 0.35)
-  ) {
+  const reach = leap
+    ? Math.max(a.area.radius + 0.35, infectedContactDistance(e.combat!.radius) + (animalSpine[e.archetype ?? ''] ?? 0) + 0.1)
+    : a.area.radius + 0.35;
+  const amount =
+    arena.id === 'elephant'
+      ? 60
+      : arena.id === 'monkey'
+        ? 35
+        : arena.id === 'flamingo'
+          ? 30
+          : arena.id === 'lion'
+            ? leap && bossDetails(e).mateLunge
+              ? 40
+              : 70
+            : 35;
+  const stun = arena.id === 'elephant' ? 70 : leap && bossDetails(e).mateLunge ? 45 : leap ? 120 : arena.id === 'zebra' ? 90 : 0;
+  // Anyone else the charge or leap runs into is hit the same way (PO 2026-12-17, bystanders).
+  for (const t of bystanders(arenas, e, at => dist(e.transform, at) <= reach)) hit(arenas, e, amount, stun, t.id);
+  if (dist(e.transform, p.transform) <= reach) {
     const firstContact = !a.hitIds.includes(1);
     const mateLunge = leap && !!bossDetails(e).mateLunge;
-    hit(
-      arenas,
-      e,
-      arena.id === 'elephant'
-        ? 60
-        : arena.id === 'monkey'
-          ? 35
-          : arena.id === 'flamingo'
-            ? 30
-            : arena.id === 'lion'
-              ? mateLunge
-                ? 40
-                : 70
-              : 35,
-      arena.id === 'elephant' ? 70 : mateLunge ? 45 : leap ? 120 : arena.id === 'zebra' ? 90 : 0,
-    );
+    hit(arenas, e, amount, stun);
     if (firstContact && !mateLunge && a.hitIds.includes(1) && (arena.id === 'lion' || arena.id === 'monkey')) {
       b.grabUntil = w.tick + 120;
       b.grabNextTick = w.tick + 30;
@@ -538,14 +536,79 @@ export function elephantBarrier(arenas: L8BossArenas, e: EntitySnapshot): string
   return undefined;
 }
 
-export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stun: number): void {
+/**
+ * PO 2026-12-17 ("they also have infinite health ... when the gorilla is stunned on the ground, which hurts me a lot, they are
+ * not hurt at all"; "They need to be vulnerable like any other figure"; "If ... the lions attack a pedestrian or soldier, they
+ * will be hurt and also die (and transform into Zombies)"): every arena blow lands on every person in its area, not only on
+ * the courier. Living humans (soldiers, survivors, pedestrians, escorts) other than the courier and the corgi; turned or
+ * caged animals are not people.
+ */
+export function bystanders(arenas: L8BossArenas, e: EntitySnapshot, inside: (at: { x: number; z: number }) => boolean): EntitySnapshot[] {
+  const out: EntitySnapshot[] = [];
+  const a = e.infected!.specialAttack!;
+  for (const t of arenas.w.entities.iterate()) {
+    if (t.id === 1 || t.id === e.id || t.health.current <= 0 || t.hidden || t.passengerOf !== undefined || t.companion) continue;
+    if (t.infected || t.infection || a.hitIds.includes(t.id)) continue;
+    const c = t.civilian;
+    if (
+      !(c
+        ? c.adult && !c.pet && !c.enclosureAnimal && c.state !== 'finished'
+        : t.escort && t.escort.state !== 'downed' && t.escort.state !== 'dead')
+    )
+      continue;
+    if (Math.abs(t.transform.y - e.transform.y) > 2.5 || !inside(t.transform)) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+/** `hit` for the courier and every bystander in the same area (`inside`, measured from each person's position). */
+export function hitArea(
+  arenas: L8BossArenas,
+  e: EntitySnapshot,
+  amount: number,
+  stun: number,
+  inside: (at: { x: number; z: number }) => boolean,
+): void {
+  const victims = bystanders(arenas, e, inside);
+  if (inside(arenas.w.entities.get(1)!.transform)) hit(arenas, e, amount, stun);
+  for (const t of victims) hit(arenas, e, amount, stun, t.id);
+}
+
+export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stun: number, targetId = 1): void {
   const w = arenas.w,
     a = e.infected!.specialAttack!,
-    p = w.entities.get(1)!;
+    p = w.entities.get(targetId)!;
   // The elephant's stomp is a ground shock ring: cover between them does not stop it (g-l8-uat); every other blow needs a line.
-  if (a.hitIds.includes(1) || (a.move !== 'elephant.stomp' && !w.systems.combat!.query.visible(e.transform, p.transform))) return;
+  if (a.hitIds.includes(targetId) || (a.move !== 'elephant.stomp' && !w.systems.combat!.query.visible(e.transform, p.transform))) return;
   if (arenas.state.find(s => s.id === 'elephant')?.openingAttack === a.attackId) return;
-  a.hitIds.push(1);
+  a.hitIds.push(targetId);
+  if (targetId !== 1) {
+    const amountDealt = w.systems.combat!.damage.apply({
+      sourceId: e.id,
+      targetId,
+      attackId: a.attackId,
+      actionId: `infected.${a.move}`,
+      origin: e.transform,
+      direction: { x: a.area.dx, z: a.area.dz },
+      base: amount,
+      multiplier: 1,
+      type: 'melee',
+      knockback: 0,
+      stagger: 0,
+      knockdownTicks: stun,
+    });
+    w.events.emit({
+      type: 'infected.attack',
+      tick: w.tick,
+      sourceId: e.id,
+      targetId,
+      attackId: a.attackId,
+      special: a.move,
+      amount: amountDealt,
+    });
+    return;
+  }
   // L8-11 (PO: 'the player must have a fair chance'): the herd runs one stampede abreast at 0.95 m spacing, so two or three
   // zebras reached her on the same tick (70 to 105 HP at once, high probe death 2). One stampede tramples her once.
   // A trampled courier is down 1.5 s; no rear kick lands in the 4 s after (the probe's deaths were stampede, then two kicks in 6 s).
@@ -631,7 +694,18 @@ export function orbit(arenas: L8BossArenas, e: EntitySnapshot, arena: L8ArenaSta
   // g-l8-lions (PO: 'Lions aren ot really attackoing me'): between moves the lions stalk her at 6 m, inside their 8 m pounce,
   // instead of a 12 m ring from which a prowling lion read as idle and never came into swipe reach (their pre-fight pacing
   // round the habitat centre keeps its 12 m ring).
-  const r = arena.id === 'gorilla' ? (at === def.centre ? 2 : 6) : arena.id === 'elephant' ? 2 : arena.id === 'lion' ? (at === def.centre ? 12 : lionStalkM) : 7;
+  const r =
+    arena.id === 'gorilla'
+      ? at === def.centre
+        ? 2
+        : 6
+      : arena.id === 'elephant'
+        ? 2
+        : arena.id === 'lion'
+          ? at === def.centre
+            ? 12
+            : lionStalkM
+          : 7;
   const target = arena.id === 'flamingo' ? l8FlamingoLanding(slot) : { x: at.x + dCos(angle) * r, z: at.z + dSin(angle) * r };
   walk(arenas, e, leashed(arenas, e, arena, target), speed);
 }
