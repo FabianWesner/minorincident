@@ -518,12 +518,12 @@ export class LevelOneOutbreak {
     if (walk) {
       // Hold the row inside until the technician clears the front-door plane.
       walk.startAt = tick + Math.round((2 - (l1v2.accident.staffInsideM - 0.5) / exit.speedMs!) * TICKS);
-      if (i <= 2) {
-        walk.branchAt = 0.9;
-        walk.route = this.labDepartureRoute(i);
-        // The original deadline covers only the porch. Include each added leg
-        // so ordinary pursuit cannot interrupt the physical departure fan.
-        let previous = { x: exit.x + exit.nx * walk.branchAt, z: exit.z + exit.nz * walk.branchAt };
+      const fan = i <= 2 ? this.labDepartureRoute(i) : null;
+      if (fan) {
+        walk.branchAt = dHypot(exit.sx - exit.x, exit.sz - exit.z);
+        walk.route = fan;
+        // The original deadline covers only the porch. Include each added leg so ordinary pursuit cannot interrupt the fan.
+        let previous = { x: exit.sx, z: exit.sz };
         for (const [x, z] of walk.route) {
           walk.until += Math.ceil((dHypot(x - previous.x, z - previous.z) / exit.speedMs!) * TICKS);
           previous = { x, z };
@@ -532,12 +532,12 @@ export class LevelOneOutbreak {
     }
     return id;
   }
-  /** Two staff clear the porch onto opposite, navigable sides before ordinary AI resumes. */
-  private labDepartureRoute(staffIndex: number): [number, number][] {
+  /** Two staff clear the porch onto opposite, navigable sides (from the doorstep, the first clear nav cell) before ordinary AI resumes. */
+  private labDepartureRoute(staffIndex: number): [number, number][] | null {
     const exit = this.l1.labExit!,
       nav = this.mission.world.systems.infected!.nav;
     const outward = dAtan2(exit.nz, exit.nx),
-      from = { x: exit.x + exit.nx * 1.1, z: exit.z + exit.nz * 1.1 };
+      from = { x: exit.sx, z: exit.sz };
     const point = (offset: number, distance: number): [number, number] | null => {
       const angle = outward + offset,
         cell = nav.nearestCell(from.x + dCos(angle) * distance, from.z + dSin(angle) * distance, 0.35);
@@ -552,7 +552,7 @@ export class LevelOneOutbreak {
       nav.visible({ x: first[0], z: first[1] }, { x: second[0], z: second[1] }, 0.35)
     )
       return [first, second];
-    return exit.route;
+    return null; // No clear fan: the plain porch route to the doorstep, like the rear row.
   }
   /** Staff on their walk out of the annex door: at the street each gets a short disoriented beat, then rushes. */
   private labWalk(tick: number): void {

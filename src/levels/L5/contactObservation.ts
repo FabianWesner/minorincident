@@ -56,7 +56,13 @@ export function finishContacts(world: SimWorld, rejectedCompanions: Map<EntitySn
   for (const e of world.entities.iterate())
     if (e.companion) {
       const c = e.companion;
-      if (c.letPass && world.tick >= c.letPass.until) delete c.letPass;
+      // A passer that stopped inside the dog (its slot is there while the courier waits) keeps its pass until it is clear:
+      // ending the pass with the body still inside failed the collision invariant (L5 metro stairs, skilled seed 9).
+      if (c.letPass && world.tick >= c.letPass.until) {
+        const passer = world.entities.get(c.letPass.id);
+        if (passer && passer.health.current > 0 && insideLongBody(e, passer)) c.letPass.until = world.tick + 1;
+        else delete c.letPass;
+      }
       // Projection can alternate tiny accepted and rejected steps. Reset on
       // real progress or a contact gap, rather than losing the stall on jitter.
       if (
@@ -112,12 +118,14 @@ export function contactGoal(world: SimWorld, e: EntitySnapshot, nav: NavGrid): {
   // still walking through the dog keeps its pass until it is clear of the dog's long body (radii plus the 0.4 m half
   // spine): handing the pass to the next blocked follower left the first one inside the dog (L5 metro stairs).
   const passer = c.letPass && world.tick < c.letPass.until ? world.entities.get(c.letPass.id) : undefined;
-  const passing =
-    !!passer &&
-    passer.id !== blocker.id &&
-    dHypot(passer.transform.x - e.transform.x, passer.transform.z - e.transform.z) < radius + actorRadius(passer) + 0.4;
+  const passing = !!passer && passer.id !== blocker.id && insideLongBody(e, passer);
   if (!c.contactYield && !passing) c.letPass = { id: blocker.id, until: world.tick + 120 };
   return c.contactYield;
+}
+
+/** The other body is still within the dog's long body (both radii plus the 0.4 m half spine). */
+function insideLongBody(dog: EntitySnapshot, other: EntitySnapshot): boolean {
+  return dHypot(other.transform.x - dog.transform.x, other.transform.z - dog.transform.z) < actorRadius(dog) + actorRadius(other) + 0.4;
 }
 
 /** The companion yields after sustained rejection or while completing an existing yield. */
