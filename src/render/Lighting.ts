@@ -152,6 +152,9 @@ export class Lighting {
   private promotionChanges = 0;
   private shadowLight: import('./LightField').FieldLight | null = null;
   private shadowFade = 1;
+  /** Fallback for presets without `stableShadows` whose level still promotes a practical: after the first promotion both
+   * lights stay in the list until the next preset, so later handoffs change uniforms instead of rebuilding every program. */
+  private promotedStable = false;
   private quality: QualityTier = 'high';
   /** Night readability (specs/06 §2): the player's feet (xyz) for the hero rim, and the preset rim weight. */
   /** Darkness is part of the existing palette output, never an extra pass. */
@@ -302,6 +305,7 @@ export class Lighting {
     const name = currentTimeOfDay(preset);
     if (!(name in timeOfDay)) throw new Error(`Unknown time-of-day preset: ${name}`);
     this.promoted = this.shadowLight = null;
+    this.promotedStable = false;
     this.shadowFade = 1;
     this.promotedAt = -Infinity;
     this.heroLight = null;
@@ -377,7 +381,7 @@ export class Lighting {
     this.spotSource = spot;
     // Crossing: the driven APC's headlight is the promoted shadow spot; when its lights die at the
     // durability floor the list flipped back to the moon and rebuilt ~110 programs (5.4 s frame at the first boarder wave).
-    const stable = !!timeOfDay[this.preset].stableShadows;
+    const stable = !!timeOfDay[this.preset].stableShadows || this.promotedStable;
     delete this.scene.userData.shadowVariant;
     const spotOff = this.spotShadowOff();
     this.spot.visible = stable || spot;
@@ -591,6 +595,7 @@ export class Lighting {
       this.shadowDirection.set(source.x - focus.x, Math.max(0.5, (source.y ?? 3) - focus.y), source.z - focus.z).normalize();
     } else this.shadowDirection.copy(this.direction.value);
     this.spot.intensity = source ? 0.001 : 0;
+    if (source) this.promotedStable = true;
     this.setShadowSource(!!timeOfDay[this.preset].underground || !!source);
     this.practicalEffects.update(
       this.lamps.state,
@@ -621,6 +626,7 @@ export class Lighting {
       heroLights: Number(this.spot.visible && this.spot.shadow.intensity > 0),
       heroShadowMaps: Number(this.spot.visible && this.spot.castShadow && this.spot.shadow.autoUpdate),
       promotionChanges: this.promotionChanges,
+      stableLights: !!timeOfDay[this.preset].stableShadows || this.promotedStable,
       practicalEffects: this.practicalEffects.snapshot(),
       shadowSize: this.sun.shadow.mapSize.x,
       preset: this.preset,
