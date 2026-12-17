@@ -1,6 +1,7 @@
 import { levelSevenDialogue as dialogue } from './dialogue';
 import type { Anchor, MissionDef } from '../../sim/missions/types';
 import type { DistrictId } from '../../content/districts/types';
+import { l7Rocket } from './data';
 
 /** Checkpoints use the ordinary mission capture/retry path; encounters and the bus keep owning gameplay. */
 export function levelSevenMission(resolve: (district: DistrictId, name: string) => Anchor): MissionDef {
@@ -24,6 +25,8 @@ export function levelSevenMission(resolve: (district: DistrictId, name: string) 
     ],
     onComplete: [],
     finish: ['departure'],
+    // Guaranteed weapons (src/sim/missions/guaranteedWeapons.ts): the exit rocket launcher once its step is done.
+    guaranteedWeapons: [{ action: l7Rocket.action, by: 'rocket' }],
     steps: [
       {
         id: 'rocket',

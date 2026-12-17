@@ -6,7 +6,7 @@ import { cloneData } from '../../core/clone';
 import { activeInteractions } from './interaction';
 // Zones enter/leave latching and named respawns adapted from Bruno Simon folio-2025
 // Zones.js / Respawns.js (MIT, 41046b5). State belongs to the fixed-step sim.
-import { captureSeams, keepPickupInCheckpoint, restoreSeams } from './checkpointSeams';
+import { captureSeams, guaranteeWeapons, keepPickupInCheckpoint, restoreSeams } from './checkpointSeams';
 import { respawnAtCheckpoint, runOutRule } from './Respawn';
 import { dialogue } from '../../data/dialogue';
 import { actionTraits } from '../../data/actions/catalog';
@@ -249,6 +249,7 @@ export class Mission {
       if (alive && this.satisfied(def.complete, step)) this.complete(def);
       if (this.state.phase !== 'playing') break;
     }
+    if (this.state.phase === 'playing') guaranteeWeapons(this.world, this.def, this.state, line => this.radio(line));
     this.activate();
     this.finish();
     this.flushCheckpoint();
@@ -389,9 +390,7 @@ export class Mission {
       if ('pickupId' in event) keepPickupInCheckpoint(this.checkpoints.get(this.state.checkpoint ?? 'start'), event);
       else if (event.kind === 'item' && event.item && this.def.items.includes(event.item)) this.collect(event.item);
     if (event.type === 'player.damaged') this.state.stats.damage += event.amount;
-    if (event.type === 'player.died') {
-      this.state.stats.deaths++;
-    }
+    if (event.type === 'player.died') this.state.stats.deaths++;
     if (event.type === 'combat.kill') {
       const entity = this.world.entities.get(event.targetId);
       // PO "Infected recover": a knockdown is not a kill; only explosives and fire kill for good.

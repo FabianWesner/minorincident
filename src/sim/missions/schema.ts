@@ -19,6 +19,11 @@ export function validateMission(def: AnyMissionDef): string[] {
     if (![...c.position, ...c.target].every(Number.isFinite)) errors.push('Invalid camera pose');
     actions(c.actions);
   }
+  for (const g of def.guaranteedWeapons ?? []) {
+    if (!catalog[g.action]) errors.push(`Unknown guaranteed weapon: ${g.action}`);
+    if (!ids.has(g.by)) errors.push(`Unknown guaranteed weapon step: ${g.by}`);
+    if (g.line !== undefined) ref(g.line, dialogue, 'dialogue');
+  }
   for (const s of def.steps) {
     if (!objectiveTypes.includes(s.type)) errors.push(`Unknown objective type: ${s.type}`);
     if (!s.text) errors.push('Missing objective text');

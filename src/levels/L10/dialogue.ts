@@ -41,6 +41,15 @@ export const levelTenDialogue: Record<string, string> = {
   'L10.sam-delivery': `Sam: "Go finish your delivery."`,
 };
 
+// A route find she walked past is handed to her with a HUD line (src/sim/missions/guaranteedWeapons.ts, PO 2026-12-17).
+Object.assign(levelTenDialogue, {
+  'L10.found-barn-machete': 'Grabbed the machete from the crash site.',
+  'L10.found-farmhouse-rifle': 'Grabbed the hunting rifle from the farmhouse.',
+  'L10.found-shed-molotov': 'Grabbed the molotovs from the shed.',
+  'L10.found-workshop-nailgun': 'Grabbed the nail gun from the workshop.',
+  'L10.found-guard-tower-rifle': 'Grabbed the assault rifle from the guard tower.',
+});
+
 // The script's continuity rule changes the speaker, preserving every spoken line.
 for (const id of ['L10.farmstead', 'L10.hide-gap', 'L10.armory', 'L10.sam-coming', 'L10.sam-delivery', 'L10.finale-1', 'L10.finale-4'])
   levelTenDialogue[`${id}.reyes`] = levelTenDialogue[id].replace(/^Sam/, 'Private Reyes');
