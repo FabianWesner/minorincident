@@ -1,5 +1,5 @@
 import { streetMap } from './minimapSurface';
-import { radarPctPerM, radarPlacement, radarRange } from './radarScale';
+import { radarCameraFactor, radarPctPerM, radarPlacement, radarRange } from './radarScale';
 import type { LevelHudWidget, LevelViewRegistry, LevelWorldCue, LevelMapRegion } from '../render/levelView';
 import { survivorCuePosition } from './hud/survivorCuePosition';
 import { HudVehicleIndicators } from './hud/HudVehicleIndicators';
@@ -521,8 +521,9 @@ export class Hud {
       discoveryCount = 0;
     const px = player.transform.x,
       pz = player.transform.z;
-    // One radar scale for every level: its range follows the visible ground width (radarScale.ts), quantised against jitter.
-    this.radarFactor = Math.round(this.game.view.view.groundWidthScale * 100) / 100;
+    // One radar scale for every level: its range follows the visible ground width (radarScale.ts), quantised against jitter;
+    // first-person lenses (L6, L9 cab) keep the fixed 30 m range.
+    this.radarFactor = Math.round(radarCameraFactor(this.game.view.view) * 100) / 100;
     attribute(this.map, 'aria-label', `North-up minimap, range ${Math.round(radarRange(this.radarFactor))} meters`);
     const district = world.systems.districts?.districts[0];
     if (district && world.systems.districts?.districts.length === 1 && !this.mapRegion) {
