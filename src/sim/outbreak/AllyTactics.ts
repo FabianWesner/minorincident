@@ -96,7 +96,7 @@ export function tactics(
     }
   }
   // Shove: an infected at arm's length takes a baton strike (officers) or a rifle butt instead of a point-blank shot.
-  if (d <= pt.batonReachM) {
+  if (d <= pt.batonReachM && !world.hooks.actorCombat?.(world, target)?.protectHit) {
     if (tick < a.nextAttack) {
       face();
       return true;
