@@ -31,6 +31,15 @@ import { grabGraceActive, strandedByGrab } from '../npc/grabGrace';
 const civ = campaignTuning.civilians;
 /** A sheltering or hiding person cowers only while a live infected is this close (metres). */
 const cowerThreatM = 15;
+/** A person crouched at a gunfire hide spot (`fight/hide`) runs on (refuge or map edge) when a live infected comes this
+ * close: the hide spot was picked against gunfire, not against the horde (PO 2026-12-17 "Yoga group ... just watching"). */
+const hideFleeM = cowerThreatM;
+/** A doorstep wait this long past its entry time has stalled (queue, no entry cell): no cover, run on. */
+const stalledEntryTicks = ticks(1.5);
+/** The cower clip's start is spread by id over this many ticks, so a group never crouches in lockstep. */
+const cowerSpreadTicks = 45;
+/** A cower pose starting now, phase-shifted per person. */
+const cowerStory = (e: EntitySnapshot, tick: number) => ({ clip: 'npc-cower', start: tick - phaseOf(keyed(e), cowerSpreadTicks) });
 
 interface OutbreakOptions {
   /** Refuge doors and map edges a fleeing pedestrian runs to (anchors `refuge-door-*`, `edge-in-*`). */
@@ -306,6 +315,36 @@ export class Outbreak {
         return true;
     return false;
   }
+  /**
+   * A gunfire hide spot is no cover from the horde: with a live infected within `hideFleeM` the person drops the spot and
+   * flees through the ordinary refuge choice (a refuge door or map edge away from it; straight away when none is free).
+   * Returns true when it ran.
+   */
+  private runFromHide(e: EntitySnapshot): boolean {
+    const c = e.civilian!;
+    if (c.ally || c.survivor) return false;
+    let nearest: EntitySnapshot | undefined,
+      best: number = hideFleeM;
+    for (const a of this.world.systems.infected?.active ?? []) {
+      if (!isLiveInfected(a) || a.hidden || a.infected?.hidden) continue;
+      const d = dHypot(a.transform.x - e.transform.x, a.transform.z - e.transform.z);
+      if (d < best) {
+        best = d;
+        nearest = a;
+      }
+    }
+    if (!nearest) return false;
+    delete c.panic!.haven;
+    c.threat.x = nearest.transform.x;
+    c.threat.z = nearest.transform.z;
+    c.panic!.target = null;
+    c.panic!.repickAt = this.world.tick;
+    delete c.panic!.doorAt;
+    dropPath(c, 'path');
+    c.goal = -1;
+    this.state(e, 'flee');
+    return true;
+  }
   private shelterCower(e: EntitySnapshot): void {
     const c = e.civilian!,
       anchor = c.schedule?.[c.scheduleStep ?? 0]?.anchor;
@@ -358,9 +397,12 @@ export class Outbreak {
         }
       }
     }
+    // A gunfire hide spot, or a doorstep whose entry has stalled, is no cover from the horde: run on (PO 2026-12-17 "Yoga group").
+    const stalled = anchor === 'refuge/shelter' && c.panic?.doorAt !== undefined && this.world.tick - c.panic.doorAt > stalledEntryTicks;
+    if (c.panic && ((anchor === 'fight/hide' && c.panic.haven?.cower) || stalled) && this.runFromHide(e)) return;
     const near = this.threatNear(e);
     if (!near && c.story) c.story = null;
-    else if (near && !c.story) c.story = { clip: 'npc-cower', start: this.world.tick };
+    else if (near && !c.story) c.story = cowerStory(e, this.world.tick);
   }
   private state(e: EntitySnapshot, state: CivilianState, duration = 0): void {
     const c = e.civilian!;
@@ -540,6 +582,8 @@ export class Outbreak {
    * removal; on arrival the person turns calm and waits there, looking back down the street (still a live, biteable human).
    */
   private fleeHaven(e: EntitySnapshot): void {
+    // A hide spot picked against gunfire is no cover from the horde: with an infected close she runs on instead of crouching there.
+    if (e.civilian!.panic!.haven!.cower && this.runFromHide(e)) return;
     const c = e.civilian!,
       h = c.panic!.haven!,
       at = h.leg < h.route.length ? h.route[h.leg] : h;
@@ -568,7 +612,7 @@ export class Outbreak {
       c.activityUntil = 0;
       c.pauseUntil = 0;
       // A person hiding from a gunfight crouches there, back to the fight, while infected are close.
-      if (h.cower && !c.ally && this.threatNear(e)) c.story = { clip: 'npc-cower', start: tick };
+      if (h.cower && !c.ally && this.threatNear(e)) c.story = cowerStory(e, tick);
       return;
     }
     const before = { x: e.transform.x, z: e.transform.z };
@@ -704,7 +748,7 @@ export class Outbreak {
     c.pauseUntil = 0;
     const wait = this.refugeApproaches.get(c.panic!.refuge ?? '')?.entryWaitTicks ?? this.shelterWaitTicks;
     if (Number.isFinite(wait)) c.panic!.doorAt = this.world.tick + wait;
-    c.story = !c.ally && this.threatNear(e) ? { clip: 'npc-cower', start: this.world.tick } : null;
+    c.story = !c.ally && this.threatNear(e) ? cowerStory(e, this.world.tick) : null;
     e.hidden = false;
     this.world.spatial.set(e.id, at.x, at.z);
   }
