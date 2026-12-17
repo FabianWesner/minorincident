@@ -476,7 +476,7 @@ export class Blasts extends BlastState {
     }
   }
   /**
-   * A level's moving fire with no entity behind it (l9-train: the burning train): flames, glow, smoke and light at the pose its owner
+   * A level's moving fire with no entity behind it (a burning vehicle on a scripted path): flames, glow, smoke and light at the pose its owner
    * sets every frame (`y` = the burning surface). `null` puts it out. Keys must not collide with entity ids (use <= -6_000_000).
    */
   movingFire(key: number, at: { x: number; y: number; z: number; radius: number } | null): void {
