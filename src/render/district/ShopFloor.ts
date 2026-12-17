@@ -1,12 +1,24 @@
+import { cellarGrade, cellarRig } from './cellarLight';
 import { Mesh, SphereGeometry } from 'three/webgpu';
-import { Rng } from '../../../core/Rng';
-import { palette } from '../../../data/palette';
-import { Cellar } from '../../../render/district/StoreRoom';
-import { paint } from '../../../render/district/signCanvas';
-import { hardwareName } from './reliefRoute';
-import { footprint } from '../../../render/LightField';
-import type { LevelViewHost } from '../../../render/levelView';
-import { Sculpt } from '../../../render/props/Sculpt';
+import { Rng } from '../../core/Rng';
+import { palette } from '../../data/palette';
+import { stockShelf, wool } from './StoreRoom';
+import { DistrictDressing } from './DistrictDressing';
+import { bone, box, honey, paint, sea } from './signCanvas';
+import { presentationOf } from '../../presentation/levelPresentation';
+import { footprint } from '../LightField';
+import type { LevelViewHost } from '../levelView';
+import { Sculpt } from '../props/Sculpt';
+
+export function hardwareName(c: CanvasRenderingContext2D) {
+  box(c, 0, 0, 900, 170, sea);
+  c.fillStyle = bone;
+  c.font = '900 99px Arial';
+  c.fillText('KESSLER’S', 450, 58);
+  c.fillStyle = honey;
+  c.font = 'bold 43px Arial';
+  c.fillText('H A R D W A R E', 450, 135);
+}
 
 const { leather, leatherEdge, woodWarm, brick, khakiSeam, asphalt, navySeam, silver } = palette;
 const slab = { halfWidth: 3.41, halfDepth: 4.41, west: 3.05, north: 3.24, lip: 0.42 };
@@ -43,13 +55,34 @@ function workbench(s: Sculpt) {
 
 /** A slice through the hardware store. The far shop floor stays at street
  * height. The near side steps down below the sightline to the stair. */
-export class ShopFloor extends Cellar {
-  constructor(
-    view: LevelViewHost,
-    private readonly centre: { x: number; z: number },
-  ) {
-    const bulb: [number, number, number] = [centre.x - 1.666, 2.21, centre.z + 0.68];
-    super(view, centre.x, centre.z, bulb);
+export class ShopFloor extends DistrictDressing {
+  private readonly pendantLight;
+  private readonly benchLight;
+  constructor(private readonly view: LevelViewHost) {
+    const [x, , z] = view.districts()!.world.districts[0].layout.anchors['cellar-interior'].position;
+    super(view, 'cellar');
+    const bulb: [number, number, number] = [x - 1.666, 2.21, z + 0.68];
+    this.pendantLight = footprint({
+      type: 'point',
+      color: 'light_window_warm',
+      intensity: 8,
+      range: 4.9,
+      flicker: 'none',
+      shadow: 'none',
+      position: bulb,
+      direction: [0, -1, 0],
+    });
+    this.benchLight = footprint({
+      type: 'point',
+      color: 'light_neon_blue',
+      intensity: 13,
+      range: 5.2,
+      flicker: 'none',
+      shadow: 'none',
+      position: [x, 2.4, z - 3.46],
+      direction: [0, -1, 0],
+    });
+    this.floor('runner', paint(500, 980, wool), x - 0.19, z + 0.625, 1.926, 3.776, 0.103, 0);
     const glass = new Mesh(new SphereGeometry(0.146, 12, 8), view.materials!.get('windowGlow', 2.45));
     glass.position.set(...bulb);
     glass.scale.y = 1.22;
@@ -105,36 +138,44 @@ export class ShopFloor extends Cellar {
       s.box(navySeam, [x, slab.north + 0.094, wall], [2.726, 0.177, 0.334]);
       s.box(woodWarm, [x, slab.north + 0.113, wall], [2.688, 0.187, 0.412]);
     }
+    stockShelf(s);
     workbench(s);
     // A hooded task light over the tins gives the blue pool a visible source.
     s.box(navySeam, [0.71, 2.37, -3.43], [2.03, 0.14, 0.33]);
     s.box(palette.picketWhite, [0.71, 2.29, -3.39], [1.84, 0.063, 0.25]);
 
-    this.sign(paint(900, 170, hardwareName), centre.x + 0.71, 1.749, centre.z - 3.401, 1.92, 0.364, 0, 'whole');
-    this.model(s, centre.x, centre.z, 0, 'whole');
-    this.update();
+    this.sign(paint(900, 170, hardwareName), x + 0.71, 1.749, z - 3.401, 1.92, 0.364, 0, 'whole');
+    this.model(s, x, z, 0, 'whole');
+    this.object.visible = false;
   }
 
-  override fieldLights() {
+  fieldLights() {
     if (!this.object.visible) return;
-    super.fieldLights();
     const field = this.view.lighting()?.field;
     if (!field?.active) return;
-    field.push(
-      footprint({
-        type: 'point',
-        color: 'light_neon_blue',
-        intensity: 13,
-        range: 5.2,
-        flicker: 'none',
-        shadow: 'none',
-        position: [this.centre.x, 2.4, this.centre.z - 3.46],
-        direction: [0, -1, 0],
-      }),
-    );
+    field.push(this.pendantLight);
+    field.push(this.benchLight);
   }
 
-  update() {
-    this.object.visible = !!this.view.world.systems.missions?.state.l4?.descendAt;
+  lightRig() {
+    const light = this.view.lighting();
+    const inside = !!presentationOf(this.view.world).lighting?.indoor?.(this.view.world);
+    if (light && this.object.visible && !inside) {
+      // Restore preset channels that the exterior day cycle leaves untouched.
+      const { nodes, values } = light.look;
+      nodes.gradeAmount.value = values.gradeAmount;
+      nodes.vignette.value = values.vignette;
+      nodes.cloudShadow.value = values.cloudShadow;
+      nodes.bounce.value.set(values.bounce);
+    }
+    this.object.visible = inside;
+    if (light && inside) cellarRig(light);
+  }
+
+  lighting() {
+    const light = this.view.lighting();
+    if (!light || !this.object.visible) return;
+    const { camera, cameraTarget } = this.view.view;
+    cellarGrade(light, camera.position.distanceTo(cameraTarget));
   }
 }

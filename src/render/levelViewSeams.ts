@@ -21,7 +21,6 @@ export const levelViewSeams = {
   'src/presentation/levelViewConfig.ts:EffectsViewConfig.ashOpacity': { dispatch: 'level', levels: ['L5', 'L7'], reason: 'Limit ash deposits to preserve road markings, wrecks and evacuation crowds at full accumulation.' },
   'src/presentation/levelViewConfig.ts:EffectsViewConfig.ambientFires': { dispatch: 'level', levels: ['L2'], reason: 'The route passes burning buildings before the player arrives. Persistent fire uses the blast pool without gameplay hazards.' },
   'src/presentation/levelViewConfig.ts:ActorViewConfig.modelAssets': { dispatch: 'level', levels: ['L4', 'L9'], reason: 'Moving tankers use the bowser body instead of the parked bulk carrier.' },
-  'src/presentation/levelViewConfig.ts:LightingViewConfig.cutawayFadeM': { dispatch: 'level', levels: ['L4', 'L5'], reason: 'Retain the shop joists and debris around the occupied cellar as the edges recede into shadow.' },
   'src/presentation/levelViewConfig.ts:ActorViewConfig.twoHandedProp': { dispatch: 'level', levels: ['L1'], reason: 'The courier and technician pass an object that must stay centred between their grips.' },
   'src/presentation/levelViewConfig.ts:CourierViewConfig.outfit': { dispatch: 'level', levels: ['L1'], reason: 'The opening route equips the survivor with the courier uniform before field gear is available.' },
   'src/presentation/levelViewConfig.ts:ActorViewConfig.companionModel': { dispatch: 'level', levels: ['L1'], reason: 'The delivery harness changes to a travelling kit after the rescue.' },

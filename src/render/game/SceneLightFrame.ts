@@ -1,4 +1,5 @@
 /** Per-frame light pools, carried lamps, vehicle beams and hero shadow selection for the game scene. */
+import { presentationOf } from '../../presentation/levelPresentation';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { timeOfDay as timeOfDayPresets } from '../../data/timeOfDay';
 import { footprint, auraLight, pickupLight } from '../LightField';
@@ -46,7 +47,7 @@ export class SceneLightFrame {
     field.groundHeight.value = 0;
     if (field.active) {
       const aura = timeOfDayPresets[lighting.preset].aura ?? 0;
-      if (hero && aura > 0) field.push(auraLight(hero.x, hero.z, aura));
+      if (hero && aura > 0 && !presentationOf(world).lighting?.indoor?.(world)) field.push(auraLight(hero.x, hero.z, aura));
       flashlight = frame.fieldLights() ?? null;
       if (hero && headlamp) {
         const tilt = view.eye?.pitch;

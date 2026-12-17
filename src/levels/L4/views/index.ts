@@ -3,7 +3,7 @@ import { convoyWake } from './convoyWake';
 import type { LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { Street } from '../../../render/district/StreetPlanting';
 import { siegeLight, siegeRig } from './siegeLight';
-import { ShopFloor } from './ShopFloor';
+import { ShopFloor } from '../../../render/district/ShopFloor';
 import { peaceGarden } from './peaceGarden';
 import { Fairhaven } from './Fairhaven';
 import { corpseLayout } from '../../../render/characters/CorpseLayout';
@@ -40,12 +40,12 @@ class FullFrameCinematics implements LevelView {
     const state = this.world.systems.missions?.state.l4;
     if (light && state) light.panorama = !!state.seated || (!!state.arrivedAt && this.world.tick - state.arrivedAt < settleTicks);
   }
-  private readonly phase = { ash: 0, fire: 0, indoors: false };
+  private readonly phase = { ash: 0, fire: 0 };
   lightRig() {
     const light = this.host.lighting();
     const state = this.world.systems.missions?.state.l4;
     if (light && light.preset === 'clear-afternoon' && state) {
-      siegeRig(light, this.phase, this.world.tick, state.warAt, state.lineBreakAt, !!state.descendAt);
+      siegeRig(light, this.phase, this.world.tick, state.warAt, state.lineBreakAt);
     }
   }
   lighting() {
@@ -79,14 +79,13 @@ class FullFrameCinematics implements LevelView {
 export const levelFourViews: LevelViews = {
   create: (host, stage) => {
     if (stage === 'actors') {
-      const landing = { x: 75, z: -4 };
       const views: LevelView[] = [new FullFrameCinematics(host)];
       if (host.world.systems.missions?.state.l4 && host.materials && host.districts())
         views.push(
           new Street(host, (x, z) => x > -37 && x < 3 && z > -22 && z < 36, 'summer', peaceGarden),
           new Fairhaven(host),
           convoyWake(host),
-          new ShopFloor(host, landing),
+          new ShopFloor(host),
         );
       return views;
     }
