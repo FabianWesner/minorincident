@@ -1,0 +1,7 @@
+# Batch 241 polish
+
+Based on local main 0dacdd823. The comparisons use the follow camera at 1280 × 720, DPR 1, HIGH, headless WebGL2 on Metal.
+
+## [Northgate lamp](lamp.jpg)
+
+Replayed the eastward input from (283, 32). The yellow cube belongs to the boundary hazard lights. The rail disappeared under the foreground mask while the instanced lamp glass stayed opaque. Applied the same mask to the emitters in batches with hazard lights. The ground pool stays lit. Checked three positions at zoom 0.5 including the point where lamp and rail return.
