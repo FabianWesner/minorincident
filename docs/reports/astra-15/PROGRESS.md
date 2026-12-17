@@ -1,0 +1,13 @@
+# Route review
+
+Headless WebGL2 on Metal, seed 1, complete bot with god mode, HUD hidden. Sampled simulation every 270 ticks on HIGH with requests for zoom 1 and 1.5, plus wider intervals on LOW. Scripted cameras can override zoom. These are route samples and cannot exclude transient defects between frames.
+
+## GAMEPLAY FOR ORCHESTRATOR
+
+L9, seed 1, complete bot with god mode on 597882217 plus this branch. The first two close-ups at the bottom of the [crash sheet](L9.jpg) show the corgi stranded behind the APC. At tick 7173, LevelNineCrash.seatCompanion moves entity 3 about 27 m to the passenger door before boardPassenger rejects the moving car (18.02 m/s, limit 1). The dog stays visible at (478.87, 1.45) as the APC drives away. The next offscreen attempt succeeds at tick 7243 with scripted speed zero. Both the position and passenger flag come from simulation. Consider seating the dog atomically at the offscreen cut. No gameplay or visibility override here.
+
+## Level sheets
+
+The follow-up HIGH run captured 297 frames at three-tick intervals from tick 7036 through the result at 7923. The Mega landed on the roof, fell beside the wreck, recovered, roared and ran out of view. No renderer errors were logged.
+
+- [L9](L9.jpg) Keep roof fires visible beyond the cab far plane. The bypass run reached the crash. The 300 m comparison and crossing use staged APC positions.

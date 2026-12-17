@@ -13,10 +13,20 @@ const defaultLook: VehicleGunLook = { baseY: 2.15, scale: 0.9 };
 /**
  * PO 2026-12-16 ("this needs to be visible from the outside too", and from the cab): when the camera rides inside the carrying hull
  * (an eye-level cab lens) the roof gun is behind and above the eye, so a second copy of the gun is drawn in the cab picture: its
- * barrels reach in from the upper right (camera space: right, up, forward metres), aim where the roof gun aims, spin with it, and
+ * barrels reach in from the upper windscreen between mirror and radar, aim where the roof gun aims, spin with it, and
  * the shots leave from its muzzle. `eyeM` is how close the camera must be to the hull centre to count as inside.
  */
-const cabLook = { edgeDepth: 0.53, minScale: 0.55, up: 0.2, forward: 0.45, scale: 0.2, eyeM: 4.5, swing: 0.35, toe: 0.06, dip: 0.1 } as const;
+const cabLook = {
+  right: 0.31,
+  minScale: 0.55,
+  up: 1.02,
+  forward: 0.45,
+  scale: 0.19,
+  eyeM: 4.5,
+  swing: 0.23,
+  toe: 0.06,
+  dip: 0.16,
+} as const;
 
 /**
  * Draws `world.vehicleGun` (a driver-fired roof minigun) as the rotary minigun asset (`wpn.minigun-mounted`) parented to the carrying
@@ -108,7 +118,10 @@ export class VehicleGunView extends Group {
       car = gun ? this.world.systems.vehicles?.cars.get(gun.carId) : undefined,
       hull = gun ? this.vehicleModel(gun.carId) : undefined;
     this.visible = !!gun && !!car && !!hull && !!this.model && !car.entity.hidden;
-    if (!gun || !car || !hull || !this.model) return;
+    if (!this.visible || !gun || !car || !hull || !this.model) {
+      this.cab.visible = false;
+      return;
+    }
     if (this.parent !== hull) hull.add(this);
     // Vehicle model frame: +x forward, +z to the vehicle's left, y up from its ground plane.
     this.position.set(gun.mount.forwardM, this.look.baseY, gun.mount.leftM);
@@ -133,6 +146,8 @@ export class VehicleGunView extends Group {
   private poseCab(aim: { x: number; z: number }, elevation: number): void {
     const camera = this.inCab();
     this.cab.visible = !!camera;
+    // Keep the mount active for shot events, but draw only one barrel cluster.
+    if (this.model) this.model.visible = !camera;
     if (!camera) return;
     camera.updateMatrixWorld();
     // The reciprocal horizontal projection scale gives the half-width at one metre.
@@ -141,9 +156,13 @@ export class VehicleGunView extends Group {
     const width = Math.min(1, halfWidth);
     const swing = cabLook.swing * width;
     this.cab.scale.setScalar(cabLook.scale * Math.max(cabLook.minScale, width));
-    this.cab.position.set(cabLook.edgeDepth * halfWidth, cabLook.up, -cabLook.forward).applyMatrix4(camera.matrixWorld);
+    const halfHeight = 1 / camera.projectionMatrix.elements[5];
+    this.cab.position
+      .set(cabLook.right * width * halfWidth, (cabLook.up + 0.05 * (1 - width)) * halfHeight, -1)
+      .multiplyScalar(cabLook.forward)
+      .applyMatrix4(camera.matrixWorld);
     // The gun's +x is its barrel axis. It points along the view, turned toward the roof gun's bearing by at most `swing`, and dips a
-    // little toward the road (the eye looks slightly down), so the barrels always read in the corner of the cab picture.
+    // little toward the road (the eye looks slightly down), so the barrels always read above the road.
     camera.getWorldDirection(this.cabTarget);
     const viewYaw = -Math.atan2(this.cabTarget.z, this.cabTarget.x),
       aimYaw = -Math.atan2(aim.z, aim.x),
