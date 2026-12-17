@@ -37,7 +37,11 @@ export function eveningSun(lighting: Lighting, progress: number, dark = 0) {
   const { lerp } = MathUtils;
   const lamps = MathUtils.smoothstep(progress, 0.21, 0.49);
   lighting.setStaticLampBrightness(lerp(lamps, 1, dark));
-  lighting.field.strength.value = lerp(lerp(Math.max(0.36, afternoon.practical ?? 0), night.practical ?? 1, lamps), moon.practical ?? 1, dark);
+  lighting.field.strength.value = lerp(
+    lerp(Math.max(0.36, afternoon.practical ?? 0), night.practical ?? 1, lamps),
+    moon.practical ?? 1,
+    dark,
+  );
   const polar = lerp(afternoon.polar, sunsetPolar, progress);
   lighting.direction.value.setFromSphericalCoords(1, lerp(polar, moon.polar, dark), westBearing + wrap(moon.azimuth - westBearing) * dark);
 }
@@ -51,7 +55,10 @@ export function eveningGrade(lighting: Lighting, progress: number, x: number, da
   const grade = lighting.look.nodes;
   lighting.rimColor.value.set(ink.windowGlow);
   lighting.heroRim.value = lerp(0.64, 0.82, progress);
-  lighting.color.value.set(afternoon.sun).lerp(tint.set(ink.orange), sunset * 0.66).lerp(tint.set(ink.lavenderLight), dusk);
+  lighting.color.value
+    .set(afternoon.sun)
+    .lerp(tint.set(ink.orange), sunset * 0.66)
+    .lerp(tint.set(ink.lavenderLight), dusk);
   lighting.sun.color.copy(lighting.color.value);
   lighting.sun.intensity = lighting.intensity.value = lerp(1.72, 1.06, progress);
   const shade = lighting.shadow.value.set(afternoon.shadow).lerp(tint.set(ink.denimLight), progress);

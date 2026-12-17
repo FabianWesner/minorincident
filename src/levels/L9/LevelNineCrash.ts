@@ -336,7 +336,11 @@ export class LevelNineCrash {
     } else {
       const f = (t - leapAt) / MEGA_LEAP_ON,
         from = behind(MEGA_LEAP_ON_M);
-      pose = { x: lerp(from.x, roof.x, f), y: lerp(car.transform.y - 0.35, roof.y, f) + dSin(Math.PI * f) * 2.5, z: lerp(from.z, roof.z, f) };
+      pose = {
+        x: lerp(from.x, roof.x, f),
+        y: lerp(car.transform.y - 0.35, roof.y, f) + dSin(Math.PI * f) * 2.5,
+        z: lerp(from.z, roof.z, f),
+      };
     }
     mega.hidden = false;
     mega.infected!.hidden = false;
@@ -550,7 +554,11 @@ export class LevelNineCrash {
     const s = this.state,
       w = this.w,
       p = w.entities.get(1)!;
-    if (mega?.infected && ['impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(s.phase) && s.megaThrownAt !== undefined) {
+    if (
+      mega?.infected &&
+      ['impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(s.phase) &&
+      s.megaThrownAt !== undefined
+    ) {
       const brain = mega.infected;
       brain.state = 'idle';
       brain.scripted = { x: mega.transform.x, z: mega.transform.z };

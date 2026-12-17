@@ -63,7 +63,14 @@ try {
         p = a.getEntity(1)!.transform,
         st = a.missions.state()!,
         apc = a.query({ archetype: 'vehicle.military-apc' })[0]?.transform;
-      return { apc: apc && [+apc.x.toFixed(1), +apc.z.toFixed(1), +apc.yaw.toFixed(2)], tick: a.tick(), x: +p.x.toFixed(1), z: +p.z.toFixed(1), cp: st.checkpoint, states: st.states };
+      return {
+        apc: apc && [+apc.x.toFixed(1), +apc.z.toFixed(1), +apc.yaw.toFixed(2)],
+        tick: a.tick(),
+        x: +p.x.toFixed(1),
+        z: +p.z.toFixed(1),
+        cp: st.checkpoint,
+        states: st.states,
+      };
     });
   log(`checkpoint ${JSON.stringify(await where())}`);
   for (let i = 0; i < 40; i++) {
@@ -111,7 +118,9 @@ try {
       a.inspect.enable(true, { courier: 'unchanged' });
       a.inspect.setCamera(p as never);
     }, pose);
-    const hide = await page.addStyleTag({ content: 'body *:not(canvas){visibility:hidden !important} canvas{visibility:visible !important}' });
+    const hide = await page.addStyleTag({
+      content: 'body *:not(canvas){visibility:hidden !important} canvas{visibility:visible !important}',
+    });
     await page.waitForTimeout(1500);
     await page.screenshot({ path, type: 'jpeg', quality: 80 });
     await hide.evaluate(e => (e as Element).remove());
@@ -120,15 +129,18 @@ try {
   await shoot(`${out}/${from}-end-${q}.jpg`, cam.pose);
   const endEntities = await ents();
   // Hand the campaign to L10 exactly as the game does (the completed save holds the crossing hand-over).
-  const opening = await page.evaluate(async ([id, camera]) => {
-    const a = window.__SS__!;
-    const save = a.campaign.state();
-    await a.loadLevel(id as string, { seed: 1 });
-    a.pause();
-    await a.step(1);
-    void camera;
-    return { handover: !!save?.crossingHandover, anchor: save?.crossingHandover?.anchor, };
-  }, [to, cam?.pose ?? null] as const);
+  const opening = await page.evaluate(
+    async ([id, camera]) => {
+      const a = window.__SS__!;
+      const save = a.campaign.state();
+      await a.loadLevel(id as string, { seed: 1 });
+      a.pause();
+      await a.step(1);
+      void camera;
+      return { handover: !!save?.crossingHandover, anchor: save?.crossingHandover?.anchor };
+    },
+    [to, cam?.pose ?? null] as const,
+  );
   await shoot(`${out}/${to}-start-${q}.jpg`, cam.pose);
   const startEntities = await ents();
   // And L10's own game camera at its first frame.
@@ -136,7 +148,6 @@ try {
     const a = window.__SS__!;
     a.camera.follow();
     await a.step(1);
-    
   });
   await page.screenshot({ path: `${out}/${to}-start-game-${q}.jpg`, type: 'jpeg', quality: 80 });
   const report = { quality: q, from, to, ending, camera: cam, endEntities, opening, startEntities, errors };

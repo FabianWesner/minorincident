@@ -27,12 +27,19 @@ test('L10 opens on the same crash site: kit in place, no second APC, the far lip
   expect([kit.position[0], kit.position[2]]).toEqual([crossingCrash.kit.x, crossingCrash.kit.z]);
   expect(cure.placements.filter(p => p.assetId === 'veh.military-apc')).toEqual([]);
   const { x, z } = crossingCrash.courier;
-  for (const name of ['player-start', 'cure-crash']) expect([cure.anchors[name].position[0], cure.anchors[name].position[2]]).toEqual([x, z]);
+  for (const name of ['player-start', 'cure-crash'])
+    expect([cure.anchors[name].position[0], cure.anchors[name].position[2]]).toEqual([x, z]);
   const blocks = (px: number, pz: number, r: number) =>
     cure.colliders.filter(c => c.aabb.min[0] - r < px && c.aabb.max[0] + r > px && c.aabb.min[2] - r < pz && c.aabb.max[2] + r > pz);
-  expect(blocks(x, z, 0.5).map(c => c.id), 'nothing solid where she stands up').toEqual([]);
+  expect(
+    blocks(x, z, 0.5).map(c => c.id),
+    'nothing solid where she stands up',
+  ).toEqual([]);
   // The wreck's own footprint (about 7.4 x 2.9 m) is free of static solids.
-  expect(blocks(crossingCrash.wreck.x, crossingCrash.wreck.z, 2).map(c => c.id), 'L9 has nothing on the wreck shoulder').toEqual([]);
+  expect(
+    blocks(crossingCrash.wreck.x, crossingCrash.wreck.z, 2).map(c => c.id),
+    'L9 has nothing on the wreck shoulder',
+  ).toEqual([]);
   // The gully (the river) stays boxed in.
   expect(blocks(crossingCrash.gully.x, 0, 0).length).toBeGreaterThan(0);
 });
