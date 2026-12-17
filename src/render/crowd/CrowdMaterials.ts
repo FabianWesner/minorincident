@@ -327,6 +327,11 @@ export class CrowdMaterials {
     livingStencil(material);
     // Alphas carry a stronger moonlit outline than the crowd, so the bigger silhouette reads at night.
     // Broad football armor panels lose their directional shading under full moon fill (s35-l10stack).
+    if (material instanceof PaletteMaterial && look.skinAlbedo && human) {
+      material.figureRim.value = 0.25;
+      material.figureFill.value = 2;
+      material.figureFillNeutral.value = 1;
+    }
     if (material instanceof PaletteMaterial && !look.skinAlbedo) {
       const nightFill = assetView(asset)?.nightFill,
         nightHeavy = nightFill !== undefined;

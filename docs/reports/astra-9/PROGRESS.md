@@ -29,3 +29,5 @@ Typecheck, changed-file ESLint, assets:validate (2,461 entries), assets:collisio
 Fresh strict comparison with 51999c9a2 passed 60/60 cases, including full state. The runner shares each simulation across the HIGH and LOW labels. Tick-budget outcomes also matched. No fixture changes.
 
 [F1](F1.jpg) The breach cast filter made no difference in an A/B test. Removed the legacy eye and night masks on fitted civilian surfaces. Gate mission before, WebGL2 HIGH and LOW, WebGPU LOW and HIGH.
+
+[F4](F4.jpg) Fitted human crowds now receive the same neutral fill and rim as civilians in the practical lighting shader. Driven APC lineup, WebGL2 and WebGPU rows with HIGH then LOW.
