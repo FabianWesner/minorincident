@@ -27,3 +27,9 @@ Peak draws / triangles went from 219 / 778,580 to 210 / 777,452.
 The cellar window barely reached the steps and the fair looked flat under the dust. I extended the shafts and cooled the spill, then changed the sun angle and restored colour contrast around the awning and bomb crater. The first regrade made the far road too pale. I reduced that haze before taking the final sheet. References were decay, interiors and weather. For this capture the render clock also advances 0.72 seconds per stop to clear the cellar mask.
 
 Peak draws / triangles went from 178 / 330,738 to 187 / 330,778.
+
+## [L6 · Separate the shelter, emergency circuit and tunnel at eye level](L6.jpg)
+
+The interiors sheet uses cool shadows to frame the warm signage. The opening floor was as orange as the medicine jars. I split the main circuit between cool platform lamps and warm shelter lamps, softened the amber highlight grade and deepened blue fill during the outage. The emergency side lights still read red against the tunnel. Both zoom requests preserve the first-person lens.
+
+Peak draws / triangles went from 209 / 367,006 to 209 / 367,006.
