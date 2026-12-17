@@ -54,7 +54,10 @@ export interface TimeOfDayPreset {
   canopyShade?: number;
   /** Night threat grade on infected. */
   nightThreat?: boolean;
-  /** The shadow light list stays fixed when promoted lights come and go (no program rebuilds). */
+  /** The shadow light list stays fixed when promoted lights come and go (no program rebuilds). Required for every preset whose
+   * practical field can reach night strength (>= 0.5) in play, also when a level raises it at runtime; otherwise each promotion
+   * and handback swaps the scene's light list and three rebuilds every material graph (Lighting keeps the list stable after the
+   * first promotion as a fallback, which still costs that first rebuild). */
   stableShadows?: boolean;
   /** Another preset's reflection environment to prepare at load (the preset the level changes to in play). */
   prewarmEnvironment?: string;
@@ -212,6 +215,10 @@ const presets = {
   },
   // E22 clean late afternoon (a city the outbreak has not reached): clear air (fog far = smoky-afternoon + 25 m), saturated warm-neutral sun, polar 1.2 rad (between smoky-afternoon and sunset).
   'clear-afternoon': {
+    // L4's siege raises the practical field to night strength (fires after the line break, the cellar bulb), so practicals
+    // are promoted in play: without a stable light list every sun/spot handoff rebuilt ~100 programs (PO 12-17: 200-470 ms
+    // frames, "Game is hanging").
+    stableShadows: true,
     sun: '#ffe0ae',
     intensity: 1.3,
     polar: 1.2,
@@ -496,6 +503,7 @@ const presets = {
   },
   /** Night segments without fires (L4 blackout blocks, scripted night beats): moonlight only, practicals carry the scene. */
   night: {
+    stableShadows: true,
     nightThreat: true,
     sun: '#8fa6ff',
     intensity: 0.2,

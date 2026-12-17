@@ -56,7 +56,7 @@ import { workMotion } from '../../src/levels/L10/views/workMotion';
 import { VehicleView } from '../../src/render/VehicleView';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { Lighting } from '../../src/render/Lighting';
-import { LightField } from '../../src/render/LightField';
+import { LightField, type FieldLight } from '../../src/render/LightField';
 import { corpseLod, crowdLod, pickLod, propLod } from '../../src/render/lodPolicy';
 import { Materials } from '../../src/render/Materials';
 import type { PaletteMaterial } from '../../src/render/PaletteMaterial';
@@ -2340,6 +2340,38 @@ test('materials: palette program keys match Three through weather and node chang
     }
   } finally {
     materials.dispose();
+    lighting.dispose();
+  }
+});
+
+// l4-hitch (PO 12-17 "Game is hanging"): L4 raises clear-afternoon's practical field to night strength after the line break;
+// each sun/spot handoff swapped the light list and rebuilt ~100 programs (200-470 ms frames on WebGPU, up to 1.8 s on WebGL2).
+test('promoted practicals never change the light list: stable presets keep it, others freeze it after the first promotion', () => {
+  const lighting = new Lighting(new Scene());
+  const lights = () => [lighting.sun.visible, lighting.spot.visible];
+  const lamp: FieldLight = { x: 0, z: 0, id: 'fire', y: 3, radius: 6, aimX: 0, aimZ: 0, stretch: 1, r: 1, g: 1, b: 1, flicker: 0, strobe: false, seed: 0, on: true, hero: true };
+  const focus = { x: 1, y: 0, z: 1 };
+  try {
+    for (const preset of ['clear-afternoon', 'night', 'morning'] as const) {
+      lighting.set(preset);
+      lighting.field.strength.value = 0.5;
+      const stable = preset !== 'morning';
+      const before = lights();
+      if (stable) expect(before).toEqual([true, true]);
+      let time = 1;
+      for (const light of [lamp, null, lamp, null]) {
+        lighting.setHeroLight(light, focus, time);
+        lighting.setHeroLight(light, focus, (time += 0.6));
+        time += 0.6;
+        expect(lights()).toEqual([true, true]);
+        expect(lighting.getState().stableLights).toBe(true);
+        // Only one shadow map refreshes and the handed-back source carries no light.
+        expect(Number(lighting.sun.shadow.autoUpdate) + Number(lighting.spot.shadow.autoUpdate)).toBe(1);
+        if (!light) expect(lighting.spot.intensity).toBe(0);
+      }
+      if (!stable) expect(before).toEqual([true, false]);
+    }
+  } finally {
     lighting.dispose();
   }
 });
