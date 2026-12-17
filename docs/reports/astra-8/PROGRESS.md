@@ -13,3 +13,7 @@ At ticks 9050 and 9250 the paused renderer kept the exterior flash at 0.296417 o
 ## [Stair panels](stairs.jpg)
 
 The cellar model exempted the entire stair enclosure from the foreground cut. Added a view trait that reuses the existing depth test against the courier’s projected bounds. The back shelves, railing and floor remain visible. Checked the full figure at ticks 9050 and 9250 with overlays hidden.
+
+## [Camp nook](tent.jpg)
+
+The group cut removed most of the tent and part of the neighbouring awning, leaving the black base exposed. The reception kit now uses the same bounded cut as the panels. Checked both zooms beside the entrance at (−27.3, −5.3) and stepped closer to (−27, −6).
