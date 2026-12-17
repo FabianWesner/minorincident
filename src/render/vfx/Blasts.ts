@@ -475,6 +475,42 @@ export class Blasts extends BlastState {
         );
     }
   }
+  /**
+   * A level's moving fire with no entity behind it (a burning vehicle on a scripted path): flames, glow, smoke and light at the pose its owner
+   * sets every frame (`y` = the burning surface). `null` puts it out. Keys must not collide with entity ids (use <= -6_000_000).
+   */
+  movingFire(key: number, at: { x: number; y: number; z: number; radius: number } | null): void {
+    let c = this.fireColumns.get(key);
+    if (!at) {
+      c?.light?.remove();
+      this.fireColumns.delete(key);
+      return;
+    }
+    if (!c) {
+      const low = this.quality === 'low';
+      c = {
+        born: this.time - 2,
+        x: at.x,
+        z: at.z,
+        ground: at.y,
+        until: Infinity,
+        rate: low ? 1.5 : 3,
+        size: 1.8,
+        heat: 1,
+        acc: 0,
+        shade: 0.07,
+        cloud: 0,
+        moving: true,
+        ambient: { x: at.x, z: at.z, radius: at.radius, car: true, preburnS: 2, radiance: 1.2 },
+      };
+      c.light = this.host.light?.(at.x, at.z, '#ff8a3a', 5, at.radius * 4, Infinity, true) ?? null;
+      this.fireColumns.set(key, c);
+    }
+    c.x = c.ambient!.x = at.x;
+    c.z = c.ambient!.z = at.z;
+    c.ground = at.y;
+    c.light?.move?.(at.x, at.z);
+  }
   /** Adds a level's ambient puff source: called at the 4 Hz source cadence, before the fires, with the render clock. Returns
    * its removal. */
   addPuffSource(source: PuffSource): () => void {

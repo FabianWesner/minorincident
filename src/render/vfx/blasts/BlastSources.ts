@@ -30,7 +30,7 @@ export class BlastSources {
     this.syncAccentFires(now, low, seen);
     for (const id of this.state.vehicleColumns.keys()) if (!vehicles.has(id)) this.state.vehicleColumns.delete(id);
     for (const [id, c] of this.state.fireColumns)
-      if (!seen.has(id)) {
+      if (!seen.has(id) && !c.moving) {
         c.light?.remove();
         this.state.fireColumns.delete(id);
       }

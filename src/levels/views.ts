@@ -3,6 +3,7 @@ import { debugTools as tools10 } from './L10/views/debugTools';
 import { debugTools as tools5 } from './L5/views/debugTools';
 import { debugTools as tools4 } from './L4/views/debugTools';
 import { debugTools as tools1 } from './L1/views/debugTools';
+import { debugTools as tools9 } from './L9/views/debugTools';
 import { registerLevelBrowserTools } from '../render/levelTools';
 /**
  * Every level's views by id (src/levels/LN/views). Only the composition root (Game.ts) imports this; it hands the
@@ -60,4 +61,4 @@ registerDistrictArt([
   ['D-PARK', parkArt],
 ]);
 
-if (typeof __QA_HOOKS__ === 'undefined' || __QA_HOOKS__) registerLevelBrowserTools([tools1, tools4, tools5, tools8, tools10]);
+if (typeof __QA_HOOKS__ === 'undefined' || __QA_HOOKS__) registerLevelBrowserTools([tools1, tools4, tools5, tools8, tools9, tools10]);

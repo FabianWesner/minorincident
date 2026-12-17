@@ -40,7 +40,8 @@ export interface Column {
   acc: number;
   shade: number;
   cloud: number;
-  light?: { remove(): void } | null;
+  light?: { remove(): void; move?(x: number, z: number): void } | null;
+  /** A level's moving fire (`Blasts.movingFire`): kept by the 4 Hz source sync, posed by its owner every frame. */ moving?: boolean;
   /** Render-only accent fire (night accents): no entity behind it. */ ambient?: AccentFire;
 }
 export interface Glow {

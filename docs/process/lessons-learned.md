@@ -597,3 +597,7 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
   checkpoint -> mission state -> next level from that very save). The game camera alone hid the mismatch's cause.
 - **Watch:** `screenshotReady()` hangs while the QA build is paused; shoot after a short wait instead. In a `--no-assets` slim
   worktree `npm test` fails the asset-reading render contracts (flamingo); not a lane regression.
+### 2026-12-17 — l9-train (burning train on a closed loop in L9; Opus)
+- **Found:** fire, smoke and sparks only advance on the render clock: a paused `step()` frame strip showed the train with no flames at all (fire columns existed, `flames: 0`), and `vfx.stepRender` did not help. Shoot VFX evidence with the game running (resume, poll `tick()`, screenshot), never from paused steps.
+- **Worked:** a moving hazard with no entity: pose = f(tick) shared by sim, view, audio and bot; contacts by SAT per tick (push out every tick, damage once per pass). Gameplay was identical HIGH/LOW (APC end pose 253.217 both). A forced-phase probe (`trainMeet.ts <startM>`) proves the bot's wait logic in four runs instead of hoping a seed meets the train.
+- **Apply:** a level-wide track through generated dressing is cleared in the level's layout hook (placements + buildings + colliders by id) instead of regenerating the district.
