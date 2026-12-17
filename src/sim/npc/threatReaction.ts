@@ -33,6 +33,10 @@ export const threatReaction = {
   returnMs: 1.3,
   /** Distance of one flight leg away from the threat (m). */
   legM: 4,
+  /** A held person's flight stays within this range of the spot it held (m): past it, the next leg runs across the
+   * threat's line, back toward that spot, and a person with no such leg turns to face the threat. A chaser that kept its
+   * lock otherwise led a sheltered survivor 40 m down an empty tunnel, out of the courier's cover. */
+  leashM: 10,
   /** The courier counts as the safe side when she is within this range (m) and farther from the threat than the person. */
   courierM: 18,
   /** Stop this far from the courier (m). */
@@ -126,7 +130,7 @@ export function reactHeld(world: SimWorld, e: EntitySnapshot): boolean {
     c.state = 'flee';
     c.dangerUntil = Math.max(c.dangerUntil ?? 0, tick + 30);
     // Run while the danger is perceived; once it is gone, stand alert facing where it was until calm.
-    const goal = threat ? flightGoal(world, e, r.threat) : undefined;
+    const goal = threat ? flightGoal(world, e, r.threat, r.home) : undefined;
     if (goal) world.followers.move(e, goal.at, threatReaction.runMs, c, goal.stop);
     else face(e, r.threat);
     world.spatial.set(e.id, e.transform.x, e.transform.z);
@@ -155,8 +159,9 @@ export function reactHeld(world: SimWorld, e: EntitySnapshot): boolean {
   return true;
 }
 
-/** Where a held person runs this tick: to the courier when she is the safer side, else one leg away from the threat. */
-function flightGoal(world: SimWorld, e: EntitySnapshot, threat: Point): { at: Point; stop: number } | undefined {
+/** Where a held person runs this tick: to the courier when she is the safer side, else one leg away from the threat
+ * (across it, toward `home`, once the away leg would leave the leash). */
+function flightGoal(world: SimWorld, e: EntitySnapshot, threat: Point, home: Point): { at: Point; stop: number } | undefined {
   const me = e.transform,
     nav = world.systems.infected!.nav,
     courier = world.entities.get(1);
@@ -172,13 +177,24 @@ function flightGoal(world: SimWorld, e: EntitySnapshot, threat: Point): { at: Po
       return { at: { x: p.x, z: p.z }, stop: threatReaction.courierStopM };
     }
   }
-  const d = mine || 1;
-  const cell = nav.nearestCell(me.x + ((me.x - threat.x) / d) * threatReaction.legM, me.z + ((me.z - threat.z) / d) * threatReaction.legM, 0.35);
-  if (cell < 0) return undefined;
-  const at = { x: nav.x(cell), z: nav.z(cell) };
-  // A cornered person (the nearest clear cell is no farther from the threat) turns to face it instead of running into it.
-  if (dHypot(at.x - threat.x, at.z - threat.z) <= mine + 0.3) return undefined;
-  return { at, stop: 0.2 };
+  const d = mine || 1,
+    ux = (me.x - threat.x) / d,
+    uz = (me.z - threat.z) / d,
+    fromHome = dHypot(me.x - home.x, me.z - home.z);
+  // A leg that ends farther than the leash (and farther than now) from the held spot is not taken.
+  const leg = (dx: number, dz: number): Point | undefined => {
+    const cell = nav.nearestCell(me.x + dx * threatReaction.legM, me.z + dz * threatReaction.legM, 0.35);
+    if (cell < 0) return undefined;
+    const at = { x: nav.x(cell), z: nav.z(cell) },
+      out = dHypot(at.x - home.x, at.z - home.z);
+    // A cornered person (the nearest clear cell is no farther from the threat) turns to face it instead of running into it.
+    if (dHypot(at.x - threat.x, at.z - threat.z) <= mine + 0.3) return undefined;
+    return out > threatReaction.leashM && out > fromHome ? undefined : at;
+  };
+  // Across the threat's line: the side nearer the held spot first.
+  const side = (home.x - me.x) * -uz + (home.z - me.z) * ux >= 0 ? 1 : -1;
+  const at = leg(ux, uz) ?? leg(-uz * side, ux * side) ?? leg(uz * side, -ux * side);
+  return at ? { at, stop: 0.2 } : undefined;
 }
 
 function face(e: EntitySnapshot, p: Point): void {

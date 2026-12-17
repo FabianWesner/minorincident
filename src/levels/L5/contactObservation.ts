@@ -108,8 +108,15 @@ export function contactGoal(world: SimWorld, e: EntitySnapshot, nav: NavGrid): {
       c.contactYield = { ...side, until: world.tick + 90 };
       break search;
     }
-  // Wedged in a pocket with no clear spot: let the held body walk past the dog rather than lock both for good.
-  if (!c.contactYield) c.letPass = { id: blocker.id, until: world.tick + 120 };
+  // Wedged in a pocket with no clear spot: let the held body walk past the dog rather than lock both for good. A body
+  // still walking through the dog keeps its pass until it is clear of the dog's long body (radii plus the 0.4 m half
+  // spine): handing the pass to the next blocked follower left the first one inside the dog (L5 metro stairs).
+  const passer = c.letPass && world.tick < c.letPass.until ? world.entities.get(c.letPass.id) : undefined;
+  const passing =
+    !!passer &&
+    passer.id !== blocker.id &&
+    dHypot(passer.transform.x - e.transform.x, passer.transform.z - e.transform.z) < radius + actorRadius(passer) + 0.4;
+  if (!c.contactYield && !passing) c.letPass = { id: blocker.id, until: world.tick + 120 };
   return c.contactYield;
 }
 
