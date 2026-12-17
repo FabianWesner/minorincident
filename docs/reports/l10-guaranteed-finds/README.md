@@ -31,10 +31,10 @@ campaign), replayed natively on 0dacdd823 through `HeadlessGame` with the record
 | Level | Weapon | By step | Route find: handed over past x |
 | --- | --- | --- | --- |
 | L1 | bat | `weapon` (garage) | – |
-| L2 | – (the fire axe is the optional `axe` objective; boarding cancels it by design) | – | – |
+| L2 | fire axe (optional objective kept; handed over at boarding by `rescue/ride.ts` `board()` → `takeAxe`, line "Grabbed the fire axe from the rack.") | `board` | – |
 | L3 | handgun | `armory` | – |
 | L4 | army MG | `quartermaster` | – |
-| L5 | – (the basement shotgun is optional) | – | – |
+| L5 | shotgun (cellar shelf; handed over once she is out of the cellar, line "Grabbed the shotgun from the cellar shelf.") | `look` started (`at: 'start'`) | – |
 | L6, L8, L9 | – (start racks only, no route weapons) | – | – |
 | L7 | rocket launcher | `rocket` | – |
 | L10 | machete | `farmstead` | 567 (crash site 552) |
@@ -44,8 +44,10 @@ campaign), replayed natively on 0dacdd823 through `HeadlessGame` with the record
 | L10 | assault rifle | `restricted-zone` | 1975 (guard tower 1960) |
 | L10 | hangar set: machete, handgun, shotgun, assault rifle, hunting rifle, nail gun, flamethrower, rocket launcher, molotov, pipe bomb | `cure` | – |
 
-PO decision open: should the optional L2 axe and L5 basement shotgun also be guaranteed? Today they are optional objectives
-(the axe shows on the result card); the guarantee would make them mandatory gifts.
+Follow-up (coordinator decision 12-17, branch lane/l2l5-guaranteed): the L2 axe and the L5 cellar shotgun are guaranteed too.
+The L2 `axe` objective stays optional: boarding still cancels it when she did not take it, so the result card lists it only when
+she took it herself. `GuaranteedWeapon.at: 'start'` makes an entry due once its step has started. Bots take both themselves
+(0 hand-overs; L2 retried axe, doors, escape, cluster; L5 outside, survivor-1..5). Focused: tests/levels/optional-weapons-guaranteed.test.ts.
 
 ## Tests
 - `tests/levels/guaranteed-weapons.test.ts`: per level the list equals the table and validates (10 tests); for L1, L3, L4, L7, L10 a

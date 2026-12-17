@@ -85,8 +85,9 @@ export interface MissionDef<Id extends string = import('../level/level').LevelId
 /** A weapon the level's design hands the courier by a step (PO 2026-12-17: "a guarantee that I get everything"). */
 export interface GuaranteedWeapon {
   action: string;
-  /** Step id: once it is completed she carries the weapon. */
+  /** Step id: once it is completed (with `at: 'start'`: once it has started) she carries the weapon. */
   by: string;
+  at?: 'start';
   /** Route finds: past this x (the route runs east) she has walked by it and it is handed over. */
   pastX?: number;
   /** Dialogue id of the radio/HUD line shown when the weapon is handed over instead of picked up. */

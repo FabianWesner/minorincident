@@ -17,7 +17,8 @@ export function carries(player: EntitySnapshot | undefined, action: string): boo
 
 /** The entry is due: its step is completed, or she stands past its find on the route. */
 export function weaponDue(entry: GuaranteedWeapon, state: MissionState, player: EntitySnapshot): boolean {
-  return state.steps[entry.by]?.status === 'completed' || (entry.pastX !== undefined && player.transform.x >= entry.pastX);
+  const step = state.steps[entry.by]?.status;
+  return step === 'completed' || (entry.at === 'start' && step === 'active') || (entry.pastX !== undefined && player.transform.x >= entry.pastX);
 }
 
 /** Hands every due, missing weapon to the courier (with its line through `say`); returns the entries handed over this tick. */

@@ -15,8 +15,10 @@ import { runLevel } from '../../tools/sim-runner/levels';
 /** The per-level design table (the report's table): action by step, `past x` for route finds. */
 const expected: Partial<Record<LevelId, string[]>> = {
   L1: ['weapon.bat by weapon'],
+  L2: ['weapon.fire-axe by board'],
   L3: ['weapon.handgun by armory'],
   L4: ['weapon.army-mg by quartermaster'],
+  L5: ['weapon.shotgun by look at start'],
   L7: ['weapon.rocket-launcher by rocket'],
   L10: [
     'weapon.machete by farmstead past 567',
@@ -54,7 +56,7 @@ describe('guaranteed weapons: data', () => {
     const { world, mission } = await loadMission(level, 1);
     try {
       const list = (mission.def.guaranteedWeapons ?? []).map(
-        g => `${g.action} by ${g.by}${g.pastX === undefined ? '' : ` past ${g.pastX}`}`,
+        g => `${g.action} by ${g.by}${g.at ? ` at ${g.at}` : ''}${g.pastX === undefined ? '' : ` past ${g.pastX}`}`,
       );
       expect(list).toEqual(expected[level] ?? []);
       expect(validateMission(mission.def)).toEqual([]);
