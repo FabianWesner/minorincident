@@ -19,6 +19,11 @@ test('L6 station walls, service doors and columns stop the courier', async () =>
   try {
     w.systems.combat!.damage.god = true;
     const p = w.entities.get(1)!;
+    // The 0.96 m gaps between ticket-gate housings and the central aisle are open in the authored station. Probed before
+    // the walks: the shelter benches are movable props, and runners chasing the god-mode courier for ~4000 ticks may shove
+    // one (l6-90, x -3.73 z -3.5) a metre into the aisle, which is ordinary furniture physics, not station geometry.
+    for (const x of [-11.7, -8, -2, 0, 4.5])
+      expect(w.solids.clear({ x, y: 1.3, z: -3 }, 0.3, undefined, false), `gate gap/aisle at x ${x}`).toBe(true);
     const walk = (x: number, z: number, mx: number, mz: number) => {
       w.solids.relocate(p, { x, z, y: 0.6 }, 'fixture.l6-station-walls', 20, false);
       for (let i = 0; i < 160; i++) {
@@ -68,8 +73,6 @@ test('L6 station walls, service doors and columns stop the courier', async () =>
         expect(Math.abs(t.x - x) < 0.42 && t.z > -3.92 && t.z < -2.08, `inside ticket gate ${x} at ${t.x},${t.z}`).toBe(false);
       }
     }
-    for (const x of [-11.7, -8, -2, 0, 4.5])
-      expect(w.solids.clear({ x, y: 1.3, z: -3 }, 0.3, undefined, false), `gate gap/aisle at x ${x}`).toBe(true);
   } finally {
     w.dispose();
   }
