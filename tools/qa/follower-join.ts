@@ -42,12 +42,20 @@ const joins = new Map<number, Join>(),
   known = new Set<number>();
 /** Whole-escort pace: every following survivor on every tick the courier moves (> 0.8 m/s), split calm/combat. */
 const escort = {
-  calm: { ticks: 0, follower: 0, courier: 0, gapSum: 0, over5: 0 },
-  combat: { ticks: 0, follower: 0, courier: 0, gapSum: 0, over5: 0 },
+  calm: { ticks: 0, follower: 0, courier: 0, gapSum: 0, over5: 0, cover: 0 },
+  combat: { ticks: 0, follower: 0, courier: 0, gapSum: 0, over5: 0, cover: 0 },
   maxGap: 0,
   maxGapCalm: 0,
 };
 const prevPos = new Map<number, { x: number; z: number; tick: number }>();
+/** Stalls: a follower under 1 m/s while the courier moves over 3 m/s, for more than 1 s (run length per follower). */
+const stallRun = new Map<number, { ticks: number; at: string }>(),
+  stalls: { key: string; atS: number; seconds: number; at: string; gapM: number; why: string }[] = [];
+const endStall = (world: SimWorld, id: number, key: string, gapM: number) => {
+  const run = stallRun.get(id);
+  if (run && run.ticks > 60) stalls.push({ key, atS: +((world.tick - run.ticks - start) / 60).toFixed(1), seconds: +(run.ticks / 60).toFixed(2), at: run.at, gapM: +gapM.toFixed(1), why: '' });
+  stallRun.delete(id);
+};
 let start = -1,
   courierLast: { x: number; z: number } | undefined;
 const onTick = (world: SimWorld) => {
@@ -90,6 +98,17 @@ const onTick = (world: SimWorld) => {
     }
     const prev = prevPos.get(e.id);
     prevPos.set(e.id, { x: e.transform.x, z: e.transform.z, tick: world.tick });
+    if (prev && prev.tick === world.tick - 1 && cstepNow <= 12) {
+      const moved = dHypot(e.transform.x - prev.x, e.transform.z - prev.z) * 60,
+        g = dHypot(e.transform.x - p.x, e.transform.z - p.z);
+      if (cstepNow > 3 && moved < 1 && g > 3) {
+        const run = stallRun.get(e.id) ?? { ticks: 0, at: '' };
+        run.ticks++;
+        if (run.ticks === 61)
+          run.at = `${e.transform.x.toFixed(1)},${e.transform.z.toFixed(1)} courier ${p.x.toFixed(1)},${p.z.toFixed(1)} state=${e.civilian!.state} cover=${s.cover} story=${e.civilian!.story?.clip ?? '-'} combat=${followerInCombat(world, e)}`;
+        stallRun.set(e.id, run);
+      } else endStall(world, e.id, s.key, g);
+    }
     if (!prev || prev.tick !== world.tick - 1 || cstepNow <= 0.8 || cstepNow > 12) continue;
     const join = joins.get(e.id);
     if (join && world.tick - join.from < 120) continue; // the first 2 s after a join are the join phase
@@ -102,6 +121,7 @@ const onTick = (world: SimWorld) => {
     bucket.courier += cstepNow;
     bucket.gapSum += gap;
     if (gap > 5) bucket.over5++;
+    if (s.cover) bucket.cover++;
     escort.maxGap = Math.max(escort.maxGap, gap);
     if (bucket === escort.calm) escort.maxGapCalm = Math.max(escort.maxGapCalm, gap);
   }
@@ -176,5 +196,7 @@ const phase = (b: typeof escort.calm) => ({
   courierMs: +(b.courier / Math.max(1, b.ticks)).toFixed(2),
   meanGapM: +(b.gapSum / Math.max(1, b.ticks)).toFixed(2),
   over5Share: +(b.over5 / Math.max(1, b.ticks)).toFixed(3),
+  coverShare: +(b.cover / Math.max(1, b.ticks)).toFixed(3),
 });
-console.log(JSON.stringify({ escort: { calm: phase(escort.calm), combat: phase(escort.combat), maxGapM: +escort.maxGap.toFixed(2), maxGapCalmM: +escort.maxGapCalm.toFixed(2) } }));
+for (const stall of stalls) console.log(JSON.stringify({ stall }));
+console.log(JSON.stringify({ escort: { calm: phase(escort.calm), combat: phase(escort.combat), maxGapM: +escort.maxGap.toFixed(2), maxGapCalmM: +escort.maxGapCalm.toFixed(2), stalls: stalls.length } }));

@@ -49,7 +49,10 @@ export function runBand(world: SimWorld, e: EntitySnapshot, f: BandPlan): Follow
     }
   if (!threat) delete s.fearUntil;
   else s.fearUntil ??= tick + ticks(f.reactS);
-  s.cover = !!threat && tick < s.fearUntil!;
+  // The crouch is for a courier who holds her ground; one who moves on is followed at once (PO 12-17: "the slow walking
+  // survivors makes it very hard to protect them": L5 survivors crouched ~10 % of the fight ticks she was on the move).
+  const courierV = world.entities.get(1)!.survivor?.velocity;
+  s.cover = !!threat && tick < s.fearUntil! && (!courierV || dHypot(courierV.x, courierV.z) <= 0.8);
   if (s.cover) {
     if (c.story?.clip !== 'npc-cower') c.story = { clip: 'npc-cower', start: tick - ((e.id * 11) % 30) };
     world.spatial.set(e.id, me.x, me.z);
