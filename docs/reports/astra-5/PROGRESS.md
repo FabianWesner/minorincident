@@ -39,3 +39,9 @@ Peak draws / triangles went from 209 / 367,006 to 209 / 367,006.
 The fire FX and heavy vehicle drafts pair wet reflections with readable lane markings. I lowered the moon key and shifted fill toward blue, broadened the broken reflections and strengthened the coach lane paint. The cyan reflection initially flooded the lettering. Moving it to the edge and giving BOARDING a dark backing preserved the bright pickup area.
 
 Peak draws / triangles went from 281 / 462,747 to 281 / 462,747.
+
+## [L9 · Frame the crossing skyline with a copper dash and a clearer horizon](L9.jpg)
+
+The town-edge and bridge drafts have distinct silhouettes in each distance band. The cab had grey controls and a short wall of fog. I pushed fog behind the first obstacles, added thin cloud across the lower disc and painted copper trim, fasteners and amber switches into the existing cab canvas. Both requests retain the driving lens, mirror and gauges.
+
+Peak draws / triangles went from 617 / 1,189,023 to 617 / 1,189,023.

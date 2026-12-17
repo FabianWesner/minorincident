@@ -55,13 +55,13 @@ class LevelNineCamera implements LevelView {
     nodes.gradeShadow.value.set(palette.tealDark);
     nodes.gradeHighlight.value.set(palette.bandage);
     nodes.gradeContrast.value = 1.15;
-    nodes.gradeSaturation.value = 1.15;
+    nodes.gradeSaturation.value = 1.24;
     nodes.hazeAmount.value = 0.041;
     const active = this.host.view.playLens === this.lens;
     light.backdropHaze.value = active ? 1 : 0;
     if (active) {
-      light.fogNear.value = 32;
-      light.fogFar.value = 104;
+      light.fogNear.value = 46;
+      light.fogFar.value = 128;
     }
   }
   private landings = 0;
