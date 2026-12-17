@@ -11,3 +11,7 @@ The new road-joins test checks the scaled plots against triangles from the whole
 ## [L7 Northgate](L7.jpg)
 
 At (289, 32) the obstruction is the perimeter rail batch. Dedicated materials apply the foreground cut after static instancing, avoiding the placement mask stream that rails lack. At the metro mouth near (255, 15) the painted NORTHGATE panel bypassed the existing canopy cut. Both now reveal the courier. Checked the reported position, the adjacent approach and six points around the entrance, including zoom 0.5.
+
+## [L2 blossom cutout](L2.jpg)
+
+At (−4, 48) overlapping alpha-tested cards made a hard pink circle. The cards now share a screen-space dither across a wider transition and lose saturation towards the opening. The solid wall cut and the outer foliage colour are unchanged. Checked zoom 0.5, 1 and 1.5.
