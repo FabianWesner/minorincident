@@ -113,13 +113,16 @@ try {
   });
   // The same fixed camera for both frames (the inspection camera: game lighting, geometry and LOD), canvas only.
   const shoot = async (path: string, pose: unknown) => {
-    await page.evaluate(([p, tier]) => {
-      const a = window.__SS__!;
-      // LOW is switched on live: a checkpoint load started at LOW stalls headless (lane l9-l10-continuity).
-      (a as unknown as { debug: { renderQuality(t: string): void } }).debug.renderQuality(tier as string);
-      a.inspect.enable(true, { courier: 'unchanged' });
-      a.inspect.setCamera(p as never);
-    }, [pose, q] as const);
+    await page.evaluate(
+      ([p, tier]) => {
+        const a = window.__SS__!;
+        // LOW is switched on live: a checkpoint load started at LOW stalls headless (lane l9-l10-continuity).
+        (a as unknown as { debug: { renderQuality(t: string): void } }).debug.renderQuality(tier as string);
+        a.inspect.enable(true, { courier: 'unchanged' });
+        a.inspect.setCamera(p as never);
+      },
+      [pose, q] as const,
+    );
     const hide = await page.addStyleTag({
       content: 'body *:not(canvas){visibility:hidden !important} canvas{visibility:visible !important}',
     });

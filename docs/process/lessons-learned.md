@@ -597,3 +597,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
   checkpoint -> mission state -> next level from that very save). The game camera alone hid the mismatch's cause.
 - **Watch:** `screenshotReady()` hangs while the QA build is paused; shoot after a short wait instead. In a `--no-assets` slim
   worktree `npm test` fails the asset-reading render contracts (flamingo); not a lane regression.
+- **Watch (l9-l10-river):** with `heightOnlyTerrain` a district's terrain chunks are not drawn; the visible ground is the level
+  views' paving, and a sunken stretch also needs `DistrictArt.backdropHole` or the backdrop plane covers it. A gully cut in Blender
+  alone changes nothing on screen. Probe what covers a spot with `__SS__.debug.renderProbe()` from a top-down inspection camera.
+- **Worked:** proving a generator refactor with a forced `layouts:build` + the equivalence check (every re-encoded output
+  reverted); only the district whose geometry really changed is committed.

@@ -28,4 +28,3 @@ export const crossingGullyHole = [
   -90,
   90,
 ] as const;
-
