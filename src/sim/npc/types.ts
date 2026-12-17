@@ -260,6 +260,8 @@ export interface Companion extends RouteState {
   barkAt: number;
   hurtAt: number;
   pickup: number | null;
+  /** PO 12-17 ("what advantage do I have from this?"): the pickup in the dog's mouth, delivered to the courier on arrival. */
+  carrying?: { id: number; since: number };
   path: number[];
   goal: number;
   pathIndex: number;
@@ -299,7 +301,16 @@ export type NpcEvent =
   | { tick: number; type: 'civilian.saved' | 'civilian.finished' | 'civilian.eyes'; id: number }
   | { tick: number; type: 'civilian.turned'; id: number; infectedId: number; variant: string; position: Point }
   | { tick: number; type: 'corgi.bark'; id: number; threatId: number; direction: Point }
-  | { tick: number; type: 'corgi.fetched'; id: number; pickupId: number }
+  /** The corgi handed a pickup to the courier and it was applied: `item` is the action id for a weapon, `healed` the HP gained. */
+  | {
+      tick: number;
+      type: 'corgi.fetched';
+      id: number;
+      pickupId: number;
+      kind: import('../interact/Pickups').PickupKind;
+      item: string | null;
+      healed?: number;
+    }
   /** E19 story beat line (speech bubble above the speaker). */
   | { tick: number; type: 'story.say'; id: number; text: string; position: Point }
   | { tick: number; type: 'story.thud'; position: Point }

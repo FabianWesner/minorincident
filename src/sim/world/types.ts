@@ -82,6 +82,8 @@ export interface EntitySnapshot {
         interactTicks?: number;
         /** Collection range for route-critical story finds. */ reachM?: number;
         progress?: number;
+        /** Held in the corgi's mouth (its entity id): no one else collects it until it is delivered or dropped. */
+        carriedBy?: number;
       };
   speedBuff?: { multiplier: number; until: number };
   hidden?: boolean;

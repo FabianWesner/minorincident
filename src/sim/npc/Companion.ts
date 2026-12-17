@@ -6,6 +6,8 @@ import { dAtan2, dHypot, dCos, dSin } from '../../core/deterministicMath';
 import { actorRadius, type SolidRegistry } from '../world/SolidRegistry';
 import { findClear } from '../../core/findClear';
 import { dropPath } from '../steering/route';
+import { clearPickupPosition } from '../steering/PickupPlacement';
+import { inMouth } from '../interact/Pickups';
 import { combatHeightReachable } from '../targeting/height';
 import { infectedDef } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
@@ -232,15 +234,18 @@ export class Companion {
       return false;
     // Interaction pickups stay at their authored station. This also keeps the
     // approach-collected headlamp in place until the courier reaches it.
-    if ('kind' in pickup)
-      return (
-        !entity!.interactable &&
-        !pickup.collected &&
-        !((pickup.kind === 'medkit' || pickup.kind === 'soda') && player.health.current >= player.health.max)
-      );
+    return !inMouth(this.world, entity!.id, pickup) && this.useful(entity!);
+  }
+  /** A pickup the dog may take for the courier: one she would gain from now (health below max, a throwable slot to
+   * refill, an item, a weapon), never an authored station, a survivor's firearm or a weapon she dropped herself. */
+  private useful(entity: EntitySnapshot): boolean {
+    const pickup = entity.pickup;
+    if (!pickup) return false;
+    if ('kind' in pickup) return !entity.interactable && !pickup.collected && !!this.world.systems.pickups?.usable(pickup);
     // Q-300 (PO 10-31 "Like unlimited weapons"): the street firearms belong to the survivors and stay where they lie;
     // fetching them dropped each one under the courier's feet, where she can't take it and the next follower grabbed it.
-    return pickup.armed && !pickup.interactTicks && !pickup.retain && !pickup.survivorOnly;
+    // A weapon she swapped out (`dropped`) stays too: bringing it back would swap her choice again.
+    return pickup.armed && !pickup.dropped && !pickup.interactTicks && !pickup.retain && !pickup.survivorOnly;
   }
   update(): void {
     const player = this.world.entities.get(1)!;
@@ -248,7 +253,81 @@ export class Companion {
       const c = e.companion;
       if (!c) continue;
       this.updateCompanion(e, c, player);
+      if (c.carrying) this.carry(e, c, player);
     }
+  }
+  /** PO 12-17 ("When Corgi picks up a Med Pack, what advantage do I have from this?"): the dog carries a fetched pickup
+   * in its mouth and hands it over on reaching the courier: applied at once (heal, ammo, item, weapon) with a HUD toast.
+   * It drops the pickup at its feet when it no longer helps her, the dog leaves play, or the hand-over takes over 20 s. */
+  private carry(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
+    const item = this.world.entities.get(c.carrying!.id),
+      pickup = item?.pickup;
+    if (!item || !pickup || ('kind' in pickup && pickup.collected) || pickup.carriedBy !== e.id) {
+      delete c.carrying;
+      return;
+    }
+    const near = dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) < 1.4;
+    if (
+      e.hidden ||
+      player.health.current <= 0 ||
+      !this.useful(item) ||
+      this.world.tick - c.carrying!.since > 1200 ||
+      (e.passengerOf === undefined && !near && dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 12)
+    ) {
+      this.drop(e, c, item);
+      return;
+    }
+    if (near || e.passengerOf !== undefined) {
+      const health = player.health.current;
+      Object.assign(item.transform, { x: player.transform.x, z: player.transform.z });
+      delete pickup.carriedBy;
+      const delivered =
+        'kind' in pickup ? !!this.world.systems.pickups?.deliver(item.id) : !!this.world.systems.combat?.pickups.deliver(item.id);
+      if (!delivered) {
+        this.drop(e, c, item);
+        return;
+      }
+      delete c.carrying;
+      const healed = player.health.current - health;
+      this.world.events.emit({
+        type: 'corgi.fetched',
+        tick: this.world.tick,
+        id: e.id,
+        pickupId: item.id,
+        kind: 'kind' in pickup ? pickup.kind : 'weapon',
+        item: 'kind' in pickup ? pickup.item : pickup.actionId,
+        ...(healed > 0 ? { healed } : {}),
+      });
+      this.world.events.emit({ type: 'corgi.sound', tick: this.world.tick, sourceId: e.id, position: { ...e.transform }, kind: 'happy' });
+      return;
+    }
+    // In the mouth: 0.45 m ahead of the body centre at head height (the drawn pickup rests 0.3 m below transform.y).
+    const ground = this.world.systems.districts?.pavingHeight(e.transform.x, e.transform.z) ?? 0;
+    item.transform.x = e.transform.x + dCos(e.transform.yaw) * 0.45;
+    item.transform.z = e.transform.z - dSin(e.transform.yaw) * 0.45;
+    item.transform.y = ground + ('kind' in pickup ? 0.62 : 0.32);
+    item.transform.yaw = e.transform.yaw;
+    this.world.spatial.set(item.id, item.transform.x, item.transform.z);
+  }
+  /** Put a carried pickup back on the ground at the dog's feet (a clear placement), collectable as before. */
+  private drop(e: EntitySnapshot, c: CompanionState, item: EntitySnapshot): void {
+    const pickup = item.pickup!;
+    delete c.carrying;
+    delete pickup.carriedBy;
+    let at = { x: e.transform.x, z: e.transform.z };
+    try {
+      at = clearPickupPosition(this.world, at);
+    } catch {
+      /* No clear spot within 16 m: leave it under the dog. */
+    }
+    const ground = this.world.systems.districts?.groundHeight(at.x, at.z) ?? 0;
+    Object.assign(item.transform, { x: at.x, z: at.z });
+    if ('kind' in pickup) item.transform.y = 0.3 + (this.world.systems.districts?.pavingHeight(at.x, at.z) ?? 0);
+    else {
+      pickup.surfaceY = ground;
+      item.transform.y = ground + 0.15;
+    }
+    this.world.spatial.set(item.id, at.x, at.z);
   }
   /** One companion tick: boarding/transition guards, the lookout hold, contact hurt, hiding, yielding, fetch or follow, barks and facing. */
   private updateCompanion(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
@@ -263,9 +342,7 @@ export class Companion {
     }
     if (this.stepped.ask(e.id, () => this.events.emit({ type: 'actor.ready', tick: this.world.tick, actorId: e.id })) === true) return;
     if (!this.world.systems.vehicles?.bicycle.riding) {
-      if (
-        this.stepped.ask(e.id, () => this.events.emit({ type: 'companion.lookout', tick: this.world.tick, actorId: e.id })) === true
-      )
+      if (this.stepped.ask(e.id, () => this.events.emit({ type: 'companion.lookout', tick: this.world.tick, actorId: e.id })) === true)
         return;
     }
     delete c.arenaWait;
@@ -390,6 +467,16 @@ export class Companion {
   /** Fetch a nearby pickup for the courier, else follow her. */
   private fetchOrFollow(e: EntitySnapshot, c: CompanionState, player: EntitySnapshot): void {
     const ai = this.world.systems.infected!;
+    if (c.carrying) {
+      // Bring it to her: walk to the courier herself, not to the follow band 2 m off.
+      c.state = 'fetch';
+      this.world.followers.run(e, {
+        mode: 'companion',
+        slot: { x: player.transform.x, z: player.transform.z, reachM: 0.9 },
+        pace: { baseMs: 9 },
+      });
+      return;
+    }
     let pickup = c.pickup === null ? undefined : this.world.entities.get(c.pickup);
     if (dHypot(e.transform.x - player.transform.x, e.transform.z - player.transform.z) > 6 || !this.canFetch(pickup, player)) {
       pickup = undefined;
@@ -416,11 +503,9 @@ export class Companion {
         pace: { baseMs: 9 },
       });
       if (dHypot(e.transform.x - pickup.transform.x, e.transform.z - pickup.transform.z) < 0.4) {
-        Object.assign(pickup.transform, { x: player.transform.x, z: player.transform.z });
-        this.world.spatial.set(pickup.id, pickup.transform.x, pickup.transform.z);
-        this.world.events.emit({ type: 'corgi.fetched', tick: this.world.tick, id: e.id, pickupId: pickup.id });
+        pickup.pickup!.carriedBy = e.id;
+        c.carrying = { id: pickup.id, since: this.world.tick };
         c.pickup = null;
-        c.state = 'follow';
       }
     } else {
       this.follow(e, c, player);
