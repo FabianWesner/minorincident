@@ -9,3 +9,8 @@ Each sheet pairs production LOD2 previews with a WebGL2 LOW Scene Lab capture at
 
 ## 3 · Downed helicopter
 [LOW and paired LOD2 views](3.jpg). Bake the articulated airframe in a rolled, nose-down landing with collapsed gear, cracked boom and shortened, folded blades. Checked ground contact in the LOW zoom 1 capture.
+
+## 4 · Shelters
+[LOW and paired LOD2 views](4.jpg). Skylight bays, trim and transit lettering on the bus stop, staggered cedar roof courses on the zoo shelter. Verified at LOW zoom 1.
+
+The bus stop keeps the original walkable space and seating height. Roof, glazing and slats were recaptured after comparing all 19 shell boxes and support geometry with main.

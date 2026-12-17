@@ -113,21 +113,24 @@ def shelter(s):
         for y in SIDES:
             box(s.body,'post',(x*1.92,y*1.17,1.211),(.218,.209,2.427),CEDAR,('top','bottom') if s.lod else ())
     for k in SIDES:
-        obj=s.box('thatch',(0,.726*k,2.471),(4.578,1.534,.18),GOLD)
-        obj.rotation_euler.x=-.224*k
+        # Lapped cedar shakes with a staggered bond and weathered ridge.
         box(s.body,'tie',(0,k*1.179,2.211),(4.43,.252,.248),BARK)
-        if s.lod<2:
-            for j in SIDES:
-                beam(s.body,'brace',(j*1.93,k*1.17,1.62),(j*1.219,k*1.17,2.192),.151,CEDAR)
-                if not s.lod:
-                    box(s.body,'shoe',(j*1.92,k*1.17,.23),(.314,.321,.46),BARK)
-    if s.lod:
-        box(s.body,'ridge',(0,0,2.658),(4.57,.14,.123),BARK)
-        for j in range(-2,3,2) if s.lod==1 else (-2,2):
-            for k in SIDES:
-                s.box('batten',(j*.654,.733*k,2.573),(.062,1.49,.048),CEDAR).rotation_euler.x=-.224*k
-    else:
-        s.tube('ridge',(0,0,2.649),.089,4.569,BARK,(0,math.pi/2,0))
+        for j in SIDES:
+            beam(s.body,'brace',(j*1.93,k*1.17,1.62),(j*1.219,k*1.17,2.192),.151,CEDAR)
+            box(s.body,'shoe',(j*1.92,k*1.17,.23),(.314,.321,.46),BARK)
+        s.box('deck',(0,.726*k,2.425),(4.578,1.534,.135),BARK).rotation_euler.x=-.224*k
+        for row in range(4):
+            pieces=(10,5,3)[s.lod]
+            pitch=4.55/pieces
+            edges=[-2.275]+[-2.275+(i+.36*(row%2))*pitch for i in range(1,pieces)]+[2.275]
+            for i,(left,right) in enumerate(zip(edges,edges[1:])):
+                y=.194+row*.36
+                colour=CEDAR if (i+row*2)%5 else 'khakiSeam'
+                tile=box(s.body,'shake',(0,0,0),
+                      (right-left-.025,.392,.052),colour,('bottom',))
+                tile.location=((left+right)/2,k*y,2.697-y*.232)
+                tile.rotation_euler.x=-.287*k
+    s.tube('ridge',(0,0,2.684),.089,4.569,BARK,(0,math.pi/2,0))
 
 
 def climbing_frame(s):
