@@ -1,6 +1,6 @@
 import { levelTenDialogue as dialogue } from './dialogue';
-import type { Anchor, MissionDef, ObjectiveDef, ScriptAction, Trigger } from '../../sim/missions/types';
-import { cureWeaponPickups } from './encounters';
+import type { Anchor, GuaranteedWeapon, MissionDef, ObjectiveDef, ScriptAction, Trigger } from '../../sim/missions/types';
+import { cureFindPassedM, cureWeaponPickups } from './encounters';
 import { cureFringeCheckpoint } from './data/story';
 
 /** D1–D4 supply these anchor names in D-CURE. No geometry or encounter spawning lives here. */
@@ -110,7 +110,21 @@ export function levelTenMission(resolve: (name: string) => Anchor | undefined): 
   const kit = cureStepKit(def, anchors);
   cureDeliverySteps(kit);
   cureFinaleSteps(def, kit);
+  def.guaranteedWeapons = cureGuaranteedWeapons(anchors);
   return def;
+}
+
+/** Every route find by its step, handed over once she is past it; the hangar armory issues its set with the cure. */
+export function cureGuaranteedWeapons(anchors: Record<string, Anchor>): GuaranteedWeapon[] {
+  return [
+    ...cureWeaponPickups.map(find => ({
+      action: find.action,
+      by: find.by,
+      ...(anchors[find.anchor] ? { pastX: anchors[find.anchor].x + cureFindPassedM } : {}),
+      line: `L10.found-${find.id}`,
+    })),
+    ...cureHangarWeapons.map(action => ({ action, by: 'cure' })),
+  ];
 }
 
 /** The crash anchor (required) and every optional region anchor that resolves. */

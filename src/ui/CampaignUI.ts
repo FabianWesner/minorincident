@@ -191,7 +191,7 @@ export class CampaignUI {
       }
       for (const [source, titles] of groups) {
         const p = document.createElement('p');
-        p.textContent = `${source} — ${titles.join(', ')}`;
+        p.textContent = `${source}: ${titles.join(', ')}`;
         credits.append(p);
       }
       const viewport = document.createElement('div');

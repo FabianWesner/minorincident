@@ -76,7 +76,7 @@ body.full-ui:not([data-ui-screen=game]) [data-touch-controls],body.full-ui:not([
   border: 3px solid var(--paper);
   box-shadow: 0 0 0 3px var(--pine), var(--lift)}
 .minimap-arena-boundary{position:absolute;z-index:1;box-sizing:border-box;transform:translate(-50%,-50%);border:2px solid #f4d88a;border-radius:4px;background:#f4d88a18;pointer-events:none}
-.hud-map-n{position:absolute;top:-10px;left:50%;transform:translateX(-50%); background: var(--pine);border:2px solid #fff0d4; border-radius:50%;padding:0 4px; border-color:var(--paper)}
+.hud-map-n{position:absolute;left:calc(50% + var(--radar-n-x,0) * 50%);top:calc(50% + var(--radar-n-y,-1) * 50%);transform:translate(-50%,-50%); background: var(--pine);border:2px solid #fff0d4; border-radius:50%;padding:0 4px; border-color:var(--paper)}
 .hud-pin{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border:1px solid #182333;border-radius:50%;background:#ee4350}
 .hud-pin-threat[data-mega="true"]{width:16px;height:16px;background:#ff1428;border:2px solid #fff0d4;box-shadow:0 0 0 3px #ff142888,0 0 12px #ff1428;animation:mega-dot-pulse .8s ease-in-out infinite alternate;z-index:4}
 @keyframes mega-dot-pulse{to{box-shadow:0 0 0 8px #ff142833,0 0 18px #ff1428;transform:translate(-50%,-50%) scale(.82)}}
@@ -159,10 +159,10 @@ body.full-ui:not([data-ui-screen=game]) [data-touch-controls],body.full-ui:not([
   background: #87ddce url('./portrait-dog.webp') center / cover}
 .touch-ui .hud-corgi-badge[data-state=following]{border-color:#64dccc}
 .touch-ui .hud-map{top:var(--hud-top);right:var(--hud-right);width:var(--hud-map-size);height:var(--hud-map-size);border-width:2px;pointer-events:auto;cursor:pointer;touch-action:manipulation}
-.touch-ui .hud-map-n{top:0;font-size:10px}
+.touch-ui .hud-map-n{left:calc(50% + var(--radar-n-x,0) * (50% - 8px));top:calc(50% + var(--radar-n-y,-1) * (50% - 8px));font-size:10px}
 .touch-ui .hud-map.is-collapsed{width:56px;height:56px}
 .touch-ui .hud-map.is-collapsed .hud-pin{display:none}
-.touch-ui .hud-map.is-collapsed .hud-map-n{top:50%;transform:translate(-50%,-50%)}
+.touch-ui .hud-map.is-collapsed .hud-map-n{left:50%;top:50%;transform:translate(-50%,-50%)}
 .touch-ui .hud-pin-threat{width:7px;height:7px}
 .touch-ui .hud-pin-player{width:12px;height:14px}
 .touch-ui .hud-pin-home{font-size:18px;width:20px;height:20px}
@@ -464,7 +464,7 @@ body:not(.full-ui) > #game > .hud-tracker{position:fixed;left:24px;right:auto;to
   .full-ui:not(.touch-ui) .onboarding {top:188px; border:0; border-left:4px solid #8ce2ce; border-radius:7px; padding:9px 13px;}
   .full-ui:not(.touch-ui) .mission-subtitle {
     width:max-content;max-width:min(660px,70vw);padding:12px 24px;
-    bottom:max(6vh,42px);line-height:1.42;text-wrap:balance;
+    bottom:max(6vh,112px);line-height:1.42;text-wrap:balance;
     font-size:calc(17px * var(--text-scale));
     border-color:#ffebbf99;
     border-radius:16px;

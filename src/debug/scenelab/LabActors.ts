@@ -192,7 +192,7 @@ export class LabActors {
           ? 'male'
           : 'female';
     const tier = a.look?.gearTier ?? 0;
-    if (![0, 1, 2, 3, 4].includes(tier)) throw new Error('Courier gear tier must be 0–4');
+    if (![0, 1, 2, 3, 4].includes(tier)) throw new Error('Courier gear tier must be 0 to 4');
     world.systems.player!.select(variant, tier as import('../../data/survivor').GearTier);
     if (a.look?.carrying && player.survivor) player.survivor.carrying = a.look.carrying;
     // L1 parity: the courier starts empty-handed (Game.loadLevel clears the L1 loadout); `loadout` arms her.

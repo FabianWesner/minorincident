@@ -1,5 +1,5 @@
 import { streetDebris } from './streetDebris';
-import { UnderTheShop } from './UnderTheShop';
+import { ShopFloor } from '../../../render/district/ShopFloor';
 import { dustLight, lastSun } from './dustLight';
 import { Street } from '../../../render/district/StreetPlanting';
 import { Aftermath } from './Aftermath';
@@ -21,7 +21,7 @@ class MetroGloom implements LevelView {
   lighting(): void {
     const light = this.host.lighting();
     const state = this.host.world.systems.missions?.state.l5;
-    if (light?.preset === 'sunset' && state) dustLight(light, state.phase === 'cellar');
+    if (light?.preset === 'sunset' && state) dustLight(light);
   }
   fieldLights(): void {
     const world = this.host.world;
@@ -34,7 +34,7 @@ class MetroGloom implements LevelView {
     const target = lighting && timeOfDay[lighting.preset].storyGloom ? (this.host.world.systems.missions?.state.l5?.gloom ?? 1) : 1;
     this.shown += (target - this.shown) * (Math.abs(target - this.shown) < 0.002 ? 1 : 0.04);
     lighting?.setGloom(this.shown);
-    if (lighting?.preset === 'sunset') lastSun(lighting, this.host.world.systems.missions?.state.l5?.phase === 'cellar');
+    if (lighting?.preset === 'sunset') lastSun(lighting);
   }
   dispose(): void {
     this.host.lighting()?.setGloom(1);
@@ -126,7 +126,7 @@ export const levelFiveViews = (square: (c: CanvasRenderingContext2D) => void): L
     if (host.world.systems.missions?.state.l5) {
       views.push(new MetroShutter(host), new MetroFinaleCamera(host), new MetroGloom(host));
       if (host.materials && host.districts())
-        views.push(new Street(host, undefined, 'ash'), new UnderTheShop(host), new Aftermath(host, square), streetDebris(host));
+        views.push(new Street(host, undefined, 'ash'), new ShopFloor(host), new Aftermath(host, square), streetDebris(host));
     }
     return views;
   },

@@ -29,6 +29,18 @@ export function prepareVertexSkin(scene: Group) {
   return scene;
 }
 
+/** Director spawns can use either a resident body or a native infected rig.
+ * Resolve both from the bake identity, including its UV layout, before instancing. */
+export function crowdAlbedoPath(registry: AssetRegistry, costume: string, lod: 'lod0' | 'lod1' | 'lod2', portrait: boolean) {
+  const id = 'skin.' + crowdSkinName(costume);
+  if (!registry.has(id)) return undefined;
+  const maps = registry.definition(id).skinAlbedo;
+  if (!maps) return undefined;
+  const path = maps[lod];
+  if (!path) throw new Error(`Missing crowd albedo for ${id} at ${lod}`);
+  return portrait ? path.replace(/\.webp$/, '.portrait.webp') : path;
+}
+
 /** One costume resolver for shipped crowds, live bakes and intact bodies. */
 export async function infectedSurface(registry: AssetRegistry, id: string, lod: AssetQuality) {
   const name = crowdSkinName(id);

@@ -50,7 +50,7 @@ export class CrowdView extends CrowdState {
     super(world, low, shading, accessories, sharedRegistry);
     const services = (this.services = {} as CrowdServices);
     services.batches = new CrowdBatches(this, services);
-    services.materials = new CrowdMaterials(this, services);
+    services.materials = new CrowdMaterials(this);
     services.figures = new CrowdFigures(this, services);
     services.requestBatch = (...args) => this.requestBatch(...args);
     services.modelKey = (...args) => this.modelKey(...args);

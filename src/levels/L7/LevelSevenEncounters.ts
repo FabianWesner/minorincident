@@ -5,6 +5,7 @@ import type { SimWorld } from '../../sim/root/SimWorld';
 import type { EntitySnapshot } from '../../sim/world/types';
 import type { Point } from '../../sim/npc/types';
 import { l7Encounters, l7Rocket } from './data';
+import { l7Corridor } from './corridor';
 import { spawnMedkits } from '../../sim/missions/kit/props';
 import { clearOnNav, findClear } from '../../core/findClear';
 import { policeAllies } from '../../data/allyRoster';
@@ -86,8 +87,12 @@ export class LevelSevenEncounters {
     return distance(e.transform, p) > l7FollowerRangeM && !this.world.systems.infected!.director.inFrame(e.transform);
   }
   private warn(e: EntitySnapshot, kind: 'wait' | 'attack' | 'lost'): void {
-    const text = kind === 'lost' ? 'Survivor lost behind you!' : kind === 'attack'
-      ? 'Survivor under attack! Turn back!' : 'Wait for us! Stay with the group.';
+    const text =
+      kind === 'lost'
+        ? 'Survivor lost behind you!'
+        : kind === 'attack'
+          ? 'Survivor under attack! Turn back!'
+          : 'Wait for us! Stay with the group.';
     const result = raiseEscortAlarm(this.state.alarm, e, this.world.tick, 'l7', kind, text);
     if (!result) return;
     this.state.alarm = result.state;
@@ -108,7 +113,7 @@ export class LevelSevenEncounters {
     w.systems.npcs!.civilians.outbreak = outbreak;
     // Outbreak initialization can configure the shared director; the level owns its cap.
     applyPopulationPolicy(population, l7Population);
-      const roster = carried ?? this.carried ?? arrivingSurvivors(w.systems.progression?.campaign);
+    const roster = carried ?? this.carried ?? arrivingSurvivors(w.systems.progression?.campaign);
     // Quality thins infected, never the community that escaped L6. Standalone
     // entries have the same 24-person shelter group on every quality/path.
     const count = roster?.length ?? 24;
@@ -219,7 +224,11 @@ export class LevelSevenEncounters {
       for (let m = 0; m < size; m++) {
         const at = this.scatterOnNav(l7ScatterPoint(anchor, t.group, t.cluster, m, size), anchor, p),
           q = this.roadConnected(this.clearPoint(at, 0.35), anchor, 0.35);
-        w.systems.infected!.director.request('infected.runner', { ...q, y: 0.7 + w.systems.districts!.pavingHeight(q.x, q.z) }, { pack: t.group, state: 'idle', yaw: Math.PI });
+        w.systems.infected!.director.request(
+          'infected.runner',
+          { ...q, y: 0.7 + w.systems.districts!.pavingHeight(q.x, q.z) },
+          { pack: t.group, state: 'idle', yaw: Math.PI },
+        );
       }
       t.remaining -= size;
       t.cluster++;
@@ -415,7 +424,9 @@ export class LevelSevenEncounters {
     this.trickle();
     this.recordArrivals();
     const finals = s.finalReady ? [] : s.arrivals.filter(a => a.group === l7Encounters.finalGroup);
-    s.finalReady ||= finals.filter(a => !a.alpha).length >= l7Encounters.finalReadyRegulars && finals.filter(a => a.alpha).length >= l7Encounters.finalReadyAlphas;
+    s.finalReady ||=
+      finals.filter(a => !a.alpha).length >= l7Encounters.finalReadyRegulars &&
+      finals.filter(a => a.alpha).length >= l7Encounters.finalReadyAlphas;
     const p = w.entities.get(1)!.transform;
     this.pressAndRecycle(p);
     for (const r of s.roster) {
@@ -443,13 +454,8 @@ export class LevelSevenEncounters {
       s.roster.every(r => r.status !== 'following' || r.passed);
     const m = w.systems.missions;
     if (m?.state.steps.corridor?.status === 'active') {
-      const entrances = ['l7-corridor-east', 'l7-corridor-west'];
       m.setMarker('l7-corridor-east');
-      const arrived = entrances.some(name => {
-        const a = m.def.anchors[name];
-        return distance(p, a) <= a.radius;
-      });
-      m.setState('corridor-group', arrived && this.corridorGroup().missing.length === 0);
+      m.setState('corridor-group', this.corridorArrived() && this.corridorGroup().missing.length === 0);
     }
   }
   /** Authored arrivals: each newly active encounter infected is recorded once (residents leashed to their block). */
@@ -558,6 +564,23 @@ export class LevelSevenEncounters {
           ai.release(e);
     }
   }
+  /** The courier stands in one of the corridor's two entrances (the east mouth, or the west end round the bus). */
+  corridorArrived(): boolean {
+    const m = this.world.systems.missions!,
+      p = this.world.entities.get(1)!.transform;
+    return ['l7-corridor-east', 'l7-corridor-west'].some(name => {
+      const a = m.def.anchors[name];
+      return distance(p, a) <= a.radius;
+    });
+  }
+  /** PO 12-17 ("the yellow circle appeared after some moment ... I was thinking I couldn't end the level"): the sim marker
+   * names the east mouth, but a courier already inside the corridor (or arriving through the west alley) is on her way
+   * to the bus, so the ring stands at the bus, which lies inside the west entrance and completes the step there too. */
+  corridorMarkerAtBus(): boolean {
+    const p = this.world.entities.get(1)!.transform,
+      east = this.world.systems.missions!.def.anchors['l7-corridor-east'];
+    return this.corridorArrived() ? distance(p, east) > east.radius : p.x < east.x && p.z >= l7Corridor.z[0] - 3 && p.z <= l7Corridor.z[1];
+  }
   /** Eighteen metres covers the three-column formation while requiring every living member to accompany the courier. */
   corridorGroup() {
     const p = this.world.entities.get(1)!.transform,
@@ -629,7 +652,14 @@ export class LevelSevenEncounters {
   }
   /** Tick fields of the snapshot (the checkpoint seam rebases them before `restore`). */
   readonly ticks = tickFields<ReturnType<LevelSevenEncounters['snapshot']>>({
-    state: { obj: { waitAt: 'tick', alarm: { obj: { until: 'tick' } }, arrivals: { each: { obj: { tick: 'tick' } } }, trickles: { each: { obj: { next: 'tick' } } } } },
+    state: {
+      obj: {
+        waitAt: 'tick',
+        alarm: { obj: { until: 'tick' } },
+        arrivals: { each: { obj: { tick: 'tick' } } },
+        trickles: { each: { obj: { next: 'tick' } } },
+      },
+    },
   });
   restore(saved: unknown): void {
     const record = saved as ReturnType<LevelSevenEncounters['snapshot']>;

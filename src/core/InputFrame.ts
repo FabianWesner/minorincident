@@ -39,6 +39,7 @@ export interface InputFrame {
   selectedPositionWeaponKey?: number;
   /** Preserve pre-fixed-slot ordering for replayed wheel and side selections. */
   legacyWeaponOrder?: boolean;
+  toggleFlashlight?: true;
   /** Activate the corgi lure independently of the weapon rack. */
   corgiLure?: boolean;
   /** Historical catalog shortcut decoded from recordings made before rack positions. */

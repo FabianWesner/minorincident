@@ -280,8 +280,8 @@ export class L8BossArenas {
     arenaBoss(mate)!.hunt!.mate = true;
     this.announce(
       mate.archetype === 'infected.lion'
-        ? 'The lion circles behind you — watch your back!'
-        : 'The lioness circles behind you — watch your back!',
+        ? 'The lion circles behind you. Watch your back!'
+        : 'The lioness circles behind you. Watch your back!',
     );
   }
   /** Called by the shared same-ID turn event before the ordinary infected brain can leave the enclosure. */

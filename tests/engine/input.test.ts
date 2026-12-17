@@ -609,3 +609,18 @@ test('historic recordings migrate into MIR1 with their original weapon-key seman
     expect(frame.selectedWeaponKey).toBe(version === 3 ? 4 : undefined);
   }
 });
+
+test('eye controls use F once per press and keep E for interaction', () => {
+  const c = setup(0);
+  c.input.pointer.onDelta = () => {};
+  c.key('KeyF', true);
+  expect(c.sample()).toMatchObject({ toggleFlashlight: true, interact: false });
+  expect(c.sample().toggleFlashlight).toBeUndefined();
+  c.key('KeyF', false);
+  c.key('KeyE', true);
+  expect(c.sample().interact).toBe(true);
+  c.key('KeyE', false);
+  c.input.pointer.onDelta = undefined;
+  c.key('KeyF', true);
+  expect(c.sample().interact).toBe(true);
+});

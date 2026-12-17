@@ -76,5 +76,6 @@ export function levelThreeMission(resolve: (district: DistrictId, name: string) 
     key: 'fallback',
     equals: true,
   });
+  def.guaranteedWeapons = [{ action: 'weapon.handgun', by: armory.id }];
   return def;
 }

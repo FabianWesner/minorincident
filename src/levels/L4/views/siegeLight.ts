@@ -6,13 +6,11 @@ import type { Lighting } from '../../../render/Lighting';
 const { smoothstep, lerp } = MathUtils;
 const daylight = timeOfDay['clear-afternoon'];
 const smoke = timeOfDay['smoky-afternoon'];
-const cellarStrength = 0.58;
 const tint = new Color();
 const alarmTicks = 288;
 const evacuationTicks = 218;
 
 interface SiegePhase {
-  indoors: boolean;
   ash: number;
   fire: number;
 }
@@ -25,8 +23,7 @@ const afternoonPower = 1.36;
 const smokePower = 0.99;
 const retreatPower = 0.88;
 
-export function siegeRig(light: Lighting, phase: SiegePhase, tick: number, alarm?: number, retreat?: number, indoors = false) {
-  phase.indoors = indoors;
+export function siegeRig(light: Lighting, phase: SiegePhase, tick: number, alarm?: number, retreat?: number) {
   phase.ash = alarm ? smoothstep(tick - alarm, 0, alarmTicks) : 0;
   phase.fire = retreat ? smoothstep(tick - retreat, 0, evacuationTicks) : 0;
   const { ash, fire } = phase;
@@ -36,38 +33,15 @@ export function siegeRig(light: Lighting, phase: SiegePhase, tick: number, alarm
     .lerp(tint.set(palette.windowGlow), 0.14)
     .lerp(tint.set(palette.windowGlow), ash * 0.48);
   light.intensity.value = lerp(lerp(afternoonPower, smokePower, ash), retreatPower, fire) * light.gloom;
-  if (indoors) {
-    // Skylight through the joists. Leave the warm key to the hanging bulb.
-    light.color.value.set(palette.lavender);
-    light.intensity.value = 0.32 * light.gloom;
-  }
   light.sun.color.copy(light.color.value);
   light.sun.intensity = light.intensity.value;
   const shade = light.shadow.value.set(palette.denimBlue).lerp(tint.set(palette.lavender), 0.49 - ash * 0.21);
   light.shadowHue.value.copy(shade).multiplyScalar(1 / shade.b);
-  light.field.strength.value = indoors ? cellarStrength : 0.28 + 0.12 * ash + 0.1 * fire;
+  light.field.strength.value = 0.28 + 0.12 * ash + 0.1 * fire;
 }
 
-export function siegeLight(light: Lighting, lensM: number, { ash, fire, indoors }: SiegePhase) {
+export function siegeLight(light: Lighting, lensM: number, { ash, fire }: SiegePhase) {
   const { values, nodes } = light.look;
-  if (indoors) {
-    const roomDepth = 12;
-    light.fogNear.value = lensM + roomDepth;
-    light.fogFar.value = lensM + roomDepth * 2;
-    light.fogColorA.value.set(palette.navySeam);
-    light.fogColor.value.set(palette.navy);
-    light.skyAmbient.value.set(palette.denimBlue);
-    light.groundAmbient.value.set(palette.leatherEdge);
-    light.rimColor.value.set(palette.windowGlow);
-    light.heroRim.value = 0.86;
-    nodes.hazeAmount.value = 0;
-    nodes.gradeShadow.value.set(palette.denim);
-    nodes.gradeHighlight.value.set(palette.bandage).lerp(tint.set(palette.windowGlow), 0.28);
-    nodes.gradeSaturation.value = values.gradeSaturation + 0.14;
-    nodes.gradeContrast.value = values.gradeContrast + 0.13;
-    light.roadLift.value = 0;
-    return;
-  }
   // Keep the edge of the smoke behind the registration counter.
   light.hazeNear.value = Math.max(light.hazeNear.value, lensM * values.hazeStart);
   light.hazeFar.value = Math.max(light.hazeFar.value, lensM * values.hazeEnd);

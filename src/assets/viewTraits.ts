@@ -119,6 +119,8 @@ export interface AssetViewTraits {
   /** Pickup highlight is a world glow rather than the generic interaction ring. */
   readonly pickupGlow?: true;
   /** Gun pose and carry data, in asset metres. */
+  readonly eyeScale?: number;
+  readonly eyeHold?: AssetViewTraits['longGunHold'];
   readonly gunHoldOffset?: number;
   readonly longGunHold?: {
     scale: number;
@@ -192,7 +194,9 @@ export const assetViewTraits: Readonly<Record<string, AssetViewTraits>> = {
   'bld.station-steps': { deckSurface: true },
   'int.basement-cellar': { interiorGrade: true, splitRoof: true },
   'pickup.headlamp': { pickupGlow: true },
+  'wpn.nail-gun': { eyeScale: 0.55 },
   'wpn.rocket-launcher': {
+    eyeHold: { scale: 0.63, support: [0.27, 0.026, 0], stance: 0.8, protract: 1.2, reach: 0.5, drop: 0, lateral: 0.108 },
     gunHoldOffset: 0.32,
     longGunHold: { scale: 0.8, support: [0.31, -0.02, -0.045], stance: 0.8, protract: 1.2, reach: 0.5, drop: 0.05, lateral: 0.18 },
   },

@@ -44,10 +44,7 @@ export const levelFourPresentation: LevelPresentation = {
       decayReferences: true,
       townInstancing: true,
     },
-    lighting: {
-      indoorGrade: true,
-      cutawayFadeM: 3.8,
-    },
+    lighting: { indoorGrade: true },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */
       checkpointNames: {

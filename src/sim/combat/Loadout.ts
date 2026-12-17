@@ -45,7 +45,7 @@ export class Loadout {
     readonly capacity = 3,
   ) {
     for (const rack of [left, right])
-      if (rack.length < 1 || rack.length > this.capacity) throw new RangeError(`Racks require 1–${this.capacity} actions`);
+      if (rack.length < 1 || rack.length > this.capacity) throw new RangeError(`Racks require 1 to ${this.capacity} actions`);
     const side = (rack: string[]): SideState => ({
       rack: rack.map(id => rackSlot(id, this.definition)),
       index: rack.findIndex(id => !this.definition(id).companion),

@@ -12,7 +12,7 @@ const textiles = [denim, backpackTeal, brick];
 const tileSize = 32;
 const squareTop = 0.058;
 
-function support(district: DistrictView, x: number, z: number) {
+export function support(district: DistrictView, x: number, z: number) {
   const minimum = x > -36 && x < 2 && z > -22 && z < 35 ? squareTop : 0;
   return Math.max(minimum, district.groundAt(x, z) ?? 0);
 }
@@ -32,14 +32,6 @@ function suitcase(s: Sculpt, rng: Rng, x: number, y: number, z: number, low: boo
     s.box(leather, [x + k * 0.12, y + 0.169, z + 0.39], [0.041, 0.051, 0.131]);
   }
   s.box(brass, [x, y + 0.167, z + 0.452], [0.283, 0.048, 0.045]);
-  for (let i = 0; i < 8; i++) {
-    const u = x + 0.44 + rng.next() * 1.89,
-      v = z + 0.43 - rng.next() * 0.81,
-      a = rng.next() * 2;
-    const h = y + 0.007 + 0.003 * i;
-    s.box(picketWhite, [u, h, v], [0.184, 0.006, 0.246], 0, a);
-    s.box(i % 2 ? backpackTeal : brick, [u, h + 0.006, v], [0.142, 0.004, 0.036], 0, a);
-  }
 }
 
 // Splinters spread from actual wall toes. Leave the rescue entrances clear.
@@ -151,13 +143,15 @@ export function salvage(district: DistrictView, low: boolean) {
     luggageZ = 48.26;
   lostProperty(tile(luggageX, luggageZ), luggageX, support(district, luggageX, luggageZ), luggageZ);
   const rng = new Rng(271, 'left luggage');
-  for (const [x, z] of [
-    [-77.4, -46.64],
-    [-48.38, 47.17],
-    [-9.65, 5.38],
-    [35.03, -44.782],
-  ]) {
+  for (const [x, z] of suitcases) {
     suitcase(tile(x, z), rng, x, support(district, x, z), z, low);
   }
   return tiles.values();
 }
+
+export const suitcases = [
+  [-77.4, -46.64],
+  [-48.38, 47.17],
+  [-9.65, 5.38],
+  [35.03, -44.782],
+];

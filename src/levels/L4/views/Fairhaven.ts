@@ -1,5 +1,6 @@
 import { fairDrapery, hall } from './fairDrapery';
-import { checkInLights, hardwareFascia, hardwareName, northRow, reliefPools, shopFront, streetColours } from './reliefRoute';
+import { hardwareName } from '../../../render/district/ShopFloor';
+import { checkInLights, hardwareFascia, northRow, reliefPools, shopFront, streetColours } from './reliefRoute';
 import type { LevelViewHost } from '../../../render/levelView';
 import { cityFlag, registration, standard, stations, supplyStandard } from './reception';
 import { Sculpt } from '../../../render/props/Sculpt';

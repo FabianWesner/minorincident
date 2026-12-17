@@ -808,7 +808,7 @@ export class GameView implements Lifecycle {
     // Descent teleports directly indoors. A paused or stepped render can arrive
     // before frame() advances, with the outdoor flash still frozen at its peak.
     if (this.inCellar()) this.cellarBlend = 1;
-    this.districtScene.postFx?.setCellarMask(this.cellarBlend, this.cellarBounds, this.config().lighting.cutawayFadeM);
+    this.districtScene.postFx?.setCellarMask(this.cellarBlend, this.cellarBounds);
     const survivor = this.world.entities.get(1)?.survivor;
     const carPose = carTransitionPose(this.world, alpha, this.actors.boardingRoute);
     this.actors.presentCourier(alpha, carPose);

@@ -78,6 +78,7 @@ export class InputSystem implements Lifecycle {
   private selectedWeaponKey: number | undefined;
   /** PO 2026-11-22: RMB / Q flip between the current and the last-used weapon (short + long range pair). */
   private swapLast = false;
+  private toggleFlashlight = false;
   private lure = false;
   corgiLureOnce(): void {
     if (!this.drivingContext && !this.mountedGunContext) this.lure = true;
@@ -284,6 +285,11 @@ export class InputSystem implements Lifecycle {
       return;
     }
     const action = held ? this.boundAction(code) : this.heldTokens.get(code);
+    // In eye view reserve only the secondary interact alias. Keep E and custom bindings.
+    if (held && code === 'KeyF' && action === 'interact' && this.pointer.onDelta) {
+      this.toggleFlashlight = true;
+      return;
+    }
     if (action === 'cycleCamera') {
       if (held) this.cycleCamera?.();
       return;
@@ -563,6 +569,9 @@ export class InputSystem implements Lifecycle {
   }
   /** Moves the queued one-shot presses (lure, weapon key, slot, swap, selector, interact, pause) into the frame. */
   private takeQueuedActions(frame: InputFrame): void {
+    if (this.toggleFlashlight) frame.toggleFlashlight = true;
+    else delete frame.toggleFlashlight;
+    this.toggleFlashlight = false;
     delete frame.corgiLure;
     if (this.lure) {
       frame.corgiLure = true;
@@ -629,6 +638,7 @@ export class InputSystem implements Lifecycle {
   }
   private frameNeutral(): InputFrame {
     delete this.frame.strafe;
+    delete this.frame.toggleFlashlight;
     delete this.frame.corgiLure;
     delete this.frame.selectedLegacyWeaponKey;
     delete this.frame.selectedPositionWeaponKey;
@@ -688,6 +698,7 @@ export class InputSystem implements Lifecycle {
     this.space.release();
     this.active.clear();
     this.heldTokens.clear();
+    this.toggleFlashlight = false;
     this.lure = false;
     this.clicks.length = 0;
     this.cancelMove = true;
