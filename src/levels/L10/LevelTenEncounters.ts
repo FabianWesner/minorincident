@@ -29,6 +29,7 @@ import {
 import { cureAlphaCap, cureAlphaPopulation, cureRegularAlphaCount, type CureRegion } from './alphaContracts';
 import { cureCorgiToy, insideCureHangar } from './data/story';
 import type { SimWorld } from '../../sim/root/SimWorld';
+import { concealedAt } from '../../sim/targeting/concealment';
 import { respawnHold, respawnRule } from '../../sim/missions/Respawn';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { tickFields } from '../../core/ticks';
@@ -461,7 +462,8 @@ export class LevelTenEncounters {
     // search origins. Once she has moved on, the ordinary disengage rule owns
     // the survivors again (the finale assault keeps its own authored pressure,
     // and a member far behind her is left to that rule rather than re-sent).
-    if (!assaultActive && w.tick >= (this.state.pacedPress ?? 0)) {
+    // PO 12-17: hiding in the corn breaks the live re-send (the members search where they last sensed her instead).
+    if (!assaultActive && w.tick >= (this.state.pacedPress ?? 0) && !concealedAt(w, player.transform.x, player.transform.z)) {
       this.state.pacedPress = w.tick + 300;
       for (const group of [...cureEncounters, ...curePaceEncounters]) {
         if (
@@ -721,9 +723,12 @@ export class LevelTenEncounters {
           } else if (e) this.roadblockPresses.delete(e.id);
         }
       }
-    // Authored groups retain ordinary attacks, but never lapse into an idle line ahead of an approaching courier.
+    // Authored groups retain ordinary attacks, but never lapse into an idle line ahead of an approaching courier
+    // (unless she hides in the corn: PO 12-17, they lose her there).
+    const hidden = concealedAt(w, player.transform.x, player.transform.z);
     for (const e of ai.active)
       if (
+        !hidden &&
         e.health.current > 0 &&
         e.infected?.encounterRegion &&
         !e.infected.pursuit &&

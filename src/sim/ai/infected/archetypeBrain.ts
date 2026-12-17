@@ -39,6 +39,7 @@ import { archetypeRetarget } from './targetChoice';
 import { place, type BodiesContext } from './bodies';
 import { distanceAtActive, startSpecial, tryAnimalSpecial, type SpecialsContext } from './specials';
 import { seek, type RoutingContext } from './routing';
+import { coverChase } from './cover';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
 import { dHypot, dCos, dSin, dAtan2 } from '../../../core/deterministicMath';
@@ -73,6 +74,7 @@ export function updateArchetype(sys: ArchetypeBrainContext, e: EntitySnapshot, b
   const player = victimOf(sys, e);
   releaseOutrunChaser(sys, e, b, player);
   senseSmokeAndHearing(sys, e, b, player);
+  coverChase(sys, e, b, player);
   if (sys.world.debug.inspectionGhost && b.targetId <= 1 && !['idle', 'wander', 'migration'].includes(b.state)) {
     b.state = 'idle';
     b.grabUntil = 0;

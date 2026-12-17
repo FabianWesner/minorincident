@@ -17,7 +17,7 @@ export type InfectedPolicyEvent =
   | { type: 'projectile.impacted'; tick: number; actorId: number; position: { x: number; z: number } }
   | { type: 'projectile.settling'; tick: number; actorId: number; targetId: number; attack: import('../types').InfectedSpecialAttack }
   | { type: 'alpha.special.considering'; tick: number; actorId: number; targetId: number }
-  | { type: 'targeting.considering'; tick: number; actorId: number; reason: 'hit' | 'notice' | 'outrun' | 'smoke' | 'throwable' }
+  | { type: 'targeting.considering'; tick: number; actorId: number; reason: 'hit' | 'notice' | 'outrun' | 'smoke' | 'throwable' | 'cover' }
   | { type: 'separation.pose.considering'; tick: number; actorId: number }
   | { type: 'separation.shift.considering'; tick: number; actorId: number; shift: number }
   | { type: 'support.considering'; tick: number; actorId: number; targetId: number }

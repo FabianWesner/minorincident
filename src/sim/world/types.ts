@@ -227,7 +227,7 @@ export type GameEvent =
     }
   /** E27 bullet time: the presentation clock runs at `scale` for `seconds` (render) when the setting is on. */
   | { tick: number; type: 'explosion.slowmo'; defId: string; scale: number; seconds: number }
-  | { tick: number; type: 'ai.lostTarget'; sourceId: number; targetId: number; cause: 'smoke' }
+  | { tick: number; type: 'ai.lostTarget'; sourceId: number; targetId: number; cause: 'smoke' | 'cover' }
   | { tick: number; type: 'hazard.electrified' | 'prop.ignited'; id: number; until: number }
   | { tick: number; type: 'prop.broken'; id: number; pieces: number }
   | { tick: number; type: 'interact.completed'; id: number; kind: import('../interact/Interactables').DeviceKind; cycle: number }

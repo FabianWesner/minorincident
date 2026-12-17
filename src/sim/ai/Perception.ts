@@ -225,9 +225,9 @@ export class Perception {
       this.rangeM *
       (this.world.systems.weather?.modifiers.infectedSight ?? 1) *
       (this.world.systems.lightPower?.sightMultiplier(target) ?? 1);
-    // Concealing cover (crops) limits sight to 3 m when either end stands in it.
+    // Concealing cover (crops) limits sight to the level's concealed range when either end stands in it.
     const crop = concealedAt(this.world, e.transform.x, e.transform.z) || concealedAt(this.world, target.x, target.z);
-    return distance <= (crop ? Math.min(3, range) : range);
+    return distance <= (crop ? Math.min(this.world.rules.perception.concealedSightM, range) : range);
   }
   /** Detection: inside the cone and range with clear line of sight. */
   sees(e: EntitySnapshot, target: Vec2): boolean {
