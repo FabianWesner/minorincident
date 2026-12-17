@@ -16,7 +16,7 @@ import { followerPaceVerdict, type FollowerPaceSeed, type FollowerPaceVerdict } 
 import { stageId, type StageResult } from './stageJobs';
 import type { KitingReceipt } from './kiting';
 import { levelQa } from '../acceptance/levels/registry';
-import { combatTarget, extraThreatWindowsFor, kitingTargets } from '../acceptance/targets';
+import { combatTarget, extraThreatWindowsFor, globalTargets, kitingTargets } from '../acceptance/targets';
 import { evaluateRate } from '../accept/rateVerdict';
 
 export interface LevelReceipt {
@@ -89,7 +89,18 @@ export async function levelReceipts(
     }
     for (const row of observation?.phases ?? [])
       flags.push(...row.flags.filter(flag => !multiSeedPace || !flag.startsWith('SLOW_FOLLOWER:')).map(flag => `${row.key}:${flag}`));
-    for (const wave of observation?.waves ?? []) flags.push(...wave.flags.map(flag => `wave/${wave.key}:${flag}`));
+    const seedObservation = (n: number) => (n === 1 ? observation : (policy.source(stage(stageId(level, false, n)))?.observation ?? null));
+    const pooledWaves = policy.waveFirstAttackSeeds;
+    for (const wave of observation?.waves ?? []) {
+      const pooled = pooledWaves?.waves.includes(wave.key) ?? false;
+      flags.push(...wave.flags.filter(flag => !pooled || flag !== 'WAVE_FIRST_ATTACK_OVER_20_SECONDS').map(flag => `wave/${wave.key}:${flag}`));
+      if (pooled && pooledWaves) {
+        const firsts = Array.from({ length: pooledWaves.seeds }, (_, i) => seedObservation(i + 1)?.waves.find(w => w.key === wave.key)?.firstAttackSeconds ?? null);
+        const measured = firsts.filter((s): s is number => s !== null);
+        if (measured.length && measured.reduce((a, b) => a + b, 0) / measured.length > globalTargets.cohort.firstAttackSeconds)
+          flags.push(`wave/${wave.key}:WAVE_FIRST_ATTACK_OVER_20_SECONDS`);
+      }
+    }
     const passiveStage = stage(stageId(level, true));
     const passiveRun = passiveStage.native?.run ?? null,
       passiveObservation = passiveStage.native?.observation ?? null;
@@ -123,7 +134,7 @@ export async function levelReceipts(
       if (!multiSeedRate && (!row || row.attacksPerMinute + row.groupAttacksPerMinute < skilledFloors.rate))
         passiveFlags.push(`${skilledFloors.key}:SKILLED_BELOW_ATTACKS_PER_MINUTE_${skilledFloors.rate}`);
     }
-    policy.skilled(observation, run, passiveFlags);
+    policy.skilled(observation, run, passiveFlags, seedObservation);
     const means = collectMeanRows(policy.meanRows, levelStages.flatMap(result => result.acceptance ? [result.acceptance] : []));
     const tenRun = { evidence: means.length ? means : undefined, flags: means.flatMap(row => row.pass === true ? [] : [`${row.id}:${row.clause}:${row.pass === false ? 'FAIL' : 'NOT_CHECKED'}`]) };
     passiveFlags.push(...tenRun.flags);
