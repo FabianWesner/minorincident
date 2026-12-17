@@ -78,3 +78,39 @@ export function firstPersonGrip(material: Material, support: boolean, male: bool
   mesh.visible = false;
   return mesh;
 }
+
+// The shoulder pivot of each skinned rig, and the frame below the eye
+// reserved for the sleeve. The original skeleton supplies the motion.
+const shoulderHeight = 0.927;
+const sleeveDrop = 0.235;
+const sleeveReach = 0.32;
+const gunDrop = 0.2;
+// In close view the unbraced shoulder sits higher than the aimed stance.
+// Translate and pitch the entire sleeve rig. The hand socket keeps its clip.
+const carryDrop = 0.295;
+const carryReach = 0.65;
+const carryAngle = 1.25;
+
+export function poseFirstPerson(
+  model: import('three').Object3D,
+  origin: Vector3,
+  eye: { x: number; y: number; z: number; pitch: number; heading: number; inset: number; melee: boolean },
+) {
+  const pitch = eye.pitch;
+  const height = eye.y - origin.y;
+  const forward = eye.melee ? carryReach : sleeveReach;
+  const pivot = eye.melee ? carryDrop + eye.inset * 0.75 + sleeveDrop : gunDrop;
+  const angle = eye.melee ? carryAngle - pitch : 0;
+  model.rotation.z = angle;
+  model.position.set(
+    forward * Math.cos(pitch) - pivot * Math.sin(pitch) + shoulderHeight * Math.sin(angle),
+    height - shoulderHeight * Math.cos(angle) - pivot * Math.cos(pitch) - forward * Math.sin(pitch),
+    eye.melee ? 0.115 - eye.inset : 0.028 - eye.inset * 0.55,
+  );
+  // Eye clearance can move the camera sideways at pillars. Follow that
+  // translation in the courier's local frame as well as the pitch.
+  const dx = eye.x - origin.x,
+    dz = eye.z - origin.z;
+  model.position.x += dx * Math.cos(eye.heading) + dz * Math.sin(eye.heading);
+  model.position.z += dz * Math.cos(eye.heading) - dx * Math.sin(eye.heading);
+}

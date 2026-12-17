@@ -155,9 +155,8 @@ export function evidence(host: LevelViewHost): LevelView {
   const marks: DistrictDecal[] = [];
   const low = host.quality() === 'low';
   const world = host.districts();
-  const scatter = paperScatter(marks, 'response', (x, z) => world?.groundAt(x, z) ?? 0);
+  const papers = paperScatter(marks, 'response', (x, z) => world?.groundAt(x, z) ?? 0);
   function mark(cell: number, x: number, z: number, w: number, d: number, yaw = 0) {
-    if (cell === stamp.papers) return scatter(cell, x, z, w, d, yaw);
     const y = (world?.groundAt(x, z) ?? 0) + 0.024;
     marks.push({ id: 'street-' + marks.length, scene: 'response', cell, position: [x, y, z], yaw, size: [w, d], ground: true });
   }
@@ -170,10 +169,10 @@ export function evidence(host: LevelViewHost): LevelView {
       else mark(stamp.tread, x - 2.08 * inward, z + 0.23 * inward, 2.2, 4.65, north - 0.16);
     }
     if (decay === 'wrecked' || kind === 'fire') mark(stamp.oil, x, z, 4.2, 3.8, x);
-    if (kind === 'looted' || kind === 'bags') mark(stamp.papers, x, z, 3.6, 2.77, z);
+    if (kind === 'looted' || kind === 'bags') papers(stamp.papers, x, z, 3.6, 2.77, z);
   }
   for (const [x, z, w, d, yaw] of brokenWindows) mark(stamp.glass, x, z, w, d, yaw);
-  mark(stamp.papers, -17.6, -18.7, 4.3, 2.9, 0.7);
+  papers(stamp.papers, -17.6, -18.7, 4.3, 2.9, 0.7);
   mark(stamp.oil, -94.5, 2.1, 4.2, 2.8, -0.16);
   mark(stamp.limit, -155.38, 0, 3.54, 3.34, north);
   mark(stamp.hatch, -150.91, 3.13, 5.72, 0.64);
@@ -209,7 +208,7 @@ export function evidence(host: LevelViewHost): LevelView {
     [225, -2.14],
     [229.87, 1.87],
   ])
-    mark(stamp.papers, x, z, 3.54, 3.28, x);
+    papers(stamp.papers, x, z, 3.54, 3.28, x);
   for (const [x, z] of [
     [-55, 22],
     [-55, 6],
@@ -240,13 +239,13 @@ export function evidence(host: LevelViewHost): LevelView {
         end = track(bay + 0.5);
       const z = (start + end) / 2;
       mark(stamp.ruts, x, z, 3.8, Math.hypot(step, end - start) + overlap, Math.atan2(step, end - start));
-      if (bay % 3 === 0) mark(stamp.papers, x - 1.54, z + 1.86, 3.1, 2.4, x);
+      if (bay % 3 === 0) papers(stamp.papers, x - 1.54, z + 1.86, 3.1, 2.4, x);
     }
     for (const x of [138, 178, 202, 223, 236]) {
       const z = side * (38 + Math.sin(x) * 3.4);
       const scale = 1 + 0.4 * Math.cos(x * side * 0.84);
       if (x !== 223) mark(stamp.oil, x, z, 4.6 * scale, 3.7 * scale, x);
-      mark(stamp.papers, x + 0.27, z - 0.213, 3.22, 2.74, x);
+      papers(stamp.papers, x + 0.27, z - 0.213, 3.22, 2.74, x);
     }
   }
   const object = new DistrictDecals(marks, paint(width, width, roadAtlas));

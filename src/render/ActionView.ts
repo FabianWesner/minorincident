@@ -1,3 +1,4 @@
+import { assetView } from '../assets/viewTraits';
 import { emptyThrowHand, ActionProjectiles } from './actions/ActionProjectiles';
 import { ActionPickups } from './actions/ActionPickups';
 import { trailWriter } from './vfx/meleeTrail';
@@ -486,7 +487,7 @@ export class ActionView extends Group {
       aim.reach,
       weight > 0.001,
       lateral,
-      sight && asset === 'wpn.rocket-launcher' ? launcherGrip : longGunHolds[asset],
+      (sight ? assetView(asset)?.eyeHold : undefined) ?? longGunHolds[asset],
     );
   }
   /** Selected weapon in the hand, the other slot holstered (or hidden while downed, riding, gunning or in the ending). */
@@ -551,8 +552,9 @@ export class ActionView extends Group {
         held.tiltTick = this.world.tick;
         held.holder.position.set(0, 0, 0);
       }
-      const eyeScale=this.character.sight && def.viewAssetId==='wpn.nail-gun'?0.55:this.character.sight && def.viewAssetId==='wpn.rocket-launcher'?launcherGrip.scale:undefined;
-      held.holder.scale.setScalar(inHand ? (eyeScale ?? longGunHolds[def.viewAssetId]?.scale ?? def.view?.heldScale ?? 1) : 1);
+      const eye = this.character.sight ? assetView(def.viewAssetId) : undefined;
+      const scale = eye?.eyeScale ?? eye?.eyeHold?.scale ?? longGunHolds[def.viewAssetId]?.scale ?? def.view?.heldScale ?? 1;
+      held.holder.scale.setScalar(inHand ? scale : 1);
       held.holder.visible =
         !scriptedEnding &&
         !downed &&
@@ -886,6 +888,3 @@ export class ActionView extends Group {
     this.clear();
   }
 }
-
-// The launcher has a vertical forward grip below the tube.
-const launcherGrip = {...longGunHolds['wpn.rocket-launcher'],scale:0.63,support:[0.27,0.026,0] as [number,number,number],drop:0,lateral:0.108};
