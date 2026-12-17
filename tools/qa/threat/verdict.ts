@@ -90,17 +90,7 @@ export async function levelReceipts(
     for (const row of observation?.phases ?? [])
       flags.push(...row.flags.filter(flag => !multiSeedPace || !flag.startsWith('SLOW_FOLLOWER:')).map(flag => `${row.key}:${flag}`));
     const seedObservation = (n: number) => (n === 1 ? observation : (policy.source(stage(stageId(level, false, n)))?.observation ?? null));
-    const pooledWaves = policy.waveFirstAttackSeeds;
-    for (const wave of observation?.waves ?? []) {
-      const pooled = pooledWaves?.waves.includes(wave.key) ?? false;
-      flags.push(...wave.flags.filter(flag => !pooled || flag !== 'WAVE_FIRST_ATTACK_OVER_20_SECONDS').map(flag => `wave/${wave.key}:${flag}`));
-      if (pooled && pooledWaves) {
-        const firsts = Array.from({ length: pooledWaves.seeds }, (_, i) => seedObservation(i + 1)?.waves.find(w => w.key === wave.key)?.firstAttackSeconds ?? null);
-        const measured = firsts.filter((s): s is number => s !== null);
-        if (measured.length && measured.reduce((a, b) => a + b, 0) / measured.length > globalTargets.cohort.firstAttackSeconds)
-          flags.push(`wave/${wave.key}:WAVE_FIRST_ATTACK_OVER_20_SECONDS`);
-      }
-    }
+    flags.push(...waveFlags(policy.waveFirstAttackSeeds, observation, seedObservation));
     const passiveStage = stage(stageId(level, true));
     const passiveRun = passiveStage.native?.run ?? null,
       passiveObservation = passiveStage.native?.observation ?? null;
@@ -180,7 +170,8 @@ export async function levelReceipts(
       if (floor.reachability !== undefined && row.boundedPaths?.samples && row.boundedPaths.minimumPercent < floor.reachability)
         passiveFlags.push(`${row.key}:BELOW_REACHABILITY_PERCENT_${floor.reachability}`);
     }
-    for (const wave of passiveObservation?.waves ?? []) passiveFlags.push(...wave.flags.map(flag => `wave/${wave.key}:${flag}`));
+    const passiveSeed = (n: number) => (n === 1 ? passiveObservation : (stages.get(stageId(level, true, n))?.native?.observation ?? null));
+    passiveFlags.push(...waveFlags(policy.waveFirstAttackSeeds, passiveObservation, passiveSeed));
     if (!multiSeedPace) passiveFlags.push(...followerCoverageFlags(level, observation?.phases ?? [], observation?.companionIds ?? []));
     if (followerPaceChecks[level]) passiveFlags.push(...followerWaitFlags(observation?.followerWait));
     const receipt: LevelReceipt = {
@@ -268,4 +259,24 @@ function pooledKiting(first: KitingReceipt | null, seeds: number, of: (seed: num
     hitsPerMinute: seconds > 0 ? (sum(r => r.hits ?? 0) * 60) / seconds : 0,
     seeds: bySeed.flatMap(({ seed, r }) => (r ? [{ seed, kitingSeconds: r.kitingSeconds, attacks: r.attacks, hits: r.hits ?? 0 }] : [])),
   };
+}
+
+/** Announced-wave flags of one route; waves the level pools (`waveFirstAttackSeeds`) judge the G-22 first attack as the mean of
+ * the measured seeds 1..n instead of seed 1 alone (other wave flags stay per run). */
+function waveFlags(
+  pooled: { seeds: number; waves: readonly string[] } | null,
+  observation: ThreatObservation | null,
+  seed: (n: number) => ThreatObservation | null,
+): string[] {
+  const out: string[] = [];
+  for (const wave of observation?.waves ?? []) {
+    const pool = pooled?.waves.includes(wave.key) ? pooled : null;
+    out.push(...wave.flags.filter(flag => !pool || flag !== 'WAVE_FIRST_ATTACK_OVER_20_SECONDS').map(flag => `wave/${wave.key}:${flag}`));
+    if (!pool) continue;
+    const firsts = Array.from({ length: pool.seeds }, (_, i) => seed(i + 1)?.waves.find(w => w.key === wave.key)?.firstAttackSeconds ?? null),
+      measured = firsts.filter((s): s is number => s !== null);
+    if (measured.length && measured.reduce((a, b) => a + b, 0) / measured.length > globalTargets.cohort.firstAttackSeconds)
+      out.push(`wave/${wave.key}:WAVE_FIRST_ATTACK_OVER_20_SECONDS`);
+  }
+  return out;
 }
