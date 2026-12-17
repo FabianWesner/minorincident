@@ -1,3 +1,4 @@
+import { courierFace } from './courierFace';
 import { expressionCode, faceElevation } from './facialMotion';
 import { HeadTurn, speakerTurn } from './motion/gaze';
 import {
@@ -97,7 +98,9 @@ export class VehicleOccupant extends Group {
       const model = await loadSurvivor(registry, courierBody, low, false);
       const body = model.getObjectByName('skin_body') as Mesh;
       const map = (body.material as import('three').MeshBasicMaterial).map;
-      const material = map ? materials.fromTexture(`vehicle:${asset}`, map) : materials.fromVertexColors(`vehicle:${asset}`);
+      const material = map
+        ? materials.fromTexture(`vehicle:${asset}`, map, undefined, undefined, () => courierFace(materials).surface(map, courierBody))
+        : materials.fromVertexColors(`vehicle:${asset}`);
       // Seated bodies share ordinary scene depth with their cab. Only the
       // on-foot courier may enter the foreground slice when surrounded.
       material.movingFigure.value = 1;
@@ -167,8 +170,7 @@ export class VehicleOccupant extends Group {
   }
   /** Coach seats can keep a fixed body pose while their passengers blink. */
   express(seconds: number, talking: boolean): void {
-    if (this.portrait)
-      this.portrait.w = this.portrait.w % 512 + expressionCode(this.actorId, seconds, 0, false, false, false, talking);
+    if (this.portrait) this.portrait.w = (this.portrait.w % 512) + expressionCode(this.actorId, seconds, 0, false, false, false, talking);
   }
   /** Existing upper-body gesture on a seated passenger; legs stay in their seat pose. */
   speak(seconds?: number, toward?: Object3D): void {

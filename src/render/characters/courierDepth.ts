@@ -1,13 +1,16 @@
+import { courierFace } from './courierFace';
 import type { SurvivorVariant } from '../../data/survivor';
 import type { Materials } from '../Materials';
-import { color, depth, float, Fn, normalView, positionView, select, texture, uniform } from 'three/tsl';
+import { color, depth, float, Fn, normalView, positionView, select, uniform } from 'three/tsl';
 import type { Material, Node, NodeMaterial, Texture } from 'three/webgpu';
 import { livingStencil } from './figureStencil';
 
 /** The seated copy shares the atlas. Name the on-foot surface separately
  * so the foreground depth override cannot draw the driver over the hull. */
 export function onFootCourierMaterial(materials: Materials, variant: SurvivorVariant, map: Texture) {
-  const material = materials.fromTexture(`character:${variant}:tex`, map, undefined, undefined, () => texture(map).rgb);
+  const material = materials.fromTexture(`character:${variant}:tex`, map, undefined, undefined, () =>
+    courierFace(materials).surface(map, variant),
+  );
   material.movingFigure.value = 1;
   material.heroFigure.value = 1;
   // Only the darker female albedo needs an extra lift at night.

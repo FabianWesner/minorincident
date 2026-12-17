@@ -1,3 +1,7 @@
+import { expression } from './courierFace';
+import { markerAnchor } from '../../presentation/markerAnchor';
+import { presentationOf } from '../../presentation/levelPresentation';
+import { speakingNpc } from '../npc/talkingNpc';
 import { fixationSeconds } from './motion/gaze';
 import { courierHeight, rootHeight, StepHeight } from './footSupport';
 import type { StreetHeight } from '../GroundField';
@@ -48,6 +52,9 @@ export class CourierPresenter {
   reset(): void {
     this.frozenStarted = -1;
     this.frozenPose = null;
+    this.completed = -1;
+    this.reliefUntil = this.acquired = -Infinity;
+    this.heldThreat = 0;
     this.wasPointerFacing = false;
   }
   present(
@@ -60,7 +67,8 @@ export class CourierPresenter {
     aspect: number,
     street?: StreetHeight,
   ): void {
-    const current = this.world.entities.get(1)!.transform,
+    const player = this.world.entities.get(1)!,
+      current = player.transform,
       previous = this.world.previousPlayer;
     // Portrait hero readability supplements the seven-metre camera floor; collision stays in metres.
     const exchange = this.presentedStage?.exchange;
@@ -95,26 +103,16 @@ export class CourierPresenter {
       character.position.y = this.ground.follow(height, (this.world.tick + alpha) / 60);
     } else this.ground.reset();
     const mountedFrame = riding !== undefined && bicycle?.frameOrientation(this.bikeOrientation);
-    const stopped = vfx?.hitStop.active(vfx.time) ?? false;
-    if (stopped && vfx!.hitStop.started !== this.frozenStarted && this.frozenPose) {
-      this.frozenStarted = vfx!.hitStop.started;
-      this.hitStopTick = this.world.tick;
-      const velocity = this.frozenPose.velocity,
-        checkpoint = this.frozenPose.checkpoint;
-      Object.assign(this.frozenPose, survivor);
-      this.frozenPose.velocity = velocity;
-      Object.assign(velocity, survivor.velocity);
-      this.frozenPose.checkpoint = checkpoint;
-      Object.assign(checkpoint, survivor.checkpoint);
-    }
+    const stopped = this.freezeOnHit(vfx, survivor);
     character.face(
-      this.presentedStage?.facingYaw ?? (carPose
-        ? carPose.yaw
-        : mountedFrame
-          ? current.yaw
-          : pointerFacing
-            ? -Math.atan2(pointerFacing.z, pointerFacing.x)
-            : from + Math.atan2(Math.sin(current.yaw - from), Math.cos(current.yaw - from)) * alpha),
+      this.presentedStage?.facingYaw ??
+        (carPose
+          ? carPose.yaw
+          : mountedFrame
+            ? current.yaw
+            : pointerFacing
+              ? -Math.atan2(pointerFacing.z, pointerFacing.x)
+              : from + Math.atan2(Math.sin(current.yaw - from), Math.cos(current.yaw - from)) * alpha),
       (this.world.tick + alpha) / 60,
       striking,
       mountedFrame ? this.bikeOrientation : undefined,
@@ -145,44 +143,102 @@ export class CourierPresenter {
       street,
     );
     if (seat) character.position.set(seat.x, seat.y, seat.z);
-    if (character.skinActive) character.glanceAt(this.threat(current));
+    const ready = this.world.systems.combat?.runner.gunReady;
+    const aiming = !!input.aim && riding === undefined && (input.strafe || !!ready?.ticks);
+    if (character.skinActive) character.glanceAt(this.attention(player, survivor, striking || aiming));
     // Riding: the pelvis sits on the saddle, measured from the bike's `seat` node every frame (any heading, lean or turn).
     if (character.skinActive) character.applyRideContacts(riding !== undefined ? bicycle?.riderContacts() : undefined, pavement);
     else if (riding !== undefined && bicycle?.seatWorld(this.seat)) {
       character.seatPelvis(this.seat, -0.04);
       if (bicycle.gripsWorld(this.gripL, this.gripR)) character.holdHandlebar(this.gripL, this.gripR);
     }
+    if (character.skinActive) {
+      const ridingNow = riding !== undefined || !!carPose || !!this.world.systems.vehicles?.active;
+      const relieved = this.world.tick < this.reliefUntil || !!exchange;
+      const hp = player.health.current / player.health.max;
+      const state = expression(survivor, this.world.tick, hp, ridingNow, aiming, this.danger, this.talking, relieved);
+      character.express((this.world.tick + alpha) / 60, state);
+    }
     bicycle?.carry(character.carriedParcel);
   }
-  /** Presentation glance target for the courier: the nearest live infected within 6 m (head height). */
-  private threat(player: { x: number; z: number }): Vector3 | null {
+  private completed = -1;
+  private reliefUntil = -Infinity;
+  private danger = false;
+  private talking = false;
+
+  private attention(actor: EntitySnapshot, pose: SurvivorState, aiming: boolean): Vector3 | null {
+    const player = actor.transform;
+    const { tick, systems, inputFrame } = this.world;
+    const mission = systems.missions;
+    const completed = mission ? mission.state.completedObjectives.length + mission.state.stats.rescued : 0;
+    if (this.completed >= 0 && completed > this.completed) this.reliefUntil = tick + 90;
+    this.completed = completed;
+    const say = presentationOf(this.world).story?.bubble?.(this.world);
+    const speaker = say && tick >= say.at && tick < say.until ? say.id : 0;
+    this.talking = speaker === 1;
+    let partner = speaker > 1 ? this.world.entities.get(speaker) : undefined;
+    let dog: EntitySnapshot | undefined;
+    let nearby = 0;
+    const subtitle = mission?.state.subtitle;
+    const dialogue = !speaker && subtitle && subtitle.until > tick;
+    let held: EntitySnapshot | undefined;
     let best: EntitySnapshot | undefined,
       distance = 36;
     for (const e of this.world.entities.iterate()) {
-      if (
-        e.id === 1 ||
-        e.faction !== 'infected' ||
-        e.hidden ||
-        e.infected?.hidden ||
-        e.corpse ||
-        e.health.current <= 0
-      )
-        continue;
+      if (e.companion && !e.hidden && e.companion.state !== 'hide') dog = e;
+      if (dialogue && (e.civilian || e.escort) && !partner && e.id !== 1 && !e.hidden && speakingNpc(this.world, e.id)) partner = e;
+      if (e.id === 1 || e.faction !== 'infected' || e.hidden || e.infected?.hidden || e.corpse || e.health.current <= 0) continue;
       const d = (e.transform.x - player.x) ** 2 + (e.transform.z - player.z) ** 2;
       const age = (this.world.tick - this.acquired) / 60;
       if (e.id === this.heldThreat && age >= 0 && age < fixationSeconds && d < 36) {
-        best = e;
-        break;
+        held = e;
       }
+      if (d < 16) nearby++;
       if (d < distance) {
         distance = d;
         best = e;
       }
     }
+    this.danger = distance < 2.6 ** 2 || nearby >= 3;
+    if (held && distance > 1) best = held;
     if (best?.id !== this.heldThreat) {
       this.heldThreat = best?.id ?? 0;
       this.acquired = this.world.tick;
     }
-    return best ? this.glance.set(best.transform.x, best.transform.y + 0.4, best.transform.z) : null;
+    const level = player.y + 0.52;
+    if (aiming) {
+      const runner = systems.combat?.runner;
+      const shot = runner?.running[runner.loadout.state.selectedSide];
+      const target = shot?.target === undefined ? undefined : this.world.entities.get(shot.target);
+      if (target && !target.hidden && target.health.current > 0)
+        return this.glance.set(target.transform.x, Math.min(level, target.transform.y + 0.48), target.transform.z);
+      const point = shot?.aimPoint ?? inputFrame.aimPoint;
+      if (point) return this.glance.set(point.x, level, point.z);
+      const aim = shot?.aim ?? inputFrame.aim;
+      if (aim) return this.glance.set(player.x + aim.x * 5, level, player.z + aim.z * 5);
+      return null;
+    }
+    const focus = this.danger ? best : (partner ?? best);
+    if (focus) return this.glance.set(focus.transform.x, Math.min(level, focus.transform.y + 0.48), focus.transform.z);
+    if (pose.animation !== 'idle') return null;
+    if (dog && tick % 480 < 66 && Math.hypot(player.x - dog.transform.x, player.z - dog.transform.z) < 4)
+      return this.glance.set(dog.transform.x, dog.transform.y, dog.transform.z);
+    const marker = markerAnchor(mission);
+    return marker ? this.glance.set(marker.x, level, marker.z) : null;
+  }
+  private freezeOnHit(vfx: Vfx | null, survivor: SurvivorState) {
+    const stopped = vfx?.hitStop.active(vfx.time) ?? false;
+    if (stopped && vfx!.hitStop.started !== this.frozenStarted && this.frozenPose) {
+      this.frozenStarted = vfx!.hitStop.started;
+      this.hitStopTick = this.world.tick;
+      const velocity = this.frozenPose.velocity,
+        checkpoint = this.frozenPose.checkpoint;
+      Object.assign(this.frozenPose, survivor);
+      this.frozenPose.velocity = velocity;
+      Object.assign(velocity, survivor.velocity);
+      this.frozenPose.checkpoint = checkpoint;
+      Object.assign(checkpoint, survivor.checkpoint);
+    }
+    return stopped;
   }
 }

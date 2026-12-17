@@ -1,3 +1,4 @@
+import { courierFace } from './courierFace';
 import type { StreetHeight } from '../GroundField';
 import { carton } from '../actions/carriedProps';
 import { AssetRegistry } from '../assets/registry';
@@ -203,6 +204,7 @@ export class CharacterView extends Group {
     headAccessories: readonly import('../../presentation/levelViewConfig').HeadAccessory[] = [],
     sleeveSkins?: VariantOptions['sleeveSkins'],
   ): Promise<void> {
+    this.portrait = courierFace(materials);
     this.prepareVariant = variant => this.init(materials, bloodFeedback, low, outfit, skin, storyProp, [variant], headAccessories, sleeveSkins);
     const options: VariantOptions = { materials, bloodFeedback, low, outfit, skin, storyProp, headAccessories, sleeveSkins };
     for (const variant of variants) {
@@ -581,13 +583,15 @@ export class CharacterView extends Group {
     this.presentLiving(character, weight);
     this.cpuMs += performance.now() - started;
   }
-  /** World point the courier glances at (nearest threat or target), or null. Presentation only. */
+  private portrait?: ReturnType<typeof courierFace>;
+  private lookTarget: Vector3 | null = null;
   glanceAt(target: Vector3 | null): void {
-    if (target) this.lookTarget.copy(target);
-    this.looking = !!target;
+    this.lookTarget = target;
   }
-  private readonly lookTarget = new Vector3();
-  private looking = false;
+  express(time: number, state: import('./courierFace').Expression): void {
+    const blink = this.characters.get(this.variant)?.living?.stats.blink;
+    this.portrait?.track(time, state, this, this.facing, this.lookTarget, blink);
+  }
   private lookWeight = 0;
   private hurtTick = -1;
   /** Skeleton v2 living layer (look-at, blink, ponytail, bag, helpers): the last pose layer of the frame. */
@@ -598,7 +602,7 @@ export class CharacterView extends Group {
       eyeOpening: character.animator.eyeOpening,
       time: character.animator.time,
       evaluation: character.animator.evaluations,
-      look: this.looking ? this.lookTarget : null,
+      look: this.lookTarget,
       lookWeight: rideWeight > 0 ? 0 : this.lookWeight,
       hurtTick: this.hurtTick,
       ground: rideWeight > 0 ? undefined : character.rig.root.getWorldPosition(this.scratchA).y,
@@ -740,7 +744,6 @@ export class CharacterView extends Group {
   setBlood(coverage: number): void {
     for (const material of this.bloodMaterials) material.bloodCoverage.value = coverage;
   }
-  /** Presentation heading eases aim changes while the sim keeps its exact hit direction. */
   /** `striking` snaps the body onto the attack direction (QA1-06: strikes read side-on when the
    * 6 rad/s locomotion turn lags a 0.27 s jab); locomotion keeps the bounded turn. */
   /** `spin` (radians) is a presentation-only turn on top of the tracked heading (bat roundhouse, 00 §6.2). */
