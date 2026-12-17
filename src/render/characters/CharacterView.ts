@@ -19,7 +19,7 @@ import { GunAim, type LongGunHold } from './GunAim';
 import { LimbIK } from './LimbIK';
 import { RiderContacts } from './RiderContacts';
 import { CourierLiving } from './CourierRig';
-import { courierForegroundOn, onFootCourierMaterial, useCourierDepth } from './courierDepth';
+import { courierEyeView, courierForegroundOn, onFootCourierMaterial, useCourierDepth } from './courierDepth';
 import { adultMaleStandingHeight, heroineStandingHeight } from '../npc/figureHeight';
 
 /** Up to `limit` posed (skinned) vertices of a mesh in world space. */
@@ -119,6 +119,7 @@ export class CharacterView extends Group {
   /** Sample the displayed pose after camera interpolation so the wrist cannot
    * turn a frame before the scenery on high-refresh screens. */
   setSight(camera?: import('three').PerspectiveCamera, melee = false) {
+    courierEyeView.value = camera ? 1 : 0;
     this.sight = camera ? this.eye : undefined;
     if (!camera) return;
     const facing = camera.getWorldDirection(this.scratchB);
