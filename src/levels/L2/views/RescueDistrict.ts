@@ -12,7 +12,7 @@ import { apron, crewEntry, dutyPane, engineDrive } from '../../../render/distric
 import { station, stationBorder, lintel } from '../../../render/district/bayTrim';
 import { apparatusFloor, fireDept } from '../../../render/district/fireStationPanels';
 import { l2, l2Station } from '../data';
-import { grocer, paving, loadingPad } from './rescuePaving';
+import { grocer, paving } from './rescuePaving';
 
 const brick = '#aa4936',
   wine = '#713639',
@@ -109,6 +109,9 @@ const pavingBounds = {
   plaza: [-46.817 + l2.marketShiftX / 2, -40.12, 8.846 - l2.marketShiftX, 13.221],
   side: [-55.62 + l2.marketShiftX, -35.487, 8.744, 4.173],
 } as const;
+/** L1's baked courier-van apron (D-GROVE layout.py `paved apron under the van`), x/z centre and extent: its top is 5 cm up. */
+const coveredApron = [-48.73, -37.32, 6.19, 3.04] as const;
+const apronTopM = 0.057;
 const marketCorner = { x: -51.16 + l2.marketShiftX, z: -37.45 };
 const lampDepthM = 1.32;
 const marketLights = marketFronts.map(({ x, z, east: facesEast }) =>
@@ -194,6 +197,16 @@ export class RescueDistrict extends DistrictDressing {
     });
     this.model(drops, spillX, spillZ, 0);
     this.floor('plaza', map, cx, cz, w, d, pavedY, 0);
+    // L1's courier-van apron (a baked dark slab 5 cm proud of the lawn) lies inside the plaza. PO 12-17 "L2 Seems like
+    // there is piece of street on the boardwalk": the van is gone in L2, so cover the slab with the plaza's own tiles
+    // (the same canvas region) and the boardwalk runs on without a road piece.
+    const [lx, lz, lw, ld] = coveredApron;
+    const source = map.image as HTMLCanvasElement,
+      sx = source.width / w,
+      sz = source.height / d;
+    const crop = [(lx - lw / 2 - (cx - w / 2)) * sx, (lz - ld / 2 - (cz - d / 2)) * sz, lw * sx, ld * sz] as const;
+    const tiles = paint(Math.round(crop[2]), Math.round(crop[3]), c => c.drawImage(source, ...crop, 0, 0, c.canvas.width, c.canvas.height));
+    this.floor('loading', tiles, lx, lz, lw, ld, apronTopM, 0);
   }
 
   fieldLights() {
@@ -260,7 +273,5 @@ export class RescueDistrict extends DistrictDressing {
       0.009,
       0,
     );
-    // The existing loading pad sits five centimetres above the old lawn.
-    this.floor('loading', paint(636, 326, loadingPad), -48.73, -37.32, 6.19, 3.04, 0.057, 0);
   }
 }

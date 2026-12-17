@@ -177,41 +177,6 @@ export function grocer(c: Brush) {
 
 // Worn ochre kerbs, a central pair of wheel paths and the drain at the
 // pedestrian edge. Kept low in contrast under the active crowd.
-export function loadingPad(c: Brush) {
-  const rng = new Rng(119, 'delivery');
-  c.fillStyle = '#726768';
-  c.fillRect(0, 0, 636, 326);
-  for (const x of [38, 176, 327, 479, 614]) {
-    c.fillStyle = '#574d53';
-    c.fillRect(x, 0, 2, 326);
-    c.fillStyle = '#b1907b';
-    c.fillRect(x + 2, 0, 1.5, 326);
-  }
-  for (const y of [41, 229])
-    for (let i = 0; i < 18; i++) {
-      c.strokeStyle = '#35213408';
-      c.lineWidth = 7 + rng.next() * 8;
-      c.beginPath();
-      c.moveTo(0, y + i);
-      c.quadraticCurveTo(393, y - 19 + i, 636, y + 83 + i);
-      c.stroke();
-    }
-  for (const y of [4, 307]) {
-    c.fillStyle = '#dc984a';
-    c.fillRect(0, y, 636, 12);
-    c.fillStyle = '#fed28b';
-    c.fillRect(0, y + 3, 636, 2);
-  }
-  c.fillStyle = '#49444e';
-  c.fillRect(12, 281, 610, 15);
-  c.fillStyle = '#9f8b79';
-  for (let i = 16; i < 622; i += 9) c.fillRect(i, 282, 3, 13);
-  for (let i = 0; i < 5000; i++) {
-    c.fillStyle = i % 2 ? '#30263c27' : '#ead89a29';
-    c.fillRect(636 * rng.next(), 326 * rng.next(), rng.next() * 3, 2);
-  }
-}
-
 export function dutyBoard(c: Brush) {
   c.fillStyle = '#5e262a';
   c.fillRect(0, 0, 600, 520);
