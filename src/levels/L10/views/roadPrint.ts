@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
 import type { Point, Placement } from '../../../content/districts/types';
-import type { Section } from '../streets';
+import { farmAccessWidthM, type Section } from '../streets';
 import { cureEvacuationLane } from '../vignettes';
 import { cureCrossingLines } from '../crossingStories';
 import { roadRibbon } from './roadJoins';
@@ -27,7 +27,11 @@ export function serviceYards(placements: readonly Placement[]): Section[] {
   const apronWidthM = 14;
   const paths = [cureCrossingLines[5].line, [...cureCrossingLines[6].line, approach], cureCrossingLines[7].line];
   const spans: Section[] = [];
-  for (const path of paths) for (let i = 1; i < path.length; i++) spans.push({ a: path[i - 1], b: path[i], width: apronWidthM });
+  for (const [index, path] of paths.entries()) {
+    // The farm crossing is a narrow access road. Full loading aprons start at the complex.
+    const width = index === 0 ? farmAccessWidthM : apronWidthM;
+    for (let i = 1; i < path.length; i++) spans.push({ a: path[i - 1], b: path[i], width });
+  }
   for (const { polygon } of cureEvacuationLane(placements)) {
     const xs = polygon.map(p => p[0]),
       zs = polygon.map(p => p[1]);

@@ -3,7 +3,7 @@ import { worldAssets } from '../../content/assets/worldDefinitions';
 import destructionParts from '../../data/destructionParts.json' with { type: 'json' };
 import { Rng } from '../../core/Rng';
 import { cure } from './district';
-import { cureRoadLines } from './streets';
+import { cureRoadLines, farmAccessWidthM, serviceWidthM, shoulderM } from './streets';
 import { cureCrossingLines } from './crossingStories';
 import { dHypot, dCos, dSin } from '../../core/deterministicMath';
 
@@ -261,14 +261,18 @@ export function cureRoadsideFarmDecor(occupied: readonly Placement[]): Placement
  * lets the field edge cover asphalt and its markings. */
 export function clearFarmFromRoads(placements: readonly Placement[]): Placement[] {
   const lines = [...cureRoadLines, ...cureCrossingLines.map(r => r.line)];
-  const clear = (p: Placement) =>
-    lines.every(line =>
+  const fieldMarginM = 0.45;
+  const clear = (p: Placement, scale?: number) => {
+    const [x, , z] = p.position;
+    const { min, max } = p.visualAabb;
+    const factor = scale ?? 1;
+    const x0 = x + (min[0] - x) * factor,
+      x1 = x + (max[0] - x) * factor,
+      z0 = z + (min[2] - z) * factor,
+      z1 = z + (max[2] - z) * factor;
+    return lines.every(line =>
       line.slice(1).every((b, i) => {
-        const a = line[i],
-          x0 = p.visualAabb.min[0],
-          x1 = p.visualAabb.max[0],
-          z0 = p.visualAabb.min[2],
-          z1 = p.visualAabb.max[2];
+        const a = line[i];
         const inside = (q: Point) => q[0] >= x0 && q[0] <= x1 && q[1] >= z0 && q[1] <= z1;
         const orient = (u: Point, v: Point, w: Point) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]);
         const corners: Point[] = [
@@ -288,14 +292,25 @@ export function clearFarmFromRoads(placements: readonly Placement[]): Placement[
           return dHypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dz);
         };
         const boxDistance = (q: Point) => dHypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(z0 - q[1], 0, q[1] - z1));
-        return Math.min(boxDistance(a), boxDistance(b), ...corners.map(pointDistance)) >= 3.01;
+        const half = line === cureCrossingLines[5].line ? farmAccessWidthM / 2 : serviceWidthM / 2 + shoulderM;
+        return Math.min(boxDistance(a), boxDistance(b), ...corners.map(pointDistance)) >= (scale ? half + fieldMarginM : 3.01);
       }),
     );
+  };
   // A scarecrow stands in its field: it goes with the crop block it belongs to (decor-cure-route-corn-<n>-scarecrow).
   const dropped = new Set(placements.filter(p => p.assetId === 'veg.corn-block' && !clear(p)).map(p => p.id));
-  return placements.filter(
-    p => !dropped.has(p.id) && !(p.assetId === 'prop.farm-scarecrow' && dropped.has(p.id.replace(/-scarecrow$/, ''))),
-  );
+  // Preserve fire centres and the authored concealment bounds. Only trim the drawn footprint beside paving.
+  const fit = (p: Placement): Placement => {
+    if (p.assetId !== 'veg.corn-block' || clear(p, 1)) return p;
+    for (let tenths = 9; tenths > 0; tenths--) {
+      const scale = tenths / 10;
+      if (clear(p, scale)) return { ...p, scale: [scale, 1, scale] };
+    }
+    return p;
+  };
+  return placements
+    .filter(p => !dropped.has(p.id) && !(p.assetId === 'prop.farm-scarecrow' && dropped.has(p.id.replace(/-scarecrow$/, ''))))
+    .map(fit);
 }
 
 /** Clear the later vignette pavement, retaining landmarks and moving displaced field details into surviving crops. */

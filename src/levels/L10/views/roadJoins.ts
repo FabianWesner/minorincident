@@ -1,3 +1,5 @@
+import { shoulderM } from '../streets';
+
 /**
  * Joined road ribbons (PO L10 6cfd8e02: "Why is this not a regular road curve?"). Straight strips that merely overlapped at a
  * corner left a hard right angle with the kerb, verge and lane lines cut off and painted twice. Every span end now meets its
@@ -18,8 +20,6 @@ export interface Ribbon {
   tris: number[];
 }
 
-/** Verge strip each side of the asphalt (CureRoad `shoulder`); a bend's radius always clears it so both surfaces stay concentric. */
-export const shoulderM = 1.65;
 const clearM = 0.3,
   minLegM = 0.05,
   stepRad = Math.PI / 14;

@@ -317,10 +317,11 @@ export function furrows(placements: readonly Placement[]) {
   for (const {
     assetId,
     position: [x, y, z],
+    scale: [sx, , sz],
   } of placements) {
     if (assetId !== 'veg.corn-block') continue;
     const i = pos.length / 3;
-    for (const dz of [-halfDepth, halfDepth]) for (const dx of [-halfWidth, halfWidth]) pos.push(x + dx, y + 0.0002, z + dz);
+    for (const dz of [-halfDepth, halfDepth]) for (const dx of [-halfWidth, halfWidth]) pos.push(x + dx * sx, y + 0.0002, z + dz * sz);
     uv.push(0, 0, 1, 0, 0, 1, 1, 1);
     tris.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
   }

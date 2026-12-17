@@ -23,6 +23,8 @@ export const throughStreets: [Point, Point][] = [
   ],
 ];
 export const serviceWidthM = 6;
+export const shoulderM = 1.65;
+export const farmAccessWidthM = 8;
 export type Section = { a: Point; b: Point; width: number };
 
 /** Every straight run of road the cure district paints (the view) and keeps clear (the layout): through streets, the approach, the layout roads. */
