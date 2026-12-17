@@ -243,7 +243,7 @@ export class AssetRegistry {
       root.userData.paletteWorld = !def.textureMode && !/^(char|npc|inf)\./.test(def.id);
       root.userData.paletteHydrant = !!assetView(def.id)?.hydrantPalette;
       if (vehicleDecayFallback(def, decay)) applyVehicleDecay(root, decay!);
-      this.materials.swap(root, !def.textureMode && !/^(char|npc|inf)\./.test(def.id), !!assetView(def.id)?.hydrantPalette);
+      this.materials.swap(root, root.userData.paletteWorld, root.userData.paletteHydrant, decay === 'wrecked' || decay === 'burned');
       return root;
     } catch (error) {
       root?.traverse(node => {

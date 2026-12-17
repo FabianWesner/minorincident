@@ -12,7 +12,7 @@ export class AssetMaterials {
     this.fallbackLighting = shading ? undefined : new Lighting(new Scene());
     this.shading = shading ?? new Materials(this.fallbackLighting!);
   }
-  swap(root: Object3D, world = false, hydrant = false): void {
+  swap(root: Object3D, world = false, hydrant = false, scorched = false): void {
     const vehicle = /^(veh|vehicle)\./.test(root.userData.assetId ?? '');
     root.traverse(node => {
       if (!(node instanceof Mesh)) return;
@@ -54,7 +54,8 @@ export class AssetMaterials {
         const rubber = source.name === 'pal_uiDark' && label.includes('body_pal_uiDark');
         const reflective = vehicle && !rubber && !/wheel|tyre|tire|rubber|seat|interior|emi_|canvas|khaki|cloth|fabric|tarp/i.test(label);
         const mallFloor = /mall/.test(root.userData.assetId ?? '') && /floor|tile/i.test(label);
-        const surfaceClass = metal ? 2 : reflective || mallFloor ? 1 : 0;
+        // Soot obscures the clear coat and polished trim on wrecks.
+        const surfaceClass = vehicle && scorched ? 0 : metal ? 2 : reflective || mallFloor ? 1 : 0;
         const token = match[2] as PaletteToken;
         let open = false;
         if (root.userData.diner && token === 'survivorRed')

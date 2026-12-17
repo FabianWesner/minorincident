@@ -4,3 +4,5 @@
 [2](2.jpg) HIGH before and after. Reprojected 53 portrait sets with guarded source edges and full scan masks. Filter label coverage separately and use explicit base colour inside 3 m to remove dotted chart boundaries. The same decoded sizes and single promotion slot remain. Original painted shading and some coarse contours remain visible.
 
 [3](3.jpg) Before and after on frozen infected and civilian bodies at HIGH. Refined curved head, hand and forearm edges when freezing the pose, leaving open cuts and UV boundaries untouched. The extra triangles are capped at 25 percent. The silhouette improvement is modest on the coarser civilian mesh.
+
+[4](4.jpg) Both L10 placements at zoom 1, original LOW then revised LOW and HIGH. Both requested the wreck asset. Removed clear-coat reflections on charred vehicles, lowered the tank lamp and broke up the engine deck and skirts.

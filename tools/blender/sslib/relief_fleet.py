@@ -89,6 +89,8 @@ def tracks(s, side, paint):
             s.box('tread',(-2.575+.426*i,y,.092),(.159,.793,.128),STEEL)
     s.box('skirt',(-.02,y,1.311),(6.602,.811,.402),paint)
     for i in range(-3,4):
+        if s.decay and i in (-2,1,2):
+            continue
         s.box('panel',(i*.916,side*1.631,1.427),(.836,.081,.394),paint if i%2 else STEEL)
         if not s.lod:
             s.box('latch',(i*.916,side*1.647,1.498),(.209,.077,.064),BLACK)
@@ -97,7 +99,7 @@ def tracks(s, side, paint):
 def crawler(s):
     """Tracked armour with a seized, drooping turret on the wreck."""
     lamp_points(s,(3.3,0,1.3),(-3.42,0,.85))
-    paint='asphalt' if s.decay else OLIVE
+    paint=BLACK if s.decay else OLIVE
     trim='hairChestnut' if s.decay else HONEY
     coachwork(s,'hull',[(.408,-3.228,2.728,1.007),(.896,-3.679,3.725,1.214),
                         (1.199,-3.711,3.706,1.493),(1.769,-3.32,2.347,1.488)],paint)
@@ -113,10 +115,11 @@ def crawler(s):
     s.tube('cap',(-.457,0,1.314),.631,.343,paint,parent=upper)
     if s.decay:
         # Blown hatch, scorched opening and torn armour reveal a hot core.
-        s.tube('opening',(-.457,0,1.498),.564,.041,BLACK,parent=upper)
+        s.tube('rim',(-.457,0,1.498),.596,.059,trim,parent=upper)
+        s.tube('opening',(-.457,0,1.533),.507,.04,BLACK,parent=upper)
         s.tube('lid',(-1.184,0,1.415),.581,.094,paint,(0,-.52,.23),parent=upper)
         for i in range(5):
-            s.box('embers',(-.72+i*.119,.135*math.sin(4*i),1.522+.004*i),(.073,.365,.034),RED,upper,angle=i*.7)
+            s.box('embers',(-.72+i*.119,.135*math.sin(4*i),1.559+.004*i),(.073,.365,.034),RED,upper,angle=i*.7)
     else:
         s.tube('lid',(-.457,0,1.475),.677,.106,paint,parent=upper)
         s.box('crest',(-.408,0,1.636),(.647,.271,.292),paint,upper)
@@ -141,8 +144,17 @@ def crawler(s):
     silhouette.rotation_euler=AXIAL
     silhouette.parent=prop
     if s.decay:
-        upper.rotation_euler.z=.21
-        upper.rotation_euler.x=-.088
+        # Buckled engine cover and split armour over a hot engine bay.
+        for i in range(6):
+            x=-3.13+.231*i
+            s.box('engine vent',(x,0,1.79),(.133,1.58,.052),trim if i%2 else RED)
+            s.box('peeled deck',(x,.17,1.85+.08*(i%3)),(.18,1.39,.097),paint).rotation_euler.x=.27*(i%3-1)
+        for k in SIDES:
+            for i in range(4):
+                flap=s.box('breach',(.19+i*.29,k*.84,1.115),(.253,.51,.079),trim,upper)
+                flap.rotation_euler.y=.24+i*.21
+        upper.rotation_euler.z=.17
+        upper.rotation_euler.x=-.09
         prop.rotation_euler.y=.41
     if s.lod<2:
         for i in range(9):
