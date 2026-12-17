@@ -221,6 +221,32 @@ test('Mouse attacks, active selection and keyboard transitions survive recording
   c.input.release();
 });
 
+test('Driving a vehicle with a roof gun (L9 APC): the mouse aims, LMB fires, the keys still drive (PO 2026-12-17)', () => {
+  const c = setup(0);
+  c.input.setDriving(true);
+  c.input.setVehicleGun(true);
+  // Standing still, no key held: the mouse no longer falls back to the hold-LMB-to-drive scheme.
+  c.pointer(1100, 430);
+  c.click(1100, 430);
+  const firing = c.sample();
+  expect(c.input.scheme).toBe('mouse-keyboard');
+  expect(firing.left.held || firing.left.down).toBe(true);
+  expect(firing.aimPoint, 'the cursor aims the gun').toBeTruthy();
+  expect(firing.drive?.throttle, 'LMB is not the throttle').toBe(0);
+  c.key('KeyW', true);
+  const both = c.sample();
+  expect([both.drive?.throttle, both.left.held]).toEqual([1, true]);
+  c.key('KeyW', false);
+  c.pointerUp();
+  expect(c.sample().left.held).toBe(false);
+  // Leaving the gun vehicle restores plain driving behaviour.
+  c.input.setVehicleGun(false);
+  c.pointer(1000, 430);
+  expect(c.input.scheme).toBe('mouse-only');
+  c.input.setDriving(false);
+  c.input.release();
+});
+
 test('Driving consumes the same buttons with vehicle-relative steering', () => {
   const c = setup(0);
   c.input.setDriving(true);

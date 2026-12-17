@@ -5,7 +5,7 @@ import { silentHitSources } from '../../data/actions/catalog';
 import type { EffectKind, GameEvent } from '../../sim/world/types';
 import type { SimWorld } from '../../sim/root/SimWorld';
 import { groundShape, particleShape } from './FxPool';
-import { dudPuff } from './effects/dudPuff';
+import { dudPuff, propImpact } from './effects/dudPuff';
 import { GibPool } from './GibPool';
 import { Blasts } from './Blasts';
 import { actions, VfxSettings, VfxTargets, eventTypes, limbs, effectColors } from './effects/shared';
@@ -556,6 +556,7 @@ export class Vfx extends VfxState {
     'outbreak.infection': this.onOutbreakInfection,
     'pickup.collected': this.onPickupCollected,
     'vfx.effect': this.onVfxEffect,
+    'prop.impact': e => e.type === 'prop.impact' && propImpact(this, this.services.gore, e),
     'mega.move-impact': this.onMegaMoveImpact,
   };
   readonly receive = (event: GameEvent): void => {

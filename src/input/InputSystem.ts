@@ -41,13 +41,30 @@ export class InputSystem implements Lifecycle {
   setMountedGun(on: boolean): void {
     this.mountedGunContext = on;
   }
-  setDriving(on: boolean): void {
+  /** `gun`: the driven vehicle's driver-fired gun is manned (setVehicleGun). */
+  setDriving(on: boolean, gun = false): void {
+    this.setVehicleGun(on && gun);
     if (on !== this.drivingContext) {
       this.drivingContext = on;
       this.touch.setDriving(on);
       this.hint.textContent = '';
       this.setScheme(this.scheme);
     }
+  }
+  private vehicleGunContext = false;
+  /**
+   * The driven vehicle carries a driver-fired gun (L9 APC roof gatling). PO 2026-12-17: "I click the mouse button to shoot, like I
+   * usually do, but nothing happens at all": with a gun, the mouse aims and LMB fires while the keys drive, so the mouse never
+   * falls back to the hold-LMB-to-drive scheme (which left the gun cold: VehicleGun ignores LMB in 'mouse-only').
+   */
+  setVehicleGun(on: boolean): void {
+    if (on === this.vehicleGunContext) return;
+    this.vehicleGunContext = on;
+    this.hint.textContent = '';
+    this.setScheme(on && this.drivingContext && this.scheme === 'mouse-only' ? 'mouse-keyboard' : this.scheme);
+  }
+  private gunDriving(): boolean {
+    return this.drivingContext && this.vehicleGunContext;
   }
   private readonly left = new Buttons();
   private readonly right = new Buttons();
@@ -205,7 +222,9 @@ export class InputSystem implements Lifecycle {
     this.scheme = scheme;
     this.hint.dataset.scheme = scheme;
     this.hint.textContent =
-      this.drivingContext && scheme !== 'touch'
+      this.gunDriving() && scheme !== 'touch'
+        ? 'W gas · S brake / reverse · A / D steer · mouse aims · LMB fires the gatling · Space / K handbrake (throws boarders) · J horn · E / F exit'
+        : this.drivingContext && scheme !== 'touch'
         ? scheme === 'mouse-only'
           ? 'Hold LMB and steer toward the cursor · release to brake · E / F exit'
           : 'W gas · S brake / reverse · A / D steer left / right · Space / K handbrake (throws boarders) · J / LMB horn / boost · E / F exit'
@@ -221,7 +240,7 @@ export class InputSystem implements Lifecycle {
           }[scheme];
   }
   private readonly mouseActivity = (): void => {
-    this.setScheme(this.moving() || !this.drivingContext ? 'mouse-keyboard' : 'mouse-only');
+    this.setScheme(this.moving() || !this.drivingContext || this.vehicleGunContext ? 'mouse-keyboard' : 'mouse-only');
   };
   /** Explicit HUD/device action, shared by pointer buttons and the keyboard/touch frame. */
   interactOnce(): void {

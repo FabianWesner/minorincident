@@ -5,6 +5,9 @@ import './driver.css';
 
 // The HUD pauses during the bridge shot. The instrument layer must still
 // follow the camera, including in compact replays and on checkpoint loads.
+/** Only bodies throw blood on the glass; prop rams, kerbs and landings shake the cab without a splat. */
+const bodyHit = <K extends { source: string }>(kick: K | undefined): K | undefined => (kick?.source === 'infected' ? kick : undefined);
+
 export function roadControls(host: LevelViewHost, lens: RoadLens): LevelView {
   const root = document.createElement('div');
   root.className = 'apc-controls';
@@ -22,7 +25,7 @@ export function roadControls(host: LevelViewHost, lens: RoadLens): LevelView {
           current.entity.health.current,
           current.entity.health.max,
           host.flashReduction(),
-          host.vehicles()?.bumps.kick(current.entity.id),
+          bodyHit(host.vehicles()?.bumps.kick(current.entity.id)),
           host.quality() === 'low',
         );
       else cab.hide();

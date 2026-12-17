@@ -37,8 +37,11 @@ const material: Record<string, PropMaterial> = {
 /**
  * l9-fun-drive (PO 2026-12-16: "run over all the objects standing around there, so that they go flying and crash loudly"): a light prop
  * rammed at speed is thrown forward and up with the hull's momentum and tumbles end over end; heavy ones only slide (mass 55).
+ * l9-impact-feel (PO 2026-12-17: "the things should just go flying"): thrown straight ahead a prop stayed under the nose, below the cab
+ * view; it is now thrown ahead faster than the hull (`carry` 1.4: a light body bounces off a 15 t hull faster than the hull) and kicks off sideways
+ * (`sideMs` x speed, away from the centre line), so it visibly flies clear of the bonnet.
  */
-const fling = { carry: 0.85, capMs: 16, liftMs: 3.2, liftPerMs: 0.35, maxLiftMs: 8, spin: 0.6, damping: 0.5 } as const;
+const fling = { carry: 1.4, capMs: 26, liftMs: 3.2, liftPerMs: 0.35, maxLiftMs: 8, spin: 0.6, damping: 0.5, sideMs: 0.15 } as const;
 interface Obstacle {
   entity: EntitySnapshot;
   collider: RAPIER.Collider;
@@ -127,6 +130,7 @@ export class Obstacles {
     velocity: RAPIER.Vector,
     tick: number,
     restoring = false,
+    from?: { x: number; z: number },
   ): Obstacle {
     this.world.systems.interactables!.unblock(entity.id);
     entity.destructible!.rammed = { halfX, halfZ };
@@ -135,7 +139,7 @@ export class Obstacles {
     );
     const item: Obstacle = { entity, collider, halfX, halfZ, light: true, rammable: false, broken: false };
     this.items.push(item);
-    this.ram(item, velocity, tick);
+    this.ram(item, velocity, tick, from);
     if (restoring) {
       item.body!.setTranslation(entity.transform, true);
       item.body!.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -144,7 +148,7 @@ export class Obstacles {
     return item;
   }
   /** Vehicle impacts throw a prop clear but keep its identity, model and collider for the rest of the level. */
-  ram(item: Obstacle, velocity: RAPIER.Vector, tick: number): void {
+  ram(item: Obstacle, velocity: RAPIER.Vector, tick: number, from?: { x: number; z: number }): void {
     if (item.broken) return;
     item.hitIds = new Set();
     const p = item.entity.transform;
@@ -176,8 +180,19 @@ export class Obstacles {
     if (item.light) {
       const speed = dHypot(velocity.x, velocity.z),
         clamp = (v: number) => Math.max(-fling.capMs, Math.min(fling.capMs, v * fling.carry));
+      // Sideways, away from the hull's centre line (left/right of the heading); a prop dead ahead goes by its id's parity.
+      let sx = 0,
+        sz = 0;
+      if (from && speed > 0.5) {
+        const nx = -velocity.z / speed,
+          nz = velocity.x / speed,
+          side = (p.x - from.x) * nx + (p.z - from.z) * nz,
+          sign = Math.abs(side) > 0.05 ? Math.sign(side) : item.entity.id % 2 ? 1 : -1;
+        sx = nx * sign * speed * fling.sideMs;
+        sz = nz * sign * speed * fling.sideMs;
+      }
       body.setLinvel(
-        { x: clamp(velocity.x), y: Math.min(fling.maxLiftMs, fling.liftMs + speed * fling.liftPerMs), z: clamp(velocity.z) },
+        { x: clamp(velocity.x) + sx, y: Math.min(fling.maxLiftMs, fling.liftMs + speed * fling.liftPerMs), z: clamp(velocity.z) + sz },
         true,
       );
       body.setAngvel({ x: velocity.z * fling.spin, y: speed * 0.3, z: -velocity.x * fling.spin }, true);
