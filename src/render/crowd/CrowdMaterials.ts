@@ -296,7 +296,15 @@ export class CrowdMaterials {
     const portrait = albedo.mul(vec3(0.48, 0.39, 0.36)).add(edge);
     const iris = vec3(3.2, 1.6, 1.1).mul(facing.smoothstep(0.73, 0.97));
     const bounce = look.human && !healthy ? spec.parts.y.lessThanEqual(-10).select(mix(portrait, iris, eye), vec3(0)) : vec3(0);
-    const glow = (look.skinAlbedo ? vec3(2.4, 0.035, 0.018).mul(sin((this.state.shading?.wind ?? time).mul(13).add(spec.variant.w)).mul(0.13).add(0.95)) : emission)
+    // The fitted eyes are tiny ellipsoids. Use their interpolated bind normals
+    // to keep a circular iris and catchlight anchored as the head turns.
+    const lens = varying(normalGeometry.yz).mul(vec2(1, 1.05));
+    const radius = lens.length();
+    const ring = radius.smoothstep(0.1, 0.26).mul(radius.smoothstep(0.42, 0.79).oneMinus());
+    const glint = lens.sub(vec2(0.21, -0.15)).length().smoothstep(0.03, 0.16).oneMinus();
+    const irisPaint = vec3(0.095, 0.003, 0.006).add(vec3(2.8, 0.046, 0.012).mul(ring)).add(vec3(2.5, 1.65, 0.8).mul(glint));
+    const pupil = eyeDisc.select(irisPaint, mix(vec3(0.36, 0.004, 0.002), vec3(2.4, 0.05, 0.018), facing.smoothstep(0.24, 0.88)));
+    const glow = (look.skinAlbedo ? pupil.mul(sin((this.state.shading?.wind ?? time).mul(13).add(spec.variant.w)).mul(0.13).add(0.95)) : emission)
       .mul(eye)
       .add(look.skinAlbedo ? vec3(0) : atlasFill.add(bounce))
       .add(

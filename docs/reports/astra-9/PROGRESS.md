@@ -37,3 +37,5 @@ Fresh strict comparison with 51999c9a2 passed 60/60 cases, including full state.
 [F5](F5.jpg) L6 freezes civilian LOD0 on HIGH and LOD1 on LOW. The near human corpse range reaches 14 m, with both skaters retaining at least LOD1 even outside that band. Eye-level teen skater before and after.
 
 [F6](F6.jpg) The walking yaw persisted into sitting. Blend to the authored facing before the hips land. Scene Lab bench-sitter, frames 177 and 300, 15 crossing samples before and zero after.
+
+[F2](F2.jpg) Repacked 31 human infected LOD0 bakes with xatlas and 12 px gutters. Reprojected existing paint, so original fine-detail limits remain. One close HIGH atlas can promote to 2048 under a 128 MiB shared-map ceiling. LOW keeps compact maps. L6 and close Scene Lab probes, including a confirmed 2048 request.

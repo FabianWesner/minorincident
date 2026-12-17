@@ -6,10 +6,11 @@ import type { EntitySnapshot } from '../../../src/sim/world/types';
 import { portraitCode } from '../../../src/render/characters/portrait';
 import { renderedCrowdLook, writeCrowdAppearance } from '../../../src/render/characters/CrowdAppearance';
 import { crowdAppearance } from '../../../src/data/crowdAppearance';
-import { BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, Texture } from 'three';
+import { InstancedMesh, PerspectiveCamera, BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, Texture } from 'three';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import manifest from '../../../src/assets/manifest.json' with { type: 'json' };
 import {
+  detailPortrait,
   acquireFigureAlbedo,
   albedoLoader,
   albedoUrl,
@@ -59,6 +60,30 @@ describe('shared figure albedo', () => {
     const t = await acquireFigureAlbedo(path);
     expect(urls).toEqual(['/assets/models/skinned/skin.civilian-man-a.lod0.low.webp']);
     expect((t.image as { width: number }).width).toBe(512);
+  });
+
+  test('only one nearby portrait promotes and the LOW switch drops it', async () => {
+    const first = await acquireFigureAlbedo('one.portrait.webp');
+    const second = await acquireFigureAlbedo('two.portrait.webp');
+    const mesh = new InstancedMesh(undefined, undefined, 1);
+    const eye = new PerspectiveCamera();
+    const retire = vi.fn();
+    first.addEventListener('dispose', retire);
+    eye.position.z = 8;
+    detailPortrait(first, mesh, eye);
+    expect(urls).toHaveLength(2);
+    eye.position.z = 1;
+    detailPortrait(first, mesh, eye);
+    detailPortrait(second, mesh, eye);
+    await Promise.resolve();
+    expect(urls.slice(2)).toEqual(['/one.portrait.webp']);
+    expect(retire).toHaveBeenCalledOnce();
+    setFigureAlbedoTier('low');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect((first.image as { width: number }).width).toBe(512);
+    detailPortrait(first, mesh, eye);
+    expect(urls.slice(3)).toEqual(['/one.portrait.low.webp', '/two.portrait.low.webp']);
   });
 
   test('every manifest albedo ships its HIGH and LOW siblings', () => {

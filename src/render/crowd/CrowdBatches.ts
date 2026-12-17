@@ -1,3 +1,4 @@
+import { detailPortrait } from '../assets/figureAlbedo';
 import { infectedScale } from '../npc/figureHeight';
 /** Infected crowd geometry baking, batch preparation and mesh construction. */
 import { crowdTexture, interleaveTexturedCrowd, crowdSurfaceBindings } from '../characters/crowdTexture';
@@ -55,11 +56,11 @@ export class CrowdBatches {
     private readonly services: CrowdServices,
   ) {}
 
-  private async batchAtlas(def: BatchLook['def'], lod: BatchLook['lod'], model: Group) {
+  private async batchAtlas(def: BatchLook['def'], lod: BatchLook['lod'], model: Group, portrait: boolean) {
     const surfaceId = 'skin.' + crowdSkinName(crowdBakeId(def));
     const path = this.state.registry.has(surfaceId) && this.state.registry.definition(surfaceId).skinAlbedo?.[lod];
     const atlas = path
-      ? await this.state.registry.skinAlbedo(path)
+      ? await this.state.registry.skinAlbedo(portrait ? path.replace(/\.webp$/, '.portrait.webp') : path)
       : model.userData.assetTextureMode === 'baseColor'
         ? crowdTexture(model)
         : undefined;
@@ -117,7 +118,8 @@ export class CrowdBatches {
     if (!delivered) await loadGate.wait();
     if (this.state.disposed) return;
     if (model.userData.placeholder) throw new Error(`${asset} is required for the skinned crowd`);
-    const { atlas, skinAlbedo } = await this.batchAtlas(def, lod, model);
+    const delivery = delivered ?? (lod === 'lod0' ? await prebuilt : undefined);
+    const { atlas, skinAlbedo } = await this.batchAtlas(def, lod, model, !!(prepared ?? delivery)?.geometry.userData.portraitAtlas);
     if (this.state.disposed) return;
     const healthy = def.id.startsWith('healthy.'),
       human = !dogCoat(def.id) && !/^(infected|healthy)\.(dog|cat|crow|lion|gorilla|elephant|zebra|flamingo|monkey|lioness)$/.test(def.id);
@@ -155,7 +157,7 @@ export class CrowdBatches {
       model,
     };
     // Texture ownership stays with this.state view's registry, never the CPU geometry cache.
-    const baked = prepared ? this.reusePrepared(look, prepared, preparedKey) : await this.bakeBatch(look, preparedKey, delivered, prebuilt);
+    const baked = prepared ? this.reusePrepared(look, prepared, preparedKey) : await this.bakeBatch(look, preparedKey, delivery, prebuilt);
     if (!baked) return;
     baked.geometry.userData.crowdLod = lod;
     // Keep an uninstanced wrapper around the same immutable fitted arrays for
@@ -386,7 +388,8 @@ export class CrowdBatches {
     let bindSurface = () => {
       if (sharedPose) sharedPose.value = texture;
     };
-    mesh.onBeforeRender = () => {
+    mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      if (lod === 'lod0') detailPortrait(baked.texture, mesh, camera);
       bindSurface();
       matrices.version = mesh.instanceMatrix.version;
       matrices.clearUpdateRanges();
