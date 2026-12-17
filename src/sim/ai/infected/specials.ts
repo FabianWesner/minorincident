@@ -143,6 +143,16 @@ export function leadMovingTarget(sys: SpecialsContext, e: EntitySnapshot, target
   return target;
 }
 
+/** Distance from `e` to where a visible moving victim will stand when a move started now becomes active. */
+export function distanceAtActive(e: EntitySnapshot, victim: EntitySnapshot, windup: number): number {
+  const velocity = victim.survivor?.velocity ?? victim.motion?.velocity,
+    lead = velocity && !victim.hidden ? windup / 60 : 0;
+  return dHypot(
+    victim.transform.x + (velocity?.x ?? 0) * lead - e.transform.x,
+    victim.transform.z + (velocity?.z ?? 0) * lead - e.transform.z,
+  );
+}
+
 /** Ready, visible herd mates near the leader that join a stampede or dive (leader first). */
 export function gatherHerd(
   sys: SpecialsContext,

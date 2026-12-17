@@ -11,6 +11,7 @@ import { rebaseTicks } from '../../src/core/ticks';
 import { infectedTicks } from '../../src/sim/world/entityTicks';
 import { afterEach, expect, test } from 'vitest';
 import { action } from '../../src/data/actions/catalog';
+import { alphaMoveFits } from '../../src/sim/ai/infected/archetypeBrain';
 import {
   animalInfected,
   humanInfected,
@@ -137,6 +138,19 @@ async function alphaTypeContracts() {
         moveWorld.dispose();
         worlds.splice(worlds.indexOf(moveWorld), 1);
       }
+    {
+      // A planted area move (slam around the body) starts only when a walking victim will still stand in its band.
+      const w = await arena(),
+        brute = w.entities.get(w.systems.infected!.spawn('infected.alpha', { x: 3.5, z: 0 }, { alphaType: 'brute', state: 'chase' }))!,
+        player = w.entities.get(1)!,
+        fits = (vx: number) => {
+          Object.assign(player.survivor!.velocity, { x: vx, z: 0 });
+          return alphaMoveFits(w.systems.infected!, brute, brute.infected!, 'alpha.ground-slam', 3.5, undefined, player);
+        };
+      expect([fits(0), fits(3), fits(-3)], 'slam band at the active tick').toEqual([true, true, false]);
+      w.dispose();
+      worlds.splice(worlds.indexOf(w), 1);
+    }
     // Each move resolves a real effect after its tell, then exposes a punish/cooldown window.
     for (const [type, definition] of Object.entries(alphaTypes))
       for (const move of definition.moves) {
