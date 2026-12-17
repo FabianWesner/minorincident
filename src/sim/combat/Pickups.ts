@@ -142,6 +142,8 @@ export class Pickups {
         combat.rackCapacity = Math.max(combat.rackCapacity, rack.rack.length + 1);
         index = rack.rack.length;
         loadout.collect(side, pickup.actionId, true);
+        // A bomb replaces the carried bomb in place, so the new slot is not always the last one.
+        index = rack.rack.findIndex(s => s.id === pickup.actionId);
       }
       combat.runner.loadout.state.selectedSide = side;
       combat.runner.loadout.state[side].index = index;
