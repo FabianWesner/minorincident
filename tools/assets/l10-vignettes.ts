@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { Document } from '@gltf-transform/core';
-import { getBounds, prune, compactPrimitive, transformMesh } from '@gltf-transform/functions';
+import { getBounds, prune, compactPrimitive } from '@gltf-transform/functions';
 import { Quaternion, Vector3 } from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { decodeCivilianBake } from '../../src/render/assets/civilianBakeData';
@@ -41,7 +41,6 @@ const dimensions: Record<string, number[]> = {};
 const reused = [
   ['prop.l10-abandoned-sedan-blue', 'veh.touring', 'wrecked'],
   ['prop.l10-abandoned-sedan-white', 'veh.taxi', 'wrecked'],
-  ['prop.l10-crashed-helicopter', 'veh.helicopter-military', ''],
 ] as const;
 for (const [id, base, decay] of reused)
   for (const suffix of ['', '.lod1', '.lod2']) {
@@ -64,25 +63,6 @@ for (const [id, base, decay] of reused)
               .toArray(),
           );
       }
-    else {
-      const assembly = doc.createNode('crashTilt').setRotation(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 1.05).toArray());
-      for (const child of scene.listChildren()) assembly.addChild(child);
-      scene.addChild(assembly);
-      const rotor = doc
-        .getRoot()
-        .listNodes()
-        .find(n => n.getName() === 'mainRotor');
-      if (rotor) {
-        scene.addChild(rotor);
-        rotor.setTranslation([0, 0.15, 3]).setRotation(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0.4).toArray());
-      }
-      // Ground the rolled hull independently: a detached blade must never prop the hull up in mid-air.
-      const hullBounds = getBounds(assembly);
-      assembly.setTranslation([0, -hullBounds.min[1], 0]);
-      for (const material of doc.getRoot().listMaterials())
-        if (material.getEmissiveFactor().some(v => v > 0))
-          material.setName('pal_uiDark').setEmissiveFactor([0, 0, 0]).setBaseColorFactor([0.025, 0.03, 0.025, 1]);
-    }
     const b = getBounds(scene);
     const [x, y, z] = footprint(id);
     const fit = doc.createNode('fit').setScale([x / (b.max[0] - b.min[0]), y / (b.max[1] - b.min[1]), z / (b.max[2] - b.min[2])]);
@@ -90,21 +70,6 @@ for (const [id, base, decay] of reused)
     for (const child of scene.listChildren()) shift.addChild(child);
     fit.addChild(shift);
     scene.addChild(fit);
-    if (!decay) {
-      // The aircraft is permanently on its side. Bake the roll into the
-      // vertices so broad-phase bounds cannot include the upright rotor.
-      const meshes = doc
-        .getRoot()
-        .listNodes()
-        .filter(n => n.getMesh());
-      const transforms = meshes.map(n => n.getWorldMatrix());
-      for (const [i, node] of meshes.entries()) {
-        const mesh = node.getMesh()!;
-        transformMesh(mesh, transforms[i]);
-        node.setMesh(null);
-        scene.addChild(doc.createNode('wreck-' + i).setMesh(mesh));
-      }
-    }
     for (const node of doc.getRoot().listNodes()) if (node.getName() === 'front') node.setName('source-front');
     scene.addChild(doc.createNode('front').setTranslation([x / 2 + 0.5, 0.1, 0]));
     dimensions[id] = [x, y, z];
@@ -177,6 +142,7 @@ const ids = [
   'prop.l10-shovel',
   ...poses.map(p => `prop.l10-corpse-${p.slice(6)}`),
   ...reused.map(r => r[0]),
+  'prop.l10-crashed-helicopter',
 ];
 const rows: unknown[] = [];
 for (const id of ids) {

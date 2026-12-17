@@ -6,3 +6,6 @@ Each sheet pairs production LOD2 previews with a WebGL2 LOW Scene Lab capture at
 
 ## 2 · Vehicle wrecks
 [LOW and paired LOD2 views](2.jpg). The tracked wreck has a broken gun, exposed hatch and damaged armour. The patrol car loses the bright roof paint and lights. Checked both variants in Scene Lab at LOW zoom 1.
+
+## 3 · Downed helicopter
+[LOW and paired LOD2 views](3.jpg). Bake the articulated airframe in a rolled, nose-down landing with collapsed gear, cracked boom and shortened, folded blades. Checked ground contact in the LOW zoom 1 capture.
