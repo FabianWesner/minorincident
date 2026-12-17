@@ -3,6 +3,7 @@ import { palette as p } from '../../../data/palette';
 import type { L8BossId } from '../data/bosses';
 
 const jade = [p.tealLight, p.foliage, p.apronOlive, p.grass, p.foliageDark];
+const sandstone = [p.khaki, p.khakiLight, p.sidewalk, p.khakiSeam];
 const desert = [p.mustard, p.khakiLight, p.grass, p.apronSage];
 const petal = [p.corgiPink, p.survivorRed, p.schoolBusYellow];
 const plumage = 2.399963;
@@ -154,7 +155,7 @@ function islands(s: Sculpt, id: L8BossId) {
       const u = x + c * along + d * across,
         v = z - d * along + c * across;
       const r = 0.355 + 0.119 * Math.cos(i * 3);
-      rock(s, u, v, r, r * (1.424 + 0.66 * Math.sin(i)), pool ? jade[i % 3] : desert[i % 4], 0.112);
+      rock(s, u, v, r, r * (1.424 + 0.66 * Math.sin(i)), pool ? jade[i % 3] : sandstone[i % sandstone.length], 0.112);
       if (i % 3 === 0) rosette(s, u, 0.203, v, 0.447 + 0.27 * Math.sin(i + z), !pool, i % 2 === 0);
     }
     for (let i = 0; i < 23; i++) {

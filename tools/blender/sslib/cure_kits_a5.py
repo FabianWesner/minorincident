@@ -7,7 +7,7 @@ Same recipe machinery as `cure_kits` (closed solids at every tier, <= 4 palette 
 """
 
 import math
-from . import colliders
+from . import colliders, lodbox
 from . import cure_kits
 from .cure_kits import CREAM, SLATE, WARM, sash, condenser, cornice
 
@@ -327,7 +327,14 @@ def quarantine_fence(s):
     s.plain("seal", (0, 0, 0.461), (2.934, 0.104, 0.206), "survivorRed", bevel=False)
     s.plain("caution", (0, 0, 1.819), (2.948, 0.117, 0.235), BAND, bevel=False)
     s.plain("topRail", (0, 0, 2.014), (2.997, 0.113, 0.13), STEEL, bevel=False)
-    if s.lod < 2:
+    if s.lod == 2:
+        # Painted stripes need just the two faces on the warning band.
+        for i in range(-3, 4):
+            bar = lodbox.box(s.body, "stripe", (0, 0, 0), (0.18, 0.13, 0.182), STEEL,
+                             skip=("top", "bottom", "xp", "xn"))
+            bar.location = (i * 0.414, 0, 1.818)
+            bar.rotation_euler.y = 0.47
+    else:
         for i in range(-4, 5):
             bar = s.plain("chevron", (i * 0.321, 0, 1.818), (0.158, 0.128, 0.213), STEEL, bevel=False)
             bar.rotation_euler.y = 0.47

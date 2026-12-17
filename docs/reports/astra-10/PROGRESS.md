@@ -6,3 +6,9 @@
 [3](3.jpg) Before and after on frozen infected and civilian bodies at HIGH. Refined curved head, hand and forearm edges when freezing the pose, leaving open cuts and UV boundaries untouched. The extra triangles are capped at 25 percent. The silhouette improvement is modest on the coarser civilian mesh.
 
 [4](4.jpg) Both L10 placements at zoom 1, original LOW then revised LOW and HIGH. Both requested the wreck asset. Removed clear-coat reflections on charred vehicles, lowered the tank lamp and broke up the engine deck and skirts.
+
+[5](5.jpg) WebGL2 LOW zoom 1. Sandstone at the zoo, broken rotor stubs and blade debris, card readers and vents on the underground gates, hazard stripe and PARCEL label. Bottom row forces each corn model in order from LOD0 through LOD2 to check the corrected colour sequence.
+
+## Verification
+
+Typecheck, ESLint on changed files, 109 architecture tests, 56 contract tests, nightly LOD fidelity and asset validation passed. Strict simulation fingerprints matched a fresh e4dca6ac1 control in all 60 labelled cases. The runner shares 30 simulations between tier labels. Both runs hit 14,400 ticks on L3 and L7 retry and L8 and L10 complete and retry. Captures used headless WebGL2 on Metal. WebGPU still needs manual review.

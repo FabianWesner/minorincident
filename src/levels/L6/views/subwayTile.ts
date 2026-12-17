@@ -231,3 +231,20 @@ export function pumpAccess(c: Brush) {
   }
   for (const x of [25, 167]) for (const y of [106, 281]) disc(c, x, y, 2, cream);
 }
+
+/** Enamel service doors on the fare gates, shared by both banks. */
+export function gateDoor(c: Brush) {
+  box(c, 0, 0, 256, 320, ink);
+  box(c, 6, 6, 244, 308, sea, 12);
+  box(c, 12, 14, 232, 78, ink, 8);
+  c.textAlign = 'center';
+  c.font = 'bold 43px Arial';
+  c.fillStyle = honey;
+  c.fillText('IN   ➜', 128, 68);
+  for (let i = 0; i < 6; i++) {
+    box(c, 38, 132 + i * 18, 180, 9, ink, 4);
+    box(c, 38, 131 + i * 18, 180, 3, glaze);
+  }
+  for (const x of [21, 235]) disc(c, x, 289, 5, cream);
+  box(c, 76, 268, 104, 13, honey, 4);
+}
