@@ -61,7 +61,8 @@ export class ActionPickups {
           const source = this.model(entity.pickup.actionId);
           if (source) pickup.add(restingPickup(source));
         }
-        pickup.position.set(x, entity.pickup.surfaceY ?? support, z);
+        // In the corgi's mouth (PO 12-17 fetch hand-over): drawn at the carried height, not on the ground.
+        pickup.position.set(x, entity.pickup.carriedBy !== undefined ? entity.transform.y - 0.15 : (entity.pickup.surfaceY ?? support), z);
         pickup.rotation.y = entity.transform.yaw;
       }
     for (const [id, model] of this.pickups) {

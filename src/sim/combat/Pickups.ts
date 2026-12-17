@@ -6,6 +6,7 @@ import type { EntitySnapshot } from '../world/types';
 import { action } from '../../data/actions/catalog';
 import type { SimWorld } from '../root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
+import { inMouth } from '../interact/Pickups';
 /** Level-owned pickup entity. A dropped item arms only after the player leaves it, preventing swap loops. */
 export class Pickups {
   constructor(private readonly world: SimWorld) {}
@@ -71,6 +72,7 @@ export class Pickups {
         !('actionId' in p) ||
         !p.armed ||
         p.dropped ||
+        inMouth(this.world, item.id, p) ||
         p.retain ||
         p.interactTicks ||
         action(p.actionId).category !== 'ranged' ||
@@ -101,7 +103,7 @@ export class Pickups {
     if (player.health.current <= 0) return;
     for (const entity of this.world.entities.iterate()) {
       const pickup = entity.pickup;
-      if (!pickup || !('actionId' in pickup) || pickup.survivorOnly) continue;
+      if (!pickup || !('actionId' in pickup) || pickup.survivorOnly || inMouth(this.world, entity.id, pickup)) continue;
       const distance = dHypot(player.transform.x - entity.transform.x, player.transform.z - entity.transform.z);
       if (!pickup.armed) {
         if (distance > 0.8) pickup.armed = true;
@@ -115,51 +117,64 @@ export class Pickups {
         if (pickup.interactTicks) pickup.progress = 0;
         continue;
       }
-      const combat = this.world.systems.combat!,
-        side = pickup.retain ? 'RIGHT' : combat.runner.loadout.state.selectedSide;
-      const loadout = combat.runner.loadout;
-      let replaced: string | null = null;
-      if (pickup.retain) {
-        const rack = loadout.state[side];
-        let index = rack.rack.findIndex(s => s.id === pickup.actionId);
-        if (index < 0) {
-          combat.rackCapacity = Math.max(combat.rackCapacity, rack.rack.length + 1);
-          index = rack.rack.length;
-          loadout.collect(side, pickup.actionId, true);
-        }
-        combat.runner.loadout.state.selectedSide = side;
-        combat.runner.loadout.state[side].index = index;
-        const campaign = this.world.systems.progression?.campaign;
-        if (campaign) {
-          if (!campaign.ownedActions.includes(pickup.actionId)) campaign.ownedActions.push(pickup.actionId);
-          campaign.racks = { LEFT: loadout.state.LEFT.rack.map(slot => slot.id), RIGHT: loadout.state.RIGHT.rack.map(slot => slot.id) };
-        }
-      } else {
-        const previousLength = loadout.state[side].rack.length;
-        replaced = loadout.collect(side, pickup.actionId);
-        combat.rackCapacity = Math.max(combat.rackCapacity, loadout.state[side].rack.length);
-        if (loadout.state[side].rack.length === previousLength && loadout.state[side].rack.some(slot => slot.id === pickup.actionId)) {
-          const owned = loadout.state[side].rack.find(slot => slot.id === pickup.actionId)!;
-          const def = action(owned.id);
-          owned.charges = def.charges;
-          owned.magazine = def.magazine;
-          owned.nextCharge = 0;
-          owned.reloadUntil = 0;
-        }
-      }
-      delete combat.runner.running[side];
-      this.world.entities.remove(entity.id);
-      this.world.spatial.delete(entity.id);
-      if (replaced) this.spawn(replaced, entity.transform, true);
-      this.world.events.emit({
-        type: 'pickup.collected',
-        tick: this.world.tick,
-        sourceId: 1,
-        pickupId: entity.id,
-        side,
-        actionId: pickup.actionId,
-        replaced,
-      });
+      this.take(entity, pickup);
     }
+  }
+  /** The corgi hands weapon pickup `id` to the courier wherever she stands (same loadout rules as walking over it). */
+  deliver(id: number): boolean {
+    const entity = this.world.entities.get(id),
+      pickup = entity?.pickup;
+    if (!entity || !pickup || !('actionId' in pickup) || pickup.survivorOnly || this.world.entities.get(1)!.health.current <= 0)
+      return false;
+    delete pickup.carriedBy;
+    this.take(entity, pickup);
+    return true;
+  }
+  private take(entity: EntitySnapshot, pickup: Extract<NonNullable<EntitySnapshot['pickup']>, { actionId: string }>): void {
+    const combat = this.world.systems.combat!,
+      side = pickup.retain ? 'RIGHT' : combat.runner.loadout.state.selectedSide;
+    const loadout = combat.runner.loadout;
+    let replaced: string | null = null;
+    if (pickup.retain) {
+      const rack = loadout.state[side];
+      let index = rack.rack.findIndex(s => s.id === pickup.actionId);
+      if (index < 0) {
+        combat.rackCapacity = Math.max(combat.rackCapacity, rack.rack.length + 1);
+        index = rack.rack.length;
+        loadout.collect(side, pickup.actionId, true);
+      }
+      combat.runner.loadout.state.selectedSide = side;
+      combat.runner.loadout.state[side].index = index;
+      const campaign = this.world.systems.progression?.campaign;
+      if (campaign) {
+        if (!campaign.ownedActions.includes(pickup.actionId)) campaign.ownedActions.push(pickup.actionId);
+        campaign.racks = { LEFT: loadout.state.LEFT.rack.map(slot => slot.id), RIGHT: loadout.state.RIGHT.rack.map(slot => slot.id) };
+      }
+    } else {
+      const previousLength = loadout.state[side].rack.length;
+      replaced = loadout.collect(side, pickup.actionId);
+      combat.rackCapacity = Math.max(combat.rackCapacity, loadout.state[side].rack.length);
+      if (loadout.state[side].rack.length === previousLength && loadout.state[side].rack.some(slot => slot.id === pickup.actionId)) {
+        const owned = loadout.state[side].rack.find(slot => slot.id === pickup.actionId)!;
+        const def = action(owned.id);
+        owned.charges = def.charges;
+        owned.magazine = def.magazine;
+        owned.nextCharge = 0;
+        owned.reloadUntil = 0;
+      }
+    }
+    delete combat.runner.running[side];
+    this.world.entities.remove(entity.id);
+    this.world.spatial.delete(entity.id);
+    if (replaced) this.spawn(replaced, entity.transform, true);
+    this.world.events.emit({
+      type: 'pickup.collected',
+      tick: this.world.tick,
+      sourceId: 1,
+      pickupId: entity.id,
+      side,
+      actionId: pickup.actionId,
+      replaced,
+    });
   }
 }

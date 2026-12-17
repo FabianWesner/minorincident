@@ -1,4 +1,5 @@
 import { streetMap } from './minimapSurface';
+import { corgiFetchToast } from './corgiFetch';
 import { radarCameraFactor, radarPctPerM, radarPlacement, radarRange } from './radarScale';
 import type { LevelHudWidget, LevelViewRegistry, LevelWorldCue, LevelMapRegion } from '../render/levelView';
 import { survivorCuePosition } from './hud/survivorCuePosition';
@@ -177,7 +178,7 @@ export class Hud {
     this.vehicleHint.hidden = true;
     this.root.append(this.vehicleHint);
     this.checkpointToast.style.cssText =
-      'position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:9px 16px;border-radius:10px;background:#171b20e8;color:#fff;font:700 16px/1.2 system-ui,sans-serif;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap';
+      'position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:9px 16px;border-radius:10px;background:#171b20e8;color:#fff;font:700 16px/1.2 system-ui,sans-serif;text-shadow:0 1px 2px #000;pointer-events:none;white-space:pre;text-align:center';
     this.checkpointToast.hidden = true;
     this.root.append(this.checkpointToast);
     // Story bubbles read comfortably: larger outlined text, fade in/out, kept inside the frame above the speaker.
@@ -379,7 +380,15 @@ export class Hud {
     if (!this.loadedScenario) return;
     this.onboarding.reset();
     this.ensureLevelWidget();
-    for (const type of ['combat.hit', 'combat.empty', 'corgi.sound', 'civilian.bark', 'ally.callout', 'pickup.collected'] as const)
+    for (const type of [
+      'combat.hit',
+      'combat.empty',
+      'corgi.sound',
+      'corgi.fetched',
+      'civilian.bark',
+      'ally.callout',
+      'pickup.collected',
+    ] as const)
       this.stops.push(this.game.world.events.on(type, this.event, 20));
   }
   private readonly event = (event: GameEvent): void => {
@@ -425,6 +434,18 @@ export class Hud {
         const origin = this.game.view.project(player.transform.x, player.transform.y, player.transform.z);
         const projected = this.game.view.project(source.transform.x, source.transform.y, source.transform.z);
         this.damage.style.setProperty('--direction', `${Math.atan2(origin[1] - projected[1], projected[0] - origin[0]) - Math.PI / 2}rad`);
+      }
+    } else if (event.type === 'corgi.fetched') {
+      const toast = corgiFetchToast(event, this.game.world.systems.progression?.campaign?.seed);
+      text(this.checkpointToast, toast);
+      this.checkpointToastUntil = this.game.world.tick + (toast.includes('\n') ? 360 : 200);
+      this.checkpointToast.hidden = false;
+      const dog = this.game.world.entities.get(event.id);
+      if (dog) {
+        this.barkUntil = this.game.world.tick + 90;
+        const p = this.game.view.project(dog.transform.x, 0.9, dog.transform.z);
+        this.bark.style.left = `${Math.max(10, Math.min(90, (p[0] + 1) * 50))}%`;
+        this.bark.style.top = `${Math.max(10, Math.min(80, (1 - p[1]) * 50))}%`;
       }
     } else if (event.type === 'corgi.sound' && event.kind === 'warning') {
       this.barkUntil = this.game.world.tick + 120;
@@ -583,9 +604,11 @@ export class Hud {
         ? 'Corgi · rejoining'
         : corgiHiding
           ? 'Corgi · hiding'
-          : corgi.companion?.state === 'fetch'
-            ? 'Corgi · fetching'
-            : 'Corgi · following'
+          : corgi.companion?.carrying
+            ? 'Corgi · bringing you supplies'
+            : corgi.companion?.state === 'fetch'
+              ? 'Corgi · fetching'
+              : 'Corgi · following'
       : 'Corgi · awaiting rescue';
     text(this.companion, corgiStatus);
     attribute(this.corgiBadge, 'title', corgiStatus);

@@ -81,8 +81,11 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
     world.systems.combat.setLoadout(LEFT, RIGHT);
     const ranged = RIGHT.find(id => catalog[id]?.category === 'ranged');
     const melee = [...LEFT].filter(id => catalog[id]?.category === 'melee' && !catalog[id].bareHands);
-    const preferred = ranged ?? melee.sort((a, b) => catalog[b].tier - catalog[a].tier)[0] ?? 'weapon.fists';
-    save.selectedAction = restoreSelectedAction(world.systems.combat.runner.loadout, { ...save, selectedAction: preferred });
+    const fallback = ranged ?? melee.sort((a, b) => catalog[b].tier - catalog[a].tier)[0] ?? 'weapon.fists';
+    save.selectedAction = restoreSelectedAction(world.systems.combat.runner.loadout, {
+      ...save,
+      selectedAction: carriedSelection(save.selectedAction, [...LEFT, ...RIGHT]) ?? fallback,
+    });
     world.systems.progression.campaign!.selectedAction = save.selectedAction;
     if (save.settings.aimAssist) world.systems.combat.assist.setting = save.settings.aimAssist;
   }
@@ -121,4 +124,18 @@ export function campaignLoadout(
 function unarmed(id: string): boolean {
   const def = actionTraits(id);
   return !!def && (!!def.bareHands || !!def.kick);
+}
+/** PO 12-17 ("I should start the level with exactly the same weapon I used in the previous level ... Do not switch the
+ * weapon from one level to another"): the weapon selected when the previous level ended (or the save was written), when the
+ * new racks still hold it; else one of the same category (the rack's first gun for a gun, the strongest melee for melee); else undefined
+ * (the level's default: its ranged weapon, then its best melee). Story removals (L8 launcher handover, L9 bridge loss,
+ * L10 fists restart) already rewrote `selectedAction` or the racks before this runs. */
+export function carriedSelection(selected: string | undefined, rack: readonly string[]): string | undefined {
+  if (!selected || !catalog[selected]) return undefined;
+  if (rack.includes(selected)) return selected;
+  const category = catalog[selected].category;
+  if (category !== 'melee' && category !== 'ranged') return undefined;
+  const same = rack.filter(id => catalog[id]?.category === category && !catalog[id].bareHands && !actionTraits(id)?.kick);
+  // A ranged weapon keeps the level's rack order (its default gun); a melee one takes the strongest melee left.
+  return category === 'ranged' ? same[0] : same.sort((a, b) => catalog[b].tier - catalog[a].tier || a.localeCompare(b))[0];
 }
