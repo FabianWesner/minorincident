@@ -263,6 +263,13 @@ export function migrate(raw: unknown): unknown {
     delete settings.controlMode;
     raw = { ...raw, settings };
   }
+  // PO 2026-12-17 removed the Hard difficulty: older saves may carry `difficulty` ('simple' or 'hard'). Keep them
+  // loadable and drop the field silently; every campaign plays the one regular mode.
+  if (isSaveRecord(raw) && Object.hasOwn(raw, 'difficulty')) {
+    const rest = { ...raw };
+    delete rest.difficulty;
+    raw = rest;
+  }
   // Older saves used the finale-specific field name; keep their resume record.
   if (isSaveRecord(raw) && Object.hasOwn(raw, 'cureResume')) {
     const { cureResume, ...rest } = raw;
@@ -343,7 +350,6 @@ export function validateSave(raw: unknown): raw is CampaignSave {
     !(raw.completedThrough === null || isLevelId(raw.completedThrough))
   )
     return false;
-  if (raw.difficulty !== undefined && !['simple', 'hard'].includes(String(raw.difficulty))) return false;
   if (
     !isSaveStringArray(raw.ownedActions) ||
     (lostWeapons(raw as unknown as CampaignSave) === undefined && courierMoves.some(id => !(raw.ownedActions as string[]).includes(id))) ||

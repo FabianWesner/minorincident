@@ -28,9 +28,8 @@ export interface LoadOptions {
   /** Campaign save: a CampaignSave object or the browser's stored text (localStorage `minor-incident.campaign`). Default:
    *  the level's default preset (what level select uses); L1 starts a new campaign. */
   save?: CampaignSave | string;
-  /** Overrides on the save (character is cosmetic; difficulty changes the world). */
+  /** Override on the save (character is cosmetic). */
   character?: 'female' | 'male';
-  difficulty?: 'simple' | 'hard';
   /** Cosmetic outfit tier 0–4 (normally derived from the save's gear); reported in the observation. */
   gearTier?: number;
   /** Mid-level resume snapshot from `snapshot()` (the game's Resume record). */
@@ -103,7 +102,6 @@ export class HeadlessGame {
     else if (levelPackage(options.level)?.campaign.preset) save = preset(`${options.level}-default`);
     else save = newCampaign(options.character ?? 'female', this.seed);
     if (save && options.character) save.character = options.character;
-    if (save && options.difficulty) save.difficulty = options.difficulty;
     return save;
   }
   /** The campaign bookkeeping the browser does around a level (Game.watchCampaign): completion carry-over and weapon finds. */

@@ -420,7 +420,7 @@ export interface LevelCampaign {
   reservedIds?(campaign: CampaignSave | undefined): number[] | undefined;
   /** Normalizes the save before it is applied to the level's world (a scripted arsenal loss). */
   normalizeSave?(save: CampaignSave): void;
-  /** Restores carried actors from the save once the difficulty is set (a handed-over companion). */
+  /** Restores carried actors from the save once the campaign is applied (a handed-over companion). */
   applyCarried?(world: SimWorld, save: CampaignSave): void;
   /** An arsenal grant of this action resets the racks to the grant (abilities stay). */
   readonly rackResetGrant?: string;

@@ -36,7 +36,7 @@ npm run play:headless -- run --levels all --jobs 4      # levels side by side, o
 Shared options: `--level L3` / `--levels L1-L10|L2,L5|all`, `--seed N` (deterministic: same seed + same inputs = same
 run), `--checkpoint <id>` (authored checkpoint, the game's checkpoint restore), `--save <file>` (a campaign save: the
 browser's stored text from localStorage `minor-incident.campaign`, or plain `CampaignSave` JSON), `--character female|male`,
-`--difficulty simple|hard`, `--gear 0-4` (cosmetic outfit tier, reported only), `--no-frustum` (use the native QA
+`--gear 0-4` (cosmetic outfit tier, reported only), `--no-frustum` (use the native QA
 runner's fallback spawn envelope instead of the follow camera), `--zoom 1.5` (spawn frustum at the PO's close zoom).
 Run options: `--policy bot|<file.ts>`, `--bot-policy complete|newbie|...`, `--script <file>`, `--max-seconds N`
 (game seconds per level, default 1800), `--out report.json`, `--verbose`.

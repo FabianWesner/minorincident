@@ -29,7 +29,6 @@ const { values, positionals } = parseArgs({
     checkpoint: { type: 'string' },
     save: { type: 'string' },
     character: { type: 'string' },
-    difficulty: { type: 'string' },
     gear: { type: 'string' },
     policy: { type: 'string' },
     'bot-policy': { type: 'string', default: 'complete' },
@@ -59,7 +58,6 @@ function loadRequest(level: string): Request {
     ...(values.checkpoint ? { checkpoint: values.checkpoint } : {}),
     ...(values.save ? { save: `@${values.save}` } : {}),
     ...(values.character ? { character: values.character as 'female' | 'male' } : {}),
-    ...(values.difficulty ? { difficulty: values.difficulty as 'simple' | 'hard' } : {}),
     ...(values.gear ? { gearTier: Number(values.gear) } : {}),
   };
 }

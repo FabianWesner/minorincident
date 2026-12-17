@@ -394,20 +394,6 @@ test('health: invulnerability window, delayed regeneration, one death event, res
   expect(p.entity.health.current).toBe(100);
   expect({ progression: { pickups: [...d.systems.progression!.pickups] } }).toEqual(retained);
 
-  // s178 Hard (PO 2026-11-19 "auto-healing is off"): no regeneration after the delay; medkits and
-  // checkpoint/scripted heals still restore. Simple keeps the authored schedule asserted above.
-  const hard = await setup();
-  hard.difficulty = 'hard';
-  hard.systems.player!.damage(40, hard.tick);
-  step(hard, 360);
-  expect(hard.systems.player!.entity.health.current, 'hard: no regeneration after 6 s').toBe(60);
-  const feet = hard.systems.player!.entity.transform;
-  hard.systems.pickups!.spawn('medkit', { x: feet.x, z: feet.z });
-  step(hard, 1);
-  expect(hard.systems.player!.entity.health.current, 'hard: a medkit still restores the courier to full').toBe(100);
-  hard.systems.player!.damage(50, hard.tick);
-  hard.systems.player!.restoreVitals(hard.tick);
-  expect(hard.systems.player!.entity.health.current, 'hard: a checkpoint/scripted restore still heals').toBe(100);
 });
 
 // r2-bike: keyboard movement held head-on into a post or a box corner sidesteps round it instead of stopping dead; a long

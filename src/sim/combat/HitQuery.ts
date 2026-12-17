@@ -1,6 +1,5 @@
 import type { Vec2 } from '../../core/maths';
 import { downed } from './Damage';
-import { fireTarget } from './friendlyFire';
 import type { EntityStore } from '../world/EntityStore';
 import type { EntitySnapshot } from '../world/types';
 import type { SpatialHash } from '../spatial/SpatialHash';
@@ -15,13 +14,11 @@ export class HitQuery {
   readonly hits: EntitySnapshot[] = [];
   private readonly area = { x: 0, z: 0, r: 0 };
   private readonly wallGroups: readonly (readonly CoverWall[])[];
-  /** s178 Hard: when true the courier's melee and guns may also target living humans (friendly fire both ways). */
   constructor(
     private readonly entities: EntityStore,
     private readonly spatial: SpatialHash,
     readonly walls: readonly CoverWall[],
     readonly dynamicWalls: readonly CoverWall[] = [],
-    private readonly friendlyFire: () => boolean = () => false,
   ) {
     this.wallGroups = [walls, dynamicWalls];
   }
@@ -332,17 +329,13 @@ export class HitQuery {
   ): readonly EntitySnapshot[] {
     this.hits.length = 0;
     const limit = dCos((arc * Math.PI) / 360);
-    const friendly = this.friendlyFire();
     for (const id of this.nearby(origin, range + 1e-6)) {
       const target = this.entities.get(id)!;
-      // s178 Hard: a living human (ally, follower, civilian, escort; never the corgi/pets/zoo) is a melee target.
-      const fire = friendly && target.health.current > 0 && fireTarget(target);
       if (
         target.environmentObject ||
         id === sourceId ||
         (target.health.current <= 0 && !(id === ground && downed(target))) ||
-        (!fire &&
-          target.faction !== 'infected' &&
+        (target.faction !== 'infected' &&
           !target.civilian?.eyesGlow &&
           !(civilianGag && target.civilian?.adult && !target.civilian.pet) &&
           !(target.faction === 'environment' && target.combat))
@@ -376,19 +369,16 @@ export class HitQuery {
     trackElevation = false,
   ): EntitySnapshot | null {
     const wallDistance = trackElevation ? range : this.clearDistance(origin, direction, range);
-    const friendly = this.friendlyFire();
     let nearest = wallDistance,
       hit: EntitySnapshot | null = null;
     for (const id of this.nearby(origin, range + 0.5)) {
       const target = this.entities.get(id)!;
-      // s178 Hard: bullets (guns, mounted gun, flying throwables) can also strike living humans.
-      const fire = friendly && target.health.current > 0 && fireTarget(target);
       if (
         target.environmentObject ||
         id === sourceId ||
         excluded?.has(id) ||
         target.health.current <= 0 ||
-        (!fire && target.faction !== 'infected' && !target.civilian?.eyesGlow && !(target.faction === 'environment' && target.combat))
+        (target.faction !== 'infected' && !target.civilian?.eyesGlow && !(target.faction === 'environment' && target.combat))
       )
         continue;
       const dx = target.transform.x - origin.x,

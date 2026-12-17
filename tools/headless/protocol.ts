@@ -18,7 +18,6 @@ export type Request =
       /** A CampaignSave object, the browser's stored save text, or `@path` to a file holding either. */
       save?: CampaignSave | string;
       character?: 'female' | 'male';
-      difficulty?: 'simple' | 'hard';
       gearTier?: number;
     }
   | { cmd: 'step'; controls?: Controls; ticks?: number; until?: string[] }
@@ -75,7 +74,6 @@ export async function handle(game: HeadlessGame, raw: unknown): Promise<Response
           ...(request.checkpoint ? { checkpoint: request.checkpoint } : {}),
           ...(save !== undefined ? { save } : {}),
           ...(request.character ? { character: request.character } : {}),
-          ...(request.difficulty ? { difficulty: request.difficulty } : {}),
           ...(request.gearTier !== undefined ? { gearTier: request.gearTier } : {}),
         };
         return { ok: true, ...(await game.load(options)) };

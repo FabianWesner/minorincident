@@ -7,7 +7,7 @@ import type { Observation } from './observation';
 import type { Request } from './protocol';
 
 export const textHelp = `Commands (ticks: 60 = 1 s; options as key=value; every step command accepts ticks=N until=a,b walk):
-  load L3 [seed=1] [checkpoint=id] [save=@file] [character=male] [difficulty=hard] [gear=0-4]
+  load L3 [seed=1] [checkpoint=id] [save=@file] [character=male] [gear=0-4]
   move N|NE|..|x,z [ticks]     walk/run like a stick (compass: N = -z, E = +x)
   keys WD [ticks]              hold movement keys as on the keyboard (W = screen up = NW)
   goto x z [ticks]             head straight for a point; stops on arrival (until=arrive)
@@ -76,7 +76,6 @@ export function parseCommand(line: string): Request | null {
         ...(opts.checkpoint ? { checkpoint: opts.checkpoint } : {}),
         ...(opts.save ? { save: opts.save } : {}),
         ...(opts.character ? { character: opts.character as 'female' | 'male' } : {}),
-        ...(opts.difficulty ? { difficulty: opts.difficulty as 'simple' | 'hard' } : {}),
         ...(opts.gear ? { gearTier: parseNumber(opts.gear, 'gear') } : {}),
       };
     }

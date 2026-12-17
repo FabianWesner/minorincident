@@ -159,16 +159,16 @@ describe('input log codec', () => {
     const v3Frame = decodeLog(legacy).frames[0];
     expect(v3Frame.selectedWeaponKey).toBe(4);
     expect(v3Frame.legacyWeaponOrder).toBeUndefined();
-    // s178: the replay meta carries the campaign difficulty with the campaign snapshot (replays reproduce
-    // it); pre-s178 logs decode without the field and replay as simple.
-    const s178: Uint8Array[] = [];
-    const withDifficulty = new InputLogEncoder(bytes => s178.push(bytes));
-    withDifficulty.begin({ level: 'L1', seed: 5, difficulty: 'hard', campaign: { version: 2, difficulty: 'hard' } });
-    withDifficulty.add(emptyInput(), 'mouse-only');
-    withDifficulty.end();
-    const s178Log = decodeLog(s178);
-    expect(s178Log.meta).toMatchObject({ difficulty: 'hard' });
-    expect((s178Log.meta!.campaign as { difficulty?: string }).difficulty).toBe('hard');
+    // Replays recorded while the (removed, PO 2026-12-17) difficulty setting existed carry a `difficulty` meta field and
+    // campaign key; they still decode, and new logs never write it.
+    const legacyChunks: Uint8Array[] = [];
+    const legacyEncoder = new InputLogEncoder(bytes => legacyChunks.push(bytes));
+    legacyEncoder.begin({ level: 'L1', seed: 5, difficulty: 'hard', campaign: { version: 2, difficulty: 'hard' } });
+    legacyEncoder.add(emptyInput(), 'mouse-only');
+    legacyEncoder.end();
+    const legacyLog = decodeLog(legacyChunks);
+    expect(legacyLog.meta).toMatchObject({ level: 'L1', seed: 5 });
+    expect(legacyLog.frames).toHaveLength(1);
     expect(log.meta).not.toHaveProperty('difficulty');
   });
 

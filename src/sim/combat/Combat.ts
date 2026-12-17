@@ -11,7 +11,6 @@ import { ActionRunner, type Attack } from './ActionRunner';
 import { Loadout } from './Loadout';
 import { Damage } from './Damage';
 import { HitQuery } from './HitQuery';
-import { fireTarget } from './friendlyFire';
 import { AimAssist } from './AimAssist';
 import { Status } from '../status/Status';
 import { actionTicks } from '../../data/actions/schema';
@@ -40,13 +39,13 @@ interface Projectile {
 export class Combat {
   readonly observations = new EventBus<
     | { type: 'intent.preparing' | 'loadout.preparing' | 'carried.preparing'; tick: number; frame: InputFrame }
-    | { type: 'damage.amount.preparing'; tick: number; hit: import('./Damage').DamageEvent; targetId: number; shieldOpen: boolean; shieldFaceDot: number; hardFullExplosive: boolean }
+    | { type: 'damage.amount.preparing'; tick: number; hit: import('./Damage').DamageEvent; targetId: number; shieldOpen: boolean; shieldFaceDot: number }
     | { type: 'loadout.sequence.preparing'; tick: number; entities: EntitySnapshot[]; sequence: number }
     | { type: 'attack.preparing'; tick: number; attack: Attack }>(event => ({ ...event }));
   private readonly amountRequest = new ClaimPoint<number, number>();
   overrideDamageAmount(targetId: number, amount: number): void { this.amountRequest.claim(targetId, amount); }
-  authoredDamageAmount(hit: import('./Damage').DamageEvent, targetId: number, shieldOpen: boolean, shieldFaceDot: number, hardFullExplosive: boolean): number | undefined {
-    return this.amountRequest.ask(targetId, () => this.observations.emit({ type: 'damage.amount.preparing', tick: this.world.tick, hit, targetId, shieldOpen, shieldFaceDot, hardFullExplosive }));
+  authoredDamageAmount(hit: import('./Damage').DamageEvent, targetId: number, shieldOpen: boolean, shieldFaceDot: number): number | undefined {
+    return this.amountRequest.ask(targetId, () => this.observations.emit({ type: 'damage.amount.preparing', tick: this.world.tick, hit, targetId, shieldOpen, shieldFaceDot }));
   }
   private readonly restoreSequence = new ClaimPoint<'loadout', number>();
   overrideRestoreSequence(sequence: number): void { this.restoreSequence.claim('loadout', sequence); }
@@ -105,7 +104,6 @@ export class Combat {
       world.spatial,
       definition.walls ?? [],
       world.systems.interactables?.walls,
-      () => world.difficulty === 'hard',
     );
     this.effects = new ActionEffects(world);
     this.pickups = new Pickups(world);
@@ -336,8 +334,8 @@ export class Combat {
   ): void {
     if (attack.hit.has(target.id)) return;
     attack.hit.add(target.id);
-    // s178 Hard: an in-place swing on a civilian deals friendly-fire damage instead of the harmless "Hey!" annoy.
-    if (attack.inPlace && type === 'melee' && target.faction === 'civilian' && target.civilian && this.world.difficulty !== 'hard') {
+    // An in-place swing on a civilian is the harmless "Hey!" annoy.
+    if (attack.inPlace && type === 'melee' && target.faction === 'civilian' && target.civilian) {
       this.world.systems.npcs?.civilians.annoy(target, attack.aim);
       return;
     }
@@ -602,12 +600,11 @@ export class Combat {
     const swept = Math.PI * 2 * Math.min(1, (this.world.tick - attack.activeAt + 1) / window),
       start = dAtan2(attack.aim.z, attack.aim.x);
     // The sweep connects with the nearest few only (PO: fight a few, never the whole crowd at once).
-    // s178 Hard: living humans are swept too (friendly fire both ways; corgi/pets/zoo animals stay out).
     if (!attack.sweep) {
       const d = (e: EntitySnapshot) => dHypot(e.transform.x - source.transform.x, e.transform.z - source.transform.z);
       attack.sweep = this.query
         .melee(source.id, source.transform, attack.aim, def.range, 360, 1000)
-        .filter(e => e.faction === 'infected' || (this.world.difficulty === 'hard' && fireTarget(e)))
+        .filter(e => e.faction === 'infected')
         .sort((a, b) => d(a) - d(b) || a.id - b.id)
         .slice(0, def.maxTargets)
         .map(e => e.id);

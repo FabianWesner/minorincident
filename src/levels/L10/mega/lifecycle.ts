@@ -71,7 +71,7 @@ export function installPursuitLifecycle(world: SimWorld): () => void {
     if (!target?.infected?.pursuit) return;
     world.systems.combat!.overrideDamageAmount(
       target.id,
-      pursuitDamageAmount(world, event.hit, target, event.shieldOpen, event.shieldFaceDot, event.hardFullExplosive),
+      pursuitDamageAmount(world, event.hit, target, event.shieldOpen, event.shieldFaceDot),
     );
   });
   return () => {

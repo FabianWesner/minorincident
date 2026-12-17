@@ -42,8 +42,6 @@ export function applyCampaign(world: SimWorld, save: CampaignSave): void {
   const campaign = world.level?.campaign;
   campaign?.normalizeSave?.(save);
   if (!world.systems.player) throw new Error('Progression needs a survivor');
-  // The campaign's difficulty owns the live world (level select, checkpoint restore and restart keep it).
-  world.difficulty = save.difficulty === 'hard' ? 'hard' : 'simple';
   campaign?.applyCarried?.(world, save);
   const m = modifiers(save),
     player = world.systems.player;
