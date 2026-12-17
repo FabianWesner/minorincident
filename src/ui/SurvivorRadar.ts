@@ -18,7 +18,7 @@ export class SurvivorRadar {
       map.append(pin);
     }
   }
-  update(entities: EntityStore, px: number, pz: number, cameraFactor = 1): void {
+  update(entities: EntityStore, px: number, pz: number, cameraFactor = 1, yaw = 0): void {
     let count = 0;
     for (const entity of entities.iterate()) {
       if (
@@ -42,7 +42,7 @@ export class SurvivorRadar {
       const pin = this.pins[count];
       if (!pin) break;
       count++;
-      const { left, top, clamped } = radarPlacement(entity.transform.x - px, entity.transform.z - pz, true, cameraFactor);
+      const { left, top, clamped } = radarPlacement(entity.transform.x - px, entity.transform.z - pz, true, cameraFactor, yaw);
       setHidden(pin, false);
       attribute(pin, 'data-entity-id', String(entity.id));
       attribute(pin, 'aria-label', civilian?.survivor?.key ?? 'Survivor');
