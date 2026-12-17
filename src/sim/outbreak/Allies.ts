@@ -242,12 +242,7 @@ function allyFilters(b: AllyBase, sees: (a: { x: number; z: number }, b: { x: nu
   // perf: an uninfected listener hears only within 2 m; the shared range rule of Perception.hears runs first.
   const audibleThreat =
     (a.role === 'civilian' || a.forceUntil > tick) &&
-    ai.active.some(
-      o =>
-        (e.infected || withinUninfectedHearing(e, o.transform)) &&
-        isLiveInfected(o, { notEmerging: true }) &&
-        heard(o),
-    );
+    ai.active.some(o => (e.infected || withinUninfectedHearing(e, o.transform)) && isLiveInfected(o, { notEmerging: true }) && heard(o));
   return { ...b, player, visible, finishable, heard, defence, inView, policeCanEngage, audibleThreat };
 }
 
@@ -264,7 +259,14 @@ function allyStaysCalm(t: AllyTick): boolean | undefined {
     !audibleThreat
   )
     return false;
-  if (!c.survivor && tick >= (c.dangerUntil ?? 0) && a.role === 'civilian' && a.engaged && !audibleThreat && (tick + ordinalOf(e)) % 6 === 0) {
+  if (
+    !c.survivor &&
+    tick >= (c.dangerUntil ?? 0) &&
+    a.role === 'civilian' &&
+    a.engaged &&
+    !audibleThreat &&
+    (tick + ordinalOf(e)) % 6 === 0
+  ) {
     let close = 0;
     for (const o of ai.active)
       if (
@@ -420,7 +422,11 @@ function allyFight(t: AllyTick, f: AllyFollow): boolean | undefined {
   if (
     c.state !== 'grabbed' &&
     !forced &&
-    (!target || target.health.current <= 0 || !target.infected || target.hidden || (tick + ordinalOf(e)) % (a.role === 'soldier' ? 15 : 6) === 0)
+    (!target ||
+      target.health.current <= 0 ||
+      !target.infected ||
+      target.hidden ||
+      (tick + ordinalOf(e)) % (a.role === 'soldier' ? 15 : 6) === 0)
   ) {
     target = allyRescan(t, reachM, post, gun);
   }

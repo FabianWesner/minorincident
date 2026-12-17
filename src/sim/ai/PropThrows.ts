@@ -286,8 +286,10 @@ export class PropThrows {
       ...object,
       sourceId: source.id,
       physics: !!body,
-      radius: this.world.systems.props?.items.find(p => p.entityId === object.objectId)?.radius ??
-        this.props.find(p => p.id === object.objectId)?.radius ?? 1,
+      radius:
+        this.world.systems.props?.items.find(p => p.entityId === object.objectId)?.radius ??
+        this.props.find(p => p.id === object.objectId)?.radius ??
+        1,
       y: source.transform.y + 1.8,
       ...(body ? { damping: body.linearDamping() } : {}),
       started: this.world.tick,
@@ -298,7 +300,13 @@ export class PropThrows {
       distance: 0,
       range: initialRange,
     };
-    this.world.systems.infected!.notifyProjectile({ type: 'projectile.launching', tick: this.world.tick, actorId: source.id, attack: a, distance });
+    this.world.systems.infected!.notifyProjectile({
+      type: 'projectile.launching',
+      tick: this.world.tick,
+      actorId: source.id,
+      attack: a,
+      distance,
+    });
     const range = a.projectile.range;
     if (body) {
       body.setLinearDamping(0);
@@ -368,8 +376,7 @@ export class PropThrows {
     let victim: EntitySnapshot | undefined,
       along = Infinity;
     const hitRadius = Math.max(1, f.radius ?? 1);
-    for (const human of this.world.systems.infected!.hearing.humans.within(p, hitRadius + 0.2)) {
-      const e = this.world.entities.get(human.id);
+    for (const e of this.struckBodies(p, hitRadius + 0.2, source, f)) {
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
       const floor = this.world.systems.districts?.groundHeight(p.x, p.z) ?? 0;
       const height = body ? body.translation().y : floor + 0.7 + 1.3 * (1 - next / f.range) + dSin((Math.PI * next) / f.range) * 0.6;
@@ -398,11 +405,18 @@ export class PropThrows {
         base: 30,
         multiplier: 1,
         type: 'projectile',
+        thrown: true,
         knockback: 0,
         stagger: 0.8,
         knockdownTicks: 48,
       };
-      this.world.systems.infected!.notifyProjectile({ type: 'projectile.hitting', tick: this.world.tick, actorId: source.id, attack: a, hit });
+      this.world.systems.infected!.notifyProjectile({
+        type: 'projectile.hitting',
+        tick: this.world.tick,
+        actorId: source.id,
+        attack: a,
+        hit,
+      });
       const amount = this.world.systems.combat!.damage.apply(hit);
       this.world.events.emit({
         type: 'infected.attack',
@@ -424,8 +438,35 @@ export class PropThrows {
     }
     return false;
   }
+  /**
+   * Everyone a thrown object can strike near `p`: living humans and, PO 2026-12-17 ("When the Mega throws a stone and hits a
+   * zombie or a regular civilian, they should also get hurt by it, not only the player"), other infected too (never the
+   * thrower or the living body it threw).
+   */
+  private *struckBodies(p: { x: number; z: number }, r: number, source: { id: number }, f: { objectId: number }): Iterable<EntitySnapshot> {
+    const seen = new Set<number>();
+    for (const human of this.world.systems.infected!.hearing.humans.within(p, r)) {
+      const e = this.world.entities.get(human.id);
+      if (e && !seen.has(e.id)) {
+        seen.add(e.id);
+        yield e;
+      }
+    }
+    for (const id of this.world.spatial.query({ x: p.x, z: p.z, r })) {
+      const e = this.world.entities.get(id);
+      if (!e?.infected || seen.has(id) || id === source.id || id === f.objectId || e.hidden || e.health.current <= 0) continue;
+      if (dHypot(e.transform.x - p.x, e.transform.z - p.z) > r) continue;
+      seen.add(id);
+      yield e;
+    }
+  }
   private impact(source: EntitySnapshot, p: { x: number; z: number }): void {
-    this.world.systems.infected!.notifyProjectile({ type: 'projectile.impacted', tick: this.world.tick, actorId: source.id, position: { x: p.x, z: p.z } });
+    this.world.systems.infected!.notifyProjectile({
+      type: 'projectile.impacted',
+      tick: this.world.tick,
+      actorId: source.id,
+      position: { x: p.x, z: p.z },
+    });
   }
   positionProjectile(a: InfectedSpecialAttack, settled: boolean): void {
     if (a.projectile?.fromY !== undefined) {
@@ -457,7 +498,13 @@ export class PropThrows {
       }
       if (e) Object.assign(e.transform, { x, y: floor + 0.7 + height, z });
       if (f.living && settled && e?.infected) {
-        this.world.systems.infected!.notifyProjectile({ type: 'projectile.settling', tick: this.world.tick, actorId: f.sourceId ?? -1, targetId: e.id, attack: a });
+        this.world.systems.infected!.notifyProjectile({
+          type: 'projectile.settling',
+          tick: this.world.tick,
+          actorId: f.sourceId ?? -1,
+          targetId: e.id,
+          attack: a,
+        });
         delete e.attachedTo;
         e.transform.y = floor + 0.7;
         if (e.health.current > 0) {
@@ -584,8 +631,7 @@ export class PropThrows {
     this.positionProjectile(a, false);
     let victim: EntitySnapshot | undefined,
       along = Infinity;
-    for (const human of this.world.systems.infected!.hearing.humans.within(p, 1.2)) {
-      const e = this.world.entities.get(human.id);
+    for (const e of this.struckBodies(p, 1.2, source, f)) {
       if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
       const vx = e.transform.x - old.x,
         vz = e.transform.z - old.z,
@@ -608,9 +654,8 @@ export class PropThrows {
     // A lob comes down on its landing ring: the nearest human within 2 m of where it lands (the group shuffles while it flies).
     if (!victim && f.lob && next >= f.range) {
       let best = 2;
-      for (const human of this.world.systems.infected!.hearing.humans.within(p, 2)) {
-        const e = this.world.entities.get(human.id),
-          d = e ? dHypot(e.transform.x - p.x, e.transform.z - p.z) : Infinity;
+      for (const e of this.struckBodies(p, 2, source, f)) {
+        const d = dHypot(e.transform.x - p.x, e.transform.z - p.z);
         if (!e || e.health.current <= 0 || e.companion || e.escort?.child || storyProtected(this.world, e) || d > best) continue;
         best = d;
         victim = e;
@@ -627,6 +672,7 @@ export class PropThrows {
         base: this.world.hooks.infected?.projectileBase?.(this.world, source) ?? (f.lob && victim.id !== 1 ? 8 : 30),
         multiplier: 1,
         type: 'projectile',
+        thrown: true,
         knockback: 0,
         stagger: 0.8,
         knockdownTicks: 48,
@@ -740,12 +786,25 @@ export class PropThrows {
       if (controller)
         for (let c = 0; c < controller.numComputedCollisions(); c++)
           if (controller.computedCollision(c)?.collider?.parent()?.handle === flight.prop.body.handle) contact = true;
-      if (contact || dHypot3(p.x - player.transform.x, p.y - player.transform.y, p.z - player.transform.z) < flight.prop.radius + 0.6) {
+      let struck: EntitySnapshot | undefined =
+        contact || dHypot3(p.x - player.transform.x, p.y - player.transform.y, p.z - player.transform.z) < flight.prop.radius + 0.6
+          ? player
+          : undefined;
+      // PO 2026-12-17: a thrown car or crate hurts anyone it strikes (civilians, soldiers, other infected), not only her.
+      if (!struck)
+        for (const e of this.struckBodies(p, flight.prop.radius + 0.6, { id: flight.sourceId }, { objectId: -1 })) {
+          if (e.id === 1 || e.companion || e.escort?.child || storyProtected(this.world, e)) continue;
+          if (dHypot3(p.x - e.transform.x, p.y - e.transform.y, p.z - e.transform.z) >= flight.prop.radius + 0.6) continue;
+          struck = e;
+          break;
+        }
+      if (struck) {
         const speed = dHypot3(v.x, v.y, v.z),
           damage = Math.min(80, flight.prop.mass * speed * speed * 0.005);
         const amount = this.world.systems.combat!.damage.apply({
           sourceId: flight.sourceId,
-          targetId: 1,
+          targetId: struck.id,
+          thrown: true,
           attackId: flight.attackId,
           actionId: 'infected.alpha.throw',
           origin: p,
@@ -761,7 +820,7 @@ export class PropThrows {
           type: 'infected.attack',
           tick: this.world.tick,
           sourceId: flight.sourceId,
-          targetId: 1,
+          targetId: struck.id,
           attackId: flight.attackId,
           special: 'prop-throw',
           amount,

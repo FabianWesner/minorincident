@@ -49,6 +49,8 @@ export interface DamageEvent {
   arenaScenery?: boolean;
   /** Set by the damage seam: a story-protected soldier is hurt and knocked about like anyone, but kept at 1 HP. */
   keepAlive?: boolean;
+  /** A thrown object (stone, debris, car): it hurts whoever it strikes, the thrower's own side included. */
+  thrown?: boolean;
 }
 /** A knocked-down infected that will get up again (PO "Infected recover"): 0 HP, yet not a corpse. */
 export function downed(e: EntitySnapshot): boolean {
@@ -65,7 +67,8 @@ export function damageAmount(
   levelDirectScale = false,
 ): number {
   let amount = baseDamageAmount(hit, target, shieldOpen, shieldFaceDot, hardFullExplosive, levelDirectScale);
-  const act = actionTraits(hit.actionId), traits = infectedTraits(target.archetype);
+  const act = actionTraits(hit.actionId),
+    traits = infectedTraits(target.archetype);
   if (traits?.alpha) {
     let multiplier = alphaDamageMultiplier(act?.vsAlpha, hit.type);
     if (target.infected?.alphaType === 'armoured' && hit.type === 'bullet') {
@@ -93,14 +96,19 @@ export function damageAmount(
   return Math.max(0, amount);
 }
 /** Common base, environmental scaling and directional shield calculation before archetype resistance. */
-export function baseDamageAmount(hit: DamageEvent, target: EntitySnapshot, shieldOpen = false, shieldFaceDot = 0.5,
-  hardFullExplosive = false, levelDirectScale = false): number {
+export function baseDamageAmount(
+  hit: DamageEvent,
+  target: EntitySnapshot,
+  shieldOpen = false,
+  shieldFaceDot = 0.5,
+  hardFullExplosive = false,
+  levelDirectScale = false,
+): number {
   let amount = hit.base * hit.multiplier;
   const act = actionTraits(hit.actionId),
     traits = infectedTraits(target.archetype);
   // Preserve the old 4.5 direct tick against the campaign Mega and arena bosses.
-  if (act?.bossDirectScale !== undefined && hit.type === 'bullet' && levelDirectScale)
-    amount *= act.bossDirectScale;
+  if (act?.bossDirectScale !== undefined && hit.type === 'bullet' && levelDirectScale) amount *= act.bossDirectScale;
   const fireScale = traits?.fireScale;
   if (fireScale && (hit.fire || !!act?.fire || (!!fireScale.environmental && environmentalFireIds.has(hit.actionId))))
     amount *= fireScale.factor;
@@ -123,10 +131,15 @@ export function baseDamageAmount(hit: DamageEvent, target: EntitySnapshot, shiel
   return amount;
 }
 export class Damage {
-  private decide<V>(slot: ClaimPoint<number, V>, hook: ((world: SimWorld, event: DamagePolicyEvent) => DamagePolicyReply | undefined) | undefined,
-    event: DamagePolicyEvent, select: (reply: DamagePolicyReply) => V | undefined): V | undefined {
+  private decide<V>(
+    slot: ClaimPoint<number, V>,
+    hook: ((world: SimWorld, event: DamagePolicyEvent) => DamagePolicyReply | undefined) | undefined,
+    event: DamagePolicyEvent,
+    select: (reply: DamagePolicyReply) => V | undefined,
+  ): V | undefined {
     return slot.ask(event.targetId, () => {
-      const reply = hook?.(this.world, event), value = reply && select(reply);
+      const reply = hook?.(this.world, event),
+        value = reply && select(reply);
       if (value !== undefined) slot.claim(event.targetId, value);
     });
   }
@@ -136,47 +149,131 @@ export class Damage {
   private readonly flinchRequest = new ClaimPoint<number>();
   private readonly heavyRequest = new ClaimPoint<number>();
   private interruptHit(hit: DamageEvent, targetId: number, protectedWindup: boolean): DamageEvent {
-    return this.decide(this.interruption, this.world.hooks.hitResponse, { type: 'damage.interrupting', tick: this.world.tick, hit, targetId, protectedWindup }, reply => reply.hit) ?? hit;
+    return (
+      this.decide(
+        this.interruption,
+        this.world.hooks.hitResponse,
+        { type: 'damage.interrupting', tick: this.world.tick, hit, targetId, protectedWindup },
+        reply => reply.hit,
+      ) ?? hit
+    );
   }
   private adjustedStagger(hit: DamageEvent, targetId: number, stagger: number): number {
-    return this.decide(this.staggerRequest, this.world.hooks.hitResponse, { type: 'damage.stagger.preparing', tick: this.world.tick, hit, targetId, stagger }, reply => reply.stagger) ?? stagger;
+    return (
+      this.decide(
+        this.staggerRequest,
+        this.world.hooks.hitResponse,
+        { type: 'damage.stagger.preparing', tick: this.world.tick, hit, targetId, stagger },
+        reply => reply.stagger,
+      ) ?? stagger
+    );
   }
   private reactionForced(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.forcedReaction, this.world.hooks.hitResponse, { type: 'damage.reaction.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
+    return (
+      this.decide(
+        this.forcedReaction,
+        this.world.hooks.hitResponse,
+        { type: 'damage.reaction.considering', tick: this.world.tick, hit, targetId },
+        reply => reply.claim,
+      ) === true
+    );
   }
   private flinchSuppressed(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.flinchRequest, this.world.hooks.hitResponse, { type: 'damage.flinch.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
+    return (
+      this.decide(
+        this.flinchRequest,
+        this.world.hooks.hitResponse,
+        { type: 'damage.flinch.considering', tick: this.world.tick, hit, targetId },
+        reply => reply.claim,
+      ) === true
+    );
   }
   private heavySuppressed(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.heavyRequest, this.world.hooks.hitResponse, { type: 'damage.heavy.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
+    return (
+      this.decide(
+        this.heavyRequest,
+        this.world.hooks.hitResponse,
+        { type: 'damage.heavy.considering', tick: this.world.tick, hit, targetId },
+        reply => reply.claim,
+      ) === true
+    );
   }
   private readonly floorRequest = new ClaimPoint<number>();
   private flooringHeld(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.floorRequest, this.world.hooks.crowdImpact, { type: 'damage.floor.considering', tick: this.world.tick, hit, targetId }, reply => reply.claim) === true;
+    return (
+      this.decide(
+        this.floorRequest,
+        this.world.hooks.crowdImpact,
+        { type: 'damage.floor.considering', tick: this.world.tick, hit, targetId },
+        reply => reply.claim,
+      ) === true
+    );
   }
   private readonly factionHit = new ClaimPoint<number>();
   private readonly poise = new ClaimPoint<number>();
   private readonly knockdown = new ClaimPoint<number>();
   private readonly kickSweep = new ClaimPoint<number>();
   private factionAllowed(hit: DamageEvent, targetId: number, sourceId: number): boolean {
-    return this.decide(this.factionHit, this.world.hooks.crowdImpact, { type: 'damage.faction.considering', tick: this.world.tick, hit, targetId, sourceId }, reply => reply.claim) === true;
+    return (
+      this.decide(
+        this.factionHit,
+        this.world.hooks.crowdImpact,
+        { type: 'damage.faction.considering', tick: this.world.tick, hit, targetId, sourceId },
+        reply => reply.claim,
+      ) === true
+    );
   }
   private poiseHeld(hit: DamageEvent, targetId: number, sourceId: number): boolean {
-    return this.decide(this.poise, this.world.hooks.crowdImpact, { type: 'damage.poise.preparing', tick: this.world.tick, hit, targetId, sourceId }, reply => reply.claim) === true;
+    return (
+      this.decide(
+        this.poise,
+        this.world.hooks.crowdImpact,
+        { type: 'damage.poise.preparing', tick: this.world.tick, hit, targetId, sourceId },
+        reply => reply.claim,
+      ) === true
+    );
   }
   private knockdownHeld(hit: DamageEvent, targetId: number, sourceId: number): boolean {
-    return this.decide(this.knockdown, this.world.hooks.crowdImpact, { type: 'damage.knockdown.preparing', tick: this.world.tick, hit, targetId, sourceId }, reply => reply.claim) === true;
+    return (
+      this.decide(
+        this.knockdown,
+        this.world.hooks.crowdImpact,
+        { type: 'damage.knockdown.preparing', tick: this.world.tick, hit, targetId, sourceId },
+        reply => reply.claim,
+      ) === true
+    );
   }
   private completeAuthoredKick(hit: DamageEvent, targetId: number, bodyId: number, from: Vec2): boolean {
-    return this.decide(this.kickSweep, this.world.hooks.crowdImpact, { type: 'damage.kick.sweeping', tick: this.world.tick, hit, targetId, bodyId, from }, reply => reply.claim) === true;
+    return (
+      this.decide(
+        this.kickSweep,
+        this.world.hooks.crowdImpact,
+        { type: 'damage.kick.sweeping', tick: this.world.tick, hit, targetId, bodyId, from },
+        reply => reply.claim,
+      ) === true
+    );
   }
   private readonly screenedHit = new ClaimPoint<number, DamageEvent>();
   private readonly admission = new ClaimPoint<number>();
   private screenAuthoredHit(hit: DamageEvent, targetId: number): DamageEvent {
-    return this.decide(this.screenedHit, this.world.hooks.hitAdmission, { type: 'damage.screening', tick: this.world.tick, hit, targetId }, reply => reply.hit) ?? hit;
+    return (
+      this.decide(
+        this.screenedHit,
+        this.world.hooks.hitAdmission,
+        { type: 'damage.screening', tick: this.world.tick, hit, targetId },
+        reply => reply.hit,
+      ) ?? hit
+    );
   }
   private admitsHit(hit: DamageEvent, targetId: number): boolean {
-    return this.decide(this.admission, this.world.hooks.hitAdmission, { type: 'damage.admitting', tick: this.world.tick, hit, targetId }, reply => reply.claim) !== true;
+    return (
+      this.decide(
+        this.admission,
+        this.world.hooks.hitAdmission,
+        { type: 'damage.admitting', tick: this.world.tick, hit, targetId },
+        reply => reply.claim,
+      ) !== true
+    );
   }
 
   get god(): boolean {
@@ -201,9 +298,16 @@ export class Damage {
         dHypot(origin.x - target.transform.x, origin.z - target.transform.z) <= target.combat.radius + 0.8);
     const faceDot = infectedTraits(target.archetype)?.riotShield ? dCos((riotShieldResponse.faceHalfAngleDeg * Math.PI) / 180) : 0.5;
     const directionalHit = target.combat?.shield && hit.shotOrigin ? { ...hit, origin } : hit;
-    let amount = this.world.systems.combat!.authoredDamageAmount(directionalHit, target.id, open, faceDot, hardFullExplosive) ??
-      damageAmount(directionalHit, target, open, faceDot, hardFullExplosive,
-      this.world.hooks.actorCombat?.(this.world, target)?.directScale);
+    let amount =
+      this.world.systems.combat!.authoredDamageAmount(directionalHit, target.id, open, faceDot, hardFullExplosive) ??
+      damageAmount(
+        directionalHit,
+        target,
+        open,
+        faceDot,
+        hardFullExplosive,
+        this.world.hooks.actorCombat?.(this.world, target)?.directScale,
+      );
     const levelScale = this.world.hooks.damageScale?.(this.world, target, hit);
     if (levelScale !== undefined) amount *= levelScale;
     return glance ? amount * riotShieldResponse.chipFraction : amount;
@@ -409,7 +513,15 @@ export class Damage {
     traits: ReturnType<typeof infectedTraits>,
     hardHit: boolean,
   ): { hit: DamageEvent; alphaSoldierHit: boolean } | null {
-    if (hit.type !== 'explosive' && hit.type !== 'status' && target.faction === source.faction && !hardHit && !this.factionAllowed(hit, target.id, source.id)) return null;
+    if (
+      hit.type !== 'explosive' &&
+      hit.type !== 'status' &&
+      !hit.thrown &&
+      target.faction === source.faction &&
+      !hardHit &&
+      !this.factionAllowed(hit, target.id, source.id)
+    )
+      return null;
     // In Simple, friendly-capable bullets never damage the courier. No path produces such a hit today
     // (allies only ever aim at infected and hold fire through humans, HitQuery.alliedShotClear); the guard
     // makes the no-friendly-fire rule explicit at the damage seam. Hard removes it.
@@ -469,11 +581,7 @@ export class Damage {
   private armourHit(hit: DamageEvent, target: EntitySnapshot, act: ReturnType<typeof actionTraits>): ArmourResult | null {
     const floors = act?.floors;
     const pipeDown =
-      !!floors &&
-      hit.type === 'explosive' &&
-      !!target.infected &&
-      target.health.current > 0 &&
-      !this.flooringHeld(hit, target.id);
+      !!floors && hit.type === 'explosive' && !!target.infected && target.health.current > 0 && !this.flooringHeld(hit, target.id);
     if (!this.admitsHit(hit, target.id)) return null;
     let shieldGlance = false,
       shieldBreak = false;
@@ -606,7 +714,9 @@ export class Damage {
       combat.reaction = {
         index: (previous + 1) % 6,
         started: this.world.tick,
-        until: this.world.tick + (heavy ? 80 : Math.max(this.world.hooks.actorCombat?.(this.world, target)?.minimumReactionTicks ?? 1, ticksCeil(stagger))),
+        until:
+          this.world.tick +
+          (heavy ? 80 : Math.max(this.world.hooks.actorCombat?.(this.world, target)?.minimumReactionTicks ?? 1, ticksCeil(stagger))),
         direction: { ...hit.direction },
         from,
         to: { x: target.transform.x, z: target.transform.z },
