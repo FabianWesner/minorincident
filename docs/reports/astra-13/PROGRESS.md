@@ -9,3 +9,6 @@ The seed 1 L4 bot reached the barred door at tick 8811. At tick 8851 the courier
 The room placement and all six cellar collision boxes match. No simulation, layout, camera controls or plaza changes.
 
 Verified in headless WebGL2 on Metal, with the active renderer tier recorded for each shot. Typecheck, changed-file ESLint, 48 render tests and all 13 architecture and fixture files passed in single-worker groups. The shared cellar mask now owns the 3.8 m fade distance.
+
+## Shelter and first-person arms
+Mia's scanned palms were already flexed forward before the cower clip bent her arms. Aligned the forearms on each prepared civilian copy with the bind wrist, easing the correction through the elbow. [Eye-height check](elbows.jpg) at 1.3 m. Tested gesture, cower, give, carry, flee and walk on the 11 shelter looks in the live mission with scripted clips, HIGH and LOW.

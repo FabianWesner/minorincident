@@ -1,3 +1,4 @@
+import { fitForearms } from '../fitForearms';
 import { detailPortrait } from '../../assets/figureAlbedo';
 import { bindFace, faceElevation } from '../../characters/facialMotion';
 import { portraitCode } from '../../characters/portrait';
@@ -141,7 +142,7 @@ export class CivilianBatch extends CivilianState {
     if (key) rememberPreparedCrowd(key, cached, baked);
     const fitted = !!baked.geometry.userData.vertexSkin;
     this.sculpted = fitted;
-    if (fitted) baked.clip = civilianPoseAtlas(baked, model, this.model);
+    if (fitted) { fitForearms(baked); baked.clip = civilianPoseAtlas(baked, model, this.model); }
     this.gunAim = new CrowdGunAim(model, baked.clip.parts, faceElevation(this.model));
     // Retargeted bodies have different pelvis heights. Seat anchors describe
     // the shared authored rig; compensate once from this body's baked sit pose.
