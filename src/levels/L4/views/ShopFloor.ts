@@ -119,9 +119,9 @@ export class ShopFloor extends Cellar {
     field.push(
       footprint({
         type: 'point',
-        color: 'light_led_white',
-        intensity: 9,
-        range: 4.7,
+        color: 'light_neon_blue',
+        intensity: 17,
+        range: 6.4,
         flicker: 'none',
         shadow: 'none',
         position: [this.centre.x, 2.4, this.centre.z - 3.46],

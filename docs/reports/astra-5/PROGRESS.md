@@ -15,3 +15,9 @@ Peak draws / triangles went from 229 / 811,162 to 228 / 811,162.
 The precinct had the same amber wash as the shops. The emergency services and street prop sheets suggested splitting the light at the badge into blue and red pools. A lower sun now casts shadows across the overturned van and bus lane, with lighter sky fill to keep the officers visible behind the barricade.
 
 Peak draws / triangles went from 340 / 751,608 to 340 / 754,572.
+
+## [L4 · Separate the sunlit fair, alarm and cellar retreat](L4.jpg)
+
+The fair and collapse shared a heavy orange cast. I used the civic park and safe-zone drafts to separate clear daylight from the alarm. Higher sun brings out the bus and grass, practical lighting takes over during the attack, and the cool bench light splits the cellar from its amber stairwell.
+
+Peak draws / triangles went from 219 / 778,580 to 210 / 777,452.
