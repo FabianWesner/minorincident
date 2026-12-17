@@ -2,7 +2,7 @@ import { ordinaryPassive as passivePolicy } from '../passivePolicy';
 import type { FixtureTasks } from '../fixtureContext';
 const fixtureTasks = (): FixtureTasks => ({});
 import { fixturePlan } from './fixturePlan';
-import { ordinaryVerdict as verdictPolicy } from '../verdictPolicy';
+import { verdictPolicy } from './verdictPolicy';
 import { kitingPolicy } from './kitingPolicy';
 import { stages } from './stages';
 /** Owns the native zoo route and its survivor census. */

@@ -53,7 +53,8 @@ async function execute(job: StageJob): Promise<StageResult> {
   console.log(`[qa:threat:stage] start ${job.id}`);
   const result: StageResult = { job, seconds: 0, startedAt, endedAt: startedAt };
   try {
-    if (job.kind === 'follower') result.follower = await runSeed({ ...job, tier: 'low' });
+    if (job.kind === 'follower')
+      result.follower = await runSeed({ ...job, tier: 'low', passiveSeconds: levelQa(job.level).native.stages.passiveSeconds });
     else if (await levelQa(job.level).native.stages.execute(job, result)) {
       // The level owns special census and seed stages.
     } else {
