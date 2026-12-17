@@ -233,7 +233,10 @@ export class Loadout {
   }
   current(side: Side): ActionSlot {
     const state = this.state[side];
-    return state.index === -1 ? (state.unarmed ??= rackSlot('weapon.fists', this.definition)) : state.rack[state.index];
+    if (state.index === -1) return (state.unarmed ??= rackSlot('weapon.fists', this.definition));
+    // A selection past the rack (rack replaced or shrunk) falls back to the first carried weapon, else the last slot.
+    if (!state.rack[state.index]) state.index = Math.max(0, state.rack.findIndex(slot => !this.definition(slot.id).companion));
+    return state.rack[state.index];
   }
   /** Zero capacity means bottomless campaign ammo, not an exhausted magazine. */
   hasAmmo(slot: ActionSlot): boolean {
