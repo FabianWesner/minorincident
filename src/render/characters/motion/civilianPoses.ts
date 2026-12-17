@@ -6,12 +6,34 @@ import { facePalette, residentExpression, moveFeature } from '../residentFace';
 import { fieldBearing, personalize } from './bearing';
 import { turned } from './infected';
 import { rescue } from './rescue';
-import { routines } from './routines';
+import { routines, seatedAt } from './routines';
+import { seatSpecs, sitHipHeight } from '../../../sim/district/seats';
+import { canonicalScale } from '../../../content/districts/canonicalScale';
 import { residents } from './residents';
-import type { Movement } from './pose';
+import type { Movement, Pose } from './pose';
 
 type Clip = PreparedCivilian['clip'];
-export const civilianPoseNames = [...civilianClips, 'ally-swing', 'parcel-walk'] as const;
+/**
+ * Seated rows for actual seat heights (coordinator 12-17 after the canonical seat sizes: "hip on the seat, feet on the ground").
+ * `lift` is the sitter's root lift above its ground (seats.ts `seatAnchor().lift`): every authored seat at its canonical size,
+ * plus a 4 cm grid for staged seats (kerbs, crates). Each row is the `npc-sit` hold with the thigh angle solved per body, so the
+ * lowest foot vertex lands where it stands in `idle`.
+ */
+const seatLifts = [
+  ...new Set(Object.entries(seatSpecs).map(([id, spec]) => +(spec.top * canonicalScale(id) + 0.12 - sitHipHeight).toFixed(4))),
+];
+export const sitRowLifts: readonly number[] = [
+  ...seatLifts,
+  ...[-0.12, -0.08, -0.04, 0, 0.04, 0.08, 0.12].filter(l => seatLifts.every(s => Math.abs(s - l) > 0.015)),
+];
+const sitRowNames = sitRowLifts.map((_, i) => `npc-sit@${i}`);
+/** Index of the seated row nearest to a root lift (metres above the sitter's ground). */
+export function nearestSitRow(lift: number): number {
+  let best = 0;
+  for (let i = 1; i < sitRowLifts.length; i++) if (Math.abs(sitRowLifts[i] - lift) < Math.abs(sitRowLifts[best] - lift)) best = i;
+  return best;
+}
+export const civilianPoseNames = [...civilianClips, 'ally-swing', 'parcel-walk', ...sitRowNames] as const;
 const motions: Record<string, Movement> = { ...residents, ...routines, ...rescue, ...turned };
 const campaignAtlases = new WeakMap<Clip, Clip>();
 
@@ -62,21 +84,25 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   });
   const world = parts.map(() => new Matrix4());
   const points = floorSamples(baked, parts, binds);
+  const sitSolver = seatedRows(parts, local, points, id);
   const scale = new Vector3();
   const rotation = new Quaternion(),
     euler = new Euler(),
     v = new Vector3();
+  const sitRow = (name: string) => (name.startsWith('npc-sit@') ? Number(name.slice(8)) : -1);
   for (const [index, name] of civilianPoseNames.entries()) {
-    const sample = motions[name];
+    const row = sitRow(name);
+    const sample = row >= 0 ? sitSolver(row) : motions[name];
     if (!sample) throw new Error('Missing civilian motion ' + name);
     const floor = /^(civ-grabbed|crawl|die|death-|knockdown|flung|get-up|infection-collapse|infection-rise)/.test(name);
     for (let f = 0; f < framesPerClip; f++) {
       const t = f / (framesPerClip - 1),
-        pose = sample(t);
-      personalize(pose, id, name, t);
-      fieldBearing(pose, id, name, t);
-      balanceGaze(pose, id, name);
-      const face = residentExpression(name, t);
+        pose = sample(t),
+        as = row >= 0 ? 'npc-sit' : name;
+      personalize(pose, id, as, t);
+      fieldBearing(pose, id, as, t);
+      balanceGaze(pose, id, as);
+      const face = residentExpression(as, t);
       for (let i = 0; i < parts.length; i++) {
         const { at, q, size, parent } = local[i];
         const move = pose[parts[i]];
@@ -102,4 +128,68 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
   const result = { ...clip, frames, matrices, parts, binds };
   campaignAtlases.set(clip, result);
   return result;
+}
+
+type Local = { parent: number; at: Vector3; q: Quaternion; size: Vector3 };
+/** Seated rows for `sitRowLifts`, solved for one body: per row the thigh angle that puts the lowest foot vertex where it stands in `idle`. */
+function seatedRows(parts: string[], local: Local[], points: number[][], id: string): (row: number) => Movement {
+  const feet = ['footL', 'footR', 'toesL', 'toesR', 'shinL', 'shinR'].map(n => parts.indexOf(n)).filter(i => i >= 0);
+  const hipPart = parts.indexOf('hip');
+  /** Hip height and lowest foot vertex of one pose (root at 0), the same composition as the atlas loop. */
+  const measure = (pose: Pose) => {
+    const w = parts.map(() => new Matrix4()),
+      e = new Euler(),
+      r = new Quaternion(),
+      at = new Vector3();
+    for (let i = 0; i < parts.length; i++) {
+      const l = local[i],
+        move = pose[parts[i]];
+      at.copy(l.at);
+      r.copy(l.q);
+      if (move) {
+        const [x, y, z, dx = 0, dy = 0, dz = 0] = move;
+        at.x += dx;
+        at.y += dy;
+        at.z += dz;
+        r.setFromEuler(e.set(x, y, z, 'YXZ')).premultiply(l.q);
+      }
+      w[i].compose(at, r, l.size);
+      if (l.parent >= 0) w[i].premultiply(w[l.parent]);
+    }
+    let low = Infinity;
+    for (const i of feet) {
+      const m = w[i].elements,
+        p = points[i];
+      for (let j = 0; j < p.length; j += 3) low = Math.min(low, p[j] * m[1] + p[j + 1] * m[5] + p[j + 2] * m[9] + m[13]);
+    }
+    return { hip: hipPart >= 0 ? w[hipPart].elements[13] : 0, low };
+  };
+  const posed = (name: string, t: number, pose = motions[name](t)) => {
+    personalize(pose, id, name, t);
+    fieldBearing(pose, id, name, t);
+    balanceGaze(pose, id, name);
+    return pose;
+  };
+  const standing = measure(posed('idle', 0)).low,
+    seated = measure(posed('npc-sit', 0)).hip;
+  const thighs = new Map<number, number>();
+  /** The seated row for `sitRowLifts[row]`: bisect the thigh angle until the lowest foot vertex is at its standing height. */
+  const sitSolver = (row: number): Movement => {
+    if (!thighs.has(row)) {
+      const want = standing - (sitHipHeight + sitRowLifts[row] - seated);
+      const at = (a: number) => measure(posed('npc-sit', 0, seatedAt(0, a))).low - want;
+      let lo = -0.9,
+        hi = 1.1;
+      const rising = at(hi) > at(lo);
+      for (let k = 0; k < 40; k++) {
+        const mid = (lo + hi) / 2;
+        if (at(mid) > 0 === rising) hi = mid;
+        else lo = mid;
+      }
+      thighs.set(row, (lo + hi) / 2);
+    }
+    const a = thighs.get(row)!;
+    return t => seatedAt(t, a);
+  };
+  return sitSolver;
 }

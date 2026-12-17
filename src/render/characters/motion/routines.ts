@@ -168,6 +168,20 @@ function glance(t: number) {
   return p;
 }
 
+/**
+ * The seated hold with the thighs pitched down by `thigh` radians about the hip and the knees opened by the same angle, so the
+ * shins stay vertical: the hip rises (or, negative, sinks) while the feet keep their ground contact. The civilian pose atlas
+ * solves the angle per body for each seat height (civilianPoses.ts `sitRows`).
+ */
+export function seatedAt(t: number, thigh: number) {
+  const p = bench(t, 1);
+  for (const s of ['L', 'R']) {
+    p['leg' + s][2] -= thigh;
+    p['shin' + s][2] += thigh;
+  }
+  return p;
+}
+
 export const routines: Record<string, Movement> = {
   'npc-sit': t => bench(t, 1),
   'npc-sit-down': t => bench(0, t),

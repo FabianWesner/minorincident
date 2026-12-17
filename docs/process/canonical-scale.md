@@ -22,11 +22,11 @@ Reference: the courier is 1.5 m. The models are authored in metres; where a mode
 
 | Asset | Scale | Size at that scale | Why |
 | --- | --- | --- | --- |
-| bld.house-c / house-d | 0.8 | eaves ~3.1 m, door 1.66 m | The L1-L7 street grids (D-GROVE lots 9.5 m deep, D-FAIR, D-CORRIDOR) are planned for it; at 1.0 house-d (9 m deep) no longer fits a lot. At 0.8 these two match house-a/b at 1.0 (craftsman eaves 2.7 m). L8-L10 shrink to it. |
+| bld.house-c / house-d | 0.8 (accepted by the orchestrator 12-17) | eaves ~3.1 m, door 1.66 m | The L1-L7 street grids (D-GROVE lots 9.5 m deep, D-FAIR, D-CORRIDOR) are planned for it; at 1.0 house-d (9 m deep) no longer fits a lot. At 0.8 these two match house-a/b at 1.0 (craftsman eaves 2.7 m). L8-L10 shrink to it. |
 | bld.house-e | 0.85 | | as above (the shipped L1-L7 size) |
 | bld.garage-detached, bld.shed | 1.0 | garage door 2.6 m | a car fits the garage (L1 Henderson garage is 1.0); L4/L5/L7 (0.7/0.75-0.8) and L8 (0.9) grow |
 | sedans (blue/white/green/red), veh.pickup-white, veh.fire-engine, veh.school-bus | 1.0 | sedan ~4.5 m | the drivable car's size; the L1-L3 alarm cars (0.7), the L1/L2 parked fire engine (0.75), the L5/L7 bus (0.92) and the L4-L7 pickup (0.9) grow |
-| prop.bench | 0.7 | seat 0.39 m, back 0.76 m, 1.33 m long | a 0.45 m seat for a 1.75 m adult is 0.39 m for the 1.5 m figures; the squashed 0.52-0.55 high benches of L1/L2/L4/L5/L7 and the 1.0 benches (seat 0.56 m) of L3/L6/L8 become one shape. Seated civilians' hips stay on the seat (seatAnchor lift); the fixed npc-sit pose leaves the feet ~0.08 m above the ground (was 0 on the squashed seat). |
+| prop.bench | 0.7 | seat 0.39 m, back 0.76 m, 1.33 m long | a 0.45 m seat for a 1.75 m adult is 0.39 m for the 1.5 m figures; the squashed 0.52-0.55 high benches of L1/L2/L4/L5/L7 and the 1.0 benches (seat 0.56 m) of L3/L6/L8 become one shape. Seated civilians' hips stay on the seat (seatAnchor lift) and their feet on the ground (seated rows, below). |
 | prop.lawn-chair-a/b | 0.8 | seat 0.39 m, 0.94 m tall | same seat height as the bench; was 1 x 0.68 x 1 (squashed) in L1/L2 and 1.0 in L3 |
 | prop.trash-bin | 0.82 | 1.0 m tall | was 0.61-0.79 m (L1/L2/L4/L5/L7) vs 1.22 m (L3/L8/L10) |
 | prop.vending-machine | 0.85 | 1.85 m | was 1.41 m (L1/L2) vs 2.17 m (L8/L10) |
@@ -41,3 +41,14 @@ Natural size variety (trees, bushes, hedges, rubble, debris) is not listed: thos
 Top-down levels: the radar range follows the visible ground width (`radarScale.ts`, 30 m at the standard framing, zoom 1).
 First-person lenses (L6 platform view, L9 cab, any `View.playLens`): a fixed 30 m range (`radarCameraFactor`), the top-down
 default-zoom feel. Before, the L9 cab followed the follow rig under it and read 41-46 m on ramp jumps and drive speed.
+
+## Seated figures follow the seat height
+
+The `npc-sit` hold has the hip 0.43 m above the root with level thighs and vertical shins, so on a taller seat the feet hung in the
+air (9.5-17 cm on the canonical bench, measured per body). The civilian pose atlas (`civilianPoses.ts`) now bakes extra seated rows
+`npc-sit@<i>`, one per seat height in `sitRowLifts`: every authored seat type at its canonical size (bench, lawn chairs) plus a 4 cm grid
+from -12 to +12 cm for staged seats. Per body, each row's thigh angle (thighs pitched, knees opened by the same angle, shins
+vertical: `seatedAt` in routines.ts) is bisected until the lowest foot vertex stands where it stands in `idle`. The renderer picks the
+row nearest to the sitter's seat lift (`seatLift`, or the staged hip height); unseated sitting and vehicle occupants are unchanged.
+`tests/shared/render/seated-feet.test.ts` checks every fitted crowd body at every seat height: feet within 2 cm of the ground (it fails
+with 9.5-17 cm on the plain `npc-sit` row).
