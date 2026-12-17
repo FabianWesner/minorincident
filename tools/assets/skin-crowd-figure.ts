@@ -22,6 +22,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { batchRestCaps } from './skin-crowd-caps';
 import { adoptStandingBind } from './skin-crowd-standing';
 import { crowdLimbParts } from '../../src/render/assets/crowdParts';
 import { Document, NodeIO, type Node as GNode } from '@gltf-transform/core';
@@ -1501,9 +1502,8 @@ for (const top of sceneRoot.listChildren()) {
 // Restoring that stale pose before civilian baking stretches the new sleeves.
 if (contract && rigPath !== contractPath) adoptStandingBind(out);
 
-// Preserve the legacy rest-only pivot contract. Production removes these
-// pivots before sampling rest/movement clips, so the new neutral skin carries
-// no old rigid cushion geometry.
+// Keep each rest prop in the owning joint's local frame. The converted rig
+// stands upright, so the source's lying world transform no longer applies.
 if (contract) {
   const originalRoot = contract
     .getRoot()
@@ -1520,13 +1520,9 @@ if (contract) {
     const parentName = original.getParentNode()?.getName(),
       parent = outputNodes.find(node => node.getName() === parentName) ?? outputNodes.find(node => node.getName() === 'root');
     if (!parent) throw new Error(`Missing output owner for contract rest-only prop ${name}`);
-    // Rest-only props are hidden/removed before the crowd's standing rig and
-    // corpse poses run. Preserve their named pivot, not obsolete rigid geometry
-    // that would reintroduce the old model or inflate the skinned body bounds.
-    const copied = out.createNode(name).setExtras({ ...original.getExtras() });
-    copied.setMatrix(
-      new Matrix4().fromArray(parent.getWorldMatrix()).invert().multiply(new Matrix4().fromArray(original.getWorldMatrix())).toArray(),
-    );
+    const copied = copyToDocument(out, contract, [original]).get(original) as GNode;
+    // The standing crowd removes restOnlyNodes before sampling any clips.
+    copied.setExtras({ ...original.getExtras(), hidden: true });
     parent.addChild(copied);
   }
 }
@@ -2469,6 +2465,7 @@ for (const node of out.getRoot().listNodes())
     }
     if (kept.length !== index.getCount()) primitive.setIndices(out.createAccessor().setType('SCALAR').setArray(new Uint32Array(kept)));
   }
+batchRestCaps(out);
 await out.transform(generateNormals({ overwrite: false }), unpartition());
 const bytes = await io.writeBinary(out);
 writeFileSync(outPath, bytes);
