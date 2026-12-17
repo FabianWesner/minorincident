@@ -26,6 +26,9 @@ declare module '../../sim/progression/Campaign' {
       preCrashDurability: number;
       lostWeapons: string[];
       shelteredPassengers: EntitySnapshot[];
+      /** The APC wreck's staged hull damage (VehicleState.stage) at the crash: L10 draws its wreck, which rests at the shared
+       *  `crossingCrash.wreck` pose like L9's, with the same dents (PO 2026-12-17). */
+      wreckStage?: number;
     };
   }
 }
@@ -57,6 +60,7 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
   const passengerIds = crash.state.driving?.evacuated ?? save.transport?.occupants.filter(e => e.id !== 1).map(e => e.id) ?? [];
   const shelteredPassengers = livingPassengers(passengerIds, id => world.getEntity(id) ?? save.transport!.occupants.find(e => e.id === id));
   const corgi = [...world.entities.iterate()].find(e => e.companion) ?? save.transport?.occupants.find(e => e.companion);
+  const hull = world.getEntity(crash.state.carId);
   const researchCompanion = crash.state.driving?.samId ? world.getEntity(crash.state.driving.samId) : undefined;
   save.crossingHandover = {
     applied: true,
@@ -67,6 +71,7 @@ export function commitCrossingHandover(save: CampaignSave, world: SimWorld): voi
     preCrashDurability: crash.state.preCrashDurability,
     lostWeapons,
     shelteredPassengers: structuredClone(shelteredPassengers),
+    ...(hull?.vehicle?.stage !== undefined ? { wreckStage: hull.vehicle.stage } : {}),
   };
   save.ownedActions = ['weapon.fists', ...save.ownedActions.filter(id => catalog[id]?.category === 'ability')];
   save.racks = { LEFT: ['weapon.fists'], RIGHT: ['weapon.fists'] };
