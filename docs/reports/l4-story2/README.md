@@ -3,19 +3,24 @@
 PO (verbatim): "L4 - Storyline is somehow missing. Why do I need to get the key first... as a user I don't understand that sequence. Then I need to ring the sirene, which makes sense, but it must have consequences, like sirene is actually ringing (it's not at the moment; the actual sirene rings when I got the MP) and ideally this also calls new soldiers."
 PO (verbatim, screenshots of four civilians frozen side by side in the same half-crouch): "There is a Yoga group of peds just watching.... something is wrong here."
 
-## 1. Story: every leg says why when it starts
+## 1. Flow and story (PO decision 2026-12-17, binding)
 
-The three beats stay (key, siren, cellar). No reorder was needed: the confusion was missing reasons, so each step now gives one when it starts (radio line plus objective text).
+PO (verbatim): "L4 Let's do this: Pick up MP. 30s of free fighting. The situation gets worse. 1. Checkpoint: ring the sirene (which lets solidiers arrive and support the fight) 2. Get the key (put it to the bottom right side of the map, so the user needs to walk and fight more Zombies on the way 3. Cellar".
+
+Each step gives its reason in the radio line that starts it.
 
 | Step | Objective text | Line when it starts (id: text) |
 | --- | --- | --- |
-| `quartermaster` (MG pickup) | Report to the quartermaster | `L4.alarm`: "Contact, all sides! This camp won’t hold. Your shelter is Kessler’s cellar, and it’s locked. The only key is in the armoury truck behind the town hall. Get it!" |
-| `key` | Get the key to Kessler’s cellar from the armoury truck | (key taken) `L4.key`: "That’s the key to Kessler’s cellar. Harbor Street is crawling with them. Get to our Lakeshore post: the siren there will pull them off your way." |
-| `post` | Get to the siren control at the Lakeshore post | at the post before it is armed (4 m), `L4.post`: "Courier, stay alive! The crew is still powering up the siren." |
-| `siren` | Sound the siren to pull the horde to the town hall | `L4.siren-armed`: "Siren has power! Sound it, courier: it pulls them to the town hall and clears your way to the cellar." |
-| `hide` | Run to Kessler's cellar via Lakeshore, Metro Road and Harbor Street | (siren sounded) `L4.siren`: "Siren’s up, they’re turning to the town hall! All units, fall back! Courier, run for the cellar!" then `L4.break` (+3 s, unchanged route line), `L4.squad` (+5 s): "Bravo here! We heard the siren. Coming in at the far end of Harbor Street: we’ll cover Kessler’s door." and `L4.squad-in` (in position): "Bravo in position outside Kessler’s. Bring them to us, courier!" |
+| `quartermaster` (MG pickup) | Report to the quartermaster | `L4.alarm`: "Contact, all sides! Courier, you have a gun now: fight with us! Hold them off!" |
+| `hold` (~30 s, no ring) | Hold out: the camp is under attack | `L4.worse` at +18 s: "More of them on every street! We can’t hold this for long!" (the breach and Alpha lines also land in this window) |
+| `siren` (armed +30 s; checkpoint `line-break` at the post) | Ring the siren: it calls the reserve and pulls the horde away | `L4.siren-armed`: "Courier! Ring the siren at our Lakeshore post: it calls in the reserve and pulls the horde to the town hall. Go!" |
+| `key` (truck at the south-east end of Lakeshore, (70, 43.3); checkpoint `key`) | Get the key to Kessler’s cellar from the abandoned armoury truck | On ringing: `L4.siren`: "Siren’s up, they’re turning to the town hall! All units, fall back!". At +3 s `L4.break`: "Courier, your shelter is Kessler’s cellar, and it’s locked. The key is in our armoury truck, abandoned at the east end of Lakeshore. Get it!" At +5 s `L4.squad`: "Bravo here, we heard the siren! Coming in along Lakeshore to cover you, courier!" In position, `L4.squad-in`: "Bravo in position at the Lakeshore post. We’ve got your back!" |
+| `hide` | Run to Kessler's cellar via Metro Road and Harbor Street | `L4.key`: "You have the key! Kessler’s cellar is at the far end of Harbor Street: Metro Road north, then west. Run!" |
 
-Bug fixed on the way: sounding the siren radioed `L4.siren` and then `L4.fallback` on the same tick, so the subtitle showed only "All units, fall back!" and the siren line was never read. With the siren as the cause, the siren line now carries the fall back itself.
+- If the army's beats finish before the siren: `L4.break-early`: "The army is pulling out! Ring the siren at the Lakeshore post, then get the cellar key. Keep moving!"
+- The key route passes the existing Lakeshore street groups at (45, 44) and (58, 44). A new heavy group (index 22, `[79, 48.5, 4, 0, 'heavy']`) comes off the east edge at the truck.
+- Bug fixed on the way: with the siren as the cause, `L4.fallback` no longer replaces the siren line on the same tick.
+- The cellar, its door and the end scene are untouched (compatible with Astra's shared cellar on lane/astra-13).
 
 ## 2. The siren really rings, and only when she sounds it
 
@@ -30,7 +35,10 @@ Bug fixed on the way: sounding the siren radioed `L4.siren` and then `L4.fallbac
 
 ## 3. Consequence: the siren calls squad Bravo
 
-Five seconds after the siren, four riflemen (the shared army soldier spawn, `armySoldier()` in war/population.ts, same stats as the army) come in on foot from the west end of Harbor Street (-81, -38.6). They run, shooting on the move, to posts short of Kessler's cellar ((-58, -36.6), (-60.5, -38.8), (-57.5, -41), (-62.5, -41.6), facing back up the street), then hold and fight with the shared ally AI. Radio and HUD announce the call and the report in position. They are not in the army's lines, so the collapse director, the pockets and the retreat never move them. They count as soldier kills and as allies for the tank's blast clearance. Zombie counts and stats are unchanged.
+- 5 s after the siren, four riflemen (the shared army soldier spawn `armySoldier()` in war/population.ts, same stats as the army, shared ally AI) come in on foot along Lakeshore from (24, 47).
+- They run, shooting on the move, to posts round the siren post at (-1, 29.5), (-7.5, 29), (0.6, 34.1) and (-6, 36.5), clear of the fire spot (-11.5, 33). There they hold, facing the plaza, and fight beside her.
+- They report in when every man has finished his run: 13.6 s after the siren in the unit test (`l4-siren-squad`, ≤ 20 s).
+- The collapse director, the pockets and the retreat never move them. They count as soldier kills and as allies for the tank's blast clearance.
 
 ## 4. Frozen "yoga group" civilians (shared fix, src/sim/outbreak/Outbreak.ts)
 
@@ -53,18 +61,20 @@ Before the fix, seed 1 had 9 civilians frozen more than 2 s with an infected wit
 
 New nightly invariant `tests/qa/invariants/civilian-cower.test.ts` (L4 seed 1 complete bot): no unarmed civilian holds the cower pose in one place for more than 2 s with a live infected within 15 m and a clear flee spot (walkable and visible 3 m straight away), and at most 2 people share one cower start tick. Exempt: doorstep waiters whose entry is due within 1.5 s. **PASS** on this branch.
 
-## Numbers
+## Numbers (new flow)
 
-`npx tsx tools/qa/acceptance/levels/L4/opening-run.ts 1,2` (complete bot, real input; runner; includes the civilian fix). It now also reports the squad.
+Command: `npx tsx tools/qa/acceptance/levels/L4/opening-run.ts 1` and `… 2` (complete bot, real input, Mac). The squad-arrival report was still the old 1.2 m rule in these runs; the unit test covers the final rule.
 
-| seed | outcome | sim time | deaths | key leg att/min, near-10 m | post | hide leg s, att/min, near-10 m | siren lured, near horns +0 → +10 s | squad called / in position after siren, shots, kills, alive at end |
+| seed | outcome | sim time | deaths | hold 30 s: att/min, near-10 m | key leg: s, att/min, near-10 m | hide leg: s, att/min, near-10 m | lured, near horns +0 → +10 s | squad shots / kills / alive at end |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | complete | 183.9 s | 3 (all on the escape run) | 21.3, 0.79 | 31.1 s | 97.7 s, 78/min, 0.82 | 21, 13 → 26 | 5.0 s / 11.4 s, 99, 4, 0/4 |
-| 2 | complete | 181.6 s | 2 | 35.7, 0.89 | 26.5 s | 77.4 s, 45.8/min, 0.93 | 27, 16 → 13 | 5.0 s / 11.4 s, 103, 2, 1/4 |
+| 1 | complete | 159.9 s | 1 (Metro Road) | 25.9, 0.75 | 25.2 s, 61.9, 0.98 | 63.5 s, 51, 0.70 | 22, 5 → 14 | 267 / 29 / 2 of 4 |
+| 2 | complete | 185.3 s | 2 | 20.0, 0.78 | 39.7 s, 75.5, 0.90 | 74.2 s, 111.5, 0.93 | 21, 5 → 8 | 170 / 19 / 0 of 4 |
 
-Both seeds are inside L4's 2:00-4:30 band with deaths ≤ 6. L4-13 (hide leg ≥ 3/min, near-10 m ≥ 50 %) holds. Without the civilian fix (local, first pass), seed 1 was 163.7 s with 1 death, hide leg 44/min and 0.90, and the squad 3/4 alive (80 shots, 5 kills). The civilian fix changes who the horde chases, so the timeline shifts.
+- Time band 2:00-4:30 holds: measured 2:40 and 3:05. Expected length is now about 2:30-3:15, recorded in L4's feel row.
+- Deaths are ≤ 6.
+- L4-13 holds: hide leg ≥ 3/min, near-10 m ≥ 50 %.
 
-Squad Bravo mostly falls before the courier reaches the cellar (the collapse group at the west street edge comes in behind it). It fights: 99-103 shots per run. Whether it should survive longer to cover her arrival is a design call (no stat changes were allowed).
+With the earlier interim order (key, then siren), the runner results were: seed 1 183.9 s, 3 deaths; seed 2 181.6 s, 2 deaths; both complete.
 
 ## Threat audit L4 (`npm run qa:threat:remote -- --levels L4`)
 
@@ -91,6 +101,7 @@ Squad Bravo mostly falls before the courier reaches the cellar (the collapse gro
 1. **L4 audio (HIGH, zoom 1).** Take the MG at the quartermaster: a short, fast warble from the camp speakers for ~20 s, no slow wail and no police siren. Sound the siren at the Lakeshore post (seed 1 ~tick 4700, `l4.siren@78 s`): a slow air-raid wail, loudest near the town hall, audible on the escape route, fading out at ~27 s. Captions read "Siren wailing".
 2. **Siren pole at the town hall (-21, -21.3), HIGH then LOW, zoom 1 and 1.5, WebGPU and WebGL2.** Pole, horns and dome read clearly. Nothing clips the town-hall facade (z -22.12), the trash bin (-24, -19.2) or the steps. While the siren sounds, the dome flashes, the blades turn, and a red strobe pool shows on the pavement. Dark after the lure. With flash reduction on, no blades. Lured infected gathering at the horns do not stand inside the pole.
 3. **HUD.** Toast "Siren on — the horde turns to the town hall". The objective line reads "Run to Kessler's cellar … · siren on 0:2x". The subtitles show `L4.siren`, then `L4.break` and `L4.squad`, each readable (no line skipped).
-4. **Squad Bravo.** 5 s after the siren, four national-guard riflemen enter at the west end of Harbor Street (x ≈ -81) and run to x -57..-63 short of the cellar. They face east, aim and fire, and do not walk into walls. Toasts "Squad Bravo inbound …" / "… in position on Harbor Street".
+4. **Squad Bravo.** 5 s after the siren, four national-guard riflemen come west along Lakeshore from x ≈ 24 to the posts round the siren post (-7.5..0.6, 29..36.5). They face the plaza, aim and fire, and do not walk into the planter (-3, 31), the bench (-4, 33.8) or the light-tower mast (-1, 23.4). Toasts "Squad Bravo inbound — they hold the Lakeshore post with you" / "Squad Bravo in position at the Lakeshore post".
+4b. **Armoury truck at the south-east end of Lakeshore (70, 43.3), HIGH/LOW, zoom 1/1.5.** It reads as an abandoned military truck in the parking lane, clear of the lamp (64, 42), the Kessler/pharmacy shop fronts (z 40.3) and the lake-side lamp and tree (68, 52.4) / (70, 52.6). The key ring at (70, 46.3) is visible and reachable. The route there from the post (Lakeshore east past Metro Road) has infected on it, including the heavy group off the east edge.
 5. **Frozen civilians.** At L4 seed 1, step hide, near edge-in-4 (-58, 35) around tick 10919, and in the plaza during the war: no group of civilians crouches side by side while infected are within 15 m. They run to a door or the map edge; any crouch poses are out of phase.
 6. **Story pass (fresh save).** Read each radio line as it starts: key reason, siren reason, the "crew powering it" line if you reach the post early.
