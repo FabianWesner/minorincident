@@ -1,6 +1,6 @@
 {
   "name": "l8-apc-companion",
-  "note": "Game camera: corgi steps into the closed troop bay, remains in the roster, exits onto the road and resumes following. Driver entry clears the doorway before the corgi approach; no overlapping frame-zero admission.",
+  "note": "Game camera: corgi steps into the closed troop bay, remains in the roster, exits onto the road and resumes following. The driver enters at the side before the corgi approaches the rear troop entrance; no overlapping frame-zero admission.",
   "seed": 7,
   "ground": "asphalt",
   "size": 100,
@@ -20,8 +20,8 @@
       "id": "corgi",
       "kind": "corgi",
       "at": [
-        0.71,
-        2.675
+        -4.5,
+        0
       ],
       "yaw": 90
     }
@@ -55,8 +55,8 @@
       "actor": "corgi",
       "do": {
         "moveTo": [
-          0.71,
-          2.025
+          -3.35,
+          0
         ]
       }
     },

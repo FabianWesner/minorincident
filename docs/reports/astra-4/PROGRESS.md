@@ -38,3 +38,9 @@ Sampled at 60 Hz on flat asphalt. In the 4.2–4.8 m/s band after catch-up, 101 
 Typecheck and changed-file ESLint passed. All 35 targeted tests passed. All 109 architecture tests passed in serial groups after a combined worker exited. Three heavy files ran separately with one fork and a 6144 MB heap.
 
 The strict comparison CLI printed 0/60 because the baseline stores only the 30 HIGH cases and the runner also emits 30 LOW labels for those same simulations. Direct deep comparison of the saved rows against each baseline case matched all 2,068 ticks, core and full hashes, and all outcomes under both labels. No baseline edits. The existing timeouts are L3 retry and L8 and L10 complete and retry. Raw frames were removed after review.
+
+## APC acceptance fixture and follow-up review
+
+[Boarding and follow-up frames](boarding.jpg). Both Scene Lab passengers were directed to the driver's side door at (0.71, 2.025). The APC now admits passengers at the rear (-3.35, 0). Corrected both fixture approaches without changing the driver, timing, proximity checks or vehicle definition. The existing L8 APC acceptance script passed for the survivor and corgi on HIGH and LOW with zero page errors. HIGH probes sampled enter, seated, exit and removal at frames 132/192/216/270 for the survivor and 66/126/162/222 for the corgi. The closed bay hides passengers while seated.
+
+The follow-up also shows the hero's bat carry, an infected monkey falling intact after a heavy hit before attachment, and the L5 campaign outside checkpoint walking and reversing into a run. The checkpoint bypasses the opening fade. The monkey's attached death remains a separate case. All new captures used the local candidate in headless WebGL2.
