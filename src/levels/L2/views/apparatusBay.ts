@@ -38,7 +38,7 @@ export function baySpill() {
   for (const z of lampZ) {
     const side = local.y.sub(z);
     const falloff = side.mul(side).mul(0.58).add(reach).add(1);
-    light = light.add(color(windowGlow).mul(0.63).div(falloff));
+    light = light.add(color(windowGlow).mul(0.34).div(falloff));
   }
   return { glow: light };
 }
