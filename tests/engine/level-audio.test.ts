@@ -165,16 +165,26 @@ test('level-owned audio layers drive the convoy radio, shelter and sanctuary amb
   const metro = { phase: 'shelter' };
   const l6World = { tick: 0, systems: { missions: { state: { l6: metro } } } };
   const l6Layer = levelAudio('L6')!.createLayer!({ world: l6World, muteAmbientOneShots, play } as never);
+  // The blackout bed (12-17, astra-13) adds a sparse tick/groan ambience from tick 214 on; the radio cadence is asserted on its own cues.
+  const radio = () => play.mock.calls.filter(([cue]) => cue === 'dialogue.radio' || cue === 'ui.switch').length;
+  const bed = () => play.mock.calls.filter(([cue]) => cue === 'infected.vocal' || cue === 'ui.tick').length;
   l6Layer.ambient!(player);
   expect(muteAmbientOneShots).toHaveBeenCalledTimes(1);
+  expect(play).toHaveBeenCalledWith('dialogue.radio', expect.anything());
+  expect(radio()).toBe(1);
+  expect(bed(), 'no blackout bed before tick 214').toBe(0);
+  l6World.tick = 213; l6Layer.ambient!(player);
   expect(play).toHaveBeenCalledTimes(1);
+  l6World.tick = 214; l6Layer.ambient!(player);
+  expect(bed()).toBe(1);
   l6World.tick = 599; l6Layer.ambient!(player);
-  expect(play).toHaveBeenCalledTimes(1);
+  expect(radio(), 'radio waits for its interval').toBe(1);
   l6World.tick = 600; l6Layer.ambient!(player);
-  expect(play).toHaveBeenCalledTimes(2);
+  expect(radio()).toBe(2);
+  expect(play).toHaveBeenCalledWith('ui.switch', expect.anything());
   metro.phase = 'escape'; l6World.tick = 1200; l6Layer.ambient!(player);
-  expect(play).toHaveBeenCalledTimes(2);
-  expect(muteAmbientOneShots).toHaveBeenCalledTimes(4);
+  expect(radio(), 'no radio outside the shelter phase').toBe(2);
+  expect(muteAmbientOneShots).toHaveBeenCalledTimes(6);
   l6Layer.dispose();
 
   const state = { id: 'L8', states: { breached: false } };
