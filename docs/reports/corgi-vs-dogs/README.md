@@ -31,5 +31,5 @@ See the lane report. Fingerprints pending (sim change in levels with dogs: L8, L
 - Check: corgi runs at the dog, faces it, growl clip/face while standing, visible bite lunge + shake every ~1.2 s, dog in
   attack pose biting the corgi every ~2.65 s, corgi recoils/yelps and keeps fighting, dog dies in ~10-20 s and stays
   down, corgi returns to her. No clipping between the two bodies (dog stops ~1.2 m from the corgi), no backwards trot.
-- Scene Lab: `tests/scenes/catalog/l10-dog-pounce.json` (courier idle + chasing dog at 9 m) now shows the fight when a
-  companion is in the scene.
+- Scene Lab: no catalog scene yet. `tests/scenes/catalog/l10-dog-pounce.json` (courier idle + chasing dog at 9 m) plus
+  a corgi actor beside the courier, run ~20 s, is the isolated check (not written: coding lanes start no browsers).
