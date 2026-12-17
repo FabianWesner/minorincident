@@ -173,6 +173,26 @@ describe('PathQueue', () => {
     };
     expect(doneAt(crowded)).toBe(doneAt(alone));
   });
+  it('under the lane cap a far request, even an older one, never delays a request nearer the focus', () => {
+    const nav = grid(),
+      focus = { x: -30, z: 0 },
+      alone = new PathQueue({ crowd: { perRequest: 10, lane: 10 }, wide: { perRequest: 0, lane: 0 } }),
+      crowded = new PathQueue({ crowd: { perRequest: 10, lane: 10 }, wide: { perRequest: 0, lane: 0 } });
+    // Owner 3 starts 36 m from the focus (band 1) and asked first; owner 4 starts 24 m away (band 0).
+    crowded.request(3, 'crowd', nav, nav.cell(6, 2), nav.cell(-6, 2), 1);
+    alone.request(4, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 2);
+    crowded.request(4, 'crowd', nav, nav.cell(-6, 0), nav.cell(6, 0), 2);
+    const doneAt = (queue: PathQueue) => {
+      for (let tick = 2; tick < 200; tick++) {
+        queue.get(3, tick);
+        if (queue.get(4, tick)!.status === 'found') return tick;
+        queue.serve(tick, focus);
+      }
+      return -1;
+    };
+    expect(doneAt(crowded)).toBe(doneAt(alone));
+    expect(crowded.get(3, 200)?.status, 'the far request is still served once the near one is done').not.toBe('queued');
+  });
   it('request() replaces the owner request; cancel, clear and idle owners drop it', () => {
     const nav = grid(),
       queue = new PathQueue({ crowd: { perRequest: 10, lane: 10 }, wide: { perRequest: 0, lane: 0 } });
