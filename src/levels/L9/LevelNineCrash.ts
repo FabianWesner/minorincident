@@ -4,6 +4,7 @@ import { CrossingDurability } from './durability';
 import type { EntitySnapshot } from '../../sim/world/types';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { stopEngine } from '../../sim/vehicles/EngineSound';
+import { scriptedKnockdown } from '../../sim/combat/knockback';
 import { survivor } from '../../data/survivor';
 import type { Transform } from '../../sim/world/types';
 import { continueClock, rebaseEntity } from '../../sim/world/rebase';
@@ -509,20 +510,7 @@ export class LevelNineCrash {
     delete mega.contactExempt;
     // Attached bodies keep their authored pose: the ending writes it each tick until the Mega runs off.
     mega.attachedTo = s.carId;
-    const to = this.megaLanding(car);
-    const dx = to.x - mega.transform.x,
-      dz = to.z - mega.transform.z,
-      length = Math.max(0.001, dHypot(dx, dz));
-    mega.combat!.reaction = {
-      index: 0,
-      started: w.tick,
-      until: w.tick + MEGA_GETUP_AT + MEGA_GETUP,
-      direction: { x: dx / length, z: dz / length },
-      from: { x: mega.transform.x, z: mega.transform.z },
-      to,
-      heavy: true,
-      downS: (MEGA_GETUP_AT - 42) / 60,
-    };
+    scriptedKnockdown(mega, w.tick, { to: this.megaLanding(car), until: w.tick + MEGA_GETUP_AT + MEGA_GETUP, downS: (MEGA_GETUP_AT - 42) / 60 });
     w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.mega-thrown', actorId: mega.id });
   }
   /** Where the thrown Mega lands: ahead of the wreck and toward the courier's side, so the ending shot holds it near the middle

@@ -3,6 +3,7 @@ import { clearPickupPosition } from '../steering/PickupPlacement';
 import { action } from '../../data/actions/catalog';
 import type { EntitySnapshot } from '../world/types';
 import type { SimWorld } from '../root/SimWorld';
+import { inMouth } from '../npc/carrying';
 export const pickupKinds = ['medkit', 'soda', 'energy-drink', 'throwable', 'weapon', 'item'] as const;
 export type PickupKind = (typeof pickupKinds)[number];
 /** `amount`: fixed heal in HP for survivors' medkits (E21: +40). The courier's medkit always heals to full (PO 2026-11-10); a soda heals 15 % of max. */
@@ -16,10 +17,6 @@ export interface Pickup {
   healedIds?: number[];
   /** Held in the corgi's mouth (its entity id): no one else collects it until it is delivered or dropped. */
   carriedBy?: number;
-}
-/** A pickup held in the corgi's mouth: only while the carrier still names it (a restore that loses one side frees it). */
-export function inMouth(world: SimWorld, id: number, p: { carriedBy?: number }): boolean {
-  return p.carriedBy !== undefined && world.entities.get(p.carriedBy)?.companion?.carrying?.id === id;
 }
 /** Collection is a one-shot sim transaction, with health/charge caps and respawn-safe inventory. */
 export class Pickups {

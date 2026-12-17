@@ -221,7 +221,6 @@ export const levelSeams = {
       reason: 'The finale rejects companion routes that would leave the active arena.',
     },
     'infected.buildWideGrid': { levels: ['L4'], reason: 'L4 prepares its wide fallback routing grid for the district crossing.' },
-    'npcs.companion.waitAt': { levels: ['L8'], reason: 'The arena directs its companion to wait at an authored battle boundary.' },
     'npcs.holdGrounding': { levels: ['L9'], reason: 'L9 holds crew grounding during the authored vehicle beat.' },
     'player.completeRespawnPlacement': { levels: ['L9'], reason: 'The evacuation checkpoint supplies its authored respawn placement.' },
     'player.holdMotor': { levels: ['L9'], reason: 'The evacuation hatch sequence owns the courier motor during its committed beat.' },

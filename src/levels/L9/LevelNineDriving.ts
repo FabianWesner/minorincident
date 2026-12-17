@@ -206,6 +206,26 @@ export class LevelNineDriving {
       this.mission.checkpoint(id, anchor);
     }
   }
+  /** Warm the bus with the starting scene, before its offscreen road entry. */
+  private warmBus(): void {
+    const s = this.state,
+      w = this.w;
+    const busAt = { x: -570, z: -120 };
+    s.busId = w.systems.vehicles!.spawn('vehicle.school-bus', busAt);
+    const bus = w.systems.vehicles!.cars.get(s.busId)!;
+    bus.entity.hidden = true;
+    bus.entity.vehicle!.braced = true;
+    bus.physics.body.setEnabled(false);
+    for (let i = 0; i < 6; i++) {
+      const id = w.systems.infected!.spawn(i % 2 ? 'infected.sprinter' : 'infected.runner', busAt, { state: 'chase', offNav: true }),
+        e = w.entities.get(id)!;
+      e.hidden = true;
+      e.infected!.hidden = true;
+      e.attachedTo = s.busId;
+      s.busPassengers.push(id);
+      w.spatial.delete(id);
+    }
+  }
   prepare(): void {
     const s = this.state,
       w = this.w;
@@ -256,22 +276,7 @@ export class LevelNineDriving {
     mega.attachedTo = this.car.entity.id;
     mega.health.current = mega.health.max = megaAlphaHp;
     w.spatial.delete(mega.id);
-    // Warm the bus with the starting scene, before its offscreen road entry.
-    const busAt = { x: -570, z: -120 };
-    s.busId = w.systems.vehicles!.spawn('vehicle.school-bus', busAt);
-    const bus = w.systems.vehicles!.cars.get(s.busId)!;
-    bus.entity.hidden = true;
-    bus.entity.vehicle!.braced = true;
-    bus.physics.body.setEnabled(false);
-    for (let i = 0; i < 6; i++) {
-      const id = w.systems.infected!.spawn(i % 2 ? 'infected.sprinter' : 'infected.runner', busAt, { state: 'chase', offNav: true }),
-        e = w.entities.get(id)!;
-      e.hidden = true;
-      e.infected!.hidden = true;
-      e.attachedTo = s.busId;
-      s.busPassengers.push(id);
-      w.spatial.delete(id);
-    }
+    this.warmBus();
     for (let i = 0; i < 3; i++) {
       const truck = spawnSetPiece(w, 'veh.military-truck', {
         x: cfg.evacuation.truckX + i * 9,
