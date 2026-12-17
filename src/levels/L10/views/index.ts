@@ -12,8 +12,7 @@ import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../
 import { groundTide } from '../../../render/GroundTide';
 import { resetCorn, updateCorn } from '../../../render/Corn';
 import { bossWidget } from './bossWidget';
-import { ApcDamage } from '../../../render/apcDamage';
-import { isCrashWreck } from '../crashWreck';
+import { apcDamageModel } from '../../../render/apcDamage';
 import { ArenaSwitch } from './ArenaSwitch';
 import { BossOverlay } from './BossOverlay';
 import { epiloguePull } from '../LevelTenEpilogue';
@@ -393,7 +392,7 @@ class LevelTenCamera implements LevelView {
 
 export const levelTenViews: LevelViews = {
   /** L9's burning APC at the crash site keeps the staged armour deformation it is drawn with in L9's last frame. */
-  vehicleDamageModel: (entity, model) => (isCrashWreck(entity) ? new ApcDamage(model) : undefined),
+  vehicleDamageModel: apcDamageModel,
   hudWidget: bossWidget,
   create: (host, stage) => {
     if (stage === 'early') {

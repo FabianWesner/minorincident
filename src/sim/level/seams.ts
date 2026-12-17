@@ -40,15 +40,11 @@ export const levelSeams = {
       levels: ['L9'],
       reason: 'The crossing owns its mission APC obstacle-contact ledger while shared contacts retain their ordinary ledger.',
     },
-    'vehicle.damage': {
-      levels: ['L9'],
-      reason: 'The crossing durability owner publishes its ordinary smoke presentation state after its authored damage stages.',
-    },
     'vehicle.explodeAt': {
       levels: ['L9'],
       reason: 'The crossing durability owner clears the explosion deadline while its mission APC remains at the floor.',
     },
-    'vehicle.stage': { levels: ['L9'], invocationFile: 'src/render/apcDamage.ts', reason: 'The crossing owns the cumulative mission APC damage-stage progression and its stage cues.' },
+    'vehicle.scriptedExplosionEmitted': { levels: ['L10'], reason: 'L10 marks the crash-site wreck as already blown up in L9, so it never bursts again.' },
     'appearance.origin': { levels: ['L4'], reason: 'The war convoy marks the inherited bus appearance provenance.' },
     'civilian.dangerUntil': { levels: ['L8'], reason: 'Civilians waiting outside an open L8 arena gate show fear while they back off from an arena animal.' },
     'civilian.gore': { levels: ['L10'], reason: 'The cure reconstructs civilian visual state from the infected actor.' },

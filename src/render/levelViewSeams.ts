@@ -679,7 +679,7 @@ export const levelViewSeams = {
   'DistrictView.marketDoors': { dispatch: 'level', levels: ['L2'], reason: 'The market view presents the authored doors opening.' },
   'HealthBars.setMandatoryExclusions': { dispatch: 'level', levels: ['L10'], reason: 'The finale hides excluded encounter health bars.' },
   'HealthBars.setUnoccludedEntities': { dispatch: 'level', levels: ['L7'], reason: 'The escort keeps follower health bars visible.' },
-  'LevelViews.vehicleDamageModel': { dispatch: 'entity', levels: ['L9', 'L10'], reason: 'L9 selects staged armour deformation for its authored escape hull through the shared damage geometry helper; L10 draws that hull wreck at the crash site the same way.' },
+  'LevelViews.vehicleDamageModel': { dispatch: 'entity', levels: ['L10', 'L9'], reason: 'One shared staged-armour model (render/apcDamage) for the L9 escape hull and the L10 crash-site wreck of that hull.' },
   'LevelViews.interactionObjectFactory': { dispatch: 'level', levels: ['L6'], reason: 'The subway supplies its service-gate model, material treatment, pose and warm-up through the level view registry.' },
   'src/render/levelView.ts:InteractionObjectFactory.forArchetype': { dispatch: 'level', levels: ['L6'], reason: 'L6 selects its gate leaf by the authored barricade archetype.' },
   'src/render/levelView.ts:InteractionObjectFactory.prewarm': { dispatch: 'level', levels: ['L6'], reason: 'L6 warms every supported gate leaf detail tier before level entry.' },
