@@ -35,3 +35,13 @@ Sheet `seam.jpg`: L9 last frame | L10 first frame, identical inspection camera (
 ## Browser QA needed
 - L9 from `outskirts-approach` to the result card, then Continue into L10: same wreck pose/fire, courier and dog in place, night
   light at the start, dawn over R1 (HIGH then LOW, zoom 1 and 1.5). Walk into the wreck: solid. Walk west: the gully box stops her.
+
+## Validation (lane)
+- `npx tsc --noEmit` clean; eslint clean on all changed files.
+- `tests/levels/L10/crash-continuity.test.ts` 4/4 (L9 layout = shared numbers; L10 layout copy; native L9 crash lands on the shared
+  pose and native L10 starts with one exploded wreck there and the courier at L9's spot; light order). `tests/levels/L9` +
+  `tests/levels/L10` + `l10-camera-framing`: 19 files / 42 tests pass.
+- `npm test` hit its 240 s budget on the loaded Mac. Failures seen before the cut: `save-progression` (my handover read a
+  stub-less `getEntity`, fixed, 26/26 now), `render-contracts` flamingo (slim `--no-assets` worktree, ENOENT), `level-audio`
+  (fails on main too).
+- L10 single-seed complete bot: queued on the runner past the time box, cancelled. **Pending** (with fingerprints).
