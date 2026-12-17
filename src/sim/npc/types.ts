@@ -245,6 +245,9 @@ export interface Companion extends RouteState {
   contactRejected?: number;
   contactFrom?: Point & { at: number; blocker: number };
   contactYield?: Point & { until: number };
+  /** An infected held behind the dog since `at` (marked at x, z), and the walk aside it caused (companionInfectedYield). */
+  infectedPress?: Point & { id: number; at: number };
+  infectedYield?: Point & { until: number };
   /** Wedged with no clear spot to step aside to: the held follower/courier may pass through the dog's body until `until`. */
   letPass?: { id: number; until: number };
   transitionUntil?: number;

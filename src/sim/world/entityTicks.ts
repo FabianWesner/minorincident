@@ -141,6 +141,8 @@ export const companionTicks = tickFields<Companion>({
   transitionUntil: 'tick',
   contactFrom: { obj: { at: 'tick' } },
   contactYield: { obj: { until: 'tick' } },
+  infectedPress: { obj: { at: 'tick' } },
+  infectedYield: { obj: { until: 'tick' } },
   letPass: { obj: { until: 'tick' } },
   warn: { obj: { nervousUntil: 'tick' } },
 });
