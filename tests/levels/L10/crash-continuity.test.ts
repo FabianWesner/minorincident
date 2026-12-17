@@ -67,3 +67,12 @@ test('L9 lands the wreck on the shared pose; L10 stages that wreck burning, once
     ten.dispose?.();
   }
 }, 240000);
+
+test("L10's light starts at L9's moonlit crash site and day breaks over the crash outskirts", async () => {
+  const { crashNight } = await import('../../../src/levels/L10/views/cureLighting');
+  const { cure } = await import('../../../src/levels/L10/district');
+  expect(crashNight(crossingCrash.courier.x, false)).toBe(1);
+  expect(crashNight(cure.start[0], false)).toBe(1);
+  expect(crashNight(cure.regions[0].envelope[1][0], false)).toBe(0);
+  expect(crashNight(crossingCrash.courier.x, true), 'the released ending stays at dusk').toBe(0);
+});

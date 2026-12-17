@@ -574,3 +574,13 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 ### 2026-12-17 — l10-guaranteed-finds (L10 farmhouse rifle never picked up; Opus)
 - **Found:** "I did not get the gun" was not a lost pickup: her replay walked the road 19.6 m south of the farmhouse rifle (1.5 m reach), and the ring moves on to the next find 15 m past it, so a find is silently skippable. Native replay of a telemetry bundle on its recorded build (detached slim worktree, `HeadlessGame.load({save: meta.campaign})` + the recorded frames through `world.applyInput`) answered it in one run (~1 min), including the closest approach to every find.
 - **Apply:** any weapon the design expects her to carry belongs in `MissionDef.guaranteedWeapons` (step and, for route finds, a past-x); the hand-over goes through `Pickups.deliver` so checkpoint keeping and ground cleanup stay the pickup's own rules. A ring that "moves on" from an objective must not leave its reward behind.
+
+### 2026-12-17 — l9-l10-continuity (level seams)
+- **Didn't work:** two levels each authoring their own copy of a shared place. L10's generated dressing had "the crash" as a clean
+  static APC across the road and the kit 2.5 m off, while L9's wreck is a live vehicle entity that lands wherever the deck angle
+  sent it. **Apply:** a place two levels show goes into one content definition (`src/content/districts/crossingCrash.ts`); the
+  earlier level ends on it exactly and the later level stages the same entity type from it; a test pins both layouts to it.
+- **Worked:** comparing seams in the real game with one fixed inspection camera on both frames (`tools/qa/level-seam.ts`:
+  checkpoint -> mission state -> next level from that very save). The game camera alone hid the mismatch's cause.
+- **Watch:** `screenshotReady()` hangs while the QA build is paused; shoot after a short wait instead. In a `--no-assets` slim
+  worktree `npm test` fails the asset-reading render contracts (flamingo); not a lane regression.
