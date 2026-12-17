@@ -19,6 +19,8 @@ export interface KitingReceipt {
   hitsPerMinute?: number;
   stationaryHits?: number;
   style?: KitingStyle;
+  /** Per-seed samples when a level pools several seeds (verdict `kitingSeeds`); totals above are their sums. */
+  seeds?: { seed: number; kitingSeconds: number; attacks: number; hits: number }[];
   minimumHordeSize?: number;
   minimumMoveSpeedMps?: number;
   diagnostics?: {

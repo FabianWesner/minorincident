@@ -383,8 +383,17 @@ function visitNeighbour(s: SeparationState, id: number): void {
   }
   // First-person personal space (L6): every person but a seated or carried one keeps the radius from the courier's eye, as a hard
   // minimum (re-review 12-17: heads at 0.4 m from the eye). Infected and the companion keep their ordinary contact.
+  // In a fight (followerInCombat: a visible infected near the person or the courier) the ordinary contact applies: a hard
+  // ring at the infected's strike distance made the escort a body wall the horde could not pass (L6 kiting 0 hits/min).
   const space =
-    neighbor.courier && !body.infected && !!e.civilian && !e.companion && e.passengerOf === undefined && !seated(e)
+    neighbor.courier &&
+    !body.infected &&
+    !!e.civilian &&
+    !e.companion &&
+    e.passengerOf === undefined &&
+    !seated(e) &&
+    world.solids.contactGeometry.courierSpace &&
+    !world.followers.inCombat(e)
       ? world.solids.contactGeometry.courierSpace
       : null;
   const squared = dx * dx + dz * dz,
