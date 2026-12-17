@@ -69,6 +69,9 @@ export const levelSix: LevelPackage<'L6'> = {
   rules: level6Rules,
   hooks: level6Hooks,
   installWorld(world) {
+    // Re-review 12-17 (P2): survivors walked into the first-person eye (faces ~0.3 m away). The eye sits at the courier's centre,
+    // so her followers keep 1.2 m centre to centre (faces >= 1 m), eased by the shared courier-column shift cap.
+    world.solids.contactGeometry.setCourierSpace({ radiusM: 1.2 });
     world.systems.infected!.events.on('brains.ready', () => {
       const state = l6Of(world.systems.missions) ? world.systems.missions!.state.l6 : undefined;
       const npcs = world.systems.npcs!;

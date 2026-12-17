@@ -566,9 +566,11 @@ export class LevelSixSubway {
     const gate = /^gate-(\d+)$/.exec(id);
     const x = id === 'retreat-pressure' ? 60 : id === 'mid-tunnel' ? 150 : id === 'exit-platform' ? 240 : gate ? Number(gate[1]) : NaN;
     if (!Number.isFinite(x)) return false;
-    const at = gate ? LevelSixSubway.gateWait(x) : { x, z: 17.3 };
+    // mid-tunnel (x 150) is gate 150's line: stand at its wait spot, not inside the gate bulkhead (re-review 12-17).
+    const at = gate || id === 'mid-tunnel' ? LevelSixSubway.gateWait(x) : { x, z: 17.3 };
     const move = missionControls(this.w).teleport;
     move('player', at);
+    this.w.entities.get(1)!.transform.yaw = 0; // facing down the tunnel (+x), as the retreat walks
     this.living().forEach((r, i) => move(r.id, { x: at.x + 1.2 + (i >> 1) * 0.9, z: l6.tunnel.z + (i % 2 ? 1.1 : -1.1) }));
     s.pressureCheckpoint = true;
     for (const g of s.gates) if (g.x <= x) g.passed = true;

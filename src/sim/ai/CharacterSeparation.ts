@@ -381,8 +381,9 @@ function visitNeighbour(s: SeparationState, id: number): void {
     dx += sign * nx * along;
     dz += sign * nz * along;
   }
+  const space = neighbor.courier && courierFollower(e) ? world.solids.contactGeometry.courierSpace : null;
   const squared = dx * dx + dz * dz,
-    reach = s.activeReach[neighbor.category];
+    reach = Math.max(s.activeReach[neighbor.category], space?.radiusM ?? 0);
   if (squared >= reach * reach || neighbor.charge || (body.passiveCompanion && !neighbor.courier)) return;
   const distance = Math.sqrt(squared),
     overlap = reach - distance;
@@ -436,11 +437,13 @@ function separationPasses(s: SeparationState): void {
       s.activeReach = reaches[body.category];
       query.x = p.x;
       query.z = p.z;
-      query.r =
+      query.r = Math.max(
         r +
-        s.maximumRadius +
-        Math.max(0.45, 0.22 + s.maximumRadius - 0.35) +
-        (world.solids.contactGeometry.companionQueue?.spineHalfM ?? 0); // covers the largest gap below
+          s.maximumRadius +
+          Math.max(0.45, 0.22 + s.maximumRadius - 0.35) +
+          (world.solids.contactGeometry.companionQueue?.spineHalfM ?? 0), // covers the largest gap below
+        (world.solids.contactGeometry.courierSpace?.radiusM ?? 0) + 0.05,
+      );
       // Consume the same unsorted bucket order directly; nav.move does not mutate the spatial index.
       world.spatial.query(query, neighbors, false, visit, contacts);
       if (p.x !== query.x || p.z !== query.z) {
