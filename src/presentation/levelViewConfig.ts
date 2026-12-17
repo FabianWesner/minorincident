@@ -77,7 +77,7 @@ export interface CrowdViewConfig {
   /** Pose rows per civilian model by tier (the level's population bound). */
   readonly civilianCapacity: { readonly low: number; readonly high: number };
   /** The tier settled civilian bodies freeze in, by tier. */
-  readonly civilianCorpseLod: { readonly low: 'lod1' | 'lod2'; readonly high: 'lod1' | 'lod2' };
+  readonly civilianCorpseLod: { readonly low: 'lod1' | 'lod2'; readonly high: 'lod0' | 'lod1' | 'lod2' };
   /** Civilian models of an unstaged load: the level's list, or 'resident' (the models of the loaded entities). */
   readonly civilianModels?: readonly string[] | 'resident';
   /** Civilian models the staged loading card prepares besides the nearby ones. */

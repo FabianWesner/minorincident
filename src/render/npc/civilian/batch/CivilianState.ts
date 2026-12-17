@@ -51,7 +51,7 @@ export class CivilianState extends Group {
   strideScale = 1;
   seatHipCorrection = 0;
   capacity!: number;
-  corpseLod!: 'lod1' | 'lod2';
+  corpseLod!: 'lod0' | 'lod1' | 'lod2';
   frame!: InterleavedBufferAttribute;
   tint!: InterleavedBufferAttribute;
   /** Infection overlay per instance: x skin blend toward warm pallor, y eye glow, z blood (2 selects turned skin, negative for grip); w is the

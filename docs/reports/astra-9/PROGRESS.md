@@ -33,3 +33,5 @@ Fresh strict comparison with 51999c9a2 passed 60/60 cases, including full state.
 [F4](F4.jpg) Fitted human crowds now receive the same neutral fill and rim as civilians in the practical lighting shader. Driven APC lineup, WebGL2 and WebGPU rows with HIGH then LOW.
 
 [F7](F7.jpg) The hoodie uses the adult fit before its extra hair volume, for an estimated 1.63 m in the same pose (1.794 / 1.1). Before above, after below.
+
+[F5](F5.jpg) L6 freezes civilian LOD0 on HIGH and LOD1 on LOW. The near human corpse range reaches 14 m, with both skaters retaining at least LOD1 even outside that band. Eye-level teen skater before and after.

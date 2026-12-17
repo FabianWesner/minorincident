@@ -76,10 +76,12 @@ export class CrowdBatches {
     }
   }
 
-  private corpseTier(role: string, asset: string) {
+  private corpseTier(role: string, asset: string, costume: string) {
     // The tier owning the retained body must also supply its clip and UV atlas.
     if (alphaLookAssets.includes(asset) || role === 'dog' || role === 'firefighter') return 'lod0';
-    return this.state.registry.definition(asset).corpseLod;
+    const registry = this.state.registry;
+    const preferred = costume !== asset && registry.has(costume) ? registry.definition(costume).corpseLod : undefined;
+    return preferred ?? registry.definition(asset).corpseLod;
   }
 
   private standingScale({ human, healthy, role, def }: BatchLook) {
@@ -99,7 +101,7 @@ export class CrowdBatches {
     const role = dogCoat(def.id) ? 'dog' : def.id.startsWith('infected.') ? def.id.slice(9) : 'runner',
       asset = def.asset;
     const preparedKey = `${def.id}|${asset}|${def.decay ?? ''}|${lod}|${this.state.low ? 'low' : 'high'}`;
-    const requiredCorpseLod = this.corpseTier(role, asset);
+    const requiredCorpseLod = this.corpseTier(role, asset, crowdBakeId(def));
     // Keep the selected CPU data across the async model load. The zoo can
     // evict it from the bounded cache meanwhile; a second lookup then used
     // neither the cached body nor a delivery and rebaked every Alpha.

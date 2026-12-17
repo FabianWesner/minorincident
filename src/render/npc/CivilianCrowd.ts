@@ -337,7 +337,10 @@ export class CivilianCrowd extends Group {
       // create their frozen corpse material after play begins.
       const crowd = viewConfigOf(this.world).crowd;
       const corpseTier = crowd.civilianCorpseLod[this.low ? 'low' : 'high'];
-      for (const model of crowd.corpseTierModels) this.loadTier(model, corpseTier);
+      for (const model of crowd.corpseTierModels) {
+        if (corpseTier === 'lod0') this.loadHero(model);
+        else this.loadTier(model, corpseTier);
+      }
       for (const model of crowd.loadingModels) this.loadModel(model);
       // A level opens in combat, with the launcher only a few steps away. Its
       // nearby escort/infected tiers (including frozen corpse pages) cannot
