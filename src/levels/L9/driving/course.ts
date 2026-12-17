@@ -19,7 +19,10 @@ import { type LevelNineDriving } from '../LevelNineDriving';
 export function spawnSetPieces(controller: LevelNineDriving): void {
   const s = controller.state,
     w = controller.w;
-  spawnSetPiece(w, 'bld.gas-station', { x: 418, z: 41 });
+  // PO 2026-12-17: "This gas station is in the middle of the road; it's placed wrong." It stood on the countryside gravel lane
+  // ((418, 41), lane centre x 424). Now west of the lane, turned so its pump forecourt faces the road and touches its edge
+  // (footprint clear of every route and detour lane by 0.2 m: tests/levels/setpiece-lanes.test.ts).
+  spawnSetPiece(w, 'bld.gas-station', { x: 417.8, z: 32.6, yaw: -0.559 });
   // Each route crosses the railway at the stall plane. Align each crossing's
   // road axis to its actual segment, including the two diagonal return legs.
   for (const route of crossing.routes) {
