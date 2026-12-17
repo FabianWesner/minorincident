@@ -91,6 +91,8 @@ export const levelEightPresentation: LevelPresentation = {
     },
   },
   objective: {
+    // The level's own rescue: the group she got into the transport (always shown, also 0).
+    resultStats: mission => ({ saved: mission.state.result?.rescued ?? 0 }),
     text: (mission, fallback) => {
       const zoo = l8Of(mission);
       if (!zoo) return undefined;
