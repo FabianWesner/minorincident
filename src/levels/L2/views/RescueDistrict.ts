@@ -196,7 +196,11 @@ export class RescueDistrict extends DistrictDressing {
       }
     });
     this.model(drops, spillX, spillZ, 0);
-    this.floor('plaza', map, cx, cz, w, d, pavedY, 0);
+    const plaza = this.floor('plaza', map, cx, cz, w, d, pavedY, 0);
+    // The district ground underneath these two overlays is lower than the
+    // tiles. Register their tops for the boots and pooled contact shadows.
+    plaza.updateMatrixWorld();
+    this.view.districts()?.ground.add(plaza);
     // L1's courier-van apron (a baked dark slab 5 cm proud of the lawn) lies inside the plaza. PO 12-17 "L2 Seems like
     // there is piece of street on the boardwalk": the van is gone in L2, so cover the slab with the plaza's own tiles
     // (the same canvas region) and the boardwalk runs on without a road piece.
@@ -206,7 +210,9 @@ export class RescueDistrict extends DistrictDressing {
       sz = source.height / d;
     const crop = [(lx - lw / 2 - (cx - w / 2)) * sx, (lz - ld / 2 - (cz - d / 2)) * sz, lw * sx, ld * sz] as const;
     const tiles = paint(Math.round(crop[2]), Math.round(crop[3]), c => c.drawImage(source, ...crop, 0, 0, c.canvas.width, c.canvas.height));
-    this.floor('loading', tiles, lx, lz, lw, ld, apronTopM, 0);
+    const covered = this.floor('loading', tiles, lx, lz, lw, ld, apronTopM, 0);
+    covered.updateMatrixWorld();
+    this.view.districts()?.ground.add(covered);
   }
 
   fieldLights() {
@@ -266,12 +272,14 @@ export class RescueDistrict extends DistrictDressing {
       this.model(shopfront(low, front), front.x, front.z, yaw, true);
       this.sign(label, front.x + signDepthM * Math.sin(yaw), 3.285, front.z + signDepthM * Math.cos(yaw), 3.31, 0.458, yaw, true);
     }
-    this.floor(
+    const side = this.floor(
       'side',
       paint(784, 392, c => paving(c, false)),
       ...pavingBounds.side,
       0.009,
       0,
     );
+    side.updateMatrixWorld();
+    this.view.districts()?.ground.add(side);
   }
 }

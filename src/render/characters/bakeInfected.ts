@@ -529,6 +529,11 @@ function bakeMesh(bake: MeshBake, node: Mesh): void {
   geometry.setAttribute('_part_index', new BufferAttribute(indices, 1));
   if (preserveUV) {
     const cover = new Float32Array(count).fill(cap ? 1024 + capIndex : 0);
+    const caps = geometry.getAttribute('_cap');
+    if (caps) {
+      for (let i = 0; i < count; i++) cover[i] = 1024 + caps.getX(i);
+      geometry.deleteAttribute('_cap');
+    }
     const paint = geometry.getAttribute('_role');
     if (paint) {
       // Negative regions bypass the atlas. Crown paint tucks under a hat.

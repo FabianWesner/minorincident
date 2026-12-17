@@ -34,6 +34,7 @@ export function nearestSitRow(lift: number): number {
   return best;
 }
 export const civilianPoseNames = [...civilianClips, 'ally-swing', 'parcel-walk', ...sitRowNames] as const;
+export const bracedStance = (clip: string | undefined) => clip === 'ff-pry' || clip === 'npc-stand-back';
 const motions: Record<string, Movement> = { ...residents, ...routines, ...rescue, ...turned };
 const campaignAtlases = new WeakMap<Clip, Clip>();
 
@@ -52,14 +53,14 @@ function floorSamples(baked: PreparedCivilian, parts: string[], binds: Float32Ar
   }
   return points;
 }
-function settle(world: Matrix4[], points: number[][]) {
+function settle(world: Matrix4[], points: number[][], clearance = 0.006) {
   let min = Infinity;
   for (let i = 0; i < world.length; i++) {
     const m = world[i].elements,
       p = points[i];
     for (let j = 0; j < p.length; j += 3) min = Math.min(min, p[j] * m[1] + p[j + 1] * m[5] + p[j + 2] * m[9] + m[13]);
   }
-  for (const m of world) m.elements[13] += 0.006 - min;
+  for (const m of world) m.elements[13] += clearance - min;
 }
 
 /** Assemble absolute joint-world matrices in the original palette order.
@@ -121,6 +122,7 @@ export function civilianPoseAtlas(baked: PreparedCivilian, model: Group, id: str
         if (parent >= 0) world[i].premultiply(world[parent]);
       }
       if (floor) settle(world, points);
+      else if (bracedStance(name)) settle(world, points, 0.001);
       const offset = (index * framesPerClip + f) * parts.length;
       for (let i = 0; i < world.length; i++) world[i].toArray(matrices, (offset + i) * 16);
     }

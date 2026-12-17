@@ -213,6 +213,22 @@ export class CourierLiving {
     this.applyLook(input.look);
     const elevation = rig.root.userData.faceElevation;
     if (elevation) rig.head.rotateZ(-elevation);
+    if (input.lookWeight && this.weight) {
+      // Limit the combined clip and tracking turn in the actor frame.
+      const forward = this.scratch
+        .set(1, 0, 0)
+        .applyQuaternion(rig.head.getWorldQuaternion(this.frame))
+        .applyQuaternion(rig.root.getWorldQuaternion(this.parentRotation).invert());
+      const angle = Math.atan2(-forward.z, forward.x);
+      const excess = angle - Math.max(-70 * DEG, Math.min(70 * DEG, angle));
+      if (excess) {
+        const localUp = this.scratch
+          .copy(this.up)
+          .applyQuaternion(this.parentRotation.invert())
+          .applyQuaternion(rig.head.parent!.getWorldQuaternion(this.frame).invert());
+        rig.head.quaternion.premultiply(q.setFromAxisAngle(localUp, -excess));
+      }
+    }
     if (dt > 0) this.stepBlink(input);
     const aperture = (input.eyeOpening ?? 1) * (1 - 0.9 * this.blink);
     bones.eyeL.scale.y = bones.eyeR.scale.y = Math.max(0.077, aperture);
@@ -263,7 +279,7 @@ export class CourierLiving {
       // Behind the courier: no owl turn; the gaze fades out instead.
       want = input.lookWeight * (1 - Math.max(0, Math.min(1, (Math.abs(yaw) - 100 * DEG) / (30 * DEG))));
       yaw = Math.max(-70 * DEG, Math.min(70 * DEG, yaw));
-      pitch = Math.max(-25 * DEG, Math.min(25 * DEG, pitch));
+      pitch = Math.max(-25 * DEG, Math.min(0, pitch));
     }
     if (want < 1e-3) {
       yaw = this.yaw;

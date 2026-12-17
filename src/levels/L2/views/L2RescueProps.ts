@@ -1,3 +1,4 @@
+import type { Transform } from '../../../sim/world/types';
 import { marketFronts } from './shopDisplays';
 import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshBasicNodeMaterial, Quaternion, Vector3 } from 'three/webgpu';
 import type { SimWorld } from '../../../sim/root/SimWorld';
@@ -22,6 +23,7 @@ const hash = (n: number): number => {
  * Market's glass doors (walls and doors are L2Props'), jerking and spitting sparks while the crew heaves on their halligan
  * bars and dropping to the ground as the doors open. */
 export class L2RescueProps extends Group {
+  readonly crewPoses = new Map<number, Transform>();
   private readonly box = new BoxGeometry(1, 1, 1);
   private readonly frameMat = new MeshBasicNodeMaterial({ color: '#2c3036' });
   private readonly chainMat = new MeshBasicNodeMaterial({ color: '#8d9399' });
@@ -89,6 +91,7 @@ export class L2RescueProps extends Group {
   update(): void {
     const s = this.world.systems.missions?.state.l2,
       tick = this.world.tick;
+    if (s?.phase !== 'doors') this.crewPoses.clear();
     this.visible = !!s;
     if (!s) return;
     const open = s.doorsOpenAt > 0 ? Math.min(1, (tick - s.doorsOpenAt) / 30) : 0;
@@ -171,21 +174,35 @@ export class L2RescueProps extends Group {
     let b = 0;
     for (const id of s.crewIds) {
       const e = this.world.entities.get(id);
-      if (!e || e.hidden || e.civilian?.story?.clip !== 'ff-pry') continue;
-      const door = e.transform.x > marketFronts[0].x ? DOORS[0] : DOORS[1],
-        fx = Math.cos(e.transform.yaw),
-        fz = -Math.sin(e.transform.yaw);
-      const reach = 0.45 + 0.1 * Math.sin(((tick - e.civilian.story.start) / 60 / 0.9) * Math.PI * 2);
-      const hands = new Vector3(e.transform.x + fx * reach, 1.02, e.transform.z + fz * reach);
+      const story = e?.civilian?.story;
+      if (!e || e.hidden || (story?.clip !== 'ff-pry' && story?.clip !== 'npc-stand-back')) {
+        this.crewPoses.delete(id);
+        continue;
+      }
+      // The approach can end with the actor facing along the pavement.
+      // Keep the actual foot position and face the same chain as the bar.
+      const { x, y, z } = e.transform;
+      const door = x > marketFronts[0].x ? DOORS[0] : DOORS[1];
       const chain =
         door.axis === 'z'
-          ? new Vector3(door.face + 0.2, CHAIN_Y, door.centre + (e.transform.z - door.centre) * 0.25)
-          : new Vector3(door.centre + (e.transform.x - door.centre) * 0.25, CHAIN_Y, door.face + 0.2);
+          ? new Vector3(door.face + 0.2, CHAIN_Y, door.centre + (z - door.centre) * 0.25)
+          : new Vector3(door.centre + (x - door.centre) * 0.25, CHAIN_Y, door.face + 0.2);
+      const yaw = Math.atan2(z - chain.z, chain.x - x);
+      const pose = this.crewPoses.get(id) ?? { x, y, z, yaw };
+      pose.x = x;
+      pose.y = y;
+      pose.z = z;
+      pose.yaw = yaw;
+      this.crewPoses.set(id, pose);
+      if (story.clip !== 'ff-pry') continue;
+      const reach = 0.45 + 0.1 * Math.sin(((tick - story.start) / 60 / 0.9) * Math.PI * 2);
+      const hands = new Vector3(x + Math.cos(yaw) * reach, 1.02, z - Math.sin(yaw) * reach);
       this.segment(this.bars, b++, hands, chain, 0.05);
     }
     return b;
   }
   dispose(): void {
+    this.crewPoses.clear();
     this.box.dispose();
     for (const m of [this.frameMat, this.chainMat, this.lockMat, this.sparkMat, this.barMat]) m.dispose();
   }

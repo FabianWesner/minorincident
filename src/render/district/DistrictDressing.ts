@@ -42,6 +42,7 @@ export class DistrictDressing implements LevelView {
     const mesh = this.paving(id, map, new PlaneGeometry(w, d), nodes);
     mesh.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ');
     mesh.position.set(x, y, z);
+    return mesh;
   }
 
   protected paving(id: string, map: Texture, geometry: BufferGeometry, nodes?: PavingNodes) {

@@ -24,7 +24,7 @@ export function arrangeOutfit(body: SkinnedMesh) {
     end += t.length;
     return end;
   });
-  g.deleteAttribute('_role');
+  // The face shader needs the existing role stream to exclude masks and helmets.
   g.setDrawRange(0, tiers[0].length);
 }
 

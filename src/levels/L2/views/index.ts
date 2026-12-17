@@ -107,7 +107,10 @@ export const levelTwoViews: LevelViews = {
       const props = new L2Props(host.world, host.materials);
       views.push({
         object: props,
-        update: () => props.update(),
+        update: () => {
+          props.update();
+          host.npcs()?.setStagedPoses(props.rescue.crewPoses);
+        },
         fieldLights: () => props.fieldLights(host.lighting()?.field),
         dispose: () => props.dispose(),
       });

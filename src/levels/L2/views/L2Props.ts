@@ -112,7 +112,7 @@ export class L2Props extends Group {
   private readonly board = new MeshBasicNodeMaterial({ map: paint(600, 520, dutyBoard) });
   private readonly frame = new MeshBasicNodeMaterial({ color: '#e9dfc4' });
   private readonly haft = new MeshBasicNodeMaterial({ color: '#c98a4b' });
-  private readonly rescue: L2RescueProps;
+  readonly rescue: L2RescueProps;
   constructor(
     private readonly world: SimWorld,
     materials: Materials,

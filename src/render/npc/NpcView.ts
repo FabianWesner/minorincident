@@ -1,3 +1,4 @@
+import { CorgiFace } from '../characters/corgiFace';
 import { bubbleSpeaker, speakingNpc } from './talkingNpc';
 import { expressionCode, eyeGlance } from '../characters/facialMotion';
 import type { QualityTier } from '../../core/Quality';
@@ -87,6 +88,7 @@ export class NpcView extends Group {
   /** Courier-depth copies of the companion's materials, by source material (kept across hero rebuilds). */
   private readonly companionMaterials = new Map<Material, Material>();
   private readonly registry: AssetRegistry;
+  private readonly dogFace = new CorgiFace();
   private dog!: Group;
   private readonly pets = new Map<string, Group>();
   private readonly petLoads = new Map<string, Promise<void>>();
@@ -244,8 +246,9 @@ export class NpcView extends Group {
     });
     const body = this.dog.getObjectByName('skin_body') as Mesh;
     (body.material as Material).dispose();
-    const coat = textured
-      ? this.materials.fromTexture(coatId, await this.registry.skinAlbedo(this.registry.definition('skin.' + coatId).skinAlbedo![lod]))
+    const map = textured ? await this.registry.skinAlbedo(this.registry.definition('skin.' + coatId).skinAlbedo![lod]) : null;
+    const coat = map
+      ? this.materials.fromTexture(coatId, map, undefined, undefined, () => this.dogFace.surface(map))
       : this.materials.fromVertexColors('surface:corgi');
     coat.companion.value = coat.movingFigure.value = 1;
     const fill = viewConfigOf(this.world).actors.companionFill ?? 1.8;
@@ -520,6 +523,7 @@ export class NpcView extends Group {
       }
     }
     if (e.companion) {
+      this.dogFace.update(time, !!warn && warn.stage !== 'none', warn?.stage === 'nervous' || e.companion.courage < 35);
       ears(hero.root, time, motion.speed, !!warn && warn.stage !== 'none', hero.animator?.parcel?.tick, hero.animator?.attention);
       if (hero.animator?.noise) listen(hero.root, hero.animator.noise.tick);
       this.greeting?.corgi(hero.root);
