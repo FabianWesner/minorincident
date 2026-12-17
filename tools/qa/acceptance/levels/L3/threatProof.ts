@@ -56,7 +56,7 @@ export function proveThreat(): void {
         state: { steps: { defend: { status: 'active' } }, l3: { phase: 'attack' } },
       },
     });
-    installKitingPolicy(policeWorld, policeReceipt, 'L3');
+    installKitingPolicy(policeWorld, policeReceipt, 'L3', 'retreat', 0);
     policeWorld.applyInput(emptyInput(), 'mouse-keyboard');
     assert.equal(policeReceipt.samples, 0, 'police-focused attackers in the protected L3 hold cannot fill the courier horde');
     for (const e of active) e.infected.heardTargetId = 1;

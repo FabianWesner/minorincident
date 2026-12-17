@@ -86,6 +86,40 @@ export async function proveThreatAudit(): Promise<void> {
   for (const qa of levelQaPackages()) qa.proveThreat();
   const patchInputLevel = levelQaPackages().find(qa => qa.native.kiting.patchInputs)!.id;
   {
+    // The window opens only after a chaser has stayed alive within 10 m for a full second (a horde shot down first is no sample).
+    let device = emptyInput();
+    const receipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
+    const world = proofWorld({
+      tick: 0,
+      events: new EventBus<GameEvent>(),
+      entities: new Map([
+        [1, { transform: { x: 0, y: 0.7, z: 0 }, survivor: { velocity: { x: 0, z: 0 } }, health: { current: 100 }, weapons: { selectedSide: 'RIGHT' } }],
+      ]),
+      infected: {
+        active: [5, 6, 7].map((x, i) => ({ id: 10 + i, health: { current: 100 }, infected: { state: 'chase' }, transform: { x, y: 0.7, z: 0 } })),
+        nav: { visible: () => true },
+      },
+      combat: { query: { visible: () => true }, runner: { loadout: { current: () => ({ id: 'weapon.handgun' }) } } },
+      get deviceInput() {
+        return device;
+      },
+      setInput: (patch: Partial<InputFrame>) => {
+        device = { ...device, ...patch };
+      },
+      clearInput: () => {
+        device = emptyInput();
+      },
+      applyInput: (frame: InputFrame) => {
+        device = frame;
+      },
+    });
+    installKitingPolicy(world, receipt, patchInputLevel);
+    for (; world.tick < 60; world.tick++) world.setInput(emptyInput());
+    assert.equal(receipt.samples, 0, 'a chaser within 10 m for under a second does not open the kiting window');
+    world.setInput(emptyInput());
+    assert.equal(receipt.samples, 1, 'one second alive within 10 m opens the kiting window');
+  }
+  {
     const events = new EventBus<GameEvent>(),
       frames: InputFrame[] = [];
     let clearRetreat = true,
@@ -125,7 +159,7 @@ export async function proveThreatAudit(): Promise<void> {
         frames.push(frame);
       },
     });
-    const kitingComplete = installKitingPolicy(world, receipt, patchInputLevel);
+    const kitingComplete = installKitingPolicy(world, receipt, patchInputLevel, 'retreat', 0);
     const third = world.systems.infected!.active.pop()!;
     world.setInput(emptyInput());
     assert.equal(receipt.samples, 0, 'a lone/pair opening is not a pressing horde sample');
@@ -204,7 +238,7 @@ export async function proveThreatAudit(): Promise<void> {
       'L1 partial inputs do not retain injected fire after the sample',
     );
     const circleReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
-    installKitingPolicy(world, circleReceipt, patchInputLevel, 'circles');
+    installKitingPolicy(world, circleReceipt, patchInputLevel, 'circles', 0);
     world.setInput({ ...emptyInput(), navigation: true });
     assert(
       frames.at(-1)!.move.x < -0.99 &&
@@ -224,7 +258,7 @@ export async function proveThreatAudit(): Promise<void> {
       groundBelow: (x: number, z: number) => (Math.abs(x + 4) < 0.75 && Math.abs(z + 4) < 0.75 ? 0 : 3),
     } as unknown as NonNullable<SimWorld['systems']['districts']>;
     const ledgeReceipt = { kitingSeconds: 0, attacks: 0, attacksPerMinute: 0, samples: 0 };
-    installKitingPolicy(world, ledgeReceipt, patchInputLevel, 'circles');
+    installKitingPolicy(world, ledgeReceipt, patchInputLevel, 'circles', 0);
     world.setInput(emptyInput());
     assert.equal(ledgeReceipt.samples, 0, 'a clear 2D circle cannot cross an unwalkable height step');
   }

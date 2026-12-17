@@ -7,6 +7,7 @@
 import { agentRng, keyed } from '../../world/AgentKeys';
 import { sideOf } from '../../../core/agent';
 import { moveAgent } from '../../locomotion/AgentMotion';
+import { pursuitMotionLimits } from '../../../core/MotionResponse';
 import { planSearch, type HumanBrain } from '../Search';
 import type { SimWorld } from '../../root/SimWorld';
 import type { EntitySnapshot } from '../../world/types';
@@ -61,7 +62,7 @@ export function steerHuman(
     stall: humanStall,
     // A body pressed against the gap posts still walks out (60 % radius for the reach test).
     unstick: { radius: radius * 0.6 },
-    move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, sys.world.tick),
+    move: (vx, vz) => moveAgent(e, vx, vz, sys.infectedNav, sys.world.tick, undefined, false, pursue ? pursuitMotionLimits : undefined),
   });
   react(sys, e, brain, result, survivor);
 }

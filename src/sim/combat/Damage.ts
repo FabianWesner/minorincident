@@ -418,8 +418,14 @@ export class Damage {
       const attack = brain.state === 'attack' || (!!brain.specialAttack && brain.specialAttack.stage === 'telegraph');
       const committed =
         brain.state === 'attack' && brain.until - this.world.tick <= Math.ceil(infectedDef(target.archetype ?? '').windup * 30);
-      if (attack && (heavy || committed)) hit = { ...hit, stagger: 0, knockback: 0, knockdown: false, knockdownTicks: 0 };
-      else if (this.world.tick < (brain.staggerReady ?? 0)) hit = { ...hit, stagger: 0, knockback: 0, knockdown: false, knockdownTicks: 0 };
+      // Lunge poise (orchestrator 2026-12-17): a runner's windup shrugs off its first light hit; the next one that the
+      // shared flinch cooldown lets through still cancels it.
+      const lungePoise = brain.state === 'attack' && brain.special === 'lunge' && !brain.targetId && brain.poiseAttackId !== brain.attackId;
+      if (attack && (heavy || committed || lungePoise)) {
+        if (lungePoise && !heavy && !committed) brain.poiseAttackId = brain.attackId;
+        hit = { ...hit, stagger: 0, knockback: 0, knockdown: false, knockdownTicks: 0 };
+      } else if (this.world.tick < (brain.staggerReady ?? 0))
+        hit = { ...hit, stagger: 0, knockback: 0, knockdown: false, knockdownTicks: 0 };
       else brain.staggerReady = this.world.tick + (heavy ? 90 : 48);
     }
     // PO 11-29: a human already turning is one of them; an infected blow must not "finish" the body on the ground.

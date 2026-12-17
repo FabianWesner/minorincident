@@ -11,6 +11,7 @@ import { rebaseTicks } from '../../src/core/ticks';
 import { infectedTicks } from '../../src/sim/world/entityTicks';
 import { afterEach, expect, test } from 'vitest';
 import { action } from '../../src/data/actions/catalog';
+import { alphaMoveFits } from '../../src/sim/ai/infected/archetypeBrain';
 import {
   animalInfected,
   humanInfected,
@@ -137,6 +138,19 @@ async function alphaTypeContracts() {
         moveWorld.dispose();
         worlds.splice(worlds.indexOf(moveWorld), 1);
       }
+    {
+      // A planted area move (slam around the body) starts only when a walking victim will still stand in its band.
+      const w = await arena(),
+        brute = w.entities.get(w.systems.infected!.spawn('infected.alpha', { x: 3.5, z: 0 }, { alphaType: 'brute', state: 'chase' }))!,
+        player = w.entities.get(1)!,
+        fits = (vx: number) => {
+          Object.assign(player.survivor!.velocity, { x: vx, z: 0 });
+          return alphaMoveFits(w.systems.infected!, brute, brute.infected!, 'alpha.ground-slam', 3.5, undefined, player);
+        };
+      expect([fits(0), fits(3), fits(-3)], 'slam band at the active tick').toEqual([true, true, false]);
+      w.dispose();
+      worlds.splice(worlds.indexOf(w), 1);
+    }
     // Each move resolves a real effect after its tell, then exposes a punish/cooldown window.
     for (const [type, definition] of Object.entries(alphaTypes))
       for (const move of definition.moves) {
@@ -727,9 +741,9 @@ test('every human and animal role validates and spawns with its catalog health a
     step(w, 1);
     const first = w.events.events().find(event => event.type === 'telegraph' && event.sourceId === e.id)!;
     expect(first).toBeDefined();
-    // Interrupt a real windup with a nonlethal hit. The original attack cycle
-    // still owns recovery; a short flinch must not grant an immediate retry.
-    w.systems.combat!.damage.apply({
+    // Interrupt a real windup with nonlethal hits (lunge poise absorbs the first light one). The original attack
+    // cycle still owns recovery; a short flinch must not grant an immediate retry.
+    for (let shot = 0; shot < 2; shot++) w.systems.combat!.damage.apply({
       attackId: 999,
       actionId: 'weapon.handgun',
       sourceId: 1,
@@ -1065,6 +1079,14 @@ test('every human and animal role validates and spawns with its catalog health a
     fire(w, e);
     expect(e.combat!.staggerUntil, 'ordinary final-half windup is committed').toBe(0);
     expect(e.combat!.attacking).toBe(true);
+    // Lunge poise: the first light hit early in a runner's windup is shrugged off, a second one cancels it.
+    e.infected!.attackId = 777;
+    e.infected!.until = w.tick + 21;
+    fire(w, e);
+    expect(e.combat!.staggerUntil, 'lunge windup absorbs one light hit').toBe(0);
+    expect(e.combat!.attacking).toBe(true);
+    fire(w, e);
+    expect(e.combat!.staggerUntil, 'a second light hit in the same windup cancels it').toBeGreaterThan(w.tick);
   }
   {
     const w = await arena(),

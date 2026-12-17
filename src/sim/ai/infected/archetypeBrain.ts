@@ -37,7 +37,7 @@ import {
 } from './melee';
 import { archetypeRetarget } from './targetChoice';
 import { place, type BodiesContext } from './bodies';
-import { startSpecial, tryAnimalSpecial, type SpecialsContext } from './specials';
+import { distanceAtActive, startSpecial, tryAnimalSpecial, type SpecialsContext } from './specials';
 import { seek, type RoutingContext } from './routing';
 import { hearingReactionTicks, hearingTurnRadS } from './constants';
 import type { InfectedSystem } from './InfectedSystem';
@@ -314,7 +314,7 @@ function tryAlphaSpecial(
   const authored = sys.world.systems.infected!.prepareAlphaSpecial(e.id, player.id);
   if (authored !== undefined) return authored;
   const moves = b.alphaType ? alphaTypes[b.alphaType].moves : untypedAlphaMoves;
-  const eligible = moves.filter(move => alphaMoveFits(sys, e, b, move, distance));
+  const eligible = moves.filter(move => alphaMoveFits(sys, e, b, move, distance, undefined, player));
   return startAlphaMoves(sys, e, player, dx, dz, distance, eligible);
 }
 export function startAlphaMoves(sys: ArchetypeBrainContext, e: EntitySnapshot, player: EntitySnapshot,
@@ -352,14 +352,19 @@ export function alphaMoveFits(
   move: InfectedSpecialMove,
   distance: number,
   band = infectedSpecialMoves[move].alphaBand,
+  victim?: EntitySnapshot,
 ): boolean {
   const spec = infectedSpecialMoves[move];
   if (sys.world.tick + spec.windup < (b.specialCooldowns?.[move] ?? 0)) return false;
+  // A move that hits around the planted body when it becomes active (slam, bash, human grab) starts only when a walking
+  // victim will still stand in its band then; the drawn area stays the body-centred hit area.
+  const planted = !spec.travel && (!!spec.strike || spec.resolve === 'human-grab');
   return (
     !!band &&
     (band.above === undefined || distance > band.above) &&
     (band.min === undefined || distance >= band.min) &&
     distance <= band.max &&
+    (!planted || !victim || distanceAtActive(e, victim, spec.windup) <= band.max) &&
     (!band.prop || propNear(sys, e, spec.throwProp!))
   );
 }

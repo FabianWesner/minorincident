@@ -84,6 +84,8 @@ export interface InfectedState extends RouteState {
   spearheadUntil?: number;
   /** Shared poise timer for ordinary hit reactions; prevents automatic weapons from pinning a body in stagger. */
   staggerReady?: number;
+  /** Attack id of the lunge windup that already absorbed its one light hit (lunge poise). */
+  poiseAttackId?: number;
   /** Courier/companion hit memory, refreshed on damage. Archetype brains pursue the source; vision brains receive one hit-time move. */
   provoked?: { id: number; until: number };
   /** Finite authored pressure for archetypes that do not use the pedestrian brain. */
