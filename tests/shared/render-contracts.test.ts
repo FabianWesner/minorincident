@@ -27,7 +27,7 @@ import {
   RGBAFormat,
   Vector3,
 } from 'three';
-import { Box3, InstancedMesh, MeshLambertNodeMaterial, NodeFrame, PerspectiveCamera, Scene, TextureNode } from 'three/webgpu';
+import { Box3, InstancedMesh, LinearFilter, MeshLambertNodeMaterial, NodeFrame, PerspectiveCamera, Scene, TextureNode } from 'three/webgpu';
 import { float, uniform, vec3 } from 'three/tsl';
 import { expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -2503,6 +2503,12 @@ function checkCivilianShaderBindings(): void {
   flipped.flipY = !b.flipY;
   const differentLayout = civilianMaterial(shading, false, pose, { bindRow: 0, atlas: flipped });
   expect(differentLayout.material.customProgramCacheKey()).not.toBe(one.material.customProgramCacheKey());
+  const filtered = pose.clone();
+  filtered.minFilter = filtered.magFilter = LinearFilter;
+  const filteredPose = civilianMaterial(shading, false, filtered, { bindRow: 0, atlas: a });
+  expect(filteredPose.material.customProgramCacheKey()).not.toBe(one.material.customProgramCacheKey());
+  filteredPose.release();
+  filtered.dispose();
   const atlas = crowdTextureForDraw(new TextureNode(a)),
     poses = crowdTextureForDraw(new TextureNode(pose), true);
   const first = new Mesh(new BoxGeometry(), one.material),

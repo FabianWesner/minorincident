@@ -4,7 +4,7 @@ import { irisEmission, portraitColor, portraitSurface } from '../characters/port
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
 import { regionAlpha, crowdRegionOf, crowdRegionTint } from '../characters/crowdRegions';
-import { crowdTextureForDraw, crowdSurfaceBindings } from '../characters/crowdTexture';
+import { crowdTextureForDraw, crowdTextureLayout, crowdSurfaceBindings } from '../characters/crowdTexture';
 import { regularInfectedModels } from '../../data/crowdAppearance';
 import { crowdAppearanceColor, crowdHeadwearVisibility } from '../characters/CrowdAppearance';
 import {
@@ -105,7 +105,7 @@ export class CrowdMaterials {
     const fillVariant = nightFillVariant(nightFill, crowd.nightFillVariantBudget);
     const materialKey =
       sharedSurface && baked.texture
-        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}`
+        ? `${asset.startsWith('npc.')}:${!!traits?.irisMask}:${!!traits?.numberedHelmet}:${look.skinAlbedo}:${rigKey}:${pairedAnimalSurface ? asset : poses.bindRow}:${baked.doubleSided}:${inlineAccessories}:${baked.geometry.hasAttribute('_skin')}:${human}:${healthy}:${infectedAtlas}:${dogPalette}:${regularAlpha}:${alphaLooks['inf.mega-alpha'].includes(asset)}:${fillVariant}:${crowdTextureLayout(texture)}:${crowdTextureLayout(baked.texture)}`
         : undefined;
     return {
       pairedAnimalSurface,
@@ -202,7 +202,7 @@ export class CrowdMaterials {
     // emitter avoids the pink centres from luminance-normalized swatches.
     // Read channels off the vec4 sample, never off its .rgb view: Tint (Dawn/Metal) fails to
     // lower a chained swizzle (`sample.xyz.x`) and the whole pipeline is dropped (hotfix-16).
-    const texelSample = infectedAtlas && baked.texture ? sampleTexture(baked.texture, uv()) : undefined;
+    const texelSample = infectedAtlas && baked.texture ? crowdTextureForDraw(sampleTexture(baked.texture, uv())) : undefined;
     const surfaceAtlas = texelSample ?? sourceAtlas;
     const region = texelSample ? crowdRegionOf(texelSample, uv()) : undefined;
     const texel = texelSample ? crowdRegionTint(texelSample.rgb, region!, true) : undefined;

@@ -27,7 +27,7 @@ import { poseTexture } from '../assets/crowd';
 import { skinnedCrowdMatrix } from '../characters/skinnedCrowd';
 import type { Materials } from '../Materials';
 import { PaletteMaterial } from '../PaletteMaterial';
-import { crowdTextureForDraw } from '../characters/crowdTexture';
+import { crowdTextureForDraw, crowdTextureLayout } from '../characters/crowdTexture';
 
 type Entry = {
   material: MeshLambertNodeMaterial;
@@ -255,19 +255,8 @@ export function civilianMaterial(
     !!options.toyEyes,
     !!options.numberedHelmet,
     !!options.sculpted,
-    map && [
-      map.colorSpace,
-      map.type,
-      map.format,
-      map.internalFormat,
-      map.channel,
-      map.minFilter,
-      map.magFilter,
-      map.wrapS,
-      map.wrapT,
-      map.flipY,
-      map.premultiplyAlpha,
-    ],
+    crowdTextureLayout(initialTexture),
+    map && crowdTextureLayout(map),
   ]);
   const key = `${graphKey}:${map?.uuid ?? 'plain'}`;
   let graph = graphCache.get(graphKey);

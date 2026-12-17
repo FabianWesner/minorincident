@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { DataTexture, Group, type Node, Scene, TextureNode } from 'three/webgpu';
+import { DataTexture, Group, LinearFilter, type Node, Scene, TextureNode } from 'three/webgpu';
 import { expect, test, vi } from 'vitest';
 import deliveries from '../../../src/assets/civilianBakes.json' with { type: 'json' };
 import { alphaLookAssets, alphaLooks } from '../../../src/data/alphaLooks';
@@ -53,6 +53,7 @@ test('living infected keep their lit albedo in every campaign crowd preset', asy
   for (const key of Object.keys(deliveries)) {
     if (/^(inf|npc)\..+:lod0:infected$/.test(key)) expect(looks, key).toContain(key.split(':')[0]);
   }
+  let checkedSharedLayout = false;
   for (const def of definitions) {
     const id = crowdBakeId(def);
     const key = id + ':lod0:infected';
@@ -97,6 +98,14 @@ test('living infected keep their lit albedo in every campaign crowd preset', asy
         enclosureBoss: !!def.enclosureAnimal,
       };
       const spec = materials.batchSurface(look, baked, poses);
+      if (spec.materialKey && !checkedSharedLayout) {
+        const linear = atlas.clone();
+        linear.minFilter = linear.magFilter = LinearFilter;
+        const filtered = materials.batchSurface({ ...look, atlas: linear }, { ...baked, texture: linear }, poses);
+        expect(filtered.materialKey).not.toBe(spec.materialKey);
+        linear.dispose();
+        checkedSharedLayout = true;
+      }
       const color = materials.surfaceColor(look, spec, baked);
       const material = materials.surfaceMaterial(look, spec, color, materials.surfaceGlow(look, spec, color));
       checkBase(atlas, id);
@@ -106,5 +115,6 @@ test('living infected keep their lit albedo in every campaign crowd preset', asy
     atlas.dispose();
     baked.geometry.dispose();
   }
+  expect(checkedSharedLayout).toBe(true);
   await registry.dispose();
 });
