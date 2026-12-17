@@ -46,7 +46,8 @@ export function seatCrew(controller: LevelTwoRescue, i: number): Point {
   const t = controller.world.entities.get(controller.s.truckId)!.transform,
     side = 1,
     along = -3.9 - (i % 2) * 0.6;
-  return snapToClear(controller.world.systems.infected!.nav,
+  return snapToClear(
+    controller.world.systems.infected!.nav,
     {
       x: t.x + dCos(t.yaw) * along + dSin(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),
       z: t.z - dSin(t.yaw) * along + dCos(t.yaw) * side * (1.4 + Math.floor(i / 2) * 0.65),
@@ -61,7 +62,8 @@ export function takeAxe(controller: LevelTwoRescue): void {
   controller.s.axe = true;
   // One weapon per type (PO 2026-12-16): the axe replaces the bat on key 1 instead of hiding it behind a second press.
   const held = combat.runner.loadout.state.LEFT.rack.map(s => s.id);
-  const replaced = held.find(id => id !== l2WeaponPickup && weaponKey(id) === weaponKey(l2WeaponPickup) && !actionTraits(id)?.bareHands) ?? null;
+  const replaced =
+    held.find(id => id !== l2WeaponPickup && weaponKey(id) === weaponKey(l2WeaponPickup) && !actionTraits(id)?.bareHands) ?? null;
   const left = held.filter(id => id !== l2WeaponPickup && id !== 'weapon.kick' && weaponKey(id) !== weaponKey(l2WeaponPickup));
   const right = combat.runner.loadout.state.RIGHT.rack.map(s => s.id);
   combat.setLoadout([l2WeaponPickup, ...left].slice(0, Math.max(2, combat.rackCapacity)), right);
@@ -82,7 +84,13 @@ export function board(controller: LevelTwoRescue): void {
     player = world.entities.get(1)!,
     tick = world.tick;
   if (controller.s.seated || controller.s.phase !== 'alarm') return;
-  if (!controller.s.axe) controller.mission.state.steps.axe.status = 'cancelled';
+  // PO 2026-12-17 ("a guarantee that I get everything"): she leaves the station with the axe. The optional objective is still
+  // cancelled (the result card lists it only when she took it herself); the rack axe is handed to her as the level's own grant.
+  if (!controller.s.axe) {
+    controller.mission.state.steps.axe.status = 'cancelled';
+    takeAxe(controller);
+    controller.mission.radio('L2.found-axe');
+  }
   // Boarding needs her on foot: a courier who rode up on her bicycle steps off, the bike stays parked at the station.
   const bike = world.systems.vehicles?.bicycle;
   if (bike?.riding) bike.dismount(bike.entity!, player);

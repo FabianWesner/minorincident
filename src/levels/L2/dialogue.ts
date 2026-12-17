@@ -10,4 +10,6 @@ export const levelTwoDialogue: Record<string, string> = {
   'L2.keepBack': 'Keep them back!',
   'L2.runKid': 'Run, kid, run!',
   'L2.twist': 'You can kill zombies. You cannot kill the outbreak.',
+  // Guaranteed weapons (PO 2026-12-17): the rack axe is handed to her at boarding when she left it behind.
+  'L2.found-axe': 'Grabbed the fire axe from the rack.',
 };

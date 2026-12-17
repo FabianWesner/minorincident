@@ -99,6 +99,8 @@ export function levelTwoMission(resolve: (district: DistrictId, name: string) =>
     { kind: 'start' },
   );
   axe.optional = true;
+  // Guaranteed (PO 2026-12-17): handed over at boarding when she left it on the rack (rescue/ride.ts board), with 'L2.found-axe'.
+  def.guaranteedWeapons = [{ action: 'weapon.fire-axe', by: 'board' }];
   axe.ring = true;
   axe.onComplete = [
     { kind: 'grant', item: 'axe' },
