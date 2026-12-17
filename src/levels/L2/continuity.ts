@@ -18,7 +18,7 @@ import { excludedPlacement } from '../../sim/district/placementExclusions';
 export const l1Canon = {
   /** Beat 5: the contained pressure blast in the Sunset Grove Medical Annex (windows blown, interior fire, smoke). */
   annex: {
-    placement: 'bld.clinic-annex:791',
+    placement: 'bld.clinic-annex:786',
     decay: 'burned',
     /** Debris blown out over the forecourt: rubble heaps under the window and beside the doors (fixed, blocked nav cells).
      * They leave the door approach (x 65..67) and the gate open: the Annex refuge door and the L1 markers stay reachable. */
@@ -28,7 +28,7 @@ export const l1Canon = {
     ],
   },
   /** Beat 9: the residents of one house break out through its yard gate (refuge door 28, LevelOneOutbreak.houseDoor). */
-  outbreakHouse: { door: 28, gate: { x: 5.05147, z: 26 }, house: 'bld.house-a:405', entry: { x: 5.01147, z: 22.33275 } },
+  outbreakHouse: { door: 28, gate: { x: 5.05147, z: 26 }, house: 'bld.house-a:402', entry: { x: 5.01147, z: 22.33275 } },
 } as const;
 
 type Dressing = { id: string; assetId: string; x: number; z: number; yaw?: number; scale?: [number, number, number] };

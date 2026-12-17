@@ -3,6 +3,7 @@
  * fires, cues) and `levelFiveLayouts`, the edit that turns the D-FAIR layout into the aftermath streets. L5 plays on it; L7 starts
  * from the same edit, so it lives here rather than in either package.
  */
+import { canonicalScale } from '../../content/districts/canonicalScale';
 import { moveFairhavenCellar } from '../../content/fairhavenCellar';
 import {
   l4CellarOutwardYaw,
@@ -377,7 +378,8 @@ function dressL5(layout: DistrictLayout): void {
   // cutoff, but still physically stop a survivor's capsule. Preserve them
   // as route blockers in the W5 aftermath grid.
   for (const p of layout.placements) if (p.assetId === 'prop.street-lamp') p.navBlocker = true;
-  const add = (id: string, assetId: string, x: number, z: number, yaw = 0, scale = 1, decay?: string, fixed = false) => {
+  const add = (id: string, assetId: string, x: number, z: number, yaw = 0, authored = 1, decay?: string, fixed = false) => {
+    const scale = canonicalScale(assetId, authored);
     const decal = /^decal\.|decay\.broken-glass/.test(assetId);
     const p: Placement = {
       id,

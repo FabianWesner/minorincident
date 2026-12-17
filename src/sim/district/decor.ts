@@ -3,6 +3,7 @@
  * placementColliders skip it), so the sim, its entity ids, routes, triggers and timings stay byte-identical. The level
  * packages author the pieces (`LevelLayoutHooks.decor`); this module turns spots into placements and caches each list.
  */
+import { canonicalScale } from '../../content/districts/canonicalScale';
 import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictId, Placement } from '../../content/districts/types';
 import { levelPackages } from '../level/levelRegistry';
@@ -15,7 +16,7 @@ export type DecorSpot = { id?: string; asset: string; x: number; z: number; y?: 
 export function decorPlacement(district: string, i: number, s: DecorSpot): Placement {
   const d = worldAssets[s.asset];
   if (!d) throw new Error(`Unregistered decor asset ${s.asset}`);
-  const k = s.scale ?? 1,
+  const k = canonicalScale(s.asset, s.scale ?? 1),
     yaw = s.yaw ?? 0,
     y = s.y ?? 0,
     c = Math.abs(dCos(yaw)),

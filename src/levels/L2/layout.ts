@@ -1,3 +1,4 @@
+import { canonicalScale } from '../../content/districts/canonicalScale';
 import { clearAnchors } from '../../content/districts/laneClearance';
 import { applyL1Aftermath } from './continuity';
 import type { TownAftermath } from '../../sim/district/continuity';
@@ -393,7 +394,7 @@ function l2Dress(layout: DistrictLayout): void {
   const index = new FootprintIndex(obstacles);
   for (const [i, d] of l2Dressing.entries()) {
     if (d.entity) continue;
-    const s = d.scale ?? 1,
+    const s = canonicalScale(d.assetId, d.scale ?? 1),
       decal = d.assetId.startsWith('decal.');
     const placement: Placement = {
       id: `l2-${d.kind}-${i}`,

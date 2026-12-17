@@ -40,10 +40,10 @@ test('carried L1 props never restore into the L2 fire engine route', async () =>
   // The PO's spot (apron corner in front of the cab, beside the lamp) and the junction kerbs, where a centre 3 m off the
   // route centreline still reaches into the turning truck's outer sweep.
   const spots: [string, number, number, number][] = [
-    ['D-GROVE/prop.bench:1302', -66.2, 32.6, 0.6],
-    ['D-GROVE/prop.trash-bin:760', -38, -35, 0],
-    ['D-GROVE/prop.sprinkler:315', -26, -25.5, Math.PI / 2],
-    ['D-GROVE/prop.trash-bin:1291', -34.5, 34, Math.PI / 4],
+    ['D-GROVE/prop.bench:1299', -66.2, 32.6, 0.6],
+    ['D-GROVE/prop.trash-bin:755', -38, -35, 0],
+    ['D-GROVE/prop.sprinkler:312', -26, -25.5, Math.PI / 2],
+    ['D-GROVE/prop.trash-bin:1288', -34.5, 34, Math.PI / 4],
   ];
   const aftermath: TownAftermath = {
     version: 1,
@@ -72,7 +72,7 @@ test('a loose bench pushed onto the route mid-level does not hold the fire engin
       driver = new L2TruckDrive(world, state);
     driver.prepare();
     // The base-layout bench of the Elm Street pavement, dropped across the right lane 20 m down the route.
-    const bench = world.systems.props!.items.find(i => i.id === 'D-GROVE/prop.bench:1302')!;
+    const bench = world.systems.props!.items.find(i => i.id === 'D-GROVE/prop.bench:1299')!;
     const at = truckPoseAt(20);
     bench.body.setTranslation({ x: at.x, y: bench.pose.p[1], z: at.z }, true);
     bench.body.setRotation({ x: 0, y: Math.sin(0.3), z: 0, w: Math.cos(0.3) }, true);

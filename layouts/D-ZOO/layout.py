@@ -3,6 +3,7 @@ Uses the shipped zoo buildings, E26 fences/furniture and E25 practical lights.
 The outbreak/animal population and occluded outlet interiors belong to later lanes.
 """
 import math
+from sslib.canonical_scale import canon
 import random
 import runpy
 from sslib.layout import Layout, empty
@@ -210,6 +211,7 @@ def _foot(asset, x, z, yaw, sc):
 
 def put(asset, x, z, yaw=0.0, sc=1.0, margin=0.0, tint=None, shrink=0.0):
     """Place outside the wall unless it leaves the bounds or overlaps something placed before. `shrink` trims canopies/props to their trunk."""
+    sc = canon('D-ZOO', asset, sc)
     f = _foot(asset, x, z, yaw, sc)
     f = (f[0] + shrink, f[1] + shrink, f[2] - shrink, f[3] - shrink)
     if f[0] < -_BX or f[2] > _BX or f[1] < -_BZ or f[3] > _BZ: return None

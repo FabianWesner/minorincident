@@ -128,7 +128,8 @@ def planter(l,x,z):
 
 
 # Seated civilians (the npc-sit pose, src/sim/district/seats.ts) have short legs: benches and chairs they sit on are squashed
-# vertically so the feet reach the ground while the thighs rest on the seat.
+# vertically so the feet reach the ground while the thighs rest on the seat. Only the legacy districts (D-RES, D-MAIN, ...) keep
+# this: the campaign districts place benches, chairs and bins at their one canonical size (src/content/districts/canonicalScale.json).
 SEAT_SY={'bench':.58,'lawn-chair':.68}
 
 
