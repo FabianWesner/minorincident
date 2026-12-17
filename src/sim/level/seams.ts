@@ -146,7 +146,10 @@ export const levelSeams = {
       levels: ['L1', 'L3', 'L4', 'L6', 'L7', 'L8', 'L9', 'L10'],
       reason: 'Level-owned encounter services publish their actor and routing state before shared brains advance.',
     },
-    'companion.lookout': { levels: ['L8'], reason: 'The zoo places its companion lookout at its authored arena boundary.' },
+    'companion.lookout': {
+      levels: ['L8', 'L9'],
+      reason: 'The zoo places its companion lookout at its authored arena boundary; the crossing holds a dog left outside the APC at the bridge head.',
+    },
     'companion.follow': {
       levels: ['L8', 'L10'],
       reason: 'The zoo and finale provide authored companion goals before ordinary follower movement.',

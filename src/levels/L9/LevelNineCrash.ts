@@ -17,6 +17,7 @@ import { LevelNineDriving, l9DrivingTicks, type L9DrivingState } from './LevelNi
 import { l9Course } from './data';
 import { levelNineDialogue as dialogue } from './dialogue';
 import { dCos, dHypot, dSin, dAtan2 } from '../../core/deterministicMath';
+import { storyFrameContains } from './storyFrame';
 
 export interface L9CrashState {
   phase: 'driving' | 'approach' | 'fall' | 'impact' | 'dazed' | 'rise' | 'mega-exit' | 'mega-roar' | 'mega-leap' | 'done';
@@ -29,6 +30,11 @@ export interface L9CrashState {
   fallFrom?: Transform;
   heading?: { x: number; z: number };
   megaLandedAt?: number;
+  /** l9-mega-exit: the crash throws the Mega off the roof (tick and roof pose); it lies, gets up, roars and runs for the city. */
+  megaThrownAt?: number;
+  /** Where the charge onto the roof starts: metres behind the APC, picked out of the approach shot. */
+  megaChaseGap?: number;
+  megaThrowFrom?: Transform;
   dazedAt?: number;
   samFlightFrom?: Transform;
   weaponFireIds?: number[];
@@ -42,11 +48,27 @@ export interface L9CrashState {
 }
 const FALL = 90,
   IMPACT = 120,
-  DAZED = 120,
+  DAZED = 60,
   RISE = 60,
-  MEGA_EXIT = 150,
+  MEGA_EXIT = 30,
   MEGA_ROAR = 150,
-  MEGA_LEAP = 120;
+  MEGA_LEAP = 150;
+/** l9-mega-exit: the throw off the roof (ticks, metres ahead of the wreck), when the thrown Mega starts to get up (ticks after the
+ * impact) and how long its get-up takes, its run speed toward the city, and the far end of that run (the district's east road). */
+/** The Mega charges up from behind the APC (out of the approach shot) and leaps onto its roof just before the span breaks. */
+const MEGA_LEAP_ON = 24,
+  MEGA_LEAP_ON_M = 7,
+  megaLandingTick = (approachTicks: number) => Math.max(60, approachTicks - 30);
+const MEGA_THROW = 30,
+  MEGA_THROW_M = 3.5,
+  MEGA_THROW_SIDE_M = 4.5,
+  MEGA_GETUP_AT = 170,
+  MEGA_GETUP = 72,
+  MEGA_RUN_MPS = 8,
+  MEGA_RUN_TO = [
+    { x: 556, z: 1.5 },
+    { x: 596, z: 1 },
+  ];
 const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.min(1, Math.max(0, t));
 
 /** E31 L9-S6: fixed-tick, one-shot crash. Campaign equipment reset belongs to S7. */
@@ -95,18 +117,8 @@ export class LevelNineCrash {
     // Restore occupants before spawning: their IDs belong to the incoming transport.
     const corgi = w.systems.npcs!.companion.spawn();
     if (!payload?.occupants.some(e => e.companion)) {
-      const car = w.systems.vehicles!.cars.get(this.state.carId)!;
-      const dog = w.entities.get(corgi)!;
-      // The standalone L9 start boards the companion through the authored passenger entry. The driver door can
-      // differ on transports (APC doorX vs passenger entry), leaving the dog outside when boarding is attempted.
-      Object.assign(dog.transform, w.systems.vehicles!.passengerDoor(this.state.carId));
-      w.spatial.set(corgi, dog.transform.x, dog.transform.z);
-      if (w.systems.vehicles!.boardPassenger(this.state.carId, corgi)) {
-        // L9 starts with the courier driving: the companion has already boarded too.
-        car.entity.vehicle!.passengers!.find(p => p.id === corgi)!.phase = 'seated';
-        dog.hidden = true;
-        w.spatial.delete(corgi);
-      }
+      // L9 starts with the courier driving: the companion has already boarded too.
+      this.seatCompanion(w.entities.get(corgi)!);
     }
     this.durability.install(this.state.carId);
     for (const actor of payload?.occupants ?? []) {
@@ -149,6 +161,28 @@ export class LevelNineCrash {
     if (w.systems.vehicleGun?.carId !== this.state.carId) w.installVehicleGun(this.state.carId, l9Course.gatling);
     this.driving.prepare();
     if (this.state.phase !== 'driving') this.hidePursuitBus();
+  }
+  /** Seat the dog in the APC at once (hidden): the standalone start, and a dog left outside when the APC drives onto the deck.
+   * The driver door can differ on transports (APC doorX vs passenger entry), so it boards through the authored passenger entry. */
+  private seatCompanion(dog: EntitySnapshot): boolean {
+    const w = this.w,
+      car = w.systems.vehicles!.cars.get(this.state.carId)!;
+    delete dog.companion?.transitionUntil;
+    delete dog.contactExempt;
+    Object.assign(dog.transform, w.systems.vehicles!.passengerDoor(this.state.carId));
+    w.spatial.set(dog.id, dog.transform.x, dog.transform.z);
+    if (!w.systems.vehicles!.boardPassenger(this.state.carId, dog.id, Infinity)) return false;
+    car.entity.vehicle!.passengers!.find(p => p.id === dog.id)!.phase = 'seated';
+    dog.hidden = true;
+    w.spatial.delete(dog.id);
+    return true;
+  }
+  /** PO 2026-12-17 ("Korgi apparently wasn't in the car and is now flying over the bridge"): a dog that was not aboard when the APC
+   * drove onto the deck boards it as soon as it is out of view, so it never stands on the collapsing span. */
+  private boardStrayDog(car: EntitySnapshot): void {
+    const dog = [...this.w.entities.iterate()].find(e => e.companion);
+    if (!dog || dog.health.current <= 0 || dog.passengerOf === car.id) return;
+    if (dog.hidden || this.w.systems.infected!.director.offscreen(dog.transform, dog.transform.y - 0.3)) this.seatCompanion(dog);
   }
   /** The chase ends at the collapsed span; it must not follow the courier
    * onto the far bank or be mistaken for the APC wreck. */
@@ -225,10 +259,12 @@ export class LevelNineCrash {
     // Evacuees who were still walking when she reached the bridge finish their walk to the trucks behind her.
     if (this.driving.state.evacuationAt !== null) walkers(this.driving, w.tick - this.driving.state.evacuationAt);
     const mega = w.entities.get(this.driving.state.megaId);
-    if (mega && s.phase === 'approach' && t >= 60 && s.megaLandedAt === undefined) {
+    if (mega && s.phase === 'approach' && s.megaLandedAt === undefined) this.megaCharge(car, mega, t, approachTicks);
+    if (mega && s.phase === 'approach' && t >= megaLandingTick(approachTicks) && s.megaLandedAt === undefined) {
       s.megaLandedAt = w.tick;
       w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.mega-boarded', actorId: mega.id });
     }
+    if (s.phase === 'approach' || s.phase === 'fall') this.boardStrayDog(car);
     this.megaRide(car, mega);
     if (s.phase !== 'approach' && s.phase !== 'fall' && s.phase !== 'impact') {
       this.updateEnding(mega);
@@ -269,17 +305,39 @@ export class LevelNineCrash {
         s.phase = 'dazed';
         s.startedAt = w.tick;
         s.dazedAt = w.tick;
-        const p = w.entities.get(1)!;
-        p.transform.y = survivor.height / 2 + 0.02;
-        w.systems.player?.resetPose(w.tick);
-        p.survivor!.animation = 'knockdown';
-        if (mega) {
-          Object.assign(mega.transform, { x: car.transform.x, y: car.transform.y + 1, z: car.transform.z, yaw: car.transform.yaw });
-        }
+        // She has lain since the impact (PO 2026-12-17: "when I was already standing, my character suddenly falls down").
         w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.dazed' });
       }
     }
     this.updateEnding(mega);
+  }
+  /** Before it lands: it appears out of frame behind the APC, closes in along the deck and leaps the last metres onto the roof. */
+  private megaCharge(car: EntitySnapshot, mega: EntitySnapshot, t: number, approachTicks: number): void {
+    const s = this.state,
+      c = dCos(car.transform.yaw),
+      sn = dSin(car.transform.yaw);
+    const behind = (gap: number) => ({ x: car.transform.x - c * gap, y: 0, z: car.transform.z + sn * gap });
+    if (s.megaChaseGap === undefined) {
+      let gap = 12;
+      while (gap < 80 && this.inStoryFrame(behind(gap), 4)) gap += 2;
+      s.megaChaseGap = gap;
+    }
+    const land = megaLandingTick(approachTicks),
+      leapAt = land - MEGA_LEAP_ON,
+      roof = { x: car.transform.x + c * 1.4, y: car.transform.y + 2.7, z: car.transform.z - sn * 1.4 };
+    let pose: { x: number; y: number; z: number };
+    if (t < leapAt) {
+      const at = behind(lerp(s.megaChaseGap, MEGA_LEAP_ON_M, t / Math.max(1, leapAt)));
+      pose = { ...at, y: car.transform.y - 0.35 };
+    } else {
+      const f = (t - leapAt) / MEGA_LEAP_ON,
+        from = behind(MEGA_LEAP_ON_M);
+      pose = { x: lerp(from.x, roof.x, f), y: lerp(car.transform.y - 0.35, roof.y, f) + dSin(Math.PI * f) * 2.5, z: lerp(from.z, roof.z, f) };
+    }
+    mega.hidden = false;
+    mega.infected!.hidden = false;
+    Object.assign(mega.transform, { ...pose, yaw: car.transform.yaw });
+    this.w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
   }
   /** The Mega lands on the APC mid-span and rides it through the collapse; outside the ending it stays hidden. */
   private megaRide(car: EntitySnapshot, mega: EntitySnapshot | undefined): void {
@@ -299,7 +357,9 @@ export class LevelNineCrash {
         yaw: car.transform.yaw,
       });
       w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
-    } else if (mega && !['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(s.phase)) {
+    } else if (mega && s.phase === 'driving') {
+      // Before it lands it is staged off screen (bus.ts sightings); from the impact on the ending owns it, and it is only
+      // removed out of frame at the end of its cityward run.
       mega.hidden = true;
       mega.infected!.hidden = true;
     }
@@ -377,17 +437,35 @@ export class LevelNineCrash {
       w = this.w;
     s.safeAnchor = this.findSafeAnchor();
     s.phase = 'impact';
+    // Protected before the wreck's blast: a hit now would play the standing hurt clip over her knockdown (PO 2026-12-17).
+    this.lock();
     this.mission.setState('crash-impacted', true);
     const safe = this.anchor(s.safeAnchor);
     safe.y += survivor.height / 2 + 0.02;
     w.systems.vehicles!.destroyScripted(s.carId, safe, 'l9.bridge-collapse');
     stopEngine(w, s.carId);
-    for (const passenger of car.vehicle!.passengers ?? []) {
-      const e = w.entities.get(passenger.id);
+    // She is thrown out at the impact and lies from this tick until the scripted get-up (one fall, at its cause).
+    const p = w.entities.get(1)!;
+    p.transform.y = safe.y;
+    w.systems.player?.resetPose(w.tick);
+    p.survivor!.animation = 'knockdown';
+    const dog = [...w.entities.iterate()].find(e => e.companion && e.health.current > 0);
+    const thrown = [...(car.vehicle!.passengers ?? []).map(p => p.id)];
+    // A dog that never got aboard is still put down beside her: the impact cuts to the far-bank shot, and the old deck is gone.
+    if (dog && !thrown.includes(dog.id)) thrown.push(dog.id);
+    for (const id of thrown) {
+      const e = w.entities.get(id);
       if (!e) continue;
       e.hidden = false;
       delete e.passengerOf;
-      Object.assign(e.transform, { x: safe.x + 0.8, y: e.companion ? 0.3 : 0.7, z: safe.z - (e.companion ? 0.5 : 6), yaw: 0 });
+      const x = safe.x + 0.8,
+        z = safe.z - (e.companion ? 0.5 : 6),
+        ground = w.systems.districts?.groundHeight(x, z) ?? 0;
+      Object.assign(e.transform, { x, y: ground + (e.companion ? 0.3 : 0.7), z, yaw: 0 });
+      if (e.companion) {
+        delete e.companion.transitionUntil;
+        delete e.contactExempt;
+      }
       if (e.civilian) {
         e.civilian.pauseUntil = Number.MAX_SAFE_INTEGER;
         if (e.civilian.survivor) e.civilian.survivor.mode = 'hidden';
@@ -395,6 +473,7 @@ export class LevelNineCrash {
       w.spatial.set(e.id, e.transform.x, e.transform.z);
     }
     car.vehicle!.passengers = [];
+    this.throwMega(car);
     const sam = w.entities.get(this.driving.state.samId);
     if (sam) {
       if (s.samFlightFrom) Object.assign(sam.transform, { x: 528, y: 0.7, z: -6 });
@@ -416,19 +495,76 @@ export class LevelNineCrash {
     });
     w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.crash-impact', actorId: s.carId });
   }
+  /** The impact throws the riding Mega forward off the roof: a short tumbling arc onto the road ahead of the wreck, landing in a
+   * heavy knockdown that it lies in until it gets up while the courier does (CrowdFigures: flung, knockdown held `downS`, get-up). */
+  private throwMega(car: EntitySnapshot): void {
+    const s = this.state,
+      w = this.w,
+      mega = w.entities.get(this.driving.state.megaId);
+    if (!mega?.infected || s.megaLandedAt === undefined) return;
+    s.megaThrownAt = w.tick;
+    s.megaThrowFrom = { ...mega.transform };
+    mega.hidden = false;
+    mega.infected.hidden = false;
+    delete mega.contactExempt;
+    // Attached bodies keep their authored pose: the ending writes it each tick until the Mega runs off.
+    mega.attachedTo = s.carId;
+    const to = this.megaLanding(car);
+    const dx = to.x - mega.transform.x,
+      dz = to.z - mega.transform.z,
+      length = Math.max(0.001, dHypot(dx, dz));
+    mega.combat!.reaction = {
+      index: 0,
+      started: w.tick,
+      until: w.tick + MEGA_GETUP_AT + MEGA_GETUP,
+      direction: { x: dx / length, z: dz / length },
+      from: { x: mega.transform.x, z: mega.transform.z },
+      to,
+      heavy: true,
+      downS: (MEGA_GETUP_AT - 42) / 60,
+    };
+    w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.mega-thrown', actorId: mega.id });
+  }
+  /** Where the thrown Mega lands: ahead of the wreck and toward the courier's side, so the ending shot holds it near the middle
+   * (thrown straight ahead it lay at the shot's edge). */
+  private megaLanding(car: EntitySnapshot): { x: number; z: number } {
+    const c = dCos(car.transform.yaw),
+      sn = dSin(car.transform.yaw),
+      p = this.w.entities.get(1)!.transform;
+    const side = (p.x - car.transform.x) * -sn + (p.z - car.transform.z) * -c > 0 ? 1 : -1;
+    return {
+      x: car.transform.x + c * MEGA_THROW_M + -sn * side * MEGA_THROW_SIDE_M,
+      z: car.transform.z - sn * MEGA_THROW_M + -c * side * MEGA_THROW_SIDE_M,
+    };
+  }
+  /** True while any part of a body (feet to `height`) would be inside the ending's current story shot. */
+  private inStoryFrame(at: { x: number; y: number; z: number }, height: number): boolean {
+    const pose = this.cameraPose();
+    return !!pose && storyFrameContains(pose, at, height);
+  }
   private updateEnding(mega: ReturnType<typeof this.w.entities.get>): void {
     const s = this.state,
       w = this.w,
       p = w.entities.get(1)!;
-    if (mega?.infected && ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(s.phase)) {
-      const brain = mega.infected,
-        wreck = w.entities.get(s.carId)!.transform;
+    if (mega?.infected && ['impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'].includes(s.phase) && s.megaThrownAt !== undefined) {
+      const brain = mega.infected;
       brain.state = 'idle';
-      brain.scripted = { x: wreck.x + 10000, z: wreck.z };
+      brain.scripted = { x: mega.transform.x, z: mega.transform.z };
       delete brain.provoked;
       delete brain.pressureTarget;
       if (s.phase !== 'mega-roar') brain.specialAttack = undefined;
       if (mega.combat) mega.combat.attacking = false;
+      // The throw: a short arc off the roof, one and a half turns of tumble, onto the road ahead of the wreck.
+      const from = s.megaThrowFrom!,
+        to = mega.combat!.reaction?.to ?? from,
+        f = Math.min(1, (w.tick - s.megaThrownAt) / MEGA_THROW);
+      if (f < 1 || mega.transform.y > 0.7) {
+        mega.transform.x = lerp(from.x, to.x, f);
+        mega.transform.z = lerp(from.z, to.z, f);
+        mega.transform.y = lerp(from.y, 0.7, f) + dSin(Math.PI * f) * 1.6;
+        mega.transform.yaw = from.yaw + f * Math.PI * 3;
+        w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
+      }
     }
     if (s.phase === 'dazed' && w.tick - (s.dazedAt ?? w.tick) >= DAZED) {
       s.phase = 'rise';
@@ -440,25 +576,10 @@ export class LevelNineCrash {
       delete p.survivor!.scriptedClip;
       s.phase = 'mega-exit';
       s.startedAt = w.tick;
-      if (mega) {
-        const wreck = w.entities.get(s.carId)!.transform;
-        mega.hidden = false;
-        mega.infected!.hidden = false;
-        delete mega.contactExempt;
-        // It climbs out of the wreck, so the wreck must not push it to a side of its own choice until it stands clear.
-        mega.attachedTo = s.carId;
-        mega.infected!.state = 'idle';
-        mega.infected!.specialAttack = undefined;
-        mega.infected!.scripted = { x: wreck.x + 10000, z: wreck.z };
-        if (mega.combat) mega.combat.attacking = false;
-        mega.transform = { ...wreck, y: wreck.y + 1.5 };
-        w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
-      }
-      w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.mega-exits-wreck', actorId: mega?.id });
+      w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.mega-stands', actorId: mega?.id });
     } else if (s.phase === 'mega-exit' && w.tick - s.startedAt >= MEGA_EXIT) {
       s.phase = 'mega-roar';
       s.startedAt = w.tick;
-      if (mega) delete mega.attachedTo;
       if (mega?.infected)
         mega.infected.specialAttack = {
           move: 'alpha.roar',
@@ -475,37 +596,46 @@ export class LevelNineCrash {
       if (mega) w.events.emit({ type: 'mega.cue', tick: w.tick, sourceId: mega.id, kind: 'roar', band: 'near' });
       this.sayEnding('L9.mega-survived', MEGA_ROAR);
     } else if (s.phase === 'mega-exit') {
-      const f = Math.min(1, (w.tick - s.startedAt) / MEGA_EXIT),
-        wreck = w.entities.get(s.carId)!.transform;
+      // On its feet, it turns to face her.
       if (mega) {
-        mega.transform.x = wreck.x + f * 2;
-        mega.transform.z = wreck.z - f * 2;
-        mega.transform.y = (wreck.y + 1.5) * (1 - f) + 0.7 * f;
-        mega.transform.yaw = -dAtan2(p.transform.z - mega.transform.z, p.transform.x - mega.transform.x);
-        w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
+        const want = -dAtan2(p.transform.z - mega.transform.z, p.transform.x - mega.transform.x),
+          delta = dAtan2(dSin(want - mega.transform.yaw), dCos(want - mega.transform.yaw));
+        mega.transform.yaw += delta * Math.min(1, 6 / Math.max(1, MEGA_EXIT - (w.tick - s.startedAt)));
       }
     } else if (s.phase === 'mega-roar' && w.tick - s.startedAt >= MEGA_ROAR) {
       s.phase = 'mega-leap';
       s.startedAt = w.tick;
-      // Attached bodies keep their authored height; a free one is put back on the ground every tick and would slide away.
-      if (mega) mega.attachedTo = s.carId;
       this.sayEnding('L9.end-caption', MEGA_LEAP);
     } else if (s.phase === 'mega-leap') {
-      const f = Math.min(1, (w.tick - s.startedAt) / MEGA_LEAP);
-      if (mega) {
-        const start = w.entities.get(s.carId)!.transform;
-        mega.transform.x = start.x + 2 + f * 50;
-        mega.transform.z = start.z - 2 - f * 6;
-        mega.transform.y = 0.7 + dSin(Math.PI * f) * 12;
-        mega.transform.yaw = 0;
+      // It runs for the city along the east road and is removed only once it has left the shot (never in frame).
+      let gone = !mega || mega.hidden;
+      if (mega && !gone) {
+        let step = MEGA_RUN_MPS / 60;
+        for (const goal of MEGA_RUN_TO) {
+          const dx = goal.x - mega.transform.x,
+            dz = goal.z - mega.transform.z,
+            left = dHypot(dx, dz);
+          if (left < 0.01) continue;
+          const take = Math.min(step, left);
+          mega.transform.x += (dx / left) * take;
+          mega.transform.z += (dz / left) * take;
+          mega.transform.yaw = -dAtan2(dz, dx);
+          step -= take;
+          if (step <= 0) break;
+        }
+        mega.transform.y = 0.7;
         w.spatial.set(mega.id, mega.transform.x, mega.transform.z);
-        if (f >= 1) {
+        const end = MEGA_RUN_TO[MEGA_RUN_TO.length - 1];
+        if (!this.inStoryFrame({ ...mega.transform, y: 0 }, 4) || dHypot(end.x - mega.transform.x, end.z - mega.transform.z) < 0.01) {
           delete mega.attachedTo;
           mega.hidden = true;
           mega.infected!.hidden = true;
+          w.spatial.delete(mega.id);
+          w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.mega-left', actorId: mega.id });
+          gone = true;
         }
       }
-      if (f >= 1) {
+      if (gone && w.tick - s.startedAt >= MEGA_LEAP) {
         s.phase = 'done';
         s.finished = true;
         deriveStoryLock(w);
@@ -628,6 +758,7 @@ export class LevelNineCrash {
       obj: {
         startedAt: 'tick',
         megaLandedAt: 'tick',
+        megaThrownAt: 'tick',
         dazedAt: 'tick',
         encounters: { obj: { patrol: { obj: { nextAt: 'tick' } } } },
         driving: { obj: l9DrivingTicks },

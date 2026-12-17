@@ -3,7 +3,8 @@
 import type { SimWorld } from '../../sim/root/SimWorld';
 import type { Attack } from '../../sim/combat/ActionRunner';
 import { l9Of } from './access';
-const crashPhases = ['dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'];
+import { l9Course } from './data';
+const crashPhases = ['impact', 'dazed', 'rise', 'mega-exit', 'mega-roar', 'mega-leap'];
 
 export function installHatchCombat(world: SimWorld): void {
   const combat = world.systems.combat!;
@@ -24,6 +25,15 @@ export function installHatchCombat(world: SimWorld): void {
       l9Of(world.systems.missions)?.driving.hatch
     )
       aimFromHatch(world, event.attack);
+  });
+  // PO 2026-12-17 ("Korgi apparently wasn't in the car and is now flying over the bridge"): a dog left outside the APC when it
+  // drives onto the deck waits at the bridge head (it boards unseen or is put down beside her at the impact), never on the span.
+  const companion = world.systems.npcs?.companion;
+  companion?.events.on('companion.lookout', event => {
+    const level = l9Of(world.systems.missions),
+      dog = world.entities.get(event.actorId);
+    if (!level || !dog?.companion || (level.state.phase !== 'approach' && level.state.phase !== 'fall')) return;
+    companion.waitAt(dog.id, { x: Math.min(dog.transform.x, l9Course.bridge.x - 3), z: Math.max(-4, Math.min(4, dog.transform.z)) });
   });
   world.systems.player!.observations.on('motor.preparing', () => {
     if (crashPhases.includes(l9Of(world.systems.missions)?.state.phase ?? '')) world.systems.player!.holdMotor();

@@ -176,7 +176,7 @@ export class CrowdFigures {
         ? InfectedMoves.staggerClip(e, renderTick, e.transform.yaw)
         : undefined;
     if (stagger) clip = stagger;
-    if (heavy) clip = age < 0.48 ? (reaction!.index % 2 ? 'knockdown' : 'flung') : age < 0.7 ? 'knockdown' : 'get-up';
+    if (heavy) clip = age < 0.48 ? (reaction!.index % 2 ? 'knockdown' : 'flung') : age < 0.7 + (reaction!.downS ?? 0) ? 'knockdown' : 'get-up';
     if (physical?.stage === 'telegraph') clip = 'windup';
     else if ((physical?.move === 'alpha.ground-slam' || physical?.move === 'gorilla.pound') && physical.stage === 'recovery')
       clip = 'swing';
@@ -300,7 +300,7 @@ export class CrowdFigures {
                         )
                       : Math.max(0, Math.min(1, 1 - (b.until - this.state.world.tick) / (batch.windup * 60)))
                     : reaction && clip === 'get-up'
-                      ? Math.min(1, (age - 0.7) / getUpSpan(reaction))
+                      ? Math.min(1, (age - 0.7 - (reaction.downS ?? 0)) / getUpSpan(reaction))
                       : reaction && ['flung', 'knockdown', 'stagger-left', 'stagger-right'].includes(clip)
                         ? Math.min(1, age / (reaction.heavy ? 0.48 : 0.3))
                         : strides[clip]
