@@ -65,6 +65,9 @@ export class Followers {
       }
     } else if (
       !plan.fleesBiterM &&
+      // A column advances as one body at its authored pace and leaves cover to the courier: a walker that ran to her
+      // far side from an infected ahead turned back against the column (level-acceptance L6-08, nightly waves census).
+      plan.mode !== 'column' &&
       (plan.slot || plan.formation) &&
       e.civilian?.panic &&
       !e.civilian.ally?.gun &&
