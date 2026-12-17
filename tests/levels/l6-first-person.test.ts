@@ -3,11 +3,11 @@ import { Vector3 } from 'three';
 import { loadMission } from '../../tools/sim-runner/load';
 import { emptyInput } from '../../src/core/InputFrame';
 import { missionControls } from '../../src/sim/missions/controls';
-import { clearEye, eyeRadius } from '../../src/levels/L6/views/eyeClearance';
+import { clearEye, eyeHeight, eyeRadius } from '../../src/levels/L6/views/eyeClearance';
 
 // Re-review 12-17 (P2): the L6 first-person eye walked into flat untextured walls (gate-90, exit-platform) and spawned inside the
 // gate-150 bulkhead at mid-tunnel; survivors walked into the lens (faces ~0.3 m).
-const eyeOf = (p: { x: number; y: number; z: number }) => new Vector3(p.x, p.y - 0.72 + 1.17, p.z);
+const eyeOf = (p: { x: number; y: number; z: number }) => new Vector3(p.x, p.y - 0.72 + eyeHeight, p.z);
 
 test('the first-person eye keeps its collision radius clear at every checkpoint and while walking into the walls', async () => {
   const problems: string[] = [];
@@ -87,3 +87,50 @@ test('nobody but a seated or carried person comes within 1.2 m of the first-pers
   }
   expect(problems).toEqual([]);
 }, 240_000);
+
+// PO 12-17 "I am still much higher than the other people here. Feels like I'm twice as high. This is totally wrong." The lens eye was
+// 1.64 m over her floor in the tunnel (1.96 m on the stairs); it is her real eye socket now, so an adult's eyes are level with hers.
+test('the first-person eye is the courier eye height over her floor and level with the adults around her', async () => {
+  (globalThis as { document?: unknown }).document ??= { createElement: () => ({ dataset: {}, setAttribute() {}, remove() {} }) };
+  const { PlatformView } = await import('../../src/levels/L6/views/PlatformView');
+  const { heroineStandingHeight } = await import('../../src/render/npc/figureHeight');
+  expect(eyeHeight).toBeGreaterThan(1.38);
+  expect(eyeHeight).toBeLessThan(1.42);
+  const problems: string[] = [];
+  for (const cp of ['gate-90', 'mid-tunnel', 'exit-platform']) {
+    const { world, mission } = await loadMission('L6' as never, 1);
+    mission.loadCheckpoint(cp);
+    const view = {} as Record<string, unknown>;
+    const lens = new PlatformView({ view, world } as never);
+    const districts = world.systems.districts!;
+    const eye = () => {
+      const player = world.entities.get(1)!;
+      lens.camera({ player } as never);
+      return lens.position.y - districts.supportBelow(player.transform.x, player.transform.z, player.transform.y);
+    };
+    for (let t = 0; t < 5; t++) world.update();
+    const onFloor = eye();
+    if (Math.abs(onFloor - eyeHeight) > 0.01) problems.push(`${cp}: eye ${onFloor.toFixed(2)} m over her floor`);
+    // Step down into the track bed right behind the column: her eye is level with an adult survivor's (same floor).
+    const row = mission.state.l6!.survivors.find(r => r.status === 'following' && !world.entities.get(r.id)!.civilian?.pet)!;
+    const s = world.entities.get(row.id)!.transform;
+    missionControls(world).teleport('player', { x: s.x - 1.4, z: s.z });
+    for (let t = 0; t < 3; t++) world.update();
+    const p = world.entities.get(1)!.transform;
+    lens.camera({ player: world.entities.get(1)! } as never);
+    const adultEye = districts.supportBelow(s.x, s.z, s.y) + 0.93 * heroineStandingHeight;
+    if (Math.abs(lens.position.y - adultEye) > 0.1)
+      problems.push(`${cp}: eye ${lens.position.y.toFixed(2)} vs adult eye ${adultEye.toFixed(2)} (courier at ${p.x.toFixed(1)},${p.z.toFixed(1)})`);
+    // On the escalator stairs the eye follows the steps, nothing extra (the capsule rides ~7 cm over the 29 degree step line,
+    // and the drawn body with it).
+    if (cp === 'exit-platform') {
+      for (const x of [251.5, 254.5]) {
+        missionControls(world).teleport('player', { x, z: 15 });
+        for (let t = 0; t < 3; t++) world.update();
+        const stair = eye();
+        if (Math.abs(stair - eyeHeight) > 0.1) problems.push(`stairs x${x}: eye ${stair.toFixed(2)} m over the step`);
+      }
+    }
+  }
+  expect(problems).toEqual([]);
+}, 180_000);

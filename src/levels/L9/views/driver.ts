@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { LevelViewHost } from '../../../render/levelView';
 import type { SimWorld } from '../../../sim/root/SimWorld';
 import { l9Of } from '../access';
+import { courierEyeHeight, courierHipHeight } from '../../../render/npc/figureHeight';
 
 export function driver(world: SimWorld) {
   const level = l9Of(world.systems.missions);
@@ -13,7 +14,11 @@ export function driver(world: SimWorld) {
 const roadFarPlaneM = 100;
 const portraitAspect = 1.25;
 const rideHeightM = 0.8;
-const cabPose = { back: -2.45, lift: 2.16, ahead: 13, focus: 0.44, fov: 64 };
+/** The APC's authored `driverSeat` (hip) socket is 1.46 m over the ground; her seated eye sits her eye-over-hip above it (PO 12-17
+ * "Feels like I'm twice as high": every first-person eye is the courier's own; the lift was 2.16 m). The lens keeps its forward
+ * spot at the nose so the hull doesn't fill the view. */
+const driverSeatM = 1.46;
+const cabPose = { back: -2.45, lift: driverSeatM + courierEyeHeight - courierHipHeight, ahead: 13, focus: 0.44, fov: 64 };
 const bumpRoll = 0.3;
 const zoomResponse = { fov: 8 };
 const portraitResponse = { fov: 14 };

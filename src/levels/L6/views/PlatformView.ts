@@ -2,19 +2,11 @@ import { Vector3 } from 'three';
 import type { LevelCameraFrame, LevelView, LevelViewHost } from '../../../render/levelView';
 import { objectiveView } from '../../../presentation/objectiveView';
 import { feetOffset } from '../../../render/View';
-import { clearEye } from './eyeClearance';
+import { clearEye, eyeHeight } from './eyeClearance';
 
 import './platform.css';
 
-// Standing eye socket at the fitted courier's scale.
-const eyeHeight = 1.17;
-const escortLift = 0.465;
-const stairRise = 0.32;
-const lowerLanding = 247;
 const markerClearance = 2.4;
-const climbLength = 6;
-const platformRun = 18;
-const streetLanding = 258;
 const neutralPitch = 0.118;
 const lookUpLimit = -0.82;
 const lookDownLimit = 1.01;
@@ -23,7 +15,7 @@ const zoomResponse = 24;
 const portraitCorrection = 18;
 /** The Northgate exit header (int.metro-exit `exitSignHeader`, world x ≈ 256.1, underside 5.87 m, 1.97 m over the street
  * deck) and its STREET/NORTHGATE boards. PO 12-16 "so large it doesn't even fit the game height": the lifted eye
- * (1.78 m + escort/stair lift ≈ 2.1 m over the deck) ran through the boards at the top of the stairs. Under the header
+ * (then ≈ 2.1 m over the deck) ran through the boards at the top of the stairs; the real 1.40 m eye stays clear. Under the header
  * the eye ducks to `headerEye`, easing back over `headerEase` metres either side. */
 const headerX = 256.1;
 const headerEye = 5.64;
@@ -66,11 +58,7 @@ export class PlatformView implements LevelView {
     const { x, y, z, yaw } = player.transform;
     // Bot and replay frames bypass the live devices. Follow their actual facing.
     if (!this.manual) this.heading = -yaw;
-    // Clear the escort's hats gradually while leaving the shelter. Return to
-    // normal eye height at the top of the stairs, beneath the closing gate.
-    const clearance = Math.max(0, Math.min(1, x / platformRun, (streetLanding - x) / climbLength));
-    const climb = Math.max(0, Math.min(1, (x - lowerLanding) / climbLength, (streetLanding - x) / climbLength));
-    const lifted = y - feetOffset + eyeHeight + clearance * escortLift + stairRise * climb;
+    const lifted = y - feetOffset + eyeHeight;
     const ceiling = headerEye + Math.max(0, Math.abs(x - headerX) - headerReach) * headerEase;
     // Give the projecting end piers room in the lens, tapering back
     // to the player centre before each maintenance opening.
