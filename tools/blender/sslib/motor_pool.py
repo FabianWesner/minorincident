@@ -217,7 +217,7 @@ def cabin(s,c,w):
     else:
         coachwork(s,'glass',[(z,back,front,inner),(h,a,b,top)],GLASS,.124)
     coachwork(s,'roof',[(h-.007,a-.036,b+.039,top+.051),(h+.059,a-.059,b+.062,top+.053),
-                         (h+.109,a+.043,b-.048,top-.026)],WHITE if c.style.startswith('patrol') else c.paint,.142)
+                         (h+.109,a+.043,b-.048,top-.026)],WHITE if c.style.startswith('patrol') and not burned else c.paint,.142)
     for sign in (-1,1):
         for low,high in [(back+.085,a+.083),(front-.092,b-.091),((back+front)*.5,(a+b)*.5)]:
             s.beam('pillar',(low,sign*inner,z-.019),(high,sign*top,h+.039),.091,c.paint)
@@ -282,6 +282,16 @@ def shattered(s,start,end,half_width):
 def patrol(s,c,w):
     # Keep the pulsing lens centres aligned with the two live instance groups.
     h = c.eave
+    if s.decay == 'burned':
+        # The lenses and vinyl are gone. Only twisted mounts and the
+        # scorched outlines of the door panels remain.
+        s.box('bent mount',(.2,0,h+.133),(.163,1.594,.115),BLACK,angle=.154).rotation_euler.x=.172
+        for k in (-1,1):
+            s.box('socket',(.2,k*.532,h+.178),(.238,.181,.14),BLACK)
+            for i in range(6):
+                s.box('soot',(-.73+i*.285,k*w,.768),(.289,.044,.363+.12*math.cos(i)),BLACK).rotation_euler.y=.19
+            s.box('burnt sill',(-.04,k*(w+.021),.582),(1.786,.037,.092),'hairChestnut')
+        return
     s.box('shoe',(.2,0,h+.089),(.372,1.569,.066),BLACK)
     aerial = .409 if c.style=='patrolWagon' else .322
     s.tube('socket',(-.593,-.381,h+.124),.076,.105,BLACK)

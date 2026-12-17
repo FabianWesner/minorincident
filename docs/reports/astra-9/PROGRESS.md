@@ -3,3 +3,6 @@
 Each sheet pairs production LOD2 previews with a WebGL2 LOW Scene Lab capture at game zoom 1. Large assets fill or exceed the game frame. Close crops retain the same camera zoom.
 
 1. [Distance models](1.jpg) · Restored the fence lattice, masonry, container hardware and corrugation, roof seams, van livery, wash arches, checkpoint markings, farm machinery and zoo fittings. The container uses the courier cut. Replaced the corn cards’ vanishing overhead profile with folded leaves. The first broad leaves read as yellow squares, so the final model uses pointed whorls. Nightly LOD fidelity passed without a baseline change. Raised selected authored tier caps for retained detail, including corn LOD2 from 200 to 800 triangles. The van stays below 6,000 / 2,000. Rebuilt affected static bakes after the game showed stale meshes. Offline baking now leaves canvas and procedural details to the runtime loader.
+
+## 2 · Vehicle wrecks
+[LOW and paired LOD2 views](2.jpg). The tracked wreck has a broken gun, exposed hatch and damaged armour. The patrol car loses the bright roof paint and lights. Checked both variants in Scene Lab at LOW zoom 1.

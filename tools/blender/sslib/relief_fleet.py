@@ -95,26 +95,39 @@ def tracks(s, side, paint):
 
 
 def crawler(s):
-    """Chunky tracked parade float. The source rig turns as a single actor."""
+    """Tracked armour with a seized, drooping turret on the wreck."""
     lamp_points(s,(3.3,0,1.3),(-3.42,0,.85))
-    paint='pantsCargo' if s.decay else OLIVE
-    trim=STEEL if s.decay else HONEY
+    paint='asphalt' if s.decay else OLIVE
+    trim='hairChestnut' if s.decay else HONEY
     coachwork(s,'hull',[(.408,-3.228,2.728,1.007),(.896,-3.679,3.725,1.214),
                         (1.199,-3.711,3.706,1.493),(1.769,-3.32,2.347,1.488)],paint)
     for side in SIDES:
         tracks(s,side,paint)
         s.box('running-light',(3.262,side*.972,1.405),(.245,.343,.193),trim)
-        s.box('rear-light',(-3.677,side*.93,1.049),(.083,.328,.185),RED)
+        s.box('rear-light',(-3.677,side*.93,1.049),(.083,.328,.185),BLACK if s.decay else RED)
         s.box('pennant',(1.32,side*.918,1.772),(.307,.862,.042),trim)
     upper=s.joint('turret',(-.25,0,1.72))
     hood=coachwork(s,'hood',[(0,-1.882,1.49,1.133),(.334,-2.049,1.637,1.344),
                               (1.034,-1.679,1.083,1.128),(1.158,-1.487,.972,.978)],paint,.31)
     hood.parent=upper
     s.tube('cap',(-.457,0,1.314),.631,.343,paint,parent=upper)
-    s.tube('lid',(-.457,0,1.475),.677,.106,paint,parent=upper)
-    s.box('crest',(-.408,0,1.636),(.647,.271,.292),paint,upper)
+    if s.decay:
+        # Blown hatch, scorched opening and torn armour reveal a hot core.
+        s.tube('opening',(-.457,0,1.498),.564,.041,BLACK,parent=upper)
+        s.tube('lid',(-1.184,0,1.415),.581,.094,paint,(0,-.52,.23),parent=upper)
+        for i in range(5):
+            s.box('embers',(-.72+i*.119,.135*math.sin(4*i),1.522+.004*i),(.073,.365,.034),RED,upper,angle=i*.7)
+    else:
+        s.tube('lid',(-.457,0,1.475),.677,.106,paint,parent=upper)
+        s.box('crest',(-.408,0,1.636),(.647,.271,.292),paint,upper)
     for k in SIDES:
         s.box('stowage',(-1.544,k*.988,.84),(.555,.493,.58),paint,upper)
+        if s.decay:
+            for i in range(5):
+                x=.38*i-.91
+                s.box('scorch',(x,k*(1.263+.01*i),.552),(.223,.111,.49+.23*math.sin(i)),BLACK,upper).rotation_euler.y=.37
+                s.box('torn skirt',(x+1.62,k*(1.654+.008*i),1.39),(.363,.089,.51),trim).rotation_euler.y=.27*i
+            continue
         s.box('badge',(-.211,k*1.271,.575),(.433,.063,.321),WHITE,upper)
         if s.lod<2:
             s.box('number',(.23,k*1.278,.572),(.137,.068,.296),WHITE,upper)
@@ -128,8 +141,9 @@ def crawler(s):
     silhouette.rotation_euler=AXIAL
     silhouette.parent=prop
     if s.decay:
-        upper.rotation_euler.z=.09
-        prop.rotation_euler.y=.178
+        upper.rotation_euler.z=.21
+        upper.rotation_euler.x=-.088
+        prop.rotation_euler.y=.41
     if s.lod<2:
         for i in range(9):
             s.box('grating',(-2.604+.143*(i-4),0,1.793),(.061,1.855,.063),BLACK)
