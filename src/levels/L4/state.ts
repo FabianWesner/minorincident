@@ -18,6 +18,12 @@ export interface L4State {
   sirenUntil?: number;
   armouryId?: number;
   sirenMastId?: number;
+  /** PO 2026-12-17: squad Bravo, called by the siren: due at `squadAt`, its soldiers, and the tick it reported in position (0 = not yet). */
+  squadAt?: number;
+  /** The courier reached the siren post before the crew had powered it (the radio told her to hold on). */
+  postAt?: number;
+  squadIds?: number[];
+  squadInAt?: number;
   descendAt: number;
   barredAt: number;
   doneAt: number;
@@ -172,6 +178,9 @@ export const l4Ticks = tickFields<L4State>({
   keyAt: 'tick',
   sirenAt: 'tick',
   sirenUntil: 'tick',
+  squadAt: 'tick',
+  postAt: 'tick',
+  squadInAt: 'tick',
   descendAt: 'tick',
   barredAt: 'tick',
   doneAt: 'tick',

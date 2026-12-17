@@ -1,5 +1,6 @@
 import type { AudioCue } from '../data/audioCues';
 import type { BaseAlarmTuning } from '../presentation/levelPresentation';
+import type { AudioViewConfig } from '../presentation/levelViewConfig';
 import type { GameEvent } from '../sim/world/types';
 import type { AudioGraph, GraphVoice } from './AudioGraph';
 import { klaxon } from './synthesis';
@@ -22,10 +23,12 @@ export class BaseAlarm {
     private readonly caption: (text: string) => void = () => {},
     /** The loaded level's alarm tuning; undefined = the level has no base alarm. */
     private readonly tuningOf: () => BaseAlarmTuning | undefined = () => undefined,
+    /** Cue identity and caption (a level may run a second alarm, e.g. a slow air-raid siren, next to the base klaxon). */
+    private readonly identity: { id: string; caption: string } = { id: 'base.klaxon', caption: 'Base alarm sounding' },
   ) {}
   private cueFor(a: BaseAlarmTuning): AudioCue {
     return (this.cue ??= {
-      id: 'base.klaxon',
+      id: this.identity.id,
       category: 'synth',
       offset: 0,
       duration: a.periodS,
@@ -35,7 +38,7 @@ export class BaseAlarm {
       antiSpam: 0,
       rateSpread: 0,
       loop: true,
-      caption: 'Base alarm sounding',
+      caption: this.identity.caption,
       frequency: a.lowHz,
       shape: 'tone',
       initial: false,
@@ -47,7 +50,7 @@ export class BaseAlarm {
   /** The contact event starts it; returns true when the event was the alarm trigger. */
   onEvent(event: GameEvent, time: number): boolean {
     const tuning = this.tuningOf();
-    if (!tuning || (event.type !== tuning.trigger && event.type !== tuning.retrigger)) return false;
+    if (!tuning || event.type !== tuning.trigger) return false;
     this.start(time);
     return true;
   }
@@ -110,5 +113,29 @@ export class BaseAlarm {
     for (const { voice } of this.voices) voice.stop();
     this.voices = [];
     this.startedAt = -1;
+  }
+}
+
+/**
+ * A level's loudspeaker alarms: the base klaxon at the first turn and, when the level has one, a later siren with its own trigger and
+ * sweep (PO 2026-12-17: a slow air-raid wail that starts only when the courier sounds it). Each starts on its own event.
+ */
+export class LevelAlarms {
+  readonly alarm: BaseAlarm;
+  readonly siren: BaseAlarm;
+  constructor(graph: AudioGraph, caption: (text: string) => void, audio: () => AudioViewConfig) {
+    this.alarm = new BaseAlarm(graph, caption, () => audio().baseAlarm);
+    this.siren = new BaseAlarm(graph, caption, () => audio().siren, { id: 'base.siren', caption: 'Siren wailing' });
+  }
+  onEvent(event: GameEvent, time: number): boolean {
+    return this.alarm.onEvent(event, time) || this.siren.onEvent(event, time);
+  }
+  update(time: number): void {
+    this.alarm.update(time);
+    this.siren.update(time);
+  }
+  stop(): void {
+    this.alarm.stop();
+    this.siren.stop();
   }
 }

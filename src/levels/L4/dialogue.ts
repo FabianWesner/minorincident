@@ -4,8 +4,9 @@ export const levelFourDialogue: Record<string, string> = {
     'Fairhaven. A city the outbreak has not reached: clean streets, open shops, an organized army. For the first time all day, it feels like it is over.',
   'L4.welcome': 'Welcome to Fairhaven. Please proceed to registration.',
   'L4.gun': 'It is yours. Short bursts.',
+  // PO 2026-12-17 ("Storyline is somehow missing. Why do I need to get the key first"): every step says why when it starts.
   'L4.alarm':
-    'Contact! They are everywhere! Courier, this camp will not hold: the key to Kessler’s cellar is in the armoury truck on Harbor Street, behind the town hall. Get it!',
+    'Contact, all sides! This camp won’t hold. Your shelter is Kessler’s cellar, and it’s locked. The only key is in the armoury truck behind the town hall. Get it!',
   'L4.alpha-west': 'Alpha on the west side! Watch the church!',
   'L4.alpha-north': 'Alpha coming in from the north, by the guns!',
   'L4.alpha-south': 'Alpha on the south side! Lakeshore!',
@@ -17,9 +18,12 @@ export const levelFourDialogue: Record<string, string> = {
   'L4.nests': 'The guns are down! Back to the trucks, move!',
   'L4.armor': 'The tank has gone quiet. They are all over it!',
   'L4.key':
-    'You have the key? Good. Get to our post by the Lakeshore gap. When the army arms it, the siren pulls them to the town hall. Then you run.',
-  'L4.siren-armed': 'Courier! The siren is armed. Our post by the Lakeshore gap: sound it!',
-  'L4.siren': 'Siren is up! They are turning to the town hall! Go, go!',
+    'That’s the key to Kessler’s cellar. Harbor Street is crawling with them. Get to our Lakeshore post: the siren there will pull them off your way.',
+  'L4.post': 'Courier, stay alive! The crew is still powering up the siren.',
+  'L4.siren-armed': 'Siren has power! Sound it, courier: it pulls them to the town hall and clears your way to the cellar.',
+  'L4.siren': 'Siren’s up, they’re turning to the town hall! All units, fall back! Courier, run for the cellar!',
+  'L4.squad': 'Bravo here! We heard the siren. Coming in at the far end of Harbor Street: we’ll cover Kessler’s door.',
+  'L4.squad-in': 'Bravo in position outside Kessler’s. Bring them to us, courier!',
   'L4.fallback': 'All units, fall back! Fall back!',
   'L4.break': 'Kessler’s cellar, far end of Harbor Street! Out the south side, Lakeshore, then Metro Road north. Keep moving!',
   'L4.break-early': 'The army is pulling out! You are on your own: key, siren, then Kessler’s cellar. Keep moving!',

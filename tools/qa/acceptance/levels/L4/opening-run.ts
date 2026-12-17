@@ -26,6 +26,9 @@ for (const seed of seeds) {
   };
   let pull: { atSiren: number; after10: number; lured: number } | null = null,
     sirenTick = -1;
+  // PO 2026-12-17: squad Bravo called by the siren (seconds after the siren it is called / in position, its shots and kills).
+  const squad = { calledS: -1, inS: -1, size: 0, alive: 0, shots: 0, kills: 0 };
+  const squadIds = () => m.state.l4?.squadIds ?? [];
   const horn = () => m.def.anchors['l4-siren-horn'];
   const nearHorn = () =>
     w.systems.infected!.active.filter(
@@ -43,6 +46,19 @@ for (const seed of seeds) {
     w.events.on('player.died', () => {
       const leg = active();
       if (leg) legs[leg].deaths++;
+    }),
+    w.events.on('l4.squad', e => {
+      if (e.type !== 'l4.squad') return;
+      if (e.phase === 'called') {
+        squad.calledS = +((e.tick - sirenTick) / 60).toFixed(1);
+        squad.size = e.ids.length;
+      } else squad.inS = +((e.tick - sirenTick) / 60).toFixed(1);
+    }),
+    w.events.on('combat.hit', e => {
+      if (e.type === 'combat.hit' && squadIds().includes(e.sourceId)) squad.shots++;
+    }),
+    w.events.on('combat.kill', e => {
+      if (e.type === 'combat.kill' && squadIds().includes(e.sourceId)) squad.kills++;
     }),
     w.events.on('l4.siren', e => {
       if (e.type !== 'l4.siren') return;
@@ -71,6 +87,7 @@ for (const seed of seeds) {
     },
   });
   offs.forEach(off => off());
+  squad.alive = squadIds().filter(id => (w.entities.get(id)?.health.current ?? 0) > 0).length;
   out.push({
     seed,
     outcome: report.outcome,
@@ -94,6 +111,7 @@ for (const seed of seeds) {
       ]),
     ),
     siren: pull,
+    squad,
     timeline: report.timeline
       .filter(t => t.type.startsWith('objective:') || t.type.startsWith('l4.'))
       .map(t => `${t.type}@${t.t.toFixed(0)}`),

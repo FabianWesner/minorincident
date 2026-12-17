@@ -181,12 +181,14 @@ export const l4 = {
    */
   /** The in-bus radio (PO 2026-10-12): clear, filtered music from the bus until the alarm; `scoreTrim` lowers the adaptive score while it plays. */
   radio: { gain: 0.6, cabHz: 3000, openHz: 1600, rangeM: 30, fadeS: 2.5, scoreTrim: 0.3 },
+  // PO 2026-12-17 ("the actual sirene rings when I got the MP"): the camp alarm is a fast, short warble (0.8 s sweeps, 14 s), so the
+  // slow rise-and-fall wail is heard only when she sounds the town-hall siren (`opening.sirenAudio`). Was a 6 s 420-640 Hz sweep for 24 s.
   alarm: {
-    holdS: 24,
-    fadeS: 8,
-    periodS: 6,
-    lowHz: 420,
-    highHz: 640,
+    holdS: 14,
+    fadeS: 6,
+    periodS: 0.8,
+    lowHz: 460,
+    highHz: 590,
     speakerGain: 1.1,
     bedGain: 0.22,
     speakers: [
@@ -405,10 +407,46 @@ export const l4 = {
     sirenMast: { asset: 'prop.light-tower', x: -1, z: 23.4, yaw: 0 },
     keyS: 0.8,
     sirenS: 1.2,
+    /** At the siren post before it is armed (within `postM`), the radio tells her the crew is still powering it. */
+    postM: 4,
     /** The siren control is armed `armedS` after the turn, or earlier when line one falls or the army falls back (seed 1 bot: the
      * key at +13 s, the post at ~+33 s; arming at the line-1 beat left it fighting ~25 s at the panel). */
     armedS: 45,
     lure: { lureS: 25, everyS: 1, nearM: 8, radiusM: 70, share: 0.6, spreadM: 5 },
+    /** PO 2026-12-17 ("it must have consequences, like sirene is actually ringing"): the air-raid wail from the horns on the town hall
+     * (`l4-siren-horn`) for the whole lure, slow 9 s sweeps an octave and a half deep, then it fades. Positional plus a quiet bed. */
+    sirenAudio: {
+      holdS: 23,
+      fadeS: 4,
+      periodS: 9,
+      lowHz: 180,
+      highHz: 540,
+      speakerGain: 1.8,
+      bedGain: 0.3,
+      speakers: [
+        [-21, -18.5],
+        [-19.5, -18.5],
+      ] as readonly P[],
+    },
+    /**
+     * PO 2026-12-17 ("ideally this also calls new soldiers"): the siren calls squad Bravo. `delayS` after the siren four riflemen come in
+     * on foot from the west end of Harbor Street (`from`, out of sight of the town hall) and run to `posts` short of Kessler's cellar,
+     * facing back up the street, where they hold and fight with the shared ally AI (same soldier stats as the army). `arrivedM`: a man
+     * within this of his post counts as in position; the squad reports in when all live members are (or after `reportS`).
+     */
+    squad: {
+      delayS: 5,
+      from: [-81, -38.6] as P,
+      posts: [
+        [-58, -36.6],
+        [-60.5, -38.8],
+        [-57.5, -41],
+        [-62.5, -41.6],
+      ] as readonly P[],
+      face: [-30, -38.5] as P,
+      arrivedM: 1.2,
+      reportS: 20,
+    },
     /** Collapse: infected within `pursueM` of the courier stay on her (sight/hearing) instead of chasing the retreating army. */
     pursueM: 30,
   },

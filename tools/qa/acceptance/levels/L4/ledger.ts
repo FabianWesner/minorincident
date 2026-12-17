@@ -93,8 +93,9 @@ export function createLedger(context: LedgerContext): LedgerExtension {
         )
           record.events.push(structuredClone(event));
       });
-    const onAlarm = audio.alarm.onEvent.bind(audio.alarm);
-    audio.alarm.onEvent = (event, time) => {
+    const klaxon = audio.alarms.alarm,
+      onAlarm = klaxon.onEvent.bind(klaxon);
+    klaxon.onEvent = (event, time) => {
       const handled = onAlarm(event, time);
       if (world.systems.missions === mission && event.type === 'l4.firstTurn')
         record.events.push({
@@ -102,8 +103,8 @@ export function createLedger(context: LedgerContext): LedgerExtension {
           tick: event.tick,
           observedWorldTick: world.tick,
           handled,
-          active: audio.alarm.active,
-          scheduled: structuredClone(audio.alarm.log.slice(-4)),
+          active: klaxon.active,
+          scheduled: structuredClone(klaxon.log.slice(-4)),
           voices: [...audio.graph.active.values()]
             .filter(voice => voice.cue === 'base.klaxon')
             .map(voice => ({ id: voice.id, cue: voice.cue, gain: voice.gain.gain.value, loop: voice.source.loop })),

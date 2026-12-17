@@ -63,27 +63,9 @@ export function spawnSoldiers(war: LevelFourWar): void {
   const names = new Map<string, number>();
   for (const post of posts.slice(0, limit)) {
     const p = war.snap({ x: post.at[0], z: post.at[1] }, 0.35),
-      face = { x: post.face[0], z: post.face[1] };
-    const id = o.spawnPedestrian(p, {
-      role: 'soldier',
-      model: 'npc.national-guard',
-      tint: '#4b5a3a',
-      tier: 'average',
-      yaw: -dAtan2(face.z - p.z, face.x - p.x),
-      schedule: [{ activity: 'look', anchor: 'l4/post', target: p, facing: face, ticks: 60 * 60 * 6 }],
-    });
-    const e = war.world.entities.get(id)!,
+      face = { x: post.face[0], z: post.face[1] },
       hmg = post.role === 'hmg';
-    e.civilian!.ally = {
-      ...allyState('soldier', p, true),
-      gun: { ...(hmg ? l4.soldiers.hmg : l4.soldiers.rifle) },
-      weapon: hmg ? 'hmg' : 'rifle',
-      range: hmg ? l4.soldiers.hmgRangeM : l4.soldiers.postRangeM,
-      runSpeed: l4.soldiers.moveMs,
-    };
-    e.health = { current: l4.soldiers.hp, max: l4.soldiers.hp };
-    e.appearance!.handProp = 'rifle';
-    e.transform.yaw = -dAtan2(face.z - p.z, face.x - p.x);
+    const id = armySoldier(war, o, p, p, face, hmg);
     s.soldierIds.push(id);
     if (post.role === 'qm') s.qmId = id;
     if (hmg) s.hmgIds.push(id);
@@ -92,6 +74,31 @@ export function spawnSoldiers(war: LevelFourWar): void {
     names.set(post.name, id);
   }
   offDuty(war, names);
+}
+
+/** One army soldier (national guard, rifle or HMG) standing at `at`, holding `post` and facing `face`. Returns the entity id. */
+export function armySoldier(war: LevelFourWar, o: Outbreak, at: Point, post: Point, face: Point, hmg = false): number {
+  const yaw = -dAtan2(face.z - at.z, face.x - at.x);
+  const id = o.spawnPedestrian(at, {
+    role: 'soldier',
+    model: 'npc.national-guard',
+    tint: '#4b5a3a',
+    tier: 'average',
+    yaw,
+    schedule: [{ activity: 'look', anchor: 'l4/post', target: { ...post }, facing: face, ticks: 60 * 60 * 6 }],
+  });
+  const e = war.world.entities.get(id)!;
+  e.civilian!.ally = {
+    ...allyState('soldier', post, true),
+    gun: { ...(hmg ? l4.soldiers.hmg : l4.soldiers.rifle) },
+    weapon: hmg ? 'hmg' : 'rifle',
+    range: hmg ? l4.soldiers.hmgRangeM : l4.soldiers.postRangeM,
+    runSpeed: l4.soldiers.moveMs,
+  };
+  e.health = { current: l4.soldiers.hp, max: l4.soldiers.hp };
+  e.appearance!.handProp = 'rifle';
+  e.transform.yaw = yaw;
+  return id;
 }
 
 /**

@@ -88,10 +88,11 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
   // PO 2026-12-16: no hold and no wall. Three runs through the horde: the cellar key, the town-hall siren, then the escape street.
   const run = (id: string, text: string, anchor: string, seconds: number, start: ObjectiveDef['start']) =>
     step(id, 'interact', text, anchor, { kind: 'interact', anchor, seconds }, start);
-  run('key', 'Get the cellar key from the armoury truck', 'l4-armoury', l4.opening.keyS, after('quartermaster'));
+  // PO 2026-12-17: each objective names the reason (the cellar is locked; the siren draws the horde off the route).
+  run('key', 'Get the key to Kessler’s cellar from the armoury truck', 'l4-armoury', l4.opening.keyS, after('quartermaster'));
   // The army arms the siren when line one falls: until then the run goes to the post (the step ends at once if it is armed already).
-  step('post', 'custom', 'Get to the siren control at the Lakeshore army post', 'l4-siren', state('siren-armed'), after('key'));
-  run('siren', 'Sound the siren at the Lakeshore army post', 'l4-siren', l4.opening.sirenS, after('post'));
+  step('post', 'custom', 'Get to the siren control at the Lakeshore post', 'l4-siren', state('siren-armed'), after('key'));
+  run('siren', 'Sound the siren to pull the horde to the town hall', 'l4-siren', l4.opening.sirenS, after('post'));
   run('hide', "Run to Kessler's cellar via Lakeshore, Metro Road and Harbor Street", 'l4-cellar-door', l4.cellar.interactS, after('siren'));
   step(
     'bar',

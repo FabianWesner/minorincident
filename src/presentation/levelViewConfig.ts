@@ -104,8 +104,6 @@ export interface CrowdViewConfig {
 export interface BaseAlarmTuning {
   /** The event that starts it. */
   readonly trigger: GameEvent['type'];
-  /** A later event that sounds it again from the start (L4: the town-hall siren). */
-  readonly retrigger?: GameEvent['type'];
   readonly holdS: number;
   readonly fadeS: number;
   readonly periodS: number;
@@ -139,6 +137,8 @@ export interface AudioViewConfig {
   readonly warpedDiegetics: readonly string[];
   /** The base alarm at the first turn. */
   readonly baseAlarm?: BaseAlarmTuning;
+  /** A second, later loudspeaker alarm with its own trigger and sweep (a slow air-raid wail: the courier sounds it herself). */
+  readonly siren?: BaseAlarmTuning;
 }
 
 /** View config a level sets: any part of each concept. */

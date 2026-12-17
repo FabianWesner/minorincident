@@ -276,6 +276,10 @@ export const levelViewSeams = {
     dispatch: 'level', levels: ['L4'],
     reason: 'L4 supplies AudioViewConfig.baseAlarm: The base alarm at the first turn.',
   },
+  'src/presentation/levelViewConfig.ts:AudioViewConfig.siren': {
+    dispatch: 'level', levels: ['L4'],
+    reason: 'L4 supplies AudioViewConfig.siren: the town-hall air-raid siren the courier sounds at the army post (PO 2026-12-17).',
+  },
   'src/presentation/levelViewConfig.ts:AudioViewConfig.beds': {
     dispatch: 'level', levels: ['L6', 'L10'],
     reason: 'Replace residential ambience with station hum underground and wind on the farm road.',
@@ -296,10 +300,6 @@ export const levelViewSeams = {
   'src/presentation/levelViewConfig.ts:BaseAlarmTuning.speakers': {
     dispatch: 'level', levels: ['L4'],
     reason: 'L4 supplies its authored BaseAlarmTuning.speakers through this shared contract.',
-  },
-  'src/presentation/levelViewConfig.ts:BaseAlarmTuning.retrigger': {
-    dispatch: 'level', levels: ['L4'],
-    reason: 'L4 supplies BaseAlarmTuning.retrigger: the siren control event restarts the base alarm after the first turn.',
   },
   'src/presentation/levelViewConfig.ts:BaseAlarmTuning.trigger': {
     dispatch: 'level', levels: ['L4'],
