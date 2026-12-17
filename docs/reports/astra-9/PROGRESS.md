@@ -45,3 +45,13 @@ Fresh strict comparison with 51999c9a2 passed 60/60 cases, including full state.
 [Arms](Arms.jpg) Actual L6 abandon checkpoint, HIGH above LOW. Fire axe, handgun, shotgun, army MG, assault rifle, hunting rifle. Last two equipped by the capture harness. Sleeves and hand retained. No arm edits.
 
 [F8](F8.jpg) Retouched worker face, skater cap and Alvarez nape. Dogs scale to approximately 0.69–0.75 m including ears. No static animal placeholders found placed in shipped layouts.
+
+[7](7.jpg) LOW and HIGH at zoom 1. Added woven bedding and mats, enamel service returns at both bore ends, louvered counter and fares. Kept treatment decks walkable. Cab support cut at 2.4 m and rear bracing. A/B with the promoted spot disabled identified the dark slab as headlight shadow projection. Paired beams now retain fill and skip bumper-range casters. Cab probes used scripted APC poses.
+
+### Figure and eye-level checks
+
+The F2 sheet shows the five Alpha looks at eye height after the iris pass, followed by the mission lineup. The iris and catchlight use interpolated eye normals. F3 uses differences between filtered coverage and the exact label to soften garment edges without decoding intermediate labels. The 2048 map uses the original paint, so some fine hair, helmet and fabric boundaries remain rough under magnification. This changes neither the source triangle counts nor the underlying rigs.
+
+After a full civilian bake, run `python tools/assets/portrait_atlas.py --shipped` in the asset environment. All 75 recharted LOD0 bakes resolve to the 53 portrait families and their compact siblings. HIGH can promote one close surface within 3 m. The 128 MiB threshold controls promotion of shared figure maps only. It is not a measurement of total GPU memory. The shared texture object releases its previous GPU allocation on a size change.
+
+Validation on the figure and eye-level pass passed typecheck, changed-file ESLint, 57 render and asset tests, 109 architecture tests, asset validation and the fresh 60/60 strict comparison with 51999c9a2. On both revisions L3 and L5 complete, plus L8 and L10 complete and retry, reached the 14,400-tick ceiling. No gameplay changes.

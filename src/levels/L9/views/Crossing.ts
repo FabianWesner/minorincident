@@ -1,5 +1,5 @@
-import { float } from 'three/tsl';
-import { RepeatWrapping } from 'three/webgpu';
+import { attribute, cameraPosition, float, positionWorld } from 'three/tsl';
+import { Mesh, RepeatWrapping } from 'three/webgpu';
 import { crossing } from '../../../content/districts/crossing';
 import { footprint, type FieldLight } from '../../../render/LightField';
 import type { LevelViewHost } from '../../../render/levelView';
@@ -113,7 +113,16 @@ export class Crossing extends DistrictDressing {
   private wayfinding() {
     const facing = -Math.PI / 2,
       offset = 0.106;
-    this.model(gantry(), forkX, 0, 0, 'whole');
+    // The APC can leave the asphalt. Keep the uprights outside the cab
+    // and windscreen even on a direct drive through a support.
+    const steel = this.view.materials!.shaded(attribute('color', 'vec3'));
+    const cabClearance = 2.4;
+    steel.maskNode = positionWorld.distance(cameraPosition).greaterThan(cabClearance);
+    const frame = new Mesh(gantry().geometry(), steel);
+    frame.position.x = forkX;
+    frame.castShadow = frame.receiveShadow = true;
+    frame.geometry.addEventListener('dispose', () => steel.dispose());
+    this.object.add(frame);
     for (const [i, label] of destinations.entries()) {
       this.sign(
         legend(label, i === 1 ? '#92502a' : '#166356'),

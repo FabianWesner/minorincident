@@ -1,3 +1,4 @@
+import { canvasCloth } from './camp';
 import { InstancedMesh, Matrix4 } from 'three/webgpu';
 import { palette } from '../../../data/palette';
 import type { EntitySnapshot, Transform } from '../../../sim/world/types';
@@ -94,6 +95,7 @@ function cotFrame() {
   s.box(navy, [x, cot.top + 0.014, -0.75], [cot.width, 0.034, 0.44], 0.016);
   for (const side of [-1, 1]) {
     const rail = (side * cot.width) / 2;
+    s.rod(bandage, [rail, cot.top - 0.025, -1.06], [rail, cot.top - 0.025, 1.06], 0.014);
     s.box(bandage, [x, cot.top + 0.034, -0.75 + side * 0.13], [cot.width, 0.01, 0.035]);
     for (const slope of [-1, 1]) s.rod(brass, [rail, hallFloor, -0.77 * slope], [rail, cot.top - 0.11, 0.77 * slope], 0.022);
   }
@@ -108,10 +110,10 @@ export class ShelterBeds {
   private readonly poses = new Map<number, Transform>();
   private readonly matrix = new Matrix4();
   private occupancy = -1;
-  readonly mesh: InstancedMesh;
+  readonly mesh;
 
   constructor(private host: LevelViewHost) {
-    this.mesh = new InstancedMesh(cotFrame(), host.materials!.fromVertexColors('lakeshore:whole'), restBays.length);
+    this.mesh = new InstancedMesh(cotFrame(), host.materials!.shaded(canvasCloth()), restBays.length);
     this.mesh.name = 'ShelterBeds';
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.update();

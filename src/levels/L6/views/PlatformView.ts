@@ -71,7 +71,12 @@ export class PlatformView implements LevelView {
     const climb = Math.max(0, Math.min(1, (x - lowerLanding) / climbLength, (streetLanding - x) / climbLength));
     const lifted = y - feetOffset + eyeHeight + clearance * escortLift + stairRise * climb;
     const ceiling = headerEye + Math.max(0, Math.abs(x - headerX) - headerReach) * headerEase;
-    this.position.set(x, Math.min(lifted, ceiling), z);
+    // Give the projecting end piers room in the lens, tapering back
+    // to the player centre before each maintenance opening.
+    const endDistance = Math.min(Math.abs(x - 30.55), Math.abs(x - 245.45));
+    const weight = Math.max(0, Math.min(1, (1.6 - endDistance) / 1.05));
+    const clearanceZ = z > 11.2 ? Math.max(0, 12.35 - z) * weight : 0;
+    this.position.set(x, Math.min(lifted, ceiling), z + clearanceZ);
     view.eye = this;
     view.playLens = this.lens;
   }

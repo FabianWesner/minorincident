@@ -1,5 +1,5 @@
 import { Float32BufferAttribute, Mesh } from 'three/webgpu';
-import { attribute, vec3 } from 'three/tsl';
+import { attribute, vec3, positionGeometry, sin } from 'three/tsl';
 import { palette } from '../../../data/palette';
 import { anchorsFor, placeAnchor, placedLightId } from '../../../data/placedLights';
 import { viewConfigOf } from '../../../presentation/levelPresentation';
@@ -31,6 +31,7 @@ export function deckGeometry(world: LevelViewHost['world'], lamps: LampPowerView
       const centre = x + side * width * 0.235;
       s.box(palette.backpackTeal, [centre, max[1] + 0.003, z], [width * 0.44, 0.006, depth - 0.42]);
       for (const end of [-1, 1]) {
+        s.box(palette.navy, [centre + end * (width * 0.22 - 0.05), max[1] + 0.007, z], [0.045, 0.004, depth - 0.43]);
         const edge = z + end * (depth / 2 - 0.48);
         s.box(palette.bandage, [centre, max[1] + 0.008, edge], [0.44, 0.005, 0.13]);
         s.box(palette.bandage, [centre, max[1] + 0.008, edge], [0.13, 0.005, 0.44]);
@@ -59,12 +60,21 @@ export function deckGeometry(world: LevelViewHost['world'], lamps: LampPowerView
   return geometry;
 }
 
+/** Fold shadows and warp threads in local metres, shared by the mats and bedding. */
+export function canvasCloth() {
+  const { x, z } = positionGeometry;
+  const seam = sin(z.mul(16)).abs().smoothstep(0, 0.12);
+  const thread = sin(x.mul(210)).mul(sin(z.mul(182)));
+  const fold = sin(z.mul(34).add(sin(x.mul(13))));
+  return attribute('color', 'vec3').mul(seam.mul(0.23).add(0.71).add(thread.mul(0.09)).add(fold.mul(0.075)));
+}
+
 export function treatmentDecks(host: LevelViewHost) {
   const materials = host.materials!;
   const geometry = deckGeometry(host.world, materials.lamps);
   const address = attribute('lampAddress', 'float');
   const glow = vec3(3, 1.65, 0.55).mul(address.min(1)).mul(materials.lamps.sample(address));
-  const mesh = new Mesh(geometry, materials.shaded(attribute('color', 'vec3'), glow));
+  const mesh = new Mesh(geometry, materials.shaded(canvasCloth(), glow));
   mesh.receiveShadow = true;
   return mesh;
 }

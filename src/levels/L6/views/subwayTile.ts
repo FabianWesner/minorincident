@@ -177,3 +177,57 @@ function wornGlaze(c: Brush, w: number, h: number, platform: boolean) {
   }
   c.restore();
 }
+
+/** Enamel louvers and a recessed access panel below the ticket counter. */
+export function ticketCounter(c: Brush) {
+  field(c, 768, 256, true);
+  box(c, 0, 0, 768, 256, '#123e48c9');
+  for (const x of [18, 272, 526]) {
+    box(c, x, 14, 224, 222, ink, 6);
+    box(c, x + 3, 17, 218, 215, sea, 4);
+    for (let i = 0; i < 8; i++) {
+      box(c, x + 25, 46 + i * 12, 174, 6, ink, 2);
+      box(c, x + 25, 44 + i * 12, 174, 2, glaze);
+    }
+    for (const dx of [12, 212]) for (const y of [26, 219]) disc(c, x + dx, y, 3, bone);
+    box(c, x + 73, 174, 78, 18, ink, 4);
+    box(c, x + 73, 173, 78, 5, cream);
+  }
+  box(c, 0, 240, 768, 16, ink);
+}
+
+export function fareScreen(c: Brush) {
+  box(c, 0, 0, 384, 320, ink);
+  box(c, 10, 10, 364, 300, '#225059', 12);
+  box(c, 17, 17, 350, 49, honey, 6);
+  c.textAlign = 'left';
+  c.textBaseline = 'alphabetic';
+  c.font = '900 26px Arial';
+  c.fillStyle = ink;
+  c.fillText('METRO   /   FARES', 34, 51);
+  for (const [i, label] of ['Single ride', 'Day pass', 'Recharge'].entries()) {
+    const y = 77 + i * 68;
+    box(c, 22, y, 340, 58, ink, 6);
+    c.fillStyle = bone;
+    c.fillText(label, 42, y + 39);
+    disc(c, 327, y + 29, 11, i === 0 ? honey : glaze);
+  }
+  box(c, 28, 292, 328, 4, glaze);
+}
+
+export function pumpAccess(c: Brush) {
+  glazed(c, 1.1);
+  c.resetTransform();
+  box(c, 0, 0, 192, 512, '#10394399');
+  box(c, 16, 96, 160, 197, ink, 6);
+  box(c, 20, 100, 152, 189, sea, 4);
+  box(c, 28, 111, 136, 36, honey, 2);
+  c.fillStyle = ink;
+  c.font = '900 21px Arial';
+  c.fillText('SERVICE', 96, 130);
+  for (let j = 0; j < 10; j++) {
+    box(c, 37, 162 + j * 11, 118, 6, ink, 2);
+    box(c, 37, 161 + j * 11, 118, 1, glaze);
+  }
+  for (const x of [25, 167]) for (const y of [106, 281]) disc(c, x, y, 2, cream);
+}
