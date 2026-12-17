@@ -44,3 +44,11 @@ The strict comparison CLI printed 0/60 because the baseline stores only the 30 H
 [Boarding and follow-up frames](boarding.jpg). Both Scene Lab passengers were directed to the driver's side door at (0.71, 2.025). The APC now admits passengers at the rear (-3.35, 0). Corrected both fixture approaches without changing the driver, timing, proximity checks or vehicle definition. The existing L8 APC acceptance script passed for the survivor and corgi on HIGH and LOW with zero page errors. HIGH probes sampled enter, seated, exit and removal at frames 132/192/216/270 for the survivor and 66/126/162/222 for the corgi. The closed bay hides passengers while seated.
 
 The follow-up also shows the hero's bat carry, an infected monkey falling intact after a heavy hit before attachment, and the L5 campaign outside checkpoint walking and reversing into a run. The checkpoint bypasses the opening fade. The monkey's attached death remains a separate case. All new captures used the local candidate in headless WebGL2.
+
+## Flee and grab follow-up
+
+[Frame comparison](release.jpg) from headless WebGL2 HIGH. The civilian costume layer raised an already braced left arm a second time. Removing that extra rotation keeps the wrist below eye level on the sampled run while retaining the other arm's counter-swing.
+
+The original monkey near the courier's head was above ground with grabUntil zero. The scripted hit there left health unchanged. To isolate death while attached, I set the Scene Lab actor's grab timer at tick 211, confirmed it was still grabbing at 221 and set its health to zero at 223 in the test session. By 225 the simulation had grounded it at y 0.7. The previous renderer jumped from above the head straight to the ground. Lowering the grab and tipping the body towards the courier brings the hands around the shoulders. The renderer now carries the last visible position into the fall and approaches the resting spot under gravity. The probe stages the transition and does not establish how often it happens in campaign play. The flight ends in the existing animal death clip. A regression test covers descent, landing and checkpoint restore.
+
+Follow-up validation passed changed-file ESLint, typecheck, 58 targeted tests and all 109 architecture tests with one worker. Only render sources changed.

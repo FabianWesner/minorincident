@@ -1,3 +1,4 @@
+import type { Matrix4 } from 'three';
 import type { EntitySnapshot } from '../../sim/world/types';
 import { EntityCache, fixedEpoch, type EpochClock } from '../EntityCache';
 
@@ -95,6 +96,7 @@ export class AnimalMoves {
   private readonly heights = new EntityCache<{ y: number; tick: number; pitch: number; hind?: number; bodyPitch?: number }>(() =>
     this.epochs(),
   );
+  private readonly monkeyRelease = new EntityCache<{ tick: number; x: number; y: number; z: number }>(() => this.epochs());
   private readonly dogStrikes = new EntityCache<number>(() => this.epochs());
   /** Embedded dog bite phase, including render-only recovery; -1 outside an attack. */
   dogPhase = -1;
@@ -376,6 +378,32 @@ export class AnimalMoves {
     }
     return undefined;
   }
+  /** Death immediately grounds the sim body. Continue from the visible perch
+   * or grab until gravity brings the pose down to the resting surface. */
+  monkeyDrop(e: Pick<EntitySnapshot, 'id' | 'squashed' | 'corpse'>, dead: boolean, tick: number, transform: Matrix4) {
+    const previous = this.monkeyRelease.get(e.id);
+    const x = transform.elements[12], y = transform.elements[13], z = transform.elements[14];
+    if (!dead) {
+      if (previous) {
+        previous.tick = tick;
+        previous.x = x;
+        previous.y = y;
+        previous.z = z;
+      } else this.monkeyRelease.set(e.id, { tick, x, y, z });
+      return;
+    }
+    if (!previous) return;
+    const elapsed = Math.max(0, tick - previous.tick) / 60;
+    const gravity = 9.81;
+    const fallY = previous.y - 0.5 * gravity * elapsed * elapsed;
+    if (e.squashed || e.corpse || fallY <= y) {
+      this.monkeyRelease.delete(e.id);
+      return;
+    }
+    const progress = elapsed / Math.sqrt((2 * (previous.y - y)) / gravity);
+    transform.setPosition(previous.x + (x - previous.x) * progress, fallY, previous.z + (z - previous.z) * progress);
+  }
+
   private monkeyPose(m: MoveInput): AnimalPose | undefined {
     const { b, a, dead, t, windup, travel, grabbing } = m,
       p = this.pose;
@@ -390,11 +418,11 @@ export class AnimalMoves {
     }
     if (grabbing) {
       // Cling: up on the courier's side, limbs wrapped, body shaking as it pulls.
-      this.lift = 0.75;
+      this.lift = 0.38;
       p.airborne = true;
       p.front = 1.3;
       p.hind = 0.9;
-      p.pitch = 0.55;
+      p.pitch = -0.22;
       p.roll = Math.sin(t * 22) * 0.16;
       p.head = Math.sin(t * 11) * 0.2;
       p.jaw = 0.5 + 0.4 * Math.sin(t * 15);

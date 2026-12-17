@@ -423,7 +423,8 @@ export class CrowdFigures {
     const { b, feedback, reaction, age } = s;
     const { renderTick } = s;
     const { animalLift } = a;
-    const { presented, resting, settle, x, z } = place;
+    const { presented, resting, settle } = place;
+    let { x, z } = place;
     this.state.transform.makeRotationY(
       (b.state === 'dead' || e.squashed ? resting.yaw : presented.yaw) +
         (e.civilian?.enclosureAnimal && e.infection ? Math.sin(renderTick * 0.5 + e.id) * 0.018 * e.infection.progress : 0),
@@ -438,6 +439,11 @@ export class CrowdFigures {
         place.boardingLift,
       z,
     );
+    if (a.species === 'monkey') {
+      this.state.animalMoves.monkeyDrop(e, b.state === 'dead', renderTick, this.state.transform);
+      x = this.state.transform.elements[12];
+      z = this.state.transform.elements[14];
+    }
     const scale = pick.batch.standingScale * (presentationOf(this.state.world).actor?.traits?.(e)?.scale ?? 1);
     if (scale !== 1) this.state.transform.scale(this.state.arenaScale.setScalar(scale));
     // Type silhouette (Brute biggest, Thrower lanky, Screamer thin, Armoured bulky); presentation only.

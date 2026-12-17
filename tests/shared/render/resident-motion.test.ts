@@ -1,5 +1,6 @@
+import { AnimalMoves } from '../../../src/render/characters/AnimalMoves';
 import { authoredSoles } from '../../../src/render/characters/footSoles';
-import { Group, Vector3 } from 'three';
+import { Group, Matrix4, Vector3 } from 'three';
 import { CourierGroundContacts } from '../../../src/render/characters/CourierGroundContacts';
 import { createSurvivorPlaceholder } from '../../../src/render/characters/placeholder';
 import { disposeCharacter, resolveRig } from '../../../src/render/characters/rig';
@@ -202,4 +203,23 @@ test('distressed dialogue articulates without relaxing the frightened brows', ()
     apertures.add((line >> 17) & 15);
   }
   expect(apertures.size).toBeGreaterThan(6);
+});
+
+test('a released monkey falls from its last drawn height without carrying that height through a restore', () => {
+  let epoch = 0;
+  const moves = new AnimalMoves(() => epoch);
+  const monkey = { id: 12 };
+  const transform = new Matrix4();
+  moves.monkeyDrop(monkey, false, 1, transform.makeTranslation(0, 0.8, 0));
+  moves.monkeyDrop(monkey, true, 7, transform.makeTranslation(1, 0, 0));
+  expect(transform.elements[13]).toBeGreaterThan(0);
+  expect(transform.elements[13]).toBeLessThan(0.8);
+  expect(transform.elements[12]).toBeGreaterThan(0);
+  expect(transform.elements[12]).toBeLessThan(1);
+  moves.monkeyDrop(monkey, true, 30, transform.makeTranslation(1, 0, 0));
+  expect(transform.elements[13]).toBe(0);
+  moves.monkeyDrop(monkey, false, 31, transform.makeTranslation(0, 1, 0));
+  epoch++;
+  moves.monkeyDrop(monkey, true, 32, transform.identity());
+  expect(transform.elements[13]).toBe(0);
 });
