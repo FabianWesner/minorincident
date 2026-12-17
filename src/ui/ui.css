@@ -464,7 +464,7 @@ body:not(.full-ui) > #game > .hud-tracker{position:fixed;left:24px;right:auto;to
   .full-ui:not(.touch-ui) .onboarding {top:188px; border:0; border-left:4px solid #8ce2ce; border-radius:7px; padding:9px 13px;}
   .full-ui:not(.touch-ui) .mission-subtitle {
     width:max-content;max-width:min(660px,70vw);padding:12px 24px;
-    bottom:max(6vh,42px);line-height:1.42;text-wrap:balance;
+    bottom:max(6vh,112px);line-height:1.42;text-wrap:balance;
     font-size:calc(17px * var(--text-scale));
     border-color:#ffebbf99;
     border-radius:16px;

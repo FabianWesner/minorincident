@@ -265,7 +265,7 @@ export function moveInPlace(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Ar
         w.systems.infected!.pursueTarget(o.id, 1);
     // Announced, so at least three (G-22).
     l8Of(arenas.mission)!.arenaCarriers(1, 3);
-    arenas.announce('The elephant trumpets — the infected are coming!');
+    arenas.announce('The elephant trumpets, the infected are coming!');
     recover(arenas, e, 90);
     return true;
   }
@@ -324,7 +324,7 @@ export function activateMove(arenas: L8BossArenas, e: EntitySnapshot, arena: L8A
       arena.counters++;
       editBossDetails(e).enraged = false;
       recover(arenas, e, 150);
-      arenas.announce('Chest beat interrupted — punish the stagger!');
+      arenas.announce('Chest beat interrupted: punish the stagger!');
       return true;
     }
     boss.exposedUntil = a.activeTick;
@@ -472,7 +472,7 @@ export function finishTravel(
       (arena.wallContacts ??= []).push(barrier);
       arena.wallHits++;
       arena.counters++;
-      arenas.announce('Elephant staggered — fire now!');
+      arenas.announce('Elephant staggered: fire now!');
       // PO UAT 9 ('Elephant died after 4-5 shots. Far too easy and zero challenge'): the third impact used to kill him
       // outright (10x his health), so a fight near a wall ended after three charges whatever she fired. Each impact now
       // takes a fixed share of his health and opens the usual recovery window (1.8x damage); the gun finishes him.

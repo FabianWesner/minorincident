@@ -332,7 +332,7 @@ export function hunt(arenas: L8BossArenas, e: EntitySnapshot, flank: boolean, di
   }
   delete editBossDetails(e).approachProgress;
   arenaBoss(e)!.hunt = { ...at, until: arenas.w.tick + (direct ? 60 : flank ? 150 : 120), flank };
-  if (!flank && !direct) arenas.announce('A low growl behind the rocks — watch for the pounce.');
+  if (!flank && !direct) arenas.announce('A low growl behind the rocks. Watch for the pounce.');
 }
 
 /** Existing roof is real cover; the fixed climb/drop arc is body-clear and serialized, with no position jump. A `flight`

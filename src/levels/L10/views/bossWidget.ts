@@ -40,7 +40,7 @@ export function bossWidget(world: SimWorld, host: LevelHudHost): LevelHudWidget 
   container.append(root, action);
   const stop = world.events.on('checkpoint.set', event => {
     if (event.type === 'checkpoint.set')
-      host.showToast(`Checkpoint — ${checkpointName(world.level, event.id)}`, event.tick + 240);
+      host.showToast(`Checkpoint: ${checkpointName(world.level, event.id)}`, event.tick + 240);
   }, 20);
   return {
     root: container,
