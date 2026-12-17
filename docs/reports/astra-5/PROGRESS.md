@@ -21,3 +21,9 @@ Peak draws / triangles went from 340 / 751,608 to 340 / 754,572.
 The fair and collapse shared a heavy orange cast. I used the civic park and safe-zone drafts to separate clear daylight from the alarm. Higher sun brings out the bus and grass, practical lighting takes over during the attack, and the cool bench light splits the cellar from its amber stairwell.
 
 Peak draws / triangles went from 219 / 778,580 to 210 / 777,452.
+
+## [L5 · Light the cellar through the transom and cut across the ruined fair](L5.jpg)
+
+The cellar window barely reached the steps and the fair looked flat under the dust. I extended the shafts and cooled the spill, then changed the sun angle and restored colour contrast around the awning and bomb crater. The first regrade made the far road too pale. I reduced that haze before taking the final sheet. References were decay, interiors and weather. For this capture the render clock also advances 0.72 seconds per stop to clear the cellar mask.
+
+Peak draws / triangles went from 178 / 330,738 to 187 / 330,778.
