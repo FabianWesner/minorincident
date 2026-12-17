@@ -30,7 +30,7 @@ export const trainTuning = {
   bogie: 0.36,
   /** APC hull damage per hit (share of max) and the shove (lateral m/s, share of train speed along the track, yaw spin rad/s). */
   hullShare: 0.3,
-  shoveMs: 9,
+  shoveMs: 11,
   carryShare: 0.6,
   spin: 1.8,
   /** One damaging hit per vehicle/courier per pass; overlapping contact keeps pushing (ticks). */
