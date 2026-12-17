@@ -9,7 +9,7 @@ import { survivorFollow } from '../../data/survivorRoster';
 import { levelFiveLayouts } from './aftermathLayout';
 import { l5Of } from './access';
 import { followerTracking } from '../../core/MotionResponse';
-import { escortCatchUp, followerInCombat } from '../../sim/followers/pace';
+import { bandCatchUpMs, followerInCombat } from '../../sim/followers/pace';
 import { dHypot } from '../../core/deterministicMath';
 import { companionTravel } from '../../sim/followers/motionStrategy';
 
@@ -32,10 +32,13 @@ export const level5Hooks: LevelSimHooks = {
     finishContacts: finishContacts,
     travel: companionTravel,
     catchUp: {
+      // PO 12-17 ("the slow walking survivors makes it very hard to protect them"): a survivor keeps up with a moving
+      // courier in a fight as well, and one out of the band never closes slower than the band's run pace.
       speed(world, e, previous, base, perceived) {
-        if (followerInCombat(world, e) || perceived <= 0.8) return base;
-        const player = world.entities.get(1)!.transform;
-        return perceived * escortCatchUp(dHypot(previous.x - player.x, previous.z - player.z));
+        if (perceived <= 0.8) return base;
+        const player = world.entities.get(1)!.transform,
+          cap = bandCatchUpMs(perceived, dHypot(previous.x - player.x, previous.z - player.z), base);
+        return followerInCombat(world, e) ? Math.max(base, cap) : cap;
       },
     },
     tracking: {

@@ -6,7 +6,7 @@ import type { EntitySnapshot } from '../world/types';
 import type { Point } from '../npc/types';
 import { dist, ticks } from '../../core/maths';
 import { isLiveInfected } from '../../core/liveInfected';
-import { courierPace, escortCatchUp, followerInCombat } from './pace';
+import { bandCatchUpMs, courierPace, escortCatchUp, followerInCombat } from './pace';
 import type { BandPlan, FollowResult } from './types';
 
 /**
@@ -80,13 +80,15 @@ function bandSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, threat: Entit
   const behind = speed > 0.2 ? -((me.x - p.x) * v.x + (me.z - p.z) * v.z) / speed : 0;
   const inCombat = followerInCombat(world, e);
   const stop = formationBack(slot);
-  // Outside combat a follower behind its slot closes at 1.05x. Waiting
+  // A follower behind its slot closes at 1.05x, more when far behind. Waiting
   // until it is past the 5 m band edge let the column hover on that edge at the
-  // courier's own speed (equal pace never closes a gap).
-  const catchingUp = !inCombat && speed > 0.2 && behind > stop + 0.8;
+  // courier's own speed (equal pace never closes a gap). In combat too (PO 12-17:
+  // "the slow walking survivors makes it very hard to protect them"): the band
+  // never runs slower than the courier it shelters behind.
+  const catchingUp = speed > 0.2 && behind > stop + 0.8;
   const pace = courierPace(s, v, tick),
     paceSpeed = dHypot(pace.x, pace.z);
-  if (!inCombat && paceSpeed > 0.8 && trackMovingSlot(world, e, pace, paceSpeed, behind)) return 'walked';
+  if (!inCombat && paceSpeed > 0.8 && trackMovingSlot(world, e, f, pace, paceSpeed, behind)) return 'walked';
   let goal: Point = p,
     reach = stop;
   if (speed > 0.8 || threat) {
@@ -107,13 +109,13 @@ function bandSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, threat: Entit
     }
   }
   if (goal === p ? d > stop + 0.8 : dist(me, goal) > reach + 0.4) {
+    // Only the last 1.5 m to a resting courier is walked; a survivor just found a few metres off runs to her at once
+    // (PO 12-17: "they always walk extremely slow until they reach me").
     const toGoal = dist(me, goal),
-      normalSpeed = speed > 0.8 || d > f.maxM || toGoal > 3 ? f.runMs : f.walkMs;
-    const speedMs = catchingUp
-      ? Math.max(normalSpeed, speed * escortCatchUp(behind))
-      : !inCombat && speed > 0.2
-        ? Math.max(normalSpeed, speed)
-        : normalSpeed;
+      normalSpeed = speed > 0.8 || d > f.maxM || toGoal > 1.5 ? f.runMs : f.walkMs;
+    const speedMs = catchingUp ? Math.max(normalSpeed, speed * escortCatchUp(behind)) : speed > 0.2 ? Math.max(normalSpeed, speed) : normalSpeed;
+    // A running follower starts with the brisk follower response (full pace within ~0.4 s), not a civilian's stroll-up.
+    if (speedMs >= f.runMs) s.briskAt = tick;
     // The shared resolved-motion limiter applies the outside-combat catch-up
     // cap. Keep navigation's requested speed at the authored run pace so the
     // extra catch-up speed does not distort path steering or threat reachability.
@@ -130,7 +132,7 @@ function bandSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, threat: Entit
 }
 
 /** Calm escort travel on a moving courier: the moving formation slot tracked at her (eased) pace; true = walked. */
-function trackMovingSlot(world: SimWorld, e: EntitySnapshot, pace: Point, paceSpeed: number, behind: number): boolean {
+function trackMovingSlot(world: SimWorld, e: EntitySnapshot, f: BandPlan, pace: Point, paceSpeed: number, behind: number): boolean {
   const c = e.civilian!,
     s = c.survivor!,
     tick = world.tick,
@@ -164,7 +166,7 @@ function trackMovingSlot(world: SimWorld, e: EntitySnapshot, pace: Point, paceSp
     // into the column, so a capped catch-up never loses ground to steering.
     const ex = target.x - me.x,
       ez = target.z - me.z,
-      cap = paceSpeed * escortCatchUp(behind);
+      cap = bandCatchUpMs(paceSpeed, behind, f.runMs);
     // A follower left in front of a courier who turned back towards it steps
     // out of her lane on its own side at once; easing towards a slot across
     // her line kept it pinned in front of her body for over a second.

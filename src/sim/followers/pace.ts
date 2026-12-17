@@ -35,9 +35,19 @@ export function courierPace(s: { pace?: { x: number; z: number; tick: number } }
 }
 
 /** Escort catch-up: 1.05x the courier inside the 2-5 m band; past 4.3 m behind (a detour or corner left it at the
- * band edge) 1.2x, so an out-of-band run closes inside the PO's 2 s tolerance (a 1.05x close of 1 m took ~4.4 s). */
+ * band edge) 1.2x, so an out-of-band run closes inside the PO's 2 s tolerance (a 1.05x close of 1 m took ~4.4 s); past
+ * 6 m (a survivor just found, or one left behind by a fight) 1.35x (PO 12-17: "make sure that they immediately start
+ * walking faster"; 1.2x closed a 4 m lag at 0.9 m/s). */
 export function escortCatchUp(behind: number): number {
-  return behind > 4.3 ? 1.2 : 1.05;
+  return behind > 6 ? 1.35 : behind > 4.3 ? 1.2 : 1.05;
+}
+
+/** The band's catch-up limit (m/s) behind a courier moving at `courierMs`: her pace times `escortCatchUp`, and out of the
+ * band (past 4.3 m) never below the band's own run pace, so a survivor that fell behind a walking courier does not
+ * crawl back at her walk (PO 12-17). */
+export function bandCatchUpMs(courierMs: number, behind: number, runMs: number): number {
+  const k = courierMs * escortCatchUp(behind);
+  return behind > 4.3 ? Math.max(runMs, k) : k;
 }
 
 /** The one pace of a planned follower (m/s): the rule's base pace (or, with `courierK`, the courier's pace scaled, never

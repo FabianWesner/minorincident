@@ -582,13 +582,15 @@ test('followers: combat pace within 10 m of a visible live infected, catch-up pa
   Object.assign(enemy.transform, { x: p.transform.x + 9, z: p.transform.z });
   expect(followerInCombat(w, follower)).toBe(true);
   updateSurvivor(w, follower);
-  expect(movement.mock.lastCall![2]).toBe(3.8);
+  // PO 12-17 ("the slow walking survivors makes it very hard to protect them"): a fight no longer drops a survivor 10 m
+  // behind a running courier to the 3.8 m/s band run; it closes at the far catch-up (1.35x) as outside combat.
+  expect(movement.mock.lastCall![2]).toBeCloseTo(4.5 * 1.35);
   enemy.transform.x = p.transform.x + 10;
   expect(followerInCombat(w, follower)).toBe(true);
   enemy.transform.x += 0.01;
   expect(followerInCombat(w, follower)).toBe(false);
   updateSurvivor(w, follower);
-  expect(movement.mock.lastCall![2]).toBeCloseTo(4.5 * 1.2);
+  expect(movement.mock.lastCall![2]).toBeCloseTo(4.5 * 1.35);
   enemy.transform.x = p.transform.x + 9;
   visible.mockReturnValue(false);
   expect(followerInCombat(w, follower)).toBe(false);
@@ -612,15 +614,16 @@ test("followers: catch up along the courier's route, then walk in the slot with 
     visible = vi.spyOn(w.systems.infected!.nav, 'visible').mockReturnValue(true);
   const movement = vi.spyOn(w.followers, 'move').mockReturnValue(true);
   // Far behind: close along the courier's route at the amended 1.05x cap
-  // (1.2x past 4.3 m behind, L5-08 2026-11-29) before sliding sideways into the column (aim is half a second ahead).
+  // (1.2x past 4.3 m behind, L5-08 2026-11-29; 1.35x past 6 m, PO 12-17) before sliding sideways into the column (aim is
+  // half a second ahead).
   for (let slot = 0; slot < 5; slot++) {
     c.survivor.slot = slot;
     delete c.survivor.pace;
     updateSurvivor(w, follower);
     expect(movement).toHaveBeenLastCalledWith(
       follower,
-      { x: follower.transform.x + 4.5 * 1.2 * 0.5, z: follower.transform.z },
-      4.5 * 1.2,
+      { x: follower.transform.x + 4.5 * 1.35 * 0.5, z: follower.transform.z },
+      4.5 * 1.35,
       c,
       0,
     );
