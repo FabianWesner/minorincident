@@ -4,6 +4,7 @@ import { streetMetal } from '../district/streetMetal';
 import { lanternReveal } from '../district/lampOcclusion';
 import { parcelPanel } from '../district/mailboxes';
 import { entryGlass, roofTiles, shopFinish } from '../district/surfacePaint';
+import { maizeCards } from '../district/maize';
 import { cornMaterial } from '../Corn';
 import { groundDepth } from '../GroundLayers';
 import { spinNodes } from '../../data/spinNodes';
@@ -408,6 +409,7 @@ export class DistrictAssets {
       }
       root.traverse(node => {
         if (node instanceof Mesh) {
+          maizeCards(node.geometry);
           node.material = material!;
           node.castShadow = false;
         }

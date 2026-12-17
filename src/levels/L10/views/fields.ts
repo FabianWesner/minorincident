@@ -1,3 +1,5 @@
+import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
+import type { Placement } from '../../../content/districts/types';
 import { wheelRuts, leafLitter, fallowFlowers } from './fieldMargins';
 import { Rng } from '../../../core/Rng';
 import { palette as p } from '../../../data/palette';
@@ -302,4 +304,48 @@ function serviceWalk(c: Brush, rng: Rng) {
       }
     }
   }
+}
+
+/** One indexed ground batch under the ten drills in each farm tile.
+ * A half-turn leaves the symmetrical spacing unchanged. */
+export function furrows(placements: readonly Placement[]) {
+  const pos: number[] = [],
+    uv: number[] = [],
+    tris: number[] = [];
+  const halfWidth = 5.4,
+    halfDepth = 5.45;
+  for (const {
+    assetId,
+    position: [x, y, z],
+  } of placements) {
+    if (assetId !== 'veg.corn-block') continue;
+    const i = pos.length / 3;
+    for (const dz of [-halfDepth, halfDepth]) for (const dx of [-halfWidth, halfWidth]) pos.push(x + dx, y + 0.0002, z + dz);
+    uv.push(0, 0, 1, 0, 0, 1, 1, 1);
+    tris.push(i, i + 2, i + 1, i + 1, i + 2, i + 3);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  geometry.setIndex(tris);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+export function tilledSoil(c: Brush) {
+  const pitch = c.canvas.width / 10;
+  const rng = new Rng(902, 'seedbed');
+  for (let i = 0; i < 10; i++) {
+    const x = i * pitch;
+    const bed = c.createLinearGradient(x, 0, x + pitch, 0);
+    bed.addColorStop(0, '#614033');
+    bed.addColorStop(0.23, '#d59450');
+    bed.addColorStop(0.5, '#402938');
+    bed.addColorStop(0.82, '#a26539');
+    bed.addColorStop(1, '#614033');
+    c.fillStyle = bed;
+    c.fillRect(x, 0, pitch, c.canvas.height);
+  }
+  c.scale(c.canvas.width / lengthCm, 1);
+  chips(c, rng, c.canvas.height, 3100);
 }

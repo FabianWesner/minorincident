@@ -7,7 +7,10 @@ import {
   float,
   mat4,
   modelWorldMatrix,
+  positionGeometry,
   positionLocal,
+  mix,
+  texture,
   positionWorld,
   renderGroup,
   sin,
@@ -15,6 +18,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl';
+import { maizeMap } from './district/maize';
 import type { Materials } from './Materials';
 import type { SimWorld } from '../sim/root/SimWorld';
 import type { EntitySnapshot } from '../sim/world/types';
@@ -159,23 +163,20 @@ export function updateCorn(world: SimWorld): void {
     }
 }
 export function cornMaterial(materials: Materials) {
-  // Retain the authored straw/ochre/soil RGB and root gradients. Interpolating swatch
-  // indices across a curved leaf would sample unrelated palette colours between them.
-  // The ten drills in farm_assets.corn share a 1.08 by 1.09 m grid.
-  // Derive each root from the undeformed vertex, including on static bakes.
-  const row = positionLocal.x.div(1.08).floor().add(0.5).mul(1.08);
-  const station = positionLocal.z.div(1.09).floor().add(0.5).mul(1.09);
+  // StaticInstanceAttributes has already applied the placement to positionLocal.
+  // Snap in prototype space so translated and half-turned blocks bend at their own roots.
+  const row = positionGeometry.x.div(1.08).floor().add(0.5).mul(1.08);
+  const station = positionGeometry.z.div(1.09).floor().add(0.5).mul(1.09);
   const root = vec3(row, 0, station);
-  // Cut alternating arched leaves into each upright card. The centre rib
-  // remains solid so even distant plants retain a continuous stem.
-  const across = positionLocal.x.sub(row);
-  const span = across.abs();
-  const crown = positionLocal.y.smoothstep(1.32, 2.4);
-  const arch = span.mul(span.sub(0.58)).mul(3.2);
-  const phase = positionLocal.y.add(arch).mul(2.4).add(across.sign().mul(0.25));
-  const leaf = phase.fract().sub(0.5).abs().add(span.mul(0.46)).add(crown.mul(0.22));
-  const opacity = span.lessThan(0.055).or(leaf.lessThan(0.42)).select(1, 0);
-  const material = materials.shaded(attribute('color', 'vec3'), undefined, { opacity });
+  const map = maizeMap();
+  const card = texture(map, attribute('_maize', 'vec2'));
+  const crown = positionGeometry.y.smoothstep(0.36, 2.15);
+  const straw = mix(vec3(0.13, 0.28, 0.055), vec3(1, 0.66, 0.16), crown);
+  const leaf = mix(straw, attribute('color', 'vec3'), 0.23).mul(card.rgb.mul(0.7).add(0.55));
+  const tint = attribute('_placementColor', 'vec3');
+  const backlight = leaf.mul(crown.mul(0.38).add(0.075)).mul(tint);
+  const material = materials.shaded(leaf, backlight, { opacity: card.a });
+  material.addEventListener('dispose', () => map.dispose());
   const placement = mat4(
     attribute('_placement0', 'vec4'),
     attribute('_placement1', 'vec4'),
@@ -227,7 +228,7 @@ export function cornMaterial(materials: Materials) {
     return positionLocal.add(result).add(vec3(wind, 0, wind.mul(0.4)));
   })();
   material.side = DoubleSide;
-  material.alphaTest = 0.1;
+  material.alphaTest = 0.42;
   material.alphaToCoverage = true;
   material.name = 'pal_l10-dry-corn';
   material.userData.batchFeatures = 'corn-field';
