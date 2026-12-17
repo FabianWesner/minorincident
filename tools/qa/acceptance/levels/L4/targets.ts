@@ -14,15 +14,15 @@ export const targets: TargetPolicy = {
   combat: combat({
     id: 'L4-07',
     level: 'L4',
-    // PO 2026-12-16: the hold is gone; the first run (to the cellar key) is the opening fight.
-    window: 'step/key',
+    // PO 2026-12-17: the opening fight is the ~30 s free fight after the machine gun (step `hold`).
+    window: 'step/hold',
     firstAttackSeconds: 10,
     perMinute: 6,
     includeGroup: false,
     reachPercent: 90,
   }),
-  // The later runs (post, siren, hide) are measured by tools/qa/acceptance/levels/L4/opening-run.ts: the passive audit never leaves
-  // the quartermaster, so step windows after `key` would always be unobserved there (and `siren` is a 1.2 s interaction).
+  // The later runs (siren, key, hide) are measured by tools/qa/acceptance/levels/L4/opening-run.ts: the passive audit never leaves
+  // the quartermaster, so step windows after `hold` would always be unobserved there.
   extra: [],
   observed: [],
   docs: [

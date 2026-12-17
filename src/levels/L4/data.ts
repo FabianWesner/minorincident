@@ -403,15 +403,16 @@ export const l4 = {
    * (`l4-siren-horn`) and ignore her; the ones at her heels keep chasing. Sounding it calls "Fall back!" if the army still holds.
    */
   opening: {
-    truck: { asset: 'veh.military-truck', x: -30, z: -41.6, yaw: 0 },
+    // PO 2026-12-17: the abandoned armoury truck (the cellar key) stands in the parking lane at the south-east end of Lakeshore,
+    // past Metro Road (was on Harbor Street behind the town hall, -30, -41.6). Clear of the lamp (64, 42) and the shop fronts (z 40.3).
+    truck: { asset: 'veh.military-truck', x: 70, z: 43.3, yaw: 0 },
     sirenMast: { asset: 'prop.light-tower', x: -1, z: 23.4, yaw: 0 },
     keyS: 0.8,
     sirenS: 1.2,
-    /** At the siren post before it is armed (within `postM`), the radio tells her the crew is still powering it. */
-    postM: 4,
-    /** The siren control is armed `armedS` after the turn, or earlier when line one falls or the army falls back (seed 1 bot: the
-     * key at +13 s, the post at ~+33 s; arming at the line-1 beat left it fighting ~25 s at the panel). */
-    armedS: 45,
+    /** PO 2026-12-17 ("Pick up MP. 30s of free fighting. The situation gets worse. 1. Checkpoint: ring the sirene"): the siren control
+     * is armed `armedS` after the turn (or earlier when line one falls or the army falls back); `worseS` the radio says it is getting worse. */
+    armedS: 30,
+    worseS: 18,
     lure: { lureS: 25, everyS: 1, nearM: 8, radiusM: 70, share: 0.6, spreadM: 5 },
     /** PO 2026-12-17 ("it must have consequences, like sirene is actually ringing"): the air-raid wail from the horns on the town hall
      * (`l4-siren-horn`) for the whole lure, slow 9 s sweeps an octave and a half deep, then it fades. Positional plus a quiet bed. */
@@ -430,21 +431,21 @@ export const l4 = {
     },
     /**
      * PO 2026-12-17 ("ideally this also calls new soldiers"): the siren calls squad Bravo. `delayS` after the siren four riflemen come in
-     * on foot from the west end of Harbor Street (`from`, out of sight of the town hall) and run to `posts` short of Kessler's cellar,
-     * facing back up the street, where they hold and fight with the shared ally AI (same soldier stats as the army). `arrivedM`: a man
-     * within this of his post counts as in position; the squad reports in when all live members are (or after `reportS`).
+     * on foot along Lakeshore from the east (`from`) and run to `posts` round the siren post by the Lakeshore gap,
+     * facing the plaza, where they hold and fight beside her with the shared ally AI (same soldier stats as the army). the squad reports in
+     * when every live man has finished his run (or after `reportS`); holding and shooting, each stays within `arrivedM` of his post.
      */
     squad: {
       delayS: 5,
-      from: [-81, -38.6] as P,
+      from: [24, 47] as P,
       posts: [
-        [-58, -36.6],
-        [-60.5, -38.8],
-        [-57.5, -41],
-        [-62.5, -41.6],
+        [-1, 29.5],
+        [-7.5, 29],
+        [2, 33.5],
+        [-6, 36.5],
       ] as readonly P[],
-      face: [-30, -38.5] as P,
-      arrivedM: 1.2,
+      face: [-12, 12] as P,
+      arrivedM: 2,
       reportS: 20,
     },
     /** Collapse: infected within `pursueM` of the courier stay on her (sight/hearing) instead of chasing the retreating army. */
@@ -732,6 +733,9 @@ export const l4CollapseGroups: readonly (readonly [number, number, number, numbe
   // bake), 17 m from the route with no sight line; it never engaged. Now in the side lane north of Harbor Street with a clear line
   // to the cellar approach (x -64..-79), 12 m off the route and 7 m behind the Alpha group.
   [-61.5, -26.5, 4, 0, 'heavy'],
+  // PO 2026-12-17 ("Get the key ... bottom right side of the map, so the user needs to walk and fight more Zombies on the way"): a
+  // heavy fight comes in off the east edge at the abandoned armoury truck on Lakeshore east. Index 22 is stable.
+  [79, 48.5, 4, 0, 'heavy'],
 ];
 /** Soldier pockets of the collapse (hold, engaged) with the infected that rush them, along the two routes. */
 export const l4Pockets: readonly { at: P[]; foes: P }[] = [

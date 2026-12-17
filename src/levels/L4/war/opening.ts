@@ -31,18 +31,18 @@ export function takeKey(war: LevelFourWar): void {
   s.keyAt = tick;
   war.world.events.emit({ type: 'l4.key', tick });
   war.mission.radio('L4.key');
-  if (s.phase === 'war') war.mission.requestCheckpoint('key', war.snap(war.anchor('l4-armoury'), 0.35));
+  war.mission.requestCheckpoint('key', war.snap(war.anchor('l4-armoury'), 0.35));
 }
 
 /** The army arms the siren once the key is taken and `armedS` have passed since the turn (or line one fell, or the army fell back). */
 export function armSiren(war: LevelFourWar): void {
   const s = war.s,
     m = war.mission;
-  if (!s.keyAt || m.state.states['siren-armed']) return;
-  const post = war.anchor('l4-siren');
-  if (!s.postAt && dist(war.world.entities.get(1)!.transform, post) <= l4.opening.postM) {
+  if (!s.turnAt || m.state.states['siren-armed']) return;
+  // PO 2026-12-17 "The situation gets worse": the radio says so during the free fight, before the siren is armed.
+  if (!s.postAt && s.phase === 'war' && war.world.tick >= s.turnAt + ticks(l4.opening.worseS)) {
     s.postAt = war.world.tick;
-    m.radio('L4.post');
+    m.radio('L4.worse');
   }
   if (s.phase === 'war' && !s.director.lines[0].brokeAt && war.world.tick < s.turnAt + ticks(l4.opening.armedS)) return;
   m.setState('siren-armed', true);
@@ -167,10 +167,8 @@ export function updateSquad(war: LevelFourWar): void {
   }
   if (s.squadInAt) return;
   const live = s.squadIds.map(id => war.world.entities.get(id)).filter(e => war.human(e));
-  const placed = live.every(e => {
-    const post = e!.civilian!.ally!.post;
-    return !post || dist(e!.transform, post) <= Q.arrivedM;
-  });
+  // In position = each live man has finished his run to the post (the ally AI clears `run` on arrival).
+  const placed = live.every(e => !e!.civilian!.ally!.run);
   if (!placed && tick < s.squadAt + ticks(Q.reportS)) return;
   s.squadInAt = tick;
   war.world.events.emit({ type: 'l4.squad', tick, phase: 'arrived', ids: live.map(e => e!.id) });

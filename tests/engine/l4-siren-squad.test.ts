@@ -24,12 +24,14 @@ test('L4 audio: the MG pickup sounds only the short camp klaxon; the air-raid wa
 });
 
 test('L4 story: every run leg says why when it starts', () => {
-  expect(levelFourDialogue['L4.alarm']).toMatch(/cellar/);
-  expect(levelFourDialogue['L4.alarm']).toMatch(/locked/);
-  expect(levelFourDialogue['L4.alarm']).toMatch(/key/);
-  expect(levelFourDialogue['L4.key']).toMatch(/siren/);
+  // PO 2026-12-17 order: MG, free fight getting worse, siren (calls the reserve, pulls the horde), key (south-east truck), cellar.
+  expect(levelFourDialogue['L4.worse']).toMatch(/hold/);
+  expect(levelFourDialogue['L4.siren-armed']).toMatch(/reserve/);
   expect(levelFourDialogue['L4.siren-armed']).toMatch(/town hall/);
-  for (const id of ['L4.alarm', 'L4.key', 'L4.post', 'L4.siren-armed', 'L4.siren', 'L4.squad', 'L4.squad-in'])
+  expect(levelFourDialogue['L4.break']).toMatch(/locked/);
+  expect(levelFourDialogue['L4.break']).toMatch(/key/);
+  expect(levelFourDialogue['L4.key']).toMatch(/Harbor Street/);
+  for (const id of ['L4.alarm', 'L4.worse', 'L4.siren-armed', 'L4.siren', 'L4.break', 'L4.squad', 'L4.squad-in', 'L4.key'])
     expect(levelFourDialogue[id].split(' ').length, `${id} stays short enough to read`).toBeLessThanOrEqual(30);
 });
 
@@ -46,8 +48,7 @@ test('L4 siren: sounds on the courier’s interaction, calls squad Bravo, which 
     world.events.on('dialogue.line', e => {
       if (e.type === 'dialogue.line') radio.push(e.id);
     });
-    // The courier took the key and stands at the armed siren control.
-    s.keyAt = world.tick;
+    // The free fight is over: the courier stands at the armed siren control (no key needed first).
     mission.setState('siren-armed', true);
     const player = world.entities.get(1)!,
       post = mission.def.anchors['l4-siren'];
@@ -86,7 +87,7 @@ test('L4 siren: sounds on the courier’s interaction, calls squad Bravo, which 
         l4.opening.squad.arrivedM,
       );
     }
-    // Hold another 20 s: the squad fights (the collapse streams infected down Harbor Street).
+    // Hold another 20 s: the squad fights beside the siren post.
     for (let t = 0; t < 20 * 60; t++) world.update();
     expect(shots, 'squad Bravo shoots infected').toBeGreaterThan(0);
   } finally {
