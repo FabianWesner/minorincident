@@ -741,9 +741,9 @@ test('every human and animal role validates and spawns with its catalog health a
     step(w, 1);
     const first = w.events.events().find(event => event.type === 'telegraph' && event.sourceId === e.id)!;
     expect(first).toBeDefined();
-    // Interrupt a real windup with a nonlethal hit. The original attack cycle
-    // still owns recovery; a short flinch must not grant an immediate retry.
-    w.systems.combat!.damage.apply({
+    // Interrupt a real windup with nonlethal hits (lunge poise absorbs the first light one). The original attack
+    // cycle still owns recovery; a short flinch must not grant an immediate retry.
+    for (let shot = 0; shot < 2; shot++) w.systems.combat!.damage.apply({
       attackId: 999,
       actionId: 'weapon.handgun',
       sourceId: 1,
@@ -1079,6 +1079,14 @@ test('every human and animal role validates and spawns with its catalog health a
     fire(w, e);
     expect(e.combat!.staggerUntil, 'ordinary final-half windup is committed').toBe(0);
     expect(e.combat!.attacking).toBe(true);
+    // Lunge poise: the first light hit early in a runner's windup is shrugged off, a second one cancels it.
+    e.infected!.attackId = 777;
+    e.infected!.until = w.tick + 21;
+    fire(w, e);
+    expect(e.combat!.staggerUntil, 'lunge windup absorbs one light hit').toBe(0);
+    expect(e.combat!.attacking).toBe(true);
+    fire(w, e);
+    expect(e.combat!.staggerUntil, 'a second light hit in the same windup cancels it').toBeGreaterThan(w.tick);
   }
   {
     const w = await arena(),

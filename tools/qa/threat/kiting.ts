@@ -40,6 +40,9 @@ const minimumHordeSize = 3;
 // The controller's crowd escape pace is .2 m/s. It is real movement, even when
 // a horde prevents the requested run speed; resting solver noise stays below this.
 const movingSpeedThreshold = 0.05;
+/** A chaser must stay alive within this range of the courier for `seasonedTicks` before the 20 s window opens. */
+const seasonedRangeM = 10,
+  seasonedTicks = 60;
 
 /** Apply player-like backpedal fire only while a dense, nearby horde is pressing. */
 export function installKitingPolicy(
@@ -75,6 +78,7 @@ export function installKitingPolicy(
   let pendingHits = 0;
   let nextRocketFireTick = -1;
   const rejoin = new Walker();
+  const nearSince = new Map<number, number>();
   let kitingNow = false;
   const targetsCourier = (entity: EntitySnapshot): boolean => {
     const brain = entity.infected!,
@@ -223,7 +227,17 @@ export function installKitingPolicy(
     // A lone opening enemy killed before reaching the courier is successful
     // combat, not evidence of a moving-target miss. Sample a pressing horde;
     // this also keeps the existing L8 three-body admission rule for every level.
-    if (sampleUntil === null && (!closePursuer || !denseHorde)) {
+    // The window opens only once a chaser has stayed alive within 10 m of her for a full second: a group shot down
+    // before it reaches her (L8's three opening runners) is not a kiting encounter.
+    for (const id of [...nearSince.keys()]) if (!threats.some(entity => entity.id === id)) nearSince.delete(id);
+    let seasoned = false;
+    for (const entity of threats)
+      if (targetsCourier(entity) && Math.hypot(entity.transform.x - position.x, entity.transform.z - position.z) <= seasonedRangeM) {
+        const since = nearSince.get(entity.id) ?? world.tick;
+        nearSince.set(entity.id, since);
+        if (world.tick - since >= seasonedTicks) seasoned = true;
+      } else nearSince.delete(entity.id);
+    if (sampleUntil === null && (!closePursuer || !denseHorde || !seasoned)) {
       selectedButtonHeld = false;
       return frame;
     }
