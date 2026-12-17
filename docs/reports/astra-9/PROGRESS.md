@@ -27,3 +27,5 @@ Packed LOD0 now uses 51,058 triangles on the depot, 54,431 on the fire engine an
 Typecheck, changed-file ESLint, assets:validate (2,461 entries), assets:collision:check and 171 tests passed. These include the architecture guards, render, asset and building collision contracts and all five nightly content invariants. A combined Vitest thread exited, so the passing runs used separate single-worker fork invocations. Collision metadata generation still warns about the police sedan and red jeep axis conventions. The checked-in batch240 simulation fixture lacks LOW rows and differs in 17 HIGH cases.
 
 Fresh strict comparison with 51999c9a2 passed 60/60 cases, including full state. The runner shares each simulation across the HIGH and LOW labels. Tick-budget outcomes also matched. No fixture changes.
+
+[F1](F1.jpg) The breach cast filter made no difference in an A/B test. Removed the legacy eye and night masks on fitted civilian surfaces. Gate mission before, WebGL2 HIGH and LOW, WebGPU LOW and HIGH.
