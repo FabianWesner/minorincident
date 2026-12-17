@@ -20,13 +20,20 @@ test('the first-person eye keeps its collision radius clear at every checkpoint 
       problems.push(`${id}: spawn eye (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) inside a solid`);
     if (!['gate-90', 'mid-tunnel', 'exit-platform'].includes(id)) continue;
     // Walk into the side walls, the gate and back for 3.5 s each; the lens must always find a clear spot.
-    for (const move of [{ x: 1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }, { x: -1, z: 0 }, { x: 1, z: 1 }]) {
+    for (const move of [
+      { x: 1, z: 0 },
+      { x: 0, z: 1 },
+      { x: 0, z: -1 },
+      { x: -1, z: 0 },
+      { x: 1, z: 1 },
+    ]) {
       for (let t = 0; t < 210; t++) {
         world.applyInput({ ...emptyInput(), move } as never, 'keyboard');
         world.update();
         if (t % 15) continue;
         const eye = eyeOf(world.entities.get(1)!.transform);
-        if (!clearEye(world, eye)) problems.push(`${id} move ${move.x},${move.z} t${t}: no clear eye near (${eye.x.toFixed(2)}, ${eye.z.toFixed(2)})`);
+        if (!clearEye(world, eye))
+          problems.push(`${id} move ${move.x},${move.z} t${t}: no clear eye near (${eye.x.toFixed(2)}, ${eye.z.toFixed(2)})`);
       }
     }
   }
@@ -45,3 +52,38 @@ test('a survivor pressed against the courier steps back to the first-person pers
   // 1.2 m centre to centre: the face stays >= 1 m from the eye (was 0.87 m after the same half second).
   expect(Math.hypot(e.transform.x - p.x, e.transform.z - p.z)).toBeGreaterThan(1.15);
 }, 120_000);
+
+// Re-review 12-17 (final): a survivor's head ~0.4 m from the eye at the `abandon` start and retreat heads in the lower corners. Any
+// person but a seated or carried one keeps 1.2 m from the courier (hard minimum), staged groups stand behind her, never in front.
+test('nobody but a seated or carried person comes within 1.2 m of the first-person eye', async () => {
+  const problems: string[] = [];
+  for (const cp of ['abandon', 'retreat-pressure', 'gate-90', 'mid-tunnel', 'exit-platform']) {
+    const { world, mission } = await loadMission('L6' as never, 1);
+    mission.loadCheckpoint(cp);
+    const start = world.entities.get(1)!.transform;
+    if (cp !== 'abandon')
+      for (const r of mission.state.l6!.survivors) {
+        const e = world.entities.get(r.id);
+        if (r.status === 'following' && e && e.transform.x > start.x) problems.push(`${cp}: survivor ${r.id} staged in front of the eye`);
+      }
+    let min = Infinity,
+      where = '';
+    for (let t = 0; t < 60 * 15; t++) {
+      if (t) {
+        const move = t < 300 ? { x: 0, z: 0 } : t < 600 ? { x: 1, z: 0 } : { x: -1, z: 0 };
+        world.applyInput({ ...emptyInput(), move } as never, 'keyboard');
+        world.update();
+      }
+      const p = world.entities.get(1)!.transform;
+      for (const e of world.entities.values()) {
+        const c = e.civilian;
+        if (!c || e.companion || e.hidden || e.health.current <= 0 || e.passengerOf !== undefined) continue;
+        if (c.schedule?.[c.scheduleStep ?? 0]?.seat && c.state === 'calm') continue;
+        const d = Math.hypot(e.transform.x - p.x, e.transform.z - p.z);
+        if (d < min) [min, where] = [d, `t${t} id ${e.id}`];
+      }
+    }
+    if (min < 1.15) problems.push(`${cp}: ${where} at ${min.toFixed(2)} m from the eye`);
+  }
+  expect(problems).toEqual([]);
+}, 240_000);

@@ -381,7 +381,12 @@ function visitNeighbour(s: SeparationState, id: number): void {
     dx += sign * nx * along;
     dz += sign * nz * along;
   }
-  const space = neighbor.courier && courierFollower(e) ? world.solids.contactGeometry.courierSpace : null;
+  // First-person personal space (L6): every person but a seated or carried one keeps the radius from the courier's eye, as a hard
+  // minimum (re-review 12-17: heads at 0.4 m from the eye). Infected and the companion keep their ordinary contact.
+  const space =
+    neighbor.courier && !body.infected && !!e.civilian && !e.companion && e.passengerOf === undefined && !seated(e)
+      ? world.solids.contactGeometry.courierSpace
+      : null;
   const squared = dx * dx + dz * dz,
     reach = Math.max(s.activeReach[neighbor.category], space?.radiusM ?? 0);
   if (squared >= reach * reach || neighbor.charge || (body.passiveCompanion && !neighbor.courier)) return;
@@ -403,6 +408,7 @@ function visitNeighbour(s: SeparationState, id: number): void {
     shift = Math.min(shift, Math.max(0, 6 * FIXED_DT - used));
     courierShifts.set(e.id, used + shift);
   }
+  if (space && distance < space.radiusM) shift = overlap;
   let sx = (distance ? dx / distance : dCos(angle)) * shift,
     sz = (distance ? dz / distance : dSin(angle)) * shift;
   if (s.column && e.civilian?.survivor?.briskAt === world.tick && other.civilian?.survivor?.briskAt === world.tick) {
@@ -526,4 +532,10 @@ function groundOffPass(s: SeparationState): void {
         }
         e.transform.y = support.y;
       }
+}
+
+/** A civilian holding a seat (bench, chair) on its current schedule step. */
+function seated(e: EntitySnapshot): boolean {
+  const c = e.civilian;
+  return !!c?.schedule?.[c.scheduleStep ?? 0]?.seat && c.state === 'calm';
 }
