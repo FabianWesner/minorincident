@@ -15,3 +15,4 @@ The follow-up HIGH run captured 297 frames at three-tick intervals from tick 703
 - [L6](L6.jpg) Clear the platform waypoint at eye level before it covers Northgate. Checked the blackout, retreat and the same exit approach near x 240.
 - [L1](L1.jpg) Review depot, annex handover, alarm and escape to the fire station. No additional visual change warranted in these samples.
 - [L8](L8.jpg) Align tyre prints with the elephant yard truck and replace ladder stripes with worn tread. Route frames show the original tracks, the contact check shows the fix. Staged dog combat retained its bite and shake at both zooms.
+- [L3](L3.jpg) Review precinct through evacuation. HIGH god mode circled the ring at (225, 0) through tick 48346. HIGH without cheats closed the gate at 11992 and progressed at 13192. LOW progressed at 12045. No simulation edits.
