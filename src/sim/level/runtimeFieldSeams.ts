@@ -526,8 +526,8 @@ export const runtimeFieldSeams = {
     reason: 'L2 requests a knockdown when its authored fire-engine drive hits an actor.',
   },
   'src/sim/combat/Damage.ts:DamageEvent.permanent': {
-    levels: ['L8', 'L10'],
-    reason: 'L8 requests permanent lethal damage for its authored arena attack.',
+    levels: ['L8', 'L9', 'L10'],
+    reason: 'L8 requests permanent lethal damage for its authored arena attack; the L9 train smashes infected for good.',
   },
   'src/sim/followers/types.ts:BandPlan.ingress': {
     levels: ['L5'],

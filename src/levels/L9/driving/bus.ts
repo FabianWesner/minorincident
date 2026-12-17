@@ -266,3 +266,24 @@ export function busRam(
     }
   }
 }
+
+/** Warm the bus with the starting scene, before its offscreen road entry. */
+export function warmBus(controller: LevelNineDriving): void {
+  const s = controller.state,
+    w = controller.w;
+  const busAt = { x: -570, z: -120 };
+  s.busId = w.systems.vehicles!.spawn('vehicle.school-bus', busAt);
+  const bus = w.systems.vehicles!.cars.get(s.busId)!;
+  bus.entity.hidden = true;
+  bus.entity.vehicle!.braced = true;
+  bus.physics.body.setEnabled(false);
+  for (let i = 0; i < 6; i++) {
+    const id = w.systems.infected!.spawn(i % 2 ? 'infected.sprinter' : 'infected.runner', busAt, { state: 'chase', offNav: true }),
+      e = w.entities.get(id)!;
+    e.hidden = true;
+    e.infected!.hidden = true;
+    e.attachedTo = s.busId;
+    s.busPassengers.push(id);
+    w.spatial.delete(id);
+  }
+}
