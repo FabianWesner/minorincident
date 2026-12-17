@@ -16,8 +16,9 @@ export class CorgiReaction {
   private readonly size: number;
   constructor(private readonly root: Object3D) {
     this.size = root.getObjectByName('root')?.userData.companionScale ?? 1;
-    for (const name of ['body', 'head', 'jaw', 'tail', 'packSocket']) {
+    for (const name of ['body', 'head', 'jaw', 'tail', 'packSocket', 'tongue']) {
       const node = root.getObjectByName(name)!;
+      if (!node) continue;
       this.joints.set(name, { node, p: node.position.clone(), q: node.quaternion.clone() });
     }
   }
@@ -40,14 +41,25 @@ export class CorgiReaction {
     }
   }
 
+  /** Pull the tongue behind the teeth while the lip curls. */
+  snarl() {
+    this.remember();
+    const tongue = this.joints.get('tongue')?.node;
+    if (tongue) {
+      tongue.position.x -= 0.14 * this.size;
+      tongue.position.y += 0.085 * this.size;
+    }
+  }
+
   /** A low reach on approach, or a brief recoil and tucked tail on contact.
    * Keep the leg tracks intact for the paw solver. */
-  respond(reach: number, recoil: number) {
+  respond(reach: number, recoil: number, bite = 0) {
     this.remember();
-    this.joints.get('head')!.node.rotateZ(-0.49 * reach + 0.21 * recoil);
+    // Keep the muzzle level as the forequarters dip into the bite.
+    this.joints.get('head')!.node.rotateZ(-0.49 * reach + 0.21 * recoil + 0.09 * bite);
     this.joints.get('head')!.node.rotateX(0.17 * recoil);
-    this.joints.get('body')!.node.rotateZ(-0.075 * reach - 0.09 * recoil);
-    this.joints.get('jaw')!.node.rotateZ(-0.18 * recoil);
+    this.joints.get('body')!.node.rotateZ(-0.075 * reach - 0.09 * recoil - 0.08 * bite);
+    this.joints.get('jaw')!.node.rotateZ(-0.18 * recoil - 0.15 * bite);
     this.joints.get('tail')!.node.rotateZ(0.68 * recoil);
   }
 

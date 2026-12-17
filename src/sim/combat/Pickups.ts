@@ -6,7 +6,7 @@ import type { EntitySnapshot } from '../world/types';
 import { action } from '../../data/actions/catalog';
 import type { SimWorld } from '../root/SimWorld';
 import { dHypot } from '../../core/deterministicMath';
-import { inMouth } from '../interact/Pickups';
+import { inMouth } from '../npc/carrying';
 /** Level-owned pickup entity. A dropped item arms only after the player leaves it, preventing swap loops. */
 export class Pickups {
   constructor(private readonly world: SimWorld) {}

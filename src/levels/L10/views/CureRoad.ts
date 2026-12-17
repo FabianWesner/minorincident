@@ -1,3 +1,4 @@
+import { crossingCrash } from '../../../content/districts/crossingCrash';
 import type { Placement } from '../../../content/districts/types';
 import { float } from 'three/tsl';
 import { RepeatWrapping } from 'three/webgpu';
@@ -43,7 +44,8 @@ export class CureRoad extends DistrictDressing {
         );
       const map = maps.get(kind)!.clone();
       map.wrapS = map.wrapT = RepeatWrapping;
-      const start = i ? x0 + halfTileM : x0;
+      // The first field starts at the crash-site gully's far lip: the river runs below grade west of it (CrossingSite).
+      const start = i ? x0 + halfTileM : Math.max(x0, crossingCrash.gully.x + crossingCrash.gully.half);
       const end = x1 === east ? east : x1 - halfTileM;
       map.repeat.set((end - start) / fieldRepeatM, repeatZ);
       map.offset.x = (start - x0) / fieldRepeatM;

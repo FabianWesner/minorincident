@@ -1,8 +1,7 @@
 import { MathUtils } from 'three';
 import { palette } from '../../../data/palette';
 import { timeOfDay } from '../../../data/timeOfDay';
-import { ApcDamage } from '../../../render/apcDamage';
-import { vehicleTraits } from '../../../data/vehicles';
+import { apcDamageModel } from '../../../render/apcDamage';
 /** Level 9 views: the crossing and bus-route set-piece props, and the APC ramp jumps (wider while airborne, a thump on landing). */
 import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../../../render/levelView';
 import { crossingSky } from './horizon';
@@ -10,6 +9,9 @@ import { roadControls } from './roadControls';
 import { RearView } from './rearView';
 import { RoadLens } from './driver';
 import { Crossing } from './Crossing';
+import { FuelStop } from './fuelStop';
+import { TrainView } from './train';
+import { CrossingSite } from '../../../render/district/crossingSite/CrossingSite';
 import { L9Props } from './L9Props';
 import { l9Of } from '../access';
 import { vehicleWidget } from './vehicleWidget';
@@ -65,6 +67,7 @@ class LevelNineCamera implements LevelView {
     }
   }
   private landings = 0;
+  private trainHits = 0;
   private readonly stop: (() => void) | undefined;
   constructor(private readonly host: LevelViewHost) {
     const ui = host.missionUI();
@@ -96,6 +99,10 @@ class LevelNineCamera implements LevelView {
       if (drive.jumped.length > this.landings) view.shake(0.8);
       this.landings = drive.jumped.length;
     }
+    // l9-train: a hit by the burning train is the hardest jolt in the level (the APC is thrown aside; on foot she is knocked flying).
+    const hits = drive?.trainHits?.length ?? 0;
+    if (hits > this.trainHits && drive?.trainHits?.at(-1)?.target !== 'vehicle') view.shake(1.6);
+    this.trainHits = hits;
   }
   dispose(): void {
     this.lens.release(this.host);
@@ -106,8 +113,7 @@ class LevelNineCamera implements LevelView {
 }
 
 export const levelNineViews: LevelViews = {
-  vehicleDamageModel: (entity, model) =>
-    entity.vehicle?.floor && vehicleTraits(entity.archetype)?.armoured ? new ApcDamage(model) : undefined,
+  vehicleDamageModel: apcDamageModel,
   hudWidget: vehicleWidget,
   create: (host, stage) => {
     if (stage === 'early') return [passengerAttention(host)];
@@ -136,7 +142,10 @@ export const levelNineViews: LevelViews = {
           sky.material.dispose();
         },
       });
-      if (host.districts()) views.push(new Crossing(host));
+      const station = Array.from(host.world.entities.iterate()).find(e => e.kind === 'setpiece' && e.archetype === 'bld.gas-station');
+      if (host.districts()) views.push(new Crossing(host, station?.transform), new CrossingSite(host, { fallen: false }));
+      if (station) views.push(new FuelStop(host, station.id));
+      views.push(new TrainView(host));
       const props = new L9Props(host.world, host.materials, host.quality() === 'low');
       views.push({
         object: props,

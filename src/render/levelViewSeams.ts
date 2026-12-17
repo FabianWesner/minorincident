@@ -174,8 +174,8 @@ export const levelViewSeams = {
     reason: 'L5 supplies its authored survivor-search panel and cue state.',
   },
   'src/presentation/levelPresentation.ts:ObjectivePresentation.resultStats': {
-    dispatch: 'level', levels: ['L5', 'L6'],
-    reason: 'The rescue levels count their own named group on the shared result card (saved of total, lost).',
+    dispatch: 'level', levels: ['L5', 'L6', 'L7', 'L8'],
+    reason: 'The rescue levels count their own group on the shared result card (saved [of total], lost).',
   },
   'src/presentation/resultStats.ts:LevelResultStats.lost': {
     dispatch: 'level', levels: ['L5', 'L6'],
@@ -516,8 +516,8 @@ export const levelViewSeams = {
     reason: 'The rebuilt route covers the entire terrain and still needs the original height samples for wheel and foot contacts.',
   },
   'src/render/districtArt.ts:DistrictArt.backdropHole': {
-    dispatch: 'level', levels: ['L9'],
-    reason: 'L9 supplies DistrictArt.backdropHole: A sunken stretch the backdrop plane must leave open, district-local [x0, x1, z0, z1].',
+    dispatch: 'level', levels: ['L9', 'L10'],
+    reason: 'L9 and L10 supply DistrictArt.backdropHole: the crash-site gully both open on, a sunken stretch the backdrop plane must leave open, district-local [x0, x1, z0, z1].',
   },
   'src/render/districtArt.ts:DistrictArt.burningOnArrival': {
     dispatch: 'level', levels: ['L10'],
@@ -679,7 +679,7 @@ export const levelViewSeams = {
   'DistrictView.marketDoors': { dispatch: 'level', levels: ['L2'], reason: 'The market view presents the authored doors opening.' },
   'HealthBars.setMandatoryExclusions': { dispatch: 'level', levels: ['L10'], reason: 'The finale hides excluded encounter health bars.' },
   'HealthBars.setUnoccludedEntities': { dispatch: 'level', levels: ['L7'], reason: 'The escort keeps follower health bars visible.' },
-  'LevelViews.vehicleDamageModel': { dispatch: 'entity', levels: ['L9'], reason: 'L9 selects staged armour deformation for its authored escape hull through the shared damage geometry helper.' },
+  'LevelViews.vehicleDamageModel': { dispatch: 'entity', levels: ['L10', 'L9'], reason: 'One shared staged-armour model (render/apcDamage) for the L9 escape hull and the L10 crash-site wreck of that hull.' },
   'LevelViews.interactionObjectFactory': { dispatch: 'level', levels: ['L6'], reason: 'The subway supplies its service-gate model, material treatment, pose and warm-up through the level view registry.' },
   'src/render/levelView.ts:InteractionObjectFactory.forArchetype': { dispatch: 'level', levels: ['L6'], reason: 'L6 selects its gate leaf by the authored barricade archetype.' },
   'src/render/levelView.ts:InteractionObjectFactory.prewarm': { dispatch: 'level', levels: ['L6'], reason: 'L6 warms every supported gate leaf detail tier before level entry.' },

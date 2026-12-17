@@ -1,7 +1,72 @@
 import { playEngineLayers } from '../../../audio/vehicleEngine';
 import { apcEngineStages } from '../../../audio/apcEngine';
 import { levelNineDialogue } from '../dialogue';
-import type { LevelAudio } from '../../../audio/levelAudio';
+import type { LevelAudio, LevelAudioLayer, LevelAudioLayerHost } from '../../../audio/levelAudio';
+import type { EntitySnapshot } from '../../../sim/world/types';
+import { rideSounds } from '../../../audio/vehicleRideAudio';
+import { l9Of } from '../access';
+import { railCrossings, trainCars, trainNear, trainTuning } from '../driving/trainLoop';
+
+/**
+ * l9-train: the burning train is heard long before it is seen. A low diesel drone and the fire's crackle ride on the nearest car,
+ * the crossing bells ring at every crossing it approaches, the horn blows as the nose closes on a crossing near the courier, and a
+ * hit lands as the heaviest crash layer stack in the level (the shared prop.impact metal crash plays under it).
+ */
+class TrainAudio implements LevelAudioLayer {
+  private hits = -1;
+  private hornAt = -Infinity;
+  private bellAt = -Infinity;
+  constructor(private readonly host: LevelAudioLayerHost) {}
+  update(player: EntitySnapshot): void {
+    const { host } = this,
+      world = host.world;
+    if (world.scenario !== 'L9') return this.dispose();
+    const tick = world.tick,
+      cars = trainCars(tick),
+      p = player.transform;
+    let near = cars[0],
+      best = Infinity;
+    for (const c of cars) {
+      const d = Math.hypot(c.x - p.x, c.z - p.z);
+      if (d < best) [best, near] = [d, c];
+    }
+    const position = { x: near.x, y: 1.5, z: near.z },
+      reach = Math.max(0, 1 - best / 260);
+    host.loop('l9-train:rumble', 'vehicle.diesel-load', { position, gain: 0.9 * reach + 0.05, rate: 0.42, lowpass: 900 });
+    host.loop('l9-train:fire', 'explosion.crackle', { position, gain: 0.6 * reach, rate: 0.8 });
+    const seconds = tick / 60;
+    for (const c of railCrossings) {
+      if (!c.line || Math.hypot(c.x - p.x, c.z - p.z) > 160 || !trainNear(tick, c.s, trainTuning.warnSeconds, 4)) continue;
+      if (seconds - this.bellAt >= 0.42) {
+        this.bellAt = seconds;
+        host.play('bike.bell', { position: { x: c.x, y: 2, z: c.z }, gain: 0.7, rate: 0.62 });
+      }
+      // The horn: two long blasts as the nose closes on a crossing near her.
+      const nose = cars[0];
+      if (seconds - this.hornAt >= 4 && Math.hypot(nose.x - c.x, nose.z - c.z) < 110) {
+        this.hornAt = seconds;
+        for (const [delay, rate] of [
+          [0, 0.5],
+          [0.9, 0.47],
+        ] as const)
+          host.play('vehicle.horn', { position: { x: nose.x, y: 3, z: nose.z }, gain: 1.4, rate, time: host.context.currentTime + delay });
+      }
+    }
+    const hits = l9Of(world.systems.missions)?.driving.state.trainHits ?? [];
+    if (this.hits < 0 || this.hits > hits.length) this.hits = hits.length;
+    for (let i = this.hits; i < hits.length; i++) {
+      const hit = hits[i],
+        at = { x: hit.x, y: 1, z: hit.z };
+      for (const [cue, gain, rate] of rideSounds.impact) host.play(cue, { position: at, gain: Math.min(2, gain * 1.7), rate: rate * 0.85 });
+      host.play('vehicle.crash', { position: at, gain: 2, rate: 0.6 });
+    }
+    this.hits = hits.length;
+  }
+  dispose(): void {
+    this.host.stopLoop('l9-train:rumble');
+    this.host.stopLoop('l9-train:fire');
+  }
+}
 
 // Inside the hull, keep the low engine layer audible through the filter.
 const driveStages = apcEngineStages.map(stage => ({ ...stage, cabinGain: 0.82 }));
@@ -39,5 +104,6 @@ export const levelNineAudio: LevelAudio = {
     host.stopLoop(`vehicle:${source}:fire`);
     return true;
   },
+  createLayer: host => new TrainAudio(host),
   music: { streams: { calm: 'calm-L9', tension: 'tension-L9' } },
 };

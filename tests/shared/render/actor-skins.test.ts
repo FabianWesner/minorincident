@@ -386,3 +386,22 @@ test('the companion rests between runs, yields to warnings and gallops at courie
   expect(animator.limbGapCm()).toBeLessThan(0.1);
   disposeCharacter(dog);
 });
+
+test('the companion shakes across a tracked target and holds the pose while paused', async () => {
+  const dog = await registry.loadSkin('corgi.trellis', 'lod1');
+  const animator = new QuadrupedAnimator(dog);
+  const head = dog.getObjectByName('head')!;
+  const warning = { stage: 'growl' as const, threat: 2, toward: { x: 1, z: 0 } };
+  const sample = (frame: number) => {
+    animator.biteAge = frame / 60;
+    animator.update(animator.biteAge, 0, 0, warning);
+    return head.rotation.y;
+  };
+  sample(0);
+  expect(sample(8)).toBeGreaterThan(0.2);
+  const opposite = sample(13);
+  expect(opposite).toBeLessThan(-0.2);
+  expect(sample(13)).toBeCloseTo(opposite);
+  expect(Math.abs(sample(42))).toBeLessThan(0.1);
+  disposeCharacter(dog);
+});

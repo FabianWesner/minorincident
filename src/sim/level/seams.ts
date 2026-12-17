@@ -40,15 +40,11 @@ export const levelSeams = {
       levels: ['L9'],
       reason: 'The crossing owns its mission APC obstacle-contact ledger while shared contacts retain their ordinary ledger.',
     },
-    'vehicle.damage': {
-      levels: ['L9'],
-      reason: 'The crossing durability owner publishes its ordinary smoke presentation state after its authored damage stages.',
-    },
     'vehicle.explodeAt': {
       levels: ['L9'],
       reason: 'The crossing durability owner clears the explosion deadline while its mission APC remains at the floor.',
     },
-    'vehicle.stage': { levels: ['L9'], invocationFile: 'src/render/apcDamage.ts', reason: 'The crossing owns the cumulative mission APC damage-stage progression and its stage cues.' },
+    'vehicle.scriptedExplosionEmitted': { levels: ['L10'], reason: 'L10 marks the crash-site wreck as already blown up in L9, so it never bursts again.' },
     'appearance.origin': { levels: ['L4'], reason: 'The war convoy marks the inherited bus appearance provenance.' },
     'civilian.dangerUntil': { levels: ['L8'], reason: 'Civilians waiting outside an open L8 arena gate show fear while they back off from an arena animal.' },
     'civilian.gore': { levels: ['L10'], reason: 'The cure reconstructs civilian visual state from the infected actor.' },
@@ -221,7 +217,6 @@ export const levelSeams = {
       reason: 'The finale rejects companion routes that would leave the active arena.',
     },
     'infected.buildWideGrid': { levels: ['L4'], reason: 'L4 prepares its wide fallback routing grid for the district crossing.' },
-    'npcs.companion.waitAt': { levels: ['L8'], reason: 'The arena directs its companion to wait at an authored battle boundary.' },
     'npcs.holdGrounding': { levels: ['L9'], reason: 'L9 holds crew grounding during the authored vehicle beat.' },
     'player.completeRespawnPlacement': { levels: ['L9'], reason: 'The evacuation checkpoint supplies its authored respawn placement.' },
     'player.holdMotor': { levels: ['L9'], reason: 'The evacuation hatch sequence owns the courier motor during its committed beat.' },
@@ -372,7 +367,7 @@ export const levelSeams = {
         seekCheckpoint: { levels: ['L6', 'L9'], reason: 'L6,9 take their position checkpoints (tunnel gates, drive) during the shared checkpoint walk.' },
         radioTicks: { levels: ['L1', 'L10'], reason: 'L1,10 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         noteCivilian: { levels: ['L1'], reason: 'L1 records its outbreak result counters for the opening mission.' },
-        result: { levels: ['L1', 'L5', 'L6', 'L7', 'L8', 'L9'], reason: 'L1,5,6,7,8,9 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
+        result: { levels: ['L1', 'L5', 'L6', 'L7', 'L8'], reason: 'L1,5,6,7,8 The listed controllers implement this mission lifecycle callback for their own mission; shared Mission invokes it by contract.' },
         worldFlags: {
           levels: ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'],
           reason: 'Every campaign controller supplies its population policy through this shared lifecycle contract.',

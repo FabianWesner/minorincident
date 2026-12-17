@@ -440,6 +440,23 @@ export class NpcView extends Group {
     }
     return hero;
   }
+  private poseFight(hero: Hero, e: EntitySnapshot, foe: EntitySnapshot | undefined, stage: string | undefined, time: number) {
+    // Bridge the bite reach only after foot placement, leaving both simulation bodies untouched.
+    if (foe && hero.animator?.biteStrength) {
+      const gap = Math.hypot(e.transform.x - foe.transform.x, e.transform.z - foe.transform.z);
+      const surge = hero.animator.biteStrength;
+      hero.root.translateX(Math.min(0.52, Math.max(0, gap - 0.7)) * surge);
+      hero.root.position.y += 0.11 * surge;
+    }
+    this.dogFace.update(
+      time,
+      !!stage && stage !== 'none',
+      stage === 'nervous' || e.companion!.courage < 35,
+      stage === 'growl',
+      hero.animator?.biteAge,
+    );
+  }
+
   /** Position, epilogue staging, animation and escort badge of one drawn companion/escort/pet. */
   private poseHero(e: EntitySnapshot, hero: Hero, camera: Camera, alpha: number): void {
     if (hero.tick !== this.world.tick) {
@@ -458,7 +475,13 @@ export class NpcView extends Group {
     // Marks are at the paws, live snapshots at the body centre. Interpolate
     // in the same space even as the live dog climbs a different tread.
     const body = mark ? { x: mark.x, y: (this.street?.(mark.x, mark.z) ?? mark.y) + rootOffset, z: mark.z, yaw: mark.yaw } : e.transform;
-    const presented = this.presentation.sample(e.id, body, this.world.tick, alpha, turn);
+    // Contact pushes the companion backwards. Face the opponent through
+    // the usual turn limiter even when the velocity points away from it.
+    const fight = e.companion?.fight,
+      foe = fight && this.world.entities.get(fight.target);
+    const warn = foe ? { stage: 'growl' as const, threat: foe.id } : e.companion?.warn;
+    const facing = foe && !stagedHero ? { ...body, yaw: Math.atan2(body.z - foe.transform.z, foe.transform.x - body.x) } : body;
+    const presented = this.presentation.sample(e.id, facing, this.world.tick, alpha, turn);
     hero.root.visible = !e.hidden && e.companion?.state !== 'hide';
     hero.root.position.set(presented.x, presented.y - rootOffset, presented.z);
     hero.root.rotation.set(0, presented.yaw, 0);
@@ -486,7 +509,6 @@ export class NpcView extends Group {
     const waiting = e.companion && this.greeting?.release === 1;
     const time = waiting ? this.greeting!.seconds : Math.max(0, this.world.tick + alpha - 1) / 60,
       distance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60);
-    const warn = e.companion?.warn;
     // The corgi sits down next to her as the cure is released (story-script epilogue beat 1).
     if (hero.animator && e.companion) {
       hero.animator.sitAfter = waiting ? Infinity : e.companion.riding ? 0 : this.companionSitDelayS;
@@ -494,6 +516,9 @@ export class NpcView extends Group {
       const pickup = e.companion.state === 'fetch' && e.companion.pickup ? this.world.entities.get(e.companion.pickup) : undefined;
       hero.animator.pickupDistance = pickup ? Math.hypot(pickup.transform.x - body.x, pickup.transform.z - body.z) : Infinity;
       hero.animator.courage = e.companion.courage;
+      const now = this.world.tick + alpha - 1;
+      hero.animator.biteAge = fight && fight.bitAt >= 0 ? Math.max(0, now - fight.bitAt) / 60 : Infinity;
+      hero.animator.bittenAge = fight && fight.hurtAt >= 0 ? Math.max(0, now - fight.hurtAt) / 60 : Infinity;
       hero.animator.noise = free ? this.noise : undefined;
       hero.animator.parcel = free ? this.parcel : undefined;
     }
@@ -519,11 +544,11 @@ export class NpcView extends Group {
         const scared = recovery > 0 || e.escort?.state === 'cover';
         const talking = speakingNpc(this.world, e.id) || bubbleSpeaker(this.world, e.id);
         const code = down ? 0 : expressionCode(e.id, time, glance, motion.speed > 2, scared, recovery > 42, talking);
-        hero.portrait.w = hero.portrait.w % 512 + code;
+        hero.portrait.w = (hero.portrait.w % 512) + code;
       }
     }
     if (e.companion) {
-      this.dogFace.update(time, !!warn && warn.stage !== 'none', warn?.stage === 'nervous' || e.companion.courage < 35);
+      this.poseFight(hero, e, stagedHero ? undefined : foe, warn?.stage, time);
       ears(hero.root, time, motion.speed, !!warn && warn.stage !== 'none', hero.animator?.parcel?.tick, hero.animator?.attention);
       if (hero.animator?.noise) listen(hero.root, hero.animator.noise.tick);
       this.greeting?.corgi(hero.root);

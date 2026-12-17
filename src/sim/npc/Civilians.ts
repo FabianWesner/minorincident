@@ -376,10 +376,11 @@ export class Civilians {
         attacker.combat!.staggerUntil > tick ||
         dHypot(attacker.transform.x - e.transform.x, attacker.transform.z - e.transform.z) > 1.8
       ) {
+        const holder = c.attacker;
         this.state(e, 'flee');
         c.dangerUntil = tick + 120;
         this.world.events.emit({ type: 'civilian.saved', tick, id: e.id });
-        this.world.systems.missions?.civilianSaved(e.id);
+        this.world.systems.missions?.civilianSaved(e.id, holder);
       } else if (tick >= c.until) this.state(e, 'bitten', this.duration(e, c.outbreak ? [30, 42] : npcs.staggerTicks));
     } else if (c.state === 'bitten') {
       if (tick >= c.until) this.down(e);

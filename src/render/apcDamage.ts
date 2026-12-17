@@ -1,4 +1,6 @@
 import type { VehicleState } from '../sim/vehicles/types';
+import type { EntitySnapshot } from '../sim/world/types';
+import { vehicleTraits } from '../data/vehicles';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   BufferGeometry,
@@ -162,4 +164,12 @@ export class ApcDamage extends Group {
     for (const lamp of this.lamps) lamp.material.dispose();
     this.removeFromParent();
   }
+}
+
+/** The `LevelViews.vehicleDamageModel` slot for an armoured hull whose damage is staged (L9's mission APC, which its durability
+ * gives a stage) or that already blew up (L10's crash-site wreck): one implementation both levels register. */
+export function apcDamageModel(entity: EntitySnapshot, model: import('three').Object3D): ApcDamage | undefined {
+  return vehicleTraits(entity.archetype)?.armoured && (entity.vehicle?.stage !== undefined || entity.vehicle?.damage === 'exploded')
+    ? new ApcDamage(model)
+    : undefined;
 }

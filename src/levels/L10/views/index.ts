@@ -12,6 +12,8 @@ import type { LevelCameraFrame, LevelView, LevelViewHost, LevelViews } from '../
 import { groundTide } from '../../../render/GroundTide';
 import { resetCorn, updateCorn } from '../../../render/Corn';
 import { bossWidget } from './bossWidget';
+import { apcDamageModel } from '../../../render/apcDamage';
+import { CrossingSite } from '../../../render/district/crossingSite/CrossingSite';
 import { ArenaSwitch } from './ArenaSwitch';
 import { BossOverlay } from './BossOverlay';
 import { epiloguePull } from '../LevelTenEpilogue';
@@ -23,7 +25,7 @@ import { LevelTenEndingView } from './LevelTenEndingView';
 import { LevelTenOverview } from './LevelTenOverview';
 import { l10Of } from '../access';
 import { l10EncountersOf } from '../services';
-import { eveningGrade, eveningProgress, eveningSun } from './cureLighting';
+import { crashNight, eveningGrade, eveningProgress, eveningSun } from './cureLighting';
 import { l10Framing, l10RoadFraming } from '../cameraFraming';
 import { l10ClosingPoses } from '../closing';
 import { closingStages } from './closingStages';
@@ -178,13 +180,16 @@ class LevelTenSetPieces implements LevelView {
     return light;
   }
   private evening = 0;
+  private night = 0;
   scenery(): void {
     const { world } = this.host,
       districts = this.host.districts(),
       state = world.systems.missions?.state;
     const rig = this.host.lighting();
-    this.evening = eveningProgress(world.entities.get(1)?.transform.x ?? this.host.view.focus.x, !!state?.cureFront);
-    if (rig) eveningSun(rig, this.evening);
+    const x = world.entities.get(1)?.transform.x ?? this.host.view.focus.x;
+    this.evening = eveningProgress(x, !!state?.cureFront);
+    this.night = crashNight(x, !!state?.cureFront);
+    if (rig) eveningSun(rig, this.evening, this.night);
     if (!districts) return;
     if (this.host.world.entities.get(1)?.survivor)
       districts.hideAsset('prop.cure-canister-pedestal', !!state?.items.includes('cure-canister'));
@@ -220,7 +225,7 @@ class LevelTenSetPieces implements LevelView {
   }
   lighting(courier: { x: number; z: number } | undefined): void {
     const rig = this.host.lighting();
-    if (rig) eveningGrade(rig, this.evening, courier?.x ?? this.host.view.focus.x);
+    if (rig) eveningGrade(rig, this.evening, courier?.x ?? this.host.view.focus.x, this.night);
   }
   dispose(): void {
     resetCorn();
@@ -387,6 +392,8 @@ class LevelTenCamera implements LevelView {
 }
 
 export const levelTenViews: LevelViews = {
+  /** L9's burning APC at the crash site keeps the staged armour deformation it is drawn with in L9's last frame. */
+  vehicleDamageModel: apcDamageModel,
   hudWidget: bossWidget,
   create: (host, stage) => {
     if (stage === 'early') {
@@ -443,6 +450,8 @@ export const levelTenViews: LevelViews = {
       new CureMist(host),
     );
     if (host.materials && host.districts()?.world.districts[0]?.layout.roads.edges.length) views.push(new CureRoad(host));
+    // L10 opens on L9's crash site: the same river, banks, far-bank run-off and the span's fallen bays (PO 2026-12-17).
+    if (host.materials && host.districts()) views.push(new CrossingSite(host, { fallen: true }));
     return views;
   },
   overview: world => new LevelTenOverview(world),

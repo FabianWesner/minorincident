@@ -21,7 +21,8 @@ import { dist } from '../../core/maths';
 import { l9Of } from './access';
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
 import { spawnSetPieces, seat, coverDoor, breakFree, course, waves } from './driving/course';
-import { busRoadTarget, bus } from './driving/bus';
+import { busRoadTarget, bus, warmBus } from './driving/bus';
+import { train, type TrainHit } from './driving/train';
 import { evacuate, publishSeparation } from './driving/evacuation';
 import { megaAlphaHp } from '../../data/megaAlpha';
 
@@ -88,6 +89,8 @@ export interface L9DrivingState {
   boostUntil?: number;
   airtime?: { id: string; ticks: number; speed: number; hard: boolean }[];
   takeoffAt?: number | null;
+  /** l9-train: every hit the burning train dealt (APC, other vehicles, the courier on foot). */
+  trainHits?: TrainHit[];
 }
 /** Tick fields of the crossing state (`repairTicks` is a duration). */
 export const l9DrivingTicks = tickFields<L9DrivingState>({
@@ -108,6 +111,7 @@ export const l9DrivingTicks = tickFields<L9DrivingState>({
   setPieces: { obj: setPieceTicks },
   boostUntil: 'tick',
   takeoffAt: 'tick',
+  trainHits: { each: { obj: { at: 'tick' } } },
 });
 const emptyDriving = (): L9DrivingState => ({
   prepared: false,
@@ -256,22 +260,7 @@ export class LevelNineDriving {
     mega.attachedTo = this.car.entity.id;
     mega.health.current = mega.health.max = megaAlphaHp;
     w.spatial.delete(mega.id);
-    // Warm the bus with the starting scene, before its offscreen road entry.
-    const busAt = { x: -570, z: -120 };
-    s.busId = w.systems.vehicles!.spawn('vehicle.school-bus', busAt);
-    const bus = w.systems.vehicles!.cars.get(s.busId)!;
-    bus.entity.hidden = true;
-    bus.entity.vehicle!.braced = true;
-    bus.physics.body.setEnabled(false);
-    for (let i = 0; i < 6; i++) {
-      const id = w.systems.infected!.spawn(i % 2 ? 'infected.sprinter' : 'infected.runner', busAt, { state: 'chase', offNav: true }),
-        e = w.entities.get(id)!;
-      e.hidden = true;
-      e.infected!.hidden = true;
-      e.attachedTo = s.busId;
-      s.busPassengers.push(id);
-      w.spatial.delete(id);
-    }
+    warmBus(this);
     for (let i = 0; i < 3; i++) {
       const truck = spawnSetPiece(w, 'veh.military-truck', {
         x: cfg.evacuation.truckX + i * 9,
@@ -579,6 +568,7 @@ export class LevelNineDriving {
     }
     course(this);
     bus(this);
+    train(this);
     breakFree(this);
     this.setPieces.update((s.setPieces ??= emptySetPieces()), this.holding(car.entity.id));
     if (tick % 10 === 0) for (const id of [...s.waves, ...s.busPassengers.slice(0, s.busReleased)]) pursueCrossingVehicle(w, id);

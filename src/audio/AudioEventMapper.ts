@@ -527,6 +527,11 @@ export class AudioEventMapper {
       this.host.play(cue, { position, gain, rate }, source);
       return true;
     }
+    if (event.type === 'corgi.bite') {
+      // PO 12-17 corgi vs dogs: a low snarling bark on every bite (alternating pitch so a fight never sounds looped).
+      this.host.play('corgi.warning', { position, gain: 0.85, rate: event.tick % 2 ? 0.7 : 0.82 }, source);
+      return true;
+    }
     if (event.type === 'corgi.sound') {
       this.host.play(`corgi.${event.kind}`, { position }, source);
       return true;

@@ -57,7 +57,17 @@ export const campaignTuning = {
   /** Section 5.5 / AC13. */
   player: { runMs: 4.5 },
   /** Section 5.8 / AC17. */
-  corgi: { stiffenM: 20, growlM: 14, barkM: 9, barkIntervalS: 2, nervousS: 6, riderSpeedCapMs: 7.5 },
+  corgi: {
+    stiffenM: 20,
+    growlM: 14,
+    barkM: 9,
+    barkIntervalS: 2,
+    nervousS: 6,
+    riderSpeedCapMs: 7.5,
+    /** PO 12-17: the immortal corgi fights infected dogs within `engageM` of her or itself, with weak bites (alone it
+     * kills a regular dog, 45 HP, in ~10–20 s), and breaks off beyond `leashM` from her. */
+    fight: { engageM: 8, leashM: 12, biteDamage: 4, biteIntervalS: 1.2, biteReachM: 1.3, knockbackM: 0.35 },
+  },
   /** Existing population caps; PO 10-10 adds authored street encounters after the accident. */
   director: { hordeLeaveGarageM: 5, capHigh: 60 },
   /** Section 5.10 / AC16. */

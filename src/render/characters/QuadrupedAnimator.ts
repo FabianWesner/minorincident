@@ -38,6 +38,12 @@ export class QuadrupedAnimator {
   private hurtTime = -Infinity;
   pickupDistance = Infinity;
   courage = 100;
+  /** Seconds since the corgi's last bite on an infected dog / since that dog last bit it (Infinity: none). */
+  biteAge = Infinity;
+  bittenAge = Infinity;
+  get biteStrength() {
+    return pulse(0, 0.08, 0.55, this.biteAge);
+  }
   private readonly head: Object3D | undefined;
   private readonly world = new Vector3();
   private readonly turn = new Quaternion();
@@ -57,7 +63,15 @@ export class QuadrupedAnimator {
   constructor(private readonly root: Object3D) {
     this.size = root.getObjectByName('root')?.userData.companionScale ?? 1;
     this.mixer = new AnimationMixer(root);
-    for (const name of ['corgi-idle', 'corgi-walk', 'corgi-trot', 'corgi-gallop', 'corgi-sit', 'corgi-scratch', ...Object.values(warningClips)]) {
+    for (const name of [
+      'corgi-idle',
+      'corgi-walk',
+      'corgi-trot',
+      'corgi-gallop',
+      'corgi-sit',
+      'corgi-scratch',
+      ...Object.values(warningClips),
+    ]) {
       const action = this.mixer.clipAction(dogClip(root, name));
       this.actions.set(name, action);
       if (strides[name]) this.gaits.push(action);
@@ -125,15 +139,18 @@ export class QuadrupedAnimator {
     this.contacts.restore();
     this.reaction?.restore();
     this.mixer.update(dt);
-    if (lowerTread(street, this.root.position.x, this.root.position.z))
-      (this.reaction ??= new CorgiReaction(this.root)).brace();
+    if (lowerTread(street, this.root.position.x, this.root.position.z)) (this.reaction ??= new CorgiReaction(this.root)).brace();
     this.attention = 0;
     if (this.lastCourage !== undefined && this.courage < this.lastCourage) this.hurtTime = time;
     this.lastCourage = this.courage;
-    const recoil = pulse(0, 0.09, 0.46, time - this.hurtTime);
+    const recoil = Math.max(pulse(0, 0.09, 0.46, time - this.hurtTime), pulse(0, 0.09, 0.46, this.bittenAge));
+    // Bite: a fast lunge (0.08 s) and a jaw-locked shake that fades by 0.55 s.
+    const bite = this.biteStrength,
+      shake = bite ? 0.43 * bite * Math.sin((this.biteAge - 0.08) * 38) * ease(0.06, 0.12, this.biteAge) : 0;
     const reach = ease(2.4, 0.55, this.pickupDistance);
     this.reach += (reach - this.reach) * (1 - Math.exp(-dt * (reach > this.reach ? 23 : 12)));
-    if (recoil || this.reach > 0.001) (this.reaction ??= new CorgiReaction(this.root)).respond(this.reach, recoil);
+    if (warning?.stage === 'growl') (this.reaction ??= new CorgiReaction(this.root)).snarl();
+    if (recoil || bite || this.reach > 0.001) (this.reaction ??= new CorgiReaction(this.root)).respond(this.reach, recoil, bite);
     else if (this.noise) (this.reaction ??= new CorgiReaction(this.root)).startle(this.noise, name === 'corgi-idle');
     else if (this.parcel && (!warning || warning.stage === 'none'))
       this.attention = (this.reaction ??= new CorgiReaction(this.root)).watch(this.parcel) ?? 0;
@@ -156,7 +173,9 @@ export class QuadrupedAnimator {
       const axis = this.forward.set(1, 0, 0).applyQuaternion(this.head.quaternion);
       const authored = Math.atan2(-axis.z, axis.x);
       const yaw = this.look.sample(time, authored + target, warning?.toward ? warning.threat : undefined);
-      this.head.quaternion.premultiply(this.turn.setFromAxisAngle(up, yaw - authored));
+      // Looking at the opponent should not damp out the deliberate shake.
+      const turn = Math.max(-0.87, Math.min(0.87, yaw + shake));
+      this.head.quaternion.premultiply(this.turn.setFromAxisAngle(up, turn - authored));
     }
   }
 }

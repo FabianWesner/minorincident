@@ -4,6 +4,7 @@
  */
 import { seatHidden } from '../../../sim/vehicles/Boarding';
 import { l9Course as cfg } from '../data';
+import { railCrossings } from './trainLoop';
 import { spawnSetPiece } from '../../../sim/missions/kit/setPiece';
 import type { EntitySnapshot } from '../../../sim/world/types';
 import type { VehicleBody } from '../../../sim/vehicles/VehicleBody';
@@ -23,15 +24,14 @@ export function spawnSetPieces(controller: LevelNineDriving): void {
   // ((418, 41), lane centre x 424). Now west of the lane, turned so its pump forecourt faces the road and touches its edge
   // (footprint clear of every route and detour lane by 0.2 m: tests/levels/setpiece-lanes.test.ts).
   spawnSetPiece(w, 'bld.gas-station', { x: 417.8, z: 32.6, yaw: -0.559 });
-  // Each route crosses the railway at the stall plane. Align each crossing's
-  // road axis to its actual segment, including the two diagonal return legs.
-  for (const route of crossing.routes) {
-    const i = route.points.findIndex((p, index) => index > 0 && route.points[index - 1][0] <= cfg.railX && p[0] >= cfg.railX);
-    if (i < 1) continue;
-    const [ax, az] = route.points[i - 1],
-      [bx, bz] = route.points[i];
-    const z = az + ((bz - az) * (cfg.railX - ax)) / (bx - ax);
-    spawnSetPiece(w, 'kit.rail-crossing', { x: cfg.railX, z, y: -0.54, yaw: -dAtan2(bz - az, bx - ax) });
+  // l9-train: the burning train's loop crosses every route line twice (both legs). Each level crossing's road axis follows its segment.
+  for (const rail of railCrossings) {
+    if (!rail.line) continue;
+    const points = crossing.routes.find(r => r.id === rail.route)!.points;
+    const i = points.findIndex((p, index) => index > 0 && points[index - 1][0] <= rail.x && p[0] >= rail.x);
+    const [ax, az] = points[i - 1],
+      [bx, bz] = points[i];
+    spawnSetPiece(w, 'kit.rail-crossing', { x: rail.x, z: rail.z, y: -0.54, yaw: -dAtan2(bz - az, bx - ax) });
   }
   s.tankerId = spawnSetPiece(w, 'veh.fuel-truck', { ...cfg.tanker, yaw: Math.PI / 2 }).id;
   const crater = spawnSetPiece(w, 'decay.fuel-truck-crater', cfg.tanker);

@@ -410,6 +410,14 @@ export const runtimeFieldSeams = {
     levels: ['L8'],
     reason: 'L8 supplies the failure reason of its authored arena objectives.',
   },
+  'src/sim/missions/types.ts:GuaranteedWeapon.at': {
+    levels: ['L5'],
+    reason: 'L5 hands its cellar shotgun over when the look-out step starts rather than when it completes.',
+  },
+  'src/sim/missions/types.ts:GuaranteedWeapon.line': {
+    levels: ['L5'],
+    reason: 'L5 names the dialogue line shown when its cellar shotgun is handed over instead of picked up.',
+  },
   'src/sim/missions/types.ts:ObjectiveDef.optional': {
     levels: ['L2'],
     reason: 'L2 marks its authored optional rescue objectives for shared result bookkeeping.',
@@ -518,8 +526,8 @@ export const runtimeFieldSeams = {
     reason: 'L2 requests a knockdown when its authored fire-engine drive hits an actor.',
   },
   'src/sim/combat/Damage.ts:DamageEvent.permanent': {
-    levels: ['L8', 'L10'],
-    reason: 'L8 requests permanent lethal damage for its authored arena attack.',
+    levels: ['L8', 'L9', 'L10'],
+    reason: 'L8 requests permanent lethal damage for its authored arena attack; the L9 train smashes infected for good.',
   },
   'src/sim/followers/types.ts:BandPlan.ingress': {
     levels: ['L5'],

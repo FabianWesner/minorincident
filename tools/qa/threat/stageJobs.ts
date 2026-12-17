@@ -109,7 +109,7 @@ async function execute(job: StageJob): Promise<StageResult> {
       if (!job.passive) {
         native.kiting = finishKitingReceipt(kiting);
       }
-      if (!job.passive && job.kind !== 'early-close' && (!job.quality || job.seed === 1) && levelQa(job.level).native.stages.kiting) {
+      if (!job.passive && job.kind !== 'early-close' && (!job.quality || job.seed <= levelQa(job.level).native.verdict.kitingSeeds) && levelQa(job.level).native.stages.kiting) {
         // L9 is a driving/crawl route, explicitly exempt from the on-foot
         // kiting sample. Replaying its whole drive cannot collect that sample.
         let kitingComplete = () => false;

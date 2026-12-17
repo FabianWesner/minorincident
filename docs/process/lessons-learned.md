@@ -579,3 +579,30 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** "building on the road" can be a sim set piece (`spawnSetPiece`), invisible to the layout placement sweep. `tests/levels/setpiece-lanes.test.ts` now loads every level and checks spawned bld./kit. footprints against lanes.
 - **Didn't work (first try):** props flung at 0.85 x hull speed straight ahead "fly" in numbers (peak 3 m) but stay under the bonnet, below the cab's view; stepped browser frames showed them vanish. Judge "goes flying" from the cab camera, not from the sim height.
 - **Apply:** zsh expands `$B:s...` as a history modifier — `git show $B:src/x.ts` silently wrote garbage; use `${B}:path`. And never run prettier on whole existing files in a lane (it reflows unrelated lines and trips the no-growth size guards).
+
+### 2026-12-17 — b242-triage (batch242 nightly invariants + L6/L8 threat flags; Opus)
+- **Found:** a rebuilt render model keeps its old frozen collision GLB unless its catalogue source moves. astra-9 re-rolled the L10 crashed helicopter and the walk-through invariant found ~5 m² of drawn hull without a solid twice. **Apply:** any asset rebuild that changes the silhouette points `assets/collision/catalogue.json` at the render GLB (or rebuilds the collision GLB) and re-runs `npm run assets:collision`.
+- **Found:** the "wave census L1, L2, L3, L6, L7, L8 and L10" failure was one L6 evacuee assertion inside it (the test stops at the first failed `expect`; the title lists every level). Read the failing line before reading the title.
+- **Found:** L6 kiting went from 8 attacks/5 hits to 0/0 with the 1.2 m first-person courier space (bisect over first-parent merges with a 6 s local kiting probe; toggling only `setCourierSpace` restores 8/5). The survivor crowd around a standing courier keeps chasers at 2.2–2.8 m in both variants; the space changes which chasers are alive when the 20 s window opens. A one-seed kiting sample is that fragile; give such a row more than one seed before tuning.
+### 2026-12-17 — corgi-vs-dogs (the corgi fights infected dogs; Opus)
+- **Found:** a lure (`noiseTarget`) is not enough to give an archetype body a non-human target: the party-notice step (`noticeDuringApproach`) deletes it and retargets to the courier ("the corgi stands for its courier"), and a hit from a party member sets `provoked`, whose target the archetype brain then drops because it is no "human" (state reset to idle every tick). The first green test was a dog standing idle while the corgi chewed it. Trace the target's state per tick before trusting a kill time.
+- **Apply:** a companion-owned target is a lure the notice/provoke steps leave alone, and the lured body's bite reports back through a direct system call, not a new `world.events.on` (listener counts are in the full digest).
+
+### 2026-12-17 — l9-l10-continuity (level seams)
+- **Didn't work:** two levels each authoring their own copy of a shared place. L10's generated dressing had "the crash" as a clean
+  static APC across the road and the kit 2.5 m off, while L9's wreck is a live vehicle entity that lands wherever the deck angle
+  sent it. **Apply:** a place two levels show goes into one content definition (`src/content/districts/crossingCrash.ts`); the
+  earlier level ends on it exactly and the later level stages the same entity type from it; a test pins both layouts to it.
+- **Worked:** comparing seams in the real game with one fixed inspection camera on both frames (`tools/qa/level-seam.ts`:
+  checkpoint -> mission state -> next level from that very save). The game camera alone hid the mismatch's cause.
+- **Watch:** `screenshotReady()` hangs while the QA build is paused; shoot after a short wait instead. In a `--no-assets` slim
+  worktree `npm test` fails the asset-reading render contracts (flamingo); not a lane regression.
+- **Watch (l9-l10-river):** with `heightOnlyTerrain` a district's terrain chunks are not drawn; the visible ground is the level
+  views' paving, and a sunken stretch also needs `DistrictArt.backdropHole` or the backdrop plane covers it. A gully cut in Blender
+  alone changes nothing on screen. Probe what covers a spot with `__SS__.debug.renderProbe()` from a top-down inspection camera.
+- **Worked:** proving a generator refactor with a forced `layouts:build` + the equivalence check (every re-encoded output
+  reverted); only the district whose geometry really changed is committed.
+### 2026-12-17 — l9-train (burning train on a closed loop in L9; Opus)
+- **Found:** fire, smoke and sparks only advance on the render clock: a paused `step()` frame strip showed the train with no flames at all (fire columns existed, `flames: 0`), and `vfx.stepRender` did not help. Shoot VFX evidence with the game running (resume, poll `tick()`, screenshot), never from paused steps.
+- **Worked:** a moving hazard with no entity: pose = f(tick) shared by sim, view, audio and bot; contacts by SAT per tick (push out every tick, damage once per pass). Gameplay was identical HIGH/LOW (APC end pose 253.217 both). A forced-phase probe (`trainMeet.ts <startM>`) proves the bot's wait logic in four runs instead of hoping a seed meets the train.
+- **Apply:** a level-wide track through generated dressing is cleared in the level's layout hook (placements + buildings + colliders by id) instead of regenerating the district.

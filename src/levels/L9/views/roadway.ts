@@ -2,6 +2,7 @@ import { BufferGeometry, Float32BufferAttribute } from 'three/webgpu';
 import { crossing } from '../../../content/districts/crossing';
 import type { Point } from '../../../content/districts/types';
 import { l9Course } from '../data';
+import { trainTuning } from '../driving/trainLoop';
 
 type Route = (typeof crossing.routes)[number];
 const run = 72;
@@ -26,8 +27,9 @@ function joint(points: Point[], i: number, r: number): Point {
   return [-(a[1] + b[1]) * k, (a[0] + b[0]) * k];
 }
 
-export function railPose({ points }: Route) {
-  const x = l9Course.railX;
+/** l9-train: the train loop's legs cross every route; `railLeg` is the leg inside a segment (each segment holds at most one). */
+const railLeg = (ax: number, bx: number) => [trainTuning.x0, trainTuning.x1].find(x => ax < x && x <= bx);
+export function railPose({ points }: Route, x: number) {
   const i = points.findIndex((b, j) => j > 0 && points[j - 1][0] <= x && x <= b[0]);
   const a = points[i - 1],
     b = points[i],
@@ -76,12 +78,13 @@ export function roadway(route: Route) {
       section(hi, hi === end ? endJoint : normal);
       for (let v = n; v + 3 < pos.length / 3; v += 2) indices.push(v, v + 2, v + 1, v + 1, v + 2, v + 3);
     }
-    if (a[0] < l9Course.railX && l9Course.railX <= b[0]) {
-      const rail = (l9Course.railX - a[0]) / tx;
+    const leg = railLeg(a[0], b[0]);
+    if (leg !== undefined) {
+      const rail = (leg - a[0]) / tx;
       strip(start, rail - deckHalfWidth);
       strip(rail + deckHalfWidth, end);
     } else strip(start, end);
-    if (main && j + 1 === last) strip(l9Course.bridge.endX + 16 - a[0], length);
+    // The far bank's piece (gully lip to the route end) is the shared crash site's (CrossingSite), which L10 opens on.
     distance += length;
   }
   const g = new BufferGeometry();

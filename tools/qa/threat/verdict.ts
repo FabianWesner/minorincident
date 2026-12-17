@@ -16,7 +16,7 @@ import { followerPaceVerdict, type FollowerPaceSeed, type FollowerPaceVerdict } 
 import { stageId, type StageResult } from './stageJobs';
 import type { KitingReceipt } from './kiting';
 import { levelQa } from '../acceptance/levels/registry';
-import { combatTarget, extraThreatWindowsFor, kitingTargets } from '../acceptance/targets';
+import { combatTarget, extraThreatWindowsFor, globalTargets, kitingTargets } from '../acceptance/targets';
 import { evaluateRate } from '../accept/rateVerdict';
 
 export interface LevelReceipt {
@@ -89,14 +89,15 @@ export async function levelReceipts(
     }
     for (const row of observation?.phases ?? [])
       flags.push(...row.flags.filter(flag => !multiSeedPace || !flag.startsWith('SLOW_FOLLOWER:')).map(flag => `${row.key}:${flag}`));
-    for (const wave of observation?.waves ?? []) flags.push(...wave.flags.map(flag => `wave/${wave.key}:${flag}`));
+    const seedObservation = (n: number) => (n === 1 ? observation : (policy.source(stage(stageId(level, false, n)))?.observation ?? null));
+    flags.push(...waveFlags(policy.waveFirstAttackSeeds, observation, seedObservation));
     const passiveStage = stage(stageId(level, true));
     const passiveRun = passiveStage.native?.run ?? null,
       passiveObservation = passiveStage.native?.observation ?? null;
     const passiveFlags: string[] = passiveStage.error ? [`AUDIT_ERROR:${passiveStage.error}`] : [];
     const extras = policy.early(stage, observation, passiveFlags);
     if (policy.passiveCompletion && !passiveRun?.completed) passiveFlags.push(`INCOMPLETE_NATIVE_POLICY:${passiveRun?.outcome ?? 'error'}`);
-    const kiting = skilled?.kiting ?? null;
+    const kiting = pooledKiting(skilled?.kiting ?? null, policy.kitingSeeds, seed => policy.source(stage(stageId(level, false, seed)))?.kiting);
     if (!kiting) passiveFlags.push('MISSING_KITING_POLICY_RECEIPT');
     else if (kiting.kitingSeconds === 0 && policy.kitingOnFoot) passiveFlags.push('MISSING_KITING_ON_FOOT_SAMPLE');
     else if (kiting.kitingSeconds > 0 && kiting.attacksPerMinute < kitingTargets.attacksPerMinute)
@@ -123,7 +124,7 @@ export async function levelReceipts(
       if (!multiSeedRate && (!row || row.attacksPerMinute + row.groupAttacksPerMinute < skilledFloors.rate))
         passiveFlags.push(`${skilledFloors.key}:SKILLED_BELOW_ATTACKS_PER_MINUTE_${skilledFloors.rate}`);
     }
-    policy.skilled(observation, run, passiveFlags);
+    policy.skilled(observation, run, passiveFlags, seedObservation);
     const means = collectMeanRows(policy.meanRows, levelStages.flatMap(result => result.acceptance ? [result.acceptance] : []));
     const tenRun = { evidence: means.length ? means : undefined, flags: means.flatMap(row => row.pass === true ? [] : [`${row.id}:${row.clause}:${row.pass === false ? 'FAIL' : 'NOT_CHECKED'}`]) };
     passiveFlags.push(...tenRun.flags);
@@ -169,7 +170,8 @@ export async function levelReceipts(
       if (floor.reachability !== undefined && row.boundedPaths?.samples && row.boundedPaths.minimumPercent < floor.reachability)
         passiveFlags.push(`${row.key}:BELOW_REACHABILITY_PERCENT_${floor.reachability}`);
     }
-    for (const wave of passiveObservation?.waves ?? []) passiveFlags.push(...wave.flags.map(flag => `wave/${wave.key}:${flag}`));
+    const passiveSeed = (n: number) => (n === 1 ? passiveObservation : (stages.get(stageId(level, true, n))?.native?.observation ?? null));
+    passiveFlags.push(...waveFlags(policy.waveFirstAttackSeeds, passiveObservation, passiveSeed));
     if (!multiSeedPace) passiveFlags.push(...followerCoverageFlags(level, observation?.phases ?? [], observation?.companionIds ?? []));
     if (followerPaceChecks[level]) passiveFlags.push(...followerWaitFlags(observation?.followerWait));
     const receipt: LevelReceipt = {
@@ -237,4 +239,44 @@ export async function levelReceipts(
     await writeFile(join(out, `${level}.json`), JSON.stringify(receipt, null, 2) + '\n');
   }
   return levels;
+}
+
+/** Seeds 1..n of the skilled route pooled into one kiting receipt (rates over the summed sample time); n = 1 keeps seed 1. */
+function pooledKiting(first: KitingReceipt | null, seeds: number, of: (seed: number) => KitingReceipt | undefined): KitingReceipt | null {
+  if (!first || seeds <= 1) return first;
+  const bySeed = [first, ...Array.from({ length: seeds - 1 }, (_, i) => of(i + 2))].map((r, i) => ({ seed: i + 1, r }));
+  const rows = bySeed.flatMap(({ r }) => (r ? [r] : []));
+  const sum = (pick: (r: KitingReceipt) => number) => rows.reduce((total, r) => total + pick(r), 0);
+  const seconds = sum(r => r.kitingSeconds);
+  return {
+    ...first,
+    kitingSeconds: seconds,
+    attacks: sum(r => r.attacks),
+    hits: sum(r => r.hits ?? 0),
+    stationaryHits: sum(r => r.stationaryHits ?? 0),
+    samples: sum(r => r.samples),
+    attacksPerMinute: seconds > 0 ? (sum(r => r.attacks) * 60) / seconds : 0,
+    hitsPerMinute: seconds > 0 ? (sum(r => r.hits ?? 0) * 60) / seconds : 0,
+    seeds: bySeed.flatMap(({ seed, r }) => (r ? [{ seed, kitingSeconds: r.kitingSeconds, attacks: r.attacks, hits: r.hits ?? 0 }] : [])),
+  };
+}
+
+/** Announced-wave flags of one route; waves the level pools (`waveFirstAttackSeeds`) judge the G-22 first attack as the mean of
+ * the measured seeds 1..n instead of seed 1 alone (other wave flags stay per run). */
+function waveFlags(
+  pooled: { seeds: number; waves: readonly string[] } | null,
+  observation: ThreatObservation | null,
+  seed: (n: number) => ThreatObservation | null,
+): string[] {
+  const out: string[] = [];
+  for (const wave of observation?.waves ?? []) {
+    const pool = pooled?.waves.includes(wave.key) ? pooled : null;
+    out.push(...wave.flags.filter(flag => !pool || flag !== 'WAVE_FIRST_ATTACK_OVER_20_SECONDS').map(flag => `wave/${wave.key}:${flag}`));
+    if (!pool) continue;
+    const firsts = Array.from({ length: pool.seeds }, (_, i) => seed(i + 1)?.waves.find(w => w.key === wave.key)?.firstAttackSeconds ?? null),
+      measured = firsts.filter((s): s is number => s !== null);
+    if (measured.length && measured.reduce((a, b) => a + b, 0) / measured.length > globalTargets.cohort.firstAttackSeconds)
+      out.push(`wave/${wave.key}:WAVE_FIRST_ATTACK_OVER_20_SECONDS`);
+  }
+  return out;
 }

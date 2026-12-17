@@ -73,6 +73,8 @@ export const levelSevenPresentation: LevelPresentation = {
     audio: { levelBanks: ['pickups', 'weapons'], prefetchTaskBudget: 3 },
   },
   objective: {
+    // The level's own rescue: the group that boarded the departure alive (always shown, also 0).
+    resultStats: mission => ({ saved: mission.state.result?.rescued ?? 0 }),
     // Inside the corridor the ring stands at the bus (the step's west entrance) instead of the east mouth behind her.
     marker: mission =>
       mission.state.steps.corridor?.status === 'active' && l7EncountersOf(mission.world)?.corridorMarkerAtBus()
