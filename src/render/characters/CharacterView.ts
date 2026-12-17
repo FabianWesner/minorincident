@@ -73,8 +73,9 @@ const sleeveDrop = 0.235;
 const sleeveReach = 0.12;
 // In close view the unbraced shoulder sits higher than the aimed stance.
 // Translate and pitch the entire sleeve rig. The hand socket keeps its clip.
-const carryDrop = 0.18;
-const carryReach = 0.203;
+const carryDrop = 0.295;
+const carryReach = 0.65;
+const carryAngle = 1.25;
 const phoneInset = 0.193;
 const phoneAspect = 0.47;
 type VariantModel = Awaited<ReturnType<typeof loadCharacter>>;
@@ -442,19 +443,19 @@ export class CharacterView extends Group {
           pitch = eye.pitch;
         const height = eye.y - this.position.y;
         const forward = eye.melee ? carryReach : sleeveReach;
-        const pivot = eye.melee ? shoulderHeight + carryDrop + eye.inset * 0.75 + sleeveDrop : sleeveDrop;
-        const lift = eye.melee ? height : height - shoulderHeight;
-        character.model.rotation.z = eye.melee ? -pitch : 0;
+        const pivot = eye.melee ? carryDrop + eye.inset * 0.75 + sleeveDrop : sleeveDrop;
+        const angle = eye.melee ? carryAngle - pitch : 0;
+        character.model.rotation.z = angle;
         character.model.position.set(
-          forward * Math.cos(pitch) - pivot * Math.sin(pitch),
-          lift - pivot * Math.cos(pitch) - forward * Math.sin(pitch),
-          eye.melee ? -eye.inset : 0,
+          forward * Math.cos(pitch) - pivot * Math.sin(pitch) + shoulderHeight * Math.sin(angle),
+          height - shoulderHeight * Math.cos(angle) - pivot * Math.cos(pitch) - forward * Math.sin(pitch),
+          eye.melee ? 0.115 - eye.inset : 0,
         );
       } else if (character.tierGear?.eyeActive) {
         character.model.rotation.z = 0;
         character.model.position.set(0, 0, 0);
       }
-      displayTier(character.tierGear, pose.gearTier, eyeView);
+      displayTier(character.tierGear, pose.gearTier, eyeView, eyeView && this.eye.melee);
       if (character.model.visible) character.animator.update(pose, tick, alpha, this.turn, ride, strafe, street);
     }
     // E19 story: the courier parcel sits between her hands while she carries it.

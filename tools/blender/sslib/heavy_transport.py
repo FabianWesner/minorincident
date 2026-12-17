@@ -28,9 +28,9 @@ def fleet(s, mounts):
 
 
 def letter_side(s, text, x, y, z, height, ink):
-    if s.lod == 2:
+    if s.lod == 2 and text != 'PARCEL':
         return
-    sign = lettering(s, text, (x, y, z), height, ink, resolution=3)
+    sign = lettering(s, text, (x, y, z), height, ink, resolution=1 if s.lod == 2 else 3)
     sign.rotation_euler = (math.pi / 2, 0, math.pi if y > 0 else 0)
 
 
@@ -426,7 +426,9 @@ def box_truck(s, long):
         s.box('ribbon',(mid,y,1.856),(length-.149,.068,.459),ink)
         # Put the company name on a solid panel clear of the vertical ribs.
         s.box('placard',(mid,k*(w+.04),top+.248),(length*.794,.059,1.121),ink)
-        if s.lod == 2:
+        if s.lod == 2 and not long:
+            letter_side(s,'PARCEL',mid,k*(w+.077),top+.248,.65,WHITE)
+        elif s.lod == 2:
             for i in (-1,0,1):
                 s.box('parcel-mark',(mid+i*.56,k*(w+.079),top+.249),(.335,.035,.68),WHITE).rotation_euler.y=.452
         else:

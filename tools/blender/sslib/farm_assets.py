@@ -298,7 +298,7 @@ def corn(root, lod):
     for color in shades[1:]:
         obj.data.materials.append(mat(color))
     # A blade has a triangle and a quad. Keep both the same colour, even at the tassel.
-    bands = ((2, 0, 0, 1, 1, 2, 1, 2, 3, 5), (2, 0, 1, 2, 5), (2, 1, 2, 3))[lod]
+    bands = ((2, 0, 0, 1, 1, 2, 1, 2, 3, 5), (2, 0, 1, 2, 3, 5), (2, 0, 1, 2))[lod]
     for face in obj.data.polygons:
         obj_blade = (face.index // 2) % len(bands)
         face.material_index = bands[obj_blade]

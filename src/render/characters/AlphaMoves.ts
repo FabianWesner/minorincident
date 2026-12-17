@@ -91,7 +91,9 @@ export class AlphaMoves {
 export const alphaSilhouette: Readonly<Record<AlphaType, readonly [width: number, height: number]>> = {
   brute: [1.16, 1],
   thrower: [0.94, 1],
-  screamer: [0.9, 1],
+  // The raised hood reaches 1.79 m in idle. Keep the posed crown near
+  // 1.61 m without shrinking the shared Alpha bind pose or gait scale.
+  screamer: [0.9, 0.9],
   leaper: [0.97, 1],
   armoured: [1.1, 1],
 };

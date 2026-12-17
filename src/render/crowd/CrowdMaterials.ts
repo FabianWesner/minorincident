@@ -1,6 +1,6 @@
 import { alphaLooks } from '../../data/alphaLooks';
 import { bindFace, snarl } from '../characters/facialMotion';
-import { irisEmission, portraitColor } from '../characters/portrait';
+import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
 /** Infected crowd surface color, glow, masking and skinning material assembly. */
 import { livingStencil } from '../characters/figureStencil';
 import { regionAlpha, crowdRegionOf, crowdRegionTint } from '../characters/crowdRegions';
@@ -160,12 +160,13 @@ export class CrowdMaterials {
       const panel = resident ? uv().mul(vec2(1, 0.5)).add(vec2(0, 0.5)) : uv();
       const surfaceAtlas = crowdTextureForDraw(sampleTexture(baked.texture, panel));
       const mask = regionAlpha(surfaceAtlas, panel);
+      const surface = portraitSurface(surfaceAtlas, panel);
       const capSurface = parts.w.greaterThanEqual(1024);
       // The scripted boss owns its painted skin, boots and blood. The crowd
       // pallor mask also covers its fists and would bleach the authored albedo.
       const dyed =
         human && !healthy && !alphaLooks['inf.mega-alpha'].includes(asset)
-          ? portraitColor(surfaceAtlas.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet)
+          ? portraitColor(surface.rgb, mask, variant, float(1), assetView(asset)?.numberedHelmet, surface.coverage)
           : surfaceAtlas.rgb;
       const albedo = capSurface.select(vec3(0.4508, 0.006, 0.0137), human && !healthy ? snarl(dyed, variant.w, float(1), this.state.shading?.wind ?? time) : dyed);
       const eye = resident || assetView(asset)?.irisMask ? irisEmission(mask) : parts.z.min(1);

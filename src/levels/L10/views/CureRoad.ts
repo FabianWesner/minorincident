@@ -123,7 +123,7 @@ export class CureRoad extends DistrictDressing {
       }
       if (decay && (assetId === 'veh.military-truck' || assetId === 'veh.tank' || assetId === 'veh.evac-bus')) {
         const bonnetM = 2.2;
-        this.lamp(x + bonnetM * Math.cos(yaw), z - bonnetM * Math.sin(yaw), true, 9, 7.8);
+        this.lamp(x + bonnetM * Math.cos(yaw), z - bonnetM * Math.sin(yaw), true, assetId === 'veh.tank' ? 2.4 : 9, 7.8);
       }
       const house = assetId === 'bld.farm-house-ruin';
       if (!house && assetId !== 'bld.farm-barn-ruin') continue;

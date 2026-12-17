@@ -137,6 +137,8 @@ export interface ActionViewTraits {
   meleePrototype?: true;
   /** The scripted ending stows it on the back instead of in the hand. */
   endingHolster?: true;
+  /** Radians about the grip in the eye-level melee pose. */
+  firstPersonRoll?: number;
   /** Held model scale in the hand (default 1). */
   heldScale?: number;
   /** A throwable pickup of it shows this model (default: the generic pickup). */

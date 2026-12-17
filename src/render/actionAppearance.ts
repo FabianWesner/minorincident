@@ -5,8 +5,8 @@ const restTilt = 0.9;
 const tiltRetentionPerTick = 0.75;
 
 /** Count simulated time once, including when a frozen tick draws twice. */
-export function gripTilt(current: number, lastTick: number, tick: number, resting: boolean) {
-  const target = resting ? restTilt : 0;
+export function gripTilt(current: number, lastTick: number, tick: number, resting: boolean, angle = restTilt) {
+  const target = resting ? angle : 0;
   if (lastTick < 0 || lastTick > tick) return target;
   return target + (current - target) * tiltRetentionPerTick ** (tick - lastTick);
 }

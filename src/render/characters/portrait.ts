@@ -1,5 +1,5 @@
-import { luminance, mix, vec3 } from 'three/tsl';
-import type { Node } from 'three/webgpu';
+import { float, int, luminance, mix, positionView, vec2, vec3, vec4 } from 'three/tsl';
+import type { Node, TextureNode } from 'three/webgpu';
 import { appearanceSample } from '../../data/crowdAppearance';
 import { portraitTones } from './CrowdAppearance';
 
@@ -20,11 +20,35 @@ export function irisEmission(a: Node<'float'>) {
   return a.smoothstep(0.91, 0.99);
 }
 
+/** Implicit gradients can cross a UV island at a chart boundary. Use the
+ * base image at arm's length and let the normal mip chain take over outside.
+ * Resolve each label before bilinear filtering so a collar never turns into
+ * an unrelated palette entry halfway between skin and cloth. */
+export function portraitSurface(atlas: TextureNode, uv: Node<'vec2'>) {
+  const size = vec2(atlas.size(int(0)) as unknown as Node<'ivec2'>);
+  const pixel = uv.mul(size).sub(0.5);
+  const centre = pixel.floor().add(0.5);
+  const sample = (x: number, y: number) => atlas.sample(centre.add(vec2(x, y)).div(size)).level(float(0)).a;
+  const labels = vec4(sample(0, 0), sample(1, 0), sample(0, 1), sample(1, 1)).mul(255).round();
+  const f = pixel.fract();
+  const weights = vec4(f.x.oneMinus(), f.x, f.x.oneMinus(), f.x).mul(vec4(f.y.oneMinus(), f.y.oneMinus(), f.y, f.y));
+  const coverage = (label: number) => labels.sub(label).abs().oneMinus().max(0).dot(weights);
+  const rgb = mix(atlas.level(float(0)).rgb, atlas.rgb, positionView.z.negate().smoothstep(3, 6));
+  return { rgb, coverage };
+}
+
 /** Opaque region codes from tools/assets/portrait_regions.py. Neutral texels
  * (including fixed identities) stay at 128. Read at texel centres, independently of RGB. */
-export function portraitColor(rgb: Node<'vec3'>, alpha: Node<'float'>, variant: Node<'vec4'>, sick: Node<'float'>, numberedHelmet = false) {
+export function portraitColor(
+  rgb: Node<'vec3'>,
+  alpha: Node<'float'>,
+  variant: Node<'vec4'>,
+  sick: Node<'float'>,
+  numberedHelmet = false,
+  coverage?: ReturnType<typeof portraitSurface>['coverage'],
+) {
   const region = alpha.mul(255).round();
-  const is = (label: number) => region.equal(label).select(1, 0);
+  const is = coverage ?? ((label: number) => region.equal(label).select(1, 0));
   const code = variant.w.mod(512);
   const badge = code.div(48).floor().mod(3);
   const { hair, skin, pallor, shirt, trousers, cap } = portraitTones(variant, region.equal(outfit.hair));
@@ -37,15 +61,17 @@ export function portraitColor(rgb: Node<'vec3'>, alpha: Node<'float'>, variant: 
   const dyed = mix(rgb, face, is(82).mul(confidence).mul(0.82));
   // Keep the original folds and seams. White knit and yellow fleece have
   // a brighter reference than a polo, denim or the crown of a cap.
-  const top = is(outfit.top).max(is(outfit.lightTop));
-  const fabric = mix(mix(trousers, cap, is(outfit.cap)), shirt, top);
-  const reference = region.equal(outfit.lightTop).select(0.55, region.equal(outfit.top).select(0.2, 0.075));
-  const cloth = fabric.mul(light.div(reference).clamp(0.24, 1.85)).mul(sick.mul(-0.3).add(1));
-  const dressed = mix(dyed, cloth, top.max(is(outfit.trousers)).max(is(outfit.cap)));
+  const top = is(outfit.top),
+    knit = is(outfit.lightTop),
+    denim = is(outfit.trousers),
+    hat = is(outfit.cap);
+  const shade = (reference: number) => light.div(reference).clamp(0.24, 1.85);
+  const cloth = shirt.mul(top.mul(shade(0.2)).add(knit.mul(shade(0.55)))).add(trousers.mul(denim).add(cap.mul(hat)).mul(shade(0.075)));
+  const dressed = dyed.mul(top.add(knit).add(denim).add(hat).oneMinus()).add(cloth.mul(sick.mul(-0.3).add(1)));
   const strands = hair.mul(light.mul(3.2).add(0.58).clamp(0.55, 1.65));
   const trim = badge.equal(0).select(vec3(1.25, 0.78, 0.62), badge.equal(1).select(vec3(0.58, 0.93, 1.5), vec3(1.1, 1.1, 0.94)));
   const freckles = code.div(144).floor().mul(is(12)).mul(0.65);
-  const base = mix(dressed, strands, is(38).max(is(outfit.hair)).mul(0.92))
+  const base = mix(dressed, strands, is(38).add(is(outfit.hair)).mul(0.78))
     .mul(mix(vec3(1), trim, is(162)))
     .mul(freckles.oneMinus());
   if (!numberedHelmet) return base;

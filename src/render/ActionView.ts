@@ -542,7 +542,12 @@ export class ActionView extends Group {
         held.holder.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
       } else {
         const resting = !striking && !aiming && def.category === 'melee';
-        held.holder.rotation.set(0, 0, gripTilt(held.holder.rotation.z, held.tiltTick, this.world.tick, resting));
+        // Roll the tool about its grip so the cutting face clears the sight line.
+        const firstPerson = this.character.sight?.melee;
+        const roll = def.view?.firstPersonRoll ?? 0.22;
+        const tilt = gripTilt(held.holder.rotation.z, held.tiltTick, this.world.tick, resting, firstPerson ? -0.32 : undefined);
+        if (firstPerson) held.holder.rotation.set(roll, 0, tilt, 'ZXY');
+        else held.holder.rotation.set(0, 0, tilt, 'XYZ');
         held.tiltTick = this.world.tick;
         held.holder.position.set(0, 0, 0);
       }

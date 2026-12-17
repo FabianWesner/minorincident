@@ -1,3 +1,4 @@
+import { refineCorpse } from './corpseDetail';
 import { portraitCode } from './portrait';
 import { lookOf } from '../../sim/world/AgentKeys';
 import { premultiplyRow, skinnedVertexMatrix, skinnedWoundNormal } from './skinnedCrowd';
@@ -31,9 +32,7 @@ import { appendBodyContact } from '../ContactShadows';
 import { corpseStencil } from './figureStencil';
 
 const CELL = 40;
-// Civilian model/LOD pools already share their source material. Keep one frozen
-// graph too: copies per pool rebuilt identical shaders as new blast victims
-// settled. Pages still own their geometry and per-instance appearance buffers.
+// Share the frozen shader across civilian pools. Each page owns its geometry and appearance buffers.
 const sharedFrozenMaterials = new WeakMap<PaletteMaterial, { material: PaletteMaterial; users: number }>();
 const interleavedSurfaces = new WeakMap<BufferGeometry, Record<string, BufferGeometry['attributes'][string]>>();
 const corpseNormal = skinnedWoundNormal(normalViewGeometry);
@@ -151,6 +150,7 @@ function posedGeometry(
     }
     geometry.setIndex(kept.length > 65535 ? new Uint32BufferAttribute(triangles, 1) : new Uint16BufferAttribute(triangles, 1));
   }
+  if (source.userData.portraitAtlas || source.userData.crowdLod === 'lod1') refineCorpse(geometry, clip.parts);
   return geometry;
 }
 /** Colour tags may differ at vertices of one triangle. Keep whole triangles in triangle soup; indexed geometry is filtered
