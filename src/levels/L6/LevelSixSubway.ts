@@ -571,7 +571,8 @@ export class LevelSixSubway {
     const move = missionControls(this.w).teleport;
     move('player', at);
     this.w.entities.get(1)!.transform.yaw = 0; // facing down the tunnel (+x), as the retreat walks
-    this.living().forEach((r, i) => move(r.id, { x: at.x + 1.2 + (i >> 1) * 0.9, z: l6.tunnel.z + (i % 2 ? 1.1 : -1.1) }));
+    // The group stands behind the courier in pairs (re-review 12-17: never in front of the first-person eye, >= 1.2 m away).
+    this.living().forEach((r, i) => move(r.id, { x: at.x - 1.5 - (i >> 1) * 0.9, z: l6.tunnel.z + (i % 2 ? 1.1 : -1.1) }));
     s.pressureCheckpoint = true;
     for (const g of s.gates) if (g.x <= x) g.passed = true;
     s.mid = x >= 150;

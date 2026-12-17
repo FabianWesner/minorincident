@@ -184,16 +184,30 @@ export class CivilianPose {
       if (clip === 'swing') row = civilianPoseNames.indexOf('ally-swing');
       if (clip === 'npc-carry' && this.handoff(c.story?.prop)) row = civilianPoseNames.indexOf('parcel-walk');
       // Seated on a real seat: the row whose thigh angle puts the feet on the ground at this seat height (civilianPoses.ts).
-      const lift =
-        clip === 'npc-sit' && activity?.seat
-          ? this.state.props?.stagedPoses?.has(e.id)
-            ? drawTransform.y - sitHipHeight - floor
-            : activity.seatLift
-          : undefined;
+      // The row is chosen for the floor under the FEET (re-review 12-17): an L6 shelter bench stands at a raised rug's edge, so the
+      // floor under its hip (rug, 0.72 m) and under the sitter's feet (tiles, 0.6 m) differ and the feet hung above the tiles.
+      const lift = clip === 'npc-sit' && activity?.seat ? this.seatedLift(e, activity, drawTransform, floor) : undefined;
       if (lift !== undefined) row = civilianPoseNames.indexOf(`npc-sit@${nearestSitRow(lift)}` as never);
     }
     const frame = row * framesPerClip + (storyFrame ?? phase) * (framesPerClip - 1);
     return { targetYaw, presented, frame };
+  }
+  /** Hip height above the floor under the sitter's feet (0.45 m in front of the seat), for the seated row. */
+  private seatedLift(
+    e: CivilianPerson,
+    activity: NonNullable<PersonActivity['activity']>,
+    drawTransform: { x: number; y: number; z: number; yaw: number },
+    floor: number,
+  ): number | undefined {
+    const staged = this.state.props?.stagedPoses?.has(e.id);
+    if (!staged && activity.seatLift === undefined) return undefined;
+    const hipY = staged ? drawTransform.y : floor + activity.seatLift! + sitHipHeight;
+    const seat = activity.seat!;
+    const fx = activity.facing ? activity.facing.x - seat.x : Math.cos(drawTransform.yaw),
+      fz = activity.facing ? activity.facing.z - seat.z : -Math.sin(drawTransform.yaw),
+      n = Math.hypot(fx, fz) || 1;
+    const feet = rootHeight(seat.x + (fx / n) * 0.45, hipY - sitHipHeight, seat.z + (fz / n) * 0.45, this.state.street);
+    return hipY - sitHipHeight - feet;
   }
   /** The held prop (story, routine, ally weapon, cane) and whether it is held or stowed; the baked-pose shortcut. */
   personProp(
