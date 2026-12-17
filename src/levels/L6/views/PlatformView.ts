@@ -1,13 +1,13 @@
 import { Vector3 } from 'three';
 import type { LevelCameraFrame, LevelView, LevelViewHost } from '../../../render/levelView';
-import { objectiveView } from '../../../presentation/objectiveView';
+import { markerAnchor } from '../../../presentation/markerAnchor';
 import { feetOffset } from '../../../render/View';
 import { clearEye, eyeHeight } from './eyeClearance';
 
 import { l6 } from '../data';
 import './platform.css';
 
-const markerClearance = 2.4;
+const markerClearance = 4;
 const neutralPitch = 0.118;
 const lookUpLimit = -0.82;
 const lookDownLimit = 1.01;
@@ -89,11 +89,14 @@ export class PlatformView implements LevelView {
     const card = active && !!mission && mission.state.phase !== 'playing';
     const character = this.host.character();
     if (card && character) character.visible = false;
-    if (active && mission?.state.marker === 'l6-stair') {
-      // The tip of the objective cone is at eye height as the escort
-      // steps onto the belt. The illuminated rails take over up close.
-      const { anchor } = objectiveView(mission, undefined).ring;
-      if (anchor && Math.hypot(anchor.x - this.position.x, anchor.z - this.position.z) < markerClearance)
+    const marker = mission?.state.marker;
+    if (active && mission && (marker === 'l6-stair' || marker === 'l6-next' || marker === 'exit-platform')) {
+      // The platform cone reaches eye height before the stair marker
+      // takes over. Keep the gate prompts until the final approach.
+      const anchor = markerAnchor(mission);
+      const platform = mission.def.anchors['exit-platform'];
+      const atExit = marker === 'l6-stair' || (anchor && platform && anchor.x === platform.x && anchor.z === platform.z);
+      if (atExit && anchor && Math.hypot(anchor.x - this.position.x, anchor.z - this.position.z) < markerClearance)
         this.host.presentMarker({ hideMarker: true });
     }
     if (!this.reticle.isConnected && active) document.querySelector('#game')?.append(this.reticle);
