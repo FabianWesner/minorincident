@@ -60,7 +60,8 @@ const MEGA_LEAP_ON = 24,
   MEGA_LEAP_ON_M = 7,
   megaLandingTick = (approachTicks: number) => Math.max(60, approachTicks - 30);
 const MEGA_THROW = 30,
-  MEGA_THROW_M = 8.5,
+  MEGA_THROW_M = 3.5,
+  MEGA_THROW_SIDE_M = 4.5,
   MEGA_GETUP_AT = 170,
   MEGA_GETUP = 72,
   MEGA_RUN_MPS = 8,
@@ -436,6 +437,8 @@ export class LevelNineCrash {
       w = this.w;
     s.safeAnchor = this.findSafeAnchor();
     s.phase = 'impact';
+    // Protected before the wreck's blast: a hit now would play the standing hurt clip over her knockdown (PO 2026-12-17).
+    this.lock();
     this.mission.setState('crash-impacted', true);
     const safe = this.anchor(s.safeAnchor);
     safe.y += survivor.height / 2 + 0.02;
@@ -522,15 +525,16 @@ export class LevelNineCrash {
     };
     w.events.emit({ type: 'mission.signal', tick: w.tick, name: 'l9.mega-thrown', actorId: mega.id });
   }
-  /** Where the thrown Mega lands: ahead of the wreck along its heading, on the side away from the courier. */
+  /** Where the thrown Mega lands: ahead of the wreck and toward the courier's side, so the ending shot holds it near the middle
+   * (thrown straight ahead it lay at the shot's edge). */
   private megaLanding(car: EntitySnapshot): { x: number; z: number } {
     const c = dCos(car.transform.yaw),
       sn = dSin(car.transform.yaw),
       p = this.w.entities.get(1)!.transform;
-    const side = (p.x - car.transform.x) * -sn + (p.z - car.transform.z) * -c > 0 ? -1 : 1;
+    const side = (p.x - car.transform.x) * -sn + (p.z - car.transform.z) * -c > 0 ? 1 : -1;
     return {
-      x: car.transform.x + c * MEGA_THROW_M + -sn * side * 1.5,
-      z: car.transform.z - sn * MEGA_THROW_M + -c * side * 1.5,
+      x: car.transform.x + c * MEGA_THROW_M + -sn * side * MEGA_THROW_SIDE_M,
+      z: car.transform.z - sn * MEGA_THROW_M + -c * side * MEGA_THROW_SIDE_M,
     };
   }
   /** True while any part of a body (feet to `height`) would be inside the ending's current story shot. */
