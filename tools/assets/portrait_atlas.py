@@ -16,7 +16,7 @@ from numba import njit
 from PIL import Image
 import xatlas
 
-from resident_panels import filtered
+from resident_panels import filtered, head_detail, infected, landmarks, regions, scan
 
 INDEX = Path("src/assets/civilianBakes.json")
 SIZE = 2048
@@ -58,6 +58,18 @@ def unwrap(vertices, faces):
     return uv[indices], atlas.chart_count
 
 
+def guard_chart_edges(uv, side):
+    # The source maps are compressed independently of the face labels.
+    # A bilinear footprint at the old chart edge can include the next
+    # island. Extend the interior by one source pixel before reprojection.
+    inside = (rasterize(uv, uv, side)[:,:,0] >= 0).astype(np.uint8)
+    core = cv2.erode(inside, cv2.getStructuringElement(cv2.MORPH_CROSS, (3,3)))
+    distance, ids = cv2.distanceTransformWithLabels(1-core, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    y, x = np.where(core)
+    # Keep narrow islands which have no interior of their own.
+    return np.where(distance <= 1.5, (y*side+x)[ids-1], np.arange(side*side).reshape(side,side))
+
+
 def repaint(path, src, dest, panels):
     # Extend the closest actual surface texel across each gutter before mip filtering.
     side = SIZE // panels
@@ -66,24 +78,44 @@ def repaint(path, src, dest, panels):
     _, ids = cv2.distanceTransformWithLabels(outside, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
     coords = coords[outside == 0][ids - 1]
     raw = Image.open(path).convert("RGB")
-    if path.name.startswith("skin.inf.skater."):
-        from resident_panels import head_detail, landmarks, scan
-        name = "skin.inf.skater"
-        raw = Image.fromarray(head_detail(name, np.asarray(raw), scan(name,"lod0",landmarks(name),raw.height)))
-    mid = Image.open(path.with_suffix(".mid.webp")).convert("RGBA")
+    # Regenerate masks on the full surface, before reducing or compressing
+    # either panel. A mid-map resident has only 256 rows per expression.
+    name = path.name.removesuffix(".lod0.webp")
+    config = landmarks(name)
+    n = raw.height
+    xyz = scan(name, "lod0", config, n)
+    if name in ("skin.inf.skater", "skin.mrs-alvarez"):
+        raw = Image.fromarray(head_detail(name, np.asarray(raw), xyz))
+    mid = Image.open(path.with_suffix(".mid.webp"))
+    guard = guard_chart_edges(src, n)
     out = Image.new("RGBA", (SIZE, SIZE))
+    if panels == 2:
+        turned, eyes = infected(np.asarray(raw)[:,:n].astype(np.float32), xyz, config, sum(map(ord, name)))
     for y in range(panels):
         for x in range(panels):
-            offset = np.array([x,y],np.float32)
-            sample = (coords + offset) / panels
-            # The lower row contains the turned face, authored only in the paired map.
-            colour = np.asarray(raw if not y else mid)
-            pixels = sample * np.array(colour.shape[1::-1],np.float32) - .5
-            if not y:
-                pixels[:,:,1] = coords[:,:,1]*raw.height - .5
-            rgb = cv2.remap(colour[:,:,:3], pixels, None, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-            masks = sample * np.array(mid.size,np.float32) - .5
-            labels = cv2.remap(np.asarray(mid)[:,:,3], masks, None, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
+            pixels = turned if y else np.asarray(raw)[:,x*n:(x+1)*n]
+            mask = regions(name, pixels, xyz, config, bool(y))
+            if y:
+                mask[eyes] = 255
+            colour = pixels.reshape(-1,3)[guard]
+            rgb = cv2.remap(colour[:,:,:3], coords*len(colour)-.5, None, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            # Remove isolated classification speckles while retaining eye
+            # emission, freckles and the helmet number stencil.
+            alpha = mask.ravel()[guard]
+            median = cv2.medianBlur(alpha, 3)
+            alpha = np.where((alpha >= 38) & (alpha <= 162), median, alpha)
+            labels = cv2.remap(alpha, coords*n-.5, None, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
+            rgb = cv2.bilateralFilter(rgb, 7, 24, 2)
+            if config.get("source") == "live-civilian-man-b":
+                # Follow the yellow hood around the neck and under the arm.
+                # A height cut alone leaves a strip of undyed fleece here.
+                r, g, b = rgb.astype(np.float32).transpose(2, 0, 1)
+                fleece = (g > b*1.8) & (r > g*1.05) & (r < g*1.8)
+                near = cv2.dilate((labels == 60).astype(np.uint8), np.ones((59,59),np.uint8))
+                labels[fleece & (near != 0) & (labels != 255)] = 60
+            if panels == 2:
+                # Regularise the projected contour before the tier reductions.
+                labels = cv2.medianBlur(labels, 5)
             tile = Image.fromarray(rgb)
             tile.putalpha(Image.fromarray(labels))
             out.paste(tile, (x*side,y*side))

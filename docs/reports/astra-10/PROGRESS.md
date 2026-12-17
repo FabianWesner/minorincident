@@ -1,2 +1,4 @@
 
 [1](1.jpg) L6 abandon at head height, WebGL2 HIGH then LOW at zoom 1. Reshaped the pick, added a ferrule and rolled the blade around the hand socket. Checked axe, bat and machete. Axe source has 5,142 triangles.
+
+[2](2.jpg) HIGH before and after. Reprojected 53 portrait sets with guarded source edges and full scan masks. Filter label coverage separately and use explicit base colour inside 3 m to remove dotted chart boundaries. The same decoded sizes and single promotion slot remain. Original painted shading and some coarse contours remain visible.

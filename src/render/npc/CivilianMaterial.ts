@@ -1,6 +1,6 @@
 import { animateFace, snarl } from '../characters/facialMotion';
 import { portraitTones } from '../characters/CrowdAppearance';
-import { irisEmission, portraitColor } from '../characters/portrait';
+import { irisEmission, portraitColor, portraitSurface } from '../characters/portrait';
 import { livingStencil } from '../characters/figureStencil';
 import { paintedSkinMask } from '../characters/paintedSkin';
 import { regionAlpha, crowdRegionOf, crowdRegionSkin, crowdRegionTint } from '../characters/crowdRegions';
@@ -86,11 +86,8 @@ function civilianSurface(
     const face = parts.y.equal(-1).or(parts.y.equal(-26)).select(1, 0);
     const mask = regionAlpha(atlas, panelUV);
     const iris = irisEmission(mask);
-    const tinted = portraitColor(atlas.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet);
-    // Filter coverage, never the region id. Let the original colour through
-    // where a hem, collar or hairline straddles the nearest labelled texel.
-    const edge = atlas.a.sub(mask).abs().smoothstep(0.005, 0.075);
-    const painted = mix(tinted, atlas.rgb, edge.mul(options.numberedHelmet ? 0 : 0.48));
+    const surface = portraitSurface(atlas, panelUV);
+    const painted = portraitColor(surface.rgb, mask, variant, deadSkin.select(1, 0), options.numberedHelmet, surface.coverage);
     const skin = portraitTones(variant, mask.equal(0)).skin;
     const living = animateFace(painted, variant.w, skin);
     const portrait = deadSkin.select(snarl(painted, variant.w, eyeGlow, clock), living);
