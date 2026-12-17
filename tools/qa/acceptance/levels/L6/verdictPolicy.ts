@@ -48,11 +48,10 @@ export const verdictPolicy: VerdictPolicy = {
   skilled(observation, run, passiveFlags) {
     const target = retreatTarget,
       retreat = observation?.phases.find(row => row.key === target.window);
-    // PO 2026-11-26 "Ship easier L6": the 50 % L6 retreat is gated at first player attack <= 75 s and >= 1.5/min (11/min stays the reported target).
+    // PO 2026-11-26 "Ship easier L6": the 50 % L6 retreat is gated at first player attack <= 75 s and >= 1.5/min (11/min stays the
+    // reported target). The rate is a mean over seeds 1–10 (meanRows.ts, orchestrator 2026-12-17); the first attack stays per run.
     if (!retreat || retreat.firstAttackSeconds === null || retreat.firstAttackSeconds > target.firstAttackSeconds)
       passiveFlags.push('step/retreat:SKILLED_FIRST_PLAYER_ATTACK_OVER_75_SECONDS');
-    if (!retreat || retreat.attacksPerMinute < target.playerPerMinute)
-      passiveFlags.push('step/retreat:SKILLED_PLAYER_ATTACKS_PER_MINUTE_BELOW_1_5');
   },
 
 };

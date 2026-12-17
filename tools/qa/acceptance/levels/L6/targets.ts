@@ -8,7 +8,7 @@ export const retreatTarget = {
   followerPerMinute: 2,
   damageHp: 5,
   concurrentCap: 33,
-  doc: ['≥ 1.5/min, first ≤ 75 s', 'mean followers ≥ 2/min over seeds 1–10', 'mean ≥ 5 HP lost over seeds 1–10', 'concurrent infected ≤ 33'],
+  doc: ['mean player ≥ 1.5/min over seeds 1–10, first ≤ 75 s', 'mean followers ≥ 2/min over seeds 1–10', 'mean ≥ 5 HP lost over seeds 1–10', 'concurrent infected ≤ 33'],
 } as const;
 export const targets: TargetPolicy = {
   combat: combat({

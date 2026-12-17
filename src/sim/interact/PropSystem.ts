@@ -482,7 +482,9 @@ export class PropSystem {
     for (const p of this.items) {
       // Movable furniture has no static collider in the nav bake. Its home pose
       // must block crowds too; moving/broken props relinquish the blocker.
-      const blocked = !p.braced && p.body.isEnabled() && dHypot(p.body.linvel().x, p.body.linvel().z) < 0.5;
+      // A prop an Alpha holds overhead (attachedTo) is off the ground: its footprint would block the carrier's own cell.
+      const held = this.world.entities.get(p.entityId)?.attachedTo !== undefined;
+      const blocked = !held && !p.braced && p.body.isEnabled() && dHypot(p.body.linvel().x, p.body.linvel().z) < 0.5;
       const previous = this.navWalls.get(p.entityId);
       const wall = propFootprint(p);
       if (
