@@ -12,7 +12,13 @@ const halfDepth = 1.64;
 const shoulder = 2.43;
 const rise = 0.974;
 const ribPitch = (halfSpan * 2) / ribCount;
-export const commandPost = { x: -136.45, z: -9.75, front: halfDepth, signY: shoulder - 0.14 };
+// x -135.15 (was -136.45): PO 12-17 "L3 first checkpoint. One of the pavilion's posts is right at my checkpoint" -- the
+// north-west post stood 0.4 m from the armory ring (l3-armory, -139.2/-8.4); now 1.6 m (tests/levels/objective-rings.test.ts).
+export const commandPost = { x: -135.15, z: -9.75, front: halfDepth, signY: shoulder - 0.14 };
+/** The pavilion's four corner posts (world x/z): render-only, so the objective-ring test checks them explicitly. */
+export const commandPostPosts: readonly (readonly [number, number])[] = [-1, 1].flatMap(k =>
+  [-1, 1].map(sign => [commandPost.x + k * halfSpan, commandPost.z + sign * halfDepth] as const),
+);
 
 function arch(x: number, t: number, sag = 0): Point {
   const angle = Math.PI * t;

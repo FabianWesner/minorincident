@@ -83,6 +83,27 @@ export function layoutsOf(level: string): DistrictLayout[] {
   return (prepare[level] ? prepare[level](base) : base).map(withCanonicalScales);
 }
 
+/** Solid placements the level shows (same filter as the overlap/anchor checks), as world-space footprints >= 45 cm tall;
+ * buildings, kits and interiors are left out (their walls frame doors and counters on purpose). */
+export function solidsOf(level: string): { id: string; assetId: string; poly: Pt[] }[] {
+  const c = compositions[level];
+  if (!c) return [];
+  const tier = c.tier;
+  return layoutsOf(level).flatMap((layout, i) => {
+    const [ox, oz] = c.districts[i].origin;
+    const retired = new Set(layout.layers.filter(l => l.tier <= tier).flatMap(l => l.remove));
+    const shown = (p: Placement) => p.minTier <= tier && p.maxTier >= tier && !retired.has(p.id);
+    const all = [...layout.placements.filter(shown), ...districtDecor(layout.district, layout.placements).filter(shown)];
+    return all
+      .filter(p => !scatter.test(p.assetId) && !/^(bld\.|kit\.|int\.)/.test(p.assetId))
+      .flatMap(p =>
+        obstacle(p)
+          .filter(f => f.y1 - f.y0 > 0.45)
+          .map(f => ({ id: p.id, assetId: p.assetId, poly: f.poly.map(([x, z]) => [x + ox, z + oz] as Pt) })),
+      );
+  });
+}
+
 /** Drivable lanes of a district: the layout roads, plus what a level paints beyond them. */
 export function driveLanes(level: string, layout: DistrictLayout): Lane[] {
   return level === 'L10' && layout.district === 'D-CURE' ? cureLanes(layout) : lanesOf(layout.roads);
