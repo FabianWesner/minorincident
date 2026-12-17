@@ -6,6 +6,8 @@ import { siegeLight, siegeRig } from './siegeLight';
 import { ShopFloor } from './ShopFloor';
 import { peaceGarden } from './peaceGarden';
 import { Fairhaven } from './Fairhaven';
+import { SirenBeacon } from './sirenBeacon';
+import { sirenWidget } from './sirenWidget';
 import { corpseLayout } from '../../../render/characters/CorpseLayout';
 import { objectiveView } from '../../../presentation/objectiveView';
 import { dHypot } from '../../../core/deterministicMath';
@@ -77,6 +79,7 @@ class FullFrameCinematics implements LevelView {
 }
 
 export const levelFourViews: LevelViews = {
+  hudWidget: sirenWidget,
   create: (host, stage) => {
     if (stage === 'actors') {
       const landing = { x: 75, z: -4 };
@@ -85,6 +88,7 @@ export const levelFourViews: LevelViews = {
         views.push(
           new Street(host, (x, z) => x > -37 && x < 3 && z > -22 && z < 36, 'summer', peaceGarden),
           new Fairhaven(host),
+          new SirenBeacon(host),
           convoyWake(host),
           new ShopFloor(host, landing),
         );

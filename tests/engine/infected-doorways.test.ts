@@ -20,7 +20,7 @@ test('L4 war: approaching infected walk through the doorways instead of stepping
     },
     onTick(w) {
       const { phase, steps } = w.systems.missions!.state;
-      if (!start && phase === 'playing' && steps.key?.status === 'active') start = w.tick;
+      if (!start && phase === 'playing' && steps.hold?.status === 'active') start = w.tick;
       if (!start) return;
       for (const e of w.systems.infected!.active) {
         if (e.health.current <= 0 || e.infected!.hidden || !['alerted', 'chase'].includes(e.infected!.state)) {

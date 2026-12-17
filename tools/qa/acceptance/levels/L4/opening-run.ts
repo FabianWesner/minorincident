@@ -8,24 +8,27 @@ import { runL4 } from './runner';
 import { loadMission } from '../../../../sim-runner/load';
 import { dHypot } from '../../../../../src/core/deterministicMath';
 
-type Leg = 'key' | 'post' | 'siren' | 'hide' | 'bar';
+type Leg = 'hold' | 'siren' | 'key' | 'hide' | 'bar';
 const seeds = (process.argv[2] ?? '1,2,3').split(',').map(Number);
 const out: unknown[] = [];
 for (const seed of seeds) {
   const { world: w, mission: m } = await loadMission('L4', seed);
   const legs: Record<Leg, { s: number; hits: number; attacks: number; near10: number; samples: number; deaths: number }> = {
-    key: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
-    post: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
+    hold: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
     siren: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
+    key: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
     hide: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
     bar: { s: 0, hits: 0, attacks: 0, near10: 0, samples: 0, deaths: 0 },
   };
   const active = (): Leg | null => {
-    for (const id of ['key', 'post', 'siren', 'hide', 'bar'] as const) if (m.state.steps[id]?.status === 'active') return id;
+    for (const id of ['hold', 'siren', 'key', 'hide', 'bar'] as const) if (m.state.steps[id]?.status === 'active') return id;
     return null;
   };
   let pull: { atSiren: number; after10: number; lured: number } | null = null,
     sirenTick = -1;
+  // PO 2026-12-17: squad Bravo called by the siren (seconds after the siren it is called / in position, its shots and kills).
+  const squad = { calledS: -1, inS: -1, size: 0, alive: 0, shots: 0, kills: 0 };
+  const squadIds = () => m.state.l4?.squadIds ?? [];
   const horn = () => m.def.anchors['l4-siren-horn'];
   const nearHorn = () =>
     w.systems.infected!.active.filter(
@@ -43,6 +46,19 @@ for (const seed of seeds) {
     w.events.on('player.died', () => {
       const leg = active();
       if (leg) legs[leg].deaths++;
+    }),
+    w.events.on('l4.squad', e => {
+      if (e.type !== 'l4.squad') return;
+      if (e.phase === 'called') {
+        squad.calledS = +((e.tick - sirenTick) / 60).toFixed(1);
+        squad.size = e.ids.length;
+      } else squad.inS = +((e.tick - sirenTick) / 60).toFixed(1);
+    }),
+    w.events.on('combat.hit', e => {
+      if (e.type === 'combat.hit' && squadIds().includes(e.sourceId)) squad.shots++;
+    }),
+    w.events.on('combat.kill', e => {
+      if (e.type === 'combat.kill' && squadIds().includes(e.sourceId)) squad.kills++;
     }),
     w.events.on('l4.siren', e => {
       if (e.type !== 'l4.siren') return;
@@ -71,6 +87,7 @@ for (const seed of seeds) {
     },
   });
   offs.forEach(off => off());
+  squad.alive = squadIds().filter(id => (w.entities.get(id)?.health.current ?? 0) > 0).length;
   out.push({
     seed,
     outcome: report.outcome,
@@ -94,6 +111,7 @@ for (const seed of seeds) {
       ]),
     ),
     siren: pull,
+    squad,
     timeline: report.timeline
       .filter(t => t.type.startsWith('objective:') || t.type.startsWith('l4.'))
       .map(t => `${t.type}@${t.t.toFixed(0)}`),

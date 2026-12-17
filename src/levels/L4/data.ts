@@ -181,12 +181,14 @@ export const l4 = {
    */
   /** The in-bus radio (PO 2026-10-12): clear, filtered music from the bus until the alarm; `scoreTrim` lowers the adaptive score while it plays. */
   radio: { gain: 0.6, cabHz: 3000, openHz: 1600, rangeM: 30, fadeS: 2.5, scoreTrim: 0.3 },
+  // PO 2026-12-17 ("the actual sirene rings when I got the MP"): the camp alarm is a fast, short warble (0.8 s sweeps, 14 s), so the
+  // slow rise-and-fall wail is heard only when she sounds the town-hall siren (`opening.sirenAudio`). Was a 6 s 420-640 Hz sweep for 24 s.
   alarm: {
-    holdS: 24,
-    fadeS: 8,
-    periodS: 6,
-    lowHz: 420,
-    highHz: 640,
+    holdS: 14,
+    fadeS: 6,
+    periodS: 0.8,
+    lowHz: 460,
+    highHz: 590,
     speakerGain: 1.1,
     bedGain: 0.22,
     speakers: [
@@ -401,14 +403,46 @@ export const l4 = {
    * (`l4-siren-horn`) and ignore her; the ones at her heels keep chasing. Sounding it calls "Fall back!" if the army still holds.
    */
   opening: {
-    truck: { asset: 'veh.military-truck', x: -30, z: -41.6, yaw: 0 },
+    // PO 2026-12-17: the abandoned armoury truck (the cellar key) stands in the parking lane at the south-east end of Lakeshore,
+    // past Metro Road (was on Harbor Street behind the town hall, -30, -41.6). Clear of the lamp (64, 42) and the shop fronts (z 40.3).
+    truck: { asset: 'veh.military-truck', x: 70, z: 43.3, yaw: 0 },
     sirenMast: { asset: 'prop.light-tower', x: -1, z: 23.4, yaw: 0 },
     keyS: 0.8,
     sirenS: 1.2,
-    /** The siren control is armed `armedS` after the turn, or earlier when line one falls or the army falls back (seed 1 bot: the
-     * key at +13 s, the post at ~+33 s; arming at the line-1 beat left it fighting ~25 s at the panel). */
-    armedS: 45,
+    /** PO 2026-12-17 ("Pick up MP. 30s of free fighting. The situation gets worse. 1. Checkpoint: ring the sirene"): the siren control
+     * is armed `armedS` after the turn (or earlier when line one falls or the army falls back); `worseS` the radio says it is getting worse. */
+    armedS: 30,
+    worseS: 18,
     lure: { lureS: 25, everyS: 1, nearM: 8, radiusM: 70, share: 0.6, spreadM: 5 },
+    /** PO 2026-12-17: the air-raid wail from the town-hall horns for the whole lure (slow 9 s sweeps), then it fades. */
+    sirenAudio: {
+      holdS: 23,
+      fadeS: 4,
+      periodS: 9,
+      lowHz: 180,
+      highHz: 540,
+      speakerGain: 1.8,
+      bedGain: 0.3,
+      speakers: [
+        [-21, -18.5],
+        [-19.5, -18.5],
+      ] as readonly P[],
+    },
+    /** PO 2026-12-17: the siren calls squad Bravo, 4 riflemen (army stats, shared ally AI) from `from` to `posts` round the siren
+     * post, `delayS` after it; it reports in when every live man finished his run (or after `reportS`). */
+    squad: {
+      delayS: 5,
+      from: [24, 47] as P,
+      posts: [
+        [-1, 29.5],
+        [-7.5, 29],
+        [2, 33.5],
+        [-6, 36.5],
+      ] as readonly P[],
+      face: [-12, 12] as P,
+      arrivedM: 2,
+      reportS: 20,
+    },
     /** Collapse: infected within `pursueM` of the courier stay on her (sight/hearing) instead of chasing the retreating army. */
     pursueM: 30,
   },
@@ -694,6 +728,9 @@ export const l4CollapseGroups: readonly (readonly [number, number, number, numbe
   // bake), 17 m from the route with no sight line; it never engaged. Now in the side lane north of Harbor Street with a clear line
   // to the cellar approach (x -64..-79), 12 m off the route and 7 m behind the Alpha group.
   [-61.5, -26.5, 4, 0, 'heavy'],
+  // PO 2026-12-17 ("Get the key ... bottom right side of the map, so the user needs to walk and fight more Zombies on the way"): a
+  // heavy fight comes in off the east edge at the abandoned armoury truck on Lakeshore east. Index 22 is stable.
+  [79, 48.5, 4, 0, 'heavy'],
 ];
 /** Soldier pockets of the collapse (hold, engaged) with the infected that rush them, along the two routes. */
 export const l4Pockets: readonly { at: P[]; foes: P }[] = [

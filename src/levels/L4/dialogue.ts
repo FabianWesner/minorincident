@@ -4,8 +4,8 @@ export const levelFourDialogue: Record<string, string> = {
     'Fairhaven. A city the outbreak has not reached: clean streets, open shops, an organized army. For the first time all day, it feels like it is over.',
   'L4.welcome': 'Welcome to Fairhaven. Please proceed to registration.',
   'L4.gun': 'It is yours. Short bursts.',
-  'L4.alarm':
-    'Contact! They are everywhere! Courier, this camp will not hold: the key to Kessler’s cellar is in the armoury truck on Harbor Street, behind the town hall. Get it!',
+  // PO 2026-12-17 ("Storyline is somehow missing. Why do I need to get the key first"): every step says why when it starts.
+  'L4.alarm': 'Contact, all sides! Courier, you have a gun now: fight with us! Hold them off!',
   'L4.alpha-west': 'Alpha on the west side! Watch the church!',
   'L4.alpha-north': 'Alpha coming in from the north, by the guns!',
   'L4.alpha-south': 'Alpha on the south side! Lakeshore!',
@@ -16,12 +16,16 @@ export const levelFourDialogue: Record<string, string> = {
   'L4.line1': 'Line one is gone! Fall back to the guns!',
   'L4.nests': 'The guns are down! Back to the trucks, move!',
   'L4.armor': 'The tank has gone quiet. They are all over it!',
-  'L4.key':
-    'You have the key? Good. Get to our post by the Lakeshore gap. When the army arms it, the siren pulls them to the town hall. Then you run.',
-  'L4.siren-armed': 'Courier! The siren is armed. Our post by the Lakeshore gap: sound it!',
-  'L4.siren': 'Siren is up! They are turning to the town hall! Go, go!',
+  'L4.worse': 'More of them on every street! We can’t hold this for long!',
+  'L4.siren-armed':
+    'Courier! Ring the siren at our Lakeshore post: it calls in the reserve and pulls the horde to the town hall. Go!',
+  'L4.siren': 'Siren’s up, they’re turning to the town hall! All units, fall back!',
+  'L4.squad': 'Bravo here, we heard the siren! Coming in along Lakeshore to cover you, courier!',
+  'L4.squad-in': 'Bravo in position at the Lakeshore post. We’ve got your back!',
+  'L4.key': 'You have the key! Kessler’s cellar is at the far end of Harbor Street: Metro Road north, then west. Run!',
   'L4.fallback': 'All units, fall back! Fall back!',
-  'L4.break': 'Kessler’s cellar, far end of Harbor Street! Out the south side, Lakeshore, then Metro Road north. Keep moving!',
-  'L4.break-early': 'The army is pulling out! You are on your own: key, siren, then Kessler’s cellar. Keep moving!',
+  'L4.break':
+    'Courier, your shelter is Kessler’s cellar, and it’s locked. The key is in our armoury truck, abandoned at the east end of Lakeshore. Get it!',
+  'L4.break-early': 'The army is pulling out! Ring the siren at the Lakeshore post, then get the cellar key. Keep moving!',
   'L4.twist': 'Above, the war goes on. Down here, one bulb holds.',
 };

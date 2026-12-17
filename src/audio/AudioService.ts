@@ -20,7 +20,7 @@ import { collectMusicThreats } from './MusicThreat';
 import type { SoundArc } from '../presentation/soundArc';
 import type { LevelViewRegistry } from '../render/levelView';
 import { isLevelId } from '../sim/level/levelRegistry';
-import { BaseAlarm } from './BaseAlarm';
+import { LevelAlarms } from './BaseAlarm';
 import { EntityCache } from '../render/EntityCache';
 import { BusRadio } from './BusRadio';
 import { type AudioViewConfig, viewConfigOf, levelConfig } from '../presentation/levelPresentation';
@@ -71,8 +71,8 @@ export class AudioService implements Lifecycle {
   private readonly loops = new Map<string, GraphVoice>();
   private fieldFireIds = new Set<string>();
   private fieldFireWhooshAt = 0;
-  /** The military base alarm at a level's first turn (PO 2026-10-12). */
-  readonly alarm: BaseAlarm;
+  /** The military base alarm at a level's first turn (PO 2026-10-12) and a level's later siren (PO 2026-12-17). */
+  readonly alarms: LevelAlarms;
   /** The convoy bus radio (PO 2026-10-12). */
   readonly radio: BusRadio;
   /** One idle vocal per nearby infected (owner key: archetype); a restored or reused id stops its old voice. */
@@ -129,11 +129,7 @@ export class AudioService implements Lifecycle {
       4,
     );
     this.registry = new AudioRegistry(this.context);
-    this.alarm = new BaseAlarm(
-      this.graph,
-      text => this.feedback.caption(text, undefined, 4),
-      () => viewConfigOf(this.world).audio.baseAlarm,
-    );
+    this.alarms = new LevelAlarms(this.graph, text => this.feedback.caption(text, undefined, 4), () => viewConfigOf(this.world).audio);
     // The score runs through its own trim node so the in-bus radio can lower it while it plays.
     const scoreTrim = this.context.createGain();
     let trimTarget = 1;
@@ -149,7 +145,7 @@ export class AudioService implements Lifecycle {
       world,
       context: this.context,
       graph: this.graph,
-      alarm: this.alarm,
+      alarm: this.alarms,
       settings: this.settings,
       arc: () => this.arc,
       level: () => this.level,
@@ -631,7 +627,7 @@ export class AudioService implements Lifecycle {
     if (!this.available()) return;
     this.eventMapper.advance();
     this.startBedsAndMusic();
-    this.alarm.update(this.context.currentTime);
+    this.alarms.update(this.context.currentTime);
     if (this.storyGated) this.followStoryScore();
     const player = this.world.entities.get(1);
     if (!player) return;
@@ -922,7 +918,7 @@ export class AudioService implements Lifecycle {
     this.generation++;
     for (const off of this.unsubscribers) off();
     this.unsubscribers.length = 0;
-    this.alarm.stop();
+    this.alarms.stop();
     this.graph.reset();
     this.levelAudioLayer?.dispose();
     this.levelAudioLayer = null;

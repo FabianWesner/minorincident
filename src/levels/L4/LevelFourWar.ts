@@ -43,7 +43,7 @@ import { findClear } from '../../core/findClear';
 import { spawnConvoy, spawnCars, ride, convoySound, parkNav, finishRide } from './war/convoy';
 import { spawnPeople, spawnSoldiers, issueGun, turn, engageAll, configureRefuges } from './war/population';
 import { perimeter, gateNav, openGate } from './war/perimeter';
-import { spawnOpening, takeKey, armSiren, soundSiren, updateSiren } from './war/opening';
+import { spawnOpening, takeKey, armSiren, soundSiren, updateSiren, updateSquad } from './war/opening';
 import { followBreachHorde, nativeJoinsRetreat, alphaJoinsRetreat } from './war/retreat';
 import { streetReserve, reserveSlots, retireIdleForCollapse, spawnRoom, spawnHeadroom, emergenceRoom, alphas, waves } from './war/waves';
 import { insideRing, escapeWindow, outsidePerimeter } from './war/line';
@@ -254,6 +254,10 @@ export class LevelFourWar {
   }
   allyEntities(): EntitySnapshot[] {
     const out = this.liveSoldiers();
+    for (const id of this.s.squadIds ?? []) {
+      const e = this.world.entities.get(id);
+      if (this.human(e)) out.push(e!);
+    }
     for (const a of this.s.armed) {
       const e = this.world.entities.get(a.id);
       if (this.human(e) && e!.civilian!.ally) out.push(e!);
@@ -576,7 +580,8 @@ export class LevelFourWar {
     this.spectacle.withdrawHeli();
     this.spectacle.detonateFuelTruck();
     this.spectacle.fires();
-    this.mission.radio('L4.fallback');
+    // The siren line itself calls the fall back (PO 2026-12-17: a second line on the same tick replaced it before anyone read it).
+    if (cause !== 'siren') this.mission.radio('L4.fallback');
     s.director.burnAt = tick + ticks(1);
     populateCollapse(this);
     s.pockets = l4Pockets.map((_, i) => i);
@@ -633,7 +638,7 @@ export class LevelFourWar {
     if (sourceId === 1) k.player++;
     else if (sourceId === s.heliId) k.heli++;
     else if (sourceId === s.tankId) k.tank++;
-    else if (s.soldierIds.includes(sourceId)) k.soldiers++;
+    else if (s.soldierIds.includes(sourceId) || s.squadIds?.includes(sourceId)) k.soldiers++;
     else if (s.armed.some(a => a.id === sourceId)) k.armedCivilians++;
     else k.other++;
   }
@@ -704,6 +709,7 @@ export class LevelFourWar {
       if (s.phase === 'collapse') retireIdleForCollapse(this);
       if (tick % 10 === 0) armSiren(this);
       updateSiren(this);
+      updateSquad(this);
       if (s.phase === 'cellar') cellarUpdate(this);
     }
   }

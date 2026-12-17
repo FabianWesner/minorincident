@@ -13,7 +13,7 @@ import type { MusicIntensity } from './MusicDirector';
 import { campaignTuning } from '../data/campaignTuning';
 
 import type { SoundArc } from '../presentation/soundArc';
-import type { BaseAlarm } from './BaseAlarm';
+import type { LevelAlarms } from './BaseAlarm';
 import { levelAudio, levelAudios, levelMusic } from './levelAudio';
 import { presentationOf, levelConfig } from '../presentation/levelPresentation';
 
@@ -30,7 +30,7 @@ export interface AudioEventHost {
   readonly world: SimWorld;
   readonly context: AudioContext;
   readonly graph: AudioGraph;
-  readonly alarm: BaseAlarm;
+  readonly alarm: LevelAlarms;
   arc(): SoundArc | null;
   level(): string;
   /** A story-gated score (`LevelMusic.ready`) is playing. */

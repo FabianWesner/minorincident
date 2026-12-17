@@ -137,7 +137,8 @@ export class LevelFourBot {
     const fight = (range: number): boolean => this.fight(range, { fights, skip, gun, near, p, strike });
     // ---------------------------------------------------------------- the plaza: the quartermaster, then the key and the siren
     if (s.phase === 'plaza' || this.profile === 'idle') return this.quartermaster(frame, go, newbie);
-    if (s.phase === 'war' || (s.phase === 'collapse' && !s.sirenAt)) return this.waypoints(frame, go, fight, newbie, fights);
+    // PO 2026-12-17 flow: the siren at the Lakeshore post, then the key at the truck on Lakeshore east, then the escape street.
+    if (s.phase === 'war' || (s.phase === 'collapse' && !s.keyAt)) return this.waypoints(frame, go, fight, newbie, fights);
     // ---------------------------------------------------------------- the collapse: run for the cellar, then bar the door
     if (s.phase === 'cellar' || s.phase === 'done') {
       const brace = a['l4-brace'];
@@ -226,7 +227,7 @@ export class LevelFourBot {
       s = m.state.l4!,
       player = w.entities.get(1)!,
       p = player.transform;
-    const name = s.keyAt ? 'l4-siren' : 'l4-armoury',
+    const name = s.sirenAt ? 'l4-armoury' : 'l4-siren',
       goal = m.def.anchors[name];
     // Keep moving while shooting: stopping for every shot lets the horde close in.
     const movingFight = (range: number) => {

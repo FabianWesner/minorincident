@@ -6,8 +6,8 @@ import type { Anchor, MissionDef, ObjectiveDef, Trigger } from '../../sim/missio
 import type { DistrictId } from '../../content/districts/types';
 
 /**
- * L4 "The Safe City Falls" objective graph (E22 section 4): ride -> quartermaster (machine gun) -> the cellar key at the
- * armoury truck -> the town-hall siren -> run to the cellar -> bar the cellar door (PO 2026-12-16: no hold, no wall; the horde is too big
+ * L4 "The Safe City Falls" objective graph (E22 section 4): ride -> quartermaster (machine gun) -> ~30 s of free fighting -> the
+ * siren (calls squad Bravo, pulls the horde) -> the cellar key at the armoury truck on Lakeshore east -> run to the cellar -> bar the cellar door (PO 2026-12-16: no hold, no wall; the horde is too big
  * to beat, moving between the waypoints is the challenge). Beats are driven by `LevelFourWar` through mission states; the army's lines
  * fall on the collapse director's beats in the background, and the siren (or the director's last beat) calls "Fall back!". No fail timer, no reward screen:
  * the barred cellar door completes the level (after the battle has gone on above for a while) and the campaign continues into L5.
@@ -88,11 +88,14 @@ export function levelFourMission(resolve: (district: DistrictId, name: string) =
   // PO 2026-12-16: no hold and no wall. Three runs through the horde: the cellar key, the town-hall siren, then the escape street.
   const run = (id: string, text: string, anchor: string, seconds: number, start: ObjectiveDef['start']) =>
     step(id, 'interact', text, anchor, { kind: 'interact', anchor, seconds }, start);
-  run('key', 'Get the cellar key from the armoury truck', 'l4-armoury', l4.opening.keyS, after('quartermaster'));
-  // The army arms the siren when line one falls: until then the run goes to the post (the step ends at once if it is armed already).
-  step('post', 'custom', 'Get to the siren control at the Lakeshore army post', 'l4-siren', state('siren-armed'), after('key'));
-  run('siren', 'Sound the siren at the Lakeshore army post', 'l4-siren', l4.opening.sirenS, after('post'));
-  run('hide', "Run to Kessler's cellar via Lakeshore, Metro Road and Harbor Street", 'l4-cellar-door', l4.cellar.interactS, after('siren'));
+  // PO 2026-12-17 (verbatim): "Pick up MP. 30s of free fighting. The situation gets worse. 1. Checkpoint: ring the sirene (which lets
+  // solidiers arrive and support the fight) 2. Get the key (put it to the bottom right side of the map, so the user needs to walk and
+  // fight more Zombies on the way 3. Cellar". Each objective names its reason.
+  const hold = step('hold', 'custom', 'Hold out: the camp is under attack', 'l4-quartermaster', state('siren-armed'), after('quartermaster'));
+  hold.waypoint = false;
+  run('siren', 'Ring the siren: it calls the reserve and pulls the horde away', 'l4-siren', l4.opening.sirenS, after('hold'));
+  run('key', 'Get the key to Kessler’s cellar from the abandoned armoury truck', 'l4-armoury', l4.opening.keyS, after('siren'));
+  run('hide', "Run to Kessler's cellar via Metro Road and Harbor Street", 'l4-cellar-door', l4.cellar.interactS, after('key'));
   step(
     'bar',
     'interact',

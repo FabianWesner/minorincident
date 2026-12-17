@@ -11,19 +11,20 @@ const eventCues = {
   'l4.convoyStarted': 'ui.tick',
   'l4.convoyArrived': 'door.gate',
   'l4.gun': 'ui.tick',
-  'l4.war': 'vehicle.siren',
+  'l4.war': 'ui.tick',
   'l4.heliWithdrawn': 'ui.tick',
   'l4.descended': 'door.gate',
   'l4.doorBarred': 'door.gate',
   'l4.battle': 'ui.tick',
   'l4.key': 'ui.tick',
-  'l4.siren': 'vehicle.siren',
+  'l4.siren': 'ui.switch',
   'l4.firstTurn': 'ui.tick',
   'l4.lineBreaks': 'ui.tick',
   'l4.beat': 'civilian.scream',
   'l4.wave': 'ui.tick',
   'l4.tankFire': 'ui.tick',
   'l4.heliPass': 'ui.tick',
+  'l4.squad': 'ui.tick',
 } satisfies Record<LevelEventMap['L4']['type'], string>;
 
 /** Story floors per phase (E22): a calm bed through the ride and the plaza, the loudest mix from the turn, the cellar keeps
