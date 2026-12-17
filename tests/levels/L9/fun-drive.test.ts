@@ -131,10 +131,10 @@ test('L9 smashable props: a light prop rammed at speed flies, tumbles, lands wit
     world.systems.missions!.begin();
     for (let i = 0; i < 5; i++) world.update();
     world.systems.combat!.damage.god = true;
+    // A straight leg of the dry shortcut ((-250, -30) to (20, -20)), clear of its ramp, boost strip and chicane.
     const car = world.systems.vehicles!.cars.get(l9.state.carId)!,
-      at = busRoadTarget(d, -260),
-      next = busRoadTarget(d, -255);
-    placeCar(d, car, at.x, at.z, -Math.atan2(next.z - at.z, next.x - at.x));
+      at = { x: -240, z: -30 + (10 * 10) / 270 };
+    placeCar(d, car, at.x, at.z, -Math.atan2(10, 270));
     const gas = emptyInput();
     gas.drive = { throttle: 1, steer: 0 };
     for (let i = 0; i < 150; i++) {

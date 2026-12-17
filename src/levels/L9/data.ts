@@ -153,7 +153,7 @@ export const l9Course = {
     { id: 'overpass', x: -65, z: -344.2 },
     { id: 'ditch', x: 80, z: -22.1 },
     { id: 'wreck-pile', x: 135, z: onRoute('road', 135) },
-    { id: 'embankment', x: -100, z: onRoute('countryside', -100) },
+    { id: 'embankment', x: -80, z: onRoute('countryside', -80) },
     { id: 'creek-bank', x: 115, z: 230.8 },
     // l9-fun-drive (PO 2026-12-16: "more curves, obstacles, jumps"): one more jump per long straight (z on the route line at x).
     // l9-fun-drive-2 (PO "more curves"): the route source gained S-bends; ramps sit on the straight legs, z read from the line.
@@ -187,9 +187,9 @@ export const l9Course = {
   tanker: { x: -25, z: -337.5 },
   /**
    * l9-fun-drive (PO 2026-12-16: "since it's a military vehicle, also give me a gatlin gun fixed to the car that I can shoot with"): the
-   * roof minigun's pivot in the APC frame (behind the cab hatch, on the centre line), fired by the driver (VehicleGun).
+   * roof minigun's pivot in the APC frame (on the rear deck behind the turret, centre line), fired by the driver (VehicleGun).
    */
-  gatling: { forwardM: -0.7, leftM: 0, upM: 2.3 },
+  gatling: { forwardM: -1.6, leftM: 0, upM: 2.3 },
   fire: { x: -20, z: 255.7, closeTicks: 900 },
 } as const;
 

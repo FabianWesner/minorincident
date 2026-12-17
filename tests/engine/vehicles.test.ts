@@ -923,10 +923,10 @@ async function l9FloorApcPackAtFence(): Promise<void> {
       world.systems.missions!.begin();
       for (let i = 0; i < 5; i++) world.update();
       vehicles.damage(car.entity.id, car.entity.health.max);
-      // The regenerated curved route moved the former yard and its fence;
-      // use the current picket fence at (-283.7, -32.9).
-      const x0 = -283.7,
-        z0 = -28.5,
+      // The regenerated curved route moved the former yard and its fence; l9-fun-drive-2's re-dress (route S-bends) moved the
+      // scatter again: use the current picket fence at (-286.6, -31.0), the nose 4.4 m short of it as before.
+      const x0 = -286.6,
+        z0 = -26.6,
         yaw = 1.45,
         pose = { x: x0, z: z0, y: car.physics.def.suspension + car.physics.def.wheelRadius + 0.15, yaw };
       Object.assign(car.entity.transform, pose);
