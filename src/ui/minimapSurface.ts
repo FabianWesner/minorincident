@@ -1,4 +1,4 @@
-import { radarPctPerM } from './radarScale';
+import { radarCssDeg, radarPctPerM } from './radarScale';
 import type { DistrictLayout } from '../content/districts/types';
 
 // The HUD projects radarRangeM to radarEdgePct of the map (radarScale.ts). Paint once and scroll in
@@ -52,7 +52,9 @@ export function streetMap(layout: DistrictLayout, parent: HTMLElement) {
   edge.append(sheet);
   parent.prepend(edge);
   return {
-    move(x: number, z: number, cameraFactor = 1) {
+    move(x: number, z: number, cameraFactor = 1, yaw = 0) {
+      // The whole round sheet turns with the view (screen-up = radar-up); the canvas offset stays in north-up sheet space.
+      edge.style.rotate = radarCssDeg(yaw).toFixed(2) + 'deg';
       if (cameraFactor !== factor) {
         factor = cameraFactor;
         sheet.style.width = width * radarPctPerM(factor) + '%';
