@@ -21,6 +21,7 @@ import { continueClock, rebaseEntity } from '../world/rebase';
 import { validateMission } from './schema';
 import { deriveWorldFlags } from '../level/worldFlags';
 import { missionStateTicks } from './types';
+import { ResultCredit } from './playerCredit';
 import type {
   Anchor,
   FailReason,
@@ -44,6 +45,7 @@ export class Mission {
   private readonly checkpoints = new Map<string, MissionCheckpoint>();
   private readonly anchorsBeforeState: Record<string, Anchor> = {};
   private readonly rescued = new Set<number>();
+  private readonly credit: ResultCredit;
   private readonly zones = new Map<Trigger, { anchor: string; index: number; inside: boolean; entered: boolean; exited: boolean }>();
   private readonly gateHandles = new Map<string, number>();
   private markerObjective: string | null = null;
@@ -97,6 +99,7 @@ export class Mission {
       for (const fail of step.fail) this.registerZones(fail.trigger);
     }
     this.stops.push(world.events.on('sim.tick', () => this.update(), SimPhase.missions));
+    this.credit = new ResultCredit(world, this.stops);
     // Result counters: every pedestrian turned or escaped, whichever lane's event reports it (ids dedupe).
     for (const type of ['civilian.turned', 'outbreak.infection', 'outbreak.bite', 'outbreak.civilian-escaped'] as const)
       this.stops.push(
@@ -392,9 +395,8 @@ export class Mission {
     if (event.type === 'player.damaged') this.state.stats.damage += event.amount;
     if (event.type === 'player.died') this.state.stats.deaths++;
     if (event.type === 'combat.kill') {
-      const entity = this.world.entities.get(event.targetId);
       // PO "Infected recover": a knockdown is not a kill; only explosives and fire kill for good.
-      if (entity?.faction === 'infected' && event.sourceId === 1) {
+      if (this.credit.takedown(event)) {
         if (event.downed !== undefined) this.state.stats.knockdowns++;
         else this.state.stats.kills++;
       }
@@ -420,13 +422,11 @@ export class Mission {
     for (const step of Object.values(this.state.steps))
       if (step.status === 'active') for (const key of keys) if (this.eventKeys.has(key)) step.events[key] = (step.events[key] ?? 0) + 1;
   }
-  /** Adult rescues count in the result and can drive an optional event objective. */
-  civilianSaved(id: number): void {
-    if (!this.rescued.has(id)) {
-      this.rescued.add(id);
-      this.state.stats.rescued++;
-      this.signal('civilian.saved');
-    }
+  /** A released hold can drive an optional event objective; the result counts only the people the courier freed (playerCredit.ts). */
+  civilianSaved(id: number, holderId?: number): void {
+    if (!this.rescued.has(id)) this.signal('civilian.saved');
+    this.rescued.add(id);
+    if (this.credit.freed(id, holderId)) this.state.stats.rescued++;
   }
   /** Integration signal from vehicles/interactables; event triggers retain actor filtering. */
   signal(name: string, actor?: string): void {

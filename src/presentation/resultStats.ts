@@ -14,7 +14,8 @@ export interface ResultStatRow {
   readonly label: string;
   readonly value: string;
 }
-/** Level overrides: a number replaces the shared value, null hides the row (it does not apply to the level). */
+/** Level overrides: a number replaces the shared value, null hides the row (it does not apply to the level). A level that sets
+ * saved or savedOf has its own rescue group; without one the row shows only people the courier freed from a hold (if any). */
 export interface LevelResultStats {
   readonly saved?: number | null;
   /** Shown as 'saved of total' (a level's own named group). */
@@ -47,7 +48,11 @@ export function civiliansLost(world: SimWorld): number {
 
 /** The card rows for a finished level: 3-5 numbers, the same order everywhere. */
 export function resultStatRows(result: MissionResult, shared: { lost: number }, level: LevelResultStats = {}): ResultStatRow[] {
-  const saved = level.saved === undefined ? result.rescued : level.saved,
+  // A level with its own rescue (L5-L8 groups) always shows the row. Elsewhere it counts only the people the courier freed from
+  // an infected's hold and shows only when she freed someone (PO 2026-12-17: "I didn't rescue a single survivor, so why is that
+  // shown?").
+  const group = level.saved !== undefined || level.savedOf !== undefined;
+  const saved = level.saved !== undefined ? level.saved : group || result.rescued > 0 ? result.rescued : null,
     lost = level.lost === undefined ? shared.lost : level.lost;
   const rows: [ResultStatKey, string | null][] = [
     // A knockdown counts: most fights end in one (only fire and explosives kill for good).
