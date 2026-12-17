@@ -38,6 +38,8 @@ export function provoke(sys: ReactionsContext, target: EntitySnapshot, sourceId:
   const b = target.infected!,
     source = sys.world.entities.get(sourceId);
   if (!source || target.health.current <= 0 || sys.world.systems.infected!.holdsTargeting(target.id, 'hit') || source.infected || !partyMember(source)) return;
+  // The corgi's bites (npc/companionDogFight.ts) draw the dog through its lure; the corgi is never a chase target itself.
+  if (source.companion) return;
   // A hit from the courier outranks a director assignment and whoever the infected was chasing. Bites already break off through grabHits.
   if (sourceId === 1) delete b.pressureTarget;
   if (b.pressureTarget && sys.world.tick < b.pressureTarget.until && sourceId !== b.pressureTarget.id) return;
@@ -177,7 +179,8 @@ export function noticeDuringApproach(sys: ReactionsContext, e: EntitySnapshot, c
     b.specialAttack ||
     b.state === 'attack' ||
     b.grabUntil > sys.world.tick ||
-    Status.stunned(e, sys.world.tick)
+    Status.stunned(e, sys.world.tick) ||
+    corgiLure(sys, e)
   )
     return;
   const courierDistance = dHypot(e.transform.x - courier.transform.x, e.transform.z - courier.transform.z);
@@ -186,6 +189,11 @@ export function noticeDuringApproach(sys: ReactionsContext, e: EntitySnapshot, c
   if (!target) return;
   chaseNoticed(sys, e, target);
   alerted(sys, e, target.id, sys.hearing.sees(e, target.transform) ? 'sight' : 'hearing');
+}
+/** The corgi fighting this dog is its live lure (npc/companionDogFight.ts): the fight owns its target. */
+function corgiLure(sys: ReactionsContext, e: EntitySnapshot): boolean {
+  const lure = e.noiseTarget;
+  return !!lure && sys.world.tick < lure.until && !!sys.world.entities.get(lure.id)?.companion;
 }
 /** A scripted walker notices the courier close by; otherwise the nearest noticed party member (the corgi stands for its courier). */
 function approachNoticeTarget(

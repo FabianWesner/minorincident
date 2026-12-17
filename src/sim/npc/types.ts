@@ -267,6 +267,9 @@ export interface Companion extends RouteState {
   pathIndex: number;
   /** Warning state (spec 5.8): highest stage reached for the current threat, and the nervous-idle end tick. */
   warn?: { stage: CorgiWarnStage; threat: number; nervousUntil: number };
+  /** PO 12-17 ("if I do nothing at all, Corgi will defeat the dog"): the infected dog it fights, its next bite, and the
+   * ticks of its last bite and of the last bite it took (presentation: lunge/shake, yelp recoil). */
+  fight?: { target: number; biteAt: number; bitAt: number; hurtAt: number };
 }
 type CorgiWarnStage = 'none' | 'stiffen' | 'growl' | 'bark' | 'nervous';
 export interface Escort extends RouteState {
@@ -301,6 +304,8 @@ export type NpcEvent =
   | { tick: number; type: 'civilian.saved' | 'civilian.finished' | 'civilian.eyes'; id: number }
   | { tick: number; type: 'civilian.turned'; id: number; infectedId: number; variant: string; position: Point }
   | { tick: number; type: 'corgi.bark'; id: number; threatId: number; direction: Point }
+  /** The corgi bit the infected dog it fights (weak damage; `amount` dealt). */
+  | { tick: number; type: 'corgi.bite'; id: number; targetId: number; amount: number; position: Point }
   /** The corgi handed a pickup to the courier and it was applied: `item` is the action id for a weapon, `healed` the HP gained. */
   | {
       tick: number;

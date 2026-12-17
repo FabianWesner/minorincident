@@ -42,12 +42,14 @@ export class CorgiReaction {
 
   /** A low reach on approach, or a brief recoil and tucked tail on contact.
    * Keep the leg tracks intact for the paw solver. */
-  respond(reach: number, recoil: number) {
+  respond(reach: number, recoil: number, bite = 0, shake = 0) {
     this.remember();
-    this.joints.get('head')!.node.rotateZ(-0.49 * reach + 0.21 * recoil);
+    // A bite (corgi vs infected dog, PO 12-17): head down and forward with the jaw wide, then a side-to-side shake.
+    this.joints.get('head')!.node.rotateZ(-0.49 * reach + 0.21 * recoil - 0.32 * bite);
     this.joints.get('head')!.node.rotateX(0.17 * recoil);
-    this.joints.get('body')!.node.rotateZ(-0.075 * reach - 0.09 * recoil);
-    this.joints.get('jaw')!.node.rotateZ(-0.18 * recoil);
+    this.joints.get('head')!.node.rotateY(0.3 * shake);
+    this.joints.get('body')!.node.rotateZ(-0.075 * reach - 0.09 * recoil - 0.08 * bite);
+    this.joints.get('jaw')!.node.rotateZ(-0.18 * recoil - 0.42 * bite);
     this.joints.get('tail')!.node.rotateZ(0.68 * recoil);
   }
 

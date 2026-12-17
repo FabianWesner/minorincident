@@ -578,6 +578,7 @@ const sharedEventCues = {
   'civilian.turned': 'civilian.transform',
   'corgi.bark': 'corgi.warning',
   'corgi.warn': 'corgi.warning',
+  'corgi.bite': 'corgi.warning',
   'corgi.fetched': 'ui.pickup',
   'escort.order': 'ui.switch',
   'escort.downed': 'ui.tick',
