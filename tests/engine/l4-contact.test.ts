@@ -57,6 +57,14 @@ async function checkMortalCellarEscape(): Promise<void> {
   try {
     mission.loadCheckpoint('line-break');
     expect(l4.director.escape.route).toEqual(l4.finale.route);
+    // PO 12-17 flow: the siren (checkpoint 'line-break') now comes before the key, so the checkpoint resumes on the key
+    // run to the SE armoury truck and the cellar becomes the destination only once the key is taken.
+    expect(mission.state.steps.key?.status, 'the line-break checkpoint resumes on the key run').toBe('active');
+    expect(markerAnchor(mission)!.x, 'the key run points at the armoury truck, not the cellar').toBeCloseTo(
+      mission.def.anchors['l4-armoury'].x,
+    );
+    mission.completeObjective('key');
+    expect(mission.state.steps.hide?.status, 'the cellar run follows the key').toBe('active');
     const nav = world.systems.infected!.nav,
       door = mission.def.anchors['l4-cellar-door'];
     const westHarbor = nav.nearestCell(-44, -37.4, 0.45),
@@ -902,7 +910,10 @@ test('L4: every contact archetype interrupts approach/lure and attacks within 3 
       barEligible(distantAlpha, courier.transform, true, new Set([distantAlpha.id]), false, false, { level: world.level }),
       'pursuing Mega is hidden before L10 cure installation',
     ).toBe(false);
-    expect(barEligible(distantAlpha, courier.transform, true, undefined, false, false, { level: world.level }), 'pursuing Mega bar appears after L10 cure installation').toBe(true);
+    expect(
+      barEligible(distantAlpha, courier.transform, true, undefined, false, false, { level: world.level }),
+      'pursuing Mega bar appears after L10 cure installation',
+    ).toBe(true);
     delete distantAlpha.infected!.pursuit;
     world.level = priorLevel;
     distantAlpha.health.current--;
@@ -1315,7 +1326,10 @@ async function checkOutsideWireRouting(): Promise<void> {
     // Keep the route test focused on perimeter navigation rather than the camp's soldiers killing the test actor.
     for (const e of world.entities.iterate()) if (e.civilian && e.id !== 1) e.hidden = true;
     // PO 2026-12-16: no wall. An arrival just outside the old wire line walks straight in to the courier.
-    expect([...world.entities.iterate()].some(e => e.barricade?.slot.groupId === 'l4-wall'), 'no wall segment exists').toBe(false);
+    expect(
+      [...world.entities.iterate()].some(e => e.barricade?.slot.groupId === 'l4-wall'),
+      'no wall segment exists',
+    ).toBe(false);
     const perimeter = l4.perimeter;
     const id = ai.spawn('infected.runner', { x: -20, z: perimeter.z1 + 1.4 });
     const infected = world.entities.get(id)!,

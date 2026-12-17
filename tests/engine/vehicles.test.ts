@@ -302,7 +302,10 @@ async function l9InterruptedBoarding(): Promise<void> {
         s.evacuated.push(id);
       }
       const actor = world.entities.get(last)!;
-      car.entity.vehicle!.passengers = car.entity.vehicle!.passengers!.filter(p => p.id !== last);
+      // The live car (after the seed-42 checkpoint restore `car` is a stale object): she is out of the APC, so the crash impact
+      // (92d5aa750 puts every listed passenger down at the far bank) must not relocate her.
+      const liveHull = world.systems.vehicles!.cars.get(car.entity.id)!.entity.vehicle!;
+      liveHull.passengers = liveHull.passengers!.filter(p => p.id !== last);
       // Native fixture for the post-defense fallback: the normal route window
       // has elapsed and this survivor is well away from the truck row.
       actor.hidden = false;
