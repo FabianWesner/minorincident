@@ -66,7 +66,9 @@ export class RoadLens {
       host.camera.far = roadFarPlaneM;
       host.camera.updateProjectionMatrix();
     }
-    view.simPointer = true;
+    // With the roof gatling manned the mouse aims it through the cab picture (keys drive; PO 2026-12-17 "I click the mouse button
+    // to shoot"); the follow-rig plane only serves hold-LMB steering, which a gun vehicle no longer uses.
+    view.simPointer = !world.systems.vehicleGun?.manned();
     view.playLens = this;
   }
   /** Presentation-only: the cab eye rides the same hit/run-over bump as the drawn hull, honouring the camera-shake setting. */

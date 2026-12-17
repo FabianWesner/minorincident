@@ -830,6 +830,7 @@ export class Game {
   private simTick(): void {
     this.input.setDriving(this.world.systems.vehicles?.active != null && !!this.world.entities.get(1)?.hidden);
     this.input.setMountedGun(this.world.systems.mountedGun?.mounted === true);
+    this.input.setVehicleGun(this.world.systems.vehicleGun?.manned() === true);
     this.input.touch.setInteractable(touchInteractionAvailable(this.world, this.input.scheme === 'touch'));
     const player = this.world.entities.get(1)?.transform;
     // PO: after a respawn, held buttons/targets/modifiers from the fight before death must not carry over.

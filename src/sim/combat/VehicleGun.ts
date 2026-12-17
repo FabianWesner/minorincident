@@ -21,7 +21,8 @@ export interface VehicleGunSnapshot extends MinigunSnapshot {
 }
 /**
  * A rotary minigun bolted to a vehicle's roof and fired by its driver (a vehicle weapon, not a carried one: no rack slot, no weapon
- * key). The driver keeps the car controls; the fire button (mouse button outside the mouse-only steering scheme, the touch LEFT
+ * key). The driver keeps the car controls; the fire button (LMB: InputSystem.setVehicleGun keeps the mouse out of the hold-LMB
+ * steering scheme while a gun vehicle is driven, PO 2026-12-17; the touch LEFT
  * button) spins the barrels up and fires along the aim: toward the cursor's ground point, else straight ahead. Spin, heat and
  * the lock-out are the deck gun's `Minigun`; every round is the deck gun's `minigunRound` (same action, damage, tracers and noise).
  */
