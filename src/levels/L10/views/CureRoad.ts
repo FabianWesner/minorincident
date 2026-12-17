@@ -7,6 +7,7 @@ import type { LevelViewHost } from '../../../render/levelView';
 import { paint } from '../../../render/district/signCanvas';
 import { DistrictDressing } from '../../../render/district/DistrictDressing';
 import { cureHangar } from '../data/story';
+import { shoulderM } from '../streets';
 import { cure } from '../district';
 import { blendMargin, fieldRepeatM } from './fieldMargins';
 import { asphalt, field, furrows, tilledSoil, verge, serviceApron, type Plot } from './fields';
@@ -16,7 +17,7 @@ import { boards, sheaves, towerLamps } from './harvest';
 import { bay, boardingLane } from './busBay';
 import { lab, marshalling, plantWidthM } from './labFloor';
 
-const soils: Plot[] = ['barley', 'orchard', 'salvage', 'cordon', 'lawn', 'cinders', 'salvage'];
+const soils: Plot[] = ['barley', 'orchard', 'barley', 'cordon', 'lawn', 'cinders', 'salvage'];
 const halfTileM = fieldRepeatM / 2,
   shoulderLayer = 3,
   asphaltLayer = 5;
@@ -64,7 +65,7 @@ export class CureRoad extends DistrictDressing {
     const paths = [...roads, ...yards];
     for (let x = west; x < cure.regions[6].envelope[0][0]; x += cure.chunkSize) this.model(sheaves(paths, x, low), 0, 0, 0, 'whole');
     const surfaces = [
-      { id: 'shoulder', recipe: verge, spans: roads, layer: shoulderLayer, depthPx: 0.26, yM: 0.001, widenM: 1.65, lift: 0 },
+      { id: 'shoulder', recipe: verge, spans: roads, layer: shoulderLayer, depthPx: 0.26, yM: 0.001, widenM: shoulderM, lift: 0 },
       { id: 'service', recipe: asphalt, spans: roads, layer: asphaltLayer, depthPx: 1 / 6, yM: 0.004, widenM: 0, lift: 1 },
       { id: 'aprons', recipe: serviceApron, spans: yards, layer: 2, depthPx: 0.38, yM: 0.0004, widenM: 0, lift: 0.12 },
     ];

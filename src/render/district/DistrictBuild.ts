@@ -307,14 +307,14 @@ function buildPerimeter(parts: DistrictParts, deps: DistrictBuildDeps, lab: Dist
   for (const [height, row] of posts) {
     const geometry = new BoxGeometry(0.16, height, 0.16);
     parts.ownedGeometry.push(geometry);
-    const batches = batchPerimeterPosts(row, geometry, deps.materials.get('woodWarm'));
+    const batches = batchPerimeterPosts(row, geometry, deps.materials.unique('woodWarm'));
     parts.perimeterPosts.push(...batches);
     perimeter.add(...batches);
   }
   for (const [token, row] of rails) {
     const geometry = new BoxGeometry(1, 1, 1);
     parts.ownedGeometry.push(geometry);
-    const batches = batchPerimeterPosts(row, geometry, deps.materials.get(token));
+    const batches = batchPerimeterPosts(row, geometry, deps.materials.unique(token));
     parts.perimeterPosts.push(...batches);
     perimeter.add(...batches);
   }

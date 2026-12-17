@@ -46,7 +46,7 @@ export const levelFourPresentation: LevelPresentation = {
     },
     lighting: {
       indoorGrade: true,
-      cutawayFadeM: 6.7,
+      cutawayFadeM: 3.8,
     },
     hud: {
       /** Player-facing labels of the retry checkpoints (after "Retry from"). */

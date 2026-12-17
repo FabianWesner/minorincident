@@ -40,7 +40,7 @@ class FullFrameCinematics implements LevelView {
     const state = this.world.systems.missions?.state.l4;
     if (light && state) light.panorama = !!state.seated || (!!state.arrivedAt && this.world.tick - state.arrivedAt < settleTicks);
   }
-  private readonly phase = { ash: 0, fire: 0 };
+  private readonly phase = { ash: 0, fire: 0, indoors: false };
   lightRig() {
     const light = this.host.lighting();
     const state = this.world.systems.missions?.state.l4;

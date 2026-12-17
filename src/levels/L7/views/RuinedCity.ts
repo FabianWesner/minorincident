@@ -86,7 +86,6 @@ export class RuinedCity extends DistrictDressing {
       width,
       h,
       inland,
-      'whole',
     );
     this.model(shelter(low), platform.x, platform.z, 0);
     this.sign(

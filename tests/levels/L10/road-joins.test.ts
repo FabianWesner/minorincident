@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { DistrictLayout } from '../../../src/content/districts/types';
 import { roadJoins, roadRibbon, bendR, type Span } from '../../../src/levels/L10/views/roadJoins';
-import { cureRoadLanes } from '../../../src/levels/L10/streets';
+import { polysCut } from '../../../src/content/districts/laneClearance';
+import { cureDistrictDecor } from '../../../src/levels/L10/decor';
+import { cureRoadLanes, shoulderM } from '../../../src/levels/L10/streets';
 import { sections, serviceYards } from '../../../src/levels/L10/views/roadPrint';
 
 // PO L10 6cfd8e02: "Why is this not a regular road curve?" Two straight strips met at a hard corner with the kerb, verge and
@@ -67,4 +69,23 @@ test('L10 decor fitting knows every layout road (cureRoadLanes covers each layou
   );
   // Region routes carry the sinkhole rim points the shipped layout leaves out (layout.py UNDRESSED_ROUTE_POINTS); the lanes keep the straight road too.
   expect(missing).toEqual([]);
+});
+
+test('corn beds clear the paved shoulder and access aprons along the entire route', () => {
+  const decor = cureDistrictDecor('D-CURE', layout.placements)!;
+  const paving = [...triangles(sections(layout), shoulderM), ...triangles(serviceYards(decor), 0)];
+  const plots = decor.filter(p => p.assetId === 'veg.corn-block');
+  expect(plots.length).toBeGreaterThan(0);
+  const hits = plots.filter(({ position: [x, , z], visualAabb: { min, max }, scale }) => {
+    const dx = ((max[0] - min[0]) * scale[0]) / 2;
+    const dz = ((max[2] - min[2]) * scale[2]) / 2;
+    const box: P[] = [
+      [x - dx, z - dz],
+      [x + dx, z - dz],
+      [x + dx, z + dz],
+      [x - dx, z + dz],
+    ];
+    return paving.some(tri => polysCut(box, tri));
+  });
+  expect(hits.map(p => p.id)).toEqual([]);
 });

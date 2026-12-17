@@ -259,13 +259,11 @@ export class Foliage extends Group {
       this.materials.sample(uniform(paletteTokens.indexOf(colors[1]))),
       gradient,
     );
-    const material = this.materials.shaded(
-      base.mul(folded.mul(0.72).sub(lowGrowth.mul(0.32)).add(1)),
-      vec3(0.081, 0.146, 0.035).mul(folded).mul(gradient.mul(0.66).add(0.34)),
-    );
     const aspect = vec2(screenSize.x.div(screenSize.y), 1);
-    const hole = (center: typeof this.player, depth: typeof this.playerDepth, radius = this.holeRadius, inner = 0.55) =>
-      positionView.z.greaterThan(depth).select(smoothstep(radius.mul(inner), radius, screenUV.sub(center).mul(aspect).length()), 1);
+    const hole = (center: typeof this.player, depth: typeof this.playerDepth, scale = 1, inner = 0.55) =>
+      positionView.z
+        .greaterThan(depth)
+        .select(smoothstep(this.holeRadius.mul(scale * inner), this.holeRadius.mul(scale), screenUV.sub(center).mul(aspect).length()), 1);
     // Clear combat space through foreground crowns; solid walls keep their tighter body-sized cut.
     // Inside the thinning disc, crown cards above head height survive only as a sparse dither (full thinning in the inner part, a 5 m ramp at the rim).
     const rim = this.thin.z.sub(positionWorld.xz.sub(this.thin.xy).length()).div(5).clamp(0, 1);
@@ -274,9 +272,16 @@ export class Foliage extends Group {
       .greaterThan(1.7)
       .and(this.thin.z.greaterThan(0))
       .select(noise.greaterThanEqual(rim.mul(0.58)).select(float(1), float(0)), float(1));
-    material.opacityNode = leaf
-      .mul(sparse)
-      .mul(min(hole(this.player, this.playerDepth, this.holeRadius, 0.85), hole(this.target, this.targetDepth)));
+    // A stack of alpha-tested cards otherwise redraws a solid ring. Use one
+    // screen-space threshold through all layers and mute the surviving fringe.
+    const feather = min(hole(this.player, this.playerDepth, 1.48, 0.56), hole(this.target, this.targetDepth));
+    const neutral = dot(base, vec3(0.21, 0.72, 0.07));
+    const fringe = mix(vec3(neutral), base, feather.mul(0.8).add(0.2));
+    const material = this.materials.shaded(
+      fringe.mul(folded.mul(0.72).sub(lowGrowth.mul(0.32)).add(1)),
+      vec3(0.081, 0.146, 0.035).mul(folded).mul(gradient.mul(0.66).add(0.34)),
+    );
+    material.opacityNode = leaf.mul(sparse).mul(feather.greaterThan(noise).select(float(1), float(0)));
     material.maskShadowNode = leaf.greaterThan(0.5);
     material.alphaTest = 0.5;
     material.alphaToCoverage = !this.low;

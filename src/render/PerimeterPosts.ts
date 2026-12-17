@@ -34,6 +34,9 @@ export function batchPerimeterPosts(points: readonly PerimeterBox[], geometry: B
     if (material instanceof PaletteMaterial) {
       mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(cell.length * 3).fill(1), 3);
       staticInstanceAttributes(mesh);
+      // These batches have no per-placement occluder stream. Apply the
+      // foreground cut to the frozen material after the static conversion.
+      if (mesh.material instanceof PaletteMaterial) mesh.material.seeThrough();
     }
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
