@@ -486,7 +486,10 @@ export class NpcView extends Group {
     const waiting = e.companion && this.greeting?.release === 1;
     const time = waiting ? this.greeting!.seconds : Math.max(0, this.world.tick + alpha - 1) / 60,
       distance = Math.max(0, motion.distance - (motion.speed * (1 - alpha)) / 60);
-    const warn = e.companion?.warn;
+    // PO 12-17 corgi vs dogs: fighting an infected dog reads as a growling, angry corgi squared up to it.
+    const fight = e.companion?.fight,
+      foe = fight && this.world.entities.get(fight.target);
+    const warn = foe ? { stage: 'growl' as const, threat: foe.id, nervousUntil: 0 } : e.companion?.warn;
     // The corgi sits down next to her as the cure is released (story-script epilogue beat 1).
     if (hero.animator && e.companion) {
       hero.animator.sitAfter = waiting ? Infinity : e.companion.riding ? 0 : this.companionSitDelayS;
@@ -494,6 +497,9 @@ export class NpcView extends Group {
       const pickup = e.companion.state === 'fetch' && e.companion.pickup ? this.world.entities.get(e.companion.pickup) : undefined;
       hero.animator.pickupDistance = pickup ? Math.hypot(pickup.transform.x - body.x, pickup.transform.z - body.z) : Infinity;
       hero.animator.courage = e.companion.courage;
+      const now = this.world.tick + alpha - 1;
+      hero.animator.biteAge = fight && fight.bitAt >= 0 ? Math.max(0, now - fight.bitAt) / 60 : Infinity;
+      hero.animator.bittenAge = fight && fight.hurtAt >= 0 ? Math.max(0, now - fight.hurtAt) / 60 : Infinity;
       hero.animator.noise = free ? this.noise : undefined;
       hero.animator.parcel = free ? this.parcel : undefined;
     }

@@ -9,7 +9,7 @@ import { dropPath } from '../steering/route';
 import { clearPickupPosition } from '../steering/PickupPlacement';
 import { inMouth } from '../interact/Pickups';
 import { combatHeightReachable } from '../targeting/height';
-import { infectedDef } from '../../data/infected';
+import { infectedDef, infectedTraits } from '../../data/infected';
 import { campaignTuning } from '../../data/campaignTuning';
 import { npcs, corgiArchetype } from '../../data/npcs';
 import { angleDelta, motionLimits } from '../../core/MotionResponse';
@@ -17,6 +17,7 @@ import type { CompanionFollow } from '../followers/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
 import { yieldToInfected } from './companionInfectedYield';
+import { bittenByDog, endDogFight, fightDogs } from './companionDogFight';
 const doorSides = [0, 0.5, -0.5, 0.25, -0.25, ...Array.from({ length: 56 }, (_, i) => Math.ceil((i + 1) / 2) * 0.15 * (i % 2 ? -1 : 1))];
 const approaching = new Set(['chase', 'attack', 'alerted', 'migration']);
 /** Immune hero: courage replaces HP, path seeking is shared with E07, with no player collider. */
@@ -72,6 +73,11 @@ export class Companion {
               enemy.noiseTarget = { id: e.id, until: event.expires };
         }
     });
+  }
+  /** An infected dog's bite on the corgi (its lure while they fight, companionDogFight.ts): a yelp and a knock back,
+   * never courage (immortal). Called by the dog's brain (no event listener: listener counts are in the full digest). */
+  bitten(corgi: EntitySnapshot, dog: EntitySnapshot): void {
+    if (corgi.companion && corgi.passengerOf === undefined && !corgi.hidden) bittenByDog(this.world, corgi, corgi.companion, dog);
   }
   spawn(): number {
     for (const e of this.world.entities.iterate()) if (e.companion) return e.id;
@@ -129,6 +135,7 @@ export class Companion {
       if (e.pendingAdmission) e.pendingAdmission.hidden = false;
       c.state = 'follow';
       c.courage = 100;
+      endDogFight(c);
       // Navigation clearance alone does not account for actors or solid hulls. Find
       // a physically clear point near the courier, then commit that exact point.
       const at = { x: player.x, z: player.z, y: player.y - 0.4 };
@@ -213,6 +220,7 @@ export class Companion {
           delete c.letPass;
           delete e.locomotion;
           delete e.motion;
+          endDogFight(c);
           c.transitionUntil = this.world.tick + 12;
           this.world.followers.resetCompanion(false);
           e.hidden = true;
@@ -349,6 +357,7 @@ export class Companion {
     this.rejoin(e, player);
     if (!this.safe && c.state !== 'hide' && this.world.tick >= c.hurtAt) this.contactHurt(e, c);
     if (c.state === 'hide') {
+      endDogFight(c);
       // Hiding follows at the player's heels without collision; recovery uses sim time.
       this.world.followers.run(e, {
         mode: 'companion',
@@ -377,8 +386,14 @@ export class Companion {
         return;
       }
     }
-    // An infected held behind the standing dog for over a second: the dog walks out of its lane to the courier.
-    if (!yieldToInfected(this.world, e, c, player)) this.fetchOrFollow(e, c, player);
+    // PO 12-17: an infected dog near her or the corgi is fought first (priority over fetching and following). Else an
+    // infected held behind the standing dog for over a second: the dog walks out of its lane to the courier.
+    const fighting = fightDogs(this.world, e, c, player, () => {
+      const item = c.carrying && this.world.entities.get(c.carrying.id);
+      if (item) this.drop(e, c, item);
+      else delete c.carrying;
+    });
+    if (!fighting && !yieldToInfected(this.world, e, c, player)) this.fetchOrFollow(e, c, player);
     if (!this.safe && this.world.tick >= c.barkAt)
       for (const enemy of ai.active) {
         const dx = enemy.transform.x - player.transform.x,
@@ -398,8 +413,15 @@ export class Companion {
       }
     // The presented heading always follows the actual travel direction: never run backwards while the bounded turn catches up.
     // The bounded turn (faceMotion) does the smoothing; this only caps its lag at 0.3 rad (17 degrees) so it never crab-walks.
-    const v = c.velocity;
-    if (v && dHypot(v.x, v.z) > 0.5) this.faceTravel(e, v.x, v.z);
+    const v = c.velocity,
+      foe = fighting && c.fight ? this.world.entities.get(c.fight.target) : undefined;
+    // Squaring up to the dog it fights: face the dog while closing in or holding (bounded turn).
+    if (foe && (!v || dHypot(v.x, v.z) <= 2.5)) {
+      const look = -dAtan2(foe.transform.z - e.transform.z, foe.transform.x - e.transform.x),
+        delta = angleDelta(e.transform.yaw, look);
+      e.transform.yaw += Math.sign(delta) * Math.min(Math.abs(delta), 12 / 60);
+      if (e.locomotion) e.locomotion.omega = 0;
+    } else if (v && dHypot(v.x, v.z) > 0.5) this.faceTravel(e, v.x, v.z);
     // Shoved without moving itself (the courier walks into the standing corgi): it turns round quickly (12 rad/s) and
     // trots ahead instead of sliding backwards while still facing her.
     else if (e.motion && e.motion.speed > 0.5) {
@@ -449,6 +471,7 @@ export class Companion {
     for (const enemy of ai.active)
       if (
         enemy.health.current > 0 &&
+        !(c.fight && infectedTraits(enemy.archetype)?.dogLook) &&
         combatHeightReachable(enemy, e) &&
         dHypot(enemy.transform.x - e.transform.x, enemy.transform.z - e.transform.z) < 1.2
       ) {
@@ -614,6 +637,7 @@ export class Companion {
         c.state = 'follow';
         c.courage = 100;
         c.following = true;
+        endDogFight(c);
         dropPath(c);
         delete c.contactYield;
         delete c.infectedYield;
