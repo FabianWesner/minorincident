@@ -1,5 +1,6 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { emptyInput } from '../../src/core/InputFrame';
+import { updateSurvivor } from '../../src/sim/followers/survivor';
 import type { SimWorld } from '../../src/sim/root/SimWorld';
 import { loadLevel } from '../../tools/sim-runner/load';
 import { bandCatchUpMs, escortCatchUp } from '../../src/sim/followers/pace';
@@ -15,7 +16,10 @@ const worlds: SimWorld[] = [];
 afterEach(() => {
   for (const w of worlds.splice(0)) w.dispose();
 });
-/** L5 (its rules and follower hooks) with the street cleared, the courier on an open 50 m lane at (-56, 56). */
+/** L5 (its rules and follower hooks) with the street cleared, the courier on an open 50 m lane at (-56, 56). The mission
+ * is still in its cellar phase: a courier who runs past the cellar exit is teleported to the street exit (writer
+ * 'l5.teleport'). At (-56, -60) that put her beyond a fence at (-41.6, -58.8) and the survivor "stalled" with no route
+ * (l5-survivor-stall: a fixture artefact, not a follow bug), so every run checks the courier stayed on her lane. */
 async function street() {
   const w = await loadLevel('L5', 1);
   worlds.push(w);
@@ -86,8 +90,26 @@ test('a survivor 9 m behind a running courier closes the gap instead of trailing
     tick(w, { x: 1, z: 0 });
     if (gap(w, e) <= 5) closedAt = t;
   }
+  expect(w.entities.get(1)!.transform.z).toBeCloseTo(56, 1);
   expect(behindAtStart).toBeGreaterThan(8);
   expect(closedAt).toBeGreaterThan(0);
   // About 9 m at +1.6 m/s, then 1.2x: well inside 5 s (the old 1.2x cap took ~6 s and longer when the courier turned).
   expect(closedAt / 60).toBeLessThan(4.5);
+}, 60_000);
+
+test('a survivor crouches from a nearby infected only while the courier holds still; when she moves on it follows', async () => {
+  const w = await street(),
+    p = w.entities.get(1)!,
+    e = found(w, { x: p.transform.x - 3, z: p.transform.z });
+  w.systems.infected!.spawn('infected.runner', { x: e.transform.x - 5, z: e.transform.z });
+  const visible = vi.spyOn(w.systems.infected!.nav, 'visible').mockReturnValue(true);
+  p.survivor!.velocity = { x: 0, z: 0 };
+  updateSurvivor(w, e);
+  expect(e.civilian!.survivor!.cover).toBe(true);
+  p.survivor!.velocity = { x: 4.5, z: 0 };
+  w.tick++;
+  updateSurvivor(w, e);
+  expect(e.civilian!.survivor!.cover).toBe(false);
+  expect(e.civilian!.story?.clip).not.toBe('npc-cower');
+  visible.mockRestore();
 }, 60_000);
