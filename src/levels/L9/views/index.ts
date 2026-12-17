@@ -11,6 +11,7 @@ import { RoadLens } from './driver';
 import { Crossing } from './Crossing';
 import { FuelStop } from './fuelStop';
 import { TrainView } from './train';
+import { CrossingSite } from '../../../render/district/crossingSite/CrossingSite';
 import { L9Props } from './L9Props';
 import { l9Of } from '../access';
 import { vehicleWidget } from './vehicleWidget';
@@ -142,7 +143,7 @@ export const levelNineViews: LevelViews = {
         },
       });
       const station = Array.from(host.world.entities.iterate()).find(e => e.kind === 'setpiece' && e.archetype === 'bld.gas-station');
-      if (host.districts()) views.push(new Crossing(host, station?.transform));
+      if (host.districts()) views.push(new Crossing(host, station?.transform), new CrossingSite(host, { fallen: false }));
       if (station) views.push(new FuelStop(host, station.id));
       views.push(new TrainView(host));
       const props = new L9Props(host.world, host.materials, host.quality() === 'low');

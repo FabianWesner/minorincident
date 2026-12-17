@@ -39,7 +39,7 @@ try {
   await page.addInitScript('window.__name = (f) => f');
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e).slice(0, 300)));
-  await page.goto(`${origin}/?debug=true&testApi=1&scenelab=1&dpr=1&audio=muted&quality=${q}`);
+  await page.goto(`${origin}/?debug=true&testApi=1&scenelab=1&dpr=1&audio=muted&quality=high`);
   await page.waitForFunction(() => !!window.__SS__, null, { timeout: 180000 });
   const t0 = Date.now();
   const log = (m: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${m}`);
@@ -113,11 +113,16 @@ try {
   });
   // The same fixed camera for both frames (the inspection camera: game lighting, geometry and LOD), canvas only.
   const shoot = async (path: string, pose: unknown) => {
-    await page.evaluate(p => {
-      const a = window.__SS__!;
-      a.inspect.enable(true, { courier: 'unchanged' });
-      a.inspect.setCamera(p as never);
-    }, pose);
+    await page.evaluate(
+      ([p, tier]) => {
+        const a = window.__SS__!;
+        // LOW is switched on live: a checkpoint load started at LOW stalls headless (lane l9-l10-continuity).
+        (a as unknown as { debug: { renderQuality(t: string): void } }).debug.renderQuality(tier as string);
+        a.inspect.enable(true, { courier: 'unchanged' });
+        a.inspect.setCamera(p as never);
+      },
+      [pose, q] as const,
+    );
     const hide = await page.addStyleTag({
       content: 'body *:not(canvas){visibility:hidden !important} canvas{visibility:visible !important}',
     });

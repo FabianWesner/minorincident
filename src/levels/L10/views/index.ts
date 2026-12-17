@@ -13,6 +13,7 @@ import { groundTide } from '../../../render/GroundTide';
 import { resetCorn, updateCorn } from '../../../render/Corn';
 import { bossWidget } from './bossWidget';
 import { apcDamageModel } from '../../../render/apcDamage';
+import { CrossingSite } from '../../../render/district/crossingSite/CrossingSite';
 import { ArenaSwitch } from './ArenaSwitch';
 import { BossOverlay } from './BossOverlay';
 import { epiloguePull } from '../LevelTenEpilogue';
@@ -449,6 +450,8 @@ export const levelTenViews: LevelViews = {
       new CureMist(host),
     );
     if (host.materials && host.districts()?.world.districts[0]?.layout.roads.edges.length) views.push(new CureRoad(host));
+    // L10 opens on L9's crash site: the same river, banks, far-bank run-off and the span's fallen bays (PO 2026-12-17).
+    if (host.materials && host.districts()) views.push(new CrossingSite(host, { fallen: true }));
     return views;
   },
   overview: world => new LevelTenOverview(world),

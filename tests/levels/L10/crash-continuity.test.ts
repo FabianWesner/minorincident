@@ -83,3 +83,18 @@ test("L10's light starts at L9's moonlit crash site and day breaks over the cras
   expect(crashNight(cure.regions[0].envelope[1][0], false)).toBe(0);
   expect(crashNight(crossingCrash.courier.x, true), 'the released ending stays at dusk').toBe(0);
 });
+
+test('both crash sites cut the same gully, open the backdrop over it and draw the same far-bank lights', async () => {
+  const { crossingArt } = await import('../../../src/levels/L9/views/accents');
+  const { cureArt } = await import('../../../src/levels/L10/views/accents');
+  const { farBankAccents } = await import('../../../src/render/district/crossingSite/accents');
+  const { sections } = await import('../../../src/levels/L10/streets');
+  expect(cureArt.backdropHole).toEqual(crossingArt.backdropHole);
+  const site = farBankAccents(() => true);
+  const l9 = crossingArt.accents!(null as never, { decay: { placements: [], removed: [] }, origin: [0, 0] } as never);
+  for (const p of site.points) expect(l9!.points.some(q => q.kind === p.kind && q.x === p.x && q.z === p.z)).toBe(true);
+  // Every terrain piece of D-CURE stays out of the gully (the river bed is the shared gully mesh).
+  const [cure] = levelTenLayouts([layout('D-CURE')]);
+  const lip = crossingCrash.gully.x + crossingCrash.gully.half;
+  for (const s of sections(cure)) expect(Math.min(s.a[0], s.b[0]) - s.width / 2).toBeGreaterThanOrEqual(lip);
+});

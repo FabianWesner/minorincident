@@ -7,7 +7,7 @@ import { worldAssets } from '../../content/assets/worldDefinitions';
 import type { DistrictLayout, Placement } from '../../content/districts/types';
 import { authoredOnRoad, clearLayoutLanes } from '../../content/districts/laneClearance';
 import { cureLanes } from './streets';
-import { crossingCrash } from '../../content/districts/crossingCrash';
+import { crossingCrash, farBankRoad } from '../../content/districts/crossingCrash';
 
 /** Gameplay structures and anchors, composed before collision/nav and the separate scenery passes. */
 export function levelTenLayouts(layouts: DistrictLayout[]): DistrictLayout[] {
@@ -101,6 +101,8 @@ function l10CrashSite(layout: DistrictLayout): void {
       .filter(
         p =>
           p.assetId === 'veh.military-apc' ||
+          // L9's far bank has its own flares (shared farBankAccents); L10's emergency-light props there doubled them.
+          (p.assetId === 'prop.emergency-light' && p.position[0] < farBankRoad.toX) ||
           (p.assetId.startsWith('veh.') && Math.abs(p.position[0] - wreck.x) < 6 && Math.abs(p.position[2] - wreck.z) < 6),
       )
       .map(p => p.id),

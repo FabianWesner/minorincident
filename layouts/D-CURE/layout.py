@@ -5,6 +5,7 @@ import bpy
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 from sslib.layout import Layout, material
+from sslib.crossing_crash import GULLY_HOLE, gully as crash_gully
 
 l = Layout('D-CURE', 'The Cure — crash through research and destroyed corridor', size=(3700,600))
 l.yaw_matches_collision = True
@@ -111,6 +112,8 @@ def emit_surfaces():
         for _,cutter,_,_,cuts in patches[index+1:]:
             if not cuts: continue
             pieces=[piece for p in pieces for piece in subtract(p,cutter)]
+        # l9-l10-river (PO 2026-12-17): L10 opens on L9's crash site, so the shared gully replaces the flat ground here too.
+        pieces=[piece for p in pieces for piece in subtract(p,GULLY_HOLE)]
         for c in chunks:
             ox,oz=c['origin']
             for poly in pieces:
@@ -1107,4 +1110,6 @@ for p in l.data['placements']: p['maxTier']=6
 for c in l.data['colliders']: c['maxTier']=6
 # Semantic pavement shares the renderer's level top, no raised seam at the region/chunk boundary.
 emit_surfaces()
+# l9-l10-river: the gully's banks and floor (the river bed L9 crashed into), on the two chunks it crosses (z<0 and z>=0).
+crash_gully(l, material, [('cure-0-1', 500, -100), ('cure-0-2', 500, 0)])
 l.export()

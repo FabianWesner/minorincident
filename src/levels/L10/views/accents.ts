@@ -1,4 +1,6 @@
 /** The L10 cure route's night accents (district art of D-CURE, drawn by src/render/NightAccents.ts). */
+import { crossingGullyHole } from '../../../content/districts/crossingCrash';
+import { farBankAccents } from '../../../render/district/crossingSite/accents';
 import { accentDims as dims, lineDistance, type Accent, type AccentFire, type AccentSet, type P2 } from '../../../render/NightAccents';
 import type { DistrictArt } from '../../../render/districtArt';
 import { palette } from '../../../data/palette';
@@ -54,7 +56,9 @@ export function cureAccents(placements: readonly Placement[], origin: P2 = [0, 0
   porches(c);
   substationLantern(c);
   fieldCamps(c);
-  return { points: c.points, fires: c.fires };
+  // L10 opens on L9's crash site: the same far-bank beacons, burning scraps and flares (PO 2026-12-17).
+  const site = farBankAccents(c.free, origin, false);
+  return { points: [...c.points, ...site.points], fires: [...c.fires, ...site.fires] };
 }
 // 1) Burned wrecks keep burning: the crash outskirts and the destroyed corridor.
 function burningWrecks(c: Ctx): void {
@@ -322,6 +326,8 @@ function fieldCamps(c: Ctx): void {
 /** D-CURE: the route's fires and lamps, the evacuation lane and the vignette decals. */
 export const cureArt: DistrictArt = {
   heightOnlyTerrain: true,
+  // L10 opens on L9's crash site: the river's gully stays open under the backdrop as in L9 (PO 2026-12-17).
+  backdropHole: crossingGullyHole,
   accents: (_world, d) =>
     cureAccents(
       d.decay.placements.filter(p => !d.decay.removed.includes(p.id)),

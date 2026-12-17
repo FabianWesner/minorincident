@@ -45,8 +45,8 @@ l.data['terrainChunks'] = chunks
 patches=[]
 # L9-A2 collapsed road/bridge section, one gully across the outskirts approach (all routes share x 450..550).
 # Centre x=516, 16 m gap, floor 5.5 m down, 8 m wide; it tapers out to ground level at z=+-90. CCW polygon.
-GULLY_X, GULLY_HALF, GULLY_DEPTH, GULLY_FLOOR, GULLY_LEN = 516.0, 8.0, 5.5, 4.0, 90.0
-GULLY_HOLE=[[GULLY_X-GULLY_HALF,-GULLY_LEN],[GULLY_X+GULLY_HALF,-GULLY_LEN],[GULLY_X+GULLY_HALF,GULLY_LEN],[GULLY_X-GULLY_HALF,GULLY_LEN]]
+# The shared crash-site gully (L10 opens on the same one): tools/blender/sslib/crossing_crash.py.
+from sslib.crossing_crash import GULLY_X, GULLY_HALF, GULLY_DEPTH, GULLY_FLOOR, GULLY_LEN, GULLY_HOLE, gully as crash_gully
 def surface(name, poly, token, height=0, cut=True):
     # Arrow silhouettes are concave; partition them into convex triangles.
     # cut=False: a thin overlay that sits a few mm above its owner instead of cutting it (gravel ruts): cutting hundreds of
@@ -250,26 +250,7 @@ for x in [450,458]:
 # ---- L9-A2 crash site: gully terrain, collapsed road/bridge kit, wrecks, anchors --------------------
 def gully():
     """Banks and floor of the gully as terrain-chunk meshes (z<0 belongs to chunk row 3, z>=0 to row 4)."""
-    stations=[-GULLY_LEN+5*i for i in range(int(2*GULLY_LEN/5)+1)]
-    def depth(z):
-        t=max(0,min(1,(GULLY_LEN-abs(z))/50)); return GULLY_DEPTH*t*t*(3-2*t)
-    ring=lambda z:[(GULLY_X-GULLY_HALF,0),(GULLY_X-GULLY_FLOOR,-depth(z)),(GULLY_X+GULLY_FLOOR,-depth(z)),(GULLY_X+GULLY_HALF,0)]
-    for row,(z0,z1) in enumerate([(-GULLY_LEN,0),(0,GULLY_LEN)]):
-        cid=f'crossing-11-{3+row}'; ox,oz=500,-400+(3+row)*100
-        zs=[z for z in stations if z0<=z<=z1]
-        for part,token in (('bank-w','trouser'),('floor','leatherEdge'),('bank-e','trouser')):   # look-l9b: the gully banks share the dark dry pan
-            verts=[];faces=[]
-            for z in zs:
-                r=ring(z); a,b={'bank-w':(0,1),'floor':(1,2),'bank-e':(2,3)}[part]
-                for x,h in (r[a],r[b]): verts.append((x-ox,-(z-oz),h))
-            for i in range(len(zs)-1):
-                q=[2*i,2*i+1,2*i+3,2*i+2]
-                n=(Vector(verts[q[1]])-Vector(verts[q[0]])).cross(Vector(verts[q[3]])-Vector(verts[q[0]]))
-                faces.append(tuple(q) if n.z>=0 else tuple(reversed(q)))
-            mesh=bpy.data.meshes.new('gully-'+part);mesh.from_pydata(verts,[],faces);mesh.update()
-            obj=bpy.data.objects.new(cid,mesh);bpy.context.collection.objects.link(obj)
-            obj.location=(ox,-oz,0);mesh.materials.append(material(token))
-            obj['terrainChunk']=cid;obj['chunkOrigin']=[ox,oz];l.layers[0].append(obj)
+    crash_gully(l, material, [(f'crossing-11-{3+row}', 500, -400+(3+row)*100) for row in range(2)])
 gully()
 # Collapsed deck, broken lips, pier stubs, rebar, rails and rubble: one visual-only kit (no collider, sim ground unchanged).
 l.place('kit.crossing-crash',[GULLY_X,0,0],allowed=True)

@@ -3,7 +3,7 @@ import { crossing } from '../../../content/districts/crossing';
 import { Rng } from '../../../core/Rng';
 import { lineDistance } from '../../../render/NightAccents';
 import { Sculpt, type Point } from '../../../render/props/Sculpt';
-import { channelX } from './creek';
+import { channelX } from '../../../render/district/crossingSite/creek';
 
 const paving = ['#928879', '#a7a08d', '#9e9989', '#807c74'];
 const dryGrass = ['#998543', '#bea352', '#8e6931', '#8d8339'];
