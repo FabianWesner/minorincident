@@ -213,7 +213,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
       result.mulAssign(mix(1, ceiling.div(luminance(result).max(ceiling)), body));
     }
     if (lighting.wetLegs && !corpse && (this.movingFigure.value || this.figureFill.value))
-      result.mulAssign(lighting.wetLegs.mul(0.35).oneMinus());
+      result.mulAssign(lighting.wetLegs.mul(0.59).oneMinus());
     result.addAssign(this.hitFlash);
     // Palette output bypasses three's emissiveNode. Apply the foreground
     // courier contour here as well so its full edge survives at distant zoom.

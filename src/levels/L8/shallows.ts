@@ -44,7 +44,7 @@ export function waterHeight(x: number, z: number) {
         b = pond[j];
       if (a[1] > z !== b[1] > z && x < a[0] + ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1])) inside = !inside;
     }
-    if (inside) return 0.29;
+    if (inside) return 0.39;
   }
   for (let i = 0; i < crossings.length; i++) {
     const p = crossings[i],
@@ -53,7 +53,7 @@ export function waterHeight(x: number, z: number) {
       across = p[2] ? -dx : dz,
       along = p[2] ? dz : dx;
     if (Math.abs(across) > halfDeck && Math.abs(across) < 13.24 && Math.abs(along - channelCenter(across)) < channelWidth(across))
-      return 0.22;
+      return 0.3;
   }
   return 0;
 }

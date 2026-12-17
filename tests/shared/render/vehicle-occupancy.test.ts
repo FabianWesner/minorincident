@@ -32,9 +32,10 @@ test.each([
 test('the same seat and passenger rejoin the new coach LOD after disembarking', () => {
   const passenger = { hidden: true, health: { current: 100 } };
   const seat = new Group();
-  let poses = 0;
+  let poses = 0, expressions = 0;
   const copy = Object.assign(new Group(), {
     actorId: 7,
+    express: () => expressions++,
     pose: (slot: Group) => {
       expect(copy.parent).toBe(slot.parent);
       copy.position.copy(slot.position);
@@ -49,6 +50,8 @@ test('the same seat and passenger rejoin the new coach LOD after disembarking', 
   const record = { model: coach() };
   const assets: EntityAssets = Object.assign(Object.create(EntityAssets.prototype), {
     world: {
+      tick: 60,
+      systems: {},
       level: { presentation: { vehicle: { coachRoster: () => [7] } } },
       entities: new Map([[7, passenger]]),
     },
@@ -59,6 +62,7 @@ test('the same seat and passenger rejoin the new coach LOD after disembarking', 
   updatePassengers();
   updatePassengers();
   expect(poses).toBe(1);
+  expect(expressions).toBe(2);
   const position = copy.position.clone();
   expect(copy.parent).toBe(record.model);
   passenger.hidden = false;
@@ -117,6 +121,7 @@ test('a passenger already aboard stays seated through the loading warm-up and it
   const occupant = (actorId: number) => {
     const copy = Object.assign(new Group(), {
       actorId,
+      express: () => {},
       pose: (slot: Group) => copy.position.copy(slot.position),
     });
     copy.visible = false;
@@ -130,6 +135,8 @@ test('a passenger already aboard stays seated through the loading warm-up and it
   model.userData.assetId = 'veh.evac-bus';
   const assets: EntityAssets = Object.assign(Object.create(EntityAssets.prototype), {
     world: {
+      tick: 60,
+      systems: {},
       level: { presentation: { vehicle: { coachRoster: (_w: unknown, _id: number, prewarm: boolean) => (prewarm ? [3, 4] : [3]) } } },
       entities: new Map([
         [3, boarded],

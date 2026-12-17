@@ -8,7 +8,7 @@ import type { LevelViews } from './levelView';
 import { carDoorWeight, carTransitionTicks } from './characters/carTransition';
 import { VehicleOccupant } from './characters/VehicleOccupant';
 import { OccupantStore } from './characters/OccupantStore';
-import { speakingNpc } from './npc/talkingNpc';
+import { bubbleSpeaker, speakingNpc } from './npc/talkingNpc';
 import { modelLod } from './lodPolicy';
 import { SubjectOcclusion } from './SubjectOcclusion';
 import { seeThroughKeepHull } from './SeeThrough';
@@ -613,10 +613,10 @@ export class VehicleView extends Group {
         fits?.slide ?? 0.2,
         entity.survivor?.gearTier ?? 0,
       );
-      occupant.speak(
-        !w.driver && speakingNpc(this.world, w.actorId) ? this.world.tick / 60 : undefined,
-        this.passengerAttention.has(w.actorId) ? record.model.getObjectByName('driverSeat') : undefined,
-      );
+      const talking = speakingNpc(this.world, w.actorId);
+      occupant.express(this.world.tick / 60, talking || bubbleSpeaker(this.world, w.actorId));
+      const toward = this.passengerAttention.has(w.actorId) ? record.model.getObjectByName('driverSeat') : undefined;
+      occupant.speak(!w.driver && talking ? this.world.tick / 60 : undefined, toward);
     }
   }
   /** Who sits in this car this frame: the exiting courier, the driver, transport passengers and the scripted rescue crew. */
