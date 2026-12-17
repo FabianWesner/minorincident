@@ -121,7 +121,7 @@ export const levelFourPresentation: LevelPresentation = {
       const s = mission.state,
         w = mission.world;
       // PO 2026-12-16: no hold countdown; the run's objective text names the waypoint. While the siren pulls, show how long it lasts.
-      if (s.l4?.sirenUntil && w.tick < s.l4.sirenUntil) return `${fallback} · siren ${clock(s.l4.sirenUntil - w.tick)}`;
+      if (s.l4?.sirenUntil && w.tick < s.l4.sirenUntil) return `${fallback} · siren on ${clock(s.l4.sirenUntil - w.tick)}`;
       if (s.l4?.barredAt && s.steps.wait?.status === 'active')
         return `${fallback} · ${clock(s.l4.barredAt + l4.cellar.battleAfterBarredS * 60 - w.tick)} remaining`;
       return undefined;
