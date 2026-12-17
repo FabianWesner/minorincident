@@ -41,7 +41,7 @@ aside, and do heavy damage to my car."
 - `npx tsx tools/qa/acceptance/levels/L9/trainMeet.ts 1 <startM>` (train phase forced onto the bot's crossing): startM 495 / 470 /
   559 / 580: complete every time, 0 hits, waits 8.2 / 9.8 / 4.2 / 2.9 s and crosses behind the last car.
 - Browser (pool, 1 context, WebGL, real time): `tests/e2e/l9-train.spec.ts` HIGH and LOW pass: APC hull 1.0 -> 0.7, shoved from
-  x 246 to 253.2 / z -331 to -323 (identical HIGH/LOW). `hit-strip.jpg`: APC on the road crossing, train arriving, contact, APC
+  x 246 to 253.2 / z -331 to -323 (identical HIGH/LOW). `hit-strip.jpg` (git-ignored, in the lane worktree docs/reports/l9-train/): APC on the road crossing, train arriving, contact, APC
   thrown east and spun (windscreen cracks), train runs on; last frame the train burning up the east leg.
 
 ## Fingerprints

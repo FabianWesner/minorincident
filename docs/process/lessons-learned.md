@@ -579,3 +579,8 @@ Also (r13-minors): unifying a dispatch shape (active-level) silently dropped Sce
 - **Found:** "building on the road" can be a sim set piece (`spawnSetPiece`), invisible to the layout placement sweep. `tests/levels/setpiece-lanes.test.ts` now loads every level and checks spawned bld./kit. footprints against lanes.
 - **Didn't work (first try):** props flung at 0.85 x hull speed straight ahead "fly" in numbers (peak 3 m) but stay under the bonnet, below the cab's view; stepped browser frames showed them vanish. Judge "goes flying" from the cab camera, not from the sim height.
 - **Apply:** zsh expands `$B:s...` as a history modifier — `git show $B:src/x.ts` silently wrote garbage; use `${B}:path`. And never run prettier on whole existing files in a lane (it reflows unrelated lines and trips the no-growth size guards).
+
+### 2026-12-17 — l9-train (burning train on a closed loop in L9; Opus)
+- **Found:** fire, smoke and sparks only advance on the render clock: a paused `step()` frame strip showed the train with no flames at all (fire columns existed, `flames: 0`), and `vfx.stepRender` did not help. Shoot VFX evidence with the game running (resume, poll `tick()`, screenshot), never from paused steps.
+- **Worked:** a moving hazard with no entity: pose = f(tick) shared by sim, view, audio and bot; contacts by SAT per tick (push out every tick, damage once per pass). Gameplay was identical HIGH/LOW (APC end pose 253.217 both). A forced-phase probe (`trainMeet.ts <startM>`) proves the bot's wait logic in four runs instead of hoping a seed meets the train.
+- **Apply:** a level-wide track through generated dressing is cleared in the level's layout hook (placements + buildings + colliders by id) instead of regenerating the district.
