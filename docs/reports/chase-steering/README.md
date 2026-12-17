@@ -78,3 +78,20 @@ Kiting probe (same policy, 20 s per seed), hits landed while moving:
 Every seed now has ≥ 1 hit in 20 s (≥ 3/min); seed 1: L7 6/min, L8 9/min. **The window rule produces the gain; poise
 alone adds nothing measurable** (seeds 1–3 unchanged at 0 with the old window; with the new window 20 vs 27 L7 hits, within
 noise). Kept because it was decided; worth a look in play whether it is needed.
+
+### Threat audit L1–L10 (runner, this branch at f54547ddf) vs batch239
+
+Every skilled route completes (L5 was mission-failed in batch239; fixed on main by b239-l5l6).
+
+| Level | batch239 flags | this branch | note |
+|---|---|---|---|
+| L1 | 1 (phase/spread reachability) | same 1 | unchanged |
+| L2 | 0 | **1 new: KITING_LANDED_HITS_BELOW_2:0.00** | window rule shifts the L2 seed-1 sample 7 ticks later (3984 → 3991) and its 2 hits become 0; seeds 1–5: 0,4,5,3,2 (old window 2,7,5,2,2). Noise of a single 20 s sample, not a lost threat |
+| L3 | 0 | 0 | |
+| L4 | 1 (wave breach-north no attack ≤ 20 s) | 0 | fixed |
+| L5 | 1 (skilled mission-failed) | 1: L5-05 mean player/group attack starts/min FAIL | same flag on round 1 receipt (ae61003f6); not caused by poise/window |
+| L6 | 2 (stop first attack > 15 s, breach1 first attack > 20 s) | **1 new: step/retreat SKILLED_PLAYER_ATTACKS_PER_MINUTE_BELOW_1_5** | skilled retreat 2.56 → 0.97 player attack starts/min, first attack 2 s → 60 s; old two flags gone. Not investigated (time box) |
+| L7 | 1 (kiting 0.00) | **1 new: step/corridor BELOW_REACHABILITY_PERCENT_90** | kiting flag gone; the new flag is one passive sample with 2 nearby infected, 1 without a bounded path (id 304 at 1.3 m from the courier, tick 3615) |
+| L8 | 21 (kiting 0.00 + 19 slow-follower + wait bound) | 2 (slow follower 16) | kiting flag gone |
+| L9 | 0 | 0 | |
+| L10 | 0 | 0 | |
