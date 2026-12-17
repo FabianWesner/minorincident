@@ -95,3 +95,25 @@ Every skilled route completes (L5 was mission-failed in batch239; fixed on main 
 | L8 | 21 (kiting 0.00 + 19 slow-follower + wait bound) | 2 (slow follower 16) | kiting flag gone |
 | L9 | 0 | 0 | |
 | L10 | 0 | 0 | |
+
+### Round 3 — the two new flags (L6 retreat, L7 corridor)
+
+**L6 `step/retreat SKILLED_PLAYER_ATTACKS_PER_MINUTE_BELOW_1_5`** (seed 1: 2.94 → 0.97/min, first attack 0.5 s → 60 s).
+Bisect on the Mac (L6 audit reproduces the runner numbers exactly): main 2.94; + pursuit acceleration only 0.97; round 1 0.97;
+head 0.97; head without poise 0.97 → the acceleration change moves seed 1. Over seeds 1–10 (same measurement, attack starts on
+the courier during `step/retreat`, roars excluded) there is no threat loss:
+
+| seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | starts | seeds < 1.5/min |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| main | 2.94 | 2.96 | 5.47 | 0.99 | 2.47 | 2.48 | 3.89 | 1.48 | 2.81 | 2.41 | 58 | 2 |
+| branch | 0.97 | 4.48 | 4.52 | 0.96 | 4.01 | 3.45 | 2.94 | 2.50 | 1.99 | 1.47 | 55 | 3 |
+
+Main has the same quiet-start pattern on seed 4 (first attack 75.8 s) and seed 9 (54.8 s). Seed 1 now lands in that tail. Not
+changed: tuning for seed 1 would be fitting to one route; a multi-seed gate for this row would fix the flag (decision for the orchestrator).
+
+**L7 `step/corridor BELOW_REACHABILITY_PERCENT_90`** (passive seed 1, tick 3615, id 304): id 304 is a **thrower Alpha**
+(archetype brain; the pursuit-acceleration change does not touch it, and grab-throw is not a planted move). At tick 3510 it
+starts `alpha.grab-throw` on a sedan; from tick 3525 the lifted sedan's nav blocker (2.4 × 0.9 m) sits on the Alpha's own cell, then the
+thrown sedan lands at (45.7, 45.5) still covering it. The Alpha stands in a blocked cell and the audit finds no bounded
+path for it, while it is 1.3 m from the courier and starting an attack. A held/thrown prop's blocker over its carrier, exposed by different
+timing; not a body pushed into a no-route spot.
