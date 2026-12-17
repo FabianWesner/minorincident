@@ -20,3 +20,4 @@ The follow-up HIGH run captured 297 frames at three-tick intervals from tick 703
 - [L3](L3.jpg) Review precinct through evacuation. HIGH god mode circled the ring at (225, 0) through tick 48346. HIGH without cheats closed the gate at 11992 and progressed at 13192. LOW progressed at 12045. No simulation edits.
 - [L2](L2.jpg) Restore both faces of the fuel sign and the standing-seam canopy across detail tiers. Rechecked the courier cutout on the return from the market at tick 5956.
 - [L4](L4.jpg) Separate the coach rims and hub caps from the tyre rubber on the original spinning wheel batches. Checked both tiers on arrival, then reviewed the plaza, retreat and cellar.
+- [L5](L5.jpg) Restrict the metro stair reveal to the last 12 m so the courier and dog no longer appear on top of a ruined wall. Restore roof ribs and vent hatches on intact and wrecked school buses at LOD2.

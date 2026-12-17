@@ -63,7 +63,10 @@ export const levelFivePresentation: LevelPresentation = {
       // The remote platform is a cutaway with a playable deck. A whole
       // building fade here would make the platform vanish under the crowd.
       const keepWhole = entrance ? 'bld.metro-entrance' : 'int.metro-station';
-      const reveal = anchor && !l5?.shutterAt && dHypot(anchor.x - at.x, anchor.z - at.z) <= 35 ? anchor : undefined;
+      // Unioning a distant stair with the courier moves the reveal disc
+      // past the ruined frontage. Include it only on the final approach.
+      const stairApproachM = 12;
+      const reveal = anchor && !l5?.shutterAt && dHypot(anchor.x - at.x, anchor.z - at.z) <= stairApproachM ? anchor : undefined;
       // The tall broken shells leave isolated triangles when cut at eye
       // depth. Dissolve the obstructing shell, preserving the stair sequence.
       return { keepWhole, reveal, wholeBuildings: !reveal };
