@@ -492,7 +492,7 @@ export class InfectedSystem {
     this.world.solids.contactGeometry.prepare(this.world.tick);
     const courier = this.world.entities.get(1)!;
     this.routeBudget(this.rules.routeBudget);
-    this.paths.serve(this.world.tick);
+    this.paths.serve(this.world.tick, courier.transform);
     this.director.update();
     this.approachParty.length = 0;
     if (!this.world.debug.inspectionGhost)
