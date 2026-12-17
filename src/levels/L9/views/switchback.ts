@@ -5,21 +5,18 @@ import { Sculpt } from '../../../render/props/Sculpt';
 import { Rng } from '../../../core/Rng';
 import type { Point } from '../../../content/districts/types';
 import { railPose } from './roadway';
+import { railDistance } from '../driving/trainLoop';
 
 type Route = (typeof crossing.routes)[number];
-const chrome = '#c6c2b6',
-  iron = '#433d48',
-  wood = ['#805138', '#966046', '#644839'],
-  grit = ['#867977', '#615558', '#454255'];
+const iron = '#433d48';
 const cream = '#f7e3ab',
   gold = '#ffa546';
-const gauge = 0.791,
-  pitch = 0.714;
 
 // The road opening grows about the centre in EntityAssets. The mast
 // and sleeper ends on the outer panels translate by the same amount.
-export function signals(route: Route) {
-  const pose = railPose(route),
+/** The kit's four signal lenses at a route's crossing on leg `x` (l9-train: lit only while the train comes, TrainView). */
+export function signals(route: Route, x: number) {
+  const pose = railPose(route, x),
     { yaw } = pose;
   const shift = route.width / 2 - 2.15;
   const c = Math.cos(yaw),
@@ -34,46 +31,11 @@ export function signals(route: Route) {
   return bulbs;
 }
 
-function railbed(s: Sculpt, side: number, start: number, low: boolean) {
-  const rng = new Rng(142 + side, 'siding');
-  const end = 41,
-    length = end - start,
-    centre = (side * (end + start)) / 2;
-  s.box('#544850', [0, 0.036, centre], [3.18, 0.082, length]);
-  for (const k of [-1, 1]) {
-    const x = k * gauge;
-    s.box('#87614e', [x, 0.157, centre], [0.09, 0.169, length]);
-    s.box(chrome, [x, 0.242, centre], [0.133, 0.033, length]);
-    s.box(iron, [x, 0.154, centre], [0.231, 0.028, length]);
-  }
-  for (let i = 0; start + pitch * (i + 0.5) < end; i++) {
-    const z = side * (start + pitch * (i + 0.5));
-    s.box(wood[i % wood.length], [0, 0.099, z], [2.645, 0.133, 0.281], 0, (rng.next() - 0.5) * 0.057);
-    for (const k of [-1, 1]) {
-      s.box(iron, [k * gauge, 0.172, z], [0.39, 0.036, 0.191]);
-      if (!low) for (const offset of [-0.135, 0.135]) s.box(chrome, [k * gauge + offset, 0.21, z], [0.065, 0.044, 0.065]);
-      for (let j = 0; j < (low ? 2 : 4); j++) {
-        const r = 0.092 + 0.121 * rng.next();
-        s.profile(
-          grit[(i + j) % 3],
-          [k * (1.231 + rng.next() * 0.644), 0.046, z + pitch * (rng.next() - 0.5)],
-          [
-            [-0.05, r, r],
-            [r * 0.24, r, r * 0.995],
-            [r * 0.55, r * 0.57, r * 0.62],
-          ],
-          5,
-        );
-      }
-    }
-  }
-}
-
-export function railway(route: Route, low: boolean) {
+/** The painted box junction either side of a crossing; the track itself is the loop (TrainView's railbed). */
+export function railway(route: Route) {
   const s = new Sculpt(7),
     verge = route.width / 2;
   for (const side of [-1, 1]) {
-    railbed(s, side, verge + 3.25, low);
     const z = (side * verge) / 2;
     // The departure side carries the painted box junction.
     for (const inset of [0, 0.28]) s.box(cream, [-4 - inset, 0.041, z], [0.142, 0.016, verge * 0.86]);
@@ -113,7 +75,7 @@ export function verge(a: Point, b: Point, width: number, seed: number, low: bool
       const x = a[0] + (u * dx - v * dz) / length,
         z = a[1] + (u * dz + v * dx) / length;
       if (
-        Math.abs(x - l9Course.railX) < 9 ||
+        railDistance(x, z) < 9 ||
         x > l9Course.gate.x - 3 ||
         crossing.routes.some(t => lineDistance([x, z], t.points) < t.width / 2 + 1.09)
       )
