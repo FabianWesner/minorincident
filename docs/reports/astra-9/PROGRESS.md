@@ -35,3 +35,5 @@ Fresh strict comparison with 51999c9a2 passed 60/60 cases, including full state.
 [F7](F7.jpg) The hoodie uses the adult fit before its extra hair volume, for an estimated 1.63 m in the same pose (1.794 / 1.1). Before above, after below.
 
 [F5](F5.jpg) L6 freezes civilian LOD0 on HIGH and LOD1 on LOW. The near human corpse range reaches 14 m, with both skaters retaining at least LOD1 even outside that band. Eye-level teen skater before and after.
+
+[F6](F6.jpg) The walking yaw persisted into sitting. Blend to the authored facing before the hips land. Scene Lab bench-sitter, frames 177 and 300, 15 crossing samples before and zero after.

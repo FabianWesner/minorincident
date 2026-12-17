@@ -166,6 +166,13 @@ export class CivilianPose {
           ? Math.max(0, 1 - elapsed / 0.6)
           : Math.min(1, elapsed / 0.6);
       const seatBlend = weight * weight * (3 - 2 * weight);
+      // Finish the approach turn before the shins cross the front rail.
+      // The sampled walk yaw can still point down the length of the seat.
+      if (activity.facing) {
+        const yaw = Math.atan2(activity.seat.z - activity.facing.z, activity.facing.x - activity.seat.x);
+        const delta = yaw - presented.yaw;
+        this.state.transform.makeRotationY(presented.yaw + Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, weight * 2));
+      }
       this.state.transform.setPosition(
         presented.x + (activity.seat.x - presented.x) * seatBlend,
         floor + ((activity.seatLift ?? 0) + this.state.seatHipCorrection) * seatBlend,
