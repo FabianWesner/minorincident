@@ -67,7 +67,6 @@ export function carFinish(id: string, geometry: BufferGeometry) {
 export function carMaterial(materials: Materials) {
   const part = attribute('_bodywork', 'vec4').mul(255);
   const height = part.x.sub(64).div(191);
-  const hubs = part.yzw;
   const paint = varying(materials.sample(attribute('_palette', 'float')));
   const local = positionGeometry;
   const view = cameraPosition.sub(positionWorld).normalize();
@@ -95,8 +94,9 @@ export function carMaterial(materials: Materials) {
   const body = mix(paint, gloss, local.y.smoothstep(0.377, 0.912).mul(attribute('_surface', 'float').min(1)));
 
   // Wheel coordinates stay centered as the sedan is scaled for a small plot.
-  const axis = local.x.greaterThan(0).select(hubs.y, hubs.x.negate()).div(128);
-  const delta = vec2(local.x.sub(axis), local.y).div(hubs.z.div(384)).sub(vec2(0, 1));
+  // Read the packed channels directly. Chained .yzw.x etc. fail Tint lowering on Metal.
+  const axis = local.x.greaterThan(0).select(part.z, part.y.negate()).div(128);
+  const delta = vec2(local.x.sub(axis), local.y).div(part.w.div(384)).sub(vec2(0, 1));
   const outer = local.z.abs().greaterThan(0.55);
   const r = delta.length();
   const wheel = outer.select(r.smoothstep(0.85, 1.005).oneMinus().mul(normalGeometry.z.abs().smoothstep(0.439, 0.885)), 0);

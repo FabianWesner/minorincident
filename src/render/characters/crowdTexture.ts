@@ -11,6 +11,25 @@ export interface CrowdSurfaceBinding {
 }
 export const crowdSurfaceBindings = new WeakMap<BufferGeometry, CrowdSurfaceBinding>();
 
+/** Three selects sampler declarations when it builds the graph. Share only
+ * across compatible texture layouts, even when two rigs use the same UVs.
+ * Dimensions and image identity can vary per draw. */
+export function crowdTextureLayout(map: Texture): string {
+  return [
+    map.colorSpace,
+    map.type,
+    map.format,
+    map.internalFormat,
+    map.channel,
+    map.minFilter,
+    map.magFilter,
+    map.wrapS,
+    map.wrapT,
+    map.flipY,
+    map.premultiplyAlpha,
+  ].join('/');
+}
+
 /** Shader graphs may be shared, while each render object owns its texture
  * binding. Update inside Three's per-object node phase, including shadow and
  * frozen-page draws, instead of leaving a shared graph on the last atlas. */

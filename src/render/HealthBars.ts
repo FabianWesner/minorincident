@@ -3,6 +3,8 @@ import {
   Color,
   Frustum,
   DataTexture,
+  HalfFloatType,
+  LinearFilter,
   RGBAFormat,
   type Texture,
   Group,
@@ -162,7 +164,8 @@ interface BarSlot {
 export class HealthBars extends Group {
   private readonly enemyMeshes: InstancedMesh[];
   private readonly followerMeshes: InstancedMesh[];
-  private readonly unoccluded = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, RGBAFormat);
+  // 0x3c00 is 1.0 in binary16.
+  private readonly unoccluded = new DataTexture(new Uint16Array(4).fill(0x3c00), 1, 1, RGBAFormat, HalfFloatType);
   private readonly courierMask = texture(this.unoccluded);
   private readonly material: MeshBasicNodeMaterial;
   private readonly layerColors = new Map<InstancedMesh, { color: Color; gain: 'outline' | 'fill' | null }>();
@@ -207,6 +210,8 @@ export class HealthBars extends Group {
     super();
     if (companionHead) this.clearance = new BarClearance();
     this.name = 'infected-health-bars';
+    // Match the resolved HDR scene texture even when post-processing is off.
+    this.unoccluded.minFilter = this.unoccluded.magFilter = LinearFilter;
     this.unoccluded.needsUpdate = true;
     this.stopHit = world.events.on('combat.hit', event => {
       if (event.type !== 'combat.hit' || event.amount <= 0) return;
