@@ -9,3 +9,7 @@ Replayed the eastward input from (283, 32). The yellow cube belongs to the bound
 ## [Paused cellar](pause.jpg)
 
 At ticks 9050 and 9250 the paused renderer kept the exterior flash at 0.296417 opacity because no animation frame had advanced the indoor blend. Apply the indoor mask on the first presented frame after descent and retain the timed fade on exit. Checked the paused HUD and Escape menu, both with zero residual flash.
+
+## [Stair panels](stairs.jpg)
+
+The cellar model exempted the entire stair enclosure from the foreground cut. Added a view trait that reuses the existing depth test against the courier’s projected bounds. The back shelves, railing and floor remain visible. Checked the full figure at ticks 9050 and 9250 with overlays hidden.
