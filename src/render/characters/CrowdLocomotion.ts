@@ -3,7 +3,7 @@ import type { CrowdClip } from '../assets/crowd';
 import { GroundContacts } from './GroundContacts';
 import { updateWorldTranslation } from './updateWorldTranslation';
 import type { CharacterRig } from './rig';
-import { cadenceStride, gaitShape, strides } from './clips';
+import { contactGait, cadenceStride, gaitShape, strides } from './clips';
 import { PawContacts } from './PawContacts';
 import { CourierGroundContacts, type GaitStyle } from './CourierGroundContacts';
 import { authoredSoles, rollableSoles } from './footSoles';
@@ -91,7 +91,7 @@ const gaitStyles: Record<string, { stance: number; run: number; knee?: number }>
   'infected-frail': { stance: 0.5, run: 0.35, knee: 0.85 },
   'infected-lurch': { stance: 0.3, run: 0.85 },
   'infected-sprint': { stance: 0.26, run: 1, knee: 1.1 },
-  run: { stance: 0.3, run: 1 },
+  run: { stance: 0.255, run: 1 },
   'infected-run': { stance: 0.3, run: 1 },
   'civ-flee': { stance: 0.3, run: 1 },
 };
@@ -209,7 +209,7 @@ export class CrowdLocomotion {
   private readonly animal: boolean;
   private readonly animalSkin: boolean;
   private readonly openWingRest: boolean;
-  private readonly fourLegs: boolean;
+  readonly fourLegs: boolean;
   private readonly groundedAnimal: boolean;
   private readonly preserveAnimalJoints: boolean;
   private readonly rest: { position: Vector3; quaternion: import('three').Quaternion; scale: Vector3 }[];
@@ -636,8 +636,8 @@ export class CrowdLocomotion {
       if (left && right) contacts.inherit(phase, [left, right]);
     }
     this.load(pose, instance, layers, phase, style);
-    const animalGait = this.fourLegs ? (name === 'dog-gallop' || name === 'zebra-stampede' ? 'corgi-gallop' : 'corgi-trot') : name;
-    const stride = cadenceStride(animalGait, scale, speed, style?.stepRate),
+    const animalGait = contactGait(this.fourLegs, name),
+      stride = cadenceStride(animalGait, scale, speed, style?.stepRate),
       run = /run|sprint|flee/.test(name) ? 1 : 0;
     if (this.animal && layers?.animal?.airborne) {
       // Leap, flight or cling: the paws follow the pose instead of staying planted on the floor below.

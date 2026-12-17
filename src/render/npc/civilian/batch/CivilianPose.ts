@@ -87,18 +87,16 @@ export class CivilianPose {
     let phase = strides[clip]
       ? this.state.gait.sample(e.id, gaitDistance, clip, this.state.strideScale, speed)
       : annoyed
-        ? Math.min(1, (this.state.world.tick - c.entered) / 24)
+        ? Math.min(1, Math.max(0, renderTick - c.entered) / 24)
         : clip === 'npc-sit-down' || clip === 'npc-stand-up'
           ? Math.min(1, (noticingSeated ? noticeElapsed : elapsed) / 0.6)
           : c.state === 'down' || c.state === 'bitten' || rising
-            ? Math.min(1, (this.state.world.tick - c.entered) / Math.max(1, c.until - c.entered))
+            ? Math.min(1, Math.max(0, renderTick - c.entered) / Math.max(1, c.until - c.entered))
             : startle
-              ? Math.min(civStartle === 'hurt' ? 0.5 : 1, (this.state.world.tick - c.entered) / Math.max(1, c.until - c.entered))
+              ? Math.min(civStartle === 'hurt' ? 0.5 : 1, Math.max(0, renderTick - c.entered) / Math.max(1, c.until - c.entered))
               : down
                 ? 1
-                : strides[clip]
-                  ? this.state.gait.sample(e.id, gaitDistance, clip, this.state.strideScale, motion.speed)
-                  : ((renderTick / 60 + seatedWait + idleOffset(e.id)) / duration) % 1;
+                : ((renderTick / 60 + seatedWait + idleOffset(e.id)) / duration) % 1;
     if (this.state.sculpted && clip === civGrabbed && c.state === 'grabbed')
       phase = Math.max(0, Math.min(1, (renderTick - c.entered) / (60 * campaignTuning.civilians.grabS)));
     const exchanged = exchangeOffset(clip, this.handoff(c.story?.prop));
@@ -162,11 +160,12 @@ export class CivilianPose {
     if (clip === 'npc-sit' && activity?.seat && this.state.props?.stagedPoses?.has(e.id)) {
       this.state.transform.setPosition(drawTransform.x, drawTransform.y - sitHipHeight + this.state.seatHipCorrection, drawTransform.z);
     } else if ((performing || noticingSeated) && activity?.seat) {
-      const seatBlend = noticingSeated
+      const weight = noticingSeated
         ? Math.max(0, 1 - noticeElapsed / 0.6)
         : activity.activity === 'stand'
           ? Math.max(0, 1 - elapsed / 0.6)
           : Math.min(1, elapsed / 0.6);
+      const seatBlend = weight * weight * (3 - 2 * weight);
       this.state.transform.setPosition(
         presented.x + (activity.seat.x - presented.x) * seatBlend,
         floor + ((activity.seatLift ?? 0) + this.state.seatHipCorrection) * seatBlend,
@@ -261,6 +260,7 @@ export class CivilianPose {
       pose.instance = this.state.transform;
       pose.scale = this.state.strideScale;
       pose.speed = speed;
+      pose.travel = personActivity.motion === e.motion && speed === e.motion?.speed ? e.motion.velocity : undefined;
       pose.time = renderTick / 60;
       pose.near = !this.state.distant;
       const directionBlend = gesture?.weight ?? 0,

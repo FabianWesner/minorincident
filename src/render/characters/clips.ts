@@ -91,7 +91,7 @@ export const skinGait: Record<string, { stride: number; stance: number; lift: nu
 export function cadenceStride(name: string, scale: number, speed: number, cycleRate?: number): number {
   const authored = (strides[name] ?? 0) * scale;
   const cyclesPerSecond =
-    cycleRate ?? (name.startsWith('corgi-') ? (name === 'corgi-walk' ? 2 : 2.7) : (crowdRunCadence[name] ?? (name === 'run' ? 2.7 : 2)));
+    cycleRate ?? (name.startsWith('corgi-') ? (name === 'corgi-walk' ? 2 : 2.7) : (crowdRunCadence[name] ?? 2));
   // Crowd walks also keep a minimum cadence: a slow figure takes shorter steps instead of over-long strides its legs cannot plant.
   const slowest = minimumCadence[name];
   const stride = slowest ? Math.min(authored, Math.max(0.35 * scale, Math.max(0, speed) / slowest)) : authored;
@@ -102,6 +102,7 @@ export function cadenceStride(name: string, scale: number, speed: number, cycleR
 /** Crowd running cadence caps (cycles/s): above them strides lengthen. Chibi legs cannot plant a 2.5 m stride, so the
  * tier gaits run at 3+ steps-pairs per second (frail chops quickest) and the stance stays within reach. */
 const crowdRunCadence: Record<string, number> = {
+  run: 2.7,
   'infected-run': 3,
   'infected-sprint': 3,
   'civ-flee': 3,
@@ -737,3 +738,8 @@ export function sampleClip(root: Object3D, name: string, seconds: number): void 
     settleGroundPose(root, /^(die|death-|animal-death)/.test(name) && seconds >= clip.duration * 0.95);
 }
 export type Clip = (rig: CharacterRig, seconds: number) => void;
+/** The paw solver and the atlas must consume the same distance cycle. */
+export function contactGait(fourLegs: boolean, name: string) {
+  if (!fourLegs) return name;
+  return name === 'dog-gallop' || name === 'zebra-stampede' ? 'corgi-gallop' : 'corgi-trot';
+}

@@ -35,3 +35,10 @@ export function strideHandlesTurn(
   const toRelease = (gait.stance - phase) * gait.stride;
   return toRelease >= 0 && toRelease <= gait.speed * movingStepSeconds;
 }
+
+/** Resting toe-out per foot (radians); twist limits that trigger a step, and the pivot clamp beyond which a locked foot must yaw. */
+export const DEG = Math.PI / 180;
+export const toeOut = 0.09,
+  twistStep = 24 * DEG,
+  twistStepMoving = 32 * DEG,
+  twistPivot = 70 * DEG;

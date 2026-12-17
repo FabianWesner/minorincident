@@ -20,7 +20,7 @@ import type { View } from '../View';
 import { framesPerClip, infectedClips } from '../characters/bakeInfected';
 import { alphaCrowdClips } from '../characters/crowdClipNames';
 import { alphaSilhouette } from '../characters/AlphaMoves';
-import { authoredClips, strides } from '../characters/clips';
+import { authoredClips, contactGait, strides } from '../characters/clips';
 import { alphaLooks, alphaLookAssets } from '../../data/alphaLooks';
 import {
   denseCrowdLod2,
@@ -215,12 +215,21 @@ export class CrowdFigures {
     let clip: CrowdClip = baseClip;
     // Species poses (lift/flight phase) are sampled once per figure and drive a few clip choices.
     const species = !e.corpse ? animalSpecies(e) : undefined;
+    if (species === 'zebra' && !heavy && b.state !== 'dead') {
+      // Herd gallop (authored stampede loop) at speed and for the stampede's 1 s dust telegraph (pawing, weight back).
+      if ((specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'telegraph') || (!specialAttack && motion.speed > 4.5))
+        clip = 'zebra-stampede';
+    }
+    // Consume this frame's distance once, with the same stride as the foot solver.
+    const cycle = species
+      ? this.state.gait.sample(e.id, gaitDistance, contactGait(batch.locomotion.fourLegs, strides[clip] ? clip : 'corgi-trot'), batch.strideScale, motion.speed)
+      : undefined;
     const animalPose = species
       ? this.state.animalMoves.sample(
           e,
           renderTick,
           motion.speed,
-          this.state.gait.sample(e.id, gaitDistance, 'corgi-trot', batch.strideScale, motion.speed),
+          cycle!,
           presentationOf(this.state.world).actor?.traits?.(e),
         )
       : undefined;
@@ -235,11 +244,6 @@ export class CrowdFigures {
         : 0,
       flightPhase = species ? this.state.animalMoves.flightPhase : -1;
     if (species === 'flamingo' && animalPose?.airborne && b.state !== 'dead') clip = 'run';
-    if (species === 'zebra' && !heavy && b.state !== 'dead') {
-      // Herd gallop (authored stampede loop) at speed and for the stampede's 1 s dust telegraph (pawing, weight back).
-      if ((specialAttack?.move === 'zebra.stampede' && specialAttack.stage === 'telegraph') || (!specialAttack && motion.speed > 4.5))
-        clip = 'zebra-stampede';
-    }
     // Each humanoid Alpha type plays its own authored telegraph/strike/recovery, and the ordinary strike stays
     // visible after the sim's strike tick (shipped atlases older than the move set keep the shared clips).
     const usesAlphaMoves = presentationOf(this.state.world).actor?.usesAlphaMoves?.(e) !== false;
@@ -258,7 +262,7 @@ export class CrowdFigures {
     const heavyGait = mega && !heavy && !specialAttack && b.state !== 'attack' && b.state !== 'dead';
     const megaRun = Math.max(0, Math.min(1, (motion.speed - 1.5) / 1.5));
     const megaRate = 1.05 + (megaCycleRate - 1.05) * megaRun;
-    return { clip: clip as CrowdClip, species, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait, megaRun, megaRate };
+    return { clip: clip as CrowdClip, species, cycle, animalPose, dogPhase, animalLift, flightPhase, alphaMove, heavyGait, megaRun, megaRate };
   }
   /** The clip phase and the atlas frame. */
   figurePhase(e: CrowdFigure, { batch }: FigurePick, s: FigureState, { primateStory }: FigureClip, a: AnimalClip) {
@@ -281,11 +285,11 @@ export class CrowdFigures {
           : clip === 'zebra-rear-kick' && specialAttack
             ? Math.min(1, (renderTick - specialAttack.startTick) / (specialAttack.activeTick - specialAttack.startTick + 36))
             : clip === 'zebra-stampede' && specialAttack
-              ? 0.5 + (((renderTick - specialAttack.activeTick) / 32) % 1) / 3
+              ? 0.5 + (a.cycle ?? 0) / 3
               : e.infectionRise
                 ? Math.min(1, (this.state.world.tick - e.infectionRise.started) / (e.infectionRise.until - e.infectionRise.started))
                 : b.state === 'dead'
-                  ? (reaction?.groundDeath ? 1 : Math.min(1, (this.state.world.tick - b.deadAt) / 60 / duration)) -
+                  ? (reaction?.groundDeath ? 1 : Math.min(1, Math.max(0, renderTick - b.deadAt) / 60 / duration)) -
                     InfectedMoves.stir(e, renderTick, duration)
                   : clip === 'windup'
                     ? e.infected?.specialAttack
@@ -300,10 +304,10 @@ export class CrowdFigures {
                       : reaction && ['flung', 'knockdown', 'stagger-left', 'stagger-right'].includes(clip)
                         ? Math.min(1, age / (reaction.heavy ? 0.48 : 0.3))
                         : strides[clip]
-                          ? this.state.gait.sample(
+                          ? a.cycle ?? this.state.gait.sample(
                               e.id,
                               gaitDistance,
-                              batch.animal ? (clip === 'dog-gallop' ? 'corgi-gallop' : 'corgi-trot') : clip,
+                              contactGait(batch.locomotion.fourLegs, clip),
                               batch.strideScale,
                               motion.speed,
                               heavyGait ? megaRate : undefined,
@@ -317,9 +321,9 @@ export class CrowdFigures {
         : zebraTell
           ? 0.5 *
             Math.min(1, (renderTick - specialAttack!.startTick) / Math.max(1, specialAttack!.activeTick - specialAttack!.startTick)) *
-            (((renderTick / 9) | 0) % 2 ? 1 : 0.6)
+            (0.8 - 0.2 * Math.cos(((renderTick - specialAttack!.startTick) * Math.PI) / 9))
           : species === 'zebra' && clip === 'zebra-stampede' && !specialAttack
-            ? 0.5 + (this.state.gait.sample(e.id, gaitDistance, 'corgi-gallop', batch.strideScale, motion.speed) % 1) / 3
+            ? 0.5 + (a.cycle ?? 0) / 3
             : -1;
     const frame = alphaCrowdClips.indexOf(clip) * framesPerClip + (animalPhase >= 0 ? animalPhase : phase) * (framesPerClip - 1);
     return { phase, frame };
@@ -638,9 +642,9 @@ export class CrowdFigures {
     distance: number,
     fade: number,
     { key, batch }: FigurePick,
-    { b, specialAttack, feedback, renderTick, motion, gaitDistance }: FigureState,
+    { b, specialAttack, feedback, renderTick, motion }: FigureState,
     { heavy }: FigureClip,
-    { clip, species }: AnimalClip,
+    { clip, species, cycle }: AnimalClip,
     { phase, frame: atlasFrame }: FigurePhase,
     { tint, blend }: FigurePlace,
     { band, moving, layered, style }: FigureLayers,
@@ -674,7 +678,7 @@ export class CrowdFigures {
       pose.phase = phase;
       pose.contactPhase =
         species === 'zebra' && clip === 'zebra-stampede'
-          ? state.gait.sample(e.id, gaitDistance, 'corgi-gallop', batch.strideScale, motion.speed)
+          ? cycle
           : undefined;
       pose.instance = state.transform;
       pose.scale = batch.strideScale;

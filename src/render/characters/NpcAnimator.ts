@@ -66,6 +66,8 @@ export class NpcAnimator {
       if (down) {
         this.current.setLoop(LoopOnce, 1);
         this.current.clampWhenFinished = true;
+        // A restored body is already down. Live falls play through to the hold.
+        if (!previous) this.current.time = this.current.getClip().duration;
       }
       previous?.crossFadeTo(this.current, 0.2, false);
       this.clip = name;
@@ -77,9 +79,6 @@ export class NpcAnimator {
           action.time = phase * action.getClip().duration;
           action.setEffectiveTimeScale(0);
         }
-    } else if (down && this.current) {
-      this.current.time = this.current.getClip().duration;
-      this.current.setEffectiveTimeScale(0);
     } else this.current?.setEffectiveTimeScale(1);
     this.ground.restore();
     this.mixer.update(Math.max(0, time - this.time));
