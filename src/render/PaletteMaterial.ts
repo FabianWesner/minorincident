@@ -1,4 +1,5 @@
 // Adapted from Bruno Simon folio-2025 Materials/MeshDefaultMaterial.js (MIT).
+import { wallFinish } from './district/wallFinish';
 import { canopyLight } from './lighting/surfaceLight';
 import { tideSurface } from './GroundTide';
 import { courierForegroundOn, courierXray } from './characters/courierDepth';
@@ -36,6 +37,7 @@ import { seeThroughKeep, seeThroughKeepBoss, seeThroughKeepHull } from './SeeThr
 import { hashArray, hashString } from 'three/src/nodes/core/NodeUtils.js';
 
 export interface ShadingMasks {
+  wallMap?: Texture;
   /** 1 where a merged batch draws asphalt (palette attribute): the night road lift applies there. */ road?: Node<'float'>;
   /** Skin on a living, untextured figure. Fades as the infection takes hold. */
   livingSkin?: Node<'float'>;
@@ -214,6 +216,7 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
     }
     if (lighting.wetLegs && !corpse && (this.movingFigure.value || this.figureFill.value))
       result.mulAssign(lighting.wetLegs.mul(0.59).oneMinus());
+    if (nodes?.wallMap) result.assign(wallFinish(nodes.wallMap, result, surface));
     result.addAssign(this.hitFlash);
     // Palette output bypasses three's emissiveNode. Apply the foreground
     // courier contour here as well so its full edge survives at distant zoom.
@@ -713,6 +716,8 @@ export class PaletteMaterial extends MeshLambertNodeMaterial {
   }
   /** Keep the see-through wrapper on every weather graph. */
   seeThrough(enabled: boolean | 'boss' | 'placement' | 'deck' | 'hull' = true): this {
+    // A first-person wall can sit inside the projected player capsule. Keep its near face intact.
+    if (this._graph.nodes?.wallMap) enabled = false;
     if ((this.userData.seeThrough ?? false) === enabled) return this;
     this.userData.seeThrough = enabled;
     // The selected building's full shadow would remain an opaque slab after

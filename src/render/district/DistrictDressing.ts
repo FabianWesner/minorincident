@@ -6,6 +6,7 @@ import { PaletteMaterial } from '../PaletteMaterial';
 import type { Sculpt } from '../props/Sculpt';
 
 type PavingNodes = {
+  wallMap?: Texture;
   tint?: Node<'vec3'>;
   glow?: Node<'vec3'>;
   road?: Node<'float'>;
@@ -24,8 +25,11 @@ export class DistrictDressing implements LevelView {
     private key: string,
   ) {}
 
-  protected model(s: Sculpt, x: number, z: number, yaw: number, hull: boolean | 'whole' = false) {
-    const mat = this.host.materials!.fromVertexColors(hull ? this.key + (hull === 'whole' ? ':whole' : ':hull') : this.key + ':facade');
+  protected model(s: Sculpt, x: number, z: number, yaw: number, hull: boolean | 'whole' = false, wall = false) {
+    const mat = this.host.materials!.fromVertexColors(
+      hull ? this.key + (hull === 'whole' ? ':whole' : ':hull') : this.key + ':facade',
+      wall,
+    );
     if (hull !== 'whole') mat.seeThrough(hull ? 'hull' : true);
     const mesh = new Mesh(s.geometry(), mat);
     mesh.castShadow = mesh.receiveShadow = true;

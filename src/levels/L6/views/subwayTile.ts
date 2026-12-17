@@ -87,11 +87,14 @@ export function stationTile(c: Brush, platform: boolean) {
   }
 }
 
-export function glazed(c: Brush, span: number) {
+export function glazed(c: Brush, span: number, relief = false) {
   const w = span * pixelsPerMetre,
     h = 352;
   c.scale(c.canvas.width / w, c.canvas.height / h);
-  field(c, w, h, true);
+  if (relief) {
+    c.fillStyle = cream;
+    c.fillRect(0, 0, w, h);
+  } else field(c, w, h, true);
   for (const [y, height, tone] of [
     [0, 18, ink],
     [18, 56, sea],

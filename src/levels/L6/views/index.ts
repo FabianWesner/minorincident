@@ -73,7 +73,7 @@ class LevelSixHatches extends Group {
         this.add(ring);
       }
     this.wall = bulkhead(low);
-    const concrete = materials.fromVertexColors('gate-bulkhead');
+    const concrete = materials.fromVertexColors('gate-bulkhead', true);
     for (const x of l6.gates) {
       const wall = new Mesh(this.wall, concrete);
       wall.name = `l6-gate-bulkhead-${x}`;

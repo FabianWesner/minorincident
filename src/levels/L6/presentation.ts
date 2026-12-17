@@ -23,6 +23,7 @@ export const levelSixPresentation: LevelPresentation = {
       soloPreRender: true,
     },
     district: {
+      tiledWalls: ['int.metro-station', 'int.metro-exit', 'kit.metro-tunnel', 'kit.maintenance-corridor'],
       decayReferences: true,
       dressedPlacements: ['l6-25', 'l6-26', 'l6-30'],
       townInstancing: true,

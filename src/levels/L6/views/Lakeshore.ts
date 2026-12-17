@@ -1,3 +1,5 @@
+import { cameraPosition, color, mix, normalView, positionWorld, vec3 } from 'three/tsl';
+import { palette, type PaletteToken } from '../../../data/palette';
 import { treatmentDecks } from './camp';
 import { ShelterBeds } from './shelter';
 import { footprint, type FieldLight } from '../../../render/LightField';
@@ -7,7 +9,7 @@ import { DistrictDressing } from '../../../render/district/DistrictDressing';
 import { recesses, milepost } from './ironwork';
 import { guideLights, sectorAt, sectorGuides } from './guideLights';
 import { l6 } from '../data';
-import { Mesh, PlaneGeometry } from 'three/webgpu';
+import { type Material, Mesh, PlaneGeometry } from 'three/webgpu';
 import { carriageCentres, marker, saloon, siding, sidingZ } from './siding';
 import { mosaic, dial, itinerary, lightbox } from './platformArt';
 import { gateDoor, pumpAccess, ticketCounter, fareScreen, stationTile, board, glazed, suspension } from './subwayTile';
@@ -97,11 +99,13 @@ export class Lakeshore extends DistrictDressing {
     this.shelter.update();
   }
   dispose() {
+    for (const guide of this.guides) guide.dispose();
     this.decks.material.dispose();
     this.shelter.mesh.material.dispose();
     this.shelter.mesh.dispose();
     super.dispose();
   }
+  private readonly guides: Material[] = [];
   private readonly diffusers;
   private lamps = stationLights();
   constructor(private view: LevelViewHost) {
@@ -115,11 +119,20 @@ export class Lakeshore extends DistrictDressing {
     this.object.add(this.shelter.mesh, this.decks);
     const { trim, mains, battery } = guideLights();
     this.model(trim, 0, 0, 0, 'whole');
-    this.diffusers = new Mesh(mains.geometry(), view.materials!.get('picketWhite', 1.65));
-    this.object.add(this.diffusers, new Mesh(battery.geometry(), view.materials!.get('windowGlow', 1.35)));
-    for (const [tone, strips] of sectorGuides()) {
-      this.object.add(new Mesh(strips.geometry(), view.materials!.get(tone, 0.92)));
-    }
+    // Prismatic covers preserve the guide colour at contact. Full signal strength returns across the tracks.
+    const close = cameraPosition.distance(positionWorld).smoothstep(0.6, 2.8).oneMinus();
+    const ribs = positionWorld.y.add(positionWorld.x.mul(0.4)).mul(320).sin().mul(0.08);
+    const cover = normalView.z.abs().mul(0.23).add(0.18).add(ribs);
+    const diffuser = (tone: PaletteToken, strength: number) => {
+      const glow = color(palette[tone]).rgb;
+      const signal = glow.div(glow.dot(vec3(0.2126, 0.7152, 0.0722)).max(0.001)).mul(strength);
+      const material = view.materials!.shaded(vec3(0), mix(signal, glow.mul(cover), close));
+      this.guides.push(material);
+      return material;
+    };
+    this.diffusers = new Mesh(mains.geometry(), diffuser('picketWhite', 1.65));
+    this.object.add(this.diffusers, new Mesh(battery.geometry(), diffuser('windowGlow', 1.35)));
+    for (const [tone, strips] of sectorGuides()) this.object.add(new Mesh(strips.geometry(), diffuser(tone, 0.92)));
     for (const [i, gate] of l6.gates.entries()) {
       this.label('SECTOR  0' + (i + 2), gate - 1.546, 4.53, 15, 3.61, -Math.PI / 2, 'N', i === 1);
     }
@@ -154,7 +167,7 @@ export class Lakeshore extends DistrictDressing {
     for (const p of placements) {
       const [x, , z] = p.position;
       if (p.assetId !== 'kit.metro-tunnel') continue;
-      this.model(recesses(x, passages, low), x, z, p.yaw, 'whole');
+      this.model(recesses(x, passages, low), x, z, p.yaw, 'whole', true);
       this.sign(
         paint(384, 262, c => milepost(c, x)),
         x - 1.9,
@@ -304,8 +317,9 @@ export class Lakeshore extends DistrictDressing {
   private clad(x: number, z: number, width: number, yaw: number) {
     const mesh = this.paving(
       'glaze-' + width,
-      paint(Math.round(width * 80), 352, c => glazed(c, width)),
+      paint(Math.round(width * 80), 352, c => glazed(c, width, true)),
       new PlaneGeometry(width, 4.4),
+      { wallMap: this.view.materials!.wallMap },
     );
     mesh.rotation.y = yaw;
     mesh.position.set(x, 2.8, z);

@@ -168,8 +168,8 @@ export class SceneDistricts {
           this.host.renderer,
           (this.environment ??= new Environment(this.host.renderer)),
         ),
-        materials = new Materials(lighting, this.host.renderer),
         district = this.host.config().district,
+        materials = new Materials(lighting, this.host.renderer, district.tiledWalls),
         registry = new DistrictAssets(materials, this.host.renderer, undefined, district.modelAssets, district.courierLettering),
         phase = materials.wind;
       this.districtResources = { lighting, materials, registry, phase, grassMaterial: Grass.material(materials, phase) };
