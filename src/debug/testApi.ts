@@ -32,6 +32,7 @@ import { replayApi } from '../telemetry/replayDriver';
 import { validateSave } from '../sim/progression/Save';
 import type { CampaignSave, CampaignSettings, ProgressionPreset } from '../sim/progression/Campaign';
 import { spawnDummy } from './dummies';
+import { objectiveView } from '../presentation/objectiveView';
 export type { ProgressionPreset } from '../sim/progression/Campaign';
 export type Settings = Omit<Parameters<Game['view']['settings']>[0], 'quality'> &
   Partial<import('../audio/types').AudioSettings> & {
@@ -177,6 +178,10 @@ export interface SSTestApi {
     zoom(ratio: number): void;
     shake(intensity: number): void;
     project(x: number, y: number, z: number): number[];
+    /** The current objective's world anchor (what the radar pin and the 3D ring mark), or null. */
+    objectiveAnchor(): { x: number; z: number } | null;
+    /** Vertical field of view (degrees) and aspect of the rendered camera. */
+    lens(): { fovDeg: number; aspect: number; firstPerson: boolean };
     cinematic(pose: import('../render/View').CameraPose, instant?: boolean): void;
   };
   /** E02 presentation patch: cameraShake, bloom, cheapDof, timeOfDay; idPass/occludersVisible are test probes. */
@@ -685,6 +690,11 @@ function cameraApi(game: Game): SSTestApi['camera'] {
     },
     shake: intensity => game.view.view.shake(intensity),
     project: (x, y, z) => game.view.project(x, y, z),
+    lens: () => ({ fovDeg: game.view.camera.fov, aspect: game.view.camera.aspect, firstPerson: !!game.view.view.playLens }),
+    objectiveAnchor: () => {
+      const a = objectiveView(game.world.systems.missions, game.world.entities.get(1)?.transform).anchor;
+      return a ? { x: a.x, z: a.z } : null;
+    },
     cinematic: (pose, instant) => game.view.view.cinematic(pose, instant),
   };
 }
