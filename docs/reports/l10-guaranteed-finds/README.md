@@ -37,7 +37,7 @@ campaign), replayed natively on 0dacdd823 through `HeadlessGame` with the record
 | L5 | shotgun (cellar shelf; handed over once she is out of the cellar, line "Grabbed the shotgun from the cellar shelf.") | `look` started (`at: 'start'`) | – |
 | L6, L8, L9 | – (start racks only, no route weapons) | – | – |
 | L7 | rocket launcher | `rocket` | – |
-| L10 | machete | `farmstead` | 567 (crash site 552) |
+| L10 | machete | `farmstead` | 547 (crash site 532) |
 | L10 | hunting rifle | `farmstead` | 713 (farmhouse 698) |
 | L10 | molotov | `farmstead` | 1180 (shed 1165) |
 | L10 | nail gun | `farmstead` | 1412 (workshop 1397) |
