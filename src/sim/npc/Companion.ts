@@ -16,6 +16,7 @@ import { angleDelta, motionLimits } from '../../core/MotionResponse';
 import type { CompanionFollow } from '../followers/types';
 import type { SimWorld } from '../root/SimWorld';
 import type { EntitySnapshot } from '../world/types';
+import { companionGroundBelow } from '../world/grounding';
 import { yieldToInfected } from './companionInfectedYield';
 import { bittenByDog, endDogFight, fightDogs } from './companionDogFight';
 const doorSides = [0, 0.5, -0.5, 0.25, -0.25, ...Array.from({ length: 56 }, (_, i) => Math.ceil((i + 1) / 2) * 0.15 * (i % 2 ? -1 : 1))];
@@ -88,7 +89,7 @@ export class Companion {
       kind: 'companion',
       archetype: corgiArchetype,
       faction: 'survivor',
-      transform: { ...at, y: 0.3 + (this.world.systems.districts?.groundBelow(at.x, at.z, p.y - 0.7) ?? 0), yaw: 0 },
+      transform: { ...at, y: 0.3 + (this.world.systems.districts ? companionGroundBelow(this.world, at.x, at.z, p.y - 0.7) : 0), yaw: 0 },
       health: { current: 100, max: 100 },
       companion: { state: 'follow', courage: 100, until: 0, barkAt: 0, hurtAt: 0, pickup: null, path: [], goal: -1, pathIndex: 0 },
     });
@@ -206,7 +207,7 @@ export class Companion {
           const distance = actorRadius(e) + 0.4 + halfThickness + 0.01 + depth;
           const at = { x: door.x + nx * distance - nz * side, z: door.z + nz * distance + nx * side, y: e.transform.y };
           if (dHypot(at.x - inside.x, at.z - inside.z) < 0.8) continue;
-          at.y = 0.3 + (this.world.systems.districts?.groundBelow(at.x, at.z, e.transform.y - 0.3) ?? 0);
+          at.y = 0.3 + (this.world.systems.districts ? companionGroundBelow(this.world, at.x, at.z, e.transform.y - 0.3) : 0);
           if (!this.world.solids.relocate(e, at, 'companion.door', 0, false)) continue;
           dropPath(c);
           c.pickup = null;
@@ -620,7 +621,7 @@ export class Companion {
       for (const turn of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]) {
         const angle = heading + Math.PI + turn;
         const at = { x: player.transform.x + dCos(angle) * distance, z: player.transform.z + dSin(angle) * distance, y: 0.3 };
-        at.y += w.systems.districts?.groundBelow(at.x, at.z, player.transform.y - 0.7) ?? 0;
+        at.y += w.systems.districts ? companionGroundBelow(w, at.x, at.z, player.transform.y - 0.7) : 0;
         if (!ai.nav.clear(at.x, at.z, radius) || !ai.director.offscreen(at, at.y - 0.3)) continue;
         const path: number[] = [],
           from = ai.nav.nearestCell(at.x, at.z, radius);

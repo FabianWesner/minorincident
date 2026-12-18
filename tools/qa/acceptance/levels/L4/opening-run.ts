@@ -66,7 +66,7 @@ for (const seed of seeds) {
       pull = { atSiren: nearHorn(), after10: -1, lured: e.lured };
     }),
   ];
-  const report = runL4(w, m, 'complete', {
+  const report = runL4(w, m, (process.env.L4_PROFILE ?? 'complete') as 'complete', {
     seed,
     maxSeconds: 900,
     stopWhen: () => {

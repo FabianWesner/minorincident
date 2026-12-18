@@ -412,6 +412,12 @@ export const l4 = {
     /** PO 2026-12-17 ("Pick up MP. 30s of free fighting. The situation gets worse. 1. Checkpoint: ring the sirene"): the siren control
      * is armed `armedS` after the turn (or earlier when line one falls or the army falls back); `worseS` the radio says it is getting worse. */
     armedS: 30,
+    /** Respawn posts on the camp side of the siren control (the bot's run passes them), 10-14 m from it: while the siren is armed and
+     * unrung a death respawns at the clearest one, so the control is a short run, not the 31 m from the camp. */
+    runPosts: [[-8.9, 12.8], [-6.7, 15.1], [-10.3, 11.2]] as readonly P[],
+    /** The siren control stays free of standing bodies: within `ringClearM` of it, once the courier is within `ringNearM`. */
+    ringClearM: 2.6,
+    ringNearM: 16,
     worseS: 18,
     lure: { lureS: 25, everyS: 1, nearM: 8, radiusM: 70, share: 0.6, spreadM: 5 },
     /** PO 2026-12-17: the air-raid wail from the town-hall horns for the whole lure (slow 9 s sweeps), then it fades. */

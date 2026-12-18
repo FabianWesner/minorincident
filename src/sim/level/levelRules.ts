@@ -209,8 +209,8 @@ export interface LevelRules {
   readonly respawn: {
     /** Seconds the infected ignore the respawned courier; the shared respawn clock falls back to the retry mercy delay. */
     readonly threatDelayS: number | null;
-    /** Checkpoint-specific retry clear radius, pursuit radius and delay. Missing entries use the ordinary retry values. */
-    readonly mercy: Readonly<Record<string, { readonly clearM: number; readonly pursueM: number; readonly delayS: number }>>;
+    /** Checkpoint-specific retry clear radius, pursuit radius, delay and optional invulnerable grace seconds. Missing entries use the ordinary retry values. */
+    readonly mercy: Readonly<Record<string, { readonly clearM: number; readonly pursueM: number; readonly delayS: number; readonly graceS?: number }>>;
   };
 }
 

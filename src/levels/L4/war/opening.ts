@@ -47,6 +47,8 @@ export function armSiren(war: LevelFourWar): void {
   if (s.phase === 'war' && !s.director.lines[0].brokeAt && war.world.tick < s.turnAt + ticks(l4.opening.armedS)) return;
   m.setState('siren-armed', true);
   m.radio('L4.siren-armed');
+  // The respawn point moves to the camp side of the siren control: dying on the run must not send her 30 m back through the horde.
+  war.campCheckpoint(m.state.checkpoint && m.state.checkpoint !== 'arrival' ? m.state.checkpoint : 'turn', 0);
 }
 
 /** Waypoint 2: the siren sounds. It starts the lure and, if the army still holds, calls "Fall back!". */
@@ -127,6 +129,50 @@ export function sirenLure(war: LevelFourWar): number {
     lured++;
   }
   return lured;
+}
+
+/**
+ * The siren control stays free of standing bodies (QA 2026-12-18: ~45 infected buried the ring, 40 s for 3 m): while it is armed and
+ * unrung and the courier is near, every half second the idle infected inside `ringClearM` of it step out to the ring edge. Bodies that
+ * are biting, downed, emerging or Alphas stay, so a fight at the ring is still a fight.
+ */
+export function clearSirenRing(war: LevelFourWar): void {
+  const s = war.s,
+    w = war.world;
+  if (s.sirenAt || !war.mission.state.states['siren-armed'] || w.tick % 30 !== 0) return;
+  const O = l4.opening,
+    ring = war.anchor('l4-siren'),
+    p = w.entities.get(1)!.transform;
+  if (dist(p, ring) > O.ringNearM) return;
+  const ai = w.systems.infected!;
+  for (const e of ai.active) {
+    const b = e.infected;
+    if (!b || e.hidden || e.corpse || e.emerging || e.health.current <= 0 || (b.recoverAt ?? -1) >= 0 || e.archetype === 'infected.alpha') continue;
+    if (b.specialAttack || b.state === 'attack' || b.human?.mode === 'bite' || e.combat?.attacking) continue;
+    const d = dist(e.transform, ring);
+    if (d >= O.ringClearM) continue;
+    const r = e.combat?.radius ?? 0.45,
+      k = d > 0.1 ? 1 / d : 0,
+      away = phaseOf(keyed(e), 360) / 360 * Math.PI * 2;
+    const dx = k ? (e.transform.x - ring.x) * k : dCos(away),
+      dz = k ? (e.transform.z - ring.z) * k : dSin(away);
+    let moved = false;
+    for (let n = 0; n < 12 && !moved; n++) {
+      const a = ((n % 2 ? 1 : -1) * Math.ceil(n / 2) * Math.PI) / 6,
+        c = dCos(a),
+        sn = dSin(a);
+      for (let m = O.ringClearM + 0.4; m <= O.ringClearM + 3; m += 0.8) {
+        const to = { x: ring.x + (dx * c - dz * sn) * m, z: ring.z + (dx * sn + dz * c) * m };
+        if (!ai.nav.clear(to.x, to.z, r) || !w.solids.clear({ ...to, y: e.transform.y }, r, e.id)) continue;
+        Object.assign(e.transform, to);
+        w.solids.remember(e, 'l4.siren.ring');
+        w.spatial.set(e.id, to.x, to.z);
+        if (e.locomotion) e.locomotion.vx = e.locomotion.vz = 0;
+        moved = true;
+        break;
+      }
+    }
+  }
 }
 
 /** Runs the lure on its cadence and once more when it ends (the release). */
