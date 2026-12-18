@@ -137,6 +137,37 @@ export function waiting(controller: LevelNineDriving): boolean {
   );
 }
 
+/**
+ * l9-polish: a hull that stands still with the gas held (a pile of zebras, leapers clinging to it) pushes through. After
+ * `cfg.shove.ticks` the boarders are shaken off, bodies within reach are shoved clear of the hull sideways and the hull rolls on;
+ * the shove repeats until it moves. Hull contact billing, infected stats and the stuck-reverse recovery are untouched.
+ */
+function shoveStall(controller: LevelNineDriving, gasHeld: boolean): void {
+  const k = cfg.shove,
+    w = controller.w,
+    car = controller.car;
+  if (!gasHeld || car.physics.speed >= k.speedMs || car.entity.vehicle!.recoveringUntil > w.tick) {
+    controller.stallTicks = 0;
+    return;
+  }
+  controller.stallTicks++;
+  if (controller.stallTicks < k.ticks || (controller.stallTicks - k.ticks) % k.repeatTicks !== 0) return;
+  const p = car.entity.transform,
+    c = dCos(p.yaw),
+    s = dSin(p.yaw),
+    near: number[] = [];
+  if (car.entity.vehicle!.attached.length) w.systems.vehicles!.release(car);
+  w.spatial.query({ x: p.x, z: p.z, r: car.physics.def.length / 2 + k.reachM }, near);
+  for (const id of near) {
+    const e = w.entities.get(id);
+    if (!e || e.kind !== 'infected' || e.hidden || e.infected?.hidden || car.physics.hullDistance(e.transform.x, e.transform.z) > k.reachM) continue;
+    const side = (e.transform.x - p.x) * s + (e.transform.z - p.z) * c >= 0 ? 1 : -1;
+    w.knockback.apply(e, { x: s * side, z: c * side }, k.pushM);
+  }
+  const v = car.physics.body.linvel();
+  car.physics.body.setLinvel({ x: c * k.rollMs, y: v.y, z: -s * k.rollMs }, true);
+}
+
 export function breakFree(controller: LevelNineDriving): void {
   const w = controller.w,
     car = controller.car,
@@ -156,6 +187,7 @@ export function breakFree(controller: LevelNineDriving): void {
   // instead: gas held (W, stick, or LMB in mouse-only) and the hull not `pin.moveM` from where it stood `pin.ticks` ago = pinned.
   const input = w.inputFrame,
     gas = Math.abs(input.drive?.throttle ?? 0) > 0.5 || dHypot(input.move.x, input.move.z) > 0.5 || input.left.held;
+  shoveStall(controller, driving && gas);
   if (!driving || !gas) controller.pin = null;
   else if (!controller.pin || dist(p, controller.pin) > cfg.pin.moveM) controller.pin = { x: p.x, z: p.z, tick };
   // l9-evac-redesign: leaving the bay after the gate opens must never feel stuck; a pinned hull there is set free after 2.5 s.

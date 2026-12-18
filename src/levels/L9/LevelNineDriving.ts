@@ -482,6 +482,8 @@ export class LevelNineDriving {
   }
   /** Where the hull stood when the driver last made progress with the gas held. */
   pin: { x: number; z: number; tick: number } | null = null;
+  /** Consecutive ticks the hull stood (< cfg.shove.speedMs) with the gas held (course.ts `shoveStall`). */
+  stallTicks = 0;
   /** The APC is on a boost strip's 4 s engine boost. */
   boosting(id: number): boolean {
     return id === l9Of(this.mission)?.state.carId && this.w.tick < (this.state.boostUntil ?? -1) && !this.holding(id);
