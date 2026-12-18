@@ -11,7 +11,7 @@ import { dist } from '../../../core/maths';
 import { dHypot } from '../../../core/deterministicMath';
 import type { L8BossArenas, BossTick } from '../L8BossArenas';
 import { gorillaCover, predict, beginCycle, traverse, traverseStep, unwedge, scavenge } from './tactics';
-import { start, advanceMove, recover, orbit, walk, leashed, zebraStampede } from './moves';
+import { start, advanceMove, recover, orbit, walk, leashed, zebraStampede, elephantWindup } from './moves';
 import { recentlyHit } from './awareness';
 
 /** From the engaged flag on: the fight steps in order; the first one that decides ends the tick. */
@@ -162,7 +162,7 @@ export function controlStaging(arenas: L8BossArenas, e: EntitySnapshot, c: BossT
       const home = (editBossDetails(e).pace ??= { x: e.transform.x, z: e.transform.z }),
         leg = Math.floor(w.tick / 210) % 3;
       if (leg === 2 && !b.specialAttack) {
-        if (w.tick % 210 === 0) start(arenas, e, 'elephant.swipe', 42, 0, 0);
+        if (w.tick % 210 === 0) start(arenas, e, 'elephant.swipe', elephantWindup.swipe, 0, 0);
         else walk(arenas, e, home, 2);
       } else if (b.specialAttack) advanceMove(arenas, e, arena);
       else walk(arenas, e, { x: home.x + (leg ? 3.5 : -3.5), z: home.z }, 2.6);
@@ -561,8 +561,8 @@ export function controlLead(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick
     walk(arenas, e, leashed(arenas, e, arena, p.transform), 6.72);
   } else if (arena.id === 'elephant' && dist(e.transform, p.transform) < 4 && w.tick >= (arena.graceAt ?? 0) && w.tick >= boss.readyAt) {
     // PO 11-30: up close he alternates the trunk swipe with the reared stomp (leave the ring).
-    if (arena.cycle % 2) start(arenas, e, 'elephant.swipe', 42, 0, 5.5);
-    else start(arenas, e, 'elephant.stomp', 60, 0, 6);
+    if (arena.cycle % 2) start(arenas, e, 'elephant.swipe', elephantWindup.swipe, 0, 5.5);
+    else start(arenas, e, 'elephant.stomp', elephantWindup.stomp, 0, 6);
     // Between its big moves it keeps swinging at her up close (PO 2026-12-16), one close move every 2.5 s.
     boss.readyAt = w.tick + 150;
   } else if (arena.id === 'elephant') walk(arenas, e, predict(arenas, e, 0.8, arena), 5);
@@ -666,7 +666,7 @@ function stallCharge(arenas: L8BossArenas, e: EntitySnapshot, c: BossTick): bool
         2 <
         gap
     ) {
-      start(arenas, e, 'elephant.stomp', 60, 0, gap + 1);
+      start(arenas, e, 'elephant.stomp', elephantWindup.stomp, 0, gap + 1);
       editBossDetails(e).motionProgress = { ...e.transform, at: w.tick };
       return true;
     }

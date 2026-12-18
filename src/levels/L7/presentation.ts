@@ -76,13 +76,17 @@ export const levelSevenPresentation: LevelPresentation = {
     // The level's own rescue: the group that boarded the departure alive (always shown, also 0).
     resultStats: mission => ({ saved: mission.state.result?.rescued ?? 0 }),
     // Inside the corridor the ring stands at the bus (the step's west entrance) instead of the east mouth behind her.
-    marker: mission =>
-      mission.state.steps.corridor?.status === 'active' && l7EncountersOf(mission.world)?.corridorMarkerAtBus()
-        ? mission.anchor('l7-bus-boarding')
-        : undefined,
+    marker: mission => {
+      if (mission.state.steps.corridor?.status === 'active' && l7EncountersOf(mission.world)?.corridorMarkerAtBus())
+        return mission.anchor('l7-bus-boarding');
+      const departure = l7DepartureOf(mission.world);
+      return departure && mission.state.steps.departure?.status === 'active' ? departure.ringTarget() : undefined;
+    },
     text: (mission, fallback) => {
       const s = mission.state,
         w = mission.world;
+      const departure = l7DepartureOf(w);
+      if (departure && s.steps.departure?.status === 'active') return departure.objectiveLine();
       const encounters = l7EncountersOf(w);
       if (!encounters || s.steps.corridor?.status !== 'active') return undefined;
       const group = encounters.corridorGroup(),
@@ -112,9 +116,9 @@ export const levelSevenPresentation: LevelPresentation = {
         const status = departure.boardingStatus();
         return {
           kind: 'boarding',
-          count: ` · ${status.count}`,
+          // The objective line carries the state and the one distance; the panel keeps only the pin at the survivor still on the way.
+          count: '',
           target: status.target ? { id: status.target.id, x: status.target.x, z: status.target.z, name: status.target.name } : undefined,
-          waiting: status.waiting || undefined,
         };
       }
       return undefined;

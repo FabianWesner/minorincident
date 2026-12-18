@@ -137,6 +137,12 @@ export function escapeMarker(controller: LevelEightZoo): void {
       text = `Kill ${label} ${next.ids.length - alive}/${next.ids.length}`;
       // The bounded-arena objective stays on safe ground rather than following airborne animals.
       at = { x: (stage.zone.x0 + stage.zone.x1) / 2, z: (stage.zone.z0 + stage.zone.z1) / 2 };
+      // QA 12-18: 'Kill elephant 0/1 · 1 m' sat on the previous attempt's corpse at the yard centre. The bull is the one target,
+      // so the marker follows the living animal (not the airborne ones: flamingos and the ledge gorilla keep the centre).
+      if (next.id === 'elephant') {
+        const bull = next.ids.map(id => w.entities.get(id)).find(e => e && e.health.current > 0);
+        if (bull) at = { x: bull.transform.x, z: bull.transform.z };
+      }
       // s78 QA: with the last one or two flamingos idling at the far rim, a centre marker
       // reads as "done here". Point at the nearest survivor, clamped 2 m inside the pen.
       if (next.id === 'flamingo' && alive > 0 && alive <= 2) {

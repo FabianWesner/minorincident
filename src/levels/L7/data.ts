@@ -61,6 +61,8 @@ export const l7Encounters = {
 export const l7Departure = {
   /** Reach this radius to start boarding; followers keep loading while the courier covers the rear and boards last. */
   boardRadius: 6,
+  /** With everyone aboard, the shot starts when she is this close (or already aboard); no need to walk back to the door. */
+  departRadius: 24,
   /** Departure approach includes crowd separation in this movement bound. */
   followMs: 6.5,
   /** Where survivors queue (in front of the bus nose) and the door they step through; one new passenger at most every `gapTicks`. */
