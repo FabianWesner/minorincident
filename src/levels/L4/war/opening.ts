@@ -133,7 +133,7 @@ export function sirenLure(war: LevelFourWar): number {
 
 /**
  * The siren control stays free of standing bodies (QA 2026-12-18: ~45 infected buried the ring, 40 s for 3 m): while it is armed and
- * unrung and the courier is near, every half second the idle infected inside `ringClearM` of it step out to the ring edge. Bodies that
+ * unrung and the courier is near, every half second the idle infected inside `ringClearM` of it are sent walking (their own scripted walk, normal speed, no teleport) to just outside the ring. Bodies that
  * are biting, downed, emerging or Alphas stay, so a fight at the ring is still a fight.
  */
 export function clearSirenRing(war: LevelFourWar): void {
@@ -156,19 +156,22 @@ export function clearSirenRing(war: LevelFourWar): void {
       away = phaseOf(keyed(e), 360) / 360 * Math.PI * 2;
     const dx = k ? (e.transform.x - ring.x) * k : dCos(away),
       dz = k ? (e.transform.z - ring.z) * k : dSin(away);
-    let moved = false;
-    for (let n = 0; n < 12 && !moved; n++) {
+    // Already walking off to a point outside the ring: leave it alone.
+    if (b.scripted && dist(b.scripted, ring) >= O.ringClearM) continue;
+    for (let n = 0; n < 12; n++) {
       const a = ((n % 2 ? 1 : -1) * Math.ceil(n / 2) * Math.PI) / 6,
         c = dCos(a),
         sn = dSin(a);
-      for (let m = O.ringClearM + 0.4; m <= O.ringClearM + 3; m += 0.8) {
-        const to = { x: ring.x + (dx * c - dz * sn) * m, z: ring.z + (dx * sn + dz * c) * m };
-        if (!ai.nav.clear(to.x, to.z, r) || !w.solids.clear({ ...to, y: e.transform.y }, r, e.id)) continue;
-        Object.assign(e.transform, to);
-        w.solids.remember(e, 'l4.siren.ring');
-        w.spatial.set(e.id, to.x, to.z);
-        if (e.locomotion) e.locomotion.vx = e.locomotion.vz = 0;
-        moved = true;
+      let to: { x: number; z: number } | null = null;
+      for (let m = O.ringClearM + 0.8; m <= O.ringClearM + 3.4; m += 0.8) {
+        const t = { x: ring.x + (dx * c - dz * sn) * m, z: ring.z + (dx * sn + dz * c) * m };
+        if (ai.nav.clear(t.x, t.z, r) && w.solids.clear({ ...t, y: e.transform.y }, r, e.id)) {
+          to = t;
+          break;
+        }
+      }
+      if (to) {
+        b.scripted = to;
         break;
       }
     }
