@@ -12,7 +12,7 @@ import { dist } from '../../../core/maths';
 import { l8Of } from '../access';
 import { dHypot, dAtan2, dCos, dSin } from '../../../core/deterministicMath';
 import type { L8BossArenas, L8ArenaState } from '../L8BossArenas';
-import { start, walk, zebraStampede } from './moves';
+import { start, walk, zebraStampede, elephantWindup } from './moves';
 
 /** r42-arenas (r41-vqa: 'the gorilla is dead in ~7 s to the MG ... and never hits her'). Its HP is untouched; a gorilla that loses >= 90 HP in 1.5 s
  * while she is still more than 6 m away breaks line of sight behind the nearest standing pillar for ~2 s, then comes out at a run with a pound, so a
@@ -190,7 +190,7 @@ export function beginCycle(arenas: L8BossArenas, e: EntitySnapshot, arena: L8Are
     const d = dist(e.transform, arenas.w.entities.get(1)!.transform),
       turn = arena.cycle % 3;
     if (turn === 1) start(arenas, e, 'elephant.trumpet', 48, 0, 0);
-    else if (turn === 2 && d <= 9) start(arenas, e, 'elephant.stomp', 60, 0, 6);
+    else if (turn === 2 && d <= 9) start(arenas, e, 'elephant.stomp', elephantWindup.stomp, 0, 6);
     else start(arenas, e, 'elephant.charge', arena.phase === 2 ? 42 : 54, 44, 1.75);
   } else if (arena.id === 'gorilla') {
     const pillar =

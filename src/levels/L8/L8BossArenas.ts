@@ -84,6 +84,8 @@ function freshRuntime() {
   return {
     gateStates: new Map<string, boolean>(),
     strays: new Map<number, number>(),
+    /** The elephant has already spared the courier once in this attempt (arenas/moves.hit). */
+    elephantMercy: false,
     /** Route grids at a big animal's own body clearance, per radius, rebuilt when the infected grid changes (arenas/moves.walk). */
     bodyNavs: new Map<number, { source: NavGrid; revision: number; tick: number; grid: NavGrid }>(),
   };

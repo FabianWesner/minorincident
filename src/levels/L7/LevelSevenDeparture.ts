@@ -26,7 +26,8 @@ export interface L7DepartureState {
   readyAt: number | null;
 }
 const NAV_BUS = blockerIds.navBus;
-const ease = (t: number) => t * t * (3 - 2 * t);
+/** A gentle ease: a plain smoothstep leaves the bus nearly still for the first and last two seconds, so a 9 s shot read as ~4 s of motion. */
+const ease = (t: number) => 0.5 * t + 0.5 * t * t * (3 - 2 * t);
 
 /**
  * L7-E2: boarding of the living survivors, the departure shot and the L8 handover. The bus is a set piece (kinematic, like
@@ -244,8 +245,25 @@ export class LevelSevenDeparture {
     this.boarding.watch(living);
     if (this.boarding.done(living)) {
       s.readyAt ??= w.tick;
-      if (d <= cfg.boardRadius && (!living.length || w.tick - s.readyAt >= 60)) this.depart();
+      // Everyone is aboard: the shot starts once she is anywhere near the bus (a player who walked off still sees it happen).
+      if (d <= cfg.departRadius && (!living.length || w.tick - s.readyAt >= 60)) this.depart();
     } else s.readyAt = null;
+  }
+  /** True once boarding has started and every living follower is aboard: the only thing left is the courier. */
+  allAboard(): boolean {
+    return this.state.phase === 'boarding' && this.boarding.done(this.living());
+  }
+  /** The one objective line for the departure step (the shared tracker adds the single distance to the bus). */
+  objectiveLine(): string {
+    const living = this.living();
+    const { aboard, total } = this.boarding.status(living);
+    if (this.state.phase === 'waiting') return total ? 'Go to the bus to start boarding' : 'Get on the bus';
+    if (this.boarding.done(living)) return total ? "Everyone's aboard \u2014 get on the bus" : 'Get on the bus';
+    return `Wait for the group: ${aboard}/${total}`;
+  }
+  /** Where the ring stands: the bus anchor while the group loads, the door once everyone is aboard. */
+  ringTarget(): { x: number; z: number } {
+    return this.allAboard() ? { x: cfg.door.x, z: cfg.door.z } : { x: this.anchor[0], z: this.anchor[2] };
   }
   /** The departure wait shares the existing objective HUD with the L5 metro status. */
   boardingStatus(): { count: string; waiting: string; target?: { x: number; z: number; id: number; name: string } } {

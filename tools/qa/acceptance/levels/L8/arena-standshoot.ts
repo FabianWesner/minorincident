@@ -39,6 +39,7 @@ try {
           .join(' ');
       w.applyInput = (frame, scheme) => {
         const arena = arenaOf();
+        // NATIVE=1: the complete bot keeps playing (its own dodging); only the deaths and hits are counted.
         if (!engagedAt || arena.phase === 3) {
           apply(frame, scheme);
           return;
@@ -81,6 +82,10 @@ try {
                 `g@${e.transform.x.toFixed(1)},${e.transform.z.toFixed(1)} clear=${w.systems.infected!.nav.clear(e.transform.x, e.transform.z, 0)} p@${p.transform.x.toFixed(1)},${p.transform.z.toFixed(1)} d=${Math.hypot(e.transform.x - p.transform.x, e.transform.z - p.transform.z).toFixed(1)}`,
               );
           }
+        if (process.env.NATIVE) {
+          apply(frame, scheme);
+          return;
+        }
         if (p.health.current <= 0) {
           apply(emptyInput(), scheme);
           return;

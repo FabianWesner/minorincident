@@ -30,6 +30,11 @@ const flamingoFlightMinTicks = 45;
  * gate, by other birds, by props) and flies the rest of the way at once instead of waiting out the 5 s cap. */
 const flamingoWedged = { ticks: 30, minM: 0.25 };
 
+/** Elephant telegraphs (ticks). QA 12-18: the 0.7 s swipe and 1 s stomp ring (6 m) left a standing courier no time to read and leave it. */
+export const elephantWindup = { swipe: 54, stomp: 78 } as const;
+/** Health a courier keeps (at most) when an elephant blow would kill her for the first time in an attempt (a near miss, not a death). */
+const elephantMercyLeft = 15;
+
 export function start(
   arenas: L8BossArenas,
   e: EntitySnapshot,
@@ -632,6 +637,20 @@ export function hit(arenas: L8BossArenas, e: EntitySnapshot, amount: number, stu
       const other = w.entities.get(id)?.infected?.specialAttack;
       if (other?.move === 'zebra.stampede' && !other.hitIds.includes(1)) other.hitIds.push(1);
     }
+  // QA 12-18 (elephant killed her in ~10 s, nine bot deaths): the first blow of an attempt that would kill her leaves her
+  // staggering at 15 HP, a field kit lands at her feet and the bull waits 5 s (once per attempt; the runtime resets on every restore).
+  if (a.move.startsWith('elephant.') && !arenas.runtime.elephantMercy) {
+    const courier = w.entities.get(1)!;
+    if (amount >= courier.health.current) {
+      arenas.runtime.elephantMercy = true;
+      // Nothing is added: a courier already below 15 HP keeps what she has and the blow only knocks her down.
+      amount = courier.health.current - Math.min(courier.health.current, elephantMercyLeft);
+      const yard = arenas.state.find(s => s.id === 'elephant')!;
+      yard.graceAt = Math.max(yard.graceAt ?? 0, w.tick + 300);
+      w.systems.pickups!.spawn('medkit', { x: courier.transform.x, z: courier.transform.z });
+      arenas.announce('A field kit! Grab it before the bull turns.');
+    }
+  }
   const damage = w.systems.combat!.damage.apply({
     sourceId: e.id,
     targetId: 1,
