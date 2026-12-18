@@ -604,7 +604,9 @@ export class Hud {
     attribute(this.corgiBadge, 'aria-label', corgiStatus);
     attribute(this.corgiBadge, 'data-state', corgi ? (rejoining ? 'rejoining' : corgiHiding ? 'hiding' : 'following') : 'awaiting-rescue');
     this.place(this.playerPin, px, pz, px, pz);
-    style(this.playerPin, 'rotate', `${-player.transform.yaw + Math.PI / 2 + this.radarYawRad}rad`);
+    // One transform, centred first: the separate `rotate` property turned the arrow about its box centre BEFORE the pin's
+    // translate(-50%,-50%), swinging the arrow up to 13 px off the radar centre (PO 12-18: the player seemed to stand off-centre).
+    style(this.playerPin, 'transform', `translate(-50%,-50%) rotate(${-player.transform.yaw + Math.PI / 2 + this.radarYawRad}rad)`);
     const objective = objectiveView(mission, player.transform),
       anchor = objective.anchor;
     // The map shows the destination only; route discovery is left to the player.

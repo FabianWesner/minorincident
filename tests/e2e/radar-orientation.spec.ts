@@ -76,7 +76,14 @@ for (const { level, want, name } of levels) {
           const ground = { right: (g[0] * gr[0] + g[1] * gr[1]) / nr, up: (g[0] * gu[0] + g[1] * gu[1]) / nu };
           // First person: horizontal view angle of the anchor, from the NDC x and the lens.
           const hAngle = Math.atan(q[0] * a.camera.lens().aspect * Math.tan((lens.fovDeg * Math.PI) / 360));
+          // Where the pins are DRAWN (bounding boxes) against where they are placed: the player arrow sits on the radar centre,
+          // the objective dot on its left/top (PO 12-18: the arrow was swung up to 13 px off-centre by its rotation).
+          const mapBox = document.querySelector('.hud-map')!.getBoundingClientRect(), boxOf = (el: Element) => el.getBoundingClientRect();
+          const arrow = boxOf(document.querySelector('.hud-pin-player')!), dotBox = boxOf(pin);
+          const arrowOff = Math.hypot(arrow.x + arrow.width / 2 - (mapBox.x + mapBox.width / 2), arrow.y + arrow.height / 2 - (mapBox.y + mapBox.height / 2));
+          const dotOff = Math.hypot(dotBox.x + dotBox.width / 2 - (mapBox.x + (mapBox.width * parseFloat(pin.style.left)) / 100), dotBox.y + dotBox.height / 2 - (mapBox.y + (mapBox.height * parseFloat(pin.style.top)) / 100));
           return {
+            arrowOff, dotOff,
             moved: Math.hypot(p.x - target.x, p.z - target.z), front: lens.firstPerson ? q[2] < 1.01 && (anchor.x - p.x) * Math.cos(p.yaw) - (anchor.z - p.z) * Math.sin(p.yaw) > 0 : q[2] < 1 && ((Math.abs(q[0]) < 0.9 && Math.abs(q[1]) < 0.9)), firstPerson: lens.firstPerson,
             dot, s, ground, hAngle, radarDist: Math.hypot(dot.x, dot.y),
           };
@@ -84,6 +91,8 @@ for (const { level, want, name } of levels) {
         spot,
       );
       if ('skip' in r || (r.moved > 2 && !r.firstPerson) || !r.front || r.radarDist < 3) continue;
+      expect(r.arrowOff, `${level}: player arrow centred on the radar`).toBeLessThan(2.5);
+      expect(r.dotOff, `${level}: objective dot drawn where it is placed`).toBeLessThan(4);
       const radarAngle = Math.atan2(r.dot.x, r.dot.y); // from radar-up, clockwise
       const expected = r.firstPerson ? r.hAngle : Math.atan2(r.ground.right, r.ground.up);
       const label = `${level} bearing ${spot.bearing} dist ${spot.dist}: radar ${deg(radarAngle).toFixed(1)} deg vs screen ${deg(expected).toFixed(1)} deg`;
