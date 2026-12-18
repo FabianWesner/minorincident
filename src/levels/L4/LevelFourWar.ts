@@ -43,7 +43,7 @@ import { findClear } from '../../core/findClear';
 import { spawnConvoy, spawnCars, ride, convoySound, parkNav, finishRide } from './war/convoy';
 import { spawnPeople, spawnSoldiers, issueGun, turn, engageAll, configureRefuges } from './war/population';
 import { perimeter, gateNav, openGate } from './war/perimeter';
-import { spawnOpening, takeKey, armSiren, soundSiren, updateSiren, updateSquad } from './war/opening';
+import { spawnOpening, takeKey, armSiren, soundSiren, updateSiren, updateSquad, clearSirenRing } from './war/opening';
 import { followBreachHorde, nativeJoinsRetreat, alphaJoinsRetreat } from './war/retreat';
 import { streetReserve, reserveSlots, retireIdleForCollapse, spawnRoom, spawnHeadroom, emergenceRoom, alphas, waves } from './war/waves';
 import { insideRing, escapeWindow, outsidePerimeter } from './war/line';
@@ -600,7 +600,10 @@ export class LevelFourWar {
   campCheckpoint(id: string, line: number): void {
     const player = this.world.entities.get(1)!.transform;
     const threats = this.infected.active.filter(e => !e.corpse && (e.health.current > 0 || e.infected!.recoverAt >= 0));
-    const posts = l4.director.checkpoints[Math.min(line, l4.director.checkpoints.length - 1)].map(([x, z]) => {
+    // While the siren is armed and unrung a death respawns on the camp side of the control (a short run), not at the camp 30 m away.
+    const toSiren = this.mission.state.states['siren-armed'] && !this.s.sirenAt && this.s.phase === 'war',
+      spots = toSiren ? l4.opening.runPosts : l4.director.checkpoints[Math.min(line, l4.director.checkpoints.length - 1)];
+    const posts = spots.map(([x, z]) => {
       const at = this.snap({ x, z }, 0.35);
       return { at, clearance: Math.min(...threats.map(e => dist(e.transform, at))) };
     });
@@ -609,6 +612,8 @@ export class LevelFourWar {
     const safe = posts.filter(p => p.clearance >= respawnRule.clearM);
     if (safe.length) safe.sort((a, b) => dist(a.at, player) - dist(b.at, player));
     else posts.sort((a, b) => b.clearance - a.clearance || dist(a.at, player) - dist(b.at, player));
+    // The clearest siren-run post when several are safe (the nearest-to-courier order would pick the one the horde stands on).
+    if (toSiren && safe.length) safe.sort((a, b) => b.clearance - a.clearance);
     this.mission.requestCheckpoint(id, (safe[0] ?? posts[0]).at);
   }
 
@@ -709,6 +714,7 @@ export class LevelFourWar {
       if (s.phase === 'collapse') retireIdleForCollapse(this);
       if (tick % 10 === 0) armSiren(this);
       updateSiren(this);
+      clearSirenRing(this);
       updateSquad(this);
       if (s.phase === 'cellar') cellarUpdate(this);
     }

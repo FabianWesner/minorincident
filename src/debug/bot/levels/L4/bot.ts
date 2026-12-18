@@ -227,7 +227,8 @@ export class LevelFourBot {
       s = m.state.l4!,
       player = w.entities.get(1)!,
       p = player.transform;
-    const name = s.sirenAt ? 'l4-armoury' : 'l4-siren',
+    // PO 2026-12-17 flow: the 30 s hold is fought at the camp (the quartermaster); only the armed siren sends the courier on its run.
+    const name = s.sirenAt ? 'l4-armoury' : m.state.states['siren-armed'] ? 'l4-siren' : 'l4-quartermaster',
       goal = m.def.anchors[name];
     // Keep moving while shooting: stopping for every shot lets the horde close in.
     const movingFight = (range: number) => {
@@ -260,8 +261,8 @@ export class LevelFourBot {
       return frame;
     }
     if (go(goal, 0.4, name)) {
-      // At the truck or the armed panel: hold E. At the panel before the army arms it: fight from there.
-      if (name === 'l4-siren' && !m.state.states['siren-armed']) fight(newbie ? 13 : 20);
+      // At the truck or the armed panel: hold E. At the camp post during the hold: fight from there.
+      if (name === 'l4-quartermaster') fight(newbie ? 13 : 20);
       else frame.interact = !newbie || this.rng.next() < 0.6;
       return frame;
     }

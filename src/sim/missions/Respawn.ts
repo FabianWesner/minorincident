@@ -148,7 +148,8 @@ export function respawnHold(world: SimWorld): NonNullable<SimWorld['respawnRing'
 export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = true): void {
   const player = world.entities.get(1)!;
   const mercyRule = world.rules.respawn.mercy[world.systems.missions?.state.checkpoint ?? ''];
-  const retryMercy = mercyRule ? { clearM: mercyRule.clearM, pursueM: mercyRule.pursueM, delayS: mercyRule.delayS } : undefined;
+  const retryMercy = mercyRule ? { clearM: mercyRule.clearM, pursueM: mercyRule.pursueM, delayS: mercyRule.delayS } : undefined,
+    graceS = mercyRule?.graceS ?? respawnRule.graceS;
   clearThreat(world, anchor, retryMercy);
   // Admission owners can read the same live ring and delay that protect this respawn.
   world.respawnRing = {
@@ -157,13 +158,13 @@ export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = t
     radius: retryMercy?.pursueM ?? respawnRule.pursueM,
     until: world.tick + ticks(world.rules.respawn.threatDelayS ?? retryMercy?.delayS ?? respawnRule.delayS),
   };
-  if (player.survivor) player.survivor.invulnerableUntil = world.tick + ticks(respawnRule.graceS);
+  if (player.survivor) player.survivor.invulnerableUntil = world.tick + ticks(graceS);
   if (world.systems.player?.prepareRespawn(world.tick)) return;
   const at = snap(world, anchor);
   if (!at) {
     Object.assign(player.transform, anchor, { y: player.survivor?.checkpoint.y ?? player.transform.y });
     world.solids.admit(player, 'checkpoint.respawn', respawnRule.snapM);
-    if (player.pendingAdmission) player.pendingAdmission.graceTicks = ticks(respawnRule.graceS);
+    if (player.pendingAdmission) player.pendingAdmission.graceTicks = ticks(graceS);
     gatherAllies(world, anchor, worldKept);
     world.solids.reservePlayerStart();
     return;
@@ -173,7 +174,7 @@ export function respawnAtCheckpoint(world: SimWorld, anchor: Spot, worldKept = t
   world.physics.playerBody!.setTranslation(player.transform, true);
   world.previousPlayer = { ...player.transform };
   world.spatial.set(1, at.x, at.z);
-  if (player.survivor) player.survivor.invulnerableUntil = world.tick + ticks(respawnRule.graceS);
+  if (player.survivor) player.survivor.invulnerableUntil = world.tick + ticks(graceS);
   // E32 ready is an exact pre-assault snapshot; keep its captured defenders and cooldowns.
   gatherAllies(world, at, worldKept);
   world.solids.reservePlayerStart();
