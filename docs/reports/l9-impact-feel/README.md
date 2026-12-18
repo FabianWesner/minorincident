@@ -54,3 +54,14 @@ bonnet (row 1), speed 63 -> 57 km/h at the ram, a barricade tumbling off the lef
 - Hit a street lamp / utility pole at speed: bang + jolt, no false crash on checkpoint loads or the L9 crash handover.
 - L2 fire engine and L8 APC: kerbs and prop hits shake the follow camera lightly; no shake on idle.
 - Rough-ground rumble (off-road) is subtle by design; dashboard needles/wipers do not jitter (not built).
+
+## 12-18 follow-up: gatling still cold on PROD c14f023b8 (lane gatling-fire-2)
+
+PO: "The Gatling gun is following the mouse, but is not shooting when I click." Her replay (440d02a0, replayed on main): input fine
+(scheme mouse-keyboard, `left` held, aimPoint set, vehicle manned) but `VehicleGun` saw `left` all false. Cause:
+`ControlIntent.resolve` moves LMB (`left`) onto the selected weapon's side when `mouseAttack` is set; her save had the army MG
+selected in the RIGHT rack, so `left` was zeroed and `right` set. A fresh save selects LEFT, which is why the 12-17 e2e passed.
+Fix: no remap while the roof gun is manned (`vehicleGun.manned()`). Also: Hide UI (H) hid the cab frame (it lives in `.hud`); the
+frame/gauges now stay (`body.ui-hidden .hud>:not(.apc-controls)`). The "huge floating barrel, no frame" PO screenshot was Hide UI.
+e2e `l9-cab-gatling.spec.ts`: LEFT and RIGHT selected weapon, real mouse at start, after culvert ramp, after checkpoint restore;
+RIGHT is red without the fix (0 rounds).
