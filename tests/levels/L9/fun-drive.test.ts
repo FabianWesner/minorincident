@@ -229,16 +229,17 @@ test('L9 stall shove: a hull held still with the gas down shakes its boarders of
     const gas = emptyInput();
     gas.drive = { throttle: 1, steer: 0 };
     const before = bodies.map(id => world.entities.get(id)!.transform.z);
-    for (let i = 0; i < 100; i++) {
-      // The pile pins the hull: hold it at a standstill for 60 ticks (the shove's stall window).
-      if (i < 60) {
+    const stall = l9Course.shove.ticks;
+    for (let i = 0; i < stall + 40; i++) {
+      // The pile pins the hull: hold it at a standstill for the shove's stall window.
+      if (i < stall) {
         car.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
         car.physics.speed = 0;
       }
       world.applyInput(gas, 'keyboard');
       world.update();
-      if (i === 61) {
-        // Right after the shove (tick 60 of the stall).
+      if (i === stall + 1) {
+        // Right after the shove (the last tick of the stall window).
         expect(car.entity.vehicle!.attached.length, 'the boarder is shaken off').toBe(0);
         expect(world.entities.get(rider)!.attachedTo, 'it no longer clings').toBeUndefined();
         expect(car.physics.speed, 'the hull rolls on').toBeGreaterThan(1);
@@ -246,7 +247,7 @@ test('L9 stall shove: a hull held still with the gas down shakes its boarders of
         expect(Math.max(...moved), 'the pile is shoved sideways').toBeGreaterThan(0.5);
       }
     }
-    expect(d.stallTicks, 'the stall counter restarts once the hull rolls').toBeLessThan(60);
+    expect(d.stallTicks, 'the stall counter restarts once the hull rolls').toBeLessThan(stall);
   } finally {
     world.dispose();
   }

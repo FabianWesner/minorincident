@@ -141,9 +141,9 @@ export const l9Course = {
   /** r42-l9pin: a driver holding the gas whose hull has not moved `moveM` for `ticks` is set free (any cause: pile, wedge, stall). */
   pin: { ticks: 660, moveM: 5, bayTicks: 150 },
   /** l9-polish (QA 12-18: 'APC stood at 0 km/h with the gas held among zebras and leapers on the hull, reversing freed it'): a stall of
-   *  `ticks` with the gas held shakes the hull's boarders off and shoves every body within `reachM` of it aside (`pushM` per pass,
+   *  `ticks` (2 s; 1 s let the shove beat the fence-pack boarders in tests/engine/vehicles.test.ts) with the gas held shakes the hull's boarders off and shoves every body within `reachM` of it aside (`pushM` per pass,
    *  repeated every `repeatTicks`), then rolls the hull at `rollMs` so the push-through carries on. No stat of any infected changes. */
-  shove: { ticks: 60, repeatTicks: 20, reachM: 2.4, pushM: 1.4, rollMs: 4, speedMs: 0.5 },
+  shove: { ticks: 120, repeatTicks: 20, reachM: 2.4, pushM: 1.4, rollMs: 4, speedMs: 0.5 },
   bridge: { x: 482, z: 0, halfZ: 6, endX: 508 },
   /** r33-l9polish: the bridge-gate wall (was halfZ 13: an APC circling the bay drove round its open end). It now runs to +-34 m, and the evacuation also starts from anywhere in the bay box. */
   bridgeGate: { x: 472, halfZ: 34 },
