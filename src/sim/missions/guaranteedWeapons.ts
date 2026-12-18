@@ -55,10 +55,15 @@ function handOver(world: SimWorld, action: string): boolean {
       dropped ??= e.id;
     }
   id ??= dropped ?? combat.pickups.spawn(action, { x: player.transform.x, z: player.transform.z }, false, { retain: true });
-  const loadout = combat.runner.loadout.state,
+  const runnerLoadout = combat.runner.loadout,
+    loadout = runnerLoadout.state,
     side = loadout.selectedSide,
     index = loadout[side].index;
+  // Unarmed (fists/kick, the unarmed slot index -1) she takes the new weapon in hand, as walking onto it does.
+  const held = runnerLoadout.definition(runnerLoadout.current(side).id);
+  const unarmed = index === -1 || !!held.bareHands || !!held.kick;
   if (!combat.pickups.deliver(id)) return false;
+  if (unarmed) return true;
   loadout.selectedSide = side;
   loadout[side].index = index;
   return true;
