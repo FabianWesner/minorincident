@@ -1,4 +1,5 @@
 export { l4Anchors } from './anchors';
+import { l4SirenAudio } from './sirenAudio';
 /** L4's arriving evacuees, with a neutral provenance label for the shared civilian snapshot. */
 export const convoyEvacueeSeed = { origin: 'retreat-bus', tier: 'average' as const, arrival: { x: -26, z: -8 } };
 import { dAtan2, dSin, dCos, dHypot } from '../../core/deterministicMath';
@@ -420,20 +421,7 @@ export const l4 = {
     ringNearM: 16,
     worseS: 18,
     lure: { lureS: 25, everyS: 1, nearM: 8, radiusM: 70, share: 0.6, spreadM: 5 },
-    /** PO 2026-12-17: the air-raid wail from the town-hall horns for the whole lure (slow 9 s sweeps), then it fades. */
-    sirenAudio: {
-      holdS: 23,
-      fadeS: 4,
-      periodS: 9,
-      lowHz: 180,
-      highHz: 540,
-      speakerGain: 1.8,
-      bedGain: 0.3,
-      speakers: [
-        [-21, -18.5],
-        [-19.5, -18.5],
-      ] as readonly P[],
-    },
+    sirenAudio: l4SirenAudio,
     /** PO 2026-12-17: the siren calls squad Bravo, 4 riflemen (army stats, shared ally AI) from `from` to `posts` round the siren
      * post, `delayS` after it; it reports in when every live man finished his run (or after `reportS`). */
     squad: {
