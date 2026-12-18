@@ -123,6 +123,10 @@ export class LevelNineCrash {
       // L9 starts with the courier driving: the companion has already boarded too.
       this.seatCompanion(w.entities.get(corgi)!);
     }
+    // The zoo's APC is never worn down (L8 ends the run at 0), so a carried hull with no durability on a fresh entry is a stale
+    // transfer: the crossing starts on the hull the zoo showed, full (QA 12-18: the HUD read 'APC barely functional' on arrival).
+    const carried = w.entities.get(this.state.carId)!;
+    if (payload && !w.systems.progression?.campaign?.l9Crash && carried.health.current < carried.health.max * 0.01) carried.health.current = carried.health.max;
     this.durability.install(this.state.carId);
     for (const actor of payload?.occupants ?? []) {
       const live = w.entities.get(actor.id);

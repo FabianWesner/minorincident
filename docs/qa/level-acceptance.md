@@ -301,7 +301,7 @@ Feel: "false sanctuary → internal mass outbreak with infected animals; fight t
 
 ## L9 · The Crossing (D-CROSSING, dry night, driving the APC)
 
-Feel: "open-country drive: read the road, choose a route, shake off boarders, and reach the evacuation bridge before the horde". Competent **6–8 min** (PO 2026-11-08), deaths **0–1** (tune).
+Feel: "open-country drive: read the road, choose a route, shake off boarders, and reach the evacuation bridge before the horde". Competent **about 2–3 min** (measured 132 s, native complete bot seed 1; was 6–8 min, PO 2026-11-08), deaths **0–1** (tune). Reason for the change: the 6–8 min came from the 2026-11-08 sequence with a forced rail stall, a 20 s repair hold and a 60 s gate; PO 2026-12-16/17 redesigned L9 as a fun drive ("Just let me drive nicely ... more curves, obstacles, jumps", "no forced stop which makes everything super weird", rows L9-19..L9-24), so the length is no longer authored and is not padded to match; the fun is judged by the PO, not the clock.
 
 | Step              | Objective text                      | Player does                                                                     |
 | ----------------- | ----------------------------------- | ------------------------------------------------------------------------------- |

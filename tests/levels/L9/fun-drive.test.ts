@@ -205,3 +205,75 @@ test('L9 new jumps: each added ramp on a long straight launches a floored APC in
     world.dispose();
   }
 }, 180_000);
+
+test('L9 stall shove: a hull held still with the gas down shakes its boarders off and shoves the pile aside, then rolls', async () => {
+  const world = await load();
+  try {
+    const l9 = l9Of(world.systems.missions!)!,
+      d = l9.driving;
+    world.systems.missions!.begin();
+    for (let i = 0; i < 5; i++) world.update();
+    world.systems.combat!.damage.god = true;
+    const car = world.systems.vehicles!.cars.get(l9.state.carId)!,
+      at = busRoadTarget(d, 223),
+      next = busRoadTarget(d, 228),
+      yaw = -Math.atan2(next.z - at.z, next.x - at.x);
+    placeCar(d, car, at.x, at.z, yaw);
+    for (let i = 0; i < 40; i++) world.update();
+    placeCar(d, car, at.x, at.z, yaw);
+    const ai = world.systems.infected!,
+      bodies = [1.6, 2.4, 3.2].map((r, i) => ai.spawn('infected.zebra', { x: at.x + 3 + i, z: at.z + (i % 2 ? r : -r) }, { state: 'chase', yaw: 0 }));
+    const rider = ai.spawn('infected.alpha', { x: at.x - 1, z: at.z + 3 }, { state: 'chase', alphaType: 'leaper' } as never);
+    car.entity.vehicle!.attached.push(rider);
+    world.entities.get(rider)!.attachedTo = car.entity.id;
+    const gas = emptyInput();
+    gas.drive = { throttle: 1, steer: 0 };
+    const before = bodies.map(id => world.entities.get(id)!.transform.z);
+    for (let i = 0; i < 100; i++) {
+      // The pile pins the hull: hold it at a standstill for 60 ticks (the shove's stall window).
+      if (i < 60) {
+        car.physics.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        car.physics.speed = 0;
+      }
+      world.applyInput(gas, 'keyboard');
+      world.update();
+      if (i === 61) {
+        // Right after the shove (tick 60 of the stall).
+        expect(car.entity.vehicle!.attached.length, 'the boarder is shaken off').toBe(0);
+        expect(world.entities.get(rider)!.attachedTo, 'it no longer clings').toBeUndefined();
+        expect(car.physics.speed, 'the hull rolls on').toBeGreaterThan(1);
+        const moved = bodies.map((id, k) => Math.abs(world.entities.get(id)!.transform.z - before[k]));
+        expect(Math.max(...moved), 'the pile is shoved sideways').toBeGreaterThan(0.5);
+      }
+    }
+    expect(d.stallTicks, 'the stall counter restarts once the hull rolls').toBeLessThan(60);
+  } finally {
+    world.dispose();
+  }
+}, 120_000);
+
+test('L9 start: a carried APC with no durability left starts full (the zoo never wears it down), a worn one keeps its value', async () => {
+  const donor = await load();
+  let payload;
+  try {
+    const l9 = l9Of(donor.systems.missions!)!;
+    donor.systems.missions!.begin();
+    for (let i = 0; i < 5; i++) donor.update();
+    payload = donor.systems.vehicles!.transfer(l9.state.carId);
+  } finally {
+    donor.dispose();
+  }
+  for (const [carried, expected] of [[0, 1000], [640, 640]] as const) {
+    const save = preset('L9-default');
+    save.transport = structuredClone(payload!);
+    save.transport.vehicle.health.current = carried;
+    const world = await loadLevel('L9', 1, save, 0, { quality: 'low' });
+    try {
+      for (let i = 0; i < 5; i++) world.update();
+      const car = world.entities.get(l9Of(world.systems.missions!)!.state.carId)!;
+      expect(car.health.current, `carried ${carried}`).toBe(expected);
+    } finally {
+      world.dispose();
+    }
+  }
+}, 120_000);
