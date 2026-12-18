@@ -415,7 +415,7 @@ export const l4 = {
     armedS: 30,
     /** Respawn posts on the camp side of the siren control (the bot's run passes them), 10-14 m from it: while the siren is armed and
      * unrung a death respawns at the clearest one, so the control is a short run, not the 31 m from the camp. */
-    runPosts: [[-8.9, 12.8], [-6.7, 15.1], [-10.3, 11.2]] as readonly P[],
+    runPosts: [[-8.9, 12.8], [-6.7, 15.1], [-10.5, 14.6]] as readonly P[],
     /** The siren control stays free of standing bodies: within `ringClearM` of it, once the courier is within `ringNearM`. */
     ringClearM: 2.6,
     ringNearM: 16,
